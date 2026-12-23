@@ -52,12 +52,14 @@ vi.mock('../ChatView', () => ({
   ChatView: ({
     conversationId,
     onBack,
+    onQuitter,
     contexte,
     onPlusDActions,
     gestes,
   }: {
     conversationId: number;
     onBack?: () => void;
+    onQuitter?: () => void;
     contexte?: { ouvert: boolean; onBasculer: () => void };
     onPlusDActions?: () => void;
     gestes?: { onMarquerNonLue: (r: { onError: () => void }) => void; onAjouterUnParticipant?: () => void; onSignaler: () => void; onConfier?: () => void };
@@ -98,6 +100,12 @@ vi.mock('../ChatView', () => ({
       {onBack && (
         <button type="button" data-testid="chat-back-button" onClick={onBack}>
           retour
+        </button>
+      )}
+      {/* TCK-3108 — le bouton de l'état « accès perdu » : la page le sert au bureau aussi. */}
+      {onQuitter && (
+        <button type="button" onClick={onQuitter}>
+          quitter le fil
         </button>
       )}
     </div>
@@ -491,6 +499,17 @@ describe('<MessagesPage> sous le point de rupture lg (TCK-501, TCK-505)', () => 
     expect(screen.getByTestId('conv-list')).toBeInTheDocument();
     expect(screen.getByTestId('chat-view')).toHaveTextContent('chat=42');
     expect(screen.queryByTestId('chat-back-button')).not.toBeInTheDocument();
+  });
+
+  it('au bureau, quitter un fil auquel on n’a plus accès rend le panneau à la liste (TCK-3108)', () => {
+    largeurDeFenetre(1440);
+    searchParamsGet.mockImplementation((key) => (key === 'conversation' ? '42' : null));
+    render(wrap(<MessagesPage titre="Messagerie" sousTitre="Vos conversations" />));
+
+    fireEvent.click(screen.getByRole('button', { name: 'quitter le fil' }));
+
+    expect(screen.queryByTestId('chat-view')).not.toBeInTheDocument();
+    expect(screen.getByText(/Sélectionnez une conversation/)).toBeInTheDocument();
   });
 
   /**

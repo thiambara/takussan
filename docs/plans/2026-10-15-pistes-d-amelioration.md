@@ -334,8 +334,8 @@ voie d'écriture (angle 13, puis 47).
 | 255 | Collecte et réclamations du radar (`takussan-api/app/Services/Radar`, `takussan-api/app/Jobs/Radar`, ADR-0143) : reprise d'un job interrompu, doublons d'annonces, rétention des données collectées, relances envoyées deux fois ou après un refus | fait |
 | 256 | Référencement et pages de lieu (`takussan-api/app/Services/Seo`, `takussan-api/app/Services/Places`, `takussan-web/src/app/[locale]/(public)`, ADR-0141) : canoniques, `hreflang`, plan du site, indexation des pages vides et biens dépubliés encore exposés | fait |
 | 257 | Listes et fiches qui partagent la règle « qui peut lire » (ADR-0138) et gestes de fiche lus sur l'API (ADR-0139) : contrôleurs et écrans restés hors des deux patrons, bouton offert puis refusé, ou geste permis que la fiche ne montre pas | fait |
-| 258 | Finances et rapprochement (`takussan-web/src/components/admin/finances`, `takussan-web/src/components/admin/reconciliation`, `takussan-api/app/Services/Payments`) : totaux de l'écran face à ceux de l'API, écritures concurrentes, arrondis XOF et rapprochement rejoué | à faire |
-| 259 | Espace au téléphone de `/app` : clavier, feuilles du bas, barres qui s'effacent et profils d'espace (ADR-0133 à ADR-0136, `takussan-web/src/components/layout`) : pages ou formulaires hors du patron, champ masqué, focus perdu, action inatteignable à 360 px | à faire |
+| 258 | Finances et rapprochement (`takussan-web/src/components/admin/finances`, `takussan-web/src/components/admin/reconciliation`, `takussan-api/app/Services/Payments`) : totaux de l'écran face à ceux de l'API, écritures concurrentes, arrondis XOF et rapprochement rejoué | fait |
+| 259 | Espace au téléphone de `/app` : clavier, feuilles du bas, barres qui s'effacent et profils d'espace (ADR-0133 à ADR-0136, `takussan-web/src/components/layout`) : pages ou formulaires hors du patron, champ masqué, focus perdu, action inatteignable à 360 px | fait |
 | 260 | Coffre de documents (`takussan-api/app/Services/Documents`, `takussan-web/src/components/documents/coffre`) : droits après la fin d'un bail ou le retrait d'un membre, liens de téléchargement encore valides, fichier orphelin après une suppression | à faire |
 | 261 | Copilote du fil et services d'IA (`takussan-api/app/Services/Ai`, ADR-0131) : données personnelles envoyées au fournisseur, consigne injectée par un message entrant, quota et panne du fournisseur, proposition fondée sur un objet que le lecteur ne peut pas voir | à faire |
 | 262 | Écran resté ouvert quand le droit tombe : relectures périodiques, signaux et retours de focus qui rendent 403 ou 404 alors que React Query garde la dernière réponse (fiches de `/app`, listes, coffre de documents, sous `takussan-web/src/lib/queries` et `takussan-web/src/hooks/useApiQuery.ts`), hors du fil de messagerie : contenu encore affiché, geste offert puis refusé, aucun avis — né de P252.06 | à faire |
@@ -344,6 +344,9 @@ voie d'écriture (angle 13, puis 47).
 | 265 | Publication pour l'annonceur et mandat du radar (`RadarPublisher`, `RadarMandate`, `RadarMandateTakeBack`, `AdvertiserProvisioner`, `RadarPhotoReserve` sous `takussan-api/app/Services/Radar`, ADR-0079) : double publication d'un même bien, photos copiées puis transaction défaite, compte ou espace créé à moitié, reprise des biens par l'annonceur pendant qu'un visiteur réserve ou écrit, bien resté en ligne après un refus — né de l'angle 255, qui ne les a pas relevés | à faire |
 | 266 | Indice des prix demandés (`takussan-api/app/Services/Market/IndiceDesPrix.php`, `takussan-api/app/Http/Controllers/Public/PublicMarketIndexController.php`, `takussan-web/src/components/public/indice`, ADR-0141 § 3) : cases sous le seuil révélées par recoupement, mois figé avant ses dernières annonces ou jamais rattrapé, biens de test, doublons ou loyers à la nuit comptés, quartier fusionné ou refusé après coup, écart entre la page, l'historique et le CSV — né de l'angle 256, qui ne l'a pas relevé | à faire |
 | 267 | Écritures jugées sur un parent mis en corbeille : policies et services qui lisent `->property?->agency_id`, `->lease?->` ou `->booking?->` sous la portée `SoftDeletes` et rabattent leur règle sur l'auteur ou l'assigné quand le parent est nul (`MaintenanceRequestPolicy.php:441`, `DocumentPolicy.php:642`, `MediaPolicy`, `ReviewPolicy`, et leurs pareilles sous `takussan-api/app/Policies` et `takussan-api/app/Services`), hors visites et états des lieux : geste encore accepté d'un membre parti, ou refusé à l'agence en place — né de P257.01 | à faire |
+| 268 | Agrégats d'argent qui somment `amount` sans lire `currency` (`PortfolioMetrics`, `DashboardAgencyService`, `DashboardOwnerService`, `AgingBalanceService`, `TeamPerformanceService`, `OwnerStatementService`, `PayoutCalculator`, sous `takussan-api/app/Services`), face à un bail ou une réservation dans une autre devise que celle de l'agence, que l'API accepte : total faux, devise affichée d'office, seuil d'approbation ou relevé jugé sur une somme mêlée — né de P258.03 | à faire |
+| 269 | Lectures en échec que l'écran rend comme un vide ou un chargement (`useApiQuery` et `useQuery` dont ni `isError` ni `error` n'est lu, `data?.data ?? []` suivi d'un état vide, squelette gardé tant que `data` manque, sous `takussan-web/src/components`), hors des mutations de l'angle 228 : « aucun » affirmé pendant une panne, squelette sans fin, aucun « Réessayer » — né de P258.05 | à faire |
+| 270 | Site public au téléphone pendant la saisie : tunnel de réservation, liens porteurs (`BasDeLien`), demande de visite, filtres et dialogues (`takussan-web/src/components/bookings/BookingTunnel.tsx`, `takussan-web/src/components/lien-public`, `PropertyVisitDialog`, `FilterSidebar`, `AnonymousLeadDialog`, `ReportDialog`) face à la mesure de la fenêtre d'ADR-0133 : pied collé en `bottom: 0` ou dialogue centré resté sous le clavier, bouton d'envoi masqué, écran non abonné — né de P259.02 | à faire |
 
 
 ---
@@ -2788,7 +2791,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Envoyer un message fait sauter celui que l'autre vient d'écrire : la relecture repart après le mien, et le fil est quand même marqué lu
 - Réf : P252.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3104
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/messages/ChatView.tsx:196-204`, `takussan-web/src/lib/queries/conversations.ts:236-311,356-380,733-763`
 - Constat :
@@ -2800,10 +2803,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lu, puis mesuré.
 - Piste : tenir l'ancre à part du cache. Elle n'avance que par une lecture du serveur (première page ou `after_id`), jamais par la réponse d'un envoi ; `mergeNewMessages` dédoublonne déjà par `id`. Garde : un test où un message d'autrui arrive entre le dernier relevé et l'envoi, qui exige les deux à l'écran dans l'ordre au relevé suivant.
 - Mesure (2026-12-23, db8a6f4d6, mesureur) : relu `ChatView.tsx:196-204` (ancre = plus grand identifiant du cache) et `conversations.ts` (`useSendMessage`, `useSendVoiceNote`, `useSendAttachment` fusionnent la réponse dans ce cache), inchangés ; test temporaire sur `ChatView`, vrais hooks de requête et API doublée (retiré, charge 3,08 / 3,93 / 3,49 sur 8 cœurs), sans temps réel, cache à 100, 101 d'autrui écrit au serveur, envoi de 102 → `after_id=100`, `POST`, `after_id=102` ensuite, deux `PUT …/read` ; 101 absent à 8 s, présent à 17 s si la coche est attendue, toujours absent à 17 s avec `read_by_recipient` nul → le constat tient ; la fenêtre sous temps réel reste déduite. Classement : A1, le contrat est écrit (`useNewMessagesPolling` et `useFilEnDirect` : les messages neufs sont fusionnés, « un message apparaît à sa place ») ; seule l'ancre du relevé quitte le cache, celle de « lu » et de la coche ne change pas.
+- Mesure (2026-12-23, 3c21af78b, implementeur) : test neuf sur `ChatView`, vraies requêtes et réseau simulé, avant correctif : 101 d'autrui écrit juste avant mon 102 n'est jamais affiché après le relevé suivant, ni dans un fil à un message, ni dans un fil vide (2 rouges) → l'ancre du relevé ignore mes envois jusqu'à ce qu'une lecture les rende (`ancreDuReleve`) ; 100, 101, 102 à l'écran dans l'ordre ; ablations : ancre rendue au plus grand identifiant du cache 2 rouges, ancre d'un fil vide 1. Les notes vocales et les pièces jointes passent par le même `mergeNewMessages`, sans test à elles.
 
 ### L'agent suspendu, administrateur d'un groupe de bail, y nomme encore des administrateurs et en retire le bailleur
 - Réf : P252.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3114
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Policies/ConversationPolicy.php:72-96,120-131`, `takussan-api/app/Http/Requests/Api/UpdateConversationParticipantRequest.php:29-32`, `takussan-api/app/Http/Controllers/Api/ConversationParticipantController.php`
 - Constat :
@@ -2814,10 +2818,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lu, puis mesuré.
 - Piste : juger `ConversationAccess::allows` dans `isActiveAdmin` même, pour que tout geste d'administrateur en hérite. Test : agent suspendu → promotion, retrait et renommage en 403 ; réactivé → permis.
 - Mesure (2026-12-23, db8a6f4d6, mesureur) : relu `ConversationPolicy` (`promote`, `rename` et « retirer un autre » ne jugent que `isActiveAdmin` ; seul `addParticipant` passe par `allows`), inchangé ; test temporaire (retiré, charge 3,08 / 3,93 / 3,49 sur 8 cœurs), agent suspendu par `TeamMemberSuspensionService`, administrateur d'un groupe de bail → `GET` du fil 403, `PATCH …/participants/{locataire}` `{role: admin}` 200 avec le fil dans la réponse, `DELETE …/participants/{bailleur}` 200 et `left_at` posé, renommage 403 par la requête alors que `can('rename')` est vrai → le constat tient ; le cas de l'intervention illisible reste déduit. Classement : A1, la règle est écrite (docblock de `MembreSuspenduFilsDeContexteTest` : le suspendu n'a plus « ni geste d'administrateur » ; décisions du porteur sur P191.01 et P191.03) ; pas V2, aucun appelant à qui `allows` ouvre le fil ne perd un geste.
+- Mesure (2026-12-23, 3c21af78b, implementeur) : `MembreSuspenduFilsDeContexteTest`, cas neuf (agent suspendu, administrateur d'un groupe de bail), rouge avant correctif (`can('promote')` vrai) → `ConversationPolicy::isActiveAdmin` juge `ConversationAccess::allows` : promotion, retrait d'un autre et renommage en 403 sans écriture, permis une fois réactivé. Ablation : garde retirée → 2 rouges (ce cas et celui de P191.03).
 
 ### Retirer un membre de l'agence laisse sans administrateur les groupes qu'il administrait seul, et rien ne le dit dans le fil
 - Réf : P252.03
-- Statut : validé — au retrait d'un membre de l'agence qui administrait seul un groupe, le rôle d'administrateur passe au plus ancien membre actif de l'agence présent dans le groupe, à défaut au bailleur, à défaut au plus ancien participant actif, et l'avis de départ existant (« X a quitté le groupe ») est écrit ; à la suspension du seul administrateur, le rôle passe de même, mais seulement à un collègue actif de l'agence présent dans le groupe : sans collègue, rien ne change
+- Statut : fait · TCK-3100
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Agency/AgencyMemberRemovalService.php:125-158`, `takussan-api/app/Services/Messaging/GroupConversationService.php:293-306`
 - Constat :
@@ -2830,10 +2835,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : au retrait, transmettre le rôle à un membre actif de l'agence présent dans le groupe, à défaut à un participant désigné par une règle à écrire, et écrire l'avis de départ. Dire aussi ce que devient un groupe dont le seul administrateur est suspendu. Test : retrait du seul administrateur → le groupe garde un administrateur actif et porte l'avis.
 - Mesure (2026-12-23, db8a6f4d6, mesureur) : relu `AgencyMemberRemovalService::leaveUnreadableLeaseThreads` (`left_at` posé sur la participation, sans `GroupConversationService`), inchangé ; test temporaire (retiré, charge 3,08 / 3,93 / 3,49 sur 8 cœurs), agent seul administrateur d'un groupe de bail à quatre, retiré de l'agence → trois actifs, tous `member`, aucun message dans le fil, signaux `participants.updated` et `boite.updated` seulement ; le collègue lit le fil (200) et reçoit 403 au renommage, à l'ajout et à la promotion → le constat tient. Classement : V7, aucune spec ne dit qui hérite du rôle, ni ce que devient le groupe dont le seul administrateur est suspendu.
 - Mesure (2026-12-23, db8a6f4d6, humain) : validation du porteur (2026-12-23) sur la recommandation de la session ; statut précédent : « retenu · à valider — V7 : à qui passe le rôle d'administrateur, et l'avis de départ ».
+- Mesure (2026-12-23, 3c21af78b, implementeur) : `RelaisDAdministrateurDuGroupeTest` (neuf), 5 rouges avant correctif (aucun administrateur, aucun avis) → `RelaisDAdministrateur`, appelé par le retrait et par la suspension : collègue actif, puis bailleur, puis plus ancien participant, et avis de départ ; à la suspension, un collègue seulement. Ablations : héritier → 3 rouges, avis → 2, appel à la suspension → 1, lecture du fil dans l'éligibilité → 1 ; verrou des groupes pris avant `users` retiré → interblocage 40P01 avec un envoi (course temporaire à deux connexions, retirée).
 
 ### Marquer un fil lu marque aussi ce qui n'a pas été affiché : le message perd son « non lu » et son auteur voit « Lu »
 - Réf : P252.04
-- Statut : validé — « Lu » veut dire affiché : l'écran envoie l'identifiant du dernier message affiché et `last_read_at` est posé à son `created_at`, sans jamais reculer ; répondre suit la même règle et ne marque pas lu un message d'autrui non affiché ; sans identifiant reçu, le comportement actuel est gardé
+- Statut : fait · TCK-3106
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/ConversationController.php:558-575`, `takussan-web/src/lib/queries/conversations.ts:321-345`
 - Constat :
@@ -2845,10 +2851,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : recevoir l'identifiant du dernier message affiché et poser `last_read_at` à son `created_at`, sans jamais reculer. Sans identifiant, garder le comportement actuel. Test : un message postérieur à l'identifiant envoyé reste non lu et sans coche.
 - Mesure (2026-12-23, db8a6f4d6, mesureur) : relu `ConversationController::markAsRead` (`last_read_at = now()`, aucun identifiant reçu) et `useMarkConversationRead` (n'envoie pas `newestMessageId`), inchangés ; test temporaire (retiré, charge 3,08 / 3,93 / 3,49 sur 8 cœurs), le lecteur charge « un », « deux » arrive, puis son `PUT /read` → `unread_count` 0 pour lui et `read_by_recipient` vrai rendu à l'auteur pour « deux », jamais affiché → le constat tient (mesuré sur une directe). Relevé en plus : `ConversationWriter.php:110-112` pose aussi `last_read_at = now()` à l'envoi, donc répondre marque lu ce qui n'a pas été affiché, et la piste seule ne le couvre pas. Classement : V7, TCK-579 écrit « ouvrir un fil le marque lu » et « répondre marque lu » ; borner la lecture au dernier message affiché change ce sens et le contrat de la route.
 - Mesure (2026-12-23, db8a6f4d6, humain) : validation du porteur (2026-12-23) sur la recommandation de la session ; statut précédent : « retenu · à valider — V7 : ce que « Lu » affirme, y compris quand on répond ».
+- Mesure (2026-12-23, 3c21af78b, implementeur) : `LuVeutDireAfficheTest` avant correctif, 5 rouges sur 6 : « Deux », jamais affiché, passe lu avec sa coche quand le lecteur marque le fil lu, et quand il répond → `last_seen_message_id` facultatif sur les deux routes, `LectureDuFil::avancer` ne recule jamais ; 58 tests API verts avec six classes voisines ; ablations API 1, 1 et 2 rouges, front 1, 1 et 2. L'identifiant est figé au premier essai d'un envoi : la clé d'idempotence refuse un corps différent. Poser une carte n'envoie pas d'identifiant et garde le comportement d'avant.
 
 ### Un membre ajouté à un groupe reçoit tout l'historique en « non lu », et un membre qui revient retrouve son ancien rappel et sa sourdine
 - Réf : P252.05
-- Statut : validé — un arrivant de groupe voit l'historique, déjà marqué lu à son arrivée ; un membre qui revient, dans un groupe ou une salle, repart à neuf : `last_read_at` à l'heure du retour, et rappel, « Traité », sourdine et archivage levés ; un fil de prospect transmis reste non lu pour qui le reprend, avec les mêmes quatre états levés ; une seule méthode porte la règle pour les trois chemins
+- Statut : fait · TCK-3102
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Messaging/GroupConversationService.php:204-225`, `takussan-api/app/Services/Messaging/SallesDuFil.php:271-291`, `takussan-api/app/Services/Messaging/PropertyConversationResolver.php:166-179`, `takussan-api/app/Services/Messaging/FileDuFil.php`
 - Constat :
@@ -2860,10 +2867,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : une seule méthode « entrer ou revenir dans un fil », appelée par les trois chemins, qui dit quoi faire de `last_read_at`, `handled_at`, `snoozed_until`, `is_muted` et `archived_at`. Test : un cas neuf et un cas de retour par chemin.
 - Mesure (2026-12-23, db8a6f4d6, mesureur) : relu `GroupConversationService::addParticipants`, `SallesDuFil` (l. 279-291) et `PropertyConversationResolver::transmitLocked`, inchangés ; test temporaire (retiré, charge 3,08 / 3,93 / 3,49 sur 8 cœurs), cinq messages puis ajout d'un collègue → `unread_count` 5, mais file « En attente » et `gestes` 0, car l'auteur est de son équipe (« À vous » ne vaut que si le dernier message vient de l'autre côté) ; locataire avec rappel à cinq jours et sourdine, retiré, message, ré-invité → `unread_count` 0, file « Rappel », sourdine gardée ; rappel retiré → « À vous » → le constat tient, sauf que la file de l'arrivant dépend de son côté. Lu en plus : la transmission d'un prospect remet `last_read_at` à nul, le groupe et la salle à l'heure du retour ; salle et prospect non rejoués. Classement : V7, aucune spec ne dit ce que voit un arrivant de groupe, ni si le rappel, « Traité » et la sourdine survivent à un départ.
 - Mesure (2026-12-23, db8a6f4d6, humain) : validation du porteur (2026-12-23) sur la recommandation de la session ; statut précédent : « retenu · à valider — V7 : ce que retrouve un arrivant, et un membre qui revient ».
+- Mesure (2026-12-23, 3c21af78b, implementeur) : `EntreeDansLeFilTest` avant correctif, 4 rouges sur 6 : 5 non-lus pour l'arrivant de groupe, rappel gardé au retour dans un groupe, une salle et un fil de prospect → `EntreeDansLeFil::entrer` porte la règle pour les trois chemins ; 69 tests verts avec les cinq classes voisines ; ablations : prospect marqué lu 1 rouge, arrivant de groupe non marqué 1, quatre états non levés 3. Le nouveau membre d'une salle garde l'historique non lu, la décision n'en parle pas.
 
 ### Le participant retiré garde le fil ouvert à l'écran, messages et champ de saisie compris, sans aucun avis
 - Réf : P252.06
-- Statut : validé — sur un 403 du détail du fil, remplacer messages et saisie par l'état « Vous n'avez plus accès à cette conversation. » avec un retour à la liste, et vider les requêtes de ce fil du cache
+- Statut : fait · TCK-3108
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/messages/useFilEnDirect.ts:47-59`, `takussan-web/src/components/messages/ChatView.tsx:173-182,344,763-770`, `takussan-web/src/components/messages/MessagesPage.tsx:198,246`
 - Constat :
@@ -2874,10 +2882,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : sur un 403 du détail, remplacer le fil par un état « Vous n'avez plus accès à cette conversation », vider ses requêtes du cache et retirer la saisie. Le texte est à valider. Test : signal puis 403 → ni message ni saisie.
 - Mesure (2026-12-23, db8a6f4d6, mesureur) : relu `useFilEnDirect.ts` (`participants.updated` relit détail, contexte et correspondants) et `ChatView.tsx` (`isError` lu de la seule liste des messages), inchangés ; test temporaire sur `ChatView`, vrais hooks de requête et API doublée (retiré, charge 3,08 / 3,93 / 3,49 sur 8 cœurs), faux Echo, toute l'API en 403 après le signal `participants.updated` → 1,5 s plus tard, deux relectures refusées, message et champ de saisie toujours affichés, aucune alerte → le constat tient. Classement : V7, la piste demande un état d'écran et un texte neufs.
 - Mesure (2026-12-23, db8a6f4d6, humain) : validation du porteur (2026-12-23) sur la recommandation de la session ; statut précédent : « retenu · à valider — V7 : un état et un texte neufs à l'écran ».
+- Mesure (2026-12-23, 3c21af78b, implementeur) : test neuf sur `ChatView`, faux Echo, vraies requêtes et réseau simulé, avant correctif : après `participants.updated` puis 403, le message et la saisie restent (2 rouges) → `AccesPerdu` remplace le fil, vide son cache et rouvre le fil si la personne est réinvitée ; 93 tests verts avec `MessagesPage` et huit fichiers de `ChatView` ; ablations : cache non vidé 1 rouge, `boite.updated` non écouté 1, accès perdu non retenu 1. Sans temps réel, l'état attend la prochaine relecture du détail. Texte `wo` : le français, à traduire.
 
 ### Deux administrateurs qui quittent un groupe en même temps peuvent le laisser sans administrateur
 - Réf : P252.07
-- Statut : retenu · autonome
+- Statut : fait · TCK-3098
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Messaging/GroupConversationService.php:279-318,325-365`
 - Constat :
@@ -2886,10 +2895,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lu.
 - Piste : compter dans la transaction, après `lockForUpdate` sur la conversation, comme `addParticipants`. Test à deux connexions, sur le patron de `CreateDirectConversationRaceTest`.
 - Mesure (2026-12-23, db8a6f4d6, mesureur) : relu `GroupConversationService::removeParticipant` et `setRole` (compte des administrateurs avant la transaction, sans verrou ; `addParticipants` verrouille la conversation), inchangés ; test temporaire (retiré, charge 3,08 / 3,93 / 3,49 sur 8 cœurs) à deux connexions, sur le patron de `CreateDirectConversationRaceTest` : B verrouille la conversation, quitte le groupe et commite une seconde plus tard, pendant que A, l'autre administrateur, quitte ou se rétrograde → les deux gestes de A passent, après 1,02 s d'attente sur l'écriture de la conversation, et il reste 0 administrateur actif → le constat, qui était déduit, est confirmé. Classement : A1, l'invariant est écrit (`docs/features.md`, « Quitter » refusé à la dernière personne qui administre ; refus `promote_admin_before_leaving` et `cannot_demote_last_admin`) et le verrou existe dans la même classe (TCK-1492).
+- Mesure (2026-12-23, 3c21af78b, implementeur) : `DernierAdministrateurDuGroupeRaceTest` (neuf, deux connexions PostgreSQL), rouge avant correctif : 0 administrateur actif, que A quitte ou se rétrograde → `removeParticipant` et `setRole` lisent le rôle et comptent sous le verrou de la conversation ; A attend, puis reçoit le refus et reste administrateur. Ablation : verrou retiré, compte laissé dans la transaction → 2 rouges.
 
 ### Petites améliorations
 - Réf : P252.08
-- Statut : validé — les deux premiers points seulement : vider les présences quand la connexion passe à l'état `perdue`, et relire le fil chargé à la reconnexion ; reste : les signaux de l'archivage, de la sourdine et de la fermeture d'un fil, qui changeraient ADR-0129
+- Statut : fait · TCK-3110 — reste : les signaux de l'archivage, de la sourdine et de la fermeture d'un fil, qui changeraient ADR-0129
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/lib/temps-reel/moteur.ts:73-108`, `takussan-web/src/components/messages/ChatView.tsx:332`, `takussan-web/src/components/messages/useFilEnDirect.ts:33,51`, `takussan-api/app/Http/Controllers/Api/ConversationController.php:380-395,629-660`, `takussan-api/app/Observers/FermeLeFilDeSonObjet.php`
 - Constat :
@@ -2901,6 +2911,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : vider les présences à l'état `perdue` ; relire le fil chargé à la reconnexion, ou corriger le commentaire ; émettre `boite.updated` au seul lecteur pour l'archivage et la sourdine ; signaler au fil sa fermeture et sa réouverture, avec un code que le front relit par le détail.
 - Mesure (2026-12-23, db8a6f4d6, mesureur) : relu les lignes citées, inchangées ; test temporaire sur `ChatView`, vrais hooks de requête et API doublée (retiré, charge 3,08 / 3,93 / 3,49 sur 8 cœurs), faux Echo → présence encore affichée 500 ms après la perte de connexion ; à la reconnexion, seul `after_id=100` repart et un message modifié pendant la coupure reste dans son ancien texte (ce point était déduit) ; test temporaire (retiré, charge 3,08 / 3,93 / 3,49 sur 8 cœurs), `TempsReel::fake()` → archiver, désarchiver et mettre en sourdine : aucun signal, « Traité » : `boite.updated` ; bail supprimé → sa salle passe `closed`, aucun signal → les quatre points tiennent. Relevé en plus : `MessagerieEnDirectTest::test_archiver_ou_mettre_en_sourdine_ne_change_pas_la_composition` exige aujourd'hui qu'aucun signal ne parte (`assertRienSignale`), ce que la piste contredit. Classement : V6, le troisième point renverse cette attente et le quatrième ajoute un signal ou un code au registre fermé ; les deux premiers relèveraient d'A1 (ADR-0129 § 4 : à la reconnexion, relecture de tous les sujets ouverts), mais l'entrée ne se scinde pas ici.
 - Mesure (2026-12-23, db8a6f4d6, humain) : validation du porteur (2026-12-23) sur la recommandation de la session ; statut précédent : « retenu · à valider — V6 : les signaux de l'archivage, de la sourdine et de la fermeture changent ce qu'ADR-0129 et TCK-2955 ont posé ».
+- Mesure (2026-12-23, 3c21af78b, implementeur) : test neuf sur `ChatView`, faux Echo, vraies requêtes et réseau simulé, avant correctif : l'autre reste marqué présent après la perte de connexion, et un message modifié pendant la coupure garde son ancien texte après la reconnexion (2 rouges) → `moteur.ts` vide les présences à l'état `perdue`, `useFilEnDirect` relit toujours les pages chargées à la reconnexion ; 47 tests verts avec les quatre fichiers voisins du temps réel ; ablations 1 rouge chacune.
 
 ## Angle 253 — Pont WhatsApp et SMS, et liens d'action
 
@@ -3430,7 +3441,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Quand un bien est supprimé, l'agent parti de l'agence écrit encore sur sa visite et son état des lieux, et l'agence ne peut plus rien y faire
 - Réf : P257.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : qui écrit sur la visite et l'état des lieux d'un bien supprimé
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Policies/PropertyVisitPolicy.php:38-55`, `takussan-api/app/Policies/PropertyVisitPolicy.php:149-158`, `takussan-api/app/Policies/InventoryPolicy.php:34-49`, `takussan-api/app/Services/Visit/GestesDeLaVisite.php`, `takussan-api/app/Services/Lecture/VisitesLisibles.php`, `takussan-api/app/Services/Lecture/InventairesLisibles.php`
 - Constat :
@@ -3441,10 +3452,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Le cas s'atteint sans contourner de garde : la suppression du bien ne refuse que les réservations confirmées et les visites à venir (voir P130.04) ; une visite passée non close et un état des lieux en brouillon y survivent (lu).
   - Établi comment : lecture des deux côtés, puis requêtes HTTP de test avec et sans suppression du bien.
 - Piste : faire lire le bien aux deux policies par le même `bien()`, corbeille comprise, que les modules de lecture (ADR-0138 § 4), et traiter un bien réellement absent comme un refus. Test : chaque geste de visite et d'état des lieux × bien en corbeille × agent parti, agent en place, admin.
+- Mesure (2026-12-23, 4191d88f7, mesureur) : relu `PropertyVisitPolicy::update`, `report` et `agitPourLeBien` et `InventoryPolicy::update` (tous lisent `->property`, sans corbeille), face à `VisitesLisibles::bien()` et `InventairesLisibles::bien()` (`withTrashed`) ; test temporaire (retiré, base de test, charge 4 sur 8 cœurs) par HTTP, bien supprimé par `DELETE /api/properties/{id}` (204) → agent parti, sur sa visite et son état des lieux : lecture 403, mais `complete`, `no-show`, `PATCH` et `submit` rendent 200 et la base change (`cancel` : 403) ; admin et agent en place, sur les mêmes lignes de l'agent parti : lecture 200, `abilities` toutes fausses, tous les gestes 403 ; témoin, bien en place : 403 partout pour l'agent parti, 200 pour le personnel. Précision : le personnel en place garde ses gestes si la visite est à son nom ou s'il a conduit l'état des lieux. Le constat tient. Classement : V2, fermer l'écriture à l'agent parti suit ADR-0138 § 4, mais le même correctif rouvre au personnel (et au bailleur, pour l'état des lieux) l'écriture sur un bien supprimé, et TCK-3006 a mis les règles d'écriture hors de son périmètre : ouvrir ou figer ces lignes reste à trancher.
 
 ### Quand un bien est supprimé, un document de son état des lieux s'ouvre à l'agent parti et se ferme au bailleur
 - Réf : P257.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V3 : qui lit et complète les pièces de l'état des lieux d'un bien supprimé
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Policies/DocumentPolicy.php:318-325`, `takussan-api/app/Policies/DocumentPolicy.php:636-655`
 - Constat :
@@ -3453,10 +3465,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - L'admin garde 200, mais il était ici le téléverseur : pour la pièce d'un autre auteur, à vérifier. La branche d'écriture a la même forme (lu, non jouée : à vérifier).
   - Établi comment : lecture de la policy, puis même document lu par trois comptes avant et après la suppression du bien.
 - Piste : la lecture du document délègue à la règle de lecture de son porteur (`InventairesLisibles::peut`). Test de parité entre la fiche porteuse et sa pièce, bien en corbeille compris.
+- Mesure (2026-12-23, 4191d88f7, mesureur) : relu `DocumentPolicy::agenceDeLaRegle` et la branche `Inventory` de la règle du porteur (toutes deux par `->property`) ; test temporaire (retiré, base de test, charge 4 sur 8 cœurs), document déposé par un tiers sur l'état des lieux conduit par l'agent, `GET /api/documents/{id}` avant puis après suppression du bien → agent parti 403 puis 200, bailleur 200 puis 403 alors que la fiche de l'état des lieux lui rend toujours 200 ; les deux « à vérifier » le sont : l'admin et l'agent en place, ni auteurs ni conducteurs, passent aussi de 200 à 403, et en écriture `DocumentPolicy::attachTo` passe de faux à vrai pour l'agent parti. Le constat tient, et il est plus large : l'agence perd la pièce. Classement : V3, le correctif change qui lit une pièce de tiers, dans une policy régie par ADR-0099 et laissée hors du périmètre de TCK-3006 ; son volet d'écriture dépend de P257.01.
 
 ### Sur le bien d'un collègue, l'agent se voit offrir « Modifier », « Dupliquer » et les changements de statut, que l'API refuse tous
 - Réf : P257.03
-- Statut : à mesurer
+- Statut : fait · TCK-3129
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/property-dashboard/PropertyRowActions.tsx:70-76`, `takussan-web/src/components/property-dashboard/PropertyRowActions.tsx:143-166`, `takussan-web/src/components/property-dashboard/PropertyHeaderActions.tsx:66-72`, `takussan-web/src/components/property-dashboard/PropertyHeaderActions.tsx:135-152`, `takussan-web/src/components/property-dashboard/useGestesDuBien.ts`, `takussan-web/src/components/property-dashboard/PropertyDetailTabs.tsx`, `takussan-api/app/Http/Resources/PropertyResource.php:326-337`, `takussan-api/app/Policies/PropertyPolicy.php:144`
 - Constat :
@@ -3465,10 +3478,12 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Les `abilities` du bien ne portent que `transfer_owner` et `request_visit` : l'écran n'a rien à lire pour bien faire (lu).
   - Établi comment : lecture des conditions de rendu, puis requêtes HTTP de test ; le rendu lui-même n'a pas été joué.
 - Piste : étendre au bien le patron d'ADR-0139 : `abilities` (modifier, dupliquer, changer le statut, archiver, publier, dépublier, supprimer), policy et état compris, servies à la fiche et à la ligne de liste ; menus et sections les lisent. Tests : chaque aptitude égale au verdict du geste, et menu de l'agent sur le bien d'un collègue.
+- Mesure (2026-12-23, 4191d88f7, mesureur) : relu `PropertyRowActions.tsx`, `PropertyHeaderActions.tsx` (« Dupliquer », « Archiver » et les statuts hors publication rendus sans condition de droit), `PropertyDetailTabs.tsx` (sections « Modifier » et « Médias » sans condition) et `PropertyResource.php:326-337` ; test temporaire (retiré, base de test, charge 4 sur 8 cœurs), agent du rôle système, bien de l'admin de la même agence → bien listé et fiche 200, `abilities` réduites à `transfer_owner` et `request_visit`, `PATCH`, `duplicate` et `PUT …/status` (`rented`, `unavailable`, `archived`, `available`) 403, `PUT …/visibility` 200 ; rendu lu, non joué. Le constat tient. Classement : A1, ADR-0031 retire `properties.update_any` à l'agent et ADR-0139 écrit la forme (la fiche lit ses gestes dans `abilities`, policy et état compris ; une liste ne les sert que déclarées demandables) ; ne disparaissent que des gestes que l'API refuse toujours, et aucun droit ne change.
+- Mesure (2026-12-23, 92f329147, implementeur) : avant correctif, les aptitudes de la fiche se réduisaient à `transfer_owner` et `request_visit`, et `include=abilities` valait 400 → `GestesDuBienTest` compare chaque aptitude au verdict de la route du geste (admin, agent, bailleur ; huit biens ; fiche et liste ; nombre de requêtes fixe) ; menus, aperçu et sections de l'annonce testés côté front ; ablations rouges des deux côtés ; rendu non joué au navigateur.
 
 ### « Publier » est offert sur un bien loué ou vendu, alors que l'API refuse toujours
 - Réf : P257.04
-- Statut : à mesurer
+- Statut : fait · TCK-3131
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/property-dashboard/PropertyRowActions.tsx`, `takussan-web/src/components/property-dashboard/PropertyHeaderActions.tsx`, `takussan-web/src/components/property-dashboard/fiche/BarreDuBien.tsx:49-54`
 - Constat :
@@ -3477,10 +3492,12 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Voisin : « Publier l'annonce » de la barre du bien mène un bailleur sans `properties.publish` à un aperçu où aucun bouton de publication n'est rendu (lu, non joué).
   - Établi comment : lecture de la condition, puis publication refusée en test ; le rendu n'a pas été joué.
 - Piste : `abilities.publish` = policy et état publiable (P257.03) ; la barre ne propose l'étape qu'à qui peut la finir.
+- Mesure (2026-12-23, 4191d88f7, mesureur) : relu les deux menus (« Publier » si `canPublish` et bien non public, statut non lu), `PropertyController::publish` (refus sur `sold` et `rented`), `BarreDuBien.tsx` (hors personnel, bien vacant hors ligne : « Publier l'annonce » ouvre l'aperçu) et `PropertyOverviewPanel.tsx` (aucun geste de publication) ; test temporaire (retiré, base de test, charge 4 sur 8 cœurs), agent sur son propre bien → `POST …/publish` 422 `property.cannot_publish` sur `rented` comme sur `sold`, et `PUT …/visibility` à `public` 422 de même ; `SystemRoleCapabilities.php:97` ne donne au bailleur que `properties.update_own` ; rendu lu, non joué. Le constat tient, cas voisin compris. Classement : A1, la règle est écrite dans l'API et dans ADR-0139 (policy et état), et le docblock de la barre dit déjà que « ce que l'appelant ne peut pas faire n'est pas rendu » ; à faire avec P257.03, qui sert la même aptitude.
+- Mesure (2026-12-23, 92f329147, implementeur) : avant correctif, la barre offrait « Publier l'annonce » au bailleur sans `publish` et « Modifier l'annonce » sans `update` ; les menus ne lisaient pas le statut → `abilities.publish` faux sur un bien loué ou vendu (`GestesDuBienTest`), menus et barre testés ; ablations rouges (état retiré de l'aptitude, ancienne barre) ; rendu non joué au navigateur.
 
 ### Le remplaçant d'un agent absent voit ses tâches, mais l'écran l'empêche de les cocher alors que l'API l'accepte
 - Réf : P257.05
-- Statut : à mesurer
+- Statut : fait · TCK-3127
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/taches/FicheDeTache.tsx:24-27`, `takussan-web/src/components/taches/PageDesTaches.tsx:186-187`, `takussan-api/app/Services/Lecture/TachesLisibles.php`, `takussan-api/app/Policies/TaskPolicy.php`
 - Constat :
@@ -3489,10 +3506,12 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Dans la page, la case de cette tâche est donc bloquée, et la fiche non modifiable (lu, non joué).
   - Établi comment : lecture des deux règles, puis lecture et écriture HTTP par le remplaçant.
 - Piste : servir `abilities.update` et `abilities.delete` sur la tâche, et retirer `peutModifier` et `peutSupprimer` du front. Test : remplaçant en période, puis hors période.
+- Mesure (2026-12-23, 4191d88f7, mesureur) : relu `FicheDeTache.tsx:24-32` (assigné ou créateur), ses appels dans `PageDesTaches.tsx` et `PiedDeFicheDeTache`, `TaskPolicy::update` (`TachesLisibles::participe`, remplaçant compris) et ADR-0035 § 3 ; test temporaire (retiré, base de test, charge 4 sur 8 cœurs), absence déclarée par l'API → la tâche de l'absent est dans la liste du remplaçant, `assignee` reste l'absent, aucune clé `abilities` ; `PATCH {status: done}` rend 200 et la base porte `done` ; hors période 403 ; `DELETE` 403 en période ; rendu lu, non joué. Le constat tient. Classement : A1, ADR-0035 § 3 écrit que le remplaçant lit et met à jour (cocher), jamais ne supprime, et l'API l'applique déjà : seul l'écran s'en écarte.
+- Mesure (2026-12-23, 92f329147, implementeur) : avant correctif, la fiche de la tâche ne rendait aucune aptitude (`null`) et `include=abilities` valait 400 ; à l'écran, la case du remplaçant en période était désactivée → `AgentAbsenceTest` (en période, hors période, fiche, liste, réponse du geste, compte de requêtes fixe) et `PageDesTaches.test.tsx` verts ; ablations : `delete` à tout participant, verdict ligne par ligne, règle de l'écran remise, chacune rouge.
 
 ### Les états des lieux listés depuis un bien contournent la règle de lecture : on y voit une ligne dont la fiche est refusée
 - Réf : P257.06
-- Statut : à mesurer
+- Statut : fait · TCK-3125
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/InventoryController.php:56-67`, `takussan-api/app/Services/Lecture/InventairesLisibles.php`
 - Constat :
@@ -3501,10 +3520,12 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Cas étroit : il demande un compte dans deux agences. Aucun appelant trouvé au front (mesuré : `grep` de `/inventories` sous `takussan-web/src`). Voir P217.01.
   - Établi comment : lecture du contrôleur, puis les trois routes lues par le même compte.
 - Piste : poser `InventairesLisibles::restreindre` sur la requête, ou retirer la route si rien ne l'appelle ; ajouter la route imbriquée au test `ListeEtFicheParityTest`.
+- Mesure (2026-12-23, 4191d88f7, mesureur) : relu `InventoryController::indexForProperty` (`where('property_id', …)` seul) face à `index`, qui passe par `InventairesLisibles::restreindre` ; test temporaire (retiré, base de test, charge 4 sur 8 cœurs), compte agent dans A et B, actif dans B, auteur d'un bien de A, état des lieux conduit par l'admin de A → route imbriquée 200 avec 1 ligne, `GET /api/inventories` 0 ligne, fiche 403 ; sur le même bien, l'agent et l'admin de A lisent la ligne et sa fiche (200), le bailleur d'un autre bien, l'agent de B et l'agent parti reçoivent 403 des deux côtés ; `grep` des routes `/inventories` au front : aucun appel à la route imbriquée. Le constat tient. Classement : A1, ADR-0138 (accepté) écrit que toute liste d'un modèle applique la règle de sa fiche, jugée sur l'agence du profil actif (§ 5) ; le correctif retenu est `restreindre` sur la requête, pas le retrait de la route, et il n'ôte que des lignes dont la fiche est déjà refusée.
+- Mesure (2026-12-23, 92f329147, implementeur) : route imbriquée ajoutée au test de parité avant le correctif, avec un bien de A saisi par le compte actif dans B : 8 lignes rendues, une seule fiche ouverte → avec `InventairesLisibles::restreindre`, la route rend exactement les lignes dont la fiche s'ouvre, pour chaque acteur et chaque bien. `ListeEtFicheParityTest` et `InventoryListTest` : 24 verts ; correctif retiré : rouge.
 
 ### Le client facturé ne peut pas payer sa facture en ligne, alors que l'agence se voit offrir ce geste
 - Réf : P257.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V1, V7 : qui paie une facture en ligne
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Invoice/GestesDeLaFacture.php:38`, `takussan-api/app/Policies/InvoicePolicy.php:46-55`, `takussan-api/app/Http/Controllers/Api/PaymentGatewayController.php:36-58`, `takussan-web/src/components/payments/InvoiceDetailDialog.tsx`
 - Constat :
@@ -3513,10 +3534,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Les deux côtés sont cohérents entre eux : c'est la règle qui interroge. L'espace client ne montre pas encore ses factures (`docs/features.md:250`, P3), donc aucun écran client n'est cassé aujourd'hui (lu).
   - Établi comment : lecture des policies, puis lecture et ouverture de paiement par trois comptes.
 - Piste : décider qui paie une facture en ligne ; si c'est le client, une aptitude `pay` distincte de `update`, avant d'ouvrir ses factures dans son espace.
+- Mesure (2026-12-23, 4191d88f7, mesureur) : relu `GestesDeLaFacture::pour` (`pay` par `can('update')`), `InvoicePolicy::update` et `PaymentGatewayController::initiate` ; test temporaire (retiré, base de test, charge 4 sur 8 cœurs), facture envoyée, fournisseur Wave factice actif sur l'agence → client : lecture 200, `pay: false`, ouverture du paiement 403 ; admin et agent : `pay: true`, ouverture 200 ; `InvoiceGestesTest` épingle déjà ce choix (`test_le_client_lit_sa_facture_sans_aucun_geste`), et `docs/features.md` l. 250 dit que l'espace du client ne montre pas encore ses factures. Le constat tient, sans écran client cassé aujourd'hui. Classement : V7 et V1, ouvrir le paiement au client, et le garder ou non au personnel, est une règle de produit sur de l'argent qu'aucune spec n'écrit.
 
 ### Sur une réservation, « Payer en ligne » suit le statut du paiement et non l'aptitude que l'API envoie
 - Réf : P257.08
-- Statut : à mesurer
+- Statut : retenu · à valider — V1, V7 : le personnel et le bailleur peuvent-ils ouvrir le paiement en ligne d'une réservation
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/bookings/BookingDetail.tsx:175-178`, `takussan-web/src/components/bookings/BookingDetail.tsx:513`, `takussan-web/src/components/bookings/BookingDetail.tsx:1049-1061`, `takussan-api/app/Services/Booking/GestesDeLaReservation.php:67`
 - Constat :
@@ -3525,10 +3547,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - L'API ne refuse pas davantage : l'ouverture du paiement franchit la policy pour les trois comptes (422 `payment.provider_not_available`, sans fournisseur configuré) (mesuré). Avec un fournisseur configuré, le personnel et le bailleur verraient donc le bouton et ouvriraient un paiement : à vérifier.
   - Établi comment : lecture du composant et de `GestesDeLaReservation`, puis requêtes de test ; rendu non joué.
 - Piste : le bouton lit `abilities.pay` ; décider si l'ouverture par le personnel est voulue et, sinon, la refuser dans l'API par la même règle.
+- Mesure (2026-12-23, 4191d88f7, mesureur) : relu `GesteDuPaiement` (`BookingDetail.tsx`, affiché sur `p.status === 'pending'`), `GestesDeLaReservation::peutPayer` (client payeur seul) et `BookingPaymentPolicy::update` (personnel, bailleur du bien, client) ; test temporaire (retiré, base de test, charge 4 sur 8 cœurs), séjour confirmé, acompte en attente, fournisseur Wave factice actif → `abilities.pay` vrai pour le client, faux pour l'admin, l'agent et le bailleur ; `providers` rend `wave` et `initiate` rend 200 aux quatre : l'« à vérifier » est levé, tous peuvent ouvrir un paiement ; rendu lu, non joué. Le constat tient. Classement : V7 et V1, lire `abilities.pay` retirerait au personnel et au bailleur un bouton qui fonctionne aujourd'hui, et fermer l'API est un choix sur l'ouverture d'un paiement ; ADR-0139 seul ne dit pas lequel des deux côtés a raison.
 
 ### Tout le personnel lit les factures d'intervention, alors que la policy écrit que seuls les détenteurs de `payouts.create` les lisent
 - Réf : P257.09
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/ServiceProviderBillController.php:150-170`, `takussan-api/app/Policies/ServiceProviderBillPolicy.php`, `takussan-api/app/Services/Lecture/ReversementsLisibles.php`
 - Constat :
@@ -3537,10 +3560,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Liste et fiche sont cohérentes entre elles ; ADR-0039 § 8 ne dit pas qui lit. On ne sait donc pas lequel, du code ou du commentaire, est faux (lu).
   - Établi comment : lecture des deux règles, puis requêtes HTTP avec un rôle personnalisé.
 - Piste : trancher la règle, puis l'écrire dans un module `FacturesDInterventionLisibles` à deux faces, au test de parité. À défaut, corriger le commentaire.
+- Mesure (2026-12-23, 92f329147, mesureur) : relu `ServiceProviderBillController::visibleTo` (tout le personnel de l'agence, hors brouillon), le docblock de `ServiceProviderBillPolicy` et `ReversementsLisibles` ; test temporaire (retiré, base de test, charge 4 sur 8 cœurs), facture à valider → agent réduit à `properties.create` : liste 1 ligne, fiche 200, PDF 200, `validate` 403, reversement de la même agence 403 ; bailleur et agent parti : liste vide, fiche et PDF 404. Le constat tient, mais la règle est écrite, contrairement à ce qu'il dit : l'ADR-0099 (amendement du 2026-11-15, point 4) nomme lecteurs de la fiche « le prestataire de la facture, brouillon compris ; le personnel de l'agence, hors brouillon », le docblock de `downloadPdf` la répète, et l'ADR-0138 dit que la liste et la fiche partagent déjà une seule règle. C'est donc la phrase d'en-tête de la policy (« qui détient `payouts.create` les lit ») qui est fausse. Classement : A6, corriger ce seul commentaire : le personnel lit hors brouillon, `payouts.create` garde la validation, le rejet et le paiement ; aucun droit ne change, et restreindre la lecture serait une autre piste (V2).
 
 ### Biens, demandes de contact, invitations et bailleurs écrivent leur règle de lecture deux fois, hors du test de parité
 - Réf : P257.10
-- Statut : à mesurer
+- Statut : retenu · à valider — V3 : qui lit une invitation sans agence, que la fiche ouvre à tout admin d'agence
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Property/PropertyListScope.php`, `takussan-api/app/Policies/PropertyPolicy.php`, `takussan-api/app/Policies/PropertyContactLeadPolicy.php:87`, `takussan-api/app/Http/Controllers/Api/InvitationController.php:162`, `takussan-api/app/Policies/InvitationPolicy.php`, `takussan-api/app/Http/Controllers/Api/OwnerProfileController.php:295`, `takussan-api/tests/Feature/Lecture/ListeEtFicheParityTest.php`
 - Constat :
@@ -3549,10 +3573,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - C'est donc une garde qui manque, pas un défaut.
   - Établi comment : liste et fiche de chaque ligne demandées par chaque compte, verdicts comparés.
 - Piste : ajouter d'abord ces modèles au test de parité ; ne les passer en module `…Lisibles` que lorsqu'une règle change.
+- Mesure (2026-12-23, 92f329147, mesureur) : relu `PropertyListScope`, `PropertyPolicy::view`, `PropertyContactLeadPolicy`, `InvitationController::visibleScope`, `InvitationPolicy::view`, `OwnerProfileController` et `OwnerProfilePolicy` ; test temporaire (retiré, base de test, charge 4 sur 8 cœurs), dix comptes, liste et fiche par HTTP → biens (22, archivés demandés, hors corbeille) et demandes de contact (18) : aucun écart ; invitations (18, dont 9 sans agence) : **9 écarts**, l'admin d'agence ouvre en fiche toute invitation sans agence, que sa liste ne rend pas ; rejoué sur une invitation `super_admin` émise par un super-admin, sa fiche rend 200 avec l'adresse de l'invité à l'admin de A, et 403 aux autres comptes d'agence ; bailleurs : l'agent les liste et leur fiche lui rend 403, écart voulu et écrit dans `OwnerProfilePolicy::viewDetail`, donc hors d'une parité simple. L'absence de garde tient, mais « aucun écart sur les trois premiers » est inexact. Classement : V3, le test de parité rougirait sur les invitations tant qu'on n'a pas dit qui lit l'adresse d'un invité de la plateforme, et `InvitationPolicyTest` fige l'ouverture actuelle en écrivant que la resserrer doit être une décision ; l'ajout des biens et des demandes de contact au test serait A5 seul, mais l'entrée ne se scinde pas ici.
 
 ### Le reversement ne sert aucune aptitude, et son écran recalcule des droits qui ne sont pas tout à fait ceux de l'API
 - Réf : P257.11
-- Statut : à mesurer
+- Statut : retenu · à valider — V7, V1 : quels gestes le dialogue du reversement offre, et à qui
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/payments/PayoutDetailDialog.tsx:89-109`, `takussan-api/app/Policies/PayoutPolicy.php:47-67`, `takussan-api/app/Services/Model/PayoutService.php:386-408`
 - Constat :
@@ -3561,10 +3586,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Second écart : l'API annule tout reversement ni payé ni déjà annulé, donc aussi `awaiting_approval` et `failed` ; ce dialogue n'agit que sur `pending`, `scheduled` et `processing` (lu, non joué). L'écran « Argent » offre un refus (`takussan-web/src/components/admin/finances/argent/gestes.tsx:34`) : qu'il couvre les deux statuts reste à vérifier.
   - Établi comment : lecture comparée de l'écran, de la policy et du service ; rien n'a été joué.
 - Piste : `abilities` du reversement (approuver, payer, annuler, marquer en échec), quatre yeux compris, et l'écran les lit ; test « aptitude = verdict du geste ».
+- Mesure (2026-12-23, 92f329147, mesureur) : relu `PayoutDetailDialog.tsx`, `ReversementsAApprouver.tsx`, `PayoutPolicy`, `PayoutService` (`markProcessed`, `markFailed`, `cancel`) et `PayoutResource` ; test temporaire (retiré, base de test, charge 4 sur 8 cœurs), reversement de l'agence dans chacun des sept statuts → aucune clé `abilities` ; l'émetteur resté agent, sans `payouts.create`, reçoit les mêmes réponses que l'admin : `cancel` 200 sur `awaiting_approval`, `pending`, `scheduled`, `processing` et `failed`, 422 sur `completed` et `cancelled` ; `mark-failed` et `mark-processed` 200 sur `pending`, `scheduled` et `processing` ; `mark-failed` rend aussi 200 sur un reversement déjà `failed`. Les deux écarts, « non joués » jusqu'ici côté API, le sont ; écrans lus, non joués. « À vérifier » levé en partie : la file « À approuver » offre « Refuser » sur `awaiting_approval`, à l'émetteur compris ; je n'ai pas trouvé de geste d'agence pour annuler un `failed`. Classement : V7 et V1, l'ADR-0139 donne la forme, mais lire telles quelles les réponses de l'API ouvrirait dans ce dialogue des gestes d'argent neufs (annuler un échec, agir sans `payouts.create`), et le dialogue explique aujourd'hui les quatre yeux par un bouton grisé et une phrase au lieu de le cacher : ce choix reste à trancher.
 
 ### Petites améliorations : listes dont les gestes ne lisent pas d'aptitude
 - Réf : P257.12
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/lib/reservations/appel-du-client.ts:63`, `takussan-web/src/components/visits/client/MesVisites.tsx`, `takussan-web/src/components/payments/ServiceProviderBillsTable.tsx`, `takussan-web/src/components/customer-dashboard/fiche/ResumeDuClient.tsx`
 - Constat :
@@ -3576,3 +3602,229 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Aucun refus n'a été constaté sur ces écrans : à vérifier cas par cas.
   - Établi comment : lecture des conditions de rendu.
 - Piste : servir les aptitudes dans ces listes au prochain passage sur chacune, sans chantier dédié.
+- Mesure (2026-12-23, 92f329147, mesureur) : relu les quatre écrans, `GestesDeLaReservation::annulable`, `GestesDeLaVisite`, `PropertyVisitPolicy::gere` et `PayoutService::createForBill` ; test temporaire (retiré, base de test, charge 4 sur 8 cœurs) → réservation, client : la règle de `clientPeutAnnuler` et l'API s'accordent sur 18 cas (six statuts, début passé, du jour, à venir) ; visite confirmée à venir : annuler et proposer permis au demandeur, par son compte comme par sa fiche ; fiche client : `manage` vrai et `confirm` 200 pour l'admin, `manage` vrai pour l'agent ; factures d'intervention, **deux refus constatés** : après « Payer le prestataire » (201), la ligne reste `validated`, `imputed_payout_id` nul, donc le bouton reste offert et le second appel rend 409 `service_provider_bill.already_in_payout` ; et le membre du personnel qui est aussi le prestataire se voit offrir « Valider », que l'API refuse (403 `segregation.approve`) ; rendu lu, non joué. Le constat tient pour les quatre listes, avec un défaut visible pour la seule table des factures. Classement : A1, l'ADR-0139 § 5 écrit qu'une liste ne porte un geste que si sa ressource sert `abilities` à la demande ; ne disparaissent que des gestes que l'API refuse, sans droit ni montant changé ; commencer par la facture (`validate`, `reject`, `pay`, reversement en cours compris).
+
+## Angle 258 — Finances et rapprochement
+
+*Exploré le 2026-12-23 sur `pre-dev` 46484f796, par l'explorateur, sans sous-agent. Relu par l'explorateur lui-même : les écrans « Argent », « Impayés » et « Reste à rapprocher », `PaymentHistory`, `FinanceSummaryService`, `CollectedPayments`, `ReconciliationManager`, `ReconciliationMatcher`, `ReconciliationOverviewService`, `IgnoredPaymentService`. Mesures : un test PHP et un test Vitest temporaires, retirés, sur la base de test (charge 9,5 sur 8 cœurs au premier lancement). Limites : aucun navigateur ; aucune course jouée entre deux processus ; `PaymentGatewayService` et les pilotes de paiement n'ont pas été relus, ils l'ont été par d'autres angles. Les angles 25, 110, 141 et 157 couvrent déjà le rapprochement ligne à ligne : rien n'en est repris.*
+
+*Sans défaut relevé (mesuré) : l'encaissé d'un mois compte la pénalité au mois de son règlement ; un paiement ignoré, rapproché, puis délié redevient ignoré.*
+
+### Un admin d'agence voit ses loyers personnels d'une autre agence dans les encaissements et les impayés de la sienne
+- Réf : P258.01
+- Statut : retenu · à valider — V1 : le correctif change les totaux d'encaissés et d'impayés, et l'agence de référence d'un compte à plusieurs profils est à fixer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Payments/PaymentHistory.php:60-110`, `takussan-web/src/components/admin/finances/argent/EncaissementsAgence.tsx`, `takussan-web/src/components/admin/finances/impayes/Impayes.tsx`
+- Constat :
+  - `GET /api/payments/history` ajoute aux lignes de l'agence celles où le lecteur est bailleur ou locataire, dans n'importe quelle agence. Les écrans d'agence la lisent sans dire quelle agence ils montrent (lu).
+  - Admin de l'agence A, locataire dans l'agence B (mesuré) :
+    - encaissé de novembre : 877 000 au registre, 100 000 à la tuile « Encaissé » ;
+    - impayés : 1 ligne de 888 000 dans la liste, 0 au point du mois.
+  - Admin de A, bailleur dans B, profil d'admin de A envoyé en `X-Profile-Id` : 555 000 au registre, 0 à la tuile (mesuré).
+  - L'écran « Impayés » offre donc « Relancer » sur la dette personnelle de l'admin (lu, non joué). L'export du registre emploie la même sélection (lu, non joué).
+  - Établi comment : test temporaire, registre et `finance/summary` lus par le même compte.
+- Piste : un filtre d'agence sur l'historique, jugé par l'API et envoyé par les écrans d'agence et leur export. « Mes paiements » garde la lecture d'aujourd'hui. Garde : registre et tuile égaux pour un admin locataire ou bailleur ailleurs.
+- Mesure (2026-12-23, d0b7ca9f1, mesureur) : relu `PaymentHistory::select` ; test temporaire (retiré, base de test, charge 6 à 7 sur 8 cœurs), admin de l'agence A, locataire dans B → encaissé de novembre 877 000 au registre (2 lignes) contre 100 000 à la tuile ; impayés : 1 ligne de 888 000 contre 0 à la synthèse ; le compte de l'export rend les 2 mêmes lignes ; en plus bailleur dans B, profil d'admin de A envoyé en `X-Profile-Id`, le registre gagne les 555 000 de ce bail et la tuile reste à 100 000. `filter[agency_id]` est ignoré sans erreur (mêmes lignes). « Relancer », non joué par l'explorateur : l'API donne à l'admin le lien de paiement de sa propre dette (200), puis refuse d'en noter la relance (403) ; écran non joué. Classement : V1, le correctif change des totaux d'argent affichés et exportés, et il faut choisir comment l'agence est donnée (filtre envoyé par l'écran ou profil actif).
+
+### Une caution rendue au locataire s'ajoute au total encaissé du registre au lieu d'en sortir
+- Réf : P258.02
+- Statut : retenu · à valider — V1 : ce que le total « Payé » compte d'une caution rendue et d'une caution de séjour
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Controllers/Api/PaymentController.php:72-84`, `takussan-api/app/Services/Dashboard/CollectedPayments.php:60-65,186-195`, `takussan-web/src/components/admin/finances/argent/EncaissementsAgence.tsx:193-250`, `takussan-web/src/components/admin/finances/argent/PointDuMois.tsx`
+- Constat :
+  - Le registre somme toutes les lignes payées, restitutions de caution (`deposit_refund`) comprises, alors que c'est de l'argent qui sort (lu).
+  - Un loyer de 100 000 et une caution rendue de 300 000 (mesuré) : « Payé » vaut 400 000, la tuile 100 000, et `deposits_amount` vaut 0. L'écran ne dit donc rien de l'écart.
+  - La caution d'un séjour (`security_deposit`) crée le même écart muet : 150 000 au registre, 100 000 à la tuile, `deposits_amount` à 0 (mesuré). TCK-2733 n'a prévu que la caution de bail ; celle du séjour est arrivée avec TCK-2892.
+  - « Derniers encaissements » lit la même liste sans filtre de type : la caution rendue y paraît comme un encaissement (lu).
+  - TCK-2733 a voulu que la restitution n'entre pas dans `deposits_amount` ; il ne dit pas qu'elle doive grossir le total.
+  - Établi comment : test temporaire, les deux totaux lus sur le même décor.
+- Piste : sortir la restitution de `paid_amount`, ou la servir dans une clé à part que l'écran affiche en moins ; compter la caution de séjour dans `deposits_*`. Garde : registre moins cautions égal à la tuile, avec ces deux types dans le décor.
+- Mesure (2026-12-23, d0b7ca9f1, mesureur) : relu `PaymentController::history`, `CollectedPayments` et TCK-2733 ; test temporaire (retiré, base de test, charge 6 à 7 sur 8 cœurs) → loyer de 100 000 et caution rendue de 300 000 : registre 400 000, tuile 100 000, `deposits_amount` 0 ; avec une caution de séjour de 50 000 en plus : registre 450 000, tuile 100 000, `deposits_amount` toujours 0. TCK-2733 écrit que la caution rendue n'entre pas dans `deposits_amount`, sans dire ce que devient le total. « Derniers encaissements » lit la même route sans filtre de type (lu, non joué). Classement : V1, la piste change un total d'argent et laisse deux options (retirer la restitution, ou la montrer en moins).
+
+### Un encaissement en euros est additionné aux francs, et le total s'affiche en XOF
+- Réf : P258.03
+- Statut : retenu · à valider — V1 : somme de montants de devises différentes, et présentation des autres devises à choisir
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Reporting/FinanceSummaryService.php:73-126`, `takussan-api/app/Http/Controllers/Api/PaymentController.php:72-84`, `takussan-api/app/Http/Requests/Api/StoreLeaseRequest.php:101`
+- Constat :
+  - L'API accepte un bail dans toute devise de `Currency` (XOF, XAF, EUR, USD), quelle que soit celle de l'agence (lu, `StoreLeaseRequest`).
+  - Agence en XOF, un loyer de 100 000 XOF et un de 1 000 EUR payés en novembre (mesuré) : la tuile rend `currency: XOF`, `amount: 101000` ; le registre rend aussi 101 000.
+  - Les impayés, les reversements et les factures en brouillon de la même synthèse sont sommés sans lire la devise non plus (lu, non joué).
+  - Combien d'agences ont un bail dans une autre devise : à vérifier.
+  - Établi comment : test temporaire, bail en EUR créé par la factory et non par le formulaire.
+- Piste : grouper par devise et rendre le total de la devise de l'agence, avec les autres à part ; `PaymentSupervisionService` groupe déjà ainsi. Garde : un loyer EUR ne change pas le total XOF.
+- Mesure (2026-12-23, d0b7ca9f1, mesureur) : relu `FinanceSummaryService` et `StoreLeaseRequest` ; test temporaire (retiré, base de test, charge 6 à 7 sur 8 cœurs), agence en XOF, bail en EUR créé par la factory → 100 000 XOF et 1 000 EUR encaissés : 101 000 au registre et à la tuile, `currency` XOF ; joué aussi pour le reste de la synthèse : un impayé de 700 EUR compte 700, un reversement de 300 EUR compte 300, une facture brouillon de 200 EUR compte 200 ; la balance âgée rend de même 700, sans devise. La règle `currency` du bail accepte EUR (règle jouée seule, sans créer de bail par l'API). Nombre d'agences concernées : non mesuré. Classement : V1, calcul de montants, et la place des autres devises à l'écran est un choix de produit.
+
+### « Encaisser un paiement » depuis « Impayés » laisse l'ancien total dû en tête d'écran
+- Réf : P258.04
+- Statut : retenu · autonome
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/admin/finances/impayes/Impayes.tsx:397-409,883`, `takussan-web/src/lib/queries/leases.ts:511-525`, `takussan-web/src/lib/queries/agency-reporting.ts:82-97`, `takussan-web/src/lib/queries/payments.ts:226-260,376-443`, `takussan-web/src/lib/query-client.ts:23`
+- Constat :
+  - Après l'encaissement, l'écran relit `['payments', 'history']` et les clés du bail, pas la balance âgée ni la synthèse (`['agencies', id, 'finance', …]`) (lu).
+  - La ligne quitte donc la liste, mais « X F dus sur N échéances », la vue « Par bailleur » et le compte de l'onglet gardent l'ancienne valeur. La balance âgée reste fraîche cinq minutes, la synthèse trente secondes (lu).
+  - Même manque pour les gestes de facture et de reversement (créer, envoyer, marquer payé, verser) : ils ne relisent que `['invoices']` ou `['payouts']`. Seuls « Approuver » et « Refuser » en ligne relisent la synthèse (lu, `ReversementsAApprouver.tsx:20,69,131`).
+  - Établi comment : lecture des clés de chaque mutation ; l'écran n'a pas été joué, à vérifier.
+- Piste : ajouter la famille `finance` de l'agence aux clés relues par ces mutations, écrite une seule fois. Garde : encaisser, puis lire le nouveau total sans recharger.
+- Mesure (2026-12-23, d0b7ca9f1, mesureur) : relu les clés de `useMarkLeasePaymentPaid`, des mutations de facture et de reversement, et les deux `onEncaisse` d'`Impayes.tsx` ; test Vitest temporaire (retiré), bureau, faux serveur à deux échéances de 250 000, dialogue d'encaissement simulé → la ligne payée quitte la liste et la puce « Tous » passe de 2 à 1, mais l'en-tête garde « 500 000 F dus sur 2 échéances » : la balance âgée n'est pas relue (1 lecture avant, 1 après). Le « à vérifier » est levé pour l'en-tête ; la vue « Par bailleur », le compte de l'onglet et les gestes de facture et de reversement sont lus, non joués. Classement : A1, `ReversementsAApprouver.tsx` écrit déjà la règle (le geste abouti, la file et la synthèse se relisent) ; étendre cette relecture de la famille `finance` aux autres mutations ne change aucun montant ni aucune écriture.
+
+### Quand l'API est en panne, « Argent » affirme « Aucun encaissement ce mois-ci »
+- Réf : P258.05
+- Statut : retenu · autonome
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/admin/finances/argent/PointDuMois.tsx:187-201,335-338,380-400,420-435,570-574`, `takussan-web/src/app/(dashboard)/app/agency/finances/AdminFinancesClient.tsx:114-115`
+- Constat :
+  - Toutes les lectures en 500 (mesuré, test Vitest) :
+    - « Derniers encaissements » écrit « Aucun encaissement ce mois-ci. », au téléphone comme au bureau ;
+    - la carte des impayés les plus anciens disparaît sans un mot ;
+    - aucune alerte n'est rendue.
+  - Les tuiles restent en squelette sans fin : seul un 403 est traité comme un refus. `syntheseEnCours` est transmis, mais aucun composant ne le lit (lu ; squelettes comptés au test, synthèse absente).
+  - Le registre des encaissements, lui, dit l'erreur (lu, `EncaissementsAgence.tsx`).
+  - Établi comment : les trois composants rendus avec un `fetch` qui répond 500.
+- Piste : distinguer erreur et vide dans chaque bloc, avec « Réessayer », comme `ResteARapprocher`. Garde : ce même test à 500, qui refuse « Aucun encaissement ».
+- Mesure (2026-12-23, d0b7ca9f1, mesureur) : relu `PointDuMois.tsx`, `AdminFinancesClient.tsx`, `QueryBoundary` et `docs/design-guidelines.md` ; test Vitest temporaire (retiré), historique en 500 et synthèse absente → « Aucun encaissement ce mois-ci » au bureau comme au téléphone, aucune alerte, pas de « Réessayer », carte des plus anciens absente ; 4 squelettes aux tuiles du bureau, 2 au téléphone. `syntheseEnCours` n'est lu par aucun composant (lu). Classement : A1, le guide de design prescrit `ErrorState` avec « Réessayer » pour une erreur, et les textes existent (`argent.encaissements.erreur`, `reconciliation.reste.erreurCompteurs`, le défaut de `QueryBoundary`) : aucun texte neuf, aucun montant touché.
+
+### Un filtre « Du / Au » rend des paiements ni dus ni payés dans la période
+- Réf : P258.06
+- Statut : retenu · à valider — V1 : quelles échéances entrent dans les totaux d'une période, et par quelle date borner les statuts non payés
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Payments/PaymentHistory.php:138-161`, `takussan-web/src/components/payments/PaymentsHistoryTable.tsx:65-79`, `takussan-web/src/components/admin/finances/argent/EncaissementsAgence.tsx:112-124`
+- Constat :
+  - `date_from` et `date_to` testent chacun « date de paiement OU début de période », séparément : une borne peut passer par une date, l'autre par l'autre (lu).
+  - Loyer de septembre payé le 10 décembre, filtre du 1er au 30 novembre : la ligne sort (mesuré, statuts `paid` et `partially_paid`).
+  - Les acomptes de réservation ont la même forme, avec `created_at` (lu).
+  - Second écart : le registre dit borner « En attente » et « Échoué » par l'échéance (commentaire D2), mais l'API lit le début de période. En novembre, une échéance due le 5 décembre sort, et une due le 5 novembre pour la période d'octobre manque (mesuré, statut `pending`).
+  - Établi comment : test temporaire, quatre échéances et trois statuts.
+- Piste : juger les deux bornes sur la même date, `(paiement entre) OU (période entre)`. Dire ensuite si les statuts non payés se bornent par `due_date`. Garde : le loyer de septembre payé en décembre reste hors de novembre.
+- Mesure (2026-12-23, d0b7ca9f1, mesureur) : relu `PaymentHistory::select` et `bornesSelonLeStatut` ; test temporaire (retiré, base de test, charge 6 à 7 sur 8 cœurs), filtre du 1er au 30 novembre → le loyer de septembre payé le 10 décembre sort, en `paid` comme en `partially_paid` ; en `pending`, l'échéance due le 5 décembre (période de novembre) sort et celle due le 5 novembre (période d'octobre) manque ; l'acompte de réservation, lu seulement par l'explorateur, est joué : créé en septembre et payé en décembre, il sort aussi. Classement : V1, le correctif change les lignes et les totaux « En attente » et « Échoué », et la piste laisse ouvert le choix entre `due_date` et `period_start`.
+
+### Deux confirmations simultanées peuvent rapprocher deux lignes de banque du même paiement
+- Réf : P258.07
+- Statut : retenu · à valider — V1 : le correctif change l'écriture du rapprochement d'un paiement, et d'une facture qu'il solde
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Accounting/ReconciliationManager.php:165-205,328-353,438-460`
+- Constat :
+  - `confirmMatch` verrouille la ligne de relevé, puis relit le paiement sans verrou (mesuré : un seul `for update`, sur `bank_statement_lines`). Deux gestes sur deux lignes différentes ne s'attendent donc pas (à vérifier par une course).
+  - Les index uniques portent sur la ligne désignée par le paiement ; ils n'empêchent pas deux lignes `confirmed` de désigner le même paiement (lu, migrations).
+  - Une fois dans cet état, délier la seconde ligne efface le rapprochement de la première : `bank_reconciled_at` redevient nul, et la première ligne reste `confirmed` (mesuré, état posé à la main). `releasePayment` ne vérifie sa ligne que pour la pénalité seule (lu).
+  - Établi comment : requêtes SQL relevées pendant une confirmation, puis `unmatch` sur l'état double.
+- Piste : relire le paiement sous `lockForUpdate` dans un ordre fixe, et ne libérer que si le paiement désigne bien la ligne. Garde : l'ordre des requêtes, comme `DoubleEnvoiVerrouilleLaLigneMereTest`, et `unmatch` sur l'état double.
+- Mesure (2026-12-23, d0b7ca9f1, mesureur) : relu `confirmMatch`, `unmatch`, `ignore` et `releasePayment` ; test temporaire (retiré, base de test, charge 6 à 7 sur 8 cœurs), la confirmation de la ligne B jouée entre la relecture du paiement par A et son écriture (entrelacement simulé dans un seul processus, pas une course entre deux) → les deux passent, les deux lignes restent `confirmed` sur le même paiement, qui désigne A ; les seuls `for update` relevés portent sur `bank_statement_lines` ; délier B met ensuite à nul le rapprochement du paiement alors que A reste `confirmed`. Une course à deux processus reste à jouer. Classement : V1 par prudence, le refus attendu est déjà écrit (`already_reconciled`), mais le verrou et la libération portent sur l'écriture d'un paiement, et la confirmation d'une facture la marque payée.
+
+### Petites améliorations d'« Argent » et du rapprochement
+- Réf : P258.08
+- Statut : validé — (1) la part rapprochée se calcule sans les paiements ignorés, et un mois qui n'a que des ignorés n'affiche pas de pourcentage mais leur nombre ; (2) le registre d'« Argent » affiche, quand `meta.truncated` est vrai, le même avis de plafond que `PaymentsHistoryTable` ; (4) délier une ligne vide son `match_confidence` ; aucun montant ni total ne change ; reste : (3) V1, la ligne de banque encore proposée d'un paiement ignoré, au porteur
+- Gravité : 🟢 amélioration
+- Où : `takussan-web/src/components/admin/reconciliation/reste/pieces.tsx:113-116`, `takussan-web/src/components/admin/finances/argent/EncaissementsAgence.tsx`, `takussan-api/app/Services/Accounting/ReconciliationManager.php:317-353`, `takussan-api/app/Services/Accounting/IgnoredPaymentService.php:72-115`
+- Constat :
+  - **Jauge** : les paiements ignorés comptent dans le total, pas dans la part rapprochée. Un mois au seul paiement ignoré rend `payments_total` 1 et `to_reconcile` 0 (mesuré) : l'écran dit « Rien à rapprocher » et « 0 % déjà rapprochés » (lu).
+  - **Plafond** : au-delà de 5 000 lignes, les totaux ne portent que sur les lignes gardées. L'API le dit (`meta.truncated`) et `PaymentsHistoryTable` l'affiche, pas le registre d'« Argent » (lu).
+  - **Paiement ignoré** : sa ligne de banque reste `suggested`, et `confirm-batch` l'accepte (mesuré : 200). L'écran du reste ne la propose plus, la fiche du relevé si (lu).
+  - **Délier** laisse `match_confidence` sur la ligne redevenue `unmatched` (lu).
+  - Établi comment : lecture, et test temporaire là où c'est dit.
+- Piste : sortir les ignorés du dénominateur ou les nommer dans la phrase ; afficher le plafond ; libérer la ligne proposée quand on ignore ; vider la confiance quand on délie.
+- Mesure (2026-12-23, d0b7ca9f1, mesureur) : relu `CompteursDuReste`, `EncaissementsAgence.tsx`, `ReconciliationManager` et `IgnoredPaymentService` ; test temporaire (retiré, base de test, charge 6 à 7 sur 8 cœurs) → un mois au seul paiement ignoré : `payments_total` 1, `to_reconcile` 0, `ignored` 1, donc une part de 0 % (écran lu) ; sa ligne de banque reste `suggested` et `confirm-batch` l'accepte (200) ; déliée, la ligne est `unmatched` avec `match_confidence` 95. Le plafond : `PaymentsHistoryTable` lit `meta.truncated`, aucun fichier d'« Argent » ne le lit (lu). Les quatre constats tiennent. Classement : V7, la piste laisse deux options pour la jauge et demande un avis neuf au registre ; V1, libérer la ligne à l'ignorance change ce qui peut être rapproché. Seul le vidage de `match_confidence` serait autonome.
+- Mesure (2026-12-23, 76a1da5c4, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; trois points d'affichage et de nettoyage sur quatre, le point 3 change ce qui peut être rapproché et reste au porteur ; statut précédent : « retenu · à valider — V7 : la phrase et la jauge d'un mois aux paiements ignorés, l'avis de plafond ; V1 : la ligne proposée d'un paiement ignoré ».
+
+## Angle 259 — Espace au téléphone de `/app`
+
+*Exploré le 2026-12-23 sur `pre-dev` 485de2596, par l'explorateur, sans sous-agent. Relu par l'explorateur lui-même : ADR-0133 à ADR-0136, la coque (`AppShell`, `plein-ecran.ts`, `useEffacementDesBarres`), `fenetre.ts`, les règles du téléphone de `globals.css`, les primitives (`BarreDAction`, `FeuilleDuBas`, `PanneauDroit`, `Dialog`, `Sheet`) et leurs appelants cités. Mesures : composants montés par un test Vitest temporaire dans la vraie `AppShell`, données simulées, leur HTML et le CSS compilé du dépôt relus dans Chrome sans fenêtre, à 390 × 844 et 360 × 740 ; fichiers retirés. Limites : ce HTML est figé, sans React ; polices de repli ; le clavier est simulé (336 px, comme dans ADR-0133), aucun téléphone n'a été employé.*
+
+*Sans défaut relevé : `check:champs` est à zéro ; `FeuilleDuBas` et `PanneauDroit` portent les réglages de saisie d'ADR-0133 et s'abonnent à la mesure (lu).*
+
+### Au téléphone, « Enregistrer les modifications » d'un bien reste caché derrière la barre d'onglets, puis sous le clavier
+- Réf : P259.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/property-form/PropertyForm.tsx:575-578`, `takussan-web/src/components/property-dashboard/PropertyDetailTabs.tsx:229-234,267`, `takussan-web/src/app/globals.css:408-420,482-484`
+- Constat :
+  - Le pied du formulaire est collé en `sticky bottom-0` (lu). Depuis ADR-0134, c'est l'écran qui défile, et la barre d'onglets et la barre du bien y sont fixées au même bord, au-dessus de lui (`z-30` contre `z-10`, lu).
+  - À 390 × 844, page défilée de 400 px (mesuré) : le bouton est de 784 à 828, la barre d'onglets de 780 à 844. Le point central du bouton rend la barre d'onglets. À 360 × 740, même recouvrement.
+  - Clavier simulé, haut à 508 : le bouton reste de 784 à 828, dessous. La barre du bien, elle, se pose sur le clavier (mesuré).
+  - Le bouton ne se voit qu'en arrivant à la fin du formulaire (mesuré : de 635 à 679 au bas de la page, contacts sur place non montés).
+  - Établi comment : `PropertyForm` réel dans la coque, avec une barre d'action à deux boutons à la place de `BarreDuBien`.
+- Piste : au téléphone, rendre ce pied par `BarreDAction`, à la place de la barre du bien pendant l'édition, comme `PiedDEnregistrement`. Garde : aucun `sticky bottom-0` visible sous `md` dans une page de `/app` en mode document.
+
+### Les dialogues et les anciens panneaux de `/app` ne suivent pas le clavier : leur bouton d'envoi reste dessous
+- Réf : P259.02
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/ui/dialog.tsx:45-69`, `takussan-web/src/components/ui/sheet.tsx:82-117`, `takussan-web/src/components/payments/CreateInvoiceDialog.tsx:178`, `takussan-web/src/components/leases/LeaseRenewalDialog.tsx:188`, `takussan-web/src/components/owners/InviteOwnerSheet.tsx:170-173`, `takussan-web/src/components/property-dashboard/PropertyListFilters.tsx:552-555`
+- Constat :
+  - ADR-0133 (amendement, § 7 et 9) cale `FeuilleDuBas`, `PanneauDroit` et trois écrans pleins sur la fenêtre visible. `DialogContent` et `SheetContent` n'ont aucun réglage de saisie (lu). L'ADR ne nomme que les feuilles `side="bottom"` comme exclues, pas les dialogues.
+  - Clavier simulé de 336 px (mesuré) :
+    - « Créer la facture », 390 × 844, haut du clavier à 508 : le dialogue va de 16 à 828. Défilé jusqu'au bout, son bouton est de 768 à 812 ;
+    - même dialogue, 360 × 740, haut du clavier à 404 : bouton de 664 à 708 ;
+    - renouvellement d'un bail, première étape : « Suivant » de 543 à 587 (390), de 491 à 535 (360).
+  - Mêmes primitives, avec champs (lu, non mesuré) : caution rendue, reversement, dépôt de document, invitation d'un bailleur ou d'un prestataire, filtres de « Mes biens ».
+  - À vérifier sur un téléphone : Safari peut décaler la fenêtre visible, et laisser atteindre le bouton en glissant l'écran.
+  - Établi comment : les deux dialogues réels, ouverts dans la coque.
+- Piste : donner à `DialogContent` et `SheetContent` le réglage des deux autres primitives sous `md` (fenêtre visible, champ ramené en vue). Garde : le pendant de `saisie-des-surfaces.tck-2995.test.tsx`.
+
+### État des lieux au téléphone : « Pièce suivante » ouvre la pièce sans remonter, là où la précédente était défilée
+- Réf : P259.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/inventory/terrain/ParcoursDeTerrain.tsx:141-145`
+- Constat :
+  - `allerA` remet en haut le `<main>` (`#contenu-principal`). Sous `md`, ce `<main>` ne défile plus depuis ADR-0134 : c'est le document (lu).
+  - Page défilée, puis cet appel joué tel quel : `scrollY` ne revient pas à 0 (mesuré : 201 à 390 × 844, 300 à 360 × 740).
+  - L'agent qui valide en bas d'une pièce arrive donc en bas de la suivante, premiers éléments hors de vue. La flèche « pièce précédente » passe par la même fonction (lu).
+  - C'est le seul `scrollTo` de `/app` qui vise le `<main>`, et aucun test de l'état des lieux ne porte sur lui (`grep`).
+  - Établi comment : l'écran réel dans la coque, l'appel rejoué dans Chrome ; l'enchaînement de deux pièces n'a pas été joué.
+- Piste : remonter ce qui défile vraiment, document ou `<main>`, par une aide partagée. Garde : au téléphone, changer de pièce remonte le document.
+
+### État des lieux au téléphone : l'en-tête de la pièce colle 56 px trop bas, et la page défile dans la bande laissée au-dessus
+- Réf : P259.04
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/inventory/terrain/ParcoursDeTerrain.tsx:356-357`, `takussan-web/src/components/layout/AppShell.tsx:247-254`, `takussan-web/src/app/globals.css:376-378`
+- Constat :
+  - L'écran déclare `conversation`, et la coque ne rend alors aucun en-tête. Mais `--haut-colle` vaut 3,5 rem sur toute route en mode document, en-tête présent ou non (lu).
+  - L'en-tête propre à l'écran est à 56 px du haut, dès l'ouverture et page défilée (mesuré, aux deux tailles). Page défilée, les photos passent dans la bande au-dessus de lui (vu sur la capture).
+  - Avec la barre d'action de 109 px, l'écran perd ainsi 56 px de plus, sur un parcours fait debout, au téléphone.
+  - Le parcours est le seul écran hors messagerie qui déclare `conversation` (`grep`).
+  - Établi comment : `InventoryDetail` réel, brouillon de trois pièces, dans la coque.
+- Piste : `--haut-colle` à 0 quand la coque ne rend pas d'en-tête (`:has([data-slot="en-tete-mobile"])`). Garde : la règle dans `CoqueHauteur.test.tsx`, et l'en-tête de la pièce à 0.
+
+### Sous une barre d'action plus haute que 69 px, la fin de la page reste cachée : note d'une pièce, mention d'une signature, récapitulatif d'un bail
+- Réf : P259.05
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/app/globals.css:400-402,697-720`, `takussan-web/src/components/ui/barre-d-action.tsx:29-32`, `takussan-web/src/components/inventory/terrain/ParcoursDeTerrain.tsx:382-401`, `takussan-web/src/components/inventory/terrain/RecapEtSignatures.tsx:266-280`, `takussan-web/src/components/leases/CreateLeaseForm.tsx:1327-1332`
+- Constat :
+  - Le `<main>` réserve une hauteur écrite d'avance : 69 px, ou 73 avec `taille="action"` (lu). Trois écrans y mettent plus.
+  - Page défilée au bout :
+    - parcours : barre de 109 px ; le champ « Note de la pièce » finit 19 px dessous, aux deux tailles (mesuré) ;
+    - récapitulatif à signer : barre de 109 px ; la mention « Une signature est définitive » finit 23 px dessous à 360 × 740 (mesuré) ;
+    - dernière étape d'un bail : les deux boutons empilés font une barre de 129 px pour 73 réservés (mesuré). Le formulaire garde 24 px de marge basse (lu) : 32 px cachés, à vérifier sur l'écran réel.
+  - Une ligne d'alerte dans la barre du parcours la rend plus haute encore (lu). Le toast et le dock flottant lisent la même variable (lu).
+  - `BarreDeSelectionDeLaCoque` publie déjà sa hauteur mesurée (lu).
+  - Établi comment : les deux écrans d'état des lieux réels ; pour le bail, sa barre recopiée dans une page d'essai.
+- Piste : faire publier sa hauteur réelle à `BarreDAction`, comme la barre de sélection, la valeur écrite restant le repli. Garde : une barre à deux lignes pose sa hauteur dans `--barre-d-action-hauteur`.
+
+### Sur trois écrans pleins sans barre d'action, l'en-tête et son « ✕ » s'effacent sans la pastille qui les rappelle
+- Réf : P259.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/layout/AppShell.tsx:158,377-390`, `takussan-web/src/components/maintenance/MaintenanceForm.tsx:214`, `takussan-web/src/app/(dashboard)/app/inventories/new/page.tsx`, `takussan-web/src/components/visits/compte-rendu/EtMaintenant.tsx:530-536`
+- Constat :
+  - L'effacement est actif sur toute route en mode document ; la pastille n'est rendue que si la barre d'onglets l'est (lu).
+  - `/app/maintenance/new` et `/app/inventories/new` : défilé de 300 px, l'état « barres effacées » est posé, sans onglets ni pastille (mesuré sur la coque seule ; témoin `/app/leases` : pastille présente). Le formulaire du personnel et le choix du bail n'y montent pas de barre d'action (lu).
+  - « Et maintenant ? » d'une visite, quand aucune question n'est posée, est dans le même cas (lu) : « Passer » part avec l'en-tête.
+  - Il reste à remonter de 24 px, puis l'en-tête repart après 2,5 s (lu). ADR-0134 § 3 prévoit la pastille dès que les barres sont effacées.
+  - Établi comment : test temporaire sur trois routes.
+- Piste : rendre la pastille dès que l'effacement est actif, ou ne pas effacer un en-tête « ✕ » (ADR-0136 ne cite l'effacement que pour le profil `liste`). Garde : aucune route n'efface ses barres sans moyen de les rappeler.
+
+### Refermer une feuille du bas efface l'en-tête et la barre d'onglets, sans que personne n'ait défilé
+- Réf : P259.07
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/hooks/useVerrouDeDefilement.ts:75-92`, `takussan-web/src/components/layout/useEffacementDesBarres.ts:113-137`
+- Constat :
+  - Feuille ouverte, le verrou ramène `scrollY` à 0 ; à la fermeture, il rend la position. L'effacement lit ce retour comme un défilement vers le bas de plus de 40 px (lu).
+  - Page à 600 px, barres visibles : 200 ms après la fermeture, elles sont effacées (mesuré dans Chrome, les deux crochets réels dans une page d'essai).
+  - `FeuilleDuBas` et `PanneauDroit` posent ce verrou au téléphone (lu) : « ⋯ » d'une fiche, gestes d'un bail. Une page qui porte une barre d'action n'est pas touchée (lu).
+  - Le focus rendu au bouton « ⋯ » de l'en-tête finirait donc dans une barre sortie de l'écran (à vérifier, l'ordre des deux événements n'a pas été joué).
+  - Établi comment : ouverture, attente, fermeture, état lu sur `<html>`.
+- Piste : ignorer le défilement que le verrou produit (`ATTRIBUT_POSITION_VERROUILLEE` et `positionVerticale()` existent déjà). Garde : ouvrir puis refermer laisse les barres dans leur état.

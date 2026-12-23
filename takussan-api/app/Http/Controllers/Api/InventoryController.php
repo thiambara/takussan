@@ -57,7 +57,9 @@ class InventoryController extends Controller
     {
         $this->authorize('view', $property);
 
-        $base = Inventory::query()->where('property_id', $property->id);
+        // TCK-3125 (P257.06, ADR-0138) — lire le bien n'ouvre pas ses états des lieux : la règle de la
+        // fiche s'applique ici comme dans `index`.
+        $base = InventairesLisibles::restreindre(Inventory::query()->where('property_id', $property->id), $request->user());
 
         $paginator = Inventory::buildQuery($base, $request)
             ->defaultSort('-conducted_at')

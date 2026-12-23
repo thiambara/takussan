@@ -23,7 +23,7 @@ vi.mock('@/components/contact/ContactsSurPlaceDuBien', () => ({
   ContactsSurPlaceDuBien: ({ propertyId }: { propertyId: number }) => <div data-testid="contacts-du-bien">{propertyId}</div>,
 }));
 
-const bien = { id: 42, contract_type: 'sale', rent_period: null, photos: [], price_history: [] } as unknown as PropertyDetail;
+const bien = { id: 42, contract_type: 'sale', rent_period: null, photos: [], price_history: [], abilities: { update: true } } as unknown as PropertyDetail;
 
 describe('PropertyDetailTabs — contacts sur place (TCK-633)', () => {
   it('l’onglet « Modifier » monte les contacts sur place du bien', () => {

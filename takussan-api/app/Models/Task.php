@@ -10,9 +10,11 @@ use App\Models\Enums\TaskPriority;
 use App\Models\Enums\TaskStatus;
 use App\Models\Enums\UserStatus;
 use App\Policies\TaskPolicy;
+use App\Services\Crm\GestesDeLaTache;
 use App\Services\Lecture\TachesLisibles;
 use App\Sorts\TaskPrioritySort;
 use App\Support\Http\ParametreUnique;
+use App\Support\Query\InclusionLueParLeControleur;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -24,6 +26,7 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Carbon;
 use Spatie\Activitylog\Support\LogOptions;
 use Spatie\QueryBuilder\AllowedFilter;
+use Spatie\QueryBuilder\AllowedInclude;
 use Spatie\QueryBuilder\AllowedSort;
 
 class Task extends AbstractModel
@@ -107,6 +110,17 @@ class Task extends AbstractModel
 
     // TCK-2595 — `assignedTo` : l'assigné sous le nom du contrat de la vue d'équipe (`{id, name}`).
     protected static array $requestLoadable = ['assignee', 'creator', 'assignedTo'];
+
+    /**
+     * P257.05 (TCK-3127, ADR-0139 § 5) — `include=abilities` : les gestes de l'appelant sur chaque ligne,
+     * jugés par le contrôleur pour toute la page ({@see GestesDeLaTache::pourLaPage()}).
+     *
+     * @return array<int, AllowedInclude>
+     */
+    protected static function getAllowedQueryIncludes(): array
+    {
+        return [...parent::getAllowedQueryIncludes(), AllowedInclude::custom('abilities', new InclusionLueParLeControleur)];
+    }
 
     protected static array $queryFields = [
         'id', 'title', 'taskable_id', 'taskable_type',

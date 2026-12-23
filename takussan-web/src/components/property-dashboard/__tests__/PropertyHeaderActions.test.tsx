@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { PropertyHeaderActions } from '@/components/property-dashboard/PropertyHeaderActions';
 import { publishPropertyAction } from '@/app/actions/publish-property';
+import { TOUS_LES_GESTES_DU_BIEN } from '@/test/gestes-du-bien';
 import { withIntl } from '@/test/intl';
 import type { PropertyDetail } from '@/types/property';
 
@@ -53,6 +54,7 @@ describe('PropertyHeaderActions', () => {
       slug: 'studio-ouakam',
       status: 'available',
       visibility: 'private',
+      abilities: TOUS_LES_GESTES_DU_BIEN,
     } as unknown as PropertyDetail;
 
     render(withIntl(<PropertyHeaderActions property={property} />));
@@ -74,7 +76,7 @@ describe('PropertyHeaderActions', () => {
       data: { id: 47, status, visibility: status === 'available' ? 'public' : 'private' } as unknown as PropertyDetail,
     });
     const user = userEvent.setup();
-    const property = { id: 47, title: 'Studio', slug: 'studio', status: 'draft', visibility: 'private' } as unknown as PropertyDetail;
+    const property = { id: 47, title: 'Studio', slug: 'studio', status: 'draft', visibility: 'private', abilities: TOUS_LES_GESTES_DU_BIEN } as unknown as PropertyDetail;
 
     render(withIntl(<PropertyHeaderActions property={property} />));
     await user.click(screen.getByRole('button', { name: 'Plus d’actions' }));

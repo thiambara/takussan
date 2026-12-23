@@ -185,7 +185,7 @@ describe('/app/properties — mode Gestion (TCK-2638)', () => {
     await rendre({ mode: 'gestion' });
 
     expect(listes()).toHaveLength(1);
-    expect(listes()[0]).toContain('include=address,owner,collaborators,occupancy,online');
+    expect(listes()[0]).toContain('include=address,owner,collaborators,occupancy,online,abilities');
     expect(resumes()).toHaveLength(1);
     expect(comptes()).toHaveLength(0);
     expect(apiRequest).toHaveBeenCalledTimes(2);

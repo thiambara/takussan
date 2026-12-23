@@ -29,9 +29,10 @@ type Geste = 'signaler' | 'contacter' | 'voirLeBail' | 'planifier' | 'creerUnBai
  * visite » + « Créer un bail ») ; les autres cas suivent la même règle — le geste qui fait avancer
  * le bien en principal, ce que l'appelant ne peut pas faire n'est pas rendu :
  *  · occupé, locataire injoignable ou bail illisible : « Voir le bail » remplace « Contacter » ;
- *  · vacant, hors personnel (le bailleur) : « Publier l'annonce » (s'il n'est pas en ligne) remplace
- *    « Planifier une visite », réservée au personnel actif de l'agence du bien ;
- *  · à vendre (sans bail) : « Planifier une visite » (personnel) + « Modifier l'annonce ».
+ *  · vacant, hors personnel (le bailleur) : « Publier l'annonce » (s'il n'est pas en ligne et que l'API la lui
+ *    accorde) remplace « Planifier une visite », réservée au personnel actif de l'agence du bien ;
+ *  · à vendre (sans bail) : « Planifier une visite » (personnel) + « Modifier l'annonce » (si l'API l'accorde).
+ * P257.04 (ADR-0139) — les deux derniers gestes se lisent dans `abilities`.
  */
 export function gestesDeLaBarre(property: PropertyDetail, personnelActif: boolean): readonly Geste[] {
   const occupation = property.occupancy ?? null;
@@ -42,10 +43,10 @@ export function gestesDeLaBarre(property: PropertyDetail, personnelActif: boolea
     return occupation?.lease ? ['signaler', 'voirLeBail'] : ['signaler'];
   }
   if (!occupation || occupation.state === 'not_rental') {
-    return personnelActif ? ['planifier', 'modifierLAnnonce'] : ['modifierLAnnonce'];
+    return [...(personnelActif ? (['planifier'] as const) : []), ...(property.abilities?.update === true ? (['modifierLAnnonce'] as const) : [])];
   }
   if (personnelActif) return ['planifier', 'creerUnBail'];
-  return property.is_online === false ? ['publier', 'creerUnBail'] : ['creerUnBail'];
+  return property.is_online === false && property.abilities?.publish === true ? ['publier', 'creerUnBail'] : ['creerUnBail'];
 }
 
 /**
@@ -68,6 +69,7 @@ export function BarreDuBien({
   const [planifier, setPlanifier] = useState(false);
   const gestes = gestesDeLaBarre(property, personnelActif);
   const occupation = property.occupancy ?? null;
+  if (gestes.length === 0) return null;
   const nom = nomDuLocataire(occupation);
   const telephone = occupation?.tenant?.phone ?? null;
 

@@ -112,6 +112,7 @@ const bien = (occupancy: OccupationDuBien | null, extra: Partial<PropertyDetail>
     owner_profile_id: 31,
     agency: { id: 3, name: 'Agence Teranga' },
     is_online: false,
+    abilities: { update: true, publish: true },
     occupancy,
     ...extra,
   }) as unknown as PropertyDetail;
@@ -353,9 +354,10 @@ describe('TCK-2639 — les onglets', () => {
 });
 
 describe('TCK-2639 — la barre du téléphone (AC5)', () => {
+  const vacant: OccupationDuBien = { state: 'vacant', vacant_since: null, lease: null, tenant: null, rent: null, current_month: null };
+  const vente: OccupationDuBien = { state: 'not_rental', vacant_since: null, lease: null, tenant: null, rent: null, current_month: null };
+
   it('jamais plus de deux gestes, quel que soit le bien et l’appelant', () => {
-    const vacant: OccupationDuBien = { state: 'vacant', vacant_since: null, lease: null, tenant: null, rent: null, current_month: null };
-    const vente: OccupationDuBien = { state: 'not_rental', vacant_since: null, lease: null, tenant: null, rent: null, current_month: null };
     const injoignable = { ...occupe({}), tenant: { id: 3, first_name: 'Mariama', last_name: 'Sow', phone: null } };
     const masque = { ...occupe({}), tenant: null };
     expect(gestesDeLaBarre(bien(occupe({})), true)).toEqual(['signaler', 'contacter']);
@@ -367,6 +369,19 @@ describe('TCK-2639 — la barre du téléphone (AC5)', () => {
     for (const o of [occupe({}), vacant, vente, injoignable, masque, null]) {
       for (const p of [true, false]) expect(gestesDeLaBarre(bien(o), p).length).toBeLessThanOrEqual(2);
     }
+  });
+
+  // P257.04 (ADR-0139) — la barre n'ouvre que l'étape que l'appelant peut finir.
+  it('« Publier l’annonce » et « Modifier l’annonce » ne sont offerts qu’à qui peut les faire', () => {
+    expect(gestesDeLaBarre(bien(vacant, { abilities: { update: true } }), false)).toEqual(['creerUnBail']);
+    expect(gestesDeLaBarre(bien(vacant, { abilities: { publish: true } }), false)).toEqual(['publier', 'creerUnBail']);
+    expect(gestesDeLaBarre(bien(vente, { abilities: { publish: true } }), true)).toEqual(['planifier']);
+    expect(gestesDeLaBarre(bien(vente, { abilities: undefined }), false)).toEqual([]);
+  });
+
+  it('sans aucun geste, la barre n’est pas rendue', () => {
+    render(withIntl(<BarreDuBien property={bien(vente, { abilities: {} })} onOuvrirLAnnonce={() => {}} />));
+    expect(screen.queryByTestId('barre-du-bien')).toBeNull();
   });
 
   it('bien occupé : « Signaler un problème » + « Contacter le locataire », qui ouvre Appeler et WhatsApp', async () => {
@@ -394,5 +409,29 @@ describe('TCK-2639 (TCK-603) — l’agent responsable, sous le bailleur', () =>
 
     const { container } = render(withIntl(<BlocResponsable property={bien(occupe({}))} />));
     expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe('P257.03 — la section « Annonce » de qui ne modifie pas le bien', () => {
+  const lecture = (extra: Partial<PropertyDetail> = {}) => bien(null, { contract_type: 'sale', abilities: { publish: true }, ...extra });
+  const sections = () => within(screen.getByRole('group', { name: 'Sections de l’annonce' })).getAllByRole('button').map((b) => b.textContent);
+
+  it('« Modifier » est absent, « Médias » montre les photos sans aucun geste', () => {
+    etat.search = 'tab=media';
+    const photo = { preview: 'https://exemple.test/p.jpg' } as PropertyDetail['photos'][number];
+    render(withIntl(<PropertyDetailTabs property={lecture({ photos: [photo, photo] })} tags={[]} />));
+
+    expect(sections()).toEqual(['Aperçu', 'Médias (2)']);
+    const photos = screen.getByRole('region', { name: 'Photos du bien' });
+    expect(photos.querySelectorAll('img')).toHaveLength(2);
+    expect(within(photos).queryByRole('button')).toBeNull();
+  });
+
+  it('un lien `?tab=edit` retombe sur l’aperçu ; sans photo, pas de « Médias »', () => {
+    etat.search = 'tab=edit';
+    render(withIntl(<PropertyDetailTabs property={lecture()} tags={[]} />));
+
+    expect(sections()).toEqual(['Aperçu']);
+    expect(screen.getByTestId('apercu-annonce')).toBeInTheDocument();
   });
 });

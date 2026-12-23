@@ -1,0 +1,135 @@
+<?php
+
+namespace App\Services\Property;
+
+use App\Http\Requests\Api\UpdateStatusPropertyRequest;
+use App\Models\Booking;
+use App\Models\Enums\BookingStatus;
+use App\Models\Enums\PropertyStatus;
+use App\Models\Enums\VisitStatus;
+use App\Models\Property;
+use App\Models\PropertyVisit;
+use App\Models\User;
+use App\Policies\PropertyPolicy;
+use App\Services\Membership\MembershipCapabilityResolver;
+use Illuminate\Support\Collection;
+
+/**
+ * P257.03 (TCK-3129, ADR-0139) — les gestes d'un bien : pour chacun, « possible MAINTENANT pour ce
+ * lecteur », policy ET état compris. `PropertyController` pose ce verdict sur la fiche et, demandé
+ * (`include=abilities`, § 5), sur chaque ligne de la liste ; `publish` et `destroy` relisent les mêmes
+ * prédicats d'état avant d'écrire.
+ *
+ * Deux refus restent dits par l'écran, après le geste, parce que l'appelant peut les lever sur place : le
+ * quota d'annonces de l'agence et les conditions de {@see PublishReadiness} (coordonnées, engagements).
+ */
+final class GestesDuBien
+{
+    /** Les clés d'`abilities`, dans leur ordre de service. */
+    public const GESTES = ['update', 'duplicate', 'change_status', 'make_available', 'archive', 'publish', 'unpublish', 'delete'];
+
+    /** Un bien loué ou vendu ne se publie pas : il repasse d'abord « Disponible ». */
+    private const NON_PUBLIABLES = [PropertyStatus::Sold, PropertyStatus::Rented];
+
+    public function __construct(private readonly PropertyPublication $publication) {}
+
+    /** @return array<string, bool> une clé par {@see self::GESTES} */
+    public function pour(User $lecteur, Property $bien): array
+    {
+        return $this->juger($lecteur, collect([$bien]))[(int) $bien->getKey()];
+    }
+
+    /**
+     * Les gestes d'une page de biens. Les biens sont relus par leur clé : une ligne de liste réduite
+     * (`fields[properties]=…`) ne porte pas forcément l'agence, le titulaire ni l'état que le verdict lit.
+     *
+     * @param  list<int>  $ids
+     * @return array<int, array<string, bool>>
+     */
+    public function pourLaPage(User $lecteur, array $ids): array
+    {
+        return $this->juger($lecteur, Property::query()->withTrashed()->whereKey($ids)
+            ->get(['id', 'agency_id', 'user_id', 'status', 'visibility']));
+    }
+
+    /** Pourquoi ce bien ne se publie pas, hors droits — le code du 422, ou `null`. */
+    public static function refusDeLaPublication(Property $bien): ?string
+    {
+        return in_array($bien->status, self::NON_PUBLIABLES, true) ? 'property.cannot_publish' : null;
+    }
+
+    /** Pourquoi ce bien ne se supprime pas, hors droits — le code du 422, ou `null`. */
+    public static function refusDeLaSuppression(Property $bien): ?string
+    {
+        return self::refusDeSupprimer([(int) $bien->getKey()])[(int) $bien->getKey()] ?? null;
+    }
+
+    /**
+     * P130.04 (TCK-1708) — un bien qui porte une réservation confirmée ou une visite à venir ne se
+     * supprime pas : elles resteraient ouvertes sur un bien que plus personne ne voit, sans que le client ni
+     * le visiteur en soient prévenus. Deux requêtes, quel que soit le nombre de biens.
+     *
+     * @param  list<int>  $ids
+     * @return array<int, string> le code du refus, par bien retenu
+     */
+    private static function refusDeSupprimer(array $ids): array
+    {
+        $visites = PropertyVisit::query()->whereIn('property_id', $ids)
+            ->whereIn('status', [VisitStatus::Scheduled->value, VisitStatus::Confirmed->value])
+            ->where('scheduled_at', '>=', now())
+            ->distinct()->pluck('property_id');
+        $reservations = Booking::query()->whereIn('property_id', $ids)
+            ->where('status', BookingStatus::Confirmed->value)
+            ->distinct()->pluck('property_id');
+
+        // La réservation prime sur la visite, comme dans l'ordre des refus de `destroy`.
+        return $reservations->mapWithKeys(fn ($id): array => [(int) $id => 'property.has_confirmed_booking'])->all()
+            + $visites->mapWithKeys(fn ($id): array => [(int) $id => 'property.has_upcoming_visit'])->all();
+    }
+
+    /**
+     * {@see PropertyPolicy} ne juge `update`, `publish` et `delete` que sur l'agence du bien et sur « le
+     * lecteur en est-il le titulaire » : un verdict par couple suffit à toute une page.
+     *
+     * @param  Collection<int, Property>  $biens
+     * @return array<int, array<string, bool>>
+     */
+    private function juger(User $lecteur, Collection $biens): array
+    {
+        $droits = [];
+        $droitsSur = function (Property $bien) use ($lecteur, &$droits): array {
+            $cle = ($bien->agency_id ?? '-').':'.((int) $bien->user_id === (int) $lecteur->id ? 1 : 0);
+
+            return $droits[$cle] ??= [
+                'update' => $lecteur->can('update', $bien),
+                'duplicate' => $lecteur->can('duplicate', $bien),
+                'publish' => $lecteur->can('publish', $bien),
+                'delete' => $lecteur->can('delete', $bien),
+            ];
+        };
+
+        // Une amorce pour toute la page : les profils du lecteur se lisent une fois, pas une fois par policy.
+        MembershipCapabilityResolver::primed([$lecteur->id], $biens->pluck('agency_id'), fn () => $biens->each($droitsSur));
+
+        // Seuls les biens que le lecteur a le droit de supprimer valent la lecture de leurs engagements.
+        $supprimables = $biens->filter(fn (Property $b): bool => $droitsSur($b)['delete'])->map(fn (Property $b): int => (int) $b->getKey())->values()->all();
+        $retenus = $supprimables === [] ? [] : self::refusDeSupprimer($supprimables);
+
+        return $biens->mapWithKeys(function (Property $bien) use ($droitsSur, $retenus): array {
+            $droit = $droitsSur($bien);
+
+            return [(int) $bien->getKey() => [
+                'update' => $droit['update'],
+                'duplicate' => $droit['duplicate'],
+                // Tout statut posable à la main ; `available` et `published` sont le geste suivant.
+                'change_status' => $droit['update'],
+                // {@see UpdateStatusPropertyRequest} : passer au catalogue, c'est modifier ET publier.
+                'make_available' => $droit['update'] && $droit['publish'],
+                'archive' => $droit['update'] && $bien->status !== PropertyStatus::Archived,
+                'publish' => $droit['publish'] && self::refusDeLaPublication($bien) === null,
+                'unpublish' => $droit['publish'] && $this->publication->canUnpublish($bien),
+                'delete' => $droit['delete'] && ! isset($retenus[(int) $bien->getKey()]),
+            ]];
+        })->all();
+    }
+}

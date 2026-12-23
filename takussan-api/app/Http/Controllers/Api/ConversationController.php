@@ -10,6 +10,7 @@ use App\Http\Requests\Api\ToggleMuteConversationRequest;
 use App\Http\Requests\Api\UpdateConversationRequest;
 use App\Http\Requests\Conversation\CreateGroupConversationRequest;
 use App\Http\Requests\Conversation\ListConversationsRequest;
+use App\Http\Requests\Conversation\MarkConversationReadRequest;
 use App\Http\Resources\ConversationContextResource;
 use App\Http\Resources\ConversationResource;
 use App\Http\Resources\MessageResource;
@@ -28,6 +29,7 @@ use App\Services\Messaging\DirectConversationService;
 use App\Services\Messaging\FaitsDesMessages;
 use App\Services\Messaging\FileDuFil;
 use App\Services\Messaging\GroupConversationService;
+use App\Services\Messaging\LectureDuFil;
 use App\Services\Messaging\NonLus;
 use App\Services\Messaging\ObjetsDesMessages;
 use App\Support\CaseInsensitive;
@@ -502,6 +504,8 @@ class ConversationController extends Controller
             'visibility' => $data['visibility'] ?? null,
             // TCK-2966 (ADR-0128 § 6) — les @mentions, rangées dans `metadata.mentions` par le service.
             'mentions' => $data['mentions'] ?? [],
+            // P252.04 (TCK-3106) — répondre lit jusqu'au dernier message affiché, pas au-delà.
+            'last_seen_message_id' => $data['last_seen_message_id'] ?? null,
         ], function (Message $message) use ($audio, $piece): void {
             if ($audio !== null) {
                 $message->addMedia($audio)->toMediaCollection('attachments');
@@ -555,20 +559,28 @@ class ConversationController extends Controller
         return ['path' => $path, 'name' => $name, 'file_name' => AvatarReencode::nomDeFichier($file)];
     }
 
-    public function markAsRead(Request $request, Conversation $conversation): JsonResponse
+    public function markAsRead(MarkConversationReadRequest $request, Conversation $conversation): JsonResponse
     {
-        $this->ensureParticipant($request, $conversation);
-
         $user = $request->user();
-        $conversation->participants()->updateExistingPivot($user->id, [
-            'last_read_at' => now(),
-        ]);
-        $this->signalerLaLecture($conversation, $user);
+        $dernierAffiche = $request->validated('last_seen_message_id');
+
+        // P252.04 (TCK-3106) — la lecture va jusqu'au dernier message AFFICHÉ ; sans lui, jusqu'à maintenant.
+        if ($dernierAffiche === null) {
+            $conversation->participants()->updateExistingPivot($user->id, ['last_read_at' => now()]);
+            $avance = true;
+        } else {
+            $avance = LectureDuFil::avancer($conversation, $user, (int) $dernierAffiche);
+        }
+        if ($avance) {
+            $this->signalerLaLecture($conversation, $user);
+        }
+
+        $lecture = $conversation->participants()->where('users.id', $user->id)->first()?->pivot?->last_read_at;
 
         return $this->json([
             'data' => [
                 'conversation_id' => $conversation->id,
-                'last_read_at' => $this->instant(now()),
+                'last_read_at' => $this->instant($lecture !== null ? Carbon::parse($lecture) : null),
             ],
         ]);
     }

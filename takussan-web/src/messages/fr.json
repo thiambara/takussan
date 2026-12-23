@@ -3882,6 +3882,7 @@
       "participants": "{count, plural, one {# participant} other {# participants}}",
       "viewProperty": "Voir le bien",
       "groupInfoAria": "Infos du groupe",
+      "accesPerdu": "Vous n'avez plus accès à cette conversation.",
       "loadError": "Impossible de charger les messages.",
       "empty": "Pas encore de messages. Envoyez le premier !",
       "loadingMore": "Chargement…",

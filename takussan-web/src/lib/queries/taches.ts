@@ -23,7 +23,7 @@ export const tachesQueryKeys = {
 
 /**
  * Les colonnes d'une ligne : `assigned_to_id` et `created_by_id` portent l'assigné et le créateur
- * (sans elles, l'API les rend nuls et « Supprimer » ne se jugerait plus).
+ * (sans elles, l'API les rend nuls). Les gestes viennent d'`include=abilities` (P257.05), jamais d'elles.
  */
 export const TACHE_FIELDS = ['id', 'title', 'status', 'priority', 'due_at', 'taskable_id', 'taskable_type', 'assigned_to_id', 'created_by_id', 'created_at', 'completed_at'];
 
@@ -33,6 +33,8 @@ export interface TacheDeLaPage extends AgentTask {
   readonly creator?: { readonly id: number; readonly name: string } | null;
   readonly created_at?: string | null;
   readonly completed_at?: string | null;
+  /** P257.05 (ADR-0139) — les gestes que l'API accorde à l'appelant ; absents, aucun n'est offert. */
+  readonly abilities?: { readonly update: boolean; readonly delete: boolean };
 }
 
 /** La liste de la sélection, par pages de 30 (« Voir plus »). */
@@ -43,6 +45,7 @@ export function useListeDesTaches(etat: EtatDesTaches) {
     queryFn: ({ pageParam, signal }) => {
       const qs = buildQueryString({
         fields: { tasks: TACHE_FIELDS },
+        include: ['abilities'],
         filter: filtreDeLaListe(etat),
         sort: triDeLaListe(etat.selection),
         page: pageParam,
@@ -120,7 +123,7 @@ export function useModifierTache() {
   );
 }
 
-/** Supprimer une tâche : le geste du créateur (`TaskPolicy::delete`). */
+/** Supprimer une tâche : `abilities.delete`, le geste du créateur (`TaskPolicy::delete`). */
 export function useSupprimerTache() {
   return useApiMutation<unknown, { id: number }>({ path: ({ id }) => cheminApi`/api/tasks/${id}`, method: 'DELETE' }, INVALIDER);
 }

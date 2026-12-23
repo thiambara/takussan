@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\Auth\AccountTokenRevoker;
 use App\Services\Calendar\CalendarFeedService;
 use App\Services\Invitation\AgentInvitationService;
+use App\Services\Messaging\RelaisDAdministrateur;
 use App\Services\Profiles\ActiveProfileResolver;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -104,6 +105,12 @@ class TeamMemberSuspensionService
                 // de CETTE agence, même quand le membre garde ses jetons pour une autre : sans
                 // écriture, le lien éteint par la lecture revivait à la réactivation.
                 app(CalendarFeedService::class)->revoke($target, (int) $agency->id);
+            }
+
+            // P252.03 (TCK-3100) — après le changement de statut : le groupe qu'il administrait seul et ne lit
+            // plus passe à un collègue présent.
+            if ($suspend) {
+                app(RelaisDAdministrateur::class)->suspendre($target, (int) $agency->id);
             }
 
             activity('team')

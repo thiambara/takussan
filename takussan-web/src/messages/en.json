@@ -3925,6 +3925,7 @@
       "participants": "{count, plural, one {# participant} other {# participants}}",
       "viewProperty": "View property",
       "groupInfoAria": "Group info",
+      "accesPerdu": "You no longer have access to this conversation.",
       "loadError": "Messages could not be loaded.",
       "empty": "No messages yet. Send the first one!",
       "loadingMore": "Loading…",

@@ -154,7 +154,8 @@ const APPELANTS: readonly Appelant[] = [
     // `primary_contact` (TCK-603) : servie sur l'index dès que `agency_id` et `user_id` sont
     // demandés — les deux le sont, et `takussan-api` l'éprouve
     // (`PropertyReassignmentKeepsOwnerTest::test_la_liste_sert_le_responsable_si_l_agence_est_demandee`).
-    inconditionnelles: ['location', 'main_photo_url', 'owner', 'collaborators', 'primary_contact', 'primary_contact_source'],
+    // `abilities` (P257.03) : elle vient d'`include=abilities`, que la page de la liste passe toujours.
+    inconditionnelles: ['location', 'main_photo_url', 'owner', 'collaborators', 'primary_contact', 'primary_contact_source', 'abilities'],
     horsQueryFields: [],
     // TCK-2908 — 11 (13 avant) : la carte d'annonce ne lit plus `views_count` ni `favorites_count`, ses
     // chiffres sont ceux des 30 derniers jours (`stats_30d`, une inclusion calculée, hors colonnes).
