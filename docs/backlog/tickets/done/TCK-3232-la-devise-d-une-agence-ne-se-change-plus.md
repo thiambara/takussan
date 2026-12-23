@@ -12,9 +12,9 @@ depends_on: []
 blocks: []
 spec_refs:
   features:
-    - "docs/features.md#FEAT"
+    - "docs/features.md#28-internationalisation--préférences"
   models:
-    - "docs/models-spec.md#MODELE"
+    - "docs/models-spec.md#2-agency"
   adr:
     - "docs/adr/0039-les-sorties-d-argent.md"
   pistes:
@@ -46,8 +46,8 @@ Réf : **P268.04** du fichier de pistes.
 ## Delta à produire
 
 - [x] `AgencyController::update` : 422 `agency.currency_locked`, avant toute écriture ; `AgencyUpdateRequest` admet la devise courante ; message en `fr`, `en`, `wo` (texte français).
-- [x] `SectionFacturation` : la devise en lecture ; le champ quitte le formulaire et son schéma, cinq clés i18n sans lecteur retirées.
-- [x] `AgencyCurrencyUpdateTest` : les deux tests qui gardaient l'ancienne règle (TCK-084) remplacés ; `FicheDeLAgence.facturation.test.tsx` adapté.
+- [x] `SectionFacturation` : la devise en lecture ; le champ quitte le formulaire et son schéma, quatre clés i18n sans lecteur retirées.
+- [x] `AgencyCurrencyUpdateTest` : les deux tests qui gardaient l'ancienne règle (TCK-084) remplacés ; `FicheDeLAgence.facturation.test.tsx` et `admin-schemas.test.ts` adaptés.
 
 ## Critères d'acceptation
 
