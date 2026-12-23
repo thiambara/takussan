@@ -6290,7 +6290,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Pendant une fenêtre de maintenance, l'opérateur ne peut plus confirmer son second facteur, donc plus lever la fenêtre
 - Réf : P276.01
-- Statut : validé — `POST api/auth/two-factor/step-up` passe pendant une fenêtre de maintenance, en lecture seule comme en arrêt complet, et rien d'autre de la famille 2FA ; tests, par mode : confirmation périmée → step-up 200 → fenêtre levée, `auth/two-factor/*` voisins toujours 503 ; garde : ce que la console appelle hors d'`api/admin` figure dans la liste
+- Statut : fait · TCK-3312
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Admin/MaintenanceService.php:142-165`, `takussan-api/app/Support/Security/ProtectedActions.php:356`, `takussan-web/src/components/auth/GardeDoubleFacteur.tsx:115`
 - Constat :
@@ -6303,6 +6303,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : exempter `POST api/auth/two-factor/step-up`. Test, par mode : confirmation périmée → step-up 200 → fenêtre levée. Garde : ce que la console appelle hors d'`api/admin` figure dans la liste.
 - Mesure (2026-12-23, 700d094c5, mesureur) : relu `MaintenanceService::shouldBlock` (`AUTH_EXEMPT` : `login` et `me` seuls) ; test temporaire (retiré ; requêtes HTTP, base de test, charge 8 à 10 sur 8 cœurs), super-admin confirmé depuis 20 minutes, en `read_only` et en `down` → `GET /api/admin/maintenance` 200, `DELETE` 403 `two_factor_step_up_required`, `POST /api/auth/two-factor/step-up` avec le bon code 503 ; sans fenêtre, le même code 200. L'issue par la reconnexion est jouée côté API : connexion avec le code 200, puis `DELETE` 200 sous le nouveau jeton. Mais `POST /api/auth/logout` rend 503, et l'écran, lu (`useEnvoiDePreuveRecente`), n'affiche sur un 503 qu'un échec, sans mener à la connexion ; non joué au navigateur. Le constat tient : la fenêtre se lève, mais par un détour que rien n'indique, donc moins grave que le titre ne le dit. Classement : V2, le correctif ouvre une route de second facteur pendant la fenêtre, comme P98.09 avant lui.
 - Mesure (2026-12-23, d6eaf3248, humain) : validé par le porteur le 2026-12-23 (« 1: ok »), décision 85 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; statut précédent : « retenu · à valider — V2 : ouvrir le step-up pendant une fenêtre touche au second facteur ».
+- Mesure (2026-12-23, 7c022ea29, implementeur) : test écrit avant le correctif, confirmation périmée depuis 20 minutes, en `read_only` et en `down` → `DELETE /api/admin/maintenance` 403 `two_factor_step_up_required`, step-up 503. → `AUTH_EXEMPT` nomme le step-up : 200, puis fenêtre levée ; quatre routes voisines de la famille 2FA toujours à 503 (`MaintenanceModeTest`). Garde `console-pendant-une-maintenance.test.ts` : tout appel de la console hors d'`/api/admin` est exempté ou nommé avec sa raison. Ablation : exemption retirée, les deux tests et la garde rougissent.
 
 ### Une agence suspendue empêche son personnel de payer son propre loyer ailleurs, et de rejoindre une autre agence
 - Réf : P276.02
