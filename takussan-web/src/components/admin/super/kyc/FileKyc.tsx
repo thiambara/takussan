@@ -11,7 +11,7 @@ import { PageDeConsole } from '@/components/admin/super/briques';
 import { KycDecisionPanel, ListeDesDossiersKyc } from '@/components/admin/super/kyc-queue';
 import { ONGLETS_DE_PAGE } from '@/components/console/PageHeader';
 import { Pagination } from '@/components/console/Pagination';
-import { EmptyState } from '@/components/feedback';
+import { EchecDeLecture, EmptyState } from '@/components/feedback';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { ApiError } from '@/lib/api';
 import {
@@ -25,6 +25,7 @@ import {
   type FileKycResponse,
   type OngletKyc,
 } from '@/lib/queries/file-kyc';
+import { lectureManquante, natureDeLErreur } from '@/lib/nature-de-l-erreur';
 import { queueCountQueryOptions } from '@/lib/queries/super-admin-queues';
 import { DUREE_URL_SIGNEE_KYC_MS, rafraichirAvantExpiration } from '@/lib/url-signee';
 import { cn } from '@/lib/utils';
@@ -91,6 +92,8 @@ export function FileKyc() {
   // Un dossier nommé par l'URL ne retombe JAMAIS sur un autre : pendant sa lecture, un squelette ; introuvable, il le dit.
   const dossierAffiche = dossierId !== null ? dossierChoisi : (dossierChoisi ?? dossiers[0] ?? null);
   const dossierEnLecture = dossierId !== null && dossierChoisi === null && (file.isPending || horsPage.isPending);
+  // P269.11 (TCK-3285) — seul un 404 dit « introuvable » ; toute autre erreur dit que le dossier n'a pas été lu.
+  const dossierNonLu = dossierId !== null && dossierChoisi === null && lectureManquante(horsPage) && natureDeLErreur(horsPage.error) !== 'introuvable';
   const ecranDuDossier = dossierId !== null;
 
   const versUrl = (mutation: (p: URLSearchParams) => void) => {
@@ -192,7 +195,7 @@ export function FileKyc() {
         erreur: file.error,
         onRetry: () => void file.refetch(),
         quoi: 'liste',
-        vide: dossiers.length === 0 && dossierChoisi === null && !(dossierId !== null && horsPage.isPending),
+        vide: dossiers.length === 0 && dossierChoisi === null && !(dossierId !== null && horsPage.isPending) && !dossierNonLu,
         etatVide,
         lignesDeSquelette: 4,
         classeDeLigne: 'h-16',
@@ -228,6 +231,8 @@ export function FileKyc() {
             />
           ) : dossierEnLecture ? (
             <Skeleton className="h-[35rem] rounded-xl" data-testid="kyc-dossier-en-lecture" aria-hidden="true" />
+          ) : dossierNonLu ? (
+            <EchecDeLecture lectures={[horsPage]} />
           ) : dossierId !== null ? (
             <EmptyState icon={<SearchX className="size-8" aria-hidden="true" />} title={t('introuvable')}
               data-testid="kyc-dossier-introuvable"

@@ -5,15 +5,18 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
 import { PageHeader } from '@/components/console';
+import { EchecDeLecture } from '@/components/feedback';
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { PagePleineLargeur } from '@/components/layout/PagePleineLargeur';
 import { buttonVariants } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/context/AuthContext';
 import { useVueDansLUrl } from '@/hooks/useVueDansLUrl';
 import { anneesProposees, bornesDeLAnnee, jourDeDakar, statutAEcrire, statutAffiche, vueDesCommissions } from '@/lib/commissions/vue';
 import { direLaCle, montantsDe } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { lectureManquante } from '@/lib/nature-de-l-erreur';
 import { buildExportUrl } from '@/lib/queries/exports';
 import { useCommissionEntries, useCommissionSummary, type CommissionEntry } from '@/lib/queries/commissions';
 import { cn } from '@/lib/utils';
@@ -210,7 +213,7 @@ export function VueAgent({ telephone }: { readonly telephone: boolean }) {
   // Une même URL, un même résultat à toute largeur (team-lead, 2026-11-12) : l'année vient de l'URL
   // (`annee`, l'année en cours par défaut), `periode=tout` la lève ; le téléphone la dit à côté des puces.
   const bornes = vue.toutesLesDates ? {} : { earnedFrom: annee.du, earnedTo: annee.au };
-  const { moi } = useMonPoint(vue.annee);
+  const { point, moi } = useMonPoint(vue.annee);
   const comptes = useComptesParStatut(bornes);
   const liste = useCommissionEntries({ status: statut ?? undefined, page: vue.page, ...bornes });
   // Téléphone : « Dernières payées » sous les dues ; bureau : les trois derniers paiements de l'année.
@@ -225,11 +228,18 @@ export function VueAgent({ telephone }: { readonly telephone: boolean }) {
   const releve = buildExportUrl({ entity: 'commissions', format: 'csv', from: annee.du, to: annee.au });
   const anneeCourante = vue.annee === aujourdhui.slice(0, 4);
   const payeLibelle = anneeCourante ? t('agent.payeCetteAnnee') : t('agent.payeEn', { annee: vue.annee });
-  const paye = direLaCle(moi, 'paid_year', f.montantCourt);
+  // P269.05 (TCK-3273) — aucun montant sans réponse du serveur.
+  const paye = point.data ? direLaCle(moi, 'paid_year', f.montantCourt) : '—';
   const lignes = liste.data?.data ?? [];
   const surStatut = (s: typeof statut) => remplacer({ status: statutAEcrire(s), page: null });
 
-  const carteDuDu = <CarteDuDu montants={montantsDe(moi ?? {}, 'due_amount', moi?.currency)} baux={moi?.due_count ?? 0} plusAncienne={moi?.oldest_due_earned_at ?? null} />;
+  const carteDuDu = point.data ? (
+    <CarteDuDu montants={montantsDe(moi ?? {}, 'due_amount', moi?.currency)} baux={moi?.due_count ?? 0} plusAncienne={moi?.oldest_due_earned_at ?? null} />
+  ) : lectureManquante(point) ? (
+    <EchecDeLecture lectures={[point]} />
+  ) : (
+    <Skeleton className="h-36 rounded-xl" />
+  );
   const naissance = <p className="text-ui leading-snug text-muted-foreground">{t('agent.naissance')}</p>;
 
   if (telephone) {
@@ -259,6 +269,8 @@ export function VueAgent({ telephone }: { readonly telephone: boolean }) {
         <div className="px-4">
           {liste.isLoading ? (
             <ListeEnAttente />
+          ) : lectureManquante(liste) ? (
+            <EchecDeLecture lectures={[liste]} />
           ) : lignes.length === 0 ? (
             <AucuneCommission />
           ) : (
@@ -329,6 +341,8 @@ export function VueAgent({ telephone }: { readonly telephone: boolean }) {
                   </li>
                 ))}
               </ul>
+            ) : !payees.data ? (
+              <EchecDeLecture lectures={[payees]} className="mt-3" />
             ) : (
               <p className="mt-3 border-t border-border pt-2 text-sm text-muted-foreground">{t('agent.aucunPaiement', { annee: vue.annee })}</p>
             )}
@@ -349,6 +363,8 @@ export function VueAgent({ telephone }: { readonly telephone: boolean }) {
           </div>
           {liste.isLoading ? (
             <ListeEnAttente />
+          ) : lectureManquante(liste) ? (
+            <EchecDeLecture lectures={[liste]} />
           ) : lignes.length === 0 ? (
             <AucuneCommission />
           ) : (

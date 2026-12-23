@@ -5,10 +5,11 @@ import { Download, FileArchive, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { StatusBadge, type StatusTone } from '@/components/console';
-import { EmptyState } from '@/components/feedback';
+import { EchecDeLecture, EmptyState } from '@/components/feedback';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { fetchMyDataExports, requestMyDataExport } from '@/lib/queries/data-exports';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { lectureManquante } from '@/lib/nature-de-l-erreur';
 import { cn } from '@/lib/utils';
 import type { DataExport, DataExportStatus } from '@/types/super-admin';
 import { ApiError } from '@/lib/api';
@@ -113,7 +114,8 @@ export function DataExportsPanel() {
 
       {/* L'état vide passe par l'unique `<EmptyState>` du produit (charte : une seule façon
           d'afficher un état vide) — il était un paragraphe maison dans la liste bordée. */}
-      {!query.isLoading && exports.length === 0 ? (
+      <EchecDeLecture lectures={[query]} className="mt-5" />
+      {!query.isLoading && !lectureManquante(query) && exports.length === 0 ? (
         <EmptyState
           data-testid="data-exports-empty"
           className="mt-5 p-6"

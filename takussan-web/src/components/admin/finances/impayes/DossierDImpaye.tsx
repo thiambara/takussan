@@ -6,9 +6,11 @@ import { useTranslations } from 'next-intl';
 import { MessageSquareText, Phone } from 'lucide-react';
 
 import { IconeWhatsApp } from '@/components/crm/IconeWhatsApp';
+import { EchecDeLecture } from '@/components/feedback';
 import { Skeleton } from '@/components/ui/skeleton';
 import { direLesMontants, montantsDe } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { lectureManquante } from '@/lib/nature-de-l-erreur';
 import { AGING_BUCKETS, useAgingBalance } from '@/lib/queries/agency-reporting';
 import { useDepositRefundState } from '@/lib/queries/leases';
 import { usePaymentsHistory } from '@/lib/queries/payments';
@@ -103,7 +105,8 @@ export function DossierDImpaye({
         ) : null}
         {detenue !== null && detenue > 0 ? <LigneCle libelle={t('caution')}>{f.montantCourt(detenue, row.currency)}</LigneCle> : null}
       </div>
-
+      {/* P269.10 (TCK-3283) — la ligne ouverte reste montrée ; les autres échéances et la caution, non lues, se disent. */}
+      <EchecDeLecture lectures={[echeances, caution]} className="mt-2" />
 
       {/* La relance en cours porte déjà le lien (et son « Copier ») : le dossier ne le répète pas. */}
       {payee || milieu ? null : (
@@ -141,6 +144,7 @@ function HistoriqueDesRelances({ paymentId }: { readonly paymentId: number }) {
   const l = useLectureDImpaye();
   const relances = useRelancesDeLEcheance(paymentId);
   if (relances.isPending) return <Skeleton className="h-16 rounded-md" aria-hidden="true" />;
+  if (lectureManquante(relances)) return <EchecDeLecture lectures={[relances]} />;
   const liste = relances.data?.data ?? [];
   if (liste.length === 0) return <p className="text-sm text-muted-foreground">{t('aucuneRelance')}</p>;
   return (

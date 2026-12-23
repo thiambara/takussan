@@ -42,6 +42,14 @@ export function erreurRemplaceLEcran({ isError, error, data }: LectureEnErreur):
 }
 
 /**
+ * P269 (TCK-3265) — la lecture a échoué et n'a jamais rien rendu : l'écran ne sait pas. Il ne peut dire ni « aucun »,
+ * ni zéro, ni « libre ». Une relecture en échec garde la dernière réponse, qui reste affichable.
+ */
+export function lectureManquante({ isError, data }: Partial<LectureEnErreur>): boolean {
+  return isError === true && (data === undefined || data === null);
+}
+
+/**
  * L'erreur à montrer quand un bloc lit plusieurs requêtes à la fois (les documents d'un bail : déposés
  * ET générés). Une panne l'emporte : si l'une des lectures peut se réparer en réessayant, la reprise
  * est proposée — elle relit tout. Une session fermée passe avant : aucune reprise n'aboutirait. Sinon, la première erreur. `null` si aucune lecture n'a échoué.

@@ -9,14 +9,16 @@ import type { Lease } from '@/types/lease';
 
 // P231.01 (TCK-2316) — le bail renouvelé naît sans garant : le récapitulatif le dit avant la
 // confirmation, au lieu de laisser croire que la caution suit le nouveau bail.
-const garants = vi.hoisted(() => ({ liste: [] as Array<{ id: number }> }));
+const garants = vi.hoisted(() => ({ liste: [] as Array<{ id: number }> | null, relire: vi.fn() }));
 
 vi.mock('@/lib/queries/leases', () => ({
   useRenewLease: () => ({
     mutateAsync: vi.fn().mockResolvedValue({ data: { id: 999 } }),
     isPending: false,
   }),
-  useLeaseGuarantors: () => ({ data: { data: garants.liste } }),
+  // `null` : leur lecture a échoué.
+  useLeaseGuarantors: () =>
+    garants.liste ? { data: { data: garants.liste } } : { data: undefined, isError: true, error: new Error('panne'), refetch: garants.relire },
 }));
 
 vi.mock('@/components/ui/date-picker', () => ({
@@ -78,6 +80,14 @@ describe('<LeaseRenewalDialog> — les garants du bail précédent', () => {
     garants.liste = [{ id: 1 }];
     recapitulatif();
     expect(screen.getByText(/Le garant du bail actuel n’est pas reporté/)).toBeInTheDocument();
+  });
+
+  it('P269.09 (TCK-3281) — garants non lus : le récapitulatif le dit, au lieu de se taire', () => {
+    garants.liste = null;
+    recapitulatif();
+    expect(screen.getByRole('alert')).toHaveTextContent('Le garant n’a pas pu être lu.');
+    fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+    expect(garants.relire).toHaveBeenCalledTimes(1);
   });
 
   it('sans garant au bail actuel, rien ne s’affiche', () => {

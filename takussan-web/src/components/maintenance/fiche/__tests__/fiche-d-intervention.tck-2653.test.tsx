@@ -22,7 +22,7 @@ const reseau = vi.hoisted(() => ({
   appels: [] as { chemin: string; methode: string; corps: unknown }[],
   demande: null as unknown as InterventionEnFile,
   suggestions: [] as unknown[],
-  carnet: [] as unknown[],
+  carnet: [] as unknown[] | null, // `null` : sa lecture échoue.
 }));
 
 vi.mock('next/navigation', () => ({
@@ -63,7 +63,8 @@ vi.mock('@/lib/api', async (importOriginal) => {
       }
       if (url.pathname === `/api/maintenance-requests/${d.id}/status` && methode === 'PUT') return { data: d };
       if (url.pathname === `/api/maintenance-requests/${d.id}/suggested-providers`) return { data: reseau.suggestions };
-      if (url.pathname === '/api/agencies/1/service-providers') return { data: reseau.carnet, meta: { current_page: 1, last_page: 1, per_page: 100, total: reseau.carnet.length } };
+      if (url.pathname === '/api/agencies/1/service-providers' && reseau.carnet === null) throw new reel.ApiError(500, {});
+      if (url.pathname === '/api/agencies/1/service-providers' && reseau.carnet) return { data: reseau.carnet, meta: { current_page: 1, last_page: 1, per_page: 100, total: reseau.carnet.length } };
       if (url.pathname === '/api/agencies/1/members') return { data: [] };
       throw new Error(`requête inattendue : ${methode} ${chemin}`);
     },
@@ -339,6 +340,18 @@ describe('Fiche — en retard : relancer', () => {
     await waitFor(() => expect(fiche()).toHaveAttribute('data-geste', 'relancer'));
     expect(await within(geste()).findByText(/Oumy Samb n’est pas dans le carnet actif/)).toBeInTheDocument();
     expect(within(geste()).queryByRole('link', { name: FI.geste.relancer })).toBeNull();
+  });
+
+  it('P269.11 (TCK-3285) — carnet non lu : l’échec et « Réessayer », jamais « pas dans le carnet actif »', async () => {
+    reseau.demande = enRetard();
+    reseau.carnet = null;
+    const u = rendre();
+    await waitFor(() => expect(fiche()).toHaveAttribute('data-geste', 'relancer'));
+    const reessayer = await within(geste()).findByRole('button', { name: 'Réessayer' });
+    expect(within(geste()).queryByText(/carnet actif/)).toBeNull();
+    reseau.carnet = [{ id: 4, user_id: 20, status: 'active', metadata: null, phone: '+221770000001', user: { id: 20, first_name: 'Oumy', last_name: 'Samb', email: 'o@example.test' } }];
+    await u.click(reessayer);
+    expect(await within(geste()).findByRole('link', { name: FI.geste.relancer })).toBeInTheDocument();
   });
 
   it('« Réassigner » ouvre le choix du prestataire', async () => {
