@@ -350,7 +350,7 @@ voie d'écriture (angle 13, puis 47).
 | 271 | Liens porteurs dont l'objet est supprimé en douceur ou sort de l'agence (`GestesParLien`, `LeasePaymentLinkService`, favoris partagés, agenda, invitations, désinscriptions, hors du partage de document) : 500 sur une relation nulle, objet supprimé encore servi, lien que plus personne ne peut révoquer — né de P260.02 et P260.04 | fait |
 | 272 | Lignes créées avant leur fichier, hors transaction (`BookingDossierService`, `KycWorkflowService`, `BankStatementController`, `PayoutMethodService`, contrôleurs de profil sous `takussan-api/app/Http/Controllers/Api/Me`), et fichiers écrits dans une transaction défaite, quand le disque des médias échoue : ligne sans fichier, doublon au nouvel essai, fichier sans ligne que `media:cleanup` ne voit pas — né de P260.06 | fait |
 | 273 | Écriture accordée à qui la lecture est refusée : dans chaque policy de `takussan-api/app/Policies`, gestes (`update`, `delete`, et abilities propres) dont une branche est plus large que `view`, dont celles qui passent `properties.user_id` à `landlordWrites` (`MaintenanceRequestPolicy.php:199,391`, `PropertyVisitPolicy.php:54`), hors parent en corbeille de l'angle 267 : agent parti, compte d'une autre agence — né de P260.01 | fait |
-| 274 | Console IA du super-admin (`AiRoleController`, `AiUsageController`, `AiDashboardController`, évaluations et catalogue de modèles sous `takussan-api/app/Services/Ai`, `takussan-web/src/components/admin/super/ai`) : chaîne de modèles acceptée mais que le job n'a pas le temps de jouer, modèle sans tarif compté à zéro face au plafond, réglage affiché différent de ce que la passerelle joue, évaluation lancée deux fois — né de P261.09 | à faire |
+| 274 | Console IA du super-admin (`AiRoleController`, `AiUsageController`, `AiDashboardController`, évaluations et catalogue de modèles sous `takussan-api/app/Services/Ai`, `takussan-web/src/components/admin/super/ai`) : chaîne de modèles acceptée mais que le job n'a pas le temps de jouer, modèle sans tarif compté à zéro face au plafond, réglage affiché différent de ce que la passerelle joue, évaluation lancée deux fois — né de P261.09 | fait |
 | 275 | Ce qu'un membre suspendu ou retiré de l'agence a émis et qui vit après lui (`TeamMemberSuspensionService`, `AgencyMemberRemovalService` face aux invitations d'équipe par `invited_by`, aux liens de partage par `created_by_id`, aux demandes de renouvellement d'invitation et aux délégations programmées), hors du compte bloqué de l'angle 263 et de l'objet supprimé de l'angle 271 : accès encore donné en son nom, rappel encore envoyé, geste que plus personne ne peut reprendre — né de P263.04 | à faire |
 | 276 | Gardes tenues par une liste de chemins écrite à la main, face aux routes ajoutées depuis (`EnforceImpersonationReadOnly::REFUSED_READS`, `EnsureAgencyWritable::WHITELIST`, `ProtectedActions`, listes d'exemption des tests d'architecture sous `takussan-api/tests`), hors des trois routes de l'angle 264 : préfixe qui ne couvre plus une route de la même famille, paramètre déclaré « non rempli » qui cache une route au balayage, exemption devenue trop large — né de P264.01 et P264.02 | à faire |
 | 277 | Requêtes venues d'un autre site vers les route handlers de Next (`takussan-web/src/app/api`, cookie `auth_token` et son `SameSite`) : `GET` qui efface ou écrit (`auth/session-expired`, relais d'export et de la console), `POST` sans contrôle d'origine, navigation de premier niveau sous la session de la personne — né de P264.06 | à faire |
@@ -368,6 +368,7 @@ voie d'écriture (angle 13, puis 47).
 | 289 | Lecteurs d'un fichier absent ou illisible sur le disque (`PrivateMediaAccess`, `PdfImageEmbedder::reducedOriginal`, `DocumentVersionService` à la copie de l'original, `KycDocumentController`, pages de partage public, relais de `takussan-web/src/app/api`), hors de l'archive du coffre de P272.04 : 500 nu, PDF entier refusé pour une photo, URL présignée rendue vers un objet qui n'existe pas, écran qui ne dit pas quoi redéposer — né de P272.04 et P272.09 | à faire |
 | 290 | Règles d'accès écrites hors des policies (`authorize()` des `takussan-api/app/Http/Requests` qui ne délègue pas, `abort_code_unless` des contrôleurs et des services de gestes) face à `view` du même objet, hors des policies de l'angle 273 : geste accepté dont la réponse rend la ressource à qui la fiche est refusée, règle plus étroite que la policy et bouton offert pour rien — né de P273.01 et P273.08 | à faire |
 | 291 | Rôles personnalisés aux capacités dépareillées (agir sans lire, lire sans agir : `payouts.*`, `crm.*`, `roles.*`, `payments.*`, `reports.*` de `Capability`) face à l'éditeur de rôles (`takussan-web/src/components/admin/roles`) et aux écrans qui les lisent par `useCan` : onglet ouvert sur une liste vide, avis reçu sans accès à l'objet, capacité accordée qu'aucun écran ne permet d'exercer, éditeur qui ne prévient pas — né de P273.02 et P273.06 | à faire |
+| 292 | Réglages gardés en base qui nomment une entrée de configuration ou de code qu'un déploiement a retirée ou renommée (paramètres plateforme, réglages d'agence, intégrations et canaux, consignes de collecte et cibles du Radar, tâches du planificateur, face à `takussan-api/config` et aux enums), hors du modèle IA sans tarif de P274.06 et des règles de modification de l'angle 209 : valeur morte encore lue, repli silencieux, écran qui affiche un réglage sans effet — né de P274.06 | à faire |
 
 
 ---
@@ -5892,3 +5893,149 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis requêtes HTTP de test.
 - Piste : ramener `PropertyVisitPolicy::update` à `agitPourLeBien` ; refuser au sujet la suppression de sa fiche ; exiger `view` au partage avec P273.04. Un cas par ligne dans le test de P273.07.
 - Mesure (2026-12-23, f4cd5cbfe, mesureur) : relu `PropertyVisitPolicy::update` et `agitPourLeBien`, `CustomerPolicy::delete`, `ClientsLisibles`, `DocumentPolicy::manageShareLinks` ; test temporaire (retiré ; requêtes HTTP, base de test, charge 7 à 9 sur 8 cœurs) → visite, agent retiré : `update` vrai, `view` faux, `PATCH` et `confirm` 403 `visit.staff_only` ; client, agent sans `crm.view_all`, auteur et sujet de sa fiche : fiche 403, suppression 204 ; pièce de profil (CNI, RIB, NINEA) déposée par un autre, bailleur titulaire : fiche 403, liens 200, et `share` 201, que le constat n'avait que lu. Les trois lignes tiennent. La visite seule serait A1 : aucun code de réponse accordé ne change, `GestesDeLaVisite` refuse déjà. Classement : V2 et V3 pour les deux autres, refuser au sujet la suppression de sa fiche et au titulaire le partage de sa pièce retire un geste sur leurs propres données ; l'autre voie, lui ouvrir la lecture de cette pièce, est aussi un choix.
+
+## Angle 274 — Console IA du super-admin : réglage, évaluation et coût face à ce que joue la passerelle
+
+*Exploré le 2026-12-23 sur `pre-dev` 866025c9f, par l'explorateur, sans sous-agent. Relu par l'explorateur lui-même : `AiGateway`, `AiBudget`, `AiModelCatalogue`, `AiProviderCatalogue`, `ModelResolver`, les six contrôleurs de la console et leurs requêtes, `RunAiEvaluation`, `EvaluationRunner`, la commande `ai:eval`, les délais des agents, et au front les rôles, la chaîne, l'évaluation, les usages, les fournisseurs, les modèles et les coûts. Mesures : un fichier de test PHP temporaire, retiré, par requêtes HTTP sur la base de test, faux modèles du SDK (charge 4 à 5 sur 8 cœurs) ; durées lues dans `ai_calls` de la base de dev. Limites : aucun vrai fournisseur appelé, aucun écran joué dans un navigateur ; la base de dev n'a ni chaîne réglée, ni modèle ajouté, ni modèle forcé, ni évaluation, donc aucun de ces cas n'y a eu lieu.*
+
+*Ce qui tient : la même évaluation ne part pas deux fois en même temps (verrou, départ atomique ; lu, et tenu par `AdminAiEvaluationsTest`), et un job vivant n'est pas relivré (file `long`, reprise à 1 900 s pour 1 800 s de travail ; lu). Retirer un modèle employé est refusé, replis de la configuration compris (lu). Un modèle sans tarif ne s'affecte pas depuis la console (lu). La transcription partage son délai depuis TCK-3163 (lu).*
+
+### Évaluer un modèle pour un usage coupé n'appelle aucun modèle, conclut à un échec, et bloque ensuite l'affectation de ce modèle
+- Réf : P274.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Ai/AiGateway.php:474-476`, `takussan-api/app/Services/Ai/Evaluation/EvaluationRunner.php:127-140`, `takussan-api/app/Http/Controllers/Api/Admin/AiRoleController.php:51-61`, `takussan-web/src/components/admin/super/ai/AiChainDialog.tsx`
+- Constat :
+  - Une évaluation saute l'autorité et le budget, mais pas le coupe-circuit (lu). Le refus est avalé, et le cas compte comme un appel échoué (lu).
+  - Usage coupé, puis évaluation de `modele-b` : 202, terminée, `below_baseline` vrai, verdict `ai.eval.failures`, score 0. Le journal n'a qu'une ligne, `refused` / `kill_switch`, sans modèle (mesuré).
+  - Affecter ce modèle rend alors 422 `ai.evaluation_below_baseline`, encore après avoir rétabli l'usage (mesuré). Il faut réévaluer, ou écrire un motif de dérogation.
+  - L'écran dit « Des appels ont échoué pendant l'évaluation » (lu). Rien n'y nomme la coupure.
+  - C'est le chemin naturel après un incident : on coupe l'usage, puis on cherche un remplaçant.
+  - L'évaluation complète passe par le même code : un usage coupé y sortirait « Sous la référence » (déduit, à vérifier).
+  - Établi comment : lecture, puis requêtes HTTP de test.
+- Piste : refuser l'évaluation d'un usage coupé avec un code qui le dit, ou laisser l'évaluation passer outre le coupe-circuit. Dans les deux cas, un refus de la passerelle ne doit pas devenir un verdict. Test : usage coupé → aucune évaluation « sous la référence ».
+
+### Une seule erreur 500 du fournisseur fait perdre toute l'évaluation complète, scores et coûts déjà payés compris
+- Réf : P274.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Jobs/Ai/RunAiEvaluation.php:71-81,115-130`, `takussan-api/app/Services/Ai/Evaluation/EvaluationRunner.php:128-133`, `takussan-api/app/Console/Commands/AiEval.php:92-99`
+- Constat :
+  - `EvaluationRunner` n'avale que `AiUnavailable` et `AiRefused`. Un 500, un 400 ou un 401 sort tel quel, puisqu'une évaluation n'a qu'un maillon (lu).
+  - La commande `ai:eval --all` attrape l'erreur usage par usage et continue. Le job, dont le commentaire dit jouer « ce que joue `ai:eval --all` », abandonne tout (lu).
+  - Deux usages, le premier réussi pour 2 $, le second en 500 : statut `failed`, rapport nul, coût nul, code `ai.provider_unavailable` (mesuré). Le journal garde pourtant l'appel payé (mesuré).
+  - Le jeu réel compte 60 cas en deux usages (mesuré : `ls resources/ai/evals/*/cases`). Une erreur au dernier cas perd donc les 59 autres.
+  - La confirmation suivante annonce « environ 1 $ par passage » au lieu du dernier coût, faute de rapport (lu).
+  - Établi comment : lecture, puis requêtes HTTP de test.
+- Piste : compter l'erreur d'un cas comme un échec de ce cas, ou au moins garder les usages déjà joués, comme la commande. Test : le second usage lève → le rapport du premier et son coût restent lisibles.
+
+### Chaque modèle de secours ajouté raccourcit le temps de tous les maillons, jusqu'à 5 secondes, sans que la console le dise
+- Réf : P274.03
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Ai/Agents/FilResume.php:29-35`, `takussan-api/app/Ai/Agents/PlaceTextDraft.php:29-35`, `takussan-api/app/Ai/Agents/RadarConsentMessage.php:35-41`, `takussan-api/app/Ai/Agents/RadarExtraction.php:61-67`, `takussan-api/app/Http/Requests/Api/Admin/UpdateAiRoleRequest.php:25`
+- Constat :
+  - Le délai d'un maillon est le budget du travail divisé par la longueur de la chaîne, moins 10 s d'attente possible, avec un plancher de 5 s (lu).
+  - Délais de 1 à 5 maillons (mesuré, `configure(…)->timeout()`) :
+    - résumé du fil : 60, 25, 13, 7, 5 s ;
+    - texte d'un lieu et message d'accord : 30, 10, 5, 5, 5 s ;
+    - extraction du radar : 65, 27, 15, 8, 5 s.
+  - En base de dev, les deux résumés réussis ont pris 8,8 s en moyenne et 13,7 s au plus ; les deux brouillons, 7,9 s en moyenne (mesuré : `SELECT` sur `ai_calls`). Avec quatre maillons, un résumé moyen dépasse déjà son délai.
+  - La console accepte cinq maillons sans avertir (lu). Ajouter des secours peut donc faire échouer le premier modèle, qui marchait seul.
+  - L'évaluation joue le candidat seul, avec le délai plein (lu, `AiGateway` compte les maillons de la chaîne jouée). Elle ne voit pas ce défaut.
+  - Pour les deux usages joués dans une requête web, cinq maillons avec attente feraient 75 s, au-delà des 60 s de PHP (déduit, à vérifier).
+  - Établi comment : lecture, puis calcul des délais par les vraies classes ; aucun appel lent n'a été joué.
+- Piste : afficher dans la chaîne le délai laissé à chaque maillon, ou borner la longueur par rôle selon un délai utile. Donner à l'évaluation le délai de la chaîne visée. Test : aucune chaîne acceptée ne laisse à un maillon moins que ce délai.
+
+### Un modèle forcé échappe à l'évaluation : il se pose malgré un score sous la référence, et l'évaluation complète note un autre modèle que celui qui répond
+- Réf : P274.04
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Controllers/Api/Admin/AiUsageController.php:66-76`, `takussan-api/app/Services/Ai/Evaluation/EvaluationRunner.php:103-110`, `takussan-api/app/Jobs/Ai/RunAiEvaluation.php:107-130`
+- Constat :
+  - `modele-b` évalué sous la référence : l'affecter au rôle rend 422, le forcer sur l'usage rend 200, sans motif ni avertissement (mesuré).
+  - L'évaluation complète, lancée ensuite, note `modele-a` et rend « tient la référence ». L'appel réel suivant est servi par `modele-b` (mesuré).
+  - La cause : `chainFor($usage, role: …)` est appelé sans le réglage de l'usage (lu). Le job annonce pourtant chaque usage « sur sa chaîne en place » (lu).
+  - ADR-0076 § 4 prévoit de forcer un modèle « par exemple pour en essayer un » (lu). Passer outre le score peut donc être voulu ; noter un autre modèle, non.
+  - Établi comment : lecture, puis requêtes HTTP et un appel de la passerelle.
+- Piste : l'évaluation complète lit le modèle forcé de l'usage. Pour le forçage, au porteur de choisir entre le même motif exigé et un simple avertissement. Test : usage forcé → le modèle noté est celui que joue `AiGateway`.
+
+### L'évaluation d'un candidat ne se retrouve plus une fois le dialogue fermé, alors qu'elle peut durer trente minutes
+- Réf : P274.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/admin/super/ai/AiChainDialog.tsx:65,91-94,116-133,203`, `takussan-web/src/components/admin/super/ai/AiRolesPanel.tsx:167-169`, `takussan-api/routes/api/admin-ai.php:28-29`
+- Constat :
+  - L'identifiant de l'évaluation ne vit que dans l'état du dialogue, démonté à la fermeture (lu).
+  - L'API ne rend une évaluation de candidat que par son identifiant. Seule l'évaluation complète a une route « dernière » (lu).
+  - Fermer, recharger ou changer d'onglet perd donc le suivi. Relancer pendant qu'elle tourne rend 409 ; relancer après la fait payer une seconde fois (lu).
+  - Retirer ou déplacer un maillon de secours efface aussi le résultat affiché, même si le premier maillon n'a pas changé (lu).
+  - L'API, elle, s'en souvient : elle refuse l'affectation au nom d'un score que l'écran ne sait plus montrer (lu, `AiEvaluationRun::latestFor`).
+  - Établi comment : lecture ; écran non joué.
+- Piste : rendre la dernière évaluation d'un couple rôle et candidat, et la relire à l'ouverture. N'oublier le résultat que si le premier maillon change. Test : évaluer, fermer, rouvrir → le résultat est là, sans nouvel appel.
+
+### Un modèle réglé dans la console puis sorti de la configuration continue d'être appelé, coûte zéro au plafond, et aucun écran ne le signale
+- Réf : P274.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Ai/AiGateway.php:242-250`, `takussan-api/app/Services/Ai/AiBudget.php:63-70`, `takussan-api/app/Http/Controllers/Api/Admin/AiDashboardController.php:41`, `takussan-api/app/Services/Ai/AiModelCatalogue.php:51-70`
+- Constat :
+  - Chaîne en base nommant un modèle sans tarif, plafond global à 0,01 $, trois appels d'un million de jetons : trois succès, coût nul, dépense du jour « 0 » (mesuré). Le plafond n'arrête rien.
+  - Le journal porte `model_unpriced`, mais le tableau de bord ne compte que `provider_rejected` et `usage_missing` : zéro défaut affiché (mesuré). `AdminAiDashboardTest` fige ce compte (lu).
+  - Le catalogue de la console ne liste pas ce modèle, et le rôle le montre comme les autres (mesuré). L'écran afficherait « Prêt », car il ne juge que le fournisseur (lu).
+  - Le cas naît d'un déploiement qui retire un tarif de `config/ai.php` : le refus de retrait ne garde que la console (lu). ADR-0085 § 1 écrit que « sans tarif, le budget ne se juge pas ».
+  - Aucune chaîne n'est réglée en base de dev (mesuré). Le cas attend donc le premier réglage.
+  - Établi comment : lecture, puis test sur la base de test.
+- Piste : compter `model_unpriced` au tableau de bord et marquer le rôle ou l'usage en alerte. Au porteur de dire si la passerelle doit refuser un tel maillon. Test : maillon sans tarif → la console le signale.
+
+### L'extraction du Radar et la lecture des accords passent par le rôle Vision, mais la console ne le montre pas et reste au vert quand il ne peut pas marcher
+- Réf : P274.07
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Controllers/Api/Admin/AiUsageController.php:37-49`, `takussan-api/app/Services/Ai/AiGateway.php:528-533`, `takussan-web/src/components/admin/super/ai/incoherences.ts:36-68`
+- Constat :
+  - Avec une capture jointe, ces usages jouent la chaîne `vision` (lu, `roleFor`). La liste des usages ne rend que le rôle déclaré, sans mention de `vision` (mesuré).
+  - Aucun usage ne déclare le rôle `vision` (mesuré : `grep` de `function role` sous `app/Ai/Usages`). `rolesEnIncoherence` cherche un usage qui le déclare : elle ne peut donc jamais l'alerter (lu).
+  - Rôle `vision` sur un fournisseur sans clé : l'usage reste « Actif », le bandeau et le point de l'onglet restent muets, alors que chaque capture échouerait. Seule la colonne État du rôle dit « Fournisseur sans clé » (lu).
+  - Établi comment : lecture, et la réponse de `GET /api/admin/ai/usages` avec un rôle `vision` sans clé.
+- Piste : rendre avec chaque usage tous les rôles qu'il peut jouer, et y appliquer l'alerte. Test : rôle `vision` sans fournisseur prêt → l'usage à captures est signalé.
+
+### « Tester la connexion » envoie du texte au modèle le moins cher, même si c'est un modèle de transcription
+- Réf : P274.08
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Controllers/Api/Admin/AiProviderController.php:30-54`, `takussan-api/app/Services/Ai/AiModelCatalogue.php:81-91`, `takussan-api/app/Services/Ai/AiProviderCatalogue.php:150-166`
+- Constat :
+  - OpenAI et OpenRouter n'ont aucun modèle au catalogue d'origine (lu, `config/ai.php`). Le premier ajouté est donc le seul testé.
+  - Pour allumer la transcription, on ajoute un modèle qui transcrit. Le test choisit ce modèle et lui envoie « OK ? » comme à un modèle de texte (mesuré, faux fournisseur : ligne `socle.test_connexion`, rôle `redaction`).
+  - Un vrai modèle de transcription refuserait sans doute cet appel : le test dirait la connexion en échec avec une clé bonne (déduit, à vérifier).
+  - Le même modèle s'affecte aussi au rôle Rédaction, sans refus (mesuré : 200). Le contrôle porte sur le fournisseur, pas sur le modèle ; c'est écrit dans le code.
+  - Établi comment : lecture, puis requêtes HTTP de test ; aucun appel réel.
+- Piste : dire au catalogue ce que fait un modèle (texte, transcription, embeddings), et choisir le modèle du test en conséquence. À défaut, tester la clé sans jouer de modèle. Test : seul un modèle de transcription au catalogue → pas d'appel de texte.
+
+### L'argent des évaluations n'entre ni dans un plafond ni dans l'onglet Coûts, et le coût affiché oublie les réponses payées mais inexploitables
+- Réf : P274.09
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Ai/AiBudget.php:11-17,63-70`, `takussan-api/app/Http/Controllers/Api/Admin/AiDashboardController.php:30-32`, `takussan-api/app/Services/Ai/Evaluation/EvaluationRunner.php:128-133`
+- Constat :
+  - Plafond global à 0,01 $, trois évaluations du même candidat à la suite : trois fois 202, 3 $ au journal, dépense du jour « 0 », aucune ligne dans Coûts (mesuré).
+  - Le choix est écrit : une évaluation « se lance la nuit et ne doit pas épuiser la journée de production » (lu). Depuis TCK-2459 elle se lance à la main, et la raison ne vaut plus telle quelle.
+  - Une réponse inexploitable est payée et journalisée à 2 $, mais le rapport n'en compte rien : 2 $ affichés pour 4 $ dépensés (mesuré). Ce total sert d'estimation avant le lancement suivant (lu).
+  - Établi comment : lecture, puis requêtes HTTP de test.
+- Piste : montrer la dépense des évaluations à part dans Coûts, et additionner tous les appels de l'évaluation. Un plafond propre aux évaluations est au choix du porteur. Test : un cas coupé → son coût est dans le total.
+
+### Petites améliorations de la console IA
+- Réf : P274.10
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/app/Services/Radar/Embeddings/RadarEmbeddingTarget.php:33-45`, `takussan-api/app/Http/Controllers/Api/Admin/AiEvaluationController.php:26-32`, `takussan-api/app/Models/AiEvaluationRun.php:48-57`, `takussan-web/src/components/admin/super/ai/AiUsagesPanel.tsx:97-104`, `takussan-web/src/components/admin/super/ai/AiRolesPanel.tsx:107-113`, `takussan-web/src/components/admin/super/ai/AiDashboardPanel.tsx`
+- Constat :
+  - Rôle Embeddings : la console accepte cinq maillons, le Radar ne joue que le premier, par choix écrit (lu). L'écran promet pourtant des « modèles de repli ».
+  - Évaluer un fournisseur d'embeddings pour un rôle de texte est accepté (202), alors que l'affecter est refusé, `ai.provider_role_mismatch` (mesuré).
+  - Le score retenu ignore le plafond de jetons : évalué avec 1 jeton, le modèle reste refusé à 9 000 (mesuré).
+  - Un usage dont le plafond du jour est atteint, ou dont le rôle n'a aucun modèle (la transcription par défaut), s'affiche « Actif » (lu).
+  - Voyage AI avec sa clé mais sans la déclaration de refus d'entraînement : Rôles dit « Fournisseur sans clé », Fournisseurs dit la vraie raison (lu).
+  - Coûts : la part du plafond d'un jour passé se calcule sur le plafond d'aujourd'hui (lu).
+  - Établi comment : lecture, et requêtes HTTP de test pour les deux faits mesurés.
+- Piste : borner la chaîne d'embeddings à un maillon ou le dire ; appliquer `servesRole` à l'évaluation ; comparer aussi le plafond de jetons ; ajouter les états « plafond atteint » et « aucun modèle » ; reprendre dans Rôles la raison du fournisseur. Un cas de test par ligne.
