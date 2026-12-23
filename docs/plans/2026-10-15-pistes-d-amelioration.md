@@ -3736,7 +3736,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Au téléphone, « Enregistrer les modifications » d'un bien reste caché derrière la barre d'onglets, puis sous le clavier
 - Réf : P259.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : pendant l'édition d'un bien au téléphone, « Enregistrer » prend-il la place des deux gestes de la barre du bien
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/property-form/PropertyForm.tsx:575-578`, `takussan-web/src/components/property-dashboard/PropertyDetailTabs.tsx:229-234,267`, `takussan-web/src/app/globals.css:408-420,482-484`
 - Constat :
@@ -3746,10 +3746,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Le bouton ne se voit qu'en arrivant à la fin du formulaire (mesuré : de 635 à 679 au bas de la page, contacts sur place non montés).
   - Établi comment : `PropertyForm` réel dans la coque, avec une barre d'action à deux boutons à la place de `BarreDuBien`.
 - Piste : au téléphone, rendre ce pied par `BarreDAction`, à la place de la barre du bien pendant l'édition, comme `PiedDEnregistrement`. Garde : aucun `sticky bottom-0` visible sous `md` dans une page de `/app` en mode document.
+- Mesure (2026-12-23, 8277c0fea, mesureur) : relu `PropertyForm.tsx`, `PropertyDetailTabs.tsx`, `BarreDuBien.tsx` et `globals.css` ; banc temporaire (retiré : composants réels dans la vraie `AppShell`, React vivant, données simulées, CSS du dépôt, Chrome sans fenêtre en émulation mobile, 390 × 844 et 360 × 740 ; polices de repli, aucun téléphone), `PropertyDetailTabs` monté sur la section Édition avec la vraie barre du bien → page défilée de 400 px, le bouton est de 784 à 828 et la barre d'onglets de 780 à 844, dont le rendu couvre son centre (680 à 724 sous 676 à 740 en petit) ; clavier simulé de 336 px, la barre du bien monte à 439-508 et le bouton reste à 784-828 ; au bas de la page en 360 × 740 il est visible, de 427 à 471. Le constat tient. Classement : V7, ADR-0136 veut bien une barre d'action posée sur le clavier pour une édition, mais TCK-2639 donne cette place aux deux gestes du bien, et la piste les retire pendant l'édition.
 
 ### Les dialogues et les anciens panneaux de `/app` ne suivent pas le clavier : leur bouton d'envoi reste dessous
 - Réf : P259.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : étendre aux dialogues et aux anciens panneaux le réglage de saisie d'ADR-0133, qui ne les cite pas
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/ui/dialog.tsx:45-69`, `takussan-web/src/components/ui/sheet.tsx:82-117`, `takussan-web/src/components/payments/CreateInvoiceDialog.tsx:178`, `takussan-web/src/components/leases/LeaseRenewalDialog.tsx:188`, `takussan-web/src/components/owners/InviteOwnerSheet.tsx:170-173`, `takussan-web/src/components/property-dashboard/PropertyListFilters.tsx:552-555`
 - Constat :
@@ -3762,10 +3763,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - À vérifier sur un téléphone : Safari peut décaler la fenêtre visible, et laisser atteindre le bouton en glissant l'écran.
   - Établi comment : les deux dialogues réels, ouverts dans la coque.
 - Piste : donner à `DialogContent` et `SheetContent` le réglage des deux autres primitives sous `md` (fenêtre visible, champ ramené en vue). Garde : le pendant de `saisie-des-surfaces.tck-2995.test.tsx`.
+- Mesure (2026-12-23, 8277c0fea, mesureur) : relu `dialog.tsx`, `sheet.tsx` et ADR-0133 (amendement) ; banc temporaire (retiré : composants réels dans la vraie `AppShell`, React vivant, données simulées, CSS du dépôt, Chrome sans fenêtre en émulation mobile, 390 × 844 et 360 × 740 ; polices de repli, aucun téléphone), clavier simulé de 336 px, surface défilée au bout → « Créer la facture » de 768 à 812 pour un clavier à 508 (664 à 708 pour 404) ; renouvellement, étape des montants : « Suivant » de 610 à 654 (558 à 602) ; « Envoyer l'invitation » d'un bailleur, seulement lu par l'explorateur, de 526 à 570 (546 à 590). Précision : la première étape du renouvellement, que cite le constat, n'a que des sélecteurs de date ; c'est à la deuxième que le clavier s'ouvre. Caution rendue, reversement, dépôt de document et filtres non joués ; le décalage que Safari peut imposer reste à voir sur un téléphone. Classement : V7, ADR-0133 énumère les primitives qui suivent le clavier, sans les dialogues, et écrit que les `SheetContent` du bas n'en héritent pas ; le changement touche tous les dialogues, site public et console compris.
 
 ### État des lieux au téléphone : « Pièce suivante » ouvre la pièce sans remonter, là où la précédente était défilée
 - Réf : P259.03
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/inventory/terrain/ParcoursDeTerrain.tsx:141-145`
 - Constat :
@@ -3775,10 +3777,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - C'est le seul `scrollTo` de `/app` qui vise le `<main>`, et aucun test de l'état des lieux ne porte sur lui (`grep`).
   - Établi comment : l'écran réel dans la coque, l'appel rejoué dans Chrome ; l'enchaînement de deux pièces n'a pas été joué.
 - Piste : remonter ce qui défile vraiment, document ou `<main>`, par une aide partagée. Garde : au téléphone, changer de pièce remonte le document.
+- Mesure (2026-12-23, 8277c0fea, mesureur) : relu `allerA` et ses deux appelants ; banc temporaire (retiré : composants réels dans la vraie `AppShell`, React vivant, données simulées, CSS du dépôt, Chrome sans fenêtre en émulation mobile, 390 × 844 et 360 × 740 ; polices de repli, aucun téléphone), `InventoryDetail` sur un brouillon de trois pièces, page défilée au bout, puis « Pièce suivante » réellement touché → le `PATCH` part, le titre passe de « Séjour » à « Cuisine » et `scrollY` reste à 201 (305 en 360 × 740) ; la flèche « pièce précédente », jouée à 390 × 844, laisse aussi 201. L'enchaînement que l'explorateur n'avait pas joué est donc établi. Classement : A1, le code demande déjà la remontée en haut à chaque changement de pièce, il vise seulement le `<main>` qui ne défile plus sous `md` depuis ADR-0134.
 
 ### État des lieux au téléphone : l'en-tête de la pièce colle 56 px trop bas, et la page défile dans la bande laissée au-dessus
 - Réf : P259.04
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/inventory/terrain/ParcoursDeTerrain.tsx:356-357`, `takussan-web/src/components/layout/AppShell.tsx:247-254`, `takussan-web/src/app/globals.css:376-378`
 - Constat :
@@ -3788,10 +3791,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Le parcours est le seul écran hors messagerie qui déclare `conversation` (`grep`).
   - Établi comment : `InventoryDetail` réel, brouillon de trois pièces, dans la coque.
 - Piste : `--haut-colle` à 0 quand la coque ne rend pas d'en-tête (`:has([data-slot="en-tete-mobile"])`). Garde : la règle dans `CoqueHauteur.test.tsx`, et l'en-tête de la pièce à 0.
+- Mesure (2026-12-23, 8277c0fea, mesureur) : relu `ParcoursDeTerrain.tsx`, `AppShell.tsx` et `globals.css` ; banc temporaire (retiré : composants réels dans la vraie `AppShell`, React vivant, données simulées, CSS du dépôt, Chrome sans fenêtre en émulation mobile, 390 × 844 et 360 × 740 ; polices de repli, aucun téléphone) → aucun en-tête de coque dans le document, `--haut-colle` à 3,5 rem, en-tête de la pièce de 56 à 129 px, à l'ouverture comme page défilée, aux deux tailles ; page défilée de 150 px, la zone des photos se voit au-dessus de lui (capture). Le récapitulatif à signer, lui, garde l'en-tête de la coque : il n'est pas touché. Classement : A1, ADR-0134 § 2 définit `--haut-colle` comme la hauteur de l'en-tête visible, 0 quand il n'y est pas.
 
 ### Sous une barre d'action plus haute que 69 px, la fin de la page reste cachée : note d'une pièce, mention d'une signature, récapitulatif d'un bail
 - Réf : P259.05
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/app/globals.css:400-402,697-720`, `takussan-web/src/components/ui/barre-d-action.tsx:29-32`, `takussan-web/src/components/inventory/terrain/ParcoursDeTerrain.tsx:382-401`, `takussan-web/src/components/inventory/terrain/RecapEtSignatures.tsx:266-280`, `takussan-web/src/components/leases/CreateLeaseForm.tsx:1327-1332`
 - Constat :
@@ -3804,10 +3808,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - `BarreDeSelectionDeLaCoque` publie déjà sa hauteur mesurée (lu).
   - Établi comment : les deux écrans d'état des lieux réels ; pour le bail, sa barre recopiée dans une page d'essai.
 - Piste : faire publier sa hauteur réelle à `BarreDAction`, comme la barre de sélection, la valeur écrite restant le repli. Garde : une barre à deux lignes pose sa hauteur dans `--barre-d-action-hauteur`.
+- Mesure (2026-12-23, 8277c0fea, mesureur) : relu `globals.css`, `barre-d-action.tsx` et `BarreDeSelectionDeLaCoque.tsx` ; banc temporaire (retiré : composants réels dans la vraie `AppShell`, React vivant, données simulées, CSS du dépôt, Chrome sans fenêtre en émulation mobile, 390 × 844 et 360 × 740 ; polices de repli, aucun téléphone), page défilée au bout → parcours : barre de 108 à 109 px pour 69 réservés, le champ de note finit 19 px dessous, aux deux tailles ; récapitulatif à signer : la mention finit 23 px dessous, aux deux tailles ; dernière étape du bail, jouée cette fois sur le vrai formulaire : barre de 129 px pour 73 réservés, le formulaire passe 32 px dessous, mais 24 sont sa marge vide, et c'est la dernière ligne sur les garants qui perd 8 px, pas le récapitulatif lui-même. Le constat tient, moins fort pour le bail. Classement : A1, ADR-0134 § 2 veut que le `<main>` réserve la hauteur de la barre d'action, et la barre de sélection publie déjà la sienne.
 
 ### Sur trois écrans pleins sans barre d'action, l'en-tête et son « ✕ » s'effacent sans la pastille qui les rappelle
 - Réf : P259.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : sur un écran plein sans barre d'action, rappeler l'en-tête par la pastille ou ne plus l'effacer
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/layout/AppShell.tsx:158,377-390`, `takussan-web/src/components/maintenance/MaintenanceForm.tsx:214`, `takussan-web/src/app/(dashboard)/app/inventories/new/page.tsx`, `takussan-web/src/components/visits/compte-rendu/EtMaintenant.tsx:530-536`
 - Constat :
@@ -3817,10 +3822,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Il reste à remonter de 24 px, puis l'en-tête repart après 2,5 s (lu). ADR-0134 § 3 prévoit la pastille dès que les barres sont effacées.
   - Établi comment : test temporaire sur trois routes.
 - Piste : rendre la pastille dès que l'effacement est actif, ou ne pas effacer un en-tête « ✕ » (ADR-0136 ne cite l'effacement que pour le profil `liste`). Garde : aucune route n'efface ses barres sans moyen de les rappeler.
+- Mesure (2026-12-23, 8277c0fea, mesureur) : relu `AppShell.tsx`, `useEffacementDesBarres.ts`, `SuiteDeLaVisite.tsx`, ADR-0134 § 3 et ADR-0136 ; banc temporaire (retiré : composants réels dans la vraie `AppShell`, React vivant, données simulées, CSS du dépôt, Chrome sans fenêtre en émulation mobile, 390 × 844 et 360 × 740 ; polices de repli, aucun téléphone) à 360 × 740, page longue d'essai défilée de 300 px → sur `/app/inventories/new` et `/app/maintenance/new`, en-tête sorti de l'écran, ni onglets ni pastille ; remonter de 20 px ne le rend pas, de 30 px oui, et il repart 2,9 s plus tard ; témoin `/app/leases` : pastille présente. Limite : le formulaire du personnel seul, sans le choix du bien, ne défile que de 38 px et n'efface rien ; le défaut demande donc une page plus longue. « Et maintenant ? » est lu, non joué. Classement : V7, la piste laisse deux options et les textes n'en tranchent aucune : ADR-0134 attache une pastille aux barres effacées, ADR-0136 ne prévoit l'effacement que pour le profil `liste`.
 
 ### Refermer une feuille du bas efface l'en-tête et la barre d'onglets, sans que personne n'ait défilé
 - Réf : P259.07
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/hooks/useVerrouDeDefilement.ts:75-92`, `takussan-web/src/components/layout/useEffacementDesBarres.ts:113-137`
 - Constat :
@@ -3830,3 +3836,4 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Le focus rendu au bouton « ⋯ » de l'en-tête finirait donc dans une barre sortie de l'écran (à vérifier, l'ordre des deux événements n'a pas été joué).
   - Établi comment : ouverture, attente, fermeture, état lu sur `<html>`.
 - Piste : ignorer le défilement que le verrou produit (`ATTRIBUT_POSITION_VERROUILLEE` et `positionVerticale()` existent déjà). Garde : ouvrir puis refermer laisse les barres dans leur état.
+- Mesure (2026-12-23, 8277c0fea, mesureur) : relu les deux crochets ; banc temporaire (retiré : composants réels dans la vraie `AppShell`, React vivant, données simulées, CSS du dépôt, Chrome sans fenêtre en émulation mobile, 390 × 844 et 360 × 740 ; polices de repli, aucun téléphone) à 390 × 844 seulement, vraie `FeuilleDuBas` sur `/app/leases`, page à 600 px, barres visibles → feuille ouverte, `scrollY` vaut 0 ; 200 ms après la fermeture, `data-barres-effacees` est posé et l'en-tête sort (de −56 à 0 à la fin) ; témoin sans feuille, même position et même attente : barres toujours visibles. Le point laissé « à vérifier » est joué : un bouton de l'en-tête qui avait le focus à l'ouverture le retrouve, dans une barre sortie de l'écran. `PanneauDroit` pose le même verrou (lu). Classement : A1, ADR-0134 § 3 n'efface les barres qu'au défilement vers le bas ou après 2,5 s de repos, et `useVerrouDeDefilement` publie déjà la position réelle à lire.
