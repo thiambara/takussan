@@ -631,7 +631,9 @@ export interface RadarClaimReminderSent {
   readonly locale: RadarMessageLocale;
   readonly message: string;
   readonly channel: 'whatsapp_manual' | 'whatsapp_cloud';
-  readonly provider_status: string | null;
+  /** TCK-3119 — suivi par les accusés de Meta, comme celui d'un message ; le code, avec `failed` seulement. */
+  readonly provider_status: RadarOutreachProviderStatus | null;
+  readonly provider_error_code: number | null;
   readonly sent_at: string;
   readonly sent_by: { readonly id: number; readonly name: string } | null;
 }

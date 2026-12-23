@@ -18,6 +18,7 @@ use App\Services\Radar\RadarPublisher;
 use App\Services\Radar\RadarReviewFields;
 use App\Services\Radar\Whatsapp\RadarWhatsappInbox;
 use App\Services\Radar\Whatsapp\RadarWhatsappNumber;
+use App\Services\Radar\Whatsapp\RadarWhatsappReceipts;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 
@@ -266,6 +267,8 @@ class RadarAdvertiserResource extends BaseResource
                     'message' => $reminder->message,
                     'channel' => $this->enumValue($reminder->channel),
                     'provider_status' => $reminder->provider_status,
+                    // TCK-3119 — comme pour un message (TCK-2444) : le code de Meta, avec `failed` seulement.
+                    'provider_error_code' => $reminder->provider_status === RadarWhatsappReceipts::STATUS_FAILED ? $reminder->provider_error_code : null,
                     'sent_at' => $this->iso($reminder->sent_at),
                     'sent_by' => $reminder->sender === null ? null : ['id' => $reminder->sender->id, 'name' => $reminder->sender->nameWithoutContact()],
                 ])

@@ -160,7 +160,10 @@ const REMISE_DU_STATUT: Record<RadarOutreachProviderStatus, RemiseDuMessage | nu
   failed: 'failed',
 };
 
-export function remiseDuMessage(message: RadarOutreach): RemiseDuMessage | null {
+/** Ce qu'un envoi porte de sa remise : un message d'accord, ou une relance de réclamation (TCK-3119). */
+export type EnvoiSuivi = Pick<RadarOutreach, 'channel' | 'provider_status' | 'provider_error_code'>;
+
+export function remiseDuMessage(message: EnvoiSuivi): RemiseDuMessage | null {
   const statut = message.provider_status;
   if (message.channel !== 'whatsapp_cloud' || statut === null || !Object.hasOwn(REMISE_DU_STATUT, statut)) return null;
   return REMISE_DU_STATUT[statut];
@@ -180,7 +183,7 @@ const MOTIF_DU_CODE: Readonly<Record<string, MotifDEchec>> = Object.fromEntries(
 );
 
 /** La clé du motif d'un message non remis, ou `null` : hors échec, sans code, code non libellé, message manuel. */
-export function motifDeLEchec(message: RadarOutreach): MotifDEchec | null {
+export function motifDeLEchec(message: EnvoiSuivi): MotifDEchec | null {
   const code = message.provider_error_code;
   if (remiseDuMessage(message) !== 'failed' || code === null || !Object.hasOwn(MOTIF_DU_CODE, String(code))) return null;
   return MOTIF_DU_CODE[String(code)];
