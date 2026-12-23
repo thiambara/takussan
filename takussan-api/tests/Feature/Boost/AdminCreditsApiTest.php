@@ -8,6 +8,8 @@ use App\Models\Agency;
 use App\Models\BoostProduct;
 use App\Models\CreditLot;
 use App\Models\CreditMovement;
+use App\Models\Enums\BoostKind;
+use App\Models\Enums\BoostStatus;
 use App\Models\Enums\CreditLotOrigin;
 use App\Models\Enums\CreditMovementType; // TCK-3049
 use App\Models\GeoCity;
@@ -314,6 +316,44 @@ class AdminCreditsApiTest extends TestCase
         $this->getJson('/api/admin/credit-wallets?search=teranga')->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('meta.totals.in_circulation', 370);
+    }
+
+    /**
+     * Une opération qui touche deux lots écrit deux lignes, et l'horloge peut changer de seconde entre les deux (run
+     * 51260921061 : −30 lu au lieu de −50). L'horloge avance ici à CHAQUE ligne : le dernier mouvement reste l'opération.
+     */
+    public function test_le_dernier_mouvement_reste_entier_quand_la_seconde_change_en_cours_d_operation(): void
+    {
+        $this->travelTo('2026-11-14 10:00:00');
+        $this->actingAsRole('super_admin');
+        $ledger = app(CreditLedger::class);
+        $agence = Agency::factory()->create(['name' => 'Agence Baobab']);
+        $ledger->grant($agence, CreditLotOrigin::AdminGrant, 20, now()->addDays(5));
+        $ledger->grant($agence, CreditLotOrigin::AdminGrant, 300, now()->addDays(5));
+        $dernier = fn (): array => array_intersect_key(
+            $this->getJson('/api/admin/credit-wallets?search=baobab')->assertOk()->json('data.0.last_movement'),
+            ['kind' => 1, 'credits' => 1],
+        );
+        CreditMovement::created(fn () => $this->travel(1)->seconds());
+
+        $ledger->spend($agence, 50, CreditMovementType::AdminDebit, null, null, 'Correction');
+        $this->assertSame(['kind' => 'admin_debit', 'credits' => -50], $dernier());
+
+        // Le premier lot est vide, 270 restent sur le second : un octroi de plus, et la dépense entame deux lots.
+        $boost = PropertyBoost::query()->create([
+            'property_id' => Property::factory()->published()->create(['agency_id' => $agence->id])->id, 'agency_id' => $agence->id,
+            'kind' => BoostKind::Featured, 'price_credits' => 275, 'duration_days' => 7, 'starts_at' => now(),
+            'ends_at' => now()->addDays(7), 'status' => BoostStatus::Active,
+        ]);
+        $ledger->grant($agence, CreditLotOrigin::AdminGrant, 10, now()->addDays(6));
+        $ledger->spend($agence, 275, CreditMovementType::Spend, $boost);
+        $this->assertSame(['kind' => 'spend', 'credits' => -275], $dernier());
+        $ledger->refund($boost, 275);
+        $this->assertSame(['kind' => 'refund', 'credits' => 275], $dernier());
+
+        $this->travel(10)->days();
+        $this->assertSame(3, $ledger->expireDue());
+        $this->assertSame(['kind' => 'expire', 'credits' => -280], $dernier());
     }
 
     /** TCK-3049 (AC3) — actif, consommé, expiré à moitié consommé (perdu = le reste) ; `balance_after` sur tout le journal. */
