@@ -3855,7 +3855,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### L'agent suspendu ou retiré partage encore les documents du bien qu'il a saisi : il crée un lien public, lit les jetons des autres et télécharge le fichier que la fiche lui refuse
 - Réf : P260.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3144
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Policies/DocumentPolicy.php:119-141`, `takussan-api/app/Policies/BasePolicy.php` (`landlordWrites`), `takussan-api/app/Http/Controllers/Api/DocumentShareLinkController.php:29-59`
 - Constat :
@@ -3870,6 +3870,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis requêtes HTTP de test après `TeamMemberSuspensionService::suspend` et `AgencyMemberRemovalService::remove`.
 - Piste : juger cette branche par `bailleurEcrit` quand le porteur est un bien, et garder l'identité pour une fiche client ou un profil. Test : agent suspendu et agent retiré × lister, créer, révoquer un lien → 403 ; le bailleur du bien et le sujet d'une fiche gardent le geste.
 - Mesure (2026-12-23, 822e27c89, mesureur) : relu `DocumentPolicy::share` (la branche du titulaire passe par `landlordWrites`) et `BasePolicy::bailleurEcrit` ; test temporaire (retiré, base de test, disque simulé, charge 5 sur 8 cœurs), document déposé par l'admin sur le bien saisi par l'agent → agent suspendu et agent retiré, mêmes résultats : fiche 403, liste des liens 200 avec le jeton de l'admin, création 201, téléchargement par ce lien 200, révocation du lien de l'admin 204 ; témoins qui passent partout : agent actif (branche du personnel), bailleur du bien, sujet d'une fiche client. Le constat tient en entier. Classement : A1, ADR-0031 dit que `properties.user_id` est une colonne de bailleur, lue par `BailleurDuBien`, et que l'agent suspendu ou retiré « n'est plus rien pour ces lignes » ; aucun appelant légitime ne perd le geste.
+- Mesure (2026-12-23, 9c00a83b7, implementeur) : test écrit d'abord : document déposé par l'admin sur le bien saisi par l'agent, agent suspendu et agent retiré, liste des liens 200 au lieu de 403 → sur un bien, la branche du titulaire de `share` passe par `bailleurEcrit` ; lister, créer et révoquer rendent 403, et le bailleur, le propriétaire d'un bien sans agence et le sujet d'une fiche client gardent les trois gestes. `AgentCreateurDocumentsDuBienTest` : 8 verts ; correctif retiré : 2 rouges ; règle étendue à tout porteur : le témoin de la fiche rougit.
 
 ### Le lien de partage d'un document supprimé rend une erreur 500, et la page du destinataire propose de réessayer
 - Réf : P260.02
