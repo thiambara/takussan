@@ -31,7 +31,7 @@ import {
   type JourDeTournee,
   type SemaineDuPrestataire,
 } from '@/lib/maintenance/semaine-du-prestataire';
-import { useAcceptMaintenance, useDeclineMaintenance, useMaintenanceRequest } from '@/lib/queries/maintenance';
+import { useAcceptMaintenance, useDeclineMaintenance, useFicheDUneCarte } from '@/lib/queries/maintenance';
 import {
   FACTURES_DU_PRESTATAIRE_PAR_PAGE,
   useFacturesAFacturer,
@@ -193,13 +193,12 @@ function CarteAAccepter({ ligne }: { readonly ligne: InterventionEnFile }) {
   const tReponse = useTranslations('maintenance.intervention.response');
   const f = useFormatteurs();
   const messageErreur = useMessageErreurApi();
-  const lue = useMaintenanceRequest(ligne.id);
   const accepter = useAcceptMaintenance(ligne.id);
   const refuser = useDeclineMaintenance(ligne.id);
   const [refus, setRefus] = useState(false);
   const [motif, setMotif] = useState('');
 
-  const fiche = lue.data?.data?.id === ligne.id ? lue.data.data : undefined;
+  const fiche = useFicheDUneCarte(ligne.id);
   const peutAccepter = fiche?.abilities?.can_accept === true;
   const peutRefuser = fiche?.abilities?.can_decline === true;
   const photos = fiche?.media?.photos.length ?? 0;
@@ -235,7 +234,7 @@ function CarteAAccepter({ ligne }: { readonly ligne: InterventionEnFile }) {
         {t('verrou')}
       </p>
 
-      {refus ? (
+      {refus && peutRefuser ? (
         <form
           className="mt-3 space-y-2"
           onSubmit={(e) => {
@@ -310,8 +309,7 @@ function Tournee({ jours, sansRien }: { readonly jours: readonly JourDeTournee[]
 function Passage({ ligne }: { readonly ligne: InterventionEnFile }) {
   const t = useTranslations('maintenance.prestataire.semaine');
   const f = useFormatteurs();
-  const lue = useMaintenanceRequest(ligne.id);
-  const fiche = lue.data?.data?.id === ligne.id ? lue.data.data : undefined;
+  const fiche = useFicheDUneCarte(ligne.id);
   const acces = fiche?.access ?? null;
   // La rue seule quand elle est servie : le quartier est déjà sur la ligne du bien, au-dessus.
   const adresse = acces ? acces.street || [acces.quarter, acces.city].filter(Boolean).join(', ') : '';

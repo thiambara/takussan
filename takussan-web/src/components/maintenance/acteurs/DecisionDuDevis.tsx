@@ -12,7 +12,7 @@ import { ApiError } from '@/lib/api';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import type { FicheDuBailleur } from '@/lib/maintenance/devis-du-bailleur';
 import type { InterventionEnFile } from '@/lib/maintenance/files';
-import { useApproveMaintenanceQuote, useMaintenanceRequest } from '@/lib/queries/maintenance';
+import { useApproveMaintenanceQuote, useFicheDUneCarte } from '@/lib/queries/maintenance';
 
 /**
  * Le motif d'un refus est un formulaire (zod, react-hook-form) : chargé à la première ouverture,
@@ -43,7 +43,7 @@ export interface DecisionDuDevisProps {
  * jamais une somme refaite ici), le rappel du plafond (`RappelDuSeuil`), le PDF du devis (`QuotePdfButton`), puis « Approuver {montant} »
  * et « Refuser » — seulement quand la fiche sert `abilities.can_decide_quote`.
  *
- * Même fiche et même mutation que tout écran du devis (`useMaintenanceRequest`,
+ * Même fiche et même mutation que tout écran du devis (`useFicheDUneCarte`,
  * `useApproveMaintenanceQuote`) : même cache, même invalidation (`maintenanceKeys.all`).
  *
  * Après un refus, la machine d'état ramène la demande à `quote_submitted` ou à `cancelled`
@@ -54,11 +54,10 @@ export function DecisionDuDevis({ ligne, avecPhotos = false, onApprouve, onRefus
   const t = useTranslations('maintenance.bailleur.devis');
   const f = useFormatteurs();
   const messageErreur = useMessageErreurApi();
-  const lue = useMaintenanceRequest(ligne.id);
   const approuver = useApproveMaintenanceQuote(ligne.id);
   const [refus, setRefus] = useState(false);
 
-  const fiche = lue.data?.data?.id === ligne.id ? (lue.data.data as FicheDuBailleur) : undefined;
+  const fiche = useFicheDUneCarte(ligne.id) as FicheDuBailleur | undefined;
   const demande = { ...ligne, ...(fiche ?? {}) } as FicheDuBailleur & InterventionEnFile;
   const peutDecider = fiche?.abilities?.can_decide_quote === true;
   const devise = demande.quote_currency ?? undefined;
