@@ -4440,7 +4440,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Une session d'impersonation « en lecture seule » solde une échéance de loyer : la vérification d'un paiement est un `GET`
 - Réf : P264.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : la route qui solde une échéance passe en `POST`, ou se ferme sous impersonation
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/routes/api/payments.php:23`, `takussan-api/app/Http/Controllers/Api/PaymentGatewayController.php:54-80`, `takussan-api/app/Services/Payments/PaymentGatewayService.php:489-533`, `takussan-api/app/Http/Middleware/EnforceImpersonationReadOnly.php:46-68`, `takussan-api/tests/Feature/Admin/Platform/ImpersonationReadSweepTest.php`
 - Constat :
@@ -4451,10 +4451,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Le balayage de P254.01 ne pouvait pas le voir : `paymentType` et `paymentId` sont déclarés « non remplis » (lu). Le lien de paiement public, lui, vérifie en `POST` (lu).
   - Établi comment : lu, puis mesuré.
 - Piste : passer la vérification en `POST` (l'écran de retour de paiement l'appelle par `useVerifyPayment`), ou la refuser sous impersonation. Garde : le balayage remplit ces deux paramètres et rougit sur toute écriture hors `personal_access_tokens`, comme le demande P254.01.
+- Mesure (2026-12-23, 8ed7cc35a, mesureur) : relu la route (`GET`), `REFUSED_READS` (sans `verify`) et `verifyTransaction`, qui écrit le statut reçu sous verrou ; test temporaire (retiré, base de test, charge 2,4 sur 8 cœurs), checkout Wave ouvert puis réglé, session ouverte sur le locataire : `initiate` → 403, `GET …/verify` → 200, échéance `late` → `paid` avec `paid_at` ; écrits par ce `GET` : l'échéance, une activité, deux avis, une tentative d'envoi, deux messages et deux conversations ; l'activité porte la cible en auteur et l'opérateur en `impersonator_id` → le constat tient. Classement : V1, la piste laisse deux voies, dont l'une change le verbe du chemin qui solde un paiement ; le seul refus sous impersonation relèverait de A1 (ADR-0055 § 3, « aucune écriture permise »).
 
 ### Sous impersonation, un export refusé se retélécharge quand même depuis « Mes derniers exports »
 - Réf : P264.02
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Middleware/EnforceImpersonationReadOnly.php:46-68`, `takussan-api/app/Http/Controllers/Api/Me/MeExportsController.php:102-150`
 - Constat :
@@ -4464,10 +4465,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Le balayage d'impersonation ne lit pas cette route : son paramètre `id` est déclaré « non rempli » (lu).
   - Établi comment : lu, puis mesuré.
 - Piste : ajouter `api/me/exports/*` à `REFUSED_READS` (la liste `api/me/exports` peut rester lisible). Test : 403 `impersonation.read_only` sous session, 200 pour l'auteur.
+- Mesure (2026-12-23, 8ed7cc35a, mesureur) : relu `REFUSED_READS` (`api/export/*`, `api/me/data-exports*`, `api/data-exports/*`, rien pour `api/me/exports/*`) et `MeExportsController::download` ; test temporaire (retiré, base de test, charge 2,4 sur 8 cœurs), admin d'agence qui a exporté ses clients, puis session ouverte sur lui : `GET /api/export/customers` → 403, `GET /api/me/exports` → 200, `GET /api/me/exports/{id}/download` → 200 avec le prénom et le téléphone du client ; `data_export_redownloaded` journalisé avec `impersonator_id` → le constat tient. Classement : A1, ADR-0055 § 3 refuse déjà « les téléchargements d'export » sous impersonation ; correctif : ajouter `api/me/exports/*` à `REFUSED_READS`, la liste `api/me/exports` et l'auteur sous son propre jeton restant servis.
 
 ### Ouvrir la page d'un document protégé compte comme un mot de passe faux : à la cinquième ouverture, le bon mot de passe est refusé
 - Réf : P264.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : ce que compte le verrou du mot de passe d'un lien, et ce que rend une ouverture d'un lien verrouillé
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Model/DocumentShareLinkService.php:50-67`, `takussan-web/src/components/share/ShareReception.tsx:32-38,72-84`, `takussan-web/src/lib/queries/share-reception.ts`
 - Constat :
@@ -4479,10 +4481,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - L'écran ne connaît pas le 429 : il affiche « Le document n'a pas pu être chargé. Réessayez dans un instant. » (lu, `etatDeLErreur` rend `null`, puis l'état `error`). « Réessayer » relance une lecture sans mot de passe, donc un essai de plus (lu).
   - Établi comment : lu, puis mesuré côté API ; l'écran est lu seulement.
 - Piste : sans mot de passe envoyé, rendre 401 sans compter d'essai (et garder le 429 si le lien est déjà verrouillé, ou non : à trancher) ; dire à l'écran que les essais sont épuisés et quand revenir. Tests : dix ouvertures puis le bon mot de passe → 200 ; cinq mots de passe faux → 429, inchangé.
+- Mesure (2026-12-23, 8ed7cc35a, mesureur) : relu `DocumentShareLinkService::validate` (l'essai est compté avant le test du mot de passe, et n'est rendu que si le mot de passe est bon) et `ShareReception` ; test temporaire (retiré, base de test, charge 2,4 sur 8 cœurs) : cinq ouvertures sans mot de passe depuis cinq adresses → 401 ×5, puis le bon mot de passe depuis une sixième → 429 `share_link.too_many_attempts`, et 200 seize minutes après ; un seul destinataire qui rouvre puis tape le bon mot de passe → 200 quatre fois, 429 à la cinquième ; écran rendu en test temporaire sur 401 puis 429 → « Le document n'a pas pu être chargé. Réessayez dans un instant. », et « Réessayer » relance un `GET` sans mot de passe → le constat tient, écran compris. Classement : V2, le correctif réécrit le verrou d'un accès par mot de passe, la piste laisse à trancher la réponse d'un lien déjà verrouillé et demande un texte neuf (V7) ; ne plus compter une ouverture sans mot de passe relèverait de A1 seul (ADR-0051 § 7, « les mots de passe faux »).
 
 ### Un robot qui ouvre les liens d'un courriel vérifie l'adresse à la place de son titulaire
 - Réf : P264.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : un clic de confirmation avant de vérifier l'adresse
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/routes/api/auth.php:49`, `takussan-api/app/Http/Controllers/Api/Auth/EmailVerificationController.php:14-27`, `takussan-web/src/app/(auth)/auth/verify-email/[id]/[hash]/page.tsx:20-40`, `takussan-api/app/Services/Model/CustomerService.php:109-134`
 - Constat :
@@ -4493,10 +4496,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Le dépôt a déjà réglé ce cas deux fois : le désabonnement du résumé est passé en `POST` (TCK-1243), et le lien d'action n'est jamais lu au rendu serveur, « l'aperçu d'un lien par WhatsApp ne doit pas l'« ouvrir » » (lu, `fil/a/[token]/page.tsx`).
   - Établi comment : lu, puis mesuré côté API ; la page n'a pas été servie.
 - Piste : la page n'écrit rien à son rendu ; la vérification part d'un `POST`, sur un bouton « Confirmer mon adresse ». Un envoi automatique au montage écarterait les robots sans JavaScript seulement. Test : rendre la page ne fait aucun appel d'écriture ; `GET` et `HEAD` sur l'API ne vérifient plus.
+- Mesure (2026-12-23, 8ed7cc35a, mesureur) : relu la route, `EmailVerificationController::verify`, la page et `CustomerService::ficheARattacher` ; test temporaire (retiré, base de test, charge 2,4 sur 8 cœurs) : `HEAD` sans session sur le lien signé → 200 et `email_verified_at` posé ; `ficheARattacher`, pour une fiche client de même adresse, rend rien avant et cette fiche après ; page du lien appelée en test temporaire, comme à son rendu serveur → un `GET` vers `/api/auth/verify-email/…`, sans aucun geste → le constat tient. Non mesuré : qu'une passerelle de messagerie réelle ouvre ces liens. Classement : V2, le correctif change la preuve d'adresse d'un compte et le sort des liens déjà envoyés, et ajoute un bouton et son texte (V7).
 
 ### Vérifier un paiement connecté appelle le fournisseur sans aucune limite de débit, alors que le lien public est borné à 6 par minute
 - Réf : P264.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : la borne de débit d'une vérification de paiement connectée
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/routes/api/payments.php:23`, `takussan-api/app/Providers/AppServiceProvider.php:603-609`, `takussan-api/app/Services/Payments/PaymentGatewayService.php:504-517`
 - Constat :
@@ -4506,10 +4510,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - L'écran de retour réinterroge à intervalle fixe pendant 2 minutes au plus (lu, `PaymentReturnClient.tsx`) : la borne doit lui laisser la place.
   - Établi comment : lu, puis mesuré.
 - Piste : un limiteur par compte et par paiement, réglé au-dessus du rythme de l'écran de retour. Se livre avec P264.01, sur la même route. Test : au-delà de la borne, 429 et aucun appel sortant.
+- Mesure (2026-12-23, 8ed7cc35a, mesureur) : relu la route et le limiteur `pay-link-verify` (6 par minute, par adresse et par jeton) ; test temporaire (retiré, base de test, charge 2,4 sur 8 cœurs) : 40 `GET /api/lease-payments/{id}/verify` de suite par le locataire → 40 réponses 200 et 40 appels chez Wave, un `HEAD` en fait un 41e ; middlewares de la route : `api` et `auth:sanctum` seuls ; l'écran de retour interroge toutes les 15 s pendant 2 min (lu), soit 4 par minute, plus « Vérifier à nouveau » → le constat tient. Non mesuré : le quota réel des fournisseurs. Classement : V7, aucune valeur de borne n'est écrite pour la route connectée, un locataire de bonne foi la verrait en 429, et la piste la lie à P264.01, à valider.
 
 ### Petites améliorations : `HEAD`, compteurs sans lecteur, déconnexion par une adresse
 - Réf : P264.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : montrer ou retirer les compteurs du lien de paiement ; V2 pour la déconnexion par une adresse
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Http/Controllers/Api/DocumentShareLinkController.php:94-112`, `takussan-api/app/Http/Controllers/Api/ExportController.php:39-79`, `takussan-api/app/Services/Payments/LeasePaymentLinkService.php:119-126`, `takussan-api/app/Services/Model/DocumentShareLinkService.php:75-85`, `takussan-web/src/app/api/auth/session-expired/route.ts`
 - Constat :
@@ -4519,3 +4524,4 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - **Déconnexion par une adresse** : `GET /api/auth/session-expired` efface le cookie de session sans vérifier que la session est expirée (lu). Un lien posé sur un autre site déconnecterait la personne : à vérifier au navigateur.
   - Établi comment : lecture et test temporaire.
 - Piste : ne pas compter sur `HEAD` (`$request->isMethod('HEAD')`) ; montrer « Ouvert le … » à l'agence sur le lien de paiement, ou retirer les deux colonnes ; corriger la spec ; relire la session avant d'effacer le cookie. Tests : `HEAD` puis `GET` sur un lien à une place → 200.
+- Mesure (2026-12-23, 8ed7cc35a, mesureur) : test temporaire (retiré, base de test, charge 2,4 sur 8 cœurs) : lien à une place, `HEAD …/download` → 200 puis `GET` → 410 `share_link.download_limit` ; `HEAD /api/export/customers` → 200 et un fichier d'export gardé de plus ; `last_accessed_at` d'un lien de partage reste nul après une lecture ; `grep` sous `takussan-api/app` et `takussan-web/src` : `access_count` et `last_accessed_at` de `lease_payment_links` sont écrits par `LeasePaymentLinkService::touch`, sans lecteur ; gestionnaire `session-expired` appelé en test temporaire avec un jeton présent et un en-tête `cross-site` → 307 vers la connexion, `auth_token` et `active_profile_id` effacés, aucun appel à l'API → les quatre points tiennent. Non mesuré : le lien posé sur un autre site, au navigateur (angle 277). Classement : V7, la piste laisse le choix entre montrer ces compteurs et retirer les colonnes (V4), et relire la session avant d'effacer le cookie touche la session (V2) ; `HEAD` et la spec (A6) seraient autonomes, mais l'entrée ne se scinde pas ici.
