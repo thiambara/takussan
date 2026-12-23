@@ -12217,6 +12217,7 @@
           "etAutres": "{liste} et {count, plural, one {# autre} other {# autres}}",
           "phrase": "{mois} · {total, plural, one {# paiement} other {# paiements}} · <fort>{pct} déjà rapprochés</fort>{sansReleve, select, oui {, sans relevé} other {}}",
           "phraseVide": "{mois} · aucun paiement encaissé",
+          "phraseIgnores": "{mois} · {count, plural, one {# paiement ignoré} other {# paiements ignorés}}",
           "jauge": "Part des paiements du mois déjà rapprochés"
         },
         "filtres": {

@@ -152,6 +152,7 @@ export function EncaissementsAgence({
   readonly agencyId: number | undefined;
 }) {
   const t = useTranslations('admin.finances.argent.encaissements');
+  const tHistorique = useTranslations('payments.history.table');
   const f = useFormatteurs();
   const { recherche, poser } = useAdresse();
   const params = parametresDesEncaissements(recherche, courant);
@@ -193,6 +194,9 @@ export function EncaissementsAgence({
   // TCK-2733 — le registre garde les cautions, que la tuile « Encaissé » exclut : il dit leur part,
   // seulement quand il y en a.
   const cautions = totals?.deposits_amount ? { montant: f.montantCourt(totals.deposits_amount), count: totals.deposits_count ?? 0 } : null;
+  // TCK-3142 — au plafond de lignes de l'API, comptes et totaux ne portent que sur les lignes gardées : l'avis de
+  // `PaymentsHistoryTable`, à côté du compte.
+  const plafond = meta?.truncated ? tHistorique('cap', { limit: String(meta.limit) }) : null;
   const nomDuMois = mois ? f.date(dateDuMois(mois), { month: 'long', timeZone: 'UTC' }) : null;
 
   // Le libellé d'un choix porté par l'adresse : la première ligne le nomme (toutes la partagent). Sans
@@ -230,7 +234,14 @@ export function EncaissementsAgence({
             montant: f.montantCourt(totals?.paid_amount ?? 0),
             fort: (morceau) => <span className="font-semibold text-foreground tabular-nums">{morceau}</span>,
           })}
+          {plafond ? <span> {plafond}</span> : null}
           {cautions ? <span data-testid="resume-cautions"> · {t('resumeCautions', { montant: cautions.montant })}</span> : null}
+        </p>
+      ) : null}
+
+      {!telephone && !avecTotaux && meta && plafond ? (
+        <p className="text-ui text-muted-foreground">
+          {t('totaux.lignes', { count: meta.total })} {plafond}
         </p>
       ) : null}
 
@@ -239,7 +250,7 @@ export function EncaissementsAgence({
           <CelluleDeTotal
             libelle={t('totaux.total')}
             valeur={f.montantCourt(totals.amount)}
-            detail={t('totaux.lignes', { count: totals.count })}
+            detail={[t('totaux.lignes', { count: totals.count }), plafond].filter(Boolean).join(' ')}
             complement={cautions ? t('totaux.dontCautions', cautions) : null}
           />
           <CelluleDeTotal
