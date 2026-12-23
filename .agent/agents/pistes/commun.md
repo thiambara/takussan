@@ -95,6 +95,41 @@ faute, même si elle passe.
   Un rouge sous une charge forte n'accuse pas le code. Dis-le, et ne relance pas en boucle
   jusqu'au vert.
 
+## Blocages déjà payés
+
+Relevés entre le 2026-10-31 et le 2026-12-01, pendant l'arrêt des agents, et ajoutés à leur relance
+du 2026-12-23. Chacun a bloqué une machine, un index ou une journée.
+
+- **Une liste de tests calculée peut être vide**, et `php artisan test` sans fichier joue la suite
+  entière. Quote les globs (`--include='*Test.php'`), puis vérifie `[ -n "$L" ]` avant de lancer.
+- **Pas de gros lot de tests** non plus : ni dossier entier (`tests/Feature/Database`, les seeders),
+  ni des centaines de fichiers choisis par `grep`. Une seule commande de test à la fois, et les
+  ablations une par une, sur le seul fichier visé.
+- **`npx tsc --noEmit` une seule fois, en fin de lot**, jamais en arrière-plan ni à chaque
+  itération : sept à la fois ont mis la machine à 20 de charge.
+- **`php artisan tinker <fichier>` ne rend jamais la main.** Toujours
+  `php artisan tinker --execute='…'`.
+- **Un processus à toi se tue par son PID relevé** (`ps`, puis `kill <pid>`), jamais par motif. Une
+  boucle `until ! pgrep -f "<motif>"` se trouve elle-même et ne finit pas. `timeout` n'existe pas
+  sur ce poste.
+- **Jamais de `vendor/` ni de `node_modules/` en lien symbolique** vers un autre arbre : l'autoloader
+  exécute alors le code de cet autre arbre, et le vert ne porte pas sur le tien.
+- **Un nom venu de la requête** (`include=`, `sort=`, `fields[]`) passe par une liste blanche avant
+  tout `$modele->{$nom}()` : `include=unguard` a levé la protection de masse et vidé un index.
+
+## Ce que le porteur a déjà tranché
+
+Ne relève pas, ne propose pas et n'implémente pas ces sujets. Seul le porteur les rouvre.
+
+- **FB1**, les notifications push web et mobile.
+- **La photo de tête d'une ville** (`/places/<ville>`), et les agences non vérifiées sur une page de
+  lieu.
+- **Le prompt caching** du socle IA : il reste désactivé.
+- **Le dessin de la console `/super-admin`** : la refonte est close. Un défaut de comportement s'y
+  relève, une autre mise en page non.
+- **Une refonte visuelle** passe par des maquettes que le porteur choisit : elle se classe
+  « à valider » (V7), jamais « autonome ».
+
 ## Ce qui est déjà pris
 
 Avant de choisir ton travail :
