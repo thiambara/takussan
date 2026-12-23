@@ -5596,7 +5596,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Une agence passe « vérifiée » avec trois pièces KYC dont aucun fichier n'a été écrit
 - Réf : P272.01
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Kyc/KycWorkflowService.php:121-131` (`upload()`), `:175-182` (`attach()`), `:338-351` (`assertRequiredDocuments()`)
 - Constat :
@@ -5610,10 +5610,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - L'examinateur qui ouvre chaque pièce voit qu'elle manque ; rien ne l'y oblige côté API (lu).
   - Établi comment : lecture, puis requêtes HTTP de test, disque simulé.
 - Piste : mettre `attach()` dans une transaction, comme `renew()`. Test : disque en échec → aucune ligne `media`, et `submit` rend 422 `documents_missing`. Les lignes déjà en base relèvent de P272.09.
+- Mesure (2026-12-23, 1241dae97, mesureur) : relu `KycWorkflowService::upload` (`attach()` sans transaction hors renouvellement) et `assertRequiredDocuments` (lignes `media` seules) ; test temporaire (retiré ; requêtes HTTP, base de test, disques simulés dont l'écriture lève, charge 5 sur 8 cœurs) → trois dépôts en 500, trois lignes sans fichier ; disque revenu : `submit` 200 `submitted`, `verify` 200 et `agencies.is_verified` vrai. L'ouverture d'une pièce par son lien n'a pas été rejouée. Le constat tient. Correctif attendu : `attach()` dans une transaction sur le chemin du dépôt ordinaire, rien d'autre. Classement : A1, un dépôt refusé ne doit rien créer, règle déjà appliquée par TCK-3148 (P260.06) ; ni les pièces exigées ni les droits ne changent.
 
 ### Un relevé bancaire dont le fichier ne s'écrit pas reste « Analyse en cours » pour toujours, et le même fichier est refusé comme déjà importé
 - Réf : P272.02
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/Accounting/BankStatementController.php:53-85`, `takussan-api/app/Jobs/Accounting/ParseBankStatementJob.php:50-56`, `takussan-api/app/Http/Requests/Accounting/StoreBankStatementRequest.php:78-81`
 - Constat :
@@ -5625,10 +5626,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - P43.01 avait fermé la même impasse pour un job tué ; ici le job n'existe pas.
   - Établi comment : lecture, requêtes HTTP de test, et le job joué à la main.
 - Piste : ranger le fichier dans la transaction qui crée le relevé, et mettre le job en file après le commit. Dans le job, passer à `failed` un relevé sans média. Tests : disque en échec → aucun relevé, et le ré-import passe ; relevé sans média → `failed`.
+- Mesure (2026-12-23, 1241dae97, mesureur) : relu `BankStatementController::store` (relevé validé, puis fichier, puis job), `StoreBankStatementRequest` et `ParseBankStatementJob::handle` (sort sans rien écrire quand il n'y a pas de média) ; test temporaire (retiré ; requêtes HTTP, base de test, disques simulés dont l'écriture lève, charge 5 sur 8 cœurs), file simulée → envoi 500, relevé `processing`, une ligne sans fichier, zéro job ; même fichier, disque revenu → 422 déjà importé ; job joué sur un relevé sans média → toujours `processing`. Le job sur un média sans fichier n'a pas été rejoué. Aucune route ne supprime un relevé (relu, `routes/api/accounting.php`). Le constat tient. Correctif attendu : fichier rangé dans la transaction qui crée le relevé, job mis en file après le commit, et `failed` pour un relevé sans média. Classement : A1, TCK-593 écrit qu'un import raté se remplace par le même fichier et TCK-932 (P43.01) ferme déjà la même impasse ; aucun montant n'est touché.
 
 ### Remplacer sa pièce de profil par un envoi qui échoue lui retire sa vérification et donne à l'ancien fichier le nom du nouveau
 - Réf : P272.03
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Kyc/ProfilePieces.php:25-44`, `takussan-api/app/Http/Controllers/Api/Me/OwnerProfileController.php:66-77`, `takussan-api/app/Http/Controllers/Api/Me/AgentProfileController.php:71-82`, `takussan-api/app/Http/Controllers/Api/Me/ServiceProviderProfileController.php:75-86`, `takussan-api/app/Services/Kyc/PiecesDuProfil.php:92-96`
 - Constat :
@@ -5642,10 +5644,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Agent et prestataire : même code, lus et non joués.
   - Établi comment : lecture, puis requêtes HTTP de test sur le profil bailleur.
 - Piste : une seule transaction autour de `upsert()` et de `addMedia()`. Tests, pour les trois profils : remplacement en échec → nom, vérification et fichier inchangés ; premier dépôt en échec → pièce `missing`.
+- Mesure (2026-12-23, 1241dae97, mesureur) : relu `ProfilePieces::upsert` et les trois `uploadKyc` (fichier rangé après la transaction) ; test temporaire (retiré ; requêtes HTTP, base de test, disques simulés dont l'écriture lève, charge 5 sur 8 cœurs), joué pour le bailleur, l'agent ET le prestataire (les deux derniers n'étaient que lus) → pièce vérifiée, remplacement 500 : `is_verified` faux, `verified_by` vide, nom `remplacante.pdf`, l'ancien fichier toujours là plus une ligne sans fichier ; premier dépôt 500 : le document reste avec une ligne sans fichier, et la soumission rend 200 avec `docs: ["cni"]` (bailleur et agent). Le constat tient, pour les trois profils. Correctif attendu : une seule transaction autour de `upsert()` et de `addMedia()`, dans les trois contrôleurs. Classement : A1, TCK-1026 (P64.05) écrit qu'un ajout qui échoue garde la pièce ; la remise à zéro d'un remplacement réussi (TCK-1063) ne change pas.
 
 ### Une seule pièce sans fichier fait échouer le téléchargement de tout le dossier du coffre
 - Réf : P272.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : refuser en nommant la pièce, ou livrer l'archive sans elle
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Documents/ArchiveDuCoffre.php:124-152`
 - Constat :
@@ -5655,10 +5658,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Au-delà du seuil synchrone, la préparation appelle la même construction (lu) ; son échec n'a pas été joué.
   - Établi comment : lecture, puis requêtes HTTP de test.
 - Piste : rendre un refus qui nomme la pièce illisible, ou l'archive sans elle avec une mention : c'est un choix. Test : une pièce saine et une sans fichier → la réponse choisie, jamais 500.
+- Mesure (2026-12-23, 1241dae97, mesureur) : relu `ArchiveDuCoffre::construire` (`readStream()` lève, tout tombe) et ADR-0099 (muet sur une pièce dont le fichier manque) ; test temporaire (retiré ; requêtes HTTP, base de test, disques simulés, charge 5 sur 8 cœurs), fichier d'une pièce retiré du disque → archive directe 200 avant, 500 après, sans code ni nom de pièce ; archive préparée du même dossier (non jouée par le constat) : préparation `failed`, code `document.archive_render_failed` ; pièce supprimée → 200 (le point « à vérifier » l'est pour le retrait). Le constat tient, et vaut aussi pour l'archive préparée. Classement : V7, refuser en nommant la pièce ou livrer l'archive incomplète avec une mention sont deux comportements visibles, avec un texte neuf, qu'aucune spec ne tranche.
 
 ### Dossier de candidature : chaque dépôt en panne laisse un document sans fichier dans les documents de la réservation
 - Réf : P272.05
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Booking/BookingDossierService.php:126-146`
 - Constat :
@@ -5667,10 +5671,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - La pièce du dossier, elle, n'est marquée reçue qu'au dépôt réussi (lu).
   - Établi comment : lecture, puis requêtes HTTP de test par l'agent de l'agence.
 - Piste : une transaction autour des trois écritures, comme `DocumentController::store`. Test : disque en échec → ni document ni média, pièce toujours manquante.
+- Mesure (2026-12-23, 1241dae97, mesureur) : relu `BookingDossierService::upload` (document, fichier, puis pièce rattachée, sans transaction) ; test temporaire (retiré ; requêtes HTTP, base de test, disques simulés dont l'écriture lève, charge 5 sur 8 cœurs), agent de l'agence → deux dépôts 500, pièce `identity` toujours manquante, puis un dépôt 201 : trois documents sur la réservation, dont deux sans fichier. La liste `GET /api/documents` n'a pas été rejouée. Le constat tient. Correctif attendu : une transaction autour des trois écritures. Classement : A1, même règle que TCK-3148 (P260.06), qui nommait ce cas et le laissait hors de son ticket.
 
 ### Renvoyer un bail en signature efface l'ancien contrat du disque avant que le nouveau soit validé en base
 - Réf : P272.06
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Lease/LeaseSignatureService.php:77-102` (`request()`)
 - Constat :
@@ -5684,10 +5689,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Cause réelle non observée : l'erreur est provoquée par le test. Un interblocage à la clôture des candidatures en serait une (déduit, à vérifier).
   - Établi comment : lecture, puis requêtes HTTP de test.
 - Piste : ranger le fichier après l'écriture du bail et la clôture des candidatures. Test : une erreur à la clôture → l'ancien contrat se lit encore.
+- Mesure (2026-12-23, 1241dae97, mesureur) : relu `LeaseSignatureService::request` (fichier rangé avant `save()` et la clôture des candidatures), `signOnPaper` et `freezeRenewal` (fichier en dernier, « M-F »), `MediaObserver::deleted` ; test temporaire (retiré ; requêtes HTTP, base de test, rendu PDF simulé, charge 5 sur 8 cœurs), erreur provoquée à l'écriture du bail au second envoi → 500, bail `pending_signature`, ligne de l'ancien contrat revenue et fichier absent ; `contract/pdf` et demande de code du locataire 409 `lease_signature.contract_missing` ; troisième envoi 200, contrat lisible. L'interblocage reste déduit. Le constat tient. Correctif attendu : ranger le fichier en dernier dans la transaction, après `save()` et `cloreLesCandidaturesDuBien()`. Classement : A1, ADR-0042 § 1 veut un contrat figé et conservé, et la règle du fichier en dernier est déjà écrite et suivie par les deux autres chemins ; seul l'ordre change, ni les signataires ni le code.
 
 ### Photos d'un bien : une panne du disque est annoncée comme une image illisible, et n'est signalée nulle part
 - Réf : P272.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : ce que la personne lit quand le disque échoue, et le sort du lot
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/PropertyMediaController.php:94-105`
 - Constat :
@@ -5696,10 +5702,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - La personne cherche un défaut dans ses photos, et l'équipe n'apprend pas que R2 refuse les écritures (déduit).
   - Établi comment : lecture, puis requête HTTP de test.
 - Piste : ne rendre `photo_unprocessable` que pour une image que GD ne décode pas ; rapporter et laisser sortir le reste en erreur du serveur, une fois la ligne retirée. Tests : image tronquée → 422 ; disque en échec → 5xx, exception rapportée, aucune ligne.
+- Mesure (2026-12-23, 1241dae97, mesureur) : relu `PropertyMediaController::addPhoto` (`catch (\Throwable)` sans `report()`) et `store` ; test temporaire (retiré ; requêtes HTTP, base de test, disques simulés dont l'écriture lève, charge 5 sur 8 cœurs), deux photos saines → 422 sur `photos.0` et `photos.1` avec « image illisible », zéro exception rapportée, aucune ligne `media`. Le constat tient. Une part serait sans choix : rapporter l'exception. Le reste ne l'est pas : TCK-676 (P10.01, décision du porteur) garde les photos lisibles d'un lot et nomme chaque échec en 422 ; laisser sortir un 5xx au milieu d'un lot ne dirait plus quelles photos sont restées, et sauterait le retour en modération (`afterOffColumnRewrite`) pour celles déjà ajoutées. Classement : V7, la réponse et le message d'une panne changent pour la personne, contre un contrat que le porteur a validé.
 
 ### Registre des demandes de droits : la demande est close « répondue » et sa preuve citée dans l'export, alors que la preuve n'a pas été enregistrée
 - Réf : P272.08
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/Admin/PrivacyRequestController.php:138-150`, `:177`
 - Constat :
@@ -5709,6 +5716,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Une demande close ne se rouvre pas ; renvoyer la preuve avec le même statut reste permis (lu).
   - Établi comment : lecture, puis requêtes HTTP de test.
 - Piste : une transaction autour des deux écritures. Test : disque en échec → demande encore ouverte, colonne `proof` vide.
+- Mesure (2026-12-23, 1241dae97, mesureur) : relu `PrivacyRequestController::update` (`save()`, puis la preuve, sans transaction) et `export` ; test temporaire (retiré ; requêtes HTTP, base de test, disques simulés dont l'écriture lève, charge 5 sur 8 cœurs), `PATCH` `answered` avec preuve → 500, demande `answered` et `answered_at` posé, colonne `proof` de l'export à `reponse.pdf`, fichier absent ; `in_progress` ensuite → 422 `privacy.request_closed` ; preuve renvoyée avec le même statut, disque revenu → 200, fichier présent. Le constat tient. Correctif attendu : une transaction autour de `save()` et de la preuve. Classement : A1, une requête refusée ne doit rien écrire et le registre (ADR-0044 § 4) atteste d'une réponse ; aucune donnée personnelle n'est exposée, conservée ou supprimée autrement.
 
 ### Rien ne retrouve une ligne de média dont le fichier manque
 - Réf : P272.09
