@@ -3974,7 +3974,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Petites améliorations du partage et de la publication des documents
 - Réf : P260.09
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : offrir la publication d'un document de bien ou en retirer la lecture ; V3 : qui partage une pièce d'état des lieux
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Model/DocumentShareLinkService.php:42-47,69-73`, `takussan-api/app/Policies/DocumentPolicy.php:140`, `takussan-api/app/Http/Resources/PropertyResource.php:652-680`, `takussan-api/app/Http/Controllers/Public/PublicPropertyDocumentController.php:38`
 - Constat :
@@ -3983,3 +3983,4 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - **Document publié d'un bien** : la fiche publique et sa route exigent `metadata.public`. Aucune écriture de cette clé n'a été trouvée dans `app/`, les seeders ni les écrans de documents (mesuré : `grep`). Aucun document ne peut donc être publié par l'application.
   - Établi comment : lecture, puis le test temporaire pour les deux premiers.
 - Piste : incrémenter par une mise à jour conditionnelle qui refuse au plafond ; lire l'agence de l'état des lieux par son bien, comme `agenceDeLaRegle` ; pour la publication, offrir le geste ou retirer la lecture, au choix du porteur.
+- Mesure (2026-12-23, 9c00a83b7, mesureur) : relu `DocumentShareLinkService`, `DocumentPolicy::share` et `agencyOf`, `PropertyResource::buildDocuments` ; test temporaire (retiré, base de test, disque simulé, charge 4 sur 8 cœurs), documents déposés par un tiers → les trois points tiennent. Plafond : lien à 1 téléchargement, un second passage du service intercalé pendant la requête HTTP → 200 et compteur à 2, puis 410 (entrelacement simulé, pas deux connexions). État des lieux : admin, agent de l'agence et bailleur lisent la pièce (200), mais liste des liens et création rendent 403 aux trois ; sur un bail, admin et agent passent (200, 201), le bailleur non ; sur le bien, les trois passent. Publication : aucun des six points de création de `Document` (`app/` et seeders) ni aucune route n'écrit `metadata.public`, seuls des tests le font ; `SELECT` en base de développement : 387 documents, 207 sur un bien, 0 avec la clé ; la fiche publique (`PropertyDocuments`) et la route restent donc sans contenu. Classement : V7, publier un document ou retirer cette section est un choix de produit, et V3 pour l'état des lieux, car ouvrir `share` rend publiable une pièce de tiers, dans la même policy que P257.02 et P260.04 ; le plafond seul relèverait de A1 (`models-spec.md` : « nombre maximum de téléchargements autorisés »), par un incrément conditionnel qui rend `share_link.download_limit`.
