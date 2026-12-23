@@ -11,6 +11,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { DeclarerEnTete, FournisseurDEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { withIntl } from '@/test/intl';
 import type { PaymentHistoryRow } from '@/types/invoice';
 import type { OccupationDuBien, PropertyDetail } from '@/types/property';
@@ -391,6 +392,21 @@ describe('TCK-2639 — la barre du téléphone (AC5)', () => {
     expect(within(barre).getByRole('link', { name: /Signaler un problème/ })).toHaveAttribute('href', '/app/maintenance/new?property=9');
     fireEvent.click(within(barre).getByRole('button', { name: 'Contacter le locataire' }));
     expect(await screen.findByRole('link', { name: /Écrire sur WhatsApp/ })).toHaveAttribute('href', 'https://wa.me/221776124085?text=');
+  });
+
+  // TCK-3145 (P259.01) — l'édition du bien a des modifications : « Enregistrer » prend la place des deux gestes.
+  it('un formulaire à enregistrer est déclaré : les gestes du bien lui cèdent la barre, puis reviennent', () => {
+    const arbre = (modifie: boolean) =>
+      withIntl(
+        <FournisseurDEnTete>
+          {modifie ? <DeclarerEnTete formulaire /> : null}
+          <BarreDuBien property={bien(occupe({}))} onOuvrirLAnnonce={() => {}} />
+        </FournisseurDEnTete>,
+      );
+    const { rerender } = render(arbre(true));
+    expect(screen.queryByTestId('barre-du-bien')).toBeNull();
+    rerender(arbre(false));
+    expect(screen.getByTestId('barre-du-bien')).toBeInTheDocument();
   });
 });
 

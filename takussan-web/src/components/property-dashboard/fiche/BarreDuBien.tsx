@@ -7,6 +7,7 @@ import { CalendarPlus, FilePlus2, Phone } from 'lucide-react';
 
 import { IconeWhatsApp } from '@/components/crm/IconeWhatsApp';
 import { isReachable, telHref, whatsappHref } from '@/components/crm/contact';
+import { useDeclarationDEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { PlanifierDialog } from '@/components/visits/PlanifierUneVisite';
 import { BarreDAction } from '@/components/ui/barre-d-action';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -52,6 +53,7 @@ export function gestesDeLaBarre(property: PropertyDetail, personnelActif: boolea
 /**
  * TCK-2639 — la barre collée du bas, au téléphone (`BarreDAction`, rendue sous `md` seulement) : deux
  * gestes au plus, le reste dans « ⋯ » (la feuille de l'en-tête du téléphone, `DeclarerEnTete actions`).
+ * TCK-3145 — tant que l'édition du bien a des modifications (`formulaire` déclaré), « Enregistrer » prend sa place.
  */
 export function BarreDuBien({
   property,
@@ -65,6 +67,7 @@ export function BarreDuBien({
   const tGestion = useTranslations('propertyDashboard.gestion');
   const agence = agenceDuBien(property);
   const personnelActif = usePersonnelActif(agence);
+  const { formulaire: aEnregistrer } = useDeclarationDEnTete();
   const [contacter, setContacter] = useState(false);
   const [planifier, setPlanifier] = useState(false);
   const gestes = gestesDeLaBarre(property, personnelActif);
@@ -125,7 +128,9 @@ export function BarreDuBien({
 
   return (
     <>
-      <BarreDAction data-testid="barre-du-bien">{gestes.map((geste, i) => rendre(geste, i === gestes.length - 1))}</BarreDAction>
+      {aEnregistrer ? null : (
+        <BarreDAction data-testid="barre-du-bien">{gestes.map((geste, i) => rendre(geste, i === gestes.length - 1))}</BarreDAction>
+      )}
       {gestes.includes('contacter') && nom && isReachable(telephone) ? (
         <FeuilleDuBas open={contacter} onOpenChange={setContacter} titre={t('contacter.titre', { nom })}>
           <div className="-mx-4 border-t border-border">

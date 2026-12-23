@@ -6,12 +6,15 @@
 // ne change jamais le titulaire (ADR-0036, amendement du 2026-10-19), et n'a pas de choix du bailleur.
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Loader2 } from 'lucide-react';
 import { useFormState, useWatch } from 'react-hook-form';
 
 import { useFloatingDockSlot } from '@/components/floating-dock';
+import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
+import { REQUETE_DE_LA_BARRE } from '@/components/layout/plein-ecran';
+import { BarreDAction } from '@/components/ui/barre-d-action';
 import { Button } from '@/components/ui/button';
 import { fieldDensityScope } from '@/components/ui/field-density';
 import {
@@ -25,7 +28,7 @@ import {
 import { FormDatePicker } from '@/components/forms/FormDatePicker';
 import { useApiForm } from '@/hooks/useApiForm';
 import { useAvertissementDepart } from '@/hooks/useAvertissementDepart';
-import { useMatchesMaxWidth } from '@/hooks/useMatchesMedia';
+import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { ApiError } from '@/lib/api';
 import {
   conditionValues,
@@ -189,10 +192,8 @@ function equipementsDuBien(property: PropertyDetail): Tag[] {
     }));
 }
 
-const SM_BREAKPOINT_PX = 640;
 /** Hauteur de la barre d'enregistrement (bordure + `pt-4` + bouton `lg` + `pb-4`), mesurée. */
 const SAVE_BAR_HEIGHT_PX = 73;
-const SAVE_BAR_HEIGHT_TWO_ROWS_PX = 105;
 
 export function PropertyForm({ property, tags = [] }: PropertyFormProps) {
   const t = useTranslations('property.form');
@@ -216,12 +217,13 @@ export function PropertyForm({ property, tags = [] }: PropertyFormProps) {
   const [tagsWarning, setTagsWarning] = useState<string | null>(null);
   // La barre d'enregistrement colle au bas de l'écran : elle revendique le bord bas auprès du
   // dock, sans quoi la bulle de messagerie recouvrait « Enregistrer les modifications » à 390
-  // comme à 1366 px (mesuré le 2026-09-16). Sous `sm`, la barre tient sur deux lignes.
-  const barreSurDeuxLignes = useMatchesMaxWidth(SM_BREAKPOINT_PX - 1);
+  // comme à 1366 px (mesuré le 2026-09-16). Sous `md`, rien ne colle ici (TCK-3145) : le bord bas est à la coque.
+  const telephone = useMatchesMedia(REQUETE_DE_LA_BARRE);
   const saveBar = useFloatingDockSlot({
     id: 'property-form-save-bar',
     corner: 'bottom-full',
-    height: barreSurDeuxLignes ? SAVE_BAR_HEIGHT_TWO_ROWS_PX : SAVE_BAR_HEIGHT_PX,
+    height: SAVE_BAR_HEIGHT_PX,
+    enabled: !telephone,
     safeAreaInset: 'calc(var(--spacing) * 4 + env(safe-area-inset-bottom))',
   });
 
@@ -298,6 +300,10 @@ export function PropertyForm({ property, tags = [] }: PropertyFormProps) {
   // `useFormState` et non `form.formState` lu au rendu : compilé, la lecture resterait figée (TCK-571).
   const { isDirty } = useFormState({ control: form.control });
   useAvertissementDepart(isDirty);
+  // TCK-3145 (P259.01) — la règle de `PiedDEnregistrement` (TCK-2635) : au téléphone, tant qu'il y a des modifications,
+  // « Enregistrer » est dans la barre d'action de la coque, à la place des onglets et des gestes du bien.
+  const idFormulaire = useId();
+  const enBarre = telephone && isDirty;
   // TCK-564 — `useWatch`, jamais `watch()` lu pendant le rendu (cf. `wizard/steps/StepBien.tsx`).
   // Dans les étapes du parcours, une lecture `watch()` restait figée une fois compilée. Ici, dans
   // l'HÔTE du formulaire, elle ne l'est pas aujourd'hui — mais seulement parce que la sortie du
@@ -313,10 +319,24 @@ export function PropertyForm({ property, tags = [] }: PropertyFormProps) {
   const description = descriptionSaisie ?? '';
   const ctx: RelevanceContext = { type: typeDuBien, contract: contractType, rentPeriod: periode };
 
+  // En portail dans la coque, la barre est hors du `<form>` : le bouton le nomme.
+  const enregistrer = (
+    <Button type="submit" form={idFormulaire} disabled={isSubmitting} size={enBarre ? 'default' : 'lg'}>
+      {isSubmitting ? (
+        <>
+          <Loader2 className="animate-spin" aria-hidden="true" />
+          <span>{t('footer.saving')}</span>
+        </>
+      ) : (
+        <span>{t('footer.saveChanges')}</span>
+      )}
+    </Button>
+  );
+
   return (
     /* TCK-468 — même portée de densité que le parcours de publication : les deux écrans qui
        portent des champs ET des pastilles répondent au même régime (44 px). */
-    <form onSubmit={handleSubmit} className="space-y-8" noValidate {...fieldDensityScope()}>
+    <form id={idFormulaire} onSubmit={handleSubmit} className="space-y-8" noValidate {...fieldDensityScope()}>
       <FormGlobalError>
         {globalError ? (
           <span className="flex items-center justify-between gap-4">
@@ -573,8 +593,9 @@ export function PropertyForm({ property, tags = [] }: PropertyFormProps) {
       ) : null}
 
       <div
-        style={{ paddingBottom: saveBar.paddingBottom }}
-        className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-background/95 pt-4 backdrop-blur supports-[backdrop-filter]:bg-background/80"
+        data-slot="pied-du-formulaire"
+        style={telephone ? undefined : { paddingBottom: saveBar.paddingBottom }}
+        className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 md:sticky md:bottom-0 md:z-10 md:bg-background/95 md:backdrop-blur md:supports-[backdrop-filter]:bg-background/80"
       >
         <p className="text-xs text-muted-foreground" aria-live="polite">
           {dirtyCount > 0 ? t('footer.dirty', { count: dirtyCount }) : t('footer.noChanges')}
@@ -589,18 +610,15 @@ export function PropertyForm({ property, tags = [] }: PropertyFormProps) {
           >
             {t('footer.cancel')}
           </Button>
-          <Button type="submit" disabled={isSubmitting} size="lg">
-            {isSubmitting ? (
-              <>
-                <Loader2 className="animate-spin" aria-hidden="true" />
-                <span>{t('footer.saving')}</span>
-              </>
-            ) : (
-              <span>{t('footer.saveChanges')}</span>
-            )}
-          </Button>
+          {enBarre ? null : enregistrer}
         </div>
       </div>
+      {enBarre ? (
+        <>
+          <DeclarerEnTete formulaire />
+          <BarreDAction>{enregistrer}</BarreDAction>
+        </>
+      ) : null}
     </form>
   );
 }
