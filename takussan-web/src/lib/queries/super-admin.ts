@@ -1412,7 +1412,7 @@ export async function testAdminAiProvider(provider: string): Promise<AiProviderT
   return appelBff<AiProviderTestResponse>(cheminApi`/api/super-admin/ai/providers/${provider}/test`, { method: 'POST' });
 }
 
-export async function postAdminAiEvaluation(payload: { role: AiModelRole; provider: string; model: string; max_tokens?: number | null }): Promise<AdminAiEvaluationResponse> {
+export async function postAdminAiEvaluation(payload: { role: AiModelRole; provider: string; model: string; max_tokens?: number | null; chain_length?: number }): Promise<AdminAiEvaluationResponse> {
   return appelBff<AdminAiEvaluationResponse>('/api/super-admin/ai/evaluations', { method: 'POST', body: payload });
 }
 

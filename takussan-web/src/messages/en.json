@@ -16237,7 +16237,9 @@
           "maxTokensPlaceholder": "e.g. 4,000",
           "overrideReasonPlaceholder": "e.g. The reference model is unavailable at the provider",
           "notEvaluatedCut": "Not evaluated, turned off: {usages}.",
-          "notEvaluated": "Not evaluated: {usages}."
+          "notEvaluated": "Not evaluated: {usages}.",
+          "linkTimeout": "Time limit: {secondes} s.",
+          "linkTimeoutShort": "{secondes} s per model: a slow answer will be cut off."
         },
         "usages": {
           "forcedModel": "Forced model",

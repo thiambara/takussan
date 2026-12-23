@@ -16237,7 +16237,9 @@
           "maxTokensPlaceholder": "Ex. : 4 000",
           "overrideReasonPlaceholder": "Ex. : le modèle de référence est indisponible chez le fournisseur",
           "notEvaluatedCut": "Non évalué, car coupé : {usages}.",
-          "notEvaluated": "Non évalué : {usages}."
+          "notEvaluated": "Non évalué : {usages}.",
+          "linkTimeout": "Délai : {secondes} s.",
+          "linkTimeoutShort": "{secondes} s par modèle : une réponse lente sera coupée."
         },
         "usages": {
           "forcedModel": "Modèle forcé",

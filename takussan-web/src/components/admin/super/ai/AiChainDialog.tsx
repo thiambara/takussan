@@ -20,6 +20,7 @@ import { avecGardeDoubleFacteur } from '@/lib/double-facteur';
 import { fetchAdminAiEvaluation, postAdminAiEvaluation, putAdminAiRole } from '@/lib/queries/super-admin';
 import type { AiEvaluationStatus, AiModelLink, AiProvider, AiRoleRow } from '@/types/super-admin';
 import { lireNombre } from '@/lib/clavier';
+import { cn } from '@/lib/utils';
 import { ERREURS_APPEL_IA } from './codes-erreur-appel';
 import { libelleMontantIa, useLibelleDUsage } from './pieces';
 
@@ -39,6 +40,9 @@ const TON_PAR_STATUT: Record<AiEvaluationStatus, StatusTone> = {
 
 /** Les codes pointés qu'écrit l'API dans `error_code` (`AiEvaluationRun`, `RunAiEvaluation::failed`). */
 const ERREURS_CONNUES = { 'ai.eval.job_lost': 'jobLost', 'ai.eval.job_failed': 'jobFailed' } as const;
+
+/** P274.03 — sous ce délai, une réponse ordinaire risque d'être coupée : on avertit, sans rien interdire. */
+const DELAI_COURT_SECONDES = 10;
 
 /** Le refus du cliquet : un premier maillon évalué sous la référence ne s'affecte qu'avec un motif. */
 function exigeUnMotif(error: unknown): boolean {
@@ -69,6 +73,11 @@ export function AiChainDialog({ open, onOpenChange, row, providers }: Props) {
   // que cet écran n'a pas relancée ; le motif devient exigible sans qu'une nouvelle évaluation le dise.
   const [motifExige, setMotifExige] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const estJoignable = (link: AiModelLink) => providers.some((p) => p.key === link.provider && p.selectable);
+  // Un maillon dont le fournisseur n'est pas prêt ne part pas : il ne prend pas sa part du temps des autres. La
+  // transcription, elle, partage entre tous les maillons de sa chaîne (`AiGateway::transcribe`).
+  const maillonsJoues = row.role === 'transcription' ? chain.length : chain.filter(estJoignable).length;
+  const delai = row.link_timeouts_seconds?.[Math.max(1, maillonsJoues) - 1];
   const premierSelectionnable = providers.find((p) => p.selectable);
 
   const evaluation = useQuery({
@@ -91,7 +100,7 @@ export function AiChainDialog({ open, onOpenChange, row, providers }: Props) {
   const motifRequis = below || motifExige;
 
   const evaluate = useMutation({
-    mutationFn: () => avecGardeDoubleFacteur(() => postAdminAiEvaluation({ role: row.role, ...chain[0] }), garde),
+    mutationFn: () => avecGardeDoubleFacteur(() => postAdminAiEvaluation({ role: row.role, ...chain[0], chain_length: Math.max(1, maillonsJoues) }), garde),
     onSuccess: (response) => {
       setError(null);
       setRunId(response.data.id);
@@ -197,6 +206,11 @@ export function AiChainDialog({ open, onOpenChange, row, providers }: Props) {
                     />
                   </div>
                 </div>
+                {delai !== undefined && estJoignable(link) ? (
+                  <p className={cn('mt-2 text-xs', delai < DELAI_COURT_SECONDES ? 'text-warning' : 'text-muted-foreground')}>
+                    {delai < DELAI_COURT_SECONDES ? t('linkTimeoutShort', { secondes: delai }) : t('linkTimeout', { secondes: delai })}
+                  </p>
+                ) : null}
                 <div className="mt-2 flex gap-1">
                   <Button size="sm" variant="ghost" disabled={index === 0} onClick={() => move(index, -1)} aria-label={t('up', { position: index + 1 })}><ArrowUp className="size-4" aria-hidden="true" /></Button>
                   <Button size="sm" variant="ghost" disabled={index === chain.length - 1} onClick={() => move(index, 1)} aria-label={t('down', { position: index + 1 })}><ArrowDown className="size-4" aria-hidden="true" /></Button>

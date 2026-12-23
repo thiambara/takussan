@@ -1497,7 +1497,14 @@ export type AiProvider = {
   host: string | null;
   models: string[];
 };
-export type AiRoleRow = { role: AiModelRole; source: 'database' | 'config'; chain: AiModelLink[]; updated_at: string | null };
+export type AiRoleRow = {
+  role: AiModelRole;
+  source: 'database' | 'config';
+  chain: AiModelLink[];
+  updated_at: string | null;
+  /** P274.03 — le délai de chaque maillon, pour une chaîne de un à cinq maillons joués ; vide si aucun usage ne joue le rôle. */
+  link_timeouts_seconds?: number[];
+};
 export type AdminAiRolesResponse = { data: { roles: AiRoleRow[]; providers: AiProvider[] } };
 export type AiUsageRow = {
   key: string;

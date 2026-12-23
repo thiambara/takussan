@@ -5,7 +5,7 @@ import { ApiError } from '@/lib/api';
 import { fetchAdminAiEvaluation, postAdminAiEvaluation, putAdminAiRole } from '@/lib/queries/super-admin';
 import { SUPER_ADMIN } from '@/test/habilitations';
 import { rendre } from '@/test/rendu';
-import type { AiEvaluationRun, AiProvider } from '@/types/super-admin';
+import type { AiEvaluationRun, AiProvider, AiRoleRow } from '@/types/super-admin';
 import { AiChainDialog } from '../AiChainDialog';
 
 vi.mock('@/lib/queries/super-admin', () => ({
@@ -25,12 +25,12 @@ const run: AiEvaluationRun = {
 
 const SANS_CLE = { key: 'openai', legal_name: 'OpenAI', key_present: false, selectable: false, reason: 'key_missing' as const, host: 'api.openai.com', models: ['modele-o'] };
 
-function renderDialog(onOpenChange: (open: boolean) => void = () => {}, providers: AiProvider[] = [{ key: 'anthropic', legal_name: 'Anthropic', key_present: true, selectable: true, reason: null, host: 'api.anthropic.com', models: ['modele-a', 'modele-b'] }]) {
+function renderDialog(onOpenChange: (open: boolean) => void = () => {}, providers: AiProvider[] = [{ key: 'anthropic', legal_name: 'Anthropic', key_present: true, selectable: true, reason: null, host: 'api.anthropic.com', models: ['modele-a', 'modele-b'] }], role: Partial<AiRoleRow> = {}) {
   rendre(
     <AiChainDialog
       open
       onOpenChange={onOpenChange}
-      row={{ role: 'extraction', source: 'config', updated_at: null, chain: [{ provider: 'anthropic', model: 'modele-a', max_tokens: 1000 }] }}
+      row={{ role: 'extraction', source: 'config', updated_at: null, chain: [{ provider: 'anthropic', model: 'modele-a', max_tokens: 1000 }], ...role }}
       providers={providers}
     />,
     { compte: { utilisateur: { id: 1, roles: ['super_admin'] } }, gestes: SUPER_ADMIN },
@@ -73,6 +73,21 @@ describe('chaîne d’un rôle (TCK-2385)', () => {
 
     await userEvent.type(screen.getByLabelText('Motif de la dérogation'), 'Panne prolongée');
     expect(appliquer).toBeEnabled();
+  });
+
+  it('dit le délai laissé à chaque maillon, et avertit sous 10 s sans bloquer (P274.03)', async () => {
+    vi.mocked(postAdminAiEvaluation).mockResolvedValue({ data: run });
+    vi.mocked(fetchAdminAiEvaluation).mockResolvedValue({ data: run });
+    renderDialog(undefined, undefined, { link_timeouts_seconds: [60, 25, 13, 7, 5] });
+
+    expect(screen.getByText('Délai : 60 s.')).toBeInTheDocument();
+    for (let i = 0; i < 3; i += 1) await userEvent.click(screen.getByRole('button', { name: 'Ajouter un maillon' }));
+
+    expect(screen.getAllByText('7 s par modèle : une réponse lente sera coupée.')).toHaveLength(4);
+    expect(screen.getByRole('button', { name: 'Appliquer' })).toBeEnabled();
+    // L'évaluation part avec la longueur de la chaîne affichée.
+    await userEvent.click(screen.getByRole('button', { name: 'Évaluer le premier maillon' }));
+    expect(postAdminAiEvaluation).toHaveBeenCalledWith(expect.objectContaining({ model: 'modele-a', chain_length: 4 }));
   });
 
   it('nomme un usage coupé, sans en faire un verdict (P274.01)', async () => {
