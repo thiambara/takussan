@@ -979,6 +979,11 @@
       "backToLogin": "← Back to sign in"
     },
     "verifyEmailLink": {
+      "confirmTitle": "Confirm your address",
+      "confirmBody": "Tap the button below to verify your email address.",
+      "confirmCta": "Confirm my address",
+      "confirming": "Confirming…",
+      "confirmError": "Your address could not be confirmed. Try again in a moment.",
       "successTitle": "Email address verified",
       "successBody": "Your address is confirmed.",
       "successCta": "Continue",
@@ -5073,6 +5078,7 @@
         "paid": "Paid",
         "remaining": "Remaining",
         "rows": "Rows",
+        "depositRefunds": "excl. refunded deposits {amount}",
         "cap": "(cap {limit})",
         "sources": {
           "booking": "Booking",
@@ -6399,6 +6405,7 @@
         "videLocataireDetail": "Your instalments will appear here as soon as it is ready.",
         "marquerPenalite": "Mark the late fee as paid",
         "copierLien": "Copy the payment link",
+        "lienOuvertLe": "Opened on {date}",
         "periode": "{type} · {mois}",
         "colPenalite": "Late fee",
         "echeanceLe": "<l>Due: </l>{date}",
@@ -10295,6 +10302,7 @@
           "compteDuMois": "{count, plural, one {# payment} other {# payments}} in {mois}",
           "resume": "{mois} · {count, plural, one {# payment} other {# payments}} · <fort>{montant}</fort> collected",
           "resumeCautions": "incl. deposits {montant}",
+          "resumeCautionsRendues": "excl. refunded deposits {montant}",
           "toutesDates": "All dates",
           "totaux": {
             "total": "Total",
@@ -10304,6 +10312,7 @@
             "echoue": "Failed",
             "aReprendre": "{count, plural, =0 {nothing to retry} one {# payment to retry} other {# payments to retry}}",
             "dontCautions": "incl. deposits {montant} ({count})",
+            "cautionsRendues": "excl. refunded deposits {montant} ({count})",
             "enAttente": "Pending",
             "virementsAnnonces": "{count, plural, one {# transfer announced} other {# transfers announced}}",
             "paiementsEnAttente": "{count, plural, =0 {no pending payment} one {# pending payment} other {# pending payments}}"
@@ -24520,6 +24529,8 @@
     "passwordLabel": "Password",
     "submit": "Open the document",
     "wrongPassword": "Incorrect password.",
+    "lockedTitle": "Too many attempts",
+    "lockedDescription": "Too many incorrect passwords were entered for this document. Open this link again from {heure}.",
     "goneTitle": "This link is no longer valid",
     "goneDescription": "It has expired, been revoked, or reached its maximum number of downloads. Ask the sender for a new link.",
     "notFoundTitle": "Link not found",

@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Activitylog\Support\LogOptions;
 
@@ -291,6 +292,12 @@ class LeasePayment extends AbstractModel implements HasAuditAgency
         return $this->belongsTo(BankStatementLine::class, 'bank_statement_line_id');
     }
 
+    /** TCK-3186 (P264.06) — le lien de paiement en cours : au plus un, les précédents sont révoqués. */
+    public function activeLink(): HasOne
+    {
+        return $this->hasOne(LeasePaymentLink::class)->whereNull('revoked_at');
+    }
+
     /** TCK-2658 (ADR-0105) — les relances notées à la main ; les rappels automatiques restent dans `metadata`. */
     public function reminders(): HasMany
     {
@@ -310,7 +317,8 @@ class LeasePayment extends AbstractModel implements HasAuditAgency
      */
     public function scopeAwaitingBankCredit(Builder $query, int $agencyId): Builder
     {
-        return $query->whereNotReconciled()
+        // TCK-3198 — un paiement ignoré n'aura pas de ligne de banque : ni proposé, ni trouvé par la recherche.
+        return ReconciliationIgnoredPayment::without($query)->whereNotReconciled()
             ->whereHas('lease', fn (Builder $q) => $q->where('agency_id', $agencyId))
             ->exceptDepositRefunds()
             ->whereNotSettledByPlatform();

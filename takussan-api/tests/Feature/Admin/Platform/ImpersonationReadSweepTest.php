@@ -20,12 +20,15 @@ use App\Models\Property;
 use App\Models\ThresholdAlert;
 use App\Models\User;
 use App\Services\Lease\DepositRefundService;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Routing\Route;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route as Routes;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesAgencyMembers;
+use Tests\Support\LeaseDueFixture;
 use Tests\Support\SessionsDImpersonation;
 use Tests\TestCase;
 
@@ -46,6 +49,7 @@ use Tests\TestCase;
 class ImpersonationReadSweepTest extends TestCase
 {
     use CreatesAgencyMembers;
+    use LeaseDueFixture;
     use RefreshDatabase;
     use SessionsDImpersonation;
 
@@ -97,7 +101,7 @@ class ImpersonationReadSweepTest extends TestCase
         'slug', 'token', 'id', 'integration', 'entity', 'key', 'media', 'payout', 'provider',
         // TCK-2980 — `{canal}` du webhook de la messagerie (jeton d'URL, hors session : rien à lire en impersonation).
         'canal',
-        'statement', 'payment', 'inventory', 'invoice', 'agent_profile', 'paymentType', 'paymentId',
+        'statement', 'payment', 'inventory', 'invoice', 'agent_profile',
         'upgradeRequest', 'dossier', 'event', 'channel', 'report', 'webhookLog', 'role', 'hash',
         'lead', 'dataExport', 'versionId', 'invitation', 'sp_profile', 'visit', 'city',
         'review', 'bill', 'tag', 'task',
@@ -145,9 +149,21 @@ class ImpersonationReadSweepTest extends TestCase
 
         $fuites = [];
         $lues = 0;
+        // TCK-3172 (P254.01) — une lecture n'écrit rien (ADR-0055 §3) : un `GET` qui insère passe la
+        // garde des méthodes, et signe son écriture du nom de la cible.
+        $lecture = null;
+        $ecritures = [];
+        DB::listen(function (QueryExecuted $requete) use (&$lecture, &$ecritures): void {
+            $table = self::tableEcrite($requete->sql);
+            if ($lecture !== null && $table !== null && $table !== 'personal_access_tokens') {
+                $ecritures["GET {$lecture} : {$table}"] = true;
+            }
+        });
         foreach ($this->routesLisibles() as $route) {
             $this->avecLeJeton($session['jeton']);
+            $lecture = $route->uri();
             $reponse = $this->get('/'.$this->remplir($route->uri()), ['Accept' => 'application/json']);
+            $lecture = null;
             if ($reponse->getStatusCode() !== 200) {
                 continue;
             }
@@ -162,6 +178,8 @@ class ImpersonationReadSweepTest extends TestCase
         // transaction du test, et toutes les routes suivantes seraient sorties du compte en silence.
         $this->avecLeJeton($session['jeton'])->getJson('/api/auth/me')->assertOk();
         $this->assertGreaterThan(50, $lues, "{$lues} lectures 200 seulement : le balayage n'a rien lu");
+
+        $this->assertSame([], array_keys($ecritures), 'Sous impersonation, ces lectures écrivent en base (ADR-0055 §3).');
 
         $neuves = [];
         foreach ($fuites as $uri => $marques) {
@@ -181,6 +199,20 @@ class ImpersonationReadSweepTest extends TestCase
             }
         }
         $this->assertSame([], $corrigees, 'Ces fuites tolérées ne fuient plus : les retirer de FUITES_TOLEREES.');
+    }
+
+    /** Le détecteur d'écriture du balayage : la table visée par la requête, ou `null` pour une lecture. */
+    public function test_le_detecteur_reconnait_une_ecriture(): void
+    {
+        $this->assertSame('kyc_dossiers', self::tableEcrite('insert into "kyc_dossiers" ("id") values (?) returning "id"'));
+        $this->assertSame('users', self::tableEcrite('update "users" set "name" = ?'));
+        $this->assertSame('media', self::tableEcrite('delete from "media" where "id" = ?'));
+        $this->assertNull(self::tableEcrite('select * from "users" for update'));
+    }
+
+    private static function tableEcrite(string $sql): ?string
+    {
+        return preg_match('/^\s*(?:insert\s+into|update|delete\s+from)\s+"?(\w+)"?/i', $sql, $m) === 1 ? $m[1] : null;
     }
 
     /** Sans ce témoin, une fixture qui ne garnit plus la cible rendrait la garde verte à vide. */
@@ -364,7 +396,17 @@ class ImpersonationReadSweepTest extends TestCase
         $conversation = Conversation::factory()->create(['created_by' => $this->cible->id, 'property_id' => $property->id]);
         $conversation->participants()->attach($this->cible->id, ['joined_at' => now()]);
 
+        // TCK-3180 (P264.01) — une échéance que la cible paie, son checkout Wave ouvert puis réglé chez Wave : une
+        // lecture qui interroge le fournisseur la solderait.
+        $due = $this->leaseDue();
+        $due['lease']->tenant->update(['user_id' => $this->cible->id]);
+        $wave = $this->fakeWave();
+        $this->postJson("/api/lease-payments/{$due['payment']->id}/initiate", ['provider' => 'wave'])->assertOk();
+        $wave->reglerALaVerification();
+
         $this->valeurs = [
+            'paymentType' => 'lease-payments',
+            'paymentId' => $due['payment']->id,
             'agency' => $agence->id,
             'property' => $property->id,
             'lease' => $bail->id,

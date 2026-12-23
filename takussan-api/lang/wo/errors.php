@@ -591,6 +591,7 @@ return [
         'xof_requires_local_provider' => 'Lemon Squeezy nanguwul XOF : jëfandikoo Wave walla Orange Money ngir fey ci XOF.',
         'filter_days_late_invalid' => 'Filtre de jours de retard invalide : un entier positif ou nul est attendu.',
         'filter_entity_invalid' => 'Filtre xeetu mbir bi baaxul.',
+        'agency_forbidden' => 'Vous ne pouvez pas lire les paiements de cette agence.',
         'filter_id_invalid' => 'Filtre d\'identifiant invalide.',
         'filter_payment_method_invalid' => 'Filtre de moyen de paiement invalide.',
         'filter_status_invalid' => 'Filtre statut bi baaxul.',
@@ -875,6 +876,7 @@ return [
         'overlaps_booking' => 'Réservation bu ñu dëggal jël na bis yii ba noppi.',
     ],
     'user' => [
+        'already_blocked' => 'Ce compte est déjà bloqué.',
         'cannot_block_self' => 'Mën nga téqale sa bopp.',
         'cannot_erase_self' => 'Mënoo far sa kont ci konsol bi : jaaral ci sa bopp.',
         'not_blocked' => 'Kont bii tëjuñu ko.',

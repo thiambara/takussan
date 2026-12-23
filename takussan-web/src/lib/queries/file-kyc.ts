@@ -55,7 +55,8 @@ export function requeteDeLOnglet(onglet: OngletKyc, page = 1): URLSearchParams {
 export type PieceKyc = KycDocument & { document_number?: string | null };
 
 /** Une ligne de la file (TCK-3080 § 5) ; `show` ne sert pas les trois champs de ligne. */
-export type DossierKyc = Omit<KycDossier, 'documents' | 'status'> & {
+export type DossierKyc = Omit<KycDossier, 'id' | 'documents' | 'status'> & {
+  id: number;
   status: KycDossierStatus;
   documents: PieceKyc[];
   waiting_since?: string | null;

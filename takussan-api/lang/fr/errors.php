@@ -591,6 +591,7 @@ return [
         'xof_requires_local_provider' => 'Lemon Squeezy n\'accepte pas le XOF : utilisez Wave ou Orange Money pour un paiement en XOF.',
         'filter_days_late_invalid' => 'Filtre de jours de retard invalide : un entier positif ou nul est attendu.',
         'filter_entity_invalid' => 'Filtre de type d\'objet invalide.',
+        'agency_forbidden' => 'Vous ne pouvez pas lire les paiements de cette agence.',
         'filter_id_invalid' => 'Filtre d\'identifiant invalide.',
         'filter_payment_method_invalid' => 'Filtre de moyen de paiement invalide.',
         'filter_status_invalid' => 'Filtre de statut invalide.',
@@ -875,6 +876,7 @@ return [
         'overlaps_booking' => 'Une réservation confirmée occupe déjà ces dates.',
     ],
     'user' => [
+        'already_blocked' => 'Ce compte est déjà bloqué.',
         'cannot_block_self' => 'Vous ne pouvez pas bloquer votre propre compte.',
         'cannot_erase_self' => 'Vous ne pouvez pas effacer votre propre compte depuis la console : passez par votre espace personnel.',
         'not_blocked' => 'Ce compte n\'est pas bloqué.',

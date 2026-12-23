@@ -13,12 +13,14 @@
 import { useApiQuery } from '@/hooks/useApiQuery';
 import type { ApiResponse } from '@/types/api';
 import { cheminApi } from '@/lib/chemin-api';
+import type { AvecAutresDevises } from '@/lib/format/par-devise';
 
 export const AGING_BUCKETS = ['1_30', '31_60', '61_90', '90_plus'] as const;
 export type AgingBucket = (typeof AGING_BUCKETS)[number];
 export type AgingGroupBy = 'tenant' | 'landlord';
 
-export interface AgingCell {
+/** TCK-3192 — `amount` est dans la devise de l'agence, les autres dans `other_currencies` ; `count` porte sur toutes. */
+export interface AgingCell extends AvecAutresDevises {
   readonly count: number;
   readonly amount: number;
 }
@@ -26,6 +28,8 @@ export interface AgingCell {
 export interface AgingBalance {
   readonly as_of: string;
   readonly group_by: AgingGroupBy;
+  /** La devise de l'agence : celle de chaque `amount`. */
+  readonly currency?: string;
   readonly buckets: Record<AgingBucket, AgingCell>;
   readonly total: AgingCell;
   readonly rows: ReadonlyArray<{
@@ -36,7 +40,8 @@ export interface AgingBalance {
   }>;
   readonly deposits_held: {
     readonly total: number;
-    readonly by_landlord: ReadonlyArray<{ readonly landlord_id: number | null; readonly name: string | null; readonly amount: number }>;
+    readonly other_currencies?: AvecAutresDevises['other_currencies'];
+    readonly by_landlord: ReadonlyArray<{ readonly landlord_id: number | null; readonly name: string | null; readonly amount: number } & AvecAutresDevises>;
   };
 }
 
@@ -94,6 +99,11 @@ export const agencyReportingKeys = {
     ['agency-finance', agencyId, 'summary', period] as const,
 };
 
+/** Les cautions détenues, sous la forme d'une case (`total` y est `amount`, comme dans ses autres devises). */
+export function cautionsDetenues(balance: Pick<AgingBalance, 'deposits_held'>): { readonly amount: number } & AvecAutresDevises {
+  return { amount: balance.deposits_held.total, other_currencies: balance.deposits_held.other_currencies };
+}
+
 /** `GET /api/agencies/{agency}/finance/aging` — l'onglet « Impayés » de `/app/agency/finances`. */
 export function useAgingBalance(agencyId: number | undefined, groupBy: AgingGroupBy) {
   return useApiQuery<ApiResponse<AgingBalance>>(
@@ -104,7 +114,7 @@ export function useAgingBalance(agencyId: number | undefined, groupBy: AgingGrou
 }
 
 /** Un compte et son montant, tels que la synthèse les rend. */
-export interface CompteEtMontant {
+export interface CompteEtMontant extends AvecAutresDevises {
   readonly count: number;
   readonly amount: number;
 }
@@ -120,7 +130,7 @@ export interface FinanceSummary {
   readonly period: string;
   readonly as_of: string;
   readonly currency: string;
-  readonly collected: CompteEtMontant & { readonly previous_amount: number };
+  readonly collected: Pick<CompteEtMontant, 'count' | 'amount'> & { readonly previous_amount: number } & AvecAutresDevises<'amount' | 'previous_amount'>;
   readonly overdue: CompteEtMontant & {
     readonly leases_count: number;
     readonly never_reminded_count: number;
@@ -131,6 +141,7 @@ export interface FinanceSummary {
     };
   };
   readonly deposits_held: number;
+  readonly deposits_held_other_currencies?: AvecAutresDevises['other_currencies'];
   readonly payouts_awaiting_approval: CompteEtMontant & { readonly landlords_count: number };
   readonly payouts_pending: CompteEtMontant;
   /** TCK-2720 — l'union des deux files (`pending` + `awaiting_approval`), avec les bailleurs DISTINCTS qui attendent. */

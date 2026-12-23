@@ -3,6 +3,7 @@
 namespace App\Services\Reporting;
 
 use App\Models\Agency;
+use App\Models\Enums\Currency;
 use App\Models\Enums\InvoiceStatus;
 use App\Models\Enums\PayeeRole;
 use App\Models\Enums\PayoutStatus;
@@ -11,9 +12,11 @@ use App\Models\Payout;
 use App\Services\Dashboard\CollectedPayments;
 use App\Services\Dashboard\PortfolioMetrics;
 use App\Services\Dashboard\PortfolioScope;
+use App\Services\Payments\AmountsByCurrency;
 use App\Services\Payments\LeasePaymentReminderReader;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -32,6 +35,9 @@ use Illuminate\Support\Facades\DB;
  *   (échéance due, échue AVANT aujourd'hui, au reste dû), répartie en trois tranches de retard.
  *   C'est un état À DATE (`as_of`), quel que soit le mois demandé : le statut d'une échéance est
  *   celui d'aujourd'hui, l'impayé d'un mois passé ne se reconstitue pas.
+ *
+ * TCK-3192 (P258.03) — chaque montant est celui de la devise de l'agence ; les autres devises suivent dans
+ * `other_currencies`, sans conversion ({@see AmountsByCurrency}). Les comptes portent sur toutes les devises.
  *
  * Le mois se lit à l'heure de Dakar ; ses bornes sont converties dans le fuseau de l'application
  * (celui des horodatages en base) avant d'atteindre la requête.
@@ -59,32 +65,36 @@ class FinanceSummaryService
     public function forAgency(Agency $agency, string $period): array
     {
         $scope = PortfolioScope::agency((int) $agency->id);
+        $currency = $agency->currency?->value ?? Currency::default()->value;
         $monthStart = CarbonImmutable::createFromFormat('!Y-m', $period, self::TIMEZONE);
         $collected = $this->collected(
             $scope,
             $monthStart->subMonthNoOverflow(),
             $monthStart,
             $monthStart->addMonthNoOverflow(),
+            $currency,
         );
+        $deposits = array_map(fn (float $held): array => ['amount' => $held], $this->metrics->depositsHeldByCurrency($scope));
 
         return [
             'period' => $period,
             'as_of' => now(self::TIMEZONE)->toDateString(),
-            'currency' => $agency->currency?->value,
+            'currency' => $currency,
             'collected' => $collected,
-            'overdue' => $this->overdue($scope),
-            'deposits_held' => $this->metrics->depositsHeld($scope),
-            ...$this->payouts((int) $agency->id),
-            'invoices_draft' => $this->draftInvoices((int) $agency->id),
+            'overdue' => $this->overdue($scope, $currency),
+            'deposits_held' => AmountsByCurrency::of($deposits, $currency),
+            'deposits_held_other_currencies' => AmountsByCurrency::others($deposits, $currency)['other_currencies'] ?? [],
+            ...$this->payouts((int) $agency->id, $currency),
+            'invoices_draft' => $this->draftInvoices((int) $agency->id, $currency),
         ];
     }
 
     /**
      * L'encaissé du mois `[$from, $to[` et celui du mois d'avant `[$previous, $from[`, en une requête.
      *
-     * @return array{amount: float, count: int, previous_amount: float}
+     * @return array<string, mixed> `amount`, `count`, `previous_amount`, et `other_currencies`
      */
-    private function collected(PortfolioScope $scope, CarbonImmutable $previous, CarbonImmutable $from, CarbonImmutable $to): array
+    private function collected(PortfolioScope $scope, CarbonImmutable $previous, CarbonImmutable $from, CarbonImmutable $to, string $currency): array
     {
         $appTz = config('app.timezone');
         [$previous, $from, $to] = array_map(fn (CarbonImmutable $d) => $d->setTimezone($appTz), [$previous, $from, $to]);
@@ -93,20 +103,21 @@ class FinanceSummaryService
             ->join('leases', 'leases.id', '=', 'lease_payments.lease_id')
             ->whereNull('leases.deleted_at')
             ->where(fn (Builder $q) => $scope->leases($q));
-        $slice = fn (Builder $q, string $column, string $value, int $counts) => $q
+        $slice = fn (Builder $q, string $table, string $column, string $value, int $counts) => $q
             ->where($column, '>=', $previous)
             ->where($column, '<', $to)
-            ->selectRaw("CASE WHEN {$column} >= ? THEN 'current' ELSE 'previous' END AS p, {$value} AS v, {$counts} AS n", [$from])
+            ->selectRaw("CASE WHEN {$column} >= ? THEN 'current' ELSE 'previous' END AS p, {$table}.currency AS currency, {$value} AS v, {$counts} AS n", [$from])
             ->toBase();
 
-        $rents = $slice($ofLeases(CollectedPayments::leaseIncome()), 'lease_payments.paid_at', CollectedPayments::LEASE_NET_SQL, 1);
-        $lateFees = $slice($ofLeases(CollectedPayments::lateFeeIncome()), 'lease_payments.late_fee_paid_at', CollectedPayments::LATE_FEE_NET_SQL, 0);
+        $rents = $slice($ofLeases(CollectedPayments::leaseIncome()), 'lease_payments', 'lease_payments.paid_at', CollectedPayments::LEASE_NET_SQL, 1);
+        $lateFees = $slice($ofLeases(CollectedPayments::lateFeeIncome()), 'lease_payments', 'lease_payments.late_fee_paid_at', CollectedPayments::LATE_FEE_NET_SQL, 0);
         $bookings = $slice(
             CollectedPayments::bookingIncome()
                 ->join('bookings', 'bookings.id', '=', 'booking_payments.booking_id')
                 ->join('properties', 'properties.id', '=', 'bookings.property_id')
                 ->whereNull('bookings.deleted_at')
                 ->where(fn (Builder $q) => $scope->properties($q)),
+            'booking_payments',
             'booking_payments.paid_at',
             CollectedPayments::BOOKING_NET_SQL,
             1,
@@ -114,22 +125,23 @@ class FinanceSummaryService
 
         $rows = DB::query()
             ->fromSub($rents->unionAll($lateFees)->unionAll($bookings), 'collected')
-            ->selectRaw('p, COALESCE(SUM(v), 0) AS total, COALESCE(SUM(n), 0) AS n')
-            ->groupBy('p')
-            ->get()
-            ->keyBy('p');
+            ->selectRaw("currency, SUM(v) FILTER (WHERE p = 'current') AS current, SUM(v) FILTER (WHERE p = 'previous') AS previous, COALESCE(SUM(n) FILTER (WHERE p = 'current'), 0) AS n")
+            ->groupBy('currency')
+            ->get();
+        $byCurrency = AmountsByCurrency::fromRows($rows, ['amount' => 'current', 'previous_amount' => 'previous']);
 
         return [
-            'amount' => round((float) ($rows['current']->total ?? 0), 2),
-            'count' => (int) ($rows['current']->n ?? 0),
-            'previous_amount' => round((float) ($rows['previous']->total ?? 0), 2),
+            'amount' => AmountsByCurrency::of($byCurrency, $currency),
+            'count' => (int) $rows->sum('n'),
+            'previous_amount' => AmountsByCurrency::of($byCurrency, $currency, 'previous_amount'),
+            ...AmountsByCurrency::others($byCurrency, $currency, ['amount', 'previous_amount']),
         ];
     }
 
     /**
-     * @return array{amount: float, count: int, leases_count: int, never_reminded_count: int, by_age: array<string, array{count: int, amount: float}>}
+     * @return array<string, mixed> `amount`, `count`, `leases_count`, `never_reminded_count`, `by_age`
      */
-    private function overdue(PortfolioScope $scope): array
+    private function overdue(PortfolioScope $scope, string $currency): array
     {
         [$neverReminded, $neverRemindedBindings] = LeasePaymentReminderReader::neverRemindedSql();
         $today = now(self::TIMEZONE)->toDateString();
@@ -139,6 +151,8 @@ class FinanceSummaryService
             ->where(fn (Builder $q) => $scope->leases($q))
             ->whereDate('lease_payments.due_date', '<', $today)
             ->toBase()
+            ->groupByRaw(self::currencyThenAll('lease_payments.currency'))
+            ->selectRaw('lease_payments.currency, GROUPING(lease_payments.currency) AS every_currency')
             ->selectRaw('COUNT(*) AS n, COALESCE(SUM('.CollectedPayments::OWED_REMAINING_SQL.'), 0) AS total')
             ->selectRaw('COUNT(DISTINCT lease_payments.lease_id) AS leases')
             // TCK-2658 (ADR-0105 § 3) — en retard sans aucune relance, notée ou automatique.
@@ -152,20 +166,20 @@ class FinanceSummaryService
             $query->selectRaw('COALESCE(SUM('.CollectedPayments::OWED_REMAINING_SQL.") FILTER (WHERE {$condition}), 0) AS {$key}_total", [$today]);
         }
 
-        $row = $query->first();
+        [$all, $rows] = self::allThenByCurrency($query->get());
+        $cell = fn (string $count, string $total): array => [
+            'count' => (int) $all->{$count},
+            ...self::amount($rows, $total, $currency),
+        ];
         $byAge = [];
         foreach (array_keys(self::AGE_BUCKETS) as $key) {
-            $byAge[$key] = [
-                'count' => (int) $row->{"{$key}_n"},
-                'amount' => round((float) $row->{"{$key}_total"}, 2),
-            ];
+            $byAge[$key] = $cell("{$key}_n", "{$key}_total");
         }
 
         return [
-            'amount' => round((float) $row->total, 2),
-            'count' => (int) $row->n,
-            'leases_count' => (int) $row->leases,
-            'never_reminded_count' => (int) $row->never_reminded,
+            ...$cell('n', 'total'),
+            'leases_count' => (int) $all->leases,
+            'never_reminded_count' => (int) $all->never_reminded,
             'by_age' => $byAge,
         ];
     }
@@ -175,17 +189,19 @@ class FinanceSummaryService
      * attendent d'être versés (`pending`, la tuile d'aujourd'hui), au net ; et leur union
      * (`payouts_open`, TCK-2720), avec les bailleurs distincts qui attendent.
      *
-     * @return array{payouts_awaiting_approval: array{count: int, amount: float, landlords_count: int}, payouts_pending: array{count: int, amount: float}, payouts_open: array{count: int, amount: float, landlords_count: int}}
+     * @return array<string, array<string, mixed>>
      */
-    private function payouts(int $agencyId): array
+    private function payouts(int $agencyId, string $currency): array
     {
         $awaiting = PayoutStatus::AwaitingApproval->value;
         $pending = PayoutStatus::Pending->value;
 
-        $row = Payout::query()
+        $found = Payout::query()
             ->where('agency_id', $agencyId)
             ->whereIn('status', [$awaiting, $pending])
             ->toBase()
+            ->groupByRaw(self::currencyThenAll('currency'))
+            ->selectRaw('currency, GROUPING(currency) AS every_currency')
             ->selectRaw('COUNT(*) FILTER (WHERE status = ?) AS awaiting_n', [$awaiting])
             ->selectRaw('COALESCE(SUM(net_amount) FILTER (WHERE status = ?), 0) AS awaiting_total', [$awaiting])
             // Vérification adverse de TCK-2657 — la file d'approbation compte tous les bénéficiaires,
@@ -199,36 +215,70 @@ class FinanceSummaryService
             ->selectRaw('COUNT(*) AS open_n')
             ->selectRaw('COALESCE(SUM(net_amount), 0) AS open_total')
             ->selectRaw('COUNT(DISTINCT landlord_id) FILTER (WHERE payee_role = ?) AS open_landlords', [PayeeRole::Landlord->value])
-            ->first();
+            ->get();
+        [$all, $rows] = self::allThenByCurrency($found);
 
         return [
             'payouts_awaiting_approval' => [
-                'count' => (int) $row->awaiting_n,
-                'amount' => round((float) $row->awaiting_total, 2),
-                'landlords_count' => (int) $row->awaiting_landlords,
+                'count' => (int) $all->awaiting_n,
+                ...self::amount($rows, 'awaiting_total', $currency),
+                'landlords_count' => (int) $all->awaiting_landlords,
             ],
             'payouts_pending' => [
-                'count' => (int) $row->pending_n,
-                'amount' => round((float) $row->pending_total, 2),
+                'count' => (int) $all->pending_n,
+                ...self::amount($rows, 'pending_total', $currency),
             ],
             'payouts_open' => [
-                'count' => (int) $row->open_n,
-                'amount' => round((float) $row->open_total, 2),
-                'landlords_count' => (int) $row->open_landlords,
+                'count' => (int) $all->open_n,
+                ...self::amount($rows, 'open_total', $currency),
+                'landlords_count' => (int) $all->open_landlords,
             ],
         ];
     }
 
-    /** @return array{count: int, amount: float} */
-    private function draftInvoices(int $agencyId): array
+    /** @return array<string, mixed> */
+    private function draftInvoices(int $agencyId, string $currency): array
     {
-        $row = Invoice::query()
+        [$all, $rows] = self::allThenByCurrency(Invoice::query()
             ->where('agency_id', $agencyId)
             ->where('status', InvoiceStatus::Draft->value)
             ->toBase()
+            ->groupByRaw(self::currencyThenAll('currency'))
+            ->selectRaw('currency, GROUPING(currency) AS every_currency')
             ->selectRaw('COUNT(*) AS n, COALESCE(SUM(total_amount), 0) AS total')
-            ->first();
+            ->get());
 
-        return ['count' => (int) $row->n, 'amount' => round((float) $row->total, 2)];
+        return ['count' => (int) $all->n, ...self::amount($rows, 'total', $currency)];
+    }
+
+    /**
+     * TCK-3192 (P258.03) — une ligne par devise, et UNE pour toutes : un montant se lit par devise, un
+     * compte de baux ou de bailleurs distincts ne se somme pas d'une devise à l'autre.
+     */
+    private static function currencyThenAll(string $column): string
+    {
+        return "GROUPING SETS (({$column}), ())";
+    }
+
+    /**
+     * @param  Collection<int, \stdClass>  $found
+     * @return array{0: \stdClass, 1: Collection<int, \stdClass>} la ligne de toutes les devises, puis celles de chacune
+     */
+    private static function allThenByCurrency(Collection $found): array
+    {
+        [$all, $rows] = $found->partition(fn (\stdClass $row): bool => (int) $row->every_currency === 1);
+
+        return [$all->firstOrFail(), $rows];
+    }
+
+    /**
+     * @param  Collection<int, \stdClass>  $rows
+     * @return array<string, mixed> `amount`, et `other_currencies` s'il y en a
+     */
+    private static function amount(Collection $rows, string $column, string $currency): array
+    {
+        $byCurrency = AmountsByCurrency::fromRows($rows, ['amount' => $column]);
+
+        return ['amount' => AmountsByCurrency::of($byCurrency, $currency), ...AmountsByCurrency::others($byCurrency, $currency)];
     }
 }

@@ -472,7 +472,7 @@ passe avant le 422 d'un filtre invalide. Colonnes : `paid_at`, `payer`, `propert
 |---|---|---|
 | `filter[entity_type]` + `filter[entity_id]` | exact | `property`, `lease`, `customer`, `booking` |
 | `filter[status]` | liste | `pending,late,partially_paid` — inconnu → 422 `payment.filter_status_invalid` |
-| `filter[date_from]` / `filter[date_to]` | date | `YYYY-MM-DD`, heure de Dakar — `paid_at` **ou** `period_start` dans la borne (une réservation : `paid_at` ou `created_at`) : les échéances de la période, payées ou non |
+| `filter[date_from]` / `filter[date_to]` | date | `YYYY-MM-DD`, heure de Dakar — un paiement encaissé, même en partie, par `paid_at` ; un autre (en attente, en retard, en échec) par `due_date`, `period_start` à défaut (une réservation : `created_at`) ; les deux bornes portent sur la même date (TCK-3194) |
 | `filter[paid_from]` / `filter[paid_to]` | date | `YYYY-MM-DD`, heure de Dakar — **l'encaissé** : `paid_at` seul, borné au jour (`DayRange`), le sens de la tuile « Encaissé en <mois> » de `finance/summary` ; une échéance jamais payée n'y entre pas ; illisible → 422 (refus de TCK-2659, M1) |
 | `filter[payer_id]` | exact | le client payeur : `lease_payments.payer_id`, ou le client de la réservation (TCK-2657) |
 | `filter[landlord_id]` | exact | `leases.landlord_id`, ou le titulaire du bien de la réservation (TCK-2657) |
@@ -501,6 +501,13 @@ distincts qui attendent (`payee_role = landlord`, un bailleur présent dans les 
 fois) — la tuile « Reversements en attente » (TCK-2720).
 `overdue.never_reminded_count` : les impayés sans aucune relance, notée (`lease_payment_reminders`) ni
 automatique (`metadata.reminder_*_sent_at`) (TCK-2658).
+
+**Un total par devise, jamais une somme de deux** (P258.03, TCK-3192). Chaque montant de `finance/summary`, de
+`finance/aging` et de `meta.totals` de `payments/history` est dans `currency`, la devise de l'agence (pour un lecteur
+sans agence : la plus fréquente de sa sélection). Si une autre devise porte un montant, `other_currencies: [{currency,
+…les mêmes montants}]` suit au même niveau, sans conversion ; sinon la clé est absente. Les `count` portent sur toutes
+les devises. `deposits_held` de la synthèse étant un nombre, ses autres devises sont dans
+`deposits_held_other_currencies` (toujours présent).
 
 ### Relances d'une échéance — `GET|POST /api/lease-payments/{payment}/reminders`
 

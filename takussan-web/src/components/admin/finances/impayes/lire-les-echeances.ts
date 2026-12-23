@@ -24,12 +24,13 @@ export const PLAFOND_DE_LA_FILE = 100;
  *
  * `tronquee` : l'API en compte plus que le plafond n'en rend (`meta.total` au-delà de la page lue).
  */
-export function useLireLesEcheancesARelancer() {
+export function useLireLesEcheancesARelancer(agencyId: number | undefined) {
   const queryClient = useQueryClient();
   const locale = useLocale();
   const { token } = useAuth();
   return async ({ bail }: { readonly bail?: number } = {}): Promise<{ readonly rows: PaymentHistoryRow[]; readonly tronquee: boolean }> => {
     const params = {
+      agency_id: agencyId,
       days_late_min: 1,
       sort: '-days_late',
       include: ['payer', 'property', 'landlord', 'reminders'],

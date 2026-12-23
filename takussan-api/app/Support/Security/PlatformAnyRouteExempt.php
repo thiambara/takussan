@@ -338,6 +338,7 @@ final class PlatformAnyRouteExempt
         NotificationPreferenceController::class.'@update' => self::SOI,
         OwnerProfileController::class.'@update' => self::NON_GARDE,
         PaymentGatewayController::class.'@initiate' => self::NON_GARDE,
+        PaymentGatewayController::class.'@verify' => self::NON_GARDE,
         PropertyAvailabilityCheckController::class.'@answer' => self::NON_GARDE,
         PropertyCalendarFeedController::class.'@destroy' => self::NON_GARDE,
         PropertyCalendarFeedController::class.'@store' => self::NON_GARDE,

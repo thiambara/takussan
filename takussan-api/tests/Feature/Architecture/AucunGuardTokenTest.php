@@ -150,7 +150,7 @@ class AucunGuardTokenTest extends TestCase
         'GET api/share/{token}/download' => self::JETON,
         'POST api/share/{token}/download' => self::JETON,
         // Une URL signée (ValidateSignature, ou hasValidSignature() dans l'action).
-        'GET api/auth/verify-email/{id}/{hash}' => self::SIGNEE,
+        'POST api/auth/verify-email/{id}/{hash}' => self::SIGNEE,
         'GET api/media/{media}/file' => self::SIGNEE,
         'POST api/notifications/digest/unsubscribe/{user}' => self::SIGNEE,
         'GET api/report-exports/{reportExport}/download' => self::SIGNEE,

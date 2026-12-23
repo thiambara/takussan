@@ -301,6 +301,11 @@ export type LeasePayment = {
    * l'échéancier du bail et repris par la carte du fil. Optionnel : une réponse antérieure ne les porte pas.
    */
   abilities?: { pay: boolean; remind: boolean; record_payment: boolean };
+  /**
+   * TCK-3186 (P264.06) — la dernière ouverture du lien de paiement en cours (`null` : aucun lien, ou jamais ouvert).
+   * Rendue par l'échéancier à l'agence seule.
+   */
+  payment_link_opened_at?: string | null;
   notes: string | null;
   created_at: string;
 };

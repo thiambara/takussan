@@ -59,6 +59,39 @@ class LeasePaymentLinkTest extends TestCase
         }
     }
 
+    /**
+     * TCK-3186 (P264.06) — l'agence lit quand le lien EN COURS a été ouvert, dans l'échéancier du bail ; le locataire
+     * et le bailleur n'ont pas cette clé. Une seule requête pour la page, quel que soit le nombre d'échéances.
+     */
+    public function test_l_agence_lit_quand_le_lien_en_cours_a_ete_ouvert(): void
+    {
+        $this->freezeSecond();
+        $ctx = $this->leaseDue();
+        $path = '/api/lease-payments/'.$ctx['payment']->id.'/payment-link';
+        $echeancier = "/api/leases/{$ctx['lease']->id}/payments";
+        $this->actingAs($ctx['agent'], 'sanctum');
+
+        $this->getJson($echeancier)->assertOk()->assertJsonPath('data.0.payment_link_opened_at', null);
+        $url = $this->postJson($path)->assertOk()->json('data.url');
+        $this->getJson($echeancier)->assertOk()->assertJsonPath('data.0.payment_link_opened_at', null);
+
+        $this->getJson('/api/pay/'.substr($url, strlen('https://front.test/pay/')))->assertOk();
+        $lectures = 0;
+        DB::listen(function (QueryExecuted $q) use (&$lectures): void {
+            $lectures += str_contains($q->sql, 'from "lease_payment_links"') ? 1 : 0;
+        });
+        $this->getJson($echeancier)->assertOk()
+            ->assertJsonPath('data.0.payment_link_opened_at', now()->format('Y-m-d\TH:i:sP'));
+        $this->assertSame(1, $lectures);
+
+        // Un lien régénéré n'a pas encore été ouvert.
+        $this->postJson($path, ['regenerate' => true])->assertOk();
+        $this->getJson($echeancier)->assertOk()->assertJsonPath('data.0.payment_link_opened_at', null);
+
+        $this->actingAs($ctx['tenant'], 'sanctum')->getJson($echeancier)->assertOk()
+            ->assertJsonMissingPath('data.0.payment_link_opened_at');
+    }
+
     public function test_another_agency_and_a_guest_cannot_issue_it(): void
     {
         $ctx = $this->leaseDue();

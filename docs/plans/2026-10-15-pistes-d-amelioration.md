@@ -345,7 +345,7 @@ voie d'écriture (angle 13, puis 47).
 | 266 | Indice des prix demandés (`takussan-api/app/Services/Market/IndiceDesPrix.php`, `takussan-api/app/Http/Controllers/Public/PublicMarketIndexController.php`, `takussan-web/src/components/public/indice`, ADR-0141 § 3) : cases sous le seuil révélées par recoupement, mois figé avant ses dernières annonces ou jamais rattrapé, biens de test, doublons ou loyers à la nuit comptés, quartier fusionné ou refusé après coup, écart entre la page, l'historique et le CSV — né de l'angle 256, qui ne l'a pas relevé | fait |
 | 267 | Écritures jugées sur un parent mis en corbeille : policies et services qui lisent `->property?->agency_id`, `->lease?->` ou `->booking?->` sous la portée `SoftDeletes` et rabattent leur règle sur l'auteur ou l'assigné quand le parent est nul (`MaintenanceRequestPolicy.php:441`, `DocumentPolicy.php:642`, `MediaPolicy`, `ReviewPolicy`, et leurs pareilles sous `takussan-api/app/Policies` et `takussan-api/app/Services`), hors visites et états des lieux : geste encore accepté d'un membre parti, ou refusé à l'agence en place — né de P257.01 | fait |
 | 268 | Agrégats d'argent qui somment `amount` sans lire `currency` (`PortfolioMetrics`, `DashboardAgencyService`, `DashboardOwnerService`, `AgingBalanceService`, `TeamPerformanceService`, `OwnerStatementService`, `PayoutCalculator`, sous `takussan-api/app/Services`), face à un bail ou une réservation dans une autre devise que celle de l'agence, que l'API accepte : total faux, devise affichée d'office, seuil d'approbation ou relevé jugé sur une somme mêlée — né de P258.03 | fait |
-| 269 | Lectures en échec que l'écran rend comme un vide ou un chargement (`useApiQuery` et `useQuery` dont ni `isError` ni `error` n'est lu, `data?.data ?? []` suivi d'un état vide, squelette gardé tant que `data` manque, sous `takussan-web/src/components`), hors des mutations de l'angle 228 : « aucun » affirmé pendant une panne, squelette sans fin, aucun « Réessayer » — né de P258.05 | à faire |
+| 269 | Lectures en échec que l'écran rend comme un vide ou un chargement (`useApiQuery` et `useQuery` dont ni `isError` ni `error` n'est lu, `data?.data ?? []` suivi d'un état vide, squelette gardé tant que `data` manque, sous `takussan-web/src/components`), hors des mutations de l'angle 228 : « aucun » affirmé pendant une panne, squelette sans fin, aucun « Réessayer » — né de P258.05 | fait |
 | 270 | Site public au téléphone pendant la saisie : tunnel de réservation, liens porteurs (`BasDeLien`), demande de visite, filtres et dialogues (`takussan-web/src/components/bookings/BookingTunnel.tsx`, `takussan-web/src/components/lien-public`, `PropertyVisitDialog`, `FilterSidebar`, `AnonymousLeadDialog`, `ReportDialog`) face à la mesure de la fenêtre d'ADR-0133 : pied collé en `bottom: 0` ou dialogue centré resté sous le clavier, bouton d'envoi masqué, écran non abonné — né de P259.02 | à faire |
 | 271 | Liens porteurs dont l'objet est supprimé en douceur ou sort de l'agence (`GestesParLien`, `LeasePaymentLinkService`, favoris partagés, agenda, invitations, désinscriptions, hors du partage de document) : 500 sur une relation nulle, objet supprimé encore servi, lien que plus personne ne peut révoquer — né de P260.02 et P260.04 | à faire |
 | 272 | Lignes créées avant leur fichier, hors transaction (`BookingDossierService`, `KycWorkflowService`, `BankStatementController`, `PayoutMethodService`, contrôleurs de profil sous `takussan-api/app/Http/Controllers/Api/Me`), et fichiers écrits dans une transaction défaite, quand le disque des médias échoue : ligne sans fichier, doublon au nouvel essai, fichier sans ligne que `media:cleanup` ne voit pas — né de P260.06 | à faire |
@@ -360,6 +360,9 @@ voie d'écriture (angle 13, puis 47).
 | 281 | Écrans de préparation face à l'écriture qui les suit (`GET /api/payouts/preparation`, `leases/defaults`, `leases/contract-preview`, `suggested-providers`, suggestions du rapprochement bancaire sous `takussan-api/app/Services/Accounting`) : ligne proposée par une requête, refusée par une autre règle à l'enregistrement (statut, agence, bailleur, date), ou acceptée sans avoir été proposée, hors du bien supprimé de P267.01 — né de P267.01 | à faire |
 | 282 | Balayages planifiés dont la boucle n'isole pas un élément en échec (`EscalateUrgentMaintenanceJob`, `ApplyLateFeesJob`, `SendLeasePaymentReminders`, `ExpireEndedLeasesJob`, `ProcessRoleDelegationsJob`, `RemindDuePayouts`, et leurs pareils sans `try` sous `takussan-api/app/Console/Commands` et `takussan-api/app/Jobs`), hors de l'envoi des relevés de P268.02 et des écritures concurrentes de l'angle 229 : un bail ou un compte qui lève prive toutes les agences suivantes, marque posée avant l'envoi qui l'écarte de la reprise — né de P268.02 | à faire |
 | 283 | Réglage d'argent d'une agence changé alors que des pièces sont ouvertes (`commission_rate`, `default_tax_rate`, `payout_approval_threshold`, jour de versement, pénalités, sous `takussan-api/app/Services/Payout`, `Lease` et `Model`), hors de la devise de P268.04 et des PDF de l'angle 140 : loyer déjà encaissé, relevé d'un mois passé ou reversement en attente jugés au réglage du jour, face à ce que promet l'écran de réglage — né de P268.04 | à faire |
+| 284 | Composants qui montrent un squelette tant qu'une lecture est `isLoading` et dont l'enfant, monté ensuite, relit la même clé (parents d'aiguillage et de préchoix sous `takussan-web/src/components`, fiches ouvertes depuis une liste), hors du bail de P269.01 : lecture en échec relancée à chaque montage, enfant démonté puis remonté, requêtes sans fin et saisie perdue — né de P269.01 | à faire |
+| 285 | Écritures dont le corps dépend d'une lecture en échec (formulaires de réglages et de fiche montés sur leurs valeurs par défaut quand la lecture manque, `?? 0`, `length === 0` ou `?? false` envoyés à l'API, sous `takussan-web/src/components`), hors des écrans de l'angle 269 : réglage écrasé, drapeau posé à tort, liste remplacée par une liste vide — né de P269.02 et P269.08 | à faire |
+| 286 | Pages et mises en page serveur qui avalent une lecture en échec (`.catch(() => null)`, `.catch(() => [])` sous `takussan-web/src/app`, dont `agency/billing`, `settings/agency/upgrade`, `owners/[id]`, `onboarding`), hors des lectures du navigateur de l'angle 269 : absence affirmée, choix ou geste caché, donnée initiale vide tenue pour fraîche par React Query — né de P269.12 | à faire |
 
 
 ---
@@ -3134,7 +3137,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Consulter le dossier KYC d'une agence le crée : une session d'impersonation en lecture seule écrit au nom de la cible
 - Réf : P254.01
-- Statut : validé — les deux `GET` du dossier KYC ne créent rien : sans dossier enregistré, ils rendent la même forme avec un `id` nul, et rien n'entre au journal des consultations ; le dossier naît au premier envoi de pièce ou à la soumission, et c'est alors que l'agence paraît dans « À compléter » ; garde : le balayage d'impersonation rougit sur toute écriture hors `personal_access_tokens`
+- Statut : fait · TCK-3172
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Kyc/KycWorkflowService.php:83-91`, `takussan-api/app/Http/Controllers/Api/Agency/KycController.php:18-25`, `takussan-api/app/Http/Controllers/Api/Admin/KycController.php:112-121`, `takussan-api/app/Http/Middleware/EnforceImpersonationReadOnly.php`
 - Constat :
@@ -3147,10 +3150,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : faire lire les deux `GET` sans créer (dossier existant, ou un dossier `pending` non enregistré rendu sous la même forme, `id` nul), et garder la création pour l'envoi et la soumission. Garde : le balayage d'impersonation rougit sur toute écriture hors `personal_access_tokens`.
 - Mesure (2026-12-23, 38edf825f, mesureur) : relu `KycWorkflowService::dossierForAgency` et ses appelants, inchangés ; tests temporaires (retirés, charge 14,23 / 10,60 / 7,50 sur 8 cœurs) : session ouverte sur un admin d'agence sans dossier, `GET /api/agencies/{agency}/kyc` → 200, dossiers 0 → 1, activité `created` au nom de la cible, `impersonator_id` renseigné ; `ImpersonationReadSweepTest` copié avec une écoute SQL → 186 lectures, cette seule route écrit hors `personal_access_tokens` (`kyc_dossiers`, `activity_log`) ; au jeton du `super_admin`, la même lecture côté console → `meta.counts.pending` de 1 à 2 → le constat tient. Une précision que la piste ne tranche pas : `Admin\KycController::agency` passe le dossier à `PersonalDataAccessLogger::record`, qui a besoin d'un dossier enregistré. Classement : V3, le correctif décide ce que le journal des consultations garde pour une agence sans dossier, et vide la file « À compléter » des agences qui n'y entraient que par une lecture ; la route d'agence seule relèverait de A1 (ADR-0055 § 3).
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V3 : ce que journalise la console quand l'agence n'a pas de dossier ».
+- Mesure (2026-12-23, 0bee5ff06, implementeur) : reproduit avant correctif : `ImpersonationReadSweepTest` doté d'une écoute SQL nomme `GET api/agencies/{agency}/kyc : kyc_dossiers` et `: activity_log`, et `KycWorkflowTest` reçoit un `id` d'une agence sans dossier → les deux `GET` passent par `readDossierForAgency`, qui ne crée rien : `id` nul, mêmes clés, aucune activité, `meta.counts.pending` inchangé, dossier né au premier envoi de pièce ; 42 tests verts sur 6 classes. Le balayage rougit désormais sur toute écriture hors `personal_access_tokens`. L'ouverture d'une agence par soi-même ouvre toujours son dossier, par une écriture.
 
 ### Quand le serveur ferme la session d'impersonation, la bannière disparaît et l'opérateur reste devant les données de la cible
 - Réf : P254.02
-- Statut : validé — quand la session d'impersonation n'existe plus, quelle qu'en soit la cause, la bannière ramène à la fiche de la cible dans la console par un chargement complet, qui vide le cache ; tests : 404 à la relecture, témoin échu avant la minuterie
+- Statut : fait · TCK-3174
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/admin/super/ImpersonationBanner.tsx:32-49`, `takussan-web/src/hooks/useImpersonation.ts:27-46`, `takussan-web/src/app/api/impersonation/current/route.ts:31-34`
 - Constat :
@@ -3163,6 +3167,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : dans la bannière de `/app`, traiter le passage de « session ouverte » à « plus de session » comme une fin : retour à la fiche de la cible par un chargement complet, qui vide aussi le cache. Tests : 404 à la relecture, et témoin échu avant la minuterie.
 - Mesure (2026-12-23, 38edf825f, mesureur) : relu les trois fichiers cités, inchangés ; tests temporaires (retirés, charge 10 à 14 sur 8 cœurs) : après `POST …/revoke-sessions` sur la cible, `GET /api/impersonation/current` → 401 ; bannière montée avec `createQueryClient()`, session de 10 minutes : 404 à la relecture → bannière disparue à 61 s, aucune navigation en 15 minutes, cache de la cible gardé ; témoin échu avant la minuterie → même résultat ; session laissée ouverte → navigation vers `/super-admin/users/42` → le constat tient, hors navigateur réel. La lecture sans identité qui suit n'a pas été rejouée. Classement : V2, le correctif change la sortie d'une session d'impersonation, bien que le retour à la console soit écrit (ADR-0055 § 6).
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V2 : fin d'une session d'impersonation ».
+- Mesure (2026-12-23, 0bee5ff06, implementeur) : reproduit avant correctif dans `ImpersonationBanner.test.tsx`, horloge simulée : 404 à la relecture, puis témoin échu avant la minuterie → bannière disparue et aucun `window.location.assign`, les cinq autres cas verts → la bannière suit la session vue ouverte et, dès qu'elle devient nulle, revient une seule fois à `/super-admin/users/42` par un chargement complet ; un 502 ne ferme rien ; 7 tests verts. Ablation : l'effet absent est l'état d'avant, rouge sur les deux cas. Hors navigateur réel.
 
 ### Le support voit « Fermer les sessions » sur la fiche d'un opérateur, et l'API le lui refuse toujours
 - Réf : P254.03
@@ -3181,7 +3186,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Un onglet chargé avant la session garde le jeton de l'opérateur sous la bannière « lecture seule »
 - Réf : P254.04
-- Statut : validé — pendant une session d'impersonation, le témoin de session l'emporte sur le jeton de la page pour tout appel de l'espace applicatif, dans tous les onglets, et le lien du bandeau charge la page en entier ; test : témoin posé et jeton fourni → le relais, sans `Authorization` (ADR-0055, amendement du 2026-12-23)
+- Statut : fait · TCK-3176
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/lib/api.ts:941-950`, `takussan-web/src/context/AuthContext.tsx:111-142`, `takussan-web/src/components/layout/console/BandeauDImpersonationDeConsole.tsx:60-62`
 - Constat :
@@ -3193,6 +3198,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : le témoin de session l'emporte sur le jeton de la page pour tout appel de l'espace applicatif, et le lien du bandeau charge la page en entier. Test : témoin posé et jeton fourni → le relais, sans `Authorization`.
 - Mesure (2026-12-23, 38edf825f, mesureur) : relu `api.ts` (`!token && relaisImpersonationActif()`), `AuthContext` et `BandeauDImpersonationDeConsole` (`<Link href="/app">`), inchangés ; test temporaire (retiré, charge 10,03 / 10,85 / 8,19 sur 8 cœurs) : témoin posé et jeton fourni, `POST /api/tasks` part à l'API avec le `Bearer` de l'opérateur, pas au relais → le choix du jeton tient. Le parcours à deux onglets n'a pas été rejoué dans un navigateur : il reste déduit. Classement : V2, la piste change quel jeton porte chaque appel du navigateur pendant une impersonation.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V2 : jeton employé pendant une session d'impersonation ».
+- Mesure (2026-12-23, 0bee5ff06, implementeur) : avant correctif, le jeton l'emporte : règle neutralisée, témoin posé et jeton fourni, `POST /api/tasks` part à `http://localhost:8002` au lieu du relais → `passeParLeRelais` décide seul, pour `apiRequest` et pour les dix `fetch` directs de fichiers (`appelDirect`), sans `Authorization` ; la console `/super-admin` garde le jeton de l'opérateur ; « Ouvrir son espace » est un vrai lien ; ablations rouges (jeton, `next/link`). 561 tests front de voisinage : 560 verts, un dialogue de `DocumentsDeLAgence` en échec sous charge 9, vert rejoué seul (29 sur 29). Parcours à deux onglets non joué au navigateur.
 
 ### 36 contrôleurs gardent une branche « console » qu'aucune route de la console n'atteint
 - Réf : P254.05
@@ -3212,7 +3218,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Petites améliorations
 - Réf : P254.06
-- Statut : validé — (1) bloquer un compte déjà bloqué rend 422, sous verrou, sans activité ni avis ; (2) une session dont le jeton est révoqué se ferme aussitôt, à sa vraie heure et avec sa propre cause ; (3) une seule session ouverte par opérateur, sa ligne verrouillée à l'ouverture ; (4) la bannière compte la durée restante rendue par le serveur, jamais l'heure du poste (ADR-0055, amendement du 2026-12-23)
+- Statut : fait · TCK-3178
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Http/Controllers/Api/Admin/UserLifecycleController.php:45-63`, `takussan-api/app/Services/Admin/ImpersonationService.php:60-99`, `takussan-api/app/Services/Auth/AccountTokenRevoker.php`, `takussan-web/src/components/admin/super/ImpersonationBanner.tsx:37-46`
 - Constat :
@@ -3224,6 +3230,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : refuser en 422 le blocage d'un compte déjà bloqué, sous verrou ; fermer la session d'impersonation avec sa propre cause quand son jeton est révoqué ; verrouiller la ligne de l'opérateur à l'ouverture ; compter la durée restante plutôt que l'heure du poste.
 - Mesure (2026-12-23, 38edf825f, mesureur) : relu les fichiers cités, inchangés ; tests temporaires (retirés, charge 10 à 14 sur 8 cœurs) : deux `POST …/block` → 200 et 200, deux activités et deux avis au compte (l'avis n'était que lu) ; sessions de la cible révoquées → `ended_at` nul, puis fermeture en `expired` par le balayage, 960 s pour une session coupée aussitôt ouverte ; deux lignes ouvertes pour un même opérateur sont acceptées en base, et `stop` en laisse une ouverte (la course de deux ouvertures n'a pas été rejouée) ; bannière sur un poste dont l'horloge dépasse la fin → navigation vers la fiche dès l'ouverture (ce point était déduit) → les quatre points tiennent. Classement : V2, trois points sur quatre touchent la vie d'une session d'impersonation, dont une cause de fin neuve ; le refus du double blocage (modèle : `reactivate`, P211.07) relèverait de A1 seul, mais l'entrée ne se scinde pas ici.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V2 : ouverture et fermeture des sessions d'impersonation ».
+- Mesure (2026-12-23, 0bee5ff06, implementeur) : avant correctif, cinq tests rouges : `block` sur un compte déjà bloqué → 200 au lieu de 422 ; aucune cause propre au jeton révoqué ; aucun verrou à l'ouverture ; `remaining_seconds` absent ; poste en avance de vingt minutes → `POST …/stop` dès l'ouverture → les quatre points livrés : 422 `user.already_blocked` jugé sous verrou, `token_revoked` à l'heure du geste avec un seul avis, opérateur et cible verrouillés avant la lecture des sessions, bannière sur la durée du serveur. 105 tests backend sur 15 classes et 8 tests de la bannière verts ; cinq ablations rouges. Course jugée sur l'ordre des requêtes, pas à deux processus.
 
 ## Angle 255 — Collecte et réclamations du radar
 
@@ -3652,7 +3659,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Un admin d'agence voit ses loyers personnels d'une autre agence dans les encaissements et les impayés de la sienne
 - Réf : P258.01
-- Statut : validé — les écrans d'argent d'une agence et leur export envoient l'agence affichée, et l'API vérifie que l'appelant y a le droit de lire les paiements (403 sinon) avant de n'y rendre que ceux de cette agence ; « Mes paiements » ne change pas ; garde : registre et tuile égaux pour un administrateur locataire ou bailleur ailleurs
+- Statut : fait · TCK-3188
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Payments/PaymentHistory.php:60-110`, `takussan-web/src/components/admin/finances/argent/EncaissementsAgence.tsx`, `takussan-web/src/components/admin/finances/impayes/Impayes.tsx`
 - Constat :
@@ -3666,10 +3673,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : un filtre d'agence sur l'historique, jugé par l'API et envoyé par les écrans d'agence et leur export. « Mes paiements » garde la lecture d'aujourd'hui. Garde : registre et tuile égaux pour un admin locataire ou bailleur ailleurs.
 - Mesure (2026-12-23, d0b7ca9f1, mesureur) : relu `PaymentHistory::select` ; test temporaire (retiré, base de test, charge 6 à 7 sur 8 cœurs), admin de l'agence A, locataire dans B → encaissé de novembre 877 000 au registre (2 lignes) contre 100 000 à la tuile ; impayés : 1 ligne de 888 000 contre 0 à la synthèse ; le compte de l'export rend les 2 mêmes lignes ; en plus bailleur dans B, profil d'admin de A envoyé en `X-Profile-Id`, le registre gagne les 555 000 de ce bail et la tuile reste à 100 000. `filter[agency_id]` est ignoré sans erreur (mêmes lignes). « Relancer », non joué par l'explorateur : l'API donne à l'admin le lien de paiement de sa propre dette (200), puis refuse d'en noter la relance (403) ; écran non joué. Classement : V1, le correctif change des totaux d'argent affichés et exportés, et il faut choisir comment l'agence est donnée (filtre envoyé par l'écran ou profil actif).
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V1 : le correctif change les totaux d'encaissés et d'impayés, et l'agence de référence d'un compte à plusieurs profils est à fixer ».
+- Mesure (2026-12-23, c458e09d4, implementeur) : test écrit d'abord : admin de A, locataire et bailleur dans B, 1 432 000 au registre contre 100 000 à la tuile, export de 2 lignes au lieu d'une, aucun 403 → `filter[agency_id]`, jugé par `AgencyPolicy::viewPayments`, est envoyé par « Argent », les impayés de Rapports, la pastille, l'accueil et l'export ; registre et tuile égaux, sans le filtre la lecture ne change pas ; 5 tests API et 68 tests front verts ; ablations : droit retiré 1 rouge, filtre non envoyé 8 rouges.
 
 ### Une caution rendue au locataire s'ajoute au total encaissé du registre au lieu d'en sortir
 - Réf : P258.02
-- Statut : validé — une caution rendue sort du total encaissé et s'affiche à part, sous sa propre clé ; la caution de séjour compte avec les cautions (`deposits_*`) ; garde : registre moins cautions égal à la tuile, avec ces deux types dans le décor
+- Statut : fait · TCK-3190
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/PaymentController.php:72-84`, `takussan-api/app/Services/Dashboard/CollectedPayments.php:60-65,186-195`, `takussan-web/src/components/admin/finances/argent/EncaissementsAgence.tsx:193-250`, `takussan-web/src/components/admin/finances/argent/PointDuMois.tsx`
 - Constat :
@@ -3682,10 +3690,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : sortir la restitution de `paid_amount`, ou la servir dans une clé à part que l'écran affiche en moins ; compter la caution de séjour dans `deposits_*`. Garde : registre moins cautions égal à la tuile, avec ces deux types dans le décor.
 - Mesure (2026-12-23, d0b7ca9f1, mesureur) : relu `PaymentController::history`, `CollectedPayments` et TCK-2733 ; test temporaire (retiré, base de test, charge 6 à 7 sur 8 cœurs) → loyer de 100 000 et caution rendue de 300 000 : registre 400 000, tuile 100 000, `deposits_amount` 0 ; avec une caution de séjour de 50 000 en plus : registre 450 000, tuile 100 000, `deposits_amount` toujours 0. TCK-2733 écrit que la caution rendue n'entre pas dans `deposits_amount`, sans dire ce que devient le total. « Derniers encaissements » lit la même route sans filtre de type (lu, non joué). Classement : V1, la piste change un total d'argent et laisse deux options (retirer la restitution, ou la montrer en moins).
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V1 : ce que le total « Payé » compte d'une caution rendue et d'une caution de séjour ».
+- Mesure (2026-12-23, c458e09d4, implementeur) : test écrit d'abord : loyers, cautions, caution de séjour et caution rendue de 300 000, 1 100 000 au registre au lieu de 800 000, et 300 000 « en attente » pour une caution à rendre → `PaymentHistoryTotals` sort la caution rendue des trois montants, la sert dans `deposit_refunds_*`, compte `security_deposit` dans `deposits_*` ; registre moins cautions égal à la tuile ; l'écran dit « hors cautions rendues » ; 9 tests API et 25 tests front verts ; ablation du front : 2 rouges.
 
 ### Un encaissement en euros est additionné aux francs, et le total s'affiche en XOF
 - Réf : P258.03
-- Statut : validé — aucune somme ne mêle deux devises : un total par devise, celle de l'agence d'abord, les autres à la suite, sans conversion ; vaut pour le registre, la tuile, les impayés, la balance âgée, les reversements et les factures de la synthèse ; garde : un loyer en EUR ne change pas le total en XOF
+- Statut : fait · TCK-3192
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Reporting/FinanceSummaryService.php:73-126`, `takussan-api/app/Http/Controllers/Api/PaymentController.php:72-84`, `takussan-api/app/Http/Requests/Api/StoreLeaseRequest.php:101`
 - Constat :
@@ -3697,6 +3706,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : grouper par devise et rendre le total de la devise de l'agence, avec les autres à part ; `PaymentSupervisionService` groupe déjà ainsi. Garde : un loyer EUR ne change pas le total XOF.
 - Mesure (2026-12-23, d0b7ca9f1, mesureur) : relu `FinanceSummaryService` et `StoreLeaseRequest` ; test temporaire (retiré, base de test, charge 6 à 7 sur 8 cœurs), agence en XOF, bail en EUR créé par la factory → 100 000 XOF et 1 000 EUR encaissés : 101 000 au registre et à la tuile, `currency` XOF ; joué aussi pour le reste de la synthèse : un impayé de 700 EUR compte 700, un reversement de 300 EUR compte 300, une facture brouillon de 200 EUR compte 200 ; la balance âgée rend de même 700, sans devise. La règle `currency` du bail accepte EUR (règle jouée seule, sans créer de bail par l'API). Nombre d'agences concernées : non mesuré. Classement : V1, calcul de montants, et la place des autres devises à l'écran est un choix de produit.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V1 : somme de montants de devises différentes, et présentation des autres devises à choisir ».
+- Mesure (2026-12-23, c458e09d4, implementeur) : test écrit d'abord : agence en XOF, bail en EUR, 301 050 encaissés au lieu de 300 000, 7 rouges sur 7 (synthèse, balance âgée, PDF, registre) → un montant par devise, celle de l'agence sous les clés d'avant et les autres dans `other_currencies`, sans conversion ; les écrans disent « 300 000 F + 1 000,00 € » ; 7 tests API et 65 tests front verts ; ablation du front : 4 rouges sur 4. Les tableaux de bord restent à l'angle 268.
 
 ### « Encaisser un paiement » depuis « Impayés » laisse l'ancien total dû en tête d'écran
 - Réf : P258.04
@@ -3731,7 +3741,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Un filtre « Du / Au » rend des paiements ni dus ni payés dans la période
 - Réf : P258.06
-- Statut : validé — « Du / Au » borne un paiement encaissé, même en partie, par sa date de paiement, et un paiement en attente ou en échec par son échéance ; les deux bornes portent sur la même date ; garde : le loyer de septembre payé en décembre reste hors de novembre, et l'échéance due le 5 novembre y entre
+- Statut : fait · TCK-3194
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Payments/PaymentHistory.php:138-161`, `takussan-web/src/components/payments/PaymentsHistoryTable.tsx:65-79`, `takussan-web/src/components/admin/finances/argent/EncaissementsAgence.tsx:112-124`
 - Constat :
@@ -3743,10 +3753,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : juger les deux bornes sur la même date, `(paiement entre) OU (période entre)`. Dire ensuite si les statuts non payés se bornent par `due_date`. Garde : le loyer de septembre payé en décembre reste hors de novembre.
 - Mesure (2026-12-23, d0b7ca9f1, mesureur) : relu `PaymentHistory::select` et `bornesSelonLeStatut` ; test temporaire (retiré, base de test, charge 6 à 7 sur 8 cœurs), filtre du 1er au 30 novembre → le loyer de septembre payé le 10 décembre sort, en `paid` comme en `partially_paid` ; en `pending`, l'échéance due le 5 décembre (période de novembre) sort et celle due le 5 novembre (période d'octobre) manque ; l'acompte de réservation, lu seulement par l'explorateur, est joué : créé en septembre et payé en décembre, il sort aussi. Classement : V1, le correctif change les lignes et les totaux « En attente » et « Échoué », et la piste laisse ouvert le choix entre `due_date` et `period_start`.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V1 : quelles échéances entrent dans les totaux d'une période, et par quelle date borner les statuts non payés ».
+- Mesure (2026-12-23, c458e09d4, implementeur) : test écrit d'abord : loyer de septembre payé en décembre présent en novembre, échéance due le 5 novembre absente, 4 rouges sur 10 → les deux bornes jugent la même date, `paid_at` pour un paiement encaissé même en partie, `due_date` pour le reste (création pour une réservation en attente) ; 28 tests verts, `TimestampDayRangeTest` compris.
 
 ### Deux confirmations simultanées peuvent rapprocher deux lignes de banque du même paiement
 - Réf : P258.07
-- Statut : validé — la confirmation relit le paiement sous `lockForUpdate`, dans un ordre de verrous fixe, et refuse la seconde (`already_reconciled`) ; délier ou ignorer une ligne ne libère le paiement que s'il désigne cette ligne ; garde : ordre des requêtes, et `unmatch` sur l'état double
+- Statut : fait · TCK-3196
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Accounting/ReconciliationManager.php:165-205,328-353,438-460`
 - Constat :
@@ -3757,10 +3768,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : relire le paiement sous `lockForUpdate` dans un ordre fixe, et ne libérer que si le paiement désigne bien la ligne. Garde : l'ordre des requêtes, comme `DoubleEnvoiVerrouilleLaLigneMereTest`, et `unmatch` sur l'état double.
 - Mesure (2026-12-23, d0b7ca9f1, mesureur) : relu `confirmMatch`, `unmatch`, `ignore` et `releasePayment` ; test temporaire (retiré, base de test, charge 6 à 7 sur 8 cœurs), la confirmation de la ligne B jouée entre la relecture du paiement par A et son écriture (entrelacement simulé dans un seul processus, pas une course entre deux) → les deux passent, les deux lignes restent `confirmed` sur le même paiement, qui désigne A ; les seuls `for update` relevés portent sur `bank_statement_lines` ; délier B met ensuite à nul le rapprochement du paiement alors que A reste `confirmed`. Une course à deux processus reste à jouer. Classement : V1 par prudence, le refus attendu est déjà écrit (`already_reconciled`), mais le verrou et la libération portent sur l'écriture d'un paiement, et la confirmation d'une facture la marque payée.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V1 : le correctif change l'écriture du rapprochement d'un paiement, et d'une facture qu'il solde ».
+- Mesure (2026-12-23, c458e09d4, implementeur) : test écrit d'abord : aucun verrou sur le paiement, délier la seconde ligne de l'état double libère le paiement de la première, 4 rouges sur 5 → confirmation, lot, « délier » et « ignorer » verrouillent les paiements puis les lignes, et une ligne ne libère que le paiement qui la désigne ; 82 tests du rapprochement verts ; trois ablations séparées, 1 rouge chacune. Course à deux processus non jouée.
 
 ### Petites améliorations d'« Argent » et du rapprochement
 - Réf : P258.08
-- Statut : validé — le reste de TCK-3142 : ignorer un paiement libère la ligne de banque qui lui était proposée, et une confirmation, seule ou par lot, refuse un paiement ignoré ; test : la ligne redevient `unmatched`, `confirm-batch` ne la prend plus
+- Statut : fait · TCK-3198
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/components/admin/reconciliation/reste/pieces.tsx:113-116`, `takussan-web/src/components/admin/finances/argent/EncaissementsAgence.tsx`, `takussan-api/app/Services/Accounting/ReconciliationManager.php:317-353`, `takussan-api/app/Services/Accounting/IgnoredPaymentService.php:72-115`
 - Constat :
@@ -3774,6 +3786,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Mesure (2026-12-23, 76a1da5c4, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; trois points d'affichage et de nettoyage sur quatre, le point 3 change ce qui peut être rapproché et reste au porteur ; statut précédent : « retenu · à valider — V7 : la phrase et la jauge d'un mois aux paiements ignorés, l'avis de plafond ; V1 : la ligne proposée d'un paiement ignoré ».
 - Mesure (2026-12-23, 8277c0fea, implementeur) : tests écrits d'abord : 7 rouges (60 % au lieu de 75 % avec 2 ignorés sur 10, « 0 % » pour un mois aux seuls ignorés, aucun avis de plafond dans les quatre places du registre, `match_confidence` à 95 après avoir délié) → les points 1, 2 et 4 tiennent, le compte du mois est inchangé ; 119 tests front et 6 tests API verts ; ablations séparées : 2, 4 et 1 rouges.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « fait · TCK-3142 — reste : (3) V1, la ligne de banque encore proposée d'un paiement ignoré, au porteur ».
+- Mesure (2026-12-23, c458e09d4, implementeur) : test écrit d'abord : la ligne proposée reste `suggested` après l'ignorance et la confirmation passe (200), 2 rouges sur 9 → ignorer rend la ligne `unmatched`, la confirmation seule ou par lot refuse un paiement ignoré (422), qui n'est plus reproposé ni trouvé par la recherche ; 167 tests du rapprochement verts ; ablation de l'exclusion : 1 rouge.
 
 ## Angle 259 — Espace au téléphone de `/app`
 
@@ -4502,7 +4515,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Une session d'impersonation « en lecture seule » solde une échéance de loyer : la vérification d'un paiement est un `GET`
 - Réf : P264.01
-- Statut : validé — la vérification d'un paiement connecté passe en `POST`, donc refusée sous impersonation, et l'ancien `GET` disparaît ; l'écran de retour de paiement suit ; le balayage remplit `paymentType` et `paymentId` et rougit sur toute écriture hors `personal_access_tokens` ; à livrer avec P264.05
+- Statut : fait · TCK-3180
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/routes/api/payments.php:23`, `takussan-api/app/Http/Controllers/Api/PaymentGatewayController.php:54-80`, `takussan-api/app/Services/Payments/PaymentGatewayService.php:489-533`, `takussan-api/app/Http/Middleware/EnforceImpersonationReadOnly.php:46-68`, `takussan-api/tests/Feature/Admin/Platform/ImpersonationReadSweepTest.php`
 - Constat :
@@ -4515,6 +4528,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : passer la vérification en `POST` (l'écran de retour de paiement l'appelle par `useVerifyPayment`), ou la refuser sous impersonation. Garde : le balayage remplit ces deux paramètres et rougit sur toute écriture hors `personal_access_tokens`, comme le demande P254.01.
 - Mesure (2026-12-23, 8ed7cc35a, mesureur) : relu la route (`GET`), `REFUSED_READS` (sans `verify`) et `verifyTransaction`, qui écrit le statut reçu sous verrou ; test temporaire (retiré, base de test, charge 2,4 sur 8 cœurs), checkout Wave ouvert puis réglé, session ouverte sur le locataire : `initiate` → 403, `GET …/verify` → 200, échéance `late` → `paid` avec `paid_at` ; écrits par ce `GET` : l'échéance, une activité, deux avis, une tentative d'envoi, deux messages et deux conversations ; l'activité porte la cible en auteur et l'opérateur en `impersonator_id` → le constat tient. Classement : V1, la piste laisse deux voies, dont l'une change le verbe du chemin qui solde un paiement ; le seul refus sous impersonation relèverait de A1 (ADR-0055 § 3, « aucune écriture permise »).
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V1 : la route qui solde une échéance passe en `POST`, ou se ferme sous impersonation ».
+- Mesure (2026-12-23, 0bee5ff06, implementeur) : balayage garni d'une échéance au checkout Wave réglé : avant correctif, `GET …/verify` écrit dans six tables (`lease_payments`, `activity_log`, `app_notifications`, `notification_delivery_attempts`, `messages`, `conversations`) → route en `POST`, `GET` et `HEAD` en 405 sans appel sortant, écran de retour en `POST` (constaté `GET` avant), `paymentType` et `paymentId` remplis par le balayage ; retour en `GET` → le balayage rougit de nouveau. 122 tests backend sur 15 classes et 22 tests front verts. En `POST`, un membre d'une agence suspendue reçoit 423, comme pour `initiate`.
 
 ### Sous impersonation, un export refusé se retélécharge quand même depuis « Mes derniers exports »
 - Réf : P264.02
@@ -4533,7 +4547,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Ouvrir la page d'un document protégé compte comme un mot de passe faux : à la cinquième ouverture, le bon mot de passe est refusé
 - Réf : P264.03
-- Statut : validé — seul un mot de passe envoyé et faux compte comme un essai ; un lien verrouillé rend 429 à toute ouverture, et l'écran dit « Trop d'essais » avec l'heure à laquelle revenir, sans relance automatique ; tests : dix ouvertures puis le bon mot de passe → 200 ; cinq mots de passe faux → 429 (ADR-0051, amendement du 2026-12-23)
+- Statut : fait · TCK-3182
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Model/DocumentShareLinkService.php:50-67`, `takussan-web/src/components/share/ShareReception.tsx:32-38,72-84`, `takussan-web/src/lib/queries/share-reception.ts`
 - Constat :
@@ -4547,10 +4561,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : sans mot de passe envoyé, rendre 401 sans compter d'essai (et garder le 429 si le lien est déjà verrouillé, ou non : à trancher) ; dire à l'écran que les essais sont épuisés et quand revenir. Tests : dix ouvertures puis le bon mot de passe → 200 ; cinq mots de passe faux → 429, inchangé.
 - Mesure (2026-12-23, 8ed7cc35a, mesureur) : relu `DocumentShareLinkService::validate` (l'essai est compté avant le test du mot de passe, et n'est rendu que si le mot de passe est bon) et `ShareReception` ; test temporaire (retiré, base de test, charge 2,4 sur 8 cœurs) : cinq ouvertures sans mot de passe depuis cinq adresses → 401 ×5, puis le bon mot de passe depuis une sixième → 429 `share_link.too_many_attempts`, et 200 seize minutes après ; un seul destinataire qui rouvre puis tape le bon mot de passe → 200 quatre fois, 429 à la cinquième ; écran rendu en test temporaire sur 401 puis 429 → « Le document n'a pas pu être chargé. Réessayez dans un instant. », et « Réessayer » relance un `GET` sans mot de passe → le constat tient, écran compris. Classement : V2, le correctif réécrit le verrou d'un accès par mot de passe, la piste laisse à trancher la réponse d'un lien déjà verrouillé et demande un texte neuf (V7) ; ne plus compter une ouverture sans mot de passe relèverait de A1 seul (ADR-0051 § 7, « les mots de passe faux »).
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V2 : ce que compte le verrou du mot de passe d'un lien, et ce que rend une ouverture d'un lien verrouillé ».
+- Mesure (2026-12-23, 0bee5ff06, implementeur) : avant correctif, dix ouvertures sans mot de passe → 429 à la sixième, et un 429 sans délai ; l'écran ne connaît pas ce cas (tests rouges) → une ouverture lit le verrou sans compter : dix ouvertures puis le bon mot de passe → 200 ; cinq mots de passe faux → 429 à toute ouverture, avec `retry_after` ; l'écran « Trop d’essais » dit l'heure et ne relance rien ; ablation rouge. 50 tests backend sur 6 classes et 15 tests de l'écran verts.
 
 ### Un robot qui ouvre les liens d'un courriel vérifie l'adresse à la place de son titulaire
 - Réf : P264.04
-- Statut : validé — la page du lien n'écrit rien à son rendu : un bouton « Confirmer mon adresse » envoie un `POST` signé, et `GET` comme `HEAD` ne vérifient plus rien sur l'API ; les liens déjà envoyés mènent à ce bouton ; test : rendre la page ne fait aucun appel d'écriture
+- Statut : fait · TCK-3184
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/routes/api/auth.php:49`, `takussan-api/app/Http/Controllers/Api/Auth/EmailVerificationController.php:14-27`, `takussan-web/src/app/(auth)/auth/verify-email/[id]/[hash]/page.tsx:20-40`, `takussan-api/app/Services/Model/CustomerService.php:109-134`
 - Constat :
@@ -4563,10 +4578,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : la page n'écrit rien à son rendu ; la vérification part d'un `POST`, sur un bouton « Confirmer mon adresse ». Un envoi automatique au montage écarterait les robots sans JavaScript seulement. Test : rendre la page ne fait aucun appel d'écriture ; `GET` et `HEAD` sur l'API ne vérifient plus.
 - Mesure (2026-12-23, 8ed7cc35a, mesureur) : relu la route, `EmailVerificationController::verify`, la page et `CustomerService::ficheARattacher` ; test temporaire (retiré, base de test, charge 2,4 sur 8 cœurs) : `HEAD` sans session sur le lien signé → 200 et `email_verified_at` posé ; `ficheARattacher`, pour une fiche client de même adresse, rend rien avant et cette fiche après ; page du lien appelée en test temporaire, comme à son rendu serveur → un `GET` vers `/api/auth/verify-email/…`, sans aucun geste → le constat tient. Non mesuré : qu'une passerelle de messagerie réelle ouvre ces liens. Classement : V2, le correctif change la preuve d'adresse d'un compte et le sort des liens déjà envoyés, et ajoute un bouton et son texte (V7).
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V2 : un clic de confirmation avant de vérifier l'adresse ».
+- Mesure (2026-12-23, 0bee5ff06, implementeur) : avant correctif, `GET` sur le lien signé → 200 et adresse vérifiée (test rouge) → la route n'accepte que `POST` : `GET` et `HEAD` → 405, sans effet, et le même lien confirmé vérifie ; la page rend le bouton « Confirmer mon adresse » sans aucun appel, avec ou sans session ; appel remis au rendu → le test rougit. 42 tests backend sur 5 classes et 96 tests front sur 6 fichiers verts. Non joué au navigateur.
 
 ### Vérifier un paiement connecté appelle le fournisseur sans aucune limite de débit, alors que le lien public est borné à 6 par minute
 - Réf : P264.05
-- Statut : validé — un limiteur `payment-verify`, 12 par minute par compte et par paiement, et 30 par minute par compte ; au-delà, 429 et aucun appel sortant ; aucun texte neuf ; à livrer avec P264.01
+- Statut : fait · TCK-3180
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/routes/api/payments.php:23`, `takussan-api/app/Providers/AppServiceProvider.php:603-609`, `takussan-api/app/Services/Payments/PaymentGatewayService.php:504-517`
 - Constat :
@@ -4579,10 +4595,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Mesure (2026-12-23, 8ed7cc35a, mesureur) : relu la route et le limiteur `pay-link-verify` (6 par minute, par adresse et par jeton) ; test temporaire (retiré, base de test, charge 2,4 sur 8 cœurs) : 40 `GET /api/lease-payments/{id}/verify` de suite par le locataire → 40 réponses 200 et 40 appels chez Wave, un `HEAD` en fait un 41e ; middlewares de la route : `api` et `auth:sanctum` seuls ; l'écran de retour interroge toutes les 15 s pendant 2 min (lu), soit 4 par minute, plus « Vérifier à nouveau » → le constat tient. Non mesuré : le quota réel des fournisseurs. Classement : V7, aucune valeur de borne n'est écrite pour la route connectée, un locataire de bonne foi la verrait en 429, et la piste la lie à P264.01, à valider.
 - Mesure (2026-12-23, d4a344fe2, delegue) : relu la route, `verifyTransaction`, les limiteurs `pay-link-*`, `PaymentReturnClient.tsx`, `issue-du-retour.ts`, `query-client.ts`, TCK-606 et P264.01 ; cherché une borne écrite pour la route connectée dans les specs, les ADR et les décisions voisines → aucun changement de ces fichiers d'API depuis la mesure, et aucune borne écrite : `docs/features.md` et TCK-606 ne fixent que celles du lien public (6 par minute, par IP et par jeton). Côté écran (lu, non joué), un 429 n'est pas une issue définitive : la page reste sur « en cours », ne relance pas aussitôt et réinterroge 15 s plus tard. V1 découvert : la même requête solde l'échéance, donc une borne trop basse retarde un règlement quand le webhook n'est pas arrivé, et P264.01, sur la même route, est au porteur pour V1. Recommandation : un limiteur nommé `payment-verify` à deux seaux, 12 par minute par compte et par paiement (trois fois le rythme de l'écran, soit deux onglets et quelques « Vérifier à nouveau ») et 30 par minute par compte (sans lui, un compte qui a plusieurs paiements contourne le premier), sans texte neuf à l'écran, à trancher et livrer avec P264.01 ; la borne tient que la route reste en `GET` ou passe en `POST` ; manque pour trancher : la décision du porteur sur P264.01, son accord sur ces deux valeurs, et le quota réel des fournisseurs, non mesuré.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V7 : la borne de débit d'une vérification de paiement connectée ».
+- Mesure (2026-12-23, 0bee5ff06, implementeur) : avant correctif, aucun limiteur sur la route (test rouge) → limiteur `payment-verify` : la 13e vérification d'un même paiement et la 31e d'un même compte dans la minute rendent 429 sans appel chez Wave, un autre paiement et un collègue passent ; chaque borne retirée, son test rougit. Quota réel des fournisseurs non mesuré.
 
 ### Petites améliorations : `HEAD`, compteurs sans lecteur, déconnexion par une adresse
 - Réf : P264.06
-- Statut : validé — (1) une requête `HEAD` sur le téléchargement d'un lien de partage ne prend pas de place, et sur un export elle ne garde aucun fichier et n'écrit rien au journal, avec les mêmes contrôles et codes qu'en `GET` ; (2) la ligne de `docs/models-spec.md` est corrigée par la session, rien à y faire ; (3) l'agence lit « Ouvert le … » sur le lien de paiement, d'après `last_accessed_at` ; (4) `session-expired` relit la session et n'efface les cookies que si l'API rend 401 ; tests : `HEAD` puis `GET` sur un lien à une place → 200, session valide → cookies gardés
+- Statut : fait · TCK-3186
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Http/Controllers/Api/DocumentShareLinkController.php:94-112`, `takussan-api/app/Http/Controllers/Api/ExportController.php:39-79`, `takussan-api/app/Services/Payments/LeasePaymentLinkService.php:119-126`, `takussan-api/app/Services/Model/DocumentShareLinkService.php:75-85`, `takussan-web/src/app/api/auth/session-expired/route.ts`
 - Constat :
@@ -4596,6 +4613,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Mesure (2026-12-23, d4a344fe2, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; les points 1 et 2 seulement, que le mesureur dit autonomes si l'entrée se scinde ; les compteurs et la déconnexion restent au porteur ; statut précédent : « retenu · à valider — V7 : montrer ou retirer les compteurs du lien de paiement ; V2 pour la déconnexion par une adresse ».
 - Mesure (2026-12-23, 0f0b51fef, implementeur) : test temporaire (retiré, base de test, charge 1,75 sur 8 cœurs) : lien à une place, lecture → 200 et `last_accessed_at` nul, `HEAD …/download` → 200, compteur à 1 et `last_accessed_at` posé, puis `GET` → 410 `share_link.download_limit` ; `HEAD /api/export/customers` → 200, un fichier gardé et une ligne `data_exported` au journal ; `docs/models-spec.md:2690` dit toujours « Dernière consultation » → les points (1) et (2) tiennent. Non implémenté : le point (2) s'écrit dans `docs/models-spec.md`, chemin fermé à l'implémenteur, et `check-pistes` compare le reste d'une entrée `fait` à celui de la précision, mot pour mot, si bien que la ligne de spec ne peut pas passer en reste (même cas que P207.01). Classement : chemin fermé, différent du critère V7 accordé. Pour débloquer : corriger la ligne 2690 en session, puis revalider le point (1) seul, avec le même reste ; dire aussi si un `HEAD` sur un export écrit encore `data_exported` au journal, la précision ne parle que du fichier.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — chemin fermé : `docs/models-spec.md`, que le point (2) de la validation demande de corriger ; le point (1), `HEAD`, est livrable dès que le point (2) sort de la précision ou est écrit en session ».
+- Mesure (2026-12-23, 0bee5ff06, implementeur) : avant correctif : `HEAD` prend la place d'un lien à un téléchargement, un export sondé garde un fichier de plus, l'échéancier ne dit rien du lien, `session-expired` efface les cookies d'une session valide (tests rouges) → (1) `HEAD` n'écrit rien sur le partage, l'export et le retéléchargement d'un export, mêmes 403, 404 et 410 ; (3) l'agence lit « Ouvert le … » sous « Copier le lien de paiement », pas le locataire ; (4) les cookies ne tombent que sur un 401, ni en panne ni sur une session valide ; (2) était déjà écrit par la session. 102 tests backend sur 10 classes et 114 tests front sur 4 fichiers verts ; ablation de la condition de lecture rouge. Lien posé sur un autre site non joué au navigateur.
 
 ---
 
@@ -4607,7 +4625,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### La page de réclamation affirme que le numéro de l'annonceur n'apparaît pas sur l'annonce, alors qu'il est servi à tout visiteur
 - Réf : P265.01
-- Statut : retenu · à valider — V7 : deux phrases à réécrire pour l'annonceur, sur l'exposition de son numéro (V3)
+- Statut : validé — les deux phrases (`phoneHint` et `avantageNumero`) disent ce que fait le code : le numéro ne s'écrit pas dans le texte de l'annonce, les visiteurs l'obtiennent par le bouton de contact ; en `fr` et `en`, et le texte français en `wo` ; la publication ne change pas ; test : aucun des deux libellés ne nie l'affichage du numéro
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/messages/fr.json:26048,26313` (et `en.json`, `wo.json`), `takussan-web/src/components/radar-claim/ClaimListingCard.tsx:174`, `takussan-web/src/components/radar-claim/RadarClaimReception.tsx:792`, `takussan-api/app/Services/Radar/RadarPublisher.php` (`createProperty()`), `takussan-api/routes/api/public.php:144`
 - Constat :
@@ -4619,10 +4637,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lu, puis mesuré.
 - Piste : dire ce que fait le code : le numéro ne s'écrit pas dans le texte, parce que les visiteurs l'obtiennent par le bouton de contact de l'annonce. Corriger les deux phrases en `fr` et `en` ; `wo` porte le texte français. Test : le libellé ne nie plus l'affichage du numéro tant que la publication pose un contact sur place.
 - Mesure (2026-12-23, 550d100e1, mesureur) : relu `phoneHint` et `avantageNumero` en `fr`, `en` et `wo`, leurs deux affichages (`ClaimListingCard.tsx:174`, `RadarClaimReception.tsx:792`, ce dernier masqué lors d'une reprise de mandat) et `accord.v3.fr.md` point 4 (« les visiteurs vous contactent directement à ce numéro ») ; test temporaire (retiré, base de test, charge 5 à 7 sur 8 cœurs) : `GET /api/public/properties/{slug}/contact` sans session → 200 et `+221771234567`, WhatsApp, sous mandat (`on_site`) comme après la reprise (`primary`) → le constat tient. Classement : V7, le texte de remplacement est neuf et porte sur l'exposition d'un numéro personnel (V3) ; aucune spec ne l'écrit, et masquer le numéro serait l'autre option.
+- Mesure (2026-12-23, 896ebae43, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), décision 51 de la liste ; statut précédent : « retenu · à valider — V7 : deux phrases à réécrire pour l'annonceur, sur l'exposition de son numéro (V3) ».
 
 ### Après un STOP, l'espace des mandats peut remettre en ligne le bien de l'annonceur, avec son numéro
 - Réf : P265.02
-- Statut : retenu · à valider — V3 : remise en ligne du numéro d'un annonceur qui a dit STOP ; refus neuf à nommer (V7)
+- Statut : validé — un bien sous mandat dont l'annonceur a dit STOP (`do_not_contact`) ne redevient jamais public, par aucune voie (`publish`, `PUT …/status`, `PUT …/visibility`, `PATCH`) : refus 422 `property.advertiser_opted_out`, jugé au point commun des sauvegardes ; message, en `fr` : « Cet annonceur a demandé le retrait de ses annonces. », en `en` : « This advertiser asked for their listings to be taken down. », et le texte français en `wo` ; un bien que l'annonceur tient dans son propre compte n'est pas touché ; tests : révocation puis chaque voie → refus et bien hors ligne ; spec : ADR-0079, amendée par la session
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Radar/AdvertiserRevocation.php` (`retireProperties()`), `takussan-api/app/Http/Controllers/Api/PropertyController.php:415-445`, `takussan-api/app/Services/Property/GestesDuBien.php:56-59`
 - Constat :
@@ -4634,6 +4653,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lu, puis mesuré.
 - Piste : au point commun des sauvegardes (`PropertyObserver`), refuser qu'un bien `radar_mandate` redevienne public quand son annonceur est `do_not_contact`, avec un code que l'écran nomme. Test : révocation, puis `publish`, `PUT …/status` et `PATCH` → refus, bien hors ligne.
 - Mesure (2026-12-23, 550d100e1, mesureur) : test temporaire (retiré, base de test, charge 5 à 7 sur 8 cœurs), gérant de l'espace des mandats avec un numéro vérifié : révocation → `archived`, `private`, fiche 404 ; puis `POST …/publish` → 200, fiche 200, `GET …/contact` rend `+221771234567` à côté du numéro du gérant ; `radar:purge` ensuite → toujours en ligne ; sur l'autre bien, `PATCH` (`available`, `public`) → 200 et fiche 200 ; la fiche de la console ne porte ni `metadata` ni mention du refus → le constat tient. Précision : si le gérant n'a pas de numéro vérifié, `publish` et `PUT …/visibility` répondent 422 `property.publish_contact_incomplete`, garde sans rapport avec le STOP. Classement : V3, le « définitif » du STOP est écrit (ADR-0077 § 8, `docs/features.md`), mais le correctif touche l'exposition d'un numéro personnel et demande un refus neuf, avec son texte, à un geste permis aujourd'hui (V7).
+- Mesure (2026-12-23, 896ebae43, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), décision 52 de la liste ; statut précédent : « retenu · à valider — V3 : remise en ligne du numéro d'un annonceur qui a dit STOP ; refus neuf à nommer (V7) ».
 
 ### L'espace des mandats inactif ou modéré : « publié », lien donné à l'opérateur, et la fiche rend 404
 - Réf : P265.03
@@ -4689,7 +4709,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### La copie d'un bien sous mandat échappe au STOP et à la reprise
 - Réf : P265.06
-- Statut : retenu · à valider — V7 : refuser la copie d'un bien sous mandat, ou la retirer avec l'original ; V3
+- Statut : validé — copier un bien publié sous mandat est refusé (422 `property.mandate_not_duplicable`), et l'écran n'offre plus le geste ; message, en `fr` : « Ce bien est publié sous mandat : il ne peut pas être copié. », en `en` : « This property is published under mandate: it cannot be duplicated. », et le texte français en `wo` ; une fois repris par son annonceur, le bien se copie librement dans son compte ; tests : sous mandat → 422 et aucun bien créé, repris → copie permise ; spec : ADR-0079, amendée par la session
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Property/PropertyDuplicationService.php:50-90`, `takussan-api/app/Services/Radar/AdvertiserRevocation.php` (`retireProperties()`), `takussan-api/app/Services/Radar/RadarMandateTakeBack.php:56-61`
 - Constat :
@@ -4700,10 +4720,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lu, puis mesuré.
 - Piste : refuser la copie d'un bien sous mandat, ou retirer aussi du public les biens dont `metadata.radar_listing_id` désigne une annonce de l'annonceur. Dans un cas comme dans l'autre, une copie dans un compte de l'annonceur reste libre. Test : copie publiée, puis STOP, puis reprise.
 - Mesure (2026-12-23, 550d100e1, mesureur) : test temporaire (retiré, base de test, charge 5 à 7 sur 8 cœurs), bien copié avec ses médias puis publié par le gérant, au numéro vérifié : la copie porte `radar_listing_id` et `radar_mandate` vrai ; après révocation, original `archived` et fiche 404, copie toujours en ligne (fiche 200, 2 médias, seul le numéro du gérant en contact) ; après reprise, original en ligne dans l'espace de l'annonceur et copie en ligne dans l'espace des mandats → le constat tient. Classement : V7, la piste laisse deux options (interdire la copie, ou la retirer au STOP), et le sort de la copie à la reprise n'est pas écrit ; le contenu d'une personne qui a dit STOP reste exposé (V3).
+- Mesure (2026-12-23, 896ebae43, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), décision 53 de la liste ; statut précédent : « retenu · à valider — V7 : refuser la copie d'un bien sous mandat, ou la retirer avec l'original ; V3 ».
 
 ### La reprise laisse les tâches sans lecteur et donne à l'annonceur les documents internes du bien
 - Réf : P265.07
-- Statut : retenu · à valider — V3 : des documents internes passent à l'annonceur ; le sort des tâches et des documents est à décider (V7)
+- Statut : validé — un bien qui porte un document ou une tâche renvoie la reprise au support, comme le reste de la gestion (409 `radar.claim.mandate_support_required`, avant l'envoi du code) ; rien n'est transmis ni perdu ; garde : un test énumère les tables liées à un bien, colonnes polymorphes comprises, et exige que chacune soit classée ; tests : document seul, tâche seule → 409, bien sans gestion → reprise ; spec : ADR-0079, amendée par la session
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Radar/RadarMandateTakeBack.php:53,65-80,100-150`
 - Constat :
@@ -4714,6 +4735,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lu, puis mesuré.
 - Piste : décider pour chacun des deux : renvoyer au support comme le reste de la gestion, ou écrire ce que deviennent la tâche et le document. Garde : un test qui énumère les tables liées à un bien, colonnes polymorphes comprises, et exige que chacune soit classée.
 - Mesure (2026-12-23, 550d100e1, mesureur) : relu `takeBack()` et `MANAGEMENT_TABLES` : ni `tasks` ni `documents` ; test temporaire (retiré, base de test, charge 5 à 7 sur 8 cœurs), tâche et document posés sur le bien par un agent de l'espace des mandats : avant, 200 pour l'agent et le gérant sur les deux ; après la reprise, tâche 403 pour l'agent, le gérant et l'annonceur, absente de leurs trois listes ; document 200 pour l'annonceur, 403 pour l'agent qui l'a déposé et pour le gérant → le constat tient. Classement : V3, le correctif décide qui lit ces documents, et ADR-0079 (amendement, § 3 et § 4) ne dit rien de ces deux objets : renvoyer au support ou écrire leur sort est un choix (V7).
+- Mesure (2026-12-23, 896ebae43, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), décision 54 de la liste ; statut précédent : « retenu · à valider — V3 : des documents internes passent à l'annonceur ; le sort des tâches et des documents est à décider (V7) ».
 
 ### Une demande de contact en cours pendant la reprise reste dans l'espace des mandats
 - Réf : P265.08
@@ -4881,7 +4903,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Bien supprimé : l'acompte encaissé et la facture d'intervention sont proposés au reversement, puis refusés comme « étrangers » à l'agence
 - Réf : P267.01
-- Statut : retenu · à valider — V1 : quelles pièces d’un bien supprimé se reversent au bailleur
+- Statut : validé — la création d'un reversement accepte tout ce que sa préparation propose, bien supprimé compris : `assertItemsInScope()` lit le bien corbeille comprise ; une pièce d'un autre bailleur ou d'une autre agence reste refusée ; tests : bien supprimé, acompte seul, facture avec loyer, tout ensemble → 201 aux montants de la préparation ; autre bailleur → 422
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Model/PayoutService.php:614-665` (`assertItemsInScope()`), `takussan-api/app/Services/Payout/PayoutCalculator.php:244-263`, `takussan-api/app/Services/Payout/PayoutCalculator.php:335-349`
 - Constat :
@@ -4893,10 +4915,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis test temporaire HTTP avec et sans suppression.
 - Piste : relire le bien corbeille comprise dans `assertItemsInScope()`, comme la préparation. Test : bien supprimé, tout ce que la préparation propose se crée ; une pièce d'un autre bailleur reste refusée.
 - Mesure (2026-12-23, b93823559, mesureur) : relu `assertItemsInScope()` (relations `booking.property` et `property`, sans corbeille) et `PayoutCalculator` (jointures SQL sur `properties`, corbeille comprise) ; test temporaire (retiré, base de test, charge 7 à 8 sur 8 cœurs), par HTTP, bien en place puis supprimé par `DELETE /api/properties/{id}` (204) → préparation identique dans les deux cas (brut 60 000, commission 6 000, frais 3 800, net 50 200) ; `POST /api/payouts` avec l'acompte et la facture : 201, puis 422 « does not belong to this agency or this landlord » ; bien supprimé, l'acompte seul rend 422, un loyer avec la facture 422, le loyer seul 201 ; l'acompte cité pour un autre bailleur de l'agence rend 422 dans les deux cas. Le constat tient. Classement : V1, le correctif décide quelles pièces entrent dans un reversement et donc ce qui est versé au bailleur, même si l'accord avec la préparation est la seule option de la piste.
+- Mesure (2026-12-23, 896ebae43, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), décision 55 de la liste ; statut précédent : « retenu · à valider — V1 : quelles pièces d’un bien supprimé se reversent au bailleur ».
 
 ### Bien ou fiche client supprimés : l'agent parti relit, remplace, partage et supprime les documents qu'il y avait déposés, et l'agence ne les ouvre plus
 - Réf : P267.02
-- Statut : retenu · à valider — V3 : qui lit et modifie les documents d’un porteur supprimé
+- Statut : validé — supprimer le porteur d'un document (bien, bail, réservation, fiche client) ne change pas qui agit dessus : le porteur se lit corbeille comprise en un seul endroit, d'où la policy et la forme SQL tirent l'agence ; l'agent parti est refusé pour lire, déposer une version, partager et supprimer ; l'agence et le bailleur gardent les droits qu'ils avaient ; un porteur réellement absent vaut refus ; tests : chaque geste × porteur supprimé × agent parti, admin, téléverseur en place, bailleur, et parité liste et fiche ; spec : ADR-0138, amendée par la session
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Policies/DocumentPolicy.php:122-141`, `takussan-api/app/Policies/DocumentPolicy.php:274`, `takussan-api/app/Policies/DocumentPolicy.php:300-348`, `takussan-api/app/Policies/DocumentPolicy.php:363`
 - Constat :
@@ -4909,10 +4932,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis test temporaire HTTP avec trois comptes, avant et après suppression.
 - Piste : lire le porteur corbeille comprise en un seul endroit, d'où `agencyOf()`, `agenceDeLaRegle()` et `reaches()` tirent l'agence, et aligner la forme SQL. À livrer avec P257.02 et P260.04. Test : chaque geste × porteur supprimé × agent parti, admin, téléverseur en place, et parité liste et fiche.
 - Mesure (2026-12-23, b93823559, mesureur) : relu `DocumentPolicy` (`televerseurGarde`, `agenceDeLaRegle`, `agencyOf`, `restreindreAuTeleverseur`, toutes par `documentable`, sans corbeille) ; test temporaire (retiré, base de test, charge 7 à 8 sur 8 cœurs), gestes joués par HTTP, porteurs supprimés par le modèle → agent parti, porteur en place : lire, déposer une version, partager et supprimer rendent 403, document hors de sa liste ; porteur supprimé : 200, 201, 201, 204, et document dans sa liste ; l'admin passe de 200 à 403 en lecture ; le téléverseur en place garde 200. Le point « à vérifier » l'est : le bail et la réservation rendent les mêmes codes que le bien et la fiche client. En plus du constat, le bailleur perd aussi la lecture des documents du bien, du bail et de la réservation (200 puis 403). Classement : V3, le correctif change qui lit, partage et supprime des pièces de tiers, et il contredit un choix écrit au docblock de `restreindreAuTeleverseur()` ; à trancher avec P257.02 et P260.04, déjà validées, sur la même cause.
+- Mesure (2026-12-23, 896ebae43, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), décision 56 de la liste ; statut précédent : « retenu · à valider — V3 : qui lit et modifie les documents d’un porteur supprimé ».
 
 ### Bien supprimé après des travaux rendus : si le locataire conteste, l'intervention repart « en cours » et plus personne ne peut la terminer ni l'annuler
 - Réf : P267.03
-- Statut : retenu · à valider — V2 et V7 : rendre les droits sur le bien supprimé, ou clore à la suppression
+- Statut : validé — l'équipe de l'agence, le bailleur et le prestataire assigné gardent leurs droits sur l'intervention d'un bien supprimé jusqu'à sa clôture : lire, terminer, annuler, clore, selon les mêmes règles que bien en place ; la contestation du locataire reste permise ; tests : bien supprimé, intervention rendue puis contestée → terminée ou annulée par un acteur en place, agent parti et autre prestataire refusés, parité liste et fiche ; spec : ADR-0138, amendée par la session
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Policies/MaintenanceRequestPolicy.php:122`, `takussan-api/app/Policies/MaintenanceRequestPolicy.php:435`, `takussan-api/app/Observers/PropertyObserver.php:316`, `takussan-api/app/Services/Model/MaintenanceRequestService.php:454`
 - Constat :
@@ -4924,10 +4948,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis test temporaire HTTP, quatre comptes.
 - Piste : soit l'équipe, le bailleur et le prestataire gardent leurs droits, bien lu corbeille comprise (règle de l'amendement d'ADR-0138), soit une intervention rendue se clôt à la suppression et la contestation est refusée. Test : bien supprimé, intervention rendue puis contestée → un acteur peut encore la mener à un état final.
 - Mesure (2026-12-23, b93823559, mesureur) : relu `respondToResolution`, `actorsOf`, `principalWrites` et `PropertyObserver::cancelOpenMaintenance` (une intervention `completed` est laissée à la clôture automatique) ; test temporaire (retiré, base de test, charge 7 à 8 sur 8 cœurs), par HTTP, bien en place puis supprimé par `DELETE /api/properties/{id}` (204), intervention rendue → bien supprimé, le locataire conteste : 200, statut `in_progress` ; ensuite l'admin, le bailleur et le prestataire reçoivent 403 à la lecture, le prestataire 403 pour terminer, l'admin et le locataire 403 pour annuler ; l'admin qui clôt une intervention rendue passe de 200 à 403. Après 60 jours et `maintenance:auto-close`, la contestée est toujours `in_progress`, une rendue non contestée est `closed`. Témoin, bien en place : les trois lisent (200) et le prestataire termine (200). Le constat tient. `InterventionsLisibles` écrit que le bien supprimé « ferme ses interventions » et que seul le demandeur garde la ligne : la contestation contredit cette prémisse. Classement : V2 et V7, la piste laisse deux options, l'une rouvre des droits à l'équipe, au bailleur et au prestataire, l'autre retire la contestation au locataire.
+- Mesure (2026-12-23, 896ebae43, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), décision 57 de la liste ; statut précédent : « retenu · à valider — V2 et V7 : rendre les droits sur le bien supprimé, ou clore à la suppression ».
 
 ### Bien supprimé : son bailleur perd ses réservations, et un annonceur sans agence ne peut plus ni refuser ni rembourser
 - Réf : P267.04
-- Statut : retenu · à valider — V2 et V1 : gestes et remboursement du bailleur sur un bien supprimé
+- Statut : validé — le bailleur garde ses droits sur les réservations de son bien supprimé, avec ou sans agence : lire (liste et fiche), refuser, annuler, rembourser ; la confirmation reste refusée (P267.06) ; un autre bailleur reste refusé ; tests : bailleur et annonceur sans agence × les quatre gestes × bien supprimé ; spec : ADR-0138, amendée par la session
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Policies/BookingPolicy.php:178`, `takussan-api/app/Services/Booking/BookingMoneyAccess.php:32-42`, `takussan-api/app/Services/Lecture/ReservationsLisibles.php:46-64`
 - Constat :
@@ -4938,10 +4963,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis test temporaire HTTP.
 - Piste : lire le bien corbeille comprise dans la branche du bailleur, en lecture (liste et fiche) et en écriture. Test : bailleur et annonceur sans agence × lire, refuser, annuler, rembourser × bien supprimé ; un autre bailleur reste refusé.
 - Mesure (2026-12-23, b93823559, mesureur) : relu `BookingPolicy::landlordOf`, `BookingMoneyAccess::isDirectLandlord` et `ReservationsLisibles` (tous par `property`, sans corbeille) ; test temporaire (retiré, base de test, charge 7 à 8 sur 8 cœurs), par HTTP, bien en place puis supprimé par `DELETE /api/properties/{id}` (204), par l'admin pour le bien d'agence et par l'annonceur pour le bien sans agence → bailleur d'agence comme annonceur sans agence : lire, refuser, annuler et rembourser rendent 200 bien en place, 403 bien supprimé, et leur liste passe de 3 réservations à 0 ; un autre bailleur reste refusé au remboursement (403) dans tous les cas. Le constat tient, et il est plus large : l'annulation, que le constat ne citait pas, est perdue aussi. Classement : V2, le correctif rouvre des écritures au bailleur sur un bien supprimé, et V1, l'une d'elles est un remboursement ; l'amendement d'ADR-0138 du 2026-12-23 énonce la règle générale, mais ne nomme que la visite et l'état des lieux.
+- Mesure (2026-12-23, 896ebae43, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), décision 58 de la liste ; statut précédent : « retenu · à valider — V2 et V1 : gestes et remboursement du bailleur sur un bien supprimé ».
 
 ### Envoyer en signature le bail d'un bien supprimé rend une erreur 500, et la signature sur papier l'active sans rien dire
 - Réf : P267.05
-- Statut : validé — envoyer ou renvoyer en signature un bail dont le bien est supprimé (ou absent) est refusé par `422 lease_signature.property_deleted`, avant le rendu du contrat et rejugé sous le verrou du bien : le bail garde son statut, rien n'est figé, aucune candidature n'est close, aucun avis ne part ; la fiche du bail n'offre plus ce geste dans ce cas ; message, en `fr` : « Le bien de ce bail a été supprimé : le bail ne peut plus être envoyé en signature. Créez un nouveau bail sur un bien de l'agence. », en `en` : « This lease's property has been deleted: the lease can no longer be sent for signature. Create a new lease on one of the agency's properties. », et le texte français en `wo` ; tests : bien supprimé, bail en brouillon puis en attente de signature → 422 et bail inchangé, geste non offert ; bien en place → 200 ; la signature sur papier d'un bail en brouillon dont le bien est supprimé est refusée de même, par le même code et le même message, et le bail reste en brouillon ; reste : la signature par code d'un contrat déjà envoyé avant la suppression, et le refus de supprimer un bien qui porte un bail ouvert (reste de P130.02), au porteur
+- Statut : validé — envoyer ou renvoyer en signature un bail dont le bien est supprimé (ou absent) est refusé par `422 lease_signature.property_deleted`, avant le rendu du contrat et rejugé sous le verrou du bien : le bail garde son statut, rien n'est figé, aucune candidature n'est close, aucun avis ne part ; la fiche du bail n'offre plus ce geste dans ce cas ; message, en `fr` : « Le bien de ce bail a été supprimé : le bail ne peut plus être envoyé en signature. Créez un nouveau bail sur un bien de l'agence. », en `en` : « This lease's property has been deleted: the lease can no longer be sent for signature. Create a new lease on one of the agency's properties. », et le texte français en `wo` ; tests : bien supprimé, bail en brouillon puis en attente de signature → 422 et bail inchangé, geste non offert ; bien en place → 200 ; la signature sur papier d'un bail en brouillon dont le bien est supprimé est refusée de même, par le même code et le même message, et le bail reste en brouillon ; supprimer un bien dont un bail est actif ou en attente de signature est refusé (422 `property.has_open_lease`), ce qui ferme aussi la signature par code d'un contrat déjà envoyé ; message, en `fr` : « Ce bien porte un bail en cours ou en signature : il ne peut pas être supprimé. », en `en` : « This property has an active lease or one awaiting signature: it cannot be deleted. », et le texte français en `wo` ; si une règle existante refuse déjà une partie de ces cas, la compléter et garder son code ; un contrat déjà envoyé dont le bien est supprimé ne se signe plus par code, même refus `lease_signature.property_deleted` ; tests : bail actif, en signature → 422 et bien en place, bail terminé ou brouillon → suppression permise
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Lease/LeaseSignatureService.php:287-302` (`renderContract()`), `takussan-api/resources/views/pdf/leases/contract.blade.php:81`, `takussan-api/app/Services/Model/LeaseService.php:266`
 - Constat :
@@ -4954,10 +4980,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Mesure (2026-12-23, b93823559, mesureur) : relu `renderContract()` (`$lease->property`), `contract.blade.php:81`, `signOnPaper()` (aucun contrôle du bien) et `LeaseRenewalService::guardParties()` (422 `lease.renewal_property_deleted`) ; test temporaire (retiré, base de test, charge 7 à 8 sur 8 cœurs), par HTTP, bien en place puis supprimé par `DELETE /api/properties/{id}` (204), bail en brouillon → `signature-request` : 200 puis 500, « Attempt to read property "id" on null » dans `contract.blade.php`, bail resté `draft` ; `activate` avec le contrat papier : 200 dans les deux cas, et le bail devient `active` sur le bien supprimé. Le refus du renouvellement est lu, non rejoué. Le constat tient. Classement : V7, refuser la signature papier retire un geste qui passe aujourd'hui, avec un message neuf ; la règle n'est écrite que pour le renouvellement, et l'autre voie (rendre le contrat du bien supprimé, comme TCK-1250) supprimerait aussi le 500.
 - Mesure (2026-12-23, c458e09d4, delegue) : relu l'entrée et la `Mesure` du mesureur, `LeaseSignatureService::request()` (rend le contrat avant toute garde sur le bien, pour un brouillon comme pour un renvoi), `signOnPaper()`, `GestesDuBail::signatureDemandable()` (statut seul, donc le geste est offert), `LeaseRenewalService::guardParties()`, TCK-2753 r0, ADR-0108 et ADR-0042 § 6 ; `grep` des décisions `porteur (` et de l'angle 130 → le refus d'engager un bail sur un bien supprimé est écrit et livré pour le renouvellement (TCK-2753), rien ne l'écrit pour la voie papier, et le refus de supprimer un bien sous bail est laissé au porteur (P130.02). Délégation : V7, seul l'envoi en signature est validé : il échoue déjà toujours en 500, le 422 ne retire donc aucun geste qui passe, il suit la règle du renouvellement et se défait en un commit ; la voie papier passe aujourd'hui et enregistre un contrat peut-être déjà signé par les parties, elle reste au porteur (recommandation : la refuser de même pour un brouillon, avec le même message).
 - Mesure (2026-12-23, c458e09d4, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; la décision du délégué est reprise entière, avec sa recommandation pour la voie papier ; statut précédent : « validé (délégué), avec un reste : la signature sur papier d'un bail dont le bien est supprimé, la signature par code d'un contrat déjà envoyé avant la suppression, et le refus de supprimer un bien qui porte un bail ouvert (reste de P130.02), au porteur ».
+- Mesure (2026-12-23, 896ebae43, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), décision 59 de la liste ; statut précédent : « validé, avec un reste : la signature par code d'un contrat déjà envoyé avant la suppression, et le refus de supprimer un bien qui porte un bail ouvert (reste de P130.02), au porteur ».
 
 ### Une demande en attente sur un bien supprimé se confirme et s'encaisse encore
 - Réf : P267.06
-- Statut : validé — la confirmation d'une demande dont le bien est supprimé est refusée par `422 booking.property_deleted`, posé dans `conflitALaConfirmation()`, ce qui couvre l'agence, la contre-offre acceptée par le client (l'offre reste en attente) et l'aptitude `confirm` ; le refus et l'annulation restent permis au personnel ; message, en `fr` : « Ce bien a été supprimé : la demande ne peut plus être acceptée. Refusez-la pour prévenir le client. », en `en` : « This property has been deleted: the request can no longer be accepted. Decline it to let the client know. », et le texte français en `wo` ; au client, l'écran dit seulement que le bien n'est plus disponible ; à la suppression d'un bien, l'écran dit combien de demandes en attente il porte, sans bloquer ; tests : confirmation et contre-offre → 422, refus et annulation → 200, bien en place inchangé ; reste : le paiement par le client d'un séjour en attente sur un bien supprimé (V1), au porteur
+- Statut : validé — la confirmation d'une demande dont le bien est supprimé est refusée par `422 booking.property_deleted`, posé dans `conflitALaConfirmation()`, ce qui couvre l'agence, la contre-offre acceptée par le client (l'offre reste en attente) et l'aptitude `confirm` ; le refus et l'annulation restent permis au personnel ; message, en `fr` : « Ce bien a été supprimé : la demande ne peut plus être acceptée. Refusez-la pour prévenir le client. », en `en` : « This property has been deleted: the request can no longer be accepted. Decline it to let the client know. », et le texte français en `wo` ; au client, l'écran dit seulement que le bien n'est plus disponible ; à la suppression d'un bien, l'écran dit combien de demandes en attente il porte, sans bloquer ; tests : confirmation et contre-offre → 422, refus et annulation → 200, bien en place inchangé ; le client ne peut plus payer un séjour en attente dont le bien est supprimé : l'ouverture du paiement est refusée par `422 booking.property_deleted` et l'écran n'offre plus le geste ; un paiement déjà parti chez l'opérateur suit la règle existante, sans perte d'encaissement ; test : bien supprimé → 422 et aucun paiement ouvert, bien en place inchangé
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Model/BookingService.php:300`, `takussan-api/app/Services/Booking/GestesDeLaReservation.php:307-329`, `takussan-api/app/Services/Property/GestesDuBien.php:75-88`
 - Constat :
@@ -4970,10 +4997,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Mesure (2026-12-23, b93823559, mesureur) : relu `BookingService::confirm()` (le bien est verrouillé, mais son absence n'est pas jugée), `conflitALaConfirmation()` et `refusDeSupprimer()` (seules les réservations confirmées et les visites à venir retiennent) ; test temporaire (retiré, base de test, charge 7 à 8 sur 8 cœurs), par HTTP, bien en place puis supprimé par `DELETE /api/properties/{id}` (204) → bien supprimé, l'admin confirme la demande en attente : 200, statut `confirmed`, puis enregistre un acompte payé : 201, comme bien en place. Le point « à vérifier » l'est : le client accepte une contre-offre sur un bien supprimé, 200, et l'offre passe `confirmed`. Le constat tient, contre-offre comprise. Classement : V7, le refus et l'avertissement à la suppression sont des comportements visibles et des textes neufs ; aucune règle écrite ne dit ce que devient une demande en attente, et P130.04 a laissé en reste le sort des réservations d'un bien supprimé.
 - Mesure (2026-12-23, c458e09d4, delegue) : relu l'entrée et la `Mesure` du mesureur, `BookingService::confirm()`, `BookingCounterOfferService::accept()` (passe par `confirm()`, dans la même transaction), `conflitALaConfirmation()` (lue aussi par `abilities.confirm`), `GestesDuBien::refusDeSupprimer()`, `refusDuPaiementDuClient()` (un séjour en attente se paie sans regard sur le bien) et TCK-1708 → son AC3 laisse exprès supprimer un bien à demande `pending`, et son hors périmètre laisse au porteur le sort des réservations ; aucune décision `porteur (` ni règle écrite sur leur confirmation. Recommandation : refuser la confirmation par un `422 booking.property_deleted` posé dans `conflitALaConfirmation()`, ce qui couvre d'un coup l'agence, la contre-offre acceptée par le client (annulée avec la transaction, l'offre reste en attente) et le bouton « Accepter », le refus et l'annulation restant permis au personnel ; message : « Ce bien a été supprimé : la demande ne peut plus être acceptée. Refusez-la pour prévenir le client. » ; et, à la suppression, dire le nombre de demandes en attente sans la bloquer ; parce que P130.04 interdit déjà l'état obtenu (réservation confirmée sur un bien supprimé). Non validé : ce refus retire un geste qui passe aujourd'hui et touche la demande d'un client. À trancher : le refus seul ou avec l'avertissement, et si le client peut encore payer un séjour en attente sur un bien supprimé (lu, non joué ; V1, réservé au porteur) ; à livrer avec P267.04, sans quoi l'annonceur sans agence ne peut pas refuser la demande.
 - Mesure (2026-12-23, c458e09d4, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; la recommandation du délégué, refus et avertissement ; le paiement du client touche à l'argent ; statut précédent : « retenu · à valider — V7 : refuser la confirmation sur un bien supprimé, et prévenir à la suppression ».
+- Mesure (2026-12-23, 896ebae43, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), décision 60 de la liste ; statut précédent : « validé, avec un reste : le paiement par le client d'un séjour en attente sur un bien supprimé (V1), au porteur ».
 
 ### Petites améliorations : réponse à un avis, documents internes, équipe d'un groupe
 - Réf : P267.07
-- Statut : retenu · à valider — V2 et V3 : réponse à l’avis, pièce interne d’une fiche supprimée, équipe d’un groupe
+- Statut : validé — les trois points : la réponse à l'avis (écrire, retirer) se juge sur `reviews.agency_id` quand le bien est supprimé ; un document interne d'une fiche client supprimée garde ses lecteurs d'avant, avec P267.02, l'agent parti refusé ; le groupe de messagerie lit l'agence du bien corbeille comprise ; tests : chaque point, supprimé et en place, et un compte d'une autre agence refusé ; spec : ADR-0138, amendée par la session
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Policies/ReviewPolicy.php:79-93`, `takussan-api/app/Policies/DocumentPolicy.php:206-225`, `takussan-api/app/Services/Messaging/MessagingReach.php:372-380`
 - Constat :
@@ -4983,6 +5011,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, et test temporaire HTTP pour les deux premiers.
 - Piste : juger la réponse à l'avis sur `reviews.agency_id` quand le bien est supprimé ; écrire le sort des documents internes d'une fiche supprimée, avec P267.02 ; lire le bien corbeille comprise pour le contexte du groupe.
 - Mesure (2026-12-23, b93823559, mesureur) : relu `ReviewPolicy::reply` (par `reviewable`), `readsInternalOf` et `MessagingReach::contextAgencyId()` ; test temporaire (retiré, base de test, charge 7 à 8 sur 8 cœurs), par HTTP, bien en place puis supprimé par `DELETE /api/properties/{id}` (204) pour l'avis et le groupe, fiche supprimée par le modèle pour le document → avis : l'admin répond et retire sa réponse, 200 et 200 puis 403 et 403 ; document interne : l'admin et le téléverseur en place passent de 200 à 403. Le point « à vérifier » l'est : `MessagingReach::query()`, pour un compte hors de l'agence et un groupe rattaché au bien, propose l'agent de l'agence bien en place, et ne le propose plus bien supprimé. Les trois points tiennent. Classement : V2, la réponse à l'avis et l'équipe du groupe rouvrent un droit, et V3, le sort d'une pièce interne d'une fiche client supprimée n'est écrit nulle part.
+- Mesure (2026-12-23, 896ebae43, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), décision 61 de la liste ; statut précédent : « retenu · à valider — V2 et V3 : réponse à l’avis, pièce interne d’une fiche supprimée, équipe d’un groupe ».
 
 ## Angle 268 — Sommes d'argent qui ignorent la devise
 
@@ -4990,7 +5019,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Un seul loyer encaissé en euros rend la liste des bailleurs illisible pour toute l'agence
 - Réf : P268.01
-- Statut : retenu · à valider — V1 : total par devise au relevé et au carnet
+- Statut : validé — la lecture se sépare de la garde d'écriture : le relevé, le carnet des bailleurs, la fiche, la préparation et l'écran de départ rendent un total par devise, celle de l'agence d'abord, sans conversion ni addition entre devises ; un départ n'est soldé que si chaque devise l'est ; `payout.mixed_currencies` ne reste qu'à la création d'un reversement ; tests : un loyer en EUR encaissé → ces lectures rendent 200, les totaux en XOF inchangés ; spec : ADR-0039, amendée par la session
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Payout/PayoutCalculator.php:480-494`, `takussan-api/app/Services/Payout/OwnerStatementService.php:192,248-257`, `takussan-api/app/Services/Owners/OwnerDirectory.php:262-280,336-345`, `takussan-api/app/Services/Owners/OwnerDeparture.php:62`
 - Constat :
@@ -5001,6 +5030,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis test temporaire HTTP, avant et après l'encaissement.
 - Piste : séparer la lecture de la garde d'écriture. Le relevé et le carnet rendent un total par devise, comme décidé pour P258.03, et le refus ne reste qu'à la création d'un reversement. Garde : un loyer en EUR encaissé chez un bailleur → la liste, la fiche, le relevé et le départ rendent 200.
 - Mesure (2026-12-23, 16c8393fe, mesureur) : relu `PayoutCalculator::currencyOf()` et ses lecteurs (`OwnerStatementService::figures()`, `OwnerDirectory::remainingToPayIn()`, `OwnerDeparture::inventory()`) ; test temporaire (retiré, base de test, charge 5 à 9 sur 8 cœurs), par HTTP, bailleur A en XOF, bailleur B avec un bail en EUR créé par `POST /api/leases` (201, `currency` EUR) → avant l'encaissement, tout rend 200 ; après `mark-paid` (200), `GET /api/owners` rend 422 `payout.mixed_currencies`, et encore 422 deux mois plus tard ; pour B, la fiche, le relevé (admin et bailleur), la préparation et l'écran de départ rendent 422 ; pour A, les mêmes lectures restent à 200. Le constat tient en entier. Classement : V1, le relevé et le solde deviendraient des totaux par devise, un calcul de montants ; la décision de P258.03 ne nomme ni le relevé ni le carnet, et ce que juge le départ d'un bailleur à deux soldes reste à choisir.
+- Mesure (2026-12-23, 896ebae43, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), décision 63 de la liste ; statut précédent : « retenu · à valider — V1 : total par devise au relevé et au carnet ».
 
 ### Le même loyer en euros arrête l'envoi mensuel des relevés, y compris pour les autres agences
 - Réf : P268.02
@@ -5018,7 +5048,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Le formulaire de bail offre l'euro et le dollar, mais les loyers d'un tel bail ne se reversent jamais
 - Réf : P268.03
-- Statut : retenu · à valider — V1 et V7 : refuser le bail hors devise, ou reverser dans sa devise
+- Statut : validé — une agence travaille dans une seule devise : créer ou modifier un bail dans une autre devise que celle de son agence (celle du bien, sans agence) est refusé par 422 `lease.currency_mismatch`, et le formulaire ne propose plus de choix de devise ; message, en `fr` : « Le bail doit être dans la devise de l'agence. », en `en` : « The lease must be in the agency's currency. », et le texte français en `wo` ; un bail déjà enregistré dans une autre devise reste lisible et modifiable tant que sa devise ne change pas ; tests : création et modification en EUR dans une agence en XOF → 422, sans devise → celle de l'agence ; spec : `docs/features.md` et ADR-0039, amendée par la session
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Requests/Api/StoreLeaseRequest.php:101`, `takussan-api/app/Services/Payout/PayoutCalculator.php:480-494`, `takussan-web/src/components/leases/CreateLeaseForm.tsx:1228-1233`
 - Constat :
@@ -5028,10 +5058,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis test temporaire HTTP.
 - Piste : deux voies, au choix du porteur. Refuser à la création un bail dont la devise n'est pas celle de l'agence, ou accepter un reversement dont toutes les pièces partagent une même devise, quelle qu'elle soit. Garde : le bail accepté est reversable, ou il est refusé.
 - Mesure (2026-12-23, 16c8393fe, mesureur) : relu `StoreLeaseRequest` (`Rule::enum(Currency::class)` seul), `CreateLeaseForm.tsx` (le choix XOF, EUR, USD, XAF est affiché), `currencyOf()` et le contrôle de devise de `BookingService` ; test temporaire (retiré, base de test, charge 5 à 9 sur 8 cœurs), par HTTP, bail en EUR créé par l'API dans une agence en XOF (201), loyer encaissé → `POST /api/payouts` avec cette seule pièce : 422 `payout.mixed_currencies` ; le loyer en XOF d'un autre bailleur : 201. Le constat tient, message inexact compris. Classement : V1, accepter un reversement dans une autre devise écrit de l'argent, et V7, refuser le bail retire un choix visible ; la piste propose les deux voies. TCK-084 écrit qu'un loyer reste dans sa devise jusqu'au reversement, mais pour une agence elle-même dans cette devise.
+- Mesure (2026-12-23, 896ebae43, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), décision 62 de la liste ; statut précédent : « retenu · à valider — V1 et V7 : refuser le bail hors devise, ou reverser dans sa devise ».
 
 ### Passer une agence en euros bloque ses relevés et ses reversements, et affiche ses anciens francs en euros
 - Réf : P268.04
-- Statut : retenu · à valider — V7 et V1 : refuser ou retirer le changement de devise d’une agence
+- Statut : validé — tant que les biens se publient en francs CFA, la devise d'une agence ne se change plus : `PATCH` vers une autre devise → 422 `agency.currency_locked`, la même valeur renvoyée passe ; la fiche montre la devise sans la proposer au choix, et la phrase « Le changement de devise ne s'applique qu'aux nouveaux biens… » disparaît ; message, en `fr` : « La devise de l'agence ne peut pas être changée. », en `en` : « The agency's currency cannot be changed. », et le texte français en `wo` ; tests : avec et sans pièce d'argent → refus, relevé toujours lisible ; spec : `docs/features.md` et ADR-0039, amendée par la session
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Requests/AgencyUpdateRequest.php:114`, `takussan-api/app/Services/Payout/PayoutCalculator.php:480-494`, `takussan-api/app/Services/Reporting/FinanceSummaryService.php:73`, `takussan-api/app/Services/Model/LeaseService.php:106`, `takussan-api/app/Http/Requests/Api/StorePropertyRequest.php:166`, `takussan-web/src/components/admin-agency/fiche/SectionFacturation.tsx:92-109`
 - Constat :
@@ -5042,10 +5073,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis test temporaire HTTP.
 - Piste : tant que les biens se publient en francs CFA (TCK-633, `docs/features.md:86`), refuser ou retirer le changement de devise d'une agence qui a des pièces d'argent, et corriger la phrase de l'écran. Garde : agence avec un loyer encaissé, changement de devise → refus nommé, relevé toujours lisible.
 - Mesure (2026-12-23, 16c8393fe, mesureur) : relu `AgencyUpdateRequest` (`supportedCurrencies()`, sans regard sur les pièces), `FinanceSummaryService`, `LeaseService::attributsDuBien()` (`?? 'XOF'`), `StorePropertyRequest::prepareForValidation()`, `SectionFacturation.tsx` et `fr.json:2423` ; test temporaire (retiré, base de test, charge 5 à 9 sur 8 cœurs), par HTTP, loyer de 600 000 XOF encaissé puis `PATCH` de l'agence vers EUR → 200 ; la liste des bailleurs, le relevé (admin et bailleur) et `POST /api/payouts` rendent 422 `payout.mixed_currencies` ; la synthèse rend `currency` EUR et 600 000 encaissés ; le seuil reste à 500 000 ; un bien créé ensuite avec `currency: EUR` naît en XOF (201), un bail sans devise naît en XOF (201), `leases/defaults` propose XOF. Le constat tient en entier. Classement : V7, le refus ou le retrait et la phrase de l'écran sont des choix de produit, contre `docs/features.md:1034` et TCK-084, qui font de la devise un réglage de l'agence ; V1 pour les montants relus dans l'autre devise.
+- Mesure (2026-12-23, 896ebae43, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), décision 62 de la liste ; statut précédent : « retenu · à valider — V7 et V1 : refuser ou retirer le changement de devise d’une agence ».
 
 ### Le seuil d'approbation compare des euros à des francs : 3 000 € sortent sans second regard
 - Réf : P268.05
-- Statut : retenu · à valider — V1 : seuil d’approbation d’une sortie dans une autre devise
+- Statut : validé — dès qu'une agence a posé un seuil, toute sortie d'argent dans une autre devise que la sienne demande une approbation, quel que soit son montant (caution et facture de prestataire comprises) ; le cumul des 27 jours ne compte que la devise de l'agence ; sans seuil, rien ne change ; tests : caution et facture en EUR sous un seuil en XOF → `awaiting_approval`, cumul en XOF inchangé ; spec : ADR-0039, amendée par la session
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Payout/PayoutApprovalRule.php:35-69`, `takussan-api/app/Services/Lease/DepositRefundService.php:138-143`, `takussan-api/app/Services/Model/PayoutService.php:176-191`
 - Constat :
@@ -5055,10 +5087,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis test temporaire HTTP sur la restitution de caution.
 - Piste : sans conversion, une sortie dans une autre devise que celle de l'agence demande toujours une approbation quand un seuil existe, et le cumul ne compte que la devise du seuil. Garde : caution en EUR sous un seuil en XOF → `awaiting_approval`.
 - Mesure (2026-12-23, 16c8393fe, mesureur) : relu `PayoutApprovalRule` (ni `requiresApproval()` ni `unapprovedRecentNet()` ne lisent la devise), `DepositRefundService` et `PayoutService::createForBill()` ; test temporaire (retiré, base de test, charge 5 à 9 sur 8 cœurs), par HTTP, agence en XOF, seuil à 500 000, bail terminé → caution de 1 967 000 XOF : reversement `awaiting_approval` ; caution de 3 000 EUR : `pending`, et le cumul du locataire passe à 3 000. Le point « non joué » l'est : une facture de prestataire de 3 000 EUR, payée par `POST /api/service-provider-bills/{id}/pay`, crée aussi un reversement `pending` en EUR. Le constat tient, facture comprise. Classement : V1, la règle décide de ce qui sort sans second regard ; ADR-0039 § 4 ne dit rien d'une autre devise que celle de l'agence.
+- Mesure (2026-12-23, 896ebae43, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), décision 63 de la liste ; statut précédent : « retenu · à valider — V1 : seuil d’approbation d’une sortie dans une autre devise ».
 
 ### Les tableaux de bord additionnent euros et francs, et la console plateforme aussi
 - Réf : P268.06
-- Statut : retenu · à valider — V1 : totaux par devise aux tableaux de bord et à la console
+- Statut : validé — la forme de P258.03 s'étend aux tableaux de bord de l'agence et du bailleur et à la console : un total par devise, celle de l'agence d'abord, sans conversion ; un taux se calcule par devise, celui de la devise de l'agence est affiché ; le budget de requêtes de l'accueil est tenu ; tests : un loyer en EUR ne change aucun total en XOF, ni les cautions, ni les séries, ni le net reversé
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Dashboard/PortfolioMetrics.php:302-560`, `takussan-api/app/Services/Dashboard/DashboardOwnerService.php:74,209-215`, `takussan-api/app/Services/Dashboard/AgencyRevenue.php:28-47`, `takussan-api/app/Services/Reporting/PlatformMetricsSnapshotter.php:43-88`
 - Constat :
@@ -5071,10 +5104,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis test temporaire HTTP et appel des services.
 - Piste : étendre la décision de P258.03 à ces sommes, par une forme commune (un total par devise, celle de l'agence d'abord), sans dépasser le budget de requêtes de l'accueil. Garde : un loyer en EUR ne change aucun total en XOF.
 - Mesure (2026-12-23, 16c8393fe, mesureur) : relu `PortfolioMetrics`, `DashboardOwnerService`, `AgencyRevenue` et `PlatformMetricsSnapshotter` (aucune somme ne lit la devise) ; test temporaire (retiré, base de test, charge 5 à 9 sur 8 cœurs), 100 000 XOF et 1 000 EUR encaissés, impayés de 50 000 XOF et 700 EUR → accueil de l'agence : `revenue_month` 101 000, `overdue_amount` 50 700, `unpaid_rate_percent` 14,33 sur ces sommes mêlées, aucune devise rendue ; bailleur au seul bail en EUR : `cashflow_month` et `expected_monthly` 1 000, sans devise ; `revenue_30d` 101 000 et encaissé de la plateforme 101 000. Deux points « non joués » le sont : cautions de 200 000 XOF et 2 000 EUR, `deposits_held` 202 000 ; versés de 90 000 XOF et 900 EUR, `net_paid_out_month` 90 900. Les séries mensuelles restent lues, non jouées. Le constat tient. Classement : V1, calcul de montants ; la décision de P258.03 ne nomme pas ces tableaux, et la place des autres devises, comme un taux d'impayés à deux devises, reste à choisir.
+- Mesure (2026-12-23, 896ebae43, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), décision 63 de la liste ; statut précédent : « retenu · à valider — V1 : totaux par devise aux tableaux de bord et à la console ».
 
 ### Les commissions dues à un agent mêlent les devises, du relevé au rapport d'équipe
 - Réf : P268.07
-- Statut : retenu · à valider — V1 : commissions dues par devise, et paiement groupé à deux devises
+- Statut : validé — les commissions dues, gagnées et payées se rendent par devise dans le résumé, le relevé, le rapport d'équipe et le tableau de l'agent ; payer ensemble des lignes de deux devises est refusé (422 `commission.mixed_currencies`), rien n'est payé ; message, en `fr` : « Ces commissions sont dans des devises différentes : payez-les séparément. », en `en` : « These commissions are in different currencies: pay them separately. », et le texte français en `wo` ; tests : une ligne en EUR ne change pas le dû en XOF, paiement mêlé → 422 et lignes inchangées
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Commission/CommissionSummaryService.php:34-43`, `takussan-api/app/Http/Controllers/Api/CommissionEntryController.php:36-40`, `takussan-api/app/Services/Reporting/TeamPerformanceService.php:92-99,140-144`, `takussan-api/app/Services/Commission/CommissionLedgerService.php:248-267`, `takussan-web/src/components/commissions/Payer.tsx:114`
 - Constat :
@@ -5085,10 +5119,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis test temporaire HTTP.
 - Piste : grouper par devise dans le résumé, le relevé et le rapport d'équipe, et refuser ou séparer un paiement groupé à deux devises. Garde : une ligne en EUR ne change pas le dû en XOF.
 - Mesure (2026-12-23, 16c8393fe, mesureur) : relu `CommissionSummaryService`, `CommissionEntryController::index()`, `TeamPerformanceService`, `CommissionLedgerService::notifyPaid()`, `TeamMemberSummary`, `DashboardAgentService` et `Payer.tsx` (devise de la première ligne) ; test temporaire (retiré, base de test, charge 5 à 9 sur 8 cœurs), par HTTP, un agent avec 60 000 XOF et 300 EUR dus → `meta.totals.due`, `due_amount` et `commissions_earned` de l'équipe valent 60 300. Le point « non joué » l'est côté API : `POST /api/commissions/settle` sur les deux lignes rend 200, et l'avis `commission.paid` porte 60 300 XOF. L'écran de paiement et les sommes de `TeamMemberSummary` et de `DashboardAgentService` restent lus. Le constat tient. Classement : V1, calcul de montants dus, et le sort d'un paiement groupé à deux devises (refuser ou séparer) est à choisir.
+- Mesure (2026-12-23, 896ebae43, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), décision 63 de la liste ; statut précédent : « retenu · à valider — V1 : commissions dues par devise, et paiement groupé à deux devises ».
 
 ### Le résumé du lundi et le bilan des travaux disent au bailleur « XOF » pour des euros
 - Réf : P268.08
-- Statut : retenu · à valider — V1 et V7 : montants par devise au résumé du lundi et au bilan des travaux
+- Statut : validé — le résumé du lundi et le bilan des travaux lisent la devise sur les pièces et rendent un montant par devise ; dans le message, les montants se suivent dans la même variable (« 100 000 F et 1 000 € »), le gabarit ne change pas ; tests : devises mêlées, et facture seule en EUR → EUR
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Owners/ResumeDuLundi.php:157-190`, `takussan-api/app/Http/Controllers/Api/OwnerMaintenanceSummaryController.php:51-77`
 - Constat :
@@ -5098,10 +5133,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis test temporaire (service du résumé, HTTP pour le bilan).
 - Piste : grouper par devise dans les deux, et rendre la devise lue sur les pièces. Garde : un bailleur dont la seule facture est en EUR lit EUR.
 - Mesure (2026-12-23, 16c8393fe, mesureur) : relu `ResumeDuLundi::contenu()` (`max(currency)`), `OwnerMaintenanceSummaryController` (`'currency' => 'XOF'` en dur) et `MaintenanceQuoteWorkflow::resolveCurrency()` ; test temporaire (retiré, base de test, charge 5 à 9 sur 8 cœurs) → 100 000 XOF et 1 000 EUR encaissés : le résumé rend 101 000 XOF ; un bailleur dont tous les loyers sont en EUR y lit bien 1 000 EUR, le défaut ne vaut donc que pour des devises mêlées ; bilan des travaux par HTTP, une seule facture de 250 EUR à sa charge : `charged_amount` 250, `currency` XOF, même sans mélange. Le constat tient, avec cette précision. Classement : V1, calcul de montants, et V7, le résumé part dans un gabarit de message à un seul montant : la forme à deux devises est à choisir.
+- Mesure (2026-12-23, 896ebae43, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), décision 63 de la liste ; statut précédent : « retenu · à valider — V1 et V7 : montants par devise au résumé du lundi et au bilan des travaux ».
 
 ### L'accueil et les rapports affichent tout en francs, quelle que soit la devise de l'agence
 - Réf : P268.09
-- Statut : retenu · à valider — V1 : à trancher avec P268.06, quelle devise ces écrans affichent
+- Statut : validé — l'accueil et les rapports affichent la devise rendue par l'API avec chaque montant, livrés avec P268.06 ; aucun `'XOF'` en dur dans les fichiers cités ni dans ceux que la mesure ajoute ; tests : une réponse en EUR s'affiche en euros, deux devises donnent deux montants
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/accueil/CeMois.tsx:43,52`, `takussan-web/src/components/accueil/admin/AFaireAdmin.tsx:259,416`, `takussan-web/src/components/accueil/bailleur/LoyersDuMois.tsx:66`, `takussan-web/src/components/rapports/TuilesDuRapport.tsx:33,52,60`, `takussan-web/src/components/rapports/ensemble/GraphiquesDuRapport.tsx:74,206`, `takussan-web/src/components/rapports/ensemble/EquipeDuMois.tsx:51`, `takussan-web/src/components/rapports/equipe/EquipeDuRapport.tsx:69,145`
 - Constat :
@@ -5110,10 +5146,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : `grep` de `'XOF'` sous `takussan-web/src/components`, puis lecture de `CeMois.tsx`, `TuilesDuRapport.tsx` et des lignes citées.
 - Piste : à faire avec P268.06, en lisant la devise rendue par l'API. Garde : un test d'un de ces écrans pour une agence en EUR.
 - Mesure (2026-12-23, 7dfe7dcbb, mesureur) : relu les sept fichiers cités (`'XOF'` en dur à chaque ligne) ; même forme, non citée, dans `GraphiqueDuMois.tsx:70`, `ReglageDesChiffres.tsx:146`, `AlertList.tsx:81` et `ModesDeLaListe.tsx:144` ; test temporaire de rendu (retiré, charge 4 à 7 sur 8 cœurs), mêmes montants, réponses simulées portant `currency: EUR` → `TuilesDuRapport` écrit « 3 k F » et « 700 F », `LoyersDuMois` « 1 k F » et « 700 F », et `TuilesDuMois`, la synthèse financière, « 3 000,00 € » et « 700,00 € ». Le point « à vérifier » l'est donc pour ces trois composants, rendus seuls et non dans la page ; les autres sont lus. Une précision : l'API ne rend pas de devise avec ces chiffres, mais `useAgencyCurrency` sait lire celle de l'agence, et ces écrans ne l'appellent pas ; l'afficher seule mettrait « € » sur des sommes encore mêlées. Le constat tient. Classement : V1, la devise à écrire dépend de la forme des totaux, non tranchée en P268.06 (la décision de P258.03 ne couvre ici que la balance âgée d'`AFaireAdmin`).
+- Mesure (2026-12-23, 896ebae43, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), décision 63 de la liste ; statut précédent : « retenu · à valider — V1 : à trancher avec P268.06, quelle devise ces écrans affichent ».
 
 ### Petites améliorations : tuiles d'impayés sans devise
 - Réf : P268.10
-- Statut : retenu · à valider — V1 : totaux par devise au parc de biens et chez le locataire, avec P268.06
+- Statut : validé — le parc de biens et l'espace du locataire rendent leurs impayés et leurs pénalités par devise, dans la forme de P268.06, rappel du menu « Mon espace » compris ; tests : deux baux en retard, XOF et EUR → deux montants, jamais leur somme
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Http/Controllers/Api/PropertyPortfolioController.php:76`, `takussan-api/app/Services/Dashboard/DashboardTenantService.php:86-98`
 - Constat :
@@ -5122,3 +5159,191 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture seule, aucun de ces deux points n'a été joué.
 - Piste : reprendre la forme par devise de P268.06.
 - Mesure (2026-12-23, 7dfe7dcbb, mesureur) : relu `PropertyPortfolioController::summary()` et `DashboardTenantService` (aucune somme ne lit la devise) ; test temporaire (retiré, base de test, charge 4 à 7 sur 8 cœurs), par HTTP, deux baux en retard, 50 000 XOF et 700 EUR, pénalités de 5 000 XOF et 70 EUR → `rent_late_amount` 50 700 sans devise ; le locataire des deux baux, dont les fiches sont dans deux agences, lit `overdue_amount` 50 700 et `late_fees_outstanding_amount` 5 070, sans devise, et `GET /api/dashboard/me` rend le même 50 700. Les deux points, non joués jusqu'ici, le sont. À l'écran (lu) : `ModesDeLaListe.tsx:144` écrit le premier en francs, et le rappel du menu « Mon espace » (`useRappelDuPersona.ts:110`) écrit le second sans passer de devise, donc en francs. Le constat tient en entier. Classement : V1, calcul de montants dus, et la forme par devise attend la décision de P268.06, que celle de P258.03 ne nomme pas.
+- Mesure (2026-12-23, 896ebae43, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), décision 63 de la liste ; statut précédent : « retenu · à valider — V1 : totaux par devise au parc de biens et chez le locataire, avec P268.06 ».
+
+## Angle 269 — Lectures en échec rendues comme un vide ou un chargement
+
+*Exploré le 2026-12-23 sur `pre-dev` 7dfe7dcbb, par l'explorateur, sans sous-agent. Relevé par le vérificateur de types de TypeScript : tout appel d'un hook qui rend une lecture React Query, sous `src/components` et `src/app`, dont le composant ne lit ni `isError`, ni `error`, ni `status`. Puis lecture des composants les plus lourds de conséquence, et rendu de vingt-huit écrans ou états dans des tests Vitest temporaires (retirés), API en 500, charge 5 à 7 sur 8 cœurs. « Mesuré » veut dire : ce que ces tests ont rendu. Aucun écran n'a été joué dans un navigateur.*
+
+### « Nouveau bail » depuis la fiche d'un bien boucle sans fin quand la lecture des biens échoue
+- Réf : P269.01
+- Statut : retenu · autonome
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/leases/CreateLeaseForm.tsx:212-219,342`, `takussan-web/src/components/property-dashboard/fiche/BarreDuBien.tsx:109`
+- Constat :
+  - `CreateLeaseFormDepuisBien` montre un squelette tant que `useLeasePropertyOptions()` est `isLoading`, puis monte `FormulaireDuBail`, qui appelle le même hook, donc la même clé (lu).
+  - Une lecture en échec sans donnée est relancée quand un nouvel observateur se monte. Elle redevient `isLoading`, le parent démonte le formulaire, elle échoue, il le remonte, et ainsi de suite (déduit du code et de la mesure qui suit).
+  - Mesuré sur 10 s, avec le vrai `createQueryClient()` et une réponse simulée en 50 ms, `propertyId` donné :
+    - en 403 : 49 `GET /api/properties`, 48 `GET` du brouillon, 48 `GET /api/customers` ;
+    - en 500 : 18, 8 et 8 ;
+    - le squelette est resté à l'écran pendant toute la mesure, sans erreur ni « Réessayer ».
+  - Témoins : sans `propertyId`, ou avec `customerId` seul, 1 ou 2 requêtes par route, et le formulaire s'affiche (mesuré).
+  - Trois liens de la fiche d'un bien y mènent : `BarreDuBien.tsx:109`, `OngletLocation.tsx:193`, `CarteOccupation.tsx:136` (lu).
+  - Établi comment : lecture, puis test temporaire hors de `act()`, qui bride la boucle.
+- Piste : ne plus démonter le formulaire sur la relecture (garder le premier verdict, ou passer les biens lus au formulaire), et dire l'échec avec « Réessayer ». Garde : un test qui compte les `GET /api/properties` en échec et en refuse plus de deux.
+- Mesure (2026-12-23, 693b42b58, mesureur) : relu `CreateLeaseForm.tsx` (le parent et le formulaire lisent tous deux `useLeasePropertyOptions()`) et les trois liens cités ; test Vitest temporaire (retiré, API simulée, charge 6 à 12 sur 8 cœurs), hors de `act()`, vrai `createQueryClient()`, `propertyId` donné, réponse en 50 ms → en 403, 50 `GET /api/properties`, 49 du brouillon et 49 `GET /api/customers` en 7,6 s ; en 500, 9, 4 et 4 en 5,5 s ; squelette seul à chaque relevé, aucune alerte. Témoins : en 500 sans `propertyId`, 2 lectures des biens et le formulaire ; en 200 avec `propertyId`, 1 lecture et le formulaire. Le constat tient en entier. Classement : A1, `docs/design-guidelines.md` prescrit `ErrorState` pour une erreur, le même fichier le fait déjà pour la réservation (`ErreurDeLecture`), et les textes communs existent : aucun choix de produit.
+
+### Quand la lecture de ses moyens de versement échoue, le titulaire qui en ajoute un remplace sans le savoir son moyen par défaut
+- Réf : P269.02
+- Statut : retenu · autonome
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/profile/PayoutMethodsSection.tsx:55,71,88-97,120,130`, `takussan-api/app/Services/Payout/PayoutMethodService.php:33-44,172-179`, `takussan-api/app/Services/Model/PayoutService.php:792-800`
+- Constat :
+  - Lecture en 500 : la section écrit « Aucune destination enregistrée. » et ouvre d'emblée le formulaire d'ajout, sans alerte ni « Réessayer » (mesuré).
+  - L'ajout envoie alors `is_default: true`, car l'écran calcule `methods.length === 0` (mesuré : corps du `POST /api/me/payout-methods`).
+  - L'API obéit : `is_default` reçu à vrai retire le défaut aux autres destinations (lu, `clearOtherDefaults`). Sans ce champ, elle ne poserait le défaut que si le titulaire n'a aucune destination (lu, l. 38).
+  - La destination neuve n'est pas vérifiée. Un reversement créé ensuite sans destination citée n'en prend plus aucune : seule la destination par défaut **vérifiée** est prise (lu, `defaultVerifiedDestination`).
+  - Établi comment : test temporaire pour l'écran et le corps envoyé, lecture pour l'API. La chaîne complète n'a pas été jouée.
+- Piste : dire l'erreur avec « Réessayer » et ne pas ouvrir l'ajout sans liste lue ; ne plus envoyer `is_default` à l'ajout, l'API sachant déjà le décider. Garde : lecture en 500, aucun « Aucune destination » et aucun `is_default: true` envoyé.
+- Mesure (2026-12-23, 693b42b58, mesureur) : relu `PayoutMethodsSection.tsx`, `PayoutMethodService::create()` et `PayoutService` ; test Vitest temporaire (retiré, API simulée, charge 6 à 12 sur 8 cœurs), liste en 500 → « Aucune destination enregistrée. », formulaire ouvert, aucune alerte, et l'ajout envoie `is_default: true`. Chaîne de l'API, non jouée jusqu'ici, jouée par un test temporaire (retiré, base de test), titulaire avec une destination par défaut vérifiée : ajout avec `is_default: true` → l'ancienne perd le défaut, la neuve le prend sans être vérifiée, et le reversement créé ensuite a `payout_method_id` nul ; même ajout sans ce champ → l'ancienne garde le défaut et le reversement la prend. Une nuance : le titulaire est avisé de l'ajout (`PayoutMethodAdded`), pas du défaut perdu. Le constat tient. Classement : A1, le défaut revient à la première destination seulement (`PayoutMethodService::create()`, test de l'écran) et le guide de design prescrit `ErrorState` ; le correctif se borne à l'écran (dire l'erreur, ne pas ouvrir l'ajout sans liste lue), sans toucher ni à l'API ni à un montant.
+
+### L'approbateur d'un reversement lit « Aucune destination n'est prévue » quand la lecture des destinations a échoué, et peut approuver ainsi
+- Réf : P269.03
+- Statut : validé — tant que les destinations de versement ne sont pas lues (chargement ou échec), « Approuver » est fermé ; sur un échec, l'écran le dit et offre « Réessayer », sans écrire « Aucune destination n'est prévue » ; de même au paiement, pour « aucune destination vérifiée » ; une liste lue et vide garde le texte et l'approbation d'aujourd'hui (espèces, chèque) ; tests : lecture en 500 ou en cours → aucun `POST`, lecture vide → approbation permise
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/payments/PayoutDetailDialog.tsx:114-134,284-330,360-386`, `takussan-api/app/Services/Model/PayoutService.php:210-253`
+- Constat :
+  - Reversement `awaiting_approval` sans destination citée, `GET /api/payout-methods` en 500 : le choix de la destination disparaît, et l'écran écrit « Aucune destination n'est prévue : une fois approuvé, ce reversement ne se paiera qu'en espèces ou par chèque. » (mesuré).
+  - Le bouton « Approuver » reste actif, et le `POST /api/payouts/7/approve` part sans `payout_method_id` (mesuré). Quand la liste est lue, l'écran présélectionne la destination vérifiée (lu, l. 127-132).
+  - L'approbation fige la destination, absente comprise (lu, `PayoutService::approve` et le commentaire VERIF-594 N-1).
+  - Au paiement, le même échec écrit « Ce bénéficiaire n'a aucune destination vérifiée pour ce moyen » (lu, l. 381-384, non joué).
+  - Établi comment : test temporaire, capacités simulées ; l'API a été lue.
+- Piste : si la lecture échoue, dire l'erreur avec « Réessayer » et tenir « Approuver » fermé jusqu'à une liste lue. Garde : lecture en 500, aucun `POST` d'approbation possible.
+- Mesure (2026-12-23, 693b42b58, mesureur) : relu `PayoutDetailDialog.tsx`, `PayoutService::approve()` et l'ADR-0039 § 4 ; test Vitest temporaire (retiré, API simulée, charge 6 à 12 sur 8 cœurs), `GET /api/payout-methods` en 500 → « Aucune destination n'est prévue : une fois approuvé, ce reversement ne se paiera qu'en espèces ou par chèque. », « Approuver » actif, `POST /api/payouts/7/approve` sans corps ; témoin en 200 : destination vérifiée présélectionnée, corps `payout_method_id: 8`. Le cas du paiement, lu seulement jusqu'ici, est joué : en 500, « Ce bénéficiaire n'a aucune destination vérifiée pour ce moyen : vérifiez-la avant de payer. » Le même texte d'approbation et le même bouton actif valent pendant le chargement (lu : `isLoading` n'est pas regardé à l'approbation). Le constat tient en entier. Classement : V1, l'approbation fige la destination d'un reversement, et fermer ce geste pendant une panne, alors qu'un reversement en espèces s'approuve sans destination, est à accorder.
+- Mesure (2026-12-23, 896ebae43, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), décision 64 de la liste ; statut précédent : « retenu · à valider — V1 : fermer « Approuver » d'un reversement tant que les destinations ne sont pas lues ».
+
+### « Ma journée » de l'agent annonce « Rien de prévu aujourd'hui » quand ses lectures ont échoué
+- Réf : P269.04
+- Statut : retenu · autonome
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/journee/MaJournee.tsx:82-89,115-123,134,148-158,199,239`
+- Constat :
+  - `libre` se calcule sur `!isPending` et des comptes à zéro, et une lecture en échec donne ces deux valeurs (lu, l. 115-123).
+  - Seules les demandes en 500, le reste vide : « Rien de prévu aujourd'hui. Ni visite, ni tâche, rien à régler. » (mesuré).
+  - Toutes les lectures en 500 : le même texte, et « Toute la journée est libre » (mesuré). Le bloc d'erreur « La journée n'a pas pu être chargée » existe (l. 148-158), mais `libre` prend sa place.
+  - La bande de la semaine écrit « Libre » sur les sept jours (mesuré).
+  - Les comptes rendus à faire (`aClore`) et les demandes en attente ne disent jamais leur échec (lu).
+  - Établi comment : tests temporaires.
+- Piste : `libre` exige que les quatre lectures aient réussi ; « À régler » et la bande de la semaine disent leur échec. Garde : API en 500, ni « Rien de prévu » ni « Journée libre ».
+- Mesure (2026-12-23, 693b42b58, mesureur) : relu `MaJournee.tsx` (`libre` ne regarde que `isPending` et des comptes à zéro) ; test Vitest temporaire (retiré, API simulée, charge 6 à 12 sur 8 cœurs) → tout en 500 : « Rien de prévu aujourd'hui. », « Ni visite, ni tâche, rien à régler », « Toute la journée est libre », « Journée libre », et « Libre » sur les sept jours, aucune alerte ; seules les demandes en 500 : le même écran, identique au témoin où tout répond vide. Le constat tient en entier. Classement : A1, l'écran a déjà son bloc d'erreur et ses textes (`journee.erreur`, `journee.reessayer`), que `libre` masque à tort ; un jour de la semaine non lu n'affiche rien au lieu de « Libre », sans texte neuf.
+
+### Quand les commissions ne se lisent pas, l'écran affirme « 0 F, rien n'est dû » à l'admin et « On vous doit 0 » à l'agent
+- Réf : P269.05
+- Statut : retenu · autonome
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/commissions/VueAdmin.tsx:145-170,274,326,402,541-542`, `takussan-web/src/components/commissions/VueAgent.tsx:49-56,215-231,259,349`, `takussan-web/src/components/commissions/Payer.tsx:105,147-155`
+- Constat :
+  - API en 500, vue de l'admin : « 0 F », « rien n'est dû · payé en décembre : 0 F », « 0 agent », « Aucune commission » (mesuré, bureau et téléphone).
+  - Vue de l'agent : « On vous doit 0 CFA », « Aucun bail », « Payé cette année 0 F », « Aucun paiement reçu en 2026. » (mesuré, bureau et téléphone).
+  - Le dialogue « Solder » écrit « 0 commission due » et « Aucune commission due. » (mesuré). « Confirmer le paiement de 0 F » y est désactivé, sans ligne cochée (lu, l. 118).
+  - Aucune alerte ni « Réessayer » dans les cinq rendus (mesuré).
+  - C'est le défaut de P258.05 (« Argent »), corrigé depuis, sur un écran voisin.
+  - Établi comment : tests temporaires.
+- Piste : reprendre la forme de TCK-3138 (`PointDuMois`) : chaque bloc dit son erreur avec « Réessayer », et aucun montant ne s'affiche sans réponse. Garde : le même test, en 500, qui refuse « rien n'est dû » et « 0 CFA ».
+- Mesure (2026-12-23, 693b42b58, mesureur) : relu `VueAdmin.tsx`, `VueAgent.tsx` et `Payer.tsx` ; test Vitest temporaire (retiré, API simulée, charge 6 à 12 sur 8 cœurs), `/api/commissions*` en 500 → admin, bureau et téléphone : « 0 F », « rien n'est dû · payé en décembre : 0 F », « Aucune commission » ; agent, bureau et téléphone : « On vous doit 0 CFA », « Aucun bail », « Payé cette année 0 F », et « Aucun paiement reçu en 2026. » au bureau seulement ; « Solder » : « 0 commission due », « Aucune commission due. » Aucune alerte ni « Réessayer » dans les cinq rendus. Le constat tient, à cette précision près. Classement : A1, même défaut et même règle que P258.05 (TCK-3138 : chaque bloc dit son erreur, aucun montant sans réponse), textes communs existants ; rien n'est calculé ni écrit autrement, V1 n'est pas touché.
+
+### Une lecture en échec montre comme libres des nuits prises : calendrier du bien, décision d'une réservation, occupation
+- Réf : P269.06
+- Statut : retenu · autonome
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/property-dashboard/PropertyCalendarPanel.tsx:55-64,77-95,118-120`, `takussan-web/src/components/bookings/detail/nuits-du-bien.tsx:101-116,120`, `takussan-web/src/components/agenda/OccupationDesBiens.tsx:127-147,199,240`
+- Constat :
+  - Calendrier du bien, tout en 500 : un mois sans aucune nuit réservée, bloquée ni importée, et « Aucune date bloquée sur les douze prochains mois. » (mesuré).
+  - Fiche d'une réservation, seules les indisponibilités en 500 : la carte annonce « 29 nuits libres ce mois-ci. » (mesuré). L'échec des séjours, lui, est dit (`sejours.isError`, l. 120) : seul celui des blocages est oublié.
+  - Occupation des biens, tout en 500 : « Aucun séjour en cours · aucun bien libre ce soir », « Aucun bien en location à montrer. » (mesuré).
+  - À la confirmation, le serveur rejuge les nuits sous verrou et refuse un conflit (lu, `GestesDeLaReservation.php:307-312`, appelé par `BookingService::confirm`). Le risque est donc une réponse fausse donnée à un client d'après l'écran, pas une double réservation.
+  - Établi comment : tests temporaires.
+- Piste : ne dessiner la grille que si toutes ses sources sont lues, sinon l'erreur avec « Réessayer ». Garde : une source en 500 à la fois, aucune nuit dite libre.
+- Mesure (2026-12-23, 693b42b58, mesureur) : relu les trois composants ; test Vitest temporaire (retiré, API simulée, charge 6 à 12 sur 8 cœurs), une source en 500 à la fois → calendrier du bien : séjours seuls, blocages seuls ou tout en panne, la même grille sans aucune nuit prise et « Aucune date bloquée sur les douze prochains mois. », sans alerte ; fiche d'une réservation : blocages en panne, « 29 nuits libres ce mois-ci. », séjours en panne, « Les nuits du bien n'ont pas pu être lues. », sans « Réessayer » ; occupation, biens en 500 : « Aucun séjour en cours · aucun bien libre ce soir », « Aucun bien en location à montrer. » Une précision : dans la page de l'agenda, l'échec des évènements est déjà dit (`CalendarPage.tsx:294`) ; seul celui des biens se tait. La relecture des nuits par le serveur à la confirmation est lue (`conflitALaConfirmation`). Le constat tient. Classement : A1, le guide de design prescrit `ErrorState`, et la carte des nuits applique déjà la règle à l'une de ses deux sources ; textes existants.
+
+### Si l'état du lien d'agenda ne se lit pas, l'écran propose « Créer mon lien », et ce geste coupe le lien déjà installé sur le téléphone
+- Réf : P269.07
+- Statut : retenu · autonome
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/crm/CalendarSubscription.tsx:54-58,78,146-150`, `takussan-api/app/Services/Calendar/CalendarFeedService.php:36-64`
+- Constat :
+  - Lecture en 500 : l'écran ne montre que « Créer mon lien », actif, sans alerte (mesuré). Le clic envoie `POST /api/me/calendar-feed` (mesuré).
+  - `issue()` révoque les liens vivants de la personne avant d'en créer un (lu, l. 52).
+  - Quand l'état est lu, le même geste s'appelle « Générer un nouveau lien », avec l'avertissement « Générer un nouveau lien éteint l'ancien. » (lu, l. 137-143). Ici, rien ne prévient.
+  - L'agenda du téléphone, abonné à l'ancien lien, cesse alors de se mettre à jour (déduit, à vérifier).
+  - Établi comment : test temporaire pour l'écran, lecture pour l'API.
+- Piste : sur échec, « Réessayer » et aucun bouton de création. Garde : lecture en 500, aucun `POST` possible.
+- Mesure (2026-12-23, 693b42b58, mesureur) : relu `CalendarSubscription.tsx` et `CalendarFeedService::issue()` ; test Vitest temporaire (retiré, API simulée, charge 6 à 12 sur 8 cœurs), état du lien en 500 → « Créer mon lien » seul et actif, aucune alerte, et le clic envoie `POST /api/me/calendar-feed`. Le point « à vérifier » l'est : test temporaire de l'API (retiré, base de test), l'ancien lien rend 200, puis 404 dès qu'un second est créé ; un agenda abonné ne se met donc plus à jour. Le constat tient en entier. Classement : A1, l'écran promet ailleurs d'avertir que « Générer un nouveau lien éteint l'ancien », et le guide de design prescrit `ErrorState` ; le correctif retire un bouton proposé à tort et reprend les textes communs.
+
+### État des lieux de sortie : si l'entrée signée ne se lit pas, l'écran repart du modèle de logement sans le dire
+- Réf : P269.08
+- Statut : retenu · autonome
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/inventory/terrain/Demarrer.tsx:64-88,150-180`, `takussan-api/app/Services/Model/InventoryService.php:44-71`, `takussan-api/app/Services/Inventory/InventoryExitPrefill.php:41-60`
+- Constat :
+  - `entree.isError` et `detailDeLEntree.isError` ne sont pas lus ; seul l'échec du modèle l'est (lu, l. 85).
+  - Bail résilié, `GET /api/inventories` en 500 : l'écran propose les pièces du modèle, sans alerte. « Commencer » envoie un `move_out` sans `from_inventory_id`, avec les pièces du modèle, des éléments sans état et `general_condition: good` (mesuré).
+  - Le serveur retrouve quand même la dernière entrée signée et y rattache les états, mais seulement pour les pièces et éléments du même nom (lu, `attach()`). Il garde les pièces envoyées : une pièce propre à l'entrée manque à la sortie.
+  - L'enjeu est la comparaison entrée/sortie, qui sert à la caution.
+  - Établi comment : test temporaire pour l'écran, lecture pour l'API.
+- Piste : en sortie, une entrée illisible bloque « Commencer » et dit l'erreur avec « Réessayer ». Garde : lecture en 500, aucun `POST /api/inventories`.
+- Mesure (2026-12-23, 693b42b58, mesureur) : relu `Demarrer.tsx`, `InventoryService` et `InventoryExitPrefill` ; test Vitest temporaire (retiré, API simulée, charge 6 à 12 sur 8 cœurs), bail résilié → liste des entrées en 500, ou détail de l'entrée en 500 : les pièces du modèle, aucune alerte, et « Commencer » envoie un `move_out` sans `from_inventory_id`, états nuls, `general_condition: good`. Côté API, test temporaire (retiré, base de test) : entrée signée Séjour et Cuisine, sortie envoyée avec Séjour et Chambre 1 → 201, l'entrée est rattachée et « Murs » du Séjour reçoit son `entry_state`, mais la Cuisine et son évier endommagé manquent à la sortie. Le constat tient en entier, et vaut aussi pour l'échec du seul détail. Classement : A1, TCK-2647 (AC6) veut qu'une sortie dont l'entrée est signée montre chaque état d'entrée, et l'écran dit déjà l'échec du modèle ; ni retenue ni caution n'est calculée ici.
+
+### Bail : « Aucune échéance en attente », « Échéancier (0) », état des lieux « Pas encore établi » et garants tus quand la lecture a échoué
+- Réf : P269.09
+- Statut : retenu · autonome
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/leases/LeasePaymentDialog.tsx:46-58,103-104`, `takussan-web/src/components/leases/LeaseDetail.tsx:135,247,264,882-914`, `takussan-web/src/components/leases/LeaseRenewalDialog.tsx:94,318-321`
+- Constat :
+  - « Enregistrer un paiement », échéances en 500 : « Aucune échéance en attente sur ce bail. », et « Enregistrer » fermé (mesuré). On ne peut pas encaisser, pour une raison fausse.
+  - Fiche du bail, tout sauf le bail en 500 : le dossier écrit « Échéancier (0) » et « État des lieux d'entrée · Pas encore établi » (mesuré). La carte « Échéancier », plus bas sur la même page, dit bien « Impossible de charger l'échéancier. » avec « Réessayer ».
+  - Garants en 500 : la carte « Parties » n'en montre aucun et propose « Ajouter un garant » (mesuré).
+  - Renouvellement, garants en 500 : le récapitulatif ne dit pas que les garants ne sont pas reportés (mesuré). C'est l'avertissement ajouté par P231.01 (TCK-2316), qui se tait en silence.
+  - Établi comment : tests temporaires.
+- Piste : lire l'erreur dans les trois composants ; au renouvellement, avertir aussi quand le nombre de garants n'est pas connu. Garde : les mêmes rendus, en 500.
+- Mesure (2026-12-23, 5f9473f56, mesureur) : relu les trois composants ; test Vitest temporaire (retiré, API simulée au niveau de `fetch`, charge 2 à 5 sur 8 cœurs) → « Enregistrer un paiement », échéances en 500 : « Aucune échéance en attente sur ce bail. », « Enregistrer » fermé, aucune alerte ; fiche du bail, tout sauf le bail en 500 : « Échéancier (0) » et « État des lieux d’entrée · Pas encore établi » au dossier, « Parties » sans garant avec « Ajouter un garant », et une seule alerte, celle de la carte « Échéancier » ; renouvellement, garants en 500 : récapitulatif sans avertissement, « Confirmer le renouvellement » offert, alors que le témoin (un garant lu) dit « Le garant du bail actuel n’est pas reporté sur le nouveau bail ». Le constat tient en entier. Classement : A1, TCK-2316 veut que l'écran dise les garants non reportés et le guide de design prescrit `ErrorState` pour une erreur ; le correctif dit l'échec avec « Réessayer » par des textes existants (`lease.schedule.error`, `common.status.error`), sans compte ni « Pas encore établi » tant que rien n'est lu, et ne change ni l'encaissement ni ce que le renouvellement envoie.
+
+### Listes qui affirment « Aucun… » pendant une panne : reversements, relances, abonnement, engagements, exports
+- Réf : P269.10
+- Statut : retenu · autonome
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/billing/AgencyPayoutsClient.tsx:13-26`, `takussan-web/src/components/billing/AdminAgencySubscriptionPanel.tsx:66-108`, `takussan-web/src/components/admin/finances/impayes/DossierDImpaye.tsx:48-55,140-143`, `takussan-web/src/components/messages/engagements/EngagementsDeLaMessagerie.tsx:83-111`, `takussan-web/src/components/bookings/detail/candidature-et-bail.tsx:182-197`, `takussan-web/src/components/privacy/DataExportsPanel.tsx:67-124`, `takussan-web/src/components/owners/fiche/FicheDuBailleur.tsx:922-937`, `takussan-web/src/components/payments/bailleur/RevenusDuBailleur.tsx:597-613`, `takussan-web/src/components/messages/salle/DossierDuFil.tsx:164-193`
+- Constat :
+  - Mesuré, lecture en 500, sans alerte ni « Réessayer » :
+    - reversements de la plateforme à l'agence : « Aucun reversement plateforme reçu pour le moment. » ;
+    - abonnement d'une agence, dans la console : « Aucun abonnement actif. » ;
+    - dossier d'un impayé : « Aucune relance », la caution détenue disparaît, et les échéances dues se réduisent à la ligne ouverte. On peut relancer deux fois le même locataire ;
+    - engagements de la messagerie : « Aucun engagement » ;
+    - fil d'une candidature : « Rien dans le fil pour l'instant. » ;
+    - exports de données : « Aucun export demandé. »
+  - Lu seulement, même forme : les derniers reversements de la fiche du bailleur, les derniers versements vus par le bailleur, les documents du bail dans la messagerie.
+  - Établi comment : tests temporaires pour les six premiers.
+- Piste : `QueryBoundary` ou `ErrorState`, que `docs/design-guidelines.md` prescrit pour une erreur. Garde : un test paramétré qui rend chacun de ces composants en 500.
+- Mesure (2026-12-23, 5f9473f56, mesureur) : relu les neuf composants ; test Vitest temporaire (retiré, API simulée au niveau de `fetch`, charge 2 à 5 sur 8 cœurs), tout en 500 → les six textes cités, sans alerte ni « Réessayer » ; dossier d'un impayé : « Aucune relance », pas de caution, la seule échéance ouverte. Les trois cas « lu seulement » sont joués et tiennent : fiche du bailleur « Aucun reversement pour l’instant. », revenus du bailleur « Aucun versement pour l'instant. », dossier du fil « Aucun document pour l’instant. ». Deux précisions : la dernière relance reste dite par la table des impayés et portée par la ligne (`row.last_reminder`, lu), le risque de relancer deux fois est donc moindre qu'écrit ; et l'abonnement en 500 offre encore « Changer de plan… » au `super_admin`, alors que l'API rend 200 et `data: null` à une agence sans abonnement (lu, `show()`), donc l'échec se distingue de l'absence. Le constat tient. Classement : A1, le guide de design prescrit `ErrorState` pour une erreur et réserve `EmptyState` au vide ; textes existants, aucun montant calculé ni écrit autrement.
+
+### Sélecteurs et choix qui prennent une panne pour une absence : bien, locataire, bailleur, bénéficiaire, prestataire, remplaçant
+- Réf : P269.11
+- Statut : retenu · autonome
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/leases/CreateLeaseForm.tsx:199-209,506-507,917,988`, `takussan-web/src/components/property-form/ChoixDuBailleur.tsx:95,130-133`, `takussan-web/src/components/admin/roles/CreateDelegationDialog.tsx:114,213`, `takussan-web/src/components/maintenance/fiche/FicheDIntervention.tsx:386-394`, `takussan-web/src/components/admin/equipe/CouvrirUneAbsence.tsx:209-220`, `takussan-web/src/components/admin/super/kyc/FileKyc.tsx:81-93,231-233`
+- Constat :
+  - Mesuré, en 500, sans alerte :
+    - bail neuf : « Aucun bien ne peut encore recevoir de bail : un bien vendu, loué ou archivé n'est pas proposé. », avec « Créer un bien », et « Aucun locataire ne correspond. ». On invite à recréer ce qui existe ;
+    - bail neuf avec `?customer=` : le locataire choisi est abandonné sans un mot ;
+    - saisie d'un bien : « Aucun bailleur actif ne correspond. », et le bien reste à l'agence ;
+    - délégation : « Aucun autre membre de l'agence ne peut recevoir de délégation. »
+  - Lu seulement :
+    - relance d'un prestataire : « n'est pas dans le carnet actif : aucun numéro à relancer » si le carnet ne se lit pas ;
+    - remplaçant d'une absence : si les absences ne se lisent pas, un membre lui-même absent n'est plus signalé ;
+    - dossier KYC ouvert par son adresse, hors de la page : « Ce dossier est introuvable. » pour toute erreur, 500 compris.
+  - Établi comment : tests temporaires, puis lecture.
+- Piste : dans ces champs, une ligne d'erreur avec « Réessayer » à la place du texte vide, une fois pour toutes dans un composant commun. Garde : ces composants rendus en 500.
+- Mesure (2026-12-23, 5f9473f56, mesureur) : relu les six composants ; test Vitest temporaire (retiré, API simulée au niveau de `fetch`, charge 2 à 5 sur 8 cœurs), lectures en 500 → les quatre cas mesurés tiennent, sans alerte (bail neuf ouvert au personnel : même phrase sur les biens, mais aucun texte sur les locataires, seulement « Nouveau locataire »). Les trois cas « lu seulement » sont joués et tiennent : « Cheikh Gueye n’est pas dans le carnet actif : aucun numéro à relancer. » ; absences en 500, un membre déjà absent est annoncé « aucune absence prévue » et passe en tête, quand le témoin dit « absence en cours jusqu’au… » et le range après ; dossier KYC hors de la page, « Ce dossier est introuvable. » en 500 comme en 404. Une limite : écarter un `?customer=` que l'API refuse (403, 404) est voulu (TCK-2643, lu dans le code) ; seule la panne est un défaut. Le constat tient. Classement : A1, le guide de design prescrit `ErrorState` pour une erreur et `CreateLeaseForm` l'applique déjà à la réservation (`ErreurDeLecture`) ; textes existants, aucun droit ni choix par défaut changé.
+
+### Rien ne garde contre une lecture dont l'échec n'est pas lu : 383 appels sur 736
+- Réf : P269.12
+- Statut : retenu · autonome
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components`, `takussan-web/src/app`, `takussan-web/src/components/feedback/`, `takussan-web/src/lib/query-client.ts:26-60`
+- Constat :
+  - Relevé par types : 736 appels de hooks de lecture, dont 383 où le composant ne lit ni `isError`, ni `error`, ni `status`, ni `isSuccess` (mesuré). Le relevé compte les appels, pas les défauts. Une partie est légitime : un compte de menu, un bandeau ou un résumé qui se tait, ou un échec dit par un autre lecteur de la même clé.
+  - Il laisse aussi de côté 83 lectures passées telles quelles à une fonction ou à un composant (mesuré, non classées).
+  - La faute revient écran par écran : P258.05 pour « Argent », puis dix entrées ici. Les mutations, elles, ont une garde statique depuis P228.06 (`mutations-chemin-d-erreur.p228-06.test.ts`) ; les lectures n'en ont aucune (lu).
+  - Établi comment : script temporaire sur l'API du compilateur (hors du dépôt), `getProperty('fetchStatus')` sur le type rendu par chaque appel `use…`.
+- Piste : le pendant de la garde de P228.06, borné au cas dangereux : une lecture sans erreur lue dans un composant qui rend un état vide ou un compte. Avec une liste d'exceptions motivées, qui ne peut que baisser. À poser après les entrées ci-dessus.
+- Mesure (2026-12-23, 5f9473f56, mesureur) : relevé refait par un script à moi sur l'API du compilateur (hors du dépôt, `src/components` et `src/app` sans les tests) → 736 appels, comme écrit ; 270 lisent l'erreur, 365 ne la lisent pas (383 au constat), 101 sont passés tels quels (83 au constat) : l'écart tient à ce que chaque script compte comme « passé ». Parmi les 365, 116 appels dans 79 fichiers sont dans une fonction qui contient `<EmptyState` ou `length === 0`, un ordre de grandeur du cas dangereux ; le relevé retrouve tous les composants de P269.09 à P269.11. Gardes cherchées dans `src/lib/__tests__`, `src/test/__tests__`, `scripts/check-*.mjs` et la configuration ESLint : aucune ne porte sur les lectures. Le constat tient, aux deux comptes près. Classement : A5, une garde vitest de relevé statique ajoutée sans resserrer de seuil existant, comme P228.06 (TCK-2220), classée de même ; les sites encore ouverts au moment de l'écrire (P269.03 compris) entrent dans sa liste d'exceptions motivées.

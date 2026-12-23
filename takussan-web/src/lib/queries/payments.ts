@@ -44,6 +44,12 @@ import { agencyReportingKeys } from './agency-reporting';
 export type PaymentHistoryEntity = 'property' | 'lease' | 'customer' | 'booking';
 
 export type UsePaymentsHistoryParams = {
+  /**
+   * TCK-3188 (P258.01) — l'agence affichée : `filter[agency_id]`, jugée par l'API (403 sinon). Tout écran
+   * d'argent d'une agence l'envoie ; sans elle, l'historique ajoute les paiements PERSONNELS du lecteur
+   * (« Mes paiements »), même faits dans une autre agence.
+   */
+  readonly agency_id?: number;
   readonly status?: string;
   readonly entity_type?: PaymentHistoryEntity;
   readonly entity_id?: number;
@@ -118,6 +124,7 @@ export function useResumeDuLoyer(options: { readonly enabled?: boolean } = {}) {
  */
 export function filtresDeLHistorique(params: UsePaymentsHistoryParams): Record<string, string | number> {
   const filter: Record<string, string | number> = {};
+  if (params.agency_id) filter.agency_id = params.agency_id;
   if (params.status) filter.status = params.status;
   if (params.entity_type) filter.entity_type = params.entity_type;
   if (params.entity_id) filter.entity_id = params.entity_id;

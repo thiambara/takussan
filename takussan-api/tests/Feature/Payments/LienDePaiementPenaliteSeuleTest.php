@@ -209,7 +209,7 @@ class LienDePaiementPenaliteSeuleTest extends TestCase
         $this->waveWebhook('spy_txn_1', self::FEE)->assertOk();
         DB::table('lease_payments')->where('id', $ctx['payment']->id)->update(['transaction_id' => null]);
 
-        $this->actingAs($ctx['tenant'], 'sanctum')->getJson("/api/lease-payments/{$ctx['payment']->id}/verify")->assertOk()
+        $this->actingAs($ctx['tenant'], 'sanctum')->postJson("/api/lease-payments/{$ctx['payment']->id}/verify")->assertOk()
             ->assertJsonPath('data.payment.checkout_amount', 150000)
             ->assertJsonPath('data.payment.checkout_late_fee_amount', 0);
     }

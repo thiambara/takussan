@@ -936,6 +936,11 @@
       "backToLogin": "← Retour à la connexion"
     },
     "verifyEmailLink": {
+      "confirmTitle": "Confirmez votre adresse",
+      "confirmBody": "Touchez le bouton ci-dessous pour vérifier votre adresse email.",
+      "confirmCta": "Confirmer mon adresse",
+      "confirming": "Confirmation…",
+      "confirmError": "L’adresse n’a pas pu être confirmée. Réessayez dans un instant.",
       "successTitle": "Adresse email vérifiée",
       "successBody": "Votre adresse est confirmée.",
       "successCta": "Continuer",
@@ -5030,6 +5035,7 @@
         "paid": "Payé",
         "remaining": "Restant",
         "rows": "Lignes",
+        "depositRefunds": "hors cautions rendues {amount}",
         "cap": "(plafond {limit})",
         "sources": {
           "booking": "Réservation",
@@ -6356,6 +6362,7 @@
         "videLocataireDetail": "Vos échéances apparaîtront ici dès qu’elle l’aura établi.",
         "marquerPenalite": "Marquer la pénalité réglée",
         "copierLien": "Copier le lien de paiement",
+        "lienOuvertLe": "Ouvert le {date}",
         "periode": "{type} · {mois}",
         "colPenalite": "Pénalité",
         "echeanceLe": "<l>Échéance : </l>{date}",
@@ -10295,6 +10302,7 @@
           "compteDuMois": "{count, plural, one {# paiement} other {# paiements}} en {mois}",
           "resume": "{mois} · {count, plural, one {# paiement} other {# paiements}} · <fort>{montant}</fort> encaissés",
           "resumeCautions": "dont cautions {montant}",
+          "resumeCautionsRendues": "hors cautions rendues {montant}",
           "toutesDates": "Toutes dates",
           "totaux": {
             "total": "Total",
@@ -10304,6 +10312,7 @@
             "echoue": "Échoué",
             "aReprendre": "{count, plural, =0 {rien à reprendre} one {# paiement à reprendre} other {# paiements à reprendre}}",
             "dontCautions": "dont cautions {montant} ({count})",
+            "cautionsRendues": "hors cautions rendues {montant} ({count})",
             "enAttente": "En attente",
             "virementsAnnonces": "{count, plural, one {# virement annoncé} other {# virements annoncés}}",
             "paiementsEnAttente": "{count, plural, =0 {aucun paiement en attente} one {# paiement en attente} other {# paiements en attente}}"
@@ -24520,6 +24529,8 @@
     "passwordLabel": "Mot de passe",
     "submit": "Ouvrir le document",
     "wrongPassword": "Mot de passe incorrect.",
+    "lockedTitle": "Trop d’essais",
+    "lockedDescription": "Trop de mots de passe incorrects ont été saisis pour ce document. Rouvrez ce lien à partir de {heure}.",
     "goneTitle": "Ce lien n'est plus valide",
     "goneDescription": "Il a expiré, a été révoqué, ou a atteint son nombre maximal de téléchargements. Demandez un nouveau lien à l'expéditeur.",
     "notFoundTitle": "Lien introuvable",

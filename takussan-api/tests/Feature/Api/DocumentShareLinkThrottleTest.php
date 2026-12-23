@@ -82,6 +82,42 @@ class DocumentShareLinkThrottleTest extends TestCase
         $this->assertSame(2, DocumentShareLink::query()->count());
     }
 
+    /**
+     * TCK-3182 (P264.03, ADR-0051 § 7 amendé) — ouvrir la page n'est pas un essai : dix ouvertures, puis le bon
+     * mot de passe. À la cinquième, il était refusé.
+     */
+    public function test_ouvrir_sans_mot_de_passe_ne_compte_pas_d_essai(): void
+    {
+        $token = $this->link(['password' => 'bon']);
+        for ($i = 0; $i < 10; $i++) {
+            $this->getJson("/api/share/{$token}")->assertStatus(401);
+        }
+
+        $this->postJson("/api/share/{$token}", ['password' => 'bon'])->assertOk();
+    }
+
+    /** TCK-3182 — un lien verrouillé rend 429 à TOUTE ouverture, et dit dans combien de temps revenir. */
+    public function test_un_lien_verrouille_le_dit_a_toute_ouverture(): void
+    {
+        $this->freezeSecond();
+        $token = $this->link(['password' => 'bon']);
+        for ($i = 0; $i < 5; $i++) {
+            $this->postJson("/api/share/{$token}", ['password' => 'faux'])->assertStatus(401);
+        }
+        $this->travel(5)->minutes();
+
+        foreach (['getJson' => [], 'postJson' => ['password' => 'bon']] as $verbe => $corps) {
+            $this->{$verbe}("/api/share/{$token}", $corps)->assertStatus(429)
+                ->assertJsonPath('code', 'share_link.too_many_attempts')
+                ->assertJsonPath('retry_after', 600)
+                ->assertHeader('Retry-After', '600');
+        }
+
+        $this->travel(601)->seconds();
+        $this->getJson("/api/share/{$token}")->assertStatus(401);
+        $this->postJson("/api/share/{$token}", ['password' => 'bon'])->assertOk();
+    }
+
     /** Le bon mot de passe avant la limite ouvre, et ne consomme pas d'essai. */
     public function test_the_right_password_within_the_limit_opens(): void
     {

@@ -446,7 +446,7 @@ class LeaseRenewalOverlapTest extends TestCase
         });
 
         // Passe 8 (m-o) — la réponse dit que ce règlement attend un remboursement.
-        $this->getJson("/api/lease-payments/{$due->id}/verify")->assertOk()
+        $this->postJson("/api/lease-payments/{$due->id}/verify")->assertOk()
             ->assertJsonPath('data.status', PaymentStatus::Cancelled->value)
             ->assertJsonPath('data.refund_pending', true);
 

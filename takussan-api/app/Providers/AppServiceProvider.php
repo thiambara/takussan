@@ -608,6 +608,12 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(6)->by('pay_link_verify_ip:'.$this->clientNetwork($request)),
             Limit::perMinute(6)->by('pay_link:verify:'.hash('sha256', (string) $request->route('token'))),
         ]);
+        // TCK-3180 (P264.05) — la même vérification, connectée : le même appel sortant. L'écran de retour interroge
+        // 4 fois par minute ; la seconde borne tient un compte qui passerait d'un paiement à l'autre.
+        RateLimiter::for('payment-verify', fn (Request $request) => [
+            Limit::perMinute(12)->by("payment-verify:{$request->user()?->id}:{$request->route('paymentType')}:{$request->route('paymentId')}"),
+            Limit::perMinute(30)->by("payment-verify-user:{$request->user()?->id}"),
+        ]);
         RateLimiter::for('pay-link-initiate', fn (Request $request) => [
             Limit::perMinute(10)->by('pay_link_initiate_ip:'.$this->clientNetwork($request)),
             Limit::perMinute(10)->by('pay_link:initiate:'.hash('sha256', (string) $request->route('token'))),
