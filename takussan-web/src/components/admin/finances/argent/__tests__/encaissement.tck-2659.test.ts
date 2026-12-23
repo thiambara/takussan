@@ -47,6 +47,11 @@ describe('grouperParJour (TCK-2659)', () => {
     ]);
   });
 
+  it('une caution rendue reste dans son jour, pas dans son total (P258.02)', () => {
+    const jours = grouperParJour([...rows.slice(0, 2), ligne({ date: '2026-11-11T00:00:00Z', paid_amount: 300, payment_type: 'deposit_refund' })], { courante: 1, derniere: 1 });
+    expect(jours.map((j) => [j.lignes.length, j.total])).toEqual([[3, 150]]);
+  });
+
   it('un jour peut-être coupé par la pagination n’a pas de total', () => {
     const jours = grouperParJour(rows, { courante: 2, derniere: 3 });
     expect(jours[0]?.total).toBeNull();

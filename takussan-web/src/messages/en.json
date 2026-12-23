@@ -5073,6 +5073,7 @@
         "paid": "Paid",
         "remaining": "Remaining",
         "rows": "Rows",
+        "depositRefunds": "excl. refunded deposits {amount}",
         "cap": "(cap {limit})",
         "sources": {
           "booking": "Booking",
@@ -10295,6 +10296,7 @@
           "compteDuMois": "{count, plural, one {# payment} other {# payments}} in {mois}",
           "resume": "{mois} · {count, plural, one {# payment} other {# payments}} · <fort>{montant}</fort> collected",
           "resumeCautions": "incl. deposits {montant}",
+          "resumeCautionsRendues": "excl. refunded deposits {montant}",
           "toutesDates": "All dates",
           "totaux": {
             "total": "Total",
@@ -10304,6 +10306,7 @@
             "echoue": "Failed",
             "aReprendre": "{count, plural, =0 {nothing to retry} one {# payment to retry} other {# payments to retry}}",
             "dontCautions": "incl. deposits {montant} ({count})",
+            "cautionsRendues": "excl. refunded deposits {montant} ({count})",
             "enAttente": "Pending",
             "virementsAnnonces": "{count, plural, one {# transfer announced} other {# transfers announced}}",
             "paiementsEnAttente": "{count, plural, =0 {no pending payment} one {# pending payment} other {# pending payments}}"

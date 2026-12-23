@@ -111,6 +111,56 @@ class PaymentHistoryDepositsTotalsTest extends ApiTestCase
         $this->assertEquals(450_000, $reponse->json('meta.totals.deposits_amount'));
     }
 
+    /**
+     * TCK-3190 (P258.02) — la caution rendue sort du total encaissé et se lit sous sa propre clé ; la
+     * caution de séjour compte avec les cautions. Registre moins cautions = tuile, avec ces deux types.
+     */
+    public function test_la_caution_rendue_sort_du_total_et_la_caution_de_sejour_est_une_caution(): void
+    {
+        $this->ligne($this->avecCautions, LeasePaymentType::DepositRefund, 300_000, '2026-10-20 09:00:00');
+        $bien = Property::factory()->create(['agency_id' => $this->agency->id]);
+        BookingPayment::factory()->create([
+            'booking_id' => Booking::factory()->create(['property_id' => $bien->id, 'agency_id' => $this->agency->id])->id,
+            'payment_type' => BookingPaymentType::SecurityDeposit,
+            'amount' => 50_000,
+            'status' => PaymentStatus::Paid,
+            'paid_at' => '2026-10-12 09:00:00',
+        ]);
+        $this->actingAsApi($this->agencyAdmin($this->agency));
+
+        $totaux = $this->octobre()->json('meta.totals');
+        $tuile = $this->getJson("/api/agencies/{$this->agency->id}/finance/summary?period=2026-10")->assertOk()->json('data.collected');
+
+        // Sept lignes : elles sont toutes au registre, caution rendue comprise.
+        $this->assertSame(7, $totaux['count']);
+        $this->assertEquals(800_000, $totaux['paid_amount']);
+        $this->assertEquals(800_000, $totaux['amount']);
+        $this->assertSame(3, $totaux['deposits_count']);
+        $this->assertEquals(500_000, $totaux['deposits_amount']);
+        $this->assertSame(1, $totaux['deposit_refunds_count']);
+        $this->assertEquals(300_000, $totaux['deposit_refunds_amount']);
+        $this->assertEquals($tuile['amount'], $totaux['paid_amount'] - $totaux['deposits_amount']);
+    }
+
+    /** TCK-3190 — une caution à rendre n'est ni attendue ni due : elle ne gonfle pas « En attente ». */
+    public function test_une_caution_a_rendre_n_est_pas_un_paiement_attendu(): void
+    {
+        LeasePayment::factory()->create([
+            'lease_id' => $this->avecCautions->id, 'payment_type' => LeasePaymentType::DepositRefund, 'amount' => 300_000,
+            'status' => PaymentStatus::Pending, 'paid_at' => null, 'due_date' => '2026-10-25',
+            'period_start' => '2026-10-01', 'period_end' => '2026-10-31', 'late_fee_amount' => null,
+        ]);
+        $this->actingAsApi($this->agencyAdmin($this->agency));
+
+        $totaux = $this->getJson('/api/payments/history?filter[status]=pending')->assertOk()->json('meta.totals');
+
+        $this->assertSame(1, $totaux['count']);
+        $this->assertEquals(0, $totaux['amount']);
+        $this->assertEquals(0, $totaux['remaining_amount']);
+        // Rien n'est encore sorti.
+        $this->assertEquals(0, $totaux['deposit_refunds_amount']);
+    }
+
     /** AC4 — le registre d'un bail sans caution rend 0 et 0, et les clés sont là. */
     public function test_ac4_un_bail_sans_caution_rend_zero(): void
     {
@@ -186,7 +236,7 @@ class PaymentHistoryDepositsTotalsTest extends ApiTestCase
 
         $totaux = $this->octobre()->json('meta.totals');
 
-        $this->assertSame(['count', 'amount', 'paid_amount', 'remaining_amount', 'deposits_count', 'deposits_amount'], array_keys($totaux));
+        $this->assertSame(['count', 'amount', 'paid_amount', 'remaining_amount', 'deposits_count', 'deposits_amount', 'deposit_refunds_count', 'deposit_refunds_amount'], array_keys($totaux));
         $this->assertEquals(750_000, $totaux['amount']);
         $this->assertEquals(0, $totaux['remaining_amount']);
         $this->assertEquals(450_000, $totaux['deposits_amount']);

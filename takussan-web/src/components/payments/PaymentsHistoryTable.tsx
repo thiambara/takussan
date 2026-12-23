@@ -250,6 +250,11 @@ export function PaymentsHistoryTable({ bailleur }: PaymentsHistoryTableProps = {
                 <dt>{tTable('paid')}</dt>
                 <dd className="text-sm font-semibold text-foreground">
                   {formatCurrency(totals.paid_amount, locale)}
+                  {totals.deposit_refunds_amount ? (
+                    <span className="block text-xs font-normal text-muted-foreground">
+                      {tTable('depositRefunds', { amount: formatCurrency(totals.deposit_refunds_amount, locale) })}
+                    </span>
+                  ) : null}
                 </dd>
               </div>
               <div>

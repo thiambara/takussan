@@ -195,6 +195,10 @@ export function EncaissementsAgence({
   // TCK-2733 — le registre garde les cautions, que la tuile « Encaissé » exclut : il dit leur part,
   // seulement quand il y en a.
   const cautions = totals?.deposits_amount ? { montant: f.montantCourt(totals.deposits_amount), count: totals.deposits_count ?? 0 } : null;
+  // TCK-3190 (P258.02) — la caution rendue est au registre, pas dans ses totaux : il dit ce qui en est sorti.
+  const cautionsRendues = totals?.deposit_refunds_amount
+    ? { montant: f.montantCourt(totals.deposit_refunds_amount), count: totals.deposit_refunds_count ?? 0 }
+    : null;
   // TCK-3142 — au plafond de lignes de l'API, comptes et totaux ne portent que sur les lignes gardées : l'avis de
   // `PaymentsHistoryTable`, à côté du compte.
   const plafond = meta?.truncated ? tHistorique('cap', { limit: String(meta.limit) }) : null;
@@ -237,6 +241,7 @@ export function EncaissementsAgence({
           })}
           {plafond ? <span> {plafond}</span> : null}
           {cautions ? <span data-testid="resume-cautions"> · {t('resumeCautions', { montant: cautions.montant })}</span> : null}
+          {cautionsRendues ? <span data-testid="resume-cautions-rendues"> · {t('resumeCautionsRendues', { montant: cautionsRendues.montant })}</span> : null}
         </p>
       ) : null}
 
@@ -252,7 +257,7 @@ export function EncaissementsAgence({
             libelle={t('totaux.total')}
             valeur={f.montantCourt(totals.amount)}
             detail={[t('totaux.lignes', { count: totals.count }), plafond].filter(Boolean).join(' ')}
-            complement={cautions ? t('totaux.dontCautions', cautions) : null}
+            complements={[cautions ? t('totaux.dontCautions', cautions) : null, cautionsRendues ? t('totaux.cautionsRendues', cautionsRendues) : null]}
           />
           <CelluleDeTotal
             libelle={t('totaux.paye')}
@@ -303,23 +308,25 @@ function CelluleDeTotal({
   libelle,
   valeur,
   detail,
-  complement = null,
+  complements = [],
 }: {
   readonly libelle: string;
   readonly valeur: string;
   readonly detail: string | null;
-  readonly complement?: string | null;
+  readonly complements?: readonly (string | null)[];
 }) {
   return (
     <div className="px-4 py-3">
       <p className="text-ui text-muted-foreground">{libelle}</p>
       <p className="mt-0.5 text-base font-semibold tabular-nums">{valeur}</p>
       <p className="text-ui text-muted-foreground">{detail ?? ' '}</p>
-      {complement ? (
-        <p data-testid="total-dont-cautions" className="text-ui tabular-nums text-muted-foreground">
-          {complement}
-        </p>
-      ) : null}
+      {complements.map((complement) =>
+        complement ? (
+          <p key={complement} className="text-ui tabular-nums text-muted-foreground">
+            {complement}
+          </p>
+        ) : null,
+      )}
     </div>
   );
 }

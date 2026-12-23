@@ -67,11 +67,16 @@ export interface JourDEncaissements {
   readonly jour: string | null;
   readonly lignes: readonly PaymentHistoryRow[];
   /**
-   * Le total ENCAISSÉ du jour (`paid_amount` des lignes), ou `null` quand la page ne porte peut-être
+   * Le total ENCAISSÉ du jour (`paid_amount` des lignes, sans les cautions rendues : TCK-3190), ou `null` quand la page ne porte peut-être
    * pas tout le jour : le premier jour d'une page qui n'est pas la première, le dernier d'une page
    * qui a une suite. Un total partiel affiché comme celui du jour serait faux sans le dire.
    */
   readonly total: number | null;
+}
+
+/** P258.02 — une caution rendue sort de l'agence : elle n'entre dans aucun total encaissé (la règle des totaux de l'API). */
+export function estUneCautionRendue(row: Pick<PaymentHistoryRow, 'source' | 'payment_type'>): boolean {
+  return row.source === 'lease' && row.payment_type === 'deposit_refund';
 }
 
 export function grouperParJour(
@@ -90,7 +95,7 @@ export function grouperParJour(
     const coupeApres = i === groupes.length - 1 && page.courante < page.derniere;
     return {
       ...g,
-      total: coupeAvant || coupeApres ? null : g.lignes.reduce((s, l) => s + (l.paid_amount ?? 0), 0),
+      total: coupeAvant || coupeApres ? null : g.lignes.reduce((s, l) => s + (estUneCautionRendue(l) ? 0 : (l.paid_amount ?? 0)), 0),
     };
   });
 }

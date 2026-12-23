@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Base\Controller;
-use App\Services\Dashboard\CollectedPayments;
 use App\Services\Payments\PaymentHistory;
+use App\Services\Payments\PaymentHistoryTotals;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -70,19 +70,8 @@ class PaymentController extends Controller
             $items = $this->history->withReminders($request->user(), $items, $leasePayments);
         }
 
-        // Totals across the (potentially truncated) filtered dataset.
-        $totals = [
-            'count' => $total,
-            'amount' => round((float) $merged->sum('amount'), 2),
-            'paid_amount' => round((float) $merged->sum('paid_amount'), 2),
-            'remaining_amount' => round((float) $merged->sum('remaining_amount'), 2),
-        ];
-        // TCK-2733 — le registre garde les cautions, que la tuile « Encaissé » exclut : il en dit la
-        // part, sur la même sélection (avant la page, troncature comprise).
-        $cautions = $merged->filter(fn (array $row): bool => ($row['source'] ?? null) === 'lease'
-            && in_array($row['payment_type'] ?? null, CollectedPayments::depositTypeValues(), true));
-        $totals['deposits_count'] = $cautions->count();
-        $totals['deposits_amount'] = round((float) $cautions->sum('paid_amount'), 2);
+        // Sur la sélection entière, plafond compris.
+        $totals = PaymentHistoryTotals::of($merged);
 
         $paginator = new LengthAwarePaginator(
             items: $items,
