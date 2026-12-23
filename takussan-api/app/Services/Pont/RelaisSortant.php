@@ -145,6 +145,10 @@ final class RelaisSortant
             'sent_at' => $resultat->envoye() ? now() : null,
             'failed_at' => $resultat->envoye() || $resultat->programme() ? null : now(),
         ])->save();
+        // TCK-3175 — le lien d'action accepté par le canal remplace les précédents ; un envoi en échec les laisse vivre.
+        if ($resultat->envoye() && $relais->purpose === MessageRelay::PURPOSE_ACTION_LINK) {
+            LiensDAction::remplacerLesPrecedents($relais);
+        }
 
         return $relais;
     }

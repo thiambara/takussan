@@ -74,6 +74,7 @@ use App\Http\Controllers\Api\NotificationPreferenceController;
 use App\Http\Controllers\Api\OwnerProfileController;
 use App\Http\Controllers\Api\PaymentGatewayController;
 use App\Http\Controllers\Api\PontInvitationController;
+use App\Http\Controllers\Api\PontLienController;
 use App\Http\Controllers\Api\PropertyAvailabilityCheckController;
 use App\Http\Controllers\Api\PropertyCalendarFeedController;
 use App\Http\Controllers\Api\PropertyCollaboratorController;
@@ -225,6 +226,7 @@ final class PlatformAnyRouteExempt
         // TCK-2981 (ADR-0132 § 3) — « Joindre par WhatsApp » : le personnel actif de l'agence du fil, participant, et
         // jamais sous impersonation ; le super-admin, qui n'est pas personnel de l'agence, est refusé (403).
         PontInvitationController::class.'@store' => self::SOI,
+        PontLienController::class.'@store' => self::SOI,
         // TCK-2975 — le demandeur décide de SA proposition ; tout autre (super-admin compris) : 404.
         CopiloteSuggestionController::class.'@decider' => self::SOI,
         // TCK-2976 (ADR-0131 § 7) — la transcription d'une note vocale, pour le personnel servi ; le super-admin : 404.

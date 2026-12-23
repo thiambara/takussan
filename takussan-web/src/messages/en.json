@@ -4932,7 +4932,17 @@
       "lien": {
         "envoye": "Link sent at {heure}",
         "ouvert": "opened at {heure}",
-        "fait": "done at {heure}"
+        "fait": "done at {heure}",
+        "titre": "Action link",
+        "renvoyer": "Send the link again",
+        "refus": {
+          "not_participant": "This person is no longer in this conversation.",
+          "unreachable": "This person cannot be reached at the moment.",
+          "opted_out": "This person turned WhatsApp off: they cannot be reached this way.",
+          "link_not_resendable": "This link no longer needs to be sent again: it arrived, or the action is no longer expected.",
+          "link_uncertain": "We don't know whether the link was sent. Wait a few minutes before sending it again.",
+          "inconnu": "The link could not be sent. Please try again."
+        }
       },
       "fenetre": {
         "ouverte": "{nom} reads on WhatsApp, window open until {jusqua}.",
@@ -26417,6 +26427,8 @@
         "compteTitre": "Everything in one place",
         "compteTexte": "A Takussan account keeps your appointments and your exchanges with agencies. Create your password in a minute.",
         "compteBouton": "Create my password",
+        "numeroTexte": "A Takussan account keeps your appointments and your exchanges with agencies. Sign in with your number, no password needed.",
+        "numeroBouton": "Sign in with my number",
         "pied": "This link has been used: it allows no further action. For anything else, reply to the agency in your WhatsApp conversation."
       },
       "mort": {

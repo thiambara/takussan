@@ -5,6 +5,7 @@ namespace App\Services\Pont;
 use App\Models\Conversation;
 use App\Models\Message;
 use App\Models\MessageRelay;
+use App\Models\User;
 
 /**
  * TCK-2981 (ADR-0132 § 3, § 4) — qui est joint par le pont dans un fil.
@@ -14,6 +15,9 @@ use App\Models\MessageRelay;
  *   (`channel = app`) après ;
  * - **en attente** : une invitation envoyée dans ce fil, sans réponse : les messages du personnel attendent l'accord ;
  * - sinon, rien : aucun relais.
+ *
+ * TCK-3171 (amendement du 2026-12-23, § 1) — n'est joint que qui l'est PAR UN NUMÉRO ({@see PersonneDuPont::numero()}) :
+ * le numéro qui a accepté remplacé, la personne redevient à inviter.
  */
 final class JointsParLePont
 {
@@ -21,14 +25,16 @@ final class JointsParLePont
 
     public const EN_ATTENTE = 'en_attente';
 
+    public function __construct(private readonly PersonneDuPont $personnes) {}
+
     public function etat(Conversation|int $fil, int $userId): ?string
     {
         return $this->etats($fil, [$userId])[$userId];
     }
 
     /**
-     * {@see self::etat()} pour plusieurs comptes du même fil, en deux requêtes quel que soit leur nombre : la dernière
-     * invitation de chacun, puis son dernier message.
+     * {@see self::etat()} pour plusieurs comptes du même fil, en un nombre de requêtes qui ne dépend pas du leur : la
+     * dernière invitation de chacun, son dernier message, puis le numéro de ceux qui seraient joints.
      *
      * @param  list<int>  $userIds
      * @return array<int, ?string> compte => état
@@ -64,6 +70,13 @@ final class JointsParLePont
         $etats = [];
         foreach ($userIds as $userId) {
             $etats[$userId] = self::juger($invitations->get($userId), $derniers->get($userId));
+        }
+        $joints = array_keys($etats, self::JOINT, true);
+        if ($joints !== []) {
+            $numeros = $this->personnes->numeros(User::query()->whereKey($joints)->get(['id', 'phone', 'secondary_phone']));
+            foreach ($joints as $userId) {
+                $etats[$userId] = ($numeros[$userId] ?? null) === null ? null : self::JOINT;
+            }
         }
 
         return $etats;

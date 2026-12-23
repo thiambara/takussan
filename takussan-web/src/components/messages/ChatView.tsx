@@ -841,15 +841,15 @@ function FilOuvert({ conversationId, variant = 'page', onBack, contexte, onPlusD
                 return <SeparateurDeMois key={item.key} date={item.date} maintenant={maintenant} />;
               }
               if (item.kind === 'evenements') {
-                return <EvenementsReplies key={item.key} messages={item.messages} ouvertParDefaut={item.ouvert} jour={item.passe} />;
+                return <EvenementsReplies key={item.key} messages={item.messages} ouvertParDefaut={item.ouvert} jour={item.passe} noms={nomsDuPont} />;
               }
               const m = item.message;
               // TCK-2958 — un `event` est un avis. TCK-2962 — une `card`, et un `event` qui attend un geste
               // de ce lecteur (`action_attendue`), sont des cartes rendues depuis leur objet.
               return natureDuMessage(m) === 'carte' ? (
-                <CarteDuFil key={m.id} message={m} conversationId={conversationId} moi={m.sender_id != null && m.sender_id === user?.id} auteur={isGroup || estSalle} />
+                <CarteDuFil key={m.id} message={m} conversationId={conversationId} moi={m.sender_id != null && m.sender_id === user?.id} auteur={isGroup || estSalle} noms={nomsDuPont} />
               ) : m.type === 'system' || m.type === 'event' ? (
-                <SystemMessageBubble key={m.id} message={m} />
+                <SystemMessageBubble key={m.id} message={m} noms={nomsDuPont} />
               ) : (
                 <MessageBubble
                   key={m.id}

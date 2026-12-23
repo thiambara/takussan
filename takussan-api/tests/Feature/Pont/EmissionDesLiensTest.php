@@ -286,14 +286,14 @@ class EmissionDesLiensTest extends ApiTestCase
 
         $porteur = fn (User $lecteur): array => collect($this->lirePage($lecteur))->firstWhere('id', $evenement->id);
 
-        $trace = $porteur($this->auteur)['action_link'] ?? null;
+        $trace = $porteur($this->auteur)['action_links'][0] ?? null;
         $this->assertIsArray($trace);
-        $this->assertSame(['sent_at', 'opened_at', 'used_at', 'expires_at'], array_keys($trace));
+        $this->assertSame(['user_id', 'status', 'resendable', 'sent_at', 'opened_at', 'used_at', 'expires_at'], array_keys($trace));
         $this->assertNotNull($trace['sent_at']);
         $this->assertNotNull($trace['opened_at']);
         $this->assertNull($trace['used_at']);
         foreach ([$this->locataire, $this->bailleur, $this->agentAilleurs] as $lecteur) {
-            $this->assertArrayNotHasKey('action_link', $porteur($lecteur), 'lecteur '.$lecteur->id);
+            $this->assertArrayNotHasKey('action_links', $porteur($lecteur), 'lecteur '.$lecteur->id);
         }
     }
 
