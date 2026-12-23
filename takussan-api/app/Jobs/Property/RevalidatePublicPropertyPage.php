@@ -21,6 +21,8 @@ use Illuminate\Support\Facades\Http;
  *
  * TCK-3021 — puis il notifie IndexNow ({@see IndexNow}), qui ne part que de la production : sans
  * configuration, la revalidation ne fait rien, et la notification non plus — pour ses propres raisons.
+ * Le slug porte le titre du bien : seul celui d'un bien en ligne, ou qui vient de cesser de l'être,
+ * part à ce tiers ({@see $slugsPublics}).
  *
  * Mis en file APRÈS la validation de la transaction (`afterCommit`) : invalider avant que la
  * modification soit visible ferait relire au front l'ancienne version, et la remettre en cache.
@@ -31,9 +33,22 @@ class RevalidatePublicPropertyPage implements ShouldQueue
 
     public int $tries = 3;
 
-    /** @param  list<string>  $slugs */
-    public function __construct(public readonly array $slugs)
+    /**
+     * TCK-3296 (P256.04) — parmi `$slugs`, ceux dont l'adresse est publique, ou l'était juste avant
+     * l'écriture : les seuls qu'IndexNow reçoit. Vide par défaut : un appelant qui ne le dit pas, ou
+     * un job mis en file avant ce champ, ne notifie rien.
+     *
+     * @var list<string>
+     */
+    public array $slugsPublics = [];
+
+    /**
+     * @param  list<string>  $slugs  les fiches à revalider auprès du front
+     * @param  list<string>  $slugsPublics  {@see $slugsPublics}
+     */
+    public function __construct(public readonly array $slugs, array $slugsPublics = [])
     {
+        $this->slugsPublics = $slugsPublics;
         $this->afterCommit();
     }
 
@@ -57,7 +72,7 @@ class RevalidatePublicPropertyPage implements ShouldQueue
         }
 
         $this->revalider();
-        app(IndexNow::class)->notifierFiches($this->slugs);
+        app(IndexNow::class)->notifierFiches($this->slugsPublics);
     }
 
     private function revalider(): void

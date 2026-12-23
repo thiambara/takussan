@@ -46,6 +46,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -851,7 +852,7 @@ class Property extends AbstractModel implements HasMedia
      *
      * @var list<string>
      */
-    private const COLONNES_DE_LA_MISE_EN_LIGNE = ['status', 'published_at', 'visibility', 'is_test', 'agency_id'];
+    public const COLONNES_DE_LA_MISE_EN_LIGNE = ['status', 'published_at', 'visibility', 'is_test', 'agency_id'];
 
     /** TCK-3022 — `null` : l'écriture en cours ne touche pas la mise en ligne. */
     private ?bool $enLigneAvantEcriture = null;
@@ -897,6 +898,23 @@ class Property extends AbstractModel implements HasMedia
     public function isOnline(): bool
     {
         return static::query()->public()->whereKey($this->getKey())->exists();
+    }
+
+    /**
+     * TCK-3296 (P256.04) — les biens qui seraient en ligne si leur agence était active : toutes les
+     * conditions de {@see conditionsEnLigne()}, moins celle-là. Ce sont ceux qu'une suspension vient
+     * de sortir du public.
+     *
+     * @param  Builder<Property>  $query
+     * @return Builder<Property>
+     */
+    public function scopePublicBarringAgency(Builder $query): Builder
+    {
+        foreach (Arr::except(self::conditionsEnLigne(), 'agency_inactive') as $condition) {
+            $condition($query);
+        }
+
+        return $query;
     }
 
     /**

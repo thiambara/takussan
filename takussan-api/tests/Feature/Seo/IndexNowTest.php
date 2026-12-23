@@ -3,11 +3,16 @@
 namespace Tests\Feature\Seo;
 
 use App\Jobs\Property\RevalidatePublicPropertyPage;
+use App\Models\Address;
+use App\Models\Enums\AgencyStatus;
+use App\Models\Enums\PropertyStatus;
 use App\Models\Property;
 use App\Services\Seo\IndexNow;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as RequeteSortante;
 use Illuminate\Support\Facades\Http;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\FabriqueDemandesEtVisites;
 use Tests\TestCase;
 
 /**
@@ -19,6 +24,7 @@ use Tests\TestCase;
  */
 class IndexNowTest extends TestCase
 {
+    use FabriqueDemandesEtVisites;
     use RefreshDatabase;
 
     private const CLE = 'cle-de-test-0123456789';
@@ -41,7 +47,7 @@ class IndexNowTest extends TestCase
         $this->configurer(false, 'https://www.takussan.com');
         Http::fake();
 
-        (new RevalidatePublicPropertyPage(['villa-ngor']))->handle();
+        (new RevalidatePublicPropertyPage(['villa-ngor'], ['villa-ngor']))->handle();
 
         Http::assertNothingSent();
     }
@@ -52,7 +58,7 @@ class IndexNowTest extends TestCase
         $this->configurer(true, 'https://preview.takussan.com');
         Http::fake();
 
-        (new RevalidatePublicPropertyPage(['villa-ngor']))->handle();
+        (new RevalidatePublicPropertyPage(['villa-ngor'], ['villa-ngor']))->handle();
 
         Http::assertNothingSent();
     }
@@ -83,7 +89,7 @@ class IndexNowTest extends TestCase
         $this->configurer(true, 'https://www.takussan.com');
         Http::fake(['api.indexnow.org/*' => Http::response(null, 202)]);
 
-        (new RevalidatePublicPropertyPage(['villa-ngor', 'villa-ngor', 'studio&mermoz']))->handle();
+        (new RevalidatePublicPropertyPage(['villa-ngor', 'studio&mermoz'], ['villa-ngor', 'villa-ngor', 'studio&mermoz']))->handle();
 
         Http::assertSentCount(1);
         Http::assertSent(function (RequeteSortante $requete) {
@@ -145,7 +151,7 @@ class IndexNowTest extends TestCase
         $this->configurer(true, 'https://www.takussan.com');
         Http::fake(['api.indexnow.org/*' => Http::response(null, 429)]);
 
-        (new RevalidatePublicPropertyPage(['villa-ngor']))->handle();
+        (new RevalidatePublicPropertyPage(['villa-ngor'], ['villa-ngor']))->handle();
 
         Http::assertSentCount(1);
     }
@@ -163,9 +169,185 @@ class IndexNowTest extends TestCase
             'api.indexnow.org/*' => Http::response(null, 200),
         ]);
 
-        (new RevalidatePublicPropertyPage(['villa-ngor']))->handle();
+        (new RevalidatePublicPropertyPage(['villa-ngor'], ['villa-ngor']))->handle();
 
         $urls = Http::recorded()->map(fn ($paire) => $paire[0]->url())->values()->all();
         $this->assertSame(['https://front.test/api/revalidation/fiche', IndexNow::POINT_D_ENTREE], $urls);
+    }
+
+    // ─── TCK-3296 (P256.04) — seule l'adresse d'un bien en ligne, ou qui l'était, part aux moteurs ───
+
+    /** La production entière : front ET IndexNow configurés, file réelle, appels observés. */
+    private function produire(): void
+    {
+        $this->configurer(true, IndexNow::ORIGINE_DE_PRODUCTION);
+        config([
+            'queue.default' => 'sync',
+            'services.public_cache.revalidate_url' => 'https://front.test/api/revalidation/fiche',
+            'services.public_cache.revalidate_secret' => 'secret-de-test',
+        ]);
+        Http::fake([
+            'front.test/*' => Http::response(['revalidated' => 1]),
+            'api.indexnow.org/*' => Http::response(null, 200),
+        ]);
+    }
+
+    /** @return list<string> les slugs revalidés auprès du front, dans l'ordre des appels */
+    private function slugsRevalides(): array
+    {
+        return Http::recorded(fn (RequeteSortante $r) => str_starts_with($r->url(), 'https://front.test/'))
+            ->flatMap(fn ($paire) => json_decode($paire[0]->body(), true)['slugs'])->values()->all();
+    }
+
+    /** @return list<string> les slugs notifiés aux moteurs, un par fiche (l'URL française) */
+    private function slugsNotifies(): array
+    {
+        $prefixe = IndexNow::ORIGINE_DE_PRODUCTION.'/fr/properties/';
+
+        return Http::recorded(fn (RequeteSortante $r) => $r->url() === IndexNow::POINT_D_ENTREE)
+            ->flatMap(fn ($paire) => $paire[0]['urlList'])
+            ->filter(fn (string $url) => str_starts_with($url, $prefixe))
+            ->map(fn (string $url) => rawurldecode(substr($url, strlen($prefixe))))->values()->all();
+    }
+
+    /** @return array<string, array{array<string, mixed>}> */
+    public static function biensHorsLigne(): array
+    {
+        return [
+            'brouillon' => [['status' => PropertyStatus::Draft, 'published_at' => null]],
+            'privé' => [['visibility' => 'private']],
+            'de test' => [['is_test' => true]],
+        ];
+    }
+
+    /** @param array<string, mixed> $etat */
+    #[DataProvider('biensHorsLigne')]
+    public function test_un_bien_hors_ligne_est_revalide_sans_etre_notifie(array $etat): void
+    {
+        $bien = Property::factory()->published()->create($etat);
+        $adresse = Address::factory()->create(['addressable_type' => Property::class, 'addressable_id' => $bien->id]);
+        $this->produire();
+
+        $bien->update(['price' => 123_456]);
+        $adresse->update(['neighborhood' => 'Mermoz']);
+        $this->collaborateur($bien, $this->client());
+        $bien->delete();
+
+        $this->assertSame(array_fill(0, 4, $bien->slug), $this->slugsRevalides());
+        $this->assertSame([], $this->slugsNotifies());
+    }
+
+    /** Ce qui change autour d'un bien en ligne reste notifié. */
+    public function test_l_adresse_et_le_contact_d_un_bien_en_ligne_sont_notifies(): void
+    {
+        $bien = Property::factory()->published()->create();
+        $adresse = Address::factory()->create(['addressable_type' => Property::class, 'addressable_id' => $bien->id]);
+        $this->produire();
+
+        $adresse->update(['neighborhood' => 'Mermoz']);
+        $this->collaborateur($bien, $this->client());
+
+        $this->assertSame([$bien->slug, $bien->slug], $this->slugsNotifies());
+    }
+
+    /** Sortir du public se notifie une fois ; les modifications suivantes, plus. */
+    public function test_depublier_un_bien_en_ligne_notifie_une_fois(): void
+    {
+        $bien = Property::factory()->published()->create();
+        $this->produire();
+
+        $bien->update(['status' => PropertyStatus::Draft]);
+        $this->assertSame([$bien->slug], $this->slugsNotifies());
+
+        $bien->update(['price' => 123_456]);
+        $this->assertSame([$bien->slug], $this->slugsNotifies());
+        $this->assertSame([$bien->slug, $bien->slug], $this->slugsRevalides());
+    }
+
+    public function test_supprimer_un_bien_en_ligne_notifie_une_fois(): void
+    {
+        $bien = Property::factory()->published()->create();
+        $this->produire();
+
+        $bien->delete();
+
+        $this->assertSame([$bien->slug], $this->slugsNotifies());
+    }
+
+    /** Un slug que le public n'a jamais vu ne part pas, même quand le bien passe en ligne. */
+    public function test_renommer_en_publiant_ne_notifie_que_le_slug_public(): void
+    {
+        $bien = Property::factory()->published()->create(['status' => PropertyStatus::Draft, 'slug' => 'titre-de-travail-aaaaaa']);
+        $this->produire();
+
+        $bien->update(['status' => PropertyStatus::Available, 'slug' => 'villa-ngor-bbbbbb']);
+        $this->assertSame(['villa-ngor-bbbbbb'], $this->slugsNotifies());
+
+        $bien->update(['status' => PropertyStatus::Draft, 'slug' => 'nom-interne-cccccc']);
+        $this->assertSame(['villa-ngor-bbbbbb', 'villa-ngor-bbbbbb'], $this->slugsNotifies());
+    }
+
+    /**
+     * La réécriture modérée retire le bien du public DANS `updating` : l'état d'avant se lit après
+     * `PropertyObserver`, sinon la sortie passe inaperçue.
+     */
+    public function test_une_reecriture_qui_part_en_moderation_notifie_la_sortie(): void
+    {
+        $agence = $this->agence();
+        $bien = $this->bienDe($agence);
+        $agence->update(['moderation_required' => true]);
+        $this->actingAs($this->personnel($agence));
+        $this->produire();
+
+        $bien->update(['title' => 'Un tout autre titre']);
+
+        $this->assertSame(PropertyStatus::PendingReview, $bien->fresh()->status);
+        $this->assertSame([$bien->slug], $this->slugsNotifies());
+    }
+
+    /** Suspendre puis réactiver : le bien en ligne est notifié à chaque passage, le bien privé jamais. */
+    public function test_la_suspension_d_une_agence_ne_notifie_que_ses_biens_en_ligne(): void
+    {
+        $agence = $this->agence();
+        $enLigne = $this->bienDe($agence);
+        $prive = $this->bienDe($agence, public: false);
+        $this->produire();
+
+        $agence->update(['status' => AgencyStatus::Suspended]);
+        $this->assertSame([$enLigne->slug], $this->slugsNotifies());
+
+        // Déjà hors du public : la supprimer, puis la restaurer suspendue, n'apprend rien aux moteurs.
+        $agence->delete();
+        $agence->restore();
+        $this->assertSame([$enLigne->slug], $this->slugsNotifies());
+        $this->assertContains($prive->slug, $this->slugsRevalides());
+
+        $agence->update(['status' => AgencyStatus::Active]);
+        $this->assertSame([$enLigne->slug, $enLigne->slug], $this->slugsNotifies());
+    }
+
+    public function test_supprimer_une_agence_active_notifie_ses_biens_en_ligne(): void
+    {
+        $agence = $this->agence();
+        $enLigne = $this->bienDe($agence);
+        $this->bienDe($agence, public: false);
+        $this->produire();
+
+        $agence->delete();
+
+        $this->assertSame([$enLigne->slug], $this->slugsNotifies());
+    }
+
+    /** Le marquage de masse sort des biens du public : seuls ceux qui y étaient sont notifiés. */
+    public function test_le_marquage_de_test_ne_notifie_que_les_biens_qui_etaient_en_ligne(): void
+    {
+        $enLigne = Property::factory()->published()->create(['title' => 'Property Test Filter - A']);
+        $brouillon = Property::factory()->draft()->create(['title' => 'Property Test Filter - B']);
+        $this->produire();
+
+        $this->artisan('properties:flag-test')->assertSuccessful();
+
+        $this->assertEqualsCanonicalizing([$enLigne->slug, $brouillon->slug], $this->slugsRevalides());
+        $this->assertSame([$enLigne->slug], $this->slugsNotifies());
     }
 }
