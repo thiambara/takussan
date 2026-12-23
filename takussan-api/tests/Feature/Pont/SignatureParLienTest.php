@@ -188,6 +188,43 @@ class SignatureParLienTest extends ApiTestCase
         ];
     }
 
+    /** TCK-3311 (P271.02) — plus partie au bail, ou bien supprimé : rien de l'état des lieux ne se lit plus. */
+    #[DataProvider('droitsPerdusSurUnEtatDesLieux')]
+    public function test_une_partie_qui_a_perdu_le_droit_ne_lit_plus_rien_de_l_etat_des_lieux(string $perte, bool $signe): void
+    {
+        $this->inventaire->forceFill(['tenant_signed' => $signe])->save();
+        [$jeton, $lien] = $this->lien($this->locataire, 'inventory.sign', $this->inventaire, self::NUMERO_DU_LIEN);
+        $bail = $this->inventaire->lease;
+        $bien = $this->inventaire->property;
+        $fiche = $bail->tenant;
+
+        match ($perte) {
+            'autre locataire' => $fiche->forceFill(['user_id' => User::factory()->create()->id])->save(),
+            'bail supprimé' => $bail->delete(),
+            'bien supprimé' => $bien->delete(),
+        };
+        $this->assertLienSansProjection($jeton, $lien);
+        Notification::assertNotSentTo($this->locataire, LeaseSignatureCodeNotification::class);
+
+        match ($perte) {
+            'autre locataire' => $fiche->forceFill(['user_id' => $this->locataire->id])->save(),
+            'bail supprimé' => $bail->restore(),
+            'bien supprimé' => $bien->restore(),
+        };
+        $this->getJson("/api/a/{$jeton}")->assertOk()->assertJsonPath('data.state', $signe ? 'not_expected' : 'open');
+    }
+
+    /** @return array<string, array{0: string, 1: bool}> */
+    public static function droitsPerdusSurUnEtatDesLieux(): array
+    {
+        return [
+            'la fiche du bail passe à un autre compte' => ['autre locataire', false],
+            'bail supprimé' => ['bail supprimé', false],
+            'bien supprimé' => ['bien supprimé', false],
+            'bien supprimé, déjà signé' => ['bien supprimé', true],
+        ];
+    }
+
     private function demanderLeCode(string $jeton): string
     {
         $this->postJson("/api/a/{$jeton}/code")->assertOk();

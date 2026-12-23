@@ -32,7 +32,9 @@ use Throwable;
  *
  *  - `GET /api/a/{token}` : `{gesture, state, object}`, `object` étant la projection minimale du registre
  *    (`GestesParLien::projection`) ; pose `opened_at` à la première lecture. `state` vaut `open`, ou `not_expected` quand
- *    ce compte garde son droit mais que le geste n'est plus attendu (TCK-3289) : le lien n'est pas consommé ;
+ *    ce compte garde son droit mais que le geste n'est plus attendu (TCK-3289) : le lien n'est pas consommé. Un compte
+ *    qui a perdu le droit sur l'objet, ou dont le bien est supprimé, reçoit 410 `action_link.revoked` et ne lit rien de
+ *    l'objet (TCK-3311) : le lien n'est pas révoqué, et se rouvre si le droit revient ;
  *  - `POST /api/a/{token}` : le geste, par le service de sa route, la politique rejugée MAINTENANT pour le
  *    compte du lien ; `used_at` est posé dans la MÊME transaction, sous verrou de la ligne du lien, après le
  *    geste réussi : un geste refusé (politique, machine d'état, validation) ne consomme pas le lien. La
@@ -57,6 +59,13 @@ class ActionLinkController extends Controller
     {
         $lien = $this->vivant($this->liens->trouver($token));
         $objet = $this->objetVivant($lien);
+        // TCK-3311 — le droit perdu : le 410 d'un lien révoqué, sans le révoquer (il se rouvre si le droit revient).
+        $compte = $lien->user;
+        abort_code_unless(
+            $compte instanceof User && GestesParLien::aLeDroit($lien->gesture, $objet, $compte),
+            410,
+            'action_link.'.ActionLink::ETAT_REVOQUE,
+        );
 
         if ($lien->opened_at === null) {
             $lien->forceFill(['opened_at' => now()])->save();
@@ -64,7 +73,7 @@ class ActionLinkController extends Controller
 
         return $this->json(['data' => [
             'gesture' => $lien->gesture,
-            'state' => $lien->user instanceof User && GestesParLien::plusAttendu($lien->gesture, $objet, $lien->user)
+            'state' => GestesParLien::plusAttendu($lien->gesture, $objet, $compte)
                 ? ActionLink::ETAT_PLUS_ATTENDU
                 : ActionLink::ETAT_OUVERT,
             'object' => GestesParLien::projection($lien->gesture, $objet),
