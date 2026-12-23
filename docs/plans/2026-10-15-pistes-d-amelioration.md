@@ -5387,7 +5387,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Sélecteurs et choix qui prennent une panne pour une absence : bien, locataire, bailleur, bénéficiaire, prestataire, remplaçant
 - Réf : P269.11
-- Statut : retenu · autonome
+- Statut : fait · TCK-3285
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/leases/CreateLeaseForm.tsx:199-209,506-507,917,988`, `takussan-web/src/components/property-form/ChoixDuBailleur.tsx:95,130-133`, `takussan-web/src/components/admin/roles/CreateDelegationDialog.tsx:114,213`, `takussan-web/src/components/maintenance/fiche/FicheDIntervention.tsx:386-394`, `takussan-web/src/components/admin/equipe/CouvrirUneAbsence.tsx:209-220`, `takussan-web/src/components/admin/super/kyc/FileKyc.tsx:81-93,231-233`
 - Constat :
@@ -5403,6 +5403,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : tests temporaires, puis lecture.
 - Piste : dans ces champs, une ligne d'erreur avec « Réessayer » à la place du texte vide, une fois pour toutes dans un composant commun. Garde : ces composants rendus en 500.
 - Mesure (2026-12-23, 5f9473f56, mesureur) : relu les six composants ; test Vitest temporaire (retiré, API simulée au niveau de `fetch`, charge 2 à 5 sur 8 cœurs), lectures en 500 → les quatre cas mesurés tiennent, sans alerte (bail neuf ouvert au personnel : même phrase sur les biens, mais aucun texte sur les locataires, seulement « Nouveau locataire »). Les trois cas « lu seulement » sont joués et tiennent : « Cheikh Gueye n’est pas dans le carnet actif : aucun numéro à relancer. » ; absences en 500, un membre déjà absent est annoncé « aucune absence prévue » et passe en tête, quand le témoin dit « absence en cours jusqu’au… » et le range après ; dossier KYC hors de la page, « Ce dossier est introuvable. » en 500 comme en 404. Une limite : écarter un `?customer=` que l'API refuse (403, 404) est voulu (TCK-2643, lu dans le code) ; seule la panne est un défaut. Le constat tient. Classement : A1, le guide de design prescrit `ErrorState` pour une erreur et `CreateLeaseForm` l'applique déjà à la réservation (`ErreurDeLecture`) ; textes existants, aucun droit ni choix par défaut changé.
+- Mesure (2026-12-23, c6eec3293, implementeur) : reproduit par ablation : sur les six composants d'avant, 8 tests neufs rouges sur 8 (texte vide montré, `?customer=` abandonné, dossier KYC « introuvable » en 500) → l'échec dit et relançable, 403 et 404 de `?customer=` inchangés ; 159 tests verts avec les voisins.
 
 ### Rien ne garde contre une lecture dont l'échec n'est pas lu : 383 appels sur 736
 - Réf : P269.12
