@@ -1,5 +1,5 @@
 /** TCK-2984 (ADR-0132) — le pont à l'écran de l'agent : rien pour le locataire, la fenêtre, l'invitation, les avis. */
-import { fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider } from 'next-intl';
 import type { ReactNode } from 'react';
