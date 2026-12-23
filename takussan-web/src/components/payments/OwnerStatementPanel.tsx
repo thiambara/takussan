@@ -9,7 +9,8 @@ import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/context/AuthContext';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
-import { ApiError, urlApiPublique } from '@/lib/api';
+import { ApiError } from '@/lib/api';
+import { appelDirect } from '@/lib/appel-direct';
 import { formatCurrency } from '@/lib/format';
 import { DATE_COURTE, useFormatteurs } from '@/lib/format/useFormatteurs';
 import { useOwnerStatement } from '@/lib/queries/payments';
@@ -64,11 +65,12 @@ export function OwnerStatementPanel({ landlordId, initialMonth }: OwnerStatement
     setDownloadError(null);
     try {
       const bailleur = landlordId !== undefined ? `&landlord_id=${landlordId}` : '';
-      const response = await fetch(urlApiPublique(`/owner-statements/${format}?period=${encodeURIComponent(period)}${bailleur}`), {
+      const { url, autorisation } = appelDirect(`/api/owner-statements/${format}?period=${encodeURIComponent(period)}${bailleur}`, token);
+      const response = await fetch(url, {
         headers: {
           Accept: format === 'pdf' ? 'application/pdf' : 'text/csv',
           'Accept-Language': locale,
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...autorisation,
         },
       });
       if (!response.ok) {
