@@ -5373,7 +5373,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Réservation au téléphone : le code SMS se tape avec « Confirmer et envoyer la demande » caché sous le clavier
 - Réf : P270.02
-- Statut : retenu · à valider — V7 : la forme de la barre du tunnel en saisie n'est écrite nulle part
+- Statut : validé — le tunnel de réservation s'abonne à la mesure de la fenêtre, et sa barre basse se pose sur le clavier en saisie, prix compris, le reste du cadre inchangé ; le champ focalisé reste au-dessus de la barre ; rien ne change hors saisie ; tests : tunnel abonné, barre portant son réglage `saisie:` aux étapes « Recevoir le code » et « Confirmer et envoyer la demande » ; spec : ADR-0133, amendée par la session
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/bookings/BookingTunnel.tsx:658,690-700,823-829`, `takussan-web/src/lib/navigation/barre-publique.ts` (`PREMIERS_SEGMENTS_SANS_BARRE`)
 - Constat :
@@ -5383,10 +5383,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - ADR-0133 demande à un formulaire plein écran hors de la coque d'entrée de s'abonner. La connexion par téléphone, même geste, pose son bouton sur le clavier (lu, `BoutonCollant`).
 - Piste : abonner le tunnel, et poser sa barre basse sur le clavier en saisie (`saisie:`). Garde : un test du tunnel, saisie ouverte.
 - Mesure (2026-12-23, 53826ffcb, mesureur) : relu `BookingTunnel.tsx` (`BarreBasse` en `sticky bottom-0`, aucun abonnement) et `barre-publique.ts` (`bookings` sans barre d'onglets), inchangés ; banc temporaire (retiré : composants réels servis par `next dev`, API doublée, Chrome sans fenêtre en tactile, clavier simulé, aucun téléphone ; charge 7 à 12 sur 8 cœurs), `phone_login` ouvert, clavier de 336 px → `data-saisie` jamais posé ; « Recevoir le code » de 780 à 828 pour un clavier à 508 (676 à 724 pour 404) ; code demandé, le champ `booking-code` a le focus et « Confirmer et envoyer la demande » est de 766 à 814 (662 à 710), page défilée au bout comprise, et actif une fois les six chiffres saisis. Le constat tient. Classement : V7, ADR-0133 demande à un tel écran de s'abonner, mais son profil « formulaire plein écran » ne nomme que la coque d'entrée et `WizardShell` ; poser la seule barre sur le clavier, prix compris, ou caler tout le cadre est un choix.
+- Mesure (2026-12-23, 46698faf6, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; choix d'affichage au téléphone, ni argent, ni droits, ni données personnelles ; statut précédent : « retenu · à valider — V7 : la forme de la barre du tunnel en saisie n'est écrite nulle part ».
 
 ### Un message sans compte refusé ne le dit que dans un toast, affiché sous le clavier
 - Réf : P270.03
-- Statut : retenu · à valider — V7 : où dire le refus, et la place de tous les toasts en saisie
+- Statut : validé — le refus de l'envoi se dit dans le dialogue, au-dessus du bouton, annoncé aux lecteurs d'écran, avec les textes d'aujourd'hui ; ce dialogue ne lève plus de toast pour un refus, et la saisie est gardée ; en plus, `--toast-bas` ajoute `--clavier` en saisie, dans toute l'application ; tests : refus de l'API → raison lue dans le dialogue, aucun toast d'échec, champs gardés ; le succès ne change pas ; spec : ADR-0133, amendée par la session
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/public/AnonymousLeadDialog.tsx:134-148`, `takussan-web/src/components/ui/toast.tsx` (`Toaster`), `takussan-web/src/app/globals.css:694-740` (`--toast-bas`)
 - Constat :
@@ -5397,10 +5398,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Tout toast levé pendant une saisie est au même endroit (lu), `/app` compris.
 - Piste : dire le refus dans le dialogue, au-dessus du bouton, comme le signalement et la demande de visite ; et ajouter `--clavier` à `--toast-bas` en saisie. Garde : un refus de l'API s'affiche dans le dialogue.
 - Mesure (2026-12-23, 53826ffcb, mesureur) : relu `AnonymousLeadDialog.tsx` (échec : `toast.add` seul) et `--toast-bas` (aucun terme `--clavier`), inchangés ; banc temporaire (retiré : composants réels servis par `next dev`, API doublée, Chrome sans fenêtre en tactile, clavier simulé, aucun téléphone ; charge 7 à 12 sur 8 cœurs), formulaire rempli, envoi refusé, clavier de 336 px laissé ouvert → dialogue toujours ouvert, raison absente de son texte, et lue dans le toast de 796 à 816 pour un clavier à 508 (692 à 712 pour 404). Le constat tient ; que le toucher du bouton ferme le clavier reste à voir sur un téléphone. Classement : V7, la demande de visite dit son refus dans la boîte, mais le guide de design ne fixe la place du toast que hors saisie ; garder ou retirer le toast, et remonter tous ceux de l'application, `/app` compris, est un choix visible.
+- Mesure (2026-12-23, 46698faf6, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; choix d'affichage au téléphone, ni argent, ni droits, ni données personnelles ; statut précédent : « retenu · à valider — V7 : où dire le refus, et la place de tous les toasts en saisie ».
 
 ### Le tiroir des filtres ne suit pas le clavier : « Voir N biens » passe dessous pendant qu'on tape un budget
 - Réf : P270.04
-- Statut : retenu · à valider — V7 : passer le tiroir par `FeuilleDuBas` ou le régler à part
+- Statut : validé — le tiroir des filtres garde sa forme et son retour arrière (TCK-556), et reçoit le réglage de saisie des primitives : il tient dans la fenêtre visible, son corps défile, « Voir N biens » reste au-dessus du clavier ; il monte `SuiviDeLaFenetre`, ce qui l'abonne aussi sur la fiche d'une agence ou d'un agent ; à livrer avec ou après P270.01 ; tests : réglage et abonnement présents, retour arrière inchangé ; spec : ADR-0133, amendée par la session
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/search/FilterSidebar.tsx:1173-1192`, appelé par `takussan-web/src/components/property/PropertiesDiscoveryPage.tsx:505` et `takussan-web/src/components/public/fiche/RechercheDuPortefeuille.tsx:287`
 - Constat :
@@ -5410,10 +5412,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Sur la fiche d'une agence ou d'un agent, la barre d'onglets n'est pas montée (lu) : l'écran n'y est même pas abonné à la mesure.
 - Piste : passer le tiroir par `FeuilleDuBas`, en gardant son retour arrière (TCK-556), ou lui donner le même réglage et l'abonnement. À faire après P270.01, dont il hériterait. Garde : le tiroir tient dans la fenêtre visible en saisie.
 - Mesure (2026-12-23, 53826ffcb, mesureur) : relu `TiroirMobile` (`FilterSidebar.tsx`, `max-h-[90dvh]`, aucun variant `saisie:`), inchangé ; banc temporaire (retiré : composants réels servis par `next dev`, API doublée, Chrome sans fenêtre en tactile, clavier simulé, aucun téléphone ; charge 7 à 12 sur 8 cœurs), un montant en cours de frappe, clavier de 336 px → « Voir 48 biens » de 780 à 828 pour un clavier à 508 (676 à 724 pour 404), avec ou sans abonnement à la mesure ; sans abonné, `data-saisie` n'est pas posé. Le tiroir va de 84 à 844, puis de 74 à 740. Le champ, lui, reste visible (305 à 345). Le constat tient. Classement : V7, la piste laisse deux voies, et `FeuilleDuBas` change la forme du tiroir (en-tête, poignée, panneau latéral dès `md`, quand le tiroir y est centré).
+- Mesure (2026-12-23, 46698faf6, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; choix d'affichage au téléphone, ni argent, ni droits, ni données personnelles ; statut précédent : « retenu · à valider — V7 : passer le tiroir par `FeuilleDuBas` ou le régler à part ».
 
 ### Document partagé protégé : « Ouvrir le document » est 320 px sous le champ du mot de passe, donc sous le clavier
 - Réf : P270.05
-- Statut : retenu · à valider — V7 : poser la barre sur le clavier, ou le bouton sous le champ
+- Statut : validé — `BasDeLien` se pose sur le clavier en saisie, et la page du document protégé s'abonne à la mesure ; le bouton reste sous le pouce hors saisie (TCK-2514) ; les cinq autres écrans qui emploient `BasDeLien` ne changent pas hors saisie ; tests : page protégée en saisie, barre portant son réglage, envoi par Entrée gardé ; spec : ADR-0133, amendée par la session
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/share/ShareReception.tsx:189-228`, `takussan-web/src/components/lien-public/BasDeLien.tsx:21-25`
 - Constat :
@@ -5423,10 +5426,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - `BasDeLien` sert six écrans par lien ; celui-ci est le seul où l'on tape juste avant d'employer sa barre (lu).
 - Piste : poser `BasDeLien` sur le clavier en saisie et abonner la page, ou rendre le bouton sous le champ. Garde : un test de la page protégée, saisie ouverte.
 - Mesure (2026-12-23, 53826ffcb, mesureur) : relu `ShareReception.tsx` (`autoFocus`, bouton relié par `form` dans `BasDeLien`) et `BasDeLien.tsx` (`sticky bottom-0`), inchangés ; banc temporaire (retiré : composants réels servis par `next dev`, API doublée, Chrome sans fenêtre en tactile, clavier simulé, aucun téléphone ; charge 7 à 12 sur 8 cœurs), vraie page `/fr/share/…`, lecture du lien en 401, clavier de 336 px → le champ a le focus dès l'arrivée, de 309 à 349 ; « Ouvrir le document » de 672 à 720 pour un clavier à 508 (568 à 616 pour 404) ; document de la hauteur de l'écran, donc rien à défiler ; `data-saisie` absent. Six écrans emploient `BasDeLien` (`grep`). L'envoi par Entrée est lu, non joué. Le constat tient. Classement : V7, la piste propose deux dispositions, et TCK-2514 a posé ce bouton sous le pouce.
+- Mesure (2026-12-23, 46698faf6, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; choix d'affichage au téléphone, ni argent, ni droits, ni données personnelles ; statut précédent : « retenu · à valider — V7 : poser la barre sur le clavier, ou le bouton sous le champ ».
 
 ### Téléphone couché et tablette : les dialogues et les feuilles du site public ignorent le clavier dès 768 px de large
 - Réf : P270.06
-- Statut : retenu · à valider — V6 : ADR-0133 § 11 écrit que rien ne change dès `md`
+- Statut : validé — le réglage de saisie de `DialogContent`, `SheetContent`, `FeuilleDuBas` et `FeuilleDeLien` ne se borne plus à `md` : il vaut à toute largeur, puisqu'il ne joue qu'en saisie tactile ; rien ne change à la souris ni hors saisie ; un panneau latéral se cale sur la fenêtre visible sans changer de côté ni de largeur ; tests : chaque primitive porte son réglage sans borne de largeur ; à juger ensuite sur un téléphone couché et une tablette ; spec : ADR-0133, amendée par la session
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/ui/dialog.tsx:74`, `takussan-web/src/components/ui/sheet.tsx:120-127`, `takussan-web/src/components/lien-public/FeuilleDeLien.tsx:35-55`
 - Constat :
@@ -5439,6 +5443,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Les hauteurs de clavier de ces deux formats sont supposées, non relevées sur un appareil.
 - Piste : borner le réglage sur le clavier mesuré plutôt que sur la largeur (il ne joue déjà qu'en saisie tactile), ou étendre la borne à `lg` ; amendement d'ADR-0133. Garde : la feuille de lien porte son réglage à toute largeur où elle est une feuille.
 - Mesure (2026-12-23, 53826ffcb, mesureur) : relu `dialog.tsx`, `sheet.tsx` (`max-md:saisie:`) et `FeuilleDeLien.tsx` (feuille sous `lg`), inchangés ; banc temporaire (retiré : composants réels servis par `next dev`, API doublée, Chrome sans fenêtre en tactile, clavier simulé, aucun téléphone ; charge 7 à 12 sur 8 cœurs) → `data-saisie` est posé, mais aucune surface ne bouge. À 844 × 390, clavier supposé de 210 px, donc à 180 : contact, message de 194 à 258 et bouton de 318 à 358 (champ focalisé par script) ; visite, e-mail de 257 à 297 et bouton de 314 à 358 ; `FeuilleDeLien` à trois champs d'essai, bouton de 326 à 374. À 820 × 1180, clavier supposé à 780 : la feuille va de 779 à 1180, tout entière dessous. Le constat tient, à des positions de champ près ; la feuille « Publier » de la réclamation n'a pas été rejouée elle-même, et la hauteur de ces claviers reste supposée. Classement : V6, l'ADR borne ce réglage à `md` ; l'étendre demande un amendement, comme la piste l'écrit.
+- Mesure (2026-12-23, 46698faf6, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; choix d'affichage au téléphone, ni argent, ni droits, ni données personnelles ; statut précédent : « retenu · à valider — V6 : ADR-0133 § 11 écrit que rien ne change dès `md` ».
 
 ### Petites améliorations
 - Réf : P270.07

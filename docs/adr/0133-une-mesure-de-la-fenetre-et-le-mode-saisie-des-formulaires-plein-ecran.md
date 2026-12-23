@@ -1,6 +1,6 @@
 # ADR-0133 — Une seule mesure de la fenêtre pour toute l'application, et le mode saisie des formulaires plein écran
 
-- **Statut** : Accepté le 2026-11-21 (maquette « L'écran économe » validée au téléphone par le porteur ; décision « 1a » du même jour : le mode clavier dans la branche de la publication) — amendé le 2026-11-22 : les surfaces superposées, la conversation et la recherche (« fait a et b » du porteur, chantier 2) ; amendé le 2026-12-23 : les dialogues et les `Sheet` d'avant
+- **Statut** : Accepté le 2026-11-21 (maquette « L'écran économe » validée au téléphone par le porteur ; décision « 1a » du même jour : le mode clavier dans la branche de la publication) — amendé le 2026-11-22 : les surfaces superposées, la conversation et la recherche (« fait a et b » du porteur, chantier 2) ; amendé le 2026-12-23 : les dialogues et les `Sheet` d'avant, puis les barres d'action, les toasts et les grands écrans tactiles
 - **Date** : 2026-11-21
 - **Tickets** : TCK-2988 ; amendement : TCK-2995 (feuilles et panneaux), TCK-2996 (messagerie), TCK-2997 (recherche)
 - **S'appuie sur** : [ADR-0107](0107-la-densite-du-bureau-est-un-jeu-de-jetons.md) (les valeurs sur l'échelle)
@@ -202,3 +202,27 @@ du 2026-11-22 ne citait pas les dialogues, et écartait les `SheetContent side="
 
 - L'exclusion des `SheetContent side="bottom"` d'avant, écrite au 2026-11-22, est levée.
 - **À juger sur l'iPhone du porteur** : Safari peut décaler la fenêtre visible. L'émulation ne le montre pas.
+
+## Second amendement du 2026-12-23 — les barres d'action, les toasts et les grands écrans tactiles
+
+*Validé par la session, sur la délégation du porteur du même jour (pistes P270.02 à P270.06).*
+
+### Contexte
+
+Relevé en émulation, clavier simulé : l'action du tunnel de réservation, du document protégé et du tiroir des filtres
+reste sous le clavier, comme le toast qui dit un refus. Le § 11 bornait le réglage des primitives à `md` : un téléphone
+couché (844 px) et une tablette (820 px) n'en ont aucun.
+
+### Décision
+
+13. **Une barre d'action collée en bas d'un écran où l'on tape se pose sur le clavier en saisie**, et l'écran s'abonne à
+    la mesure : tunnel de réservation, `BasDeLien`, tiroir des filtres. Hors saisie, sa place ne change pas.
+14. **Un refus se dit dans la surface où l'on tape**, au-dessus de son bouton, et non dans un toast. Un toast levé en
+    saisie se pose au-dessus du clavier (`--toast-bas` ajoute `--clavier`).
+15. **Le réglage de saisie des primitives vaut à toute largeur.** Il remplace la borne à `md` des § 7 et § 11 : la saisie
+    tactile suffit à le déclencher. Rien ne change à la souris ni hors saisie. Un panneau latéral garde son côté et sa
+    largeur, et se cale sur la fenêtre visible.
+
+### Conséquences
+
+- **À juger sur un téléphone couché et sur une tablette** : la hauteur de leurs claviers est supposée ici, non relevée.
