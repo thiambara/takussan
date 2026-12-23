@@ -4089,7 +4089,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Limite du jour atteinte : le brouillon dit une panne au lieu de dire que l'assistant revient demain
 - Réf : P261.07
-- Statut : retenu · autonome
+- Statut : fait · TCK-3159
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/messages/copilote/BrouillonDuComposeur.tsx:69-75`, `takussan-web/src/components/messages/copilote/CopiloteDuFil.tsx`
 - Constat :
@@ -4099,6 +4099,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis test de composant.
 - Piste : employer `raisonDuSilence` et les phrases existantes de `messaging.copilote.etat` pour le brouillon. Test : budget épuisé → la phrase de la limite du jour.
 - Mesure (2026-12-23, 718e760be, mesureur) : relu `BrouillonDuComposeur`, `raisonDuSilence` et ses emplois ; test temporaire du front (retiré) : brouillon refusé par `copilote.budget_epuise`, puis par `copilote.coupe` de portée `agence` → dans les deux cas « L'assistant n'a pas pu proposer de brouillon. ». Le résumé et la question passent déjà par `raisonDuSilence` et `EtatDeLAssistant`, et les phrases existent en français et en anglais (`messaging.copilote.etat`). Le bouton « Proposer une réponse » ne lit pas la coupure (lu). Classement : A1, ADR-0131 § 4 écrit la phrase de la limite du jour ; le correctif attendu rend `EtatDeLAssistant` pour le brouillon quand `raisonDuSilence` donne une raison, la phrase d'échec restant pour les vraies pannes, sans texte neuf et sans toucher au bouton.
+- Mesure (2026-12-23, 6a0afc07b, implementeur) : reproduit avant correctif dans `BrouillonDuComposeur.test.tsx` : limite du jour, coupure par l'agence et coupure par la plateforme → « L'assistant n'a pas pu proposer de brouillon. ». Après : les phrases existantes de `messaging.copilote.etat`, aussi quand on redemande un brouillon, le brouillon reçu restant en place ; un droit perdu garde la phrase d'échec. Le bouton n'est pas touché. Ablation : sans la lecture de la raison, quatre rouges ; 18 tests verts avec le correctif.
 
 ### Une note vocale déjà transcrite est renvoyée au fournisseur et repayée après 30 jours
 - Réf : P261.08
