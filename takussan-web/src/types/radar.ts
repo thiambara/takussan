@@ -849,6 +849,8 @@ export interface RadarPublicationAccount {
   readonly space_name: string;
   /** TCK-3195 — l'espace déjà rattaché modère ses biens : ils iront dans sa file, pas en ligne. Dit, sans bloquer. */
   readonly moderated: boolean;
+  /** TCK-3295 — les places de son quota d'annonces actives ; `null` : rien ne le borne, ou l'espace n'existe pas encore. */
+  readonly listings_remaining: number | null;
 }
 
 export interface RadarPublicationPreview {
@@ -879,6 +881,8 @@ export interface RadarMandatePreview {
   readonly enabled: boolean;
   /** L'espace des mandats (réglage `radar.mandate_agency_id`), s'il est désigné et ouvert ; `null` sinon. */
   readonly space: { readonly id: number; readonly name: string } | null;
+  /** TCK-3295 — les places du quota de l'espace des mandats ; `null` : rien ne le borne, ou aucun espace. */
+  readonly listings_remaining: number | null;
   /** Ce qui empêche la publication sous mandat (`radar.mandate.space_missing`, `account_exists`, `do_not_contact`, `nothing_covered`). */
   readonly blocking: readonly string[];
 }

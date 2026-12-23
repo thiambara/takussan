@@ -17666,7 +17666,8 @@
             "existingSpace": "Son espace actuel",
             "noteNew": "Le numéro n’est pas vérifié : l’annonceur active le compte en se connectant avec un code reçu par SMS. Les visiteurs joignent directement ce numéro, par WhatsApp, au sujet de chaque annonce.",
             "noteExisting": "Aucun compte n’est créé : les biens rejoignent l’espace déjà ouvert pour cet annonceur.",
-            "moderated": "Cet espace valide ses annonces avant leur mise en ligne : elles attendront la validation par l’agence."
+            "moderated": "Cet espace valide ses annonces avant leur mise en ligne : elles attendront la validation par l’agence.",
+            "placesLeft": "Places restantes dans l’espace de l’annonceur : {count}."
           },
           "listings": {
             "heading": "Annonces couvertes par l’accord",
@@ -17721,6 +17722,7 @@
           "publish": "{count, plural, =0 {Publier} one {Publier # annonce} other {Publier # annonces}}",
           "nothingChecked": "Cochez au moins une annonce à publier.",
           "overPhotoLimit": "La sélection compte {count, plural, one {# photo} other {# photos}} : une publication en accepte {max} au plus. Décochez des annonces, puis publiez-les en plusieurs fois.",
+          "overPlaces": "{places, plural, =0 {L’espace de l’annonceur a atteint son quota d’annonces actives : rien ne peut s’y publier.} other {La sélection compte {count, plural, one {# annonce} other {# annonces}}, et l’espace de l’annonceur n’a plus {places, plural, one {qu’une place} other {que # places}}. Décochez des annonces.}}",
           "confirm": {
             "title": "Publier pour {name} ?",
             "titleUnnamed": "Publier pour cet annonceur ?",
@@ -17826,7 +17828,9 @@
             "already": "Déjà publié sous mandat depuis le {date}.",
             "blocking": "La publication sous mandat est impossible :",
             "cta": "{count, plural, =0 {Publier sous mandat} one {Publier # annonce sous mandat} other {Publier # annonces sous mandat}}",
-            "takenBack": "Repris par l’annonceur dans son propre espace le {date} : la publication sous mandat est close."
+            "takenBack": "Repris par l’annonceur dans son propre espace le {date} : la publication sous mandat est close.",
+            "placesLeft": "Places restantes dans l’espace des mandats, « {space} » : {count}.",
+            "overPlaces": "{places, plural, =0 {L’espace des mandats a atteint son quota d’annonces actives : rien ne peut s’y publier.} other {La sélection compte {count, plural, one {# annonce} other {# annonces}}, et l’espace des mandats n’a plus {places, plural, one {qu’une place} other {que # places}}. Décochez des annonces.}}"
           },
           "checkedSummary": "{count, plural, =0 {Aucune annonce cochée} one {# annonce cochée} other {# annonces cochées}}",
           "waitingSummary": "{count, plural, one {# annonce attend ses points à faire et reste couverte par l’accord} other {# annonces attendent leurs points à faire et restent couvertes par l’accord}}"

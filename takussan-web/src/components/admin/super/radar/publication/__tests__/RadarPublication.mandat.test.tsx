@@ -15,7 +15,7 @@ import { withIntl } from '@/test/intl';
 import type { RadarMandatePreview, RadarPublicationPreview } from '@/types/radar';
 import { annonceur } from '../../annonceur/__tests__/mocks';
 import { RadarPublication } from '../RadarPublication';
-import { apercu, messagePublie, publiee } from './mocks';
+import { annonce, apercu, compte, messagePublie, publiee } from './mocks';
 
 vi.mock('@/lib/queries/radar', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/queries/radar')>()),
@@ -27,7 +27,7 @@ vi.mock('@/lib/queries/radar', async (importOriginal) => ({
 }));
 
 const ESPACE = { id: 300, name: 'Takussan Mandats' };
-const mandat = (partiel: Partial<RadarMandatePreview> = {}): RadarMandatePreview => ({ enabled: true, space: ESPACE, blocking: [], ...partiel });
+const mandat = (partiel: Partial<RadarMandatePreview> = {}): RadarMandatePreview => ({ enabled: true, space: ESPACE, listings_remaining: null, blocking: [], ...partiel });
 
 async function rendre(detail: RadarPublicationPreview) {
   vi.mocked(fetchRadarPublicationPreview).mockImplementation(async () => ({ data: detail }));
@@ -107,9 +107,43 @@ describe('RadarPublication — sous mandat (TCK-2394)', () => {
     expect(within(recap).getByText(/sans lien d’activation/)).toBeInTheDocument();
   });
 
+  /** TCK-3295 (P265.09) — les places de l'espace des mandats ferment le seul geste sous mandat, et le texte nomme cet espace. */
+  it('une sélection au-delà des places de l’espace des mandats ferme le mandat, pas « Publier pour lui »', async () => {
+    const { utilisateur } = await rendre(apercu({ mandate: mandat({ listings_remaining: 1 }) }));
+
+    const section = screen.getByTestId('radar-publication-mandat');
+    expect(within(section).getByText('Places restantes dans l’espace des mandats, « Takussan Mandats » : 1.')).toBeInTheDocument();
+    expect(publierSousMandat()).toBeDisabled();
+    expect(within(section).getByTestId('radar-publication-mandat-places')).toHaveTextContent(
+      'La sélection compte 2 annonces, et l’espace des mandats n’a plus qu’une place. Décochez des annonces.',
+    );
+    expect(publierPourLui()).toBeEnabled();
+
+    await utilisateur.click(screen.getByRole('checkbox', { name: 'Publier l’annonce n° 13' }));
+
+    expect(screen.queryByTestId('radar-publication-mandat-places')).not.toBeInTheDocument();
+    expect(publierSousMandat()).toBeEnabled();
+  });
+
+  it('l’espace des mandats a atteint son quota : le geste est fermé et le dit', async () => {
+    await rendre(apercu({ listings: [annonce(12)], mandate: mandat({ listings_remaining: 0 }) }));
+
+    expect(publierSousMandat()).toBeDisabled();
+    expect(screen.getByTestId('radar-publication-mandat-places')).toHaveTextContent(
+      'L’espace des mandats a atteint son quota d’annonces actives : rien ne peut s’y publier.',
+    );
+  });
+
+  it('les places du compte repris ne ferment pas le mandat', async () => {
+    await rendre(apercu({ account: compte({ exists: true, listings_remaining: 0 }), mandate: mandat() }));
+
+    expect(publierPourLui()).toBeDisabled();
+    expect(publierSousMandat()).toBeEnabled();
+  });
+
   it('un compte déjà rattaché : le mandat est nommé bloqué, « Publier pour lui » reste le geste', async () => {
     await rendre(apercu({
-      account: { exists: true, first_name: 'Moussa', last_name: 'Immo', phone: '+221741234567', space_name: 'x', moderated: false },
+      account: { exists: true, first_name: 'Moussa', last_name: 'Immo', phone: '+221741234567', space_name: 'x', moderated: false, listings_remaining: null },
       mandate: mandat({ blocking: ['radar.mandate.account_exists'] }),
     }));
 
@@ -175,7 +209,7 @@ describe('RadarPublication — sous mandat (TCK-2394)', () => {
     vi.mocked(fetchRadarPublishedMessage).mockResolvedValue({ data: messagePublie({ version: 'publie.v2' }) });
     await rendre(apercu({
       advertiser: { ...apercu().advertiser, mandate_at: '2026-10-29T10:00:00+00:00', mandate_taken_back_at: '2026-10-30T09:00:00+00:00' },
-      account: { exists: true, first_name: 'Moussa', last_name: 'Immo', phone: '+221771234567', space_name: 'x', moderated: false },
+      account: { exists: true, first_name: 'Moussa', last_name: 'Immo', phone: '+221771234567', space_name: 'x', moderated: false, listings_remaining: null },
       listings: [],
       blocking: ['radar.publish.nothing_covered'],
       published: publiee().properties,

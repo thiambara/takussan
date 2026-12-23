@@ -40,6 +40,7 @@ export function compte(partiel: Partial<RadarPublicationAccount> = {}): RadarPub
     phone: '+221771234567',
     space_name: 'Espace de Moussa',
     moderated: false,
+    listings_remaining: null,
     ...partiel,
   };
 }
@@ -53,7 +54,7 @@ export function apercu(partiel: Partial<RadarPublicationPreview> = {}): RadarPub
     max_photos: 30,
     blocking: [],
     // TCK-2394 — drapeau `radar_mandate` éteint : ce que l'API rend par défaut.
-    mandate: { enabled: false, space: null, blocking: [] },
+    mandate: { enabled: false, space: null, listings_remaining: null, blocking: [] },
     ...partiel,
   };
 }

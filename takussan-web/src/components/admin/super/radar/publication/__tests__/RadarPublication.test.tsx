@@ -19,7 +19,7 @@ import { withIntl } from '@/test/intl';
 import type { RadarAdvertiserDetail, RadarPublicationPreview } from '@/types/radar';
 import { annonceur, prise } from '../../annonceur/__tests__/mocks';
 import { RadarPublication } from '../RadarPublication';
-import { annonce, apercu, messagePublie, publiee, WA_ME_PUBLIE } from './mocks';
+import { annonce, apercu, compte, messagePublie, publiee, WA_ME_PUBLIE } from './mocks';
 
 vi.mock('@/lib/queries/radar', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/queries/radar')>()),
@@ -90,7 +90,7 @@ describe('RadarPublication — la vérification (TCK-2389)', () => {
   });
 
   it('un compte déjà rattaché est dit « existant » : aucun espace neuf n\'est annoncé', async () => {
-    await rendre(apercu({ account: { exists: true, first_name: 'Moussa', last_name: 'Immo', phone: '+221771234567', space_name: 'Espace de Moussa', moderated: false } }));
+    await rendre(apercu({ account: { exists: true, first_name: 'Moussa', last_name: 'Immo', phone: '+221771234567', space_name: 'Espace de Moussa', moderated: false, listings_remaining: null } }));
 
     const compte = screen.getByTestId('radar-publication-compte');
     expect(within(compte).getByText('Compte existant, repris tel quel')).toBeInTheDocument();
@@ -99,7 +99,7 @@ describe('RadarPublication — la vérification (TCK-2389)', () => {
 
   // TCK-3195 (P265.05) — l'espace déjà rattaché modère ses biens : l'écran le dit, et « Publier » reste ouvert.
   it('un espace qui modère ses biens se dit avant de publier, sans bloquer', async () => {
-    await rendre(apercu({ account: { exists: true, first_name: 'Moussa', last_name: 'Immo', phone: '+221771234567', space_name: 'x', moderated: true } }));
+    await rendre(apercu({ account: { exists: true, first_name: 'Moussa', last_name: 'Immo', phone: '+221771234567', space_name: 'x', moderated: true, listings_remaining: null } }));
 
     expect(screen.getByTestId('radar-publication-compte'))
       .toHaveTextContent('Cet espace valide ses annonces avant leur mise en ligne : elles attendront la validation par l’agence.');
@@ -182,6 +182,38 @@ describe('RadarPublication — la vérification (TCK-2389)', () => {
 
     expect(screen.queryByTestId('radar-publication-plafond')).not.toBeInTheDocument();
     expect(publier()).toBeEnabled();
+  });
+
+  /** TCK-3295 (P265.09) — le quota de l'espace se lit avant la confirmation, et le texte nomme cet espace. */
+  it('une sélection au-delà des places de l’espace de l’annonceur ferme « Publier », et se rouvre en décochant', async () => {
+    const { utilisateur } = await rendre(apercu({ account: compte({ exists: true, listings_remaining: 1 }) }));
+
+    expect(screen.getByTestId('radar-publication-compte-places')).toHaveTextContent('Places restantes dans l’espace de l’annonceur : 1.');
+    expect(publier()).toBeDisabled();
+    expect(screen.getByTestId('radar-publication-places')).toHaveTextContent(
+      'La sélection compte 2 annonces, et l’espace de l’annonceur n’a plus qu’une place. Décochez des annonces.',
+    );
+
+    await utilisateur.click(screen.getByRole('checkbox', { name: 'Publier l’annonce n° 13' }));
+
+    expect(screen.queryByTestId('radar-publication-places')).not.toBeInTheDocument();
+    expect(publier()).toBeEnabled();
+  });
+
+  it('quota atteint : « Publier » est fermé et le dit', async () => {
+    await rendre(apercu({ listings: [annonce(12)], account: compte({ exists: true, listings_remaining: 0 }) }));
+
+    expect(publier()).toBeDisabled();
+    expect(screen.getByTestId('radar-publication-places')).toHaveTextContent(
+      'L’espace de l’annonceur a atteint son quota d’annonces actives : rien ne peut s’y publier.',
+    );
+  });
+
+  it('un espace que rien ne borne ne parle pas de places', async () => {
+    await rendre(apercu({ account: compte({ exists: true }) }));
+
+    expect(publier()).toBeEnabled();
+    expect(screen.queryByTestId('radar-publication-compte-places')).not.toBeInTheDocument();
   });
 
   it('décocher la dernière annonce désactive « Publier »', async () => {
@@ -392,7 +424,7 @@ describe('RadarPublication — la confirmation et le récapitulatif (TCK-2389)',
   });
 
   it('un compte existant est repris, et le résumé ne compte que les annonces cochées', async () => {
-    const detail = apercu({ account: { exists: true, first_name: 'Moussa', last_name: 'Immo', phone: '+221771234567', space_name: 'x', moderated: false } });
+    const detail = apercu({ account: { exists: true, first_name: 'Moussa', last_name: 'Immo', phone: '+221771234567', space_name: 'x', moderated: false, listings_remaining: null } });
     const { utilisateur } = await rendre(detail);
     await utilisateur.click(screen.getByRole('checkbox', { name: 'Publier l’annonce n° 13' }));
     await utilisateur.click(publier());
