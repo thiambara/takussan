@@ -4117,7 +4117,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### La transcription accepte une chaîne de modèles plus longue que le temps du job, et une note sans fichier ne dit jamais son échec
 - Réf : P261.09
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Ai/AiGateway.php:50-51,379-382`, `takussan-api/app/Http/Requests/Api/Admin/UpdateAiRoleRequest.php:25`, `takussan-api/app/Jobs/Copilote/TranscrireLaNoteVocale.php:41,79-82`
 - Constat :
@@ -4127,10 +4127,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Même limite que P261.08 : le rôle est vide par défaut.
   - Établi comment : lecture ; la note sans fichier par HTTP ; la chaîne longue n'a pas été jouée.
 - Piste : partager le délai entre les maillons comme pour les usages de texte, et rendre « La transcription a échoué » quand le fichier manque. Tests : trois maillons → somme des délais sous 80 s ; note sans fichier → `indisponible`.
+- Mesure (2026-12-23, 6a0afc07b, mesureur) : test temporaire de l'API (retiré) : cinq maillons `openai` muets → cinq appels de délai 30, soit 150 s demandées à un job arrêté à 80 s ; note sans fichier, puis note dont le média pèse 2 100 Ko → deux demandes, deux fois 202, état `aucune`, zéro ligne `ai_calls`. Le job tué n'a pas été joué dans un vrai worker : lu, `Worker::kill()` envoie SIGKILL, et un script PHP tué ainsi par son alarme sort en 137 sans exécuter son `finally` (mesuré). Précision au constat : l'état retombe après les 120 s de la marque, et les maillons déjà échoués ont leur ligne, donc `copilote.echec` se lirait alors, sans signal (lu). Le cas « plus de 2 Mo » est surtout théorique, la route d'envoi bornant la note (ADR-0038). Classement : A1, le code dit que la chaîne tient sous le `$timeout` du job, ADR-0131 § 3 borne ce délai, et TCK-2976 prévoit `indisponible` / `copilote.echec` avec sa phrase déjà écrite ; le correctif attendu partage le budget d'appel entre les maillons comme `FilResume::timeout`, et rend cet état quand le fichier manque ou dépasse la taille, sans texte neuf ni appel.
 
 ### La politique de confidentialité dit qu'aucune pièce jointe n'est transmise et que tout part à la demande : le code fait autrement
 - Réf : P261.10
-- Statut : à mesurer
+- Statut : retenu · à valider — V3 : ce que la politique publiée promet sur l'envoi des messages et de l'audio au fournisseur
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/messages/copilote/PromessesDuMessage.tsx` (`DemandeDesPromesses`), `takussan-web/src/components/messages/ChatView.tsx:757`, `takussan-api/app/Jobs/Copilote/TranscrireLaNoteVocale.php:83-92`, `takussan-web/src/content/legal/privacy.ts:126`
 - Constat :
@@ -4140,10 +4141,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - ADR-0131 § 3 et § 7 décident ces deux comportements (lu, le résumé et la transcription ; l'extraction à l'ouverture vient de TCK-2978). C'est le texte qui retarde, ou le choix qui se rediscute.
   - Établi comment : lecture du texte français, du front et des jobs.
 - Piste : corriger le texte dans les trois langues (le wolof reprenant le français), ou attendre un geste avant l'envoi. Au porteur de choisir.
+- Mesure (2026-12-23, 6a0afc07b, mesureur) : relu la politique en français et en anglais (`privacy.ts:126` et `:323`), qui disent « à la demande d'un membre du personnel » et « aucune pièce jointe n'est transmise » ; relu `DemandeDesPromesses` (un effet au montage, sans geste), `CeQueVousAvezManque` (le résumé demandé par un effet dès le seuil de non-lus), `TranscriptionDeLaNote` (demande à l'affichage) et `TranscrireLaNoteVocale` (le fichier de la collection `attachments` est passé à `transcribe()`) → le constat tient dans les deux langues. ADR-0131 § 2 n'exclut que « image, document », et son § 7 fait partir la transcription à la première lecture : le code suit l'ADR, le texte publié non. L'envoi de l'audio attend l'affectation du rôle `transcription`, celui des messages a déjà lieu si l'assistant est servi. Aucun appel réel n'a été joué. Classement : V3, corriger la promesse faite aux personnes ou attendre un geste avant l'envoi est un choix sur leurs données.
 
 ### Petites améliorations du copilote du fil
 - Réf : P261.11
-- Statut : à mesurer
+- Statut : retenu · à valider — V3 : masquer ou non les liens envoyés au fournisseur ; V7 : ce que voit la personne dont la seconde question est refusée
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Jobs/Copilote/DemanderAuCopilote.php:90`, `takussan-api/app/Http/Requests/Conversation/DeciderUneSuggestionRequest.php`, `takussan-api/app/Services/Messaging/Copilote/EtatDuCopilote.php:86-88`, `takussan-api/app/Http/Controllers/Api/ConversationCopiloteController.php` (`lancer`)
 - Constat :
@@ -4154,3 +4156,4 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - **Liens** : le prompt du résumé dit au modèle que les liens sont masqués. Ils ne le sont pas : seule la suite de chiffres d'un lien devient `[TELEPHONE]` (mesuré). Un lien porteur collé dans un fil part donc chez le fournisseur.
   - Établi comment : lecture, puis le test temporaire de l'API.
 - Piste : relire le réglage dans le job ; comparer et valider les seules clés utiles de chaque sorte ; rendre la décision dans l'état ; refuser la seconde question en 409 ; masquer les liens, ou corriger le prompt.
+- Mesure (2026-12-23, 6a0afc07b, mesureur) : test temporaire de l'API (retiré), les cinq points tiennent. Coupure : `copilot_enabled` mis à faux entre la demande et le job → la route rend 409, le job appelle quand même le modèle avec le message du fil. Décision : `edited` avec le seul `texte` → différentiel sur `texte`, `ton` et `appuis` ; `final` de 200 000 caractères sous une clé inconnue → 200 et enregistré. Avis : après `accepted`, l'état reste `prete` sans la décision, un second avis rend 409 `copilote.deja_decidee`. Seconde question : 202 `en_cours`, un seul job, qui porte la première. Liens : `https://exemple.test/partage/abcDEF?jeton=…` arrive entier au modèle, `wa.me/` suivi d'un numéro devient `wa.me/[TELEPHONE]`, alors que `fil.resume/v1.md:19` dit les liens masqués ; ADR-0131 § 2 ne masque que téléphones et adresses électroniques. Classement : V3, masquer les liens ou corriger le prompt décide de ce qui part chez le fournisseur, et V7 pour le refus de la seconde question ; la relecture du réglage dans le job, les clés de `final` et la décision dans l'état relèveraient de A1 si elles étaient seules.
