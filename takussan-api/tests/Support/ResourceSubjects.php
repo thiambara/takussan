@@ -10,6 +10,7 @@ use App\Http\Resources\Api\Admin\RadarListingResource;
 use App\Http\Resources\ConversationContextResource;
 use App\Http\Resources\CustomerResource;
 use App\Http\Resources\DocumentVersionResource;
+use App\Http\Resources\LeasePaymentResource;
 use App\Http\Resources\LeaseResource;
 use App\Http\Resources\MaintenanceJournalEntryResource;
 use App\Http\Resources\MediaResource;
@@ -29,6 +30,7 @@ use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\MaintenanceRequest;
 use App\Models\Payout;
+use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\Profiles\PlatformProfile;
 use App\Models\Property;
@@ -143,6 +145,13 @@ final class ResourceSubjects
             $sujets['PropertyVisit (personnel)'] = self::modele(PropertyVisit::class, $resource, ['property_id' => $bien->id]);
         }
 
+        // TCK-3186 — `payment_link_opened_at` n'est servi qu'au personnel de l'agence du bail ; le bail de la factory n'a
+        // pas d'agence. Un second sujet, sur un bail d'agence, que {@see self::commeLeControleur()} fait lire à son agent.
+        if ($resource === LeasePaymentResource::class) {
+            $bail = Lease::factory()->create(['agency_id' => Agency::factory()->create()->id]);
+            $sujets['LeasePayment (personnel)'] = self::modele(LeasePayment::class, $resource, ['lease_id' => $bail->id]);
+        }
+
         // TCK-2637 — le bloc `occupancy` porte des dates (bail, échéance du mois, `vacant_since`) : un
         // bien loué avec son loyer du mois, et un bien vacant après un bail, que
         // {@see self::commeLeControleur()} fait lire comme `PropertyController` les pose.
@@ -230,6 +239,12 @@ final class ResourceSubjects
         // (`avecLocataire`) : sans cet appel il n'est jamais rendu. Ouvert ici sans `fields[customers]`, le bloc entier.
         if ($instance instanceof LeaseResource) {
             return $instance->avecLocataire(true, null);
+        }
+
+        // TCK-3186 — `LeasePaymentController::index` pose le lecteur (`avecGestes`), qui ouvre `abilities` et, pour qui
+        // relance, `payment_link_opened_at` : une date. Lu ici par un agent de l'agence du bail (`remind`).
+        if ($instance instanceof LeasePaymentResource && $instance->resource->lease?->agency_id !== null) {
+            return $instance->avecGestes(AgentProfile::factory()->create(['agency_id' => $instance->resource->lease->agency_id])->user);
         }
 
         return $instance;
