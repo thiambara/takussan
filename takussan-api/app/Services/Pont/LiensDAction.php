@@ -25,8 +25,9 @@ use LogicException;
  *  - le jeton : {@see self::OCTETS} octets aléatoires (`random_bytes`), en base64 d'URL ; seule son
  *    EMPREINTE SHA-256 est en base ({@see self::empreinte()}), et le clair n'existe que dans l'URL rendue à
  *    l'appelant, pour le seul message envoyé ;
- *  - 7 jours ({@see self::JOURS}) ; un nouveau lien pour le même (compte, objet, geste) RÉVOQUE le
- *    précédent encore vivant ;
+ *  - 7 jours ({@see self::JOURS}) ; un nouveau lien pour le même (compte, objet, geste) RÉVOQUE les
+ *    précédents une fois ACCEPTÉ par le canal ({@see self::remplacerLesPrecedents()}, TCK-3175) : un envoi en
+ *    échec les laisse vivants ;
  *  - l'URL : `{app.frontend_url}/{langue}/fil/a/{jeton}`, dans la langue du destinataire, bâtie comme
  *    `LeasePaymentLinkService::url` — le contrat avec la page de TCK-2983.
  */
@@ -70,29 +71,81 @@ class LiensDAction
 
         $jeton = rtrim(strtr(base64_encode(random_bytes(self::OCTETS)), '+/', '-_'), '=');
 
-        $lien = DB::transaction(function () use ($destinataire, $geste, $type, $objet, $porteur, $telephone, $jeton): ActionLink {
-            ActionLink::query()
-                ->where('user_id', $destinataire->id)
-                ->where('gesture', $geste)
-                ->where('subject_type', $type)
-                ->where('subject_id', (int) $objet->getKey())
-                ->whereNull('used_at')
-                ->whereNull('revoked_at')
-                ->update(['revoked_at' => now()]);
-
-            return ActionLink::query()->create([
-                'token_hash' => self::empreinte($jeton),
-                'gesture' => $geste,
-                'subject_type' => $type,
-                'subject_id' => (int) $objet->getKey(),
-                'user_id' => $destinataire->id,
-                'phone' => $telephone,
-                'message_id' => $porteur?->id,
-                'expires_at' => now()->addDays(self::JOURS),
-            ]);
-        });
+        $lien = ActionLink::query()->create([
+            'token_hash' => self::empreinte($jeton),
+            'gesture' => $geste,
+            'subject_type' => $type,
+            'subject_id' => (int) $objet->getKey(),
+            'user_id' => $destinataire->id,
+            'phone' => $telephone,
+            'message_id' => $porteur?->id,
+            'expires_at' => now()->addDays(self::JOURS),
+        ]);
 
         return ['lien' => $lien, 'url' => self::url($jeton, $destinataire->preferredLocale()), 'jeton' => $jeton];
+    }
+
+    /**
+     * TCK-3175 (ADR-0132, amendement du 2026-12-23, point 4) — le canal a accepté le lien que porte ce relais : les
+     * liens PLUS ANCIENS du même (compte, objet, geste) meurent. Appelé par {@see RelaisSortant::tracer()}, donc aussi
+     * au départ réel d'un SMS retenu pour la nuit.
+     */
+    public static function remplacerLesPrecedents(MessageRelay $relais): void
+    {
+        $lien = ActionLink::query()->where('message_relay_id', $relais->id)->first();
+        if ($lien === null) {
+            return;
+        }
+        ActionLink::query()
+            ->where('user_id', $lien->user_id)
+            ->where('gesture', $lien->gesture)
+            ->where('subject_type', $lien->subject_type)
+            ->where('subject_id', $lien->subject_id)
+            ->where('id', '<', $lien->id)
+            ->whereNull('used_at')
+            ->whereNull('revoked_at')
+            ->update(['revoked_at' => now()]);
+    }
+
+    /** TCK-3175 — l'agence peut renvoyer un lien qui n'est pas arrivé, et que rien n'a remplacé ni consommé. */
+    public static function renvoyable(ActionLink $lien, ?string $statutDuRelais): bool
+    {
+        return $lien->used_at === null && $lien->revoked_at === null
+            && in_array($statutDuRelais, [MessageRelay::STATUS_ECHEC, MessageRelay::STATUS_NON_ENVOYE], true);
+    }
+
+    /**
+     * TCK-3175 — l'agence renvoie à `$destinataire` le lien que `$porteur` lui avait émis : une émission neuve, le jeton
+     * en clair n'étant pas gardé. `null` : parti, ou programmé ; sinon le code du refus. Un compte bloqué rend
+     * `pont.unreachable`, comme quelqu'un que rien ne joint : l'agence ne lit pas qu'il est bloqué (point 2).
+     */
+    public function renvoyer(Conversation $fil, User $destinataire, Message $porteur): ?string
+    {
+        if (! in_array((int) $destinataire->id, ConversationAccess::idsDesParticipantsActifs((int) $fil->id), true)) {
+            return 'pont.not_participant';
+        }
+        if (PersonneDuPont::coupee($destinataire)) {
+            return 'pont.unreachable';
+        }
+        if ($this->personnes->oppose($destinataire)) {
+            return 'pont.opted_out';
+        }
+        if ($this->joints->etat($fil, $destinataire->id) !== JointsParLePont::JOINT) {
+            return 'pont.unreachable';
+        }
+        $lien = ActionLink::query()->where('message_id', $porteur->id)->where('user_id', $destinataire->id)->latest('id')->first();
+        $statut = $lien === null ? null : MessageRelay::query()->whereKey($lien->message_relay_id)->value('status');
+        $objet = $lien === null ? null : SujetsDuFil::resoudre($lien->subject_type, (int) $lien->subject_id);
+        if ($lien === null || $objet === null || ! self::renvoyable($lien, $statut) || ! GestesParLien::attendEncore($lien->gesture, $objet, $destinataire)) {
+            return 'pont.link_not_resendable';
+        }
+        $resultat = $this->emettreEtRelayer($fil, $destinataire, $lien->gesture, $objet, $porteur);
+
+        return match (true) {
+            $resultat !== null && ($resultat->envoye() || $resultat->programme()) => null,
+            $resultat?->ambigu === true => 'pont.link_uncertain',
+            default => 'pont.link_not_sent',
+        };
     }
 
     /**
@@ -168,18 +221,18 @@ class LiensDAction
     /**
      * Le lien, puis son relais (`purpose = action_link`) par l'ordre de repli du pont : gabarit `pont_lien_action`
      * hors fenêtre, texte libre dans la fenêtre, SMS en secours — un canal sans « boutons » reçoit l'URL dans le
-     * texte. Le clair n'existe que dans ce qui part.
+     * texte. Le clair n'existe que dans ce qui part. Rend ce que l'envoi a donné ; `null` : rien n'a été tenté.
      */
-    private function emettreEtRelayer(Conversation $fil, User $destinataire, string $geste, Model $objet, Message $porteur): void
+    private function emettreEtRelayer(Conversation $fil, User $destinataire, string $geste, Model $objet, Message $porteur): ?ResultatDEnvoi
     {
         // TCK-3173 — aucun lien vers un compte bloqué ; les gestes ne lisent pas tous l'état du compte.
         if (PersonneDuPont::coupee($destinataire)) {
-            return;
+            return null;
         }
         // TCK-3171 — le code de signature part au numéro du lien : celui-ci.
         $telephone = $this->personnes->numero($destinataire);
         if ($telephone === null) {
-            return;
+            return null;
         }
         $emis = $this->emettre($destinataire, $geste, $objet, $porteur, $telephone);
         $agence = EquipeDuFil::agence($fil);
@@ -201,10 +254,13 @@ class LiensDAction
         // jamais une variable du corps ; l'URL en clair ne part que dans le texte libre (fenêtre, SMS).
         $envoi = $this->personnes->oppose($destinataire) ? null : $this->relais->envoyer($telephone, $agence, $texte, self::GABARIT, $langue, [$nomDAgence, $libelle], boutonUrl: $emis['jeton']);
         $relais = MessageRelay::query()->create($base + ['status' => $envoi === null ? MessageRelay::STATUS_NON_ENVOYE : MessageRelay::STATUS_ECHEC]);
+        // Avant la trace : c'est par le relais qu'un envoi accepté retrouve le lien, et révoque les précédents.
+        $emis['lien']->forceFill(['message_relay_id' => $relais->id])->save();
         if ($envoi !== null) {
             $this->relais->tracer($relais, $envoi['canal'], $envoi['resultat']);
         }
-        $emis['lien']->forceFill(['message_relay_id' => $relais->id])->save();
+
+        return $envoi['resultat'] ?? null;
     }
 
     /** Un lien vivant existe-t-il déjà pour ce (compte, objet, geste) ? */

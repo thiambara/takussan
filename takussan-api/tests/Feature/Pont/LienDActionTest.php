@@ -6,6 +6,7 @@ use App\Models\ActionLink;
 use App\Models\Activity;
 use App\Models\Enums\MaintenanceStatus;
 use App\Models\Enums\VisitStatus;
+use App\Models\MessageRelay;
 use App\Services\Pont\LiensDAction;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -117,11 +118,17 @@ class LienDActionTest extends ApiTestCase
         $this->assertSame(VisitStatus::Scheduled, $visite->fresh()->status);
     }
 
-    public function test_un_nouveau_lien_revoque_le_precedent(): void
+    /** TCK-3175 — la révocation vient de l'envoi accepté, pas de l'émission. */
+    public function test_un_nouveau_lien_accepte_par_le_canal_revoque_le_precedent(): void
     {
         $visite = $this->visiteAConfirmer();
         [$ancien] = $this->lien($this->bailleur, 'property_visit.confirm', $visite);
-        [$nouveau] = $this->lien($this->bailleur, 'property_visit.confirm', $visite);
+        [$nouveau, $lien] = $this->lien($this->bailleur, 'property_visit.confirm', $visite);
+        $this->getJson("/api/a/{$ancien}")->assertOk();
+
+        $relais = MessageRelay::query()->create(['purpose' => MessageRelay::PURPOSE_ACTION_LINK, 'direction' => MessageRelay::DIRECTION_OUT, 'user_id' => $this->bailleur->id, 'status' => MessageRelay::STATUS_ENVOYE]);
+        $lien->forceFill(['message_relay_id' => $relais->id])->save();
+        LiensDAction::remplacerLesPrecedents($relais);
 
         $this->getJson("/api/a/{$ancien}")->assertStatus(410)->assertJsonPath('code', 'action_link.revoked');
         $this->postJson("/api/a/{$nouveau}")->assertOk();

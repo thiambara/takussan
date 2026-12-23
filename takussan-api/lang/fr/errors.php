@@ -1148,6 +1148,10 @@ return [
         'invitation_refused' => "L'invitation n'a pas pu partir. Réessayez.",
         'invitation_uncertain' => "Nous ne savons pas si l'invitation est partie. Attendez quelques minutes avant de la renvoyer.",
         'invitation_unavailable' => 'Les invitations WhatsApp ne sont pas encore disponibles.',
+        'unreachable' => 'Cette personne ne peut pas être jointe pour le moment.',
+        'link_not_resendable' => "Ce lien n'est plus à renvoyer : il est arrivé, ou le geste n'est plus attendu.",
+        'link_not_sent' => "Le lien n'a pas pu partir. Réessayez.",
+        'link_uncertain' => 'Nous ne savons pas si le lien est parti. Attendez quelques minutes avant de le renvoyer.',
     ],
     // TCK-2982 (ADR-0132 § 5) — le lien d'action signé.
     'action_link' => [

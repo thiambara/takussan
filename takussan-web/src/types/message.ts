@@ -148,7 +148,7 @@ export type Message = {
   // (`channel` : aussi l'auteur). Le front ne les déduit d'aucun autre champ.
   channel?: string;
   relays?: ReadonlyArray<RelaisDuMessage>;
-  action_link?: TraceDuLienDAction;
+  action_links?: ReadonlyArray<TraceDuLienDAction>;
 };
 
 /** TCK-2984 — un relais du message vers un participant (TCK-2981), sans numéro. */
@@ -162,8 +162,13 @@ export type RelaisDuMessage = {
   at?: string | null;
 };
 
-/** TCK-2984 — la trace du lien d'action d'une carte ou d'un événement (TCK-2982). */
+/** TCK-2984 — la trace d'un lien d'action, par destinataire (TCK-2982, TCK-3175). */
 export type TraceDuLienDAction = {
+  user_id: number;
+  /** Le statut de son relais (un code, comme `RelaisDuMessage.status`). */
+  status?: string | null;
+  /** Il n'est pas arrivé, et rien ne l'a remplacé : l'agence peut le renvoyer. */
+  resendable?: boolean;
   sent_at?: string | null;
   opened_at?: string | null;
   used_at?: string | null;
