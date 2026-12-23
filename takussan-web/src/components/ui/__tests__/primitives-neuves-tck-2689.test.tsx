@@ -13,7 +13,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { useState } from 'react';
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
@@ -319,6 +319,59 @@ describe('BarreDAction (TCK-2689)', () => {
 
     render(<BarreDAction zoneSure>B</BarreDAction>);
     expect(document.querySelector('[data-slot="barre-d-action"]')).toHaveAttribute('data-zone-sure', '');
+  });
+
+  // TCK-3141 (P259.05) — la page, le toast et le dock réservent la hauteur RÉELLE : la valeur écrite dans
+  // `globals.css` (69 ou 73 px) n'est que le repli d'avant la mesure.
+  describe('la hauteur publiée', () => {
+    const publiee = () => document.documentElement.style.getPropertyValue('--barre-d-action-hauteur');
+    let hauteur = 0;
+    const observations: { mesurer: () => void; cible: Element; options?: ResizeObserverOptions }[] = [];
+
+    beforeEach(() => {
+      hauteur = 109;
+      observations.length = 0;
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+        return { height: this.dataset.slot === 'barre-d-action' ? hauteur : 0 } as DOMRect;
+      });
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          constructor(private readonly mesurer: () => void) {}
+          observe(cible: Element, options?: ResizeObserverOptions) {
+            observations.push({ mesurer: this.mesurer, cible, options });
+          }
+          unobserve() {}
+          disconnect() {}
+        },
+      );
+    });
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    });
+
+    it('dans la coque : la hauteur mesurée, suivie quand la barre grandit, retirée avec elle', () => {
+      const cible = emplacement();
+      const { unmount } = render(<BarreDAction>A</BarreDAction>);
+      expect(publiee()).toBe('109px');
+
+      const observation = observations.find((o) => o.cible === cible.querySelector('[data-slot="barre-d-action"]'));
+      // La zone sûre s'ajoute au REMBOURRAGE : la boîte de contenu, observée par défaut, ne change pas.
+      expect(observation?.options).toEqual({ box: 'border-box' });
+      hauteur = 137;
+      observation!.mesurer();
+      expect(publiee()).toBe('137px');
+
+      unmount();
+      expect(publiee()).toBe('');
+    });
+
+    it('hors de la coque, la barre n’est pas le bas de l’écran : elle ne publie rien', () => {
+      render(<BarreDAction>A</BarreDAction>);
+      expect(document.querySelector('[data-slot="barre-d-action"]')).not.toBeNull();
+      expect(publiee()).toBe('');
+    });
   });
 
   describe('le bas du toast (`globals.css`)', () => {

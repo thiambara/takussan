@@ -681,6 +681,8 @@
    est le bas de l'écran) sous `md` quand une barre occupe
    l'emplacement de la coque (`#emplacement-barre-d-action`). Une barre posée en flux hors de la coque
    (la vitrine) n'est pas le bas de l'écran : elle ne le relève pas.
+   TCK-3141 — ces valeurs sont le REPLI : la barre publie sa hauteur mesurée sur `<html>`
+   (`usePublierLaHauteurDeLaBarre`), une barre à deux lignes en fait plus de 69.
    TCK-2712 (3) — la pastille « Filtres / Carte|Liste » du site public (`OutilsFlottantsDeListe`, au sol
    du dock, sous `lg`) le relève à son tour : tant qu'elle est rendue (`data-outils-flottants-de-liste`),
    le toast se pose 16 px au-dessus d'elle — base du dock (là où elle se pose) + sa hauteur (`h-12`) +
