@@ -5124,7 +5124,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Le résumé du lundi et le bilan des travaux disent au bailleur « XOF » pour des euros
 - Réf : P268.08
-- Statut : validé — le résumé du lundi et le bilan des travaux lisent la devise sur les pièces et rendent un montant par devise ; dans le message, les montants se suivent dans la même variable (« 100 000 F et 1 000 € »), le gabarit ne change pas ; tests : devises mêlées, et facture seule en EUR → EUR
+- Statut : fait · TCK-3240
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Owners/ResumeDuLundi.php:157-190`, `takussan-api/app/Http/Controllers/Api/OwnerMaintenanceSummaryController.php:51-77`
 - Constat :
@@ -5135,6 +5135,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : grouper par devise dans les deux, et rendre la devise lue sur les pièces. Garde : un bailleur dont la seule facture est en EUR lit EUR.
 - Mesure (2026-12-23, 16c8393fe, mesureur) : relu `ResumeDuLundi::contenu()` (`max(currency)`), `OwnerMaintenanceSummaryController` (`'currency' => 'XOF'` en dur) et `MaintenanceQuoteWorkflow::resolveCurrency()` ; test temporaire (retiré, base de test, charge 5 à 9 sur 8 cœurs) → 100 000 XOF et 1 000 EUR encaissés : le résumé rend 101 000 XOF ; un bailleur dont tous les loyers sont en EUR y lit bien 1 000 EUR, le défaut ne vaut donc que pour des devises mêlées ; bilan des travaux par HTTP, une seule facture de 250 EUR à sa charge : `charged_amount` 250, `currency` XOF, même sans mélange. Le constat tient, avec cette précision. Classement : V1, calcul de montants, et V7, le résumé part dans un gabarit de message à un seul montant : la forme à deux devises est à choisir.
 - Mesure (2026-12-23, 896ebae43, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), décision 63 de la liste ; statut précédent : « retenu · à valider — V1 et V7 : montants par devise au résumé du lundi et au bilan des travaux ».
+- Mesure (2026-12-23, 70c6949db, implementeur) : reproduit : résumé à 101 000 XOF pour 100 000 XOF et 1 000 EUR, bilan `currency: XOF` pour une facture de 250 EUR (3 tests rouges) → un montant par devise dans la même variable, devise lue sur les factures ; `ResumeDuLundiTest` et `OwnerMaintenanceSummaryTest` verts, écran compris (ablation : 1 rouge).
 
 ### L'accueil et les rapports affichent tout en francs, quelle que soit la devise de l'agence
 - Réf : P268.09
