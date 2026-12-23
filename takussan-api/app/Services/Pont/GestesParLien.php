@@ -255,6 +255,8 @@ final class GestesParLien
                 $mr->loadMissing('property.address');
 
                 return [
+                    // TCK-3113 (ADR-0132 § 5) — « une intervention et son créneau » ; nul tant qu'aucun n'est posé.
+                    'scheduled_at' => BaseResource::instantOnWire($mr->scheduled_at),
                     'title' => $mr->title,
                     'category' => $mr->category instanceof \BackedEnum ? $mr->category->value : $mr->category,
                     'priority' => $mr->priority instanceof \BackedEnum ? $mr->priority->value : $mr->priority,

@@ -47,16 +47,26 @@ final class Sms implements CanalDuPont
         } catch (InvalidArgumentException) {
             return ResultatDEnvoi::indisponible('numero_invalide');
         }
+        $reference = SuiviDesSms::reference();
         $resultat = $this->pilote->send($telephone, mb_strimwidth($texte, 0, self::TEXTE_MAX, '…'), [
             'agency_id' => $contexte['agency_id'] ?? null,
             'event_type' => 'message_received',
+            SuiviDesSms::CLE => $reference,
         ])[$telephone] ?? null;
+        if ($resultat?->status === SmsResult::STATUS_DEFERRED_TO_FALLBACK && $resultat->failureReason === SmsResult::REASON_QUIET_HOURS) {
+            // TCK-3109 — les heures calmes (ARTP) : le routeur le fera partir à leur fin, sous cette référence.
+            return new ResultatDEnvoi(ResultatDEnvoi::PROGRAMME, $reference, 'sms');
+        }
 
+        return self::resultat($resultat);
+    }
+
+    /** Ce que le routeur a rendu d'un envoi tenté, en forme neutre. */
+    public static function resultat(?SmsResult $resultat): ResultatDEnvoi
+    {
         return match (true) {
             $resultat === null => new ResultatDEnvoi(ResultatDEnvoi::ECHEC, forme: 'sms', motif: 'sms_no_result'),
-            $resultat->isTerminalSuccess() => new ResultatDEnvoi(ResultatDEnvoi::ENVOYE, $resultat->providerMessageId, 'sms'),
-            // Les heures calmes (ARTP) : le routeur le programme à leur fin ; il partira, sans identifiant encore.
-            $resultat->status === SmsResult::STATUS_DEFERRED_TO_FALLBACK => new ResultatDEnvoi(ResultatDEnvoi::ENVOYE, null, 'sms', motif: (string) $resultat->failureReason),
+            $resultat->isTerminalSuccess() => new ResultatDEnvoi(ResultatDEnvoi::ENVOYE, $resultat->providerMessageId, 'sms', fournisseur: $resultat->provider),
             default => new ResultatDEnvoi(ResultatDEnvoi::ECHEC, forme: 'sms', ambigu: $resultat->ambiguous, motif: $resultat->failureReason),
         };
     }

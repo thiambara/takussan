@@ -83,9 +83,9 @@ class NotifyNewMessageJob implements ShouldQueue
         $senderName = $sender?->nameWithoutContact();
 
         // TCK-2981 (ADR-0132 § 4) — le pont : un relais par destinataire joint (ou en attente d'accord), en file ; la
-        // garde de ce qui part est dans le job. Un joint ne reçoit plus `message.received` sur WhatsApp ni SMS.
+        // garde de ce qui part est dans le job (TCK-3111 : une pièce ne part pas, elle s'y signale). Un joint ne reçoit plus `message.received` sur WhatsApp ni SMS.
         $joints = app(JointsParLePont::class);
-        $relayable = RelayerMessageAuPont::relayable($message);
+        $relayable = RelayerMessageAuPont::relayable($message) || RelayerMessageAuPont::signalable($message);
         $parLePont = [];
         foreach ($recipients as $recipient) {
             $etat = $joints->etat($message->conversation, (int) $recipient->id);

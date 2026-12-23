@@ -16,7 +16,8 @@ use Illuminate\Http\Request;
  *
  * TCK-2981 — l'envoi : `envoyerTexte()`, `envoyerGabarit()`, un {@see ResultatDEnvoi} neutre. `$contexte` :
  * `agency_id` (?int, l'intégration à consommer), `bouton_reponse` (?string, la charge utile d'un bouton de réponse —
- * capacité « boutons »), `bouton_url` (?string, TCK-2982).
+ * capacité « boutons »), `bouton_url` (?string, TCK-2982), `langue` (?string, celle du destinataire : le libellé d'un
+ * bouton, TCK-3113).
  */
 interface CanalDuPont
 {
@@ -31,7 +32,7 @@ interface CanalDuPont
     /**
      * Un texte libre (dans la fenêtre du canal, s'il en a une : c'est à l'appelant de la lire).
      *
-     * @param  array{agency_id?: ?int, bouton_reponse?: ?string, bouton_url?: ?string}  $contexte
+     * @param  array{agency_id?: ?int, bouton_reponse?: ?string, bouton_url?: ?string, langue?: ?string}  $contexte
      */
     public function envoyerTexte(string $destinataire, string $texte, array $contexte = []): ResultatDEnvoi;
 
@@ -40,7 +41,7 @@ interface CanalDuPont
      * capacité « gabarits ».
      *
      * @param  list<string>  $variables  les variables du corps, dans l'ordre
-     * @param  array{agency_id?: ?int, bouton_reponse?: ?string, bouton_url?: ?string}  $contexte
+     * @param  array{agency_id?: ?int, bouton_reponse?: ?string, bouton_url?: ?string, langue?: ?string}  $contexte
      */
     public function envoyerGabarit(string $destinataire, string $evenement, string $langue, array $variables, array $contexte = []): ResultatDEnvoi;
 

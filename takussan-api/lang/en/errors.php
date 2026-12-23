@@ -1145,6 +1145,9 @@ return [
         'already_joined' => 'This person is already reached in this conversation.',
         'customer_not_in_room' => "This record does not belong to this conversation's lease.",
         'numero_deja_a_un_compte' => 'This number already belongs to another account.',
+        'invitation_refused' => 'The invitation could not be sent. Please try again.',
+        'invitation_uncertain' => "We don't know whether the invitation was sent. Wait a few minutes before sending it again.",
+        'invitation_unavailable' => 'WhatsApp invitations are not available yet.',
     ],
     // TCK-2982 (ADR-0132 § 5) — le lien d'action signé.
     'action_link' => [

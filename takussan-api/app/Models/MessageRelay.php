@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *   `digest` (TCK-2985) ;
  * - `provider_message_id` : l'identifiant chez le fournisseur, unique par canal (index partiel) : la clé
  *   d'idempotence du webhook et la cible de `context.id` ;
+ * - `provider` : le fournisseur qui a pris un SMS (TCK-3109) ; nul sur un canal qui est son propre fournisseur ;
  * - `phone` : E.164, effacé après 90 jours (`pont:effacer-numeros`). **Rendu par aucune ressource.**
  *
  * Écrit par le pont seul ; aucune route ne le crée ni ne le lit dans ce ticket.
@@ -52,6 +53,12 @@ class MessageRelay extends AbstractModel
     /** Une invitation acceptée par le bouton (ou un accord déjà donné ailleurs : joint d'emblée). */
     public const STATUS_ACCEPTE = 'accepte';
 
+    /** TCK-3109 — un SMS retenu par les heures calmes : il part à leur fin, et prend alors son état réel. */
+    public const STATUS_PROGRAMME = 'programme';
+
+    /** TCK-3111 — une pièce du personnel vers une personne jointe : jamais envoyée, visible dans Takussan seulement. */
+    public const STATUS_NON_RELAYE = 'non_relaye';
+
     /** Rien n'a pu partir (aucun canal disponible). */
     public const STATUS_NON_ENVOYE = 'non_envoye';
 
@@ -60,7 +67,7 @@ class MessageRelay extends AbstractModel
     protected $fillable = [
         'purpose', 'direction', 'message_id', 'conversation_id', 'agency_id', 'user_id', 'customer_id',
         'property_contact_lead_id', 'channel', 'form', 'template', 'phone', 'business_number_id',
-        'provider_message_id', 'status', 'failure_reason', 'sent_at', 'delivered_at', 'read_at', 'failed_at',
+        'provider', 'provider_message_id', 'status', 'failure_reason', 'sent_at', 'delivered_at', 'read_at', 'failed_at',
     ];
 
     protected $hidden = ['phone'];

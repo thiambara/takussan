@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 /**
- * TCK-2981 (ADR-0132 § 3) — l'accord, lu par {@see PontEntrant} : la réponse au bouton « Accepter les messages » d'une
+ * TCK-2981 (ADR-0132 § 3) — l'accord, lu par {@see PontEntrant} : la réponse au bouton « Accepter » d'une
  * invitation, venue DU NUMÉRO INVITÉ et sur le canal de l'invitation, pose l'accord (`pont_invitation`, le compte
  * invité), marque acceptées l'invitation et les autres encore sans réponse de ce compte à ce numéro (TCK-3101), écrit
  * l'avis `pont.accord` (équipe seule) dans chacun de leurs fils et vide la file d'attente d'accord de ce destinataire,

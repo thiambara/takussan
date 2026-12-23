@@ -226,6 +226,33 @@ class EmissionDesLiensTest extends ApiTestCase
         $this->assertCount(1, $this->relaisDeLiens());
     }
 
+    /** TCK-3107 (ADR-0132 § 4, § 5) — écrire par le canal joint la personne : le geste attendu part à ce passage, une fois. */
+    public function test_qui_rejoint_le_fil_en_ecrivant_par_le_canal_recoit_le_lien_une_fois(): void
+    {
+        $this->bailleur->forceFill(['phone' => self::TEL_BAILLEUR, 'phone_verified_at' => now()])->save();
+        app(EvenementsDuFil::class)->ecrire($this->fil, $this->visite(), 'visit.rescheduled', ['scheduled_at' => null], [$this->bailleur]);
+        $this->assertSame(0, ActionLink::query()->count(), 'pas encore jointe : rien');
+
+        $this->ecrireParLeCanal('faux-in-1');
+
+        $lien = ActionLink::query()->sole();
+        $this->assertSame([$this->bailleur->id, 'property_visit.confirm'], [$lien->user_id, $lien->gesture]);
+        $this->assertCount(1, $this->relaisDeLiens());
+
+        // Déjà jointe : ni second lien, ni passage (le lien révoqué par ailleurs n'est pas réémis par un simple message).
+        $lien->forceFill(['revoked_at' => now()])->save();
+        $this->ecrireParLeCanal('faux-in-2');
+        $this->assertSame(1, ActionLink::query()->count());
+    }
+
+    private function ecrireParLeCanal(string $id): void
+    {
+        $this->withHeaders(['X-Faux-Signature' => 'ok'])->postJson('/api/webhooks/messagerie/faux/'.FauxCanal::JETON, [
+            'messages' => [['de' => self::TEL_BAILLEUR, 'vers' => 'FAUX-A', 'id' => $id, 'texte' => 'Bonjour.']],
+        ])->assertOk();
+        $this->assertDatabaseHas('message_relays', ['provider_message_id' => $id, 'conversation_id' => $this->fil->id]);
+    }
+
     public function test_a_l_accord_un_geste_deja_fait_n_emet_pas_de_lien(): void
     {
         [$mr, $prestataire] = $this->interventionAssignee();

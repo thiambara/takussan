@@ -7,14 +7,17 @@ use App\Models\Conversation;
 use App\Models\Message;
 use App\Models\MessageRelay;
 use App\Models\NotificationDeliveryAttempt;
+use App\Models\User;
 use App\Notifications\CodedNotification;
 use App\Services\Pont\EtatDAccord;
 use App\Services\Pont\JointsParLePont;
 use App\Services\Pont\ResultatDEnvoi;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -214,6 +217,30 @@ class RelaisSortantTest extends ApiTestCase
         $this->inviter()->assertStatus(422)->assertJsonPath('code', 'pont.already_joined');
     }
 
+    /** TCK-3105 — une invitation qui n'est pas partie n'est pas un succès : un code par cas, rien « en attente ». */
+    public function test_une_invitation_qui_n_est_pas_partie_rend_un_code_par_cas(): void
+    {
+        FauxCanal::$resultats['text'] = new ResultatDEnvoi(ResultatDEnvoi::ECHEC, forme: 'text', motif: 'refus');
+        $this->inviter()->assertStatus(422)->assertJsonPath('code', 'pont.invitation_refused');
+
+        FauxCanal::$resultats['text'] = new ResultatDEnvoi(ResultatDEnvoi::ECHEC, forme: 'text', ambigu: true, motif: 'delai');
+        $this->inviter()->assertStatus(422)->assertJsonPath('code', 'pont.invitation_uncertain');
+
+        // Fenêtre fermée, aucun gabarit approuvé : rien n'a été tenté.
+        FauxCanal::$resultats = [];
+        FauxCanal::$fenetre = false;
+        $this->inviter()->assertStatus(422)->assertJsonPath('code', 'pont.invitation_unavailable');
+
+        $this->assertSame(['echec', 'echec', 'non_envoye'], MessageRelay::query()->where('purpose', MessageRelay::PURPOSE_INVITATION)->orderBy('id')->pluck('status')->all());
+        $pont = $this->getJson('/api/conversations/'.$this->fil->id.'/context')->assertOk()->json('data.pont.'.$this->bailleur->id);
+        $this->assertFalse($pont['invitation_en_attente']);
+        $this->assertTrue($pont['invitable']);
+
+        FauxCanal::$fenetre = true;
+        $this->inviter()->assertCreated();
+        $this->assertTrue($this->getJson('/api/conversations/'.$this->fil->id.'/context')->json('data.pont.'.$this->bailleur->id.'.invitation_en_attente'));
+    }
+
     public function test_relays_et_numero_absents_des_reponses_du_fil(): void
     {
         $this->joindre();
@@ -257,6 +284,42 @@ class RelaisSortantTest extends ApiTestCase
     private function accuses(array $accuses): void
     {
         $this->withHeaders(['X-Faux-Signature' => 'ok'])->postJson('/api/webhooks/messagerie/faux/'.FauxCanal::JETON, ['accuses' => $accuses])->assertOk();
+    }
+
+    /** TCK-3111 — une pièce ne part pas : le personnel le lit, personne d'autre, et l'état du pont n'en change pas. */
+    public function test_une_piece_envoyee_a_une_personne_jointe_se_signale_au_personnel_seul(): void
+    {
+        Storage::fake(config('media-library.disk_name'));
+        $envoyer = function (User $auteur, array $extra = []): int {
+            Sanctum::actingAs($auteur);
+
+            return (int) $this->post('/api/conversations/'.$this->fil->id.'/messages', ['type' => 'image', 'file' => UploadedFile::fake()->image('fuite.jpg')] + $extra, ['Accept' => 'application/json'])->assertCreated()->json('data.id');
+        };
+        $relais = function (User $lecteur, int $id): mixed {
+            Sanctum::actingAs($lecteur);
+
+            return collect($this->getJson('/api/conversations/'.$this->fil->id.'/messages')->assertOk()->json('data'))->firstWhere('id', $id)['relays'] ?? null;
+        };
+
+        $avant = $envoyer($this->auteur);
+        $this->assertSame([], $relais($this->collegue, $avant), 'personne n’est joint : rien à dire');
+
+        $this->joindre();
+        $photo = $envoyer($this->auteur);
+        $this->assertSame([], FauxCanal::$envois);
+        $this->assertSame([['user_id' => $this->bailleur->id, 'channel' => 'faux', 'form' => null, 'status' => 'non_relaye']],
+            array_map(fn (array $r) => array_diff_key($r, ['at' => 1]), $relais($this->collegue, $photo)));
+        $this->assertNull($relais($this->locataire, $photo));
+        $this->assertNull(MessageRelay::query()->where('message_id', $photo)->sole()->phone);
+
+        // Une note d'équipe et la pièce d'un client : rien.
+        $this->assertSame([], $relais($this->collegue, $envoyer($this->auteur, ['visibility' => 'team'])));
+        $this->assertSame([], $relais($this->collegue, $envoyer($this->locataire)));
+
+        // Le canal d'un texte parti par SMS reste celui de la personne après une pièce, et la pièce le nomme.
+        FauxCanal::$fenetre = false;
+        $this->ecrireUnMessage('Secours.');
+        $this->assertSame('sms', $relais($this->collegue, $envoyer($this->auteur))[0]['channel']);
     }
 
     public function test_les_accuses_font_avancer_le_relais_sans_jamais_reculer(): void

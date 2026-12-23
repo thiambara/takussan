@@ -29,9 +29,10 @@ final class AccusesDuPont
 
     /**
      * @param  list<AccuseEntrant>  $accuses
+     * @param  string|null  $fournisseur  TCK-3109 — le fournisseur derrière le canal (SMS) : son identifiant ne vaut que chez lui
      * @return int le nombre de relais mis à jour
      */
-    public function appliquer(CanalDuPont $canal, array $accuses): int
+    public function appliquer(CanalDuPont $canal, array $accuses, ?string $fournisseur = null): int
     {
         $appliques = 0;
         foreach ($accuses as $accuse) {
@@ -39,7 +40,7 @@ final class AccusesDuPont
             if ($statut === null || $accuse->identifiant === '') {
                 continue;
             }
-            $appliques += DB::transaction(fn (): bool => $this->appliquerUn($canal, $accuse, $statut)) ? 1 : 0;
+            $appliques += DB::transaction(fn (): bool => $this->appliquerUn($canal, $accuse, $statut, $fournisseur)) ? 1 : 0;
         }
 
         return $appliques;
@@ -49,10 +50,12 @@ final class AccusesDuPont
      * Le relais se lit SOUS VERROU : l'accusé d'une invitation et la réponse à son bouton sont deux webhooks, qui
      * peuvent se croiser ; un statut lu avant l'accord et écrit après l'effacerait (TCK-3097).
      */
-    private function appliquerUn(CanalDuPont $canal, AccuseEntrant $accuse, string $statut): bool
+    private function appliquerUn(CanalDuPont $canal, AccuseEntrant $accuse, string $statut, ?string $fournisseur): bool
     {
         $relais = MessageRelay::query()->where('channel', $canal->nom())->where('provider_message_id', $accuse->identifiant)
-            ->where('direction', MessageRelay::DIRECTION_OUT)->lockForUpdate()->first();
+            ->where('direction', MessageRelay::DIRECTION_OUT)
+            ->when($fournisseur !== null, fn ($q) => $q->where('provider', $fournisseur))
+            ->lockForUpdate()->first();
         if ($relais === null) {
             return false;
         }
