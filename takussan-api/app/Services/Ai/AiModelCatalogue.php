@@ -25,6 +25,26 @@ final class AiModelCatalogue
         return $this->row($provider, $model)?->prices() ?? config('ai.pricing')[$provider][$model] ?? null;
     }
 
+    /**
+     * P274.06 (ADR-0085, amendement du 2026-12-23) — de chaque chaîne, les modèles sans tarif : réglés dans la console, puis
+     * sortis de la configuration. Ils restent appelés, à un coût nul que le budget ne voit pas. Une requête pour toutes.
+     *
+     * @template TKey of array-key
+     *
+     * @param  array<TKey, list<ModelLink>>  $chains
+     * @return array<TKey, list<array{provider: string, model: string}>>
+     */
+    public function unpricedIn(array $chains): array
+    {
+        $rows = AiModel::query()->get(['provider', 'model'])->mapWithKeys(fn (AiModel $row): array => [$row->provider.'/'.$row->model => true]);
+        $unpriced = fn (ModelLink $link): bool => ! isset($rows[$link->provider.'/'.$link->model]) && ! isset(config('ai.pricing')[$link->provider][$link->model]);
+
+        return array_map(fn (array $chain): array => array_values(array_map(
+            fn (ModelLink $link): array => ['provider' => $link->provider, 'model' => $link->model],
+            array_filter($chain, $unpriced),
+        )), $chains);
+    }
+
     /** Le tarif que la configuration déclare, chez un fournisseur déclaré : ce à quoi une ligne peut revenir. */
     public function configuredPriceOf(string $provider, string $model): ?array
     {

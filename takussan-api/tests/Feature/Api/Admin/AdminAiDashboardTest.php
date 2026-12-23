@@ -72,13 +72,14 @@ class AdminAiDashboardTest extends TestCase
         $this->installerSocleDEssai();
         $this->actingAsRole('super_admin');
         $this->ligne('success', '0', ['warning' => AiGateway::WARNING_USAGE_MISSING]);
-        $this->ligne('success', '0', ['warning' => 'model_unpriced']);
+        $this->ligne('success', '0', ['warning' => AiGateway::WARNING_MODEL_UNPRICED]);
 
         $jour = $this->getJson('/api/admin/ai/dashboard?'.http_build_query([
             'from' => now()->toDateString(), 'to' => now()->toDateString(),
         ]))->assertOk()->json('data.days.0');
 
-        $this->assertEquals([2, 1], [$jour['calls'], $jour['provider_rejections']]);
+        // P274.06 — un modèle sans tarif se compte à part : ce n'est pas un défaut du fournisseur.
+        $this->assertEquals([2, 1, 1], [$jour['calls'], $jour['provider_rejections'], $jour['unpriced_calls']]);
     }
 
     public function test_acceptance_follows_the_selected_period_on_both_ends(): void

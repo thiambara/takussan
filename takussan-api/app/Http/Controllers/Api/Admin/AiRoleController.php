@@ -8,6 +8,7 @@ use App\Models\AiEvaluationRun;
 use App\Models\AiRoleAssignment;
 use App\Models\Enums\AiModelRole;
 use App\Services\Ai\AiLinkTimeouts;
+use App\Services\Ai\AiModelCatalogue;
 use App\Services\Ai\AiProviderCatalogue;
 use App\Services\Ai\ModelLink;
 use App\Services\Ai\ModelResolver;
@@ -21,17 +22,25 @@ class AiRoleController extends Controller
         private readonly ModelResolver $resolver,
         private readonly AiProviderCatalogue $providers,
         private readonly AiLinkTimeouts $timeouts,
+        private readonly AiModelCatalogue $models,
     ) {}
 
     public function index(): JsonResponse
     {
         $stored = AiRoleAssignment::query()->get()->keyBy(fn (AiRoleAssignment $a): string => $a->role->value);
+        $chains = [];
+        foreach (AiModelRole::cases() as $role) {
+            $chains[$role->value] = $this->resolver->chainForRole($role);
+        }
+        $unpriced = $this->models->unpricedIn($chains);
 
         return $this->json(['data' => [
             'roles' => array_map(fn (AiModelRole $role): array => [
                 'role' => $role->value,
                 'source' => isset($stored[$role->value]) ? 'database' : 'config',
-                'chain' => $this->links($this->resolver->chainForRole($role)),
+                'chain' => $this->links($chains[$role->value]),
+                // P274.06 — appelés quand même, mais leur coût n'entre pas dans le plafond.
+                'unpriced' => $unpriced[$role->value],
                 // P274.03 — le délai de chaque maillon, pour une chaîne de un à cinq maillons joués.
                 'link_timeouts_seconds' => $this->timeouts->forRole($role),
                 'updated_at' => $this->instant(($stored[$role->value] ?? null)?->updated_at),

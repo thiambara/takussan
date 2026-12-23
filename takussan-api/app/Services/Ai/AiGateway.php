@@ -61,6 +61,9 @@ final class AiGateway
     /** `ai_calls.warning` d'une réponse sans décompte de jetons : son coût vaut zéro, et le budget n'en sait rien (TCK-2450). */
     public const WARNING_USAGE_MISSING = 'usage_missing';
 
+    /** `ai_calls.warning` d'une réponse dont le modèle n'a pas de tarif : son coût vaut zéro, et le budget n'en sait rien (P274.06). */
+    public const WARNING_MODEL_UNPRICED = 'model_unpriced';
+
     /** Les refus qui ne disent rien du maillon suivant. 401 et 403 restent dehors : une clé refusée doit se voir. */
     private const REJECTIONS_THAT_FAIL_OVER = [400, 404, 408, 413, 422, 500];
 
@@ -254,7 +257,7 @@ final class AiGateway
     {
         return match (true) {
             $usage->inputTokens === 0 && $usage->outputTokens === 0 => self::WARNING_USAGE_MISSING,
-            $cost === null => 'model_unpriced',
+            $cost === null => self::WARNING_MODEL_UNPRICED,
             default => null,
         };
     }

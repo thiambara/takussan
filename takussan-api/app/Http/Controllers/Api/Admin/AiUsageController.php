@@ -8,6 +8,7 @@ use App\Models\AiEvaluationRun;
 use App\Models\AiUsageSetting;
 use App\Models\Enums\AiModelRole;
 use App\Services\Ai\AiBudget;
+use App\Services\Ai\AiModelCatalogue;
 use App\Services\Ai\AiMoney;
 use App\Services\Ai\AiProviderCatalogue;
 use App\Services\Ai\AiUsage;
@@ -26,13 +27,16 @@ class AiUsageController extends Controller
         private readonly ModelResolver $resolver,
         private readonly AiBudget $budget,
         private readonly AiProviderCatalogue $providers,
+        private readonly AiModelCatalogue $models,
     ) {}
 
     public function index(): JsonResponse
     {
         $settings = AiUsageSetting::query()->get()->keyBy('usage_key');
+        $chains = array_map(fn (AiUsage $usage): array => $this->resolver->chainFor($usage, $settings[$usage->key()] ?? null), $this->registry->all());
+        $unpriced = $this->models->unpricedIn($chains);
 
-        return $this->json(['meta' => ['usd_to_xof' => (string) config('ai.usd_to_xof')], 'data' => array_values(array_map(function (AiUsage $usage) use ($settings): array {
+        return $this->json(['meta' => ['usd_to_xof' => (string) config('ai.usd_to_xof')], 'data' => array_values(array_map(function (AiUsage $usage) use ($settings, $chains, $unpriced): array {
             $setting = $settings[$usage->key()] ?? null;
 
             return [
@@ -46,7 +50,9 @@ class AiUsageController extends Controller
                 'daily_budget_usd' => $this->amount($setting?->daily_budget_usd ?? $usage->dailyBudgetUsd()),
                 'default_daily_budget_usd' => $this->amount($usage->dailyBudgetUsd()),
                 'spent_today_usd' => $this->budget->spentToday($usage->key()),
-                'chain' => array_map(fn (ModelLink $link): array => $link->toArray(), $this->resolver->chainFor($usage, $setting)),
+                'chain' => array_map(fn (ModelLink $link): array => $link->toArray(), $chains[$usage->key()]),
+                // P274.06 — les modèles de cette chaîne qui n'ont pas de tarif : leur coût n'entre pas dans le plafond.
+                'unpriced' => $unpriced[$usage->key()],
             ];
         }, $this->registry->all()))]);
     }

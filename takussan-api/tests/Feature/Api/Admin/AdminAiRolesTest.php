@@ -37,6 +37,21 @@ class AdminAiRolesTest extends TestCase
         $this->assertSame(['modele-a', 'modele-b'], $this->getJson('/api/admin/ai/roles')->json('data.providers.0.models'));
     }
 
+    /** P274.06 — un modèle réglé dans la console, dont la configuration a perdu le tarif : signalé, jamais coupé. */
+    public function test_a_model_without_a_price_is_flagged_on_its_role(): void
+    {
+        $this->actingAsRole('super_admin');
+        AiRoleAssignment::query()->create(['role' => 'extraction', 'chain' => [['provider' => 'anthropic', 'model' => 'modele-a'], ['provider' => 'anthropic', 'model' => 'modele-perdu']]]);
+        AiModel::factory()->create(['model' => 'modele-retire', 'active' => false]);
+        AiRoleAssignment::query()->create(['role' => 'redaction', 'chain' => [['provider' => 'anthropic', 'model' => 'modele-retire']]]);
+
+        $roles = collect($this->getJson('/api/admin/ai/roles')->assertOk()->json('data.roles'))->pluck('unpriced', 'role');
+
+        $this->assertSame([['provider' => 'anthropic', 'model' => 'modele-perdu']], $roles['extraction']);
+        // Retiré n'est pas sans tarif : ses appels se comptent encore.
+        $this->assertSame([], $roles['redaction']);
+    }
+
     /** P274.03 — le délai d'un maillon, de un à cinq : celui des vraies classes, au plus court des usages du rôle. */
     public function test_each_role_gives_the_time_left_to_each_link(): void
     {

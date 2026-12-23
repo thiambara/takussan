@@ -19,6 +19,7 @@ use Illuminate\Http\JsonResponse;
  * évaluations. `calls` compte les appels servis (réponse ou cache) ; refus, bascules et erreurs ont
  * leur colonne. `provider_rejections` compte les défauts d'un fournisseur que rien d'autre ne montre : les maillons
  * refusés que le secours a effacés (TCK-2449), et les réponses sans décompte de jetons, comptées à zéro (TCK-2450).
+ * `unpriced_calls` (P274.06) compte à part les réponses d'un modèle sans tarif : le fournisseur n'y est pour rien.
  */
 class AiDashboardController extends Controller
 {
@@ -38,7 +39,8 @@ class AiDashboardController extends Controller
                 count(*) filter (where outcome = 'refused') as refusals,
                 count(*) filter (where outcome = 'failed_over') as failovers,
                 count(*) filter (where outcome = 'cache_hit') as cache_hits,
-                count(*) filter (where warning in (?, ?)) as provider_rejections", [AiGateway::WARNING_PROVIDER_REJECTED, AiGateway::WARNING_USAGE_MISSING])
+                count(*) filter (where warning in (?, ?)) as provider_rejections,
+                count(*) filter (where warning = ?) as unpriced_calls", [AiGateway::WARNING_PROVIDER_REJECTED, AiGateway::WARNING_USAGE_MISSING, AiGateway::WARNING_MODEL_UNPRICED])
             ->groupByRaw('usage_key, date(created_at)')
             ->orderByRaw('date(created_at), usage_key')
             ->get()
@@ -53,6 +55,7 @@ class AiDashboardController extends Controller
                 'failovers' => (int) $row->failovers,
                 'cache_hits' => (int) $row->cache_hits,
                 'provider_rejections' => (int) $row->provider_rejections,
+                'unpriced_calls' => (int) $row->unpriced_calls,
             ])->all();
 
         $baselines = [];

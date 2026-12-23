@@ -71,6 +71,20 @@ class AdminAiUsagesTest extends TestCase
         $this->assertSame('250', AiUsageSetting::query()->sole()->daily_budget_usd);
     }
 
+    /** P274.06 — un modèle forcé sans tarif se signale sur son usage ; la passerelle continue de l'appeler. */
+    public function test_a_forced_model_without_a_price_is_flagged_and_still_called(): void
+    {
+        $operateur = $this->actingAsRole('super_admin');
+        AgentDEssai::fake(fn () => ['titre' => 'Villa', 'prix' => 100]);
+        $lire = fn (): array => collect($this->getJson('/api/admin/ai/usages')->assertOk()->json('data'))->firstWhere('key', UsageDEssai::KEY)['unpriced'];
+        $this->assertSame([], $lire());
+
+        AiUsageSetting::query()->create(['usage_key' => UsageDEssai::KEY, 'enabled' => true, 'forced_provider' => 'anthropic', 'forced_model' => 'modele-perdu']);
+
+        $this->assertSame([['provider' => 'anthropic', 'model' => 'modele-perdu']], $lire());
+        $this->assertSame('modele-perdu', app(AiGateway::class)->run(new AiRequest(UsageDEssai::KEY, 'x', actor: $operateur))->call->model);
+    }
+
     /** P274.04 — forcer un modèle évalué sous la référence exige le motif que demande déjà son affectation au rôle. */
     public function test_forcing_a_model_under_the_baseline_demands_a_journaled_reason(): void
     {
