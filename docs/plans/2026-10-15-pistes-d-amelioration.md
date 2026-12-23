@@ -5914,7 +5914,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Sous l'espace d'une autre agence, un admin supprime, dépublie ou transfère un bien dont la fiche lui est refusée, et lit une pièce d'identité en clair
 - Réf : P273.05
-- Statut : validé — ces gestes exigent l'espace ouvert de l'agence de l'objet, comme `isStaffOf` : dépublier, changer le titulaire et supprimer un bien, relancer et révoquer une invitation, changer un taux de commission, lire en clair le numéro de pièce d'un client, d'un garant ou d'une réservation ; super-admin inchangé ; tests : compte à deux agences, chaque geste 403 sous l'espace B et accepté sous A ; spec : ADR-0031 § 1 et ADR-0070 § 5, amendée par la session
+- Statut : fait · TCK-3327
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Policies/PropertyPolicy.php:171-224`, `takussan-api/app/Policies/PropertyPolicy.php:308-311`, `takussan-api/app/Policies/InvitationPolicy.php:73-90`, `takussan-api/app/Policies/InvitationPolicy.php:125-135`, `takussan-api/app/Policies/CustomerPolicy.php:151-154`, `takussan-api/app/Policies/AgentProfilePolicy.php:71-76`
 - Constat :
@@ -5931,6 +5931,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : choisir une règle et l'écrire dans ADR-0031 : ces gestes exigent l'espace de l'agence de l'objet, comme `isStaffOf`, sauf exception nommée. Test : le compte à deux agences d'`ActeursDeLecture`, chaque geste refusé sous B et accepté sous A.
 - Mesure (2026-12-23, f4cd5cbfe, mesureur) : relu les policies citées ; test temporaire (retiré ; requêtes HTTP, base de test, charge 7 à 9 sur 8 cœurs), admin de A et agent de B, `X-Profile-Id` sur B → bien de A : fiche 403, `PATCH` 403, dépublication 200, titulaire 200, suppression 204 ; client : fiche 403, numéro de pièce 200 (step-up fait) ; invitation : fiche 403, relance 200, révocation 200 ; taux de commission 200. Les deux cas que le constat n'avait que lus sont joués : réservation et garant, fiche 403 et données sensibles 200. Le constat tient en entier. Les textes ne s'accordent pas : ADR-0031 § 1 définit le personnel par le profil actif, ADR-0070 § 5 accorde le numéro de pièce à un profil d'admin actif dans l'agence du sujet, sans condition d'espace. Classement : V2 et V6, le correctif refuserait des gestes à un compte qui en a le droit, et la règle est à écrire dans un ADR.
 - Mesure (2026-12-23, d6eaf3248, humain) : validé par le porteur le 2026-12-23 (« 1: ok »), décision 71 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; statut précédent : « retenu · à valider — V2, V6 : ces gestes suivent l'espace ouvert, ou les droits dans l'agence de l'objet ».
+- Mesure (2026-12-23, 4e5ea3597, implementeur) : test écrit avant correctif → sous l'espace B, les gestes sur un objet de A passent (200 ou 204) → après, les neuf gestes rendent 403 sous B et passent sous A ; ablation de la règle : 9 rouges ; ablation de la lecture des destinataires d'avis : 1 rouge ; 37 fichiers voisins joués, un rouge venu de P271.04, corrigé à part.
 
 ### Un membre qui tient « modifier les rôles » sans « attribuer un rôle » modifie un rôle qu'il ne peut ni lister ni ouvrir
 - Réf : P273.06
