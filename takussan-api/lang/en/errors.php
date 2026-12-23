@@ -260,6 +260,7 @@ return [
     'document' => [
         // TCK-2770 — the archive of a vault folder
         'archive_empty' => 'This folder holds no document to archive.',
+        'archive_no_readable_file' => 'None of the documents in this folder could be included. Please upload them again.',
         'archive_too_large' => 'This folder exceeds what an archive can hold (:max_files documents, :max_mb MB): download its documents one by one.',
         'archive_unavailable' => 'The documents of this folder cannot be downloaded as an archive.',
         'archive_render_busy' => 'The service that produces the documents is overloaded: try again in a minute.',
