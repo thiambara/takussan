@@ -18,6 +18,7 @@ use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
 use App\Models\User;
 use App\Services\Membership\MembershipCapabilityResolver;
+use App\Services\Model\DocumentShareLinkService;
 use App\Services\Property\BailleurDuBien;
 use App\Support\ImpersonationContext;
 use Illuminate\Database\Eloquent\Builder;
@@ -121,8 +122,28 @@ class DocumentPolicy extends BasePolicy
      */
     public function share(User $user, Model $model): bool
     {
+        // TCK-3202 (P260.04) — un lien vers un document au porteur supprimé ne vaut rien
+        // ({@see DocumentShareLinkService::validate()}) : personne n'en crée.
+        return $model instanceof Document
+            && $model->documentable !== null
+            && $this->manageShareLinks($user, $model);
+    }
+
+    /**
+     * TCK-3202 (P260.04) — lister et révoquer les liens d'un document : la règle de {@see self::share()}, qui
+     * vaut encore quand le porteur est supprimé, lu alors corbeille comprise. Seules restent la branche du
+     * téléverseur et celle du personnel de l'agence : celle du titulaire du porteur ne survit pas à sa suppression.
+     */
+    public function manageShareLinks(User $user, Model $model): bool
+    {
         if (! $model instanceof Document) {
             return false;
+        }
+
+        $supprime = $model->documentable === null;
+        if ($supprime) {
+            // Sur une copie : la relation du document jugé reste celle que lisent les autres règles.
+            $model = (clone $model)->setRelation('documentable', $model->documentable()->withTrashed()->getResults());
         }
 
         $porteur = $model->documentable;
@@ -137,7 +158,7 @@ class DocumentPolicy extends BasePolicy
         return $user->agitEnConsole()
             || ($this->landlordWrites($user, $model->uploaded_by, $agencyId)
                 && $this->televerseurGarde($user, $model, writing: true))
-            || ($porteur && isset($porteur->user_id) && $this->titulairePartage($user, $porteur, $agencyId))
+            || (! $supprime && $porteur && isset($porteur->user_id) && $this->titulairePartage($user, $porteur, $agencyId))
             // TCK-2909 — jamais une pièce KYC de profil (CNI, RIB, NINEA) par la branche du personnel :
             // elle publiait un lien public vers la pièce d'identité d'un bailleur, que `view` lui refuse.
             || (! $model->isProfilePiece() && $porteur && isset($porteur->agency_id) && $this->isStaffOf($user, $porteur->agency_id));
@@ -180,12 +201,13 @@ class DocumentPolicy extends BasePolicy
     }
 
     /**
-     * TCK-1144 (P82.03), puis TCK-2729 5a — révoquer un lien : la règle de sa création (`share`), ou,
+     * TCK-1144 (P82.03), puis TCK-2729 5a — révoquer un lien : la règle de sa création, porteur supprimé
+     * compris ({@see self::manageShareLinks()}), ou,
      * pour le bailleur bloqué, un lien qu'il a lui-même créé ({@see self::manageOwnShareLinks()}).
      */
     public function revokeShareLink(User $user, Model $model, DocumentShareLink $link): bool
     {
-        return $this->share($user, $model)
+        return $this->manageShareLinks($user, $model)
             || ($link->created_by_id !== null
                 && (int) $link->created_by_id === (int) $user->id
                 && $this->manageOwnShareLinks($user, $model));
