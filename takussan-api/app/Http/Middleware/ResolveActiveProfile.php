@@ -2,9 +2,11 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use App\Services\Admin\ImpersonationService;
 use App\Services\Profiles\ActiveProfileResolver;
 use App\Services\Profiles\DernierEspaceRetenu;
+use App\Support\Security\GestesDeLaPersonne;
 use Closure;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\Request;
@@ -46,20 +48,13 @@ use Symfony\Component\HttpFoundation\Response;
 class ResolveActiveProfile
 {
     /**
-     * TCK-3208 — les écritures qui n'écrivent pas dans l'agence du profil actif : un indice perdu y reste muet. S'y
-     * ajoute toute route sans `auth:sanctum` ({@see self::ecritDansUneAgence()}).
+     * TCK-3208 — ce qui n'écrit pas dans l'agence du profil actif sans être un geste de la personne
+     * ({@see GestesDeLaPersonne}, la liste partagée avec le verrou d'une agence suspendue, TCK-3314) :
      *
      *  - `api/broadcasting/auth` autorise un canal et n'écrit rien ;
-     *  - `api/admin/*` est la console, qui ne se juge jamais sur le profil actif (ADR-0144) ;
-     *  - les parcours d'accueil ouvrent ou terminent un AUTRE espace que celui de l'indice : les refuser fermerait
-     *    la porte à qui vient de quitter son agence.
+     *  - `api/admin/*` est la console, qui ne se juge jamais sur le profil actif (ADR-0144).
      */
-    private const SANS_AGENCE = [
-        'api/auth/*', 'api/me', 'api/me/*', 'api/public/*',
-        'api/broadcasting/auth',
-        'api/admin/*',
-        'api/host/individual/*', 'api/*/onboard/complete',
-    ];
+    private const SANS_AGENCE = ['api/broadcasting/auth', 'api/admin/*'];
 
     public function __construct(
         private readonly ActiveProfileResolver $resolver,
@@ -123,7 +118,7 @@ class ResolveActiveProfile
                 return $next($request);
             }
             abort_code_if(
-                $this->ecritDansUneAgence($request) && $this->resolver->aCesseDEtreActif($hint, $user),
+                $this->ecritDansUneAgence($request, $user) && $this->resolver->aCesseDEtreActif($hint, $user),
                 409,
                 'profile.no_longer_active',
             );
@@ -190,11 +185,12 @@ class ResolveActiveProfile
         return $next($request);
     }
 
-    private function ecritDansUneAgence(Request $request): bool
+    private function ecritDansUneAgence(Request $request, User $user): bool
     {
         return ! $request->isMethodSafe()
             && ! $request->is(...self::SANS_AGENCE)
-            && in_array('auth:sanctum', $request->route()?->gatherMiddleware() ?? [], true);
+            && ! GestesDeLaPersonne::passeToujours($request)
+            && ! GestesDeLaPersonne::aTitrePersonnel($request, $user);
     }
 
     private function sousImpersonation($user): bool
