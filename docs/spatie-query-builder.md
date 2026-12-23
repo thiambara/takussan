@@ -502,6 +502,13 @@ fois) — la tuile « Reversements en attente » (TCK-2720).
 `overdue.never_reminded_count` : les impayés sans aucune relance, notée (`lease_payment_reminders`) ni
 automatique (`metadata.reminder_*_sent_at`) (TCK-2658).
 
+**Un total par devise, jamais une somme de deux** (P258.03, TCK-3192). Chaque montant de `finance/summary`, de
+`finance/aging` et de `meta.totals` de `payments/history` est dans `currency`, la devise de l'agence (pour un lecteur
+sans agence : la plus fréquente de sa sélection). Si une autre devise porte un montant, `other_currencies: [{currency,
+…les mêmes montants}]` suit au même niveau, sans conversion ; sinon la clé est absente. Les `count` portent sur toutes
+les devises. `deposits_held` de la synthèse étant un nombre, ses autres devises sont dans
+`deposits_held_other_currencies` (toujours présent).
+
 ### Relances d'une échéance — `GET|POST /api/lease-payments/{payment}/reminders`
 
 Personnel de l'agence du bail seulement (`LeasePaymentPolicy::remind`). `POST {channel: whatsapp|call,
