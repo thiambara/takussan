@@ -41,8 +41,10 @@ function useEvaluationComplete() {
   });
   const run = query.data?.data ?? null;
   const enCours = run !== null && ['queued', 'running'].includes(run.status);
-  const rapports = run?.status === 'done' && run.report ? Object.entries(run.report.usages) : [];
-  const nonEvalues = run?.status === 'done' ? (run.report?.not_evaluated ?? []) : [];
+  // P274.02 — un passage échoué garde le rapport des usages joués : il s'affiche sous le message d'échec.
+  const fini = run?.status === 'done' || run?.status === 'failed';
+  const rapports = fini && run.report ? Object.entries(run.report.usages) : [];
+  const nonEvalues = fini ? (run.report?.not_evaluated ?? []) : [];
   return { query, run, enCours, rapports, nonEvalues };
 }
 
@@ -90,7 +92,7 @@ export function LancerLEvaluationComplete() {
             <DialogTitle>{t('confirmTitle')}</DialogTitle>
             <DialogDescription>
               {t('description')}{' '}
-              {rapports.length > 0
+              {run?.status === 'done' && rapports.length > 0
                 ? t('confirmWithCost', { cost: libelleMontantIa(run?.total_cost_usd ?? '0', run?.usd_to_xof) })
                 : t('confirmNoCost')}
             </DialogDescription>
@@ -125,7 +127,7 @@ export function DerniereEvaluationComplete() {
     { id: 'baseline', header: t('columns.baseline'), align: 'end', cell: ([, r]) => <span className="tabular-nums">{r?.baseline ? nombre(r.baseline.global) : '—'}</span> },
     { id: 'cases', header: t('columns.cases'), align: 'end', cell: ([, r]) => <span className="tabular-nums">{r?.cases ?? '—'}</span> },
     { id: 'failures', header: t('columns.failures'), align: 'end', cell: ([, r]) => <span className="tabular-nums">{r?.failures ?? '—'}</span> },
-    { id: 'cost', header: t('columns.cost'), align: 'end', cell: ([, r]) => (r ? <MontantIa usd={r.cost_usd} taux={run?.usd_to_xof} /> : '—') },
+    { id: 'cost', header: t('columns.cost'), align: 'end', cell: ([key, r]) => <MontantIa usd={r?.cost_usd ?? nonEvalues.find((u) => u.usage === key)?.cost_usd ?? '0'} taux={run?.usd_to_xof} /> },
     {
       id: 'verdict',
       header: t('columns.verdict'),
@@ -146,7 +148,7 @@ export function DerniereEvaluationComplete() {
         <span>{tIa('derniere')}</span>
         <StatusBadge tone={TON_PAR_STATUT[run.status]} label={t(`status.${run.status}`)} />
         {run.created_at ? <span>{t('startedAt', { date: format.dateTime(new Date(run.created_at), { dateStyle: 'medium', timeStyle: 'short' }) })}</span> : null}
-        {rapports.length > 0 ? <span className="tabular-nums">{t('total', { cost: libelleMontantIa(run.total_cost_usd ?? '0', run.usd_to_xof) })}</span> : null}
+        {lignes.length > 0 ? <span className="tabular-nums">{t('total', { cost: libelleMontantIa(run.total_cost_usd ?? '0', run.usd_to_xof) })}</span> : null}
         {enEchec ? <span role="alert" className="text-destructive">{t('failed')}</span> : null}
       </div>
       {lignes.length > 0 ? (

@@ -1553,7 +1553,7 @@ export type AiEvalReport = {
   verdict?: AiEvalVerdict | null;
 };
 /** P274.01 — un usage sans score (coupé, ou en erreur) : ce n'est pas un verdict. */
-export type AiEvalSkipped = { usage: string; error_code: string };
+export type AiEvalSkipped = { usage: string; error_code: string; /** Payé avant l'interruption. */ cost_usd?: string };
 export type AiEvaluationRun = {
   id: number;
   /** TCK-2459 — `null` : l'évaluation complète, tous les usages sur leur chaîne en place. */
