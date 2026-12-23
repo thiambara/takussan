@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Policies\TaskPolicy;
 use App\Rules\PersonnelDeLAgence;
 use App\Services\Agency\AgentAvailability;
+use App\Services\Crm\GestesDeLaTache;
 use App\Services\Lecture\TachesLisibles;
 use App\Services\Media\PublicPhotoUrl;
 use App\Services\Media\WatermarkRequirement;
@@ -48,7 +49,13 @@ class TaskController extends Controller
 
         WatermarkRequirement::attach($paginator->getCollection()->map(fn (Task $t) => $t->taskable)->filter(fn ($p) => $p instanceof Property));
 
-        return $this->paginated($paginator, $paginator->getCollection()->map(fn (Task $t) => $this->format($t, $user))->values());
+        // P257.05 (ADR-0139 § 5) — une liste ne porte les gestes que demandés, jugés pour toute la page.
+        $gestes = in_array('abilities', array_map('trim', explode(',', ParametreUnique::chaine($request, 'include') ?? '')), true)
+            ? app(GestesDeLaTache::class)->pourLaPage($user, $paginator->getCollection()->map(fn (Task $t) => (int) $t->id)->values()->all())
+            : null;
+
+        return $this->paginated($paginator, $paginator->getCollection()
+            ->map(fn (Task $t) => $this->format($t, $user) + ($gestes === null ? [] : ['abilities' => $gestes[(int) $t->id]]))->values());
     }
 
     /**
@@ -99,7 +106,7 @@ class TaskController extends Controller
             'completed_at' => TaskStatus::from($status) === TaskStatus::Done ? now() : null,
         ]));
 
-        return $this->json(['data' => $this->format($task->load(['assignee', 'creator', 'taskable']), $user)], 201);
+        return $this->json(['data' => $this->fiche($task, $user)], 201);
     }
 
     /**
@@ -158,7 +165,7 @@ class TaskController extends Controller
     {
         $this->authorize('view', $task);
 
-        return $this->json(['data' => $this->format($task->load(['assignee', 'creator', 'taskable']), $request->user())]);
+        return $this->json(['data' => $this->fiche($task, $request->user())]);
     }
 
     public function update(UpdateTaskRequest $request, Task $task): JsonResponse
@@ -184,7 +191,7 @@ class TaskController extends Controller
 
         $task->fill($data)->save();
 
-        return $this->json(['data' => $this->format($task->refresh()->load(['assignee', 'creator', 'taskable']), $request->user())]);
+        return $this->json(['data' => $this->fiche($task->refresh(), $request->user())]);
     }
 
     public function destroy(Request $request, Task $task): JsonResponse
@@ -195,6 +202,13 @@ class TaskController extends Controller
         $task->delete();
 
         return $this->json(null, 204);
+    }
+
+    /** Une tâche seule : la fiche, et la réponse d'une création ou d'une modification, avec ses gestes. */
+    private function fiche(Task $task, User $viewer): array
+    {
+        return $this->format($task->load(['assignee', 'creator', 'taskable']), $viewer)
+            + ['abilities' => app(GestesDeLaTache::class)->pour($viewer, $task)];
     }
 
     private function format(Task $task, User $viewer): array

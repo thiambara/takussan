@@ -179,6 +179,67 @@ class AgentAbsenceTest extends ApiTestCase
     }
 
     /**
+     * P257.05 (TCK-3127, ADR-0035 § 3, ADR-0139) — la tâche dit ce que son lecteur peut en faire, sur la
+     * fiche comme dans la liste, et c'est le verdict du geste : le remplaçant modifie en période et ne
+     * supprime jamais ; hors période, il lit la tâche en équipe et n'y fait plus rien.
+     */
+    public function test_les_aptitudes_de_la_tache_suivent_le_remplacement(): void
+    {
+        $task = $this->taskOf($this->absent);
+        $this->declare($this->admin)->assertCreated();
+
+        $this->assertAptitudes($task, $this->substitute, update: true, delete: false, liste: '');
+        $this->assertAptitudes($task, $this->absent, update: true, delete: false, liste: '');
+        $this->assertAptitudes($task, $this->admin, update: true, delete: true, liste: '');
+
+        $this->travelTo(now()->addDays(6));
+        $this->assertAptitudes($task, $this->substitute, update: false, delete: false, liste: '&filter[team]=1');
+    }
+
+    private function assertAptitudes(Task $task, User $lecteur, bool $update, bool $delete, string $liste): void
+    {
+        $attendu = ['update' => $update, 'delete' => $delete];
+        $this->assertSame($attendu, $this->actingAsApi($lecteur)->apiGet("/api/tasks/{$task->id}")->assertOk()->json('data.abilities'), 'la fiche');
+        // Sans les colonnes dont le verdict dépend : une liste réduite ne doit pas le changer.
+        $lignes = $this->actingAsApi($lecteur)->apiGet('/api/tasks?include=abilities&fields[tasks]=id,title'.$liste)->assertOk()->json('data');
+        $this->assertSame($attendu, collect($lignes)->firstWhere('id', $task->id)['abilities'] ?? null, 'la liste');
+
+        $reponse = $this->actingAsApi($lecteur)->apiPut("/api/tasks/{$task->id}", ['status' => 'open'])->assertStatus($update ? 200 : 403);
+        if ($update) {
+            $this->assertSame($attendu, $reponse->json('data.abilities'), 'la réponse du geste');
+        }
+        $this->assertSame($delete, $lecteur->fresh()->can('delete', $task->fresh()));
+    }
+
+    /** P257.05 (TCK-3127) — les aptitudes d'une page se jugent en un nombre fixe de requêtes, et seulement demandées. */
+    public function test_les_aptitudes_d_une_liste_ne_coutent_pas_une_requete_par_tache(): void
+    {
+        $this->declare($this->admin)->assertCreated();
+        $requetes = function (string $include): int {
+            $this->actingAsApi($this->substitute);
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $lignes = $this->apiGet('/api/tasks?per_page=50'.$include)->assertOk()->json('data');
+            $n = count(DB::getQueryLog());
+            DB::disableQueryLog();
+            $this->assertSame($include !== '', array_key_exists('abilities', $lignes[0]));
+
+            return $n;
+        };
+
+        $this->taskOf($this->absent);
+        $this->taskOf($this->substitute);
+        $requetes('&include=abilities'); // la première requête remplit les caches du processus
+        $surcout = $requetes('&include=abilities') - $requetes('');
+        foreach (range(1, 6) as $_) {
+            $this->taskOf($this->absent);
+            $this->taskOf($this->substitute);
+        }
+
+        $this->assertSame($surcout, $requetes('&include=abilities') - $requetes(''));
+    }
+
+    /**
      * verif-591 M5 — un remplaçant SUSPENDU ne couvre plus : il ne voit ni ne coche les tâches de
      * l'absent, et une tâche confiée à l'absent reste à l'absent. Réactivé, il couvre à nouveau.
      */

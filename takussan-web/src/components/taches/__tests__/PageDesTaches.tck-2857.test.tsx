@@ -31,12 +31,13 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ replace, push: vi.fn(), 
 
 const SOKHNA = { id: 7, name: 'Sokhna Sene' };
 const SERIGNE = { id: 6, name: 'Serigne Ndoye' };
-const tache = (o: Record<string, unknown>) => ({ status: 'open', priority: 'medium', assignee: SOKHNA, creator: SOKHNA, taskable: null, due_at: null, created_at: '2026-10-09T10:00:00Z', ...o });
+const tache = (o: Record<string, unknown>) => ({ status: 'open', priority: 'medium', assignee: SOKHNA, creator: SOKHNA, taskable: null, due_at: null, created_at: '2026-10-09T10:00:00Z', abilities: { update: true, delete: true }, ...o });
 const EN_RETARD = tache({
   id: 1,
   title: 'Faire signer l’état des lieux d’entrée',
   due_at: '2026-10-17T09:00:00Z',
   creator: SERIGNE,
+  abilities: { update: true, delete: false },
   taskable: { type: 'property', id: 8, label: 'F2 Grand Yoff', phone: null },
 });
 const DU_JOUR = tache({

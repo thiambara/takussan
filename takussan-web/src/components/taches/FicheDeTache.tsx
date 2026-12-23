@@ -21,16 +21,6 @@ import { cn } from '@/lib/utils';
 import { ChoixDansUneListe } from './ChoixDansUneListe';
 import { prenomDe, useEcheanceEnClair } from './LigneDeTache';
 
-/** Qui peut modifier une tâche : son assigné ou son créateur (`TaskPolicy::update`). */
-export function peutModifier(tache: Pick<TacheDeLaPage, 'assignee' | 'creator'>, moi: number | null): boolean {
-  return moi !== null && (tache.assignee?.id === moi || tache.creator?.id === moi);
-}
-
-/** « Supprimer » n'est offert qu'au créateur (`TaskPolicy::delete`). */
-export function peutSupprimer(tache: Pick<TacheDeLaPage, 'creator'>, moi: number | null): boolean {
-  return moi !== null && tache.creator?.id === moi;
-}
-
 const lienDeLaCible = (c: NonNullable<TacheDeLaPage['taskable']>) => (c.type === 'customer' ? `/app/customers/${c.id}` : `/app/properties/${c.id}`);
 
 interface FicheDeTacheProps {
@@ -59,13 +49,14 @@ export function FicheDeTache({ tache, maintenant, moi, membres, onModifiee, onSu
   const idAssigne = useId();
   const modifier = useModifierTache();
   const supprimer = useSupprimerTache();
-  const [titre, setTitre] = useState<string | null>(enEdition && peutModifier(tache, moi) ? tache.title : null);
+  const [titre, setTitre] = useState<string | null>(enEdition && tache.abilities?.update === true ? tache.title : null);
   const [choisir, setChoisir] = useState(false);
   const [date, setDate] = useState('');
   const [confirmer, setConfirmer] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
 
-  const modifiable = peutModifier(tache, moi);
+  // P257.05 (ADR-0139) — les gestes sont ceux que l'API sert : le remplaçant d'un absent modifie sa tâche.
+  const modifiable = tache.abilities?.update === true;
   const faite = estFaite(tache);
   const { texte, retard } = echeanceEnClair(tache, maintenant);
   const cible = tache.taskable;
@@ -246,7 +237,7 @@ export function FicheDeTache({ tache, maintenant, moi, membres, onModifiee, onSu
         </p>
       ) : null}
 
-      {peutSupprimer(tache, moi) ? (
+      {tache.abilities?.delete === true ? (
         confirmer ? (
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <Button
@@ -282,13 +273,13 @@ export function FicheDeTache({ tache, maintenant, moi, membres, onModifiee, onSu
 }
 
 /** Le pied de la feuille : « Marquer faite » (ou « Rouvrir »). */
-export function PiedDeFicheDeTache({ tache, moi, onModifiee }: { readonly tache: TacheDeLaPage; readonly moi: number | null; readonly onModifiee: (t: TacheDeLaPage) => void }) {
+export function PiedDeFicheDeTache({ tache, onModifiee }: { readonly tache: TacheDeLaPage; readonly onModifiee: (t: TacheDeLaPage) => void }) {
   const t = useTranslations('taches.fiche');
   const messageErreur = useMessageErreurApi();
   const modifier = useModifierTache();
   const [erreur, setErreur] = useState<string | null>(null);
   const faite = estFaite(tache);
-  if (!peutModifier(tache, moi)) return null;
+  if (tache.abilities?.update !== true) return null;
   return (
     <div className="w-full">
       {erreur ? (
