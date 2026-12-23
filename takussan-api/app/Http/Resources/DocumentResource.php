@@ -54,13 +54,13 @@ class DocumentResource extends BaseResource
         // Vérification de 416274da0 (r1, r2) — `abilities` se juge sur la ligne entière, quels que soient
         // les `fields[documents]` : le porteur (ses deux clés), l'auteur et le drapeau interne.
         DocumentVisibility::completerLesColonnes($documents, ['documentable_type', 'documentable_id', ...DocumentVisibility::COLONNES_DU_JUGEMENT]);
-        $documents->loadMissing('documentable');
+        Document::chargerLesPorteurs($documents);
 
         return MembershipCapabilityResolver::primed(
             [$request->user()->id],
-            $documents->map(fn (Document $document) => $document->documentable instanceof Agency
-                ? $document->documentable->id
-                : ($document->documentable?->agency_id ?? null)),
+            $documents->map(fn (Document $document) => $document->porteur() instanceof Agency
+                ? $document->porteur()->id
+                : ($document->porteur()?->agency_id ?? null)),
             fn () => self::collection($paginator)->toArray($request),
         );
     }
@@ -189,8 +189,8 @@ class DocumentResource extends BaseResource
                 // visible du sujet : la seule bascule y serait refusée (TCK-2759 r1, DocumentVisibility::basculeOfferte).
                 'set_visibility' => $this->documentable_type === Customer::class
                     && $request->user()->can('setVisibility', $this->resource)
-                    && $this->documentable instanceof Customer
-                    && DocumentVisibility::basculeOfferte($this->resource, $this->documentable),
+                    && $this->porteur() instanceof Customer
+                    && DocumentVisibility::basculeOfferte($this->resource, $this->porteur()),
             ]),
         ];
     }

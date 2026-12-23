@@ -113,7 +113,8 @@ class DocumentSearchService
             .($gardees !== [] ? ' OR carrier_agency_id IN ['.implode(', ', $gardees).']' : '')
             ." OR subject_user_id = {$moi}";
 
-        return "({$internes}) AND ({$auteur})";
+        // TCK-3251 — un porteur qui n'existe plus n'a pas d'agence non plus : sa présence se demande à part.
+        return "carrier_present = true AND ({$internes}) AND ({$auteur})";
     }
 
     /**

@@ -23,6 +23,7 @@ use App\Services\Privacy\PersonalDataAccessLogger;
 use App\Support\Http\ParametreUnique;
 use App\Support\ImpersonationContext;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -296,8 +297,9 @@ class DocumentController extends Controller
 
     /**
      * TCK-2655 — la cible d'une liste : un type de {@see Document::TARGET_ALIASES} et UN identifiant
-     * scalaire, qui désignent une ligne existante. Toute autre forme (liste, tableau, type inconnu,
-     * ligne absente ou supprimée) n'est pas une cible.
+     * scalaire, qui désignent une ligne existante, corbeille comprise (TCK-3251 : la fiche d'un document au
+     * porteur supprimé s'ouvre encore). Toute autre forme (liste, tableau, type inconnu, ligne absente) n'est
+     * pas une cible.
      */
     private function targetOf(Request $request): ?Model
     {
@@ -312,17 +314,17 @@ class DocumentController extends Controller
             return null;
         }
 
-        return $class::query()->find((int) $id);
+        return $class::query()->withoutGlobalScope(SoftDeletingScope::class)->find((int) $id);
     }
 
-    /** TCK-2841 — le bien d'un `filter[property_with_leases]` : UN identifiant scalaire d'une ligne existante. */
+    /** TCK-2841 — le bien d'un `filter[property_with_leases]` : UN identifiant scalaire d'une ligne existante, corbeille comprise. */
     private function propertyOf(mixed $id): ?Property
     {
         if (! is_string($id) || ! ctype_digit($id) || strlen($id) > 18) {
             return null;
         }
 
-        return Property::query()->find((int) $id);
+        return Property::withTrashed()->find((int) $id);
     }
 
     protected function resolveDocumentableType(string $type): ?string

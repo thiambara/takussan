@@ -7,6 +7,7 @@ use App\Models\Booking;
 use App\Models\Enums\BookingStatus;
 use App\Models\Enums\PropertyStatus;
 use App\Models\Enums\VisitStatus;
+use App\Models\Lease;
 use App\Models\Property;
 use App\Models\PropertyVisit;
 use App\Models\User;
@@ -78,7 +79,8 @@ final class GestesDuBien
     /**
      * P130.04 (TCK-1708) — un bien qui porte une réservation confirmée ou une visite à venir ne se
      * supprime pas : elles resteraient ouvertes sur un bien que plus personne ne voit, sans que le client ni
-     * le visiteur en soient prévenus. Deux requêtes, quel que soit le nombre de biens.
+     * le visiteur en soient prévenus. TCK-3255 (P267.05) — un bail en cours, en préavis ou en signature le
+     * retient aussi ({@see Lease::OPEN_STATUSES}). Trois requêtes, quel que soit le nombre de biens.
      *
      * @param  list<int>  $ids
      * @return array<int, string> le code du refus, par bien retenu
@@ -92,10 +94,14 @@ final class GestesDuBien
         $reservations = Booking::query()->whereIn('property_id', $ids)
             ->where('status', BookingStatus::Confirmed->value)
             ->distinct()->pluck('property_id');
+        $baux = Lease::query()->whereIn('property_id', $ids)
+            ->whereIn('status', Lease::OPEN_STATUSES)
+            ->distinct()->pluck('property_id');
 
-        // La réservation prime sur la visite, comme dans l'ordre des refus de `destroy`.
+        // Le premier refus prime : la réservation, puis la visite, puis le bail.
         return $reservations->mapWithKeys(fn ($id): array => [(int) $id => 'property.has_confirmed_booking'])->all()
-            + $visites->mapWithKeys(fn ($id): array => [(int) $id => 'property.has_upcoming_visit'])->all();
+            + $visites->mapWithKeys(fn ($id): array => [(int) $id => 'property.has_upcoming_visit'])->all()
+            + $baux->mapWithKeys(fn ($id): array => [(int) $id => 'property.has_open_lease'])->all();
     }
 
     /**

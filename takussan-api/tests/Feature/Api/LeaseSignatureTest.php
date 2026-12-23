@@ -5,7 +5,10 @@ namespace Tests\Feature\Api;
 use App\Jobs\GenerateLeasePaymentSchedule;
 use App\Models\Agency;
 use App\Models\AppNotification;
+use App\Models\Booking;
 use App\Models\Customer;
+use App\Models\Enums\BookingKind;
+use App\Models\Enums\BookingStatus;
 use App\Models\Enums\Capability;
 use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\OwnerProfileStatus;
@@ -916,5 +919,90 @@ class LeaseSignatureTest extends TestCase
         $this->activateOnPaper(null, User::factory()->create())->assertForbidden();
         $this->activateOnPaper(UploadedFile::fake()->create('bail.pdf', 10, 'application/pdf'), $this->tenantUser)->assertForbidden();
         $this->assertSame(LeaseStatus::Draft, $this->lease->fresh()->status);
+    }
+
+    // ─── Le bien supprimé (P267.05, TCK-3255) ────────────────────────────────────────────────
+
+    private function supprimerLeBien(): void
+    {
+        // Sans passer par la route, qui refuse désormais un bien sous bail ouvert.
+        Property::query()->findOrFail($this->lease->property_id)->delete();
+    }
+
+    /** @return array<string, mixed> */
+    private function gestesDeSignature(): array
+    {
+        Sanctum::actingAs($this->owner);
+        $data = $this->getJson("/api/leases/{$this->lease->id}")->assertOk()->json('data');
+
+        return [
+            'demander' => $data['can_request_signature'], 'papier' => $data['can_activate_on_paper'], 'signer' => $data['can_sign_as'],
+            'abilities' => [$data['abilities']['request_signature'], $data['abilities']['sign']],
+        ];
+    }
+
+    public function test_un_brouillon_dont_le_bien_est_supprime_ne_part_pas_en_signature(): void
+    {
+        $candidature = Booking::factory()->create([
+            'property_id' => $this->lease->property_id, 'agency_id' => $this->agency->id,
+            'kind' => BookingKind::Application, 'status' => BookingStatus::Pending,
+        ]);
+        $this->assertSame(['demander' => true, 'papier' => true, 'signer' => ['landlord'], 'abilities' => [true, false]], $this->gestesDeSignature());
+        $this->supprimerLeBien();
+        $this->assertSame(['demander' => false, 'papier' => false, 'signer' => [], 'abilities' => [false, false]], $this->gestesDeSignature());
+        $avant = $this->lease->fresh()->getAttributes();
+
+        foreach ([
+            $this->requestSignature(),
+            $this->activateOnPaper(UploadedFile::fake()->create('bail.pdf', 50, 'application/pdf')),
+        ] as $reponse) {
+            $reponse->assertStatus(422)->assertJsonPath('code', 'lease_signature.property_deleted')
+                ->assertJsonPath('message', __('errors.lease_signature.property_deleted'));
+        }
+
+        $this->assertSame($avant, $this->lease->fresh()->getAttributes());
+        $this->assertNull($this->lease->fresh()->getFirstMedia('signed_contract'));
+        $this->assertSame(0, LeaseSignature::query()->count());
+        $this->assertSame(BookingStatus::Pending, $candidature->fresh()->status);
+        Notification::assertNothingSent();
+    }
+
+    public function test_un_contrat_envoye_dont_le_bien_est_supprime_ne_se_renvoie_ni_ne_se_signe_par_code(): void
+    {
+        $this->requestSignature()->assertOk();
+        $this->sendCode($this->tenantUser, 'tenant')->assertStatus(202);
+        $code = $this->lastCode($this->tenantUser);
+        $this->supprimerLeBien();
+        $avant = $this->lease->fresh()->getAttributes();
+
+        foreach ([
+            $this->requestSignature(),
+            $this->sendCode($this->owner, 'landlord'),
+            $this->sign($this->tenantUser, 'tenant', $code),
+        ] as $reponse) {
+            $reponse->assertStatus(422)->assertJsonPath('code', 'lease_signature.property_deleted');
+        }
+
+        $this->assertSame($avant, $this->lease->fresh()->getAttributes());
+        $this->assertSame(0, LeaseSignature::query()->count());
+        // La voie papier d'un contrat DÉJÀ envoyé n'est pas fermée : la décision ne nomme que le brouillon.
+        $this->assertSame(['demander' => false, 'papier' => true, 'signer' => [], 'abilities' => [false, false]], $this->gestesDeSignature());
+    }
+
+    /** Le bien supprimé pendant le rendu du contrat, hors verrou : rejugé sous le verrou, rien n'est figé. */
+    public function test_un_bien_supprime_pendant_le_rendu_arrete_l_envoi(): void
+    {
+        $this->mock(DocumentPdfService::class, function ($mock) {
+            $mock->shouldReceive('render')->once()->andReturnUsing(function (string $template, array $data): string {
+                $this->supprimerLeBien();
+
+                return self::stableRender($template, $data);
+            });
+        });
+
+        $this->requestSignature()->assertStatus(422)->assertJsonPath('code', 'lease_signature.property_deleted');
+
+        $this->assertSame(LeaseStatus::Draft, $this->lease->fresh()->status);
+        $this->assertNull($this->lease->fresh()->contract_sha256);
     }
 }

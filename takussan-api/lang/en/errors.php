@@ -486,6 +486,8 @@ return [
         'invalid_code' => 'Invalid or expired code.',
         'not_requestable' => 'Only a draft lease or one awaiting signature can be sent for signature.',
         'not_requested' => 'No contract is awaiting signature: the request must be sent first.',
+        // TCK-3255 (P267.05, décision du porteur)
+        'property_deleted' => 'This lease\'s property has been deleted: the lease can no longer be sent for signature. Create a new lease on one of the agency\'s properties.',
         'resend_too_soon' => 'A code was just sent: wait a minute before asking for another one.',
         'terms_changed' => 'The lease changed while the contract was being prepared: nothing was frozen. Request the signature again.',
         'sms_not_sent' => 'The code could not be sent by SMS: try again in a minute, or contact support.',
@@ -733,6 +735,7 @@ return [
         'collaborator_exists' => 'This collaborator is already added to this property.',
         'commission_share_forbidden' => 'Only agency staff allowed to open leases can set a collaborator\'s commission share.',
         'collaborator_not_found' => 'This collaborator is not part of this property.',
+        'has_open_lease' => 'This property has an active lease or one awaiting signature: it cannot be deleted.',
         'has_confirmed_booking' => 'This property has a confirmed booking: cancel it before deleting the property.',
         'has_upcoming_visit' => 'This property has an upcoming visit: cancel it before deleting the property.',
         'mandate_not_duplicable' => 'This property is published under mandate: it cannot be duplicated.',

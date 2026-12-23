@@ -166,9 +166,11 @@ class LeaseResource extends BaseResource
                 ])
                 ->all()),
             'can_sign_as' => $this->when($this->viewer !== null, fn (): array => LeaseSignatureService::rolesFor($this->viewer, $this->resource)),
-            'can_request_signature' => $this->when($this->viewer !== null, fn (): bool => $this->viewer->can('requestSignature', $this->resource)),
+            'can_request_signature' => $this->when($this->viewer !== null, fn (): bool => GestesDuBail::bienEnPlace($this->resource)
+                && $this->viewer->can('requestSignature', $this->resource)),
             // VERIF-596 M1 — la voie papier : gestionnaire ET signataire possible pour le bailleur.
-            'can_activate_on_paper' => $this->when($this->viewer !== null, fn (): bool => $this->viewer->can('update', $this->resource)
+            'can_activate_on_paper' => $this->when($this->viewer !== null, fn (): bool => GestesDuBail::signableSurPapier($this->resource)
+                && $this->viewer->can('update', $this->resource)
                 && LandlordSignatory::allows($this->viewer, $this->resource)),
             // P152.02, TCK-3011 (ADR-0139) — chaque geste que l'API accepterait maintenant pour ce lecteur,
             // policy ET état compris ({@see GestesDuBail}) : la fiche n'y ajoute plus le statut.

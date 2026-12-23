@@ -404,10 +404,15 @@ class PropertyController extends Controller
 
         // P130.04 (TCK-1708) — même forme que le client et le garant sous bail ouvert ; la règle est celle
         // qu'`abilities.delete` lit (P257.03).
-        $refus = GestesDuBien::refusDeLaSuppression($property);
-        abort_code_if($refus !== null, 422, (string) $refus);
+        // TCK-3255 — sous le verrou du bien, que prennent l'envoi d'un bail en signature et la confirmation d'une
+        // réservation : aucun des deux ne naît entre la lecture et la suppression.
+        DB::transaction(function () use ($property): void {
+            Property::query()->whereKey($property->getKey())->lockForUpdate()->first(['id']);
+            $refus = GestesDuBien::refusDeLaSuppression($property);
+            abort_code_if($refus !== null, 422, (string) $refus);
 
-        $property->delete();
+            $property->delete();
+        });
 
         return $this->json(['message' => 'deleted'], 204);
     }

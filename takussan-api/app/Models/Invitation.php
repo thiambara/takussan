@@ -240,6 +240,15 @@ class Invitation extends AbstractModel
         return $this->inviter?->status === UserStatus::Blocked;
     }
 
+    /**
+     * P271.01 (TCK-3259) — la fiche client invitée n'existe plus : l'invitation ne lie plus rien, elle vaut révoquée
+     * (P15.01). Les profils des autres rôles ne sont pas jugés ici : leur sort est celui de P271.04.
+     */
+    public function ficheDisparue(): bool
+    {
+        return $this->invitable_type === (new Customer)->getMorphClass() && ! $this->invitable instanceof Customer;
+    }
+
     public function inviter(): BelongsTo
     {
         return $this->belongsTo(User::class, 'invited_by');

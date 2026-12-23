@@ -4525,7 +4525,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Petites améliorations : trace du résumé et lien d'export
 - Réf : P263.07
-- Statut : validé — le lien d'un export de rapport ne sert le fichier que si le demandeur est actif et détient encore le geste qui permet l'export (`ReportsView`), 404 sinon ; les niveaux `support` et `viewer` en poste gardent donc le téléchargement de leur propre export ; la trace du résumé du lundi ne s'écrit plus pour un compte non joignable, avec P263.03 ; tests : super-admin et `viewer` en poste → 200, retiré → 404, bloqué → 404, bailleur bloqué → aucune ligne `owner_weekly_digests`
+- Statut : fait · TCK-3263
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Owners/ResumeDuLundi.php:74-88,255-263`, `takussan-api/app/Http/Controllers/Api/ReportExportDownloadController.php`
 - Constat :
@@ -4537,6 +4537,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V2 : qui ouvre encore le lien d'un export de rapport après son retrait ou son blocage ».
 - Mesure (2026-12-23, 817d2f812, implementeur) : reproduit avant correctif, lien signé ouvert sans session → 200 pour un demandeur retiré, 200 pour un demandeur bloqué : le défaut tient. La décision, écrite telle quelle puis retirée (aucun code livré), le ferme (404 dans les deux cas, 200 en poste), mais elle ferme aussi autre chose : `reports/{report}/export` porte le geste `ReportsView`, ouvert à TOUT niveau d'opérateur (`routes/api/admin.php`, `PlatformAbility::forLevel`, ADR-0047). Test temporaire, opérateur `viewer` en poste : export 200, son lien 200 aujourd'hui, 404 avec la décision. Classement : V7, retrait d'une fonction à des opérateurs qui l'ont ; il diffère du V2 accordé, qui portait sur le demandeur retiré ou bloqué. Recommandation : exiger un compte actif qui détient encore `ReportsView` (`hasPlatformAbility`), 404 sinon ; tests : super-admin et `viewer` en poste → 200, retiré → 404, bloqué → 404. Le lien n'est envoyé qu'au-delà de 10 000 lignes.
 - Mesure (2026-12-23, 6d8c6e81f, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; la décision du porteur du même jour (fermer le lien au demandeur retiré ou bloqué) est tenue sans retirer à personne un droit qu'il a ; statut précédent : « retenu · à valider — V7 : exiger « super-admin » retirerait aux opérateurs `support` et `viewer`, qui ont le droit d'exporter un rapport, le téléchargement de leur propre export ; exiger le droit de lire les rapports, ou le seul super-admin ? ».
+- Mesure (2026-12-23, 866025c9f, implementeur) : reproduit avant correctif : lien ouvert 200 par un super-admin retiré, un `viewer` retiré et un super-admin bloqué → 404 dans les trois cas, 200 pour les trois niveaux en poste ; la trace du résumé du lundi était déjà tenue par TCK-3169, rejouée verte ; `ReportExportDownloadTest` : 3 rouges puis 12 verts, 2 ablations rouges.
 
 ## Angle 264 — Routes `GET` qui écrivent
 
@@ -4965,7 +4966,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Bien ou fiche client supprimés : l'agent parti relit, remplace, partage et supprime les documents qu'il y avait déposés, et l'agence ne les ouvre plus
 - Réf : P267.02
-- Statut : validé — supprimer le porteur d'un document (bien, bail, réservation, fiche client) ne change pas qui agit dessus : le porteur se lit corbeille comprise en un seul endroit, d'où la policy et la forme SQL tirent l'agence ; l'agent parti est refusé pour lire, déposer une version, partager et supprimer ; l'agence et le bailleur gardent les droits qu'ils avaient ; un porteur réellement absent vaut refus ; tests : chaque geste × porteur supprimé × agent parti, admin, téléverseur en place, bailleur, et parité liste et fiche ; spec : ADR-0138, amendée par la session
+- Statut : fait · TCK-3251
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Policies/DocumentPolicy.php:122-141`, `takussan-api/app/Policies/DocumentPolicy.php:274`, `takussan-api/app/Policies/DocumentPolicy.php:300-348`, `takussan-api/app/Policies/DocumentPolicy.php:363`
 - Constat :
@@ -4979,6 +4980,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : lire le porteur corbeille comprise en un seul endroit, d'où `agencyOf()`, `agenceDeLaRegle()` et `reaches()` tirent l'agence, et aligner la forme SQL. À livrer avec P257.02 et P260.04. Test : chaque geste × porteur supprimé × agent parti, admin, téléverseur en place, et parité liste et fiche.
 - Mesure (2026-12-23, b93823559, mesureur) : relu `DocumentPolicy` (`televerseurGarde`, `agenceDeLaRegle`, `agencyOf`, `restreindreAuTeleverseur`, toutes par `documentable`, sans corbeille) ; test temporaire (retiré, base de test, charge 7 à 8 sur 8 cœurs), gestes joués par HTTP, porteurs supprimés par le modèle → agent parti, porteur en place : lire, déposer une version, partager et supprimer rendent 403, document hors de sa liste ; porteur supprimé : 200, 201, 201, 204, et document dans sa liste ; l'admin passe de 200 à 403 en lecture ; le téléverseur en place garde 200. Le point « à vérifier » l'est : le bail et la réservation rendent les mêmes codes que le bien et la fiche client. En plus du constat, le bailleur perd aussi la lecture des documents du bien, du bail et de la réservation (200 puis 403). Classement : V3, le correctif change qui lit, partage et supprime des pièces de tiers, et il contredit un choix écrit au docblock de `restreindreAuTeleverseur()` ; à trancher avec P257.02 et P260.04, déjà validées, sur la même cause.
 - Mesure (2026-12-23, 896ebae43, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), décision 56 de la liste ; statut précédent : « retenu · à valider — V3 : qui lit et modifie les documents d’un porteur supprimé ».
+- Mesure (2026-12-23, 866025c9f, implementeur) : reproduit par `GestesSurUnPorteurEnCorbeilleTest` avant correctif (10 rouges sur 18 : l'agent parti lit, dépose une version et supprime, l'admin et le bailleur ne lisent plus) → le porteur se lit corbeille comprise par `Document::porteur()`, en policy, en SQL et dans l'index ; 19 verts, 7 ablations rouges. Le partage reste refusé à tous (P260.04).
 
 ### Bien supprimé après des travaux rendus : si le locataire conteste, l'intervention repart « en cours » et plus personne ne peut la terminer ni l'annuler
 - Réf : P267.03
@@ -5015,7 +5017,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Envoyer en signature le bail d'un bien supprimé rend une erreur 500, et la signature sur papier l'active sans rien dire
 - Réf : P267.05
-- Statut : validé — envoyer ou renvoyer en signature un bail dont le bien est supprimé (ou absent) est refusé par `422 lease_signature.property_deleted`, avant le rendu du contrat et rejugé sous le verrou du bien : le bail garde son statut, rien n'est figé, aucune candidature n'est close, aucun avis ne part ; la fiche du bail n'offre plus ce geste dans ce cas ; message, en `fr` : « Le bien de ce bail a été supprimé : le bail ne peut plus être envoyé en signature. Créez un nouveau bail sur un bien de l'agence. », en `en` : « This lease's property has been deleted: the lease can no longer be sent for signature. Create a new lease on one of the agency's properties. », et le texte français en `wo` ; tests : bien supprimé, bail en brouillon puis en attente de signature → 422 et bail inchangé, geste non offert ; bien en place → 200 ; la signature sur papier d'un bail en brouillon dont le bien est supprimé est refusée de même, par le même code et le même message, et le bail reste en brouillon ; supprimer un bien dont un bail est actif ou en attente de signature est refusé (422 `property.has_open_lease`), ce qui ferme aussi la signature par code d'un contrat déjà envoyé ; message, en `fr` : « Ce bien porte un bail en cours ou en signature : il ne peut pas être supprimé. », en `en` : « This property has an active lease or one awaiting signature: it cannot be deleted. », et le texte français en `wo` ; si une règle existante refuse déjà une partie de ces cas, la compléter et garder son code ; un contrat déjà envoyé dont le bien est supprimé ne se signe plus par code, même refus `lease_signature.property_deleted` ; tests : bail actif, en signature → 422 et bien en place, bail terminé ou brouillon → suppression permise
+- Statut : fait · TCK-3255
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Lease/LeaseSignatureService.php:287-302` (`renderContract()`), `takussan-api/resources/views/pdf/leases/contract.blade.php:81`, `takussan-api/app/Services/Model/LeaseService.php:266`
 - Constat :
@@ -5029,6 +5031,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Mesure (2026-12-23, c458e09d4, delegue) : relu l'entrée et la `Mesure` du mesureur, `LeaseSignatureService::request()` (rend le contrat avant toute garde sur le bien, pour un brouillon comme pour un renvoi), `signOnPaper()`, `GestesDuBail::signatureDemandable()` (statut seul, donc le geste est offert), `LeaseRenewalService::guardParties()`, TCK-2753 r0, ADR-0108 et ADR-0042 § 6 ; `grep` des décisions `porteur (` et de l'angle 130 → le refus d'engager un bail sur un bien supprimé est écrit et livré pour le renouvellement (TCK-2753), rien ne l'écrit pour la voie papier, et le refus de supprimer un bien sous bail est laissé au porteur (P130.02). Délégation : V7, seul l'envoi en signature est validé : il échoue déjà toujours en 500, le 422 ne retire donc aucun geste qui passe, il suit la règle du renouvellement et se défait en un commit ; la voie papier passe aujourd'hui et enregistre un contrat peut-être déjà signé par les parties, elle reste au porteur (recommandation : la refuser de même pour un brouillon, avec le même message).
 - Mesure (2026-12-23, c458e09d4, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; la décision du délégué est reprise entière, avec sa recommandation pour la voie papier ; statut précédent : « validé (délégué), avec un reste : la signature sur papier d'un bail dont le bien est supprimé, la signature par code d'un contrat déjà envoyé avant la suppression, et le refus de supprimer un bien qui porte un bail ouvert (reste de P130.02), au porteur ».
 - Mesure (2026-12-23, 896ebae43, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), décision 59 de la liste ; statut précédent : « validé, avec un reste : la signature par code d'un contrat déjà envoyé avant la suppression, et le refus de supprimer un bien qui porte un bail ouvert (reste de P130.02), au porteur ».
+- Mesure (2026-12-23, 866025c9f, implementeur) : reproduit avant correctif : envoi en signature 500, bien supprimé pendant le rendu 200, suppression d'un bien sous bail actif 204 → 422 `lease_signature.property_deleted` pour l'envoi, le renvoi, le code et le papier d'un brouillon, 422 `property.has_open_lease` sous le verrou du bien ; `LeaseSignatureTest` (56), `PropertySuppressionEngagementsTest` et `GestesDuBienTest` verts, 6 ablations rouges.
 
 ### Une demande en attente sur un bien supprimé se confirme et s'encaisse encore
 - Réf : P267.06
@@ -5050,7 +5053,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Petites améliorations : réponse à un avis, documents internes, équipe d'un groupe
 - Réf : P267.07
-- Statut : validé — les trois points : la réponse à l'avis (écrire, retirer) se juge sur `reviews.agency_id` quand le bien est supprimé ; un document interne d'une fiche client supprimée garde ses lecteurs d'avant, avec P267.02, l'agent parti refusé ; le groupe de messagerie lit l'agence du bien corbeille comprise ; tests : chaque point, supprimé et en place, et un compte d'une autre agence refusé ; spec : ADR-0138, amendée par la session
+- Statut : fait · TCK-3253
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Policies/ReviewPolicy.php:79-93`, `takussan-api/app/Policies/DocumentPolicy.php:206-225`, `takussan-api/app/Services/Messaging/MessagingReach.php:372-380`
 - Constat :
@@ -5061,6 +5064,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : juger la réponse à l'avis sur `reviews.agency_id` quand le bien est supprimé ; écrire le sort des documents internes d'une fiche supprimée, avec P267.02 ; lire le bien corbeille comprise pour le contexte du groupe.
 - Mesure (2026-12-23, b93823559, mesureur) : relu `ReviewPolicy::reply` (par `reviewable`), `readsInternalOf` et `MessagingReach::contextAgencyId()` ; test temporaire (retiré, base de test, charge 7 à 8 sur 8 cœurs), par HTTP, bien en place puis supprimé par `DELETE /api/properties/{id}` (204) pour l'avis et le groupe, fiche supprimée par le modèle pour le document → avis : l'admin répond et retire sa réponse, 200 et 200 puis 403 et 403 ; document interne : l'admin et le téléverseur en place passent de 200 à 403. Le point « à vérifier » l'est : `MessagingReach::query()`, pour un compte hors de l'agence et un groupe rattaché au bien, propose l'agent de l'agence bien en place, et ne le propose plus bien supprimé. Les trois points tiennent. Classement : V2, la réponse à l'avis et l'équipe du groupe rouvrent un droit, et V3, le sort d'une pièce interne d'une fiche client supprimée n'est écrit nulle part.
 - Mesure (2026-12-23, 896ebae43, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), décision 61 de la liste ; statut précédent : « retenu · à valider — V2 et V3 : réponse à l’avis, pièce interne d’une fiche supprimée, équipe d’un groupe ».
+- Mesure (2026-12-23, 866025c9f, implementeur) : reproduit avant correctif : admin 403 pour répondre à l'avis d'un bien supprimé, agent de l'agence refusé (422) dans le groupe, document interne en 403 → les trois points livrés (le document par TCK-3251) ; `ReviewModerationScopeTest`, `ParticipantManagementTest` et `GestesSurUnPorteurEnCorbeilleTest` verts, ablations rouges.
 
 ## Angle 268 — Sommes d'argent qui ignorent la devise
 
@@ -5532,7 +5536,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Fiche client supprimée : l'invitation à créer un compte reste ouverte, un rappel part encore, et le refus n'arrive qu'au dernier écran
 - Réf : P271.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3259
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/CustomerController.php:261-284`, `takussan-api/app/Services/Invitation/InvitationService.php:783-835` (`remindPending()`), `takussan-api/app/Services/Invitation/InvitationService.php:614` (`resend()`), `takussan-api/app/Services/Invitation/InvitationService.php:845-875` (`lookupActiveInvitation()`), `takussan-api/app/Services/Invitation/InvitationService.php:1028`
 - Constat :
@@ -5547,6 +5551,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis requêtes HTTP de test ; le rappel est joué par le service.
 - Piste : révoquer l'invitation ouverte d'une fiche dans la transaction qui la supprime, et juger la cible dans `lookupActiveInvitation()`, qui sert l'aperçu et l'acceptation, comme l'agence supprimée. Le rappel et le renvoi écartent une cible disparue. Test : fiche supprimée → aucun courriel de plus, aperçu et acceptation en 410, renvoi refusé.
 - Mesure (2026-12-23, c63ed7482, mesureur) : relu `CustomerController::destroy`, `remindPending`, `resend`, `lookupActiveInvitation` et `finalizeAccept`, inchangés ; test temporaire (retiré ; requêtes HTTP, base de test, courriels simulés, charge 4 à 5 sur 8 cœurs), fiche invitée puis supprimée, et fiche témoin → suppression 204, invitation toujours `sent`, aperçu 200 avec prénom et nom préremplis, `remindPending()` à J+3 envoie le 2e courriel, renvoi 200 et 3e courriel, acceptation 410 `invitation.token_revoked`, aucun compte ; témoin : acceptation 200, un compte. La liste de l'agence n'a pas été relue, mais le renvoi rend `abilities.resend: true`. Le constat tient. Correctif attendu : révoquer l'invitation `sent` de la fiche dans la transaction de `destroy`, et, pour une cible `Customer` disparue seulement, 410 `invitation.token_revoked` dès `lookupActiveInvitation`, sans rappel ni renvoi ; les autres rôles restent à P271.04. Classement : A1, `finalizeAccept` écrit déjà qu'une fiche supprimée vaut invitation révoquée, et le code comme l'état d'écran existent.
+- Mesure (2026-12-23, 866025c9f, implementeur) : reproduit avant correctif : fiche supprimée, invitation `sent`, rappel envoyé, renvoi 200 → révocation dans la transaction de suppression, et `Invitation::ficheDisparue()` lu par l'aperçu et l'acceptation (410 `invitation.token_revoked`), le renvoi (422), le rappel, la demande de nouveau lien et le SMS retenu la nuit ; `InvitationDuLocataireTest` : 3 rouges puis 11 verts, 7 ablations rouges.
 
 ### Le lien d'action s'ouvre sur un geste que la personne n'a plus à faire, et montre l'objet à qui n'y a plus droit
 - Réf : P271.02
@@ -5604,7 +5609,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Bien supprimé : le lien de paiement réclame un loyer sans dire de quel logement
 - Réf : P271.05
-- Statut : retenu · autonome
+- Statut : fait · TCK-3257
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Payments/LeasePaymentLinkService.php:94`, `takussan-api/app/Http/Controllers/Api/PublicPaymentLinkController.php:114-165` (`present()`), `takussan-web/src/components/pay/PayLinkReception.tsx:204`
 - Constat :
@@ -5618,6 +5623,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis requêtes HTTP de test, fournisseur simulé.
 - Piste : charger le bien corbeille comprise dans `resolve()`, pour ce seul affichage. Test : bien supprimé → titre et quartier rendus, montant et fournisseurs inchangés.
 - Mesure (2026-12-23, c63ed7482, mesureur) : relu `LeasePaymentLinkService::resolve` (`lease.property.address`, sans la corbeille) et `present()` ; `DocumentPdfController` lit bien le bien `withTrashed()` ; test temporaire (retiré ; requêtes HTTP, base de test, courriels simulés, charge 4 à 5 sur 8 cœurs), loyer en retard d'un bail en cours, fournisseur simulé → avant : titre et quartier rendus ; `DELETE /api/properties/{id}` 204 ; après : `GET /api/pay/{jeton}` 200, 150 000 XOF, `property.title` et `neighborhood` nuls, `initiate` 200 avec une adresse de paiement. Le bail terminé et la révocation par l'agence n'ont pas été rejoués, l'écran est lu. Le constat tient. Correctif attendu : charger `lease.property` corbeille comprise dans `resolve()`, sans toucher au montant, aux fournisseurs ni à la durée du lien. Classement : A1, ADR-0051 § 1 écrit que la page révèle le titre du bien et son quartier ; seul un affichage change, aucun montant.
+- Mesure (2026-12-23, 866025c9f, implementeur) : reproduit avant correctif : bien supprimé, `GET /api/pay/{jeton}` 200 avec titre et quartier nuls → `resolve()` lit le bien corbeille comprise ; la réponse entière est identique avant et après la suppression, montant et fournisseurs compris ; `PublicPaymentLinkTest` et 5 classes voisines : 50 verts.
 
 ### Le lien d'export iCal d'un bien ne se coupe pas, et l'écran ne dit qu'après coup que générer désactive l'ancien
 - Réf : P271.06
@@ -5832,7 +5838,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### L'agent qui a saisi le bien conteste l'état des lieux au nom du bailleur, même après avoir quitté l'agence
 - Réf : P273.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3261 — reste : le sort du bailleur bloqué dans l'agence, qui conteste encore, est un choix du porteur
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Policies/InventoryPolicy.php:60-71`, `takussan-api/app/Services/Inventory/GestesDeLEtatDesLieux.php:44`, `takussan-api/app/Services/Model/InventoryService.php:151-167`
 - Constat :
@@ -5845,6 +5851,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis requêtes HTTP de test.
 - Piste : juger la branche du bailleur par `BailleurDuBien::est($user, $lease->landlord_id, $lease->agency_id)`. Tests : agent créateur, en poste puis retiré → 403 et `abilities.dispute` faux ; bailleur et locataire → 200. Le sort du bailleur bloqué est un choix du porteur.
 - Mesure (2026-12-23, f4cd5cbfe, mesureur) : relu `InventoryPolicy::dispute` (compare `leases.landlord_id` à l'appelant, sans `BailleurDuBien`), `GestesDeLEtatDesLieux`, `InventoryService::dispute` et `LandlordSignatory::isLandlord` ; test temporaire (retiré ; requêtes HTTP, base de test, charge 7 à 9 sur 8 cœurs), état des lieux signé dont le bail nomme l'agent créateur → en poste, fiche 200, `abilities.dispute` vrai, contestation 200 ; retiré de l'agence, fiche 403, bail 403, contestation 200, statut `disputed`, pièces et notes dans la réponse ; bailleur bloqué, `update` faux, `dispute` vrai, contestation 200. `SELECT` en base de dev : 78 baux d'agence sur 344 nomment un compte sans profil propriétaire. Le constat tient en entier. Correctif attendu : la branche du bailleur de `dispute` passe par `BailleurDuBien::est(…, landlord_id, agency_id du bail)` ; l'agent créateur, en poste ou retiré, reçoit 403 et `abilities.dispute` faux ; locataire, bailleur et bail sans agence inchangés. Le bailleur bloqué garde le geste, comme aujourd'hui : son sort reste au porteur, en reste de la piste. Classement : A1, ADR-0031 (amendement du 2026-10-25, D1) impose `BailleurDuBien` à tous les lecteurs de `leases.landlord_id` et dit que l'agent actif n'est pas le bailleur de ce qu'il a saisi, et ADR-0098 § 7 refuse la contestation au personnel : aucun appelant légitime ne perd le geste.
+- Mesure (2026-12-23, 866025c9f, implementeur) : reproduit avant correctif : agent créateur en poste, `abilities.dispute` vrai → la branche du bailleur de `InventoryPolicy::dispute` passe par `BailleurDuBien::est()` sur l'agence du bail ; agent en poste ou retiré 403, bailleur bloqué et bailleur sans agence 200 ; `InventoryDisputeAuthorizationTest` : 1 rouge puis 8 verts, 2 ablations rouges.
 
 ### Tout agent de l'agence publie un lien public vers les statuts joints à la demande de passage en agence, que la fiche lui refuse
 - Réf : P273.04

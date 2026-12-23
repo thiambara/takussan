@@ -91,7 +91,8 @@ class LeasePaymentLinkService
         $link = LeasePaymentLink::query()->where('token_hash', $hash)->first();
         abort_code_if($link === null || ! hash_equals((string) $link->token_hash, $hash), 404, 'pay_link.not_found');
 
-        $payment = $link->leasePayment()->with(['lease.agency', 'lease.property.address'])->first();
+        // P271.05 (TCK-3257) — le bien corbeille comprise : supprimé, le locataire lit encore quel logement il paie.
+        $payment = $link->leasePayment()->with(['lease.agency', 'lease.property' => fn ($q) => $q->withTrashed()->with('address')])->first();
         $agency = (string) ($payment?->lease?->agency?->name ?? '');
 
         abort_code_if($this->isGone($link, $payment, $readSettled), 410, 'pay_link.gone', ['agency' => $agency]);
