@@ -83,6 +83,7 @@ vi.mock('@/app/actions/property-contacts', () => ({
 }));
 
 const auth = vi.hoisted(() => ({ user: null as Record<string, unknown> | null }));
+vi.mock('@/hooks/useProfiles', async () => (await import('@/test/espaces-du-compte')).SANS_ESPACE);
 vi.mock('@/context/AuthContext', () => ({
   useAuth: () => ({ user: auth.user, setUser: vi.fn(), refreshUser: vi.fn() }),
 }));

@@ -63,7 +63,7 @@ La même ligne d'aide, à la même place ; aucun saut de mise en page à l'arriv
 - Le second numéro ne paraît jamais sur la fiche : dès qu'il est listé, même seul, l'agent lit la phrase qui nomme le
   numéro principal.
 - Tant que les espaces sont inconnus (lecture en cours ou refusée), la ligne reste vide : aucune des deux promesses.
-- Huit fichiers de tests antérieurs montent ces blocs sans `QueryClient` : ils reçoivent `SANS_ESPACE`
+- Neuf fichiers de tests antérieurs montent ces blocs sans `QueryClient` ou en doublant `useQuery` : ils reçoivent `SANS_ESPACE`
   (`src/test/espaces-du-compte.ts`), leurs assertions ne changent pas.
 - Ablations, chacune remise : sans le profil d'agent → 9 rouges ; sans l'administrateur → 2 ; sans la nature de
   l'agence → 2 ; second numéro seul → 1 ; espaces inconnus traités en particulier → 2.
