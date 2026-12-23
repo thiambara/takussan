@@ -8218,7 +8218,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### L'agent suspendu, administrateur d'un groupe de bail, y nomme encore des administrateurs et en retire le bailleur
 - Réf : P252.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3096
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Policies/ConversationPolicy.php:72-96,120-131`, `takussan-api/app/Http/Requests/Api/UpdateConversationParticipantRequest.php:29-32`, `takussan-api/app/Http/Controllers/Api/ConversationParticipantController.php`
 - Constat :
@@ -8229,6 +8229,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lu, puis mesuré.
 - Piste : juger `ConversationAccess::allows` dans `isActiveAdmin` même, pour que tout geste d'administrateur en hérite. Test : agent suspendu → promotion, retrait et renommage en 403 ; réactivé → permis.
 - Mesure (2026-12-23, db8a6f4d6, mesureur) : relu `ConversationPolicy` (`promote`, `rename` et « retirer un autre » ne jugent que `isActiveAdmin` ; seul `addParticipant` passe par `allows`), inchangé ; test temporaire (retiré, charge 3,08 / 3,93 / 3,49 sur 8 cœurs), agent suspendu par `TeamMemberSuspensionService`, administrateur d'un groupe de bail → `GET` du fil 403, `PATCH …/participants/{locataire}` `{role: admin}` 200 avec le fil dans la réponse, `DELETE …/participants/{bailleur}` 200 et `left_at` posé, renommage 403 par la requête alors que `can('rename')` est vrai → le constat tient ; le cas de l'intervention illisible reste déduit. Classement : A1, la règle est écrite (docblock de `MembreSuspenduFilsDeContexteTest` : le suspendu n'a plus « ni geste d'administrateur » ; décisions du porteur sur P191.01 et P191.03) ; pas V2, aucun appelant à qui `allows` ouvre le fil ne perd un geste.
+- Mesure (2026-12-23, 3c21af78b, implementeur) : `MembreSuspenduFilsDeContexteTest`, cas neuf (agent suspendu, administrateur d'un groupe de bail), rouge avant correctif (`can('promote')` vrai) → `ConversationPolicy::isActiveAdmin` juge `ConversationAccess::allows` : promotion, retrait d'un autre et renommage en 403 sans écriture, permis une fois réactivé. Ablation : garde retirée → 2 rouges (ce cas et celui de P191.03).
 
 ### Retirer un membre de l'agence laisse sans administrateur les groupes qu'il administrait seul, et rien ne le dit dans le fil
 - Réf : P252.03
