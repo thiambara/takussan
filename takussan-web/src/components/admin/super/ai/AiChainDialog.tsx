@@ -8,6 +8,7 @@ import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { usePeutAgir } from '@/components/admin/super/briques/Geste';
 import { useGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-contexte';
 import { StatusBadge, type StatusTone } from '@/components/console/StatusBadge';
+import { EchecDeLecture } from '@/components/feedback/EchecDeLecture';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -266,6 +267,8 @@ export function AiChainDialog({ open, onOpenChange, row, providers }: Props) {
           {run ? <p className="text-xs text-muted-foreground">{t('evaluatedCandidate', { model: `${run.candidate?.provider} · ${run.candidate?.model}` })}</p> : null}
           {run?.created_at ? <p className="text-xs text-muted-foreground">{tSuite('startedAt', { date: format.dateTime(new Date(run.created_at), { dateStyle: 'medium', timeStyle: 'short' }) })}</p> : null}
           {enCours ? <p className="text-sm text-muted-foreground" role="status">{t('evaluating')}</p> : null}
+          {/* Relue en échec, l'évaluation gardée ne passe pas pour « jamais évalué » : l'écran le dit et la relance. */}
+          {runId === null ? <EchecDeLecture lectures={[gardee]} /> : null}
           {evaluation.isError ? <p className="text-sm text-destructive" role="alert">{messageErreur(evaluation.error)}</p> : null}
           {run?.status === 'failed' ? (
             <div className="space-y-0.5 text-sm text-destructive">

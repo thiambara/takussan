@@ -114,6 +114,17 @@ describe('chaîne d’un rôle (TCK-2385)', () => {
     expect(screen.getByRole('button', { name: 'Évaluer le premier maillon' })).toBeDisabled();
   });
 
+  it('rouvert, une relecture en échec se dit et se relance, au lieu de passer pour « jamais évalué » (P274.05, P269.12)', async () => {
+    vi.mocked(fetchAdminAiEvaluationLatest).mockRejectedValueOnce(new ApiError(503, {})).mockResolvedValue({ data: run });
+    renderDialog();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Réessayer' }));
+
+    expect(await screen.findByText('Le candidat est sous la référence.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Réessayer' })).not.toBeInTheDocument();
+    expect(postAdminAiEvaluation).not.toHaveBeenCalled();
+  });
+
   it('un secours retiré garde le résultat du premier maillon (P274.05)', async () => {
     vi.mocked(postAdminAiEvaluation).mockResolvedValue({ data: run });
     vi.mocked(fetchAdminAiEvaluation).mockResolvedValue({ data: run });
