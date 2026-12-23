@@ -25,6 +25,7 @@ return [
         'settled_by_platform' => 'This payment was collected by the platform: it reaches your account with the platform payout, not on its own.',
         // TCK-2793 — la pénalité payée seule d'une échéance, sa seconde part.
         'late_fee_not_reconcilable' => 'This instalment has no late fee paid on its own online, collected by your agency, to reconcile.',
+        'payment_ignored' => 'This payment was removed from the reconciliation list: put it back before confirming it.',
         'platform_payout_not_paid' => 'Only a paid platform payout can be reconciled with a credit.',
         'file_not_utf8' => 'The file is not UTF-8 encoded: export it again as UTF-8 from your bank or spreadsheet.',
     ],

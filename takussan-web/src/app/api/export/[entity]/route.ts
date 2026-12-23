@@ -25,6 +25,7 @@ const FORWARD_PARAMS = ['format', 'from', 'to', 'limit'] as const;
  * `payment_history`, et eux seuls : une liste fermée, jamais la requête recopiée telle quelle.
  */
 const FILTRES_DU_REGISTRE = [
+  'agency_id',
   'entity_type',
   'entity_id',
   'status',

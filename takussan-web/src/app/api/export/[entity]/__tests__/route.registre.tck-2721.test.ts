@@ -30,7 +30,7 @@ describe('GET /api/export/[entity] — le registre des encaissements (TCK-2721)'
     const amont = await relayer(
       'payment_history',
       'format=csv&filter[entity_type]=lease&filter[entity_id]=7&filter[paid_from]=2026-11-01&filter[paid_to]=2026-11-30'
-        + '&filter[payer_id]=3&filter[landlord_id]=4&filter[payment_method]=wave,cash&filter[search]=awa&filter[status]=paid&sort=-date',
+        + '&filter[payer_id]=3&filter[landlord_id]=4&filter[payment_method]=wave,cash&filter[search]=awa&filter[status]=paid&filter[agency_id]=9&sort=-date',
     );
 
     expect(amont.pathname).toBe('/api/export/payment_history');
@@ -45,15 +45,17 @@ describe('GET /api/export/[entity] — le registre des encaissements (TCK-2721)'
       'filter[payment_method]': 'wave,cash',
       'filter[search]': 'awa',
       'filter[status]': 'paid',
+      // TCK-3188 — l'agence affichée ; l'API en juge le droit.
+      'filter[agency_id]': '9',
       sort: '-date',
     });
   });
 
   it('ne recopie pas la requête : une clé hors de la liste fermée reste au relais', async () => {
-    const amont = await relayer('payment_history', 'format=csv&filter[entity_type]=lease&filter[agency_id]=99&include=secrets&profile_id=5');
+    const amont = await relayer('payment_history', 'format=csv&filter[entity_type]=lease&filter[tenant_id]=99&include=secrets&profile_id=5');
 
     expect(amont.searchParams.get('filter[entity_type]')).toBe('lease');
-    expect(amont.searchParams.has('filter[agency_id]')).toBe(false);
+    expect(amont.searchParams.has('filter[tenant_id]')).toBe(false);
     expect(amont.searchParams.has('include')).toBe(false);
     expect(amont.searchParams.has('profile_id')).toBe(false);
   });

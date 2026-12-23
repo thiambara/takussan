@@ -389,15 +389,27 @@ class PortfolioMetrics
     /** Cautions détenues : dépôts payés − restitutions payées, sur tous les baux du périmètre. */
     public function depositsHeld(PortfolioScope $scope): float
     {
-        $value = LeasePayment::query()
+        return round(array_sum($this->depositsHeldByCurrency($scope)), 2);
+    }
+
+    /**
+     * TCK-3192 (P258.03) — les mêmes cautions, par devise.
+     *
+     * @return array<string, float>
+     */
+    public function depositsHeldByCurrency(PortfolioScope $scope): array
+    {
+        return LeasePayment::query()
             ->join('leases', 'leases.id', '=', 'lease_payments.lease_id')
             ->whereNull('leases.deleted_at')
             ->where(fn (Builder $q) => $scope->leases($q))
             ->paidDepositMovements()
-            ->selectRaw('COALESCE(SUM(CASE WHEN lease_payments.payment_type = ? THEN lease_payments.amount ELSE -lease_payments.amount END), 0) AS held', [LeasePaymentType::Deposit->value])
-            ->value('held');
-
-        return round((float) $value, 2);
+            ->toBase()
+            ->selectRaw('lease_payments.currency, SUM(CASE WHEN lease_payments.payment_type = ? THEN lease_payments.amount ELSE -lease_payments.amount END) AS held', [LeasePaymentType::Deposit->value])
+            ->groupBy('lease_payments.currency')
+            ->pluck('held', 'currency')
+            ->map(fn ($held): float => (float) $held)
+            ->all();
     }
 
     /**

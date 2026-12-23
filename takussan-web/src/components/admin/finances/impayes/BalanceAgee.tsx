@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 
 import { Skeleton } from '@/components/ui/skeleton';
+import { direLesMontants, montantsDe } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { AGING_BUCKETS, useAgingBalance } from '@/lib/queries/agency-reporting';
 import { cn } from '@/lib/utils';
@@ -44,6 +45,7 @@ export function BalanceAgee({
     return aging.isError ? null : <Skeleton className="mt-4 h-2.5 w-full rounded-full lg:h-28 lg:rounded-xl" aria-hidden="true" />;
   }
 
+  // TCK-3192 — une part ne se calcule que dans une devise : celle de l'agence.
   const total = data.total.amount;
   const part = (montant: number) => (total > 0 ? (montant / total) * 100 : 0);
 
@@ -76,13 +78,13 @@ export function BalanceAgee({
                   <span className="flex-none tabular-nums">{t('anciennete.echeances', { count: cellule.count })}</span>
                 </span>
                 <span className="mt-1 block font-display text-affiche-22 font-semibold tracking-titre tabular-nums">
-                  {f.montantCourt(cellule.amount)}
+                  {direLesMontants(montantsDe(cellule, 'amount', data.currency), f.montantCourt)}
                 </span>
                 <span className="mt-3 block h-1.5 rounded-full bg-muted" aria-hidden="true">
                   <span className={cn('block h-full rounded-full', FOND[b])} style={{ width: `${part(cellule.amount)}%` }} />
                 </span>
                 <span className="mt-1.5 block text-xs tabular-nums text-muted-foreground">
-                  {t('anciennete.part', { pourcent: f.nombre(Math.round(part(cellule.amount))), total: f.montantCourt(total) })}
+                  {t('anciennete.part', { pourcent: f.nombre(Math.round(part(cellule.amount))), total: f.montantCourt(total, data.currency) })}
                 </span>
               </button>
             </li>
