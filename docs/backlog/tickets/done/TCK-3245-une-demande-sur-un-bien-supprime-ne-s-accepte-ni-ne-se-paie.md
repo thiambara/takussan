@@ -73,5 +73,6 @@ Réf : **P267.06** du fichier de pistes. P130.04 interdit déjà de supprimer un
 - `whenLoaded` rend `null` sur une relation chargée à `null` : `property_deleted` passe par `when(relationLoaded)`.
 - Le message de l'API parle à l'agence : au client, l'écran le remplace (`REFUS_DITS_AU_CLIENT`).
 - Le compte du dialogue se lit à son ouverture ; les tests des menus qui n'ont pas de client de requêtes doublent ce composant.
+- La phrase du client est aussi dans `payments.gateway` : lire `bookings` depuis le hook de paiement l'aurait fait manquer dans quatre sections (vu par `check:i18n-namespaces`).
 - Ablation, API (règle toujours fausse) : 3 rouges sur 9. Écran (`demandeSansBien` toujours faux) : 5 rouges sur 28.
 - Textes : `wo` porte le français. Non joué : la fiche au navigateur.
