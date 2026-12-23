@@ -57,6 +57,12 @@ class Document extends AbstractModel implements HasMedia
      */
     public const PIECE_TYPES = [DocumentType::IdCard, DocumentType::Rib, DocumentType::Ninea];
 
+    /**
+     * TCK-3200 (P260.03) — la clé de `metadata` qui date la fin de la relation avec la personne qui a déposé la pièce
+     * dans un dossier d'agence (jour, `YYYY-MM-DD`) : la purge des pièces de vérification en part.
+     */
+    public const RELATION_ENDED_AT = 'relation_ended_at';
+
     /** Les profils qu'un `Document` peut porter — les assistants d'accueil y rangent les pièces. */
     public const PROFILE_TYPES = [
         OwnerProfile::class,
