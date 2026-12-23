@@ -8,6 +8,7 @@ use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Tests\Concerns\CreatesAgencyMembers;
 
@@ -51,6 +52,9 @@ trait ActeursDeLecture
     /** Le profil actif du compte à deux agences : son profil d'agent dans B. */
     private AgentProfile $profilDuDouble;
 
+    /** @var array<int, Model> le profil actif à installer dans la requête, par identifiant de compte */
+    private array $profilsActifs = [];
+
     private Customer $ficheDuLocataire;
 
     private Customer $ficheDuClient;
@@ -71,6 +75,7 @@ trait ActeursDeLecture
 
         $double = $this->agencyAgent($this->a);
         $this->profilDuDouble = AgentProfile::factory()->create(['user_id' => $double->id, 'agency_id' => $this->b->id]);
+        $this->profilsActifs[$double->id] = $this->profilDuDouble;
 
         $bailleur = User::factory()->create();
         OwnerProfile::factory()->create(['user_id' => $bailleur->id, 'agency_id' => $this->a->id]);
@@ -126,14 +131,14 @@ trait ActeursDeLecture
 
     /**
      * Installe la requête que le middleware aurait résolue pour cet acteur (`ResolveActiveProfile` :
-     * le profil d'agent dans B pour le compte à deux agences) et rend l'acteur relu, sans rien de
+     * le profil d'agent dans B pour le compte à deux agences, {@see self::$profilsActifs}) et rend l'acteur relu, sans rien de
      * mémorisé du précédent.
      */
     private function sousLeProfilActif(User $acteur): User
     {
         $requete = Request::create('/');
-        if ($acteur->is($this->acteur(self::DOUBLE))) {
-            $requete->attributes->set('active_profile', $this->profilDuDouble);
+        if (isset($this->profilsActifs[$acteur->id])) {
+            $requete->attributes->set('active_profile', $this->profilsActifs[$acteur->id]);
         }
         $this->app->instance('request', $requete);
 
