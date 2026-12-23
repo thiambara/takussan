@@ -4351,7 +4351,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Session coupée pendant qu'un écran est ouvert : la fiche dit une panne et propose « Réessayer », qui ne peut pas aboutir
 - Réf : P262.08
-- Statut : validé — au premier 401 d'une lecture authentifiée, un seul point relit le compte ; session fermée → « Votre session a expiré » et un bouton pour se reconnecter, sans « Réessayer », avec retour à la même page ; test : 401 au retour sur l'onglet
+- Statut : fait · TCK-3212
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/lib/nature-de-l-erreur.ts:16-23`, `takussan-web/src/lib/query-client.ts:20-39`, `takussan-web/src/components/bookings/BookingDetail.tsx:198-216`, `takussan-web/src/components/visits/VisitDetail.tsx:83-101`
 - Constat :
@@ -4363,6 +4363,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : une nature `session` pour le 401, et un seul point, le `QueryCache`, qui relit le compte au premier 401 d'une lecture authentifiée ; la garde de session prend la suite. Test : 401 au retour sur l'onglet → l'invite à se reconnecter, sans « Réessayer ».
 - Mesure (2026-12-23, 6f688503a, mesureur) : test temporaire de l'API (retiré) : agent d'une seule agence suspendu par `team/{user}/suspend` → toutes ses lectures rendent 401, `/api/auth/me` compris. Test temporaire du front (retiré), lecture en 401 → visite : « Impossible de charger cette visite. » ; réservation : « Réservation introuvable. », et non un texte de panne ; `InventoryDetail` par `QueryBoundary` : un message et aucun lien ; « Réessayer » sur les trois. Relu : `natureDeLErreur` ne connaît que 403 et 404, `createQueryClient` n'a pas de `QueryCache` à gestionnaire, et `refreshUser` seul ferme le compte sur un 401. Classement : V2, relire puis fermer le compte au premier 401 d'une lecture touche la session ; V7, l'invite à se reconnecter est un état neuf.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V2 : ce que fait l'application quand la session est coupée ; V7 : l'écran qui le dit ».
+- Mesure (2026-12-23, 5f9473f56, implementeur) : vrais `AuthProvider`, `QueryBoundary` et `useApiQuery`, réseau simulé, 401 au retour sur l'onglet → un seul abonnement relit le compte, une fois pour deux lectures refusées ensemble ; compte fermé, « Votre session a expiré » remplace la coque, sans « Réessayer », et « Se reconnecter » ramène à la même page, requête comprise ; compte encore lisible ou injoignable, rien ne se ferme. Sans la nature `session`, 6 rouges sur 9 ; sept ablations rouges. Non couvert : une lecture hors de React Query, et l'impersonation, laissée telle quelle. Non joué dans un navigateur.
 
 ### Petites améliorations des écrans restés ouverts
 - Réf : P262.09
