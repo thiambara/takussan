@@ -66,3 +66,4 @@ Réf : **P268.04** du fichier de pistes.
 - Une devise hors de `currency.supported` reste refusée par la validation (422 sur `currency`), avant le code `agency.currency_locked`.
 - Une agence déjà en euros ne revient pas en francs par l'API : la décision ne prévoit pas d'exception.
 - Deux ablations rougissent : la garde du contrôleur (3 tests), la devise courante admise par la règle (1 test).
+- Huit gardes du dépôt lisent `AgencyUpdateRequest::rules()` sans route : la devise courante s'y lit avec `?->`.
