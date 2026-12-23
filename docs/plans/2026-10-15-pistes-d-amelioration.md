@@ -356,7 +356,7 @@ voie d'écriture (angle 13, puis 47).
 | 277 | Requêtes venues d'un autre site vers les route handlers de Next (`takussan-web/src/app/api`, cookie `auth_token` et son `SameSite`) : `GET` qui efface ou écrit (`auth/session-expired`, relais d'export et de la console), `POST` sans contrôle d'origine, navigation de premier niveau sous la session de la personne — né de P264.06 | fait |
 | 278 | Phrases du front qui promettent ce que devient un numéro de téléphone (`unverifiedWarning` et ses pareilles dans `takussan-web/src/messages/fr.json`, hors de la page de réclamation du radar, politique de confidentialité, messages et relances sous `takussan-api/resources`) face à ce que rendent `PropertyContactNumbers`, `GET /api/public/properties/{slug}/contact` et les profils publics : numéro servi alors qu'on le dit caché, numéro non vérifié affiché, promesse contraire d'un écran à l'autre — né de P265.01 | fait |
 | 279 | Gestes hors du radar qui annoncent un bien « publié » ou « en ligne » alors que `PropertyObserver` l'a mis en file de modération ou refusé (`publish`, `PATCH`, actions en lot, réactivation, approbation, partage après publication, sous `takussan-api/app/Http/Controllers/Api/PropertyController.php` et `takussan-web/src/components/properties`), pour une agence `moderation_required` ou jamais vérifiée : succès affiché à tort, lien partagé qui rend 404, lot à moitié refusé sans le dire — né de P265.03 et P265.05 | fait |
-| 280 | Guides publics (`takussan-web/content/guides/fr` et `en`) : phrases qui décrivent ce que fait Takussan (sens de « Agence vérifiée », mise en ligne avant la première vérification, espace du bailleur, réservation à la nuit, renvoi vers l'indice des prix) face au code qui les tient, et écart entre les deux langues : promesse que le produit ne tient pas ou plus, sous une page signée et citée — né de P266.04 | à faire |
+| 280 | Guides publics (`takussan-web/content/guides/fr` et `en`) : phrases qui décrivent ce que fait Takussan (sens de « Agence vérifiée », mise en ligne avant la première vérification, espace du bailleur, réservation à la nuit, renvoi vers l'indice des prix) face au code qui les tient, et écart entre les deux langues : promesse que le produit ne tient pas ou plus, sous une page signée et citée — né de P266.04 | fait |
 | 281 | Écrans de préparation face à l'écriture qui les suit (`GET /api/payouts/preparation`, `leases/defaults`, `leases/contract-preview`, `suggested-providers`, suggestions du rapprochement bancaire sous `takussan-api/app/Services/Accounting`) : ligne proposée par une requête, refusée par une autre règle à l'enregistrement (statut, agence, bailleur, date), ou acceptée sans avoir été proposée, hors du bien supprimé de P267.01 — né de P267.01 | à faire |
 | 282 | Balayages planifiés dont la boucle n'isole pas un élément en échec (`EscalateUrgentMaintenanceJob`, `ApplyLateFeesJob`, `SendLeasePaymentReminders`, `ExpireEndedLeasesJob`, `ProcessRoleDelegationsJob`, `RemindDuePayouts`, et leurs pareils sans `try` sous `takussan-api/app/Console/Commands` et `takussan-api/app/Jobs`), hors de l'envoi des relevés de P268.02 et des écritures concurrentes de l'angle 229 : un bail ou un compte qui lève prive toutes les agences suivantes, marque posée avant l'envoi qui l'écarte de la reprise — né de P268.02 | à faire |
 | 283 | Réglage d'argent d'une agence changé alors que des pièces sont ouvertes (`commission_rate`, `default_tax_rate`, `payout_approval_threshold`, jour de versement, pénalités, sous `takussan-api/app/Services/Payout`, `Lease` et `Model`), hors de la devise de P268.04 et des PDF de l'angle 140 : loyer déjà encaissé, relevé d'un mois passé ou reversement en attente jugés au réglage du jour, face à ce que promet l'écran de réglage — né de P268.04 | à faire |
@@ -376,6 +376,7 @@ voie d'écriture (angle 13, puis 47).
 | 297 | Phrases qui promettent par quel canal un avis arrivera (« par SMS », « sur WhatsApp », « par e-mail », « vous serez prévenu » dans `takussan-web/src/messages/fr.json` et `takussan-api/lang/fr`, hors des demandes de contact de P278.03 et de la politique de P278.04) face à `NotificationCode::mobile()`, `CodedNotification::via()` et `PreferenceResolver::defaultFor()` : canal que le code n'ouvre jamais, compte sans e-mail ou sans numéro vérifié à qui l'écran promet un message, invité ou tiers dit prévenu sans l'être — né de P278.03 | à faire |
 | 298 | Composants montés sous une page rendue au serveur dont le geste n'invalide que des clés de React Query que personne ne lit sur la page (`invalidateQueries` sans `router.refresh()` sous `takussan-web/src/components`, fiches de `takussan-web/src/app/(dashboard)`), hors du bandeau de modération de P279.06 et de `/api/auth/me` de l'angle 202 : geste réussi que l'écran ne montre pas, bouton resté offert, second appui en erreur — né de P279.06 | à faire |
 | 299 | Balayages et listes de nouveautés qui retiennent une ligne sur une date posée avant qu'elle ne devienne visible ou éligible (`published_at`, `created_at`, `submitted_at` face à une approbation, une vérification, une levée de suspension ou de verrou, sous `takussan-api/app/Jobs`, `takussan-api/app/Console/Commands` et `takussan-api/app/Services/Crm`), hors des alertes de recherche de P279.05 : élément validé tard jamais annoncé, rapprochement ou relance sautés — né de P279.05 | à faire |
+| 300 | Conditions d'utilisation et mentions légales (`takussan-web/src/content/legal/terms.ts` et `notice.ts`, français et anglais) face au code : ce qu'elles promettent ou interdisent (paiement, annulation et remboursement, vérification, modération, résiliation, délais, coordonnées de l'éditeur), hors de la politique de confidentialité de P278.04 et de l'absence voulue du wolof : engagement que le produit ne tient pas ou plus, règle appliquée que le texte ne dit pas, écart entre les deux langues — né de P280.01 et P280.04 | à faire |
 
 
 ---
@@ -6838,3 +6839,114 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - **Réglage** : l'aide de « Modération obligatoire » parle de « tout nouveau bien soumis par un agent » ; elle vaut aussi pour l'admin, et pour la retouche d'un bien déjà en ligne (lu).
   - Établi comment : lecture ; deux points mesurés par test temporaire.
 - Piste : juger « Booster » sur `is_online`, le verrou dans `GestesDuBien`, un message à l'admin qui mène à la file, et une aide qui dit les trois cas. Tests : bien en file → pas de « Booster » ; annonce masquée → `publish` faux.
+
+## Angle 280 — Guides publics : ce qu'ils disent de Takussan face au code
+
+*Exploré le 2026-12-23 sur `pre-dev` 3b7308371, par l'explorateur, sans sous-agent. Relu par
+l'explorateur lui-même : les passages des douze guides qui décrivent le produit et tous leurs liens
+(`takussan-web/content/guides/fr` et `en`), le chargeur, le gabarit et la garde des guides, et le code
+cité par chaque entrée. Mesures : un test PHPUnit temporaire de quatre cas (retiré), des `SELECT` en
+base de développement, un script de comparaison des deux langues. Limites : la justesse juridique des
+guides n'est pas jugée, aucun écran n'a été joué au navigateur, la préproduction n'a pas été lue.
+Lu sans défaut relevé : l'examen du dossier d'agence et la perte de la mention à l'échéance, le plafond
+de travaux, la caution exclue du reversement, les relances de loyer, le blocage de dates par le
+bailleur (mesuré, 201). Les deux langues ont les mêmes liens et les mêmes nombres, hors sources
+(mesuré).*
+
+### Le guide promet au bailleur un relevé de gérance envoyé chaque mois ; il ne reçoit qu'un avis, et rien du tout le mois où son loyer n'est pas payé
+- Réf : P280.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/content/guides/fr/gestion-locative.mdx:90`, `takussan-web/content/guides/en/gestion-locative.mdx:90`, `takussan-api/app/Console/Commands/Payouts/SendOwnerStatements.php`, `takussan-api/routes/console.php:236`, `takussan-api/lang/fr/notifications.php:1127-1133`
+- Constat :
+  - Le guide : « Le relevé de gérance vous est envoyé le premier de chaque mois, par bien et consolidé, en PDF ou en CSV » (lu, fr et en).
+  - La commande ne retient que les bailleurs qui ont un paiement `paid` dans le mois écoulé, et ne joint pas le relevé : « il se lit à la demande » (lu).
+  - mesuré, bailleur dont le seul loyer du mois est resté `pending` : aucun avis ; `GET /api/owner-statements` rend 200, brut 0, `snapshot` nul.
+  - mesuré, bailleur payé : un avis `owner_statement.available`, 0 pièce jointe, instantané écrit.
+  - Celui qui a un impayé est donc celui à qui rien ne parvient. Sans envoi, son mois n'est pas figé : il est recalculé à chaque lecture (lu).
+  - Sujets voisins, sans ce texte : P50.02, P177.01 à P177.05, P268.02.
+  - Établi comment : lecture, puis test temporaire.
+- Piste : décider si un mois sans encaissement mérite un relevé à zéro, qui dirait l'impayé ; sinon, écrire dans le guide « un avis vous prévient quand un loyer a été encaissé ; le relevé se télécharge depuis votre espace ». Test : la règle retenue, sur un bailleur au loyer impayé.
+
+### Le guide « Vérifier une agence » affirme que tout numéro affiché a été vérifié par SMS, alors que celui d'un contact sur place ne l'est pas
+- Réf : P280.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/content/guides/fr/verifier-une-agence.mdx:96`, `takussan-web/content/guides/fr/arnaques-immobilieres.mdx:94` (mêmes lignes en `en`), `takussan-api/app/Services/Property/PropertyContactNumbers.php`, `takussan-web/src/components/contact/ListeDeNumeros.tsx`
+- Constat :
+  - « Sur toutes les annonces, le numéro de l'annonceur n'est affiché que s'il a été vérifié par SMS » (lu). Le guide sur les arnaques, lui, excepte les contacts sur place : les deux textes ne disent pas la même chose.
+  - mesuré : agent au numéro non vérifié et contact sur place → `GET /api/public/properties/{slug}/contact`, sans session, rend 200 et le numéro du contact, `kind: on_site`, avec WhatsApp.
+  - La liste affiche ce numéro sous un libellé de type, sans dire qu'il n'est pas vérifié (lu).
+  - L'exception du guide sur les arnaques (« que l'annonceur saisit lui-même ») ne tient pas pour une annonce née du radar : la plateforme y copie le numéro de l'annonceur en contact sur place (lu ; voir P265.01, P278.06).
+  - Le code peut aussi être dicté par un appel (lu, ADR-0126) : « par SMS » n'est plus toujours vrai.
+  - Établi comment : lecture, puis test temporaire. Servir ces contacts sans vérification est voulu (TCK-633) ; c'est la phrase qui est fausse.
+- Piste : reprendre l'exception dans les deux guides, et marquer « numéro non vérifié » dans la liste. Test : le composant, sur un contact `on_site`.
+
+### Les douze guides se disent « relus et signés » par une personne nommée, alors que leur ticket dit qu'elle ne les a pas encore relus
+- Réf : P280.03
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/guides/GabaritDuGuide.tsx`, `takussan-web/src/lib/guides/jsonld-guide.ts`, `takussan-web/src/messages/fr.json:29065,29086-29087`, `takussan-web/src/lib/guides/__tests__/garde-des-guides.test.ts`, `docs/backlog/tickets/doing/TCK-3030-les-douze-guides.md`
+- Constat :
+  - Chaque guide montre « Relu par … » et « Relecture signée », et le répète aux moteurs par `reviewedBy` et `lastReviewed` (lu).
+  - Le ticket, `doing`, critère 3 ouvert : « `reviewedBy` porte son nom, mais il ne les a pas encore relus », et la relecture devait précéder toute promotion vers `preview` (lu).
+  - mesuré : `git ls-tree origin/preview takussan-web/content/guides/fr/` → 12 fichiers, donc promus ; `git log -- takussan-web/content/guides` → aucun commit depuis eaf29310a (2026-12-01).
+  - L'ADR-0141 § 5 veut qu'un texte non relu ne soit pas publié. La garde vérifie seulement que `reviewedBy` n'est pas vide, et aucune action de `docs/deploiement/actions/` ne porte cette relecture (lu).
+  - à vérifier : le porteur les a-t-il relus sans l'écrire ? Aucun site public ne les sert encore.
+  - Établi comment : lecture et historique git.
+- Piste : faire porter la relecture par un champ daté distinct du nom, vide tant qu'elle n'a pas eu lieu, et n'afficher la signature (écran et JSON-LD) que s'il est rempli ; créer l'action de déploiement. Garde : un guide sans date de relecture ne rend pas « Relecture signée ».
+
+### Séjour : le guide, le tunnel et la fiche disent que l'acompte se paie après l'acceptation, mais il se paie dès la demande
+- Réf : P280.04
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/content/guides/fr/location-meublee-et-courte-duree.mdx:89` (et `en`), `takussan-web/src/messages/fr.json:13196-13198,13212,28682`, `takussan-api/app/Models/Booking.php:122,330-333`, `takussan-web/src/components/bookings/BookingDetail.tsx`, `takussan-web/src/components/bookings/detail/gestes.ts:105`
+- Constat :
+  - Guide : « Le bailleur ou l'agence accepte ou refuse la demande ; l'acompte se paie ensuite ». Tunnel : « l'acompte se verse seulement si la demande est confirmée ». Fiche : « Vous ne serez pas débité avant la confirmation » (lu).
+  - `CUSTOMER_PAYABLE_STATUSES` contient `pending` : c'est une décision du porteur (lu, P170.01, TCK-1914).
+  - mesuré, demande à la nuit `pending` (90 000, acompte 27 000) : `abilities.pay` vaut vrai ; `POST /api/bookings/{id}/payments` par le client → 201, 27 000, `deposit`, et la réservation reste `pending`.
+  - L'écran de la réservation monte « Payer l'acompte » sur ce droit, sans dire que la demande peut encore être refusée (lu, `CustomerPayCta`) ; la liste des réservations du client appelle aussi à payer l'acompte d'une demande en attente (lu, `appel-du-client.ts`).
+  - Non mesuré : le paiement chez le fournisseur et le rendu du bouton.
+  - Établi comment : lecture, puis test temporaire.
+- Piste : choisir une seule règle. Soit n'ouvrir le paiement du client qu'à `confirmed`, ce qui revient sur P170.01 ; soit corriger les textes et dire, sous le bouton, ce que devient l'acompte si la demande est refusée. Test : `abilities.pay` sur une demande `pending`, selon la règle retenue.
+
+### Le guide n'explique l'absence de la mention « vérifiée » que par le particulier ou une mention perdue, et tait l'agence jamais vérifiée qui publie
+- Réf : P280.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/content/guides/fr/verifier-une-agence.mdx:94` (et `en`), `takussan-api/app/Models/Agency.php:355`, `takussan-api/app/Services/Admin/AgencyProvisioningService.php`
+- Constat :
+  - Le guide cite deux cas, puis rassure : une agence ouverte directement sur Takussan ne publie rien avant sa première vérification (lu).
+  - Ce refus ne vaut que si `self_opened_at` est rempli. Une agence ouverte par la console naît `is_verified = false` et `self_opened_at` nul (lu).
+  - mesuré, agence dans cet état (créée par factory) : `publish` → 200, bien `available` et `public` ; fiche publique de l'agence → 200, `verified: false`.
+  - Le lecteur en déduit que toute agence sans mention a été vérifiée une fois. Le guide ne dit pas le contraire, mais le cas manque.
+  - Établi comment : lecture, puis test temporaire. L'ADR-0125 ne vise que l'ouverture en libre-service ; la publication elle-même n'est pas mise en cause.
+- Piste : ajouter le troisième cas au guide (« ou une agence dont le dossier n'a pas encore été vérifié »).
+
+### Le guide dit que l'état des lieux « se signe par les deux parties », sans dire au bailleur que l'agence peut signer à sa place
+- Réf : P280.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/content/guides/fr/gestion-locative.mdx:94` (et `en`), `takussan-api/app/Services/Lease/LandlordSignatory.php`, `takussan-api/app/Services/Inventory/InventorySignatureService.php`, `takussan-api/app/Jobs/Inventory/SendSignedInventoryPdf.php`
+- Constat :
+  - Le personnel de l'agence qui détient `leases.sign` peut signer pour le bailleur, pour l'état des lieux comme pour le bail (lu).
+  - Le guide s'adresse au bailleur dont l'agence gère le bien : c'est lui que ce cas concerne, et il lit que les « deux parties » signent.
+  - « Le PDF vous est envoyé à la seconde signature » : c'est un avis avec un lien, pas le fichier (lu, « Un lien, pas une pièce jointe »).
+  - Établi comment : lecture seule ; aucune signature rejouée.
+- Piste : écrire « vous, ou l'agence en votre nom », et « un lien vers le PDF ».
+
+### Petites améliorations : fiche que le bailleur ne lit pas, paiement en ligne sans condition, trois liens qui ne montrent pas ce qu'ils annoncent, mention citée autrement que sur l'annonce
+- Réf : P280.07
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-web/content/guides/fr/gestion-locative.mdx:89,92`, `takussan-web/content/guides/fr/acheter-depuis-la-diaspora.mdx:88`, `takussan-web/content/guides/fr/location-meublee-et-courte-duree.mdx:91`, `takussan-web/content/guides/fr/louer-a-dakar.mdx:85` (mêmes lignes en `en`), `takussan-web/src/app/[locale]/(public)/properties/[slug]/components/PropertyAgentCard.tsx:93-95`, `takussan-web/src/lib/guides/__tests__/garde-des-guides.test.ts`
+- Constat :
+  - **Termes du mandat** « réglés sur votre fiche » : le bailleur ne lit pas cette fiche (mesuré, `GET /api/owners/{id}` → 404 pour lui). Il lit le jour de versement et le plafond de travaux ailleurs (lu).
+  - **« Payer en ligne par Wave ou Orange Money »** : vrai seulement si une intégration active et complète couvre l'agence (lu, `PaymentGatewayService::availableProviders`).
+  - **« Biens à vendre sous titre foncier »** : le formulaire ne propose pas ce champ pour un appartement (lu, `field-matrix.ts`), que ce filtre ne montrera donc guère.
+  - **Séjour** : le guide renvoie à l'indice des prix « pour les niveaux de loyer » ; l'indice ne porte que des loyers mensuels, rien à la nuit ni sur le meublé (lu, `IndiceDesPrix.php`).
+  - **« Les logements à louer à Dakar »** mène à `/places/dakar`, où vente et location se mêlent ; le guide du bail d'habitation emploie `/places/dakar/rent` (lu).
+  - **Mention** : le guide cite « Agence vérifiée par Takussan » ; sur l'annonce, c'est une icône nommée « Agence vérifiée », la phrase entière n'étant que sur la fiche de l'agence (lu).
+  - **Garde** : aucune phrase sur le produit n'est liée au code qui la tient ; un changement de règle ne signale pas le guide à relire (lu).
+  - Établi comment : lecture ; un point mesuré par test temporaire.
+- Piste : corriger ces phrases et ces liens dans les deux langues ; déclarer, dans l'en-tête de chaque guide, les fichiers dont ses phrases dépendent, et rappeler le guide quand l'un d'eux change.
