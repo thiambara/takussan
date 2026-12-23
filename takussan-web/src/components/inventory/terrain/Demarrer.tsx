@@ -8,6 +8,7 @@ import { ArrowRight, Info, Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { FilDAriane } from '@/components/console/PageHeader';
+import { EchecDeLecture, type LectureRelancable } from '@/components/feedback';
 import { QueryBoundary } from '@/components/shared/QueryBoundary';
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { PagePleineLargeur } from '@/components/layout/PagePleineLargeur';
@@ -27,6 +28,7 @@ import {
   useInventoryTemplate,
   type ContexteDuBail as Contexte,
 } from '@/lib/queries/inventory';
+import { lectureManquante } from '@/lib/nature-de-l-erreur';
 import type { InventoryCreateInput } from '@/lib/schemas/inventory';
 import { cn } from '@/lib/utils';
 import { INVENTORY_TEMPLATE_KEYS, type Inventory, type InventoryTemplate, type InventoryTemplateKey, type InventoryType } from '@/types/inventory';
@@ -72,6 +74,11 @@ function DemarrerLeBail({ bail, typeDemande }: { readonly bail: Contexte; readon
   const depuisLEntree = type === 'move_out' && entreeId !== null ? (detailDeLEntree.data?.data ?? null) : null;
   const enAttente = type === 'move_out' && (entree.isLoading || (entreeId !== null && detailDeLEntree.isLoading));
 
+  // P269.08 (TCK-3279) — l'entrée signée qui ne se lit pas n'est pas une entrée absente : partir du modèle
+  // perdrait ses pièces, et avec elles la comparaison d'où se juge la caution.
+  const lecturesDeLEntree = [entree, detailDeLEntree];
+  const entreeNonLue = type === 'move_out' && lecturesDeLEntree.some(lectureManquante) ? lecturesDeLEntree : null;
+
   return (
     <Formulaire
       key={`${type}-${depuisLEntree ? `e${depuisLEntree.id}` : (modeleDuBien.data?.data.key ?? 'aucun')}`}
@@ -83,6 +90,7 @@ function DemarrerLeBail({ bail, typeDemande }: { readonly bail: Contexte; readon
       chargement={enAttente || modeleDuBien.isLoading}
       erreurDuModele={modeleDuBien.isError}
       entree={depuisLEntree}
+      entreeNonLue={entreeNonLue}
     />
   );
 }
@@ -103,6 +111,7 @@ function Formulaire({
   chargement,
   erreurDuModele,
   entree,
+  entreeNonLue,
 }: {
   readonly bail: Contexte;
   readonly type: InventoryType;
@@ -112,6 +121,8 @@ function Formulaire({
   readonly chargement: boolean;
   readonly erreurDuModele: boolean;
   readonly entree: Inventory | null;
+  /** Les lectures de l'entrée signée, quand l'une a échoué. */
+  readonly entreeNonLue: readonly LectureRelancable[] | null;
 }) {
   const t = useTranslations('inventory.terrain');
   const tContexte = useTranslations('inventory.terrain.contexte');
@@ -148,8 +159,10 @@ function Formulaire({
     setSaisie(null);
   };
 
+  const ferme = nbPieces === 0 || chargement || entreeNonLue !== null;
+
   const commencer = async () => {
-    if (nbPieces === 0) return;
+    if (ferme) return;
     setErreur(null);
     const rooms = entree
       ? [
@@ -246,7 +259,7 @@ function Formulaire({
             <Info className="mt-0.5 size-4 flex-none" strokeWidth={1.75} aria-hidden />
             {t('demarrer.depuisLEntree')}
           </p>
-        ) : (
+        ) : entreeNonLue ? null : (
           <div>
             <p id="edl-modele" className="mb-1.5 text-sm font-medium text-foreground">
               {t('demarrer.modele')}
@@ -278,6 +291,8 @@ function Formulaire({
                 <span key={i} className="h-14 animate-pulse rounded-xl bg-muted" />
               ))}
             </div>
+          ) : entreeNonLue ? (
+            <EchecDeLecture lectures={entreeNonLue} />
           ) : erreurDuModele && !entree ? (
             <p role="alert" className="text-sm text-destructive">
               {t('demarrer.modeleIndisponible')}
@@ -340,13 +355,15 @@ function Formulaire({
               )}
             </div>
           )}
-          <p className="mt-3 text-sm tabular-nums text-muted-foreground">
-            {t.rich('demarrer.compte', {
-              pieces: nbPieces,
-              elements: nbElements,
-              b: (c) => <span className="font-semibold text-foreground">{c}</span>,
-            })}
-          </p>
+          {entreeNonLue ? null : (
+            <p className="mt-3 text-sm tabular-nums text-muted-foreground">
+              {t.rich('demarrer.compte', {
+                pieces: nbPieces,
+                elements: nbElements,
+                b: (c) => <span className="font-semibold text-foreground">{c}</span>,
+              })}
+            </p>
+          )}
         </fieldset>
 
         <p className="flex gap-2.5 rounded-xl bg-muted/60 p-3.5 text-ui leading-relaxed text-muted-foreground">
@@ -364,14 +381,14 @@ function Formulaire({
           <Button type="button" variant="outline" onClick={() => router.back()}>
             {t('demarrer.annuler')}
           </Button>
-          <Button type="button" className="px-5" disabled={nbPieces === 0 || create.isPending} onClick={() => void commencer()}>
+          <Button type="button" className="px-5" disabled={ferme || create.isPending} onClick={() => void commencer()}>
             {action}
           </Button>
         </div>
       </div>
 
       <BarreDAction>
-        <Button type="button" size="xl" className="h-14 gap-2 rounded-xl text-base font-semibold" disabled={nbPieces === 0 || create.isPending} onClick={() => void commencer()}>
+        <Button type="button" size="xl" className="h-14 gap-2 rounded-xl text-base font-semibold" disabled={ferme || create.isPending} onClick={() => void commencer()}>
           {action}
         </Button>
       </BarreDAction>
