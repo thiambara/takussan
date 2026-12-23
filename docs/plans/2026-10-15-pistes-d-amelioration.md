@@ -346,7 +346,7 @@ voie d'écriture (angle 13, puis 47).
 | 267 | Écritures jugées sur un parent mis en corbeille : policies et services qui lisent `->property?->agency_id`, `->lease?->` ou `->booking?->` sous la portée `SoftDeletes` et rabattent leur règle sur l'auteur ou l'assigné quand le parent est nul (`MaintenanceRequestPolicy.php:441`, `DocumentPolicy.php:642`, `MediaPolicy`, `ReviewPolicy`, et leurs pareilles sous `takussan-api/app/Policies` et `takussan-api/app/Services`), hors visites et états des lieux : geste encore accepté d'un membre parti, ou refusé à l'agence en place — né de P257.01 | fait |
 | 268 | Agrégats d'argent qui somment `amount` sans lire `currency` (`PortfolioMetrics`, `DashboardAgencyService`, `DashboardOwnerService`, `AgingBalanceService`, `TeamPerformanceService`, `OwnerStatementService`, `PayoutCalculator`, sous `takussan-api/app/Services`), face à un bail ou une réservation dans une autre devise que celle de l'agence, que l'API accepte : total faux, devise affichée d'office, seuil d'approbation ou relevé jugé sur une somme mêlée — né de P258.03 | fait |
 | 269 | Lectures en échec que l'écran rend comme un vide ou un chargement (`useApiQuery` et `useQuery` dont ni `isError` ni `error` n'est lu, `data?.data ?? []` suivi d'un état vide, squelette gardé tant que `data` manque, sous `takussan-web/src/components`), hors des mutations de l'angle 228 : « aucun » affirmé pendant une panne, squelette sans fin, aucun « Réessayer » — né de P258.05 | fait |
-| 270 | Site public au téléphone pendant la saisie : tunnel de réservation, liens porteurs (`BasDeLien`), demande de visite, filtres et dialogues (`takussan-web/src/components/bookings/BookingTunnel.tsx`, `takussan-web/src/components/lien-public`, `PropertyVisitDialog`, `FilterSidebar`, `AnonymousLeadDialog`, `ReportDialog`) face à la mesure de la fenêtre d'ADR-0133 : pied collé en `bottom: 0` ou dialogue centré resté sous le clavier, bouton d'envoi masqué, écran non abonné — né de P259.02 | à faire |
+| 270 | Site public au téléphone pendant la saisie : tunnel de réservation, liens porteurs (`BasDeLien`), demande de visite, filtres et dialogues (`takussan-web/src/components/bookings/BookingTunnel.tsx`, `takussan-web/src/components/lien-public`, `PropertyVisitDialog`, `FilterSidebar`, `AnonymousLeadDialog`, `ReportDialog`) face à la mesure de la fenêtre d'ADR-0133 : pied collé en `bottom: 0` ou dialogue centré resté sous le clavier, bouton d'envoi masqué, écran non abonné — né de P259.02 | fait |
 | 271 | Liens porteurs dont l'objet est supprimé en douceur ou sort de l'agence (`GestesParLien`, `LeasePaymentLinkService`, favoris partagés, agenda, invitations, désinscriptions, hors du partage de document) : 500 sur une relation nulle, objet supprimé encore servi, lien que plus personne ne peut révoquer — né de P260.02 et P260.04 | à faire |
 | 272 | Lignes créées avant leur fichier, hors transaction (`BookingDossierService`, `KycWorkflowService`, `BankStatementController`, `PayoutMethodService`, contrôleurs de profil sous `takussan-api/app/Http/Controllers/Api/Me`), et fichiers écrits dans une transaction défaite, quand le disque des médias échoue : ligne sans fichier, doublon au nouvel essai, fichier sans ligne que `media:cleanup` ne voit pas — né de P260.06 | à faire |
 | 273 | Écriture accordée à qui la lecture est refusée : dans chaque policy de `takussan-api/app/Policies`, gestes (`update`, `delete`, et abilities propres) dont une branche est plus large que `view`, dont celles qui passent `properties.user_id` à `landlordWrites` (`MaintenanceRequestPolicy.php:199,391`, `PropertyVisitPolicy.php:54`), hors parent en corbeille de l'angle 267 : agent parti, compte d'une autre agence — né de P260.01 | à faire |
@@ -363,6 +363,8 @@ voie d'écriture (angle 13, puis 47).
 | 284 | Composants qui montrent un squelette tant qu'une lecture est `isLoading` et dont l'enfant, monté ensuite, relit la même clé (parents d'aiguillage et de préchoix sous `takussan-web/src/components`, fiches ouvertes depuis une liste), hors du bail de P269.01 : lecture en échec relancée à chaque montage, enfant démonté puis remonté, requêtes sans fin et saisie perdue — né de P269.01 | à faire |
 | 285 | Écritures dont le corps dépend d'une lecture en échec (formulaires de réglages et de fiche montés sur leurs valeurs par défaut quand la lecture manque, `?? 0`, `length === 0` ou `?? false` envoyés à l'API, sous `takussan-web/src/components`), hors des écrans de l'angle 269 : réglage écrasé, drapeau posé à tort, liste remplacée par une liste vide — né de P269.02 et P269.08 | à faire |
 | 286 | Pages et mises en page serveur qui avalent une lecture en échec (`.catch(() => null)`, `.catch(() => [])` sous `takussan-web/src/app`, dont `agency/billing`, `settings/agency/upgrade`, `owners/[id]`, `onboarding`), hors des lectures du navigateur de l'angle 269 : absence affirmée, choix ou geste caché, donnée initiale vide tenue pour fraîche par React Query — né de P269.12 | à faire |
+| 287 | Échecs dits par un toast seul pendant qu'un dialogue, une feuille ou un panneau reste ouvert (`toast.add` de type `error` sous `takussan-web/src/components`, hors du contact sans compte de P270.03 et des erreurs non rattrapées de l'angle 210) : raison du refus partie avant d'être lue, toast annoncé ou atteint ou non quand le reste de la page est inerte, champ fautif jamais désigné — né de P270.03 | à faire |
+| 288 | Téléphone couché et tablette, de 768 à 1024 px de large ou 390 px de haut (`/app`, site public, `takussan-web/src/app/globals.css`, seuils `md` et `lg` lus par `useMatchesMedia`), hors du clavier de P270.06 : barres et en-têtes collés qui mangent la hauteur, panneau ou assistant sans place pour son contenu, seuil CSS et seuil JavaScript qui se contredisent — né de P270.06 | à faire |
 
 
 ---
@@ -5309,3 +5311,101 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - La faute revient écran par écran : P258.05 pour « Argent », puis dix entrées ici. Les mutations, elles, ont une garde statique depuis P228.06 (`mutations-chemin-d-erreur.p228-06.test.ts`) ; les lectures n'en ont aucune (lu).
   - Établi comment : script temporaire sur l'API du compilateur (hors du dépôt), `getProperty('fetchStatus')` sur le type rendu par chaque appel `use…`.
 - Piste : le pendant de la garde de P228.06, borné au cas dangereux : une lecture sans erreur lue dans un composant qui rend un état vide ou un compte. Avec une liste d'exceptions motivées, qui ne peut que baisser. À poser après les entrées ci-dessus.
+
+## Angle 270 — Site public au téléphone pendant la saisie
+
+*Exploré le 2026-12-23 sur `pre-dev` 5f9473f56, par l'explorateur, sans sous-agent. Relu par l'explorateur lui-même : ADR-0133 et ses amendements, TCK-3149, `fenetre.ts`, les primitives (`Dialog`, `Sheet`, `FeuilleDuBas`, `PanneauDroit`, `Toaster`), le tunnel de réservation, les pages par lien, la demande de visite, le tiroir des filtres, le contact sans compte et le signalement. Mesures : ces composants réels dans une page d'essai temporaire (retirée), données simulées, CSS du dépôt, Chrome sans fenêtre en émulation tactile, 390 × 844 et 360 × 740. Limites : clavier simulé (336 px, comme dans ADR-0133, fenêtre visible non décalée), polices de repli, aucun téléphone. Un vrai navigateur peut décaler la fenêtre visible : un bouton « sous le clavier » s'atteint alors en glissant l'écran, ou en fermant le clavier.*
+
+*Sans défaut relevé, à ces deux tailles : le bouton d'envoi de la demande de visite, du signalement, du contact sans compte et de la feuille « Publier » de la réclamation reste au-dessus du clavier depuis TCK-3149 (mesuré). La signature par lien ne demande le clavier que pour le code, et les corrections d'annonces de la réclamation s'envoient depuis une feuille : leur barre cachée ne bloque rien pendant la frappe (lu).*
+
+### Le champ qu'on remplit reste sous le clavier dans un dialogue ou une feuille du bas : il est ramené en vue avant que la surface ait fini de rétrécir
+- Réf : P270.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/lib/fenetre.ts:184-194`, `takussan-web/src/components/ui/dialog.tsx:73-74`, `takussan-web/src/components/ui/feuille-du-bas.tsx:117-120`, `takussan-web/src/components/ui/sheet.tsx:108`, `takussan-web/src/app/[locale]/(public)/properties/[slug]/components/PropertyVisitDialog.tsx`
+- Constat :
+  - `SuiviDeLaFenetre` appelle `scrollIntoView` une fois, dès que la hauteur visible change (lu). Or `duration-100` et `duration-200`, sur ces surfaces, animent aussi leur hauteur et leur place : la propriété de transition calculée est `all` (mesuré). Le champ est donc ramené dans l'ancienne géométrie, puis la surface rétrécit sur lui.
+  - Champ touché, clavier ouvert, état relevé 500 à 700 ms après (mesuré) :
+    - demande de visite, « E-mail » : de 404 à 444, pour un pied qui commence à 431 (390 × 844) et à 327 (360 × 740). À 360, le champ est entièrement caché ;
+    - demande de visite, message : de 590 à 654 pour un clavier à 508, de 486 à 550 pour un clavier à 404 ;
+    - `FeuilleDuBas` d'essai, septième champ : de 440 à 484 aux deux tailles, pour un clavier à 508 et à 404 ;
+    - contact sans compte, message : 16 px cachés à 360 × 740.
+  - Ablation : transition retirée, le reste inchangé, les mêmes champs finissent au ras du pied ou du clavier (e-mail de 287 à 327, message de 263 à 327, à 360 × 740).
+  - `PanneauDroit` n'est pas touché (mesuré). `Sheet` porte la même transition (lu), sans champ caché dans la feuille essayée.
+  - Les tests de TCK-3149 jouent sous jsdom, sans transition ni géométrie (lu).
+  - À vérifier sur un téléphone : le navigateur peut ramener le champ en vue de lui-même.
+- Piste : borner la transition de ces surfaces à ce qu'elles animent vraiment, ou aucune en saisie (`saisie:transition-none`), dans les primitives. Garde : aucune surface qui monte `SuiviDeLaFenetre` n'anime sa hauteur ni sa place en saisie.
+
+### Réservation au téléphone : le code SMS se tape avec « Confirmer et envoyer la demande » caché sous le clavier
+- Réf : P270.02
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/bookings/BookingTunnel.tsx:658,690-700,823-829`, `takussan-web/src/lib/navigation/barre-publique.ts` (`PREMIERS_SEGMENTS_SANS_BARRE`)
+- Constat :
+  - Le tunnel tient tout l'écran et sa barre basse est collée en `sticky bottom-0` (lu). Il ne s'abonne pas à la mesure d'ADR-0133, et la barre d'onglets publique, qui l'abonnerait, ne se monte pas sous `/bookings` (lu) : `data-saisie` n'est jamais posé (mesuré).
+  - À 390 × 844, clavier à 508 (mesuré) : « Recevoir le code » est de 780 à 828 ; puis « Confirmer et envoyer la demande » de 766 à 814, et y reste page défilée au bout.
+  - Le champ du code prend le focus de lui-même, au-dessus d'un pavé numérique (lu) : le visiteur doit refermer le clavier pour trouver le bouton.
+  - ADR-0133 demande à un formulaire plein écran hors de la coque d'entrée de s'abonner. La connexion par téléphone, même geste, pose son bouton sur le clavier (lu, `BoutonCollant`).
+- Piste : abonner le tunnel, et poser sa barre basse sur le clavier en saisie (`saisie:`). Garde : un test du tunnel, saisie ouverte.
+
+### Un message sans compte refusé ne le dit que dans un toast, affiché sous le clavier
+- Réf : P270.03
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/public/AnonymousLeadDialog.tsx:134-148`, `takussan-web/src/components/ui/toast.tsx` (`Toaster`), `takussan-web/src/app/globals.css:694-740` (`--toast-bas`)
+- Constat :
+  - Quand l'envoi échoue, le dialogue reste ouvert et la raison n'est écrite que dans un toast (lu). C'est le formulaire de contact de la fiche d'un bien et de celle d'un agent (`grep`).
+  - Le bas du toast ne tient compte d'aucun clavier (lu). Envoi refusé, clavier ouvert (mesuré) : le texte du refus est de 796 à 816 pour un clavier à 508, de 692 à 712 pour un clavier à 404. Rien dans le dialogue ne le reprend.
+  - Le visiteur voit son bouton revenir, sans explication, et peut croire son message parti.
+  - À vérifier sur un téléphone : toucher le bouton peut fermer le clavier avant la réponse. Safari laisse d'ordinaire le focus au champ, Chrome Android le déplace.
+  - Tout toast levé pendant une saisie est au même endroit (lu), `/app` compris.
+- Piste : dire le refus dans le dialogue, au-dessus du bouton, comme le signalement et la demande de visite ; et ajouter `--clavier` à `--toast-bas` en saisie. Garde : un refus de l'API s'affiche dans le dialogue.
+
+### Le tiroir des filtres ne suit pas le clavier : « Voir N biens » passe dessous pendant qu'on tape un budget
+- Réf : P270.04
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/search/FilterSidebar.tsx:1173-1192`, appelé par `takussan-web/src/components/property/PropertiesDiscoveryPage.tsx:505` et `takussan-web/src/components/public/fiche/RechercheDuPortefeuille.tsx:287`
+- Constat :
+  - Ce tiroir est écrit à la main : ni `Sheet`, ni `FeuilleDuBas`, ni réglage `saisie:` (lu). TCK-3149, qui a corrigé les primitives, ne l'atteint pas.
+  - Budget en cours de frappe, `data-saisie` posé (mesuré) : le tiroir va toujours de 84 à 844, « Voir 48 biens » de 780 à 828 pour un clavier à 508 ; à 360 × 740, de 676 à 724 pour un clavier à 404.
+  - Le budget se saisit au pavé numérique, et ne s'applique qu'en quittant le champ ou par Entrée (lu).
+  - Sur la fiche d'une agence ou d'un agent, la barre d'onglets n'est pas montée (lu) : l'écran n'y est même pas abonné à la mesure.
+- Piste : passer le tiroir par `FeuilleDuBas`, en gardant son retour arrière (TCK-556), ou lui donner le même réglage et l'abonnement. À faire après P270.01, dont il hériterait. Garde : le tiroir tient dans la fenêtre visible en saisie.
+
+### Document partagé protégé : « Ouvrir le document » est 320 px sous le champ du mot de passe, donc sous le clavier
+- Réf : P270.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/share/ShareReception.tsx:189-228`, `takussan-web/src/components/lien-public/BasDeLien.tsx:21-25`
+- Constat :
+  - Le champ prend le focus à l'ouverture (`autoFocus`), et le bouton est dans la barre collée en bas (lu).
+  - Clavier ouvert (mesuré) : champ de 309 à 349, bouton de 672 à 720 pour un clavier à 508 ; à 360 × 740, de 568 à 616 pour un clavier à 404. La page ne défile pas, et rien n'est abonné à la mesure.
+  - La touche Entrée envoie quand même le formulaire (lu : bouton relié par `form`).
+  - `BasDeLien` sert six écrans par lien ; celui-ci est le seul où l'on tape juste avant d'employer sa barre (lu).
+- Piste : poser `BasDeLien` sur le clavier en saisie et abonner la page, ou rendre le bouton sous le champ. Garde : un test de la page protégée, saisie ouverte.
+
+### Téléphone couché et tablette : les dialogues et les feuilles du site public ignorent le clavier dès 768 px de large
+- Réf : P270.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/ui/dialog.tsx:74`, `takussan-web/src/components/ui/sheet.tsx:120-127`, `takussan-web/src/components/lien-public/FeuilleDeLien.tsx:35-55`
+- Constat :
+  - Le réglage de saisie des primitives est borné à `md` (lu, ADR-0133 § 11). Un téléphone récent tenu couché fait plus de 768 px de large.
+  - 844 × 390, clavier simulé de 210 px, donc à 180 (mesuré) :
+    - contact sans compte : le message est de 310 à 374, le bouton de 318 à 358 ;
+    - réclamation, feuille « Publier » : bouton de 297 à 345 ;
+    - demande de visite : l'e-mail est de 164 à 204, le bouton de 314 à 358.
+  - `FeuilleDeLien` reste une feuille du bas jusqu'à 1024 px (lu). Sur une tablette de 820 × 1180, clavier de 400 px, donc à 780 (mesuré) : la feuille va de 765 à 1180, champs et bouton compris, presque toute sous le clavier.
+  - Les hauteurs de clavier de ces deux formats sont supposées, non relevées sur un appareil.
+- Piste : borner le réglage sur le clavier mesuré plutôt que sur la largeur (il ne joue déjà qu'en saisie tactile), ou étendre la borne à `lg` ; amendement d'ADR-0133. Garde : la feuille de lien porte son réglage à toute largeur où elle est une feuille.
+
+### Petites améliorations
+- Réf : P270.07
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `docs/adr/0133-une-mesure-de-la-fenetre-et-le-mode-saisie-des-formulaires-plein-ecran.md:64`, `takussan-web/src/lib/fenetre.ts:12,21,84-85,101-112`, `takussan-web/src/components/entree/useDecalageDuClavier.ts:8-9`, `takussan-web/src/components/auth/BoutonCollant.tsx:24`
+- Constat :
+  - ADR-0133 § 2 et `fenetre.ts` disent que le clavier d'Android réduit la fenêtre de mise en page. `useDecalageDuClavier.ts` dit l'inverse pour Chrome depuis la version 108 (lu), et la note de Chrome sur ce changement lui donne raison (recherche web : https://developer.chrome.com/blog/viewport-resize-behavior). La formule reste juste, mais les défauts de cet angle touchent donc aussi Chrome Android, pas seulement l'iPhone.
+  - Un agrandissement au pincement est pris pour un clavier. `BoutonCollant` seul, sans champ actif, agrandi 1,6 fois par un vrai geste dans Chrome (mesuré) : `--clavier` passe à 279 px, et le bouton remonte de 800 à 529, sur le texte qu'on agrandit. La mesure ne lit pas `visualViewport.scale` (lu). Sont concernés la connexion et les invitations (lu).
+- Piste : corriger les deux phrases ; ne pas compter de clavier quand `visualViewport.scale` dépasse 1 sans champ actif, avec un cas dans `fenetre.tck-2988.test.tsx`.
