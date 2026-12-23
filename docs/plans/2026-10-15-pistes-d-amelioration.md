@@ -4293,7 +4293,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Petites améliorations des écrans restés ouverts
 - Réf : P262.09
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : la route `PATCH …/suspend`, à fermer ou à aligner sur l'autre (jetons coupés, refus neufs)
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/hooks/useCan.ts:62-80`, `takussan-web/src/components/leases/CreateLeaseForm.tsx:221-233`, `takussan-web/src/lib/nature-de-l-erreur.ts:10-12`, `takussan-api/app/Services/Invitation/AgentInvitationService.php:192`
 - Constat :
@@ -4303,3 +4303,4 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - **Deux suspensions** : `PATCH /api/profiles/{id}/suspend` laisse vivre les jetons du membre sans autre profil, alors que `team/{user}/suspend` les coupe (mesuré : 200 contre 401 ensuite). Le front n'appelle que la seconde (lu).
   - Établi comment : lecture, et le test temporaire de l'API pour le dernier point.
 - Piste : relire les capacités sur un 403 d'un geste ; donner « Réessayer » au formulaire et garder la réservation déjà lue ; passer les deux fiches par `natureDeLErreur` ; faire passer la route `PATCH` par le même service, ou la retirer (voir P61.04).
+- Mesure (2026-12-23, d630f5b46, mesureur) : tests temporaires (retirés), les quatre points tiennent. Capacités, sonde montée sur les vrais `useCan` et `useApiMutation`, geste en 403 → une seule lecture de `/api/me/capabilities`, le bouton reste ; seules les mutations d'`agency-roles.ts` et de `role-delegations.ts` invalident la clé (lu). Bail depuis une réservation, vrai `createQueryClient()`, relecture provoquée en 503 puis en 404 → le formulaire est démonté pour « La réservation n'a pas pu être chargée. », sans « Réessayer » ; témoin réussi : la saisie reste ; la reprise par le brouillon n'a pas été jouée. Fiches en 404 → « Impossible de charger cette visite. » et « Réservation introuvable. », toutes deux avec « Réessayer » ; en 403, un refus sans reprise. Deux suspensions, agent sans autre profil actif, vrai jeton → `PATCH` : 200, un jeton gardé, `/api/auth/me` rend 200 ; `team/{user}/suspend` : 200, aucun jeton, 401. Écart de plus : `PATCH` accepte aussi (200) de suspendre son propre profil d'agent et celui de l'administrateur principal, que l'autre route refuse en 422 (`team.suspension_self`, `team.suspension_primary_admin`). Le front n'appelle pas `PATCH` (`grep`). Classement : V2, aligner la route coupe des sessions et refuse des gestes acceptés aujourd'hui, et la retirer revient sur « routes gardées », décidé par le porteur le 2026-10-23 (TCK-2045) ; les trois points du front relèvent seuls de A1 (règle de TCK-2814 et TCK-3150) et peuvent être validés sans la route.
