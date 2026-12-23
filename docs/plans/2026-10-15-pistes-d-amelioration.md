@@ -4504,7 +4504,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Petites améliorations : trace du résumé et lien d'export
 - Réf : P263.07
-- Statut : retenu · à valider — V7 : exiger « super-admin » retirerait aux opérateurs `support` et `viewer`, qui ont le droit d'exporter un rapport, le téléchargement de leur propre export ; exiger le droit de lire les rapports, ou le seul super-admin ?
+- Statut : validé — le lien d'un export de rapport ne sert le fichier que si le demandeur est actif et détient encore le geste qui permet l'export (`ReportsView`), 404 sinon ; les niveaux `support` et `viewer` en poste gardent donc le téléchargement de leur propre export ; la trace du résumé du lundi ne s'écrit plus pour un compte non joignable, avec P263.03 ; tests : super-admin et `viewer` en poste → 200, retiré → 404, bloqué → 404, bailleur bloqué → aucune ligne `owner_weekly_digests`
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Owners/ResumeDuLundi.php:74-88,255-263`, `takussan-api/app/Http/Controllers/Api/ReportExportDownloadController.php`
 - Constat :
@@ -4515,6 +4515,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Mesure (2026-12-23, 04e095102, mesureur) : relu `ResumeDuLundi::envoyer`, `parEmail` et `ReportExportDownloadController` ; test temporaire (retiré, base de test, charge 4 à 5 sur 8 cœurs). Trace : bailleur bloqué abonné par e-mail → aucun courriel, mais `owner_weekly_digests` porte `channel = mail` et une date d'envoi. Export : lien signé ouvert sans session → 200 pour un super-admin en poste, 200 une fois son profil de plateforme retiré, 200 une fois retiré puis bloqué ; échéance à 7 jours. Les deux points tiennent. Classement : V2, exiger un demandeur encore super-admin et actif resserre l'autorisation d'un lien qui sert aujourd'hui ; la trace seule relève de A1 et se règle avec le résumé du lundi de P263.03.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V2 : qui ouvre encore le lien d'un export de rapport après son retrait ou son blocage ».
 - Mesure (2026-12-23, 817d2f812, implementeur) : reproduit avant correctif, lien signé ouvert sans session → 200 pour un demandeur retiré, 200 pour un demandeur bloqué : le défaut tient. La décision, écrite telle quelle puis retirée (aucun code livré), le ferme (404 dans les deux cas, 200 en poste), mais elle ferme aussi autre chose : `reports/{report}/export` porte le geste `ReportsView`, ouvert à TOUT niveau d'opérateur (`routes/api/admin.php`, `PlatformAbility::forLevel`, ADR-0047). Test temporaire, opérateur `viewer` en poste : export 200, son lien 200 aujourd'hui, 404 avec la décision. Classement : V7, retrait d'une fonction à des opérateurs qui l'ont ; il diffère du V2 accordé, qui portait sur le demandeur retiré ou bloqué. Recommandation : exiger un compte actif qui détient encore `ReportsView` (`hasPlatformAbility`), 404 sinon ; tests : super-admin et `viewer` en poste → 200, retiré → 404, bloqué → 404. Le lien n'est envoyé qu'au-delà de 10 000 lignes.
+- Mesure (2026-12-23, 6d8c6e81f, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; la décision du porteur du même jour (fermer le lien au demandeur retiré ou bloqué) est tenue sans retirer à personne un droit qu'il a ; statut précédent : « retenu · à valider — V7 : exiger « super-admin » retirerait aux opérateurs `support` et `viewer`, qui ont le droit d'exporter un rapport, le téléchargement de leur propre export ; exiger le droit de lire les rapports, ou le seul super-admin ? ».
 
 ## Angle 264 — Routes `GET` qui écrivent
 
@@ -5648,7 +5649,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Une seule pièce sans fichier fait échouer le téléchargement de tout le dossier du coffre
 - Réf : P272.04
-- Statut : retenu · à valider — V7 : refuser en nommant la pièce, ou livrer l'archive sans elle
+- Statut : validé — l'archive, directe ou préparée, se livre sans la pièce dont le fichier manque, et contient alors un fichier texte qui nomme chaque pièce manquante, dans la langue de la requête ; l'exception est rapportée à l'équipe ; si aucune pièce n'est lisible, refus 422 `document.archive_no_readable_file` ; texte, en `fr` : « Ces pièces n'ont pas pu être jointes. Déposez-les à nouveau : », en `en` : « These documents could not be included. Please upload them again: », et le texte français en `wo` ; tests : une pièce saine et une sans fichier → 200, la saine et la liste ; aucune lisible → 422 ; toutes saines → aucun fichier ajouté ; spec : ADR-0099, amendée par la session
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Documents/ArchiveDuCoffre.php:124-152`
 - Constat :
@@ -5659,6 +5660,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis requêtes HTTP de test.
 - Piste : rendre un refus qui nomme la pièce illisible, ou l'archive sans elle avec une mention : c'est un choix. Test : une pièce saine et une sans fichier → la réponse choisie, jamais 500.
 - Mesure (2026-12-23, 1241dae97, mesureur) : relu `ArchiveDuCoffre::construire` (`readStream()` lève, tout tombe) et ADR-0099 (muet sur une pièce dont le fichier manque) ; test temporaire (retiré ; requêtes HTTP, base de test, disques simulés, charge 5 sur 8 cœurs), fichier d'une pièce retiré du disque → archive directe 200 avant, 500 après, sans code ni nom de pièce ; archive préparée du même dossier (non jouée par le constat) : préparation `failed`, code `document.archive_render_failed` ; pièce supprimée → 200 (le point « à vérifier » l'est pour le retrait). Le constat tient, et vaut aussi pour l'archive préparée. Classement : V7, refuser en nommant la pièce ou livrer l'archive incomplète avec une mention sont deux comportements visibles, avec un texte neuf, qu'aucune spec ne tranche.
+- Mesure (2026-12-23, 6d8c6e81f, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; une pièce perdue ne doit pas priver du reste, et l'archive dit ce qui manque ; statut précédent : « retenu · à valider — V7 : refuser en nommant la pièce, ou livrer l'archive sans elle ».
 
 ### Dossier de candidature : chaque dépôt en panne laisse un document sans fichier dans les documents de la réservation
 - Réf : P272.05
@@ -5693,7 +5695,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Photos d'un bien : une panne du disque est annoncée comme une image illisible, et n'est signalée nulle part
 - Réf : P272.07
-- Statut : retenu · à valider — V7 : ce que la personne lit quand le disque échoue, et le sort du lot
+- Statut : validé — une panne d'enregistrement se distingue d'une image illisible, dans la même réponse 422 par photo (contrat de TCK-676 gardé) : code `photo_storage_failed`, exception rapportée, aucune ligne laissée, photos saines du lot gardées ; message, en `fr` : « Cette photo n'a pas pu être enregistrée. Réessayez dans un moment. », en `en` : « This photo could not be saved. Please try again in a moment. », et le texte français en `wo` ; `photo_unprocessable` ne reste que pour une image que le décodeur refuse ; tests : image tronquée → `photo_unprocessable`, disque en échec → `photo_storage_failed` et une exception rapportée, lot mêlé → les bonnes photos restent
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/PropertyMediaController.php:94-105`
 - Constat :
@@ -5703,6 +5705,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis requête HTTP de test.
 - Piste : ne rendre `photo_unprocessable` que pour une image que GD ne décode pas ; rapporter et laisser sortir le reste en erreur du serveur, une fois la ligne retirée. Tests : image tronquée → 422 ; disque en échec → 5xx, exception rapportée, aucune ligne.
 - Mesure (2026-12-23, 1241dae97, mesureur) : relu `PropertyMediaController::addPhoto` (`catch (\Throwable)` sans `report()`) et `store` ; test temporaire (retiré ; requêtes HTTP, base de test, disques simulés dont l'écriture lève, charge 5 sur 8 cœurs), deux photos saines → 422 sur `photos.0` et `photos.1` avec « image illisible », zéro exception rapportée, aucune ligne `media`. Le constat tient. Une part serait sans choix : rapporter l'exception. Le reste ne l'est pas : TCK-676 (P10.01, décision du porteur) garde les photos lisibles d'un lot et nomme chaque échec en 422 ; laisser sortir un 5xx au milieu d'un lot ne dirait plus quelles photos sont restées, et sauterait le retour en modération (`afterOffColumnRewrite`) pour celles déjà ajoutées. Classement : V7, la réponse et le message d'une panne changent pour la personne, contre un contrat que le porteur a validé.
+- Mesure (2026-12-23, 6d8c6e81f, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; aucun droit ni aucune donnée ne change ; statut précédent : « retenu · à valider — V7 : ce que la personne lit quand le disque échoue, et le sort du lot ».
 
 ### Registre des demandes de droits : la demande est close « répondue » et sa preuve citée dans l'export, alors que la preuve n'a pas été enregistrée
 - Réf : P272.08
