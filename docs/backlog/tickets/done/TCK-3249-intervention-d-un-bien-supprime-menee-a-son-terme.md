@@ -1,7 +1,7 @@
 ---
 id: TCK-3249
 title: "Une intervention d'un bien supprimé se mène à son terme"
-status: todo
+status: done
 phase: P1
 family: bug
 estimate: M
@@ -47,18 +47,21 @@ Réf : **P267.03** du fichier de pistes. La suppression annule les interventions
 
 ## Delta à produire
 
-- [ ] `MaintenanceRequest::bienSuivi()` : le bien, corbeille comprise tant que l'intervention n'est pas terminale.
-- [ ] `InterventionsLisibles` (deux faces) et `MaintenanceRequestPolicy` le lisent.
-- [ ] Les règles qui dépendent du bien le lisent aussi : plafond, gel, avis, facture, devise, relance, créneau.
+- [x] `MaintenanceRequest::bienSuivi()` : le bien, corbeille comprise tant que l'intervention n'est pas terminale.
+- [x] `InterventionsLisibles` (deux faces) et `MaintenanceRequestPolicy` le lisent.
+- [x] Les règles qui dépendent du bien le lisent aussi : plafond, gel, avis, facture, devise, relance, créneau.
 
 ## Critères d'acceptation
 
-- [ ] AC1 — Bien supprimé, intervention rendue puis contestée : le prestataire la termine ; l'équipe ou le bailleur l'annule ; rendue, l'équipe la clôt.
-- [ ] AC2 — Agent parti, autre prestataire, autre bailleur → 403, et absents de la liste.
-- [ ] AC3 — Le plafond du bailleur refuse encore un coût trop haut ; la facture porte l'agence et le bien ; les donneurs d'ordre sont prévenus.
-- [ ] AC4 — Close ou annulée : seul le demandeur la lit.
-- [ ] AC5 — Liste et fiche se répondent, sans requête par ligne.
+- [x] AC1 — Bien supprimé, intervention rendue puis contestée : le prestataire la termine ; l'équipe ou le bailleur l'annule ; rendue, l'équipe la clôt.
+- [x] AC2 — Agent parti, autre prestataire, autre bailleur → 403, et absents de la liste.
+- [x] AC3 — Le plafond du bailleur refuse encore un coût trop haut ; la facture porte l'agence et le bien ; les donneurs d'ordre sont prévenus.
+- [x] AC4 — Close ou annulée : seul le demandeur la lit.
+- [x] AC5 — Liste et fiche se répondent, sans requête par ligne.
 
 ## Notes d'implémentation
 
-_(à remplir par implementing-specs)_
+- `refresh()` remet la relation `property` à nul sur un bien supprimé : les règles appellent `bienSuivi()`, jamais `$mr->property`.
+- Relances, demandes de créneau et devise du devis passent aussi par `bienSuivi()`, sans test propre à ce ticket.
+- `QuiPeutLireTest` codait l'ancienne règle sur deux lignes ; leur attendu suit la décision.
+- Ablations (10 tests) : `bienSuivi()` 8 rouges ; face SQL 2 ; plafond 1 ; facture 1 ; chargement de la liste 1 ; avis 1. Pour le plafond et les avis, une seule lecture retirée ne rougit pas : la voisine pose déjà la relation.
