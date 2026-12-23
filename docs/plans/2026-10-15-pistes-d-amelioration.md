@@ -8233,7 +8233,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Retirer un membre de l'agence laisse sans administrateur les groupes qu'il administrait seul, et rien ne le dit dans le fil
 - Réf : P252.03
-- Statut : validé — au retrait d'un membre de l'agence qui administrait seul un groupe, le rôle d'administrateur passe au plus ancien membre actif de l'agence présent dans le groupe, à défaut au bailleur, à défaut au plus ancien participant actif, et l'avis de départ existant (« X a quitté le groupe ») est écrit ; à la suspension du seul administrateur, le rôle passe de même, mais seulement à un collègue actif de l'agence présent dans le groupe : sans collègue, rien ne change
+- Statut : fait · TCK-3100
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Agency/AgencyMemberRemovalService.php:125-158`, `takussan-api/app/Services/Messaging/GroupConversationService.php:293-306`
 - Constat :
@@ -8246,6 +8246,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : au retrait, transmettre le rôle à un membre actif de l'agence présent dans le groupe, à défaut à un participant désigné par une règle à écrire, et écrire l'avis de départ. Dire aussi ce que devient un groupe dont le seul administrateur est suspendu. Test : retrait du seul administrateur → le groupe garde un administrateur actif et porte l'avis.
 - Mesure (2026-12-23, db8a6f4d6, mesureur) : relu `AgencyMemberRemovalService::leaveUnreadableLeaseThreads` (`left_at` posé sur la participation, sans `GroupConversationService`), inchangé ; test temporaire (retiré, charge 3,08 / 3,93 / 3,49 sur 8 cœurs), agent seul administrateur d'un groupe de bail à quatre, retiré de l'agence → trois actifs, tous `member`, aucun message dans le fil, signaux `participants.updated` et `boite.updated` seulement ; le collègue lit le fil (200) et reçoit 403 au renommage, à l'ajout et à la promotion → le constat tient. Classement : V7, aucune spec ne dit qui hérite du rôle, ni ce que devient le groupe dont le seul administrateur est suspendu.
 - Mesure (2026-12-23, db8a6f4d6, humain) : validation du porteur (2026-12-23) sur la recommandation de la session ; statut précédent : « retenu · à valider — V7 : à qui passe le rôle d'administrateur, et l'avis de départ ».
+- Mesure (2026-12-23, 3c21af78b, implementeur) : `RelaisDAdministrateurDuGroupeTest` (neuf), 5 rouges avant correctif (aucun administrateur, aucun avis) → `RelaisDAdministrateur`, appelé par le retrait et par la suspension : collègue actif, puis bailleur, puis plus ancien participant, et avis de départ ; à la suspension, un collègue seulement. Ablations : héritier → 3 rouges, avis → 2, appel à la suspension → 1, lecture du fil dans l'éligibilité → 1 ; verrou des groupes pris avant `users` retiré → interblocage 40P01 avec un envoi (course temporaire à deux connexions, retirée).
 
 ### Marquer un fil lu marque aussi ce qui n'a pas été affiché : le message perd son « non lu » et son auteur voit « Lu »
 - Réf : P252.04
