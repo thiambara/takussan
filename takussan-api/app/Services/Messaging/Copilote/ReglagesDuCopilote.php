@@ -49,6 +49,15 @@ final class ReglagesDuCopilote
     }
 
     /**
+     * TCK-3165 — la sorte est-elle coupée par la configuration ou par l'agence ? Ce que le job relit avant l'appel :
+     * l'interrupteur de la console n'y est pas lu, la passerelle le juge et journalise son refus.
+     */
+    public function coupeeHorsDeLaConsole(string $sorte, ?Agency $agence): bool
+    {
+        return ! $this->etatSelon($sorte, $agence, [])['active'];
+    }
+
+    /**
      * @param  array<string, AiUsageSetting>  $console  les lignes `ai_usage_settings` des usages du copilote
      * @return array{active: bool, raison: string|null}
      */

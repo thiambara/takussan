@@ -125,10 +125,12 @@ export function PromessesDuMessage({ conversationId, message, participants }: Pr
             replier(promesse.suggestionId);
             const identique =
               corps.holder_id === promesse.porteurId && corps.title === promesse.libelle && memeInstant(corps.due_at, promesse.echeance) && !('beneficiary_id' in corps);
+            // TCK-3165 — l'API n'accepte que les champs qui se corrigent : le message source n'en est pas un.
+            const corrige = Object.fromEntries(Object.entries(corps).filter(([cle]) => cle !== 'source_message_id'));
             void deciderLaSuggestion(
               identique
                 ? { suggestionId: promesse.suggestionId, decision: 'accepted' }
-                : { suggestionId: promesse.suggestionId, decision: 'edited', final: { ...corps } },
+                : { suggestionId: promesse.suggestionId, decision: 'edited', final: corrige },
               { token, locale },
             ).then(relire, relire);
           }}

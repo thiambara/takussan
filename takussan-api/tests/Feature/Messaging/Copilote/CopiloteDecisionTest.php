@@ -70,6 +70,80 @@ final class CopiloteDecisionTest extends TestCase
         $this->assertNotEmpty($ligne->correction_diff);
     }
 
+    /** TCK-3165 (P261.11) — le différentiel ne porte que ce qu'une personne peut corriger : le texte, ni le ton ni les appuis. */
+    public function test_le_differentiel_d_un_brouillon_ne_porte_que_le_texte(): void
+    {
+        $this->decider($this->auteur, ['decision' => 'edited', 'final' => ['texte' => 'Bonjour, à jeudi.']])->assertOk();
+
+        $ligne = $this->suggestion->fresh();
+        $this->assertSame(['texte' => 'Bonjour, à jeudi.'], $ligne->final_value);
+        $this->assertEquals(['texte' => ['from' => 'Bonjour, nous revenons vers vous.', 'to' => 'Bonjour, à jeudi.']], $ligne->correction_diff);
+    }
+
+    public function test_final_n_accepte_que_les_cles_de_sa_sorte_et_une_taille_bornee(): void
+    {
+        $texte = ['texte' => 'Bonjour.'];
+        $this->decider($this->auteur, ['decision' => 'edited', 'final' => $texte + ['inconnue' => str_repeat('a', 200_000)]])->assertStatus(422);
+        $this->decider($this->auteur, ['decision' => 'edited', 'final' => $texte + ['title' => 'D\'une promesse']])->assertStatus(422);
+        $this->decider($this->auteur, ['decision' => 'edited', 'final' => ['texte' => str_repeat('a', 5001)]])->assertStatus(422);
+        $this->decider($this->auteur, ['decision' => 'edited', 'final' => ['texte' => ['a']]])->assertStatus(422);
+        $this->assertSame('pending', $this->suggestion->fresh()->decision->value);
+
+        $this->decider($this->auteur, ['decision' => 'edited', 'final' => ['texte' => str_repeat('a', 5000)]])->assertOk();
+    }
+
+    public function test_un_corps_mal_forme_ne_dit_pas_a_un_collegue_que_la_suggestion_existe(): void
+    {
+        $this->decider($this->collegue, ['decision' => 'edited', 'final' => ['inconnue' => 1]])->assertNotFound()
+            ->assertJsonPath('code', 'copilote.suggestion_introuvable');
+    }
+
+    /** Un engagement noté depuis une promesse arrive aux noms de sa création ; il se compare à ceux de la proposition. */
+    public function test_une_promesse_corrigee_se_compare_champ_a_champ_a_l_engagement(): void
+    {
+        $promesse = ['message_id' => 9, 'porteur_id' => (int) $this->locataire->id, 'libelle' => 'Repasser', 'echeance' => '2027-01-07T10:00:00+00:00'];
+        $engagement = ['holder_id' => (int) $this->locataire->id, 'title' => 'Repasser', 'due_at' => '2027-01-07T10:00:00.000Z'];
+        $poser = fn () => $this->suggestion->fresh()->forceFill([
+            'usage_key' => 'fil.promesses', 'proposal' => $promesse, 'decision' => 'pending', 'final_value' => null, 'correction_diff' => null,
+        ])->save();
+
+        $poser();
+        $this->decider($this->auteur, ['decision' => 'edited', 'final' => ['title' => 'Repasser jeudi'] + $engagement])->assertOk()->assertJsonPath('data.decision', 'edited');
+        $this->assertEquals(['libelle' => ['from' => 'Repasser', 'to' => 'Repasser jeudi']], $this->suggestion->fresh()->correction_diff);
+
+        $poser();
+        $this->decider($this->auteur, ['decision' => 'edited', 'final' => $engagement + ['beneficiary_id' => (int) $this->bailleur->id]])->assertOk();
+        $this->assertEquals(['beneficiaire_id' => ['from' => null, 'to' => (int) $this->bailleur->id]], $this->suggestion->fresh()->correction_diff);
+
+        // Rien de corrigé : la promesse est acceptée telle quelle.
+        $poser();
+        $this->decider($this->auteur, ['decision' => 'edited', 'final' => $engagement])->assertOk()->assertJsonPath('data.decision', 'accepted');
+
+        $poser();
+        $this->decider($this->auteur, ['decision' => 'edited', 'final' => ['title' => str_repeat('a', 161)] + $engagement])->assertStatus(422);
+        $this->decider($this->auteur, ['decision' => 'edited', 'final' => $engagement + ['source_message_id' => 9]])->assertStatus(422);
+    }
+
+    /** Un résumé ou une réponse se juge « Utile / Pas utile » (ADR-0131 § 5) : rien ne s'y corrige. */
+    public function test_une_reponse_ne_se_corrige_pas(): void
+    {
+        $this->suggestion->forceFill(['usage_key' => 'fil.question'])->save();
+
+        $this->decider($this->auteur, ['decision' => 'edited', 'final' => ['reponse' => 'Autre.']])->assertStatus(422);
+        $this->decider($this->auteur, ['decision' => 'rejected'])->assertOk();
+    }
+
+    /** TCK-3165 — l'état rend l'avis déjà donné, pour que l'écran ne le redemande pas. */
+    public function test_l_etat_rend_la_decision_deja_prise(): void
+    {
+        $lire = fn () => $this->etatDuCopilote($this->auteur)->assertOk()->json('data.sortes.brouillon');
+        $this->assertNull($lire()['decision']);
+        $this->assertArrayHasKey('decision', $lire());
+
+        $this->decider($this->auteur, ['decision' => 'rejected'])->assertOk();
+        $this->assertSame(['prete', 'rejected'], [$lire()['statut'], $lire()['decision']]);
+    }
+
     public function test_une_proposition_purgee_ne_se_decide_plus(): void
     {
         $this->suggestion->forceFill(['proposal' => []])->save();

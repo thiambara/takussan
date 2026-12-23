@@ -53,6 +53,13 @@ export function PourVousSeulement() {
   );
 }
 
+/** TCK-3161 — l'assistant n'a lu que la fin du fil ; rien quand il a tout lu (`null`). */
+export function LectureCoupee({ messagesLus }: { readonly messagesLus: number | null }) {
+  const t = useTranslations('messaging.copilote');
+  if (messagesLus === null) return null;
+  return <p className="text-xs text-muted-foreground">{t('lectureCoupee', { n: messagesLus })}</p>;
+}
+
 /**
  * « Utile / Pas utile » : décide la suggestion (`accepted` / `rejected`). Une fois l'avis donné, les deux
  * boutons laissent place à un merci : une décision ne se prend qu'une fois (`SuggestionRecorder`).

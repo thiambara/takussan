@@ -8,8 +8,9 @@ import { Input } from '@/components/ui/input';
 import { FeuilleDuBas } from '@/components/ui/feuille-du-bas';
 import { useAuth } from '@/context/AuthContext';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
-import { LONGUEUR_MAX_DE_LA_QUESTION, useDeciderLaSuggestion, useEtatDuCopilote, usePoserUneQuestion } from '@/lib/queries/copilote';
-import { AvisSurLaProposition, CadreDeLAssistant, MarqueDeLAssistant, PourVousSeulement } from './GrammaireDeLAssistant';
+import { codeMetierDe } from '@/lib/api';
+import { LONGUEUR_MAX_DE_LA_QUESTION, QUESTION_EN_COURS, useDeciderLaSuggestion, useEtatDuCopilote, usePoserUneQuestion } from '@/lib/queries/copilote';
+import { AvisSurLaProposition, CadreDeLAssistant, LectureCoupee, MarqueDeLAssistant, PourVousSeulement } from './GrammaireDeLAssistant';
 import { EtatDeLAssistant, raisonDuSilence } from './EtatDeLAssistant';
 
 interface DemanderAuFilProps {
@@ -32,11 +33,13 @@ export function DemanderAuFil({ conversationId, ouvert, onOuvertChange, onVersLe
   const t = useTranslations('messaging.copilote');
   const { user } = useAuth();
   const userId = user?.id ?? null;
-  const { etat } = useEtatDuCopilote(conversationId, userId, ouvert);
+  const { etat, dataUpdatedAt, refetch } = useEtatDuCopilote(conversationId, userId, ouvert);
   const poser = usePoserUneQuestion(conversationId, userId);
   const decider = useDeciderLaSuggestion(conversationId, userId);
   const [question, setQuestion] = useState('');
   const [avisDonnePour, setAvisDonnePour] = useState<number | null>(null);
+  // TCK-3165 — l'instant où l'API a refusé la question parce qu'une autre est en cours, `null` sinon.
+  const [refuseeA, setRefuseeA] = useState<number | null>(null);
   // P228.06 (ADR-0019) — un avis refusé se dit, et se redonne.
   const messageErreur = useMessageErreurApi();
 
@@ -45,13 +48,26 @@ export function DemanderAuFil({ conversationId, ouvert, onOuvertChange, onVersLe
   // ✦ se grise sur l'une ou l'autre sorte : la feuille dit pourquoi dans les deux cas.
   const silence = raisonDuSilence(sorte) ?? raisonDuSilence(etat?.resume);
   const enCours = poser.isPending || sorte?.etat === 'en_cours';
-  const echec = !silence && (sorte?.etat === 'echec' || poser.isError);
+  // Dit jusqu'à ce qu'un état lu APRÈS le refus montre l'autre question finie : la saisie, gardée, peut alors repartir.
+  const dejaEnCours = refuseeA !== null && (sorte?.etat === 'en_cours' || dataUpdatedAt < refuseeA);
+  const echec = !silence && !dejaEnCours && (sorte?.etat === 'echec' || (poser.isError && refuseeA === null));
 
   function demander(e: React.FormEvent) {
     e.preventDefault();
     const q = question.trim();
     if (!q || enCours) return;
-    poser.mutate({ question: q }, { onSuccess: () => setQuestion('') });
+    setRefuseeA(null);
+    poser.mutate(
+      { question: q },
+      {
+        onSuccess: () => setQuestion(''),
+        onError: (erreur) => {
+          if (codeMetierDe(erreur) !== QUESTION_EN_COURS) return;
+          setRefuseeA(Date.now());
+          void refetch();
+        },
+      },
+    );
   }
 
   return (
@@ -103,7 +119,7 @@ export function DemanderAuFil({ conversationId, ouvert, onOuvertChange, onVersLe
                   </Button>
                   {sorte?.suggestionId != null ? (
                     <AvisSurLaProposition
-                      donne={avisDonnePour === sorte.suggestionId}
+                      donne={avisDonnePour === sorte.suggestionId || sorte.decidee}
                       enCours={decider.isPending}
                       onAvis={(decision) => {
                         setAvisDonnePour(sorte.suggestionId);
@@ -156,7 +172,8 @@ export function DemanderAuFil({ conversationId, ouvert, onOuvertChange, onVersLe
                   </ul>
                 </>
               ) : null}
-              <div className="mt-2.5">
+              <div className="mt-2.5 space-y-1">
+                <LectureCoupee messagesLus={reponse.coupeeA} />
                 <PourVousSeulement />
               </div>
             </CadreDeLAssistant>
@@ -169,6 +186,11 @@ export function DemanderAuFil({ conversationId, ouvert, onOuvertChange, onVersLe
         ) : echec ? (
           <p role="status" className="text-ui text-muted-foreground">
             {t('demander.echec')}
+          </p>
+        ) : null}
+        {dejaEnCours ? (
+          <p role="status" className="text-ui text-muted-foreground">
+            {t('demander.dejaEnCours')}
           </p>
         ) : null}
         <p className="flex gap-2 text-ui leading-snug text-muted-foreground">

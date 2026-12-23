@@ -1129,6 +1129,7 @@ return [
         'coupe' => 'The assistant is turned off for now.',
         'budget_epuise' => 'The assistant has reached its limit for today. Please try again tomorrow.',
         'echec' => 'The assistant could not answer. Please try again in a moment.',
+        'question_en_cours' => 'A question is already in progress.', // TCK-3165
         // TCK-2975 — la décision sur une proposition.
         'suggestion_introuvable' => 'This suggestion could not be found.',
         'suggestion_purgee' => 'This suggestion has expired and can no longer be decided.',
