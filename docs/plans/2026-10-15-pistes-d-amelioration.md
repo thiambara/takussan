@@ -5496,7 +5496,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Petites améliorations
 - Réf : P270.07
-- Statut : retenu · autonome
+- Statut : fait · TCK-3262 — reste : corriger la même phrase sur le clavier d'Android dans ADR-0133 § 2 (`docs/adr/` est fermé à l'implémenteur) : Chrome, depuis la version 108, ne réduit que la fenêtre visuelle
 - Gravité : 🟢 amélioration
 - Où : `docs/adr/0133-une-mesure-de-la-fenetre-et-le-mode-saisie-des-formulaires-plein-ecran.md:64`, `takussan-web/src/lib/fenetre.ts:12,21,84-85,101-112`, `takussan-web/src/components/entree/useDecalageDuClavier.ts:8-9`, `takussan-web/src/components/auth/BoutonCollant.tsx:24`
 - Constat :
@@ -5504,6 +5504,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Un agrandissement au pincement est pris pour un clavier. `BoutonCollant` seul, sans champ actif, agrandi 1,6 fois par un vrai geste dans Chrome (mesuré) : `--clavier` passe à 279 px, et le bouton remonte de 800 à 529, sur le texte qu'on agrandit. La mesure ne lit pas `visualViewport.scale` (lu). Sont concernés la connexion et les invitations (lu).
 - Piste : corriger les deux phrases ; ne pas compter de clavier quand `visualViewport.scale` dépasse 1 sans champ actif, avec un cas dans `fenetre.tck-2988.test.tsx`.
 - Mesure (2026-12-23, 53826ffcb, mesureur) : relu ADR-0133 § 2, l'en-tête de `fenetre.ts` et `useDecalageDuClavier.ts` → les deux premiers disent que le clavier d'Android réduit la fenêtre de mise en page, le troisième dit l'inverse depuis Chrome 108, et la note de Chrome citée le confirme (page relue). Pincement : banc temporaire (retiré : composants réels servis par `next dev`, API doublée, Chrome sans fenêtre en tactile, clavier simulé, aucun téléphone ; charge 7 à 12 sur 8 cœurs), 390 × 844, `BoutonCollant` seul, aucun champ actif, geste synthétisé à 1,6 → `visualViewport.height` passe de 844 à 528, `--clavier` de 0 à 242 px, et le bouton remonte de 776 à 542. Le constat tient ; la valeur dépend du point pincé (279 px au constat). À savoir : `BoutonCollant` lit `cache`, par `useDecalageDuClavier`, et non `--clavier` ; le correctif doit donc couvrir les deux. Classement : A6 pour les deux phrases, et A1 pour le pincement, le contrat écrit de `--clavier` étant « ce que le clavier cache en bas ».
+- Mesure (2026-12-23, 866025c9f, implementeur) : reproduit par le test, aux valeurs relevées par le mesureur (échelle 1,6, fenêtre visible de 528 px) : `--clavier` à 242 px sans champ actif → 0, `cache` compris, et 242 avec un champ actif ; cas ajouté à `fenetre.tck-2988.test.tsx`, rouge avant, vert après ; en-tête de `fenetre.ts` corrigé. La phrase d'ADR-0133 § 2 reste, `docs/adr/` étant fermé à l'implémenteur.
 
 ## Angle 271 — Liens porteurs dont l'objet a disparu
 
