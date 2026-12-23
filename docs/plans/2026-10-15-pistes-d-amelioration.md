@@ -4043,7 +4043,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Les appuis d'un brouillon s'affichent tous « Objet du fil » : ni bail, ni paiement, ni engagement n'est nommé
 - Réf : P261.04
-- Statut : retenu · autonome
+- Statut : fait · TCK-3155
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/lib/queries/copilote.ts:167-172`, `takussan-web/src/components/messages/copilote/BrouillonDuComposeur.tsx:28-33,113-123`, `takussan-api/app/Services/Messaging/Copilote/AppuisDuFil.php:41-45`
 - Constat :
@@ -4054,6 +4054,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture des deux côtés, réponse HTTP relevée, puis test de composant sur cette réponse.
 - Piste : lire `objet_type` et s'en servir pour le libellé, l'icône et la clé. Test : la forme réelle de l'API, « Bail » à l'écran.
 - Mesure (2026-12-23, 718e760be, mesureur) : relu `AppuisDuFil::garder`, `lirePropositionDeBrouillon` et `PuceDAppui` ; test temporaire de l'API (retiré) : appui sur le bail → `{"type": "objet", "id": 3, "objet_type": "lease"}` ; test temporaire du front (retiré) sur cette forme, avec un bail et un engagement de même identifiant → `objet_type` perdu, deux puces « Objet du fil », et React signale une clé en double. Le constat tient en entier. Classement : A1, TCK-2978 veut des puces « bail, paiement, engagement » et leurs libellés existent déjà ; le correctif attendu lit `objet_type` pour le libellé, l'icône et la clé, garde « Objet du fil » pour les autres types, et aligne le double du test sur la forme réelle.
+- Mesure (2026-12-23, 6a0afc07b, implementeur) : reproduit avant correctif dans `BrouillonDuComposeur.test.tsx`, sur la forme de l'API : bail, paiement et engagement de même identifiant → trois puces « Objet du fil ». Après : « Bail », « Paiement », « Engagement », un bien gardant « Objet du fil », et aucune clé React en double. Le double de `ChatView.copilote-brouillon.tck-2978.test.tsx` prend la forme réelle et attend « Bail ». Ablation : sans la lecture du type, cinq rouges ; sans le type dans la clé, un rouge ; 33 tests verts avec le correctif.
 
 ### Une réponse vide du modèle est enregistrée comme « prête »
 - Réf : P261.05
