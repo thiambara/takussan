@@ -5407,7 +5407,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Rien ne garde contre une lecture dont l'échec n'est pas lu : 383 appels sur 736
 - Réf : P269.12
-- Statut : retenu · autonome
+- Statut : fait · TCK-3287 — reste : corriger les 31 lectures de `OUVERTES` (`src/lib/__tests__/lectures-chemin-d-erreur.test.ts`), lues dans le code et non mesurées
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components`, `takussan-web/src/app`, `takussan-web/src/components/feedback/`, `takussan-web/src/lib/query-client.ts:26-60`
 - Constat :
@@ -5417,6 +5417,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : script temporaire sur l'API du compilateur (hors du dépôt), `getProperty('fetchStatus')` sur le type rendu par chaque appel `use…`.
 - Piste : le pendant de la garde de P228.06, borné au cas dangereux : une lecture sans erreur lue dans un composant qui rend un état vide ou un compte. Avec une liste d'exceptions motivées, qui ne peut que baisser. À poser après les entrées ci-dessus.
 - Mesure (2026-12-23, 5f9473f56, mesureur) : relevé refait par un script à moi sur l'API du compilateur (hors du dépôt, `src/components` et `src/app` sans les tests) → 736 appels, comme écrit ; 270 lisent l'erreur, 365 ne la lisent pas (383 au constat), 101 sont passés tels quels (83 au constat) : l'écart tient à ce que chaque script compte comme « passé ». Parmi les 365, 116 appels dans 79 fichiers sont dans une fonction qui contient `<EmptyState` ou `length === 0`, un ordre de grandeur du cas dangereux ; le relevé retrouve tous les composants de P269.09 à P269.11. Gardes cherchées dans `src/lib/__tests__`, `src/test/__tests__`, `scripts/check-*.mjs` et la configuration ESLint : aucune ne porte sur les lectures. Le constat tient, aux deux comptes près. Classement : A5, une garde vitest de relevé statique ajoutée sans resserrer de seuil existant, comme P228.06 (TCK-2220), classée de même ; les sites encore ouverts au moment de l'écrire (P269.03 compris) entrent dans sa liste d'exceptions motivées.
+- Mesure (2026-12-23, c6eec3293, implementeur) : relevé statique rejoué sur la base et après le lot : 119 lectures tues à côté d'un état vide, puis 97 → garde posée, 66 motivées et 31 en dette plafonnée ; ablation : trois composants d'avant remis, tous trois nommés en rouge.
 
 ## Angle 270 — Site public au téléphone pendant la saisie
 
