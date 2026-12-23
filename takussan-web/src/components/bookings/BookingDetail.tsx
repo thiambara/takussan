@@ -171,10 +171,11 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
   // fois la réservation lue ; on y descend alors.
   useAncreDeLaFiche(Boolean(data));
   const { user } = useAuth();
-  // TCK-602 — lus sur le premier paiement en attente : agence et devise sont celles de la réservation.
+  // TCK-602 — lus sur le premier paiement que ce lecteur règle en ligne : agence et devise sont celles de
+  // la réservation. TCK-3203 — l'API les refuse à qui n'ouvre pas le paiement (personnel, bailleur).
   const { providers } = usePaymentProviders(
     'booking-payments',
-    data?.data?.booking_payments?.find((p) => p.status === 'pending')?.id ?? null,
+    data?.data?.booking_payments?.find(sePaieEnLigneIci)?.id ?? null,
   );
   const cancelBooking = useCancelBooking(bookingId);
   const confirmBooking = useConfirmBooking(bookingId);
@@ -1042,6 +1043,15 @@ function joursDepuis(depuis: string, maintenant: Date): number {
   return Math.max(0, Math.floor((maintenant.getTime() - debut) / 86_400_000));
 }
 
+/**
+ * TCK-3203 (P257.08, ADR-0139) — « Payer en ligne » suit `abilities.pay` : le statut seul l'offrait au
+ * personnel et au bailleur. Le statut ne fait plus que PRÉSENTER : un paiement en échec se reprend par
+ * « Payer l'acompte », pas par un second bouton sur sa ligne.
+ */
+function sePaieEnLigneIci(p: BookingPayment): boolean {
+  return p.abilities?.pay === true && p.status === 'pending';
+}
+
 /** Le geste d'un paiement : le reçu d'un paiement encaissé, le paiement en ligne d'un paiement attendu. */
 function GesteDuPaiement({ p, providers }: { readonly p: BookingPayment; readonly providers: readonly GatewayProvider[] | undefined }) {
   const t = useTranslations('bookings');
@@ -1053,7 +1063,7 @@ function GesteDuPaiement({ p, providers }: { readonly p: BookingPayment; readonl
           label={PAYMENT_STATUS_LABEL_KEY[p.status] ? t(PAYMENT_STATUS_LABEL_KEY[p.status]) : p.status}
         />
       ) : null}
-      {p.status === 'pending' && (
+      {sePaieEnLigneIci(p) && (
         <PayOnlineButton paymentType="booking-payments" paymentId={p.id} currency={p.currency} availableProviders={providers} />
       )}
       {p.status === 'paid' && (

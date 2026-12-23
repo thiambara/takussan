@@ -63,9 +63,9 @@ final class RadarFollowUps
     }
 
     /**
-     * TCK-3060 (décision 1a) — LA définition d'une « réponse à lire » : une réponse non confirmée et non révoquée, sur un
-     * message SANS issue, quelle que soit sa preuve (reçue par l'API ou captures déposées à la main), d'un annonceur qui
-     * ne s'est pas opposé (un STOP l'emporte). Une lecture, pas une règle d'envoi : le verrou d'ADR-0081
+     * TCK-3060 (décision 1a) — LA définition d'une « réponse à lire » : une réponse non tranchée ({@see RadarConsent::scopeUnsettled()}),
+     * quelle que soit sa preuve (reçue par l'API ou captures déposées à la main), d'un annonceur qui ne s'est pas opposé
+     * (un STOP l'emporte). TCK-3191 : une réponse reçue après l'issue de son message en est une. Une lecture, pas une règle d'envoi : le verrou d'ADR-0081
      * (`RadarOutreachWorkflow::refuseIfReplyPending()`) ne bloque toujours que sur une réponse `provider_message`.
      *
      * @return Builder<RadarConsent>
@@ -73,9 +73,7 @@ final class RadarFollowUps
     public function pendingReplies(): Builder
     {
         return RadarConsent::query()
-            ->whereNull('radar_consents.confirmed_at')
-            ->whereNull('radar_consents.revoked_at')
-            ->whereIn('radar_consents.radar_outreach_id', RadarOutreach::query()->whereNull('outcome')->select('id'))
+            ->unsettled()
             ->whereIn('radar_consents.radar_advertiser_id', RadarAdvertiser::query()->whereNull('do_not_contact_at')->select('id'));
     }
 

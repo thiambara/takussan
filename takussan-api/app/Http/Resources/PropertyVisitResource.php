@@ -584,7 +584,7 @@ class PropertyVisitResource extends BaseResource
             return true;
         }
         $agencyId = $ctx['agency_id'];
-        if ($agencyId === null || ! $ctx['property_live']) {
+        if ($agencyId === null) {
             return false;
         }
         if ($ctx['owner_id'] !== (int) $user->id) {
@@ -610,8 +610,8 @@ class PropertyVisitResource extends BaseResource
             return true;
         }
         $moi = (int) $user->id;
-        if (! $ctx['property_live']) {
-            return $ctx['agent_id'] === $moi;
+        if (! $ctx['property_exists']) {
+            return false;
         }
         if ($ctx['agency_id'] === null) {
             return ($ctx['agent_id'] === $moi || $ctx['owner_id'] === $moi) && PrimaryPropertyContact::joignable($user);
@@ -671,6 +671,9 @@ class PropertyVisitResource extends BaseResource
      * de {@see identiteRelue} (TCK-2779), l'index pose `visits.staff_agencies` ; ailleurs, le verdict est retenu par
      * agence pour la requête (`visits.staff_of`, partagé avec la fiche client). Un bien sans agence
      * n'a pas de compte rendu : rien n'est servi.
+     *
+     * P257.01 — sur un bien en corbeille, le compte rendu s'ÉCRIT (`report`), mais ne se sert pas plus que la
+     * fiche client : l'amendement d'ADR-0138 du 2026-12-23 ne rouvre que les gestes.
      */
     private function compteRenduLisible(Request $request): bool
     {

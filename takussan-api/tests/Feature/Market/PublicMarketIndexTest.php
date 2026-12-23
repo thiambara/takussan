@@ -8,6 +8,8 @@ use App\Models\GeoNeighborhood;
 use App\Models\GeoRegion;
 use App\Models\MarketIndexSnapshot;
 use App\Models\Property;
+use App\Models\User;
+use App\Services\Geo\GeoNeighborhoodModeration;
 use App\Services\Market\IndiceDesPrix;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -99,7 +101,7 @@ class PublicMarketIndexTest extends TestCase
         $this->assertStringContainsString('Indice Takussan', $lignes[0]);
         $this->assertStringContainsString('CC BY 4.0', $lignes[1]);
         $this->assertStringContainsString('« Indice Takussan »', $lignes[1]);
-        $this->assertSame('2026-10,1,neighborhood,dakar,mermoz,Mermoz,rent,apartment,2,monthly_rent,XOF,250000,225000,275000,11', $lignes[4]);
+        $this->assertSame('2026-10,'.IndiceDesPrix::METHOD_VERSION.',neighborhood,dakar,mermoz,Mermoz,rent,apartment,2,monthly_rent,XOF,250000,225000,275000,11', $lignes[4]);
     }
 
     public function test_la_derniere_periode_et_les_filtres(): void
@@ -140,22 +142,112 @@ class PublicMarketIndexTest extends TestCase
 
     public function test_un_quartier_sans_page_ne_sort_pas_et_un_lieu_inconnu_rend_404(): void
     {
-        $attente = GeoNeighborhood::factory()->for($this->dakar, 'city')->create(['slug' => 'en-attente', 'name' => 'En Attente', 'status' => ReferentialStatus::Pending]);
-        $fusionne = GeoNeighborhood::factory()->for($this->dakar, 'city')->create(['slug' => 'fusionne', 'name' => 'Fusionne', 'merged_into_id' => $this->mermoz->id]);
-        MarketIndexSnapshot::factory()->forPlace($attente)->published()->create(['median' => 123456]);
-        MarketIndexSnapshot::factory()->forPlace($fusionne)->published()->create(['median' => 654321]);
+        $quartier = fn (string $slug, array $etat) => GeoNeighborhood::factory()->for($this->dakar, 'city')->create(['slug' => $slug, 'name' => ucfirst($slug)] + $etat);
+        // En attente, refusé, ou fusionné sans avoir jamais été approuvé : ces noms n'ont jamais été publics.
+        foreach ([
+            [$quartier('en-attente', ['status' => ReferentialStatus::Pending]), 123456],
+            [$quartier('refuse', ['status' => ReferentialStatus::Rejected]), 234567],
+            [$quartier('fusionne', ['status' => ReferentialStatus::Pending, 'merged_into_id' => $this->mermoz->id]), 654321],
+        ] as [$lieu, $mediane]) {
+            MarketIndexSnapshot::factory()->forPlace($lieu)->published()->create(['median' => $mediane]);
+        }
         MarketIndexSnapshot::factory()->forPlace($this->dakar)->published()->create(['median' => 250000]);
 
-        $corps = $this->corps('dakar');
-        $this->assertStringNotContainsString('123456', $corps);
-        $this->assertStringNotContainsString('en-attente', $corps);
-        $this->assertStringNotContainsString('654321', $corps);
-        $this->assertStringNotContainsString('fusionne', $corps);
+        $corps = $this->corps('dakar').$this->corps('dakar/mermoz');
+        foreach (['123456', 'en-attente', '234567', 'refuse', '654321', 'fusionne'] as $cache) {
+            $this->assertStringNotContainsString($cache, $corps);
+        }
         $this->assertStringContainsString('250000', $corps);
 
         $this->getJson('/api/public/market-index?place=nulle-part')->assertNotFound()->assertHeader('Cache-Control', 'no-cache, private'); // un 404 ne se met pas en cache
         $this->getJson('/api/public/market-index/history?place=dakar/en-attente')->assertNotFound();
         $this->getJson('/api/public/market-index/history')->assertUnprocessable();
         $this->getJson('/api/public/market-index?contract=short-stay')->assertUnprocessable();
+    }
+
+    /**
+     * TCK-3216 (P266.01, ADR-0141, amendement du 2026-12-23) — un chiffre publié reste dans sa source : la fusion de
+     * son quartier ne le retire ni du CSV ni de l'historique, où il garde son ancien nom et sa propre série. La page
+     * de l'indice et celle du lieu, elles, ne montrent pas un quartier fusionné.
+     */
+    public function test_les_cases_publiees_d_un_quartier_fusionne_restent_dans_le_csv_et_l_historique(): void
+    {
+        $ouakam = GeoNeighborhood::factory()->for($this->dakar, 'city')->create(['slug' => 'ouakam', 'name' => 'Ouakam']);
+        $case = fn (GeoCity|GeoNeighborhood $lieu, string $mois, int $mediane) => MarketIndexSnapshot::factory()->forPlace($lieu)->published()
+            ->create(['period' => $mois, 'median' => $mediane]);
+        $case($this->mermoz, '2026-09-01', 240111);
+        $case($this->mermoz, '2026-10-01', 250111);
+        $case($ouakam, '2026-10-01', 300222);
+        $case($this->dakar, '2026-10-01', 270333);
+        MarketIndexSnapshot::factory()->forPlace($this->mermoz)->create(['period' => '2026-10-01', 'bedrooms' => 3, 'median' => 999444]); // sous le seuil
+        $csvAvant = $this->get('/api/public/market-index.csv')->assertOk()->getContent();
+        $this->assertStringContainsString('neighborhood,dakar,mermoz,Mermoz,rent', $csvAvant);
+
+        app(GeoNeighborhoodModeration::class)->fusionner($this->mermoz, $ouakam, User::factory()->create());
+
+        $this->assertSame($csvAvant, $this->get('/api/public/market-index.csv')->assertOk()->getContent());
+
+        // Par l'un ou l'autre chemin : la série de la cible, puis celle du quartier fusionné, jamais mêlées.
+        foreach (['dakar/ouakam', 'dakar/mermoz'] as $place) {
+            $series = $this->getJson('/api/public/market-index/history?place='.$place)->assertOk()->json('data');
+            $this->assertSame([
+                ['ouakam', 'Ouakam', [['2026-10', 300222]]],
+                ['mermoz', 'Mermoz', [['2026-09', 240111], ['2026-10', 250111]]],
+            ], array_map(fn (array $s) => [
+                $s['place']['slug'], $s['place']['name'],
+                array_map(fn (array $p) => [$p['period'], $p['median']], $s['points']),
+            ], $series));
+        }
+
+        // Les pages l'écartent toujours, et sa période seule ne devient pas celle de l'indice.
+        $case($this->mermoz->refresh(), '2026-11-01', 260111);
+        $indice = $this->getJson('/api/public/market-index')->assertOk()->assertJsonPath('meta.period', '2026-10');
+        $this->assertSame(['dakar', 'ouakam'], collect($indice->json('data'))->pluck('place.slug')->sort()->values()->all());
+        $this->getJson('/api/public/market-index?place=dakar/mermoz')->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.place.slug', 'ouakam');
+    }
+
+    /**
+     * TCK-3224 (P266.06) — un mois figé sans case servie ne devient pas la période, mais il se NOMME : sans lui, un chiffre
+     * de juillet lu en novembre passerait pour le dernier. Rien d'autre de ce mois ne sort.
+     */
+    public function test_le_dernier_mois_fige_se_distingue_de_la_periode_servie(): void
+    {
+        $this->getJson('/api/public/market-index')->assertOk()->assertJsonPath('meta.period', null)->assertJsonPath('meta.latest_snapshot_period', null);
+
+        $publiee = MarketIndexSnapshot::factory()->forPlace($this->mermoz)->published();
+        $publiee->create(['period' => '2026-07-01', 'median' => 240000]);
+        $this->getJson('/api/public/market-index')->assertOk()->assertJsonPath('meta.period', '2026-07')->assertJsonPath('meta.latest_snapshot_period', '2026-07');
+
+        MarketIndexSnapshot::factory()->forPlace($this->mermoz)->create(['period' => '2026-10-01', 'median' => 987654, 'sample_size' => 9]);
+        foreach (['', '?place=dakar/mermoz'] as $requete) {
+            $reponse = $this->getJson('/api/public/market-index'.$requete)->assertOk()
+                ->assertJsonPath('meta.period', '2026-07')
+                ->assertJsonPath('meta.latest_snapshot_period', '2026-10')
+                ->assertJsonCount(1, 'data')
+                ->assertJsonPath('data.0.period', '2026-07');
+            $this->assertStringNotContainsString('987654', $reponse->getContent());
+            $this->assertStringNotContainsString('sample_size":9', $reponse->getContent());
+        }
+    }
+
+    /** TCK-3228 (P266.08) — `meta` annonce la version des chiffres servis, pas celle du code : un mois figé garde la sienne. */
+    public function test_meta_rend_la_version_des_cases_servies(): void
+    {
+        $lire = fn (string $chemin) => $this->getJson('/api/public/'.$chemin)->assertOk()->json('meta.method_version');
+        // Rien de servi : la version en vigueur.
+        $this->assertSame(IndiceDesPrix::METHOD_VERSION, $lire('market-index'));
+
+        $case = MarketIndexSnapshot::factory()->forPlace($this->mermoz)->published();
+        $case->create(['period' => '2026-10-01', 'method_version' => 1]);
+        $this->assertGreaterThan(1, IndiceDesPrix::METHOD_VERSION);
+        // Le lieu sans case de ce mois rend la version du mois, comme il en rend la période.
+        foreach (['market-index', 'market-index?place=dakar/mermoz', 'market-index?place=dakar', 'market-index/history?place=dakar/mermoz'] as $chemin) {
+            $this->assertSame(1, $lire($chemin), $chemin);
+        }
+
+        $case->create(['period' => '2026-11-01', 'method_version' => 2]);
+        $this->assertSame(2, $lire('market-index'));
+        $this->assertSame(2, $lire('market-index/history?place=dakar/mermoz'));
     }
 }

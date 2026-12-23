@@ -2379,6 +2379,10 @@
     "stub": {
       "title": "En cours de développement"
     },
+    "session": {
+      "titre": "Votre session a expiré",
+      "reconnecter": "Se reconnecter"
+    },
     "missingToken": "Votre session a expiré. Reconnectez-vous.",
     "noPendingInvitation": "Aucune invitation en attente pour ce contact.",
     "api": {
@@ -2423,9 +2427,7 @@
   "agency": {
     "currency": {
       "label": "Devise",
-      "placeholder": "Sélectionner une devise",
-      "preview": "100 000 sera affiché : {example}",
-      "warningOnChange": "Le changement de devise ne s’applique qu’aux nouveaux biens, baux et paiements. Les enregistrements existants conservent leur devise d’origine."
+      "preview": "100 000 sera affiché : {example}"
     },
     "branding": {
       "banner": {
@@ -4717,7 +4719,10 @@
         "pause": "En pause jusqu’à demain.",
         "desactivee": "Désactivée.",
         "francaisSeulement": "Seules les notes en français sont transcrites.",
-        "echec": "La transcription a échoué."
+        "echec": "La transcription a échoué.",
+        "effacee": "Transcription effacée",
+        "effaceeTexte": "Une transcription est effacée au bout de 30 jours. La note vocale reste.",
+        "transcrireANouveau": "Transcrire à nouveau"
       },
       "brouillon": {
         "proposer": "Proposer une réponse",
@@ -4921,6 +4926,7 @@
         "no_phone": "Aucun numéro n'est connu pour cette personne.",
         "invalid_phone": "Le numéro de cette personne n'est pas valide.",
         "opted_out": "Cette personne a coupé WhatsApp : elle ne peut pas être jointe ainsi.",
+        "unreachable": "Cette personne ne peut pas être jointe pour le moment.",
         "already_joined": "Cette personne est déjà jointe.",
         "customer_not_in_room": "Ce client n'est pas dans ce fil.",
         "invitation_uncertain": "Nous ne savons pas si l'invitation est partie. Attendez quelques minutes avant de la renvoyer.",
@@ -5536,6 +5542,12 @@
         "redirection": "Redirection…",
         "payerAvec": "Payer {montant} avec {fournisseur}",
         "payer": "Payer {montant}"
+      },
+      "factures": {
+        "titre": "Mes factures",
+        "description": "Le détail de votre facture.",
+        "echeanceLe": "échéance le {date}",
+        "erreur": "Impossible de charger vos factures."
       }
     },
     "bailleur": {
@@ -11703,7 +11715,6 @@
         "champ": {
           "modifie": "modifié",
           "aRemplir": "à remplir",
-          "devise": "Devise",
           "vitrine": {
             "tagline": "Accroche",
             "highlights": "Pourquoi nous",
@@ -17021,6 +17032,9 @@
             "generationIncomplete": "L’IA n’a pas rédigé la salutation et le résumé : écrivez-les vous-même.",
             "replyRequired": "Aucune réponse n’est déposée sur ce message : déposez les captures de l’annonceur avant de confirmer l’accord.",
             "reasonRequired": "Le verdict de l’IA ne va pas dans le sens d’un accord : écrivez le motif de la confirmation.",
+            "replyAlreadySettled": "Cette réponse est déjà tranchée.",
+            "replyOutcomeRequired": "Ce message n’a pas encore d’issue finale : posez-la pour trancher la réponse.",
+            "refusalReasonRequired": "L’IA a lu un refus dans cette réponse : tranchez-la en STOP, ou écrivez pourquoi elle reste sans suite.",
             "listingStageConflict": "Une des annonces de ce message a changé d’étape : la fiche a changé entre-temps, elle est relue.",
             "whatsappNotConfigured": "Le numéro WhatsApp du Radar n’est pas configuré : envoyez ce message par WhatsApp, à la main.",
             "whatsappSameNumber": "Le numéro ou le jeton configuré pour le Radar est celui des notifications : rien n’est envoyé.",
@@ -17104,6 +17118,14 @@
             "failedReceived": "La vérification a échoué : {reason}. Lisez le texte reçu vous-même.",
             "failedReceivedNoReason": "La vérification a échoué. Lisez le texte reçu vous-même.",
             "choose": "Choisir des captures"
+          },
+          "settle": {
+            "hint": "Cette réponse est arrivée après l’issue du message. Tant qu’elle n’est pas tranchée, rien ne part vers cet annonceur.",
+            "read": "Lue, sans suite",
+            "stop": "STOP",
+            "refusal": "L’IA a lu un refus : un refus clair se tranche en STOP. Pour la laisser sans suite, écrivez pourquoi.",
+            "reasonLabel": "Motif (obligatoire pour « Lue, sans suite »)",
+            "reasonPlaceholder": "Ex. : il décale le rendez-vous, il garde son accord"
           },
           "outcome": {
             "open": "Saisir l’issue",
@@ -17640,7 +17662,8 @@
             "space": "Espace",
             "existingSpace": "Son espace actuel",
             "noteNew": "Le numéro n’est pas vérifié : l’annonceur active le compte en se connectant avec un code reçu par SMS. Les visiteurs joignent directement ce numéro, par WhatsApp, au sujet de chaque annonce.",
-            "noteExisting": "Aucun compte n’est créé : les biens rejoignent l’espace déjà ouvert pour cet annonceur."
+            "noteExisting": "Aucun compte n’est créé : les biens rejoignent l’espace déjà ouvert pour cet annonceur.",
+            "moderated": "Cet espace valide ses annonces avant leur mise en ligne : elles attendront la validation par l’agence."
           },
           "listings": {
             "heading": "Annonces couvertes par l’accord",
@@ -17723,6 +17746,8 @@
             "created": "Ce qui existe désormais",
             "accountCreated": "Compte créé pour {name}, avec l’espace « {space} ».",
             "accountExisting": "Compte existant de {name} repris, espace « {space} ».",
+            "moderated": "En attente de validation par l’agence : ces biens ne sont pas encore en ligne.",
+            "moderatedList": "Biens en attente de validation",
             "links": "Liens publics des biens publiés",
             "untitled": "Bien n° {id}",
             "message": {
@@ -17782,7 +17807,7 @@
             "inProgress": "Une publication est déjà en cours pour cet annonceur : réessayez dans un instant.",
             "underMandate": "Cet annonceur est publié sous mandat Takussan : ses annonces se publient sous mandat, pas dans un compte.",
             "mandateDisabled": "La publication sous mandat est éteinte dans cet environnement.",
-            "mandateSpaceMissing": "Aucun espace des mandats n’est désigné, ou il est suspendu ou sans administrateur principal : rien ne se publie sous mandat.",
+            "mandateSpaceMissing": "Aucun espace des mandats n’est désigné, ou il n’est pas actif, pas encore vérifié, soumis à validation ou sans administrateur principal en mesure de se connecter : rien ne se publie sous mandat.",
             "mandateAccountExists": "Un compte est déjà rattaché à cet annonceur : ses annonces se publient dans son espace, pas sous mandat.",
             "activationAlreadyActive": "Le compte de l’annonceur est déjà activé : il n’y a rien à relancer.",
             "activationRevoked": "L’accord de l’annonceur a été retiré ou son numéro purgé : aucune relance ne part.",
@@ -22830,6 +22855,12 @@
       "loadError": "Vos langues et vos quartiers n’ont pas pu être chargés.",
       "retry": "Réessayer"
     },
+    "espacePerdu": {
+      "titre": "Vous n’avez plus accès à cet espace.",
+      "choisir": "Choisir un autre espace",
+      "accueil": "Aller à l’accueil",
+      "echec": "Le changement n’a pas abouti. Réessayez."
+    },
     "choixDEspace": {
       "titre": "Dans quel espace travaillez-vous ?",
       "sousTitre": "{prenom}, votre compte ouvre {count, plural, =2 {deux espaces} =3 {trois espaces} other {# espaces}}. Vous pourrez en changer à tout moment depuis le menu du compte.",
@@ -23275,7 +23306,6 @@
       "descriptionTooLong": "La description est trop longue (2000 caractères max).",
       "websiteInvalid": "URL invalide. Exemple : https://exemple.sn",
       "commissionRange": "La commission doit être comprise entre 0 et 100.",
-      "currencyInvalid": "Code devise invalide (ex : XOF, EUR).",
       "logoTooLarge": "Le logo dépasse 2 Mo.",
       "logoUnsupportedFormat": "Format non supporté. Utilisez JPG, PNG ou WEBP.",
       "taxRateRange": "La TVA doit être comprise entre 0 et 100.",
@@ -26001,6 +26031,12 @@
         "texteSans": "L’agence a retiré cette invitation.",
         "action": "Appeler l’agence"
       },
+      "suspendue": {
+        "titre": "Cette invitation ne peut pas être acceptée pour le moment",
+        "texte": "Demandez à {agence} de vous en envoyer une nouvelle.",
+        "texteSans": "Demandez-en une nouvelle à la personne qui vous a invité.",
+        "action": "Appeler l’agence"
+      },
       "acceptee": {
         "titre": "Cette invitation a déjà servi",
         "texte": "Le compte qui l’a acceptée fait déjà partie de {agence}. Connectez-vous pour le retrouver.",
@@ -26094,6 +26130,7 @@
     "resendIn": "Renvoyer dans {seconds} s",
     "doneTitle": "C'est confirmé",
     "doneBody": "{count, plural, =0 {Votre compte est prêt, dans votre espace « {space} ».} one {Votre annonce sera en ligne d'ici quelques minutes, dans votre espace « {space} ».} other {Vos # annonces seront en ligne d'ici quelques minutes, dans votre espace « {space} ».}}",
+    "doneBodyModerated": "{count, plural, one {Votre annonce est en attente de validation par votre agence, dans votre espace « {space} ».} other {Vos # annonces sont en attente de validation par votre agence, dans votre espace « {space} ».}}",
     "openSpace": "Ouvrir mon espace",
     "expiredTitle": "Ce lien a expiré",
     "expiredDescription": "Répondez au message qui vous l'a apporté pour en recevoir un nouveau.",
@@ -26130,10 +26167,13 @@
       "underMandate": "Vos annonces sont de nouveau diffusées par Takussan pour votre compte : rechargez la page pour les reprendre dans votre propre espace.",
       "mandateSupportRequired": "Vos annonces diffusées par Takussan ne peuvent pas être reprises depuis cette page : écrivez-nous, nous les déplacerons dans votre espace.",
       "spaceSuspended": "Votre espace Takussan n'est pas actif : vos annonces restent diffusées par Takussan pour votre compte, et vous pourrez les reprendre une fois votre espace rétabli.",
+      "spaceUnverified": "Votre agence n'est pas encore vérifiée : vos annonces restent diffusées par Takussan pour votre compte, et vous pourrez les reprendre une fois votre agence vérifiée.",
+      "agencyUnverified": "Votre agence n'est pas encore vérifiée : vos annonces ne peuvent pas y être publiées pour l'instant.",
       "spaceUnavailable": "Votre espace Takussan n'est pas actif : vos annonces ne peuvent pas y être publiées pour l'instant. Écrivez-nous pour le réactiver."
     },
     "awaitingReviewTitle": "En attente de vérification",
     "awaitingReviewHint": "Notre équipe doit encore les vérifier avant de les mettre en ligne : elles ne sont pas encore visibles.",
+    "awaitingApprovalTitle": "En attente de validation par votre agence",
     "introMandate": "Takussan diffuse aujourd'hui vos annonces pour votre compte. Vous pouvez les reprendre dans votre propre espace : confirmez avec le code envoyé par SMS au {phone}.",
     "mandateTitle": "Vos annonces diffusées par Takussan",
     "mandateBody": "{count, plural, one {Takussan diffuse # annonce pour votre compte.} other {Takussan diffuse # annonces pour votre compte.}} En confirmant avec le code, vous les reprenez dans votre propre espace : elles restent en ligne, avec leurs vues et les demandes déjà reçues, et vous les gérez vous-même.",
@@ -28598,9 +28638,6 @@
     "amenities": "Équipements",
     "breadcrumbAria": "Fil d'Ariane",
     "priceHistory": "Historique du prix",
-    "documents": "Documents",
-    "download": "Télécharger",
-    "downloadAria": "Télécharger {name}",
     "requestVisit": "Demander une visite",
     "sendMessage": "Envoyer un message",
     "noChargeNotice": "Vous ne serez pas débité avant la confirmation.",
@@ -29161,6 +29198,7 @@
     "title": "Les prix demandés, quartier par quartier",
     "lead": "Le loyer mensuel médian et le prix médian au m² demandés dans les annonces publiées sur Takussan, par ville, quartier et type de bien.",
     "snapshot": "Instantané de {period}, sur les annonces en ligne dans les {days} jours qui précèdent la fin du mois.",
+    "snapshotEmpty": "Le dernier instantané ({latest}) n’a publié aucun chiffre : cette page garde le dernier mois publié ({period}).",
     "csv": "Télécharger les données (CSV)",
     "contracts": {
       "rent": "Location · loyer mensuel",
@@ -29177,11 +29215,11 @@
       "median": "médiane",
       "range": "moitié centrale des annonces (Q1–Q3)",
       "count": "nombre d’annonces",
-      "empty": "case vide : moins de {threshold} annonces, non publiée"
+      "empty": "case vide : moins de {threshold} annonces, ou trop peu d’annonceurs, non publiée"
     },
     "column": {
       "type": {
-        "apartment": "Appartement",
+        "apartment": "Appartement ou studio",
         "room": "Chambre",
         "house": "Maison ou villa",
         "land": "Terrain",
@@ -29253,11 +29291,11 @@
         },
         "listings": {
           "title": "Les annonces retenues",
-          "body": "Toutes les annonces en ligne à un moment quelconque des 90 jours qui précèdent la fin du mois, à leur dernier prix de la fenêtre. Seules les annonces publiées sur Takussan comptent. Une annonce dans une autre devise que le franc CFA est exclue ; la location de courte durée aussi."
+          "body": "Les annonces en ligne à un moment quelconque des 90 jours qui précèdent la fin du mois, à leur dernier prix de la fenêtre. Une annonce louée ou vendue pendant ces 90 jours compte encore. En revanche, une annonce qui, au moment du calcul, est dépubliée, archivée, supprimée, retirée par la modération, republiée depuis la fin du mois ou dont l’agence est suspendue ne compte pas, même si elle a été en ligne pendant ces 90 jours. Seules les annonces publiées sur Takussan comptent. Une annonce dans une autre devise que le franc CFA est exclue ; la location de courte durée aussi. Une annonce dont le contrat (location ou vente) ou la période de loyer a changé depuis la fin du mois, ou depuis sa sortie du site, est écartée."
         },
         "cells": {
           "title": "Les cases",
-          "body": "Location : le loyer mensuel (un loyer annuel est divisé par 12), par lieu, type de logement et nombre de chambres (1, 2, 3, 4 et plus ; sans objet pour une chambre ou un local commercial). Vente : le prix au m², pour les biens dont la surface est renseignée, par lieu et type de bien."
+          "body": "Location : le loyer mensuel (un loyer annuel est divisé par 12), par lieu, type de logement et nombre de chambres (1, 2, 3, 4 et plus ; sans objet pour une chambre ou un local commercial). Les appartements comprennent les studios. Vente : le prix au m², pour les biens dont la surface est renseignée, par lieu et type de bien."
         },
         "computation": {
           "title": "Le calcul",
@@ -29265,7 +29303,7 @@
         },
         "threshold": {
           "title": "Le seuil",
-          "body": "Une case n’est publiée qu’à partir de 10 annonces. En dessous, elle n’apparaît pas au quartier, ni son chiffre ni son nombre d’annonces ; la ville publie la sienne si elle atteint le seuil."
+          "body": "Une case n’est publiée qu’à partir de 10 annonces, venues d’au moins trois annonceurs différents (une agence, ou un particulier sans agence). Deux annonces confirmées comme doublons comptent une fois. En dessous du seuil, elle n’apparaît pas, et aucun prix n’en est donné ; la ville publie la sienne si elle atteint le seuil."
         },
         "publication": {
           "title": "La publication",
@@ -29301,7 +29339,8 @@
       },
       "versions": {
         "title": "Versions de la méthode",
-        "v1": "Première version : prix demandés, médiane et quartiles, fenêtre de 90 jours, seuil de 10 annonces par case."
+        "v1": "Première version : prix demandés, médiane et quartiles, fenêtre de 90 jours, seuil de 10 annonces par case.",
+        "v2": "Deuxième version, pour les mois figés après son entrée en vigueur : au moins trois annonceurs par case, un doublon confirmé compté une fois, et les annonces dont le contrat ou la période de loyer a changé depuis écartées. Les mois déjà figés ne sont pas recalculés."
       },
       "privacy": "Aucune donnée personnelle n’est publiée : ni adresse, ni annonceur."
     },

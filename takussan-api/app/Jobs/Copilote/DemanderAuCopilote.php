@@ -130,7 +130,8 @@ final class DemanderAuCopilote implements ShouldQueue
 
     /**
      * L'entrée de la sorte. **Le brouillon ne lit jamais une note d'équipe** (`avecNotes: false`) : il partira au
-     * fil entier (ADR-0131 § 2). La question les lit, et sa saisie est délimitée à part du fil.
+     * fil entier (ADR-0131 § 2). La question les lit, et sa saisie est délimitée à part du fil,
+     * masquée comme lui ; la proposition garde la question entière.
      *
      * Le résumé et la question disent leur coupe, HORS des blocs de contenu externe (TCK-3161) : sans elle, le modèle
      * prend la fin du fil pour le fil entier.
@@ -147,7 +148,7 @@ final class DemanderAuCopilote implements ShouldQueue
         };
         $engagements = $this->sorte === SortesDuCopilote::BROUILLON ? $lecture->engagementsEnCours($lecteur, $fil) : null;
         $prompt = match ($this->sorte) {
-            SortesDuCopilote::QUESTION => ExternalContent::wrap('question', (string) ($this->demande['question'] ?? ''))."\n\n".$lu['texte'],
+            SortesDuCopilote::QUESTION => ExternalContent::wrap('question', LectureDuFilPourIa::masquer((string) ($this->demande['question'] ?? '')))."\n\n".$lu['texte'],
             SortesDuCopilote::BROUILLON => 'ton : '.(($this->demande['ton'] ?? 'normal') === 'court' ? 'court' : 'normal')."\n\n".$lu['texte']."\n\n".$engagements['texte'],
             SortesDuCopilote::PROMESSES => ExternalContent::wrap('participants', json_encode(
                 $fil->participants()->wherePivotNull('left_at')->get()->map(fn (User $u) => ['id' => (int) $u->id, 'nom' => $u->nameWithoutContact()])->values()->all(),

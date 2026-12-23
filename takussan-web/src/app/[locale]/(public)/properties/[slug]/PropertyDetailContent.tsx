@@ -31,7 +31,6 @@ import { PropertyMobileBottomBar } from './components/PropertyMobileBottomBar';
 import { PropertyMobileContact } from './components/PropertyMobileContact';
 import { PropertyLocationMap } from './components/PropertyLocationMap';
 import { PropertyPriceHistory } from './components/PropertyPriceHistory';
-import { PropertyDocuments } from './components/PropertyDocuments';
 import { PropertyReviews } from './components/PropertyReviews';
 import { PropertyReportButton } from './components/PropertyReportButton';
 import { PropertySimilar } from './components/PropertySimilar';
@@ -271,7 +270,6 @@ export function PropertyDetailContent({
               address={formatAddressShort(property.location, { fallback: property.location.full })}
             />
             <PropertyPriceHistory history={property.price_history} />
-            <PropertyDocuments documents={property.documents} />
             <PropertyReviews
               slug={property.slug}
               propertyId={property.id}

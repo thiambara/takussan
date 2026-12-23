@@ -408,3 +408,10 @@ Les entrées sont celles que le coffre a **déjà jugées** : la règle « la li
 3. **« Remplace la carte qui expire »** : à l'ajout d'une pièce, quand une pièce téléversée de la même catégorie est « À renouveler » (dans la fenêtre de 60 jours, ou déjà expirée), le fichier part en **nouvelle version** de cette pièce (`POST documents/{id}/versions`), l'ancienne restant dans les versions ; interrupteur désactivé, un document neuf. La décision L2-1 (a) est renversée. Un document généré n'a toujours ni version ni remplacement (§ 3).
 
 **Application.** `DocumentVault::addChargedBills`, `ArchiveDuCoffre` (`ServiceProviderBillPdfController::rendre`), le coffre du front (`CoffreDeDocuments`, `AjoutAuCoffre`). Gardes : `DocumentVaultOwnerChargedBillsTest`, et côté front `CoffreDeDocuments.tck-2898`, `AjoutAuCoffre.tck-2898`, vérifiées par ablation.
+
+## Amendement du 2026-12-23 — une pièce dont le fichier manque n'empêche plus l'archive
+
+*Validé par la session, sur la délégation du porteur du même jour (piste P272.04).*
+
+L'archive, directe ou préparée, se livre sans la pièce dont le fichier manque, et contient alors un fichier texte qui nomme
+chaque pièce manquante. L'exception est rapportée. Si aucune pièce n'est lisible : 422 `document.archive_no_readable_file`.

@@ -11,6 +11,7 @@ use App\Models\Booking;
 use App\Models\Conversation;
 use App\Models\Customer;
 use App\Models\Enums\AgencyStatus;
+use App\Models\Enums\PropertyStatus;
 use App\Models\Enums\RadarConsentProof;
 use App\Models\Enums\RadarListingStage;
 use App\Models\Enums\RadarOutreachOutcome;
@@ -105,6 +106,12 @@ final class RadarClaims
      */
     public const SPACE_UNAVAILABLE = 'radar.claim.space_unavailable';
 
+    /**
+     * TCK-3195 — hors mandat, l'agence du titulaire, ouverte en libre-service, attend sa première vérification : aucune annonce ne s'y
+     * publierait (ADR-0125 § 5). Sous mandat, c'est {@see RadarMandateTakeBack::SPACE_UNVERIFIED}, dont le texte parle du mandat.
+     */
+    public const AGENCY_UNVERIFIED = 'radar.claim.agency_unverified';
+
     public function __construct(
         private readonly PhoneLoginService $login,
         private readonly AdvertiserProvisioner $provisioner,
@@ -137,6 +144,8 @@ final class RadarClaims
         // TCK-2413 — le job pose un code sur ce qu'il laisse à l'opérateur ; sans code, l'annonce l'attend encore.
         [$awaiting, $publishing] = $this->publishing($advertiser)->partition(fn (RadarListing $listing) => $listing->stage_reason !== null);
         $claimable = $this->claimable($advertiser);
+        // TCK-3195 — son agence modère ses biens : ce que le job publiera ira dans sa file, la page ne le promet pas en ligne.
+        $moderated = $state['user'] !== null && ! $advertiser->underMandate() && $this->takeBack->spaceModerated($state['user']);
 
         return [
             'advertiser' => [
@@ -154,10 +163,16 @@ final class RadarClaims
                 // TCK-2446 — hors mandat, l'envoi du code sera refusé (`space_unavailable`) : la page le dit d'avance. Rien de plus
                 // que ce refus, qui vient avant la connexion exigée : le porteur du lien l'apprend par lui de toute façon.
                 'space_unavailable' => ! $advertiser->underMandate() && $this->spaceInactive($state),
+                // TCK-3193 — dit au seul titulaire connecté : le porteur du lien n'apprend rien de l'agence.
+                'space_unverified' => $isOwner && $this->takeBack->spaceUnverified($state['user']),
             ],
             'listings' => $claimable->map(fn (RadarListing $listing) => $this->listingOf($listing))->values()->all(),
             // Réclamées, en attente du job : ni case ni bouton, une seconde confirmation ne les reprend pas.
-            'publishing' => $publishing->map(fn (RadarListing $listing) => $this->listingOf($listing))->values()->all(),
+            'publishing' => $moderated ? [] : $publishing->map(fn (RadarListing $listing) => $this->listingOf($listing))->values()->all(),
+            'awaiting_approval' => [
+                ...$this->awaitingApproval($advertiser),
+                ...($moderated ? $publishing->map(fn (RadarListing $listing): array => ['title' => $this->listingOf($listing)['title']])->values()->all() : []),
+            ],
             // TCK-2413 — réclamées, mais la publication les a laissées à l'équipe (photo, champ, refus) : la page le dit, sans
             // dire pourquoi (le code reste à la console).
             'awaiting_review' => $awaiting->map(fn (RadarListing $listing) => $this->listingOf($listing))->values()->all(),
@@ -189,6 +204,7 @@ final class RadarClaims
         abort_code_if($state['state'] === self::STATE_EXISTING && ! $viewer?->is($state['user']), 409, 'radar.claim.login_required');
         // Connecté à un autre compte, la confirmation refusera : le SMS est refusé avant de partir, avec le même code.
         abort_code_if($state['state'] !== self::STATE_EXISTING && $viewer !== null, 403, 'radar.claim.wrong_account');
+        $this->refuseUnverifiedSpace($advertiser, $state);
         abort_code_unless(PhoneVerificationService::countryAllowed($phone), 422, 'radar.claim.account_unavailable');
 
         $this->login->requestCode($phone, $locale);
@@ -234,6 +250,7 @@ final class RadarClaims
             // Le numéro est vérifié sur un compte : il ne s'ouvre pas par la page, mais par la connexion (mot de passe, 2FA).
             abort_code_if($viewer === null, 409, 'radar.claim.login_required');
             abort_code_unless($viewer->is($state['user']), 403, 'radar.claim.wrong_account');
+            $this->refuseUnverifiedSpace($advertiser, $state);
         } else {
             // Un compte neuf ou celui du Radar s'ouvre par ce code ; une autre session dans ce navigateur ne le reçoit pas.
             abort_code_if($viewer !== null, 403, 'radar.claim.wrong_account');
@@ -281,7 +298,7 @@ final class RadarClaims
      * @param  Collection<int, array<string, mixed>>  $selection  les annonces retenues, par identifiant, et leurs corrections
      * @param  array<string, mixed>  $input
      * @param  string  $state  l'état lu avant le code ({@see self::state()})
-     * @return array{state: string, agency: array{id: int, name: string}, listing_ids: list<int>, declined_ids: list<int>, moved_property_ids: list<int>, taken_back_property_ids: list<int>}
+     * @return array{state: string, agency: array{id: int, name: string, moderated: bool}, listing_ids: list<int>, declined_ids: list<int>, moved_property_ids: list<int>, taken_back_property_ids: list<int>}
      */
     private function claim(RadarAdvertiser $advertiser, User $user, Collection $selection, array $input, string $state): array
     {
@@ -383,7 +400,8 @@ final class RadarClaims
 
         return [
             'state' => $state,
-            'agency' => ['id' => $agency->id, 'name' => $agency->name],
+            // TCK-3195 — `moderated` : ses annonces iront dans la file de validation de l'agence, pas en ligne.
+            'agency' => ['id' => $agency->id, 'name' => $agency->name, 'moderated' => $this->takeBack->spaceModerated($user)],
             'listing_ids' => $retainedIds,
             'declined_ids' => $declined->pluck('id')->map(fn ($id) => (int) $id)->values()->all(),
             'moved_property_ids' => $moved,
@@ -429,6 +447,7 @@ final class RadarClaims
 
             if ($outreach->outcome?->isFinal() !== true) {
                 $outreach->forceFill(['outcome' => RadarOutreachOutcome::Consented, 'outcome_at' => now(), 'outcome_by_id' => $user->id])->save();
+                $outreach->settleReplies($user);
             }
         }
 
@@ -591,6 +610,22 @@ final class RadarClaims
     }
 
     /**
+     * TCK-3193, TCK-3195 hors mandat — l'agence du titulaire attend sa première vérification : ses biens n'y seraient pas en ligne. Refusé avant le SMS et
+     * avant le code, mais APRÈS la connexion exigée : rien n'en est dit au simple porteur du lien. Un compte neuf ou ouvert par
+     * le Radar n'a pas d'agence en libre-service.
+     *
+     * @param  array{state: string, user: ?User}  $state
+     */
+    private function refuseUnverifiedSpace(RadarAdvertiser $advertiser, array $state): void
+    {
+        abort_code_if(
+            $state['state'] === self::STATE_EXISTING && $this->takeBack->spaceUnverified($state['user']),
+            409,
+            $advertiser->underMandate() ? RadarMandateTakeBack::SPACE_UNVERIFIED : self::AGENCY_UNVERIFIED,
+        );
+    }
+
+    /**
      * Le compte que le code ouvrirait a un espace qui n'est pas actif — la définition des trois autres portes
      * ({@see RadarMandateTakeBack::spaceSuspended()}). Sans compte (`new`, ou un état sans compte), rien à juger ; le compte du
      * Radar dont l'espace n'est pas actif est déjà `unavailable` ({@see AdvertiserProvisioner::accountUnavailable()}).
@@ -720,6 +755,33 @@ final class RadarClaims
             ->orderBy('id')
             ->get(['id', 'slug', 'title'])
             ->map(fn (Property $property): array => ['title' => $property->title, 'public_url' => RadarPublisher::publicUrl($property->slug)])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * TCK-3195 — ses biens nés dans une agence qui modère : publiés par le Radar, en attente de la validation de SON agence. Sous
+     * mandat, l'espace est celui de Takussan ; un bien retenu par la plateforme n'attend plus son agence.
+     *
+     * @return list<array{title: string}>
+     */
+    private function awaitingApproval(RadarAdvertiser $advertiser): array
+    {
+        if ($advertiser->underMandate()) {
+            return [];
+        }
+
+        return Property::query()
+            ->where('status', PropertyStatus::PendingReview->value)
+            ->whereNull('platform_hold_at')
+            ->whereIn('id', RadarListing::query()
+                ->where('radar_advertiser_id', $advertiser->id)
+                ->where('stage', RadarListingStage::Published->value)
+                ->whereNotNull('property_id')
+                ->select('property_id'))
+            ->orderBy('id')
+            ->get(['id', 'title'])
+            ->map(fn (Property $property): array => ['title' => $property->title])
             ->values()
             ->all();
     }

@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils';
 import type { PaymentHistoryRow, ResumeDuLoyer } from '@/types/invoice';
 
 import { CommentPayerALAgence } from './locataire/CommentPayerALAgence';
+import { FacturesDuClient } from './locataire/FacturesDuClient';
 import { HistoriqueDuLocataire } from './locataire/HistoriqueDuLocataire';
 import { MonBail } from './locataire/MonBail';
 import { ToutTelechargerLesQuittances } from './locataire/ToutTelechargerLesQuittances';
@@ -114,6 +115,8 @@ export function CustomerPayments() {
         ) : (
           <ProchainPaiementHerite dus={dus} />
         )}
+
+        <FacturesDuClient />
 
         <section aria-labelledby="historique-paiements">
           {/* TCK-2916 — l'action du titre (maquette e0/e2) : toutes les quittances en une archive, au seul

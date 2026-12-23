@@ -2,6 +2,7 @@
 
 namespace App\Services\Market;
 
+use App\Models\DuplicateSuspicion;
 use App\Models\Enums\ContractType;
 use App\Models\Enums\Currency;
 use App\Models\Enums\RentPeriod;
@@ -32,9 +33,9 @@ use Illuminate\Support\Facades\DB;
  *   du public à partir de `début` (`left_public_at >= début`).
  *
  * Ce que la règle manque, toujours dans le sens du SOUS-COMPTE, jamais d'un faux :
- * · un bien dépublié, rendu privé, archivé, masqué par la modération ou retiré par la révocation
- *   d'un annonceur du Radar (tous effacent `published_at`) — seuls loué, vendu, indisponible, en
- *   maintenance restent comptés après leur sortie ;
+ * · un bien dépublié, archivé, masqué par la modération ou retiré par la révocation d'un annonceur du
+ *   Radar (tous effacent `published_at`) — loué, vendu, indisponible, en maintenance ou passé en privé
+ *   gardent `published_at` et restent comptés après leur sortie ;
  * · un bien republié après `fin` (`publish()` réécrit `published_at` à chaque fois) ;
  * · un bien d'une agence suspendue depuis (la suspension ne date rien : ni en ligne, ni sorti) ;
  * · un bien supprimé depuis.
@@ -44,7 +45,13 @@ use Illuminate\Support\Facades\DB;
  * une borne haute, donc un bien sorti avant la fenêtre peut y compter s'il a été écrit depuis.
  *
  * Le contrat, le type, la période de loyer, les chambres, la surface et le lieu sont ceux
- * d'AUJOURD'HUI : seul le prix a un historique.
+ * d'AUJOURD'HUI : seul le prix a un historique. Un bien dont le contrat ou la période de loyer a changé à
+ * partir de l'instant de référence (ci-dessous) est donc ÉCARTÉ : son prix d'alors et son contrat de
+ * maintenant ne vont pas ensemble. Le changement est daté par le journal d'activité (`Auditable`), gardé
+ * douze mois pour un bien (`PruneActivityLog`) ; une écriture hors du modèle n'y entre pas.
+ *
+ * Deux biens dont le soupçon de doublon est CONFIRMÉ ({@see DuplicateSuspicion::DECISIONS_CONFIRMEES})
+ * comptent une fois : le plus ancien reste.
  *
  * ────────────────────────────────────────────────────────────────────────────────────────────────
  * QUEL PRIX : LE DERNIER DE LA FENÊTRE
@@ -70,22 +77,40 @@ use Illuminate\Support\Facades\DB;
  * `PERCENTILE.INC`) : `q(p) = v[⌊h⌋] + (h − ⌊h⌋)(v[⌊h⌋+1] − v[⌊h⌋])`, `h = p(n − 1)`, sur les valeurs
  * triées. Q1 et Q3 de l'échantillon BRUT fixent les bornes `[Q1 − 1,5 IQR ; Q3 + 1,5 IQR]` ; les
  * valeurs dehors sont écartées ; médiane, Q1 et Q3 PUBLIÉS sont recalculés sur les valeurs retenues,
- * et `sample_size` les compte. `is_published = sample_size >= 10`.
+ * et `sample_size` les compte. `is_published` : 10 valeurs retenues, de 3 annonceurs distincts
+ * (l'agence, sinon l'auteur) — à deux, chacun déduirait à peu près les prix de l'autre.
+ *
+ * ────────────────────────────────────────────────────────────────────────────────────────────────
+ * LES VERSIONS
+ * ────────────────────────────────────────────────────────────────────────────────────────────────
+ *
+ * · 1 : dix annonces par case, sans regard à l'annonceur, au doublon ni au changement de contrat ;
+ * · 2 (TCK-3218, ADR-0141, amendement du 2026-12-23) : trois annonceurs, doublon confirmé compté une
+ *   fois, contrat ou période changés écartés.
+ *
+ * Une version ne vaut que pour les mois figés ENSUITE : {@see self::figer()} ne recalcule pas un mois
+ * figé par une version antérieure.
  *
  * Le Radar n'y entre pas (ADR-0077) : aucune table `radar_*` n'est lue. Un bien publié POUR un
  * annonceur du Radar (`RadarPublisher`) est une annonce en ligne sur Takussan, et compte.
  */
 final class IndiceDesPrix
 {
-    public const METHOD_VERSION = 1;
+    public const METHOD_VERSION = 2;
 
     public const SEUIL = 10;
+
+    /** Les annonceurs distincts qu'une case demande, en plus de ses {@see self::SEUIL} annonces. */
+    public const SEUIL_ANNONCEURS = 3;
 
     public const FENETRE_JOURS = 90;
 
     public const CHAMBRES_MAX = 4;
 
     public const FUSEAU = 'Africa/Dakar';
+
+    /** Le dernier jour du mois suivant où l'échantillon vaut encore pour le mois mesuré (TCK-3220). */
+    public const DERNIER_JOUR_POUR_FIGER = 3;
 
     /** Les contrats de l'indice : `short-stay` en est exclu (ADR-0141 § 3). */
     public const CONTRATS = ['rent', 'sale'];
@@ -110,8 +135,24 @@ final class IndiceDesPrix
     }
 
     /**
-     * Fige le mois : écrit toutes ses cases dans une transaction, ou RIEN s'il en a déjà une pour
-     * cette version de méthode. Notifie IndexNow après validation, seulement si une case publiée a
+     * L'échantillon ne vaut-il plus pour ce mois ? Il se reconstitue de l'état du JOUR : chaque republication et
+     * chaque dépublication faites depuis la fin du mois en retirent une annonce.
+     */
+    public static function estTardif(CarbonImmutable $periode): bool
+    {
+        return now()->greaterThanOrEqualTo(self::fenetre($periode)[1]->addDays(self::DERNIER_JOUR_POUR_FIGER));
+    }
+
+    public static function estFige(CarbonImmutable $periode): bool
+    {
+        return MarketIndexSnapshot::query()
+            ->whereDate('period', $periode->setTimezone(self::FUSEAU)->startOfMonth()->toDateString())
+            ->exists();
+    }
+
+    /**
+     * Fige le mois : écrit toutes ses cases dans une transaction, ou RIEN s'il en a déjà une, quelle
+     * que soit sa version de méthode. Notifie IndexNow après validation, seulement si une case publiée a
      * été écrite.
      *
      * @return array{figee: bool, ecrites: int, publiees: int}
@@ -122,13 +163,9 @@ final class IndiceDesPrix
 
         $resultat = DB::transaction(function () use ($periode, $jour) {
             // Deux exécutions concurrentes du même mois se sérialisent ici, jusqu'à la fin de la transaction.
-            DB::select('SELECT pg_advisory_xact_lock(?)', [crc32("market-index:{$jour}:".self::METHOD_VERSION)]);
+            DB::select('SELECT pg_advisory_xact_lock(?)', [crc32("market-index:{$jour}")]);
 
-            $dejaFige = MarketIndexSnapshot::query()
-                ->whereDate('period', $jour)
-                ->where('method_version', self::METHOD_VERSION)
-                ->exists();
-            if ($dejaFige) {
+            if (self::estFige($periode)) {
                 return ['figee' => true, 'ecrites' => 0, 'publiees' => 0];
             }
 
@@ -168,20 +205,25 @@ final class IndiceDesPrix
      */
     public function cases(CarbonImmutable $periode): array
     {
-        /** @var array<string, array{0: array<string, mixed>, 1: list<float>}> $groupes */
+        /** @var array<string, array{0: array<string, mixed>, 1: list<float>, 2: list<string>}> $groupes */
         $groupes = [];
         foreach ($this->annonces($periode) as $a) {
             foreach ($this->clesDe($a) as $cle => $case) {
-                $groupes[$cle] ??= [$case, []];
+                $groupes[$cle] ??= [$case, [], []];
                 $groupes[$cle][1][] = $a['valeur'];
+                $groupes[$cle][2][] = $a['annonceur'];
             }
         }
         ksort($groupes);
 
         $cases = [];
-        foreach ($groupes as [$case, $valeurs]) {
+        foreach ($groupes as [$case, $valeurs, $annonceurs]) {
             $stats = self::statistiques($valeurs);
-            $cases[] = $case + $stats + ['is_published' => $stats['sample_size'] >= self::SEUIL];
+            // Les annonceurs des valeurs RETENUES : celui d'une valeur aberrante n'est pas dans le chiffre publié.
+            $retenus = array_unique(array_intersect_key($annonceurs, self::retenues($valeurs)));
+            $cases[] = $case + $stats + [
+                'is_published' => $stats['sample_size'] >= self::SEUIL && count($retenus) >= self::SEUIL_ANNONCEURS,
+            ];
         }
 
         return $cases;
@@ -190,7 +232,7 @@ final class IndiceDesPrix
     /**
      * Les annonces retenues de la fenêtre, à leur valeur mesurée (loyer mensuel ou prix au m²).
      *
-     * @return list<array{id: int, contract: string, type_group: string, bedrooms: int|null, city_id: int|null, neighborhood_id: int|null, metric: string, valeur: float}>
+     * @return list<array{id: int, contract: string, type_group: string, bedrooms: int|null, city_id: int|null, neighborhood_id: int|null, metric: string, valeur: float, annonceur: string}>
      */
     public function annonces(CarbonImmutable $periode): array
     {
@@ -208,6 +250,10 @@ final class IndiceDesPrix
 
         $instant = 'LEAST(?::timestamp, COALESCE(properties.left_public_at, ?::timestamp))';
         $prix = "COALESCE((SELECT h.old_price FROM property_price_histories h WHERE h.property_id = properties.id AND h.changed_at >= {$instant} ORDER BY h.changed_at, h.id LIMIT 1), properties.price)";
+        // Le journal porte la colonne changée comme CLÉ de `attributes` (`logOnlyDirty`), sa valeur pouvant être nulle.
+        $contratChange = "SELECT 1 FROM activity_log j WHERE j.subject_type = ? AND j.subject_id = properties.id AND j.event = 'updated' "
+            ."AND (j.attribute_changes->'attributes'->'contract_type' IS NOT NULL OR j.attribute_changes->'attributes'->'rent_period' IS NOT NULL) "
+            ."AND j.created_at >= {$instant}";
 
         $lignes = Property::query()
             ->join('addresses', function ($jointure) {
@@ -223,9 +269,10 @@ final class IndiceDesPrix
                 ->orWhere('properties.left_public_at', '>=', $d))
             ->whereRaw('(('.$contrats['rent'].') OR ('.$contrats['sale'].'))')
             ->whereIn('properties.type', array_keys($groupeDe))
+            ->whereRaw("NOT EXISTS ({$contratChange})", [(new Property)->getMorphClass(), $f, $f])
             ->selectRaw(
                 'properties.id, properties.contract_type, properties.rent_period, properties.type, properties.bedrooms, '
-                .'properties.area, addresses.geo_city_id, addresses.geo_neighborhood_id, '.$prix.' AS prix',
+                .'properties.area, properties.agency_id, properties.user_id, addresses.geo_city_id, addresses.geo_neighborhood_id, '.$prix.' AS prix',
                 [$f, $f],
             )
             ->orderBy('properties.id')
@@ -266,10 +313,37 @@ final class IndiceDesPrix
                 'neighborhood_id' => $l->geo_neighborhood_id !== null ? (int) $l->geo_neighborhood_id : null,
                 'metric' => $metric,
                 'valeur' => $valeur,
+                'annonceur' => $l->agency_id !== null ? "agence:{$l->agency_id}" : "auteur:{$l->user_id}",
             ];
         }
 
-        return $annonces;
+        return $this->sansDoublonConfirme($annonces);
+    }
+
+    /**
+     * Une seule annonce par groupe de biens reliés par des doublons confirmés : le plus petit identifiant.
+     * Seules comptent les paires dont les DEUX biens sont retenus : une copie seule en ligne reste comptée.
+     *
+     * @param  list<array<string, mixed>>  $annonces  par identifiant croissant
+     * @return list<array<string, mixed>>
+     */
+    private function sansDoublonConfirme(array $annonces): array
+    {
+        $tete = array_combine($ids = array_column($annonces, 'id'), $ids);
+        $paires = DuplicateSuspicion::query()
+            ->whereIn('decision', DuplicateSuspicion::DECISIONS_CONFIRMEES)
+            ->toBase()->get(['property_id', 'matched_property_id']);
+        foreach ($paires as $p) {
+            $a = $tete[$p->property_id] ?? null;
+            $b = $tete[$p->matched_property_id] ?? null;
+            if ($a !== null && $b !== null && $a !== $b) {
+                foreach (array_keys($tete, max($a, $b), true) as $id) {
+                    $tete[$id] = min($a, $b);
+                }
+            }
+        }
+
+        return array_values(array_filter($annonces, fn (array $a) => $tete[$a['id']] === $a['id']));
     }
 
     /**
@@ -317,11 +391,8 @@ final class IndiceDesPrix
      */
     public static function statistiques(array $valeurs): array
     {
-        sort($valeurs);
-        $q1 = self::quantile($valeurs, 0.25);
-        $q3 = self::quantile($valeurs, 0.75);
-        $ecart = 1.5 * ($q3 - $q1);
-        $retenues = array_values(array_filter($valeurs, fn ($v) => $v >= $q1 - $ecart && $v <= $q3 + $ecart));
+        $retenues = self::retenues($valeurs);
+        sort($retenues);
 
         return [
             'median' => round(self::quantile($retenues, 0.5), 2),
@@ -329,6 +400,23 @@ final class IndiceDesPrix
             'q3' => round(self::quantile($retenues, 0.75), 2),
             'sample_size' => count($retenues),
         ];
+    }
+
+    /**
+     * Les valeurs dans `[Q1 − 1,5 IQR ; Q3 + 1,5 IQR]`, sous leur clé d'origine.
+     *
+     * @param  list<float|int>  $valeurs  non vide
+     * @return array<int, float|int>
+     */
+    private static function retenues(array $valeurs): array
+    {
+        $tries = $valeurs;
+        sort($tries);
+        $q1 = self::quantile($tries, 0.25);
+        $q3 = self::quantile($tries, 0.75);
+        $ecart = 1.5 * ($q3 - $q1);
+
+        return array_filter($valeurs, fn ($v) => $v >= $q1 - $ecart && $v <= $q3 + $ecart);
     }
 
     /** @param  list<float|int>  $tries  triées, non vides */

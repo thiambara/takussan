@@ -23,6 +23,8 @@ use Illuminate\Support\Facades\DB;
  * (`radar_claim_declined`) pour la console. Ordre des verrous du Radar : annonces (par id) → annonceur → message ; une
  * annonce qui rejoint l'annonceur pendant la lecture fait REPRENDRE.
  *
+ * TCK-3185 — le numéro purgé à 90 jours n'empêche pas le refus : l'empreinte, qui reste, est ce qui le retient.
+ *
  * Aucun SMS, aucun message : le refus n'envoie rien.
  */
 final class ClaimDecline
@@ -51,7 +53,7 @@ final class ClaimDecline
         $listings = RadarListing::query()->where('radar_advertiser_id', $advertiser->getKey())->orderBy('id')->lockForUpdate()->get();
         $locked = RadarAdvertiser::query()->whereKey($advertiser->getKey())->lockForUpdate()->firstOrFail();
         // Deux refus simultanés : le second voit le premier sous le verrou, et le lien était déjà mort pour lui.
-        abort_code_if(ClaimLinks::revoked($locked), 410, 'radar.claim.revoked');
+        abort_code_if(ClaimLinks::withdrawn($locked), 410, 'radar.claim.revoked');
         if ($this->revocation->listingIds($locked) !== $listings->pluck('id')->map(fn ($id) => (int) $id)->sort()->values()->all()) {
             return null;
         }

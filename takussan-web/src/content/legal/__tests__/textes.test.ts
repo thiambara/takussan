@@ -15,6 +15,7 @@ import { A_COMPLETER, VERSION_DOCUMENTS } from '@/content/legal/editeur';
 import * as notice from '@/content/legal/notice';
 import * as privacy from '@/content/legal/privacy';
 import * as terms from '@/content/legal/terms';
+import { SEUIL_DU_RESUME } from '@/lib/queries/copilote';
 
 const SOURCES = { terms, privacy, notice } as const;
 
@@ -434,5 +435,37 @@ describe('politique de confidentialité — les durées tenues par les purges de
     expect(privacy.en).toContain('3 years from the last exchange (the request itself, or its latest reply or handling)');
     expect(privacy.en).toContain('is kept for as long as your account exists, then 5 years after its deletion');
     expect(privacy.en).toContain('- **Consents**: for as long as the consent applies, then 5 years so that it can be evidenced.');
+  });
+});
+
+/**
+ * TCK-3221 (P261.10, ADR-0131, amendement du 2026-12-23) — ce que l'assistant d'une conversation transmet : des messages
+ * d'office à l'ouverture (`DemandeDesPromesses`, `CeQueVousAvezManque`), et le fichier audio d'une note vocale
+ * (`TranscrireLaNoteVocale`). La politique disait « à la demande » et « aucune pièce jointe ».
+ */
+describe('politique de confidentialité — ce que l’assistant d’une conversation transmet', () => {
+  it('dit l’envoi d’office à l’ouverture, avec le seuil du résumé, dans les deux langues', () => {
+    expect(privacy.fr).toContain(
+      `des messages récents leur sont transmis d’office, sans geste de sa part, pour repérer les engagements pris et, à partir de ${SEUIL_DU_RESUME} messages non lus, pour les résumer`,
+    );
+    expect(privacy.en).toContain(
+      `recent messages are sent to them automatically, without any action on their part, to spot the commitments made and, from ${SEUIL_DU_RESUME} unread messages upwards, to summarise them`,
+    );
+  });
+
+  it('dit que l’audio d’une note vocale part tel quel, et ne promet plus « aucune pièce jointe »', () => {
+    expect(privacy.fr).toContain('L’enregistrement audio d’une note vocale leur est transmis tel quel pour être transcrit');
+    expect(privacy.en).toContain('The audio recording of a voice note is sent to them as it is to be transcribed');
+    expect(privacy.fr).toContain('aucune image ni aucun document joint n’est transmis');
+    expect(privacy.en).toContain('no attached image or document is sent');
+    expect(privacy.fr).not.toContain('aucune pièce jointe n’est transmise');
+    expect(privacy.en).not.toContain('no attachment is sent');
+  });
+
+  it('dit ce qui est masqué, liens et question compris, et l’effacement à 30 jours', () => {
+    expect(privacy.fr).toContain('les numéros de téléphone, les adresses électroniques et les liens écrits dans ces messages ou dans sa question sont masqués avant l’envoi');
+    expect(privacy.en).toContain('phone numbers, email addresses and links written in these messages or in their question are masked before sending');
+    expect(privacy.fr).toContain('les propositions et les transcriptions sont effacées au bout de 30 jours');
+    expect(privacy.en).toContain('the suggestions and transcriptions are deleted after 30 days');
   });
 });

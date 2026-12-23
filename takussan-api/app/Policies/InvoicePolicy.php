@@ -55,6 +55,15 @@ class InvoicePolicy extends BasePolicy
     }
 
     /**
+     * TCK-3205 (P257.07, décision du porteur) — ouvrir le paiement en ligne : le client facturé seul.
+     * `update`, qui ne l'admet pas, l'ouvrait au personnel et à l'émetteur ; ils enregistrent (`markPaid`).
+     */
+    public function pay(User $user, Invoice $invoice): bool
+    {
+        return $invoice->customer?->user_id !== null && (int) $invoice->customer->user_id === (int) $user->id;
+    }
+
+    /**
      * TCK-587 — envoyer une facture : personnel de l'agence tenant `invoices.send`. Le geste
      * passait par `update`, qui n'exigeait aucune capacité : `invoices.send` n'avait aucun lecteur.
      */

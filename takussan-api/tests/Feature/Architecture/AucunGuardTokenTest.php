@@ -100,7 +100,6 @@ class AucunGuardTokenTest extends TestCase
         // TCK-3019 — la déclaration d'une recherche affichée (jeton signé du journal).
         'POST api/public/properties/search-journal' => self::PUBLIQUE,
         'GET api/public/properties/sitemap' => self::PUBLIQUE,
-        'GET api/public/properties/{property}/documents/{document}/file' => self::PUBLIQUE,
         'GET api/public/properties/{slug}' => self::PUBLIQUE,
         'GET api/public/properties/{slug}/availability' => self::PUBLIQUE,
         'GET api/public/properties/{slug}/contact' => self::PUBLIQUE,

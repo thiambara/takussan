@@ -22,11 +22,8 @@ use Tests\Support\RemoteDiskFake;
 
 /**
  * TCK-2300 (P231.02) — la version active fait foi (TCK-097). Une nouvelle version était rangée
- * dans `versions`, et les six lecteurs servaient encore `file` : le lien de partage, la page
- * publique d'un bien, `file_url` de la fiche et la revue des demandes de passage en agence
- * rendaient l'ancien fichier. Ils lisent désormais `Document::currentFile()`.
- *
- * Une nouvelle version d'un document public de bien devient publique aussitôt : c'est voulu.
+ * dans `versions`, et ses lecteurs servaient encore `file` : le lien de partage, `file_url` de la fiche
+ * et la revue des demandes de passage en agence rendaient l'ancien fichier. Ils lisent désormais `Document::currentFile()`.
  */
 class DocumentCurrentFileTest extends ApiTestCase
 {
@@ -70,22 +67,6 @@ class DocumentCurrentFileTest extends ApiTestCase
         $this->assertSignedFor($data['file_url'], $v2);
         $this->assertSame('v2.pdf', $data['file_name']);
         $this->assertSame($v2->size, $data['file_size']);
-    }
-
-    public function test_la_page_publique_du_bien_sert_la_nouvelle_version_aussitot(): void
-    {
-        $property = Property::factory()->published()->create(['user_id' => $this->owner->id]);
-        $document = $this->document($property, ['metadata' => ['public' => true]]);
-        $v2 = $this->nouvelleVersion($document);
-
-        $this->getJson("/api/public/properties/{$property->slug}")
-            ->assertOk()
-            ->assertJsonPath('data.documents.0.size', $v2->size);
-
-        $location = $this->get(route('public.properties.documents.file', ['property' => $property->id, 'document' => $document->id]))
-            ->assertRedirect()
-            ->headers->get('Location');
-        $this->assertStringStartsWith(RemoteDiskFake::PRESIGNED_HOST."/r2-private/{$v2->getPathRelativeToRoot()}?", $location);
     }
 
     public function test_la_revue_d_une_demande_de_passage_en_agence_sert_la_nouvelle_version(): void

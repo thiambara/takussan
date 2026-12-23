@@ -114,6 +114,7 @@ class RadarAdvertiserController extends Controller
             'outreaches.followUpOf:id,outcome',
             'outreaches.creator:id,first_name,last_name,username',
             'outreaches.consents.confirmer:id,first_name,last_name,username',
+            'outreaches.consents.settler:id,first_name,last_name,username',
             'outreaches.consents.media',
         ]);
 

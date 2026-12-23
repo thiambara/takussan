@@ -39,7 +39,7 @@ final class FilBrouillonUsage implements AiUsage
 
     public function promptVersion(): int
     {
-        return 1;
+        return 2;
     }
 
     public function maxDataClass(): AiDataClass

@@ -41,7 +41,8 @@ class PropertyVisitPolicy extends BasePolicy
             return false;
         }
 
-        $property = $model->property;
+        // P257.01 (ADR-0138, amendement du 2026-12-23) — le bien corbeille comprise ; absent, il refuse.
+        $property = VisitesLisibles::bien($model);
 
         // TCK-587 (ADR-0031 §2, passe 2 N2) — le propriétaire suspendu dans l'agence du bien ne
         // déplace ni n'annule plus la visite. TCK-590 (passe 3) : sur un bien d'AGENCE, aucun
@@ -50,7 +51,7 @@ class PropertyVisitPolicy extends BasePolicy
         // La branche `landlordWrites` ne décide donc plus que pour un bien sans agence.
         // Passes 4 et 5 (X1, X1′) — le personnel, comme dans `view` : `personnelActifDe`.
         return $user->agitEnConsole()
-            || $model->agent_id === $user->id
+            || ($property && $model->agent_id === $user->id)
             || ($property && $this->landlordWrites($user, $property->user_id, $property->agency_id))
             || ($property && PersonnelDeLAgence::personnelActifDe($user, $property->agency_id));
     }
@@ -82,7 +83,7 @@ class PropertyVisitPolicy extends BasePolicy
         }
 
         return $user->agitEnConsole()
-            || PersonnelDeLAgence::personnelActifDe($user, $model->property?->agency_id);
+            || PersonnelDeLAgence::personnelActifDe($user, VisitesLisibles::bien($model)?->agency_id);
     }
 
     /**
@@ -99,7 +100,7 @@ class PropertyVisitPolicy extends BasePolicy
      */
     public static function refusDeLaFicheDepuisLaVisite(User $user, PropertyVisit $visit): ?array
     {
-        $agencyId = $visit->property?->agency_id;
+        $agencyId = VisitesLisibles::bien($visit)?->agency_id;
         // Personnel actif de l'agence du bien, quel que soit l'espace ouvert : sinon, 403. Personnel
         // de cette agence mais sous l'espace d'une autre, la fiche naîtrait ailleurs : 422.
         if ($agencyId === null || ! PrimaryPropertyContact::joignable($user)
@@ -135,7 +136,9 @@ class PropertyVisitPolicy extends BasePolicy
      *   · **bien d'agence** : le super-admin et le personnel ACTIF de l'agence du bien, rien
      *     d'autre. Le bailleur n'est pas « l'agence » de la contrainte 4 ;
      *   · **bien sans agence** : le super-admin, l'agent de la visite s'il est joignable, et le
-     *     propriétaire (cf. `PrimaryPropertyContact::estProprietaire`).
+     *     propriétaire (cf. `PrimaryPropertyContact::estProprietaire`) ;
+     *   · **bien en corbeille** : la même règle, jugée sur ce bien ; **bien absent** : personne
+     *     (P257.01, ADR-0138, amendement du 2026-12-23).
      *
      * Vérification adverse (M3, puis passe 2 : M7 et écart b) — un bailleur de l'agence annulait
      * ou déplaçait la visite du bien d'un AUTRE bailleur, l'agent parti créateur du bien celle de
@@ -147,13 +150,13 @@ class PropertyVisitPolicy extends BasePolicy
      */
     public static function agitPourLeBien(User $user, PropertyVisit $visit): bool
     {
-        $property = $visit->property;
+        $property = VisitesLisibles::bien($visit);
 
         if ($user->agitEnConsole()) {
             return true;
         }
         if ($property === null) {
-            return $visit->agent_id === $user->id;
+            return false;
         }
         if ($property->agency_id !== null) {
             return PersonnelDeLAgence::personnelActifDe($user, $property->agency_id);
@@ -172,7 +175,7 @@ class PropertyVisitPolicy extends BasePolicy
      */
     public static function peutConfirmer(User $user, PropertyVisit $visit): bool
     {
-        $property = $visit->property;
+        $property = VisitesLisibles::bien($visit);
 
         return self::agitPourLeBien($user, $visit)
             || ($property !== null && self::bailleurConfirme($user, $property->agency_id, $property->user_id));

@@ -56,6 +56,7 @@ import {
 import type { ApiResponse, PaginatedResponse } from '@/types/api';
 import type { PropertyVisit } from '@/types/visit';
 import { cn } from '@/lib/utils';
+import { estProfilPerdu } from '@/lib/profil-perdu';
 
 /** Le bien de la visite, relu (la visite n'en porte ni la nature ni la photo). */
 export interface BienDeLaSuite {
@@ -261,6 +262,7 @@ export function EtMaintenant({ visite, compteRendu, verdictEnCours = null, bien,
       await plusTard.mutateAsync({ reason_event: proposition.reason });
       setEcartee(true);
     } catch (err) {
+      if (estProfilPerdu(err)) return;
       if (err instanceof ApiError && err.status === 409) setEcartee(true);
       else toast.add({ title: messageErreur(err), type: 'error' });
     }

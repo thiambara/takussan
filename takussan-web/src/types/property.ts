@@ -284,15 +284,6 @@ export interface PropertyMediaExtra {
   virtual_tour_url: string | null;
 }
 
-export interface PropertyDocument {
-  id: number;
-  name: string;
-  type: string;
-  size: number;
-  url: string;
-  public: boolean;
-}
-
 export interface PropertyPriceHistoryItem {
   id: number;
   old_price: number;
@@ -365,7 +356,6 @@ export interface PropertyDetail extends PropertyListItem {
    */
   primary_contact_source?: PrimaryContactSource | null;
   agency: PropertyAgencyLite | null;
-  documents: PropertyDocument[];
   price_history: PropertyPriceHistoryItem[];
   location: {
     full: string;

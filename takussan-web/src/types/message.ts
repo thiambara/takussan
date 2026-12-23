@@ -203,7 +203,8 @@ export type PontDuParticipant = {
 /** TCK-2958 — l'objet d'une carte ou d'un événement, tel que l'appelant le lit. */
 /** TCK-2977 — `{etat, texte?, langue?, code?}` de `MessageResource.transcription` (TCK-2976). */
 export type TranscriptionDeLaNote = {
-  etat: 'aucune' | 'en_cours' | 'prete' | 'indisponible';
+  /** `effacee` (TCK-3219) : transcrite, puis purgée à 30 jours ; elle ne se redemande que sur un geste. */
+  etat: 'aucune' | 'en_cours' | 'prete' | 'indisponible' | 'effacee';
   texte?: string | null;
   langue?: string | null;
   code?: string | null;

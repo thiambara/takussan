@@ -33,6 +33,7 @@ return [
         'admin_email_taken' => 'Un compte existe déjà avec cet e-mail d\'administrateur.',
         'admin_phone_taken' => 'Un compte existe déjà avec ce numéro vérifié du gérant.',
         'context_missing' => 'Aucune agence active.',
+        'currency_locked' => 'La devise de l\'agence ne peut pas être changée.',
         'id_required' => 'L\'agence doit être précisée.',
         'individual_no_custom_roles' => 'Les agences individuelles n\'ont pas de rôles personnalisés.',
         'individual_no_owner_invites' => 'Les agences individuelles ne peuvent pas inviter de propriétaires.',
@@ -403,11 +404,16 @@ return [
         'profile_unavailable' => 'Le profil visé par cette invitation n\'est plus disponible (suspendu ou inactif). Demandez une nouvelle invitation à l\'agence.',
         'service_provider_profile_exists' => 'Ce compte a déjà un profil de prestataire. Demandez à l\'agence de vous inviter à l\'adresse ou au numéro de ce compte : l\'invitation rejoindra alors ce profil.',
         'email_mismatch' => 'L\'email du compte connecté ne correspond pas à celui de l\'invitation.',
+        // TCK-3223 (P263.03) — le compte du destinataire est bloqué : le refus ne le nomme pas.
+        'recipient_unreachable' => 'Cette personne ne peut pas être jointe pour le moment.',
         'requires_login' => 'Cet email correspond à un compte existant. Veuillez vous connecter pour accepter l\'invitation.',
         'token_accepted' => 'Cette invitation a déjà été acceptée.',
         'token_expired' => 'Cette invitation a expiré.',
         'token_not_found' => 'Cette invitation est introuvable.',
         'token_revoked' => 'Cette invitation a été révoquée.',
+        // TCK-3225 (P263.04) — l'émetteur est bloqué : `suspended` à qui la relance, `token_suspended` à l'invité.
+        'suspended' => 'Cette invitation est suspendue. Annulez-la, puis envoyez-en une nouvelle.',
+        'token_suspended' => 'Cette invitation ne peut pas être acceptée pour le moment. Demandez-en une nouvelle à l\'agence.',
         'token_sent' => 'Cette invitation est encore en attente d\'acceptation.',
         // P15.01 (TCK-2351) — la fiche visée a reçu un autre compte depuis l'envoi.
         'tenant_already_linked' => "Cette fiche a été rattachée à un autre compte depuis l'envoi de l'invitation. Demandez une nouvelle invitation à l'agence.",
@@ -715,6 +721,7 @@ return [
         'not_linkable' => 'Cette demande ne peut pas recevoir cet export : elle doit être ouverte, du même compte, d\'accès ou de portabilité.',
     ],
     'profile' => [
+        'no_longer_active' => 'Votre accès à cet espace a pris fin. Rien n\'a été enregistré.',
         'not_accessible' => 'Ce profil ne vous est pas accessible.',
     ],
     'property' => [
@@ -989,6 +996,10 @@ return [
         'consent' => [
             'reply_required' => 'Aucune réponse n\'est déposée sur ce message : déposez les captures de l\'annonceur avant de confirmer l\'accord.',
             'reason_required' => 'Le verdict de l\'IA ne va pas dans le sens d\'un accord (:discordances) : écrivez le motif de la confirmation.',
+            // TCK-3191 (ADR-0143 amendé) — trancher une réponse reçue après l'issue.
+            'already_settled' => 'Cette réponse est déjà tranchée.',
+            'outcome_required' => 'Ce message n\'a pas encore d\'issue finale : posez-la pour trancher la réponse.',
+            'refusal_reason_required' => 'L\'IA a lu un refus dans cette réponse : tranchez-la en STOP, ou écrivez pourquoi elle reste sans suite.',
         ],
         'message' => [
             'generation_incomplete' => 'Le modèle n\'a pas rédigé la salutation et le résumé : écrivez-les vous-même.',
@@ -1029,6 +1040,7 @@ return [
             'invalid' => 'Ce lien n\'existe pas.',
             'expired' => 'Ce lien a expiré. Répondez au message reçu pour en demander un nouveau.',
             'revoked' => 'Ce lien n\'est plus valable.',
+            'purged' => 'Ce lien n\'est plus valable : il ne sert plus qu\'à ne plus être contacté.',
             'unavailable' => 'Cette page n\'est pas disponible pour le moment. Réessayez plus tard.',
             'account_unavailable' => 'Le compte lié à ce numéro ne peut pas être ouvert ici. Écrivez-nous pour le retrouver.',
             'terms_outdated' => 'Les conditions d\'utilisation ont changé depuis l\'ouverture de cette page : rechargez-la pour lire la version en vigueur.',
@@ -1045,6 +1057,10 @@ return [
             'mandate_support_required' => 'Vos annonces diffusées par Takussan ne peuvent pas être reprises depuis cette page : écrivez-nous, nous les déplacerons dans votre espace.',
             // TCK-2421 — l'espace de l'annonceur n'est pas actif (suspendu ou inactif) : ses biens restent sous mandat, en ligne.
             'space_suspended' => 'Votre espace Takussan n\'est pas actif : vos annonces restent diffusées par Takussan pour votre compte, et vous pourrez les reprendre une fois votre espace rétabli.',
+            // TCK-3193 — son agence attend sa première vérification : ses biens restent sous mandat, en ligne.
+            'space_unverified' => 'Votre agence n\'est pas encore vérifiée : vos annonces restent diffusées par Takussan pour votre compte, et vous pourrez les reprendre une fois votre agence vérifiée.',
+            // TCK-3195 — hors mandat, son agence attend sa première vérification : rien ne s'y publie encore.
+            'agency_unverified' => 'Votre agence n\'est pas encore vérifiée : vos annonces ne peuvent pas y être publiées pour l\'instant.',
             // TCK-2446 — hors mandat, l'espace du compte n'est pas actif : rien ne s'y publie, la réclamation est refusée.
             'space_unavailable' => 'Votre espace Takussan n\'est pas actif : vos annonces ne peuvent pas y être publiées pour l\'instant. Écrivez-nous pour le réactiver.',
         ],
@@ -1100,7 +1116,7 @@ return [
         ],
         'mandate' => [
             'disabled' => 'La publication sous mandat est éteinte (ADR-0079 proposé) : rien ne se publie sous mandat.',
-            'space_missing' => 'Aucun espace des mandats n\'est désigné, ou il est suspendu : désignez-en un dans les paramètres de la plateforme.',
+            'space_missing' => 'Aucun espace des mandats n\'est désigné, ou il n\'est pas actif, pas encore vérifié, soumis à validation ou sans administrateur principal en mesure de se connecter : désignez-en un dans les paramètres de la plateforme.',
             'account_exists' => 'Un compte est déjà rattaché à cet annonceur : publiez pour lui dans son espace, pas sous mandat.',
         ],
     ],

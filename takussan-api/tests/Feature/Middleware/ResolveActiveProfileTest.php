@@ -3,12 +3,17 @@
 namespace Tests\Feature\Middleware;
 
 use App\Models\Agency;
+use App\Models\Customer;
 use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
+use App\Models\Property;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\TestWith;
+use Tests\Concerns\CreatesAgencyMembers;
 use Tests\TestCase;
 
 /**
@@ -18,6 +23,7 @@ use Tests\TestCase;
  */
 class ResolveActiveProfileTest extends TestCase
 {
+    use CreatesAgencyMembers;
     use RefreshDatabase;
 
     private const PROBE_ROUTE = '/api/__test/active-profile-probe';
@@ -193,6 +199,92 @@ class ResolveActiveProfileTest extends TestCase
             ->assertOk()
             ->assertJsonPath('team_id', $a->id)
             ->assertJsonPath('profile_id', $owner->id);
+    }
+
+    /**
+     * TCK-3208 (P262.01 ; ADR-0004, amendement du 2026-12-23) — un agent de A et de B, écarté de A, dont l'écran porte
+     * encore l'indice de A.
+     *
+     * @return array{0: User, 1: Agency, 2: string}
+     */
+    private function agentEcarteDeA(string $geste): array
+    {
+        $a = Agency::factory()->create();
+        $b = Agency::factory()->create();
+        $agent = User::factory()->create();
+        $profilA = AgentProfile::factory()->create(['user_id' => $agent->id, 'agency_id' => $a->id, 'status' => 'active']);
+        AgentProfile::factory()->create(['user_id' => $agent->id, 'agency_id' => $b->id, 'status' => 'active']);
+
+        Sanctum::actingAs($this->agencyAdmin($a));
+        match ($geste) {
+            'suspendu' => $this->postJson("/api/agencies/{$a->id}/team/{$agent->id}/suspend")->assertOk(),
+            'retiré' => $this->deleteJson("/api/agencies/{$a->id}/members/{$agent->id}")->assertSuccessful(),
+        };
+        Sanctum::actingAs($agent->fresh());
+
+        return [$agent, $b, "agent:{$profilA->id}"];
+    }
+
+    #[TestWith(['suspendu'])]
+    #[TestWith(['retiré'])]
+    public function test_une_ecriture_sous_un_profil_perdu_est_refusee_et_n_ecrit_rien(string $geste): void
+    {
+        [, $b, $indice] = $this->agentEcarteDeA($geste);
+        $client = ['first_name' => 'Awa', 'last_name' => 'Diop', 'email' => 'awa@example.test', 'phone' => '+221771234567'];
+        $bien = ['title' => 'Studio Mermoz', 'type' => 'apartment', 'contract_type' => 'rent', 'rent_period' => 'monthly', 'price' => 150000];
+
+        $sousA = $this->withHeaders(['X-Active-Profile-Hint' => $indice]);
+        $sousA->postJson('/api/customers', $client)
+            ->assertStatus(409)
+            ->assertJsonPath('code', 'profile.no_longer_active')
+            ->assertJsonPath('message', __('errors.profile.no_longer_active'));
+        $sousA->postJson('/api/properties', $bien)->assertStatus(409)->assertJsonPath('code', 'profile.no_longer_active');
+        $this->assertSame(0, Customer::query()->count());
+        $this->assertSame(0, Property::query()->count());
+
+        // Témoin : la même écriture, faite sans l'indice perdu, se range bien dans B.
+        $this->withHeaders(['X-Active-Profile-Hint' => ''])->postJson('/api/customers', $client)->assertCreated();
+        $this->assertSame($b->id, (int) Customer::query()->sole()->agency_id);
+    }
+
+    public function test_un_profil_perdu_reste_muet_en_lecture_et_sur_les_routes_du_compte(): void
+    {
+        [, $b, $indice] = $this->agentEcarteDeA('suspendu');
+        $bien = Property::factory()->create(['agency_id' => $b->id, 'visibility' => 'public', 'status' => 'available']);
+        $sousA = $this->withHeaders(['X-Active-Profile-Hint' => $indice]);
+
+        $sousA->getJson(self::PROBE_ROUTE)->assertOk()->assertJsonPath('team_id', $b->id);
+        $neRefusePas = fn (TestResponse $reponse) => $this->assertStringNotContainsString('profile.no_longer_active', (string) $reponse->getContent());
+        $neRefusePas($sousA->patchJson('/api/me/active-profile', ['profile_id' => 'agent:0']));
+        $neRefusePas($sousA->postJson("/api/public/properties/{$bien->slug}/contact-message", []));
+        $neRefusePas($sousA->postJson("/api/public/properties/{$bien->slug}/contact-lead", []));
+        $neRefusePas($sousA->postJson('/api/broadcasting/auth', []));
+        // Publiques sans être sous `api/public` : accepter une invitation, ouvrir un partage.
+        $neRefusePas($sousA->postJson('/api/invitations/jeton-inconnu/accept', []));
+        $neRefusePas($sousA->postJson('/api/share/jeton-inconnu', []));
+        // Les parcours d'accueil ouvrent un autre espace, la console ne lit pas le profil actif.
+        $neRefusePas($sousA->postJson('/api/host/individual/onboard', []));
+        $neRefusePas($sousA->postJson('/api/owner/onboard/complete', []));
+        $neRefusePas($sousA->postJson('/api/admin/agencies/0/suspend', []));
+        $sousA->postJson('/api/auth/logout')->assertSuccessful();
+    }
+
+    /** L'indice d'un compte qui n'a jamais eu ce profil, ou qui ne se lit pas, reste muet pour une écriture aussi. */
+    public function test_un_indice_etranger_illisible_ou_jamais_actif_ne_refuse_pas_une_ecriture(): void
+    {
+        $agent = User::factory()->create();
+        $agency = Agency::factory()->create();
+        AgentProfile::factory()->create(['user_id' => $agent->id, 'agency_id' => $agency->id, 'status' => 'active']);
+        $etranger = AgentProfile::factory()->create(['agency_id' => $agency->id, 'status' => 'suspended']);
+        $invitation = AgentProfile::factory()->create(['user_id' => $agent->id, 'agency_id' => Agency::factory()->create()->id, 'status' => 'draft']);
+        Sanctum::actingAs($agent);
+
+        foreach (["agent:{$etranger->id}", "agent:{$invitation->id}", 'agent:99999999', 'agent:abc', 'inconnu:1', 'illisible'] as $i => $indice) {
+            $this->withHeaders(['X-Active-Profile-Hint' => $indice])
+                ->postJson('/api/customers', ['first_name' => 'Awa', 'last_name' => "Diop{$i}", 'email' => "awa{$i}@example.test", 'phone' => "+22177123450{$i}"])
+                ->assertCreated();
+        }
+        $this->assertSame(6, Customer::query()->where('agency_id', $agency->id)->count());
     }
 
     public function test_strict_header_still_beats_active_profile_hint(): void

@@ -364,6 +364,9 @@ class AccountDeletionService
         // confirmation d'une visite (bien → visite → agent), d'où un interblocage possible.
         $this->lockInGlobalOrder($user);
 
+        // TCK-3200 (P260.03) — lues avant de détacher ses fiches, qui seules désignent les dossiers dont il est le client.
+        $piecesDeDossier = app(ErasedAccountDocuments::class)->inAgencyFiles($user);
+
         // Dissociate customers (preserve CRM history).
         Customer::query()->where('user_id', $user->id)->update(['user_id' => null]);
 
@@ -554,6 +557,7 @@ class AccountDeletionService
         app(ErasedMemberPortfolio::class)->release($user);
 
         $this->endProfiles($user);
+        app(ErasedAccountDocuments::class)->settle($user, $piecesDeDossier);
         $this->erasePayoutMethods($user);
 
         // TCK-1025 (P57.05) — le contact WhatsApp et les alertes sans compte du contact vérifié
@@ -865,16 +869,9 @@ class AccountDeletionService
                 continue;
             }
 
-            Document::withTrashed()
+            app(ErasedAccountDocuments::class)->keepWithoutName($user, Document::withTrashed()
                 ->where('documentable_type', $profileClass)
-                ->whereIn('documentable_id', $ids)
-                ->with('media')
-                ->get()
-                ->each(function (Document $document): void {
-                    $label = $document->type?->value ?? 'document';
-                    $document->forceFill(['name' => $label])->save();
-                    $document->media->each(fn ($media) => $media->forceFill(['name' => $label])->save());
-                });
+                ->whereIn('documentable_id', $ids));
 
             $profileClass::withTrashed()->whereIn('id', $ids)->update(
                 array_fill_keys(self::IDENTIFYING_PROFILE_COLUMNS[$profileClass] ?? [], null),

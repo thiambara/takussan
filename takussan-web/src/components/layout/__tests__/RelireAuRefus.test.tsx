@@ -27,6 +27,8 @@ for (const bloc of ['taches', 'fil']) {
     return { data: [] };
   });
 }
+// TCK-3212 — un 401 fait relire le compte par `AuthProvider` ; ici, il se lit encore.
+api.sur('GET', '/api/auth/me', { id: 1, roles: ['agent'], agency_id: 1 });
 
 function Bloc({ nom }: { readonly nom: string }) {
   const q = useQuery({ queryKey: [nom], queryFn: () => apiRequest(`/api/${nom}`) });

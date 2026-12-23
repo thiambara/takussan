@@ -21,7 +21,6 @@ use App\Models\Tag;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Route as RouteFacade;
 use Illuminate\Testing\TestResponse;
@@ -59,8 +58,6 @@ class NumeroPublieVerifieTest extends TestCase
     private const QUARTIER = 'Quartier Balayé';
 
     private const AVIS = 'Avis du balayage';
-
-    private const CONTENU_DOCUMENT = 'contenu-du-plan-balaye';
 
     /** @return array<string, array{string}> */
     public static function comptes(): array
@@ -250,15 +247,6 @@ class NumeroPublieVerifieTest extends TestCase
             ]);
         }
 
-        $document = Document::factory()->create([
-            'documentable_id' => $bienAgence->id,
-            'documentable_type' => Property::class,
-            'uploaded_by' => $user->id,
-            'metadata' => ['public' => true],
-        ]);
-        $document->addMedia(UploadedFile::fake()->createWithContent('plan.pdf', self::CONTENU_DOCUMENT))
-            ->toMediaCollection('file');
-
         $region = GeoRegion::factory()->create(['name' => 'Région Balayée', 'slug' => 'region-balayee']);
         $ville = GeoCity::factory()->create(['geo_region_id' => $region->id, 'name' => 'Ville Balayée', 'slug' => 'ville-balayee']);
         $quartier = GeoNeighborhood::factory()->create(['geo_city_id' => $ville->id, 'name' => 'Quartier Balayé', 'slug' => 'quartier-balaye']);
@@ -275,7 +263,6 @@ class NumeroPublieVerifieTest extends TestCase
             'user' => $user,
             'bienAgence' => $bienAgence,
             'bienParticulier' => $bienParticulier,
-            'document' => $document,
             'ville' => $ville,
             'quartier' => $quartier,
             'region' => $region,
@@ -335,10 +322,6 @@ class NumeroPublieVerifieTest extends TestCase
             'api/public/properties/price-distribution' => ['appels' => ['api/public/properties/price-distribution?contract_type=rent&rent_period='.$a->rent_period->value], 'preuve' => '"buckets":[{'],
             'api/public/properties/search' => ['appels' => ['api/public/properties/search'], 'preuve' => 'bien-agence'],
             'api/public/properties/sitemap' => ['appels' => ['api/public/properties/sitemap'], 'preuve' => 'bien-agence'],
-            'api/public/properties/{property}/documents/{document}/file' => [
-                'appels' => ["api/public/properties/{$a->id}/documents/{$jeu['document']->id}/file"],
-                'preuve' => self::CONTENU_DOCUMENT,
-            ],
             'api/public/properties/{slug}' => ['appels' => $parBien(''), 'preuve' => 'bien-particulier'],
             'api/public/properties/{slug}/availability' => ['appels' => $parBien('/availability'), 'preuve' => 'occupied'],
             'api/public/properties/{slug}/contact' => ['appels' => $parBien('/contact'), 'preuve' => self::SUR_PLACE],

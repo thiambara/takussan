@@ -46,6 +46,12 @@ final class RadarMandateTakeBack
     /** Un bien sous mandat porte de la gestion ({@see self::transferable()}) : la reprise passe par le support. */
     public const SUPPORT_REQUIRED = 'radar.claim.mandate_support_required';
 
+    /**
+     * TCK-3193 — l'agence de l'annonceur, ouverte en libre-service, attend sa première vérification : aucun bien n'y est en ligne
+     * (ADR-0125 § 5), pas même un bien déplacé ({@see PropertyObserver}). Ses biens restent sous mandat.
+     */
+    public const SPACE_UNVERIFIED = 'radar.claim.space_unverified';
+
     /** L'espace de l'annonceur n'est pas actif (suspendu ou inactif) : ses biens y quitteraient le public ; ils restent sous mandat. */
     public const SPACE_SUSPENDED = 'radar.claim.space_suspended';
 
@@ -88,6 +94,19 @@ final class RadarMandateTakeBack
         $space = Agency::query()->where('primary_admin_id', $user->id)->orderBy('id')->first(['id', 'status']);
 
         return $space !== null && $space->status !== AgencyStatus::Active;
+    }
+
+    /** Le même espace attend sa première vérification ({@see Agency::awaitsFirstVerification()}). */
+    public function spaceUnverified(User $user): bool
+    {
+        return Agency::query()->where('primary_admin_id', $user->id)->orderBy('id')
+            ->first(['id', 'self_opened_at', 'is_verified', 'verified_at'])?->awaitsFirstVerification() === true;
+    }
+
+    /** TCK-3195 — le même espace modère ses biens : une publication y va dans sa file de validation, pas en ligne. */
+    public function spaceModerated(User $user): bool
+    {
+        return Agency::query()->where('primary_admin_id', $user->id)->orderBy('id')->first(['id', 'moderation_required'])?->moderation_required === true;
     }
 
     /**

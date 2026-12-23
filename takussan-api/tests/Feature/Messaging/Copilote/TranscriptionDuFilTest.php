@@ -233,6 +233,45 @@ class TranscriptionDuFilTest extends TestCase
         $this->assertSame('prete', $this->transcriptionLuePar($this->auteur, $note)['valeur']['etat']);
     }
 
+    /** TCK-3219 (P261.08, ADR-0131 § 7 amendé) — purgée, une transcription se dit effacée ; seul un geste la redemande. */
+    public function test_une_transcription_purgee_se_dit_effacee_et_ne_repart_que_sur_un_geste(): void
+    {
+        $this->affecterLeRole();
+        $note = $this->noteVocale();
+        $jamaisTranscrite = $this->noteVocale();
+        $this->transcrire($this->auteur, $note)->assertStatus(202);
+
+        $this->travel(31)->days();
+        $this->artisan('messaging:purge-copilot-proposals')->assertSuccessful();
+
+        // Relire ne redemande rien ; une note jamais transcrite reste à transcrire.
+        $this->assertSame(['etat' => 'effacee'], $this->transcriptionLuePar($this->auteur, $note)['valeur']);
+        $this->assertSame(['etat' => 'effacee'], $this->transcriptionLuePar($this->collegue, $note)['valeur']);
+        $this->assertSame(['etat' => 'aucune'], $this->transcriptionLuePar($this->auteur, $jamaisTranscrite)['valeur']);
+        $this->assertSame(1, AiCall::query()->count());
+
+        // Le geste.
+        $this->transcrire($this->auteur, $note)->assertStatus(202);
+        $this->assertSame('prete', $this->transcriptionLuePar($this->auteur, $note)['valeur']['etat']);
+        $this->assertSame(2, AiCall::query()->count());
+    }
+
+    /** TCK-3219 — un réglage coupé et un fichier absent l'emportent : on ne propose pas un geste qui serait refusé. */
+    public function test_une_transcription_purgee_qui_ne_peut_plus_se_refaire_dit_pourquoi(): void
+    {
+        $this->affecterLeRole();
+        $note = $this->noteVocale();
+        $this->transcrire($this->auteur, $note)->assertStatus(202);
+        $this->travel(31)->days();
+        $this->artisan('messaging:purge-copilot-proposals')->assertSuccessful();
+
+        config(['ai.copilote.fonctions.transcription' => false]);
+        $this->assertSame(['etat' => 'indisponible', 'code' => 'copilote.coupe'], $this->transcriptionLuePar($this->auteur, $note)['valeur']);
+        config(['ai.copilote.fonctions.transcription' => true]);
+        $note->clearMediaCollection('attachments');
+        $this->assertSame(['etat' => 'indisponible', 'code' => 'copilote.echec'], $this->transcriptionLuePar($this->auteur, $note)['valeur']);
+    }
+
     public function test_ac4_requetes_de_la_page_constantes_de_1_a_20_notes(): void
     {
         $this->affecterLeRole();

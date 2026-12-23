@@ -1,23 +1,17 @@
 /**
- * TCK-587 (ADR-0031 §2, AC11) — les actions d'un versement ne sont proposées qu'au personnel
- * tenant `payouts.create`, et jamais au bénéficiaire.
+ * TCK-587, TCK-3209 (ADR-0139) — la fiche d'un reversement offre les gestes que l'API rend pour ce lecteur
+ * (`abilities`), et garde grisé, avec sa phrase, celui que les quatre yeux retiennent (`held_by_segregation`).
  *
- * Le serveur refuse les deux (`PayoutPolicy::update`) ; avant ce ticket, le bailleur voyait
- * « Marquer effectué » sur son propre versement, et l'API le laissait faire. Ces tests gardent
- * l'accord entre l'écran et le serveur, pas une sécurité.
+ * Qui tient quel geste se juge côté API (`GestesDuReversementTest`) : ces tests gardent la lecture.
  */
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { useAuth } from '@/context/AuthContext';
-import { useCan } from '@/hooks/useCan';
 import fr from '@/messages/fr.json';
 import { withIntl } from '@/test/intl';
+import type { Payout, PayoutAbilities } from '@/types/invoice';
 import { PayoutDetailDialog } from '../PayoutDetailDialog';
-
-vi.mock('@/hooks/useCan', () => ({ useCan: vi.fn() }));
-vi.mock('@/context/AuthContext', () => ({ useAuth: vi.fn() }));
 
 const mutation = vi.hoisted(() => ({ mutateAsync: vi.fn(), isPending: false }));
 const PAYOUT = vi.hoisted(() => ({
@@ -39,6 +33,8 @@ const PAYOUT = vi.hoisted(() => ({
     payout_method_masked: null as string | null,
     approved_destination_masked: null as string | null,
     created_at: '2026-10-01T00:00:00Z',
+    abilities: undefined as PayoutAbilities | undefined,
+    held_by_segregation: null as Payout['held_by_segregation'],
   },
 }));
 const DESTINATIONS = vi.hoisted(() => ({
@@ -68,54 +64,69 @@ vi.mock('@/lib/queries/payments', () => ({
 
 const MARQUER = fr.payments.payoutDetail.markProcessed;
 const ANNULER = fr.payments.payoutDetail.cancel;
+const ECHOUER = fr.payments.payoutDetail.markFailed;
 
-function en(userId: number, capacites: readonly string[]) {
-  vi.mocked(useAuth).mockReturnValue({ user: { id: userId } } as ReturnType<typeof useAuth>);
-  vi.mocked(useCan).mockImplementation((capability) => ({
-    can: capacites.includes(capability),
-    isLoading: false,
-  }));
+/** Ce que l'API rend à ce lecteur : les gestes possibles, et celui que les quatre yeux retiennent. */
+function gestes(possibles: readonly (keyof PayoutAbilities)[], retenu: Payout['held_by_segregation'] = null) {
+  PAYOUT.current = {
+    ...PAYOUT.current,
+    abilities: {
+      approve: possibles.includes('approve'),
+      pay: possibles.includes('pay'),
+      cancel: possibles.includes('cancel'),
+      mark_failed: possibles.includes('mark_failed'),
+    },
+    held_by_segregation: retenu,
+  };
 }
 
 function rendre() {
   render(withIntl(<PayoutDetailDialog payoutId={7} onClose={() => {}} />));
 }
 
-describe('PayoutDetailDialog — actions gardées par capacité et bénéficiaire (TCK-587)', () => {
+describe('PayoutDetailDialog — les gestes que l’API rend (TCK-587, TCK-3209)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     PAYOUT.current = { ...PAYOUT.current, status: 'pending', approved_by_id: null, payment_method: null };
   });
 
-  it('ne propose aucune action au bailleur bénéficiaire', () => {
-    en(42, []);
+  it('ne propose aucun geste à qui l’API n’en rend aucun', () => {
+    gestes([]);
     rendre();
 
     expect(screen.getByText('PO-7', { exact: false })).toBeInTheDocument();
+    for (const name of [MARQUER, ANNULER, ECHOUER]) {
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+    }
+  });
+
+  it('sans `abilities`, aucun geste : l’écran ne devine rien du statut', () => {
+    PAYOUT.current = { ...PAYOUT.current, abilities: undefined };
+    rendre();
+
     expect(screen.queryByRole('button', { name: MARQUER })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: ANNULER })).not.toBeInTheDocument();
   });
 
-  it('propose les actions à l’admin d’agence qui tient payouts.create', () => {
-    en(9, ['payouts.create']);
+  it('propose les trois gestes d’un reversement à payer', () => {
+    gestes(['pay', 'cancel', 'mark_failed']);
     rendre();
 
-    expect(screen.getByRole('button', { name: MARQUER })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: ANNULER })).toBeInTheDocument();
+    for (const name of [MARQUER, ANNULER, ECHOUER]) {
+      expect(screen.getByRole('button', { name })).toBeInTheDocument();
+    }
   });
 
-  it('ne les propose pas au bénéficiaire même s’il tient payouts.create', () => {
-    en(42, ['payouts.create']);
+  it.each(['failed', 'awaiting_approval'])('un reversement « %s » s’annule, sans rien d’un paiement', async (status) => {
+    PAYOUT.current = { ...PAYOUT.current, status };
+    gestes(['cancel']);
     rendre();
 
     expect(screen.queryByRole('button', { name: MARQUER })).not.toBeInTheDocument();
-  });
-
-  it('ne les propose pas à un membre sans payouts.create', () => {
-    en(9, []);
-    rendre();
-
-    expect(screen.queryByRole('button', { name: MARQUER })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: ECHOUER })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(fr.payments.payoutDetail.transactionId)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: ANNULER }));
+    await waitFor(() => expect(mutation.mutateAsync).toHaveBeenCalledTimes(1));
   });
 });
 
@@ -128,15 +139,15 @@ describe('PayoutDetailDialog — les quatre yeux se disent (TCK-594, ADR-0039 §
   });
 
   it("refuse VISIBLEMENT l'approbation à celui qui a préparé", () => {
-    en(9, ['payouts.create', 'payouts.approve']);
+    gestes(['cancel'], 'approve');
     rendre();
 
     expect(screen.getByText(fr.payments.payoutDetail.approveSelfRefused)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: APPROUVER })).toBeDisabled();
   });
 
-  it('laisse approuver un second membre qui tient payouts.approve', () => {
-    en(11, ['payouts.approve']);
+  it('laisse approuver un second membre', () => {
+    gestes(['approve', 'cancel']);
     rendre();
 
     expect(screen.getByRole('button', { name: APPROUVER })).toBeEnabled();
@@ -145,7 +156,7 @@ describe('PayoutDetailDialog — les quatre yeux se disent (TCK-594, ADR-0039 §
 
   it("dit à l'approbateur qu'il ne paie pas, et exige la référence hors espèces", () => {
     PAYOUT.current = { ...PAYOUT.current, status: 'pending', approved_by_id: 11, payment_method: 'wave' };
-    en(11, ['payouts.create', 'payouts.approve']);
+    gestes(['cancel', 'mark_failed'], 'pay');
     rendre();
 
     expect(screen.getByText(fr.payments.payoutDetail.paySelfRefused)).toBeInTheDocument();
@@ -154,7 +165,7 @@ describe('PayoutDetailDialog — les quatre yeux se disent (TCK-594, ADR-0039 §
 
   it('le payeur ne marque payé qu’avec la référence de la transaction', async () => {
     PAYOUT.current = { ...PAYOUT.current, status: 'pending', approved_by_id: 11, payment_method: 'wave', payout_method_id: 8 };
-    en(9, ['payouts.create']);
+    gestes(['pay', 'cancel', 'mark_failed']);
     rendre();
 
     const bouton = screen.getByRole('button', { name: MARQUER });
@@ -172,7 +183,7 @@ describe('PayoutDetailDialog — le paiement part vers une destination vérifié
   });
 
   it('ne propose que les destinations vérifiées du moyen choisi, et envoie celle retenue', async () => {
-    en(9, ['payouts.create']);
+    gestes(['pay', 'cancel', 'mark_failed']);
     rendre();
 
     await userEvent.click(screen.getByRole('combobox', { name: fr.payments.payoutDetail.payDestination }));
@@ -187,7 +198,7 @@ describe('PayoutDetailDialog — le paiement part vers une destination vérifié
 
   it('refuse le paiement sans destination vérifiée, et dit pourquoi', () => {
     DESTINATIONS.current = { isLoading: false, data: { data: [] } };
-    en(9, ['payouts.create']);
+    gestes(['pay', 'cancel', 'mark_failed']);
     rendre();
 
     fireEvent.change(screen.getByLabelText(fr.payments.payoutDetail.transactionId), { target: { value: 'WAVE-778' } });
@@ -198,7 +209,7 @@ describe('PayoutDetailDialog — le paiement part vers une destination vérifié
   it('la caution rendue au locataire ne demande aucune destination', () => {
     DESTINATIONS.current = { isLoading: false, data: { data: [] } };
     PAYOUT.current = { ...PAYOUT.current, payee_role: 'tenant' };
-    en(9, ['payouts.create']);
+    gestes(['pay', 'cancel', 'mark_failed']);
     rendre();
 
     fireEvent.change(screen.getByLabelText(fr.payments.payoutDetail.transactionId), { target: { value: 'WAVE-778' } });
@@ -227,7 +238,7 @@ describe("PayoutDetailDialog — l'approbation couvre la destination (VERIF-594 
       ...PAYOUT.current, status: 'awaiting_approval', approved_by_id: null, payment_method: 'wave',
       payout_method_id: 8, payout_method_masked: '•••• 4567',
     };
-    en(11, ['payouts.approve']);
+    gestes(['approve', 'cancel']);
     rendre();
 
     expect(screen.getByText(fr.payments.payoutDetail.plannedDestination)).toBeInTheDocument();
@@ -240,7 +251,7 @@ describe("PayoutDetailDialog — l'approbation couvre la destination (VERIF-594 
       ...PAYOUT.current, status: 'pending', approved_by_id: 11, payment_method: 'wave',
       payout_method_id: 8, approved_destination_masked: '•••• 4567',
     };
-    en(9, ['payouts.create']);
+    gestes(['pay', 'cancel', 'mark_failed']);
     rendre();
 
     await userEvent.click(screen.getByRole('combobox', { name: fr.payments.payoutDetail.payDestination }));
@@ -253,7 +264,7 @@ describe("PayoutDetailDialog — l'approbation couvre la destination (VERIF-594 
       ...PAYOUT.current, status: 'pending', approved_by_id: 11, payment_method: 'wave',
       payout_method_id: null, payout_method_masked: null, approved_destination_masked: null,
     };
-    en(9, ['payouts.create']);
+    gestes(['pay', 'cancel', 'mark_failed']);
     rendre();
 
     fireEvent.change(screen.getByLabelText(fr.payments.payoutDetail.transactionId), { target: { value: 'WAVE-778' } });
@@ -283,7 +294,7 @@ describe("PayoutDetailDialog — l'approbateur fixe la destination (VERIF-594 N-
   });
 
   it('propose les seules destinations vérifiées, présélectionne celle par défaut, et l’envoie', async () => {
-    en(11, ['payouts.approve']);
+    gestes(['approve', 'cancel']);
     rendre();
 
     const choix = screen.getByRole('combobox', { name: CHOIX });
@@ -302,7 +313,7 @@ describe("PayoutDetailDialog — l'approbateur fixe la destination (VERIF-594 N-
   });
 
   it('approuver sans destination se dit, et n’en envoie aucune', async () => {
-    en(11, ['payouts.approve']);
+    gestes(['approve', 'cancel']);
     rendre();
 
     await userEvent.click(screen.getByRole('combobox', { name: CHOIX }));
@@ -314,7 +325,7 @@ describe("PayoutDetailDialog — l'approbateur fixe la destination (VERIF-594 N-
 
   it('la caution rendue au locataire ne propose aucune destination', () => {
     PAYOUT.current = { ...PAYOUT.current, payee_role: 'tenant' };
-    en(11, ['payouts.approve']);
+    gestes(['approve', 'cancel']);
     rendre();
 
     expect(screen.queryByRole('combobox', { name: CHOIX })).not.toBeInTheDocument();

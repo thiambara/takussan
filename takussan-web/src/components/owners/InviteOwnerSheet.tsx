@@ -34,6 +34,7 @@ import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/context/AuthContext';
 import { ApiError } from '@/lib/api';
 import { avecGardeDoubleFacteur } from '@/lib/double-facteur';
+import { estProfilPerdu } from '@/lib/profil-perdu';
 import { useGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-contexte';
 import {
   inviteOwner,
@@ -109,6 +110,7 @@ export function InviteOwnerSheet({
       await queryClient.invalidateQueries({ queryKey: ['owners', agencyId] });
     },
     onError: (error) => {
+      if (estProfilPerdu(error)) return;
       if (error.status === 422 && error.validationErrors) {
         setFieldErrors(error.validationErrors);
         return;

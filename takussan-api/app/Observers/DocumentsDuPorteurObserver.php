@@ -26,7 +26,7 @@ use Laravel\Scout\ModelObserver;
  *
  * Trois événements : une colonne recopiée qui change, la suppression (un porteur supprimé n'est plus
  * lu), la restauration. Certains faits se lisent par un autre modèle : l'agence d'un état des lieux est
- * celle de son bien, le sujet d'un bail ou d'une réservation est le compte de sa fiche client.
+ * celle de son bien, le sujet d'un bail, d'un état des lieux ou d'une réservation est le compte de sa fiche client.
  *
  * Une écriture de masse (`DB::table()->update()`, `Model::query()->update()`) ne passe pas par ici :
  * elle appelle {@see self::reindexer()} elle-même.
@@ -42,7 +42,7 @@ class DocumentsDuPorteurObserver
         Booking::class => ['agency_id', 'customer_id'],
         Customer::class => ['agency_id', 'user_id', 'first_name', 'last_name'],
         Agency::class => [],
-        Inventory::class => ['property_id'],
+        Inventory::class => ['property_id', 'tenant_id'],
         AgencyUpgradeRequest::class => ['agency_id'],
         OwnerProfile::class => ['agency_id', 'user_id'],
         AgentProfile::class => ['agency_id', 'user_id'],
@@ -69,7 +69,7 @@ class DocumentsDuPorteurObserver
 
     /**
      * Réindexe les documents de ces porteurs, et ceux des porteurs qui lisent leurs faits : les états
-     * des lieux d'un bien, les baux et réservations d'une fiche client. Après le commit, pour que la
+     * des lieux d'un bien, les baux, états des lieux et réservations d'une fiche client. Après le commit, pour que la
      * réindexation (en file en production, `SCOUT_QUEUE=true`) lise l'état écrit.
      *
      * @param  class-string<Model>  $classe
@@ -91,6 +91,7 @@ class DocumentsDuPorteurObserver
             if ($classe === Customer::class) {
                 $porteurs[Lease::class] = Lease::withTrashed()->whereIn('tenant_id', $ids)->pluck('id')->all();
                 $porteurs[Booking::class] = Booking::withTrashed()->whereIn('customer_id', $ids)->pluck('id')->all();
+                $porteurs[Inventory::class] = Inventory::withTrashed()->whereIn('tenant_id', $ids)->pluck('id')->all();
             }
 
             Document::query()

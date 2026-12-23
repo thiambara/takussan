@@ -38,9 +38,11 @@ interface InvoiceDetailDialogProps {
    * référence (facture, avoir), ni le client désigné par « #42 ».
    */
   readonly sansIdentifiants?: boolean;
+  /** Le sous-titre de la fiche ; par défaut, celui de qui gère la facture (« Statut et transitions »). */
+  readonly description?: string;
 }
 
-export function InvoiceDetailDialog({ invoiceId, onClose, sansIdentifiants = false }: InvoiceDetailDialogProps) {
+export function InvoiceDetailDialog({ invoiceId, onClose, sansIdentifiants = false, description }: InvoiceDetailDialogProps) {
   const locale = useLocale() as Locale;
   const t = useTranslations('payments.invoiceDetail');
   const tStatus = useTranslations('payments.invoiceStatus');
@@ -64,10 +66,11 @@ export function InvoiceDetailDialog({ invoiceId, onClose, sansIdentifiants = fal
   // TCK-594 (ADR-0039 §5) — un avoir se lit comme tel, et l'avoir se lit sur la facture qu'il annule.
   const isCreditNote = invoice?.kind === 'credit_note';
   const status = (invoice?.status ?? 'draft') as InvoiceStatus;
-  const { providers } = usePaymentProviders('invoices', invoiceId);
   // TCK-3011 (ADR-0139) — les gestes suivent `abilities` (policy ET état), jamais le statut : le client
   // voyait les gestes de gestion (403), et « Payer en ligne » s'offrait sur un brouillon (409).
   const gestes = gestesDeLaFacture(invoice);
+  // TCK-3205 — le payeur seul : l'API refuse les fournisseurs à qui n'ouvre pas ce paiement.
+  const { providers } = usePaymentProviders('invoices', gestes.payerEnLigne ? invoiceId : null);
 
   return (
     <Dialog open={invoiceId !== null} onOpenChange={(open) => !open && onClose()}>
@@ -78,7 +81,7 @@ export function InvoiceDetailDialog({ invoiceId, onClose, sansIdentifiants = fal
               reference: invoice?.reference_number ?? (sansIdentifiants ? '—' : `#${invoiceId}`),
             })}
           </DialogTitle>
-          <DialogDescription>{t('description')}</DialogDescription>
+          <DialogDescription>{description ?? t('description')}</DialogDescription>
         </DialogHeader>
 
         {isLoading ? (

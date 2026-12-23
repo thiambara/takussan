@@ -20,6 +20,8 @@ use Illuminate\Console\Command;
  *    d'index compris (`forceDelete`, qui passe par la médiathèque et Scout). Un autre document porté
  *    par le profil — le mandat de gestion qu'une agence dépose sur un bailleur (TCK-2909), un
  *    document `other` — n'est pas une pièce de vérification : il reste (contrainte 1 de TCK-537) ;
+ *  - les mêmes pièces, déposées par un compte depuis effacé dans un dossier d'agence dont il était le client :
+ *    la date de fin est celle de l'effacement, posée sur la pièce ({@see Document::RELATION_ENDED_AT}, TCK-3200) ;
  *  - les dossiers KYC d'une agence supprimée, avec leurs fichiers.
  *
  * Un profil vivant, ou terminé depuis moins de 5 ans, garde ses pièces. Idempotente : une
@@ -43,16 +45,17 @@ class PruneEndedKycPieces extends Command
     {
         $before = now()->subYears(self::RETENTION_YEARS);
         $pieces = 0;
+        $types = array_map(fn (DocumentType $t) => $t->value, self::VERIFICATION_TYPES);
 
         foreach (Document::PROFILE_TYPES as $profileClass) {
             $profileClass::onlyTrashed()
                 ->where('deleted_at', '<', $before)
                 ->orderBy('id')
-                ->chunkById(200, function ($profiles) use ($profileClass, &$pieces): void {
+                ->chunkById(200, function ($profiles) use ($profileClass, $types, &$pieces): void {
                     Document::withTrashed()
                         ->where('documentable_type', $profileClass)
                         ->whereIn('documentable_id', $profiles->modelKeys())
-                        ->whereIn('type', array_map(fn (DocumentType $t) => $t->value, self::VERIFICATION_TYPES))
+                        ->whereIn('type', $types)
                         ->get()
                         ->each(function (Document $document) use (&$pieces): void {
                             $document->forceDelete();
@@ -60,6 +63,15 @@ class PruneEndedKycPieces extends Command
                         });
                 });
         }
+
+        // TCK-3200 (P260.03) — la pièce qu'un compte effacé avait déposée dans un dossier d'agence porte elle-même sa date.
+        Document::withTrashed()
+            ->where('metadata->'.Document::RELATION_ENDED_AT, '<', $before->toDateString())
+            ->whereIn('type', $types)
+            ->chunkById(200, function ($documents) use (&$pieces): void {
+                $documents->each->forceDelete();
+                $pieces += $documents->count();
+            });
 
         $dossiers = 0;
         KycDossier::query()

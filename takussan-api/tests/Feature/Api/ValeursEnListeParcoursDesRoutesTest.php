@@ -122,7 +122,6 @@ class ValeursEnListeParcoursDesRoutesTest extends ApiTestCase
         'api/public/properties/{slug}' => '{slug} : sans liaison de modèle',
         // TCK-3026 — les pages de lieu, résolues par slug public.
         'api/public/places/{city}/{neighborhood?}' => '{city} : sans liaison de modèle',
-        'api/public/properties/{property}/documents/{document}/file' => '{property} : sans liaison de modèle',
         'api/public/properties/{slug}/contact' => '{slug} : sans liaison de modèle',
         'api/public/properties/{slug}/availability' => '{slug} : sans liaison de modèle',
         'api/public/properties/{slug}/status' => '{slug} : sans liaison de modèle',

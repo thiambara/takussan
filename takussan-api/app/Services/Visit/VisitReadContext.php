@@ -44,7 +44,7 @@ final class VisitReadContext
     }
 
     /**
-     * @return array{agency_id: ?int, owner_id: ?int, property_live: bool, customer_id: ?int, customer_user_id: ?int, visitor_id: ?int, status: ?string,
+     * @return array{agency_id: ?int, owner_id: ?int, property_live: bool, property_exists: bool, customer_id: ?int, customer_user_id: ?int, visitor_id: ?int, status: ?string,
      *               agent_id: ?int, scheduled_at: ?string, visitor_name: ?string, visitor_phone: ?string, customer_name: ?string, customer_phone: ?string,
      *               visits_on_property: int}|null
      */
@@ -101,6 +101,9 @@ final class VisitReadContext
                 // bien supprimé est `null`, et les règles du CRM (`ficheClientLisible`,
                 // `compteRenduLisible`) se ferment alors. Relu ici pour qu'elles ne dépendent plus
                 // des colonnes que `fields[property_visits]` laisse dans la ligne.
+                // P257.01 (ADR-0138, amendement du 2026-12-23) — le bien existe, corbeille comprise : ce que
+                // les GESTES jugent, comme `PropertyVisitPolicy`.
+                'property_exists' => $row->property_row_id !== null,
                 'property_live' => $row->property_row_id !== null && $row->property_deleted_at === null,
                 'customer_id' => $row->customer_id !== null ? (int) $row->customer_id : null,
                 // Le compte de la fiche (fiche effacée : `null`, comme `$visit->customer`) — de quoi

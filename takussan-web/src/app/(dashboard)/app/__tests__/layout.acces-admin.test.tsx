@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 
@@ -40,13 +40,17 @@ vi.mock('@/i18n/messages', () => ({ messagesPour: async () => ({}) }));
 vi.mock('@/i18n/IntlProvider', () => ({
   IntlProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
+// TCK-3210 — l'espace n'est jamais perdu ici : `EspaceAccessible` (toasts, cache, compte) a son propre fichier de test.
+vi.mock('@/components/layout/EspaceAccessible', () => ({
+  EspaceAccessible: ({ children }: { children: React.ReactNode }) => <div data-testid="espace-accessible">{children}</div>,
+}));
 vi.mock('@/components/layout/AppShell', async () => {
   const { useAccesAdmin } = await import('@/lib/access/acces-admin-contexte');
   return {
     AppShell: () => {
       sonde(useAccesAdmin());
       sondeDuCache(useQueryClient().getQueryData(['me', 'capabilities', 'active']));
-      return null;
+      return <div data-testid="coque" />;
     },
   };
 });
@@ -92,5 +96,18 @@ describe('layout /app — les capacités amorcées (TCK-1278)', () => {
 
     expect(capacitesAmorcees).toHaveBeenCalledWith(user);
     expect(sondeDuCache).toHaveBeenLastCalledWith({ data: { agency_id: 7, capabilities: ['invoices.create'] } });
+  });
+});
+
+/** TCK-3210 — le composant a son propre fichier de test ; ici, seulement qu’il enveloppe la coque. */
+describe('layout /app — l’espace perdu en cours de route (TCK-3210)', () => {
+  it('enveloppe la coque entière dans `EspaceAccessible`', async () => {
+    getMe.mockResolvedValue({ id: 1, roles: ['agency_admin'], agency_id: 7 } as unknown as User);
+    accesAdmin.mockResolvedValue({ chemins: [], espaceIndividuel: false });
+    capacitesAmorcees.mockResolvedValue(null);
+
+    render(avecCache(await AppLayout({ children: null })));
+
+    expect(within(screen.getByTestId('espace-accessible')).getByTestId('coque')).toBeInTheDocument();
   });
 });
