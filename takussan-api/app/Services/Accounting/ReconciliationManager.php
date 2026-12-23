@@ -339,6 +339,7 @@ class ReconciliationManager
                 'matched_payment_type' => null,
                 'matched_payment_id' => null,
                 'matched_part' => null,
+                'match_confidence' => null,
                 'confirmed_at' => null,
                 'confirmed_by' => null,
             ]);
