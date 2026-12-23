@@ -8324,7 +8324,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Un accusé « lu » ou « remis » arrivé après l'accord efface l'accord : la personne redevient « en attente » et plus rien ne lui est relayé
 - Réf : P253.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3097
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Pont/AccusesDuPont.php:27,33-75`, `takussan-api/app/Services/Pont/JointsParLePont.php:72-86`
 - Constat :
@@ -8336,6 +8336,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lu, puis mesuré.
 - Piste : ne jamais appliquer un accusé au `status` d'une invitation acceptée (n'écrire que `delivered_at` et `read_at`), ou tenir l'accord dans une colonne à part. Test : accord puis `delivered`, `read` et `failed` → toujours joint.
 - Mesure (2026-12-23, a3731bba4, mesureur) : relu `AccusesDuPont::avance` et `JointsParLePont::juger`, inchangés ; test temporaire (retiré, charge 2,72 / 4,77 / 6,51 sur 8 cœurs) sur `SceneDuPont` et `FauxCanal` : invitation, accord, puis un accusé de l'invitation → `delivered` et `read` : `joint` devient `en_attente`, l'invitation passe à `remis` / `lu`, le message suivant reste `en_attente_accord` ; `failed` : `joint` devient aucun état et le message suivant n'a même pas de relais → le constat tient ; l'ordre de livraison réel des webhooks de Meta n'a pas été mesuré. Classement : A1, ADR-0132 § 4 écrit qu'une personne est jointe quand elle a accepté l'invitation et ne cesse de l'être qu'en écrivant depuis l'application ; le correctif attendu, sans migration, laisse `accepte` en place quel que soit l'accusé, n'écrit que `delivered_at` et `read_at`, et sans toucher `updated_at`, que `juger` compare au dernier message (P253.02).
+- Mesure (2026-12-23, e7c7be552, implementeur) : rejoué avant correctif par `RelaisSortantTest::test_un_accuse_de_l_invitation_apres_l_accord_ne_defait_pas_l_accord` (`delivered`, `read`, `failed`) → `accepte` remplacé par `remis`, `lu`, `echec`, et une personne revenue dans l'application passée à `en_attente` ; `AccusesDuPont` n'écrit plus que `delivered_at` et `read_at` sur une invitation `accepte`, sans toucher `updated_at`, et lit le relais sous verrou (les deux webhooks peuvent se croiser) → 19 tests verts ; ablation (écriture qui touche `updated_at`) → 3 rouges.
 
 ### L'effacement des numéros à 90 jours rejoint de force qui était revenu dans l'application
 - Réf : P253.02
