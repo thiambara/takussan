@@ -19,6 +19,7 @@ import { useAuth } from '@/context/AuthContext';
 import { ErreurDeLecture } from '@/components/feedback';
 import { ApiError } from '@/lib/api';
 import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
+import { estProfilPerdu } from '@/lib/profil-perdu';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
@@ -126,6 +127,7 @@ export function VisitDetail({ id }: { id: number }) {
       await claim.mutateAsync();
       toast.add({ title: tPlanning('claimed'), type: 'success' });
     } catch (err) {
+      if (estProfilPerdu(err)) return;
       const conflict = err instanceof ApiError && err.status === 409;
       toast.add({ title: tPlanning(conflict ? 'claimConflict' : 'actionError'), type: 'error' });
     }

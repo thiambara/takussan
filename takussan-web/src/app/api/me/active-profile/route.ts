@@ -5,6 +5,16 @@ import { jetonEspaceApplicatif } from '@/lib/impersonation';
 
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 30;
 
+/**
+ * TCK-3210 — la personne quitte un espace qu'elle a perdu : le cookie tombe, l'API n'a rien à écrire. Sans cela, chaque
+ * page et chaque écriture porteraient l'indice d'un profil qui n'est plus le sien.
+ */
+export async function DELETE(): Promise<NextResponse> {
+  const response = new NextResponse(null, { status: 204 });
+  response.cookies.delete(ACTIVE_PROFILE_COOKIE);
+  return response;
+}
+
 export async function PATCH(request: NextRequest): Promise<NextResponse> {
   const token = jetonEspaceApplicatif(request.cookies);
   if (!token) return NextResponse.json(null, { status: 401 });

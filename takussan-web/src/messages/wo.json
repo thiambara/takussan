@@ -22235,6 +22235,12 @@
       "loadError": "Vos langues et vos quartiers n’ont pas pu être chargés.",
       "retry": "Réessayer"
     },
+    "espacePerdu": {
+      "titre": "Vous n’avez plus accès à cet espace.",
+      "choisir": "Choisir un autre espace",
+      "accueil": "Aller à l’accueil",
+      "echec": "Le changement n’a pas abouti. Réessayez."
+    },
     "choixDEspace": {
       "titre": "Dans quel espace travaillez-vous ?",
       "sousTitre": "{prenom}, votre compte ouvre {count, plural, =2 {deux espaces} =3 {trois espaces} other {# espaces}}. Vous pourrez en changer à tout moment depuis le menu du compte.",

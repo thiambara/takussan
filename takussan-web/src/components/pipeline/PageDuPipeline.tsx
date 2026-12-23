@@ -21,6 +21,7 @@ import { type CanalDeContactClient, useEnregistrerContactClient } from '@/lib/qu
 import { updateTask } from '@/lib/queries/pipeline';
 import { jourADakar } from '@/lib/visites/par-le-temps';
 import { cn } from '@/lib/utils';
+import { estProfilPerdu } from '@/lib/profil-perdu';
 import type { CustomerPipelineStage } from '@/types/customer';
 import type { PipelineCustomerCard } from '@/types/pipeline';
 
@@ -136,7 +137,7 @@ export function PageDuPipeline({ lecteur, moi, agence, crmTags }: PageDuPipeline
 
   const plusTardSur = (x: PipelineCustomerCard) =>
     plusTard.mutate(x, {
-      onError: (err) => dire(err.status === 409 ? t('suggestion.ecartee') : t('errors.moveFailed')),
+      onError: (err) => !estProfilPerdu(err) && dire(err.status === 409 ? t('suggestion.ecartee') : t('errors.moveFailed')),
     });
 
   const etapeSuivante = (x: PipelineCustomerCard) => {

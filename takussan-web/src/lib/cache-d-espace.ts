@@ -22,9 +22,10 @@ function estClePrefixee(cle: readonly unknown[], prefixe: readonly unknown[]): b
  * `staleTime`. `reset` et non `invalidate`, pour ne jamais montrer l'ancien espace pendant la
  * relecture. Une liste de préfixes « portés par l'agence » serait l'oubli que ce point corrige.
  *
- * Deux appelants, et eux seuls : l'`onSuccess` de `useSwitchActiveProfile` (changement par le
+ * Trois appelants, et eux seuls : l'`onSuccess` de `useSwitchActiveProfile` (changement par le
  * menu, confirmé par le serveur) et `AuthProvider`, quand la mise en page rend un profil que le
- * client ne tient pas encore (parcours d'accueil qui pose le cookie par une action serveur).
+ * client ne tient pas encore (parcours d'accueil qui pose le cookie par une action serveur) ; et `EspaceAccessible`,
+ * quand le compte ne porte plus le profil tenu (TCK-3210), une fois la coque démontée.
  */
 export function oublierLeCacheDEspace(queryClient: QueryClient): Promise<void> {
   return queryClient.resetQueries({
