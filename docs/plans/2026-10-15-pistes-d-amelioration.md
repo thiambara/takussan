@@ -5097,7 +5097,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### L'accueil et les rapports affichent tout en francs, quelle que soit la devise de l'agence
 - Réf : P268.09
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : à trancher avec P268.06, quelle devise ces écrans affichent
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/accueil/CeMois.tsx:43,52`, `takussan-web/src/components/accueil/admin/AFaireAdmin.tsx:259,416`, `takussan-web/src/components/accueil/bailleur/LoyersDuMois.tsx:66`, `takussan-web/src/components/rapports/TuilesDuRapport.tsx:33,52,60`, `takussan-web/src/components/rapports/ensemble/GraphiquesDuRapport.tsx:74,206`, `takussan-web/src/components/rapports/ensemble/EquipeDuMois.tsx:51`, `takussan-web/src/components/rapports/equipe/EquipeDuRapport.tsx:69,145`
 - Constat :
@@ -5105,10 +5105,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Une agence réglée en EUR lirait donc ses montants en francs à l'accueil, et en euros dans la synthèse financière, qui rend la devise de l'agence (déduit, écran non joué, à vérifier).
   - Établi comment : `grep` de `'XOF'` sous `takussan-web/src/components`, puis lecture de `CeMois.tsx`, `TuilesDuRapport.tsx` et des lignes citées.
 - Piste : à faire avec P268.06, en lisant la devise rendue par l'API. Garde : un test d'un de ces écrans pour une agence en EUR.
+- Mesure (2026-12-23, 7dfe7dcbb, mesureur) : relu les sept fichiers cités (`'XOF'` en dur à chaque ligne) ; même forme, non citée, dans `GraphiqueDuMois.tsx:70`, `ReglageDesChiffres.tsx:146`, `AlertList.tsx:81` et `ModesDeLaListe.tsx:144` ; test temporaire de rendu (retiré, charge 4 à 7 sur 8 cœurs), mêmes montants, réponses simulées portant `currency: EUR` → `TuilesDuRapport` écrit « 3 k F » et « 700 F », `LoyersDuMois` « 1 k F » et « 700 F », et `TuilesDuMois`, la synthèse financière, « 3 000,00 € » et « 700,00 € ». Le point « à vérifier » l'est donc pour ces trois composants, rendus seuls et non dans la page ; les autres sont lus. Une précision : l'API ne rend pas de devise avec ces chiffres, mais `useAgencyCurrency` sait lire celle de l'agence, et ces écrans ne l'appellent pas ; l'afficher seule mettrait « € » sur des sommes encore mêlées. Le constat tient. Classement : V1, la devise à écrire dépend de la forme des totaux, non tranchée en P268.06 (la décision de P258.03 ne couvre ici que la balance âgée d'`AFaireAdmin`).
 
 ### Petites améliorations : tuiles d'impayés sans devise
 - Réf : P268.10
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : totaux par devise au parc de biens et chez le locataire, avec P268.06
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Http/Controllers/Api/PropertyPortfolioController.php:76`, `takussan-api/app/Services/Dashboard/DashboardTenantService.php:86-98`
 - Constat :
@@ -5116,3 +5117,4 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - **Locataire.** L'impayé et les pénalités à recouvrer sont sommés sur tous ses baux, chez toutes ses agences, sans devise (lu). Les échéances listées à côté portent la leur.
   - Établi comment : lecture seule, aucun de ces deux points n'a été joué.
 - Piste : reprendre la forme par devise de P268.06.
+- Mesure (2026-12-23, 7dfe7dcbb, mesureur) : relu `PropertyPortfolioController::summary()` et `DashboardTenantService` (aucune somme ne lit la devise) ; test temporaire (retiré, base de test, charge 4 à 7 sur 8 cœurs), par HTTP, deux baux en retard, 50 000 XOF et 700 EUR, pénalités de 5 000 XOF et 70 EUR → `rent_late_amount` 50 700 sans devise ; le locataire des deux baux, dont les fiches sont dans deux agences, lit `overdue_amount` 50 700 et `late_fees_outstanding_amount` 5 070, sans devise, et `GET /api/dashboard/me` rend le même 50 700. Les deux points, non joués jusqu'ici, le sont. À l'écran (lu) : `ModesDeLaListe.tsx:144` écrit le premier en francs, et le rappel du menu « Mon espace » (`useRappelDuPersona.ts:110`) écrit le second sans passer de devise, donc en francs. Le constat tient en entier. Classement : V1, calcul de montants dus, et la forme par devise attend la décision de P268.06, que celle de P258.03 ne nomme pas.
