@@ -14,7 +14,7 @@ import { useEffect } from 'react';
 
 import { useFenetre, type EtatFenetre } from '../fenetre';
 
-let vue: EventTarget & { height: number; offsetTop: number };
+let vue: EventTarget & { height: number; offsetTop: number; scale: number };
 const avantVue = Object.getOwnPropertyDescriptor(window, 'visualViewport');
 const avantMedia = window.matchMedia;
 
@@ -53,7 +53,7 @@ const champ = (nom: string) => document.querySelector(`[aria-label="${nom}"]`) a
 
 beforeEach(() => {
   vi.useFakeTimers();
-  vue = Object.assign(new EventTarget(), { height: 844, offsetTop: 0 });
+  vue = Object.assign(new EventTarget(), { height: 844, offsetTop: 0, scale: 1 });
   Object.defineProperty(window, 'visualViewport', { configurable: true, value: vue });
   Object.defineProperty(window, 'innerHeight', { configurable: true, value: 844 });
   pointeur(true);
@@ -169,6 +169,25 @@ describe('ADR-0133 — la fenêtre visible', () => {
     });
     expect(racine.style.getPropertyValue('--clavier')).toBe('0px');
     expect(releve.dernier?.cache).toBe(80);
+  });
+
+  // TCK-3262 (P270.07) — agrandir la page au pincement réduit aussi la fenêtre visible : le pied d'une page d'entrée
+  // remontait sur le texte qu'on agrandissait.
+  it('un agrandissement au pincement, sans champ actif, n’est pas un clavier ; avec un champ, le clavier reste mesuré', () => {
+    render(<Sonde />);
+    act(() => {
+      vue.scale = 1.6;
+      vue.height = 528;
+      vue.offsetTop = 74;
+      vue.dispatchEvent(new Event('resize'));
+    });
+    expect(racine.style.getPropertyValue('--clavier')).toBe('0px');
+    // `useDecalageDuClavier`, que lit le bouton collant, prend `cache` et non `--clavier`.
+    expect(releve.dernier?.cache).toBe(0);
+
+    act(() => champ('ville').focus());
+    expect(racine.style.getPropertyValue('--clavier')).toBe('242px');
+    expect(releve.dernier?.cache).toBe(242);
   });
 
   it('le dernier abonné parti, `<html>` est rendu propre', () => {
