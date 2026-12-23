@@ -2,10 +2,14 @@
 
 namespace Tests\Support;
 
+use App\Models\Agency;
+use App\Models\AgencySubscription;
+use App\Models\Enums\AgencySubscriptionStatus;
 use App\Models\Enums\PlatformProfileLevel;
 use App\Models\Enums\RadarListingStage;
 use App\Models\Enums\RadarSourceKind;
 use App\Models\GeoNeighborhood;
+use App\Models\Plan;
 use App\Models\RadarAdvertiser;
 use App\Models\RadarConsent;
 use App\Models\RadarListing;
@@ -83,6 +87,21 @@ trait FixturesDePublicationRadar
         }
 
         return $annonce->fresh();
+    }
+
+    /** Abonne l'espace à un plan qui borne ses annonces actives. */
+    protected function limiterLesAnnonces(Agency $espace, int $limite): void
+    {
+        AgencySubscription::query()->create([
+            'agency_id' => $espace->id,
+            'plan_id' => Plan::query()->create([
+                'code' => 'radar-borne', 'label' => 'Borné', 'monthly_price_xof' => 0, 'platform_fee_pct' => 0, 'trial_days' => 0,
+                'limits' => ['max_active_listings' => $limite], 'is_active' => true, 'sort_order' => 10,
+            ])->id,
+            'status' => AgencySubscriptionStatus::Active,
+            'current_period_start' => now(),
+            'current_period_end' => now()->addMonth(),
+        ]);
     }
 
     /** Ajoute l'annonce au message d'accord confirmé (le crée au premier appel). */

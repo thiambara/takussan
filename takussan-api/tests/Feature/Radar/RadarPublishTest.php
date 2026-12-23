@@ -480,6 +480,26 @@ class RadarPublishTest extends TestCase
         $this->assertSame(PropertyStatus::PendingReview, Property::query()->findOrFail($b->fresh()->property_id)->status);
     }
 
+    /** TCK-3295 (P265.09) — les places du compte repris, par le lecteur que le refus emploie ; `null` sans espace ni borne. */
+    public function test_l_apercu_donne_les_places_restantes_de_l_espace_du_compte_repris(): void
+    {
+        $apercu = "/api/admin/radar/advertisers/{$this->annonceur->id}/publication-preview";
+        $premiere = $this->annonceConsentie();
+        $this->getJson($apercu)->assertOk()->assertJsonPath('data.account.listings_remaining', null);
+        $espace = Agency::query()->findOrFail($this->publier([$premiere->id])->assertCreated()->json('data.agency.id'));
+        $this->getJson($apercu)->assertOk()->assertJsonPath('data.account.listings_remaining', null);
+
+        $this->limiterLesAnnonces($espace, 2);
+        $b = $this->annonceConsentie();
+        $c = $this->annonceConsentie();
+        $this->getJson($apercu)->assertOk()->assertJsonPath('data.account.listings_remaining', 1);
+        $this->publier([$b->id, $c->id])->assertStatus(422)->assertJsonPath('code', 'quota.listings_exceeded');
+
+        $this->publier([$b->id])->assertCreated();
+        $this->getJson($apercu)->assertOk()->assertJsonPath('data.account.listings_remaining', 0);
+        $this->publier([$c->id])->assertStatus(422)->assertJsonPath('code', 'quota.listings_exceeded');
+    }
+
     public function test_l_apercu_signale_un_numero_inscrit_et_l_absence_d_accord(): void
     {
         User::factory()->create(['phone' => '77 123 45 67']);

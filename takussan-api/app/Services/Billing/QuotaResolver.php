@@ -95,6 +95,17 @@ class QuotaResolver
         ];
     }
 
+    /**
+     * TCK-3295 — les annonces que l'espace peut encore recevoir, pour le DIRE avant un geste qui en crée plusieurs ; `null` :
+     * rien ne le borne. Le même compte que {@see self::assertCanCreateActiveListing()}, qui les refuse une à une.
+     */
+    public function remainingListings(Agency|int $agency): ?int
+    {
+        ['limit' => $limit, 'used' => $used] = $this->listingUsage($agency);
+
+        return $limit === null ? null : max(0, $limit - $used);
+    }
+
     public function assertCanCreateActiveListing(Agency|int|null $agency): void
     {
         if (! $this->listingUsage($agency)['can_create']) {
