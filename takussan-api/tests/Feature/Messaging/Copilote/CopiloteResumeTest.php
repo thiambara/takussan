@@ -82,7 +82,7 @@ class CopiloteResumeTest extends TestCase
 
         $this->demanderUnResume($this->auteur, $depuis)->assertStatus(202);
         $id = $this->demanderUnResume($this->auteur, $depuis)->assertOk()
-            ->assertJsonPath('data.statut', 'prete')->json('data.suggestion_id');
+            ->assertJsonPath('data.statut', 'prete')->assertJsonPath('data.decision', null)->json('data.suggestion_id');
 
         $this->assertSame(1, AiCall::query()->count());
         $this->assertSame(1, AiSuggestion::query()->count());

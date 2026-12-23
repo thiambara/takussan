@@ -39,13 +39,24 @@ final class SuggestionRecorder
 
     public function accept(AiSuggestion $suggestion, User $by): AiSuggestion
     {
-        return $this->decide($suggestion, $by, $suggestion->proposal);
+        return $this->decide($suggestion, $by, $suggestion->proposal, $suggestion->proposal);
     }
 
     /** @param  array<string, mixed>  $final */
     public function edit(AiSuggestion $suggestion, array $final, User $by): AiSuggestion
     {
-        return $this->decide($suggestion, $by, $final);
+        return $this->decide($suggestion, $by, $suggestion->proposal, $final);
+    }
+
+    /**
+     * TCK-3165 — comme {@see self::edit()}, quand `$final` ne porte que les champs qu'une personne corrige : le reste de
+     * la proposition (le ton, les appuis, le message source) n'est pas compté comme modifié.
+     *
+     * @param  array<string, mixed>  $final
+     */
+    public function editSome(AiSuggestion $suggestion, array $final, User $by): AiSuggestion
+    {
+        return $this->decide($suggestion, $by, array_intersect_key($suggestion->proposal, $final), $final);
     }
 
     public function reject(AiSuggestion $suggestion, User $by): AiSuggestion
@@ -105,10 +116,13 @@ final class SuggestionRecorder
         return $rates;
     }
 
-    /** @param  array<string, mixed>  $final */
-    private function decide(AiSuggestion $suggestion, User $by, array $final): AiSuggestion
+    /**
+     * @param  array<string, mixed>  $proposal  ce que `$final` corrige
+     * @param  array<string, mixed>  $final
+     */
+    private function decide(AiSuggestion $suggestion, User $by, array $proposal, array $final): AiSuggestion
     {
-        $diff = self::diff($suggestion->proposal, $final);
+        $diff = self::diff($proposal, $final);
 
         return $this->decideOnce($suggestion, [
             'decision' => $diff === [] ? AiSuggestionDecision::Accepted : AiSuggestionDecision::Edited,

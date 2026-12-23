@@ -1129,6 +1129,7 @@ return [
         'coupe' => 'L\'assistant est désactivé pour le moment.',
         'budget_epuise' => 'L\'assistant a atteint sa limite du jour. Réessayez demain.',
         'echec' => 'L\'assistant n\'a pas pu répondre. Réessayez dans un instant.',
+        'question_en_cours' => 'Une question est déjà en cours.', // TCK-3165
         // TCK-2975 — la décision sur une proposition.
         'suggestion_introuvable' => 'Cette proposition est introuvable.',
         'suggestion_purgee' => 'Cette proposition a expiré et ne peut plus être décidée.',

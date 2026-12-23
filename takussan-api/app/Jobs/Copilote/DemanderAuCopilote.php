@@ -3,6 +3,7 @@
 namespace App\Jobs\Copilote;
 
 use App\Jobs\Concerns\RunsOnAiQueue;
+use App\Models\Agency;
 use App\Models\Conversation;
 use App\Models\Enums\AiDataClass;
 use App\Models\User;
@@ -17,6 +18,7 @@ use App\Services\Messaging\Copilote\EtatDuCopilote;
 use App\Services\Messaging\Copilote\GardeDuCopilote;
 use App\Services\Messaging\Copilote\LectureDuFilPourIa;
 use App\Services\Messaging\Copilote\PromessesDuFil;
+use App\Services\Messaging\Copilote\ReglagesDuCopilote;
 use App\Services\Messaging\Copilote\SortesDuCopilote;
 use App\Services\Messaging\EquipeDuFil;
 use App\Support\TempsReel\CodeDeSignal;
@@ -36,7 +38,7 @@ use Illuminate\Queue\InteractsWithQueue;
  *     actif est celui qu'il avait à la demande. `worker-ia` n'a ni requête ni profil actif ; sans eux, la
  *     lecture des notes et les ressources des objets jugeraient un autre lecteur.
  *  2. Il REJUGE la garde ({@see GardeDuCopilote::peutServir()}) : un agent parti entre la demande et le job
- *     n'obtient rien.
+ *     n'obtient rien. Il relit aussi les coupures de la configuration et de l'agence.
  *  3. Il construit l'entrée ({@see LectureDuFilPourIa}), appelle `AiGateway::run()` (acteur, agence du fil, fil
  *     en objet), retire toute citation hors de l'entrée, puis enregistre la proposition par
  *     `SuggestionRecorder::record()` (sujet = le fil, `input_snapshot` nul) avec la fenêtre résumée.
@@ -88,6 +90,10 @@ final class DemanderAuCopilote implements ShouldQueue
             }
             $this->dansLeContexteDe($lecteur, function (Request $requete) use ($lecteur, $fil, $passerelle, $suggestions, $garde, $lecture): void {
                 if (! $garde->peutServir($lecteur, $fil)) {
+                    return;
+                }
+                // TCK-3165 — l'agence a pu couper l'assistant depuis la demande : rien du fil ne part.
+                if (app(ReglagesDuCopilote::class)->coupeeHorsDeLaConsole($this->sorte, Agency::query()->find(EquipeDuFil::agence($fil)))) {
                     return;
                 }
                 $usage = SortesDuCopilote::usageDe($this->sorte);

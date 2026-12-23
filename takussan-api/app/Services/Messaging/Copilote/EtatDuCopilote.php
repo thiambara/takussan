@@ -8,6 +8,7 @@ use App\Models\AiSuggestion;
 use App\Models\Conversation;
 use App\Models\Enums\AiCallOutcome;
 use App\Models\Enums\AiRefusalReason;
+use App\Models\Enums\AiSuggestionDecision;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
 
@@ -90,10 +91,26 @@ final class EtatDuCopilote
                     : ['statut' => self::AUCUN];
             }
 
-            return ['statut' => self::PRETE, 'suggestion_id' => (int) $suggestion->id, 'proposition' => $suggestion->proposal];
+            return self::prete($suggestion);
         }
 
         return ['statut' => self::AUCUN];
+    }
+
+    /**
+     * Une proposition prête, avec la décision déjà prise (`null` tant qu'elle attend) : l'écran ne redemande pas un avis
+     * qui serait refusé (TCK-3165).
+     *
+     * @return array{statut: string, suggestion_id: int, proposition: array<string, mixed>, decision: string|null}
+     */
+    public static function prete(AiSuggestion $suggestion): array
+    {
+        return [
+            'statut' => self::PRETE,
+            'suggestion_id' => (int) $suggestion->id,
+            'proposition' => $suggestion->proposal,
+            'decision' => $suggestion->decision === AiSuggestionDecision::Pending ? null : $suggestion->decision?->value,
+        ];
     }
 
     /** La dernière proposition du lecteur pour cet usage et ce fil (quelle qu'en soit la fenêtre). */
