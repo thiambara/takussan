@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * TCK-593 (Partie 4) — aucun relais BFF pour le rapprochement : chaque chemin doit porter `/api`.
  * Sans lui, `apiRequest` frappe une route que Laravel n'expose pas, et l'échec se lit comme un

@@ -37,3 +37,6 @@ Thumbs.db
 # périmée sur l'état du dépôt. Il se publie en artefact de build (cf. `api-ci.yml`), pas ici.
 /storage/coverage/
 /storage/ai-evals
+
+# TCK-3096 — la configuration d'une part de la suite, écrite par `bin/shard-tests.php`.
+/phpunit.shard.xml

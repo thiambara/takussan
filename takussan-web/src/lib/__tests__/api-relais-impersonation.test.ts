@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * TCK-600 (ADR-0055 §6) — pendant une session d'impersonation, le navigateur n'a AUCUN jeton :
  * `apiRequest` part au relais same-origin, sans le profil actif de l'opérateur (invariant 11).

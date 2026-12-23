@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * TCK-591 — le 409 de doublon se reconnaît à son CODE, `customer.duplicate` depuis TCK-588
  * (ADR-0032 : une erreur est un code `<domaine>.<clé>`). Le formulaire ne sait présenter la fiche

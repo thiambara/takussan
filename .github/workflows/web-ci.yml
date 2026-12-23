@@ -140,7 +140,7 @@ jobs:
   # Même mécanisme qu'api-ci.yml : la clé est le `ls-tree` de ce que la suite LIT — ici TOUT
   # `takussan-api/` en plus du front, pas les `paths:` ci-dessus. Mesuré le 2026-10-13 : deux
   # tests du front lisent des fichiers de l'API que ces `paths` ignorent. S'il existe une
-  # attestation verte de cette clé, `statique` et les shards de `tests` sont sautés, et `quality`
+  # attestation verte de cette clé, tous les jobs lourds sont sautés, et `quality`
   # le constate ; toute incertitude les fait tourner.
   attestation:
     runs-on: ubuntu-latest
@@ -161,13 +161,13 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/ci-attestation.mjs web
 
-  # ─── TROIS JOBS, UN VERDICT (TCK-2950, amendement d'ADR-0063 du 2026-11-16) ──────────────────
+  # ─── CINQ JOBS, UN VERDICT (TCK-2950, TCK-3096, amendements d'ADR-0063 §5) ──────────────────
   #
-  # Avant : un seul job enchaînait lint, tsc, gardes, Vitest (18-26 min sur 4 cœurs : le coût est la
-  # mise en place de chacun des ~1 900 fichiers, pas les tests) et le build — ~30 min. Désormais :
-  #   · `statique` — ESLint, tsc, les gardes `check:*`, le build et le poids des routes ;
-  #   · `tests`    — Vitest en matrice de 4 shards, chacun sur son runner ;
-  # les deux ne dépendent que d'`attestation` et tournent EN MÊME TEMPS. Puis
+  #   · `statique`     — tsc et les gardes `check:*` ;
+  #   · `lint`         — ESLint, qui durait à lui seul plus de la moitié de l'ancien job unique ;
+  #   · `construction` — le build et le poids des routes ;
+  #   · `tests`        — Vitest en matrice de 4 shards, chacun sur son runner ;
+  # les quatre ne dépendent que d'`attestation` et tournent EN MÊME TEMPS. Puis
   #   · `quality`  — l'AGRÉGATEUR, qui porte le nom du check requis de `preview`/`master`
   #     (« Front / Web (ESLint + tsc + Vitest + build) », au caractère près) et rend le verdict.
   #
@@ -176,7 +176,7 @@ jobs:
   # et ÉCHOUE lui-même sur tout autre résultat que « tout vert » ou « tout sauté sur une attestation
   # trouvée ». `scripts/check-ci-attestation.mjs` tient cette forme.
   statique:
-    name: Web (ESLint + tsc + gardes + build)
+    name: Web (tsc + gardes)
     # `!cancelled()` d'abord : un job `attestation` en échec ne doit pas faire SAUTER la suite.
     needs: attestation
     if: ${{ !cancelled() && needs.attestation.outputs.deja-vert != 'true' }}
@@ -196,12 +196,6 @@ jobs:
           cache-dependency-path: takussan-web/package-lock.json
 
       - run: npm ci
-
-      - name: ESLint
-        # Étape séparée du build, et ce n'est PAS redondant : sous Next 16, `next build` ne lance
-        # plus ESLint. C'est exactement pourquoi `react-hooks/set-state-in-effect` a survécu sur
-        # `dev` — il n'existait aucun chemin automatisé où cette erreur bloquait quoi que ce soit.
-        run: npm run lint
 
       - name: Types (tsc --noEmit)
         # `package.json` n'a pas de script `typecheck` : la commande est écrite ici, en toutes
@@ -266,6 +260,56 @@ jobs:
         # garde n'est vu par rien d'autre : un champ sans profil est du JSX valide pour tsc, ESLint et les tests.
         run: npm run check:champs
 
+  lint:
+    name: Web (ESLint)
+    needs: attestation
+    if: ${{ !cancelled() && needs.attestation.outputs.deja-vert != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: takussan-web
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: takussan-web/package-lock.json
+
+      - run: npm ci
+
+      - name: ESLint
+        # Étape séparée du build, et ce n'est PAS redondant : sous Next 16, `next build` ne lance
+        # plus ESLint. C'est exactement pourquoi `react-hooks/set-state-in-effect` a survécu sur
+        # `dev` — il n'existait aucun chemin automatisé où cette erreur bloquait quoi que ce soit.
+        #
+        # `--concurrency` : un fil par paquet de fichiers, au lieu d'un seul pour les ~4 400 (TCK-3096).
+        run: npm run lint -- --concurrency=auto
+
+  construction:
+    name: Web (build + poids des routes)
+    needs: attestation
+    if: ${{ !cancelled() && needs.attestation.outputs.deja-vert != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: takussan-web
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: takussan-web/package-lock.json
+
+      - run: npm ci
+
       - name: Build
         run: npm run build
 
@@ -315,32 +359,28 @@ jobs:
     # ⚠ PAS de `deja-vert` ici : l'agrégateur tourne toujours, c'est lui qui rend le verdict. Et
     # `!cancelled()` plutôt qu'un `if:` par défaut — qui vaut `success()` et le ferait SAUTER dès
     # qu'un shard rougit : un check requis sauté est un check requis vert.
-    needs: [attestation, statique, tests]
+    needs: [attestation, statique, lint, construction, tests]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Verdict (statique + 4 shards)
+      - name: Verdict (tous les jobs lourds)
         env:
           DEJA_VERT: ${{ needs.attestation.outputs.deja-vert }}
-          STATIQUE: ${{ needs.statique.result }}
-          TESTS: ${{ needs.tests.result }}
+          RESULTATS: >-
+            ${{ needs.statique.result }} ${{ needs.lint.result }}
+            ${{ needs.construction.result }} ${{ needs.tests.result }}
         run: |
-          echo "attestation trouvée : ${DEJA_VERT:-non} · statique : $STATIQUE · tests : $TESTS"
-          if [ "$DEJA_VERT" = "true" ]; then
-            # Le seul vert sans exécution : tout a été sauté PARCE QU'une attestation existe.
-            if [ "$STATIQUE" = "skipped" ] && [ "$TESTS" = "skipped" ]; then
-              echo "Arbre déjà attesté vert (ADR-0063) : rien n'est rejoué."
-              exit 0
+          echo "attestation trouvée : ${DEJA_VERT:-non} · statique, lint, construction, tests : $RESULTATS"
+          # Le seul vert sans exécution : tout a été sauté PARCE QU'une attestation existe (ADR-0063).
+          attendu=success
+          if [ "$DEJA_VERT" = "true" ]; then attendu=skipped; fi
+          for resultat in $RESULTATS; do
+            if [ "$resultat" != "$attendu" ]; then
+              echo "::error::un job lourd vaut « $resultat », attendu « $attendu » partout — le check du front n'est vert que si TOUT l'est."
+              exit 1
             fi
-            echo "::error::Arbre attesté, mais statique=$STATIQUE et tests=$TESTS — incohérent."
-            exit 1
-          fi
-          if [ "$STATIQUE" = "success" ] && [ "$TESTS" = "success" ]; then
-            exit 0
-          fi
-          echo "::error::statique=$STATIQUE, tests=$TESTS — le check du front n'est vert que si TOUT l'est."
-          exit 1
+          done
 
       # ADR-0063 — lint, types, gardes, build et les 4 shards sont verts sur cet arbre : le nom de
       # l'artefact en est la preuve, son contenu dit qui l'a déposé. Sans nom (attestation en échec),
