@@ -79,8 +79,8 @@ V2, la route `PATCH /api/profiles/{id}/suspend`, à aligner sur l'autre ou à re
 ## Notes d'implémentation
 
 - Avant correctif : 11 rouges (2 sur les capacités, 1 sur la visite, 2 sur la réservation, 6 sur le bail).
-- La relecture vit dans le `MutationCache` du client, et non dans `useApiMutation` : huit hooks et plusieurs écrans
-  appellent `useMutation` directement (référent d'un client, suspension d'un membre).
+- La relecture vit dans le `MutationCache` du client, et non dans `useApiMutation` : environ 140 gestes
+  appellent `useMutation` directement (le référent d’un client, la suspension d’un membre).
 - Ablations, chacune rouge : relecture retirée (2), `cancelRefetch: false` retiré (1), toute erreur relit (3), le bail
   remplacé sur `isError` (4), la nature de l'erreur retirée du bail (1), de la visite (2), de la réservation (2).
 - « Réservation introuvable. » servait aussi aux pannes : elle ne dit plus que l'absence.
