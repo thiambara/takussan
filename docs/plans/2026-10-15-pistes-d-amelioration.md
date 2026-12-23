@@ -6255,7 +6255,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Pendant une fenêtre de maintenance, l'opérateur ne peut plus confirmer son second facteur, donc plus lever la fenêtre
 - Réf : P276.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : ouvrir le step-up pendant une fenêtre touche au second facteur
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Admin/MaintenanceService.php:142-165`, `takussan-api/app/Support/Security/ProtectedActions.php:356`, `takussan-web/src/components/auth/GardeDoubleFacteur.tsx:115`
 - Constat :
@@ -6266,10 +6266,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Issue qui reste : se reconnecter, la connexion étant ouverte (lu ; le parcours entier n'a pas été joué). L'écran n'y mène pas : à vérifier.
   - Établi comment : lecture, puis test temporaire.
 - Piste : exempter `POST api/auth/two-factor/step-up`. Test, par mode : confirmation périmée → step-up 200 → fenêtre levée. Garde : ce que la console appelle hors d'`api/admin` figure dans la liste.
+- Mesure (2026-12-23, 700d094c5, mesureur) : relu `MaintenanceService::shouldBlock` (`AUTH_EXEMPT` : `login` et `me` seuls) ; test temporaire (retiré ; requêtes HTTP, base de test, charge 8 à 10 sur 8 cœurs), super-admin confirmé depuis 20 minutes, en `read_only` et en `down` → `GET /api/admin/maintenance` 200, `DELETE` 403 `two_factor_step_up_required`, `POST /api/auth/two-factor/step-up` avec le bon code 503 ; sans fenêtre, le même code 200. L'issue par la reconnexion est jouée côté API : connexion avec le code 200, puis `DELETE` 200 sous le nouveau jeton. Mais `POST /api/auth/logout` rend 503, et l'écran, lu (`useEnvoiDePreuveRecente`), n'affiche sur un 503 qu'un échec, sans mener à la connexion ; non joué au navigateur. Le constat tient : la fenêtre se lève, mais par un détour que rien n'indique, donc moins grave que le titre ne le dit. Classement : V2, le correctif ouvre une route de second facteur pendant la fenêtre, comme P98.09 avant lui.
 
 ### Une agence suspendue empêche son personnel de payer son propre loyer ailleurs, et de rejoindre une autre agence
 - Réf : P276.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V6 : la liste blanche du verrou est écrite dans l'ADR-0048 § 3, à amender
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Middleware/EnsureAgencyWritable.php:36-55`, `takussan-api/app/Http/Middleware/ResolveActiveProfile.php:57-62`, `docs/adr/0048-effet-d-une-suspension-d-agence.md` § 3 et § 5
 - Constat :
@@ -6285,10 +6286,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - `AgencySuspendedWriteLockTest` n'éprouve que des écritures d'agence et un export (lu).
   - Établi comment : lecture, puis test temporaire, avec l'agence active pour témoin.
 - Piste : juger l'agence de l'objet écrit quand la route le désigne, et ouvrir par leur nom les gestes de la personne. Test : la liste ci-dessus, agence suspendue, passe ; les écritures dans l'agence suspendue rendent toujours 423.
+- Mesure (2026-12-23, 700d094c5, mesureur) : relu `EnsureAgencyWritable::WHITELIST` et l'ADR-0048 § 3 et § 5 ; test temporaire (retiré ; requêtes HTTP, base de test, charge 8 à 10 sur 8 cœurs), agent d'une agence suspendue, locataire d'un bail d'une autre agence, active → 423 `agency.suspended` pour ouvrir et vérifier le paiement de son loyer, donner son préavis, mettre en favori, enregistrer une recherche, écrire dans un fil personnel et le marquer lu. Témoin, son agence active : 200 ou 201 pour les sept. La panne, le message et la visite du site public, l'accueil du bailleur et l'acceptation d'une invitation rendent aussi 423, là où le témoin atteint la validation ou le jeton inconnu (422, 404) : verrou établi, succès non rejoué. `notifications/read-all` reste à 200. Le constat tient. Classement : V6, le § 5 veut que les loyers passent mais le § 3 nomme une liste fermée ; juger l'agence de l'objet écrit change cette règle, et le paiement touche V1.
 
 ### Sous impersonation, l'opérateur ouvre et emporte la pièce d'identité déposée dans un dossier de réservation
 - Réf : P276.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V3 : pièces d'identité exposées, et V2 : une lecture servie aujourd'hui serait refusée
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Models/Document.php:208-227`, `takussan-api/app/Policies/DocumentPolicy.php:50-58`, `takussan-api/app/Http/Controllers/Api/DocumentController.php:103-107`, `takussan-api/app/Services/Documents/DocumentVault.php:687`, `takussan-api/app/Http/Middleware/EnforceImpersonationReadOnly.php:49-71`
 - Constat :
@@ -6302,10 +6304,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - La pièce d'identité du garant suit le même chemin (lu, non mesuré).
   - Établi comment : lecture, puis test temporaire.
 - Piste : refuser sous impersonation toute pièce (`isPiece()`), quel que soit son porteur, dans la policy, la liste et le coffre. Test : candidat et admin d'agence → 403 sous session, 200 sous leur propre jeton ; un document ordinaire reste lisible.
+- Mesure (2026-12-23, 700d094c5, mesureur) : relu `Document::isProfilePiece()`, `DocumentPolicy::view()`, `DocumentController::index()` et `DocumentVault` (tous bornés aux pièces de profil) ; test temporaire (retiré ; requêtes HTTP, base de test, charge 8 à 10 sur 8 cœurs), pièce déposée par le candidat, session ouverte sur lui puis sur l'admin de l'agence → dans les deux cas `GET /api/bookings/{id}/dossier` 200 avec le nom du fichier, `GET /api/documents/{id}` 200, et son URL signée 302 vers le fichier 20 minutes plus tard, sans session. `GET /api/documents` rend la pièce sous le candidat, pas sous l'admin. La pièce du garant n'a pas pu être déposée dans ce test (404) : lue, non jouée. Le constat tient. Classement : V3 et V2, l'ADR-0055 § 3 porte la règle (« une pièce d'identité »), mais le correctif change ce qui est exposé de données personnelles et refuse une lecture, comme P23.01, classée V2.
 
 ### L'indemnité de départ anticipé s'engage et le bail se résilie sans le second facteur que « Résilier » exige
 - Réf : P276.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : exiger la 2FA sur un geste ouvert aujourd'hui sans elle
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Support/Security/ProtectedActions.php:128-149`, `takussan-api/app/Support/Security/PlatformAnyRouteExempt.php:290-292`, `takussan-api/routes/api/leases.php:39,57-59`, `takussan-api/app/Services/Lease/EarlyTerminationService.php`
 - Constat :
@@ -6319,10 +6322,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - TCK-609 ne cite pas ce second chemin : ni choix, ni refus (lu).
   - Établi comment : lecture, puis test temporaire.
 - Piste : étendre la règle aux gestes du personnel d'agence sur `early-termination`, et déclarer le contrôleur dans la famille. Le préavis du **locataire** passe par la même route et doit rester sans second facteur. Test : admin sans 2FA → 403, avec → 201 ; locataire et bailleur sans 2FA → 201.
+- Mesure (2026-12-23, 700d094c5, mesureur) : relu `FAMILY_CONTROLLERS` et `AGENCY_TWO_FACTOR` (sans `LeaseEarlyTerminationController`), `PlatformAnyRouteExempt` (ses trois actions en `NON_GARDE`), l'amendement de l'ADR-0033 § 8 et `features.md` ligne 245 ; test temporaire (retiré ; requêtes HTTP, base de test, charge 8 à 10 sur 8 cœurs), admin d'agence sans 2FA → `terminate` 403 `two_factor_required` ; sur le même bail `early-termination` 201, bail `terminating`, indemnité de 800 000 (loyer de 400 000) et sa facture ; à la date d'effet, facture passée à payée en base, `confirm` 200, bail `terminated`. Le constat tient ; l'indemnité dépend du bail, d'où l'écart avec les 400 000 du constat. Classement : V2, un admin sans 2FA emploie aujourd'hui ce chemin ; l'ADR ne nomme que `terminate` et la révision forcée, et il faut choisir quels gestes (`store`, `confirm`, annulation) et quels acteurs y entrent.
 
 ### Pendant une fenêtre de maintenance, la confirmation d'un loyer payé est refusée au fournisseur, sans trace
 - Réf : P276.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : solder une échéance pendant une fenêtre, et en `down`, choix d'exploitation
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Admin/MaintenanceService.php:144-165`, `takussan-api/bootstrap/app.php` (`MaintenanceMode` en tête du groupe `api`), `takussan-api/routes/api/payments.php:50`
 - Constat :
@@ -6334,10 +6338,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - TCK-218 veut 503 sur toute écriture hors `api/admin/*`, sans parler des webhooks (lu).
   - Établi comment : lecture, puis test temporaire.
 - Piste : laisser passer `api/webhooks/*`, ou au moins journaliser l'appel refusé pour le rejouer. À trancher : une maintenance en `down` peut vouloir figer la base. Test, par mode : webhook signé pendant la fenêtre → échéance soldée, ou ligne rejouable.
+- Mesure (2026-12-23, 700d094c5, mesureur) : relu `shouldBlock`, `JournalizeIncomingWebhook` (posé sur la route, donc après la fenêtre) et les appelants de `verifyTransaction` ; test temporaire (retiré ; requêtes HTTP, base de test, charge 8 à 10 sur 8 cœurs), checkout Wave simulé ouvert avant la fenêtre, puis webhook signé → en `read_only` et en `down` 503, échéance toujours `late`, zéro ligne dans `integration_webhook_logs` ; sans fenêtre 200, `paid`, une ligne. L'état d'envoi des SMS rend 503 aussi. `WebhookReplayer::replay` part d'une ligne du journal (lu) : rien à rejouer, ce qui lève le « à vérifier ». La vérification n'est appelée que par des contrôleurs (`grep`), jamais par une tâche. Le nouvel essai du fournisseur n'est pas mesuré. Le constat tient. Classement : V1, laisser passer le webhook écrit un paiement pendant la maintenance ; passer ou journaliser pour rejouer reste à trancher, et TCK-218 veut 503 hors `api/admin/*`.
 
 ### Un membre écarté d'une agence se voit refuser aussi ses gestes personnels, loyer compris, tant que l'écran garde l'ancien espace
 - Réf : P276.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V6 : l'ADR-0004 (amendement du 2026-12-23) nomme les routes où l'indice perdu reste muet
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Middleware/ResolveActiveProfile.php:46-62`, `takussan-api/app/Http/Middleware/EnsureAgencyWritable.php:36`
 - Constat :
@@ -6347,10 +6352,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Le refus cesse quand l'écran relit le profil. Le délai en usage réel est à vérifier.
   - Établi comment : lecture, puis test temporaire.
 - Piste : une seule liste des gestes de la personne, lue par les deux middlewares (se règle avec P276.02). Garde : chaque route mutante authentifiée est rangée « personne » ou « agence », et une route neuve non rangée rougit.
+- Mesure (2026-12-23, 700d094c5, mesureur) : relu `ResolveActiveProfile::SANS_AGENCE` et l'amendement de l'ADR-0004 ; test temporaire (retiré ; requêtes HTTP, base de test, charge 8 à 10 sur 8 cœurs), agent suspendu de A par son admin, actif dans B, indice de A gardé → 409 `profile.no_longer_active` pour ouvrir et vérifier le paiement de son loyer, mettre en favori, enregistrer une recherche, écrire dans un fil personnel, le marquer lu, donner son préavis et marquer ses notifications lues. Les routes `api/public/*`, l'accueil et l'acceptation d'une invitation ne sont pas refusés. Le délai avant que l'écran relise le profil n'est pas mesuré. Le constat tient. Classement : V6, l'ADR ne laisse muettes que les routes `auth`, `me` et publiques ; élargir cette liste, ou la partager avec le verrou de P276.02, l'amende.
 
 ### La garde des lectures sous impersonation ne lit ni un document ni un dossier : elle reste verte devant une pièce d'identité servie
 - Réf : P276.07
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/tests/Feature/Admin/Platform/ImpersonationReadSweepTest.php:85-140,170-200,405-430`
 - Constat :
@@ -6364,10 +6370,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - P264.01 et P264.02 sont passés par le même trou.
   - Établi comment : lecture, puis test temporaire.
 - Piste : comme `ValeursEnListeParcoursDesRoutesTest`, nommer chaque route non atteinte avec sa raison et exiger que la liste soit exacte ; garnir la cible d'un document ordinaire et d'un dossier de candidature. Ablation : la correction de P276.03 retirée, la garde rougit.
+- Mesure (2026-12-23, 700d094c5, mesureur) : relu `ImpersonationReadSweepTest` (toute réponse autre que 200 passe par `continue`, plancher de 50) ; copie temporaire (retirée) qui imprime chaque statut, charge 8 sur 8 cœurs, hors `api/admin` et `api/public` → 269 adresses : 54 jamais appelées, 172 à 200, 22 à 403, 18 à 422, 2 à 404, 1 à 204, les comptes du constat. `documents/{document}` et ses versions 403, `bookings/{booking}/dossier` 404, `owner-statements/csv` et `/pdf` 422 : confirmés ; la garde est verte alors que P276.03 est ouverte. Classement : A5, une garde complétée sans toucher à un seuil ni au code de production ; correctif : tenir la liste exacte des lectures non atteintes, chacune avec sa raison, et garnir la cible d'un document ordinaire et d'un dossier de candidature. Tant que P276.03 est ouverte, sa fuite s'inscrit dans `FUITES_TOLEREES`, le mécanisme existant, qui rougira une fois corrigée.
 
 ### Sous impersonation, le relevé d'un bailleur se télécharge en CSV alors que les exports sont refusés
 - Réf : P276.08
-- Statut : à mesurer
+- Statut : retenu · à valider — V6 : l'ADR-0055 § 3 ne dit pas ce qu'est un « export de rapport »
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Middleware/EnforceImpersonationReadOnly.php:49-71`, `takussan-api/routes/api/owner-statements.php:9-10`, `takussan-api/routes/api/agencies.php:76`
 - Constat :
@@ -6377,6 +6384,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Que ces fichiers soient des « exports de rapports » n'est écrit nulle part. L'ADR laisse lire chaque document du coffre un par un, relevé compris (lu) : le PDF peut être voulu, le CSV est le cas le plus net.
   - Établi comment : lecture, puis test temporaire.
 - Piste : trancher ce qu'est un export de rapport, puis ranger ces routes dans `REFUSED_READS` ou écrire dans l'ADR qu'elles restent ouvertes. Test : une assertion par route.
+- Mesure (2026-12-23, 700d094c5, mesureur) : relu `REFUSED_READS` et l'ADR-0055 § 3 ; test temporaire (retiré ; requêtes HTTP, base de test, charge 8 à 10 sur 8 cœurs), session ouverte sur un admin d'agence → `export/customers` 403 `impersonation.read_only` ; `owner-statements/csv` 200 `text/csv` ; `owner-statements/pdf` et `agencies/{id}/finance/aging.pdf` 200 `application/pdf`. `grep` des ADR et des tickets : aucune décision ne range ces trois routes. Contenu des fichiers non relu. Le constat tient. Classement : V6, il faut trancher ce que couvre « exports de rapports », le PDF pouvant être voulu puisque chaque document du coffre se lit un par un ; et V2, une lecture servie aujourd'hui serait refusée.
 
 ### Petites améliorations : le registre des routes de la plateforme décrit un pouvoir qui n'existe plus
 - Réf : P276.09
