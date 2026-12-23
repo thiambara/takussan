@@ -60,7 +60,7 @@ export interface EffacementDesBarres {
 }
 
 /**
- * @param actif  sous `md`, en mode document, tiroir et palette fermés.
+ * @param actif  sous `md`, en mode document, barre d'onglets rendue, tiroir et palette fermés.
  * @param cle    la route : une navigation rend les barres.
  */
 export function useEffacementDesBarres(actif: boolean, cle: string): EffacementDesBarres {

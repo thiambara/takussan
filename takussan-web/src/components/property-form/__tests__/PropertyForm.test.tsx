@@ -1,9 +1,10 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
 import React from 'react';
 
+import { FournisseurDEnTete, useDeclarationDEnTete } from '@/components/layout/en-tete-de-la-coque';
 import messages from '@/messages/fr.json';
 import { PropertyForm } from '../PropertyForm';
 import type { Tag } from '@/types/tag';
@@ -490,5 +491,87 @@ describe('PropertyForm — avertissement de départ (TCK-755)', () => {
     await user.type(screen.getByLabelText(/code postal/i), '1');
 
     expect(quitterLaPage()).toBe(true);
+  });
+});
+
+/**
+ * TCK-3145 (P259.01) — au téléphone, le pied du formulaire suit la règle de `PiedDEnregistrement` (TCK-2635) : collé
+ * au bas de l'écran, il passait sous la barre d'onglets, puis sous le clavier.
+ */
+describe('PropertyForm — « Enregistrer » au téléphone', () => {
+  function Temoin() {
+    return <span data-testid="declaration">{useDeclarationDEnTete().formulaire ? 'formulaire' : 'rien'}</span>;
+  }
+  function monter(telephone: boolean) {
+    vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
+      matches: telephone && query === '(width < 48rem)',
+      media: query,
+      onchange: null,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      dispatchEvent: () => false,
+    }) as MediaQueryList);
+    return render(
+      <FournisseurDEnTete>
+        <PropertyForm mode="edit" property={maison()} tags={[]} />
+        <Temoin />
+      </FournisseurDEnTete>,
+      { wrapper },
+    );
+  }
+  const enregistrer = () => screen.getAllByRole('button', { name: /enregistrer les modifications/i });
+  const barre = () => document.querySelector('[data-slot="barre-d-action"]');
+  afterEach(() => vi.restoreAllMocks());
+
+  it('sans modification : ni barre ni déclaration, le bouton sous le formulaire, non collant', () => {
+    monter(true);
+    expect(enregistrer()).toHaveLength(1);
+    expect(barre()).toBeNull();
+    expect(screen.getByTestId('declaration')).toHaveTextContent('rien');
+    const pied = enregistrer()[0]!.closest('[data-slot="pied-du-formulaire"]')!;
+    expect(pied).toHaveTextContent('Aucune modification.');
+    expect(pied).not.toHaveClass('sticky');
+    expect(pied).not.toHaveClass('bottom-0');
+  });
+
+  it('modifié : le bouton, seul, passe dans la barre d’action et enregistre ; le compte et « Annuler » restent', async () => {
+    const user = userEvent.setup();
+    monter(true);
+    await user.type(screen.getByLabelText(/titre/i), ' bis');
+
+    expect(enregistrer()).toHaveLength(1);
+    expect(barre()).toContainElement(enregistrer()[0]!);
+    expect(screen.getByTestId('declaration')).toHaveTextContent('formulaire');
+    const pied = document.querySelector('[data-slot="pied-du-formulaire"]')!;
+    expect(pied).toHaveTextContent(/1 .*modifi/i);
+    expect(pied).toContainElement(screen.getByRole('button', { name: 'Annuler' }));
+
+    // Dans la coque, la barre est en portail, hors du `<form>` : le bouton nomme le sien.
+    expect(enregistrer()[0]).toHaveAttribute('form', document.querySelector('form')!.id);
+    await user.click(enregistrer()[0]!);
+    await waitFor(() => expect(updatePropertyAction).toHaveBeenCalledOnce());
+  });
+
+  it('modifié puis rendu à l’identique : les gestes du bien et les onglets reviennent', async () => {
+    const user = userEvent.setup();
+    monter(true);
+    await user.type(screen.getByLabelText(/titre/i), 'x');
+    expect(barre()).not.toBeNull();
+    await user.type(screen.getByLabelText(/titre/i), '{Backspace}');
+    expect(barre()).toBeNull();
+    expect(screen.getByTestId('declaration')).toHaveTextContent('rien');
+  });
+
+  it('dès `md`, rien ne change : le pied colle au bas, modifié ou non', async () => {
+    const user = userEvent.setup();
+    monter(false);
+    await user.type(screen.getByLabelText(/titre/i), ' bis');
+    expect(barre()).toBeNull();
+    expect(screen.getByTestId('declaration')).toHaveTextContent('rien');
+    const pied = enregistrer()[0]!.closest('[data-slot="pied-du-formulaire"]')!;
+    expect(pied).toHaveClass('md:sticky', 'md:bottom-0');
+    expect((pied as HTMLElement).style.paddingBottom).toContain('safe-area-inset-bottom');
   });
 });

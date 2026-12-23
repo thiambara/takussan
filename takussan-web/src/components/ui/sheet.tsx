@@ -3,6 +3,7 @@
 import * as React from "react"
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 
+import { SuiviDeLaFenetre } from "@/lib/fenetre"
 import { cn } from "@/lib/utils"
 
 function Sheet({ ...props }: DialogPrimitive.Root.Props) {
@@ -79,6 +80,11 @@ function SheetDescription({ className, ...props }: React.HTMLAttributes<HTMLPara
   )
 }
 
+/**
+ * ADR-0133 § 11 (TCK-3149) — au-dessus du clavier. Ouverte, la `Sheet` s'abonne à la mesure de la fenêtre ; sous `md`,
+ * pendant la saisie, elle tient dans la fenêtre VISIBLE (celle du bas se pose sur le clavier, comme `FeuilleDuBas`),
+ * son contenu défile, et le champ focalisé y est ramené en vue.
+ */
 function SheetContent({
   className,
   overlayClassName,
@@ -90,6 +96,8 @@ function SheetContent({
   /** Classes du voile, fusionnées aux siennes (TCK-551 : `touch-none` sous le menu mobile). */
   overlayClassName?: string
 }) {
+  // Un appelant peut renommer le `data-slot` : le suivi vise celui qui est rendu.
+  const slot = (props as { "data-slot"?: string })["data-slot"] ?? "sheet-content"
   return (
     <SheetPortal>
       <SheetOverlay className={overlayClassName} />
@@ -108,10 +116,17 @@ function SheetContent({
             "bottom-0 data-open:slide-in-from-bottom data-closed:slide-out-to-bottom",
           side === "top" &&
             "top-0 data-open:slide-in-from-top data-closed:slide-out-to-top",
+          "max-md:saisie:overflow-y-auto",
+          (side === "left" || side === "right") &&
+            "max-md:saisie:top-[var(--vue-top,0px)] max-md:saisie:bottom-auto max-md:saisie:h-[var(--vue-h,100dvh)]",
+          side === "bottom" &&
+            "max-md:saisie:bottom-[var(--clavier,0px)] max-md:saisie:max-h-[min(90dvh,calc(var(--vue-h,90dvh)-var(--spacing)*2))]",
+          side === "top" && "max-md:saisie:top-[var(--vue-top,0px)] max-md:saisie:max-h-[var(--vue-h,90dvh)]",
           className
         )}
         {...props}
       >
+        <SuiviDeLaFenetre corps={slot} />
         {children}
       </DialogPrimitive.Popup>
     </SheetPortal>
