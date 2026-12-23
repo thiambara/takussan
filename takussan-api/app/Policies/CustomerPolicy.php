@@ -48,6 +48,8 @@ class CustomerPolicy extends BasePolicy
      * TCK-587 — supprimer un client : son auteur s'il est PERSONNEL de l'agence, ou le personnel
      * tenant `crm.view_all`. `CustomerController::destroy` autorisait par `view` : tout membre de
      * l'agence, bailleur compris, supprimait un client qu'il n'avait pas ajouté.
+     *
+     * TCK-3325 (P273.08) — jamais le sujet de la fiche : l'agence y écrit sur lui, et elle ne se lit déjà pas par lui.
      */
     public function delete(User $user, Model $model): bool
     {
@@ -57,6 +59,10 @@ class CustomerPolicy extends BasePolicy
 
         if ($user->agitEnConsole()) {
             return true;
+        }
+
+        if ($model->user_id !== null && (int) $model->user_id === $user->id) {
+            return false;
         }
 
         // Un client hors de toute agence n'a que son auteur : aucun rôle ne peut porter de

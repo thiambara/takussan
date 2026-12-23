@@ -75,12 +75,12 @@ class DocumentPolicy extends BasePolicy
 
         // TCK-2909 — une pièce KYC de profil (CNI, RIB, NINEA) ne s'ouvre jamais par la branche du
         // porteur : depuis que le personnel de l'agence atteint le profil du bailleur, elle ouvrirait à
-        // l'agence ce que seul le titulaire (son téléverseur, ci-dessus) et le super-admin lisent.
-        if ($model->isProfilePiece()) {
-            return false;
-        }
-
+        // l'agence ce que seul le titulaire et le super-admin lisent. TCK-3325 (P273.08) — le bailleur titulaire
+        // lit la sienne, même téléversée par un autre.
         $documentable = $model->porteur();
+        if ($model->isProfilePiece()) {
+            return $documentable instanceof OwnerProfile && $this->estSonProfil($user, $model);
+        }
 
         return $documentable !== null && $this->reaches($user, $documentable, writing: false);
     }
@@ -502,9 +502,11 @@ class DocumentPolicy extends BasePolicy
         }
 
         if (! $user->agitEnConsole() && app(self::class)->readsTarget($user, $target)) {
-            // TCK-2909 — sur un profil, la branche du porteur n'ouvre pas les pièces KYC (`view`) : le
-            // titulaire les liste par la règle d'auteur, jamais le personnel.
-            return in_array($target::class, Document::PROFILE_TYPES, true)
+            // TCK-2909 — sur un profil, la branche du porteur n'ouvre pas les pièces KYC (`view`) au personnel.
+            // TCK-3325 — le bailleur titulaire liste toutes les siennes.
+            $titulaire = $target instanceof OwnerProfile && (int) $target->user_id === $user->id;
+
+            return ! $titulaire && in_array($target::class, Document::PROFILE_TYPES, true)
                 ? $query->where(fn (Builder $q) => $q->excludingProfilePieces()
                     ->orWhereIn('id', self::restreindreAuTeleverseur(Document::query(), $user)->select('id')))
                 : $query;
