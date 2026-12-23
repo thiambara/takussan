@@ -15,6 +15,7 @@ use App\Notifications\OwnerWeeklyDigestNotification;
 use App\Services\Notifications\NotificationRenderer;
 use App\Services\Notifications\PreferenceResolver;
 use App\Services\Pont\EtatDAccord;
+use App\Services\Pont\PersonneDuPont;
 use App\Services\Pont\RegistreDesCanaux;
 use App\Services\Pont\RoutageEntrant;
 use App\Services\Property\PrimaryPropertyContact;
@@ -50,6 +51,7 @@ final class ResumeDuLundi
         private readonly PreferenceResolver $preferences,
         private readonly RegistreDesCanaux $registre,
         private readonly NotificationRenderer $renderer,
+        private readonly PersonneDuPont $personnes,
     ) {}
 
     /** Le lundi 00:00 (heure de Dakar) de la semaine écoulée, à l'instant donné. */
@@ -211,6 +213,10 @@ final class ResumeDuLundi
         $code = NotificationCode::OwnerWeeklyDigest;
         $event = (string) $code->preferenceEvent();
         if (blank($user->phone) || ! $this->preferences->shouldSend($user, $event, PreferenceResolver::CHANNEL_WHATSAPP)) {
+            return null;
+        }
+        // TCK-3171 — un STOP reçu d'un autre de ses numéros vaut aussi ici : à l'e-mail.
+        if ($this->personnes->oppose($user)) {
             return null;
         }
         $telephone = (string) $user->phone;

@@ -8,6 +8,7 @@ use App\Services\Notifications\Sms\DeliveryAttemptUpdater;
 use App\Services\Notifications\Sms\SmsResult;
 use App\Services\Pont\AccuseEntrant;
 use App\Services\Pont\AccusesDuPont;
+use App\Services\Pont\PersonneDuPont;
 use App\Services\Pont\RelaisSortant;
 use App\Services\Pont\ResultatDEnvoi;
 use Illuminate\Support\Facades\Log;
@@ -30,6 +31,7 @@ final class SuiviDesSms
         private readonly AccusesDuPont $accuses,
         private readonly RelaisSortant $relais,
         private readonly Sms $canal,
+        private readonly PersonneDuPont $personnes,
     ) {}
 
     public static function reference(): string
@@ -43,7 +45,7 @@ final class SuiviDesSms
     }
 
     /**
-     * Avant le départ différé : l'opposition est relue, rien ne part vers un numéro opposé. Sans relais programmé sous
+     * Avant le départ différé : l'opposition est relue, rien ne part vers un numéro opposé ni un compte bloqué (TCK-3173). Sans relais programmé sous
      * cette référence (SMS déjà parti et job rejoué, message supprimé dans la nuit), rien ne part non plus.
      */
     public function peutPartir(string $reference): bool
@@ -54,7 +56,9 @@ final class SuiviDesSms
 
             return false;
         }
-        if ($this->relais->oppose((string) $programme->phone)) {
+        $personne = $programme->user;
+        // TCK-3183 — sans numéro : le compte a été effacé entre-temps.
+        if ($programme->phone === null || $this->relais->oppose($programme->phone) || ($personne !== null && (PersonneDuPont::coupee($personne) || $this->personnes->oppose($personne)))) {
             $programme->forceFill(['status' => MessageRelay::STATUS_NON_ENVOYE, 'provider_message_id' => null])->save();
 
             return false;

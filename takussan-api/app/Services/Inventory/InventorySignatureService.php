@@ -299,6 +299,7 @@ class InventorySignatureService
         $this->assertRoleNotAlreadySigned($inventory, $party);
 
         $signer = $this->partyAccount($inventory, $party);
+        self::assertSignatoryAvailable($signer);
         abort_code_if(
             $signer === null || ! is_string($signer->phone) || $signer->phone === '' || $signer->phone_verified_at === null,
             422,
@@ -385,6 +386,15 @@ class InventorySignatureService
     }
 
     /**
+     * TCK-3181 (P263.02) — un compte bloqué ne signe pas, sur l'appareil de l'agent non plus : ni code, ni signature. Le
+     * refus ne dit pas qu'il est bloqué ; l'état des lieux attend sa signature jusqu'au rétablissement.
+     */
+    private static function assertSignatoryAvailable(?User $signer): void
+    {
+        abort_code_if($signer !== null && ! $signer->canOpenSession(), 422, 'inventory_signature.signatory_unavailable');
+    }
+
+    /**
      * Vérifie ET consomme le code de la partie (`$role`). 422 sur `code` (absent, faux ou expiré), 423
      * sous verrou — y compris pour le faux qui le pose.
      *
@@ -393,6 +403,7 @@ class InventorySignatureService
     private function checkOnsiteCode(Inventory $inventory, ?string $code, string $role): array
     {
         $signer = $this->partyAccount($inventory, $role);
+        self::assertSignatoryAvailable($signer);
         abort_code_if(
             $signer === null,
             422,

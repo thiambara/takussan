@@ -95,7 +95,21 @@ class ActionLinkController extends Controller
         return $this->json(['data' => [
             'state' => ActionLink::ETAT_FAIT,
             'object' => $this->luApresLeGeste($acteur, $objet, $request),
+            'sign_in' => self::voieDeConnexion($acteur),
         ]]);
+    }
+
+    /**
+     * TCK-3177 — la voie que la page offre après le geste : `password` (créer son mot de passe, qui exige une adresse
+     * électronique), `phone` si la connexion par numéro est ouverte, sinon rien.
+     */
+    private static function voieDeConnexion(User $acteur): ?string
+    {
+        return match (true) {
+            (string) $acteur->email !== '' => 'password',
+            (bool) config('auth.phone_login.enabled') => 'phone',
+            default => null,
+        };
     }
 
     /**

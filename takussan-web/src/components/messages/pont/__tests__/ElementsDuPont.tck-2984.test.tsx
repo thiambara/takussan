@@ -40,12 +40,12 @@ const messageDuPersonnel = (): Message => ({
   updated_at: '2026-11-19T09:00:00Z',
   channel: 'app',
   relays: [{ user_id: 7, channel: 'whatsapp', form: 'text', status: 'remis', at: '2026-11-19T09:01:00Z' }],
-  action_link: { sent_at: '2026-11-19T09:01:00Z', opened_at: '2026-11-19T09:05:00Z', used_at: null, expires_at: '2026-11-20T09:01:00Z' },
+  action_links: [{ user_id: 7, status: 'remis', resendable: false, sent_at: '2026-11-19T09:01:00Z', opened_at: '2026-11-19T09:05:00Z', used_at: null, expires_at: '2026-11-20T09:01:00Z' }],
 } as Message);
 
-/** La même réponse, telle que l'API la rend au locataire : ni `channel`, ni `relays`, ni `action_link`. */
+/** La même réponse, telle que l'API la rend au locataire : ni `channel`, ni `relays`, ni `action_links`. */
 const pourLeLocataire = (m: Message): Message => {
-  const { channel: _c, relays: _r, action_link: _a, ...reste } = m;
+  const { channel: _c, relays: _r, action_links: _a, ...reste } = m;
   return reste as Message;
 };
 

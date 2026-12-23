@@ -2977,7 +2977,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Le pont écrit au numéro principal du compte, pas à celui qui a accepté ou qui a écrit, et le STOP de ce dernier ne l'arrête pas
 - Réf : P253.04
-- Statut : validé — un relais, un lien d'action et un code de signature partent au numéro de l'invitation acceptée ou, s'il est plus récent, à celui du dernier message reçu de la personne, jamais d'office au numéro principal ; un numéro principal remplacé après l'accord n'hérite pas de l'accord : la personne redevient à inviter ; un STOP reçu d'un de ses numéros arrête le pont pour toute la personne (tous ses numéros), jusqu'à un START ou un nouvel accord ; tests : second numéro, numéro remplacé, STOP depuis le second numéro (ADR-0132, amendement du 2026-12-23)
+- Statut : fait · TCK-3171
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Jobs/RelayerMessageAuPont.php:81-97`, `takussan-api/app/Services/Pont/LiensDAction.php:169-175`, `takussan-api/app/Services/Pont/JointsParLePont.php`
 - Constat :
@@ -2989,10 +2989,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : tenir pour joint un couple (compte, numéro) : envoyer au numéro de l'invitation acceptée ou du dernier message reçu, et n'écrire à un autre qu'après son accord. Tests : second numéro, numéro remplacé, STOP depuis le second numéro.
 - Mesure (2026-12-23, a3731bba4, mesureur) : relu `RelayerMessageAuPont::handle` et `LiensDAction::emettreEtRelayer` (tous deux sur `users.phone`), inchangés ; test temporaire (retiré, charge 2,72 / 4,77 / 6,51 sur 8 cœurs) sur `SceneDuPont` et `FauxCanal` : la personne écrit depuis son second numéro vérifié → `joint`, la réponse part au numéro principal ; STOP depuis le second → seul le second est opposé, le message suivant part encore au principal ; numéro principal remplacé en base après l'accord → le relais et le lien d'action (qui était seulement lu) partent au nouveau numéro, sans accord → le constat tient. Classement : V3, le correctif décide à quel numéro partent les messages et les liens d'une personne ; ADR-0132 tient l'accord par numéro mais ne dit ni lequel des deux numéros prendre, ni s'il faut réinviter après un remplacement, et le lien de signature envoie son code à ce même numéro.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V3 : à quel numéro écrire, et que faire d'un numéro qui n'a pas accepté ».
+- Mesure (2026-12-23, 0bee5ff06, implementeur) : rejoué avant correctif par `NumeroDeLaPersonneTest` (faux canal, vrai webhook générique) : réponse et lien au principal alors que la personne écrit du second numéro, relais au numéro neuf sans accord, STOP du second numéro sans effet → 6 rouges sur 7 ; `PersonneDuPont` donne le numéro et l'opposition de la personne au relais, au lien, à l'invitation et à l'écran → 7 verts, avec les onze classes du pont et le résumé du lundi ; ablations : numéro principal remis 3 rouges, opposition retirée 2, état joint sans numéro 1.
 
 ### Un compte bloqué continue d'écrire dans le fil par WhatsApp et d'y recevoir les messages de l'agence
 - Réf : P253.05
-- Statut : validé — un compte bloqué est coupé du pont dans les deux sens jusqu'à son rétablissement : son message entrant n'entre ni dans un fil ni en prospect, et ne laisse qu'une trace sans le texte ; aucun relais, SMS du pont ni lien d'action ne part vers lui ; STOP et START restent lus ; rétabli, les trois reprennent sans rejouer ce qui a été écarté ; test : compte bloqué, compte rétabli et témoin actif (ADR-0132, amendement du 2026-12-23)
+- Statut : fait · TCK-3173
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Pont/RoutageEntrant.php:36-52`, `takussan-api/app/Jobs/RelayerMessageAuPont.php:55-64`, `takussan-api/app/Services/Messaging/ConversationAccess.php`
 - Constat :
@@ -3005,6 +3006,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Mesure (2026-12-23, a3731bba4, mesureur) : relu `RoutageEntrant::compte`, `RelayerMessageAuPont::handle` et `ConversationAccess` (aucun ne lit `users.status`), inchangés ; test temporaire (retiré, charge 2,72 / 4,77 / 6,51 sur 8 cœurs) sur `SceneDuPont` et `FauxCanal`, avec un témoin sur le même compte actif : actif → message écrit dans le fil, message de l'agent relayé, lien de visite émis ; bloqué → message encore écrit dans le fil, message de l'agent encore relayé, mais aucun lien de visite émis → le constat tient pour l'entrée et le relais ; pour les liens, l'émission est déjà arrêtée sur la confirmation d'une visite, les deux autres gestes n'ont pas été essayés. Classement : V7, la piste laisse ouvert le sort du message entrant (prospect ou rien), qu'aucune spec n'écrit ; l'arrêt du relais seul suivrait la règle de TCK-1350, mais l'entrée ne se scinde pas ici.
 - Mesure (2026-12-23, e7c7be552, humain) : reclassement par la session, le porteur garde les droits d'accès (2026-12-23) : le correctif décide de l'accès d'un compte bloqué à un fil. Classement : V2 ; statut précédent : « retenu · à valider — V7 : ce que devient le message d'un compte bloqué, prospect ou rien ».
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V2 : ce qu'un compte bloqué peut encore écrire et recevoir par WhatsApp ».
+- Mesure (2026-12-23, 0bee5ff06, implementeur) : rejoué avant correctif par `CompteBloqueAuPontTest` (témoin actif, même compte bloqué puis rétabli) : message du compte bloqué écrit dans le fil, relais, SMS retenu et lien d'un prestataire encore partis, accord encore pris ; STOP et START déjà lus → 5 rouges sur 6 ; `PersonneDuPont::coupee` lu à l'entrée, à l'accord, au relais, au SMS retenu et au lien → 7 verts ; ablation de chaque garde : 1, 1, 2, 1 et 1 rouge.
 
 ### Retirée du fil avant d'accepter, la personne reçoit quand même les messages en attente
 - Réf : P253.06
@@ -3039,7 +3041,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Un lien d'action qui n'arrive pas reste « Lien envoyé » pour l'agence, ne se replie pas sur le SMS, et a déjà tué le lien précédent
 - Réf : P253.08
-- Statut : validé — l'écran de l'agence dit le statut réel du lien d'action, échec compris, et lui laisse le renvoyer ; l'ancien lien n'est révoqué qu'une fois le nouveau accepté par le canal, si bien qu'un envoi en échec le laisse vivant ; aucun renvoi ni repli automatique ; tests : échec immédiat, échec tardif, opposition, envoi réussi qui révoque l'ancien (ADR-0132, amendement du 2026-12-23)
+- Statut : fait · TCK-3175
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Pont/AccusesDuPont.php:56`, `takussan-api/app/Services/Pont/LiensDAction.php:71-79,169-199`, `takussan-api/app/Http/Resources/MessageResource.php`, `takussan-web/src/components/messages/pont/ElementsDuPont.tsx:96-124`
 - Constat :
@@ -3052,6 +3054,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Mesure (2026-12-23, a3731bba4, mesureur) : relu `AccusesDuPont::appliquer` (repli réservé à `purpose = message`), `LiensDAction::emettre`, `MessageResource` et `TraceDuLien`, inchangés ; test temporaire (retiré, charge 2,72 / 4,77 / 6,51 sur 8 cœurs) sur `SceneDuPont` et `FauxCanal` : lien parti puis accusé `failed` → relais `echec`, aucun second envoi, `sent_at` toujours rendu ; premier lien bien envoyé, second envoi en échec ambigu → premier révoqué (410 `action_link.revoked`), second au relais `echec` et `sent_at` nul ; test temporaire du front (retiré, charge 3,04 / 4,46 / 6,28 sur 8 cœurs) : une trace sans `sent_at` ne rend rien → le constat tient. Classement : V7, la piste ajoute à l'écran un état et un texte neufs, et une réémission automatique après échec tardif qu'ADR-0132 n'écrit pas ; garder l'ancien lien vivant tant que le nouveau n'est pas parti touche aussi la règle d'un seul lien vivant.
 - Mesure (2026-12-23, e7c7be552, humain) : reclassement par la session, le porteur garde les droits d'accès (2026-12-23) : le correctif change la règle d'un seul lien d'action vivant. Classement : V2 ; statut précédent : « retenu · à valider — V7 : un état de lien non parti neuf à l'écran, et le renvoi d'un lien échoué ».
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V2 : quand un lien qui agit sans connexion est révoqué ou réémis ».
+- Mesure (2026-12-23, 0bee5ff06, implementeur) : rejoué avant correctif par `EchecEtRenvoiDuLienTest` (vrai webhook d'accusé, faux canal) : après un échec tardif l'agence ne lit aucun statut, un second envoi en échec tue le premier lien, aucune route de renvoi → 8 rouges sur 8 ; révocation à l'envoi accepté, `action_links` par destinataire, `POST …/pont/liens` et « Renvoyer le lien » → 8 verts, et 8 verts à l'écran (`TraceDuLien.tck-3175`) ; ablations : révocation sans accord du canal 2 rouges, sans révocation 2, renvoi sans condition 1, « envoyé » malgré l'échec 1. En passant : l'événement de visite n'étant pas une carte chez l'agent, sa trace n'y était jamais affichée ; elle l'est.
 
 ### Un message secouru par SMS reste « envoyé » pour toujours, même refusé par l'opérateur ou retenu pour la nuit
 - Réf : P253.09
@@ -3103,7 +3106,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Petites améliorations
 - Réf : P253.12
-- Statut : validé — le reste de TCK-3113 : après le geste d'un lien, « Créer mon mot de passe » ne s'offre qu'à un compte qui a une adresse électronique ; les autres se voient offrir la connexion par numéro si `phone_login` est ouvert, et rien sinon ; test : les trois cas
+- Statut : fait · TCK-3177
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Pont/Canaux/WhatsappCloud.php:74,412`, `takussan-api/app/Services/Pont/GestesParLien.php:253-264`, `takussan-api/app/Services/Notifications/Whatsapp/CloudApiWhatsappDriver.php:160`, `takussan-web/src/components/lien-d-action/PageDuLienDAction.tsx:334`, `takussan-api/app/Jobs/NotifyNewMessageJob.php`
 - Constat :
@@ -3119,6 +3122,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Mesure (2026-12-23, 0873f6f2c, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; trois points sur cinq ; la sortie d'un compte sans e-mail touche à la connexion et reste au porteur.
 - Mesure (2026-12-23, abc2b15c3, implementeur) : avant correctif : message daté de deux jours → fenêtre ouverte, projection d'une intervention sans `scheduled_at`, bouton « Accepter les message » envoyé à un destinataire en anglais (4 rouges) → `FenetreEtRetentionDuPontTest`, `ChargeDuGabaritTest`, `LienDActionTest` (26 verts) et `CreneauDeLIntervention.test.tsx` (3 verts) ; sept ablations, un rouge chacune ; au passage, un créneau passé que la page renvoyait aurait été refusé (`after:now`) : elle accepte sans lui.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « fait · TCK-3113 — reste : la sortie « Créer mon mot de passe » d'un compte sans e-mail (V2, au porteur), et la phrase d'ADR-0132 sur les canaux mobiles, corrigée par la session ».
+- Mesure (2026-12-23, 0bee5ff06, implementeur) : reste de TCK-3113 : la réponse du geste ne disait rien de la connexion possible, et la page offrait « Créer mon mot de passe » à tous → 3 rouges sur 3 côté API, 2 côté page ; `sign_in` (`password`, `phone` ou `null`) → `LienDActionTest` 21 verts, page 17 verts ; ablations : `password` pour tous 2 rouges, `phone` sans lire `phone_login` 1.
 
 ## Angle 254 — Console `/super-admin` refondue et impersonation
 
@@ -4370,7 +4374,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Un prestataire bloqué accepte une intervention par son lien, et reçoit l'adresse, le téléphone et le code d'accès du locataire
 - Réf : P263.01
-- Statut : validé — tout lien d'action d'un compte qui ne peut pas ouvrir de session (`User::canOpenSession()`) rend le 410 d'un lien révoqué, à la lecture, au geste et à la demande de code, sans rien écrire ni montrer ; le lien n'est pas révoqué : il resert si le compte est rétabli avant son échéance ; test : compte bloqué × chaque geste du registre, puis rétabli (ADR-0132, amendement du 2026-12-23)
+- Statut : fait · TCK-3179
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/ActionLinkController.php:53-99`, `takussan-api/app/Services/Pont/GestesParLien.php:121-130,159-185`, `takussan-api/app/Services/Lecture/InterventionsLisibles.php:110-115`
 - Constat :
@@ -4386,10 +4390,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : refuser au point commun du lien (`show`, `act`, `sendCode`) quand le compte ne peut pas ouvrir de session (`User::canOpenSession()`), avec le 410 d'un lien révoqué. Révoquer aussi les liens vivants au blocage reste possible, mais une réactivation ne les rendrait pas. Test : compte bloqué × chaque geste du registre → 410, rien d'écrit ; compte rétabli → le geste passe.
 - Mesure (2026-12-23, 04e095102, mesureur) : relu `ActionLinkController`, `GestesParLien` et `AccountTokenRevoker` (aucun ne lit `users.status` ni ne révoque le lien) ; test temporaire (retiré, base de test, charge 4 à 5 sur 8 cœurs), compte bloqué par `POST /api/admin/users/{id}/block` et témoin actif → bloqué comme actif : lecture 200, acceptation 200, `accepted_at` posé, et la réponse porte la rue, le téléphone du demandeur et « Code portail 4521 » ; `revoked_at` du lien reste nul. Le défaut ne vaut pas pour tout le registre : sur `property_visit.confirm`, le bailleur bloqué lit la page (200) mais son geste est refusé (403, `visit.staff_only`), parce que `PropertyVisitPolicy` lit `joignable`. Le constat tient pour l'intervention. Classement : V2, refuser le lien décide de l'accès d'un compte bloqué, que le porteur s'est réservé (P253.05, 2026-12-23) ; ADR-0132 § 5 ne parle pas de ce cas.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V2 : ce qu'un compte bloqué peut encore faire par un lien d'action ».
+- Mesure (2026-12-23, 0bee5ff06, implementeur) : rejoué avant correctif par `LienDUnCompteBloqueTest` (chaque geste du registre, compte `blocked` puis `deleted`) : lecture, geste et demande de code en 200 → 4 rouges sur 4 ; `LiensDAction::lienVivant` lit `canOpenSession` → 410 `action_link.revoked` partout, objet et lien inchangés, geste accepté une fois le compte rétabli → 4 verts ; ablation : garde retirée 4 rouges.
 
 ### Un locataire ou un bailleur bloqué signe encore un état des lieux par son lien, code SMS compris
 - Réf : P263.02
-- Statut : validé — la garde de P263.01, posée avant l'envoi du code : aucun SMS, aucune signature ; pour la voie sur place aussi, l'agent lit « Cette personne ne peut pas signer pour le moment. », sans que le blocage soit nommé, et l'état des lieux attend sa signature jusqu'au rétablissement ; test : locataire et bailleur bloqués, par le lien et sur place
+- Statut : fait · TCK-3181
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/ActionLinkController.php:71-150`, `takussan-api/app/Services/Pont/GestesParLien.php:188-237`, `takussan-api/app/Services/Inventory/InventorySignatureService.php:429-443`, `takussan-api/app/Services/Lease/LandlordSignatory.php:37`
 - Constat :
@@ -4404,6 +4409,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : la même garde que P263.01, posée avant l'envoi du code. Test : compte bloqué, `code` et signature → 410, aucun SMS, inventaire inchangé.
 - Mesure (2026-12-23, 04e095102, mesureur) : relu `canSignAs`, `LandlordSignatory::allows` et `sendCode` ; test temporaire (retiré, base de test, charge 4 à 5 sur 8 cœurs), compte bloqué par `POST /api/admin/users/{id}/block` et témoin actif avant toute demande de code, bien d'un particulier → locataire comme bailleur : code 200, signature 200, `tenant_signed` ou `owner_signed` vrai, comme les témoins. Le point « à vérifier » l'est pour l'envoi du code au locataire sur place, bien d'agence : `POST …/sign/onsite-code` rend 202 dans les deux cas, mais un SMS part pour le compte actif et aucun pour le bloqué ; l'agent n'est pas averti. Fermer le lien laisserait donc le locataire bloqué sans code par ces deux voies. Le constat tient. Classement : V2, même décision que P263.01, avec en plus le sort d'un état des lieux dont une partie est bloquée, qu'aucun texte n'écrit.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V2 : la signature par lien d'un compte bloqué, et la voie qui lui resterait ».
+- Mesure (2026-12-23, 0bee5ff06, implementeur) : rejoué avant correctif par `InventoryPartieBloqueeTest`, locataire et bailleur : sur place, le code d'une partie bloquée répond 202 → 2 rouges ; par le lien, déjà fermé par TCK-3179 (2 verts, 2 rouges si l'on retire sa garde) → 422 `inventory_signature.signatory_unavailable` au code et à la signature, code non consommé, signature acceptée une fois le compte rétabli → 4 verts, avec les deux classes de la voie sur place ; ablations : 2 rouges pour chaque garde.
 
 ### Le résumé du lundi, l'invitation au pont et le rappel d'invitation partent encore vers un compte bloqué
 - Réf : P263.03
@@ -4458,7 +4464,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### L'effacement d'un compte laisse son numéro dans les relais du pont et les liens d'action, jusqu'à 90 jours
 - Réf : P263.06
-- Statut : validé — l'effacement d'un compte vide aussitôt son numéro dans `message_relays` et `action_links`, sans toucher `updated_at` des relais, et révoque ses liens d'action ; test : aucune ligne des deux tables ne porte le numéro, le relais d'un autre compte garde le sien (ADR-0132, amendement du 2026-12-23)
+- Statut : fait · TCK-3183
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Account/AccountDeletionService.php:465-483`, `takussan-api/app/Console/Commands/EffacerLesNumerosDuPont.php:25-45`
 - Constat :
@@ -4469,6 +4475,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : vider ces deux colonnes dans `anonymize()`, par `user_id`, sans toucher `updated_at` des relais (voir P253.02). Test : après effacement, aucune ligne des deux tables ne porte le numéro ; le relais d'un autre compte garde le sien.
 - Mesure (2026-12-23, 04e095102, mesureur) : relu `anonymize()` (aucune lecture de `message_relays` ni d'`action_links`) et `EffacerLesNumerosDuPont` ; test temporaire (retiré, base de test, charge 4 à 5 sur 8 cœurs), relais et lien au nom du bailleur, puis `anonymize()` → `users.phone` nul, le numéro et le `user_id` restent dans les deux tables, et le lien n'est pas révoqué ; `pont:effacer-numeros` les garde à J+89 et les a vidés à J+98. Pour un lien, le délai court depuis son expiration : le numéro peut donc rester 97 jours après l'émission, et non 90. Le constat tient. Classement : V3, effacer à l'effacement du compte change la conservation d'une donnée personnelle, qu'ADR-0132 fixe à 90 jours sans exception.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V3 : le numéro d'un compte effacé, gardé par les relais et les liens d'action ».
+- Mesure (2026-12-23, 0bee5ff06, implementeur) : rejoué avant correctif par `AccountDeletionExecuteTest` : après `executeDeletion`, quatre lignes des deux tables portent encore le numéro, et un SMS retenu pour la nuit peut encore partir → 2 rouges ; `anonymize()` vide les deux colonnes sans toucher `updated_at`, révoque les liens vivants, et un relais sans numéro ne part plus → 2 verts, avec toute la classe et `RelaisParSmsTest` ; ablations : quatre, un rouge chacune.
 
 ### Petites améliorations : trace du résumé et lien d'export
 - Réf : P263.07

@@ -390,6 +390,7 @@ return [
         'tenant_without_phone' => 'The tenant has no account with a verified phone number: they sign from their account.',
         // TCK-2913 (ADR-0098, amendement A) — le code du bailleur part au numéro vérifié de son compte.
         'landlord_without_phone' => 'The landlord has no account with a verified phone number: they sign from their account, or you sign on their behalf.',
+        'signatory_unavailable' => 'This person cannot sign at the moment.',
     ],
     'invitation' => [
         'already_member' => 'This account is already a member of the agency with this profile: the invitation has nothing to add.',
@@ -1148,6 +1149,10 @@ return [
         'invitation_refused' => 'The invitation could not be sent. Please try again.',
         'invitation_uncertain' => "We don't know whether the invitation was sent. Wait a few minutes before sending it again.",
         'invitation_unavailable' => 'WhatsApp invitations are not available yet.',
+        'unreachable' => 'This person cannot be reached at the moment.',
+        'link_not_resendable' => 'This link no longer needs to be sent again: it arrived, or the action is no longer expected.',
+        'link_not_sent' => 'The link could not be sent. Please try again.',
+        'link_uncertain' => "We don't know whether the link was sent. Wait a few minutes before sending it again.",
     ],
     // TCK-2982 (ADR-0132 § 5) — le lien d'action signé.
     'action_link' => [

@@ -3661,7 +3661,17 @@
       "lien": {
         "envoye": "Lien envoyé à {heure}",
         "ouvert": "ouvert à {heure}",
-        "fait": "fait à {heure}"
+        "fait": "fait à {heure}",
+        "titre": "Lien d'action",
+        "renvoyer": "Renvoyer le lien",
+        "refus": {
+          "not_participant": "Cette personne ne participe plus à ce fil.",
+          "unreachable": "Cette personne ne peut pas être jointe pour le moment.",
+          "opted_out": "Cette personne a coupé WhatsApp : elle ne peut pas être jointe ainsi.",
+          "link_not_resendable": "Ce lien n'est plus à renvoyer : il est arrivé, ou le geste n'est plus attendu.",
+          "link_uncertain": "Nous ne savons pas si le lien est parti. Attendez quelques minutes avant de le renvoyer.",
+          "inconnu": "Le lien n'a pas pu partir. Réessayez."
+        }
       },
       "fenetre": {
         "ouverte": "{nom} lit sur WhatsApp, fenêtre ouverte jusqu'à {jusqua}.",
@@ -26409,6 +26419,8 @@
         "compteTitre": "Tout au même endroit",
         "compteTexte": "Un compte Takussan garde vos rendez-vous et vos échanges avec les agences. Créez votre mot de passe en une minute.",
         "compteBouton": "Créer mon mot de passe",
+        "numeroTexte": "Un compte Takussan garde vos rendez-vous et vos échanges avec les agences. Connectez-vous avec votre numéro, sans mot de passe.",
+        "numeroBouton": "Me connecter avec mon numéro",
         "pied": "Ce lien a servi : il ne permet plus aucun geste. Pour tout le reste, répondez à l’agence dans votre conversation WhatsApp."
       },
       "mort": {
