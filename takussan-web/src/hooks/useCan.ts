@@ -59,7 +59,8 @@ export const meCapabilityKeys = {
  *
  * `staleTime` de 5 minutes : les capacités ne changent qu'à une réaffectation
  * de rôle ou à une édition de rôle, et les mutations correspondantes
- * invalident `['me','capabilities']` (cf. `agency-roles.ts`).
+ * invalident `['me','capabilities']` (cf. `agency-roles.ts`). Faites dans un autre navigateur, elles ne
+ * s'apprennent que par un refus : tout geste en 403 invalide aussi cette clé (`query-client.ts`, TCK-3168).
  */
 export function useMyCapabilities(agencyId?: number, enabled = true) {
   return useApiQuery<ApiResponse<MeCapabilities>>(
