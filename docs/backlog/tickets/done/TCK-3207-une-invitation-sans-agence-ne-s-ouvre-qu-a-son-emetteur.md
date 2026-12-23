@@ -3,7 +3,7 @@ id: TCK-3207
 title: "Une invitation sans agence ne s'ouvre qu'à la plateforme et à son émetteur"
 status: done
 phase: P1
-family: security
+family: bug
 estimate: S
 wave: null
 created: 2026-12-23

@@ -3,7 +3,7 @@ id: TCK-3205
 title: "Le client facturé voit et paie ses factures ; lui seul ouvre ce paiement"
 status: done
 phase: P1
-family: feature
+family: evolution
 estimate: M
 wave: null
 created: 2026-12-23

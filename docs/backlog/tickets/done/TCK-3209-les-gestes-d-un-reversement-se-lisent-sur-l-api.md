@@ -3,7 +3,7 @@ id: TCK-3209
 title: "Les gestes d'un reversement se lisent sur l'API et exigent tous `payouts.create`"
 status: done
 phase: P1
-family: payments
+family: full
 estimate: M
 wave: null
 created: 2026-12-23
