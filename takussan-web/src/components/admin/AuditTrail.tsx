@@ -41,7 +41,7 @@ import {
   type AuditLogFilters,
   type ActivityLogEntry,
 } from '@/lib/queries/audit-logs';
-import { origineApi } from '@/lib/config-publique';
+import { appelDirect } from '@/lib/appel-direct';
 import { jourDeLApiOuRien } from '@/lib/jour-de-l-api';
 
 /**
@@ -265,10 +265,10 @@ export function AuditTrail() {
         search: search || undefined,
       };
 
-      const url = buildExportUrl(origineApi(), format, exportFilters);
+      const { url, autorisation } = appelDirect(buildExportUrl('', format, exportFilters), token);
 
       const res = await fetch(url, {
-        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+        headers: { ...autorisation, Accept: 'application/json' },
       });
 
       if (res.status === 202) {

@@ -70,6 +70,24 @@ class DocumentShareLinkDownloadTest extends ApiTestCase
         RemoteDiskFake::install('r2-private');
     }
 
+    /**
+     * TCK-3186 (P264.06) — `HEAD` ne reçoit pas le fichier : il ne prend pas de place. Un client qui sonde avant de
+     * télécharger épuisait un lien à une place. Le plafond atteint, `HEAD` et `GET` rendent le même 410.
+     */
+    public function test_un_head_ne_prend_pas_de_place(): void
+    {
+        $link = $this->link(['max_downloads' => 1]);
+        $url = "/api/share/{$link->token}/download";
+
+        $this->call('HEAD', $url)->assertOk();
+        $this->assertSame(0, $link->refresh()->downloads_count);
+        $this->assertNull($link->last_accessed_at);
+
+        $this->get($url)->assertOk();
+        $this->assertSame(1, $link->refresh()->downloads_count);
+        $this->call('HEAD', $url)->assertStatus(410);
+    }
+
     // ─── Cas nominal ─────────────────────────────────────────────
 
     public function test_a_valid_link_streams_the_file_and_counts_the_download(): void

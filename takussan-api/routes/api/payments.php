@@ -20,7 +20,10 @@ Route::middleware('auth:sanctum')->group(function () {
         ->where(['paymentType' => 'booking-payments|lease-payments|invoices', 'paymentId' => '[0-9]{1,18}'])
         ->name('payments.gateway.initiate');
 
-    Route::get('{paymentType}/{paymentId}/verify', [PaymentGatewayController::class, 'verify'])
+    // TCK-3180 (P264.01, P264.05) — en `POST` : la vérification interroge le fournisseur et peut solder la ligne.
+    // En `GET`, elle passait la lecture seule d'une impersonation (ADR-0055 § 3).
+    Route::post('{paymentType}/{paymentId}/verify', [PaymentGatewayController::class, 'verify'])
+        ->middleware('throttle:payment-verify')
         ->where(['paymentType' => 'booking-payments|lease-payments|invoices', 'paymentId' => '[0-9]{1,18}'])
         ->name('payments.gateway.verify');
 

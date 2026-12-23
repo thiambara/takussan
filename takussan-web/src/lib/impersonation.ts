@@ -28,6 +28,8 @@ export type ImpersonationCourante = {
   impersonator: { id: number | null; name: string | null };
   target: { id: number | null; name: string | null };
   expires_at: string;
+  /** Secondes restantes au moment de la réponse, comptées par le serveur. */
+  remaining_seconds: number;
   read_only: true;
 };
 
@@ -37,6 +39,17 @@ export function relaisImpersonationActif(): boolean {
   return document.cookie
     .split(';')
     .some((morceau) => morceau.trim().startsWith(`${IMPERSONATION_MARKER_COOKIE}=`));
+}
+
+/**
+ * TCK-3176 (P254.04, ADR-0055, amendement du 2026-12-23) — cet appel du navigateur passe-t-il par le
+ * relais ? Pendant une session, oui, **même quand la page tient un jeton** : un onglet chargé avant la
+ * session garde celui de l'opérateur en mémoire, et lirait ou écrirait en son nom sous la bannière
+ * « lecture seule ». Seule la console (`/super-admin`) garde le jeton de l'opérateur : c'est son espace.
+ */
+export function passeParLeRelais(jeton: string | null | undefined): boolean {
+  if (!relaisImpersonationActif()) return false;
+  return !jeton || !/^\/super-admin(\/|$)/.test(window.location.pathname);
 }
 
 /** Le chemin du relais pour un chemin d'API (`/api/…`), ou `null` s'il n'en est pas un. */
