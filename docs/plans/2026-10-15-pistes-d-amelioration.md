@@ -4740,7 +4740,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Une demande de contact en cours pendant la reprise reste dans l'espace des mandats
 - Réf : P265.08
-- Statut : retenu · autonome
+- Statut : fait · TCK-3239 — reste : la demande de visite choisit son agent avant le verrou du bien (`PublicPropertyController::visitRequest`) : reprise au même instant, elle peut garder l'agent de l'espace des mandats
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Lead/ContactLeadService.php:163-181`, `takussan-api/app/Services/Radar/RadarMandateTakeBack.php:130-135`
 - Constat :
@@ -4752,6 +4752,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lu ; l'entrelacement est simulé.
 - Piste : relire l'agence et le contact sous un verrou partagé du bien au moment d'écrire la demande. Test : l'entrelacement mesuré → demande dans l'espace de l'annonceur.
 - Mesure (2026-12-23, 550d100e1, mesureur) : relu `forProperty()`, `recordClick()` et `takeBack()` : le bien lu en début de requête sert à l'écriture, sans verrou ni relecture ; test temporaire (retiré, base de test, charge 5 à 7 sur 8 cœurs), entrelacement simulé dans un seul processus (bien lu, reprise confirmée, puis écriture depuis le bien lu) : la demande et le clic portent l'agence des mandats et son gérant pour destinataire, alors que le bien est dans l'espace de l'annonceur → le constat tient, `recordClick()` compris, que l'entrée donnait pour lu. Non mesuré : deux processus réels, et la demande de visite. Classement : A1, ADR-0079 (amendement, § 3) écrit que les demandes et les clics suivent le bien, avec l'annonceur pour destinataire ; correctif : dans une transaction, relire le bien sous verrou partagé, en tirer agence, destinataire et destinataires de l'avis, puis écrire, avec le refus 409 `lead.contact_unavailable` existant si personne ne lit, et notifier après le commit.
+- Mesure (2026-12-23, c02c1a316, implementeur) : avant correctif, bien lu, reprise confirmée, puis écriture depuis le bien lu : la demande et le clic portent l'espace des mandats et son gérant (3 tests rouges) → `forProperty()` et `recordClick()` relisent le bien sous verrou partagé dans leur transaction : espace et titulaire de l'annonceur, lui seul prévenu, 409 `lead.contact_unavailable` si personne ne lirait la demande. `RadarMandateLeadRaceTest` : 3 verts, 1 rouge par ablation du verrou ; `PropertyContactLeadTest`, `PropertyContactClickTest` et `PropertyPrimaryContactTest` verts. Demande de visite, lue : `demander()` verrouille le bien, mais l'agent est choisi avant, par le contrôleur. Entrelacement simulé dans un seul processus.
 
 ### Petites améliorations
 - Réf : P265.09

@@ -1,7 +1,7 @@
 ---
 id: TCK-3239
 title: "La demande de contact relit le bien sous verrou : elle suit un bien repris au même instant"
-status: todo
+status: done
 phase: P2
 family: bug
 estimate: S
@@ -41,13 +41,13 @@ Réf : **P265.08** du fichier de pistes. Règle déjà écrite : ADR-0079, amend
 
 ## Delta à produire
 
-- [ ] `ContactLeadService::forProperty()` et `recordClick()` relisent le bien sous verrou partagé avant d'écrire.
+- [x] `ContactLeadService::forProperty()` et `recordClick()` relisent le bien sous verrou partagé avant d'écrire.
 
 ## Critères d'acceptation
 
-- [ ] AC1 — Bien lu, reprise confirmée, puis demande : elle porte l'espace de l'annonceur, et lui seul en est prévenu.
-- [ ] AC2 — De même pour un clic.
-- [ ] AC3 — Plus personne pour lire la demande après la relecture : 409, rien d'écrit.
+- [x] AC1 — Bien lu, reprise confirmée, puis demande : elle porte l'espace de l'annonceur, et lui seul en est prévenu.
+- [x] AC2 — De même pour un clic.
+- [x] AC3 — Plus personne pour lire la demande après la relecture : 409, rien d'écrit.
 
 ## Hors périmètre
 
@@ -55,4 +55,6 @@ Réf : **P265.08** du fichier de pistes. Règle déjà écrite : ADR-0079, amend
 
 ## Notes d'implémentation
 
-_(à remplir par implementing-specs)_
+- Les trois tests étaient rouges avant le correctif. Ablation du seul verrou partagé : AC1 rougit (aucun `for share`). Deux
+  processus réels n'ont pas été joués.
+- La relecture garde un bien supprimé entre-temps (`withTrashed`) : la demande s'écrit comme avant ce ticket.
