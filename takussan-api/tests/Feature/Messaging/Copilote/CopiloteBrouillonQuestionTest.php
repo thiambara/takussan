@@ -153,6 +153,19 @@ final class CopiloteBrouillonQuestionTest extends TestCase
         $this->assertSame($question, $this->etatDuCopilote($this->auteur)->assertOk()->json('data.sortes.question.proposition.question'));
     }
 
+    /** TCK-3217 (P261.11) — le lien collé dans la question part masqué ; le prompt du brouillon défend de recopier la marque. */
+    public function test_le_lien_de_la_question_n_atteint_pas_le_modele(): void
+    {
+        $this->ecrireUnMessage('Bonjour', $this->locataire);
+
+        $this->demander('question', ['question' => 'A-t-il ouvert https://exemple.test/partage/abc?jeton=s3cret ?'])->assertStatus(202);
+        $this->assertStringContainsString('A-t-il ouvert [LIEN] ?', $this->entreesRecues[0]);
+        $this->assertStringNotContainsString('s3cret', $this->entreesRecues[0]);
+
+        $this->demander('brouillon', [])->assertStatus(202);
+        $this->assertSame(2, (int) AiCall::query()->where('usage_key', 'fil.brouillon')->sole()->prompt_version);
+    }
+
     /** TCK-3165 (P261.11) — une seconde question ne se perd plus en silence ; un second brouillon attend le premier. */
     public function test_une_question_pendant_une_autre_est_refusee_sans_second_job(): void
     {
