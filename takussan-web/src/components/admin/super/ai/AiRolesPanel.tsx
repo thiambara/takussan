@@ -18,7 +18,7 @@ import type { AdminAiRolesResponse, AiModelLink, AiProvider, AiRoleRow } from '@
 import { AiChainDialog } from './AiChainDialog';
 import { DerniereEvaluationComplete, LancerLEvaluationComplete } from './AiEvaluationSuitePanel';
 import { chaineSansFournisseurPret, rolesEnIncoherence } from './incoherences';
-import { useTelephoneIa } from './pieces';
+import { MarqueSansTarif, useEtatDuFournisseur, useTelephoneIa } from './pieces';
 
 const GESTE_DE_REGLAGE = 'platform.ai.manage' as const;
 
@@ -49,6 +49,7 @@ const rangDu = (role: string) => {
 export function AiRolesPanel() {
   const t = useTranslations('superAdmin.ia.roles');
   const tNoms = useTranslations('superAdmin.pages.ai.roles.names');
+  const etatDu = useEtatDuFournisseur();
   const queryClient = useQueryClient();
   const telephone = useTelephoneIa();
   const lecteur = usePeutAgir('platform.ai.view');
@@ -90,8 +91,8 @@ export function AiRolesPanel() {
           <span className="flex flex-col">
             <span className="break-all">{row.chain[0].model}</span>
             {row.chain.length > 1 ? (
-              <span className="text-detail text-muted-foreground" title={chaineLue(row.chain.slice(1))}>
-                {t('repli', { count: row.chain.length - 1 })}
+              <span className="text-detail whitespace-normal text-muted-foreground" title={chaineLue(row.chain.slice(1))}>
+                {row.role === 'embedding' ? t('premierSeul') : t('repli', { count: row.chain.length - 1 })}
               </span>
             ) : null}
           </span>
@@ -103,14 +104,18 @@ export function AiRolesPanel() {
       id: 'etat',
       header: t('colonnes.etat'),
       className: 'w-[12.5rem]',
-      cell: (row) =>
-        row.chain.length === 0 ? (
-          <StatusBadge label={t('etatAucun')} tone="neutral" />
-        ) : chaineSansFournisseurPret(row.chain, fournisseurs) ? (
-          <StatusBadge label={t('etatSansCle')} tone="attention" />
-        ) : (
-          <StatusBadge label={t('etatPret')} tone="success" />
-        ),
+      cell: (row) => (
+        <>
+          {row.chain.length === 0 ? (
+            <StatusBadge label={t('etatAucun')} tone="neutral" />
+          ) : chaineSansFournisseurPret(row.chain, fournisseurs) ? (
+            <StatusBadge label={etatDu(fournisseurs.find((f) => f.key === row.chain[0].provider))} tone="attention" />
+          ) : (
+            <StatusBadge label={t('etatPret')} tone="success" />
+          )}
+          <MarqueSansTarif modeles={row.unpriced} />
+        </>
+      ),
     },
     ...(telephone
       ? []

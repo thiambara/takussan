@@ -5,6 +5,7 @@ namespace App\Services\Ai;
 use App\Models\AiModel;
 use App\Models\AiRoleAssignment;
 use App\Models\AiUsageSetting;
+use App\Models\Enums\AiModelKind;
 use Illuminate\Support\Carbon;
 
 /**
@@ -23,6 +24,26 @@ final class AiModelCatalogue
     public function priceOf(string $provider, string $model): ?array
     {
         return $this->row($provider, $model)?->prices() ?? config('ai.pricing')[$provider][$model] ?? null;
+    }
+
+    /**
+     * P274.06 (ADR-0085, amendement du 2026-12-23) — de chaque chaîne, les modèles sans tarif : réglés dans la console, puis
+     * sortis de la configuration. Ils restent appelés, à un coût nul que le budget ne voit pas. Une requête pour toutes.
+     *
+     * @template TKey of array-key
+     *
+     * @param  array<TKey, list<ModelLink>>  $chains
+     * @return array<TKey, list<array{provider: string, model: string}>>
+     */
+    public function unpricedIn(array $chains): array
+    {
+        $rows = AiModel::query()->get(['provider', 'model'])->mapWithKeys(fn (AiModel $row): array => [$row->provider.'/'.$row->model => true]);
+        $unpriced = fn (ModelLink $link): bool => ! isset($rows[$link->provider.'/'.$link->model]) && ! isset(config('ai.pricing')[$link->provider][$link->model]);
+
+        return array_map(fn (array $chain): array => array_values(array_map(
+            fn (ModelLink $link): array => ['provider' => $link->provider, 'model' => $link->model],
+            array_filter($chain, $unpriced),
+        )), $chains);
     }
 
     /** Le tarif que la configuration déclare, chez un fournisseur déclaré : ce à quoi une ligne peut revenir. */
@@ -46,7 +67,7 @@ final class AiModelCatalogue
      * Tout le catalogue d'un fournisseur déclaré, les modèles retirés compris. La configuration
      * d'abord, puis les modèles ajoutés dans la console.
      *
-     * @return list<array{id: int|null, provider: string, model: string, input: string, output: string, cache_read: string, cache_write: string, active: bool, origin: 'console'|'config', in_config: bool, updated_at: Carbon|null}>
+     * @return list<array{id: int|null, provider: string, model: string, input: string, output: string, cache_read: string, cache_write: string, active: bool, kind: string, origin: 'console'|'config', in_config: bool, updated_at: Carbon|null}>
      */
     public function entries(): array
     {
@@ -72,17 +93,41 @@ final class AiModelCatalogue
     /** @return list<string> */
     public function assignableModels(string $provider): array
     {
-        return array_values(array_map(
-            fn (array $entry): string => $entry['model'],
-            array_filter($this->entries(), fn (array $entry): bool => $entry['provider'] === $provider && $entry['active']),
-        ));
+        return array_map(strval(...), array_keys($this->assignableKinds($provider)));
     }
 
-    public function cheapestModel(string $provider): ?string
+    /**
+     * P274.08 — ce que fait un modèle : sa ligne le dit ; à défaut, ce que sert le fournisseur, puis l'emploi que la
+     * configuration en fait. Tout le reste est du texte.
+     */
+    public function kindOf(string $provider, string $model): AiModelKind
+    {
+        return $this->row($provider, $model)?->kind ?? $this->configuredKind($provider, $model);
+    }
+
+    private function configuredKind(string $provider, string $model): AiModelKind
+    {
+        $transcribes = collect(config('ai.roles.transcription', []))->contains(fn (array $link): bool => $link['provider'] === $provider && $link['model'] === $model);
+
+        return match (config('ai.providers')[$provider]['serves'] ?? ($transcribes ? 'transcription' : null)) {
+            'embeddings' => AiModelKind::Embedding,
+            'transcription' => AiModelKind::Transcription,
+            default => AiModelKind::Text,
+        };
+    }
+
+    /** La nature des modèles actifs d'un fournisseur, par identifiant. @return array<string, string> */
+    public function assignableKinds(string $provider): array
+    {
+        return array_column(array_filter($this->entries(), fn (array $entry): bool => $entry['provider'] === $provider && $entry['active']), 'kind', 'model');
+    }
+
+    /** Le modèle actif de cette nature à l'entrée la moins chère : celui du test de connexion. */
+    public function cheapestModel(string $provider, AiModelKind $kind): ?string
     {
         $cheapest = null;
         foreach ($this->entries() as $entry) {
-            if ($entry['provider'] === $provider && $entry['active'] && ($cheapest === null || AiMoney::compare($entry['input'], $cheapest['input']) < 0)) {
+            if ($entry['provider'] === $provider && $entry['active'] && $entry['kind'] === $kind->value && ($cheapest === null || AiMoney::compare($entry['input'], $cheapest['input']) < 0)) {
                 $cheapest = $entry;
             }
         }
@@ -117,7 +162,7 @@ final class AiModelCatalogue
 
     /**
      * @param  array{input: string, output: string, cache_read: string, cache_write: string}  $configured
-     * @return array{id: int|null, provider: string, model: string, input: string, output: string, cache_read: string, cache_write: string, active: bool, origin: 'console'|'config', in_config: bool, updated_at: Carbon|null}
+     * @return array{id: int|null, provider: string, model: string, input: string, output: string, cache_read: string, cache_write: string, active: bool, kind: string, origin: 'console'|'config', in_config: bool, updated_at: Carbon|null}
      */
     private function entry(string $provider, string $model, array $configured, ?AiModel $row, bool $inConfig): array
     {
@@ -127,6 +172,7 @@ final class AiModelCatalogue
             'model' => $model,
             ...array_map(AiMoney::canonical(...), $row?->prices() ?? $configured),
             'active' => $row?->active ?? true,
+            'kind' => ($row?->kind ?? $this->configuredKind($provider, $model))->value,
             'origin' => $row !== null ? 'console' : 'config',
             'in_config' => $inConfig,
             'updated_at' => $row?->updated_at,

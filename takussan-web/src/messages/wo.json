@@ -15596,7 +15596,8 @@
           "providerHostNotAllowed": "L’adresse de ce fournisseur n’est pas sur un hôte accepté.",
           "providerRedirected": "Ce fournisseur a répondu par une redirection : la demande n’a pas été renvoyée.",
           "providerUnreachable": "Rien n’est envoyé à ce fournisseur : refus de l’entraînement non déclaré, ou adresse non acceptée.",
-          "providerUnknown": "Ce fournisseur n’est plus déclaré."
+          "providerUnknown": "Ce fournisseur n’est plus déclaré.",
+          "evaluationUsageDisabled": "Cet usage est coupé : rétablissez-le pour évaluer un modèle."
         },
         "roles": {
           "names": {
@@ -15644,7 +15645,11 @@
           "noBaseline": "Aucune référence enregistrée.",
           "evaluatedCandidate": "Candidat évalué : {model}",
           "maxTokensPlaceholder": "Ex. : 4 000",
-          "overrideReasonPlaceholder": "Ex. : le modèle de référence est indisponible chez le fournisseur"
+          "overrideReasonPlaceholder": "Ex. : le modèle de référence est indisponible chez le fournisseur",
+          "notEvaluatedCut": "Non évalué, car coupé : {usages}.",
+          "notEvaluated": "Non évalué : {usages}.",
+          "linkTimeout": "Délai : {secondes} s.",
+          "linkTimeoutShort": "{secondes} s par modèle : une réponse lente sera coupée."
         },
         "usages": {
           "forcedModel": "Modèle forcé",
@@ -15725,7 +15730,13 @@
           "inUseUsages": "Modèle forcé de : {names}.",
           "inUseFallback": "Chaînes de repli de la configuration : {names}.",
           "identifierPlaceholder": "Ex. : nom-du-modele-2025-01",
-          "pricePlaceholder": "Ex. : 3,00"
+          "pricePlaceholder": "Ex. : 3,00",
+          "kind": "Nature",
+          "kinds": {
+            "text": "Texte",
+            "transcription": "Transcription",
+            "embedding": "Représentation sémantique"
+          }
         },
         "dashboard": {
           "from": "Du",
@@ -15748,7 +15759,8 @@
           "baselinesCaption": "Dernier score d’évaluation par usage",
           "baselineGlobal": "Score global",
           "baselineModel": "Modèle évalué",
-          "baselineDate": "Mesuré le"
+          "baselineDate": "Mesuré le",
+          "unpricedCalls": "Sans tarif"
         },
         "suite": {
           "title": "Évaluation complète",
@@ -15780,7 +15792,8 @@
             "failures": "Échecs",
             "cost": "Coût",
             "verdict": "Verdict"
-          }
+          },
+          "verdictNotEvaluated": "Non évalué"
         }
       },
       "radar": {
@@ -21366,7 +21379,9 @@
           "surPlafond": "sur {plafond} aujourd’hui",
           "sansPlafond": "aujourd’hui, sans plafond global",
           "coupes": "{count, plural, =0 {0 usage coupé} one {# usage coupé} other {# usages coupés}}"
-        }
+        },
+        "sansVision": "Le texte passe, mais toute capture d’écran échoue : le rôle Vision n’a aucun fournisseur prêt.",
+        "incoherencesNonPret": "{count, plural, one {# usage actif sur un fournisseur non prêt} other {# usages actifs sur un fournisseur non prêt}}"
       },
       "onglets": {
         "aria": "Sections de l’intelligence artificielle",
@@ -21387,7 +21402,6 @@
         "repli": "{count, plural, one {+ # modèle de repli} other {+ # modèles de repli}}",
         "aucunModele": "Aucun modèle",
         "etatPret": "Prêt",
-        "etatSansCle": "Fournisseur sans clé",
         "etatAucun": "Aucun modèle",
         "modifier": "Changer…",
         "choisirUnAutreModele": "Choisir un autre modèle…",
@@ -21399,7 +21413,9 @@
           "parDefaut": "configuration par défaut",
           "verbe": "Réinitialiser",
           "echec": "Le retour à la configuration a échoué."
-        }
+        },
+        "etatNonPret": "Fournisseur non prêt",
+        "premierSeul": "Seul le premier modèle sert : les suivants ne sont pas appelés."
       },
       "evaluation": {
         "lancer": "Évaluation complète…",
@@ -21443,7 +21459,9 @@
           "aujourdhuiSansPlafond": "Aujourd’hui : {depense} dépensés, sans plafond.",
           "verbe": "Couper",
           "renoncer": "Annuler"
-        }
+        },
+        "etatPlafond": "Plafond atteint",
+        "echoueNonPret": "Échoue : fournisseur non prêt"
       },
       "fournisseurs": {
         "cle": "Clé",
@@ -21476,7 +21494,8 @@
           "j30": "30 derniers jours",
           "j90": "90 derniers jours",
           "dates": "Dates choisies"
-        }
+        },
+        "evaluations": "Évaluations sur la période : {montant}, hors total et hors plafond."
       },
       "usage": {
         "socle": {
@@ -21541,7 +21560,8 @@
             "effetCoupure": "Aucun nouveau brouillon de texte de lieu ne sera rédigé ; les textes publiés restent."
           }
         }
-      }
+      },
+      "sansTarif": "Modèle sans tarif : son coût n’est pas compté dans le plafond."
     }
   },
   "adminSettings": {

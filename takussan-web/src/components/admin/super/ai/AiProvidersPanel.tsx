@@ -15,7 +15,7 @@ import { testAdminAiProvider } from '@/lib/queries/super-admin';
 import { optionsDeLIa } from '@/lib/queries/super-admin-ia';
 import type { AiProvider, AiProviderTestResponse } from '@/types/super-admin';
 import { ERREURS_APPEL_IA } from './codes-erreur-appel';
-import { useTelephoneIa } from './pieces';
+import { useEtatDuFournisseur, useTelephoneIa } from './pieces';
 
 /** Les refus de la passerelle qu'écrit `AiProviderController::test` dans `error_code` ; les échecs d'appel sont dans `ERREURS_APPEL_IA`. */
 const ERREURS_CONNUES: Record<string, string> = {
@@ -42,6 +42,7 @@ export function AiProvidersPanel() {
   const tAppel = useTranslations('superAdmin.pages.ai.callErrors');
   const telephone = useTelephoneIa();
   const lecteur = usePeutAgir('platform.ai.view');
+  const etatDu = useEtatDuFournisseur();
   const messageErreur = useMessageErreurApi();
   const garde = useGardeDoubleFacteur();
   const [results, setResults] = useState<Record<string, AiProviderTestResponse['data']>>({});
@@ -77,7 +78,7 @@ export function AiProvidersPanel() {
       header: tIa('cle'),
       cell: (row) => (
         <div className="space-y-1">
-          <StatusBadge label={row.selectable ? t('statusReady') : row.reason === 'host_not_allowed' ? t('statusHostNotAllowed') : row.reason === 'training_opt_out_undeclared' ? t('statusTrainingOptOutUndeclared') : t('statusKeyMissing')} tone={row.selectable ? 'success' : 'attention'} />
+          <StatusBadge label={etatDu(row)} tone={row.selectable ? 'success' : 'attention'} />
           {row.reason === 'host_not_allowed' && row.host ? <p className="text-xs text-muted-foreground">{t('host', { host: row.host })}</p> : null}
         </div>
       ),

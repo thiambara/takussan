@@ -6,6 +6,7 @@ use App\Models\AiModel;
 use App\Models\AiRoleAssignment;
 use App\Services\Ai\AiGateway;
 use App\Services\Ai\AiRequest;
+use App\Services\Ai\AiUsageRegistry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Activitylog\Models\Activity;
 use Tests\Support\Ai\AgentDEssai;
@@ -34,6 +35,37 @@ class AdminAiRolesTest extends TestCase
         $this->assertSame('config', $roles['extraction']['source']);
         $this->assertSame('modele-a', $roles['extraction']['chain'][0]['model']);
         $this->assertSame(['modele-a', 'modele-b'], $this->getJson('/api/admin/ai/roles')->json('data.providers.0.models'));
+    }
+
+    /** P274.06 — un modèle réglé dans la console, dont la configuration a perdu le tarif : signalé, jamais coupé. */
+    public function test_a_model_without_a_price_is_flagged_on_its_role(): void
+    {
+        $this->actingAsRole('super_admin');
+        AiRoleAssignment::query()->create(['role' => 'extraction', 'chain' => [['provider' => 'anthropic', 'model' => 'modele-a'], ['provider' => 'anthropic', 'model' => 'modele-perdu']]]);
+        AiModel::factory()->create(['model' => 'modele-retire', 'active' => false]);
+        AiRoleAssignment::query()->create(['role' => 'redaction', 'chain' => [['provider' => 'anthropic', 'model' => 'modele-retire']]]);
+
+        $roles = collect($this->getJson('/api/admin/ai/roles')->assertOk()->json('data.roles'))->pluck('unpriced', 'role');
+
+        $this->assertSame([['provider' => 'anthropic', 'model' => 'modele-perdu']], $roles['extraction']);
+        // Retiré n'est pas sans tarif : ses appels se comptent encore.
+        $this->assertSame([], $roles['redaction']);
+    }
+
+    /** P274.03 — le délai d'un maillon, de un à cinq : celui des vraies classes, au plus court des usages du rôle. */
+    public function test_each_role_gives_the_time_left_to_each_link(): void
+    {
+        $this->actingAsRole('super_admin');
+        $this->app->instance(AiUsageRegistry::class, new AiUsageRegistry);
+
+        $delais = collect($this->getJson('/api/admin/ai/roles')->assertOk()->json('data.roles'))->pluck('link_timeouts_seconds', 'role');
+
+        $this->assertSame([60, 25, 13, 7, 5], $delais['extraction']);
+        $this->assertSame([65, 27, 15, 8, 5], $delais['vision']);
+        $this->assertSame([30, 10, 5, 5, 5], $delais['redaction']);
+        $this->assertSame([30, 30, 30, 30, 30], $delais['embedding']);
+        $this->assertCount(5, $delais['transcription']);
+        $this->assertLessThan($delais['transcription'][0], $delais['transcription'][4]);
     }
 
     public function test_reordering_a_chain_changes_the_model_called_next_and_is_journaled(): void

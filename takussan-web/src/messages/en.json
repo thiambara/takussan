@@ -16186,7 +16186,8 @@
           "providerHostNotAllowed": "The address of this provider is not on an accepted host.",
           "providerRedirected": "This provider answered with a redirect: the request was not sent again.",
           "providerUnreachable": "Nothing is sent to this provider: training opt-out not declared, or address not accepted.",
-          "providerUnknown": "This provider is no longer declared."
+          "providerUnknown": "This provider is no longer declared.",
+          "evaluationUsageDisabled": "This usage is turned off: turn it back on to evaluate a model."
         },
         "roles": {
           "names": {
@@ -16234,7 +16235,11 @@
           "noBaseline": "No baseline recorded.",
           "evaluatedCandidate": "Evaluated candidate: {model}",
           "maxTokensPlaceholder": "e.g. 4,000",
-          "overrideReasonPlaceholder": "e.g. The reference model is unavailable at the provider"
+          "overrideReasonPlaceholder": "e.g. The reference model is unavailable at the provider",
+          "notEvaluatedCut": "Not evaluated, turned off: {usages}.",
+          "notEvaluated": "Not evaluated: {usages}.",
+          "linkTimeout": "Time limit: {secondes} s.",
+          "linkTimeoutShort": "{secondes} s per model: a slow answer will be cut off."
         },
         "usages": {
           "forcedModel": "Forced model",
@@ -16315,7 +16320,13 @@
           "inUseUsages": "Forced model of: {names}.",
           "inUseFallback": "Configuration fallback chains: {names}.",
           "identifierPlaceholder": "e.g. model-name-2025-01",
-          "pricePlaceholder": "e.g. 3.00"
+          "pricePlaceholder": "e.g. 3.00",
+          "kind": "Type",
+          "kinds": {
+            "text": "Text",
+            "transcription": "Transcription",
+            "embedding": "Semantic representation"
+          }
         },
         "dashboard": {
           "from": "From",
@@ -16338,7 +16349,8 @@
           "baselinesCaption": "Latest evaluation score per usage",
           "baselineGlobal": "Global score",
           "baselineModel": "Evaluated model",
-          "baselineDate": "Measured on"
+          "baselineDate": "Measured on",
+          "unpricedCalls": "No price"
         },
         "suite": {
           "title": "Full evaluation",
@@ -16370,7 +16382,8 @@
             "failures": "Failures",
             "cost": "Cost",
             "verdict": "Verdict"
-          }
+          },
+          "verdictNotEvaluated": "Not evaluated"
         }
       },
       "radar": {
@@ -21956,7 +21969,9 @@
           "surPlafond": "of {plafond} today",
           "sansPlafond": "today, no global ceiling",
           "coupes": "{count, plural, =0 {0 usages switched off} one {# usage switched off} other {# usages switched off}}"
-        }
+        },
+        "sansVision": "Text works, but every screenshot fails: the Vision role has no provider ready.",
+        "incoherencesNonPret": "{count, plural, one {# active usage on a provider not ready} other {# active usages on a provider not ready}}"
       },
       "onglets": {
         "aria": "Artificial intelligence sections",
@@ -21977,7 +21992,6 @@
         "repli": "{count, plural, one {+ # fallback model} other {+ # fallback models}}",
         "aucunModele": "No model",
         "etatPret": "Ready",
-        "etatSansCle": "Provider without a key",
         "etatAucun": "No model",
         "modifier": "Change…",
         "choisirUnAutreModele": "Choose another model…",
@@ -21989,7 +22003,9 @@
           "parDefaut": "default configuration",
           "verbe": "Reset",
           "echec": "Returning to the configuration failed."
-        }
+        },
+        "etatNonPret": "Provider not ready",
+        "premierSeul": "Only the first model is used: the others are never called."
       },
       "evaluation": {
         "lancer": "Full evaluation…",
@@ -22033,7 +22049,9 @@
           "aujourdhuiSansPlafond": "Today: {depense} spent, no ceiling.",
           "verbe": "Switch off",
           "renoncer": "Cancel"
-        }
+        },
+        "etatPlafond": "Ceiling reached",
+        "echoueNonPret": "Failing: provider not ready"
       },
       "fournisseurs": {
         "cle": "Key",
@@ -22066,7 +22084,8 @@
           "j30": "Last 30 days",
           "j90": "Last 90 days",
           "dates": "Chosen dates"
-        }
+        },
+        "evaluations": "Evaluations over the period: {montant}, not counted in the total or the ceiling."
       },
       "usage": {
         "socle": {
@@ -22131,7 +22150,8 @@
             "effetCoupure": "No new place text draft will be written; published texts stay."
           }
         }
-      }
+      },
+      "sansTarif": "Model without a price: its cost is not counted in the cap."
     }
   },
   "adminSettings": {

@@ -17,4 +17,14 @@ enum AiModelRole: string
 
     /** TCK-2976 (ADR-0131 § 7) — la transcription d'une note vocale ; aucune chaîne par défaut (`config/ai.php`). */
     case Transcription = 'transcription';
+
+    /** P274.08 — ce que doit faire un modèle pour jouer ce rôle ; `vision` lit une image, mais écrit du texte. */
+    public function kind(): AiModelKind
+    {
+        return match ($this) {
+            self::Embedding => AiModelKind::Embedding,
+            self::Transcription => AiModelKind::Transcription,
+            default => AiModelKind::Text,
+        };
+    }
 }

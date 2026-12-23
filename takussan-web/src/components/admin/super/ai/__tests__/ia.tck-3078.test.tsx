@@ -60,9 +60,9 @@ const USAGES_LUS: AiUsageRow[] = [
   usage('essai.inconnu', { enabled: false }),
 ];
 
-function servir({ fournisseurs = [PRET, VOYAGE], usages = USAGES_LUS }: { fournisseurs?: AiProvider[]; usages?: AiUsageRow[] } = {}) {
+function servir({ fournisseurs = [PRET, VOYAGE], usages = USAGES_LUS, roles = ROLES_LUS }: { fournisseurs?: AiProvider[]; usages?: AiUsageRow[]; roles?: AiRoleRow[] } = {}) {
   api
-    .sur('GET', ROLES, { data: { roles: ROLES_LUS, providers: fournisseurs } })
+    .sur('GET', ROLES, { data: { roles, providers: fournisseurs } })
     .sur('GET', USAGES, { data: usages, meta: { usd_to_xof: '600' } })
     .sur('GET', FOURNISSEURS, { data: fournisseurs })
     .sur('GET', TABLEAU, {
@@ -101,7 +101,7 @@ describe('le bandeau du jour et le point de Rôles (AC1, AC4)', () => {
 
     const ligne = await screen.findByRole('row', { name: /Représentation sémantique/ });
     expect(ligne).toHaveAttribute('data-incoherent');
-    expect(within(ligne).getByText('Fournisseur sans clé')).toBeInTheDocument();
+    expect(within(ligne).getByText('Clé absente')).toBeInTheDocument();
     expect(within(ligne).getByRole('button', { name: 'Choisir un autre modèle…' })).toBeInTheDocument();
     expect(screen.getByRole('row', { name: /^Extraction/ })).not.toHaveAttribute('data-incoherent');
     expect(screen.getByTestId('point-des-roles')).toBeInTheDocument();
@@ -232,6 +232,58 @@ describe('les gestes passent par le récapitulatif (AC3)', () => {
   });
 });
 
+describe('un usage à captures sans fournisseur Vision (P274.07)', () => {
+  const PHRASE = 'Le texte passe, mais toute capture d’écran échoue : le rôle Vision n’a aucun fournisseur prêt.';
+  const vision: AiRoleRow = { role: 'vision', source: 'database', chain: [v], updated_at: null };
+  const jeu = { roles: [ROLES_LUS[0], vision], usages: [usage('radar.extraction', { played_roles: [{ role: 'extraction', chain: [a] }, { role: 'vision', chain: [v] }] }), usage('fil.resume', { role: 'redaction', played_roles: [{ role: 'redaction', chain: [a] }] })] };
+
+  it('le bandeau, le point de Rôles et la ligne du rôle le disent ; l’autre usage n’est pas nommé', async () => {
+    servir(jeu);
+    pageDesRoles();
+
+    const alerte = await screen.findByTestId('bandeau-ia-incoherence');
+    expect(alerte).toHaveTextContent(`Extraction des annonces du Radar${PHRASE}`);
+    expect(alerte).not.toHaveTextContent('échoue à chaque appel');
+    expect(within(alerte).getByRole('link', { name: /Choisir un autre modèle/ })).toHaveAttribute('href', '/super-admin/ai/roles#role-vision');
+    expect(screen.getByTestId('point-des-roles')).toHaveTextContent(PHRASE);
+    expect(screen.getByRole('row', { name: /^Vision/ })).toHaveAttribute('data-incoherent');
+  });
+
+  it('Usages montre les deux rôles et la panne, sur le seul usage à captures', async () => {
+    servir(jeu);
+    rendre(<AiUsagesPanel />, OPERATEUR);
+
+    const ligne = await screen.findByRole('row', { name: /Extraction des annonces du Radar/ });
+    await waitFor(() => expect(ligne).toHaveTextContent(PHRASE));
+    expect(ligne).toHaveTextContent('Extraction, Vision');
+    expect(ligne).toHaveTextContent('Actif');
+    expect(screen.getAllByText(PHRASE)).toHaveLength(1);
+  });
+
+  it('Vision prête : rien ne s’allume', async () => {
+    servir({ ...jeu, fournisseurs: [PRET, VOYAGE_PRET] });
+    pageDesRoles();
+
+    await screen.findByRole('row', { name: /^Vision/ });
+    await api.auRepos();
+    expect(screen.queryByTestId('bandeau-ia-incoherence')).toBeNull();
+    expect(screen.queryByTestId('point-des-roles')).toBeNull();
+  });
+});
+
+describe('un modèle sans tarif se signale (P274.06)', () => {
+  it('sur la ligne du rôle et sur celle de l’usage, et nulle part ailleurs', async () => {
+    const perdu = [{ provider: 'anthropic', model: 'modele-perdu' }];
+    servir({ roles: [{ ...ROLES_LUS[0], unpriced: perdu }, ...ROLES_LUS.slice(1)], usages: [{ ...USAGES_LUS[0], unpriced: perdu }, ...USAGES_LUS.slice(1)] });
+    rendre(<><AiRolesPanel /><AiUsagesPanel /></>, OPERATEUR);
+
+    const phrase = 'Modèle sans tarif : son coût n’est pas compté dans le plafond.';
+    expect(await screen.findByRole('row', { name: /Extraction des annonces du Radar/ })).toHaveTextContent(phrase);
+    expect(await screen.findByRole('row', { name: /^ExtractionConfiguration/ })).toHaveTextContent(phrase);
+    expect(screen.getAllByText(phrase)).toHaveLength(2);
+  });
+});
+
 describe('fournisseurs et modèles', () => {
   it('Fournisseur · Clé · Modèles · Rôles servis ; « Tester la connexion » sur le seul fournisseur prêt', async () => {
     servir();
@@ -343,6 +395,70 @@ describe('au téléphone : lecture seule', () => {
       // Ni les capitales « Aujourd’hui », ni la case des coupes du bureau.
       expect(screen.queryByTestId('bandeau-ia-coupes')).toBeNull();
       expect(screen.queryByRole('link', { name: /Choisir un autre modèle/ })).toBeNull();
+    } finally {
+      espion.mockRestore();
+    }
+  });
+});
+
+describe('ce que la console dit de faux (P274.10)', () => {
+  const VOYAGE_SANS_DECLARATION: AiProvider = { ...VOYAGE, key_present: true, reason: 'training_opt_out_undeclared' };
+
+  it('représentation sémantique : aucun repli promis, ni dans Rôles ni dans la chaîne', async () => {
+    servir({ fournisseurs: [PRET, VOYAGE_PRET], roles: [
+      { role: 'extraction', source: 'config', chain: [a, a], updated_at: null },
+      { role: 'embedding', source: 'database', chain: [v, v, v], updated_at: null },
+    ] });
+    api.sur('GET', '/api/admin/ai/evaluations/latest', { data: null });
+    pageDesRoles();
+
+    const ligne = await screen.findByRole('row', { name: /Représentation sémantique/ });
+    expect(ligne).toHaveTextContent('Seul le premier modèle sert : les suivants ne sont pas appelés.');
+    expect(ligne).not.toHaveTextContent('repli');
+    expect(screen.getByRole('row', { name: /^Extraction/ })).toHaveTextContent('+ 1 modèle de repli');
+
+    await userEvent.click(within(ligne).getByRole('button', { name: 'Changer…' }));
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Seul le premier modèle sert : les suivants ne sont pas appelés.');
+  });
+
+  it('clé posée mais fournisseur non prêt : Rôles donne la raison de Fournisseurs, le bandeau ne parle pas de clé', async () => {
+    servir({ fournisseurs: [PRET, VOYAGE_SANS_DECLARATION] });
+    pageDesRoles();
+
+    expect(await screen.findByTestId('bandeau-ia-incoherence')).toHaveTextContent('1 usage actif sur un fournisseur non prêt');
+    const ligne = await screen.findByRole('row', { name: /Représentation sémantique/ });
+    expect(within(ligne).getByText('Refus de l’entraînement non déclaré')).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain('sans clé');
+  });
+
+  const ETATS: AiUsageRow[] = [
+    usage('radar.embedding', { role: 'embedding', chain: [v] }),
+    usage('radar.extraction', { daily_budget_usd: '1.0', spent_today_usd: '1.00' }),
+    usage('fil.resume', { daily_budget_usd: '1', spent_today_usd: '0.99999999999999999999' }),
+    usage('fil.transcription', { role: 'transcription', chain: [], daily_budget_usd: '1', spent_today_usd: '2' }),
+    usage('radar.cibles', { enabled: false, chain: [], daily_budget_usd: '1', spent_today_usd: '2' }),
+  ];
+
+  it.each([
+    ['au bureau', false],
+    ['au téléphone', true],
+  ])('Usages %s : coupé, aucun modèle, échoue, plafond atteint, actif, dans cet ordre', async (_, telephone) => {
+    servir({ fournisseurs: [PRET, VOYAGE_SANS_DECLARATION], usages: ETATS });
+    chemin = '/super-admin/ai/usages';
+    const espion = vi.spyOn(window, 'matchMedia').mockImplementation((query: string) =>
+      ({ matches: telephone && query.includes('48rem'), media: query, onchange: null, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false }) as MediaQueryList);
+    try {
+      rendre(<AiUsagesPanel />, OPERATEUR);
+      const ligneDe = async (nom: string) => (await screen.findAllByText(nom))[0].closest('tr, li') as HTMLElement;
+      expect(await ligneDe('Rapprochement des annonces du Radar')).toHaveTextContent('Échoue : fournisseur non prêt');
+      expect(await ligneDe('Extraction des annonces du Radar')).toHaveTextContent('Plafond atteint');
+      expect(await ligneDe('Résumé d’une conversation')).not.toHaveTextContent('Plafond atteint');
+      const sansModele = await ligneDe('Transcription des notes vocales');
+      expect(sansModele).toHaveTextContent('Aucun modèle');
+      expect(sansModele).not.toHaveTextContent('Plafond atteint');
+      const coupe = await ligneDe('Cibles tirées de la demande');
+      expect(coupe).toHaveTextContent('Coupé');
+      expect(coupe).not.toHaveTextContent('Aucun modèle');
     } finally {
       espion.mockRestore();
     }

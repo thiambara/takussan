@@ -51,6 +51,24 @@ class AdminAiDashboardTest extends TestCase
         $this->assertSame([1, '7'], [$jours[now()->subDay()->toDateString()]['calls'], $jours[now()->subDay()->toDateString()]['cost_usd']]);
     }
 
+    /** P274.09 — la dépense des évaluations se lit à part : ni dans les jours, ni dans la dépense du jour. */
+    public function test_evaluations_are_rendered_apart_from_the_days(): void
+    {
+        $this->installerSocleDEssai();
+        $this->actingAsRole('super_admin');
+        $this->ligne('success', '1.5');
+        $this->ligne('success', '2', ['is_evaluation' => true]);
+        $this->ligne('failed_over', '0.5', ['is_evaluation' => true]);
+        $this->ligne('refused', null, ['is_evaluation' => true]);
+        $this->ligne('success', '9', ['is_evaluation' => true])->forceFill(['created_at' => now()->subDays(3)])->save();
+
+        $donnees = $this->getJson('/api/admin/ai/dashboard?'.http_build_query(['from' => now()->toDateString(), 'to' => now()->toDateString()]))->assertOk()->json('data');
+
+        $this->assertSame(['cost_usd' => '2.5', 'calls' => 2], $donnees['evaluations']);
+        $this->assertSame([['1.5', 1]], array_map(fn (array $j): array => [$j['cost_usd'], $j['calls']], $donnees['days']));
+        $this->assertSame('1.5', $donnees['today']['spent_usd']);
+    }
+
     /** TCK-2449 — un fournisseur cassé s'efface derrière le secours : la console compte ses refus, hors évaluations. */
     public function test_provider_rejections_are_counted_apart_from_other_failovers(): void
     {
@@ -72,13 +90,14 @@ class AdminAiDashboardTest extends TestCase
         $this->installerSocleDEssai();
         $this->actingAsRole('super_admin');
         $this->ligne('success', '0', ['warning' => AiGateway::WARNING_USAGE_MISSING]);
-        $this->ligne('success', '0', ['warning' => 'model_unpriced']);
+        $this->ligne('success', '0', ['warning' => AiGateway::WARNING_MODEL_UNPRICED]);
 
         $jour = $this->getJson('/api/admin/ai/dashboard?'.http_build_query([
             'from' => now()->toDateString(), 'to' => now()->toDateString(),
         ]))->assertOk()->json('data.days.0');
 
-        $this->assertEquals([2, 1], [$jour['calls'], $jour['provider_rejections']]);
+        // P274.06 — un modèle sans tarif se compte à part : ce n'est pas un défaut du fournisseur.
+        $this->assertEquals([2, 1, 1], [$jour['calls'], $jour['provider_rejections'], $jour['unpriced_calls']]);
     }
 
     public function test_acceptance_follows_the_selected_period_on_both_ends(): void

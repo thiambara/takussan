@@ -8,12 +8,13 @@ import { EtatDeLecture } from '@/components/admin/super/briques/PageDeConsole';
 import { Geste, usePeutAgir } from '@/components/admin/super/briques/Geste';
 import { RecapitulatifDuGeste } from '@/components/admin/super/briques/RecapitulatifDuGeste';
 import { useGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-contexte';
-import { StatusBadge } from '@/components/console';
+import { StatusBadge, type StatusTone } from '@/components/console';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { avecGardeDoubleFacteur } from '@/lib/double-facteur';
@@ -24,10 +25,13 @@ import { cn } from '@/lib/utils';
 import type { AdminAiUsagesResponse, AiUsageRow } from '@/types/super-admin';
 
 import { Jauge, partDuPlafond } from './EnTeteDeLIa';
-import { usagesEnIncoherence, usagesParDomaine } from './incoherences';
-import { MontantIa, NomTechnique, libelleMontantIa, useEffetDeCoupure, useLibelleDUsage, useTelephoneIa } from './pieces';
+import { exigeUnMotif } from './codes-erreur-appel';
+import { etatDeLUsage, usagesEnIncoherence, usagesParDomaine, usagesSansVision, type EtatDUsage } from './incoherences';
+import { modelesPourLeRole } from './natures';
+import { MarqueSansTarif, MontantIa, NomTechnique, libelleMontantIa, useEffetDeCoupure, useLibelleDUsage, useTelephoneIa } from './pieces';
 
 const SANS_FORCAGE = '';
+const TON_PAR_ETAT: Record<EtatDUsage, StatusTone> = { coupe: 'neutral', aucunModele: 'neutral', echoue: 'attention', plafond: 'attention', actif: 'success' };
 const GESTE_DE_REGLAGE = 'platform.ai.manage' as const;
 
 /**
@@ -64,6 +68,8 @@ function uniteXofCourte(montant: string): string {
 export function AiUsagesPanel() {
   const t = useTranslations('superAdmin.ia.usages');
   const tRoles = useTranslations('superAdmin.pages.ai.roles.names');
+  const tIaRoles = useTranslations('superAdmin.ia.roles');
+  const tBandeau = useTranslations('superAdmin.ia.bandeau');
   const libelle = useLibelleDUsage();
   const effetDeCoupure = useEffetDeCoupure();
   const messageErreur = useMessageErreurApi();
@@ -72,6 +78,8 @@ export function AiUsagesPanel() {
   const telephone = useTelephoneIa();
   const lecteur = usePeutAgir('platform.ai.view');
   const [regle, setRegle] = useState<AiUsageRow | null>(null);
+  // P274.04 — le forçage que l'API a refusé faute de motif : le champ s'ouvre pour lui, et pour lui seul.
+  const [forcageRefuse, setForcageRefuse] = useState<string | null>(null);
   const [aCouper, setACouper] = useState<AiUsageRow | null>(null);
   const usages = useQuery(optionsDeLIa.usages(lecteur));
   const fournisseurs = useQuery(optionsDeLIa.fournisseurs(lecteur));
@@ -82,26 +90,37 @@ export function AiUsagesPanel() {
     onSuccess: (data) => {
       queryClient.setQueryData(clesDeLIa.usages(), data);
       setRegle(null);
+      setForcageRefuse(null);
+    },
+    onError: (e, { payload }) => {
+      if (exigeUnMotif(e)) setForcageRefuse(`${payload.forced_provider}/${payload.forced_model}`);
     },
   });
   const erreur = ecrire.isError ? messageErreur(ecrire.error, t('echec')) : null;
 
   const taux = usages.data?.meta.usd_to_xof;
   const lignes = usages.data?.data ?? [];
-  const echouent = new Set(usagesEnIncoherence(lignes, fournisseurs.data?.data ?? []).map((i) => i.usage.key));
+  const incoherences = new Map(usagesEnIncoherence(lignes, fournisseurs.data?.data ?? []).map((i) => [i.usage.key, i]));
+  const sansVision = new Set(usagesSansVision(lignes, fournisseurs.data?.data ?? []).map((u) => u.key));
+  // P274.07 — un usage à captures joue deux rôles : les deux se lisent.
+  const rolesJoues = (u: AiUsageRow) => (u.played_roles ?? [{ role: u.role }]).map((r) => tRoles(r.role)).join(', ');
+  const pannePartielle = (u: AiUsageRow) => (sansVision.has(u.key) ? <span className="mt-1 block text-detail whitespace-normal text-warning">{tBandeau('sansVision')}</span> : null);
   const groupes = usagesParDomaine(lignes);
-  const options = (fournisseurs.data?.data ?? [])
+  const optionsPour = (role: AiUsageRow['role']) => (fournisseurs.data?.data ?? [])
     .filter((p) => p.selectable)
-    .flatMap((p) => p.models.map((m) => ({ value: `${p.key}/${m}`, label: `${p.legal_name} · ${m}` })));
+    .flatMap((p) => modelesPourLeRole(p, role).map((m) => ({ value: `${p.key}/${m}`, label: `${p.legal_name} · ${m}` })));
 
-  const etat = (u: AiUsageRow) =>
-    !u.enabled ? (
-      <StatusBadge label={t('etatCoupe')} tone="neutral" />
-    ) : echouent.has(u.key) ? (
-      <StatusBadge label={t('etatEchoue')} tone="attention" />
-    ) : (
-      <StatusBadge label={t('etatActif')} tone="success" />
-    );
+  const etatDe = (u: AiUsageRow) => etatDeLUsage(u, fournisseurs.data?.data ?? []);
+  const libelleDEtat = (u: AiUsageRow): string => {
+    switch (etatDe(u)) {
+      case 'coupe': return t('etatCoupe');
+      case 'aucunModele': return tIaRoles('etatAucun');
+      case 'echoue': return incoherences.get(u.key)?.cleAbsente ? (telephone ? t('echoueTelephone') : t('etatEchoue')) : t('echoueNonPret');
+      case 'plafond': return t('etatPlafond');
+      case 'actif': return t('etatActif');
+    }
+  };
+  const etat = (u: AiUsageRow) => <StatusBadge label={libelleDEtat(u)} tone={TON_PAR_ETAT[etatDe(u)]} />;
 
   const nomDeLUsage = (u: AiUsageRow) => {
     const lu = libelle(u.key);
@@ -138,9 +157,11 @@ export function AiUsagesPanel() {
               <li key={u.key} className="flex min-h-14 items-center gap-3 px-4 py-2">
                 <span className="min-w-0 flex-1">
                   <span className="block text-[0.9375rem] leading-snug font-semibold">{libelle(u.key)}</span>
-                  <span className={cn('block text-[0.8125rem]', echouent.has(u.key) ? 'text-warning' : 'text-muted-foreground')}>
-                    {echouent.has(u.key) ? t('echoueTelephone') : !u.enabled ? t('etatCoupe') : tRoles(u.role)}
+                  <span className={cn('block text-[0.8125rem]', TON_PAR_ETAT[etatDe(u)] === 'attention' ? 'text-warning' : 'text-muted-foreground')}>
+                    {etatDe(u) === 'actif' ? rolesJoues(u) : libelleDEtat(u)}
                   </span>
+                  {pannePartielle(u)}
+                  <MarqueSansTarif modeles={u.unpriced} />
                 </span>
                 {/* Maquette `TelUsages` : la dépense en chiffre seul, l'unité une fois, sous le plafond (« 512 » / « / 2 000 F »). */}
                 <span className="flex-none text-right text-[0.875rem] tabular-nums">
@@ -177,14 +198,14 @@ export function AiUsagesPanel() {
             </TableCell>
           </TableRow>,
           ...g.usages.map((u) => (
-            <TableRow key={u.key} data-usage={u.key} className={cn('h-[3rem]', echouent.has(u.key) && 'bg-warning/[0.07]')}>
+            <TableRow key={u.key} data-usage={u.key} className={cn('h-[3rem]', (incoherences.has(u.key) || sansVision.has(u.key)) && 'bg-warning/[0.07]')}>
               <TableCell className="max-w-0">{nomDeLUsage(u)}</TableCell>
               <TableCell className="text-muted-foreground">
-                {tRoles(u.role)}
+                {rolesJoues(u)}
                 {u.forced ? <span className="block text-detail">{t('force', { modele: u.forced.model })}</span> : null}
               </TableCell>
               <TableCell>{depense(u)}</TableCell>
-              <TableCell>{etat(u)}</TableCell>
+              <TableCell>{etat(u)}{pannePartielle(u)}<MarqueSansTarif modeles={u.unpriced} /></TableCell>
               <TableCell className="text-right">
                 <Geste geste={GESTE_DE_REGLAGE}>
                   <div className="flex justify-end gap-2">
@@ -219,11 +240,12 @@ export function AiUsagesPanel() {
           row={regle}
           titre={libelle(regle.key)}
           taux={taux}
-          options={options}
+          options={optionsPour(regle.role)}
           optionsError={fournisseurs.isError ? t('fournisseursIllisibles', { message: messageErreur(fournisseurs.error) }) : null}
           pending={ecrire.isPending}
           error={erreur}
-          onClose={() => { ecrire.reset(); setRegle(null); }}
+          forcageRefuse={forcageRefuse}
+          onClose={() => { ecrire.reset(); setRegle(null); setForcageRefuse(null); }}
           onSave={(payload) => ecrire.mutate({ key: regle.key, payload })}
         />
       ) : null}
@@ -256,7 +278,7 @@ export function AiUsagesPanel() {
   );
 }
 
-function ReglagesDeLUsage({ row, titre, taux, options, optionsError, pending, error, onClose, onSave }: {
+function ReglagesDeLUsage({ row, titre, taux, options, optionsError, pending, error, forcageRefuse, onClose, onSave }: {
   readonly row: AiUsageRow;
   readonly titre: string;
   readonly taux: string | undefined;
@@ -264,12 +286,16 @@ function ReglagesDeLUsage({ row, titre, taux, options, optionsError, pending, er
   readonly optionsError: string | null;
   readonly pending: boolean;
   readonly error: string | null;
+  readonly forcageRefuse: string | null;
   readonly onClose: () => void;
   readonly onSave: (payload: Parameters<typeof patchAdminAiUsage>[1]) => void;
 }) {
   const t = useTranslations('superAdmin.pages.ai.usages');
+  const tMotif = useTranslations('superAdmin.pages.ai.chain');
+  const [motif, setMotif] = useState('');
   const forcageInitial = row.forced ? `${row.forced.provider}/${row.forced.model}` : SANS_FORCAGE;
   const [forced, setForced] = useState(forcageInitial);
+  const motifRequis = forcageRefuse !== null && forced === forcageRefuse;
   // `daily_budget_usd` est le plafond EFFECTIF : le défaut du code quand rien n'est posé. Pré-remplir le
   // champ avec lui et le renvoyer à chaque enregistrement épinglerait le défaut en surcharge ; on ne
   // montre donc que la surcharge réelle, et on n'envoie le plafond que s'il a été touché.
@@ -300,6 +326,13 @@ function ReglagesDeLUsage({ row, titre, taux, options, optionsError, pending, er
             </Select>
             {optionsError ? <p className="text-sm text-destructive" role="alert">{optionsError}</p> : null}
           </div>
+          {motifRequis ? (
+            <div className="space-y-1">
+              <Label htmlFor="forced-reason">{tMotif('overrideReason')}</Label>
+              <Textarea profil="texte-long" placeholder={tMotif('overrideReasonPlaceholder')} id="forced-reason" value={motif} maxLength={500} onChange={(e) => setMotif(e.target.value)} />
+              <p className="text-xs text-muted-foreground">{tMotif('overrideHint')}</p>
+            </div>
+          ) : null}
           <div className="space-y-1">
             <Label htmlFor="daily-budget">{t('dailyBudget')}</Label>
             <Input
@@ -322,7 +355,7 @@ function ReglagesDeLUsage({ row, titre, taux, options, optionsError, pending, er
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>{t('cancel')}</Button>
           <Button
-            disabled={pending || saisieInvalide}
+            disabled={pending || saisieInvalide || (motifRequis && motif.trim() === '')}
             onClick={() => {
               const [provider, ...model] = forced.split('/');
               onSave({
@@ -331,6 +364,7 @@ function ReglagesDeLUsage({ row, titre, taux, options, optionsError, pending, er
                   forced_provider: forced === SANS_FORCAGE ? null : provider,
                   forced_model: forced === SANS_FORCAGE ? null : model.join('/'),
                 } : {}),
+                ...(motifRequis ? { override_reason: motif.trim() } : {}),
                 ...(budgetTouched ? { daily_budget_usd: plafondLu } : {}),
               });
             }}

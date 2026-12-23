@@ -4,10 +4,13 @@ namespace Tests\Feature\Api\Admin;
 
 use App\Ai\Usages\ConnectionTestUsage;
 use App\Jobs\Ai\RunAiEvaluation;
+use App\Models\AiCall;
 use App\Models\AiEvaluationRun;
 use App\Models\AiModel;
+use App\Models\AiUsageSetting;
 use App\Models\Enums\AiEvaluationStatus;
 use App\Services\Ai\AiGateway;
+use App\Services\Ai\AiMoney;
 use App\Services\Ai\AiUsageRegistry;
 use App\Services\Ai\Evaluation\EvaluationRunner;
 use App\Services\Ai\Evaluation\FieldScorer;
@@ -20,13 +23,17 @@ use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Laravel\Ai\Exceptions\ProviderOverloadedException;
+use Laravel\Ai\Prompts\AgentPrompt;
+use Laravel\Ai\Responses\Data\FinishReason;
 use Laravel\Ai\Responses\Data\Meta;
 use Laravel\Ai\Responses\Data\TextUsage;
 use Laravel\Ai\Responses\StructuredTextResponse;
 use RuntimeException;
 use Spatie\Activitylog\Models\Activity;
 use Tests\Support\Ai\AgentDEssai;
+use Tests\Support\Ai\AgentFinDEssai;
 use Tests\Support\Ai\SocleIaDEssai;
+use Tests\Support\Ai\UsageAgenceDEssai;
 use Tests\Support\Ai\UsageDEssai;
 use Tests\Support\Ai\UsageVisionDEssai;
 use Tests\TestCase;
@@ -146,6 +153,138 @@ class AdminAiEvaluationsTest extends TestCase
             ->assertJsonPath('data.below_baseline', true);
         $this->assertSame('ai.eval.failures', $reponse->json('data.report.usages')[UsageDEssai::KEY]['verdict']);
         $this->putJson('/api/admin/ai/roles/extraction', $chaine)->assertStatus(422)->assertJsonPath('code', 'ai.evaluation_below_baseline');
+    }
+
+    /** P274.05 — le dialogue relit ce que lit le refus d'affectation : la dernière évaluation terminée, celle en cours d'abord. */
+    public function test_the_latest_evaluation_of_a_candidate_is_read_back(): void
+    {
+        $this->actingAsRole('super_admin');
+        $url = '/api/admin/ai/evaluations/latest?role=extraction&provider=anthropic&model=modele-b';
+
+        $this->getJson($url)->assertOk()->assertJsonPath('data', null);
+        $echec = $this->course(AiEvaluationStatus::Failed);
+        $this->getJson($url)->assertJsonPath('data.id', $echec->id);
+        $terminee = $this->course(AiEvaluationStatus::Done);
+        $this->course(AiEvaluationStatus::Failed);
+        $this->course(AiEvaluationStatus::Done, 'modele-a');
+        $this->getJson($url)->assertJsonPath('data.id', $terminee->id);
+        $enCours = $this->course(AiEvaluationStatus::Queued);
+        $this->getJson($url)->assertJsonPath('data.id', $enCours->id)->assertJsonPath('data.status', 'queued');
+        $enCours->forceFill(['status' => AiEvaluationStatus::Running, 'started_at' => now()->subDay()])->save();
+        $this->getJson($url)->assertJsonPath('data.id', $terminee->id);
+
+        $this->getJson('/api/admin/ai/evaluations/latest?role=inconnu&provider=anthropic')->assertStatus(422);
+    }
+
+    /** P274.03 — le candidat joue avec le délai de la chaîne visée : celle que nomme la console, sinon celle en place. */
+    public function test_a_candidate_plays_with_the_time_its_chain_would_leave_it(): void
+    {
+        $this->actingAsRole('super_admin');
+        $candidat = ['role' => 'extraction', 'provider' => 'anthropic', 'model' => 'modele-b'];
+
+        AgentDEssai::fake(fn () => ['titre' => 'Villa', 'prix' => 100]);
+        $this->postJson('/api/admin/ai/evaluations', [...$candidat, 'chain_length' => 4])->assertStatus(202);
+        AgentDEssai::assertPrompted(fn (AgentPrompt $p): bool => $p->agent->chainLength() === 4);
+
+        // Sans longueur nommée : la chaîne en place, deux maillons joignables.
+        AgentDEssai::fake(fn () => ['titre' => 'Villa', 'prix' => 100]);
+        $this->postJson('/api/admin/ai/evaluations', $candidat)->assertStatus(202);
+        AgentDEssai::assertPrompted(fn (AgentPrompt $p): bool => $p->agent->chainLength() === 2);
+
+        $this->postJson('/api/admin/ai/evaluations', [...$candidat, 'chain_length' => 6])->assertStatus(422);
+    }
+
+    /** P274.01 — un second usage d'essai du même rôle, avec son jeu de cas et sa référence. */
+    private function secondUsage(): void
+    {
+        $this->app->instance(AiUsageRegistry::class, new AiUsageRegistry([UsageDEssai::class, UsageAgenceDEssai::class, ConnectionTestUsage::class]));
+        File::copyDirectory($this->racine.'/'.UsageDEssai::KEY, $this->racine.'/'.UsageAgenceDEssai::KEY);
+        $this->app->instance(EvaluationRunner::class, new EvaluationRunner(
+            app(AiGateway::class), app(AiUsageRegistry::class), app(ModelResolver::class), new FieldScorer,
+            $this->racine, $this->racine.'/rapports',
+        ));
+    }
+
+    private function couper(string $usage): void
+    {
+        AiUsageSetting::query()->updateOrCreate(['usage_key' => $usage], ['enabled' => false]);
+    }
+
+    /** P274.01 — un usage coupé ne se juge pas : ni évaluation, ni appel, et l'affectation reste permise. */
+    public function test_a_role_whose_usages_are_all_cut_is_not_evaluated(): void
+    {
+        $this->actingAsRole('super_admin');
+        $this->couper(UsageDEssai::KEY);
+
+        $this->postJson('/api/admin/ai/evaluations', ['role' => 'extraction', 'provider' => 'anthropic', 'model' => 'modele-b'])
+            ->assertStatus(422)->assertJsonPath('code', 'ai.evaluation_usage_disabled');
+
+        $this->assertSame([0, 0], [AiEvaluationRun::query()->count(), AiCall::query()->count()]);
+        $this->putJson('/api/admin/ai/roles/extraction', ['chain' => [['provider' => 'anthropic', 'model' => 'modele-b']]])->assertOk();
+    }
+
+    /** P274.01 — un usage coupé sur deux : le verdict ne porte que sur l'autre, et le coupé est nommé. */
+    public function test_a_cut_usage_is_named_and_does_not_condemn_the_candidate(): void
+    {
+        $this->actingAsRole('super_admin');
+        AgentDEssai::fake(fn () => ['titre' => 'Villa', 'prix' => 100]);
+        $this->secondUsage();
+        $this->couper(UsageDEssai::KEY);
+
+        $rapport = $this->getJson('/api/admin/ai/evaluations/'.$this->evaluer())->assertOk()
+            ->assertJsonPath('data.status', 'done')->assertJsonPath('data.below_baseline', false)->json('data.report');
+
+        $this->assertSame([UsageAgenceDEssai::KEY], array_keys($rapport['usages']));
+        $this->assertSame([[UsageDEssai::KEY, 'ai.evaluation_usage_disabled']], array_map(fn (array $u): array => [$u['usage'], $u['error_code']], $rapport['not_evaluated']));
+        $this->assertSame(0, AiCall::query()->where('outcome', 'refused')->count());
+        $this->putJson('/api/admin/ai/roles/extraction', ['chain' => [['provider' => 'anthropic', 'model' => 'modele-b']]])->assertOk();
+    }
+
+    /** P274.10 — ce que l'affectation refuse, l'évaluation le refuse aussi, avant de créer quoi que ce soit. */
+    public function test_a_provider_that_cannot_play_the_role_is_not_evaluated(): void
+    {
+        $this->actingAsRole('super_admin');
+        config(['ai.providers.voyageai.key' => 'cle-de-test', 'ai.providers.voyageai.training_opt_out' => true, 'ai.pricing.voyageai' => ['modele-v' => ['input' => '1', 'output' => '0', 'cache_read' => '0', 'cache_write' => '0']]]);
+
+        $this->postJson('/api/admin/ai/evaluations', ['role' => 'extraction', 'provider' => 'voyageai', 'model' => 'modele-v'])
+            ->assertStatus(422)->assertJsonPath('code', 'ai.provider_role_mismatch');
+
+        $this->assertSame(0, AiEvaluationRun::query()->count());
+    }
+
+    /** P274.09 — une réponse coupée est payée : le rapport et le total égalent la somme du journal. */
+    public function test_the_cost_of_an_unusable_answer_is_in_the_report_and_the_total(): void
+    {
+        $this->actingAsRole('super_admin');
+        File::copy($this->racine.'/'.UsageDEssai::KEY.'/cases/01.json', $this->racine.'/'.UsageDEssai::KEY.'/cases/02.json');
+        $joues = 0;
+        $this->app->bind(AgentDEssai::class, function () use (&$joues) {
+            return new AgentFinDEssai(++$joues === 1 ? ['modele-b' => FinishReason::Length] : []);
+        });
+
+        $reponse = $this->getJson('/api/admin/ai/evaluations/'.$this->evaluer())->assertOk()->assertJsonPath('data.status', 'done');
+
+        $this->assertSame(['failed_over', 'success'], AiCall::query()->orderBy('id')->get()->map(fn (AiCall $a): string => $a->outcome->value)->all());
+        $journal = AiMoney::canonical((string) AiCall::query()->sum('cost_estimate_usd'));
+        $this->assertSame('0.004', $journal);
+        $this->assertSame($journal, $reponse->json('data.report.usages')[UsageDEssai::KEY]['cost_usd']);
+        $this->assertSame($journal, $reponse->json('data.total_cost_usd'));
+    }
+
+    /** P274.01 — coupé entre deux cas : la passerelle refuse le suivant, et ce refus n'est pas un verdict. */
+    public function test_a_usage_cut_while_it_is_evaluated_gives_no_verdict(): void
+    {
+        $this->actingAsRole('super_admin');
+        File::copy($this->racine.'/'.UsageDEssai::KEY.'/cases/01.json', $this->racine.'/'.UsageDEssai::KEY.'/cases/02.json');
+        AgentDEssai::fake(function () {
+            $this->couper(UsageDEssai::KEY);
+
+            return ['titre' => 'Villa', 'prix' => 100];
+        });
+
+        $this->getJson('/api/admin/ai/evaluations/'.$this->evaluer())->assertOk()
+            ->assertJsonPath('data.status', 'failed')->assertJsonPath('data.error_code', 'ai.evaluation_usage_disabled');
+        $this->putJson('/api/admin/ai/roles/extraction', ['chain' => [['provider' => 'anthropic', 'model' => 'modele-b']]])->assertOk();
     }
 
     /**

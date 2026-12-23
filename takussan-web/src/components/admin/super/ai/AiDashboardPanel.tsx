@@ -13,11 +13,12 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { TableCell, TableRow } from '@/components/ui/table';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { formaterMontantIa } from '@/lib/format/montant-ia';
 import { jourDeLIa, optionsDeLIa, periodeParDefautDeLIa } from '@/lib/queries/super-admin-ia';
 import type { AdminAiDashboardResponse, AiDashboardDay, AiEvalBaseline } from '@/types/super-admin';
 
 import { Jauge, partDuPlafond } from './EnTeteDeLIa';
-import { MontantIa, useLibelleDUsage } from './pieces';
+import { MontantIa, libelleMontantIa, useLibelleDUsage } from './pieces';
 
 /**
  * La période de l'onglet Coûts, une liste comme celle du journal d'audit : les 7, 30 ou 90 derniers jours, ou deux
@@ -69,6 +70,7 @@ export function parJour(jours: readonly AiDashboardDay[]): Jour[] {
 export function AiDashboardPanel() {
   const t = useTranslations('superAdmin.pages.ai.dashboard');
   const tIa = useTranslations('superAdmin.ia.couts');
+  const tConsole = useTranslations('superAdmin.ia');
   const format = useFormatter();
   const fmt = useFormatteurs();
   const libelle = useLibelleDUsage();
@@ -140,6 +142,7 @@ export function AiDashboardPanel() {
     { id: 'usage', header: t('usage'), cell: (row) => libelle(row.usage_key) },
     { id: 'calls', header: t('calls'), align: 'end', cell: (row) => <span className="tabular-nums">{row.calls}</span> },
     { id: 'cost', header: t('cost'), align: 'end', cell: (row) => <MontantIa usd={row.cost_usd} taux={taux} /> },
+    { id: 'unpriced', header: t('unpricedCalls'), align: 'end', cell: (row) => <span className="tabular-nums">{row.unpriced_calls ?? 0}</span> },
     { id: 'latency', header: t('latency'), align: 'end', cell: (row) => <span className="tabular-nums">{row.avg_duration_ms ?? '—'}</span> },
     { id: 'errors', header: t('errors'), align: 'end', cell: (row) => <span className="tabular-nums">{row.errors}</span> },
     { id: 'refusals', header: t('refusals'), align: 'end', cell: (row) => <span className="tabular-nums">{row.refusals}</span> },
@@ -147,6 +150,8 @@ export function AiDashboardPanel() {
   ];
   // TCK-2449 — un fournisseur cassé s'efface derrière le secours : sans cette phrase, rien ne le dirait.
   const refusFournisseur = (data?.days ?? []).reduce((total, row) => total + row.provider_rejections, 0);
+  // P274.06 — leur coût vaut zéro dans la table : le dire, sans l'imputer au fournisseur.
+  const sansTarif = (data?.days ?? []).some((row) => (row.unpriced_calls ?? 0) > 0);
   const acceptance = Object.entries(data?.acceptance ?? {});
   const baselines = Object.entries(data?.baselines ?? {});
   const colonnesAcceptation: DataTableColumn<[string, LigneAcceptation]>[] = [
@@ -191,6 +196,7 @@ export function AiDashboardPanel() {
       </div>
       <EtatDeLecture chargement={query.isPending && lecteur} erreur={query.error} onRetry={() => void query.refetch()} quoi="liste" panne="ia">
         {refusFournisseur > 0 ? <p role="status" className="text-sm font-medium">{t('providerRejectionsNotice', { count: refusFournisseur })}</p> : null}
+        {sansTarif ? <p role="status" className="text-sm font-medium">{tConsole('sansTarif')}</p> : null}
         {jours.length === 0 ? (
           <EmptyState icon={<BarChart3 className="size-8" aria-hidden="true" />} title={t('emptyTitle')} description={t('emptyDescription')} />
         ) : (
@@ -206,6 +212,11 @@ export function AiDashboardPanel() {
             <DataTable caption={t('caption')} columns={columns} rows={data?.days ?? []} rowKey={(row) => `${row.date}-${row.usage_key}`} density="compact" />
           </div>
         )}
+        {data?.evaluations && data.evaluations.calls > 0 ? (
+          <p className="text-[0.8125rem] text-muted-foreground" title={formaterMontantIa(data.evaluations.cost_usd)}>
+            {tIa('evaluations', { montant: libelleMontantIa(data.evaluations.cost_usd, taux) })}
+          </p>
+        ) : null}
         {acceptance.length > 0 ? (
           <DataTable caption={t('acceptanceCaption')} columns={colonnesAcceptation} rows={acceptance} rowKey={([key]) => key} density="compact" />
         ) : null}

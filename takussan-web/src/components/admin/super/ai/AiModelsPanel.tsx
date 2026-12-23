@@ -21,8 +21,9 @@ import { avecGardeDoubleFacteur } from '@/lib/double-facteur';
 import { formaterTarifIa, lireSaisieMontantIa } from '@/lib/format/montant-ia';
 import { deleteAdminAiModel, patchAdminAiModel, postAdminAiModel } from '@/lib/queries/super-admin';
 import { clesDeLIa, optionsDeLIa } from '@/lib/queries/super-admin-ia';
+import { NATURES, natureParDefaut } from './natures';
 import { useTelephoneIa } from './pieces';
-import type { AdminAiModelsResponse, AiCatalogueModel, AiModelPrices, AiModelRole, AiModelUses } from '@/types/super-admin';
+import type { AdminAiModelsResponse, AiCatalogueModel, AiModelKind, AiModelPrices, AiModelRole, AiModelUses, AiProvider } from '@/types/super-admin';
 
 const TARIFS = ['input', 'output', 'cache_read', 'cache_write'] as const;
 const TARIFS_VIDES: AiModelPrices = { input: '', output: '', cache_read: '', cache_write: '' };
@@ -34,7 +35,7 @@ function emploisDe(error: unknown): AiModelUses | null {
 }
 
 /** Une ligne de la console se modifie ; un modèle de la configuration se corrige en créant la sienne, qui l'emporte. */
-function ecrire(entree: AiCatalogueModel, changement: Partial<AiModelPrices> & { active?: boolean }): Promise<AdminAiModelsResponse> {
+function ecrire(entree: AiCatalogueModel, changement: Partial<AiModelPrices> & { active?: boolean; kind?: AiModelKind }): Promise<AdminAiModelsResponse> {
   if (entree.id !== null) return patchAdminAiModel(entree.id, changement);
   const { provider, model, input, output, cache_read, cache_write } = entree;
   return postAdminAiModel({ provider, model, input, output, cache_read, cache_write, ...changement });
@@ -76,7 +77,7 @@ export function AiModelsPanel() {
     onSuccess: apres,
   });
   const enregistrer = useMutation({
-    mutationFn: ({ entree, provider, model, prix }: { entree: AiCatalogueModel | null; provider: string; model: string; prix: AiModelPrices }) =>
+    mutationFn: ({ entree, provider, model, prix }: { entree: AiCatalogueModel | null; provider: string; model: string; prix: AiModelPrices & { kind?: AiModelKind } }) =>
       avecGardeDoubleFacteur(() => (entree ? ecrire(entree, prix) : postAdminAiModel({ provider, model, ...prix })), garde),
     onSuccess: (data) => {
       apres(data);
@@ -98,6 +99,7 @@ export function AiModelsPanel() {
 
   const columns: DataTableColumn<AiCatalogueModel>[] = [
     { id: 'model', header: t('model'), cell: (row) => <code className="text-sm break-all">{row.model}</code> },
+    { id: 'kind', header: t('kind'), cell: (row) => (row.kind ? t(`kinds.${row.kind}`) : '—') },
     ...TARIFS.map((tarif): DataTableColumn<AiCatalogueModel> => ({
       id: tarif,
       header: t(`prices.${tarif}`),
@@ -250,7 +252,7 @@ export function AiModelsPanel() {
       {dialogue ? (
         <ModelDialog
           entree={dialogue.entree}
-          fournisseurs={fournisseurs.filter((f) => f.selectable || f.key === dialogue.entree?.provider).map((f) => ({ value: f.key, label: f.legal_name }))}
+          fournisseurs={fournisseurs.filter((f) => f.selectable || f.key === dialogue.entree?.provider)}
           pending={enregistrer.isPending}
           error={enregistrer.isError ? messageErreur(enregistrer.error, t('updateFailed')) : null}
           onClose={() => setDialogue(null)}
@@ -263,15 +265,20 @@ export function AiModelsPanel() {
 
 function ModelDialog({ entree, fournisseurs, pending, error, onClose, onSave }: {
   entree: AiCatalogueModel | null;
-  fournisseurs: { value: string; label: string }[];
+  fournisseurs: AiProvider[];
   pending: boolean;
   error: string | null;
   onClose: () => void;
-  onSave: (provider: string, model: string, prix: AiModelPrices) => void;
+  onSave: (provider: string, model: string, prix: AiModelPrices & { kind?: AiModelKind }) => void;
 }) {
   const t = useTranslations('superAdmin.pages.ai.models');
-  const [provider, setProvider] = useState(entree?.provider ?? fournisseurs[0]?.value ?? '');
+  const [provider, setProvider] = useState(entree?.provider ?? fournisseurs[0]?.key ?? '');
   const [model, setModel] = useState(entree?.model ?? '');
+  // P274.08 — sans choix, la nature suit le fournisseur ; une correction n'envoie la nature que si elle a changé.
+  const [choisie, setChoisie] = useState<AiModelKind | null>(null);
+  const initiale = entree ? (entree.kind ?? 'text') : natureParDefaut(fournisseurs.find((f) => f.key === provider));
+  const nature = choisie ?? initiale;
+  const natures = NATURES.map((n) => ({ value: n, label: t(`kinds.${n}`) }));
   const [saisies, setSaisies] = useState<AiModelPrices>(entree ? { input: entree.input, output: entree.output, cache_read: entree.cache_read, cache_write: entree.cache_write } : TARIFS_VIDES);
   const lus = TARIFS.map((tarif) => lireSaisieMontantIa(saisies[tarif]));
   const complet = model.trim() !== '' && provider !== '' && lus.every((lu) => lu !== null);
@@ -285,9 +292,9 @@ function ModelDialog({ entree, fournisseurs, pending, error, onClose, onSave }: 
             <>
               <div className="space-y-1">
                 <Label id="model-provider">{t('provider')}</Label>
-                <Select value={provider} onValueChange={(v) => v && setProvider(v)} items={fournisseurs}>
+                <Select value={provider} onValueChange={(v) => v && setProvider(v)} items={fournisseurs.map((f) => ({ value: f.key, label: f.legal_name }))}>
                   <SelectTrigger className="w-full min-w-0" aria-labelledby="model-provider"><SelectValue /></SelectTrigger>
-                  <SelectContent>{fournisseurs.map((f) => <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>)}</SelectContent>
+                  <SelectContent>{fournisseurs.map((f) => <SelectItem key={f.key} value={f.key}>{f.legal_name}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
               <div className="space-y-1">
@@ -297,6 +304,13 @@ function ModelDialog({ entree, fournisseurs, pending, error, onClose, onSave }: 
               </div>
             </>
           )}
+          <div className="space-y-1">
+            <Label id="model-kind">{t('kind')}</Label>
+            <Select value={nature} onValueChange={(v) => v && setChoisie(v)} items={natures}>
+              <SelectTrigger className="w-full min-w-0" aria-labelledby="model-kind"><SelectValue /></SelectTrigger>
+              <SelectContent>{natures.map((n) => <SelectItem key={n.value} value={n.value}>{n.label}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
           <div className="grid gap-3 sm:grid-cols-2">
             {TARIFS.map((tarif) => (
               <div key={tarif} className="space-y-1">
@@ -319,7 +333,7 @@ function ModelDialog({ entree, fournisseurs, pending, error, onClose, onSave }: 
           <Button variant="outline" onClick={onClose}>{t('cancel')}</Button>
           <Button
             disabled={pending || !complet}
-            onClick={() => onSave(provider, model.trim(), { input: lus[0] as string, output: lus[1] as string, cache_read: lus[2] as string, cache_write: lus[3] as string })}
+            onClick={() => onSave(provider, model.trim(), { input: lus[0] as string, output: lus[1] as string, cache_read: lus[2] as string, cache_write: lus[3] as string, ...(entree === null || nature !== initiale ? { kind: nature } : {}) })}
           >
             {t('save')}
           </Button>

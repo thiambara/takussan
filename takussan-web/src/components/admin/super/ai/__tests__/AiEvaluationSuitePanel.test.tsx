@@ -64,6 +64,25 @@ describe('évaluation complète (TCK-2459, TCK-3078)', () => {
     expect(api.appels(SUITE).filter((a) => a.methode === 'POST')).toEqual([]);
   });
 
+  it('un usage coupé est « Non évalué », jamais « Sous la référence » (P274.01)', async () => {
+    api.sur('GET', SUITE, { data: { ...terminee, report: { ...terminee.report, not_evaluated: [{ usage: 'radar.message_accord', error_code: 'ai.evaluation_usage_disabled' }] } } });
+    afficher();
+
+    expect(await screen.findByRole('row', { name: /Message de demande d’accord/ })).toHaveTextContent('Non évalué');
+    expect(screen.queryByText('Sous la référence')).not.toBeInTheDocument();
+  });
+
+  it('un passage échoué garde le rapport des usages joués, et ne sert pas d’estimation (P274.02)', async () => {
+    api.sur('GET', SUITE, { data: { ...terminee, status: 'failed', below_baseline: null, error_code: 'ai.provider_unavailable', report: { ...terminee.report, not_evaluated: [{ usage: 'radar.message_accord', error_code: 'ai.provider_unavailable', cost_usd: '0.10' }] } } });
+    afficher();
+
+    expect(await screen.findByRole('row', { name: /Extraction des annonces du Radar/ })).toHaveTextContent('0,91');
+    expect(screen.getByRole('row', { name: /Message de demande d’accord/ })).toHaveTextContent(/60\sF\sCFA.*Non évalué/);
+    expect(screen.getByText(fr.superAdmin.pages.ai.suite.failed)).toBeInTheDocument();
+    await userEvent.click(await boutonPret());
+    expect(await screen.findByText(/environ 1 \$ par passage/)).toBeInTheDocument();
+  });
+
   it('lance après confirmation et bloque un second lancement', async () => {
     api.sur('GET', SUITE, (appel) => ({ data: appel.methode === 'GET' && api.appels(SUITE).some((a) => a.methode === 'POST') ? { ...terminee, status: 'queued', report: null } : null }));
     api.sur('POST', SUITE, { data: { ...terminee, status: 'queued', report: null } });

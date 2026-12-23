@@ -1486,6 +1486,8 @@ export type WebhookLogsResponse = {
 // TCK-2385 (ADR-0076 §12) — la console IA.
 export type AiModelRole = 'extraction' | 'redaction' | 'raisonnement' | 'vision' | 'embedding' | 'transcription'; // TCK-2976
 export type AiEvaluationStatus = 'queued' | 'running' | 'done' | 'failed';
+/** P274.08 — ce que fait un modèle ; `natureDuRole` dit celle qu’un rôle demande. */
+export type AiModelKind = 'text' | 'transcription' | 'embedding';
 export type AiModelLink = { provider: string; model: string; max_tokens: number | null };
 /** TCK-2450 (ADR-0085 §4) — sélectionnable : déclaré, une clé, une adresse sur un hôte accepté. `host` : jamais l'adresse entière. */
 export type AiProvider = {
@@ -1496,8 +1498,19 @@ export type AiProvider = {
   reason: 'key_missing' | 'host_not_allowed' | 'training_opt_out_undeclared' | null;
   host: string | null;
   models: string[];
+  /** P274.08 — la nature de chaque modèle de `models`. */
+  model_kinds?: Record<string, AiModelKind>;
 };
-export type AiRoleRow = { role: AiModelRole; source: 'database' | 'config'; chain: AiModelLink[]; updated_at: string | null };
+export type AiRoleRow = {
+  role: AiModelRole;
+  source: 'database' | 'config';
+  chain: AiModelLink[];
+  updated_at: string | null;
+  /** P274.03 — le délai de chaque maillon, pour une chaîne de un à cinq maillons joués ; vide si aucun usage ne joue le rôle. */
+  link_timeouts_seconds?: number[];
+  /** P274.06 — les modèles de la chaîne sans tarif : appelés, mais leur coût n'est pas compté dans le plafond. */
+  unpriced?: { provider: string; model: string }[];
+};
 export type AdminAiRolesResponse = { data: { roles: AiRoleRow[]; providers: AiProvider[] } };
 export type AiUsageRow = {
   key: string;
@@ -1512,6 +1525,10 @@ export type AiUsageRow = {
   default_daily_budget_usd: string | null;
   spent_today_usd: string;
   chain: AiModelLink[];
+  /** P274.07 — tous les rôles que l'usage peut jouer (`vision` pour ses captures), et la chaîne de chacun. */
+  played_roles?: { role: AiModelRole; chain: AiModelLink[] }[];
+  /** P274.06 — les modèles de cette chaîne sans tarif. */
+  unpriced?: { provider: string; model: string }[];
 };
 export type AdminAiUsagesResponse = { data: AiUsageRow[]; meta: { usd_to_xof: string } };
 export type AiModelPrices = { input: string; output: string; cache_read: string; cache_write: string };
@@ -1519,6 +1536,7 @@ export type AiCatalogueModel = AiModelPrices & {
   id: number | null;
   provider: string;
   model: string;
+  kind?: AiModelKind;
   active: boolean;
   origin: 'console' | 'config';
   in_config: boolean;
@@ -1552,6 +1570,8 @@ export type AiEvalReport = {
   below_baseline: boolean;
   verdict?: AiEvalVerdict | null;
 };
+/** P274.01 — un usage sans score (coupé, ou en erreur) : ce n'est pas un verdict. */
+export type AiEvalSkipped = { usage: string; error_code: string; /** Payé avant l'interruption. */ cost_usd?: string };
 export type AiEvaluationRun = {
   id: number;
   /** TCK-2459 — `null` : l'évaluation complète, tous les usages sur leur chaîne en place. */
@@ -1559,7 +1579,7 @@ export type AiEvaluationRun = {
   candidate: AiModelLink | null;
   status: AiEvaluationStatus;
   below_baseline: boolean | null;
-  report: { usages: Record<string, AiEvalReport> } | null;
+  report: { usages: Record<string, AiEvalReport>; not_evaluated?: AiEvalSkipped[] } | null;
   /** TCK-2459 — la somme des usages, calculée par l'API : un montant IA reste une chaîne (ADR-0086). */
   total_cost_usd: string | null;
   /** Un code pointé : `ai.eval.job_lost`, `ai.eval.job_failed`, ou un échec d'appel `ai.*` (`AiErrorCode`, TCK-2399). */
@@ -1581,10 +1601,14 @@ export type AiDashboardDay = {
   failovers: number;
   cache_hits: number;
   provider_rejections: number;
+  /** P274.06 — les réponses d'un modèle sans tarif, à part des défauts du fournisseur. */
+  unpriced_calls?: number;
 };
 export type AdminAiDashboardResponse = {
   data: {
     days: AiDashboardDay[];
+    /** P274.09 — la dépense des évaluations sur la période : hors des jours, du total et du plafond. */
+    evaluations?: { cost_usd: string; calls: number };
     acceptance: Record<string, { decided: number; accepted: number; edited: number; rejected: number; rate: number | null }>;
     /** `EvaluationRunner::writeBaseline` : la dernière référence d'évaluation de chaque usage qui en a une. */
     baselines: Record<string, AiEvalBaseline>;

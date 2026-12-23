@@ -1382,7 +1382,7 @@ export async function fetchAdminAiUsages(): Promise<AdminAiUsagesResponse> {
 
 export async function patchAdminAiUsage(
   key: string,
-  payload: { enabled?: boolean; forced_provider?: string | null; forced_model?: string | null; daily_budget_usd?: string | null },
+  payload: { enabled?: boolean; forced_provider?: string | null; forced_model?: string | null; daily_budget_usd?: string | null; override_reason?: string },
 ): Promise<AdminAiUsagesResponse> {
   return appelBff<AdminAiUsagesResponse>(cheminApi`/api/super-admin/ai/usages/${key}`, { method: 'PATCH', body: payload });
 }
@@ -1412,7 +1412,7 @@ export async function testAdminAiProvider(provider: string): Promise<AiProviderT
   return appelBff<AiProviderTestResponse>(cheminApi`/api/super-admin/ai/providers/${provider}/test`, { method: 'POST' });
 }
 
-export async function postAdminAiEvaluation(payload: { role: AiModelRole; provider: string; model: string; max_tokens?: number | null }): Promise<AdminAiEvaluationResponse> {
+export async function postAdminAiEvaluation(payload: { role: AiModelRole; provider: string; model: string; max_tokens?: number | null; chain_length?: number }): Promise<AdminAiEvaluationResponse> {
   return appelBff<AdminAiEvaluationResponse>('/api/super-admin/ai/evaluations', { method: 'POST', body: payload });
 }
 
@@ -1424,6 +1424,12 @@ export async function fetchAdminAiEvaluationSuite(): Promise<AdminAiEvaluationSu
 /** TCK-2459 — lance l'évaluation complète : de vrais appels, à la charge du compte. */
 export async function postAdminAiEvaluationSuite(): Promise<AdminAiEvaluationResponse> {
   return appelBff<AdminAiEvaluationResponse>('/api/super-admin/ai/evaluations/suite', { method: 'POST' });
+}
+
+/** P274.05 — l'évaluation à montrer d'un candidat : en cours, sinon la dernière terminée ; `null` s'il n'y en a pas. */
+export async function fetchAdminAiEvaluationLatest(role: AiModelRole, provider: string, model: string): Promise<AdminAiEvaluationSuiteResponse> {
+  const qs = new URLSearchParams({ role, provider, model });
+  return appelBff<AdminAiEvaluationSuiteResponse>(cheminApi`/api/super-admin/ai/evaluations/latest${requete(qs)}`);
 }
 
 export async function fetchAdminAiEvaluation(id: number): Promise<AdminAiEvaluationResponse> {

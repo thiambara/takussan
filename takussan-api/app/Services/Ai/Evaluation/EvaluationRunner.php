@@ -2,7 +2,10 @@
 
 namespace App\Services\Ai\Evaluation;
 
+use App\Models\AiUsageSetting;
 use App\Models\Enums\AiModelRole;
+use App\Models\Enums\AiRefusalReason;
+use App\Services\Ai\AiErrorCode;
 use App\Services\Ai\AiGateway;
 use App\Services\Ai\AiMoney;
 use App\Services\Ai\AiRequest;
@@ -11,11 +14,13 @@ use App\Services\Ai\AiUsageRegistry;
 use App\Services\Ai\AttachmentsUseVision;
 use App\Services\Ai\Exceptions\AiRefused;
 use App\Services\Ai\Exceptions\AiUnavailable;
+use App\Services\Ai\Exceptions\EvaluationInterrupted;
 use App\Services\Ai\ModelLink;
 use App\Services\Ai\ModelResolver;
 use Illuminate\Support\Facades\File;
 use InvalidArgumentException;
 use Laravel\Ai\Files\Image;
+use Throwable;
 
 /**
  * TCK-2384 (ADR-0076 §8) — joue le jeu de cas d'un usage contre un maillon (le premier de son rôle,
@@ -31,7 +36,7 @@ use Laravel\Ai\Files\Image;
  * Un candidat remplace le premier maillon d'UN rôle : `run($usage, $candidat, $role)` ne joue que les
  * cas de ce rôle (à défaut de rôle nommé, celui de l'usage), et le cliquet le compare à la section de
  * la référence de ce rôle — jamais à un score global qui mêlerait d'autres modèles. Sans candidat,
- * chaque cas se joue sur le premier maillon de son rôle effectif.
+ * chaque cas se joue sur le modèle forcé de l'usage, sinon sur le premier maillon de son rôle effectif.
  */
 final class EvaluationRunner
 {
@@ -83,12 +88,21 @@ final class EvaluationRunner
         }));
     }
 
+    /** P274.01 — le coupe-circuit de l'usage est posé : la passerelle refuserait chaque cas. */
+    public function isCut(string $usageKey): bool
+    {
+        return AiUsageSetting::query()->where('usage_key', $usageKey)->where('enabled', false)->exists();
+    }
+
     /**
      * @param  ModelLink|null  $candidate  remplace le premier maillon de `$role`
      * @param  AiModelRole|null  $role  ne joue que les cas de ce rôle ; avec un candidat, défaut : le rôle de l'usage
+     * @param  int|null  $chainLength  la chaîne visée par le candidat ; défaut : celle en place, le candidat en tête (P274.03)
      * @return array<string, mixed>
+     *
+     * @throws EvaluationInterrupted l'usage est coupé, avant le premier cas ou pendant, ou un cas lève une erreur inattendue : aucun score ne se rend
      */
-    public function run(string $usageKey, ?ModelLink $candidate = null, ?AiModelRole $role = null): array
+    public function run(string $usageKey, ?ModelLink $candidate = null, ?AiModelRole $role = null, ?int $chainLength = null): array
     {
         $usage = $this->registry->get($usageKey);
         $role ??= $candidate !== null ? $usage->role() : null;
@@ -99,13 +113,22 @@ final class EvaluationRunner
         if ($cases === []) {
             throw new InvalidArgumentException('ai.eval.no_cases');
         }
+        if ($this->isCut($usageKey)) {
+            throw new EvaluationInterrupted($usageKey, EvaluationInterrupted::USAGE_DISABLED);
+        }
+        // P274.04 — sans candidat, le modèle noté est celui que joue la passerelle : le forçage de l'usage compris.
+        $setting = $candidate === null ? AiUsageSetting::query()->where('usage_key', $usageKey)->first() : null;
         $links = [];
-        $linkFor = function (AiModelRole $caseRole) use ($usage, $candidate, &$links): ModelLink {
+        $lengths = [];
+        $linkFor = function (AiModelRole $caseRole) use ($usage, $setting, $candidate, $chainLength, &$links, &$lengths): ModelLink {
             if (! array_key_exists($caseRole->value, $links)) {
-                $first = $this->resolver->chainFor($usage, role: $caseRole)[0] ?? null;
+                $chain = $this->resolver->chainFor($usage, $setting, $caseRole);
+                $first = $chain[0] ?? null;
                 $links[$caseRole->value] = $candidate !== null
                     ? new ModelLink($candidate->provider, $candidate->model, $candidate->maxTokens ?? $first?->maxTokens)
                     : $first;
+                // Le modèle se juge avec le temps que sa chaîne lui laisse, pas avec celui d'un maillon seul.
+                $lengths[$caseRole->value] = $chainLength ?? $this->gateway->reachableLinks($candidate !== null ? [$links[$caseRole->value], ...array_slice($chain, 1)] : $chain);
             }
 
             return $links[$caseRole->value] ?? throw new InvalidArgumentException('ai.role_unassigned');
@@ -126,10 +149,17 @@ final class EvaluationRunner
             [$caseRole, $link, $attachments] = $plans[$i];
             $actual = null;
             try {
-                $result = $this->gateway->run(new AiRequest($usageKey, (string) $case['input'], attachments: $attachments, link: $link, evaluation: true));
+                $result = $this->gateway->run(new AiRequest($usageKey, (string) $case['input'], attachments: $attachments, link: $link, evaluation: true, chainLength: $lengths[$caseRole->value]));
                 $actual = $result->structured;
                 $cost = AiMoney::add($cost, $result->call->cost_estimate_usd ?? AiMoney::ZERO);
-            } catch (AiUnavailable|AiRefused) {
+            } catch (AiRefused $e) {
+                // Un refus de la passerelle ne dit rien du modèle : il ne devient jamais un score.
+                throw new EvaluationInterrupted($usageKey, $e->reason === AiRefusalReason::KillSwitch ? EvaluationInterrupted::USAGE_DISABLED : $e->getMessage(), $e, $cost);
+            } catch (AiUnavailable $e) {
+                // P274.09 — sans réponse exploitable, le cas échoue ; ce qu'il a coûté reste dû.
+                $cost = AiMoney::add($cost, $e->costUsd);
+            } catch (Throwable $e) {
+                throw new EvaluationInterrupted($usageKey, AiErrorCode::fromThrowable($e), $e, $cost);
             }
             // Un cas sans réponse ne vaut jamais 1.0, même sur un champ attendu nul ou vide.
             $scored[] = [

@@ -34,8 +34,8 @@ class AiProviderController extends Controller
         $refusal = $this->providers->refusalCode($provider);
         abort_code_if($refusal !== null, 422, (string) $refusal);
         abort_code_if($this->providers->servesEmbeddings($provider) && ! $this->providers->reachable($provider), 422, 'ai.provider_unreachable');
-        $model = $this->providers->cheapestModel($provider);
-        abort_code_unless($model !== null, 422, 'ai.model_unpriced');
+        $model = $this->providers->modelToTest($provider);
+        abort_code_unless($model !== null, 422, $this->providers->servesEmbeddings($provider) ? 'ai.model_unpriced' : 'ai.no_text_model');
 
         try {
             // TCK-2423 — un fournisseur d'embeddings ne joue pas d'agent : le test de connexion lui demande un vecteur.

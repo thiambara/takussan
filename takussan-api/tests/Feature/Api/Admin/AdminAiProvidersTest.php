@@ -5,6 +5,7 @@ namespace Tests\Feature\Api\Admin;
 use App\Ai\Agents\ConnectionTestAgent;
 use App\Ai\Usages\ConnectionTestUsage;
 use App\Models\AiCall;
+use App\Models\AiModel;
 use App\Models\Enums\AiCallOutcome;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -47,6 +48,21 @@ class AdminAiProvidersTest extends TestCase
 
         $call = AiCall::query()->sole();
         $this->assertSame([ConnectionTestUsage::KEY, 'modele-b'], [$call->usage_key, $call->model]);
+    }
+
+    /** P274.08 — un modèle de transcription ne reçoit jamais « OK ? » : le test joue un modèle de texte, même plus cher, ou rien. */
+    public function test_the_connection_test_only_plays_a_text_model(): void
+    {
+        $this->actingAsRole('super_admin');
+        ConnectionTestAgent::fake(['OK']);
+        config(['ai.providers.openai.key' => 'cle-de-test']);
+        AiModel::factory()->create(['provider' => 'openai', 'model' => 'modele-t', 'input' => '0.1', 'kind' => 'transcription']);
+
+        $this->postJson('/api/admin/ai/providers/openai/test')->assertStatus(422)->assertJsonPath('code', 'ai.no_text_model');
+        $this->assertSame(0, AiCall::query()->count());
+
+        AiModel::factory()->create(['provider' => 'openai', 'model' => 'modele-texte', 'input' => '9', 'kind' => 'text']);
+        $this->postJson('/api/admin/ai/providers/openai/test')->assertOk()->assertJsonPath('data.model', 'modele-texte');
     }
 
     public function test_a_failing_provider_is_reported_without_its_message(): void
