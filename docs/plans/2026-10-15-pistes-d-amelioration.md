@@ -6409,7 +6409,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Un lien suivi depuis un autre site pendant une impersonation affiche l'espace de l'opérateur, avec son jeton dans la page, sous la bannière au nom de la cible
 - Réf : P277.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : session d'impersonation, attributs de ses cookies
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/lib/impersonation-serveur.ts:13-22`, `takussan-web/src/lib/session.ts:14-17,45-49`, `takussan-web/src/app/layout.tsx:119-145`, `takussan-web/src/lib/impersonation.ts:79-87`
 - Constat :
@@ -6423,10 +6423,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - TCK-3176 (P254.04) a réglé le choix du jeton côté navigateur ; ce cas-ci est au rendu serveur.
   - Établi comment : lecture, puis Chrome devant une fausse API.
 - Piste : que le serveur sache qu'une session est ouverte même quand le jeton `Strict` manque : par exemple un témoin en `Lax`, sans secret, et un rechargement depuis la même origine quand il est là sans le jeton ; ou le jeton d'impersonation en `Lax`, ce qui amende l'ADR-0055 § 6. Tests : témoin sans jeton d'impersonation → ni jeton ni compte de l'opérateur dans la page, et aucun relais de l'espace applicatif ne part avec `auth_token`.
+- Mesure (2026-12-23, a4ea6036e, mesureur) : relu `poserLaSession` (jeton et témoin en `strict`), `set-token` (`auth_token` en `lax`), `getToken`, `RootLayout` et `REFUSED_READS` (`api/export/*`) ; test Vitest temporaire (retiré) qui rend la mise en page racine avec les cookies qu'une navigation venue d'un autre site laisse passer → `auth_token` seul : `initialToken` vaut le jeton de l'opérateur, `impersonation` faux, `getToken()` rend l'opérateur ; session complète : `initialToken` nul, `impersonation` vrai, `getToken()` rend la cible. Avec le témoin en plus de `auth_token`, le serveur sert encore l'opérateur : passer le témoin en `Lax` ne suffit donc pas, il faut aussi le lire. `GET /api/export/customers` appelé avec `auth_token` seul part à l'API avec le jeton de l'opérateur. Que le navigateur retienne les cookies `Strict` n'a pas été rejoué ici : cela repose sur la mesure Chrome de l'explorateur. Le constat tient. Classement : V2, le correctif change les cookies ou le rendu d'une session d'impersonation, et la piste laisse deux voies dont l'une amende l'ADR-0055 § 6.
 
 ### `set-token` pose la session que lui donne n'importe quel site : une personne peut se retrouver connectée au compte d'un autre
 - Réf : P277.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : ouverture de session
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/app/api/auth/set-token/route.ts:20-44`
 - Constat :
@@ -6436,10 +6437,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Suite déduite, à vérifier au navigateur : le formulaire étant une navigation de premier niveau, le cookie serait gardé. La personne, déjà connectée ou non, continuerait dans le compte d'un autre, et y déposerait ses pièces, ses messages ou son numéro.
   - Établi comment : lecture, puis test temporaire du gestionnaire.
 - Piste : refuser en 403 toute écriture dont `Sec-Fetch-Site` ou `Origin` désigne un autre site, par une fonction commune aux gestionnaires d'écriture (`revalidation/fiche`, appelé par l'API et signé, reste à part), et exiger `application/json`. Garde : un test parcourt les gestionnaires qui exportent `POST`, `PUT`, `PATCH` ou `DELETE` et exige le refus.
+- Mesure (2026-12-23, a4ea6036e, mesureur) : relu `set-token/route.ts` ; `grep` de `sec-fetch`, d'une lecture de l'en-tête `origin` et d'`allowedOrigins` dans `takussan-web/src` et `next.config.ts` : rien, et le `matcher` de `proxy.ts` exclut `/api` ; test Vitest temporaire (retiré), gestionnaire appelé avec `Origin: https://pirate.example`, `Sec-Fetch-Site: cross-site`, corps `text/plain` `{"token":"ATTAQUANT","x":"="}` → 200, `auth_token=ATTAQUANT` posé (`Max-Age=604800`, `SameSite=lax`), `active_profile_id` effacé, aucun appel à l'API. Le défaut du gestionnaire tient. Non vérifié : que le navigateur garde ce cookie après un formulaire parti d'un autre site, donc le parcours complet. Classement : V2, le correctif refuse des requêtes sur le gestionnaire qui ouvre la session, et sur les autres gestionnaires d'écriture.
 
 ### Le `state` de la connexion Google, Facebook ou Apple n'est lié à aucun navigateur : le retour d'un autre ouvre son compte chez vous
 - Réf : P277.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : connexion par un fournisseur
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/Auth/OAuthController.php:41-68`, `takussan-api/app/Http/Controllers/Api/Auth/AbstractOAuthController.php:65-105`, `takussan-web/src/app/(auth)/auth/oauth/[provider]/callback/page.tsx:48-60,78-102`, `takussan-web/src/components/auth/AutresVoies.tsx:66-77`
 - Constat :
@@ -6450,10 +6452,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Portée bornée : avec une session déjà ouverte, le proxy renvoie `/auth/*` vers `/app` avant la page (lu).
   - Établi comment : lecture, puis test temporaire (Socialite simulé).
 - Piste : lier le `state` au navigateur qui part : une valeur gardée au départ par l'onglet ou par un cookie du front, et comparée avant l'appel de l'API. Tests : retour sans départ dans ce navigateur → `oauth_invalid`, aucune session ouverte. Le retour d'Apple (P277.05) contraint le choix : c'est un `POST`, sur lequel un cookie `Lax` ne part pas.
+- Mesure (2026-12-23, a4ea6036e, mesureur) : relu `redirect` et `callback` des deux contrôleurs, la page de retour et `AutresVoies` (seule la destination est mémorisée au départ, pas le `state`) ; test PHP temporaire (retiré, Socialite simulé, base de test) : `redirect` demandé depuis une adresse et un agent utilisateur, `callback` appelé avec ce `state` depuis d'autres → Google, Facebook et Apple rendent tous trois 200 avec un jeton du compte ; le départ ne pose aucun cookie. TCK-060 et TCK-081 demandent un `state` contre la falsification, sans dire qu'il doit être lié au navigateur. Le constat tient côté API et, par lecture, côté front ; le parcours complet au navigateur n'a pas été joué. Classement : V2, le correctif change la connexion, et la façon de lier le `state` reste à choisir avec le retour d'Apple (P277.05).
 
 ### Un `POST` d'un autre site vers la déconnexion efface les cookies sans révoquer le jeton
 - Réf : P277.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : fermeture de session
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/app/api/auth/logout/route.ts:11-52`, `takussan-web/src/app/api/auth/set-token/route.ts:30-33`, `takussan-web/src/app/api/impersonation/stop/route.ts:12-18`
 - Constat :
@@ -6463,10 +6466,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Que le navigateur applique ces effacements à la réponse d'un formulaire d'un autre site est déduit : à vérifier.
   - Établi comment : lecture, puis test temporaire des gestionnaires.
 - Piste : le contrôle d'origine de P277.02, appliqué à ces trois gestionnaires. Test : requête d'un autre site → 403, sans `Set-Cookie`.
+- Mesure (2026-12-23, a4ea6036e, mesureur) : relu les trois gestionnaires ; test Vitest temporaire (retiré), appelés sans aucun cookie → `auth/logout` 200, quatre cookies effacés ; `auth/set-token` sans `token` 200, `auth_token` et `active_profile_id` effacés ; `impersonation/stop` 401, les deux cookies d'impersonation effacés ; aucun appel à l'API dans les trois cas, donc aucune révocation. `auth/logout` ne prend même pas la requête en paramètre. Le constat tient pour les gestionnaires. Non vérifié : que le navigateur applique ces effacements à la réponse d'un formulaire d'un autre site. Classement : V2, déconnexion et fin d'impersonation ; à trancher avec P277.02, dont c'est le même contrôle.
 
 ### Le retour de la connexion Apple arrive en `POST` sur une page qui ne lit que l'adresse
 - Réf : P277.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 et V7 : connexion Apple, à réparer ou à retirer
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/app/(auth)/auth/oauth/[provider]/callback/page.tsx:27-29,80-85`, `takussan-api/routes/api/auth.php:166-167`, `deploy/takussan/env.api.production.example:300`
 - Constat :
@@ -6476,10 +6480,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Sans effet aujourd'hui : les clés `APPLE_*` sont vides en préproduction (lu, relevé du 2026-11-19), et le bouton ne paraît que si le fournisseur est configuré (lu). `docs/deploiement/actions/2026-11-19-clients-oauth-de-production.md` propose de poser ces clés : la connexion échouerait alors à chaque fois (déduit, à vérifier).
   - Établi comment : lecture seule.
 - Piste : un gestionnaire `POST` du front qui reçoit le formulaire d'Apple et poursuit le parcours, ou retirer Apple tant que ce n'est pas fait, et l'écrire dans l'action de déploiement. Test : `POST` avec `code` et `state` → la session s'ouvre.
+- Mesure (2026-12-23, a4ea6036e, mesureur) : relu la page de retour (`code` et `state` lus dans l'adresse, sinon `/auth/login?error=oauth_invalid`), le dossier `auth/oauth` du front (cette page seule, aucun `route.ts`), le gabarit de production (`APPLE_REDIRECT_URI` vise le front) et l'action de déploiement (Apple : à décider) ; test PHP temporaire (retiré, Socialite simulé) → l'adresse que rend `apple/redirect` porte `response_mode=form_post`, et un `POST` de formulaire sur `apple/callback` de l'API, `Accept: text/html`, rend 200 en `application/json`, jeton compris : pointer l'adresse de retour sur l'API n'ouvrirait donc pas la session du front. Le `POST` d'Apple sur la page du front n'a pas été joué. Le constat tient ; sans effet tant que les clés `APPLE_*` sont vides (relevé du 2026-11-19, non re-mesuré). Classement : V2, un point d'entrée neuf qui ouvre une session ; et V7, garder ou retirer Apple est un choix du porteur.
 
 ### Petites améliorations : export lancé par un lien, témoin d'impersonation effacé par une adresse, corps illisible
 - Réf : P277.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : le relais d'impersonation ferme une session
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/app/api/export/[entity]/route.ts:44-86`, `takussan-api/app/Http/Controllers/Api/ExportController.php:39-79`, `takussan-web/src/app/api/impersonation/proxy/[...path]/route.ts:20-25`, `takussan-web/src/app/api/auth/set-token/route.ts:21`
 - Constat :
@@ -6488,3 +6493,4 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - **Corps illisible** : mesuré, `set-token` appelé avec `a=b` ou `null` lève une exception au lieu de rendre 400 `invalid_json_body`, comme le font les autres gestionnaires.
   - Établi comment : navigateur pour les deux premiers, test temporaire pour le troisième.
 - Piste : refuser l'export et le relais d'impersonation quand `Sec-Fetch-Site` vaut `cross-site`, sans effacer de cookie (le lien du courriel vers `activity-logs/export/download` doit rester ouvert) ; rendre 400 sur un corps illisible. Tests : un par cas.
+- Mesure (2026-12-23, a4ea6036e, mesureur) : relu les gestionnaires et `ExportController::show` (journal `data_exported` et fichier gardé à chaque `GET`) ; test Vitest temporaire (retiré), requêtes marquées `Sec-Fetch-Site: cross-site` → `export/customers` 200 et appel à l'API avec le jeton de la personne ; `impersonation/proxy/me` sans jeton 401, les deux cookies d'impersonation effacés, sans appel à l'API ; `set-token` avec `a=b` lève une `SyntaxError`, avec `null` une `TypeError`, au lieu d'un 400. Les trois points tiennent ; la navigation au navigateur n'a pas été rejouée. Classement : V2, le deuxième point change ce qui efface les cookies d'une session d'impersonation et le premier refuse une lecture servie aujourd'hui ; le troisième seul (400 `invalid_json_body`, comme `me/active-profile`) relèverait de A1, mais une entrée n'a qu'un statut.
