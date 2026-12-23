@@ -477,7 +477,7 @@ describe('les relais du BFF : la table suit les route handlers', () => {
    */
   const SANS_RELAIS: Record<string, string> = {
     '/api/auth/me': 'par `getMe` (`/api/auth/me`), même chemin',
-    '/api/auth/session-expired': 'efface le cookie de session',
+    '/api/auth/session-expired': 'relit la session par `getMe` (`/api/auth/me`), puis efface les cookies',
     '/api/auth/set-token': 'pose le cookie de session',
     '/api/auth/logout': 'par `logout` (`/api/auth/logout`), même chemin ; clôt aussi l’impersonation (`/admin/impersonate/stop`)',
     '/api/me/active-profile': 'par `patchActiveProfile` (`/api/me/active-profile`), même chemin, puis le cookie',

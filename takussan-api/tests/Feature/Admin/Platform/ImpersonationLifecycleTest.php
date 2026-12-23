@@ -8,8 +8,10 @@ use App\Models\Enums\PlatformProfileLevel;
 use App\Models\Enums\UserStatus;
 use App\Models\ImpersonationSession;
 use App\Models\Profiles\PlatformProfile;
+use App\Models\User;
 use App\Notifications\CodedNotification;
 use App\Services\Admin\ImpersonationService;
+use App\Services\Auth\AccountTokenRevoker;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -211,5 +213,103 @@ class ImpersonationLifecycleTest extends TestCase
         $this->avecLeJeton($jeton)->getJson('/api/auth/me')->assertUnauthorized();
         $this->assertSame(ImpersonationEndReason::TargetBlocked, ImpersonationSession::query()->findOrFail($id)->end_reason);
         $this->assertSame(1, self::nombreDEnvois($cible, NotificationCode::ImpersonationEnded));
+    }
+
+    /**
+     * TCK-3178 (P254.06) — un jeton révoqué ferme sa session aussitôt, à sa vraie heure et avec sa propre
+     * cause. Elle restait ouverte jusqu'au balayage, qui l'annonçait `expired`, après 15 minutes.
+     */
+    public function test_revoquer_les_sessions_de_la_cible_ferme_la_session_a_sa_vraie_heure(): void
+    {
+        $this->freezeSecond();
+        $gestes = [
+            'toutes' => fn (User $cible, int $jeton) => ["/api/admin/users/{$cible->id}/revoke-sessions", 'postJson'],
+            'une' => fn (User $cible, int $jeton) => ["/api/admin/users/{$cible->id}/sessions/{$jeton}", 'deleteJson'],
+        ];
+        foreach ($gestes as $nom => $geste) {
+            ['cible' => $cible, 'jeton' => $jeton, 'session_id' => $id] = $this->ouvrirUneSession();
+            $this->travel(3)->minutes();
+            [$url, $verbe] = $geste($cible, (int) PersonalAccessToken::findToken($jeton)->id);
+
+            $this->commeOperateur($this->operateur(PlatformProfileLevel::SuperAdmin))
+                ->{$verbe}($url, ['reason' => 'Compte compromis, dossier 2026-118.'])->assertSuccessful();
+
+            $session = ImpersonationSession::query()->findOrFail($id);
+            $this->assertSame(ImpersonationEndReason::TokenRevoked, $session->end_reason, $nom);
+            $this->assertTrue($session->ended_at->equalTo(now()), $nom);
+            $this->assertSame(1, self::nombreDEnvois($cible, NotificationCode::ImpersonationEnded), $nom);
+            $this->artisan('impersonation:close-expired')->assertSuccessful();
+            $this->assertSame(1, self::nombreDEnvois($cible, NotificationCode::ImpersonationEnded), $nom);
+            $fin = Activity::query()->where('event', 'super_admin_impersonation_stopped')->where('subject_id', $cible->id)->sole();
+            $this->assertSame(180, $fin->properties['duration_seconds'], $nom);
+        }
+    }
+
+    /** Révoquer une AUTRE session du même compte ne ferme pas l'impersonation. */
+    public function test_revoquer_un_autre_jeton_de_la_cible_laisse_la_session_ouverte(): void
+    {
+        ['cible' => $cible, 'session_id' => $id] = $this->ouvrirUneSession();
+        $autre = $cible->createToken('mobile')->accessToken->id;
+
+        app(AccountTokenRevoker::class)->revokeOne($cible, $autre);
+
+        $this->assertTrue(ImpersonationSession::query()->findOrFail($id)->isOpen());
+    }
+
+    /** L'avis de fin attend la validation : une révocation annulée n'annonce rien et ne ferme rien. */
+    public function test_une_revocation_annulee_ne_ferme_ni_ne_previent(): void
+    {
+        ['cible' => $cible, 'session_id' => $id] = $this->ouvrirUneSession();
+
+        try {
+            DB::transaction(function () use ($cible): void {
+                app(AccountTokenRevoker::class)->revokeAll($cible);
+                throw new \RuntimeException('annulée');
+            });
+        } catch (\RuntimeException) {
+        }
+
+        $this->assertTrue(ImpersonationSession::query()->findOrFail($id)->isOpen());
+        $this->assertSame(0, self::nombreDEnvois($cible, NotificationCode::ImpersonationEnded));
+    }
+
+    /**
+     * TCK-3178 (P254.06) — une seule session ouverte par opérateur : sa ligne est verrouillée avant que ses
+     * sessions ouvertes soient lues, dans la transaction qui crée la nouvelle.
+     */
+    public function test_l_ouverture_verrouille_l_operateur_avant_de_lire_ses_sessions(): void
+    {
+        ['operateur' => $operateur, 'session_id' => $premiere] = $this->ouvrirUneSession();
+        $cible = User::factory()->create();
+        $avant = DB::transactionLevel();
+        $ordre = [];
+        DB::listen(function (QueryExecuted $q) use (&$ordre, $avant): void {
+            $dedans = DB::transactionLevel() > $avant;
+            if (str_contains($q->sql, 'from "users"') && str_contains($q->sql, 'for update')) {
+                $ordre[] = ['verrou', $dedans];
+            } elseif (str_contains($q->sql, 'from "impersonation_sessions" where "impersonator_id"')) {
+                $ordre[] = ['lecture', $dedans];
+            } elseif (str_starts_with($q->sql, 'insert into "impersonation_sessions"')) {
+                $ordre[] = ['ouverture', $dedans];
+            }
+        });
+
+        app(ImpersonationService::class)->start($operateur, $cible, self::MOTIF_IMPERSONATION);
+
+        $this->assertSame([['verrou', true], ['lecture', true], ['ouverture', true]], $ordre);
+        $this->assertSame(ImpersonationEndReason::Stopped, ImpersonationSession::query()->findOrFail($premiere)->end_reason);
+        $this->assertSame(1, ImpersonationSession::query()->where('impersonator_id', $operateur->id)->whereNull('ended_at')->count());
+    }
+
+    /** TCK-3178 (P254.06) — la bannière compte la durée que rend le serveur, jamais l'heure du poste. */
+    public function test_la_session_courante_rend_sa_duree_restante(): void
+    {
+        $this->freezeSecond();
+        ['jeton' => $jeton] = $this->ouvrirUneSession();
+        $this->travel(4)->minutes();
+
+        $this->avecLeJeton($jeton)->getJson('/api/impersonation/current')
+            ->assertOk()
+            ->assertJsonPath('data.remaining_seconds', 11 * 60);
     }
 }

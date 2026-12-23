@@ -58,3 +58,14 @@ Décision du porteur du 2026-12-23 (« ok, valide tout selon tes recommandations
 lisent le bien corbeille comprise, comme les modules de lecture (§ 4) : l'agent parti reste refusé, le personnel et le
 bailleur gardent leurs droits. Un bien réellement absent vaut refus. La pièce d'un état des lieux se lit par la règle de sa
 fiche porteuse, et s'y ajoute par sa règle d'écriture.
+
+### Le même jour, étendu aux documents, aux interventions, aux réservations et aux avis
+
+Décision du porteur du 2026-12-23 (« ok, valide tout selon tes recommandations »), sur les pistes P267.02, P267.03, P267.04 et P267.07.
+
+- **Document** : le porteur (bien, bail, réservation, fiche client) se lit corbeille comprise, en liste comme en fiche.
+  L'agent parti est refusé pour tous les gestes ; l'agence et le bailleur gardent leurs droits ; un document interne garde
+  ses lecteurs d'avant.
+- **Intervention** : l'équipe, le bailleur et le prestataire assigné gardent leurs droits jusqu'à la clôture.
+- **Réservation** : le bailleur garde la lecture, le refus, l'annulation et le remboursement. La confirmation est refusée.
+- **Avis et groupe de messagerie** : l'agence garde la réponse à l'avis, et son équipe reste joignable dans le groupe.

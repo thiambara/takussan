@@ -67,7 +67,7 @@ class AgentCreateurPaiementDesAcomptesTest extends TestCase
 
         Sanctum::actingAs($agent);
         $this->getJson("/api/booking-payments/{$payment->id}/providers")->assertForbidden();
-        $this->getJson("/api/booking-payments/{$payment->id}/verify")->assertForbidden();
+        $this->postJson("/api/booking-payments/{$payment->id}/verify")->assertForbidden();
         $this->assertNotContains($payment->id, $this->historiqueDe($agent));
     }
 

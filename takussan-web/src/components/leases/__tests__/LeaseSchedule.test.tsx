@@ -476,6 +476,18 @@ describe('LeaseSchedule — lien de paiement (TCK-602)', () => {
     expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ title: fr.lease.schedule.paymentLink.copied, type: 'success' }));
   });
 
+  // TCK-3186 (P264.06) — l'agence sait si son lien a été ouvert, là où elle le copie.
+  it.each([
+    ['ouvert', '2026-08-12T09:30:00+00:00', /Copier le lien de paiement\s*Ouvert le 12 août/],
+    ['jamais ouvert', null, /^Copier le lien de paiement$/],
+  ])('le geste dit quand le lien a été ouvert — %s', async (_cas, ouvertLe, attendu) => {
+    avecEcheances([enRetard({ payment_link_opened_at: ouvertLe })]);
+    rendre(true);
+
+    await userEvent.setup().click(screen.getByRole('button', { name: /Autres gestes pour Loyer · août 2026/ }));
+    expect(await screen.findByTestId('lien-de-paiement')).toHaveTextContent(attendu);
+  });
+
   it('le locataire ne voit pas l’action', () => {
     avecEcheances([enRetard()]);
     rendre(false);

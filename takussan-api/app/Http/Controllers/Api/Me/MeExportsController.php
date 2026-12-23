@@ -133,16 +133,19 @@ class MeExportsController extends Controller
         $bytes = $this->files->bytes($file);
         abort_unless($bytes !== null, 404);
 
-        activity('export')
-            ->causedBy($user)
-            ->event('data_export_redownloaded')
-            ->withProperties([
-                'entity' => $file->entity,
-                'format' => $file->format,
-                'export_id' => (int) $activity->id,
-                'agency_id' => $file->agency_id,
-            ])
-            ->log('data_export_redownloaded');
+        // TCK-3186 (P264.06) — `HEAD` ne reçoit pas le fichier : aucun retéléchargement à journaliser.
+        if (! $request->isMethod('HEAD')) {
+            activity('export')
+                ->causedBy($user)
+                ->event('data_export_redownloaded')
+                ->withProperties([
+                    'entity' => $file->entity,
+                    'format' => $file->format,
+                    'export_id' => (int) $activity->id,
+                    'agency_id' => $file->agency_id,
+                ])
+                ->log('data_export_redownloaded');
+        }
 
         return $this->writer->serve($bytes, $file->filename, $file->mime);
     }

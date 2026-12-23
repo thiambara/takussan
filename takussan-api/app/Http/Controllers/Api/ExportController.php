@@ -51,21 +51,24 @@ class ExportController extends Controller
         // TCK-2866 (ADR-0115) — le fichier est rendu UNE fois : servi, et gardé pour « Retélécharger ».
         $file = $this->writer->render($format, $payload);
 
-        $activity = activity('export')
-            ->causedBy($user)
-            ->event('data_exported')
-            ->withProperties([
-                'entity' => $entity,
-                'filters' => array_intersect_key($validated, array_flip(['from', 'to', 'limit']))
-                    + ($registre !== [] ? ['filter' => $registre['history_filters']] : []),
-                'row_count' => count($payload['rows']),
-                'agency_id' => $staffAgencyId ?? $user->agency_id,
-                'format' => $format,
-            ])
-            ->log('data_exported');
+        // TCK-3186 (P264.06) — `HEAD` ne reçoit aucune ligne : rien n'est exporté, donc rien à journaliser ni à garder.
+        if (! $request->isMethod('HEAD')) {
+            $activity = activity('export')
+                ->causedBy($user)
+                ->event('data_exported')
+                ->withProperties([
+                    'entity' => $entity,
+                    'filters' => array_intersect_key($validated, array_flip(['from', 'to', 'limit']))
+                        + ($registre !== [] ? ['filter' => $registre['history_filters']] : []),
+                    'row_count' => count($payload['rows']),
+                    'agency_id' => $staffAgencyId ?? $user->agency_id,
+                    'format' => $format,
+                ])
+                ->log('data_exported');
 
-        if ($activity instanceof Activity) {
-            $this->files->keep($user, $staffAgencyId ?? $user->agency_id, $activity, $entity, $format, $ownLinesOnly, $file);
+            if ($activity instanceof Activity) {
+                $this->files->keep($user, $staffAgencyId ?? $user->agency_id, $activity, $entity, $format, $ownLinesOnly, $file);
+            }
         }
 
         $response = $this->writer->serve($file['bytes'], $file['filename'], $file['mime']);
