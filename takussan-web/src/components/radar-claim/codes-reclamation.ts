@@ -31,6 +31,8 @@ export const ERREURS_RECLAMATION_RADAR: Readonly<Record<string, string>> = {
   'radar.claim.space_suspended': 'spaceSuspended',
   // TCK-3193 — sous mandat, son agence attend sa première vérification : ses biens restent sous mandat, en ligne.
   'radar.claim.space_unverified': 'spaceUnverified',
+  // TCK-3195 — hors mandat, la même attente : rien ne s'y publie encore ; un texte sans mandat.
+  'radar.claim.agency_unverified': 'agencyUnverified',
   // TCK-2446 — hors mandat, son espace n'est pas actif : rien ne s'y publierait ; un texte sans mandat.
   'radar.claim.space_unavailable': 'spaceUnavailable',
 };

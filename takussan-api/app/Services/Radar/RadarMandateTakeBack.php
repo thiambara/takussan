@@ -103,6 +103,12 @@ final class RadarMandateTakeBack
             ->first(['id', 'self_opened_at', 'is_verified', 'verified_at'])?->awaitsFirstVerification() === true;
     }
 
+    /** TCK-3195 — le même espace modère ses biens : une publication y va dans sa file de validation, pas en ligne. */
+    public function spaceModerated(User $user): bool
+    {
+        return Agency::query()->where('primary_admin_id', $user->id)->orderBy('id')->first(['id', 'moderation_required'])?->moderation_required === true;
+    }
+
     /**
      * Sur l'annonceur DÉJÀ verrouillé par la réclamation, dans sa transaction, après la vérification du code : ses biens sous
      * mandat passent à `$user`, dans `$agency`, et la période de mandat se clôt (`mandate_taken_back_at`). Rejugé ici : un bien

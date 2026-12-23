@@ -17043,7 +17043,8 @@
             "space": "Espace",
             "existingSpace": "Son espace actuel",
             "noteNew": "Le numéro n’est pas vérifié : l’annonceur active le compte en se connectant avec un code reçu par SMS. Les visiteurs joignent directement ce numéro, par WhatsApp, au sujet de chaque annonce.",
-            "noteExisting": "Aucun compte n’est créé : les biens rejoignent l’espace déjà ouvert pour cet annonceur."
+            "noteExisting": "Aucun compte n’est créé : les biens rejoignent l’espace déjà ouvert pour cet annonceur.",
+            "moderated": "Cet espace valide ses annonces avant leur mise en ligne : elles attendront la validation par l’agence."
           },
           "listings": {
             "heading": "Annonces couvertes par l’accord",
@@ -17126,6 +17127,8 @@
             "created": "Ce qui existe désormais",
             "accountCreated": "Compte créé pour {name}, avec l’espace « {space} ».",
             "accountExisting": "Compte existant de {name} repris, espace « {space} ».",
+            "moderated": "En attente de validation par l’agence : ces biens ne sont pas encore en ligne.",
+            "moderatedList": "Biens en attente de validation",
             "links": "Liens publics des biens publiés",
             "untitled": "Bien n° {id}",
             "message": {
@@ -26084,6 +26087,7 @@
     "resendIn": "Renvoyer dans {seconds} s",
     "doneTitle": "C'est confirmé",
     "doneBody": "{count, plural, =0 {Votre compte est prêt, dans votre espace « {space} ».} one {Votre annonce sera en ligne d'ici quelques minutes, dans votre espace « {space} ».} other {Vos # annonces seront en ligne d'ici quelques minutes, dans votre espace « {space} ».}}",
+    "doneBodyModerated": "{count, plural, one {Votre annonce est en attente de validation par votre agence, dans votre espace « {space} ».} other {Vos # annonces sont en attente de validation par votre agence, dans votre espace « {space} ».}}",
     "openSpace": "Ouvrir mon espace",
     "expiredTitle": "Ce lien a expiré",
     "expiredDescription": "Répondez au message qui vous l'a apporté pour en recevoir un nouveau.",
@@ -26121,10 +26125,12 @@
       "mandateSupportRequired": "Vos annonces diffusées par Takussan ne peuvent pas être reprises depuis cette page : écrivez-nous, nous les déplacerons dans votre espace.",
       "spaceSuspended": "Votre espace Takussan n'est pas actif : vos annonces restent diffusées par Takussan pour votre compte, et vous pourrez les reprendre une fois votre espace rétabli.",
       "spaceUnverified": "Votre agence n'est pas encore vérifiée : vos annonces restent diffusées par Takussan pour votre compte, et vous pourrez les reprendre une fois votre agence vérifiée.",
+      "agencyUnverified": "Votre agence n'est pas encore vérifiée : vos annonces ne peuvent pas y être publiées pour l'instant.",
       "spaceUnavailable": "Votre espace Takussan n'est pas actif : vos annonces ne peuvent pas y être publiées pour l'instant. Écrivez-nous pour le réactiver."
     },
     "awaitingReviewTitle": "En attente de vérification",
     "awaitingReviewHint": "Notre équipe doit encore les vérifier avant de les mettre en ligne : elles ne sont pas encore visibles.",
+    "awaitingApprovalTitle": "En attente de validation par votre agence",
     "introMandate": "Takussan diffuse aujourd'hui vos annonces pour votre compte. Vous pouvez les reprendre dans votre propre espace : confirmez avec le code envoyé par SMS au {phone}.",
     "mandateTitle": "Vos annonces diffusées par Takussan",
     "mandateBody": "{count, plural, one {Takussan diffuse # annonce pour votre compte.} other {Takussan diffuse # annonces pour votre compte.}} En confirmant avec le code, vous les reprenez dans votre propre espace : elles restent en ligne, avec leurs vues et les demandes déjà reçues, et vous les gérez vous-même.",

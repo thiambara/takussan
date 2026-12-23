@@ -149,6 +149,9 @@ final class RadarPublisher
                 'last_name' => $lastName,
                 'phone' => (string) $advertiser->phone,
                 'space_name' => self::spaceName($firstName),
+                // TCK-3195 — l'espace du compte déjà rattaché modère ses biens : ils iront dans sa file, pas en ligne. Dit, sans bloquer.
+                'moderated' => $advertiser->user_id !== null
+                    && Agency::query()->where('primary_admin_id', $advertiser->user_id)->orderBy('id')->first(['id', 'moderation_required'])?->moderation_required === true,
             ],
             'listings' => $listings->map(fn (RadarListing $listing) => $this->previewOf($listing))->values()->all(),
             'published' => $this->publishedProperties($advertiser),

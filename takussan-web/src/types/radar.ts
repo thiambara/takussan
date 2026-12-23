@@ -847,6 +847,8 @@ export interface RadarPublicationAccount {
   readonly last_name: string;
   readonly phone: string;
   readonly space_name: string;
+  /** TCK-3195 — l'espace déjà rattaché modère ses biens : ils iront dans sa file, pas en ligne. Dit, sans bloquer. */
+  readonly moderated: boolean;
 }
 
 export interface RadarPublicationPreview {
@@ -903,7 +905,13 @@ export interface RadarPublication {
     readonly phone: string;
   } | null;
   /** L'espace où les biens sont nés : celui de l'annonceur, ou l'espace des mandats. */
-  readonly agency: { readonly id: number; readonly name: string; readonly slug: string };
+  readonly agency: {
+    readonly id: number;
+    readonly name: string;
+    readonly slug: string;
+    /** TCK-3195 — les biens attendent la validation de l'espace ; absent d'une publication sous mandat. */
+    readonly moderated?: boolean;
+  };
   readonly created_account: boolean;
   /** TCK-2394 — publié sous mandat Takussan (ADR-0079) ; absent d'une publication « pour lui ». */
   readonly mandate?: boolean;

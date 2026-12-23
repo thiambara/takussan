@@ -90,11 +90,26 @@ describe('RadarPublication — la vérification (TCK-2389)', () => {
   });
 
   it('un compte déjà rattaché est dit « existant » : aucun espace neuf n\'est annoncé', async () => {
-    await rendre(apercu({ account: { exists: true, first_name: 'Moussa', last_name: 'Immo', phone: '+221771234567', space_name: 'Espace de Moussa' } }));
+    await rendre(apercu({ account: { exists: true, first_name: 'Moussa', last_name: 'Immo', phone: '+221771234567', space_name: 'Espace de Moussa', moderated: false } }));
 
     const compte = screen.getByTestId('radar-publication-compte');
     expect(within(compte).getByText('Compte existant, repris tel quel')).toBeInTheDocument();
     expect(within(compte).queryByText('Espace de Moussa')).not.toBeInTheDocument();
+  });
+
+  // TCK-3195 (P265.05) — l'espace déjà rattaché modère ses biens : l'écran le dit, et « Publier » reste ouvert.
+  it('un espace qui modère ses biens se dit avant de publier, sans bloquer', async () => {
+    await rendre(apercu({ account: { exists: true, first_name: 'Moussa', last_name: 'Immo', phone: '+221771234567', space_name: 'x', moderated: true } }));
+
+    expect(screen.getByTestId('radar-publication-compte'))
+      .toHaveTextContent('Cet espace valide ses annonces avant leur mise en ligne : elles attendront la validation par l’agence.');
+    expect(publier()).toBeEnabled();
+  });
+
+  it('un espace qui ne modère pas ses biens ne dit rien d\'une validation', async () => {
+    await rendre();
+
+    expect(screen.queryByTestId('radar-publication-compte-moderation')).not.toBeInTheDocument();
   });
 
   it('une carte par annonce couverte, cochée par défaut, avec titre, prix, quartier et photos', async () => {
@@ -377,7 +392,7 @@ describe('RadarPublication — la confirmation et le récapitulatif (TCK-2389)',
   });
 
   it('un compte existant est repris, et le résumé ne compte que les annonces cochées', async () => {
-    const detail = apercu({ account: { exists: true, first_name: 'Moussa', last_name: 'Immo', phone: '+221771234567', space_name: 'x' } });
+    const detail = apercu({ account: { exists: true, first_name: 'Moussa', last_name: 'Immo', phone: '+221771234567', space_name: 'x', moderated: false } });
     const { utilisateur } = await rendre(detail);
     await utilisateur.click(screen.getByRole('checkbox', { name: 'Publier l’annonce n° 13' }));
     await utilisateur.click(publier());
@@ -410,6 +425,20 @@ describe('RadarPublication — la confirmation et le récapitulatif (TCK-2389)',
     const liens = within(recap).getByRole('list', { name: 'Liens publics des biens publiés' });
     expect(within(liens).getByRole('link', { name: 'Appartement 12' })).toHaveAttribute('href', 'https://takussan.test/fr/properties/appartement-12');
     expect(within(liens).getByRole('link', { name: 'Appartement 13' })).toHaveAttribute('href', 'https://takussan.test/fr/properties/appartement-13');
+  });
+
+  // TCK-3195 (P265.05) — nés dans la file de l'agence : ni lien public, ni message « vos annonces sont en ligne ».
+  it('dans un espace qui modère, le récapitulatif dit les biens en attente, sans lien ni second message', async () => {
+    vi.mocked(publishRadarAdvertiser).mockResolvedValue({ data: publiee({ agency: { id: 40, name: 'Espace de Moussa', slug: 'espace-de-moussa', moderated: true } }) });
+    const { utilisateur, dialogue } = await ouvrirLaConfirmation();
+    await utilisateur.click(within(dialogue).getByRole('button', { name: 'Publier' }));
+
+    const recap = await screen.findByTestId('radar-publication-recap');
+    expect(within(recap).getByTestId('radar-publication-recap-moderation')).toHaveTextContent('En attente de validation par l’agence : ces biens ne sont pas encore en ligne.');
+    expect(within(recap).getByRole('list', { name: 'Biens en attente de validation' })).toHaveTextContent('Appartement 12');
+    expect(within(recap).queryByRole('link', { name: 'Appartement 12' })).not.toBeInTheDocument();
+    expect(screen.queryByTestId('radar-publication-message')).not.toBeInTheDocument();
+    expect(screen.queryByText('Prévenir l’annonceur que son bien est en ligne.')).not.toBeInTheDocument();
   });
 
   it('le récapitulatif porte le second message : texte, WhatsApp, copie, et la langue se change', async () => {

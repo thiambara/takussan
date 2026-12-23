@@ -109,7 +109,7 @@ describe('RadarPublication — sous mandat (TCK-2394)', () => {
 
   it('un compte déjà rattaché : le mandat est nommé bloqué, « Publier pour lui » reste le geste', async () => {
     await rendre(apercu({
-      account: { exists: true, first_name: 'Moussa', last_name: 'Immo', phone: '+221741234567', space_name: 'x' },
+      account: { exists: true, first_name: 'Moussa', last_name: 'Immo', phone: '+221741234567', space_name: 'x', moderated: false },
       mandate: mandat({ blocking: ['radar.mandate.account_exists'] }),
     }));
 
@@ -172,7 +172,7 @@ describe('RadarPublication — sous mandat (TCK-2394)', () => {
     vi.mocked(fetchRadarPublishedMessage).mockResolvedValue({ data: messagePublie({ version: 'publie.v2' }) });
     await rendre(apercu({
       advertiser: { ...apercu().advertiser, mandate_at: '2026-10-29T10:00:00+00:00', mandate_taken_back_at: '2026-10-30T09:00:00+00:00' },
-      account: { exists: true, first_name: 'Moussa', last_name: 'Immo', phone: '+221771234567', space_name: 'x' },
+      account: { exists: true, first_name: 'Moussa', last_name: 'Immo', phone: '+221771234567', space_name: 'x', moderated: false },
       listings: [],
       blocking: ['radar.publish.nothing_covered'],
       published: publiee().properties,

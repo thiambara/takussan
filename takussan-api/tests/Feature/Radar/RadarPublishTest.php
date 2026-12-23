@@ -464,6 +464,22 @@ class RadarPublishTest extends TestCase
         $this->assertSame(RadarListingStage::Consented, $b->fresh()->stage);
     }
 
+    /** TCK-3195 (P265.05) — son espace modère ses biens : l'aperçu et le récapitulatif le disent, et la publication passe. */
+    public function test_un_espace_modere_se_dit_a_l_apercu_sans_bloquer(): void
+    {
+        $a = $this->annonceConsentie();
+        $b = $this->annonceConsentie();
+        $url = "/api/admin/radar/advertisers/{$this->annonceur->id}/publication-preview";
+        $this->getJson($url)->assertOk()->assertJsonPath('data.account.moderated', false);
+        $premier = $this->publier([$a->id])->assertCreated()->assertJsonPath('data.agency.moderated', false);
+        $this->getJson($url)->assertOk()->assertJsonPath('data.account.moderated', false);
+        Agency::query()->findOrFail($premier->json('data.agency.id'))->forceFill(['moderation_required' => true])->save();
+
+        $this->getJson($url)->assertOk()->assertJsonPath('data.account.moderated', true)->assertJsonPath('data.blocking', []);
+        $this->publier([$b->id])->assertCreated()->assertJsonPath('data.agency.moderated', true);
+        $this->assertSame(PropertyStatus::PendingReview, Property::query()->findOrFail($b->fresh()->property_id)->status);
+    }
+
     public function test_l_apercu_signale_un_numero_inscrit_et_l_absence_d_accord(): void
     {
         User::factory()->create(['phone' => '77 123 45 67']);

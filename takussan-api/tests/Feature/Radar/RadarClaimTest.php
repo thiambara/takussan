@@ -10,6 +10,7 @@ use App\Models\Conversation;
 use App\Models\CreditWelcomeGrant;
 use App\Models\Customer;
 use App\Models\Enums\AgencyStatus;
+use App\Models\Enums\PropertyStatus;
 use App\Models\Enums\PropertyVisibility;
 use App\Models\Enums\RadarConsentProof;
 use App\Models\Enums\RadarListingStage;
@@ -1060,5 +1061,101 @@ class RadarClaimTest extends TestCase
         $this->annonce();
 
         $this->lire()->assertOk()->assertJsonPath('data.account.state', 'new')->assertJsonPath('data.account.space_unavailable', false);
+    }
+
+    // --- TCK-3195 (P265.05) : hors mandat, une agence jamais vérifiée, ou qui modère ses biens ---------------------------
+
+    /** Le titulaire vérifié du numéro, et son agence. @return array{0: User, 1: Agency} */
+    private function titulaireAvecAgence(array $agence): array
+    {
+        $titulaire = User::factory()->create(['phone' => self::NUMERO, 'phone_verified_at' => now()]);
+        $espace = Agency::factory()->create(['primary_admin_id' => $titulaire->id]);
+        $espace->forceFill($agence)->save();
+
+        return [$titulaire, $espace];
+    }
+
+    /** Ouverte en libre-service, jamais vérifiée (ADR-0125 § 5) : rien ne s'y publierait. Refusé avant le SMS et avant le code. */
+    public function test_hors_mandat_une_agence_jamais_verifiee_refuse_avant_le_sms_et_le_code(): void
+    {
+        $annonce = $this->annonce();
+        [$titulaire, $espace] = $this->titulaireAvecAgence([]);
+        Sanctum::actingAs($titulaire);
+        $this->demanderLeCode()->assertStatus(202);
+        $espace->forceFill(['self_opened_at' => now(), 'is_verified' => false, 'verified_at' => null])->save();
+        $envoyes = count($this->sms->sent);
+
+        $this->lire()->assertOk()->assertJsonPath('data.account.space_unverified', true)->assertJsonPath('data.mandate', null);
+        $refus = $this->demanderLeCode()->assertStatus(409)->assertJsonPath('code', 'radar.claim.agency_unverified');
+        // Son texte ne parle pas d'annonces diffusées par Takussan : c'est celui du mandat ({@see RadarMandateTakeBack::SPACE_UNVERIFIED}).
+        $this->assertSame(__('errors.radar.claim.agency_unverified'), $refus->json('message'));
+        $this->assertSame('Votre agence n\'est pas encore vérifiée : vos annonces ne peuvent pas y être publiées pour l\'instant.', __('errors.radar.claim.agency_unverified', [], 'fr'));
+        $this->assertCount($envoyes, $this->sms->sent);
+        $this->confirmer([['id' => $annonce->id]])->assertStatus(409)->assertJsonPath('code', 'radar.claim.agency_unverified');
+        $this->assertRienNEstReclame($annonce);
+
+        // Le code n'est pas consommé : il sert une fois l'agence vérifiée.
+        $espace->forceFill(['is_verified' => true, 'verified_at' => now()])->save();
+        $this->confirmer([['id' => $annonce->id]])->assertOk()->assertJsonPath('claim.agency.id', $espace->id);
+    }
+
+    /** Le simple porteur du lien n'apprend rien de cette attente. */
+    public function test_hors_mandat_l_attente_de_verification_ne_se_dit_qu_au_titulaire(): void
+    {
+        $this->annonce();
+        $this->titulaireAvecAgence(['self_opened_at' => now(), 'is_verified' => false, 'verified_at' => null]);
+
+        $this->lire()->assertOk()->assertJsonPath('data.account.space_unverified', false);
+        $this->demanderLeCode()->assertStatus(409)->assertJsonPath('code', 'radar.claim.login_required');
+    }
+
+    /** Une agence qui modère ses biens : la réclamation est acceptée, et la page montre le bien en attente de sa validation. */
+    public function test_une_agence_moderee_accepte_et_la_page_montre_le_bien_en_attente_de_sa_validation(): void
+    {
+        $annonce = $this->annonce();
+        [$titulaire] = $this->titulaireAvecAgence(['moderation_required' => true]);
+        Sanctum::actingAs($titulaire);
+        $this->demanderLeCode()->assertStatus(202);
+
+        $this->confirmer([['id' => $annonce->id]])->assertOk()->assertJsonPath('claim.agency.moderated', true);
+
+        $bien = Property::query()->findOrFail($annonce->fresh()->property_id);
+        $this->assertSame(PropertyStatus::PendingReview, $bien->status);
+        $this->lire()->assertOk()
+            ->assertJsonPath('data.awaiting_approval', [['title' => $bien->title]])
+            ->assertJsonPath('data.published', [])
+            ->assertJsonPath('data.publishing', []);
+
+        // Tenu par la plateforme : ce n'est plus son agence qu'il attend.
+        Property::query()->whereKey($bien->id)->update(['platform_hold_at' => now()]);
+        $this->lire()->assertOk()->assertJsonPath('data.awaiting_approval', []);
+    }
+
+    /** Avant même le passage du job : l'annonce confirmée ne se dit pas « en ligne dans quelques minutes ». */
+    public function test_dans_une_agence_moderee_une_annonce_confirmee_attend_deja_sa_validation(): void
+    {
+        Queue::fake([PublishClaimedRadarListings::class]);
+        $annonce = $this->annonce();
+        [$titulaire, $espace] = $this->titulaireAvecAgence(['moderation_required' => true]);
+        Sanctum::actingAs($titulaire);
+        $this->demanderLeCode()->assertStatus(202);
+        $this->confirmer([['id' => $annonce->id]])->assertOk();
+
+        $this->lire()->assertOk()->assertJsonPath('data.publishing', [])->assertJsonCount(1, 'data.awaiting_approval');
+
+        $espace->forceFill(['moderation_required' => false])->save();
+        $this->lire()->assertOk()->assertJsonCount(1, 'data.publishing')->assertJsonPath('data.awaiting_approval', []);
+    }
+
+    /** Une agence qui ne modère pas : rien ne change. */
+    public function test_une_agence_sans_moderation_promet_toujours_la_mise_en_ligne(): void
+    {
+        $annonce = $this->annonce();
+        [$titulaire] = $this->titulaireAvecAgence(['moderation_required' => false]);
+        Sanctum::actingAs($titulaire);
+        $this->demanderLeCode()->assertStatus(202);
+
+        $this->confirmer([['id' => $annonce->id]])->assertOk()->assertJsonPath('claim.agency.moderated', false);
+        $this->lire()->assertOk()->assertJsonPath('data.awaiting_approval', [])->assertJsonCount(1, 'data.published');
     }
 }

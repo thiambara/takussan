@@ -57,6 +57,8 @@ export interface RadarClaim {
   readonly publishing: readonly RadarClaimListing[];
   /** TCK-2413 — confirmées, mais la publication les a laissées à l'équipe : elles attendent sa vérification. */
   readonly awaiting_review: readonly RadarClaimListing[];
+  /** TCK-3195 — confirmées dans une agence qui modère ses biens : en ligne une fois validées par elle, jamais avant. */
+  readonly awaiting_approval: readonly { readonly title: string | null }[];
   readonly published: readonly { readonly title: string | null; readonly public_url: string }[];
   readonly terms_version: string;
   /**
@@ -102,7 +104,8 @@ export interface RadarClaimConfirmation {
 export interface RadarClaimResult {
   readonly claim: {
     readonly state: RadarClaimAccountState;
-    readonly agency: { readonly id: number; readonly name: string };
+    /** TCK-3195 — `moderated` : ses annonces attendent la validation de l'agence, la page ne les promet pas en ligne. */
+    readonly agency: { readonly id: number; readonly name: string; readonly moderated: boolean };
     readonly listing_ids: readonly number[];
     readonly declined_ids: readonly number[];
     /** TCK-2421 — les biens sous mandat repris dans son espace. */

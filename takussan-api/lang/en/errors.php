@@ -1046,6 +1046,8 @@ return [
             'space_suspended' => 'Your Takussan space is not active: your listings stay published by Takussan on your behalf, and you can take them back once your space is restored.',
             // TCK-3193 — son agence attend sa première vérification : ses biens restent sous mandat, en ligne.
             'space_unverified' => 'Your agency is not verified yet: your listings stay published by Takussan on your behalf, and you can take them back once your agency is verified.',
+            // TCK-3195 — hors mandat, son agence attend sa première vérification : rien ne s'y publie encore.
+            'agency_unverified' => 'Your agency is not verified yet: your listings cannot be published there for now.',
             // TCK-2446 — hors mandat, l'espace du compte n'est pas actif : rien ne s'y publie, la réclamation est refusée.
             'space_unavailable' => 'Your Takussan space is not active: your listings cannot be published there for now. Write to us to reactivate it.',
         ],
