@@ -135,6 +135,9 @@ export type TenantDashboard = {
     /** P206.03 (ADR-0057, amendement du 2026-10-24) — pénalités appliquées non réglées, à part de l'impayé. */
     late_fees_outstanding_count?: number;
     late_fees_outstanding_amount?: number;
+    /** P268.10 — la devise de ces deux montants ; une autre devise suit dans `other_currencies`. */
+    currency?: string;
+    other_currencies?: AvecAutresDevises<'overdue_amount' | 'late_fees_outstanding_amount'>['other_currencies'];
   };
   /** TCK-595 (AC16) — les 5 prochaines visites du client. */
   visits?: {

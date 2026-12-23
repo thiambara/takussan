@@ -82,6 +82,9 @@ export interface ResumeDuPortefeuille {
   vacant_over_60_days: number;
   rent_late: number;
   rent_late_amount: number;
+  /** P268.10 — la devise de `rent_late_amount` ; une autre devise suit dans `other_currencies`. */
+  currency?: string;
+  other_currencies?: readonly { readonly currency: string; readonly rent_late_amount: number }[];
   notice: number;
   online: number;
   /**

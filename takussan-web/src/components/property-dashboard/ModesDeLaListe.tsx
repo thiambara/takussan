@@ -27,6 +27,7 @@ import {
   type PastilleAnnonces,
   type PastilleGestion,
 } from '@/lib/biens/mode-de-liste';
+import { direLeChiffre, montantsLus } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { cn } from '@/lib/utils';
 import type { PaginationMeta } from '@/types/api';
@@ -141,7 +142,7 @@ export function TuilesGestion({ resume, className }: { readonly resume: ResumeDu
       libelle: t('retard'),
       valeur: fmt.nombre(resume.rent_late),
       contexte:
-        resume.rent_late > 0 ? t('aEncaisser', { montant: fmt.montantCourt(resume.rent_late_amount, 'XOF') }) : t('aJour'),
+        resume.rent_late > 0 ? t('aEncaisser', { montant: direLeChiffre(resume.rent_late_amount, montantsLus(resume, 'rent_late_amount'), fmt.montantCourt) }) : t('aJour'),
       alerte: resume.rent_late > 0,
     },
     {
