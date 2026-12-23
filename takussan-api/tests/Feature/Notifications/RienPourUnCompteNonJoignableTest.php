@@ -4,31 +4,45 @@ namespace Tests\Feature\Notifications;
 
 use App\Domain\Notifications\NotificationCode;
 use App\Events\Lease\LeasePaymentLateFeeApplied;
+use App\Jobs\Notifications\BuildUserDigestJob;
 use App\Listeners\Lease\NotifyTenantOfLateFee;
 use App\Listeners\Notifications\RienPourUnCompteNonJoignable;
+use App\Mail\NotificationDigestMail;
 use App\Models\Agency;
 use App\Models\AppNotification;
 use App\Models\Customer;
+use App\Models\Enums\EmailFrequency;
+use App\Models\Enums\NotificationChannel;
+use App\Models\Enums\NotificationType;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Enums\UserStatus;
+use App\Models\Integration;
 use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\TenantOnboardingChecklist;
 use App\Models\ThresholdAlert;
 use App\Models\User;
 use App\Notifications;
+use App\Notifications\Channels\SmsChannel;
 use App\Notifications\CodedNotification;
 use App\Services\Model\NotificationService;
+use App\Services\Notifications\ContactSansCompte;
 use App\Services\Notifications\NotificationRenderer;
+use App\Services\Notifications\Sms\DeferredSmsGuard;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\Events\NotificationSending;
 use Illuminate\Notifications\Events\NotificationSent;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification as Avis;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ReflectionClass;
 use Symfony\Component\Finder\Finder;
+use Tests\Support\FakeSmsRouter;
 use Tests\TestCase;
 
 /**
@@ -99,6 +113,12 @@ class RienPourUnCompteNonJoignableTest extends TestCase
                 $this->envois[] = ['user' => $e->notifiable->id, 'notification' => $e->notification::class, 'channel' => $e->channel];
             }
         });
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
     }
 
     /** @return array<string, array{UserStatus, bool}> */
@@ -270,5 +290,109 @@ class RienPourUnCompteNonJoignableTest extends TestCase
             // La notification elle-même, envoyée par un autre chemin, n'ouvre aucun canal.
             $this->assertSame([], (new CodedNotification(NotificationCode::LeasePaymentDueSoon, []))->via($user), $status->value);
         }
+    }
+
+    /**
+     * TCK-3169 (P263.03) — le résumé des notifications part par `Mail::to()`, hors de l'écouteur. Le compte est bloqué
+     * entre la mise en file et le worker, qui le relit.
+     */
+    #[DataProvider('statuts')]
+    public function test_le_resume_des_notifications_ne_part_pas_vers_un_compte_bloque(UserStatus $statut, bool $recoit): void
+    {
+        config()->set('queue.default', 'database');
+        Mail::fake();
+        $compte = User::factory()->create(['email_frequency' => EmailFrequency::Daily, 'email' => 'resume@example.com']);
+        $avis = AppNotification::create([
+            'user_id' => $compte->id,
+            'type' => NotificationType::System->value,
+            'delivery_channel' => NotificationChannel::App->value,
+            'title' => 'Test',
+            'body' => 'Contenu',
+            'is_read' => false,
+        ]);
+        BuildUserDigestJob::dispatch($compte);
+        $compte->forceFill(['status' => $statut])->save();
+
+        $this->travailler();
+
+        $this->assertSame(0, DB::table('jobs')->count());
+        $recoit ? Mail::assertOutgoingCount(1) : Mail::assertNothingOutgoing();
+        $recoit && Mail::assertQueued(NotificationDigestMail::class);
+        $this->assertSame($recoit, $avis->fresh()->digested_at !== null, 'marqué résumé seulement s’il est parti');
+    }
+
+    /** @return array<string, array{bool, ?UserStatus, bool}> */
+    public static function nuits(): array
+    {
+        return [
+            'canal SMS, bloqué dans la nuit' => [false, UserStatus::Blocked, false],
+            'canal SMS, effacé dans la nuit' => [false, null, false],
+            'canal SMS, resté actif' => [false, UserStatus::Active, true],
+            'repli de WhatsApp, bloqué dans la nuit' => [true, UserStatus::Blocked, false],
+            'repli de WhatsApp, resté actif' => [true, UserStatus::Active, true],
+        ];
+    }
+
+    /**
+     * TCK-3169 (P263.03) — un SMS retenu par les heures calmes est rendu la veille, puis part d'un job, hors de
+     * l'écouteur : son compte est relu au matin. `$statut` nul : le compte est supprimé.
+     */
+    #[DataProvider('nuits')]
+    public function test_un_sms_reporte_relit_son_compte_au_matin(bool $parWhatsapp, ?UserStatus $statut, bool $recoit): void
+    {
+        config()->set('queue.default', 'database');
+        config()->set('sms.quiet_hours.enabled', true);
+        Http::preventStrayRequests();
+        Http::fake(['lampush*' => Http::response(['push_id' => 'lam-x'], 200)]);
+        Integration::create([
+            'provider' => 'sms_lafricamobile', 'agency_id' => null, 'is_active' => true,
+            'credentials' => ['accountid' => 'a', 'password' => 'p', 'sender_id' => 'TAKUSSAN'],
+        ]);
+        $compte = User::factory()->create(['phone' => '+221761234567', 'phone_verified_at' => now(), 'phone_whatsapp' => $parWhatsapp]);
+
+        Carbon::setTestNow(Carbon::parse('2026-11-23 23:30:00', 'Africa/Dakar'));
+        app(NotificationService::class)->send($compte, NotificationCode::LeasePaymentDueSoon, $this->echeance());
+        $this->travailler();
+        Http::assertNothingSent();
+        $this->assertSame(1, DB::table('jobs')->count(), 'le SMS attend le matin');
+
+        $statut === null ? $compte->delete() : $compte->forceFill(['status' => $statut])->save();
+        Carbon::setTestNow(Carbon::parse('2026-11-24 06:30:00', 'Africa/Dakar'));
+        $this->travailler();
+
+        $this->assertSame(0, DB::table('jobs')->count());
+        $this->assertSame(0, DB::table('failed_jobs')->count());
+        Http::assertSentCount($recoit ? 1 : 0);
+    }
+
+    /**
+     * TCK-3169 (P263.03) — ce que le matin ne relit pas : un avis du compte (la liste fermée) et le SMS d'un contact
+     * sans compte. Un avis coupé, lui, nomme le compte à relire.
+     */
+    public function test_un_avis_du_compte_et_un_contact_sans_compte_ne_se_relisent_pas(): void
+    {
+        $sms = FakeSmsRouter::install();
+        $compte = User::factory()->create(['phone' => '+221761234567', 'phone_verified_at' => now(), 'phone_whatsapp' => false]);
+
+        app(SmsChannel::class)->send($compte, new Notifications\AccountDeletionExecutedNotification);
+        app(NotificationService::class)->send(ContactSansCompte::fromCustomer(Customer::factory()->create(['user_id' => null, 'phone' => '+221761234568'])), NotificationCode::LeasePaymentDueSoon, $this->echeance());
+        app(NotificationService::class)->send($compte, NotificationCode::LeasePaymentDueSoon, $this->echeance());
+
+        $this->assertSame(
+            [null, null, $compte->id],
+            array_map(fn (array $envoi) => $envoi['context'][DeferredSmsGuard::ACCOUNT_KEY] ?? null, $sms->sent),
+        );
+    }
+
+    /** @return array<string, mixed> */
+    private function echeance(): array
+    {
+        return ['amount' => NotificationRenderer::money(150000, 'XOF'), 'due_date' => '2026-11-26', 'property' => 'Villa'];
+    }
+
+    /** Sans plafond de mémoire : cf. `RienPourUnCompteEffaceTest::MEMOIRE_SANS_PLAFOND`. */
+    private function travailler(): void
+    {
+        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true, '--sleep' => 0, '--memory' => 1_000_000])->assertSuccessful();
     }
 }

@@ -12,6 +12,7 @@ use App\Notifications\CodedNotification;
 use App\Notifications\Concerns\SupportsSms;
 use App\Notifications\Concerns\SupportsWhatsapp;
 use App\Services\Notifications\PreferenceResolver;
+use App\Services\Notifications\Sms\DeferredSmsGuard;
 use App\Services\Notifications\Sms\IntegrationLocator;
 use App\Services\Notifications\Sms\PhoneNumber;
 use App\Services\Notifications\Sms\SmsRouterDriver;
@@ -269,7 +270,7 @@ class WhatsappChannel
             ? $notification->toSms($notifiable)
             : $notification->toWhatsapp($notifiable);
 
-        $smsResults = $this->smsRouter->send($phone, $body, $context);
+        $smsResults = $this->smsRouter->send($phone, $body, $context + DeferredSmsGuard::forAccount($notifiable, $notification));
 
         return [
             'whatsapp' => $whatsappResult,
