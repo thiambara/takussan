@@ -12,6 +12,7 @@ use App\Models\PropertyVisit;
 use App\Models\User;
 use App\Policies\PropertyPolicy;
 use App\Services\Membership\MembershipCapabilityResolver;
+use App\Services\Radar\MandatedProperty;
 use Illuminate\Support\Collection;
 
 /**
@@ -49,13 +50,23 @@ final class GestesDuBien
     public function pourLaPage(User $lecteur, array $ids): array
     {
         return $this->juger($lecteur, Property::query()->withTrashed()->whereKey($ids)
-            ->get(['id', 'agency_id', 'user_id', 'status', 'visibility']));
+            ->get(['id', 'agency_id', 'user_id', 'status', 'visibility', 'metadata']));
     }
 
     /** Pourquoi ce bien ne se publie pas, hors droits — le code du 422, ou `null`. */
     public static function refusDeLaPublication(Property $bien): ?string
     {
-        return in_array($bien->status, self::NON_PUBLIABLES, true) ? 'property.cannot_publish' : null;
+        return self::refusDePublier($bien, MandatedProperty::optedOut([$bien]));
+    }
+
+    /** @param  list<int>  $retires  les biens dont l'annonceur a dit STOP ({@see MandatedProperty::optedOut()}) */
+    private static function refusDePublier(Property $bien, array $retires): ?string
+    {
+        return match (true) {
+            in_array((int) $bien->getKey(), $retires, true) => MandatedProperty::OPTED_OUT,
+            in_array($bien->status, self::NON_PUBLIABLES, true) => 'property.cannot_publish',
+            default => null,
+        };
     }
 
     /** Pourquoi ce bien ne se supprime pas, hors droits — le code du 422, ou `null`. */
@@ -114,8 +125,9 @@ final class GestesDuBien
         // Seuls les biens que le lecteur a le droit de supprimer valent la lecture de leurs engagements.
         $supprimables = $biens->filter(fn (Property $b): bool => $droitsSur($b)['delete'])->map(fn (Property $b): int => (int) $b->getKey())->values()->all();
         $retenus = $supprimables === [] ? [] : self::refusDeSupprimer($supprimables);
+        $retires = MandatedProperty::optedOut($biens);
 
-        return $biens->mapWithKeys(function (Property $bien) use ($droitsSur, $retenus): array {
+        return $biens->mapWithKeys(function (Property $bien) use ($droitsSur, $retenus, $retires): array {
             $droit = $droitsSur($bien);
 
             return [(int) $bien->getKey() => [
@@ -124,9 +136,9 @@ final class GestesDuBien
                 // Tout statut posable à la main ; `available` et `published` sont le geste suivant.
                 'change_status' => $droit['update'],
                 // {@see UpdateStatusPropertyRequest} : passer au catalogue, c'est modifier ET publier.
-                'make_available' => $droit['update'] && $droit['publish'],
+                'make_available' => $droit['update'] && $droit['publish'] && ! in_array((int) $bien->getKey(), $retires, true),
                 'archive' => $droit['update'] && $bien->status !== PropertyStatus::Archived,
-                'publish' => $droit['publish'] && self::refusDeLaPublication($bien) === null,
+                'publish' => $droit['publish'] && self::refusDePublier($bien, $retires) === null,
                 'unpublish' => $droit['publish'] && $this->publication->canUnpublish($bien),
                 'delete' => $droit['delete'] && ! isset($retenus[(int) $bien->getKey()]),
             ]];

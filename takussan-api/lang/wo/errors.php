@@ -716,6 +716,7 @@ return [
         'not_accessible' => 'Profil bii, sañuloo ko jëfandikoo.',
     ],
     'property' => [
+        'advertiser_opted_out' => 'Cet annonceur a demandé le retrait de ses annonces.',
         'cannot_publish' => 'Mbaar yi ñu jaay walla ñu luwé du ñu mën a siiwal.',
         'cannot_unpublish' => 'Mbaar yi ñu mën a jël rekk la ñu mën a xëccu.',
         'collaborator_exists' => 'Jàngalekat bi ci mbaar mi nekk na.',

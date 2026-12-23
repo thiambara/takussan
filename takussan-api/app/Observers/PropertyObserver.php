@@ -18,6 +18,7 @@ use App\Services\Model\MaintenanceRequestService;
 use App\Services\Property\PropertyModerationNotifier;
 use App\Services\Property\PropertyRewriteModeration;
 use App\Services\Property\SimilarPropertiesService;
+use App\Services\Radar\MandatedProperty;
 
 class PropertyObserver
 {
@@ -123,6 +124,8 @@ class PropertyObserver
      */
     public function updating(Property $property): void
     {
+        // TCK-3233 — avant l'exemption de la modération : approuver un bien ne lève pas le STOP de son annonceur.
+        $this->guardAdvertiserOptOut($property);
         $this->guardListingQuota($property);
 
         if (Property::moderationGateBypassed()) {
@@ -155,6 +158,12 @@ class PropertyObserver
         }
 
         app(QuotaResolver::class)->assertCanCreateActiveListing($property->agency_id);
+    }
+
+    /** TCK-3233 (ADR-0079 amendé) — le bien sous mandat d'un annonceur qui a dit STOP ne se rapproche plus de l'affichage. */
+    private function guardAdvertiserOptOut(Property $property): void
+    {
+        abort_code_if($this->movesTowardPublic($property) && MandatedProperty::optedOut([$property]) !== [], 422, MandatedProperty::OPTED_OUT);
     }
 
     private function guardPlatformHold(Property $property): void

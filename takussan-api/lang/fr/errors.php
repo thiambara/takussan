@@ -716,6 +716,7 @@ return [
         'not_accessible' => 'Ce profil ne vous est pas accessible.',
     ],
     'property' => [
+        'advertiser_opted_out' => 'Cet annonceur a demandé le retrait de ses annonces.',
         'cannot_publish' => 'Les biens vendus ou loués ne peuvent pas être publiés.',
         'cannot_unpublish' => 'Seuls les biens disponibles peuvent être dépubliés.',
         'collaborator_exists' => 'Ce collaborateur est déjà ajouté à ce bien.',

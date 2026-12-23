@@ -716,6 +716,7 @@ return [
         'not_accessible' => 'This profile is not accessible to you.',
     ],
     'property' => [
+        'advertiser_opted_out' => 'This advertiser asked for their listings to be taken down.',
         'cannot_publish' => 'Sold or rented properties cannot be published.',
         'cannot_unpublish' => 'Only available properties can be unpublished.',
         'collaborator_exists' => 'This collaborator is already added to this property.',
