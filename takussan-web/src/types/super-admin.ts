@@ -1504,6 +1504,8 @@ export type AiRoleRow = {
   updated_at: string | null;
   /** P274.03 — le délai de chaque maillon, pour une chaîne de un à cinq maillons joués ; vide si aucun usage ne joue le rôle. */
   link_timeouts_seconds?: number[];
+  /** P274.06 — les modèles de la chaîne sans tarif : appelés, mais leur coût n'est pas compté dans le plafond. */
+  unpriced?: { provider: string; model: string }[];
 };
 export type AdminAiRolesResponse = { data: { roles: AiRoleRow[]; providers: AiProvider[] } };
 export type AiUsageRow = {
@@ -1519,6 +1521,8 @@ export type AiUsageRow = {
   default_daily_budget_usd: string | null;
   spent_today_usd: string;
   chain: AiModelLink[];
+  /** P274.06 — les modèles de cette chaîne sans tarif. */
+  unpriced?: { provider: string; model: string }[];
 };
 export type AdminAiUsagesResponse = { data: AiUsageRow[]; meta: { usd_to_xof: string } };
 export type AiModelPrices = { input: string; output: string; cache_read: string; cache_write: string };
@@ -1590,6 +1594,8 @@ export type AiDashboardDay = {
   failovers: number;
   cache_hits: number;
   provider_rejections: number;
+  /** P274.06 — les réponses d'un modèle sans tarif, à part des défauts du fournisseur. */
+  unpriced_calls?: number;
 };
 export type AdminAiDashboardResponse = {
   data: {

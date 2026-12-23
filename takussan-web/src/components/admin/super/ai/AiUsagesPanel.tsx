@@ -27,7 +27,7 @@ import type { AdminAiUsagesResponse, AiUsageRow } from '@/types/super-admin';
 import { Jauge, partDuPlafond } from './EnTeteDeLIa';
 import { exigeUnMotif } from './codes-erreur-appel';
 import { usagesEnIncoherence, usagesParDomaine } from './incoherences';
-import { MontantIa, NomTechnique, libelleMontantIa, useEffetDeCoupure, useLibelleDUsage, useTelephoneIa } from './pieces';
+import { MarqueSansTarif, MontantIa, NomTechnique, libelleMontantIa, useEffetDeCoupure, useLibelleDUsage, useTelephoneIa } from './pieces';
 
 const SANS_FORCAGE = '';
 const GESTE_DE_REGLAGE = 'platform.ai.manage' as const;
@@ -149,6 +149,7 @@ export function AiUsagesPanel() {
                   <span className={cn('block text-[0.8125rem]', echouent.has(u.key) ? 'text-warning' : 'text-muted-foreground')}>
                     {echouent.has(u.key) ? t('echoueTelephone') : !u.enabled ? t('etatCoupe') : tRoles(u.role)}
                   </span>
+                  <MarqueSansTarif modeles={u.unpriced} />
                 </span>
                 {/* Maquette `TelUsages` : la dépense en chiffre seul, l'unité une fois, sous le plafond (« 512 » / « / 2 000 F »). */}
                 <span className="flex-none text-right text-[0.875rem] tabular-nums">
@@ -192,7 +193,7 @@ export function AiUsagesPanel() {
                 {u.forced ? <span className="block text-detail">{t('force', { modele: u.forced.model })}</span> : null}
               </TableCell>
               <TableCell>{depense(u)}</TableCell>
-              <TableCell>{etat(u)}</TableCell>
+              <TableCell>{etat(u)}<MarqueSansTarif modeles={u.unpriced} /></TableCell>
               <TableCell className="text-right">
                 <Geste geste={GESTE_DE_REGLAGE}>
                   <div className="flex justify-end gap-2">

@@ -60,9 +60,9 @@ const USAGES_LUS: AiUsageRow[] = [
   usage('essai.inconnu', { enabled: false }),
 ];
 
-function servir({ fournisseurs = [PRET, VOYAGE], usages = USAGES_LUS }: { fournisseurs?: AiProvider[]; usages?: AiUsageRow[] } = {}) {
+function servir({ fournisseurs = [PRET, VOYAGE], usages = USAGES_LUS, roles = ROLES_LUS }: { fournisseurs?: AiProvider[]; usages?: AiUsageRow[]; roles?: AiRoleRow[] } = {}) {
   api
-    .sur('GET', ROLES, { data: { roles: ROLES_LUS, providers: fournisseurs } })
+    .sur('GET', ROLES, { data: { roles, providers: fournisseurs } })
     .sur('GET', USAGES, { data: usages, meta: { usd_to_xof: '600' } })
     .sur('GET', FOURNISSEURS, { data: fournisseurs })
     .sur('GET', TABLEAU, {
@@ -229,6 +229,19 @@ describe('les gestes passent par le récapitulatif (AC3)', () => {
     expect(refus).toHaveTextContent('Ce modèle est encore employé');
     expect(refus).toHaveTextContent('radar.extraction');
     expect(within(recap).getByTestId('recapitulatif-confirmer')).toBeDisabled();
+  });
+});
+
+describe('un modèle sans tarif se signale (P274.06)', () => {
+  it('sur la ligne du rôle et sur celle de l’usage, et nulle part ailleurs', async () => {
+    const perdu = [{ provider: 'anthropic', model: 'modele-perdu' }];
+    servir({ roles: [{ ...ROLES_LUS[0], unpriced: perdu }, ...ROLES_LUS.slice(1)], usages: [{ ...USAGES_LUS[0], unpriced: perdu }, ...USAGES_LUS.slice(1)] });
+    rendre(<><AiRolesPanel /><AiUsagesPanel /></>, OPERATEUR);
+
+    const phrase = 'Modèle sans tarif : son coût n’est pas compté dans le plafond.';
+    expect(await screen.findByRole('row', { name: /Extraction des annonces du Radar/ })).toHaveTextContent(phrase);
+    expect(await screen.findByRole('row', { name: /^ExtractionConfiguration/ })).toHaveTextContent(phrase);
+    expect(screen.getAllByText(phrase)).toHaveLength(2);
   });
 });
 

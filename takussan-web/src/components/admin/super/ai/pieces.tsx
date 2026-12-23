@@ -59,6 +59,13 @@ export function useEffetDeCoupure(): (cle: string) => ReactNode | null {
     t.has(`${cle}.effetCoupure`) ? t.rich(`${cle}.effetCoupure`, { b: (c) => <strong className="font-semibold">{c}</strong> }) : null;
 }
 
+/** P274.06 — sous un rôle ou un usage dont un modèle n'a pas de tarif : il répond, mais le plafond ne voit pas son coût. */
+export function MarqueSansTarif({ modeles }: { readonly modeles: readonly { readonly model: string }[] | undefined }) {
+  const t = useTranslations('superAdmin.ia');
+  if (!modeles || modeles.length === 0) return null;
+  return <span className="mt-1 block text-detail whitespace-normal text-warning" title={modeles.map((m) => m.model).join(', ')}>{t('sansTarif')}</span>;
+}
+
 /** La clé technique, en petit et en gris, sous le libellé. */
 export function NomTechnique({ children }: { readonly children: string }) {
   return <code className="block truncate font-mono text-detail leading-tight text-muted-foreground">{children}</code>;
