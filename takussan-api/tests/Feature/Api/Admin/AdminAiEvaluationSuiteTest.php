@@ -9,6 +9,7 @@ use App\Models\AiEvaluationRun;
 use App\Models\AiUsageSetting;
 use App\Models\Enums\AiEvaluationStatus;
 use App\Services\Ai\AiGateway;
+use App\Services\Ai\AiRequest;
 use App\Services\Ai\AiUsageRegistry;
 use App\Services\Ai\Evaluation\EvaluationRunner;
 use App\Services\Ai\Evaluation\FieldScorer;
@@ -105,6 +106,20 @@ class AdminAiEvaluationSuiteTest extends TestCase
         $this->postJson('/api/admin/ai/evaluations/suite')->assertStatus(202);
 
         $this->getJson('/api/admin/ai/evaluations/suite')->assertJsonPath('data.below_baseline', true);
+    }
+
+    /** P274.04 — l'évaluation complète note le modèle forcé de l'usage : celui que joue la passerelle. */
+    public function test_the_suite_scores_the_forced_model(): void
+    {
+        $operateur = $this->actingAsRole('super_admin');
+        AiUsageSetting::query()->create(['usage_key' => UsageDEssai::KEY, 'enabled' => true, 'forced_provider' => 'anthropic', 'forced_model' => 'modele-b']);
+
+        $this->postJson('/api/admin/ai/evaluations/suite')->assertStatus(202);
+        $rapport = $this->getJson('/api/admin/ai/evaluations/suite')->json('data.report.usages')[UsageDEssai::KEY];
+        $reel = app(AiGateway::class)->run(new AiRequest(UsageDEssai::KEY, 'x', actor: $operateur));
+
+        $this->assertSame('anthropic/modele-b', $rapport['model']);
+        $this->assertSame($rapport['model'], $reel->call->provider.'/'.$reel->call->model);
     }
 
     /** P274.01 — un usage coupé est « non évalué », jamais « sous la référence ». */

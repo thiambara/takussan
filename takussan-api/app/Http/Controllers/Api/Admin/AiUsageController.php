@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Base\Controller;
 use App\Http\Requests\Api\Admin\UpdateAiUsageRequest;
+use App\Models\AiEvaluationRun;
 use App\Models\AiUsageSetting;
 use App\Models\Enums\AiModelRole;
 use App\Services\Ai\AiBudget;
@@ -53,7 +54,8 @@ class AiUsageController extends Controller
     public function update(UpdateAiUsageRequest $request, string $usage): JsonResponse
     {
         abort_code_unless($this->registry->has($usage), 404, 'ai.usage_unknown');
-        $data = $request->validated();
+        $data = $request->safe()->except('override_reason');
+        $motif = $request->validated('override_reason');
         // Un modèle forcé se pose et se retire d'un bloc : la requête exige les deux ou aucun quand
         // elle les pose, mais `forced_model: null` seul passerait et laisserait un fournisseur
         // orphelin, qu'`AiUsageSetting::forcedLink()` ignore sans le dire.
@@ -73,6 +75,10 @@ class AiUsageController extends Controller
                 default => AiModelRole::Redaction,
             };
             abort_code_unless($this->providers->servesRole($data['forced_provider'], $role), 422, 'ai.provider_role_mismatch');
+            // P274.04 — le même cliquet qu'à l'affectation d'un rôle, sur chaque rôle que l'usage joue ; jamais évalué, il se force.
+            $link = new ModelLink($data['forced_provider'], $data['forced_model']);
+            $sousLaReference = collect($this->registry->rolesOf($usageJoue))->contains(fn (AiModelRole $joue): bool => AiEvaluationRun::latestFor($joue, $link)?->below_baseline === true);
+            abort_code_if($sousLaReference && blank($motif), 422, 'ai.evaluation_below_baseline');
         }
 
         $setting = AiUsageSetting::query()->firstOrNew(['usage_key' => $usage]);
@@ -86,6 +92,7 @@ class AiUsageController extends Controller
                 'usage' => $usage,
                 'before' => $before,
                 'after' => ['enabled' => $setting->enabled, 'forced_provider' => $setting->forced_provider, 'forced_model' => $setting->forced_model, 'daily_budget_usd' => $setting->daily_budget_usd],
+                'override_reason' => $motif,
             ])
             ->event('super_admin_ai_usage_updated')
             ->log('Réglages d\'un usage IA modifiés');

@@ -2,8 +2,10 @@
 
 namespace Tests\Feature\Api\Admin;
 
+use App\Models\AiEvaluationRun;
 use App\Models\AiModel;
 use App\Models\AiUsageSetting;
+use App\Models\Enums\AiEvaluationStatus;
 use App\Models\Enums\AiRefusalReason;
 use App\Services\Ai\AiGateway;
 use App\Services\Ai\AiRequest;
@@ -67,6 +69,29 @@ class AdminAiUsagesTest extends TestCase
         $this->assertSame([['provider' => 'anthropic', 'model' => 'modele-b', 'max_tokens' => 1000]], $usage['chain']);
         $this->assertSame('250', $usage['daily_budget_usd']);
         $this->assertSame('250', AiUsageSetting::query()->sole()->daily_budget_usd);
+    }
+
+    /** P274.04 — forcer un modèle évalué sous la référence exige le motif que demande déjà son affectation au rôle. */
+    public function test_forcing_a_model_under_the_baseline_demands_a_journaled_reason(): void
+    {
+        $this->actingAsRole('super_admin');
+        $url = '/api/admin/ai/usages/'.UsageDEssai::KEY;
+        $forcage = ['forced_provider' => 'anthropic', 'forced_model' => 'modele-b'];
+        AiEvaluationRun::query()->create([
+            'role' => 'extraction', 'candidate' => ['provider' => 'anthropic', 'model' => 'modele-b', 'max_tokens' => null],
+            'status' => AiEvaluationStatus::Done, 'below_baseline' => true,
+        ]);
+
+        $this->patchJson($url, $forcage)->assertStatus(422)->assertJsonPath('code', 'ai.evaluation_below_baseline');
+        $this->assertSame(0, AiUsageSetting::query()->count());
+
+        $this->patchJson($url, [...$forcage, 'override_reason' => 'Panne prolongée'])->assertOk();
+        $this->assertSame('modele-b', AiUsageSetting::query()->sole()->forced_model);
+        $this->assertSame('Panne prolongée', Activity::query()->where('event', 'super_admin_ai_usage_updated')->sole()->properties['override_reason']);
+
+        // Le forçage en place ne se rejuge pas, et un modèle jamais évalué se force pour l'essayer (ADR-0076 § 4).
+        $this->patchJson($url, [...$forcage, 'daily_budget_usd' => '1'])->assertOk();
+        $this->patchJson($url, ['forced_provider' => 'anthropic', 'forced_model' => 'modele-a'])->assertOk();
     }
 
     /** TCK-2448 — le modèle forcé suit le catalogue : un modèle ajouté en base se force, un modèle retiré non. */

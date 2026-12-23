@@ -36,7 +36,7 @@ use Throwable;
  * Un candidat remplace le premier maillon d'UN rôle : `run($usage, $candidat, $role)` ne joue que les
  * cas de ce rôle (à défaut de rôle nommé, celui de l'usage), et le cliquet le compare à la section de
  * la référence de ce rôle — jamais à un score global qui mêlerait d'autres modèles. Sans candidat,
- * chaque cas se joue sur le premier maillon de son rôle effectif.
+ * chaque cas se joue sur le modèle forcé de l'usage, sinon sur le premier maillon de son rôle effectif.
  */
 final class EvaluationRunner
 {
@@ -116,11 +116,13 @@ final class EvaluationRunner
         if ($this->isCut($usageKey)) {
             throw new EvaluationInterrupted($usageKey, EvaluationInterrupted::USAGE_DISABLED);
         }
+        // P274.04 — sans candidat, le modèle noté est celui que joue la passerelle : le forçage de l'usage compris.
+        $setting = $candidate === null ? AiUsageSetting::query()->where('usage_key', $usageKey)->first() : null;
         $links = [];
         $lengths = [];
-        $linkFor = function (AiModelRole $caseRole) use ($usage, $candidate, $chainLength, &$links, &$lengths): ModelLink {
+        $linkFor = function (AiModelRole $caseRole) use ($usage, $setting, $candidate, $chainLength, &$links, &$lengths): ModelLink {
             if (! array_key_exists($caseRole->value, $links)) {
-                $chain = $this->resolver->chainFor($usage, role: $caseRole);
+                $chain = $this->resolver->chainFor($usage, $setting, $caseRole);
                 $first = $chain[0] ?? null;
                 $links[$caseRole->value] = $candidate !== null
                     ? new ModelLink($candidate->provider, $candidate->model, $candidate->maxTokens ?? $first?->maxTokens)
