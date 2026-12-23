@@ -242,10 +242,8 @@ export function useEtatDuCopilote(conversationId: number, utilisateurId: number 
   const requete = useApiQuery<unknown>(cle, cheminApi`/api/conversations/${conversationId}/copilote`, {
     enabled: actif && utilisateurId != null,
     staleTime: 0,
-    refetchInterval: (q) => {
-      const etat = lireEtatDuCopilote(q.state.data);
-      return etat.resume.etat === 'en_cours' || etat.question.etat === 'en_cours' ? intervalle : false;
-    },
+    // Toute sorte compte (TCK-3157) : une sorte oubliée ici attend sans fin quand son signal se perd.
+    refetchInterval: (q) => (Object.values(lireEtatDuCopilote(q.state.data)).some((s) => s.etat === 'en_cours') ? intervalle : false),
   });
   return { ...requete, etat: requete.data === undefined ? null : lireEtatDuCopilote(requete.data) };
 }

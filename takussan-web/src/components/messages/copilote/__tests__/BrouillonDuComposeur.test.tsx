@@ -1,8 +1,9 @@
 /**
+ * TCK-3157 (P261.03) — l'attente d'un brouillon a toujours une fin, même si le signal `copilote.updated` se perd.
  * TCK-3155 (P261.04) — les appuis du brouillon, sur la forme que rend l'API (`AppuisDuFil::garder`) : un objet du fil
  * arrive en `{type: 'objet', id, objet_type}`.
  */
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { User } from '@/lib/auth';
@@ -79,5 +80,67 @@ describe('TCK-3155 — les appuis nomment leur objet', () => {
     expect(puces.map((p) => p.textContent)).toEqual(['Bail', 'Paiement', 'Engagement', 'Objet du fil', 'Message']);
     expect(erreurs.mock.calls.filter((c) => String(c[0]).includes('same key'))).toEqual([]);
     erreurs.mockRestore();
+  });
+});
+
+describe('TCK-3157 — l’attente d’un brouillon a une fin', () => {
+  let sortes: Record<string, unknown> = {};
+  const lectures = () => apiRequest.mock.calls.filter((c) => String(c[0]) === '/api/conversations/42/copilote').length;
+  const avancer = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+  const ATTENTE = { n: 1, avant: null, repondueA: null };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    sortes = {};
+    apiRequest.mockImplementation(async () => ({ data: { conversation_id: 42, sortes } }));
+  });
+
+  it('brouillon en cours, aucun signal : l’état est relu, puis le brouillon arrive', async () => {
+    sortes = { brouillon: { statut: 'en_cours' } };
+    const onArrive = vi.fn();
+    render(arbre({ attente: ATTENTE, onArrive }));
+    await avancer(100);
+    expect(screen.getByTestId('brouillon-en-cours')).toBeTruthy();
+    const avant = lectures();
+    sortes = { brouillon: { statut: 'prete', suggestion_id: 88, proposition: { texte: 'Bonjour.', appuis: [] } } };
+    await avancer(6_000);
+    expect(lectures()).toBeGreaterThan(avant);
+    expect(onArrive).toHaveBeenCalledWith(expect.objectContaining({ suggestionId: 88, texte: 'Bonjour.' }));
+    const apres = lectures();
+    await avancer(60_000);
+    expect(lectures()).toBe(apres);
+  });
+
+  it('promesses en cours, aucun signal : l’état est relu', async () => {
+    sortes = { promesses: { statut: 'en_cours' } };
+    render(arbre({ attente: ATTENTE }));
+    await avancer(100);
+    const avant = lectures();
+    await avancer(6_000);
+    expect(lectures()).toBeGreaterThan(avant);
+  });
+
+  it.each([
+    ['`aucun`', { statut: 'aucun' }, null],
+    ['le brouillon d’avant', { statut: 'prete', suggestion_id: 87, proposition: { texte: 'Ancien.', appuis: [] } }, 87],
+  ])('%s : une attente avant la réponse à la demande, un échec quand il est lu après', async (_cas, brouillon, avant) => {
+    sortes = { brouillon };
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const onArrive = vi.fn();
+    const { rerender } = render(arbre({ attente: { ...ATTENTE, avant }, onArrive }, client));
+    await avancer(100);
+    expect(screen.getByTestId('brouillon-en-cours')).toBeTruthy();
+
+    const repondue = { n: 1, avant, repondueA: Date.now() + 1 };
+    await avancer(10);
+    rerender(arbre({ attente: repondue, onArrive }, client));
+    // La réponse est là, mais l'état affiché date d'avant elle.
+    expect(screen.getByTestId('brouillon-en-cours')).toBeTruthy();
+
+    await act(async () => void (await client.invalidateQueries()));
+    await avancer(10);
+    expect(screen.queryByTestId('brouillon-en-cours')).toBeNull();
+    expect(screen.getByRole('status').textContent).toBe('L’assistant n’a pas pu proposer de brouillon.');
+    expect(onArrive).not.toHaveBeenCalled();
   });
 });

@@ -145,6 +145,14 @@ describe('TCK-2978 — le brouillon dans le composeur', () => {
     expect(envoyer).not.toHaveBeenCalled();
   });
 
+  it('la demande est répondue et l’état reste `aucun` : l’échec se dit, l’attente s’arrête (TCK-3157)', async () => {
+    apiRequest.mockImplementation(async (chemin: string) => (chemin.endsWith('/copilote') ? { data: { conversation_id: 42, sortes } } : {}));
+    monter();
+    fireEvent.click(await screen.findByTestId('bouton-brouillon'));
+    expect(await screen.findByText('L’assistant n’a pas pu proposer de brouillon.')).toBeTruthy();
+    expect(screen.queryByTestId('brouillon-en-cours')).toBeNull();
+  });
+
   it('✦ du composeur est absent en mode Équipe', async () => {
     monter();
     expect(await screen.findByTestId('bouton-brouillon')).toBeTruthy();

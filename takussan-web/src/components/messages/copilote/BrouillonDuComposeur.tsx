@@ -10,8 +10,11 @@ import { CadreDeLAssistant, MarqueDeLAssistant } from './GrammaireDeLAssistant';
 /** TCK-2978 — un brouillon reçu, tel que le composeur le tient jusqu'à l'envoi ou au jet. */
 export type BrouillonRecu = PropositionDeBrouillon & { readonly suggestionId: number };
 
-/** La demande en cours : `avant` est la dernière suggestion connue au moment du geste (une plus ancienne ne compte pas). */
-export type AttenteDuBrouillon = { readonly n: number; readonly avant: number | null };
+/**
+ * La demande en cours : `avant` est la dernière suggestion connue au moment du geste (une plus ancienne ne compte pas),
+ * `repondueA` l'instant où l'API a répondu à la demande, `null` jusque-là.
+ */
+export type AttenteDuBrouillon = { readonly n: number; readonly avant: number | null; readonly repondueA: number | null };
 
 interface BrouillonDuComposeurProps {
   readonly conversationId: number;
@@ -41,7 +44,7 @@ const ICONE_DE_L_APPUI: Readonly<Record<string, typeof FileText>> = {
 export function BrouillonDuComposeur({ conversationId, attente, brouillon, intact, onArrive, onJeter, onRedemander }: BrouillonDuComposeurProps) {
   const t = useTranslations('messaging.copilote');
   const { user } = useAuth();
-  const { etat } = useEtatDuCopilote(conversationId, user?.id ?? null, attente !== null);
+  const { etat, dataUpdatedAt } = useEtatDuCopilote(conversationId, user?.id ?? null, attente !== null);
   const sorte = etat?.brouillon ?? null;
   const arrive =
     attente !== null && sorte?.etat === 'prete' && sorte.proposition !== null && sorte.suggestionId !== null && sorte.suggestionId !== attente.avant
@@ -58,15 +61,19 @@ export function BrouillonDuComposeur({ conversationId, attente, brouillon, intac
     if (livre !== null) livrer();
   }, [livre]);
 
-  const enCours = attente !== null && !arrive && (sorte === null || sorte.etat === 'en_cours' || sorte.etat === 'aucun' || sorte.suggestionId === attente.avant);
-  if (enCours && sorte?.etat !== 'refusee' && sorte?.etat !== 'echec') {
+  // Rien de neuf : `aucun`, ou encore la suggestion d'avant. Lu APRÈS la réponse à la demande, c'est que le job n'a rien
+  // pu faire (droit perdu, worker tué) ; lu avant, c'est l'état d'avant la demande (TCK-3157).
+  const rienDeNeuf = sorte?.etat === 'aucun' || (sorte?.etat === 'prete' && !arrive);
+  const sansSuite = rienDeNeuf && attente !== null && attente.repondueA !== null && dataUpdatedAt >= attente.repondueA;
+  const echec = sorte?.etat === 'refusee' || sorte?.etat === 'echec' || sansSuite;
+  if (attente !== null && !arrive && !echec) {
     return (
       <p aria-live="polite" className="px-1 pb-1.5 text-xs" data-testid="brouillon-en-cours">
         <MarqueDeLAssistant texte={t('brouillon.enCours')} className="font-medium text-muted-foreground" />
       </p>
     );
   }
-  if (attente !== null && !brouillon && (sorte?.etat === 'refusee' || sorte?.etat === 'echec')) {
+  if (attente !== null && !brouillon && echec) {
     return (
       <p role="status" className="px-1 pb-1.5 text-xs text-muted-foreground">
         {t('brouillon.echec')}
