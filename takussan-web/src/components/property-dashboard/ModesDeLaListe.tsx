@@ -64,9 +64,12 @@ export function SelecteurDeMode({ mode, className }: { readonly mode: ModeDeList
   );
 }
 
-const COMPTE_DE: Record<PastilleGestion, keyof ResumeDuPortefeuille> = Object.fromEntries(
+/** Les comptes du résumé : ni un montant, ni sa devise. */
+type CompteDuPortefeuille = Exclude<keyof ResumeDuPortefeuille, 'rent_late_amount' | 'currency' | 'other_currencies'>;
+
+const COMPTE_DE: Record<PastilleGestion, CompteDuPortefeuille> = Object.fromEntries(
   PASTILLES_GESTION.map((p) => [p.cle, p.compte]),
-) as Record<PastilleGestion, keyof ResumeDuPortefeuille>;
+) as Record<PastilleGestion, CompteDuPortefeuille>;
 
 /**
  * Les pastilles défilantes du téléphone (sous `lg`) : Tous, Occupés, Vacants, Loyer en retard, Préavis,
@@ -191,9 +194,9 @@ export function TuilesGestion({ resume, className }: { readonly resume: ResumeDu
   );
 }
 
-const COMPTE_ANNONCES: Record<PastilleAnnonces, keyof ResumeDuPortefeuille> = Object.fromEntries(
+const COMPTE_ANNONCES: Record<PastilleAnnonces, CompteDuPortefeuille> = Object.fromEntries(
   ONGLETS_ANNONCES.map((o) => [o.cle, o.compte]),
-) as Record<PastilleAnnonces, keyof ResumeDuPortefeuille>;
+) as Record<PastilleAnnonces, CompteDuPortefeuille>;
 
 /**
  * TCK-2638 (lot B) — les pastilles défilantes du mode Annonces, sous `lg` : « Toutes » (décision 1 a),

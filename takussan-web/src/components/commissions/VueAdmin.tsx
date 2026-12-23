@@ -427,6 +427,7 @@ export function VueAdmin({ telephone }: { readonly telephone: boolean }) {
                   </Rangee>
                   {points.map((p) => {
                     const nom = nomDe(p, p.beneficiary.id, repli);
+                    const reste = cleEstPositive(p, 'due_amount');
                     return (
                       <Rangee key={p.beneficiary.id} cols={COLS_AGENTS} colsEtroit={COLS_AGENTS_ETROIT} className="min-h-[3.75rem]">
                         <span role="cell" className="flex min-w-0 items-center gap-2.5">
@@ -438,8 +439,8 @@ export function VueAdmin({ telephone }: { readonly telephone: boolean }) {
                             </span>
                           </span>
                         </span>
-                        <span role="cell" className={cn('text-right tabular-nums', cleEstPositive(p, 'due_amount') ? 'text-corps font-semibold' : 'text-muted-foreground')}>
-                          {cleEstPositive(p, 'due_amount') ? direLaCle(p, 'due_amount', f.montantCourt) : '—'}
+                        <span role="cell" className={cn('text-right tabular-nums', reste ? 'text-corps font-semibold' : 'text-muted-foreground')}>
+                          {reste ? direLaCle(p, 'due_amount', f.montantCourt) : '—'}
                         </span>
                         <span role="cell" className="text-right text-encre-douce tabular-nums">
                           {p.due_count || '—'}
