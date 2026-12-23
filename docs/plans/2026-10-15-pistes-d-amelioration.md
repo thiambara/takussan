@@ -5397,7 +5397,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Le champ qu'on remplit reste sous le clavier dans un dialogue ou une feuille du bas : il est ramené en vue avant que la surface ait fini de rétrécir
 - Réf : P270.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3250
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/lib/fenetre.ts:184-194`, `takussan-web/src/components/ui/dialog.tsx:73-74`, `takussan-web/src/components/ui/feuille-du-bas.tsx:117-120`, `takussan-web/src/components/ui/sheet.tsx:108`, `takussan-web/src/app/[locale]/(public)/properties/[slug]/components/PropertyVisitDialog.tsx`
 - Constat :
@@ -5413,6 +5413,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - À vérifier sur un téléphone : le navigateur peut ramener le champ en vue de lui-même.
 - Piste : borner la transition de ces surfaces à ce qu'elles animent vraiment, ou aucune en saisie (`saisie:transition-none`), dans les primitives. Garde : aucune surface qui monte `SuiviDeLaFenetre` n'anime sa hauteur ni sa place en saisie.
 - Mesure (2026-12-23, 53826ffcb, mesureur) : relu `fenetre.ts` (un seul `scrollIntoView` par changement de `--vue-h`) et les quatre primitives, inchangés ; banc temporaire (retiré : composants réels servis par `next dev`, API doublée, Chrome sans fenêtre en tactile, clavier simulé, aucun téléphone ; charge 7 à 12 sur 8 cœurs), clavier de 336 px, relevé 900 ms après → `transition-property` vaut `all` partout ; e-mail de la visite de 404 à 444, pour un pied qui commence à 431 (390 × 844) et à 327 (360 × 740, champ entièrement caché) ; son message de 703 à 767 et de 599 à 663, pour un clavier à 508 et à 404 ; septième champ de `FeuilleDuBas` de 556 à 596 aux deux tailles ; message du contact de 374 à 440, visible à 390, 36 px cachés à 360. Transition retirée, tous finissent au-dessus du pied ou du clavier. Le constat tient, avec une correction : `PanneauDroit` est touché aussi, son neuvième champ d'essai va de 712 à 752 pour un pied à 435 (627 à 667 pour 331), et de 395 à 435 (291 à 331) sans transition. Pas de champ caché dans la `Sheet` essayée, qui porte la même transition. Le comportement d'un vrai téléphone reste à voir. Classement : A1, ADR-0133 (§ 6, 7 et 11) écrit que le champ focalisé est ramené en vue ; seule la transition de hauteur et de place en saisie change, dans les quatre primitives, `PanneauDroit` compris.
+- Mesure (2026-12-23, 866025c9f, implementeur) : reproduit sur les composants rendus (banc temporaire, retiré, Chrome en tactile, clavier simulé de 336 px) : septième champ de `FeuilleDuBas` à 360 × 740 de 408 à 448 pour un pied à 336 → `saisie:transition-none` dans les quatre primitives, le même champ de 291 à 331 ; `saisie-sans-transition.tck-3250.test.tsx` rouge avant (5 sur 5), vert après.
 
 ### Réservation au téléphone : le code SMS se tape avec « Confirmer et envoyer la demande » caché sous le clavier
 - Réf : P270.02
