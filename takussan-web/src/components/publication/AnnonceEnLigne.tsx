@@ -74,7 +74,7 @@ export interface AnnonceEnLigneDonnees {
 
 export interface AnnonceEnLigneProps {
   readonly annonce: AnnonceEnLigneDonnees;
-  /** Le numéro vérifié déclaré WhatsApp de l'auteur, E.164 ; `null` : les demandes arrivent dans l'espace. */
+  /** Le numéro vérifié déclaré WhatsApp de l'auteur, E.164, où les visiteurs peuvent écrire ; `null` : aucun. */
   readonly numeroWhatsApp: string | null;
   /** `boost.spend`, lu au serveur : qui ne peut pas dépenser de crédits ne se voit rien proposer. */
   readonly peutBooster: boolean;

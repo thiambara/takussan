@@ -1728,7 +1728,7 @@
         "boosterTitre": "Booster votre annonce",
         "boosterTexte": "Mise en avant dans les recherches, avec vos crédits.",
         "boosterAction": "Booster",
-        "demandes": "Les demandes arrivent sur WhatsApp au {numero} et dans votre espace.",
+        "demandes": "Les visiteurs peuvent vous écrire sur WhatsApp au {numero}. Les demandes envoyées depuis l’annonce arrivent dans votre espace.",
         "demandesSansWhatsApp": "Les demandes arrivent dans votre espace.",
         "etMaintenant": "Et maintenant",
         "recherches": "Votre annonce paraît dans les recherches « {lieu} » et « {recherche} ».",

@@ -1771,7 +1771,7 @@
         "boosterTitre": "Promote your listing",
         "boosterTexte": "Featured in searches, with your credits.",
         "boosterAction": "Promote",
-        "demandes": "Enquiries arrive on WhatsApp at {numero} and in your space.",
+        "demandes": "Visitors can write to you on WhatsApp at {numero}. Enquiries sent from the listing arrive in your space.",
         "demandesSansWhatsApp": "Enquiries arrive in your space.",
         "etMaintenant": "What happens next",
         "recherches": "Your listing appears in searches for “{lieu}” and “{recherche}”.",
