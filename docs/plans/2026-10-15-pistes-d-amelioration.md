@@ -6666,7 +6666,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Approuver un bien resté privé annonce « Bien publié : il est en ligne », et son propriétaire le croit visible, alors que la fiche rend 404
 - Réf : P279.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : l'approbation met en ligne, ou les textes disent « approuvé, à publier »
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Property/PropertyModerationService.php:35-74`, `takussan-api/app/Observers/PropertyObserver.php:194-228`, `takussan-api/lang/fr/notifications.php:1014`, `takussan-web/src/messages/fr.json:11548,25039,28266,29032,29036`, `takussan-web/src/components/admin/PropertyModerationDetail.tsx`, `takussan-web/src/components/property-form/PropertyModerationBanner.tsx`
 - Constat :
@@ -6679,10 +6679,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Le geste est offert : « Disponible » figure au menu « Statut » d'un brouillon (lu, `gestesDuBien()`).
   - Établi comment : lecture, puis tests temporaires (API et rendu du bandeau).
 - Piste : au choix, l'approbation met en ligne ce que le modérateur vient de « Publier », ou les quatre textes suivent `is_online` (« approuvé : publiez-le pour le mettre en ligne »). ADR-0043 § 4 tranche le cas du verrou plateforme (« publiable, pas encore public »), pas celui-ci. Test : brouillon privé → « Disponible » → approbation, et aucun texte ne dit « en ligne » si la fiche publique rend 404.
+- Mesure (2026-12-23, 63ac5881e, mesureur) : relu `PropertyModerationService::approve` (n'écrit ni `visibility` ni `published_at`), `PropertyModerationDetail.tsx:86-91` (le succès affiche `publie` sans lire la réponse) et `PropertyModerationBanner.tsx` ; test PHPUnit temporaire (retiré), agence `moderation_required`, brouillon privé passé « Disponible » par `PUT …/status` puis approuvé → 200 et 200, bien `available`, privé, `published_at` nul, fiche publique 404, et l'avis dit « approuvé et est maintenant visible sur la plateforme » ; test Vitest temporaire (retiré) sur ce bien → « Bien approuvé et publié ». Le constat tient en entier. Classement : V7, mettre en ligne à l'approbation ou réécrire les textes est un choix de produit, et ADR-0043 § 4 ne tranche que le verrou plateforme.
 
 ### La plateforme lève son verrou : l'agence lit que son annonce est « maintenant visible », alors qu'elle reste privée et dépubliée
 - Réf : P279.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : texte d'avis neuf à la levée du verrou
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Property/PropertyModerationService.php:35-74,363-380`, `takussan-api/lang/fr/notifications.php:1014`, `takussan-web/src/messages/fr.json:25039,29036`
 - Constat :
@@ -6692,10 +6693,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Même cause que P279.01 (l'avis ne lit pas l'état), mais ici le comportement attendu est écrit : seul le texte est faux.
   - Établi comment : lecture, puis test temporaire de bout en bout.
 - Piste : un avis propre à la levée du verrou (« vous pouvez la publier à nouveau »), et le bandeau de la fiche qui offre « Publier ». Test : masquée, resoumise, approuvée → l'avis ne dit pas « visible ».
+- Mesure (2026-12-23, 63ac5881e, mesureur) : relu ADR-0043 § 4 (« publiable, pas encore public ») et `PropertyModerationService::approve` et `hold` (un seul avis pour toute approbation) ; test PHPUnit temporaire (retiré) : bien en ligne, masqué, resoumis par l'agent, approuvé par la console → trois 200, verrou levé, bien `available`, privé, `published_at` nul, fiche publique 404, et second avis reçu « approuvé et est maintenant visible sur la plateforme », après « Seule la plateforme peut la remettre en ligne ». Le constat tient. Classement : V7, l'état du bien est celui que l'ADR veut, mais l'avis et le bandeau demandent un texte neuf ; à trancher avec P279.01, même cause.
 
 ### L'annonce masquée d'un particulier ne peut plus revenir : le seul geste offert, « Corriger et resoumettre », est toujours refusé
 - Réf : P279.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : ouvrir la resoumission sous verrou à un espace individuel
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/Admin/PropertyModerationController.php:125-133`, `takussan-api/app/Support/AgencyKindGuard.php:47-61`, `takussan-web/src/components/property-form/PropertyModerationBanner.tsx:44-79`
 - Constat :
@@ -6706,10 +6708,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Un signalement jugé trop vite retire donc définitivement l'annonce d'un particulier ; il lui reste à la ressaisir.
   - Établi comment : lecture, puis test temporaire.
 - Piste : ouvrir la resoumission d'un bien sous verrou plateforme à un espace individuel (le modérateur est la plateforme, pas l'agence), et montrer à l'écran le motif rendu par l'API. Test : particulier, annonce masquée → resoumission 200, visible dans la file de la console.
+- Mesure (2026-12-23, 63ac5881e, mesureur) : relu `PropertyModerationController::resubmit`, `AgencyKindGuard::ensureStandardForNonGlobal`, `PropertyModerationBanner.tsx` (bouton offert à tout bien `rejected`, erreur générique) ; test PHPUnit temporaire (retiré), espace `individual`, annonce masquée par la plateforme : `resubmit` → 403 `agency.standard_only`, `publish` → 422 `moderation.platform_hold`, `approve` → 403, bien toujours `rejected` et verrouillé ; `grep` : `approve` est le seul code qui efface `platform_hold_at`, et il exige `pending_review` (lu). Le constat tient. Classement : V7, ADR-0043 § 4 prévoit la resoumission par « son agence » sans parler de l'espace individuel ; l'ouvrir donne un geste neuf à cet espace, et le motif à l'écran est un texte neuf.
 
 ### « Loué — remis en ligne à la fin du bail » : à la fin du bail, rien ne remet le bien en ligne
 - Réf : P279.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : corriger la phrase, ou proposer la remise en ligne à la fin du bail
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/messages/fr.json:28621` (et `en.json:28621`), `takussan-api/app/Jobs/Lease/ExpireEndedLeasesJob.php`, `takussan-api/app/Services/Radar/Observatory/RadarAvailabilityCheck.php:109-118`
 - Constat :
@@ -6721,10 +6724,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - La phrase vient de TCK-2678, qui la donne en exemple d'affichage et ne livre pas ce retour (lu).
   - Établi comment : lecture, `grep`, puis test temporaire (échéance du bail ; la résiliation n'a pas été jouée).
 - Piste : écrire « Loué — repassez-le « Disponible » quand il se libère », ou proposer la remise en ligne à la fin du bail. Test : bail échu → la phrase décrit ce qui arrive au bien.
+- Mesure (2026-12-23, 63ac5881e, mesureur) : relu `ExpireEndedLeasesJob` (n'écrit que le bail) et le `grep` de `PropertyStatus::Available` sous `takussan-api/app` (aucune écriture liée à un bail) ; test PHPUnit temporaire (retiré) : bien `rented`, public, publié, bail échu depuis trois jours → job 1, bail `expired`, bien toujours `rented`, fiche publique 404, aucun avis à l'admin. La phrase est aujourd'hui en `fr.json:28627`, pas 28621. Le constat tient ; la résiliation n'a pas été jouée. Classement : V7, la phrase vient de la maquette et de TCK-2678 : la réécrire ou livrer le retour qu'elle promet est un choix de produit.
 
 ### Un bien approuvé tard échappe aux alertes de recherche : la date de publication est celle de l'envoi en file, pas de la mise en ligne
 - Réf : P279.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : quelle date fait foi pour un bien approuvé
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/PropertyController.php:437-442`, `takussan-api/app/Services/Property/PropertyModerationService.php:48-60`, `takussan-api/app/Jobs/SendSavedSearchAlerts.php:167-200`, `takussan-api/app/Services/Search/PropertySearchService.php:226-241`
 - Constat :
@@ -6736,10 +6740,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - La même date classe les biens des fiches publiques d'agence et d'agent (lu, `orderByDesc('published_at')`) : un bien approuvé après dix jours y entre déjà vieux de dix jours.
   - Établi comment : lecture, puis test temporaire sur le moteur de recherche.
 - Piste : dater à l'approbation la première mise en ligne d'un bien qui n'avait jamais été en ligne, sans rajeunir celui qui revient d'une simple retouche ; mesurer l'effet sur l'indice des prix, qui lit cette date. Test : envoi en file, alerte, approbation → l'alerte suivante cite le bien.
+- Mesure (2026-12-23, 63ac5881e, mesureur) : relu `PropertyController::publish`, `PropertyModerationService::approve`, `SendSavedSearchAlerts::traiter` et `PropertySearchService::alertMatches` (`published_at > last_notified_at`) ; test PHPUnit temporaire (retiré), Meilisearch sous le préfixe des tests : bien envoyé en file, borne de l'abonné posée 50 min après, approbation le lendemain → `published_at` inchangé, bien en ligne, `results_count` 1, aucun avis ; témoin, borne posée 60 min avant l'envoi en file → un avis. Le constat tient. Classement : V7, changer `published_at` à l'approbation déplace aussi l'ordre des biens sur les fiches publiques, le rapport des annonces publiées et l'indice des prix (`IndiceDesPrix` lit cette date), et il faut décider du sort d'un bien retouché.
 
 ### « Corriger et resoumettre » réussit sans que l'écran bouge, puis affiche une erreur au second appui
 - Réf : P279.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : séparer « Modifier » de « Renvoyer », et texte de succès
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/property-form/PropertyModerationBanner.tsx:23-29,44-79`, `takussan-web/src/app/(dashboard)/app/properties/[id]/page.tsx:271`
 - Constat :
@@ -6750,10 +6755,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Le bouton dit « Corriger », mais il renvoie le bien tel quel (lu) : rien n'ouvre le formulaire, ni ne vérifie qu'un champ a changé.
   - Établi comment : lecture, puis test Vitest temporaire avec l'appel simulé.
 - Piste : relire la page au succès et le dire (« Renvoyé pour validation »), séparer « Modifier l'annonce » de « Renvoyer ». Test : appui réussi → `refresh` appelé, bouton parti.
+- Mesure (2026-12-23, 63ac5881e, mesureur) : relu `PropertyModerationBanner.tsx:23-29` (deux clés React Query invalidées, aucun `router.refresh()`) et `page.tsx` (bien lu au serveur, passé en prop) ; test Vitest temporaire (retiré), appel simulé : premier appui réussi → toujours « Publication refusée » et le bouton, `refresh` appelé 0 fois ; second appui refusé → « Erreur lors de la resoumission. Veuillez réessayer. » ; `PropertyModerationService::resubmit` rend 422 sur un bien qui n'est plus `rejected` (lu). Le constat tient. Classement : V7, le message de succès et les deux boutons distincts sont des textes et un geste neufs ; relire la page au succès relèverait seul de A1, mais l'entrée ne se scinde pas ici.
 
 ### Modifier le prix d'un bien en ligne le retire du site : l'agent lit seulement « Modifications enregistrées. »
 - Réf : P279.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : prévenir du retrait, avant et après l'enregistrement
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/property-form/PropertyForm.tsx:245-294`, `takussan-web/src/messages/fr.json:1260`, `takussan-api/app/Services/Property/PropertyRewriteModeration.php:43-85`
 - Constat :
@@ -6763,10 +6769,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Rien ne prévient avant l'enregistrement (lu). Une photo ajoutée ou supprimée et un équipement changé ont le même effet (lu) ; leurs messages n'ont pas été relevés.
   - Établi comment : l'effet est mesuré par un test temporaire, les messages sont lus.
 - Piste : quand la réponse passe à `pending_review`, dire que l'annonce est retirée du site jusqu'à sa validation, et l'annoncer avant l'enregistrement à qui ne modère pas l'agence. Test : réponse `pending_review` → le message le dit.
+- Mesure (2026-12-23, 63ac5881e, mesureur) : relu `PropertyRewriteModeration::applyToPendingSave` et `PropertyForm.tsx:260-294` (le succès écrit `updated` sans lire le statut rendu, puis va à la liste) ; test PHPUnit temporaire (retiré), agence `moderation_required`, bien approuvé et en ligne, `PATCH` du seul prix par l'agent → 200, `data.status` = `pending_review`, fiche publique 404, aucun nouvel avis à l'agent. Le constat tient ; les messages des photos et des équipements n'ont pas été relevés non plus ici. Classement : V7, le retrait est décidé (ADR-0043, amendement du 2026-11-16), mais l'avertissement et le message sont des textes neufs.
 
 ### Une agence jamais vérifiée se voit offrir « Publier » : numéro demandé, bien envoyé en validation, puis refus
 - Réf : P279.08
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : quand refuser, et ce que l'agence non vérifiée lit
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Property/GestesDuBien.php:60-73,140-149`, `takussan-api/app/Observers/PropertyObserver.php:76-88`, `takussan-api/app/Http/Controllers/Api/PropertyController.php:420-445`, `takussan-web/src/messages/fr.json:1629,28266`, `takussan-api/lang/fr/notifications.php:744-748`
 - Constat :
@@ -6778,6 +6785,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - L'avis de vérification dit « Votre dossier KYC a été vérifié. », sans dire que les brouillons peuvent maintenant être publiés (lu).
   - Établi comment : lecture, puis test temporaire ; les textes d'écran sont lus.
 - Piste : juger la première vérification dans `GestesDuBien` et avant les coordonnées, ne pas mettre en file un bien que l'approbation refusera, et dire dans l'avis de vérification que les annonces peuvent être publiées. Test : agence jamais vérifiée → `publish` faux, et refus rendu avant la demande de numéro.
+- Mesure (2026-12-23, 63ac5881e, mesureur) : relu `GestesDuBien` (ne juge ni la vérification de l'agence ni son refus), `PropertyObserver::guardUnverifiedSelfOpenedAgency` et `PropertyController::publish` ; test PHPUnit temporaire (retiré), agence ouverte en libre-service jamais vérifiée : `abilities.publish` et `make_available` vrais ; numéro non vérifié → 422 `property.publish_contact_incomplete` ; numéro vérifié → 422 `agency.unverified_publication` ; même agence en `moderation_required` → `publish` 200 `pending_review`, puis `approve` 422 `agency.unverified_publication`, bien resté en file ; avis de vérification relu, `lang/fr/notifications.php` : « Votre dossier KYC a été vérifié. ». Le constat tient. Classement : V7, refuser l'entrée en file, retirer « Publier » et réécrire l'avis changent ce que l'agence voit ; aligner `abilities` seul relèverait de A1 (contrat écrit de `GestesDuBien`), mais l'entrée ne se scinde pas ici.
 
 ### Petites améliorations : « Booster » offert sur un bien en file, « Publier » offert sous verrou, l'admin seul renvoyé à lui-même, un réglage qui ne parle que des agents
 - Réf : P279.09
