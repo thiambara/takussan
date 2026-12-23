@@ -5951,7 +5951,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Une seule erreur 500 du fournisseur fait perdre toute l'évaluation complète, scores et coûts déjà payés compris
 - Réf : P274.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3278
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Jobs/Ai/RunAiEvaluation.php:71-81,115-130`, `takussan-api/app/Services/Ai/Evaluation/EvaluationRunner.php:128-133`, `takussan-api/app/Console/Commands/AiEval.php:92-99`
 - Constat :
@@ -5963,6 +5963,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis requêtes HTTP de test.
 - Piste : compter l'erreur d'un cas comme un échec de ce cas, ou au moins garder les usages déjà joués, comme la commande. Test : le second usage lève → le rapport du premier et son coût restent lisibles.
 - Mesure (2026-12-23, 1a9025f40, mesureur) : relu `RunAiEvaluation::suite` et `handle`, `EvaluationRunner::run`, `AiEval::handle`, `HandlesFailoverErrors` du SDK et `AiEvaluationSuitePanel` ; test temporaire (retiré ; requêtes HTTP, base de test, faux modèles, charge 5 à 7 sur 8 cœurs) → deux usages, le premier réussi à 2 $, le second en erreur : `failed`, rapport nul, coût nul, avec `ai.provider_unavailable` sur 500, `ai.request_rejected` sur 400, `ai.provider_auth` sur 401 ; l'appel payé reste au journal. `ai:eval --all`, sur le même cas, imprime le rapport et le coût du premier, nomme le second en erreur et sort en échec. Une nuance : 502, 503, 504 et 429 ne perdent rien, le SDK les rend rattrapables et le cas compte comme échoué. Le constat tient. Classement : A1, le job écrit jouer « ce que joue `ai:eval --all` » et TCK-2459 veut lire le score, la référence et le coût de chaque usage ; le correctif attendu fait comme la commande : `suite()` attrape l'erreur usage par usage et joue les suivants, l'évaluation finit `failed` avec le premier `error_code`, mais garde le rapport des usages joués, que l'écran affiche sous son message d'échec actuel ; la confirmation ne cite un dernier coût que pour un passage `done` ; ni texte neuf, ni changement pour l'évaluation d'un candidat.
+- Mesure (2026-12-23, 8429e200c, implementeur) : reproduit avant correctif : deux usages, une erreur 500 dans le premier → `failed`, rapport nul → un test d'API et un du front ; ablation : les deux rougissent
 
 ### Chaque modèle de secours ajouté raccourcit le temps de tous les maillons, jusqu'à 5 secondes, sans que la console le dise
 - Réf : P274.03
