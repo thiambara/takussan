@@ -241,12 +241,12 @@ class Invitation extends AbstractModel
     }
 
     /**
-     * P271.01 (TCK-3259) — la fiche client invitée n'existe plus : l'invitation ne lie plus rien, elle vaut révoquée
-     * (P15.01). Les profils des autres rôles ne sont pas jugés ici : leur sort est celui de P271.04.
+     * P271.01 (TCK-3259), P271.04 (TCK-3315) — la fiche client ou le profil invité n'existe plus : l'invitation ne rattache
+     * plus à rien, elle vaut révoquée. Une cooptation de super-admin n'a pas de cible : rien ne lui manque.
      */
-    public function ficheDisparue(): bool
+    public function cibleDisparue(): bool
     {
-        return $this->invitable_type === (new Customer)->getMorphClass() && ! $this->invitable instanceof Customer;
+        return $this->invitable_type !== null && $this->invitable === null;
     }
 
     public function inviter(): BelongsTo

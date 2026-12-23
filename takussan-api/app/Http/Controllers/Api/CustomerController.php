@@ -280,7 +280,7 @@ class CustomerController extends Controller
         DB::transaction(function () use ($customer, $request): void {
             VisitReportService::forgetNotesOfCustomer((int) $customer->id);
             Customer::query()->whereKey($customer->getKey())->lockForUpdate()->first();
-            app(InvitationService::class)->revokeOpenForCustomer($customer, $request->user());
+            app(InvitationService::class)->revokeOpenForInvitable($customer, $request->user());
             $customer->delete();
         });
 
