@@ -64,5 +64,7 @@ Réf : **P260.09** du fichier de pistes. TCK-3154 a livré le plafond de téléc
 ## Notes d'implémentation
 
 - Deux ablations, deux rouges : le refus sur l'état des lieux, et la clé `documents` remise sur la fiche.
-- Tests supprimés parce que leur objet disparaît : `MediaDiskPublicDocumentTest`, le cas « page publique » de
-  `DocumentCurrentFileTest`, celui de `RacineDesUrlTest`, et la route dans les balayages de routes publiques.
+- `MediaDiskPublicDocumentTest` est retourné : l'ancienne adresse d'un document rend 404 dans tous les cas, document
+  marqué public compris. Deux de ses cas, qui n'ont plus d'objet, ont disparu (URL présignée, retrait de la
+  publication), comme le cas « page publique » de `DocumentCurrentFileTest`, celui de `RacineDesUrlTest` et la route
+  dans les balayages de routes publiques.
