@@ -10,6 +10,7 @@ use App\Models\GeoNeighborhood;
 use App\Services\Geo\CommonsIndisponible;
 use App\Services\Geo\WikimediaCovers;
 use App\Services\Media\AvatarReencode;
+use App\Services\Media\DepotEnTransaction;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 use Illuminate\Http\UploadedFile;
@@ -42,12 +43,13 @@ class GeoNeighborhoodCoverController extends Controller
 
         // Réencodé comme un avatar : l'original vit sur le disque PUBLIC, et l'EXIF d'une photo
         // prise au téléphone porte sa position GPS (TCK-762).
-        $neighborhood
+        DepotEnTransaction::ranger(fn (string $uuid) => $neighborhood
             ->addMedia(AvatarReencode::sansMetadonnees($fichier))
+            ->withProperties(['uuid' => $uuid])
             ->usingName(pathinfo($fichier->getClientOriginalName(), PATHINFO_FILENAME))
             ->usingFileName(AvatarReencode::nomDeFichier($fichier))
             ->withCustomProperties(['source' => 'upload'])
-            ->toMediaCollection('cover');
+            ->toMediaCollection('cover'));
 
         return $this->json(['data' => $this->index->ligne($neighborhood->refresh())]);
     }
@@ -79,8 +81,9 @@ class GeoNeighborhoodCoverController extends Controller
             @unlink($chemin);
         }
 
-        $neighborhood
+        DepotEnTransaction::ranger(fn (string $uuid) => $neighborhood
             ->addMedia($reencode)
+            ->withProperties(['uuid' => $uuid])
             ->usingName($nom)
             ->usingFileName($nom.'.'.$extension)
             ->withCustomProperties([
@@ -90,7 +93,7 @@ class GeoNeighborhoodCoverController extends Controller
                 'author' => $fichier['author'],
                 'license' => $fichier['license'],
             ])
-            ->toMediaCollection('cover');
+            ->toMediaCollection('cover'));
 
         return $this->json(['data' => $this->index->ligne($neighborhood->refresh())]);
     }

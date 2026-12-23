@@ -127,7 +127,9 @@ class KycWorkflowService
             abort_code(422, self::CODE_UNKNOWN_DOCUMENT_TYPE);
         }
 
-        return $this->attach($dossier, $file, $documentType, $expiresAt, $documentNumber);
+        // TCK-3264 (P272.01) — la ligne et son fichier, ou rien : les pièces exigées se comptent sur les
+        // lignes `media`, et une ligne sans fichier laissait soumettre puis vérifier le dossier.
+        return DB::transaction(fn (): Media => $this->attach($dossier, $file, $documentType, $expiresAt, $documentNumber));
     }
 
     /**

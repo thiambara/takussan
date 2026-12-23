@@ -109,10 +109,14 @@ final class PayoutMethodService
     {
         abort_code_if($method->kind !== PayoutMethodKind::BankTransfer, 422, 'payout.bank_statement_bank_only');
 
-        $method->addMedia($file)
-            ->usingFileName('rib-'.$method->id.'.'.strtolower($file->getClientOriginalExtension() ?: $file->extension()))
-            ->toMediaCollection(PayoutMethod::BANK_STATEMENT_COLLECTION);
-        $method->forceFill(['bank_statement_submitted_at' => now()])->save();
+        // TCK-3264 (P272.10) — la date d'envoi et le fichier, ou rien ; le fichier en dernier, parce que
+        // l'ajout efface du disque le relevé qu'il remplace.
+        DB::transaction(function () use ($method, $file): void {
+            $method->forceFill(['bank_statement_submitted_at' => now()])->save();
+            $method->addMedia($file)
+                ->usingFileName('rib-'.$method->id.'.'.strtolower($file->getClientOriginalExtension() ?: $file->extension()))
+                ->toMediaCollection(PayoutMethod::BANK_STATEMENT_COLLECTION);
+        });
 
         return $method->refresh()->load('verifications');
     }

@@ -50,7 +50,8 @@ class BankStatementController extends Controller
         // TCK-1492 (P92.07) — l'agence verrouillée avant de chercher le même fichier : sans verrou,
         // deux imports simultanés passaient le contrôle, et le second heurtait
         // `bank_statements_agency_hash_unique` en 500 au lieu du 422 `reconciliation.duplicate_file`.
-        $statement = DB::transaction(function () use ($agency, $request, $hash, $maskedIban): BankStatement {
+        $remplaces = collect();
+        $statement = DB::transaction(function () use ($agency, $request, $hash, $maskedIban, &$remplaces): BankStatement {
             Agency::query()->whereKey($agency->getKey())->lockForUpdate()->firstOrFail();
 
             // Double-check for duplicate (also validated in form request)
@@ -62,9 +63,11 @@ class BankStatementController extends Controller
             // TCK-593 — un relevé `failed` n'a aucune ligne (l'insertion est transactionnelle) : le
             // ré-import du même fichier le remplace, sinon l'index unique `(agency_id, file_hash)`
             // ferait d'un mapping erroné une impasse.
-            $previous->each->delete();
+            // TCK-3266 — son fichier ne s'efface qu'une fois le nouveau rangé : le disque ne revient pas en arrière.
+            $remplaces = $previous->flatMap(fn (BankStatement $s) => $s->getMedia('statement'));
+            $previous->each->deletePreservingMedia();
 
-            return BankStatement::create([
+            $statement = BankStatement::create([
                 'agency_id' => $agency->id,
                 'uploaded_by' => $request->user()->id,
                 'source_format' => $request->input('source_format'),
@@ -76,13 +79,17 @@ class BankStatementController extends Controller
                 // ré-interprète aucun relevé passé.
                 'csv_mapping' => CsvDriver::effectiveMapping($agency->bank_csv_mapping),
             ]);
+
+            // TCK-3266 (P272.02) — le relevé et son fichier, ou rien : un relevé `processing` sans fichier
+            // n'avait aucun job pour le faire échouer, et bloquait le ré-import du même fichier.
+            $statement->addMedia($request->file('file'))->toMediaCollection('statement');
+
+            return $statement;
         });
 
-        // Attach the file via Spatie MediaLibrary
-        $statement->addMedia($request->file('file'))
-            ->toMediaCollection('statement');
-
         ParseBankStatementJob::dispatch($statement->id);
+        // Après la mise en file : un effacement qui échoue se rapporte, il n'arrête pas l'import.
+        rescue(fn () => $remplaces->each->delete());
 
         return BankStatementResource::make($statement)
             ->response()

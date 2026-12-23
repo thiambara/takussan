@@ -68,18 +68,8 @@ class AgentProfileController extends Controller
         // file in-place to keep `Document::activeVersion()` semantics
         // intact and avoid orphan files on disk.
         // TCK-1063 (P64.04) — vide aussi `verified_by`/`verified_at`, et journalise la vérification remplacée.
-        $document = app(ProfilePieces::class)->upsert($agent_profile, $type, $request->user(), [
-            'name' => $file->getClientOriginalName() ?: ucfirst($kind),
-            'description' => null,
-            'metadata' => ['kind' => $kind, 'source' => 'agent_onboarding_wizard'],
-        ]);
-
-        // TCK-1026 (P64.05) — pas de `clearMediaCollection()` avant : la collection `singleFile`
-        // retire l'ancien fichier APRÈS l'ajout du nouveau, et un ajout qui échoue garde la pièce.
-        $media = $document->addMedia($file->getRealPath())
-            ->usingFileName($file->hashName())
-            ->usingName($file->getClientOriginalName() ?: $kind)
-            ->toMediaCollection('file');
+        // TCK-3264 (P272.03) — la pièce et son fichier en une transaction.
+        [$document, $media] = app(ProfilePieces::class)->deposer($agent_profile, $type, $request->user(), $file, $kind, ['kind' => $kind, 'source' => 'agent_onboarding_wizard']);
 
         activity('Onboarding')
             ->performedOn($agent_profile)

@@ -15,6 +15,7 @@ use App\Services\Auth\PhoneChangeGuard;
 use App\Services\Auth\SessionTokenIssuer;
 use App\Services\Auth\TwoFactorService;
 use App\Services\Media\AvatarReencode;
+use App\Services\Media\DepotEnTransaction;
 use App\Services\Privacy\ConsentLedger;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\JsonResponse;
@@ -228,11 +229,12 @@ class AuthController extends Controller
             // TCK-762 (P10.05) — réencodé : l'avatar est public, et l'EXIF d'un selfie porte sa
             // position GPS.
             $avatar = $request->file('avatar');
-            $user
+            DepotEnTransaction::ranger(fn (string $uuid) => $user
                 ->addMedia(AvatarReencode::sansMetadonnees($avatar))
+                ->withProperties(['uuid' => $uuid])
                 ->usingName(pathinfo($avatar->getClientOriginalName(), PATHINFO_FILENAME))
                 ->usingFileName(AvatarReencode::nomDeFichier($avatar))
-                ->toMediaCollection('avatar');
+                ->toMediaCollection('avatar'));
         }
 
         if ($nouvelleAdresse !== null) {

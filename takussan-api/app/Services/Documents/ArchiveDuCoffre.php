@@ -48,6 +48,9 @@ use ZipStream\ZipStream;
  * fois (ZipStream : rien ne tient en mémoire que l'entrée en cours), puis se sert en flux. Un refus ou une
  * entrée qui ne se rend pas rend donc un vrai code d'erreur, jamais un `.zip` tronqué sous un 200.
  *
+ * **Une pièce dont le fichier manque** n'empêche pas l'archive (TCK-3270, ADR-0099, amendement du
+ * 2026-12-23) : elle se livre sans elle, avec un fichier texte qui nomme chaque pièce manquante.
+ *
  * **Les bornes** : {@see self::MAX_FICHIERS} entrées et {@see self::MAX_OCTETS} octets de pièces, au-delà un
  * 422 `document.archive_too_large`. Au-delà de {@see self::MAX_FICHIERS}, le front passe par l'archive
  * PRÉPARÉE (TCK-2812) : `BatirLArchiveDuCoffreJob` appelle cette même construction sur la file `media`,
@@ -122,6 +125,7 @@ final class ArchiveDuCoffre
         try {
             $zip = new ZipStream(outputStream: $out, sendHttpHeaders: false, defaultEnableZeroHeader: false);
             $noms = [];
+            $manquantes = [];
             foreach ($entrees as $entree) {
                 if ($entree['kind'] === DocumentVault::KIND_UPLOADED) {
                     $document = $documents->get($entree['document_id']);
@@ -130,7 +134,12 @@ final class ArchiveDuCoffre
                     if ($document === null || $fichier === null) {
                         continue;
                     }
-                    $in = $this->media->readStream($fichier);
+                    $in = $this->ouvrir($fichier);
+                    if ($in === null) {
+                        $manquantes[] = $this->nomDeLaPiece($document, $fichier);
+
+                        continue;
+                    }
                     try {
                         $zip->addFileFromStream($this->unique($noms, $this->nomDeLaPiece($document, $fichier)), $in);
                     } finally {
@@ -145,6 +154,11 @@ final class ArchiveDuCoffre
 
                 $zip->addFile($this->unique($noms, $this->nomDuGenere($entree)), $this->rendreOuRefuser($user, (string) $entree['download_path']));
             }
+            $entries = count($noms);
+            if ($manquantes !== []) {
+                abort_code_if($entries === 0, 422, 'document.archive_no_readable_file');
+                $zip->addFile($this->unique($noms, __('documents.archive_missing.file_name')), $this->listeDesManquantes($manquantes));
+            }
             $zip->finish();
         } catch (Throwable $e) {
             fclose($out);
@@ -154,7 +168,34 @@ final class ArchiveDuCoffre
         $size = (int) ftell($out);
         rewind($out);
 
-        return ['stream' => $out, 'size' => $size, 'entries' => count($noms)];
+        return ['stream' => $out, 'size' => $size, 'entries' => $entries];
+    }
+
+    /**
+     * TCK-3270 — le flux de la pièce, ou `null` quand son fichier n'est plus sur le disque : l'échec est
+     * rapporté, et l'archive continue sans elle. Un disque qui ne répond pas lève toujours : dire à la
+     * personne de déposer à nouveau des pièces qui existent serait faux.
+     *
+     * @return resource|null
+     */
+    private function ouvrir(Media $fichier)
+    {
+        try {
+            return $this->media->readStream($fichier);
+        } catch (Throwable $e) {
+            if ($this->media->fichierPresent($fichier)) {
+                throw $e;
+            }
+            report($e);
+
+            return null;
+        }
+    }
+
+    /** @param  list<string>  $manquantes */
+    private function listeDesManquantes(array $manquantes): string
+    {
+        return __('documents.archive_missing.intro')."\n\n- ".implode("\n- ", $manquantes)."\n";
     }
 
     /**

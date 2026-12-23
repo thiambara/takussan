@@ -33,6 +33,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
+use RuntimeException;
 use Symfony\Component\Mailer\Exception\TransportException;
 use Symfony\Component\Mailer\SentMessage;
 use Symfony\Component\Mailer\Transport\AbstractTransport;
@@ -620,6 +621,37 @@ class LeaseSignatureTest extends TestCase
             ->assertStatus(409)->assertJsonPath('code', 'lease_signature.contract_missing');
         $this->sign($this->tenantUser, 'tenant', $code)->assertStatus(409)->assertJsonPath('code', 'lease_signature.contract_missing');
         $this->assertSame(0, LeaseSignature::query()->count());
+    }
+
+    /**
+     * TCK-3268 (P272.06, ADR-0042 §1) — le second envoi effaçait du disque l'ancien contrat avant la
+     * clôture des candidatures : une erreur là rendait la ligne, jamais le fichier (409 `contract_missing`).
+     */
+    public function test_a_failed_second_request_keeps_the_previous_contract(): void
+    {
+        $this->requestSignature()->assertOk();
+        $ancien = hash('sha256', $this->frozenBytes());
+        Booking::factory()->create([
+            'property_id' => $this->lease->property_id,
+            'agency_id' => $this->agency->id,
+            'kind' => BookingKind::Application,
+            'status' => BookingStatus::Pending,
+        ]);
+        $enPanne = true;
+        Booking::updating(function () use (&$enPanne): void {
+            throw_if($enPanne, new RuntimeException('clôture en échec'));
+        });
+
+        $this->requestSignature()->assertServerError();
+
+        $this->assertSame($ancien, hash('sha256', $this->frozenBytes()));
+        Sanctum::actingAs($this->tenantUser);
+        $this->get("/api/leases/{$this->lease->id}/contract/pdf")->assertOk();
+        $this->sendCode($this->tenantUser, 'tenant')->assertStatus(202);
+
+        $enPanne = false;
+        $this->requestSignature()->assertOk();
+        $this->assertCount(1, $this->lease->fresh()->getMedia('signed_contract'));
     }
 
     public function test_an_altered_frozen_contract_is_not_served(): void
