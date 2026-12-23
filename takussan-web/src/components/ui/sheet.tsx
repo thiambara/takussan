@@ -81,8 +81,8 @@ function SheetDescription({ className, ...props }: React.HTMLAttributes<HTMLPara
 }
 
 /**
- * ADR-0133 § 11 (TCK-3149) — au-dessus du clavier. Ouverte, la `Sheet` s'abonne à la mesure de la fenêtre ; sous `md`,
- * pendant la saisie, elle tient dans la fenêtre VISIBLE (celle du bas se pose sur le clavier, comme `FeuilleDuBas`),
+ * ADR-0133 § 11 et 15 (TCK-3149, TCK-3252) — au-dessus du clavier. Ouverte, la `Sheet` s'abonne à la mesure de la
+ * fenêtre ; pendant la saisie, à toute largeur, elle garde son côté et sa largeur et tient dans la fenêtre VISIBLE (celle du bas se pose sur le clavier, comme `FeuilleDuBas`),
  * son contenu défile, et le champ focalisé y est ramené en vue.
  */
 function SheetContent({
@@ -118,12 +118,12 @@ function SheetContent({
             "top-0 data-open:slide-in-from-top data-closed:slide-out-to-top",
           // TCK-3250 — sans transition en saisie : le champ est ramené en vue dans la géométrie finale.
           "saisie:transition-none",
-          "max-md:saisie:overflow-y-auto",
+          "saisie:overflow-y-auto",
           (side === "left" || side === "right") &&
-            "max-md:saisie:top-[var(--vue-top,0px)] max-md:saisie:bottom-auto max-md:saisie:h-[var(--vue-h,100dvh)]",
+            "saisie:top-[var(--vue-top,0px)] saisie:bottom-auto saisie:h-[var(--vue-h,100dvh)]",
           side === "bottom" &&
-            "max-md:saisie:bottom-[var(--clavier,0px)] max-md:saisie:max-h-[min(90dvh,calc(var(--vue-h,90dvh)-var(--spacing)*2))]",
-          side === "top" && "max-md:saisie:top-[var(--vue-top,0px)] max-md:saisie:max-h-[var(--vue-h,90dvh)]",
+            "saisie:bottom-[var(--clavier,0px)] saisie:max-h-[min(90dvh,calc(var(--vue-h,90dvh)-var(--spacing)*2))]",
+          side === "top" && "saisie:top-[var(--vue-top,0px)] saisie:max-h-[var(--vue-h,90dvh)]",
           className
         )}
         {...props}
