@@ -303,12 +303,16 @@ class LiensDAction
     /**
      * Le lien vivant d'un jeton présenté, ou l'échec qui ne dit rien de plus : 404 (jeton inconnu), 410 et son seul
      * code (utilisé, révoqué, expiré). Lu AVANT toute validation du corps (`GesteParLienRequest::authorize`).
+     *
+     * TCK-3179 — un compte qui ne peut pas ouvrir de session n'agit pas non plus par un lien : le 410 d'un lien révoqué,
+     * sans le révoquer (rétabli avant l'échéance, il s'en sert).
      */
     public function lienVivant(?ActionLink $lien): ActionLink
     {
         abort_if($lien === null, 404);
         $mort = $lien->mort();
         abort_code_if($mort !== null, 410, 'action_link.'.$mort);
+        abort_code_unless($lien->user?->canOpenSession() === true, 410, 'action_link.'.ActionLink::ETAT_REVOQUE);
 
         return $lien;
     }
