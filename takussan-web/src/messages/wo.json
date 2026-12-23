@@ -3649,9 +3649,11 @@
           "remis": "remis",
           "lu": "lu",
           "echec": "échec",
-          "non_envoye": "non envoyé"
+          "non_envoye": "non envoyé",
+          "non_relaye": "non envoyé"
         },
-        "destinataire": "{nom} {canal}"
+        "destinataire": "{nom} {canal}",
+        "piece": "Pièce visible dans Takussan seulement, non envoyée {canal}"
       },
       "lien": {
         "envoye": "Lien envoyé à {heure}",

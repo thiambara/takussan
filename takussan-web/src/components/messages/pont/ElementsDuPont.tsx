@@ -48,6 +48,7 @@ const TON_DU_RELAIS: Readonly<Record<ReturnType<typeof cleDeLEtat>, StatusTone>>
   lu: 'success',
   echec: 'danger',
   non_envoye: 'danger',
+  non_relaye: 'neutral',
   autre: 'neutral',
 };
 
@@ -74,11 +75,19 @@ export function PontDuMessage({ message, noms, className }: { readonly message: 
   // Une note d'équipe ne part jamais par le pont : rien ne s'y affiche (TCK-2968).
   if (message.visibility === 'team') return null;
   const recu = typeof message.channel === 'string' && message.channel !== 'app';
-  const relais = Array.isArray(message.relays) ? message.relays : [];
-  if (!recu && relais.length === 0) return null;
+  const relays = Array.isArray(message.relays) ? message.relays : [];
+  const relais = relays.filter((r) => cleDeLEtat(r.status) !== 'non_relaye');
+  // TCK-3111 — une pièce n'est jamais envoyée : une phrase par canal, sans nommer personne.
+  const nonEnvoyee = [...new Set(relays.filter((r) => cleDeLEtat(r.status) === 'non_relaye').map((r) => cleDuCanal(r.channel)))];
+  if (!recu && relays.length === 0) return null;
   return (
     <div data-testid="pont-du-message" className={cn('mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground', className)}>
       {recu ? <PuceDeCanal canal={message.channel as string} /> : null}
+      {nonEnvoyee.map((canal) => (
+        <span key={canal} data-testid="piece-non-envoyee">
+          {t('relais.piece', { canal: t(`canal.${canal}`) })}
+        </span>
+      ))}
       {relais.map((r) => {
         const etat = cleDeLEtat(r.status);
         return (

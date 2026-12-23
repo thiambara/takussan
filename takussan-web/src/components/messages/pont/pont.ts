@@ -26,7 +26,7 @@ export function cleDuCanal(canal: string | null | undefined): CanalConnu | 'autr
 
 /** Les états de relais que ce front sait dire ; un autre rend `autre`. */
 /** TCK-2981 — `relays[].status`, des codes de l'API. */
-export const ETATS_DE_RELAIS = ['en_attente_accord', 'programme', 'envoye', 'remis', 'lu', 'echec', 'non_envoye'] as const;
+export const ETATS_DE_RELAIS = ['en_attente_accord', 'programme', 'envoye', 'remis', 'lu', 'echec', 'non_envoye', 'non_relaye'] as const;
 export function cleDeLEtat(etat: string | null | undefined): (typeof ETATS_DE_RELAIS)[number] | 'autre' {
   return (ETATS_DE_RELAIS as readonly string[]).includes(etat ?? '') ? (etat as (typeof ETATS_DE_RELAIS)[number]) : 'autre';
 }

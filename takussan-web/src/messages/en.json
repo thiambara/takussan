@@ -4912,9 +4912,11 @@
           "remis": "delivered",
           "lu": "read",
           "echec": "failed",
-          "non_envoye": "not sent"
+          "non_envoye": "not sent",
+          "non_relaye": "not sent"
         },
-        "destinataire": "{nom} {canal}"
+        "destinataire": "{nom} {canal}",
+        "piece": "File visible in Takussan only, not sent {canal}"
       },
       "lien": {
         "envoye": "Link sent at {heure}",
