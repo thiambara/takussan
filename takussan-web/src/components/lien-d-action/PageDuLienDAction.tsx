@@ -105,7 +105,7 @@ export function PageDuLienDAction({ jeton }: { readonly jeton: string }) {
       .then((lien) => {
         if (annule) return;
         if (!estUnGeste(lien.gesture)) return setEtat({ kind: 'erreur' });
-        setEtat(lien.state === 'done' ? { kind: 'fait', geste: lien.gesture, objet: lien.object ?? {} } : { kind: 'geste', lien });
+        setEtat(lien.state === 'done' ? { kind: 'fait', geste: lien.gesture, objet: lien.object ?? {}, voie: null } : { kind: 'geste', lien });
       })
       .catch((err: unknown) => {
         if (annule) return;
