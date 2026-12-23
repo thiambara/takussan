@@ -58,4 +58,4 @@ Réf : **P272.07** du fichier de pistes. Toute erreur, panne du disque comprise,
 
 - Le décodeur refuse par `CouldNotLoadImage` ou `UnsupportedImageFormat` (`spatie/image`) : ce sont les deux seules exceptions qui restent `photo_unprocessable`.
 - L'effacement d'une photo en échec est isolé : un disque qui le refuse aussi faisait sortir un 500 au milieu du lot.
-- Ablation : correctif retiré → 2 rouges ; rapport seul retiré → 2 rouges.
+- Avant correctif : 2 rouges. Ablation du seul rapport : 2 rouges. La distinction du décodeur n'a pas eu d'ablation séparée.
