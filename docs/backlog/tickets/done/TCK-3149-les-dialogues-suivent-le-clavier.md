@@ -33,7 +33,7 @@ bouton d'envoi reste dessous.
 
 ## Décision du porteur
 
-> `DialogContent` et `SheetContent` suivent le clavier partout (`/app`, site public, console), par le seul variant `saisie:` sous `md` : la surface tient dans la fenêtre visible, son corps défile, `SuiviDeLaFenetre` ramène le champ en vue ; rien ne change hors saisie ni dès `md`, et aucun geste n'est retiré ; une surface qui a déjà son propre réglage le garde ; ADR-0133, amendement du 2026-12-23
+> `DialogContent` et `SheetContent` suivent le clavier partout (`/app`, site public, console), par le seul variant `saisie:` sous `md` : la surface tient dans la fenêtre visible, son corps défile, `SuiviDeLaFenetre` ramène le champ en vue ; rien ne change hors saisie ni dès `md`, et aucun geste n'est retiré ; une surface qui a déjà son propre réglage le garde ; ADR-0133, amendement du 2026-12-23 ; reste : l'essai sur l'iPhone du porteur, où Safari décale la fenêtre visible
 
 ## Contraintes strictes (métier)
 
@@ -71,4 +71,6 @@ l'essai sur l'iPhone du porteur, où Safari décale la fenêtre visible
   aucun test jsdom ne l'aurait montré ; un test garde maintenant les classes.
 - Un appelant peut renommer le `data-slot` (« Autre heure ») : le suivi vise le nom rendu.
 - Banc temporaire, retiré : clavier simulé, polices de repli, contenu d'essai. Le vrai clavier d'iPhone reste à juger.
+- `primitives-neuves-tck-2690` épinglait les classes de `SheetContent side="bottom"` au caractère près : il les garde
+  hors saisie, l'exclusion étant levée par l'amendement d'ADR-0133.
 - Ablation : sans `SuiviDeLaFenetre`, huit tests rougissent ; avec un nom de `data-slot` figé, celui du nom changé.
