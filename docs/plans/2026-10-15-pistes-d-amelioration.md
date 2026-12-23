@@ -3479,7 +3479,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Le remplaçant d'un agent absent voit ses tâches, mais l'écran l'empêche de les cocher alors que l'API l'accepte
 - Réf : P257.05
-- Statut : retenu · autonome
+- Statut : fait · TCK-3127
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/taches/FicheDeTache.tsx:24-27`, `takussan-web/src/components/taches/PageDesTaches.tsx:186-187`, `takussan-api/app/Services/Lecture/TachesLisibles.php`, `takussan-api/app/Policies/TaskPolicy.php`
 - Constat :
@@ -3489,6 +3489,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture des deux règles, puis lecture et écriture HTTP par le remplaçant.
 - Piste : servir `abilities.update` et `abilities.delete` sur la tâche, et retirer `peutModifier` et `peutSupprimer` du front. Test : remplaçant en période, puis hors période.
 - Mesure (2026-12-23, 4191d88f7, mesureur) : relu `FicheDeTache.tsx:24-32` (assigné ou créateur), ses appels dans `PageDesTaches.tsx` et `PiedDeFicheDeTache`, `TaskPolicy::update` (`TachesLisibles::participe`, remplaçant compris) et ADR-0035 § 3 ; test temporaire (retiré, base de test, charge 4 sur 8 cœurs), absence déclarée par l'API → la tâche de l'absent est dans la liste du remplaçant, `assignee` reste l'absent, aucune clé `abilities` ; `PATCH {status: done}` rend 200 et la base porte `done` ; hors période 403 ; `DELETE` 403 en période ; rendu lu, non joué. Le constat tient. Classement : A1, ADR-0035 § 3 écrit que le remplaçant lit et met à jour (cocher), jamais ne supprime, et l'API l'applique déjà : seul l'écran s'en écarte.
+- Mesure (2026-12-23, 92f329147, implementeur) : avant correctif, la fiche de la tâche ne rendait aucune aptitude (`null`) et `include=abilities` valait 400 ; à l'écran, la case du remplaçant en période était désactivée → `AgentAbsenceTest` (en période, hors période, fiche, liste, réponse du geste, compte de requêtes fixe) et `PageDesTaches.test.tsx` verts ; ablations : `delete` à tout participant, verdict ligne par ligne, règle de l'écran remise, chacune rouge.
 
 ### Les états des lieux listés depuis un bien contournent la règle de lecture : on y voit une ligne dont la fiche est refusée
 - Réf : P257.06
