@@ -6109,7 +6109,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### L'administrateur suspendu ou retiré reçoit encore, par courriel, l'adresse de chaque personne qu'il avait invitée, et l'agence n'est prévenue de rien
 - Réf : P275.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V3 : à qui va l'avis qui porte l'adresse de l'invité quand l'émetteur n'est plus de l'agence
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Invitation/InvitationService.php:772-778,1184-1188`, `takussan-api/app/Notifications/InvitationAcceptedNotification.php`, `takussan-api/app/Notifications/InvitationExpiredNotification.php`
 - Constat :
@@ -6119,10 +6119,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - `InvitationPolicy::view` refuse déjà cette adresse à l'émetteur suspendu ou retiré (lu, TCK-2194).
   - Établi comment : lecture, puis test temporaire.
 - Piste : faire servir aux deux avis les destinataires d'`InvitationRenewalRequests::recipients()` (l'émetteur s'il peut encore renvoyer, sinon le personnel qui le peut). Test : émetteur actif, suspendu, retiré, pour l'acceptation et l'expiration ; l'ancien membre ne reçoit rien, un administrateur actif reçoit l'avis.
+- Mesure (2026-12-23, 92d7eb694, mesureur) : relu `InvitationService::expire` et `finalizeAccept` (l'avis part à l'émetteur, sans lire son appartenance), les deux avis, `InvitationRenewalRequests::recipients` et `InvitationPolicy::view` ; test temporaire (retiré ; requêtes HTTP, base de test, charge 4 à 5 sur 8 cœurs ; suspension et retrait faits par un second administrateur, témoin actif), deux agents invités par l'API, l'un accepte, l'autre laisse expirer → émetteur actif, suspendu ou retiré : il reçoit les deux courriels, objets « un@example.com accepted your invitation » et « Your invitation to deux@example.com has expired » ; l'autre administrateur n'en reçoit aucun. Le constat tient. Classement : V3, la piste change à qui l'adresse d'un tiers est envoyée ; la règle de TCK-2726 est écrite pour la demande de nouveau lien, pas pour ces deux avis, et le doute classe à valider.
 
 ### L'export du journal d'activité demandé par un administrateur est encore construit et servi après sa suspension ou son retrait
 - Réf : P275.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : refuser au demandeur écarté un export que son lien sert aujourd'hui
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Jobs/Audit/ExportActivityLogJob.php:45-86`, `takussan-api/app/Http/Controllers/Api/ActivityLogExportController.php:87-118`, `takussan-api/app/Http/Controllers/Api/DocumentVaultArchiveController.php:106-124`
 - Constat :
@@ -6136,10 +6137,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Pour l'export de rapport de la plateforme, le porteur a validé la règle inverse : le demandeur doit détenir encore le geste (P263.07).
   - Établi comment : lecture, puis test temporaire ; le travail est appelé directement, sans passer par le seuil de 5 000 lignes.
 - Piste : rejuger la capacité d'export pour le couple (demandeur, agence) au début du travail et au téléchargement, 404 ou 403 sinon. Le lien de l'agence doit alors porter l'agence dans sa signature. Tests : actif → 200 ; suspendu, retiré → refus, aucun courriel si le départ précède le travail.
+- Mesure (2026-12-23, 92d7eb694, mesureur) : relu `ExportActivityLogJob`, `ActivityLogExportController::download` (signature et identité seules), `ActivityLogPolicy::export` et `DocumentVaultArchiveController::download` ; test temporaire (retiré ; requêtes HTTP, base de test, charge 4 à 5 sur 8 cœurs ; suspension et retrait faits par un second administrateur, témoin actif), travail appelé directement avant puis après le départ → suspendu comme retiré : nouvel export 403, lien d'avant 200 et lien construit après 200, tous deux avec la ligne témoin, deux courriels envoyés ; témoin actif 200 partout. Archive du coffre, sur une ligne fabriquée : 200 dans les trois cas. L'écarté se connecte par `actingAs`, son compte restant actif. Le constat tient. Classement : V2, la piste resserre l'autorisation d'un lien qui sert aujourd'hui, comme P263.07, dont la décision ne porte que sur l'export de rapport ; le sort de l'archive du coffre, faite de pièces que le membre pouvait lire, est à dire aussi.
 
 ### Une délégation dont l'auteur est suspendu ou parti s'affiche « Active » et s'annonce au bénéficiaire, alors qu'elle n'accorde plus rien
 - Réf : P275.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : que devient la délégation dont l'auteur est suspendu ou parti
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Agency/AgencyMemberRemovalService.php:174-186`, `takussan-api/app/Services/Permissions/RoleDelegationService.php:167-183`, `takussan-api/app/Services/Membership/MembershipCapabilityResolver.php:290-330`, `takussan-api/app/Listeners/Permissions/NotifyDelegationActivated.php`, `takussan-web/src/components/admin/roles/RoleDelegationsSection.tsx`
 - Constat :
@@ -6150,10 +6152,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Une délégation dure jusqu'à 366 jours (lu, `config/role_delegations.php`). Elle resservirait si l'auteur redevenait administrateur (déduit, à vérifier).
   - Établi comment : lecture, puis test temporaire.
 - Piste : au retrait, révoquer aussi les délégations accordées par le membre, ou demander à celui qui retire s'il les reprend à son nom. À la suspension, qui est réversible, ne rien révoquer : servir l'état « sans effet » et ne pas annoncer l'activation. Tests : auteur retiré, suspendu, réactivé ; une délégation active et une programmée.
+- Mesure (2026-12-23, 92d7eb694, mesureur) : relu `dropDelegationsAndMarks` (bénéficiaire et absent seuls), `delegationsAllow`, `NotifyDelegationActivated`, `ProcessRoleDelegationsJob` et TCK-395 dans `models-spec.md` ; test temporaire (retiré ; requêtes HTTP, base de test, charge 4 à 5 sur 8 cœurs ; suspension et retrait faits par un second administrateur, témoin actif), une délégation `agency_admin` programmée au lendemain et une active, puis deux jours → auteur suspendu ou retiré : la programmée passe à `active`, son bénéficiaire reçoit un avis, inviter un agent rend 403 aux deux bénéficiaires, et la liste les rend toutes deux `active` ; auteur actif : 201. Auteur suspendu puis réactivé : 201, ce que le constat laissait à vérifier. À l'écran, `delegator` n'existe que dans le type, aucun composant ne le lit (`grep`). Le constat tient. Classement : V7, la piste laisse deux voies au retrait (révoquer, ou reprendre à son nom) et demande un état « sans effet » neuf à la suspension.
 
 ### Un bailleur à qui un administrateur a délégué le rôle d'agent garde la vue de l'agence après le départ de cet administrateur
 - Réf : P275.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : le délégué garde-t-il la vue de l'agence quand l'auteur n'en est plus
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Membership/MembershipCapabilityResolver.php:543-566`, `takussan-api/app/Models/RoleDelegation.php:175-188`
 - Constat :
@@ -6170,10 +6173,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - ADR-0031 (amendement du 2026-10-24, § A) définit « en vigueur » par le bénéficiaire et ne dit rien de l'auteur (lu). Un autre administrateur peut révoquer la délégation, s'il sait qu'elle ne tient plus à personne (voir P275.03).
   - Établi comment : lecture, puis test temporaire.
 - Piste : ajouter à `scopeEnVigueur` que l'auteur est encore personnel de l'agence par un profil actif, l'administrateur principal compris ; un amendement d'ADR-0031 le dirait. Si P275.03 révoque au retrait, il reste le cas de la suspension. Test : le tableau ci-dessus.
+- Mesure (2026-12-23, 92d7eb694, mesureur) : relu `isStaffAt`, `scopeEnVigueur` et l'ADR-0031, amendement du 2026-10-24, § A, qui définit « en vigueur » par le seul délégué ; test temporaire (retiré ; requêtes HTTP, base de test, charge 4 à 5 sur 8 cœurs ; suspension et retrait faits par un second administrateur, témoin actif), bailleur sans bien, un bail et un bien en brouillon d'autrui → sans délégation : 0 bail, 0 bien, fiche du bien 403, absences 403, créer un client 403 ; délégué par un auteur actif, suspendu ou retiré : 1 bail, 1 bien, fiche 200, absences 200, client 201, alors que ses capacités retombent à `properties.update_own` seule dans les deux derniers cas. La colonne « pièces » et la liste des membres n'ont pas été rejouées. Le constat tient. Classement : V2, la piste retire un accès ouvert aujourd'hui ; V6 aussi, elle amende l'ADR-0031.
 
 ### Le dernier approbateur fait passer seul un relâchement du seuil de reversement, en confirmant la demande d'un collègue parti
 - Réf : P275.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : une demande de relâchement survit-elle au départ de son demandeur
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Payout/PayoutApprovalThreshold.php:43,76,118-165`
 - Constat :
@@ -6185,10 +6189,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Le délai de 7 jours a été posé pour ne pas relâcher un contrôle « sur une décision que plus personne ne portait » (lu, commentaire de `REQUEST_TTL_DAYS`).
   - Établi comment : lecture, puis test temporaire.
 - Piste : à la confirmation, exiger que le demandeur soit encore parmi `PayoutApprovers::holders()` ; sinon effacer la demande et répondre comme pour une demande expirée. Test : demandeur actif → 200 ; suspendu, retiré → refus, seuil inchangé.
+- Mesure (2026-12-23, 92d7eb694, mesureur) : relu `PayoutApprovalThreshold::change` et `confirm` (la confirmation juge l'expiration, la personne distincte et la valeur, jamais les droits du demandeur), `PayoutApprovers::holders` et l'ADR-0039 ; test temporaire (retiré ; requêtes HTTP, base de test, charge 4 à 5 sur 8 cœurs ; suspension et retrait faits par un second administrateur, témoin actif), seuil de 100 000, suppression demandée par A (202) → A suspendu ou retiré, B confirme : 200, seuil nul ; B seul, sans demande en attente : 403 `payout.threshold_needs_second_approver`. A actif : 200. Le constat tient. Appui pour décider : l'ADR-0039 écrit qu'« une agence qui n'a qu'un détenteur ne relâche pas son seuil (403) », sans parler du demandeur parti. Classement : V2, la piste refuse une confirmation acceptée aujourd'hui, sur un contrôle des sorties d'argent (V1 voisin), et le doute classe à valider.
 
 ### Les invitations d'équipe d'un membre suspendu ou retiré sont encore rappelées en son nom et font entrer un agent
 - Réf : P275.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : que deviennent les invitations d'équipe d'un membre suspendu ou retiré
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Models/Invitation.php:232-241`, `takussan-api/app/Services/Invitation/InvitationService.php:794-846,868-895`, `takussan-api/app/Http/Resources/PublicInvitationPreviewResource.php:45-57`
 - Constat :
@@ -6198,10 +6203,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Le geste de suspension ou de retrait ne dit pas qu'il reste des invitations ouvertes : sa réponse ne porte que les profils (mesuré).
   - Établi comment : lecture, puis test temporaire.
 - Piste : trancher par cas. Suspendu : la règle de TCK-3225 s'étend telle quelle, et se lève à la réactivation. Retiré : montrer ses invitations ouvertes au moment du retrait, à reprendre ou à révoquer, plutôt que de couper en silence l'arrivée d'un agent attendu. Test : suspendu, réactivé, retiré, témoin actif.
+- Mesure (2026-12-23, 92d7eb694, mesureur) : relu `Invitation::estSuspendue` (compte bloqué seul), `remindPending`, `lookupActiveInvitation` et TCK-3225, qui range l'émetteur parti hors périmètre ; test temporaire (retiré ; requêtes HTTP, base de test, charge 4 à 5 sur 8 cœurs ; suspension et retrait faits par un second administrateur, témoin actif), deux agents invités par l'API, puis trois jours → émetteur actif, suspendu ou retiré : deux rappels, aperçu 200 avec le prénom de l'émetteur, acceptation sans session 200, profil d'agent `active`. La réponse de la suspension et du retrait ne porte que les profils. Le retour par une seconde adresse reste déduit. Le constat tient. Classement : V2, la piste ferme une entrée dans l'agence acceptée aujourd'hui, et le cas du membre retiré attend un choix (montrer, reprendre ou révoquer).
 
 ### Un lien de partage créé par un membre parti reste ouvert sans limite de durée, et rien ne le signale à l'agence
 - Réf : P275.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : montrer au retrait les liens de partage encore ouverts du partant, et borner ou non leur durée
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Requests/Api/StoreDocumentShareLinkRequest.php:40-47`, `takussan-api/app/Services/Model/DocumentShareLinkService.php:40-70`, `takussan-api/app/Http/Controllers/Api/DocumentShareLinkController.php:30-60`
 - Constat :
@@ -6211,10 +6217,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Les liens ne se listent que document par document (lu, `index`). Ni le retrait ni l'inventaire du partant ne les comptent (lu, `AgentPortfolio`). L'agence devrait donc ouvrir chaque pièce pour trouver ceux d'un ancien membre.
   - Établi comment : lecture, puis test temporaire ; la révocation par l'agence n'a pas été rejouée.
 - Piste : compter au retrait les liens encore ouverts du partant, avec le choix de les révoquer. Borner la durée d'un lien est un choix à part. Test : le compte rendu porte le nombre de liens ; révoqués → 410, gardés → 200.
+- Mesure (2026-12-23, 92d7eb694, mesureur) : relu `StoreDocumentShareLinkRequest` (`after:now` seul), `DocumentShareLinkService::validate`, `AgentPortfolio` et TCK-3227 ; test temporaire (retiré ; requêtes HTTP, base de test, charge 4 à 5 sur 8 cœurs ; suspension et retrait faits par un second administrateur, témoin actif), lien de dix ans sans mot de passe sur la pièce d'un bien de l'agence → création 201 ; 400 jours après, sans session : 200 avec le nom de la pièce, auteur actif, suspendu ou retiré. L'inventaire du partant est à zéro et aucune de ses catégories ne nomme les liens ; la réponse du geste non plus. Rejoué en plus : l'autre administrateur révoque le lien (204), qui rend alors 410. Le constat tient. Classement : V7, un compte et un choix neufs au retrait, et la borne de durée est une règle de produit que rien n'écrit.
 
 ### Petites améliorations : le référent d'un bailleur ne se compte ni ne se passe
 - Réf : P275.08
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : le référent d'un bailleur entre-t-il dans la passation d'un partant
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Agency/AgentPortfolio.php:49,76-120`, `takussan-api/app/Services/Owners/InterlocuteurDuBailleur.php:44-66`
 - Constat :
@@ -6223,3 +6230,4 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Les engagements ouverts dont le partant est porteur ne figurent pas non plus dans l'inventaire (lu). ADR-0130 laisse le personnel trancher.
   - Établi comment : lecture ; test temporaire pour le référent, posé directement en base.
 - Piste : ajouter le référent aux catégories comptées et transmises, avec la règle de cible de `UpdateOwnerProfileRequest` (personnel actif de l'agence). Test : portefeuille à 3, retrait refusé sans choix, passation qui réécrit les trois mandats.
+- Mesure (2026-12-23, 92d7eb694, mesureur) : relu `AgentPortfolio::TRANSFERABLE` (ni référent ni engagement), `InterlocuteurDuBailleur` (repli sur l'invitant, puis l'agence) et `UpdateOwnerProfileRequest` ; test temporaire (retiré ; requêtes HTTP, base de test, charge 4 à 5 sur 8 cœurs), agent référent de trois bailleurs, posé en base → portefeuille à zéro dans les huit catégories, retrait sans choix 200, les trois mandats le désignent encore. Les engagements sont lus, non joués. Le constat tient. Classement : V7, compter le référent ferait refuser un retrait qui passe aujourd'hui et ajoute une catégorie, donc un texte, à l'écran de passation.
