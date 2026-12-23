@@ -390,6 +390,7 @@ return [
         'tenant_without_phone' => 'The tenant has no account with a verified phone number: they sign from their account.',
         // TCK-2913 (ADR-0098, amendement A) — le code du bailleur part au numéro vérifié de son compte.
         'landlord_without_phone' => 'The landlord has no account with a verified phone number: they sign from their account, or you sign on their behalf.',
+        'signatory_unavailable' => 'This person cannot sign at the moment.',
     ],
     'invitation' => [
         'already_member' => 'This account is already a member of the agency with this profile: the invitation has nothing to add.',
