@@ -6514,7 +6514,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### « Il n'est révélé qu'à leur demande » : le numéro vérifié d'un agent est écrit en clair sur sa fiche publique, sans aucun geste
 - Réf : P278.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : dire vrai à l'agent, ou ne révéler son numéro qu'au geste
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/messages/fr.json:1381,1406` (et `en.json`), `takussan-web/src/components/contact/CoordonneesPublication.tsx:237`, `takussan-web/src/components/publication/CoordonneesDeLAssistant.tsx:40`, `takussan-api/app/Http/Controllers/Public/PublicAgentController.php:333`, `takussan-web/src/app/[locale]/(public)/agents/[slug]/page.tsx:207,314,473`, `takussan-web/src/app/[locale]/(public)/properties/[slug]/components/PropertyAgentCard.tsx:68`
 - Constat :
@@ -6524,10 +6524,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Publier le numéro d'un agent est un choix écrit (TCK-441, lu dans le contrôleur). C'est donc la phrase qui est fausse pour lui ; elle reste vraie sur la fiche du bien.
   - Établi comment : lecture, puis test temporaire.
 - Piste : dire à l'agent que son numéro figure aussi sur sa fiche publique, ou ne l'y révéler qu'au geste, comme sur la fiche d'un bien. Test : la phrase montrée à un agent ne dit plus « qu'à leur demande » tant que sa fiche porte `phone`.
+- Mesure (2026-12-23, c054be064, mesureur) : relu `fr.json:1381,1406` (la ligne 1406 porte le pluriel, « Ils ne sont révélés qu’à leur demande »), les deux composants qui l’affichent sans distinguer l’agent, `PublicAgentController.php:333` et `page.tsx:207,314,473` ; test PHPUnit temporaire (retiré), agent d’agence au numéro vérifié → la fiche de son bien ne porte pas le numéro, `GET /api/public/agents/{slug}` sans session rend `public_role: agent` et `phone: +221771230002`. Le constat tient. Classement : V7, le numéro public d’un agent est un choix écrit (TCK-441) : il faut soit un texte neuf, soit changer sa fiche, et c’est un choix de produit.
 
 ### La fiche d'un propriétaire affirme « aucun numéro personnel », et l'API publique de cette même fiche rend son numéro
 - Réf : P278.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V3 : numéro d'un particulier servi sans session
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Public/PublicAgentController.php:333-338`, `takussan-api/routes/api/public.php:131-135,231`, `takussan-api/app/Providers/AppServiceProvider.php:516`, `takussan-web/src/app/[locale]/(public)/agents/[slug]/page.tsx:205-210,410`, `takussan-web/src/messages/fr.json:8536`, `takussan-api/tests/Feature/Public/NumeroPublieVerifieTest.php` (`test_la_fiche_d_un_compte_sert_son_numero_verifie`)
 - Constat :
@@ -6538,10 +6539,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Un test existant exige que le numéro du particulier soit servi : il date de TCK-633, avant la décision de TCK-2523 (« jamais pour un propriétaire »), qui n'a été appliquée qu'au front (lu).
   - Établi comment : lecture, puis test temporaire.
 - Piste : ne rendre `phone` et `phone_whatsapp` que pour `public_role = agent`, et corriger le cas « particulier » du test. Test : fiche d'un propriétaire vérifié → aucune écriture de son numéro dans la réponse.
+- Mesure (2026-12-23, c054be064, mesureur) : relu `PublicAgentController.php:333-338` (aucune condition sur `$role`), `page.tsx:205-207` (le front seul l’écarte), TCK-2523 l. 34 et 90 (« aucun numéro personnel ») et `NumeroPublieVerifieTest.php:109` (exige le numéro du particulier) ; test PHPUnit temporaire (retiré), particulier vérifié hors annuaire → la fiche rend `public_role: owner`, `phone: +221771230001`, `phone_whatsapp: true` ; 26 appels à chaque route → `…/contact` 20 fois 200 puis 6 fois 429, la fiche 26 fois 200. Le constat tient. Classement : V3, le correctif change ce qui est exposé d’une donnée personnelle, et un test existant fixe aujourd’hui le contraire.
 
 ### « Les demandes arrivent sur WhatsApp au … » : une demande de contact n'est jamais envoyée sur WhatsApp
 - Réf : P278.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : phrase à réécrire, ou canal à ouvrir
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/messages/fr.json:1729` (et `en.json`), `takussan-web/src/app/(dashboard)/app/properties/[id]/en-ligne/page.tsx:72-73`, `takussan-web/src/components/publication/AnnonceEnLigne.tsx:216`, `takussan-api/app/Domain/Notifications/NotificationCode.php:825-862`, `takussan-api/app/Services/Lead/ContactLeadService.php:597-605`
 - Constat :
@@ -6552,10 +6554,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Un compte créé par son seul numéro n'a pas d'e-mail : `via()` n'ajoute alors aucun canal (lu). Il attend sur WhatsApp une demande que seule la cloche signale.
   - Établi comment : lecture, puis test temporaire.
 - Piste : distinguer les deux voies dans la phrase (« les visiteurs peuvent vous écrire sur WhatsApp au … ; les demandes du formulaire arrivent dans votre espace »), ou envoyer réellement ces demandes sur WhatsApp, ce que TCK-590 a écarté. Test : la phrase ne promet un canal que si le code de la demande est mobile.
+- Mesure (2026-12-23, c054be064, mesureur) : relu `fr.json:1729`, `en-ligne/page.tsx:72-73`, `AnnonceEnLigne.tsx:216` et `NotificationCode::mobile()` ; test PHPUnit temporaire (retiré), compte vérifié et déclaré WhatsApp, toutes ses préférences allumées, demande par `POST …/contact-lead` → 201, canaux de `lead.received` : `mail` seul ; `visit.requested` et `booking.requested_undated` ne sont pas mobiles non plus. Le constat tient ; inexactitude mineure : la contrainte 4 de TCK-590 parle des SMS au visiteur, je n’y ai pas lu de refus d’un envoi WhatsApp à l’annonceur. Classement : V7, texte métier neuf ou canal neuf, au choix du porteur.
 
 ### La politique de confidentialité dit que SMS et WhatsApp ne partent qu'une fois activés : ils sont allumés par défaut
 - Réf : P278.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V3 : consentement annoncé, défauts allumés
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/content/legal/privacy.ts:93,100,123,294,301,320`, `takussan-api/app/Services/Notifications/PreferenceResolver.php` (`MOBILE_DEFAULT_EVENTS`, `defaultFor()`), `takussan-api/app/Observers/UserObserver.php:20-41`, `takussan-api/app/Notifications/CodedNotification.php:166-232`, `takussan-api/app/Services/Radar/Whatsapp/RadarWhatsappOutreach.php`
 - Constat :
@@ -6566,10 +6569,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Le radar écrit le premier message à un annonceur par Meta quand son API est configurée (lu) : cette personne n'a activé aucun canal. Le § 3 dit aussi « aucune prospection commerciale » par WhatsApp, quand l'ADR-0077 (§ 2 et § 5) appelle ce premier contact démarchage et prospection (lu).
   - Établi comment : lecture, puis test temporaire. Aucun message envoyé.
 - Piste : accorder le texte et les défauts. Soit la politique dit que les messages de service partent par défaut sur un numéro vérifié et se coupent dans les préférences, et nomme le premier contact du radar ; soit les défauts mobiles s'éteignent. Garde : un test qui lie la phrase à `MOBILE_DEFAULT_EVENTS`. Texte à faire relire par un avocat, comme le demande l'en-tête du fichier.
+- Mesure (2026-12-23, c054be064, mesureur) : relu `privacy.ts:93,100,123` (et `:294,301,320` en anglais), `PreferenceResolver::MOBILE_DEFAULT_EVENTS`, `UserObserver::created()`, `CodedNotification::contactChannels()` (SMS sans accord pour un contact sans compte), `RadarWhatsappOutreach::send()` et l’ADR-0077 § 2 et § 5 ; test PHPUnit temporaire (retiré), compte neuf vérifié → huit préférences `sms` et `whatsapp` écrites allumées, et `via()` rend `mail` et `whatsapp` pour l’échéance, le retard, le rappel et la confirmation de visite, que `phone_whatsapp` vaille vrai ou nul. Le constat tient ; la confirmation de réservation n’a pas été rejouée (seule sa préférence, allumée, a été lue) et aucun envoi du radar n’a été joué. Classement : V3, base légale d’un traitement de données personnelles, texte juridique à faire relire.
 
 ### Vérifier un numéro dans le profil le publie sur les annonces en ligne, et ni l'écran ni la politique de confidentialité ne le disent
 - Réf : P278.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V3 : ce que la vérification d'un numéro publie
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/messages/fr.json:22475,22485`, `takussan-web/src/components/profile/security/SecondaryPhoneSection.tsx`, `takussan-web/src/components/profile/ProfileContactSection.tsx:278-281`, `takussan-web/src/content/legal/privacy.ts:54,108`, `takussan-api/app/Services/Property/PropertyContactNumbers.php:43-45`
 - Constat :
@@ -6579,10 +6583,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - La politique dit que « les informations d'une annonce publiée sont publiques » et que le compte contient un numéro ; elle ne dit nulle part que ce numéro est servi aux visiteurs (lu, § 2 et § 4.1). Les conditions ne le disent que pour les annonces reprises par le radar (lu, article 6.3).
   - Établi comment : lecture, puis test temporaire.
 - Piste : écrire sous chaque numéro ce que sa vérification publie, et l'ajouter au § 4.1 de la politique ; ou laisser la personne choisir si le second numéro paraît sur ses annonces. Test : l'aide du second numéro mentionne les annonces tant que `numeroSecondairePublic()` alimente `…/contact`.
+- Mesure (2026-12-23, c054be064, mesureur) : relu `fr.json:22475,22485`, `privacy.ts:54,108`, l’article 6.3 des conditions (`terms.ts:103`, annonces du radar seulement) et `PropertyContactNumbers.php:43-45` ; test PHPUnit temporaire (retiré), bien déjà en ligne → `GET …/contact` sans session rend un numéro, puis deux dès que `secondary_phone_verified_at` est posé, sans nouvelle publication. Le constat tient. Classement : V3, exposition d’un numéro personnel et politique de confidentialité ; le choix laissé à la personne serait en plus un comportement neuf (V7).
 
 ### Changer de numéro laisse l'ancien sur les annonces quand il y est aussi « contact sur place », pendant que l'écran dit qu'aucun numéro n'est affiché
 - Réf : P278.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V3 : ancien numéro encore servi, contacts à retirer ou à proposer
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Property/PropertyContactNumbers.php:46-60`, `takussan-api/app/Services/Radar/RadarPublisher.php:638-644`, `takussan-web/src/components/contact/AvertissementNumeroNonVerifie.tsx:21-33`, `takussan-web/src/messages/fr.json:1427`
 - Constat :
@@ -6593,10 +6598,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Servir un contact sur place sans vérification est une décision (TCK-633) ; ce qui manque est le lien avec le numéro quitté.
   - Établi comment : lecture, puis test temporaire.
 - Piste : au changement de numéro, retirer ou remplacer les contacts sur place qui portent l'ancien, au moins sur les biens nés du radar, ou le proposer à la personne ; tenir compte des contacts sur place dans l'avertissement. Tests : numéro changé → l'ancien ne sort plus ; numéro non vérifié servi sur place → l'avertissement ne nie pas son affichage.
+- Mesure (2026-12-23, c054be064, mesureur) : relu `RadarPublisher.php:638-644`, `PropertyContactNumbers.php:46-60`, `AvertissementNumeroNonVerifie.tsx:21-23` ; `grep` des écritures de `property_contacts` → `RadarPublisher` et `PropertyContactController` seulement ; test PHPUnit temporaire (retiré), contact sur place portant le numéro du compte, puis compte passé à un nouveau numéro non vérifié (posé en base : `PATCH /api/me` exige une preuve et rend 403) → `…/contact` rend toujours l’ancien, `kind: on_site`, WhatsApp vrai ; contact sur place égal au numéro non vérifié → servi aussi. Le constat tient ; la réattribution du numéro par l’opérateur reste déduite. Classement : V3, exposition d’un numéro personnel, et le retrait automatique de contacts serait une réécriture de données (V4).
 
 ### « Dont le numéro s'affiche » : l'agent principal sans numéro vérifié laisse l'annonce sans aucun numéro, et l'agence n'en est pas avertie
 - Réf : P278.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : signalement neuf dans le panneau et l'avertissement
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/messages/fr.json:28312`, `takussan-web/src/components/property-dashboard/PropertyCollaboratorsPanel.tsx:98`, `takussan-api/app/Services/Property/PrimaryAgentDesignator.php:56-58`, `takussan-api/app/Services/Property/PropertyContactNumbers.php:37-45`, `takussan-web/src/app/(dashboard)/app/properties/(liste)/page.tsx:355`
 - Constat :
@@ -6606,10 +6612,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - L'avertissement de la page des biens ne regarde que le numéro de la personne connectée (lu). L'administrateur vérifié ne voit rien pour ses agents ; l'administrateur non vérifié est averti pour des annonces dont il n'est pas le contact.
   - Établi comment : lecture, puis test temporaire (le contact mesuré est l'agent qui a saisi le bien ; la désignation est lue).
 - Piste : rendre avec le contact principal un booléen « numéro servi », le dire dans le panneau, et faire porter l'avertissement sur les annonces dont le contact n'a pas de numéro. Test : agent désigné sans numéro vérifié → le panneau le signale.
+- Mesure (2026-12-23, c054be064, mesureur) : relu `fr.json:28312`, `PrimaryAgentDesignator.php:56-58` (rôle et éligibilité, pas le numéro), `collaboratorsPayload()` et `properties/(liste)/page.tsx:355` ; test PHPUnit temporaire (retiré), second agent sans numéro vérifié désigné par `PrimaryAgentDesignator` → désignation acceptée, `…/contact` rend une liste vide, et `GET /api/properties/{id}/collaborators` rend `source: designated` sans rien dire du numéro. Le constat tient, désignation comprise, que l’explorateur n’avait que lue. Classement : V7, avertissement et texte neufs dans deux écrans.
 
 ### « Repris par vos e-mails, vos annonces » : le téléphone et l'e-mail de l'agence ne figurent ni sur ses annonces ni dans ses e-mails
 - Réf : P278.08
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : dire où paraissent ces coordonnées, ou les servir
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/messages/fr.json:11582,11859` (et `en.json`), `takussan-web/src/components/admin-agency/fiche/SectionIdentite.tsx:72`, `takussan-api/app/Http/Resources/PropertyResource.php:613-642`
 - Constat :
@@ -6620,6 +6627,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Un espace individuel voit les mêmes phrases, sans avoir de fiche publique d'agence (lu, `SectionIdentite.tsx`).
   - Établi comment : lecture, `grep`, puis test temporaire.
 - Piste : dire où ces coordonnées paraissent vraiment (fiche publique de l'agence, espace du locataire et du bailleur, lien de paiement), avec un texte propre à l'espace individuel ; ou les servir sur les annonces. Test : la phrase ne cite « annonces » que si la ressource du bien rend le téléphone de l'agence.
+- Mesure (2026-12-23, c054be064, mesureur) : relu `fr.json:11582,11859`, `SectionIdentite.tsx:72` (même texte pour un espace individuel) et `PropertyResource::buildAgency()` ; test PHPUnit temporaire (retiré), agence avec téléphone et e-mail → ni l’un ni l’autre dans la fiche publique du bien, et `…/contact` ne rend que le numéro de l’agent ; `grep` de `agency->phone`, `agency->email` et variantes sous `app` et `resources` → fiche publique de l’agence, aperçu d’invitation, paiement hors ligne, loyer du locataire, interlocuteur du bailleur, aucun e-mail. Le constat tient. Classement : V7, texte métier à réécrire ou coordonnées à servir sur les annonces, au choix du porteur.
 
 ### Petites améliorations : aperçu de la fiche avec un bouton WhatsApp absent en ligne, geste « Appeler » qui n'est pas le seul, bouton WhatsApp qui nomme « le propriétaire »
 - Réf : P278.09
