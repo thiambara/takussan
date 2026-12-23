@@ -41,16 +41,32 @@ class UserLifecycleController extends Controller
         $this->refuserSoiEtOperateur($request->user(), $user, 'user.cannot_block_self');
         $reason = (string) $request->validated('reason');
 
-        DB::transaction(function () use ($request, $user, $reason): void {
-            $user->forceFill(['status' => UserStatus::Blocked])->save();
-            // TCK-2887 (ADR-0121 § 4), TCK-617 — jetons et liens d'agenda, par le point commun.
-            app(AccountTokenRevoker::class)->revokeAll($user);
+        // TCK-3178 (P254.06) — comme `reactivate` : la condition se juge en base, sur la ligne verrouillée. Un second
+        // blocage journalisait et prévenait deux fois.
+        $bloque = DB::transaction(function () use ($request, $user, $reason): ?User {
+            $ligne = User::query()
+                ->whereKey($user->getKey())
+                ->where('status', '!=', UserStatus::Blocked->value)
+                ->lockForUpdate()
+                ->first();
+            if ($ligne === null) {
+                return null;
+            }
 
-            $this->journaliser($request->user(), $user, 'super_admin_user_blocked', $reason);
+            $ligne->forceFill(['status' => UserStatus::Blocked])->save();
+            // ADR-0055 §4 — les sessions d'impersonation qui visent ce compte se ferment, avec LEUR cause : avant la
+            // révocation des jetons, qui les fermerait avec la sienne.
+            app(ImpersonationService::class)->closeForTarget($ligne);
+            // TCK-2887 (ADR-0121 § 4), TCK-617 — jetons et liens d'agenda, par le point commun.
+            app(AccountTokenRevoker::class)->revokeAll($ligne);
+
+            $this->journaliser($request->user(), $ligne, 'super_admin_user_blocked', $reason);
+
+            return $ligne;
         });
+        abort_code_if($bloque === null, 422, 'user.already_blocked');
+        $user = $bloque;
         $this->notifications->send($user, NotificationCode::AccountBlocked, ['reason' => $reason]);
-        // ADR-0055 §4 — les sessions d'impersonation qui visent ce compte se ferment.
-        app(ImpersonationService::class)->closeForTarget($user);
 
         return $this->json(['data' => ['id' => $user->id, 'status' => $user->status->value]]);
     }

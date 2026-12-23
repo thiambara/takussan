@@ -22,6 +22,7 @@ const session = () => ({
     impersonator: { id: 1, name: 'Ibrahima Fall' },
     target: { id: 42, name: 'Awa Diop' },
     expires_at: new Date(Date.now() + 10 * UNE_MINUTE).toISOString(),
+    remaining_seconds: 10 * 60,
     read_only: true,
   },
 });
@@ -96,7 +97,11 @@ describe('<ImpersonationBanner>', () => {
     const monterUneSession = async () => {
       vi.useFakeTimers();
       poserLeTemoin();
-      api.sur('GET', COURANTE, session());
+      // Comme le serveur : la durée restante décroît d'une lecture à l'autre.
+      const fin = Date.now() + 10 * UNE_MINUTE;
+      api.sur('GET', COURANTE, () => ({
+        data: { ...session().data, remaining_seconds: Math.max(0, Math.floor((fin - Date.now()) / 1000)) },
+      }));
       rendre(<ImpersonationBanner />);
       await avancer(0);
       expect(screen.getByTestId('impersonation-banner')).toBeInTheDocument();
@@ -126,6 +131,27 @@ describe('<ImpersonationBanner>', () => {
 
       expect(screen.getByTestId('impersonation-banner')).toBeInTheDocument();
       expect(assign).not.toHaveBeenCalled();
+    });
+
+    // TCK-3178 (P254.06) — un poste en avance de vingt minutes fermait la session dès son ouverture.
+    it('l’horloge du poste ne décide pas de la fin : la durée restante du serveur, seule', async () => {
+      vi.useFakeTimers();
+      poserLeTemoin();
+      const ouverte = session();
+      ouverte.data.expires_at = new Date(Date.now() - 10 * UNE_MINUTE).toISOString();
+      api.sur('GET', COURANTE, ouverte);
+      rendre(<ImpersonationBanner />);
+      await avancer(0);
+      await avancer(5_000);
+
+      expect(screen.getByTestId('impersonation-banner')).toBeInTheDocument();
+      expect(api.appels(FIN)).toHaveLength(0);
+
+      ouverte.data.remaining_seconds = 0;
+      api.sur('GET', COURANTE, ouverte);
+      await avancer(UNE_MINUTE);
+      await avancer(0);
+      expect(assign).toHaveBeenCalledWith('/super-admin/users/42');
     });
 
     it('à l’échéance : la session se ferme et l’opérateur revient à la fiche', async () => {

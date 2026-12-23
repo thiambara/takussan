@@ -874,6 +874,7 @@ return [
         'overlaps_booking' => 'A confirmed booking already holds these dates.',
     ],
     'user' => [
+        'already_blocked' => 'This account is already blocked.',
         'cannot_block_self' => 'You cannot block your own account.',
         'cannot_erase_self' => 'You cannot erase your own account from the console: use your personal space.',
         'not_blocked' => 'This account is not blocked.',

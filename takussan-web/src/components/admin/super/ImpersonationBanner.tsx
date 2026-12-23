@@ -27,10 +27,11 @@ function ficheDeLaCible(id: number | null | undefined): string {
 export function ImpersonationBanner() {
   const t = useTranslations('impersonation.banner');
   const fmt = useFormatteurs();
-  const { data: session } = useImpersonationCourante();
+  const { data: session, dataUpdatedAt: lueA } = useImpersonationCourante();
   const quitter = useQuitterImpersonation();
 
   const fin = session ? new Date(session.expires_at).getTime() : Number.NaN;
+  const restant = session?.remaining_seconds;
 
   // La session vue ouverte par cette page, tant que l'opérateur n'en est pas revenu.
   const suivie = useRef<{ readonly cible: number | null } | null>(null);
@@ -40,7 +41,13 @@ export function ImpersonationBanner() {
     suivie.current = null;
     window.location.assign(ficheDeLaCible(id));
   };
-  const terminer = () => quitter.mutate(undefined, { onSettled: revenir });
+  // Une relecture arrivée pendant la fermeture relance la minuterie : elle ne ferme pas deux fois.
+  const fermetureLancee = useRef(false);
+  const terminer = () => {
+    if (fermetureLancee.current) return;
+    fermetureLancee.current = true;
+    quitter.mutate(undefined, { onSettled: revenir });
+  };
 
   useEffect(() => {
     if (session) suivie.current = { cible: session.target.id };
@@ -48,15 +55,17 @@ export function ImpersonationBanner() {
   }, [session]);
 
   useEffect(() => {
-    if (!Number.isFinite(fin)) return;
+    if (restant === undefined) return;
+    // TCK-3178 (P254.06) — la durée du serveur, moins l'âge de la lecture. `Date.now()` ne sert qu'à une
+    // différence sur le même poste : son avance ou son retard ne compte pas.
     const minuterie = window.setTimeout(
       terminer,
-      Math.max(0, fin - Date.now()),
+      Math.max(0, restant * 1000 - (Date.now() - lueA)),
     );
     return () => window.clearTimeout(minuterie);
-    // `terminer` change d'identité à chaque rendu : la minuterie ne dépend que de l'échéance.
+    // `terminer` change d'identité à chaque rendu : la minuterie ne dépend que de la dernière lecture.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fin]);
+  }, [restant, lueA]);
 
   if (!session) return null;
 

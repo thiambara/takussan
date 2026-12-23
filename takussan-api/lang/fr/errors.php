@@ -874,6 +874,7 @@ return [
         'overlaps_booking' => 'Une réservation confirmée occupe déjà ces dates.',
     ],
     'user' => [
+        'already_blocked' => 'Ce compte est déjà bloqué.',
         'cannot_block_self' => 'Vous ne pouvez pas bloquer votre propre compte.',
         'cannot_erase_self' => 'Vous ne pouvez pas effacer votre propre compte depuis la console : passez par votre espace personnel.',
         'not_blocked' => 'Ce compte n\'est pas bloqué.',

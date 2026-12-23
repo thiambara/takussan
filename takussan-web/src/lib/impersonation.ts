@@ -28,6 +28,8 @@ export type ImpersonationCourante = {
   impersonator: { id: number | null; name: string | null };
   target: { id: number | null; name: string | null };
   expires_at: string;
+  /** Secondes restantes au moment de la réponse, comptées par le serveur. */
+  remaining_seconds: number;
   read_only: true;
 };
 

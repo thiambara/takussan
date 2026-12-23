@@ -874,6 +874,7 @@ return [
         'overlaps_booking' => 'Réservation bu ñu dëggal jël na bis yii ba noppi.',
     ],
     'user' => [
+        'already_blocked' => 'Ce compte est déjà bloqué.',
         'cannot_block_self' => 'Mën nga téqale sa bopp.',
         'cannot_erase_self' => 'Mënoo far sa kont ci konsol bi : jaaral ci sa bopp.',
         'not_blocked' => 'Kont bii tëjuñu ko.',
