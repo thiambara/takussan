@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
  * TCK-2609 (ADR-0094 §1-3) — `GET /api/public/invitations/{token}` : l'aperçu d'une invitation par son
  * jeton, sans compte. L'état du jeton est celui de l'acceptation
  * (`InvitationService::lookupActiveInvitation`) : 404 `invitation.token_not_found` sans aucune donnée ;
- * 410 `token_expired` / `token_revoked` / `token_accepted` complété de l'agence et de la date.
+ * 410 `token_expired` / `token_revoked` / `token_accepted` / `token_suspended` complété de l'agence et de la date.
  *
  * Lecture seule : ni statut, ni « vu le », ni journal — le lien ouvert dans un aperçu de messagerie
  * ne doit rien changer. Borné par IP (`throttle:public-invitation-preview`).

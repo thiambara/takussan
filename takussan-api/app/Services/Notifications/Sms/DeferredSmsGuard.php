@@ -8,6 +8,7 @@ use App\Models\Enums\InvitationStatus;
 use App\Models\Invitation;
 use App\Models\LeasePaymentLink;
 use App\Models\User;
+use App\Services\Invitation\InvitationService;
 use App\Services\Payments\LeasePaymentLinkService;
 use App\Services\Property\PrimaryPropertyContact;
 use Illuminate\Notifications\Notification;
@@ -113,10 +114,14 @@ final class DeferredSmsGuard
     private function invitationStillValid(int $id, string $tokenHash): bool
     {
         $invitation = Invitation::query()->find($id);
+        // TCK-3223 (P263.03) — le SMS part au numéro : le compte qui le porte a pu être bloqué dans la nuit.
+        $compte = $invitation === null ? null : app(InvitationService::class)->recipientAccount($invitation->email, $invitation->phone);
 
         return $invitation !== null
+            && ($compte === null || PrimaryPropertyContact::joignable($compte))
             && hash_equals(hash('sha256', (string) $invitation->token), $tokenHash)
             && $invitation->status === InvitationStatus::Sent
+            && ! $invitation->estSuspendue()
             && ($invitation->expires_at === null || $invitation->expires_at->isFuture());
     }
 }

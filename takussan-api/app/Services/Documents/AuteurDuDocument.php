@@ -59,6 +59,17 @@ final class AuteurDuDocument
     }
 
     /**
+     * TCK-3227 (P263.05) — ce compte est-il, ou fut-il, du personnel de l'agence du document ? Faux pour un
+     * document sans agence.
+     */
+    public static function estDuPersonnel(Document $document, int $userId): bool
+    {
+        $agencyId = self::agenceDu($document);
+
+        return $agencyId !== null && self::estOuFutDuPersonnel($userId, $agencyId);
+    }
+
+    /**
      * @return array{name: string|null, role: string|null}|null
      */
     public function de(mixed $auteurId): ?array
@@ -139,7 +150,7 @@ final class AuteurDuDocument
             $role = self::ROLE_CUSTOMER;
         } elseif ($porteur instanceof Booking && $porteur->customer?->user_id !== null && (int) $porteur->customer->user_id === $auteur->id) {
             $role = self::ROLE_CUSTOMER;
-        } elseif ($agencyId !== null && $this->estOuFutDuPersonnel($auteur->id, $agencyId)) {
+        } elseif ($agencyId !== null && self::estOuFutDuPersonnel($auteur->id, $agencyId)) {
             $role = self::ROLE_AGENCY;
         }
 
@@ -153,7 +164,7 @@ final class AuteurDuDocument
     }
 
     /** Un profil d'agent ou d'administrateur dans l'agence, de tout statut, supprimé compris. */
-    private function estOuFutDuPersonnel(int $auteurId, int $agencyId): bool
+    private static function estOuFutDuPersonnel(int $auteurId, int $agencyId): bool
     {
         return AgentProfile::withTrashed()->where('user_id', $auteurId)->where('agency_id', $agencyId)->exists()
             || AgencyAdminProfile::withTrashed()->where('user_id', $auteurId)->where('agency_id', $agencyId)->exists();

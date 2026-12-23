@@ -3696,6 +3696,7 @@
         "no_phone": "Aucun numéro n'est connu pour cette personne.",
         "invalid_phone": "Le numéro de cette personne n'est pas valide.",
         "opted_out": "Cette personne a coupé WhatsApp : elle ne peut pas être jointe ainsi.",
+        "unreachable": "Cette personne ne peut pas être jointe pour le moment.",
         "already_joined": "Cette personne est déjà jointe.",
         "customer_not_in_room": "Ce client n'est pas dans ce fil.",
         "invitation_uncertain": "Nous ne savons pas si l'invitation est partie. Attendez quelques minutes avant de la renvoyer.",
@@ -26009,6 +26010,12 @@
         "titre": "Cette invitation a été annulée",
         "texte": "{agence} a retiré cette invitation. L’agence peut vous en dire plus.",
         "texteSans": "L’agence a retiré cette invitation.",
+        "action": "Appeler l’agence"
+      },
+      "suspendue": {
+        "titre": "Cette invitation ne peut pas être acceptée pour le moment",
+        "texte": "Demandez à {agence} de vous en envoyer une nouvelle.",
+        "texteSans": "Demandez-en une nouvelle à la personne qui vous a invité.",
         "action": "Appeler l’agence"
       },
       "acceptee": {

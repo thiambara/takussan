@@ -154,6 +154,27 @@ class CompteBloqueAuPontTest extends ApiTestCase
         $this->assertSame(1, ActionLink::query()->count());
     }
 
+    /** TCK-3223 (P263.03) — l'agence lit qu'il ne peut pas être joint, sans que le blocage soit nommé ; rien n'est tracé. */
+    public function test_l_inviter_au_pont_est_refuse_sans_nommer_le_blocage(): void
+    {
+        $this->parLeFauxCanal();
+        Sanctum::actingAs($this->auteur);
+        $inviter = fn () => $this->postJson('/api/conversations/'.$this->fil->id.'/pont/invitations', ['user_id' => $this->bailleur->id], ['Accept-Language' => 'fr']);
+        $invitations = fn (): int => MessageRelay::query()->where('purpose', MessageRelay::PURPOSE_INVITATION)->count();
+
+        foreach ([UserStatus::Blocked, UserStatus::Deleted] as $statut) {
+            $this->statut($statut);
+            $inviter()->assertStatus(422)
+                ->assertJsonPath('code', 'pont.unreachable')
+                ->assertJsonPath('message', 'Cette personne ne peut pas être jointe pour le moment.');
+        }
+        $this->assertSame([[], 0], [FauxCanal::$envois, $invitations()]);
+
+        $this->statut(UserStatus::Active);
+        $inviter()->assertCreated();
+        $this->assertSame([1, 1], [count(FauxCanal::$envois), $invitations()]);
+    }
+
     /** Bloqué entre l’envoi et son échec tardif : le canal suivant n’est pas tenté. */
     public function test_le_repli_tardif_ne_part_pas_non_plus(): void
     {

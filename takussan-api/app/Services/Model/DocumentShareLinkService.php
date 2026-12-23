@@ -5,7 +5,9 @@ namespace App\Services\Model;
 use App\Exceptions\ApiError;
 use App\Models\Document;
 use App\Models\DocumentShareLink;
+use App\Models\Enums\UserStatus;
 use App\Models\User;
+use App\Services\Documents\AuteurDuDocument;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
@@ -49,6 +51,14 @@ class DocumentShareLinkService
             $link->max_downloads !== null && $link->downloads_count >= $link->max_downloads,
             410,
             'share_link.download_limit'
+        );
+        // TCK-3227 (P263.05) — le lien d'un particulier bloqué ne vaut rien le temps du blocage. Celui d'un membre
+        // du personnel appartient à l'agence, qui le révoque. Lu à chaque ouverture, jamais écrit sur le lien.
+        abort_code_if(
+            $link->creator?->status === UserStatus::Blocked
+                && ! AuteurDuDocument::estDuPersonnel($link->document, (int) $link->created_by_id),
+            410,
+            'share_link.revoked',
         );
 
         if ($link->password_hash !== null) {

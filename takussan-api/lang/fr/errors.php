@@ -402,11 +402,16 @@ return [
         'profile_unavailable' => 'Le profil visé par cette invitation n\'est plus disponible (suspendu ou inactif). Demandez une nouvelle invitation à l\'agence.',
         'service_provider_profile_exists' => 'Ce compte a déjà un profil de prestataire. Demandez à l\'agence de vous inviter à l\'adresse ou au numéro de ce compte : l\'invitation rejoindra alors ce profil.',
         'email_mismatch' => 'L\'email du compte connecté ne correspond pas à celui de l\'invitation.',
+        // TCK-3223 (P263.03) — le compte du destinataire est bloqué : le refus ne le nomme pas.
+        'recipient_unreachable' => 'Cette personne ne peut pas être jointe pour le moment.',
         'requires_login' => 'Cet email correspond à un compte existant. Veuillez vous connecter pour accepter l\'invitation.',
         'token_accepted' => 'Cette invitation a déjà été acceptée.',
         'token_expired' => 'Cette invitation a expiré.',
         'token_not_found' => 'Cette invitation est introuvable.',
         'token_revoked' => 'Cette invitation a été révoquée.',
+        // TCK-3225 (P263.04) — l'émetteur est bloqué : `suspended` à qui la relance, `token_suspended` à l'invité.
+        'suspended' => 'Cette invitation est suspendue. Annulez-la, puis envoyez-en une nouvelle.',
+        'token_suspended' => 'Cette invitation ne peut pas être acceptée pour le moment. Demandez-en une nouvelle à l\'agence.',
         'token_sent' => 'Cette invitation est encore en attente d\'acceptation.',
         // P15.01 (TCK-2351) — la fiche visée a reçu un autre compte depuis l'envoi.
         'tenant_already_linked' => "Cette fiche a été rattachée à un autre compte depuis l'envoi de l'invitation. Demandez une nouvelle invitation à l'agence.",
