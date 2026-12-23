@@ -5493,11 +5493,14 @@
           "enCours": "Preparing the archive…",
           "enPreparation": "Being prepared…",
           "telechargerLArchive": "Download the archive",
+          "preparerANouveau": "Prepare again",
+          "preparerANouveauAria": "Prepare again: the archive of your receipts",
           "reessayer": "Try again",
           "nomDuFichier": "receipts.zip",
           "notes": {
             "preparation": "You have many receipts, so the archive is being prepared. We will let you know as soon as it is ready; you can leave this page.",
             "prete": "The archive of your receipts is ready. It stays available for 24 hours.",
+            "preteLe": "The archive of your receipts, prepared on {date} at {heure}, is ready. It stays available for 24 hours.",
             "echec": "The archive of your receipts could not be prepared. Please try again."
           },
           "errors": {
@@ -12770,6 +12773,8 @@
         },
         "enPreparation": "Preparing…",
         "telechargerLArchive": "Download the archive",
+        "preparerANouveau": "Prepare again",
+        "preparerANouveauNomme": "Prepare again: {nom}",
         "telechargerLArchiveZip": "Download the archive (.zip)",
         "telechargerLArchiveNomme": "Download the archive: {nom}",
         "reessayer": "Try again",
@@ -12777,6 +12782,7 @@
         "preparee": {
           "preparation": "The “{nom}” archive is being prepared. You will be notified as soon as it is ready: you can leave this page.",
           "prete": "The “{nom}” archive is ready. It stays available for 24 hours.",
+          "preteLe": "The “{nom}” archive, prepared on {date} at {heure}, is ready. It stays available for 24 hours.",
           "echec": "The “{nom}” archive could not be prepared. Try again.",
           "demandeEchouee": "The archive could not be requested. Try again."
         }

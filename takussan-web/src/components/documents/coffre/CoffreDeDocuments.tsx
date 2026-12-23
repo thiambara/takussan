@@ -66,6 +66,9 @@ const AjoutAuCoffre = dynamic(() => import('./ajout/AjoutAuCoffre').then((m) => 
  * page, puis le bouton la télécharge quand elle est prête ; un échec le dit, avec « Réessayer ». En deçà,
  * le téléchargement direct de TCK-2770 ne change pas.
  *
+ * TCK-3152 — l'archive prête dit quand elle a été préparée (un document ajouté depuis n'y est pas), et
+ * « Préparer à nouveau » en redemande une ; la télécharger reste un clic.
+ *
  * TCK-2729 — le dossier d'un bien d'un bailleur bloqué est en lecture seule : il se lit, rien ne s'y
  * ajoute ni ne s'y remplace, et le coffre le dit une fois.
  *
@@ -87,6 +90,7 @@ const APERCU_DU_DOSSIER = 3;
 export function CoffreDeDocuments() {
   const t = useTranslations('documents.coffre');
   const tDl = useTranslations('documents.download');
+  const f = useFormatteurs();
   const libelles = useLibellesDuCoffre();
   const requete = useCoffreDeDocuments();
   const bureau = useMatchesMedia('(min-width: 80rem)');
@@ -188,18 +192,41 @@ export function CoffreDeDocuments() {
     cheminDeLArchive(d) === null ? null : (
       <BoutonDArchive bureau={bureau} nom={nom} etat={etatDeLArchive(d)} onClick={() => toutTelecharger(d)} />
     );
+  // TCK-3152 — le geste secondaire d'une archive prête : sous le téléchargement au téléphone, avec la note au
+  // bureau (à 1280, la liste fait 367 px : deux gestes ne tiennent pas à côté du titre).
+  const refaireLArchive = (d: DossierVu, nom: string, className?: string) =>
+    archivePreparee(d) && etatDeLArchive(d) === 'prete' ? (
+      <button
+        type="button"
+        onClick={() => demande.mutate({ folder: d.key })}
+        disabled={demande.isPending}
+        aria-label={t('archive.preparerANouveauNomme', { nom })}
+        className={cn(
+          'flex-none rounded-md text-ui font-medium text-primary-deep outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring disabled:opacity-70',
+          className,
+        )}
+      >
+        {t('archive.preparerANouveau')}
+      </button>
+    ) : null;
   // TCK-2812 — sous le dossier, ce que devient l'archive préparée : elle se prépare, elle est prête, ou elle a échoué.
   const noteDArchive = (d: DossierVu, nom: string) => {
     const etat = etatDeLArchive(d);
     if (!archivePreparee(d) || (etat !== 'preparation' && etat !== 'prete' && etat !== 'echec')) return null;
+    const prepareeLe = etat === 'prete' ? (preparationDe(d)?.created_at ?? null) : null;
     return (
-      <p
-        role={etat === 'echec' ? 'alert' : 'status'}
-        data-testid="note-d-archive"
-        className={cn('mt-2 px-1 text-ui leading-snug', etat === 'echec' ? 'text-destructive' : 'text-muted-foreground')}
-      >
-        {t(`archive.preparee.${etat}`, { nom })}
-      </p>
+      <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 px-1">
+        <p
+          role={etat === 'echec' ? 'alert' : 'status'}
+          data-testid="note-d-archive"
+          className={cn('text-ui leading-snug', etat === 'echec' ? 'text-destructive' : 'text-muted-foreground')}
+        >
+          {prepareeLe !== null
+            ? t('archive.preparee.preteLe', { nom, date: f.jourMois(prepareeLe), heure: f.heure(prepareeLe) })
+            : t(`archive.preparee.${etat}`, { nom })}
+        </p>
+        {bureau ? refaireLArchive(d, nom) : null}
+      </div>
     );
   };
 
@@ -429,7 +456,12 @@ export function CoffreDeDocuments() {
                       <span className="block text-ui leading-snug text-muted-foreground">{libelles.resume(d)}</span>
                       <span className="sr-only">{t('ouvrirDossier', { nom })}</span>
                     </button>
-                    {boutonArchive(d, nom, false)}
+                    {cheminDeLArchive(d) === null ? null : (
+                      <div className="flex flex-none flex-col items-end">
+                        {boutonArchive(d, nom, false)}
+                        {refaireLArchive(d, nom, 'h-11 px-3')}
+                      </div>
+                    )}
                   </div>
                 )}
                 {noteDArchive(d, nom)}

@@ -8,6 +8,7 @@ import { ApiError } from '@/lib/api';
 import { origineApi } from '@/lib/config-publique';
 import { cheminApi } from '@/lib/chemin-api';
 import type { ArchivePreparee } from '@/lib/documents/coffre';
+import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { useArchivesPreparees, useDemanderLArchive } from '@/lib/queries/coffre';
 import { cn } from '@/lib/utils';
 
@@ -31,6 +32,9 @@ export type EtatDeLArchiveDesQuittances = 'pret' | 'telechargement' | 'preparati
  *
  * L'état des préparations se lit à l'ouverture (une archive prête attend d'être remise), puis toutes les 5 s
  * tant que l'une se prépare.
+ *
+ * TCK-3152 — une archive prête peut dater d'avant une quittance neuve, et la page n'a pas de compte à lui
+ * comparer : `prepareeLe` le dit, et `preparerANouveau` en redemande une.
  */
 export function useArchiveDesQuittances() {
   const { token } = useAuth();
@@ -109,7 +113,14 @@ export function useArchiveDesQuittances() {
     }
   };
 
-  return { etat, echec, lancer };
+  /** TCK-3152 — l'API remplace l'archive prête par une préparation neuve. */
+  const preparerANouveau = () => {
+    if (etat !== 'prete') return;
+    setEchec(null);
+    demande.mutate({ folder: DOSSIER_DES_QUITTANCES }, { onError: () => setEchec('demande') });
+  };
+
+  return { etat, echec, lancer, preparerANouveau, prepareeLe: etat === 'prete' ? (preparation?.created_at ?? null) : null };
 }
 
 /**
@@ -118,7 +129,8 @@ export function useArchiveDesQuittances() {
  */
 export function ToutTelechargerLesQuittances({ className }: { readonly className?: string }) {
   const t = useTranslations('payments.locataire.historique.archive');
-  const { etat, echec, lancer } = useArchiveDesQuittances();
+  const f = useFormatteurs();
+  const { etat, echec, lancer, preparerANouveau, prepareeLe } = useArchiveDesQuittances();
   const occupe = etat === 'telechargement' || etat === 'preparation';
   const libelle = (bureau: boolean) =>
     etat === 'telechargement'
@@ -132,27 +144,45 @@ export function ToutTelechargerLesQuittances({ className }: { readonly className
             : bureau
               ? t('toutTelechargerZip')
               : t('toutTelecharger');
-  const note = etat === 'preparation' || etat === 'prete' || etat === 'echec' ? t(`notes.${etat}`) : null;
+  const note =
+    prepareeLe !== null
+      ? t('notes.preteLe', { date: f.jourMois(prepareeLe), heure: f.heure(prepareeLe) })
+      : etat === 'preparation' || etat === 'prete' || etat === 'echec'
+        ? t(`notes.${etat}`)
+        : null;
   // Un refus du geste, ou une préparation échouée : la note se lit comme une alerte.
   const alerte = echec !== null || etat === 'echec';
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => void lancer(t('nomDuFichier'))}
-        disabled={occupe}
-        aria-busy={occupe}
-        aria-label={occupe ? undefined : t('aria')}
-        data-testid="tout-telecharger-les-quittances"
-        className={cn(
-          '-my-2 inline-flex min-h-11 flex-none items-center rounded-md text-sm font-medium text-primary-deep outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring disabled:cursor-progress disabled:opacity-70',
-          className,
-        )}
-      >
-        <span className="lg:hidden">{libelle(false)}</span>
-        <span className="hidden lg:inline">{libelle(true)}</span>
-      </button>
+      {/* TCK-3152 — au téléphone, « Préparer à nouveau » passe sous le téléchargement ; au bureau, à sa droite. */}
+      <div className="-my-2 flex flex-none flex-col items-end lg:flex-row lg:items-baseline lg:gap-4">
+        <button
+          type="button"
+          onClick={() => void lancer(t('nomDuFichier'))}
+          disabled={occupe}
+          aria-busy={occupe}
+          aria-label={occupe ? undefined : t('aria')}
+          data-testid="tout-telecharger-les-quittances"
+          className={cn(
+            'inline-flex min-h-11 flex-none items-center rounded-md text-sm font-medium text-primary-deep outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring disabled:cursor-progress disabled:opacity-70',
+            className,
+          )}
+        >
+          <span className="lg:hidden">{libelle(false)}</span>
+          <span className="hidden lg:inline">{libelle(true)}</span>
+        </button>
+        {etat === 'prete' ? (
+          <button
+            type="button"
+            onClick={preparerANouveau}
+            aria-label={t('preparerANouveauAria')}
+            className="inline-flex min-h-11 items-center rounded-md text-sm font-medium text-muted-foreground outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring"
+          >
+            {t('preparerANouveau')}
+          </button>
+        ) : null}
+      </div>
       {note || echec ? (
         <p
           role={alerte ? 'alert' : 'status'}
