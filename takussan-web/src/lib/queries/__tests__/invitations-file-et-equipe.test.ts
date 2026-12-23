@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * TCK-1517 (P167.06) — la file « Invitations sans réponse » mène à `/app/agency/team`, dont la
  * section des invitations liste `sent` ET `expired` depuis TCK-368. La file compte la même règle,

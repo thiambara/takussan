@@ -238,6 +238,19 @@ class EmissionDesLiensTest extends ApiTestCase
         $this->assertSame(0, ActionLink::query()->count());
     }
 
+    /** TCK-3103 (ADR-0132 § 4) — on ne joint qu'un participant ACTIF : retirée du fil avant d'accepter, pas de lien. */
+    public function test_a_l_accord_une_personne_retiree_du_fil_ne_recoit_pas_de_lien(): void
+    {
+        [$mr, $prestataire] = $this->interventionAssignee();
+        $prestataire->forceFill(['phone' => self::TEL_PRESTATAIRE, 'phone_verified_at' => now()])->save();
+        app(EvenementsDuFil::class)->ecrire($this->fil, $mr, 'maintenance.assigned');
+
+        $this->inviterEtAccepter($prestataire, self::TEL_PRESTATAIRE, fn () => $this->fil->participants()->updateExistingPivot($prestataire->id, ['left_at' => now()]));
+
+        $this->assertSame(0, ActionLink::query()->count());
+        $this->assertSame([], $this->relaisDeLiens());
+    }
+
     public function test_la_trace_du_lien_au_seul_personnel_actif_de_l_agence_du_fil(): void
     {
         $this->joint($this->bailleur, self::TEL_BAILLEUR);
@@ -279,10 +292,14 @@ class EmissionDesLiensTest extends ApiTestCase
         return [$mr, $prestataire];
     }
 
-    private function inviterEtAccepter(User $compte, string $telephone): void
+    /** @param  (callable(): mixed)|null  $entreLesDeux  ce qui arrive entre l'invitation et l'accord */
+    private function inviterEtAccepter(User $compte, string $telephone, ?callable $entreLesDeux = null): void
     {
         Sanctum::actingAs($this->auteur);
         $this->postJson('/api/conversations/'.$this->fil->id.'/pont/invitations', ['user_id' => $compte->id])->assertCreated();
+        if ($entreLesDeux !== null) {
+            $entreLesDeux();
+        }
         $this->app['auth']->forgetGuards();
         $invitation = MessageRelay::query()->where('purpose', MessageRelay::PURPOSE_INVITATION)->latest('id')->firstOrFail();
         $this->withHeaders(['X-Faux-Signature' => 'ok'])->postJson('/api/webhooks/messagerie/faux/'.FauxCanal::JETON, [

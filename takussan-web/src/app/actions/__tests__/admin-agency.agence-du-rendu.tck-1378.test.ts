@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * TCK-1378 (P138.05) — `fetchAgencyAction` lit l'agence par la requête mise en cache du rendu
  * (`agenceDuRendu`), celle que le layout de `/app` fait déjà par `resolveAgencyOrNull`.

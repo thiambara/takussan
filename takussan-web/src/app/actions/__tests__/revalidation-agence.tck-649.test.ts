@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * TCK-649 (ADR-0064 §1) — **une écriture invalide la page qui l'affiche, à son adresse actuelle.**
  *

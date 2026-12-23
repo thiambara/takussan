@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * TCK-2600 (AC2) — quand le brouillon local part au stockage : 400 ms après la dernière frappe,
  * tout de suite quand l'onglet passe en arrière-plan ou se ferme, et au démontage. Une frappe ne

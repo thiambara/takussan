@@ -4,6 +4,7 @@ namespace Tests\Feature\Pont;
 
 use App\Models\MessageRelay;
 use App\Services\Notifications\Whatsapp\ServiceWindow;
+use App\Services\Pont\JointsParLePont;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\ApiTestCase;
 use Tests\Support\SceneDuPont;
@@ -49,5 +50,31 @@ class FenetreEtRetentionDuPontTest extends ApiTestCase
         $this->assertNull($ancien->fresh()->phone);
         $this->assertSame(self::TEL_BAILLEUR, $recent->fresh()->phone);
         $this->assertSame(2, MessageRelay::query()->count());
+    }
+
+    /**
+     * TCK-3099 (ADR-0132 § 4) — la rétention n'efface que le numéro : elle ne rejoint pas qui a cessé d'être joint en
+     * écrivant depuis l'application, et ne défait pas l'accord des autres.
+     */
+    public function test_l_effacement_des_numeros_ne_change_qui_est_joint_pour_personne(): void
+    {
+        $joints = app(JointsParLePont::class);
+        foreach ([$this->bailleur, $this->locataire] as $personne) {
+            MessageRelay::query()->create([
+                'purpose' => MessageRelay::PURPOSE_INVITATION, 'direction' => MessageRelay::DIRECTION_OUT,
+                'conversation_id' => $this->fil->id, 'agency_id' => $this->agence->id, 'user_id' => $personne->id,
+                'channel' => 'whatsapp', 'phone' => self::TEL_BAILLEUR, 'status' => MessageRelay::STATUS_ACCEPTE, 'sent_at' => now(),
+            ]);
+        }
+        $this->travel(1)->days();
+        $this->ecrireUnMessage('Je suis dans l’application.', $this->bailleur);
+        $attendu = [$this->bailleur->id => null, $this->locataire->id => JointsParLePont::JOINT];
+        $this->assertSame($attendu, $joints->etats($this->fil, array_keys($attendu)));
+
+        $this->travel(95)->days();
+        $this->artisan('pont:effacer-numeros')->assertSuccessful();
+
+        $this->assertSame(0, MessageRelay::query()->where('purpose', MessageRelay::PURPOSE_INVITATION)->whereNotNull('phone')->count());
+        $this->assertSame($attendu, $joints->etats($this->fil, array_keys($attendu)));
     }
 }

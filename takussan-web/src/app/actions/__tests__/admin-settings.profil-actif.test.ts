@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * ════════════════════════════════════════════════════════════════════════════════════════════════
  * TCK-370, réserve de revue — **le profil actif traverse tout `admin-settings`, ou l'écran ment**

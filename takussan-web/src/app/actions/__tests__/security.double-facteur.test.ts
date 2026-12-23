@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * TCK-1203 — un refus de second facteur garde son `code` à travers l'action serveur. Sans lui,
  * `avecGardeDoubleFacteurAction` ne reconnaît pas le refus et l'écran n'affiche qu'un message.

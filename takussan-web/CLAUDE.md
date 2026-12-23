@@ -308,8 +308,13 @@ pour les composants serveur. `vitest.setup.ts` ne monte **aucun** provider, et u
 
 ## Tests & gardes
 
-vitest 4 + jsdom + @testing-library, alias `@` → `./src`, setup global qui polyfille
+vitest 4 + @testing-library, alias `@` → `./src`, setup global qui polyfille
 `ResizeObserver` et `matchMedia` (`vitest.setup.ts`). Le compte des tests se prend par `npx vitest list`.
+
+**`.test.tsx` tourne sous jsdom, `.test.ts` sous Node** (TCK-3096) : monter jsdom coûtait plus que la plupart des tests
+d'un `.ts`. Un `.test.ts` qui a besoin du DOM — un hook, `localStorage`, la branche navigateur d'`api.ts` — s'ouvre par
+`// @vitest-environment jsdom`, **en première ligne**. ⚠ L'oublier ne rougit pas toujours : sous Node,
+`typeof window === 'undefined'`, et le test joue la branche **serveur** du code.
 
 **Ce qu'ignore git ne compte pour aucune garde** (TCK-3093) : les maquettes locales du porteur
 (`playground/maquettes*/`, exclues par `.git/info/exclude`) ne sont pas du dépôt. Tout balayage de `src/` — test, garde
@@ -317,9 +322,9 @@ de `scripts/` ou garde racine — écarte les chemins par `estIgnoreParGit` de `
 la même liste (`motifsIgnoresParGit`). Un fichier non suivi mais non ignoré reste jugé. **Une garde neuve qui parcourt
 `src/` fait de même** : sinon elle rougit en local sur des fichiers que la CI n'a pas.
 
-En CI, Vitest tourne en **4 shards** (`npx vitest run --shard=<i>/4`, un runner chacun) et ESLint, `tsc`,
-les gardes et le build dans un job `statique` en parallèle ; le check requis `Web (ESLint + tsc + Vitest +
-build)` est l'agrégateur (TCK-2950). Un shard rouge se reproduit en local par la même commande.
+En CI, Vitest tourne en **6 shards** (`npx vitest run --shard=<i>/6`, un runner chacun), à côté de trois jobs :
+`statique` (`tsc` et gardes), `lint` (ESLint) et `construction` (build) ; le check requis `Web (ESLint + tsc + Vitest +
+build)` est l'agrégateur (TCK-2950, TCK-3096). Un shard rouge se reproduit en local par la même commande.
 
 **Le harnais de test (TCK-3010).** Un test neuf, ou un test qu'un ticket modifie, monte par `rendre` /
 `rendreLeHook` (`src/test/rendu.tsx`) et double le réseau par `doublerLApi()` (`src/test/api-simulee.ts`).

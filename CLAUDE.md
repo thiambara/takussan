@@ -59,14 +59,10 @@ CI, P12.05, TCK-2360 — [historique](docs/journal-des-corrections.md#j-02)).
 **`--parallel` est validé, y compris lancé par deux agents en même temps** (TCK-321, TCK-322,
 TCK-334), mais **jamais en local** (la CI joue la suite) — deux exécutions demandent
 16 cœurs à une machine qui en a 8. La boucle quotidienne reste `php bin/impacted-tests.php --run`.
-**Il est activé en CI depuis TCK-637** ([ADR-0063](docs/adr/0063-attestation-de-ci-par-arbre.md) §4
-amendé) : `lint-and-test` joue la suite en `--parallel` **sans couverture** et juge les tests ; le job
-`couverture` la rejoue **en `--parallel` sous PCOV** (TCK-2951), à côté, et tient le cliquet. *PCOV
-n'agrège pas mal entre processus* : la phrase qui le disait n'avait jamais été mesurée, et la mesure,
-même arbre, l'a démentie — `Total: 96.9 %` des deux côtés
-([J-12](docs/journal-des-corrections.md#j-12)). Relevé du 2026-11-16 (runner à 4 processus) :
-`lint-and-test` 18 à 20 min au lieu de 54 à 90, `couverture` **~42 min** au lieu de 77 — c'est elle
-qui reste le chemin critique du « tout vert ».
+**En CI, la suite tourne UNE fois par arbre, en six parts** (TCK-3096, [ADR-0063](docs/adr/0063-attestation-de-ci-par-arbre.md)
+§4 amendé) : le job `tests` la partage entre six runners, chacun en `--parallel` ; `lint-and-test` rend le verdict
+des tests et du style ; `couverture` réunit les relevés PCOV bruts des six parts et tient le cliquet. Relevé du
+2026-12-23, runner à 4 cœurs : ~8 min pour les deux verdicts, au lieu de 23 et 40.
 
 **L'ardoise est ouverte et écrite.** `docs/ardoise.md` porte l'inventaire des manquements mesurés,
 chacun sourcé, classé et priorisé — dont quatre qui touchent la **production** et ne se voient pas
@@ -105,10 +101,9 @@ php bin/impacted-tests.php --run    # ← LA commande du quotidien : ne lance qu
 XDEBUG_MODE=coverage php vendor/phpunit/phpunit/phpunit \
   --coverage-clover=storage/coverage/clover.xml
 php bin/coverage-gate.php storage/coverage/clover.xml --min=92
-                                    # le CLIQUET de la CI (TCK-302, TCK-331). La CI produit le
-                                    #   clover par `php artisan test --parallel --processes=N
-                                    #   --coverage-clover=…` (TCK-2951) — `--parallel` EN PREMIER,
-                                    #   jamais `--coverage` ; même `Total:` que la forme ci-dessus.
+                                    # le CLIQUET de la CI (TCK-302, TCK-331). La CI réunit le clover
+                                    #   depuis six parts (`COUVERTURE_BRUTE`, `bin/merge-coverage.php`,
+                                    #   TCK-3096) ; même dénominateur que la forme ci-dessus.
                                     #   Exige un pilote de couverture : PCOV en CI, Xdebug en local.
                                     #   ⚠ Xdebug local : `RadarWhatsappReceiptGuardTest::test_i1_…`
                                     #   fait segfault (139) sous couverture, séquentiel comme
@@ -290,11 +285,12 @@ gh api repos/thiambara/takussan/branches/preview/protection -q .required_status_
 TCK-636) : `lint-and-test`, `couverture` (TCK-637) et, pour le front, l'agrégateur `quality`
 (TCK-2950) déposent un artefact `ci-vert-<suite>-<clé>`, la clé étant le `ls-tree` de ce que la
 suite **lit** ; le job `attestation` qui les précède fait sauter les jobs lourds quand il le trouve
-(`lint-and-test`, `couverture`, et côté front `statique` et les 4 shards Vitest), et nomme le run
+(API : `tests`, `style` et les deux verdicts ; front : `statique`, `lint`, `construction` et les 6 shards Vitest), et nomme le run
 qui a attesté. Le push du merge sur `dev` et la promotion sautent donc d'ordinaire ces jobs — sauté
 par `if:` vaut réussi pour un check requis, et c'est pourquoi `quality`, qui porte le check requis
 du front, n'est **jamais** sauté : il tourne sous `!cancelled()`, constate le saut ou juge, et
-échoue si un shard ou le job `statique` n'est pas vert. Toute incertitude rejoue. Images, rollback des migrations et gardes tournent toujours.
+échoue si un seul job lourd n'est pas vert. Côté API, `lint-and-test` et `couverture` lisent de même le
+résultat de `tests` : une part rouge les rend rouges, jamais sautés. Toute incertitude rejoue. Images, rollback des migrations et gardes tournent toujours.
 
 ⚠ **`dev` n'est PAS protégée, et c'est voulu** : le step « Régénérer la carte d'impact »
 d'`api-ci.yml` (TCK-479), qui tourne **la nuit** depuis ADR-0063, y pousse un commit avec le `GITHUB_TOKEN`, ce qu'une protection avec

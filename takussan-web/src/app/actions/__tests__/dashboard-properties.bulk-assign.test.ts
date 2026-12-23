@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * TCK-603 — « Changer l'agent responsable » d'un lot passe par UNE action serveur,
  * `bulkAssignPropertiesAction`, qui appelle `POST /api/properties/bulk-assign`.

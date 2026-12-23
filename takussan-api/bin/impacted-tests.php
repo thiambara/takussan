@@ -234,6 +234,10 @@ if (! $run) {
 }
 
 chdir($api);
+// Xdebug chargé double le temps PHP, même sans débogueur (TCK-3096). `XDEBUG_MODE=debug` le rallume.
+if (getenv('XDEBUG_MODE') === false) {
+    putenv('XDEBUG_MODE=off');
+}
 passthru($command, $code);
 if (isset($parallelConfig)) {
     @unlink($parallelConfig);

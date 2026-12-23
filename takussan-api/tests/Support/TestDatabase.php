@@ -3,6 +3,8 @@
 namespace Tests\Support;
 
 use Illuminate\Contracts\Config\Repository;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use PDO;
 use Tests\CreatesApplication;
 use Tests\TestCase;
@@ -177,48 +179,52 @@ final class TestDatabase
     }
 
     /**
-     * Crée la base du processus si elle n'existe pas, programme sa suppression, et
-     * balaie au passage celles qu'une exécution tuée aurait laissées derrière elle.
+     * Donne au processus une base migrée — un clone de {@see TemplateDatabase} —, programme sa
+     * suppression, et balaie au passage celles qu'une exécution tuée aurait laissées derrière elle.
      *
-     * Idempotente : appelée à chaque `createApplication()` — donc potentiellement des
-     * milliers de fois dans une exécution — elle n'agit qu'une fois.
+     * Appelée à chaque `createApplication()`, elle n'agit qu'au premier appel et après un test qui a
+     * VALIDÉ sa transaction : `RefreshDatabase` remet alors `$migrated` à faux, et la base salie est
+     * remplacée par un clone neuf au lieu d'un `migrate:fresh` (TCK-3096).
      *
      * ⚠ Ne rien faire quand {@see install()} n'a pas tourné : c'est la signature du
      * processus PARENT de ParaTest, qui n'exécute pas `tests/bootstrap.php` et ne joue
      * aucun test. Y créer une base serait en créer une par exécution `--parallel`, pour
      * personne. Le parent n'a besoin que de {@see neutralizeFrameworkMechanism()}.
+     *
+     * @return bool vrai si les migrations ont tourné dans `$app` : l'appelant en démarre alors une neuve
      */
-    public static function ensureCreated(Repository $config): void
+    public static function ensureCreated(Application $app): bool
     {
-        if (self::$name === null || self::$created || $config->get('database.default') !== 'pgsql') {
-            return;
+        $config = $app['config'];
+
+        if (self::$name === null || $config->get('database.default') !== 'pgsql') {
+            return false;
         }
 
-        self::$created = true;
+        if (self::$created && RefreshDatabaseState::$migrated) {
+            return false;
+        }
 
         $name = self::name();
         $pdo = self::maintenanceConnection($config);
 
-        self::sweepOrphans($pdo, $name);
+        if (! self::$created) {
+            self::$created = true;
+            self::sweepOrphans($pdo, $name);
 
-        $exists = $pdo
-            ->query('SELECT 1 FROM pg_database WHERE datname = '.$pdo->quote($name))
-            ->fetchColumn();
-
-        if ($exists === false) {
-            // `CREATE DATABASE` n'accepte ni paramètre lié ni transaction. Le nom n'est pas
-            // interpolé depuis une entrée extérieure : il est engendré ici, préfixe constant
-            // plus jeton hexadécimal de TestProcessToken.
-            $pdo->exec('CREATE DATABASE "'.$name.'"');
-            $pdo->exec('COMMENT ON DATABASE "'.$name.'" IS '.$pdo->quote((string) time()));
+            // Même hameçon et même justification que pour les index Meilisearch et les disques
+            // factices : couvre la fin normale ET l'erreur fatale, pas le SIGKILL — d'où le
+            // balayage des orphelines ci-dessus, qui rattrape le cas à l'exécution suivante.
+            register_shutdown_function(static function () use ($config, $name) {
+                self::drop(self::maintenanceConnection($config), $name);
+            });
         }
 
-        // Même hameçon et même justification que pour les index Meilisearch et les disques
-        // factices : couvre la fin normale ET l'erreur fatale, pas le SIGKILL — d'où le
-        // balayage des orphelines ci-dessus, qui rattrape le cas à l'exécution suivante.
-        register_shutdown_function(static function () use ($config, $name) {
-            self::drop(self::maintenanceConnection($config), $name);
-        });
+        $migratedHere = TemplateDatabase::cloneTo($app, $pdo, $name);
+        $pdo->exec('COMMENT ON DATABASE "'.$name.'" IS '.$pdo->quote((string) time()));
+        RefreshDatabaseState::$migrated = true;
+
+        return $migratedHere;
     }
 
     /**

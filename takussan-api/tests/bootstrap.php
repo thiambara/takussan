@@ -1,5 +1,6 @@
 <?php
 
+use Tests\Support\RawCoverage;
 use Tests\Support\TestDatabase;
 use Tests\Support\TestFilesystemIsolation;
 use Tests\Support\TestSearchIndex;
@@ -23,6 +24,7 @@ use Tests\Support\TestSearchIndex;
 
 require __DIR__.'/../vendor/autoload.php';
 
+RawCoverage::install();
 TestDatabase::install();
 TestSearchIndex::install();
 TestFilesystemIsolation::install();
