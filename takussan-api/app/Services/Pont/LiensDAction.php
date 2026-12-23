@@ -9,6 +9,7 @@ use App\Models\Enums\MessageType;
 use App\Models\Message;
 use App\Models\MessageRelay;
 use App\Models\User;
+use App\Services\Messaging\ConversationAccess;
 use App\Services\Messaging\EquipeDuFil;
 use App\Services\Messaging\EvenementsDuFil;
 use App\Services\Messaging\NonLus;
@@ -119,11 +120,13 @@ class LiensDAction
     /**
      * À l'accord ou à la jonction de `$personne` dans `$fil` (TCK-2981) : les gestes que ce fil attend encore
      * d'elle émettent leur lien — un prestataire joint après l'assignation reçoit le lien d'acceptation. Un geste
-     * déjà fait, ou dont un lien vivant existe déjà, n'en émet pas.
+     * déjà fait, ou dont un lien vivant existe déjà, n'en émet pas. Retirée du fil entre-temps, elle n'en reçoit aucun
+     * (ADR-0132 § 4 : un participant ACTIF ; TCK-3103).
      */
     public function aLaJonction(Conversation $fil, User $personne): void
     {
-        if ($this->joints->etat($fil, $personne->id) !== JointsParLePont::JOINT) {
+        if (! in_array((int) $personne->id, ConversationAccess::idsDesParticipantsActifs((int) $fil->id), true)
+            || $this->joints->etat($fil, $personne->id) !== JointsParLePont::JOINT) {
             return;
         }
         $codes = GestesParLien::codesEmetteurs();

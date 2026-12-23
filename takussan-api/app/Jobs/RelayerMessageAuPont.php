@@ -8,6 +8,7 @@ use App\Models\Enums\MessageVisibility;
 use App\Models\Message;
 use App\Models\MessageRelay;
 use App\Models\User;
+use App\Services\Messaging\ConversationAccess;
 use App\Services\Messaging\EquipeDuFil;
 use App\Services\Pont\AccordDuPont;
 use App\Services\Pont\JointsParLePont;
@@ -77,6 +78,11 @@ class RelayerMessageAuPont implements ShouldQueue
         }
         // TCK-3109 — l'échec tardif du dernier canal de l'ordre de repli : il n'y a plus rien à tenter, ni à écrire.
         if ($this->apres !== null && $relais->canauxApres($this->apres) === []) {
+            return;
+        }
+        // TCK-3103 (ADR-0132 § 4) — on ne joint qu'un participant ACTIF, rejugé au départ : l'attente d'accord et le repli
+        // tardif arrivent ici bien après l'écriture du message.
+        if (! in_array((int) $destinataire->id, ConversationAccess::idsDesParticipantsActifs((int) $message->conversation_id), true)) {
             return;
         }
         $etat = $joints->etat($message->conversation, $destinataire->id);
