@@ -1,5 +1,6 @@
 import { ApiError } from '@/lib/api';
 import { appelDirect } from '@/lib/appel-direct';
+import { cheminApi } from '@/lib/chemin-api';
 
 /**
  * TCK-2641 — « Envoyer le relevé » : le PDF du relevé de gérance du mois
@@ -10,7 +11,7 @@ import { appelDirect } from '@/lib/appel-direct';
  * Le PDF passe par un `fetch` porteur du jeton : le lien seul ne s'ouvrirait pas chez le bailleur.
  */
 export async function lireLeReleve(token: string, period: string, landlordId: number, locale: string): Promise<Blob> {
-  const { url, autorisation } = appelDirect(`/api/owner-statements/pdf?period=${encodeURIComponent(period)}&landlord_id=${landlordId}`, token);
+  const { url, autorisation } = appelDirect(cheminApi`/api/owner-statements/pdf?period=${encodeURIComponent(period)}&landlord_id=${landlordId}`, token);
   const response = await fetch(url, {
     headers: { Accept: 'application/pdf', 'Accept-Language': locale, ...autorisation },
   });
@@ -24,7 +25,7 @@ export async function lireLeReleve(token: string, period: string, landlordId: nu
  * pour un reversement au bailleur terminé (422 `payout.notice_unavailable` sinon).
  */
 export async function lireLAvisDeVersement(token: string, payoutId: number, locale: string): Promise<Blob> {
-  const { url, autorisation } = appelDirect(`/api/payouts/${encodeURIComponent(String(payoutId))}/notice/pdf`, token);
+  const { url, autorisation } = appelDirect(cheminApi`/api/payouts/${payoutId}/notice/pdf`, token);
   const response = await fetch(url, {
     headers: { Accept: 'application/pdf', 'Accept-Language': locale, ...autorisation },
   });
