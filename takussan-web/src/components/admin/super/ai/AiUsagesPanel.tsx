@@ -8,7 +8,7 @@ import { EtatDeLecture } from '@/components/admin/super/briques/PageDeConsole';
 import { Geste, usePeutAgir } from '@/components/admin/super/briques/Geste';
 import { RecapitulatifDuGeste } from '@/components/admin/super/briques/RecapitulatifDuGeste';
 import { useGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-contexte';
-import { StatusBadge } from '@/components/console';
+import { StatusBadge, type StatusTone } from '@/components/console';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -26,11 +26,12 @@ import type { AdminAiUsagesResponse, AiUsageRow } from '@/types/super-admin';
 
 import { Jauge, partDuPlafond } from './EnTeteDeLIa';
 import { exigeUnMotif } from './codes-erreur-appel';
-import { usagesEnIncoherence, usagesParDomaine, usagesSansVision } from './incoherences';
+import { etatDeLUsage, usagesEnIncoherence, usagesParDomaine, usagesSansVision, type EtatDUsage } from './incoherences';
 import { modelesPourLeRole } from './natures';
 import { MarqueSansTarif, MontantIa, NomTechnique, libelleMontantIa, useEffetDeCoupure, useLibelleDUsage, useTelephoneIa } from './pieces';
 
 const SANS_FORCAGE = '';
+const TON_PAR_ETAT: Record<EtatDUsage, StatusTone> = { coupe: 'neutral', aucunModele: 'neutral', echoue: 'attention', plafond: 'attention', actif: 'success' };
 const GESTE_DE_REGLAGE = 'platform.ai.manage' as const;
 
 /**
@@ -67,6 +68,7 @@ function uniteXofCourte(montant: string): string {
 export function AiUsagesPanel() {
   const t = useTranslations('superAdmin.ia.usages');
   const tRoles = useTranslations('superAdmin.pages.ai.roles.names');
+  const tIaRoles = useTranslations('superAdmin.ia.roles');
   const tBandeau = useTranslations('superAdmin.ia.bandeau');
   const libelle = useLibelleDUsage();
   const effetDeCoupure = useEffetDeCoupure();
@@ -98,7 +100,7 @@ export function AiUsagesPanel() {
 
   const taux = usages.data?.meta.usd_to_xof;
   const lignes = usages.data?.data ?? [];
-  const echouent = new Set(usagesEnIncoherence(lignes, fournisseurs.data?.data ?? []).map((i) => i.usage.key));
+  const incoherences = new Map(usagesEnIncoherence(lignes, fournisseurs.data?.data ?? []).map((i) => [i.usage.key, i]));
   const sansVision = new Set(usagesSansVision(lignes, fournisseurs.data?.data ?? []).map((u) => u.key));
   // P274.07 — un usage à captures joue deux rôles : les deux se lisent.
   const rolesJoues = (u: AiUsageRow) => (u.played_roles ?? [{ role: u.role }]).map((r) => tRoles(r.role)).join(', ');
@@ -108,14 +110,17 @@ export function AiUsagesPanel() {
     .filter((p) => p.selectable)
     .flatMap((p) => modelesPourLeRole(p, role).map((m) => ({ value: `${p.key}/${m}`, label: `${p.legal_name} · ${m}` })));
 
-  const etat = (u: AiUsageRow) =>
-    !u.enabled ? (
-      <StatusBadge label={t('etatCoupe')} tone="neutral" />
-    ) : echouent.has(u.key) ? (
-      <StatusBadge label={t('etatEchoue')} tone="attention" />
-    ) : (
-      <StatusBadge label={t('etatActif')} tone="success" />
-    );
+  const etatDe = (u: AiUsageRow) => etatDeLUsage(u, fournisseurs.data?.data ?? []);
+  const libelleDEtat = (u: AiUsageRow): string => {
+    switch (etatDe(u)) {
+      case 'coupe': return t('etatCoupe');
+      case 'aucunModele': return tIaRoles('etatAucun');
+      case 'echoue': return incoherences.get(u.key)?.cleAbsente ? (telephone ? t('echoueTelephone') : t('etatEchoue')) : t('echoueNonPret');
+      case 'plafond': return t('etatPlafond');
+      case 'actif': return t('etatActif');
+    }
+  };
+  const etat = (u: AiUsageRow) => <StatusBadge label={libelleDEtat(u)} tone={TON_PAR_ETAT[etatDe(u)]} />;
 
   const nomDeLUsage = (u: AiUsageRow) => {
     const lu = libelle(u.key);
@@ -152,8 +157,8 @@ export function AiUsagesPanel() {
               <li key={u.key} className="flex min-h-14 items-center gap-3 px-4 py-2">
                 <span className="min-w-0 flex-1">
                   <span className="block text-[0.9375rem] leading-snug font-semibold">{libelle(u.key)}</span>
-                  <span className={cn('block text-[0.8125rem]', echouent.has(u.key) ? 'text-warning' : 'text-muted-foreground')}>
-                    {echouent.has(u.key) ? t('echoueTelephone') : !u.enabled ? t('etatCoupe') : rolesJoues(u)}
+                  <span className={cn('block text-[0.8125rem]', TON_PAR_ETAT[etatDe(u)] === 'attention' ? 'text-warning' : 'text-muted-foreground')}>
+                    {etatDe(u) === 'actif' ? rolesJoues(u) : libelleDEtat(u)}
                   </span>
                   {pannePartielle(u)}
                   <MarqueSansTarif modeles={u.unpriced} />
@@ -193,7 +198,7 @@ export function AiUsagesPanel() {
             </TableCell>
           </TableRow>,
           ...g.usages.map((u) => (
-            <TableRow key={u.key} data-usage={u.key} className={cn('h-[3rem]', (echouent.has(u.key) || sansVision.has(u.key)) && 'bg-warning/[0.07]')}>
+            <TableRow key={u.key} data-usage={u.key} className={cn('h-[3rem]', (incoherences.has(u.key) || sansVision.has(u.key)) && 'bg-warning/[0.07]')}>
               <TableCell className="max-w-0">{nomDeLUsage(u)}</TableCell>
               <TableCell className="text-muted-foreground">
                 {rolesJoues(u)}

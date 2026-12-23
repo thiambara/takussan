@@ -21380,7 +21380,8 @@
           "sansPlafond": "aujourd’hui, sans plafond global",
           "coupes": "{count, plural, =0 {0 usage coupé} one {# usage coupé} other {# usages coupés}}"
         },
-        "sansVision": "Le texte passe, mais toute capture d’écran échoue : le rôle Vision n’a aucun fournisseur prêt."
+        "sansVision": "Le texte passe, mais toute capture d’écran échoue : le rôle Vision n’a aucun fournisseur prêt.",
+        "incoherencesNonPret": "{count, plural, one {# usage actif sur un fournisseur non prêt} other {# usages actifs sur un fournisseur non prêt}}"
       },
       "onglets": {
         "aria": "Sections de l’intelligence artificielle",
@@ -21401,7 +21402,6 @@
         "repli": "{count, plural, one {+ # modèle de repli} other {+ # modèles de repli}}",
         "aucunModele": "Aucun modèle",
         "etatPret": "Prêt",
-        "etatSansCle": "Fournisseur sans clé",
         "etatAucun": "Aucun modèle",
         "modifier": "Changer…",
         "choisirUnAutreModele": "Choisir un autre modèle…",
@@ -21413,7 +21413,9 @@
           "parDefaut": "configuration par défaut",
           "verbe": "Réinitialiser",
           "echec": "Le retour à la configuration a échoué."
-        }
+        },
+        "etatNonPret": "Fournisseur non prêt",
+        "premierSeul": "Seul le premier modèle sert : les suivants ne sont pas appelés."
       },
       "evaluation": {
         "lancer": "Évaluation complète…",
@@ -21457,7 +21459,9 @@
           "aujourdhuiSansPlafond": "Aujourd’hui : {depense} dépensés, sans plafond.",
           "verbe": "Couper",
           "renoncer": "Annuler"
-        }
+        },
+        "etatPlafond": "Plafond atteint",
+        "echoueNonPret": "Échoue : fournisseur non prêt"
       },
       "fournisseurs": {
         "cle": "Clé",

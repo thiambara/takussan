@@ -54,6 +54,7 @@ export function AiChainDialog({ open, onOpenChange, row, providers }: Props) {
   const t = useTranslations('superAdmin.pages.ai.chain');
   const tAi = useTranslations('superAdmin.pages.ai');
   const tRoles = useTranslations('superAdmin.pages.ai.roles');
+  const tIaRoles = useTranslations('superAdmin.ia.roles');
   const fmt = useFormatteurs();
   const format = useFormatter();
   const tSuite = useTranslations('superAdmin.pages.ai.suite');
@@ -175,6 +176,8 @@ export function AiChainDialog({ open, onOpenChange, row, providers }: Props) {
           <DialogTitle>{t('title', { role: tRoles(`names.${row.role}`) })}</DialogTitle>
         </DialogHeader>
 
+        {/* P274.10 — la représentation sémantique ne bascule pas : deux modèles ne rendent pas des vecteurs comparables. */}
+        {row.role === 'embedding' ? <p className="text-sm text-muted-foreground">{tIaRoles('premierSeul')}</p> : null}
         <ol className="space-y-3">
           {chain.map((link, index) => {
             // Le modèle déjà en chaîne reste lisible, même d'une autre nature : un réglage en place n'est pas coupé.

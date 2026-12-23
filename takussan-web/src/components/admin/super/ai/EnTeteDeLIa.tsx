@@ -91,6 +91,7 @@ export function BandeauDuJour() {
   const taux = tableau.data?.data.usd_to_xof;
   const part = aujourdhui ? partDuPlafond(aujourdhui.spent_usd, aujourdhui.daily_budget_usd) : null;
   const premiere = incoherences[0];
+  const phraseDesIncoherences = t(incoherences.every((i) => i.cleAbsente) ? 'incoherences' : 'incoherencesNonPret', { count: incoherences.length });
   const nomsSansVision = sansVision.map((u) => libelle(u.key)).join(', ');
 
   if (telephone) {
@@ -120,7 +121,7 @@ export function BandeauDuJour() {
           >
             <TriangleAlert className="mt-0.5 size-4 flex-none text-warning" aria-hidden="true" />
             <span>
-              {premiere ? `${t('incoherences', { count: incoherences.length })} (${fournisseurs}) · ` : null}
+              {premiere ? `${phraseDesIncoherences} (${fournisseurs}) · ` : null}
               {nomsSansVision ? `${nomsSansVision} : ${t('sansVision')} · ` : null}
               {t('telephone.coupes', { count: coupes ?? 0 })}
             </span>
@@ -175,7 +176,7 @@ export function BandeauDuJour() {
       <div className="min-w-0">
         {premiere ? (
           <>
-            <p className="text-[0.875rem] font-semibold">{t('incoherences', { count: incoherences.length })}</p>
+            <p className="text-[0.875rem] font-semibold">{phraseDesIncoherences}</p>
             <p className="mt-0.5 text-[0.8125rem] text-encre-douce">
               {t('incoherencePhrase', { role: tRoles(premiere.role), fournisseur: premiere.fournisseur, usage: libelle(premiere.usage.key) })}
             </p>

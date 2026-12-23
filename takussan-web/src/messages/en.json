@@ -21970,7 +21970,8 @@
           "sansPlafond": "today, no global ceiling",
           "coupes": "{count, plural, =0 {0 usages switched off} one {# usage switched off} other {# usages switched off}}"
         },
-        "sansVision": "Text works, but every screenshot fails: the Vision role has no provider ready."
+        "sansVision": "Text works, but every screenshot fails: the Vision role has no provider ready.",
+        "incoherencesNonPret": "{count, plural, one {# active usage on a provider not ready} other {# active usages on a provider not ready}}"
       },
       "onglets": {
         "aria": "Artificial intelligence sections",
@@ -21991,7 +21992,6 @@
         "repli": "{count, plural, one {+ # fallback model} other {+ # fallback models}}",
         "aucunModele": "No model",
         "etatPret": "Ready",
-        "etatSansCle": "Provider without a key",
         "etatAucun": "No model",
         "modifier": "Change…",
         "choisirUnAutreModele": "Choose another model…",
@@ -22003,7 +22003,9 @@
           "parDefaut": "default configuration",
           "verbe": "Reset",
           "echec": "Returning to the configuration failed."
-        }
+        },
+        "etatNonPret": "Provider not ready",
+        "premierSeul": "Only the first model is used: the others are never called."
       },
       "evaluation": {
         "lancer": "Full evaluation…",
@@ -22047,7 +22049,9 @@
           "aujourdhuiSansPlafond": "Today: {depense} spent, no ceiling.",
           "verbe": "Switch off",
           "renoncer": "Cancel"
-        }
+        },
+        "etatPlafond": "Ceiling reached",
+        "echoueNonPret": "Failing: provider not ready"
       },
       "fournisseurs": {
         "cle": "Key",

@@ -1,3 +1,4 @@
+import { comparerMontantsIa } from '@/lib/format/montant-ia';
 import type { AiModelRole, AiProvider, AiRoleRow, AiUsageRow } from '@/types/super-admin';
 
 /**
@@ -18,6 +19,8 @@ export interface Incoherence {
   readonly role: AiModelRole;
   /** Le fournisseur du premier maillon, celui qu'on nomme (« Représentation sémantique → Voyage AI »). */
   readonly fournisseur: string;
+  /** P274.10 — sa clé manque ; faux : elle est posée, et c'est autre chose qui l'empêche (hôte, déclaration). */
+  readonly cleAbsente: boolean;
 }
 
 function estPret(cle: string, fournisseurs: readonly AiProvider[]): boolean {
@@ -35,7 +38,8 @@ export function usagesEnIncoherence(usages: readonly AiUsageRow[], fournisseurs:
     .filter((u) => u.enabled && chaineSansFournisseurPret(u.chain, fournisseurs))
     .map((u) => {
       const cle = u.chain[0].provider;
-      return { usage: u, role: u.role, fournisseur: fournisseurs.find((f) => f.key === cle)?.legal_name ?? cle };
+      const premier = fournisseurs.find((f) => f.key === cle);
+      return { usage: u, role: u.role, fournisseur: premier?.legal_name ?? cle, cleAbsente: premier?.reason === 'key_missing' };
     });
 }
 
@@ -66,6 +70,20 @@ export function rolesEnIncoherence(
     if (usages.some((u) => u.enabled && u.forced === null && (u.role === r.role || u.played_roles?.some((joue) => joue.role === r.role)))) sortie.add(r.role);
   }
   return sortie;
+}
+
+/**
+ * P274.10 — l'état d'un usage, dans cet ordre : une coupure l'emporte sur tout, un usage sans modèle ou sans fournisseur
+ * n'appelle personne, et le plafond du jour ne se dit que d'un usage qui marcherait. Comparaison exacte (ADR-0086).
+ */
+export type EtatDUsage = 'coupe' | 'aucunModele' | 'echoue' | 'plafond' | 'actif';
+
+export function etatDeLUsage(u: AiUsageRow, fournisseurs: readonly AiProvider[]): EtatDUsage {
+  if (!u.enabled) return 'coupe';
+  if (u.chain.length === 0) return 'aucunModele';
+  if (chaineSansFournisseurPret(u.chain, fournisseurs)) return 'echoue';
+  if (u.daily_budget_usd !== null && comparerMontantsIa(u.spent_today_usd, u.daily_budget_usd) >= 0) return 'plafond';
+  return 'actif';
 }
 
 /** Les domaines des usages, dans l'ordre de l'onglet Usages : par le préfixe de la clé (`radar.extraction` → `radar`). */

@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { equivalentXofIa, formaterMontantIa } from '@/lib/format/montant-ia';
 import { cn } from '@/lib/utils';
+import type { AiProvider } from '@/types/super-admin';
 
 /**
  * TCK-3078 — les petites pièces de la page « Intelligence artificielle ».
@@ -64,6 +65,21 @@ export function MarqueSansTarif({ modeles }: { readonly modeles: readonly { read
   const t = useTranslations('superAdmin.ia');
   if (!modeles || modeles.length === 0) return null;
   return <span className="mt-1 block text-detail whitespace-normal text-warning" title={modeles.map((m) => m.model).join(', ')}>{t('sansTarif')}</span>;
+}
+
+/** Pourquoi un fournisseur n'est pas prêt : les mêmes mots dans Fournisseurs et dans Rôles (P274.10). */
+export function useEtatDuFournisseur(): (fournisseur: AiProvider | undefined) => string {
+  const t = useTranslations('superAdmin.pages.ai.providers');
+  const tIa = useTranslations('superAdmin.ia.roles');
+  return (f) => {
+    if (f?.selectable) return t('statusReady');
+    switch (f?.reason) {
+      case 'key_missing': return t('statusKeyMissing');
+      case 'host_not_allowed': return t('statusHostNotAllowed');
+      case 'training_opt_out_undeclared': return t('statusTrainingOptOutUndeclared');
+      default: return tIa('etatNonPret'); // plus déclaré, ou une raison que cet écran ne connaît pas
+    }
+  };
 }
 
 /** La clé technique, en petit et en gris, sous le libellé. */

@@ -101,7 +101,7 @@ describe('le bandeau du jour et le point de Rôles (AC1, AC4)', () => {
 
     const ligne = await screen.findByRole('row', { name: /Représentation sémantique/ });
     expect(ligne).toHaveAttribute('data-incoherent');
-    expect(within(ligne).getByText('Fournisseur sans clé')).toBeInTheDocument();
+    expect(within(ligne).getByText('Clé absente')).toBeInTheDocument();
     expect(within(ligne).getByRole('button', { name: 'Choisir un autre modèle…' })).toBeInTheDocument();
     expect(screen.getByRole('row', { name: /^Extraction/ })).not.toHaveAttribute('data-incoherent');
     expect(screen.getByTestId('point-des-roles')).toBeInTheDocument();
@@ -395,6 +395,70 @@ describe('au téléphone : lecture seule', () => {
       // Ni les capitales « Aujourd’hui », ni la case des coupes du bureau.
       expect(screen.queryByTestId('bandeau-ia-coupes')).toBeNull();
       expect(screen.queryByRole('link', { name: /Choisir un autre modèle/ })).toBeNull();
+    } finally {
+      espion.mockRestore();
+    }
+  });
+});
+
+describe('ce que la console dit de faux (P274.10)', () => {
+  const VOYAGE_SANS_DECLARATION: AiProvider = { ...VOYAGE, key_present: true, reason: 'training_opt_out_undeclared' };
+
+  it('représentation sémantique : aucun repli promis, ni dans Rôles ni dans la chaîne', async () => {
+    servir({ fournisseurs: [PRET, VOYAGE_PRET], roles: [
+      { role: 'extraction', source: 'config', chain: [a, a], updated_at: null },
+      { role: 'embedding', source: 'database', chain: [v, v, v], updated_at: null },
+    ] });
+    api.sur('GET', '/api/admin/ai/evaluations/latest', { data: null });
+    pageDesRoles();
+
+    const ligne = await screen.findByRole('row', { name: /Représentation sémantique/ });
+    expect(ligne).toHaveTextContent('Seul le premier modèle sert : les suivants ne sont pas appelés.');
+    expect(ligne).not.toHaveTextContent('repli');
+    expect(screen.getByRole('row', { name: /^Extraction/ })).toHaveTextContent('+ 1 modèle de repli');
+
+    await userEvent.click(within(ligne).getByRole('button', { name: 'Changer…' }));
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Seul le premier modèle sert : les suivants ne sont pas appelés.');
+  });
+
+  it('clé posée mais fournisseur non prêt : Rôles donne la raison de Fournisseurs, le bandeau ne parle pas de clé', async () => {
+    servir({ fournisseurs: [PRET, VOYAGE_SANS_DECLARATION] });
+    pageDesRoles();
+
+    expect(await screen.findByTestId('bandeau-ia-incoherence')).toHaveTextContent('1 usage actif sur un fournisseur non prêt');
+    const ligne = await screen.findByRole('row', { name: /Représentation sémantique/ });
+    expect(within(ligne).getByText('Refus de l’entraînement non déclaré')).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain('sans clé');
+  });
+
+  const ETATS: AiUsageRow[] = [
+    usage('radar.embedding', { role: 'embedding', chain: [v] }),
+    usage('radar.extraction', { daily_budget_usd: '1.0', spent_today_usd: '1.00' }),
+    usage('fil.resume', { daily_budget_usd: '1', spent_today_usd: '0.99999999999999999999' }),
+    usage('fil.transcription', { role: 'transcription', chain: [], daily_budget_usd: '1', spent_today_usd: '2' }),
+    usage('radar.cibles', { enabled: false, chain: [], daily_budget_usd: '1', spent_today_usd: '2' }),
+  ];
+
+  it.each([
+    ['au bureau', false],
+    ['au téléphone', true],
+  ])('Usages %s : coupé, aucun modèle, échoue, plafond atteint, actif, dans cet ordre', async (_, telephone) => {
+    servir({ fournisseurs: [PRET, VOYAGE_SANS_DECLARATION], usages: ETATS });
+    chemin = '/super-admin/ai/usages';
+    const espion = vi.spyOn(window, 'matchMedia').mockImplementation((query: string) =>
+      ({ matches: telephone && query.includes('48rem'), media: query, onchange: null, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false }) as MediaQueryList);
+    try {
+      rendre(<AiUsagesPanel />, OPERATEUR);
+      const ligneDe = async (nom: string) => (await screen.findAllByText(nom))[0].closest('tr, li') as HTMLElement;
+      expect(await ligneDe('Rapprochement des annonces du Radar')).toHaveTextContent('Échoue : fournisseur non prêt');
+      expect(await ligneDe('Extraction des annonces du Radar')).toHaveTextContent('Plafond atteint');
+      expect(await ligneDe('Résumé d’une conversation')).not.toHaveTextContent('Plafond atteint');
+      const sansModele = await ligneDe('Transcription des notes vocales');
+      expect(sansModele).toHaveTextContent('Aucun modèle');
+      expect(sansModele).not.toHaveTextContent('Plafond atteint');
+      const coupe = await ligneDe('Cibles tirées de la demande');
+      expect(coupe).toHaveTextContent('Coupé');
+      expect(coupe).not.toHaveTextContent('Aucun modèle');
     } finally {
       espion.mockRestore();
     }
