@@ -5245,7 +5245,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Quand la lecture de ses moyens de versement échoue, le titulaire qui en ajoute un remplace sans le savoir son moyen par défaut
 - Réf : P269.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3267
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/profile/PayoutMethodsSection.tsx:55,71,88-97,120,130`, `takussan-api/app/Services/Payout/PayoutMethodService.php:33-44,172-179`, `takussan-api/app/Services/Model/PayoutService.php:792-800`
 - Constat :
@@ -5256,6 +5256,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : test temporaire pour l'écran et le corps envoyé, lecture pour l'API. La chaîne complète n'a pas été jouée.
 - Piste : dire l'erreur avec « Réessayer » et ne pas ouvrir l'ajout sans liste lue ; ne plus envoyer `is_default` à l'ajout, l'API sachant déjà le décider. Garde : lecture en 500, aucun « Aucune destination » et aucun `is_default: true` envoyé.
 - Mesure (2026-12-23, 693b42b58, mesureur) : relu `PayoutMethodsSection.tsx`, `PayoutMethodService::create()` et `PayoutService` ; test Vitest temporaire (retiré, API simulée, charge 6 à 12 sur 8 cœurs), liste en 500 → « Aucune destination enregistrée. », formulaire ouvert, aucune alerte, et l'ajout envoie `is_default: true`. Chaîne de l'API, non jouée jusqu'ici, jouée par un test temporaire (retiré, base de test), titulaire avec une destination par défaut vérifiée : ajout avec `is_default: true` → l'ancienne perd le défaut, la neuve le prend sans être vérifiée, et le reversement créé ensuite a `payout_method_id` nul ; même ajout sans ce champ → l'ancienne garde le défaut et le reversement la prend. Une nuance : le titulaire est avisé de l'ajout (`PayoutMethodAdded`), pas du défaut perdu. Le constat tient. Classement : A1, le défaut revient à la première destination seulement (`PayoutMethodService::create()`, test de l'écran) et le guide de design prescrit `ErrorState` ; le correctif se borne à l'écran (dire l'erreur, ne pas ouvrir l'ajout sans liste lue), sans toucher ni à l'API ni à un montant.
+- Mesure (2026-12-23, c6eec3293, implementeur) : reproduit par ablation : sur l'écran d'avant, 4 tests rouges (« Aucune destination », ajout ouvert en panne et pendant le chargement, `is_default` envoyé) → erreur avec « Réessayer », ajout fermé sans liste lue, `is_default` jamais envoyé ; verts, avec les fichiers voisins (RIB, jour de versement).
 
 ### L'approbateur d'un reversement lit « Aucune destination n'est prévue » quand la lecture des destinations a échoué, et peut approuver ainsi
 - Réf : P269.03
