@@ -1,6 +1,7 @@
 # ADR-0039 — Les sorties d'argent : brut calculé, bénéficiaire explicite, quatre yeux, décaissement manuel tracé, factures numérotées à l'émission
 
 - **Statut** : Accepté, **amendé le 2026-10-23** (cf. § *Amendement du 2026-10-23 — le remboursement déjà sorti devient un `Payout` constaté*), **le 2026-10-24** (cf. § *Amendement du 2026-10-24 — la reprise au bailleur, le relevé lu par la copie, la pénalité de retard reversée*), **le 2026-10-25** (cf. § *Amendement du 2026-10-25 — la facture d'une intervention contestée ou annulée*) le même jour (cf. § *Amendement du 2026-10-25 — le relevé envoyé est conservé*) et encore le même jour (cf. § *Amendement du 2026-10-25 — l'échéance de caution, et la restitution bornée à la caution encaissée*), et **le 2026-12-23** (cf. § *Amendement du 2026-12-23 — une agence, une devise*)
+- **Amendé aussi le 2026-12-23** : qui compte comme approbateur (§ 4) (cf. le dernier amendement)
 - **Date** : 2026-10-07
 - **Tickets** : [TCK-594](../backlog/tickets/done/TCK-594-sorties-d-argent-calculees-et-validees.md), [TCK-2270](../backlog/tickets/done/TCK-2270-facture-d-intervention-contestee-ou-annulee.md) (amendement du 2026-10-25), [TCK-2375](../backlog/tickets/done/TCK-2375-echeance-de-caution-et-restitution-bornee.md) (amendement du 2026-10-25 sur la caution)
 - **Précise** : le principe non négociable n° 3 (« le montant est décimal en base, entier ×100 à la
@@ -1301,3 +1302,12 @@ Décision du porteur du 2026-12-23 (« ok, valide tout selon tes recommandations
    devise, sans conversion. Le refus `payout.mixed_currencies` ne reste qu'à la création d'un reversement.
 3. **Le seuil des quatre yeux (§ 4) se juge dans la devise de l'agence.** Dès qu'un seuil existe, une sortie dans une autre
    devise demande toujours une approbation ; le cumul ne compte que la devise de l'agence.
+
+## Amendement du 2026-12-23 — qui compte comme approbateur (§ 4)
+
+*Décisions du porteur du 2026-12-23 (« 1: ok »), pistes P273.02 et P275.05.*
+
+1. **N'est approbateur que celui qui peut approuver** : `payouts.approve` **et** `payouts.create`. Un membre qui n'a que la
+   première ne compte pas parmi les deux détenteurs qu'exige le seuil, et ne voit pas l'onglet « À approuver ».
+2. **Une demande de relâchement du seuil tombe avec son demandeur** : s'il n'est plus approbateur à la confirmation, elle est
+   effacée comme une demande expirée, et le seuil ne bouge pas.

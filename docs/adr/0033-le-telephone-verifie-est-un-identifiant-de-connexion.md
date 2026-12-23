@@ -1,6 +1,7 @@
 # ADR-0033 — Le numéro de téléphone vérifié est un identifiant de connexion, à côté de l'e-mail
 
 - **Statut** : Accepté
+- **Amendé aussi le 2026-12-23** : l'indemnité de départ anticipé exige aussi le second facteur (§ 8) (cf. le dernier amendement)
 - **Date** : 2026-10-07
 - **Tickets** : [TCK-589](../backlog/tickets/done/TCK-589-entree-telephone-2fa-sessions-onboarding.md)
 - **Amendé** : §6 par [TCK-622](../backlog/tickets/done/TCK-622-borne-sms-compte-les-envois.md) (2026-10-10) — la
@@ -376,3 +377,11 @@ de `/api/admin` que TCK-609 a mesurés.
   `PhoneLoginEnumerationTest`, `PhoneLoginRateLimitTest`, `PhoneNumberUniquenessTest`,
   `PasswordLoginLockTest`, `AccountWithoutEmailTest`, `PhoneChangeProofTest`,
   `PhoneChangeNoticeTest` ; et `PhoneLoginRadarAccountTest` (amendement du §3, TCK-2389).
+
+## Amendement du 2026-12-23 — la résiliation anticipée exige aussi le second facteur (§ 8)
+
+*Décisions du porteur du 2026-12-23 (« 1: ok »), piste P276.04.*
+
+Le § 8 range `terminate` sous second facteur parce que résilier engage une indemnité. C'est la résiliation anticipée qui
+la facture : le personnel de l'agence l'**engage** et la **confirme** donc sous la même règle. L'annuler, et le préavis du
+locataire ou du bailleur, restent sans second facteur.
