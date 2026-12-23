@@ -3226,7 +3226,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Un STOP reçu après la purge de 90 jours est ignoré, et le numéro redevient démarchable
 - Réf : P255.01
-- Statut : validé — après la purge, un STOP reçu se rattache par l'empreinte du numéro, et un lien bien signé accepte encore le refus, et lui seul ; l'empreinte ne sert qu'à enregistrer ce refus, jamais à réafficher ni à rétablir le numéro ; tests : STOP et refus par le lien après la purge, puis une nouvelle annonce du même numéro naît `do_not_contact` (ADR-0143, amendement du 2026-12-23)
+- Statut : fait · TCK-3185
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Radar/Whatsapp/RadarWhatsappInbox.php:108-112`, `takussan-api/app/Services/Radar/RadarPurger.php:403-443`, `takussan-api/app/Services/Radar/ClaimLinks.php:87-92`, `takussan-api/app/Services/Radar/RadarAdvertiserDirectory.php:56-63`
 - Constat :
@@ -3238,6 +3238,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : dans le webhook, chercher aussi par les empreintes (`RadarPhone::hmacs()`), et accepter le refus depuis un lien bien signé même quand le numéro est purgé. Tests : STOP et refus par le lien après la purge, puis une nouvelle annonce du même numéro naît `do_not_contact`.
 - Mesure (2026-12-23, 9cea0e286, mesureur) : relu `RadarWhatsappInbox::record()`, `RadarPurger::clearAdvertisers()`, `ClaimLinks::revoked()`, inchangés ; test temporaire (retiré, charge 6 à 11 sur 8 cœurs) : annonce échue, `radar:purge`, puis « STOP » en réponse → webhook 200, `do_not_contact_at` nul ; refus par le lien → 410 `radar.claim.revoked`, rien d'enregistré ; `refusedAmong()` → aucun ; `findOrCreate()` rend le numéro à la même ligne, sans refus ; l'empreinte et le `provider_message_id` du message restent en base après la purge → le constat tient en entier. Classement : V3, l'opposition est promise par `privacy.ts`, mais le correctif change l'usage de données gardées après effacement (empreinte, lien d'un annonceur purgé) ; dans le doute, au porteur.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V3 : retrouver par son empreinte une personne dont le numéro est effacé, et lui rouvrir un lien ».
+- Mesure (2026-12-23, aa5809671, implementeur) : tests écrits avant le correctif : annonce échue, purge, puis « STOP » → `do_not_contact_at` nul ; refus par le lien → 410 `radar.claim.revoked` → le STOP se rattache par l'empreinte, le refus rend 200, lire le lien rend 410 `radar.claim.purged` et la page garde le refus ; une nouvelle annonce du numéro naît `do_not_contact`, le numéro reste effacé, tout autre message tardif est ignoré. `RadarWhatsappReplyTest`, `RadarClaimDeclineTest`, `RadarClaimTest` et `ClaimLinksTest` : 109 verts ; `RadarClaimReception` : 45 verts ; cinq ablations, 1 rouge chacune.
 
 ### Une réponse reçue après l'accord n'entre dans aucune file et ne bloque pas la relance suivante
 - Réf : P255.02
