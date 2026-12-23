@@ -19,15 +19,9 @@ use App\Services\Messaging\ConversationAccess;
  */
 class ConversationPolicy
 {
-    /**
-     * P191.03 (TCK-2023) — l'acteur doit d'abord avoir accès au fil ({@see ConversationAccess::allows}) :
-     * un agent suspendu, resté administrateur d'un groupe de bail, y ajoutait un tiers qui lisait
-     * alors tout l'historique.
-     */
     public function addParticipant(User $user, Conversation $conversation): bool
     {
-        return app(ConversationAccess::class)->allows($user, $conversation)
-            && $this->isActiveAdmin($user, $conversation);
+        return $this->isActiveAdmin($user, $conversation);
     }
 
     /**
@@ -117,6 +111,11 @@ class ConversationPolicy
         return ! in_array($message->type, [MessageType::System, MessageType::Event], true);
     }
 
+    /**
+     * P191.03 (TCK-2023), P252.02 (TCK-3096) — l'administrateur doit d'abord avoir accès au fil
+     * ({@see ConversationAccess::allows}) : un agent suspendu garde son rôle et sa participation
+     * (`left_at` nul). La garde vit ici pour que tout geste d'administrateur en hérite.
+     */
     protected function isActiveAdmin(User $user, Conversation $conversation): bool
     {
         if ($conversation->type !== ConversationType::Group) {
@@ -127,7 +126,8 @@ class ConversationPolicy
             ->where('users.id', $user->id)
             ->wherePivot('role', ParticipantRole::Admin->value)
             ->wherePivotNull('left_at')
-            ->exists();
+            ->exists()
+            && app(ConversationAccess::class)->allows($user, $conversation);
     }
 
     protected function isActiveParticipant(User $user, Conversation $conversation): bool
