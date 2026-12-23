@@ -408,6 +408,12 @@ export function useCreatePayout() {
   );
 }
 
+/**
+ * Un reversement qui aboutit, échoue ou s'annule change aussi la facture d'intervention qu'il règle :
+ * son statut, et son geste « Payer » (`abilities.pay`, TCK-3135), que l'API ferme tant qu'il court.
+ */
+const RELIRE_LE_REVERSEMENT = [['payouts'], ['service-provider-bills']];
+
 export function usePayoutMarkProcessed(payoutId: number) {
   return useApiMutation<
     ApiResponse<Payout>,
@@ -417,7 +423,7 @@ export function usePayoutMarkProcessed(payoutId: number) {
       path: cheminApi`/api/payouts/${payoutId}/mark-processed`,
       method: 'POST',
     },
-    { relireSurErreur: true, invalidate: [['payouts']] },
+    { relireSurErreur: true, invalidate: RELIRE_LE_REVERSEMENT },
   );
 }
 
@@ -427,7 +433,7 @@ export function usePayoutMarkFailed(payoutId: number) {
       path: cheminApi`/api/payouts/${payoutId}/mark-failed`,
       method: 'POST',
     },
-    { relireSurErreur: true, invalidate: [['payouts']] },
+    { relireSurErreur: true, invalidate: RELIRE_LE_REVERSEMENT },
   );
 }
 
@@ -439,7 +445,7 @@ export function usePayoutCancel(payoutId: number) {
       method: 'POST',
       body: (v) => v ?? undefined,
     },
-    { relireSurErreur: true, invalidate: [['payouts']] },
+    { relireSurErreur: true, invalidate: RELIRE_LE_REVERSEMENT },
   );
 }
 
@@ -550,6 +556,8 @@ export type UseServiceProviderBillsParams = {
   page?: number;
   /** TCK-2750 — la densité du registre (10, 20 ou 50), 20 par défaut. */
   per_page?: number;
+  /** TCK-3135 (ADR-0139 § 5) — `include=abilities` : les gestes de ce lecteur sur chaque facture. */
+  avecGestes?: boolean;
 };
 
 export function useServiceProviderBills(params: UseServiceProviderBillsParams, enabled = true) {
@@ -563,6 +571,7 @@ export function useServiceProviderBills(params: UseServiceProviderBillsParams, e
       params: {
         fields: { service_provider_bills: SERVICE_PROVIDER_BILL_FIELDS },
         filter,
+        ...(params.avecGestes ? { include: ['abilities'] } : {}),
         sort: '-created_at',
         page: params.page ?? 1,
         per_page: params.per_page ?? 20,

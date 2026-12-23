@@ -3,6 +3,7 @@
 namespace Tests\Feature\Api;
 
 use App\Models\Agency;
+use App\Models\Enums\Capability;
 use App\Models\Enums\MaintenanceStatus;
 use App\Models\Enums\PayoutStatus;
 use App\Models\MaintenanceRequest;
@@ -169,6 +170,29 @@ class ServiceProviderBillTest extends TestCase
         // Un agent d'une autre agence ne la lit pas.
         $this->actingWithStepUp($this->agencyAgent($this->moneyAgency()));
         $this->getJson("/api/service-provider-bills/{$mine->id}")->assertNotFound();
+    }
+
+    /**
+     * TCK-3133 (P257.09, ADR-0099, amendement du 2026-11-15) — lire n'est pas une capacité : l'agent sans
+     * `payouts.create` lit la facture envoyée, et aucun geste ne lui est ouvert. Le brouillon reste au prestataire.
+     */
+    public function test_le_personnel_sans_payouts_create_lit_la_facture_envoyee_et_n_y_fait_rien(): void
+    {
+        $agency = $this->moneyAgency();
+        $request = $this->request($agency, $this->provider($agency));
+        $request->update(['status' => MaintenanceStatus::Completed]);
+        $bill = ServiceProviderBill::query()->sole();
+
+        $this->actingWithStepUp($this->agentWithout($agency, Capability::PayoutsCreate));
+        $this->getJson('/api/service-provider-bills')->assertOk()->assertJsonPath('meta.total', 0);
+        $this->getJson("/api/service-provider-bills/{$bill->id}")->assertNotFound();
+
+        $this->envoyee($request);
+        $this->getJson('/api/service-provider-bills')->assertOk()->assertJsonPath('data.0.id', $bill->id);
+        $this->getJson("/api/service-provider-bills/{$bill->id}")->assertOk();
+        $this->postJson("/api/service-provider-bills/{$bill->id}/validate")->assertForbidden();
+        $this->postJson("/api/service-provider-bills/{$bill->id}/reject", ['rejection_reason' => 'Non'])->assertForbidden();
+        $this->postJson("/api/service-provider-bills/{$bill->id}/pay")->assertForbidden();
     }
 
     /**

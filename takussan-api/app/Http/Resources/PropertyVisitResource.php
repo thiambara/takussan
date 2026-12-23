@@ -16,6 +16,7 @@ use App\Services\Property\PrimaryPropertyContact;
 use App\Services\Visit\GestesDeLaVisite;
 use App\Services\Visit\ProprietaireHorsConsole;
 use App\Services\Visit\VisitReadContext;
+use App\Services\Visit\VisitSchedulingService;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Carbon;
@@ -251,7 +252,9 @@ class PropertyVisitResource extends BaseResource
             // TCK-3005 (ADR-0139) — une clé par geste : « ce geste est possible maintenant pour ce
             // lecteur », policy ET état, par la garde du module qui l'écrit ({@see GestesDeLaVisite}).
             // La fiche n'en recalcule rien : ni rôle, ni capacité, ni statut.
-            'abilities' => $this->when($this->gestesRendus($request), fn (): array => [
+            // P257.12 (TCK-3135, ADR-0139 § 5) — en liste, sur demande (`fields[property_visits]=…,abilities`),
+            // les deux gestes de « Mes visites » seulement ({@see gestesDeLaListe}).
+            'abilities' => $this->when($this->gestesRendus($request) || $this->gestesDemandes($request), fn (): array => ! $this->gestesRendus($request) ? $this->gestesDeLaListe($request) : [
                 // P152.04 — ceux qui gèrent la visite, quel que soit son état : la fiche y lit qui elle
                 // sert (messages au visiteur, fiche du client), jamais un geste.
                 'manage' => PropertyVisitPolicy::gere($request->user(), $this->resource),
@@ -577,21 +580,14 @@ class PropertyVisitResource extends BaseResource
         if ($ctx === null || $ctx['status'] !== VisitStatus::Scheduled->value) {
             return false;
         }
-        if ($user->agitEnConsole()) {
+        if ($this->agitPourLeBien($request, $user, $ctx)) {
             return true;
-        }
-        $moi = (int) $user->id;
-        if (! $ctx['property_live']) {
-            return $ctx['agent_id'] === $moi;
         }
         $agencyId = $ctx['agency_id'];
-        if ($agencyId === null) {
-            return ($ctx['agent_id'] === $moi || $ctx['owner_id'] === $moi) && PrimaryPropertyContact::joignable($user);
+        if ($agencyId === null || ! $ctx['property_live']) {
+            return false;
         }
-        if ($this->personnelDe($request, $agencyId)) {
-            return true;
-        }
-        if ($ctx['owner_id'] !== $moi) {
+        if ($ctx['owner_id'] !== (int) $user->id) {
             return false;
         }
         $verdicts = $request->attributes->get('visits.owner_confirms', []);
@@ -601,6 +597,55 @@ class PropertyVisitResource extends BaseResource
         }
 
         return $verdicts[$agencyId];
+    }
+
+    /**
+     * {@see PropertyVisitPolicy::agitPourLeBien()}, jugé sur le contexte relu de la page : aucune requête par ligne.
+     *
+     * @param  array<string, mixed>  $ctx  {@see VisitReadContext::for()}
+     */
+    private function agitPourLeBien(Request $request, User $user, array $ctx): bool
+    {
+        if ($user->agitEnConsole()) {
+            return true;
+        }
+        $moi = (int) $user->id;
+        if (! $ctx['property_live']) {
+            return $ctx['agent_id'] === $moi;
+        }
+        if ($ctx['agency_id'] === null) {
+            return ($ctx['agent_id'] === $moi || $ctx['owner_id'] === $moi) && PrimaryPropertyContact::joignable($user);
+        }
+
+        return $this->personnelDe($request, $ctx['agency_id']);
+    }
+
+    /**
+     * P257.12 (TCK-3135) — {@see GestesDeLaVisite::peutAnnuler()} et {@see GestesDeLaVisite::peutProposerUnCreneau()}
+     * d'une ligne, sur le contexte relu de la page : une liste réduite ne porte ni le statut, ni le visiteur. La
+     * lecture (`view`) est acquise : la liste ne rend que des visites lisibles (`VisitesLisibles`). La parité avec la
+     * fiche est testée (`PropertyVisitAbilitiesTest`).
+     *
+     * @return array{cancel: bool, propose: bool}
+     */
+    private function gestesDeLaListe(Request $request): array
+    {
+        $user = $request->user();
+        $ctx = $user === null ? null : VisitReadContext::for($request, $this->resource);
+        if ($ctx === null || ! in_array(VisitStatus::tryFrom((string) $ctx['status']), VisitSchedulingService::ACTIVE_STATUSES, true)) {
+            return ['cancel' => false, 'propose' => false];
+        }
+        $demandeur = $this->lecteurEstLeDemandeur($request);
+
+        return [
+            'cancel' => $demandeur || $this->agitPourLeBien($request, $user, $ctx),
+            'propose' => $demandeur || $user->agitEnConsole(),
+        ];
+    }
+
+    private function gestesDemandes(Request $request): bool
+    {
+        return $request->user() !== null && in_array('abilities', self::requestedFields($request) ?? [], true);
     }
 
     /** TCK-2958 — le détail de la visite, ou la carte du fil ({@see avecGestes()}) d'un lecteur connecté. */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Booking } from '@/types/booking';
-import { acomptesDus, appelDuClient, clientPeutAnnuler, formeDeLEcheance } from '../appel-du-client';
+import { acomptesDus, appelDuClient, formeDeLEcheance } from '../appel-du-client';
 
 /**
  * TCK-2879 — ce qu'on attend du client sur une réservation : un seul geste, par priorité
@@ -57,17 +57,6 @@ describe('appelDuClient (TCK-2879)', () => {
   it('une réservation fermée n’attend rien', () => {
     expect(appelDuClient(sejour({ status: 'completed' }))).toEqual({ geste: null });
     expect(appelDuClient(candidature({ status: 'rejected' }))).toEqual({ geste: null });
-  });
-});
-
-describe('clientPeutAnnuler (TCK-2879, règle de la fiche TCK-1301)', () => {
-  const maintenant = new Date('2026-11-15T10:00:00Z');
-  it('en attente ou confirmée, sauf un séjour confirmé commencé', () => {
-    expect(clientPeutAnnuler(sejour(), maintenant)).toBe(true);
-    expect(clientPeutAnnuler(candidature(), maintenant)).toBe(true);
-    expect(clientPeutAnnuler(sejour({ start_date: '2026-11-15' }), maintenant)).toBe(false);
-    expect(clientPeutAnnuler(sejour({ status: 'completed' }), maintenant)).toBe(false);
-    expect(clientPeutAnnuler(sejour({ status: 'cancelled' }), maintenant)).toBe(false);
   });
 });
 

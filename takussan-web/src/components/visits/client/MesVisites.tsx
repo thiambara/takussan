@@ -294,14 +294,16 @@ function ProchaineVisite({ v }: { readonly v: PropertyVisit }) {
         <div className="mt-3 flex flex-col gap-2 md:flex-row md:flex-wrap">
           {/* « Itinéraire », le seul geste plein, à la hauteur des deux autres (44 px, maquette a-7). */}
           <GesteItineraire v={v} className="border-0 bg-foreground text-background md:px-5" />
-          {slug ? (
+          {slug && v.abilities?.propose ? (
             <Button type="button" variant="outline" size="lg" onClick={() => setProposer(true)} className="px-3.5">
               {t('proposer')}
             </Button>
           ) : null}
-          <Button type="button" variant="ghost" size="lg" onClick={() => setDialogue('cancel')} className="px-3.5 text-destructive">
-            {t('annuler')}
-          </Button>
+          {v.abilities?.cancel ? (
+            <Button type="button" variant="ghost" size="lg" onClick={() => setDialogue('cancel')} className="px-3.5 text-destructive">
+              {t('annuler')}
+            </Button>
+          ) : null}
         </div>
       </div>
 

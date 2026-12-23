@@ -327,6 +327,8 @@ class DateInventoryByValueTest extends TestCase
             .'`risk`, que le parcours n\'atteint pas. Un compteur ENTIER (`(int)`), jamais une date.',
         'App\Http\Resources\ReviewResource::risk' => '`when(viewReports)` (TCK-2672) : le parcours ne lit pas en '
             .'modérateur de l\'avis. `{level, reasons}`, deux vocabulaires fermés (`high|low`, codes), jamais une date.',
+        'App\Http\Resources\ServiceProviderBillResource::abilities' => '`when()` sur les gestes posés par `avecGestes()` '
+            .'(TCK-3135) : `validate`, `reject`, `pay`, trois booléens, jamais une date.',
     ];
 
     /** Profondeur maximale du parcours — un garde-fou contre un graphe cyclique, pas une limite métier. */

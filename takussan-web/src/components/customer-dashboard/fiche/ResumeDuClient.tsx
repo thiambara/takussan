@@ -80,9 +80,9 @@ function CaseDuJour({ at }: { readonly at: string }) {
 }
 
 /**
- * « Confirmer » : seulement quand la visite le permet à ce lecteur (`upcoming_visits[].manage`, la
- * règle de `POST …/confirm`, servie avec la fiche — aucune lecture de la visite, ni de son visiteur)
- * et qu'elle a une heure fixée ; une demande par tranche se confirme sur sa page, où l'heure se
+ * « Confirmer » : seulement quand la visite le permet à ce lecteur (`upcoming_visits[].abilities.confirm`,
+ * la règle de `POST …/confirm`, état compris, servie avec la fiche — aucune lecture de la visite, ni de
+ * son visiteur) et qu'elle a une heure fixée ; une demande par tranche se confirme sur sa page, où l'heure se
  * choisit. Le refus de l'API se dit, sous le bouton.
  */
 function ConfirmerLaVisite({ visite }: { readonly visite: ProchaineVisite }) {
@@ -90,7 +90,7 @@ function ConfirmerLaVisite({ visite }: { readonly visite: ProchaineVisite }) {
   const router = useRouter();
   const messageErreur = useMessageErreurApi();
   const confirmer = useConfirmVisit(visite.id);
-  if (!visite.gere || !visite.aConfirmer) return null;
+  if (!visite.confirmable) return null;
   if (visite.aTranche) {
     return (
       <Link
@@ -249,7 +249,7 @@ export function ProchaineActionDuClient({ customer, className }: { readonly cust
             {visite.bien ? <p className="truncate text-sm text-encre-douce">{visite.bien}</p> : null}
             <AdresseEtStatut visite={visite} />
           </div>
-          {visite.aConfirmer ? <ConfirmerLaVisite visite={visite} /> : null}
+          <ConfirmerLaVisite visite={visite} />
         </div>
         {visite.itineraire || (visite.confirmee && isReachable(customer.phone)) ? (
           <div className="mt-3 flex flex-wrap gap-2">

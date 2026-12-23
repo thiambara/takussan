@@ -53,7 +53,10 @@ const FACTURE = {
   rechargeable_to_landlord: false,
   imputed_payout_id: null,
   created_at: '2026-10-01T10:00:00Z',
+  // TCK-3135 (ADR-0139) — les gestes que l'API sert, policy et état compris.
+  abilities: { validate: true, reject: true, pay: false },
 };
+const PAYABLE = { validate: false, reject: false, pay: true };
 
 function avec(...factures: Record<string, unknown>[]) {
   LISTE.current = { isLoading: false, isError: false, error: null, data: { data: factures } };
@@ -91,7 +94,7 @@ describe('ServiceProviderBillsTable — factures d’intervention (TCK-594)', ()
     VALIDATE.mutateAsync.mockResolvedValue({ data: {} });
     render(withIntl(<ServiceProviderBillsTable mode="agency" />));
 
-    expect(PARAMS.at(-1)).toEqual({ agency_id: 3, page: 1, per_page: 20 });
+    expect(PARAMS.at(-1)).toEqual({ agency_id: 3, page: 1, per_page: 20, avecGestes: true });
     expect(screen.getByText('Dépasse le devis approuvé')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('checkbox', { name: 'Refacturer au bailleur' }));
     fireEvent.click(screen.getByRole('button', { name: 'Valider' }));
@@ -115,8 +118,8 @@ describe('ServiceProviderBillsTable — factures d’intervention (TCK-594)', ()
 
   it('paie une facture validée non refacturable, et ouvre le reversement créé', async () => {
     avec(
-      { ...FACTURE, status: 'validated', exceeds_quote: false },
-      { ...FACTURE, id: 503, reference_number: 'SPB-2026-0003', status: 'validated', rechargeable_to_landlord: true },
+      { ...FACTURE, status: 'validated', exceeds_quote: false, abilities: PAYABLE },
+      { ...FACTURE, id: 503, reference_number: 'SPB-2026-0003', status: 'validated', rechargeable_to_landlord: true, abilities: PAYABLE },
     );
     PAY.mutateAsync.mockResolvedValue({ data: { id: 31 } });
     const onPaid = vi.fn();
@@ -129,6 +132,33 @@ describe('ServiceProviderBillsTable — factures d’intervention (TCK-594)', ()
 
     await waitFor(() => expect(onPaid).toHaveBeenCalledWith(31));
     expect(PAY.mutateAsync).toHaveBeenCalledWith({ id: 501 });
+  });
+
+  it('TCK-3135 — chaque geste suit `abilities`, jamais le statut : rien pour qui n’a pas `payouts.create`, ni sur sa propre facture', () => {
+    avec(
+      { ...FACTURE, abilities: { validate: false, reject: false, pay: false } },
+      // Sans `abilities`, aucun geste (ADR-0139).
+      { ...FACTURE, id: 504, abilities: undefined },
+    );
+    const { unmount } = render(withIntl(<ServiceProviderBillsTable mode="agency" />));
+    expect(screen.queryByRole('button', { name: 'Valider' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Rejeter' })).toBeNull();
+    expect(screen.queryByRole('checkbox', { name: 'Refacturer au bailleur' })).toBeNull();
+    unmount();
+
+    // Une clé par geste : rejeter sans valider (l'intervention n'est plus facturable).
+    avec({ ...FACTURE, abilities: { validate: false, reject: true, pay: false } });
+    render(withIntl(<ServiceProviderBillsTable mode="agency" />));
+    expect(screen.getByRole('button', { name: 'Rejeter' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Valider' })).toBeNull();
+    expect(screen.queryByRole('checkbox', { name: 'Refacturer au bailleur' })).toBeNull();
+  });
+
+  it('TCK-3135 — un reversement déjà en cours : la facture validée n’offre plus « Payer le prestataire »', () => {
+    avec({ ...FACTURE, status: 'validated', abilities: { validate: false, reject: false, pay: false } });
+    render(withIntl(<ServiceProviderBillsTable mode="agency" />));
+    expect(screen.getByText('SPB-2026-0001')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Payer le prestataire' })).toBeNull();
   });
 
   it('dit pourquoi le serveur refuse', async () => {

@@ -126,8 +126,8 @@ export interface CustomerUpcomingVisit {
   readonly scheduled_at: string | null;
   /** TCK-2589 — la tranche demandée (`morning`…) quand l'heure reste à fixer ; `null` sinon. */
   readonly preferred_window?: string | null;
-  /** TCK-2589 — l'`abilities.manage` du show de visite, pour cette visite et ce lecteur. */
-  readonly manage?: boolean;
+  /** TCK-3135 (ADR-0139) — « Confirmer » est possible maintenant pour ce lecteur : l'aptitude même du show de visite. */
+  readonly abilities?: { readonly confirm: boolean };
   /**
    * TCK-2761 — l'adresse du bien (`fields[customers]=visit_places`), au seul lecteur de l'adresse au
    * titre du bien (personnel de son agence, propriétaire) : absente sinon.

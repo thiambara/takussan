@@ -27,6 +27,21 @@ class BookingResource extends BaseResource
      */
     private ?User $lecteurDesGestes = null;
 
+    /** @var array{cancel: bool}|null */
+    private ?array $gestesDeLaListe = null;
+
+    /**
+     * P257.12 (TCK-3135) — les gestes d'une ligne de liste, jugés pour la page ({@see GestesDeLaReservation::pourLaPage()}).
+     *
+     * @param  array{cancel: bool}|null  $gestes
+     */
+    public function avecGestesDeLaListe(?array $gestes): static
+    {
+        $this->gestesDeLaListe = $gestes;
+
+        return $this;
+    }
+
     public function avecGestes(?User $lecteur): static
     {
         $this->lecteurDesGestes = $lecteur;
@@ -184,7 +199,11 @@ class BookingResource extends BaseResource
             'created_at' => $this->iso($this->created_at),
             // TCK-2958, TCK-3007 (ADR-0139) — les gestes de CE lecteur, policy ET état compris, une clé par
             // geste (`GestesDeLaReservation`) : la fiche ne refait ni capacité ni statut pour en décider.
-            'abilities' => $this->when($this->lecteurDesGestes !== null && $this->resource instanceof Booking, fn (): array => app(GestesDeLaReservation::class)->pour($this->lecteurDesGestes, $this->resource)),
+            // P257.12 — sur une ligne de liste, « Annuler » seul, et demandé (`include=abilities`).
+            'abilities' => $this->when(
+                $this->gestesDeLaListe !== null || ($this->lecteurDesGestes !== null && $this->resource instanceof Booking),
+                fn (): array => $this->gestesDeLaListe ?? app(GestesDeLaReservation::class)->pour($this->lecteurDesGestes, $this->resource),
+            ),
         ];
     }
 

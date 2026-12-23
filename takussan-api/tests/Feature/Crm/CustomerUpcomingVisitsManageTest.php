@@ -20,8 +20,8 @@ use Tests\Support\FabriqueDemandesEtVisites;
 /**
  * TCK-2589 (lot C2) — « Confirmer » de la fiche client lit ce qu'il lui faut dans `upcoming_visits`
  * et non plus dans le show de la visite (qui sert le visiteur et la fiche) : `preferred_window` et
- * `manage`. La règle de `manage` est CELLE d'`abilities.manage` du show de visite
- * (`PropertyVisitPolicy::gere`), sans N+1 sur le bien, et la clé n'existe que là où
+ * `abilities.confirm`. Sa règle est CELLE d'`abilities.confirm` du show de visite, état compris
+ * (`GestesDeLaVisite::peutConfirmer` ; P257.12, TCK-3135), sans N+1 sur le bien, et la clé n'existe que là où
  * `upcoming_visits` est servi : au personnel de l'agence de la fiche.
  */
 class CustomerUpcomingVisitsManageTest extends ApiTestCase
@@ -66,7 +66,7 @@ class CustomerUpcomingVisitsManageTest extends ApiTestCase
             ->assertOk()->json('data');
     }
 
-    public function test_manage_est_la_regle_du_show_de_visite_pour_chaque_visite_a_venir(): void
+    public function test_confirmer_est_la_regle_du_show_de_visite_pour_chaque_visite_a_venir(): void
     {
         $dansLAgence = $this->visite($this->bienDe($this->agence, $this->bailleur($this->agence)));
         $aTranche = $this->visite($this->bienDe($this->agence, $this->bailleur($this->agence)), [
@@ -84,22 +84,26 @@ class CustomerUpcomingVisitsManageTest extends ApiTestCase
         $aVenir = collect($this->fiche()['upcoming_visits'])->keyBy('id');
 
         $this->assertSame([$dansLAgence->id, $aTranche->id, $horsAgence->id], $aVenir->keys()->all());
-        $this->assertTrue($aVenir[$dansLAgence->id]['manage']);
-        $this->assertTrue($aVenir[$aTranche->id]['manage']);
-        $this->assertFalse($aVenir[$horsAgence->id]['manage']);
+        $this->assertTrue($aVenir[$dansLAgence->id]['abilities']['confirm']);
+        $this->assertTrue($aVenir[$aTranche->id]['abilities']['confirm']);
+        $this->assertFalse($aVenir[$horsAgence->id]['abilities']['confirm']);
         $this->assertNull($aVenir[$dansLAgence->id]['preferred_window']);
         $this->assertSame('afternoon', $aVenir[$aTranche->id]['preferred_window']);
 
         // La même règle que le show de la visite, visite par visite.
         foreach ([$dansLAgence, $aTranche] as $v) {
-            $this->assertSame($aVenir[$v->id]['manage'], $this->getJson("/api/property-visits/{$v->id}")->assertOk()->json('data.abilities.manage'));
+            $this->assertSame($aVenir[$v->id]['abilities']['confirm'], $this->getJson("/api/property-visits/{$v->id}")->assertOk()->json('data.abilities.confirm'));
         }
 
+        // L'état y entre : confirmée, elle ne se confirme plus.
+        $dansLAgence->update(['status' => VisitStatus::Confirmed]);
+        $this->assertFalse(collect($this->fiche()['upcoming_visits'])->keyBy('id')[$dansLAgence->id]['abilities']['confirm']);
+
         // Rien du visiteur ni de la fiche : ces seules clés.
-        $this->assertSame(['id', 'property_id', 'status', 'scheduled_at', 'preferred_window', 'manage'], array_keys($aVenir[$dansLAgence->id]));
+        $this->assertSame(['id', 'property_id', 'status', 'scheduled_at', 'preferred_window', 'abilities'], array_keys($aVenir[$dansLAgence->id]));
     }
 
-    public function test_hors_personnel_ni_upcoming_visits_ni_manage(): void
+    public function test_hors_personnel_ni_upcoming_visits_ni_aptitude(): void
     {
         $this->visite($this->bienDe($this->agence, $this->bailleur($this->agence)));
 
@@ -107,7 +111,7 @@ class CustomerUpcomingVisitsManageTest extends ApiTestCase
         $corps = $this->getJson("/api/customers/{$this->fiche->id}?fields[customers]=next_action,follow_up,referent&include=upcomingVisits")->assertOk();
 
         $this->assertArrayNotHasKey('upcoming_visits', $corps->json('data'));
-        $this->assertStringNotContainsString('"manage"', $corps->getContent());
+        $this->assertStringNotContainsString('"abilities"', $corps->getContent());
     }
 
     public function test_le_meme_nombre_de_requetes_pour_une_et_pour_trois_visites(): void

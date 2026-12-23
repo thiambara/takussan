@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Services\Booking\GestesDeLaReservation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\BuildsBookingStakeholders;
@@ -128,6 +129,61 @@ class BookingGestesTest extends TestCase
     public function test_une_reservation_terminee_ne_s_annule_pas(): void
     {
         $this->assertFalse($this->geste($this->client, $this->bookingOfClient(['status' => BookingStatus::Completed]), 'cancel'));
+    }
+
+    /**
+     * P257.12 (TCK-3135, ADR-0139 § 5) — la liste sert « Annuler » à la demande, au verdict de la fiche, sans
+     * les colonnes dont il dépend et en un nombre fixe de requêtes. Les autres gestes n'y sont pas servis.
+     */
+    public function test_la_liste_sert_annuler_au_verdict_de_la_fiche(): void
+    {
+        $reservations = [
+            $this->bookingOfClient(),
+            $this->bookingOfClient(['status' => BookingStatus::Confirmed, 'start_date' => '2026-11-18', 'end_date' => '2026-11-28']),
+            $this->bookingOfClient(['status' => BookingStatus::Confirmed, 'start_date' => '2026-12-19', 'end_date' => '2026-12-29']),
+            $this->bookingOfClient(['status' => BookingStatus::Cancelled]),
+        ];
+        $lecteurs = [$this->client, $this->landlord, $this->agent, $this->agentWithout($this->agency, Capability::BookingsCancel)];
+
+        $vus = [];
+        foreach ($lecteurs as $lecteur) {
+            Sanctum::actingAs($lecteur);
+            $liste = collect($this->getJson('/api/bookings?include=abilities&fields[bookings]=id')->assertOk()->json('data'))->pluck('abilities', 'id');
+            foreach ($reservations as $booking) {
+                $vus[] = $attendu = $this->geste($lecteur, $booking, 'cancel');
+                $this->assertSame(['cancel' => $attendu], $liste[$booking->id], "lecteur {$lecteur->id}, réservation {$booking->id}");
+            }
+            $this->assertArrayNotHasKey('abilities', $this->getJson('/api/bookings')->assertOk()->json('data.0'));
+        }
+        $this->assertSame([true, false, true, false], array_slice($vus, 0, 4));
+        $this->assertSame([false, false, false, false], array_slice($vus, 12));
+    }
+
+    public function test_les_aptitudes_de_la_liste_ne_coutent_pas_une_requete_par_reservation(): void
+    {
+        $requetes = function (string $include): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->getJson("/api/bookings?per_page=50{$include}")->assertOk();
+            $n = count(DB::getQueryLog());
+            DB::disableQueryLog();
+
+            return $n;
+        };
+        $this->bookingOfClient();
+        $avant = [];
+        foreach ([$this->client, $this->agent, $this->landlord] as $i => $lecteur) {
+            Sanctum::actingAs($lecteur);
+            $requetes('&include=abilities'); // la première requête remplit les caches du processus
+            $avant[$i] = $requetes('&include=abilities') - $requetes('');
+        }
+        foreach (range(1, 6) as $_) {
+            $this->bookingOfClient();
+        }
+        foreach ([$this->client, $this->agent, $this->landlord] as $i => $lecteur) {
+            Sanctum::actingAs($lecteur);
+            $this->assertSame($avant[$i], $requetes('&include=abilities') - $requetes(''), "lecteur {$i}");
+        }
     }
 
     /* ──────────────────────────────────── Contre-offre ──────────────────────────────────── */
