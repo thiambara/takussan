@@ -3261,7 +3261,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### La relance promet un lien valable jusqu'à une date, et la purge le coupe avant
 - Réf : P255.03
-- Statut : validé — la relance annonce la plus proche des deux dates, échéance du lien ou purge de l'annonce, et la durée de conservation ne change pas ; test : aucune relance n'annonce une date postérieure à la purge (ADR-0143, amendement du 2026-12-23)
+- Statut : fait · TCK-3187
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Radar/RadarPurger.php:203-211,436`, `takussan-api/app/Services/Radar/ClaimLinks.php:87-92`, `takussan-api/app/Services/Radar/RadarClaimReminders.php:88-109`, `takussan-api/resources/radar/clauses/reclamation.v1.fr.md`
 - Constat :
@@ -3274,6 +3274,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : au choix du porteur, soit l'échéance annoncée et celle du lien deviennent la plus proche des deux dates, soit une annonce couverte par un accord valide attend la fin de son lien, avec `privacy.ts` mis à jour. Test : aucune relance n'annonce une date postérieure à la purge.
 - Mesure (2026-12-23, 9cea0e286, mesureur) : relu `RadarPurger::dueListings()` (seules `published` et `purged` exclues) et `RadarClaimReminders::text()` (échéance du lien seule, `purge_at` jamais lu) ; test temporaire (retiré, charge 6 à 11 sur 8 cœurs) : relance du 30 novembre, texte « 20 décembre 2026 », annonce échue le 2 décembre, `radar:purge` → annonce `purged`, numéro nul, page du lien → 410 `radar.claim.revoked` → le constat tient. Classement : V3, une des deux options allonge la conservation et change `privacy.ts` ; l'autre change la date annoncée, qu'ADR-0143 § 2 fixe à celle du lien (V7).
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V3 : durée de conservation des annonces, ou date promise à l'annonceur, au choix du porteur ».
+- Mesure (2026-12-23, aa5809671, implementeur) : test écrit avant le correctif : purge au 5 décembre, lien au 20 → la relance annonçait « 20 décembre 2026 » → le texte, le gabarit de Meta et l'aperçu annoncent le 5 décembre ; avec plusieurs annonces, la première purge à venir ; passé cette date, 410 `radar.claim_reminder.expired` ; aucune prochaine relance annoncée après elle. `purge_at` et la durée du lien n'ont pas bougé. `RadarClaimReminderTest` : 26 verts ; cinq ablations, 1 rouge au moins chacune.
 
 ### Relire N annonces d'un site fait environ N²/2 passages sur la file `default`
 - Réf : P255.04
