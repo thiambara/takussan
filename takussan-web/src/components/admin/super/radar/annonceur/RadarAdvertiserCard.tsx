@@ -31,6 +31,7 @@ import {
   recordRadarOutcome,
   retouchRadarOutreach,
   sendRadarOutreach,
+  settleRadarReply,
 } from '@/lib/queries/radar';
 import type {
   RadarAdvertiserDetail,
@@ -43,6 +44,7 @@ import type {
   RadarOutreachResponse,
   RadarPrepareRequest,
   RadarPreparedOutreachResponse,
+  RadarSettleRequest,
 } from '@/types/radar';
 import { AccordConfirme } from './AccordConfirme';
 import { ApercuMessage } from './ApercuMessage';
@@ -57,12 +59,15 @@ import { PanneauIdentite } from './PanneauIdentite';
 import { PreparationMessage } from './PreparationMessage';
 import { RelanceActivation } from './RelanceActivation';
 import { RelanceReclamation } from './RelanceReclamation'; // TCK-3063
+import { ReponseApresIssue } from './ReponseApresIssue';
 import {
   attendUneReponseParLApi,
   langueDeRelance,
   messagesEnAttente,
+  nonTranchee,
   remiseDuMessage,
   reponseRecueEnAttente,
+  reponsesApresIssue,
   verificationEnCours,
 } from './reponses';
 import { SuiviMessage } from './SuiviMessage';
@@ -166,6 +171,17 @@ function FicheChargee({ annonceur, vue, onEnvoiApi }: FicheChargeeProps) {
       return relire();
     },
   });
+  // TCK-3191 — la réponse reçue après l'issue : le bloc porte ses propres erreurs, un refus relit la fiche.
+  const reglement = useMutation<RadarOutreachResponse, ApiError, { id: number; demande: RadarSettleRequest }>({
+    mutationFn: ({ id, demande }) => settleRadarReply(id, demande),
+    onSuccess: (resultat) => {
+      queryClient.setQueryData<RadarAdvertiserResponse>(cle, (detail) => avecMessage(detail, resultat.data));
+      return relire();
+    },
+    onError: (e) => {
+      if (e.status === 409 || e.status === 422) void relire();
+    },
+  });
   const retouche = useMutation<RadarOutreachResponse, ApiError, { id: number; changes: RadarOutreachChanges }>({
     mutationFn: ({ id, changes }) => retouchRadarOutreach(id, changes),
     onSuccess: (reponse) => {
@@ -209,7 +225,7 @@ function FicheChargee({ annonceur, vue, onEnvoiApi }: FicheChargeeProps) {
   const publiable = !stoppe && annonceur.listings.some((a) => a.covered_by_consent);
   const mienne = annonceur.claim?.mine === true;
   const enCours = prise.isPending || restitution.isPending || preparation.isPending || retouche.isPending || envoi.isPending
-    || envoiApi.isPending || reponse.isPending || issue.isPending;
+    || envoiApi.isPending || reponse.isPending || issue.isPending || reglement.isPending;
   // On ne prépare que sur une prise à soi, et jamais pour un annonceur qui a dit STOP.
   const gestesFermes = stoppe || !mienne || enCours;
 
@@ -232,6 +248,8 @@ function FicheChargee({ annonceur, vue, onEnvoiApi }: FicheChargeeProps) {
   const ouverts = messagesEnAttente(annonceur.outreaches);
   // TCK-2426 — une réponse reçue par l'API, non tranchée, sur n'importe quelle annonce : rien ne se prépare ni ne part.
   const reponseNonTranchee = reponseRecueEnAttente(annonceur.outreaches);
+  // TCK-3191 — reçues après l'issue finale de leur message : elles se tranchent une à une, dans « À faire ».
+  const tardives = reponsesApresIssue(annonceur.outreaches);
 
   const deposer = async (id: number, fichiers: readonly File[]): Promise<boolean> => {
     setErreur(null);
@@ -285,7 +303,7 @@ function FicheChargee({ annonceur, vue, onEnvoiApi }: FicheChargeeProps) {
    * message (prise, STOP, geste en vol, réponse non tranchée). L'état et les messages en désaccord : pas de bouton.
    */
   const aTrancher = etat.next_action === 'decide_reply'
-    ? ouverts.find((m) => m.consents.some((c) => c.confirmed_at === null && c.revoked_at === null)) ?? null
+    ? ouverts.find((m) => m.consents.some(nonTranchee)) ?? null
     : null;
   const aRelancer = etat.next_action === 'follow_up'
     ? ouverts.find((m) => m.follow_up?.due_at != null && new Date(m.follow_up.due_at).getTime() <= maintenant) ?? null
@@ -327,7 +345,7 @@ function FicheChargee({ annonceur, vue, onEnvoiApi }: FicheChargeeProps) {
 
   // TCK-2389 → TCK-3062 — « Publier pour lui › » : le geste du `super_admin` (`<Geste>`, TCK-3037 : absent, pas grisé),
   // offert dès qu'une annonce est couverte par un accord valide ; en plein quand c'est le prochain geste de l'état.
-  const varianteDuLien = prochainGeste === null ? 'default' : 'outline';
+  const varianteDuLien = prochainGeste === null && tardives.length === 0 ? 'default' : 'outline';
   const barreBasse = prochainGeste !== null || (publiable && peut('platform.radar.publish'));
   const publier = publiable ? (
     <Geste geste="platform.radar.publish">
@@ -360,6 +378,22 @@ function FicheChargee({ annonceur, vue, onEnvoiApi }: FicheChargeeProps) {
           onSansReponse={() => classerSansReponse(message.id)}
           issueDemandee={issueDemandee === message.id}
           onIssueFermee={() => setIssueDemandee(null)}
+        />
+      ))}
+    </div>
+  );
+  const reponsesATrancher = tardives.length === 0 || stoppe ? null : (
+    <div key="tardives" className="space-y-5" data-testid="radar-annonceur-reponses-tardives">
+      {tardives.map(({ message, reponse: tardive }) => (
+        <ReponseApresIssue
+          key={tardive.id}
+          reponse={tardive}
+          message={message.message}
+          desactive={gestesFermes}
+          onTrancher={(demande) => {
+            setErreur(null);
+            return reglement.mutateAsync({ id: tardive.id, demande });
+          }}
         />
       ))}
     </div>
@@ -402,11 +436,11 @@ function FicheChargee({ annonceur, vue, onEnvoiApi }: FicheChargeeProps) {
   const contenuAFaire = stoppe
     ? [<p key="stop" className="text-sm text-encre-douce">{tFiche2('aFaire.stopBody')}</p>, ...apercus, suivis]
     : suiviDAbord
-      ? [suivis, nouveauMessage, ...apercus]
+      ? [reponsesATrancher, suivis, nouveauMessage, ...apercus]
       : [etat.key === 'consented' ? <AccordConfirme key="accord" annonceur={annonceur} mienne={mienne} desactive={stoppe || enCours} /> : null, nouveauMessage, ...apercus, suivis];
   const aFaireVide = contenuAFaire.every((c) => c === null);
   // TCK-3062 — la réponse non tranchée est ce que « À faire » montre : le bandeau devient son pied (maquette `AFaireReponse`).
-  const reponseEnAFaire = reponseNonTranchee && etat.key === 'reply_to_read' && !stoppe;
+  const reponseEnAFaire = reponseNonTranchee && etat.key === 'reply_to_read' && !stoppe && aTrancher !== null;
 
   // TCK-3063 — une relance de réclamation compte comme un envoi de l'historique.
   const envoyesDates = [...envoyes.map((m) => m.sent_at), ...(annonceur.claim_reminders ?? []).map((r) => r.sent_at)].filter((d): d is string => d !== null).sort();
@@ -468,7 +502,7 @@ function FicheChargee({ annonceur, vue, onEnvoiApi }: FicheChargeeProps) {
           {erreurDeDemarchage && codeMetierDe(erreur) === 'radar.outreach.reply_pending' ? t('message.replyPending') : messageEchec(erreur)}
         </p>
       ) : null}
-      {reponseNonTranchee && !reponseEnAFaire ? (
+      {reponseNonTranchee && !reponseEnAFaire && reponsesATrancher === null ? (
         <p role="status" className="rounded-lg border border-warning/60 bg-warning/5 px-4 py-3 text-sm text-foreground" data-testid="radar-annonceur-reponse-en-attente">
           {t('message.replyPending')}
         </p>

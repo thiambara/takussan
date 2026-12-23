@@ -17003,6 +17003,9 @@
             "generationIncomplete": "The AI did not write the greeting and the summary: write them yourself.",
             "replyRequired": "No reply is filed on this message: file the advertiser’s captures before confirming the consent.",
             "reasonRequired": "The AI verdict does not point to a consent: write the reason for the confirmation.",
+            "replyAlreadySettled": "This reply has already been settled.",
+            "replyOutcomeRequired": "This message has no final outcome yet: record its outcome to settle the reply.",
+            "refusalReasonRequired": "The AI read this reply as a refusal: settle it as STOP, or write why it needs no follow-up.",
             "listingStageConflict": "One of this message's listings changed stage: the page changed in the meantime, it is reloaded.",
             "whatsappNotConfigured": "The Radar WhatsApp number is not configured: send this message through WhatsApp by hand.",
             "whatsappSameNumber": "The number or token configured for the Radar is the notifications one: nothing was sent.",
@@ -17086,6 +17089,14 @@
             "failedReceived": "Verification failed: {reason}. Read the received text yourself.",
             "failedReceivedNoReason": "Verification failed. Read the received text yourself.",
             "choose": "Choose screenshots"
+          },
+          "settle": {
+            "hint": "This reply came in after the message had its outcome. Until it is settled, nothing is sent to this advertiser.",
+            "read": "Read, no follow-up",
+            "stop": "STOP",
+            "refusal": "The AI read a refusal: a clear refusal is settled as STOP. To leave it without follow-up, write why.",
+            "reasonLabel": "Reason (required for “Read, no follow-up”)",
+            "reasonPlaceholder": "e.g. They are moving the appointment and keep their consent"
           },
           "outcome": {
             "open": "Record the outcome",

@@ -468,6 +468,9 @@ export interface RadarConsent {
   readonly confirmed_at: string | null;
   readonly confirmation_reason: string | null;
   readonly revoked_at: string | null;
+  /** TCK-3191 — tranchée avec l'issue de son message, ou d'elle-même quand elle est arrivée après. */
+  readonly settled_at: string | null;
+  readonly settled_by: { readonly id: number; readonly name: string } | null;
   readonly created_at: string;
 }
 
@@ -775,6 +778,15 @@ export interface RadarAdvertiserRow {
 /** Le corps d'une issue (`POST outreaches/{id}/outcome`) : le motif n'est exigé que pour confirmer un accord discordant. */
 export interface RadarOutcomeRequest {
   readonly outcome: RadarOutreachOutcome;
+  readonly reason?: string;
+}
+
+/**
+ * TCK-3191 — trancher une réponse reçue après l'issue de son message (`POST consents/{id}/settle`) : le motif n'est exigé que
+ * pour lire « sans suite » une réponse que l'IA a classée en refus.
+ */
+export interface RadarSettleRequest {
+  readonly decision: 'read' | 'stop';
   readonly reason?: string;
 }
 

@@ -330,6 +330,20 @@ class RadarActivationReminderTest extends TestCase
         $this->assertRienEnvoye();
     }
 
+    /** TCK-3191 (P255.02, ADR-0143 amendé) — une réponse non tranchée arrête tout envoi, la relance d'activation comprise. */
+    public function test_une_reponse_non_tranchee_ne_laisse_partir_aucune_relance_d_activation(): void
+    {
+        $this->travelTo(Carbon::parse(self::T0)->addDays(8));
+        $reponse = RadarConsent::factory()->create(['radar_outreach_id' => $this->message->id, 'proof' => 'provider_message']);
+
+        $this->relance()->assertOk()->assertJsonPath('data.blocking', ['radar.outreach.reply_pending'])->assertJsonPath('data.text', null);
+        $this->envoyer()->assertStatus(422)->assertJsonPath('code', 'radar.outreach.reply_pending');
+        $this->assertRienEnvoye();
+
+        $reponse->forceFill(['settled_at' => now()])->save();
+        $this->relance()->assertOk()->assertJsonPath('data.blocking', []);
+    }
+
     public function test_ac1b_un_accord_revoque_ne_se_relance_pas(): void
     {
         $this->travelTo(Carbon::parse(self::T0)->addDays(8));

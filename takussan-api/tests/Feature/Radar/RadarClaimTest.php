@@ -340,6 +340,8 @@ class RadarClaimTest extends TestCase
     {
         $retenue = $this->annonce(['price' => ['value' => 450000]]);
         $decochee = $this->annonce();
+        // TCK-3191 — l'issue posée par la réclamation tranche la réponse reçue avant elle, comme celle de l'opérateur.
+        $recue = RadarConsent::factory()->create(['radar_outreach_id' => $this->message->id, 'proof' => 'provider_message']);
         $this->demanderLeCode()->assertStatus(202);
 
         $reponse = $this->confirmer([['id' => $retenue->id, 'title' => 'Bel appartement à Mermoz', 'price' => 400000]])->assertOk()
@@ -379,6 +381,7 @@ class RadarClaimTest extends TestCase
         $this->assertNotNull($preuve->confirmed_at);
         $this->assertNull($preuve->revoked_at);
         $this->assertSame(RadarOutreachOutcome::Consented, $this->message->fresh()->outcome);
+        $this->assertSame($compte->id, $recue->fresh()->settled_by_id);
 
         // L'annonce décochée n'est plus publiable par cet accord.
         $this->assertSame(RadarListingStage::Refused, $decochee->fresh()->stage);

@@ -8,6 +8,7 @@ use App\Models\Enums\RadarOutreachChannel;
 use App\Models\Enums\RadarOutreachOutcome;
 use App\Models\Enums\RadarVerificationStatus;
 use App\Models\RadarAdvertiser;
+use App\Models\RadarClaimReminder;
 use App\Models\RadarConsent;
 use App\Models\RadarListing;
 use App\Models\RadarOutreach;
@@ -24,8 +25,9 @@ use Illuminate\Support\Facades\DB;
  * - **Seul le numéro du Radar est lu** : un message adressé à un autre `phone_number_id` (celui des notifications, si
  *   les deux numéros partagent une application Meta) est ignoré, et rien n'est lu sans identifiant configuré.
  * - **Le rattachement** : le message que cite `context.id` (l'annonceur a répondu à ce message, ou touché un bouton du
- *   gabarit), à défaut le dernier envoyé par l'API à ce numéro ; puis, comme pour un dépôt, la dernière relance envoyée
- *   de sa chaîne. Un message manuel (`wa.me`) n'est jamais candidat : il est parti d'un autre téléphone.
+ *   gabarit) ou, si c'est une relance de réclamation, le message d'accord qu'elle relance ; à défaut le dernier envoyé
+ *   par l'API à ce numéro ; puis, comme pour un dépôt, la dernière relance envoyée de sa chaîne. Un message manuel
+ *   (`wa.me`), parti d'un autre téléphone, n'est candidat que s'il porte un accord et que rien d'autre ne l'est (TCK-3191).
  * - **Ignorés** : un numéro inconnu du Radar (aucune réponse n'est créée ; le corps de la requête, gardé chiffré au journal
  *   des webhooks le temps du traitement, y est effacé à sa clôture — `WebhookJournal::close()`), un annonceur qui a dit
  *   STOP, un identifiant déjà reçu (Meta rejoue ses webhooks : sous le verrou de l'annonceur, et l'index unique partiel en
@@ -217,7 +219,14 @@ final class RadarWhatsappInbox
             ->whereNotNull('sent_at');
 
         $outreach = $contextId === null ? null : $sent()->where('provider_message_id', $contextId)->first();
+        $outreach ??= $contextId === null ? null : RadarClaimReminder::query()
+            ->where('radar_advertiser_id', $advertiser->id)->where('provider_message_id', $contextId)
+            ->first()?->outreach;
         $outreach ??= $sent()->orderByDesc('sent_at')->orderByDesc('id')->first();
+        $outreach ??= RadarOutreach::query()
+            ->where('radar_advertiser_id', $advertiser->id)->whereNotNull('sent_at')
+            ->where('outcome', RadarOutreachOutcome::Consented->value)
+            ->orderByDesc('outcome_at')->orderByDesc('id')->first();
         // La réponse va au dernier message envoyé de sa chaîne : une relance porte les mêmes annonces et les mêmes clauses.
         while ($outreach !== null && ($next = RadarOutreach::query()->where('follow_up_of_id', $outreach->id)->whereNotNull('sent_at')->first()) !== null) {
             $outreach = $next;

@@ -983,6 +983,10 @@ return [
         'consent' => [
             'reply_required' => 'Aucune réponse n\'est déposée sur ce message : déposez les captures de l\'annonceur avant de confirmer l\'accord.',
             'reason_required' => 'Le verdict de l\'IA ne va pas dans le sens d\'un accord (:discordances) : écrivez le motif de la confirmation.',
+            // TCK-3191 (ADR-0143 amendé) — trancher une réponse reçue après l'issue.
+            'already_settled' => 'Cette réponse est déjà tranchée.',
+            'outcome_required' => 'Ce message n\'a pas encore d\'issue finale : posez-la pour trancher la réponse.',
+            'refusal_reason_required' => 'L\'IA a lu un refus dans cette réponse : tranchez-la en STOP, ou écrivez pourquoi elle reste sans suite.',
         ],
         'message' => [
             'generation_incomplete' => 'Le modèle n\'a pas rédigé la salutation et le résumé : écrivez-les vous-même.',

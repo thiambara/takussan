@@ -7,6 +7,7 @@ use App\Exceptions\ApiError;
 use App\Jobs\Radar\PurgeRadarAdvertiser;
 use App\Jobs\Radar\VerifyRadarConsentReply;
 use App\Models\AiCall;
+use App\Models\AiSuggestion;
 use App\Models\Enums\AiModelRole;
 use App\Models\Enums\PlatformProfileLevel;
 use App\Models\Enums\RadarConsentProof;
@@ -16,6 +17,7 @@ use App\Models\Enums\RadarOutreachOutcome;
 use App\Models\Enums\RadarVerificationStatus;
 use App\Models\IntegrationWebhookLog;
 use App\Models\RadarAdvertiser;
+use App\Models\RadarClaimReminder;
 use App\Models\RadarConsent;
 use App\Models\RadarListing;
 use App\Models\RadarOutreach;
@@ -333,6 +335,219 @@ class RadarWhatsappReplyTest extends TestCase
         $this->recevoir($this->corps([$this->texte('STOP', 'wamid.STOP-ANCIEN', null)]))->assertOk();
 
         $this->assertNotNull($this->annonceur->fresh()->do_not_contact_at);
+    }
+
+    // --- TCK-3191 (P255.02, ADR-0143 amendé) : une réponse reçue après l'accord ----------------------
+
+    /** Un accord confirmé hier sur ce message, une relance de réclamation envoyée depuis, et l'annonceur pris en charge. */
+    private function accordPuisRelance(RadarOutreach $message, string $relance = 'wamid.RECLAMATION-1'): void
+    {
+        $this->annonce->forceFill(['stage' => RadarListingStage::Consented])->save();
+        $message->forceFill(['outcome' => RadarOutreachOutcome::Consented, 'outcome_at' => now()->subDay(), 'outcome_by_id' => $this->operateur->id])->save();
+        RadarConsent::factory()->confirmed($this->operateur)->create(['radar_outreach_id' => $message->id, 'settled_at' => now()->subDay(), 'settled_by_id' => $this->operateur->id]);
+        RadarClaimReminder::query()->create([
+            'radar_advertiser_id' => $this->annonceur->id, 'radar_outreach_id' => $message->id, 'version' => 'reclamation.v1', 'locale' => 'fr',
+            'message' => 'Votre lien', 'channel' => RadarOutreachChannel::WhatsappCloud, 'provider_message_id' => $relance, 'provider_status' => 'sent',
+            'sent_at' => now()->subHour(), 'sent_by_id' => $this->operateur->id,
+        ]);
+        $this->prendre();
+    }
+
+    private function prendre(): void
+    {
+        $this->postJson("/api/admin/radar/advertisers/{$this->annonceur->id}/claim")->assertOk();
+    }
+
+    /** L'accord envoyé à la main : aucun message de cet annonceur n'est parti par l'API. */
+    private function accordManuel(): RadarOutreach
+    {
+        $this->message->forceFill(['channel' => RadarOutreachChannel::WhatsappManual, 'provider_message_id' => null, 'provider_status' => null])->save();
+
+        return $this->message;
+    }
+
+    /** La réponse « Non merci » à la relance : enregistrée, dans la file, et rien ne part. */
+    private function assertRetenue(): RadarConsent
+    {
+        $reponse = RadarConsent::query()->where('proof', RadarConsentProof::ProviderMessage->value)->sole();
+        $this->assertSame($this->message->id, $reponse->radar_outreach_id);
+        $this->assertSame([$this->annonceur->id], $this->file('replied'));
+        // Huit jours plus tard, l'écart entre deux relances est passé : seule la réponse retient l'envoi.
+        $this->travel(8)->days();
+        $this->prendre();
+        $relance = "/api/admin/radar/advertisers/{$this->annonceur->id}/claim-reminder";
+        $this->assertSame(['radar.claim_reminder.reply_pending'], $this->getJson($relance)->assertOk()->json('data.blocking'));
+        $this->postJson($relance)->assertStatus(409)->assertJsonPath('code', 'radar.claim_reminder.reply_pending');
+        $this->assertSame(1, RadarClaimReminder::query()->count());
+
+        return $reponse;
+    }
+
+    /** @return list<int> */
+    private function file(string $file): array
+    {
+        return array_column($this->getJson("/api/admin/radar/advertisers?filter[queue]={$file}")->assertOk()->json('data'), 'id');
+    }
+
+    private function trancher(RadarConsent $reponse, array $corps): TestResponse
+    {
+        return $this->postJson("/api/admin/radar/consents/{$reponse->id}/settle", $corps);
+    }
+
+    public function test_tck_3191_une_reponse_a_la_relance_retient_tout_envoi_et_lue_sans_suite_le_rouvre(): void
+    {
+        Bus::fake([VerifyRadarConsentReply::class]);
+        $this->accordPuisRelance($this->message);
+
+        $this->recevoir($this->corps([$this->texte('Merci, je regarde ce soir', contexte: 'wamid.RECLAMATION-1')]))->assertOk();
+
+        $reponse = $this->assertRetenue();
+        $this->postJson("/api/admin/radar/advertisers/{$this->annonceur->id}/outreaches", ['listing_ids' => [$this->annonce->id], 'locale' => 'fr'])
+            ->assertStatus(409)->assertJsonPath('code', 'radar.outreach.reply_pending');
+
+        $carte = $this->trancher($reponse, ['decision' => 'read'])->assertOk()->json('data');
+
+        $this->assertSame('consented', $carte['outcome']);
+        $rendue = collect($carte['consents'])->firstWhere('id', $reponse->id);
+        $this->assertSame([now()->toIso8601String(), $this->operateur->id], [$rendue['settled_at'], $rendue['settled_by']['id']]);
+        $reponse->refresh();
+        $this->assertNull($reponse->confirmed_at);
+        $this->assertSame([], $this->file('replied'));
+        $this->assertSame([$this->annonceur->id], $this->file('consented'));
+        $this->assertNull($this->annonceur->fresh()->do_not_contact_at);
+        $this->postJson("/api/admin/radar/advertisers/{$this->annonceur->id}/claim-reminder")->assertCreated();
+        $journal = Activity::query()->where('event', 'radar_consent_reply_settled')->sole();
+        $this->assertSame(['read', $reponse->id, $this->operateur->id], [$journal->properties['decision'], $journal->properties['consent_id'], $journal->causer_id]);
+        $this->assertStringNotContainsString('je regarde', (string) json_encode($journal->properties));
+
+        // Tranchée une fois.
+        $this->trancher($reponse, ['decision' => 'stop'])->assertStatus(409)->assertJsonPath('code', 'radar.consent.already_settled');
+    }
+
+    public function test_tck_3191_apres_un_accord_envoye_a_la_main_la_reponse_se_rattache_et_un_refus_clair_vaut_stop(): void
+    {
+        Bus::fake([VerifyRadarConsentReply::class, PurgeRadarAdvertiser::class]);
+        $this->accordPuisRelance($this->accordManuel());
+
+        $this->recevoir($this->corps([$this->texte('Non merci, retirez mes annonces', contexte: 'wamid.RECLAMATION-1')]))->assertOk();
+
+        $reponse = $this->assertRetenue();
+        $reponse->forceFill(['ai_verdict' => ['classification' => 'refusal'], 'verification_status' => 'done'])->save();
+        // Un refus clair se tranche en STOP : le lire « sans suite » contre ce verdict demande un motif écrit.
+        $this->trancher($reponse, ['decision' => 'read'])->assertStatus(422)->assertJsonPath('code', 'radar.consent.refusal_reason_required');
+        $this->assertNull($reponse->fresh()->settled_at);
+
+        $this->trancher($reponse, ['decision' => 'stop'])->assertOk();
+
+        $this->assertNotNull($this->annonceur->fresh()->do_not_contact_at);
+        $this->assertSame(RadarListingStage::DoNotContact, $this->annonce->fresh()->stage);
+        $this->assertSame(0, RadarConsent::query()->valid()->count());
+        $this->assertNotNull($reponse->fresh()->settled_at);
+        $this->assertSame([], $this->file('replied'));
+        Bus::assertDispatched(PurgeRadarAdvertiser::class, fn (PurgeRadarAdvertiser $job): bool => $job->advertiserId === $this->annonceur->id);
+        $journal = Activity::query()->where('event', 'radar_consent_reply_settled')->sole();
+        $this->assertSame(['stop', [$this->annonce->id]], [$journal->properties['decision'], $journal->properties['listing_ids']]);
+    }
+
+    /** Un motif écrit suffit : l'opérateur juge, le verdict n'ouvre ni ne ferme rien (ADR-0077 §3). */
+    public function test_tck_3191_un_refus_lu_sans_suite_garde_son_motif_au_journal(): void
+    {
+        Bus::fake([VerifyRadarConsentReply::class]);
+        $this->accordPuisRelance($this->message);
+        $this->recevoir($this->corps([$this->texte('Non merci, pas ce soir', contexte: null)]))->assertOk();
+        $reponse = RadarConsent::query()->where('provider_message_id', 'wamid.RECU-1')->sole();
+        $reponse->forceFill(['ai_verdict' => ['classification' => 'refusal'], 'verification_status' => 'done'])->save();
+
+        $this->trancher($reponse, ['decision' => 'read', 'reason' => 'Il parle du rendez-vous, pas de l’accord.'])->assertOk();
+
+        $this->assertNotNull($reponse->fresh()->settled_at);
+        $this->assertSame('Il parle du rendez-vous, pas de l’accord.', Activity::query()->where('event', 'radar_consent_reply_settled')->sole()->properties['reason']);
+    }
+
+    /** Sans contexte, un accord envoyé à la main reçoit la réponse quand rien n'est parti par l'API. */
+    public function test_tck_3191_sans_contexte_un_accord_manuel_recoit_la_reponse_mais_pas_un_message_manuel_sans_accord(): void
+    {
+        Bus::fake([VerifyRadarConsentReply::class]);
+        $manuel = $this->accordManuel();
+        $this->recevoir($this->corps([$this->texte('Bonjour', 'wamid.AVANT', null)]))->assertOk();
+        $this->assertSame(0, RadarConsent::query()->count());
+
+        $this->accordPuisRelance($manuel);
+        $this->recevoir($this->corps([$this->texte('Bonjour', 'wamid.APRES', null)]))->assertOk();
+
+        $this->assertSame($manuel->id, RadarConsent::query()->where('provider_message_id', 'wamid.APRES')->sole()->radar_outreach_id);
+    }
+
+    /** L'identifiant de la relance l'emporte sur le dernier message parti par l'API, même plus récent. */
+    public function test_tck_3191_une_reponse_a_la_relance_va_a_son_accord_et_non_au_dernier_envoi_par_l_api(): void
+    {
+        Bus::fake([VerifyRadarConsentReply::class]);
+        $accord = $this->accordManuel();
+        $this->accordPuisRelance($accord);
+        $this->envoyeParLApi('wamid.AUTRE-ANNONCE');
+
+        $this->recevoir($this->corps([$this->texte('Non merci', contexte: 'wamid.RECLAMATION-1')]))->assertOk();
+
+        $this->assertSame($accord->id, RadarConsent::query()->where('provider_message_id', 'wamid.RECU-1')->sole()->radar_outreach_id);
+    }
+
+    public function test_tck_3191_trancher_exige_la_prise_en_charge_un_message_clos_et_une_issue_connue(): void
+    {
+        Bus::fake([VerifyRadarConsentReply::class]);
+        $this->recevoir($this->corps([$this->texte('Une question', 'wamid.OUVERT')]))->assertOk();
+        $ouverte = RadarConsent::query()->sole();
+        $this->trancher($ouverte, ['decision' => 'read'])->assertStatus(409)->assertJsonPath('code', 'radar.advertiser.claim_required');
+        $this->prendre();
+        $this->trancher($ouverte, ['decision' => 'refused'])->assertUnprocessable()->assertJsonValidationErrors('decision');
+        // Un message encore ouvert se tranche par son issue : `recordOutcome()` reste le seul geste qui la pose.
+        $this->trancher($ouverte, ['decision' => 'read'])->assertStatus(409)->assertJsonPath('code', 'radar.consent.outcome_required');
+
+        // L'issue tranche les réponses déjà reçues ; une réponse arrivée après elle se juge sur elle-même.
+        $this->postJson("/api/admin/radar/outreaches/{$this->message->id}/outcome", ['outcome' => 'question'])->assertOk();
+        $this->assertSame([$this->operateur->id, true], [$ouverte->fresh()->settled_by_id, $ouverte->fresh()->settled_at !== null]);
+        $this->assertSame([], $this->file('replied'));
+        $this->recevoir($this->corps([$this->texte('Et le prix ?', 'wamid.ENCORE')]))->assertOk();
+        $this->assertSame([$this->annonceur->id], $this->file('replied'));
+
+        $this->agirEnOperateur(PlatformProfileLevel::Viewer);
+        $this->trancher($ouverte, ['decision' => 'read'])->assertForbidden();
+    }
+
+    /** La suggestion de l'IA se décide avec la réponse, même quand la vérification finit après l'opérateur. */
+    public function test_tck_3191_la_suggestion_de_l_ia_ne_reste_pas_en_attente_apres_lue_sans_suite(): void
+    {
+        $this->accordPuisRelance($this->message);
+        RadarConsentVerification::fake([$this->sortie(['classification' => 'question', 'reply_text' => 'Et après ?', 'transcript' => 'Annonceur : Et après ?'])]);
+        Bus::fake([VerifyRadarConsentReply::class]);
+        $this->recevoir($this->corps([$this->texte('Et après ?', contexte: 'wamid.RECLAMATION-1')]))->assertOk();
+        $reponse = RadarConsent::query()->where('provider_message_id', 'wamid.RECU-1')->sole();
+
+        $this->trancher($reponse, ['decision' => 'read'])->assertOk();
+        $this->lancer($reponse);
+
+        $this->assertSame(RadarVerificationStatus::Done, $reponse->fresh()->verification_status);
+        $this->assertSame(['rejected'], AiSuggestion::query()->pluck('decision')->map(fn ($d) => $d->value)->all());
+    }
+
+    /** La migration : ce que l'issue d'un message avait déjà vu est tranché avec elle ; ce qui est arrivé après ne l'est pas. */
+    public function test_tck_3191_la_migration_tranche_les_reponses_deja_couvertes_par_une_issue(): void
+    {
+        $migration = require database_path('migrations/2026_12_23_319100_add_settlement_to_radar_consents.php');
+        $migration->down();
+        $this->message->forceFill(['outcome' => RadarOutreachOutcome::Consented, 'outcome_at' => now(), 'outcome_by_id' => $this->operateur->id])->save();
+        $ouvert = $this->envoyeParLApi('wamid.OUVERT');
+        $reponse = fn (int $message, string $recue): int => DB::table('radar_consents')->insertGetId([
+            'radar_outreach_id' => $message, 'radar_advertiser_id' => $this->annonceur->id, 'proof' => 'provider_message', 'created_at' => $recue, 'updated_at' => $recue,
+        ]);
+        $avant = $reponse($this->message->id, '2026-10-30 09:00:00');
+        $apres = $reponse($this->message->id, '2026-10-30 11:00:00');
+        $sansIssue = $reponse($ouvert->id, '2026-10-30 09:00:00');
+
+        $migration->up();
+
+        $this->assertEquals([now(), $this->operateur->id], [RadarConsent::query()->find($avant)->settled_at, RadarConsent::query()->find($avant)->settled_by_id]);
+        $this->assertSame([null, null], [RadarConsent::query()->find($apres)->settled_at, RadarConsent::query()->find($sansIssue)->settled_at]);
+        $this->assertEqualsCanonicalizing([$apres, $sansIssue], $this->app->make(RadarFollowUps::class)->pendingReplies()->pluck('id')->all());
     }
 
     /** Exactement STOP, aux espaces, à la casse et à la ponctuation finale près ; tout autre texte reste une réponse à trancher. */

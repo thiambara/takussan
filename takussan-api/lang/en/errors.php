@@ -983,6 +983,10 @@ return [
         'consent' => [
             'reply_required' => 'No reply has been added to this message: add the advertiser\'s captures before confirming the consent.',
             'reason_required' => 'The AI verdict does not point to a consent (:discordances): write the reason for confirming it.',
+            // TCK-3191 (ADR-0143 amendé) — trancher une réponse reçue après l'issue.
+            'already_settled' => 'This reply has already been settled.',
+            'outcome_required' => 'This message has no final outcome yet: record its outcome to settle the reply.',
+            'refusal_reason_required' => 'The AI read this reply as a refusal: settle it as STOP, or write why it needs no follow-up.',
         ],
         'message' => [
             'generation_incomplete' => 'The model did not write the greeting and the summary: write them yourself.',

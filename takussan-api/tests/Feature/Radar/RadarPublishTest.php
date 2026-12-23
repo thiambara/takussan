@@ -501,6 +501,18 @@ class RadarPublishTest extends TestCase
         $this->getJson("/api/admin/radar/advertisers/{$this->annonceur->id}/published-message?locale=wo")->assertStatus(422);
     }
 
+    /** TCK-3191 (P255.02, ADR-0143 amendé) — une réponse non tranchée arrête tout envoi : ni texte ni lien `wa.me`. */
+    public function test_le_message_ne_se_compose_pas_tant_qu_une_reponse_n_est_pas_tranchee(): void
+    {
+        $this->publier([$this->annonceConsentie()->id])->assertCreated();
+        $reponse = RadarConsent::factory()->create(['radar_outreach_id' => $this->message->id, 'proof' => 'provider_message']);
+        $url = "/api/admin/radar/advertisers/{$this->annonceur->id}/published-message";
+
+        $this->getJson($url)->assertStatus(409)->assertJsonPath('code', 'radar.outreach.reply_pending');
+        $reponse->forceFill(['settled_at' => now()])->save();
+        $this->getJson($url)->assertOk();
+    }
+
     public function test_le_message_sans_bien_publie_rend_422(): void
     {
         $this->getJson("/api/admin/radar/advertisers/{$this->annonceur->id}/published-message")->assertStatus(422)

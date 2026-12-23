@@ -429,6 +429,7 @@ final class RadarClaims
 
             if ($outreach->outcome?->isFinal() !== true) {
                 $outreach->forceFill(['outcome' => RadarOutreachOutcome::Consented, 'outcome_at' => now(), 'outcome_by_id' => $user->id])->save();
+                $outreach->settleReplies($user);
             }
         }
 

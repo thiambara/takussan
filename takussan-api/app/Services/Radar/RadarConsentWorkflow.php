@@ -8,6 +8,7 @@ use App\Jobs\Radar\VerifyRadarConsentReply;
 use App\Models\Enums\RadarConsentProof;
 use App\Models\Enums\RadarListingStage;
 use App\Models\Enums\RadarOutreachOutcome;
+use App\Models\Enums\RadarReplyDecision;
 use App\Models\Enums\RadarVerificationStatus;
 use App\Models\RadarAdvertiser;
 use App\Models\RadarConsent;
@@ -170,6 +171,7 @@ final class RadarConsentWorkflow
         };
 
         $locked->forceFill(['outcome' => $outcome, 'outcome_at' => now(), 'outcome_by_id' => $by->id])->save();
+        $locked->settleReplies($by);
         $suggestion = $reply === null ? null : $this->verification->decide($reply, $outcome, $by);
 
         activity('Admin')
@@ -190,6 +192,75 @@ final class RadarConsentWorkflow
             ->log('Issue d\'un message d\'accord du Radar posée');
 
         return $locked->refresh();
+    }
+
+    /**
+     * TCK-3191 (ADR-0143 amendé le 2026-12-23) — trancher une réponse reçue APRÈS l'issue finale de son message, qui ne
+     * bouge plus : « Lue, sans suite » rouvre les envois, « STOP » révoque l'annonceur ({@see AdvertiserRevocation::apply()}).
+     * Un refus clair vaut STOP : lire « sans suite » une réponse que l'IA a classée en refus exige un motif écrit,
+     * journalisé. Un message encore ouvert se tranche par son issue ({@see self::recordOutcome()}).
+     *
+     * Mêmes verrous que l'issue : annonces (STOP seulement) → annonceur → message → réponse.
+     */
+    public function settleReply(RadarConsent $reply, RadarReplyDecision $decision, ?string $reason, User $by): RadarOutreach
+    {
+        $reason = self::written($reason);
+
+        for ($attempt = 1; $attempt <= self::STOP_ATTEMPTS; $attempt++) {
+            $settled = DB::transaction(fn (): ?RadarOutreach => $this->settleOnce($reply, $decision, $reason, $by));
+            if ($settled !== null) {
+                return $settled;
+            }
+        }
+
+        abort_code(409, 'radar.advertiser.busy');
+    }
+
+    /** @return RadarOutreach|null null : les annonces de l'annonceur ont changé pendant la lecture, rien n'a été écrit (STOP seulement) */
+    private function settleOnce(RadarConsent $reply, RadarReplyDecision $decision, ?string $reason, User $by): ?RadarOutreach
+    {
+        $stop = $decision === RadarReplyDecision::Stop;
+        $listings = $stop
+            ? RadarListing::query()->where('radar_advertiser_id', $reply->radar_advertiser_id)->orderBy('id')->lockForUpdate()->get()
+            : new Collection;
+
+        $advertiser = RadarAdvertiser::query()->whereKey($reply->radar_advertiser_id)->lockForUpdate()->firstOrFail();
+        if ($stop && $this->revocation->listingIds($advertiser) !== $listings->pluck('id')->map(fn ($id) => (int) $id)->sort()->values()->all()) {
+            return null;
+        }
+        $this->claim->assertHeld($advertiser, $by);
+        abort_code_if($advertiser->do_not_contact_at !== null, 422, 'radar.advertiser.do_not_contact');
+
+        $outreach = RadarOutreach::query()->whereKey($reply->radar_outreach_id)->lockForUpdate()->firstOrFail();
+        $locked = RadarConsent::query()->whereKey($reply->getKey())->lockForUpdate()->firstOrFail();
+        abort_code_if($locked->confirmed_at !== null || $locked->settled_at !== null, 409, 'radar.consent.already_settled');
+        abort_code_unless($outreach->outcome?->isFinal() === true, 409, 'radar.consent.outcome_required');
+        $refusal = in_array($locked->ai_verdict['classification'] ?? null, ['refusal', 'stop'], true);
+        abort_code_if(! $stop && $refusal && $reason === null, 422, 'radar.consent.refusal_reason_required');
+
+        $locked->forceFill(['settled_at' => now(), 'settled_by_id' => $by->id])->save();
+        $revoked = [];
+        $retired = [];
+        $closed = $stop ? $this->stop($advertiser, $listings, $revoked, $retired) : [];
+        $suggestion = $this->verification->decide($locked, $stop ? RadarOutreachOutcome::Stop : RadarOutreachOutcome::NoAnswer, $by);
+
+        activity('Admin')
+            ->causedBy($by)
+            ->performedOn($outreach)
+            ->withProperties(array_filter([
+                'outreach_id' => $outreach->id,
+                'consent_id' => $locked->id,
+                'decision' => $decision->value,
+                'listing_ids' => $closed,
+                'revoked_consent_ids' => $revoked,
+                'property_ids' => $retired,
+                'reason' => $reason,
+                'suggestion_decision' => $suggestion?->decision->value,
+            ], fn (mixed $value) => $value !== null && $value !== []))
+            ->event('radar_consent_reply_settled')
+            ->log('Réponse reçue après l\'issue d\'un message d\'accord du Radar tranchée');
+
+        return $outreach->refresh();
     }
 
     /**
