@@ -33,7 +33,7 @@ passaient toutes les deux la lecture.
 
 ## Décision du porteur (déléguée)
 
-> (plafond) l'incrément du compteur de téléchargements d'un lien est conditionnel et atomique, et rend `share_link.download_limit` dès que le plafond est atteint
+> (plafond) l'incrément du compteur de téléchargements d'un lien est conditionnel et atomique, et rend `share_link.download_limit` dès que le plafond est atteint ; reste : V3, qui partage une pièce d'état des lieux ; et V7, offrir la publication d'un document de bien ou en retirer la lecture
 
 ## Contrat de données
 
