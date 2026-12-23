@@ -8203,7 +8203,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Envoyer un message fait sauter celui que l'autre vient d'écrire : la relecture repart après le mien, et le fil est quand même marqué lu
 - Réf : P252.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3104
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/messages/ChatView.tsx:196-204`, `takussan-web/src/lib/queries/conversations.ts:236-311,356-380,733-763`
 - Constat :
@@ -8215,6 +8215,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lu, puis mesuré.
 - Piste : tenir l'ancre à part du cache. Elle n'avance que par une lecture du serveur (première page ou `after_id`), jamais par la réponse d'un envoi ; `mergeNewMessages` dédoublonne déjà par `id`. Garde : un test où un message d'autrui arrive entre le dernier relevé et l'envoi, qui exige les deux à l'écran dans l'ordre au relevé suivant.
 - Mesure (2026-12-23, db8a6f4d6, mesureur) : relu `ChatView.tsx:196-204` (ancre = plus grand identifiant du cache) et `conversations.ts` (`useSendMessage`, `useSendVoiceNote`, `useSendAttachment` fusionnent la réponse dans ce cache), inchangés ; test temporaire sur `ChatView`, vrais hooks de requête et API doublée (retiré, charge 3,08 / 3,93 / 3,49 sur 8 cœurs), sans temps réel, cache à 100, 101 d'autrui écrit au serveur, envoi de 102 → `after_id=100`, `POST`, `after_id=102` ensuite, deux `PUT …/read` ; 101 absent à 8 s, présent à 17 s si la coche est attendue, toujours absent à 17 s avec `read_by_recipient` nul → le constat tient ; la fenêtre sous temps réel reste déduite. Classement : A1, le contrat est écrit (`useNewMessagesPolling` et `useFilEnDirect` : les messages neufs sont fusionnés, « un message apparaît à sa place ») ; seule l'ancre du relevé quitte le cache, celle de « lu » et de la coche ne change pas.
+- Mesure (2026-12-23, 3c21af78b, implementeur) : test neuf sur `ChatView`, vraies requêtes et réseau simulé, avant correctif : 101 d'autrui écrit juste avant mon 102 n'est jamais affiché après le relevé suivant, ni dans un fil à un message, ni dans un fil vide (2 rouges) → l'ancre du relevé ignore mes envois jusqu'à ce qu'une lecture les rende (`ancreDuReleve`) ; 100, 101, 102 à l'écran dans l'ordre ; ablations : ancre rendue au plus grand identifiant du cache 2 rouges, ancre d'un fil vide 1. Les notes vocales et les pièces jointes passent par le même `mergeNewMessages`, sans test à elles.
 
 ### L'agent suspendu, administrateur d'un groupe de bail, y nomme encore des administrateurs et en retire le bailleur
 - Réf : P252.02
