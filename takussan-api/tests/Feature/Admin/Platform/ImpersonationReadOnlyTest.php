@@ -3,7 +3,9 @@
 namespace Tests\Feature\Admin\Platform;
 
 use App\Http\Middleware\EnforceImpersonationReadOnly;
+use App\Models\Activity;
 use App\Models\Agency;
+use App\Models\Customer;
 use App\Models\DataExport;
 use App\Models\Document;
 use App\Models\Enums\KycDossierStatus;
@@ -170,6 +172,34 @@ class ImpersonationReadOnlyTest extends TestCase
                 ->assertForbidden()
                 ->assertJsonPath('code', 'impersonation.read_only');
         }
+    }
+
+    /**
+     * TCK-3170 (P264.02, ADR-0055 §3) — le fichier gardé d'un export (ADR-0115) est un téléchargement
+     * d'export comme un autre : refusé sous la session, servi à son auteur. La liste reste lisible.
+     */
+    public function test_un_export_garde_ne_se_retelecharge_pas_sous_impersonation(): void
+    {
+        $agence = Agency::factory()->create();
+        $cible = User::factory()->create(['agency_id' => $agence->id]);
+        $this->materializeRoleProfile($cible, 'agency_admin', $agence);
+        Customer::factory()->create(['agency_id' => $agence->id, 'first_name' => 'Awa-Exportée']);
+
+        $propre = $cible->createToken('mobile')->plainTextToken;
+        $this->avecLeJeton($propre)->get('/api/export/customers?format=csv')->assertOk()->streamedContent();
+        $id = (int) $this->avecLeJeton($propre)->getJson('/api/me/exports')->assertOk()->json('data.0.id');
+        $chemin = "/api/me/exports/{$id}/download";
+        ['jeton' => $jeton] = $this->ouvrirUneSession(cible: $cible);
+
+        $this->avecLeJeton($jeton)->getJson('/api/me/exports')->assertOk()->assertJsonPath('data.0.id', $id);
+        $this->avecLeJeton($jeton)->getJson($chemin)
+            ->assertForbidden()
+            ->assertJsonPath('code', 'impersonation.read_only');
+        $this->assertSame(0, Activity::query()->where('event', 'data_export_redownloaded')->count());
+
+        // Témoin : l'auteur, avec SON jeton, reçoit le fichier — le refus est celui de la session.
+        $fichier = $this->avecLeJeton($propre)->get($chemin)->assertOk()->streamedContent();
+        $this->assertStringContainsString('Awa-Exportée', $fichier);
     }
 
     /**

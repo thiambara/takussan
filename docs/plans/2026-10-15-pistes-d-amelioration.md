@@ -4458,7 +4458,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Sous impersonation, un export refusé se retélécharge quand même depuis « Mes derniers exports »
 - Réf : P264.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3170
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Middleware/EnforceImpersonationReadOnly.php:46-68`, `takussan-api/app/Http/Controllers/Api/Me/MeExportsController.php:102-150`
 - Constat :
@@ -4469,6 +4469,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lu, puis mesuré.
 - Piste : ajouter `api/me/exports/*` à `REFUSED_READS` (la liste `api/me/exports` peut rester lisible). Test : 403 `impersonation.read_only` sous session, 200 pour l'auteur.
 - Mesure (2026-12-23, 8ed7cc35a, mesureur) : relu `REFUSED_READS` (`api/export/*`, `api/me/data-exports*`, `api/data-exports/*`, rien pour `api/me/exports/*`) et `MeExportsController::download` ; test temporaire (retiré, base de test, charge 2,4 sur 8 cœurs), admin d'agence qui a exporté ses clients, puis session ouverte sur lui : `GET /api/export/customers` → 403, `GET /api/me/exports` → 200, `GET /api/me/exports/{id}/download` → 200 avec le prénom et le téléphone du client ; `data_export_redownloaded` journalisé avec `impersonator_id` → le constat tient. Classement : A1, ADR-0055 § 3 refuse déjà « les téléchargements d'export » sous impersonation ; correctif : ajouter `api/me/exports/*` à `REFUSED_READS`, la liste `api/me/exports` et l'auteur sous son propre jeton restant servis.
+- Mesure (2026-12-23, d4a344fe2, implementeur) : test neuf dans `ImpersonationReadOnlyTest`, admin d'agence qui a exporté ses clients puis session ouverte sur lui : avant correctif, `GET /api/me/exports/{id}/download` → 200 au lieu de 403 → `api/me/exports/*` ajouté à `REFUSED_READS` : 403 `impersonation.read_only`, aucun `data_export_redownloaded` journalisé, la liste `GET /api/me/exports` rend toujours 200, l'auteur sous son propre jeton reçoit le fichier (200) ; ablation : la ligne retirée, le même test rougit (200 au lieu de 403).
 
 ### Ouvrir la page d'un document protégé compte comme un mot de passe faux : à la cinquième ouverture, le bon mot de passe est refusé
 - Réf : P264.03
@@ -4518,7 +4519,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Petites améliorations : `HEAD`, compteurs sans lecteur, déconnexion par une adresse
 - Réf : P264.06
-- Statut : validé — (1) une requête `HEAD` sur le téléchargement d'un lien de partage ne prend pas de place, et une requête `HEAD` sur un export ne prépare ni ne garde aucun fichier ; les mêmes contrôles d'accès et les mêmes codes de réponse qu'en `GET` ; test : `HEAD` puis `GET` sur un lien à une place → 200, `HEAD` sur un export → aucun fichier de plus ; (2) `docs/models-spec.md` : `document_share_links.last_accessed_at` est la date du dernier téléchargement, pas de la dernière consultation ; reste : montrer ou retirer les compteurs du lien de paiement, et la déconnexion par une adresse (V2)
+- Statut : retenu · à valider — chemin fermé : `docs/models-spec.md`, que le point (2) de la validation demande de corriger ; le point (1), `HEAD`, est livrable dès que le point (2) sort de la précision ou est écrit en session
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Http/Controllers/Api/DocumentShareLinkController.php:94-112`, `takussan-api/app/Http/Controllers/Api/ExportController.php:39-79`, `takussan-api/app/Services/Payments/LeasePaymentLinkService.php:119-126`, `takussan-api/app/Services/Model/DocumentShareLinkService.php:75-85`, `takussan-web/src/app/api/auth/session-expired/route.ts`
 - Constat :
@@ -4530,6 +4531,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : ne pas compter sur `HEAD` (`$request->isMethod('HEAD')`) ; montrer « Ouvert le … » à l'agence sur le lien de paiement, ou retirer les deux colonnes ; corriger la spec ; relire la session avant d'effacer le cookie. Tests : `HEAD` puis `GET` sur un lien à une place → 200.
 - Mesure (2026-12-23, 8ed7cc35a, mesureur) : test temporaire (retiré, base de test, charge 2,4 sur 8 cœurs) : lien à une place, `HEAD …/download` → 200 puis `GET` → 410 `share_link.download_limit` ; `HEAD /api/export/customers` → 200 et un fichier d'export gardé de plus ; `last_accessed_at` d'un lien de partage reste nul après une lecture ; `grep` sous `takussan-api/app` et `takussan-web/src` : `access_count` et `last_accessed_at` de `lease_payment_links` sont écrits par `LeasePaymentLinkService::touch`, sans lecteur ; gestionnaire `session-expired` appelé en test temporaire avec un jeton présent et un en-tête `cross-site` → 307 vers la connexion, `auth_token` et `active_profile_id` effacés, aucun appel à l'API → les quatre points tiennent. Non mesuré : le lien posé sur un autre site, au navigateur (angle 277). Classement : V7, la piste laisse le choix entre montrer ces compteurs et retirer les colonnes (V4), et relire la session avant d'effacer le cookie touche la session (V2) ; `HEAD` et la spec (A6) seraient autonomes, mais l'entrée ne se scinde pas ici.
 - Mesure (2026-12-23, d4a344fe2, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; les points 1 et 2 seulement, que le mesureur dit autonomes si l'entrée se scinde ; les compteurs et la déconnexion restent au porteur ; statut précédent : « retenu · à valider — V7 : montrer ou retirer les compteurs du lien de paiement ; V2 pour la déconnexion par une adresse ».
+- Mesure (2026-12-23, 0f0b51fef, implementeur) : test temporaire (retiré, base de test, charge 1,75 sur 8 cœurs) : lien à une place, lecture → 200 et `last_accessed_at` nul, `HEAD …/download` → 200, compteur à 1 et `last_accessed_at` posé, puis `GET` → 410 `share_link.download_limit` ; `HEAD /api/export/customers` → 200, un fichier gardé et une ligne `data_exported` au journal ; `docs/models-spec.md:2690` dit toujours « Dernière consultation » → les points (1) et (2) tiennent. Non implémenté : le point (2) s'écrit dans `docs/models-spec.md`, chemin fermé à l'implémenteur, et `check-pistes` compare le reste d'une entrée `fait` à celui de la précision, mot pour mot, si bien que la ligne de spec ne peut pas passer en reste (même cas que P207.01). Classement : chemin fermé, différent du critère V7 accordé. Pour débloquer : corriger la ligne 2690 en session, puis revalider le point (1) seul, avec le même reste ; dire aussi si un `HEAD` sur un export écrit encore `data_exported` au journal, la précision ne parle que du fichier.
 
 ---
 
