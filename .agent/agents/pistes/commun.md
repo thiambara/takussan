@@ -147,7 +147,11 @@ Pour que les autres te lisent de même, ton titre et ton corps de PR citent ce q
 
 1. **Commits** :
    - en français, préfixés du type conventionnel (`docs(pistes): …`, `fix(api): … (TCK-NNN)`) ;
-   - chaque message finit par la ligne `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` ;
+   - chaque message finit par une ligne `Co-Authored-By: Claude <modèle> <noreply@anthropic.com>`, où
+     `<modèle>` est le nom et la version du modèle qui te fait tourner **à ce passage**. Claude Code te
+     donne cette ligne au lancement (« End git commit messages with: … ») : recopie-la telle quelle. À
+     défaut, prends le nom du modèle dans ta description d'environnement. Ne la recopie jamais d'un
+     ancien commit ni d'un document : le modèle change sans que ce fichier bouge ;
    - jamais `--no-verify` ;
    - l'arbre est **propre** à la fin : rien de non commité, aucun fichier de mesure oublié. Un
      test écrit pour mesurer, et non pour garder, se retire avant la fin.
