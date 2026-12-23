@@ -27,6 +27,8 @@ vi.mock('@/lib/queries/property-calendar', () => ({
   useSyncCalendarFeed: () => mutation,
   useDeleteCalendarFeed: () => mutation,
   useGenerateIcalLink: () => mutation,
+  useCutIcalLink: () => mutation,
+  useIcalLink: () => ({ data: { data: { active: false } }, isError: false }),
 }));
 vi.mock('@/components/ui/date-picker', () => ({
   DatePicker: ({

@@ -8,8 +8,8 @@ import { PropertyDetailTabs } from '../PropertyDetailTabs';
 import type { PropertyDetail } from '@/types/property';
 
 /**
- * TCK-596 §3B (ADR-0041) — le calendrier d'hôte : les trois sources, le blocage d'une plage, les
- * flux importés et le lien d'export. Les données viennent des hooks, simulés : c'est l'écran qu'on
+ * TCK-596 §3B (ADR-0041) — le calendrier d'hôte : les trois sources, le blocage d'une plage et les
+ * flux importés. Les données viennent des hooks, simulés : c'est l'écran qu'on
  * éprouve, l'API a ses propres tests.
  */
 const etat = vi.hoisted(() => ({
@@ -18,7 +18,6 @@ const etat = vi.hoisted(() => ({
   createFeed: vi.fn(),
   syncFeed: vi.fn(),
   deleteFeed: vi.fn(),
-  generate: vi.fn(),
   blocks: [] as unknown[],
   feeds: [] as unknown[],
 }));
@@ -37,7 +36,10 @@ vi.mock('@/lib/queries/property-calendar', () => ({
   useCreateCalendarFeed: () => mutation(etat.createFeed),
   useSyncCalendarFeed: () => mutation(etat.syncFeed),
   useDeleteCalendarFeed: () => mutation(etat.deleteFeed),
-  useGenerateIcalLink: () => mutation(etat.generate),
+  // TCK-3291 — le lien d'export a son test, par le réseau : `PropertyCalendarPanel.lien-d-export.test.tsx`.
+  useGenerateIcalLink: () => mutation(vi.fn()),
+  useCutIcalLink: () => mutation(vi.fn()),
+  useIcalLink: () => ({ data: { data: { active: false } }, isError: false }),
 }));
 vi.mock('@/components/ui/date-picker', () => ({
   DatePicker: ({ value, onValueChange, placeholder }: { value?: string; onValueChange: (v: string) => void; placeholder?: string }) => (
@@ -83,7 +85,6 @@ describe('PropertyCalendarPanel (TCK-596 §3B)', () => {
     etat.createBlock.mockResolvedValue({ data: {} });
     etat.deleteBlock.mockResolvedValue(undefined);
     etat.syncFeed.mockResolvedValue({ data: {} });
-    etat.generate.mockResolvedValue({ data: { url: 'https://api.takussan.com/ical/abc.ics' } });
   });
 
   it('liste les blocages : le manuel se débloque, l’importé non, et son conflit se voit', () => {
@@ -136,20 +137,6 @@ describe('PropertyCalendarPanel (TCK-596 §3B)', () => {
     const flux = within(screen.getByTestId('calendar-feeds')).getAllByRole('listitem')[0];
     expect(flux).toHaveTextContent('première synchronisation en cours');
     expect(flux).not.toHaveTextContent('synchronisé');
-  });
-
-  it('génère le lien d’export, le montre une fois et le copie', async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.assign(navigator, { clipboard: { writeText } });
-    monter();
-    const bloc = screen.getByTestId('calendar-export');
-
-    fireEvent.click(within(bloc).getByRole('button', { name: 'Générer un nouveau lien' }));
-    expect(await within(bloc).findByLabelText("Lien d'export iCal")).toHaveValue('https://api.takussan.com/ical/abc.ics');
-    fireEvent.click(within(bloc).getByRole('button', { name: 'Copier' }));
-
-    await waitFor(() => expect(writeText).toHaveBeenCalledWith('https://api.takussan.com/ical/abc.ics'));
-    expect(await within(bloc).findByRole('button', { name: 'Copié' })).toBeInTheDocument();
   });
 });
 
