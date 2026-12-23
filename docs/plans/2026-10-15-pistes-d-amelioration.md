@@ -328,7 +328,7 @@ voie d'écriture (angle 13, puis 47).
 | 249 | Valeurs de choix acceptées par une FormRequest ou une constante (`Rule::in`, `in:`, `ALLOWED_*`) et offertes par un sélecteur du front, rangées dans une colonne ou un `metadata` sans qu'aucun lecteur n'en tire d'effet (`invitations.role` `agent_senior`/`agent_manager`, et leurs pareils sous `app/Http/Requests`, `app/Services` et `takussan-web/src/components`) : choix montré à l'écran, sans conséquence — né de P234.01 | fait |
 | 250 | Relations `HasOne` et lectures `->first()` sans ordre sur une table où plusieurs lignes par parent sont possibles, unicité retirée ou jamais posée (`User::serviceProviderProfile` depuis la migration `2026_05_10_170000`, `ServiceProviderProfile::query()->where('user_id')->first()` de `Me\ServiceProviderAgenciesController`, et leurs pareils sous `app/Models/Concerns` et `app/Http/Controllers`) : seconde ligne invisible, ou ligne prise au hasard — né de P234.02 | fait |
 | 251 | Gardes d'existence et dédoublonnages écrits sur l'e-mail seul (`where email`, `lookup*ForEmail`, `assertNoActive*`, `firstOrCreate(['email' => …])`) hors des invitations — fiches client, garants, contacts, rattachement de compte — face aux comptes et fiches créés par numéro depuis TCK-589 (`PHONE_LOGIN_ENABLED`) : doublon créé, ou contrainte heurtée en 500 — né de P234.02 et P234.03 | fait |
-| 252 | Fil de messagerie et temps réel (`takussan-api/app/Services/Messaging`, `takussan-web/src/components/messages`, ADR-0128 à ADR-0130) : canaux Reverb, droits de lecture, engagements et compteurs de non-lus face à un participant retiré, suspendu ou reconnecté après une coupure | à faire |
+| 252 | Fil de messagerie et temps réel (`takussan-api/app/Services/Messaging`, `takussan-web/src/components/messages`, ADR-0128 à ADR-0130) : canaux Reverb, droits de lecture, engagements et compteurs de non-lus face à un participant retiré, suspendu ou reconnecté après une coupure | fait |
 | 253 | Pont WhatsApp et SMS et liens d'action (`takussan-api/app/Services/Pont`, ADR-0132) : signature et expiration des liens, rejeu d'un même geste, message entrant rattaché au mauvais fil, échec d'envoi que l'écran ne dit pas | à faire |
 | 254 | Console `/super-admin` refondue (`takussan-web/src/components/admin/super`, `takussan-api/app/Services/Admin`, ADR-0142 et ADR-0144) : gestes montrés à un niveau que l'API refuse, routes de la console atteignables hors d'elle, impersonation en lecture seule et ses écritures | à faire |
 | 255 | Collecte et réclamations du radar (`takussan-api/app/Services/Radar`, `takussan-api/app/Jobs/Radar`, ADR-0143) : reprise d'un job interrompu, doublons d'annonces, rétention des données collectées, relances envoyées deux fois ou après un refus | à faire |
@@ -338,6 +338,7 @@ voie d'écriture (angle 13, puis 47).
 | 259 | Espace au téléphone de `/app` : clavier, feuilles du bas, barres qui s'effacent et profils d'espace (ADR-0133 à ADR-0136, `takussan-web/src/components/layout`) : pages ou formulaires hors du patron, champ masqué, focus perdu, action inatteignable à 360 px | à faire |
 | 260 | Coffre de documents (`takussan-api/app/Services/Documents`, `takussan-web/src/components/documents/coffre`) : droits après la fin d'un bail ou le retrait d'un membre, liens de téléchargement encore valides, fichier orphelin après une suppression | à faire |
 | 261 | Copilote du fil et services d'IA (`takussan-api/app/Services/Ai`, ADR-0131) : données personnelles envoyées au fournisseur, consigne injectée par un message entrant, quota et panne du fournisseur, proposition fondée sur un objet que le lecteur ne peut pas voir | à faire |
+| 262 | Écran resté ouvert quand le droit tombe : relectures périodiques, signaux et retours de focus qui rendent 403 ou 404 alors que React Query garde la dernière réponse (fiches de `/app`, listes, coffre de documents, sous `takussan-web/src/lib/queries` et `takussan-web/src/hooks/useApiQuery.ts`), hors du fil de messagerie : contenu encore affiché, geste offert puis refusé, aucun avis — né de P252.06 | à faire |
 
 
 ---
@@ -8195,3 +8196,110 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Mesure (2026-10-25, db3e25230, mesureur) : relu `AgencyProvisioningService::provision` (l. 26-73 : refus 409 sur l'e-mail seul, puis `User::create` sans numéro) et `StoreAgencyOnboardingRequest` (`admin.*` : prénom, nom, `email` requis, langue ; aucun numéro du gérant) ; test temporaire (retiré), compte existant à `email` nul et `+221771112233` vérifié, puis `POST /api/admin/agencies` en super-admin avec `admin.phone` = ce numéro → 201, un compte de plus, `phone` du nouvel administrateur nul : le numéro est ignoré et le second compte naît sans que rien ne le voie → constat confirmé par la mesure (il n'était que lu). Classement : V7, le correctif ajoute un champ au formulaire et choisit entre rattacher et refuser en 409.
 - Mesure (2026-10-25, b9c58e007, humain) : validation du porteur en bloc (2026-10-25), second tour, sur les recommandations (a) de la session ; statut précédent : « retenu · à valider — V7 : demander le numéro du gérant est un champ neuf du formulaire de la console ».
 - Mesure (2026-10-25, 00868678d, implementeur) : `NumeroDuGerantALaCreationTest` (neuf), rouge avant correctif (201 au lieu de 409, 201 au lieu de 422) → `StoreAgencyOnboardingRequest` accepte `admin.phone` (normalisé, `TelephoneJoignable`), `AgencyProvisioningService` refuse en 409 `agency.admin_phone_taken` le numéro vérifié d'un compte existant (comme l'e-mail ; le numéro n'est pas écrit sur le compte neuf) ; numéro non vérifié ou absent → 201. Console : champ facultatif et message du conflit de numéro (`AgencyOnboardingDialog.numero-du-gerant.test.tsx`). Ablations : garde du service retirée → 1 rouge, règle retirée → 2 rouges ; front : numéro non envoyé → 1 rouge, message du conflit retiré → 1 rouge.
+
+## Angle 252 — Fil de messagerie et temps réel, face à un participant retiré, suspendu ou reconnecté
+
+*Exploré le 2026-12-23 sur `pre-dev` ee9f845e2, par l'explorateur, sans sous-agent. Lus par l'explorateur : `app/Support/TempsReel`, `routes/channels.php`, `ConversationAccess`, `NonLus`, `FileDuFil`, `EquipeDuFil`, `FaitsDesMessages`, `ConversationWriter`, `GroupConversationService`, `ConversationPolicy`, `NotifyNewMessageJob`, les contrôleurs de conversation, de participants, de pilotage et d'engagements, `CommitmentPolicy`, `SignalDesEngagements`, et côté front `src/lib/temps-reel`, `conversations.ts`, `useFilEnDirect` et les parties de `ChatView` qui relisent et envoient. Mesuré par trois tests temporaires, retirés : un d'API (`MaintenanceActors`, groupe rattaché au bail), un sur les hooks du front, un sur `ChatView` avec le faux Echo du dépôt ; charge 2,27 à 3,53 sur 8 cœurs. Rien trouvé à redire à l'autorisation des canaux (registre fermé, `ConversationAccess::allows`, refus sous impersonation), au signal sans donnée, ni aux droits sur les engagements (chaque geste passe par `allowsWriting`, la liste par `participatingQuery`). L'abonnement gardé après une perte de droit et l'engagement `open` d'un porteur parti sont des choix écrits (ADR-0129 § 1, ADR-0130) : non repris. Limites : aucun essai contre un vrai Reverb, aucune mesure de deux requêtes simultanées. Le pont WhatsApp et SMS (angle 253) et le copilote (angle 261) ne sont pas couverts.*
+
+### Envoyer un message fait sauter celui que l'autre vient d'écrire : la relecture repart après le mien, et le fil est quand même marqué lu
+- Réf : P252.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/messages/ChatView.tsx:196-204`, `takussan-web/src/lib/queries/conversations.ts:236-311,356-380,733-763`
+- Constat :
+  - L'ancre de la relecture (`after_id`) est le plus grand identifiant du cache (lu, `ChatView.tsx:196-201`). Un envoi réussi fusionne aussitôt mon message dans ce cache (lu, `useSendMessage`, `useSendVoiceNote` et `useSendAttachment`, par `mergeNewMessages`). Si un message 101 est arrivé au serveur depuis le dernier relevé, mon message 102 porte l'ancre à 102, et 101 n'est plus jamais demandé par `after_id`.
+  - mesuré (test temporaire sur les hooks) : cache à 100, 101 écrit au serveur, envoi de 102 → requêtes `after_id=100`, `POST`, puis `after_id=102` trois fois ; affichés après 7,5 s : 100 et 102. Deux `PUT …/read` sont partis, dont un après l'envoi.
+  - mesuré (test temporaire sur `ChatView`, sans temps réel) : 101 absent 8 s après l'envoi, présent à 17 s. C'est la relecture de la coche « Lu » qui le rattrape (15 s, ou 60 s sous un canal tenu : lu, `ChatView.tsx:213-227`).
+  - Ce rattrapage n'existe que si mon message attend une coche. mesuré : avec `read_by_recipient` à `null`, 101 est toujours absent à 17 s. C'est la valeur que l'API rend pour une note d'équipe dans une directe dont l'autre ne lit pas les notes (lu, `FaitsDesMessages::luParLeDestinataire`). Il faut alors un retour de focus, un rechargement, ou un `event` ou une carte neufs.
+  - Sous temps réel, la fenêtre se réduit au délai entre le signal `message.created` et la fin de sa relecture (déduit, à vérifier). En mode dégradé, c'est l'intervalle de 3 s.
+  - Établi comment : lu, puis mesuré.
+- Piste : tenir l'ancre à part du cache. Elle n'avance que par une lecture du serveur (première page ou `after_id`), jamais par la réponse d'un envoi ; `mergeNewMessages` dédoublonne déjà par `id`. Garde : un test où un message d'autrui arrive entre le dernier relevé et l'envoi, qui exige les deux à l'écran dans l'ordre au relevé suivant.
+
+### L'agent suspendu, administrateur d'un groupe de bail, y nomme encore des administrateurs et en retire le bailleur
+- Réf : P252.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Policies/ConversationPolicy.php:72-96,120-131`, `takussan-api/app/Http/Requests/Api/UpdateConversationParticipantRequest.php:29-32`, `takussan-api/app/Http/Controllers/Api/ConversationParticipantController.php`
+- Constat :
+  - P191.03 (TCK-2023) a fait passer `addParticipant` par `ConversationAccess::allows`. `promote`, `rename` et la branche « retirer un autre » de `removeParticipant` ne jugent toujours que `isActiveAdmin` : rôle `admin` et `left_at` nul (lu). Un membre suspendu n'est pas retiré du fil (lu, docblock de `ConversationAccess`, P191.01), il garde donc ce rôle.
+  - mesuré (test temporaire), agent suspendu par `TeamMemberSuspensionService`, administrateur du groupe rattaché au bail : `GET /api/conversations/{id}` 403 ; `PATCH …/participants/{locataire}` `{role: admin}` → 200, avec le fil dans la réponse (sujet, bien, aperçu) ; `DELETE …/participants/{bailleur}` → 200, `left_at` posé.
+  - Le renommage est refusé (mesuré : 403), par `UpdateConversationRequest`, qui juge aussi `isActiveParticipant` (lu). La policy seule l'accepterait.
+  - La même garde manquante vaut pour tout fil dont `allows` refuse la lecture (intervention devenue illisible, déduit, à vérifier).
+  - Établi comment : lu, puis mesuré.
+- Piste : juger `ConversationAccess::allows` dans `isActiveAdmin` même, pour que tout geste d'administrateur en hérite. Test : agent suspendu → promotion, retrait et renommage en 403 ; réactivé → permis.
+
+### Retirer un membre de l'agence laisse sans administrateur les groupes qu'il administrait seul, et rien ne le dit dans le fil
+- Réf : P252.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Agency/AgencyMemberRemovalService.php:125-158`, `takussan-api/app/Services/Messaging/GroupConversationService.php:293-306`
+- Constat :
+  - Un groupe ne doit jamais rester sans administrateur : `GroupConversationService` refuse le départ et la rétrogradation du dernier (lu, l. 293-306 et 340-352), et `docs/features.md` (« Infos d'un groupe ») le dit : « Quitter » est refusé à la dernière personne qui administre.
+  - Le retrait d'un membre pose `left_at` directement sur sa participation, sans passer par ce service (lu, l. 142 et 157). Il ne transmet pas le rôle et n'écrit pas l'avis « X a quitté le groupe ».
+  - mesuré (test temporaire) : agent seul administrateur d'un groupe de bail à quatre, retiré de l'agence → restent locataire, bailleur et collègue de l'agence, tous `member`. Le collègue reçoit 403 en renommant le groupe et 403 en y ajoutant un agent de l'agence. Plus personne ne peut rien administrer, hors super-admin.
+  - mesuré, signaux émis : `participants.updated` et `boite.updated` seulement. Le témoin, un retrait par `GroupConversationService`, émet aussi le `message.created` de l'avis.
+  - Le créateur d'un groupe en est le seul administrateur tant qu'il ne nomme personne (lu, `GroupConversationService::create`) : c'est le cas ordinaire.
+  - Établi comment : lu, puis mesuré.
+- Piste : au retrait, transmettre le rôle à un membre actif de l'agence présent dans le groupe, à défaut à un participant désigné par une règle à écrire, et écrire l'avis de départ. Dire aussi ce que devient un groupe dont le seul administrateur est suspendu. Test : retrait du seul administrateur → le groupe garde un administrateur actif et porte l'avis.
+
+### Marquer un fil lu marque aussi ce qui n'a pas été affiché : le message perd son « non lu » et son auteur voit « Lu »
+- Réf : P252.04
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Controllers/Api/ConversationController.php:558-575`, `takussan-web/src/lib/queries/conversations.ts:321-345`
+- Constat :
+  - `PUT /api/conversations/{id}/read` pose `last_read_at = now()` et ne reçoit pas le dernier message affiché (lu). Le front le connaît : il n'envoie qu'un appel par `newestMessageId` (lu, l. 334), sans le transmettre.
+  - mesuré (test temporaire) : le lecteur charge « un » ; un second message arrive ; son `PUT /read` part une seconde après → `unread_count` 0 et `read_count` 1 rendu à l'auteur pour un message jamais affiché.
+  - P252.01 élargit la fenêtre : le `PUT` qui suit mon envoi couvre le message sauté.
+  - La file de la boîte reste juste : le fil est encore « À vous » (mesuré), car elle ne lit pas `last_read_at`.
+  - Établi comment : lu, puis mesuré.
+- Piste : recevoir l'identifiant du dernier message affiché et poser `last_read_at` à son `created_at`, sans jamais reculer. Sans identifiant, garder le comportement actuel. Test : un message postérieur à l'identifiant envoyé reste non lu et sans coche.
+
+### Un membre ajouté à un groupe reçoit tout l'historique en « non lu », et un membre qui revient retrouve son ancien rappel et sa sourdine
+- Réf : P252.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Messaging/GroupConversationService.php:204-225`, `takussan-api/app/Services/Messaging/SallesDuFil.php:271-291`, `takussan-api/app/Services/Messaging/PropertyConversationResolver.php:166-179`, `takussan-api/app/Services/Messaging/FileDuFil.php`
+- Constat :
+  - Un arrivant neuf est attaché sans `last_read_at` (lu, l. 221). mesuré : cinq messages avant son arrivée → `unread_count` 5, `unread_total` 5, file « À vous », `gestes` 1.
+  - Un membre qui revient reçoit `last_read_at = now()` : « ce qui s'est écrit pendant l'absence n'est pas "non lu" » (lu, l. 214-216, TCK-861). Mais ni `handled_at`, ni `snoozed_until`, ni `is_muted` ne sont remis à zéro. mesuré : rappel à cinq jours et sourdine posés, départ, message, retour → `unread_count` 0, mais file « Rappel » et `is_muted` vrai. Le rappel retiré à la main, la file est « À vous », sur le message écrit pendant l'absence.
+  - Les trois chemins de retour divergent (lu) : le groupe et la salle gardent la sourdine, la transmission d'un fil de prospect la lève (« participation neuve »). Aucun ne touche au rappel ni à « Traité », colonnes venues ensuite (TCK-2967).
+  - Ce que doit voir un arrivant neuf n'est écrit que pour le fil d'un prospect (ADR-0068, il voit tout) : c'est un choix, d'où 🟠.
+  - Établi comment : lu, puis mesuré ; les chemins de la salle et du prospect sont lus seulement.
+- Piste : une seule méthode « entrer ou revenir dans un fil », appelée par les trois chemins, qui dit quoi faire de `last_read_at`, `handled_at`, `snoozed_until`, `is_muted` et `archived_at`. Test : un cas neuf et un cas de retour par chemin.
+
+### Le participant retiré garde le fil ouvert à l'écran, messages et champ de saisie compris, sans aucun avis
+- Réf : P252.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/messages/useFilEnDirect.ts:47-59`, `takussan-web/src/components/messages/ChatView.tsx:173-182,344,763-770`, `takussan-web/src/components/messages/MessagesPage.tsx:198,246`
+- Constat :
+  - À `participants.updated`, l'écran relit le détail du fil, son contexte et ses correspondants (lu, l. 54-58). L'API les refuse en 403 à qui n'est plus participant (lu, `ConversationAccess::allows`), et React Query garde la dernière réponse. `ChatView` ne lit l'erreur que de la liste des messages, que ce signal ne relit pas (lu, l. 174-182, 768).
+  - mesuré (test temporaire sur `ChatView`, faux Echo, toute l'API en 403 après le signal) : 1,5 s plus tard, le message est encore affiché, le champ de saisie aussi, et aucune alerte n'est rendue.
+  - Un envoi serait refusé par l'API (lu, `allowsWriting`) : rien ne fuit de neuf. La personne écrit un texte qui ne partira pas, et ne sait pas pourquoi.
+  - Établi comment : lu, puis mesuré.
+- Piste : sur un 403 du détail, remplacer le fil par un état « Vous n'avez plus accès à cette conversation », vider ses requêtes du cache et retirer la saisie. Le texte est à valider. Test : signal puis 403 → ni message ni saisie.
+
+### Deux administrateurs qui quittent un groupe en même temps peuvent le laisser sans administrateur
+- Réf : P252.07
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Messaging/GroupConversationService.php:279-318,325-365`
+- Constat :
+  - `removeParticipant` et `setRole` comptent les administrateurs restants avant d'ouvrir la transaction, et sans verrou (lu, l. 293-306 et 340-352). `addParticipants`, dans la même classe, verrouille la conversation d'abord (lu, l. 188).
+  - Avec deux administrateurs, deux départs simultanés, ou un départ et une rétrogradation, comptent chacun l'autre et passent tous deux (déduit de la lecture, à vérifier par deux connexions).
+  - Établi comment : lu.
+- Piste : compter dans la transaction, après `lockForUpdate` sur la conversation, comme `addParticipants`. Test à deux connexions, sur le patron de `CreateDirectConversationRaceTest`.
+
+### Petites améliorations
+- Réf : P252.08
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-web/src/lib/temps-reel/moteur.ts:73-108`, `takussan-web/src/components/messages/ChatView.tsx:332`, `takussan-web/src/components/messages/useFilEnDirect.ts:33,51`, `takussan-api/app/Http/Controllers/Api/ConversationController.php:380-395,629-660`, `takussan-api/app/Observers/FermeLeFilDeSonObjet.php`
+- Constat :
+  - Connexion perdue, l'autre participant reste marqué « dans la conversation » : `presence.ids` n'est vidé qu'au remplacement de la connexion (lu, l. 80), pas à l'état `perdue`. mesuré : présent avant, connexion passée à `unavailable`, toujours présent 500 ms après.
+  - `useFilEnDirect` annonce qu'à la reconnexion « tout ce qui précède » est relu (lu, l. 33), mais ne relit le fil chargé que si une coche est attendue (lu, l. 51). Un `message.updated` perdu pendant la coupure, dont celui de la transcription d'une note vocale (`TranscrireLaNoteVocale.php:106`), n'est donc pas rattrapé par elle (déduit, à vérifier).
+  - Archiver, désarchiver et mettre en sourdine n'émettent aucun `boite.updated` (lu), alors que « Traité » et « Rappelez-le-moi » en émettent un. Un second onglet garde l'ancienne pastille jusqu'à sa relecture, 60 s au plus sous un canal tenu.
+  - La fermeture d'un fil par la suppression de son objet n'émet aucun signal (`Conversation` n'a pas `EmetDesSignaux`, lu). Le détail du fil, qui porte `can_send_message`, n'est pas relu périodiquement et reste frais cinq minutes (lu, `query-client.ts`) : la saisie reste offerte puis refusée.
+  - Établi comment : lu, et mesuré pour le premier point.
+- Piste : vider les présences à l'état `perdue` ; relire le fil chargé à la reconnexion, ou corriger le commentaire ; émettre `boite.updated` au seul lecteur pour l'archivage et la sourdine ; signaler au fil sa fermeture et sa réouverture, avec un code que le front relit par le détail.
