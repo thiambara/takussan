@@ -3492,7 +3492,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Les états des lieux listés depuis un bien contournent la règle de lecture : on y voit une ligne dont la fiche est refusée
 - Réf : P257.06
-- Statut : retenu · autonome
+- Statut : fait · TCK-3125
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/InventoryController.php:56-67`, `takussan-api/app/Services/Lecture/InventairesLisibles.php`
 - Constat :
@@ -3502,6 +3502,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture du contrôleur, puis les trois routes lues par le même compte.
 - Piste : poser `InventairesLisibles::restreindre` sur la requête, ou retirer la route si rien ne l'appelle ; ajouter la route imbriquée au test `ListeEtFicheParityTest`.
 - Mesure (2026-12-23, 4191d88f7, mesureur) : relu `InventoryController::indexForProperty` (`where('property_id', …)` seul) face à `index`, qui passe par `InventairesLisibles::restreindre` ; test temporaire (retiré, base de test, charge 4 sur 8 cœurs), compte agent dans A et B, actif dans B, auteur d'un bien de A, état des lieux conduit par l'admin de A → route imbriquée 200 avec 1 ligne, `GET /api/inventories` 0 ligne, fiche 403 ; sur le même bien, l'agent et l'admin de A lisent la ligne et sa fiche (200), le bailleur d'un autre bien, l'agent de B et l'agent parti reçoivent 403 des deux côtés ; `grep` des routes `/inventories` au front : aucun appel à la route imbriquée. Le constat tient. Classement : A1, ADR-0138 (accepté) écrit que toute liste d'un modèle applique la règle de sa fiche, jugée sur l'agence du profil actif (§ 5) ; le correctif retenu est `restreindre` sur la requête, pas le retrait de la route, et il n'ôte que des lignes dont la fiche est déjà refusée.
+- Mesure (2026-12-23, 92f329147, implementeur) : route imbriquée ajoutée au test de parité avant le correctif, avec un bien de A saisi par le compte actif dans B : 8 lignes rendues, une seule fiche ouverte → avec `InventairesLisibles::restreindre`, la route rend exactement les lignes dont la fiche s'ouvre, pour chaque acteur et chaque bien. `ListeEtFicheParityTest` et `InventoryListTest` : 24 verts ; correctif retiré : rouge.
 
 ### Le client facturé ne peut pas payer sa facture en ligne, alors que l'agence se voit offrir ce geste
 - Réf : P257.07
