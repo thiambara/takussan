@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { StatusBadge } from '@/components/console';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import type { RadarClaimReminderSent, RadarOutreach } from '@/types/radar';
-import { CanalMessage } from './CanalMessage';
+import { CanalMessage, EtatDeRemise } from './CanalMessage';
 import { ReponseVerdict } from './ReponseVerdict';
 import { reponsesRecentesDabord } from './reponses';
 
@@ -61,7 +61,7 @@ export function HistoriqueMessages({ messages, sansTitre = false, relances = [] 
                 <dt className="text-muted-foreground">{t('locale')}</dt>
                 <dd className="text-foreground uppercase">{relance.locale}</dd>
                 <dt className="text-muted-foreground">{t('channel')}</dt>
-                <dd className="text-foreground">{t(`claimReminder.channels.${relance.channel === 'whatsapp_cloud' ? (relance.provider_status === 'ambiguous' ? 'ambiguous' : 'api') : 'manual'}`)}</dd>
+                <dd className="text-foreground">{t(`claimReminder.channels.${relance.channel === 'whatsapp_cloud' ? (relance.provider_status === 'ambiguous' ? 'ambiguous' : 'api') : 'manual'}`)}<EtatDeRemise envoi={relance} /></dd>
                 <dt className="text-muted-foreground">{t('claimReminder.version')}</dt>
                 <dd className="text-foreground">{relance.version}</dd>
               </dl>

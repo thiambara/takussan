@@ -1086,7 +1086,7 @@ return [
         // TCK-3063 (ADR-0143) — "Remind to claim".
         'claim_reminder' => [
             'revoked' => 'A consent of this advertiser was withdrawn, or their number was erased: no reminder is sent to them.',
-            'nothing_to_claim' => 'This advertiser has no confirmed consent with a listing awaiting publication: there is nothing to claim.',
+            'nothing_to_claim' => 'This advertiser has nothing to claim: no listing with a confirmed consent is awaiting publication, or they have already claimed them and publication is under way.',
             'expired' => 'The claim link has expired: a reminder does not extend it, a new consent is needed.',
             'reply_pending' => 'A reply from this advertiser is waiting to be decided: nothing is sent to them before that.',
             'limit_reached' => 'Claim reminders are used up: a super administrator can publish for them.',

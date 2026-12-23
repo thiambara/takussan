@@ -21,6 +21,7 @@ class RadarClaimReminder extends AbstractModel
 
     protected $casts = [
         'channel' => RadarOutreachChannel::class,
+        'provider_error_code' => 'integer',
         'sent_at' => 'datetime',
     ];
 

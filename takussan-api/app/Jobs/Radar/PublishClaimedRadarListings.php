@@ -54,6 +54,9 @@ final class PublishClaimedRadarListings implements ShouldQueue
     /** Au-delà de la fenêtre de la préparation des photos (qui finit `done`, abandon compris), plus rien n'est attendu. */
     public const WINDOW_SECONDS = PrepareRadarListingPhotos::WINDOW_SECONDS + 3600;
 
+    /** TCK-3123 — l'attente avant chaque reprise après une erreur, celle des autres jobs du Radar à fenêtre. */
+    public const BACKOFF_SECONDS = [10, 60, 300];
+
     /** TCK-2413 — le job a abandonné (fenêtre écoulée, échec) sans pouvoir dire mieux : l'annonce revient à l'opérateur. */
     public const FAILED = 'radar.claim.publish_failed';
 
@@ -72,6 +75,17 @@ final class PublishClaimedRadarListings implements ShouldQueue
     public function retryUntil(): DateTimeInterface
     {
         return now()->addSeconds(self::WINDOW_SECONDS);
+    }
+
+    /**
+     * Espace les reprises : le worker n'a pas de `--backoff`, une exception imprévue rejouerait sinon le job sans délai,
+     * en boucle, sur la file `default` partagée.
+     *
+     * @return list<int>
+     */
+    public function backoff(): array
+    {
+        return self::BACKOFF_SECONDS;
     }
 
     /** @return list<object> */

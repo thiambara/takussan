@@ -9,6 +9,8 @@ use App\Models\Enums\RadarSourceKind;
 use App\Models\Enums\RadarSourceSite;
 use App\Models\RadarListing;
 use App\Models\User;
+use App\Services\Radar\Crawl\RadarCrawlSources;
+use App\Services\Radar\Crawl\RadarSiteAdapter;
 use App\Support\RadarPhone;
 use App\Support\Telephone\Repli;
 use GuzzleHttp\Psr7\Uri;
@@ -58,13 +60,21 @@ final class RadarListingIntake
     {
         $results = [];
         foreach ($urls as $url) {
-            $canonical = self::canonicalUrl($url) ?? $url;
-            $host = self::hostOf($canonical) ?? '';
+            $known = self::findByUrl($url);
+            if ($known !== null) {
+                $results[] = $this->known($known, $by);
 
-            $results[] = $this->intake(self::urlFingerprint($canonical), [
+                continue;
+            }
+
+            // TCK-3123 — la page se lit à l'hôte SAISI, `www.` compris : que le site serve l'autre forme n'est pas établi.
+            $host = self::siteHostOf($url);
+            $source = ($host === null ? null : self::rebuild($url, $host)) ?? $url;
+
+            $results[] = $this->intake(self::urlFingerprint($url), [
                 'source_kind' => RadarSourceKind::Url,
-                'source_site' => RadarSourceSite::fromHost($host),
-                'source_url' => $canonical,
+                'source_site' => RadarSourceSite::fromHost($host ?? ''),
+                'source_url' => $source,
             ] + ($crawlRunId === null ? [] : ['discovered_by_run_id' => $crawlRunId]), $by);
         }
 
@@ -73,10 +83,44 @@ final class RadarListingIntake
 
     /**
      * L'empreinte de contenu d'une annonce-URL, sur son URL CANONIQUE ({@see self::canonicalUrl()}). Elle ignore le
-     * schéma : `http://` et `https://` désignent la même annonce. Publique (TCK-2392) : la collecte reconnaît une URL déjà
+     * schéma : `http://` et `https://` désignent la même annonce. C'est celle qu'une fiche neuve reçoit ; pour reconnaître
+     * une fiche déjà là, {@see self::urlFingerprints()}.
+     */
+    public static function urlFingerprint(string $url): string
+    {
+        return self::hashOf(self::canonicalUrl($url) ?? $url);
+    }
+
+    /**
+     * TCK-3123 — les empreintes sous lesquelles cette annonce a pu être enregistrée, dans l'ordre de préférence. Avant le repli
+     * de `www.`, chaque forme de l'hôte avait la sienne, et aucune n'est réécrite : celle en `www.` d'abord (la collecte suit
+     * cette fiche si les deux existent), puis l'actuelle.
+     *
+     * @return non-empty-list<string>
+     */
+    public static function urlFingerprints(string $url): array
+    {
+        $canonical = self::canonicalUrl($url) ?? $url;
+        $host = self::hostOf($canonical);
+        $www = $host !== null && self::foldsWww($host) ? self::rebuild($canonical, 'www.'.$host) : null;
+
+        return $www === null ? [self::hashOf($canonical)] : [self::hashOf($www), self::hashOf($canonical)];
+    }
+
+    /**
+     * La fiche de cette annonce-URL, sous l'une de ses empreintes. Publique (TCK-2392) : la collecte reconnaît une URL déjà
      * connue sans passer par la saisie, qui relancerait une extraction en échec à chaque passage.
      */
-    public static function urlFingerprint(string $canonical): string
+    public static function findByUrl(string $url): ?RadarListing
+    {
+        $fingerprints = self::urlFingerprints($url);
+
+        return RadarListing::query()->whereIn('content_fingerprint', $fingerprints)->get()
+            ->sortBy(fn (RadarListing $listing) => array_search($listing->content_fingerprint, $fingerprints, true))
+            ->first();
+    }
+
+    private static function hashOf(string $canonical): string
     {
         return hash('sha256', 'url|'.preg_replace('#^https?://#i', '', $canonical));
     }
@@ -213,22 +257,42 @@ final class RadarListingIntake
 
     /**
      * L'URL canonique d'une annonce : hôte en minuscules (ASCII), variantes de Facebook repliées sur
-     * `facebook.com`, sans identifiants, sans fragment, sans paramètres de suivi (`utm_*`, `fbclid`,
-     * `gclid`, `mibextid`, `rdid`, `__cft__*`, `__tn__`), les autres triés, sans `/` final. Null si
-     * l'URL ne s'analyse pas. Le fragment tombe : deux annonces d'un site routé par `#` se
+     * `facebook.com`, `www.` replié pour un hôte qu'un adaptateur déclare sous ses deux formes (TCK-3123),
+     * sans identifiants, sans fragment, sans paramètres de suivi (`utm_*`, `fbclid`, `gclid`, `mibextid`,
+     * `rdid`, `__cft__*`, `__tn__`), les autres triés, sans `/` final. Null si l'URL ne s'analyse pas. Le fragment tombe : deux annonces d'un site routé par `#` se
      * confondraient — limite assumée (brief), aucun site source connu n'en use.
      */
     public static function canonicalUrl(string $url): ?string
     {
-        $host = self::hostOf($url);
+        $host = self::siteHostOf($url);
         if ($host === null) {
             return null;
         }
 
-        if (preg_match(self::FACEBOOK_HOSTS, $host) === 1) {
-            $host = 'facebook.com';
-        }
+        $bare = (string) preg_replace('/^www\./', '', $host);
 
+        return self::rebuild($url, self::foldsWww($bare) ? $bare : $host);
+    }
+
+    /** L'hôte où l'annonce se lit : celui de l'URL, les variantes de Facebook repliées ; null s'il n'est pas lisible. */
+    private static function siteHostOf(string $url): ?string
+    {
+        $host = self::hostOf($url);
+
+        return $host !== null && preg_match(self::FACEBOOK_HOSTS, $host) === 1 ? 'facebook.com' : $host;
+    }
+
+    /** L'adaptateur de ce site déclare-t-il cet hôte avec ET sans `www.` ({@see RadarSiteAdapter::startHosts()}) ? */
+    private static function foldsWww(string $bareHost): bool
+    {
+        $hosts = app(RadarCrawlSources::class)->adapterFor(RadarSourceSite::fromHost($bareHost))?->startHosts() ?? [];
+
+        return in_array($bareHost, $hosts, true) && in_array('www.'.$bareHost, $hosts, true);
+    }
+
+    /** Cette URL sur cet hôte, nettoyée comme le dit {@see self::canonicalUrl()} ; null si elle ne s'analyse pas. */
+    private static function rebuild(string $url, string $host): ?string
+    {
         try {
             $uri = (new Uri($url))->withFragment('')->withUserInfo('')->withHost($host);
         } catch (Throwable) {

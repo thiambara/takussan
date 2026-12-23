@@ -3,6 +3,7 @@
 namespace App\Services\Radar;
 
 use App\Http\Resources\Bases\BaseResource;
+use App\Models\Enums\RadarListingStage;
 use App\Models\Enums\RadarOutreachChannel;
 use App\Models\RadarAdvertiser;
 use App\Models\RadarClaimReminder;
@@ -34,7 +35,8 @@ use Throwable;
  * d'écart ; la première n'attend pas) : un nouvel accord repart de zéro avec son propre lien.
  *
  * **Permise seulement si** (ADR-0143 §3) : ni STOP ni révocation, annonceur dans la file « Accord reçu » (accord valide et
- * annonce consentie non publiée), lien non expiré, aucune réponse API non tranchée (verrou d'ADR-0081, la règle de
+ * annonce consentie non publiée) dont une annonce au moins n'est pas encore réclamée par code (TCK-3121), lien non expiré,
+ * aucune réponse API non tranchée (verrou d'ADR-0081, la règle de
  * {@see RadarOutreachWorkflow::replyPending()}), sous la limite et l'écart — et, pour l'envoyer, prise en charge par
  * l'opérateur. L'aperçu dit ce qui bloque et ne rend alors ni texte ni lien `wa.me` ; l'envoi rejuge tout sous le verrou
  * de l'annonceur, et recompose lui-même le texte : celui du client n'est jamais lu.
@@ -81,6 +83,7 @@ final class RadarClaimReminders
         private readonly ConsentMessageComposer $composer,
         private readonly ClaimLinks $claimLinks,
         private readonly RadarAdvertiserQueues $queues,
+        private readonly RadarConsentCoverage $coverage,
         private readonly RadarOutreachWorkflow $outreaches,
         private readonly AdvertiserClaim $claim,
         private readonly RadarWhatsappNumber $number,
@@ -252,7 +255,7 @@ final class RadarClaimReminders
         if (ClaimLinks::revoked($advertiser)) {
             return [self::REVOKED];
         }
-        if ($accord === null || ! $this->queues->contains($advertiser, RadarAdvertiserQueues::CONSENTED)) {
+        if ($accord === null || ! $this->queues->contains($advertiser, RadarAdvertiserQueues::CONSENTED) || ! $this->unclaimedLeft($advertiser)) {
             return [self::NOTHING_TO_CLAIM];
         }
         $blocking = [];
@@ -270,6 +273,19 @@ final class RadarClaimReminders
         }
 
         return $blocking;
+    }
+
+    /**
+     * TCK-3121 — reste-t-il une annonce de la file « Accord reçu » (consentie, sans motif) que l'annonceur n'a pas réclamée par
+     * code ? Une annonce réclamée garde cette étape jusqu'à sa publication ({@see RadarConsentCoverage::coveredByOtpOf()}).
+     */
+    private function unclaimedLeft(RadarAdvertiser $advertiser): bool
+    {
+        return $advertiser->listings()
+            ->where('stage', RadarListingStage::Consented->value)
+            ->whereNull('stage_reason')
+            ->whereNotIn('id', $this->coverage->coveredByOtpOf($advertiser))
+            ->exists();
     }
 
     /**

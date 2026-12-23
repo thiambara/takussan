@@ -274,6 +274,28 @@ class RadarSitemapCrawlTest extends TestCase
         $this->assertSame(0, $purgee->snapshots()->count());
     }
 
+    /** TCK-3123 — les fiches d'avant le repli de `www.`, sous l'une ou l'autre forme, restent connues du sitemap. */
+    public function test_les_fiches_enregistrees_avec_ou_sans_www_sont_connues_du_sitemap(): void
+    {
+        foreach (['www.expat-dakar.com/annonce/ancienne-9300020', 'expat-dakar.com/annonce/a-la-main-9300021'] as $adresse) {
+            RadarListing::factory()->extracted()->create([
+                'source_site' => RadarSourceSite::ExpatDakar, 'source_url' => 'https://'.$adresse, 'content_fingerprint' => hash('sha256', 'url|'.$adresse),
+                'source_lastmod' => CarbonImmutable::parse('2026-10-01T00:00:00+00:00'),
+            ]);
+        }
+        $this->sitemaps(['appartements-a-louer' => [
+            self::ANNONCE.'ancienne-9300020' => '2026-11-03T00:00:00+00:00',
+            self::ANNONCE.'a-la-main-9300021' => '2026-11-03T00:00:00+00:00',
+        ]]);
+
+        $run = $this->crawl();
+
+        $this->assertSame([0, 3], [$run->listings_created, $run->listings_known], 'Les deux, et l\'annonce de remplissage.');
+        $this->assertSame(3, RadarListing::query()->count());
+        // Connues AVANT la saisie : leur `lastmod` qui avance les fait relire.
+        Bus::assertDispatchedTimes(RefreshRadarListing::class, 2);
+    }
+
     public function test_une_source_ciblee_ne_saisit_que_ce_que_la_categorie_permet(): void
     {
         $this->app->make(RadarCrawlSources::class)->find('expat_dakar')->fill(['scope' => RadarCrawlScope::Targeted])->save();

@@ -1086,7 +1086,7 @@ return [
         // TCK-3063 (ADR-0143) — « Relancer la réclamation ».
         'claim_reminder' => [
             'revoked' => 'Un accord de cet annonceur est retiré, ou son numéro est effacé : aucune relance ne lui est envoyée.',
-            'nothing_to_claim' => 'Cet annonceur n\'a pas d\'accord confirmé avec une annonce qui attend sa publication : il n\'y a rien à réclamer.',
+            'nothing_to_claim' => 'Cet annonceur n\'a rien à réclamer : aucune annonce sous accord confirmé n\'attend sa publication, ou il les a déjà réclamées et elles sont en cours de publication.',
             'expired' => 'Le lien de réclamation a expiré : une relance ne le prolonge pas, il faut un nouvel accord.',
             'reply_pending' => 'Une réponse de cet annonceur attend d\'être tranchée : rien ne lui est envoyé avant.',
             'limit_reached' => 'Les relances de réclamation sont épuisées : un super-administrateur peut publier pour lui.',

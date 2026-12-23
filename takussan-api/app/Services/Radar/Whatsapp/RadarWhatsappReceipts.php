@@ -4,6 +4,7 @@ namespace App\Services\Radar\Whatsapp;
 
 use App\Models\Enums\RadarOutreachChannel;
 use App\Models\RadarAdvertiser;
+use App\Models\RadarClaimReminder;
 use App\Models\RadarOutreach;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -34,6 +35,9 @@ use Illuminate\Support\Facades\Log;
  *   autre cas — sans jeton, jeton inconnu, envoi déjà identifié ou jamais parti, autre destinataire, annonceur purgé —
  *   reste ignoré. Meta ne documente le renvoi du jeton que pour `sent`, `delivered` et `read` : un `failed` sans jeton
  *   laisse l'envoi `ambiguous`, et l'opérateur juge.
+ * - **Les relances de réclamation** (TCK-3119, `radar_claim_reminders`) suivent les mêmes règles, retrouvées par leur
+ *   `provider_message_id` SEUL : leur jeton opaque n'est écrit nulle part, une relance ambiguë sans identifiant le reste. Une
+ *   relance non remise garde son `sent_at` et compte toujours dans la limite.
  * - **Les verrous suivent l'ordre du Radar** — l'annonceur, puis le message (un sous-ensemble de « annonces, annonceur,
  *   message ») : deux accusés du même message se sérialisent, et le second relit le statut écrit par le premier.
  */
@@ -47,7 +51,7 @@ final class RadarWhatsappReceipts
 
     public const STATUS_FAILED = 'failed';
 
-    /** Le plus grand code que tient `radar_outreaches.provider_error_code` (`integer` de PostgreSQL). */
+    /** Le plus grand code que tient une colonne `provider_error_code` (`integer` de PostgreSQL). */
     private const MAX_ERROR_CODE = 2147483647;
 
     /** Le rang d'un statut : un accusé n'écrit que s'il avance. `failed` a ses propres règles ({@see self::advances()}). */
@@ -101,6 +105,7 @@ final class RadarWhatsappReceipts
         }
         $token = self::callbackToken($status);
         $advertiserId = RadarOutreach::query()->where('provider_message_id', $id)->value('radar_advertiser_id')
+            ?? RadarClaimReminder::query()->where('provider_message_id', $id)->value('radar_advertiser_id')
             ?? ($token === null ? null : RadarOutreach::query()->where('provider_callback_token', $token)->value('radar_advertiser_id'));
         if ($advertiserId === null) {
             Log::info('[radar.whatsapp] accusé d\'un identifiant inconnu, ignoré', ['provider_message_id' => $id, 'status' => $new]);
@@ -114,22 +119,23 @@ final class RadarWhatsappReceipts
                 return false;
             }
             // L'identifiant d'abord, relu sous le verrou : un accusé concurrent a pu l'écrire par le jeton entre-temps.
-            $outreach = $this->cloud($advertiser->id)->where('provider_message_id', $id)->lockForUpdate()->first()
+            $message = self::cloud(RadarOutreach::query(), $advertiser->id)->where('provider_message_id', $id)->lockForUpdate()->first()
+                ?? self::cloud(RadarClaimReminder::query(), $advertiser->id)->where('provider_message_id', $id)->lockForUpdate()->first()
                 ?? ($token === null ? null : $this->ambiguousByToken($advertiser, $token, $id, $status));
-            if ($outreach === null || ! self::advances($outreach->provider_status, $new)) {
+            if ($message === null || ! self::advances($message->provider_status, $new)) {
                 return false;
             }
 
-            $previous = $outreach->provider_status;
+            $previous = $message->provider_status;
             $code = $new === self::STATUS_FAILED ? self::errorCode($status) : null;
-            $outreach->forceFill(['provider_status' => $new, 'provider_message_id' => $id, 'provider_error_code' => $code])->save();
+            $message->forceFill(['provider_status' => $new, 'provider_message_id' => $id, 'provider_error_code' => $code])->save();
 
             if ($new === self::STATUS_FAILED) {
-                Log::warning('[radar.whatsapp] message non remis', ['outreach_id' => $outreach->id, 'provider_message_id' => $id, 'code' => $code]);
+                $key = [$message instanceof RadarClaimReminder ? 'reminder_id' : 'outreach_id' => $message->id];
+                Log::warning('[radar.whatsapp] message non remis', $key + ['provider_message_id' => $id, 'code' => $code]);
                 activity('Admin')
-                    ->performedOn($outreach)
-                    ->withProperties(array_filter([
-                        'outreach_id' => $outreach->id,
+                    ->performedOn($message)
+                    ->withProperties(array_filter($key + [
                         'provider_message_id' => $id,
                         'channel' => RadarOutreachChannel::WhatsappCloud->value,
                         'previous_status' => $previous,
@@ -160,7 +166,7 @@ final class RadarWhatsappReceipts
             return null;
         }
 
-        return $this->cloud($advertiser->id)
+        return self::cloud(RadarOutreach::query(), $advertiser->id)
             ->where('provider_callback_token', $token)
             ->whereNull('provider_message_id')
             ->lockForUpdate()
@@ -192,13 +198,16 @@ final class RadarWhatsappReceipts
     }
 
     /**
-     * Les messages de l'annonceur envoyés par l'API ; un message manuel (`wa.me`) part d'un autre téléphone.
+     * Les envois de l'annonceur partis par l'API ; un envoi manuel (`wa.me`) part d'un autre téléphone.
      *
-     * @return Builder<RadarOutreach>
+     * @template T of RadarOutreach|RadarClaimReminder
+     *
+     * @param  Builder<T>  $query
+     * @return Builder<T>
      */
-    private function cloud(int $advertiserId): Builder
+    private static function cloud(Builder $query, int $advertiserId): Builder
     {
-        return RadarOutreach::query()
+        return $query
             ->where('radar_advertiser_id', $advertiserId)
             ->where('channel', RadarOutreachChannel::WhatsappCloud->value)
             ->whereNotNull('sent_at');

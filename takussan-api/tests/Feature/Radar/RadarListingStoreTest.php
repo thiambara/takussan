@@ -362,6 +362,65 @@ class RadarListingStoreTest extends TestCase
         Queue::assertPushed(ExtractRadarListing::class, 3);
     }
 
+    // TCK-3123 (P255.08) — `www.` replié pour les hôtes que les adaptateurs déclarent sous leurs deux formes.
+
+    /** @return array<string, array{0: string, 1: string}> */
+    public static function deuxFormesDExpatDakar(): array
+    {
+        return [
+            'avec puis sans www' => ['https://www.expat-dakar.com/annonce/x-1', 'https://expat-dakar.com/annonce/x-1'],
+            'sans puis avec www' => ['https://expat-dakar.com/annonce/x-1', 'https://www.expat-dakar.com/annonce/x-1'],
+        ];
+    }
+
+    #[DataProvider('deuxFormesDExpatDakar')]
+    public function test_la_meme_annonce_avec_et_sans_www_n_a_qu_une_fiche(string $premiere, string $seconde): void
+    {
+        $this->support();
+
+        $this->postJson('/api/admin/radar/listings', ['urls' => [$premiere]])->assertCreated()->assertJsonPath('data.0.existing', false);
+        $this->postJson('/api/admin/radar/listings', ['urls' => [$seconde.'?utm_source=x']])->assertCreated()->assertJsonPath('data.0.existing', true);
+
+        // La page se lira à l'adresse saisie : rien n'établit que le site serve les deux.
+        $this->assertSame($premiere, RadarListing::query()->sole()->source_url);
+        $this->assertSame('https://expat-dakar.com/annonce/x-1', RadarListingIntake::canonicalUrl($premiere));
+        Queue::assertPushed(ExtractRadarListing::class, 1);
+    }
+
+    /** Une fiche d'avant TCK-3123 porte l'empreinte de la forme saisie : reconnue sous les deux, jamais réécrite. */
+    #[DataProvider('deuxFormesDExpatDakar')]
+    public function test_une_fiche_enregistree_sous_une_forme_est_reconnue_sous_l_autre(string $enregistree, string $saisie): void
+    {
+        $this->support();
+        $empreinte = hash('sha256', 'url|'.substr($enregistree, strlen('https://')));
+        $fiche = RadarListing::factory()->create(['source_kind' => RadarSourceKind::Url, 'source_url' => $enregistree, 'content_fingerprint' => $empreinte]);
+
+        $this->postJson('/api/admin/radar/listings', ['urls' => [$saisie, $enregistree]])->assertCreated()
+            ->assertJsonPath('data.0.id', $fiche->id)->assertJsonPath('data.1.id', $fiche->id);
+
+        $this->assertSame($empreinte, RadarListing::query()->sole()->content_fingerprint);
+    }
+
+    /** Deux fiches d'avant TCK-3123 pour la même annonce : celle en `www.`, que la collecte suit, l'emporte. */
+    public function test_de_deux_fiches_deja_en_double_celle_en_www_l_emporte(): void
+    {
+        $this->support();
+        RadarListing::factory()->create(['content_fingerprint' => hash('sha256', 'url|expat-dakar.com/annonce/x-1')]);
+        $suivie = RadarListing::factory()->create(['content_fingerprint' => hash('sha256', 'url|www.expat-dakar.com/annonce/x-1')]);
+
+        $this->postJson('/api/admin/radar/listings', ['urls' => ['https://expat-dakar.com/annonce/x-1']])->assertCreated()->assertJsonPath('data.0.id', $suivie->id);
+    }
+
+    public function test_un_hote_que_l_adaptateur_ne_declare_pas_n_est_pas_replie(): void
+    {
+        foreach (['https://www.coinafrique.com/annonce/1', 'https://www.sn.coinafrique.com/annonce/1', 'https://www.exemple.test/annonce/1'] as $url) {
+            $this->assertSame($url, RadarListingIntake::canonicalUrl($url));
+        }
+        $this->support();
+        $this->postJson('/api/admin/radar/listings', ['urls' => ['https://www.coinafrique.com/annonce/1', 'https://coinafrique.com/annonce/1']])->assertCreated();
+        $this->assertSame(2, RadarListing::query()->count());
+    }
+
     // --- Captures -------------------------------------------------------------------------------
 
     public function test_captures_are_stored_without_exif_with_the_original_sha256(): void
