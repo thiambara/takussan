@@ -132,6 +132,9 @@ class RechercheDocumentsPariteSqlMoteurTest extends TestCase
         $p['agence C'] = $this->piece($c, $lecteur, 'agence C');
         $p['état des lieux A'] = $this->piece(Inventory::factory()->create(['property_id' => $bienA->id]), $lecteur, 'etat des lieux A');
         $p['état des lieux d un bien supprimé'] = $this->piece($inventaireOrphelin, $lecteur, 'etat des lieux bien supprime');
+        $p['état des lieux C dont il est locataire'] = $this->piece(Inventory::factory()->create([
+            'property_id' => Property::factory()->create(['agency_id' => $c->id])->id, 'tenant_id' => $this->fiche($c, $lecteur)->id,
+        ]), $lecteur, 'etat des lieux C locataire');
         $p['demande de passage C'] = $this->piece(AgencyUpgradeRequest::factory()->create(['agency_id' => $c->id]), $lecteur, 'demande C');
 
         $p['son profil suspendu en C'] = $this->piece(AgentProfile::query()->create([
@@ -188,7 +191,10 @@ class RechercheDocumentsPariteSqlMoteurTest extends TestCase
     /** Les porteurs que la règle d'auteur ne juge pas, ou qui l'épargnent : lus de tout téléverseur. */
     private const TOUJOURS = [
         'bien sans agence', 'bien C supprimé', 'bail C dont il est locataire', 'réservation C dont il est client',
-        'fiche A dont il est le sujet', 'fiche B dont il est le sujet', 'fiche C dont il est le sujet', 'fiche sans agence', 'fiche A supprimée', 'état des lieux d un bien supprimé',
+        'fiche A dont il est le sujet', 'fiche B dont il est le sujet', 'fiche C dont il est le sujet', 'fiche sans agence', 'fiche A supprimée',
+        // P257.02 — le locataire lit l'état des lieux, donc sa pièce ; un bien de C en corbeille reste de C, et
+        // « état des lieux d un bien supprimé » n'est donc lu de personne ici.
+        'état des lieux C dont il est locataire',
         'son profil suspendu en C', 'son compte',
     ];
 

@@ -13,6 +13,7 @@ use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\PlatformProfile;
 use App\Models\Property;
 use App\Models\User;
+use App\Services\Lecture\InventairesLisibles;
 use App\Services\Property\BailleurDuBien;
 
 /**
@@ -126,7 +127,8 @@ final class AuteurDuDocument
 
         $bien = match (true) {
             $porteur instanceof Property => $porteur,
-            $porteur instanceof Booking, $porteur instanceof Inventory => $porteur->property,
+            $porteur instanceof Booking => $porteur->property,
+            $porteur instanceof Inventory => InventairesLisibles::bien($porteur),
             default => null,
         };
         $bailleurId = $porteur instanceof Lease ? $porteur->landlord_id : $bien?->user_id;
@@ -166,7 +168,7 @@ final class AuteurDuDocument
 
         $agencyId = match (true) {
             $porteur instanceof Agency => $porteur->id,
-            $porteur instanceof Inventory => $porteur->property?->agency_id,
+            $porteur instanceof Inventory => InventairesLisibles::bien($porteur)?->agency_id,
             default => $porteur?->agency_id ?? null,
         };
 

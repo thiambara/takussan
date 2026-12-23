@@ -11,6 +11,7 @@ use App\Models\Profiles\OwnerProfile;
 use App\Models\Profiles\PlatformProfile;
 use App\Models\Profiles\ServiceProviderProfile;
 use App\Policies\DocumentPolicy;
+use App\Services\Lecture\InventairesLisibles;
 use App\Support\Http\ParametreUnique;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -278,9 +279,9 @@ class Document extends AbstractModel implements HasMedia
      *
      *  - `carrier_present` : le porteur existe. Le super-admin ne lit l'interne que d'une fiche présente,
      *    dont l'agence peut être nulle ;
-     *  - `carrier_agency_id` : l'agence du porteur, celle du bien pour un état des lieux (bien supprimé :
-     *    nulle), nulle hors de {@see self::PORTEURS_D_AGENCE} ;
-     *  - `subject_user_id` : le compte que la règle d'auteur épargne — le locataire du bail, le client de
+     *  - `carrier_agency_id` : l'agence du porteur, celle du bien pour un état des lieux (bien en corbeille
+     *    compris, P257.02), nulle hors de {@see self::PORTEURS_D_AGENCE} ;
+     *  - `subject_user_id` : le compte que la règle d'auteur épargne — le locataire du bail ou de l'état des lieux, le client de
      *    la réservation, le `user_id` de la fiche ou du profil.
      *
      * Ces faits se réindexent quand leur source change : `DocumentsDuPorteurObserver`.
@@ -295,11 +296,11 @@ class Document extends AbstractModel implements HasMedia
         $agence = match (true) {
             ! $dAgence => null,
             $porteur instanceof Agency => $porteur->id,
-            $porteur instanceof Inventory => $porteur->property?->agency_id,
+            $porteur instanceof Inventory => InventairesLisibles::bien($porteur)?->agency_id,
             default => $porteur->agency_id,
         };
         $sujet = match (true) {
-            $porteur instanceof Lease => $porteur->tenant?->user_id,
+            $porteur instanceof Lease, $porteur instanceof Inventory => $porteur->tenant?->user_id,
             $porteur instanceof Booking => $porteur->customer?->user_id,
             $porteur instanceof Customer, $porteur instanceof OwnerProfile,
             $porteur instanceof AgentProfile, $porteur instanceof AgencyAdminProfile => $porteur->user_id,
@@ -341,7 +342,7 @@ class Document extends AbstractModel implements HasMedia
     }
 
     private const PRECHARGE_DU_PORTEUR = [
-        Inventory::class => ['property'],
+        Inventory::class => ['property', 'tenant'],
         // TCK-2895 — `property` : le titre du bien d'un document de bail (`libellesDuPorteur`).
         Lease::class => ['tenant', 'property'],
         Booking::class => ['customer'],
