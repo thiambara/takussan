@@ -124,8 +124,10 @@ class DocumentPolicy extends BasePolicy
     {
         // TCK-3202 (P260.04) — un lien vers un document au porteur supprimé ne vaut rien
         // ({@see DocumentShareLinkService::validate()}) : personne n'en crée.
+        // TCK-3206 (P260.09, décision du porteur du 2026-12-23) — ni vers la pièce d'un état des lieux, déposant compris.
         return $model instanceof Document
             && $model->documentable !== null
+            && ! $model->documentable instanceof Inventory
             && $this->manageShareLinks($user, $model);
     }
 

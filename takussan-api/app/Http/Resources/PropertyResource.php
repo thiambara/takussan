@@ -4,7 +4,6 @@ namespace App\Http\Resources;
 
 use App\Http\Resources\Bases\BaseResource;
 use App\Models\Agency;
-use App\Models\Document;
 use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
@@ -127,7 +126,7 @@ class PropertyResource extends BaseResource
             //
             // ⚠ Les clés DÉRIVÉES restent inconditionnelles, et ce n'est pas un oubli :
             // `location`, `main_photo_url`, `photos`, `tags`,
-            // `media_extra`, `average_rating`, `reviews_count`, `price_history`, `documents`
+            // `media_extra`, `average_rating`, `reviews_count`, `price_history`
             // et les relations d'`include=` ne sont PAS des colonnes — elles ne peuvent pas
             // figurer dans `fields[properties]` (spatie rend 400 `InvalidFieldQuery`) et donc
             // aucun appelant ne peut les demander. Les gager sur `fields[]` les ferait
@@ -360,7 +359,6 @@ class PropertyResource extends BaseResource
                 $isDetail || $this->resource->relationLoaded('agency'),
                 fn () => $this->buildAgency()
             ),
-            'documents' => $this->when($isDetail, fn () => $this->buildDocuments()),
             'price_history' => $this->when($isDetail, fn () => $this->buildPriceHistory()),
             'published_at' => $this->whenHas('published_at', fn ($valeur) => $this->iso($valeur)),
             'created_at' => $this->whenHas('created_at', fn ($valeur) => $this->iso($valeur)),
@@ -644,40 +642,6 @@ class PropertyResource extends BaseResource
                 ? ['median_response_minutes' => $agency->median_response_minutes]
                 : []),
         ];
-    }
-
-    /**
-     * @return array<int, array<string, mixed>>
-     */
-    private function buildDocuments(): array
-    {
-        $documents = $this->resource->relationLoaded('documents')
-            ? $this->resource->documents
-            : $this->resource->documents()->get();
-
-        return $documents
-            ->filter(fn (Document $doc) => (bool) data_get($doc->metadata, 'public', false))
-            ->values()
-            ->map(function (Document $doc) {
-                // TCK-2300 (P231.02) — la version active : une nouvelle version d'un document public
-                // devient publique aussitôt.
-                $media = $doc->currentFile();
-
-                return [
-                    'id' => $doc->id,
-                    'name' => $doc->name,
-                    'type' => $doc->type?->value,
-                    'size' => $media?->size,
-                    // TCK-545 — URL STABLE, autorisée par l'état : `Document.file` est privée
-                    // (TCK-538), `getUrl()` n'y est servie par personne. Voir
-                    // `PublicPropertyDocumentController`.
-                    'url' => $media === null ? null : route('public.properties.documents.file', [
-                        'property' => $this->resource->getKey(),
-                        'document' => $doc->getKey(),
-                    ]),
-                    'public' => true,
-                ];
-            })->all();
     }
 
     /**
