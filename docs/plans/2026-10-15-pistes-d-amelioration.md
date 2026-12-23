@@ -5141,7 +5141,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### L'accueil et les rapports affichent tout en francs, quelle que soit la devise de l'agence
 - Réf : P268.09
-- Statut : validé — l'accueil et les rapports affichent la devise rendue par l'API avec chaque montant, livrés avec P268.06 ; aucun `'XOF'` en dur dans les fichiers cités ni dans ceux que la mesure ajoute ; tests : une réponse en EUR s'affiche en euros, deux devises donnent deux montants
+- Statut : fait · TCK-3246
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/accueil/CeMois.tsx:43,52`, `takussan-web/src/components/accueil/admin/AFaireAdmin.tsx:259,416`, `takussan-web/src/components/accueil/bailleur/LoyersDuMois.tsx:66`, `takussan-web/src/components/rapports/TuilesDuRapport.tsx:33,52,60`, `takussan-web/src/components/rapports/ensemble/GraphiquesDuRapport.tsx:74,206`, `takussan-web/src/components/rapports/ensemble/EquipeDuMois.tsx:51`, `takussan-web/src/components/rapports/equipe/EquipeDuRapport.tsx:69,145`
 - Constat :
@@ -5151,6 +5151,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : à faire avec P268.06, en lisant la devise rendue par l'API. Garde : un test d'un de ces écrans pour une agence en EUR.
 - Mesure (2026-12-23, 7dfe7dcbb, mesureur) : relu les sept fichiers cités (`'XOF'` en dur à chaque ligne) ; même forme, non citée, dans `GraphiqueDuMois.tsx:70`, `ReglageDesChiffres.tsx:146`, `AlertList.tsx:81` et `ModesDeLaListe.tsx:144` ; test temporaire de rendu (retiré, charge 4 à 7 sur 8 cœurs), mêmes montants, réponses simulées portant `currency: EUR` → `TuilesDuRapport` écrit « 3 k F » et « 700 F », `LoyersDuMois` « 1 k F » et « 700 F », et `TuilesDuMois`, la synthèse financière, « 3 000,00 € » et « 700,00 € ». Le point « à vérifier » l'est donc pour ces trois composants, rendus seuls et non dans la page ; les autres sont lus. Une précision : l'API ne rend pas de devise avec ces chiffres, mais `useAgencyCurrency` sait lire celle de l'agence, et ces écrans ne l'appellent pas ; l'afficher seule mettrait « € » sur des sommes encore mêlées. Le constat tient. Classement : V1, la devise à écrire dépend de la forme des totaux, non tranchée en P268.06 (la décision de P258.03 ne couvre ici que la balance âgée d'`AFaireAdmin`).
 - Mesure (2026-12-23, 896ebae43, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), décision 63 de la liste ; statut précédent : « retenu · à valider — V1 : à trancher avec P268.06, quelle devise ces écrans affichent ».
+- Mesure (2026-12-23, 70c6949db, implementeur) : reproduit par ablation : sur les écrans d'avant, 15 tests neufs rouges sur 15 (« F » pour des euros, autres devises absentes) → la devise de l'API partout, `'XOF'` retiré des fichiers cités et de `GraphiqueDuMois`, `ReglageDesChiffres`, `AlertList`, console comprise ; 15 verts et 260 voisins (`ModesDeLaListe` suit en P268.10).
 
 ### Petites améliorations : tuiles d'impayés sans devise
 - Réf : P268.10
