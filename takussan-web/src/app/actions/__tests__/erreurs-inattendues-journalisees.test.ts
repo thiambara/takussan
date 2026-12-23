@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * TCK-775 (P14.11) — une erreur qui n'est pas une `ApiError` laisse une trace côté serveur.
  *

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * TCK-2656 (lot 3) — le partage par lien, sans rendu : la charge utile, le plafond, le mot de passe,
  * l'URL distribuée, le message WhatsApp et la ligne d'expiration d'un lien actif.

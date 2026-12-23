@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * TCK-1380 (P138.06) — `/app/settings/agency/upgrade` ne lit qu'une fois les demandes de passage :
  * le layout de `/app` (carte de la barre latérale) et la page partagent la promesse du rendu.

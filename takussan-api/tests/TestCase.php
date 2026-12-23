@@ -10,12 +10,15 @@ use App\Models\Profiles\OwnerProfile;
 use App\Models\Profiles\PlatformProfile;
 use App\Models\User;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Foundation\Testing\TestCase as LaravelTestCase;
+use Illuminate\Foundation\Testing\WithCachedRoutes;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\PersonalAccessToken;
 use Meilisearch\Client;
+use Pdo\Pgsql;
 use PHPUnit\Framework\Assert;
 use Tests\Support\SearchableModels;
 use Tests\Support\TestDatabase;
@@ -49,6 +52,13 @@ use Tests\Support\TestSearchIndex;
  */
 abstract class TestCase extends LaravelTestCase
 {
+    /**
+     * Les ~925 routes se lisent une fois par processus, plus à chaque test : la moitié des ~28 ms de
+     * démarrage de l'application (TCK-3096). ⚠ Pas `WithCachedConfig`, qui ne gagnerait que 3 ms : une
+     * configuration figée rend aveugles les tests qui changent l'environnement puis redémarrent.
+     */
+    use WithCachedRoutes;
+
     /**
      * La synchronisation Scout est COUPÉE PAR DÉFAUT pour toute la suite.
      *
@@ -119,9 +129,25 @@ abstract class TestCase extends LaravelTestCase
      */
     public function createApplication()
     {
+        $app = $this->startApplication();
+
+        if (TestDatabase::ensureCreated($app)) {
+            // Les migrations du gabarit viennent de tourner dans cette application : le test en reçoit une neuve.
+            $app->flush();
+            $app = $this->startApplication();
+        }
+
+        return $app;
+    }
+
+    private function startApplication(): Application
+    {
         $app = parent::createApplication();
 
-        TestDatabase::ensureCreated($app['config']);
+        // Une requête préparée coûte trois allers-retours (préparer, exécuter, libérer) ; ainsi, un seul,
+        // paramètres toujours liés par le protocole. Mesuré le 2026-12-23 : 0,73 → 0,36 ms par requête, et
+        // un test en joue une centaine (TCK-3096). Les tests seulement : rien ne change en production.
+        $app['config']->set('database.connections.pgsql.options', [Pgsql::ATTR_DISABLE_PREPARES => true]);
 
         return $app;
     }

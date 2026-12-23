@@ -19,19 +19,18 @@
  *      autre chose que ce que `HORS_CLE` retire de la clé — le workflow saute un fichier que la clé
  *      juge pertinent, ou se déclenche pour rien —, ou un motif s'étend jusqu'à un dossier de code,
  *      dont `CourtierAbsentTest` lit tous les fichiers quelle que soit l'extension.
- *   6. Le front (TCK-2950) : `statique` et les shards de `tests` tournent en parallèle, et `quality`,
+ *   6. Le front (TCK-2950) : les jobs lourds et les shards de `tests` tournent en parallèle, et `quality`,
  *      l'AGRÉGATEUR, porte le check requis. Un agrégateur sans `!cancelled()` est SAUTÉ dès qu'un
  *      shard rougit — vert pour la protection ; un agrégateur qui ne lit pas le `result` de chaque
  *      job lourd est vert sur un rouge ; un shard qui dépose l'attestation atteste un quart de la
  *      suite ; une matrice qui n'est pas exactement 1..N, ou un dénominateur recopié qui en diverge,
  *      laisse des fichiers sans runner — en vert. Et le nom de l'agrégateur est celui que la
  *      protection de `preview`/`master` exige, au caractère près.
- *   7. La couverture de l'API (TCK-2951) repasse en un seul processus par `phpunit` direct : le job
- *      reste vert, au même `Total:`, et redure 77 min au lieu de 42 sans un rouge. Deux voisins,
- *      bruyants ceux-là mais qu'il vaut mieux refuser avant la CI : un `--parallel` placé APRÈS une
- *      option de couverture, que Collision ne voit pas (`ignoreValidationErrors()` arrête son
- *      analyse à la première option inconnue) et que PHPUnit refuse alors ; le drapeau `--coverage`
- *      de Collision, qui ajoute un second `--coverage-php` (TCK-331).
+ *   7. L'API (TCK-3096) : la suite tourne UNE fois, en matrice de parts, et deux jobs la jugent. Mêmes
+ *      pièges que le front : une matrice qui n'est pas 1..N, un dénominateur recopié, ou un cliquet qui
+ *      attend moins de parts qu'il n'y en a, laissent des tests sans runner — en vert ; un verdict qui ne
+ *      lit pas `needs.tests.result` est vert sur un rouge. Et une option `--coverage…` rendue à la commande
+ *      ferait de nouveau relever PCOV après chaque test : même chiffre, durée doublée, sans un rouge.
  *
  * Ce qu'elle ne vérifie PAS : qu'un job sauté compte bien comme réussi pour la protection de
  * branche — c'est une propriété de GitHub, mesurée sur une promotion (TCK-636, AC3), pas un texte.
@@ -53,17 +52,17 @@ const notes = [];
  * Les suites attestées : le workflow, son job lourd, la commande qui prouve qu'il a tourné, et le
  * suffixe de ses sorties dans le job `attestation` (`deja-vert<sfx>`, `artefact<sfx>`).
  *
- * TCK-637 — l'API a DEUX jobs lourds, chacun son volet : `lint-and-test` (tests en `--parallel`) et
- * `couverture` (PCOV + le cliquet, en `--parallel` lui aussi depuis TCK-2951 — tenu plus bas). Chacun doit lire SON `deja-vert` et déposer SON
+ * TCK-637, TCK-3096 — l'API a DEUX verdicts sur UNE exécution (la matrice `tests`, tenue plus bas) :
+ * `lint-and-test` juge les tests, `couverture` le cliquet. Chacun doit lire SON `deja-vert` et déposer SON
  * artefact : un job de couverture qui lirait celui des tests serait sauté sur un cliquet rouge.
  */
 const SUITES = [
-  { suite: 'api', fichier: 'api-ci.yml', job: 'lint-and-test', preuve: /php artisan test --parallel/, sfx: '' },
+  { suite: 'api', fichier: 'api-ci.yml', job: 'lint-and-test', preuve: /\$TESTS" = "success"[\s\S]*exit 1/, sfx: '' },
   { suite: 'api-couverture', fichier: 'api-ci.yml', job: 'couverture', preuve: /bin\/coverage-gate\.php/, sfx: '-couverture' },
 ];
 
 /**
- * TCK-2950 — le front : DEUX jobs lourds sautés sur l'attestation, qui n'en déposent aucune, et un
+ * TCK-2950, TCK-3096 — le front : des jobs lourds sautés sur l'attestation, qui n'en déposent aucune, et un
  * AGRÉGATEUR qui tourne toujours, rend le verdict et dépose seul l'attestation `web`. Son `name:` est
  * le check requis de `preview`/`master` (relevé par `gh api …/branches/preview/protection`) : le
  * renommer laisserait la protection attendre un statut qui ne viendra jamais.
@@ -72,7 +71,9 @@ const FRONT = {
   suite: 'web',
   fichier: 'web-ci.yml',
   lourds: [
-    { job: 'statique', preuve: /npm run build/ },
+    { job: 'statique', preuve: /npx tsc --noEmit/ },
+    { job: 'lint', preuve: /npm run lint/ },
+    { job: 'construction', preuve: /npm run build/ },
     { job: 'tests', preuve: /vitest run --shard=/ },
   ],
   agregateur: 'quality',
@@ -191,36 +192,69 @@ for (const { suite, fichier, job, preuve, sfx } of SUITES) {
   if (REPORT) notes.push(`${fichier} : attestation → « ${job} » (needs, !cancelled(), deja-vert${sfx}), dépôt au step ${iDepot + 1}/${ss.length}`);
 }
 
-// ── La couverture de l'API en `--parallel`, `--parallel` en premier (TCK-2951, ADR-0063 §4) ─────
-{
-  const fichier = 'api-ci.yml';
-  const ss = steps(jobs(lireWorkflow(fichier)).couverture ?? []);
-  const iCmd = ss.findIndex((s) => /--coverage-clover=/.test(s));
-  if (iCmd < 0) {
-    erreurs.push(`${fichier} : « couverture » ne demande plus de \`--coverage-clover=\` — le cliquet n'a plus rien à lire`);
-  } else {
-    const cmd = ss[iCmd];
-    if (!/php artisan test --parallel --processes=\S+/.test(cmd)) {
-      erreurs.push(
-        `${fichier} : la commande de « couverture » qui écrit le clover n'est pas \`php artisan test --parallel --processes=…\`,\n` +
-          `      \`--parallel\` EN PREMIER (TCK-2951) — sans lui, la suite tourne en un seul processus, verte, en\n` +
-          `      77 min au lieu de 42 ; placé après une option inconnue de Collision, il n'est pas vu.`,
-      );
-    }
-    if (/vendor\/(phpunit\/phpunit\/phpunit|bin\/(phpunit|paratest))\b/.test(ss.join('\n'))) {
-      erreurs.push(`${fichier} : « couverture » invoque PHPUnit ou ParaTest directement — la forme séquentielle d'avant TCK-2951`);
-    }
-    if (/php artisan test\b[^\n]*(?:\\\n[^\n]*)*\s--coverage(?![-\w=])/.test(cmd)) {
-      erreurs.push(`${fichier} : « couverture » passe \`--coverage\` à Collision — il ajoute un second \`--coverage-php\` (TCK-331)`);
-    }
-    if (!/bin\/coverage-gate\.php/.test(cmd.slice(cmd.indexOf('--coverage-clover=')))) {
-      erreurs.push(`${fichier} : le cliquet \`bin/coverage-gate.php\` ne suit plus, dans le même step, l'exécution qui écrit le clover`);
-    }
+/**
+ * Une matrice qui partage une suite : exactement 1..N, et un dénominateur qui ne peut pas en diverger.
+ * Rend N, ou 0 si la matrice est fausse.
+ */
+function verifierMatrice(lignes, fichier, job, cleMatrice, commande) {
+  const texte = lignes.filter((l) => !/^\s*#/.test(l)).join('\n');
+  const liste = texte.match(new RegExp(`^\\s+${cleMatrice}:\\s*\\[([^\\]]*)\\]`, 'm'))?.[1];
+  const parts = liste ? liste.split(',').map((x) => x.trim()) : [];
+  const n = parts.length;
+  if (!n || parts.join(',') !== Array.from({ length: n }, (_, i) => String(i + 1)).join(',')) {
+    erreurs.push(`${fichier} : la matrice \`${cleMatrice}\` de « ${job} » n'est pas exactement [1..N] (lu : [${parts.join(', ')}]) — des fichiers resteraient sans runner`);
+    return 0;
   }
-  if (REPORT) notes.push(`${fichier} : « couverture » en \`php artisan test --parallel\` (step ${iCmd + 1}/${ss.length}), cliquet à la suite`);
+  const lu = texte.match(commande)?.[1] ?? '';
+  const attendu = `\${{ matrix.${cleMatrice} }}/\${{ strategy.job-total }}`;
+  if (lu !== attendu) {
+    erreurs.push(`${fichier} : « ${job} » joue la part \`${lu}\`, attendu \`${attendu}\` — un dénominateur qui diverge de la matrice laisse des fichiers sans runner.`);
+  }
+  return n;
 }
 
-// ── Le front : deux jobs lourds en parallèle, un agrégateur qui juge et atteste (TCK-2950) ────
+// ── L'API : une exécution partagée, deux verdicts (TCK-3096, ADR-0063 §4) ───────────────────────
+{
+  const fichier = 'api-ci.yml';
+  const js = jobs(lireWorkflow(fichier));
+  const tests = js.tests ?? [];
+  if (!js.tests) erreurs.push(`${fichier} : le job « tests » a disparu — mettre à jour cette garde avec le changement qui l'a renommé`);
+
+  const n = verifierMatrice(tests, fichier, 'tests', 'part', /php bin\/shard-tests\.php (.*?)\s*$/m);
+  const si = cle(tests, 'if') ?? '';
+  for (const terme of ['!cancelled()', "deja-vert != 'true'", "deja-vert-couverture != 'true'"]) {
+    if (!si.includes(terme)) erreurs.push(`${fichier} : le \`if:\` de « tests » ne lit pas \`${terme}\` — un volet manquant ne ferait plus rejouer la suite`);
+  }
+
+  const corps = steps(tests).join('\n');
+  if (!/php artisan test --parallel --processes=\S+ --configuration=phpunit\.shard\.xml/.test(corps)) {
+    erreurs.push(`${fichier} : « tests » ne joue plus \`php artisan test --parallel --processes=… --configuration=phpunit.shard.xml\`, \`--parallel\` EN PREMIER (TCK-331)`);
+  }
+  if (/\s--coverage/.test(corps)) {
+    erreurs.push(`${fichier} : « tests » passe une option \`--coverage…\` — PHPUnit relèverait PCOV après chaque test, et la suite durerait le double`);
+  }
+  if (!/COUVERTURE_BRUTE:/.test(corps)) erreurs.push(`${fichier} : « tests » ne pose plus COUVERTURE_BRUTE — le cliquet n'a plus rien à lire`);
+
+  for (const nom of ['lint-and-test', 'couverture']) {
+    const lignes = js[nom] ?? [];
+    if (!/(^|[\s[,])tests([\s\],]|$)/.test(cle(lignes, 'needs') ?? '')) erreurs.push(`${fichier} : « ${nom} » ne porte pas « tests » dans \`needs\``);
+    const premier = steps(lignes)[0] ?? '';
+    if (!premier.includes('needs.tests.result') || !/exit 1/.test(premier)) {
+      erreurs.push(`${fichier} : le premier step de « ${nom} » ne juge pas \`needs.tests.result\` — il serait vert sur une suite rouge`);
+    }
+  }
+  const verdict = steps(js['lint-and-test'] ?? [])[0] ?? '';
+  if (!verdict.includes('needs.style.result')) erreurs.push(`${fichier} : « lint-and-test » ne juge pas \`needs.style.result\``);
+
+  const cliquet = (js.couverture ?? []).filter((l) => !/^\s*#/.test(l)).join('\n');
+  const attendues = [...cliquet.matchAll(/PARTS: (\d+)|--parts=(\d+)/g)].map((m) => Number(m[1] ?? m[2]));
+  if (!attendues.length || attendues.some((x) => x !== n)) {
+    erreurs.push(`${fichier} : « couverture » attend [${attendues.join(', ')}] parts, la matrice de « tests » en a ${n}`);
+  }
+  if (REPORT) notes.push(`${fichier} : « tests » en ${n} parts, jugé par « lint-and-test » et « couverture »`);
+}
+
+// ── Le front : des jobs lourds en parallèle, un agrégateur qui juge et atteste (TCK-2950) ────
 {
   const { suite, fichier, lourds, agregateur, nomRequis } = FRONT;
   const js = jobs(lireWorkflow(fichier));
@@ -243,25 +277,7 @@ for (const { suite, fichier, job, preuve, sfx } of SUITES) {
     if (!steps(lignes).some((s) => preuve.test(s))) erreurs.push(`${fichier} : « ${job} » ne joue plus ${preuve}`);
   }
 
-  // La matrice des shards : exactement 1..N, et un dénominateur qui ne peut pas en diverger.
-  const tests = js.tests;
-  if (tests) {
-    const texte = tests.filter((l) => !/^\s*#/.test(l)).join('\n');
-    const liste = texte.match(/^\s+shard:\s*\[([^\]]*)\]/m)?.[1];
-    const shards = liste ? liste.split(',').map((x) => x.trim()) : [];
-    const n = shards.length;
-    if (!n || shards.join(',') !== Array.from({ length: n }, (_, i) => String(i + 1)).join(',')) {
-      erreurs.push(`${fichier} : la matrice \`shard\` de « tests » n'est pas exactement [1..N] (lu : [${shards.join(', ')}]) — des fichiers resteraient sans runner`);
-    }
-    const commande = texte.match(/vitest run --shard=(.*?)\s*$/m)?.[1] ?? '';
-    const [index, total] = commande.split('/');
-    if (index !== '${{ matrix.shard }}' || !(total === '${{ strategy.job-total }}' || total === String(n))) {
-      erreurs.push(
-        `${fichier} : \`vitest run --shard=${commande}\` — attendu \`--shard=\${{ matrix.shard }}/\${{ strategy.job-total }}\`\n` +
-          `      (ou \`/${n}\`) : un dénominateur qui diverge de la matrice laisse des fichiers sans runner.`,
-      );
-    }
-  }
+  if (js.tests) verifierMatrice(js.tests, fichier, 'tests', 'shard', /vitest run --shard=(.*?)\s*$/m);
 
   // L'agrégateur : le check requis. Il tourne TOUJOURS, lit chaque `result`, puis seulement dépose.
   const agr = js[agregateur];

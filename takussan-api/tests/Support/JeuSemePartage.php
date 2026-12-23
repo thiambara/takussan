@@ -2,7 +2,6 @@
 
 namespace Tests\Support;
 
-use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Storage;
@@ -138,14 +137,10 @@ trait JeuSemePartage
         // Une base laissée par une classe interrompue du même processus repart de zéro.
         self::supprimer($serveur, $nom);
         $pdo = self::maintenance($serveur);
-        // Ni paramètre lié ni transaction pour `CREATE DATABASE` ; le nom est engendré ici (préfixe de
-        // TestDatabase, jeton hexadécimal, empreinte hexadécimale), jamais lu d'une entrée extérieure.
-        $pdo->exec('CREATE DATABASE "'.$nom.'"');
+        TemplateDatabase::cloneTo($app, $pdo, $nom);
         $pdo->exec('COMMENT ON DATABASE "'.$nom.'" IS '.$pdo->quote((string) time()));
         // Filet de la fin anormale du processus (erreur fatale) ; le SIGKILL reste au balayage.
         register_shutdown_function(static fn () => self::supprimer($serveur, $nom));
-
-        $app[Kernel::class]->call('migrate', ['--force' => true]);
 
         $disques = [config('media-library.disk_name'), config('media-library.public_disk_name')];
         foreach ($disques as $disque) {

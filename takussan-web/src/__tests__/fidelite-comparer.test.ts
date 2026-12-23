@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * TCK-2684 — la logique de comparaison de l'outil de fidélité (`scripts/fidelite/comparer.mjs`),
  * éprouvée sur fixtures JSON, sans Chrome : la CI n'a ni l'application servie ni la base de démo.

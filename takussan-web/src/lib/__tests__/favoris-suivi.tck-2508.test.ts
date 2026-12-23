@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * TCK-2508 — les règles pures du suivi des favoris : l'écart de prix, le prix retenu à l'ajout de
  * l'anonyme (magasin local), le lien de sélection partagée, la requête des biens nouveaux.

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * TCK-761 (P15.04) — `admin-agency.ts` rend le `code` d'un refus de second facteur, comme
  * `admin-settings.ts` depuis TCK-293. Une action serveur ne transmet pas d'`ApiError` : sans ce
