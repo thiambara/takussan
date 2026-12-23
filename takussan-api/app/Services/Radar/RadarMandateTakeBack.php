@@ -30,7 +30,8 @@ use Illuminate\Support\Facades\DB;
  * un prospect d'un autre espace — et ses collaborateurs, retirés du bien.
  *
  * **Ce qui renvoie au support** ({@see self::transferable()}) : un bien qui porte de la gestion — réservation, bail, facture
- * de prestataire, mise en avant, demande de maintenance, état des lieux, flux de calendrier — ou un lot. Rien de cela ne naît
+ * de prestataire, mise en avant, demande de maintenance, état des lieux, flux de calendrier —, un document, une tâche
+ * (TCK-3237), ou un lot. Rien de cela ne naît
  * d'une publication sous mandat ; si l'équipe en a créé, le déplacer d'un espace à l'autre est une décision humaine.
  *
  * **Un espace cible qui n'est pas actif refuse la reprise** ({@see self::SPACE_SUSPENDED}) — suspendu, ou inactif (non vérifié,
@@ -52,6 +53,12 @@ final class RadarMandateTakeBack
     /** La gestion qu'un bien peut porter et qui ne le suit pas sans le support. */
     public const MANAGEMENT_TABLES = ['bookings', 'leases', 'service_provider_bills', 'property_boosts', 'maintenance_requests', 'inventories', 'property_calendar_feeds'];
 
+    /**
+     * TCK-3237 — le reste de la gestion, par lien polymorphe (table → lien) : la tâche perdrait ses lecteurs, et le document interne
+     * passerait à l'annonceur. Une ligne supprimée compte, comme pour les tables ci-dessus.
+     */
+    public const MANAGEMENT_MORPHS = ['documents' => 'documentable', 'tasks' => 'taskable'];
+
     /** @return Builder<Property> les biens encore vivants que le Radar a publiés sous mandat pour cet annonceur */
     public function properties(RadarAdvertiser $advertiser): Builder
     {
@@ -72,6 +79,12 @@ final class RadarMandateTakeBack
         $ids = $this->properties($advertiser)->select('id');
         foreach (self::MANAGEMENT_TABLES as $table) {
             if (DB::table($table)->whereIn('property_id', $ids)->exists()) {
+                return false;
+            }
+        }
+
+        foreach (self::MANAGEMENT_MORPHS as $table => $link) {
+            if (DB::table($table)->where("{$link}_type", (new Property)->getMorphClass())->whereIn("{$link}_id", $ids)->exists()) {
                 return false;
             }
         }
