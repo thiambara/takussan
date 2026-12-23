@@ -28,7 +28,7 @@ L'exploitant sait quels médias enregistrés n'ont plus leur fichier, sans ouvri
 
 Réf : **P272.09** du fichier de pistes. Aucune commande ne cherche les lignes `media` sans fichier : `media:cleanup` part du modèle porteur, `RadarOrphanFiles` des dossiers du disque.
 
-**Décision du porteur** : « @@DECISION@@ »
+Entrée **autonome** (critère A5, un contrôle ajouté en lecture seule) : aucune décision du porteur à recopier.
 
 ## Contrat de données
 
