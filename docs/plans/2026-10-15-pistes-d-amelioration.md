@@ -5047,7 +5047,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Le formulaire de bail offre l'euro et le dollar, mais les loyers d'un tel bail ne se reversent jamais
 - Réf : P268.03
-- Statut : validé — une agence travaille dans une seule devise : créer ou modifier un bail dans une autre devise que celle de son agence (celle du bien, sans agence) est refusé par 422 `lease.currency_mismatch`, et le formulaire ne propose plus de choix de devise ; message, en `fr` : « Le bail doit être dans la devise de l'agence. », en `en` : « The lease must be in the agency's currency. », et le texte français en `wo` ; un bail déjà enregistré dans une autre devise reste lisible et modifiable tant que sa devise ne change pas ; tests : création et modification en EUR dans une agence en XOF → 422, sans devise → celle de l'agence ; spec : `docs/features.md` et ADR-0039, amendée par la session
+- Statut : fait · TCK-3238
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Requests/Api/StoreLeaseRequest.php:101`, `takussan-api/app/Services/Payout/PayoutCalculator.php:480-494`, `takussan-web/src/components/leases/CreateLeaseForm.tsx:1228-1233`
 - Constat :
@@ -5058,6 +5058,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : deux voies, au choix du porteur. Refuser à la création un bail dont la devise n'est pas celle de l'agence, ou accepter un reversement dont toutes les pièces partagent une même devise, quelle qu'elle soit. Garde : le bail accepté est reversable, ou il est refusé.
 - Mesure (2026-12-23, 16c8393fe, mesureur) : relu `StoreLeaseRequest` (`Rule::enum(Currency::class)` seul), `CreateLeaseForm.tsx` (le choix XOF, EUR, USD, XAF est affiché), `currencyOf()` et le contrôle de devise de `BookingService` ; test temporaire (retiré, base de test, charge 5 à 9 sur 8 cœurs), par HTTP, bail en EUR créé par l'API dans une agence en XOF (201), loyer encaissé → `POST /api/payouts` avec cette seule pièce : 422 `payout.mixed_currencies` ; le loyer en XOF d'un autre bailleur : 201. Le constat tient, message inexact compris. Classement : V1, accepter un reversement dans une autre devise écrit de l'argent, et V7, refuser le bail retire un choix visible ; la piste propose les deux voies. TCK-084 écrit qu'un loyer reste dans sa devise jusqu'au reversement, mais pour une agence elle-même dans cette devise.
 - Mesure (2026-12-23, 896ebae43, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), décision 62 de la liste ; statut précédent : « retenu · à valider — V1 et V7 : refuser le bail hors devise, ou reverser dans sa devise ».
+- Mesure (2026-12-23, 70c6949db, implementeur) : reproduit par HTTP : `POST /api/leases` avec `currency: EUR` dans une agence en XOF rend 201, et sans devise une agence en EUR obtient un bail en XOF (`DeviseDuBailTest`, 6 rouges sur 6) → 422 `lease.currency_mismatch` à la création, à l'aperçu et au `PATCH`, la devise de l'agence par défaut ; 6 verts, voisins verts (139 tests), formulaire sans choix de devise (`CreateLeaseForm.creation`). Sans la règle, 6 rouges.
 
 ### Passer une agence en euros bloque ses relevés et ses reversements, et affiche ses anciens francs en euros
 - Réf : P268.04
