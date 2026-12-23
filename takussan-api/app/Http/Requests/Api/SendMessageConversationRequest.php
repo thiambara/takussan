@@ -98,6 +98,8 @@ class SendMessageConversationRequest extends BaseFormRequest
                 Rule::prohibitedIf(fn (): bool => ! MentionsDuFil::typePorteUneMention($type ?? MessageType::Text->value)),
             ],
             'mentions.*' => ['integer', 'min:1'],
+            // P252.04 (TCK-3106) — le dernier message affiché à l'auteur : sa lecture ne va pas au-delà (`LectureDuFil`).
+            'last_seen_message_id' => ['nullable', 'integer', 'min:1'],
             'audio' => [
                 'required_if:type,audio', 'prohibited_unless:type,audio',
                 ...VoiceNoteRules::file(),
