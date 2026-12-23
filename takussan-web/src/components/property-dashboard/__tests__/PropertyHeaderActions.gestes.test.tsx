@@ -38,6 +38,8 @@ const m = vi.hoisted(() => ({
   refresh: vi.fn(),
 }));
 
+// TCK-3245 — les demandes en attente se lisent à l'ouverture du dialogue : leur propre fichier les éprouve.
+vi.mock('../DemandesEnAttenteDuBien', () => ({ DemandesEnAttenteDuBien: () => null }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: m.push, replace: vi.fn(), refresh: m.refresh }),
 }));

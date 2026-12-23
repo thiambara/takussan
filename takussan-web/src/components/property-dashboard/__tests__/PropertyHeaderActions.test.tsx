@@ -8,6 +8,8 @@ import { TOUS_LES_GESTES_DU_BIEN } from '@/test/gestes-du-bien';
 import { withIntl } from '@/test/intl';
 import type { PropertyDetail } from '@/types/property';
 
+// TCK-3245 — les demandes en attente se lisent à l'ouverture du dialogue : leur propre fichier les éprouve.
+vi.mock('../DemandesEnAttenteDuBien', () => ({ DemandesEnAttenteDuBien: () => null }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
 }));

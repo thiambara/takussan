@@ -13423,7 +13423,8 @@
         "contreOffreDeclinee": "Counter-offer declined: the agency has been notified.",
         "annulee": "Booking cancelled."
       },
-      "sousTitreAcompte": "{count, plural, one {# in progress} other {# in progress}}, including {n, plural, one {a deposit to pay} other {# deposits to pay}} {forme, select, semaine {before {jour}} date {before {jour}} other {now}}"
+      "sousTitreAcompte": "{count, plural, one {# in progress} other {# in progress}}, including {n, plural, one {a deposit to pay} other {# deposits to pay}} {forme, select, semaine {before {jour}} date {before {jour}} other {now}}",
+      "bienSupprime": "This property is no longer available."
     },
     "fiche": {
       "enTete": {
@@ -13703,7 +13704,8 @@
           "phone": "77 123 45 67",
           "relationship_to_tenant": "e.g. Father, employer"
         }
-      }
+      },
+      "bienSupprime": "This property has been deleted: the request can no longer be accepted. Decline it to let the client know."
     },
     "feuilles": {
       "paiement": {
@@ -28191,7 +28193,9 @@
       "deleteBodyRow": "The property <b>{title}</b> will be deleted and taken off the site. This action cannot be undone.",
       "deleteBodyDetail": "The property <b>{title}</b> will be removed from your portfolio and taken off the site. This action cannot be undone.",
       "cancel": "Cancel",
-      "sentForReview": "Sent for approval to the agency administrator: the listing goes online once approved."
+      "sentForReview": "Sent for approval to the agency administrator: the listing goes online once approved.",
+      "deletePending": "{count, plural, one {# pending request concerns this property. It can no longer be accepted: decline it to let the client know.} other {# pending requests concern this property. They can no longer be accepted: decline them to let the clients know.}}",
+      "deletePendingUnread": "The number of pending requests for this property could not be read."
     },
     "calendar": {
       "title": "Property calendar",

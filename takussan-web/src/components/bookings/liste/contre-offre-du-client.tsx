@@ -8,6 +8,7 @@ import { useToast } from '@/components/ui/toast';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { useRepondreALaContreOffre } from '@/lib/queries/booking-gestes-du-client';
+import { REFUS_DITS_AU_CLIENT } from '@/lib/reservations/appel-du-client';
 import type { BookingCounterOffer } from '@/types/booking';
 
 import { jourDeLaContreOffre } from '../detail/contre-offre';
@@ -22,17 +23,20 @@ export function ReponseALaContreOffre({
   bookingId,
   co,
   devise,
+  bienSupprime = false,
   className,
 }: {
   readonly bookingId: number;
   readonly co: BookingCounterOffer;
   readonly devise: string | null | undefined;
+  /** TCK-3245 — le bien n'existe plus : la contre-offre se décline, elle ne s'accepte plus. */
+  readonly bienSupprime?: boolean;
   readonly className?: string;
 }) {
   const t = useTranslations('bookings.client');
   const f = useFormatteurs();
   const toast = useToast();
-  const messageErreur = useMessageErreurApi();
+  const messageErreur = useMessageErreurApi({ tables: [{ t, codes: REFUS_DITS_AU_CLIENT }] });
   const repondre = useRepondreALaContreOffre(bookingId);
   const [erreur, setErreur] = useState<string | null>(null);
   const montant = f.montantCourt(co.amount, devise ?? 'XOF');
@@ -51,12 +55,14 @@ export function ReponseALaContreOffre({
   return (
     <div data-slot="reponse-a-la-contre-offre" className={className}>
       <p className="rounded-lg bg-warning/15 px-3 py-2 text-sm leading-snug">
-        {jour ? t('appel.contreOffre', { montant, date: jour.charAt(0).toLowerCase() + jour.slice(1) }) : t('appel.contreOffreSansDate', { montant })}
+        {bienSupprime ? t('bienSupprime') : jour ? t('appel.contreOffre', { montant, date: jour.charAt(0).toLowerCase() + jour.slice(1) }) : t('appel.contreOffreSansDate', { montant })}
       </p>
       <div className="mt-3 flex items-center gap-2">
-        <Button type="button" className="h-11 flex-1" disabled={repondre.isPending} onClick={() => void envoyer('accept')}>
-          {t('actions.accepter')}
-        </Button>
+        {bienSupprime ? null : (
+          <Button type="button" className="h-11 flex-1" disabled={repondre.isPending} onClick={() => void envoyer('accept')}>
+            {t('actions.accepter')}
+          </Button>
+        )}
         <Button type="button" variant="ghost" className="h-11 flex-none px-3" disabled={repondre.isPending} onClick={() => void envoyer('decline')}>
           {t('actions.decliner')}
         </Button>

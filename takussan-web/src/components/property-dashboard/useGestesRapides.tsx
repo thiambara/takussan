@@ -25,6 +25,8 @@ import { useToast } from '@/components/ui/toast';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { pendantLeGeste, useGesteEnVol } from '@/lib/biens/gestes-en-vol';
 
+import { DemandesEnAttenteDuBien } from './DemandesEnAttenteDuBien';
+
 /** Les gestes qui retirent le bien du site : ils se confirment avant de partir. */
 export type GesteAConfirmer = 'archive' | 'unpublish';
 
@@ -213,6 +215,7 @@ export function useGestesRapides(
               })}
             </DialogDescription>
           </DialogHeader>
+          <DemandesEnAttenteDuBien propertyId={property.id} />
           {erreurDeSuppression ? (
             <p role="alert" className="text-sm text-destructive">
               {erreurDeSuppression}

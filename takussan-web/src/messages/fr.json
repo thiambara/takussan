@@ -13423,7 +13423,8 @@
         "contreOffreDeclinee": "Contre-offre déclinée : l’agence en est prévenue.",
         "annulee": "Réservation annulée."
       },
-      "sousTitreAcompte": "{count, plural, one {# en cours} other {# en cours}}, dont {n, plural, one {un acompte à payer} other {# acomptes à payer}} {forme, select, semaine {avant {jour}} date {avant le {jour}} other {dès maintenant}}"
+      "sousTitreAcompte": "{count, plural, one {# en cours} other {# en cours}}, dont {n, plural, one {un acompte à payer} other {# acomptes à payer}} {forme, select, semaine {avant {jour}} date {avant le {jour}} other {dès maintenant}}",
+      "bienSupprime": "Ce bien n’est plus disponible."
     },
     "fiche": {
       "enTete": {
@@ -13703,7 +13704,8 @@
           "phone": "77 123 45 67",
           "relationship_to_tenant": "Ex. : Père, employeur"
         }
-      }
+      },
+      "bienSupprime": "Ce bien a été supprimé : la demande ne peut plus être acceptée. Refusez-la pour prévenir le client."
     },
     "feuilles": {
       "paiement": {
@@ -28191,7 +28193,9 @@
       "deleteBodyRow": "Le bien <b>{title}</b> sera supprimé et retiré du site. Cette action est irréversible.",
       "deleteBodyDetail": "Le bien <b>{title}</b> sera supprimé de votre portefeuille et retiré du site. Cette action est irréversible.",
       "cancel": "Annuler",
-      "sentForReview": "Envoyé pour validation à l'administrateur de l'agence : le bien sera en ligne une fois approuvé."
+      "sentForReview": "Envoyé pour validation à l'administrateur de l'agence : le bien sera en ligne une fois approuvé.",
+      "deletePending": "{count, plural, one {# demande en attente porte sur ce bien. Elle ne pourra plus être acceptée : refusez-la pour prévenir le client.} other {# demandes en attente portent sur ce bien. Elles ne pourront plus être acceptées : refusez-les pour prévenir les clients.}}",
+      "deletePendingUnread": "Le nombre de demandes en attente sur ce bien n’a pas pu être lu."
     },
     "calendar": {
       "title": "Calendrier du bien",

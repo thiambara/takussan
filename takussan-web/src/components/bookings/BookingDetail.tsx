@@ -40,6 +40,7 @@ import { BookingPaymentDialog } from './BookingPaymentDialog';
 import { BookingRefundDialog, BookingRefundPanel } from './BookingRefundPanel';
 // TCK-3007 (ADR-0139) — les gestes de la fiche, lus dans `abilities` par une fonction pure.
 import { gestesDeLaReservation, paiementsRemboursables } from './detail/gestes';
+import { REFUS_DITS_AU_CLIENT, demandeSansBien } from '@/lib/reservations/appel-du-client';
 // TCK-2877 — les nuits du bien autour du séjour, au bureau.
 import { NuitsDuBien } from './detail/nuits-du-bien';
 import { FeuilleDeDecision } from './feuilles/FeuilleDeDecision';
@@ -227,6 +228,14 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
   const canReject = g.refuser;
   const canCounterOffer = g.contreProposer;
   const canCreateLease = g.creerLeBail;
+  // TCK-3245 — le bien est supprimé : la demande ne s'accepte ni ne se paie plus, et chacun le lit dans ses mots.
+  const sansBien = demandeSansBien(booking);
+  // La contre-offre du client porte déjà la phrase, à la place de la proposition.
+  const noteDuBienSupprime = sansBien && !g.repondreALaContreOffre ? (
+    <p data-slot="bien-supprime" className="rounded-lg bg-warning/15 px-3 py-2 text-sm leading-snug text-foreground">
+      {isCustomer ? tBookings('client.bienSupprime') : tFiche('bienSupprime')}
+    </p>
+  ) : null;
 
   /* ─────────────────────────────── Les mots de la réservation ─────────────────────────────── */
 
@@ -507,7 +516,7 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
               .filter(Boolean)
               .join(' · ')}
             reference={p.transaction_id ? tFiche('paiement.reference', { reference: p.transaction_id }) : null}
-            geste={<GesteDuPaiement p={p} providers={providers} />}
+            geste={<GesteDuPaiement p={p} providers={sansBien ? [] : providers} />}
           />
         ))}
       </ul>
@@ -571,7 +580,7 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
   const avisEtPaiementDuClient = (
     <div id={ancreSurLesPaiements ? undefined : 'paiement'} className="scroll-mt-20 space-y-5 empty:hidden">
       {contreOffreDuClient ? (
-        <ReponseALaContreOffre bookingId={booking.id} co={contreOffreDuClient} devise={devise} className="rounded-xl border border-border bg-card p-4 max-md:mx-4 max-md:my-4" />
+        <ReponseALaContreOffre bookingId={booking.id} co={contreOffreDuClient} devise={devise} bienSupprime={sansBien} className="rounded-xl border border-border bg-card p-4 max-md:mx-4 max-md:my-4" />
       ) : null}
       {g.laisserUnAvis && booking.property?.slug && (
         <LeaveReviewCta slug={booking.property.slug} context={t('reviewContext')} propertyTitle={booking.property.title} />
@@ -782,6 +791,7 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
             {etapeDuClient}
           </div>
         ) : null}
+        {noteDuBienSupprime ? <div className="px-4 pb-4">{noteDuBienSupprime}</div> : null}
         {suiteDuBail || comparaison || dates ? (
           <div className="px-4 pb-4">
             {suiteDuBail}
@@ -1003,6 +1013,7 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
           {/* TCK-2963 — la salle de la réservation, en tête de la colonne (maquette `fil-salle-bail` A, « fiche »). */}
           <BlocDeLaSalle nature="booking" id={booking.id} />
           {/* TCK-2878 — maquette e7 bureau : l'acceptation et le passage en Négociation en tête de la colonne. */}
+          {noteDuBienSupprime}
           {bandeauAcceptee}
           {etapeDuClient}
           {suiteDuBail}
@@ -1109,7 +1120,7 @@ function CustomerPayCta({
 }) {
   const t = useTranslations('bookings.detail');
   const createPayment = useCreateBookingPayment(bookingId);
-  const messageErreur = useMessageErreurApi();
+  const messageErreur = useMessageErreurApi({ tables: [{ t: useTranslations('bookings.client'), codes: REFUS_DITS_AU_CLIENT }] });
   // P210.02 (TCK-2082) — le refus de l'API (422 `booking_payment.nothing_due` quand le paiement a
   // été acquitté pendant que la fiche montrait encore le bouton) se dit sous le bouton (ADR-0019).
   const [erreur, setErreur] = useState<string | null>(null);
