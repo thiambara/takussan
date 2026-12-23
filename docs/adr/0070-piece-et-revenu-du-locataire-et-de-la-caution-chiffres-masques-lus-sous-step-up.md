@@ -5,6 +5,7 @@
   par défaut, lecture sous step-up journalisée), puis ses tickets »). **Amendé le 2026-10-19** :
   le super-admin lit aussi en clair (cf. § *Amendement du 2026-10-19*). **Amendé le 2026-10-25** :
   ce que l'archive rend d'une ligne selon le lien du titulaire (cf. § *Amendement du 2026-10-25*)
+- **Amendé le 2026-12-23** : la lecture en clair exige l'espace ouvert de l'agence du sujet (§ 5) (cf. le dernier amendement)
 - **Date** : 2026-10-18
 - **Tickets** : [TCK-953](../backlog/tickets/done/TCK-953-piece-du-locataire-chiffree-et-masquee.md),
   [TCK-954](../backlog/tickets/done/TCK-954-piece-et-revenu-de-la-caution-chiffres-et-masques.md),
@@ -462,3 +463,12 @@ automatique** : `customers.json` reste limité à l'identité, et la politique d
 dit que ces informations de travail sont communiquées **sur demande**, adressée à l'agence concernée
 (responsable de ce traitement, § 1.2 de la politique) ou à Takussan. Les ajouter à l'archive reste
 possible plus tard ; ce serait un changement de l'export, pas de la politique.
+
+## Amendement du 2026-12-23 — l'espace ouvert (§ 5)
+
+*Décisions du porteur du 2026-12-23 (« 1: ok »), piste P273.05.*
+
+La lecture en clair demandait un profil d'administrateur actif dans l'agence du sujet, sans condition d'espace. Elle exige
+désormais que ce soit **l'espace ouvert**, comme la fiche elle-même
+([ADR-0031](0031-personnel-de-l-agence-et-cloisonnement-des-bailleurs.md), amendement du même jour) : client, garant et
+réservation. La lecture du super-admin ne change pas.

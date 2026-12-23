@@ -6,6 +6,7 @@
   décision du 2026-11-17) — modalités : les questions restées ouvertes à l'écriture sont tranchées par la
   session (§ 8), sur délégation du porteur
 - **Amendé le 2026-12-23** : à quel numéro écrire, et ce que perd un compte bloqué ou effacé (cf. l'amendement en fin de document)
+- **Amendé aussi le 2026-12-23** : un lien dont le droit est perdu ne montre plus rien (§ 5) (cf. le dernier amendement)
 - **Date** : 2026-11-19
 - **Tickets** : TCK-2980 à TCK-2985 (lot 5 du [plan « Le Fil »](../plans/2026-11-17-le-fil.md), vague 98)
 - **Va avec** : [ADR-0128](0128-le-fil-est-l-interface-des-objets.md) (le fil est l'interface des objets),
@@ -406,3 +407,10 @@ annulé, ou plus rien à signer, elle rend `state: not_expected` et la page le d
 si le geste redevient attendu, il se rouvre.
 
 Ce que lit un compte qui a **perdu le droit** sur l'objet reste à trancher par le porteur.
+
+## Amendement du 2026-12-23 — un lien dont le droit est perdu ne montre plus rien (§ 5)
+
+*Décisions du porteur du 2026-12-23 (« 1: ok »), piste P271.02.*
+
+Un compte qui n'a plus de droit sur l'objet (bien transféré ou supprimé, intervention réassignée) reçoit 410
+`action_link.revoked` à l'ouverture, sans rien lire de l'objet. Le lien n'est pas consommé : il se rouvre si le droit revient.

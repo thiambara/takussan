@@ -5,6 +5,7 @@
   l'accès suit l'appartenance*, et § *Amendement du 2026-10-25 — le contact d'un bail ou d'une
   réservation est une fiche de l'agence du bien*), puis **le 2026-11-13** (§ 2, les liens de partage
   du bailleur bloqué, TCK-2729)
+- **Amendé aussi le 2026-12-23** : l'auteur d'une délégation, l'espace ouvert, et la lecture qui précède le geste (cf. le dernier amendement)
 - **Date** : 2026-10-07
 - **Tickets** : [TCK-587](../backlog/tickets/done/TCK-587-cloisonnement-bailleurs-capacites-jamais-lues.md)
 - **Précise** : le principe non négociable n° 2 (« l'agence est la frontière d'isolation »),
@@ -746,3 +747,16 @@ lisibles comme le reste.
 **Ce qui n'est pas gardé.** Le fil reste lisible et l'ancien locataire en reste participant : il en
 reçoit encore les notifications de nouveaux messages (`NotifyNewMessageJob` suit la lecture). Les
 gestes du fil autres qu'écrire (sourdine, archivage, lecture, quitter le groupe) restent ouverts.
+
+## Amendement du 2026-12-23 — l'auteur d'une délégation, l'espace ouvert, la lecture avant le geste
+
+*Décisions du porteur du 2026-12-23 (« 1: ok »), pistes P273.01, P273.05, P273.06 et P275.04.*
+
+1. **Une délégation n'est en vigueur que si son auteur l'est** (§ A de l'amendement du 2026-10-24) : personnel de l'agence
+   par un profil actif, administrateur principal compris. Suspendu ou retiré, il ne prête plus rien, la vue de l'agence
+   comprise ; réactivé, la délégation reprend.
+2. **Un geste d'agence exige l'espace ouvert de l'agence de l'objet** (§ 1), et non des droits détenus dans cette agence
+   depuis un autre espace : dépublier, transférer ou supprimer un bien, relancer ou révoquer une invitation, changer un taux
+   de commission, lire en clair un numéro de pièce.
+3. **Attribuer une demande de contact exige de la lire.** Une demande sans destinataire se lit par qui tient `crm.assign`.
+4. **Les rôles se lisent par qui tient `team.assign_role` ou une capacité `roles.*`.** Chaque geste garde la sienne.
