@@ -22,6 +22,7 @@ import type {
   ServiceProviderBill,
 } from '@/types/invoice';
 import { cheminApi } from '@/lib/chemin-api';
+import { agencyReportingKeys } from './agency-reporting';
 
 /**
  * Payments frontend hooks — TCK-063.
@@ -226,14 +227,14 @@ export function useCreateInvoice() {
   return useApiMutation<ApiResponse<Invoice>, CreateInvoicePayload>(
     { path: '/api/invoices', method: 'POST' },
     // TCK-1402 (ADR-0072) — renvoyée après une réponse perdue, la facture n'est créée qu'une fois.
-    { idempotence: true, invalidate: [['invoices']] },
+    { idempotence: true, invalidate: [['invoices'], agencyReportingKeys.finance] },
   );
 }
 
 export function useInvoiceSend(invoiceId: number) {
   return useApiMutation<ApiResponse<Invoice>, void>(
     { path: cheminApi`/api/invoices/${invoiceId}/send`, method: 'POST', body: () => undefined },
-    { relireSurErreur: true, invalidate: [['invoices']] },
+    { relireSurErreur: true, invalidate: [['invoices'], agencyReportingKeys.finance] },
   );
 }
 
@@ -244,7 +245,7 @@ export function useInvoiceMarkPaid(invoiceId: number) {
       method: 'POST',
       body: () => undefined,
     },
-    { relireSurErreur: true, invalidate: [['invoices']] },
+    { relireSurErreur: true, invalidate: [['invoices'], agencyReportingKeys.finance] },
   );
 }
 
@@ -255,7 +256,7 @@ export function useInvoiceCancel(invoiceId: number) {
       method: 'POST',
       body: () => undefined,
     },
-    { relireSurErreur: true, invalidate: [['invoices']] },
+    { relireSurErreur: true, invalidate: [['invoices'], agencyReportingKeys.finance] },
   );
 }
 
@@ -376,7 +377,7 @@ export function usePayoutPreparation(params: UsePayoutPreparationParams) {
 export function usePayoutApprove(payoutId: number) {
   return useApiMutation<ApiResponse<Payout>, { payout_method_id?: number } | void>(
     { path: cheminApi`/api/payouts/${payoutId}/approve`, method: 'POST', body: (v) => v ?? undefined },
-    { relireSurErreur: true, invalidate: [['payouts']] },
+    { relireSurErreur: true, invalidate: [['payouts'], agencyReportingKeys.finance] },
   );
 }
 
@@ -404,15 +405,16 @@ export function useVerifyPayoutMethod() {
 export function useCreatePayout() {
   return useApiMutation<ApiResponse<Payout>, CreatePayoutPayload>(
     { path: '/api/payouts', method: 'POST' },
-    { invalidate: [['payouts']] },
+    { invalidate: [['payouts'], agencyReportingKeys.finance] },
   );
 }
 
 /**
  * Un reversement qui aboutit, échoue ou s'annule change aussi la facture d'intervention qu'il règle :
  * son statut, et son geste « Payer » (`abilities.pay`, TCK-3135), que l'API ferme tant qu'il court.
+ * Il change enfin les chiffres d'argent de l'agence (TCK-3140).
  */
-const RELIRE_LE_REVERSEMENT = [['payouts'], ['service-provider-bills']];
+const RELIRE_LE_REVERSEMENT = [['payouts'], ['service-provider-bills'], agencyReportingKeys.finance];
 
 export function usePayoutMarkProcessed(payoutId: number) {
   return useApiMutation<
@@ -607,7 +609,7 @@ export function useRejectServiceProviderBill() {
 export function usePayServiceProviderBill() {
   return useApiMutation<ApiResponse<Payout>, { id: number }>(
     { path: ({ id }) => cheminApi`/api/service-provider-bills/${id}/pay`, method: 'POST', body: () => ({}) },
-    { invalidate: [['service-provider-bills'], ['payouts']] },
+    { invalidate: [['service-provider-bills'], ['payouts'], agencyReportingKeys.finance] },
   );
 }
 

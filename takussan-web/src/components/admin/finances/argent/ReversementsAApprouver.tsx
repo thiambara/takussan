@@ -1,7 +1,6 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
 import { Check, TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
@@ -15,9 +14,6 @@ import { usePayoutApprove, usePayoutCancel } from '@/lib/queries/payments';
 import type { Payout } from '@/types/invoice';
 
 import type { GestesDeLArgent } from './gestes';
-
-/** Les lectures de la synthèse du mois (`agencyReportingKeys.financeSummary`) et de ses files. */
-const estLaSynthese = ({ queryKey }: { readonly queryKey: readonly unknown[] }) => queryKey[0] === 'agencies' && queryKey[2] === 'finance';
 
 /**
  * TCK-2922 — les gestes EN LIGNE d'un reversement à approuver, sur la carte « À faire · reversements à
@@ -34,7 +30,7 @@ const estLaSynthese = ({ queryKey }: { readonly queryKey: readonly unknown[] }) 
  *   (`metadata.cancel_reason`). L'annulation suit `PayoutPolicy::update` (le préparateur, ou
  *   `payouts.create`), pas `payouts.approve` : sans elle, pas de « Refuser » plutôt qu'un 403.
  *
- * Une fois le geste abouti, la file (`['payouts']`) et la synthèse du mois se relisent : la ligne part.
+ * Une fois le geste abouti, la file et la synthèse du mois se relisent (`invalidate` de la mutation, TCK-3140) : la ligne part.
  */
 export function GestesDUnReversement({
   p,
@@ -48,7 +44,6 @@ export function GestesDUnReversement({
   const t = useTranslations('admin.finances.argent.aFaire');
   const tDetail = useTranslations('payments.payoutDetail');
   const messageErreur = useMessageErreurApi();
-  const queryClient = useQueryClient();
   const { user } = useAuth();
   const approuver = usePayoutApprove(p.id);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -66,7 +61,6 @@ export function GestesDUnReversement({
     setErreur(null);
     try {
       await approuver.mutateAsync(undefined);
-      void queryClient.invalidateQueries({ predicate: estLaSynthese });
     } catch (e) {
       setErreur(messageErreur(e, t('approuveEchec')));
     }
@@ -115,7 +109,6 @@ export function RefuserUnReversement({ p, onFermer }: { readonly p: Payout; read
   const t = useTranslations('admin.finances.argent.aFaire');
   const f = useFormatteurs();
   const messageErreur = useMessageErreurApi();
-  const queryClient = useQueryClient();
   const annuler = usePayoutCancel(p.id);
   const [motif, setMotif] = useState('');
   const [erreur, setErreur] = useState<string | null>(null);
@@ -128,7 +121,6 @@ export function RefuserUnReversement({ p, onFermer }: { readonly p: Payout; read
     setErreur(null);
     try {
       await annuler.mutateAsync({ reason: motif.trim() });
-      void queryClient.invalidateQueries({ predicate: estLaSynthese });
       onFermer();
     } catch (e) {
       setErreur(messageErreur(e, t('refus.echec')));

@@ -80,12 +80,18 @@ export interface TeamPerformance {
 }
 
 export const agencyReportingKeys = {
+  /**
+   * TCK-3140 — la famille des chiffres d'argent d'une agence (synthèse du mois, balance âgée), en tête de clé :
+   * une mutation qui en change un la met dans son `invalidate`, sans connaître l'agence. Chaque geste est
+   * recensé par `__tests__/agency-reporting.relecture.test.tsx`.
+   */
+  finance: ['agency-finance'] as const,
   aging: (agencyId: number | undefined, groupBy: AgingGroupBy) =>
-    ['agencies', agencyId, 'finance', 'aging', groupBy] as const,
+    ['agency-finance', agencyId, 'aging', groupBy] as const,
   teamPerformance: (agencyId: number, period: string) =>
     ['agencies', agencyId, 'team-performance', period] as const,
   financeSummary: (agencyId: number | undefined, period: string) =>
-    ['agencies', agencyId, 'finance', 'summary', period] as const,
+    ['agency-finance', agencyId, 'summary', period] as const,
 };
 
 /** `GET /api/agencies/{agency}/finance/aging` — l'onglet « Impayés » de `/app/agency/finances`. */

@@ -44,6 +44,7 @@ class BankReconciliationUnmatchTest extends ApiTestCase
     public function test_unmatching_frees_the_payment_and_resets_the_line(): void
     {
         [$line, $payment] = $this->confirmedPair();
+        $this->assertSame(95, $line->refresh()->match_confidence);
 
         $this->actingAs($this->admin)
             ->deleteJson("/api/bank-statement-lines/{$line->id}/match")
@@ -64,6 +65,8 @@ class BankReconciliationUnmatchTest extends ApiTestCase
         $this->assertNull($line->matched_payment_id);
         $this->assertNull($line->confirmed_at);
         $this->assertNull($line->confirmed_by);
+        // P258.08 (TCK-3142) — la confiance jugeait la suggestion défaite : elle ne survit pas.
+        $this->assertNull($line->match_confidence);
     }
 
     public function test_the_freed_payment_can_be_matched_again(): void
@@ -181,6 +184,7 @@ class BankReconciliationUnmatchTest extends ApiTestCase
             'amount' => 15000,
             'currency' => 'XOF',
             'match_status' => BankStatementLineMatchStatus::Suggested,
+            'match_confidence' => 95,
         ]);
 
         $lease = Lease::factory()->create(['agency_id' => $this->agency->id]);

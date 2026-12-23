@@ -21,6 +21,7 @@ import {
 import { useTranslations } from 'next-intl';
 
 import { IconeWhatsApp } from '@/components/crm/IconeWhatsApp';
+import { ErreurDeLecture } from '@/components/feedback';
 import { PagePleineLargeur } from '@/components/layout/PagePleineLargeur';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardHeader, CardTitle } from '@/components/ui/card';
@@ -29,6 +30,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { bornesDuMois, dateDuMois, moisPrecedent } from '@/lib/finances/mois';
 import { usePaymentsHistory, usePayouts } from '@/lib/queries/payments';
+import { natureDeLErreur } from '@/lib/nature-de-l-erreur';
 import type { FinanceSummary } from '@/lib/queries/agency-reporting';
 import { cn } from '@/lib/utils';
 import type { PaymentHistoryRow, Payout } from '@/types/invoice';
@@ -61,8 +63,9 @@ export interface ContexteDuPoint {
   /** `?period=` tel que l'adresse le porte : les liens vers un registre le gardent. */
   readonly periodeDansLUrl: string | null;
   readonly synthese: FinanceSummary | undefined;
-  readonly syntheseEnCours: boolean;
-  readonly syntheseRefusee: boolean;
+  /** TCK-3138 — l'erreur d'une synthèse jamais reçue (`null` sinon) : ni un squelette sans fin, ni un mois vide. */
+  readonly erreurDeLaSynthese: unknown;
+  readonly relireLaSynthese: () => void;
   readonly gestes: GestesDeLArgent;
   readonly rapprochement: boolean;
   /** `null` sans `payments.export`. */
@@ -96,6 +99,46 @@ function useVariation(synthese: FinanceSummary | undefined, mois: string, chiffr
         mois: nomDuMois(moisPrecedent(mois)),
       })}
     </span>
+  );
+}
+
+/** À la place des tuiles : le refus dit sa phrase, une panne propose « Réessayer ». */
+function SyntheseIllisible({ ctx }: { readonly ctx: ContexteDuPoint }) {
+  const t = useTranslations('admin.finances.argent');
+  const tReste = useTranslations('admin.reconciliation.reste');
+  const tCommon = useTranslations('common');
+  if (natureDeLErreur(ctx.erreurDeLaSynthese) === 'refus') {
+    return <p className="rounded-xl border border-border bg-card p-4 text-ui text-muted-foreground">{t('syntheseRefusee')}</p>;
+  }
+  return (
+    <ErreurDeLecture
+      erreur={ctx.erreurDeLaSynthese}
+      message={tReste('erreurCompteurs')}
+      onRetry={ctx.relireLaSynthese}
+      retryLabel={tCommon('actions.retry')}
+    />
+  );
+}
+
+/** Une lecture qui a échoué SANS rien rendre : des lignes déjà reçues restent à l'écran si leur relecture échoue. */
+interface Lecture {
+  readonly data: unknown;
+  readonly error: unknown;
+  readonly refetch: () => unknown;
+}
+const enErreur = (lecture: Lecture) => lecture.error !== null && lecture.data === undefined;
+
+/** Le bloc d'erreur d'une liste du point du mois ; `message` par défaut : « Une erreur est survenue ». */
+function ListeIllisible({ lecture, message, className }: { readonly lecture: Lecture; readonly message?: string; readonly className?: string }) {
+  const t = useTranslations('common');
+  return (
+    <ErreurDeLecture
+      className={className}
+      erreur={lecture.error}
+      message={message ?? t('status.error')}
+      onRetry={() => void lecture.refetch()}
+      retryLabel={t('actions.retry')}
+    />
   );
 }
 
@@ -178,8 +221,8 @@ export function PointDuMoisTelephone(ctx: ContexteDuPoint) {
     // TCK-2691 — pleine largeur : la marge de l'enveloppe (`py-6`) tombe, l'écran pose la maquette (`px-4 pt-4 pb-8`).
     <PagePleineLargeur data-testid="point-du-mois" className="pb-8 pt-4">
       <div className="px-4">
-        {ctx.syntheseRefusee ? (
-          <p className="rounded-xl border border-border bg-card p-4 text-ui text-muted-foreground">{t('syntheseRefusee')}</p>
+        {ctx.erreurDeLaSynthese ? (
+          <SyntheseIllisible ctx={ctx} />
         ) : (
           <div className="grid grid-cols-2 gap-3">
             <Link href={lienDOnglet('encaissements', periode)} className="rounded-xl border border-border bg-card p-3.5 outline-none focus-visible:ring-3 focus-visible:ring-ring">
@@ -224,7 +267,11 @@ export function PointDuMoisTelephone(ctx: ContexteDuPoint) {
           >
             {t('derniers.titre')}
           </Rubrique>
-          <ListeDesDerniers rows={derniers.data?.data} chargement={derniers.isLoading} />
+          {enErreur(derniers) ? (
+            <ListeIllisible lecture={derniers} message={t('encaissements.erreur')} />
+          ) : (
+            <ListeDesDerniers rows={derniers.data?.data} chargement={derniers.isLoading} />
+          )}
         </section>
 
         <section className="mt-6">
@@ -394,9 +441,7 @@ export function TuilesDuMois(ctx: ContexteDuPoint) {
       ? t('argent.tuiles.reversementsBailleurs', { bailleurs: ouverts.landlords_count, aApprouver: aApprouver.count })
       : t('argent.tuiles.reversementsDetail', { count: ouverts.count, aApprouver: aApprouver.count });
 
-  if (ctx.syntheseRefusee) {
-    return <p className="rounded-xl border border-border bg-card p-4 text-ui text-muted-foreground">{t('argent.syntheseRefusee')}</p>;
-  }
+  if (ctx.erreurDeLaSynthese) return <SyntheseIllisible ctx={ctx} />;
 
   return (
     <div data-testid="tuiles-du-mois" className="grid grid-cols-2 gap-4 xl:grid-cols-4">
@@ -474,7 +519,14 @@ export function AFaireEtDerniers(ctx: ContexteDuPoint) {
   return (
     <div className="mt-6 grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_min(calc(var(--spacing)*120),calc(100%-var(--spacing)*161))]">
       <div className="space-y-6">
-        {lignesAnciennes.length > 0 ? (
+        {enErreur(anciens) ? (
+          <Card className="gap-0 py-0">
+            <CardHeader filet>
+              <CardTitle>{t('aFaire.plusAnciens')}</CardTitle>
+            </CardHeader>
+            <ListeIllisible lecture={anciens} className="m-4" />
+          </Card>
+        ) : lignesAnciennes.length > 0 ? (
           <Card className="gap-0 py-0">
             <CardHeader filet>
               <CardTitle>{t('aFaire.plusAnciens')}</CardTitle>
@@ -525,7 +577,14 @@ export function AFaireEtDerniers(ctx: ContexteDuPoint) {
           </Card>
         ) : null}
 
-        {reversements.length > 0 ? (
+        {enErreur(aApprouver) ? (
+          <Card className="gap-0 py-0">
+            <CardHeader filet>
+              <CardTitle>{t('aFaire.aApprouverTitre')}</CardTitle>
+            </CardHeader>
+            <ListeIllisible lecture={aApprouver} className="m-4" />
+          </Card>
+        ) : reversements.length > 0 ? (
           <Card className="gap-0 py-0">
             <CardHeader filet>
               <CardTitle>{t('aFaire.aApprouverTitre')}</CardTitle>
@@ -569,6 +628,8 @@ export function AFaireEtDerniers(ctx: ContexteDuPoint) {
         </CardHeader>
         {derniers.isLoading ? (
           <Skeleton className="m-4 h-60" />
+        ) : enErreur(derniers) ? (
+          <ListeIllisible lecture={derniers} message={t('encaissements.erreur')} className="m-4" />
         ) : (derniers.data?.data ?? []).length === 0 ? (
           <p className="p-4 text-ui text-muted-foreground">{t('derniers.vide')}</p>
         ) : (

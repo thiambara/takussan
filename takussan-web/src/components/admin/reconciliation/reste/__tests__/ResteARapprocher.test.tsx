@@ -208,6 +208,24 @@ describe('ResteARapprocher — les compteurs', () => {
     expect(within(compteurs).getByTestId('phrase-du-mois')).toHaveTextContent('Novembre · 75 paiements · 7 % déjà rapprochés');
     expect(compteurs).not.toHaveTextContent(/sans relevé/);
   });
+
+  it('la part rapprochée se calcule sans les paiements ignorés ; le compte du mois ne change pas (P258.08)', async () => {
+    etat.apercu = { ...APERCU, payments_total: 10, confirmed_automatically: { total: 6, by_provider: { wave: 6 } }, to_reconcile: { total: 2, by_method: { cash: 2 } }, reconciled_manually: 0, ignored: 2 };
+    monter();
+    const compteurs = await screen.findByTestId('compteurs-du-reste');
+    // 6 sur 8 à rapprocher, et non 6 sur 10.
+    expect(within(compteurs).getByTestId('phrase-du-mois')).toHaveTextContent('Novembre · 10 paiements · 75 % déjà rapprochés');
+    expect(within(compteurs).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '75');
+  });
+
+  it('un mois qui n’a que des ignorés dit leur nombre, sans pourcentage ni jauge (P258.08)', async () => {
+    etat.apercu = { ...APERCU, payments_total: 2, confirmed_automatically: { total: 0, by_provider: {} }, to_reconcile: { total: 0, by_method: {} }, reconciled_manually: 0, ignored: 2 };
+    monter();
+    const compteurs = await screen.findByTestId('compteurs-du-reste');
+    expect(within(compteurs).getByTestId('phrase-du-mois')).toHaveTextContent(/^Novembre · 2 paiements ignorés$/);
+    expect(compteurs).not.toHaveTextContent('%');
+    expect(within(compteurs).queryByRole('progressbar')).not.toBeInTheDocument();
+  });
 });
 
 describe('ResteARapprocher — « Confirmer les N »', () => {

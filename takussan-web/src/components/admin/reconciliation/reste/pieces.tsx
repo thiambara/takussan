@@ -113,7 +113,9 @@ export function CompteursDuReste({
 
   const total = apercu.payments_total;
   const dejaRapproches = auto.total + apercu.reconciled_manually;
-  const part = total > 0 ? dejaRapproches / total : 0;
+  // TCK-3142 — un paiement ignoré n'aura jamais de ligne de banque : il ne compte pas dans la part, seulement au total.
+  const rapprochables = total - apercu.ignored;
+  const part = rapprochables > 0 ? dejaRapproches / rapprochables : 0;
   const mois = nomDuMois(apercu.period);
 
   const chiffre = cn('mt-1 font-display leading-none font-semibold tracking-titre tabular-nums', bureau ? 'text-affiche-32' : 'text-affiche-28');
@@ -149,9 +151,9 @@ export function CompteursDuReste({
           ) : null}
         </div>
       </div>
-      {total > 0 ? <Progress value={Math.round(part * 100)} ton="success" taille="grand" aria-label={t('jauge')} className="mt-4" /> : null}
+      {rapprochables > 0 ? <Progress value={Math.round(part * 100)} ton="success" taille="grand" aria-label={t('jauge')} className="mt-4" /> : null}
       <p className="mt-2 text-ui text-muted-foreground" data-testid="phrase-du-mois">
-        {total > 0
+        {rapprochables > 0
           ? t.rich('phrase', {
               mois,
               total,
@@ -160,7 +162,9 @@ export function CompteursDuReste({
               sansReleve: auto.total > 0 && apercu.reconciled_manually === 0 ? 'oui' : 'non',
               fort: (morceau) => <span className="font-medium text-foreground">{morceau}</span>,
             })
-          : t('phraseVide', { mois })}
+          : total > 0
+            ? t('phraseIgnores', { mois, count: total })
+            : t('phraseVide', { mois })}
       </p>
     </section>
   );

@@ -12217,6 +12217,7 @@
           "etAutres": "{liste} and {count, plural, one {# other} other {# others}}",
           "phrase": "{mois} · {total, plural, one {# payment} other {# payments}} · <fort>{pct} already reconciled</fort>{sansReleve, select, oui {, with no statement} other {}}",
           "phraseVide": "{mois} · no payment received",
+          "phraseIgnores": "{mois} · {count, plural, one {# payment ignored} other {# payments ignored}}",
           "jauge": "Share of this month’s payments already reconciled"
         },
         "filtres": {
