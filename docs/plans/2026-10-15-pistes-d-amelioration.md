@@ -8514,7 +8514,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Consulter le dossier KYC d'une agence le crée : une session d'impersonation en lecture seule écrit au nom de la cible
 - Réf : P254.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V3 : ce que journalise la console quand l'agence n'a pas de dossier
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Kyc/KycWorkflowService.php:83-91`, `takussan-api/app/Http/Controllers/Api/Agency/KycController.php:18-25`, `takussan-api/app/Http/Controllers/Api/Admin/KycController.php:112-121`, `takussan-api/app/Http/Middleware/EnforceImpersonationReadOnly.php`
 - Constat :
@@ -8525,10 +8525,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - `AgencySetupStatus` évite déjà cette fonction, avec ce motif écrit : « une lecture n'écrit rien » (lu, l. 26-28).
   - Établi comment : lu, puis mesuré. Limite : le balayage ne lit pas les routes à paramètre non rempli.
 - Piste : faire lire les deux `GET` sans créer (dossier existant, ou un dossier `pending` non enregistré rendu sous la même forme, `id` nul), et garder la création pour l'envoi et la soumission. Garde : le balayage d'impersonation rougit sur toute écriture hors `personal_access_tokens`.
+- Mesure (2026-12-23, 38edf825f, mesureur) : relu `KycWorkflowService::dossierForAgency` et ses appelants, inchangés ; tests temporaires (retirés, charge 14,23 / 10,60 / 7,50 sur 8 cœurs) : session ouverte sur un admin d'agence sans dossier, `GET /api/agencies/{agency}/kyc` → 200, dossiers 0 → 1, activité `created` au nom de la cible, `impersonator_id` renseigné ; `ImpersonationReadSweepTest` copié avec une écoute SQL → 186 lectures, cette seule route écrit hors `personal_access_tokens` (`kyc_dossiers`, `activity_log`) ; au jeton du `super_admin`, la même lecture côté console → `meta.counts.pending` de 1 à 2 → le constat tient. Une précision que la piste ne tranche pas : `Admin\KycController::agency` passe le dossier à `PersonalDataAccessLogger::record`, qui a besoin d'un dossier enregistré. Classement : V3, le correctif décide ce que le journal des consultations garde pour une agence sans dossier, et vide la file « À compléter » des agences qui n'y entraient que par une lecture ; la route d'agence seule relèverait de A1 (ADR-0055 § 3).
 
 ### Quand le serveur ferme la session d'impersonation, la bannière disparaît et l'opérateur reste devant les données de la cible
 - Réf : P254.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : fin d'une session d'impersonation
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/admin/super/ImpersonationBanner.tsx:32-49`, `takussan-web/src/hooks/useImpersonation.ts:27-46`, `takussan-web/src/app/api/impersonation/current/route.ts:31-34`
 - Constat :
@@ -8539,10 +8540,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - La page reste ensuite sans jeton ni relais : ses lectures partent sans identité (lu, `lib/api.ts:941-950`, `layout.tsx:123-124`).
   - Établi comment : lu, puis mesuré, hors navigateur réel.
 - Piste : dans la bannière de `/app`, traiter le passage de « session ouverte » à « plus de session » comme une fin : retour à la fiche de la cible par un chargement complet, qui vide aussi le cache. Tests : 404 à la relecture, et témoin échu avant la minuterie.
+- Mesure (2026-12-23, 38edf825f, mesureur) : relu les trois fichiers cités, inchangés ; tests temporaires (retirés, charge 10 à 14 sur 8 cœurs) : après `POST …/revoke-sessions` sur la cible, `GET /api/impersonation/current` → 401 ; bannière montée avec `createQueryClient()`, session de 10 minutes : 404 à la relecture → bannière disparue à 61 s, aucune navigation en 15 minutes, cache de la cible gardé ; témoin échu avant la minuterie → même résultat ; session laissée ouverte → navigation vers `/super-admin/users/42` → le constat tient, hors navigateur réel. La lecture sans identité qui suit n'a pas été rejouée. Classement : V2, le correctif change la sortie d'une session d'impersonation, bien que le retour à la console soit écrit (ADR-0055 § 6).
 
 ### Le support voit « Fermer les sessions » sur la fiche d'un opérateur, et l'API le lui refuse toujours
 - Réf : P254.03
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/admin/super/user-detail.tsx:557-568,799-803`, `takussan-api/app/Http/Middleware/EnsurePlatformAbility.php:33-37`, `takussan-api/app/Services/Admin/UserSupportService.php` (`guardTarget`)
 - Constat :
@@ -8552,10 +8554,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Le bouton « Fermer » de chaque session et « Débloquer » ne lisent que le geste `platform.users.support`, jamais la cible (lu). Sur un autre `super_admin`, même le `super_admin` reçoit un refus : mesuré, `DELETE …/sessions/{id}` → 409 `support.target_super_admin`.
   - Établi comment : lu, puis mesuré des deux côtés ; le rendu des boutons par session et de « Débloquer » est lu.
 - Piste : une seule règle pour tous les gestes de dépannage de la fiche, sessions et déverrouillage compris : rien sur un `super_admin`, rien sur un opérateur quand le lecteur n'est pas `super_admin`. Mieux, la faire rendre par l'API, comme `can_impersonate`. Test : la table niveau du lecteur × niveau de la cible.
+- Mesure (2026-12-23, 38edf825f, mesureur) : relu `gestesDeDepannage`, l'en-tête et `UserSessionsTable` dans `user-detail.tsx`, `EnsurePlatformAbility` et `guardTarget`, inchangés ; tests temporaires des deux côtés (retirés, charge 9 à 14 sur 8 cœurs) : la fiche d'une cible verrouillée, lue par un `support`, rend « Débloquer » et « Fermer la session … » sur un `viewer`, un `support` et un `super_admin`, et « Fermer toutes les sessions » sur les deux premiers ; l'API rend 403 `platform.target_is_operator` aux trois gestes sur les trois cibles ; lue par un `super_admin` sur un autre `super_admin`, la fiche rend « Débloquer » et « Fermer la session … », et l'API 409 `support.target_super_admin` ; un `super_admin` ferme les sessions d'un `viewer` ou d'un `support` (200) → le constat tient, rendu des boutons compris, qui n'était que lu. Classement : A1, ADR-0142 § 2 écrit que rien d'affiché ne mène à un refus ; le correctif tient au front, avec `fiche.operator` et `peut('super_admin')` déjà lus : aucun de ces gestes sur un `super_admin`, ni sur un opérateur pour un lecteur qui n'est pas `super_admin` ; aucun droit ne change dans l'API.
 
 ### Un onglet chargé avant la session garde le jeton de l'opérateur sous la bannière « lecture seule »
 - Réf : P254.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : jeton employé pendant une session d'impersonation
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/lib/api.ts:941-950`, `takussan-web/src/context/AuthContext.tsx:111-142`, `takussan-web/src/components/layout/console/BandeauDImpersonationDeConsole.tsx:60-62`
 - Constat :
@@ -8565,10 +8568,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Portée bornée par ADR-0144 : hors de la console, l'opérateur n'a que ses propres profils (lu).
   - Établi comment : lu ; le choix du jeton est mesuré ; le parcours entier est à vérifier.
 - Piste : le témoin de session l'emporte sur le jeton de la page pour tout appel de l'espace applicatif, et le lien du bandeau charge la page en entier. Test : témoin posé et jeton fourni → le relais, sans `Authorization`.
+- Mesure (2026-12-23, 38edf825f, mesureur) : relu `api.ts` (`!token && relaisImpersonationActif()`), `AuthContext` et `BandeauDImpersonationDeConsole` (`<Link href="/app">`), inchangés ; test temporaire (retiré, charge 10,03 / 10,85 / 8,19 sur 8 cœurs) : témoin posé et jeton fourni, `POST /api/tasks` part à l'API avec le `Bearer` de l'opérateur, pas au relais → le choix du jeton tient. Le parcours à deux onglets n'a pas été rejoué dans un navigateur : il reste déduit. Classement : V2, la piste change quel jeton porte chaque appel du navigateur pendant une impersonation.
 
 ### 36 contrôleurs gardent une branche « console » qu'aucune route de la console n'atteint
 - Réf : P254.05
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/IntegrationController.php`, `takussan-api/app/Http/Controllers/Api/UserRoleController.php:49-64`, `takussan-api/app/Http/Controllers/Api/SettingController.php:26,93-96`, `takussan-api/app/Http/Controllers/Api/KpiConfigController.php`, et 32 autres
 - Constat :
@@ -8579,10 +8583,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Les services, policies et ressources n'ont pas été comptés : certains servent aussi la console.
   - Établi comment : mesuré pour le compte ; chaque branche reste à lire avant retrait.
 - Piste : retirer ces branches contrôleur par contrôleur, avec leurs commentaires, sans changer une réponse. Garde : un test refuse `agitEnConsole()` dans un contrôleur dont aucune route n'est sous `api/admin`.
+- Mesure (2026-12-23, 38edf825f, mesureur) : `php artisan route:list --json` croisé avec `grep -rl agitEnConsole app/Http/Controllers` → 42 contrôleurs, dont 36 sans aucune route sous `api/admin`, qui portent 55 appels ; les 6 autres ont au moins une route de console et restent hors du retrait ; `grep` de `pendant(` → aucun appelant dans `app/` ; `grep` de `app(…Controller::class)` et `new …Controller` → aucun des 36 n'est appelé depuis un autre code ; lu `User::agitEnConsole` et `ConsoleCourante::estActive` : faux hors de `/api/admin` → le constat tient, au compte près. Deux des 36 sont rangés sous `Api/Admin` (`BookingController`, `PropertyModerationController`) sans route de console : la garde doit juger la route, pas le dossier. Classement : A3, branches jamais atteintes, retirées en remplaçant l'appel par faux, sans changer une réponse ni un droit utilisé ; la garde ajoutée relève de A5.
 
 ### Petites améliorations
 - Réf : P254.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : ouverture et fermeture des sessions d'impersonation
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Http/Controllers/Api/Admin/UserLifecycleController.php:45-63`, `takussan-api/app/Services/Admin/ImpersonationService.php:60-99`, `takussan-api/app/Services/Auth/AccountTokenRevoker.php`, `takussan-web/src/components/admin/super/ImpersonationBanner.tsx:37-46`
 - Constat :
@@ -8592,3 +8597,4 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - La fin de la bannière se calcule sur l'horloge du poste : `Math.max(0, fin - Date.now())` (lu). Un poste en avance de plus de 15 minutes quitterait la session dès l'ouverture (déduit, à vérifier).
   - Établi comment : lu, et mesuré là où c'est écrit.
 - Piste : refuser en 422 le blocage d'un compte déjà bloqué, sous verrou ; fermer la session d'impersonation avec sa propre cause quand son jeton est révoqué ; verrouiller la ligne de l'opérateur à l'ouverture ; compter la durée restante plutôt que l'heure du poste.
+- Mesure (2026-12-23, 38edf825f, mesureur) : relu les fichiers cités, inchangés ; tests temporaires (retirés, charge 10 à 14 sur 8 cœurs) : deux `POST …/block` → 200 et 200, deux activités et deux avis au compte (l'avis n'était que lu) ; sessions de la cible révoquées → `ended_at` nul, puis fermeture en `expired` par le balayage, 960 s pour une session coupée aussitôt ouverte ; deux lignes ouvertes pour un même opérateur sont acceptées en base, et `stop` en laisse une ouverte (la course de deux ouvertures n'a pas été rejouée) ; bannière sur un poste dont l'horloge dépasse la fin → navigation vers la fiche dès l'ouverture (ce point était déduit) → les quatre points tiennent. Classement : V2, trois points sur quatre touchent la vie d'une session d'impersonation, dont une cause de fin neuve ; le refus du double blocage (modèle : `reactivate`, P211.07) relèverait de A1 seul, mais l'entrée ne se scinde pas ici.
