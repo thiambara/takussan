@@ -835,6 +835,8 @@ return [
     'setting' => [
         'global_forbidden' => 'Seuls les administrateurs de la plateforme gèrent les paramètres globaux.',
         'global_not_writable' => 'La route générique n\'écrit plus les paramètres globaux : réglez-les depuis les paramètres de la plateforme.',
+        // TCK-3295 — à la saisie du réglage `radar.mandate_agency_id`.
+        'mandate_space_unusable' => 'Cet espace ne peut pas être celui des mandats : il n\'existe pas, ou il n\'est pas actif, pas encore vérifié, soumis à validation ou sans administrateur principal en mesure de se connecter.',
         'other_agency_forbidden' => 'Vous ne pouvez gérer que les paramètres de votre agence.',
     ],
     'share_link' => [
@@ -1126,8 +1128,6 @@ return [
         'mandate' => [
             'disabled' => 'La publication sous mandat est éteinte (ADR-0079 proposé) : rien ne se publie sous mandat.',
             'space_missing' => 'Aucun espace des mandats n\'est désigné, ou il n\'est pas actif, pas encore vérifié, soumis à validation ou sans administrateur principal en mesure de se connecter : désignez-en un dans les paramètres de la plateforme.',
-            // TCK-3295 — à la saisie du réglage `radar.mandate_agency_id`.
-            'space_unusable' => 'Cet espace ne peut pas être celui des mandats : il n\'existe pas, ou il n\'est pas actif, pas encore vérifié, soumis à validation ou sans administrateur principal en mesure de se connecter.',
             'account_exists' => 'Un compte est déjà rattaché à cet annonceur : publiez pour lui dans son espace, pas sous mandat.',
         ],
     ],

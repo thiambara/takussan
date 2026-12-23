@@ -183,7 +183,7 @@ class PlatformSettingService
             // TCK-3295 — un espace où rien ne se publierait se refuse ici, pas à la première publication. 0 : aucun espace.
             if ($key === 'radar.mandate_agency_id' && $validator->errors()->isEmpty()
                 && (int) $value > 0 && RadarMandate::usableSpace((int) $value) === null) {
-                $validator->errors()->add('value', __('errors.radar.mandate.space_unusable'));
+                $validator->errors()->add('value', __('errors.setting.mandate_space_unusable'));
             }
         });
 

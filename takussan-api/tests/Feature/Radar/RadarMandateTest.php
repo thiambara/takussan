@@ -410,8 +410,8 @@ class RadarMandateTest extends TestCase
         $changer($autre, $gerant);
 
         $this->saisirLEspace($autre->id)->assertUnprocessable()
-            ->assertJsonPath('errors', ['radar.mandate_agency_id' => [__('errors.radar.mandate.space_unusable', [], 'fr')]])
-            ->assertJsonPath('message', __('errors.radar.mandate.space_unusable', [], 'fr'));
+            ->assertJsonPath('errors', ['radar.mandate_agency_id' => [__('errors.setting.mandate_space_unusable', [], 'fr')]])
+            ->assertJsonPath('message', __('errors.setting.mandate_space_unusable', [], 'fr'));
         $this->assertSame($this->espace->id, $this->espaceRegle());
     }
 

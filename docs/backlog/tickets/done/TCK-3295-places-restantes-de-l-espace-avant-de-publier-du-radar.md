@@ -76,7 +76,7 @@ compte existant. Le réglage `radar.mandate_agency_id` acceptait tout entier pos
   code `blocking` neuf, même à zéro place.
 - `RadarMandate::usableSpace()` est statique : `RadarMandate` dépend déjà de `PlatformSettingService`, qui l'appelle à la saisie.
 - Un compte à créer rend `null` : son espace n'existe pas encore, et naît sans abonnement, donc sans borne.
-- Le message du 422 vient de l'API (`errors.radar.mandate.space_unusable`) : le récapitulatif des paramètres affiche la prose
+- Le message du 422 vient de l'API (`errors.setting.mandate_space_unusable`) : le récapitulatif des paramètres affiche la prose
   du serveur, il n'a pas de table de codes.
 - Ablations : places rendues nulles (1 rouge dans chaque classe), règle retirée de la saisie (8 rouges), seuil de l'écran
   retiré (5 rouges), places d'un espace jugées sur l'autre (3 rouges).
