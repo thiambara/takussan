@@ -1,7 +1,7 @@
 ---
 id: TCK-3306
 title: "Les réglages de l'agence disent où paraissent son téléphone et son e-mail"
-status: todo
+status: done
 phase: P1
 family: front
 estimate: S
@@ -41,13 +41,13 @@ Les mêmes lignes d'aide, aux mêmes places.
 
 ## Delta à produire
 
-- [ ] Deux textes réécrits et deux clés neuves pour l'espace `individual`, `fr` et `en`. Le wolof est en pause : les clés neuves ou déjà en français y portent le texte français.
-- [ ] Test de la section Identité, par nature d'agence.
+- [x] Deux textes réécrits et deux clés neuves pour l'espace `individual`, `fr` et `en`. Le wolof est en pause : les clés neuves ou déjà en français y portent le texte français.
+- [x] Test de la section Identité, par nature d'agence.
 
 ## Critères d'acceptation
 
-- [ ] AC1 — Une agence `standard` lit ses deux textes ; un espace `individual`, les siens.
-- [ ] AC2 — Aucun des quatre ne promet ces coordonnées dans les e-mails.
+- [x] AC1 — Une agence `standard` lit ses deux textes ; un espace `individual`, les siens.
+- [x] AC2 — Aucun des quatre ne promet ces coordonnées dans les e-mails.
 
 ## Hors périmètre
 
@@ -55,4 +55,7 @@ Les mêmes lignes d'aide, aux mêmes places.
 
 ## Notes d'implémentation
 
-_(à remplir par implementing-specs)_
+- La phrase wolof de `contact.description`, seule des quatre à être déjà traduite, garde l'ancienne promesse : le wolof
+  est en pause, un texte existant ne se réécrit pas. À reprendre avec lui.
+- Ablations, chacune remise : la phrase du groupe « Contact » sans distinguer l'espace `individual` → 1 rouge ; celle du
+  titre de section → 1 ; un texte qui cite de nouveau les e-mails → 2.
