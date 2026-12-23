@@ -61,6 +61,23 @@ describe('chaîne d’un rôle (TCK-2385)', () => {
     expect(screen.queryByRole('option', { name: 'OpenAI' })).not.toBeInTheDocument();
   });
 
+  it('ne propose que les modèles de la nature du rôle, et garde lisible celui en place (P274.08)', async () => {
+    renderDialog(() => {}, [
+      { key: 'openai', legal_name: 'OpenAI', key_present: true, selectable: true, reason: null, host: null, models: ['modele-t', 'modele-o', 'modele-p'], model_kinds: { 'modele-t': 'transcription', 'modele-o': 'text', 'modele-p': 'transcription' } },
+      { key: 'voyageai', legal_name: 'Voyage AI', key_present: true, selectable: true, reason: null, host: null, models: ['modele-v'], model_kinds: { 'modele-v': 'embedding' } },
+    ], { chain: [{ provider: 'openai', model: 'modele-t', max_tokens: null }] });
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'Modèle' }));
+    expect(await screen.findByRole('option', { name: 'modele-o' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'modele-t' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'modele-p' })).not.toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'Fournisseur' }));
+    expect(await screen.findByRole('option', { name: 'OpenAI' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Voyage AI' })).not.toBeInTheDocument();
+  });
+
   it('compare en place et candidat, et exige un motif sous la référence', async () => {
     vi.mocked(postAdminAiEvaluation).mockResolvedValue({ data: run });
     vi.mocked(fetchAdminAiEvaluation).mockResolvedValue({ data: run });

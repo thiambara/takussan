@@ -27,6 +27,7 @@ import type { AdminAiUsagesResponse, AiUsageRow } from '@/types/super-admin';
 import { Jauge, partDuPlafond } from './EnTeteDeLIa';
 import { exigeUnMotif } from './codes-erreur-appel';
 import { usagesEnIncoherence, usagesParDomaine, usagesSansVision } from './incoherences';
+import { modelesPourLeRole } from './natures';
 import { MarqueSansTarif, MontantIa, NomTechnique, libelleMontantIa, useEffetDeCoupure, useLibelleDUsage, useTelephoneIa } from './pieces';
 
 const SANS_FORCAGE = '';
@@ -103,9 +104,9 @@ export function AiUsagesPanel() {
   const rolesJoues = (u: AiUsageRow) => (u.played_roles ?? [{ role: u.role }]).map((r) => tRoles(r.role)).join(', ');
   const pannePartielle = (u: AiUsageRow) => (sansVision.has(u.key) ? <span className="mt-1 block text-detail whitespace-normal text-warning">{tBandeau('sansVision')}</span> : null);
   const groupes = usagesParDomaine(lignes);
-  const options = (fournisseurs.data?.data ?? [])
+  const optionsPour = (role: AiUsageRow['role']) => (fournisseurs.data?.data ?? [])
     .filter((p) => p.selectable)
-    .flatMap((p) => p.models.map((m) => ({ value: `${p.key}/${m}`, label: `${p.legal_name} · ${m}` })));
+    .flatMap((p) => modelesPourLeRole(p, role).map((m) => ({ value: `${p.key}/${m}`, label: `${p.legal_name} · ${m}` })));
 
   const etat = (u: AiUsageRow) =>
     !u.enabled ? (
@@ -234,7 +235,7 @@ export function AiUsagesPanel() {
           row={regle}
           titre={libelle(regle.key)}
           taux={taux}
-          options={options}
+          options={optionsPour(regle.role)}
           optionsError={fournisseurs.isError ? t('fournisseursIllisibles', { message: messageErreur(fournisseurs.error) }) : null}
           pending={ecrire.isPending}
           error={erreur}

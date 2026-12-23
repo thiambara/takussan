@@ -21,6 +21,7 @@ import type { AiEvaluationStatus, AiModelLink, AiProvider, AiRoleRow } from '@/t
 import { lireNombre } from '@/lib/clavier';
 import { cn } from '@/lib/utils';
 import { ERREURS_APPEL_IA, exigeUnMotif } from './codes-erreur-appel';
+import { modelesPourLeRole } from './natures';
 import { libelleMontantIa, useLibelleDUsage } from './pieces';
 
 type Props = {
@@ -74,7 +75,9 @@ export function AiChainDialog({ open, onOpenChange, row, providers }: Props) {
   // transcription, elle, partage entre tous les maillons de sa chaîne (`AiGateway::transcribe`).
   const maillonsJoues = row.role === 'transcription' ? chain.length : chain.filter(estJoignable).length;
   const delai = row.link_timeouts_seconds?.[Math.max(1, maillonsJoues) - 1];
-  const premierSelectionnable = providers.find((p) => p.selectable);
+  // P274.08 — seuls les modèles de la nature du rôle se proposent.
+  const modelesDe = (cle: string) => modelesPourLeRole(providers.find((p) => p.key === cle), row.role);
+  const premierSelectionnable = providers.find((p) => p.selectable && modelesDe(p.key).length > 0);
 
   const evaluation = useQuery({
     queryKey: ['super-admin', 'ai', 'evaluation', runId],
@@ -174,9 +177,10 @@ export function AiChainDialog({ open, onOpenChange, row, providers }: Props) {
 
         <ol className="space-y-3">
           {chain.map((link, index) => {
-            const models = providers.find((p) => p.key === link.provider)?.models ?? [];
+            // Le modèle déjà en chaîne reste lisible, même d'une autre nature : un réglage en place n'est pas coupé.
+            const models = (providers.find((p) => p.key === link.provider)?.models ?? []).filter((m) => m === link.model || modelesDe(link.provider).includes(m));
             // TCK-2450 — le fournisseur déjà en chaîne reste lisible, même devenu non sélectionnable : l'API refusera de l'enregistrer.
-            const proposes = providers.filter((p) => p.selectable || p.key === link.provider);
+            const proposes = providers.filter((p) => (p.selectable && modelesDe(p.key).length > 0) || p.key === link.provider);
             return (
               <li key={index} className="rounded-xl border border-border bg-card p-3">
                 <p className="mb-2 text-sm font-medium">{t('link', { position: index + 1 })}</p>
@@ -185,7 +189,7 @@ export function AiChainDialog({ open, onOpenChange, row, providers }: Props) {
                     <Label id={`provider-${index}`}>{t('provider')}</Label>
                     <Select
                       value={link.provider}
-                      onValueChange={(v) => v && update(index, { provider: v, model: providers.find((p) => p.key === v)?.models[0] ?? '' })}
+                      onValueChange={(v) => v && update(index, { provider: v, model: modelesDe(v)[0] ?? '' })}
                       items={proposes.map((p) => ({ value: p.key, label: p.legal_name }))}
                     >
                       <SelectTrigger className="w-full" aria-labelledby={`provider-${index}`}><SelectValue /></SelectTrigger>
@@ -242,7 +246,7 @@ export function AiChainDialog({ open, onOpenChange, row, providers }: Props) {
           disabled={chain.length >= 5 || premierSelectionnable === undefined}
           onClick={() => {
             if (!premierSelectionnable) return;
-            changer([...chain, { provider: premierSelectionnable.key, model: premierSelectionnable.models[0] ?? '', max_tokens: null }]);
+            changer([...chain, { provider: premierSelectionnable.key, model: modelesDe(premierSelectionnable.key)[0] ?? '', max_tokens: null }]);
           }}
         >
           <Plus className="size-4" aria-hidden="true" /> {t('add')}

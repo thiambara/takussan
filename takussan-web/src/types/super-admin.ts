@@ -1486,6 +1486,8 @@ export type WebhookLogsResponse = {
 // TCK-2385 (ADR-0076 §12) — la console IA.
 export type AiModelRole = 'extraction' | 'redaction' | 'raisonnement' | 'vision' | 'embedding' | 'transcription'; // TCK-2976
 export type AiEvaluationStatus = 'queued' | 'running' | 'done' | 'failed';
+/** P274.08 — ce que fait un modèle ; `natureDuRole` dit celle qu’un rôle demande. */
+export type AiModelKind = 'text' | 'transcription' | 'embedding';
 export type AiModelLink = { provider: string; model: string; max_tokens: number | null };
 /** TCK-2450 (ADR-0085 §4) — sélectionnable : déclaré, une clé, une adresse sur un hôte accepté. `host` : jamais l'adresse entière. */
 export type AiProvider = {
@@ -1496,6 +1498,8 @@ export type AiProvider = {
   reason: 'key_missing' | 'host_not_allowed' | 'training_opt_out_undeclared' | null;
   host: string | null;
   models: string[];
+  /** P274.08 — la nature de chaque modèle de `models`. */
+  model_kinds?: Record<string, AiModelKind>;
 };
 export type AiRoleRow = {
   role: AiModelRole;
@@ -1532,6 +1536,7 @@ export type AiCatalogueModel = AiModelPrices & {
   id: number | null;
   provider: string;
   model: string;
+  kind?: AiModelKind;
   active: boolean;
   origin: 'console' | 'config';
   in_config: boolean;

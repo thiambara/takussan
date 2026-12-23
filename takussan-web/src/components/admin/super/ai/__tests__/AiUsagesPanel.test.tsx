@@ -49,6 +49,17 @@ describe('usages IA (TCK-2385)', () => {
     expect(screen.queryByRole('option', { name: 'OpenAI · modele-o' })).not.toBeInTheDocument();
   });
 
+  it('ne propose de forcer que les modèles de la nature du rôle (P274.08)', async () => {
+    vi.mocked(fetchAdminAiProviders).mockResolvedValue({ data: [{ ...providers[0], model_kinds: { 'modele-a': 'text', 'modele-b': 'transcription' } }] });
+    renderPanel();
+    await ouvrirLesReglages();
+
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Modèle forcé' }));
+
+    expect(await screen.findByRole('option', { name: 'Anthropic · modele-a' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Anthropic · modele-b' })).not.toBeInTheDocument();
+  });
+
   it('un changement de modèle seul n’épingle pas le plafond par défaut', async () => {
     renderPanel();
     await ouvrirLesReglages();

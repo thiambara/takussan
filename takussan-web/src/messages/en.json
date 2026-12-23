@@ -16320,7 +16320,13 @@
           "inUseUsages": "Forced model of: {names}.",
           "inUseFallback": "Configuration fallback chains: {names}.",
           "identifierPlaceholder": "e.g. model-name-2025-01",
-          "pricePlaceholder": "e.g. 3.00"
+          "pricePlaceholder": "e.g. 3.00",
+          "kind": "Type",
+          "kinds": {
+            "text": "Text",
+            "transcription": "Transcription",
+            "embedding": "Semantic representation"
+          }
         },
         "dashboard": {
           "from": "From",
