@@ -26477,6 +26477,7 @@
         "numeroBouton": "Me connecter avec mon numéro",
         "pied": "Ce lien a servi : il ne permet plus aucun geste. Pour tout le reste, répondez à l’agence dans votre conversation WhatsApp."
       },
+      "plusAttendu": "Ce geste n’est plus attendu : il a déjà été fait ou annulé.",
       "mort": {
         "expired": {
           "titre": "Ce lien a expiré",
@@ -28278,6 +28279,9 @@
       "exportUrl": "Lien d'export iCal",
       "exportCopy": "Copier",
       "exportCopied": "Copié",
+      "exportActive": "Un lien est actif. En générer un nouveau coupe l'ancien.",
+      "exportCut": "Couper le lien",
+      "exportCutHint": "Les plateformes qui lisent ce lien ne recevront plus vos dates. Il ne pourra pas être rétabli.",
       "exportOnce": "Ce lien ne s'affiche qu'une fois. En générer un nouveau désactive le précédent.",
       "feedPending": "première synchronisation en cours",
       "blockReasonExemple": "Ex. : Travaux de peinture",

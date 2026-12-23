@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { DatePicker } from '@/components/ui/date-picker';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
@@ -19,9 +20,11 @@ import {
   useCalendarFeeds,
   useCreateCalendarFeed,
   useCreateUnavailability,
+  useCutIcalLink,
   useDeleteCalendarFeed,
   useDeleteUnavailability,
   useGenerateIcalLink,
+  useIcalLink,
   usePropertyConfirmedStays,
   usePropertyUnavailabilities,
   useSyncCalendarFeed,
@@ -396,6 +399,11 @@ function FeedRow({
   );
 }
 
+/**
+ * TCK-3291 (ADR-0041, amendement du 2026-12-23) — l'écran dit qu'un lien est actif AVANT d'en générer un autre, qui
+ * coupe l'ancien, et permet de le couper. Tant que l'état n'est pas lu, ou si sa lecture échoue, « Générer » reste
+ * fermé : il couperait sans prévenir le lien donné à une plateforme.
+ */
 function ExportLinkSection({
   propertyId,
   errorOf,
@@ -404,9 +412,13 @@ function ExportLinkSection({
   readonly errorOf: (e: unknown) => string;
 }) {
   const t = useTranslations('propertyDashboard.calendar');
+  const tActions = useTranslations('common.actions');
+  const etat = useIcalLink(propertyId);
   const generate = useGenerateIcalLink(propertyId);
+  const cut = useCutIcalLink(propertyId);
   const [url, setUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [confirmer, setConfirmer] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function handleGenerate() {
@@ -419,6 +431,22 @@ function ExportLinkSection({
       setError(errorOf(e));
     }
   }
+
+  async function handleCut() {
+    setError(null);
+    try {
+      await cut.mutateAsync();
+      setUrl(null);
+      setCopied(false);
+    } catch (e) {
+      setError(errorOf(e));
+    }
+    setConfirmer(false);
+  }
+
+  const lu = etat.data !== undefined;
+  const actif = url !== null || etat.data?.data.active === true;
+  const occupe = generate.isPending || cut.isPending;
 
   async function handleCopy() {
     if (url === null) return;
@@ -443,16 +471,39 @@ function ExportLinkSection({
         </div>
       )}
       {url !== null && <p className="mt-2 text-pretty text-xs text-muted-foreground">{t('exportOnce')}</p>}
+      {url === null && actif && <p className="mt-3 text-pretty text-sm text-foreground">{t('exportActive')}</p>}
+      <EchecDeLecture lectures={[etat]} className="mt-3" />
       {error && (
         <p role="alert" className="mt-2 text-sm text-destructive">
           {error}
         </p>
       )}
-      <div className="mt-3 flex justify-end">
-        <Button type="button" variant="outline" disabled={generate.isPending} onClick={() => void handleGenerate()}>
+      <div className="mt-3 flex flex-wrap justify-end gap-2">
+        {actif && (
+          <Button type="button" variant="ghost" className="text-destructive" disabled={occupe} onClick={() => setConfirmer(true)}>
+            {t('exportCut')}
+          </Button>
+        )}
+        <Button type="button" variant="outline" disabled={!lu || occupe} onClick={() => void handleGenerate()}>
           {t('exportGenerate')}
         </Button>
       </div>
+      <Dialog open={confirmer} onOpenChange={(ouvert) => (cut.isPending ? undefined : setConfirmer(ouvert))}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('exportCut')}</DialogTitle>
+            <DialogDescription>{t('exportCutHint')}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" disabled={cut.isPending} onClick={() => setConfirmer(false)}>
+              {tActions('cancel')}
+            </Button>
+            <Button type="button" variant="destructive" disabled={cut.isPending} onClick={() => void handleCut()}>
+              {t('exportCut')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }

@@ -132,4 +132,66 @@ class IcalExportTest extends TestCase
 
         $this->assertNull($this->property->fresh()->ical_export_token_hash);
     }
+
+    /** TCK-3291 (P271.06, ADR-0041, amendement du 2026-12-23) — le personnel lit qu'un lien est actif, et rien d'autre. */
+    public function test_the_staff_reads_whether_a_link_is_active_and_nothing_else(): void
+    {
+        Sanctum::actingAs($this->landlord);
+        $route = "/api/properties/{$this->property->id}/ical-token";
+        $this->getJson($route)->assertOk()->assertExactJson(['data' => ['active' => false]]);
+
+        $this->generate();
+        $this->getJson($route)->assertOk()->assertExactJson(['data' => ['active' => true]]);
+    }
+
+    /** TCK-3291 — couper : l'ancienne adresse rend 404, et plus aucun lien n'est actif. */
+    public function test_cutting_the_link_kills_its_address(): void
+    {
+        $path = $this->generate();
+        $this->get($path)->assertOk();
+        $route = "/api/properties/{$this->property->id}/ical-token";
+
+        $this->deleteJson($route)->assertNoContent();
+
+        $this->get($path)->assertNotFound();
+        $this->assertNull($this->property->fresh()->ical_export_token_hash);
+        $this->getJson($route)->assertOk()->assertJsonPath('data.active', false);
+        // Couper deux fois ne change rien ; un lien neuf se génère ensuite.
+        $this->deleteJson($route)->assertNoContent();
+        $this->get($this->generate())->assertOk();
+        $this->get($path)->assertNotFound();
+    }
+
+    /** TCK-3291 — un bien supprimé puis restauré ne rouvre que le lien qui n'a pas été coupé. */
+    public function test_restoring_a_property_reopens_only_a_link_that_was_not_cut(): void
+    {
+        $path = $this->generate();
+        $this->property->fresh()->delete();
+        $this->get($path)->assertNotFound();
+        $this->property->fresh()->restore();
+        $this->get($path)->assertOk();
+
+        $this->deleteJson("/api/properties/{$this->property->id}/ical-token")->assertNoContent();
+        $this->property->fresh()->delete();
+        $this->property->fresh()->restore();
+        $this->get($path)->assertNotFound();
+    }
+
+    /** TCK-3291 — lire l'état et couper se font sous le même droit que générer. */
+    public function test_someone_who_cannot_edit_the_property_neither_reads_nor_cuts_the_link(): void
+    {
+        $path = $this->generate();
+        $route = "/api/properties/{$this->property->id}/ical-token";
+
+        foreach ([$this->client, $this->agencyAgent(Agency::factory()->create())] as $user) {
+            Sanctum::actingAs($user);
+            $this->getJson($route)->assertForbidden();
+            $this->deleteJson($route)->assertForbidden();
+        }
+        $this->app['auth']->forgetGuards();
+        $this->getJson($route)->assertUnauthorized();
+        $this->deleteJson($route)->assertUnauthorized();
+
+        $this->get($path)->assertOk();
+    }
 }

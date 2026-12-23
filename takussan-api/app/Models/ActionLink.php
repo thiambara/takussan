@@ -20,6 +20,9 @@ class ActionLink extends AbstractModel
     /** L'état d'un lien, tel que la page le lit. */
     public const ETAT_OUVERT = 'open';
 
+    /** TCK-3289 — le lien vit, mais son geste n'est plus attendu : fait ailleurs, annulé, ou plus rien à signer. */
+    public const ETAT_PLUS_ATTENDU = 'not_expected';
+
     public const ETAT_FAIT = 'done';
 
     public const ETAT_EXPIRE = 'expired';
