@@ -4451,7 +4451,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Une invitation émise par un compte depuis bloqué est encore relancée et fait entrer un agent dans l'agence
 - Réf : P263.04
-- Statut : validé — une invitation dont l'émetteur est bloqué est suspendue : ni rappel, ni acceptation, avec un code propre ; elle resert s'il est rétabli avant l'échéance, et un autre administrateur peut la révoquer et réinviter ; test : émetteur bloqué, rétabli, et témoin actif
+- Statut : fait · TCK-3225
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Invitation/InvitationService.php:783-834,845-874`, `takussan-api/app/Http/Controllers/Api/Admin/UserLifecycleController.php:39-57`, `takussan-api/app/Services/Account/AccountDeletionService.php:300-310`
 - Constat :
@@ -4464,6 +4464,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : trancher entre révoquer au blocage les invitations d'équipe encore ouvertes du compte, et refuser leur acceptation tant que l'invitant est bloqué (réversible). Les montrer au super-admin dans la fiche du compte est une troisième voie. Test : invitant bloqué → ni rappel, ni acceptation.
 - Mesure (2026-12-23, 04e095102, mesureur) : relu `lookupActiveInvitation`, `remindPending`, `block()` et `invitationsOuvertes` (celles adressées au compte, pas celles qu'il a émises) ; test temporaire (retiré, base de test, charge 4 à 5 sur 8 cœurs), compte bloqué par `POST /api/admin/users/{id}/block` et témoin actif, administrateur qui invite un agent par HTTP, puis trois jours → bloqué comme actif : un rappel envoyé, acceptation sans session 200, profil d'agent `active` dans l'agence. Le retour d'un fraudeur par une adresse invitée d'avance reste déduit. Le constat tient. Classement : V2, la piste laisse trois voies ouvertes (révoquer, suspendre, montrer), et deux d'entre elles ferment une entrée dans l'agence acceptée aujourd'hui.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V2 : ce que deviennent les invitations émises par un compte bloqué ».
+- Mesure (2026-12-23, 817d2f812, implementeur) : rejoué avant correctif par `InvitationEtCompteBloqueTest`, administrateur bloqué après avoir invité un agent : acceptation 200, rappel parti, SMS de nuit encore valable, relance 200 → 4 rouges, témoin actif vert ; après : 410 `invitation.token_suspended` à l'aperçu, à l'acceptation et à la demande de nouveau lien, aucun rappel, relance et lien à partager 409 `invitation.suspended`, révocation puis nouvelle invitation acceptée, et tout resert une fois l'émetteur rétabli → 14 verts ; page de l'invité : état « suspendue » ; ablations : cinq, chacune rouge sur son cas.
 
 ### Le lien de partage d'un document créé par un compte bloqué reste ouvert
 - Réf : P263.05
