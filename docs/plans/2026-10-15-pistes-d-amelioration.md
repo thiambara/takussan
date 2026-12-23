@@ -336,7 +336,7 @@ voie d'écriture (angle 13, puis 47).
 | 257 | Listes et fiches qui partagent la règle « qui peut lire » (ADR-0138) et gestes de fiche lus sur l'API (ADR-0139) : contrôleurs et écrans restés hors des deux patrons, bouton offert puis refusé, ou geste permis que la fiche ne montre pas | fait |
 | 258 | Finances et rapprochement (`takussan-web/src/components/admin/finances`, `takussan-web/src/components/admin/reconciliation`, `takussan-api/app/Services/Payments`) : totaux de l'écran face à ceux de l'API, écritures concurrentes, arrondis XOF et rapprochement rejoué | fait |
 | 259 | Espace au téléphone de `/app` : clavier, feuilles du bas, barres qui s'effacent et profils d'espace (ADR-0133 à ADR-0136, `takussan-web/src/components/layout`) : pages ou formulaires hors du patron, champ masqué, focus perdu, action inatteignable à 360 px | fait |
-| 260 | Coffre de documents (`takussan-api/app/Services/Documents`, `takussan-web/src/components/documents/coffre`) : droits après la fin d'un bail ou le retrait d'un membre, liens de téléchargement encore valides, fichier orphelin après une suppression | à faire |
+| 260 | Coffre de documents (`takussan-api/app/Services/Documents`, `takussan-web/src/components/documents/coffre`) : droits après la fin d'un bail ou le retrait d'un membre, liens de téléchargement encore valides, fichier orphelin après une suppression | fait |
 | 261 | Copilote du fil et services d'IA (`takussan-api/app/Services/Ai`, ADR-0131) : données personnelles envoyées au fournisseur, consigne injectée par un message entrant, quota et panne du fournisseur, proposition fondée sur un objet que le lecteur ne peut pas voir | à faire |
 | 262 | Écran resté ouvert quand le droit tombe : relectures périodiques, signaux et retours de focus qui rendent 403 ou 404 alors que React Query garde la dernière réponse (fiches de `/app`, listes, coffre de documents, sous `takussan-web/src/lib/queries` et `takussan-web/src/hooks/useApiQuery.ts`), hors du fil de messagerie : contenu encore affiché, geste offert puis refusé, aucun avis — né de P252.06 | à faire |
 | 263 | Compte bloqué ou supprimé face aux voies qui n'emploient ni session ni jeton d'API : liens porteurs (`GestesParLien`, `LeasePaymentLinkService`, invitations, alertes), jobs et balayages planifiés qui agissent ou écrivent en son nom, règles qui lisent le profil sans lire `users.status` (`PrimaryPropertyContact::joignable`, `AccountTokenRevoker`), hors du pont : geste encore accepté, envoi encore fait — né de P253.05 | à faire |
@@ -347,6 +347,9 @@ voie d'écriture (angle 13, puis 47).
 | 268 | Agrégats d'argent qui somment `amount` sans lire `currency` (`PortfolioMetrics`, `DashboardAgencyService`, `DashboardOwnerService`, `AgingBalanceService`, `TeamPerformanceService`, `OwnerStatementService`, `PayoutCalculator`, sous `takussan-api/app/Services`), face à un bail ou une réservation dans une autre devise que celle de l'agence, que l'API accepte : total faux, devise affichée d'office, seuil d'approbation ou relevé jugé sur une somme mêlée — né de P258.03 | à faire |
 | 269 | Lectures en échec que l'écran rend comme un vide ou un chargement (`useApiQuery` et `useQuery` dont ni `isError` ni `error` n'est lu, `data?.data ?? []` suivi d'un état vide, squelette gardé tant que `data` manque, sous `takussan-web/src/components`), hors des mutations de l'angle 228 : « aucun » affirmé pendant une panne, squelette sans fin, aucun « Réessayer » — né de P258.05 | à faire |
 | 270 | Site public au téléphone pendant la saisie : tunnel de réservation, liens porteurs (`BasDeLien`), demande de visite, filtres et dialogues (`takussan-web/src/components/bookings/BookingTunnel.tsx`, `takussan-web/src/components/lien-public`, `PropertyVisitDialog`, `FilterSidebar`, `AnonymousLeadDialog`, `ReportDialog`) face à la mesure de la fenêtre d'ADR-0133 : pied collé en `bottom: 0` ou dialogue centré resté sous le clavier, bouton d'envoi masqué, écran non abonné — né de P259.02 | à faire |
+| 271 | Liens porteurs dont l'objet est supprimé en douceur ou sort de l'agence (`GestesParLien`, `LeasePaymentLinkService`, favoris partagés, agenda, invitations, désinscriptions, hors du partage de document) : 500 sur une relation nulle, objet supprimé encore servi, lien que plus personne ne peut révoquer — né de P260.02 et P260.04 | à faire |
+| 272 | Lignes créées avant leur fichier, hors transaction (`BookingDossierService`, `KycWorkflowService`, `BankStatementController`, `PayoutMethodService`, contrôleurs de profil sous `takussan-api/app/Http/Controllers/Api/Me`), et fichiers écrits dans une transaction défaite, quand le disque des médias échoue : ligne sans fichier, doublon au nouvel essai, fichier sans ligne que `media:cleanup` ne voit pas — né de P260.06 | à faire |
+| 273 | Écriture accordée à qui la lecture est refusée : dans chaque policy de `takussan-api/app/Policies`, gestes (`update`, `delete`, et abilities propres) dont une branche est plus large que `view`, dont celles qui passent `properties.user_id` à `landlordWrites` (`MaintenanceRequestPolicy.php:199,391`, `PropertyVisitPolicy.php:54`), hors parent en corbeille de l'angle 267 : agent parti, compte d'une autre agence — né de P260.01 | à faire |
 
 
 ---
@@ -3843,3 +3846,132 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : ouverture, attente, fermeture, état lu sur `<html>`.
 - Piste : ignorer le défilement que le verrou produit (`ATTRIBUT_POSITION_VERROUILLEE` et `positionVerticale()` existent déjà). Garde : ouvrir puis refermer laisse les barres dans leur état.
 - Mesure (2026-12-23, 8277c0fea, mesureur) : relu les deux crochets ; banc temporaire (retiré : composants réels dans la vraie `AppShell`, React vivant, données simulées, CSS du dépôt, Chrome sans fenêtre en émulation mobile, 390 × 844 et 360 × 740 ; polices de repli, aucun téléphone) à 390 × 844 seulement, vraie `FeuilleDuBas` sur `/app/leases`, page à 600 px, barres visibles → feuille ouverte, `scrollY` vaut 0 ; 200 ms après la fermeture, `data-barres-effacees` est posé et l'en-tête sort (de −56 à 0 à la fin) ; témoin sans feuille, même position et même attente : barres toujours visibles. Le point laissé « à vérifier » est joué : un bouton de l'en-tête qui avait le focus à l'ouverture le retrouve, dans une barre sortie de l'écran. `PanneauDroit` pose le même verrou (lu). Classement : A1, ADR-0134 § 3 n'efface les barres qu'au défilement vers le bas ou après 2,5 s de repos, et `useVerrouDeDefilement` publie déjà la position réelle à lire.
+
+## Angle 260 — Coffre de documents
+
+*Exploré le 2026-12-23 sur `pre-dev` c6757d592, par l'explorateur, sans sous-agent. Relu par l'explorateur lui-même : ADR-0099 (par extraits), `DocumentPolicy`, `app/Services/Documents` (coffre, coffre de l'agence, archive, recherche, visibilité, rappels, auteurs), les contrôleurs des documents, des versions, des liens et des archives, `DocumentVersionService`, `MediaCleanup`, `PruneEndedKycPieces`, l'effacement d'un compte, et au front `CoffreDeDocuments`, la fiche et leurs requêtes. Mesures : un test temporaire (retiré), base de test, charge 5 à 7 sur 8 cœurs. Limites : disque simulé, jamais R2 ; aucun écran joué dans un navigateur.*
+
+*Sans défaut relevé : le locataire garde la lecture de son bail terminé, le coffre et l'archive passent par les mêmes règles, et la purge des archives efface leurs fichiers (lu).*
+
+### L'agent suspendu ou retiré partage encore les documents du bien qu'il a saisi : il crée un lien public, lit les jetons des autres et télécharge le fichier que la fiche lui refuse
+- Réf : P260.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Policies/DocumentPolicy.php:119-141`, `takussan-api/app/Policies/BasePolicy.php` (`landlordWrites`), `takussan-api/app/Http/Controllers/Api/DocumentShareLinkController.php:29-59`
+- Constat :
+  - `share` accorde le partage au titulaire du porteur (`$porteur->user_id`) par `landlordWrites`, qui ne refuse que le bailleur bloqué ou parti (lu). Pour un bien saisi par un agent, `properties.user_id` est cet agent.
+  - `reaches`, que lit `view`, passe par `BailleurDuBien`, qui exige un profil propriétaire (lu). Les deux règles divergent donc.
+  - Document déposé par l'admin sur le bien de l'agent, puis agent suspendu, et de même agent retiré (mesuré, mêmes résultats) :
+    - `GET /api/documents/{id}` → 403 ;
+    - `GET …/share-links` → 200, avec le jeton du lien de l'admin ;
+    - `POST …/share` → 201, et le lien rend le contenu du fichier ;
+    - `DELETE …/share/{lien de l'admin}` → 204.
+  - P218.06 (TCK-2295) a fermé la branche du téléverseur et testé `share` sur ses propres documents, pas celle du titulaire du bien.
+  - Établi comment : lecture, puis requêtes HTTP de test après `TeamMemberSuspensionService::suspend` et `AgencyMemberRemovalService::remove`.
+- Piste : juger cette branche par `bailleurEcrit` quand le porteur est un bien, et garder l'identité pour une fiche client ou un profil. Test : agent suspendu et agent retiré × lister, créer, révoquer un lien → 403 ; le bailleur du bien et le sujet d'une fiche gardent le geste.
+
+### Le lien de partage d'un document supprimé rend une erreur 500, et la page du destinataire propose de réessayer
+- Réf : P260.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Controllers/Api/DocumentShareLinkController.php:71-111`, `takussan-api/app/Services/Model/DocumentShareLinkService.php:35-67`, `takussan-web/src/components/share/ShareReception.tsx:31-37,175-190`
+- Constat :
+  - `Document` est supprimé en douceur : `$link->document` devient nul, et ni `validate` ni le contrôleur ne le vérifient (lu). La suppression ne révoque pas les liens (lu).
+  - Document supprimé par `DELETE /api/documents/{id}` (204), puis `GET /api/share/{token}` → 500, `GET …/download` → 500, `revoked_at` toujours nul (mesuré).
+  - La page de réception traite 401, 410 et 404. Un 500 tombe dans l'erreur générique, avec une reprise qui ne peut pas aboutir (lu, écran non joué).
+  - Établi comment : lecture, puis requêtes HTTP de test.
+- Piste : rendre 410 quand le document n'existe plus, comme un lien révoqué ; la page sait déjà le dire. Test : lien, suppression, `show` et `download` → 410.
+
+### Un compte effacé laisse « Mes pièces » intactes, et son lien de partage sert encore sa carte d'identité sous son nom
+- Réf : P260.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Account/AccountDeletionService.php:341-470,845-870`, `takussan-api/app/Console/Commands/PruneEndedKycPieces.php:47-62`, `takussan-api/app/Http/Requests/Api/StoreDocumentShareLinkRequest.php` (`rules`), `takussan-web/src/content/legal/privacy.ts` (§ 6)
+- Constat :
+  - L'effacement renomme les pièces des profils (P64.02, TCK-1061). Il ne lit ni les documents rattachés au compte lui-même (`documentable_type = User`, la cible par défaut de l'ajout au coffre), ni les liens de partage (lu).
+  - Compte sans profil, pièce `id_card` nommée « CNI_Aminata_Diop » déposée sur soi, lien partagé, puis `anonymize()` (mesuré) :
+    - document non supprimé, nom du document, du média et du fichier inchangés ;
+    - `GET /api/share/{token}` sans session → 200, avec « CNI_Aminata_Diop » ; `download` → 200 ;
+    - `media:cleanup` ne retire rien.
+  - `kyc:prune-ended-pieces` ne parcourt que les profils et les dossiers d'agence (lu) : rien ne supprime jamais ces pièces.
+  - Le front borne un lien à 30 jours ; l'API accepte une échéance à cinq ans (mesuré : 201).
+  - La politique dit les données d'identification du compte « effacées ou anonymisées » après le délai (lu, § 6).
+  - Établi comment : lecture, puis dépôt et partage par HTTP, effacement par le service.
+- Piste : à l'effacement, révoquer les liens créés par le compte vers ses propres pièces, et décider du sort de celles-ci (suppression, ou conservation datée et renommée comme les pièces de profil). Test : après effacement, aucun lien du compte vers ses pièces ne répond, et aucun `Document` du compte ne porte le nom d'origine.
+
+### Bien supprimé : les liens publics de ses documents répondent toujours, et l'agence ne peut plus les révoquer
+- Réf : P260.04
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Policies/DocumentPolicy.php:119-141,172-178,259-268`, `takussan-api/app/Services/Model/DocumentShareLinkService.php:35-67`
+- Constat :
+  - Lien créé par un admin, puis bien supprimé : `GET /api/share/{token}` et `download` → 200 (mesuré).
+  - Un autre admin de l'agence : liste des liens 403, révocation 403 (mesuré). Le porteur supprimé se lit nul, donc la branche du personnel ne vaut plus (lu). Le téléverseur, lui, liste encore : 200 (mesuré).
+  - Même cause que P257.02, qui porte sur la lecture d'une pièce d'état des lieux ; ici, c'est un accès public qui reste ouvert. Un bail ou une fiche client supprimés suivent le même code (à vérifier).
+  - Aucun texte ne dit si le lien doit survivre à la suppression du bien.
+  - Établi comment : lecture, puis requêtes HTTP de test, trois comptes.
+- Piste : lire le porteur corbeille comprise pour lister et révoquer, et décider si un lien se ferme avec son porteur. Test : bien supprimé, un collègue révoque → 204, puis le lien rend 410.
+
+### Restaurer une ancienne version garde l'échéance de la version remplacée : une pièce qui expire dans 5 jours s'affiche valable un an
+- Réf : P260.05
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Document/DocumentVersionService.php:119-159`, `takussan-api/app/Services/Documents/DocumentExpiryReminder.php:58-75`
+- Constat :
+  - `restoreVersion` ne change que `is_active` et le journal (lu). L'échéance vit sur le document, pas sur la version : celle du fichier d'origine est perdue au premier remplacement (lu).
+  - Document à échéance du 2026-12-28, version 2 avec une échéance au 2027-12-23, puis restauration de la version 1 → version active 1, `expiry_date` 2027-12-23 (mesuré).
+  - La marque « expire dans N jours », le compte du coffre et les rappels à J-60 et J-7 lisent cette colonne (lu) : aucun ne partira pour la vraie date.
+  - P231.03 (TCK-2300) a traité l'envoi d'une version, pas la restauration. La vérification, vidée à l'envoi, ne revient pas à la restauration (lu).
+  - La restauration ne prend pas non plus le verrou que prend l'envoi (lu) : deux gestes simultanés pourraient laisser deux versions actives (à vérifier).
+  - Établi comment : lecture, puis envoi, restauration et relecture par HTTP.
+- Piste : garder l'échéance dans les propriétés de chaque version et la reposer à la restauration ; pour une version qui n'en porte pas, la vider, comme TCK-2300 à l'envoi. Prendre le même verrou. Test : le scénario ci-dessus rend 2026-12-28.
+
+### Un dépôt dont le fichier ne s'écrit pas rend 422 mais laisse le document en base, sans fichier, et un nouvel essai en crée un second
+- Réf : P260.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Controllers/Api/DocumentController.php:192-204`
+- Constat :
+  - `Document::create()` précède `addMediaFromRequest()`, sans transaction (lu).
+  - Disque des médias inexistant, `POST /api/documents` → 422 `media.file_rejected`, une ligne créée ; la liste du bien rend « Titre foncier » avec `file_url` nul (mesuré).
+  - L'écran dit l'échec, la personne recommence : la ligne vide reste à côté de la bonne (déduit, à vérifier). Une panne réelle de R2 n'a pas été jouée.
+  - Établi comment : lecture, puis requête HTTP de test avec un disque absent de la configuration.
+- Piste : créer la ligne et ranger le fichier dans une transaction, ou retirer la ligne si le fichier échoue. Test : disque en échec → aucun document créé.
+
+### Une archive déjà préparée reste servie 24 heures même si le dossier a changé, et l'écran n'offre pas de la refaire
+- Réf : P260.07
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/documents/coffre/CoffreDeDocuments.tsx:164-188`, `takussan-api/app/Http/Controllers/Api/DocumentVaultArchiveController.php` (`store`, `index`), `takussan-api/app/Models/DocumentVaultArchive.php` (`DUREE_EN_HEURES`)
+- Constat :
+  - Au-delà de 40 entrées, « Tout télécharger » passe par une archive préparée, gardée 24 h (lu).
+  - Tant qu'elle est `ready`, le bouton la télécharge et ne fait plus de demande (lu). L'API, elle, remplacerait l'archive terminée à une nouvelle demande (lu).
+  - Une quittance ajoutée entre-temps manque donc dans le fichier, sans que l'écran le dise : il annonce seulement « prête » (lu, `fr.json`).
+  - ADR-0099 fixe la durée de 24 h et le jugement à la construction ; il ne parle pas d'un dossier modifié depuis.
+  - Établi comment : lecture des deux côtés, non joué.
+- Piste : comparer `entries_count` ou la date de l'archive au dossier affiché, et redemander quand ils diffèrent, ou offrir « Préparer à nouveau ». Test de composant : archive prête, dossier plus grand → une demande part.
+
+### La fiche d'un document, ouverte plus de 30 minutes, garde un bouton « Télécharger » dont le lien a expiré
+- Réf : P260.08
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/lib/queries/documents.ts:291-300`, `takussan-web/src/components/documents/DocumentDetailClient.tsx:67`, `takussan-web/src/components/documents/agence/ListeDeLAgence.tsx:350`, `takussan-api/app/Services/Media/PrivateMediaAccess.php` (`SIGNED_ROUTE_TTL_MINUTES`)
+- Constat :
+  - « Télécharger » et l'aperçu lisent `file_url`, une URL signée de 30 min (lu).
+  - `useDocumentWithVersions` ne pose pas `rafraichirAvantExpiration`, alors que la liste, le coffre de l'agence et les versions le posent (lu).
+  - P63.03 (TCK-1024) a traité cette famille ; cette requête, que lisent la fiche et l'aperçu de l'agence, y échappe.
+  - Un retour du focus relit la fiche (réglage par défaut, lu) : le cas demande un onglet resté au premier plan. L'effet au clic est déduit, à vérifier.
+  - Établi comment : lecture des trois requêtes et de leurs appelants.
+- Piste : même réglage sur `useDocumentWithVersions`, et l'ajouter au test `url-signee.tck-1024`.
+
+### Petites améliorations du partage et de la publication des documents
+- Réf : P260.09
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/app/Services/Model/DocumentShareLinkService.php:42-47,69-73`, `takussan-api/app/Policies/DocumentPolicy.php:140`, `takussan-api/app/Http/Resources/PropertyResource.php:652-680`, `takussan-api/app/Http/Controllers/Public/PublicPropertyDocumentController.php:38`
+- Constat :
+  - **Plafond de téléchargements** : il se lit avant l'incrément, sans verrou (lu). Lien à 1 téléchargement, deux validations puis deux enregistrements → compteur à 2 (mesuré par le service, l'entrelacement est simulé).
+  - **Pièce d'un état des lieux** : l'admin de l'agence la lit, mais ne peut pas la partager (mesuré : `view` vrai, `share` faux ; sur un bail, `share` vrai). `Inventory` n'a pas d'`agency_id`, que cette branche lit.
+  - **Document publié d'un bien** : la fiche publique et sa route exigent `metadata.public`. Aucune écriture de cette clé n'a été trouvée dans `app/`, les seeders ni les écrans de documents (mesuré : `grep`). Aucun document ne peut donc être publié par l'application.
+  - Établi comment : lecture, puis le test temporaire pour les deux premiers.
+- Piste : incrémenter par une mise à jour conditionnelle qui refuse au plafond ; lire l'agence de l'état des lieux par son bien, comme `agenceDeLaRegle` ; pour la publication, offrir le geste ou retirer la lecture, au choix du porteur.
