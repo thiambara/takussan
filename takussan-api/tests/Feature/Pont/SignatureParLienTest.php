@@ -3,6 +3,7 @@
 namespace Tests\Feature\Pont;
 
 use App\Models\Customer;
+use App\Models\Enums\InventoryStatus;
 use App\Models\Inventory;
 use App\Models\Lease;
 use App\Models\Property;
@@ -13,6 +14,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Notifications\ChannelManager;
 use Illuminate\Support\Facades\Notification;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\ApiTestCase;
 use Tests\Support\FakeSmsRouter;
 use Tests\Support\SceneDuLienDAction;
@@ -156,6 +158,34 @@ class SignatureParLienTest extends ApiTestCase
 
         $this->postJson("/api/a/{$jeton}/code")->assertNotFound();
         Notification::assertNothingSent();
+    }
+
+    /** TCK-3289 (P271.02) — plus rien à signer pour cette partie : la lecture le dit, sans consommer le lien ni envoyer de code. */
+    #[DataProvider('etatsDesLieuxSansSignatureAttendue')]
+    public function test_un_etat_des_lieux_qui_n_attend_plus_la_signature_le_dit_a_la_lecture(array $attributs): void
+    {
+        [$jeton, $lien] = $this->lien($this->locataire, 'inventory.sign', $this->inventaire, self::NUMERO_DU_LIEN);
+        // L'autre partie a signé : le geste reste attendu de celle-ci.
+        $this->inventaire->forceFill(['owner_signed' => true])->save();
+        $this->getJson("/api/a/{$jeton}")->assertOk()->assertJsonPath('data.state', 'open');
+
+        $this->inventaire->forceFill(['owner_signed' => false, ...$attributs])->save();
+
+        $this->getJson("/api/a/{$jeton}")->assertOk()
+            ->assertJsonPath('data.gesture', 'inventory.sign')
+            ->assertJsonPath('data.state', 'not_expected');
+        $this->assertNull($lien->fresh()->used_at);
+        Notification::assertNothingSent();
+    }
+
+    /** @return array<string, array{0: array<string, mixed>}> */
+    public static function etatsDesLieuxSansSignatureAttendue(): array
+    {
+        return [
+            'déjà signé par cette partie' => [['tenant_signed' => true]],
+            'signé par tous' => [['tenant_signed' => true, 'owner_signed' => true, 'status' => InventoryStatus::Signed]],
+            'contesté : il ne se signe plus' => [['status' => InventoryStatus::Disputed]],
+        ];
     }
 
     private function demanderLeCode(string $jeton): string

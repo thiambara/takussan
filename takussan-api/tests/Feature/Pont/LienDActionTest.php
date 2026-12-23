@@ -296,6 +296,78 @@ class LienDActionTest extends ApiTestCase
         }
     }
 
+    /**
+     * TCK-3289 (P271.02, ADR-0132, second amendement du 2026-12-23) — la lecture juge si le geste est encore attendu, pour
+     * un compte qui garde son droit : fait ailleurs ou annulé, `not_expected`. Le lien n'est pas consommé, et se rouvre.
+     */
+    #[DataProvider('visitesQuiNAttendentPlus')]
+    public function test_une_visite_qui_n_attend_plus_de_confirmation_le_dit_a_la_lecture(VisitStatus $statut): void
+    {
+        $visite = $this->visiteAConfirmer();
+        [$jeton, $lien] = $this->lien($this->bailleur, 'property_visit.confirm', $visite);
+        $this->getJson("/api/a/{$jeton}")->assertOk()->assertJsonPath('data.state', 'open');
+
+        $visite->forceFill(['status' => $statut])->save();
+        $this->getJson("/api/a/{$jeton}")->assertOk()
+            ->assertJsonPath('data.gesture', 'property_visit.confirm')
+            ->assertJsonPath('data.state', 'not_expected');
+        $this->assertNull($lien->fresh()->used_at);
+
+        $visite->forceFill(['status' => VisitStatus::Scheduled])->save();
+        $this->getJson("/api/a/{$jeton}")->assertOk()->assertJsonPath('data.state', 'open');
+        $this->postJson("/api/a/{$jeton}")->assertOk();
+    }
+
+    /** @return array<string, array{0: VisitStatus}> */
+    public static function visitesQuiNAttendentPlus(): array
+    {
+        return [
+            'annulée' => [VisitStatus::Cancelled],
+            'déjà confirmée ailleurs' => [VisitStatus::Confirmed],
+            'faite' => [VisitStatus::Completed],
+        ];
+    }
+
+    #[DataProvider('interventionsQuiNAttendentPlus')]
+    public function test_une_intervention_qui_n_attend_plus_d_acceptation_le_dit_a_la_lecture(MaintenanceStatus $statut, bool $acceptee): void
+    {
+        ['mr' => $mr, 'provider' => $prestataire] = $this->maintenanceScenario(MaintenanceStatus::Assigned);
+        [$jeton, $lien] = $this->lien($prestataire, 'maintenance_request.accept', $mr);
+        $this->getJson("/api/a/{$jeton}")->assertOk()->assertJsonPath('data.state', 'open');
+
+        $mr->forceFill(['status' => $statut, 'accepted_at' => $acceptee ? now() : null])->save();
+
+        $this->getJson("/api/a/{$jeton}")->assertOk()->assertJsonPath('data.state', 'not_expected');
+        $this->assertNull($lien->fresh()->used_at);
+    }
+
+    /** @return array<string, array{0: MaintenanceStatus, 1: bool}> */
+    public static function interventionsQuiNAttendentPlus(): array
+    {
+        return [
+            'annulée' => [MaintenanceStatus::Cancelled, false],
+            'déjà acceptée ailleurs' => [MaintenanceStatus::Assigned, true],
+            'rendue' => [MaintenanceStatus::Completed, false],
+        ];
+    }
+
+    /**
+     * TCK-3289 — ce que lit un compte qui a PERDU le droit est réservé au porteur (P271.02, V2 et V3) : la lecture
+     * ne change pas pour lui, même quand le geste n'est plus attendu de personne.
+     */
+    public function test_la_lecture_d_un_compte_qui_a_perdu_le_droit_ne_change_pas(): void
+    {
+        $visite = $this->visiteAConfirmer(['status' => VisitStatus::Cancelled]);
+        [$jetonVisite] = $this->lien($this->bailleur, 'property_visit.confirm', $visite);
+        $this->confier(false);
+        $this->getJson("/api/a/{$jetonVisite}")->assertOk()->assertJsonPath('data.state', 'open');
+
+        ['mr' => $mr, 'provider' => $prestataire, 'agency' => $agence] = $this->maintenanceScenario(MaintenanceStatus::Assigned);
+        [$jeton] = $this->lien($prestataire, 'maintenance_request.accept', $mr);
+        $mr->forceFill(['assigned_to' => $this->providerFor($agence)->id])->save();
+        $this->getJson("/api/a/{$jeton}")->assertOk()->assertJsonPath('data.state', 'open');
+    }
+
     public function test_un_lien_ne_s_emet_que_pour_un_geste_et_un_objet_du_registre(): void
     {
         $this->expectException(\LogicException::class);

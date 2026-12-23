@@ -9,6 +9,7 @@ use App\Models\Inventory;
 use App\Models\MaintenanceRequest;
 use App\Models\PropertyVisit;
 use App\Models\User;
+use App\Services\Inventory\GestesDeLEtatDesLieux;
 use App\Services\Inventory\InventorySignatureService;
 use App\Services\Messaging\SujetsDuFil;
 use App\Services\Model\MaintenanceRequestService;
@@ -126,6 +127,32 @@ final class GestesParLien
             $geste === 'inventory.sign' && $objet instanceof Inventory => self::roleASigner($objet, $compte) !== null,
             default => false,
         };
+    }
+
+    /**
+     * TCK-3289 (P271.02, ADR-0132, second amendement du 2026-12-23) — `$compte` a TOUJOURS le droit de faire ce geste,
+     * mais l'objet ne l'attend plus : déjà fait, annulé, ou plus rien à signer. Faux pour un compte qui a perdu le
+     * droit : ce qu'il lit reste à trancher par le porteur, et ne se confond pas avec un geste fait.
+     */
+    public static function plusAttendu(string $geste, Model $objet, User $compte): bool
+    {
+        return match (true) {
+            $geste === 'property_visit.confirm' && $objet instanceof PropertyVisit => GestesDeLaVisite::aLeDroitDeConfirmer($compte, $objet)
+                && ! GestesDeLaVisite::peutConfirmer($compte, $objet),
+            $geste === 'maintenance_request.accept' && $objet instanceof MaintenanceRequest => Gate::forUser($compte)->allows('respondToAssignment', $objet)
+                && ! self::attendLAcceptation($objet),
+            $geste === 'inventory.sign' && $objet instanceof Inventory => self::estPartie($objet, $compte)
+                && (! GestesDeLEtatDesLieux::signable($objet) || self::roleASigner($objet, $compte) === null),
+            default => false,
+        };
+    }
+
+    private static function estPartie(Inventory $inventaire, User $compte): bool
+    {
+        $service = app(InventorySignatureService::class);
+
+        return $service->canSignAs($inventaire, $compte, InventorySignRequest::ROLE_TENANT)
+            || $service->canSignAs($inventaire, $compte, InventorySignRequest::ROLE_LANDLORD);
     }
 
     /**

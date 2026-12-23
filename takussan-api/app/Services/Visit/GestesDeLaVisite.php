@@ -74,9 +74,13 @@ class GestesDeLaVisite
      */
     public static function peutConfirmer(User $user, PropertyVisit $visit): bool
     {
-        return $visit->status === VisitStatus::Scheduled
-            && Gate::forUser($user)->allows('update', $visit)
-            && PropertyVisitPolicy::peutConfirmer($user, $visit);
+        return $visit->status === VisitStatus::Scheduled && self::aLeDroitDeConfirmer($user, $visit);
+    }
+
+    /** Le droit de confirmer, sans l'état de la visite (TCK-3289) : la garde d'acteur de {@see confirmer()}. */
+    public static function aLeDroitDeConfirmer(User $user, PropertyVisit $visit): bool
+    {
+        return Gate::forUser($user)->allows('update', $visit) && PropertyVisitPolicy::peutConfirmer($user, $visit);
     }
 
     /** Clore (« Terminer ») : ceux qui gèrent la visite, sur une visite vivante. */
