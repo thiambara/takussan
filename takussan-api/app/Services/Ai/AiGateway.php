@@ -47,7 +47,7 @@ final class AiGateway
     public const TOOL_OUTPUT_SUFFIX = '-sortie-par-outil';
 
     /** Délai d'un appel d'embeddings : un lot tient sous le `$timeout` du job (`EmbedRadarListings`). */
-    private const EMBEDDING_TIMEOUT_SECONDS = 30;
+    public const EMBEDDING_TIMEOUT_SECONDS = 30;
 
     /** TCK-2976 — délai au plus d'un appel de transcription (60 s d'audio au plus, ADR-0038) : {@see self::transcriptionTimeout()}. */
     private const TRANSCRIPTION_TIMEOUT_SECONDS = 30;
@@ -111,7 +111,7 @@ final class AiGateway
         $instructions = $this->prompts->load($usage->key(), $usage->promptVersion());
         $last = null;
         // TCK-2450 — un maillon refusé ne part pas : il ne prend pas sa part du délai des autres.
-        $reachable = count(array_filter($chain, fn (ModelLink $link): bool => $this->providers->refusalCode($link->provider) === null));
+        $reachable = max(1, $request->chainLength ?? $this->reachableLinks($chain));
         foreach ($chain as $rank => $link) {
             // TCK-2450 (ADR-0085 §4) — une chaîne en base peut nommer un fournisseur devenu non sélectionnable : rien
             // ne part chez lui, et la chaîne passe au maillon suivant. Sur le dernier, `providers_unavailable` en porte la cause.
@@ -204,6 +204,16 @@ final class AiGateway
         }
 
         throw new AiUnavailable('ai.providers_unavailable', $last);
+    }
+
+    /**
+     * Les maillons d'une chaîne qui partiront : ils se partagent le temps du travail.
+     *
+     * @param  list<ModelLink>  $chain
+     */
+    public function reachableLinks(array $chain): int
+    {
+        return count(array_filter($chain, fn (ModelLink $link): bool => $this->providers->refusalCode($link->provider) === null));
     }
 
     /**
@@ -439,7 +449,7 @@ final class AiGateway
      * TCK-3163 — le délai d'UN maillon : le budget d'appel du job, moins l'attente de nouvelle tentative du SDK, partagé
      * entre les maillons, comme {@see FilResume::timeout()}. Un job tué par son `$timeout` n'écrit rien et ne signale rien.
      */
-    private static function transcriptionTimeout(int $links): int
+    public static function transcriptionTimeout(int $links): int
     {
         $share = intdiv(TranscrireLaNoteVocale::AI_CALL_BUDGET_SECONDS - FilResume::SDK_RETRY_WAIT_SECONDS * $links, $links);
 

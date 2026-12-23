@@ -22,6 +22,7 @@ use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Laravel\Ai\Exceptions\ProviderOverloadedException;
+use Laravel\Ai\Prompts\AgentPrompt;
 use Laravel\Ai\Responses\Data\Meta;
 use Laravel\Ai\Responses\Data\TextUsage;
 use Laravel\Ai\Responses\StructuredTextResponse;
@@ -149,6 +150,24 @@ class AdminAiEvaluationsTest extends TestCase
             ->assertJsonPath('data.below_baseline', true);
         $this->assertSame('ai.eval.failures', $reponse->json('data.report.usages')[UsageDEssai::KEY]['verdict']);
         $this->putJson('/api/admin/ai/roles/extraction', $chaine)->assertStatus(422)->assertJsonPath('code', 'ai.evaluation_below_baseline');
+    }
+
+    /** P274.03 — le candidat joue avec le délai de la chaîne visée : celle que nomme la console, sinon celle en place. */
+    public function test_a_candidate_plays_with_the_time_its_chain_would_leave_it(): void
+    {
+        $this->actingAsRole('super_admin');
+        $candidat = ['role' => 'extraction', 'provider' => 'anthropic', 'model' => 'modele-b'];
+
+        AgentDEssai::fake(fn () => ['titre' => 'Villa', 'prix' => 100]);
+        $this->postJson('/api/admin/ai/evaluations', [...$candidat, 'chain_length' => 4])->assertStatus(202);
+        AgentDEssai::assertPrompted(fn (AgentPrompt $p): bool => $p->agent->chainLength() === 4);
+
+        // Sans longueur nommée : la chaîne en place, deux maillons joignables.
+        AgentDEssai::fake(fn () => ['titre' => 'Villa', 'prix' => 100]);
+        $this->postJson('/api/admin/ai/evaluations', $candidat)->assertStatus(202);
+        AgentDEssai::assertPrompted(fn (AgentPrompt $p): bool => $p->agent->chainLength() === 2);
+
+        $this->postJson('/api/admin/ai/evaluations', [...$candidat, 'chain_length' => 6])->assertStatus(422);
     }
 
     /** P274.01 — un second usage d'essai du même rôle, avec son jeu de cas et sa référence. */

@@ -7,6 +7,7 @@ use App\Http\Requests\Api\Admin\UpdateAiRoleRequest;
 use App\Models\AiEvaluationRun;
 use App\Models\AiRoleAssignment;
 use App\Models\Enums\AiModelRole;
+use App\Services\Ai\AiLinkTimeouts;
 use App\Services\Ai\AiProviderCatalogue;
 use App\Services\Ai\ModelLink;
 use App\Services\Ai\ModelResolver;
@@ -19,6 +20,7 @@ class AiRoleController extends Controller
     public function __construct(
         private readonly ModelResolver $resolver,
         private readonly AiProviderCatalogue $providers,
+        private readonly AiLinkTimeouts $timeouts,
     ) {}
 
     public function index(): JsonResponse
@@ -30,6 +32,8 @@ class AiRoleController extends Controller
                 'role' => $role->value,
                 'source' => isset($stored[$role->value]) ? 'database' : 'config',
                 'chain' => $this->links($this->resolver->chainForRole($role)),
+                // P274.03 — le délai de chaque maillon, pour une chaîne de un à cinq maillons joués.
+                'link_timeouts_seconds' => $this->timeouts->forRole($role),
                 'updated_at' => $this->instant(($stored[$role->value] ?? null)?->updated_at),
             ], AiModelRole::cases()),
             'providers' => $this->providers->describe(),

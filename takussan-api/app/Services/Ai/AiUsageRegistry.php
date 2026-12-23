@@ -15,6 +15,7 @@ use App\Ai\Usages\RadarDemandTargetsUsage;
 use App\Ai\Usages\RadarEmbeddingUsage;
 use App\Ai\Usages\RadarExtractionUsage;
 use App\Ai\Usages\SearchAliasesUsage;
+use App\Models\Enums\AiModelRole;
 use InvalidArgumentException;
 
 /**
@@ -67,6 +68,16 @@ final class AiUsageRegistry
     public function has(string $key): bool
     {
         return isset($this->usages[$key]);
+    }
+
+    /**
+     * P274.03, P274.07 — les rôles qu'un usage peut jouer : le sien, et `vision` pour ses captures ({@see AiGateway::roleFor()}).
+     *
+     * @return non-empty-list<AiModelRole>
+     */
+    public function rolesOf(AiUsage $usage): array
+    {
+        return $usage instanceof AttachmentsUseVision && $usage->role() !== AiModelRole::Vision ? [$usage->role(), AiModelRole::Vision] : [$usage->role()];
     }
 
     /** @return array<string, AiUsage> */

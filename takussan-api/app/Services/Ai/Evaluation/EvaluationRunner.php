@@ -97,11 +97,12 @@ final class EvaluationRunner
     /**
      * @param  ModelLink|null  $candidate  remplace le premier maillon de `$role`
      * @param  AiModelRole|null  $role  ne joue que les cas de ce rôle ; avec un candidat, défaut : le rôle de l'usage
+     * @param  int|null  $chainLength  la chaîne visée par le candidat ; défaut : celle en place, le candidat en tête (P274.03)
      * @return array<string, mixed>
      *
      * @throws EvaluationInterrupted l'usage est coupé, avant le premier cas ou pendant, ou un cas lève une erreur inattendue : aucun score ne se rend
      */
-    public function run(string $usageKey, ?ModelLink $candidate = null, ?AiModelRole $role = null): array
+    public function run(string $usageKey, ?ModelLink $candidate = null, ?AiModelRole $role = null, ?int $chainLength = null): array
     {
         $usage = $this->registry->get($usageKey);
         $role ??= $candidate !== null ? $usage->role() : null;
@@ -116,12 +117,16 @@ final class EvaluationRunner
             throw new EvaluationInterrupted($usageKey, EvaluationInterrupted::USAGE_DISABLED);
         }
         $links = [];
-        $linkFor = function (AiModelRole $caseRole) use ($usage, $candidate, &$links): ModelLink {
+        $lengths = [];
+        $linkFor = function (AiModelRole $caseRole) use ($usage, $candidate, $chainLength, &$links, &$lengths): ModelLink {
             if (! array_key_exists($caseRole->value, $links)) {
-                $first = $this->resolver->chainFor($usage, role: $caseRole)[0] ?? null;
+                $chain = $this->resolver->chainFor($usage, role: $caseRole);
+                $first = $chain[0] ?? null;
                 $links[$caseRole->value] = $candidate !== null
                     ? new ModelLink($candidate->provider, $candidate->model, $candidate->maxTokens ?? $first?->maxTokens)
                     : $first;
+                // Le modèle se juge avec le temps que sa chaîne lui laisse, pas avec celui d'un maillon seul.
+                $lengths[$caseRole->value] = $chainLength ?? $this->gateway->reachableLinks($candidate !== null ? [$links[$caseRole->value], ...array_slice($chain, 1)] : $chain);
             }
 
             return $links[$caseRole->value] ?? throw new InvalidArgumentException('ai.role_unassigned');
@@ -142,7 +147,7 @@ final class EvaluationRunner
             [$caseRole, $link, $attachments] = $plans[$i];
             $actual = null;
             try {
-                $result = $this->gateway->run(new AiRequest($usageKey, (string) $case['input'], attachments: $attachments, link: $link, evaluation: true));
+                $result = $this->gateway->run(new AiRequest($usageKey, (string) $case['input'], attachments: $attachments, link: $link, evaluation: true, chainLength: $lengths[$caseRole->value]));
                 $actual = $result->structured;
                 $cost = AiMoney::add($cost, $result->call->cost_estimate_usd ?? AiMoney::ZERO);
             } catch (AiRefused $e) {

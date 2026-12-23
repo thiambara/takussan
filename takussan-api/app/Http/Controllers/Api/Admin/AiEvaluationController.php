@@ -55,7 +55,7 @@ class AiEvaluationController extends Controller
             abort_code_if($enCours, 409, 'ai.eval.already_running');
 
             $run = AiEvaluationRun::query()->create([
-                'role' => $role, 'candidate' => $link->toArray(), 'status' => AiEvaluationStatus::Queued,
+                'role' => $role, 'candidate' => $link->toArray() + ($request->validated('chain_length') !== null ? ['chain_length' => (int) $request->validated('chain_length')] : []), 'status' => AiEvaluationStatus::Queued,
                 'requested_by_id' => $request->user()->id,
             ]);
         } finally {

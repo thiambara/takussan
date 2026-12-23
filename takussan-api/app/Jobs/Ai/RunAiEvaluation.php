@@ -105,7 +105,7 @@ class RunAiEvaluation implements ShouldQueue
         // TCK-2386 — les usages dont un cas se joue sur ce rôle (les captures d'un usage
         // `AttachmentsUseVision` en `vision`), et de chacun les seuls cas de ce rôle.
         foreach ($runner->usagesForRole($run->role) as $key) {
-            $report = $this->evaluate($runner, $key, $link, $run->role);
+            $report = $this->evaluate($runner, $key, $link, $run->role, $run->candidate['chain_length'] ?? null);
             if ($report instanceof EvaluationInterrupted) {
                 $rapport['not_evaluated'][] = $this->notEvaluated($report);
                 if (! $report->isRefusal()) {
@@ -164,10 +164,10 @@ class RunAiEvaluation implements ShouldQueue
     }
 
     /** @return array<string, mixed>|EvaluationInterrupted */
-    private function evaluate(EvaluationRunner $runner, string $key, ?ModelLink $link = null, ?AiModelRole $role = null): array|EvaluationInterrupted
+    private function evaluate(EvaluationRunner $runner, string $key, ?ModelLink $link = null, ?AiModelRole $role = null, ?int $chainLength = null): array|EvaluationInterrupted
     {
         try {
-            return $runner->run($key, $link, $role);
+            return $runner->run($key, $link, $role, $chainLength);
         } catch (EvaluationInterrupted $e) {
             return $e;
         } catch (Throwable $e) {

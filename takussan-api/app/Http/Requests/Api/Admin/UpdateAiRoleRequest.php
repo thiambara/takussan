@@ -5,6 +5,7 @@ namespace App\Http\Requests\Api\Admin;
 use App\Http\Requests\BaseFormRequest;
 use App\Rules\FournisseurSelectionnable;
 use App\Rules\IdentifiantDeModele;
+use App\Services\Ai\AiLinkTimeouts;
 
 /** TCK-2385 — la chaîne ordonnée d'un rôle : un à cinq maillons, chacun d'un fournisseur sélectionnable. */
 class UpdateAiRoleRequest extends BaseFormRequest
@@ -22,7 +23,7 @@ class UpdateAiRoleRequest extends BaseFormRequest
     public function rules(): array
     {
         return [
-            'chain' => ['required', 'array', 'min:1', 'max:5'],
+            'chain' => ['required', 'array', 'min:1', 'max:'.AiLinkTimeouts::MAX_LINKS],
             'chain.*.provider' => ['required', 'string', new FournisseurSelectionnable],
             'chain.*.model' => ['required', 'string', 'max:255', new IdentifiantDeModele],
             'chain.*.max_tokens' => ['nullable', 'integer', 'min:1', 'max:128000'],
