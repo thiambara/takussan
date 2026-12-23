@@ -4868,7 +4868,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Le nombre d'annonces d'une case non publiée se déduit des cases voisines
 - Réf : P266.07
-- Statut : validé — corriger la phrase, pas le calcul : la page de méthode dit qu'une case sous le seuil n'apparaît pas et qu'aucun prix n'en est donné, sans plus promettre que son nombre d'annonces ne peut pas se déduire ; `fr` et `en`, le `wo` reprenant le français
+- Statut : fait · TCK-3226
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Market/IndiceDesPrix.php` (`clesDe()`), `takussan-web/src/messages/fr.json` (`priceIndex.method.points.threshold.body`)
 - Constat :
@@ -4881,6 +4881,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : corriger la phrase plutôt que le calcul, la donnée n'ayant rien de confidentiel.
 - Mesure (2026-12-23, 0547df741, mesureur) : relu `clesDe()` et `priceIndex.method.points.threshold.body` ; test temporaire (retiré, base de test, charge 3 à 4 sur 8 cœurs), douze appartements de deux chambres et trois de trois chambres → l'API sert 15 « toutes tailles » et 12 « 2 chambres » pour Mermoz, donc 3 pour la tranche cachée ; `SELECT` en base de dev, novembre, ville 41, location d'appartements : 30 et 20 servis, 4, 3 et 3 cachés, soit les 10 de la différence → le constat tient. Classement : V7, le correctif retire ou nuance une promesse faite au public, dans un texte neuf ; TCK-3031 écrit la même promesse (« ni chiffre, ni taille d'échantillon »), et la tenir par le calcul reste l'autre option.
 - Mesure (2026-12-23, 2c74ab372, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; la piste de l'explorateur : les annonces sont publiques et aucun prix n'en sort ; statut précédent : « retenu · à valider — V7 : promesse publique à reformuler ».
+- Mesure (2026-12-23, aac183d82, implementeur) : test du point « Le seuil » sur l'ancien texte → rouge, « ni son chiffre ni son nombre d'annonces ». Après correctif : « elle n'apparaît pas, et aucun prix n'en est donné », en `fr` et `en`, `wo` reprenant le français ; `surface-de-l-indice.test.tsx` vert (25 tests).
 
 ### Petites améliorations de l'indice
 - Réf : P266.08
