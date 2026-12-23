@@ -101,7 +101,7 @@ class PublicMarketIndexTest extends TestCase
         $this->assertStringContainsString('Indice Takussan', $lignes[0]);
         $this->assertStringContainsString('CC BY 4.0', $lignes[1]);
         $this->assertStringContainsString('« Indice Takussan »', $lignes[1]);
-        $this->assertSame('2026-10,1,neighborhood,dakar,mermoz,Mermoz,rent,apartment,2,monthly_rent,XOF,250000,225000,275000,11', $lignes[4]);
+        $this->assertSame('2026-10,'.IndiceDesPrix::METHOD_VERSION.',neighborhood,dakar,mermoz,Mermoz,rent,apartment,2,monthly_rent,XOF,250000,225000,275000,11', $lignes[4]);
     }
 
     public function test_la_derniere_periode_et_les_filtres(): void

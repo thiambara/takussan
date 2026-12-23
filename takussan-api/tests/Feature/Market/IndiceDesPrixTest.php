@@ -3,6 +3,8 @@
 namespace Tests\Feature\Market;
 
 use App\Models\Address;
+use App\Models\Agency;
+use App\Models\DuplicateSuspicion;
 use App\Models\Enums\ContractType;
 use App\Models\Enums\Currency;
 use App\Models\Enums\PropertyStatus;
@@ -14,6 +16,7 @@ use App\Models\GeoRegion;
 use App\Models\MarketIndexSnapshot;
 use App\Models\PlaceText;
 use App\Models\Property;
+use App\Models\User;
 use App\Services\Market\IndiceDesPrix;
 use App\Services\Property\PropertyPublication;
 use Carbon\CarbonImmutable;
@@ -26,7 +29,7 @@ use Tests\TestCase;
  * TCK-3031 (ADR-0141 § 3) — le calcul de l'indice des prix demandés et son instantané mensuel :
  * fenêtre de 90 jours reconstituée de `published_at` / `left_public_at`, dernier prix de la fenêtre
  * (`PropertyPriceHistory`), loyer mensuel, prix au m², exclusion IQR, quantiles continus, seuil de
- * 10, ajout seul.
+ * 10 annonces et de 3 annonceurs, ajout seul.
  *
  * Mois mesuré : octobre 2026 ; fenêtre `[2026-08-02, 2026-11-01[` (heure de Dakar = UTC).
  */
@@ -184,6 +187,111 @@ class IndiceDesPrixTest extends TestCase
         $this->assertSame([10, true], [$au['sample_size'], $au['is_published']]);
     }
 
+    private function deuxChambresAMermoz(): ?array
+    {
+        return $this->caseDe($this->indice()->cases($this->octobre), PlaceText::TYPE_NEIGHBORHOOD, $this->mermoz->id, 'rent', 'apartment', 2);
+    }
+
+    /**
+     * TCK-3218 (P266.02, méthode v2) — dix annonces ne suffisent plus : il en faut de trois annonceurs, l'agence, sinon
+     * l'auteur. À un ou deux annonceurs, la médiane dirait le tarif de l'un à l'autre.
+     */
+    public function test_le_seuil_demande_aussi_trois_annonceurs_distincts(): void
+    {
+        $agence = Agency::factory()->create();
+        // Dix annonces de dix auteurs, d'une SEULE agence : un seul annonceur.
+        $this->biens(range(200_000, 290_000, 10_000), ['agency_id' => $agence->id]);
+        $case = $this->deuxChambresAMermoz();
+        $this->assertSame([10, false], [$case['sample_size'], $case['is_published']]);
+
+        // Un particulier, deux annonces : deux annonceurs.
+        $particulier = User::factory()->create();
+        $this->biens([240_000, 250_000], ['agency_id' => null, 'user_id' => $particulier->id]);
+        $case = $this->deuxChambresAMermoz();
+        $this->assertSame([12, false], [$case['sample_size'], $case['is_published']]);
+
+        // Un troisième annonceur dont l'annonce est écartée du calcul ne compte pas.
+        $this->bien(9_000_000);
+        $case = $this->deuxChambresAMermoz();
+        $this->assertSame([12, false], [$case['sample_size'], $case['is_published']]);
+
+        $this->bien(245_000);
+        $case = $this->deuxChambresAMermoz();
+        $this->assertSame([13, true], [$case['sample_size'], $case['is_published']]);
+    }
+
+    /** TCK-3218 (P266.02) — deux biens dont le doublon est CONFIRMÉ comptent une fois ; un soupçon ouvert ou écarté, non. */
+    public function test_un_doublon_confirme_ne_compte_qu_une_fois(): void
+    {
+        $original = $this->bien(250_000);
+        $copie = $this->bien(250_000);
+        $copieDeLaCopie = $this->bien(250_000);
+        $voisin = $this->bien(250_000);
+        $soupcon = fn (Property $bien, Property $de, ?string $decision) => DuplicateSuspicion::query()->create([
+            'property_id' => $bien->id, 'matched_property_id' => $de->id, 'signal' => DuplicateSuspicion::SIGNAL_PHOTO,
+            'decision' => $decision, 'resolved_at' => $decision === null ? null : now(),
+        ]);
+        $soupcon($voisin, $original, 'reject');
+        $soupcon($voisin, $copie, null);
+        $this->assertCount(4, $this->indice()->annonces($this->octobre));
+
+        $soupcon($copie, $original, 'hide');
+        $soupcon($copieDeLaCopie, $copie, 'hide');
+
+        $this->assertSame([$original->id, $voisin->id], array_column($this->indice()->annonces($this->octobre), 'id'));
+
+        // L'original hors de la fenêtre, la copie en ligne reste comptée.
+        $original->delete();
+        $this->assertSame([$copie->id, $voisin->id], array_column($this->indice()->annonces($this->octobre), 'id'));
+    }
+
+    /**
+     * TCK-3218 (P266.05, méthode v2) — le prix est celui de l'instant de référence, le contrat et la période ceux
+     * d'aujourd'hui : un bien qui en a changé depuis cet instant est écarté, daté par le journal d'activité.
+     */
+    public function test_un_bien_dont_le_contrat_ou_la_periode_a_change_depuis_l_instant_de_reference_est_ecarte(): void
+    {
+        $vente = ['contract_type' => ContractType::Sale, 'rent_period' => null];
+        $enLocation = ['contract_type' => ContractType::Rent, 'rent_period' => RentPeriod::Monthly, 'price' => 250_000];
+
+        $retireePuisLouee = $this->bien(45_000_000, $vente);
+        $changeePuisRetiree = $this->bien(45_000_000, $vente);
+        $nuitee = $this->bien(35_000, ['rent_period' => RentPeriod::Daily]);
+        $jamaisRetiree = $this->bien(45_000_000, $vente);
+        $prixSeul = $this->bien(260_000);
+
+        $this->travelTo(CarbonImmutable::parse('2026-10-29 10:00:00'));
+        $changeePuisRetiree->update($enLocation); // avant sa sortie : c'est bien une location qu'on a lue en ligne
+        $this->travelTo(CarbonImmutable::parse('2026-10-30 10:00:00'));
+        foreach ([$retireePuisLouee, $changeePuisRetiree, $nuitee] as $bien) {
+            $bien->update(['status' => PropertyStatus::Unavailable]);
+        }
+        $this->travelTo(CarbonImmutable::parse('2026-10-31 10:00:00'));
+        $retireePuisLouee->update($enLocation);
+        $nuitee->update(['rent_period' => RentPeriod::Monthly]);
+        $this->travelTo(CarbonImmutable::parse('2026-11-01 01:00:00'));
+        $jamaisRetiree->update($enLocation); // toujours en ligne, mais après la fin du mois
+        $prixSeul->update(['price' => 280_000]);
+
+        $this->travelTo(CarbonImmutable::parse('2026-11-01 02:30:00'));
+        $this->assertEquals(
+            [$changeePuisRetiree->id => 250_000.0, $prixSeul->id => 260_000.0],
+            collect($this->indice()->annonces($this->octobre))->pluck('valeur', 'id')->all(),
+        );
+    }
+
+    /** TCK-3218 — un mois figé par la version 1 le reste : la version 2 n'y ajoute aucune ligne. */
+    public function test_un_mois_fige_par_une_version_anterieure_n_est_pas_recalcule(): void
+    {
+        $this->biens(range(200_000, 290_000, 10_000));
+        MarketIndexSnapshot::factory()->forPlace($this->mermoz)->published()->create(['period' => '2026-10-01', 'method_version' => 1, 'median' => 199_999]);
+
+        $this->travelTo(CarbonImmutable::parse('2026-11-01 02:30:00'));
+        $this->artisan('market-index:snapshot')->assertSuccessful()->expectsOutputToContain('déjà figé');
+
+        $this->assertSame([[1, '199999.00']], MarketIndexSnapshot::query()->get()->map(fn ($c) => [$c->method_version, $c->median])->all());
+    }
+
     public function test_la_vente_au_m2_surface_renseignee_et_chambres_sans_objet(): void
     {
         $this->biens(array_fill(0, 10, 50_000_000), ['contract_type' => ContractType::Sale, 'rent_period' => null, 'area' => 200, 'bedrooms' => 3]);
@@ -260,7 +368,7 @@ class IndiceDesPrixTest extends TestCase
         $this->artisan('market-index:snapshot')->assertSuccessful();
         $avant = DB::table('market_index_snapshots')->orderBy('id')->get()->map(fn ($l) => (array) $l)->all();
         $this->assertNotEmpty($avant);
-        $this->assertTrue(collect($avant)->every(fn ($l) => $l['period'] === '2026-10-01' && (int) $l['method_version'] === 1));
+        $this->assertTrue(collect($avant)->every(fn ($l) => $l['period'] === '2026-10-01' && (int) $l['method_version'] === IndiceDesPrix::METHOD_VERSION));
         $this->assertSame(1, $this->notificationsDeLIndice());
 
         // Ce qui changerait le calcul : un prix, une case neuve, une case qui atteint le seuil.

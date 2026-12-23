@@ -107,7 +107,7 @@ class PublicMarketIndexController extends Controller
         $flux = fopen('php://temp', 'r+');
         fwrite($flux, '# '.self::ATTRIBUTION.' — prix demandés des annonces publiées sur Takussan (asking prices, not transaction prices)'."\n");
         fwrite($flux, '# Licence : '.self::LICENCE.' ('.self::LICENCE_URL.') — attribution : « '.self::ATTRIBUTION.' »'."\n");
-        fwrite($flux, '# Seuil de publication : '.IndiceDesPrix::SEUIL.' annonces par case ; devise : XOF'."\n");
+        fwrite($flux, '# Seuil de publication : '.IndiceDesPrix::SEUIL.' annonces par case, et '.IndiceDesPrix::SEUIL_ANNONCEURS.' annonceurs distincts depuis la version 2 de la méthode ; devise : XOF'."\n");
         fputcsv($flux, ['period', 'method_version', 'place_type', 'city_slug', 'neighborhood_slug', 'place_name', 'contract', 'type_group', 'bedrooms', 'metric', 'currency', 'median', 'q1', 'q3', 'sample_size'], ',', '"', '');
         foreach ($this->formater($cases) as $l) {
             fputcsv($flux, [

@@ -236,7 +236,7 @@ Schedule::command('payouts:remind-due')->dailyAt('07:30')->timezone('Africa/Daka
 Schedule::command('payouts:send-owner-statements')->monthlyOn(1, '08:00')->timezone('Africa/Dakar')->withoutOverlapping();
 
 // TCK-3031 (ADR-0141 § 3) — le 1er du mois, l'instantané de l'indice des prix demandés du mois précédent. Idempotente :
-// un mois qui a déjà une case pour la version de méthode n'est ni recalculé ni réécrit (`IndiceDesPrix::figer()`, sous
+// un mois qui a déjà une case n'est ni recalculé ni réécrit (`IndiceDesPrix::figer()`, sous
 // verrou consultatif de transaction) ; IndexNow n'est notifié que sur une écriture réelle d'une case publiée.
 Schedule::command('market-index:snapshot')->monthlyOn(1, '02:30')->timezone('Africa/Dakar')->withoutOverlapping();
 

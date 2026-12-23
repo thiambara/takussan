@@ -29177,7 +29177,7 @@
       "median": "median",
       "range": "middle half of listings (Q1–Q3)",
       "count": "number of listings",
-      "empty": "empty cell: fewer than {threshold} listings, not published"
+      "empty": "empty cell: fewer than {threshold} listings, or too few advertisers, not published"
     },
     "column": {
       "type": {
@@ -29253,7 +29253,7 @@
         },
         "listings": {
           "title": "The listings counted",
-          "body": "Every listing online at any time during the 90 days before the end of the month, at its last price within that window. Only listings published on Takussan count. A listing in a currency other than the CFA franc is excluded, and so are short stays."
+          "body": "Every listing online at any time during the 90 days before the end of the month, at its last price within that window. Only listings published on Takussan count. A listing in a currency other than the CFA franc is excluded, and so are short stays. A listing whose contract (rent or sale) or rent period has changed since the end of the month, or since it left the site, is left out."
         },
         "cells": {
           "title": "The cells",
@@ -29265,7 +29265,7 @@
         },
         "threshold": {
           "title": "The threshold",
-          "body": "A cell is published only from 10 listings. Below that, it does not appear for the neighbourhood, neither its figure nor its number of listings; the city publishes its own if it reaches the threshold."
+          "body": "A cell is published only from 10 listings, from at least three different advertisers (an agency, or an individual without one). Two listings confirmed as duplicates count once. Below the threshold, it does not appear for the neighbourhood, neither its figure nor its number of listings; the city publishes its own if it reaches the threshold."
         },
         "publication": {
           "title": "Publication",
@@ -29301,7 +29301,8 @@
       },
       "versions": {
         "title": "Method versions",
-        "v1": "First version: asking prices, median and quartiles, a 90-day window, a threshold of 10 listings per cell."
+        "v1": "First version: asking prices, median and quartiles, a 90-day window, a threshold of 10 listings per cell.",
+        "v2": "Second version, for months frozen after it came into force: at least three advertisers per cell, a confirmed duplicate counted once, and listings whose contract or rent period has since changed left out. Months already frozen are not recomputed."
       },
       "privacy": "No personal data is published: no address, no advertiser."
     },

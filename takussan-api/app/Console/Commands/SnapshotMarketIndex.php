@@ -10,7 +10,7 @@ use Illuminate\Console\Command;
  * TCK-3031 (ADR-0141 § 3) — fige un mois de l'indice Takussan des prix demandés.
  *
  * Sans option, le mois PRÉCÉDENT (heure de Dakar) : planifiée le 1ᵉʳ de chaque mois. Idempotente :
- * un mois qui a déjà une case pour la version de méthode courante n'est pas recalculé, rien n'est
+ * un mois qui a déjà une case, de quelque version de méthode que ce soit, n'est pas recalculé, rien n'est
  * réécrit ({@see IndiceDesPrix::figer()}). Le mois en cours et les mois futurs sont refusés : figer
  * un mois inachevé l'empêcherait de l'être jamais en entier.
  */
@@ -46,7 +46,7 @@ class SnapshotMarketIndex extends Command
         $mois = $periode->format('Y-m');
 
         if ($resultat['figee']) {
-            $this->info("{$mois} est déjà figé (méthode ".IndiceDesPrix::METHOD_VERSION.') : rien n\'est réécrit.');
+            $this->info("{$mois} est déjà figé : rien n'est réécrit.");
         } else {
             $this->info("{$mois} : {$resultat['ecrites']} case(s) écrite(s), dont {$resultat['publiees']} publiée(s).");
         }

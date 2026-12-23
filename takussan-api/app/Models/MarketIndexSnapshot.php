@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
  * TCK-3031 (ADR-0141 § 3) — une case de l'indice Takussan des prix demandés, figée pour un mois.
  *
  * **Ajout seul** : écrite par {@see IndiceDesPrix::figer()}, jamais réécrite.
- * Une case sous le seuil est écrite (`sample_size` le dit) mais `is_published = false` — et elle ne
+ * Une case sous le seuil (10 annonces, 3 annonceurs) est écrite mais `is_published = false` — et elle ne
  * sort JAMAIS de l'API publique : toute lecture publique passe par {@see self::scopeServie()} (ce que
  * montrent les pages) ou {@see self::scopeConservee()} (ce que gardent le CSV et l'historique).
  *

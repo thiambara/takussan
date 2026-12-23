@@ -38,8 +38,8 @@ export const COLONNES_DU_CSV = [
   'sample_size',
 ] as const;
 
-/** La version de méthode en vigueur (`IndiceDesPrix::METHOD_VERSION`) ; une v2 ajoute sa ligne aux versions. */
-const VERSION_DE_METHODE = 1;
+/** Les versions de la méthode, la plus récente d'abord : la première est celle du calcul (`IndiceDesPrix::METHOD_VERSION`, gardé par un test). */
+const VERSIONS_DE_LA_METHODE = [2, 1] as const;
 
 /**
  * TCK-3032 — la page de méthode de l'indice : un texte court et précis, en sept points, la forme du CSV
@@ -64,7 +64,7 @@ export async function PageDeLaMethode({ locale }: { readonly locale: Locale }) {
           <FilDeLIndice maillons={maillons} aria={t('breadcrumb.aria')} />
           <h1 className="mt-5 font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl">{t('method.title')}</h1>
           <p className="mt-3 text-lg leading-relaxed text-encre-douce">
-            {t('method.lead')} {t('method.version', { version: VERSION_DE_METHODE })}
+            {t('method.lead')} {t('method.version', { version: VERSIONS_DE_LA_METHODE[0] })}
           </p>
 
           <ol data-points className="mt-8 space-y-8 border-t border-border pt-8">
@@ -116,10 +116,12 @@ export async function PageDeLaMethode({ locale }: { readonly locale: Locale }) {
               {t('method.versions.title')}
             </h2>
             <ul className="mt-3 divide-y divide-border border-y border-border">
-              <li className="flex gap-4 py-3 text-sm">
-                <span className="w-12 flex-none font-semibold text-foreground">v1</span>
-                <span className="text-encre-douce">{t('method.versions.v1')}</span>
-              </li>
+              {VERSIONS_DE_LA_METHODE.map((v) => (
+                <li key={v} className="flex gap-4 py-3 text-sm">
+                  <span className="w-12 flex-none font-semibold text-foreground">{`v${v}`}</span>
+                  <span className="text-encre-douce">{t(`method.versions.v${v}`)}</span>
+                </li>
+              ))}
             </ul>
           </section>
           <p className="mt-10 text-sm text-muted-foreground">{t('method.privacy')}</p>

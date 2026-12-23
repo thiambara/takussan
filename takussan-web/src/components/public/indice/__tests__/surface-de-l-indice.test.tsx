@@ -94,6 +94,8 @@ describe('AC1 — /fr/price-index rend les cases publiées de la dernière péri
     expect(texte).toContain('novembre 2026');
     // Chaque case rendue porte sa taille d'échantillon, à côté de sa médiane.
     for (const cellule of d.querySelectorAll('[data-case]')) expect(lisible(cellule.textContent)).toMatch(/\d+ annonces?$/u);
+    // Une case vide l'est faute d'annonces OU d'annonceurs (méthode v2, TCK-3218).
+    expect(texte).toContain('case vide : moins de 10 annonces, ou trop peu d’annonceurs, non publiée');
     sansCaseNonPubliee(texte);
     expect(d.querySelector(`a[href="${urlApiPublique('/public/market-index.csv')}"]`)).not.toBeNull();
   });
@@ -307,6 +309,23 @@ describe('La méthode', () => {
     const entete = /fputcsv\(\$flux, \[('period'[^\]]+)\]/u.exec(controleur)![1]!;
     expect([...entete.matchAll(/'([a-z_0-9]+)'/gu)].map((m) => m[1])).toEqual([...COLONNES_DU_CSV]);
     for (const col of COLONNES_DU_CSV) expect(d.querySelector('main')!.textContent).toContain(col);
+  });
+
+  /** TCK-3218 — la version annoncée est celle du calcul (`IndiceDesPrix`), et chaque version y a sa ligne. */
+  it('annonce la version en vigueur dans l’API, ses trois annonceurs, et l’écart des contrats changés', async () => {
+    const calcul = readFileSync(join(process.cwd(), '../takussan-api/app/Services/Market/IndiceDesPrix.php'), 'utf8');
+    const version = Number(/METHOD_VERSION = (\d+);/u.exec(calcul)![1]);
+    const attendus = {
+      fr: [`Version de la méthode en vigueur : v${version}.`, 'au moins trois annonceurs différents', 'dont le contrat (location ou vente) ou la période de loyer a changé'],
+      en: [`Method in force: v${version}.`, 'at least three different advertisers', 'whose contract (rent or sale) or rent period has changed'],
+    };
+    for (const locale of ['fr', 'en'] as const) {
+      const d = doc(await PageDeLaMethode({ locale }));
+      const texte = lisible(d.querySelector('main')!.textContent);
+      for (const attendu of attendus[locale]) expect(texte).toContain(attendu);
+      const versions = [...d.querySelectorAll('section[aria-labelledby="versions"] li > span:first-child')].map((v) => v.textContent);
+      expect(versions).toEqual(Array.from({ length: version }, (_, i) => `v${version - i}`));
+    }
   });
 });
 
