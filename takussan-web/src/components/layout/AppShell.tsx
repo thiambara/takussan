@@ -154,8 +154,10 @@ function CoqueDeLApp({
   };
   // ADR-0134 § 3 (TCK-2990) — sous `md`, en mode document : l'en-tête et la barre d'onglets s'effacent au
   // défilement. Jamais tiroir ou palette ouverts ; une navigation les rend (la clé est la route).
+  // TCK-3147 — et jamais sans barre d'onglets (écran plein, « ✕ ») : la pastille qui rappelle les barres vit à la même condition.
+  const barresEffacables = documentDefile && barreDOnglets;
   const sousMd = useMatchesMedia(REQUETE_DE_LA_BARRE);
-  const { effacees, rappeler } = useEffacementDesBarres(documentDefile && sousMd && !sidebarOpen && !paletteOuverte, pathname ?? '');
+  const { effacees, rappeler } = useEffacementDesBarres(barresEffacables && sousMd && !sidebarOpen && !paletteOuverte, pathname ?? '');
   // A6 — rien en plein écran : le parcours porte sa propre sortie, le navigateur garde son raccourci.
   useRaccourciDeLaPalette({ actif: !pleinEcran, ouverte: paletteOuverte, changer: changerPalette });
   // A17 — les mêmes arguments que ceux du menu de la barre (`AppSidebar`, `BarreDOnglets`), pour la
@@ -374,7 +376,7 @@ function CoqueDeLApp({
           {/* ADR-0134 § 3 — la pastille : barres effacées, un toucher les rappelle. Toujours montée (sa venue
               est une transition), inerte tant que les barres sont là. Et la mesure de la fenêtre (ADR-0133) :
               clavier ouvert, la barre d'onglets part. */}
-          {documentDefile && barreDOnglets ? (
+          {barresEffacables ? (
             <button
               type="button"
               data-slot="pastille-des-barres"

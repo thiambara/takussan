@@ -6,7 +6,7 @@
  * suit le `<main>` dans le document, le lien d'évitement restant le premier focalisable (arbitrage 9).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -14,6 +14,7 @@ import { withIntl } from '@/test/intl';
 import { ToastProvider } from '@/components/ui/toast';
 import type { User, UserRole } from '@/types/user';
 import { AppShell } from '../AppShell';
+import { DeclarerEnTete } from '../en-tete-de-la-coque';
 
 const nav = vi.hoisted(() => ({ chemin: '/app' }));
 // TCK-2483 — les onglets déclarés de l'agent, remplacés le temps d'un test (`null` : ceux du dépôt).
@@ -62,7 +63,7 @@ vi.mock('@/components/customer/MinimalProfileTriggerProvider', () => ({
 vi.mock('@/components/owner/OwnerWelcomeWizard', () => ({ OwnerWelcomeWizard: () => null }));
 vi.mock('@/components/tenant/TenantWelcomeWizard', () => ({ TenantWelcomeWizard: () => null }));
 
-function monter(roles: UserRole[], chemin = '/app', modulesMasques?: readonly string[]) {
+function monter(roles: UserRole[], chemin = '/app', modulesMasques?: readonly string[], page: React.ReactNode = <p>contenu</p>) {
   nav.chemin = chemin;
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const user = {
@@ -78,7 +79,7 @@ function monter(roles: UserRole[], chemin = '/app', modulesMasques?: readonly st
       <QueryClientProvider client={client}>
         <ToastProvider>
           <AppShell user={user} agencyIsStandard modulesMasques={modulesMasques}>
-            <p>contenu</p>
+            {page}
           </AppShell>
         </ToastProvider>
       </QueryClientProvider>,
@@ -233,5 +234,62 @@ describe('TCK-2483 — la coque passe les modules masqués aux onglets et au tir
     await u.click(boutonMenu());
     const tiroir = await screen.findByRole('dialog');
     expect(tiroir.querySelectorAll('a[href="/app/commissions"]')).toHaveLength(0);
+  });
+});
+
+/**
+ * TCK-3147 (P259.06) — l'effacement au défilement (ADR-0134 § 3) et la pastille qui le défait vont ensemble : un écran
+ * sans barre d'onglets garde son en-tête et son « ✕ ».
+ */
+describe('TCK-3147 — aucune route n’efface ses barres sans moyen de les rappeler', () => {
+  let y = 0;
+  const glisser = () => {
+    for (let i = 0; i < 30; i += 1) {
+      y += 10;
+      act(() => void window.dispatchEvent(new Event('scroll')));
+    }
+  };
+  beforeEach(() => {
+    y = 100;
+    vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
+      matches: query === '(width < 48rem)',
+      media: query,
+      onchange: null,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      dispatchEvent: () => false,
+    }) as MediaQueryList);
+    vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => y);
+    Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, get: () => 4000 });
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    delete (document.documentElement as { scrollHeight?: number }).scrollHeight;
+  });
+  const effacees = () => document.documentElement.hasAttribute('data-barres-effacees');
+  const pastille = (c: HTMLElement) => c.querySelector('[data-slot="pastille-des-barres"]');
+
+  it.each(['/app/inventories/new', '/app/maintenance/new'])('%s : ni effacement ni pastille', (chemin) => {
+    const { container } = monter(['customer', 'agent'], chemin);
+    glisser();
+    expect(effacees()).toBe(false);
+    expect(pastille(container)).toBeNull();
+  });
+
+  it('« Et maintenant ? » (un écran plein DÉCLARÉ sous une route ordinaire) : l’en-tête reste', () => {
+    const { container } = monter(['customer', 'agent'], '/app/visits/12', undefined, <DeclarerEnTete forme="plein-ecran" />);
+    glisser();
+    expect(effacees()).toBe(false);
+    expect(pastille(container)).toBeNull();
+  });
+
+  it('/app/leases, qui porte la barre d’onglets : les barres s’effacent, la pastille les rappelle', () => {
+    const { container } = monter(['customer', 'agent'], '/app/leases');
+    glisser();
+    expect(effacees()).toBe(true);
+    fireEvent.click(pastille(container)!);
+    expect(effacees()).toBe(false);
   });
 });
