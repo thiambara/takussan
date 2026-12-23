@@ -5038,7 +5038,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Le même loyer en euros arrête l'envoi mensuel des relevés, y compris pour les autres agences
 - Réf : P268.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3230
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Console/Commands/Payouts/SendOwnerStatements.php:63-79`, `takussan-api/routes/console.php:236` (`payouts:send-owner-statements`, le 1er du mois à 08:00)
 - Constat :
@@ -5049,6 +5049,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis test temporaire, commande jouée deux fois.
 - Piste : isoler chaque bailleur (échec signalé, boucle poursuivie, code de sortie en échec à la fin) et ne garder la marque qu'après un envoi réussi. Garde : un bailleur qui lève au milieu → les autres sont servis, et lui l'est à la relance.
 - Mesure (2026-12-23, 16c8393fe, mesureur) : relu `SendOwnerStatements::handle()` (aucun `try` dans la boucle, `Cache::add` posé avant `record()` et `send()`) et sa planification mensuelle ; test temporaire (retiré, base de test, charge 5 à 9 sur 8 cœurs), deux agences, un loyer en EUR dans la première, un loyer en XOF dans l'autre, commande jouée deux fois → premier passage : `ApiError payout.mixed_currencies`, aucun instantané ; second passage : code 0, le bailleur en XOF a son instantané, celui en EUR ne l'a toujours pas, alors que la commande sort en succès. Les bailleurs passés avant l'échec gardent leur avis (lu, l'ordre n'est pas fixé). Le constat tient. Classement : A1, TCK-594 et le docblock de la commande écrivent que chaque bailleur encaissé le mois précédent est avisé ; isoler l'échec, le signaler, rendre la marque et sortir en échec ne change aucun montant ni aucun texte, et `ExecuteScheduledAccountDeletions` isole déjà ainsi. Le relevé en EUR lui-même reste à P268.01.
+- Mesure (2026-12-23, aac183d82, implementeur) : test sur l'ancien code, trois bailleurs sur deux agences, un loyer en EUR chez l'un → la commande lève `payout.mixed_currencies`. Après correctif : les deux autres sont figés et avisés, la commande sort en échec aux deux passages, et le bailleur est servi à la relance une fois la cause levée, sans second avis pour personne ; les cinq classes qui jouent la commande vertes (34 tests), deux ablations rouges (marque gardée, sortie en succès).
 
 ### Le formulaire de bail offre l'euro et le dollar, mais les loyers d'un tel bail ne se reversent jamais
 - Réf : P268.03
