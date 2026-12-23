@@ -6634,7 +6634,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Petites améliorations : aperçu de la fiche avec un bouton WhatsApp absent en ligne, geste « Appeler » qui n'est pas le seul, bouton WhatsApp qui nomme « le propriétaire »
 - Réf : P278.09
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : aide des contacts sur place et nom accessible à réécrire
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/components/profile/fiche/ApercuDeLaFiche.tsx:124-129`, `takussan-web/src/app/(dashboard)/app/profile/public-profile/page.tsx:30`, `takussan-web/src/messages/fr.json:1414,23067`, `takussan-web/src/components/contact/WhatsAppButton.tsx`, `takussan-web/src/components/contact/numeros-du-bien.ts`
 - Constat :
@@ -6643,3 +6643,4 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - **Nom accessible** : ce même bouton annonce « Contacter le propriétaire de {title} via WhatsApp », alors que le numéro peut être celui de l'agent ou d'un contact sur place (lu).
   - Établi comment : lecture seule.
 - Piste : passer `phone_whatsapp` à l'aperçu ; écrire « Appeler » ou « WhatsApp » dans l'aide ; un nom accessible sans « propriétaire ». Tests : aperçu d'un agent sans WhatsApp → pas de bouton.
+- Mesure (2026-12-23, 0078c8721, mesureur) : relu `public-profile/page.tsx:30` (seul `telephoneVerifie` est passé), `ApercuDeLaFiche.tsx:124-129`, `agents/[slug]/page.tsx:210` (la fiche en ligne exige `phone_whatsapp === true`), `fr.json:1414,23067` et leurs équivalents anglais ; test Vitest temporaire (retiré), 3 cas verts : compte vérifié avec `phone_whatsapp: false` → l’aperçu montre « WhatsApp » ; numéro principal sans WhatsApp et gardien déclaré WhatsApp → le bouton de l’annonce et celui des favoris ouvrent tous deux `wa.me` sur le numéro du gardien, le premier sous le nom « Contacter le propriétaire de Villa via WhatsApp ». Les trois points du constat tiennent ; le bouton des favoris, lui, porte déjà un nom neutre, « Écrire sur WhatsApp à propos de {title} ». Classement : V7, l’aide des contacts sur place est une phrase à réécrire ; l’aperçu seul relèverait de A1 (AC2 de TCK-2576 : vérifié mais non déclaré WhatsApp, aucun bouton) et le nom accessible de A4 s’il reprend celui des favoris, mais l’entrée ne se scinde pas ici.
