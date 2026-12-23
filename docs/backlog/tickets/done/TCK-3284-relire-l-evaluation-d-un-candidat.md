@@ -61,3 +61,4 @@ Réf : **P274.05** du fichier de pistes. L'identifiant de l'évaluation ne vivai
 - Une évaluation lancée depuis le dialogue y est suivie par son identifiant : si elle échoue, l'échec se voit, au lieu d'un ancien résultat.
 - Un couple dont le fournisseur n'est plus sélectionnable se relit quand même : la requête n'exige que sa forme.
 - Ablation : l'ancien dialogue rend rouges les trois tests du front ; sans la route, celui de l'API (404).
+- Réparation de la PR (2026-12-23) : la garde de TCK-3287, arrivée par `pre-dev`, a relevé que l'échec de cette relecture se taisait : l'écran ressemblait à « jamais évalué ». Il rend maintenant `EchecDeLecture`, avec « Réessayer ». Ablation : sans ce bloc, le test du dialogue et la garde rougissent.
