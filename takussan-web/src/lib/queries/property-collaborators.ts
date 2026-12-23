@@ -45,6 +45,8 @@ export interface PropertyCollaboratorsPayload {
     /** La ligne marquée, active ou non. */
     readonly designated_collaborator_id: number | null;
     readonly source: PrimaryContactSource | null;
+    /** L'annonce sert-elle un numéro, contacts sur place compris ? Le booléen seul, jamais le numéro (TCK-3308). */
+    readonly has_phone: boolean;
   };
   /** L'appelant peut-il désigner ? La règle de l'endpoint (`update` du bien), dite par le serveur. */
   readonly can_designate: boolean;
