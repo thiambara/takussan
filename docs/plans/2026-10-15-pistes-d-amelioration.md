@@ -8283,7 +8283,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Le participant retiré garde le fil ouvert à l'écran, messages et champ de saisie compris, sans aucun avis
 - Réf : P252.06
-- Statut : validé — sur un 403 du détail du fil, remplacer messages et saisie par l'état « Vous n'avez plus accès à cette conversation. » avec un retour à la liste, et vider les requêtes de ce fil du cache
+- Statut : fait · TCK-3108
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/messages/useFilEnDirect.ts:47-59`, `takussan-web/src/components/messages/ChatView.tsx:173-182,344,763-770`, `takussan-web/src/components/messages/MessagesPage.tsx:198,246`
 - Constat :
@@ -8294,6 +8294,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : sur un 403 du détail, remplacer le fil par un état « Vous n'avez plus accès à cette conversation », vider ses requêtes du cache et retirer la saisie. Le texte est à valider. Test : signal puis 403 → ni message ni saisie.
 - Mesure (2026-12-23, db8a6f4d6, mesureur) : relu `useFilEnDirect.ts` (`participants.updated` relit détail, contexte et correspondants) et `ChatView.tsx` (`isError` lu de la seule liste des messages), inchangés ; test temporaire sur `ChatView`, vrais hooks de requête et API doublée (retiré, charge 3,08 / 3,93 / 3,49 sur 8 cœurs), faux Echo, toute l'API en 403 après le signal `participants.updated` → 1,5 s plus tard, deux relectures refusées, message et champ de saisie toujours affichés, aucune alerte → le constat tient. Classement : V7, la piste demande un état d'écran et un texte neufs.
 - Mesure (2026-12-23, db8a6f4d6, humain) : validation du porteur (2026-12-23) sur la recommandation de la session ; statut précédent : « retenu · à valider — V7 : un état et un texte neufs à l'écran ».
+- Mesure (2026-12-23, 3c21af78b, implementeur) : test neuf sur `ChatView`, faux Echo, vraies requêtes et réseau simulé, avant correctif : après `participants.updated` puis 403, le message et la saisie restent (2 rouges) → `AccesPerdu` remplace le fil, vide son cache et rouvre le fil si la personne est réinvitée ; 93 tests verts avec `MessagesPage` et huit fichiers de `ChatView` ; ablations : cache non vidé 1 rouge, `boite.updated` non écouté 1, accès perdu non retenu 1. Sans temps réel, l'état attend la prochaine relecture du détail. Texte `wo` : le français, à traduire.
 
 ### Deux administrateurs qui quittent un groupe en même temps peuvent le laisser sans administrateur
 - Réf : P252.07
