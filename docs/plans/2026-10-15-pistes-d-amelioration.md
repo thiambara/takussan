@@ -333,7 +333,7 @@ voie d'écriture (angle 13, puis 47).
 | 254 | Console `/super-admin` refondue (`takussan-web/src/components/admin/super`, `takussan-api/app/Services/Admin`, ADR-0142 et ADR-0144) : gestes montrés à un niveau que l'API refuse, routes de la console atteignables hors d'elle, impersonation en lecture seule et ses écritures | fait |
 | 255 | Collecte et réclamations du radar (`takussan-api/app/Services/Radar`, `takussan-api/app/Jobs/Radar`, ADR-0143) : reprise d'un job interrompu, doublons d'annonces, rétention des données collectées, relances envoyées deux fois ou après un refus | fait |
 | 256 | Référencement et pages de lieu (`takussan-api/app/Services/Seo`, `takussan-api/app/Services/Places`, `takussan-web/src/app/[locale]/(public)`, ADR-0141) : canoniques, `hreflang`, plan du site, indexation des pages vides et biens dépubliés encore exposés | fait |
-| 257 | Listes et fiches qui partagent la règle « qui peut lire » (ADR-0138) et gestes de fiche lus sur l'API (ADR-0139) : contrôleurs et écrans restés hors des deux patrons, bouton offert puis refusé, ou geste permis que la fiche ne montre pas | à faire |
+| 257 | Listes et fiches qui partagent la règle « qui peut lire » (ADR-0138) et gestes de fiche lus sur l'API (ADR-0139) : contrôleurs et écrans restés hors des deux patrons, bouton offert puis refusé, ou geste permis que la fiche ne montre pas | fait |
 | 258 | Finances et rapprochement (`takussan-web/src/components/admin/finances`, `takussan-web/src/components/admin/reconciliation`, `takussan-api/app/Services/Payments`) : totaux de l'écran face à ceux de l'API, écritures concurrentes, arrondis XOF et rapprochement rejoué | à faire |
 | 259 | Espace au téléphone de `/app` : clavier, feuilles du bas, barres qui s'effacent et profils d'espace (ADR-0133 à ADR-0136, `takussan-web/src/components/layout`) : pages ou formulaires hors du patron, champ masqué, focus perdu, action inatteignable à 360 px | à faire |
 | 260 | Coffre de documents (`takussan-api/app/Services/Documents`, `takussan-web/src/components/documents/coffre`) : droits après la fin d'un bail ou le retrait d'un membre, liens de téléchargement encore valides, fichier orphelin après une suppression | à faire |
@@ -343,6 +343,7 @@ voie d'écriture (angle 13, puis 47).
 | 264 | Routes `GET` qui écrivent hors journal de consultation et jeton (`firstOrCreate`, `updateOrCreate`, `increment`, `save` atteints depuis `index` ou `show` sous `takussan-api/app/Http/Controllers` et `takussan-api/app/Services`), sous un jeton ordinaire, un lien porteur ou sans session : ligne créée par une simple ouverture, compte faussé, écriture par un robot ou un préchargement, deux lectures simultanées en conflit — né de P254.01 | à faire |
 | 265 | Publication pour l'annonceur et mandat du radar (`RadarPublisher`, `RadarMandate`, `RadarMandateTakeBack`, `AdvertiserProvisioner`, `RadarPhotoReserve` sous `takussan-api/app/Services/Radar`, ADR-0079) : double publication d'un même bien, photos copiées puis transaction défaite, compte ou espace créé à moitié, reprise des biens par l'annonceur pendant qu'un visiteur réserve ou écrit, bien resté en ligne après un refus — né de l'angle 255, qui ne les a pas relevés | à faire |
 | 266 | Indice des prix demandés (`takussan-api/app/Services/Market/IndiceDesPrix.php`, `takussan-api/app/Http/Controllers/Public/PublicMarketIndexController.php`, `takussan-web/src/components/public/indice`, ADR-0141 § 3) : cases sous le seuil révélées par recoupement, mois figé avant ses dernières annonces ou jamais rattrapé, biens de test, doublons ou loyers à la nuit comptés, quartier fusionné ou refusé après coup, écart entre la page, l'historique et le CSV — né de l'angle 256, qui ne l'a pas relevé | à faire |
+| 267 | Écritures jugées sur un parent mis en corbeille : policies et services qui lisent `->property?->agency_id`, `->lease?->` ou `->booking?->` sous la portée `SoftDeletes` et rabattent leur règle sur l'auteur ou l'assigné quand le parent est nul (`MaintenanceRequestPolicy.php:441`, `DocumentPolicy.php:642`, `MediaPolicy`, `ReviewPolicy`, et leurs pareilles sous `takussan-api/app/Policies` et `takussan-api/app/Services`), hors visites et états des lieux : geste encore accepté d'un membre parti, ou refusé à l'agence en place — né de P257.01 | à faire |
 
 
 ---
@@ -3415,3 +3416,158 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : notifier les deux chemins après une fusion validée ; poser `lang={lieu.text.locale}` sur le chapô ; choisir le type de l'auteur selon la signature ; une description qui reprend le titre de la facette (texte à valider).
 - Mesure (2026-12-23, 81899178a, mesureur) : tests temporaires (retirés) et lecture : (1) fusion d'un quartier dont le texte `fr` est publié : la cible sert le texte et devient indexable, 0 appel au service `IndexNow` (doublé) ; (2) `jsonLdLieu` rend `{"@type":"Person","name":"Rédaction Takussan"}`, et `jsonld-guide.ts` pose une `Organization` ; (3) sur `/places/dakar/mermoz/rent`, le chapô français n'a aucun attribut `lang`, ni sur lui ni sur un parent rendu par la page, sous `/fr`, `/en` et `/wo` ; (4) la description du lieu, du contrat et du type sort du même gabarit, alors que leurs titres diffèrent → les quatre points tiennent. Classement : V7 pour le point 4, texte à valider ; les points 1 (ADR-0141 § 4) et 3 (A4) seraient autonomes seuls, le point 2 demande comment reconnaître une signature de rédaction, le champ étant libre, mais l'entrée ne se scinde pas ici.
 - Mesure (2026-12-23, e35ef8b48, delegue) : relu `GeoNeighborhoodModeration::fusionner()` et `deplacerLesTextes()`, `NotifierLaPageDuLieu`, `AdminPlaceTextController`, `jsonld-lieu.ts`, `jsonld-guide.ts`, `PageDuLieu.tsx`, `metadonnees-du-lieu.ts` et les clés `places.heading` et `places.metaDescription` des trois langues ; aucun test lancé → les quatre points tiennent par lecture ; la description actuelle annonce « quartiers et agences actives », alors que le bloc des agences n'est rendu que hors des pages de contrat et de type : la phrase retenue ne dit que le titre et le compte. Délégation : V7, le seul texte neuf assemble le titre et le compte que la page affiche déjà, sans promesse ; (1) suit l'ADR-0141 § 4 (notifier chaque publication d'un texte de lieu, et l'ancienne adresse redirige) ; (2) suit `docs/models-spec.md` § 137 (« Rédaction Takussan » ou une personne) et la forme des guides ; (3) suit ce que `TexteDuLieu` fait déjà ; le tout se défait en un commit.
+
+## Angle 257 — Qui peut lire, et gestes de la fiche
+
+*Exploré le 2026-12-23 sur `pre-dev` 22769adbc, par l'explorateur, sans sous-agent. Relu par l'explorateur lui-même : ADR-0138, ADR-0139, TCK-3006, les modules `app/Services/Lecture`, les classes `GestesDe…`, les policies et contrôleurs cités, et les écrans du bien, de la visite, de la réservation, de la facture, des tâches et des reversements. Mesures : trois fichiers de test PHP temporaires, retirés, sur la base de test (charge 4 à 5 sur 8 cœurs). Limites : aucun test du front ni navigateur, donc tout constat d'écran est lu, non joué ; aucun fournisseur de paiement n'était configuré dans les tests ; la liste des bailleurs n'a pas été comparée à leur fiche.*
+
+*Sans défaut relevé (mesuré) : pour dix acteurs, la liste et la fiche rendent le même verdict sur 30 couples de biens, 30 de demandes de contact et 20 d'invitations.*
+
+### Quand un bien est supprimé, l'agent parti de l'agence écrit encore sur sa visite et son état des lieux, et l'agence ne peut plus rien y faire
+- Réf : P257.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Policies/PropertyVisitPolicy.php:38-55`, `takussan-api/app/Policies/PropertyVisitPolicy.php:149-158`, `takussan-api/app/Policies/InventoryPolicy.php:34-49`, `takussan-api/app/Services/Visit/GestesDeLaVisite.php`, `takussan-api/app/Services/Lecture/VisitesLisibles.php`, `takussan-api/app/Services/Lecture/InventairesLisibles.php`
+- Constat :
+  - La lecture retrouve le bien même en corbeille ; l'écriture lit `->property`, nul sous la portée `SoftDeletes`. Sans bien, `agitPourLeBien()` se rabat sur « l'agent de la visite est moi », et l'état des lieux tient son auteur pour encore membre (lu).
+  - Agent parti, bien supprimé : la visite rend 403 en lecture, mais `complete` et `no-show` rendent 200 ; l'état des lieux rend 403 en lecture, mais `PATCH` réécrit les notes (200) et `submit` le passe en `pending_signature` (200) (mesuré : test temporaire, bien supprimé par `DELETE /api/properties/{id}` → 204).
+  - Personnel en place, même bien : la visite se lit (200) avec toutes ses `abilities` à faux, et `complete`, `cancel`, `no-show` rendent 403 : elle reste `confirmed`. L'état des lieux se lit, `PATCH` et `submit` rendent 403 à l'admin (mesuré, même test).
+  - Témoin, bien non supprimé : 403 partout pour l'agent parti, 200 partout pour l'admin et l'agent en place (mesuré).
+  - Le cas s'atteint sans contourner de garde : la suppression du bien ne refuse que les réservations confirmées et les visites à venir (voir P130.04) ; une visite passée non close et un état des lieux en brouillon y survivent (lu).
+  - Établi comment : lecture des deux côtés, puis requêtes HTTP de test avec et sans suppression du bien.
+- Piste : faire lire le bien aux deux policies par le même `bien()`, corbeille comprise, que les modules de lecture (ADR-0138 § 4), et traiter un bien réellement absent comme un refus. Test : chaque geste de visite et d'état des lieux × bien en corbeille × agent parti, agent en place, admin.
+
+### Quand un bien est supprimé, un document de son état des lieux s'ouvre à l'agent parti et se ferme au bailleur
+- Réf : P257.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Policies/DocumentPolicy.php:318-325`, `takussan-api/app/Policies/DocumentPolicy.php:636-655`
+- Constat :
+  - L'agence du document d'un état des lieux se lit par `->property?->agency_id`, nul quand le bien est en corbeille : même cause que P257.01, dans une policy que TCK-3006 a laissée hors de son périmètre (lu).
+  - Bien en place : agent parti 403, bailleur 200, admin 200. Bien supprimé : agent parti **200**, bailleur **403**, alors que la fiche de l'état des lieux rend toujours 200 à ce bailleur (mesuré : `GET /api/documents/{id}`, test temporaire).
+  - L'admin garde 200, mais il était ici le téléverseur : pour la pièce d'un autre auteur, à vérifier. La branche d'écriture a la même forme (lu, non jouée : à vérifier).
+  - Établi comment : lecture de la policy, puis même document lu par trois comptes avant et après la suppression du bien.
+- Piste : la lecture du document délègue à la règle de lecture de son porteur (`InventairesLisibles::peut`). Test de parité entre la fiche porteuse et sa pièce, bien en corbeille compris.
+
+### Sur le bien d'un collègue, l'agent se voit offrir « Modifier », « Dupliquer » et les changements de statut, que l'API refuse tous
+- Réf : P257.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/property-dashboard/PropertyRowActions.tsx:70-76`, `takussan-web/src/components/property-dashboard/PropertyRowActions.tsx:143-166`, `takussan-web/src/components/property-dashboard/PropertyHeaderActions.tsx:66-72`, `takussan-web/src/components/property-dashboard/PropertyHeaderActions.tsx:135-152`, `takussan-web/src/components/property-dashboard/useGestesDuBien.ts`, `takussan-web/src/components/property-dashboard/PropertyDetailTabs.tsx`, `takussan-api/app/Http/Resources/PropertyResource.php:326-337`, `takussan-api/app/Policies/PropertyPolicy.php:144`
+- Constat :
+  - Depuis ADR-0031, le rôle d'agent n'a plus `properties.update_any`. L'écran ne lit que `properties.publish` et `properties.delete` ; il ne juge ni `update_own`, ni `update_any`, ni l'auteur du bien. Les menus et les sections « Modifier » et « Médias » sont donc rendus (lu).
+  - Agent du rôle système, bien saisi par l'admin de la même agence : le bien est dans sa liste et sa fiche rend 200 ; `PATCH`, `duplicate` et `PUT …/status` (loué, indisponible, archivé, disponible) rendent tous 403 ; seule `PUT …/visibility` rend 200 (mesuré : test temporaire).
+  - Les `abilities` du bien ne portent que `transfer_owner` et `request_visit` : l'écran n'a rien à lire pour bien faire (lu).
+  - Établi comment : lecture des conditions de rendu, puis requêtes HTTP de test ; le rendu lui-même n'a pas été joué.
+- Piste : étendre au bien le patron d'ADR-0139 : `abilities` (modifier, dupliquer, changer le statut, archiver, publier, dépublier, supprimer), policy et état compris, servies à la fiche et à la ligne de liste ; menus et sections les lisent. Tests : chaque aptitude égale au verdict du geste, et menu de l'agent sur le bien d'un collègue.
+
+### « Publier » est offert sur un bien loué ou vendu, alors que l'API refuse toujours
+- Réf : P257.04
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/property-dashboard/PropertyRowActions.tsx`, `takussan-web/src/components/property-dashboard/PropertyHeaderActions.tsx`, `takussan-web/src/components/property-dashboard/fiche/BarreDuBien.tsx:49-54`
+- Constat :
+  - Le menu offre « Publier » à qui tient `properties.publish` dès que le bien n'est pas public ; le statut n'est pas lu (lu).
+  - `POST /api/properties/{id}/publish` sur un bien `rented` de l'agent lui-même → 422 `property.cannot_publish` (mesuré : test temporaire).
+  - Voisin : « Publier l'annonce » de la barre du bien mène un bailleur sans `properties.publish` à un aperçu où aucun bouton de publication n'est rendu (lu, non joué).
+  - Établi comment : lecture de la condition, puis publication refusée en test ; le rendu n'a pas été joué.
+- Piste : `abilities.publish` = policy et état publiable (P257.03) ; la barre ne propose l'étape qu'à qui peut la finir.
+
+### Le remplaçant d'un agent absent voit ses tâches, mais l'écran l'empêche de les cocher alors que l'API l'accepte
+- Réf : P257.05
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/taches/FicheDeTache.tsx:24-27`, `takussan-web/src/components/taches/PageDesTaches.tsx:186-187`, `takussan-api/app/Services/Lecture/TachesLisibles.php`, `takussan-api/app/Policies/TaskPolicy.php`
+- Constat :
+  - ADR-0035 § 3 laisse le remplaçant lire et mettre à jour les tâches de l'absent pendant la période. `peutModifier()` n'admet que l'assigné et le créateur, et cite `TaskPolicy::update` pour une règle qui n'est plus la sienne (lu).
+  - La tâche de l'absent est dans la liste du remplaçant ; `PATCH {status: done}` rend 200 et la base porte `done`. Aucune `abilities` n'est servie avec la tâche (mesuré : test temporaire).
+  - Dans la page, la case de cette tâche est donc bloquée, et la fiche non modifiable (lu, non joué).
+  - Établi comment : lecture des deux règles, puis lecture et écriture HTTP par le remplaçant.
+- Piste : servir `abilities.update` et `abilities.delete` sur la tâche, et retirer `peutModifier` et `peutSupprimer` du front. Test : remplaçant en période, puis hors période.
+
+### Les états des lieux listés depuis un bien contournent la règle de lecture : on y voit une ligne dont la fiche est refusée
+- Réf : P257.06
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Controllers/Api/InventoryController.php:56-67`, `takussan-api/app/Services/Lecture/InventairesLisibles.php`
+- Constat :
+  - `GET /api/properties/{property}/inventories` juge le droit de voir le bien, puis rend tous ses états des lieux, sans `InventairesLisibles::restreindre`. La route jumelle des interventions passe, elle, par sa règle (`MaintenanceRequestController.php:113`) (lu).
+  - Compte présent dans deux agences, actif dans B, auteur d'un bien de A : la route imbriquée rend l'état des lieux conduit par un autre (200), sa fiche rend 403 et `GET /api/inventories` est vide (mesuré : test temporaire).
+  - Cas étroit : il demande un compte dans deux agences. Aucun appelant trouvé au front (mesuré : `grep` de `/inventories` sous `takussan-web/src`). Voir P217.01.
+  - Établi comment : lecture du contrôleur, puis les trois routes lues par le même compte.
+- Piste : poser `InventairesLisibles::restreindre` sur la requête, ou retirer la route si rien ne l'appelle ; ajouter la route imbriquée au test `ListeEtFicheParityTest`.
+
+### Le client facturé ne peut pas payer sa facture en ligne, alors que l'agence se voit offrir ce geste
+- Réf : P257.07
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Invoice/GestesDeLaFacture.php:38`, `takussan-api/app/Policies/InvoicePolicy.php:46-55`, `takussan-api/app/Http/Controllers/Api/PaymentGatewayController.php:36-58`, `takussan-web/src/components/payments/InvoiceDetailDialog.tsx`
+- Constat :
+  - `pay` reprend `can('update')`, qui n'admet pas le client. Pour un paiement de réservation, la policy admet au contraire le client (`BookingPaymentPolicy::update`) (lu).
+  - Facture envoyée : le client la lit (200) avec `pay: false`, et l'ouverture du paiement lui rend 403 ; l'admin et l'agent reçoivent `pay: true` et passent la policy (422 `payment.provider_not_available`, aucun fournisseur configuré dans le test) (mesuré).
+  - Les deux côtés sont cohérents entre eux : c'est la règle qui interroge. L'espace client ne montre pas encore ses factures (`docs/features.md:250`, P3), donc aucun écran client n'est cassé aujourd'hui (lu).
+  - Établi comment : lecture des policies, puis lecture et ouverture de paiement par trois comptes.
+- Piste : décider qui paie une facture en ligne ; si c'est le client, une aptitude `pay` distincte de `update`, avant d'ouvrir ses factures dans son espace.
+
+### Sur une réservation, « Payer en ligne » suit le statut du paiement et non l'aptitude que l'API envoie
+- Réf : P257.08
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/bookings/BookingDetail.tsx:175-178`, `takussan-web/src/components/bookings/BookingDetail.tsx:513`, `takussan-web/src/components/bookings/BookingDetail.tsx:1049-1061`, `takussan-api/app/Services/Booking/GestesDeLaReservation.php:67`
+- Constat :
+  - `GesteDuPaiement` s'affiche dès que la ligne est `pending` ; `abilities.pay` n'y est pas lue, contre ADR-0139 (lu).
+  - Séjour confirmé, paiement en attente : `abilities.pay` vaut vrai pour le client, faux pour l'admin et le bailleur (mesuré).
+  - L'API ne refuse pas davantage : l'ouverture du paiement franchit la policy pour les trois comptes (422 `payment.provider_not_available`, sans fournisseur configuré) (mesuré). Avec un fournisseur configuré, le personnel et le bailleur verraient donc le bouton et ouvriraient un paiement : à vérifier.
+  - Établi comment : lecture du composant et de `GestesDeLaReservation`, puis requêtes de test ; rendu non joué.
+- Piste : le bouton lit `abilities.pay` ; décider si l'ouverture par le personnel est voulue et, sinon, la refuser dans l'API par la même règle.
+
+### Tout le personnel lit les factures d'intervention, alors que la policy écrit que seuls les détenteurs de `payouts.create` les lisent
+- Réf : P257.09
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Controllers/Api/ServiceProviderBillController.php:150-170`, `takussan-api/app/Policies/ServiceProviderBillPolicy.php`, `takussan-api/app/Services/Lecture/ReversementsLisibles.php`
+- Constat :
+  - `visibleTo()` admet tout membre du personnel de l'agence, hors brouillons. Le commentaire de la policy réserve la lecture à qui détient `payouts.create`, et les reversements, eux, exigent cette capacité (lu).
+  - Agent d'un rôle personnalisé réduit à `properties.create` : la liste rend la facture, la fiche rend 200, `validate` rend 403 (mesuré).
+  - Liste et fiche sont cohérentes entre elles ; ADR-0039 § 8 ne dit pas qui lit. On ne sait donc pas lequel, du code ou du commentaire, est faux (lu).
+  - Établi comment : lecture des deux règles, puis requêtes HTTP avec un rôle personnalisé.
+- Piste : trancher la règle, puis l'écrire dans un module `FacturesDInterventionLisibles` à deux faces, au test de parité. À défaut, corriger le commentaire.
+
+### Biens, demandes de contact, invitations et bailleurs écrivent leur règle de lecture deux fois, hors du test de parité
+- Réf : P257.10
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Property/PropertyListScope.php`, `takussan-api/app/Policies/PropertyPolicy.php`, `takussan-api/app/Policies/PropertyContactLeadPolicy.php:87`, `takussan-api/app/Http/Controllers/Api/InvitationController.php:162`, `takussan-api/app/Policies/InvitationPolicy.php`, `takussan-api/app/Http/Controllers/Api/OwnerProfileController.php:295`, `takussan-api/tests/Feature/Lecture/ListeEtFicheParityTest.php`
+- Constat :
+  - ADR-0138 donne une règle unique à dix modèles, gardée par un test. Ces quatre-là tiennent encore une clause de liste d'un côté et une policy de l'autre (lu).
+  - Aucun écart aujourd'hui sur les trois premiers : dix comptes, dont un agent suspendu et un compte dans deux agences, sans divergence sur 80 couples (mesuré : test temporaire). Bailleurs : à vérifier.
+  - C'est donc une garde qui manque, pas un défaut.
+  - Établi comment : liste et fiche de chaque ligne demandées par chaque compte, verdicts comparés.
+- Piste : ajouter d'abord ces modèles au test de parité ; ne les passer en module `…Lisibles` que lorsqu'une règle change.
+
+### Le reversement ne sert aucune aptitude, et son écran recalcule des droits qui ne sont pas tout à fait ceux de l'API
+- Réf : P257.11
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/payments/PayoutDetailDialog.tsx:89-109`, `takussan-api/app/Policies/PayoutPolicy.php:47-67`, `takussan-api/app/Services/Model/PayoutService.php:386-408`
+- Constat :
+  - L'écran combine deux capacités, le statut et l'identité ; ni la ressource ni ADR-0139 ne couvrent le reversement (lu).
+  - Premier écart : l'API laisse l'émetteur resté du personnel agir sans `payouts.create`, l'écran non (lu, non joué).
+  - Second écart : l'API annule tout reversement ni payé ni déjà annulé, donc aussi `awaiting_approval` et `failed` ; ce dialogue n'agit que sur `pending`, `scheduled` et `processing` (lu, non joué). L'écran « Argent » offre un refus (`takussan-web/src/components/admin/finances/argent/gestes.tsx:34`) : qu'il couvre les deux statuts reste à vérifier.
+  - Établi comment : lecture comparée de l'écran, de la policy et du service ; rien n'a été joué.
+- Piste : `abilities` du reversement (approuver, payer, annuler, marquer en échec), quatre yeux compris, et l'écran les lit ; test « aptitude = verdict du geste ».
+
+### Petites améliorations : listes dont les gestes ne lisent pas d'aptitude
+- Réf : P257.12
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-web/src/lib/reservations/appel-du-client.ts:63`, `takussan-web/src/components/visits/client/MesVisites.tsx`, `takussan-web/src/components/payments/ServiceProviderBillsTable.tsx`, `takussan-web/src/components/customer-dashboard/fiche/ResumeDuClient.tsx`
+- Constat :
+  - ADR-0139 § 5 veut qu'une liste qui porte des gestes serve leurs aptitudes. Ces quatre écrans jugent par le statut, ou par un champ voisin (lu) :
+    - `clientPeutAnnuler` recalcule l'annulation d'une réservation ;
+    - « Proposer » et « Annuler » de « Mes visites » ;
+    - les gestes du tableau des factures d'intervention ;
+    - « Confirmer » de la fiche client, qui lit `upcoming_visits[].manage` et non l'aptitude à confirmer.
+  - Aucun refus n'a été constaté sur ces écrans : à vérifier cas par cas.
+  - Établi comment : lecture des conditions de rendu.
+- Piste : servir les aptitudes dans ces listes au prochain passage sur chacune, sans chantier dédié.
