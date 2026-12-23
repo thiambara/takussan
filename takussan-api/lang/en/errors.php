@@ -712,6 +712,7 @@ return [
         'not_linkable' => 'This request cannot receive this export: it must be open, for the same account, and an access or portability request.',
     ],
     'profile' => [
+        'no_longer_active' => 'Your access to this space has ended. Nothing was saved.',
         'not_accessible' => 'This profile is not accessible to you.',
     ],
     'property' => [

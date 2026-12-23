@@ -21,6 +21,9 @@ use Symfony\Component\HttpFoundation\Response;
  *   2. Soft hint — `X-Active-Profile-Hint` header. Silently ignored if
  *      invalid. Used by SSR fetchers that forward the browser-bound
  *      `active_profile_id` cookie value as a header.
+ *      TCK-3208 (ADR-0004, amendement du 2026-12-23) — sauf pour une écriture : si l'indice
+ *      désigne un profil du compte qui a cessé d'être actif, 409 `profile.no_longer_active`.
+ *      Les niveaux suivants la rangeraient dans une autre agence que celle de l'écran.
  *   3. Cookie `active_profile_id` — silently ignored if invalid.
  *   4. Dernier espace retenu — `users.metadata.last_active_profile`, écrit par
  *      `PATCH /api/me/active-profile` sous `remember` (TCK-2620, ADR-0004,
@@ -42,6 +45,22 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class ResolveActiveProfile
 {
+    /**
+     * TCK-3208 — les écritures qui n'écrivent pas dans l'agence du profil actif : un indice perdu y reste muet. S'y
+     * ajoute toute route sans `auth:sanctum` ({@see self::ecritDansUneAgence()}).
+     *
+     *  - `api/broadcasting/auth` autorise un canal et n'écrit rien ;
+     *  - `api/admin/*` est la console, qui ne se juge jamais sur le profil actif (ADR-0144) ;
+     *  - les parcours d'accueil ouvrent ou terminent un AUTRE espace que celui de l'indice : les refuser fermerait
+     *    la porte à qui vient de quitter son agence.
+     */
+    private const SANS_AGENCE = [
+        'api/auth/*', 'api/me', 'api/me/*', 'api/public/*',
+        'api/broadcasting/auth',
+        'api/admin/*',
+        'api/host/individual/*', 'api/*/onboard/complete',
+    ];
+
     public function __construct(
         private readonly ActiveProfileResolver $resolver,
         private readonly DernierEspaceRetenu $dernierEspace,
@@ -103,6 +122,11 @@ class ResolveActiveProfile
 
                 return $next($request);
             }
+            abort_code_if(
+                $this->ecritDansUneAgence($request) && $this->resolver->aCesseDEtreActif($hint, $user),
+                409,
+                'profile.no_longer_active',
+            );
         }
 
         $cookie = $request->cookie('active_profile_id');
@@ -164,6 +188,13 @@ class ResolveActiveProfile
         }
 
         return $next($request);
+    }
+
+    private function ecritDansUneAgence(Request $request): bool
+    {
+        return ! $request->isMethodSafe()
+            && ! $request->is(...self::SANS_AGENCE)
+            && in_array('auth:sanctum', $request->route()?->gatherMiddleware() ?? [], true);
     }
 
     private function sousImpersonation($user): bool
