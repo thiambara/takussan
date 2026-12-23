@@ -1398,7 +1398,7 @@ de chacun d'eux — le dédoublement est voulu, la source de vérité ne l'est p
 | P1 | §2.8 | Fuseau horaire utilisateur (par défaut Africa/Dakar) |
 | P1 | §2.8 | Format de date et nombre localisé — **les montants (cartes, puces de prix, carte, comparateur, réservation, historique de prix, baux) et le calendrier des sélecteurs de date suivent la langue active : `fr` → `fr-SN`, `en` → `en-GB`, `wo` → `fr-SN`** (TCK-347) ; **les libellés des codes d'un bien (type, contrat, période, statut, titre, état) sont rendus par le front : l'API n'émet plus de `*_label`** (TCK-351, [ADR-0021](adr/0021-sparse-fieldsets-au-niveau-ressource.md) amendé le 2026-11-16) |
 | P1 | §2.8 | Erreurs de l'API : un code stable + un message dans la langue négociée de la requête ; jamais le message brut d'une exception du framework (TCK-588) |
-| P2 | §2.8 | Devise configurable par agence (XOF par défaut, EUR, USD) |
+| P2 | §2.8 | Une seule devise par agence, XOF par défaut, **qui ne se change pas** tant que les biens se publient en francs CFA ; un bail dans une autre devise est refusé (décision du 2026-12-23, P268.03 et P268.04, [ADR-0039](adr/0039-les-sorties-d-argent.md)) |
 | P3 | §2.8 | Conversion multi-devises avec taux de change |
 | P3 | §2.8 | Traduction automatique des contenus utilisateurs |
 

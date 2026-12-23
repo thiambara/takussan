@@ -1,6 +1,6 @@
 # ADR-0079 — Un annonceur d'accord qui ne veut pas de compte peut confier la diffusion de ses biens à Takussan, derrière un drapeau éteint
 
-- **Statut** : Accepté (principe) le 2026-10-30 par le porteur — `radar_mandate` reste éteint jusqu'à l'avis de l'avocat et la livraison de TCK-2422 (article des CGU et mention publique) ; TCK-2421 livré le 2026-10-30
+- **Statut** : Accepté (principe) le 2026-10-30 par le porteur — `radar_mandate` reste éteint jusqu'à l'avis de l'avocat et la livraison de TCK-2422 (article des CGU et mention publique) ; TCK-2421 livré le 2026-10-30 ; **amendé le 2026-12-23** (STOP, copie et reprise, en fin de document)
 - **Date** : 2026-10-30
 - **Tickets** : TCK-2394 (mise en œuvre, drapeau éteint) ; suites : TCK-2421 (reprise des biens par
   l'annonceur), TCK-2422 (article des CGU et mention publique, avec l'acceptation)
@@ -200,3 +200,13 @@ jusqu'à l'avis de l'avocat et la livraison de TCK-2421. Cet amendement lève la
 
 Aucun relais automatique des formulaires vers l'annonceur sous mandat (réponse B6 du porteur) : la
 reprise est la voie par laquelle il reçoit lui-même ses demandes.
+
+## Amendement du 2026-12-23 — le STOP ferme la remise en ligne, la copie est interdite, la reprise compte les documents et les tâches
+
+Décision du porteur du 2026-12-23 (« ok, valide tout selon tes recommandations »), sur les pistes P265.02, P265.06 et P265.07.
+
+1. **Un STOP est définitif pour le bien aussi.** Un bien sous mandat dont l'annonceur a dit STOP ne redevient public par
+   aucune voie (422 `property.advertiser_opted_out`). Le bien que l'annonceur tient dans son propre compte n'est pas touché.
+2. **Un bien sous mandat ne se copie pas** (422 `property.mandate_not_duplicable`) : la copie échapperait au STOP et à la reprise.
+3. **Un document ou une tâche sur le bien renvoie la reprise au support**, comme la gestion du § 4 de l'amendement du
+   2026-10-30. Un test exige que toute table liée à un bien soit classée.
