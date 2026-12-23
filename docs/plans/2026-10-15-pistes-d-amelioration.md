@@ -5629,7 +5629,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Le lien d'export iCal d'un bien ne se coupe pas, et l'écran ne dit qu'après coup que générer désactive l'ancien
 - Réf : P271.06
-- Statut : validé — le personnel qui peut générer le lien d'export iCal lit s'il en existe un d'actif (un booléen, jamais l'empreinte ni l'adresse) ; l'écran prévient avant de générer que l'ancien lien sera coupé, et offre « Couper le lien » avec confirmation (`DELETE` sur la même route, sous le même droit que la génération) ; un lien coupé rend 404, et restaurer un bien supprimé ne rouvre que le lien qui n'a pas été coupé ; textes, en `fr` : « Un lien est actif. En générer un nouveau coupe l'ancien. » et « Couper le lien », en `en` : « A link is active. Generating a new one turns the old one off. » et « Turn off the link », et le texte français en `wo` ; tests : couper → 404 à l'ancienne adresse, compte sans le droit → 403 ; spec : ADR-0041, amendée par la session
+- Statut : fait · TCK-3291
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Http/Controllers/Api/PropertyIcalTokenController.php:16-28`, `takussan-web/src/components/property-dashboard/PropertyCalendarPanel.tsx:388-443`, `takussan-web/src/messages/fr.json:28231-28236`
 - Constat :
@@ -5639,6 +5639,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : rendre au personnel du bien un booléen « lien actif », prévenir avant de générer, et offrir de couper.
 - Mesure (2026-12-23, c63ed7482, mesureur) : relu `PropertyIcalTokenController` (`store` seul), `IcalExportController` et `ExportLinkSection` (`exportOnce` rendu sous `url !== null`, rien sur un lien déjà actif) ; test temporaire (retiré ; requêtes HTTP, base de test, courriels simulés, charge 4 à 5 sur 8 cœurs), bien loué à la nuit → lien 200, puis 404 après une nouvelle génération ; dernier lien 404 bien supprimé, 200 bien restauré ; `DELETE …/ical-token` 405 ; aucune mention d'iCal dans la fiche rendue au personnel. Le constat tient. Classement : V7, couper le lien, dire qu'il est actif et prévenir avant de générer sont des comportements et des textes neufs ; ADR-0041 § 3 n'écrit que « régénérer tue l'ancien ».
 - Mesure (2026-12-23, 70c6949db, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; statut précédent : « retenu · à valider — V7 : un bouton pour couper le lien et un avertissement neufs ».
+- Mesure (2026-12-23, 92d7eb694, implementeur) : reproduit avant correctif : `GET` et `DELETE …/ical-token` 405 (4 rouges) → `show` (booléen) et `destroy` sous `PropertyPolicy::update` ; lien coupé 404, y compris bien supprimé puis restauré, lien non coupé rouvert, compte sans le droit 403 ; l'écran prévient avant de générer, coupe sur confirmation, et ferme « Générer » tant que l'état n'est pas lu. `IcalExportTest` : 9 verts, 3 ablations rouges ; écran : 13 verts, 4 ablations rouges.
 
 ## Angle 272 — Ligne sans fichier, fichier perdu : ce qui reste quand le disque des médias échoue
 
