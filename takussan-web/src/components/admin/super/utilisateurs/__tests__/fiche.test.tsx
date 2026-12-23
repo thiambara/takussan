@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ContexteGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-contexte';
 import { ToastProvider, Toaster } from '@/components/ui/toast';
@@ -219,6 +219,47 @@ describe('AC3 — 7a : « Dépannage » à la main, les gestes graves derrière 
     );
     expect(screen.getByTestId('qui-de-la-personne')).toHaveTextContent('Opérateur · Support');
     expect(gestesDuMenu(await ouvrirLeMenu(u))).toEqual(['Exporter ses données…']);
+  });
+});
+
+/**
+ * P254.03 (TCK-3134) — ADR-0142 § 2 : aucun geste de dépannage affiché ne mène à un refus. L'API les refuse par
+ * `support.target_super_admin` (`UserSupportService::guardTarget`) et `platform.target_is_operator`
+ * (`EnsurePlatformAbility`).
+ */
+describe('Les gestes de dépannage, niveau du lecteur × niveau de la cible', () => {
+  const FERMER_TOUT = 'Fermer toutes les sessions';
+  const FERMER_UNE = 'Fermer la session iPhone';
+  const DEBLOQUER = 'Débloquer';
+  const cas = [
+    { lecteur: SUPPORT, cible: null, offerts: true },
+    { lecteur: SUPPORT, cible: 'viewer', offerts: false },
+    { lecteur: SUPPORT, cible: 'support', offerts: false },
+    { lecteur: SUPPORT, cible: 'super_admin', offerts: false },
+    { lecteur: SUPER_ADMIN, cible: null, offerts: true },
+    { lecteur: SUPER_ADMIN, cible: 'viewer', offerts: true },
+    { lecteur: SUPER_ADMIN, cible: 'support', offerts: true },
+    { lecteur: SUPER_ADMIN, cible: 'super_admin', offerts: false },
+  ];
+  afterEach(() => vi.unstubAllGlobals());
+
+  describe.each([{ ecran: 'bureau' }, { ecran: 'téléphone' }])('$ecran', ({ ecran }) => {
+    it.each(cas)('$lecteur.level sur une cible $cible : gestes offerts = $offerts', async ({ lecteur, cible, offerts }) => {
+      if (ecran === 'téléphone') {
+        vi.stubGlobal('matchMedia', (query: string) => ({
+          matches: query.includes('48rem') || query.includes('max-width: 767px'),
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }));
+      }
+      monter(lecteur, fiche({ operator: cible === null ? null : { level: cible, granted_at: null } }));
+      expect(await screen.findByText('iPhone')).toBeInTheDocument();
+      const rendus = [FERMER_TOUT, FERMER_UNE, DEBLOQUER].filter((name) => screen.queryByRole('button', { name }) !== null);
+      expect(rendus).toEqual(offerts ? [FERMER_TOUT, FERMER_UNE, DEBLOQUER] : []);
+      // La phrase « chacun demande un motif » n'a de sens qu'à côté d'un geste.
+      if (!offerts) expect(screen.queryByText(/Gestes réversibles/)).toBeNull();
+    });
   });
 });
 
