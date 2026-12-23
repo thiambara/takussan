@@ -3748,7 +3748,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Deux confirmations simultanées peuvent rapprocher deux lignes de banque du même paiement
 - Réf : P258.07
-- Statut : validé — la confirmation relit le paiement sous `lockForUpdate`, dans un ordre de verrous fixe, et refuse la seconde (`already_reconciled`) ; délier ou ignorer une ligne ne libère le paiement que s'il désigne cette ligne ; garde : ordre des requêtes, et `unmatch` sur l'état double
+- Statut : fait · TCK-3196
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Accounting/ReconciliationManager.php:165-205,328-353,438-460`
 - Constat :
@@ -3759,6 +3759,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : relire le paiement sous `lockForUpdate` dans un ordre fixe, et ne libérer que si le paiement désigne bien la ligne. Garde : l'ordre des requêtes, comme `DoubleEnvoiVerrouilleLaLigneMereTest`, et `unmatch` sur l'état double.
 - Mesure (2026-12-23, d0b7ca9f1, mesureur) : relu `confirmMatch`, `unmatch`, `ignore` et `releasePayment` ; test temporaire (retiré, base de test, charge 6 à 7 sur 8 cœurs), la confirmation de la ligne B jouée entre la relecture du paiement par A et son écriture (entrelacement simulé dans un seul processus, pas une course entre deux) → les deux passent, les deux lignes restent `confirmed` sur le même paiement, qui désigne A ; les seuls `for update` relevés portent sur `bank_statement_lines` ; délier B met ensuite à nul le rapprochement du paiement alors que A reste `confirmed`. Une course à deux processus reste à jouer. Classement : V1 par prudence, le refus attendu est déjà écrit (`already_reconciled`), mais le verrou et la libération portent sur l'écriture d'un paiement, et la confirmation d'une facture la marque payée.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V1 : le correctif change l'écriture du rapprochement d'un paiement, et d'une facture qu'il solde ».
+- Mesure (2026-12-23, c458e09d4, implementeur) : test écrit d'abord : aucun verrou sur le paiement, délier la seconde ligne de l'état double libère le paiement de la première, 4 rouges sur 5 → confirmation, lot, « délier » et « ignorer » verrouillent les paiements puis les lignes, et une ligne ne libère que le paiement qui la désigne ; 82 tests du rapprochement verts ; trois ablations séparées, 1 rouge chacune. Course à deux processus non jouée.
 
 ### Petites améliorations d'« Argent » et du rapprochement
 - Réf : P258.08
