@@ -71,6 +71,17 @@ trait SceneDuPont
     }
 
     /**
+     * TCK-3111 — un message d'un autre type que `text`, son corps sous la clé du type.
+     *
+     * @param  array<string, mixed>  $corps
+     * @return array<string, mixed>
+     */
+    protected function piece(string $wamid, string $tel, string $type, array $corps): array
+    {
+        return array_diff_key($this->texte($wamid, $tel, '', extra: ['type' => $type, $type => $corps]), ['text' => 1]);
+    }
+
+    /**
      * Par l'ALIAS `webhooks/whatsapp/status/{token}` (l'URL déjà déclarée chez Meta) ; `$generique` : par
      * `webhooks/messagerie/whatsapp/{token}`.
      *

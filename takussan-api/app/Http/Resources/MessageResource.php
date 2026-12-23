@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Http\Resources\Bases\BaseResource;
+use App\Jobs\RelayerMessageAuPont;
 use App\Models\ActionLink;
 use App\Models\Conversation;
 use App\Models\Enums\MessageType;
@@ -221,8 +222,9 @@ class MessageResource extends BaseResource
             ),
             // TCK-2981 (ADR-0132 § 4) — par où le message est parti, destinataire par destinataire : au SEUL personnel
             // actif de l'agence du fil (page de messages) ; absente pour tout autre lecteur. Sans numéro.
+            // TCK-3111 — et sous une pièce (photo, PDF, note vocale), qu'elle n'est pas partie (`non_relaye`).
             'relays' => $this->when(
-                $this->relais !== null && $this->resource->type === MessageType::Text,
+                $this->relais !== null && self::porteDesRelais($this->resource),
                 fn (): array => $this->relais[(int) $this->resource->getKey()] ?? [],
             ),
             'attachments' => $this->attachments(),
@@ -289,8 +291,13 @@ class MessageResource extends BaseResource
     }
     // /TCK-2982
 
+    private static function porteDesRelais(Message $message): bool
+    {
+        return $message->type === MessageType::Text || in_array($message->type, RelayerMessageAuPont::PIECES, true);
+    }
+
     /**
-     * TCK-2981 — les relais sortants des messages texte de la page, en une requête, pour le seul personnel actif de
+     * TCK-2981 — les relais sortants des messages (textes et pièces) de la page, en une requête, pour le seul personnel actif de
      * l'agence du fil (le super-admin n'est pas du personnel). Le dernier relais par (message, destinataire).
      *
      * @param  Collection<int, Message>  $messages
@@ -298,7 +305,7 @@ class MessageResource extends BaseResource
      */
     private static function relaisDeLaPage(Collection $messages, Request $request): ?array
     {
-        $textes = $messages->filter(fn (Message $m) => $m->type === MessageType::Text);
+        $textes = $messages->filter(fn (Message $m) => self::porteDesRelais($m));
         $lecteur = $request->user();
         if ($textes->isEmpty() || $lecteur === null || $lecteur->agitEnConsole()) {
             return null;

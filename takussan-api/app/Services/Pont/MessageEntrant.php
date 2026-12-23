@@ -18,13 +18,13 @@ final class MessageEntrant
         public readonly string $numeroDEntreprise,
         /** L'identifiant du message chez le fournisseur : la clé d'idempotence. */
         public readonly string $identifiant,
-        /** Le texte (ou le libellé du bouton touché), borné ; `null` pour un média seul. */
+        /** Le texte (le libellé du bouton touché, la légende d'une pièce), borné ; `null` pour un média seul. */
         public readonly ?string $texte,
         /** L'identifiant du message cité (la personne y répond, ou touche un de ses boutons). */
         public readonly ?string $cite = null,
         /** Le charge utile d'un bouton de réponse, s'il en porte une. */
         public readonly ?string $reponseBouton = null,
-        /** Le type de média (`image`, `audio`, `document`…) quand le message n'est pas un texte ; jamais téléchargé. */
+        /** Le type de média (`image`, `audio`, `document`…) quand le message en porte un, avec ou sans légende ; jamais téléchargé. */
         public readonly ?string $media = null,
         /** Le nom de profil que la personne s'est donné sur le canal. */
         public readonly ?string $nomDeProfil = null,

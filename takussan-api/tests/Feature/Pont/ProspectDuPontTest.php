@@ -67,6 +67,16 @@ class ProspectDuPontTest extends ApiTestCase
         $this->assertSame(1, PropertyContactLead::query()->whereNull('customer_id')->count());
     }
 
+    /** TCK-3111 — la légende d'une pièce est le texte du prospect ; une pièce sans légende n'en a pas. */
+    public function test_la_legende_d_une_piece_devient_le_texte_du_prospect(): void
+    {
+        $this->recevoir([$this->piece('wamid.P6', self::TEL_INCONNU, 'image', ['id' => 'MEDIA'])])->assertOk();
+        $this->assertNull(PropertyContactLead::query()->sole()->message);
+
+        $this->recevoir([$this->piece('wamid.P7', self::TEL_INCONNU, 'image', ['id' => 'MEDIA', 'caption' => 'La fuite est ici, venez demain'])])->assertOk();
+        $this->assertSame('La fuite est ici, venez demain', PropertyContactLead::query()->sole()->message);
+    }
+
     public function test_le_numero_de_la_plateforme_donne_un_prospect_sans_agence(): void
     {
         $this->numeroDEntreprise('PNID-PLATEFORME', null);

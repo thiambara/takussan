@@ -56,6 +56,9 @@ class MessageRelay extends AbstractModel
     /** TCK-3109 — un SMS retenu par les heures calmes : il part à leur fin, et prend alors son état réel. */
     public const STATUS_PROGRAMME = 'programme';
 
+    /** TCK-3111 — une pièce du personnel vers une personne jointe : jamais envoyée, visible dans Takussan seulement. */
+    public const STATUS_NON_RELAYE = 'non_relaye';
+
     /** Rien n'a pu partir (aucun canal disponible). */
     public const STATUS_NON_ENVOYE = 'non_envoye';
 

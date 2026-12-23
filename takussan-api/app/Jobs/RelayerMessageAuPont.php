@@ -25,12 +25,18 @@ use Illuminate\Queue\InteractsWithQueue;
  * d'équipe, un avis système, le message d'un client ou d'un prestataire ne partent jamais — la garde est ICI, au
  * départ, et non seulement chez l'appelant : la file d'attente d'accord repasse par elle.
  *
+ * TCK-3111 — une pièce ({@see self::PIECES}) du même personnel, vers une personne jointe, ne part pas : elle laisse la
+ * trace `non_relaye`, que le personnel lit sous elle. Sans numéro : la réponse suivante ne se route pas dessus.
+ *
  * Joint → l'envoi par l'ordre de repli ({@see RelaisSortant}) ; invitation sans réponse → un relais
  * `en_attente_accord`, qui partira à l'accord ; sinon rien.
  */
 class RelayerMessageAuPont implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable;
+
+    /** Les pièces qu'un participant envoie (photo, PDF, note vocale) : jamais relayées (ADR-0132 § 4). */
+    public const PIECES = [MessageType::Image, MessageType::Document, MessageType::Audio];
 
     public int $tries = 1;
 
@@ -43,11 +49,21 @@ class RelayerMessageAuPont implements ShouldQueue
 
     public static function relayable(Message $message): bool
     {
+        return $message->type === MessageType::Text && self::duPersonnelPourTous($message);
+    }
+
+    /** TCK-3111 — une pièce que le personnel croirait partie : elle se signale, elle ne s'envoie pas. */
+    public static function signalable(Message $message): bool
+    {
+        return in_array($message->type, self::PIECES, true) && self::duPersonnelPourTous($message);
+    }
+
+    private static function duPersonnelPourTous(Message $message): bool
+    {
         $fil = $message->conversation;
         $auteur = $message->sender;
 
         return $fil !== null && $auteur !== null
-            && $message->type === MessageType::Text
             && $message->visibility === MessageVisibility::All
             && EquipeDuFil::tiersLitLesNotes($auteur, $fil);
     }
@@ -56,7 +72,7 @@ class RelayerMessageAuPont implements ShouldQueue
     {
         $message = Message::with(['conversation', 'sender'])->find($this->messageId);
         $destinataire = User::query()->find($this->userId);
-        if ($message === null || $destinataire === null || ! self::relayable($message) || (int) $message->sender_id === $destinataire->id) {
+        if ($message === null || $destinataire === null || ! (self::relayable($message) || self::signalable($message)) || (int) $message->sender_id === $destinataire->id) {
             return;
         }
         // TCK-3109 — l'échec tardif du dernier canal de l'ordre de repli : il n'y a plus rien à tenter, ni à écrire.
@@ -84,6 +100,14 @@ class RelayerMessageAuPont implements ShouldQueue
             'user_id' => $destinataire->id,
             'phone' => $destinataire->phone,
         ];
+        if (self::signalable($message)) {
+            $canal = $etat === JointsParLePont::JOINT ? $this->canalDe($message, $destinataire, $relais) : null;
+            if ($canal !== null) {
+                MessageRelay::query()->create(['phone' => null, 'channel' => $canal, 'status' => MessageRelay::STATUS_NON_RELAYE] + $base);
+            }
+
+            return;
+        }
         if ($etat === JointsParLePont::EN_ATTENTE) {
             MessageRelay::query()->create($base + ['status' => MessageRelay::STATUS_EN_ATTENTE_ACCORD]);
 
@@ -106,5 +130,15 @@ class RelayerMessageAuPont implements ShouldQueue
             return;
         }
         $relais->tracer(MessageRelay::query()->create($base + ['status' => MessageRelay::STATUS_ECHEC]), $envoi['canal'], $envoi['resultat']);
+    }
+
+    /** Par où cette personne est jointe dans ce fil : le canal de son dernier relais, sinon le premier du repli. */
+    private function canalDe(Message $message, User $destinataire, RelaisSortant $relais): ?string
+    {
+        $dernier = MessageRelay::query()->where('conversation_id', $message->conversation_id)->where('user_id', $destinataire->id)
+            ->whereNotNull('channel')->orderByDesc('id')->value('channel');
+        $premier = $relais->canaux()[0] ?? null;
+
+        return $dernier ?? $premier?->nom();
     }
 }

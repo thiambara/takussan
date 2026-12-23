@@ -25,7 +25,8 @@ use Illuminate\Support\Facades\DB;
  *  - **STOP / ARRET / START exacts** ({@see MotsDuConsentement}) : l'opposition ou l'accord, un avis `team` dans les
  *    fils où ce numéro a un relais rattaché, ni message ni prospect ;
  *  - **un numéro connu** ({@see RoutageEntrant}) écrit dans son fil, par `ConversationWriter::post`, au nom de son
- *    compte, `channel` = le canal ; un média n'est pas téléchargé : l'avis `pont.media_non_relaye` le dit ;
+ *    compte, `channel` = le canal ; un média n'est pas téléchargé : l'avis `pont.media_non_relaye` le dit, en plus
+ *    de sa légende, écrite comme un texte (TCK-3111) ;
  *  - **sinon un prospect** (`property_contact_leads`, au canal que déclare le pilote) : un seul non traité par
  *    numéro et par agence, le message suivant s'ajoute à son texte.
  */
@@ -128,7 +129,8 @@ final class PontEntrant
                 // TCK-3107 (ADR-0132 § 4, § 5) — ce message la joint : les gestes que ce fil attend d'elle émettent leur lien.
                 EmettreLesLiensALaJonction::dispatch((int) $fil->id, (int) $compte->id)->afterCommit();
             }
-        } else {
+        }
+        if ($message->media !== null || $ecrit === null) {
             // Un média n'est pas téléchargé (ADR-0132, « Ce que ça ne règle pas ») : l'équipe sait qu'il est arrivé.
             $this->avis->avisDuPont($fil, SystemMessageFactory::AVIS_PONT_MEDIA_NON_RELAYE, [
                 'user_id' => (int) $compte->id,
