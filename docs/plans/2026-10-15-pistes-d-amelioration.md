@@ -3207,7 +3207,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Petites améliorations
 - Réf : P254.06
-- Statut : validé — (1) bloquer un compte déjà bloqué rend 422, sous verrou, sans activité ni avis ; (2) une session dont le jeton est révoqué se ferme aussitôt, à sa vraie heure et avec sa propre cause ; (3) une seule session ouverte par opérateur, sa ligne verrouillée à l'ouverture ; (4) la bannière compte la durée restante rendue par le serveur, jamais l'heure du poste (ADR-0055, amendement du 2026-12-23)
+- Statut : fait · TCK-3178
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Http/Controllers/Api/Admin/UserLifecycleController.php:45-63`, `takussan-api/app/Services/Admin/ImpersonationService.php:60-99`, `takussan-api/app/Services/Auth/AccountTokenRevoker.php`, `takussan-web/src/components/admin/super/ImpersonationBanner.tsx:37-46`
 - Constat :
@@ -3219,6 +3219,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : refuser en 422 le blocage d'un compte déjà bloqué, sous verrou ; fermer la session d'impersonation avec sa propre cause quand son jeton est révoqué ; verrouiller la ligne de l'opérateur à l'ouverture ; compter la durée restante plutôt que l'heure du poste.
 - Mesure (2026-12-23, 38edf825f, mesureur) : relu les fichiers cités, inchangés ; tests temporaires (retirés, charge 10 à 14 sur 8 cœurs) : deux `POST …/block` → 200 et 200, deux activités et deux avis au compte (l'avis n'était que lu) ; sessions de la cible révoquées → `ended_at` nul, puis fermeture en `expired` par le balayage, 960 s pour une session coupée aussitôt ouverte ; deux lignes ouvertes pour un même opérateur sont acceptées en base, et `stop` en laisse une ouverte (la course de deux ouvertures n'a pas été rejouée) ; bannière sur un poste dont l'horloge dépasse la fin → navigation vers la fiche dès l'ouverture (ce point était déduit) → les quatre points tiennent. Classement : V2, trois points sur quatre touchent la vie d'une session d'impersonation, dont une cause de fin neuve ; le refus du double blocage (modèle : `reactivate`, P211.07) relèverait de A1 seul, mais l'entrée ne se scinde pas ici.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V2 : ouverture et fermeture des sessions d'impersonation ».
+- Mesure (2026-12-23, 0bee5ff06, implementeur) : avant correctif, cinq tests rouges : `block` sur un compte déjà bloqué → 200 au lieu de 422 ; aucune cause propre au jeton révoqué ; aucun verrou à l'ouverture ; `remaining_seconds` absent ; poste en avance de vingt minutes → `POST …/stop` dès l'ouverture → les quatre points livrés : 422 `user.already_blocked` jugé sous verrou, `token_revoked` à l'heure du geste avec un seul avis, opérateur et cible verrouillés avant la lecture des sessions, bannière sur la durée du serveur. 105 tests backend sur 15 classes et 8 tests de la bannière verts ; cinq ablations rouges. Course jugée sur l'ordre des requêtes, pas à deux processus.
 
 ## Angle 255 — Collecte et réclamations du radar
 
