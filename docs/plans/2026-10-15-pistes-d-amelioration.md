@@ -3650,7 +3650,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Un admin d'agence voit ses loyers personnels d'une autre agence dans les encaissements et les impayés de la sienne
 - Réf : P258.01
-- Statut : validé — les écrans d'argent d'une agence et leur export envoient l'agence affichée, et l'API vérifie que l'appelant y a le droit de lire les paiements (403 sinon) avant de n'y rendre que ceux de cette agence ; « Mes paiements » ne change pas ; garde : registre et tuile égaux pour un administrateur locataire ou bailleur ailleurs
+- Statut : fait · TCK-3188
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Payments/PaymentHistory.php:60-110`, `takussan-web/src/components/admin/finances/argent/EncaissementsAgence.tsx`, `takussan-web/src/components/admin/finances/impayes/Impayes.tsx`
 - Constat :
@@ -3664,6 +3664,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : un filtre d'agence sur l'historique, jugé par l'API et envoyé par les écrans d'agence et leur export. « Mes paiements » garde la lecture d'aujourd'hui. Garde : registre et tuile égaux pour un admin locataire ou bailleur ailleurs.
 - Mesure (2026-12-23, d0b7ca9f1, mesureur) : relu `PaymentHistory::select` ; test temporaire (retiré, base de test, charge 6 à 7 sur 8 cœurs), admin de l'agence A, locataire dans B → encaissé de novembre 877 000 au registre (2 lignes) contre 100 000 à la tuile ; impayés : 1 ligne de 888 000 contre 0 à la synthèse ; le compte de l'export rend les 2 mêmes lignes ; en plus bailleur dans B, profil d'admin de A envoyé en `X-Profile-Id`, le registre gagne les 555 000 de ce bail et la tuile reste à 100 000. `filter[agency_id]` est ignoré sans erreur (mêmes lignes). « Relancer », non joué par l'explorateur : l'API donne à l'admin le lien de paiement de sa propre dette (200), puis refuse d'en noter la relance (403) ; écran non joué. Classement : V1, le correctif change des totaux d'argent affichés et exportés, et il faut choisir comment l'agence est donnée (filtre envoyé par l'écran ou profil actif).
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V1 : le correctif change les totaux d'encaissés et d'impayés, et l'agence de référence d'un compte à plusieurs profils est à fixer ».
+- Mesure (2026-12-23, c458e09d4, implementeur) : test écrit d'abord : admin de A, locataire et bailleur dans B, 1 432 000 au registre contre 100 000 à la tuile, export de 2 lignes au lieu d'une, aucun 403 → `filter[agency_id]`, jugé par `AgencyPolicy::viewPayments`, est envoyé par « Argent », les impayés de Rapports, la pastille, l'accueil et l'export ; registre et tuile égaux, sans le filtre la lecture ne change pas ; 5 tests API et 68 tests front verts ; ablations : droit retiré 1 rouge, filtre non envoyé 8 rouges.
 
 ### Une caution rendue au locataire s'ajoute au total encaissé du registre au lieu d'en sortir
 - Réf : P258.02
