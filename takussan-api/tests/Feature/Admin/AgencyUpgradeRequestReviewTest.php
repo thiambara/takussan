@@ -136,6 +136,8 @@ class AgencyUpgradeRequestReviewTest extends TestCase
      */
     public function test_relancer_pour_le_kyc(): void
     {
+        // L'instant attendu est comparé à la seconde près : l'horloge ne doit pas avancer entre l'appel et l'assertion.
+        $this->freezeSecond();
         Notification::fake();
         $operateur = $this->asSuperAdmin();
         $demandeur = User::factory()->create();
