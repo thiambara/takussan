@@ -5353,7 +5353,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Bail : « Aucune échéance en attente », « Échéancier (0) », état des lieux « Pas encore établi » et garants tus quand la lecture a échoué
 - Réf : P269.09
-- Statut : retenu · autonome
+- Statut : fait · TCK-3281
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/leases/LeasePaymentDialog.tsx:46-58,103-104`, `takussan-web/src/components/leases/LeaseDetail.tsx:135,247,264,882-914`, `takussan-web/src/components/leases/LeaseRenewalDialog.tsx:94,318-321`
 - Constat :
@@ -5364,6 +5364,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : tests temporaires.
 - Piste : lire l'erreur dans les trois composants ; au renouvellement, avertir aussi quand le nombre de garants n'est pas connu. Garde : les mêmes rendus, en 500.
 - Mesure (2026-12-23, 5f9473f56, mesureur) : relu les trois composants ; test Vitest temporaire (retiré, API simulée au niveau de `fetch`, charge 2 à 5 sur 8 cœurs) → « Enregistrer un paiement », échéances en 500 : « Aucune échéance en attente sur ce bail. », « Enregistrer » fermé, aucune alerte ; fiche du bail, tout sauf le bail en 500 : « Échéancier (0) » et « État des lieux d’entrée · Pas encore établi » au dossier, « Parties » sans garant avec « Ajouter un garant », et une seule alerte, celle de la carte « Échéancier » ; renouvellement, garants en 500 : récapitulatif sans avertissement, « Confirmer le renouvellement » offert, alors que le témoin (un garant lu) dit « Le garant du bail actuel n’est pas reporté sur le nouveau bail ». Le constat tient en entier. Classement : A1, TCK-2316 veut que l'écran dise les garants non reportés et le guide de design prescrit `ErrorState` pour une erreur ; le correctif dit l'échec avec « Réessayer » par des textes existants (`lease.schedule.error`, `common.status.error`), sans compte ni « Pas encore établi » tant que rien n'est lu, et ne change ni l'encaissement ni ce que le renouvellement envoie.
+- Mesure (2026-12-23, c6eec3293, implementeur) : reproduit par ablation : sur les trois composants d'avant, 6 tests neufs rouges sur 6 (« Aucune échéance », « Échéancier (0) », « Pas encore établi », « Ajouter un garant », renouvellement muet) → l'échec dit avec « Réessayer » ; 96 tests verts avec les voisins.
 
 ### Listes qui affirment « Aucun… » pendant une panne : reversements, relances, abonnement, engagements, exports
 - Réf : P269.10
