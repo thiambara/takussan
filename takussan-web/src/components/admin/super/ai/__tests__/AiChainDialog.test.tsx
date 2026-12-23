@@ -75,6 +75,22 @@ describe('chaîne d’un rôle (TCK-2385)', () => {
     expect(appliquer).toBeEnabled();
   });
 
+  it('nomme un usage coupé, sans en faire un verdict (P274.01)', async () => {
+    const partielle = { ...run, below_baseline: false, report: {
+      usages: { 'essai.extraction': { ...run.report!.usages['essai.extraction'], below_baseline: false } },
+      not_evaluated: [{ usage: 'radar.extraction', error_code: 'ai.evaluation_usage_disabled' }],
+    } };
+    vi.mocked(postAdminAiEvaluation).mockResolvedValue({ data: partielle });
+    vi.mocked(fetchAdminAiEvaluation).mockResolvedValue({ data: partielle });
+    renderDialog();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Évaluer le premier maillon' }));
+
+    expect(await screen.findByText('Non évalué, car coupé : Extraction des annonces du Radar.')).toBeInTheDocument();
+    expect(screen.getByText('Le candidat tient la référence.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Appliquer' })).toBeEnabled();
+  });
+
   it('dit pourquoi une évaluation tuée a échoué, sans afficher un nom de classe en titre', async () => {
     const perdue = { ...run, status: 'failed' as const, below_baseline: null, report: null, error_code: 'ai.eval.job_lost' };
     vi.mocked(postAdminAiEvaluation).mockResolvedValue({ data: perdue });

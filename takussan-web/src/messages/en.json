@@ -16186,7 +16186,8 @@
           "providerHostNotAllowed": "The address of this provider is not on an accepted host.",
           "providerRedirected": "This provider answered with a redirect: the request was not sent again.",
           "providerUnreachable": "Nothing is sent to this provider: training opt-out not declared, or address not accepted.",
-          "providerUnknown": "This provider is no longer declared."
+          "providerUnknown": "This provider is no longer declared.",
+          "evaluationUsageDisabled": "This usage is turned off: turn it back on to evaluate a model."
         },
         "roles": {
           "names": {
@@ -16234,7 +16235,9 @@
           "noBaseline": "No baseline recorded.",
           "evaluatedCandidate": "Evaluated candidate: {model}",
           "maxTokensPlaceholder": "e.g. 4,000",
-          "overrideReasonPlaceholder": "e.g. The reference model is unavailable at the provider"
+          "overrideReasonPlaceholder": "e.g. The reference model is unavailable at the provider",
+          "notEvaluatedCut": "Not evaluated, turned off: {usages}.",
+          "notEvaluated": "Not evaluated: {usages}."
         },
         "usages": {
           "forcedModel": "Forced model",
@@ -16370,7 +16373,8 @@
             "failures": "Failures",
             "cost": "Cost",
             "verdict": "Verdict"
-          }
+          },
+          "verdictNotEvaluated": "Not evaluated"
         }
       },
       "radar": {

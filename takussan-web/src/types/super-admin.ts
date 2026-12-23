@@ -1552,6 +1552,8 @@ export type AiEvalReport = {
   below_baseline: boolean;
   verdict?: AiEvalVerdict | null;
 };
+/** P274.01 — un usage sans score (coupé, ou en erreur) : ce n'est pas un verdict. */
+export type AiEvalSkipped = { usage: string; error_code: string };
 export type AiEvaluationRun = {
   id: number;
   /** TCK-2459 — `null` : l'évaluation complète, tous les usages sur leur chaîne en place. */
@@ -1559,7 +1561,7 @@ export type AiEvaluationRun = {
   candidate: AiModelLink | null;
   status: AiEvaluationStatus;
   below_baseline: boolean | null;
-  report: { usages: Record<string, AiEvalReport> } | null;
+  report: { usages: Record<string, AiEvalReport>; not_evaluated?: AiEvalSkipped[] } | null;
   /** TCK-2459 — la somme des usages, calculée par l'API : un montant IA reste une chaîne (ADR-0086). */
   total_cost_usd: string | null;
   /** Un code pointé : `ai.eval.job_lost`, `ai.eval.job_failed`, ou un échec d'appel `ai.*` (`AiErrorCode`, TCK-2399). */

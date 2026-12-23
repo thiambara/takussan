@@ -28,6 +28,8 @@ const TON_PAR_STATUT: Record<AiEvaluationStatus, StatusTone> = {
 
 const TON_DU_VERDICT: Record<'tenue' | 'sous', StatusTone> = { tenue: 'success', sous: 'danger' };
 
+type Ligne = [string, AiEvalReport | null];
+
 /** La dernière évaluation complète, relue toutes les 3 s tant qu'elle tourne. Lue sous `platform.ai.view`. */
 function useEvaluationComplete() {
   const lecteur = usePeutAgir('platform.ai.view');
@@ -40,7 +42,8 @@ function useEvaluationComplete() {
   const run = query.data?.data ?? null;
   const enCours = run !== null && ['queued', 'running'].includes(run.status);
   const rapports = run?.status === 'done' && run.report ? Object.entries(run.report.usages) : [];
-  return { query, run, enCours, rapports };
+  const nonEvalues = run?.status === 'done' ? (run.report?.not_evaluated ?? []) : [];
+  return { query, run, enCours, rapports, nonEvalues };
 }
 
 /**
@@ -111,20 +114,24 @@ export function DerniereEvaluationComplete() {
   const fmt = useFormatteurs();
   const messageErreur = useMessageErreurApi();
   const libelle = useLibelleDUsage();
-  const { query, run, rapports } = useEvaluationComplete();
+  const { query, run, rapports, nonEvalues } = useEvaluationComplete();
 
   const nombre = (valeur: number) => fmt.nombre(valeur, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const colonnes: DataTableColumn<[string, AiEvalReport]>[] = [
+  // P274.01 — un usage non évalué (coupé, ou en erreur) a sa ligne, sans score ni verdict de la référence.
+  const lignes: Ligne[] = [...rapports, ...nonEvalues.map((u): Ligne => [u.usage, null])];
+  const colonnes: DataTableColumn<Ligne>[] = [
     { id: 'usage', header: t('columns.usage'), cell: ([key]) => libelle(key) },
-    { id: 'score', header: t('columns.score'), align: 'end', cell: ([, r]) => <span className="tabular-nums">{nombre(r.global)}</span> },
-    { id: 'baseline', header: t('columns.baseline'), align: 'end', cell: ([, r]) => <span className="tabular-nums">{r.baseline ? nombre(r.baseline.global) : '—'}</span> },
-    { id: 'cases', header: t('columns.cases'), align: 'end', cell: ([, r]) => <span className="tabular-nums">{r.cases}</span> },
-    { id: 'failures', header: t('columns.failures'), align: 'end', cell: ([, r]) => <span className="tabular-nums">{r.failures}</span> },
-    { id: 'cost', header: t('columns.cost'), align: 'end', cell: ([, r]) => <MontantIa usd={r.cost_usd} taux={run?.usd_to_xof} /> },
+    { id: 'score', header: t('columns.score'), align: 'end', cell: ([, r]) => <span className="tabular-nums">{r ? nombre(r.global) : '—'}</span> },
+    { id: 'baseline', header: t('columns.baseline'), align: 'end', cell: ([, r]) => <span className="tabular-nums">{r?.baseline ? nombre(r.baseline.global) : '—'}</span> },
+    { id: 'cases', header: t('columns.cases'), align: 'end', cell: ([, r]) => <span className="tabular-nums">{r?.cases ?? '—'}</span> },
+    { id: 'failures', header: t('columns.failures'), align: 'end', cell: ([, r]) => <span className="tabular-nums">{r?.failures ?? '—'}</span> },
+    { id: 'cost', header: t('columns.cost'), align: 'end', cell: ([, r]) => (r ? <MontantIa usd={r.cost_usd} taux={run?.usd_to_xof} /> : '—') },
     {
       id: 'verdict',
       header: t('columns.verdict'),
-      cell: ([, r]) => <StatusBadge tone={TON_DU_VERDICT[r.below_baseline ? 'sous' : 'tenue']} label={r.below_baseline ? t('verdictBelow') : t('verdictOk')} />,
+      cell: ([, r]) => r
+        ? <StatusBadge tone={TON_DU_VERDICT[r.below_baseline ? 'sous' : 'tenue']} label={r.below_baseline ? t('verdictBelow') : t('verdictOk')} />
+        : <StatusBadge tone="neutral" label={t('verdictNotEvaluated')} />,
     },
   ];
 
@@ -142,8 +149,8 @@ export function DerniereEvaluationComplete() {
         {rapports.length > 0 ? <span className="tabular-nums">{t('total', { cost: libelleMontantIa(run.total_cost_usd ?? '0', run.usd_to_xof) })}</span> : null}
         {enEchec ? <span role="alert" className="text-destructive">{t('failed')}</span> : null}
       </div>
-      {rapports.length > 0 ? (
-        <DataTable caption={t('caption')} columns={colonnes} rows={rapports} rowKey={([key]) => key} density="compact" />
+      {lignes.length > 0 ? (
+        <DataTable caption={t('caption')} columns={colonnes} rows={lignes} rowKey={([key]) => key} density="compact" />
       ) : null}
     </section>
   );

@@ -19,4 +19,5 @@ export const ERREURS_APPEL_IA: Record<string, string> = {
   'ai.provider_redirected': 'providerRedirected',
   'ai.provider_unreachable': 'providerUnreachable',
   'ai.provider_unknown': 'providerUnknown',
+  'ai.evaluation_usage_disabled': 'evaluationUsageDisabled',
 };

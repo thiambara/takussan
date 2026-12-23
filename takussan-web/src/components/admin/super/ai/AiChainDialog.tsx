@@ -21,7 +21,7 @@ import { fetchAdminAiEvaluation, postAdminAiEvaluation, putAdminAiRole } from '@
 import type { AiEvaluationStatus, AiModelLink, AiProvider, AiRoleRow } from '@/types/super-admin';
 import { lireNombre } from '@/lib/clavier';
 import { ERREURS_APPEL_IA } from './codes-erreur-appel';
-import { libelleMontantIa } from './pieces';
+import { libelleMontantIa, useLibelleDUsage } from './pieces';
 
 type Props = {
   open: boolean;
@@ -56,6 +56,7 @@ export function AiChainDialog({ open, onOpenChange, row, providers }: Props) {
   const tAi = useTranslations('superAdmin.pages.ai');
   const tRoles = useTranslations('superAdmin.pages.ai.roles');
   const fmt = useFormatteurs();
+  const libelleDUsage = useLibelleDUsage();
   const messageErreur = useMessageErreurApi();
   const garde = useGardeDoubleFacteur();
   const queryClient = useQueryClient();
@@ -83,6 +84,9 @@ export function AiChainDialog({ open, onOpenChange, row, providers }: Props) {
   const enCours = run !== undefined && ['queued', 'running'].includes(run.status);
   const nombre = (valeur: number) => fmt.nombre(valeur, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const reports = run?.status === 'done' && run.report ? Object.values(run.report.usages) : [];
+  // P274.01 — un usage coupé (ou refusé) n'a pas de score : il se nomme, il ne condamne pas le candidat.
+  const nonEvalues = run?.status === 'done' ? (run.report?.not_evaluated ?? []) : [];
+  const nommer = (coupes: boolean) => nonEvalues.filter((u) => (u.error_code === 'ai.evaluation_usage_disabled') === coupes).map((u) => libelleDUsage(u.usage)).join(', ');
   const below = run?.status === 'done' && run.below_baseline === true;
   const motifRequis = below || motifExige;
 
@@ -249,6 +253,8 @@ export function AiChainDialog({ open, onOpenChange, row, providers }: Props) {
               ) : (
                 <StatusBadge label={libelleVerdict} tone={below ? 'danger' : 'success'} />
               )}
+              {nommer(true) ? <p className="text-sm text-muted-foreground">{t('notEvaluatedCut', { usages: nommer(true) })}</p> : null}
+              {nommer(false) ? <p className="text-sm text-muted-foreground">{t('notEvaluated', { usages: nommer(false) })}</p> : null}
               {reports.map((report) => (
                 <table key={report.usage} className="w-full text-sm">
                   <caption className="text-left text-muted-foreground">

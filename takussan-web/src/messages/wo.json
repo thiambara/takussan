@@ -15596,7 +15596,8 @@
           "providerHostNotAllowed": "L’adresse de ce fournisseur n’est pas sur un hôte accepté.",
           "providerRedirected": "Ce fournisseur a répondu par une redirection : la demande n’a pas été renvoyée.",
           "providerUnreachable": "Rien n’est envoyé à ce fournisseur : refus de l’entraînement non déclaré, ou adresse non acceptée.",
-          "providerUnknown": "Ce fournisseur n’est plus déclaré."
+          "providerUnknown": "Ce fournisseur n’est plus déclaré.",
+          "evaluationUsageDisabled": "Cet usage est coupé : rétablissez-le pour évaluer un modèle."
         },
         "roles": {
           "names": {
@@ -15644,7 +15645,9 @@
           "noBaseline": "Aucune référence enregistrée.",
           "evaluatedCandidate": "Candidat évalué : {model}",
           "maxTokensPlaceholder": "Ex. : 4 000",
-          "overrideReasonPlaceholder": "Ex. : le modèle de référence est indisponible chez le fournisseur"
+          "overrideReasonPlaceholder": "Ex. : le modèle de référence est indisponible chez le fournisseur",
+          "notEvaluatedCut": "Non évalué, car coupé : {usages}.",
+          "notEvaluated": "Non évalué : {usages}."
         },
         "usages": {
           "forcedModel": "Modèle forcé",
@@ -15780,7 +15783,8 @@
             "failures": "Échecs",
             "cost": "Coût",
             "verdict": "Verdict"
-          }
+          },
+          "verdictNotEvaluated": "Non évalué"
         }
       },
       "radar": {

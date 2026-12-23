@@ -64,6 +64,14 @@ describe('évaluation complète (TCK-2459, TCK-3078)', () => {
     expect(api.appels(SUITE).filter((a) => a.methode === 'POST')).toEqual([]);
   });
 
+  it('un usage coupé est « Non évalué », jamais « Sous la référence » (P274.01)', async () => {
+    api.sur('GET', SUITE, { data: { ...terminee, report: { ...terminee.report, not_evaluated: [{ usage: 'radar.message_accord', error_code: 'ai.evaluation_usage_disabled' }] } } });
+    afficher();
+
+    expect(await screen.findByRole('row', { name: /Message de demande d’accord/ })).toHaveTextContent('Non évalué');
+    expect(screen.queryByText('Sous la référence')).not.toBeInTheDocument();
+  });
+
   it('lance après confirmation et bloque un second lancement', async () => {
     api.sur('GET', SUITE, (appel) => ({ data: appel.methode === 'GET' && api.appels(SUITE).some((a) => a.methode === 'POST') ? { ...terminee, status: 'queued', report: null } : null }));
     api.sur('POST', SUITE, { data: { ...terminee, status: 'queued', report: null } });
