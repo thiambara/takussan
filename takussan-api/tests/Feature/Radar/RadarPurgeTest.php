@@ -13,6 +13,7 @@ use App\Models\Enums\RadarListingStage;
 use App\Models\Enums\RadarSourceKind;
 use App\Models\Property;
 use App\Models\RadarAdvertiser;
+use App\Models\RadarClaimReminder;
 use App\Models\RadarConsent;
 use App\Models\RadarListing;
 use App\Models\RadarOutreach;
@@ -492,6 +493,56 @@ class RadarPurgeTest extends TestCase
         // Le message qu'elle prouvait part avec elle, au même passage ; l'annonce publiée garde sa matière collectée.
         $this->assertSame('', $message->fresh()->message);
         $this->assertSame(self::NUMERO, $annonceur->fresh()->phone);
+    }
+
+    private function relance(RadarOutreach $message): RadarClaimReminder
+    {
+        return RadarClaimReminder::query()->create([
+            'radar_advertiser_id' => $message->radar_advertiser_id, 'radar_outreach_id' => $message->id, 'version' => 'reclamation.v1',
+            'locale' => 'fr', 'message' => 'Votre lien personnel : https://front.exemple.test/fr/claim/1.2.x', 'channel' => 'whatsapp_manual',
+            'sent_at' => now(), 'sent_by_id' => $this->operateur->id,
+        ]);
+    }
+
+    /**
+     * TCK-3189 (P255.08) — la relance de réclamation porte le lien personnel : son texte part au passage qui vide le message
+     * d'accord, pas avant. Restent sa ligne, sa version et ses dates.
+     */
+    public function test_le_texte_des_relances_de_reclamation_part_avec_celui_du_message_d_accord(): void
+    {
+        [, , $bien, , $message] = $this->publie();
+        $relances = [$this->relance($message), $this->relance($message)];
+        $this->retirer($bien);
+        $this->assertSame(0, $this->purger()['claim_reminders']);
+        $this->assertStringContainsString('/claim/', $relances[0]->fresh()->message);
+
+        $this->jours(365 * 3 + 1);
+        $comptes = $this->purger();
+
+        $this->assertSame([1, 2], [$comptes['outreaches'], $comptes['claim_reminders']]);
+        $this->assertSame('', $message->fresh()->message);
+        foreach ($relances as $relance) {
+            $apres = $relance->fresh();
+            $this->assertSame(['', 'reclamation.v1'], [$apres->message, $apres->version]);
+            $this->assertEquals($relance->fresh()->sent_at->toDateTimeString(), $relance->sent_at->toDateTimeString());
+        }
+        $this->assertSame(0, $this->purger()['claim_reminders']);
+    }
+
+    /** TCK-3189 — un message vidé avant ce ticket a laissé ses relances : le passage suivant les rattrape, et elles seules. */
+    public function test_les_relances_d_un_message_deja_vide_sont_rattrapees_sans_toucher_aux_autres(): void
+    {
+        $vide = RadarOutreach::factory()->sent()->create(['radar_advertiser_id' => RadarAdvertiser::factory()->create()->id, 'message' => '']);
+        [, , , , $vivant] = $this->publie();
+        $orpheline = $this->relance($vide);
+        $gardee = $this->relance($vivant);
+
+        // Le passage d'un seul annonceur (dès un STOP) ne touche pas aux relances d'un autre.
+        $this->assertSame(0, $this->purger($vivant->radar_advertiser_id)['claim_reminders']);
+        $this->assertSame(1, $this->purger()['claim_reminders']);
+
+        $this->assertSame('', $orpheline->fresh()->message);
+        $this->assertNotSame('', $gardee->fresh()->message);
     }
 
     public function test_purger_une_reponse_en_cours_de_verification_la_sort_de_pending_et_laisse_les_autres_statuts(): void
