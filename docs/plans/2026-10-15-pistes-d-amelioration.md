@@ -4084,7 +4084,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Le numéro ou l'adresse électronique tapés dans « Demander au fil » partent en clair chez le fournisseur d'IA
 - Réf : P261.02
-- Statut : validé — la question de « Demander au fil » passe par le même masquage que les messages du fil avant l'envoi (ADR-0131 § 2) ; la personne garde sa question entière à l'écran ; test : une question avec numéro et adresse → ni l'un ni l'autre dans l'entrée du modèle
+- Statut : fait · TCK-3215
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Jobs/Copilote/DemanderAuCopilote.php:141`, `takussan-api/app/Services/Messaging/Copilote/LectureDuFilPourIa.php:219-230`, `takussan-api/app/Services/Ai/AiDataGuard.php:31-34`
 - Constat :
@@ -4096,6 +4096,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : masquer la question avant l'envoi, par la même fonction que le fil, rendue partageable. Test : `LectureDuFilPourIaTest` ou `CopiloteBrouillonQuestionTest`, une question avec numéro et adresse → ni l'un ni l'autre dans l'entrée.
 - Mesure (2026-12-23, 718e760be, mesureur) : relu `DemanderAuCopilote::entree`, `LectureDuFilPourIa::masquer` (privée) et `AiDataGuard::prepare` (masque les seuls usages publics) ; test temporaire de l'API (retiré, faux modèle) : même numéro et même adresse dans un message et dans la question → le message arrive « [TELEPHONE] ou [EMAIL] », la question les porte en clair. Le constat tient. Le prompt `fil.question` dit pourtant au modèle que numéros et adresses sont masqués, et la politique de confidentialité ne promet le masquage que pour les messages du fil. Classement : V3, le correctif change une donnée personnelle transmise à un tiers ; il est mécanique et déjà écrit par ADR-0131 § 2 (masquer la question par la même fonction que le fil), mais le doute sur V3 classe à valider.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V3 : la question part en clair chez un fournisseur ».
+- Mesure (2026-12-23, 53826ffcb, implementeur) : reproduit avant correctif dans `CopiloteBrouillonQuestionTest` : « Le 77 123 45 67 ou awa.diop@exemple.sn a-t-il répondu ? » arrive en clair dans l'entrée du faux modèle. Après : « Le [TELEPHONE] ou [EMAIL] a-t-il répondu ? », et l'état rend la question entière. Ablation : sans l'appel à `LectureDuFilPourIa::masquer()`, le test rougit ; 16 tests verts avec le correctif.
 
 ### Le brouillon demandé reste « L'assistant prépare un brouillon… » sans fin si le signal d'arrivée se perd
 - Réf : P261.03
