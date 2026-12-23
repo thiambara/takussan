@@ -123,6 +123,21 @@ class CopiloteResumeTest extends TestCase
         $this->assertSame([['texte' => 'Réel.', 'message_id' => $depuis, 'attend_le_lecteur' => false]], $points);
     }
 
+    /** TCK-3153 (P261.05) — un résumé vidé par le filtrage n'est pas prêt pour sa fenêtre : il se redemande. */
+    public function test_un_resume_vide_se_lit_echec_et_la_meme_fenetre_se_redemande(): void
+    {
+        $depuis = $this->ecrireDesMessages(12, $this->locataire)->id;
+        $this->sortieDuModele = ['points' => [['texte' => 'Inventé.', 'message_id' => 999999999, 'attend_le_lecteur' => true]]];
+        $this->demanderUnResume($this->auteur, $depuis)->assertStatus(202);
+        $this->etatDuCopilote($this->auteur)->assertJsonPath('data.sortes.resume.statut', 'echec')
+            ->assertJsonPath('data.sortes.resume.code', 'copilote.echec');
+
+        $this->sortieDuModele = null;
+        $this->demanderUnResume($this->auteur, $depuis)->assertStatus(202);
+        $this->assertCount(2, $this->entreesRecues);
+        $this->etatDuCopilote($this->auteur)->assertJsonPath('data.sortes.resume.statut', 'prete');
+    }
+
     public function test_ac5_budget_epuise_puis_aucun_le_lendemain_et_une_nouvelle_demande_repart(): void
     {
         $depuis = $this->ecrireDesMessages(12, $this->locataire)->id;

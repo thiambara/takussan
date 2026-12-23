@@ -328,8 +328,14 @@ function FilOuvert({ conversationId, variant = 'page', onBack, contexte, onPlusD
   const relireLeCopilote = () => void clientDeRequetes?.invalidateQueries({ queryKey: etatDuCopiloteQueryKey(conversationId, user?.id) });
   function demanderLeBrouillon(ton: 'court' | 'normal') {
     const connu = lireEtatDuCopilote(clientDeRequetes?.getQueryData(etatDuCopiloteQueryKey(conversationId, user?.id)));
-    setBrouillonDuFil((b) => ({ ...b, fil: conversationId, attente: { n: (b.attente?.n ?? 0) + 1, avant: brouillonRecu?.suggestionId ?? connu.brouillon.suggestionId } }));
-    void demanderUnBrouillon(conversationId, ton, contexteDAppel).then(relireLeCopilote, relireLeCopilote);
+    const n = (brouillonDuFil.attente?.n ?? 0) + 1;
+    setBrouillonDuFil((b) => ({ ...b, fil: conversationId, attente: { n, avant: brouillonRecu?.suggestionId ?? connu.brouillon.suggestionId, repondueA: null } }));
+    const repondre = () => {
+      const repondueA = Date.now();
+      setBrouillonDuFil((b) => (b.fil === conversationId && b.attente?.n === n ? { ...b, attente: { ...b.attente, repondueA } } : b));
+      relireLeCopilote();
+    };
+    void demanderUnBrouillon(conversationId, ton, contexteDAppel).then(repondre, repondre);
   }
   const heureDuMessage = (id: number): string | null => {
     const m = messages.find((x) => x.id === id);

@@ -20,7 +20,7 @@ use Throwable;
  * TCK-2975 (ADR-0131 § 3) — les promesses d'un fil, propres au lecteur qui les demande :
  *
  *  - {@see self::premierNouveau()} : le premier message `all`, lisible, qui n'est pas déjà la source d'un
- *    engagement, écrit APRÈS la dernière extraction réussie du lecteur sur ce fil (`ai_calls.actor_id`). Nul :
+ *    engagement, écrit APRÈS la LECTURE du fil par la dernière extraction réussie du lecteur (`ai_calls.actor_id`). Nul :
  *    rien de neuf, aucun appel ;
  *  - {@see self::garder()} : le filtrage AVANT écriture — message hors de l'entrée ou déjà source d'un
  *    engagement, porteur qui n'est pas un participant actif : écartés ; échéance passée ou illisible : nulle ;
@@ -29,28 +29,63 @@ use Throwable;
  */
 final class PromessesDuFil
 {
+    /** Une chaîne compte cinq maillons au plus (`UpdateAiRoleRequest`). */
+    private const MAILLONS_MAX = 5;
+
     public function __construct(private readonly ConversationAccess $acces) {}
 
     public function premierNouveau(User $lecteur, Conversation $fil): ?int
     {
-        $derniere = AiCall::query()
-            ->where('usage_key', FilPromessesUsage::KEY)
-            ->where('actor_id', $lecteur->id)
-            ->where('subject_type', $fil->getMorphClass())->where('subject_id', $fil->getKey())
-            ->whereIn('outcome', [AiCallOutcome::Success->value, AiCallOutcome::CacheHit->value])
-            ->where('is_evaluation', false)
-            ->max('created_at');
+        $lecture = $this->departDeLaDerniereExtraction($lecteur, $fil);
 
         $requete = $this->acces->messagesLisiblesPar($lecteur, Message::query()->where('messages.conversation_id', $fil->id), $fil)
             ->where('messages.visibility', MessageVisibility::All->value)
             ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('commitments')->whereColumn('commitments.source_message_id', 'messages.id'))
-            // `>=` : `created_at` est à la seconde ; un message de la même seconde que l'appel est relu une fois (le
+            // `>=` : `created_at` est à la seconde ; un message de la même seconde que le départ est relu une fois (le
             // doublon est écarté par `garder()`), jamais manqué.
-            ->when($derniere !== null, fn ($q) => $q->where('messages.created_at', '>=', $derniere));
+            ->when($lecture !== null, fn ($q) => $q->where('messages.created_at', '>=', $lecture));
 
         $id = $requete->min('messages.id');
 
         return $id !== null ? (int) $id : null;
+    }
+
+    /**
+     * TCK-3151 — le moment où la dernière extraction réussie a lu le fil. `ai_calls.created_at` en est la FIN : un
+     * message arrivé pendant l'appel n'a pas été lu. Le départ se ramène donc par `duration_ms`, en remontant les
+     * maillons échoués de la même chaîne (le fil est lu une fois, avant le premier).
+     */
+    private function departDeLaDerniereExtraction(User $lecteur, Conversation $fil): ?CarbonImmutable
+    {
+        $appels = AiCall::query()
+            ->where('usage_key', FilPromessesUsage::KEY)
+            ->where('actor_id', $lecteur->id)
+            ->where('subject_type', $fil->getMorphClass())->where('subject_id', $fil->getKey())
+            ->where('is_evaluation', false);
+        $reussi = (clone $appels)
+            ->whereIn('outcome', [AiCallOutcome::Success->value, AiCallOutcome::CacheHit->value])
+            ->latest('id')->first(['id', 'created_at', 'duration_ms']);
+        if ($reussi === null) {
+            return null;
+        }
+
+        $depart = self::departDe($reussi);
+        $precedents = $appels->where('id', '<', $reussi->id)->latest('id')->limit(self::MAILLONS_MAX)
+            ->get(['id', 'created_at', 'duration_ms', 'outcome']);
+        foreach ($precedents as $maillon) {
+            // Un maillon de la même chaîne finit quand le suivant part ; `created_at` est tronqué à la seconde.
+            if ($maillon->outcome !== AiCallOutcome::FailedOver || $maillon->created_at->lt($depart->subSeconds(2))) {
+                break;
+            }
+            $depart = self::departDe($maillon);
+        }
+
+        return $depart->startOfSecond();
+    }
+
+    private static function departDe(AiCall $appel): CarbonImmutable
+    {
+        return CarbonImmutable::instance($appel->created_at)->subMilliseconds((int) $appel->duration_ms);
     }
 
     /**
