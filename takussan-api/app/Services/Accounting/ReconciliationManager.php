@@ -19,6 +19,7 @@ use App\Models\Invoice;
 use App\Models\LeasePayment;
 use App\Models\Payout;
 use App\Models\PlatformPayout;
+use App\Models\ReconciliationIgnoredPayment;
 use App\Models\User;
 use App\Services\Billing\PlatformPayoutService;
 use App\Services\Model\InvoiceService;
@@ -27,6 +28,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * TCK-3196 (P258.07) — l'ordre des verrous de toute écriture : le ou les PAIEMENTS, puis les LIGNES, chacun
+ * par (type, identifiant) croissant. Sans le verrou du paiement, deux confirmations sur deux lignes ne
+ * s'attendaient pas et le rapprochaient deux fois. `IgnoredPaymentService` suit le même ordre.
+ */
 class ReconciliationManager
 {
     /** Le seuil d'une confirmation EN LOT, en pourcentage : celui du front (`SEUIL_SUR` de `ResteARapprocher`). */
@@ -163,6 +169,16 @@ class ReconciliationManager
 
         $statusAtMatch = null;
         $line = DB::transaction(function () use ($line, $payment, $caller, &$statusAtMatch, $part, $reconciledAt, $lineColumn) {
+            $this->lockPayment($payment);
+
+            // TCK-3198 (P258.08) — un paiement ignoré ne se rapproche plus. La pénalité payée seule, si :
+            // ignorer porte sur l'échéance, pas sur sa seconde part.
+            if ($part === null && ReconciliationIgnoredPayment::covers($payment)) {
+                throw ValidationException::withMessages([
+                    'payment_id' => [__('reconciliation.validation.payment_ignored')],
+                ]);
+            }
+
             // Lock the line to prevent concurrent updates. Use findOrFail: the
             // row may have been deleted between the initial fetch and the lock,
             // and the unguarded `find()` would then fatal on `$locked->...`.
@@ -179,7 +195,6 @@ class ReconciliationManager
                 ]);
             }
 
-            $payment->refresh();
             if ($payment->{$lineColumn} !== null) {
                 throw ValidationException::withMessages([
                     'payment' => [__('reconciliation.validation.already_reconciled')],
@@ -258,7 +273,7 @@ class ReconciliationManager
 
     /**
      * TCK-2674 — confirmer d'un geste des lignes PROPOSÉES par le matcher, TOUT OU RIEN : une
-     * transaction, les lignes verrouillées dans l'ordre des identifiants, puis chacune confirmée par
+     * transaction, les paiements proposés puis les lignes verrouillés par identifiant, puis chacune confirmée par
      * {@see self::confirmMatch()} sur le paiement qu'elle propose — mêmes gardes, mêmes effets sur la
      * ligne, le paiement et les autres propositions, même journal (`matched`). Une ligne inconnue,
      * d'une autre agence, d'un relevé clos ou qui n'est plus `suggested` (y compris parce que la
@@ -276,11 +291,13 @@ class ReconciliationManager
         $lineIds = array_values(array_unique(array_map('intval', $lineIds)));
 
         return DB::transaction(function () use ($agency, $lineIds, $caller): array {
+            $payments = $this->lockProposedPayments($lineIds);
             $lines = BankStatementLine::query()->with('statement')
                 ->whereKey($lineIds)->orderBy('id')->lockForUpdate()->get();
 
             $confirmable = fn (BankStatementLine $line): bool => $line->match_status === BankStatementLineMatchStatus::Suggested
-                && $line->matched_payment_type !== null && $line->matched_payment_id !== null
+                // Une proposition changée entre les deux verrous vise un paiement qu'on ne tient pas.
+                && in_array([$line->matched_payment_type, (int) $line->matched_payment_id], $payments, true)
                 && (int) $line->match_confidence >= self::BATCH_MIN_CONFIDENCE
                 && (int) $line->statement?->agency_id === (int) $agency->id
                 && in_array($line->statement?->status, ReconciliationOverviewService::OPEN_STATEMENT_STATUSES, true);
@@ -332,6 +349,7 @@ class ReconciliationManager
         }
 
         DB::transaction(function () use ($line) {
+            $this->lockPaymentThenLine($line);
             $this->releasePayment($line);
 
             $line->update([
@@ -368,6 +386,7 @@ class ReconciliationManager
         }
 
         DB::transaction(function () use ($line) {
+            $this->lockPaymentThenLine($line);
             // If confirmed, unmatch first to free the payment
             if ($line->match_status === BankStatementLineMatchStatus::Confirmed) {
                 $this->releasePayment($line);
@@ -434,7 +453,8 @@ class ReconciliationManager
 
     /**
      * Libère le paiement d'une ligne confirmée : le rapprochement de la part que la ligne désigne
-     * (TCK-2793 — la pénalité payée seule, ou le reste), jamais celui de l'autre part.
+     * (TCK-2793 — la pénalité payée seule, ou le reste), jamais celui de l'autre part, et seulement si
+     * c'est bien CETTE ligne qui le rapproche (TCK-3196).
      */
     private function releasePayment(BankStatementLine $line): void
     {
@@ -443,19 +463,65 @@ class ReconciliationManager
             return;
         }
 
-        if ($line->matched_part === LeasePayment::PART_LATE_FEE && $payment instanceof LeasePayment) {
-            // Seulement si c'est bien CETTE ligne qui la rapproche.
-            if ((int) $payment->late_fee_bank_statement_line_id === (int) $line->id) {
-                $payment->update(['late_fee_bank_reconciled_at' => null, 'late_fee_bank_statement_line_id' => null]);
-            }
+        [$reconciledAt, $lineColumn] = $line->matched_part === LeasePayment::PART_LATE_FEE && $payment instanceof LeasePayment
+            ? ['late_fee_bank_reconciled_at', 'late_fee_bank_statement_line_id']
+            : ['bank_reconciled_at', 'bank_statement_line_id'];
+        if ((int) $payment->{$lineColumn} === (int) $line->id) {
+            $payment->update([$reconciledAt => null, $lineColumn => null]);
+        }
+    }
 
-            return;
+    /** Verrouille le paiement et le relit : l'instance de l'appelant a pu vieillir. */
+    private function lockPayment(Model $payment): void
+    {
+        $payment->newQueryWithoutScopes()->whereKey($payment->getKey())->lockForUpdate()->firstOrFail([$payment->getKeyName()]);
+        $payment->refresh();
+    }
+
+    /**
+     * Les paiements que ces lignes proposent, verrouillés par (type, identifiant).
+     *
+     * @param  list<int>  $lineIds
+     * @return list<array{0: class-string<Model>, 1: int}>
+     */
+    private function lockProposedPayments(array $lineIds): array
+    {
+        $payments = BankStatementLine::query()
+            ->whereKey($lineIds)
+            ->whereNotNull('matched_payment_id')
+            ->whereIn('matched_payment_type', self::ALLOWED_PAYMENT_TYPES)
+            ->distinct()
+            ->orderBy('matched_payment_type')->orderBy('matched_payment_id')
+            ->toBase()
+            ->get(['matched_payment_type', 'matched_payment_id'])
+            ->map(fn ($row): array => [$row->matched_payment_type, (int) $row->matched_payment_id])
+            ->all();
+        foreach ($payments as [$type, $id]) {
+            $type::query()->whereKey($id)->lockForUpdate()->first(['id']);
         }
 
-        $payment->update([
-            'bank_reconciled_at' => null,
-            'bank_statement_line_id' => null,
-        ]);
+        return $payments;
+    }
+
+    /**
+     * Verrouille le paiement que la ligne désigne, puis la ligne, et la relit. Si elle en désigne un autre
+     * entre les deux, le geste est refusé : son paiement n'est pas tenu.
+     */
+    private function lockPaymentThenLine(BankStatementLine $line): void
+    {
+        $line->refresh();
+        $seen = [$line->matched_payment_type, $line->matched_payment_id];
+        if ($line->matchedPayment !== null) {
+            $this->lockPayment($line->matchedPayment);
+        }
+
+        BankStatementLine::query()->whereKey($line->id)->lockForUpdate()->firstOrFail(['id']);
+        $line->refresh();
+        if ([$line->matched_payment_type, $line->matched_payment_id] !== $seen) {
+            throw ValidationException::withMessages([
+                'line' => [__('reconciliation.validation.already_reconciled')],
+            ]);
+        }
     }
 
     private function resolvePaymentAgencyId(Model $payment): ?int

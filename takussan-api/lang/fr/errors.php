@@ -390,6 +390,7 @@ return [
         'tenant_without_phone' => 'Le locataire n\'a pas de compte avec un numéro vérifié : il signe depuis son compte.',
         // TCK-2913 (ADR-0098, amendement A) — le code du bailleur part au numéro vérifié de son compte.
         'landlord_without_phone' => 'Le bailleur n\'a pas de compte avec un numéro vérifié : il signe depuis son compte, ou vous signez pour son compte.',
+        'signatory_unavailable' => 'Cette personne ne peut pas signer pour le moment.',
     ],
     'invitation' => [
         'already_member' => 'Ce compte est déjà membre de l\'agence sous ce profil : l\'invitation n\'a rien à ajouter.',
@@ -590,6 +591,7 @@ return [
         'xof_requires_local_provider' => 'Lemon Squeezy n\'accepte pas le XOF : utilisez Wave ou Orange Money pour un paiement en XOF.',
         'filter_days_late_invalid' => 'Filtre de jours de retard invalide : un entier positif ou nul est attendu.',
         'filter_entity_invalid' => 'Filtre de type d\'objet invalide.',
+        'agency_forbidden' => 'Vous ne pouvez pas lire les paiements de cette agence.',
         'filter_id_invalid' => 'Filtre d\'identifiant invalide.',
         'filter_payment_method_invalid' => 'Filtre de moyen de paiement invalide.',
         'filter_status_invalid' => 'Filtre de statut invalide.',
@@ -874,6 +876,7 @@ return [
         'overlaps_booking' => 'Une réservation confirmée occupe déjà ces dates.',
     ],
     'user' => [
+        'already_blocked' => 'Ce compte est déjà bloqué.',
         'cannot_block_self' => 'Vous ne pouvez pas bloquer votre propre compte.',
         'cannot_erase_self' => 'Vous ne pouvez pas effacer votre propre compte depuis la console : passez par votre espace personnel.',
         'not_blocked' => 'Ce compte n\'est pas bloqué.',
@@ -1157,6 +1160,10 @@ return [
         'invitation_refused' => "L'invitation n'a pas pu partir. Réessayez.",
         'invitation_uncertain' => "Nous ne savons pas si l'invitation est partie. Attendez quelques minutes avant de la renvoyer.",
         'invitation_unavailable' => 'Les invitations WhatsApp ne sont pas encore disponibles.',
+        'unreachable' => 'Cette personne ne peut pas être jointe pour le moment.',
+        'link_not_resendable' => "Ce lien n'est plus à renvoyer : il est arrivé, ou le geste n'est plus attendu.",
+        'link_not_sent' => "Le lien n'a pas pu partir. Réessayez.",
+        'link_uncertain' => 'Nous ne savons pas si le lien est parti. Attendez quelques minutes avant de le renvoyer.',
     ],
     // TCK-2982 (ADR-0132 § 5) — le lien d'action signé.
     'action_link' => [

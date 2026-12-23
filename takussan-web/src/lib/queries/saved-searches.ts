@@ -24,7 +24,7 @@ import { cheminDesNouveaux } from '@/lib/favoris-suivi';
 import type { PropertyListItem } from '@/types/property';
 import type { SavedSearchPayload } from '@/lib/schemas/search';
 import { cheminApi } from '@/lib/chemin-api';
-import { origineApi } from '@/lib/config-publique';
+import { appelDirect } from '@/lib/appel-direct';
 
 /** `instant` retiré par TCK-599 (porteur, 2026-10-06) : l'API le refuse en 422. */
 export type SavedSearchNotificationFrequency = 'off' | 'daily' | 'weekly';
@@ -159,10 +159,11 @@ export function useMarquerRechercheVue(): (id: number) => void {
     } catch {
       return;
     }
-    fetch(`${origineApi()}${chemin}`, {
+    const { url, autorisation } = appelDirect(chemin, token);
+    fetch(url, {
       method: 'POST',
       keepalive: true,
-      headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+      headers: { Accept: 'application/json', ...autorisation },
     })
       .then((reponse) => {
         if (reponse.ok) void queryClient.invalidateQueries({ queryKey: savedSearchesQueryKeys.all });

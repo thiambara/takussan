@@ -164,7 +164,7 @@ describe('la part des cautions dans les totaux du registre (TCK-2733)', () => {
   it('AC5 — la cellule de total dit « dont cautions » avec 450 000 et leur nombre', async () => {
     rendre();
 
-    const mention = await screen.findByTestId('total-dont-cautions');
+    const mention = await screen.findByText(/^dont cautions/);
     expect(mention.textContent).toMatch(new RegExp(`^dont cautions 450${ESPACE}000${ESPACE}F${ESPACE}?\\(2\\)$`));
     // Sous la cellule « Total », pas ailleurs.
     expect(mention.parentElement?.textContent).toContain('Total');
@@ -175,8 +175,20 @@ describe('la part des cautions dans les totaux du registre (TCK-2733)', () => {
     rendre();
 
     await screen.findByRole('table');
-    expect(screen.queryByTestId('total-dont-cautions')).not.toBeInTheDocument();
     expect(screen.queryByText(/dont cautions/)).not.toBeInTheDocument();
+  });
+
+  it('TCK-3190 (P258.02) — une caution rendue se dit à part, sous le total, au bureau comme au téléphone', async () => {
+    totaux = { ...SANS_CAUTION, deposit_refunds_count: 1, deposit_refunds_amount: 300_000 };
+    const { unmount } = rendre();
+    const mention = await screen.findByText(/^hors cautions rendues/);
+    expect(mention.textContent).toMatch(new RegExp(`300${ESPACE}000${ESPACE}F${ESPACE}?\\(1\\)$`));
+    expect(mention.parentElement?.textContent).toContain('Total');
+    unmount();
+
+    ecran.telephone = true;
+    rendre();
+    expect((await screen.findByTestId('resume-cautions-rendues')).textContent).toMatch(new RegExp(`hors cautions rendues 300${ESPACE}000`));
   });
 
   it('une réponse sans les clés neuves (API d’avant) ne dit rien des cautions', async () => {

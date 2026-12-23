@@ -72,13 +72,36 @@ class KycWorkflowService
     public function __construct(private readonly NotificationService $notifications) {}
 
     /**
+     * TCK-3172 (P254.01, ADR-0055 §3) — le dossier d'une agence, LU sans être créé : une lecture n'écrit
+     * rien. Sans dossier enregistré, rend un dossier `pending` non enregistré, `id` nul, de même forme.
+     * Le dossier naît par {@see self::dossierForAgency()}, au premier envoi de pièce ou à la soumission.
+     */
+    public function readDossierForAgency(Agency $agency): KycDossier
+    {
+        $dossier = KycDossier::query()
+            ->where('subject_type', Agency::class)
+            ->where('subject_id', $agency->id)
+            ->first() ?? new KycDossier([
+                'subject_type' => Agency::class,
+                'subject_id' => $agency->id,
+                'status' => KycDossierStatus::Pending,
+                'metadata' => [],
+            ]);
+
+        return $dossier->setRelation('subject', $agency);
+    }
+
+    /**
+     * Le dossier d'une agence, CRÉÉ s'il n'existe pas : pour une écriture seulement. Une lecture passe
+     * par {@see self::readDossierForAgency()}.
+     *
      * ⚠ `->load('subject')` n'est pas décoratif — TCK-362.
      *
-     * Cette méthode sert `GET /api/admin/agencies/{a}/kyc` et `GET /api/agencies/{a}/kyc`, qui ne
-     * passent PAS par `buildQuery` : l'`include=subject` que le front envoie sur ces deux routes
-     * n'y a aucun effet, et `KycDossierResource::whenLoaded('subject')` omettait le champ **en
-     * silence**. Un `include` ignoré sans erreur est un piège posé pour le prochain appelant : il
-     * lit `subject`, obtient `undefined`, et cherche le défaut côté front.
+     * Les routes du dossier d'une agence (`…/agencies/{a}/kyc`, lecture et écriture) ne passent PAS
+     * par `buildQuery` : l'`include=subject` que le front envoie n'y a aucun effet, et
+     * `KycDossierResource::whenLoaded('subject')` omettait le champ **en silence**. Un `include`
+     * ignoré sans erreur est un piège posé pour le prochain appelant : il lit `subject`, obtient
+     * `undefined`, et cherche le défaut côté front.
      */
     public function dossierForAgency(Agency $agency): KycDossier
     {

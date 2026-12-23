@@ -56,6 +56,26 @@ class LeveeDeSanctionConditionnelleTest extends TestCase
         Notification::assertNothingSent();
     }
 
+    /** TCK-3178 (P254.06) — bloquer un compte déjà bloqué : 422, à froid comme dans la course. */
+    public function test_bloquer_un_compte_deja_bloque_ne_journalise_ni_ne_previent(): void
+    {
+        $bloque = User::factory()->create(['status' => UserStatus::Blocked]);
+        $course = User::factory()->create();
+        $this->agirEnOperateur(PlatformProfileLevel::Support);
+        Notification::fake();
+        $this->changerApresChargement(User::class, $course->id, ['status' => UserStatus::Blocked->value]);
+
+        foreach ([$bloque, $course] as $compte) {
+            $this->postJson("/api/admin/users/{$compte->id}/block", ['reason' => 'Fraude signalée, dossier 2026-114.'])
+                ->assertStatus(422)
+                ->assertJsonPath('code', 'user.already_blocked')
+                ->assertJsonPath('message', __('errors.user.already_blocked'));
+        }
+
+        $this->assertSame(0, Activity::query()->where('event', 'super_admin_user_blocked')->count());
+        Notification::assertNothingSent();
+    }
+
     public function test_la_reintegration_d_une_agence_deja_reintegree_ne_journalise_ni_ne_previent(): void
     {
         $agence = Agency::factory()->create(['status' => AgencyStatus::Suspended]);

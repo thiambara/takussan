@@ -230,7 +230,7 @@ class PaymentCheckoutReuseTest extends TestCase
 
         Sanctum::actingAs($ctx['tenant']);
         $this->initiate($ctx['payment']->id)->assertOk();
-        $this->getJson("/api/lease-payments/{$ctx['payment']->id}/verify")->assertOk()
+        $this->postJson("/api/lease-payments/{$ctx['payment']->id}/verify")->assertOk()
             ->assertJsonPath('data.refund_pending', false);
         $this->assertSame(PaymentStatus::Paid, $ctx['payment']->refresh()->status);
 
@@ -241,7 +241,7 @@ class PaymentCheckoutReuseTest extends TestCase
             ['transaction_id' => 'spy_txn_1', 'amount' => 7_500, 'at' => now()->toIso8601String(), 'kind' => 'late_fee'],
         ];
         $ctx['payment']->forceFill(['metadata' => $meta])->saveQuietly();
-        $this->getJson("/api/lease-payments/{$ctx['payment']->id}/verify")->assertOk()
+        $this->postJson("/api/lease-payments/{$ctx['payment']->id}/verify")->assertOk()
             ->assertJsonPath('data.refund_pending', false)
             ->assertJsonPath('data.late_fee_refund_pending', true);
 
@@ -249,7 +249,7 @@ class PaymentCheckoutReuseTest extends TestCase
         // AUTRE règlement inscrit en doublon a débité le locataire, et l'agence le lui rend (N2, N4).
         $meta['gateway_duplicate_payment'][] = ['transaction_id' => 'autre_txn', 'amount' => 150_000, 'at' => now()->toIso8601String()];
         $ctx['payment']->forceFill(['metadata' => $meta])->saveQuietly();
-        $this->getJson("/api/lease-payments/{$ctx['payment']->id}/verify")->assertOk()
+        $this->postJson("/api/lease-payments/{$ctx['payment']->id}/verify")->assertOk()
             ->assertJsonPath('data.refund_pending', true);
         // Le rejeu n'ajoute aucun doublon : seuls ceux posés à la main restent.
         $this->assertSame(['spy_txn_1', 'autre_txn'], array_column($ctx['payment']->refresh()->metadata['gateway_duplicate_payment'], 'transaction_id'));

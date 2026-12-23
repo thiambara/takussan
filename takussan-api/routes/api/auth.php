@@ -46,7 +46,9 @@ Route::prefix('auth')->group(function () {
 
     // TCK-624 — hors session : le lien s'ouvre là où la boîte est relevée, souvent un autre
     // appareil. La signature et le hash de l'adresse font la preuve (`VerifyEmailLinkRequest`).
-    Route::get('/verify-email/{id}/{hash}', [EmailVerificationController::class, 'verify'])
+    // TCK-3184 (P264.04) — en `POST`, sur un geste : ouvrir le lien (robot de messagerie, aperçu) ne vérifie rien. La
+    // signature ne porte pas la méthode : les liens déjà envoyés servent encore.
+    Route::post('/verify-email/{id}/{hash}', [EmailVerificationController::class, 'verify'])
         ->middleware(['signed:relative', 'throttle:6,1,verify-email'])
         ->name('verification.verify');
 });

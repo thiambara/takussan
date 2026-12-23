@@ -1,3 +1,4 @@
+import { sommerParDevise, type MontantEnDevise } from '@/lib/format/par-devise';
 import type { PaymentHistoryRow } from '@/types/invoice';
 
 /**
@@ -67,16 +68,23 @@ export interface JourDEncaissements {
   readonly jour: string | null;
   readonly lignes: readonly PaymentHistoryRow[];
   /**
-   * Le total ENCAISSÉ du jour (`paid_amount` des lignes), ou `null` quand la page ne porte peut-être
+   * Le total ENCAISSÉ du jour (`paid_amount` des lignes, sans les cautions rendues : TCK-3190), devise par
+   * devise (TCK-3192), ou `null` quand la page ne porte peut-être
    * pas tout le jour : le premier jour d'une page qui n'est pas la première, le dernier d'une page
    * qui a une suite. Un total partiel affiché comme celui du jour serait faux sans le dire.
    */
-  readonly total: number | null;
+  readonly total: readonly MontantEnDevise[] | null;
+}
+
+/** P258.02 — une caution rendue sort de l'agence : elle n'entre dans aucun total encaissé (la règle des totaux de l'API). */
+export function estUneCautionRendue(row: Pick<PaymentHistoryRow, 'source' | 'payment_type'>): boolean {
+  return row.source === 'lease' && row.payment_type === 'deposit_refund';
 }
 
 export function grouperParJour(
   rows: readonly PaymentHistoryRow[],
   page: { readonly courante: number; readonly derniere: number },
+  devise?: string | null,
 ): readonly JourDEncaissements[] {
   const groupes: { jour: string | null; lignes: PaymentHistoryRow[] }[] = [];
   for (const row of rows) {
@@ -90,7 +98,10 @@ export function grouperParJour(
     const coupeApres = i === groupes.length - 1 && page.courante < page.derniere;
     return {
       ...g,
-      total: coupeAvant || coupeApres ? null : g.lignes.reduce((s, l) => s + (l.paid_amount ?? 0), 0),
+      total: coupeAvant || coupeApres ? null : sommerParDevise(
+        g.lignes.filter((l) => !estUneCautionRendue(l)).map((l) => ({ currency: l.currency, montant: l.paid_amount ?? 0 })),
+        devise,
+      ),
     };
   });
 }

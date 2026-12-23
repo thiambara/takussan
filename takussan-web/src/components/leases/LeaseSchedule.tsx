@@ -458,7 +458,14 @@ export function LeaseSchedule({
                               onClick={() => void copierLienDePaiement(p.id)}
                               data-testid="lien-de-paiement"
                             >
-                              {tFiche('copierLien')}
+                              <span className="flex flex-col">
+                                {tFiche('copierLien')}
+                                {p.payment_link_opened_at ? (
+                                  <span className="text-xs text-muted-foreground">
+                                    {tFiche('lienOuvertLe', { date: f.jourMois(p.payment_link_opened_at) })}
+                                  </span>
+                                ) : null}
+                              </span>
                             </DropdownMenuItem>
                           ) : null}
                         </DropdownMenuContent>

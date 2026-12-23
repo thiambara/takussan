@@ -91,6 +91,6 @@ class PaymentDriverConnectionFailureTest extends TestCase
             'metadata' => json_encode(['gateway' => ['provider' => $provider, 'transaction_id' => 'txn_conn']]),
         ]);
 
-        return $this->getJson("{$path}/verify");
+        return $this->postJson("{$path}/verify");
     }
 }

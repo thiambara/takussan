@@ -3,6 +3,7 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\AccountDeletionRequest;
+use App\Models\ActionLink;
 use App\Models\AlertSubscriber;
 use App\Models\AppNotification;
 use App\Models\Booking;
@@ -18,6 +19,7 @@ use App\Models\Invitation;
 use App\Models\Invoice;
 use App\Models\Lease;
 use App\Models\LeasePayment;
+use App\Models\MessageRelay;
 use App\Models\NotificationDeliveryAttempt;
 use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
@@ -28,6 +30,7 @@ use App\Models\WhatsappContact;
 use App\Notifications\AccountDeletionExecutedNotification;
 use App\Services\Account\AccountDeletionService;
 use App\Services\Notifications\Sms\SmsRouterDriver;
+use App\Services\Pont\Canaux\SuiviDesSms;
 use App\Services\Privacy\DataExportBuilder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -238,6 +241,64 @@ class AccountDeletionExecuteTest extends TestCase
         $this->assertModelExists($tentative);
         $this->assertNull($tentative->fresh()->to);
         $this->assertSame('+221779876543', $tentativeAutre->fresh()->to);
+    }
+
+    /**
+     * TCK-3183 (P263.06, ADR-0132, amendement du 2026-12-23, point 5) — l'effacement n'attend pas les 90 jours du pont :
+     * le numéro quitte les relais (sans toucher leur `updated_at`, qui date un accord) et les liens d'action, et les
+     * liens encore vivants sont révoqués. Un relais sans compte ne part que pour un numéro VÉRIFIÉ du compte.
+     */
+    public function test_execute_efface_le_numero_des_relais_et_des_liens_du_pont_et_revoque_les_liens(): void
+    {
+        Notification::fake();
+        $numero = '+221771234567';
+        $user = User::factory()->create(['phone' => $numero, 'phone_verified_at' => now(), 'secondary_phone' => '+221771230000', 'secondary_phone_verified_at' => null]);
+        $autre = User::factory()->create(['phone' => '+221779876543']);
+        $relais = fn (?User $de, string $telephone): MessageRelay => MessageRelay::query()->create([
+            'purpose' => MessageRelay::PURPOSE_MESSAGE, 'direction' => MessageRelay::DIRECTION_OUT, 'channel' => 'whatsapp',
+            'user_id' => $de?->id, 'phone' => $telephone, 'status' => MessageRelay::STATUS_ACCEPTE,
+        ]);
+        $sien = $relais($user, $numero);
+        $ancienNumero = $relais($user, '+221700001111');
+        $sansCompte = $relais(null, $numero);
+        $duTiers = $relais($autre, '+221779876543');
+        $nonVerifie = $relais(null, '+221771230000');
+        MessageRelay::query()->toBase()->update(['updated_at' => '2026-10-01 08:00:00']);
+        $lien = fn (User $de, array $etat = []): ActionLink => ActionLink::query()->create($etat + [
+            'token_hash' => hash('sha256', uniqid('', true)), 'gesture' => 'property_visit.confirm', 'subject_type' => 'property_visit',
+            'subject_id' => 1, 'user_id' => $de->id, 'phone' => $de->phone, 'expires_at' => now()->addDays(5),
+        ]);
+        $vivant = $lien($user);
+        $utilise = $lien($user, ['used_at' => now()->subDay()]);
+        $lienDuTiers = $lien($autre);
+
+        app(AccountDeletionService::class)->executeDeletion(AccountDeletionRequest::factory()->for($user)->due()->create());
+
+        $this->assertSame(0, MessageRelay::query()->where('phone', $numero)->count() + ActionLink::query()->where('phone', $numero)->count());
+        $this->assertSame([null, null, null], [$sien->fresh()->phone, $ancienNumero->fresh()->phone, $sansCompte->fresh()->phone]);
+        $this->assertSame(['+221779876543', '+221771230000'], [$duTiers->fresh()->phone, $nonVerifie->fresh()->phone]);
+        $this->assertSame(['2026-10-01 08:00:00'], MessageRelay::query()->toBase()->distinct()->pluck('updated_at')->map(fn ($d) => substr((string) $d, 0, 19))->all());
+        $this->assertNotNull($vivant->fresh()->revoked_at);
+        $this->assertNull($vivant->fresh()->phone);
+        $this->assertSame([null, null], [$utilise->fresh()->phone, $utilise->fresh()->revoked_at]);
+        $this->assertSame(['+221779876543', null], [$lienDuTiers->fresh()->phone, $lienDuTiers->fresh()->revoked_at]);
+    }
+
+    /** TCK-3183 — un SMS du pont retenu pour la nuit ne part pas vers un compte effacé entre-temps. */
+    public function test_un_sms_du_pont_retenu_ne_part_pas_apres_l_effacement(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create(['phone' => '+221771234567', 'phone_verified_at' => now()]);
+        $relais = MessageRelay::query()->create([
+            'purpose' => MessageRelay::PURPOSE_MESSAGE, 'direction' => MessageRelay::DIRECTION_OUT, 'channel' => 'sms', 'user_id' => $user->id,
+            'phone' => '+221771234567', 'provider_message_id' => 'differe:x', 'status' => MessageRelay::STATUS_PROGRAMME,
+        ]);
+        $this->assertTrue(app(SuiviDesSms::class)->peutPartir('differe:x'));
+
+        app(AccountDeletionService::class)->executeDeletion(AccountDeletionRequest::factory()->for($user)->due()->create());
+
+        $this->assertFalse(app(SuiviDesSms::class)->peutPartir('differe:x'));
+        $this->assertSame(MessageRelay::STATUS_NON_ENVOYE, $relais->fresh()->status);
     }
 
     /**

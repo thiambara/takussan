@@ -3,6 +3,7 @@
 namespace App\Services\Payments;
 
 use App\Http\Filters\DateBoundaryFilter;
+use App\Models\Agency;
 use App\Models\BookingPayment;
 use App\Models\Customer;
 use App\Models\Enums\LeasePaymentType;
@@ -11,6 +12,7 @@ use App\Models\Enums\PaymentStatus;
 use App\Models\LeasePayment;
 use App\Models\Property;
 use App\Models\User;
+use App\Policies\AgencyPolicy;
 use App\Services\Dashboard\CollectedPayments;
 use App\Services\Membership\MembershipCapabilityResolver;
 use App\Services\Property\BailleurDuBien;
@@ -60,6 +62,7 @@ class PaymentHistory
     {
         // TCK-2657 — les paramètres neufs, lus et refusés AVANT toute requête. Une valeur en liste
         // vaut une valeur absente (ADR-0075).
+        $agencyId = $this->agencyFilter($user, $filters['agency_id'] ?? null);
         $payerId = $this->idFilter($filters['payer_id'] ?? null);
         $landlordId = $this->idFilter($filters['landlord_id'] ?? null);
         $methods = $this->paymentMethodFilter($filters['payment_method'] ?? null);
@@ -108,6 +111,13 @@ class PaymentHistory
                 });
             });
 
+        // TCK-3188 (P258.01) — l'agence s'AJOUTE au cloisonnement ci-dessus, elle ne l'ouvre jamais : les
+        // lignes personnelles du lecteur (locataire ou bailleur ailleurs) en sortent.
+        if ($agencyId !== null) {
+            $leaseQuery->whereHas('lease', fn ($q) => $q->where('agency_id', $agencyId));
+            $bookingQuery->whereHas('booking', fn ($q) => $q->where('agency_id', $agencyId));
+        }
+
         // Entity-scoped filtering
         // P216.02 (TCK-2122) — un type en liste vaut un type absent (TCK-1407), et n'est plus casté.
         $entityType = ParametreUnique::valeur($filters['entity_type'] ?? null);
@@ -136,33 +146,12 @@ class PaymentHistory
             $leaseQuery->whereIn('status', $statuses);
         }
 
-        // Date range — use paid_at for booking payments and paid_at/due_date/period_start for lease payments.
-        if (! empty($filters['date_from'])) {
-            DateBoundaryFilter::exiger($filters['date_from'], 'date_from');
-            $from = $filters['date_from'];
-            $bookingQuery->where(function ($q) use ($from): void {
-                $q->where('paid_at', '>=', DayRange::start($from))->orWhere('created_at', '>=', DayRange::start($from));
-            });
-            $leaseQuery->where(function ($q) use ($from): void {
-                $q->where('paid_at', '>=', DayRange::start($from))->orWhereDate('period_start', '>=', $from);
-            });
-        }
-        if (! empty($filters['date_to'])) {
-            DateBoundaryFilter::exiger($filters['date_to'], 'date_to');
-            $to = $filters['date_to'];
-            $bookingQuery->where(function ($q) use ($to): void {
-                $q->where('paid_at', '<', DayRange::after($to))->orWhere('created_at', '<', DayRange::after($to));
-            });
-            $leaseQuery->where(function ($q) use ($to): void {
-                $q->where('paid_at', '<', DayRange::after($to))->orWhereDate('period_start', '<=', $to);
-            });
-        }
+        $this->applyPeriod($bookingQuery, $leaseQuery, $filters);
 
         // Refus de TCK-2659 (M1) — l'ENCAISSÉ d'une période : `paid_at` SEUL, borné au jour (Dakar,
         // UTC+0 : `DayRange` lit le fuseau de l'application). C'est le sens de la tuile « Encaissé en
-        // <mois> » (`FinanceSummaryService::collected()`), là où `date_from`/`date_to` retiennent
-        // `paid_at` OU `period_start` (une échéance de la période, payée ou non) — et gardent ce sens
-        // pour les autres écrans. Une échéance jamais payée n'y entre donc jamais.
+        // <mois> » (`FinanceSummaryService::collected()`), là où `date_from`/`date_to` bornent
+        // aussi les échéances non payées, par leur échéance ({@see self::applyPeriod()}). Une échéance jamais payée n'y entre donc jamais.
         foreach (['paid_from' => '>=', 'paid_to' => '<'] as $cle => $operateur) {
             if (empty($filters[$cle])) {
                 continue;
@@ -445,6 +434,55 @@ class PaymentHistory
         return array_values(array_intersect(self::HISTORY_INCLUDES, array_map('trim', explode(',', $raw))));
     }
 
+    /**
+     * `filter[date_from]` / `filter[date_to]` — TCK-3194 (P258.06, décision du porteur) : un paiement encaissé,
+     * même en partie, se borne par sa date de paiement ; un autre par son échéance. Les deux bornes portent
+     * sur la MÊME date : jugées chacune sur l'une OU l'autre, elles retenaient en novembre un loyer de
+     * septembre payé en décembre. Sans échéance, le début de la période ; une réservation n'en a pas, sa création.
+     *
+     * @param  Builder<BookingPayment>  $bookings
+     * @param  Builder<LeasePayment>  $leases
+     * @param  array<array-key, mixed>  $filters
+     */
+    private function applyPeriod(Builder $bookings, Builder $leases, array $filters): void
+    {
+        $bounds = [];
+        foreach (['date_from', 'date_to'] as $key) {
+            if (! empty($filters[$key])) {
+                DateBoundaryFilter::exiger($filters[$key], $key);
+                $bounds[$key] = $filters[$key];
+            }
+        }
+        if ($bounds === []) {
+            return;
+        }
+
+        $within = function (Builder $q, string $column) use ($bounds): void {
+            if (isset($bounds['date_from'])) {
+                $q->where($column, '>=', DayRange::start($bounds['date_from']));
+            }
+            if (isset($bounds['date_to'])) {
+                $q->where($column, '<', DayRange::after($bounds['date_to']));
+            }
+        };
+        $collected = [PaymentStatus::Paid, PaymentStatus::PartiallyPaid, PaymentStatus::Refunded];
+        foreach ([[$bookings, 'created_at'], [$leases, null]] as [$query, $fallback]) {
+            $query->where(fn (Builder $q) => $q
+                ->where(fn (Builder $paid) => $within($paid->whereIn('status', $collected)->whereNotNull('paid_at'), 'paid_at'))
+                ->orWhere(function (Builder $due) use ($within, $collected, $fallback): void {
+                    $due->where(fn (Builder $s) => $s->whereNotIn('status', $collected)->orWhereNull('paid_at'));
+                    if ($fallback !== null) {
+                        $within($due, $fallback);
+
+                        return;
+                    }
+                    $due->where(fn (Builder $d) => $d
+                        ->where(fn (Builder $e) => $within($e->whereNotNull('due_date'), 'due_date'))
+                        ->orWhere(fn (Builder $e) => $within($e->whereNull('due_date'), 'period_start')));
+                }));
+        }
+    }
+
     /** Un identifiant (`filter[payer_id]`, `filter[landlord_id]`) : entier positif, sinon 422. */
     private function idFilter(mixed $value): ?int
     {
@@ -455,6 +493,35 @@ class PaymentHistory
         abort_code_unless(ctype_digit($value), 422, 'payment.filter_id_invalid');
 
         return (int) $value;
+    }
+
+    /**
+     * TCK-3188 (P258.01) — `filter[agency_id]` : l'agence dont on lit les paiements, jugée par
+     * {@see AgencyPolicy::viewPayments()}. Une agence inconnue est refusée comme une agence interdite.
+     */
+    private function agencyFilter(User $user, mixed $value): ?int
+    {
+        $agencyId = $this->idFilter($value);
+        if ($agencyId !== null) {
+            $agency = Agency::query()->find($agencyId);
+            abort_code_unless($agency !== null && $user->can('viewPayments', $agency), 403, 'payment.agency_forbidden');
+        }
+
+        return $agencyId;
+    }
+
+    /**
+     * TCK-3192 (P258.03) — la devise qui tient les totaux : celle de l'agence filtrée, sinon de l'agence dont
+     * le lecteur est le personnel. `null` sans agence (locataire, bailleur). Après {@see self::select()},
+     * qui a jugé `filter[agency_id]`.
+     *
+     * @param  array<array-key, mixed>  $filters
+     */
+    public function agencyCurrency(User $user, array $filters): ?string
+    {
+        $agencyId = $this->idFilter($filters['agency_id'] ?? null) ?? $user->staffAgencyId();
+
+        return $agencyId !== null ? Agency::query()->find($agencyId, ['id', 'currency'])?->currency?->value : null;
     }
 
     /** Un nombre de jours de retard (`filter[days_late_min]`, `filter[days_late_max]`) : entier ≥ 0, sinon 422. */

@@ -158,6 +158,7 @@ describe('AppShell — bannière d\'impersonation (TCK-600)', () => {
       impersonator: { id: 1, name: 'Ibrahima Fall' },
       target: { id: 42, name: 'Awa Diop' },
       expires_at: new Date(Date.now() + 10 * 60_000).toISOString(),
+      remaining_seconds: 10 * 60,
       read_only: true,
     };
     rendre();

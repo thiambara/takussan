@@ -390,6 +390,7 @@ return [
         'tenant_without_phone' => 'The tenant has no account with a verified phone number: they sign from their account.',
         // TCK-2913 (ADR-0098, amendement A) — le code du bailleur part au numéro vérifié de son compte.
         'landlord_without_phone' => 'The landlord has no account with a verified phone number: they sign from their account, or you sign on their behalf.',
+        'signatory_unavailable' => 'This person cannot sign at the moment.',
     ],
     'invitation' => [
         'already_member' => 'This account is already a member of the agency with this profile: the invitation has nothing to add.',
@@ -590,6 +591,7 @@ return [
         'xof_requires_local_provider' => 'Lemon Squeezy does not accept XOF: use Wave or Orange Money for a payment in XOF.',
         'filter_days_late_invalid' => 'Invalid days-late filter: a non-negative integer is expected.',
         'filter_entity_invalid' => 'Invalid item type filter.',
+        'agency_forbidden' => 'You cannot read this agency\'s payments.',
         'filter_id_invalid' => 'Invalid identifier filter.',
         'filter_payment_method_invalid' => 'Invalid payment method filter.',
         'filter_status_invalid' => 'Invalid status filter.',
@@ -874,6 +876,7 @@ return [
         'overlaps_booking' => 'A confirmed booking already holds these dates.',
     ],
     'user' => [
+        'already_blocked' => 'This account is already blocked.',
         'cannot_block_self' => 'You cannot block your own account.',
         'cannot_erase_self' => 'You cannot erase your own account from the console: use your personal space.',
         'not_blocked' => 'This account is not blocked.',
@@ -1157,6 +1160,10 @@ return [
         'invitation_refused' => 'The invitation could not be sent. Please try again.',
         'invitation_uncertain' => "We don't know whether the invitation was sent. Wait a few minutes before sending it again.",
         'invitation_unavailable' => 'WhatsApp invitations are not available yet.',
+        'unreachable' => 'This person cannot be reached at the moment.',
+        'link_not_resendable' => 'This link no longer needs to be sent again: it arrived, or the action is no longer expected.',
+        'link_not_sent' => 'The link could not be sent. Please try again.',
+        'link_uncertain' => "We don't know whether the link was sent. Wait a few minutes before sending it again.",
     ],
     // TCK-2982 (ADR-0132 § 5) — le lien d'action signé.
     'action_link' => [

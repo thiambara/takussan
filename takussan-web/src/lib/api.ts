@@ -3,7 +3,7 @@ import { origineApi } from '@/lib/config-publique';
 import {
   cheminParLeRelais,
   profilActifEspaceApplicatif,
-  relaisImpersonationActif,
+  passeParLeRelais,
 } from '@/lib/impersonation';
 import { profilActifNavigateur } from '@/lib/profil-actif-navigateur';
 
@@ -938,11 +938,12 @@ export async function apiRequest<T>(
     requestHeaders['X-Request-Id'] = crypto.randomUUID();
   }
 
-  // TCK-600 (ADR-0055 §6) — pendant une session d'impersonation, le navigateur n'a AUCUN jeton :
-  // l'appel part au relais same-origin, qui ajoute le jeton d'impersonation côté serveur. Le profil
-  // actif de l'opérateur ne l'accompagne jamais (invariant 11).
-  const relais = !token && relaisImpersonationActif() ? cheminParLeRelais(path) : null;
+  // TCK-600 (ADR-0055 §6) — pendant une session d'impersonation, l'appel part au relais same-origin,
+  // qui ajoute le jeton d'impersonation côté serveur. Ni le jeton que la page tiendrait encore
+  // (TCK-3176), ni le profil actif de l'opérateur (invariant 11) ne l'accompagnent.
+  const relais = passeParLeRelais(token) ? cheminParLeRelais(path) : null;
   if (relais) {
+    delete requestHeaders['Authorization'];
     delete requestHeaders['X-Active-Profile-Hint'];
     delete requestHeaders['X-Profile-Id'];
   }

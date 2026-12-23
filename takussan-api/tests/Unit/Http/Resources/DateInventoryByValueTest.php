@@ -254,9 +254,6 @@ class DateInventoryByValueTest extends TestCase
         'App\Http\Resources\InvoiceResource::abilities' => '`when()` sur le lecteur de `forViewer()` (TCK-3011, ADR-0139) : '
             .'`send`, `mark_paid`, `cancel`, `pay`, quatre booléens, jamais une date.',
         'App\Http\Resources\KycDossierResource::shared_identifiers' => '`when(super-admin)` — même forme, même absence de date (TCK-601).',
-        // TCK-2958 — sur demande (`avecGestes`) : l'échéancier du bail et la relecture d'une carte du fil.
-        'App\Http\Resources\LeasePaymentResource::abilities' => '`when()` sur un lecteur passé par `avecGestes()` (TCK-2958) : '
-            .'`pay`, `remind`, `record_payment`, trois booléens, jamais une date.',
         'App\Http\Resources\LeaseResource::abilities' => '`when()` sur le lecteur de `forViewer()` (P152.02) : '
             .'quatre booléens, jamais une date.',
         'App\Http\Resources\LeaseResource::can_activate_on_paper' => '`when()` sur le même lecteur (VERIF-596 M1) : '
@@ -286,7 +283,7 @@ class DateInventoryByValueTest extends TestCase
         // TCK-2958 — sur une carte ou un événement : l'objet relu par `ObjetsDesMessages`.
         // TCK-2980 (ADR-0132 § 4) — rendu au seul personnel de l'agence du fil et à l'auteur, lecteur authentifié.
         // TCK-2982
-        'App\Http\Resources\MessageResource::action_link' => '`when()` sur une page de messages lue par le personnel actif du fil, '
+        'App\Http\Resources\MessageResource::action_links' => '`when()` sur une page de messages lue par le personnel actif du fil, '
             .'pour un porteur de lien d\'action (TCK-2982) : ses instants passent par `instantOnWire`.',
         'App\Http\Resources\MessageResource::channel' => '`when()` sur le lecteur de la requête (TCK-2980) : le canal du message, '
             .'une chaîne courte (`app`, `whatsapp`), jamais une date.',

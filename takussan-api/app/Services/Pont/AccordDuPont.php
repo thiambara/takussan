@@ -42,12 +42,17 @@ final class AccordDuPont
         return self::PREFIXE.$invitation->id;
     }
 
-    /** Vrai si le message était la réponse à une invitation (et l'accord est posé). */
-    public function lire(CanalDuPont $canal, MessageEntrant $message): bool
+    /**
+     * `null` : le message ne répond pas à une invitation. Sinon il est lu ici, l'accord posé ou écarté, et ce tableau est
+     * ce que sa trace rattache (le compte invité).
+     *
+     * @return array{user_id?: int}|null
+     */
+    public function lire(CanalDuPont $canal, MessageEntrant $message): ?array
     {
         $charge = (string) $message->reponseBouton;
         if (! str_starts_with($charge, self::PREFIXE) || ! ctype_digit(substr($charge, strlen(self::PREFIXE)))) {
-            return false;
+            return null;
         }
         $invitation = MessageRelay::query()
             ->whereKey((int) substr($charge, strlen(self::PREFIXE)))
@@ -59,16 +64,22 @@ final class AccordDuPont
             ->where(fn ($q) => $q->whereNotNull('user_id')->orWhereNotNull('customer_id'))
             ->first();
         if ($invitation === null) {
-            return false;
+            return null;
         }
         if ($canal->accord($message->telephone) === EtatDAccord::Oppose) {
             // STOP vaut jusqu'à START : le bouton d'une vieille invitation ne le lève pas.
-            return true;
+            return array_filter(['user_id' => $invitation->user_id]);
         }
 
         // TCK-2981 (ADR-0132 § 2) — la fiche sans compte : SEULE cette réponse crée son compte.
         if ($invitation->user_id === null && ! $this->compteDeLaFiche($canal, $invitation, $message->telephone)) {
-            return true;
+            return [];
+        }
+        $liens = ['user_id' => (int) $invitation->user_id];
+        $personne = User::query()->find($invitation->user_id);
+        if ($personne === null || PersonneDuPont::coupee($personne)) {
+            // TCK-3173 — un compte bloqué n'accepte rien ; rétabli, le bouton sert encore.
+            return $liens;
         }
 
         $canal->accorder($message->telephone, 'pont_invitation', (int) $invitation->user_id);
@@ -86,7 +97,7 @@ final class AccordDuPont
         }
         $this->viderLAttente((int) $invitation->user_id);
 
-        return true;
+        return $liens;
     }
 
     /**

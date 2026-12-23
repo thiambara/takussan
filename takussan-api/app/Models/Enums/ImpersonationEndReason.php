@@ -18,4 +18,6 @@ enum ImpersonationEndReason: string
     case OperatorLevelChanged = 'operator_level_changed';
     /** Le compte visé a été bloqué. */
     case TargetBlocked = 'target_blocked';
+    /** TCK-3178 (P254.06) — le jeton de la session a été révoqué avec ceux du compte visé. */
+    case TokenRevoked = 'token_revoked';
 }

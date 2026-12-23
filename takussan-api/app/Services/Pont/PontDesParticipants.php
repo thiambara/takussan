@@ -21,6 +21,7 @@ final class PontDesParticipants
     public function __construct(
         private readonly RelaisSortant $relais,
         private readonly JointsParLePont $joints,
+        private readonly PersonneDuPont $personnes,
     ) {}
 
     /**
@@ -39,7 +40,10 @@ final class PontDesParticipants
 
         // Tout se lit par lot : un nombre de requêtes qui ne dépend pas du nombre de participants.
         $autres = $participants->reject(fn (User $p) => (int) $p->id === (int) $lecteur->id);
-        $telephones = $autres->mapWithKeys(fn (User $p) => [(int) $p->id => InvitationsDuPont::telephone($p)])->all();
+        // TCK-3171 — le numéro par lequel le pont la connaît, sinon celui où l'inviter.
+        $connus = $this->personnes->numeros($autres);
+        $telephones = $autres->mapWithKeys(fn (User $p) => [(int) $p->id => $connus[(int) $p->id] ?? InvitationsDuPont::telephone($p)])->all();
+        $oppositions = $recepteur === null ? [] : $this->personnes->oppositions($autres);
         $numeros = array_values(array_unique(array_filter($telephones, fn (?string $t) => $t !== null)));
         $etats = $this->joints->etats($fil, array_keys($telephones));
         $etatsDesNumeros = $recepteur === null ? [] : $recepteur->etatsDesNumeros($numeros, $agence);
@@ -57,10 +61,10 @@ final class PontDesParticipants
                 'invitation_en_attente' => $etat === JointsParLePont::EN_ATTENTE,
                 'canal' => $dernierCanal[$id] ?? null,
                 'accord_at' => $numero->accord === EtatDAccord::Accorde ? $numero->accordLe : null,
-                'opposition_at' => $numero->accord === EtatDAccord::Oppose ? $numero->oppositionLe : null,
+                'opposition_at' => $numero->accord === EtatDAccord::Oppose ? $numero->oppositionLe : ($oppositions[$id] ?? null),
                 'fenetre_jusqu_a' => $numero->fenetreJusquA,
                 'invitable' => $recepteur !== null && $telephone !== null && $etat !== JointsParLePont::JOINT
-                    && $numero->accord !== EtatDAccord::Oppose && ! $opposes[$telephone]
+                    && $numero->accord !== EtatDAccord::Oppose && ! $opposes[$telephone] && ($oppositions[$id] ?? null) === null
                     && ! $portesAilleurs[$id],
             ];
         }

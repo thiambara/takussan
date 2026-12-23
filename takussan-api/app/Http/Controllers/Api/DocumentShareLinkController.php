@@ -102,7 +102,10 @@ class DocumentShareLinkController extends Controller
         $media = $link->document->currentFile();
         abort_code_unless($media !== null, 404, 'document.file_missing');
 
-        $this->shareLinks->recordDownload($link);
+        // TCK-3186 (P264.06) — `HEAD` ne reçoit pas le fichier : il ne prend pas de place.
+        if (! $request->isMethod('HEAD')) {
+            $this->shareLinks->recordDownload($link);
+        }
 
         // TCK-539 — EN FLUX, jamais par redirection présignée : chaque téléchargement doit
         // repasser par `recordDownload`, sinon l'URL présignée se rejouerait 5 minutes hors du

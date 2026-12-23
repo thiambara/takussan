@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api;
 
+use App\Models\Activity;
 use App\Models\Agency;
 use App\Models\Customer;
 use App\Models\Enums\AgencyAdminProfileStatus;
@@ -55,6 +56,24 @@ class ExportRetentionTest extends ApiTestCase
     private function telecharger(int $id, ?User $as = null): TestResponse
     {
         return $this->actingAsApi($as ?? $this->admin)->get("/api/me/exports/{$id}/download");
+    }
+
+    /**
+     * TCK-3186 (P264.06) — un export sondé par `HEAD` ne sort rien : ni fichier gardé, ni ligne au journal, avec
+     * les contrôles et les codes du `GET`.
+     */
+    public function test_un_head_ne_garde_ni_ne_journalise_rien(): void
+    {
+        [$id] = $this->exporter('leases');
+        $avant = Activity::query()->where('log_name', 'export')->count();
+
+        $this->actingAsApi($this->admin)->call('HEAD', '/api/export/customers')->assertOk();
+        $this->actingAsApi($this->admin)->call('HEAD', "/api/me/exports/{$id}/download")->assertOk();
+        $this->actingAsApi($this->admin)->call('HEAD', '/api/export/inconnue')->assertNotFound();
+        $this->actingAsApi(User::factory()->create())->call('HEAD', '/api/export/customers')->assertForbidden();
+
+        $this->assertSame(1, ExportFile::query()->count());
+        $this->assertSame($avant, Activity::query()->where('log_name', 'export')->count());
     }
 
     public function test_ac4_a_deux_jours_le_fichier_se_retelecharge_tel_quel(): void

@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Schema;
 use Tests\ApiTestCase;
 
 /**
- * TCK-285 — `GET /api/{paymentType}/{paymentId}/verify`, la vérification
+ * TCK-285 — `POST /api/{paymentType}/{paymentId}/verify`, la vérification
  * FORCÉE auprès du fournisseur.
  *
  * `PaymentGatewayService::verify` (0/14) et `::extractProvider` (0/11) ne
@@ -70,7 +70,7 @@ class PaymentGatewayVerifyTest extends ApiTestCase
         $payment = $this->bookingPayment();
 
         $this->actingAs($this->admin)
-            ->getJson("/api/booking-payments/{$payment->id}/verify")
+            ->postJson("/api/booking-payments/{$payment->id}/verify")
             ->assertOk()
             ->assertJsonPath('data.status', PaymentStatus::Paid->value)
             ->assertJsonPath('data.provider_status', 'success');
@@ -84,7 +84,7 @@ class PaymentGatewayVerifyTest extends ApiTestCase
         $payment = $this->leasePayment();
 
         $this->actingAs($this->admin)
-            ->getJson("/api/lease-payments/{$payment->id}/verify")
+            ->postJson("/api/lease-payments/{$payment->id}/verify")
             ->assertOk();
 
         $this->assertSame(PaymentStatus::Paid, $payment->refresh()->status);
@@ -119,7 +119,7 @@ class PaymentGatewayVerifyTest extends ApiTestCase
         $invoice = $this->invoice();
 
         $this->actingAs($this->admin)
-            ->getJson("/api/invoices/{$invoice->id}/verify")
+            ->postJson("/api/invoices/{$invoice->id}/verify")
             ->assertOk()
             ->assertJsonPath('data.provider_status', 'success');
     }
@@ -132,7 +132,7 @@ class PaymentGatewayVerifyTest extends ApiTestCase
         $payment = $this->bookingPayment();
 
         $this->actingAs($this->admin)
-            ->getJson("/api/booking-payments/{$payment->id}/verify")
+            ->postJson("/api/booking-payments/{$payment->id}/verify")
             ->assertOk()
             ->assertJsonPath('data.provider_status', 'failed');
 
@@ -150,7 +150,7 @@ class PaymentGatewayVerifyTest extends ApiTestCase
         $payment = $this->bookingPayment(['transaction_id' => null, 'metadata' => []]);
 
         $this->actingAs($this->admin)
-            ->getJson("/api/booking-payments/{$payment->id}/verify")
+            ->postJson("/api/booking-payments/{$payment->id}/verify")
             ->assertOk()
             ->assertJsonPath('data.provider_status', null);
 
@@ -165,7 +165,7 @@ class PaymentGatewayVerifyTest extends ApiTestCase
         $payment = $this->bookingPayment();
 
         $this->actingAs($this->admin)
-            ->getJson("/api/booking-payments/{$payment->id}/verify")
+            ->postJson("/api/booking-payments/{$payment->id}/verify")
             ->assertOk()
             ->assertJsonPath('data.provider_status', null);
 
@@ -186,7 +186,7 @@ class PaymentGatewayVerifyTest extends ApiTestCase
         $intruder = User::factory()->create(['agency_id' => $otherAgency->id]);
 
         $this->actingAs($intruder)
-            ->getJson("/api/booking-payments/{$payment->id}/verify")
+            ->postJson("/api/booking-payments/{$payment->id}/verify")
             ->assertForbidden();
 
         $this->assertSame(PaymentStatus::Pending, $payment->refresh()->status);
@@ -196,8 +196,60 @@ class PaymentGatewayVerifyTest extends ApiTestCase
     public function test_an_unknown_payment_type_is_a_404(): void
     {
         $this->actingAs($this->admin)
-            ->getJson('/api/widgets/1/verify')
+            ->postJson('/api/widgets/1/verify')
             ->assertNotFound();
+    }
+
+    // ─── Le verbe et le débit (TCK-3180, P264.01 et P264.05) ─────
+
+    /** La vérification écrit un statut : `GET` et `HEAD` ne la portent plus. */
+    public function test_la_verification_ne_se_lit_plus(): void
+    {
+        $this->fakeWave('succeeded');
+        $payment = $this->leasePayment();
+        $this->actingAs($this->admin);
+
+        $this->getJson("/api/lease-payments/{$payment->id}/verify")->assertStatus(405);
+        $this->call('HEAD', "/api/lease-payments/{$payment->id}/verify")->assertStatus(405);
+
+        $this->assertSame(PaymentStatus::Pending, $payment->refresh()->status);
+        Http::assertNothingSent();
+    }
+
+    /** 12 par minute par compte ET par paiement : la 13e n'appelle pas le fournisseur, un autre paiement passe. */
+    public function test_la_verification_est_bornee_par_compte_et_par_paiement(): void
+    {
+        $this->fakeWave('processing');
+        $payment = $this->leasePayment();
+        $autre = $this->bookingPayment();
+        $this->actingAs($this->admin);
+
+        for ($i = 1; $i <= 12; $i++) {
+            $this->postJson("/api/lease-payments/{$payment->id}/verify")->assertOk();
+        }
+        Http::assertSentCount(12);
+        $this->postJson("/api/lease-payments/{$payment->id}/verify")->assertStatus(429);
+        Http::assertSentCount(12);
+
+        $this->postJson("/api/booking-payments/{$autre->id}/verify")->assertOk();
+    }
+
+    /** 30 par minute par compte, tous paiements confondus ; la borne d'un compte ne touche pas celle d'un autre. */
+    public function test_la_verification_est_bornee_par_compte(): void
+    {
+        $this->fakeWave('processing');
+        $payments = [$this->leasePayment(), $this->leasePayment(), $this->leasePayment()];
+        $collegue = User::factory()->create();
+        $this->materializeRoleProfile($collegue, 'agency_admin', $this->agency);
+        $this->actingAs($this->admin);
+
+        for ($i = 0; $i < 30; $i++) {
+            $this->postJson("/api/lease-payments/{$payments[$i % 3]->id}/verify")->assertOk();
+        }
+        $this->postJson("/api/lease-payments/{$payments[0]->id}/verify")->assertStatus(429);
+        Http::assertSentCount(30);
+
+        $this->actingAs($collegue)->postJson("/api/lease-payments/{$payments[0]->id}/verify")->assertOk();
     }
 
     // ─── Helpers ─────────────────────────────────────────────────

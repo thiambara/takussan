@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * un canal (`channel`, l'identifiant d'un pilote, `App\Services\Pont\CanalDuPont`).
  *
  * - `purpose` : `message` (un message du fil, reçu ou relayé), `invitation` (TCK-2981), `action_link` (TCK-2982),
- *   `digest` (TCK-2985) ;
+ *   `digest` (TCK-2985), `stop` et `start` (TCK-3171, un mot du consentement reçu) ;
  * - `provider_message_id` : l'identifiant chez le fournisseur, unique par canal (index partiel) : la clé
  *   d'idempotence du webhook et la cible de `context.id` ;
  * - `provider` : le fournisseur qui a pris un SMS (TCK-3109) ; nul sur un canal qui est son propre fournisseur ;
@@ -27,6 +27,11 @@ class MessageRelay extends AbstractModel
     public const PURPOSE_ACTION_LINK = 'action_link';
 
     public const PURPOSE_DIGEST = 'digest';
+
+    /** TCK-3171 — un STOP ou un START reçu : l'opposition est celle de la personne (`user_id`), pas du seul numéro. */
+    public const PURPOSE_STOP = 'stop';
+
+    public const PURPOSE_START = 'start';
 
     public const DIRECTION_IN = 'in';
 

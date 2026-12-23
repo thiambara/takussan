@@ -3,6 +3,8 @@
  * on the backend (TCK-028). Used by the payments frontend (TCK-063).
  */
 
+import type { AvecAutresDevises } from '@/lib/format/par-devise';
+
 export type InvoiceStatus =
   | 'draft'
   | 'sent'
@@ -166,13 +168,23 @@ export type PaymentHistoryRow = {
 
 export type PaymentHistoryTotals = {
   count: number;
+  /** TCK-3190 — l'argent qui ENTRE : `amount`, `paid_amount` et `remaining_amount` excluent la caution rendue. */
   amount: number;
   paid_amount: number;
   remaining_amount: number;
-  /** TCK-2733 — les cautions (`deposit`) de la sélection, que la tuile « Encaissé » exclut ; la caution rendue n'en est pas. */
+  /** TCK-2733 — les cautions de la sélection (bail et séjour), que la tuile « Encaissé » exclut ; la caution rendue n'en est pas. */
   deposits_count?: number;
   /** TCK-2733 — la somme de leur `paid_amount`, sur toute la sélection (pas la page). */
   deposits_amount?: number;
+  /** TCK-3190 (P258.02) — les cautions RENDUES de la sélection : de l'argent qui sort, dit à part. */
+  deposit_refunds_count?: number;
+  deposit_refunds_amount?: number;
+  /** TCK-3192 (P258.03) — la devise des montants ci-dessus : celle de l'agence. Les comptes portent sur toutes. */
+  currency?: string;
+  /** Les mêmes montants dans chaque autre devise, sans conversion ; absent quand il n'y en a qu'une. */
+  other_currencies?: AvecAutresDevises<
+    'amount' | 'paid_amount' | 'remaining_amount' | 'deposits_amount' | 'deposit_refunds_amount'
+  >['other_currencies'];
 };
 
 export type PayeeRole = 'landlord' | 'tenant' | 'service_provider';

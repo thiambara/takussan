@@ -29,6 +29,7 @@ final class InvitationsDuPont
         private readonly JointsParLePont $joints,
         private readonly SystemMessageFactory $avis,
         private readonly AccordDuPont $accord,
+        private readonly PersonneDuPont $personnes,
     ) {}
 
     public function joindre(Conversation $fil, User $cible): ?string
@@ -37,14 +38,12 @@ final class InvitationsDuPont
         if (! $participant) {
             return 'pont.not_participant';
         }
-        if ((string) $cible->phone === '') {
-            return 'pont.no_phone';
-        }
-        $telephone = self::telephone($cible);
+        // TCK-3171 — le numéro par lequel le pont la connaît déjà ; sinon, à inviter à son numéro principal.
+        $telephone = $this->personnes->numero($cible) ?? self::telephone($cible);
         if ($telephone === null) {
-            return 'pont.invalid_phone';
+            return (string) $cible->phone === '' ? 'pont.no_phone' : 'pont.invalid_phone';
         }
-        if ($this->relais->oppose($telephone)) {
+        if ($this->relais->oppose($telephone) || $this->personnes->oppose($cible)) {
             return 'pont.opted_out';
         }
         if ($this->joints->etat($fil, $cible->id) === JointsParLePont::JOINT) {

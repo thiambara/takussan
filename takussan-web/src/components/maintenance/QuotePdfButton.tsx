@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/context/AuthContext';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
-import { origineApi } from '@/lib/config-publique';
+import { appelDirect } from '@/lib/appel-direct';
 
 /**
  * Le PDF du devis est servi derrière le jeton : on le récupère en blob (patron d'`InventoryPdfButton`),
@@ -25,16 +25,15 @@ export function QuotePdfButton({ id, forme = 'bouton' }: { readonly id: number; 
   const [downloading, setDownloading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const url = `${origineApi()}/api/maintenance-requests/${id}/quote/pdf`;
-
   const download = async () => {
     setDownloading(true);
     setErrorMessage(null);
     try {
+      const { url, autorisation } = appelDirect(`/api/maintenance-requests/${id}/quote/pdf`, token);
       const response = await fetch(url, {
         headers: {
           Accept: 'application/pdf',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...autorisation,
         },
       });
       if (!response.ok) {

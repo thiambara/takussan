@@ -919,6 +919,11 @@
       "backToLogin": "← Dellu ci dugg bi"
     },
     "verifyEmailLink": {
+      "confirmTitle": "Confirmez votre adresse",
+      "confirmBody": "Touchez le bouton ci-dessous pour vérifier votre adresse email.",
+      "confirmCta": "Confirmer mon adresse",
+      "confirming": "Confirmation…",
+      "confirmError": "L’adresse n’a pas pu être confirmée. Réessayez dans un instant.",
       "successTitle": "Email bi seetlu nañu ko",
       "successBody": "Sa email dëggal nañu ko.",
       "successCta": "Kontine",
@@ -3661,7 +3666,17 @@
       "lien": {
         "envoye": "Lien envoyé à {heure}",
         "ouvert": "ouvert à {heure}",
-        "fait": "fait à {heure}"
+        "fait": "fait à {heure}",
+        "titre": "Lien d'action",
+        "renvoyer": "Renvoyer le lien",
+        "refus": {
+          "not_participant": "Cette personne ne participe plus à ce fil.",
+          "unreachable": "Cette personne ne peut pas être jointe pour le moment.",
+          "opted_out": "Cette personne a coupé WhatsApp : elle ne peut pas être jointe ainsi.",
+          "link_not_resendable": "Ce lien n'est plus à renvoyer : il est arrivé, ou le geste n'est plus attendu.",
+          "link_uncertain": "Nous ne savons pas si le lien est parti. Attendez quelques minutes avant de le renvoyer.",
+          "inconnu": "Le lien n'a pas pu partir. Réessayez."
+        }
       },
       "fenetre": {
         "ouverte": "{nom} lit sur WhatsApp, fenêtre ouverte jusqu'à {jusqua}.",
@@ -3797,6 +3812,7 @@
         "paid": "Fey nañu ko",
         "remaining": "Li des",
         "rows": "Rëdd yi",
+        "depositRefunds": "hors cautions rendues {amount}",
         "cap": "(dig {limit})",
         "sources": {
           "booking": "Réservasioŋ",
@@ -5123,6 +5139,7 @@
         "videLocataireDetail": "Vos échéances apparaîtront ici dès qu’elle l’aura établi.",
         "marquerPenalite": "Marquer la pénalité réglée",
         "copierLien": "Copier le lien de paiement",
+        "lienOuvertLe": "Ouvert le {date}",
         "periode": "{type} · {mois}",
         "colPenalite": "Pénalité",
         "echeanceLe": "<l>Échéance : </l>{date}",
@@ -9019,6 +9036,7 @@
           "compteDuMois": "{count, plural, one {# paiement} other {# paiements}} en {mois}",
           "resume": "{mois} · {count, plural, one {# paiement} other {# paiements}} · <fort>{montant}</fort> encaissés",
           "resumeCautions": "dont cautions {montant}",
+          "resumeCautionsRendues": "hors cautions rendues {montant}",
           "toutesDates": "Toutes dates",
           "totaux": {
             "total": "Total",
@@ -9028,6 +9046,7 @@
             "echoue": "Échoué",
             "aReprendre": "{count, plural, =0 {rien à reprendre} one {# paiement à reprendre} other {# paiements à reprendre}}",
             "dontCautions": "dont cautions {montant} ({count})",
+            "cautionsRendues": "hors cautions rendues {montant} ({count})",
             "enAttente": "En attente",
             "virementsAnnonces": "{count, plural, one {# virement annoncé} other {# virements annoncés}}",
             "paiementsEnAttente": "{count, plural, =0 {aucun paiement en attente} one {# paiement en attente} other {# paiements en attente}}"
@@ -24524,6 +24543,8 @@
     "passwordLabel": "Baatu jàll",
     "submit": "Ubbi dokimaa bi",
     "wrongPassword": "Baatu jàll bi baaxul.",
+    "lockedTitle": "Trop d’essais",
+    "lockedDescription": "Trop de mots de passe incorrects ont été saisis pour ce document. Rouvrez ce lien à partir de {heure}.",
     "goneTitle": "Lien bii doxatul",
     "goneDescription": "Jamono ji jeex na, dañu ko neenal, walla yebal yi mu war a am jeex nañu. Laajal ki la ko yónnee benn lien bu bees.",
     "notFoundTitle": "Gisuñu lien bi",
@@ -26427,6 +26448,8 @@
         "compteTitre": "Tout au même endroit",
         "compteTexte": "Un compte Takussan garde vos rendez-vous et vos échanges avec les agences. Créez votre mot de passe en une minute.",
         "compteBouton": "Créer mon mot de passe",
+        "numeroTexte": "Un compte Takussan garde vos rendez-vous et vos échanges avec les agences. Connectez-vous avec votre numéro, sans mot de passe.",
+        "numeroBouton": "Me connecter avec mon numéro",
         "pied": "Ce lien a servi : il ne permet plus aucun geste. Pour tout le reste, répondez à l’agence dans votre conversation WhatsApp."
       },
       "mort": {

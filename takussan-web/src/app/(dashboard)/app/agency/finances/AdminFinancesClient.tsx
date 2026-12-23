@@ -81,7 +81,7 @@ export function AdminFinancesClient({ canViewFinances, canEmitFinances, rapproch
   const { can: peutExporter } = useCan('payments.export');
   // La même lecture que la liste (même clé React Query : aucune requête de plus) — son compte nomme
   // l'en-tête du registre.
-  const encaissements = usePaymentsHistory({ ...parametresDesEncaissements(recherche, courant), enabled: canViewFinances && (vue.sorte === 'registre' ? vue.onglet === 'encaissements' : !telephone) });
+  const encaissements = usePaymentsHistory({ ...parametresDesEncaissements(recherche, courant, agencyId), enabled: canViewFinances && (vue.sorte === 'registre' ? vue.onglet === 'encaissements' : !telephone) });
 
   if (!canViewFinances) {
     return (
@@ -99,7 +99,7 @@ export function AdminFinancesClient({ canViewFinances, canEmitFinances, rapproch
   // payeur, bien, bailleur, moyen, statut, recherche, bornes) : l'entité `payment_history`, servie par
   // la sélection même de la liste. Le lien porte les paramètres de l'écran au moment du clic, et son
   // nom accessible dit combien de lignes partent.
-  const lienExport = peutExporter ? lienDExportDuRegistre(parametresDesEncaissements(recherche, courant)) : null;
+  const lienExport = peutExporter ? lienDExportDuRegistre(parametresDesEncaissements(recherche, courant, agencyId)) : null;
   const bornesExport = bornesDesEncaissements(recherche, courant);
   const nomDuMois = (m: string) => f.date(dateDuMois(m), { month: 'long', timeZone: 'UTC' });
   const totalAffiche = encaissements.data?.meta.total;
@@ -107,6 +107,7 @@ export function AdminFinancesClient({ canViewFinances, canEmitFinances, rapproch
     totalAffiche !== undefined ? t('argent.actions.exporterAria', { count: totalAffiche }) : t('argent.actions.exporterAriaSansCompte');
 
   const ctx: ContexteDuPoint = {
+    agencyId,
     mois,
     periodeDansLUrl,
     synthese: donnees,

@@ -3,7 +3,7 @@
 import { useApiMutation } from '@/hooks/useApiQuery';
 import { codeMetierDe } from '@/lib/api';
 import { cheminApi } from '@/lib/chemin-api';
-import { conversationContextQueryKey } from '@/lib/queries/conversations-cles';
+import { conversationContextQueryKey, messagesInfiniteQueryKey, nouveauxMessagesQueryKey } from '@/lib/queries/conversations-cles';
 import type { ConversationContext, PontDuParticipant } from '@/types/message';
 
 /**
@@ -13,7 +13,7 @@ import type { ConversationContext, PontDuParticipant } from '@/types/message';
  * ce fichier est le SEUL endroit où un nom de canal s'écrit, pour lui donner un libellé connu ; toute autre valeur
  * rend le libellé générique (« par une autre messagerie »). Un canal neuf ne casse pas l'écran.
  *
- * Rien n'est déduit : `relays`, `pont`, `action_link` ne se rendent que si la réponse les porte (l'API les
+ * Rien n'est déduit : `relays`, `pont`, `action_links` ne se rendent que si la réponse les porte (l'API les
  * réserve au personnel de l'agence du fil, TCK-2981, TCK-2982).
  */
 export const CANAUX_CONNUS = ['app', 'whatsapp', 'sms'] as const;
@@ -116,5 +116,21 @@ export function useInvitationAuPont(conversationId: number) {
   return useApiMutation<unknown, CibleDInvitation>(
     { path: cheminApi`/api/conversations/${conversationId}/pont/invitations`, method: 'POST' },
     { invalidate: [conversationContextQueryKey(conversationId)] },
+  );
+}
+
+/** TCK-3175 — les refus à code de `POST …/pont/liens` ; un autre (`pont.link_not_sent`) rend `inconnu`. */
+const REFUS_DE_RENVOI = ['pont.not_participant', 'pont.unreachable', 'pont.opted_out', 'pont.link_not_resendable', 'pont.link_uncertain'] as const;
+
+export function cleDuRefusDeRenvoi(err: unknown): string {
+  const code = codeMetierDe(err);
+  return code !== undefined && (REFUS_DE_RENVOI as readonly string[]).includes(code) ? code.slice('pont.'.length) : 'inconnu';
+}
+
+/** TCK-3175 — « Renvoyer le lien » : le fil est relu dans tous les cas, c'est lui qui dit le statut réel. */
+export function useRenvoiDuLien(conversationId: number) {
+  return useApiMutation<unknown, { readonly message_id: number; readonly user_id: number }>(
+    { path: cheminApi`/api/conversations/${conversationId}/pont/liens`, method: 'POST' },
+    { invalidate: [messagesInfiniteQueryKey(conversationId), nouveauxMessagesQueryKey(conversationId)], relireSurErreur: true },
   );
 }

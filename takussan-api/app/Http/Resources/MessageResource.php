@@ -16,6 +16,7 @@ use App\Services\Messaging\EvenementsDuFil;
 use App\Services\Messaging\FaitsDesMessages;
 use App\Services\Messaging\NonLus;
 use App\Services\Messaging\ObjetsDesMessages;
+use App\Services\Pont\LiensDAction;
 use App\Services\Pont\RegistreDesCanaux;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -105,7 +106,7 @@ class MessageResource extends BaseResource
      */
     private ?array $liens = null;
 
-    /** @param  array<int, list<\DateTimeInterface|null>>|null  $liens */
+    /** @param  array<int, array<int, array<string, mixed>>>|null  $liens */
     public function avecLiens(?array $liens): static
     {
         $this->liens = $liens;
@@ -209,16 +210,20 @@ class MessageResource extends BaseResource
                 $this->transcriptions !== null && $this->resource->type === MessageType::Audio,
                 fn (): array => $this->transcriptions[(int) $this->resource->getKey()] ?? ['etat' => TranscriptionsDuFil::AUCUNE],
             ),
-            // TCK-2982 (ADR-0132 § 5) — le lien d'action que la carte ou l'événement a porté : envoyé, ouvert, utilisé.
-            // Au SEUL personnel actif de l'agence du fil ; absente pour tout autre lecteur.
-            'action_link' => $this->when(
+            // TCK-2982 (ADR-0132 § 5) — les liens d'action que la carte ou l'événement a portés, un par destinataire :
+            // statut réel du relais, ouvert, utilisé (TCK-3175). Au SEUL personnel actif de l'agence du fil ; absente
+            // pour tout autre lecteur, et pour un message sans lien.
+            'action_links' => $this->when(
                 $this->liens !== null && isset($this->liens[(int) $this->resource->getKey()]),
-                fn (): array => [
-                    'sent_at' => $this->iso($this->liens[(int) $this->resource->getKey()][0]),
-                    'opened_at' => $this->iso($this->liens[(int) $this->resource->getKey()][1]),
-                    'used_at' => $this->iso($this->liens[(int) $this->resource->getKey()][2]),
-                    'expires_at' => $this->iso($this->liens[(int) $this->resource->getKey()][3]),
-                ],
+                fn (): array => array_map(fn (array $lien): array => [
+                    'user_id' => $lien['user_id'],
+                    'status' => $lien['status'],
+                    'resendable' => $lien['resendable'],
+                    'sent_at' => $this->iso($lien['envoye_le']),
+                    'opened_at' => $this->iso($lien['opened_at']),
+                    'used_at' => $this->iso($lien['used_at']),
+                    'expires_at' => $this->iso($lien['expires_at']),
+                ], array_values($this->liens[(int) $this->resource->getKey()])),
             ),
             // TCK-2981 (ADR-0132 § 4) — par où le message est parti, destinataire par destinataire : au SEUL personnel
             // actif de l'agence du fil (page de messages) ; absente pour tout autre lecteur. Sans numéro.
@@ -258,11 +263,12 @@ class MessageResource extends BaseResource
     }
 
     /**
-     * TCK-2982 — la trace des liens d'action des cartes et événements de la page, en une requête ; `null` hors du
+     * TCK-2982 — la trace des liens d'action des cartes et événements de la page, par message puis par destinataire
+     * (TCK-3175), en une requête ; `null` hors du
      * personnel actif de l'agence du fil (le super-admin n'est pas du personnel : il ne la reçoit pas).
      *
      * @param  Collection<int, Message>  $messages
-     * @return array<int, list<\DateTimeInterface|null>>|null
+     * @return array<int, array<int, array<string, mixed>>>|null
      */
     private static function liensDeLaPage(Collection $messages, Request $request): ?array
     {
@@ -281,10 +287,19 @@ class MessageResource extends BaseResource
             ->leftJoin('message_relays', 'message_relays.id', '=', 'action_links.message_relay_id')
             ->whereIn('action_links.message_id', $porteurs->map(fn (Message $m) => (int) $m->getKey())->values()->all())
             ->orderBy('action_links.id')
-            ->get(['action_links.message_id', 'action_links.opened_at', 'action_links.used_at', 'action_links.expires_at', 'message_relays.sent_at as relais_envoye_le'])
+            ->get(['action_links.message_id', 'action_links.user_id', 'action_links.opened_at', 'action_links.used_at', 'action_links.revoked_at', 'action_links.expires_at', 'message_relays.sent_at as relais_envoye_le', 'message_relays.status as relais_statut'])
             ->each(function (ActionLink $lien) use (&$liens): void {
+                // Le dernier lien du destinataire ; un ancien resté vivant et utilisé l'emporte : le geste est fait.
+                if (isset($liens[(int) $lien->message_id][(int) $lien->user_id]['used_at'])) {
+                    return;
+                }
                 $envoye = $lien->getAttribute('relais_envoye_le');
-                $liens[(int) $lien->message_id] = [$envoye === null ? null : Carbon::parse($envoye), $lien->opened_at, $lien->used_at, $lien->expires_at];
+                $statut = $lien->getAttribute('relais_statut');
+                $liens[(int) $lien->message_id][(int) $lien->user_id] = $lien->only(['user_id', 'opened_at', 'used_at', 'expires_at']) + [
+                    'status' => $statut,
+                    'resendable' => LiensDAction::renvoyable($lien, $statut),
+                    'envoye_le' => $envoye === null ? null : Carbon::parse($envoye),
+                ];
             });
 
         return $liens;

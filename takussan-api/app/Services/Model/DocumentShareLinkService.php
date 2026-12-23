@@ -2,6 +2,7 @@
 
 namespace App\Services\Model;
 
+use App\Exceptions\ApiError;
 use App\Models\Document;
 use App\Models\DocumentShareLink;
 use App\Models\User;
@@ -57,12 +58,21 @@ class DocumentShareLinkService
             // VERIF-602 m1 — l'essai est compté AVANT d'être évalué, par l'incrément atomique du
             // cache, et c'est la valeur qu'il rend qui décide : des requêtes simultanées ne passent
             // plus toutes un contrôle lu avant le premier compte. Le bon mot de passe rend son essai.
+            // TCK-3182 (P264.03) — une ouverture sans mot de passe n'est pas un essai : elle lit le verrou, sans compter.
             $key = 'share-password:'.$link->getKey();
-            $attempt = RateLimiter::hit($key, self::PASSWORD_DECAY_SECONDS);
-            abort_code_if($attempt > self::PASSWORD_MAX_ATTEMPTS, 429, 'share_link.too_many_attempts');
-            if ($password === null || ! Hash::check($password, $link->password_hash)) {
-                abort_code(401, 'share_link.password_invalid');
+            $verrouille = $password === null
+                ? RateLimiter::tooManyAttempts($key, self::PASSWORD_MAX_ATTEMPTS)
+                : RateLimiter::hit($key, self::PASSWORD_DECAY_SECONDS) > self::PASSWORD_MAX_ATTEMPTS;
+            if ($verrouille) {
+                $attente = max(1, RateLimiter::availableIn($key));
+                throw (new ApiError(429, 'share_link.too_many_attempts', [], ['Retry-After' => (string) $attente]))
+                    ->with(['retry_after' => $attente]);
             }
+            abort_code_if(
+                $password === null || ! Hash::check($password, $link->password_hash),
+                401,
+                'share_link.password_invalid',
+            );
             RateLimiter::decrement($key, self::PASSWORD_DECAY_SECONDS);
         }
 

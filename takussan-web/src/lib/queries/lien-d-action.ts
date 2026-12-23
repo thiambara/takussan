@@ -81,10 +81,14 @@ export async function lireLienDAction(jeton: string): Promise<LienDAction> {
 /** Les paramètres du geste : `scheduled_at` pour accepter, `signature` et `code` pour signer. */
 export type ParametresDuGeste = { readonly scheduled_at?: string } | { readonly signature: string; readonly code: string } | Record<string, never>;
 
-/** La réponse du geste : `{state: 'done', object}` — sans `gesture`. */
+/** TCK-3177 — la voie de connexion que ce compte peut prendre : par mot de passe (il a une adresse), par numéro, ou aucune. */
+export type VoieDeConnexion = 'password' | 'phone';
+
+/** La réponse du geste : `{state: 'done', object, sign_in}` — sans `gesture`. */
 export interface GesteFait {
   readonly state: 'done';
   readonly object: ObjetDuLien | null;
+  readonly sign_in?: VoieDeConnexion | null;
 }
 
 export async function faireLeGeste(jeton: string, parametres: ParametresDuGeste): Promise<GesteFait> {
