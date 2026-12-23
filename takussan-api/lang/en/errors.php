@@ -443,6 +443,7 @@ return [
         'cannot_terminate' => 'Only active or pending-signature leases can be terminated.',
         'commission_forbidden' => 'Only agency staff allowed to open leases can set the commission and the negotiator.',
         'commission_locked' => 'The commission and the negotiator are set on a draft lease: once activated, its commission is already split.',
+        'currency_mismatch' => 'The lease must be in the agency\'s currency.',
         'guarantor_already_attached' => 'This guarantor is already attached to the lease.',
         // TCK-607 (n3) — ADR-0042, amendement du 2026-11-16.
         'guarantors_frozen' => 'The guarantors of a signed lease are frozen: only a renewed lease with no guarantor yet can receive one.',

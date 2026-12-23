@@ -222,7 +222,7 @@ describe('CreateLeaseForm — préremplissage depuis le bien (TCK-2643)', () => 
     expect(ROUTEUR.push).toHaveBeenCalledWith('/app/leases/1');
   });
 
-  it('rien ne se perd : conditions générales et particulières, fréquence et devise partent avec le POST ; le garant est annoncé', async () => {
+  it('rien ne se perd : conditions générales et particulières et fréquence partent avec le POST ; le garant est annoncé', async () => {
     const user = userEvent.setup();
     render(withIntl(<CreateLeaseForm propertyId={11} customerId={7} />));
     await waitFor(() => expect(espaces(valeur(/^Caution/))).toBe('1 340 000'));
@@ -240,8 +240,28 @@ describe('CreateLeaseForm — préremplissage depuis le bien (TCK-2643)', () => 
       terms: 'Usage d’habitation',
       special_conditions: 'Peinture à la charge du bailleur',
       payment_frequency: 'monthly',
-      currency: 'XOF',
     });
+  });
+
+  it('la devise est celle de l’agence : dite avec les montants, ni proposée ni envoyée (P268.03, TCK-3238)', async () => {
+    const francs = DEFAUTS.get(11)!;
+    DEFAUTS.set(11, { data: { ...(francs.data as object), currency: 'EUR' } });
+    try {
+      const user = userEvent.setup();
+      render(withIntl(<CreateLeaseForm propertyId={11} customerId={7} />));
+      await waitFor(() => expect(espaces(valeur(/^Caution/))).toMatch(/^1 340 000/));
+
+      expect(screen.queryByLabelText('Devise')).toBeNull();
+      expect(document.body).toHaveTextContent(/€/);
+      expect(document.body).not.toHaveTextContent(/670.000.F/);
+
+      await user.type(screen.getByLabelText('Début'), '2026-12-01');
+      await user.click(screen.getByRole('button', { name: 'Créer le brouillon' }));
+      await waitFor(() => expect(CREATION.mutateAsync).toHaveBeenCalledTimes(1));
+      expect(CREATION.mutateAsync.mock.calls[0]![0]).not.toHaveProperty('currency');
+    } finally {
+      DEFAUTS.set(11, francs);
+    }
   });
 
   it('la caution se règle au pas-à-pas : 3 mois = 2 010 000', async () => {

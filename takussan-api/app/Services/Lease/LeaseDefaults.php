@@ -69,10 +69,15 @@ final class LeaseDefaults
     public function for(Property $property, User $user): array
     {
         $agencyId = $property->agency_id !== null ? (int) $property->agency_id : null;
-        $currency = $property->currency instanceof Currency ? $property->currency->value : ($property->currency ?? 'XOF');
+        // TCK-3238 (P268.03) — la devise que la création écrira ; un prix affiché dans une autre ne s'y relit pas.
+        $devise = DeviseDuBail::attendue(LeaseService::agenceDuBail($property, $user), $property);
+        $currency = $devise->value;
+        $memeDevise = ($property->currency ?? $devise) === $devise;
+        $prix = $memeDevise && $property->price !== null ? (float) $property->price : null;
+        $chargesDuBien = $memeDevise && $property->monthly_charges !== null ? (float) $property->monthly_charges : null;
         $mensuel = CoutDEntree::sApplique($property->contract_type, $property->rent_period);
         $vente = $this->contractType($property) === ContractType::Sale;
-        $loyer = $mensuel && $property->price !== null ? (float) $property->price : null;
+        $loyer = $mensuel ? $prix : null;
         $caution = $property->deposit_months;
 
         $defaults = [
@@ -80,17 +85,17 @@ final class LeaseDefaults
             'type' => $this->leaseType($property)->value,
             'currency' => $currency,
             // Le prix tel que l'annonce le porte : l'écran le dit quand le loyer ne se préremplit pas.
-            'property_price' => $property->price === null ? null : [
-                'amount' => $this->amount((float) $property->price, $currency),
+            'property_price' => $prix === null ? null : [
+                'amount' => $this->amount($prix, $currency),
                 'period' => $property->rent_period?->value,
                 'contract_type' => $this->contractType($property)?->value,
             ],
             'monthly_rent' => $loyer === null ? null : $this->fromProperty($this->amount($loyer, $currency)),
-            'sale_price' => $vente && $property->price !== null
-                ? $this->fromProperty($this->amount((float) $property->price, $currency))
+            'sale_price' => $vente && $prix !== null
+                ? $this->fromProperty($this->amount($prix, $currency))
                 : null,
-            'monthly_charges' => $mensuel && $property->monthly_charges !== null
-                ? $this->fromProperty($this->amount((float) $property->monthly_charges, $currency))
+            'monthly_charges' => $mensuel && $chargesDuBien !== null
+                ? $this->fromProperty($this->amount($chargesDuBien, $currency))
                 : null,
             'deposit_months' => $mensuel && $caution !== null ? $this->fromProperty((int) $caution) : null,
             'deposit_amount' => $loyer !== null && $caution !== null

@@ -4,10 +4,12 @@ namespace App\Http\Requests;
 
 use App\Domain\Settings\EditablePlatformSettings;
 use App\Http\Requests\Api\StoreLeaseRequest;
+use App\Models\Enums\Currency;
 use App\Models\Lease;
 use App\Rules\PersonnelDeLAgence;
 use App\Services\Lease\EarlyTerminationService;
 use Illuminate\Contracts\Validation\Validator;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -34,6 +36,8 @@ class UpdateLeaseRequest extends BaseFormRequest
     public function rules(): array
     {
         return [
+            // TCK-3238 (P268.03) — jugée par `DeviseDuBail`, jamais réécrite.
+            'currency' => ['sometimes', 'nullable', Rule::enum(Currency::class)],
             'late_fee_percent' => ['sometimes', 'nullable', 'numeric', 'between:0,50'],
             'late_fee_grace_days' => ['sometimes', 'nullable', 'integer', 'between:0,30'],
             // VERIF-596 passe 2 (N1) — termes imprimés et figés avec le contrat : modifiables tant
