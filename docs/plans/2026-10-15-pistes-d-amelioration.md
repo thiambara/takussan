@@ -5292,7 +5292,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Quand les commissions ne se lisent pas, l'écran affirme « 0 F, rien n'est dû » à l'admin et « On vous doit 0 » à l'agent
 - Réf : P269.05
-- Statut : retenu · autonome
+- Statut : fait · TCK-3273
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/commissions/VueAdmin.tsx:145-170,274,326,402,541-542`, `takussan-web/src/components/commissions/VueAgent.tsx:49-56,215-231,259,349`, `takussan-web/src/components/commissions/Payer.tsx:105,147-155`
 - Constat :
@@ -5304,6 +5304,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : tests temporaires.
 - Piste : reprendre la forme de TCK-3138 (`PointDuMois`) : chaque bloc dit son erreur avec « Réessayer », et aucun montant ne s'affiche sans réponse. Garde : le même test, en 500, qui refuse « rien n'est dû » et « 0 CFA ».
 - Mesure (2026-12-23, 693b42b58, mesureur) : relu `VueAdmin.tsx`, `VueAgent.tsx` et `Payer.tsx` ; test Vitest temporaire (retiré, API simulée, charge 6 à 12 sur 8 cœurs), `/api/commissions*` en 500 → admin, bureau et téléphone : « 0 F », « rien n'est dû · payé en décembre : 0 F », « Aucune commission » ; agent, bureau et téléphone : « On vous doit 0 CFA », « Aucun bail », « Payé cette année 0 F », et « Aucun paiement reçu en 2026. » au bureau seulement ; « Solder » : « 0 commission due », « Aucune commission due. » Aucune alerte ni « Réessayer » dans les cinq rendus. Le constat tient, à cette précision près. Classement : A1, même défaut et même règle que P258.05 (TCK-3138 : chaque bloc dit son erreur, aucun montant sans réponse), textes communs existants ; rien n'est calculé ni écrit autrement, V1 n'est pas touché.
+- Mesure (2026-12-23, c6eec3293, implementeur) : reproduit par ablation : sur les écrans d'avant, 10 tests neufs rouges sur 10 (admin, agent et « Solder », bureau et téléphone) → chaque bloc dit son échec avec « Réessayer », aucun montant sans réponse ; 10 verts et 29 voisins.
 
 ### Une lecture en échec montre comme libres des nuits prises : calendrier du bien, décision d'une réservation, occupation
 - Réf : P269.06
