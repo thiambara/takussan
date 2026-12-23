@@ -3437,6 +3437,7 @@
       "indisponible": "Assistant indisponible",
       "proposeParLAssistant": "Proposé par l’assistant",
       "pourVousSeul": "Visible par vous seulement · rien n’est envoyé",
+      "lectureCoupee": "L’assistant n’a lu que les {n} derniers messages.",
       "utile": "Utile",
       "pasUtile": "Pas utile",
       "merci": "Merci pour votre avis",

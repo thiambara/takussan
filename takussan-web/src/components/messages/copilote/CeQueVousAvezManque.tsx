@@ -15,7 +15,7 @@ import {
   useEtatDuCopilote,
 } from '@/lib/queries/copilote';
 import { cn } from '@/lib/utils';
-import { AvisSurLaProposition, CadreDeLAssistant, MarqueDeLAssistant, PourVousSeulement } from './GrammaireDeLAssistant';
+import { AvisSurLaProposition, CadreDeLAssistant, LectureCoupee, MarqueDeLAssistant, PourVousSeulement } from './GrammaireDeLAssistant';
 import { EtatDeLAssistant, raisonDuSilence } from './EtatDeLAssistant';
 import type { FenetreDesNonLus } from './fenetreDesNonLus';
 
@@ -145,7 +145,8 @@ export function CeQueVousAvezManque({ conversationId, fenetre, heureDe, onAllerA
             );
           })}
         </ul>
-        <div className="mt-2.5">
+        <div className="mt-2.5 space-y-1">
+          <LectureCoupee messagesLus={proposition.coupeeA} />
           <PourVousSeulement />
         </div>
       </CadreDeLAssistant>

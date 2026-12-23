@@ -47,6 +47,7 @@ export type PropositionDeResume = {
   readonly points: readonly PointDuResume[];
   readonly depuis_message_id: number | null;
   readonly jusqu_a_message_id: number | null;
+  readonly coupeeA: number | null;
 };
 
 export type SourceDeLaReponse = {
@@ -59,6 +60,8 @@ export type PropositionDeReponse = {
   readonly question: string;
   readonly reponse: string;
   readonly sources: readonly SourceDeLaReponse[];
+  /** TCK-3161 — le nombre de messages lus quand de plus anciens ont été laissés de côté ; `null` : tout a été lu. */
+  readonly coupeeA: number | null;
 };
 
 export type EtatDeSorte<P> = {
@@ -111,6 +114,11 @@ function texte(v: unknown): string | null {
   return typeof v === 'string' ? v : null;
 }
 
+/** TCK-3161 — `plus_anciens_non_lus` et `messages_lus` ; une proposition d'avant ne les porte pas : rien à dire. */
+function lireLaCoupe(p: Record<string, unknown>): number | null {
+  return p.plus_anciens_non_lus === true ? entier(p.messages_lus) : null;
+}
+
 function lirePropositionDeResume(brut: unknown): PropositionDeResume | null {
   const p = objet(brut);
   if (!p || !Array.isArray(p.points)) return null;
@@ -120,7 +128,7 @@ function lirePropositionDeResume(brut: unknown): PropositionDeResume | null {
     const id = entier(o?.message_id);
     return o && t && id !== null ? [{ texte: t, message_id: id, attend_le_lecteur: o.attend_le_lecteur === true }] : [];
   });
-  return { points, depuis_message_id: entier(p.depuis_message_id), jusqu_a_message_id: entier(p.jusqu_a_message_id) };
+  return { points, depuis_message_id: entier(p.depuis_message_id), jusqu_a_message_id: entier(p.jusqu_a_message_id), coupeeA: lireLaCoupe(p) };
 }
 
 /** Les sources d'une réponse et les appuis d'un brouillon : même forme (`AppuisDuFil::garder`). */
@@ -138,7 +146,7 @@ function lirePropositionDeReponse(brut: unknown): PropositionDeReponse | null {
   const p = objet(brut);
   const reponse = texte(p?.reponse);
   if (!p || reponse === null) return null;
-  return { question: texte(p.question) ?? '', reponse, sources: lireLesSources(p.sources) };
+  return { question: texte(p.question) ?? '', reponse, sources: lireLesSources(p.sources), coupeeA: lireLaCoupe(p) };
 }
 
 /**

@@ -9,7 +9,7 @@ import { FeuilleDuBas } from '@/components/ui/feuille-du-bas';
 import { useAuth } from '@/context/AuthContext';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { LONGUEUR_MAX_DE_LA_QUESTION, useDeciderLaSuggestion, useEtatDuCopilote, usePoserUneQuestion } from '@/lib/queries/copilote';
-import { AvisSurLaProposition, CadreDeLAssistant, MarqueDeLAssistant, PourVousSeulement } from './GrammaireDeLAssistant';
+import { AvisSurLaProposition, CadreDeLAssistant, LectureCoupee, MarqueDeLAssistant, PourVousSeulement } from './GrammaireDeLAssistant';
 import { EtatDeLAssistant, raisonDuSilence } from './EtatDeLAssistant';
 
 interface DemanderAuFilProps {
@@ -156,7 +156,8 @@ export function DemanderAuFil({ conversationId, ouvert, onOuvertChange, onVersLe
                   </ul>
                 </>
               ) : null}
-              <div className="mt-2.5">
+              <div className="mt-2.5 space-y-1">
+                <LectureCoupee messagesLus={reponse.coupeeA} />
                 <PourVousSeulement />
               </div>
             </CadreDeLAssistant>
