@@ -6171,7 +6171,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### L'export du journal d'activité demandé par un administrateur est encore construit et servi après sa suspension ou son retrait
 - Réf : P275.02
-- Statut : validé — le droit d'exporter se rejuge pour le couple demandeur et agence au début du travail et au téléchargement : refus en 403, aucun fichier ni courriel si le départ précède le travail ; le lien porte l'agence dans sa signature ; l'archive préparée du coffre rejuge de même l'accès au dossier au téléchargement ; les liens signés avant la livraison sont refusés, à redemander ; tests : actif 200, suspendu et retiré refusés, pour l'export et pour l'archive ; spec : ADR-0099, amendée par la session
+- Statut : fait · TCK-3323
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Jobs/Audit/ExportActivityLogJob.php:45-86`, `takussan-api/app/Http/Controllers/Api/ActivityLogExportController.php:87-118`, `takussan-api/app/Http/Controllers/Api/DocumentVaultArchiveController.php:106-124`
 - Constat :
@@ -6187,6 +6187,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : rejuger la capacité d'export pour le couple (demandeur, agence) au début du travail et au téléchargement, 404 ou 403 sinon. Le lien de l'agence doit alors porter l'agence dans sa signature. Tests : actif → 200 ; suspendu, retiré → refus, aucun courriel si le départ précède le travail.
 - Mesure (2026-12-23, 92d7eb694, mesureur) : relu `ExportActivityLogJob`, `ActivityLogExportController::download` (signature et identité seules), `ActivityLogPolicy::export` et `DocumentVaultArchiveController::download` ; test temporaire (retiré ; requêtes HTTP, base de test, charge 4 à 5 sur 8 cœurs ; suspension et retrait faits par un second administrateur, témoin actif), travail appelé directement avant puis après le départ → suspendu comme retiré : nouvel export 403, lien d'avant 200 et lien construit après 200, tous deux avec la ligne témoin, deux courriels envoyés ; témoin actif 200 partout. Archive du coffre, sur une ligne fabriquée : 200 dans les trois cas. L'écarté se connecte par `actingAs`, son compte restant actif. Le constat tient. Classement : V2, la piste resserre l'autorisation d'un lien qui sert aujourd'hui, comme P263.07, dont la décision ne porte que sur l'export de rapport ; le sort de l'archive du coffre, faite de pièces que le membre pouvait lire, est à dire aussi.
 - Mesure (2026-12-23, d6eaf3248, humain) : validé par le porteur le 2026-12-23 (« 1: ok »), décision 75 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; statut précédent : « retenu · à valider — V2 : refuser au demandeur écarté un export que son lien sert aujourd'hui ».
+- Mesure (2026-12-23, 4e5ea3597, implementeur) : tests écrits avant correctif, demandeur suspendu puis retiré : le lien d'avant rend 200, le travail exécuté après le départ écrit un fichier et envoie le courriel, l'archive du coffre d'un bailleur bloqué ou retiré rend 200 (9 rouges) → après, 403 partout, ni fichier ni courriel, lien sans agence refusé ; actif, 200, y compris depuis l'espace d'une autre agence ; sept ablations, chacune rouge ; 14 classes voisines vertes.
 
 ### Une délégation dont l'auteur est suspendu ou parti s'affiche « Active » et s'annonce au bénéficiaire, alors qu'elle n'accorde plus rien
 - Réf : P275.03
