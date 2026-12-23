@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { TOUS_LES_GESTES_DU_BIEN } from '@/test/gestes-du-bien';
 import { withIntl } from '@/test/intl';
 import type { PropertyDetail, PropertyListItem } from '@/types/property';
 import { PropertyHeaderActions } from '../PropertyHeaderActions';
@@ -45,7 +46,7 @@ vi.mock('@/context/AuthContext', () => ({
   useAuth: () => ({ user: m.user, setUser: vi.fn(), refreshUser: vi.fn() }),
 }));
 
-const BIEN = { id: 47, title: 'Studio à Ouakam', slug: 'studio-ouakam', status: 'draft', visibility: 'private' } as const;
+const BIEN = { id: 47, title: 'Studio à Ouakam', slug: 'studio-ouakam', status: 'draft', visibility: 'private', abilities: TOUS_LES_GESTES_DU_BIEN } as const;
 
 /** L'en-tête de la fiche dit « Plus d'actions » ; la ligne de liste y ajoute le bien (TCK-1035). */
 const MENU_DU_BIEN = (nom: string) => nom === 'Plus d’actions' || nom === `Plus d’actions — ${BIEN.title}`;

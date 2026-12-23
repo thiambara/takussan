@@ -16,6 +16,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PropertyList } from '@/components/property-dashboard/PropertyList';
+import { TOUS_LES_GESTES_DU_BIEN } from '@/test/gestes-du-bien';
 import { withIntl } from '@/test/intl';
 import type { PaginatedResponse } from '@/types/api';
 import type { OccupationDuBien, PropertyListItem } from '@/types/property';
@@ -85,6 +86,7 @@ function bien(id: number, plus: Partial<PropertyListItem> = {}): PropertyListIte
     rent_period: 'monthly',
     status: 'published',
     visibility: 'public',
+    abilities: TOUS_LES_GESTES_DU_BIEN,
     views_count: 4,
     favorites_count: 1,
     location: { quarter: 'Mermoz', city: 'Dakar', region: null, country: 'SN', latitude: null, longitude: null },

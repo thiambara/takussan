@@ -177,7 +177,7 @@ export default async function Page({
             rent_late: asString(params.rent_late) === '1' ? '1' : undefined,
             tenant: asString(params.tenant),
           },
-          inclusions: ['occupancy', 'online'],
+          inclusions: ['occupancy', 'online', 'abilities'],
         }
       : {
           ...pagination,
@@ -190,7 +190,7 @@ export default async function Page({
           },
           // TCK-2678 — la carte d'un bien hors ligne dit son premier motif. TCK-2908 — et ses chiffres des
           // 30 derniers jours (`stats30d`, TCK-2905) : « 312 vues · 9 contacts · 3 visites (30 j) ».
-          inclusions: ['online', 'offlineReasons', 'stats30d'],
+          inclusions: ['online', 'offlineReasons', 'stats30d', 'abilities'],
         };
 
   const agence = estDeLAgence(user.roles);

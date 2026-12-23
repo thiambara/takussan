@@ -40,7 +40,7 @@ import {
 } from '@/lib/taches/taches';
 import { cn } from '@/lib/utils';
 import { ChoixDansUneListe } from './ChoixDansUneListe';
-import { FicheDeTache, PiedDeFicheDeTache, peutModifier } from './FicheDeTache';
+import { FicheDeTache, PiedDeFicheDeTache } from './FicheDeTache';
 import { LigneDeTache } from './LigneDeTache';
 import { EnvoiDeNouvelleTache, NouvelleTache, type EtatDEnvoi, type Rattachement } from './NouvelleTache';
 import { TableauDeTaches } from './TableauDeTaches';
@@ -172,7 +172,7 @@ export function PageDesTaches({ etatInitial, ouvrirNouvelle = false, equipeVisib
       tache={tache}
       maintenant={maintenant}
       dense={dense}
-      enCours={enCours === tache.id || !peutModifier(tache, moi)}
+      enCours={enCours === tache.id || tache.abilities?.update !== true}
       onCocher={basculerFaite}
       onOuvrir={ouvrir}
       onReporter={ouvrir}
@@ -183,8 +183,8 @@ export function PageDesTaches({ etatInitial, ouvrirNouvelle = false, equipeVisib
     <TableauDeTaches
       taches={taches}
       maintenant={maintenant}
-      bloquee={(tache) => enCours === tache.id || !peutModifier(tache, moi)}
-      modifiable={(tache) => peutModifier(tache, moi)}
+      bloquee={(tache) => enCours === tache.id || tache.abilities?.update !== true}
+      modifiable={(tache) => tache.abilities?.update === true}
       onCocher={basculerFaite}
       onOuvrir={ouvrir}
       onReporter={reporter}
@@ -390,7 +390,7 @@ export function PageDesTaches({ etatInitial, ouvrirNouvelle = false, equipeVisib
           }
         }}
         titre={t('fiche.titreFeuille')}
-        pied={ouverte ? <PiedDeFicheDeTache tache={ouverte} moi={moi} onModifiee={setOuverte} /> : null}
+        pied={ouverte ? <PiedDeFicheDeTache tache={ouverte} onModifiee={setOuverte} /> : null}
       >
         {ouverte ? (
           <FicheDeTache

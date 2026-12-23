@@ -216,6 +216,39 @@ class ListeEtFicheParityTest extends ApiTestCase
     }
 
     /**
+     * P257.06 (TCK-3125) — la liste imbriquée d'un bien (`GET /api/properties/{property}/inventories`)
+     * suit la même règle : qui lit le bien n'y trouve que les états des lieux dont la fiche s'ouvre.
+     * Le cas qui les sépare : un compte de deux agences, actif dans B, auteur d'un bien de A.
+     */
+    public function test_les_etats_des_lieux_listes_depuis_un_bien_suivent_la_fiche(): void
+    {
+        $double = $this->acteur('profil dans deux agences (actif : B)');
+        $biens = collect($this->biens())->reject(fn (Property $bien) => $bien->trashed());
+        $biens->push(Property::factory()->create(['agency_id' => $this->a->id, 'user_id' => $double->id]));
+
+        $refusees = 0;
+        foreach ($biens as $bien) {
+            $lignes = collect($this->auteurs())->map(fn (User $conducteur) => Inventory::factory()
+                ->create(['property_id' => $bien->id, 'conducted_by' => $conducteur->id]));
+
+            foreach ($this->acteurs as $nom => $acteur) {
+                if (! $this->ouvre($acteur, $bien)) {
+                    continue;
+                }
+                $ouvertes = $lignes->filter(fn (Inventory $ligne) => $this->ouvre($acteur, Inventory::query()->findOrFail($ligne->id)));
+                $refusees += $lignes->count() - $ouvertes->count();
+
+                $this->assertEqualsCanonicalizing(
+                    $ouvertes->pluck('id')->all(),
+                    $this->idsListes("/api/properties/{$bien->id}/inventories", $acteur),
+                    "bien #{$bien->id} / {$nom}",
+                );
+            }
+        }
+        $this->assertGreaterThan(0, $refusees, 'aucun lecteur du bien ne se voit refuser une fiche : le décor n\'éprouve rien');
+    }
+
+    /**
      * AC2 — sur un bien supprimé en douceur, l'agent parti n'ouvre plus l'état des lieux qu'il a
      * conduit ; le personnel actif de l'agence le voit en liste et en fiche.
      */

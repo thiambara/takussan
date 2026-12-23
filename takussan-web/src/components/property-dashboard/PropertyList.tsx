@@ -10,6 +10,7 @@ import { DataTable, type DataTableColumn } from '@/components/console/DataTable'
 import { useFloatingDockSlot } from '@/components/floating-dock';
 import { BarreDeSelectionDeLaCoque } from '@/components/layout/BarreDeSelectionDeLaCoque';
 import { REQUETE_DE_LA_BARRE } from '@/components/layout/plein-ecran';
+import { useCan } from '@/hooks/useCan';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { EmptyState } from '@/components/feedback';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -42,7 +43,6 @@ import {
   lieuDuBien,
 } from './GestionDuBien';
 import { PropertyRowActions } from './PropertyRowActions';
-import { useGestesDuBien } from './useGestesDuBien';
 
 /**
  * La liste des biens du tableau de bord, en deux présentations (TCK-2638) : `gestion` (carte compacte au
@@ -432,7 +432,8 @@ function BulkActionBar({
 }) {
   const t = useTranslations('propertyDashboard.list');
   // TCK-587 — dépublier est un geste `properties.publish`, en lot comme à l'unité.
-  const { canPublish } = useGestesDuBien();
+  // Le lot se juge sur la capacité du profil actif (`bulkPublish`), l'API jugeant ensuite bien par bien.
+  const { can: canPublish } = useCan('properties.publish');
   // TCK-644 — un créneau du FloatingDock, AU-DESSUS du lanceur de messagerie (priorité 0) : posée
   // en `bottom-3` au même coin que lui, la barre passait dessous et sa croix devenait inatteignable.
   // La hauteur déclarée ne sert qu'aux créneaux posés au-dessus d'elle (aucun aujourd'hui).

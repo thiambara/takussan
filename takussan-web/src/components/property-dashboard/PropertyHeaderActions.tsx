@@ -25,8 +25,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { BoostButton } from '@/components/boost/BoostButton';
 import { PROPERTY_ENUM_NAMESPACES } from '@/components/property-form/options';
-import { propertyStatusValues } from '@/lib/schemas/property';
-import { STATUTS_DE_PUBLICATION, useGestesDuBien } from './useGestesDuBien';
+import { gestesDuBien } from '@/lib/biens/gestes-du-bien';
 import { useGestesRapides } from './useGestesRapides';
 import type { PropertyDetail } from '@/types/property';
 
@@ -44,7 +43,8 @@ export function PropertyHeaderActions({ property, ouvrirBoost = false, ajouterUn
   const t = useTranslations('propertyDashboard.actions');
   const tStatus = useTranslations(PROPERTY_ENUM_NAMESPACES.status);
   const router = useRouter();
-  const { canPublish, canDelete } = useGestesDuBien();
+  // P257.03 (ADR-0139) — les gestes que l'API accorde sur CE bien, jamais déduits du rôle.
+  const offerts = gestesDuBien(property);
   // Réserve de verif-patrimoine (2026-11-12) — échecs rattrapés et dits par un toast, Archiver et
   // Dépublier confirmés : la règle vit dans `useGestesRapides`, commune à la ligne de liste.
   const gestes = useGestesRapides(property, {
@@ -62,14 +62,10 @@ export function PropertyHeaderActions({ property, ouvrirBoost = false, ajouterUn
     property.slug &&
     property.status &&
     PUBLIC_VIEWABLE_STATUSES.has(property.status);
-  const isPublic = property.visibility === 'public';
-  const statusActions = propertyStatusValues.filter(
-    (status) =>
-      status !== property.status &&
-      status !== 'draft' &&
-      status !== 'archived' &&
-      (canPublish || !STATUTS_DE_PUBLICATION.has(status)),
-  );
+  // Une section sans entrée n'a ni titre ni séparateur ; un menu sans entrée n'a pas de bouton.
+  const aDesActions = offerts.publier || offerts.depublier || offerts.dupliquer;
+  const aDesStatuts = offerts.statuts.length > 0;
+  const aUneFin = offerts.archiver || offerts.supprimer;
 
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
@@ -99,73 +95,78 @@ export function PropertyHeaderActions({ property, ouvrirBoost = false, ajouterUn
         {ajouterUnDocument ? (
           <AddDocumentButton documentableType="property" documentableId={property.id} displayLabel={property.title} />
         ) : null}
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                // TCK-2639 — le « ⋯ » de la maquette `app-biens` a-2 : bordé, sur la carte.
-                variant="outline"
-                size="icon"
-                aria-label={t('more')}
-                disabled={pending}
-              >
-                {pending ? (
-                  <Loader2 className="animate-spin" aria-hidden="true" />
-                ) : (
-                  <MoreHorizontal className="size-icone stroke-2 text-muted-foreground" aria-hidden="true" />
-                )}
-              </Button>
-            }
-          />
-          {/* `onClick`, jamais `onSelect` : `Menu.Item` de base-ui n'a pas de `onSelect` (c'est un
-              vocabulaire Radix). La prop tombait sur l'événement DOM `select` — celui d'une
-              sélection de texte — et les six actions de ce menu ne faisaient RIEN, mesuré au
-              navigateur le 2026-09-16 (le même clic sur le menu de ligne ouvrait bien le dialogue). */}
-          <DropdownMenuContent align="end">
-            <DropdownMenuLabel>{t('quickActions')}</DropdownMenuLabel>
-            {!canPublish ? null : isPublic ? (
-              <DropdownMenuItem onClick={() => gestes.demanderConfirmation('unpublish')} disabled={pending}>
-                {t('unpublish')}
-              </DropdownMenuItem>
-            ) : (
-              <DropdownMenuItem onClick={gestes.publier} disabled={pending}>
-                {t('publish')}
-              </DropdownMenuItem>
-            )}
-            <DropdownMenuItem onClick={gestes.dupliquer} disabled={pending}>
-              <Copy className="size-4" aria-hidden="true" />
-              {t('duplicate')}
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuLabel>{t('statusHeading')}</DropdownMenuLabel>
-            {statusActions.map((status) => (
-              <DropdownMenuItem
-                key={status}
-                disabled={pending}
-                onClick={() => gestes.changerStatut(status)}
-              >
-                {tStatus(status)}
-              </DropdownMenuItem>
-            ))}
-            <DropdownMenuSeparator />
-            {property.status !== 'archived' ? (
-              <DropdownMenuItem onClick={() => gestes.demanderConfirmation('archive')} disabled={pending}>
-                <Archive className="size-4" aria-hidden="true" />
-                {t('archive')}
-              </DropdownMenuItem>
-            ) : null}
-            {canDelete ? (
-              <DropdownMenuItem
-                onClick={gestes.demanderSuppression}
-                disabled={pending}
-                className="text-destructive focus:text-destructive"
-              >
-                <Trash2 className="size-4" aria-hidden="true" />
-                {t('delete')}
-              </DropdownMenuItem>
-            ) : null}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        {aDesActions || aDesStatuts || aUneFin ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  // TCK-2639 — le « ⋯ » de la maquette `app-biens` a-2 : bordé, sur la carte.
+                  variant="outline"
+                  size="icon"
+                  aria-label={t('more')}
+                  disabled={pending}
+                >
+                  {pending ? (
+                    <Loader2 className="animate-spin" aria-hidden="true" />
+                  ) : (
+                    <MoreHorizontal className="size-icone stroke-2 text-muted-foreground" aria-hidden="true" />
+                  )}
+                </Button>
+              }
+            />
+            {/* `onClick`, jamais `onSelect` : `Menu.Item` de base-ui n'a pas de `onSelect` (c'est un
+                vocabulaire Radix). La prop tombait sur l'événement DOM `select` — celui d'une
+                sélection de texte — et les six actions de ce menu ne faisaient RIEN, mesuré au
+                navigateur le 2026-09-16 (le même clic sur le menu de ligne ouvrait bien le dialogue). */}
+            <DropdownMenuContent align="end">
+              {aDesActions ? <DropdownMenuLabel>{t('quickActions')}</DropdownMenuLabel> : null}
+              {offerts.depublier ? (
+                <DropdownMenuItem onClick={() => gestes.demanderConfirmation('unpublish')} disabled={pending}>
+                  {t('unpublish')}
+                </DropdownMenuItem>
+              ) : null}
+              {offerts.publier ? (
+                <DropdownMenuItem onClick={gestes.publier} disabled={pending}>
+                  {t('publish')}
+                </DropdownMenuItem>
+              ) : null}
+              {offerts.dupliquer ? (
+                <DropdownMenuItem onClick={gestes.dupliquer} disabled={pending}>
+                  <Copy className="size-4" aria-hidden="true" />
+                  {t('duplicate')}
+                </DropdownMenuItem>
+              ) : null}
+              {aDesStatuts && aDesActions ? <DropdownMenuSeparator /> : null}
+              {aDesStatuts ? <DropdownMenuLabel>{t('statusHeading')}</DropdownMenuLabel> : null}
+              {offerts.statuts.map((status) => (
+                <DropdownMenuItem
+                  key={status}
+                  disabled={pending}
+                  onClick={() => gestes.changerStatut(status)}
+                >
+                  {tStatus(status)}
+                </DropdownMenuItem>
+              ))}
+              {aUneFin && (aDesActions || aDesStatuts) ? <DropdownMenuSeparator /> : null}
+              {offerts.archiver ? (
+                <DropdownMenuItem onClick={() => gestes.demanderConfirmation('archive')} disabled={pending}>
+                  <Archive className="size-4" aria-hidden="true" />
+                  {t('archive')}
+                </DropdownMenuItem>
+              ) : null}
+              {offerts.supprimer ? (
+                <DropdownMenuItem
+                  onClick={gestes.demanderSuppression}
+                  disabled={pending}
+                  className="text-destructive focus:text-destructive"
+                >
+                  <Trash2 className="size-4" aria-hidden="true" />
+                  {t('delete')}
+                </DropdownMenuItem>
+              ) : null}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : null}
       </div>
       {gestes.dialogues}
     </div>

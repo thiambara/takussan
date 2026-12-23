@@ -23,7 +23,6 @@ import { cn } from '@/lib/utils';
 import type { PropertyListItem } from '@/types/property';
 
 import { PropertyRowActions } from './PropertyRowActions';
-import { useGestesDuBien } from './useGestesDuBien';
 
 /**
  * TCK-2638 — la ligne du mode Gestion : qui occupe le bien, le loyer AVEC sa période, l'état du mois.
@@ -232,7 +231,6 @@ export function PublierLAnnonce({ property, className }: { readonly property: Pr
   const t = useTranslations('propertyDashboard.gestion');
   const tActions = useTranslations('propertyDashboard.actions');
   const router = useRouter();
-  const { canPublish } = useGestesDuBien();
   const [retour, setRetour] = useState<{ readonly ok: boolean; readonly texte: string } | null>(null);
   const publication = usePublicationAvecCoordonnees(property.id, {
     onPublie: (statut) => {
@@ -246,7 +244,8 @@ export function PublierLAnnonce({ property, className }: { readonly property: Pr
   // sinon deux actions serveur partent sur le même bien. Le sens inverse l'est déjà : la publication
   // se marque dans le registre (`usePublicationAvecCoordonnees` → `pendantLeGeste`).
   const gesteEnVol = useGesteEnVol(property.id);
-  if (!canPublish || !publicationProposee(property)) return null;
+  // P257.03 (ADR-0139) — le geste est celui que l'API accorde sur ce bien.
+  if (property.abilities?.publish !== true || !publicationProposee(property)) return null;
   return (
     <span className={cn('relative z-10 mt-1.5 flex flex-wrap items-center gap-x-2', className)}>
       <button

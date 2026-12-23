@@ -3463,7 +3463,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Sur le bien d'un collègue, l'agent se voit offrir « Modifier », « Dupliquer » et les changements de statut, que l'API refuse tous
 - Réf : P257.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3129
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/property-dashboard/PropertyRowActions.tsx:70-76`, `takussan-web/src/components/property-dashboard/PropertyRowActions.tsx:143-166`, `takussan-web/src/components/property-dashboard/PropertyHeaderActions.tsx:66-72`, `takussan-web/src/components/property-dashboard/PropertyHeaderActions.tsx:135-152`, `takussan-web/src/components/property-dashboard/useGestesDuBien.ts`, `takussan-web/src/components/property-dashboard/PropertyDetailTabs.tsx`, `takussan-api/app/Http/Resources/PropertyResource.php:326-337`, `takussan-api/app/Policies/PropertyPolicy.php:144`
 - Constat :
@@ -3473,10 +3473,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture des conditions de rendu, puis requêtes HTTP de test ; le rendu lui-même n'a pas été joué.
 - Piste : étendre au bien le patron d'ADR-0139 : `abilities` (modifier, dupliquer, changer le statut, archiver, publier, dépublier, supprimer), policy et état compris, servies à la fiche et à la ligne de liste ; menus et sections les lisent. Tests : chaque aptitude égale au verdict du geste, et menu de l'agent sur le bien d'un collègue.
 - Mesure (2026-12-23, 4191d88f7, mesureur) : relu `PropertyRowActions.tsx`, `PropertyHeaderActions.tsx` (« Dupliquer », « Archiver » et les statuts hors publication rendus sans condition de droit), `PropertyDetailTabs.tsx` (sections « Modifier » et « Médias » sans condition) et `PropertyResource.php:326-337` ; test temporaire (retiré, base de test, charge 4 sur 8 cœurs), agent du rôle système, bien de l'admin de la même agence → bien listé et fiche 200, `abilities` réduites à `transfer_owner` et `request_visit`, `PATCH`, `duplicate` et `PUT …/status` (`rented`, `unavailable`, `archived`, `available`) 403, `PUT …/visibility` 200 ; rendu lu, non joué. Le constat tient. Classement : A1, ADR-0031 retire `properties.update_any` à l'agent et ADR-0139 écrit la forme (la fiche lit ses gestes dans `abilities`, policy et état compris ; une liste ne les sert que déclarées demandables) ; ne disparaissent que des gestes que l'API refuse toujours, et aucun droit ne change.
+- Mesure (2026-12-23, 92f329147, implementeur) : avant correctif, les aptitudes de la fiche se réduisaient à `transfer_owner` et `request_visit`, et `include=abilities` valait 400 → `GestesDuBienTest` compare chaque aptitude au verdict de la route du geste (admin, agent, bailleur ; huit biens ; fiche et liste ; nombre de requêtes fixe) ; menus, aperçu et sections de l'annonce testés côté front ; ablations rouges des deux côtés ; rendu non joué au navigateur.
 
 ### « Publier » est offert sur un bien loué ou vendu, alors que l'API refuse toujours
 - Réf : P257.04
-- Statut : retenu · autonome
+- Statut : fait · TCK-3131
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/property-dashboard/PropertyRowActions.tsx`, `takussan-web/src/components/property-dashboard/PropertyHeaderActions.tsx`, `takussan-web/src/components/property-dashboard/fiche/BarreDuBien.tsx:49-54`
 - Constat :
@@ -3486,10 +3487,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture de la condition, puis publication refusée en test ; le rendu n'a pas été joué.
 - Piste : `abilities.publish` = policy et état publiable (P257.03) ; la barre ne propose l'étape qu'à qui peut la finir.
 - Mesure (2026-12-23, 4191d88f7, mesureur) : relu les deux menus (« Publier » si `canPublish` et bien non public, statut non lu), `PropertyController::publish` (refus sur `sold` et `rented`), `BarreDuBien.tsx` (hors personnel, bien vacant hors ligne : « Publier l'annonce » ouvre l'aperçu) et `PropertyOverviewPanel.tsx` (aucun geste de publication) ; test temporaire (retiré, base de test, charge 4 sur 8 cœurs), agent sur son propre bien → `POST …/publish` 422 `property.cannot_publish` sur `rented` comme sur `sold`, et `PUT …/visibility` à `public` 422 de même ; `SystemRoleCapabilities.php:97` ne donne au bailleur que `properties.update_own` ; rendu lu, non joué. Le constat tient, cas voisin compris. Classement : A1, la règle est écrite dans l'API et dans ADR-0139 (policy et état), et le docblock de la barre dit déjà que « ce que l'appelant ne peut pas faire n'est pas rendu » ; à faire avec P257.03, qui sert la même aptitude.
+- Mesure (2026-12-23, 92f329147, implementeur) : avant correctif, la barre offrait « Publier l'annonce » au bailleur sans `publish` et « Modifier l'annonce » sans `update` ; les menus ne lisaient pas le statut → `abilities.publish` faux sur un bien loué ou vendu (`GestesDuBienTest`), menus et barre testés ; ablations rouges (état retiré de l'aptitude, ancienne barre) ; rendu non joué au navigateur.
 
 ### Le remplaçant d'un agent absent voit ses tâches, mais l'écran l'empêche de les cocher alors que l'API l'accepte
 - Réf : P257.05
-- Statut : retenu · autonome
+- Statut : fait · TCK-3127
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/taches/FicheDeTache.tsx:24-27`, `takussan-web/src/components/taches/PageDesTaches.tsx:186-187`, `takussan-api/app/Services/Lecture/TachesLisibles.php`, `takussan-api/app/Policies/TaskPolicy.php`
 - Constat :
@@ -3499,10 +3501,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture des deux règles, puis lecture et écriture HTTP par le remplaçant.
 - Piste : servir `abilities.update` et `abilities.delete` sur la tâche, et retirer `peutModifier` et `peutSupprimer` du front. Test : remplaçant en période, puis hors période.
 - Mesure (2026-12-23, 4191d88f7, mesureur) : relu `FicheDeTache.tsx:24-32` (assigné ou créateur), ses appels dans `PageDesTaches.tsx` et `PiedDeFicheDeTache`, `TaskPolicy::update` (`TachesLisibles::participe`, remplaçant compris) et ADR-0035 § 3 ; test temporaire (retiré, base de test, charge 4 sur 8 cœurs), absence déclarée par l'API → la tâche de l'absent est dans la liste du remplaçant, `assignee` reste l'absent, aucune clé `abilities` ; `PATCH {status: done}` rend 200 et la base porte `done` ; hors période 403 ; `DELETE` 403 en période ; rendu lu, non joué. Le constat tient. Classement : A1, ADR-0035 § 3 écrit que le remplaçant lit et met à jour (cocher), jamais ne supprime, et l'API l'applique déjà : seul l'écran s'en écarte.
+- Mesure (2026-12-23, 92f329147, implementeur) : avant correctif, la fiche de la tâche ne rendait aucune aptitude (`null`) et `include=abilities` valait 400 ; à l'écran, la case du remplaçant en période était désactivée → `AgentAbsenceTest` (en période, hors période, fiche, liste, réponse du geste, compte de requêtes fixe) et `PageDesTaches.test.tsx` verts ; ablations : `delete` à tout participant, verdict ligne par ligne, règle de l'écran remise, chacune rouge.
 
 ### Les états des lieux listés depuis un bien contournent la règle de lecture : on y voit une ligne dont la fiche est refusée
 - Réf : P257.06
-- Statut : retenu · autonome
+- Statut : fait · TCK-3125
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/InventoryController.php:56-67`, `takussan-api/app/Services/Lecture/InventairesLisibles.php`
 - Constat :
@@ -3512,6 +3515,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture du contrôleur, puis les trois routes lues par le même compte.
 - Piste : poser `InventairesLisibles::restreindre` sur la requête, ou retirer la route si rien ne l'appelle ; ajouter la route imbriquée au test `ListeEtFicheParityTest`.
 - Mesure (2026-12-23, 4191d88f7, mesureur) : relu `InventoryController::indexForProperty` (`where('property_id', …)` seul) face à `index`, qui passe par `InventairesLisibles::restreindre` ; test temporaire (retiré, base de test, charge 4 sur 8 cœurs), compte agent dans A et B, actif dans B, auteur d'un bien de A, état des lieux conduit par l'admin de A → route imbriquée 200 avec 1 ligne, `GET /api/inventories` 0 ligne, fiche 403 ; sur le même bien, l'agent et l'admin de A lisent la ligne et sa fiche (200), le bailleur d'un autre bien, l'agent de B et l'agent parti reçoivent 403 des deux côtés ; `grep` des routes `/inventories` au front : aucun appel à la route imbriquée. Le constat tient. Classement : A1, ADR-0138 (accepté) écrit que toute liste d'un modèle applique la règle de sa fiche, jugée sur l'agence du profil actif (§ 5) ; le correctif retenu est `restreindre` sur la requête, pas le retrait de la route, et il n'ôte que des lignes dont la fiche est déjà refusée.
+- Mesure (2026-12-23, 92f329147, implementeur) : route imbriquée ajoutée au test de parité avant le correctif, avec un bien de A saisi par le compte actif dans B : 8 lignes rendues, une seule fiche ouverte → avec `InventairesLisibles::restreindre`, la route rend exactement les lignes dont la fiche s'ouvre, pour chaque acteur et chaque bien. `ListeEtFicheParityTest` et `InventoryListTest` : 24 verts ; correctif retiré : rouge.
 
 ### Le client facturé ne peut pas payer sa facture en ligne, alors que l'agence se voit offrir ce geste
 - Réf : P257.07

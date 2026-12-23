@@ -85,6 +85,8 @@ export function PropertyOverviewPanel({ property, onJumpTo }: Props) {
   const localeBrute = useLocale();
   const locale = isLocale(localeBrute) ? localeBrute : DEFAULT_LOCALE;
   const checklist = buildChecklist(property);
+  // P257.03 (ADR-0139) — sans le droit de modifier, la liste se lit ; « Modifier » et « Compléter » n'y sont pas.
+  const modifiable = property.abilities?.update === true;
   // TCK-489 — le bailleur relit ici ce qu'il a annoncé. Rien pour une vente, rien pour une clé
   // absente ou nulle, et une date déjà passée se dit « immédiatement ».
   const disponibilite = disponibiliteDe(property);
@@ -148,15 +150,17 @@ export function PropertyOverviewPanel({ property, onJumpTo }: Props) {
               <h2 className="text-base font-semibold text-foreground">{t('address')}</h2>
               <p className="text-xs text-muted-foreground">{t('addressHint')}</p>
             </div>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => onJumpTo('edit')}
-            >
-              <Pencil aria-hidden="true" />
-              {t('edit')}
-            </Button>
+            {modifiable ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => onJumpTo('edit')}
+              >
+                <Pencil aria-hidden="true" />
+                {t('edit')}
+              </Button>
+            ) : null}
           </header>
           <p className="mt-4 flex items-start gap-2 text-sm text-foreground">
             <MapPin
@@ -206,7 +210,7 @@ export function PropertyOverviewPanel({ property, onJumpTo }: Props) {
                   )}
                   <span className="text-pretty">{t(item.labelKey)}</span>
                 </span>
-                {!item.done ? (
+                {!item.done && modifiable ? (
                   <Button
                     type="button"
                     variant="ghost"

@@ -16,6 +16,7 @@ import fr from '@/messages/fr.json';
 import wo from '@/messages/wo.json';
 import { withIntl, type LocaleDeTest } from '@/test/intl';
 import type { PropertyDetail, PropertyListItem } from '@/types/property';
+import { TOUS_LES_GESTES_DU_BIEN } from '@/test/gestes-du-bien';
 import { PropertyHeaderActions } from '../PropertyHeaderActions';
 import { PropertyRowActions } from '../PropertyRowActions';
 
@@ -47,7 +48,7 @@ const libelles = (locale: LocaleDeTest) => ({
   ...DICTIONNAIRES[locale].propertyDashboard.actions,
 });
 
-const BIEN = { id: 47, title: 'Studio à Ouakam', slug: 'studio-ouakam', status: 'available', visibility: 'public' } as const;
+const BIEN = { id: 47, title: 'Studio à Ouakam', slug: 'studio-ouakam', status: 'available', visibility: 'public', abilities: TOUS_LES_GESTES_DU_BIEN } as const;
 
 /**
  * Le texte EXACT que la modale doit dire, clé interpolée, écrit ici en clair et non relu du

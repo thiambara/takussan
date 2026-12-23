@@ -25,6 +25,7 @@ use App\Services\Media\PhotoConversionFormat;
 use App\Services\Media\WatermarkRequirement;
 use App\Services\Membership\TeamMemberSheet;
 use App\Services\Payments\RentMonthStatus;
+use App\Services\Property\GestesDuBien;
 use App\Services\Property\HeuresDuSejour;
 use App\Services\Property\Occupation;
 use App\Services\Property\PropertyOccupancy;
@@ -96,6 +97,14 @@ class Property extends AbstractModel implements HasMedia
      * @var array{views: int, contacts: int, visits: int}|null
      */
     private ?array $stats30d = null;
+
+    /**
+     * P257.03 (TCK-3129, ADR-0139) — les gestes du lecteur sur ce bien, posés par `PropertyController` sur la
+     * fiche et, sur `include=abilities`, pour toute la page ; `null` : la ressource n'en émet rien.
+     *
+     * @var array<string, bool>|null
+     */
+    private ?array $gestes = null;
 
     protected $fillable = [
         'user_id', 'agency_id', 'parent_id', 'reference_number',
@@ -259,6 +268,8 @@ class Property extends AbstractModel implements HasMedia
             // TCK-2905 (ADR-0117 § 4) — `stats_30d` (vues, contacts, visites sur 30 jours), amorcé pour la page
             // par `PropertyController::index` seul ; jamais un champ de `fields[properties]` (ADR-0021).
             AllowedInclude::custom('stats30d', new InclusionLueParLeControleur),
+            // P257.03 (TCK-3129, ADR-0139 § 5) — `abilities`, jugé pour la page par `PropertyController::index` seul.
+            AllowedInclude::custom('abilities', new InclusionLueParLeControleur),
             // TCK-3053 — `main_photo_url` du catalogue de la console (`GET /api/admin/properties`), la vignette de la
             // carte du téléphone : le contrôleur du catalogue charge les photos pour toute la page. Ailleurs, sans effet.
             AllowedInclude::custom('mainPhoto', new InclusionLueParLeControleur),
@@ -1023,6 +1034,22 @@ class Property extends AbstractModel implements HasMedia
     public function stats30d(): ?array
     {
         return $this->stats30d;
+    }
+
+    /**
+     * P257.03 — pose les gestes du lecteur ({@see GestesDuBien}).
+     *
+     * @param  array<string, bool>  $gestes
+     */
+    public function setGestes(array $gestes): void
+    {
+        $this->gestes = $gestes;
+    }
+
+    /** @return array<string, bool>|null */
+    public function gestes(): ?array
+    {
+        return $this->gestes;
     }
 
     /**

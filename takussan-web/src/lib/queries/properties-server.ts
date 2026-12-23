@@ -114,9 +114,9 @@ export interface DashboardPropertyFilters {
  * TCK-2638 — les blocs que les modes ajoutent à la ligne : l'occupation (`occupancy`, TCK-2637, mode
  * Gestion seulement : son calcul lit les baux de la page) et « En ligne » (`online` → `is_online`,
  * ADR-0097), que lisent les deux modes ; le motif d'un bien hors ligne (`offlineReasons`, TCK-2678), que
- * lit la carte du mode Annonces.
+ * lit la carte du mode Annonces ; les gestes du lecteur sur chaque bien (`abilities`, P257.03, ADR-0139).
  */
-export type InclusionDeGestion = 'occupancy' | 'online' | 'offlineReasons' | 'stats30d';
+export type InclusionDeGestion = 'occupancy' | 'online' | 'offlineReasons' | 'stats30d' | 'abilities';
 
 export interface FetchDashboardPropertiesParams {
   readonly page?: number;

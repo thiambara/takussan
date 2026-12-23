@@ -14,10 +14,8 @@ use App\Http\Requests\PropertyBulkVisibilityRequest;
 use App\Http\Requests\PropertyDuplicateRequest;
 use App\Http\Requests\UpdatePropertyRequest;
 use App\Http\Resources\PropertyResource;
-use App\Models\Enums\BookingStatus;
 use App\Models\Enums\PropertyStatus;
 use App\Models\Enums\PropertyVisibility;
-use App\Models\Enums\VisitStatus;
 use App\Models\Property;
 use App\Models\User;
 use App\Notifications\PropertyProposedNotification;
@@ -25,6 +23,7 @@ use App\Services\Billing\QuotaResolver;
 use App\Services\Maintenance\MaintenanceSummary;
 use App\Services\Membership\AdminsDeLAgence;
 use App\Services\Membership\MembershipCapabilityResolver;
+use App\Services\Property\GestesDuBien;
 use App\Services\Property\MotifsHorsLigne;
 use App\Services\Property\PrimaryPropertyContact;
 use App\Services\Property\PropertyBulkArchiveService;
@@ -218,6 +217,9 @@ class PropertyController extends Controller
             }
         }
 
+        // P257.03 (ADR-0139) — la fiche porte toujours les gestes de son lecteur, policy et état compris.
+        $property->setGestes(app(GestesDuBien::class)->pour($request->user(), $property));
+
         // TCK-2637 — `include=online` et `include=occupancy` se lisent à la main : la fiche ne passe
         // pas par `buildQuery()`. Ni l'un ni l'autre n'est servi sans être demandé.
         $includes = $this->requestedIncludes($request);
@@ -285,6 +287,12 @@ class PropertyController extends Controller
         if (in_array('stats30d', $includes, true)) {
             $stats = app(PropertyStats30d::class)->for($biens->map(fn (Property $p) => (int) $p->getKey())->values()->all());
             $biens->each(fn (Property $p) => $p->setStats30d($stats[(int) $p->getKey()]));
+        }
+
+        // P257.03 (ADR-0139 § 5) — les gestes du lecteur sur chaque ligne, jugés pour la page.
+        if (in_array('abilities', $includes, true)) {
+            $gestes = app(GestesDuBien::class)->pourLaPage($request->user(), $biens->map(fn (Property $p) => (int) $p->getKey())->values()->all());
+            $biens->each(fn (Property $p) => $p->setGestes($gestes[(int) $p->getKey()]));
         }
     }
 
@@ -396,23 +404,10 @@ class PropertyController extends Controller
     {
         $this->authorize('delete', $property);
 
-        // P130.04 (TCK-1708) — même forme que le client et le garant sous bail ouvert : un bien qui
-        // porte une réservation confirmée ou une visite à venir ne se supprime pas. Supprimé, il
-        // laissait la réservation `confirmed` et la visite `scheduled` sur un bien que plus
-        // personne ne voyait, sans que le client ni le visiteur en soient prévenus.
-        abort_code_if(
-            $property->bookings()->where('status', BookingStatus::Confirmed->value)->exists(),
-            422,
-            'property.has_confirmed_booking',
-        );
-        abort_code_if(
-            $property->visits()
-                ->whereIn('status', [VisitStatus::Scheduled->value, VisitStatus::Confirmed->value])
-                ->where('scheduled_at', '>=', now())
-                ->exists(),
-            422,
-            'property.has_upcoming_visit',
-        );
+        // P130.04 (TCK-1708) — même forme que le client et le garant sous bail ouvert ; la règle est celle
+        // qu'`abilities.delete` lit (P257.03).
+        $refus = GestesDuBien::refusDeLaSuppression($property);
+        abort_code_if($refus !== null, 422, (string) $refus);
 
         $property->delete();
 
@@ -422,11 +417,8 @@ class PropertyController extends Controller
     public function publish(Request $request, Property $property): JsonResponse
     {
         $this->authorize('publish', $property);
-        abort_code_if(
-            in_array($property->status, [PropertyStatus::Sold, PropertyStatus::Rented], true),
-            422,
-            'property.cannot_publish'
-        );
+        $refus = GestesDuBien::refusDeLaPublication($property);
+        abort_code_if($refus !== null, 422, (string) $refus);
         // TCK-627 — publier une annonce qui n'occupait pas encore le quota (un brouillon) l'y fait
         // entrer : la borne se juge ici aussi. Elle n'était jugée qu'à la création, et un
         // brouillon créé sous la limite se publiait au-delà.
