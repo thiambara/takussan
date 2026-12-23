@@ -5719,7 +5719,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Renvoyer un bail en signature efface l'ancien contrat du disque avant que le nouveau soit validé en base
 - Réf : P272.06
-- Statut : retenu · autonome
+- Statut : fait · TCK-3268
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Lease/LeaseSignatureService.php:77-102` (`request()`)
 - Constat :
@@ -5734,6 +5734,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis requêtes HTTP de test.
 - Piste : ranger le fichier après l'écriture du bail et la clôture des candidatures. Test : une erreur à la clôture → l'ancien contrat se lit encore.
 - Mesure (2026-12-23, 1241dae97, mesureur) : relu `LeaseSignatureService::request` (fichier rangé avant `save()` et la clôture des candidatures), `signOnPaper` et `freezeRenewal` (fichier en dernier, « M-F »), `MediaObserver::deleted` ; test temporaire (retiré ; requêtes HTTP, base de test, rendu PDF simulé, charge 5 sur 8 cœurs), erreur provoquée à l'écriture du bail au second envoi → 500, bail `pending_signature`, ligne de l'ancien contrat revenue et fichier absent ; `contract/pdf` et demande de code du locataire 409 `lease_signature.contract_missing` ; troisième envoi 200, contrat lisible. L'interblocage reste déduit. Le constat tient. Correctif attendu : ranger le fichier en dernier dans la transaction, après `save()` et `cloreLesCandidaturesDuBien()`. Classement : A1, ADR-0042 § 1 veut un contrat figé et conservé, et la règle du fichier en dernier est déjà écrite et suivie par les deux autres chemins ; seul l'ordre change, ni les signataires ni le code.
+- Mesure (2026-12-23, 4dcdfac83, implementeur) : erreur provoquée à la clôture d'une candidature au second envoi → 500 et ancien contrat absent du disque avant correctif → fichier rangé en dernier dans la transaction ; `LeaseSignatureTest` : ancien contrat lisible, code de signature envoyé, envoi suivant 200 ; ablation rouge.
 
 ### Photos d'un bien : une panne du disque est annoncée comme une image illisible, et n'est signalée nulle part
 - Réf : P272.07
