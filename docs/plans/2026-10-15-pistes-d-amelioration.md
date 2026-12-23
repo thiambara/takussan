@@ -8355,7 +8355,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Invitée dans deux fils, la personne accepte une fois : les messages en attente de l'autre fil ne partent jamais
 - Réf : P253.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3101
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Pont/AccordDuPont.php:71-84,129-143`, `takussan-api/app/Services/Pont/InvitationsDuPont.php:65-76`
 - Constat :
@@ -8367,6 +8367,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lu, puis mesuré.
 - Piste : à l'accord, marquer acceptées les autres invitations en attente du même compte et du même numéro ; vider aussi l'attente dans la branche « joint d'emblée ». Test : les deux chemins, avec un message en attente dans chaque fil.
 - Mesure (2026-12-23, a3731bba4, mesureur) : relu `AccordDuPont::lire` et `viderLAttente`, et la branche « joint d'emblée » d'`InvitationsDuPont::joindre`, inchangés ; test temporaire (retiré, charge 2,72 / 4,77 / 6,51 sur 8 cœurs) sur `SceneDuPont` et `FauxCanal` : invitée dans A et B, un message en attente dans B, accord dans A → A `joint`, B `en_attente`, relais `repris` puis `en_attente_accord`, rien n'est parti ; « Joindre » de nouveau dans B → 201, B `joint`, le message n'est toujours pas parti ; dans une autre sonde, le bouton de la seconde invitation le fait partir (ce point était déduit) → le constat tient. Classement : A1, ADR-0132 § 3 écrit que l'accord vaut pour le numéro et non pour un fil, et que les messages en attente partent à l'accord ; le correctif attendu marque acceptées les autres invitations en attente du même compte, du même numéro et du même canal, avec l'avis et les liens que la branche « joint d'emblée » émet déjà, et vide l'attente dans cette branche.
+- Mesure (2026-12-23, e7c7be552, implementeur) : rejoué avant correctif par `RelaisSortantTest` (accord dans A avec un message en attente dans B ; « Joindre » d'emblée dans B ; bouton de la première invitation après une réinvitation dans le même fil) → 3 rouges, personne `en_attente` et messages non partis ; `AccordDuPont::lire` accepte aussi les invitations sans réponse du même compte, du même numéro et du même canal, avec l'avis et les liens de chaque fil, et la branche « joint d'emblée » d'`InvitationsDuPont` vide l'attente → 22 tests verts ; ablations : filtre du canal retiré → rouge, filtres du compte et du numéro retirés → rouge.
 
 ### Le pont écrit au numéro principal du compte, pas à celui qui a accepté ou qui a écrit, et le STOP de ce dernier ne l'arrête pas
 - Réf : P253.04
