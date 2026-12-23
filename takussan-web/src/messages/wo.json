@@ -28326,6 +28326,7 @@
         "owner": "Amul ajaa buy dox bu ñu boole ak kër gii : boroom kër gi moo tontu.",
         "designated_unavailable": "Ajaa bi ajaas bi tànn doxatul : {repli, select, agent {ajaa bi ñu njëkk a boole ak kër gi moo koy wuutu} other {boroom kër gi moo koy wuutu}}, ba mu dellusi dox walla ñu tànn beneen ajaa."
       },
+      "sansNumero": "Aucun numéro ne s'affiche sur l'annonce : le numéro de ce contact n'est pas vérifié.",
       "badge": {
         "designated": "Ajaa bu njëkk",
         "default": "Moo tontu ci boppam",

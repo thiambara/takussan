@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Services\Messaging\PropertyConversationResolver;
 use App\Services\Property\PrimaryAgentDesignator;
 use App\Services\Property\PrimaryPropertyContact;
+use App\Services\Property\PropertyContactNumbers;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -152,11 +153,14 @@ class PropertyCollaboratorController extends Controller
      * l'endpoint, `update` du bien. Un agent qui lit la liste sans tenir `update` ne voit pas un
      * geste que le serveur lui refuserait.
      *
-     * @return array{data: mixed, primary_contact: array{user_id: int|null, collaborator_id: int|null, designated_collaborator_id: int|null, source: string|null}, can_designate: bool}
+     * `has_phone` dit si l'annonce sert un numéro (TCK-3308, P278.07) : la règle de la fiche publique,
+     * contacts sur place compris. Le booléen seul, jamais le numéro.
+     *
+     * @return array{data: mixed, primary_contact: array{user_id: int|null, collaborator_id: int|null, designated_collaborator_id: int|null, source: string|null, has_phone: bool}, can_designate: bool}
      */
     private function collaboratorsPayload(Property $property, ?User $viewer): array
     {
-        $property->load(PrimaryPropertyContact::eagerLoads());
+        $property->load([...PrimaryPropertyContact::eagerLoads(), 'contacts']);
 
         $principal = PrimaryPropertyContact::collaborateurPrincipal($property);
         $contact = PrimaryPropertyContact::for($property);
@@ -182,6 +186,7 @@ class PropertyCollaboratorController extends Controller
                     $contact !== null => 'owner',
                     default => null,
                 },
+                'has_phone' => PropertyContactNumbers::hasPhone($property, $contact),
             ],
             'can_designate' => $viewer?->can('update', $property) === true,
         ];

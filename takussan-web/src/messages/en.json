@@ -1456,7 +1456,7 @@
     },
     "contacts": {
       "title": "On-site contacts",
-      "hint": "Up to three numbers (caretaker, neighbour…). They are only revealed with “Call”.",
+      "hint": "Up to three numbers (caretaker, neighbour…). They are only revealed with “Call” or “WhatsApp”.",
       "labelLabel": "Who?",
       "phoneLabel": "Number",
       "whatsapp": "WhatsApp",
@@ -23074,7 +23074,7 @@
     "whatsapp": {
       "error": "Could not retrieve the contact details. Please try again.",
       "cta": "Contact on WhatsApp",
-      "aria": "Contact the owner of {title} on WhatsApp",
+      "aria": "Contact on WhatsApp about {title}",
       "connecting": "Connecting…"
     }
   },
@@ -28326,6 +28326,7 @@
         "owner": "No active agent is associated with this property: the owner responds.",
         "designated_unavailable": "The agent chosen by the agency is no longer active: {repli, select, agent {the agent first associated with the property responds instead} other {the owner responds instead}}, until they are active again or another agent is designated."
       },
+      "sansNumero": "No number is shown on the listing: this contact's number is not verified.",
       "badge": {
         "designated": "Primary agent",
         "default": "Responds by default",

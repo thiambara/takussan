@@ -14,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /**
  * TCK-2635 — « Fiche publique » de l'agent : ses langues et ses quartiers (TCK-2518, TCK-2524).
  * TCK-2862 — la jauge de complétude et l'aperçu de la carte publique : le compte (nom, photo,
- * présentation, téléphone vérifié) et, si la fiche est listée, ses faits publics (note, délai, biens).
+ * présentation, téléphone vérifié, sur WhatsApp ou non) et, si la fiche est listée, ses faits publics (note, délai, biens).
  * Jamais le courriel : la carte publique ne le montre pas.
  */
 export default async function ProfilePublicProfilePage() {
@@ -28,6 +28,7 @@ export default async function ProfilePublicProfilePage() {
           photo: user.avatar_url,
           presentation: user.bio,
           telephoneVerifie: Boolean(user.phone && user.phone_verified_at),
+          surWhatsApp: user.phone_whatsapp === true,
         }}
         faitsPublics={faitsPublics}
       />
