@@ -132,7 +132,7 @@ final class GestesDuBien
 
             return [(int) $bien->getKey() => [
                 'update' => $droit['update'],
-                'duplicate' => $droit['duplicate'],
+                'duplicate' => $droit['duplicate'] && ! MandatedProperty::is($bien),
                 // Tout statut posable à la main ; `available` et `published` sont le geste suivant.
                 'change_status' => $droit['update'],
                 // {@see UpdateStatusPropertyRequest} : passer au catalogue, c'est modifier ET publier.

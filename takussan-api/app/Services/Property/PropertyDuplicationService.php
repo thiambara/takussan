@@ -8,6 +8,7 @@ use App\Models\Property;
 use App\Models\PropertyCollaborator;
 use App\Models\User;
 use App\Rules\CollaboratorEligibleForProperty;
+use App\Services\Radar\MandatedProperty;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -42,6 +43,8 @@ class PropertyDuplicationService
      */
     public function duplicate(Property $source, User $actor, array $options = []): Property
     {
+        abort_code_if(MandatedProperty::is($source), 422, MandatedProperty::NOT_DUPLICABLE);
+
         $copyMedia = (bool) ($options['copy_media'] ?? false);
         $copyCollaborators = (bool) ($options['copy_collaborators'] ?? false);
         $titleSuffix = $options['title_suffix'] ?? ' (copie)';

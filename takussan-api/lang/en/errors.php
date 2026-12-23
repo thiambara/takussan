@@ -724,6 +724,7 @@ return [
         'collaborator_not_found' => 'This collaborator is not part of this property.',
         'has_confirmed_booking' => 'This property has a confirmed booking: cancel it before deleting the property.',
         'has_upcoming_visit' => 'This property has an upcoming visit: cancel it before deleting the property.',
+        'mandate_not_duplicable' => 'This property is published under mandate: it cannot be duplicated.',
         'not_found' => 'Property not found.',
         'not_pending_moderation' => 'The property is not awaiting moderation.',
         'owner_designation_forbidden' => 'The landlord cannot be chosen here: only the staff of a standard agency saves a property in the name of one of its landlords.',

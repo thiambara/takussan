@@ -17,6 +17,9 @@ final class MandatedProperty
     /** Le STOP de l'annonceur est définitif : son bien sous mandat ne se remet pas en ligne (TCK-3233). */
     public const OPTED_OUT = 'property.advertiser_opted_out';
 
+    /** Sa copie échapperait au STOP et à la reprise, qui trouvent les biens par leur annonce (TCK-3235). */
+    public const NOT_DUPLICABLE = 'property.mandate_not_duplicable';
+
     public static function is(Property $property): bool
     {
         return ((array) $property->metadata)['radar_mandate'] ?? false;
