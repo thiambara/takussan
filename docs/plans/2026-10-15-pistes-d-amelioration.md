@@ -8340,7 +8340,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### L'effacement des numéros à 90 jours rejoint de force qui était revenu dans l'application
 - Réf : P253.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3099
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Console/Commands/EffacerLesNumerosDuPont.php:25-28`, `takussan-api/app/Services/Pont/JointsParLePont.php:76-79`
 - Constat :
@@ -8351,6 +8351,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lu, puis mesuré.
 - Piste : comparer à une date d'acceptation propre, que rien d'autre n'écrit ; à défaut, ne pas toucher `updated_at` dans la commande. Test : la commande ne change l'état de personne.
 - Mesure (2026-12-23, a3731bba4, mesureur) : relu `EffacerLesNumerosDuPont::handle` (`updated_at = now()` sur les relais effacés), `JointsParLePont::juger` (`created_at > updated_at`) et `routes/console.php:327`, inchangés ; test temporaire (retiré, charge 2,72 / 4,77 / 6,51 sur 8 cœurs) sur `SceneDuPont` et `FauxCanal` : accord, message depuis l'application le lendemain → plus joint, et toujours pas 95 jours plus tard ; `pont:effacer-numeros` passe → `joint`, et le message suivant de l'agent part au numéro → le constat tient. Classement : A1, ADR-0132 § 4 écrit que la personne cesse d'être jointe dès qu'elle écrit depuis l'application, et sa « Rétention » n'efface que le numéro ; le correctif attendu est l'option sans migration de la piste : la commande ne touche plus `updated_at` des relais. Une colonne de date d'acceptation serait un V4 et n'est pas ce qui est classé ici.
+- Mesure (2026-12-23, e7c7be552, implementeur) : rejoué avant correctif par `FenetreEtRetentionDuPontTest::test_l_effacement_des_numeros_ne_change_qui_est_joint_pour_personne` (accord, message depuis l'application, 96 jours, commande) → la personne passe de non jointe à `joint` ; la commande n'écrit plus que `phone` sur les relais, par `toBase()` → vert, et qui était joint le reste ; ablation (`toBase()` retiré, Eloquent écrit alors `updated_at` de lui-même) → rouge.
 
 ### Invitée dans deux fils, la personne accepte une fois : les messages en attente de l'autre fil ne partent jamais
 - Réf : P253.03
