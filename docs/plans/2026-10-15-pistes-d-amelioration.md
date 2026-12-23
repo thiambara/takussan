@@ -4462,7 +4462,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### L'effacement d'un compte laisse son numéro dans les relais du pont et les liens d'action, jusqu'à 90 jours
 - Réf : P263.06
-- Statut : validé — l'effacement d'un compte vide aussitôt son numéro dans `message_relays` et `action_links`, sans toucher `updated_at` des relais, et révoque ses liens d'action ; test : aucune ligne des deux tables ne porte le numéro, le relais d'un autre compte garde le sien (ADR-0132, amendement du 2026-12-23)
+- Statut : fait · TCK-3183
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Account/AccountDeletionService.php:465-483`, `takussan-api/app/Console/Commands/EffacerLesNumerosDuPont.php:25-45`
 - Constat :
@@ -4473,6 +4473,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : vider ces deux colonnes dans `anonymize()`, par `user_id`, sans toucher `updated_at` des relais (voir P253.02). Test : après effacement, aucune ligne des deux tables ne porte le numéro ; le relais d'un autre compte garde le sien.
 - Mesure (2026-12-23, 04e095102, mesureur) : relu `anonymize()` (aucune lecture de `message_relays` ni d'`action_links`) et `EffacerLesNumerosDuPont` ; test temporaire (retiré, base de test, charge 4 à 5 sur 8 cœurs), relais et lien au nom du bailleur, puis `anonymize()` → `users.phone` nul, le numéro et le `user_id` restent dans les deux tables, et le lien n'est pas révoqué ; `pont:effacer-numeros` les garde à J+89 et les a vidés à J+98. Pour un lien, le délai court depuis son expiration : le numéro peut donc rester 97 jours après l'émission, et non 90. Le constat tient. Classement : V3, effacer à l'effacement du compte change la conservation d'une donnée personnelle, qu'ADR-0132 fixe à 90 jours sans exception.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V3 : le numéro d'un compte effacé, gardé par les relais et les liens d'action ».
+- Mesure (2026-12-23, 0bee5ff06, implementeur) : rejoué avant correctif par `AccountDeletionExecuteTest` : après `executeDeletion`, quatre lignes des deux tables portent encore le numéro, et un SMS retenu pour la nuit peut encore partir → 2 rouges ; `anonymize()` vide les deux colonnes sans toucher `updated_at`, révoque les liens vivants, et un relais sans numéro ne part plus → 2 verts, avec toute la classe et `RelaisParSmsTest` ; ablations : quatre, un rouge chacune.
 
 ### Petites améliorations : trace du résumé et lien d'export
 - Réf : P263.07
