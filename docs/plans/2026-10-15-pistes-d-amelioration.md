@@ -3143,7 +3143,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Quand le serveur ferme la session d'impersonation, la bannière disparaît et l'opérateur reste devant les données de la cible
 - Réf : P254.02
-- Statut : validé — quand la session d'impersonation n'existe plus, quelle qu'en soit la cause, la bannière ramène à la fiche de la cible dans la console par un chargement complet, qui vide le cache ; tests : 404 à la relecture, témoin échu avant la minuterie
+- Statut : fait · TCK-3174
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/admin/super/ImpersonationBanner.tsx:32-49`, `takussan-web/src/hooks/useImpersonation.ts:27-46`, `takussan-web/src/app/api/impersonation/current/route.ts:31-34`
 - Constat :
@@ -3156,6 +3156,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : dans la bannière de `/app`, traiter le passage de « session ouverte » à « plus de session » comme une fin : retour à la fiche de la cible par un chargement complet, qui vide aussi le cache. Tests : 404 à la relecture, et témoin échu avant la minuterie.
 - Mesure (2026-12-23, 38edf825f, mesureur) : relu les trois fichiers cités, inchangés ; tests temporaires (retirés, charge 10 à 14 sur 8 cœurs) : après `POST …/revoke-sessions` sur la cible, `GET /api/impersonation/current` → 401 ; bannière montée avec `createQueryClient()`, session de 10 minutes : 404 à la relecture → bannière disparue à 61 s, aucune navigation en 15 minutes, cache de la cible gardé ; témoin échu avant la minuterie → même résultat ; session laissée ouverte → navigation vers `/super-admin/users/42` → le constat tient, hors navigateur réel. La lecture sans identité qui suit n'a pas été rejouée. Classement : V2, le correctif change la sortie d'une session d'impersonation, bien que le retour à la console soit écrit (ADR-0055 § 6).
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V2 : fin d'une session d'impersonation ».
+- Mesure (2026-12-23, 0bee5ff06, implementeur) : reproduit avant correctif dans `ImpersonationBanner.test.tsx`, horloge simulée : 404 à la relecture, puis témoin échu avant la minuterie → bannière disparue et aucun `window.location.assign`, les cinq autres cas verts → la bannière suit la session vue ouverte et, dès qu'elle devient nulle, revient une seule fois à `/super-admin/users/42` par un chargement complet ; un 502 ne ferme rien ; 7 tests verts. Ablation : l'effet absent est l'état d'avant, rouge sur les deux cas. Hors navigateur réel.
 
 ### Le support voit « Fermer les sessions » sur la fiche d'un opérateur, et l'API le lui refuse toujours
 - Réf : P254.03
