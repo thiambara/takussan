@@ -24,6 +24,7 @@ use App\Models\User;
 use App\Services\Admin\PlatformSettingService;
 use App\Services\Billing\PlatformPayoutRefundSignal;
 use App\Services\Booking\BookingRefundTaskService;
+use App\Services\Booking\GestesDeLaReservation;
 use App\Services\Invoice\InvoiceNumberAllocator;
 use App\Services\Model\NotificationService;
 use App\Services\Notifications\NotificationRenderer;
@@ -246,6 +247,9 @@ class PaymentGatewayService
 
         // TCK-593 — on ne paie pas deux fois. La garde vit ici, AVANT la résolution de
         // l'intégration et tout appel au pilote : le bouton masqué du front n'empêchait rien.
+        // TCK-3245 — l'acompte d'une demande dont le bien est supprimé ne s'ouvre plus, checkout déjà ouvert compris ; payé
+        // chez l'opérateur, celui-ci s'encaisse comme avant : ni la vérification ni le webhook ne passent ici.
+        abort_code_if($this->demandeSansBien($payment), 422, GestesDeLaReservation::BIEN_SUPPRIME);
         abort_code_unless($this->isPayable($payment), 409, 'payment.not_payable');
 
         // V2 — un checkout encore ouvert est RENDU, pas doublé. Chez un autre fournisseur, il est
@@ -1953,10 +1957,20 @@ class PaymentGatewayService
             return false;
         }
 
+        if ($this->demandeSansBien($payment)) {
+            return false;
+        }
+
         $status = $this->currentPaymentStatus($payment);
 
         // VERIF-596 passe 5 (M-E) — une échéance annulée par un renouvellement n'est plus due.
         return ! in_array($status, [PaymentStatus::Paid, PaymentStatus::Refunded, PaymentStatus::Cancelled], true);
+    }
+
+    /** TCK-3245 — le paiement d'une réservation en attente dont le bien est supprimé. */
+    private function demandeSansBien(Model $payment): bool
+    {
+        return $payment instanceof BookingPayment && $payment->booking !== null && GestesDeLaReservation::demandeSansBien($payment->booking);
     }
 
     protected function paymentCurrency(Model $payment): string

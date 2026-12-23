@@ -13,6 +13,7 @@ use App\Models\Enums\PaymentStatus;
 use App\Models\Lease;
 use App\Models\User;
 use App\Services\Billing\PlatformPayoutService;
+use App\Services\Lecture\ReservationsLisibles;
 use App\Services\Model\BookingPaymentService;
 use App\Services\Model\BookingService;
 use App\Services\Model\LeaseService;
@@ -38,6 +39,9 @@ use Illuminate\Support\Collection;
  */
 final class GestesDeLaReservation
 {
+    /** Le code du refus d'une demande dont le bien est supprimé ({@see self::demandeSansBien()}). */
+    public const BIEN_SUPPRIME = 'booking.property_deleted';
+
     /** Les clés d'`abilities`, dans leur ordre de service. */
     public const GESTES = [
         'confirm', 'reject', 'cancel', 'counter_offer', 'answer_counter_offer', 'record_payment', 'refund',
@@ -263,7 +267,8 @@ final class GestesDeLaReservation
     /**
      * Le client paie sur la réservation (`BookingPaymentController::store`) : un SÉJOUR, `pending` ou
      * `confirmed` (TCK-1914). Le montant d'une candidature est un loyer, celui d'une offre un prix
-     * (TCK-2879, ADR-0102) : ni l'un ni l'autre ne se règle ici. `null` : payable ; sinon le code du refus.
+     * (TCK-2879, ADR-0102) : ni l'un ni l'autre ne se règle ici. TCK-3245 — ni un séjour en attente dont le bien est
+     * supprimé. `null` : payable ; sinon le code du refus.
      */
     public static function refusDuPaiementDuClient(Booking $booking): ?string
     {
@@ -271,7 +276,25 @@ final class GestesDeLaReservation
             return 'booking_payment.not_a_stay';
         }
 
-        return $booking->isPayableByCustomer() ? null : 'booking_payment.booking_not_payable';
+        if (! $booking->isPayableByCustomer()) {
+            return 'booking_payment.booking_not_payable';
+        }
+
+        return self::demandeSansBien($booking) ? self::BIEN_SUPPRIME : null;
+    }
+
+    /**
+     * TCK-3245 (P267.06, décision du porteur) — une demande en attente dont le bien est supprimé : elle ne s'accepte ni ne se paie,
+     * elle se refuse et s'annule. Un bien à réservation confirmée, lui, ne se supprime pas (P130.04).
+     */
+    public static function demandeSansBien(Booking $booking): bool
+    {
+        if (! self::decidable($booking)) {
+            return false;
+        }
+        $bien = ReservationsLisibles::bien($booking);
+
+        return $bien === null || $bien->trashed();
     }
 
     /**
@@ -295,6 +318,7 @@ final class GestesDeLaReservation
      * `BookingService::confirm` le rejuge sous le verrou du bien (piège PostgreSQL n° 2 : la ligne
      * parent), la fiche en tire `abilities.confirm`. Dans l'ordre de l'écriture :
      *
+     * - TCK-3245 — le bien supprimé ({@see self::demandeSansBien()}) ;
      * - les nuits (TCK-596, ADR-0041) : un séjour confirmé ou une indisponibilité qui chevauche
      *   `[début, fin)` (`PropertyAvailabilityService::refus`) ;
      * - TCK-2734 (décision du porteur du 2026-11-11) — une seule candidature confirmée par bien : deux
@@ -308,6 +332,10 @@ final class GestesDeLaReservation
      */
     public function conflitALaConfirmation(Booking $booking): ?array
     {
+        if (self::demandeSansBien($booking)) {
+            return [422, self::BIEN_SUPPRIME];
+        }
+
         $nuits = app(PropertyAvailabilityService::class)->refus($booking->property_id, $booking->start_date, $booking->end_date, $booking);
         if ($nuits !== null) {
             return [422, $nuits];

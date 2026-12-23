@@ -156,6 +156,8 @@ return [
         'own_property' => 'You cannot book your own property.',
         // TCK-2747 (décision 6 du porteur, 2026-11-12)
         'property_already_leased' => 'This property is let, or a lease is being prepared, for the requested move-in date: the application can only be accepted for a move-in after the lease ends.',
+        // TCK-3245 (P267.06, décision du porteur)
+        'property_deleted' => 'This property has been deleted: the request can no longer be accepted. Decline it to let the client know.',
         'property_unavailable' => 'This property is not available for booking.',
     ],
     'booking_payment' => [
