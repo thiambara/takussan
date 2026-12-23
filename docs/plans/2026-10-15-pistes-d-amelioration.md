@@ -3935,7 +3935,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Un dépôt dont le fichier ne s'écrit pas rend 422 mais laisse le document en base, sans fichier, et un nouvel essai en crée un second
 - Réf : P260.06
-- Statut : retenu · autonome
+- Statut : fait · TCK-3148
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/DocumentController.php:192-204`
 - Constat :
@@ -3945,6 +3945,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis requête HTTP de test avec un disque absent de la configuration.
 - Piste : créer la ligne et ranger le fichier dans une transaction, ou retirer la ligne si le fichier échoue. Test : disque en échec → aucun document créé.
 - Mesure (2026-12-23, 822e27c89, mesureur) : relu `DocumentController::store` (création, puis fichier, sans transaction) ; test temporaire (retiré, base de test, disque simulé, charge 5 sur 8 cœurs) → disque absent de la configuration : 422 `media.file_rejected` et une ligne sans média, un second essai en laisse une seconde, la liste du bien rend deux « Titre foncier » au `file_url` nul (le point « à vérifier » l'est, côté API) ; disque configuré dont l'écriture échoue, cas non relevé par le constat : 500, et restent en base le document ET sa ligne de média, sans fichier. Panne réelle de R2 non jouée. Classement : A1, une création refusée ne doit rien créer : c'est ce que la réponse d'erreur annonce à l'appelant ; aucun choix de produit, la transaction couvre les deux cas.
+- Mesure (2026-12-23, 9c00a83b7, implementeur) : tests écrits d'abord : disque absent (422) et disque dont l'écriture lève (500), un document reste en base dans les deux cas → la ligne et son fichier sont créés dans une même transaction ; mêmes codes de réponse, ni document ni média en base. `DocumentTest`, `DocumentInterneEcritureTest` et `DocumentVersionTest` : 36 verts ; transaction retirée : les 2 cas rougissent. Panne simulée par un adaptateur, R2 réel non joué. Le dossier de réservation (`BookingDossierService::upload`) crée aussi la ligne avant le fichier sans transaction (lu) : hors de ce ticket.
 
 ### Une archive déjà préparée reste servie 24 heures même si le dossier a changé, et l'écran n'offre pas de la refaire
 - Réf : P260.07
