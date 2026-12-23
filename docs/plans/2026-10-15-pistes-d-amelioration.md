@@ -329,7 +329,7 @@ voie d'écriture (angle 13, puis 47).
 | 250 | Relations `HasOne` et lectures `->first()` sans ordre sur une table où plusieurs lignes par parent sont possibles, unicité retirée ou jamais posée (`User::serviceProviderProfile` depuis la migration `2026_05_10_170000`, `ServiceProviderProfile::query()->where('user_id')->first()` de `Me\ServiceProviderAgenciesController`, et leurs pareils sous `app/Models/Concerns` et `app/Http/Controllers`) : seconde ligne invisible, ou ligne prise au hasard — né de P234.02 | fait |
 | 251 | Gardes d'existence et dédoublonnages écrits sur l'e-mail seul (`where email`, `lookup*ForEmail`, `assertNoActive*`, `firstOrCreate(['email' => …])`) hors des invitations — fiches client, garants, contacts, rattachement de compte — face aux comptes et fiches créés par numéro depuis TCK-589 (`PHONE_LOGIN_ENABLED`) : doublon créé, ou contrainte heurtée en 500 — né de P234.02 et P234.03 | fait |
 | 252 | Fil de messagerie et temps réel (`takussan-api/app/Services/Messaging`, `takussan-web/src/components/messages`, ADR-0128 à ADR-0130) : canaux Reverb, droits de lecture, engagements et compteurs de non-lus face à un participant retiré, suspendu ou reconnecté après une coupure | fait |
-| 253 | Pont WhatsApp et SMS et liens d'action (`takussan-api/app/Services/Pont`, ADR-0132) : signature et expiration des liens, rejeu d'un même geste, message entrant rattaché au mauvais fil, échec d'envoi que l'écran ne dit pas | à faire |
+| 253 | Pont WhatsApp et SMS et liens d'action (`takussan-api/app/Services/Pont`, ADR-0132) : signature et expiration des liens, rejeu d'un même geste, message entrant rattaché au mauvais fil, échec d'envoi que l'écran ne dit pas | fait |
 | 254 | Console `/super-admin` refondue (`takussan-web/src/components/admin/super`, `takussan-api/app/Services/Admin`, ADR-0142 et ADR-0144) : gestes montrés à un niveau que l'API refuse, routes de la console atteignables hors d'elle, impersonation en lecture seule et ses écritures | à faire |
 | 255 | Collecte et réclamations du radar (`takussan-api/app/Services/Radar`, `takussan-api/app/Jobs/Radar`, ADR-0143) : reprise d'un job interrompu, doublons d'annonces, rétention des données collectées, relances envoyées deux fois ou après un refus | à faire |
 | 256 | Référencement et pages de lieu (`takussan-api/app/Services/Seo`, `takussan-api/app/Services/Places`, `takussan-web/src/app/[locale]/(public)`, ADR-0141) : canoniques, `hreflang`, plan du site, indexation des pages vides et biens dépubliés encore exposés | à faire |
@@ -339,6 +339,7 @@ voie d'écriture (angle 13, puis 47).
 | 260 | Coffre de documents (`takussan-api/app/Services/Documents`, `takussan-web/src/components/documents/coffre`) : droits après la fin d'un bail ou le retrait d'un membre, liens de téléchargement encore valides, fichier orphelin après une suppression | à faire |
 | 261 | Copilote du fil et services d'IA (`takussan-api/app/Services/Ai`, ADR-0131) : données personnelles envoyées au fournisseur, consigne injectée par un message entrant, quota et panne du fournisseur, proposition fondée sur un objet que le lecteur ne peut pas voir | à faire |
 | 262 | Écran resté ouvert quand le droit tombe : relectures périodiques, signaux et retours de focus qui rendent 403 ou 404 alors que React Query garde la dernière réponse (fiches de `/app`, listes, coffre de documents, sous `takussan-web/src/lib/queries` et `takussan-web/src/hooks/useApiQuery.ts`), hors du fil de messagerie : contenu encore affiché, geste offert puis refusé, aucun avis — né de P252.06 | à faire |
+| 263 | Compte bloqué ou supprimé face aux voies qui n'emploient ni session ni jeton d'API : liens porteurs (`GestesParLien`, `LeasePaymentLinkService`, invitations, alertes), jobs et balayages planifiés qui agissent ou écrivent en son nom, règles qui lisent le profil sans lire `users.status` (`PrimaryPropertyContact::joignable`, `AccountTokenRevoker`), hors du pont : geste encore accepté, envoi encore fait — né de P253.05 | à faire |
 
 
 ---
@@ -8316,3 +8317,165 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : vider les présences à l'état `perdue` ; relire le fil chargé à la reconnexion, ou corriger le commentaire ; émettre `boite.updated` au seul lecteur pour l'archivage et la sourdine ; signaler au fil sa fermeture et sa réouverture, avec un code que le front relit par le détail.
 - Mesure (2026-12-23, db8a6f4d6, mesureur) : relu les lignes citées, inchangées ; test temporaire sur `ChatView`, vrais hooks de requête et API doublée (retiré, charge 3,08 / 3,93 / 3,49 sur 8 cœurs), faux Echo → présence encore affichée 500 ms après la perte de connexion ; à la reconnexion, seul `after_id=100` repart et un message modifié pendant la coupure reste dans son ancien texte (ce point était déduit) ; test temporaire (retiré, charge 3,08 / 3,93 / 3,49 sur 8 cœurs), `TempsReel::fake()` → archiver, désarchiver et mettre en sourdine : aucun signal, « Traité » : `boite.updated` ; bail supprimé → sa salle passe `closed`, aucun signal → les quatre points tiennent. Relevé en plus : `MessagerieEnDirectTest::test_archiver_ou_mettre_en_sourdine_ne_change_pas_la_composition` exige aujourd'hui qu'aucun signal ne parte (`assertRienSignale`), ce que la piste contredit. Classement : V6, le troisième point renverse cette attente et le quatrième ajoute un signal ou un code au registre fermé ; les deux premiers relèveraient d'A1 (ADR-0129 § 4 : à la reconnexion, relecture de tous les sujets ouverts), mais l'entrée ne se scinde pas ici.
 - Mesure (2026-12-23, db8a6f4d6, humain) : validation du porteur (2026-12-23) sur la recommandation de la session ; statut précédent : « retenu · à valider — V6 : les signaux de l'archivage, de la sourdine et de la fermeture changent ce qu'ADR-0129 et TCK-2955 ont posé ».
+
+## Angle 253 — Pont WhatsApp et SMS, et liens d'action
+
+*Exploré le 2026-12-23 sur `pre-dev` 3c21af78b, par l'explorateur, sans sous-agent. Lus par l'explorateur : `app/Services/Pont` presque en entier (les pilotes `WhatsappCloud` et `Sms` compris), `ActionLinkController`, `GesteParLienRequest`, `MessagerieWebhookController`, `NotifyNewMessageJob`, `RelayerMessageAuPont`, `SmsRouterDriver`, `SignatureOtpService`, ADR-0132, et côté front `components/messages/pont` et `components/lien-d-action`. Mesuré par un test temporaire, retiré (18 sondes, sur `SceneDuPont` et le `FauxCanal` du dépôt, qui remplace WhatsApp ; charge de 5,72 à 8,91 sur 8 cœurs). Aucun appel réel à Meta ni à un opérateur SMS. Rien trouvé à redire au jeton (aléatoire, haché, 7 jours, relu sous verrou), au lien mort (410 et son seul code), à la signature du webhook, ni au rejeu d'un message déjà rangé.*
+
+### Un accusé « lu » ou « remis » arrivé après l'accord efface l'accord : la personne redevient « en attente » et plus rien ne lui est relayé
+- Réf : P253.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Pont/AccusesDuPont.php:27,33-75`, `takussan-api/app/Services/Pont/JointsParLePont.php:72-86`
+- Constat :
+  - L'accord est rangé dans la colonne `status` de l'invitation (`accepte`), celle que les accusés font avancer. `accepte` n'a pas de rang dans `RANG` : il vaut 0, donc tout accusé `sent`, `delivered` ou `read` le remplace, et `failed` aussi (lu, `avance()`).
+  - `JointsParLePont` ne tient pour jointe qu'une invitation `accepte`, ou une personne dont le dernier message vient du pont (lu).
+  - mesuré (test temporaire) : invitation, accord, puis accusé `read` de l'invitation → état `joint`, puis `en_attente` ; invitation au statut `lu` ; le message suivant de l'agent ne part pas et reste `en_attente_accord`.
+  - L'écran de l'agent dit alors « Invitation envoyée, en attente d'accord » (lu, `ElementsDuPont.tsx:338`).
+  - La fréquence dépend de l'ordre de livraison des webhooks de Meta (déduit, à vérifier) : l'accusé et la réponse au bouton sont deux appels distincts.
+  - Établi comment : lu, puis mesuré.
+- Piste : ne jamais appliquer un accusé au `status` d'une invitation acceptée (n'écrire que `delivered_at` et `read_at`), ou tenir l'accord dans une colonne à part. Test : accord puis `delivered`, `read` et `failed` → toujours joint.
+
+### L'effacement des numéros à 90 jours rejoint de force qui était revenu dans l'application
+- Réf : P253.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Console/Commands/EffacerLesNumerosDuPont.php:25-28`, `takussan-api/app/Services/Pont/JointsParLePont.php:76-79`
+- Constat :
+  - Une personne cesse d'être jointe quand elle écrit depuis l'application : son message est comparé à `updated_at` de l'invitation (lu, `created_at > updated_at`).
+  - `pont:effacer-numeros` pose `updated_at = now()` sur chaque relais effacé, invitations comprises (lu). L'invitation paraît alors plus récente que le message.
+  - mesuré (test temporaire) : accord, message depuis l'application le lendemain → plus jointe ; 95 jours plus tard, la commande passe → `joint`, et le message suivant de l'agent part sur son WhatsApp.
+  - La commande est planifiée chaque nuit (lu, `routes/console.php:327`).
+  - Établi comment : lu, puis mesuré.
+- Piste : comparer à une date d'acceptation propre, que rien d'autre n'écrit ; à défaut, ne pas toucher `updated_at` dans la commande. Test : la commande ne change l'état de personne.
+
+### Invitée dans deux fils, la personne accepte une fois : les messages en attente de l'autre fil ne partent jamais
+- Réf : P253.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Pont/AccordDuPont.php:71-84,129-143`, `takussan-api/app/Services/Pont/InvitationsDuPont.php:65-76`
+- Constat :
+  - ADR-0132 § 3 : l'accord « vaut pour ce numéro, pas pour un fil », et les messages écrits avant l'accord « partent à l'accord ».
+  - L'accord ne marque acceptée que l'invitation touchée. La file est vidée pour tous les fils, mais le job rejuge l'état fil par fil et remet le message en attente dans l'autre (lu, `RelayerMessageAuPont::handle`).
+  - « Joindre » dans ce second fil la joint d'emblée, sans appeler `viderLAttente` (lu).
+  - mesuré (test temporaire) : deux invitations, un message dans le fil B, accord dans le fil A → B reste `en_attente`, relais `repris` puis `en_attente_accord`. « Joindre » de nouveau dans B → 201, `joint`, mais le message n'est toujours pas parti.
+  - Seul le bouton de la seconde invitation la débloque (déduit, à vérifier).
+  - Établi comment : lu, puis mesuré.
+- Piste : à l'accord, marquer acceptées les autres invitations en attente du même compte et du même numéro ; vider aussi l'attente dans la branche « joint d'emblée ». Test : les deux chemins, avec un message en attente dans chaque fil.
+
+### Le pont écrit au numéro principal du compte, pas à celui qui a accepté ou qui a écrit, et le STOP de ce dernier ne l'arrête pas
+- Réf : P253.04
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Jobs/RelayerMessageAuPont.php:81-97`, `takussan-api/app/Services/Pont/LiensDAction.php:169-175`, `takussan-api/app/Services/Pont/JointsParLePont.php`
+- Constat :
+  - « Jointe » se juge par compte (lu, `JointsParLePont`), alors que l'accord et l'opposition se tiennent par numéro (ADR-0132 § 3). L'envoi prend `users.phone` sans relire l'accord de ce numéro ; seule son opposition est vérifiée (lu, `RelaisSortant::envoyer`).
+  - mesuré (test temporaire), second numéro vérifié : la personne écrit depuis `+33…` → `joint`, et la réponse de l'agent part au `+221…` principal. Elle envoie STOP depuis `+33…` → le message suivant part encore au `+221…`.
+  - mesuré, numéro remplacé après l'accord (posé en base par le test) : le relais part au nouveau numéro, qui n'a jamais accepté. Un compte peut remplacer un numéro vérifié s'il en donne la preuve (lu, `PhoneChangeGuard`).
+  - Les liens d'action prennent le même numéro (lu), et le code de signature suit celui du lien (lu, `ActionLinkController::sendCode`).
+  - Établi comment : lu, puis mesuré ; les liens sont lus seulement.
+- Piste : tenir pour joint un couple (compte, numéro) : envoyer au numéro de l'invitation acceptée ou du dernier message reçu, et n'écrire à un autre qu'après son accord. Tests : second numéro, numéro remplacé, STOP depuis le second numéro.
+
+### Un compte bloqué continue d'écrire dans le fil par WhatsApp et d'y recevoir les messages de l'agence
+- Réf : P253.05
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Pont/RoutageEntrant.php:36-52`, `takussan-api/app/Jobs/RelayerMessageAuPont.php:55-64`, `takussan-api/app/Services/Messaging/ConversationAccess.php`
+- Constat :
+  - Bloquer un compte pose `status = blocked` et révoque ses jetons (lu, `UserLifecycleController::block`). Le pont n'utilise aucun jeton, et ni `RoutageEntrant::compte` ni `ConversationAccess::allowsWriting` ne lisent ce statut (lu).
+  - mesuré (test temporaire), bailleur joint puis bloqué : son message WhatsApp est écrit dans le fil, et le message suivant de l'agent lui est relayé.
+  - La règle existe pour les notifications : un compte bloqué ou supprimé ne reçoit que les codes de son compte (lu, `NotificationService::send`, TCK-1350). Le relais ne passe pas par elle.
+  - Le lien d'action, lui, a rendu 403 sur la confirmation d'une visite (mesuré, sans témoin sur un compte actif dans la même sonde) ; les deux autres gestes n'ont pas été essayés.
+  - Établi comment : lu, puis mesuré.
+- Piste : juger `PrimaryPropertyContact::joignable` à l'entrée (dire ce que devient le message : prospect ou rien), au départ du relais et à l'émission d'un lien. Test : compte bloqué → ni message, ni relais, ni lien ; compte rétabli → les trois.
+
+### Retirée du fil avant d'accepter, la personne reçoit quand même les messages en attente
+- Réf : P253.06
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Jobs/RelayerMessageAuPont.php:55-72`, `takussan-api/app/Services/Pont/AccordDuPont.php:44-84`
+- Constat :
+  - ADR-0132 § 4 ne joint qu'un « participant actif ». Le job juge le message et l'état d'invitation, jamais `left_at` (lu). `NotifyNewMessageJob` le filtre, mais la file d'attente d'accord et le repli tardif n'y passent pas (lu).
+  - mesuré (test temporaire) : invitation, message de l'agent, retrait du fil, puis accord → le message part à la personne retirée.
+  - Dans l'application, ce fil lui est refusé (lu, `ConversationAccess::allows`).
+  - Établi comment : lu, puis mesuré.
+- Piste : rejuger la participation active au départ, dans le job même, comme il rejuge déjà la visibilité. Test : retrait avant l'accord → aucun envoi.
+
+### « Invitation envoyée » s'affiche alors que rien n'est parti
+- Réf : P253.07
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Pont/InvitationsDuPont.php:78-81,119-139`, `takussan-api/app/Http/Controllers/Api/PontInvitationController.php:31`, `takussan-web/src/components/messages/pont/ElementsDuPont.tsx:262,338,347`
+- Constat :
+  - `envoyerLInvitation` ne rend rien de son résultat, et la route répond 201 `{statut: ok}` dans tous les cas (lu).
+  - mesuré (test temporaire) : envoi refusé par le canal → 201, invitation au statut `echec` ; fenêtre fermée et aucun gabarit → 201, statut `non_envoye`. Le contexte rend ensuite `invitation_en_attente: false` et `invitable: true`.
+  - L'écran affiche « Invitation envoyée, en attente d'accord » et retire le bouton dès que l'appel réussit, sans attendre le contexte (lu). Au remontage du panneau, la ligne revient à « Lit dans Takussan », sans un mot de l'échec (déduit, à vérifier).
+  - Le texte du refus existe déjà : « L'invitation n'a pas pu partir. Réessayez. » (lu, `messaging.pont.refus.inconnu`).
+  - Le cas « aucun gabarit approuvé » est celui d'un environnement où l'action de déploiement d'ADR-0132 § 7 n'est pas faite (lu).
+  - Établi comment : lu, puis mesuré côté API ; le front est lu seulement.
+- Piste : rendre un refus à code quand rien n'est parti, distinct de l'échec ambigu ; côté écran, ne dire « envoyée » que sur `invitation_en_attente`. Tests : les deux cas côté API, et l'écran sur ce refus.
+
+### Un lien d'action qui n'arrive pas reste « Lien envoyé » pour l'agence, ne se replie pas sur le SMS, et a déjà tué le lien précédent
+- Réf : P253.08
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Pont/AccusesDuPont.php:56`, `takussan-api/app/Services/Pont/LiensDAction.php:71-79,169-199`, `takussan-api/app/Http/Resources/MessageResource.php`, `takussan-web/src/components/messages/pont/ElementsDuPont.tsx:96-124`
+- Constat :
+  - Le repli après un échec tardif ne vaut que pour `purpose = message` (lu). mesuré (test temporaire) : lien parti, puis accusé `failed` → relais `echec`, aucun second envoi.
+  - La trace servie à l'agence ne porte que `sent_at`, `opened_at`, `used_at` et `expires_at` (lu). mesuré : après cet échec, `sent_at` est toujours rendu, donc l'écran garde « Lien envoyé à … » (lu, `TraceDuLien`). Un lien jamais parti n'affiche rien du tout (lu).
+  - `emettre` révoque le lien vivant avant de tenter l'envoi du nouveau (lu). mesuré : second envoi en échec → premier lien révoqué, second jamais reçu. La personne ouvre le premier et lit « Un lien plus récent l'a remplacé : utilisez le dernier reçu » (lu, `lienPublic.action.mort.revoked`).
+  - Aucun geste ne renvoie un lien (lu, ADR-0132 § 8, point 4).
+  - Établi comment : lu, puis mesuré.
+- Piste : rendre le statut du relais avec la trace et le dire à l'écran ; ne révoquer l'ancien lien qu'une fois le nouveau parti ; replier un lien en échec tardif par une émission neuve, puisque le jeton en clair n'est pas gardé. Tests : échec immédiat, échec tardif, opposition.
+
+### Un message secouru par SMS reste « envoyé » pour toujours, même refusé par l'opérateur ou retenu pour la nuit
+- Réf : P253.09
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Pont/Canaux/Sms.php:38-62,91-94`, `takussan-api/app/Services/Notifications/Sms/Dlr/DlrReportApplier.php`, `takussan-api/app/Services/Pont/AccusesDuPont.php`
+- Constat :
+  - Le pilote déclare `accuses: true`, mais les accusés SMS ne mettent à jour que `notification_delivery_attempts` : `AccusesDuPont` n'est appelé que par le webhook de la messagerie, que le pilote SMS refuse en 404 (lu). Un relais SMS n'atteint donc jamais `remis` ni `echec` après coup.
+  - mesuré (test temporaire), à 23 h 30 : relais `sms`, statut `envoye`, `sent_at` 23:30, sans identifiant ni motif. Le SMS attend la fin des heures calmes (lu, `SmsRouterDriver::deferAll`), et rien ne relie ensuite son sort au relais.
+  - L'écran dit « par SMS envoyé » dans les deux cas (lu).
+  - `SendDeferredSmsJob` ne relit pas l'opposition (lu) : un STOP reçu dans la nuit n'arrête pas ce SMS (déduit, à vérifier).
+  - Établi comment : lu ; le report de nuit est mesuré.
+- Piste : appliquer les accusés SMS aux relais par (fournisseur, identifiant), donner au report un statut propre, et relire l'opposition au départ différé. Test : accusé `failed` d'un SMS du pont → relais `echec`.
+
+### Qui rejoint le fil en écrivant sur WhatsApp ne reçoit pas le lien du geste que le fil attend de lui
+- Réf : P253.10
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Pont/PontEntrant.php:115-138`, `takussan-api/app/Services/Pont/LiensDAction.php:124-161`
+- Constat :
+  - ADR-0132 § 4 dit jointe la personne dont le dernier message est arrivé par WhatsApp ; le § 5 émet les liens « à l'accord ou à la jonction ».
+  - `EmettreLesLiensALaJonction` n'est mis en file que par l'accord et par « Joindre » (lu : deux appels, `AccordDuPont` et `InvitationsDuPont`). `PontEntrant::dansLeFil` ne l'appelle pas.
+  - mesuré (test temporaire) : visite replanifiée qui attend la confirmation du bailleur, puis message WhatsApp du bailleur → `joint`, 0 lien émis.
+  - Une fois jointe ainsi, « Joindre » lui est refusé (`pont.already_joined`, lu) : l'agence ne peut pas provoquer le lien.
+  - Établi comment : lu, puis mesuré.
+- Piste : mettre le job en file quand un message entrant fait passer la personne à « jointe » ; il est déjà idempotent (un lien vivant n'est pas réémis). Test : ce cas, puis un second message sans second lien.
+
+### La légende d'une photo reçue est perdue, une réaction crée un prospect vide, et la photo envoyée par l'agent ne part pas sans qu'on le lui dise
+- Réf : P253.11
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Pont/Canaux/WhatsappCloud.php:455-476`, `takussan-api/app/Services/Pont/PontEntrant.php:115-138,165-205`, `takussan-api/app/Http/Resources/MessageResource.php:224`
+- Constat :
+  - Le texte n'est lu que pour les types `text`, `button` et `interactive` (lu). mesuré (test temporaire) : image avec la légende « La fuite est ici, venez demain », numéro inconnu → prospect au message `null`. Dans un fil, l'avis `pont.media_non_relaye` ne porte que le type (lu).
+  - mesuré : une réaction (👍) d'un numéro inconnu crée une demande de contact à traiter, sans texte. Dans un fil, elle écrit l'avis « Une pièce reçue … n'a pas été relayée » (lu).
+  - En sortie, seul un `text` est relayé (ADR-0132 § 4). mesuré : une photo de l'agent vers une personne jointe → aucun envoi, et le message ne porte pas la clé `relays`. Rien à l'écran ne dit qu'elle n'est pas partie (lu), alors que l'ADR annonce des médias « signalés, pas relayés ».
+  - Établi comment : lu, puis mesuré ; l'effet dans un fil est lu.
+- Piste : lire la légende comme texte du message et garder l'avis pour la pièce ; ignorer les réactions ; dire sous une pièce envoyée qu'elle n'est lisible que dans Takussan pour les personnes jointes (texte à valider). Relayer les médias reste hors sujet.
+
+### Petites améliorations
+- Réf : P253.12
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/app/Services/Pont/Canaux/WhatsappCloud.php:74,412`, `takussan-api/app/Services/Pont/GestesParLien.php:253-264`, `takussan-api/app/Services/Notifications/Whatsapp/CloudApiWhatsappDriver.php:160`, `takussan-web/src/components/lien-d-action/PageDuLienDAction.tsx:334`, `takussan-api/app/Jobs/NotifyNewMessageJob.php`
+- Constat :
+  - La fenêtre de 24 h part de l'heure de réception, pas de l'horodatage du message, lu par le pilote mais jamais employé pour un entrant (lu). mesuré : un message daté de plus d'un an ouvre la fenêtre. Un webhook rejoué du journal ou livré en retard fait donc tenter un texte libre que Meta refusera (déduit, à vérifier).
+  - Accepter une intervention par lien ne montre pas le créneau. mesuré : une demande qui a un `scheduled_at` rend une projection sans lui, alors que l'ADR parle d'accepter « une intervention et son créneau » et que la page sait l'afficher et le renvoyer (lu).
+  - Le bouton de l'invitation est coupé à 20 caractères par le pilote : « Accepter les messages » en compte 21 et devient « Accepter les message » (lu). Son libellé suit la langue du processus, pas celle du destinataire, au contraire du texte (lu).
+  - Après le geste, « Créer mon mot de passe » mène à `/auth/forgot-password`, dont la route exige un e-mail (lu). Le compte créé par l'accord d'une fiche n'en a pas (lu, `AccordDuPont`).
+  - Le retrait des canaux mobiles pour une personne jointe est sans effet : `MessageReceived` et `MessageMention` ne sont pas des codes mobiles (lu, `NotificationCode::mobile()`). mesuré : préférences WhatsApp et SMS allumées, personne non jointe → `mail` seul. Le contexte d'ADR-0132 et l'AC5 de TCK-2981 affirment l'inverse.
+  - Établi comment : lu, et mesuré là où c'est écrit.
+- Piste : dater la fenêtre par l'horodatage du fournisseur, borné à maintenant ; ajouter le créneau à la projection ; raccourcir le libellé et le rendre dans la langue du destinataire ; proposer à un compte sans e-mail la connexion par son numéro ; corriger l'ADR, ou décider que ces codes deviennent mobiles.
