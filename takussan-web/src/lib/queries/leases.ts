@@ -11,6 +11,7 @@ import type { CustomerListItem } from '@/types/customer';
 import type { Guarantor, Lease, LeaseDefaults, LeasePayment, LeaseSignatureRole } from '@/types/lease';
 import type { PropertyListItem } from '@/types/property';
 import { cheminApi, requete } from '@/lib/chemin-api';
+import { agencyReportingKeys } from './agency-reporting';
 import { lireToutesLesPages, PAR_PAGE_MAX } from './toutes-les-pages';
 
 /**
@@ -520,6 +521,7 @@ export function useMarkLeasePaymentPaid(leaseId: number) {
         ['leases', 'detail', leaseId],
         ['leases', 'payments', leaseId],
         ['leases', 'list'],
+        agencyReportingKeys.finance,
       ],
     },
   );
@@ -552,6 +554,7 @@ export function useMarkLateFeePaid(leaseId: number) {
       invalidate: [
         ['leases', 'payments', leaseId],
         ['leases', 'detail', leaseId],
+        agencyReportingKeys.finance,
       ],
     },
   );
