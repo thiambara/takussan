@@ -4176,7 +4176,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Une note vocale déjà transcrite est renvoyée au fournisseur et repayée après 30 jours
 - Réf : P261.08
-- Statut : validé — la transcription reste effacée à 30 jours ; après la purge, relire le fil ne redemande rien, et une nouvelle transcription ne part que sur un geste de la personne ; test : après la purge, relire ne déclenche aucun appel, le geste en déclenche un (ADR-0131, amendement du 2026-12-23)
+- Statut : fait · TCK-3219
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Console/Commands/MessagingPurgeCopilotProposals.php:23-27`, `takussan-api/app/Services/Messaging/Copilote/TranscriptionsDuFil.php:72-95`, `takussan-web/src/components/messages/copilote/TranscriptionDeLaNote.tsx`
 - Constat :
@@ -4188,6 +4188,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : trancher entre garder la transcription aussi longtemps que la note, ou l'effacer sans la redemander d'office. Test : après la purge, relire le fil ne déclenche aucun appel.
 - Mesure (2026-12-23, 718e760be, mesureur) : relu la purge (planifiée chaque nuit à 04:25), `TranscriptionsDuFil::etats` et `TranscriptionDeLaNote` ; test temporaire de l'API (retiré, rôle affecté à un faux fournisseur) : note transcrite, seconde demande → 200 sans appel ; 31 jours, purge, relecture → `aucune`, demande → 202, texte neuf, deux lignes `ai_calls`. Le constat tient. TCK-2976 veut à la fois une seule transcription par message et la purge à 30 jours, et la politique de confidentialité annonce l'effacement à 30 jours. Le rôle `transcription` reste vide par défaut (`config/ai.php:105`), donc rien n'est payé avant son affectation. Classement : V3, garder la transcription plus longtemps ou l'effacer sans la redemander est un choix de conservation que les textes ne tranchent pas.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V3 : combien de temps garder une transcription, et la redemander ou non ».
+- Mesure (2026-12-23, 53826ffcb, implementeur) : reproduit avant correctif dans `TranscriptionDuFilTest` : note transcrite, 31 jours, purge → état `aucune`, que l'écran transcrit d'office. Après : `effacee`, aucun appel à la relecture, par deux lecteurs ; le geste rend 202 et fait un second appel ; une note jamais transcrite reste `aucune`. À l'écran, « Transcription effacée » et « Transcrire à nouveau ». Ablation : `effacee` retiré de la route, un rouge ; demande d'office remise à l'écran, un rouge ; bouton sans effet, deux rouges. Tests verts avec le correctif, sur un faux fournisseur.
 
 ### La transcription accepte une chaîne de modèles plus longue que le temps du job, et une note sans fichier ne dit jamais son échec
 - Réf : P261.09
