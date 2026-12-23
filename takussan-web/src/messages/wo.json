@@ -21373,7 +21373,8 @@
           "surPlafond": "sur {plafond} aujourd’hui",
           "sansPlafond": "aujourd’hui, sans plafond global",
           "coupes": "{count, plural, =0 {0 usage coupé} one {# usage coupé} other {# usages coupés}}"
-        }
+        },
+        "sansVision": "Le texte passe, mais toute capture d’écran échoue : le rôle Vision n’a aucun fournisseur prêt."
       },
       "onglets": {
         "aria": "Sections de l’intelligence artificielle",

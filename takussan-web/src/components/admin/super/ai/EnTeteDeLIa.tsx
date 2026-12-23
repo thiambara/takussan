@@ -12,7 +12,7 @@ import { comparerMontantsIa, estMontantIa, formaterMontantIa, multiplierMontants
 import { optionsDeLIa, periodeParDefautDeLIa } from '@/lib/queries/super-admin-ia';
 import { cn } from '@/lib/utils';
 
-import { usagesEnIncoherence, type Incoherence } from './incoherences';
+import { usagesEnIncoherence, usagesSansVision, type Incoherence } from './incoherences';
 import { libelleMontantIa, useLibelleDUsage, useTelephoneIa } from './pieces';
 
 const ONGLET_DES_ROLES = '/super-admin/ai/roles';
@@ -30,8 +30,9 @@ function useLecturesDuJour() {
   const tableau = useQuery(optionsDeLIa.tableau(du, au, lecteur));
   const incoherences: Incoherence[] =
     usages.data && fournisseurs.data ? usagesEnIncoherence(usages.data.data, fournisseurs.data.data) : [];
+  const sansVision = usages.data && fournisseurs.data ? usagesSansVision(usages.data.data, fournisseurs.data.data) : [];
   const coupes = usages.data ? usages.data.data.filter((u) => !u.enabled).length : null;
-  return { usages, fournisseurs, tableau, incoherences, coupes };
+  return { usages, fournisseurs, tableau, incoherences, sansVision, coupes };
 }
 
 /**
@@ -76,7 +77,7 @@ export function BandeauDuJour() {
   const t = useTranslations('superAdmin.ia.bandeau');
   const tRoles = useTranslations('superAdmin.pages.ai.roles.names');
   const libelle = useLibelleDUsage();
-  const { usages, tableau, incoherences, coupes } = useLecturesDuJour();
+  const { usages, tableau, incoherences, sansVision, coupes } = useLecturesDuJour();
   const telephone = useTelephoneIa();
 
   if (tableau.isPending && usages.isPending) {
@@ -90,6 +91,7 @@ export function BandeauDuJour() {
   const taux = tableau.data?.data.usd_to_xof;
   const part = aujourdhui ? partDuPlafond(aujourdhui.spent_usd, aujourdhui.daily_budget_usd) : null;
   const premiere = incoherences[0];
+  const nomsSansVision = sansVision.map((u) => libelle(u.key)).join(', ');
 
   if (telephone) {
     const fournisseurs = [...new Set(incoherences.map((i) => i.fournisseur))].join(', ');
@@ -111,7 +113,7 @@ export function BandeauDuJour() {
           )}
           {part !== null ? <Jauge part={part} className="mt-2" /> : null}
         </div>
-        {premiere || coupes ? (
+        {premiere || nomsSansVision || coupes ? (
           <div
             className="flex items-start gap-2 rounded-xl border border-warning/30 bg-warning/[0.08] px-4 py-3 text-[0.875rem]"
             data-testid="bandeau-ia-incoherence"
@@ -119,6 +121,7 @@ export function BandeauDuJour() {
             <TriangleAlert className="mt-0.5 size-4 flex-none text-warning" aria-hidden="true" />
             <span>
               {premiere ? `${t('incoherences', { count: incoherences.length })} (${fournisseurs}) · ` : null}
+              {nomsSansVision ? `${nomsSansVision} : ${t('sansVision')} · ` : null}
               {t('telephone.coupes', { count: coupes ?? 0 })}
             </span>
           </div>
@@ -157,21 +160,36 @@ export function BandeauDuJour() {
     </div>
   );
 
-  const caseDeLIncoherence = premiere ? (
+  const lienDuRole = (role: string) => (
+    <Link
+      href={`${ONGLET_DES_ROLES}#role-${role}`}
+      className="mt-1 flex w-fit items-center gap-0.5 rounded-sm text-[0.8125rem] font-medium text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring"
+    >
+      {t('choisirUnAutreModele')}
+      <ChevronRight className="size-3.5" aria-hidden="true" />
+    </Link>
+  );
+  const caseDeLIncoherence = premiere || nomsSansVision ? (
     <div className="flex min-w-0 items-start gap-2.5 bg-warning/[0.07] px-4 py-3 md:px-5 md:py-3.5" data-testid="bandeau-ia-incoherence">
       <TriangleAlert className="mt-0.5 size-4 flex-none text-warning" strokeWidth={1.75} aria-hidden="true" />
       <div className="min-w-0">
-        <p className="text-[0.875rem] font-semibold">{t('incoherences', { count: incoherences.length })}</p>
-        <p className="mt-0.5 text-[0.8125rem] text-encre-douce">
-          {t('incoherencePhrase', { role: tRoles(premiere.role), fournisseur: premiere.fournisseur, usage: libelle(premiere.usage.key) })}
-        </p>
-        <Link
-          href={`${ONGLET_DES_ROLES}#role-${premiere.role}`}
-          className="mt-1 flex w-fit items-center gap-0.5 rounded-sm text-[0.8125rem] font-medium text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring"
-        >
-          {t('choisirUnAutreModele')}
-          <ChevronRight className="size-3.5" aria-hidden="true" />
-        </Link>
+        {premiere ? (
+          <>
+            <p className="text-[0.875rem] font-semibold">{t('incoherences', { count: incoherences.length })}</p>
+            <p className="mt-0.5 text-[0.8125rem] text-encre-douce">
+              {t('incoherencePhrase', { role: tRoles(premiere.role), fournisseur: premiere.fournisseur, usage: libelle(premiere.usage.key) })}
+            </p>
+            {lienDuRole(premiere.role)}
+          </>
+        ) : null}
+        {/* P274.07 — une panne partielle : le texte passe, les captures non. */}
+        {nomsSansVision ? (
+          <div className={cn(premiere && 'mt-2')}>
+            <p className="text-[0.875rem] font-semibold">{nomsSansVision}</p>
+            <p className="mt-0.5 text-[0.8125rem] text-encre-douce">{t('sansVision')}</p>
+            {lienDuRole('vision')}
+          </div>
+        ) : null}
       </div>
     </div>
   ) : null;
@@ -190,7 +208,7 @@ export function BandeauDuJour() {
       data-testid="bandeau-de-l-ia"
       className={cn(
         'grid rounded-xl border border-border bg-card max-md:divide-y max-md:divide-border md:divide-x md:divide-border',
-        premiere ? 'md:grid-cols-[1.1fr_1.6fr_0.6fr]' : 'md:grid-cols-[1.1fr_0.6fr]',
+        caseDeLIncoherence ? 'md:grid-cols-[1.1fr_1.6fr_0.6fr]' : 'md:grid-cols-[1.1fr_0.6fr]',
       )}
     >
       {caseDuJour}
@@ -206,15 +224,16 @@ export function BandeauDuJour() {
  */
 export function OngletsDeLIa() {
   const t = useTranslations('superAdmin.ia.onglets');
-  const { incoherences } = useLecturesDuJour();
+  const tBandeau = useTranslations('superAdmin.ia.bandeau');
+  const { incoherences, sansVision } = useLecturesDuJour();
   return (
     <SousNavigation
       aria={t('aria')}
       pastilles={{
         [ONGLET_DES_ROLES]:
-          incoherences.length > 0 ? (
+          incoherences.length + sansVision.length > 0 ? (
             <span data-testid="point-des-roles" className="size-2 rounded-full bg-warning">
-              <span className="sr-only">{t('alerte', { count: incoherences.length })}</span>
+              <span className="sr-only">{incoherences.length > 0 ? t('alerte', { count: incoherences.length }) : tBandeau('sansVision')}</span>
             </span>
           ) : null,
       }}

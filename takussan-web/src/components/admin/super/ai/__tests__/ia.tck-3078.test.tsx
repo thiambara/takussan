@@ -232,6 +232,45 @@ describe('les gestes passent par le récapitulatif (AC3)', () => {
   });
 });
 
+describe('un usage à captures sans fournisseur Vision (P274.07)', () => {
+  const PHRASE = 'Le texte passe, mais toute capture d’écran échoue : le rôle Vision n’a aucun fournisseur prêt.';
+  const vision: AiRoleRow = { role: 'vision', source: 'database', chain: [v], updated_at: null };
+  const jeu = { roles: [ROLES_LUS[0], vision], usages: [usage('radar.extraction', { played_roles: [{ role: 'extraction', chain: [a] }, { role: 'vision', chain: [v] }] }), usage('fil.resume', { role: 'redaction', played_roles: [{ role: 'redaction', chain: [a] }] })] };
+
+  it('le bandeau, le point de Rôles et la ligne du rôle le disent ; l’autre usage n’est pas nommé', async () => {
+    servir(jeu);
+    pageDesRoles();
+
+    const alerte = await screen.findByTestId('bandeau-ia-incoherence');
+    expect(alerte).toHaveTextContent(`Extraction des annonces du Radar${PHRASE}`);
+    expect(alerte).not.toHaveTextContent('échoue à chaque appel');
+    expect(within(alerte).getByRole('link', { name: /Choisir un autre modèle/ })).toHaveAttribute('href', '/super-admin/ai/roles#role-vision');
+    expect(screen.getByTestId('point-des-roles')).toHaveTextContent(PHRASE);
+    expect(screen.getByRole('row', { name: /^Vision/ })).toHaveAttribute('data-incoherent');
+  });
+
+  it('Usages montre les deux rôles et la panne, sur le seul usage à captures', async () => {
+    servir(jeu);
+    rendre(<AiUsagesPanel />, OPERATEUR);
+
+    const ligne = await screen.findByRole('row', { name: /Extraction des annonces du Radar/ });
+    await waitFor(() => expect(ligne).toHaveTextContent(PHRASE));
+    expect(ligne).toHaveTextContent('Extraction, Vision');
+    expect(ligne).toHaveTextContent('Actif');
+    expect(screen.getAllByText(PHRASE)).toHaveLength(1);
+  });
+
+  it('Vision prête : rien ne s’allume', async () => {
+    servir({ ...jeu, fournisseurs: [PRET, VOYAGE_PRET] });
+    pageDesRoles();
+
+    await screen.findByRole('row', { name: /^Vision/ });
+    await api.auRepos();
+    expect(screen.queryByTestId('bandeau-ia-incoherence')).toBeNull();
+    expect(screen.queryByTestId('point-des-roles')).toBeNull();
+  });
+});
+
 describe('un modèle sans tarif se signale (P274.06)', () => {
   it('sur la ligne du rôle et sur celle de l’usage, et nulle part ailleurs', async () => {
     const perdu = [{ provider: 'anthropic', model: 'modele-perdu' }];

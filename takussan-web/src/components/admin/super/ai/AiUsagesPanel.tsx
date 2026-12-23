@@ -26,7 +26,7 @@ import type { AdminAiUsagesResponse, AiUsageRow } from '@/types/super-admin';
 
 import { Jauge, partDuPlafond } from './EnTeteDeLIa';
 import { exigeUnMotif } from './codes-erreur-appel';
-import { usagesEnIncoherence, usagesParDomaine } from './incoherences';
+import { usagesEnIncoherence, usagesParDomaine, usagesSansVision } from './incoherences';
 import { MarqueSansTarif, MontantIa, NomTechnique, libelleMontantIa, useEffetDeCoupure, useLibelleDUsage, useTelephoneIa } from './pieces';
 
 const SANS_FORCAGE = '';
@@ -66,6 +66,7 @@ function uniteXofCourte(montant: string): string {
 export function AiUsagesPanel() {
   const t = useTranslations('superAdmin.ia.usages');
   const tRoles = useTranslations('superAdmin.pages.ai.roles.names');
+  const tBandeau = useTranslations('superAdmin.ia.bandeau');
   const libelle = useLibelleDUsage();
   const effetDeCoupure = useEffetDeCoupure();
   const messageErreur = useMessageErreurApi();
@@ -97,6 +98,10 @@ export function AiUsagesPanel() {
   const taux = usages.data?.meta.usd_to_xof;
   const lignes = usages.data?.data ?? [];
   const echouent = new Set(usagesEnIncoherence(lignes, fournisseurs.data?.data ?? []).map((i) => i.usage.key));
+  const sansVision = new Set(usagesSansVision(lignes, fournisseurs.data?.data ?? []).map((u) => u.key));
+  // P274.07 — un usage à captures joue deux rôles : les deux se lisent.
+  const rolesJoues = (u: AiUsageRow) => (u.played_roles ?? [{ role: u.role }]).map((r) => tRoles(r.role)).join(', ');
+  const pannePartielle = (u: AiUsageRow) => (sansVision.has(u.key) ? <span className="mt-1 block text-detail whitespace-normal text-warning">{tBandeau('sansVision')}</span> : null);
   const groupes = usagesParDomaine(lignes);
   const options = (fournisseurs.data?.data ?? [])
     .filter((p) => p.selectable)
@@ -147,8 +152,9 @@ export function AiUsagesPanel() {
                 <span className="min-w-0 flex-1">
                   <span className="block text-[0.9375rem] leading-snug font-semibold">{libelle(u.key)}</span>
                   <span className={cn('block text-[0.8125rem]', echouent.has(u.key) ? 'text-warning' : 'text-muted-foreground')}>
-                    {echouent.has(u.key) ? t('echoueTelephone') : !u.enabled ? t('etatCoupe') : tRoles(u.role)}
+                    {echouent.has(u.key) ? t('echoueTelephone') : !u.enabled ? t('etatCoupe') : rolesJoues(u)}
                   </span>
+                  {pannePartielle(u)}
                   <MarqueSansTarif modeles={u.unpriced} />
                 </span>
                 {/* Maquette `TelUsages` : la dépense en chiffre seul, l'unité une fois, sous le plafond (« 512 » / « / 2 000 F »). */}
@@ -186,14 +192,14 @@ export function AiUsagesPanel() {
             </TableCell>
           </TableRow>,
           ...g.usages.map((u) => (
-            <TableRow key={u.key} data-usage={u.key} className={cn('h-[3rem]', echouent.has(u.key) && 'bg-warning/[0.07]')}>
+            <TableRow key={u.key} data-usage={u.key} className={cn('h-[3rem]', (echouent.has(u.key) || sansVision.has(u.key)) && 'bg-warning/[0.07]')}>
               <TableCell className="max-w-0">{nomDeLUsage(u)}</TableCell>
               <TableCell className="text-muted-foreground">
-                {tRoles(u.role)}
+                {rolesJoues(u)}
                 {u.forced ? <span className="block text-detail">{t('force', { modele: u.forced.model })}</span> : null}
               </TableCell>
               <TableCell>{depense(u)}</TableCell>
-              <TableCell>{etat(u)}<MarqueSansTarif modeles={u.unpriced} /></TableCell>
+              <TableCell>{etat(u)}{pannePartielle(u)}<MarqueSansTarif modeles={u.unpriced} /></TableCell>
               <TableCell className="text-right">
                 <Geste geste={GESTE_DE_REGLAGE}>
                   <div className="flex justify-end gap-2">

@@ -1521,6 +1521,8 @@ export type AiUsageRow = {
   default_daily_budget_usd: string | null;
   spent_today_usd: string;
   chain: AiModelLink[];
+  /** P274.07 — tous les rôles que l'usage peut jouer (`vision` pour ses captures), et la chaîne de chacun. */
+  played_roles?: { role: AiModelRole; chain: AiModelLink[] }[];
   /** P274.06 — les modèles de cette chaîne sans tarif. */
   unpriced?: { provider: string; model: string }[];
 };

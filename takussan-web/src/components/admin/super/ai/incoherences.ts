@@ -40,6 +40,18 @@ export function usagesEnIncoherence(usages: readonly AiUsageRow[], fournisseurs:
 }
 
 /**
+ * P274.07 — la panne PARTIELLE : le texte de l'usage passe, mais ses captures jouent le rôle `vision`, dont aucun
+ * fournisseur n'est prêt (ou qui n'a aucun modèle). Un usage qui échoue déjà pour tout n'est pas ici.
+ */
+export function usagesSansVision(usages: readonly AiUsageRow[], fournisseurs: readonly AiProvider[]): AiUsageRow[] {
+  return usages.filter((u) => {
+    if (!u.enabled || u.chain.length === 0 || chaineSansFournisseurPret(u.chain, fournisseurs)) return false;
+    const vision = u.played_roles?.find((r) => r.role === 'vision' && r.role !== u.role);
+    return vision !== undefined && !vision.chain.some((maillon) => estPret(maillon.provider, fournisseurs));
+  });
+}
+
+/**
  * Les rôles à montrer en `warning` dans Rôles : leur propre chaîne n'a aucun fournisseur « Prêt », et au moins un usage
  * actif passe par eux sans forçage (un rôle que personne n'appelle n'échoue nulle part).
  */
@@ -51,7 +63,7 @@ export function rolesEnIncoherence(
   const sortie = new Set<AiModelRole>();
   for (const r of roles) {
     if (!chaineSansFournisseurPret(r.chain, fournisseurs)) continue;
-    if (usages.some((u) => u.enabled && u.role === r.role && u.forced === null)) sortie.add(r.role);
+    if (usages.some((u) => u.enabled && u.forced === null && (u.role === r.role || u.played_roles?.some((joue) => joue.role === r.role)))) sortie.add(r.role);
   }
   return sortie;
 }

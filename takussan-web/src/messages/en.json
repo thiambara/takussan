@@ -21963,7 +21963,8 @@
           "surPlafond": "of {plafond} today",
           "sansPlafond": "today, no global ceiling",
           "coupes": "{count, plural, =0 {0 usages switched off} one {# usage switched off} other {# usages switched off}}"
-        }
+        },
+        "sansVision": "Text works, but every screenshot fails: the Vision role has no provider ready."
       },
       "onglets": {
         "aria": "Artificial intelligence sections",
