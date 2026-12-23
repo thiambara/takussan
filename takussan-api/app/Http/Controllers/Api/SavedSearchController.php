@@ -72,7 +72,8 @@ class SavedSearchController extends Controller
      * contact, et seulement s'il est VÉRIFIÉ : l'e-mail (`email_verified_at`, repli ADR-0025) ou le
      * téléphone (`phone_verified_at`, E.164). Jamais par déclaration. Les demandes rattachées
      * quittent `alert_subscribers` : le compte porte désormais le contact. TCK-2430 : sous toutes les clés
-     * reconnues, une alerte écrite avant une rotation d'`APP_KEY` comprise.
+     * reconnues, une alerte écrite avant une rotation d'`APP_KEY` comprise. TCK-3313 : la recherche garde l'empreinte du jeton
+     * de désinscription, pour que le lien des courriels déjà partis agisse encore.
      */
     public function claim(Request $request): JsonResponse
     {
@@ -97,11 +98,18 @@ class SavedSearchController extends Controller
             $taken = SavedSearch::query()->where('user_id', $user->id)->pluck('name')->all();
             $claimed = 0;
 
+            $empreintes = $subscribers->pluck('unsubscribe_token_hash', 'id');
+
             foreach (SavedSearch::query()->whereIn('alert_subscriber_id', $subscribers->modelKeys())->orderBy('id')->get() as $search) {
                 // `(user_id, name)` est unique : un nom déjà pris reçoit le numéro de la recherche,
                 // testé AVANT d'écrire (une violation abandonnerait la transaction, piège n° 1).
                 $name = in_array($search->name, $taken, true) ? $search->name.' #'.$search->id : $search->name;
-                $search->forceFill(['user_id' => $user->id, 'alert_subscriber_id' => null, 'name' => $name])->save();
+                $search->forceFill([
+                    'unsubscribe_token_hash' => $empreintes[$search->alert_subscriber_id],
+                    'user_id' => $user->id,
+                    'alert_subscriber_id' => null,
+                    'name' => $name,
+                ])->save();
                 $taken[] = $name;
                 $claimed++;
             }
