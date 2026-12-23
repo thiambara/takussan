@@ -5226,7 +5226,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### « Nouveau bail » depuis la fiche d'un bien boucle sans fin quand la lecture des biens échoue
 - Réf : P269.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3265
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/leases/CreateLeaseForm.tsx:212-219,342`, `takussan-web/src/components/property-dashboard/fiche/BarreDuBien.tsx:109`
 - Constat :
@@ -5241,6 +5241,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis test temporaire hors de `act()`, qui bride la boucle.
 - Piste : ne plus démonter le formulaire sur la relecture (garder le premier verdict, ou passer les biens lus au formulaire), et dire l'échec avec « Réessayer ». Garde : un test qui compte les `GET /api/properties` en échec et en refuse plus de deux.
 - Mesure (2026-12-23, 693b42b58, mesureur) : relu `CreateLeaseForm.tsx` (le parent et le formulaire lisent tous deux `useLeasePropertyOptions()`) et les trois liens cités ; test Vitest temporaire (retiré, API simulée, charge 6 à 12 sur 8 cœurs), hors de `act()`, vrai `createQueryClient()`, `propertyId` donné, réponse en 50 ms → en 403, 50 `GET /api/properties`, 49 du brouillon et 49 `GET /api/customers` en 7,6 s ; en 500, 9, 4 et 4 en 5,5 s ; squelette seul à chaque relevé, aucune alerte. Témoins : en 500 sans `propertyId`, 2 lectures des biens et le formulaire ; en 200 avec `propertyId`, 1 lecture et le formulaire. Le constat tient en entier. Classement : A1, `docs/design-guidelines.md` prescrit `ErrorState` pour une erreur, le même fichier le fait déjà pour la réservation (`ErreurDeLecture`), et les textes communs existent : aucun choix de produit.
+- Mesure (2026-12-23, c6eec3293, implementeur) : reproduit par ablation : sur le composant d'avant, 3 tests neufs rouges sur 3 (squelette seul, boucle) → l'échec se dit, au plus 2 lectures en 403 et en 500, « Réessayer » monte le formulaire ; 3 verts et 24 voisins.
 
 ### Quand la lecture de ses moyens de versement échoue, le titulaire qui en ajoute un remplace sans le savoir son moyen par défaut
 - Réf : P269.02
