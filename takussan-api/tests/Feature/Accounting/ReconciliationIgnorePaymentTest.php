@@ -3,12 +3,14 @@
 namespace Tests\Feature\Accounting;
 
 use App\Models\BookingPayment;
+use App\Models\Enums\BankStatementLineMatchStatus;
 use App\Models\Enums\PaymentMethod;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\ReconciliationIgnoredPayment;
 use App\Models\User;
+use App\Services\Accounting\ReconciliationMatcher;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -116,6 +118,42 @@ class ReconciliationIgnorePaymentTest extends ApiTestCase
             $this->assertSame('other', $event->properties['reason']);
             $this->assertSame('Versé au syndic', $event->properties['note']);
         }
+    }
+
+    /** TCK-3198 (P258.08) — ignorer un paiement libère la ligne qui lui était proposée : le lot ne la prend plus. */
+    public function test_ignorer_libere_la_ligne_proposee(): void
+    {
+        [$cash, $other] = [$this->leasePayment(['amount' => 120000]), $this->leasePayment()];
+        [$line, $autre] = [$this->suggestedLine($cash, 95), $this->suggestedLine($other, 95)];
+
+        $this->ignore(['payable_type' => 'lease_payment', 'payable_id' => $cash->id, 'reason' => 'cash_kept'])->assertCreated();
+
+        $line->refresh();
+        $this->assertSame(BankStatementLineMatchStatus::Unmatched, $line->match_status);
+        $this->assertSame([null, null, null], [$line->matched_payment_type, $line->matched_payment_id, $line->match_confidence]);
+        $this->assertSame(BankStatementLineMatchStatus::Suggested, $autre->fresh()->match_status, 'la proposition d\'un autre paiement reste');
+        $this->postJson("/api/agencies/{$this->agency->id}/bank-statement-lines/confirm-batch", ['line_ids' => [$line->id]])
+            ->assertStatus(422)->assertJsonPath('code', 'reconciliation.batch_not_confirmable');
+    }
+
+    /** TCK-3198 — un paiement ignoré ne se confirme ni seul, ni par lot, ni ne se repropose ; repris, il se confirme. */
+    public function test_un_paiement_ignore_ne_se_rapproche_plus(): void
+    {
+        $payment = $this->leasePayment();
+        $id = $this->ignore(['payable_type' => 'lease_payment', 'payable_id' => $payment->id, 'reason' => 'cash_kept'])->assertCreated()->json('data.id');
+        // Une proposition d'avant ce ticket : la ligne est restée `suggested` sur un paiement ignoré.
+        $line = $this->suggestedLine($payment, 95);
+        $corps = ['payment_type' => 'lease_payment', 'payment_id' => $payment->id];
+
+        $this->postJson("/api/bank-statement-lines/{$line->id}/match", $corps)->assertStatus(422)
+            ->assertJsonPath('errors.payment_id.0', __('reconciliation.validation.payment_ignored'));
+        $this->postJson("/api/agencies/{$this->agency->id}/bank-statement-lines/confirm-batch", ['line_ids' => [$line->id]])->assertStatus(422);
+        $this->assertNull($payment->fresh()->bank_statement_line_id);
+        $this->assertNull(app(ReconciliationMatcher::class)->suggestFor($line->fresh()), 'le prochain relevé ne le repropose pas');
+
+        $this->deleteJson($this->url("/{$id}"))->assertNoContent();
+        $this->assertSame($payment->id, app(ReconciliationMatcher::class)->suggestFor($line->fresh())?->paymentId);
+        $this->postJson("/api/bank-statement-lines/{$line->id}/match", $corps)->assertOk();
     }
 
     public function test_un_acompte_de_reservation_s_ignore_aussi(): void

@@ -310,7 +310,8 @@ class LeasePayment extends AbstractModel implements HasAuditAgency
      */
     public function scopeAwaitingBankCredit(Builder $query, int $agencyId): Builder
     {
-        return $query->whereNotReconciled()
+        // TCK-3198 — un paiement ignoré n'aura pas de ligne de banque : ni proposé, ni trouvé par la recherche.
+        return ReconciliationIgnoredPayment::without($query)->whereNotReconciled()
             ->whereHas('lease', fn (Builder $q) => $q->where('agency_id', $agencyId))
             ->exceptDepositRefunds()
             ->whereNotSettledByPlatform();

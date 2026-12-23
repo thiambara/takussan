@@ -19,6 +19,7 @@ use App\Models\Invoice;
 use App\Models\LeasePayment;
 use App\Models\Payout;
 use App\Models\PlatformPayout;
+use App\Models\ReconciliationIgnoredPayment;
 use App\Models\User;
 use App\Services\Billing\PlatformPayoutService;
 use App\Services\Model\InvoiceService;
@@ -169,6 +170,14 @@ class ReconciliationManager
         $statusAtMatch = null;
         $line = DB::transaction(function () use ($line, $payment, $caller, &$statusAtMatch, $part, $reconciledAt, $lineColumn) {
             $this->lockPayment($payment);
+
+            // TCK-3198 (P258.08) — un paiement ignoré ne se rapproche plus. La pénalité payée seule, si :
+            // ignorer porte sur l'échéance, pas sur sa seconde part.
+            if ($part === null && ReconciliationIgnoredPayment::covers($payment)) {
+                throw ValidationException::withMessages([
+                    'payment_id' => [__('reconciliation.validation.payment_ignored')],
+                ]);
+            }
 
             // Lock the line to prevent concurrent updates. Use findOrFail: the
             // row may have been deleted between the initial fetch and the lock,
