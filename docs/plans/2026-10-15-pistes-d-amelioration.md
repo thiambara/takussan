@@ -5447,7 +5447,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Le tiroir des filtres ne suit pas le clavier : « Voir N biens » passe dessous pendant qu'on tape un budget
 - Réf : P270.04
-- Statut : validé — le tiroir des filtres garde sa forme et son retour arrière (TCK-556), et reçoit le réglage de saisie des primitives : il tient dans la fenêtre visible, son corps défile, « Voir N biens » reste au-dessus du clavier ; il monte `SuiviDeLaFenetre`, ce qui l'abonne aussi sur la fiche d'une agence ou d'un agent ; à livrer avec ou après P270.01 ; tests : réglage et abonnement présents, retour arrière inchangé ; spec : ADR-0133, amendée par la session
+- Statut : fait · TCK-3258
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/search/FilterSidebar.tsx:1173-1192`, appelé par `takussan-web/src/components/property/PropertiesDiscoveryPage.tsx:505` et `takussan-web/src/components/public/fiche/RechercheDuPortefeuille.tsx:287`
 - Constat :
@@ -5458,6 +5458,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : passer le tiroir par `FeuilleDuBas`, en gardant son retour arrière (TCK-556), ou lui donner le même réglage et l'abonnement. À faire après P270.01, dont il hériterait. Garde : le tiroir tient dans la fenêtre visible en saisie.
 - Mesure (2026-12-23, 53826ffcb, mesureur) : relu `TiroirMobile` (`FilterSidebar.tsx`, `max-h-[90dvh]`, aucun variant `saisie:`), inchangé ; banc temporaire (retiré : composants réels servis par `next dev`, API doublée, Chrome sans fenêtre en tactile, clavier simulé, aucun téléphone ; charge 7 à 12 sur 8 cœurs), un montant en cours de frappe, clavier de 336 px → « Voir 48 biens » de 780 à 828 pour un clavier à 508 (676 à 724 pour 404), avec ou sans abonnement à la mesure ; sans abonné, `data-saisie` n'est pas posé. Le tiroir va de 84 à 844, puis de 74 à 740. Le champ, lui, reste visible (305 à 345). Le constat tient. Classement : V7, la piste laisse deux voies, et `FeuilleDuBas` change la forme du tiroir (en-tête, poignée, panneau latéral dès `md`, quand le tiroir y est centré).
 - Mesure (2026-12-23, 46698faf6, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; choix d'affichage au téléphone, ni argent, ni droits, ni données personnelles ; statut précédent : « retenu · à valider — V7 : passer le tiroir par `FeuilleDuBas` ou le régler à part ».
+- Mesure (2026-12-23, 866025c9f, implementeur) : reproduit (banc temporaire, retiré : tiroir rendu, Chrome en tactile, clavier simulé de 336 px) : tiroir de 84 à 844, « Voir N biens » de 780 à 828 pour un clavier à 508, de 676 à 724 pour 404 → tiroir de 8 à 508, bouton de 444 à 492 et de 340 à 388 ; `FilterSidebar.tiroir.test.tsx` : trois cas neufs rouges avant, verts après ; `FilterSidebar.retour.test.tsx` inchangé et vert.
 
 ### Document partagé protégé : « Ouvrir le document » est 320 px sous le champ du mot de passe, donc sous le clavier
 - Réf : P270.05
