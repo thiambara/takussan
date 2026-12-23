@@ -14,7 +14,7 @@ import { withIntl } from '@/test/intl';
 import type { LeasePayment } from '@/types/lease';
 
 const { PAIEMENTS, REGLER } = vi.hoisted(() => ({
-  PAIEMENTS: { data: { data: [] as LeasePayment[] } },
+  PAIEMENTS: { data: { data: [] as LeasePayment[] } } as { data?: { data: LeasePayment[] }; isError?: boolean; error?: unknown; refetch?: () => void },
   REGLER: { mutateAsync: vi.fn(async (_v: unknown) => ({ data: {} })), isPending: false },
 }));
 
@@ -70,14 +70,15 @@ function monter() {
 
 beforeEach(() => {
   REGLER.mutateAsync.mockClear();
-  PAIEMENTS.data.data = [
+  PAIEMENTS.isError = false;
+  PAIEMENTS.data = { data: [
     echeance({ id: 11, status: 'paid', period_start: '2026-03-01', period_end: '2026-03-31' }),
     echeance({ id: 12, status: 'late', period_start: '2026-04-01', period_end: '2026-04-30' }),
     echeance({ id: 13, status: 'pending', period_start: '2026-05-01', period_end: '2026-05-31' }),
     echeance({ id: 14, status: 'cancelled', period_start: '2026-06-01', period_end: '2026-06-30' }),
     // TCK-3011 (D2) — une échéance en échec : `mark-paid` la refuse, l'API ne l'annonce pas encaissable.
     echeance({ id: 16, status: 'failed', period_start: '2026-07-01', period_end: '2026-07-31' }),
-  ];
+  ] };
 });
 
 describe('LeasePaymentDialog — règle une échéance existante (TCK-681)', () => {
@@ -114,7 +115,7 @@ describe('LeasePaymentDialog — règle une échéance existante (TCK-681)', () 
   });
 
   it('sans échéance à régler, le dit et n’offre pas l’envoi', () => {
-    PAIEMENTS.data.data = [echeance({ id: 11, status: 'paid' })];
+    PAIEMENTS.data = { data: [echeance({ id: 11, status: 'paid' })] };
     monter();
 
     expect(screen.getByText('Aucune échéance en attente sur ce bail.')).toBeTruthy();
@@ -129,7 +130,7 @@ describe('LeasePaymentDialog — règle une échéance existante (TCK-681)', () 
  */
 describe('LeasePaymentDialog — la restitution de caution n’est pas à régler ici (TCK-1825)', () => {
   it('ne propose pas une restitution de caution en attente', async () => {
-    PAIEMENTS.data.data = [
+    PAIEMENTS.data = { data: [
       echeance({ id: 13, status: 'pending', period_start: '2026-05-01', period_end: '2026-05-31' }),
       echeance({
         id: 15,
@@ -138,7 +139,7 @@ describe('LeasePaymentDialog — la restitution de caution n’est pas à régle
         period_start: '2026-06-01',
         period_end: '2026-06-30',
       }),
-    ];
+    ] };
     const user = userEvent.setup();
     monter();
 
@@ -149,12 +150,34 @@ describe('LeasePaymentDialog — la restitution de caution n’est pas à régle
   });
 
   it('avec une restitution seule en attente, dit qu’il n’y a rien à régler', () => {
-    PAIEMENTS.data.data = [
+    PAIEMENTS.data = { data: [
       echeance({ id: 15, status: 'pending', payment_type: 'deposit_refund' }),
-    ];
+    ] };
     monter();
 
     expect(screen.getByText('Aucune échéance en attente sur ce bail.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Enregistrer' })).toHaveProperty('disabled', true);
+  });
+});
+
+describe('LeasePaymentDialog — échéances non lues (P269.09, TCK-3281)', () => {
+  it('en échec : le dit et se relance, sans annoncer « aucune échéance »', async () => {
+    const user = userEvent.setup();
+    PAIEMENTS.data = undefined;
+    PAIEMENTS.isError = true;
+    PAIEMENTS.refetch = vi.fn();
+    monter();
+
+    expect(screen.queryByText('Aucune échéance en attente sur ce bail.')).toBeNull();
+    expect(screen.getByRole('alert').textContent).toContain('Impossible de charger l');
+    expect(screen.getByRole('button', { name: 'Enregistrer' })).toHaveProperty('disabled', true);
+    await user.click(screen.getByRole('button', { name: 'Réessayer' }));
+    expect(PAIEMENTS.refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('pendant la lecture : pas de « aucune échéance » non plus', () => {
+    PAIEMENTS.data = undefined;
+    monter();
+    expect(screen.queryByText('Aucune échéance en attente sur ce bail.')).toBeNull();
   });
 });

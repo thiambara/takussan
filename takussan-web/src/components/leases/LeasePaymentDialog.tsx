@@ -8,12 +8,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { EchecDeLecture } from '@/components/feedback';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { FormInput, FormSelect, FormGlobalError } from '@/components/forms';
 import { FormDatePicker } from '@/components/forms/FormDatePicker';
 import { useApiForm } from '@/hooks/useApiForm';
 import { useLeasePayments, useMarkLeasePaymentPaid } from '@/lib/queries/leases';
 import { leasePaymentSchema, type LeasePaymentFormValues } from '@/lib/schemas/lease';
+import { lectureManquante } from '@/lib/nature-de-l-erreur';
 import { formatCurrency, formatDate } from '@/lib/format';
 import type { Locale } from '@/i18n/config';
 
@@ -43,7 +46,9 @@ export function LeasePaymentDialog({ leaseId, open, onOpenChange, paiementInitia
   const t = useTranslations('lease.payment');
   const tMethods = useTranslations('lease.payment.methods');
   const tCommon = useTranslations('common');
-  const { data: paymentsData } = useLeasePayments(leaseId);
+  const tEcheancier = useTranslations('lease.schedule');
+  const echeances = useLeasePayments(leaseId);
+  const paymentsData = echeances.data;
   const markPaid = useMarkLeasePaymentPaid(leaseId);
 
   const methodOptions = PAYMENT_METHODS.map((value) => ({ value, label: tMethods(value) }));
@@ -100,7 +105,12 @@ export function LeasePaymentDialog({ leaseId, open, onOpenChange, paiementInitia
           className="space-y-4"
         >
           <FormGlobalError>{globalError}</FormGlobalError>
-          {nothingToSettle ? (
+          {/* P269.09 (TCK-3281) — des échéances non lues ne sont pas « aucune échéance ». */}
+          {lectureManquante(echeances) ? (
+            <EchecDeLecture lectures={[echeances]} message={tEcheancier('error')} />
+          ) : !paymentsData ? (
+            <Skeleton className="h-14 rounded-lg" />
+          ) : nothingToSettle ? (
             <p className="text-sm text-muted-foreground">{t('noInstallment')}</p>
           ) : (
             <FormSelect<LeasePaymentFormValues>
