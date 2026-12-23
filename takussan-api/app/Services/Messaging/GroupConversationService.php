@@ -187,41 +187,10 @@ class GroupConversationService
             // `(conversation_id, user_id)` en 500. Sérialisés, le second le voit présent et le saute.
             Conversation::query()->whereKey($conversation->getKey())->lockForUpdate()->firstOrFail();
 
-            $existingActive = $conversation->participants()
-                ->wherePivotNull('left_at')
-                ->pluck('users.id')
-                ->all();
-            $existingActive = array_map('intval', $existingActive);
-
             foreach ($userIds as $uid) {
                 $uid = (int) $uid;
-                if (in_array($uid, $existingActive, true)) {
+                if (! EntreeDansLeFil::entrer($conversation, $uid)) {
                     continue;
-                }
-
-                // Re-invite path: previously-left participant rejoins.
-                // TCK-2955 (ADR-0129 § 2) — par le MODÈLE, plus par une écriture de masse : le retour
-                // change la composition du fil, et `ConversationParticipant` (`EmetDesSignaux`) le signale.
-                $leftRow = ConversationParticipant::query()
-                    ->where('conversation_id', $conversation->id)
-                    ->where('user_id', $uid)
-                    ->first();
-
-                if ($leftRow !== null) {
-                    $leftRow->forceFill([
-                        'role' => ParticipantRole::Member->value,
-                        'joined_at' => now(),
-                        'left_at' => null,
-                        'archived_at' => null,
-                        // TCK-861 (P38.07) — ce qui s'est écrit pendant l'absence n'est pas
-                        // « non lu » : le ré-invité n'était pas là pour le lire.
-                        'last_read_at' => now(),
-                    ])->save();
-                } else {
-                    $conversation->participants()->attach($uid, [
-                        'role' => ParticipantRole::Member->value,
-                        'joined_at' => now(),
-                    ]);
                 }
 
                 $target = User::find($uid);
