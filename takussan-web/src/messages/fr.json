@@ -24510,6 +24510,8 @@
     "passwordLabel": "Mot de passe",
     "submit": "Ouvrir le document",
     "wrongPassword": "Mot de passe incorrect.",
+    "lockedTitle": "Trop d’essais",
+    "lockedDescription": "Trop de mots de passe incorrects ont été saisis pour ce document. Rouvrez ce lien à partir de {heure}.",
     "goneTitle": "Ce lien n'est plus valide",
     "goneDescription": "Il a expiré, a été révoqué, ou a atteint son nombre maximal de téléchargements. Demandez un nouveau lien à l'expéditeur.",
     "notFoundTitle": "Lien introuvable",

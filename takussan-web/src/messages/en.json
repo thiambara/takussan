@@ -24510,6 +24510,8 @@
     "passwordLabel": "Password",
     "submit": "Open the document",
     "wrongPassword": "Incorrect password.",
+    "lockedTitle": "Too many attempts",
+    "lockedDescription": "Too many incorrect passwords were entered for this document. Open this link again from {heure}.",
     "goneTitle": "This link is no longer valid",
     "goneDescription": "It has expired, been revoked, or reached its maximum number of downloads. Ask the sender for a new link.",
     "notFoundTitle": "Link not found",
