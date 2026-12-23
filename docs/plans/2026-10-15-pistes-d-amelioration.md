@@ -8324,7 +8324,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Un accusé « lu » ou « remis » arrivé après l'accord efface l'accord : la personne redevient « en attente » et plus rien ne lui est relayé
 - Réf : P253.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3097
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Pont/AccusesDuPont.php:27,33-75`, `takussan-api/app/Services/Pont/JointsParLePont.php:72-86`
 - Constat :
@@ -8336,10 +8336,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lu, puis mesuré.
 - Piste : ne jamais appliquer un accusé au `status` d'une invitation acceptée (n'écrire que `delivered_at` et `read_at`), ou tenir l'accord dans une colonne à part. Test : accord puis `delivered`, `read` et `failed` → toujours joint.
 - Mesure (2026-12-23, a3731bba4, mesureur) : relu `AccusesDuPont::avance` et `JointsParLePont::juger`, inchangés ; test temporaire (retiré, charge 2,72 / 4,77 / 6,51 sur 8 cœurs) sur `SceneDuPont` et `FauxCanal` : invitation, accord, puis un accusé de l'invitation → `delivered` et `read` : `joint` devient `en_attente`, l'invitation passe à `remis` / `lu`, le message suivant reste `en_attente_accord` ; `failed` : `joint` devient aucun état et le message suivant n'a même pas de relais → le constat tient ; l'ordre de livraison réel des webhooks de Meta n'a pas été mesuré. Classement : A1, ADR-0132 § 4 écrit qu'une personne est jointe quand elle a accepté l'invitation et ne cesse de l'être qu'en écrivant depuis l'application ; le correctif attendu, sans migration, laisse `accepte` en place quel que soit l'accusé, n'écrit que `delivered_at` et `read_at`, et sans toucher `updated_at`, que `juger` compare au dernier message (P253.02).
+- Mesure (2026-12-23, e7c7be552, implementeur) : rejoué avant correctif par `RelaisSortantTest::test_un_accuse_de_l_invitation_apres_l_accord_ne_defait_pas_l_accord` (`delivered`, `read`, `failed`) → `accepte` remplacé par `remis`, `lu`, `echec`, et une personne revenue dans l'application passée à `en_attente` ; `AccusesDuPont` n'écrit plus que `delivered_at` et `read_at` sur une invitation `accepte`, sans toucher `updated_at`, et lit le relais sous verrou (les deux webhooks peuvent se croiser) → 19 tests verts ; ablation (écriture qui touche `updated_at`) → 3 rouges.
 
 ### L'effacement des numéros à 90 jours rejoint de force qui était revenu dans l'application
 - Réf : P253.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3099
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Console/Commands/EffacerLesNumerosDuPont.php:25-28`, `takussan-api/app/Services/Pont/JointsParLePont.php:76-79`
 - Constat :
@@ -8350,10 +8351,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lu, puis mesuré.
 - Piste : comparer à une date d'acceptation propre, que rien d'autre n'écrit ; à défaut, ne pas toucher `updated_at` dans la commande. Test : la commande ne change l'état de personne.
 - Mesure (2026-12-23, a3731bba4, mesureur) : relu `EffacerLesNumerosDuPont::handle` (`updated_at = now()` sur les relais effacés), `JointsParLePont::juger` (`created_at > updated_at`) et `routes/console.php:327`, inchangés ; test temporaire (retiré, charge 2,72 / 4,77 / 6,51 sur 8 cœurs) sur `SceneDuPont` et `FauxCanal` : accord, message depuis l'application le lendemain → plus joint, et toujours pas 95 jours plus tard ; `pont:effacer-numeros` passe → `joint`, et le message suivant de l'agent part au numéro → le constat tient. Classement : A1, ADR-0132 § 4 écrit que la personne cesse d'être jointe dès qu'elle écrit depuis l'application, et sa « Rétention » n'efface que le numéro ; le correctif attendu est l'option sans migration de la piste : la commande ne touche plus `updated_at` des relais. Une colonne de date d'acceptation serait un V4 et n'est pas ce qui est classé ici.
+- Mesure (2026-12-23, e7c7be552, implementeur) : rejoué avant correctif par `FenetreEtRetentionDuPontTest::test_l_effacement_des_numeros_ne_change_qui_est_joint_pour_personne` (accord, message depuis l'application, 96 jours, commande) → la personne passe de non jointe à `joint` ; la commande n'écrit plus que `phone` sur les relais, par `toBase()` → vert, et qui était joint le reste ; ablation (`toBase()` retiré, Eloquent écrit alors `updated_at` de lui-même) → rouge.
 
 ### Invitée dans deux fils, la personne accepte une fois : les messages en attente de l'autre fil ne partent jamais
 - Réf : P253.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3101
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Pont/AccordDuPont.php:71-84,129-143`, `takussan-api/app/Services/Pont/InvitationsDuPont.php:65-76`
 - Constat :
@@ -8365,6 +8367,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lu, puis mesuré.
 - Piste : à l'accord, marquer acceptées les autres invitations en attente du même compte et du même numéro ; vider aussi l'attente dans la branche « joint d'emblée ». Test : les deux chemins, avec un message en attente dans chaque fil.
 - Mesure (2026-12-23, a3731bba4, mesureur) : relu `AccordDuPont::lire` et `viderLAttente`, et la branche « joint d'emblée » d'`InvitationsDuPont::joindre`, inchangés ; test temporaire (retiré, charge 2,72 / 4,77 / 6,51 sur 8 cœurs) sur `SceneDuPont` et `FauxCanal` : invitée dans A et B, un message en attente dans B, accord dans A → A `joint`, B `en_attente`, relais `repris` puis `en_attente_accord`, rien n'est parti ; « Joindre » de nouveau dans B → 201, B `joint`, le message n'est toujours pas parti ; dans une autre sonde, le bouton de la seconde invitation le fait partir (ce point était déduit) → le constat tient. Classement : A1, ADR-0132 § 3 écrit que l'accord vaut pour le numéro et non pour un fil, et que les messages en attente partent à l'accord ; le correctif attendu marque acceptées les autres invitations en attente du même compte, du même numéro et du même canal, avec l'avis et les liens que la branche « joint d'emblée » émet déjà, et vide l'attente dans cette branche.
+- Mesure (2026-12-23, e7c7be552, implementeur) : rejoué avant correctif par `RelaisSortantTest` (accord dans A avec un message en attente dans B ; « Joindre » d'emblée dans B ; bouton de la première invitation après une réinvitation dans le même fil) → 3 rouges, personne `en_attente` et messages non partis ; `AccordDuPont::lire` accepte aussi les invitations sans réponse du même compte, du même numéro et du même canal, avec l'avis et les liens de chaque fil, et la branche « joint d'emblée » d'`InvitationsDuPont` vide l'attente → 22 tests verts ; ablations : filtre du canal retiré → rouge, filtres du compte et du numéro retirés → rouge.
 
 ### Le pont écrit au numéro principal du compte, pas à celui qui a accepté ou qui a écrit, et le STOP de ce dernier ne l'arrête pas
 - Réf : P253.04
@@ -8397,7 +8400,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Retirée du fil avant d'accepter, la personne reçoit quand même les messages en attente
 - Réf : P253.06
-- Statut : retenu · autonome
+- Statut : fait · TCK-3103
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Jobs/RelayerMessageAuPont.php:55-72`, `takussan-api/app/Services/Pont/AccordDuPont.php:44-84`
 - Constat :
@@ -8407,6 +8410,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lu, puis mesuré.
 - Piste : rejuger la participation active au départ, dans le job même, comme il rejuge déjà la visibilité. Test : retrait avant l'accord → aucun envoi.
 - Mesure (2026-12-23, a3731bba4, mesureur) : relu `RelayerMessageAuPont::handle` et `AccordDuPont::lire` (`left_at` lu nulle part), inchangés ; test temporaire (retiré, charge 2,72 / 4,77 / 6,51 sur 8 cœurs) sur `SceneDuPont` et `FauxCanal` : invitation, message de l'agent, retrait du fil, puis accord → le message part à la personne retirée, alors que la lecture du fil lui rend 403 ; un message écrit après le retrait n'a pas de relais → le constat tient. Relevé en plus : une visite reprogrammée avant le retrait émet et envoie son lien d'action à l'accord (`LiensDAction::aLaJonction` ne lit pas non plus `left_at`). Classement : A1, ADR-0132 § 4 ne joint qu'un « participant actif » ; le correctif attendu rejuge `left_at` nul dans le job au départ, et dans `aLaJonction`, sans changer qui est joint par ailleurs.
+- Mesure (2026-12-23, e7c7be552, implementeur) : rejoué avant correctif (`RelaisSortantTest` : retrait puis accord, retrait puis accusé `failed` ; `EmissionDesLiensTest` : intervention assignée, retrait puis accord) → 3 rouges, message, repli SMS et lien partis vers la personne retirée ; `RelayerMessageAuPont::handle` et `LiensDAction::aLaJonction` rejugent la participation active (`ConversationAccess::idsDesParticipantsActifs`) → 37 tests verts ; ablations : garde du job retirée → 2 rouges, garde d'`aLaJonction` retirée → 1 rouge.
 
 ### « Invitation envoyée » s'affiche alors que rien n'est parti
 - Réf : P253.07

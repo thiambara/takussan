@@ -28,6 +28,7 @@ final class InvitationsDuPont
         private readonly RelaisSortant $relais,
         private readonly JointsParLePont $joints,
         private readonly SystemMessageFactory $avis,
+        private readonly AccordDuPont $accord,
     ) {}
 
     public function joindre(Conversation $fil, User $cible): ?string
@@ -70,6 +71,8 @@ final class InvitationsDuPont
                 $this->avis->avisDuPont($fil, SystemMessageFactory::AVIS_PONT_ACCORD, ['user_id' => $cible->id, 'channel' => $canal->nom()]);
                 // TCK-2982 (ADR-0132 § 5) — joint d'emblée : les gestes que ce fil attend d'elle émettent leur lien.
                 EmettreLesLiensALaJonction::dispatch((int) $fil->id, $cible->id)->afterCommit();
+                // TCK-3101 (ADR-0132 § 3) — ce qui attendait son accord dans ce fil part, comme à l'accord.
+                $this->accord->viderLAttente((int) $cible->id);
 
                 return null;
             }

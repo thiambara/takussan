@@ -25,7 +25,10 @@ class EffacerLesNumerosDuPont extends Command
         $effaces = MessageRelay::query()
             ->whereNotNull('phone')
             ->whereRaw('COALESCE(sent_at, created_at) < ?', [$limite])
-            ->update(['phone' => null, 'updated_at' => now()]);
+            // TCK-3099 — `toBase()` : `updated_at` ne bouge pas. Sur une invitation acceptée il date l'accord, que
+            // `JointsParLePont` compare au dernier message de la personne ; Eloquent l'écrirait de lui-même.
+            ->toBase()
+            ->update(['phone' => null]);
 
         $this->info("Relais du pont : {$effaces} numéro(s) effacé(s).");
 

@@ -12,14 +12,16 @@ use App\Models\User;
 use App\Services\Auth\PhoneVerificationService;
 use App\Services\Messaging\SallesDuFil;
 use App\Services\Messaging\SystemMessageFactory;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 /**
  * TCK-2981 (ADR-0132 § 3) — l'accord, lu par {@see PontEntrant} : la réponse au bouton « Accepter les messages » d'une
  * invitation, venue DU NUMÉRO INVITÉ et sur le canal de l'invitation, pose l'accord (`pont_invitation`, le compte
- * invité), marque l'invitation acceptée, écrit l'avis `pont.accord` (équipe seule) et vide la file d'attente d'accord
- * de ce destinataire, dans l'ordre.
+ * invité), marque acceptées l'invitation et les autres encore sans réponse de ce compte à ce numéro (TCK-3101), écrit
+ * l'avis `pont.accord` (équipe seule) dans chacun de leurs fils et vide la file d'attente d'accord de ce destinataire,
+ * dans l'ordre.
  *
  * Une charge utile qui ne désigne pas une invitation de ce numéro sur ce canal n'est pas un accord (elle suit le
  * chemin d'un message).
@@ -70,10 +72,14 @@ final class AccordDuPont
         }
 
         $canal->accorder($message->telephone, 'pont_invitation', (int) $invitation->user_id);
-        $dejaAccepte = $invitation->status === MessageRelay::STATUS_ACCEPTE;
-        $invitation->forceFill(['status' => MessageRelay::STATUS_ACCEPTE])->save();
-        $fil = $invitation->conversation_id === null ? null : Conversation::query()->find($invitation->conversation_id);
-        if ($fil !== null && ! $dejaAccepte) {
+        $fils = [];
+        foreach ([$invitation, ...$this->autresInvitationsEnAttente($invitation)] as $acceptee) {
+            if ($acceptee->status !== MessageRelay::STATUS_ACCEPTE) {
+                $acceptee->forceFill(['status' => MessageRelay::STATUS_ACCEPTE])->save();
+                $fils[] = $acceptee->conversation_id;
+            }
+        }
+        foreach (Conversation::query()->whereKey(array_unique(array_filter($fils)))->orderBy('id')->get() as $fil) {
             $this->avis->avisDuPont($fil, SystemMessageFactory::AVIS_PONT_ACCORD, ['user_id' => (int) $invitation->user_id, 'channel' => $canal->nom()]);
             // TCK-2982 (ADR-0132 § 5) — les gestes que ce fil attend encore d'elle émettent leur lien.
             EmettreLesLiensALaJonction::dispatch((int) $fil->id, (int) $invitation->user_id)->afterCommit();
@@ -81,6 +87,26 @@ final class AccordDuPont
         $this->viderLAttente((int) $invitation->user_id);
 
         return true;
+    }
+
+    /**
+     * TCK-3101 (ADR-0132 § 3) — l'accord vaut pour le NUMÉRO, pas pour un fil : les invitations encore sans réponse de
+     * ce compte, à ce numéro et sur ce canal, sont acceptées avec celle que la personne a touchée.
+     *
+     * @return Collection<int, MessageRelay>
+     */
+    private function autresInvitationsEnAttente(MessageRelay $touchee): Collection
+    {
+        return MessageRelay::query()
+            ->whereKeyNot($touchee->id)
+            ->where('purpose', MessageRelay::PURPOSE_INVITATION)
+            ->where('direction', MessageRelay::DIRECTION_OUT)
+            ->where('user_id', $touchee->user_id)
+            ->where('phone', $touchee->phone)
+            ->where('channel', $touchee->channel)
+            ->whereIn('status', [MessageRelay::STATUS_ENVOYE, MessageRelay::STATUS_REMIS, MessageRelay::STATUS_LU])
+            ->orderBy('id')
+            ->get();
     }
 
     /**

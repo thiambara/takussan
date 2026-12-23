@@ -3,15 +3,21 @@
 namespace Tests\Feature\Pont;
 
 use App\Jobs\RelayerMessageAuPont;
+use App\Models\Conversation;
+use App\Models\Message;
 use App\Models\MessageRelay;
 use App\Models\NotificationDeliveryAttempt;
 use App\Notifications\CodedNotification;
 use App\Services\Pont\EtatDAccord;
+use App\Services\Pont\JointsParLePont;
 use App\Services\Pont\ResultatDEnvoi;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\ApiTestCase;
 use Tests\Support\Pont\FauxCanal;
 use Tests\Support\SceneDuPont;
@@ -294,5 +300,180 @@ class RelaisSortantTest extends ApiTestCase
         $relais = $this->relaisDe($m->id);
         $this->assertSame(['echec', 'non_envoye'], array_column($relais, 'status'));
         $this->assertNull($relais[1]['channel']);
+    }
+
+    private function invitation(?int $filId = null): MessageRelay
+    {
+        return MessageRelay::query()->where('purpose', MessageRelay::PURPOSE_INVITATION)
+            ->where('conversation_id', $filId ?? $this->fil->id)->latest('id')->firstOrFail();
+    }
+
+    /**
+     * TCK-3097 (ADR-0132 § 4) — l'accusé de l'invitation et la réponse à son bouton sont deux webhooks : l'accusé qui
+     * arrive après l'accord ne le défait pas.
+     */
+    #[TestWith(['delivered'])]
+    #[TestWith(['read'])]
+    #[TestWith(['failed'])]
+    public function test_un_accuse_de_l_invitation_apres_l_accord_ne_defait_pas_l_accord(string $statut): void
+    {
+        $this->joindre();
+        $avant = $this->invitation();
+
+        $this->travel(1)->hours();
+        $this->accuses([['id' => (string) $avant->provider_message_id, 'statut' => $statut]]);
+
+        $apres = $this->invitation();
+        $this->assertSame(MessageRelay::STATUS_ACCEPTE, $apres->status);
+        $this->assertSame($statut !== 'failed', $apres->delivered_at !== null);
+        $this->assertSame($statut === 'read', $apres->read_at !== null);
+        // `updated_at` date l'accord : `JointsParLePont` y compare le dernier message de la personne.
+        $this->assertEquals($avant->updated_at, $apres->updated_at);
+        $this->assertSame(JointsParLePont::JOINT, app(JointsParLePont::class)->etat($this->fil, $this->bailleur->id));
+        $this->ecrireUnMessage('Après l’accusé.');
+        $this->assertCount(1, FauxCanal::$envois);
+    }
+
+    /** TCK-3097 — l'accusé ne remet pas « jointe » une personne revenue dans l'application après son accord. */
+    public function test_un_accuse_de_l_invitation_ne_rejoint_pas_qui_ecrit_depuis_l_application(): void
+    {
+        $this->joindre();
+        $this->travel(1)->hours();
+        $this->ecrireUnMessage('Je suis dans l’application.', $this->bailleur);
+        $this->travel(1)->hours();
+
+        $this->accuses([['id' => (string) $this->invitation()->provider_message_id, 'statut' => 'read']]);
+
+        $this->assertNotNull($this->invitation()->read_at);
+        $this->assertNull(app(JointsParLePont::class)->etat($this->fil, $this->bailleur->id));
+    }
+
+    /** TCK-3097 — l'accord et l'accusé peuvent se croiser : le relais se relit sous verrou avant d'être écrit. */
+    public function test_l_accuse_relit_le_relais_sous_verrou(): void
+    {
+        $this->joindre();
+        $verrous = [];
+        DB::listen(function (QueryExecuted $q) use (&$verrous): void {
+            if (str_contains($q->sql, 'message_relays') && str_contains(strtolower($q->sql), 'for update')) {
+                $verrous[] = $q->sql;
+            }
+        });
+
+        $this->accuses([['id' => (string) $this->invitation()->provider_message_id, 'statut' => 'read']]);
+
+        $this->assertCount(1, $verrous);
+    }
+
+    /** Un second fil de la même agence, où le bailleur est invité aussi. */
+    private function secondFil(): Conversation
+    {
+        $second = $this->groupe([$this->auteur, $this->bailleur], ['subject' => 'Autre fil', 'lease_id' => $this->bail->id, 'property_id' => $this->bien->id]);
+        $this->inviterDans($second);
+
+        return $second;
+    }
+
+    private function inviterDans(Conversation $fil): void
+    {
+        Sanctum::actingAs($this->auteur);
+        $this->postJson('/api/conversations/'.$fil->id.'/pont/invitations', ['user_id' => $this->bailleur->id])->assertCreated();
+    }
+
+    private function toucherLeBouton(MessageRelay $invitation): void
+    {
+        $this->withHeaders(['X-Faux-Signature' => 'ok'])->postJson('/api/webhooks/messagerie/faux/'.FauxCanal::JETON, [
+            'messages' => [['de' => self::TEL_BAILLEUR, 'vers' => 'FAUX-A', 'id' => 'faux-in-'.uniqid(), 'bouton' => 'pont-invitation:'.$invitation->id]],
+        ])->assertOk();
+    }
+
+    private function avisDAccord(Conversation $fil): int
+    {
+        return Message::query()->where('conversation_id', $fil->id)->where('content', 'pont.accord')->count();
+    }
+
+    /** TCK-3101 (ADR-0132 § 3) — l'accord vaut pour le numéro, pas pour un fil : les messages en attente de l'autre fil partent aussi. */
+    public function test_un_accord_vaut_pour_tous_les_fils_ou_la_personne_est_invitee(): void
+    {
+        $this->inviter()->assertCreated();
+        $second = $this->secondFil();
+        // Un compte invité au même moment, qui n'a rien répondu : l'accord d'un autre ne l'engage pas.
+        $this->locataire->forceFill(['phone' => '+221770000001', 'phone_verified_at' => now()])->save();
+        $this->inviter($this->locataire->id)->assertCreated();
+        $this->ecrireUnMessage('Dans le premier.');
+        $this->ecrireUnMessage('Dans le second.', fil: $second);
+        FauxCanal::$envois = [];
+
+        $this->toucherLeBouton(MessageRelay::query()->where('purpose', MessageRelay::PURPOSE_INVITATION)
+            ->where('conversation_id', $this->fil->id)->where('user_id', $this->bailleur->id)->sole());
+
+        $joints = app(JointsParLePont::class);
+        $this->assertSame(JointsParLePont::JOINT, $joints->etat($this->fil, $this->bailleur->id));
+        $this->assertSame(JointsParLePont::JOINT, $joints->etat($second, $this->bailleur->id));
+        $this->assertSame(JointsParLePont::EN_ATTENTE, $joints->etat($this->fil, $this->locataire->id));
+        $this->assertSame([self::TEL_BAILLEUR, self::TEL_BAILLEUR], array_column(FauxCanal::$envois, 'telephone'));
+        $this->assertStringEndsWith('Dans le premier.', (string) FauxCanal::$envois[0]['texte']);
+        $this->assertStringEndsWith('Dans le second.', (string) FauxCanal::$envois[1]['texte']);
+        $this->assertSame([1, 1], [$this->avisDAccord($this->fil), $this->avisDAccord($second)]);
+    }
+
+    /** TCK-3101 — réinvitée dans le même fil, la personne peut toucher le bouton de l'un ou l'autre message. */
+    public function test_le_bouton_de_la_premiere_invitation_vaut_apres_une_reinvitation(): void
+    {
+        $this->inviter()->assertCreated();
+        $premiere = $this->invitation();
+        $this->inviter()->assertCreated();
+
+        $this->toucherLeBouton($premiere);
+
+        $this->assertSame(JointsParLePont::JOINT, app(JointsParLePont::class)->etat($this->fil, $this->bailleur->id));
+        $this->assertSame(1, $this->avisDAccord($this->fil));
+    }
+
+    /** TCK-3101 — « Joindre » qui joint d'emblée fait partir ce qui attendait dans ce fil (ici, invitée par un autre canal). */
+    public function test_joindre_d_emblee_vide_l_attente_du_fil(): void
+    {
+        $this->inviter()->assertCreated();
+        $second = $this->secondFil();
+        $this->invitation($second->id)->forceFill(['channel' => 'autre'])->save();
+        $this->ecrireUnMessage('En attente.', fil: $second);
+        $this->toucherLeBouton($this->invitation());
+        $this->assertSame(JointsParLePont::EN_ATTENTE, app(JointsParLePont::class)->etat($second, $this->bailleur->id));
+        FauxCanal::$envois = [];
+
+        $this->inviterDans($second);
+
+        $this->assertCount(1, FauxCanal::$envois);
+        $this->assertStringEndsWith('En attente.', (string) FauxCanal::$envois[0]['texte']);
+    }
+
+    private function retirerLeBailleur(): void
+    {
+        $this->fil->participants()->updateExistingPivot($this->bailleur->id, ['left_at' => now()]);
+    }
+
+    /** TCK-3103 (ADR-0132 § 4) — on ne joint qu'un participant ACTIF : le job rejuge la participation au départ. */
+    public function test_retiree_du_fil_avant_l_accord_la_personne_ne_recoit_rien(): void
+    {
+        $this->inviter()->assertCreated();
+        $m = $this->ecrireUnMessage('Écrit avant le retrait.');
+        $this->retirerLeBailleur();
+        FauxCanal::$envois = [];
+
+        $this->accepter();
+
+        $this->assertSame([], FauxCanal::$envois);
+        $this->assertSame([MessageRelay::STATUS_REPRIS], array_column($this->relaisDe($m->id), 'status'));
+    }
+
+    /** TCK-3103 — le repli d'un échec tardif passe par le même job. */
+    public function test_un_echec_tardif_apres_le_retrait_ne_repart_pas(): void
+    {
+        $this->joindre();
+        $m = $this->ecrireUnMessage('Tardif.');
+        $this->retirerLeBailleur();
+
+        $this->accuses([['id' => (string) $this->relaisDe($m->id)[0]['provider_message_id'], 'statut' => 'failed']]);
+
+        $this->assertSame([MessageRelay::STATUS_ECHEC], array_column($this->relaisDe($m->id), 'status'));
     }
 }
