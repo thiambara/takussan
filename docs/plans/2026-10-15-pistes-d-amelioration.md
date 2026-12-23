@@ -5368,7 +5368,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Listes qui affirment « Aucun… » pendant une panne : reversements, relances, abonnement, engagements, exports
 - Réf : P269.10
-- Statut : retenu · autonome
+- Statut : fait · TCK-3283
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/billing/AgencyPayoutsClient.tsx:13-26`, `takussan-web/src/components/billing/AdminAgencySubscriptionPanel.tsx:66-108`, `takussan-web/src/components/admin/finances/impayes/DossierDImpaye.tsx:48-55,140-143`, `takussan-web/src/components/messages/engagements/EngagementsDeLaMessagerie.tsx:83-111`, `takussan-web/src/components/bookings/detail/candidature-et-bail.tsx:182-197`, `takussan-web/src/components/privacy/DataExportsPanel.tsx:67-124`, `takussan-web/src/components/owners/fiche/FicheDuBailleur.tsx:922-937`, `takussan-web/src/components/payments/bailleur/RevenusDuBailleur.tsx:597-613`, `takussan-web/src/components/messages/salle/DossierDuFil.tsx:164-193`
 - Constat :
@@ -5383,6 +5383,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : tests temporaires pour les six premiers.
 - Piste : `QueryBoundary` ou `ErrorState`, que `docs/design-guidelines.md` prescrit pour une erreur. Garde : un test paramétré qui rend chacun de ces composants en 500.
 - Mesure (2026-12-23, 5f9473f56, mesureur) : relu les neuf composants ; test Vitest temporaire (retiré, API simulée au niveau de `fetch`, charge 2 à 5 sur 8 cœurs), tout en 500 → les six textes cités, sans alerte ni « Réessayer » ; dossier d'un impayé : « Aucune relance », pas de caution, la seule échéance ouverte. Les trois cas « lu seulement » sont joués et tiennent : fiche du bailleur « Aucun reversement pour l’instant. », revenus du bailleur « Aucun versement pour l'instant. », dossier du fil « Aucun document pour l’instant. ». Deux précisions : la dernière relance reste dite par la table des impayés et portée par la ligne (`row.last_reminder`, lu), le risque de relancer deux fois est donc moindre qu'écrit ; et l'abonnement en 500 offre encore « Changer de plan… » au `super_admin`, alors que l'API rend 200 et `data: null` à une agence sans abonnement (lu, `show()`), donc l'échec se distingue de l'absence. Le constat tient. Classement : A1, le guide de design prescrit `ErrorState` pour une erreur et réserve `EmptyState` au vide ; textes existants, aucun montant calculé ni écrit autrement.
+- Mesure (2026-12-23, c6eec3293, implementeur) : reproduit par ablation : sur les neuf composants d'avant, 12 tests neufs rouges sur 12 (état vide montré, aucun « Réessayer ») → l'échec dit et relançable, « Changer de plan… » retiré sur un abonnement non lu ; 129 tests verts avec les voisins.
 
 ### Sélecteurs et choix qui prennent une panne pour une absence : bien, locataire, bailleur, bénéficiaire, prestataire, remplaçant
 - Réf : P269.11
