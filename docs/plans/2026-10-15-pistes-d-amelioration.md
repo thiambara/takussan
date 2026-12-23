@@ -4188,7 +4188,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Sur l'état des lieux de terrain, une relecture qui échoue efface la pièce en cours et les photos en attente
 - Réf : P262.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3160
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/inventory/InventoryDetail.tsx:53-73`, `takussan-web/src/components/shared/QueryBoundary.tsx:81`, `takussan-web/src/lib/queries/inventory.ts:213`, `takussan-web/src/components/inventory/terrain/ParcoursDeTerrain.tsx:78-90`, `takussan-web/src/components/inventory/terrain/useFileDePhotos.ts:51-60`
 - Constat :
@@ -4200,10 +4200,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis test temporaire sur `InventoryDetail` et le vrai parcours.
 - Piste : garder la dernière réponse à l'écran quand la relecture tombe en panne, et ne la remplacer que sur un refus ou une absence. C'est la règle de TCK-3150 pour la fiche du document. Test : relecture en 503 → la saisie et la photo en attente restent.
 - Mesure (2026-12-23, 6f688503a, mesureur) : test temporaire (retiré) sur `InventoryDetail`, vrai parcours, vraie file de photos, vrai `createQueryClient()`, réseau doublé, relecture provoquée par `refetchQueries` et non par un retour d'onglet, charge 4,2 sur 8 cœurs → élément mis sur « Usé », relecture en 503 ou en 429 : le parcours disparaît, et après « Réessayer » « Usé » n'est plus coché ; relecture réussie : il l'est toujours. Deux photos, la première acceptée, sa relecture et la seconde en 503 : écran d'erreur, puis aucun aperçu en attente après la reprise ; témoin : l'aperçu reste. Une relecture en 403 remplace l'écran sans « Réessayer », ce qui est voulu. Classement : A1, la règle est écrite et testée pour la fiche du document (TCK-3150, AC2 : une panne garde la fiche, un refus la remplace), et TCK-2647 veut qu'un échec garde la saisie ; aucun texte neuf.
+- Mesure (2026-12-23, a7ef8a56e, implementeur) : test sur `InventoryDetail`, vrai parcours et vraie file de photos, réseau simulé : relecture en 503 et en 429, puis deux photos dont la seconde en 503 → 3 rouges avant correctif (le parcours disparaît) → la règle est écrite une fois (`erreurRemplaceLEcran`, à côté de `natureDeLErreur`) et employée par `QueryBoundary` : « Usé » et la photo en attente restent, un 403 remplace toujours l'écran. Ablation de la clause du refus : 6 rouges.
 
 ### Une panne passagère au retour sur l'onglet efface la fiche et le texte en cours de saisie : visite, réservation, bail, intervention
 - Réf : P262.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3160
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/visits/VisitDetail.tsx:83`, `takussan-web/src/components/bookings/BookingDetail.tsx:198`, `takussan-web/src/components/leases/LeaseDetail.tsx:154`, `takussan-web/src/components/maintenance/fiche/FicheDIntervention.tsx:59`, `takussan-web/src/components/maintenance/MaintenanceDetail.tsx:45`, `takussan-web/src/components/kyc/VerificationDeLAgence.tsx:82`
 - Constat :
@@ -4215,6 +4216,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture des six, test temporaire sur `VisitDetail` seul.
 - Piste : écrire la règle une fois, à côté de `natureDeLErreur` (« panne avec une donnée : on garde »), et l'employer dans `QueryBoundary` et les quatre fiches qui recopient la branche. Garde : un test qui refuse `isError ||` devant une donnée déjà lue sur une fiche.
 - Mesure (2026-12-23, 6f688503a, mesureur) : relu les six branches d'erreur : aucune ne regarde si une réponse est déjà là (`BookingDetail`, `VisitDetail`, `LeaseDetail` et `VerificationDeLAgence` en ligne ; `FicheDIntervention` et `MaintenanceDetail` par `QueryBoundary`) ; seule `DocumentDetailClient` a la règle inverse. Test temporaire (retiré) sur `VisitDetail`, étape du compte rendu au téléphone, note tapée puis relecture provoquée → en 503 et en 429, « Impossible de charger cette visite. » remplace la fiche et le champ est vide après « Réessayer » ; relecture réussie : la note reste. Les cinq autres sont lues, non jouées. Classement : A1, même règle déjà écrite que P262.02 (TCK-3150, AC2), à écrire une fois à côté de `natureDeLErreur` ; aucun texte neuf, et le premier chargement en échec garde son écran (TCK-2814).
+- Mesure (2026-12-23, a7ef8a56e, implementeur) : relecture en 503 jouée sur les six fiches, cinq qui n'étaient que lues comprises : toutes disparaissaient (7 rouges, note de la visite perdue en 503 et en 429) → même règle que P262.02 dans `BookingDetail`, `VisitDetail`, `LeaseDetail`, `VerificationDeLAgence`, `DocumentDetailClient` et `QueryBoundary` ; une garde refuse `isError || !` sur une fiche neuve et nomme trois fiches de console et de rapprochement qui l'ont encore.
 
 ### Retiré de son agence, le membre voit ses listes se vider (« Aucun bail pour le moment ») au lieu d'apprendre qu'il n'y a plus accès
 - Réf : P262.04
