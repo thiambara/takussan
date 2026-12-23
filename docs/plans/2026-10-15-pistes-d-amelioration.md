@@ -6361,7 +6361,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### La garde des lectures sous impersonation ne lit ni un document ni un dossier : elle reste verte devant une pièce d'identité servie
 - Réf : P276.07
-- Statut : retenu · autonome
+- Statut : fait · TCK-3298
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/tests/Feature/Admin/Platform/ImpersonationReadSweepTest.php:85-140,170-200,405-430`
 - Constat :
@@ -6376,6 +6376,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis test temporaire.
 - Piste : comme `ValeursEnListeParcoursDesRoutesTest`, nommer chaque route non atteinte avec sa raison et exiger que la liste soit exacte ; garnir la cible d'un document ordinaire et d'un dossier de candidature. Ablation : la correction de P276.03 retirée, la garde rougit.
 - Mesure (2026-12-23, 700d094c5, mesureur) : relu `ImpersonationReadSweepTest` (toute réponse autre que 200 passe par `continue`, plancher de 50) ; copie temporaire (retirée) qui imprime chaque statut, charge 8 sur 8 cœurs, hors `api/admin` et `api/public` → 269 adresses : 54 jamais appelées, 172 à 200, 22 à 403, 18 à 422, 2 à 404, 1 à 204, les comptes du constat. `documents/{document}` et ses versions 403, `bookings/{booking}/dossier` 404, `owner-statements/csv` et `/pdf` 422 : confirmés ; la garde est verte alors que P276.03 est ouverte. Classement : A5, une garde complétée sans toucher à un seuil ni au code de production ; correctif : tenir la liste exacte des lectures non atteintes, chacune avec sa raison, et garnir la cible d'un document ordinaire et d'un dossier de candidature. Tant que P276.03 est ouverte, sa fuite s'inscrit dans `FUITES_TOLEREES`, le mécanisme existant, qui rougira une fois corrigée.
+- Mesure (2026-12-23, a4ea6036e, implementeur) : copie qui imprime chaque statut : 54 lectures jamais appelées et 43 écartées, `bookings/{booking}/dossier` 404 et `documents/{document}` 403 compris → la garde tient la liste exacte des 55 lectures non atteintes, avec leur raison, et lit un document ordinaire, la pièce du dossier d'une candidature et les lectures qui exigent une requête. Garnie, elle a rougi sur la fuite de P276.03, vue sur `bookings/{booking}/dossier`, `documents`, `documents/{document}`, `me/document-vault` et `dashboard/tenant` : inscrite dans `FUITES_TOLEREES`. 3 verts, trois fois ; dossier retiré, ligne retirée de la liste, refus des pièces élargi ou supprimé dans `DocumentPolicy` : rouge à chaque fois.
 
 ### Sous impersonation, le relevé d'un bailleur se télécharge en CSV alors que les exports sont refusés
 - Réf : P276.08
@@ -6393,7 +6394,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Petites améliorations : le registre des routes de la plateforme décrit un pouvoir qui n'existe plus
 - Réf : P276.09
-- Statut : retenu · autonome
+- Statut : fait · TCK-3300 — reste : la note datée à l'ADR-0033 § 8, qui porte la même phrase périmée (`docs/adr/` est réservé au porteur)
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Support/Security/PlatformAnyRouteExempt.php:115-147`, `takussan-api/app/Providers/AppServiceProvider.php:967-971`, `docs/adr/0033-le-telephone-verifie-est-un-identifiant-de-connexion.md` § 8
 - Constat :
@@ -6403,6 +6404,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture et `grep`.
 - Piste : réécrire le motif pour dire ce que le code fait, ou retirer le registre si la garde n'a plus d'objet depuis l'ADR-0144.
 - Mesure (2026-12-23, 78074031f, mesureur) : relu `PlatformAnyRouteExempt` (motif et docblock), `Gate::before` et `User::agitEnConsole()` ; `tinker` en lecture croisant les 213 actions `NON_GARDE` avec les routes → 219 routes mutantes hors `api/admin`, où `Gate::before` ne vaut plus, et 3 dessous (`TagController@store`, `@update`, `@destroy`), où `RequireTwoFactor` juge déjà tout profil plateforme (lu) : le motif n'est donc exact pour aucune. `VuePlateformeDansLaConsoleSeuleTest` (7 verts : le super-admin sans profil reçoit 403 en modifiant un bien hors console) et `ProtectedActionsCoverageTest` (10 verts : seul un motif non vide est exigé, pas son texte), charge 8 sur 8 cœurs. L'ADR-0033 § 8 et le docblock de cette garde portent la même phrase périmée. Le constat tient ; l'autorisation propre à chaque route n'a pas été relue. Classement : A6, un texte contredit le code et l'ADR-0144 ; correctif : réécrire le motif et les docblocks (hors console, `Gate::before` n'ouvre plus rien au super-admin, et l'entrée ne prouve pas que la route est bien autorisée), avec une note datée à l'ADR-0033 § 8, sans changer ni les listes ni la garde. Retirer le registre, l'autre option de la piste, est exclu : ce serait défaire la décision (b) du porteur (V6).
+- Mesure (2026-12-23, a4ea6036e, implementeur) : relu `Gate::before` (`agitEnConsole()`) et le registre → le motif et les deux docblocks disent que `Gate::before` n'ouvre rien hors console et que l'entrée ne prouve pas l'autorisation de la route ; listes et garde inchangées. `ProtectedActionsCoverageTest` 10 verts, `VuePlateformeDansLaConsoleSeuleTest` vert ; pas d'ablation, seul un texte change.
 
 ## Angle 277 — Requêtes venues d'un autre site vers les route handlers de Next
 
