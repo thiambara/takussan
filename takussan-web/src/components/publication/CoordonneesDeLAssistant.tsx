@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 
 import { ListeDesNumerosVerifies, numerosVerifies } from '@/components/contact/CoordonneesPublication';
+import { PhraseDesNumeros } from '@/components/contact/PhraseDesNumeros';
 import { LienLocalise } from '@/components/shared/LienLocalise';
 import { useAuth } from '@/context/AuthContext';
 import { ROUTES_LEGALES } from '@/lib/legal-routes';
@@ -37,7 +38,7 @@ export function CoordonneesDeLAssistant({
       {numeros.length > 0 ? (
         <>
           <h3 className="font-display text-base font-semibold text-foreground">{t('title')}</h3>
-          <p className="text-xs text-muted-foreground">{numeros.length > 1 ? t('subtitleMany') : t('subtitle')}</p>
+          <PhraseDesNumeros numeros={numeros} />
           <ListeDesNumerosVerifies numeros={numeros} />
         </>
       ) : null}

@@ -1447,6 +1447,8 @@
         "whatsappYes": "Yes",
         "whatsappNo": "No",
         "subtitleMany": "Visitors will reach you at these numbers. They are only revealed when they ask.",
+        "subtitleAgent": "Visitors will reach you at this number. It also appears on your public profile.",
+        "subtitleManyAgent": "Visitors will reach you at these numbers. Your main number also appears on your public profile.",
         "numbersAria": "Your verified numbers",
         "firstNamePlaceholder": "e.g. Awa",
         "lastNamePlaceholder": "e.g. Ndiaye"
@@ -1769,7 +1771,7 @@
         "boosterTitre": "Promote your listing",
         "boosterTexte": "Featured in searches, with your credits.",
         "boosterAction": "Promote",
-        "demandes": "Enquiries arrive on WhatsApp at {numero} and in your space.",
+        "demandes": "Visitors can write to you on WhatsApp at {numero}. Enquiries sent from the listing arrive in your space.",
         "demandesSansWhatsApp": "Enquiries arrive in your space.",
         "etMaintenant": "What happens next",
         "recherches": "Your listing appears in searches for “{lieu}” and “{recherche}”.",
@@ -11581,7 +11583,8 @@
       },
       "contact": {
         "title": "Contact",
-        "description": "Contact details used in transactional emails and on published property listings."
+        "description": "Shown on your public profile. Your tenants also see the phone number, to pay their rent. Your listings give the number of their contact, not the agency’s.",
+        "descriptionIndividuelle": "Your tenants see this phone number, to pay their rent. Your listings give the number of their contact, not this one."
       },
       "logo": {
         "title": "Logo",
@@ -11858,7 +11861,8 @@
         },
         "identite": {
           "titre": "Identity and contact",
-          "texte": "The name and contact details your clients see, used in your emails, listings and public profile.",
+          "texte": "The name your clients see, and the contact details on your public profile.",
+          "texteIndividuelle": "The name your clients see, and the phone number given to your tenants.",
           "adresse": "Your public profile address",
           "adresseAide": "Identifier “{slug}”: it cannot be changed, your shared listings lead to it.",
           "licenceAide": "Your professional real estate agent card.",

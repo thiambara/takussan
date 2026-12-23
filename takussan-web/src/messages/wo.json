@@ -10315,7 +10315,8 @@
       },
       "contact": {
         "title": "Kontak",
-        "description": "Kontak yi ñuy jëfandikoo ci email yi ak ci fiche kër yi ñu génne."
+        "description": "Kontak yi ñuy jëfandikoo ci email yi ak ci fiche kër yi ñu génne.",
+        "descriptionIndividuelle": "Vos locataires voient ce téléphone pour régler leur loyer. Vos annonces donnent le numéro de leur contact, pas celui-ci."
       },
       "logo": {
         "title": "Logo",
@@ -10592,7 +10593,8 @@
         },
         "identite": {
           "titre": "Identité et contact",
-          "texte": "Le nom et les coordonnées que voient vos clients : repris par vos e-mails, vos annonces et votre fiche publique.",
+          "texte": "Le nom que voient vos clients, et les coordonnées de votre fiche publique.",
+          "texteIndividuelle": "Le nom que voient vos clients, et le téléphone donné à vos locataires.",
           "adresse": "Adresse de votre fiche publique",
           "adresseAide": "Identifiant « {slug} » : il ne se modifie pas, vos annonces partagées y mènent.",
           "licenceAide": "Votre carte professionnelle d’agent immobilier.",
@@ -11419,6 +11421,8 @@
         "whatsappYes": "Waaw",
         "whatsappNo": "Déedéet",
         "subtitleMany": "Ñi seetsi dinañu la woo ci nimero yii. Duñu feeñ lu dul ñu laaj ko.",
+        "subtitleAgent": "Les visiteurs vous joindront à ce numéro. Il figure aussi sur votre fiche publique.",
+        "subtitleManyAgent": "Les visiteurs vous joindront à ces numéros. Votre numéro principal figure aussi sur votre fiche publique.",
         "numbersAria": "Say nimero yu wóor",
         "firstNamePlaceholder": "Ex. : Awa",
         "lastNamePlaceholder": "Ex. : Ndiaye"
@@ -11768,7 +11772,7 @@
         "boosterTitre": "Booster votre annonce",
         "boosterTexte": "Mise en avant dans les recherches, avec vos crédits.",
         "boosterAction": "Booster",
-        "demandes": "Les demandes arrivent sur WhatsApp au {numero} et dans votre espace.",
+        "demandes": "Les visiteurs peuvent vous écrire sur WhatsApp au {numero}. Les demandes envoyées depuis l’annonce arrivent dans votre espace.",
         "demandesSansWhatsApp": "Les demandes arrivent dans votre espace.",
         "etMaintenant": "Et maintenant",
         "recherches": "Votre annonce paraît dans les recherches « {lieu} » et « {recherche} ».",

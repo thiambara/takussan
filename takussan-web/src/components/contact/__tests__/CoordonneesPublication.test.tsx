@@ -19,6 +19,7 @@ vi.mock('@/app/actions/security', () => ({
   phoneSendOtpAction: (p?: string) => m.envoyer(p),
   phoneVerifyOtpAction: (c: string) => m.verifier(c),
 }));
+vi.mock('@/hooks/useProfiles', async () => (await import('@/test/espaces-du-compte')).SANS_ESPACE);
 vi.mock('@/context/AuthContext', () => ({
   useAuth: () => ({ user: m.courant.user, setUser: m.setUser, refreshUser: m.refreshUser }),
 }));
