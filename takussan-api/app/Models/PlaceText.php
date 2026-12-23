@@ -116,18 +116,29 @@ class PlaceText extends AbstractModel
     }
 
     /**
+     * Les langues d'écriture qui servent une langue d'interface, dans l'ordre : la sienne, puis le `fr`. LA règle
+     * par langue, pour la page ({@see self::serviPour()}), le sitemap et les tuiles de la ville (TCK-3124).
+     *
+     * @return list<string>
+     */
+    public static function localesServant(string $locale): array
+    {
+        return array_values(array_unique([self::localeEcrite($locale), self::LOCALE_REPLI]));
+    }
+
+    /**
      * Le texte publié servi pour ce lieu dans cette langue : la langue elle-même, puis le `fr`.
      * `null` si aucun texte publié ne convient.
      */
     public static function serviPour(GeoCity|GeoNeighborhood $lieu, string $locale): ?self
     {
-        $voulue = self::localeEcrite($locale);
+        $servant = self::localesServant($locale);
         $textes = self::query()->publie()->duLieu($lieu)
-            ->whereIn('locale', array_unique([$voulue, self::LOCALE_REPLI]))
+            ->whereIn('locale', $servant)
             ->with('reviewedBy:id,first_name,last_name')
             ->get()
             ->keyBy('locale');
 
-        return $textes->get($voulue) ?? $textes->get(self::LOCALE_REPLI);
+        return $textes->get($servant[0]) ?? $textes->get(self::LOCALE_REPLI);
     }
 }

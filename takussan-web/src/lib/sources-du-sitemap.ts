@@ -87,7 +87,14 @@ export const SOURCES: readonly SourceDeSitemap[] = [
       for (const lieu of await listerLieuxDuSitemap()) {
         const base = { ville: lieu.city, ...(lieu.neighborhood ? { quartier: lieu.neighborhood } : {}) };
         const date = lieu.lastmod ? { lastModified: lieu.lastmod } : {};
-        pages.push({ chemin: cheminDuLieu(base), ...date, changeFrequency: 'daily', priority: lieu.neighborhood ? 0.6 : 0.7 });
+        pages.push({
+          chemin: cheminDuLieu(base),
+          ...date,
+          changeFrequency: 'daily',
+          priority: lieu.neighborhood ? 0.6 : 0.7,
+          // TCK-3124 — les langues où CETTE page est indexable : un texte anglais seul ne sert que `/en`.
+          langues: lieu.indexable_locales,
+        });
         for (const facette of lieu.indexable_facets) {
           pages.push({
             chemin: cheminDuLieu({ ...base, contrat: facette.contract, ...(facette.type ? { type: facette.type } : {}) }),

@@ -34,6 +34,7 @@ const SITEMAP: LieuDuSitemap[] = ['ngor', 'mermoz'].map((q) => ({
   city: 'dakar',
   neighborhood: q,
   text_locales: [],
+  indexable_locales: ['fr', 'en', 'wo'],
   listings_count: 5,
   lastmod: null,
   indexable_facets: [],

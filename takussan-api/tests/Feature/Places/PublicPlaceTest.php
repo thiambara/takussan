@@ -237,6 +237,33 @@ class PublicPlaceTest extends TestCase
         $this->getJson('/api/public/places/dakar/ouakam', ['Accept-Language' => 'en'])->assertJsonPath('data.text.locale', 'fr');
     }
 
+    /**
+     * TCK-3124 (P256.01) — une seule règle, par langue : ce que le sitemap (`indexable_locales`) et la tuile de la
+     * ville annoncent est ce que la page dit d'elle-même. Un texte anglais seul ne sert que `/en`.
+     */
+    public function test_le_sitemap_et_la_tuile_suivent_la_langue_de_la_page(): void
+    {
+        $this->texte($this->quartier('anglais'), 'en');
+        $this->texte($this->quartier('francais'), 'fr');
+        $fourni = $this->quartier('fourni');
+        $this->biens(3, $fourni);
+        $this->texte($fourni, 'en');
+
+        $sitemap = collect($this->getJson('/api/public/places')->assertOk()->json('data'))->keyBy('neighborhood');
+        $this->assertSame(['en'], $sitemap['anglais']['indexable_locales']);
+        $this->assertSame(['fr', 'en', 'wo'], $sitemap['francais']['indexable_locales']);
+        $this->assertSame(['fr', 'en', 'wo'], $sitemap['fourni']['indexable_locales']);
+
+        foreach (['fr', 'en', 'wo'] as $langue) {
+            $tuiles = collect($this->getJson('/api/public/places/dakar', ['Accept-Language' => $langue])->assertOk()->json('data.neighborhoods'))->keyBy('slug');
+            foreach (['anglais', 'francais', 'fourni'] as $slug) {
+                $page = $this->getJson("/api/public/places/dakar/{$slug}", ['Accept-Language' => $langue])->assertOk()->json('data.indexable');
+                $this->assertSame($page, in_array($langue, $sitemap[$slug]['indexable_locales'], true), "sitemap {$slug} {$langue}");
+                $this->assertSame($page, $tuiles[$slug]['indexable'], "tuile {$slug} {$langue}");
+            }
+        }
+    }
+
     /** AC4 — le sitemap ne liste aucune facette sous 5 annonces, ni un lieu sous les deux seuils. */
     public function test_ac4_le_sitemap_ne_liste_aucune_facette_sous_cinq(): void
     {
