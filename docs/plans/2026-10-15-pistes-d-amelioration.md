@@ -3767,7 +3767,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### État des lieux au téléphone : « Pièce suivante » ouvre la pièce sans remonter, là où la précédente était défilée
 - Réf : P259.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3137
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/inventory/terrain/ParcoursDeTerrain.tsx:141-145`
 - Constat :
@@ -3778,6 +3778,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : l'écran réel dans la coque, l'appel rejoué dans Chrome ; l'enchaînement de deux pièces n'a pas été joué.
 - Piste : remonter ce qui défile vraiment, document ou `<main>`, par une aide partagée. Garde : au téléphone, changer de pièce remonte le document.
 - Mesure (2026-12-23, 8277c0fea, mesureur) : relu `allerA` et ses deux appelants ; banc temporaire (retiré : composants réels dans la vraie `AppShell`, React vivant, données simulées, CSS du dépôt, Chrome sans fenêtre en émulation mobile, 390 × 844 et 360 × 740 ; polices de repli, aucun téléphone), `InventoryDetail` sur un brouillon de trois pièces, page défilée au bout, puis « Pièce suivante » réellement touché → le `PATCH` part, le titre passe de « Séjour » à « Cuisine » et `scrollY` reste à 201 (305 en 360 × 740) ; la flèche « pièce précédente », jouée à 390 × 844, laisse aussi 201. L'enchaînement que l'explorateur n'avait pas joué est donc établi. Classement : A1, le code demande déjà la remontée en haut à chaque changement de pièce, il vise seulement le `<main>` qui ne défile plus sous `md` depuis ADR-0134.
+- Mesure (2026-12-23, a8cea9543, implementeur) : test de « Pièce suivante » puis de la flèche sur `ParcoursDeTerrain` → avant correctif, la position du document reste à 305 quand la pièce change, le `<main>` seul revient à 0. Après, `remonterEnHaut()` remonte les deux ; ablation de chacun des deux appels : rouge à chaque fois.
 
 ### État des lieux au téléphone : l'en-tête de la pièce colle 56 px trop bas, et la page défile dans la bande laissée au-dessus
 - Réf : P259.04
