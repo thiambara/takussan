@@ -3267,7 +3267,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Une écriture qui échoue après l'envoi laisse partir la même relance deux fois
 - Réf : P255.06
-- Statut : retenu · autonome
+- Statut : fait · TCK-3115
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Radar/RadarClaimReminders.php:126-175`, à comparer à `takussan-api/app/Services/Radar/Whatsapp/RadarWhatsappOutreach.php:74-89`
 - Constat :
@@ -3278,6 +3278,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lu, puis mesuré.
 - Piste : reprendre le repli de `RadarWhatsappOutreach::send()` : marquer la relance envoyée et ambiguë, sans rappeler Meta. Test : écriture défaite après l'envoi → une ligne, un seul appel.
 - Mesure (2026-12-23, 9cea0e286, mesureur) : relu `RadarClaimReminders::send()` (appel à Meta dans la transaction, aucun repli) et `RadarWhatsappOutreach::send()` (repli après une écriture défaite) ; test temporaire (retiré, charge 6 à 11 sur 8 cœurs), exception forcée à la première création de la ligne → 500 et aucune relance en base, second envoi → 201, une ligne, deux appels à Meta → le constat tient ; canal encore fermé, et l'écart est écrit dans la livraison de TCK-3063. Classement : A1, ADR-0081 § 3 écrit le comportement (écriture défaite après l'acceptation : marqué envoyé, ambigu, avec l'identifiant de Meta, sans le rappeler) et ADR-0143 § 5 l'étend à la relance ; les colonnes existent, aucune migration.
+- Mesure (2026-12-23, 9d55e4841, implementeur) : test écrit avant le correctif, écriture défaite une fois après l'envoi → 500 au lieu de 201, que Meta ait accepté ou rendu un 5xx → la relance partie est gardée `ambiguous`, avec l'identifiant de Meta, un seul appel ; le second clic rend `too_soon`. Une erreur venue après la validation rend la relance écrite sans la doubler. `RadarClaimReminderTest` : 22 verts ; ablations du statut `ambiguous` et de la relecture : 1 rouge chacune.
 
 ### Le support peut relancer un annonceur qui a déjà réclamé ses annonces
 - Réf : P255.07
