@@ -40,6 +40,7 @@ final class CreditLedger
         ?string $reason = null,
         ?PropertyBoost $boost = null,
         ?AgencySpotlight $spotlight = null,
+        ?CarbonInterface $at = null,
     ): CreditLot {
         if ($amount <= 0) {
             throw new InvalidArgumentException('Un lot porte un montant strictement positif.');
@@ -48,7 +49,7 @@ final class CreditLedger
             throw new InvalidArgumentException('L’achat de crédits est la phase 2 (ADR-0061 §11).');
         }
 
-        return DB::transaction(function () use ($agency, $origin, $amount, $expiresAt, $actor, $reason, $boost, $spotlight): CreditLot {
+        return DB::transaction(function () use ($agency, $origin, $amount, $expiresAt, $actor, $reason, $boost, $spotlight, $at): CreditLot {
             $lot = CreditLot::query()->create([
                 'agency_id' => $agency->getKey(),
                 'origin' => $origin,
@@ -68,7 +69,7 @@ final class CreditLedger
                 'agency_spotlight_id' => $spotlight?->getKey(),
                 'actor_id' => $actor?->getKey(),
                 'reason' => $reason,
-            ]);
+            ], $at);
 
             return $lot;
         });
@@ -113,6 +114,8 @@ final class CreditLedger
                 throw new InsufficientCredits($amount, $balance);
             }
 
+            // 3. Un seul instant pour toutes les lignes de l'opération, pris après le verrou.
+            $at = now();
             $left = $amount;
             $movements = [];
             foreach ($lots as $lot) {
@@ -130,7 +133,7 @@ final class CreditLedger
                     'agency_spotlight_id' => $spotlight?->getKey(),
                     'actor_id' => $actor?->getKey(),
                     'reason' => $reason,
-                ]);
+                ], $at);
                 $left -= $take;
             }
 
@@ -267,8 +270,9 @@ final class CreditLedger
                 ->whereIn('id', array_column($plan->shares, 'lot_id'))
                 ->whereNotNull('expiry_notice_sent_at')
                 ->pluck('expiry_notice_sent_at', 'id');
+            $at = now();
             foreach ($plan->shares as $share) {
-                $lot = $this->grant($agency, CreditLotOrigin::Refund, $share['amount'], $share['expires_at'], $actor, $reason, $boost, $spotlight);
+                $lot = $this->grant($agency, CreditLotOrigin::Refund, $share['amount'], $share['expires_at'], $actor, $reason, $boost, $spotlight, $at);
                 if ($share['expires_at'] !== null && isset($prevenus[$share['lot_id']])) {
                     $lot->forceFill(['expiry_notice_sent_at' => $prevenus[$share['lot_id']]])->save();
                 }
@@ -308,6 +312,7 @@ final class CreditLedger
                     ->whereNotNull('expires_at')
                     ->where('expires_at', '<=', now())
                     ->get();
+                $at = now();
                 foreach ($lots as $lot) {
                     $amount = $lot->remaining_amount;
                     $lot->forceFill(['remaining_amount' => 0])->save();
@@ -316,7 +321,7 @@ final class CreditLedger
                         'credit_lot_id' => $lot->getKey(),
                         'type' => CreditMovementType::Expire,
                         'amount' => -$amount,
-                    ]);
+                    ], $at);
                     $count++;
                 }
             });
