@@ -7,6 +7,8 @@ import wo from '@/messages/wo.json';
 import { origineSite } from '@/lib/alternates';
 import { TIMEZONE, type Locale } from '@/i18n/config';
 import { clefDeRecherche, parametresDeRecherche } from '@/lib/recherche-publique';
+import { propertyTypeValues } from '@/lib/schemas/property';
+import { groupeDuType } from '@/lib/places/lieux';
 import type { SearchResult } from '@/types/search';
 
 /**
@@ -357,7 +359,8 @@ describe('TCK-598 · AC11 — le quartier dans la canonique et le titre', () => 
 
 describe('TCK-675 · P09.02 — une liste vide n’est pas une page à indexer', () => {
   // Décision du porteur : « noindex, follow quand total === 0 ».
-  const requete = { type: 'factory', contract_type: 'rent', city: 'Dakar' };
+  // Un type REGROUPÉ : hors des groupes, la page est en `noindex` quel que soit son compte (TCK-3126).
+  const requete = { type: 'land', contract_type: 'rent', city: 'Dakar' };
 
   it('total === 0 : `noindex, follow`', async () => {
     totalServi = 0;
@@ -385,6 +388,29 @@ describe('TCK-675 · P09.02 — une liste vide n’est pas une page à indexer',
     attendue.append('tags', 'a');
     attendue.append('tags', 'b');
     expect(recherchesDemandees).toEqual([[clefDeRecherche(parametresDeRecherche(attendue)), 'en']]);
+  });
+});
+
+describe('TCK-3126 (P256.02, ADR-0141 § 2) — un type hors des types regroupés se cherche et ne s’indexe pas', () => {
+  const HORS = propertyTypeValues.filter((type) => groupeDuType(type) === null);
+
+  it('ce sont exactement les huit types que l’ADR nomme', () => {
+    expect([...HORS].sort()).toEqual(['factory', 'farm', 'garage', 'hotel', 'other', 'parking', 'resort', 'warehouse']);
+  });
+
+  it.each(HORS)('%s : `noindex, follow`, seul comme avec un contrat, canonique inchangée', async (type) => {
+    const seul = await metadonnee({ type });
+    expect(seul.robots).toEqual({ index: false, follow: true });
+    expect(seul.alternates!.canonical).toBe(`${origineSite()}/fr/properties?type=${type}`);
+    expect((await metadonnee({ contract_type: 'rent', type })).robots).toEqual({ index: false, follow: true });
+  });
+
+  it.each(propertyTypeValues.filter((type) => groupeDuType(type) !== null))('%s : aucune clé `robots`', async (type) => {
+    expect((await metadonnee({ type })).robots).toBeUndefined();
+  });
+
+  it('une sélection multiple n’est pas retenue : la page se replie sur la liste nue, sans `robots`', async () => {
+    expect((await metadonnee({ type: 'warehouse,garage' })).robots).toBeUndefined();
   });
 });
 

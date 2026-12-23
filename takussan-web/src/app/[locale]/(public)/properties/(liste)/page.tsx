@@ -64,7 +64,11 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   // reste servie ici, `noindex`, canonique vers le chemin du lieu.
   const lieu = ville ? await resoudreLieuParNoms(ville, retenus.get('location')) : null;
   const contrat = retenus.get('contract_type');
-  const groupe = contrat ? groupeDuType(retenus.get('type') ?? '') : null;
+  const type = retenus.get('type');
+  const groupe = type ? groupeDuType(type) : null;
+  // TCK-3126 (ADR-0141 § 2) — les types hors des cinq groupes (entrepôt, garage, ferme…) « se cherchent sur
+  // `/properties` et ne s'indexent pas » : la page reste servie, sous sa canonique, en `noindex`.
+  const typeHorsIndex = type !== undefined && groupe === null;
   const chemin = lieu
     ? cheminDuLieu({
         ville: lieu.ville.slug,
@@ -99,7 +103,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
     // `follow` reste vrai : les liens de la page (filtres, autres facettes) mènent à des pages
     // réelles. Omettre la clé laisse la valeur par défaut, `index, follow` (TCK-915 a retiré la
     // déclaration explicite du layout).
-    ...(vide || auDela || lieu ? { robots: { index: false, follow: true } } : {}),
+    ...(vide || auDela || lieu || typeHorsIndex ? { robots: { index: false, follow: true } } : {}),
   };
 }
 
