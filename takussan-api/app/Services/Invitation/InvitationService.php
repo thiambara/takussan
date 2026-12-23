@@ -11,6 +11,7 @@ use App\Models\Enums\AgencyAdminProfileStatus;
 use App\Models\Enums\AgentProfileStatus;
 use App\Models\Enums\CollaborationStatus;
 use App\Models\Enums\InvitationStatus;
+use App\Models\Enums\UserStatus;
 use App\Models\Invitation;
 use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\AgentProfile;
@@ -326,6 +327,7 @@ class InvitationService
                 'status' => [__('invitations.errors.cannot_resend')],
             ])->status(422);
         }
+        abort_code_if($invitation->estSuspendue(), 409, 'invitation.suspended');
 
         return DB::transaction(function () use ($invitation, $actor): Invitation {
             /** @var Invitation $fraiche */
@@ -624,6 +626,8 @@ class InvitationService
             ])->status(422);
         }
 
+        // TCK-3225 (P263.04) — un lien renvoyé ne s'accepterait pas : elle se révoque, et se réémet.
+        abort_code_if($invitation->estSuspendue(), 409, 'invitation.suspended');
         $this->assertRecipientReachable($this->recipientAccount($invitation->email, $this->smsRecipient($invitation)));
 
         if ($this->smsRecipient($invitation) !== null) {
@@ -799,6 +803,8 @@ class InvitationService
             // docblock de `resend`. `created_at` faisait partir le rappel dans l'heure de la relance.
             ->where('expires_at', '<=', $threshold->copy()->addDays(self::DEFAULT_TTL_DAYS))
             ->where('expires_at', '>', $now)
+            // TCK-3225 (P263.04) — suspendue tant que son émetteur est bloqué ({@see Invitation::estSuspendue()}).
+            ->whereDoesntHave('inviter', fn ($q) => $q->where('status', UserStatus::Blocked->value))
             // TCK-2927 (ADR-0123 § 5) — la plateforme n'envoie rien d'une invitation partagée.
             ->where(fn ($q) => $q->whereNull('metadata->delivery')->orWhere('metadata->delivery', '!=', Invitation::DELIVERY_SHARE))
             // P179.01 (TCK-2155) — jamais rappelée, ou un essai refusé (compte entre 1 et le
@@ -882,6 +888,9 @@ class InvitationService
         if ($invitation->agency_id !== null && ! Agency::query()->whereKey($invitation->agency_id)->exists()) {
             abort_code(410, 'invitation.token_revoked');
         }
+
+        // TCK-3225 (P263.04) — l'invitation d'un compte bloqué ne fait entrer personne.
+        abort_code_if($invitation->estSuspendue(), 410, 'invitation.token_suspended');
 
         return $invitation;
     }

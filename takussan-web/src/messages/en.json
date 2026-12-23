@@ -26002,6 +26002,12 @@
         "texteSans": "The agency withdrew this invitation.",
         "action": "Call the agency"
       },
+      "suspendue": {
+        "titre": "This invitation can’t be accepted right now",
+        "texte": "Ask {agence} to send you a new one.",
+        "texteSans": "Ask the person who invited you for a new one.",
+        "action": "Call the agency"
+      },
       "acceptee": {
         "titre": "This invitation has already been used",
         "texte": "The account that accepted it is already part of {agence}. Sign in to find it.",

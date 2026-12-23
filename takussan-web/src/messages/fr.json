@@ -26002,6 +26002,12 @@
         "texteSans": "L’agence a retiré cette invitation.",
         "action": "Appeler l’agence"
       },
+      "suspendue": {
+        "titre": "Cette invitation ne peut pas être acceptée pour le moment",
+        "texte": "Demandez à {agence} de vous en envoyer une nouvelle.",
+        "texteSans": "Demandez-en une nouvelle à la personne qui vous a invité.",
+        "action": "Appeler l’agence"
+      },
       "acceptee": {
         "titre": "Cette invitation a déjà servi",
         "texte": "Le compte qui l’a acceptée fait déjà partie de {agence}. Connectez-vous pour le retrouver.",

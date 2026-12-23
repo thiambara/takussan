@@ -121,6 +121,7 @@ final class DeferredSmsGuard
             && ($compte === null || PrimaryPropertyContact::joignable($compte))
             && hash_equals(hash('sha256', (string) $invitation->token), $tokenHash)
             && $invitation->status === InvitationStatus::Sent
+            && ! $invitation->estSuspendue()
             && ($invitation->expires_at === null || $invitation->expires_at->isFuture());
     }
 }

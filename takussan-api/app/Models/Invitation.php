@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Http\Filters\TypedExactFilter;
 use App\Models\Bases\AbstractModel;
 use App\Models\Enums\InvitationStatus;
+use App\Models\Enums\UserStatus;
 use App\Support\CaseInsensitive;
 use Database\Factories\InvitationFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -227,6 +228,16 @@ class Invitation extends AbstractModel
     public function estPartagee(): bool
     {
         return data_get($this->metadata, 'delivery') === self::DELIVERY_SHARE;
+    }
+
+    /**
+     * TCK-3225 (P263.04) — l'émetteur est bloqué : l'invitation est suspendue, ni rappelée, ni relancée, ni acceptée.
+     * Rien n'est écrit sur la ligne : elle resert si l'émetteur est rétabli avant l'échéance, et une autre personne de
+     * l'agence peut la révoquer. Un émetteur parti ou au compte effacé ne la suspend pas.
+     */
+    public function estSuspendue(): bool
+    {
+        return $this->inviter?->status === UserStatus::Blocked;
     }
 
     public function inviter(): BelongsTo
