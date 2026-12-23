@@ -46,6 +46,7 @@ type Etat =
   | { readonly kind: 'chargement' }
   | { readonly kind: 'geste'; readonly lien: LienDAction }
   | { readonly kind: 'fait'; readonly geste: GesteDuLien; readonly objet: ObjetDuLien; readonly voie: VoieDeConnexion | null }
+  | { readonly kind: 'plusAttendu'; readonly objet: ObjetDuLien }
   | { readonly kind: 'mort'; readonly cause: CauseDuLienMort }
   | { readonly kind: 'tropDeTentatives' }
   | { readonly kind: 'erreur' };
@@ -105,6 +106,7 @@ export function PageDuLienDAction({ jeton }: { readonly jeton: string }) {
       .then((lien) => {
         if (annule) return;
         if (!estUnGeste(lien.gesture)) return setEtat({ kind: 'erreur' });
+        if (lien.state === 'not_expected') return setEtat({ kind: 'plusAttendu', objet: lien.object ?? {} });
         setEtat(lien.state === 'done' ? { kind: 'fait', geste: lien.gesture, objet: lien.object ?? {}, voie: null } : { kind: 'geste', lien });
       })
       .catch((err: unknown) => {
@@ -148,6 +150,19 @@ export function PageDuLienDAction({ jeton }: { readonly jeton: string }) {
         <CarteDeLien data-testid={`lien-mort-${etat.cause}`} icone={ICONE_DU_LIEN_MORT[etat.cause]} titre={t(`mort.${etat.cause}.titre`)} className="pb-10">
           {t(`mort.${etat.cause}.texte`)}
         </CarteDeLien>
+      </>
+    );
+  }
+
+  if (etat.kind === 'plusAttendu') {
+    // TCK-3289 — le compte garde son droit : l'objet se lit encore, mais il n'y a plus rien à faire ici.
+    return (
+      <>
+        <EnTeteDeLien mention={mention} />
+        <div className="px-5 pb-10" data-testid="geste-plus-attendu">
+          <CarteDeLien icone={<CircleSlash />} titre={t('plusAttendu')} className="px-0" />
+          <Recapitulatif objet={etat.objet} />
+        </div>
       </>
     );
   }

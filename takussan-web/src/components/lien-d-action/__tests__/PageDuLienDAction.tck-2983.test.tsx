@@ -151,6 +151,17 @@ describe('<PageDuLienDAction> (TCK-2983)', () => {
     expect(screen.getByRole('button', { name: 'Confirmer la visite' })).not.toBeDisabled();
   });
 
+  // TCK-3289 (P271.02) — fait ailleurs, annulé, plus rien à signer : la page le dit, sans bouton ni demande de code.
+  it.each(['property_visit.confirm', 'maintenance_request.accept', 'inventory.sign'])('%s qui n’est plus attendu : le message, et aucun geste', async (gesture) => {
+    bouchonner(reponse(200, { data: { ...lien(gesture).data, state: 'not_expected' } }));
+    render(withIntl(<PageDuLienDAction jeton={JETON} />));
+    await screen.findByTestId('geste-plus-attendu');
+    expect(screen.getByRole('heading', { level: 1 }).textContent?.replace(/\s/g, ' ')).toBe('Ce geste n’est plus attendu : il a déjà été fait ou annulé.');
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    expect(texte()).toContain('F3 Sacré-Cœur');
+    expect(appels).toHaveLength(1);
+  });
+
   const MORTS = [
     ['action_link.expired', 'expired', 'Ce lien a expiré', 'Demandez un nouveau lien en répondant à l’agence sur WhatsApp.'],
     ['action_link.used', 'used', 'Ce lien a déjà servi', 'Si ce n’était pas vous, prévenez l’agence.'],

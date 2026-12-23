@@ -26477,6 +26477,7 @@
         "numeroBouton": "Sign in with my number",
         "pied": "This link has been used: it allows no further action. For anything else, reply to the agency in your WhatsApp conversation."
       },
+      "plusAttendu": "This action is no longer expected: it has already been done or cancelled.",
       "mort": {
         "expired": {
           "titre": "This link has expired",

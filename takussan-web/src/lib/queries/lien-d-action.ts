@@ -45,8 +45,11 @@ export interface ObjetDuLien {
 
 export interface LienDAction {
   readonly gesture: GesteDuLien;
-  /** `open` à la lecture (`ActionLink::ETAT_OUVERT`) ; `done` dans la réponse du geste. */
-  readonly state: 'open' | 'done';
+  /**
+   * À la lecture, `open`, ou `not_expected` quand le geste a été fait ailleurs, annulé, ou qu'il ne reste rien à
+   * signer (TCK-3289) : le lien vit, et se rouvre si le geste redevient attendu. `done` dans la réponse du geste.
+   */
+  readonly state: 'open' | 'not_expected' | 'done';
   readonly object: ObjetDuLien | null;
 }
 
