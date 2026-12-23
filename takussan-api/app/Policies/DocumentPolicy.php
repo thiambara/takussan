@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Models\Agency;
+use App\Models\AgencyUpgradeRequest;
 use App\Models\Booking;
 use App\Models\Customer;
 use App\Models\Document;
@@ -140,6 +141,11 @@ class DocumentPolicy extends BasePolicy
     public function manageShareLinks(User $user, Model $model): bool
     {
         if (! $model instanceof Document) {
+            return false;
+        }
+
+        // TCK-3321 (P273.04) — un lien ouvre le fichier à tous : qui ne lit pas le document n'en publie aucun.
+        if (! $this->view($user, $model)) {
             return false;
         }
 
@@ -328,6 +334,11 @@ class DocumentPolicy extends BasePolicy
         if ($porteur === null) {
             return false;
         }
+        // TCK-3321 (P273.04) — les pièces d'une demande de passage en agence suivent la demande : son déposant ne
+        // les garde qu'en restant administrateur.
+        if ($porteur instanceof AgencyUpgradeRequest) {
+            return $this->litLaDemande($user, $porteur);
+        }
         if ($agencyId === null || $this->estSonProfil($user, $document)) {
             return true;
         }
@@ -339,6 +350,24 @@ class DocumentPolicy extends BasePolicy
         return $writing
             ? $this->reaches($user, $porteur, writing: true)
             : $user->ownerProfiles()->where('agency_id', $agencyId)->exists();
+    }
+
+    /** TCK-3321 (P273.04) — les pièces d'une demande de passage en agence se lisent par les lecteurs de la demande. */
+    private function litLaDemande(User $user, AgencyUpgradeRequest $demande): bool
+    {
+        return app(AgencyUpgradeRequestPolicy::class)->view($user, $demande);
+    }
+
+    /**
+     * TCK-3321 — les agences que l'appelant administre : la forme liste de {@see self::litLaDemande()}, lue par
+     * {@see self::restreindreAuTeleverseur()} et par le filtre de la recherche.
+     *
+     * @return list<int>
+     */
+    public static function agencesAdministrees(User $user): array
+    {
+        return $user->agencyAdminProfiles()->active()->pluck('agency_id')
+            ->filter()->map(fn ($id) => (int) $id)->unique()->values()->all();
     }
 
     /** Une pièce rattachée à un profil que l'utilisateur détient lui-même. */
@@ -415,6 +444,8 @@ class DocumentPolicy extends BasePolicy
                         ->where(fn (Builder $c) => $c->whereNull('user_id')->orWhere('user_id', '!=', $user->id)),
                     OwnerProfile::class, AgentProfile::class, AgencyAdminProfile::class => $horsAgence($q)
                         ->where('user_id', '!=', $user->id),
+                    // TCK-3321 — les seuls administrateurs de l'agence, déposant compris.
+                    AgencyUpgradeRequest::class => $q->whereNotIn('agency_id', self::agencesAdministrees($user)),
                     default => $horsAgence($q),
                 };
             }));
@@ -674,6 +705,12 @@ class DocumentPolicy extends BasePolicy
         if ($documentable instanceof Agency) {
             // TCK-587 — les documents de l'AGENCE elle-même (KYC, statuts) : son personnel seul.
             return $this->isStaffOf($user, $documentable->id);
+        }
+
+        if ($documentable instanceof AgencyUpgradeRequest) {
+            // TCK-3321 (P273.04) — les statuts de la société : les administrateurs de l'agence, en lecture. Le
+            // dépôt d'une demande est la seule voie qui en joint.
+            return ! $writing && $this->litLaDemande($user, $documentable);
         }
 
         if ($documentable instanceof Inventory) {

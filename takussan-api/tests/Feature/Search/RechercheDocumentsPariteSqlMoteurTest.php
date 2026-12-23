@@ -135,6 +135,9 @@ class RechercheDocumentsPariteSqlMoteurTest extends TestCase
         $p['état des lieux C dont il est locataire'] = $this->piece(Inventory::factory()->create([
             'property_id' => Property::factory()->create(['agency_id' => $c->id])->id, 'tenant_id' => $this->fiche($c, $lecteur)->id,
         ]), $lecteur, 'etat des lieux C locataire');
+        // TCK-3321 — aux seuls administrateurs de l'agence : l'agent en place de B ne lit pas celle de B.
+        $p['demande de passage A'] = $this->piece(AgencyUpgradeRequest::factory()->create(['agency_id' => $a->id]), $lecteur, 'demande A');
+        $p['demande de passage B'] = $this->piece(AgencyUpgradeRequest::factory()->create(['agency_id' => $b->id]), $lecteur, 'demande B');
         $p['demande de passage C'] = $this->piece(AgencyUpgradeRequest::factory()->create(['agency_id' => $c->id]), $lecteur, 'demande C');
 
         $p['son profil suspendu en C'] = $this->piece(AgentProfile::query()->create([
@@ -183,6 +186,13 @@ class RechercheDocumentsPariteSqlMoteurTest extends TestCase
         $this->assertSame($nom($sql), $nom($moteur), 'le moteur rend ce que la requête SQL rend');
         $this->assertSame($sql, $moteur);
         $this->assertSame(count($sql), $total, 'le total suit la lecture');
+        // TCK-3321 — le filtre du moteur SEUL : l'hydratation repasse par la règle SQL, et masquerait sa faute.
+        $filtre = app(DocumentSearchService::class)->filtreDeLecture($lecteur->fresh());
+        $brut = Document::search('dossier', fn (Indexes $index, string $q) => $index->rawSearch($q, [
+            'filter' => "uploaded_by = {$lecteur->id} AND {$filtre}", 'limit' => 200,
+        ]))->raw();
+        $seul = collect($brut['hits'])->pluck('id')->map(fn ($id) => (int) $id)->sort()->values()->all();
+        $this->assertSame($nom($sql), $nom($seul), 'le filtre du moteur seul rend ce que la requête SQL rend');
 
         $attendus = collect($lus)->sort()->values()->all();
         $this->assertSame($attendus, $nom($sql), 'la règle SQL rend les attendus');
@@ -207,7 +217,7 @@ class RechercheDocumentsPariteSqlMoteurTest extends TestCase
 
         $this->assertParite($admin, $decor, [...self::TOUJOURS,
             'bien A', 'fiche A', 'interne fiche A', 'interne fiche A d un tiers', 'agence A', 'état des lieux A',
-            'fiche A supprimée', 'interne fiche A supprimée',
+            'fiche A supprimée', 'interne fiche A supprimée', 'demande de passage A',
         ]);
     }
 
