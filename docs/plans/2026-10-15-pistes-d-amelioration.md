@@ -349,7 +349,7 @@ voie d'écriture (angle 13, puis 47).
 | 270 | Site public au téléphone pendant la saisie : tunnel de réservation, liens porteurs (`BasDeLien`), demande de visite, filtres et dialogues (`takussan-web/src/components/bookings/BookingTunnel.tsx`, `takussan-web/src/components/lien-public`, `PropertyVisitDialog`, `FilterSidebar`, `AnonymousLeadDialog`, `ReportDialog`) face à la mesure de la fenêtre d'ADR-0133 : pied collé en `bottom: 0` ou dialogue centré resté sous le clavier, bouton d'envoi masqué, écran non abonné — né de P259.02 | fait |
 | 271 | Liens porteurs dont l'objet est supprimé en douceur ou sort de l'agence (`GestesParLien`, `LeasePaymentLinkService`, favoris partagés, agenda, invitations, désinscriptions, hors du partage de document) : 500 sur une relation nulle, objet supprimé encore servi, lien que plus personne ne peut révoquer — né de P260.02 et P260.04 | fait |
 | 272 | Lignes créées avant leur fichier, hors transaction (`BookingDossierService`, `KycWorkflowService`, `BankStatementController`, `PayoutMethodService`, contrôleurs de profil sous `takussan-api/app/Http/Controllers/Api/Me`), et fichiers écrits dans une transaction défaite, quand le disque des médias échoue : ligne sans fichier, doublon au nouvel essai, fichier sans ligne que `media:cleanup` ne voit pas — né de P260.06 | fait |
-| 273 | Écriture accordée à qui la lecture est refusée : dans chaque policy de `takussan-api/app/Policies`, gestes (`update`, `delete`, et abilities propres) dont une branche est plus large que `view`, dont celles qui passent `properties.user_id` à `landlordWrites` (`MaintenanceRequestPolicy.php:199,391`, `PropertyVisitPolicy.php:54`), hors parent en corbeille de l'angle 267 : agent parti, compte d'une autre agence — né de P260.01 | à faire |
+| 273 | Écriture accordée à qui la lecture est refusée : dans chaque policy de `takussan-api/app/Policies`, gestes (`update`, `delete`, et abilities propres) dont une branche est plus large que `view`, dont celles qui passent `properties.user_id` à `landlordWrites` (`MaintenanceRequestPolicy.php:199,391`, `PropertyVisitPolicy.php:54`), hors parent en corbeille de l'angle 267 : agent parti, compte d'une autre agence — né de P260.01 | fait |
 | 274 | Console IA du super-admin (`AiRoleController`, `AiUsageController`, `AiDashboardController`, évaluations et catalogue de modèles sous `takussan-api/app/Services/Ai`, `takussan-web/src/components/admin/super/ai`) : chaîne de modèles acceptée mais que le job n'a pas le temps de jouer, modèle sans tarif compté à zéro face au plafond, réglage affiché différent de ce que la passerelle joue, évaluation lancée deux fois — né de P261.09 | à faire |
 | 275 | Ce qu'un membre suspendu ou retiré de l'agence a émis et qui vit après lui (`TeamMemberSuspensionService`, `AgencyMemberRemovalService` face aux invitations d'équipe par `invited_by`, aux liens de partage par `created_by_id`, aux demandes de renouvellement d'invitation et aux délégations programmées), hors du compte bloqué de l'angle 263 et de l'objet supprimé de l'angle 271 : accès encore donné en son nom, rappel encore envoyé, geste que plus personne ne peut reprendre — né de P263.04 | à faire |
 | 276 | Gardes tenues par une liste de chemins écrite à la main, face aux routes ajoutées depuis (`EnforceImpersonationReadOnly::REFUSED_READS`, `EnsureAgencyWritable::WHITELIST`, `ProtectedActions`, listes d'exemption des tests d'architecture sous `takussan-api/tests`), hors des trois routes de l'angle 264 : préfixe qui ne couvre plus une route de la même famille, paramètre déclaré « non rempli » qui cache une route au balayage, exemption devenue trop large — né de P264.01 et P264.02 | à faire |
@@ -366,6 +366,8 @@ voie d'écriture (angle 13, puis 47).
 | 287 | Échecs dits par un toast seul pendant qu'un dialogue, une feuille ou un panneau reste ouvert (`toast.add` de type `error` sous `takussan-web/src/components`, hors du contact sans compte de P270.03 et des erreurs non rattrapées de l'angle 210) : raison du refus partie avant d'être lue, toast annoncé ou atteint ou non quand le reste de la page est inerte, champ fautif jamais désigné — né de P270.03 | à faire |
 | 288 | Téléphone couché et tablette, de 768 à 1024 px de large ou 390 px de haut (`/app`, site public, `takussan-web/src/app/globals.css`, seuils `md` et `lg` lus par `useMatchesMedia`), hors du clavier de P270.06 : barres et en-têtes collés qui mangent la hauteur, panneau ou assistant sans place pour son contenu, seuil CSS et seuil JavaScript qui se contredisent — né de P270.06 | à faire |
 | 289 | Lecteurs d'un fichier absent ou illisible sur le disque (`PrivateMediaAccess`, `PdfImageEmbedder::reducedOriginal`, `DocumentVersionService` à la copie de l'original, `KycDocumentController`, pages de partage public, relais de `takussan-web/src/app/api`), hors de l'archive du coffre de P272.04 : 500 nu, PDF entier refusé pour une photo, URL présignée rendue vers un objet qui n'existe pas, écran qui ne dit pas quoi redéposer — né de P272.04 et P272.09 | à faire |
+| 290 | Règles d'accès écrites hors des policies (`authorize()` des `takussan-api/app/Http/Requests` qui ne délègue pas, `abort_code_unless` des contrôleurs et des services de gestes) face à `view` du même objet, hors des policies de l'angle 273 : geste accepté dont la réponse rend la ressource à qui la fiche est refusée, règle plus étroite que la policy et bouton offert pour rien — né de P273.01 et P273.08 | à faire |
+| 291 | Rôles personnalisés aux capacités dépareillées (agir sans lire, lire sans agir : `payouts.*`, `crm.*`, `roles.*`, `payments.*`, `reports.*` de `Capability`) face à l'éditeur de rôles (`takussan-web/src/components/admin/roles`) et aux écrans qui les lisent par `useCan` : onglet ouvert sur une liste vide, avis reçu sans accès à l'objet, capacité accordée qu'aucun écran ne permet d'exercer, éditeur qui ne prévient pas — né de P273.02 et P273.06 | à faire |
 
 
 ---
@@ -5748,3 +5750,119 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis requêtes HTTP de test pour les trois premiers.
 - Piste : la même transaction que P272.01, geste par geste. Garde possible : un test d'architecture qui refuse `toMediaCollection()` hors d'une transaction, avec ses exemptions nommées.
 - Mesure (2026-12-23, 6d8c6e81f, mesureur) : relu les quatre gestes, tous sans transaction ; test temporaire (retiré ; base de test, disques simulés dont l'écriture lève, charge 9 sur 8 cœurs), requêtes HTTP. RIB : 500, destination `to_confirm` avec identifiant et URL de relevé, URL → 500 ; un dépôt réussi nettoie. Avatar : 500, prénom inchangé, `avatarUrl()` nul, une ligne sans fichier. Photos : lot de trois, panne à la deuxième → 500, une photo et une ligne sans fichier ; même lot renvoyé → 201 et cinq lignes, dont quatre photos et la ligne sans fichier (le constat écrit « cinq photos »). Couverture, envoi et import (le constat ne les avait que lus) : 500 et une ligne sans fichier, et sur un quartier sans photo `cover_url` rend une adresse sans fichier ; après l'envoi en panne, `GET /api/public/places/dakar/mermoz` la sert au public, et la console aussi. Remplacement en panne (RIB et couverture envoyée) : l'ancien fichier reste, une ligne sans fichier s'ajoute. Le constat tient, pour les quatre gestes. Correctif attendu : une transaction par geste, le lot de photos entier compris ; pour l'avatar et la couverture, effacer aussi du disque public un original déjà écrit quand la suite échoue (miniature), car `RadarOrphanFiles::sweep` ne balaie que le disque privé : l'avatar en panne à la miniature a laissé son original sur le disque (joué). Codes de réponse inchangés ; la garde d'architecture est facultative. Classement : A1, un dépôt refusé ne laisse rien en base (TCK-3148), et `complete` et `contestResolution` rangent déjà leurs photos dans leur transaction ; ni texte, ni droit, ni montant ne change.
+
+## Angle 273 — Écrire sans pouvoir lire : gestes plus larges que `view`
+
+*Exploré le 2026-12-23 sur `pre-dev` b6e12f321, par l'explorateur, sans sous-agent. Relu par l'explorateur lui-même : les policies de `takussan-api/app/Policies` que lisent les modèles d'agence, geste par geste face à `view`, les modules `<Modèle>Lisibles`, `BailleurDuBien`, `PersonnelDeLAgence`, `LandlordSignatory`, et les contrôleurs des gestes retenus. Mesures : un fichier de test PHP temporaire, retiré, par requêtes HTTP sur la base de test (charge 5 à 14 sur 8 cœurs). Limites : aucun écran joué dans un navigateur ; la base de dev n'a aucun rôle personnalisé, donc la fréquence des cas P273.01, P273.02 et P273.06 n'est pas connue.*
+
+*Ce qui tient (lu) : les deux lignes nommées par l'angle. `MaintenanceRequestPolicy` juge désormais par `BailleurDuBien` et `isPrincipalFor`, que `view` lit aussi. `PropertyVisitPolicy::update` reste plus large que `view`, mais `GestesDeLaVisite` refuse derrière (P273.08). Rien relevé non plus sur le bail, sa signature, la réservation, la facture, la caution, la tâche, l'engagement, les commissions et la messagerie.*
+
+### Un agent à qui la boîte des demandes est fermée s'attribue n'importe quelle demande de l'agence, et en lit le nom, le téléphone et l'e-mail
+- Réf : P273.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Policies/PropertyContactLeadPolicy.php:31-40`, `takussan-api/app/Policies/PropertyContactLeadPolicy.php:132-144`, `takussan-api/app/Http/Controllers/Api/ContactLeadController.php:74-81`
+- Constat :
+  - `view` exige d'être le destinataire, ou de tenir `crm.view_all`. `assign` n'exige que `crm.assign` et ne passe pas par `view` (lu). Le docblock de la policy dit pourtant : « Sans elle, un agent ne lit que les siennes » (lu, l. 20-21).
+  - Agent dont le rôle personnalisé retire `crm.view_all` et garde `crm.assign`, demande adressée à un autre : liste vide, fiche 403, puis `POST /api/contact-leads/{id}/assign` avec son propre identifiant → 200, avec nom, téléphone et e-mail ; la fiche rend ensuite 200 (mesuré). Sans `crm.assign`, le même geste rend 403 (mesuré).
+  - Attribuer à un collègue rend le même corps (lu, `PropertyContactLeadResource`). La demande est aussi retirée à son destinataire (lu, `ContactLeadService::assign`).
+  - La fiche client a déjà la bonne règle : désigner le référent exige `view` **et** `crm.assign` (lu, `SetPrimaryContactCustomerRequest::authorize`).
+  - Le rôle système d'agent porte les deux capacités (lu, `SystemRoleCapabilities`) : seul un rôle personnalisé est touché.
+  - Établi comment : lecture, puis requêtes HTTP de test.
+- Piste : exiger `view` dans `assign`, comme pour le référent d'une fiche client. À décider : si qui tient `crm.assign` doit voir les demandes sans destinataire, le dire dans `view` et dans la liste. Test : agent sans `crm.view_all`, demande d'un autre → 403 ; sa propre demande → 200.
+
+### Qui approuve les reversements sans pouvoir en créer reçoit l'avis, trouve la file « À approuver » vide, et approuve pourtant par l'API sans rien lire
+- Réf : P273.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Lecture/ReversementsLisibles.php:46-49`, `takussan-api/app/Services/Lecture/ReversementsLisibles.php:60-61`, `takussan-api/app/Policies/PayoutPolicy.php:77-89`, `takussan-web/src/components/payments/PaymentsTabs.tsx:57`, `takussan-web/src/components/payments/PaymentsTabs.tsx:133-135`
+- Constat :
+  - Lire un reversement demande `payouts.create` ; l'approuver demande `payouts.approve` (lu). Les deux capacités se donnent séparément.
+  - Admin dont le rôle personnalisé porte `payouts.approve` sans `payouts.create`, reversement de 150 000 au-dessus du seuil : `GET /api/payouts?filter[status]=awaiting_approval` → 0 ligne, fiche 403, `POST …/approve` → 200 et statut `pending` (mesuré). Témoin, admin au rôle système : 1 ligne (mesuré).
+  - Il est parmi les destinataires de l'avis « à approuver » (mesuré : `PayoutApprovers::holders`). L'écran lui montre l'onglet, sous `payouts.approve`, avec la liste que l'API rend vide (lu).
+  - ADR-0039 § 4 veut trois mains distinctes, et que l'approbateur lise la destination avant d'approuver (lu). Le rôle qui sépare le mieux ces mains est celui qui ne voit rien.
+  - Précédent : TCK-2725 a ouvert le grand livre des commissions à `payouts.approve`, « celui qui solde voit ce qu'il solde » (lu, `CommissionEntry::readsWholeLedger`).
+  - Établi comment : lecture, puis requêtes HTTP de test.
+- Piste : ajouter `payouts.approve` à la branche 3 des deux faces de `ReversementsLisibles`. À décider : tous les reversements de l'agence, ou ceux en attente et ceux qu'il a approuvés. Test : le rôle ci-dessus → liste, fiche et approbation d'accord ; `ListeEtFicheParityTest` et `QuiPeutLireTest` gagnent cet acteur.
+
+### L'agent qui a saisi le bien conteste l'état des lieux au nom du bailleur, même après avoir quitté l'agence
+- Réf : P273.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Policies/InventoryPolicy.php:60-71`, `takussan-api/app/Services/Inventory/GestesDeLEtatDesLieux.php:44`, `takussan-api/app/Services/Model/InventoryService.php:151-167`
+- Constat :
+  - `dispute` reconnaît le bailleur par `leases.landlord_id === user.id`, sans `BailleurDuBien` (lu). Or `landlord_id` recopie le créateur du bien, souvent l'agent qui l'a saisi (lu, `BailleurDuBien`, docblock).
+  - Agent créateur retiré de l'agence, état des lieux signé : fiche 403, bail 403, `POST /api/inventories/{id}/dispute` → 200. Le statut passe à `disputed`, et la réponse rend les pièces et les notes (mesuré).
+  - Le même agent, encore en poste : fiche 200 avec `abilities.dispute` vrai, contestation acceptée (mesuré). ADR-0098 § 7 réserve le geste aux deux parties : « Le personnel, et celui qui a conduit l'état des lieux, ne contestent pas » (lu).
+  - Bailleur bloqué dans l'agence : `abilities.update` faux, contestation acceptée (mesuré). ADR-0031 § 2 lui retire les écritures sans nommer la contestation (lu) : à trancher, il reste partie au bail.
+  - En base de dev, 78 baux d'agence sur 344 nomment en `landlord_id` un compte sans profil de bailleur dans l'agence (mesuré : `SELECT`, données de démonstration).
+  - La signature a eu le même défaut, corrigé par TCK-2803 (lu, `LandlordSignatory::isLandlord`).
+  - Établi comment : lecture, puis requêtes HTTP de test.
+- Piste : juger la branche du bailleur par `BailleurDuBien::est($user, $lease->landlord_id, $lease->agency_id)`. Tests : agent créateur, en poste puis retiré → 403 et `abilities.dispute` faux ; bailleur et locataire → 200. Le sort du bailleur bloqué est un choix du porteur.
+
+### Tout agent de l'agence publie un lien public vers les statuts joints à la demande de passage en agence, que la fiche lui refuse
+- Réf : P273.04
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Policies/DocumentPolicy.php:122-144`, `takussan-api/app/Policies/DocumentPolicy.php:591-672`, `takussan-api/app/Services/Agency/AgencyUpgradeRequestService.php:104-119`
+- Constat :
+  - `share` accorde le partage au personnel de tout porteur qui a une `agency_id` (lu, l. 143). `reaches`, que `view` lit, n'a pas de branche pour `AgencyUpgradeRequest` et rend faux (lu). Les statuts de la société sont rangés sur ce porteur (lu).
+  - Agent au rôle système, document posé par l'admin sur une demande de son agence : `GET /api/documents/{id}` 403, `GET …/share-links` 200, `POST …/share` 201 ; le jeton rendu ouvre la fiche publique et télécharge le fichier sans session, 200 (mesuré). La demande elle-même n'est lisible que d'un admin (lu, `AgencyUpgradeRequestPolicy::view`).
+  - L'agent doit deviner l'identifiant du document : il est séquentiel, et aucune liste ne le lui rend (mesuré : liste filtrée, 0 ligne).
+  - Le défaut a son revers : un second admin de l'agence, qui n'a pas téléversé la pièce, prend aussi 403 sur la fiche (mesuré).
+  - Même famille que P260.01 (TCK-3144), qui n'a traité que la branche du titulaire d'un bien.
+  - Établi comment : lecture, puis requêtes HTTP de test ; document créé par la fabrique, fichier joint par le test.
+- Piste : faire exiger `view` à `share`, hors branches déjà plus étroites, et donner à `reaches` une branche `AgencyUpgradeRequest` réservée aux lecteurs de la demande. Tests : agent → 403 sur la fiche, les liens et le partage ; admin → 200 et 201. Vérifier par un balayage des types de porteur qu'aucun `share` n'est vrai quand `view` est faux.
+
+### Sous l'espace d'une autre agence, un admin supprime, dépublie ou transfère un bien dont la fiche lui est refusée, et lit une pièce d'identité en clair
+- Réf : P273.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Policies/PropertyPolicy.php:171-224`, `takussan-api/app/Policies/PropertyPolicy.php:308-311`, `takussan-api/app/Policies/InvitationPolicy.php:73-90`, `takussan-api/app/Policies/InvitationPolicy.php:125-135`, `takussan-api/app/Policies/CustomerPolicy.php:151-154`, `takussan-api/app/Policies/AgentProfilePolicy.php:71-76`
+- Constat :
+  - `view` juge l'agence du **profil actif** ; ces gestes jugent l'agence de l'**objet**, quel que soit l'espace ouvert (lu : `isMemberOf`, `isAgencyAdminAt`, `invitesAt`). ADR-0031 § 1 définit le personnel par l'agence du profil actif (lu).
+  - Admin de A, aussi agent de B, espace B ouvert (mesuré, une requête par geste) :
+    - bien de A : fiche 403, `PATCH` 403, mais dépublication 200, changement de titulaire 200, suppression 204 ;
+    - client de A : fiche 403, numéro de pièce en clair 200 ;
+    - invitation de A : fiche 403, relance 200, révocation 200 ;
+    - taux de commission d'un agent de A : 200.
+  - Le compte détient ces droits dans A : ce n'est pas une élévation. Le risque est un geste joué dans le mauvais espace, depuis un onglet resté ouvert (déduit).
+  - Même forme, non jouée : `GuarantorPolicy::viewSensitive` et `BookingPolicy::viewSensitive` (lu).
+  - Précédent : TCK-2810 a ramené la signature du bail au profil actif pour la même raison (lu, `LandlordSignatory`).
+  - Établi comment : lecture, puis requêtes HTTP de test sous `X-Profile-Id`.
+- Piste : choisir une règle et l'écrire dans ADR-0031 : ces gestes exigent l'espace de l'agence de l'objet, comme `isStaffOf`, sauf exception nommée. Test : le compte à deux agences d'`ActeursDeLecture`, chaque geste refusé sous B et accepté sous A.
+
+### Un membre qui tient « modifier les rôles » sans « attribuer un rôle » modifie un rôle qu'il ne peut ni lister ni ouvrir
+- Réf : P273.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Policies/AgencyRolePolicy.php:29-61`, `takussan-api/app/Http/Controllers/Api/Agency/RoleController.php:35`, `takussan-api/app/Http/Controllers/Api/Agency/RoleController.php:109`
+- Constat :
+  - Lire les rôles exige `team.assign_role` ; les modifier, `roles.edit_custom` ; les supprimer, `roles.delete_custom` (lu).
+  - Admin au rôle personnalisé sans `team.assign_role` : `GET /api/agencies/{a}/roles` 403, `PATCH …/roles/{r}` 200 (mesuré).
+  - La console des rôles lit la liste avant d'offrir ses gestes : la capacité accordée n'a donc aucun usage à l'écran (déduit, à vérifier).
+  - Établi comment : lecture, puis requêtes HTTP de test.
+- Piste : ouvrir la lecture à qui tient l'une des capacités `roles.*` de l'agence. Test : ce rôle → liste 200, modification 200 ; agent sans aucune → 403.
+
+### Aucun test ne compare ce qu'un acteur peut faire à ce qu'il peut lire
+- Réf : P273.07
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/tests/Feature/Lecture/ActeursDeLecture.php`, `takussan-api/tests/Feature/Lecture/QuiPeutLireTest.php`, `takussan-api/tests/Feature/Lecture/ListeEtFicheParityTest.php`
+- Constat :
+  - ADR-0138 garde l'accord entre la liste et la fiche. Aucun geste n'y entre : `QuiPeutLireTest` ne juge ni `update` ni `delete` (mesuré : `grep` → rien).
+  - Le décor n'a aucun acteur au rôle personnalisé (lu, `ActeursDeLecture`), et P273.01, P273.02 et P273.06 ne se voient qu'avec un tel rôle.
+  - Établi comment : lecture et `grep`.
+- Piste : un test qui, pour chaque modèle et chaque acteur du décor, refuse un geste accordé quand `view` est faux, avec des exceptions nommées et motivées. Ajouter au décor un rôle par couple de capacités (lire, agir).
+
+### Petites améliorations : trois gestes plus larges que la lecture, sans effet grave
+- Réf : P273.08
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/app/Policies/PropertyVisitPolicy.php:52-55`, `takussan-api/app/Policies/CustomerPolicy.php:52-74`, `takussan-api/app/Policies/DocumentPolicy.php:140`
+- Constat :
+  - Visite : l'agent retiré de l'agence, encore `agent_id` et créateur du bien, garde `can('update')` vrai et `can('view')` faux. `PATCH` et `confirm` rendent 403 `visit.staff_only`, par `GestesDeLaVisite` (mesuré). La policy seule ment ; voir P257.01 pour le bien supprimé.
+  - Client : un agent sans `crm.view_all`, auteur et sujet de sa propre fiche, prend 403 en lecture et 204 en suppression (mesuré). TCK-2757 lui ferme cette lecture parce que l'agence écrit sur lui.
+  - Pièce de profil : le bailleur titulaire lit et publie les liens d'une pièce de son profil téléversée par un autre, dont la fiche lui rend 403 (liste des liens 200, mesuré ; publication lue). Le dépôt courant ne crée plus ce cas : il refuse ces pièces en 422 (lu, `DocumentController.php:187-190`) ; restent celles d'avant.
+  - Établi comment : lecture, puis requêtes HTTP de test.
+- Piste : ramener `PropertyVisitPolicy::update` à `agitPourLeBien` ; refuser au sujet la suppression de sa fiche ; exiger `view` au partage avec P273.04. Un cas par ligne dans le test de P273.07.
