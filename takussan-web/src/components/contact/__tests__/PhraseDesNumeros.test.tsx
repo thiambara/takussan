@@ -23,6 +23,7 @@ const AWA = {
 };
 const SECOND = {
   secondary_phone: '+221780000902', secondary_phone_verified_at: '2026-10-02T00:00:00Z', secondary_phone_whatsapp: false,
+  secondary_phone_on_listings: true,
 };
 
 const UN_PARTICULIER = 'Les visiteurs vous joindront à ce numéro. Il n’est révélé qu’à leur demande.';

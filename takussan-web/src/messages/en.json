@@ -22490,12 +22490,15 @@
         "codeSent": "Code sent.",
         "verified": "Second number verified.",
         "remove": "Remove",
-        "removed": "Second number removed."
+        "removed": "Second number removed.",
+        "publie": "Once verified, it only appears on your listings if you tick “Show on my listings”.",
+        "onListings": "Show on my listings"
       },
       "phoneAide": "A code is sent to you by SMS. Once verified, this number receives SMS and WhatsApp alerts. Abroad? Start with +.",
       "bioCompte": "{n} / 500",
       "bioAide": "Shown on your public profile.",
-      "emailIdentifiant": "This is your sign-in identifier: it can’t be changed here."
+      "emailIdentifiant": "This is your sign-in identifier: it can’t be changed here.",
+      "phonePublie": "Once verified, it is also shown to visitors who ask to reach you on your listings and, if you are an agent, on your public profile."
     },
     "searchPreferences": {
       "defaultName": "My preferences",

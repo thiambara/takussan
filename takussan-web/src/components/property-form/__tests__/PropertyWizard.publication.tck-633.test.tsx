@@ -186,7 +186,7 @@ describe('PropertyWizard — publier avec un contact (TCK-633)', () => {
  * compte que l'écran croit complet, l'API reste seule juge.
  */
 describe('PropertyWizard — numéros vérifiés à la dernière étape (TCK-643)', () => {
-  const SECOND = { secondary_phone: '+221780000902', secondary_phone_verified_at: '2026-10-02T00:00:00Z', secondary_phone_whatsapp: true };
+  const SECOND = { secondary_phone: '+221780000902', secondary_phone_verified_at: '2026-10-02T00:00:00Z', secondary_phone_whatsapp: true, secondary_phone_on_listings: true };
 
   it('les deux numéros vérifiés sont affichés à l’étape Finition', async () => {
     auth.user = { ...auth.user, phone_whatsapp: true, ...SECOND };
