@@ -115,7 +115,8 @@ class AgencyUpdateRequest extends BaseFormRequest
             // `AgencyController::update` (P268.04, TCK-3232).
             'currency' => ['sometimes', Rule::enum(Currency::class), Rule::in([
                 ...self::supportedCurrencies(),
-                $this->route('agency')->currency->value,
+                // Les gardes du dépôt lisent ces règles sans route.
+                ...array_filter([$this->route('agency')?->currency?->value]),
             ])],
             // TCK-597 — l'agence choisit de modérer ses annonces. TCK-686 — pas une agence
             // `individual` : sa file de modération n'existe pas (la page exige `standard`), et ses
