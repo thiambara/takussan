@@ -281,31 +281,16 @@ class GroupConversationService
      */
     public function removeParticipant(Conversation $conversation, User $actor, User $target): void
     {
-        $pivot = $conversation->participants()
-            ->where('users.id', $target->id)
-            ->wherePivotNull('left_at')
-            ->first();
+        DB::transaction(function () use ($conversation, $target, $actor) {
+            $role = $this->roleSousVerrou($conversation, $target);
 
-        abort_code_if(! $pivot, 404, 'conversation.participant_not_found');
-
-        $isSelf = $actor->id === $target->id;
-
-        // Last-admin guard — prevent the group from going adminless.
-        if ($pivot->pivot->role === ParticipantRole::Admin->value || $pivot->pivot->role === ParticipantRole::Admin) {
-            $remainingAdmins = $conversation->participants()
-                ->wherePivot('role', ParticipantRole::Admin->value)
-                ->wherePivotNull('left_at')
-                ->where('users.id', '!=', $target->id)
-                ->count();
-
-            if ($remainingAdmins === 0) {
+            // Last-admin guard — prevent the group from going adminless.
+            if ($role === ParticipantRole::Admin && ! $this->autreAdministrateurActif($conversation, $target)) {
                 throw ValidationException::withMessages([
                     'role' => [__('messaging.errors.promote_admin_before_leaving')],
                 ]);
             }
-        }
 
-        DB::transaction(function () use ($conversation, $target, $actor) {
             $conversation->participants()->updateExistingPivot($target->id, [
                 'left_at' => now(),
             ]);
@@ -321,37 +306,20 @@ class GroupConversationService
      */
     public function setRole(Conversation $conversation, User $actor, User $target, ParticipantRole $role): void
     {
-        $pivot = $conversation->participants()
-            ->where('users.id', $target->id)
-            ->wherePivotNull('left_at')
-            ->first();
+        DB::transaction(function () use ($conversation, $actor, $target, $role) {
+            $current = $this->roleSousVerrou($conversation, $target);
 
-        abort_code_if(! $pivot, 404, 'conversation.participant_not_found');
+            if ($current === $role) {
+                return; // no-op
+            }
 
-        $current = $pivot->pivot->role instanceof ParticipantRole
-            ? $pivot->pivot->role->value
-            : (string) $pivot->pivot->role;
-
-        if ($current === $role->value) {
-            return; // no-op
-        }
-
-        // Demoting the last admin would orphan the group.
-        if ($current === ParticipantRole::Admin->value && $role === ParticipantRole::Member) {
-            $remainingAdmins = $conversation->participants()
-                ->wherePivot('role', ParticipantRole::Admin->value)
-                ->wherePivotNull('left_at')
-                ->where('users.id', '!=', $target->id)
-                ->count();
-
-            if ($remainingAdmins === 0) {
+            // Demoting the last admin would orphan the group.
+            if ($current === ParticipantRole::Admin && ! $this->autreAdministrateurActif($conversation, $target)) {
                 throw ValidationException::withMessages([
                     'role' => [__('messaging.errors.cannot_demote_last_admin')],
                 ]);
             }
-        }
 
-        DB::transaction(function () use ($conversation, $actor, $target, $role) {
             $conversation->participants()->updateExistingPivot($target->id, [
                 'role' => $role->value,
             ]);
@@ -359,6 +327,36 @@ class GroupConversationService
             $message = $this->systemMessages->roleChanged($conversation, $actor, $target, $role->value);
             $this->refreshLastMessage($conversation, $message);
         });
+    }
+
+    /**
+     * P252.07 (TCK-3098) — le rôle du participant actif, lu APRÈS le verrou de la conversation (celui
+     * d'{@see self::addParticipants()}) : deux administrateurs qui partaient en même temps se comptaient
+     * l'un l'autre, et le groupe restait sans administrateur. 404 pour qui n'est pas participant actif.
+     */
+    private function roleSousVerrou(Conversation $conversation, User $target): ParticipantRole
+    {
+        Conversation::query()->whereKey($conversation->getKey())->lockForUpdate()->firstOrFail();
+
+        $participation = ConversationParticipant::query()
+            ->where('conversation_id', $conversation->getKey())
+            ->where('user_id', $target->id)
+            ->whereNull('left_at')
+            ->first();
+        abort_code_if($participation === null, 404, 'conversation.participant_not_found');
+
+        return $participation->role;
+    }
+
+    /** Le groupe garde-t-il un administrateur actif sans `$sortant` ? À lire sous le verrou de la conversation. */
+    private function autreAdministrateurActif(Conversation $conversation, User $sortant): bool
+    {
+        return ConversationParticipant::query()
+            ->where('conversation_id', $conversation->getKey())
+            ->where('user_id', '!=', $sortant->id)
+            ->where('role', ParticipantRole::Admin->value)
+            ->whereNull('left_at')
+            ->exists();
     }
 
     /**
