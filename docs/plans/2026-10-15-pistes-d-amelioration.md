@@ -6038,7 +6038,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### L'extraction du Radar et la lecture des accords passent par le rôle Vision, mais la console ne le montre pas et reste au vert quand il ne peut pas marcher
 - Réf : P274.07
-- Statut : validé — l'API rend, pour chaque usage, tous les rôles qu'il peut jouer (`vision` compris pour l'extraction et la lecture des accords), et la console les montre ; quand `vision` n'a aucun fournisseur prêt, ces usages sont signalés et le point de l'onglet s'allume, avec une phrase qui dit la panne partielle : en `fr` : « Le texte passe, mais toute capture d'écran échoue : le rôle Vision n'a aucun fournisseur prêt. », en `en` : « Text works, but every screenshot fails: the Vision role has no provider ready. », et le texte français en `wo` ; tests : `vision` sans clé → usages à captures signalés, les autres non
+- Statut : fait · TCK-3288
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/Admin/AiUsageController.php:37-49`, `takussan-api/app/Services/Ai/AiGateway.php:528-533`, `takussan-web/src/components/admin/super/ai/incoherences.ts:36-68`
 - Constat :
@@ -6049,6 +6049,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : rendre avec chaque usage tous les rôles qu'il peut jouer, et y appliquer l'alerte. Test : rôle `vision` sans fournisseur prêt → l'usage à captures est signalé.
 - Mesure (2026-12-23, 1a9025f40, mesureur) : relu `AiGateway::roleFor`, `AiUsageController::index`, `incoherences.ts`, `EnTeteDeLIa`, et cherché `AttachmentsUseVision` sous `app/Ai` (deux usages : extraction et lecture des accords) ; test temporaire (retiré ; requêtes HTTP, base de test, faux modèles, charge 5 à 7 sur 8 cœurs), et appel des fonctions pures du front dans un test Vitest temporaire (retiré) → rôle `vision` sur un fournisseur sans clé : l'usage à captures rend `role` `extraction` et sa seule chaîne de texte, sans mention de `vision` ; une capture échoue en `ai.providers_unavailable`, journal `vision` / `ai.provider_key_missing` ; usages en incohérence 0, rôles en incohérence 0, alors que la chaîne `vision` est reconnue sans fournisseur prêt. Le constat tient. Classement : V7, la phrase du bandeau dit que l'usage « échoue à chaque appel », ce qui serait faux ici puisque le texte passe ; il faut une phrase neuve et décider si le point d'alerte s'allume pour une panne partielle.
 - Mesure (2026-12-23, 4dcdfac83, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; console du super-admin, ni argent des agences, ni droits, ni données personnelles ; statut précédent : « retenu · à valider — V7 : dire dans la console qu'un usage échoue sur ses seules captures ».
+- Mesure (2026-12-23, 8429e200c, implementeur) : reproduit avant correctif : l'usage à captures ne rend pas `vision`, et rien ne s'allume quand `vision` n'a pas de fournisseur prêt → un test d'API et trois du front ; ablation : deux des trois du front rougissent, le troisième garde le cas prêt
 
 ### « Tester la connexion » envoie du texte au modèle le moins cher, même si c'est un modèle de transcription
 - Réf : P274.08
