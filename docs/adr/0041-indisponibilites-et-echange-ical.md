@@ -1,6 +1,6 @@
 # ADR-0041 — Une indisponibilité est une plage semi-ouverte du bien ; l'échange avec les calendriers externes passe par iCal, en jeton haché à l'export et derrière une garde SSRF à l'import
 
-- **Statut** : Accepté
+- **Statut** : Accepté ; **amendé le 2026-12-23** (couper le lien d'export, en fin de document)
 - **Date** : 2026-10-08
 - **Tickets** : [TCK-596](../backlog/tickets/done/TCK-596-cycle-locatif-conge-annulation-signature-edl.md) (O12)
 - **Précise** : [ADR-0031](0031-personnel-de-l-agence-et-cloisonnement-des-bailleurs.md) (qui modifie
@@ -119,3 +119,13 @@ aléatoire stocké haché, et par un import horaire qui passe par une garde SSRF
   `Public\IcalExportController`.
 - Tests : `PropertyUnavailabilityTest`, `BookingAvailabilityTest`, `IcalExportTest`,
   `SyncPropertyCalendarFeedsTest` (dont les refus SSRF avec `Http::assertNothingSent`).
+
+## Amendement du 2026-12-23 — le lien d'export se coupe
+
+*Validé par la session, sur la délégation du porteur du même jour (piste P271.06).*
+
+Le § 3 ne connaissait que la régénération. S'y ajoutent :
+
+- **couper** : l'empreinte est effacée, l'adresse rend 404. Le droit est celui de la génération ;
+- **dire** : ce même personnel lit qu'un lien est actif, par un booléen, jamais l'empreinte ni l'adresse, et l'écran
+  prévient avant de générer que l'ancien lien sera coupé.

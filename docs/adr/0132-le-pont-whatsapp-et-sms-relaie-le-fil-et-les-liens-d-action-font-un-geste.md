@@ -396,3 +396,13 @@ Décision du porteur du 2026-12-23 (« ok, valide tout selon tes recommandations
    rien ne repart tout seul.
 5. **Rétention : l'effacement d'un compte n'attend pas les 90 jours.** Son numéro quitte aussitôt les relais et les liens,
    et ses liens sont révoqués.
+
+## Second amendement du 2026-12-23 — un lien dont le geste n'est plus attendu le dit à l'ouverture
+
+*Validé par la session, sur la délégation du porteur du même jour (piste P271.02).*
+
+Le § 5 jugeait le geste, pas la lecture. **La lecture du lien juge si le geste est encore attendu** : déjà fait ailleurs,
+annulé, ou plus rien à signer, elle rend `state: not_expected` et la page le dit, sans bouton. Le lien n'est pas consommé :
+si le geste redevient attendu, il se rouvre.
+
+Ce que lit un compte qui a **perdu le droit** sur l'objet reste à trancher par le porteur.
