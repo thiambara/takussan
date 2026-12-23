@@ -91,7 +91,9 @@ final class GestesDeLaReservation
         // un verdict par combinaison, pas par réservation.
         $permis = [];
 
-        return Booking::query()->whereKey($ids)->with(['property', 'customer'])->get()
+        return Booking::query()->whereKey($ids)
+            // TCK-3243 — le bien supprimé compris : deux bailleurs ne se confondent pas sous une même clé vide.
+            ->with(['property' => fn ($q) => $q->withTrashed(), 'customer'])->get()
             ->mapWithKeys(function (Booking $b) use ($lecteur, $moi, &$permis): array {
                 $qui = implode('|', [
                     $b->agency_id, $b->property?->agency_id,

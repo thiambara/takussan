@@ -196,8 +196,8 @@ class QuiPeutLireTest extends ApiTestCase
             'A (bien saisi par un agent), du client' => [$reservation('A, saisi par un agent', self::ADMIN, $this->ficheDuClient), [...self::PERSONNEL_A, self::CLIENT]],
             // Le créateur du bien n'en est le bailleur que s'il tient un profil de bailleur dans l'agence.
             'A (bien saisi par le personnel parti)' => [$reservation('A, saisi par le parti', self::ADMIN), self::PERSONNEL_A],
-            // Le bailleur lit par le bien, que la corbeille lui retire ; l'agence reste sur la ligne.
-            'A, bien en corbeille, créée par le personnel parti' => [$reservation('A, en corbeille', self::PARTI), self::PERSONNEL_A],
+            // TCK-3243 — supprimer le bien ne retire pas sa réservation au bailleur.
+            'A, bien en corbeille, créée par le personnel parti' => [$reservation('A, en corbeille', self::PARTI), [...self::PERSONNEL_A, self::BAILLEUR]],
             'B, créée par le double, actif dans B' => [$reservation('B', self::DOUBLE), self::PERSONNEL_B],
             'B, créée par le bailleur de A' => [$reservation('B', self::BAILLEUR), self::PERSONNEL_B],
         ], fn (User $u) => ReservationsLisibles::restreindre(Booking::query(), $u), ReservationsLisibles::peut(...));

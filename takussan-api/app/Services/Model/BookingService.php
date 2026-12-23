@@ -26,6 +26,7 @@ use App\Services\Booking\BookingQuote;
 use App\Services\Booking\GestesDeLaReservation;
 use App\Services\Booking\PropertyAvailabilityService;
 use App\Services\Crm\AcceptanceStageChange;
+use App\Services\Lecture\ReservationsLisibles;
 use App\Services\Messaging\FilDeLObjet;
 use App\Services\Property\BailleurDuBien;
 use App\Services\Property\ContactDeLAgenceDuBien;
@@ -451,7 +452,7 @@ class BookingService
             // TCK-3007 — la règle vit dans `GestesDeLaReservation::annulable`, que `abilities.cancel` lit.
             abort_code_unless(GestesDeLaReservation::annulable($locked), 422, 'booking.cannot_cancel');
 
-            $property = $locked->property;
+            $property = ReservationsLisibles::bien($locked);
             if ($user->id === $locked->customer?->user_id) {
                 $by = CancellationBy::Customer;
             } elseif ($property && BailleurDuBien::est($user, $property->user_id, $locked->agency_id ?? $property->agency_id)) {
