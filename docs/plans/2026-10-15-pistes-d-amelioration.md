@@ -3171,7 +3171,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### 36 contrôleurs gardent une branche « console » qu'aucune route de la console n'atteint
 - Réf : P254.05
-- Statut : retenu · autonome
+- Statut : fait · TCK-3136
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/IntegrationController.php`, `takussan-api/app/Http/Controllers/Api/UserRoleController.php:49-64`, `takussan-api/app/Http/Controllers/Api/SettingController.php:26,93-96`, `takussan-api/app/Http/Controllers/Api/KpiConfigController.php`, et 32 autres
 - Constat :
@@ -3183,6 +3183,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : mesuré pour le compte ; chaque branche reste à lire avant retrait.
 - Piste : retirer ces branches contrôleur par contrôleur, avec leurs commentaires, sans changer une réponse. Garde : un test refuse `agitEnConsole()` dans un contrôleur dont aucune route n'est sous `api/admin`.
 - Mesure (2026-12-23, 38edf825f, mesureur) : `php artisan route:list --json` croisé avec `grep -rl agitEnConsole app/Http/Controllers` → 42 contrôleurs, dont 36 sans aucune route sous `api/admin`, qui portent 55 appels ; les 6 autres ont au moins une route de console et restent hors du retrait ; `grep` de `pendant(` → aucun appelant dans `app/` ; `grep` de `app(…Controller::class)` et `new …Controller` → aucun des 36 n'est appelé depuis un autre code ; lu `User::agitEnConsole` et `ConsoleCourante::estActive` : faux hors de `/api/admin` → le constat tient, au compte près. Deux des 36 sont rangés sous `Api/Admin` (`BookingController`, `PropertyModerationController`) sans route de console : la garde doit juger la route, pas le dossier. Classement : A3, branches jamais atteintes, retirées en remplaçant l'appel par faux, sans changer une réponse ni un droit utilisé ; la garde ajoutée relève de A5.
+- Mesure (2026-12-23, 76a1da5c4, implementeur) : `php artisan route:list --json` croisé avec les sources → toujours 36 contrôleurs sans route sous `api/admin`, 55 appels ; garde `VueConsoleHorsDeLaConsoleTest` écrite d'abord : rouge, elle nomme les 36 → branches et commentaires retirés, avec ce qui n'avait plus d'usage (`agencyFilter` de l'agenda, le code `user.no_active_agency`, le verrou consultatif des intégrations et son test, qui forçait la vue console sur une route de `/app`) ; garde verte, et 529 tests verts sur 67 classes choisies pour les contrôleurs touchés, sans autre test modifié ; ablation : une branche remise → rouge, une mention en commentaire → vert. Services, policies et ressources non touchés.
 
 ### Petites améliorations
 - Réf : P254.06
