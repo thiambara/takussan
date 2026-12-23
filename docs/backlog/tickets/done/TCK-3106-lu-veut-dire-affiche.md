@@ -3,7 +3,7 @@ id: TCK-3106
 title: "« Lu » veut dire affiché : lire et répondre s'arrêtent au dernier message à l'écran"
 status: done
 phase: P1
-family: fullstack
+family: full
 estimate: M
 wave: null
 created: 2026-12-23
