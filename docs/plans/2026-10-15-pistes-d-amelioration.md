@@ -6053,7 +6053,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### « Tester la connexion » envoie du texte au modèle le moins cher, même si c'est un modèle de transcription
 - Réf : P274.08
-- Statut : validé — le catalogue dit ce que fait un modèle : une colonne `kind` sur `ai_models` (`text`, `transcription`, `embedding`), `text` par défaut, saisie à l'ajout et corrigeable dans la console ; le test de connexion ne joue qu'un modèle de texte, et, s'il n'y en a aucun, répond 422 `ai.no_text_model` sans appeler ; un modèle ne s'affecte et ne se force qu'à un rôle de sa nature (422 `ai.model_kind_mismatch`) ; un réglage déjà en place n'est pas coupé ; message, en `fr` : « Ajoutez un modèle de texte pour tester cette connexion. », en `en` : « Add a text model to test this connection. », et le texte français en `wo` ; `down()` retire la colonne ; tests : transcription seule → aucun appel, texte plus cher à côté → texte choisi, transcription au rôle Rédaction → 422 ; spec : ADR-0085, et `docs/models-spec.md` après livraison, amendée par la session
+- Statut : fait · TCK-3290
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/Admin/AiProviderController.php:30-54`, `takussan-api/app/Services/Ai/AiModelCatalogue.php:81-91`, `takussan-api/app/Services/Ai/AiProviderCatalogue.php:150-166`
 - Constat :
@@ -6065,6 +6065,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : dire au catalogue ce que fait un modèle (texte, transcription, embeddings), et choisir le modèle du test en conséquence. À défaut, tester la clé sans jouer de modèle. Test : seul un modèle de transcription au catalogue → pas d'appel de texte.
 - Mesure (2026-12-23, 1a9025f40, mesureur) : relu `AiProviderController::test`, `AiModelCatalogue::cheapestModel`, `AiProviderCatalogue::servesRole`, `config/ai.php` ; test temporaire (retiré ; requêtes HTTP, base de test, faux modèles, charge 5 à 7 sur 8 cœurs) → seul modèle d'OpenAI au catalogue, prévu pour transcrire : le test lui envoie « OK ? » par un agent de texte, ligne `socle.test_connexion` / `redaction` ; avec un modèle de texte plus cher à côté, il choisit encore le premier ; ce modèle s'affecte au rôle Rédaction, 200. Le refus par un vrai modèle de transcription reste non vérifié : aucun appel réel n'est permis ici. Le reste du constat tient. Classement : V4, `ai_models` ne dit pas ce que fait un modèle, il faudrait une colonne ; et V7, tester la clé sans jouer de modèle change ce que le bouton prouve.
 - Mesure (2026-12-23, 4dcdfac83, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; console du super-admin, ni argent des agences, ni droits, ni données personnelles ; statut précédent : « retenu · à valider — V4 et V7 : dire ce que fait un modèle demande une colonne, ou un autre test de la clé ».
+- Mesure (2026-12-23, 8429e200c, implementeur) : reproduit avant correctif : le test de connexion joue le modèle de transcription, et le rôle Rédaction l'accepte (deux tests rouges) → trois tests d'API et quatre du front ; ablation : deux rouges à l'API, deux au front
 
 ### L'argent des évaluations n'entre ni dans un plafond ni dans l'onglet Coûts, et le coût affiché oublie les réponses payées mais inexploitables
 - Réf : P274.09
