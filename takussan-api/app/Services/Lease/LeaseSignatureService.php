@@ -84,10 +84,6 @@ class LeaseSignatureService
             // ligne doit encore être celle qui a été rendue ; sinon rien n'est figé, le client relance.
             abort_code_unless($this->rendersAs($lease, $locked), 409, 'lease_signature.terms_changed');
 
-            $locked->addMediaFromString($bytes)
-                ->usingFileName(sprintf('bail-%s.pdf', $locked->reference_number ?? $locked->id))
-                ->toMediaCollection('signed_contract');
-
             $locked->forceFill($terms + [
                 'status' => LeaseStatus::PendingSignature,
                 'contract_sha256' => $sha,
@@ -97,6 +93,12 @@ class LeaseSignatureService
             // TCK-2734 (décision 7 du porteur, 2026-11-12) — l'envoi en signature clôt les candidatures
             // du bien ; le brouillon n'en fermait aucune. Après les refus (422, 409 `terms_changed`).
             $this->leases->cloreLesCandidaturesDuBien($locked, $by);
+
+            // TCK-3268 (P272.06) — le fichier en dernier (M-F), comme la voie papier : l'ajout efface du
+            // disque le contrat d'un envoi précédent, et une erreur ensuite ne le rendait pas.
+            $locked->addMediaFromString($bytes)
+                ->usingFileName(sprintf('bail-%s.pdf', $locked->reference_number ?? $locked->id))
+                ->toMediaCollection('signed_contract');
 
             return $locked->refresh();
         });
