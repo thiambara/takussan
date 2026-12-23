@@ -80,3 +80,6 @@ Le téléchargement reste le geste principal. La date s'ajoute à la phrase « e
 - Ablations, sept mutants, tous rouges. Coffre : le geste télécharge, date retirée, geste non désactivé pendant une
   demande, geste offert hors de « prête ». Quittances : le geste passe par le téléchargement, date retirée, échec muet.
 - Rendu non joué dans un navigateur.
+- Les deux phrases `preteLe` répètent « 24 heures » : une clé neuve qui chiffre un délai s'inscrit au registre de
+  `src/test/__tests__/promesses-de-delai.test.ts`, même quand elle double une clé qui y est déjà. Oublié à la livraison,
+  rattrapé en réparation ; seul l'anglais rougissait (« for 24 hours »), « disponible 24 heures » n'a pas la forme gardée.
