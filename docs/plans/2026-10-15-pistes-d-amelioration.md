@@ -343,7 +343,7 @@ voie d'écriture (angle 13, puis 47).
 | 264 | Routes `GET` qui écrivent hors journal de consultation et jeton (`firstOrCreate`, `updateOrCreate`, `increment`, `save` atteints depuis `index` ou `show` sous `takussan-api/app/Http/Controllers` et `takussan-api/app/Services`), sous un jeton ordinaire, un lien porteur ou sans session : ligne créée par une simple ouverture, compte faussé, écriture par un robot ou un préchargement, deux lectures simultanées en conflit — né de P254.01 | fait |
 | 265 | Publication pour l'annonceur et mandat du radar (`RadarPublisher`, `RadarMandate`, `RadarMandateTakeBack`, `AdvertiserProvisioner`, `RadarPhotoReserve` sous `takussan-api/app/Services/Radar`, ADR-0079) : double publication d'un même bien, photos copiées puis transaction défaite, compte ou espace créé à moitié, reprise des biens par l'annonceur pendant qu'un visiteur réserve ou écrit, bien resté en ligne après un refus — né de l'angle 255, qui ne les a pas relevés | fait |
 | 266 | Indice des prix demandés (`takussan-api/app/Services/Market/IndiceDesPrix.php`, `takussan-api/app/Http/Controllers/Public/PublicMarketIndexController.php`, `takussan-web/src/components/public/indice`, ADR-0141 § 3) : cases sous le seuil révélées par recoupement, mois figé avant ses dernières annonces ou jamais rattrapé, biens de test, doublons ou loyers à la nuit comptés, quartier fusionné ou refusé après coup, écart entre la page, l'historique et le CSV — né de l'angle 256, qui ne l'a pas relevé | fait |
-| 267 | Écritures jugées sur un parent mis en corbeille : policies et services qui lisent `->property?->agency_id`, `->lease?->` ou `->booking?->` sous la portée `SoftDeletes` et rabattent leur règle sur l'auteur ou l'assigné quand le parent est nul (`MaintenanceRequestPolicy.php:441`, `DocumentPolicy.php:642`, `MediaPolicy`, `ReviewPolicy`, et leurs pareilles sous `takussan-api/app/Policies` et `takussan-api/app/Services`), hors visites et états des lieux : geste encore accepté d'un membre parti, ou refusé à l'agence en place — né de P257.01 | à faire |
+| 267 | Écritures jugées sur un parent mis en corbeille : policies et services qui lisent `->property?->agency_id`, `->lease?->` ou `->booking?->` sous la portée `SoftDeletes` et rabattent leur règle sur l'auteur ou l'assigné quand le parent est nul (`MaintenanceRequestPolicy.php:441`, `DocumentPolicy.php:642`, `MediaPolicy`, `ReviewPolicy`, et leurs pareilles sous `takussan-api/app/Policies` et `takussan-api/app/Services`), hors visites et états des lieux : geste encore accepté d'un membre parti, ou refusé à l'agence en place — né de P257.01 | fait |
 | 268 | Agrégats d'argent qui somment `amount` sans lire `currency` (`PortfolioMetrics`, `DashboardAgencyService`, `DashboardOwnerService`, `AgingBalanceService`, `TeamPerformanceService`, `OwnerStatementService`, `PayoutCalculator`, sous `takussan-api/app/Services`), face à un bail ou une réservation dans une autre devise que celle de l'agence, que l'API accepte : total faux, devise affichée d'office, seuil d'approbation ou relevé jugé sur une somme mêlée — né de P258.03 | à faire |
 | 269 | Lectures en échec que l'écran rend comme un vide ou un chargement (`useApiQuery` et `useQuery` dont ni `isError` ni `error` n'est lu, `data?.data ?? []` suivi d'un état vide, squelette gardé tant que `data` manque, sous `takussan-web/src/components`), hors des mutations de l'angle 228 : « aucun » affirmé pendant une panne, squelette sans fin, aucun « Réessayer » — né de P258.05 | à faire |
 | 270 | Site public au téléphone pendant la saisie : tunnel de réservation, liens porteurs (`BasDeLien`), demande de visite, filtres et dialogues (`takussan-web/src/components/bookings/BookingTunnel.tsx`, `takussan-web/src/components/lien-public`, `PropertyVisitDialog`, `FilterSidebar`, `AnonymousLeadDialog`, `ReportDialog`) face à la mesure de la fenêtre d'ADR-0133 : pied collé en `bottom: 0` ou dialogue centré resté sous le clavier, bouton d'envoi masqué, écran non abonné — né de P259.02 | à faire |
@@ -357,6 +357,7 @@ voie d'écriture (angle 13, puis 47).
 | 278 | Phrases du front qui promettent ce que devient un numéro de téléphone (`unverifiedWarning` et ses pareilles dans `takussan-web/src/messages/fr.json`, hors de la page de réclamation du radar, politique de confidentialité, messages et relances sous `takussan-api/resources`) face à ce que rendent `PropertyContactNumbers`, `GET /api/public/properties/{slug}/contact` et les profils publics : numéro servi alors qu'on le dit caché, numéro non vérifié affiché, promesse contraire d'un écran à l'autre — né de P265.01 | à faire |
 | 279 | Gestes hors du radar qui annoncent un bien « publié » ou « en ligne » alors que `PropertyObserver` l'a mis en file de modération ou refusé (`publish`, `PATCH`, actions en lot, réactivation, approbation, partage après publication, sous `takussan-api/app/Http/Controllers/Api/PropertyController.php` et `takussan-web/src/components/properties`), pour une agence `moderation_required` ou jamais vérifiée : succès affiché à tort, lien partagé qui rend 404, lot à moitié refusé sans le dire — né de P265.03 et P265.05 | à faire |
 | 280 | Guides publics (`takussan-web/content/guides/fr` et `en`) : phrases qui décrivent ce que fait Takussan (sens de « Agence vérifiée », mise en ligne avant la première vérification, espace du bailleur, réservation à la nuit, renvoi vers l'indice des prix) face au code qui les tient, et écart entre les deux langues : promesse que le produit ne tient pas ou plus, sous une page signée et citée — né de P266.04 | à faire |
+| 281 | Écrans de préparation face à l'écriture qui les suit (`GET /api/payouts/preparation`, `leases/defaults`, `leases/contract-preview`, `suggested-providers`, suggestions du rapprochement bancaire sous `takussan-api/app/Services/Accounting`) : ligne proposée par une requête, refusée par une autre règle à l'enregistrement (statut, agence, bailleur, date), ou acceptée sans avoir été proposée, hors du bien supprimé de P267.01 — né de P267.01 | à faire |
 
 
 ---
@@ -4858,3 +4859,103 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : nommer les studios dans la méthode ; corriger le commentaire ; rendre la version des cases servies ; montrer l'évolution d'un lieu, ou acter que l'historique ne sert que les tiers.
 - Mesure (2026-12-23, 0547df741, mesureur) : quatre points mesurés. Studios : `typesRegroupes()` les réunit aux appartements, et aucun texte `priceIndex` ne contient « studio » en `fr` ni en `en` (`grep`, rien) ; `SELECT` en base de dev, locations au mois ou à l'année à une chambre, non supprimées, biens de test compris : 26 studios sur 38 (l'entrée disait 22 sur 30, sur un filtre qu'elle ne donne pas en entier). Commentaire : test temporaire (retiré, base de test, charge 3 à 4 sur 8 cœurs), un bien dont seule la visibilité passe à privé reste compté, `published_at` gardé → le docblock d'`IndiceDesPrix` se trompe, et l'ADR-0141 § 3 dit la même chose fausse (« privé […] perd `published_at` »). Version, « à vérifier » : cases passées en version 7 dans le même test → `meta.method_version` rend 1 et la case 7 ; la page de l'indice affiche celle de `meta` (`PageDeLIndice.tsx:369`). Historique : `grep` de `market-index/history` dans `takussan-web/src` → rien → les quatre points tiennent. Classement : V7, nommer les studios est un texte public, et montrer l'évolution ou réserver l'historique aux tiers est un choix ; séparables et sans choix : le commentaire (A6) et la version servie (A1, TCK-3031 rend la version avec chaque case).
 - Mesure (2026-12-23, 2c74ab372, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; quatre points sans donnée sensible ni changement de calcul ; statut précédent : « retenu · à valider — V7 : nommer les studios, et montrer ou non l’historique ».
+
+## Angle 267 — Écritures jugées sur un parent mis en corbeille
+
+*Exploré le 2026-12-23 sur `pre-dev` aa5809671, par l'explorateur, sans sous-agent. Relu par l'explorateur lui-même : ADR-0138 et son amendement du 2026-12-23, les policies qui jugent par un parent, les modules `app/Services/Lecture` des interventions, états des lieux et réservations, les services de réservation, de reversement, d'intervention, de signature et de messagerie cités. Mesures : un fichier de test PHP temporaire, retiré, sur la base de test (charge 4 sur 8 cœurs) ; chaque geste y est joué par HTTP deux fois, bien en place puis supprimé par `DELETE /api/properties/{id}` (204). Limites : aucun écran joué ; la base de dev n'a aucun bien supprimé (`SELECT`), donc aucun cas réel compté ; toutes les lectures nulles recensées par `grep` n'ont pas été rejouées. Hors de cette section : visites et états des lieux (P257.01, P257.02), liens publics (P260.04).*
+
+*Sans défaut relevé : `MediaPolicy` refuse quand la cible est nulle (lu) ; le renouvellement du bail d'un bien supprimé est refusé par un 422 clair (mesuré) ; un loyer d'un bien supprimé se reverse, car il se juge par le bailleur du bail (mesuré).*
+
+### Bien supprimé : l'acompte encaissé et la facture d'intervention sont proposés au reversement, puis refusés comme « étrangers » à l'agence
+- Réf : P267.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Model/PayoutService.php:614-665` (`assertItemsInScope()`), `takussan-api/app/Services/Payout/PayoutCalculator.php:244-263`, `takussan-api/app/Services/Payout/PayoutCalculator.php:335-349`
+- Constat :
+  - La préparation joint `properties` en SQL, corbeille comprise. La création relit le bien par la relation (`booking.property`, `property`), nulle sous la portée `SoftDeletes`, et compare alors `0` au bailleur (lu).
+  - Bien en place : la préparation annonce 60 000 brut et 50 200 net, et `POST /api/payouts` avec l'acompte et la facture rend 201 (mesuré).
+  - Bien supprimé : la préparation annonce les mêmes montants, mais `POST /api/payouts` rend 422 « does not belong to this agency or this landlord », pour l'acompte seul comme avec la facture (mesuré).
+  - Un loyer et la facture ensemble : 422 sur la facture ; le loyer seul : 201 (mesuré). L'agence ne peut donc reverser qu'en laissant la facture à sa charge, et l'argent du séjour reste dû sans moyen de le verser.
+  - Le cas s'atteint sans contourner de garde : une réservation `completed` ne retient pas la suppression du bien (lu, `GestesDuBien::refusDeSupprimer()`).
+  - Établi comment : lecture, puis test temporaire HTTP avec et sans suppression.
+- Piste : relire le bien corbeille comprise dans `assertItemsInScope()`, comme la préparation. Test : bien supprimé, tout ce que la préparation propose se crée ; une pièce d'un autre bailleur reste refusée.
+
+### Bien ou fiche client supprimés : l'agent parti relit, remplace, partage et supprime les documents qu'il y avait déposés, et l'agence ne les ouvre plus
+- Réf : P267.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Policies/DocumentPolicy.php:122-141`, `takussan-api/app/Policies/DocumentPolicy.php:274`, `takussan-api/app/Policies/DocumentPolicy.php:300-348`, `takussan-api/app/Policies/DocumentPolicy.php:363`
+- Constat :
+  - Le porteur en corbeille se lit nul, donc sans agence ; `televerseurGarde()` rend alors vrai au seul titre de téléverseur, en lecture comme en écriture (lu).
+  - Porteur en place, agent dont le profil est retiré : lire, déposer une version, partager et supprimer rendent 403, et la liste ne montre pas le document (mesuré, sur un bien et sur une fiche client).
+  - Porteur supprimé, même agent : lire 200, déposer une version 201, partager 201, supprimer 204, et le document revient dans `GET /api/documents` (mesuré, sur les deux porteurs).
+  - L'admin de l'agence, lui, passe de 200 à 403 en lecture (mesuré, deux porteurs).
+  - Le docblock de `restreindreAuTeleverseur()` assume ce choix pour la lecture : « Un porteur supprimé ne retire rien : `view` le juge sans agence » (lu). L'ADR-0138, amendée depuis, dit que supprimer un bien ne change pas qui agit sur ses lignes (lu).
+  - P257.02 couvre la pièce d'un état des lieux, P260.04 les liens publics existants : ni l'une ni l'autre ne couvre ces gestes sur un document de bien ou de fiche client. Le bail et la réservation suivent le même code (à vérifier).
+  - Établi comment : lecture, puis test temporaire HTTP avec trois comptes, avant et après suppression.
+- Piste : lire le porteur corbeille comprise en un seul endroit, d'où `agencyOf()`, `agenceDeLaRegle()` et `reaches()` tirent l'agence, et aligner la forme SQL. À livrer avec P257.02 et P260.04. Test : chaque geste × porteur supprimé × agent parti, admin, téléverseur en place, et parité liste et fiche.
+
+### Bien supprimé après des travaux rendus : si le locataire conteste, l'intervention repart « en cours » et plus personne ne peut la terminer ni l'annuler
+- Réf : P267.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Policies/MaintenanceRequestPolicy.php:122`, `takussan-api/app/Policies/MaintenanceRequestPolicy.php:435`, `takussan-api/app/Observers/PropertyObserver.php:316`, `takussan-api/app/Services/Model/MaintenanceRequestService.php:454`
+- Constat :
+  - La suppression du bien annule les interventions ouvertes, mais laisse une intervention `completed`, en comptant sur la clôture automatique (lu, P130.03).
+  - Bien supprimé, le locataire demandeur garde la contestation : `contest-resolution` rend 200 et le statut passe à `in_progress` (mesuré).
+  - Ensuite, l'admin, le bailleur et le prestataire assigné reçoivent 403 à la lecture ; le prestataire 403 pour terminer ; l'admin et le locataire 403 pour annuler (mesuré).
+  - Soixante jours plus tard, après `maintenance:auto-close`, elle est toujours `in_progress` : la commande ne prend que les `completed` (mesuré).
+  - Même sans contestation, l'admin ne peut plus clore une intervention rendue : 403, contre 200 bien en place (mesuré).
+  - Établi comment : lecture, puis test temporaire HTTP, quatre comptes.
+- Piste : soit l'équipe, le bailleur et le prestataire gardent leurs droits, bien lu corbeille comprise (règle de l'amendement d'ADR-0138), soit une intervention rendue se clôt à la suppression et la contestation est refusée. Test : bien supprimé, intervention rendue puis contestée → un acteur peut encore la mener à un état final.
+
+### Bien supprimé : son bailleur perd ses réservations, et un annonceur sans agence ne peut plus ni refuser ni rembourser
+- Réf : P267.04
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Policies/BookingPolicy.php:178`, `takussan-api/app/Services/Booking/BookingMoneyAccess.php:32-42`, `takussan-api/app/Services/Lecture/ReservationsLisibles.php:46-64`
+- Constat :
+  - La branche du bailleur passe par `$booking->property`, nul en corbeille (lu). Le personnel, lui, est jugé sur `bookings.agency_id` et garde ses gestes (lu, mesuré).
+  - Bailleur d'une agence, bien supprimé : lire la réservation en attente, la refuser et rembourser l'acompte d'une réservation annulée rendent 403, contre 200 bien en place (mesuré).
+  - Bien sans agence, supprimé par son annonceur : refuser et rembourser rendent 403, contre 200 avant (mesuré). Aucun personnel ne peut le faire à sa place ; l'acompte reste noté encaissé.
+  - Seule une réservation confirmée retient la suppression : une demande en attente et un acompte d'une réservation close y survivent (lu).
+  - Établi comment : lecture, puis test temporaire HTTP.
+- Piste : lire le bien corbeille comprise dans la branche du bailleur, en lecture (liste et fiche) et en écriture. Test : bailleur et annonceur sans agence × lire, refuser, annuler, rembourser × bien supprimé ; un autre bailleur reste refusé.
+
+### Envoyer en signature le bail d'un bien supprimé rend une erreur 500, et la signature sur papier l'active sans rien dire
+- Réf : P267.05
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Lease/LeaseSignatureService.php:287-302` (`renderContract()`), `takussan-api/resources/views/pdf/leases/contract.blade.php:81`, `takussan-api/app/Services/Model/LeaseService.php:266`
+- Constat :
+  - Bail en brouillon, bien supprimé : `POST /api/leases/{id}/signature-request` rend 500, « Attempt to read property "id" on null » dans `contract.blade.php` ; le bail reste `draft` (mesuré). Bien en place : 200.
+  - TCK-1250 (P130.02) a fait lire le bien supprimé au téléchargement du contrat ; le rendu fait à l'envoi en signature passe encore `$lease->property` (lu).
+  - Même bail, `POST /api/leases/{id}/activate` avec le contrat papier : 200, le bail devient `active` sur un bien supprimé (mesuré).
+  - Le renouvellement, lui, refuse par `422 lease.renewal_property_deleted` (mesuré) : la règle existe pour un geste voisin.
+  - Établi comment : lecture, puis test temporaire HTTP, exception lue sans le gestionnaire d'erreurs.
+- Piste : refuser l'envoi en signature et la signature papier d'un bail dont le bien est supprimé par un 422, comme le renouvellement. Test : les deux gestes, bien supprimé → 422 et bail toujours en brouillon.
+
+### Une demande en attente sur un bien supprimé se confirme et s'encaisse encore
+- Réf : P267.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Model/BookingService.php:300`, `takussan-api/app/Services/Booking/GestesDeLaReservation.php:307-329`, `takussan-api/app/Services/Property/GestesDuBien.php:75-88`
+- Constat :
+  - Un bien à réservation confirmée ne se supprime pas (P130.04), mais ses demandes en attente survivent à la suppression (lu).
+  - Bien supprimé, l'admin de l'agence confirme une telle demande : 200, statut `confirmed` ; puis il y enregistre un acompte : 201 (mesuré). L'état que P130.04 interdit s'obtient donc dans l'autre ordre.
+  - `conflitALaConfirmation()` juge les nuits, les autres candidatures et les baux, jamais l'existence du bien (lu).
+  - L'acceptation d'une contre-offre sur un bien supprimé n'a pas été jouée (à vérifier).
+  - Établi comment : lecture, puis test temporaire HTTP.
+- Piste : refuser la confirmation par un 422 qui nomme le bien supprimé, et dire à l'agence, au moment de supprimer, combien de demandes en attente il porte. Test : demande en attente, bien supprimé → confirmation 422, refus et annulation toujours possibles.
+
+### Petites améliorations : réponse à un avis, documents internes, équipe d'un groupe
+- Réf : P267.07
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/app/Policies/ReviewPolicy.php:79-93`, `takussan-api/app/Policies/DocumentPolicy.php:206-225`, `takussan-api/app/Services/Messaging/MessagingReach.php:372-380`
+- Constat :
+  - **Avis.** Bien supprimé, l'admin de l'agence reçoit 403 pour répondre à l'avis comme pour retirer sa réponse, contre 200 avant (mesuré). La modération et la suppression de l'avis se jugent sur `reviews.agency_id` et ne dépendent pas du bien (lu).
+  - **Document interne.** Fiche client supprimée, un document interne n'est plus lisible par personne dans l'agence, téléverseur en place compris : 403, contre 200 avant (mesuré). Le docblock de la forme SQL écrit « fiche (non supprimée) » : le choix semble voulu, mais rien ne dit ce que devient la pièce.
+  - **Groupe de messagerie.** L'agence du contexte se lit par `$conversation->property?->agency_id` : pour un groupe sur un bien supprimé, la règle « l'équipe de l'agence du bien » n'ouvre plus personne (lu ; effet à vérifier).
+  - Établi comment : lecture, et test temporaire HTTP pour les deux premiers.
+- Piste : juger la réponse à l'avis sur `reviews.agency_id` quand le bien est supprimé ; écrire le sort des documents internes d'une fiche supprimée, avec P267.02 ; lire le bien corbeille comprise pour le contexte du groupe.
