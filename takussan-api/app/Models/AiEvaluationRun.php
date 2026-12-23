@@ -44,16 +44,30 @@ class AiEvaluationRun extends AbstractModel
         $query->whereNull('role');
     }
 
-    /** La dernière évaluation TERMINÉE de ce maillon pour ce rôle. */
+    /** La dernière évaluation TERMINÉE de ce maillon pour ce rôle : celle que lit le refus d'affectation. */
     public static function latestFor(AiModelRole $role, ModelLink $link): ?self
     {
-        return self::query()
-            ->where('role', $role->value)
-            ->where('status', AiEvaluationStatus::Done->value)
-            ->where('candidate->provider', $link->provider)
-            ->where('candidate->model', $link->model)
-            ->latest('id')
-            ->first();
+        return self::query()->ofCandidate($role, $link)->where('status', AiEvaluationStatus::Done->value)->latest('id')->first();
+    }
+
+    /**
+     * P274.05 — celle que la console montre : l'évaluation en cours, sinon {@see self::latestFor()}, sinon le dernier échec.
+     * Une évaluation orpheline est déclarée perdue au passage : elle ne passe pas pour « en cours ».
+     */
+    public static function toShowFor(AiModelRole $role, ModelLink $link): ?self
+    {
+        $enCours = self::query()->ofCandidate($role, $link)
+            ->whereIn('status', [AiEvaluationStatus::Queued->value, AiEvaluationStatus::Running->value])
+            ->latest('id')->get()
+            ->first(fn (self $run): bool => $run->markLostIfStale()->status !== AiEvaluationStatus::Failed);
+
+        return $enCours ?? self::latestFor($role, $link) ?? self::query()->ofCandidate($role, $link)->latest('id')->first();
+    }
+
+    /** @param  Builder<self>  $query */
+    public function scopeOfCandidate(Builder $query, AiModelRole $role, ModelLink $link): void
+    {
+        $query->where('role', $role->value)->where('candidate->provider', $link->provider)->where('candidate->model', $link->model);
     }
 
     /** Orpheline : son worker est mort et aucun job ne reste pour écrire une issue. */

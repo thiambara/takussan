@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Base\Controller;
+use App\Http\Requests\Api\Admin\ShowLatestAiEvaluationRequest;
 use App\Http\Requests\Api\Admin\StoreAiEvaluationRequest;
 use App\Jobs\Ai\RunAiEvaluation;
 use App\Models\AiEvaluationRun;
@@ -75,6 +76,17 @@ class AiEvaluationController extends Controller
     public function show(string $evaluation): JsonResponse
     {
         return $this->json(['data' => $this->present(AiEvaluationRun::query()->findOrFail((int) $evaluation)->markLostIfStale())]);
+    }
+
+    /** P274.05 — ce que le dialogue de la chaîne relit à l'ouverture pour un candidat ; `null` s'il n'a jamais été évalué. */
+    public function latest(ShowLatestAiEvaluationRequest $request): JsonResponse
+    {
+        $run = AiEvaluationRun::toShowFor(
+            AiModelRole::from($request->validated('role')),
+            new ModelLink($request->validated('provider'), $request->validated('model')),
+        );
+
+        return $this->json(['data' => $run === null ? null : $this->present($run)]);
     }
 
     /** TCK-2459 — la dernière évaluation complète lancée, `null` s'il n'y en a jamais eu. */

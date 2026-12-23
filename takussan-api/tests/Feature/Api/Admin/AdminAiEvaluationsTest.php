@@ -152,6 +152,27 @@ class AdminAiEvaluationsTest extends TestCase
         $this->putJson('/api/admin/ai/roles/extraction', $chaine)->assertStatus(422)->assertJsonPath('code', 'ai.evaluation_below_baseline');
     }
 
+    /** P274.05 — le dialogue relit ce que lit le refus d'affectation : la dernière évaluation terminée, celle en cours d'abord. */
+    public function test_the_latest_evaluation_of_a_candidate_is_read_back(): void
+    {
+        $this->actingAsRole('super_admin');
+        $url = '/api/admin/ai/evaluations/latest?role=extraction&provider=anthropic&model=modele-b';
+
+        $this->getJson($url)->assertOk()->assertJsonPath('data', null);
+        $echec = $this->course(AiEvaluationStatus::Failed);
+        $this->getJson($url)->assertJsonPath('data.id', $echec->id);
+        $terminee = $this->course(AiEvaluationStatus::Done);
+        $this->course(AiEvaluationStatus::Failed);
+        $this->course(AiEvaluationStatus::Done, 'modele-a');
+        $this->getJson($url)->assertJsonPath('data.id', $terminee->id);
+        $enCours = $this->course(AiEvaluationStatus::Queued);
+        $this->getJson($url)->assertJsonPath('data.id', $enCours->id)->assertJsonPath('data.status', 'queued');
+        $enCours->forceFill(['status' => AiEvaluationStatus::Running, 'started_at' => now()->subDay()])->save();
+        $this->getJson($url)->assertJsonPath('data.id', $terminee->id);
+
+        $this->getJson('/api/admin/ai/evaluations/latest?role=inconnu&provider=anthropic')->assertStatus(422);
+    }
+
     /** P274.03 — le candidat joue avec le délai de la chaîne visée : celle que nomme la console, sinon celle en place. */
     public function test_a_candidate_plays_with_the_time_its_chain_would_leave_it(): void
     {
