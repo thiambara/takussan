@@ -3668,7 +3668,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Une caution rendue au locataire s'ajoute au total encaissé du registre au lieu d'en sortir
 - Réf : P258.02
-- Statut : validé — une caution rendue sort du total encaissé et s'affiche à part, sous sa propre clé ; la caution de séjour compte avec les cautions (`deposits_*`) ; garde : registre moins cautions égal à la tuile, avec ces deux types dans le décor
+- Statut : fait · TCK-3190
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/PaymentController.php:72-84`, `takussan-api/app/Services/Dashboard/CollectedPayments.php:60-65,186-195`, `takussan-web/src/components/admin/finances/argent/EncaissementsAgence.tsx:193-250`, `takussan-web/src/components/admin/finances/argent/PointDuMois.tsx`
 - Constat :
@@ -3681,6 +3681,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : sortir la restitution de `paid_amount`, ou la servir dans une clé à part que l'écran affiche en moins ; compter la caution de séjour dans `deposits_*`. Garde : registre moins cautions égal à la tuile, avec ces deux types dans le décor.
 - Mesure (2026-12-23, d0b7ca9f1, mesureur) : relu `PaymentController::history`, `CollectedPayments` et TCK-2733 ; test temporaire (retiré, base de test, charge 6 à 7 sur 8 cœurs) → loyer de 100 000 et caution rendue de 300 000 : registre 400 000, tuile 100 000, `deposits_amount` 0 ; avec une caution de séjour de 50 000 en plus : registre 450 000, tuile 100 000, `deposits_amount` toujours 0. TCK-2733 écrit que la caution rendue n'entre pas dans `deposits_amount`, sans dire ce que devient le total. « Derniers encaissements » lit la même route sans filtre de type (lu, non joué). Classement : V1, la piste change un total d'argent et laisse deux options (retirer la restitution, ou la montrer en moins).
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V1 : ce que le total « Payé » compte d'une caution rendue et d'une caution de séjour ».
+- Mesure (2026-12-23, c458e09d4, implementeur) : test écrit d'abord : loyers, cautions, caution de séjour et caution rendue de 300 000, 1 100 000 au registre au lieu de 800 000, et 300 000 « en attente » pour une caution à rendre → `PaymentHistoryTotals` sort la caution rendue des trois montants, la sert dans `deposit_refunds_*`, compte `security_deposit` dans `deposits_*` ; registre moins cautions égal à la tuile ; l'écran dit « hors cautions rendues » ; 9 tests API et 25 tests front verts ; ablation du front : 2 rouges.
 
 ### Un encaissement en euros est additionné aux francs, et le total s'affiche en XOF
 - Réf : P258.03
