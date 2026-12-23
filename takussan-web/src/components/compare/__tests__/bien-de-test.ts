@@ -47,7 +47,6 @@ export function makeProperty(overrides: Partial<PropertyDetail> = {}): PropertyD
     },
     primary_contact: null,
     agency: null,
-    documents: [],
     price_history: [],
     rejection_reason: null,
     submitted_at: null,

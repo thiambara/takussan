@@ -6,7 +6,6 @@ use App\Http\Controllers\Public\PublicMarketIndexController;
 use App\Http\Controllers\Public\PublicPlaceController;
 use App\Http\Controllers\Public\PublicPropertyAvailabilityController;
 use App\Http\Controllers\Public\PublicPropertyController;
-use App\Http\Controllers\Public\PublicPropertyDocumentController;
 use App\Http\Controllers\Public\PublicPropertyTypeController;
 use App\Http\Controllers\Public\PublicReviewController;
 use App\Http\Controllers\Public\PublicSearchJournalController;
@@ -129,15 +128,6 @@ Route::prefix('public')->name('public.')->middleware('throttle:public-read')->gr
     //      `property:{slug}`, invalidé par l'API (`RevalidatePublicPropertyPage`).
     Route::get('properties/{slug}', [PublicPropertyController::class, 'show'])
         ->name('properties.show');
-
-    // TCK-545 — le fichier d'un document PUBLIÉ d'un bien. URL STABLE (elle vit dans la fiche
-    // publique) : l'autorisation est l'état relu à chaque appel — bien public, document du bien,
-    // `metadata.public` — puis une URL présignée de 5 min. Voir l'en-tête du contrôleur.
-    Route::get('properties/{property}/documents/{document}/file', PublicPropertyDocumentController::class)
-        // P187.05 (TCK-1851) — 18 chiffres au plus : l'action est typée `int`, et un identifiant
-        // plus long (lu en flottant par PHP) rendait 500 au lieu du 404 de tout autre échec.
-        ->where(['property' => '[0-9]{1,18}', 'document' => '[0-9]{1,18}'])
-        ->name('properties.documents.file');
 
     // Reveals the owner's phone number — tighter limit than the group default
     // to curb bulk phone-number harvesting across enumerable slugs.

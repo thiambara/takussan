@@ -58,6 +58,12 @@ class Document extends AbstractModel implements HasMedia
      */
     public const PIECE_TYPES = [DocumentType::IdCard, DocumentType::Rib, DocumentType::Ninea];
 
+    /**
+     * TCK-3200 (P260.03) — la clé de `metadata` qui date la fin de la relation avec la personne qui a déposé la pièce
+     * dans un dossier d'agence (jour, `YYYY-MM-DD`) : la purge des pièces de vérification en part.
+     */
+    public const RELATION_ENDED_AT = 'relation_ended_at';
+
     /** Les profils qu'un `Document` peut porter — les assistants d'accueil y rangent les pièces. */
     public const PROFILE_TYPES = [
         OwnerProfile::class,
@@ -381,7 +387,7 @@ class Document extends AbstractModel implements HasMedia
     /**
      * TCK-2300 (P231.02) — le fichier qui fait foi : la version active de `versions` (TCK-097),
      * sinon le fichier d'origine `file`. Tout lecteur qui sert le fichier passe par ici : le lien de
-     * partage, la page publique d'un bien, `file_url` de la fiche et la revue des demandes d'agence
+     * partage, `file_url` de la fiche et la revue des demandes d'agence
      * servaient `file` après une nouvelle version.
      *
      * Lu sur la relation `media`, chargée une fois pour les deux collections, comme `getFirstMedia`.

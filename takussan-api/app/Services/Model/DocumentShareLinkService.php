@@ -9,6 +9,7 @@ use App\Models\Enums\UserStatus;
 use App\Models\User;
 use App\Services\Documents\AuteurDuDocument;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 
@@ -45,7 +46,8 @@ class DocumentShareLinkService
 
         abort_code_if($link->revoked_at !== null, 410, 'share_link.revoked');
         // TCK-3146 (P260.02) — le document supprimé (en douceur) ne supprime pas ses liens : ils ne valent plus.
-        abort_code_if($link->document === null, 410, 'share_link.revoked');
+        // TCK-3202 (P260.04) — de même quand le porteur du document (bien, bail, fiche…) est supprimé.
+        abort_code_if($link->document?->documentable === null, 410, 'share_link.revoked');
         abort_code_if($link->expires_at !== null && $link->expires_at->isPast(), 410, 'share_link.expired');
         abort_code_if(
             $link->max_downloads !== null && $link->downloads_count >= $link->max_downloads,
@@ -102,6 +104,21 @@ class DocumentShareLinkService
             ->increment('downloads_count', 1, ['last_accessed_at' => now()]);
 
         abort_code_if($prises === 0, 410, 'share_link.download_limit');
+    }
+
+    /**
+     * TCK-3202 (P260.04) — révoque les liens encore ouverts des documents de ce porteur, documents supprimés
+     * compris : restaurés, ils ne doivent pas rouvrir un lien.
+     */
+    public function revokeOfCarrier(Model $porteur): void
+    {
+        DocumentShareLink::query()
+            ->whereNull('revoked_at')
+            ->whereIn('document_id', Document::withTrashed()
+                ->where('documentable_type', $porteur->getMorphClass())
+                ->where('documentable_id', $porteur->getKey())
+                ->select('id'))
+            ->update(['revoked_at' => now()]);
     }
 
     public function revoke(DocumentShareLink $link): void

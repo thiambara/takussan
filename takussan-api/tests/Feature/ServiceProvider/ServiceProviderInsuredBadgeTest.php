@@ -48,13 +48,18 @@ class ServiceProviderInsuredBadgeTest extends TestCase
         ])->assertCreated();
 
         $this->assertArrayNotHasKey('has_insurance', $profile->refresh()->metadata ?? [], 'plus de drapeau recopié');
-        $this->assertTrue($this->insured($agency, $admin), 'pièce vivante');
-
         $document = Document::query()
             ->where('documentable_type', ServiceProviderProfile::class)
             ->where('documentable_id', $profile->id)
             ->where('type', DocumentType::Insurance)
             ->sole();
+
+        // TCK-3204 (P260.05) — sans échéance, rien ne dit que l'assurance court encore.
+        $this->assertNull($document->expiry_date);
+        $this->assertFalse($this->insured($agency, $admin), 'pièce sans échéance');
+
+        $document->forceFill(['expiry_date' => now()->toDateString()])->save();
+        $this->assertTrue($this->insured($agency, $admin), 'pièce vivante, dernier jour compris');
 
         $document->forceFill(['expiry_date' => now()->subDay()->toDateString()])->save();
         $this->assertFalse($this->insured($agency, $admin), 'pièce expirée');

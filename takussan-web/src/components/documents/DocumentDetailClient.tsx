@@ -137,7 +137,6 @@ function FicheDuDocument({ document }: { readonly document: DocumentWithVersions
   // sans « Partager » (ni en-tête, ni barre collante, ni feuille du bas).
   const sesLiensSeuls = !peutPartager && document.abilities?.manage_own_share_links === true;
   const peutSupprimer = document.abilities?.delete === true;
-  const peutRestaurer = document.abilities?.update === true;
   const moi = (id: number | null) => user !== null && id !== null && id === user.id;
 
   /* ── Marques : vérification, échéance ── */
@@ -343,7 +342,7 @@ function FicheDuDocument({ document }: { readonly document: DocumentWithVersions
         <VersionsDuDocument
           documentId={document.id}
           peutAjouter={peutAjouterUneVersion}
-          peutRestaurer={peutRestaurer}
+          peutRestaurer={peutAjouterUneVersion}
           echeanceActuelle={document.expiry_date}
           ajoutOuvert={ajoutDeVersion}
           onAjoutOuvert={setAjoutDeVersion}

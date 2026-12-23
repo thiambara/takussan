@@ -88,13 +88,13 @@ class ServiceProviderProfile extends AbstractModel
      * TCK-1325 (P117.06) — la pièce d'assurance VIVANTE du profil : non supprimée (`SoftDeletes`),
      * non expirée, et dont le fichier est présent. C'est d'elle que se dérive le badge « Assuré »
      * du carnet (`withExists`), et non d'un drapeau recopié en `metadata`, qui ne se remettait
-     * jamais à faux.
+     * jamais à faux. TCK-3204 (P260.05) — sans échéance, rien ne dit qu'elle court encore : elle ne vaut pas.
      */
     public function liveInsuranceDocuments(): MorphMany
     {
         return $this->morphMany(Document::class, 'documentable')
             ->where('type', DocumentType::Insurance)
-            ->where(fn (Builder $q) => $q->whereNull('expiry_date')->orWhereDate('expiry_date', '>=', now()->toDateString()))
+            ->whereDate('expiry_date', '>=', now()->toDateString())
             ->whereHas('media', fn (Builder $q) => $q->where('collection_name', 'file'));
     }
 

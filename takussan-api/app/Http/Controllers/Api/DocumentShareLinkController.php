@@ -31,7 +31,8 @@ class DocumentShareLinkController extends Controller
     {
         // TCK-2729 5a — qui partage voit tous les liens actifs ; le bailleur bloqué, les seuls qu'il a
         // créés (`DocumentPolicy::manageOwnShareLinks`), jamais les jetons des autres.
-        $tousLesLiens = $request->user()?->can('share', $document) === true;
+        // TCK-3202 — porteur supprimé compris (`DocumentPolicy::manageShareLinks`).
+        $tousLesLiens = $request->user()?->can('manageShareLinks', $document) === true;
         if (! $tousLesLiens) {
             $this->authorize('manageOwnShareLinks', $document);
         }
@@ -156,7 +157,7 @@ class DocumentShareLinkController extends Controller
         // TCK-2729 5a — révoquer un lien : la règle de sa création, ou le lien que le bailleur bloqué a
         // lui-même créé (`DocumentPolicy::revokeShareLink`). Toujours un relais.
         $link === null
-            ? $this->authorize('share', $document)
+            ? $this->authorize('manageShareLinks', $document)
             : $this->authorize('revokeShareLink', [$document, $link]);
     }
 
