@@ -109,6 +109,9 @@ final class IndiceDesPrix
 
     public const FUSEAU = 'Africa/Dakar';
 
+    /** Le dernier jour du mois suivant où l'échantillon vaut encore pour le mois mesuré (TCK-3220). */
+    public const DERNIER_JOUR_POUR_FIGER = 3;
+
     /** Les contrats de l'indice : `short-stay` en est exclu (ADR-0141 § 3). */
     public const CONTRATS = ['rent', 'sale'];
 
@@ -132,6 +135,22 @@ final class IndiceDesPrix
     }
 
     /**
+     * L'échantillon ne vaut-il plus pour ce mois ? Il se reconstitue de l'état du JOUR : chaque republication et
+     * chaque dépublication faites depuis la fin du mois en retirent une annonce.
+     */
+    public static function estTardif(CarbonImmutable $periode): bool
+    {
+        return now()->greaterThanOrEqualTo(self::fenetre($periode)[1]->addDays(self::DERNIER_JOUR_POUR_FIGER));
+    }
+
+    public static function estFige(CarbonImmutable $periode): bool
+    {
+        return MarketIndexSnapshot::query()
+            ->whereDate('period', $periode->setTimezone(self::FUSEAU)->startOfMonth()->toDateString())
+            ->exists();
+    }
+
+    /**
      * Fige le mois : écrit toutes ses cases dans une transaction, ou RIEN s'il en a déjà une, quelle
      * que soit sa version de méthode. Notifie IndexNow après validation, seulement si une case publiée a
      * été écrite.
@@ -146,10 +165,7 @@ final class IndiceDesPrix
             // Deux exécutions concurrentes du même mois se sérialisent ici, jusqu'à la fin de la transaction.
             DB::select('SELECT pg_advisory_xact_lock(?)', [crc32("market-index:{$jour}")]);
 
-            $dejaFige = MarketIndexSnapshot::query()
-                ->whereDate('period', $jour)
-                ->exists();
-            if ($dejaFige) {
+            if (self::estFige($periode)) {
                 return ['figee' => true, 'ecrites' => 0, 'publiees' => 0];
             }
 

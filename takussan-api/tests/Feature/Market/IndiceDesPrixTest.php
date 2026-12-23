@@ -403,4 +403,39 @@ class IndiceDesPrixTest extends TestCase
 
         $this->assertSame(0, MarketIndexSnapshot::query()->count());
     }
+
+    /** TCK-3220 (P266.03) — un passage du 1ᵉʳ manqué se rattrape seul : la commande est planifiée du 1ᵉʳ au 3 (`PlanificationTest`). */
+    public function test_un_passage_manque_le_premier_se_rattrape_le_deux_et_le_trois(): void
+    {
+        $this->biens(range(200_000, 290_000, 10_000));
+
+        $this->travelTo(CarbonImmutable::parse('2026-11-03 23:59:59'));
+        $this->artisan('market-index:snapshot')->assertSuccessful()->doesntExpectOutputToContain('reconstitué');
+
+        $this->assertSame(['2026-10-01'], MarketIndexSnapshot::query()->distinct()->pluck('period')->map->toDateString()->all());
+    }
+
+    /**
+     * TCK-3220 (P266.03) — passé le 3, l'échantillon n'est plus celui du mois : rien ne s'écrit sans l'option qui le
+     * dit. Un instantané ne se réécrit jamais, l'erreur ne se déferait pas.
+     */
+    public function test_au_dela_du_trois_figer_demande_une_option_explicite(): void
+    {
+        $this->biens(range(200_000, 290_000, 10_000));
+
+        $this->travelTo(CarbonImmutable::parse('2026-11-04 00:00:00'));
+        foreach ([[], ['--period' => '2026-10']] as $options) {
+            $this->artisan('market-index:snapshot', $options)->assertExitCode(2)->expectsOutputToContain('reconstitué');
+        }
+        $this->assertSame(0, MarketIndexSnapshot::query()->count());
+
+        $this->travelTo(CarbonImmutable::parse('2026-11-12 09:00:00'));
+        $this->artisan('market-index:snapshot', ['--period' => '2026-10', '--late' => true])
+            ->assertSuccessful()->expectsOutputToContain('reconstitué');
+        $this->assertGreaterThan(0, MarketIndexSnapshot::query()->count());
+
+        // Déjà figé : rien à avertir ni à refuser.
+        $this->artisan('market-index:snapshot', ['--period' => '2026-10'])
+            ->assertSuccessful()->expectsOutputToContain('déjà figé')->doesntExpectOutputToContain('reconstitué');
+    }
 }

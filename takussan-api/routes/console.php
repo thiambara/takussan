@@ -235,10 +235,11 @@ Schedule::command('payouts:remind-due')->dailyAt('07:30')->timezone('Africa/Daka
 // TCK-594 (ADR-0039 §3) — le 1er du mois, avis du relevé de gérance du mois précédent.
 Schedule::command('payouts:send-owner-statements')->monthlyOn(1, '08:00')->timezone('Africa/Dakar')->withoutOverlapping();
 
-// TCK-3031 (ADR-0141 § 3) — le 1er du mois, l'instantané de l'indice des prix demandés du mois précédent. Idempotente :
+// TCK-3031 (ADR-0141 § 3) — l'instantané de l'indice des prix demandés du mois précédent, le 1er du mois ; rejoué le 2 et
+// le 3, au cas où le passage du 1er aurait manqué (TCK-3220). Idempotente :
 // un mois qui a déjà une case n'est ni recalculé ni réécrit (`IndiceDesPrix::figer()`, sous
 // verrou consultatif de transaction) ; IndexNow n'est notifié que sur une écriture réelle d'une case publiée.
-Schedule::command('market-index:snapshot')->monthlyOn(1, '02:30')->timezone('Africa/Dakar')->withoutOverlapping();
+Schedule::command('market-index:snapshot')->cron('30 2 1-3 * *')->timezone('Africa/Dakar')->withoutOverlapping();
 
 // TCK-595 (ADR-0057 §3) — l'instantané quotidien des métriques plateforme, pour la veille : ses flux
 // et les stocks mesurés à l'exécution. Rejoué, il réécrit la même ligne (`upsert` sur `date`). La
