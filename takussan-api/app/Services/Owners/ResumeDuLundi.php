@@ -17,6 +17,7 @@ use App\Services\Notifications\PreferenceResolver;
 use App\Services\Pont\EtatDAccord;
 use App\Services\Pont\RegistreDesCanaux;
 use App\Services\Pont\RoutageEntrant;
+use App\Services\Property\PrimaryPropertyContact;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -27,6 +28,7 @@ use Illuminate\Support\Facades\DB;
  *   au sens de `BailleurDuBien::est` (désigné par `properties.user_id` ET un profil propriétaire dans l'agence),
  *   profil ACTIF ; et seulement si le compte a allumé l'événement ({@see PreferenceResolver::active()}, jamais la
  *   case `inapp`). Un résumé par couple : un bailleur de deux agences en reçoit deux, chacun sans l'autre.
+ *   Un compte bloqué ou supprimé est écarté avant la réservation de la semaine, sans trace (TCK-3169).
  * - **La semaine** : la semaine ISO écoulée, lundi 00:00 → lundi suivant 00:00 exclu, heure de Dakar.
  * - **Le contenu** : des nombres et des totaux sur les SEULS biens du couple, rien de nominatif d'un locataire.
  * - **Idempotence** : `owner_weekly_digests` (unique par bailleur, agence, semaine), réservé AVANT l'envoi.
@@ -67,7 +69,9 @@ final class ResumeDuLundi
         foreach ($this->destinataires() as [$userId, $agencyId, $biens]) {
             $user = User::query()->find($userId);
             $agence = Agency::query()->find($agencyId);
-            if ($user === null || $agence === null) {
+            // TCK-3169 (P263.03) — un compte non joignable s'écarte AVANT la réservation : le gabarit du pont ne passe pas
+            // par `NotificationSending`, et l'e-mail coupé par l'écouteur se noterait « envoyé ».
+            if (! PrimaryPropertyContact::joignable($user) || $agence === null) {
                 continue;
             }
 

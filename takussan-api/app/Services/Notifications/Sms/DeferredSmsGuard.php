@@ -3,10 +3,14 @@
 namespace App\Services\Notifications\Sms;
 
 use App\Jobs\SendDeferredSmsJob;
+use App\Listeners\Notifications\RienPourUnCompteNonJoignable;
 use App\Models\Enums\InvitationStatus;
 use App\Models\Invitation;
 use App\Models\LeasePaymentLink;
+use App\Models\User;
 use App\Services\Payments\LeasePaymentLinkService;
+use App\Services\Property\PrimaryPropertyContact;
+use Illuminate\Notifications\Notification;
 
 /**
  * TCK-1346 (P132.04) — ce qu'un SMS porteur de lien doit relire avant de partir.
@@ -22,6 +26,34 @@ use App\Services\Payments\LeasePaymentLinkService;
 final class DeferredSmsGuard
 {
     public const CONTEXT_KEY = 'deferred_guard';
+
+    /** TCK-3169 (P263.03) — l'identifiant du compte destinataire, à côté de la garde du lien : un SMS peut porter les deux. */
+    public const ACCOUNT_KEY = 'deferred_account';
+
+    /**
+     * Ce que le contexte d'un SMS de notification emmène pour relire son compte au matin : rien pour un contact sans
+     * compte, ni pour un avis du compte, qui atteint aussi un compte bloqué.
+     *
+     * @return array<string, int>
+     */
+    public static function forAccount(object $notifiable, Notification $notification): array
+    {
+        return $notifiable instanceof User && ! RienPourUnCompteNonJoignable::estUnAvisDuCompte($notification)
+            ? [self::ACCOUNT_KEY => (int) $notifiable->getKey()]
+            : [];
+    }
+
+    /**
+     * Le compte du SMS reçoit-il encore ? Bloqué ou supprimé dans la nuit : non. Sans compte à relire : oui.
+     *
+     * @param  array<string, mixed>  $context
+     */
+    public function accountStillReachable(array $context): bool
+    {
+        $id = $context[self::ACCOUNT_KEY] ?? null;
+
+        return $id === null || PrimaryPropertyContact::joignable(User::query()->find($id));
+    }
 
     /** @return array{type: string, id: int, token_hash: string} */
     public static function forInvitation(Invitation $invitation): array

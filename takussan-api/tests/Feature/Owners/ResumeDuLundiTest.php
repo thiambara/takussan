@@ -5,6 +5,7 @@ namespace Tests\Feature\Owners;
 use App\Models\Agency;
 use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\PaymentStatus;
+use App\Models\Enums\UserStatus;
 use App\Models\Integration;
 use App\Models\Lease;
 use App\Models\LeasePayment;
@@ -20,6 +21,7 @@ use App\Services\Notifications\PreferenceResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\ApiTestCase;
 use Tests\Support\Pont\FauxCanal;
 
@@ -315,5 +317,37 @@ class ResumeDuLundiTest extends ApiTestCase
         $this->artisan('owners:weekly-digest')->assertSuccessful();
 
         $this->assertCount(2, $this->resumes());
+    }
+
+    /** @return array<string, array{string}> */
+    public static function canauxDuResume(): array
+    {
+        return ['par WhatsApp' => [PreferenceResolver::CHANNEL_WHATSAPP], 'par e-mail' => [PreferenceResolver::CHANNEL_EMAIL]];
+    }
+
+    /**
+     * TCK-3169 (P263.03) — un bailleur bloqué ne reçoit rien et sa semaine n'est pas réservée : débloqué le même
+     * lundi, il est le témoin actif, et le résumé part.
+     */
+    #[DataProvider('canauxDuResume')]
+    public function test_un_bailleur_bloque_ne_recoit_rien_et_sa_semaine_reste_libre(string $case): void
+    {
+        $this->activer($this->bailleur, $case);
+        $this->brancherLeFauxPilote(gabarits: true);
+        $this->bailleur->forceFill(['status' => UserStatus::Blocked])->save();
+
+        $this->artisan('owners:weekly-digest')->assertSuccessful();
+
+        $this->assertSame([], FauxCanal::$envois);
+        Notification::assertNothingSent();
+        $this->assertSame(0, OwnerWeeklyDigest::query()->count(), 'aucune trace d’envoi');
+
+        $this->bailleur->forceFill(['status' => UserStatus::Active])->save();
+        $this->artisan('owners:weekly-digest')->assertSuccessful();
+
+        $case === PreferenceResolver::CHANNEL_WHATSAPP
+            ? $this->assertCount(2, FauxCanal::$envois)
+            : $this->assertCount(2, $this->resumes());
+        $this->assertSame(2, OwnerWeeklyDigest::query()->whereNotNull('sent_at')->count());
     }
 }

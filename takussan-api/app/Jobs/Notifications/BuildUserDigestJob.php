@@ -7,6 +7,7 @@ use App\Mail\NotificationDigestMail;
 use App\Models\Enums\EmailFrequency;
 use App\Models\User;
 use App\Services\Notifications\DigestBuilderService;
+use App\Services\Property\PrimaryPropertyContact;
 use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -30,8 +31,9 @@ class BuildUserDigestJob implements ShouldQueue
     public function handle(DigestBuilderService $builder): void
     {
         // TCK-1752 (P166.02) — un compte effacé entre la mise en file et le worker est relu sans
-        // portée, son adresse anonymisée : rien ne lui part.
-        if ($this->user->trashed()) {
+        // portée, son adresse anonymisée : rien ne lui part. TCK-3169 (P263.03) — ni vers un compte
+        // bloqué : `Mail::to()` échappe à l'écouteur `RienPourUnCompteNonJoignable`.
+        if ($this->user->trashed() || ! PrimaryPropertyContact::joignable($this->user)) {
             return;
         }
 

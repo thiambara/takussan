@@ -93,6 +93,7 @@ class SmsChannel
             'event_type' => $this->resolveEventType($notification),
             'agency_id' => AgenceDeLEnvoi::resolve($notifiable, $notification),
             'notification_id' => $this->resolveAppNotificationId($notifiable, $notification),
+            ...DeferredSmsGuard::forAccount($notifiable, $notification),
         ];
         // TCK-1346 (P132.04) — un SMS porteur de lien relit son objet s'il est reporté à la nuit.
         if ($notification instanceof CodedNotification && $notification->deferredSmsGuard !== null) {

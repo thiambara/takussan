@@ -59,6 +59,16 @@ class SendDeferredSmsJob implements ShouldBeEncrypted, ShouldQueue
             return;
         }
 
+        // TCK-3169 (P263.03) — le compte a pu être bloqué ou supprimé pendant la nuit.
+        if (! $guard->accountStillReachable($this->context)) {
+            Log::info('[sms.deferred] envoi abandonné — compte non joignable', [
+                'user_id' => $this->context[DeferredSmsGuard::ACCOUNT_KEY],
+                'notification_id' => $this->context['notification_id'] ?? null,
+            ]);
+
+            return;
+        }
+
         // TCK-3109 (P253.09) — un SMS du pont : l'opposition se relit au départ, et le relais prend son sort réel.
         $reference = $this->referenceDuPont();
         if ($reference !== null && ! $pont->peutPartir($reference)) {
