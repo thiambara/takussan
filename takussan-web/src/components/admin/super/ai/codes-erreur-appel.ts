@@ -1,3 +1,5 @@
+import { ApiError } from '@/lib/api';
+
 /**
  * TCK-2399 — les codes `ai.*` qu'écrit `App\Services\Ai\AiErrorCode` quand un appel au modèle
  * échoue : test de connexion d'un fournisseur et évaluation d'un candidat. Libellés sous
@@ -21,3 +23,10 @@ export const ERREURS_APPEL_IA: Record<string, string> = {
   'ai.provider_unknown': 'providerUnknown',
   'ai.evaluation_usage_disabled': 'evaluationUsageDisabled',
 };
+
+/** Le refus du cliquet : un modèle évalué sous la référence ne s'affecte, ni ne se force (P274.04), qu'avec un motif. */
+export function exigeUnMotif(error: unknown): boolean {
+  return error instanceof ApiError
+    && error.status === 422
+    && error.codeMetier === 'ai.evaluation_below_baseline';
+}

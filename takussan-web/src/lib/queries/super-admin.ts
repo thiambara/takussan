@@ -1382,7 +1382,7 @@ export async function fetchAdminAiUsages(): Promise<AdminAiUsagesResponse> {
 
 export async function patchAdminAiUsage(
   key: string,
-  payload: { enabled?: boolean; forced_provider?: string | null; forced_model?: string | null; daily_budget_usd?: string | null },
+  payload: { enabled?: boolean; forced_provider?: string | null; forced_model?: string | null; daily_budget_usd?: string | null; override_reason?: string },
 ): Promise<AdminAiUsagesResponse> {
   return appelBff<AdminAiUsagesResponse>(cheminApi`/api/super-admin/ai/usages/${key}`, { method: 'PATCH', body: payload });
 }

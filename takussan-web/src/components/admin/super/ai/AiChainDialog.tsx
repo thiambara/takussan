@@ -15,13 +15,12 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
-import { ApiError } from '@/lib/api';
 import { avecGardeDoubleFacteur } from '@/lib/double-facteur';
 import { fetchAdminAiEvaluation, postAdminAiEvaluation, putAdminAiRole } from '@/lib/queries/super-admin';
 import type { AiEvaluationStatus, AiModelLink, AiProvider, AiRoleRow } from '@/types/super-admin';
 import { lireNombre } from '@/lib/clavier';
 import { cn } from '@/lib/utils';
-import { ERREURS_APPEL_IA } from './codes-erreur-appel';
+import { ERREURS_APPEL_IA, exigeUnMotif } from './codes-erreur-appel';
 import { libelleMontantIa, useLibelleDUsage } from './pieces';
 
 type Props = {
@@ -43,13 +42,6 @@ const ERREURS_CONNUES = { 'ai.eval.job_lost': 'jobLost', 'ai.eval.job_failed': '
 
 /** P274.03 — sous ce délai, une réponse ordinaire risque d'être coupée : on avertit, sans rien interdire. */
 const DELAI_COURT_SECONDES = 10;
-
-/** Le refus du cliquet : un premier maillon évalué sous la référence ne s'affecte qu'avec un motif. */
-function exigeUnMotif(error: unknown): boolean {
-  return error instanceof ApiError
-    && error.status === 422
-    && error.codeMetier === 'ai.evaluation_below_baseline';
-}
 
 /**
  * TCK-2385 — la chaîne d'un rôle se réordonne ici, et changer de modèle n'est jamais un simple menu :

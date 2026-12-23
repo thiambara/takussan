@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { avecGardeDoubleFacteur } from '@/lib/double-facteur';
@@ -24,6 +25,7 @@ import { cn } from '@/lib/utils';
 import type { AdminAiUsagesResponse, AiUsageRow } from '@/types/super-admin';
 
 import { Jauge, partDuPlafond } from './EnTeteDeLIa';
+import { exigeUnMotif } from './codes-erreur-appel';
 import { usagesEnIncoherence, usagesParDomaine } from './incoherences';
 import { MontantIa, NomTechnique, libelleMontantIa, useEffetDeCoupure, useLibelleDUsage, useTelephoneIa } from './pieces';
 
@@ -72,6 +74,8 @@ export function AiUsagesPanel() {
   const telephone = useTelephoneIa();
   const lecteur = usePeutAgir('platform.ai.view');
   const [regle, setRegle] = useState<AiUsageRow | null>(null);
+  // P274.04 — le forçage que l'API a refusé faute de motif : le champ s'ouvre pour lui, et pour lui seul.
+  const [forcageRefuse, setForcageRefuse] = useState<string | null>(null);
   const [aCouper, setACouper] = useState<AiUsageRow | null>(null);
   const usages = useQuery(optionsDeLIa.usages(lecteur));
   const fournisseurs = useQuery(optionsDeLIa.fournisseurs(lecteur));
@@ -82,6 +86,10 @@ export function AiUsagesPanel() {
     onSuccess: (data) => {
       queryClient.setQueryData(clesDeLIa.usages(), data);
       setRegle(null);
+      setForcageRefuse(null);
+    },
+    onError: (e, { payload }) => {
+      if (exigeUnMotif(e)) setForcageRefuse(`${payload.forced_provider}/${payload.forced_model}`);
     },
   });
   const erreur = ecrire.isError ? messageErreur(ecrire.error, t('echec')) : null;
@@ -223,7 +231,8 @@ export function AiUsagesPanel() {
           optionsError={fournisseurs.isError ? t('fournisseursIllisibles', { message: messageErreur(fournisseurs.error) }) : null}
           pending={ecrire.isPending}
           error={erreur}
-          onClose={() => { ecrire.reset(); setRegle(null); }}
+          forcageRefuse={forcageRefuse}
+          onClose={() => { ecrire.reset(); setRegle(null); setForcageRefuse(null); }}
           onSave={(payload) => ecrire.mutate({ key: regle.key, payload })}
         />
       ) : null}
@@ -256,7 +265,7 @@ export function AiUsagesPanel() {
   );
 }
 
-function ReglagesDeLUsage({ row, titre, taux, options, optionsError, pending, error, onClose, onSave }: {
+function ReglagesDeLUsage({ row, titre, taux, options, optionsError, pending, error, forcageRefuse, onClose, onSave }: {
   readonly row: AiUsageRow;
   readonly titre: string;
   readonly taux: string | undefined;
@@ -264,12 +273,16 @@ function ReglagesDeLUsage({ row, titre, taux, options, optionsError, pending, er
   readonly optionsError: string | null;
   readonly pending: boolean;
   readonly error: string | null;
+  readonly forcageRefuse: string | null;
   readonly onClose: () => void;
   readonly onSave: (payload: Parameters<typeof patchAdminAiUsage>[1]) => void;
 }) {
   const t = useTranslations('superAdmin.pages.ai.usages');
+  const tMotif = useTranslations('superAdmin.pages.ai.chain');
+  const [motif, setMotif] = useState('');
   const forcageInitial = row.forced ? `${row.forced.provider}/${row.forced.model}` : SANS_FORCAGE;
   const [forced, setForced] = useState(forcageInitial);
+  const motifRequis = forcageRefuse !== null && forced === forcageRefuse;
   // `daily_budget_usd` est le plafond EFFECTIF : le défaut du code quand rien n'est posé. Pré-remplir le
   // champ avec lui et le renvoyer à chaque enregistrement épinglerait le défaut en surcharge ; on ne
   // montre donc que la surcharge réelle, et on n'envoie le plafond que s'il a été touché.
@@ -300,6 +313,13 @@ function ReglagesDeLUsage({ row, titre, taux, options, optionsError, pending, er
             </Select>
             {optionsError ? <p className="text-sm text-destructive" role="alert">{optionsError}</p> : null}
           </div>
+          {motifRequis ? (
+            <div className="space-y-1">
+              <Label htmlFor="forced-reason">{tMotif('overrideReason')}</Label>
+              <Textarea profil="texte-long" placeholder={tMotif('overrideReasonPlaceholder')} id="forced-reason" value={motif} maxLength={500} onChange={(e) => setMotif(e.target.value)} />
+              <p className="text-xs text-muted-foreground">{tMotif('overrideHint')}</p>
+            </div>
+          ) : null}
           <div className="space-y-1">
             <Label htmlFor="daily-budget">{t('dailyBudget')}</Label>
             <Input
@@ -322,7 +342,7 @@ function ReglagesDeLUsage({ row, titre, taux, options, optionsError, pending, er
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>{t('cancel')}</Button>
           <Button
-            disabled={pending || saisieInvalide}
+            disabled={pending || saisieInvalide || (motifRequis && motif.trim() === '')}
             onClick={() => {
               const [provider, ...model] = forced.split('/');
               onSave({
@@ -331,6 +351,7 @@ function ReglagesDeLUsage({ row, titre, taux, options, optionsError, pending, er
                   forced_provider: forced === SANS_FORCAGE ? null : provider,
                   forced_model: forced === SANS_FORCAGE ? null : model.join('/'),
                 } : {}),
+                ...(motifRequis ? { override_reason: motif.trim() } : {}),
                 ...(budgetTouched ? { daily_budget_usd: plafondLu } : {}),
               });
             }}
