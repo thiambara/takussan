@@ -355,7 +355,7 @@ voie d'écriture (angle 13, puis 47).
 | 276 | Gardes tenues par une liste de chemins écrite à la main, face aux routes ajoutées depuis (`EnforceImpersonationReadOnly::REFUSED_READS`, `EnsureAgencyWritable::WHITELIST`, `ProtectedActions`, listes d'exemption des tests d'architecture sous `takussan-api/tests`), hors des trois routes de l'angle 264 : préfixe qui ne couvre plus une route de la même famille, paramètre déclaré « non rempli » qui cache une route au balayage, exemption devenue trop large — né de P264.01 et P264.02 | fait |
 | 277 | Requêtes venues d'un autre site vers les route handlers de Next (`takussan-web/src/app/api`, cookie `auth_token` et son `SameSite`) : `GET` qui efface ou écrit (`auth/session-expired`, relais d'export et de la console), `POST` sans contrôle d'origine, navigation de premier niveau sous la session de la personne — né de P264.06 | fait |
 | 278 | Phrases du front qui promettent ce que devient un numéro de téléphone (`unverifiedWarning` et ses pareilles dans `takussan-web/src/messages/fr.json`, hors de la page de réclamation du radar, politique de confidentialité, messages et relances sous `takussan-api/resources`) face à ce que rendent `PropertyContactNumbers`, `GET /api/public/properties/{slug}/contact` et les profils publics : numéro servi alors qu'on le dit caché, numéro non vérifié affiché, promesse contraire d'un écran à l'autre — né de P265.01 | fait |
-| 279 | Gestes hors du radar qui annoncent un bien « publié » ou « en ligne » alors que `PropertyObserver` l'a mis en file de modération ou refusé (`publish`, `PATCH`, actions en lot, réactivation, approbation, partage après publication, sous `takussan-api/app/Http/Controllers/Api/PropertyController.php` et `takussan-web/src/components/properties`), pour une agence `moderation_required` ou jamais vérifiée : succès affiché à tort, lien partagé qui rend 404, lot à moitié refusé sans le dire — né de P265.03 et P265.05 | à faire |
+| 279 | Gestes hors du radar qui annoncent un bien « publié » ou « en ligne » alors que `PropertyObserver` l'a mis en file de modération ou refusé (`publish`, `PATCH`, actions en lot, réactivation, approbation, partage après publication, sous `takussan-api/app/Http/Controllers/Api/PropertyController.php` et `takussan-web/src/components/properties`), pour une agence `moderation_required` ou jamais vérifiée : succès affiché à tort, lien partagé qui rend 404, lot à moitié refusé sans le dire — né de P265.03 et P265.05 | fait |
 | 280 | Guides publics (`takussan-web/content/guides/fr` et `en`) : phrases qui décrivent ce que fait Takussan (sens de « Agence vérifiée », mise en ligne avant la première vérification, espace du bailleur, réservation à la nuit, renvoi vers l'indice des prix) face au code qui les tient, et écart entre les deux langues : promesse que le produit ne tient pas ou plus, sous une page signée et citée — né de P266.04 | à faire |
 | 281 | Écrans de préparation face à l'écriture qui les suit (`GET /api/payouts/preparation`, `leases/defaults`, `leases/contract-preview`, `suggested-providers`, suggestions du rapprochement bancaire sous `takussan-api/app/Services/Accounting`) : ligne proposée par une requête, refusée par une autre règle à l'enregistrement (statut, agence, bailleur, date), ou acceptée sans avoir été proposée, hors du bien supprimé de P267.01 — né de P267.01 | à faire |
 | 282 | Balayages planifiés dont la boucle n'isole pas un élément en échec (`EscalateUrgentMaintenanceJob`, `ApplyLateFeesJob`, `SendLeasePaymentReminders`, `ExpireEndedLeasesJob`, `ProcessRoleDelegationsJob`, `RemindDuePayouts`, et leurs pareils sans `try` sous `takussan-api/app/Console/Commands` et `takussan-api/app/Jobs`), hors de l'envoi des relevés de P268.02 et des écritures concurrentes de l'angle 229 : un bail ou un compte qui lève prive toutes les agences suivantes, marque posée avant l'envoi qui l'écarte de la reprise — né de P268.02 | à faire |
@@ -374,6 +374,8 @@ voie d'écriture (angle 13, puis 47).
 | 295 | Agence suspendue vue par ceux qu'elle sert : locataires, bailleurs et candidats d'une agence `suspended` (relances, pénalités, expirations et rappels automatiques sous `takussan-api/app/Jobs` et `takussan-api/app/Console/Commands`, invitations, liens d'action et de paiement, demandes sans réponse), hors des gestes personnels du personnel de P276.02 : message qui renvoie vers une agence qui ne peut plus répondre, délai qui court contre un tiers, tâche automatique qui écrit encore — né de P276.02 | à faire |
 | 296 | Connexion et rattachement par Google, Facebook et Apple de bout en bout (`OAuthController`, `AbstractOAuthController`, `OAuthProvisioningService`, `OAuthSessionOpener`, page `takussan-web/src/app/(auth)/auth/oauth/[provider]/callback`), hors du `state` et du retour d'Apple de l'angle 277 et de la casse de l'e-mail déjà corrigée : compte existant rattaché sur la foi d'un e-mail non vérifié d'un côté ou de l'autre, fournisseur qui ne rend pas d'e-mail, conditions acceptées sans être montrées, compte bloqué ou en suppression, voie sociale qu'on ne peut plus détacher — né de P277.03 et P277.05 | à faire |
 | 297 | Phrases qui promettent par quel canal un avis arrivera (« par SMS », « sur WhatsApp », « par e-mail », « vous serez prévenu » dans `takussan-web/src/messages/fr.json` et `takussan-api/lang/fr`, hors des demandes de contact de P278.03 et de la politique de P278.04) face à `NotificationCode::mobile()`, `CodedNotification::via()` et `PreferenceResolver::defaultFor()` : canal que le code n'ouvre jamais, compte sans e-mail ou sans numéro vérifié à qui l'écran promet un message, invité ou tiers dit prévenu sans l'être — né de P278.03 | à faire |
+| 298 | Composants montés sous une page rendue au serveur dont le geste n'invalide que des clés de React Query que personne ne lit sur la page (`invalidateQueries` sans `router.refresh()` sous `takussan-web/src/components`, fiches de `takussan-web/src/app/(dashboard)`), hors du bandeau de modération de P279.06 et de `/api/auth/me` de l'angle 202 : geste réussi que l'écran ne montre pas, bouton resté offert, second appui en erreur — né de P279.06 | à faire |
+| 299 | Balayages et listes de nouveautés qui retiennent une ligne sur une date posée avant qu'elle ne devienne visible ou éligible (`published_at`, `created_at`, `submitted_at` face à une approbation, une vérification, une levée de suspension ou de verrou, sous `takussan-api/app/Jobs`, `takussan-api/app/Console/Commands` et `takussan-api/app/Services/Crm`), hors des alertes de recherche de P279.05 : élément validé tard jamais annoncé, rapprochement ou relance sautés — né de P279.05 | à faire |
 
 
 ---
@@ -6655,3 +6657,137 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : passer `phone_whatsapp` à l'aperçu ; écrire « Appeler » ou « WhatsApp » dans l'aide ; un nom accessible sans « propriétaire ». Tests : aperçu d'un agent sans WhatsApp → pas de bouton.
 - Mesure (2026-12-23, 0078c8721, mesureur) : relu `public-profile/page.tsx:30` (seul `telephoneVerifie` est passé), `ApercuDeLaFiche.tsx:124-129`, `agents/[slug]/page.tsx:210` (la fiche en ligne exige `phone_whatsapp === true`), `fr.json:1414,23067` et leurs équivalents anglais ; test Vitest temporaire (retiré), 3 cas verts : compte vérifié avec `phone_whatsapp: false` → l’aperçu montre « WhatsApp » ; numéro principal sans WhatsApp et gardien déclaré WhatsApp → le bouton de l’annonce et celui des favoris ouvrent tous deux `wa.me` sur le numéro du gardien, le premier sous le nom « Contacter le propriétaire de Villa via WhatsApp ». Les trois points du constat tiennent ; le bouton des favoris, lui, porte déjà un nom neutre, « Écrire sur WhatsApp à propos de {title} ». Classement : V7, l’aide des contacts sur place est une phrase à réécrire ; l’aperçu seul relèverait de A1 (AC2 de TCK-2576 : vérifié mais non déclaré WhatsApp, aucun bouton) et le nom accessible de A4 s’il reprend celui des favoris, mais l’entrée ne se scinde pas ici.
 - Mesure (2026-12-23, 396b81287, delegue) : relu l'entrée et la `Mesure` du mesureur, `ApercuDeLaFiche.tsx:122-135`, `public-profile/page.tsx:26-31`, `agents/[slug]/page.tsx:207-210`, `completude-de-la-fiche.ts:40`, `WhatsAppButton.tsx`, `GesteWhatsApp.tsx:43`, `UserResource.php:102` et les clés citées en `fr`, `en` et `wo` → les trois points tiennent, aucun test lancé ; `UserResource` sert déjà `phone_whatsapp`, donc rien à changer dans l'API. Délégation : V7, une aide et un nom accessible corrigés pour dire ce que fait le code, et un aperçu aligné sur la fiche, le tout défait en un commit. Appuyée par l'AC2 de TCK-2576 (vérifié mais non déclaré WhatsApp : aucun bouton), par `docs/features.md:88` (contacts sur place révélés au même geste que le numéro principal) et par `docs/features.md:93` (le contact d'un bien est d'abord l'agent, pas le propriétaire) ; le nom accessible reprend le libellé visible « Contacter via WhatsApp » et la tournure « à propos de {title} » des favoris.
+
+## Angle 279 — « Publié », « en ligne » : ce que disent les gestes d'un bien que la modération ou la vérification retient
+
+*Exploré le 2026-12-23 sur `pre-dev` 396b81287, par l'explorateur, sans sous-agent. Relu par l'explorateur lui-même : `PropertyObserver`, `PropertyController` (`store`, `update`, `publish`, `updateStatus`), `PropertyModerationService`, `PropertyRewriteModeration`, `PublishReadiness`, `GestesDuBien`, `PropertyModerationPolicy`, `SendSavedSearchAlerts`, ADR-0043 § 4 et 5 et son amendement du 2026-11-16, ADR-0125 § 5 ; côté front, `useGestesRapides`, `PublicationAvecCoordonnees`, `PropertyModerationBanner`, `PropertyModerationDetail`, `PropertyForm`, l'envoi de `PropertyWizard`, l'écran « en ligne » et la fiche du bien. Mesures : un test PHPUnit et un test Vitest temporaires (retirés), base de test et Meilisearch local sous le préfixe des tests, charge 14 à 15 sur 8 cœurs, aucun rouge dû à la charge. Limites : aucun écran joué au navigateur, préproduction non lue, nombre d'agences concernées non compté.*
+
+*Sans défaut relevé (lu) : « Publier » et le menu « Statut » disent « Envoyé pour validation » quand le bien revient `pending_review` ; l'assistant et l'écran « Votre annonce est en ligne » n'offrent ni partage, ni lien, ni boost d'une annonce en vérification ; aucun geste en lot ne publie. Mesuré : `publish` puis approbation met bien le bien en ligne.*
+
+### Approuver un bien resté privé annonce « Bien publié : il est en ligne », et son propriétaire le croit visible, alors que la fiche rend 404
+- Réf : P279.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Property/PropertyModerationService.php:35-74`, `takussan-api/app/Observers/PropertyObserver.php:194-228`, `takussan-api/lang/fr/notifications.php:1014`, `takussan-web/src/messages/fr.json:11548,25039,28266,29032,29036`, `takussan-web/src/components/admin/PropertyModerationDetail.tsx`, `takussan-web/src/components/property-form/PropertyModerationBanner.tsx`
+- Constat :
+  - L'approbation écrit `status = available`, jamais `visibility` ni `published_at` (lu). Un bien n'est en ligne que si les trois y sont (lu, `Property::conditionsEnLigne()`).
+  - mesuré, agence `moderation_required`, brouillon privé passé « Disponible » par `PUT …/status` : 200, `pending_review`, toujours privé. Approbation : 200, `available`, privé, `published_at` nul, hors catalogue ; `GET /api/public/properties/{slug}` → 404.
+  - mesuré, l'avis envoyé au propriétaire : « Votre bien « … » a été approuvé et est maintenant visible sur la plateforme. »
+  - À l'admin, l'écran de modération dit « Bien publié : il est en ligne. » dès que l'appel réussit, sans lire la réponse (lu). Avant cela, l'auteur a lu « le bien sera en ligne une fois approuvé » (lu, `sentForReview`).
+  - mesuré, rendu du bandeau de la fiche sur ce bien : « Bien approuvé et publié », quand la pastille voisine dit « Hors ligne » (lu, `page.tsx`).
+  - Témoin mesuré : entré en file par `publish`, le même bien est en ligne après l'approbation.
+  - Le geste est offert : « Disponible » figure au menu « Statut » d'un brouillon (lu, `gestesDuBien()`).
+  - Établi comment : lecture, puis tests temporaires (API et rendu du bandeau).
+- Piste : au choix, l'approbation met en ligne ce que le modérateur vient de « Publier », ou les quatre textes suivent `is_online` (« approuvé : publiez-le pour le mettre en ligne »). ADR-0043 § 4 tranche le cas du verrou plateforme (« publiable, pas encore public »), pas celui-ci. Test : brouillon privé → « Disponible » → approbation, et aucun texte ne dit « en ligne » si la fiche publique rend 404.
+
+### La plateforme lève son verrou : l'agence lit que son annonce est « maintenant visible », alors qu'elle reste privée et dépubliée
+- Réf : P279.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Property/PropertyModerationService.php:35-74,363-380`, `takussan-api/lang/fr/notifications.php:1014`, `takussan-web/src/messages/fr.json:25039,29036`
+- Constat :
+  - Masquer une annonce la passe `rejected`, privée, `published_at` effacé. L'approbation d'un super-admin lève le verrou et rend le bien « publiable, pas encore public » : c'est voulu (lu, ADR-0043 § 4).
+  - L'avis envoyé, lui, est celui de toute approbation. mesuré : annonce en ligne, masquée, resoumise, approuvée par la console → 200, verrou levé, bien `available` mais privé et hors catalogue ; avis « approuvé et est maintenant visible sur la plateforme ».
+  - L'agence avait reçu « Seule la plateforme peut la remettre en ligne » (mesuré, avis du masquage) : rien ne lui dit que le dernier geste est le sien.
+  - Même cause que P279.01 (l'avis ne lit pas l'état), mais ici le comportement attendu est écrit : seul le texte est faux.
+  - Établi comment : lecture, puis test temporaire de bout en bout.
+- Piste : un avis propre à la levée du verrou (« vous pouvez la publier à nouveau »), et le bandeau de la fiche qui offre « Publier ». Test : masquée, resoumise, approuvée → l'avis ne dit pas « visible ».
+
+### L'annonce masquée d'un particulier ne peut plus revenir : le seul geste offert, « Corriger et resoumettre », est toujours refusé
+- Réf : P279.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Controllers/Api/Admin/PropertyModerationController.php:125-133`, `takussan-api/app/Support/AgencyKindGuard.php:47-61`, `takussan-web/src/components/property-form/PropertyModerationBanner.tsx:44-79`
+- Constat :
+  - Pour lever un verrou, l'agence resoumet le bien, puis la plateforme l'approuve (lu, ADR-0043 § 4). La resoumission exige une agence `standard` (lu, `ensureStandardForNonGlobal`).
+  - mesuré, espace `individual`, annonce masquée par la plateforme : `POST …/resubmit` → 403 `agency.standard_only`, bien toujours `rejected` et verrouillé.
+  - Le bandeau de la fiche offre le bouton à tout bien `rejected`, sans regarder le type d'espace (lu), et répond « Erreur lors de la resoumission. Veuillez réessayer. » : réessayer ne peut pas aboutir.
+  - Aucune autre issue trouvée : `approve` est le seul code qui efface `platform_hold_at` (mesuré, `grep`), et il exige un bien `pending_review` (lu) ; « Publier » et tout statut affichable sont refusés par le verrou (lu).
+  - Un signalement jugé trop vite retire donc définitivement l'annonce d'un particulier ; il lui reste à la ressaisir.
+  - Établi comment : lecture, puis test temporaire.
+- Piste : ouvrir la resoumission d'un bien sous verrou plateforme à un espace individuel (le modérateur est la plateforme, pas l'agence), et montrer à l'écran le motif rendu par l'API. Test : particulier, annonce masquée → resoumission 200, visible dans la file de la console.
+
+### « Loué — remis en ligne à la fin du bail » : à la fin du bail, rien ne remet le bien en ligne
+- Réf : P279.04
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/messages/fr.json:28621` (et `en.json:28621`), `takussan-api/app/Jobs/Lease/ExpireEndedLeasesJob.php`, `takussan-api/app/Services/Radar/Observatory/RadarAvailabilityCheck.php:109-118`
+- Constat :
+  - La fiche et la liste expliquent un bien loué hors ligne par « Loué — remis en ligne à la fin du bail. » ; l'anglais dit « back online when the lease ends » (lu).
+  - Aucun code ne repasse un bien « Disponible » à la fin d'un bail : les seules écritures de ce statut sont `publish`, l'approbation, la publication du radar et le changement à la main (mesuré, `grep` de `PropertyStatus::Available` sous `takussan-api/app`).
+  - mesuré, bien `rented`, public, publié, bail échu depuis trois jours : après `ExpireEndedLeasesJob`, le bail est `expired`, le bien reste `rented` et hors ligne, et l'admin ne reçoit aucun avis.
+  - L'agence attend donc une remise en ligne qui ne vient pas, sur un bien redevenu vacant.
+  - Dans une agence `moderation_required`, la remise à la main repasse en plus par la file si le bien n'a pas d'approbation debout (lu, `routeActivationThroughModeration()`).
+  - La phrase vient de TCK-2678, qui la donne en exemple d'affichage et ne livre pas ce retour (lu).
+  - Établi comment : lecture, `grep`, puis test temporaire (échéance du bail ; la résiliation n'a pas été jouée).
+- Piste : écrire « Loué — repassez-le « Disponible » quand il se libère », ou proposer la remise en ligne à la fin du bail. Test : bail échu → la phrase décrit ce qui arrive au bien.
+
+### Un bien approuvé tard échappe aux alertes de recherche : la date de publication est celle de l'envoi en file, pas de la mise en ligne
+- Réf : P279.05
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Controllers/Api/PropertyController.php:437-442`, `takussan-api/app/Services/Property/PropertyModerationService.php:48-60`, `takussan-api/app/Jobs/SendSavedSearchAlerts.php:167-200`, `takussan-api/app/Services/Search/PropertySearchService.php:226-241`
+- Constat :
+  - `publish` pose `published_at = now()` même quand l'observateur envoie le bien en file ; l'approbation ne touche pas cette date (lu ; mesuré, date inchangée après approbation).
+  - L'alerte ne prend que les biens publiés depuis le dernier envoi (lu, `published_at > last_notified_at`).
+  - mesuré : bien envoyé en file à 21 h 33, dernière alerte de l'abonné arrêtée à 22 h 23, approbation le lendemain. Le bien est en ligne et la recherche le trouve (`results_count` = 1), mais l'abonné ne reçoit rien, et la borne ne reculera pas. La borne de 22 h 23 est posée par le test, comme l'aurait fait l'envoi d'un autre bien.
+  - Témoin mesuré : même parcours, dernière alerte antérieure à l'envoi en file → un avis.
+  - Le job liste ce qu'il ne couvre pas (bien republié, date rétrodatée) en disant qu'« aucun n'est un geste produit » (lu) : l'approbation en est un.
+  - La même date classe les biens des fiches publiques d'agence et d'agent (lu, `orderByDesc('published_at')`) : un bien approuvé après dix jours y entre déjà vieux de dix jours.
+  - Établi comment : lecture, puis test temporaire sur le moteur de recherche.
+- Piste : dater à l'approbation la première mise en ligne d'un bien qui n'avait jamais été en ligne, sans rajeunir celui qui revient d'une simple retouche ; mesurer l'effet sur l'indice des prix, qui lit cette date. Test : envoi en file, alerte, approbation → l'alerte suivante cite le bien.
+
+### « Corriger et resoumettre » réussit sans que l'écran bouge, puis affiche une erreur au second appui
+- Réf : P279.06
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/property-form/PropertyModerationBanner.tsx:23-29,44-79`, `takussan-web/src/app/(dashboard)/app/properties/[id]/page.tsx:271`
+- Constat :
+  - Le bandeau reçoit le bien d'une page rendue au serveur. Après la resoumission, il n'invalide que des clés de React Query, sans `router.refresh()` (lu).
+  - mesuré, rendu : premier appui réussi → le bandeau dit toujours « Publication refusée », `refresh` n'est pas appelé, aucun message. Second appui, refusé → « Erreur lors de la resoumission. Veuillez réessayer. »
+  - L'API refuse bien ce second appui : un bien qui n'est plus `rejected` rend 422 (lu, `PropertyModerationService::resubmit`).
+  - L'agent croit donc que son bien n'est pas reparti, alors qu'il est en file.
+  - Le bouton dit « Corriger », mais il renvoie le bien tel quel (lu) : rien n'ouvre le formulaire, ni ne vérifie qu'un champ a changé.
+  - Établi comment : lecture, puis test Vitest temporaire avec l'appel simulé.
+- Piste : relire la page au succès et le dire (« Renvoyé pour validation »), séparer « Modifier l'annonce » de « Renvoyer ». Test : appui réussi → `refresh` appelé, bouton parti.
+
+### Modifier le prix d'un bien en ligne le retire du site : l'agent lit seulement « Modifications enregistrées. »
+- Réf : P279.07
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/property-form/PropertyForm.tsx:245-294`, `takussan-web/src/messages/fr.json:1260`, `takussan-api/app/Services/Property/PropertyRewriteModeration.php:43-85`
+- Constat :
+  - Dans une agence `moderation_required`, retoucher un champ affiché sort le bien du catalogue jusqu'à une nouvelle validation : c'est décidé (lu, ADR-0043, amendement du 2026-11-16).
+  - mesuré, agent, bien approuvé et en ligne, `PATCH` du seul prix → 200, `pending_review`, hors catalogue, aucun avis à l'agent.
+  - Le formulaire ne lit pas ce statut, que l'API lui rend : il dit « Modifications enregistrées. », puis passe à la liste (lu). « Publier », lui, le dit (lu, `sentForReview`).
+  - Rien ne prévient avant l'enregistrement (lu). Une photo ajoutée ou supprimée et un équipement changé ont le même effet (lu) ; leurs messages n'ont pas été relevés.
+  - Établi comment : l'effet est mesuré par un test temporaire, les messages sont lus.
+- Piste : quand la réponse passe à `pending_review`, dire que l'annonce est retirée du site jusqu'à sa validation, et l'annoncer avant l'enregistrement à qui ne modère pas l'agence. Test : réponse `pending_review` → le message le dit.
+
+### Une agence jamais vérifiée se voit offrir « Publier » : numéro demandé, bien envoyé en validation, puis refus
+- Réf : P279.08
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Property/GestesDuBien.php:60-73,140-149`, `takussan-api/app/Observers/PropertyObserver.php:76-88`, `takussan-api/app/Http/Controllers/Api/PropertyController.php:420-445`, `takussan-web/src/messages/fr.json:1629,28266`, `takussan-api/lang/fr/notifications.php:744-748`
+- Constat :
+  - Le refus est voulu (lu, ADR-0125 § 5) et son message est clair. C'est le moment où il tombe qui trompe.
+  - mesuré, agence ouverte en libre-service, jamais vérifiée : `abilities.publish` et `make_available` valent vrai, puis `publish` → 422 `agency.unverified_publication`. Les deux seuls refus que l'écran devait laisser passer sont le quota et les coordonnées, que la personne peut lever sur place (lu, `GestesDuBien`) ; celui-ci n'en est pas un.
+  - mesuré, numéro non vérifié : le premier refus est `property.publish_contact_incomplete`. La personne vérifie donc son numéro par code avant d'apprendre qu'elle ne peut pas publier.
+  - mesuré, même agence en `moderation_required` : `publish` → 200, `pending_review`, donc « sera en ligne une fois approuvé » ; l'approbation → 422. Le bien reste dans la file jusqu'à la vérification.
+  - L'assistant conclut « Réessayez, ou ouvrez le brouillon » (lu, `publishFailed`) : réessayer échoue tant que la plateforme n'a pas vérifié l'agence.
+  - L'avis de vérification dit « Votre dossier KYC a été vérifié. », sans dire que les brouillons peuvent maintenant être publiés (lu).
+  - Établi comment : lecture, puis test temporaire ; les textes d'écran sont lus.
+- Piste : juger la première vérification dans `GestesDuBien` et avant les coordonnées, ne pas mettre en file un bien que l'approbation refusera, et dire dans l'avis de vérification que les annonces peuvent être publiées. Test : agence jamais vérifiée → `publish` faux, et refus rendu avant la demande de numéro.
+
+### Petites améliorations : « Booster » offert sur un bien en file, « Publier » offert sous verrou, l'admin seul renvoyé à lui-même, un réglage qui ne parle que des agents
+- Réf : P279.09
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-web/src/components/property-dashboard/PropertyRowActions.tsx:69-70`, `takussan-api/app/Services/Boost/BoostPurchaseService.php:141`, `takussan-api/app/Services/Property/GestesDuBien.php:66-73`, `takussan-api/app/Services/Property/PropertyModerationNotifier.php:32-34`, `takussan-web/src/messages/fr.json:28266` et `admin.agencyConfig.moderation.hint`
+- Constat :
+  - **Booster** : le menu d'une ligne l'offre dès que le bien est de visibilité publique (lu). Un bien envoyé en file par `publish` l'est déjà (mesuré) ; l'achat est alors refusé, `boost.property_not_public` (lu). La fiche, elle, regarde aussi le statut (lu).
+  - **Verrou plateforme** : mesuré, `abilities.publish` et `make_available` valent vrai sur une annonce masquée par la plateforme, et `publish` rend 422 `moderation.platform_hold`.
+  - **Admin seul** : l'admin qui publie lit « Envoyé pour validation à l'administrateur de l'agence », c'est-à-dire à lui-même, et l'avis « bien à modérer » écarte l'auteur du geste (lu). Seul admin de son agence, il n'est averti par rien et doit trouver la file. Que la règle s'applique à lui est décidé (lu, ADR-0043).
+  - **Réglage** : l'aide de « Modération obligatoire » parle de « tout nouveau bien soumis par un agent » ; elle vaut aussi pour l'admin, et pour la retouche d'un bien déjà en ligne (lu).
+  - Établi comment : lecture ; deux points mesurés par test temporaire.
+- Piste : juger « Booster » sur `is_online`, le verrou dans `GestesDuBien`, un message à l'admin qui mène à la file, et une aide qui dit les trois cas. Tests : bien en file → pas de « Booster » ; annonce masquée → `publish` faux.
