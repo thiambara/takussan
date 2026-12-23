@@ -8,6 +8,7 @@ use App\Models\Enums\SettingScope;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\Ai\AiMoney;
+use App\Services\Radar\RadarMandate;
 use App\Support\ReglesDElementBornees;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
@@ -178,6 +179,11 @@ class PlatformSettingService
             if ($key === 'currency.supported' && is_array($value)
                 && ! in_array('XOF', array_map(static fn (mixed $v): mixed => is_string($v) ? strtoupper($v) : $v, $value), true)) {
                 $validator->errors()->add('value', 'xof_required');
+            }
+            // TCK-3295 — un espace où rien ne se publierait se refuse ici, pas à la première publication. 0 : aucun espace.
+            if ($key === 'radar.mandate_agency_id' && $validator->errors()->isEmpty()
+                && (int) $value > 0 && RadarMandate::usableSpace((int) $value) === null) {
+                $validator->errors()->add('value', __('errors.setting.mandate_space_unusable'));
             }
         });
 

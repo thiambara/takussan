@@ -838,6 +838,8 @@ return [
     'setting' => [
         'global_forbidden' => 'Administrateur plateforme yi rekk ñoo yor paramètre global yi.',
         'global_not_writable' => 'Yoon wu yépp wi du bindati paramètre global yi : soppil leen ci paramètre platform bi.',
+        // TCK-3295 — à la saisie du réglage `radar.mandate_agency_id`.
+        'mandate_space_unusable' => 'Cet espace ne peut pas être celui des mandats : il n\'existe pas, ou il n\'est pas actif, pas encore vérifié, soumis à validation ou sans administrateur principal en mesure de se connecter.',
         'other_agency_forbidden' => 'Paramètre yu sa agence rekk nga mën a toppatoo.',
     ],
     'share_link' => [

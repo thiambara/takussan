@@ -14,6 +14,8 @@ interface PublierSousMandatProps {
   /** TCK-2421 — l'annonceur a repris ses biens dans son espace : la période de mandat est close. */
   readonly reprisLe: string | null;
   readonly nbCochees: number;
+  /** TCK-3295 — la sélection dépasse les places restantes de l'espace des mandats. */
+  readonly tropDAnnonces: boolean;
   /** Un geste est en cours, la prise n'est pas à soi, l'annonceur a dit STOP, ou la sélection dépasse le plafond de photos. */
   readonly desactive: boolean;
   readonly onPublier: () => void;
@@ -25,7 +27,7 @@ interface PublierSousMandatProps {
  * n'existe que drapeau `radar_mandate` allumé (l'API rend `enabled` faux sinon) ; il dit ce qui bloque, et le geste ouvre
  * la confirmation. Les annonces cochées sont celles de l'écran : les mêmes gardes que « Publier pour lui ».
  */
-export function PublierSousMandat({ mandat, depuis, reprisLe, nbCochees, desactive, onPublier }: PublierSousMandatProps) {
+export function PublierSousMandat({ mandat, depuis, reprisLe, nbCochees, tropDAnnonces, desactive, onPublier }: PublierSousMandatProps) {
   const t = useTranslations('superAdmin.pages.radar.publication.mandate');
   const fmt = useFormatteurs();
   const libelle = useLibelleCodePublication();
@@ -40,6 +42,9 @@ export function PublierSousMandat({ mandat, depuis, reprisLe, nbCochees, desacti
           {reprisLe ? t('takenBack', { date: fmt.date(reprisLe) }) : t('already', { date: fmt.date(depuis) })}
         </p>
       ) : null}
+      {mandat.space && mandat.listings_remaining !== null ? (
+        <p className="text-sm text-foreground">{t('placesLeft', { space: mandat.space.name, count: mandat.listings_remaining })}</p>
+      ) : null}
       {ouvert ? null : (
         <div className="space-y-1 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive" data-testid="radar-publication-mandat-blocage">
           <p className="font-medium">{t('blocking')}</p>
@@ -48,7 +53,12 @@ export function PublierSousMandat({ mandat, depuis, reprisLe, nbCochees, desacti
           </ul>
         </div>
       )}
-      <Button type="button" variant="outline" disabled={!ouvert || desactive || nbCochees === 0} onClick={onPublier}>
+      {ouvert && tropDAnnonces ? (
+        <p className="text-detail text-destructive" data-testid="radar-publication-mandat-places">
+          {t('overPlaces', { count: nbCochees, places: mandat.listings_remaining ?? 0 })}
+        </p>
+      ) : null}
+      <Button type="button" variant="outline" disabled={!ouvert || desactive || nbCochees === 0 || tropDAnnonces} onClick={onPublier}>
         {t('cta', { count: nbCochees })}
       </Button>
     </section>

@@ -130,6 +130,9 @@ final class RadarPublisher
         }
 
         [$firstName, $lastName] = self::nameOf($advertiser);
+        // L'espace du compte déjà rattaché : celui que `autoOnboard()` reprendrait. Un compte à créer n'en a pas encore.
+        $space = $advertiser->user_id === null ? null
+            : Agency::query()->where('primary_admin_id', $advertiser->user_id)->orderBy('id')->first(['id', 'moderation_required']);
 
         return [
             'advertiser' => [
@@ -150,8 +153,9 @@ final class RadarPublisher
                 'phone' => (string) $advertiser->phone,
                 'space_name' => self::spaceName($firstName),
                 // TCK-3195 — l'espace du compte déjà rattaché modère ses biens : ils iront dans sa file, pas en ligne. Dit, sans bloquer.
-                'moderated' => $advertiser->user_id !== null
-                    && Agency::query()->where('primary_admin_id', $advertiser->user_id)->orderBy('id')->first(['id', 'moderation_required'])?->moderation_required === true,
+                'moderated' => $space?->moderation_required === true,
+                // TCK-3295 — les places de son quota d'annonces, `null` sans borne : l'écran ferme une sélection qui les dépasse.
+                'listings_remaining' => $space === null ? null : $this->quotas->remainingListings($space),
             ],
             'listings' => $listings->map(fn (RadarListing $listing) => $this->previewOf($listing))->values()->all(),
             'published' => $this->publishedProperties($advertiser),

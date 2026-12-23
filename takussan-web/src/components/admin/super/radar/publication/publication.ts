@@ -55,6 +55,14 @@ export function depassePlafondDePhotos(resume: ResumePublication, apercu: RadarP
   return resume.photos > apercu.max_photos;
 }
 
+/**
+ * TCK-3295 — la sélection dépasse-t-elle les places qui restent au quota d'un espace (celui de l'annonceur, ou celui des
+ * mandats) ? `null` : rien ne le borne.
+ */
+export function depasseLesPlaces(resume: ResumePublication, places: number | null): boolean {
+  return places !== null && resume.biens > places;
+}
+
 /** Le code de l'intergiciel d'idempotence quand la même clé travaille encore (ADR-0072 § 5) : 409, sans rien écrire. */
 export const CODE_EN_COURS = 'idempotency.in_progress';
 

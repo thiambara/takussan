@@ -838,6 +838,8 @@ return [
     'setting' => [
         'global_forbidden' => 'Only platform administrators manage global settings.',
         'global_not_writable' => 'The generic route no longer writes global settings: change them from the platform settings.',
+        // TCK-3295 — à la saisie du réglage `radar.mandate_agency_id`.
+        'mandate_space_unusable' => 'This space cannot be the mandate space: it does not exist, or it is not active, not verified yet, subject to approval, or has no primary admin able to sign in.',
         'other_agency_forbidden' => 'You can only manage your own agency\'s settings.',
     ],
     'share_link' => [

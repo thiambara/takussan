@@ -17679,7 +17679,8 @@
             "existingSpace": "Their current space",
             "noteNew": "The number is not verified: the advertiser activates the account by signing in with a code received by SMS. Visitors reach this number directly, by WhatsApp, about each listing.",
             "noteExisting": "No account is created: the properties join the space already opened for this advertiser.",
-            "moderated": "This space approves its listings before they go online: they will wait for the agency’s approval."
+            "moderated": "This space approves its listings before they go online: they will wait for the agency’s approval.",
+            "placesLeft": "Places left in the advertiser’s space: {count}."
           },
           "listings": {
             "heading": "Listings covered by the agreement",
@@ -17734,6 +17735,7 @@
           "publish": "{count, plural, =0 {Publish} one {Publish # listing} other {Publish # listings}}",
           "nothingChecked": "Tick at least one listing to publish.",
           "overPhotoLimit": "The selection has {count, plural, one {# photo} other {# photos}}: one publication accepts {max} at most. Uncheck some listings, then publish them in several batches.",
+          "overPlaces": "{places, plural, =0 {The advertiser’s space has reached its quota of active listings: nothing can be published there.} other {The selection has {count, plural, one {# listing} other {# listings}}, and the advertiser’s space has only {places, plural, one {# place} other {# places}} left. Uncheck some listings.}}",
           "confirm": {
             "title": "Publish for {name}?",
             "titleUnnamed": "Publish for this advertiser?",
@@ -17839,7 +17841,9 @@
             "already": "Already published under mandate since {date}.",
             "blocking": "Publishing under mandate is not possible:",
             "cta": "{count, plural, =0 {Publish under mandate} one {Publish # listing under mandate} other {Publish # listings under mandate}}",
-            "takenBack": "Taken back by the advertiser into their own space on {date}: the publication under mandate is closed."
+            "takenBack": "Taken back by the advertiser into their own space on {date}: the publication under mandate is closed.",
+            "placesLeft": "Places left in the mandate space, “{space}”: {count}.",
+            "overPlaces": "{places, plural, =0 {The mandate space has reached its quota of active listings: nothing can be published there.} other {The selection has {count, plural, one {# listing} other {# listings}}, and the mandate space has only {places, plural, one {# place} other {# places}} left. Uncheck some listings.}}"
           },
           "checkedSummary": "{count, plural, =0 {No listing checked} one {# listing checked} other {# listings checked}}",
           "waitingSummary": "{count, plural, one {# listing awaits its items to do and stays covered by the agreement} other {# listings await their items to do and stay covered by the agreement}}"

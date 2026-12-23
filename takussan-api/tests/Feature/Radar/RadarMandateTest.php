@@ -367,6 +367,71 @@ class RadarMandateTest extends TestCase
         $this->assertSame($avant, $this->compte());
     }
 
+    /** TCK-3295 (P265.09) — l'aperçu compte les places de l'ESPACE DES MANDATS, par le lecteur que le refus emploie. */
+    public function test_l_apercu_donne_les_places_restantes_de_l_espace_des_mandats(): void
+    {
+        $this->allumer();
+        $a = $this->annonceConsentie();
+        $b = $this->annonceConsentie();
+        $this->apercu()->assertOk()->assertJsonPath('data.mandate.listings_remaining', null);
+
+        $this->limiterLesAnnonces($this->espace, 1);
+        $this->apercu()->assertOk()
+            ->assertJsonPath('data.mandate.listings_remaining', 1)
+            ->assertJsonPath('data.account.listings_remaining', null);
+        $avant = $this->compte();
+        $this->sousMandat([$a->id, $b->id])->assertStatus(422)->assertJsonPath('code', 'quota.listings_exceeded');
+        $this->assertSame($avant, $this->compte());
+
+        $this->sousMandat([$a->id])->assertCreated();
+        $this->apercu()->assertOk()->assertJsonPath('data.mandate.listings_remaining', 0);
+        $this->sousMandat([$b->id])->assertStatus(422)->assertJsonPath('code', 'quota.listings_exceeded');
+    }
+
+    // --- TCK-3295 (P265.09) : l'espace se juge aussi à la saisie du réglage ---------------------------------------------
+
+    private function saisirLEspace(int $id): TestResponse
+    {
+        $this->actingAsWithStepUp($this->operateur);
+
+        return $this->patchJson('/api/admin/settings', ['radar.mandate_agency_id' => $id], ['Accept-Language' => 'fr']);
+    }
+
+    private function espaceRegle(): int
+    {
+        return (int) app(PlatformSettingService::class)->getValue('radar.mandate_agency_id');
+    }
+
+    #[DataProvider('espacesQuiNePublientPas')]
+    public function test_le_reglage_refuse_un_espace_ou_rien_ne_se_publierait(\Closure $changer): void
+    {
+        $gerant = User::factory()->create();
+        $autre = Agency::factory()->create(['primary_admin_id' => $gerant->id]);
+        $changer($autre, $gerant);
+
+        $this->saisirLEspace($autre->id)->assertUnprocessable()
+            ->assertJsonPath('errors', ['radar.mandate_agency_id' => [__('errors.setting.mandate_space_unusable', [], 'fr')]])
+            ->assertJsonPath('message', __('errors.setting.mandate_space_unusable', [], 'fr'));
+        $this->assertSame($this->espace->id, $this->espaceRegle());
+    }
+
+    public function test_le_reglage_refuse_une_agence_inconnue(): void
+    {
+        $this->saisirLEspace((int) Agency::query()->max('id') + 1000)->assertUnprocessable()
+            ->assertJsonValidationErrors('radar.mandate_agency_id');
+        $this->assertSame($this->espace->id, $this->espaceRegle());
+    }
+
+    public function test_le_reglage_accepte_un_espace_qui_publie_et_zero(): void
+    {
+        $autre = Agency::factory()->create(['primary_admin_id' => User::factory()->create()->id]);
+
+        $this->saisirLEspace($autre->id)->assertOk();
+        $this->assertSame($autre->id, $this->espaceRegle());
+        $this->saisirLEspace(0)->assertOk();
+        $this->assertSame(0, $this->espaceRegle());
+    }
+
     public function test_ac2b_sous_mandat_une_annonce_sans_photo_ou_incomplete_refuse(): void
     {
         $this->allumer();
