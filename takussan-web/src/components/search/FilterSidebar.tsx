@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { useTranslations } from 'next-intl';
+import { SuiviDeLaFenetre } from '@/lib/fenetre';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { X, RotateCcw, Search, Star, Loader2, ChevronDown, SlidersHorizontal } from 'lucide-react';
 import { iconeDuType } from '@/components/home/icones-de-categorie';
@@ -1178,13 +1179,16 @@ function TiroirMobile({
         aria-modal="true"
         aria-label={label}
         tabIndex={-1}
-        className="relative w-full md:mx-auto md:max-w-2xl bg-popover rounded-t-3xl max-h-[90dvh] flex flex-col shadow-lg outline-none animate-in slide-in-from-bottom duration-300"
+        // ADR-0133 § 13 (TCK-3258) — en saisie (un montant au pavé numérique), le tiroir se pose sur le clavier et tient dans
+        // la fenêtre visible, comme `FeuilleDuBas` ; sans transition, pour que le champ soit ramené en vue à sa place finale.
+        className="relative w-full md:mx-auto md:max-w-2xl bg-popover rounded-t-3xl max-h-[90dvh] flex flex-col shadow-lg outline-none animate-in slide-in-from-bottom duration-300 saisie:transition-none saisie:mb-[var(--clavier,0px)] saisie:max-h-[min(90dvh,calc(var(--vue-h,90dvh)-var(--spacing)*2))]"
       >
+        <SuiviDeLaFenetre corps="tiroir-corps" />
         {entete}
-        <div data-defilement="tiroir" className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div data-slot="tiroir-corps" data-defilement="tiroir" className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {children}
         </div>
-        <div className="px-5 pt-4 pb-[max(var(--spacing)*4,env(safe-area-inset-bottom))] border-t border-border bg-popover shrink-0">
+        <div className="px-5 pt-4 pb-[max(var(--spacing)*4,env(safe-area-inset-bottom))] saisie:pb-4 border-t border-border bg-popover shrink-0">
           {pied}
         </div>
       </div>
