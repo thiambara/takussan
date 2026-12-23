@@ -3602,7 +3602,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Un admin d'agence voit ses loyers personnels d'une autre agence dans les encaissements et les impayés de la sienne
 - Réf : P258.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : le correctif change les totaux d'encaissés et d'impayés, et l'agence de référence d'un compte à plusieurs profils est à fixer
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Payments/PaymentHistory.php:60-110`, `takussan-web/src/components/admin/finances/argent/EncaissementsAgence.tsx`, `takussan-web/src/components/admin/finances/impayes/Impayes.tsx`
 - Constat :
@@ -3614,10 +3614,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - L'écran « Impayés » offre donc « Relancer » sur la dette personnelle de l'admin (lu, non joué). L'export du registre emploie la même sélection (lu, non joué).
   - Établi comment : test temporaire, registre et `finance/summary` lus par le même compte.
 - Piste : un filtre d'agence sur l'historique, jugé par l'API et envoyé par les écrans d'agence et leur export. « Mes paiements » garde la lecture d'aujourd'hui. Garde : registre et tuile égaux pour un admin locataire ou bailleur ailleurs.
+- Mesure (2026-12-23, d0b7ca9f1, mesureur) : relu `PaymentHistory::select` ; test temporaire (retiré, base de test, charge 6 à 7 sur 8 cœurs), admin de l'agence A, locataire dans B → encaissé de novembre 877 000 au registre (2 lignes) contre 100 000 à la tuile ; impayés : 1 ligne de 888 000 contre 0 à la synthèse ; le compte de l'export rend les 2 mêmes lignes ; en plus bailleur dans B, profil d'admin de A envoyé en `X-Profile-Id`, le registre gagne les 555 000 de ce bail et la tuile reste à 100 000. `filter[agency_id]` est ignoré sans erreur (mêmes lignes). « Relancer », non joué par l'explorateur : l'API donne à l'admin le lien de paiement de sa propre dette (200), puis refuse d'en noter la relance (403) ; écran non joué. Classement : V1, le correctif change des totaux d'argent affichés et exportés, et il faut choisir comment l'agence est donnée (filtre envoyé par l'écran ou profil actif).
 
 ### Une caution rendue au locataire s'ajoute au total encaissé du registre au lieu d'en sortir
 - Réf : P258.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : ce que le total « Payé » compte d'une caution rendue et d'une caution de séjour
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/PaymentController.php:72-84`, `takussan-api/app/Services/Dashboard/CollectedPayments.php:60-65,186-195`, `takussan-web/src/components/admin/finances/argent/EncaissementsAgence.tsx:193-250`, `takussan-web/src/components/admin/finances/argent/PointDuMois.tsx`
 - Constat :
@@ -3628,10 +3629,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - TCK-2733 a voulu que la restitution n'entre pas dans `deposits_amount` ; il ne dit pas qu'elle doive grossir le total.
   - Établi comment : test temporaire, les deux totaux lus sur le même décor.
 - Piste : sortir la restitution de `paid_amount`, ou la servir dans une clé à part que l'écran affiche en moins ; compter la caution de séjour dans `deposits_*`. Garde : registre moins cautions égal à la tuile, avec ces deux types dans le décor.
+- Mesure (2026-12-23, d0b7ca9f1, mesureur) : relu `PaymentController::history`, `CollectedPayments` et TCK-2733 ; test temporaire (retiré, base de test, charge 6 à 7 sur 8 cœurs) → loyer de 100 000 et caution rendue de 300 000 : registre 400 000, tuile 100 000, `deposits_amount` 0 ; avec une caution de séjour de 50 000 en plus : registre 450 000, tuile 100 000, `deposits_amount` toujours 0. TCK-2733 écrit que la caution rendue n'entre pas dans `deposits_amount`, sans dire ce que devient le total. « Derniers encaissements » lit la même route sans filtre de type (lu, non joué). Classement : V1, la piste change un total d'argent et laisse deux options (retirer la restitution, ou la montrer en moins).
 
 ### Un encaissement en euros est additionné aux francs, et le total s'affiche en XOF
 - Réf : P258.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : somme de montants de devises différentes, et présentation des autres devises à choisir
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Reporting/FinanceSummaryService.php:73-126`, `takussan-api/app/Http/Controllers/Api/PaymentController.php:72-84`, `takussan-api/app/Http/Requests/Api/StoreLeaseRequest.php:101`
 - Constat :
@@ -3641,10 +3643,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Combien d'agences ont un bail dans une autre devise : à vérifier.
   - Établi comment : test temporaire, bail en EUR créé par la factory et non par le formulaire.
 - Piste : grouper par devise et rendre le total de la devise de l'agence, avec les autres à part ; `PaymentSupervisionService` groupe déjà ainsi. Garde : un loyer EUR ne change pas le total XOF.
+- Mesure (2026-12-23, d0b7ca9f1, mesureur) : relu `FinanceSummaryService` et `StoreLeaseRequest` ; test temporaire (retiré, base de test, charge 6 à 7 sur 8 cœurs), agence en XOF, bail en EUR créé par la factory → 100 000 XOF et 1 000 EUR encaissés : 101 000 au registre et à la tuile, `currency` XOF ; joué aussi pour le reste de la synthèse : un impayé de 700 EUR compte 700, un reversement de 300 EUR compte 300, une facture brouillon de 200 EUR compte 200 ; la balance âgée rend de même 700, sans devise. La règle `currency` du bail accepte EUR (règle jouée seule, sans créer de bail par l'API). Nombre d'agences concernées : non mesuré. Classement : V1, calcul de montants, et la place des autres devises à l'écran est un choix de produit.
 
 ### « Encaisser un paiement » depuis « Impayés » laisse l'ancien total dû en tête d'écran
 - Réf : P258.04
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/admin/finances/impayes/Impayes.tsx:397-409,883`, `takussan-web/src/lib/queries/leases.ts:511-525`, `takussan-web/src/lib/queries/agency-reporting.ts:82-97`, `takussan-web/src/lib/queries/payments.ts:226-260,376-443`, `takussan-web/src/lib/query-client.ts:23`
 - Constat :
@@ -3653,10 +3656,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Même manque pour les gestes de facture et de reversement (créer, envoyer, marquer payé, verser) : ils ne relisent que `['invoices']` ou `['payouts']`. Seuls « Approuver » et « Refuser » en ligne relisent la synthèse (lu, `ReversementsAApprouver.tsx:20,69,131`).
   - Établi comment : lecture des clés de chaque mutation ; l'écran n'a pas été joué, à vérifier.
 - Piste : ajouter la famille `finance` de l'agence aux clés relues par ces mutations, écrite une seule fois. Garde : encaisser, puis lire le nouveau total sans recharger.
+- Mesure (2026-12-23, d0b7ca9f1, mesureur) : relu les clés de `useMarkLeasePaymentPaid`, des mutations de facture et de reversement, et les deux `onEncaisse` d'`Impayes.tsx` ; test Vitest temporaire (retiré), bureau, faux serveur à deux échéances de 250 000, dialogue d'encaissement simulé → la ligne payée quitte la liste et la puce « Tous » passe de 2 à 1, mais l'en-tête garde « 500 000 F dus sur 2 échéances » : la balance âgée n'est pas relue (1 lecture avant, 1 après). Le « à vérifier » est levé pour l'en-tête ; la vue « Par bailleur », le compte de l'onglet et les gestes de facture et de reversement sont lus, non joués. Classement : A1, `ReversementsAApprouver.tsx` écrit déjà la règle (le geste abouti, la file et la synthèse se relisent) ; étendre cette relecture de la famille `finance` aux autres mutations ne change aucun montant ni aucune écriture.
 
 ### Quand l'API est en panne, « Argent » affirme « Aucun encaissement ce mois-ci »
 - Réf : P258.05
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/admin/finances/argent/PointDuMois.tsx:187-201,335-338,380-400,420-435,570-574`, `takussan-web/src/app/(dashboard)/app/agency/finances/AdminFinancesClient.tsx:114-115`
 - Constat :
@@ -3668,10 +3672,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Le registre des encaissements, lui, dit l'erreur (lu, `EncaissementsAgence.tsx`).
   - Établi comment : les trois composants rendus avec un `fetch` qui répond 500.
 - Piste : distinguer erreur et vide dans chaque bloc, avec « Réessayer », comme `ResteARapprocher`. Garde : ce même test à 500, qui refuse « Aucun encaissement ».
+- Mesure (2026-12-23, d0b7ca9f1, mesureur) : relu `PointDuMois.tsx`, `AdminFinancesClient.tsx`, `QueryBoundary` et `docs/design-guidelines.md` ; test Vitest temporaire (retiré), historique en 500 et synthèse absente → « Aucun encaissement ce mois-ci » au bureau comme au téléphone, aucune alerte, pas de « Réessayer », carte des plus anciens absente ; 4 squelettes aux tuiles du bureau, 2 au téléphone. `syntheseEnCours` n'est lu par aucun composant (lu). Classement : A1, le guide de design prescrit `ErrorState` avec « Réessayer » pour une erreur, et les textes existent (`argent.encaissements.erreur`, `reconciliation.reste.erreurCompteurs`, le défaut de `QueryBoundary`) : aucun texte neuf, aucun montant touché.
 
 ### Un filtre « Du / Au » rend des paiements ni dus ni payés dans la période
 - Réf : P258.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : quelles échéances entrent dans les totaux d'une période, et par quelle date borner les statuts non payés
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Payments/PaymentHistory.php:138-161`, `takussan-web/src/components/payments/PaymentsHistoryTable.tsx:65-79`, `takussan-web/src/components/admin/finances/argent/EncaissementsAgence.tsx:112-124`
 - Constat :
@@ -3681,10 +3686,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Second écart : le registre dit borner « En attente » et « Échoué » par l'échéance (commentaire D2), mais l'API lit le début de période. En novembre, une échéance due le 5 décembre sort, et une due le 5 novembre pour la période d'octobre manque (mesuré, statut `pending`).
   - Établi comment : test temporaire, quatre échéances et trois statuts.
 - Piste : juger les deux bornes sur la même date, `(paiement entre) OU (période entre)`. Dire ensuite si les statuts non payés se bornent par `due_date`. Garde : le loyer de septembre payé en décembre reste hors de novembre.
+- Mesure (2026-12-23, d0b7ca9f1, mesureur) : relu `PaymentHistory::select` et `bornesSelonLeStatut` ; test temporaire (retiré, base de test, charge 6 à 7 sur 8 cœurs), filtre du 1er au 30 novembre → le loyer de septembre payé le 10 décembre sort, en `paid` comme en `partially_paid` ; en `pending`, l'échéance due le 5 décembre (période de novembre) sort et celle due le 5 novembre (période d'octobre) manque ; l'acompte de réservation, lu seulement par l'explorateur, est joué : créé en septembre et payé en décembre, il sort aussi. Classement : V1, le correctif change les lignes et les totaux « En attente » et « Échoué », et la piste laisse ouvert le choix entre `due_date` et `period_start`.
 
 ### Deux confirmations simultanées peuvent rapprocher deux lignes de banque du même paiement
 - Réf : P258.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : le correctif change l'écriture du rapprochement d'un paiement, et d'une facture qu'il solde
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Accounting/ReconciliationManager.php:165-205,328-353,438-460`
 - Constat :
@@ -3693,10 +3699,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Une fois dans cet état, délier la seconde ligne efface le rapprochement de la première : `bank_reconciled_at` redevient nul, et la première ligne reste `confirmed` (mesuré, état posé à la main). `releasePayment` ne vérifie sa ligne que pour la pénalité seule (lu).
   - Établi comment : requêtes SQL relevées pendant une confirmation, puis `unmatch` sur l'état double.
 - Piste : relire le paiement sous `lockForUpdate` dans un ordre fixe, et ne libérer que si le paiement désigne bien la ligne. Garde : l'ordre des requêtes, comme `DoubleEnvoiVerrouilleLaLigneMereTest`, et `unmatch` sur l'état double.
+- Mesure (2026-12-23, d0b7ca9f1, mesureur) : relu `confirmMatch`, `unmatch`, `ignore` et `releasePayment` ; test temporaire (retiré, base de test, charge 6 à 7 sur 8 cœurs), la confirmation de la ligne B jouée entre la relecture du paiement par A et son écriture (entrelacement simulé dans un seul processus, pas une course entre deux) → les deux passent, les deux lignes restent `confirmed` sur le même paiement, qui désigne A ; les seuls `for update` relevés portent sur `bank_statement_lines` ; délier B met ensuite à nul le rapprochement du paiement alors que A reste `confirmed`. Une course à deux processus reste à jouer. Classement : V1 par prudence, le refus attendu est déjà écrit (`already_reconciled`), mais le verrou et la libération portent sur l'écriture d'un paiement, et la confirmation d'une facture la marque payée.
 
 ### Petites améliorations d'« Argent » et du rapprochement
 - Réf : P258.08
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : la phrase et la jauge d'un mois aux paiements ignorés, l'avis de plafond ; V1 : la ligne proposée d'un paiement ignoré
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/components/admin/reconciliation/reste/pieces.tsx:113-116`, `takussan-web/src/components/admin/finances/argent/EncaissementsAgence.tsx`, `takussan-api/app/Services/Accounting/ReconciliationManager.php:317-353`, `takussan-api/app/Services/Accounting/IgnoredPaymentService.php:72-115`
 - Constat :
@@ -3706,3 +3713,4 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - **Délier** laisse `match_confidence` sur la ligne redevenue `unmatched` (lu).
   - Établi comment : lecture, et test temporaire là où c'est dit.
 - Piste : sortir les ignorés du dénominateur ou les nommer dans la phrase ; afficher le plafond ; libérer la ligne proposée quand on ignore ; vider la confiance quand on délie.
+- Mesure (2026-12-23, d0b7ca9f1, mesureur) : relu `CompteursDuReste`, `EncaissementsAgence.tsx`, `ReconciliationManager` et `IgnoredPaymentService` ; test temporaire (retiré, base de test, charge 6 à 7 sur 8 cœurs) → un mois au seul paiement ignoré : `payments_total` 1, `to_reconcile` 0, `ignored` 1, donc une part de 0 % (écran lu) ; sa ligne de banque reste `suggested` et `confirm-batch` l'accepte (200) ; déliée, la ligne est `unmatched` avec `match_confidence` 95. Le plafond : `PaymentsHistoryTable` lit `meta.truncated`, aucun fichier d'« Argent » ne le lit (lu). Les quatre constats tiennent. Classement : V7, la piste laisse deux options pour la jauge et demande un avis neuf au registre ; V1, libérer la ligne à l'ignorance change ce qui peut être rapproché. Seul le vidage de `match_confidence` serait autonome.
