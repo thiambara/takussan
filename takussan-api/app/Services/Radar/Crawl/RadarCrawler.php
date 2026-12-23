@@ -347,8 +347,9 @@ final class RadarCrawler
         // 2026-11-04 (D4) — au plus `max_refresh_per_run`, les `lastmod` les plus récents d'abord ; le reste au passage suivant.
         uasort($refresh, static fn (string $a, string $b): int => CarbonImmutable::parse($b)->getTimestamp() <=> CarbonImmutable::parse($a)->getTimestamp());
         $refresh = array_slice($refresh, 0, max(0, (int) config('radar.crawl.max_refresh_per_run', 300)), true);
+        $rank = 0;
         foreach ($refresh as $listingId => $lastmod) {
-            RefreshRadarListing::dispatch($listingId, $run->id, $lastmod);
+            RefreshRadarListing::dispatch($listingId, $run->id, $lastmod)->delay($rank++ * self::refreshSpacing());
         }
 
         if ($stop !== null) {
@@ -358,6 +359,18 @@ final class RadarCrawler
         $run->save();
 
         return $this->finish($run, RadarCrawlRun::STOP_END);
+    }
+
+    /**
+     * TCK-3117 — l'écart entre deux relectures mises en file : DEUX fois le délai du domaine. Le créneau se compte depuis la
+     * FIN d'une lecture (`UrlFetcher::release()`) et le worker ne regarde une file vide que toutes les 3 s : à un délai
+     * tout juste, chaque relecture trouve la précédente encore en cours, le retard s'accumule et toutes se relâchent en
+     * boucle (mesuré : 370 passages pour 40 pages de 2 s). Au plafond de 300, la dernière part après 50 minutes, dans la
+     * fenêtre du job (`RefreshRadarListing::WINDOW_SECONDS`) ; le domaine reste libre entre deux pour les annonces neuves.
+     */
+    private static function refreshSpacing(): int
+    {
+        return 2 * max(1, (int) config('radar.fetch.min_delay_seconds', 5));
     }
 
     /**
