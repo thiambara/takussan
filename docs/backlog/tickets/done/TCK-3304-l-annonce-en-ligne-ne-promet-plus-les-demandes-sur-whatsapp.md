@@ -1,7 +1,7 @@
 ---
 id: TCK-3304
 title: "« Votre annonce est en ligne » ne promet plus que les demandes arrivent sur WhatsApp"
-status: todo
+status: done
 phase: P1
 family: front
 estimate: S
@@ -41,13 +41,13 @@ La même ligne, à la même place, sous la même condition ; seuls les mots chan
 
 ## Delta à produire
 
-- [ ] `property.wizard.enLigne.demandes` réécrite en `fr` et `en`. Le wolof est en pause : les clés neuves ou déjà en français y portent le texte français.
-- [ ] Test de l'écran.
+- [x] `property.wizard.enLigne.demandes` réécrite en `fr` et `en`. Le wolof est en pause : les clés neuves ou déjà en français y portent le texte français.
+- [x] Test de l'écran.
 
 ## Critères d'acceptation
 
-- [ ] AC1 — Avec un numéro WhatsApp, l'écran dit que les visiteurs peuvent y écrire et que les demandes arrivent dans l'espace.
-- [ ] AC2 — Sans numéro WhatsApp, la phrase ne change pas.
+- [x] AC1 — Avec un numéro WhatsApp, l'écran dit que les visiteurs peuvent y écrire et que les demandes arrivent dans l'espace.
+- [x] AC2 — Sans numéro WhatsApp, la phrase ne change pas.
 
 ## Hors périmètre
 
@@ -55,4 +55,4 @@ La même ligne, à la même place, sous la même condition ; seuls les mots chan
 
 ## Notes d'implémentation
 
-_(à remplir par implementing-specs)_
+- Ablation : l'ancienne phrase remise → le test de l'écran rougit (1 sur 12).
