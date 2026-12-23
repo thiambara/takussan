@@ -4251,7 +4251,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Les cartes du devis et de la tournée gardent leurs gestes et l'adresse quand la fiche devient interdite
 - Réf : P262.06
-- Statut : retenu · autonome
+- Statut : fait · TCK-3162
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/maintenance/acteurs/DecisionDuDevis.tsx:53-66`, `takussan-web/src/components/maintenance/acteurs/InterventionsDuPrestataire.tsx:196-206,310-321`, `takussan-web/src/components/maintenance/acteurs/InterventionsDuBailleur.tsx:127-133`
 - Constat :
@@ -4262,6 +4262,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis test temporaire sur `DecisionDuDevis`.
 - Piste : sur un refus ou une absence de la fiche, retirer gestes et adresse, et relire la liste, d'où la ligne sort. Test : 403 → aucun bouton d'approbation.
 - Mesure (2026-12-23, 6f688503a, mesureur) : test temporaire (retiré), vrais hooks de requête → `DecisionDuDevis`, fiche relue en 403 et en 404 : « Approuver 50 000 F CFA » et « Refuser » restent, aucune alerte ; `InterventionsDuPrestataire`, fiche relue en 403 : la rue du logement reste affichée, ce qui n'était que lu. `CarteAAccepter` a la même forme (lu). La liste du prestataire n'a ni intervalle ni fraîcheur propres (lu, `useSemaineDuPrestataire`), et la carte du bailleur monte la décision sans `onRefuse` (lu). Classement : A1, le contrat est écrit dans ces composants (les gestes ne naissent que des drapeaux de la fiche, l'adresse que du bloc `access` que l'API ouvre, un 403 fait retirer la décision) ; il reste à ne plus lire une fiche refusée ou absente et à relire la liste, sans texte neuf.
+- Mesure (2026-12-23, a7ef8a56e, implementeur) : vraies requêtes, réseau simulé : fiche relue en 403 et en 404 → « Approuver », « Refuser », la rue et l'itinéraire restaient, et le formulaire « Je refuse » déjà ouvert aussi (6 rouges sur 7) → `useFicheDUneCarte` ne rend plus une fiche refusée ou absente et relit les listes une fois ; une panne ne retire rien. Deux ablations, un rouge chacune. `AccueilDuPrestataire` (`useFicheDuCreneau`) a la même lecture, hors de la piste.
 
 ### Les fiches du client, du bailleur et du bien ne se relisent jamais : l'accès perdu n'y paraît que bloc par bloc
 - Réf : P262.07
