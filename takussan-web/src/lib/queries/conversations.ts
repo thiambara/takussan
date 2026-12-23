@@ -190,7 +190,11 @@ export const MESSAGES_PAGE_SIZE = 30;
 
 export type MessagesPage = {
   data: Message[];
-  meta: { has_more: boolean };
+  meta: {
+    has_more: boolean;
+    /** P252.01 — page 0 seulement, jamais rendu par l'API : mes envois que le serveur n'a pas encore rendus (`ancreDuReleve`). */
+    envoyes?: readonly number[];
+  };
 };
 
 // La clé des pages chargées du fil : `messagesInfiniteQueryKey`, dans `conversations-cles.ts` (TCK-2955).
@@ -232,10 +236,14 @@ export function useMessagesInfinite(conversationId: number | null | undefined) {
  * Merge fresh messages (typically from `after_id` polling or the response of
  * `useSendMessage`) into `pages[0]` of the infinite-query cache, deduped by
  * `id`, preserving newest-first ordering.
+ *
+ * P252.01 (TCK-3104) — `envoi` : la réponse d'un envoi, que l'ancre du relevé ignore (`meta.envoyes`) jusqu'à ce
+ * qu'une lecture la rende ; un message d'autrui écrit juste avant elle est ainsi encore demandé.
  */
 export function mergeNewMessages(
   cache: InfiniteData<MessagesPage> | undefined,
   incoming: readonly Message[],
+  { envoi = false }: { envoi?: boolean } = {},
 ): InfiniteData<MessagesPage> | undefined {
   if (!cache) return cache;
   if (incoming.length === 0) return cache;
@@ -246,14 +254,19 @@ export function mergeNewMessages(
   }
 
   const additions = incoming.filter((m) => !knownIds.has(m.id));
-  if (additions.length === 0) return cache;
-
-  // Newest-first: largest id at index 0.
-  const sortedAdditions = [...additions].sort((a, b) => b.id - a.id);
   const firstPage = cache.pages[0] ?? { data: [], meta: { has_more: false } };
+  const avant = firstPage.meta.envoyes ?? [];
+  const envoyes = envoi
+    ? [...avant, ...additions.map((m) => m.id)]
+    : avant.filter((id) => !incoming.some((m) => m.id === id));
+  if (additions.length === 0 && envoyes.length === avant.length) return cache;
+
+  const { envoyes: _relus, ...meta } = firstPage.meta;
   const nextFirstPage: MessagesPage = {
     ...firstPage,
-    data: [...sortedAdditions, ...firstPage.data],
+    // Newest-first: largest id at index 0 — un message relu peut précéder un envoi déjà là.
+    data: [...additions, ...firstPage.data].sort((x, y) => y.id - x.id),
+    meta: envoyes.length > 0 ? { ...meta, envoyes } : meta,
   };
 
   return {
@@ -264,8 +277,8 @@ export function mergeNewMessages(
 
 /**
  * Polls `?after_id=<anchorId>` every 3 s when the tab is visible and feeds
- * the returned messages into the infinite-query cache. Pass the highest id
- * already in the client cache as `anchorId`.
+ * the returned messages into the infinite-query cache. Pass `ancreDuReleve(…)`
+ * as `anchorId`: the highest id the SERVER returned, never my own send.
  */
 export function useNewMessagesPolling(
   conversationId: number | null | undefined,
@@ -373,7 +386,7 @@ export function useSendMessage(conversationId: number) {
       onSuccess: (response) => {
         queryClient.setQueryData<InfiniteData<MessagesPage>>(
           messagesInfiniteQueryKey(conversationId),
-          (cache) => mergeNewMessages(cache, [response.data]),
+          (cache) => mergeNewMessages(cache, [response.data], { envoi: true }),
         );
       },
     },
@@ -414,7 +427,7 @@ export function useSendVoiceNote(conversationId: number) {
       onSuccess: (response) => {
         queryClient.setQueryData<InfiniteData<MessagesPage>>(
           messagesInfiniteQueryKey(conversationId),
-          (cache) => mergeNewMessages(cache, [response.data]),
+          (cache) => mergeNewMessages(cache, [response.data], { envoi: true }),
         );
       },
     },
@@ -755,7 +768,7 @@ export function useSendAttachment(conversationId: number) {
       onSuccess: (response) => {
         queryClient.setQueryData<InfiniteData<MessagesPage>>(
           messagesInfiniteQueryKey(conversationId),
-          (cache) => mergeNewMessages(cache, [response.data]),
+          (cache) => mergeNewMessages(cache, [response.data], { envoi: true }),
         );
       },
     },

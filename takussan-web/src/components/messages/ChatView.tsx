@@ -71,6 +71,7 @@ import { participantsDuPont } from './pont/pont';
 import { VoiceNoteRecorder } from './VoiceNoteRecorder';
 import { urlDeLaPiece, type RelirePiece } from './PieceJointeDuFil';
 import { LecteurDeNoteVocale } from './NoteVocale';
+import { ancreDuReleve } from '@/lib/messages/ancreDuReleve';
 import { groupMessagesByDay } from '@/lib/messages/groupByDay';
 import type { Locale } from '@/i18n/config';
 import type { Message } from '@/types/message';
@@ -200,7 +201,10 @@ export function ChatView({ conversationId, variant = 'page', onBack, contexte, o
     return max;
   }, [messages]);
 
-  useNewMessagesPolling(conversationId, anchorId, { enabled: isVisible });
+  // P252.01 (TCK-3104) — le relevé a son ancre à lui, qui n'avance que par une lecture du serveur ; `anchorId`, le
+  // plus récent à l'écran, sert à la lecture, à la coche et au défilement.
+  const ancreLue = ancreDuReleve(infiniteData);
+  useNewMessagesPolling(conversationId, ancreLue, { enabled: isVisible });
   useMarkConversationRead(conversationId, anchorId, { enabled: isVisible });
 
   /**
@@ -227,7 +231,7 @@ export function ChatView({ conversationId, variant = 'page', onBack, contexte, o
   }, [cocheEnAttente, isVisible, refetch, intervalleDeLaCoche]);
 
   // TCK-2955 (ADR-0129 § 2) — le fil en direct : ses signaux relisent ce qu'ils disent changé.
-  useFilEnDirect({ conversationId, sansAncre: anchorId == null, cocheEnAttente });
+  useFilEnDirect({ conversationId, sansAncre: ancreLue == null, cocheEnAttente });
   // TCK-2962 — un `event` ou une `card` neuf (signal ou relecture périodique) relit les pages chargées :
   // les cartes plus haut prennent la projection et les gestes neufs de leur objet.
   useCartesEnDirect(conversationId, messages);
