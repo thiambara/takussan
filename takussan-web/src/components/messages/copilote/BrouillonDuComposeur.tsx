@@ -86,7 +86,7 @@ export function BrouillonDuComposeur({ conversationId, attente, brouillon, intac
             <p className="mt-2 text-xs text-muted-foreground">{t('brouillon.appuyeSur')}</p>
             <ul className="mt-1 flex flex-wrap gap-1.5">
               {brouillon.appuis.map((a) => (
-                <PuceDAppui key={`${a.type}-${a.id}`} appui={a} />
+                <PuceDAppui key={`${a.type}-${a.objet_type ?? ''}-${a.id}`} appui={a} />
               ))}
             </ul>
           </>
@@ -113,8 +113,9 @@ export function BrouillonDuComposeur({ conversationId, attente, brouillon, intac
 
 function PuceDAppui({ appui }: { readonly appui: AppuiDuBrouillon }) {
   const t = useTranslations('messaging.copilote.appui');
-  const Icone = ICONE_DE_L_APPUI[appui.type] ?? FileText;
-  const cle = appui.type in ICONE_DE_L_APPUI ? appui.type : 'autre';
+  const nature = appui.type === 'objet' ? (appui.objet_type ?? '') : appui.type;
+  const Icone = ICONE_DE_L_APPUI[nature] ?? FileText;
+  const cle = nature in ICONE_DE_L_APPUI ? nature : 'autre';
   return (
     <li className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-full border border-border bg-card px-2.5 text-xs font-medium text-foreground">
       <Icone className="size-3.5 flex-none text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />

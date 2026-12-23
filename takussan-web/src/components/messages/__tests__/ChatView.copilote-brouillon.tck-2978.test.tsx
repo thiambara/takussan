@@ -93,7 +93,7 @@ beforeEach(() => {
   apiRequest.mockImplementation(async (chemin: string, options?: { method?: string }) => {
     if (chemin.endsWith('/copilote')) return { data: { conversation_id: 42, sortes } };
     if (chemin.endsWith('/copilote/brouillon') && options?.method === 'POST') {
-      sortes = { ...sortes, brouillon: { statut: 'prete', suggestion_id: 88, proposition: { texte: BROUILLON, appuis: [{ type: 'lease', id: 3 }] } } };
+      sortes = { ...sortes, brouillon: { statut: 'prete', suggestion_id: 88, proposition: { texte: BROUILLON, appuis: [{ type: 'objet', id: 3, objet_type: 'lease' }] } } };
     }
     return {};
   });
@@ -108,6 +108,7 @@ async function recevoirLeBrouillon() {
   fireEvent.click(await screen.findByTestId('bouton-brouillon'));
   await waitFor(() => expect(champ().value).toBe(BROUILLON));
   expect(screen.getByTestId('brouillon-de-l-assistant').textContent).toContain('Brouillon de l’assistant · relisez avant d’envoyer');
+  expect(within(screen.getByTestId('brouillon-de-l-assistant')).getByText('Bail')).toBeTruthy();
 }
 
 describe('TCK-2978 — le brouillon dans le composeur', () => {

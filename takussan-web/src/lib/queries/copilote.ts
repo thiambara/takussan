@@ -77,8 +77,8 @@ export type EtatDuCopilote = {
   readonly promesses: EtatDeSorte<null> & { readonly liste: readonly PromesseRepere[] };
 };
 
-/** TCK-2978 — un appui du brouillon (`{type, id}`, TCK-2975) : l'objet qu'il a lu. */
-export type AppuiDuBrouillon = { readonly type: string; readonly id: number };
+/** TCK-2978 — un appui du brouillon (`AppuisDuFil::garder`) : un message, ou un objet que `objet_type` nomme (TCK-3155). */
+export type AppuiDuBrouillon = SourceDeLaReponse;
 
 export type PropositionDeBrouillon = { readonly texte: string; readonly appuis: readonly AppuiDuBrouillon[] };
 
@@ -123,19 +123,22 @@ function lirePropositionDeResume(brut: unknown): PropositionDeResume | null {
   return { points, depuis_message_id: entier(p.depuis_message_id), jusqu_a_message_id: entier(p.jusqu_a_message_id) };
 }
 
+/** Les sources d'une réponse et les appuis d'un brouillon : même forme (`AppuisDuFil::garder`). */
+function lireLesSources(brut: unknown): readonly SourceDeLaReponse[] {
+  if (!Array.isArray(brut)) return [];
+  return brut.flatMap((x): SourceDeLaReponse[] => {
+    const o = objet(x);
+    const id = entier(o?.id);
+    if (!o || id === null || (o.type !== 'message' && o.type !== 'objet')) return [];
+    return [{ type: o.type, id, objet_type: texte(o.objet_type) }];
+  });
+}
+
 function lirePropositionDeReponse(brut: unknown): PropositionDeReponse | null {
   const p = objet(brut);
   const reponse = texte(p?.reponse);
   if (!p || reponse === null) return null;
-  const sources = Array.isArray(p.sources)
-    ? p.sources.flatMap((x): SourceDeLaReponse[] => {
-        const o = objet(x);
-        const id = entier(o?.id);
-        if (!o || id === null || (o.type !== 'message' && o.type !== 'objet')) return [];
-        return [{ type: o.type, id, objet_type: texte(o.objet_type) }];
-      })
-    : [];
-  return { question: texte(p.question) ?? '', reponse, sources };
+  return { question: texte(p.question) ?? '', reponse, sources: lireLesSources(p.sources) };
 }
 
 /**
@@ -163,15 +166,7 @@ function lirePropositionDeBrouillon(brut: unknown): PropositionDeBrouillon | nul
   const p = objet(brut);
   const t = texte(p?.texte);
   if (!p || t === null) return null;
-  const appuis = Array.isArray(p.appuis)
-    ? p.appuis.flatMap((x): AppuiDuBrouillon[] => {
-        const o = objet(x);
-        const id = entier(o?.id);
-        const type = texte(o?.type);
-        return o && id !== null && type ? [{ type, id }] : [];
-      })
-    : [];
-  return { texte: t, appuis };
+  return { texte: t, appuis: lireLesSources(p.appuis) };
 }
 
 /**
