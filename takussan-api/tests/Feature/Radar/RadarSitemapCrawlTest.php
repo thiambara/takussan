@@ -3,6 +3,7 @@
 namespace Tests\Feature\Radar;
 
 use App\Ai\Agents\RadarExtraction;
+use App\Jobs\Radar\CrawlRadarSource;
 use App\Jobs\Radar\ExtractRadarListing;
 use App\Jobs\Radar\RefreshRadarListing;
 use App\Models\Enums\PlatformProfileLevel;
@@ -30,10 +31,15 @@ use App\Services\Radar\Targets\RadarTargetCriteria;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
+use Illuminate\Queue\Events\JobProcessing;
+use Illuminate\Queue\WorkerOptions;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Support\OperateursPlateforme;
 use Tests\TestCase;
 
@@ -63,6 +69,12 @@ class RadarSitemapCrawlTest extends TestCase
     /** @var array<string, array{0: int, 1: string, 2: string}> URL → statut, type, corps */
     private array $served = [];
 
+    /** @var list<string> les pages d'annonce demandées, dans l'ordre */
+    private array $lues = [];
+
+    /** Ce que dure la lecture d'une page d'annonce, en secondes. */
+    private int $lecture = 0;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -84,6 +96,10 @@ class RadarSitemapCrawlTest extends TestCase
         Http::fake(function (Request $request) {
             if (str_ends_with(parse_url($request->url(), PHP_URL_PATH) ?? '', '/robots.txt')) {
                 return Http::response("User-agent: *\nDisallow: /compte/\n", 200, ['Content-Type' => 'text/plain']);
+            }
+            if (str_starts_with($request->url(), self::ANNONCE)) {
+                $this->lues[] = $request->url();
+                $this->travel($this->lecture)->seconds();
             }
             [$status, $type, $body] = $this->served[$request->url()] ?? [404, 'text/html', 'introuvable'];
 
@@ -519,6 +535,49 @@ class RadarSitemapCrawlTest extends TestCase
         });
         sort($relues);
         $this->assertSame(['2026-11-01T00:00:00+00:00', '2026-11-02T00:00:00+00:00'], $relues);
+    }
+
+    /**
+     * TCK-3117 (P255.04) — les relectures d'un passage s'étalent : chacune se présente quand le créneau du domaine peut être
+     * libre. Mises en file ensemble, N relectures faisaient N(N+1)/2 passages sur `default`, toutes relâchées du même délai.
+     *
+     * La vraie file `database`, un worker qui regarde la file toutes les 3 s quand elle est vide (`--sleep=3`), et des
+     * pages qui prennent `$lecture` secondes : le créneau se compte depuis la FIN de la lecture.
+     */
+    #[TestWith([0])]
+    #[TestWith([2])]
+    public function test_les_relectures_d_un_passage_s_etalent_au_lieu_de_revenir_toutes_ensemble(int $lecture): void
+    {
+        $urls = [];
+        foreach (range(1, 40) as $i) {
+            $urls[$url = self::ANNONCE.'appartement-connu-'.(9500000 + $i)] = '2026-11-03T00:00:00+00:00';
+            $this->connue($url)->forceFill(['stage' => RadarListingStage::Extracted, 'source_lastmod' => '2026-10-01 00:00:00'])->save();
+        }
+        $this->sitemaps(['appartements-a-louer' => $urls]);
+        $this->lecture = $lecture;
+
+        config(['queue.default' => 'database']);
+        Bus::fake([ExtractRadarListing::class, CrawlRadarSource::class]);
+        $run = $this->app->make(RadarCrawlScheduler::class)->startManually(RadarSourceSite::ExpatDakar, $this->operator);
+        $this->app->make(RadarCrawler::class)->run($run);
+        $this->assertSame(40, DB::table('jobs')->count());
+
+        $passages = 0;
+        Event::listen(JobProcessing::class, function () use (&$passages): void {
+            $passages++;
+        });
+        $worker = $this->app->make('queue.worker');
+        for ($tour = 0; $tour < 5000 && DB::table('jobs')->exists(); $tour++) {
+            $avant = $passages;
+            $worker->runNextJob('database', 'default', new WorkerOptions(sleep: 0, maxTries: 3));
+            if ($passages === $avant) {
+                $this->travel(3)->seconds();
+            }
+        }
+
+        $this->assertSame(0, DB::table('jobs')->count());
+        $this->assertCount(40, array_unique($this->lues), 'Chaque annonce est lue.');
+        $this->assertLessThanOrEqual(48, $passages, "{$passages} passages pour 40 relectures.");
     }
 
     // ── Les sitemaps refusés ───────────────────────────────────────────────────────────────────
