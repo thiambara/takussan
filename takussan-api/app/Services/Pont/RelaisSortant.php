@@ -33,6 +33,15 @@ final class RelaisSortant
         return $canaux;
     }
 
+    /** @return list<CanalDuPont> les canaux qui suivent celui-ci dans l'ordre de repli */
+    public function canauxApres(string $nom): array
+    {
+        $canaux = $this->canaux();
+        $rang = array_search($nom, array_map(fn (CanalDuPont $c) => $c->nom(), $canaux), true);
+
+        return $rang === false ? [] : array_slice($canaux, $rang + 1);
+    }
+
     /** Un canal du repli tient-il une opposition pour ce numéro ? */
     public function oppose(string $telephone): bool
     {
@@ -91,12 +100,7 @@ final class RelaisSortant
         }
         $contexte = ['agency_id' => $agence, 'bouton_reponse' => $boutonReponse, 'bouton_url' => $boutonUrl];
         $dernier = null;
-        $canaux = $this->canaux();
-        if ($apres !== null) {
-            $rang = array_search($apres, array_map(fn (CanalDuPont $c) => $c->nom(), $canaux), true);
-            $canaux = $rang === false ? [] : array_slice($canaux, $rang + 1);
-        }
-        foreach ($canaux as $canal) {
+        foreach ($apres === null ? $this->canaux() : $this->canauxApres($apres) as $canal) {
             $capacites = $canal->capacites();
             if ($exigeBoutons && ! $capacites->boutons) {
                 continue;
@@ -130,11 +134,16 @@ final class RelaisSortant
             'form' => $resultat->forme,
             'template' => $resultat->gabarit,
             'business_number_id' => $resultat->numeroDEntreprise ?? $relais->business_number_id,
+            'provider' => $resultat->fournisseur,
             'provider_message_id' => $resultat->identifiantExterne,
-            'status' => $resultat->envoye() ? MessageRelay::STATUS_ENVOYE : MessageRelay::STATUS_ECHEC,
-            'failure_reason' => $resultat->envoye() ? null : mb_substr((string) $resultat->motif, 0, 255),
+            'status' => match (true) {
+                $resultat->envoye() => MessageRelay::STATUS_ENVOYE,
+                $resultat->programme() => MessageRelay::STATUS_PROGRAMME,
+                default => MessageRelay::STATUS_ECHEC,
+            },
+            'failure_reason' => $resultat->envoye() || $resultat->programme() ? null : mb_substr((string) $resultat->motif, 0, 255),
             'sent_at' => $resultat->envoye() ? now() : null,
-            'failed_at' => $resultat->envoye() ? null : now(),
+            'failed_at' => $resultat->envoye() || $resultat->programme() ? null : now(),
         ])->save();
 
         return $relais;

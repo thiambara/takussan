@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Services\Notifications\Sms\DeferredSmsGuard;
 use App\Services\Notifications\Sms\SmsRouterDriver;
 use App\Services\Notifications\Sms\SmsTimeBudget;
+use App\Services\Pont\Canaux\SuiviDesSms;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -42,7 +43,7 @@ class SendDeferredSmsJob implements ShouldBeEncrypted, ShouldQueue
         public readonly array $context,
     ) {}
 
-    public function handle(SmsRouterDriver $router, DeferredSmsGuard $guard): void
+    public function handle(SmsRouterDriver $router, DeferredSmsGuard $guard, SuiviDesSms $pont): void
     {
         // TCK-1346 (P132.04) — l'objet du lien a pu changer pendant la nuit (invitation révoquée
         // ou relancée, lien de paiement régénéré) : le message n'a plus rien à proposer.
@@ -58,9 +59,34 @@ class SendDeferredSmsJob implements ShouldBeEncrypted, ShouldQueue
             return;
         }
 
-        $router->send($this->to, $this->message, [
+        // TCK-3109 (P253.09) — un SMS du pont : l'opposition se relit au départ, et le relais prend son sort réel.
+        $reference = $this->referenceDuPont();
+        if ($reference !== null && ! $pont->peutPartir($reference)) {
+            return;
+        }
+
+        $resultats = $router->send($this->to, $this->message, [
             ...$this->context,
             'bypass_quiet_hours' => true,
         ]);
+
+        if ($reference !== null) {
+            $pont->noterLeDepart($reference, array_values($resultats)[0] ?? null);
+        }
+    }
+
+    public function failed(?\Throwable $e): void
+    {
+        $reference = $this->referenceDuPont();
+        if ($reference !== null) {
+            app(SuiviDesSms::class)->abandonner($reference);
+        }
+    }
+
+    private function referenceDuPont(): ?string
+    {
+        $reference = $this->context[SuiviDesSms::CLE] ?? null;
+
+        return is_string($reference) ? $reference : null;
     }
 }

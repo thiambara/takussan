@@ -35,6 +35,9 @@ trait SceneDuPont
         config()->set('whatsapp.webhook_url_token', self::JETON);
         config()->set('whatsapp.webhook_app_secret', self::SECRET);
         config()->set('whatsapp.default_driver', 'log');
+        // TCK-3109 — le pilote de la CI (`.env.example`), quel que soit le `.env` : sur le routeur sans fournisseur, un
+        // SMS du pont échoue le jour et se programme la nuit.
+        config()->set('sms.default_driver', 'log');
         $this->monterLaScene();
         $this->integration = $this->numeroDEntreprise(self::NUMERO_A, $this->agence->id);
         $this->bailleur->forceFill(['phone' => self::TEL_BAILLEUR, 'phone_verified_at' => now()])->save();

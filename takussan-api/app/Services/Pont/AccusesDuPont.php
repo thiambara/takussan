@@ -28,9 +28,10 @@ final class AccusesDuPont
 
     /**
      * @param  list<AccuseEntrant>  $accuses
+     * @param  string|null  $fournisseur  TCK-3109 — le fournisseur derrière le canal (SMS) : son identifiant ne vaut que chez lui
      * @return int le nombre de relais mis à jour
      */
-    public function appliquer(CanalDuPont $canal, array $accuses): int
+    public function appliquer(CanalDuPont $canal, array $accuses, ?string $fournisseur = null): int
     {
         $appliques = 0;
         foreach ($accuses as $accuse) {
@@ -39,7 +40,8 @@ final class AccusesDuPont
                 continue;
             }
             $relais = MessageRelay::query()->where('channel', $canal->nom())->where('provider_message_id', $accuse->identifiant)
-                ->where('direction', MessageRelay::DIRECTION_OUT)->first();
+                ->where('direction', MessageRelay::DIRECTION_OUT)
+                ->when($fournisseur !== null, fn ($q) => $q->where('provider', $fournisseur))->first();
             if ($relais === null || ! $this->avance($relais, $statut)) {
                 continue;
             }
