@@ -7,11 +7,15 @@ use App\Models\MessageRelay;
 use App\Models\NotificationDeliveryAttempt;
 use App\Notifications\CodedNotification;
 use App\Services\Pont\EtatDAccord;
+use App\Services\Pont\JointsParLePont;
 use App\Services\Pont\ResultatDEnvoi;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\ApiTestCase;
 use Tests\Support\Pont\FauxCanal;
 use Tests\Support\SceneDuPont;
@@ -294,5 +298,67 @@ class RelaisSortantTest extends ApiTestCase
         $relais = $this->relaisDe($m->id);
         $this->assertSame(['echec', 'non_envoye'], array_column($relais, 'status'));
         $this->assertNull($relais[1]['channel']);
+    }
+
+    private function invitation(?int $filId = null): MessageRelay
+    {
+        return MessageRelay::query()->where('purpose', MessageRelay::PURPOSE_INVITATION)
+            ->where('conversation_id', $filId ?? $this->fil->id)->latest('id')->firstOrFail();
+    }
+
+    /**
+     * TCK-3097 (ADR-0132 § 4) — l'accusé de l'invitation et la réponse à son bouton sont deux webhooks : l'accusé qui
+     * arrive après l'accord ne le défait pas.
+     */
+    #[TestWith(['delivered'])]
+    #[TestWith(['read'])]
+    #[TestWith(['failed'])]
+    public function test_un_accuse_de_l_invitation_apres_l_accord_ne_defait_pas_l_accord(string $statut): void
+    {
+        $this->joindre();
+        $avant = $this->invitation();
+
+        $this->travel(1)->hours();
+        $this->accuses([['id' => (string) $avant->provider_message_id, 'statut' => $statut]]);
+
+        $apres = $this->invitation();
+        $this->assertSame(MessageRelay::STATUS_ACCEPTE, $apres->status);
+        $this->assertSame($statut !== 'failed', $apres->delivered_at !== null);
+        $this->assertSame($statut === 'read', $apres->read_at !== null);
+        // `updated_at` date l'accord : `JointsParLePont` y compare le dernier message de la personne.
+        $this->assertEquals($avant->updated_at, $apres->updated_at);
+        $this->assertSame(JointsParLePont::JOINT, app(JointsParLePont::class)->etat($this->fil, $this->bailleur->id));
+        $this->ecrireUnMessage('Après l’accusé.');
+        $this->assertCount(1, FauxCanal::$envois);
+    }
+
+    /** TCK-3097 — l'accusé ne remet pas « jointe » une personne revenue dans l'application après son accord. */
+    public function test_un_accuse_de_l_invitation_ne_rejoint_pas_qui_ecrit_depuis_l_application(): void
+    {
+        $this->joindre();
+        $this->travel(1)->hours();
+        $this->ecrireUnMessage('Je suis dans l’application.', $this->bailleur);
+        $this->travel(1)->hours();
+
+        $this->accuses([['id' => (string) $this->invitation()->provider_message_id, 'statut' => 'read']]);
+
+        $this->assertNotNull($this->invitation()->read_at);
+        $this->assertNull(app(JointsParLePont::class)->etat($this->fil, $this->bailleur->id));
+    }
+
+    /** TCK-3097 — l'accord et l'accusé peuvent se croiser : le relais se relit sous verrou avant d'être écrit. */
+    public function test_l_accuse_relit_le_relais_sous_verrou(): void
+    {
+        $this->joindre();
+        $verrous = [];
+        DB::listen(function (QueryExecuted $q) use (&$verrous): void {
+            if (str_contains($q->sql, 'message_relays') && str_contains(strtolower($q->sql), 'for update')) {
+                $verrous[] = $q->sql;
+            }
+        });
+
+        $this->accuses([['id' => (string) $this->invitation()->provider_message_id, 'statut' => 'read']]);
+
+        $this->assertCount(1, $verrous);
     }
 }
