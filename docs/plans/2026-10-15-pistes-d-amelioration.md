@@ -5092,7 +5092,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Les tableaux de bord additionnent euros et francs, et la console plateforme aussi
 - Réf : P268.06
-- Statut : validé — la forme de P258.03 s'étend aux tableaux de bord de l'agence et du bailleur et à la console : un total par devise, celle de l'agence d'abord, sans conversion ; un taux se calcule par devise, celui de la devise de l'agence est affiché ; le budget de requêtes de l'accueil est tenu ; tests : un loyer en EUR ne change aucun total en XOF, ni les cautions, ni les séries, ni le net reversé
+- Statut : fait · TCK-3242
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Dashboard/PortfolioMetrics.php:302-560`, `takussan-api/app/Services/Dashboard/DashboardOwnerService.php:74,209-215`, `takussan-api/app/Services/Dashboard/AgencyRevenue.php:28-47`, `takussan-api/app/Services/Reporting/PlatformMetricsSnapshotter.php:43-88`
 - Constat :
@@ -5106,6 +5106,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : étendre la décision de P258.03 à ces sommes, par une forme commune (un total par devise, celle de l'agence d'abord), sans dépasser le budget de requêtes de l'accueil. Garde : un loyer en EUR ne change aucun total en XOF.
 - Mesure (2026-12-23, 16c8393fe, mesureur) : relu `PortfolioMetrics`, `DashboardOwnerService`, `AgencyRevenue` et `PlatformMetricsSnapshotter` (aucune somme ne lit la devise) ; test temporaire (retiré, base de test, charge 5 à 9 sur 8 cœurs), 100 000 XOF et 1 000 EUR encaissés, impayés de 50 000 XOF et 700 EUR → accueil de l'agence : `revenue_month` 101 000, `overdue_amount` 50 700, `unpaid_rate_percent` 14,33 sur ces sommes mêlées, aucune devise rendue ; bailleur au seul bail en EUR : `cashflow_month` et `expected_monthly` 1 000, sans devise ; `revenue_30d` 101 000 et encaissé de la plateforme 101 000. Deux points « non joués » le sont : cautions de 200 000 XOF et 2 000 EUR, `deposits_held` 202 000 ; versés de 90 000 XOF et 900 EUR, `net_paid_out_month` 90 900. Les séries mensuelles restent lues, non jouées. Le constat tient. Classement : V1, calcul de montants ; la décision de P258.03 ne nomme pas ces tableaux, et la place des autres devises, comme un taux d'impayés à deux devises, reste à choisir.
 - Mesure (2026-12-23, 896ebae43, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), décision 63 de la liste ; statut précédent : « retenu · à valider — V1 : totaux par devise aux tableaux de bord et à la console ».
+- Mesure (2026-12-23, 70c6949db, implementeur) : reproduit : 6 tests rouges sur 6 (`overdue_amount` à 303 000 pour 300 000 XOF et 3 000 EUR, taux d'impayés de 50 à 96,88 %) → un total par devise sur les deux accueils, `/dashboard/me`, les statistiques et la console ; `TableauxDeBordEnPlusieursDevisesTest` vert, 26 classes voisines vertes (222 tests), `DashboardQueryBudgetTest` sous ses plafonds inchangés ; ablation du code : 6 rouges.
 
 ### Les commissions dues à un agent mêlent les devises, du relevé au rapport d'équipe
 - Réf : P268.07
