@@ -52,3 +52,37 @@ describe('CreateLeaseForm — ouvert depuis la fiche d’un bien, biens non lus'
     expect(screen.queryByRole('alert')).toBeNull();
   });
 });
+
+describe('CreateLeaseForm — ses deux sélecteurs, non lus (P269.11, TCK-3285)', () => {
+  it('biens en échec : l’échec se dit, sans inviter à créer un bien', async () => {
+    api.sur('GET', '/api/properties', PANNE, 500);
+    rendre(<CreateLeaseForm />);
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.queryByText(/^Aucun bien ne peut encore recevoir de bail/)).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Créer un bien' })).toBeNull();
+  });
+
+  it('locataires en échec : l’échec se dit, sans « Aucun locataire ne correspond »', async () => {
+    api.sur('GET', '/api/customers', PANNE, 500);
+    rendre(<CreateLeaseForm />);
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.queryByText(/^Aucun locataire ne correspond/)).toBeNull();
+  });
+
+  it('`?customer=` en panne : le locataire demandé se relit, il n’est pas abandonné', async () => {
+    api.sur('GET', '/api/customers/8', PANNE, 500);
+    rendre(<CreateLeaseForm customerId={8} />);
+    const bouton = await screen.findByRole('button', { name: 'Réessayer' });
+    api.sur('GET', '/api/customers/8', { data: { id: 8, first_name: 'Awa', last_name: 'Diop', phone: null, email: null, user_id: 3 } });
+    await userEvent.setup().click(bouton);
+    await waitFor(() => expect(screen.getAllByText('Awa Diop').length).toBeGreaterThan(0));
+  });
+
+  it.each([403, 404])('`?customer=` refusé en %i : écarté sans alerte, comme voulu (TCK-2643)', async (statut) => {
+    api.refuser('GET', '/api/customers/8', statut, { message: 'Refus.' });
+    rendre(<CreateLeaseForm customerId={8} />);
+    await waitFor(() => expect(document.querySelector('#tenant-search')).not.toBeNull());
+    await api.auRepos();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+});

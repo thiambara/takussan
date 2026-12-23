@@ -42,7 +42,7 @@ import {
 import { useBooking } from '@/lib/queries/bookings';
 import { createLeaseSchema, type CreateLeaseFormValues } from '@/lib/schemas/lease';
 import { messageErreurApi } from '@/lib/api';
-import { lectureManquante } from '@/lib/nature-de-l-erreur';
+import { lectureManquante, natureDeLErreur } from '@/lib/nature-de-l-erreur';
 import { totalALEntreeDuBail } from '@/lib/cout-d-entree';
 import { formatCurrency } from '@/lib/format';
 import type { FormatDateOptions } from '@/lib/format';
@@ -195,6 +195,11 @@ function CreateLeaseFormAvecLocataire({
   const query = useLeaseCustomer(customerId);
   if (query.isLoading) {
     return <Skeleton className="h-48 rounded-xl" />;
+  }
+  // P269.11 (TCK-3285) — un refus (403) ou une fiche absente (404) abandonnent le `?customer=`, comme voulu ; une panne,
+  // non : le locataire demandé se relit au lieu de disparaître sans un mot.
+  if (lectureManquante(query) && !['refus', 'introuvable'].includes(natureDeLErreur(query.error))) {
+    return <EchecDeLecture lectures={[query]} />;
   }
   const lisible = query.data?.data?.id === customerId;
   return <AiguillageDuBien propertyId={propertyId} {...commun} locatairePrechoisi={lisible ? customerId : undefined} />;
@@ -490,8 +495,8 @@ function FormulaireDuBail({
     return [...biens].sort((a, b) => Number(b.occupancy?.state === 'vacant') - Number(a.occupancy?.state === 'vacant'));
   }, [propertiesQuery.data]);
   const customers = useMemo(() => customersQuery.data?.data ?? [], [customersQuery.data]);
-  const aucunBien = !propertiesQuery.isLoading && properties.length === 0;
-  const aucunLocataire = !customersQuery.isLoading && customers.length === 0;
+  const aucunBien = propertiesQuery.data !== undefined && properties.length === 0;
+  const aucunLocataire = customersQuery.data !== undefined && customers.length === 0;
   const selectedProperty = properties.find((p) => p.id === selectedPropertyId) ?? null;
 
   // Le locataire retenu : dans la liste proposée, créé ou choisi ici, sinon lu par son identifiant
@@ -906,6 +911,8 @@ function FormulaireDuBail({
                     required
                   />
                 )}
+                {/* P269.11 (TCK-3285) — des biens non lus ne sont pas « aucun bien » : ne pas inviter à en recréer. */}
+                <EchecDeLecture lectures={[propertiesQuery]} />
                 {aucunBien ? (
                   // TCK-776 (P15.09) — une liste vide se dit, et mène à ce qui la remplit.
                   <div className="space-y-2 rounded-lg border border-dashed border-border p-4 text-sm">
@@ -963,6 +970,7 @@ function FormulaireDuBail({
                         required
                       />
                     </div>
+                    <EchecDeLecture lectures={[customersQuery]} />
                     {personnel ? (
                       <CreationRapideDuLocataire
                         onCree={(locataire) => {

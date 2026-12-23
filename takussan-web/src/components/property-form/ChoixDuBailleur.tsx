@@ -4,6 +4,7 @@ import { useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
 
+import { EchecDeLecture } from '@/components/feedback';
 import { InviteOwnerSheet } from '@/components/owners/InviteOwnerSheet';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -128,7 +129,9 @@ export function ChoixDuBailleur({
         </SelectContent>
       </Select>
       {bailleurs.isLoading ? <p className="text-xs text-muted-foreground">{t('loading')}</p> : null}
-      {!bailleurs.isLoading && options.length === 0 ? (
+      {/* P269.11 (TCK-3285) — un échec n'est pas « aucun bailleur » : le bien resterait à l'agence sans qu'on le sache. */}
+      <EchecDeLecture lectures={[bailleurs]} />
+      {bailleurs.data !== undefined && options.length === 0 ? (
         <p className="text-xs text-muted-foreground">{t('empty')}</p>
       ) : null}
       {invite !== null ? (
