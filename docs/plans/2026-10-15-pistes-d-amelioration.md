@@ -335,7 +335,7 @@ voie d'écriture (angle 13, puis 47).
 | 256 | Référencement et pages de lieu (`takussan-api/app/Services/Seo`, `takussan-api/app/Services/Places`, `takussan-web/src/app/[locale]/(public)`, ADR-0141) : canoniques, `hreflang`, plan du site, indexation des pages vides et biens dépubliés encore exposés | fait |
 | 257 | Listes et fiches qui partagent la règle « qui peut lire » (ADR-0138) et gestes de fiche lus sur l'API (ADR-0139) : contrôleurs et écrans restés hors des deux patrons, bouton offert puis refusé, ou geste permis que la fiche ne montre pas | fait |
 | 258 | Finances et rapprochement (`takussan-web/src/components/admin/finances`, `takussan-web/src/components/admin/reconciliation`, `takussan-api/app/Services/Payments`) : totaux de l'écran face à ceux de l'API, écritures concurrentes, arrondis XOF et rapprochement rejoué | fait |
-| 259 | Espace au téléphone de `/app` : clavier, feuilles du bas, barres qui s'effacent et profils d'espace (ADR-0133 à ADR-0136, `takussan-web/src/components/layout`) : pages ou formulaires hors du patron, champ masqué, focus perdu, action inatteignable à 360 px | à faire |
+| 259 | Espace au téléphone de `/app` : clavier, feuilles du bas, barres qui s'effacent et profils d'espace (ADR-0133 à ADR-0136, `takussan-web/src/components/layout`) : pages ou formulaires hors du patron, champ masqué, focus perdu, action inatteignable à 360 px | fait |
 | 260 | Coffre de documents (`takussan-api/app/Services/Documents`, `takussan-web/src/components/documents/coffre`) : droits après la fin d'un bail ou le retrait d'un membre, liens de téléchargement encore valides, fichier orphelin après une suppression | à faire |
 | 261 | Copilote du fil et services d'IA (`takussan-api/app/Services/Ai`, ADR-0131) : données personnelles envoyées au fournisseur, consigne injectée par un message entrant, quota et panne du fournisseur, proposition fondée sur un objet que le lecteur ne peut pas voir | à faire |
 | 262 | Écran resté ouvert quand le droit tombe : relectures périodiques, signaux et retours de focus qui rendent 403 ou 404 alors que React Query garde la dernière réponse (fiches de `/app`, listes, coffre de documents, sous `takussan-web/src/lib/queries` et `takussan-web/src/hooks/useApiQuery.ts`), hors du fil de messagerie : contenu encore affiché, geste offert puis refusé, aucun avis — né de P252.06 | à faire |
@@ -346,6 +346,7 @@ voie d'écriture (angle 13, puis 47).
 | 267 | Écritures jugées sur un parent mis en corbeille : policies et services qui lisent `->property?->agency_id`, `->lease?->` ou `->booking?->` sous la portée `SoftDeletes` et rabattent leur règle sur l'auteur ou l'assigné quand le parent est nul (`MaintenanceRequestPolicy.php:441`, `DocumentPolicy.php:642`, `MediaPolicy`, `ReviewPolicy`, et leurs pareilles sous `takussan-api/app/Policies` et `takussan-api/app/Services`), hors visites et états des lieux : geste encore accepté d'un membre parti, ou refusé à l'agence en place — né de P257.01 | à faire |
 | 268 | Agrégats d'argent qui somment `amount` sans lire `currency` (`PortfolioMetrics`, `DashboardAgencyService`, `DashboardOwnerService`, `AgingBalanceService`, `TeamPerformanceService`, `OwnerStatementService`, `PayoutCalculator`, sous `takussan-api/app/Services`), face à un bail ou une réservation dans une autre devise que celle de l'agence, que l'API accepte : total faux, devise affichée d'office, seuil d'approbation ou relevé jugé sur une somme mêlée — né de P258.03 | à faire |
 | 269 | Lectures en échec que l'écran rend comme un vide ou un chargement (`useApiQuery` et `useQuery` dont ni `isError` ni `error` n'est lu, `data?.data ?? []` suivi d'un état vide, squelette gardé tant que `data` manque, sous `takussan-web/src/components`), hors des mutations de l'angle 228 : « aucun » affirmé pendant une panne, squelette sans fin, aucun « Réessayer » — né de P258.05 | à faire |
+| 270 | Site public au téléphone pendant la saisie : tunnel de réservation, liens porteurs (`BasDeLien`), demande de visite, filtres et dialogues (`takussan-web/src/components/bookings/BookingTunnel.tsx`, `takussan-web/src/components/lien-public`, `PropertyVisitDialog`, `FilterSidebar`, `AnonymousLeadDialog`, `ReportDialog`) face à la mesure de la fenêtre d'ADR-0133 : pied collé en `bottom: 0` ou dialogue centré resté sous le clavier, bouton d'envoi masqué, écran non abonné — né de P259.02 | à faire |
 
 
 ---
@@ -3719,3 +3720,106 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : sortir les ignorés du dénominateur ou les nommer dans la phrase ; afficher le plafond ; libérer la ligne proposée quand on ignore ; vider la confiance quand on délie.
 - Mesure (2026-12-23, d0b7ca9f1, mesureur) : relu `CompteursDuReste`, `EncaissementsAgence.tsx`, `ReconciliationManager` et `IgnoredPaymentService` ; test temporaire (retiré, base de test, charge 6 à 7 sur 8 cœurs) → un mois au seul paiement ignoré : `payments_total` 1, `to_reconcile` 0, `ignored` 1, donc une part de 0 % (écran lu) ; sa ligne de banque reste `suggested` et `confirm-batch` l'accepte (200) ; déliée, la ligne est `unmatched` avec `match_confidence` 95. Le plafond : `PaymentsHistoryTable` lit `meta.truncated`, aucun fichier d'« Argent » ne le lit (lu). Les quatre constats tiennent. Classement : V7, la piste laisse deux options pour la jauge et demande un avis neuf au registre ; V1, libérer la ligne à l'ignorance change ce qui peut être rapproché. Seul le vidage de `match_confidence` serait autonome.
 - Mesure (2026-12-23, 76a1da5c4, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; trois points d'affichage et de nettoyage sur quatre, le point 3 change ce qui peut être rapproché et reste au porteur ; statut précédent : « retenu · à valider — V7 : la phrase et la jauge d'un mois aux paiements ignorés, l'avis de plafond ; V1 : la ligne proposée d'un paiement ignoré ».
+
+## Angle 259 — Espace au téléphone de `/app`
+
+*Exploré le 2026-12-23 sur `pre-dev` 485de2596, par l'explorateur, sans sous-agent. Relu par l'explorateur lui-même : ADR-0133 à ADR-0136, la coque (`AppShell`, `plein-ecran.ts`, `useEffacementDesBarres`), `fenetre.ts`, les règles du téléphone de `globals.css`, les primitives (`BarreDAction`, `FeuilleDuBas`, `PanneauDroit`, `Dialog`, `Sheet`) et leurs appelants cités. Mesures : composants montés par un test Vitest temporaire dans la vraie `AppShell`, données simulées, leur HTML et le CSS compilé du dépôt relus dans Chrome sans fenêtre, à 390 × 844 et 360 × 740 ; fichiers retirés. Limites : ce HTML est figé, sans React ; polices de repli ; le clavier est simulé (336 px, comme dans ADR-0133), aucun téléphone n'a été employé.*
+
+*Sans défaut relevé : `check:champs` est à zéro ; `FeuilleDuBas` et `PanneauDroit` portent les réglages de saisie d'ADR-0133 et s'abonnent à la mesure (lu).*
+
+### Au téléphone, « Enregistrer les modifications » d'un bien reste caché derrière la barre d'onglets, puis sous le clavier
+- Réf : P259.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/property-form/PropertyForm.tsx:575-578`, `takussan-web/src/components/property-dashboard/PropertyDetailTabs.tsx:229-234,267`, `takussan-web/src/app/globals.css:408-420,482-484`
+- Constat :
+  - Le pied du formulaire est collé en `sticky bottom-0` (lu). Depuis ADR-0134, c'est l'écran qui défile, et la barre d'onglets et la barre du bien y sont fixées au même bord, au-dessus de lui (`z-30` contre `z-10`, lu).
+  - À 390 × 844, page défilée de 400 px (mesuré) : le bouton est de 784 à 828, la barre d'onglets de 780 à 844. Le point central du bouton rend la barre d'onglets. À 360 × 740, même recouvrement.
+  - Clavier simulé, haut à 508 : le bouton reste de 784 à 828, dessous. La barre du bien, elle, se pose sur le clavier (mesuré).
+  - Le bouton ne se voit qu'en arrivant à la fin du formulaire (mesuré : de 635 à 679 au bas de la page, contacts sur place non montés).
+  - Établi comment : `PropertyForm` réel dans la coque, avec une barre d'action à deux boutons à la place de `BarreDuBien`.
+- Piste : au téléphone, rendre ce pied par `BarreDAction`, à la place de la barre du bien pendant l'édition, comme `PiedDEnregistrement`. Garde : aucun `sticky bottom-0` visible sous `md` dans une page de `/app` en mode document.
+
+### Les dialogues et les anciens panneaux de `/app` ne suivent pas le clavier : leur bouton d'envoi reste dessous
+- Réf : P259.02
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/ui/dialog.tsx:45-69`, `takussan-web/src/components/ui/sheet.tsx:82-117`, `takussan-web/src/components/payments/CreateInvoiceDialog.tsx:178`, `takussan-web/src/components/leases/LeaseRenewalDialog.tsx:188`, `takussan-web/src/components/owners/InviteOwnerSheet.tsx:170-173`, `takussan-web/src/components/property-dashboard/PropertyListFilters.tsx:552-555`
+- Constat :
+  - ADR-0133 (amendement, § 7 et 9) cale `FeuilleDuBas`, `PanneauDroit` et trois écrans pleins sur la fenêtre visible. `DialogContent` et `SheetContent` n'ont aucun réglage de saisie (lu). L'ADR ne nomme que les feuilles `side="bottom"` comme exclues, pas les dialogues.
+  - Clavier simulé de 336 px (mesuré) :
+    - « Créer la facture », 390 × 844, haut du clavier à 508 : le dialogue va de 16 à 828. Défilé jusqu'au bout, son bouton est de 768 à 812 ;
+    - même dialogue, 360 × 740, haut du clavier à 404 : bouton de 664 à 708 ;
+    - renouvellement d'un bail, première étape : « Suivant » de 543 à 587 (390), de 491 à 535 (360).
+  - Mêmes primitives, avec champs (lu, non mesuré) : caution rendue, reversement, dépôt de document, invitation d'un bailleur ou d'un prestataire, filtres de « Mes biens ».
+  - À vérifier sur un téléphone : Safari peut décaler la fenêtre visible, et laisser atteindre le bouton en glissant l'écran.
+  - Établi comment : les deux dialogues réels, ouverts dans la coque.
+- Piste : donner à `DialogContent` et `SheetContent` le réglage des deux autres primitives sous `md` (fenêtre visible, champ ramené en vue). Garde : le pendant de `saisie-des-surfaces.tck-2995.test.tsx`.
+
+### État des lieux au téléphone : « Pièce suivante » ouvre la pièce sans remonter, là où la précédente était défilée
+- Réf : P259.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/inventory/terrain/ParcoursDeTerrain.tsx:141-145`
+- Constat :
+  - `allerA` remet en haut le `<main>` (`#contenu-principal`). Sous `md`, ce `<main>` ne défile plus depuis ADR-0134 : c'est le document (lu).
+  - Page défilée, puis cet appel joué tel quel : `scrollY` ne revient pas à 0 (mesuré : 201 à 390 × 844, 300 à 360 × 740).
+  - L'agent qui valide en bas d'une pièce arrive donc en bas de la suivante, premiers éléments hors de vue. La flèche « pièce précédente » passe par la même fonction (lu).
+  - C'est le seul `scrollTo` de `/app` qui vise le `<main>`, et aucun test de l'état des lieux ne porte sur lui (`grep`).
+  - Établi comment : l'écran réel dans la coque, l'appel rejoué dans Chrome ; l'enchaînement de deux pièces n'a pas été joué.
+- Piste : remonter ce qui défile vraiment, document ou `<main>`, par une aide partagée. Garde : au téléphone, changer de pièce remonte le document.
+
+### État des lieux au téléphone : l'en-tête de la pièce colle 56 px trop bas, et la page défile dans la bande laissée au-dessus
+- Réf : P259.04
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/inventory/terrain/ParcoursDeTerrain.tsx:356-357`, `takussan-web/src/components/layout/AppShell.tsx:247-254`, `takussan-web/src/app/globals.css:376-378`
+- Constat :
+  - L'écran déclare `conversation`, et la coque ne rend alors aucun en-tête. Mais `--haut-colle` vaut 3,5 rem sur toute route en mode document, en-tête présent ou non (lu).
+  - L'en-tête propre à l'écran est à 56 px du haut, dès l'ouverture et page défilée (mesuré, aux deux tailles). Page défilée, les photos passent dans la bande au-dessus de lui (vu sur la capture).
+  - Avec la barre d'action de 109 px, l'écran perd ainsi 56 px de plus, sur un parcours fait debout, au téléphone.
+  - Le parcours est le seul écran hors messagerie qui déclare `conversation` (`grep`).
+  - Établi comment : `InventoryDetail` réel, brouillon de trois pièces, dans la coque.
+- Piste : `--haut-colle` à 0 quand la coque ne rend pas d'en-tête (`:has([data-slot="en-tete-mobile"])`). Garde : la règle dans `CoqueHauteur.test.tsx`, et l'en-tête de la pièce à 0.
+
+### Sous une barre d'action plus haute que 69 px, la fin de la page reste cachée : note d'une pièce, mention d'une signature, récapitulatif d'un bail
+- Réf : P259.05
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/app/globals.css:400-402,697-720`, `takussan-web/src/components/ui/barre-d-action.tsx:29-32`, `takussan-web/src/components/inventory/terrain/ParcoursDeTerrain.tsx:382-401`, `takussan-web/src/components/inventory/terrain/RecapEtSignatures.tsx:266-280`, `takussan-web/src/components/leases/CreateLeaseForm.tsx:1327-1332`
+- Constat :
+  - Le `<main>` réserve une hauteur écrite d'avance : 69 px, ou 73 avec `taille="action"` (lu). Trois écrans y mettent plus.
+  - Page défilée au bout :
+    - parcours : barre de 109 px ; le champ « Note de la pièce » finit 19 px dessous, aux deux tailles (mesuré) ;
+    - récapitulatif à signer : barre de 109 px ; la mention « Une signature est définitive » finit 23 px dessous à 360 × 740 (mesuré) ;
+    - dernière étape d'un bail : les deux boutons empilés font une barre de 129 px pour 73 réservés (mesuré). Le formulaire garde 24 px de marge basse (lu) : 32 px cachés, à vérifier sur l'écran réel.
+  - Une ligne d'alerte dans la barre du parcours la rend plus haute encore (lu). Le toast et le dock flottant lisent la même variable (lu).
+  - `BarreDeSelectionDeLaCoque` publie déjà sa hauteur mesurée (lu).
+  - Établi comment : les deux écrans d'état des lieux réels ; pour le bail, sa barre recopiée dans une page d'essai.
+- Piste : faire publier sa hauteur réelle à `BarreDAction`, comme la barre de sélection, la valeur écrite restant le repli. Garde : une barre à deux lignes pose sa hauteur dans `--barre-d-action-hauteur`.
+
+### Sur trois écrans pleins sans barre d'action, l'en-tête et son « ✕ » s'effacent sans la pastille qui les rappelle
+- Réf : P259.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/layout/AppShell.tsx:158,377-390`, `takussan-web/src/components/maintenance/MaintenanceForm.tsx:214`, `takussan-web/src/app/(dashboard)/app/inventories/new/page.tsx`, `takussan-web/src/components/visits/compte-rendu/EtMaintenant.tsx:530-536`
+- Constat :
+  - L'effacement est actif sur toute route en mode document ; la pastille n'est rendue que si la barre d'onglets l'est (lu).
+  - `/app/maintenance/new` et `/app/inventories/new` : défilé de 300 px, l'état « barres effacées » est posé, sans onglets ni pastille (mesuré sur la coque seule ; témoin `/app/leases` : pastille présente). Le formulaire du personnel et le choix du bail n'y montent pas de barre d'action (lu).
+  - « Et maintenant ? » d'une visite, quand aucune question n'est posée, est dans le même cas (lu) : « Passer » part avec l'en-tête.
+  - Il reste à remonter de 24 px, puis l'en-tête repart après 2,5 s (lu). ADR-0134 § 3 prévoit la pastille dès que les barres sont effacées.
+  - Établi comment : test temporaire sur trois routes.
+- Piste : rendre la pastille dès que l'effacement est actif, ou ne pas effacer un en-tête « ✕ » (ADR-0136 ne cite l'effacement que pour le profil `liste`). Garde : aucune route n'efface ses barres sans moyen de les rappeler.
+
+### Refermer une feuille du bas efface l'en-tête et la barre d'onglets, sans que personne n'ait défilé
+- Réf : P259.07
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/hooks/useVerrouDeDefilement.ts:75-92`, `takussan-web/src/components/layout/useEffacementDesBarres.ts:113-137`
+- Constat :
+  - Feuille ouverte, le verrou ramène `scrollY` à 0 ; à la fermeture, il rend la position. L'effacement lit ce retour comme un défilement vers le bas de plus de 40 px (lu).
+  - Page à 600 px, barres visibles : 200 ms après la fermeture, elles sont effacées (mesuré dans Chrome, les deux crochets réels dans une page d'essai).
+  - `FeuilleDuBas` et `PanneauDroit` posent ce verrou au téléphone (lu) : « ⋯ » d'une fiche, gestes d'un bail. Une page qui porte une barre d'action n'est pas touchée (lu).
+  - Le focus rendu au bouton « ⋯ » de l'en-tête finirait donc dans une barre sortie de l'écran (à vérifier, l'ordre des deux événements n'a pas été joué).
+  - Établi comment : ouverture, attente, fermeture, état lu sur `<html>`.
+- Piste : ignorer le défilement que le verrou produit (`ATTRIBUT_POSITION_VERROUILLEE` et `positionVerticale()` existent déjà). Garde : ouvrir puis refermer laisse les barres dans leur état.
