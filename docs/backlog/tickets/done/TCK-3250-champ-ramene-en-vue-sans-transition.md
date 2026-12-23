@@ -12,7 +12,7 @@ depends_on: []
 blocks: []
 spec_refs:
   features:
-    - "docs/features.md#122-recherche--découverte-publique"
+    - "docs/features.md#12-recherche--découverte-publique"
   adr:
     - "docs/adr/0133-une-mesure-de-la-fenetre-et-le-mode-saisie-des-formulaires-plein-ecran.md"
   pistes:
