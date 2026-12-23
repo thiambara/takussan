@@ -3490,7 +3490,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Quand un bien est supprimé, un document de son état des lieux s'ouvre à l'agent parti et se ferme au bailleur
 - Réf : P257.02
-- Statut : validé — qui lit l'état des lieux lit ses pièces, par la règle de lecture de la fiche porteuse, bien en corbeille compris ; l'ajout d'une pièce suit la règle d'écriture de P257.01, à livrer avec ou après elle ; test de parité entre la fiche et sa pièce
+- Statut : fait · TCK-3201
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Policies/DocumentPolicy.php:318-325`, `takussan-api/app/Policies/DocumentPolicy.php:636-655`
 - Constat :
@@ -3501,6 +3501,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : la lecture du document délègue à la règle de lecture de son porteur (`InventairesLisibles::peut`). Test de parité entre la fiche porteuse et sa pièce, bien en corbeille compris.
 - Mesure (2026-12-23, 4191d88f7, mesureur) : relu `DocumentPolicy::agenceDeLaRegle` et la branche `Inventory` de la règle du porteur (toutes deux par `->property`) ; test temporaire (retiré, base de test, charge 4 sur 8 cœurs), document déposé par un tiers sur l'état des lieux conduit par l'agent, `GET /api/documents/{id}` avant puis après suppression du bien → agent parti 403 puis 200, bailleur 200 puis 403 alors que la fiche de l'état des lieux lui rend toujours 200 ; les deux « à vérifier » le sont : l'admin et l'agent en place, ni auteurs ni conducteurs, passent aussi de 200 à 403, et en écriture `DocumentPolicy::attachTo` passe de faux à vrai pour l'agent parti. Le constat tient, et il est plus large : l'agence perd la pièce. Classement : V3, le correctif change qui lit une pièce de tiers, dans une policy régie par ADR-0099 et laissée hors du périmètre de TCK-3006 ; son volet d'écriture dépend de P257.01.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V3 : qui lit et complète les pièces de l'état des lieux d'un bien supprimé ».
+- Mesure (2026-12-23, 669e63b31, implementeur) : avant correctif : bien en place, la pièce était refusée au locataire qui lit la fiche ; bien supprimé, ouverte à l'agent parti et fermée à l'agence et au bailleur → `DocumentPolicy` lit par `InventairesLisibles::peut` et joint par `InventoryPolicy::update` ; `PiecesDeLEtatDesLieuxTest` compare la fiche et sa pièce pour huit acteurs, bien en place et en corbeille ; liste SQL et index alignés (`RechercheDocumentsPariteSqlMoteurTest`) ; cinq ablations rouges.
 
 ### Sur le bien d'un collègue, l'agent se voit offrir « Modifier », « Dupliquer » et les changements de statut, que l'API refuse tous
 - Réf : P257.03
