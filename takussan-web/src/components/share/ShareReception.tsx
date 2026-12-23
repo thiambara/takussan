@@ -14,11 +14,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ApiError } from '@/lib/api';
+import { CORPS_SOUS_LA_BARRE } from '@/lib/barre-sur-le-clavier';
+import { SuiviDeLaFenetre } from '@/lib/fenetre';
 import {
   downloadSharedDocument,
   fetchSharedDocument,
   type SharedDocument,
 } from '@/lib/queries/share-reception';
+import { cn } from '@/lib/utils';
 
 type Etat =
   | { readonly kind: 'loading' }
@@ -213,7 +216,14 @@ export function ShareReception({ token }: ShareReceptionProps) {
         <CarteDeLien data-testid="share-password-form" ton="alerte" icone={<Lock />} titre={t('passwordTitle')}>
           {t('passwordHint')}
         </CarteDeLien>
-        <form id="share-password-form" onSubmit={ouvrir} className="mx-auto w-full max-w-88 space-y-3 px-5 pb-8 pt-6">
+        {/* ADR-0133 § 13 (TCK-3256) — le champ a le focus à l'arrivée : la page s'abonne à la mesure de la fenêtre. */}
+        <SuiviDeLaFenetre corps="mot-de-passe-du-lien" />
+        <form
+          id="share-password-form"
+          data-slot="mot-de-passe-du-lien"
+          onSubmit={ouvrir}
+          className={cn('mx-auto w-full max-w-88 space-y-3 px-5 pb-8 pt-6', CORPS_SOUS_LA_BARRE)}
+        >
           {etat.wrong ? <ErrorState id="share-password-error" message={t('wrongPassword')} /> : null}
           <div className="space-y-1.5">
             <Label htmlFor="share-password">{t('passwordLabel')}</Label>

@@ -403,6 +403,8 @@ describe('BarreDAction (TCK-2689)', () => {
         const directe = f.includes('+ var(--barre-d-action-hauteur)');
         const parLeDock = f.includes('var(--floating-dock-base)');
         expect(directe !== parLeDock, f).toBe(true);
+        // TCK-3260 (ADR-0133 § 14) — et ce que le clavier cache, une fois : le toast levé en saisie se pose au-dessus.
+        expect(f.split('var(--clavier, 0px)'), f).toHaveLength(2);
       }
     });
   });
