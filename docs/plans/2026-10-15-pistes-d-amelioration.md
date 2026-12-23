@@ -3541,7 +3541,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Tout le personnel lit les factures d'intervention, alors que la policy écrit que seuls les détenteurs de `payouts.create` les lisent
 - Réf : P257.09
-- Statut : retenu · autonome
+- Statut : fait · TCK-3133
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/ServiceProviderBillController.php:150-170`, `takussan-api/app/Policies/ServiceProviderBillPolicy.php`, `takussan-api/app/Services/Lecture/ReversementsLisibles.php`
 - Constat :
@@ -3551,6 +3551,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture des deux règles, puis requêtes HTTP avec un rôle personnalisé.
 - Piste : trancher la règle, puis l'écrire dans un module `FacturesDInterventionLisibles` à deux faces, au test de parité. À défaut, corriger le commentaire.
 - Mesure (2026-12-23, 92f329147, mesureur) : relu `ServiceProviderBillController::visibleTo` (tout le personnel de l'agence, hors brouillon), le docblock de `ServiceProviderBillPolicy` et `ReversementsLisibles` ; test temporaire (retiré, base de test, charge 4 sur 8 cœurs), facture à valider → agent réduit à `properties.create` : liste 1 ligne, fiche 200, PDF 200, `validate` 403, reversement de la même agence 403 ; bailleur et agent parti : liste vide, fiche et PDF 404. Le constat tient, mais la règle est écrite, contrairement à ce qu'il dit : l'ADR-0099 (amendement du 2026-11-15, point 4) nomme lecteurs de la fiche « le prestataire de la facture, brouillon compris ; le personnel de l'agence, hors brouillon », le docblock de `downloadPdf` la répète, et l'ADR-0138 dit que la liste et la fiche partagent déjà une seule règle. C'est donc la phrase d'en-tête de la policy (« qui détient `payouts.create` les lit ») qui est fausse. Classement : A6, corriger ce seul commentaire : le personnel lit hors brouillon, `payouts.create` garde la validation, le rejet et le paiement ; aucun droit ne change, et restreindre la lecture serait une autre piste (V2).
+- Mesure (2026-12-23, 76a1da5c4, implementeur) : l'en-tête de la policy liait encore la lecture à `payouts.create` ; agent sans cette capacité : brouillon 404, facture envoyée lue en liste et en fiche, `validate`, `reject` et `pay` 403 → en-tête corrigé, aucun droit changé ; le cas est gardé par `ServiceProviderBillTest` (9 verts, vert avant comme après) ; ablation : lecture soumise à la capacité, rouge.
 
 ### Biens, demandes de contact, invitations et bailleurs écrivent leur règle de lecture deux fois, hors du test de parité
 - Réf : P257.10
