@@ -1,10 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { addDays, format, parseISO } from 'date-fns';
 import { useLocale, useTranslations } from 'next-intl';
 
-import { ErrorState } from '@/components/feedback';
+import { EchecDeLecture } from '@/components/feedback';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { localeDateFns } from '@/lib/format/dateFnsLocale';
+import { lectureManquante } from '@/lib/nature-de-l-erreur';
 import { decalerAnnees, decalerJour, jourDeLApi } from '@/lib/jour-de-l-api';
 import {
   useCalendarFeeds,
@@ -80,6 +81,9 @@ export function PropertyCalendarPanel({ propertyId }: PropertyCalendarPanelProps
         </header>
         {stays.isLoading || blocks.isLoading ? (
           <Skeleton className="mt-4 h-72 w-full max-w-sm" />
+        ) : [stays, blocks].some(lectureManquante) ? (
+          // P269.06 (TCK-3275) — une source qui manque montrerait libres des nuits prises : pas de grille.
+          <EchecDeLecture lectures={[stays, blocks]} className="mt-4" />
         ) : (
           <>
             <Calendar
@@ -119,7 +123,9 @@ export function PropertyCalendarPanel({ propertyId }: PropertyCalendarPanelProps
 
       <section className="rounded-xl bg-card p-4 sm:p-6" data-testid="calendar-blocks">
         <h2 className="font-display text-base font-semibold text-foreground">{t('blocksTitle')}</h2>
-        {rows.length === 0 ? (
+        {!blocks.data ? (
+          <EchecDeLecture lectures={[blocks]} className="mt-3" />
+        ) : rows.length === 0 ? (
           <p className="mt-2 text-sm text-muted-foreground">{t('blocksEmpty')}</p>
         ) : (
           <ul className="mt-3 divide-y divide-border text-sm">
@@ -130,7 +136,7 @@ export function PropertyCalendarPanel({ propertyId }: PropertyCalendarPanelProps
         )}
       </section>
 
-      <FeedsSection propertyId={propertyId} feeds={feeds.data?.data ?? []} errorOf={errorOf} />
+      <FeedsSection propertyId={propertyId} feeds={feeds.data?.data ?? []} echec={<EchecDeLecture lectures={[feeds]} className="mt-3" />} errorOf={errorOf} />
 
       <ExportLinkSection propertyId={propertyId} errorOf={errorOf} />
     </div>
@@ -258,10 +264,13 @@ function BlockRow({
 function FeedsSection({
   propertyId,
   feeds,
+  echec,
   errorOf,
 }: {
   readonly propertyId: number;
   readonly feeds: readonly PropertyCalendarFeed[];
+  /** L'échec de leur lecture, s'il y en a un. */
+  readonly echec: ReactNode;
   readonly errorOf: (e: unknown) => string;
 }) {
   const t = useTranslations('propertyDashboard.calendar');
@@ -286,6 +295,7 @@ function FeedsSection({
     <section className="rounded-xl bg-card p-4 sm:p-6" data-testid="calendar-feeds">
       <h2 className="font-display text-base font-semibold text-foreground">{t('feedsTitle')}</h2>
       <p className="mt-1 text-pretty text-sm text-muted-foreground">{t('feedsHint')}</p>
+      {echec}
       {feeds.length > 0 && (
         <ul className="mt-3 divide-y divide-border text-sm">
           {feeds.map((feed) => (
@@ -462,9 +472,7 @@ function ExportLinkSection({
       )}
       {url !== null && <p className="mt-2 text-pretty text-xs text-muted-foreground">{t('exportOnce')}</p>}
       {url === null && actif && <p className="mt-3 text-pretty text-sm text-foreground">{t('exportActive')}</p>}
-      {!lu && etat.isError && (
-        <ErrorState className="mt-3" message={errorOf(etat.error)} onRetry={() => void etat.refetch()} retryLabel={tActions('retry')} />
-      )}
+      <EchecDeLecture lectures={[etat]} className="mt-3" />
       {error && (
         <p role="alert" className="mt-2 text-sm text-destructive">
           {error}

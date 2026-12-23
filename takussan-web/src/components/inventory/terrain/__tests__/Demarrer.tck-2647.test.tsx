@@ -19,6 +19,10 @@ const { etat, create, routeur } = vi.hoisted(() => ({
     entreeSignee: null as { id: number } | null,
     entree: null as Inventory | null,
     requetesDuModele: [] as unknown[],
+    /** P269.08 — la lecture de l'entrée signée qui échoue ou qui dure. */
+    entreeEnEchec: null as 'liste' | 'détail' | null,
+    entreeEnCours: false,
+    relire: vi.fn(),
   },
   create: { mutateAsync: vi.fn(), isPending: false },
   routeur: { push: vi.fn(), replace: vi.fn(), back: vi.fn() },
@@ -26,11 +30,15 @@ const { etat, create, routeur } = vi.hoisted(() => ({
 
 const requete = <T,>(data: T | undefined) => ({ data, isLoading: false, isError: false, error: null, refetch: () => undefined });
 
+const echec = (nom: string) => ({ data: undefined, isLoading: false, isError: true, error: new Error('panne'), refetch: () => etat.relire(nom) });
+
 vi.mock('@/lib/queries/inventory', async (importOriginal) => ({
   parametresDuModele: (await importOriginal<typeof import('@/lib/queries/inventory')>()).parametresDuModele,
   useContexteDuBail: () => requete({ data: etat.bail }),
-  useEntreeSignee: (_id: number, enabled: boolean) => requete(enabled ? { data: etat.entreeSignee ? [etat.entreeSignee] : [] } : undefined),
-  useInventory: (id: number | null) => requete(id !== null && etat.entree ? { data: etat.entree } : undefined),
+  useEntreeSignee: (_id: number, enabled: boolean) =>
+    enabled && etat.entreeEnEchec === 'liste' ? echec('liste') : enabled && etat.entreeEnCours ? { ...requete(undefined), isLoading: true } : requete(enabled ? { data: etat.entreeSignee ? [etat.entreeSignee] : [] } : undefined),
+  useInventory: (id: number | null) =>
+    id !== null && etat.entreeEnEchec === 'détail' ? echec('détail') : requete(id !== null && etat.entree ? { data: etat.entree } : undefined),
   useInventoryTemplate: (q: unknown) => {
     etat.requetesDuModele.push(q);
     return requete(etat.modele ? { data: etat.modele } : undefined);
@@ -76,6 +84,9 @@ beforeEach(() => {
   etat.entreeSignee = null;
   etat.entree = null;
   etat.requetesDuModele = [];
+  etat.entreeEnEchec = null;
+  etat.entreeEnCours = false;
+  etat.relire.mockReset();
   create.mutateAsync.mockReset().mockResolvedValue({ data: { id: 501 } });
   routeur.push.mockReset();
 });
@@ -130,6 +141,33 @@ describe('TCK-2647 — Démarrer', () => {
     ]);
     expect(envoye.rooms[2].elements).toEqual([]);
     expect(routeur.push).toHaveBeenCalledWith('/app/inventories/501');
+  });
+
+  it.each(['liste', 'détail'] as const)('P269.08 (TCK-3279) — SORTIE, entrée signée non lue (%s) : aucune pièce du modèle, « Commencer » fermé, « Réessayer »', async (lecture) => {
+    const user = userEvent.setup();
+    etat.bail = bail('terminating');
+    etat.entreeSignee = { id: 19 };
+    etat.entreeEnEchec = lecture;
+    render(withIntl(<Demarrer leaseId={208} />));
+
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    for (const bouton of screen.getAllByRole('button', { name: /^Commencer/ })) expect(bouton).toBeDisabled();
+    await user.click(commencer());
+    expect(create.mutateAsync).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Réessayer' }));
+    expect(etat.relire.mock.calls).toEqual([[lecture]]);
+
+    // Une ENTRÉE ne dépend pas de cette lecture.
+    await user.click(screen.getByRole('radio', { name: 'Entrée' }));
+    expect(commencer()).toBeEnabled();
+  });
+
+  it('P269.08 — SORTIE, entrée signée en cours de lecture : « Commencer » attend', () => {
+    etat.bail = bail('terminating');
+    etat.entreeEnCours = true;
+    render(withIntl(<Demarrer leaseId={208} />));
+    expect(commencer()).toBeDisabled();
   });
 
   it('une SORTIE après une entrée signée reprend ses pièces, chaque élément à son état d’entrée, et la nomme', async () => {

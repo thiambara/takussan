@@ -236,3 +236,14 @@ describe('PropertyWizard — le choix du bailleur (TCK-997)', () => {
     expect(corps).not.toHaveProperty('owner_id');
   });
 });
+
+describe('P269.11 (TCK-3285) — bailleurs non lus', () => {
+  it('l’échec et « Réessayer », sans « Aucun bailleur actif »', async () => {
+    const refetch = vi.fn();
+    requete.useQuery.mockImplementation(() => ({ data: undefined, isLoading: false, isError: true, error: new Error('panne'), refetch }));
+    render(withIntl(<ChoixDuBailleur agencyId={7} valeur={null} onChange={vi.fn()} />));
+    expect(screen.queryByText(/^Aucun bailleur actif/)).toBeNull();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Réessayer' }));
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+});

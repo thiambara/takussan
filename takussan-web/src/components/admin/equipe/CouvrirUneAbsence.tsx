@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { X } from 'lucide-react';
 
 import { useGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-contexte';
-import { ErrorState } from '@/components/feedback';
+import { EchecDeLecture, ErrorState } from '@/components/feedback';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -347,6 +347,8 @@ function Formulaire({ id, agencyId, peutDeleguer, cible, onFermer, onEnCours }: 
             {t('remplacantHorsListe', { nom: remplacantHorsListe })}
           </p>
         ) : null}
+        {/* P269.11 (TCK-3285) — absences non lues : la liste reste offerte, sans dire « aucune absence prévue ». */}
+        {personnel.isError ? null : <EchecDeLecture lectures={[absences]} className="mb-2" />}
         {personnel.isError ? (
           <ErrorState
             message={messageErreur(personnel.error, t('personnelIllisible'))}
@@ -379,7 +381,9 @@ function Formulaire({ id, agencyId, peutDeleguer, cible, onFermer, onEnCours }: 
                   : t('absencePrevue', { debut: jourMois(prevue.starts_at), fin: jourMois(prevue.ends_at) })
                 : m.id === plusCharge?.id && candidats.length > 1
                   ? t('plusCharge')
-                  : t('aucuneAbsence');
+                  : absences.data
+                    ? t('aucuneAbsence')
+                    : null;
               return (
                 <label
                   key={m.id}
@@ -394,7 +398,7 @@ function Formulaire({ id, agencyId, peutDeleguer, cible, onFermer, onEnCours }: 
                   </Avatar>
                   <span className="min-w-0 flex-1 truncate text-sm leading-tight font-semibold">
                     {nomAffichable(m)}
-                    <span className="block truncate text-xs font-normal text-muted-foreground">{`${biens} · ${quand}`}</span>
+                    <span className="block truncate text-xs font-normal text-muted-foreground">{[biens, quand].filter(Boolean).join(' · ')}</span>
                   </span>
                 </label>
               );

@@ -6,6 +6,7 @@ import { Landmark, Smartphone } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { StatusBadge } from '@/components/console/StatusBadge';
+import { EchecDeLecture } from '@/components/feedback';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -50,7 +51,8 @@ export function PayoutMethodsSection() {
   const t = useTranslations('profile.payoutMethods');
   const tKind = useTranslations('payments.payoutMethodKinds');
   const messageErreur = useMessageErreurApi();
-  const { data, isLoading } = useMyPayoutMethods();
+  const lecture = useMyPayoutMethods();
+  const { data, isLoading } = lecture;
   const create = useCreateMyPayoutMethod();
   const setDefault = useSetDefaultPayoutMethod();
   const remove = useDeleteMyPayoutMethod();
@@ -68,6 +70,8 @@ export function PayoutMethodsSection() {
   const [ajoutOuvert, setAjoutOuvert] = useState(false);
   const idFormulaire = useId();
 
+  // P269.02 (TCK-3267) — sans liste lue, l'écran n'affirme rien et n'ouvre pas l'ajout.
+  const listeLue = data !== undefined;
   const methods = data?.data ?? [];
   // TCK-2909 — « reversements du 5 de chaque mois » sous le moyen par défaut, quand le mandat du profil
   // bailleur actif porte un jour de versement ; rien sinon (maquette `app-profil-pieces`, l. 701).
@@ -90,8 +94,8 @@ export function PayoutMethodsSection() {
         create.mutateAsync({
           kind,
           account_identifier: identifier.trim(),
+          // Pas d'`is_default` : l'API le donne à la première destination, et à elle seule.
           account_holder_name: holder.trim() || null,
-          is_default: methods.length === 0,
         }),
       t('saveFailed'),
     );
@@ -117,7 +121,7 @@ export function PayoutMethodsSection() {
   const optionsKind = KINDS.map((value) => ({ value, label: tKind(value) }));
   // TCK-2635 — le formulaire se déplie sous « Ajouter un moyen de versement » (maquette `a-6`) ;
   // sans aucune destination, il est ouvert d'emblée : c'est le seul geste de la section.
-  const formulaireVisible = ajoutOuvert || (!isLoading && methods.length === 0);
+  const formulaireVisible = listeLue && (ajoutOuvert || methods.length === 0);
 
   return (
     <section aria-labelledby="payout-methods-title" className="space-y-4">
@@ -127,7 +131,9 @@ export function PayoutMethodsSection() {
 
       {isLoading ? <Skeleton className="h-16 rounded-xl" /> : null}
 
-      {!isLoading && methods.length === 0 ? <p className="text-sm text-muted-foreground">{t('empty')}</p> : null}
+      <EchecDeLecture lectures={[lecture]} />
+
+      {listeLue && methods.length === 0 ? <p className="text-sm text-muted-foreground">{t('empty')}</p> : null}
 
       <input
         ref={choixDuRib}
@@ -235,7 +241,7 @@ export function PayoutMethodsSection() {
 
       <p className="text-ui text-muted-foreground">{t('subtitle')}</p>
 
-      {formulaireVisible ? null : (
+      {formulaireVisible || !listeLue ? null : (
         <Button type="button" variant="outline" size="sm" aria-expanded={false} aria-controls={idFormulaire} onClick={() => setAjoutOuvert(true)}>
           {t('ajouter')}
         </Button>

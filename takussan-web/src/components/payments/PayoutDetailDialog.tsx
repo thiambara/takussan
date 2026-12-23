@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { Download } from 'lucide-react';
 
 import { StatusBadge } from '@/components/console';
+import { EchecDeLecture } from '@/components/feedback';
 import {
   Dialog,
   DialogContent,
@@ -112,6 +113,10 @@ export function PayoutDetailDialog({ payoutId, onClose, sansIdentifiants = false
   const destinations = (beneficiaryMethods.data?.data ?? []).filter(
     (m) => m.verified && allowedKinds?.includes(m.kind) && (!approved || m.id === payout?.payout_method_id),
   );
+  // P269.03 (TCK-3269) — tant que les destinations ne sont pas lues, l'écran n'en affirme rien et n'approuve pas :
+  // l'approbation fige la destination, absente comprise.
+  const destinationsLues = beneficiaryMethods.data !== undefined;
+  const approbationEnAttente = approvesDestination && !destinationsLues;
   const plannedDestination = payout?.approved_destination_masked ?? payout?.payout_method_masked ?? null;
   const approvableDestinations = (beneficiaryMethods.data?.data ?? []).filter((m) => m.verified);
   // '' : garder la destination prévue (ou n'en fixer aucune). Sans destination prévue, la destination
@@ -298,12 +303,13 @@ export function PayoutDetailDialog({ payoutId, onClose, sansIdentifiants = false
                     </Select>
                   </div>
                 ) : null}
-                {payout.payout_method_masked || approveDestinationValue !== '' ? null : (
+                {approvesDestination ? <EchecDeLecture lectures={[beneficiaryMethods]} /> : null}
+                {approbationEnAttente || payout.payout_method_masked || approveDestinationValue !== '' ? null : (
                   <p className="text-sm text-muted-foreground">{t('approveWithoutDestination')}</p>
                 )}
                 <Button
                   type="button"
-                  disabled={approbationRetenue || approve.isPending}
+                  disabled={approbationRetenue || approbationEnAttente || approve.isPending}
                   onClick={() =>
                     void handleAction(() =>
                       approve.mutateAsync(
@@ -371,7 +377,10 @@ export function PayoutDetailDialog({ payoutId, onClose, sansIdentifiants = false
                               ))}
                             </SelectContent>
                           </Select>
-                        ) : beneficiaryMethods.isLoading ? null : (
+                        ) : !destinationsLues ? (
+                          // Déjà dite plus haut quand les deux gestes sont offerts ensemble.
+                          approvesDestination ? null : <EchecDeLecture lectures={[beneficiaryMethods]} />
+                        ) : (
                           <p className="text-sm text-muted-foreground">
                             {approved ? t('approvedDestinationOnly') : t('noVerifiedDestination')}
                           </p>

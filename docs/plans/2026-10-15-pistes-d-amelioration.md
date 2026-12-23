@@ -352,7 +352,7 @@ voie d'écriture (angle 13, puis 47).
 | 273 | Écriture accordée à qui la lecture est refusée : dans chaque policy de `takussan-api/app/Policies`, gestes (`update`, `delete`, et abilities propres) dont une branche est plus large que `view`, dont celles qui passent `properties.user_id` à `landlordWrites` (`MaintenanceRequestPolicy.php:199,391`, `PropertyVisitPolicy.php:54`), hors parent en corbeille de l'angle 267 : agent parti, compte d'une autre agence — né de P260.01 | fait |
 | 274 | Console IA du super-admin (`AiRoleController`, `AiUsageController`, `AiDashboardController`, évaluations et catalogue de modèles sous `takussan-api/app/Services/Ai`, `takussan-web/src/components/admin/super/ai`) : chaîne de modèles acceptée mais que le job n'a pas le temps de jouer, modèle sans tarif compté à zéro face au plafond, réglage affiché différent de ce que la passerelle joue, évaluation lancée deux fois — né de P261.09 | fait |
 | 275 | Ce qu'un membre suspendu ou retiré de l'agence a émis et qui vit après lui (`TeamMemberSuspensionService`, `AgencyMemberRemovalService` face aux invitations d'équipe par `invited_by`, aux liens de partage par `created_by_id`, aux demandes de renouvellement d'invitation et aux délégations programmées), hors du compte bloqué de l'angle 263 et de l'objet supprimé de l'angle 271 : accès encore donné en son nom, rappel encore envoyé, geste que plus personne ne peut reprendre — né de P263.04 | fait |
-| 276 | Gardes tenues par une liste de chemins écrite à la main, face aux routes ajoutées depuis (`EnforceImpersonationReadOnly::REFUSED_READS`, `EnsureAgencyWritable::WHITELIST`, `ProtectedActions`, listes d'exemption des tests d'architecture sous `takussan-api/tests`), hors des trois routes de l'angle 264 : préfixe qui ne couvre plus une route de la même famille, paramètre déclaré « non rempli » qui cache une route au balayage, exemption devenue trop large — né de P264.01 et P264.02 | à faire |
+| 276 | Gardes tenues par une liste de chemins écrite à la main, face aux routes ajoutées depuis (`EnforceImpersonationReadOnly::REFUSED_READS`, `EnsureAgencyWritable::WHITELIST`, `ProtectedActions`, listes d'exemption des tests d'architecture sous `takussan-api/tests`), hors des trois routes de l'angle 264 : préfixe qui ne couvre plus une route de la même famille, paramètre déclaré « non rempli » qui cache une route au balayage, exemption devenue trop large — né de P264.01 et P264.02 | fait |
 | 277 | Requêtes venues d'un autre site vers les route handlers de Next (`takussan-web/src/app/api`, cookie `auth_token` et son `SameSite`) : `GET` qui efface ou écrit (`auth/session-expired`, relais d'export et de la console), `POST` sans contrôle d'origine, navigation de premier niveau sous la session de la personne — né de P264.06 | à faire |
 | 278 | Phrases du front qui promettent ce que devient un numéro de téléphone (`unverifiedWarning` et ses pareilles dans `takussan-web/src/messages/fr.json`, hors de la page de réclamation du radar, politique de confidentialité, messages et relances sous `takussan-api/resources`) face à ce que rendent `PropertyContactNumbers`, `GET /api/public/properties/{slug}/contact` et les profils publics : numéro servi alors qu'on le dit caché, numéro non vérifié affiché, promesse contraire d'un écran à l'autre — né de P265.01 | à faire |
 | 279 | Gestes hors du radar qui annoncent un bien « publié » ou « en ligne » alors que `PropertyObserver` l'a mis en file de modération ou refusé (`publish`, `PATCH`, actions en lot, réactivation, approbation, partage après publication, sous `takussan-api/app/Http/Controllers/Api/PropertyController.php` et `takussan-web/src/components/properties`), pour une agence `moderation_required` ou jamais vérifiée : succès affiché à tort, lien partagé qui rend 404, lot à moitié refusé sans le dire — né de P265.03 et P265.05 | à faire |
@@ -370,6 +370,8 @@ voie d'écriture (angle 13, puis 47).
 | 291 | Rôles personnalisés aux capacités dépareillées (agir sans lire, lire sans agir : `payouts.*`, `crm.*`, `roles.*`, `payments.*`, `reports.*` de `Capability`) face à l'éditeur de rôles (`takussan-web/src/components/admin/roles`) et aux écrans qui les lisent par `useCan` : onglet ouvert sur une liste vide, avis reçu sans accès à l'objet, capacité accordée qu'aucun écran ne permet d'exercer, éditeur qui ne prévient pas — né de P273.02 et P273.06 | à faire |
 | 292 | Réglages gardés en base qui nomment une entrée de configuration ou de code qu'un déploiement a retirée ou renommée (paramètres plateforme, réglages d'agence, intégrations et canaux, consignes de collecte et cibles du Radar, tâches du planificateur, face à `takussan-api/config` et aux enums), hors du modèle IA sans tarif de P274.06 et des règles de modification de l'angle 209 : valeur morte encore lue, repli silencieux, écran qui affiche un réglage sans effet — né de P274.06 | à faire |
 | 293 | Contrôles à deux personnes (`SegregationOfDuties`, `PayoutService`, `PayoutMethodService`, `PlatformPayoutService`, factures de prestataire) quand le premier des deux est suspendu, retiré, effacé, change de rôle, ou agit par une délégation, hors du seuil de P275.05 : second geste accepté sur une demande que plus personne ne porte, geste que plus aucun second ne peut faire, même personne sous deux comptes ou deux profils — né de P275.05 | à faire |
+| 294 | Ce qui continue pendant une fenêtre de maintenance alors que les écritures sont refusées (tâches de `takussan-api/routes/console.php`, files de jobs, relances et pénalités, échéance des codes et des liens, écrans de `takussan-web` qui reçoivent un 503 `maintenance.in_progress` en pleine saisie), hors des webhooks de P276.05 et du second facteur de P276.01 : pénalité ou expiration courue pendant que la personne ne pouvait pas agir, courriel qui invite à un geste refusé, saisie perdue — né de P276.05 | à faire |
+| 295 | Agence suspendue vue par ceux qu'elle sert : locataires, bailleurs et candidats d'une agence `suspended` (relances, pénalités, expirations et rappels automatiques sous `takussan-api/app/Jobs` et `takussan-api/app/Console/Commands`, invitations, liens d'action et de paiement, demandes sans réponse), hors des gestes personnels du personnel de P276.02 : message qui renvoie vers une agence qui ne peut plus répondre, délai qui court contre un tiers, tâche automatique qui écrit encore — né de P276.02 | à faire |
 
 
 ---
@@ -5231,7 +5233,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### « Nouveau bail » depuis la fiche d'un bien boucle sans fin quand la lecture des biens échoue
 - Réf : P269.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3265
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/leases/CreateLeaseForm.tsx:212-219,342`, `takussan-web/src/components/property-dashboard/fiche/BarreDuBien.tsx:109`
 - Constat :
@@ -5246,10 +5248,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis test temporaire hors de `act()`, qui bride la boucle.
 - Piste : ne plus démonter le formulaire sur la relecture (garder le premier verdict, ou passer les biens lus au formulaire), et dire l'échec avec « Réessayer ». Garde : un test qui compte les `GET /api/properties` en échec et en refuse plus de deux.
 - Mesure (2026-12-23, 693b42b58, mesureur) : relu `CreateLeaseForm.tsx` (le parent et le formulaire lisent tous deux `useLeasePropertyOptions()`) et les trois liens cités ; test Vitest temporaire (retiré, API simulée, charge 6 à 12 sur 8 cœurs), hors de `act()`, vrai `createQueryClient()`, `propertyId` donné, réponse en 50 ms → en 403, 50 `GET /api/properties`, 49 du brouillon et 49 `GET /api/customers` en 7,6 s ; en 500, 9, 4 et 4 en 5,5 s ; squelette seul à chaque relevé, aucune alerte. Témoins : en 500 sans `propertyId`, 2 lectures des biens et le formulaire ; en 200 avec `propertyId`, 1 lecture et le formulaire. Le constat tient en entier. Classement : A1, `docs/design-guidelines.md` prescrit `ErrorState` pour une erreur, le même fichier le fait déjà pour la réservation (`ErreurDeLecture`), et les textes communs existent : aucun choix de produit.
+- Mesure (2026-12-23, c6eec3293, implementeur) : reproduit par ablation : sur le composant d'avant, 3 tests neufs rouges sur 3 (squelette seul, boucle) → l'échec se dit, au plus 2 lectures en 403 et en 500, « Réessayer » monte le formulaire ; 3 verts et 24 voisins.
 
 ### Quand la lecture de ses moyens de versement échoue, le titulaire qui en ajoute un remplace sans le savoir son moyen par défaut
 - Réf : P269.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3267
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/profile/PayoutMethodsSection.tsx:55,71,88-97,120,130`, `takussan-api/app/Services/Payout/PayoutMethodService.php:33-44,172-179`, `takussan-api/app/Services/Model/PayoutService.php:792-800`
 - Constat :
@@ -5260,10 +5263,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : test temporaire pour l'écran et le corps envoyé, lecture pour l'API. La chaîne complète n'a pas été jouée.
 - Piste : dire l'erreur avec « Réessayer » et ne pas ouvrir l'ajout sans liste lue ; ne plus envoyer `is_default` à l'ajout, l'API sachant déjà le décider. Garde : lecture en 500, aucun « Aucune destination » et aucun `is_default: true` envoyé.
 - Mesure (2026-12-23, 693b42b58, mesureur) : relu `PayoutMethodsSection.tsx`, `PayoutMethodService::create()` et `PayoutService` ; test Vitest temporaire (retiré, API simulée, charge 6 à 12 sur 8 cœurs), liste en 500 → « Aucune destination enregistrée. », formulaire ouvert, aucune alerte, et l'ajout envoie `is_default: true`. Chaîne de l'API, non jouée jusqu'ici, jouée par un test temporaire (retiré, base de test), titulaire avec une destination par défaut vérifiée : ajout avec `is_default: true` → l'ancienne perd le défaut, la neuve le prend sans être vérifiée, et le reversement créé ensuite a `payout_method_id` nul ; même ajout sans ce champ → l'ancienne garde le défaut et le reversement la prend. Une nuance : le titulaire est avisé de l'ajout (`PayoutMethodAdded`), pas du défaut perdu. Le constat tient. Classement : A1, le défaut revient à la première destination seulement (`PayoutMethodService::create()`, test de l'écran) et le guide de design prescrit `ErrorState` ; le correctif se borne à l'écran (dire l'erreur, ne pas ouvrir l'ajout sans liste lue), sans toucher ni à l'API ni à un montant.
+- Mesure (2026-12-23, c6eec3293, implementeur) : reproduit par ablation : sur l'écran d'avant, 4 tests rouges (« Aucune destination », ajout ouvert en panne et pendant le chargement, `is_default` envoyé) → erreur avec « Réessayer », ajout fermé sans liste lue, `is_default` jamais envoyé ; verts, avec les fichiers voisins (RIB, jour de versement).
 
 ### L'approbateur d'un reversement lit « Aucune destination n'est prévue » quand la lecture des destinations a échoué, et peut approuver ainsi
 - Réf : P269.03
-- Statut : validé — tant que les destinations de versement ne sont pas lues (chargement ou échec), « Approuver » est fermé ; sur un échec, l'écran le dit et offre « Réessayer », sans écrire « Aucune destination n'est prévue » ; de même au paiement, pour « aucune destination vérifiée » ; une liste lue et vide garde le texte et l'approbation d'aujourd'hui (espèces, chèque) ; tests : lecture en 500 ou en cours → aucun `POST`, lecture vide → approbation permise
+- Statut : fait · TCK-3269
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/payments/PayoutDetailDialog.tsx:114-134,284-330,360-386`, `takussan-api/app/Services/Model/PayoutService.php:210-253`
 - Constat :
@@ -5275,10 +5279,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : si la lecture échoue, dire l'erreur avec « Réessayer » et tenir « Approuver » fermé jusqu'à une liste lue. Garde : lecture en 500, aucun `POST` d'approbation possible.
 - Mesure (2026-12-23, 693b42b58, mesureur) : relu `PayoutDetailDialog.tsx`, `PayoutService::approve()` et l'ADR-0039 § 4 ; test Vitest temporaire (retiré, API simulée, charge 6 à 12 sur 8 cœurs), `GET /api/payout-methods` en 500 → « Aucune destination n'est prévue : une fois approuvé, ce reversement ne se paiera qu'en espèces ou par chèque. », « Approuver » actif, `POST /api/payouts/7/approve` sans corps ; témoin en 200 : destination vérifiée présélectionnée, corps `payout_method_id: 8`. Le cas du paiement, lu seulement jusqu'ici, est joué : en 500, « Ce bénéficiaire n'a aucune destination vérifiée pour ce moyen : vérifiez-la avant de payer. » Le même texte d'approbation et le même bouton actif valent pendant le chargement (lu : `isLoading` n'est pas regardé à l'approbation). Le constat tient en entier. Classement : V1, l'approbation fige la destination d'un reversement, et fermer ce geste pendant une panne, alors qu'un reversement en espèces s'approuve sans destination, est à accorder.
 - Mesure (2026-12-23, 896ebae43, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), décision 64 de la liste ; statut précédent : « retenu · à valider — V1 : fermer « Approuver » d'un reversement tant que les destinations ne sont pas lues ».
+- Mesure (2026-12-23, c6eec3293, implementeur) : reproduit par ablation : sur le dialogue d'avant, 3 tests neufs rouges (« Approuver » actif en 500 et pendant la lecture, « aucune destination vérifiée » au paiement) → approbation fermée jusqu'à la lecture, échec dit avec « Réessayer » ; liste vide et caution du locataire inchangées ; verts.
 
 ### « Ma journée » de l'agent annonce « Rien de prévu aujourd'hui » quand ses lectures ont échoué
 - Réf : P269.04
-- Statut : retenu · autonome
+- Statut : fait · TCK-3271
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/journee/MaJournee.tsx:82-89,115-123,134,148-158,199,239`
 - Constat :
@@ -5290,10 +5295,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : tests temporaires.
 - Piste : `libre` exige que les quatre lectures aient réussi ; « À régler » et la bande de la semaine disent leur échec. Garde : API en 500, ni « Rien de prévu » ni « Journée libre ».
 - Mesure (2026-12-23, 693b42b58, mesureur) : relu `MaJournee.tsx` (`libre` ne regarde que `isPending` et des comptes à zéro) ; test Vitest temporaire (retiré, API simulée, charge 6 à 12 sur 8 cœurs) → tout en 500 : « Rien de prévu aujourd'hui. », « Ni visite, ni tâche, rien à régler », « Toute la journée est libre », « Journée libre », et « Libre » sur les sept jours, aucune alerte ; seules les demandes en 500 : le même écran, identique au témoin où tout répond vide. Le constat tient en entier. Classement : A1, l'écran a déjà son bloc d'erreur et ses textes (`journee.erreur`, `journee.reessayer`), que `libre` masque à tort ; un jour de la semaine non lu n'affiche rien au lieu de « Libre », sans texte neuf.
+- Mesure (2026-12-23, c6eec3293, implementeur) : reproduit par ablation : sur l'écran d'avant, 4 tests neufs rouges sur 4 (tout en 500, demandes seules, comptes rendus seuls, agenda seul) → l'échec se dit, aucun texte « libre » sans lecture ; 4 verts et 27 voisins.
 
 ### Quand les commissions ne se lisent pas, l'écran affirme « 0 F, rien n'est dû » à l'admin et « On vous doit 0 » à l'agent
 - Réf : P269.05
-- Statut : retenu · autonome
+- Statut : fait · TCK-3273
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/commissions/VueAdmin.tsx:145-170,274,326,402,541-542`, `takussan-web/src/components/commissions/VueAgent.tsx:49-56,215-231,259,349`, `takussan-web/src/components/commissions/Payer.tsx:105,147-155`
 - Constat :
@@ -5305,10 +5311,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : tests temporaires.
 - Piste : reprendre la forme de TCK-3138 (`PointDuMois`) : chaque bloc dit son erreur avec « Réessayer », et aucun montant ne s'affiche sans réponse. Garde : le même test, en 500, qui refuse « rien n'est dû » et « 0 CFA ».
 - Mesure (2026-12-23, 693b42b58, mesureur) : relu `VueAdmin.tsx`, `VueAgent.tsx` et `Payer.tsx` ; test Vitest temporaire (retiré, API simulée, charge 6 à 12 sur 8 cœurs), `/api/commissions*` en 500 → admin, bureau et téléphone : « 0 F », « rien n'est dû · payé en décembre : 0 F », « Aucune commission » ; agent, bureau et téléphone : « On vous doit 0 CFA », « Aucun bail », « Payé cette année 0 F », et « Aucun paiement reçu en 2026. » au bureau seulement ; « Solder » : « 0 commission due », « Aucune commission due. » Aucune alerte ni « Réessayer » dans les cinq rendus. Le constat tient, à cette précision près. Classement : A1, même défaut et même règle que P258.05 (TCK-3138 : chaque bloc dit son erreur, aucun montant sans réponse), textes communs existants ; rien n'est calculé ni écrit autrement, V1 n'est pas touché.
+- Mesure (2026-12-23, c6eec3293, implementeur) : reproduit par ablation : sur les écrans d'avant, 10 tests neufs rouges sur 10 (admin, agent et « Solder », bureau et téléphone) → chaque bloc dit son échec avec « Réessayer », aucun montant sans réponse ; 10 verts et 29 voisins.
 
 ### Une lecture en échec montre comme libres des nuits prises : calendrier du bien, décision d'une réservation, occupation
 - Réf : P269.06
-- Statut : retenu · autonome
+- Statut : fait · TCK-3275
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/property-dashboard/PropertyCalendarPanel.tsx:55-64,77-95,118-120`, `takussan-web/src/components/bookings/detail/nuits-du-bien.tsx:101-116,120`, `takussan-web/src/components/agenda/OccupationDesBiens.tsx:127-147,199,240`
 - Constat :
@@ -5319,10 +5326,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : tests temporaires.
 - Piste : ne dessiner la grille que si toutes ses sources sont lues, sinon l'erreur avec « Réessayer ». Garde : une source en 500 à la fois, aucune nuit dite libre.
 - Mesure (2026-12-23, 693b42b58, mesureur) : relu les trois composants ; test Vitest temporaire (retiré, API simulée, charge 6 à 12 sur 8 cœurs), une source en 500 à la fois → calendrier du bien : séjours seuls, blocages seuls ou tout en panne, la même grille sans aucune nuit prise et « Aucune date bloquée sur les douze prochains mois. », sans alerte ; fiche d'une réservation : blocages en panne, « 29 nuits libres ce mois-ci. », séjours en panne, « Les nuits du bien n'ont pas pu être lues. », sans « Réessayer » ; occupation, biens en 500 : « Aucun séjour en cours · aucun bien libre ce soir », « Aucun bien en location à montrer. » Une précision : dans la page de l'agenda, l'échec des évènements est déjà dit (`CalendarPage.tsx:294`) ; seul celui des biens se tait. La relecture des nuits par le serveur à la confirmation est lue (`conflitALaConfirmation`). Le constat tient. Classement : A1, le guide de design prescrit `ErrorState`, et la carte des nuits applique déjà la règle à l'une de ses deux sources ; textes existants.
+- Mesure (2026-12-23, c6eec3293, implementeur) : reproduit par ablation : sur les écrans d'avant, 8 tests neufs rouges sur 8 (une source en échec à la fois, sur les trois écrans) → plus de grille sans toutes ses sources, échec dit et relancé source par source ; verts, avec les voisins.
 
 ### Si l'état du lien d'agenda ne se lit pas, l'écran propose « Créer mon lien », et ce geste coupe le lien déjà installé sur le téléphone
 - Réf : P269.07
-- Statut : retenu · autonome
+- Statut : fait · TCK-3277
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/crm/CalendarSubscription.tsx:54-58,78,146-150`, `takussan-api/app/Services/Calendar/CalendarFeedService.php:36-64`
 - Constat :
@@ -5333,10 +5341,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : test temporaire pour l'écran, lecture pour l'API.
 - Piste : sur échec, « Réessayer » et aucun bouton de création. Garde : lecture en 500, aucun `POST` possible.
 - Mesure (2026-12-23, 693b42b58, mesureur) : relu `CalendarSubscription.tsx` et `CalendarFeedService::issue()` ; test Vitest temporaire (retiré, API simulée, charge 6 à 12 sur 8 cœurs), état du lien en 500 → « Créer mon lien » seul et actif, aucune alerte, et le clic envoie `POST /api/me/calendar-feed`. Le point « à vérifier » l'est : test temporaire de l'API (retiré, base de test), l'ancien lien rend 200, puis 404 dès qu'un second est créé ; un agenda abonné ne se met donc plus à jour. Le constat tient en entier. Classement : A1, l'écran promet ailleurs d'avertir que « Générer un nouveau lien éteint l'ancien », et le guide de design prescrit `ErrorState` ; le correctif retire un bouton proposé à tort et reprend les textes communs.
+- Mesure (2026-12-23, c6eec3293, implementeur) : reproduit par ablation : sur l'écran d'avant, le test neuf rougit (« Créer mon lien » offert, aucune alerte) → échec et « Réessayer » seuls ; vert, avec les 10 voisins.
 
 ### État des lieux de sortie : si l'entrée signée ne se lit pas, l'écran repart du modèle de logement sans le dire
 - Réf : P269.08
-- Statut : retenu · autonome
+- Statut : fait · TCK-3279
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/inventory/terrain/Demarrer.tsx:64-88,150-180`, `takussan-api/app/Services/Model/InventoryService.php:44-71`, `takussan-api/app/Services/Inventory/InventoryExitPrefill.php:41-60`
 - Constat :
@@ -5347,10 +5356,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : test temporaire pour l'écran, lecture pour l'API.
 - Piste : en sortie, une entrée illisible bloque « Commencer » et dit l'erreur avec « Réessayer ». Garde : lecture en 500, aucun `POST /api/inventories`.
 - Mesure (2026-12-23, 693b42b58, mesureur) : relu `Demarrer.tsx`, `InventoryService` et `InventoryExitPrefill` ; test Vitest temporaire (retiré, API simulée, charge 6 à 12 sur 8 cœurs), bail résilié → liste des entrées en 500, ou détail de l'entrée en 500 : les pièces du modèle, aucune alerte, et « Commencer » envoie un `move_out` sans `from_inventory_id`, états nuls, `general_condition: good`. Côté API, test temporaire (retiré, base de test) : entrée signée Séjour et Cuisine, sortie envoyée avec Séjour et Chambre 1 → 201, l'entrée est rattachée et « Murs » du Séjour reçoit son `entry_state`, mais la Cuisine et son évier endommagé manquent à la sortie. Le constat tient en entier, et vaut aussi pour l'échec du seul détail. Classement : A1, TCK-2647 (AC6) veut qu'une sortie dont l'entrée est signée montre chaque état d'entrée, et l'écran dit déjà l'échec du modèle ; ni retenue ni caution n'est calculée ici.
+- Mesure (2026-12-23, c6eec3293, implementeur) : reproduit par ablation : sur l'écran d'avant, 3 tests neufs rouges sur 3 (liste en échec, détail en échec, lecture en cours) → « Commencer » fermé, échec dit avec « Réessayer » ; verts, avec les voisins.
 
 ### Bail : « Aucune échéance en attente », « Échéancier (0) », état des lieux « Pas encore établi » et garants tus quand la lecture a échoué
 - Réf : P269.09
-- Statut : retenu · autonome
+- Statut : fait · TCK-3281
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/leases/LeasePaymentDialog.tsx:46-58,103-104`, `takussan-web/src/components/leases/LeaseDetail.tsx:135,247,264,882-914`, `takussan-web/src/components/leases/LeaseRenewalDialog.tsx:94,318-321`
 - Constat :
@@ -5361,10 +5371,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : tests temporaires.
 - Piste : lire l'erreur dans les trois composants ; au renouvellement, avertir aussi quand le nombre de garants n'est pas connu. Garde : les mêmes rendus, en 500.
 - Mesure (2026-12-23, 5f9473f56, mesureur) : relu les trois composants ; test Vitest temporaire (retiré, API simulée au niveau de `fetch`, charge 2 à 5 sur 8 cœurs) → « Enregistrer un paiement », échéances en 500 : « Aucune échéance en attente sur ce bail. », « Enregistrer » fermé, aucune alerte ; fiche du bail, tout sauf le bail en 500 : « Échéancier (0) » et « État des lieux d’entrée · Pas encore établi » au dossier, « Parties » sans garant avec « Ajouter un garant », et une seule alerte, celle de la carte « Échéancier » ; renouvellement, garants en 500 : récapitulatif sans avertissement, « Confirmer le renouvellement » offert, alors que le témoin (un garant lu) dit « Le garant du bail actuel n’est pas reporté sur le nouveau bail ». Le constat tient en entier. Classement : A1, TCK-2316 veut que l'écran dise les garants non reportés et le guide de design prescrit `ErrorState` pour une erreur ; le correctif dit l'échec avec « Réessayer » par des textes existants (`lease.schedule.error`, `common.status.error`), sans compte ni « Pas encore établi » tant que rien n'est lu, et ne change ni l'encaissement ni ce que le renouvellement envoie.
+- Mesure (2026-12-23, c6eec3293, implementeur) : reproduit par ablation : sur les trois composants d'avant, 6 tests neufs rouges sur 6 (« Aucune échéance », « Échéancier (0) », « Pas encore établi », « Ajouter un garant », renouvellement muet) → l'échec dit avec « Réessayer » ; 96 tests verts avec les voisins.
 
 ### Listes qui affirment « Aucun… » pendant une panne : reversements, relances, abonnement, engagements, exports
 - Réf : P269.10
-- Statut : retenu · autonome
+- Statut : fait · TCK-3283
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/billing/AgencyPayoutsClient.tsx:13-26`, `takussan-web/src/components/billing/AdminAgencySubscriptionPanel.tsx:66-108`, `takussan-web/src/components/admin/finances/impayes/DossierDImpaye.tsx:48-55,140-143`, `takussan-web/src/components/messages/engagements/EngagementsDeLaMessagerie.tsx:83-111`, `takussan-web/src/components/bookings/detail/candidature-et-bail.tsx:182-197`, `takussan-web/src/components/privacy/DataExportsPanel.tsx:67-124`, `takussan-web/src/components/owners/fiche/FicheDuBailleur.tsx:922-937`, `takussan-web/src/components/payments/bailleur/RevenusDuBailleur.tsx:597-613`, `takussan-web/src/components/messages/salle/DossierDuFil.tsx:164-193`
 - Constat :
@@ -5379,10 +5390,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : tests temporaires pour les six premiers.
 - Piste : `QueryBoundary` ou `ErrorState`, que `docs/design-guidelines.md` prescrit pour une erreur. Garde : un test paramétré qui rend chacun de ces composants en 500.
 - Mesure (2026-12-23, 5f9473f56, mesureur) : relu les neuf composants ; test Vitest temporaire (retiré, API simulée au niveau de `fetch`, charge 2 à 5 sur 8 cœurs), tout en 500 → les six textes cités, sans alerte ni « Réessayer » ; dossier d'un impayé : « Aucune relance », pas de caution, la seule échéance ouverte. Les trois cas « lu seulement » sont joués et tiennent : fiche du bailleur « Aucun reversement pour l’instant. », revenus du bailleur « Aucun versement pour l'instant. », dossier du fil « Aucun document pour l’instant. ». Deux précisions : la dernière relance reste dite par la table des impayés et portée par la ligne (`row.last_reminder`, lu), le risque de relancer deux fois est donc moindre qu'écrit ; et l'abonnement en 500 offre encore « Changer de plan… » au `super_admin`, alors que l'API rend 200 et `data: null` à une agence sans abonnement (lu, `show()`), donc l'échec se distingue de l'absence. Le constat tient. Classement : A1, le guide de design prescrit `ErrorState` pour une erreur et réserve `EmptyState` au vide ; textes existants, aucun montant calculé ni écrit autrement.
+- Mesure (2026-12-23, c6eec3293, implementeur) : reproduit par ablation : sur les neuf composants d'avant, 12 tests neufs rouges sur 12 (état vide montré, aucun « Réessayer ») → l'échec dit et relançable, « Changer de plan… » retiré sur un abonnement non lu ; 128 tests verts avec les voisins.
 
 ### Sélecteurs et choix qui prennent une panne pour une absence : bien, locataire, bailleur, bénéficiaire, prestataire, remplaçant
 - Réf : P269.11
-- Statut : retenu · autonome
+- Statut : fait · TCK-3285
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/leases/CreateLeaseForm.tsx:199-209,506-507,917,988`, `takussan-web/src/components/property-form/ChoixDuBailleur.tsx:95,130-133`, `takussan-web/src/components/admin/roles/CreateDelegationDialog.tsx:114,213`, `takussan-web/src/components/maintenance/fiche/FicheDIntervention.tsx:386-394`, `takussan-web/src/components/admin/equipe/CouvrirUneAbsence.tsx:209-220`, `takussan-web/src/components/admin/super/kyc/FileKyc.tsx:81-93,231-233`
 - Constat :
@@ -5398,10 +5410,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : tests temporaires, puis lecture.
 - Piste : dans ces champs, une ligne d'erreur avec « Réessayer » à la place du texte vide, une fois pour toutes dans un composant commun. Garde : ces composants rendus en 500.
 - Mesure (2026-12-23, 5f9473f56, mesureur) : relu les six composants ; test Vitest temporaire (retiré, API simulée au niveau de `fetch`, charge 2 à 5 sur 8 cœurs), lectures en 500 → les quatre cas mesurés tiennent, sans alerte (bail neuf ouvert au personnel : même phrase sur les biens, mais aucun texte sur les locataires, seulement « Nouveau locataire »). Les trois cas « lu seulement » sont joués et tiennent : « Cheikh Gueye n’est pas dans le carnet actif : aucun numéro à relancer. » ; absences en 500, un membre déjà absent est annoncé « aucune absence prévue » et passe en tête, quand le témoin dit « absence en cours jusqu’au… » et le range après ; dossier KYC hors de la page, « Ce dossier est introuvable. » en 500 comme en 404. Une limite : écarter un `?customer=` que l'API refuse (403, 404) est voulu (TCK-2643, lu dans le code) ; seule la panne est un défaut. Le constat tient. Classement : A1, le guide de design prescrit `ErrorState` pour une erreur et `CreateLeaseForm` l'applique déjà à la réservation (`ErreurDeLecture`) ; textes existants, aucun droit ni choix par défaut changé.
+- Mesure (2026-12-23, c6eec3293, implementeur) : reproduit par ablation : sur les six composants d'avant, 8 tests neufs rouges sur 8 (texte vide montré, `?customer=` abandonné, dossier KYC « introuvable » en 500) → l'échec dit et relançable, 403 et 404 de `?customer=` inchangés ; 159 tests verts avec les voisins.
 
 ### Rien ne garde contre une lecture dont l'échec n'est pas lu : 383 appels sur 736
 - Réf : P269.12
-- Statut : retenu · autonome
+- Statut : fait · TCK-3287 — reste : corriger les 31 lectures de `OUVERTES` (`src/lib/__tests__/lectures-chemin-d-erreur.test.ts`), lues dans le code et non mesurées
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components`, `takussan-web/src/app`, `takussan-web/src/components/feedback/`, `takussan-web/src/lib/query-client.ts:26-60`
 - Constat :
@@ -5411,6 +5424,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : script temporaire sur l'API du compilateur (hors du dépôt), `getProperty('fetchStatus')` sur le type rendu par chaque appel `use…`.
 - Piste : le pendant de la garde de P228.06, borné au cas dangereux : une lecture sans erreur lue dans un composant qui rend un état vide ou un compte. Avec une liste d'exceptions motivées, qui ne peut que baisser. À poser après les entrées ci-dessus.
 - Mesure (2026-12-23, 5f9473f56, mesureur) : relevé refait par un script à moi sur l'API du compilateur (hors du dépôt, `src/components` et `src/app` sans les tests) → 736 appels, comme écrit ; 270 lisent l'erreur, 365 ne la lisent pas (383 au constat), 101 sont passés tels quels (83 au constat) : l'écart tient à ce que chaque script compte comme « passé ». Parmi les 365, 116 appels dans 79 fichiers sont dans une fonction qui contient `<EmptyState` ou `length === 0`, un ordre de grandeur du cas dangereux ; le relevé retrouve tous les composants de P269.09 à P269.11. Gardes cherchées dans `src/lib/__tests__`, `src/test/__tests__`, `scripts/check-*.mjs` et la configuration ESLint : aucune ne porte sur les lectures. Le constat tient, aux deux comptes près. Classement : A5, une garde vitest de relevé statique ajoutée sans resserrer de seuil existant, comme P228.06 (TCK-2220), classée de même ; les sites encore ouverts au moment de l'écrire (P269.03 compris) entrent dans sa liste d'exceptions motivées.
+- Mesure (2026-12-23, c6eec3293, implementeur) : relevé statique rejoué sur la base et après le lot : 119 lectures tues à côté d'un état vide, puis 97 → garde posée, 66 motivées et 31 en dette plafonnée ; ablation : trois composants d'avant remis, tous trois nommés en rouge.
 
 ## Angle 270 — Site public au téléphone pendant la saisie
 
@@ -6111,7 +6125,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### L'administrateur suspendu ou retiré reçoit encore, par courriel, l'adresse de chaque personne qu'il avait invitée, et l'agence n'est prévenue de rien
 - Réf : P275.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V3 : à qui va l'avis qui porte l'adresse de l'invité quand l'émetteur n'est plus de l'agence
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Invitation/InvitationService.php:772-778,1184-1188`, `takussan-api/app/Notifications/InvitationAcceptedNotification.php`, `takussan-api/app/Notifications/InvitationExpiredNotification.php`
 - Constat :
@@ -6121,10 +6135,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - `InvitationPolicy::view` refuse déjà cette adresse à l'émetteur suspendu ou retiré (lu, TCK-2194).
   - Établi comment : lecture, puis test temporaire.
 - Piste : faire servir aux deux avis les destinataires d'`InvitationRenewalRequests::recipients()` (l'émetteur s'il peut encore renvoyer, sinon le personnel qui le peut). Test : émetteur actif, suspendu, retiré, pour l'acceptation et l'expiration ; l'ancien membre ne reçoit rien, un administrateur actif reçoit l'avis.
+- Mesure (2026-12-23, 92d7eb694, mesureur) : relu `InvitationService::expire` et `finalizeAccept` (l'avis part à l'émetteur, sans lire son appartenance), les deux avis, `InvitationRenewalRequests::recipients` et `InvitationPolicy::view` ; test temporaire (retiré ; requêtes HTTP, base de test, charge 4 à 5 sur 8 cœurs ; suspension et retrait faits par un second administrateur, témoin actif), deux agents invités par l'API, l'un accepte, l'autre laisse expirer → émetteur actif, suspendu ou retiré : il reçoit les deux courriels, objets « un@example.com accepted your invitation » et « Your invitation to deux@example.com has expired » ; l'autre administrateur n'en reçoit aucun. Le constat tient. Classement : V3, la piste change à qui l'adresse d'un tiers est envoyée ; la règle de TCK-2726 est écrite pour la demande de nouveau lien, pas pour ces deux avis, et le doute classe à valider.
 
 ### L'export du journal d'activité demandé par un administrateur est encore construit et servi après sa suspension ou son retrait
 - Réf : P275.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : refuser au demandeur écarté un export que son lien sert aujourd'hui
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Jobs/Audit/ExportActivityLogJob.php:45-86`, `takussan-api/app/Http/Controllers/Api/ActivityLogExportController.php:87-118`, `takussan-api/app/Http/Controllers/Api/DocumentVaultArchiveController.php:106-124`
 - Constat :
@@ -6138,10 +6153,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Pour l'export de rapport de la plateforme, le porteur a validé la règle inverse : le demandeur doit détenir encore le geste (P263.07).
   - Établi comment : lecture, puis test temporaire ; le travail est appelé directement, sans passer par le seuil de 5 000 lignes.
 - Piste : rejuger la capacité d'export pour le couple (demandeur, agence) au début du travail et au téléchargement, 404 ou 403 sinon. Le lien de l'agence doit alors porter l'agence dans sa signature. Tests : actif → 200 ; suspendu, retiré → refus, aucun courriel si le départ précède le travail.
+- Mesure (2026-12-23, 92d7eb694, mesureur) : relu `ExportActivityLogJob`, `ActivityLogExportController::download` (signature et identité seules), `ActivityLogPolicy::export` et `DocumentVaultArchiveController::download` ; test temporaire (retiré ; requêtes HTTP, base de test, charge 4 à 5 sur 8 cœurs ; suspension et retrait faits par un second administrateur, témoin actif), travail appelé directement avant puis après le départ → suspendu comme retiré : nouvel export 403, lien d'avant 200 et lien construit après 200, tous deux avec la ligne témoin, deux courriels envoyés ; témoin actif 200 partout. Archive du coffre, sur une ligne fabriquée : 200 dans les trois cas. L'écarté se connecte par `actingAs`, son compte restant actif. Le constat tient. Classement : V2, la piste resserre l'autorisation d'un lien qui sert aujourd'hui, comme P263.07, dont la décision ne porte que sur l'export de rapport ; le sort de l'archive du coffre, faite de pièces que le membre pouvait lire, est à dire aussi.
 
 ### Une délégation dont l'auteur est suspendu ou parti s'affiche « Active » et s'annonce au bénéficiaire, alors qu'elle n'accorde plus rien
 - Réf : P275.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : que devient la délégation dont l'auteur est suspendu ou parti
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Agency/AgencyMemberRemovalService.php:174-186`, `takussan-api/app/Services/Permissions/RoleDelegationService.php:167-183`, `takussan-api/app/Services/Membership/MembershipCapabilityResolver.php:290-330`, `takussan-api/app/Listeners/Permissions/NotifyDelegationActivated.php`, `takussan-web/src/components/admin/roles/RoleDelegationsSection.tsx`
 - Constat :
@@ -6152,10 +6168,12 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Une délégation dure jusqu'à 366 jours (lu, `config/role_delegations.php`). Elle resservirait si l'auteur redevenait administrateur (déduit, à vérifier).
   - Établi comment : lecture, puis test temporaire.
 - Piste : au retrait, révoquer aussi les délégations accordées par le membre, ou demander à celui qui retire s'il les reprend à son nom. À la suspension, qui est réversible, ne rien révoquer : servir l'état « sans effet » et ne pas annoncer l'activation. Tests : auteur retiré, suspendu, réactivé ; une délégation active et une programmée.
+- Mesure (2026-12-23, 92d7eb694, mesureur) : relu `dropDelegationsAndMarks` (bénéficiaire et absent seuls), `delegationsAllow`, `NotifyDelegationActivated`, `ProcessRoleDelegationsJob` et TCK-395 dans `models-spec.md` ; test temporaire (retiré ; requêtes HTTP, base de test, charge 4 à 5 sur 8 cœurs ; suspension et retrait faits par un second administrateur, témoin actif), une délégation `agency_admin` programmée au lendemain et une active, puis deux jours → auteur suspendu ou retiré : la programmée passe à `active`, son bénéficiaire reçoit un avis, inviter un agent rend 403 aux deux bénéficiaires, et la liste les rend toutes deux `active` ; auteur actif : 201. Auteur suspendu puis réactivé : 201, ce que le constat laissait à vérifier. À l'écran, `delegator` n'existe que dans le type, aucun composant ne le lit (`grep`). Le constat tient. Classement : V7, la piste laisse deux voies au retrait (révoquer, ou reprendre à son nom) et demande un état « sans effet » neuf à la suspension.
+- Mesure (2026-12-23, cde4c63a7, delegue) : relu l'entrée et la `Mesure` du mesureur, `AgencyMemberRemovalService::dropDelegationsAndMarks`, `RoleDelegationService`, `ProcessRoleDelegationsJob`, `NotifyDelegationActivated`, `NotifyDelegationRevoked`, `delegationsAllow`, `isStaffAt`, `scopeEnVigueur`, `RoleDelegationsSection`, l'ADR-0035 et TCK-2172 → le constat tient, aucun test lancé. Mais la délégation n'est pas tout à fait sans effet : `isStaffAt` compte encore le délégué parmi le personnel (P275.04, mesuré sur un bailleur), si bien que la révoquer lui retire la vue de l'agence. C'est un critère V2, que le classement ne nommait pas, et la raison de ne pas valider. Un libellé « sans effet » serait faux tant que P275.04 n'est pas tranchée. Recommandation : trancher P275.03 et P275.04 ensemble. (1) Au retrait, révoquer aussi les délégations de rôle, programmées ou actives, que le membre a accordées dans l'agence, comme le retrait le fait déjà pour celles où il est délégué ou remplacé ; un autre administrateur en recrée une s'il la veut. (2) Ne pas révoquer les absences qu'il a déclarées (`replaces_user_id` non nul, `delegator_id` = l'auteur de la déclaration) : elles n'accordent rien et valent pour l'agence ; dire en revanche ce que devient la délégation liée à une telle absence. (3) Ne pas envoyer au membre retiré l'avis de révocation, que `NotifyDelegationRevoked` adresse au délégant avec le nom du bénéficiaire. (4) À la suspension, ne rien révoquer : l'état se lit à la volée, la délégation s'affiche « Sans effet : son auteur est suspendu », aucun avis d'activation ne part, et tout revient à la réactivation. Il manque pour trancher : l'accord du porteur sur V2, et l'issue de P275.04 (la vue suit-elle l'auteur), sans laquelle le point 4 dirait faux.
 
 ### Un bailleur à qui un administrateur a délégué le rôle d'agent garde la vue de l'agence après le départ de cet administrateur
 - Réf : P275.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : le délégué garde-t-il la vue de l'agence quand l'auteur n'en est plus
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Membership/MembershipCapabilityResolver.php:543-566`, `takussan-api/app/Models/RoleDelegation.php:175-188`
 - Constat :
@@ -6172,10 +6190,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - ADR-0031 (amendement du 2026-10-24, § A) définit « en vigueur » par le bénéficiaire et ne dit rien de l'auteur (lu). Un autre administrateur peut révoquer la délégation, s'il sait qu'elle ne tient plus à personne (voir P275.03).
   - Établi comment : lecture, puis test temporaire.
 - Piste : ajouter à `scopeEnVigueur` que l'auteur est encore personnel de l'agence par un profil actif, l'administrateur principal compris ; un amendement d'ADR-0031 le dirait. Si P275.03 révoque au retrait, il reste le cas de la suspension. Test : le tableau ci-dessus.
+- Mesure (2026-12-23, 92d7eb694, mesureur) : relu `isStaffAt`, `scopeEnVigueur` et l'ADR-0031, amendement du 2026-10-24, § A, qui définit « en vigueur » par le seul délégué ; test temporaire (retiré ; requêtes HTTP, base de test, charge 4 à 5 sur 8 cœurs ; suspension et retrait faits par un second administrateur, témoin actif), bailleur sans bien, un bail et un bien en brouillon d'autrui → sans délégation : 0 bail, 0 bien, fiche du bien 403, absences 403, créer un client 403 ; délégué par un auteur actif, suspendu ou retiré : 1 bail, 1 bien, fiche 200, absences 200, client 201, alors que ses capacités retombent à `properties.update_own` seule dans les deux derniers cas. La colonne « pièces » et la liste des membres n'ont pas été rejouées. Le constat tient. Classement : V2, la piste retire un accès ouvert aujourd'hui ; V6 aussi, elle amende l'ADR-0031.
 
 ### Le dernier approbateur fait passer seul un relâchement du seuil de reversement, en confirmant la demande d'un collègue parti
 - Réf : P275.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : une demande de relâchement survit-elle au départ de son demandeur
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Payout/PayoutApprovalThreshold.php:43,76,118-165`
 - Constat :
@@ -6187,10 +6206,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Le délai de 7 jours a été posé pour ne pas relâcher un contrôle « sur une décision que plus personne ne portait » (lu, commentaire de `REQUEST_TTL_DAYS`).
   - Établi comment : lecture, puis test temporaire.
 - Piste : à la confirmation, exiger que le demandeur soit encore parmi `PayoutApprovers::holders()` ; sinon effacer la demande et répondre comme pour une demande expirée. Test : demandeur actif → 200 ; suspendu, retiré → refus, seuil inchangé.
+- Mesure (2026-12-23, 92d7eb694, mesureur) : relu `PayoutApprovalThreshold::change` et `confirm` (la confirmation juge l'expiration, la personne distincte et la valeur, jamais les droits du demandeur), `PayoutApprovers::holders` et l'ADR-0039 ; test temporaire (retiré ; requêtes HTTP, base de test, charge 4 à 5 sur 8 cœurs ; suspension et retrait faits par un second administrateur, témoin actif), seuil de 100 000, suppression demandée par A (202) → A suspendu ou retiré, B confirme : 200, seuil nul ; B seul, sans demande en attente : 403 `payout.threshold_needs_second_approver`. A actif : 200. Le constat tient. Appui pour décider : l'ADR-0039 écrit qu'« une agence qui n'a qu'un détenteur ne relâche pas son seuil (403) », sans parler du demandeur parti. Classement : V2, la piste refuse une confirmation acceptée aujourd'hui, sur un contrôle des sorties d'argent (V1 voisin), et le doute classe à valider.
 
 ### Les invitations d'équipe d'un membre suspendu ou retiré sont encore rappelées en son nom et font entrer un agent
 - Réf : P275.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : que deviennent les invitations d'équipe d'un membre suspendu ou retiré
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Models/Invitation.php:232-241`, `takussan-api/app/Services/Invitation/InvitationService.php:794-846,868-895`, `takussan-api/app/Http/Resources/PublicInvitationPreviewResource.php:45-57`
 - Constat :
@@ -6200,10 +6220,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Le geste de suspension ou de retrait ne dit pas qu'il reste des invitations ouvertes : sa réponse ne porte que les profils (mesuré).
   - Établi comment : lecture, puis test temporaire.
 - Piste : trancher par cas. Suspendu : la règle de TCK-3225 s'étend telle quelle, et se lève à la réactivation. Retiré : montrer ses invitations ouvertes au moment du retrait, à reprendre ou à révoquer, plutôt que de couper en silence l'arrivée d'un agent attendu. Test : suspendu, réactivé, retiré, témoin actif.
+- Mesure (2026-12-23, 92d7eb694, mesureur) : relu `Invitation::estSuspendue` (compte bloqué seul), `remindPending`, `lookupActiveInvitation` et TCK-3225, qui range l'émetteur parti hors périmètre ; test temporaire (retiré ; requêtes HTTP, base de test, charge 4 à 5 sur 8 cœurs ; suspension et retrait faits par un second administrateur, témoin actif), deux agents invités par l'API, puis trois jours → émetteur actif, suspendu ou retiré : deux rappels, aperçu 200 avec le prénom de l'émetteur, acceptation sans session 200, profil d'agent `active`. La réponse de la suspension et du retrait ne porte que les profils. Le retour par une seconde adresse reste déduit. Le constat tient. Classement : V2, la piste ferme une entrée dans l'agence acceptée aujourd'hui, et le cas du membre retiré attend un choix (montrer, reprendre ou révoquer).
 
 ### Un lien de partage créé par un membre parti reste ouvert sans limite de durée, et rien ne le signale à l'agence
 - Réf : P275.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : montrer au retrait les liens de partage encore ouverts du partant, et borner ou non leur durée
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Requests/Api/StoreDocumentShareLinkRequest.php:40-47`, `takussan-api/app/Services/Model/DocumentShareLinkService.php:40-70`, `takussan-api/app/Http/Controllers/Api/DocumentShareLinkController.php:30-60`
 - Constat :
@@ -6213,10 +6234,12 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Les liens ne se listent que document par document (lu, `index`). Ni le retrait ni l'inventaire du partant ne les comptent (lu, `AgentPortfolio`). L'agence devrait donc ouvrir chaque pièce pour trouver ceux d'un ancien membre.
   - Établi comment : lecture, puis test temporaire ; la révocation par l'agence n'a pas été rejouée.
 - Piste : compter au retrait les liens encore ouverts du partant, avec le choix de les révoquer. Borner la durée d'un lien est un choix à part. Test : le compte rendu porte le nombre de liens ; révoqués → 410, gardés → 200.
+- Mesure (2026-12-23, 92d7eb694, mesureur) : relu `StoreDocumentShareLinkRequest` (`after:now` seul), `DocumentShareLinkService::validate`, `AgentPortfolio` et TCK-3227 ; test temporaire (retiré ; requêtes HTTP, base de test, charge 4 à 5 sur 8 cœurs ; suspension et retrait faits par un second administrateur, témoin actif), lien de dix ans sans mot de passe sur la pièce d'un bien de l'agence → création 201 ; 400 jours après, sans session : 200 avec le nom de la pièce, auteur actif, suspendu ou retiré. L'inventaire du partant est à zéro et aucune de ses catégories ne nomme les liens ; la réponse du geste non plus. Rejoué en plus : l'autre administrateur révoque le lien (204), qui rend alors 410. Le constat tient. Classement : V7, un compte et un choix neufs au retrait, et la borne de durée est une règle de produit que rien n'écrit.
+- Mesure (2026-12-23, cde4c63a7, delegue) : relu l'entrée et la `Mesure` du mesureur, `StoreDocumentShareLinkRequest`, `DocumentShareLinkController`, `AgentPortfolio`, `AgentHandoverController`, `HandoverWizard`, l'ADR-0099 et TCK-3227 (décision du porteur : le lien d'un membre du personnel « reste ouvert, et l'agence peut le révoquer ») → le constat tient, aucun test lancé ; aucune décision écrite ne porte sur un compte de ces liens au retrait, ni sur leur durée. La révocation en lot au retrait est un geste neuf, qui ferme à un tiers une pièce qu'il ouvre aujourd'hui, et ces pièces portent des données personnelles : V3, que le classement ne nommait pas, et V7 non mineur. Recommandation : montrer dans la passation, à part du portefeuille, le nombre de liens encore ouverts créés par le partant sur les pièces de l'agence, avec une case « Révoquer ces liens », décochée par défaut puisque TCK-3227 les garde ouverts ; ce compte ne bloque pas le retrait et n'entre pas dans `AgentPortfolio::TRANSFERABLE`, car un lien ne se passe pas à un repreneur. La révocation passe par le service existant, lien par lien, avec son journal. Laisser la borne de durée à une piste à part : elle toucherait aussi les liens des particuliers. Il manque pour trancher : l'accord du porteur sur V3, et le défaut de la case.
 
 ### Petites améliorations : le référent d'un bailleur ne se compte ni ne se passe
 - Réf : P275.08
-- Statut : à mesurer
+- Statut : validé (délégué) — une catégorie `owner_referents` entre dans la passation, dernière de `AgentPortfolio::TRANSFERABLE` : les profils de bailleur de l'agence, non supprimés et non `inactive`, dont `referent_agent_id` est le partant ; elle est comptée dans l'inventaire et dans le refus `agency_member.portfolio_not_empty`, et la passation écrit le repreneur comme référent, avec son entrée de journal `AgentHandover`, dont l'écran affiche « Bailleurs transmis à un autre agent » (`en` : « Landlords handed over to another agent ») ; `leave_unassigned` laisse la valeur en place, comme aujourd'hui ; l'avis envoyé aux administrateurs à la demande d'effacement d'un compte la compte aussi ; libellé `fr` : « Bailleurs dont il est le référent », `en` : « Landlords they are the lead contact for », texte français dans `wo` ; tests : portefeuille à 3, retrait refusé sans choix, passation qui réécrit les trois mandats, bailleur d'une autre agence et bailleur parti non comptés ; reste : les engagements ouverts dont le partant est porteur
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Agency/AgentPortfolio.php:49,76-120`, `takussan-api/app/Services/Owners/InterlocuteurDuBailleur.php:44-66`
 - Constat :
@@ -6225,3 +6248,146 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Les engagements ouverts dont le partant est porteur ne figurent pas non plus dans l'inventaire (lu). ADR-0130 laisse le personnel trancher.
   - Établi comment : lecture ; test temporaire pour le référent, posé directement en base.
 - Piste : ajouter le référent aux catégories comptées et transmises, avec la règle de cible de `UpdateOwnerProfileRequest` (personnel actif de l'agence). Test : portefeuille à 3, retrait refusé sans choix, passation qui réécrit les trois mandats.
+- Mesure (2026-12-23, 92d7eb694, mesureur) : relu `AgentPortfolio::TRANSFERABLE` (ni référent ni engagement), `InterlocuteurDuBailleur` (repli sur l'invitant, puis l'agence) et `UpdateOwnerProfileRequest` ; test temporaire (retiré ; requêtes HTTP, base de test, charge 4 à 5 sur 8 cœurs), agent référent de trois bailleurs, posé en base → portefeuille à zéro dans les huit catégories, retrait sans choix 200, les trois mandats le désignent encore. Les engagements sont lus, non joués. Le constat tient. Classement : V7, compter le référent ferait refuser un retrait qui passe aujourd'hui et ajoute une catégorie, donc un texte, à l'écran de passation.
+- Mesure (2026-12-23, cde4c63a7, delegue) : relu l'entrée et la `Mesure` du mesureur, `AgentPortfolio`, `AgentHandoverService`, `StoreAgentHandoverRequest`, `AgentHandoverController`, `UpdateOwnerProfileRequest`, `InterlocuteurDuBailleur`, `OwnerDirectory::mandateOf`, `OwnerProfileStatus`, `ErasedMemberPortfolio`, `HandoverWizard`, les ADR-0059, ADR-0108 et ADR-0130, TCK-2170 et TCK-2909 ; `grep` de `referent_agent_id` dans `takussan-api/app` → le constat tient ; le référent n'est lu que pour nommer l'interlocuteur et afficher la fiche, il ne confère aucun droit ; la passation et la fiche du bailleur jugent déjà leur cible par la même règle, `PersonnelDeLAgence::estPersonnel`. Aucun test lancé. Délégation : V7, une catégorie de plus dans un assistant existant, sans migration, sans parcours neuf, défaite en un commit. Appuyée par la décision du porteur du 2026-10-24 sur le même cas (P204.04, TCK-2170 : les demandes de contact entrent dans la passation, dans le refus du retrait sans choix et dans l'avis d'effacement), par `features.md` § 1.12, qui passe déjà les « clients dont il est référent », et par TCK-2909, où le référent est un choix de l'agence. Le refus neuf du retrait se lève par le choix existant `leave_unassigned`. Les engagements ouverts ne sont pas validés : l'ADR-0130 laisse le personnel trancher.
+
+## Angle 276 — Gardes tenues par une liste de chemins écrite à la main
+
+*Exploré le 2026-12-23 sur `pre-dev` e3779c429, par l'explorateur, sans sous-agent. Relu par l'explorateur lui-même : `EnforceImpersonationReadOnly`, `EnsureAgencyWritable`, `ResolveActiveProfile`, `MaintenanceService::shouldBlock`, `ProtectedActions` et `PlatformAnyRouteExempt`, les ADR-0033 § 8, ADR-0048 et ADR-0055, et les gardes `ImpersonationReadSweepTest`, `ProtectedActionsCoverageTest`, `ValeursEnListeParcoursDesRoutesTest`, `IdempotentRoutesTest`, `ExistsSurRouteOuverteTest`. Mesures : `route:list` (972 routes), des tests temporaires (retirés ; requêtes HTTP, base de test, Wave simulé) et une copie du balayage d'impersonation qui imprime chaque statut, charge 5,8 à 7,8 sur 8 cœurs. Limites : aucun écran joué au navigateur ; aucun fournisseur réel ; les autres listes d'exemption des tests d'architecture ont été parcourues, pas éprouvées. Écarté parce que décidé : l'autorisation des canaux temps réel refusée à une agence suspendue (TCK-2952).*
+
+### Pendant une fenêtre de maintenance, l'opérateur ne peut plus confirmer son second facteur, donc plus lever la fenêtre
+- Réf : P276.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Admin/MaintenanceService.php:142-165`, `takussan-api/app/Support/Security/ProtectedActions.php:356`, `takussan-web/src/components/auth/GardeDoubleFacteur.tsx:115`
+- Constat :
+  - La fenêtre laisse passer `api/admin*`, `api/maintenance/status`, `POST api/auth/login` et `GET api/auth/me`, rien d'autre (lu). P98.09 (TCK-1174) a ouvert les deux dernières pour que l'opérateur puisse lever la fenêtre.
+  - Depuis TCK-3070 (2026-12-03), lever la fenêtre exige un second facteur de moins de 10 minutes (lu, `STEP_UP`). Il se confirme par `POST api/auth/two-factor/step-up`, absent de la liste (lu).
+  - Mesuré, super-admin dont la confirmation date de 20 minutes, en `read_only` comme en `down` : `GET /api/admin/maintenance` → 200 ; `DELETE /api/admin/maintenance` → 403 `two_factor_step_up_required` ; `POST /api/auth/two-factor/step-up` avec le bon code → **503** `maintenance.in_progress`. Sans fenêtre, le même code → 200.
+  - Le cas est le cas courant : la confirmation qui a servi à ouvrir la fenêtre est périmée au bout de 10 minutes. Tous les autres gestes sous second facteur récent de la console sont fermés de même (lu).
+  - Issue qui reste : se reconnecter, la connexion étant ouverte (lu ; le parcours entier n'a pas été joué). L'écran n'y mène pas : à vérifier.
+  - Établi comment : lecture, puis test temporaire.
+- Piste : exempter `POST api/auth/two-factor/step-up`. Test, par mode : confirmation périmée → step-up 200 → fenêtre levée. Garde : ce que la console appelle hors d'`api/admin` figure dans la liste.
+
+### Une agence suspendue empêche son personnel de payer son propre loyer ailleurs, et de rejoindre une autre agence
+- Réf : P276.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Middleware/EnsureAgencyWritable.php:36-55`, `takussan-api/app/Http/Middleware/ResolveActiveProfile.php:57-62`, `docs/adr/0048-effet-d-une-suspension-d-agence.md` § 3 et § 5
+- Constat :
+  - Le verrou juge le profil actif, quel que soit l'objet écrit, sauf `api/auth/*`, `api/me*` et `api/notifications*` (lu). Un compte à une seule agence y est rattaché d'office (lu, « auto-bascule ») : il n'a pas d'autre espace où agir.
+  - L'ADR-0048 § 5 veut que les paiements des locataires continuent, au motif qu'« un locataire n'a pas de profil d'agence ». C'est faux d'un agent ou d'un bailleur qui loue ailleurs.
+  - Mesuré, agent d'une agence suspendue, locataire d'un bail dans une **autre** agence, active. Tous ces gestes rendent 423 `agency.suspended` ; tous passaient (200 ou 201) quand son agence était active :
+    - ouvrir le paiement de son loyer, le vérifier, donner son préavis, signaler une panne chez lui ;
+    - écrire dans une conversation personnelle, la marquer lue ;
+    - mettre un bien en favori, enregistrer une recherche, demander une visite ou écrire depuis le site public ;
+    - ouvrir son espace de bailleur, accepter l'invitation d'une autre agence.
+  - Le § 3 range pourtant « marquer le fil lu » parmi les écritures qui restent ouvertes, parce que le geste est à la personne. Il ne l'est que pour le prestataire.
+  - `ResolveActiveProfile::SANS_AGENCE`, écrite plus tard pour la même question, contient `api/public/*` et les parcours d'accueil ; la liste du verrou, non (lu).
+  - `AgencySuspendedWriteLockTest` n'éprouve que des écritures d'agence et un export (lu).
+  - Établi comment : lecture, puis test temporaire, avec l'agence active pour témoin.
+- Piste : juger l'agence de l'objet écrit quand la route le désigne, et ouvrir par leur nom les gestes de la personne. Test : la liste ci-dessus, agence suspendue, passe ; les écritures dans l'agence suspendue rendent toujours 423.
+
+### Sous impersonation, l'opérateur ouvre et emporte la pièce d'identité déposée dans un dossier de réservation
+- Réf : P276.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Models/Document.php:208-227`, `takussan-api/app/Policies/DocumentPolicy.php:50-58`, `takussan-api/app/Http/Controllers/Api/DocumentController.php:103-107`, `takussan-api/app/Services/Documents/DocumentVault.php:687`, `takussan-api/app/Http/Middleware/EnforceImpersonationReadOnly.php:49-71`
+- Constat :
+  - ADR-0055 § 3 : toute route `GET` qui rend une pièce d'identité est refusée sous impersonation. TCK-697 (P23.01) le tient pour les pièces rattachées à un **profil** ; `isProfilePiece()` ne regarde que les cinq types de profil (lu).
+  - Le dossier d'une candidature (TCK-2872) est arrivé ensuite : sa pièce d'identité est un document `id_card` rattaché à une **réservation** (lu, `DossierPiece::documentType()`).
+  - Mesuré, pièce déposée par le candidat, session ouverte sur lui, puis sur l'admin de l'agence :
+    - `GET /api/bookings/{id}/dossier` → 200, avec l'identifiant et le nom de la pièce ;
+    - `GET /api/documents/{id}` → 200, avec une URL signée vers le fichier ;
+    - cette URL, 20 minutes plus tard et sans aucune session → 302 vers le fichier : elle survit à la session de 15 minutes.
+  - Sur le candidat, `GET /api/documents` rend aussi la pièce (mesuré).
+  - La pièce d'identité du garant suit le même chemin (lu, non mesuré).
+  - Établi comment : lecture, puis test temporaire.
+- Piste : refuser sous impersonation toute pièce (`isPiece()`), quel que soit son porteur, dans la policy, la liste et le coffre. Test : candidat et admin d'agence → 403 sous session, 200 sous leur propre jeton ; un document ordinaire reste lisible.
+
+### L'indemnité de départ anticipé s'engage et le bail se résilie sans le second facteur que « Résilier » exige
+- Réf : P276.04
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Support/Security/ProtectedActions.php:128-149`, `takussan-api/app/Support/Security/PlatformAnyRouteExempt.php:290-292`, `takussan-api/routes/api/leases.php:39,57-59`, `takussan-api/app/Services/Lease/EarlyTerminationService.php`
+- Constat :
+  - ADR-0033 § 8 (TCK-609) range `LeaseController@terminate` sous second facteur parce que résilier engage « une indemnité ». `docs/features.md:245` l'écrit sur la ligne de la résiliation anticipée : « résilier un bail, et forcer une révision de loyer au-delà du plafond, exigent la 2FA de l'admin d'agence ».
+  - `terminate` ne calcule aucune indemnité. C'est `early-termination` qui la calcule et crée la facture, et `early-termination/confirm` qui résilie (lu).
+  - Mesuré, admin d'agence sans 2FA, même bail :
+    - `POST …/terminate` → 403 `two_factor_required` ;
+    - `POST …/early-termination` → 201, bail `terminating`, indemnité de 400 000 et sa facture ;
+    - à la date d'effet, facture payée, `POST …/early-termination/confirm` → 200, bail `terminated`.
+  - `LeaseEarlyTerminationController` n'est ni dans une liste ni dans une exemption de la famille d'agence. La garde ne juge que les contrôleurs déclarés à la main dans `FAMILY_CONTROLLERS`, donc elle reste verte ; il n'est rangé que dans le registre de la plateforme (lu).
+  - TCK-609 ne cite pas ce second chemin : ni choix, ni refus (lu).
+  - Établi comment : lecture, puis test temporaire.
+- Piste : étendre la règle aux gestes du personnel d'agence sur `early-termination`, et déclarer le contrôleur dans la famille. Le préavis du **locataire** passe par la même route et doit rester sans second facteur. Test : admin sans 2FA → 403, avec → 201 ; locataire et bailleur sans 2FA → 201.
+
+### Pendant une fenêtre de maintenance, la confirmation d'un loyer payé est refusée au fournisseur, sans trace
+- Réf : P276.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Admin/MaintenanceService.php:144-165`, `takussan-api/bootstrap/app.php` (`MaintenanceMode` en tête du groupe `api`), `takussan-api/routes/api/payments.php:50`
+- Constat :
+  - Les webhooks entrants sont sous `api/webhooks/*`, que la fenêtre ne laisse pas passer (lu).
+  - Mesuré, checkout Wave ouvert avant la fenêtre, puis webhook signé de règlement, en `read_only` et en `down` : 503, l'échéance reste `late`, et aucune ligne au journal des webhooks. Sans fenêtre : 200, échéance `paid`, une ligne au journal.
+  - Le locataire a payé, et rien dans la console ne montre l'appel refusé : le journal est écrit plus loin que la fenêtre (lu). Le rejeu d'un webhook part de ce journal, donc il n'a rien à rejouer (déduit, à vérifier).
+  - Aucune tâche planifiée ne relit chez le fournisseur les paiements en attente (mesuré : `grep` de `verifyTransaction` sous `app/Jobs`, `app/Console` et `routes/console.php` → rien). Le rattrapage tient au nouvel essai du fournisseur, dont la durée est à vérifier, ou à un « Vérifier » manuel.
+  - L'état d'envoi des SMS est refusé de même (mesuré : 503).
+  - TCK-218 veut 503 sur toute écriture hors `api/admin/*`, sans parler des webhooks (lu).
+  - Établi comment : lecture, puis test temporaire.
+- Piste : laisser passer `api/webhooks/*`, ou au moins journaliser l'appel refusé pour le rejouer. À trancher : une maintenance en `down` peut vouloir figer la base. Test, par mode : webhook signé pendant la fenêtre → échéance soldée, ou ligne rejouable.
+
+### Un membre écarté d'une agence se voit refuser aussi ses gestes personnels, loyer compris, tant que l'écran garde l'ancien espace
+- Réf : P276.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Middleware/ResolveActiveProfile.php:46-62`, `takussan-api/app/Http/Middleware/EnsureAgencyWritable.php:36`
+- Constat :
+  - TCK-3208 (né de P262.01) refuse en 409 `profile.no_longer_active` une écriture sous l'indice d'un profil qui n'est plus actif, pour qu'elle ne parte pas dans une autre agence. `SANS_AGENCE` nomme les routes qui n'écrivent pas dans l'agence du profil (lu).
+  - Mesuré, agent suspendu de l'agence A et actif dans B, indice de A gardé : payer **son** loyer, mettre un bien en favori, marquer ses notifications lues → 409 dans les trois cas. Aucun de ces gestes n'écrit dans l'agence du profil.
+  - `api/notifications/*` est dans la liste blanche de l'agence suspendue, pas dans celle-ci : deux listes répondent différemment à la même question, « ce geste est-il à la personne ou à l'agence ? » (lu).
+  - Le refus cesse quand l'écran relit le profil. Le délai en usage réel est à vérifier.
+  - Établi comment : lecture, puis test temporaire.
+- Piste : une seule liste des gestes de la personne, lue par les deux middlewares (se règle avec P276.02). Garde : chaque route mutante authentifiée est rangée « personne » ou « agence », et une route neuve non rangée rougit.
+
+### La garde des lectures sous impersonation ne lit ni un document ni un dossier : elle reste verte devant une pièce d'identité servie
+- Réf : P276.07
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/tests/Feature/Admin/Platform/ImpersonationReadSweepTest.php:85-140,170-200,405-430`
+- Constat :
+  - Le balayage ignore toute réponse autre que 200 (lu). Il n'exige qu'un plancher de 50 lectures (lu).
+  - Mesuré par une copie qui imprime chaque statut, hors `api/admin` et `api/public` : 269 adresses `GET`, dont 54 jamais appelées (paramètre « non rempli »), 172 à 200, et 43 écartées sans le dire (22 en 403, refus voulus compris, 18 en 422, 2 en 404, 1 en 204).
+  - Parmi les écartées, celles de P276.03 et P276.08 :
+    - `documents/{document}` et ses versions → 403, parce que le document de la garde est une pièce de profil, déjà refusée ;
+    - `bookings/{booking}/dossier` → 404, parce que la réservation de la garde n'a pas de dossier ;
+    - `owner-statements/csv` et `/pdf` → 422, faute de période.
+  - Parmi les non appelées, des fiches qui rendent des URL signées de 30 minutes : état des lieux, facture de prestataire (lu). `inventory`, `bill`, `visit`, `payout`, `media` y sont déclarés sans raison écrite (lu).
+  - P264.01 et P264.02 sont passés par le même trou.
+  - Établi comment : lecture, puis test temporaire.
+- Piste : comme `ValeursEnListeParcoursDesRoutesTest`, nommer chaque route non atteinte avec sa raison et exiger que la liste soit exacte ; garnir la cible d'un document ordinaire et d'un dossier de candidature. Ablation : la correction de P276.03 retirée, la garde rougit.
+
+### Sous impersonation, le relevé d'un bailleur se télécharge en CSV alors que les exports sont refusés
+- Réf : P276.08
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Middleware/EnforceImpersonationReadOnly.php:49-71`, `takussan-api/routes/api/owner-statements.php:9-10`, `takussan-api/routes/api/agencies.php:76`
+- Constat :
+  - ADR-0055 § 3 refuse « les téléchargements d'export (`me/data-exports/*`, `export/*`, exports de rapports) » (lu).
+  - Mesuré, session ouverte sur un admin d'agence : `GET /api/export/customers` → 403 ; `GET /api/owner-statements/csv` → 200, `text/csv` ; `owner-statements/pdf` et `agencies/{id}/finance/aging.pdf` → 200, `application/pdf`.
+  - Le CSV porte les loyers encaissés, les commissions et les reversements du bailleur (lu). La balance âgée porte sur toute l'agence (lu).
+  - Que ces fichiers soient des « exports de rapports » n'est écrit nulle part. L'ADR laisse lire chaque document du coffre un par un, relevé compris (lu) : le PDF peut être voulu, le CSV est le cas le plus net.
+  - Établi comment : lecture, puis test temporaire.
+- Piste : trancher ce qu'est un export de rapport, puis ranger ces routes dans `REFUSED_READS` ou écrire dans l'ADR qu'elles restent ouvertes. Test : une assertion par route.
+
+### Petites améliorations : le registre des routes de la plateforme décrit un pouvoir qui n'existe plus
+- Réf : P276.09
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/app/Support/Security/PlatformAnyRouteExempt.php:115-147`, `takussan-api/app/Providers/AppServiceProvider.php:967-971`, `docs/adr/0033-le-telephone-verifie-est-un-identifiant-de-connexion.md` § 8
+- Constat :
+  - 213 actions y portent le motif « `Gate::before` l'ouvre au super-admin sans second facteur » (mesuré : `grep -c "=> self::NON_GARDE"`).
+  - Depuis l'ADR-0144, `Gate::before` ne vaut que sous `/api/admin/*` (lu). Hors console, le super-admin est un compte comme un autre : le motif est faux pour les routes hors console, et le lecteur croit à 213 trous.
+  - Ce registre a aussi servi à ranger `LeaseEarlyTerminationController` sans que la question de l'agence soit posée (P276.04).
+  - Établi comment : lecture et `grep`.
+- Piste : réécrire le motif pour dire ce que le code fait, ou retirer le registre si la garde n'a plus d'objet depuis l'ADR-0144.

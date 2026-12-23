@@ -27,6 +27,9 @@ const etat = vi.hoisted(() => ({
   params: new URLSearchParams(),
   user: { id: 9, roles: ['customer'] as string[] },
   garants: [] as unknown[],
+  /** P269.09 — les lectures du bail en échec, et leur relance. */
+  enEchec: [] as string[],
+  relire: vi.fn(),
 }));
 const revision = vi.hoisted(() => ({ mutateAsync: vi.fn(), isPending: false }));
 const generer = vi.hoisted(() => ({ mutate: vi.fn(), isPending: false }));
@@ -37,17 +40,19 @@ const optionsDeLecture = vi.hoisted(() => [] as unknown[]);
 
 // TCK-2963 — le bloc de la salle ouvre sa conversation (React Query) : hors du propos de ce test.
 vi.mock('@/components/messages/salle/BlocDeLaSalle', () => ({ BlocDeLaSalle: () => null }));
+const lecture = (nom: string, data: unknown) =>
+  etat.enEchec.includes(nom) ? { data: undefined, isLoading: false, isError: true, error: new Error('panne'), refetch: () => etat.relire(nom) } : { data };
 vi.mock('@/lib/queries/leases', () => ({
   useLease: (_id: unknown, options?: unknown) => {
     optionsDeLecture.push(options);
     return { data: { data: etat.lease }, isLoading: false, isError: false, refetch: vi.fn() };
   },
-  useLeasePayments: () => ({ data: etat.paiements ? { data: etat.paiements } : undefined }),
+  useLeasePayments: () => lecture('échéances', etat.paiements ? { data: etat.paiements } : undefined),
   useGenerateSchedule: () => generer,
   useReviewLeaseRent: () => revision,
-  useLeaseGuarantors: () => ({ data: { data: etat.garants } }),
+  useLeaseGuarantors: () => lecture('garants', { data: etat.garants }),
 }));
-vi.mock('@/lib/queries/documents', () => ({ useDocumentsGeneres: () => ({ data: { data: [] } }) }));
+vi.mock('@/lib/queries/documents', () => ({ useDocumentsGeneres: () => lecture('documents', { data: [] }) }));
 vi.mock('@/hooks/usePaymentProviders', () => ({ usePaymentProviders: () => ({ providers: etat.fournisseurs, isLoading: false }) }));
 vi.mock('@/hooks/useVueDansLUrl', () => ({ useVueDansLUrl: () => ({ params: etat.params, remplacer }) }));
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ user: etat.user, token: 'jeton-du-lecteur' }) }));
@@ -208,6 +213,8 @@ beforeEach(() => {
   etat.params = new URLSearchParams();
   etat.user = { id: 9, roles: ['customer'] };
   etat.garants = [];
+  etat.enEchec = [];
+  etat.relire.mockReset();
   revision.mutateAsync.mockReset();
   generer.mutate.mockReset();
   remplacer.mockReset();
@@ -818,5 +825,35 @@ describe('`?geste=` — chaque geste ouvrable par lien, à qui l’a seulement',
     etat.params = new URLSearchParams('geste=resilier');
     monter();
     expect(screen.queryByText('dialogue de préavis')).toBeNull();
+  });
+});
+
+describe('P269.09 (TCK-3281) — une lecture en échec ne se lit pas comme un dossier vide', () => {
+  const dossierDuTelephone = () => screen.getAllByTestId('dossier-du-bail')[0]!;
+
+  it('échéances en échec : le dossier ne les compte pas', () => {
+    etat.enEchec = ['échéances'];
+    monter();
+    expect(screen.queryByText('Échéancier (0)')).toBeNull();
+    expect(within(dossierDuTelephone()).getByText(fr.lease.fiche.echeancier.titre)).toBeInTheDocument();
+  });
+
+  it('documents en échec : ni « Pas encore établi », et la relance rejoue leur lecture', () => {
+    etat.enEchec = ['documents'];
+    monter();
+    expect(screen.queryByText(fr.lease.fiche.dossier.edlAbsent)).toBeNull();
+    const alerte = within(dossierDuTelephone()).getByRole('alert');
+    expect(alerte).toHaveTextContent(fr.lease.fiche.documents.erreur);
+    fireEvent.click(within(alerte).getByRole('button', { name: 'Réessayer' }));
+    expect(etat.relire).toHaveBeenCalledWith('documents');
+  });
+
+  it('garants en échec : « Parties » et le dossier le disent, sans offrir « Ajouter un garant »', () => {
+    etat.enEchec = ['garants'];
+    monter();
+    expect(screen.queryByText(fr.lease.guarantor.add)).toBeNull();
+    const parties = screen.getByTestId('partie-bailleur').parentElement!;
+    expect(within(parties).getByRole('alert')).toHaveTextContent(fr.lease.guarantor.lectureEchouee);
+    expect(within(dossierDuTelephone()).getByRole('alert')).toHaveTextContent(fr.lease.guarantor.lectureEchouee);
   });
 });

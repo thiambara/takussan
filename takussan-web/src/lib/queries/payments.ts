@@ -493,7 +493,6 @@ export type PayoutMethodPayload = {
   kind: PayoutMethodKind;
   account_identifier: string;
   account_holder_name?: string | null;
-  is_default?: boolean;
 };
 
 export function useCreateMyPayoutMethod() {

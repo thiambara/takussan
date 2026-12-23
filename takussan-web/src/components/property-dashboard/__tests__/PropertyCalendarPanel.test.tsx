@@ -20,17 +20,24 @@ const etat = vi.hoisted(() => ({
   deleteFeed: vi.fn(),
   blocks: [] as unknown[],
   feeds: [] as unknown[],
+  /** P269.06 — les lectures en échec, et leur relance. */
+  enEchec: [] as string[],
+  relire: vi.fn(),
 }));
+
+/** La lecture `nom`, réussie ou en échec (`etat.enEchec`). */
+const lecture = (nom: string, data: unknown[]) =>
+  etat.enEchec.includes(nom)
+    ? { isLoading: false, isError: true, error: new Error('panne'), data: undefined, refetch: () => etat.relire(nom) }
+    : { isLoading: false, isError: false, error: null, data: { data } };
 
 const mutation = (fn: ReturnType<typeof vi.fn>) => ({ mutateAsync: fn, isPending: false });
 
 vi.mock('@/lib/queries/property-calendar', () => ({
-  usePropertyConfirmedStays: () => ({
-    isLoading: false,
-    data: { data: [{ id: 1, reference_number: 'BK-1', status: 'confirmed', start_date: '2026-11-10', end_date: '2026-11-13' }] },
-  }),
-  usePropertyUnavailabilities: () => ({ isLoading: false, data: { data: etat.blocks } }),
-  useCalendarFeeds: () => ({ isLoading: false, data: { data: etat.feeds } }),
+  usePropertyConfirmedStays: () =>
+    lecture('sejours', [{ id: 1, reference_number: 'BK-1', status: 'confirmed', start_date: '2026-11-10', end_date: '2026-11-13' }]),
+  usePropertyUnavailabilities: () => lecture('blocages', etat.blocks),
+  useCalendarFeeds: () => lecture('flux', etat.feeds),
   useCreateUnavailability: () => mutation(etat.createBlock),
   useDeleteUnavailability: () => mutation(etat.deleteBlock),
   useCreateCalendarFeed: () => mutation(etat.createFeed),
@@ -82,6 +89,7 @@ describe('PropertyCalendarPanel (TCK-596 §3B)', () => {
     vi.clearAllMocks();
     etat.blocks = [MANUEL, IMPORTE];
     etat.feeds = [FLUX];
+    etat.enEchec = [];
     etat.createBlock.mockResolvedValue({ data: {} });
     etat.deleteBlock.mockResolvedValue(undefined);
     etat.syncFeed.mockResolvedValue({ data: {} });
@@ -157,5 +165,33 @@ describe('PropertyDetailTabs — onglet calendrier (TCK-596 §3B)', () => {
 
     render(withIntl(<PropertyDetailTabs property={bien(null, 'sale')} tags={[]} />));
     expect(screen.queryByRole('tab', { name: 'Calendrier' })).not.toBeInTheDocument();
+  });
+});
+
+// P269.06 (TCK-3275) — une source non lue montrerait libres des nuits prises.
+describe('PropertyCalendarPanel — une source en échec', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    etat.blocks = [];
+    etat.feeds = [];
+  });
+
+  it.each(['sejours', 'blocages'])('%s : aucune grille, l’échec et « Réessayer » de cette seule source', (source) => {
+    etat.enEchec = [source];
+    monter();
+
+    expect(screen.queryByRole('grid')).not.toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Réessayer' })[0]);
+    expect(etat.relire.mock.calls).toEqual([[source]]);
+    // « Aucune date bloquée » ne se dit que des blocages lus.
+    expect(screen.queryAllByText('Aucune date bloquée sur les douze prochains mois.')).toHaveLength(source === 'blocages' ? 0 : 1);
+  });
+
+  it('les flux importés : leur section dit l’échec, la grille reste', () => {
+    etat.enEchec = ['flux'];
+    monter();
+
+    expect(screen.getByRole('grid')).toBeInTheDocument();
+    expect(within(screen.getByTestId('calendar-feeds')).getByRole('alert')).toBeInTheDocument();
   });
 });

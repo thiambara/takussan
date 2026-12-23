@@ -6,12 +6,14 @@ import { useTranslations } from 'next-intl';
 import { CalendarClock, Check, ChevronRight, Clock, Download, FileSpreadsheet, FileText, House } from 'lucide-react';
 
 import { StatusBadge, type StatusTone } from '@/components/console/StatusBadge';
+import { EchecDeLecture } from '@/components/feedback';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useTelechargementApi } from '@/hooks/useTelechargementApi';
 import { cheminApi } from '@/lib/chemin-api';
 import { direLesMontants, direLesRetenues, montantsDe, sommerParDevise, unMontantPositif, type MontantEnDevise } from '@/lib/format/par-devise';
 import { DATE_COURTE, useFormatteurs } from '@/lib/format/useFormatteurs';
 import { dateDuMois } from '@/lib/finances/mois';
+import { lectureManquante } from '@/lib/nature-de-l-erreur';
 import { usePaymentsHistory, usePayouts } from '@/lib/queries/payments';
 import { cn } from '@/lib/utils';
 import type { CleDuReleve, OwnerStatement, OwnerStatementProperty, Payout, PayoutStatus } from '@/types/invoice';
@@ -617,6 +619,8 @@ function DerniersVersements({ className }: { readonly className?: string }) {
       </div>
       {lecture.isLoading ? (
         <Skeleton className="mt-3 h-24 rounded-xl" />
+      ) : lectureManquante(lecture) ? (
+        <EchecDeLecture lectures={[lecture]} className="mt-3" />
       ) : versements.length === 0 ? (
         <p className="mt-3 rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">{t('vide')}</p>
       ) : (
