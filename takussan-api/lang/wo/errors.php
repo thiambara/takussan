@@ -481,6 +481,8 @@ return [
         'invalid_code' => 'Kood bi baaxul walla jeex na.',
         'not_requestable' => 'Bayle bu nekk ci brouillon walla buñuy xaar xaatim rekk lañu mën a yónne ngir xaatim.',
         'not_requested' => 'Amul kontraa buñuy xaar xaatim : laaj bi lañu wara jëkk a yónne.',
+        // TCK-3255 (P267.05, décision du porteur)
+        'property_deleted' => 'Le bien de ce bail a été supprimé : le bail ne peut plus être envoyé en signature. Créez un nouveau bail sur un bien de l\'agence.',
         'resend_too_soon' => 'Yónne nañu kood leegi : xaaral benn simili balaa ngay laaj beneen.',
         'terms_changed' => 'Bayle bi soppiku na bi ñuy waajal kontra bi : dara fëjjul. Laajaatal xaatim bi.',
         'sms_not_sent' => 'Le code n\'a pas pu partir par SMS : réessayez dans une minute, ou contactez le support.',
@@ -727,6 +729,7 @@ return [
         'collaborator_exists' => 'Jàngalekat bi ci mbaar mi nekk na.',
         'commission_share_forbidden' => 'Seul le personnel de l\'agence autorisé à ouvrir des baux fixe la part de commission d\'un collaborateur.',
         'collaborator_not_found' => 'Jàngalekat bii bokkul ci kër gii.',
+        'has_open_lease' => 'Ce bien porte un bail en cours ou en signature : il ne peut pas être supprimé.',
         'has_confirmed_booking' => 'Ce bien porte une réservation confirmée : annulez-la avant de supprimer le bien.',
         'has_upcoming_visit' => 'Ce bien porte une visite à venir : annulez-la avant de supprimer le bien.',
         'not_found' => 'Kër gi gisuñu ko.',

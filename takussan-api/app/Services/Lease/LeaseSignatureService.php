@@ -51,6 +51,8 @@ class LeaseSignatureService
         // l'appelant : c'est elle que la ligne verrouillée doit encore valoir au moment de figer.
         $lease = Lease::query()->findOrFail($lease->getKey());
         abort_code_unless(GestesDuBail::signatureDemandable($lease), 422, 'lease_signature.not_requestable');
+        // TCK-3255 — avant le rendu, qui imprime le bien ; rejugé sous le verrou du bien plus bas.
+        abort_code_unless(GestesDuBail::bienEnPlace($lease), 422, 'lease_signature.property_deleted');
 
         $lease->loadMissing(['property.address', 'tenant.user', 'landlord', 'agency', 'guarantors']);
         // ADR-0042 §5 — la v1 exige un compte au locataire ; sinon, la voie papier.
@@ -78,6 +80,7 @@ class LeaseSignatureService
             // TCK-2734 (décision 7) — le bien avant le bail : l'envoi écrit aussi les candidatures du bien.
             $locked = LeaseService::verrouillerLeBienPuisLeBail($lease);
             abort_code_unless(GestesDuBail::signatureDemandable($locked), 422, 'lease_signature.not_requestable');
+            abort_code_unless(GestesDuBail::bienEnPlace($locked), 422, 'lease_signature.property_deleted');
             // VERIF-596 passe 4 (M-R, ADR-0042 §1) — le PDF est rendu HORS verrou (en production, un
             // aller-retour réseau) : une écriture validée pendant le rendu (`PATCH` d'un terme, garant)
             // ferait figer un contrat qui n'imprime plus ce que le bail exécute. Sous le verrou, la
@@ -236,6 +239,7 @@ class LeaseSignatureService
                 422,
                 'lease.not_activatable'
             );
+            abort_code_unless(GestesDuBail::signableSurPapier($locked), 422, 'lease_signature.property_deleted');
 
             // TCK-2734 (décision 7 du porteur, 2026-11-12) — la voie papier accepte un brouillon, qui
             // n'est jamais passé par l'envoi en signature : elle clôt les candidatures au même moment
@@ -315,6 +319,9 @@ class LeaseSignatureService
     /** Les rôles pour lesquels `$user` peut signer ce bail, pour l'écran. @return list<string> */
     public static function rolesFor(User $user, Lease $lease): array
     {
+        if (! GestesDuBail::bienEnPlace($lease)) {
+            return [];
+        }
         $roles = [];
         if ($lease->tenant?->user_id !== null && (int) $lease->tenant->user_id === (int) $user->id) {
             $roles[] = LeaseSignature::ROLE_TENANT;
@@ -366,6 +373,7 @@ class LeaseSignatureService
     {
         // TCK-3011 (D4) — les règles d'`abilities.sign` (`GestesDuBail`), relues ici (sous verrou pour `sign`).
         abort_code_unless(GestesDuBail::signatureAttendue($lease), 409, 'lease_signature.not_requested');
+        abort_code_unless(GestesDuBail::bienEnPlace($lease), 422, 'lease_signature.property_deleted');
         // ADR-0042 §1 — on ne signe pas une empreinte sans document : le contrat figé doit exister et
         // avoir encore cette empreinte (fermé à l'échec, comme le téléchargement).
         abort_code_if($lease->frozenContractBytes() === null, 409, 'lease_signature.contract_missing');

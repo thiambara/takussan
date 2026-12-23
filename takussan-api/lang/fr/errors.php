@@ -481,6 +481,8 @@ return [
         'invalid_code' => 'Code invalide ou expiré.',
         'not_requestable' => 'Seul un bail en brouillon ou en attente de signature peut être soumis à signature.',
         'not_requested' => 'Aucun contrat n\'attend de signature : la demande doit d\'abord être lancée.',
+        // TCK-3255 (P267.05, décision du porteur)
+        'property_deleted' => 'Le bien de ce bail a été supprimé : le bail ne peut plus être envoyé en signature. Créez un nouveau bail sur un bien de l\'agence.',
         'resend_too_soon' => 'Un code vient d\'être envoyé : patientez une minute avant d\'en demander un autre.',
         'terms_changed' => 'Le bail a été modifié pendant la préparation du contrat : rien n\'a été figé. Relancez la demande de signature.',
         'sms_not_sent' => 'Le code n\'a pas pu partir par SMS : réessayez dans une minute, ou contactez le support.',
@@ -727,6 +729,7 @@ return [
         'collaborator_exists' => 'Ce collaborateur est déjà ajouté à ce bien.',
         'commission_share_forbidden' => 'Seul le personnel de l\'agence autorisé à ouvrir des baux fixe la part de commission d\'un collaborateur.',
         'collaborator_not_found' => 'Ce collaborateur ne fait pas partie de ce bien.',
+        'has_open_lease' => 'Ce bien porte un bail en cours ou en signature : il ne peut pas être supprimé.',
         'has_confirmed_booking' => 'Ce bien porte une réservation confirmée : annulez-la avant de supprimer le bien.',
         'has_upcoming_visit' => 'Ce bien porte une visite à venir : annulez-la avant de supprimer le bien.',
         'not_found' => 'Bien introuvable.',

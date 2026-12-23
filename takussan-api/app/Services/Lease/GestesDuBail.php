@@ -174,7 +174,7 @@ final class GestesDuBail
     /** Envoyer (ou renvoyer) en signature (`LeaseSignatureService::request`) : un brouillon ou un bail qui l'attend. */
     public function peutDemanderLaSignature(User $lecteur, Lease $bail): bool
     {
-        return self::signatureDemandable($bail) && $lecteur->can('requestSignature', $bail);
+        return self::signatureDemandable($bail) && self::bienEnPlace($bail) && $lecteur->can('requestSignature', $bail);
     }
 
     /**
@@ -359,6 +359,24 @@ final class GestesDuBail
     public static function signatureDemandable(Lease $bail): bool
     {
         return in_array($bail->status, [LeaseStatus::Draft, LeaseStatus::PendingSignature], true);
+    }
+
+    /**
+     * TCK-3255 (P267.05) — `lease_signature.property_deleted` : on n'engage pas un bail sur un bien supprimé. Il ne
+     * s'envoie pas en signature, ne se renvoie pas et ne se signe pas par code.
+     */
+    public static function bienEnPlace(Lease $bail): bool
+    {
+        return $bail->property !== null;
+    }
+
+    /**
+     * TCK-3255 — `LeaseSignatureService::signOnPaper` : un brouillon dont le bien est supprimé ne se signe pas sur
+     * papier. Un contrat déjà envoyé, si : les parties l'ont peut-être déjà signé.
+     */
+    public static function signableSurPapier(Lease $bail): bool
+    {
+        return ! self::brouillon($bail) || self::bienEnPlace($bail);
     }
 
     /** TCK-607 — le compte des garants : la relation chargée, le `withCount`, sinon une requête. */
