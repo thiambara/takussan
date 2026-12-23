@@ -3104,7 +3104,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Petites améliorations
 - Réf : P253.12
-- Statut : validé — le reste de TCK-3113 : après le geste d'un lien, « Créer mon mot de passe » ne s'offre qu'à un compte qui a une adresse électronique ; les autres se voient offrir la connexion par numéro si `phone_login` est ouvert, et rien sinon ; test : les trois cas
+- Statut : fait · TCK-3177
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Pont/Canaux/WhatsappCloud.php:74,412`, `takussan-api/app/Services/Pont/GestesParLien.php:253-264`, `takussan-api/app/Services/Notifications/Whatsapp/CloudApiWhatsappDriver.php:160`, `takussan-web/src/components/lien-d-action/PageDuLienDAction.tsx:334`, `takussan-api/app/Jobs/NotifyNewMessageJob.php`
 - Constat :
@@ -3120,6 +3120,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Mesure (2026-12-23, 0873f6f2c, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; trois points sur cinq ; la sortie d'un compte sans e-mail touche à la connexion et reste au porteur.
 - Mesure (2026-12-23, abc2b15c3, implementeur) : avant correctif : message daté de deux jours → fenêtre ouverte, projection d'une intervention sans `scheduled_at`, bouton « Accepter les message » envoyé à un destinataire en anglais (4 rouges) → `FenetreEtRetentionDuPontTest`, `ChargeDuGabaritTest`, `LienDActionTest` (26 verts) et `CreneauDeLIntervention.test.tsx` (3 verts) ; sept ablations, un rouge chacune ; au passage, un créneau passé que la page renvoyait aurait été refusé (`after:now`) : elle accepte sans lui.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « fait · TCK-3113 — reste : la sortie « Créer mon mot de passe » d'un compte sans e-mail (V2, au porteur), et la phrase d'ADR-0132 sur les canaux mobiles, corrigée par la session ».
+- Mesure (2026-12-23, 0bee5ff06, implementeur) : reste de TCK-3113 : la réponse du geste ne disait rien de la connexion possible, et la page offrait « Créer mon mot de passe » à tous → 3 rouges sur 3 côté API, 2 côté page ; `sign_in` (`password`, `phone` ou `null`) → `LienDActionTest` 21 verts, page 17 verts ; ablations : `password` pour tous 2 rouges, `phone` sans lire `phone_login` 1.
 
 ## Angle 254 — Console `/super-admin` refondue et impersonation
 
