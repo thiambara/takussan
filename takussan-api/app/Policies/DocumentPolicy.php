@@ -3,7 +3,6 @@
 namespace App\Policies;
 
 use App\Models\Agency;
-use App\Models\AgencyUpgradeRequest;
 use App\Models\Booking;
 use App\Models\Customer;
 use App\Models\Document;
@@ -41,7 +40,8 @@ class DocumentPolicy extends BasePolicy
 {
     /**
      * Lire un document : super-admin, celui qui l'a téléversé, ou quiconque a accès au modèle
-     * auquel il est rattaché. Un document orphelin (`documentable` nul) est refusé.
+     * auquel il est rattaché. Le porteur se lit corbeille comprise ({@see Document::porteur()}) ; un document
+     * dont le porteur n'existe plus est refusé, au téléverseur aussi (TCK-3251).
      *
      * TCK-697 (P23.01, ADR-0055 §3) — sous impersonation, une pièce rattachée à un profil
      * (`Document::isProfilePiece()`) est refusée à tous : `api/kyc/documents/*` l'est déjà pour la
@@ -61,7 +61,7 @@ class DocumentPolicy extends BasePolicy
         // lecteur des documents internes de sa fiche : ni la branche du téléverseur ni celle du porteur
         // ne valent pour lui (la seconde ouvrirait au sujet, la première au téléverseur parti).
         if ($model->is_internal) {
-            $porteur = $model->documentable;
+            $porteur = $model->porteur();
 
             return $porteur instanceof Customer && $this->readsInternalOf($user, $porteur);
         }
@@ -79,7 +79,7 @@ class DocumentPolicy extends BasePolicy
             return false;
         }
 
-        $documentable = $model->documentable;
+        $documentable = $model->porteur();
 
         return $documentable !== null && $this->reaches($user, $documentable, writing: false);
     }
@@ -135,8 +135,7 @@ class DocumentPolicy extends BasePolicy
 
     /**
      * TCK-3202 (P260.04) — lister et révoquer les liens d'un document : la règle de {@see self::share()}, qui
-     * vaut encore quand le porteur est supprimé, lu alors corbeille comprise. Seules restent la branche du
-     * téléverseur et celle du personnel de l'agence : celle du titulaire du porteur ne survit pas à sa suppression.
+     * vaut encore quand le porteur est supprimé, titulaire du porteur compris (TCK-3251).
      */
     public function manageShareLinks(User $user, Model $model): bool
     {
@@ -144,13 +143,7 @@ class DocumentPolicy extends BasePolicy
             return false;
         }
 
-        $supprime = $model->documentable === null;
-        if ($supprime) {
-            // Sur une copie : la relation du document jugé reste celle que lisent les autres règles.
-            $model = (clone $model)->setRelation('documentable', $model->documentable()->withTrashed()->getResults());
-        }
-
-        $porteur = $model->documentable;
+        $porteur = $model->porteur();
         $agencyId = $this->agencyOf($model);
 
         // TCK-2759 (ADR-0099, amendement du 2026-11-12, § 7) — un document interne : la branche du
@@ -162,7 +155,7 @@ class DocumentPolicy extends BasePolicy
         return $user->agitEnConsole()
             || ($this->landlordWrites($user, $model->uploaded_by, $agencyId)
                 && $this->televerseurGarde($user, $model, writing: true))
-            || (! $supprime && $porteur && isset($porteur->user_id) && $this->titulairePartage($user, $porteur, $agencyId))
+            || ($porteur && isset($porteur->user_id) && $this->titulairePartage($user, $porteur, $agencyId))
             // TCK-2909 — jamais une pièce KYC de profil (CNI, RIB, NINEA) par la branche du personnel :
             // elle publiait un lien public vers la pièce d'identité d'un bailleur, que `view` lui refuse.
             || (! $model->isProfilePiece() && $porteur && isset($porteur->agency_id) && $this->isStaffOf($user, $porteur->agency_id));
@@ -240,7 +233,7 @@ class DocumentPolicy extends BasePolicy
 
     /**
      * TCK-2759 — la forme SQL de {@see self::readsInternalOf()} pour une requête de documents : un
-     * document non interne passe ; un document interne ne passe que si sa fiche (non supprimée) est
+     * document non interne passe ; un document interne ne passe que si sa fiche (corbeille comprise) est
      * d'une agence dont l'appelant est le personnel actif — toute agence pour le super-admin — et que
      * l'appelant n'en est pas le sujet. Le coffre, l'accueil du locataire et la liste de ses
      * téléversements la posent.
@@ -258,7 +251,7 @@ class DocumentPolicy extends BasePolicy
             ->when($superAdmin || $agencyId !== null, fn (Builder $q) => $q->orWhereHasMorph(
                 'documentable',
                 [Customer::class],
-                fn (Builder $c) => $c
+                fn (Builder $c) => $c->withoutGlobalScope(SoftDeletingScope::class)
                     ->when(! $superAdmin, fn (Builder $c) => $c->where('agency_id', $agencyId))
                     ->where(fn (Builder $c) => $c->whereNull('user_id')->orWhere('user_id', '!=', $user->id)),
             )));
@@ -288,7 +281,7 @@ class DocumentPolicy extends BasePolicy
             return false;
         }
 
-        $porteur = $model->documentable;
+        $porteur = $model->porteur();
         if ($porteur instanceof Customer) {
             return $this->readsInternalOf($user, $porteur);
         }
@@ -299,7 +292,7 @@ class DocumentPolicy extends BasePolicy
     /** L'agence du porteur : sa colonne `agency_id`, ou l'agence elle-même. Nulle pour un `User`. */
     private function agencyOf(Document $document): ?int
     {
-        $porteur = $document->documentable;
+        $porteur = $document->porteur();
 
         if ($porteur instanceof Agency) {
             return (int) $porteur->id;
@@ -310,7 +303,7 @@ class DocumentPolicy extends BasePolicy
 
     /**
      * P218.06 (TCK-2295) — ADR-0031, amendement du 2026-10-25 (D3) : la branche du TÉLÉVERSEUR
-     * (`uploaded_by`) suit la règle d'auteur. Elle vaut si le document est sans agence, si c'est une
+     * (`uploaded_by`) suit la règle d'auteur. Elle vaut si le porteur est sans agence, si c'est une
      * pièce du propre profil du téléverseur, si le téléverseur est encore membre de l'agence
      * (`isMemberAt`), ou :
      *
@@ -330,7 +323,11 @@ class DocumentPolicy extends BasePolicy
         }
 
         $agencyId = self::agenceDeLaRegle($document);
-        $porteur = $document->documentable;
+        $porteur = $document->porteur();
+        // TCK-3251 — un porteur qui n'existe plus n'est pas un porteur sans agence.
+        if ($porteur === null) {
+            return false;
+        }
         if ($agencyId === null || $this->estSonProfil($user, $document)) {
             return true;
         }
@@ -340,7 +337,7 @@ class DocumentPolicy extends BasePolicy
         }
 
         return $writing
-            ? $porteur !== null && $this->reaches($user, $porteur, writing: true)
+            ? $this->reaches($user, $porteur, writing: true)
             : $user->ownerProfiles()->where('agency_id', $agencyId)->exists();
     }
 
@@ -348,7 +345,7 @@ class DocumentPolicy extends BasePolicy
     private function estSonProfil(User $user, Document $document): bool
     {
         return in_array($document->documentable_type, Document::PROFILE_TYPES, true)
-            && (int) ($document->documentable?->user_id ?? 0) === $user->id;
+            && (int) ($document->porteur()?->user_id ?? 0) === $user->id;
     }
 
     /**
@@ -358,7 +355,7 @@ class DocumentPolicy extends BasePolicy
      */
     private static function agenceDeLaRegle(Document $document): ?int
     {
-        $porteur = $document->documentable;
+        $porteur = $document->porteur();
         if ($porteur instanceof Inventory) {
             $agencyId = InventairesLisibles::bien($porteur)?->agency_id;
 
@@ -377,8 +374,8 @@ class DocumentPolicy extends BasePolicy
      * de `DocumentController::index` (« ses propres téléversements ») : sont retirés les documents
      * dont le porteur est d'une agence où l'appelant n'est ni membre ni propriétaire de tout statut,
      * sauf s'il atteint le porteur par une branche qui n'est pas d'auteur (locataire du bail ou de l'état des lieux, client
-     * de la réservation ou de la fiche, titulaire du profil). Un porteur supprimé ne retire rien :
-     * `view` le juge sans agence.
+     * de la réservation ou de la fiche, titulaire du profil), et ceux dont le porteur n'existe plus. Un
+     * porteur en corbeille se juge comme en place (TCK-3251).
      *
      * TCK-2759 — un document interne n'y passe que pour son lecteur
      * ({@see self::restreindreAuxLecteursDInternes()}) : `view` ne l'ouvre pas au seul téléverseur.
@@ -398,13 +395,11 @@ class DocumentPolicy extends BasePolicy
 
         return $query
             ->where('uploaded_by', $user->id)
+            ->whereHasMorph('documentable', Document::PORTEURS, fn (Builder $q) => $q->withoutGlobalScope(SoftDeletingScope::class))
             // `whereNot(whereHasMorph)` et non `whereDoesntHaveMorph`, qui écarterait aussi tout
             // document d'un type hors de la liste (un `User`, un profil de prestataire).
-            ->whereNot(fn (Builder $q) => $q->whereHasMorph('documentable', [
-                Property::class, Lease::class, Booking::class, Customer::class, Agency::class,
-                Inventory::class, AgencyUpgradeRequest::class,
-                OwnerProfile::class, AgentProfile::class, AgencyAdminProfile::class,
-            ], function (Builder $q, string $type) use ($user, $horsAgence): void {
+            ->whereNot(fn (Builder $q) => $q->whereHasMorph('documentable', Document::PORTEURS_D_AGENCE, function (Builder $q, string $type) use ($user, $horsAgence): void {
+                $q->withoutGlobalScope(SoftDeletingScope::class);
                 match ($type) {
                     Agency::class => $horsAgence($q, 'id'),
                     // P257.02 — le bien corbeille comprise, comme {@see self::agenceDeLaRegle()} ; le
@@ -645,7 +640,8 @@ class DocumentPolicy extends BasePolicy
         }
 
         if ($documentable instanceof Booking) {
-            $property = $documentable->property;
+            // TCK-3251 — le bien corbeille comprise : le bailleur garde la lecture.
+            $property = $documentable->property ?? Property::withTrashed()->find($documentable->property_id);
 
             // P218.06 (TCK-2295) — le créateur encore membre (règle d'auteur, comme
             // `BookingPolicy::view`) ; le client du tunnel public garde les documents de sa
