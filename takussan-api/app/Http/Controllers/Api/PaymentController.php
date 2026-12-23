@@ -30,7 +30,8 @@ class PaymentController extends Controller
      *   - filter[agency_id]=<id> — les paiements d'UNE agence, pour son personnel (403 sinon, TCK-3188)
      *   - filter[status]=<PaymentStatus>
      *   - filter[date_from]=YYYY-MM-DD
-     *   - filter[date_to]=YYYY-MM-DD — avec `date_from` : `paid_at` OU `period_start` dans la borne
+     *   - filter[date_to]=YYYY-MM-DD — avec `date_from` : l'encaissé (même en partie) par `paid_at`,
+     *     le reste par `due_date` (TCK-3194)
      *   - filter[paid_from]=YYYY-MM-DD, filter[paid_to]=YYYY-MM-DD — l'ENCAISSÉ : `paid_at` seul
      *     (refus de TCK-2659, M1), le sens de la tuile « Encaissé en <mois> »
      *   - per_page=<int> (default 20, max 100)

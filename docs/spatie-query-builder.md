@@ -472,7 +472,7 @@ passe avant le 422 d'un filtre invalide. Colonnes : `paid_at`, `payer`, `propert
 |---|---|---|
 | `filter[entity_type]` + `filter[entity_id]` | exact | `property`, `lease`, `customer`, `booking` |
 | `filter[status]` | liste | `pending,late,partially_paid` — inconnu → 422 `payment.filter_status_invalid` |
-| `filter[date_from]` / `filter[date_to]` | date | `YYYY-MM-DD`, heure de Dakar — `paid_at` **ou** `period_start` dans la borne (une réservation : `paid_at` ou `created_at`) : les échéances de la période, payées ou non |
+| `filter[date_from]` / `filter[date_to]` | date | `YYYY-MM-DD`, heure de Dakar — un paiement encaissé, même en partie, par `paid_at` ; un autre (en attente, en retard, en échec) par `due_date`, `period_start` à défaut (une réservation : `created_at`) ; les deux bornes portent sur la même date (TCK-3194) |
 | `filter[paid_from]` / `filter[paid_to]` | date | `YYYY-MM-DD`, heure de Dakar — **l'encaissé** : `paid_at` seul, borné au jour (`DayRange`), le sens de la tuile « Encaissé en <mois> » de `finance/summary` ; une échéance jamais payée n'y entre pas ; illisible → 422 (refus de TCK-2659, M1) |
 | `filter[payer_id]` | exact | le client payeur : `lease_payments.payer_id`, ou le client de la réservation (TCK-2657) |
 | `filter[landlord_id]` | exact | `leases.landlord_id`, ou le titulaire du bien de la réservation (TCK-2657) |

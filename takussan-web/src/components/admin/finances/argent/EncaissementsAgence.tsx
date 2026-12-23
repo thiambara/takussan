@@ -103,7 +103,7 @@ function useAdresse() {
 /**
  * TCK-2659 (D2, décision du 2026-11-11) — les statuts d'une échéance NON payée : elle n'a pas de `paid_at`,
  * et un registre borné par l'encaissement la rendrait vide à coup sûr. Filtrée sur l'un d'eux, la lecture
- * borne par `date_from` / `date_to` (l'échéance de la période) ; sans statut, ou sur un statut encaissé
+ * borne par `date_from` / `date_to` (l'échéance ; le jour du paiement pour un acompte déjà versé : TCK-3194) ; sans statut, ou sur un statut encaissé
  * (`paid`, `refunded`), par `paid_from` / `paid_to`.
  */
 const STATUTS_NON_PAYES: ReadonlySet<string> = new Set(['late', 'pending', 'failed', 'partially_paid', 'cancelled']);
