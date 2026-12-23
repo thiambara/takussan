@@ -108,8 +108,7 @@ class PropertyConversationResolver
      * TCK-887 (ADR-0068 § 3) — LA transmission d'un fil de prospect à son nouveau répondant, sous
      * le verrou du fil, idempotente : `$responder` y devient participant actif, et tout autre
      * participant actif que le prospect reçoit `left_at`. Le répondant qui revient arrive avec
-     * une participation neuve (ni sourdine ni archivage, `joined_at` = maintenant) ; il voit tout
-     * l'historique.
+     * une participation neuve ({@see EntreeDansLeFil}) ; il voit tout l'historique.
      */
     public function transmit(Conversation $conversation, User $responder): void
     {
@@ -162,23 +161,11 @@ class PropertyConversationResolver
         // la composition du fil, et `ConversationParticipant` (`EmetDesSignaux`) le signale au fil
         // (`participants.updated`) et à la boîte de la personne concernée. Une écriture de masse ne
         // déclenchait aucun événement.
-        $rows = ConversationParticipant::query()->where('conversation_id', $conversation->id);
-        $current = (clone $rows)->where('user_id', $responder->id)->first();
+        EntreeDansLeFil::entrer($conversation, (int) $responder->id);
+
         $now = now();
-
-        if ($current === null) {
-            $conversation->participants()->attach($responder->id, ['joined_at' => $now]);
-        } elseif ($current->left_at !== null) {
-            $current->forceFill([
-                'joined_at' => $now,
-                'left_at' => null,
-                'is_muted' => false,
-                'archived_at' => null,
-                'last_read_at' => null,
-            ])->save();
-        }
-
-        (clone $rows)
+        ConversationParticipant::query()
+            ->where('conversation_id', $conversation->id)
             ->whereNotIn('user_id', [$responder->id, $conversation->created_by])
             ->whereNull('left_at')
             ->orderBy('id')

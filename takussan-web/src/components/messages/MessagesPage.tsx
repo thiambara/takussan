@@ -211,13 +211,12 @@ export function MessagesPage({ titre, sousTitre }: MessagesPageProps) {
   const afficheListe = !compact || !panneauOuvert;
   const affichePanneau = !compact || panneauOuvert;
   /** Le retour n'existe que là où il a un sens : au-dessus de `lg`, la liste n'a jamais disparu. */
-  const retourALaListe = compact
-    ? () => {
-        setTransition('retour');
-        setBrouillonDirect(null);
-        setChoix(null);
-      }
-    : undefined;
+  const quitterLeFil = () => {
+    setTransition('retour');
+    setBrouillonDirect(null);
+    setChoix(null);
+  };
+  const retourALaListe = compact ? quitterLeFil : undefined;
 
   function choisir(id: number): void {
     setBrouillonDirect(null);
@@ -472,6 +471,7 @@ export function MessagesPage({ titre, sousTitre }: MessagesPageProps) {
                 <ChatView
                   conversationId={conversationAffichee}
                   onBack={retourALaListe}
+                  onQuitter={quitterLeFil}
                   contexte={bureau ? contexte : undefined}
                   // TCK-2963 — une salle garde le menu « ⋯ » : la feuille du fil est celle d'une directe.
                   onPlusDActions={compact && !salle ? () => setFeuilleDuFil(true) : undefined}

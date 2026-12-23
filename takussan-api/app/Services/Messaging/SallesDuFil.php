@@ -9,13 +9,11 @@ use App\Models\Enums\BookingStatus;
 use App\Models\Enums\ConversationStatus;
 use App\Models\Enums\ConversationType;
 use App\Models\Enums\LeaseStatus;
-use App\Models\Enums\ParticipantRole;
 use App\Models\Lease;
 use App\Models\Property;
 use App\Models\User;
 use App\Services\Property\PrimaryPropertyContact;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -267,36 +265,16 @@ final class SallesDuFil
         DB::transaction(function () use ($salle, $attendus): void {
             Conversation::query()->whereKey($salle->getKey())->lockForUpdate()->firstOrFail();
 
-            /** @var Collection<int, ConversationParticipant> $lignes */
-            $lignes = ConversationParticipant::query()
-                ->where('conversation_id', $salle->getKey())
-                ->get()
-                ->keyBy(fn (ConversationParticipant $p) => (int) $p->user_id);
-
             foreach ($attendus as $uid) {
-                $ligne = $lignes->get($uid);
-                if ($ligne === null) {
-                    $salle->participants()->attach($uid, [
-                        'role' => ParticipantRole::Member->value,
-                        'joined_at' => now(),
-                    ]);
-                } elseif ($ligne->left_at !== null) {
-                    $ligne->forceFill([
-                        'role' => ParticipantRole::Member->value,
-                        'joined_at' => now(),
-                        'left_at' => null,
-                        'archived_at' => null,
-                        // Ce qui s'est écrit pendant l'absence n'est pas « non lu » (règle de TCK-861).
-                        'last_read_at' => now(),
-                    ])->save();
-                }
+                EntreeDansLeFil::entrer($salle, $uid);
             }
 
-            foreach ($lignes as $uid => $ligne) {
-                if ($ligne->left_at === null && ! in_array($uid, $attendus, true)) {
-                    $ligne->forceFill(['left_at' => now()])->save();
-                }
-            }
+            ConversationParticipant::query()
+                ->where('conversation_id', $salle->getKey())
+                ->whereNull('left_at')
+                ->whereNotIn('user_id', $attendus)
+                ->get()
+                ->each(fn (ConversationParticipant $p) => $p->forceFill(['left_at' => now()])->save());
         });
     }
 

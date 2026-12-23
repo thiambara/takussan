@@ -15,6 +15,7 @@ use App\Models\PropertyCollaborator;
 use App\Models\RoleDelegation;
 use App\Models\User;
 use App\Services\Calendar\CalendarFeedService;
+use App\Services\Messaging\RelaisDAdministrateur;
 use App\Services\Permissions\RoleDelegationService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -44,6 +45,7 @@ class AgencyMemberRemovalService
         private readonly AgentPortfolio $portfolio,
         private readonly CalendarFeedService $feeds,
         private readonly RoleDelegationService $delegations,
+        private readonly RelaisDAdministrateur $relais,
     ) {}
 
     /** @return list<string> les profils supprimés (`agent`, `agency_admin`) */
@@ -71,6 +73,8 @@ class AgencyMemberRemovalService
             // dont il est l'agent principal AVANT le membre. Pris dans l'autre sens, le retrait et la
             // confirmation d'une de ses visites sur un tel bien s'interbloquaient (40P01, 20 sur 20).
             $this->lockMarkedProperties($member, $agencyId);
+            // P252.03 (TCK-3100) — puis ses groupes, eux aussi avant sa ligne `users`.
+            $this->relais->verrouillerLesGroupes($member, $agencyId);
             $locked = User::query()->whereKey($member->id)->lockForUpdate()->first();
             if ($hasAdmin && $locked !== null) {
                 $remainingAdmins = AgencyAdminProfile::query()
@@ -121,7 +125,8 @@ class AgencyMemberRemovalService
      * suffit. Le retrait fait donc quitter (`left_at`) au retiré les fils rattachés à un bail de
      * l'agence dont il ne lit plus le bail (`LeasePolicy::view`, jugé APRÈS la suppression de ses
      * profils). Le retiré qui reste partie au bail (bailleur, locataire) garde son fil ; les autres
-     * participants ne sont pas touchés.
+     * participants ne sont pas touchés, sauf l'héritier du rôle d'administrateur d'un groupe
+     * ({@see RelaisDAdministrateur::quitter()}, P252.03).
      */
     private function leaveUnreadableLeaseThreads(User $member, int $agencyId): void
     {
@@ -139,7 +144,9 @@ class AgencyMemberRemovalService
             ->with('conversation.lease')
             ->get()
             ->reject(fn (ConversationParticipant $p) => $p->conversation?->lease !== null && $retire->can('view', $p->conversation->lease))
-            ->each(fn (ConversationParticipant $p) => $p->forceFill(['left_at' => now()])->save());
+            ->each(fn (ConversationParticipant $p) => $p->conversation?->type === ConversationType::Group
+                ? $this->relais->quitter($p->conversation, $member, $agencyId)
+                : $p->forceFill(['left_at' => now()])->save());
 
         // P191.02 (TCK-2021) — de même pour un groupe rattaché au seul bien (sans bail) d'un bien de
         // l'agence, jugé par `PropertyPolicy::view` : `NewGroupDialog` ouvre de tels groupes.
@@ -154,7 +161,7 @@ class AgencyMemberRemovalService
             ->with(['conversation.property' => fn ($q) => $q->withTrashed()])
             ->get()
             ->reject(fn (ConversationParticipant $p) => $p->conversation?->property !== null && $retire->can('view', $p->conversation->property))
-            ->each(fn (ConversationParticipant $p) => $p->forceFill(['left_at' => now()])->save());
+            ->each(fn (ConversationParticipant $p) => $this->relais->quitter($p->conversation, $member, $agencyId));
     }
 
     /**

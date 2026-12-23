@@ -21,6 +21,7 @@ import {
 import { sujetDuFil } from '@/lib/queries/conversations-cles';
 import { useIntervalleDeRelecture, usePresenceDuSujet } from '@/lib/temps-reel/hooks';
 import { useEcritureDuSujet } from '@/lib/temps-reel/ecriture';
+import { AccesPerdu, useAccesPerdu } from './AccesPerdu';
 import { useFilEnDirect } from './useFilEnDirect';
 import { messageErreurApi } from '@/lib/api';
 import { isAgencyAdmin, isAgent } from '@/lib/roles';
@@ -71,6 +72,7 @@ import { participantsDuPont } from './pont/pont';
 import { VoiceNoteRecorder } from './VoiceNoteRecorder';
 import { urlDeLaPiece, type RelirePiece } from './PieceJointeDuFil';
 import { LecteurDeNoteVocale } from './NoteVocale';
+import { ancreDuReleve, dernierLuAuServeur } from '@/lib/messages/ancreDuReleve';
 import { groupMessagesByDay } from '@/lib/messages/groupByDay';
 import type { Locale } from '@/i18n/config';
 import type { Message } from '@/types/message';
@@ -112,6 +114,11 @@ interface ChatViewProps {
    */
   readonly onBack?: () => void;
   /**
+   * P252.06 (TCK-3108) — quitter un fil auquel on n'a plus accès. Donné par la page au bureau aussi, où `onBack`
+   * n'existe pas (il mettrait un bouton dans l'en-tête) ; à défaut, `onBack`.
+   */
+  readonly onQuitter?: () => void;
+  /**
    * TCK-2632 — la colonne de contexte du bureau (page seulement) : le bouton de l'en-tête qui la
    * replie, et la largeur du fil, plus étroite quand elle est ouverte (maquette : 620 / 760).
    */
@@ -143,6 +150,19 @@ interface ChatViewProps {
 export const RELECTURE_DE_LA_COCHE_MS = 15_000;
 
 /**
+ * P252.06 (TCK-3108) — le fil, ou l'état qui le remplace quand le lecteur n'en est plus participant. Deux
+ * composants : `FilOuvert` est démonté, et avec lui ses requêtes, ses abonnements et sa saisie.
+ */
+export function ChatView({ onQuitter, ...props }: ChatViewProps) {
+  const { conversationId, onBack } = props;
+  return useAccesPerdu(conversationId) ? (
+    <AccesPerdu conversationId={conversationId} onQuitter={onQuitter ?? onBack} />
+  ) : (
+    <FilOuvert {...props} />
+  );
+}
+
+/**
  * Realtime strategy: `useMessagesInfinite` loads 30 newest messages on mount
  * and pages older history on « Charger les messages précédents » (TCK-2861 — un bouton, plus le
  * défilement infini : on remonte un fil à son rythme); `useNewMessagesPolling`
@@ -150,7 +170,7 @@ export const RELECTURE_DE_LA_COCHE_MS = 15_000;
  * so polling never re-downloads loaded history. Polling pauses while the tab
  * is hidden (visibility listener below). See TCK-045 / pagination plan.
  */
-export function ChatView({ conversationId, variant = 'page', onBack, contexte, onPlusDActions, gestes, salle }: ChatViewProps) {
+function FilOuvert({ conversationId, variant = 'page', onBack, contexte, onPlusDActions, gestes, salle }: Omit<ChatViewProps, 'onQuitter'>) {
   const isWidget = variant === 'widget';
   const t = useTranslations('messaging');
   const tRacine = useTranslations();
@@ -200,8 +220,12 @@ export function ChatView({ conversationId, variant = 'page', onBack, contexte, o
     return max;
   }, [messages]);
 
-  useNewMessagesPolling(conversationId, anchorId, { enabled: isVisible });
-  useMarkConversationRead(conversationId, anchorId, { enabled: isVisible });
+  // P252.01 (TCK-3104) — le relevé a son ancre à lui, qui n'avance que par une lecture du serveur ; `anchorId`, le
+  // plus récent à l'écran, sert à la coche et au défilement.
+  const ancreLue = ancreDuReleve(infiniteData);
+  useNewMessagesPolling(conversationId, ancreLue, { enabled: isVisible });
+  // P252.04 (TCK-3106) — lu jusqu'au dernier message AFFICHÉ, pas jusqu'à mon envoi, qu'un autre peut précéder.
+  useMarkConversationRead(conversationId, dernierLuAuServeur(infiniteData), { enabled: isVisible });
 
   /**
    * TCK-2860 (AC5) — mon dernier message attend-il sa coche « Lu » ? Seulement s'il est le plus
@@ -227,7 +251,7 @@ export function ChatView({ conversationId, variant = 'page', onBack, contexte, o
   }, [cocheEnAttente, isVisible, refetch, intervalleDeLaCoche]);
 
   // TCK-2955 (ADR-0129 § 2) — le fil en direct : ses signaux relisent ce qu'ils disent changé.
-  useFilEnDirect({ conversationId, sansAncre: anchorId == null, cocheEnAttente });
+  useFilEnDirect({ conversationId, sansAncre: ancreLue == null, cocheEnAttente });
   // TCK-2962 — un `event` ou une `card` neuf (signal ou relecture périodique) relit les pages chargées :
   // les cartes plus haut prennent la projection et les gestes neufs de leur objet.
   useCartesEnDirect(conversationId, messages);
