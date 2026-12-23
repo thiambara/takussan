@@ -5769,7 +5769,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Rien ne retrouve une ligne de média dont le fichier manque
 - Réf : P272.09
-- Statut : retenu · autonome
+- Statut : fait · TCK-3274
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Console/Commands/MediaCleanup.php:56-82`, `takussan-api/app/Services/Radar/RadarOrphanFiles.php:51-74`
 - Constat :
@@ -5780,6 +5780,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, et la commande jouée en test.
 - Piste : une commande en lecture seule qui compte et nomme les lignes dont le fichier manque, avant toute décision d'effacer. Test : une ligne saine et une sans fichier → seule la seconde est nommée.
 - Mesure (2026-12-23, 6d8c6e81f, mesureur) : relu `MediaCleanup::isOrphan` (modèle porteur seul), `RadarOrphanFiles::sweepUnder` (dossiers sans ligne), `MediaMoveDisk` et les entrées de `routes/console.php` qui touchent des fichiers ; aucune ne part d'une ligne pour vérifier son fichier ; test temporaire (retiré ; base de test, disques simulés dont l'écriture lève, charge 9 sur 8 cœurs), avatar sans fichier vieilli de trois jours → la ligne est toujours là après `media:cleanup`, puis après `RadarOrphanFiles::sweep` (0 dossier effacé). Le nombre de lignes en préproduction reste non mesuré. Le constat tient. Correctif attendu : une commande Artisan neuve, lancée à la main, qui vérifie le fichier original de chaque ligne `media` sur son disque, compte les absents et les nomme par identifiant, modèle, collection et disque, sans nom de fichier ni adresse ; une erreur de lecture du disque se compte à part, jamais comme une absence ; ni effacement, ni planification. Classement : A5, un contrôle ajouté en lecture seule, sans seuil existant ; effacer ou réparer les lignes trouvées serait V3 ou V4 et reste hors du correctif.
+- Mesure (2026-12-23, 4dcdfac83, implementeur) : aucune commande ne nommait une ligne sans fichier → `media:list-missing-files` : une ligne saine et une ligne sans fichier, seule la seconde nommée, sans nom de fichier, table inchangée ; disque illisible compté à part, sortie 1 ; `MediaMissingFilesTest` ; ablation rouge.
 
 ### Petites améliorations : RIB, avatar, photos d'intervention et couverture de quartier
 - Réf : P272.10
