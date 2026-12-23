@@ -39,6 +39,7 @@ import { useTerminerLAbsence, type CibleDAbsence } from './CouvrirUneAbsence';
 
 import { etatDuMembre, nomOuTiret, roleDuMembre } from './etat-de-l-equipe';
 import { PuceDEtat, TexteConnexion } from './pieces';
+import { direLesMontants, montantsDe, unMontantPositif } from '@/lib/format/par-devise';
 
 /**
  * TCK-2667 — la fiche d'un membre (maquette `app-equipe`, a, « Fiche d'un membre » : `BlocsFiche`),
@@ -206,7 +207,8 @@ export function FicheDuMembre({
   const surLeMarche = STATUTS_SUR_LE_MARCHE.reduce((n, s) => n + (biens?.[s] ?? 0), 0);
   const autresBiens = Math.max(nbBiens - enLocation - surLeMarche, 0);
   const dues = fiche?.commissions_due ?? null;
-  const montantDu = dues?.amount ?? membre.commissions_due_amount ?? 0;
+  const montantsDus = dues ? montantsDe(dues, 'amount', dues.currency) : montantsDe(membre, 'commissions_due_amount', membre.currency);
+  const resteAPayer = unMontantPositif(montantsDus);
   const doubleAuth = fiche?.two_factor_enabled ?? membre.two_factor_enabled;
   const connexion = fiche?.last_login ?? null;
   const detailConnexion = [connexion?.device, connexion?.city].filter(Boolean).join(' · ');
@@ -384,11 +386,11 @@ export function FicheDuMembre({
             libelle={t('fiche.commissionsDues')}
             valeur={
               <span className="tabular-nums">
-                {montantDu > 0 ? t('fiche.duesMontant', { montant: montantCourt(montantDu) }) : t('fiche.rienAPayer')}
+                {resteAPayer ? t('fiche.duesMontant', { montant: direLesMontants(montantsDus, montantCourt) }) : t('fiche.rienAPayer')}
               </span>
             }
             detail={
-              montantDu > 0 && dues && dues.leases > 0 && dues.oldest_due_at
+              resteAPayer && dues && dues.leases > 0 && dues.oldest_due_at
                 ? t('fiche.duesDetail', { n: dues.leases, date: jourMois(dues.oldest_due_at) })
                 : undefined
             }

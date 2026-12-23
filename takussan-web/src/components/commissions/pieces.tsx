@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl';
 import { StatusBadge, type StatusTone } from '@/components/console';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { initialesDuNom } from '@/components/admin/finances/argent/encaissement';
+import { direLesMontants, type MontantEnDevise } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import type { CommissionEntry, CommissionEntryStatus, MoyenDeCommission } from '@/lib/queries/commissions';
 import { cn } from '@/lib/utils';
@@ -143,23 +144,31 @@ export function CarteDeCommission({ e, menu }: { readonly e: CommissionEntry; re
 
 /** « On vous doit » : le chiffre que l'agent vient chercher. */
 export function CarteDuDu({
-  montant,
+  montants,
   baux,
   plusAncienne,
   children,
 }: {
-  readonly montant: number;
+  /** P268.07 — un montant par devise, celle de l'agence d'abord. */
+  readonly montants: readonly MontantEnDevise[];
   readonly baux: number;
   readonly plusAncienne: string | null;
   readonly children?: ReactNode;
 }) {
   const t = useTranslations('commissions.agent');
   const f = useFormatteurs();
+  const enFrancs = montants.length === 1 && (montants[0].currency ?? 'XOF') === 'XOF' ? montants[0].montant : null;
   return (
     <div data-slot="carte-du" className="rounded-xl border border-primary/15 bg-secondary p-5">
       <p className="text-sm font-medium text-primary-deep">{t('onVousDoit')}</p>
       <p className="mt-1.5 font-display text-4xl leading-normal font-semibold tracking-titre tabular-nums">
-        {f.nombre(montant)} <span className="text-lg leading-normal font-medium tracking-normal text-encre-douce">{t('devise')}</span>
+        {enFrancs === null ? (
+          direLesMontants(montants, f.montantCourt)
+        ) : (
+          <>
+            {f.nombre(enFrancs)} <span className="text-lg leading-normal font-medium tracking-normal text-encre-douce">{t('devise')}</span>
+          </>
+        )}
       </p>
       <p className="mt-3 text-sm text-encre-douce">
         {[t('baux', { count: baux }), plusAncienne ? t('plusAncienne', { date: f.jourMois(plusAncienne) }) : null].filter(Boolean).join(' · ')}

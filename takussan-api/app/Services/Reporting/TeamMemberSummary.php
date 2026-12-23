@@ -3,6 +3,7 @@
 namespace App\Services\Reporting;
 
 use App\Http\Resources\Bases\BaseResource;
+use App\Models\Agency;
 use App\Models\CommissionEntry;
 use App\Models\Enums\CommissionEntryStatus;
 use App\Models\Profiles\AgencyAdminProfile;
@@ -10,6 +11,8 @@ use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\RoleDelegation;
 use App\Models\User;
+use App\Services\Payments\AmountsByCurrency;
+use App\Services\Payout\PayoutCalculator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -24,7 +27,8 @@ use Illuminate\Support\Facades\DB;
  * - `properties_followed_count` : {@see TeamPerformanceService::propertiesManaged()}, la définition
  *   de `properties_managed` ;
  * - `commissions_due_amount` : la somme des lignes `due` du grand livre dont le membre est
- *   bénéficiaire dans l'agence — rendue seulement quand `$withCommissions` (le contrôleur en juge) ;
+ *   bénéficiaire dans l'agence — rendue seulement quand `$withCommissions` (le contrôleur en juge). P268.07 — dans
+ *   la devise de l'agence (`currency`), chaque autre dans `other_currencies` ;
  * - `current_absence` : l'absence EN COURS, la règle de `TeamTodayService` (`absences()->active()`),
  *   le remplaçant nommé sans coordonnée ;
  * - `joined_at` : la création du premier profil du membre dans l'agence (agent, administrateur ou
@@ -51,10 +55,12 @@ final class TeamMemberSummary
                 ->whereIn('beneficiary_id', $userIds)
                 ->where('status', CommissionEntryStatus::Due->value)
                 ->toBase()
-                ->selectRaw('beneficiary_id, SUM(amount) AS total')
+                ->selectRaw('beneficiary_id, currency, SUM(amount) AS total')
+                ->groupBy('beneficiary_id', 'currency')
+                ->get()
                 ->groupBy('beneficiary_id')
-                ->pluck('total', 'beneficiary_id')
             : collect();
+        $currency = $withCommissions ? PayoutCalculator::agencyCurrency(Agency::query()->findOrFail($agencyId))->value : null;
         // Deux absences actives d'un même membre ne devraient pas coexister (refus des
         // chevauchements, TCK-591) ; si c'était le cas, la plus lointaine l'emporte (`keyBy`).
         $absences = RoleDelegation::query()
@@ -74,7 +80,12 @@ final class TeamMemberSummary
             $absence = $absences[$id] ?? null;
             $row = ['properties_followed_count' => (int) ($managed[$id] ?? 0)];
             if ($withCommissions) {
-                $row['commissions_due_amount'] = round((float) ($due[$id] ?? 0), 2);
+                $amounts = AmountsByCurrency::fromRows($due[$id] ?? [], ['commissions_due_amount' => 'total']);
+                $row += [
+                    'commissions_due_amount' => AmountsByCurrency::of($amounts, $currency, 'commissions_due_amount'),
+                    'currency' => $currency,
+                    ...AmountsByCurrency::others($amounts, $currency, ['commissions_due_amount']),
+                ];
             }
             $row['current_absence'] = $absence === null ? null : [
                 'starts_at' => BaseResource::instantOnWire($absence->starts_at),

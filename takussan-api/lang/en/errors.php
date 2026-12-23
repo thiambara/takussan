@@ -197,6 +197,8 @@ return [
         'not_due' => 'Only a commission that is due can be marked paid or cancelled.',
         // TCK-2661 — le solde groupé et la date du paiement.
         'settle_mismatch' => 'These commissions cannot be settled together: they must all belong to the same beneficiary, in your agency.',
+        // P268.07 — un solde groupé est dans une seule devise.
+        'mixed_currencies' => 'These commissions are in different currencies: pay them separately.',
         'paid_before_earned' => 'The payment date is earlier than the date a commission was earned.',
     ],
     'credits' => [

@@ -32,6 +32,24 @@ export function montantsDe<K extends string>(
   ]);
 }
 
+/** Un objet de l'API qui dit lui-même la devise de ses montants et ses autres devises (P268.06, P268.07). */
+export type EnDevises<K extends string> = AvecAutresDevises<K> & Readonly<Partial<Record<K, number>>> & { readonly currency?: string | null };
+
+/** « 100 000 F + 1 000 € » : la clé `cle` d'un objet qui porte sa `currency` ; absent, il vaut zéro. */
+export function direLaCle<K extends string>(source: EnDevises<K> | null | undefined, cle: K, dire: (montant: number, devise?: string | null) => string): string {
+  return direLesMontants(montantsDe(source ?? ({} as EnDevises<K>), cle, source?.currency), dire);
+}
+
+/** La même clé additionnée sur plusieurs objets, chaque devise de son côté. */
+export function sommerLaCle<K extends string>(sources: readonly EnDevises<K>[], cle: K): readonly MontantEnDevise[] {
+  return sommerParDevise(sources.flatMap((s) => montantsDe(s, cle, s.currency)), sources[0]?.currency);
+}
+
+/** Vrai si la clé porte un montant positif dans une devise au moins. */
+export function cleEstPositive<K extends string>(source: EnDevises<K> | null | undefined, cle: K): boolean {
+  return source ? unMontantPositif(montantsDe(source, cle, source.currency)) : false;
+}
+
 /** La somme d'une liste, devise par devise, `devise` en tête. */
 export function sommerParDevise(montants: readonly MontantEnDevise[], devise?: string | null): readonly MontantEnDevise[] {
   const tete = devise ?? 'XOF';

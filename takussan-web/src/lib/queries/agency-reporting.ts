@@ -53,6 +53,9 @@ export interface TeamPerformanceRow {
   readonly visits_completed: number;
   readonly customers_added: number;
   readonly commissions_earned: number;
+  /** P268.07 — la devise des commissions ; une autre devise suit dans `other_currencies`. */
+  readonly currency?: string;
+  readonly other_currencies?: AvecAutresDevises<'commissions_earned'>['other_currencies'];
   readonly properties_managed: number;
   readonly tasks_overdue: number;
   /** TCK-2626 — les demandes de contact que l’agent a marquées traitées (`handled_by_id`) dans le mois. */
@@ -73,6 +76,9 @@ export interface TeamPerformanceTotals {
   readonly leads_handled: number;
   readonly customers_added: number;
   readonly commissions_earned: number;
+  /** P268.07 — la devise des commissions ; une autre devise suit dans `other_currencies`. */
+  readonly currency?: string;
+  readonly other_currencies?: AvecAutresDevises<'commissions_earned'>['other_currencies'];
   readonly properties_managed: number;
   readonly tasks_overdue: number;
   readonly median_response_minutes: number | null;

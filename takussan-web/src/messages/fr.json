@@ -25782,6 +25782,7 @@
       "total": "Total · {count, plural, one {# ligne} other {# lignes}}",
       "confirmer": "Confirmer le paiement de {montant}",
       "fermer": "Fermer",
+      "devisesMelees": "Ces commissions sont dans des devises différentes : payez-les séparément.",
       "tronque": "Les {max} plus anciennes sont affichées : soldez-les, puis rouvrez pour la suite.",
       "aucune": "Aucune commission due.",
       "dateHorsBornes": "Choisissez un jour entre le {min} et aujourd'hui."

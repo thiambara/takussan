@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl';
 import { DataTable, type DataTableColumn } from '@/components/console/DataTable';
 import { EmptyState } from '@/components/feedback';
 import { Skeleton } from '@/components/ui/skeleton';
+import { direLaCle } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { useTeamPerformance } from '@/lib/queries/agency-reporting';
 import { useDelaisDeReponse } from '@/lib/queries/contact-leads';
@@ -66,7 +67,7 @@ export function EquipeDuRapport({ agencyId }: { readonly agencyId: number }) {
 
   const nom = (row: LigneDEquipe) => row.name || tC('unknown');
   const valeur = (row: LigneDEquipe, c: (typeof NUMERIQUES)[number]) =>
-    c === 'commissions_earned' ? f.montantCourt(row.commissions_earned, 'XOF') : f.nombre(row[c] ?? 0);
+    c === 'commissions_earned' ? direLaCle(row, 'commissions_earned', f.montantCourt) : f.nombre(row[c] ?? 0);
   const entete = (c: ColonneDEquipe) => t(`colonnes.${c}`);
 
   const columns: DataTableColumn<LigneDEquipe>[] = [
@@ -142,7 +143,7 @@ export function EquipeDuRapport({ agencyId }: { readonly agencyId: number }) {
                 {t('resumeTelephone', {
                   baux: row.leases_signed,
                   visites: row.visits_completed,
-                  commissions: f.montantCourt(row.commissions_earned, 'XOF'),
+                  commissions: direLaCle(row, 'commissions_earned', f.montantCourt),
                 })}
               </p>
             </div>

@@ -2,11 +2,13 @@
 
 namespace App\Services\Dashboard;
 
+use App\Models\Agency;
 use App\Models\Booking;
 use App\Models\CommissionEntry;
 use App\Models\Customer;
 use App\Models\Enums\BookingStatus;
 use App\Models\Enums\CommissionEntryStatus;
+use App\Models\Enums\Currency;
 use App\Models\Enums\CustomerPipelineStage;
 use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\PropertyStatus;
@@ -18,6 +20,7 @@ use App\Models\Property;
 use App\Models\PropertyVisit;
 use App\Models\Task;
 use App\Models\User;
+use App\Services\Payments\AmountsByCurrency;
 use App\Sorts\TaskPrioritySort;
 use App\Support\DayRange;
 use Carbon\CarbonInterface;
@@ -136,21 +139,16 @@ class DashboardAgentService
             ->when(! $agency, fn ($q) => $q->where('agent_id', $agent->id))
             ->count();
 
+        // P268.07 — les commissions sont dans la devise de l'agence ; chaque autre suit dans `other_currencies`.
+        // TCK-2855 — « à venir » : SES lignes dues et non versées, dans les deux périmètres.
+        $currency = $this->currencyOf($agencyId);
+        $commissions = $this->commissionsOf($agent, $agencyId, [$monthStart, $monthEnd], [$yearStart, $yearEnd]);
         if ($agency) {
-            $commissionsMonth = array_sum(DashboardAgencyService::commissionByCurrency($agencyId, $monthStart, $monthEnd));
-            $commissionsYear = array_sum(DashboardAgencyService::commissionByCurrency($agencyId, $yearStart, $yearEnd));
-        } else {
-            $commissionsMonth = $this->ledgerTotal($agent, $agencyId, $monthStart, $monthEnd);
-            $commissionsYear = $this->ledgerTotal($agent, $agencyId, $yearStart, $yearEnd);
+            $commissions = AmountsByCurrency::byKey([
+                'commissions_month' => DashboardAgencyService::commissionByCurrency($agencyId, $monthStart, $monthEnd),
+                'commissions_year' => DashboardAgencyService::commissionByCurrency($agencyId, $yearStart, $yearEnd),
+            ], array_map(fn (array $own): array => ['commissions_upcoming' => $own['commissions_upcoming']], $commissions));
         }
-
-        // TCK-2855 — SES lignes du grand livre dues et non versées, quelle que soit leur date : l'état du
-        // jour, dans les deux périmètres (« à venir » se dit de l'agent, jamais de l'agence).
-        $commissionsUpcoming = round((float) CommissionEntry::query()
-            ->where('beneficiary_id', $agent->id)
-            ->where('status', CommissionEntryStatus::Due->value)
-            ->when($agencyId !== null, fn ($q) => $q->where('agency_id', $agencyId))
-            ->sum('amount'), 2);
 
         // Tasks owned by the agent
         $openTasks = Task::where('assigned_to_id', $agent->id)
@@ -254,9 +252,11 @@ class DashboardAgentService
                 'today_items' => $visitsToday,
             ],
             'finance' => [
-                'commissions_month' => round($commissionsMonth, 2),
-                'commissions_year' => round($commissionsYear, 2),
-                'commissions_upcoming' => $commissionsUpcoming,
+                'currency' => $currency,
+                'commissions_month' => AmountsByCurrency::of($commissions, $currency, 'commissions_month'),
+                'commissions_year' => AmountsByCurrency::of($commissions, $currency, 'commissions_year'),
+                'commissions_upcoming' => AmountsByCurrency::of($commissions, $currency, 'commissions_upcoming'),
+                ...AmountsByCurrency::others($commissions, $currency, ['commissions_month', 'commissions_year', 'commissions_upcoming']),
             ],
             'tasks' => [
                 'open' => $openTasks,
@@ -303,8 +303,8 @@ class DashboardAgentService
         if ($agency) {
             $commissionRows = DB::query()
                 ->fromSub(DashboardAgencyService::commissionBasesBetween($agencyId, $start, $end), 'bases')
-                ->selectRaw("to_char(signed_at, 'YYYY-MM') AS m, COALESCE(SUM(base), 0) AS v")
-                ->groupBy('m')->pluck('v', 'm');
+                ->selectRaw("to_char(signed_at, 'YYYY-MM') AS m, currency, COALESCE(SUM(base), 0) AS v")
+                ->groupBy('m', 'currency')->get();
         } else {
             $commissionRows = CommissionEntry::query()
                 ->where('beneficiary_id', $agent->id)
@@ -312,8 +312,8 @@ class DashboardAgentService
                 ->whereBetween('earned_at', [$start, $end])
                 ->when($agencyId !== null, fn ($q) => $q->where('agency_id', $agencyId))
                 ->toBase()
-                ->selectRaw("to_char(earned_at, 'YYYY-MM') AS m, COALESCE(SUM(amount), 0) AS v")
-                ->groupBy('m')->pluck('v', 'm');
+                ->selectRaw("to_char(earned_at, 'YYYY-MM') AS m, currency, COALESCE(SUM(amount), 0) AS v")
+                ->groupBy('m', 'currency')->get();
         }
 
         $signedRows = $signed->toBase()
@@ -322,7 +322,10 @@ class DashboardAgentService
 
         return [
             'months' => $labels,
-            'commissions' => array_map(fn (string $m) => round((float) ($commissionRows[$m] ?? 0), 2), $labels),
+            ...AmountsByCurrency::series([
+                'commissions' => $commissionRows->groupBy('currency')
+                    ->map(fn ($rows) => $rows->pluck('v', 'm')->map(fn ($v): float => (float) $v)->all())->all(),
+            ], $labels, $this->currencyOf($agencyId)),
             'signed_leases' => array_map(fn (string $m) => (int) ($signedRows[$m] ?? 0), $labels),
         ];
     }
@@ -343,14 +346,38 @@ class DashboardAgentService
         return Property::query()->managedBy($agent, $agencyId);
     }
 
-    /** Σ des lignes du grand livre de l'agent sur la période, hors lignes annulées. */
-    private function ledgerTotal(User $agent, ?int $agencyId, CarbonInterface $from, CarbonInterface $to): float
+    /** P268.07 — la devise de l'agence lue ; sans agence, celle par défaut. */
+    private function currencyOf(?int $agencyId): string
     {
-        return round((float) CommissionEntry::query()
+        $currency = $agencyId === null ? null : Agency::query()->whereKey($agencyId)->toBase()->value('currency');
+
+        return (Currency::tryFrom((string) $currency) ?? Currency::default())->value;
+    }
+
+    /**
+     * Le grand livre de l'agent, par devise, en une requête : gagné sur le mois et sur l'année servis (hors
+     * lignes annulées), et `commissions_upcoming`, dû et non versé quelle que soit sa date.
+     *
+     * @param  array{0: CarbonInterface, 1: CarbonInterface}  $month
+     * @param  array{0: CarbonInterface, 1: CarbonInterface}  $year
+     * @return array<string, array<string, float>>
+     */
+    private function commissionsOf(User $agent, ?int $agencyId, array $month, array $year): array
+    {
+        $cancelled = CommissionEntryStatus::Cancelled->value;
+        $earned = 'COALESCE(SUM(amount) FILTER (WHERE status <> ? AND earned_at BETWEEN ? AND ?), 0)';
+
+        $rows = CommissionEntry::query()
             ->where('beneficiary_id', $agent->id)
-            ->where('status', '!=', CommissionEntryStatus::Cancelled->value)
-            ->whereBetween('earned_at', [$from, $to])
             ->when($agencyId !== null, fn ($q) => $q->where('agency_id', $agencyId))
-            ->sum('amount'), 2);
+            ->toBase()
+            ->selectRaw("currency, {$earned} AS commissions_month", [$cancelled, ...$month])
+            ->selectRaw("{$earned} AS commissions_year", [$cancelled, ...$year])
+            ->selectRaw('COALESCE(SUM(amount) FILTER (WHERE status = ?), 0) AS commissions_upcoming', [CommissionEntryStatus::Due->value])
+            ->groupBy('currency')
+            ->get();
+        $keys = ['commissions_month', 'commissions_year', 'commissions_upcoming'];
+
+        return AmountsByCurrency::fromRows($rows, array_combine($keys, $keys));
     }
 }

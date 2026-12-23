@@ -197,6 +197,8 @@ return [
         'not_due' => 'Komisiyoŋ bu ñu war a fey rekk lañu mën a bind ne fey nañu ko walla neenal ko.',
         // TCK-2661 — le solde groupé et la date du paiement.
         'settle_mismatch' => 'Ces commissions ne peuvent pas être soldées ensemble : elles doivent toutes appartenir au même bénéficiaire, dans votre agence.',
+        // P268.07 — un solde groupé est dans une seule devise.
+        'mixed_currencies' => 'Ces commissions sont dans des devises différentes : payez-les séparément.',
         'paid_before_earned' => 'La date de paiement précède la date à laquelle une commission a été acquise.',
     ],
     'credits' => [

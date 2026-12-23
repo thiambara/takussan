@@ -16,6 +16,7 @@ import { useCan } from '@/hooks/useCan';
 import { useVueDansLUrl } from '@/hooks/useVueDansLUrl';
 import { jourDeDakar, statutAEcrire, statutAffiche, vueDesCommissions } from '@/lib/commissions/vue';
 import { bornesDuMois, dateDuMois, derniersMois } from '@/lib/finances/mois';
+import { cleEstPositive, direLaCle, direLesMontants, sommerLaCle } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { buildExportUrl } from '@/lib/queries/exports';
 import { useCommissionEntries, useCommissionSummary, type CommissionEntry, type PointDUnBeneficiaire } from '@/lib/queries/commissions';
@@ -160,14 +161,15 @@ export function VueAdmin({ telephone }: { readonly telephone: boolean }) {
   const moi = user?.id ?? null;
   const peutGererLigne = (e: CommissionEntry) => peutSolder && e.status === 'due' && e.beneficiary_id !== moi;
   const peutSolderAgent = (id: number) => peutSolder && id !== moi;
-  const du = points.reduce((s, p) => s + p.due_amount, 0);
-  const agentsDus = points.filter((p) => p.due_amount > 0).length;
-  const payeMois = points.reduce((s, p) => s + p.paid_month, 0);
-  const payeAnnee = points.reduce((s, p) => s + p.paid_year, 0);
+  // P268.07 — chaque montant dans sa devise, celle de l'agence d'abord.
+  const du = direLesMontants(sommerLaCle(points, 'due_amount'), f.montantCourt);
+  const agentsDus = points.filter((p) => cleEstPositive(p, 'due_amount')).length;
+  const payeMois = direLesMontants(sommerLaCle(points, 'paid_month'), f.montantCourt);
+  const payeAnnee = direLesMontants(sommerLaCle(points, 'paid_year'), f.montantCourt);
   const lignesDues = points.reduce((s, p) => s + p.due_count, 0);
   const nomDuMois = f.date(dateDuMois(vue.mois), { month: 'long', timeZone: 'UTC' });
   const moisCourt = f.date(dateDuMois(vue.mois), { month: 'short', timeZone: 'UTC' });
-  const resume = agentsDus > 0 ? t('admin.dusA', { count: agentsDus, mois: nomDuMois, paye: f.montantCourt(payeMois) }) : t('admin.rienDu', { mois: nomDuMois, paye: f.montantCourt(payeMois) });
+  const resume = agentsDus > 0 ? t('admin.dusA', { count: agentsDus, mois: nomDuMois, paye: payeMois }) : t('admin.rienDu', { mois: nomDuMois, paye: payeMois });
   const bornes = bornesDuMois(vue.mois);
   const lienExport = peutExporter ? buildExportUrl({ entity: 'commissions', format: 'csv', from: bornes.du, to: bornes.au }) : null;
   const solderPoint = vue.solder !== null ? points.find((p) => p.beneficiary.id === vue.solder) : undefined;
@@ -215,8 +217,8 @@ export function VueAdmin({ telephone }: { readonly telephone: boolean }) {
         <PagePleineLargeur data-slot="commissions-agent-admin" className="pb-8">
           <DeclarerEnTete forme="detail" titre={nom} repli="/app/commissions" />
           <div className="px-4 pt-5">
-            <p className="font-display text-3xl font-semibold leading-none tracking-titre tabular-nums">{f.montantCourt(agentPoint?.due_amount ?? 0)}</p>
-            <p className="mt-2 text-sm text-muted-foreground">{t('admin.dusLignes', { count: agentPoint?.due_count ?? 0, paye: f.montantCourt(agentPoint?.paid_year ?? 0) })}</p>
+            <p className="font-display text-3xl font-semibold leading-none tracking-titre tabular-nums">{direLaCle(agentPoint, 'due_amount', f.montantCourt)}</p>
+            <p className="mt-2 text-sm text-muted-foreground">{t('admin.dusLignes', { count: agentPoint?.due_count ?? 0, paye: direLaCle(agentPoint, 'paid_year', f.montantCourt) })}</p>
           </div>
           <PucesDeStatut className="pt-4" statut={statut} comptes={comptes} onChange={surStatut} />
           <div className="px-4">
@@ -238,10 +240,10 @@ export function VueAdmin({ telephone }: { readonly telephone: boolean }) {
               </>
             ) : null}
           </div>
-          {peutSolderAgent(vue.agent) && (agentPoint?.due_amount ?? 0) > 0 ? (
+          {peutSolderAgent(vue.agent) && cleEstPositive(agentPoint, 'due_amount') ? (
             <BarreDAction taille="action">
               <Button type="button" size="xl" onClick={() => ouvrirSolde(vue.agent as number)}>
-                {t('admin.solderMontant', { montant: f.montantCourt(agentPoint?.due_amount ?? 0) })}
+                {t('admin.solderMontant', { montant: direLaCle(agentPoint, 'due_amount', f.montantCourt) })}
               </Button>
             </BarreDAction>
           ) : null}
@@ -254,7 +256,7 @@ export function VueAdmin({ telephone }: { readonly telephone: boolean }) {
       <PagePleineLargeur data-slot="commissions-admin" className="pb-8">
         <DeclarerEnTete titre={t('titreAdmin')} />
         <div className="px-4 pt-5">
-          <p className="font-display text-3xl font-semibold leading-none tracking-titre tabular-nums">{f.montantCourt(du)}</p>
+          <p className="font-display text-3xl font-semibold leading-none tracking-titre tabular-nums">{du}</p>
           <p className="mt-2 text-sm text-muted-foreground">{resume}</p>
           <div className="mt-4">{bascule(true)}</div>
         </div>
@@ -276,7 +278,7 @@ export function VueAdmin({ telephone }: { readonly telephone: boolean }) {
               <Carte as="ul" className="divide-y divide-border">
                 {points.map((p) => (
                   <li key={p.beneficiary.id}>
-                    <CarteDAgent p={p} nom={nomDe(p, p.beneficiary.id, repli)} solder={peutSolderAgent(p.beneficiary.id) && p.due_amount > 0 ? () => ouvrirSolde(p.beneficiary.id) : null} />
+                    <CarteDAgent p={p} nom={nomDe(p, p.beneficiary.id, repli)} solder={peutSolderAgent(p.beneficiary.id) && cleEstPositive(p, 'due_amount') ? () => ouvrirSolde(p.beneficiary.id) : null} />
                   </li>
                 ))}
               </Carte>
@@ -298,7 +300,7 @@ export function VueAdmin({ telephone }: { readonly telephone: boolean }) {
     <div className="space-y-6">
       <PageHeader
         title={t('titreAdmin')}
-        description={`${f.montantCourt(du)} ${resume}`}
+        description={`${du} ${resume}`}
         actions={
           <>
             <ChoixDuMois mois={vue.mois} onChange={(m) => remplacer({ mois: m === aujourdhui.slice(0, 7) ? null : m })} />
@@ -432,27 +434,27 @@ export function VueAdmin({ telephone }: { readonly telephone: boolean }) {
                           <span className="min-w-0 leading-tight">
                             <span className="block truncate font-medium">{nom}</span>
                             <span className="mt-0.5 block truncate text-ui text-muted-foreground">
-                              {p.due_amount > 0 && p.oldest_due_earned_at ? t('agent.plusAncienne', { date: f.jourMois(p.oldest_due_earned_at) }) : t('admin.aJourCourt')}
+                              {cleEstPositive(p, 'due_amount') && p.oldest_due_earned_at ? t('agent.plusAncienne', { date: f.jourMois(p.oldest_due_earned_at) }) : t('admin.aJourCourt')}
                             </span>
                           </span>
                         </span>
-                        <span role="cell" className={cn('text-right tabular-nums', p.due_amount > 0 ? 'text-corps font-semibold' : 'text-muted-foreground')}>
-                          {p.due_amount > 0 ? f.montantCourt(p.due_amount) : '—'}
+                        <span role="cell" className={cn('text-right tabular-nums', cleEstPositive(p, 'due_amount') ? 'text-corps font-semibold' : 'text-muted-foreground')}>
+                          {cleEstPositive(p, 'due_amount') ? direLaCle(p, 'due_amount', f.montantCourt) : '—'}
                         </span>
                         <span role="cell" className="text-right text-encre-douce tabular-nums">
                           {p.due_count || '—'}
                         </span>
                         <span role="cell" className="text-right text-encre-douce tabular-nums">
-                          {p.paid_month ? f.montantCourt(p.paid_month) : '—'}
+                          {cleEstPositive(p, 'paid_month') ? direLaCle(p, 'paid_month', f.montantCourt) : '—'}
                         </span>
                         <span role="cell" className="text-right text-encre-douce tabular-nums">
-                          {f.montantCourt(p.paid_year)}
+                          {direLaCle(p, 'paid_year', f.montantCourt)}
                         </span>
                         <span role="cell" className="truncate text-encre-douce">
                           {p.last_paid ? [f.jourMois(p.last_paid.at), l.moyen(p.last_paid.method)].filter(Boolean).join(' · ') : '—'}
                         </span>
                         <span role="cell" className="flex items-center justify-end gap-1">
-                          {peutSolderAgent(p.beneficiary.id) && p.due_amount > 0 ? (
+                          {peutSolderAgent(p.beneficiary.id) && cleEstPositive(p, 'due_amount') ? (
                             <Button type="button" size="sm" aria-label={t('admin.solderAria', { nom })} onClick={() => ouvrirSolde(p.beneficiary.id)}>
                               {t('admin.solder')}
                             </Button>
@@ -475,16 +477,16 @@ export function VueAdmin({ telephone }: { readonly telephone: boolean }) {
                   <Rangee cols={COLS_AGENTS} colsEtroit={COLS_AGENTS_ETROIT} className="min-h-12 bg-muted/40 font-semibold">
                     <span role="cell">{t('admin.total')}</span>
                     <span role="cell" className="text-right tabular-nums">
-                      {f.montantCourt(du)}
+                      {du}
                     </span>
                     <span role="cell" className="text-right tabular-nums">
                       {lignesDues}
                     </span>
                     <span role="cell" className="text-right tabular-nums">
-                      {f.montantCourt(payeMois)}
+                      {payeMois}
                     </span>
                     <span role="cell" className="text-right tabular-nums">
-                      {f.montantCourt(payeAnnee)}
+                      {payeAnnee}
                     </span>
                     <span role="cell" />
                     <span role="cell" />
@@ -516,9 +518,9 @@ function CarteDAgent({ p, nom, solder }: { readonly p: PointDUnBeneficiaire; rea
       <AvatarDeBeneficiaire nom={nom} />
       <div className="min-w-0 flex-1">
         <p className="truncate text-corps font-semibold leading-tight">{nom}</p>
-        {p.due_amount > 0 ? (
+        {cleEstPositive(p, 'due_amount') ? (
           <p className="mt-1 truncate text-ui text-muted-foreground">
-            <span className="text-corps font-semibold text-foreground tabular-nums">{f.montantCourt(p.due_amount)}</span> · {t('lignes', { count: p.due_count })}
+            <span className="text-corps font-semibold text-foreground tabular-nums">{direLaCle(p, 'due_amount', f.montantCourt)}</span> · {t('lignes', { count: p.due_count })}
           </p>
         ) : (
           <p className="mt-1 inline-flex items-center gap-1 text-ui font-medium text-success">

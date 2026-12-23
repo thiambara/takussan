@@ -524,3 +524,45 @@ describe('TCK-2922 — AC5 : « Relevé de l’agent » sur chaque rangée', () 
     expect(within(table).getAllByRole('link', { name: /^Relevé de l’agent — / }).length).toBe(within(table).getAllByRole('row').length - 2);
   });
 });
+
+// TCK-3244 (P268.07) — une commission en euros ne s'additionne pas à une commission en francs.
+describe('TCK-3244 — les commissions de deux devises', () => {
+  const EN_EUROS = ligne(20, { amount: 300, base_amount: 1000, currency: 'EUR', lease: bien('Villa Teranga', 'Saly') });
+
+  it('solder : le total dit chaque devise, et deux devises cochées ne se paient pas ensemble', async () => {
+    etat.query = 'solder=2';
+    routeur(['reports.view_agency', 'payouts.approve'], { lignes: [ligne(1), EN_EUROS] });
+    const user = userEvent.setup();
+    rendre();
+    const dialogue = await screen.findByRole('dialog', { name: 'Solder Sokhna Sène' });
+    expect(await within(dialogue).findByText(T.payer.devisesMelees)).toBeInTheDocument();
+    expect(dialogue.textContent?.replace(/\s/g, ' ')).toContain('290 000 F + 300,00 €');
+    expect(dialogue.textContent?.replace(/\s/g, ' ')).not.toContain('290 300');
+    const confirmer = () => within(dialogue).getByRole('button', { name: /^Confirmer le paiement/ });
+    await user.type(within(dialogue).getByLabelText(T.payer.reference), 'WV-7Q2MX41');
+    expect(confirmer()).toBeDisabled();
+
+    await user.click(within(dialogue).getByRole('checkbox', { name: /Villa Teranga/ }));
+    expect(within(dialogue).queryByText(T.payer.devisesMelees)).toBeNull();
+    expect(confirmer()).toBeEnabled();
+  });
+
+  it('le point par agent et son total gardent les euros à part', async () => {
+    routeur(['reports.view_agency', 'payouts.approve'], {
+      lignes: [ligne(1), EN_EUROS],
+      points: [{ ...POINTS[0], due_amount: 290000, currency: 'XOF', other_currencies: [{ currency: 'EUR', due_amount: 300, paid_month: 0, paid_year: 0 }] } as (typeof POINTS)[number]],
+    });
+    rendre();
+    const table = await screen.findByRole('table', { name: T.tableAgents });
+    for (const rangee of within(table).getAllByRole('row').slice(1)) {
+      expect(rangee.textContent?.replace(/\s/g, ' ')).toContain('290 000 F + 300,00 €');
+    }
+  });
+
+  it('le montant annulé garde les euros à part', async () => {
+    etat.moi = 2;
+    routeur([], { lignes: [ANNULEE, ligne(21, { status: 'cancelled', amount: 50, currency: 'EUR', cancelled_at: `${ANNEE}-01-03T10:00:00Z` })] });
+    rendre();
+    expect(await screen.findByText(/^Annulé : 360\s000\sF \+ 50,00\s€$/)).toBeInTheDocument();
+  });
+});

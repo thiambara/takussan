@@ -2,6 +2,7 @@ import { apiRequest, buildQueryString } from '@/lib/api';
 import { getToken } from '@/lib/session';
 import { cheminApi, requete } from '@/lib/chemin-api';
 import type { PeriodeDesRapports } from '@/lib/rapports/periode';
+import type { AvecAutresDevises } from '@/lib/format/par-devise';
 
 /**
  * Server-side fetchers for the role-based dashboards (TCK-032 P1).
@@ -70,7 +71,13 @@ export type AgentDashboard = {
       requester: { id?: number; name: string | null } | null;
     }>;
   };
-  finance?: { commissions_month: number; commissions_year?: number };
+  /** P268.07 — `currency` : la devise des montants ; une autre devise suit dans `other_currencies`. */
+  finance?: {
+    commissions_month: number;
+    commissions_year?: number;
+    currency?: string;
+    other_currencies?: AvecAutresDevises<'commissions_month' | 'commissions_year' | 'commissions_upcoming'>['other_currencies'];
+  };
   tasks?: {
     open: number;
     overdue: number;

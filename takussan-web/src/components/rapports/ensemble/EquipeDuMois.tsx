@@ -7,6 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import { useDelai } from '@/components/rapports/equipe/EquipeDuRapport';
 import { useAuth } from '@/context/AuthContext';
+import { direLaCle } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { pendingInvitationsCountQueryOptions } from '@/lib/queries/agency-queues';
 import { useTeamPerformance, type TeamPerformanceRow, type TeamPerformanceTotals } from '@/lib/queries/agency-reporting';
@@ -48,7 +49,7 @@ export function EquipeDuMois({ agencyId, periode, moisDernier = false, agencyIsS
   const agents = performance.data?.data.agents ?? [];
   const totaux = performance.data?.data.totals;
   const valeur = (row: TeamPerformanceRow | TeamPerformanceTotals, c: (typeof COLONNES)[number]) =>
-    c === 'commissions_earned' ? f.montantCourt(row.commissions_earned, 'XOF') : f.nombre(row[c] ?? 0);
+    c === 'commissions_earned' ? direLaCle(row, 'commissions_earned', f.montantCourt) : f.nombre(row[c] ?? 0);
   // TCK-2867 — le délai en minutes de `team-performance`, dit comme l'onglet Équipe (`useDelai`, en secondes).
   const delaiDe = (minutes: number | null | undefined) => {
     if (minutes === null || minutes === undefined) {

@@ -171,7 +171,8 @@ class CommissionLedgerService
      *
      * Les lignes sont lues sous verrou, par id croissant (deux soldes concurrents se sérialisent sans
      * s'interbloquer). Une ligne introuvable, d'une autre agence ou d'un autre bénéficiaire rend une
-     * seule 422 `commission.settle_mismatch`, sans dire laquelle ; une ligne non due, 422
+     * seule 422 `commission.settle_mismatch`, sans dire laquelle ; des lignes de deux devises, 422
+     * `commission.mixed_currencies` (P268.07) ; une ligne non due, 422
      * `commission.not_due` ; une date de paiement antérieure au jour où une ligne est née, 422
      * `commission.paid_before_earned`. Tout est jugé AVANT la première écriture. L'appelant avise
      * le bénéficiaire une seule fois, pour le total ({@see self::notifyPaid()}).
@@ -196,6 +197,8 @@ class CommissionLedgerService
                 422,
                 'commission.settle_mismatch',
             );
+            // P268.07 (décision du porteur) — un paiement est dans une devise : deux se paient séparément.
+            abort_code_if($rows->pluck('currency')->unique()->count() > 1, 422, 'commission.mixed_currencies');
             abort_code_if($rows->contains(fn (CommissionEntry $row) => $row->status !== CommissionEntryStatus::Due), 422, 'commission.not_due');
             $rows->each(fn (CommissionEntry $row) => $this->assertPaidAfterEarned($row, $details));
 
