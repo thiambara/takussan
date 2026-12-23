@@ -9,7 +9,7 @@ wave: null
 created: 2026-12-23
 updated: 2026-12-23
 depends_on: []
-blocks: []
+blocks: [TCK-3131]
 spec_refs:
   features:
     - "docs/features.md#11-gestion-des-biens"
