@@ -31,6 +31,7 @@ use App\Services\Crm\CustomerDuplicateDetector;
 use App\Services\Crm\CustomerSuggestedStageQuery;
 use App\Services\Crm\CustomerTimeline;
 use App\Services\Crm\PipelineStatsService;
+use App\Services\Invitation\InvitationService;
 use App\Services\Membership\MembershipCapabilityResolver;
 use App\Services\Privacy\PersonalDataAccessLogger;
 use App\Services\Visit\VisitReportService;
@@ -275,8 +276,11 @@ class CustomerController extends Controller
 
         // TCK-2578 (ADR-0101 § 7) — la note libre des comptes rendus de ses visites est vidée ;
         // verdict, objections et suite restent aux statistiques de l'agence.
-        DB::transaction(function () use ($customer): void {
+        // P271.01 (TCK-3259) — et son invitation ouverte est révoquée.
+        DB::transaction(function () use ($customer, $request): void {
             VisitReportService::forgetNotesOfCustomer((int) $customer->id);
+            Customer::query()->whereKey($customer->getKey())->lockForUpdate()->first();
+            app(InvitationService::class)->revokeOpenForCustomer($customer, $request->user());
             $customer->delete();
         });
 

@@ -9,6 +9,9 @@ use App\Models\Enums\InvitationStatus;
 use App\Models\Invitation;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\User;
+use App\Services\Invitation\InvitationRenewalRequests;
+use App\Services\Invitation\InvitationService;
+use App\Services\Notifications\Sms\DeferredSmsGuard;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
@@ -179,5 +182,65 @@ class InvitationDuLocataireTest extends ApiTestCase
         $this->inviter($sienne, $bailleur)->assertForbidden();
 
         $this->assertSame(0, Invitation::query()->count());
+    }
+
+    /** P271.01 (TCK-3259) — la fiche supprimée ferme son invitation, dans la même transaction. */
+    public function test_supprimer_la_fiche_revoque_son_invitation_ouverte(): void
+    {
+        $fiche = $this->fiche();
+        $this->inviter($fiche)->assertCreated();
+        $invitation = Invitation::query()->sole();
+        $this->inviter($this->fiche(['email' => 'autre@example.test', 'phone' => '+221771234568']))->assertCreated();
+        $autre = Invitation::query()->latest('id')->first();
+
+        $admin = $this->agencyAdmin($this->agence);
+        $this->actingAsApi($admin)->deleteJson("/api/customers/{$fiche->id}")->assertNoContent();
+
+        $this->assertSame(InvitationStatus::Revoked, $invitation->refresh()->status);
+        $this->assertNotNull($invitation->revoked_at);
+        $this->assertDatabaseHas('activity_log', ['event' => 'invitation_revoked', 'subject_id' => $invitation->id, 'causer_id' => $admin->id]);
+        $this->assertSame(InvitationStatus::Sent, $autre->refresh()->status, 'L\'invitation d\'une autre fiche ne bouge pas.');
+    }
+
+    /** P271.01 — supprimée hors de la route, ou avant ce correctif : l'invitation restée `sent` ne sert plus. */
+    public function test_l_invitation_restee_ouverte_d_une_fiche_supprimee_ne_sert_plus(): void
+    {
+        $fiche = $this->fiche();
+        $this->inviter($fiche)->assertCreated();
+        $this->inviter($this->fiche(['email' => 'autre@example.test', 'phone' => '+221771234568']))->assertCreated();
+        [$invitation, $autre] = Invitation::query()->orderBy('id')->get()->all();
+        $smsDeLaNuit = DeferredSmsGuard::forInvitation($invitation);
+        $this->assertTrue(app(DeferredSmsGuard::class)->stillValid($smsDeLaNuit));
+        $fiche->delete();
+
+        $this->assertFalse(app(DeferredSmsGuard::class)->stillValid($smsDeLaNuit));
+        $rappelees = app(InvitationService::class)->remindPending(now()->addDays(3))->modelKeys();
+        $this->assertSame([$autre->id], $rappelees);
+        $this->actingAsApi($this->agencyAdmin($this->agence))
+            ->postJson("/api/invitations/{$invitation->id}/resend")->assertStatus(422);
+        Mail::assertSent(InvitationMailable::class, 3);
+        Mail::assertSent(InvitationMailable::class, fn ($m) => $m->hasTo('awa@example.test'));
+
+        $this->app['auth']->forgetGuards();
+        $this->getJson("/api/public/invitations/{$invitation->token}")->assertStatus(410)->assertJsonPath('code', 'invitation.token_revoked');
+        $this->postJson("/api/invitations/{$invitation->token}/accept", ['first_name' => 'Awa', 'last_name' => 'Diop', 'password' => 'sup3r-secret-Pass'])
+            ->assertStatus(410)->assertJsonPath('code', 'invitation.token_revoked');
+        $this->getJson("/api/public/invitations/{$autre->token}")->assertOk();
+    }
+
+    /** P271.01 — expirée, elle ne ressuscite pas pour une fiche supprimée, et personne n'est prié de la renvoyer. */
+    public function test_l_invitation_expiree_d_une_fiche_supprimee_ne_se_renouvelle_pas(): void
+    {
+        $fiche = $this->fiche();
+        $this->inviter($fiche)->assertCreated();
+        $invitation = Invitation::query()->sole();
+        $invitation->forceFill(['status' => InvitationStatus::Expired, 'expires_at' => now()->subDay()])->save();
+        $fiche->delete();
+
+        $admin = $this->agencyAdmin($this->agence);
+        $this->assertFalse(app(InvitationRenewalRequests::class)->request($invitation));
+        $this->actingAsApi($admin)
+            ->postJson("/api/invitations/{$invitation->id}/resend")->assertStatus(422);
+        $this->assertSame(InvitationStatus::Expired, $invitation->refresh()->status);
     }
 }
