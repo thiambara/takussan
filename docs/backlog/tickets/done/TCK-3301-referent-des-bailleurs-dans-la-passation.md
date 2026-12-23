@@ -1,7 +1,7 @@
 ---
 id: TCK-3301
 title: "Le référent d'un bailleur se compte et se passe avec le portefeuille du partant"
-status: todo
+status: done
 phase: P2
 family: full
 estimate: S
@@ -52,20 +52,20 @@ Non implémenté ici : l'ADR-0130 laisse le personnel trancher.
 
 ## Delta à produire
 
-- [ ] `AgentPortfolio` : catégorie `owner_referents`, dernière de `TRANSFERABLE`.
-- [ ] `AgentHandoverService::move()` : le repreneur devient référent.
-- [ ] `NotificationCode::AgencyMemberDeletionRequested` : paramètre `owner_referents`, textes `lang/` et front.
-- [ ] Front : `PortfolioCategory`, ordre de `HandoverWizard`, libellé de la catégorie, libellé du journal ; `wo` en français.
-- [ ] Front : un paramètre de nature `count` absent d'un avis stocké se rend `0`.
-- [ ] Tests : `AgentHandoverTest`, `EffacementAgentPortefeuilleAvisTest`, `HandoverWizard.test.tsx`, `NotificationRow.test.tsx`.
+- [x] `AgentPortfolio` : catégorie `owner_referents`, dernière de `TRANSFERABLE`.
+- [x] `AgentHandoverService::move()` : le repreneur devient référent.
+- [x] `NotificationCode::AgencyMemberDeletionRequested` : paramètre `owner_referents`, textes `lang/` et front.
+- [x] Front : `PortfolioCategory`, ordre de `HandoverWizard`, libellé de la catégorie, libellé du journal ; `wo` en français.
+- [x] Front : un paramètre de nature `count` absent d'un avis stocké se rend `0`.
+- [x] Tests : `AgentHandoverTest`, `EffacementAgentPortefeuilleAvisTest`, `HandoverWizard.test.tsx`, `NotificationRow.test.tsx`, `AuditTrail.test.tsx`.
 
 ## Critères d'acceptation
 
-- [ ] AC1 — Référent de trois bailleurs de l'agence : l'inventaire rend `owner_referents: 3` ; un bailleur d'une autre agence, parti (`inactive`) ou supprimé ne compte pas.
-- [ ] AC2 — Le retrait sans choix est refusé (422 `agency_member.portfolio_not_empty`) ; avec `leave_unassigned`, il passe et les mandats restent en place.
-- [ ] AC3 — La passation réécrit les trois mandats, pas les autres, avec une entrée `AgentHandover` d'évènement `owner_referents`.
-- [ ] AC4 — L'avis d'effacement porte le compte, même quand il est la seule catégorie non vide ; un avis stocké avant se lit encore.
-- [ ] AC5 — L'assistant affiche « Bailleurs dont il est le référent » avec son compte ; le journal affiche « Bailleurs transmis à un autre agent ».
+- [x] AC1 — Référent de trois bailleurs de l'agence : l'inventaire rend `owner_referents: 3` ; un bailleur d'une autre agence, parti (`inactive`) ou supprimé ne compte pas.
+- [x] AC2 — Le retrait sans choix est refusé (422 `agency_member.portfolio_not_empty`) ; avec `leave_unassigned`, il passe et les mandats restent en place.
+- [x] AC3 — La passation réécrit les trois mandats, pas les autres, avec une entrée `AgentHandover` d'évènement `owner_referents`.
+- [x] AC4 — L'avis d'effacement porte le compte, même quand il est la seule catégorie non vide ; un avis stocké avant se lit encore.
+- [x] AC5 — L'assistant affiche « Bailleurs dont il est le référent » avec son compte ; le journal affiche « Bailleurs transmis à un autre agent ».
 
 ## Hors périmètre
 
@@ -74,4 +74,11 @@ Non implémenté ici : l'ADR-0130 laisse le personnel trancher.
 
 ## Notes d'implémentation
 
-_(à remplir par implementing-specs)_
+- Ablations, une par une : catégorie retirée de `TRANSFERABLE` → 5 rouges ; filtre `inactive` retiré → 2 ;
+  filtre d'agence retiré → 2 ; écriture du repreneur retirée → 1 ; paramètre d'avis retiré → 1 ; catégorie
+  retirée de `CATEGORIES` (front) → 1 ; repli à `0` retiré → 1 ; libellé du journal retiré → 1.
+- Piège : un paramètre ajouté à un code de notification manque aux lignes déjà stockées. `param_types`, dérivé
+  du catalogue à la lecture, le déclare quand même : `valeursDeNotification` y lit les comptes absents. Sans
+  cela, ICU lève et la cloche perd tout le corps de l'avis.
+- La garde de `AuditTrail.test.tsx` qui relève les événements de l'API ne voit pas `->event($category)` :
+  le libellé du journal a donc son propre cas.
