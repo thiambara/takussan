@@ -2,6 +2,7 @@
 
 namespace App\Services\Pont;
 
+use App\Jobs\EmettreLesLiensALaJonction;
 use App\Models\Conversation;
 use App\Models\Enums\MessageType;
 use App\Models\MessageRelay;
@@ -40,6 +41,7 @@ final class PontEntrant
         private readonly SystemMessageFactory $avis,
         // TCK-2981
         private readonly AccordDuPont $accord,
+        private readonly JointsParLePont $joints,
     ) {}
 
     /**
@@ -116,11 +118,16 @@ final class PontEntrant
     {
         $ecrit = null;
         if ($message->texte !== null) {
+            $dejaJointe = $this->joints->etat($fil, (int) $compte->id) === JointsParLePont::JOINT;
             $ecrit = $this->writer->post($compte, $fil, [
                 'content' => $message->texte,
                 'type' => MessageType::Text->value,
                 'channel' => $canal->nom(),
             ]);
+            if (! $dejaJointe) {
+                // TCK-3107 (ADR-0132 § 4, § 5) — ce message la joint : les gestes que ce fil attend d'elle émettent leur lien.
+                EmettreLesLiensALaJonction::dispatch((int) $fil->id, (int) $compte->id)->afterCommit();
+            }
         } else {
             // Un média n'est pas téléchargé (ADR-0132, « Ce que ça ne règle pas ») : l'équipe sait qu'il est arrivé.
             $this->avis->avisDuPont($fil, SystemMessageFactory::AVIS_PONT_MEDIA_NON_RELAYE, [
