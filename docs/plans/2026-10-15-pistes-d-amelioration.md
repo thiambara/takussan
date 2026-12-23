@@ -5432,7 +5432,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Un message sans compte refusé ne le dit que dans un toast, affiché sous le clavier
 - Réf : P270.03
-- Statut : validé — le refus de l'envoi se dit dans le dialogue, au-dessus du bouton, annoncé aux lecteurs d'écran, avec les textes d'aujourd'hui ; ce dialogue ne lève plus de toast pour un refus, et la saisie est gardée ; en plus, `--toast-bas` ajoute `--clavier` en saisie, dans toute l'application ; tests : refus de l'API → raison lue dans le dialogue, aucun toast d'échec, champs gardés ; le succès ne change pas ; spec : ADR-0133, amendée par la session
+- Statut : fait · TCK-3260
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/public/AnonymousLeadDialog.tsx:134-148`, `takussan-web/src/components/ui/toast.tsx` (`Toaster`), `takussan-web/src/app/globals.css:694-740` (`--toast-bas`)
 - Constat :
@@ -5444,6 +5444,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : dire le refus dans le dialogue, au-dessus du bouton, comme le signalement et la demande de visite ; et ajouter `--clavier` à `--toast-bas` en saisie. Garde : un refus de l'API s'affiche dans le dialogue.
 - Mesure (2026-12-23, 53826ffcb, mesureur) : relu `AnonymousLeadDialog.tsx` (échec : `toast.add` seul) et `--toast-bas` (aucun terme `--clavier`), inchangés ; banc temporaire (retiré : composants réels servis par `next dev`, API doublée, Chrome sans fenêtre en tactile, clavier simulé, aucun téléphone ; charge 7 à 12 sur 8 cœurs), formulaire rempli, envoi refusé, clavier de 336 px laissé ouvert → dialogue toujours ouvert, raison absente de son texte, et lue dans le toast de 796 à 816 pour un clavier à 508 (692 à 712 pour 404). Le constat tient ; que le toucher du bouton ferme le clavier reste à voir sur un téléphone. Classement : V7, la demande de visite dit son refus dans la boîte, mais le guide de design ne fixe la place du toast que hors saisie ; garder ou retirer le toast, et remonter tous ceux de l'application, `/app` compris, est un choix visible.
 - Mesure (2026-12-23, 46698faf6, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; choix d'affichage au téléphone, ni argent, ni droits, ni données personnelles ; statut précédent : « retenu · à valider — V7 : où dire le refus, et la place de tous les toasts en saisie ».
+- Mesure (2026-12-23, 866025c9f, implementeur) : reproduit par le test : refus de l'API, aucune raison dans le dialogue, seul le toast la porte → `AnonymousLeadDialog.refus.tck-3260.test.tsx` rouge avant (3 sur 3), vert après ; `--clavier` ajouté aux six formules de `--toast-bas`, bas du toast de 828 à 492 pour un clavier à 508 (banc temporaire, retiré, Chrome en tactile).
 
 ### Le tiroir des filtres ne suit pas le clavier : « Voir N biens » passe dessous pendant qu'on tape un budget
 - Réf : P270.04
