@@ -119,7 +119,8 @@ export function NotificationsDesFournisseurs({ nonAppariees }: { readonly nonApp
         : log.status === 'rejected'
           ? t('detail.rejetee')
           : log.status === 'failed'
-            ? t('detail.echec')
+            ? // TCK-3320 — refusée par un arrêt complet : rien n'a échoué, rien n'a été traité.
+              t(log.error_code === 'maintenance.in_progress' ? 'detail.maintenance' : 'detail.echec')
             : t('detail.recue');
     const code = [log.http_status ? `HTTP ${log.http_status}` : null, log.error_code].filter(Boolean).join(' · ');
     return code && log.status !== 'processed' ? <Terme infobulle={t('detail.code', { code })}>{texte}</Terme> : texte;
