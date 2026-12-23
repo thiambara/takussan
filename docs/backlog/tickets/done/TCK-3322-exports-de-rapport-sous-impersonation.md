@@ -4,7 +4,7 @@ title: "Sous impersonation, les exports de rapport sont refusés comme les autre
 status: done
 phase: P1
 family: bug
-estimate: XS
+estimate: S
 wave: null
 created: 2026-12-23
 updated: 2026-12-23
