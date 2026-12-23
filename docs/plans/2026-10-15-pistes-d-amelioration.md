@@ -6329,7 +6329,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Sous impersonation, l'opérateur ouvre et emporte la pièce d'identité déposée dans un dossier de réservation
 - Réf : P276.03
-- Statut : validé — sous impersonation, toute pièce (`isPiece()`) est refusée quel que soit son porteur, garant compris : fiche, liste, coffre, et dossier de réservation, qui rend l'état des pièces sans nom de fichier ni identifiant ; aucune URL signée n'est émise ; tests : candidat et admin d'agence → 403 sous session, 200 sous leur propre jeton, pièce du garant comprise, document ordinaire toujours lisible ; spec : ADR-0055 § 3, amendée par la session
+- Statut : fait · TCK-3316
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Models/Document.php:208-227`, `takussan-api/app/Policies/DocumentPolicy.php:50-58`, `takussan-api/app/Http/Controllers/Api/DocumentController.php:103-107`, `takussan-api/app/Services/Documents/DocumentVault.php:687`, `takussan-api/app/Http/Middleware/EnforceImpersonationReadOnly.php:49-71`
 - Constat :
@@ -6345,6 +6345,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : refuser sous impersonation toute pièce (`isPiece()`), quel que soit son porteur, dans la policy, la liste et le coffre. Test : candidat et admin d'agence → 403 sous session, 200 sous leur propre jeton ; un document ordinaire reste lisible.
 - Mesure (2026-12-23, 700d094c5, mesureur) : relu `Document::isProfilePiece()`, `DocumentPolicy::view()`, `DocumentController::index()` et `DocumentVault` (tous bornés aux pièces de profil) ; test temporaire (retiré ; requêtes HTTP, base de test, charge 8 à 10 sur 8 cœurs), pièce déposée par le candidat, session ouverte sur lui puis sur l'admin de l'agence → dans les deux cas `GET /api/bookings/{id}/dossier` 200 avec le nom du fichier, `GET /api/documents/{id}` 200, et son URL signée 302 vers le fichier 20 minutes plus tard, sans session. `GET /api/documents` rend la pièce sous le candidat, pas sous l'admin. La pièce du garant n'a pas pu être déposée dans ce test (404) : lue, non jouée. Le constat tient. Classement : V3 et V2, l'ADR-0055 § 3 porte la règle (« une pièce d'identité »), mais le correctif change ce qui est exposé de données personnelles et refuse une lecture, comme P23.01, classée V2.
 - Mesure (2026-12-23, d6eaf3248, humain) : validé par le porteur le 2026-12-23 (« 1: ok »), décision 81 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; statut précédent : « retenu · à valider — V3 : pièces d'identité exposées, et V2 : une lecture servie aujourd'hui serait refusée ».
+- Mesure (2026-12-23, 7c022ea29, implementeur) : test écrit puis joué sur l'ancien code, candidat et admin sous session → 200 sur la pièce d'identité au lieu de 403, et le RIB d'un bail dans les listes ; après `ImpersonationDossierPiecesTest` 3 verts (108 assertions), balayage `ImpersonationReadSweepTest` 3 verts avec cinq routes sorties de `FUITES_TOLEREES` ou réduites ; sept mutants rouges ; front `BookingDetail.candidature` 15 verts
 
 ### L'indemnité de départ anticipé s'engage et le bail se résilie sans le second facteur que « Résilier » exige
 - Réf : P276.04
