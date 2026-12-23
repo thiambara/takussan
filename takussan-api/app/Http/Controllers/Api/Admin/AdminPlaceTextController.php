@@ -37,7 +37,7 @@ use Illuminate\Support\Facades\DB;
 class AdminPlaceTextController extends Controller
 {
     /** La signature d'un brouillon de l'IA tant que personne n'en a posé une autre. */
-    public const SIGNATURE_PAR_DEFAUT = ['fr' => 'Rédaction Takussan', 'en' => 'Takussan editorial team'];
+    public const SIGNATURE_PAR_DEFAUT = PlaceText::SIGNATURE_DE_LA_REDACTION;
 
     /** Le segment `{type}` de la route => l'alias `place_type`. */
     public const TYPES = ['city' => PlaceText::TYPE_CITY, 'neighborhood' => PlaceText::TYPE_NEIGHBORHOOD];
@@ -94,7 +94,7 @@ class AdminPlaceTextController extends Controller
                 'published_at' => $maintenant,
             ])->save();
             $this->journal($par, $texte, 'place_text_published', 'Texte de lieu relu, signé et publié');
-            NotifierLaPageDuLieu::dispatch($this->cheminPublic($lieu));
+            NotifierLaPageDuLieu::dispatch($this->slugs->chemin($lieu));
 
             return $texte;
         });
@@ -114,7 +114,7 @@ class AdminPlaceTextController extends Controller
 
             $texte->forceFill(['published_at' => null, 'reviewed_by_id' => null, 'reviewed_at' => null])->save();
             $this->journal($par, $texte, 'place_text_unpublished', 'Texte de lieu dépublié');
-            NotifierLaPageDuLieu::dispatch($this->cheminPublic($lieu));
+            NotifierLaPageDuLieu::dispatch($this->slugs->chemin($lieu));
 
             return $texte;
         });
@@ -146,7 +146,7 @@ class AdminPlaceTextController extends Controller
 
             if ($etaitPublie) {
                 $this->journal($par, $texte, 'place_text_returned_to_draft', 'Texte de lieu publié modifié : repassé en brouillon');
-                NotifierLaPageDuLieu::dispatch($this->cheminPublic($lieu));
+                NotifierLaPageDuLieu::dispatch($this->slugs->chemin($lieu));
             }
 
             return $texte;
@@ -205,16 +205,6 @@ class AdminPlaceTextController extends Controller
         return PlaceText::query()->duLieu($lieu)->where('locale', $locale)->lockForUpdate()->first();
     }
 
-    /** Le chemin SANS langue de la page du lieu (`/places/{ville}[/{quartier}]`, ADR-0141 § 1). */
-    private function cheminPublic(GeoCity|GeoNeighborhood $lieu): string
-    {
-        if ($lieu instanceof GeoCity) {
-            return '/places/'.$this->slugs->deLaVille($lieu);
-        }
-
-        return '/places/'.$this->slugs->deLaVille($lieu->city).'/'.$this->slugs->duQuartier($lieu);
-    }
-
     private function reponse(GeoCity|GeoNeighborhood $lieu, string $locale, ?PlaceText $texte): JsonResponse
     {
         $texte?->loadMissing('reviewedBy:id,first_name,last_name');
@@ -226,7 +216,7 @@ class AdminPlaceTextController extends Controller
                 'id' => $lieu->getKey(),
                 'name' => $lieu->name,
                 'city' => $estVille ? null : $lieu->city->name,
-                'public_path' => $this->cheminPublic($lieu),
+                'public_path' => $this->slugs->chemin($lieu),
             ],
             'locale' => $locale,
             'text' => $texte !== null ? (new AdminPlaceTextResource($texte))->resolve() : null,

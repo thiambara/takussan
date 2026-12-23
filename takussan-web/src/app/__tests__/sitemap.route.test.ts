@@ -398,6 +398,7 @@ describe('TCK-3028 — les pages de lieu au sitemap', () => {
     city: 'dakar',
     neighborhood: 'mermoz',
     text_locales: ['fr'],
+    indexable_locales: ['fr', 'en', 'wo'] as const,
     listings_count: 9,
     lastmod: '2026-11-20T10:00:00+00:00',
     indexable_facets: [
@@ -445,6 +446,16 @@ describe('TCK-3028 — les pages de lieu au sitemap', () => {
     lieux.listerLieuxDuSitemap.mockResolvedValue([MERMOZ]);
     const avec = (await jouerSitemap()).map((e) => e.url);
     expect(avec).toContain(`${origineSite()}/fr/places/dakar/mermoz/rent/apartment`);
+  });
+
+  it('TCK-3124 (P256.01) — un lieu indexable en anglais seul n’est annoncé que sous `/en` ; ses facettes gardent trois langues', async () => {
+    lieux.listerLieuxDuSitemap.mockResolvedValue([{ ...MERMOZ, text_locales: ['en'], indexable_locales: ['en'] }]);
+    const entrees = await jouerSitemap();
+
+    const duLieu = entrees.filter((e) => e.url.endsWith('/places/dakar/mermoz'));
+    expect(duLieu.map((e) => e.url)).toEqual([`${origineSite()}/en/places/dakar/mermoz`]);
+    expect(Object.keys(duLieu[0]!.alternates!.languages!).sort()).toEqual(['en', 'x-default']);
+    expect(entrees.filter((e) => e.url.endsWith('/places/dakar/mermoz/rent'))).toHaveLength(3);
   });
 
   it('le XML que Next en tire est BIEN FORMÉ', async () => {

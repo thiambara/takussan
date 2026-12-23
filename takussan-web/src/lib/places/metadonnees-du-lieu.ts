@@ -43,8 +43,11 @@ export async function metadonneesDuLieu(props: PropsDuLieu): Promise<Metadonnees
 
   const { lieu, demande, locale, compte } = donnees;
   const titre = t(cleDuTitre(demande.contrat, demande.type), { place: nomDuLieu(lieu, true) });
+  // TCK-3132 — une page de contrat ou de type dit ce qu'elle liste : son titre et son compte.
   const description =
-    (!demande.contrat ? resumePourMeta(lieu.text?.intro) : undefined)
+    (demande.contrat
+      ? compte > 0 ? t('facetMetaDescription', { title: titre, count: compte }) : undefined
+      : resumePourMeta(lieu.text?.intro))
     ?? t('metaDescription', { count: compte, place: nomDuLieu(lieu, true) });
   return {
     titre,

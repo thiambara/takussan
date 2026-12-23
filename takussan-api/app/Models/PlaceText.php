@@ -44,6 +44,9 @@ class PlaceText extends AbstractModel
     /** La langue de repli : `wo`, et toute langue sans texte, reçoivent le texte `fr`. */
     public const LOCALE_REPLI = 'fr';
 
+    /** La signature de la rédaction, par langue : celle d'un brouillon de l'IA tant que personne n'en pose une autre. */
+    public const SIGNATURE_DE_LA_REDACTION = ['fr' => 'Rédaction Takussan', 'en' => 'Takussan editorial team'];
+
     protected $fillable = [
         'place_type', 'place_id', 'locale', 'intro', 'body', 'author_name',
         'reviewed_by_id', 'reviewed_at', 'published_at',
@@ -109,10 +112,27 @@ class PlaceText extends AbstractModel
         return $query->where('place_type', self::typeDe($lieu))->where('place_id', $lieu->getKey());
     }
 
+    /** TCK-3132 — la rédaction signe-t-elle ce texte (une organisation), plutôt qu'une personne nommée ? */
+    public function signeParLaRedaction(): bool
+    {
+        return in_array($this->author_name, self::SIGNATURE_DE_LA_REDACTION, true);
+    }
+
     /** La langue d'écriture servie pour une langue d'interface : `wo` → `fr`. */
     public static function localeEcrite(string $locale): string
     {
         return in_array($locale, self::LOCALES, true) ? $locale : self::LOCALE_REPLI;
+    }
+
+    /**
+     * Les langues d'écriture qui servent une langue d'interface, dans l'ordre : la sienne, puis le `fr`. LA règle
+     * par langue, pour la page ({@see self::serviPour()}), le sitemap et les tuiles de la ville (TCK-3124).
+     *
+     * @return list<string>
+     */
+    public static function localesServant(string $locale): array
+    {
+        return array_values(array_unique([self::localeEcrite($locale), self::LOCALE_REPLI]));
     }
 
     /**
@@ -121,13 +141,13 @@ class PlaceText extends AbstractModel
      */
     public static function serviPour(GeoCity|GeoNeighborhood $lieu, string $locale): ?self
     {
-        $voulue = self::localeEcrite($locale);
+        $servant = self::localesServant($locale);
         $textes = self::query()->publie()->duLieu($lieu)
-            ->whereIn('locale', array_unique([$voulue, self::LOCALE_REPLI]))
+            ->whereIn('locale', $servant)
             ->with('reviewedBy:id,first_name,last_name')
             ->get()
             ->keyBy('locale');
 
-        return $textes->get($voulue) ?? $textes->get(self::LOCALE_REPLI);
+        return $textes->get($servant[0]) ?? $textes->get(self::LOCALE_REPLI);
     }
 }

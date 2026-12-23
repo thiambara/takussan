@@ -1,4 +1,4 @@
-import { cheminDuLieu, pageIndexable } from './places/lieux';
+import { type ContratDeLieu, cheminDuLieu, pageIndexable } from './places/lieux';
 import type { LieuResolu } from './queries/places';
 import type { PropertyDetail } from '@/types/property';
 
@@ -22,14 +22,24 @@ export function hrefDuQuartier(property: PropertyDetail, lieu: LieuResolu | null
 }
 
 /**
+ * TCK-3128 (ADR-0141 § 2) — la page de contrat qui LISTE ce bien : une location à la nuit ou à la semaine est un
+ * séjour court. Même partage que `App\Services\Places\CompteursDuLieu::definitions()`.
+ */
+function segmentDuContrat({ contract_type, rent_period }: PropertyDetail): ContratDeLieu {
+  if (contract_type !== 'rent') return 'sale';
+  return rent_period === 'daily' || rent_period === 'weekly' ? 'short-stay' : 'rent';
+}
+
+/**
  * P35.05 — le chemin du maillon de VILLE : « Louer › Dakar » mène aux locations de Dakar (`/places/dakar/rent`)
- * quand cette facette est indexable, sinon à la page de la ville si ELLE l'est, sinon `null` (un libellé).
+ * ou à ses séjours courts (`/places/dakar/short-stay`) quand cette facette est indexable, sinon à la page de la
+ * ville si ELLE l'est, sinon `null` (un libellé).
  * `undefined` pour un bien sans ville (pas de maillon).
  */
 export function hrefDeLaVille(property: PropertyDetail, lieu: LieuResolu | null): string | null | undefined {
   if (!property.location.city) return undefined;
   if (!lieu) return null;
-  const contrat = property.contract_type === 'rent' ? 'rent' : 'sale';
+  const contrat = segmentDuContrat(property);
   if (pageIndexable(lieu.ville, contrat)) return cheminDuLieu({ ville: lieu.ville.slug, contrat });
   return lieu.ville.indexable ? cheminDuLieu({ ville: lieu.ville.slug }) : null;
 }

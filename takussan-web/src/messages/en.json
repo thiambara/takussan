@@ -29004,6 +29004,7 @@
     "guideOf": "Read the {place} guide",
     "allNeighbourhoods": "All neighbourhoods of {city}",
     "metaDescription": "{count, plural, =0 {The {place} guide} one {# listing online in {place}} other {# listings online in {place}}}: prices, neighbourhoods and active agencies.",
+    "facetMetaDescription": "{count, plural, =1 {{title}: # listing online.} other {{title}: # listings online.}}",
     "heading": {
       "none": "Property in {place}",
       "rent": {

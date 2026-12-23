@@ -4,6 +4,7 @@ import {
   compteDuLieu,
   domainesDeLaListe,
   FRAICHEUR_DOMAINE_VILLES,
+  nomDeVillePartage,
   quartiersDeLaVille,
   SEUIL_QUARTIER_INDEXABLE,
   SEUIL_VILLE_INDEXABLE,
@@ -102,6 +103,20 @@ describe('villesDuCatalogue — réponse normale', () => {
     expect(domaine).toBeInstanceOf(Map);
     expect(domaine!.size).toBe(0);
     expect(journal).not.toHaveBeenCalled();
+  });
+});
+
+describe('nomDeVillePartage — TCK-3130 (P256.05)', () => {
+  it('rend ce que l’API dit de la ville, casse repliée', async () => {
+    servir({ data: [{ value: 'Vélingara', count: 5, shared_name: true }, { value: 'Dakar', count: 9, shared_name: false }], meta: { truncated: false } });
+    expect(await nomDeVillePartage('VÉLINGARA')).toBe(true);
+    expect(await nomDeVillePartage('Dakar')).toBe(false);
+    expect(await nomDeVillePartage('Atlantis')).toBe(false);
+  });
+
+  it('une panne n’affirme rien', async () => {
+    servir({}, { ok: false });
+    expect(await nomDeVillePartage('Vélingara')).toBe(false);
   });
 });
 

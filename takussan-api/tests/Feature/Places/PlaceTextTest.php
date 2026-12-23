@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Places;
 
+use App\Jobs\Places\NotifierLaPageDuLieu;
+use App\Models\Enums\ReferentialStatus;
 use App\Models\GeoCity;
 use App\Models\GeoNeighborhood;
 use App\Models\PlaceText;
@@ -9,6 +11,7 @@ use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use LogicException;
 use Tests\TestCase;
 
@@ -96,5 +99,65 @@ class PlaceTextTest extends TestCase
         $this->getJson('/api/public/places/dakar/mermos', ['Accept-Language' => 'en'])->assertOk()
             ->assertJsonPath('data.id', $cible->id)
             ->assertJsonPath('data.text.locale', 'en');
+    }
+
+    /**
+     * TCK-3132 (P256.06) — une fusion dont la source portait un texte publié change deux pages : l'ancienne adresse
+     * redirige, la cible reçoit le texte. Les deux chemins partent, même si la cible garde ses propres textes.
+     */
+    public function test_la_fusion_d_un_quartier_au_texte_publie_notifie_les_deux_chemins(): void
+    {
+        Queue::fake([NotifierLaPageDuLieu::class]);
+        $this->actingAsRole('super_admin');
+        [$source, $cible] = $this->sourceEtCible();
+        PlaceText::factory()->forPlace($source)->published()->create(['locale' => 'fr']);
+        PlaceText::factory()->forPlace($cible)->published()->create(['locale' => 'fr']);
+
+        $this->postJson("/api/admin/geo/neighborhoods/{$source->id}/merge", ['into_id' => $cible->id])->assertOk();
+
+        $this->assertEqualsCanonicalizing(['/places/dakar/mermos', '/places/dakar/mermoz'], $this->cheminsNotifies());
+        Queue::assertPushed(NotifierLaPageDuLieu::class, fn (NotifierLaPageDuLieu $job) => $job->afterCommit === true);
+    }
+
+    /** Un brouillon n'a jamais été servi : la fusion ne change aucune page aux yeux d'un moteur. */
+    public function test_la_fusion_d_un_quartier_sans_texte_publie_ne_notifie_rien(): void
+    {
+        Queue::fake([NotifierLaPageDuLieu::class]);
+        $this->actingAsRole('super_admin');
+        [$source, $cible] = $this->sourceEtCible();
+        PlaceText::factory()->forPlace($source)->create(['locale' => 'fr']);
+        PlaceText::factory()->forPlace($cible)->published()->create(['locale' => 'fr']);
+
+        $this->postJson("/api/admin/geo/neighborhoods/{$source->id}/merge", ['into_id' => $cible->id])->assertOk();
+
+        $this->assertSame([], $this->cheminsNotifies());
+    }
+
+    /** Une cible encore en attente n'a pas de page : son nom, proposé par un compte, ne part pas à un tiers. */
+    public function test_la_fusion_vers_un_quartier_en_attente_ne_notifie_que_l_ancienne_adresse(): void
+    {
+        Queue::fake([NotifierLaPageDuLieu::class]);
+        $this->actingAsRole('super_admin');
+        [$source, $cible] = $this->sourceEtCible(['status' => ReferentialStatus::Pending]);
+        PlaceText::factory()->forPlace($source)->published()->create(['locale' => 'fr']);
+
+        $this->postJson("/api/admin/geo/neighborhoods/{$source->id}/merge", ['into_id' => $cible->id])->assertOk();
+
+        $this->assertSame(['/places/dakar/mermos'], $this->cheminsNotifies());
+    }
+
+    /** @return array{0: GeoNeighborhood, 1: GeoNeighborhood} */
+    private function sourceEtCible(array $cible = []): array
+    {
+        return [
+            GeoNeighborhood::factory()->for($this->ville, 'city')->create(['name' => 'Mermos', 'slug' => 'mermos']),
+            GeoNeighborhood::factory()->for($this->ville, 'city')->create(['name' => 'Mermoz', 'slug' => 'mermoz'] + $cible),
+        ];
+    }
+
+    /** @return list<string> */
+    private function cheminsNotifies(): array
+    {
+        return Queue::pushed(NotifierLaPageDuLieu::class)->map(fn (NotifierLaPageDuLieu $job) => $job->chemin)->values()->all();
     }
 }
