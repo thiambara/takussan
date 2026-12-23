@@ -5417,7 +5417,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Réservation au téléphone : le code SMS se tape avec « Confirmer et envoyer la demande » caché sous le clavier
 - Réf : P270.02
-- Statut : validé — le tunnel de réservation s'abonne à la mesure de la fenêtre, et sa barre basse se pose sur le clavier en saisie, prix compris, le reste du cadre inchangé ; le champ focalisé reste au-dessus de la barre ; rien ne change hors saisie ; tests : tunnel abonné, barre portant son réglage `saisie:` aux étapes « Recevoir le code » et « Confirmer et envoyer la demande » ; spec : ADR-0133, amendée par la session
+- Statut : fait · TCK-3254
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/bookings/BookingTunnel.tsx:658,690-700,823-829`, `takussan-web/src/lib/navigation/barre-publique.ts` (`PREMIERS_SEGMENTS_SANS_BARRE`)
 - Constat :
@@ -5428,6 +5428,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : abonner le tunnel, et poser sa barre basse sur le clavier en saisie (`saisie:`). Garde : un test du tunnel, saisie ouverte.
 - Mesure (2026-12-23, 53826ffcb, mesureur) : relu `BookingTunnel.tsx` (`BarreBasse` en `sticky bottom-0`, aucun abonnement) et `barre-publique.ts` (`bookings` sans barre d'onglets), inchangés ; banc temporaire (retiré : composants réels servis par `next dev`, API doublée, Chrome sans fenêtre en tactile, clavier simulé, aucun téléphone ; charge 7 à 12 sur 8 cœurs), `phone_login` ouvert, clavier de 336 px → `data-saisie` jamais posé ; « Recevoir le code » de 780 à 828 pour un clavier à 508 (676 à 724 pour 404) ; code demandé, le champ `booking-code` a le focus et « Confirmer et envoyer la demande » est de 766 à 814 (662 à 710), page défilée au bout comprise, et actif une fois les six chiffres saisis. Le constat tient. Classement : V7, ADR-0133 demande à un tel écran de s'abonner, mais son profil « formulaire plein écran » ne nomme que la coque d'entrée et `WizardShell` ; poser la seule barre sur le clavier, prix compris, ou caler tout le cadre est un choix.
 - Mesure (2026-12-23, 46698faf6, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; choix d'affichage au téléphone, ni argent, ni droits, ni données personnelles ; statut précédent : « retenu · à valider — V7 : la forme de la barre du tunnel en saisie n'est écrite nulle part ».
+- Mesure (2026-12-23, 866025c9f, implementeur) : reproduit (banc temporaire, retiré : composant rendu, Chrome en tactile, clavier simulé de 336 px) : `data-saisie` absent, « Confirmer et envoyer la demande » de 766 à 814 pour un clavier à 508, de 662 à 710 pour 404 → de 434 à 482 et de 330 à 378, numéro, code et message au-dessus de la barre ; `BookingTunnel.saisie.tck-3254.test.tsx` rouge avant (2 sur 2) et par ablation, vert après.
 
 ### Un message sans compte refusé ne le dit que dans un toast, affiché sous le clavier
 - Réf : P270.03
