@@ -33,7 +33,7 @@ dont le compte a pu être bloqué dans la nuit.
 
 ## Décision du porteur (déléguée)
 
-un compte non joignable (`PrimaryPropertyContact::joignable`) ne reçoit plus ni le résumé du lundi, ni le résumé quotidien ou hebdomadaire des notifications, ni un SMS reporté par les heures calmes ; le résumé du lundi l'écarte avant de réserver la semaine, sans trace d'envoi ; `BuildUserDigestJob` relit le compte au départ et ne marque rien comme résumé ; le SMS reporté d'une notification adressée à un compte relit ce compte au départ, sauf un avis de son compte (la liste fermée d'ADR-0032), et celui d'un contact sans compte part comme aujourd'hui ; un test par chemin, compte bloqué et témoin actif
+un compte non joignable (`PrimaryPropertyContact::joignable`) ne reçoit plus ni le résumé du lundi, ni le résumé quotidien ou hebdomadaire des notifications, ni un SMS reporté par les heures calmes ; le résumé du lundi l'écarte avant de réserver la semaine, sans trace d'envoi ; `BuildUserDigestJob` relit le compte au départ et ne marque rien comme résumé ; le SMS reporté d'une notification adressée à un compte relit ce compte au départ, sauf un avis de son compte (la liste fermée d'ADR-0032), et celui d'un contact sans compte part comme aujourd'hui ; un test par chemin, compte bloqué et témoin actif ; reste : l'invitation au pont et le rappel d'invitation vers un compte bloqué, avec ce que l'agence en lit, les SMS du pont (P253.05), et le recensement des envois hors notification
 
 ## Delta à produire
 
