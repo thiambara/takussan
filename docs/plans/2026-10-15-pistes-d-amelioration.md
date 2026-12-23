@@ -8399,7 +8399,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Retirée du fil avant d'accepter, la personne reçoit quand même les messages en attente
 - Réf : P253.06
-- Statut : retenu · autonome
+- Statut : fait · TCK-3103
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Jobs/RelayerMessageAuPont.php:55-72`, `takussan-api/app/Services/Pont/AccordDuPont.php:44-84`
 - Constat :
@@ -8409,6 +8409,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lu, puis mesuré.
 - Piste : rejuger la participation active au départ, dans le job même, comme il rejuge déjà la visibilité. Test : retrait avant l'accord → aucun envoi.
 - Mesure (2026-12-23, a3731bba4, mesureur) : relu `RelayerMessageAuPont::handle` et `AccordDuPont::lire` (`left_at` lu nulle part), inchangés ; test temporaire (retiré, charge 2,72 / 4,77 / 6,51 sur 8 cœurs) sur `SceneDuPont` et `FauxCanal` : invitation, message de l'agent, retrait du fil, puis accord → le message part à la personne retirée, alors que la lecture du fil lui rend 403 ; un message écrit après le retrait n'a pas de relais → le constat tient. Relevé en plus : une visite reprogrammée avant le retrait émet et envoie son lien d'action à l'accord (`LiensDAction::aLaJonction` ne lit pas non plus `left_at`). Classement : A1, ADR-0132 § 4 ne joint qu'un « participant actif » ; le correctif attendu rejuge `left_at` nul dans le job au départ, et dans `aLaJonction`, sans changer qui est joint par ailleurs.
+- Mesure (2026-12-23, e7c7be552, implementeur) : rejoué avant correctif (`RelaisSortantTest` : retrait puis accord, retrait puis accusé `failed` ; `EmissionDesLiensTest` : intervention assignée, retrait puis accord) → 3 rouges, message, repli SMS et lien partis vers la personne retirée ; `RelayerMessageAuPont::handle` et `LiensDAction::aLaJonction` rejugent la participation active (`ConversationAccess::idsDesParticipantsActifs`) → 37 tests verts ; ablations : garde du job retirée → 2 rouges, garde d'`aLaJonction` retirée → 1 rouge.
 
 ### « Invitation envoyée » s'affiche alors que rien n'est parti
 - Réf : P253.07
