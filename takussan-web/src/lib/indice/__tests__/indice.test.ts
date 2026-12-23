@@ -33,7 +33,7 @@ describe('TCK-3032 — colonnes, chemins et langues', () => {
     const cols = colonnesDe([PUBLIEE_MERMOZ, PUBLIEE_DAKAR, { ...PUBLIEE_MERMOZ, bedrooms: 1 }, { ...PUBLIEE_MERMOZ, type_group: 'room', bedrooms: null }]);
     expect(cols.map((c) => c.cle)).toEqual(['apartment:-', 'apartment:1', 'apartment:2', 'room:-']);
     const t = tr('fr');
-    expect(cols.map((c) => libelleDeColonne(c, t))).toEqual(['Appartement, toutes tailles', 'Appartement, 1 chambre', 'Appartement, 2 chambres', 'Chambre']);
+    expect(cols.map((c) => libelleDeColonne(c, t))).toEqual(['Appartement ou studio, toutes tailles', 'Appartement ou studio, 1 chambre', 'Appartement ou studio, 2 chambres', 'Chambre']);
     expect(libelleDeColonne({ type: 'house', chambres: 4 }, t)).toBe('Maison ou villa, 4 chambres et +');
   });
 

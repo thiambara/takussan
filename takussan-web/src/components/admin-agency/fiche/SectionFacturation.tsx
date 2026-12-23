@@ -3,7 +3,6 @@
 import { useTranslations } from 'next-intl';
 import { useFormContext, useWatch } from 'react-hook-form';
 
-import { FormSelect } from '@/components/forms';
 import { Button } from '@/components/ui/button';
 import { repriseDesNumeros, type ValeursDeLaFiche } from '@/lib/agence/fiche';
 import { CURRENCY_METADATA, formatMontant, type CurrencyCode } from '@/lib/format/currency';
@@ -12,11 +11,6 @@ import { cn } from '@/lib/utils';
 import { ChampDeLaFiche, ZoneDeLaFiche } from './champs';
 import { useFiche } from './contexte';
 import { CadreDApercu, EncartManque, GroupeDeChamps, LogoDeLAgence, TitreDeSection } from './pieces';
-
-const OPTIONS_DE_DEVISE = (Object.keys(CURRENCY_METADATA) as CurrencyCode[])
-  // XOF, EUR, USD seulement : XAF reste lisible côté serveur pour d'anciennes données.
-  .filter((code) => code === 'XOF' || code === 'EUR' || code === 'USD')
-  .map((code) => ({ value: code, label: `${code} (${CURRENCY_METADATA[code].symbol})` }));
 
 /** Le montant HT de la facture d'exemple de l'aperçu. */
 const EXEMPLE_HT = 100_000;
@@ -34,9 +28,8 @@ export function SectionFacturation() {
   const tFiche = useTranslations('admin.agencyConfig.fiche.facturation');
   const { agence, individuelle, numerosDuDossier } = useFiche();
   const { control, setValue } = useFormContext<ValeursDeLaFiche>();
-  const [ninea, rccm, devise] = useWatch({ control, name: ['ninea', 'rccm', 'currency'] });
-  const deviseChoisie = ((devise as string) || 'XOF').toUpperCase() as CurrencyCode;
-  const deviseChangee = deviseChoisie !== ((agence.currency ?? 'XOF').toUpperCase() as CurrencyCode);
+  const [ninea, rccm] = useWatch({ control, name: ['ninea', 'rccm'] });
+  const devise = (agence.currency ?? 'XOF').toUpperCase() as CurrencyCode;
   const reprise = individuelle ? {} : repriseDesNumeros({ ninea: ninea ?? '', rccm: rccm ?? '' }, numerosDuDossier);
   const aReprendre = Object.keys(reprise) as ('ninea' | 'rccm')[];
 
@@ -90,22 +83,13 @@ export function SectionFacturation() {
               <ChampDeLaFiche name="default_tax_rate" libelle={t('moneyOut.taxRate')} profil="decimal" placeholder={tExemple('taux')} aide={t('fields.emptyRateIsZero')} />
               <ChampDeLaFiche name="commission_rate" libelle={t('fields.commission')} profil="decimal" placeholder={tExemple('commission')} aide={t('fields.emptyRateIsZero')} />
             </div>
+            {/* P268.04 — la devise se lit et ne se choisit plus (`agency.currency_locked`). */}
             <div>
-              <FormSelect
-                control={control}
-                name="currency"
-                label={tCurrency('label')}
-                options={OPTIONS_DE_DEVISE}
-                placeholder={tCurrency('placeholder')}
-              />
+              <p className="mb-1.5 text-sm font-medium">{tCurrency('label')}</p>
+              <p className="text-corps">{`${devise} (${CURRENCY_METADATA[devise].symbol})`}</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                {tCurrency('preview', { example: formatMontant(100_000, deviseChoisie) })}
+                {tCurrency('preview', { example: formatMontant(100_000, devise) })}
               </p>
-              {deviseChangee ? (
-                <p role="alert" className="mt-1.5 rounded-md bg-primary/5 px-2 py-1.5 text-xs text-foreground">
-                  {tCurrency('warningOnChange')}
-                </p>
-              ) : null}
             </div>
           </GroupeDeChamps>
           {individuelle ? null : (
@@ -125,7 +109,7 @@ export function SectionFacturation() {
           )}
         </div>
         <div className="w-full flex-none xl:sticky xl:top-6 xl:w-80">
-          <ApercuDeLaFacture devise={deviseChoisie} />
+          <ApercuDeLaFacture devise={devise} />
         </div>
       </div>
     </section>

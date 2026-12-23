@@ -127,8 +127,8 @@ class PlanificationTest extends TestCase
         ['sms:pull-mtarget-dlr', '*/5 * * * *', self::UTC, true],
         ['payouts:remind-due', '30 7 * * *', self::DAKAR, true],
         ['payouts:send-owner-statements', '0 8 1 * *', self::DAKAR, true],
-        // TCK-3031 — l'indice des prix du mois précédent.
-        ['market-index:snapshot', '30 2 1 * *', self::DAKAR, true],
+        // TCK-3031 — l'indice des prix du mois précédent ; du 1ᵉʳ au 3 pour rattraper un passage manqué (TCK-3220).
+        ['market-index:snapshot', '30 2 1-3 * *', self::DAKAR, true],
         [SnapshotPlatformMetricsJob::class, '30 0 * * *', self::UTC, true],
         ['webhooks:prune', '45 3 * * *', self::DAKAR, true],
         ['notifications:prune-delivery-attempts', '50 3 * * *', self::DAKAR, true],

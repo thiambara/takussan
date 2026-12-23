@@ -95,7 +95,6 @@ const SECTION_DE_LA_CLE: Readonly<Record<string, SectionDeLaFiche>> = {
   offline_payment_bank_details: 'paiement',
   default_tax_rate: 'facturation',
   commission_rate: 'facturation',
-  currency: 'facturation',
   legal_name: 'facturation',
   ninea: 'facturation',
   rccm: 'facturation',
@@ -334,9 +333,8 @@ export function valeursDeLAgence(agence: Agency): ValeursDeLaFiche {
     phone_whatsapp: agence.phone_whatsapp ?? '',
     website: agence.website ?? '',
     google_business_url: agence.google_business_url ?? '',
-    // TCK-962 — la commission et la devise se lisent sur leurs colonnes.
+    // TCK-962 — la commission se lit sur sa colonne.
     commission_rate: nombre(agence.commission_rate),
-    currency: (agence.currency ?? '').toUpperCase(),
     moderation_required: agence.moderation_required ?? false,
     // TCK-2486 — la même lecture que la référence « inchangé » de l'envoi (`initialSettings`).
     ...reglagesDeLaFiche(agence.settings),

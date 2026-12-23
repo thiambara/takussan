@@ -2466,9 +2466,7 @@
   "agency": {
     "currency": {
       "label": "Currency",
-      "placeholder": "Select a currency",
-      "preview": "100,000 will be displayed as: {example}",
-      "warningOnChange": "Changing the currency only applies to new properties, leases and payments. Existing records keep their original currency."
+      "preview": "100,000 will be displayed as: {example}"
     },
     "branding": {
       "banner": {
@@ -11707,7 +11705,6 @@
         "champ": {
           "modifie": "edited",
           "aRemplir": "to fill in",
-          "devise": "Currency",
           "vitrine": {
             "tagline": "Tagline",
             "highlights": "Why us",
@@ -23304,7 +23301,6 @@
       "descriptionTooLong": "The description is too long (2000 characters max).",
       "websiteInvalid": "Invalid URL. Example: https://exemple.sn",
       "commissionRange": "The commission must be between 0 and 100.",
-      "currencyInvalid": "Invalid currency code (e.g. XOF, EUR).",
       "logoTooLarge": "The logo exceeds 2 MB.",
       "logoUnsupportedFormat": "Unsupported format. Use JPG, PNG or WEBP.",
       "taxRateRange": "VAT must be between 0 and 100.",
@@ -29164,6 +29160,7 @@
     "title": "Asking prices, neighbourhood by neighbourhood",
     "lead": "The median asking monthly rent and median asking price per m² in listings published on Takussan, by city, neighbourhood and type of property.",
     "snapshot": "Snapshot for {period}, from listings online during the {days} days before the end of the month.",
+    "snapshotEmpty": "The latest snapshot ({latest}) published no figures: this page keeps the last published month ({period}).",
     "csv": "Download the data (CSV)",
     "contracts": {
       "rent": "Rent · monthly rent",
@@ -29180,11 +29177,11 @@
       "median": "median",
       "range": "middle half of listings (Q1–Q3)",
       "count": "number of listings",
-      "empty": "empty cell: fewer than {threshold} listings, not published"
+      "empty": "empty cell: fewer than {threshold} listings, or too few advertisers, not published"
     },
     "column": {
       "type": {
-        "apartment": "Apartment",
+        "apartment": "Apartment or studio",
         "room": "Room",
         "house": "House or villa",
         "land": "Land",
@@ -29256,11 +29253,11 @@
         },
         "listings": {
           "title": "The listings counted",
-          "body": "Every listing online at any time during the 90 days before the end of the month, at its last price within that window. Only listings published on Takussan count. A listing in a currency other than the CFA franc is excluded, and so are short stays."
+          "body": "Listings online at any time during the 90 days before the end of the month, at their last price within that window. A listing rented or sold during those 90 days still counts. However, a listing that, when the index is computed, is unpublished, archived, deleted, removed by moderation, republished since the end of the month or held by a suspended agency does not count, even if it was online during those 90 days. Only listings published on Takussan count. A listing in a currency other than the CFA franc is excluded, and so are short stays. A listing whose contract (rent or sale) or rent period has changed since the end of the month, or since it left the site, is left out."
         },
         "cells": {
           "title": "The cells",
-          "body": "Rent: the monthly rent (a yearly rent is divided by 12), by place, type of home and number of bedrooms (1, 2, 3, 4 and more; not applicable to a room or commercial premises). Sale: the price per m², for properties with a known floor area, by place and type of property."
+          "body": "Rent: the monthly rent (a yearly rent is divided by 12), by place, type of home and number of bedrooms (1, 2, 3, 4 and more; not applicable to a room or commercial premises). Apartments include studios. Sale: the price per m², for properties with a known floor area, by place and type of property."
         },
         "computation": {
           "title": "The computation",
@@ -29268,7 +29265,7 @@
         },
         "threshold": {
           "title": "The threshold",
-          "body": "A cell is published only from 10 listings. Below that, it does not appear for the neighbourhood, neither its figure nor its number of listings; the city publishes its own if it reaches the threshold."
+          "body": "A cell is published only from 10 listings, from at least three different advertisers (an agency, or an individual without one). Two listings confirmed as duplicates count once. Below the threshold, it does not appear, and no price is given for it; the city publishes its own if it reaches the threshold."
         },
         "publication": {
           "title": "Publication",
@@ -29304,7 +29301,8 @@
       },
       "versions": {
         "title": "Method versions",
-        "v1": "First version: asking prices, median and quartiles, a 90-day window, a threshold of 10 listings per cell."
+        "v1": "First version: asking prices, median and quartiles, a 90-day window, a threshold of 10 listings per cell.",
+        "v2": "Second version, for months frozen after it came into force: at least three advertisers per cell, a confirmed duplicate counted once, and listings whose contract or rent period has since changed left out. Months already frozen are not recomputed."
       },
       "privacy": "No personal data is published: no address, no advertiser."
     },
