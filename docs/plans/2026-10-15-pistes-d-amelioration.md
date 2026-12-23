@@ -5134,7 +5134,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### « Nouveau bail » depuis la fiche d'un bien boucle sans fin quand la lecture des biens échoue
 - Réf : P269.01
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/leases/CreateLeaseForm.tsx:212-219,342`, `takussan-web/src/components/property-dashboard/fiche/BarreDuBien.tsx:109`
 - Constat :
@@ -5148,10 +5148,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Trois liens de la fiche d'un bien y mènent : `BarreDuBien.tsx:109`, `OngletLocation.tsx:193`, `CarteOccupation.tsx:136` (lu).
   - Établi comment : lecture, puis test temporaire hors de `act()`, qui bride la boucle.
 - Piste : ne plus démonter le formulaire sur la relecture (garder le premier verdict, ou passer les biens lus au formulaire), et dire l'échec avec « Réessayer ». Garde : un test qui compte les `GET /api/properties` en échec et en refuse plus de deux.
+- Mesure (2026-12-23, 693b42b58, mesureur) : relu `CreateLeaseForm.tsx` (le parent et le formulaire lisent tous deux `useLeasePropertyOptions()`) et les trois liens cités ; test Vitest temporaire (retiré, API simulée, charge 6 à 12 sur 8 cœurs), hors de `act()`, vrai `createQueryClient()`, `propertyId` donné, réponse en 50 ms → en 403, 50 `GET /api/properties`, 49 du brouillon et 49 `GET /api/customers` en 7,6 s ; en 500, 9, 4 et 4 en 5,5 s ; squelette seul à chaque relevé, aucune alerte. Témoins : en 500 sans `propertyId`, 2 lectures des biens et le formulaire ; en 200 avec `propertyId`, 1 lecture et le formulaire. Le constat tient en entier. Classement : A1, `docs/design-guidelines.md` prescrit `ErrorState` pour une erreur, le même fichier le fait déjà pour la réservation (`ErreurDeLecture`), et les textes communs existent : aucun choix de produit.
 
 ### Quand la lecture de ses moyens de versement échoue, le titulaire qui en ajoute un remplace sans le savoir son moyen par défaut
 - Réf : P269.02
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/profile/PayoutMethodsSection.tsx:55,71,88-97,120,130`, `takussan-api/app/Services/Payout/PayoutMethodService.php:33-44,172-179`, `takussan-api/app/Services/Model/PayoutService.php:792-800`
 - Constat :
@@ -5161,10 +5162,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - La destination neuve n'est pas vérifiée. Un reversement créé ensuite sans destination citée n'en prend plus aucune : seule la destination par défaut **vérifiée** est prise (lu, `defaultVerifiedDestination`).
   - Établi comment : test temporaire pour l'écran et le corps envoyé, lecture pour l'API. La chaîne complète n'a pas été jouée.
 - Piste : dire l'erreur avec « Réessayer » et ne pas ouvrir l'ajout sans liste lue ; ne plus envoyer `is_default` à l'ajout, l'API sachant déjà le décider. Garde : lecture en 500, aucun « Aucune destination » et aucun `is_default: true` envoyé.
+- Mesure (2026-12-23, 693b42b58, mesureur) : relu `PayoutMethodsSection.tsx`, `PayoutMethodService::create()` et `PayoutService` ; test Vitest temporaire (retiré, API simulée, charge 6 à 12 sur 8 cœurs), liste en 500 → « Aucune destination enregistrée. », formulaire ouvert, aucune alerte, et l'ajout envoie `is_default: true`. Chaîne de l'API, non jouée jusqu'ici, jouée par un test temporaire (retiré, base de test), titulaire avec une destination par défaut vérifiée : ajout avec `is_default: true` → l'ancienne perd le défaut, la neuve le prend sans être vérifiée, et le reversement créé ensuite a `payout_method_id` nul ; même ajout sans ce champ → l'ancienne garde le défaut et le reversement la prend. Une nuance : le titulaire est avisé de l'ajout (`PayoutMethodAdded`), pas du défaut perdu. Le constat tient. Classement : A1, le défaut revient à la première destination seulement (`PayoutMethodService::create()`, test de l'écran) et le guide de design prescrit `ErrorState` ; le correctif se borne à l'écran (dire l'erreur, ne pas ouvrir l'ajout sans liste lue), sans toucher ni à l'API ni à un montant.
 
 ### L'approbateur d'un reversement lit « Aucune destination n'est prévue » quand la lecture des destinations a échoué, et peut approuver ainsi
 - Réf : P269.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : fermer « Approuver » d'un reversement tant que les destinations ne sont pas lues
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/payments/PayoutDetailDialog.tsx:114-134,284-330,360-386`, `takussan-api/app/Services/Model/PayoutService.php:210-253`
 - Constat :
@@ -5174,10 +5176,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Au paiement, le même échec écrit « Ce bénéficiaire n'a aucune destination vérifiée pour ce moyen » (lu, l. 381-384, non joué).
   - Établi comment : test temporaire, capacités simulées ; l'API a été lue.
 - Piste : si la lecture échoue, dire l'erreur avec « Réessayer » et tenir « Approuver » fermé jusqu'à une liste lue. Garde : lecture en 500, aucun `POST` d'approbation possible.
+- Mesure (2026-12-23, 693b42b58, mesureur) : relu `PayoutDetailDialog.tsx`, `PayoutService::approve()` et l'ADR-0039 § 4 ; test Vitest temporaire (retiré, API simulée, charge 6 à 12 sur 8 cœurs), `GET /api/payout-methods` en 500 → « Aucune destination n'est prévue : une fois approuvé, ce reversement ne se paiera qu'en espèces ou par chèque. », « Approuver » actif, `POST /api/payouts/7/approve` sans corps ; témoin en 200 : destination vérifiée présélectionnée, corps `payout_method_id: 8`. Le cas du paiement, lu seulement jusqu'ici, est joué : en 500, « Ce bénéficiaire n'a aucune destination vérifiée pour ce moyen : vérifiez-la avant de payer. » Le même texte d'approbation et le même bouton actif valent pendant le chargement (lu : `isLoading` n'est pas regardé à l'approbation). Le constat tient en entier. Classement : V1, l'approbation fige la destination d'un reversement, et fermer ce geste pendant une panne, alors qu'un reversement en espèces s'approuve sans destination, est à accorder.
 
 ### « Ma journée » de l'agent annonce « Rien de prévu aujourd'hui » quand ses lectures ont échoué
 - Réf : P269.04
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/journee/MaJournee.tsx:82-89,115-123,134,148-158,199,239`
 - Constat :
@@ -5188,10 +5191,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Les comptes rendus à faire (`aClore`) et les demandes en attente ne disent jamais leur échec (lu).
   - Établi comment : tests temporaires.
 - Piste : `libre` exige que les quatre lectures aient réussi ; « À régler » et la bande de la semaine disent leur échec. Garde : API en 500, ni « Rien de prévu » ni « Journée libre ».
+- Mesure (2026-12-23, 693b42b58, mesureur) : relu `MaJournee.tsx` (`libre` ne regarde que `isPending` et des comptes à zéro) ; test Vitest temporaire (retiré, API simulée, charge 6 à 12 sur 8 cœurs) → tout en 500 : « Rien de prévu aujourd'hui. », « Ni visite, ni tâche, rien à régler », « Toute la journée est libre », « Journée libre », et « Libre » sur les sept jours, aucune alerte ; seules les demandes en 500 : le même écran, identique au témoin où tout répond vide. Le constat tient en entier. Classement : A1, l'écran a déjà son bloc d'erreur et ses textes (`journee.erreur`, `journee.reessayer`), que `libre` masque à tort ; un jour de la semaine non lu n'affiche rien au lieu de « Libre », sans texte neuf.
 
 ### Quand les commissions ne se lisent pas, l'écran affirme « 0 F, rien n'est dû » à l'admin et « On vous doit 0 » à l'agent
 - Réf : P269.05
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/commissions/VueAdmin.tsx:145-170,274,326,402,541-542`, `takussan-web/src/components/commissions/VueAgent.tsx:49-56,215-231,259,349`, `takussan-web/src/components/commissions/Payer.tsx:105,147-155`
 - Constat :
@@ -5202,10 +5206,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - C'est le défaut de P258.05 (« Argent »), corrigé depuis, sur un écran voisin.
   - Établi comment : tests temporaires.
 - Piste : reprendre la forme de TCK-3138 (`PointDuMois`) : chaque bloc dit son erreur avec « Réessayer », et aucun montant ne s'affiche sans réponse. Garde : le même test, en 500, qui refuse « rien n'est dû » et « 0 CFA ».
+- Mesure (2026-12-23, 693b42b58, mesureur) : relu `VueAdmin.tsx`, `VueAgent.tsx` et `Payer.tsx` ; test Vitest temporaire (retiré, API simulée, charge 6 à 12 sur 8 cœurs), `/api/commissions*` en 500 → admin, bureau et téléphone : « 0 F », « rien n'est dû · payé en décembre : 0 F », « Aucune commission » ; agent, bureau et téléphone : « On vous doit 0 CFA », « Aucun bail », « Payé cette année 0 F », et « Aucun paiement reçu en 2026. » au bureau seulement ; « Solder » : « 0 commission due », « Aucune commission due. » Aucune alerte ni « Réessayer » dans les cinq rendus. Le constat tient, à cette précision près. Classement : A1, même défaut et même règle que P258.05 (TCK-3138 : chaque bloc dit son erreur, aucun montant sans réponse), textes communs existants ; rien n'est calculé ni écrit autrement, V1 n'est pas touché.
 
 ### Une lecture en échec montre comme libres des nuits prises : calendrier du bien, décision d'une réservation, occupation
 - Réf : P269.06
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/property-dashboard/PropertyCalendarPanel.tsx:55-64,77-95,118-120`, `takussan-web/src/components/bookings/detail/nuits-du-bien.tsx:101-116,120`, `takussan-web/src/components/agenda/OccupationDesBiens.tsx:127-147,199,240`
 - Constat :
@@ -5215,10 +5220,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - À la confirmation, le serveur rejuge les nuits sous verrou et refuse un conflit (lu, `GestesDeLaReservation.php:307-312`, appelé par `BookingService::confirm`). Le risque est donc une réponse fausse donnée à un client d'après l'écran, pas une double réservation.
   - Établi comment : tests temporaires.
 - Piste : ne dessiner la grille que si toutes ses sources sont lues, sinon l'erreur avec « Réessayer ». Garde : une source en 500 à la fois, aucune nuit dite libre.
+- Mesure (2026-12-23, 693b42b58, mesureur) : relu les trois composants ; test Vitest temporaire (retiré, API simulée, charge 6 à 12 sur 8 cœurs), une source en 500 à la fois → calendrier du bien : séjours seuls, blocages seuls ou tout en panne, la même grille sans aucune nuit prise et « Aucune date bloquée sur les douze prochains mois. », sans alerte ; fiche d'une réservation : blocages en panne, « 29 nuits libres ce mois-ci. », séjours en panne, « Les nuits du bien n'ont pas pu être lues. », sans « Réessayer » ; occupation, biens en 500 : « Aucun séjour en cours · aucun bien libre ce soir », « Aucun bien en location à montrer. » Une précision : dans la page de l'agenda, l'échec des évènements est déjà dit (`CalendarPage.tsx:294`) ; seul celui des biens se tait. La relecture des nuits par le serveur à la confirmation est lue (`conflitALaConfirmation`). Le constat tient. Classement : A1, le guide de design prescrit `ErrorState`, et la carte des nuits applique déjà la règle à l'une de ses deux sources ; textes existants.
 
 ### Si l'état du lien d'agenda ne se lit pas, l'écran propose « Créer mon lien », et ce geste coupe le lien déjà installé sur le téléphone
 - Réf : P269.07
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/crm/CalendarSubscription.tsx:54-58,78,146-150`, `takussan-api/app/Services/Calendar/CalendarFeedService.php:36-64`
 - Constat :
@@ -5228,10 +5234,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - L'agenda du téléphone, abonné à l'ancien lien, cesse alors de se mettre à jour (déduit, à vérifier).
   - Établi comment : test temporaire pour l'écran, lecture pour l'API.
 - Piste : sur échec, « Réessayer » et aucun bouton de création. Garde : lecture en 500, aucun `POST` possible.
+- Mesure (2026-12-23, 693b42b58, mesureur) : relu `CalendarSubscription.tsx` et `CalendarFeedService::issue()` ; test Vitest temporaire (retiré, API simulée, charge 6 à 12 sur 8 cœurs), état du lien en 500 → « Créer mon lien » seul et actif, aucune alerte, et le clic envoie `POST /api/me/calendar-feed`. Le point « à vérifier » l'est : test temporaire de l'API (retiré, base de test), l'ancien lien rend 200, puis 404 dès qu'un second est créé ; un agenda abonné ne se met donc plus à jour. Le constat tient en entier. Classement : A1, l'écran promet ailleurs d'avertir que « Générer un nouveau lien éteint l'ancien », et le guide de design prescrit `ErrorState` ; le correctif retire un bouton proposé à tort et reprend les textes communs.
 
 ### État des lieux de sortie : si l'entrée signée ne se lit pas, l'écran repart du modèle de logement sans le dire
 - Réf : P269.08
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/inventory/terrain/Demarrer.tsx:64-88,150-180`, `takussan-api/app/Services/Model/InventoryService.php:44-71`, `takussan-api/app/Services/Inventory/InventoryExitPrefill.php:41-60`
 - Constat :
@@ -5241,6 +5248,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - L'enjeu est la comparaison entrée/sortie, qui sert à la caution.
   - Établi comment : test temporaire pour l'écran, lecture pour l'API.
 - Piste : en sortie, une entrée illisible bloque « Commencer » et dit l'erreur avec « Réessayer ». Garde : lecture en 500, aucun `POST /api/inventories`.
+- Mesure (2026-12-23, 693b42b58, mesureur) : relu `Demarrer.tsx`, `InventoryService` et `InventoryExitPrefill` ; test Vitest temporaire (retiré, API simulée, charge 6 à 12 sur 8 cœurs), bail résilié → liste des entrées en 500, ou détail de l'entrée en 500 : les pièces du modèle, aucune alerte, et « Commencer » envoie un `move_out` sans `from_inventory_id`, états nuls, `general_condition: good`. Côté API, test temporaire (retiré, base de test) : entrée signée Séjour et Cuisine, sortie envoyée avec Séjour et Chambre 1 → 201, l'entrée est rattachée et « Murs » du Séjour reçoit son `entry_state`, mais la Cuisine et son évier endommagé manquent à la sortie. Le constat tient en entier, et vaut aussi pour l'échec du seul détail. Classement : A1, TCK-2647 (AC6) veut qu'une sortie dont l'entrée est signée montre chaque état d'entrée, et l'écran dit déjà l'échec du modèle ; ni retenue ni caution n'est calculée ici.
 
 ### Bail : « Aucune échéance en attente », « Échéancier (0) », état des lieux « Pas encore établi » et garants tus quand la lecture a échoué
 - Réf : P269.09
