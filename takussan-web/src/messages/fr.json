@@ -2374,6 +2374,10 @@
     "stub": {
       "title": "En cours de développement"
     },
+    "session": {
+      "titre": "Votre session a expiré",
+      "reconnecter": "Se reconnecter"
+    },
     "missingToken": "Votre session a expiré. Reconnectez-vous.",
     "noPendingInvitation": "Aucune invitation en attente pour ce contact.",
     "api": {

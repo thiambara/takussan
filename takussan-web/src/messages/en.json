@@ -2417,6 +2417,10 @@
     "stub": {
       "title": "Under development"
     },
+    "session": {
+      "titre": "Your session has expired",
+      "reconnecter": "Sign in again"
+    },
     "missingToken": "Your session has expired. Please sign in again.",
     "noPendingInvitation": "No pending invitation for this contact.",
     "api": {

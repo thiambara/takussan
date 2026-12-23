@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { natureDeLErreur } from '@/lib/nature-de-l-erreur';
 
 import { ErrorState } from './ErrorState';
+import { SessionExpiree } from './SessionExpiree';
 
 interface ErreurDeLectureProps {
   /** L'erreur BRUTE de la lecture (`query.error`) : son statut décide de la reprise. */
@@ -23,7 +24,7 @@ interface ErreurDeLectureProps {
  * TCK-2814 — le bloc d'erreur d'une lecture d'objet : trois états, trois phrases.
  *
  * Une panne (5xx, réseau, délai) dit son texte et propose « Réessayer » ; un 403 dit le refus, un 404
- * dit l'absence, et ni l'un ni l'autre ne propose une reprise qui n'y changerait rien. Le statut se
+ * dit l'absence, et ni l'un ni l'autre ne propose une reprise qui n'y changerait rien. Un 401 invite à se reconnecter. Le statut se
  * lit dans `natureDeLErreur`, jamais ici. Il compose `ErrorState`, l'unique bloc d'erreur inline.
  */
 export function ErreurDeLecture({ erreur, message, refus, introuvable, onRetry, retryLabel, className }: ErreurDeLectureProps) {
@@ -32,6 +33,7 @@ export function ErreurDeLecture({ erreur, message, refus, introuvable, onRetry, 
   if (nature === 'panne') {
     return <ErrorState className={className} message={message} onRetry={onRetry} retryLabel={retryLabel} />;
   }
+  if (nature === 'session') return <SessionExpiree className={className} />;
   return <ErrorState className={className} message={nature === 'refus' ? (refus ?? t('forbidden')) : (introuvable ?? t('notFound'))} />;
 }
 

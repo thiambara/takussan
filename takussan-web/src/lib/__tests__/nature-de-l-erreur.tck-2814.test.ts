@@ -11,6 +11,7 @@ import { erreurAMontrer, erreurRemplaceLEcran, natureDeLErreur } from '../nature
 
 describe('natureDeLErreur (TCK-2814)', () => {
   it.each([
+    [new ApiError(401, null), 'session'],
     [new ApiError(403, null), 'refus'],
     [new ApiError(404, null), 'introuvable'],
     [new ApiError(500, null), 'panne'],
@@ -32,6 +33,11 @@ describe('erreurAMontrer (TCK-2814)', () => {
     expect(erreurAMontrer(refus, panne)).toBe(panne);
   });
 
+  it('une session fermée passe avant la panne : aucune reprise n’aboutirait', () => {
+    const session = new ApiError(401, null);
+    expect(erreurAMontrer(refus, panne, session)).toBe(session);
+  });
+
   it('sans panne, la première erreur', () => {
     const absent = new ApiError(404, null);
     expect(erreurAMontrer(null, refus, absent)).toBe(refus);
@@ -49,6 +55,7 @@ describe('erreurRemplaceLEcran (TCK-3160)', () => {
     ['une panne garde la réponse déjà lue', new ApiError(503, null), DEJA_LU, false],
     ['un 429 aussi', new ApiError(429, null), DEJA_LU, false],
     ['le réseau aussi', new TypeError('Failed to fetch'), DEJA_LU, false],
+    ['une session fermée aussi : l’écran entier la dit', new ApiError(401, null), DEJA_LU, false],
     ['un refus la remplace', new ApiError(403, null), DEJA_LU, true],
     ['une absence la remplace', new ApiError(404, null), DEJA_LU, true],
     ['un premier chargement en panne n’a rien à garder', new ApiError(503, null), undefined, true],

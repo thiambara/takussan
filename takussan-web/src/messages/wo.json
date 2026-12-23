@@ -1148,6 +1148,10 @@
     "stub": {
       "title": "Mi ngi ci defar"
     },
+    "session": {
+      "titre": "Votre session a expiré",
+      "reconnecter": "Se reconnecter"
+    },
     "missingToken": "Sa sesioŋ jeex na. Duggaatal.",
     "noPendingInvitation": "Amul woote buy xaar ci ki.",
     "network": "Mënuñu jokkoo ak serwëer bi.",
