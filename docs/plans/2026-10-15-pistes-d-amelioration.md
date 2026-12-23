@@ -6864,7 +6864,7 @@ bailleur (mesuré, 201). Les deux langues ont les mêmes liens et les mêmes nom
 
 ### Le guide promet au bailleur un relevé de gérance envoyé chaque mois ; il ne reçoit qu'un avis, et rien du tout le mois où son loyer n'est pas payé
 - Réf : P280.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : relevé d'un mois sans encaissement, ou phrase du guide à réécrire
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/content/guides/fr/gestion-locative.mdx:90`, `takussan-web/content/guides/en/gestion-locative.mdx:90`, `takussan-api/app/Console/Commands/Payouts/SendOwnerStatements.php`, `takussan-api/routes/console.php:236`, `takussan-api/lang/fr/notifications.php:1127-1133`
 - Constat :
@@ -6876,10 +6876,11 @@ bailleur (mesuré, 201). Les deux langues ont les mêmes liens et les mêmes nom
   - Sujets voisins, sans ce texte : P50.02, P177.01 à P177.05, P268.02.
   - Établi comment : lecture, puis test temporaire.
 - Piste : décider si un mois sans encaissement mérite un relevé à zéro, qui dirait l'impayé ; sinon, écrire dans le guide « un avis vous prévient quand un loyer a été encaissé ; le relevé se télécharge depuis votre espace ». Test : la règle retenue, sur un bailleur au loyer impayé.
+- Mesure (2026-12-23, 865aa8bdb, mesureur) : relu `gestion-locative.mdx:90` (fr et en), `SendOwnerStatements` (planifiée le 1er à 08:00, ne retient que des paiements `paid` du mois), `lang/fr/notifications.php:1127-1133` et `docs/features.md:268` ; test PHPUnit temporaire (retiré), loyer de septembre `pending` → aucun avis, `GET /api/owner-statements` 200, tous les totaux à 0, `snapshot` nul ; loyer `paid` → un avis `owner_statement.available`, 0 pièce jointe, `snapshot.sent_at` posé → le constat tient. Précision : `docs/features.md` dit aussi le relevé « envoyé au bailleur en début de mois », alors que le docblock de la commande dit un avis, réservé aux bailleurs qui ont encaissé. Classement : V7, aviser ou non d'un mois sans encaissement est un choix de produit, et les sources écrites ne disent pas la même chose.
 
 ### Le guide « Vérifier une agence » affirme que tout numéro affiché a été vérifié par SMS, alors que celui d'un contact sur place ne l'est pas
 - Réf : P280.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : mention « numéro non vérifié » neuve sur la fiche, et phrase des guides
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/content/guides/fr/verifier-une-agence.mdx:96`, `takussan-web/content/guides/fr/arnaques-immobilieres.mdx:94` (mêmes lignes en `en`), `takussan-api/app/Services/Property/PropertyContactNumbers.php`, `takussan-web/src/components/contact/ListeDeNumeros.tsx`
 - Constat :
@@ -6890,10 +6891,11 @@ bailleur (mesuré, 201). Les deux langues ont les mêmes liens et les mêmes nom
   - Le code peut aussi être dicté par un appel (lu, ADR-0126) : « par SMS » n'est plus toujours vrai.
   - Établi comment : lecture, puis test temporaire. Servir ces contacts sans vérification est voulu (TCK-633) ; c'est la phrase qui est fausse.
 - Piste : reprendre l'exception dans les deux guides, et marquer « numéro non vérifié » dans la liste. Test : le composant, sur un contact `on_site`.
+- Mesure (2026-12-23, 865aa8bdb, mesureur) : relu `verifier-une-agence.mdx:96`, `arnaques-immobilieres.mdx:94` (fr et en), `PropertyContactNumbers::for`, `ListeDeNumeros.tsx` (le contact sur place porte son libellé ou « Sur place », rien d'autre) et `RadarPublisher::createProperty`, qui copie bien le numéro de l'annonceur en contact sur place ; test PHPUnit temporaire (retiré), numéro principal non vérifié et un contact sur place → `GET /api/public/properties/{slug}/contact` sans session, 200, ce seul numéro, `kind: on_site`, `whatsapp: true` ; `PublicContactEndpointTest` → 10 verts, dont la règle TCK-633. Le constat tient. Précision : le code par appel n'existe que pour l'invitation, et seulement si un pilote d'appel est configuré. Classement : V7, marquer un numéro non vérifié est un texte neuf montré aux visiteurs ; corriger la seule phrase du guide relèverait de A6, mais l'entrée ne se scinde pas ici.
 
 ### Les douze guides se disent « relus et signés » par une personne nommée, alors que leur ticket dit qu'elle ne les a pas encore relus
 - Réf : P280.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : ce que la page affirme de la relecture, et relecture que seul le porteur peut faire
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/guides/GabaritDuGuide.tsx`, `takussan-web/src/lib/guides/jsonld-guide.ts`, `takussan-web/src/messages/fr.json:29065,29086-29087`, `takussan-web/src/lib/guides/__tests__/garde-des-guides.test.ts`, `docs/backlog/tickets/doing/TCK-3030-les-douze-guides.md`
 - Constat :
@@ -6904,10 +6906,11 @@ bailleur (mesuré, 201). Les deux langues ont les mêmes liens et les mêmes nom
   - à vérifier : le porteur les a-t-il relus sans l'écrire ? Aucun site public ne les sert encore.
   - Établi comment : lecture et historique git.
 - Piste : faire porter la relecture par un champ daté distinct du nom, vide tant qu'elle n'a pas eu lieu, et n'afficher la signature (écran et JSON-LD) que s'il est rempli ; créer l'action de déploiement. Garde : un guide sans date de relecture ne rend pas « Relecture signée ».
+- Mesure (2026-12-23, 865aa8bdb, mesureur) : relu `GabaritDuGuide.tsx:92-100`, `jsonld-guide.ts:36-37` (`lastReviewed` reprend `updated`), `contenu.ts` (seule la présence de `reviewedBy` est exigée), `garde-des-guides.test.ts:76`, `fr.json:29065` et `29086-29087`, ADR-0141 § 5, TCK-3030 (`doing`, AC3 ouvert, « il ne les a pas encore relus ») ; `git ls-tree origin/preview` → 12 guides, `git diff origin/preview HEAD` sur les guides → vide, `git log` → aucun commit depuis eaf29310a, `grep -rl guides docs/deploiement/actions` → rien. Le constat tient ; aucune trace écrite d'une relecture, ce qui ne prouve pas qu'elle n'a pas eu lieu. Précision : la carte de partage (`carte-de-partage.ts:21`), la carte de la liste et l'introduction de `/guides` disent aussi « relu ». Classement : V7, retirer ou conditionner la signature change ce que la page affirme au public, et le porteur est seul à savoir s'il a relu.
 
 ### Séjour : le guide, le tunnel et la fiche disent que l'acompte se paie après l'acceptation, mais il se paie dès la demande
 - Réf : P280.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V1, V7 : moment où l'acompte d'un séjour se paie, ou textes qui le disent
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/content/guides/fr/location-meublee-et-courte-duree.mdx:89` (et `en`), `takussan-web/src/messages/fr.json:13196-13198,13212,28682`, `takussan-api/app/Models/Booking.php:122,330-333`, `takussan-web/src/components/bookings/BookingDetail.tsx`, `takussan-web/src/components/bookings/detail/gestes.ts:105`
 - Constat :
@@ -6918,10 +6921,11 @@ bailleur (mesuré, 201). Les deux langues ont les mêmes liens et les mêmes nom
   - Non mesuré : le paiement chez le fournisseur et le rendu du bouton.
   - Établi comment : lecture, puis test temporaire.
 - Piste : choisir une seule règle. Soit n'ouvrir le paiement du client qu'à `confirmed`, ce qui revient sur P170.01 ; soit corriger les textes et dire, sous le bouton, ce que devient l'acompte si la demande est refusée. Test : `abilities.pay` sur une demande `pending`, selon la règle retenue.
+- Mesure (2026-12-23, 865aa8bdb, mesureur) : relu `location-meublee-et-courte-duree.mdx:89` (fr et en), les textes `bookings.tunnel.noCharge`, `recap.deposit`, `recap.requestNotice` et `propertyDetail.noChargeNotice`, `Booking::CUSTOMER_PAYABLE_STATUSES` (`pending` et `confirmed`), `GestesDeLaReservation::refusDuPaiementDuClient`, `appel-du-client.ts` et `CustomerPayCta`, dont la phrase ne parle que de la passerelle ; test PHPUnit temporaire (retiré), séjour `pending` de 90 000 → `abilities.pay` vrai, `POST /api/bookings/{id}/payments` par le client 201, 27 000, `deposit`, réservation toujours `pending` ; ce paiement passé à `paid` en base puis la demande refusée par l'admin → 200, `rejected`, paiement resté `paid`, une tâche ouverte. Le constat tient ; `requestNotice` (« confirme vos dates, puis vous versez l'acompte ») le dit aussi. L'écran n'a pas été joué. Classement : V1 et V7, l'ouverture du paiement est une décision du porteur (P170.01, TCK-1914) et l'autre voie réécrit des textes de réservation.
 
 ### Le guide n'explique l'absence de la mention « vérifiée » que par le particulier ou une mention perdue, et tait l'agence jamais vérifiée qui publie
 - Réf : P280.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : phrase neuve sur les agences jamais vérifiées dans un guide public
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/content/guides/fr/verifier-une-agence.mdx:94` (et `en`), `takussan-api/app/Models/Agency.php:355`, `takussan-api/app/Services/Admin/AgencyProvisioningService.php`
 - Constat :
@@ -6931,10 +6935,11 @@ bailleur (mesuré, 201). Les deux langues ont les mêmes liens et les mêmes nom
   - Le lecteur en déduit que toute agence sans mention a été vérifiée une fois. Le guide ne dit pas le contraire, mais le cas manque.
   - Établi comment : lecture, puis test temporaire. L'ADR-0125 ne vise que l'ouverture en libre-service ; la publication elle-même n'est pas mise en cause.
 - Piste : ajouter le troisième cas au guide (« ou une agence dont le dossier n'a pas encore été vérifié »).
+- Mesure (2026-12-23, 865aa8bdb, mesureur) : relu `verifier-une-agence.mdx:94` (fr et en), `Agency::awaitsFirstVerification` (aujourd'hui l. 356), `PropertyObserver::guardUnverifiedSelfOpenedAgency` et `AgencyProvisioningService:62-71` (`is_verified` faux, `verified_at` nul, `self_opened_at` non posé) ; test PHPUnit temporaire (retiré), agence de factory dans cet état, admin au numéro vérifié, conditions acceptées → `publish` 200, `available` et `public` ; fiche publique de l'agence 200, `is_verified` faux ; fiche publique du bien 200, `agency.verified` faux. Le constat tient ; le guide est incomplet plutôt que faux, sa dernière phrase se limitant aux agences « ouvertes directement sur Takussan ». Classement : V7, dire au public que des agences jamais vérifiées publient est un texte neuf, dont la formulation revient au porteur.
 
 ### Le guide dit que l'état des lieux « se signe par les deux parties », sans dire au bailleur que l'agence peut signer à sa place
 - Réf : P280.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : phrase du guide sur la signature au nom du bailleur
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/content/guides/fr/gestion-locative.mdx:94` (et `en`), `takussan-api/app/Services/Lease/LandlordSignatory.php`, `takussan-api/app/Services/Inventory/InventorySignatureService.php`, `takussan-api/app/Jobs/Inventory/SendSignedInventoryPdf.php`
 - Constat :
@@ -6943,10 +6948,11 @@ bailleur (mesuré, 201). Les deux langues ont les mêmes liens et les mêmes nom
   - « Le PDF vous est envoyé à la seconde signature » : c'est un avis avec un lien, pas le fichier (lu, « Un lien, pas une pièce jointe »).
   - Établi comment : lecture seule ; aucune signature rejouée.
 - Piste : écrire « vous, ou l'agence en votre nom », et « un lien vers le PDF ».
+- Mesure (2026-12-23, 865aa8bdb, mesureur) : relu `gestion-locative.mdx:94` (fr et en), `LandlordSignatory` (le bailleur du bail, ou le personnel de l'agence titulaire de `leases.sign`), `InventorySignatureService` et `SendSignedInventoryPdf` (un avis avec un lien, « pas une pièce jointe ») ; lancé `InventorySignatureTest`, filtre `on_behalf_of|leases_sign` → 4 verts : l'agent titulaire signe pour le bailleur, `owner_signed_on_behalf_of_user_id` porte le bailleur et le PDF l'imprime ; sans la capacité, 403. Le constat tient. Classement : V7, la règle est voulue (TCK-596) et seule la phrase est à reprendre, ce qui approcherait A6, mais dire au bailleur qu'on peut signer en son nom est un texte sensible dans un guide signé d'une personne ; le doute classe à valider.
 
 ### Petites améliorations : fiche que le bailleur ne lit pas, paiement en ligne sans condition, trois liens qui ne montrent pas ce qu'ils annoncent, mention citée autrement que sur l'annonce
 - Réf : P280.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : textes et liens des guides, et rappel de relecture à décider
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/content/guides/fr/gestion-locative.mdx:89,92`, `takussan-web/content/guides/fr/acheter-depuis-la-diaspora.mdx:88`, `takussan-web/content/guides/fr/location-meublee-et-courte-duree.mdx:91`, `takussan-web/content/guides/fr/louer-a-dakar.mdx:85` (mêmes lignes en `en`), `takussan-web/src/app/[locale]/(public)/properties/[slug]/components/PropertyAgentCard.tsx:93-95`, `takussan-web/src/lib/guides/__tests__/garde-des-guides.test.ts`
 - Constat :
@@ -6959,3 +6965,4 @@ bailleur (mesuré, 201). Les deux langues ont les mêmes liens et les mêmes nom
   - **Garde** : aucune phrase sur le produit n'est liée au code qui la tient ; un changement de règle ne signale pas le guide à relire (lu).
   - Établi comment : lecture ; un point mesuré par test temporaire.
 - Piste : corriger ces phrases et ces liens dans les deux langues ; déclarer, dans l'en-tête de chaque guide, les fichiers dont ses phrases dépendent, et rappeler le guide quand l'un d'eux change.
+- Mesure (2026-12-23, 865aa8bdb, mesureur) : relu les passages cités, `OwnerProfileController::show`, `PaymentGatewayService::availableProviders`, `field-matrix.ts:105`, `IndiceDesPrix`, `CompteursDuLieu:43-44`, `PropertyAgentCard.tsx:93-95` et `fr.json:2679,28687` ; test PHPUnit temporaire (retiré), `GET /api/owners/{id}` → 404 pour le bailleur du profil, 200 pour l'admin → les sept points tiennent : paiement en ligne soumis à une intégration active et complète, titre foncier non demandé pour un appartement, un studio, une chambre, un bureau ou un commerce, indice sans loyer à la nuit ni à la semaine, `/places/dakar` là où `bail-d-habitation.mdx:109` emploie `/places/dakar/rent`, icône « Agence vérifiée » sur l'annonce, garde qui ne lit aucun code du produit. Précision : l'indice ne distingue pas non plus le meublé ; où le bailleur lit son jour de versement et son plafond n'a pas été relu. Classement : V7, plusieurs phrases sont à réécrire et le rappel de relecture est une règle neuve ; le seul lien de `louer-a-dakar.mdx:85` relèverait de A1, mais l'entrée ne se scinde pas ici.
