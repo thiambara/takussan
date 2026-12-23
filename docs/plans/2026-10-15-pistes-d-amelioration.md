@@ -3343,7 +3343,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### La recherche par un type hors liste blanche (entrepôt, garage, ferme…) s'indexe, contre l'ADR-0141
 - Réf : P256.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3126
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/lib/canonique.ts:256-261`, `takussan-web/src/lib/canonique.ts:329-356`, `takussan-web/src/app/[locale]/(public)/properties/(liste)/page.tsx:65-102`
 - Constat :
@@ -3356,6 +3356,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lu, puis mesuré.
 - Piste : `noindex, follow` quand le type retenu n'a pas de groupe (`groupeDuType` rend `null`), sans toucher à la recherche. Dire dans l'ADR ce que valent le contrat et le type sans lieu. Test : chaque type hors `TYPES_REGROUPES` → `noindex`.
 - Mesure (2026-12-23, 81899178a, mesureur) : test temporaire sur `generateMetadata` de la liste (retiré), recherche doublée à 7 résultats : les huit types `warehouse`, `factory`, `farm`, `hotel`, `resort`, `garage`, `parking` et `other`, et `contract_type=rent&type=farm`, sont chacun canoniques d'eux-mêmes, sans `robots` ; ADR-0141 § 2 relu : ces huit types « se cherchent sur `/properties` et ne s'indexent pas » ; base de dev (`SELECT`) : 38 entrepôts et 30 garages publiés et publics → le constat tient. Classement : A1 pour le seul `noindex, follow` d'une liste dont le type retenu n'a pas de groupe (`groupeDuType` rend `null`), que l'ADR écrit mot pour mot, sans toucher à la recherche ni à la canonique ; ce que valent le contrat seul et un type regroupé sans lieu (`?contract_type=rent`, `?type=villa`, sans `robots` eux aussi), et la phrase d'ADR qui le dirait, sont une décision (V6), hors de ce classement.
+- Mesure (2026-12-23, 4191d88f7, implementeur) : test écrit avant le correctif : les huit types hors groupes, seuls ou avec `contract_type=rent`, sans `robots` (8 rouges) → `noindex, follow` pour chacun, canonique inchangée, aucun `robots` pour les types regroupés. `metadata.test.ts` vert ; sans le correctif, 8 rouges. Le contrat seul et le type regroupé sans lieu restent hors de ce classement (V6).
 
 ### Le fil d'Ariane d'une location à la nuit mène à une page qui exclut ce bien
 - Réf : P256.03
