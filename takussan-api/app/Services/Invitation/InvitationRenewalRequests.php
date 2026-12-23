@@ -102,9 +102,11 @@ class InvitationRenewalRequests
      * un compte bloqué ou supprimé ne passe pas (`PrimaryPropertyContact::joignable`) : il ne
      * recevrait rien, et la borne serait consommée pour rien.
      *
+     * P275.01 (TCK-3317) — aussi les destinataires des avis « acceptée » et « expirée », qui portent l'adresse de l'invité.
+     *
      * @return Collection<int, User>
      */
-    private function recipients(Invitation $invitation): Collection
+    public function recipients(Invitation $invitation): Collection
     {
         $inviter = $invitation->inviter;
         $agencyId = $invitation->agency_id === null ? null : (int) $invitation->agency_id;

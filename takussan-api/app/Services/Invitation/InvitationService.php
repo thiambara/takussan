@@ -787,10 +787,10 @@ class InvitationService
 
             // P123.04 (TCK-1251) — l'échec d'un avis est rapporté par invitation, la boucle
             // continue : il arrêtait la tâche, qui n'expirait plus qu'une invitation par passage.
-            $inviter = User::query()->find($invitation->invited_by);
-            if ($inviter !== null) {
+            // P275.01 (TCK-3317) — à qui peut encore la renvoyer, pas à un émetteur suspendu ou parti.
+            foreach (app(InvitationRenewalRequests::class)->recipients($invitation) as $recipient) {
                 try {
-                    $inviter->notify(new InvitationExpiredNotification($invitation));
+                    $recipient->notify(new InvitationExpiredNotification($invitation));
                 } catch (Throwable $e) {
                     report($e);
                 }
@@ -1074,6 +1074,10 @@ class InvitationService
         $invitation->setRelation('invitable', $invitable);
         abort_code_if($invitation->cibleDisparue(), 410, 'invitation.token_revoked');
 
+        // P275.01 (TCK-3317) — l'avis porte l'adresse de l'invité : il va à qui peut encore renvoyer l'invitation,
+        // pas à un émetteur suspendu ou parti. Jugé AVANT toute écriture : ensuite, l'invité serait du personnel.
+        $aPrevenir = app(InvitationRenewalRequests::class)->recipients($invitation);
+
         // P15.01 (TCK-2351) — une fiche client n'est pas un profil : son statut est celui du CRM,
         // et rien ne s'y active. Elle reçoit le compte, avant toute autre écriture.
         abort_code_if($invitation->role === 'tenant' && ! $invitable instanceof Customer, 410, 'invitation.token_revoked');
@@ -1207,13 +1211,12 @@ class InvitationService
             ->event('invitation_accepted')
             ->log('invitation_accepted');
 
-        // TCK-1335 (P123.02) — l'avis à l'invitant part après le commit, et
+        // TCK-1335 (P123.02) — l'avis part après le commit, et
         // en file : un courriel en panne, ou refusé à l'adresse de
         // l'invitant, n'empêche plus l'invité d'entrer.
-        $inviter = $invitation->inviter;
-        if ($inviter !== null) {
-            $accepted = $invitation->fresh();
-            DB::afterCommit(fn () => $inviter->notify(new InvitationAcceptedNotification($accepted)));
+        $accepted = $invitation->fresh();
+        foreach ($aPrevenir as $recipient) {
+            DB::afterCommit(fn () => $recipient->notify(new InvitationAcceptedNotification($accepted)));
         }
 
         return $invitation->fresh();
