@@ -4194,7 +4194,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Sur l'état des lieux de terrain, une relecture qui échoue efface la pièce en cours et les photos en attente
 - Réf : P262.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3160
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/inventory/InventoryDetail.tsx:53-73`, `takussan-web/src/components/shared/QueryBoundary.tsx:81`, `takussan-web/src/lib/queries/inventory.ts:213`, `takussan-web/src/components/inventory/terrain/ParcoursDeTerrain.tsx:78-90`, `takussan-web/src/components/inventory/terrain/useFileDePhotos.ts:51-60`
 - Constat :
@@ -4206,10 +4206,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis test temporaire sur `InventoryDetail` et le vrai parcours.
 - Piste : garder la dernière réponse à l'écran quand la relecture tombe en panne, et ne la remplacer que sur un refus ou une absence. C'est la règle de TCK-3150 pour la fiche du document. Test : relecture en 503 → la saisie et la photo en attente restent.
 - Mesure (2026-12-23, 6f688503a, mesureur) : test temporaire (retiré) sur `InventoryDetail`, vrai parcours, vraie file de photos, vrai `createQueryClient()`, réseau doublé, relecture provoquée par `refetchQueries` et non par un retour d'onglet, charge 4,2 sur 8 cœurs → élément mis sur « Usé », relecture en 503 ou en 429 : le parcours disparaît, et après « Réessayer » « Usé » n'est plus coché ; relecture réussie : il l'est toujours. Deux photos, la première acceptée, sa relecture et la seconde en 503 : écran d'erreur, puis aucun aperçu en attente après la reprise ; témoin : l'aperçu reste. Une relecture en 403 remplace l'écran sans « Réessayer », ce qui est voulu. Classement : A1, la règle est écrite et testée pour la fiche du document (TCK-3150, AC2 : une panne garde la fiche, un refus la remplace), et TCK-2647 veut qu'un échec garde la saisie ; aucun texte neuf.
+- Mesure (2026-12-23, a7ef8a56e, implementeur) : test sur `InventoryDetail`, vrai parcours et vraie file de photos, réseau simulé : relecture en 503 et en 429, puis deux photos dont la seconde en 503 → 3 rouges avant correctif (le parcours disparaît) → la règle est écrite une fois (`erreurRemplaceLEcran`, à côté de `natureDeLErreur`) et employée par `QueryBoundary` : « Usé » et la photo en attente restent, un 403 remplace toujours l'écran. Ablation de la clause du refus : 6 rouges.
 
 ### Une panne passagère au retour sur l'onglet efface la fiche et le texte en cours de saisie : visite, réservation, bail, intervention
 - Réf : P262.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3160
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/visits/VisitDetail.tsx:83`, `takussan-web/src/components/bookings/BookingDetail.tsx:198`, `takussan-web/src/components/leases/LeaseDetail.tsx:154`, `takussan-web/src/components/maintenance/fiche/FicheDIntervention.tsx:59`, `takussan-web/src/components/maintenance/MaintenanceDetail.tsx:45`, `takussan-web/src/components/kyc/VerificationDeLAgence.tsx:82`
 - Constat :
@@ -4221,6 +4222,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture des six, test temporaire sur `VisitDetail` seul.
 - Piste : écrire la règle une fois, à côté de `natureDeLErreur` (« panne avec une donnée : on garde »), et l'employer dans `QueryBoundary` et les quatre fiches qui recopient la branche. Garde : un test qui refuse `isError ||` devant une donnée déjà lue sur une fiche.
 - Mesure (2026-12-23, 6f688503a, mesureur) : relu les six branches d'erreur : aucune ne regarde si une réponse est déjà là (`BookingDetail`, `VisitDetail`, `LeaseDetail` et `VerificationDeLAgence` en ligne ; `FicheDIntervention` et `MaintenanceDetail` par `QueryBoundary`) ; seule `DocumentDetailClient` a la règle inverse. Test temporaire (retiré) sur `VisitDetail`, étape du compte rendu au téléphone, note tapée puis relecture provoquée → en 503 et en 429, « Impossible de charger cette visite. » remplace la fiche et le champ est vide après « Réessayer » ; relecture réussie : la note reste. Les cinq autres sont lues, non jouées. Classement : A1, même règle déjà écrite que P262.02 (TCK-3150, AC2), à écrire une fois à côté de `natureDeLErreur` ; aucun texte neuf, et le premier chargement en échec garde son écran (TCK-2814).
+- Mesure (2026-12-23, a7ef8a56e, implementeur) : relecture en 503 jouée sur les six fiches, cinq qui n'étaient que lues comprises : toutes disparaissaient (7 rouges, note de la visite perdue en 503 et en 429) → même règle que P262.02 dans `BookingDetail`, `VisitDetail`, `LeaseDetail`, `VerificationDeLAgence`, `DocumentDetailClient` et `QueryBoundary` ; une garde refuse `isError || !` sur une fiche neuve et nomme trois fiches de console et de rapprochement qui l'ont encore.
 
 ### Retiré de son agence, le membre voit ses listes se vider (« Aucun bail pour le moment ») au lieu d'apprendre qu'il n'y a plus accès
 - Réf : P262.04
@@ -4240,7 +4242,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### La demande de contact ouverte reste affichée, téléphone et message compris, après un 403 ou un 404
 - Réf : P262.05
-- Statut : validé (délégué) — quand la lecture de la demande ouverte (`?ouverte=`) rend 403 ou 404, l'état « Cette demande n'est plus dans votre boîte. » (« This request is no longer in your inbox. ») remplace la demande, au téléphone comme dans le panneau de droite au bureau, avec un bouton « Retour à la liste » (« Back to the list ») qui retire `?ouverte=` ; ni numéro, ni message, ni geste, ni raccourci clavier n'y restent, et aucune autre demande ne s'ouvre d'office à la place ; la demande sort du cache et des récents, et la liste est relue ; sur une panne, la demande déjà affichée reste
+- Statut : fait · TCK-3164
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/leads/ContactLeadsInbox.tsx:132-134`
 - Constat :
@@ -4252,10 +4254,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : traiter `ouverteLue.isError` comme `designee.isError` pour un refus ou une absence, garder la demande sur une panne, et dire « Cette demande n'est plus dans votre boîte » (texte à valider). Test : 403 → ni numéro ni geste.
 - Mesure (2026-12-23, 6f688503a, mesureur) : test temporaire (retiré) sur `ContactLeadsInbox`, vrais hooks de requête, `?ouverte=` absente de la liste, relue en 403 puis en 404 → message, liens WhatsApp et `tel:`, « Proposer une visite », « Convertir en client » et « Marquer traitée » restent, aucune alerte. Le cas à vérifier l'est, par un test de l'API (retiré) : demande attribuée à un collègue pendant qu'un agent sans `crm.view_all` la tient → sa lecture passe de 200 à 403, « traiter » et « convertir » rendent 403. Classement : V7, comme P252.06 : ignorer la réponse ferait ouvrir d'office une autre demande au bureau, et le dire demande un état et un texte.
 - Mesure (2026-12-23, d630f5b46, delegue) : relu `ContactLeadsInbox.tsx` (`ouverteLue` lue sans son erreur, repli au bureau sur la première ligne de la liste), `useContactLead`, `PropertyContactLeadPolicy::view`, `AccesPerdu.tsx` et TCK-3108 → le constat tient : seule l'erreur de `?lead=` est lue, et ignorer simplement celle de `?ouverte=` ouvrirait une autre demande au bureau. Le précédent est écrit : le porteur a validé P252.06 le 2026-12-23 pour le même défaut sur un fil (le refus remplace le contenu, cache vidé, retour à la liste), et TCK-2846 fait sortir des récents une fiche qui n'est plus lisible. Aucun test lancé. Délégation : V7, un seul état et une phrase, sur le modèle déjà validé de P252.06 ; aucune règle d'accès ne change, les gestes retirés étaient déjà refusés par l'API, et tout se défait en un commit.
+- Mesure (2026-12-23, a7ef8a56e, implementeur) : vraies requêtes, réseau simulé, au bureau et au téléphone → la demande relue en 403 et en 404 restait, numéro et gestes compris, et le bureau ouvrait la première ligne pendant la lecture d'une demande sortie de la liste (11 rouges sur 13) → l'état « Cette demande n'est plus dans votre boîte. » la remplace, la demande sort du cache et des récents, la liste est relue, les raccourcis se taisent ; en 503 elle reste. Six ablations, toutes rouges. Aucun écran joué dans un navigateur.
 
 ### Les cartes du devis et de la tournée gardent leurs gestes et l'adresse quand la fiche devient interdite
 - Réf : P262.06
-- Statut : retenu · autonome
+- Statut : fait · TCK-3162
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/maintenance/acteurs/DecisionDuDevis.tsx:53-66`, `takussan-web/src/components/maintenance/acteurs/InterventionsDuPrestataire.tsx:196-206,310-321`, `takussan-web/src/components/maintenance/acteurs/InterventionsDuBailleur.tsx:127-133`
 - Constat :
@@ -4266,10 +4269,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis test temporaire sur `DecisionDuDevis`.
 - Piste : sur un refus ou une absence de la fiche, retirer gestes et adresse, et relire la liste, d'où la ligne sort. Test : 403 → aucun bouton d'approbation.
 - Mesure (2026-12-23, 6f688503a, mesureur) : test temporaire (retiré), vrais hooks de requête → `DecisionDuDevis`, fiche relue en 403 et en 404 : « Approuver 50 000 F CFA » et « Refuser » restent, aucune alerte ; `InterventionsDuPrestataire`, fiche relue en 403 : la rue du logement reste affichée, ce qui n'était que lu. `CarteAAccepter` a la même forme (lu). La liste du prestataire n'a ni intervalle ni fraîcheur propres (lu, `useSemaineDuPrestataire`), et la carte du bailleur monte la décision sans `onRefuse` (lu). Classement : A1, le contrat est écrit dans ces composants (les gestes ne naissent que des drapeaux de la fiche, l'adresse que du bloc `access` que l'API ouvre, un 403 fait retirer la décision) ; il reste à ne plus lire une fiche refusée ou absente et à relire la liste, sans texte neuf.
+- Mesure (2026-12-23, a7ef8a56e, implementeur) : vraies requêtes, réseau simulé : fiche relue en 403 et en 404 → « Approuver », « Refuser », la rue et l'itinéraire restaient, et le formulaire « Je refuse » déjà ouvert aussi (6 rouges sur 7) → `useFicheDUneCarte` ne rend plus une fiche refusée ou absente et relit les listes une fois ; une panne ne retire rien. Deux ablations, un rouge chacune. `AccueilDuPrestataire` (`useFicheDuCreneau`) a la même lecture, hors de la piste.
 
 ### Les fiches du client, du bailleur et du bien ne se relisent jamais : l'accès perdu n'y paraît que bloc par bloc
 - Réf : P262.07
-- Statut : validé — sur les fiches du client, du bailleur et du bien, `router.refresh()` part une seule fois quand un bloc passe d'une lecture réussie à un 403 ; rien ne se relit au simple retour sur l'onglet ; si la fiche reste lisible, la saisie en cours est gardée, sinon l'écran de refus prend la place ; la fiche du bailleur reçoit le même écran de refus que celle du client ; reste : la fraîcheur d'une fiche modifiée par un collègue
+- Statut : fait · TCK-3166 — reste : la fraîcheur d'une fiche modifiée par un collègue
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/app/(dashboard)/app/customers/[id]/page.tsx:71-115`, `takussan-web/src/app/(dashboard)/app/owners/[id]/page.tsx`, `takussan-web/src/app/(dashboard)/app/properties/[id]/page.tsx`, `takussan-web/src/components/customer-dashboard/fiche/FicheDuClient.tsx:364-420`
 - Constat :
@@ -4282,6 +4286,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Mesure (2026-12-23, 6f688503a, mesureur) : lecture seule → les trois pages lisent l'objet au serveur et le passent en propriété ; sous `components/customer-dashboard/fiche` et `components/owners/fiche`, les requêtes du navigateur ne portent que sur des blocs (tâches, correspondances, fil, invitation, pièces, départ), jamais sur l'objet ; aucun `router.refresh()` ne suit un retour d'onglet ou un refus, seulement un geste réussi. Précision : le fil du client, lu au navigateur, passe lui aussi en erreur ; des notes, seules les épinglées restent. Aucun écran joué. Classement : V7, la piste laisse le choix du déclencheur (403 d'un bloc, ou retour sur l'onglet) et dit elle-même que la saisie en cours est à peser.
 - Mesure (2026-12-23, d630f5b46, delegue) : relu les trois pages, `ressource-de-detail.ts`, `FilDuClient.tsx` et `PropertyCollaboratorsPanel.tsx` → l'écran de refus sur un 403 de l'objet existe pour le client et le bien, pas pour le bailleur : sa page n'attrape pas l'erreur de `lireBailleurDuRendu`, et la sonde du layout ne juge que le 404 (lu, non joué). Un 403 de bloc ne prouve pas non plus que la fiche est perdue : le panneau des collaborateurs du bien tait volontairement les siens. Aucune décision écrite sur le déclencheur. Recommandation : appeler `router.refresh()` une seule fois quand un bloc de la fiche passe d'une lecture réussie à un 403, et ne rien relire au simple retour sur l'onglet ; si la fiche reste lisible, `router.refresh()` garde l'état des composants, donc la saisie, et si elle ne l'est plus, l'écran de refus prend la place et la saisie est perdue, comme TCK-3108 l'admet pour un fil. Ajouter à la fiche du bailleur le même écran de refus que celle du client. La fraîcheur d'une fiche modifiée par un collègue resterait pour plus tard. Ce qui manque pour trancher : l'accord du porteur sur ce déclencheur et sur la saisie perdue, et l'écran de refus du bailleur, que la piste croyait déjà écrit.
 - Mesure (2026-12-23, d630f5b46, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; suit la recommandation du délégué, aucune règle d'accès ne change ; statut précédent : « retenu · à valider — V7 : quand relire une fiche ouverte, et le sort d'une saisie en cours ».
+- Mesure (2026-12-23, a7ef8a56e, implementeur) : bloc lu puis refusé (403) → aucune relecture de la page ; fiche du bailleur en 401 et 403 → l’erreur remonte au lieu d’un écran (5 rouges avant correctif) → `RelireAuRefus.test.tsx` (10 cas), `PropertyDetailTabs.bloc-refuse.test.tsx`, un cas par fiche client et bailleur, trois sur la page du bailleur : verts ; cinq ablations, toutes rouges. Aucun écran joué dans un navigateur.
 
 ### Session coupée pendant qu'un écran est ouvert : la fiche dit une panne et propose « Réessayer », qui ne peut pas aboutir
 - Réf : P262.08

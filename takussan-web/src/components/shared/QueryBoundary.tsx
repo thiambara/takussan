@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { ErrorState } from '@/components/feedback';
 import { Skeleton } from '@/components/ui/skeleton';
 
-import { natureDeLErreur } from '@/lib/nature-de-l-erreur';
+import { erreurRemplaceLEcran, natureDeLErreur } from '@/lib/nature-de-l-erreur';
 import { cn } from '@/lib/utils';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 
@@ -36,7 +36,7 @@ type QueryBoundaryProps<T> = {
  * Bridges a `useQuery` result to a React subtree:
  *
  *   - loading → configurable skeleton (defaults to a stack of `Skeleton`)
- *   - error   → inline retry card
+ *   - error   → inline retry card, unless a failed refetch (not a 403/404) still has its last answer
  *   - success → `children(data)`
  *
  * Intentionally minimal — callers wire toasts at the mutation layer, not
@@ -78,7 +78,8 @@ export function QueryBoundary<T>({
     );
   }
 
-  if (query.isError) {
+  // TCK-3160 — une relecture en panne garde les enfants, donc la saisie qu'ils portent.
+  if (erreurRemplaceLEcran(query)) {
     const retry = () => query.refetch?.();
     if (errorFallback) {
       return <div className={className}>{errorFallback({ error: query.error, retry })}</div>;

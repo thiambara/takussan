@@ -2271,7 +2271,10 @@
         "subtitle": "Tout ce qui vous a été signalé, lu ou non."
       },
       "ownerDetail": {
-        "metaTitle": "Fiche du bailleur"
+        "metaTitle": "Fiche du bailleur",
+        "forbidden_title": "Accès au bailleur refusé",
+        "forbidden_message": "Votre profil actif ne permet pas d’ouvrir la fiche de ce bailleur.",
+        "back_cta": "Revenir aux bailleurs"
       }
     },
     "empty": {
@@ -24313,7 +24316,9 @@
       "rentPrice": "{price}/mois",
       "openKnownDetail": "La fiche qui porte déjà ces coordonnées",
       "fromNotification": "Ouverte depuis la notification · {n} sur {total}",
-      "fromNotificationAlone": "Ouverte depuis la notification"
+      "fromNotificationAlone": "Ouverte depuis la notification",
+      "gone": "Cette demande n’est plus dans votre boîte.",
+      "backToList": "Retour à la liste"
     },
     "return": {
       "question": "Vous avez répondu à {name} ?",

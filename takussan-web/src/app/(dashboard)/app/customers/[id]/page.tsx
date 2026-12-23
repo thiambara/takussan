@@ -1,7 +1,4 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import { AlertTriangle } from 'lucide-react';
-
 import { getTranslations } from 'next-intl/server';
 
 
@@ -15,10 +12,9 @@ import {
   fetchCustomerNotes,
   fetchCustomerRelationships,
 } from '@/lib/queries/customers';
-import { EmptyState } from '@/components/feedback';
-import { buttonVariants } from '@/components/ui/button';
 import { FicheDuClient } from '@/components/customer-dashboard/fiche/FicheDuClient';
-import { OublierLaFiche, RetenirLaFiche } from '@/components/layout/RetenirLaFiche';
+import { FicheRefusee } from '@/components/layout/FicheRefusee';
+import { RetenirLaFiche } from '@/components/layout/RetenirLaFiche';
 import { nomCompletDe } from '@/lib/identite';
 
 /**
@@ -82,15 +78,13 @@ export default async function Page({ params }: { params: Params }) {
   } catch (e) {
     if (e instanceof ApiError && (e.status === 401 || e.status === 403)) {
       return (
-        <>
-          {/* TCK-2846 — une fiche qui n'est plus lisible sort des récents. */}
-          <OublierLaFiche chemin={`/app/customers/${customerId}`} />
-          <CustomerDetailUnavailable
-            title={t('forbidden_title')}
-            message={t('forbidden_message')}
-            backLabel={t('back_cta')}
-          />
-        </>
+        <FicheRefusee
+          chemin={`/app/customers/${customerId}`}
+          liste="/app/customers"
+          titre={t('forbidden_title')}
+          message={t('forbidden_message')}
+          retour={t('back_cta')}
+        />
       );
     }
     throw e;
@@ -108,39 +102,6 @@ export default async function Page({ params }: { params: Params }) {
         notes={notes}
         peutInviter={canInviteToAccount}
         peutReveler={canRevealIdNumber}
-      />
-    </>
-  );
-}
-
-/**
- * `CustomerDetailError` était son nom, et il décrivait mal ce qu'il fait : les trois cas qu'il
- * rend — identifiant invalide, 404, 403 — ne sont pas des erreurs à réessayer mais une fiche
- * qu'on ne peut pas ouvrir. C'est un état vide, pas un bloc d'erreur : d'où `EmptyState` et non
- * `ErrorState`, et d'où le nom (TCK-291).
- */
-function CustomerDetailUnavailable({
-  title,
-  message,
-  backLabel,
-}: {
-  readonly title: string;
-  readonly message: string;
-  readonly backLabel: string;
-}) {
-  return (
-    <>
-      {/* Cet état n'avait AUCUN `h1` : son titre en tient lieu, pour les lecteurs d'écran. */}
-      <h1 className="sr-only">{title}</h1>
-      <EmptyState
-        icon={<AlertTriangle className="size-8" aria-hidden="true" />}
-        title={title}
-        description={message}
-        action={
-          <Link href="/app/customers" className={buttonVariants()}>
-            {backLabel}
-          </Link>
-        }
       />
     </>
   );

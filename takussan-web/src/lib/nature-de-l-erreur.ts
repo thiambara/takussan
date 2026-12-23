@@ -21,6 +21,24 @@ export function natureDeLErreur(erreur: unknown): NatureDeLErreur {
   return 'panne';
 }
 
+/** Ce qu'une lecture React Query dit d'elle-même ; `data` est la dernière réponse, gardée à côté de l'erreur. */
+export interface LectureEnErreur {
+  readonly isError: boolean;
+  readonly error: unknown;
+  readonly data: unknown;
+}
+
+/**
+ * P262.02, P262.03 (TCK-3160) — l'erreur prend-elle la place de ce que l'écran montre ? Une panne, non, tant
+ * qu'une réponse est déjà là : la fiche porte la saisie en cours, et la remplacer la perdrait. Un refus ou une
+ * absence, oui : la personne ne lit plus cet objet. Un premier chargement en échec n'a rien à garder.
+ *
+ * Toute fiche en juge ici : `isError || !data` efface la saisie à la première relecture en panne.
+ */
+export function erreurRemplaceLEcran({ isError, error, data }: LectureEnErreur): boolean {
+  return isError && (data === undefined || data === null || natureDeLErreur(error) !== 'panne');
+}
+
 /**
  * L'erreur à montrer quand un bloc lit plusieurs requêtes à la fois (les documents d'un bail : déposés
  * ET générés). Une panne l'emporte : si l'une des lectures peut se réparer en réessayant, la reprise

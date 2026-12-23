@@ -24,6 +24,7 @@ import { usePersonnelActif } from '@/hooks/usePersonnelActif';
 import { useVueDansLUrl } from '@/hooks/useVueDansLUrl';
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { PagePleineLargeur } from '@/components/layout/PagePleineLargeur';
+import { RelireAuRefus } from '@/components/layout/RelireAuRefus';
 import { PlanifierUneVisite } from '@/components/visits/PlanifierUneVisite';
 import { lecteurDuPersonnel, nomCourt, PARAMETRE_DE_SECTION } from '@/lib/crm/fiche-du-client';
 import { initiales } from '@/lib/fiche-publique';
@@ -384,6 +385,7 @@ export function FicheDuClient({ customer, relationships, suggestionsDEtiquettes,
 
   return (
     <PagePleineLargeur data-slot="fiche-du-client" className="max-md:pb-6">
+      <RelireAuRefus />
       <DeclarerEnTete forme="detail" titre={nom} repli="/app/customers" actions={<ActionsDuTelephone customerId={customer.id} personnel={personnel} onOuvrir={setDialogue} libelles={libellesDuTelephone} />} />
       <div className="px-4 pt-4 md:px-0 md:pt-0">
         <TeteDeLaFiche customer={customer} nom={nom} personnel={personnel} joignable={joignable} peutInviter={peutInviter} onOuvrir={setDialogue} />

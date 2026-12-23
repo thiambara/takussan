@@ -44,6 +44,8 @@ vi.mock('@/components/ui/date-picker', () => ({
     <input aria-label={placeholder} value={value ?? ''} onChange={(e) => onValueChange(e.target.value)} />
   ),
 }));
+// TCK-3166 — éprouvé à part (`PropertyDetailTabs.bloc-refuse.test.tsx`).
+vi.mock('@/components/layout/RelireAuRefus', () => ({ RelireAuRefus: () => null }));
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams('') }));
 vi.mock('@/components/property-form/PropertyForm', () => ({ PropertyForm: () => null }));
 vi.mock('@/components/property-dashboard/PropertyMediaPanel', () => ({ PropertyMediaPanel: () => null }));

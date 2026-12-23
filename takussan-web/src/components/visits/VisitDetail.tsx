@@ -18,6 +18,7 @@ import { smsRetenu } from '@/lib/visites/sort-du-sms';
 import { useAuth } from '@/context/AuthContext';
 import { ErrorState } from '@/components/feedback';
 import { ApiError } from '@/lib/api';
+import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
@@ -37,7 +38,7 @@ import type { PropertyVisit } from '@/types/visit';
 
 export function VisitDetail({ id }: { id: number }) {
   const visitQuery = useVisit(id);
-  const { data, isLoading, isError } = visitQuery;
+  const { data, isLoading } = visitQuery;
   const t = useTranslations('visits.detail');
   const tVisits = useTranslations('visits');
   const tCommon = useTranslations('common');
@@ -80,7 +81,7 @@ export function VisitDetail({ id }: { id: number }) {
     return <Skeleton className="h-48 rounded-xl" />;
   }
 
-  if (isError || !data) {
+  if (erreurRemplaceLEcran(visitQuery) || !data) {
     // Un 403 n'est pas une panne : « réessayer » n'y changerait rien.
     const forbidden = visitQuery.error instanceof ApiError && visitQuery.error.status === 403;
     // La page n'a pas d'autre titre que celui de la visite : sans lui, l'écran d'erreur n'a

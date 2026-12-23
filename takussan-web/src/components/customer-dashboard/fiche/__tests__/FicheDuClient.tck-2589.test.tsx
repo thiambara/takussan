@@ -11,7 +11,7 @@
  *    bureau et dans la feuille du ⋯ de l'en-tête ; un document ajouté relit la page et ouvre sa ligne.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -585,5 +585,24 @@ describe('TCK-2589 (lot « Écrire », maquette a-1) — le troisième geste', (
     expect(within(gestes()).getByRole('button', { name: 'Écrire' })).toBeInTheDocument();
     expect(within(gestes()).queryByRole('link')).toBeNull();
     expect(gestes().className).toMatch(/(^|\s)grid-cols-1(\s|$)/);
+  });
+});
+
+describe('TCK-3166 — la fiche se relit quand un bloc est refusé', () => {
+  it('les tâches lues puis refusées (403) : la page se relit une fois', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      withIntl(
+        <QueryClientProvider client={client}>
+          <FicheDuClient customer={MARIAMA} relationships={[]} suggestionsDEtiquettes={[]} notes={[]} peutInviter={false} peutReveler={false} />
+        </QueryClientProvider>,
+      ),
+    );
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    lectures.taches.mockRejectedValue(new ApiError(403, {}));
+    lectures.correspondances.mockRejectedValue(new ApiError(403, {}));
+    await act(() => client.refetchQueries());
+    await waitFor(() => expect(nav.refresh).toHaveBeenCalled());
+    expect(nav.refresh).toHaveBeenCalledTimes(1);
   });
 });

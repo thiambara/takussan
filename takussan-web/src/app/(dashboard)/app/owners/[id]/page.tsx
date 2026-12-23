@@ -3,8 +3,10 @@ import { getTranslations } from 'next-intl/server';
 
 import { getMeAction } from '@/app/actions/auth';
 import { FicheDuBailleur } from '@/components/owners/fiche/FicheDuBailleur';
+import { FicheRefusee } from '@/components/layout/FicheRefusee';
 import { RetenirLaFiche } from '@/components/layout/RetenirLaFiche';
 import { capacitesDuProfilActif } from '@/lib/access/pages-admin-server';
+import { ApiError } from '@/lib/api';
 import { assertCanReachOwnerAccount } from '@/lib/auth/guards';
 import { exigerRessource, idDeDetail } from '@/lib/detail/ressource-de-detail';
 import { estMois, moisCourant } from '@/lib/finances/mois';
@@ -55,7 +57,25 @@ export default async function Page({ params, searchParams }: { readonly params: 
   const period = typeof demande === 'string' && estMois(demande) && demande < courant ? demande : courant;
 
   // Le mois en cours se lit SANS `period`, comme la sonde du layout : `cache()` partage la promesse.
-  const owner = (await (period === courant ? lireBailleurDuRendu(token, id) : lireBailleurDuRendu(token, id, period))).data;
+  let owner;
+  try {
+    owner = (await (period === courant ? lireBailleurDuRendu(token, id) : lireBailleurDuRendu(token, id, period))).data;
+  } catch (e) {
+    // TCK-3166 — la sonde du layout ne juge que le 404 : le refus de l'API se dit ici, comme sur la fiche client.
+    if (e instanceof ApiError && (e.status === 401 || e.status === 403)) {
+      const t = await getTranslations('dashboard.pages.ownerDetail');
+      return (
+        <FicheRefusee
+          chemin={`/app/owners/${id}`}
+          liste="/app/owners"
+          titre={t('forbidden_title')}
+          message={t('forbidden_message')}
+          retour={t('back_cta')}
+        />
+      );
+    }
+    throw e;
+  }
 
   const [capacites, biens] = await Promise.all([
     capacitesDuProfilActif(),

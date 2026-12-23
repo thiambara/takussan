@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getMeAction } from '@/app/actions/auth';
 import { capacitesDuProfilActif } from '@/lib/access/pages-admin-server';
+import { ApiError } from '@/lib/api';
 import { exigerRessource } from '@/lib/detail/ressource-de-detail';
 import { lireBailleurDuRendu } from '@/lib/owners/fiche-du-rendu';
 import { fetchDashboardProperties } from '@/lib/queries/properties-server';
@@ -34,6 +35,11 @@ vi.mock('@/components/owners/fiche/FicheDuBailleur', () => ({
       {period} · {Object.entries(droits).filter(([, v]) => v).map(([k]) => k).join(',')}
     </p>
   ),
+}));
+
+vi.mock('@/components/layout/RetenirLaFiche', () => ({
+  RetenirLaFiche: () => null,
+  OublierLaFiche: ({ chemin }: { chemin: string }) => <i data-testid="oubliee">{chemin}</i>,
 }));
 
 import Layout from '../layout';
@@ -95,5 +101,23 @@ describe('/app/owners/[id] — la page', () => {
     // TCK-2753 — `depart` : l'admin actif de l'agence, celui que le layout laisse passer.
     expect(screen.getByText('2026-11 · reversement,depart,sensible')).toBeInTheDocument();
     expect(fetchDashboardProperties).toHaveBeenCalledWith('jeton', expect.objectContaining({ filters: { user_id: '9' }, inclusions: ['occupancy'] }));
+  });
+
+  it.each([401, 403])('TCK-3166 — %i de l’API : l’écran de refus de la fiche client, au nom du bailleur, sans la fiche', async (statut) => {
+    vi.mocked(getMeAction).mockResolvedValue(admin as never);
+    vi.mocked(lireBailleurDuRendu).mockRejectedValue(new ApiError(statut, {}));
+    render((await Page({ params: params(), searchParams: avec() }))!);
+    expect(screen.getByRole('heading', { level: 1, name: 'Accès au bailleur refusé' })).toBeInTheDocument();
+    expect(screen.getByText('Votre profil actif ne permet pas d’ouvrir la fiche de ce bailleur.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Revenir aux bailleurs' })).toHaveAttribute('href', '/app/owners');
+    expect(screen.getByTestId('oubliee')).toHaveTextContent('/app/owners/5');
+    expect(screen.queryByText(/2026-11 ·/)).toBeNull();
+  });
+
+  it('TCK-3166 — une panne remonte toujours à la frontière d’erreur', async () => {
+    vi.mocked(getMeAction).mockResolvedValue(admin as never);
+    const panne = new ApiError(503, {});
+    vi.mocked(lireBailleurDuRendu).mockRejectedValue(panne);
+    await expect(Page({ params: params(), searchParams: avec() })).rejects.toBe(panne);
   });
 });

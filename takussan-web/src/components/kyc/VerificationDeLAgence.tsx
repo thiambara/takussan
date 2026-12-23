@@ -14,6 +14,7 @@ import { useToast } from '@/components/ui/toast';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { demainIso, etatEcheance } from '@/lib/kyc-echeance';
+import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
 import { lienPieceKyc } from '@/lib/lien-piece-kyc';
 import { agencyKycKey } from '@/lib/queries/agency-queues';
 import { fetchAgencyKyc, submitAgencyKyc, uploadAgencyKycDocument } from '@/lib/queries/kyc';
@@ -79,7 +80,7 @@ export function VerificationDeLAgence({ agencyId, numeros = {}, maintenant }: Ve
   });
 
   if (query.isPending) return <Skeleton className="h-72 rounded-xl" />;
-  if (query.isError || !query.data?.data) {
+  if (erreurRemplaceLEcran(query) || !query.data?.data) {
     return (
       <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
         <p className="font-medium text-destructive">{t('chargement')}</p>

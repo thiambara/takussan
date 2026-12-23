@@ -10,7 +10,11 @@
  * consistent with the rest of the app.
  */
 
+import { useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+
 import { useApiMutation, useApiQuery } from '@/hooks/useApiQuery';
+import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
 import { DUREE_URL_SIGNEE_MEDIA_MS, rafraichirAvantExpiration } from '@/lib/url-signee';
 import type { PaginatedResponse, ApiResponse, SpatieQueryParams } from '@/types/api';
 import type { ServiceProviderProfileSummary } from '@/lib/queries/service-providers';
@@ -151,6 +155,26 @@ export function useMaintenanceRequest(id: number | null) {
       ...rafraichirAvantExpiration(DUREE_URL_SIGNEE_MEDIA_MS),
     },
   );
+}
+
+/**
+ * P262.06 (TCK-3162) — la fiche qu'une CARTE de liste lit pour ses gestes et l'adresse (`abilities`, `access`,
+ * servis au détail seulement), ou `undefined` : pas encore lue, ou qui n'est plus lisible (403, 404). React Query
+ * garde la dernière réponse à côté de l'erreur ; la carte en gardait les gestes. Une panne, elle, ne retire rien.
+ *
+ * Quand la fiche se perd, les listes sont relues, une fois : la ligne en sort si l'API ne la rend plus.
+ */
+export function useFicheDUneCarte(id: number): MaintenanceRequest | undefined {
+  const lue = useMaintenanceRequest(id);
+  const queryClient = useQueryClient();
+  const perdue = lue.data !== undefined && erreurRemplaceLEcran(lue);
+
+  useEffect(() => {
+    if (!perdue) return;
+    void queryClient.invalidateQueries({ queryKey: maintenanceKeys.all, predicate: (q) => q.queryKey[1] !== 'detail' });
+  }, [perdue, queryClient]);
+
+  return !perdue && lue.data?.data?.id === id ? lue.data.data : undefined;
 }
 
 /** `POST /api/maintenance-requests`. */

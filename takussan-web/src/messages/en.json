@@ -2314,7 +2314,10 @@
         "subtitle": "Everything you were notified of, read or not."
       },
       "ownerDetail": {
-        "metaTitle": "Landlord profile"
+        "metaTitle": "Landlord profile",
+        "forbidden_title": "Landlord access denied",
+        "forbidden_message": "Your active profile cannot open this landlord profile.",
+        "back_cta": "Back to landlords"
       }
     },
     "empty": {
@@ -24313,7 +24316,9 @@
       "rentPrice": "{price}/month",
       "openKnownDetail": "The record that already has these contact details",
       "fromNotification": "Opened from the notification · {n} of {total}",
-      "fromNotificationAlone": "Opened from the notification"
+      "fromNotificationAlone": "Opened from the notification",
+      "gone": "This request is no longer in your inbox.",
+      "backToList": "Back to the list"
     },
     "return": {
       "question": "Did you reply to {name}?",
