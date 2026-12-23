@@ -9,6 +9,7 @@ use App\Models\Enums\ContractType;
 use App\Models\Enums\Currency;
 use App\Models\Enums\PropertyStatus;
 use App\Models\Enums\PropertyType;
+use App\Models\Enums\PropertyVisibility;
 use App\Models\Enums\RentPeriod;
 use App\Models\GeoCity;
 use App\Models\GeoNeighborhood;
@@ -349,6 +350,18 @@ class IndiceDesPrixTest extends TestCase
         ksort($valeurs);
 
         $this->assertEquals([$loue->id => 300_000.0, $relevePuisLoue->id => 320_000.0, $baisseApres->id => 400_000.0], $valeurs);
+    }
+
+    /** TCK-3228 (P266.08) — privé garde `published_at` : le bien était en ligne, il compte. Archiver ou dépublier l'efface. */
+    public function test_un_bien_passe_en_prive_reste_compte_un_bien_archive_ou_depublie_non(): void
+    {
+        [$prive, $archive, $depublie] = [$this->bien(250_000), $this->bien(260_000), $this->bien(270_000)];
+        $this->travelTo(CarbonImmutable::parse('2026-10-30 10:00:00'));
+        $prive->update(['visibility' => PropertyVisibility::Private]);
+        $archive->forceFill(app(PropertyPublication::class)->archivedAttributes())->save();
+        $depublie->forceFill(app(PropertyPublication::class)->unpublishedAttributes())->save();
+
+        $this->assertSame([$prive->id], array_column($this->indice()->annonces($this->octobre), 'id'));
     }
 
     /**

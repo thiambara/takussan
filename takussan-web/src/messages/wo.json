@@ -29182,7 +29182,7 @@
     },
     "column": {
       "type": {
-        "apartment": "Appartement",
+        "apartment": "Appartement ou studio",
         "room": "Chambre",
         "house": "Maison ou villa",
         "land": "Terrain",
@@ -29258,7 +29258,7 @@
         },
         "cells": {
           "title": "Les cases",
-          "body": "Location : le loyer mensuel (un loyer annuel est divisé par 12), par lieu, type de logement et nombre de chambres (1, 2, 3, 4 et plus ; sans objet pour une chambre ou un local commercial). Vente : le prix au m², pour les biens dont la surface est renseignée, par lieu et type de bien."
+          "body": "Location : le loyer mensuel (un loyer annuel est divisé par 12), par lieu, type de logement et nombre de chambres (1, 2, 3, 4 et plus ; sans objet pour une chambre ou un local commercial). Les appartements comprennent les studios. Vente : le prix au m², pour les biens dont la surface est renseignée, par lieu et type de bien."
         },
         "computation": {
           "title": "Le calcul",

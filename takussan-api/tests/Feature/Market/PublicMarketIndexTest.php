@@ -230,4 +230,24 @@ class PublicMarketIndexTest extends TestCase
             $this->assertStringNotContainsString('sample_size":9', $reponse->getContent());
         }
     }
+
+    /** TCK-3228 (P266.08) — `meta` annonce la version des chiffres servis, pas celle du code : un mois figé garde la sienne. */
+    public function test_meta_rend_la_version_des_cases_servies(): void
+    {
+        $lire = fn (string $chemin) => $this->getJson('/api/public/'.$chemin)->assertOk()->json('meta.method_version');
+        // Rien de servi : la version en vigueur.
+        $this->assertSame(IndiceDesPrix::METHOD_VERSION, $lire('market-index'));
+
+        $case = MarketIndexSnapshot::factory()->forPlace($this->mermoz)->published();
+        $case->create(['period' => '2026-10-01', 'method_version' => 1]);
+        $this->assertGreaterThan(1, IndiceDesPrix::METHOD_VERSION);
+        // Le lieu sans case de ce mois rend la version du mois, comme il en rend la période.
+        foreach (['market-index', 'market-index?place=dakar/mermoz', 'market-index?place=dakar', 'market-index/history?place=dakar/mermoz'] as $chemin) {
+            $this->assertSame(1, $lire($chemin), $chemin);
+        }
+
+        $case->create(['period' => '2026-11-01', 'method_version' => 2]);
+        $this->assertSame(2, $lire('market-index'));
+        $this->assertSame(2, $lire('market-index/history?place=dakar/mermoz'));
+    }
 }

@@ -33,9 +33,9 @@ use Illuminate\Support\Facades\DB;
  *   du public à partir de `début` (`left_public_at >= début`).
  *
  * Ce que la règle manque, toujours dans le sens du SOUS-COMPTE, jamais d'un faux :
- * · un bien dépublié, rendu privé, archivé, masqué par la modération ou retiré par la révocation
- *   d'un annonceur du Radar (tous effacent `published_at`) — seuls loué, vendu, indisponible, en
- *   maintenance restent comptés après leur sortie ;
+ * · un bien dépublié, archivé, masqué par la modération ou retiré par la révocation d'un annonceur du
+ *   Radar (tous effacent `published_at`) — loué, vendu, indisponible, en maintenance ou passé en privé
+ *   gardent `published_at` et restent comptés après leur sortie ;
  * · un bien republié après `fin` (`publish()` réécrit `published_at` à chaque fois) ;
  * · un bien d'une agence suspendue depuis (la suspension ne date rien : ni en ligne, ni sorti) ;
  * · un bien supprimé depuis.

@@ -20,7 +20,8 @@ use Illuminate\Support\Collection;
  *
  * - `GET /api/public/market-index` : les cases de la DERNIÈRE période publiée, filtrables par lieu
  *   (`place=dakar` ou `dakar/mermoz`), contrat et type regroupé ;
- * - `GET /api/public/market-index/history?place=…` : les séries du lieu, une par case ;
+ * - `GET /api/public/market-index/history?place=…` : les séries du lieu, une par case — pour les tiers qui
+ *   reprennent les données : aucun écran du site ne la lit, et c'est voulu (TCK-3228) ;
  * - `GET /api/public/market-index.csv` : toutes les cases publiées, licence CC BY 4.0 en tête.
  *
  * **Une case non publiée ne sort jamais d'ici**, ni son chiffre ni sa taille d'échantillon : l'indice
@@ -54,6 +55,7 @@ class PublicMarketIndexController extends Controller
         // le dernier. Hors de `servie()` à dessein : ni case, ni compte, ni échantillon n'en sort.
         $dernierFige = MarketIndexSnapshot::query()->max('period');
         $cases = collect();
+        $version = null;
         if ($periode !== null) {
             $version = MarketIndexSnapshot::query()->servie()->whereDate('period', $periode)->max('method_version');
             $cases = $requete->whereDate('period', $periode)->where('method_version', $version)
@@ -64,7 +66,7 @@ class PublicMarketIndexController extends Controller
 
         return $this->json([
             'data' => $this->formater($cases),
-            'meta' => $this->meta() + [
+            'meta' => $this->meta($version) + [
                 'period' => $periode !== null ? substr((string) $periode, 0, 7) : null,
                 'first_period' => $premiere !== null ? substr((string) $premiere, 0, 7) : null,
                 'latest_snapshot_period' => $dernierFige !== null ? substr((string) $dernierFige, 0, 7) : null,
@@ -98,7 +100,7 @@ class PublicMarketIndexController extends Controller
         $demande = $this->lieuDemande($request)[1] ?? null;
         [$propres, $fusionnees] = collect($series)->partition(fn (array $s) => $s['place']['id'] === $demande);
 
-        return $this->json(['data' => $propres->concat($fusionnees)->values()->all(), 'meta' => $this->meta()]);
+        return $this->json(['data' => $propres->concat($fusionnees)->values()->all(), 'meta' => $this->meta($cases->max('method_version'))]);
     }
 
     public function csv(): Response
@@ -233,12 +235,15 @@ class PublicMarketIndexController extends Controller
         return $lignes;
     }
 
-    /** @return array<string, mixed> */
-    private function meta(): array
+    /**
+     * @param  int|string|null  $version  celle des cases servies ; `null` (rien n'est servi) rend celle du code (TCK-3228)
+     * @return array<string, mixed>
+     */
+    private function meta(int|string|null $version): array
     {
         return [
             'measure' => 'asking_prices',
-            'method_version' => IndiceDesPrix::METHOD_VERSION,
+            'method_version' => (int) ($version ?? IndiceDesPrix::METHOD_VERSION),
             'threshold' => IndiceDesPrix::SEUIL,
             'window_days' => IndiceDesPrix::FENETRE_JOURS,
             'license' => ['name' => self::LICENCE, 'url' => self::LICENCE_URL, 'attribution' => self::ATTRIBUTION],

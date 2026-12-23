@@ -29182,7 +29182,7 @@
     },
     "column": {
       "type": {
-        "apartment": "Apartment",
+        "apartment": "Apartment or studio",
         "room": "Room",
         "house": "House or villa",
         "land": "Land",
@@ -29258,7 +29258,7 @@
         },
         "cells": {
           "title": "The cells",
-          "body": "Rent: the monthly rent (a yearly rent is divided by 12), by place, type of home and number of bedrooms (1, 2, 3, 4 and more; not applicable to a room or commercial premises). Sale: the price per m², for properties with a known floor area, by place and type of property."
+          "body": "Rent: the monthly rent (a yearly rent is divided by 12), by place, type of home and number of bedrooms (1, 2, 3, 4 and more; not applicable to a room or commercial premises). Apartments include studios. Sale: the price per m², for properties with a known floor area, by place and type of property."
         },
         "computation": {
           "title": "The computation",

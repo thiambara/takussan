@@ -351,6 +351,19 @@ describe('La méthode', () => {
     expect(enEn).not.toContain('nor its number of listings');
   });
 
+  /** TCK-3228 (P266.08) — le type `apartment` réunit appartements et studios (`CompteursDuLieu`) : le tableau et la méthode le disent. */
+  it('nomme les studios dans la colonne des appartements et dans la méthode', async () => {
+    const attendus = {
+      fr: ['Appartement ou studio, 2 chambres', 'Les appartements comprennent les studios.'],
+      en: ['Apartment or studio, 2 bedrooms', 'Apartments include studios.'],
+    };
+    for (const locale of ['fr', 'en'] as const) {
+      const entetes = [...doc(await PageDeLIndice({ locale })).querySelectorAll('th[scope="col"]')].map((th) => lisible(th.textContent));
+      expect(entetes).toContain(attendus[locale][0]);
+      expect(lisible(doc(await PageDeLaMethode({ locale })).querySelectorAll('ol[data-points] > li')[2]!.textContent)).toContain(attendus[locale][1]);
+    }
+  });
+
   /** TCK-3218 — la version annoncée est celle du calcul (`IndiceDesPrix`), et chaque version y a sa ligne. */
   it('annonce la version en vigueur dans l’API, ses trois annonceurs, et l’écart des contrats changés', async () => {
     const calcul = readFileSync(join(process.cwd(), '../takussan-api/app/Services/Market/IndiceDesPrix.php'), 'utf8');
