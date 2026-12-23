@@ -8251,7 +8251,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Marquer un fil lu marque aussi ce qui n'a pas été affiché : le message perd son « non lu » et son auteur voit « Lu »
 - Réf : P252.04
-- Statut : validé — « Lu » veut dire affiché : l'écran envoie l'identifiant du dernier message affiché et `last_read_at` est posé à son `created_at`, sans jamais reculer ; répondre suit la même règle et ne marque pas lu un message d'autrui non affiché ; sans identifiant reçu, le comportement actuel est gardé
+- Statut : fait · TCK-3106
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/ConversationController.php:558-575`, `takussan-web/src/lib/queries/conversations.ts:321-345`
 - Constat :
@@ -8263,6 +8263,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : recevoir l'identifiant du dernier message affiché et poser `last_read_at` à son `created_at`, sans jamais reculer. Sans identifiant, garder le comportement actuel. Test : un message postérieur à l'identifiant envoyé reste non lu et sans coche.
 - Mesure (2026-12-23, db8a6f4d6, mesureur) : relu `ConversationController::markAsRead` (`last_read_at = now()`, aucun identifiant reçu) et `useMarkConversationRead` (n'envoie pas `newestMessageId`), inchangés ; test temporaire (retiré, charge 3,08 / 3,93 / 3,49 sur 8 cœurs), le lecteur charge « un », « deux » arrive, puis son `PUT /read` → `unread_count` 0 pour lui et `read_by_recipient` vrai rendu à l'auteur pour « deux », jamais affiché → le constat tient (mesuré sur une directe). Relevé en plus : `ConversationWriter.php:110-112` pose aussi `last_read_at = now()` à l'envoi, donc répondre marque lu ce qui n'a pas été affiché, et la piste seule ne le couvre pas. Classement : V7, TCK-579 écrit « ouvrir un fil le marque lu » et « répondre marque lu » ; borner la lecture au dernier message affiché change ce sens et le contrat de la route.
 - Mesure (2026-12-23, db8a6f4d6, humain) : validation du porteur (2026-12-23) sur la recommandation de la session ; statut précédent : « retenu · à valider — V7 : ce que « Lu » affirme, y compris quand on répond ».
+- Mesure (2026-12-23, 3c21af78b, implementeur) : `LuVeutDireAfficheTest` avant correctif, 5 rouges sur 6 : « Deux », jamais affiché, passe lu avec sa coche quand le lecteur marque le fil lu, et quand il répond → `last_seen_message_id` facultatif sur les deux routes, `LectureDuFil::avancer` ne recule jamais ; 58 tests API verts avec six classes voisines ; ablations API 1, 1 et 2 rouges, front 1, 1 et 2. L'identifiant est figé au premier essai d'un envoi : la clé d'idempotence refuse un corps différent. Poser une carte n'envoie pas d'identifiant et garde le comportement d'avant.
 
 ### Un membre ajouté à un groupe reçoit tout l'historique en « non lu », et un membre qui revient retrouve son ancien rappel et sa sourdine
 - Réf : P252.05
