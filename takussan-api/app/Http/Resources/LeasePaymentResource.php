@@ -81,6 +81,12 @@ class LeasePaymentResource extends BaseResource
             'duplicate_refund_pending' => DuplicatePayments::anyRefundPending($this->metadata),
             'notes' => $this->notes,
             'created_at' => $this->iso($this->created_at),
+            // TCK-3186 (P264.06) — « Ouvert le … » sur le lien de paiement en cours, pour qui relance : l'agence. `null` :
+            // aucun lien, ou jamais ouvert. L'échéancier seul charge la relation.
+            'payment_link_opened_at' => $this->when(
+                $this->lecteurDesGestes !== null && $this->resource->relationLoaded('activeLink') && $this->lecteurDesGestes->can('remind', $this->resource),
+                fn (): ?string => $this->iso($this->activeLink?->last_accessed_at),
+            ),
             // TCK-2958 — les gestes de CE lecteur, jugés comme leurs routes les jugent.
             'abilities' => $this->when($this->lecteurDesGestes !== null && $this->resource instanceof LeasePayment, fn (): array => $this->gestes($this->lecteurDesGestes, $du)),
         ];

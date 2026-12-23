@@ -1788,7 +1788,7 @@ class PaymentGatewayService
      * `Invoice` le caste en `InvoiceStatus`. Le code d'origine faisait
      * `PaymentStatus::tryFrom((string) $payment->status)` — et `(string)` sur un objet enum
      * lève `Object of class InvoiceStatus could not be converted to string`. Mesuré : 500 sur
-     * `GET /api/invoices/{id}/verify` (D-51).
+     * `POST /api/invoices/{id}/verify` (D-51).
      */
     protected function currentPaymentStatus(Model $payment): ?PaymentStatus
     {

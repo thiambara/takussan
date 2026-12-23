@@ -88,6 +88,8 @@ class UserImpersonationController extends Controller
             'impersonator' => ['id' => $operateur?->id, 'name' => $operateur?->full_name],
             'target' => ['id' => $cible?->id, 'name' => $cible?->full_name],
             'expires_at' => $this->instant($session->expires_at),
+            // TCK-3178 (P254.06) — la bannière compte cette durée : l'horloge du poste ne décide pas de la fin.
+            'remaining_seconds' => max(0, (int) now()->diffInSeconds($session->expires_at)),
             'read_only' => true,
         ]]);
     }

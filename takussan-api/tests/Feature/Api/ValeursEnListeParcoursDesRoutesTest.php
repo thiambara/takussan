@@ -92,7 +92,6 @@ class ValeursEnListeParcoursDesRoutesTest extends ApiTestCase
         'api/report-exports/{reportExport}/download' => '{reportExport} : sans liaison de modèle',
         'api/audit-log/{entity}/{id}' => '{entity} : sans liaison de modèle',
         'api/activity-log/{entity}/{id}' => '{entity} : sans liaison de modèle',
-        'api/auth/verify-email/{id}/{hash}' => '{id} : sans liaison de modèle',
         'api/auth/oauth/{provider}/redirect' => '{provider} : sans liaison de modèle',
         'api/auth/oauth/{provider}/callback' => '{provider} : sans liaison de modèle',
         'api/calendar-feed/{token}.ics' => '{token} : sans liaison de modèle',
@@ -119,7 +118,6 @@ class ValeursEnListeParcoursDesRoutesTest extends ApiTestCase
         // TCK-2982 — le lien d'action, par l'empreinte de son jeton.
         'api/a/{token}' => '{token} : sans liaison de modèle',
         'api/pay/{token}/receipt' => '{token} : sans liaison de modèle',
-        'api/{paymentType}/{paymentId}/verify' => '{paymentType} : sans liaison de modèle',
         'api/{paymentType}/{paymentId}/providers' => '{paymentType} : sans liaison de modèle',
         'api/public/properties/{slug}' => '{slug} : sans liaison de modèle',
         // TCK-3026 — les pages de lieu, résolues par slug public.

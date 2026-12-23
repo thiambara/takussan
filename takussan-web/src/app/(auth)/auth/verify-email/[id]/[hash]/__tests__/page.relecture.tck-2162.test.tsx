@@ -1,103 +1,106 @@
 /**
- * TCK-2162 (P202.07) — la page de succès de la vérification d'e-mail relit le compte.
- *
- * Le layout racine et la page se rendent en parallèle : `/api/auth/me` peut être lu avant que la
- * page n'ait vérifié l'adresse, et le contexte gardait alors `email_verified_at: null`.
- *
- * Décision du porteur (2026-10-24) : sur la page de succès de la vérification d'e-mail, un
- * composant client appelle `refreshUser()` au montage quand un jeton est présent, comme TCK-2042.
+ * La page du lien de vérification d'e-mail : elle n'écrit rien à son rendu (TCK-3184), le bouton confirme, et le
+ * compte est relu après la confirmation (TCK-2162, P202.07 ; décision du porteur du 2026-10-24).
  */
-import { render, screen, waitFor } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { withIntl } from '@/test/intl';
-import type { User } from '@/lib/auth';
+import { useAuth } from '@/context/AuthContext';
+import fr from '@/messages/fr.json';
+import { doublerLApi } from '@/test/api-simulee';
+import { COMPTE_DE_TEST, rendre } from '@/test/rendu';
 
-const { getTokenMock, apiRequestMock } = vi.hoisted(() => ({
-  getTokenMock: vi.fn(),
-  apiRequestMock: vi.fn(),
-}));
-
-vi.mock('next-intl/server', async () => (await import('@/test/intl')).mockTraductionsServeur());
+const { getTokenMock } = vi.hoisted(() => ({ getTokenMock: vi.fn() }));
 vi.mock('@/lib/session', () => ({ getToken: () => getTokenMock() }));
-vi.mock('@/lib/api', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/api')>()),
-  apiRequest: (...args: unknown[]) => apiRequestMock(...args),
-}));
-vi.mock('@/lib/queries/favorites', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/queries/favorites')>()),
-  fetchAllFavoritePropertyIds: vi.fn().mockResolvedValue([]),
-}));
 
-const { AuthProvider, useAuth } = await import('@/context/AuthContext');
 const { default: VerifyEmailHashPage } = await import('../page');
 
-const NON_VERIFIE = { id: 7, first_name: 'Awa', email_verified_at: null } as unknown as User;
-const VERIFIE = { ...NON_VERIFIE, email_verified_at: '2026-10-24T10:00:00Z' } as unknown as User;
-
-let fetchMock: ReturnType<typeof vi.fn>;
-
-beforeEach(() => {
-  getTokenMock.mockReset();
-  apiRequestMock.mockReset();
-  fetchMock = vi.fn(async (entree: RequestInfo | URL) => {
-    if (String(entree) === '/api/auth/me') {
-      return { ok: true, status: 200, json: async () => VERIFIE };
-    }
-    return { ok: true, status: 200, json: async () => ({ data: [] }) };
-  });
-  vi.stubGlobal('fetch', fetchMock);
-});
+const T = fr.auth.verifyEmailLink;
+const LIEN = '/api/auth/verify-email/7/abc';
+const NON_VERIFIE = { ...COMPTE_DE_TEST.utilisateur, id: 7, email_verified_at: null };
+const VERIFIEE_LE = '2026-10-24T10:00:00Z';
+const api = doublerLApi();
 
 function Lecteur() {
   const { user } = useAuth();
   return <p data-testid="verifie">{user?.email_verified_at ?? 'non vérifiée'}</p>;
 }
 
-async function monter(token: string | undefined) {
-  getTokenMock.mockResolvedValue(token);
+async function monter(connecte: boolean) {
+  getTokenMock.mockResolvedValue(connecte ? 'jeton' : undefined);
   const page = await VerifyEmailHashPage({
     params: Promise.resolve({ id: '7', hash: 'abc' }),
     searchParams: Promise.resolve({ expires: '1', signature: 'sig' }),
   });
-  return render(
-    withIntl(
-      <QueryClientProvider client={new QueryClient()}>
-        <AuthProvider initialUser={token ? NON_VERIFIE : null} initialToken={token ?? null}>
-          {page}
-          <Lecteur />
-        </AuthProvider>
-      </QueryClientProvider>,
-    ),
+  rendre(
+    <>
+      {page}
+      <Lecteur />
+    </>,
+    { compte: connecte ? { utilisateur: NON_VERIFIE } : null },
   );
+  await api.auRepos();
 }
 
-const lecturesDeMe = () => fetchMock.mock.calls.filter(([entree]) => String(entree) === '/api/auth/me');
+const confirmer = () => userEvent.setup().click(screen.getByRole('button', { name: T.confirmCta }));
+const lecturesDuCompte = () => api.appels('/api/auth/me');
 
-describe('vérification d’e-mail par le lien : relecture du compte (TCK-2162, P202.07)', () => {
-  it('connecté, la page de succès relit le compte et le contexte dit l’adresse vérifiée', async () => {
-    apiRequestMock.mockResolvedValue({ message: 'ok' });
-    await monter('jeton');
-
-    await waitFor(() => expect(screen.getByTestId('verifie')).toHaveTextContent('2026-10-24T10:00:00Z'));
-    expect(lecturesDeMe()).toHaveLength(1);
+describe('le lien de vérification d’e-mail', () => {
+  beforeEach(() => {
+    getTokenMock.mockReset();
+    api.sur('GET', '/api/auth/me', { ...NON_VERIFIE, email_verified_at: VERIFIEE_LE });
   });
 
-  it('sans jeton, la page de succès ne relit rien', async () => {
-    apiRequestMock.mockResolvedValue({ message: 'ok' });
-    await monter(undefined);
+  it.each([true, false])('rendre la page ne fait aucun appel (session : %s)', async (connecte) => {
+    await monter(connecte);
 
-    expect(screen.getByRole('link')).toHaveAttribute('href', '/auth/login');
-    expect(lecturesDeMe()).toHaveLength(0);
+    expect(screen.getByRole('heading', { level: 1, name: T.confirmTitle })).toBeInTheDocument();
+    expect(api.appels(LIEN)).toEqual([]);
+    expect(lecturesDuCompte()).toEqual([]);
   });
 
-  it('un lien refusé ne relit rien', async () => {
-    apiRequestMock.mockRejectedValue(new Error('signature invalide'));
-    await monter('jeton');
+  it('connecté : le bouton envoie le lien signé en POST, puis le compte est relu', async () => {
+    api.sur('POST', LIEN, { message: 'ok' });
+    await monter(true);
+    await confirmer();
 
-    expect(screen.getByRole('link')).toHaveAttribute('href', '/auth/verify-email');
-    expect(lecturesDeMe()).toHaveLength(0);
+    expect(await screen.findByRole('heading', { level: 1, name: T.successTitle })).toBeInTheDocument();
+    const appels = api.appels(LIEN);
+    expect(appels).toHaveLength(1);
+    expect(appels[0].methode).toBe('POST');
+    expect(appels[0].requete.toString()).toBe('expires=1&signature=sig');
+    await waitFor(() => expect(screen.getByTestId('verifie')).toHaveTextContent(VERIFIEE_LE));
+    expect(lecturesDuCompte()).toHaveLength(1);
+    expect(screen.getByRole('link', { name: T.successCta })).toHaveAttribute('href', '/onboarding/intention');
+  });
+
+  it('TCK-624 — sans session : le lien se confirme, propose de se connecter, et ne relit rien', async () => {
+    api.sur('POST', LIEN, { message: 'ok' });
+    await monter(false);
+    await confirmer();
+
+    expect(await screen.findByRole('link', { name: T.successCtaSignedOut })).toHaveAttribute('href', '/auth/login');
+    expect(lecturesDuCompte()).toEqual([]);
+  });
+
+  it('un lien refusé (403) propose d’en demander un nouveau, sans rien relire', async () => {
+    api.refuser('POST', LIEN, 403, { message: 'Invalid signature.' });
+    await monter(true);
+    await confirmer();
+
+    expect(await screen.findByRole('link', { name: T.failureCta })).toHaveAttribute('href', '/auth/verify-email');
+    expect(lecturesDuCompte()).toEqual([]);
     expect(screen.getByTestId('verifie')).toHaveTextContent('non vérifiée');
+  });
+
+  it('une panne ne dit pas le lien mort : le message s’affiche, le bouton reste', async () => {
+    api.refuser('POST', LIEN, 500, {});
+    await monter(true);
+    await confirmer();
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: T.confirmCta })).toBeEnabled();
+    expect(screen.queryByText(T.failureTitle)).toBeNull();
   });
 });

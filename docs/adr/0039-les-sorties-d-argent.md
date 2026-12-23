@@ -1,6 +1,6 @@
 # ADR-0039 — Les sorties d'argent : brut calculé, bénéficiaire explicite, quatre yeux, décaissement manuel tracé, factures numérotées à l'émission
 
-- **Statut** : Accepté, **amendé le 2026-10-23** (cf. § *Amendement du 2026-10-23 — le remboursement déjà sorti devient un `Payout` constaté*), **le 2026-10-24** (cf. § *Amendement du 2026-10-24 — la reprise au bailleur, le relevé lu par la copie, la pénalité de retard reversée*), **le 2026-10-25** (cf. § *Amendement du 2026-10-25 — la facture d'une intervention contestée ou annulée*) le même jour (cf. § *Amendement du 2026-10-25 — le relevé envoyé est conservé*) et encore le même jour (cf. § *Amendement du 2026-10-25 — l'échéance de caution, et la restitution bornée à la caution encaissée*)
+- **Statut** : Accepté, **amendé le 2026-10-23** (cf. § *Amendement du 2026-10-23 — le remboursement déjà sorti devient un `Payout` constaté*), **le 2026-10-24** (cf. § *Amendement du 2026-10-24 — la reprise au bailleur, le relevé lu par la copie, la pénalité de retard reversée*), **le 2026-10-25** (cf. § *Amendement du 2026-10-25 — la facture d'une intervention contestée ou annulée*) le même jour (cf. § *Amendement du 2026-10-25 — le relevé envoyé est conservé*) et encore le même jour (cf. § *Amendement du 2026-10-25 — l'échéance de caution, et la restitution bornée à la caution encaissée*), et **le 2026-12-23** (cf. § *Amendement du 2026-12-23 — une agence, une devise*)
 - **Date** : 2026-10-07
 - **Tickets** : [TCK-594](../backlog/tickets/done/TCK-594-sorties-d-argent-calculees-et-validees.md), [TCK-2270](../backlog/tickets/done/TCK-2270-facture-d-intervention-contestee-ou-annulee.md) (amendement du 2026-10-25), [TCK-2375](../backlog/tickets/done/TCK-2375-echeance-de-caution-et-restitution-bornee.md) (amendement du 2026-10-25 sur la caution)
 - **Précise** : le principe non négociable n° 3 (« le montant est décimal en base, entier ×100 à la
@@ -1290,3 +1290,14 @@ encaissée par la plateforme avant ce changement.
 1. **`payouts.nature`** est écrite à la création et jamais recalculée : `advance` (acompte) quand, après les pièces que porte un reversement au bailleur, l'agence détient encore pour ce bailleur un encaissement reversable qu'aucun reversement ne porte (la règle de la préparation, `PayoutCalculator`), encaissé au plus tard à la fin du mois de la période du reversement (`period_end`) ; `balance` (solde) sinon. Un loyer d'octobre ne fait pas du reversement de septembre un acompte ; les pénalités de retard n'y comptent pas. Les autres se lisent de leurs colonnes : `refund` (remboursement constaté), `deposit_refund` (restitution au locataire), `provider_bill` (facture de prestataire). La migration ne remplit que ces trois-là ; un reversement au bailleur antérieur reste `null`, sa nature ne se relit nulle part.
 2. **L'avis de versement** (`GET /api/payouts/{payout}/notice/pdf`) : agence, bailleur, référence, nature, période, montants (`@currency`, XOF sans sous-unité), moyen et destination **masquée** (§ 6), date du versement. Lu sous `PayoutPolicy::view` ; seul un reversement **au bailleur** et **terminé** en a un (422 `payout.notice_unavailable` sinon, après l'autorisation).
 3. Gardes : `PayoutNoticePdfTest`, vérifiée par ablation.
+
+## Amendement du 2026-12-23 — une agence, une devise
+
+Décision du porteur du 2026-12-23 (« ok, valide tout selon tes recommandations »), sur les pistes P268.01, P268.03, P268.04 et P268.05.
+
+1. **Une agence travaille dans une seule devise**, tant que les biens se publient en francs CFA (TCK-633). Un bail dans une
+   autre devise est refusé, et la devise d'une agence ne se change plus.
+2. **Les pièces déjà enregistrées dans une autre devise restent lisibles** : relevé, carnet et départ rendent un total par
+   devise, sans conversion. Le refus `payout.mixed_currencies` ne reste qu'à la création d'un reversement.
+3. **Le seuil des quatre yeux (§ 4) se juge dans la devise de l'agence.** Dès qu'un seuil existe, une sortie dans une autre
+   devise demande toujours une approbation ; le cumul ne compte que la devise de l'agence.

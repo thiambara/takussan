@@ -195,7 +195,8 @@ export type KycDossierSubject = {
 };
 
 export type KycDossier = {
-  id: number;
+  /** Nul pour une agence qui n'a encore aucun dossier : la lecture ne le crée pas (TCK-3172). */
+  id: number | null;
   subject_type: string;
   subject_id: number;
   subject?: KycDossierSubject | null;

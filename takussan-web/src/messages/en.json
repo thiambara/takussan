@@ -979,6 +979,11 @@
       "backToLogin": "← Back to sign in"
     },
     "verifyEmailLink": {
+      "confirmTitle": "Confirm your address",
+      "confirmBody": "Tap the button below to verify your email address.",
+      "confirmCta": "Confirm my address",
+      "confirming": "Confirming…",
+      "confirmError": "Your address could not be confirmed. Try again in a moment.",
       "successTitle": "Email address verified",
       "successBody": "Your address is confirmed.",
       "successCta": "Continue",
@@ -6406,6 +6411,7 @@
         "videLocataireDetail": "Your instalments will appear here as soon as it is ready.",
         "marquerPenalite": "Mark the late fee as paid",
         "copierLien": "Copy the payment link",
+        "lienOuvertLe": "Opened on {date}",
         "periode": "{type} · {mois}",
         "colPenalite": "Late fee",
         "echeanceLe": "<l>Due: </l>{date}",
@@ -24529,6 +24535,8 @@
     "passwordLabel": "Password",
     "submit": "Open the document",
     "wrongPassword": "Incorrect password.",
+    "lockedTitle": "Too many attempts",
+    "lockedDescription": "Too many incorrect passwords were entered for this document. Open this link again from {heure}.",
     "goneTitle": "This link is no longer valid",
     "goneDescription": "It has expired, been revoked, or reached its maximum number of downloads. Ask the sender for a new link.",
     "notFoundTitle": "Link not found",
