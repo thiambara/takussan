@@ -12,6 +12,7 @@ use App\Models\DocumentVaultArchive;
 use App\Models\Enums\DocumentType;
 use App\Models\Enums\DocumentVaultArchiveStatus;
 use App\Models\Enums\LeasePaymentType;
+use App\Models\Enums\OwnerProfileStatus;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
@@ -32,6 +33,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Spatie\LaravelPdf\Exceptions\CouldNotGeneratePdf;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -573,6 +575,10 @@ class ArchiveAsynchroneDuCoffreTest extends TestCase
         $etat = collect($this->getJson('/api/me/document-vault/archives')->assertOk()->json('data'))->firstWhere('folder', 'pieces');
         $this->assertSame('ready', $etat['status']);
         $this->assertSame('INTERNE', $this->contenu($this->get($etat['download_path']))['Note de solvabilité.pdf'] ?? null);
+
+        // TCK-3323 — ouvert depuis l'espace de l'autre agence, le lien se juge toujours sous le profil de la demande.
+        $this->connecter($this->agent, AgentProfile::query()->where('user_id', $this->agent->id)->where('agency_id', '!=', $this->agency->id)->sole());
+        $this->get($etat['download_path'])->assertOk();
     }
 
     /** La demande refuse ce que la construction refuserait : un dossier hors du coffre, « Mes factures », au-delà du plafond préparé. */
@@ -646,5 +652,60 @@ class ArchiveAsynchroneDuCoffreTest extends TestCase
         $this->app->instance(DocumentPdfService::class, $double);
 
         return $double;
+    }
+
+    /** @return array{0: OwnerProfile, 1: DocumentVaultArchive, 2: string} le dossier du bien, préparé pour son bailleur */
+    private function dossierDuBienPrepare(bool $bati = true): array
+    {
+        $this->avecFichier($this->adminDocOnProperty, 'assurance.pdf', 'POLICE');
+        $profil = OwnerProfile::query()->where('user_id', $this->landlord->id)->sole();
+        $dossier = "property:{$this->property->id}";
+        $this->connecter($this->landlord, $profil);
+        $archive = $this->archiveDe($this->demander($dossier));
+        if (! $bati) {
+            return [$profil, $archive, ''];
+        }
+        $this->executer($archive->id);
+
+        return [$profil, $archive->refresh(), $this->etat($this->landlord, $dossier, $profil)['download_path']];
+    }
+
+    /** @return array<string, array{string}> */
+    public static function pertesDAcces(): array
+    {
+        return ['bailleur suspendu' => ['suspendu'], 'bailleur retiré' => ['retire'], 'bien passé à un autre bailleur' => ['bien']];
+    }
+
+    /** TCK-3323 (P275.02) — l'accès au dossier se rejuge au téléchargement, sous le profil de la demande. */
+    #[DataProvider('pertesDAcces')]
+    public function test_le_lien_se_ferme_quand_le_dossier_n_est_plus_accessible(string $perte): void
+    {
+        [$profil, , $lien] = $this->dossierDuBienPrepare();
+        // Versant autorisé, depuis un autre espace que celui de la demande : le profil de la demande fait foi.
+        $this->connecter($this->landlord, OwnerProfile::query()->create(['user_id' => $this->landlord->id, 'agency_id' => Agency::factory()->create()->id]));
+        $this->assertContains('POLICE', $this->contenu($this->get($lien)));
+
+        match ($perte) {
+            'suspendu' => $profil->update(['status' => OwnerProfileStatus::Blocked]),
+            'retire' => $profil->delete(),
+            'bien' => $this->property->update(['user_id' => User::factory()->withOwnerProfile($this->agency)->create()->id]),
+        };
+
+        $this->connecter($this->landlord);
+        $refus = $this->get($lien);
+        $refus->assertForbidden()->assertJsonPath('code', 'document.archive_link_invalid');
+        $this->assertSansOctetDArchive($refus);
+    }
+
+    /** TCK-3323 — le profil suspendu entre la demande et le travail : aucune archive. */
+    public function test_le_travail_d_un_profil_suspendu_ne_batit_rien(): void
+    {
+        [$profil, $archive] = $this->dossierDuBienPrepare(bati: false);
+        $profil->update(['status' => OwnerProfileStatus::Blocked]);
+
+        $this->executer($archive->id);
+
+        $this->assertSame(DocumentVaultArchiveStatus::Failed, $archive->refresh()->status);
+        $this->assertSame([], $this->fichiersRanges());
     }
 }

@@ -7,6 +7,7 @@ use App\Jobs\Audit\ExportActivityLogJob;
 use App\Jobs\Audit\PurgeExpiredActivityLogExports;
 use App\Models\Activity;
 use App\Models\Agency;
+use App\Models\Enums\AgencyAdminProfileStatus;
 use App\Models\Enums\PlatformProfileLevel;
 use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\OwnerProfile;
@@ -19,6 +20,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\ApiTestCase;
 use Tests\Support\OperateursPlateforme;
 
@@ -137,5 +140,79 @@ class ActivityLogExportDownloadTest extends ApiTestCase
         $this->assertFalse(Storage::disk(ActivityLogExportController::DISK)->exists($fichiers[0]));
         $this->actingAs($demandeur, 'sanctum');
         $this->getJson($chemin)->assertNotFound();
+    }
+
+    /** @return array<string, array{string}> */
+    public static function departs(): array
+    {
+        return ['suspendu' => ['suspendu'], 'retiré' => ['retire']];
+    }
+
+    private function partir(User $admin, string $depart): void
+    {
+        $profil = AgencyAdminProfile::query()->where('user_id', $admin->id)->firstOrFail();
+        $depart === 'suspendu' ? $profil->update(['status' => AgencyAdminProfileStatus::Suspended]) : $profil->delete();
+    }
+
+    /** TCK-3323 (P275.02) — le droit d'exporter se rejuge au téléchargement, pour l'agence que porte le lien. */
+    #[DataProvider('departs')]
+    public function test_le_lien_se_ferme_avec_le_droit_d_exporter(string $depart): void
+    {
+        Storage::fake();
+        $agency = Agency::factory()->create();
+        $demandeur = $this->adminDAgence($agency);
+        $chemin = $this->cheminDuCourriel($demandeur, $agency);
+        $this->partir($demandeur, $depart);
+        // Administrateur d'une autre agence, son espace actif : le lien reste celui de l'agence quittée.
+        AgencyAdminProfile::factory()->create(['user_id' => $demandeur->id, 'agency_id' => Agency::factory()->create()->id]);
+
+        $this->actingAs($demandeur->fresh(), 'sanctum');
+        $this->getJson($chemin)->assertForbidden();
+        $this->assertSame(0, $this->telechargements($demandeur));
+    }
+
+    /** TCK-3323 — parti avant que le travail commence : ni fichier, ni courriel. */
+    #[DataProvider('departs')]
+    public function test_le_travail_d_un_demandeur_parti_n_ecrit_et_n_envoie_rien(string $depart): void
+    {
+        Storage::fake();
+        Notification::fake();
+        $agency = Agency::factory()->create();
+        $demandeur = $this->adminDAgence($agency);
+        $this->partir($demandeur, $depart);
+        $this->app->instance('request', Request::create('/'));
+
+        (new ExportActivityLogJob($demandeur->fresh(), ['format' => 'csv'], $agency->id))->handle(app(ActivityLogExporter::class));
+
+        $this->assertSame([], Storage::disk(ActivityLogExportController::DISK)->allFiles(ActivityLogExportController::STORAGE_ROOT));
+        Notification::assertNothingSent();
+    }
+
+    /** TCK-3323 — l'administrateur de deux agences télécharge le journal de l'une depuis l'espace de l'autre. */
+    public function test_le_droit_se_juge_dans_l_agence_du_lien_et_non_dans_l_espace_actif(): void
+    {
+        Storage::fake();
+        $agency = Agency::factory()->create();
+        $demandeur = $this->adminDAgence($agency);
+        $autre = AgencyAdminProfile::factory()->create(['user_id' => $demandeur->id, 'agency_id' => Agency::factory()->create()->id]);
+        $chemin = $this->cheminDuCourriel($demandeur, $agency);
+
+        $this->actingAs($demandeur, 'sanctum');
+        $this->get($chemin, ['X-Profile-Id' => "agency_admin:{$autre->id}"])->assertOk();
+    }
+
+    /** TCK-3323 — un lien signé avant que l'agence y figure est refusé : il se redemande. */
+    public function test_un_lien_sans_agence_est_refuse(): void
+    {
+        Storage::fake();
+        $agency = Agency::factory()->create();
+        $demandeur = $this->adminDAgence($agency);
+        parse_str((string) parse_url($this->cheminDuCourriel($demandeur, $agency), PHP_URL_QUERY), $q);
+        $ancien = URL::temporarySignedRoute('activity-logs.export.download', now()->addHour(), [
+            'user' => $q['user'], 'file' => $q['file'], 'name' => $q['name'],
+        ], absolute: false);
+
+        $this->actingAs($demandeur, 'sanctum');
+        $this->getJson($ancien)->assertForbidden()->assertJsonPath('code', 'activity_log.export_link_invalid');
     }
 }

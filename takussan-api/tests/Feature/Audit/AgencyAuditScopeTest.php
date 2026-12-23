@@ -6,7 +6,6 @@ use App\Http\Controllers\Api\ActivityLogExportController;
 use App\Jobs\Audit\ExportActivityLogJob;
 use App\Models\Activity;
 use App\Models\Agency;
-use App\Models\Enums\PlatformProfileLevel;
 use App\Models\Payout;
 use App\Models\PlatformPayout;
 use App\Models\Profiles\AgencyAdminProfile;
@@ -25,7 +24,6 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Testing\TestResponse;
 use Tests\ApiTestCase;
-use Tests\Support\OperateursPlateforme;
 
 /**
  * TCK-601 (AD9, ADR-0044 §3) — le journal d'une agence est celui de ses SUJETS, quel qu'en soit
@@ -34,7 +32,6 @@ use Tests\Support\OperateursPlateforme;
  */
 class AgencyAuditScopeTest extends ApiTestCase
 {
-    use OperateursPlateforme;
     use RefreshDatabase;
 
     private function logOn(object $subject, ?User $causer, string $description, array $properties = []): Activity
@@ -179,7 +176,7 @@ class AgencyAuditScopeTest extends ApiTestCase
      * de même nom, ou une agence nommée « Platform » et un super-admin, écrivaient le même
      * fichier, et le lien de l'un servait le journal de l'autre.
      */
-    private function lienDExport(User $demandeur, ?int $agencyId): string
+    private function lienDExport(User $demandeur, int $agencyId): string
     {
         Notification::fake();
         $this->app->instance('request', Request::create('/'));
@@ -243,7 +240,8 @@ class AgencyAuditScopeTest extends ApiTestCase
         $this->logOn(Property::factory()->create(['agency_id' => $tierce->id]), null, 'temoin-agence-tierce');
 
         $lienAdmin = $this->lienDExport($admin, $platform->id);
-        $this->lienDExport($this->operateur(PlatformProfileLevel::SuperAdmin), null);
+        $this->apiActingAsRole('super_admin');
+        $this->assertStringContainsString('temoin-agence-tierce', $this->exportConsole());
 
         $contenu = $this->contenuDuLien($lienAdmin, $admin);
         $this->assertStringContainsString('temoin-agence-platform', $contenu);
@@ -255,7 +253,8 @@ class AgencyAuditScopeTest extends ApiTestCase
         Storage::fake();
         $a = Agency::factory()->create();
         $admin = $this->adminOnly($a);
-        $autre = $this->adminOnly(Agency::factory()->create());
+        // De la même agence : le droit d'exporter tient (TCK-3323), seul le dossier du demandeur refuse.
+        $autre = $this->adminOnly($a);
         $this->logOn(Property::factory()->create(['agency_id' => $a->id]), $admin, 'temoin-demandeur');
 
         $lien = $this->lienDExport($admin, $a->id);

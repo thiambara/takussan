@@ -97,6 +97,14 @@ class ActivityLogExportController extends Controller
         }
         abort_unless((int) $request->user()->getKey() === $userId, 403);
 
+        // TCK-3323 (P275.02) — le lien de l'agence porte l'agence : le droit d'exporter son journal se rejuge ici.
+        // Un lien signé sans elle se redemande. Celui de la console n'en a pas : son middleware juge l'opérateur.
+        if ($request->routeIs('activity-logs.export.download')) {
+            $agencyId = filter_var($request->query('agency'), FILTER_VALIDATE_INT);
+            abort_code_if($agencyId === false, 403, 'activity_log.export_link_invalid');
+            $this->authorize('exportOf', [Activity::class, $agencyId]);
+        }
+
         $path = self::storagePath($userId, $file);
         if (! Storage::disk(self::DISK)->exists($path)) {
             abort(404);
@@ -115,11 +123,13 @@ class ActivityLogExportController extends Controller
 
     /**
      * TCK-613 — le lien signé, RELATIF (`/api/…?expires=…&signature=…`), d'un export écrit pour
-     * `$userId`. `$route` : `activity-logs.export.download` ou `admin.audit.export.download`.
+     * `$userId`. `$route` : `activity-logs.export.download`, qui exige `$agencyId` (TCK-3323), ou `admin.audit.export.download`.
      */
-    public static function signedPath(string $route, int $userId, string $file, string $name, \DateTimeInterface $expiresAt): string
+    public static function signedPath(string $route, int $userId, string $file, string $name, \DateTimeInterface $expiresAt, ?int $agencyId = null): string
     {
-        return URL::temporarySignedRoute($route, $expiresAt, ['user' => $userId, 'file' => $file, 'name' => $name], absolute: false);
+        $parametres = ['user' => $userId, 'file' => $file, 'name' => $name] + ($agencyId === null ? [] : ['agency' => $agencyId]);
+
+        return URL::temporarySignedRoute($route, $expiresAt, $parametres, absolute: false);
     }
 
     /** Le nom opaque que le job donne au fichier : un UUID et l'extension du format. */
