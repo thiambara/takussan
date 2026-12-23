@@ -33,6 +33,7 @@ return [
         'admin_email_taken' => 'Am na compte bu am e-mail administrateur bii ba noppi.',
         'admin_phone_taken' => 'Un compte existe déjà avec ce numéro vérifié du gérant.',
         'context_missing' => 'Amul benn agence bu dox.',
+        'currency_locked' => 'La devise de l\'agence ne peut pas être changée.',
         'id_required' => 'War nga wax agence bi.',
         'individual_no_custom_roles' => 'Ajance ind amul rol yu ñu defar ci boppam.',
         'individual_no_owner_invites' => 'Ajance ind doxoo mën inviter borom kër.',

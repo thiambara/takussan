@@ -2466,9 +2466,7 @@
   "agency": {
     "currency": {
       "label": "Currency",
-      "placeholder": "Select a currency",
-      "preview": "100,000 will be displayed as: {example}",
-      "warningOnChange": "Changing the currency only applies to new properties, leases and payments. Existing records keep their original currency."
+      "preview": "100,000 will be displayed as: {example}"
     },
     "branding": {
       "banner": {
@@ -11704,7 +11702,6 @@
         "champ": {
           "modifie": "edited",
           "aRemplir": "to fill in",
-          "devise": "Currency",
           "vitrine": {
             "tagline": "Tagline",
             "highlights": "Why us",
@@ -23301,7 +23298,6 @@
       "descriptionTooLong": "The description is too long (2000 characters max).",
       "websiteInvalid": "Invalid URL. Example: https://exemple.sn",
       "commissionRange": "The commission must be between 0 and 100.",
-      "currencyInvalid": "Invalid currency code (e.g. XOF, EUR).",
       "logoTooLarge": "The logo exceeds 2 MB.",
       "logoUnsupportedFormat": "Unsupported format. Use JPG, PNG or WEBP.",
       "taxRateRange": "VAT must be between 0 and 100.",

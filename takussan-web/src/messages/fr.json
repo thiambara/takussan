@@ -2423,9 +2423,7 @@
   "agency": {
     "currency": {
       "label": "Devise",
-      "placeholder": "Sélectionner une devise",
-      "preview": "100 000 sera affiché : {example}",
-      "warningOnChange": "Le changement de devise ne s’applique qu’aux nouveaux biens, baux et paiements. Les enregistrements existants conservent leur devise d’origine."
+      "preview": "100 000 sera affiché : {example}"
     },
     "branding": {
       "banner": {
@@ -11704,7 +11702,6 @@
         "champ": {
           "modifie": "modifié",
           "aRemplir": "à remplir",
-          "devise": "Devise",
           "vitrine": {
             "tagline": "Accroche",
             "highlights": "Pourquoi nous",
@@ -23276,7 +23273,6 @@
       "descriptionTooLong": "La description est trop longue (2000 caractères max).",
       "websiteInvalid": "URL invalide. Exemple : https://exemple.sn",
       "commissionRange": "La commission doit être comprise entre 0 et 100.",
-      "currencyInvalid": "Code devise invalide (ex : XOF, EUR).",
       "logoTooLarge": "Le logo dépasse 2 Mo.",
       "logoUnsupportedFormat": "Format non supporté. Utilisez JPG, PNG ou WEBP.",
       "taxRateRange": "La TVA doit être comprise entre 0 et 100.",

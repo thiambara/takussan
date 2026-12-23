@@ -33,6 +33,7 @@ return [
         'admin_email_taken' => 'Un compte existe déjà avec cet e-mail d\'administrateur.',
         'admin_phone_taken' => 'Un compte existe déjà avec ce numéro vérifié du gérant.',
         'context_missing' => 'Aucune agence active.',
+        'currency_locked' => 'La devise de l\'agence ne peut pas être changée.',
         'id_required' => 'L\'agence doit être précisée.',
         'individual_no_custom_roles' => 'Les agences individuelles n\'ont pas de rôles personnalisés.',
         'individual_no_owner_invites' => 'Les agences individuelles ne peuvent pas inviter de propriétaires.',

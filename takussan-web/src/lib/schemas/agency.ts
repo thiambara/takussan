@@ -81,13 +81,6 @@ export const agencyFormSchema = z.object({
       },
       msgValidation('agency.commissionRange'),
     ),
-  currency: z
-    .string()
-    .trim()
-    .refine(
-      (v) => v === '' || /^[A-Z]{3}$/.test(v),
-      msgValidation('agency.currencyInvalid'),
-    ),
   moderation_required: z.boolean(),
   /** TCK-589 — `settings.require_team_two_factor` : second facteur exigé de toute l'équipe. */
   require_team_two_factor: z.boolean(),

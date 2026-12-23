@@ -1200,9 +1200,7 @@
   "agency": {
     "currency": {
       "label": "Xaalis",
-      "placeholder": "Tànn xaalis",
-      "preview": "100 000 dañ koy wone ni: {example}",
-      "warningOnChange": "Soppi xaalis di jëf rekk ci yu bees yi (kër, baat, ak fay). Yi am ba tey, ci xaalis bu ñu jëkk a séddale lañu nekk."
+      "preview": "100 000 dañ koy wone ni: {example}"
     },
     "branding": {
       "banner": {
@@ -10438,7 +10436,6 @@
         "champ": {
           "modifie": "modifié",
           "aRemplir": "à remplir",
-          "devise": "Devise",
           "vitrine": {
             "tagline": "Accroche",
             "highlights": "Pourquoi nous",
@@ -23301,7 +23298,6 @@
       "descriptionTooLong": "Leeral gi dafa gudd lool (ba 2000 araf).",
       "websiteInvalid": "URL bu baaxul. Misaal : https://exemple.sn",
       "commissionRange": "Komisioŋ bi war na nekk diggante 0 ak 100.",
-      "currencyInvalid": "Kodu xaalis bu baaxul (misaal : XOF, EUR).",
       "logoTooLarge": "Logo bi rëy lool (2 Mo max).",
       "logoUnsupportedFormat": "Format bi baaxul. Jëfandikoo JPG, PNG walla WEBP.",
       "taxRateRange": "TVA bi war na nekk diggante 0 ak 100.",

@@ -110,8 +110,13 @@ class AgencyUpdateRequest extends BaseFormRequest
             // fermée d'hôtes Google (`ProfilGoogleBusiness`), rien d'autre ; mêmes droits que `website`.
             'google_business_url' => ['sometimes', 'nullable', 'string', 'url:https', 'max:255', new ProfilGoogleBusiness],
             'commission_rate' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:100'],
-            // TCK-600 — les devises que la plateforme accepte (`currency.supported`), pas tout l'enum.
-            'currency' => ['sometimes', Rule::enum(Currency::class), Rule::in(self::supportedCurrencies())],
+            // TCK-600 — les devises que la plateforme accepte (`currency.supported`), pas tout l'enum ;
+            // celle de l'agence passe toujours, et toute autre est refusée ensuite par
+            // `AgencyController::update` (P268.04, TCK-3232).
+            'currency' => ['sometimes', Rule::enum(Currency::class), Rule::in([
+                ...self::supportedCurrencies(),
+                $this->route('agency')->currency->value,
+            ])],
             // TCK-597 — l'agence choisit de modérer ses annonces. TCK-686 — pas une agence
             // `individual` : sa file de modération n'existe pas (la page exige `standard`), et ses
             // biens resteraient en attente pour toujours. `false` reste accepté.
