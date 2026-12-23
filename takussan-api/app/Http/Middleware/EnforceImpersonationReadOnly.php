@@ -58,6 +58,8 @@ class EnforceImpersonationReadOnly
         'api/me/document-vault/archives/*',
         'api/data-exports/*',
         'api/export/*',
+        // TCK-3170 (P264.02) — le fichier gardé d'un export (ADR-0115). La liste `api/me/exports` reste lisible.
+        'api/me/exports/*',
         'api/activity-logs/export*',
         'api/auth/two-factor*',
         'api/documents/*/share-links*',
