@@ -34,7 +34,7 @@ export function demandeSansBien(b: Pick<Booking, 'status' | 'property_deleted'>)
 }
 
 /**
- * TCK-3245 — le refus de l'API tel que le CLIENT le lit (clé sous `bookings.client`) : le message de l'API
+ * TCK-3245 — le refus de l'API tel que le CLIENT le lit (clé sous `bookings.client` et `payments.gateway`) : le message de l'API
  * s'adresse à l'agence (« Refusez-la pour prévenir le client »).
  */
 export const REFUS_DITS_AU_CLIENT: Readonly<Record<string, string>> = { 'booking.property_deleted': 'bienSupprime' };

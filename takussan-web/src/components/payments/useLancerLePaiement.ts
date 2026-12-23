@@ -21,7 +21,8 @@ export function useLancerLePaiement(paymentType: GatewayPaymentType, paymentId: 
   const t = useTranslations('payments.gateway');
   const locale = useLocale() as Locale;
   // TCK-3245 — le payeur d'une réservation lit que le bien n'est plus disponible, pas la consigne donnée à l'agence.
-  const messageErreur = useMessageErreurApi({ tables: [{ t: useTranslations('bookings.client'), codes: REFUS_DITS_AU_CLIENT }] });
+  // La phrase est aussi dans `payments.gateway` : lire `bookings` ici l'enverrait à quatre sections qui n'en ont pas l'usage.
+  const messageErreur = useMessageErreurApi({ tables: [{ t, codes: REFUS_DITS_AU_CLIENT }] });
   const initiate = useInitiatePayment(paymentType, paymentId);
   const [erreur, setErreur] = useState<string | null>(null);
 

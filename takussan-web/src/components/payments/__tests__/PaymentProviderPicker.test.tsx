@@ -61,6 +61,15 @@ describe('PaymentProviderPicker — checkout déjà en cours (N2)', () => {
     expect(alerte).toContain('réessayez après 10:30');
   });
 
+  it('bien supprimé (TCK-3245) : le client lit que le bien n’est plus disponible, pas la consigne de l’agence', async () => {
+    refuser(new ApiError(422, { message: 'Refusez-la pour prévenir le client.', code: 'booking.property_deleted' }));
+    rendre();
+
+    const alerte = (await screen.findByRole('alert')).textContent;
+    expect(alerte).toContain(fr.payments.gateway.bienSupprime);
+    expect(alerte).not.toContain('Refusez-la');
+  });
+
   it('un autre refus garde son message', async () => {
     refuser(new ApiError(409, { message: 'Ce paiement n’est plus payable en ligne.' }));
     rendre();

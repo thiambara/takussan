@@ -3717,6 +3717,7 @@
   },
   "payments": {
     "gateway": {
+      "bienSupprime": "Ce bien n’est plus disponible.",
       "button": {
         "payOnline": "Fey ci internet",
         "payAmount": "Fey {amount}"

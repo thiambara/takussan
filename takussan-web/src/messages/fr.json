@@ -4940,6 +4940,7 @@
   },
   "payments": {
     "gateway": {
+      "bienSupprime": "Ce bien n’est plus disponible.",
       "button": {
         "payOnline": "Payer en ligne",
         "payAmount": "Payer {amount}"

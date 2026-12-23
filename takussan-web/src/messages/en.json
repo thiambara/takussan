@@ -4983,6 +4983,7 @@
   },
   "payments": {
     "gateway": {
+      "bienSupprime": "This property is no longer available.",
       "button": {
         "payOnline": "Pay online",
         "payAmount": "Pay {amount}"
