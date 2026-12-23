@@ -2,12 +2,14 @@
 
 namespace App\Services\Geo;
 
+use App\Jobs\Places\NotifierLaPageDuLieu;
 use App\Models\Address;
 use App\Models\Enums\ReferentialStatus;
 use App\Models\GeoNeighborhood;
 use App\Models\PlaceText;
 use App\Models\Property;
 use App\Models\User;
+use App\Services\Places\SlugPublicDeLieu;
 use App\Support\CaseInsensitive;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -26,7 +28,10 @@ use Illuminate\Support\Facades\DB;
  */
 final class GeoNeighborhoodModeration
 {
-    public function __construct(private readonly GeoReindexation $reindexation) {}
+    public function __construct(
+        private readonly GeoReindexation $reindexation,
+        private readonly SlugPublicDeLieu $slugs,
+    ) {}
 
     public function approuver(GeoNeighborhood $quartier, User $par): GeoNeighborhood
     {
@@ -104,6 +109,7 @@ final class GeoNeighborhoodModeration
             $src->forceFill(['merged_into_id' => $cbl->getKey()])->save();
             $biens = $this->reecrireAdresses($src, $cbl);
             $this->deplacerLaPhoto($src, $cbl);
+            $this->notifierLaFusion($src, $cbl);
             $this->deplacerLesTextes($src, $cbl);
 
             return $biens;
@@ -147,6 +153,22 @@ final class GeoNeighborhoodModeration
         PlaceText::query()->duLieu($source)
             ->whereNotIn('locale', $prises)
             ->update(['place_id' => $cible->getKey(), 'updated_at' => now()]);
+    }
+
+    /**
+     * TCK-3132 (P256.06, ADR-0141 § 4) — la source portait un texte publié : son adresse redirige désormais, et la page
+     * de la cible change. Lu AVANT que les textes ne se déplacent ; le job, lui, part après la transaction
+     * (`afterCommit`). Une cible en attente n'a pas de page : son chemin ne part pas.
+     */
+    private function notifierLaFusion(GeoNeighborhood $source, GeoNeighborhood $cible): void
+    {
+        if (! PlaceText::query()->publie()->duLieu($source)->exists()) {
+            return;
+        }
+        NotifierLaPageDuLieu::dispatch($this->slugs->chemin($source));
+        if ($cible->status === ReferentialStatus::Approved) {
+            NotifierLaPageDuLieu::dispatch($this->slugs->chemin($cible));
+        }
     }
 
     private function verrouiller(GeoNeighborhood $quartier): GeoNeighborhood

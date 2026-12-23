@@ -17,6 +17,7 @@ use App\Models\Property;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
@@ -261,6 +262,19 @@ class PublicPlaceTest extends TestCase
                 $this->assertSame($page, in_array($langue, $sitemap[$slug]['indexable_locales'], true), "sitemap {$slug} {$langue}");
                 $this->assertSame($page, $tuiles[$slug]['indexable'], "tuile {$slug} {$langue}");
             }
+        }
+    }
+
+    /** TCK-3132 (P256.06) — la rédaction signe dans l'une ou l'autre langue ; tout autre nom est une personne. */
+    public function test_le_texte_dit_si_la_redaction_le_signe(): void
+    {
+        foreach (['Rédaction Takussan' => true, 'Takussan editorial team' => true, 'Awa Ndiaye' => false] as $signature => $attendu) {
+            $q = $this->quartier(Str::slug($signature));
+            PlaceText::factory()->forPlace($q)->published()->create(['locale' => 'fr', 'author_name' => $signature]);
+
+            $this->getJson("/api/public/places/dakar/{$q->slug}")->assertOk()
+                ->assertJsonPath('data.text.author_name', $signature)
+                ->assertJsonPath('data.text.signed_by_editorial_team', $attendu);
         }
     }
 

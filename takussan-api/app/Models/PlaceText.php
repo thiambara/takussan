@@ -44,6 +44,9 @@ class PlaceText extends AbstractModel
     /** La langue de repli : `wo`, et toute langue sans texte, reçoivent le texte `fr`. */
     public const LOCALE_REPLI = 'fr';
 
+    /** La signature de la rédaction, par langue : celle d'un brouillon de l'IA tant que personne n'en pose une autre. */
+    public const SIGNATURE_DE_LA_REDACTION = ['fr' => 'Rédaction Takussan', 'en' => 'Takussan editorial team'];
+
     protected $fillable = [
         'place_type', 'place_id', 'locale', 'intro', 'body', 'author_name',
         'reviewed_by_id', 'reviewed_at', 'published_at',
@@ -107,6 +110,12 @@ class PlaceText extends AbstractModel
     public function scopeDuLieu(Builder $query, GeoCity|GeoNeighborhood $lieu): Builder
     {
         return $query->where('place_type', self::typeDe($lieu))->where('place_id', $lieu->getKey());
+    }
+
+    /** TCK-3132 — la rédaction signe-t-elle ce texte (une organisation), plutôt qu'une personne nommée ? */
+    public function signeParLaRedaction(): bool
+    {
+        return in_array($this->author_name, self::SIGNATURE_DE_LA_REDACTION, true);
     }
 
     /** La langue d'écriture servie pour une langue d'interface : `wo` → `fr`. */

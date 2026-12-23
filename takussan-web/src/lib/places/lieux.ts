@@ -96,6 +96,8 @@ export type TexteDuLieu = {
   readonly intro: string | null;
   readonly body: string;
   readonly author_name: string | null;
+  /** TCK-3132 — la signature est celle de la rédaction (`PlaceText::signeParLaRedaction()`), pas d'une personne. */
+  readonly signed_by_editorial_team: boolean;
   readonly reviewed_by: string | null;
   readonly reviewed_at: string | null;
   readonly published_at: string | null;

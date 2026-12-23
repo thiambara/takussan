@@ -84,6 +84,14 @@ final class SlugPublicDeLieu
         return ['city' => $ville, 'neighborhood' => $quartier];
     }
 
+    /** Le chemin SANS langue de la page d'un lieu (`/places/{ville}[/{quartier}]`, ADR-0141 § 1). */
+    public function chemin(GeoCity|GeoNeighborhood $lieu): string
+    {
+        return $lieu instanceof GeoCity
+            ? '/places/'.$this->deLaVille($lieu)
+            : '/places/'.$this->deLaVille($lieu->city).'/'.$this->duQuartier($lieu);
+    }
+
     public function ville(string $slugPublic): ?GeoCity
     {
         $id = array_search($slugPublic, $this->table(), true);
