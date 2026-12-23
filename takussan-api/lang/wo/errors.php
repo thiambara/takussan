@@ -539,6 +539,7 @@ return [
     'media' => [
         'evidence_locked' => 'Fichier bii seede la : kenn mënu koo far.',
         'file_rejected' => 'Ce fichier ne peut pas être ajouté : vérifiez sa taille et son format.',
+        'photo_storage_failed' => 'Cette photo n\'a pas pu être enregistrée. Réessayez dans un moment.',
         'photo_unprocessable' => 'Nataal bii mënuñu ko liggéeyal. Seetal fichier bi te jéemaat.',
         'unsupported_target' => 'Mbir mii mënul am média.',
     ],

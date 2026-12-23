@@ -16,6 +16,8 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Spatie\Image\Exceptions\CouldNotLoadImage;
+use Spatie\Image\Exceptions\UnsupportedImageFormat;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class PropertyMediaController extends Controller
@@ -44,8 +46,8 @@ class PropertyMediaController extends Controller
         foreach (array_values($request->file('photos', [])) as $index => $photo) {
             $media = $this->addPhoto($property, $photo);
 
-            if ($media === null) {
-                $failed["photos.{$index}"] = [__('errors.media.photo_unprocessable')];
+            if (is_string($media)) {
+                $failed["photos.{$index}"] = [__('errors.media.'.$media)];
 
                 continue;
             }
@@ -83,8 +85,14 @@ class PropertyMediaController extends Controller
      * Le répertoire temporaire de conversion (une copie de l'original privé) n'est supprimé par
      * Spatie qu'en cas de succès (`FileManipulator::performConversions`), sous un nom aléatoire :
      * on le loge dans un parent propre à cette photo, qu'on supprime quoi qu'il arrive.
+     *
+     * TCK-3272 (P272.07) — `photo_unprocessable` ne dit que le refus du décodeur. Toute autre erreur est
+     * une panne d'enregistrement : dite comme telle, et rapportée, sans quoi l'équipe ignorait que le
+     * disque refusait les écritures.
+     *
+     * @return Media|string le média, ou le code de l'échec (`errors.media.*`)
      */
-    private function addPhoto(Property $property, UploadedFile $photo): ?Media
+    private function addPhoto(Property $property, UploadedFile $photo): Media|string
     {
         $uuid = (string) Str::uuid();
         $previousTemp = config('media-library.temporary_directory_path');
@@ -95,10 +103,16 @@ class PropertyMediaController extends Controller
             return $property->addMedia($photo)
                 ->withProperties(['uuid' => $uuid])
                 ->toMediaCollection('photos');
-        } catch (\Throwable) {
-            Media::query()->where('uuid', $uuid)->first()?->delete();
+        } catch (\Throwable $e) {
+            // Le disque en panne peut refuser l'effacement aussi : la ligne est déjà partie, le lot continue.
+            rescue(fn () => Media::query()->where('uuid', $uuid)->first()?->delete());
 
-            return null;
+            if ($e instanceof CouldNotLoadImage || $e instanceof UnsupportedImageFormat) {
+                return 'photo_unprocessable';
+            }
+            report($e);
+
+            return 'photo_storage_failed';
         } finally {
             config(['media-library.temporary_directory_path' => $previousTemp]);
             File::deleteDirectory($temp);
