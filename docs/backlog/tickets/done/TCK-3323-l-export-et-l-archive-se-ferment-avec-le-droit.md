@@ -3,7 +3,7 @@ id: TCK-3323
 title: "L'export du journal et l'archive du coffre se ferment avec le droit de leur demandeur"
 status: done
 phase: P1
-family: securite
+family: back
 estimate: S
 wave: null
 created: 2026-12-23

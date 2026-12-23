@@ -3,7 +3,7 @@ id: TCK-3327
 title: "Un geste sur l'objet d'une agence exige l'espace ouvert de cette agence"
 status: done
 phase: P1
-family: securite
+family: back
 estimate: S
 wave: null
 created: 2026-12-23

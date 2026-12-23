@@ -3,7 +3,7 @@ id: TCK-3325
 title: "Supprimer sa propre fiche, lire sa pièce de profil, modifier une visite : la policy suit la règle réelle"
 status: done
 phase: P1
-family: securite
+family: back
 estimate: S
 wave: null
 created: 2026-12-23

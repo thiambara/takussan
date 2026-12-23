@@ -3,7 +3,7 @@ id: TCK-3319
 title: "Attribuer une demande de contact exige de la lire"
 status: done
 phase: P1
-family: crm
+family: back
 estimate: S
 wave: null
 created: 2026-12-23
