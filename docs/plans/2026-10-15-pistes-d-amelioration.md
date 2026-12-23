@@ -3295,7 +3295,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Petites améliorations
 - Réf : P255.08
-- Statut : retenu · à valider — V3 : effacement du texte des relances, qui porte un lien personnel
+- Statut : validé — (1) `PublishClaimedRadarListings` reçoit le même `backoff()` que les autres jobs du radar à fenêtre de reprise ; (3) `canonicalUrl()` replie `www.` pour les seuls hôtes que les adaptateurs déclarent, et une annonce déjà enregistrée sous l'autre forme est encore reconnue, sans réécrire les empreintes existantes ; reste : (2) V3, l'effacement du texte des relances de réclamation, au porteur
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Jobs/Radar/PublishClaimedRadarListings.php:72-81`, `takussan-api/app/Services/Radar/RadarPurger.php`, `takussan-api/app/Services/Radar/RadarListingIntake.php:221-245`
 - Constat :
@@ -3305,3 +3305,4 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lu, et mesuré là où c'est écrit.
 - Piste : poser le même `backoff()` que les voisins ; vider le texte des relances en même temps que celui de leur message d'accord ; replier `www.` pour les seuls hôtes que les adaptateurs déclarent, sans rendre méconnaissables les empreintes déjà écrites.
 - Mesure (2026-12-23, 9cea0e286, mesureur) : trois points relus et mesurés, test temporaire (retiré, charge 6 à 11 sur 8 cœurs) : (1) `PublishClaimedRadarListings` a `retryUntil()` sans `backoff()`, les cinq autres jobs à fenêtre l'ont ; une panne durable forcée, avec un worker sans délai → 25 exécutions sur 25 essais sans que l'horloge avance, job toujours en file, malgré trois essais au plus (ce point était déduit) ; (2) après un refus par le lien puis `radar:purge`, le texte de la relance reste ; celui de l'accord reste aussi tant que sa preuve est gardée, et il est vidé au passage joué 1 200 jours plus tard, pas celui de la relance ; (3) `canonicalUrl()` rend deux URL avec et sans `www.`, et l'adaptateur d'Expat-Dakar déclare les deux hôtes ; que le site serve les deux n'a pas été vérifié → les trois points tiennent. Classement : V3 pour le point 2 ; le point 1 relèverait de A1 seul (motif écrit dans `PrepareRadarListingPhotos`), mais l'entrée ne se scinde pas ici.
+- Mesure (2026-12-23, 9d55e4841, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; points 1 et 3 seulement, le point 2 touche à des données personnelles et reste au porteur ; statut précédent : « retenu · à valider — V3 : effacement du texte des relances, qui porte un lien personnel ».
