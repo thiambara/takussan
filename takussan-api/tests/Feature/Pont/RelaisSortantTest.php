@@ -208,6 +208,30 @@ class RelaisSortantTest extends ApiTestCase
         $this->inviter()->assertStatus(422)->assertJsonPath('code', 'pont.already_joined');
     }
 
+    /** TCK-3105 — une invitation qui n'est pas partie n'est pas un succès : un code par cas, rien « en attente ». */
+    public function test_une_invitation_qui_n_est_pas_partie_rend_un_code_par_cas(): void
+    {
+        FauxCanal::$resultats['text'] = new ResultatDEnvoi(ResultatDEnvoi::ECHEC, forme: 'text', motif: 'refus');
+        $this->inviter()->assertStatus(422)->assertJsonPath('code', 'pont.invitation_refused');
+
+        FauxCanal::$resultats['text'] = new ResultatDEnvoi(ResultatDEnvoi::ECHEC, forme: 'text', ambigu: true, motif: 'delai');
+        $this->inviter()->assertStatus(422)->assertJsonPath('code', 'pont.invitation_uncertain');
+
+        // Fenêtre fermée, aucun gabarit approuvé : rien n'a été tenté.
+        FauxCanal::$resultats = [];
+        FauxCanal::$fenetre = false;
+        $this->inviter()->assertStatus(422)->assertJsonPath('code', 'pont.invitation_unavailable');
+
+        $this->assertSame(['echec', 'echec', 'non_envoye'], MessageRelay::query()->where('purpose', MessageRelay::PURPOSE_INVITATION)->orderBy('id')->pluck('status')->all());
+        $pont = $this->getJson('/api/conversations/'.$this->fil->id.'/context')->assertOk()->json('data.pont.'.$this->bailleur->id);
+        $this->assertFalse($pont['invitation_en_attente']);
+        $this->assertTrue($pont['invitable']);
+
+        FauxCanal::$fenetre = true;
+        $this->inviter()->assertCreated();
+        $this->assertTrue($this->getJson('/api/conversations/'.$this->fil->id.'/context')->json('data.pont.'.$this->bailleur->id.'.invitation_en_attente'));
+    }
+
     public function test_relays_et_numero_absents_des_reponses_du_fil(): void
     {
         $this->joindre();

@@ -76,9 +76,8 @@ final class InvitationsDuPont
         }
 
         $invitation = MessageRelay::query()->create($base + ['status' => MessageRelay::STATUS_NON_ENVOYE]);
-        $this->envoyerLInvitation($invitation, $fil, $telephone, $agence, $cible->preferredLocale() ?? (string) config('app.locale'));
 
-        return null;
+        return $this->envoyerLInvitation($invitation, $fil, $telephone, $agence, $cible->preferredLocale() ?? (string) config('app.locale'));
     }
 
     /**
@@ -122,20 +121,31 @@ final class InvitationsDuPont
             'phone' => $telephone,
             'status' => MessageRelay::STATUS_NON_ENVOYE,
         ]);
-        $this->envoyerLInvitation($invitation, $fil, $telephone, $agence, (string) config('app.locale'));
 
-        return null;
+        return $this->envoyerLInvitation($invitation, $fil, $telephone, $agence, (string) config('app.locale'));
     }
 
-    private function envoyerLInvitation(MessageRelay $invitation, Conversation $fil, string $telephone, ?int $agence, string $langue): void
+    /**
+     * TCK-3105 — `null` : partie. Sinon le code de ce qui n'est pas confirmé : `invitation_refused` (le canal l'a
+     * refusée), `invitation_uncertain` (échec ambigu : elle est peut-être partie), `invitation_unavailable` (rien n'a
+     * été tenté : ni fenêtre ouverte, ni gabarit approuvé).
+     */
+    private function envoyerLInvitation(MessageRelay $invitation, Conversation $fil, string $telephone, ?int $agence, string $langue): ?string
     {
         $nomDAgence = $agence === null ? 'Takussan' : (string) (Agency::query()->whereKey($agence)->value('name') ?? 'Takussan');
         $sujet = (string) ($fil->subject ?? '');
         $texte = __('pont.invitation', ['agence' => $nomDAgence, 'sujet' => $sujet], $langue);
         $envoi = $this->relais->envoyer($telephone, $agence, $texte, 'pont_invitation', $langue, [$nomDAgence, $sujet], AccordDuPont::charge($invitation), exigeBoutons: true);
-        if ($envoi !== null) {
-            $this->relais->tracer($invitation, $envoi['canal'], $envoi['resultat']);
+        if ($envoi === null) {
+            return 'pont.invitation_unavailable';
         }
+        $this->relais->tracer($invitation, $envoi['canal'], $envoi['resultat']);
+
+        return match (true) {
+            $envoi['resultat']->envoye() => null,
+            $envoi['resultat']->ambigu => 'pont.invitation_uncertain',
+            default => 'pont.invitation_refused',
+        };
     }
 
     /** Un numéro saisi, ramené à E.164 s'il en a déjà la forme (séparateurs retirés) ; sinon `null`. */
