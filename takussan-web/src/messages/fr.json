@@ -1404,6 +1404,8 @@
         "whatsappYes": "Oui",
         "whatsappNo": "Non",
         "subtitleMany": "Les visiteurs vous joindront à ces numéros. Ils ne sont révélés qu’à leur demande.",
+        "subtitleAgent": "Les visiteurs vous joindront à ce numéro. Il figure aussi sur votre fiche publique.",
+        "subtitleManyAgent": "Les visiteurs vous joindront à ces numéros. Votre numéro principal figure aussi sur votre fiche publique.",
         "numbersAria": "Vos numéros vérifiés",
         "firstNamePlaceholder": "Ex. : Awa",
         "lastNamePlaceholder": "Ex. : Ndiaye"

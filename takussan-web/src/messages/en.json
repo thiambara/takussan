@@ -1447,6 +1447,8 @@
         "whatsappYes": "Yes",
         "whatsappNo": "No",
         "subtitleMany": "Visitors will reach you at these numbers. They are only revealed when they ask.",
+        "subtitleAgent": "Visitors will reach you at this number. It also appears on your public profile.",
+        "subtitleManyAgent": "Visitors will reach you at these numbers. Your main number also appears on your public profile.",
         "numbersAria": "Your verified numbers",
         "firstNamePlaceholder": "e.g. Awa",
         "lastNamePlaceholder": "e.g. Ndiaye"

@@ -77,6 +77,7 @@ const compte = vi.hoisted(() => ({
   setUser: vi.fn(),
   refreshUser: vi.fn(async () => undefined),
 }));
+vi.mock('@/hooks/useProfiles', async () => (await import('@/test/espaces-du-compte')).SANS_ESPACE);
 vi.mock('@/context/AuthContext', () => ({
   useAuth: () => ({ user: compte.user, setUser: compte.setUser, refreshUser: compte.refreshUser }),
 }));

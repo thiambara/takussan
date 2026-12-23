@@ -11417,6 +11417,8 @@
         "whatsappYes": "Waaw",
         "whatsappNo": "Déedéet",
         "subtitleMany": "Ñi seetsi dinañu la woo ci nimero yii. Duñu feeñ lu dul ñu laaj ko.",
+        "subtitleAgent": "Les visiteurs vous joindront à ce numéro. Il figure aussi sur votre fiche publique.",
+        "subtitleManyAgent": "Les visiteurs vous joindront à ces numéros. Votre numéro principal figure aussi sur votre fiche publique.",
         "numbersAria": "Say nimero yu wóor",
         "firstNamePlaceholder": "Ex. : Awa",
         "lastNamePlaceholder": "Ex. : Ndiaye"

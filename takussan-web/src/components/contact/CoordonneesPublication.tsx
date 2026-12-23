@@ -16,6 +16,8 @@ import { ROUTES_LEGALES } from '@/lib/legal-routes';
 import { formaterTelephone, isE164 } from '@/lib/phone';
 import type { User } from '@/types/user';
 
+import { PhraseDesNumeros } from './PhraseDesNumeros';
+
 /**
  * `refus` : P237.02 (TCK-2361) — la seconde moitié d'un geste refusée après une première réussie
  * (code accepté, case WhatsApp refusée). Les deux se disent : ni l'une n'efface l'autre.
@@ -234,7 +236,7 @@ export function CoordonneesPublication({
       {montrerBloc ? (
         <>
           <h3 className="font-display text-base font-semibold text-foreground">{t('title')}</h3>
-          <p className="text-xs text-muted-foreground">{numeros.length > 1 ? t('subtitleMany') : t('subtitle')}</p>
+          <PhraseDesNumeros numeros={numeros} />
 
           {/* TCK-635 — la question porte sur un numéro : elle se pose dans SA ligne. Seule,
               elle laissait deviner de quel numéro on parlait (retour du porteur). */}
