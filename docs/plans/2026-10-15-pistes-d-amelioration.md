@@ -3440,7 +3440,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Modifier un brouillon, un bien privé ou un bien de test enverrait son adresse à IndexNow
 - Réf : P256.04
-- Statut : validé — IndexNow n'est notifié que pour un bien en ligne après l'écriture, ou qui l'était juste avant (`Property::isOnline()`), suppression et agence suspendue comprises ; la revalidation ne change pas ; tests : brouillon, bien privé et bien de test modifiés → revalidation, aucune notification ; bien en ligne dépublié → une notification
+- Statut : fait · TCK-3296
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Observers/PropertyPublicCacheObserver.php:44-68`, `takussan-api/app/Jobs/Property/RevalidatePublicPropertyPage.php:53-61`, `takussan-api/app/Services/Seo/IndexNow.php:76-85`
 - Constat :
@@ -3453,6 +3453,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : garder la revalidation telle quelle, et ne notifier que les slugs d'un bien en ligne, ou qui vient de quitter le public (`left_public_at`, une agence suspendue ou une suppression demandent leur propre règle). Test : brouillon modifié → revalidation, aucune notification ; bien en ligne dépublié → une notification.
 - Mesure (2026-12-23, 81899178a, mesureur) : test temporaire (retiré), file synchrone et service `IndexNow` doublé pour relever ce qu'on lui demande, prix modifié : brouillon, bien privé et bien de test rendent 404 sur la fiche, et le job appelle `notifierFiches` avec leur slug, comme pour le bien en ligne (l'appel au service n'était que lu ; l'envoi lui-même reste lu, non joué) ; écart : un bien au statut `pending` rend 200, et le cas « en attente » du constat, sans doute `pending_review`, n'a pas été rejoué ; l'action de déploiement de la clé est encore `a-faire` en production → le constat tient, sans effet tant qu'IndexNow est éteint. Classement : V3, le défaut porte sur ce qui est exposé à un tiers d'une annonce jamais publiée, et la piste laisse sans règle la suppression et l'agence suspendue. Recommandation : ne notifier que si le bien est en ligne après l'écriture, ou l'était avant (`Property::isOnline()`, déjà calculé pour dater `left_public_at`), à trancher avant de poser la clé.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V3 : ce qui part à un tiers sur un bien non public, et la règle des sorties du public reste à écrire ».
+- Mesure (2026-12-23, a4ea6036e, implementeur) : tests écrits avant le correctif, file synchrone et appels HTTP observés : prix, adresse ou collaboration d'un brouillon, d'un bien privé ou d'un bien de test notifiaient IndexNow de leur slug, comme un second changement après une dépublication, le bien privé d'une agence suspendue et le brouillon marqué de test en masse → le job ne notifie que les slugs publics après l'écriture ou juste avant ; la revalidation reçoit les mêmes slugs. `IndexNowTest` 20 verts, `PrimaryAgentDesignationTest` 19 verts ; le filtre retiré du job, 8 rouges ; une ablation par autre appelant, 1 rouge chacune.
 
 ### Une ville homonyme garde deux pages indexables, et son ancienne adresse ne redirige pas
 - Réf : P256.05
