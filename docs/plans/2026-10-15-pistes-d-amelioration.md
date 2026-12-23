@@ -338,7 +338,7 @@ voie d'écriture (angle 13, puis 47).
 | 259 | Espace au téléphone de `/app` : clavier, feuilles du bas, barres qui s'effacent et profils d'espace (ADR-0133 à ADR-0136, `takussan-web/src/components/layout`) : pages ou formulaires hors du patron, champ masqué, focus perdu, action inatteignable à 360 px | fait |
 | 260 | Coffre de documents (`takussan-api/app/Services/Documents`, `takussan-web/src/components/documents/coffre`) : droits après la fin d'un bail ou le retrait d'un membre, liens de téléchargement encore valides, fichier orphelin après une suppression | fait |
 | 261 | Copilote du fil et services d'IA (`takussan-api/app/Services/Ai`, ADR-0131) : données personnelles envoyées au fournisseur, consigne injectée par un message entrant, quota et panne du fournisseur, proposition fondée sur un objet que le lecteur ne peut pas voir | fait |
-| 262 | Écran resté ouvert quand le droit tombe : relectures périodiques, signaux et retours de focus qui rendent 403 ou 404 alors que React Query garde la dernière réponse (fiches de `/app`, listes, coffre de documents, sous `takussan-web/src/lib/queries` et `takussan-web/src/hooks/useApiQuery.ts`), hors du fil de messagerie : contenu encore affiché, geste offert puis refusé, aucun avis — né de P252.06 | à faire |
+| 262 | Écran resté ouvert quand le droit tombe : relectures périodiques, signaux et retours de focus qui rendent 403 ou 404 alors que React Query garde la dernière réponse (fiches de `/app`, listes, coffre de documents, sous `takussan-web/src/lib/queries` et `takussan-web/src/hooks/useApiQuery.ts`), hors du fil de messagerie : contenu encore affiché, geste offert puis refusé, aucun avis — né de P252.06 | fait |
 | 263 | Compte bloqué ou supprimé face aux voies qui n'emploient ni session ni jeton d'API : liens porteurs (`GestesParLien`, `LeasePaymentLinkService`, invitations, alertes), jobs et balayages planifiés qui agissent ou écrivent en son nom, règles qui lisent le profil sans lire `users.status` (`PrimaryPropertyContact::joignable`, `AccountTokenRevoker`), hors du pont : geste encore accepté, envoi encore fait — né de P253.05 | à faire |
 | 264 | Routes `GET` qui écrivent hors journal de consultation et jeton (`firstOrCreate`, `updateOrCreate`, `increment`, `save` atteints depuis `index` ou `show` sous `takussan-api/app/Http/Controllers` et `takussan-api/app/Services`), sous un jeton ordinaire, un lien porteur ou sans session : ligne créée par une simple ouverture, compte faussé, écriture par un robot ou un préchargement, deux lectures simultanées en conflit — né de P254.01 | à faire |
 | 265 | Publication pour l'annonceur et mandat du radar (`RadarPublisher`, `RadarMandate`, `RadarMandateTakeBack`, `AdvertiserProvisioner`, `RadarPhotoReserve` sous `takussan-api/app/Services/Radar`, ADR-0079) : double publication d'un même bien, photos copiées puis transaction défaite, compte ou espace créé à moitié, reprise des biens par l'annonceur pendant qu'un visiteur réserve ou écrit, bien resté en ligne après un refus — né de l'angle 255, qui ne les a pas relevés | à faire |
@@ -4161,3 +4161,128 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : relire le réglage dans le job ; comparer et valider les seules clés utiles de chaque sorte ; rendre la décision dans l'état ; refuser la seconde question en 409 ; masquer les liens, ou corriger le prompt.
 - Mesure (2026-12-23, 6a0afc07b, mesureur) : test temporaire de l'API (retiré), les cinq points tiennent. Coupure : `copilot_enabled` mis à faux entre la demande et le job → la route rend 409, le job appelle quand même le modèle avec le message du fil. Décision : `edited` avec le seul `texte` → différentiel sur `texte`, `ton` et `appuis` ; `final` de 200 000 caractères sous une clé inconnue → 200 et enregistré. Avis : après `accepted`, l'état reste `prete` sans la décision, un second avis rend 409 `copilote.deja_decidee`. Seconde question : 202 `en_cours`, un seul job, qui porte la première. Liens : `https://exemple.test/partage/abcDEF?jeton=…` arrive entier au modèle, `wa.me/` suivi d'un numéro devient `wa.me/[TELEPHONE]`, alors que `fil.resume/v1.md:19` dit les liens masqués ; ADR-0131 § 2 ne masque que téléphones et adresses électroniques. Classement : V3, masquer les liens ou corriger le prompt décide de ce qui part chez le fournisseur, et V7 pour le refus de la seconde question ; la relecture du réglage dans le job, les clés de `final` et la décision dans l'état relèveraient de A1 si elles étaient seules.
 - Mesure (2026-12-23, 203e522a4, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; quatre points sur cinq, aucun n'envoie de donnée de plus au fournisseur ; les liens restent au porteur ; statut précédent : « retenu · à valider — V3 : masquer ou non les liens envoyés au fournisseur ; V7 : ce que voit la personne dont la seconde question est refusée ».
+
+## Angle 262 — Écran resté ouvert quand le droit tombe ou que la relecture échoue
+
+*Exploré le 2026-12-23 sur `pre-dev` 3e8eab67a, par l'explorateur, sans sous-agent. Relu par l'explorateur lui-même : `useApiQuery`, `query-client.ts`, `QueryBoundary`, `nature-de-l-erreur.ts`, les fiches de `/app` (réservation, visite, bail, intervention, état des lieux, document, client, bailleur), la boîte des demandes, les cartes d'intervention du bailleur et du prestataire, `AuthContext`, `useProfiles`, `ResolveActiveProfile`, et les gestes de suspension et de retrait d'un membre. Mesures : des tests temporaires du front (vrais composants, vrai `createQueryClient()`, réseau doublé) et un de l'API (vraies routes, vrais jetons, base de test), tous retirés ; charge 4 à 6 sur 8 cœurs. Limites : aucun écran joué dans un navigateur ; le coffre de documents, la console et les écrans d'argent n'ont été lus que par leur branche d'erreur. Le fil de messagerie (P252.06) est hors de l'angle. Les lectures en échec dès le premier chargement relèvent de l'angle 269.*
+
+### Le membre écarté d'une agence, encore actif dans une autre, y crée sans le savoir les clients et les biens qu'il croit saisir dans la première
+- Réf : P262.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Middleware/ResolveActiveProfile.php:98-154`, `takussan-web/src/lib/api.ts:910-917`, `takussan-web/src/context/AuthContext.tsx:145-170`, `takussan-api/app/Services/Membership/TeamMemberSuspensionService.php:96-109`
+- Constat :
+  - Le navigateur envoie le profil actif en indice (`X-Active-Profile-Hint`). Quand ce profil n'est plus actif, l'API ignore l'indice sans le dire. S'il ne reste qu'une agence, elle prend le profil de celle-là (lu).
+  - Mesuré par les vraies routes, agent des agences A et B, jeton et indice de A inchangés, après sa suspension ou son retrait de A : `POST /api/customers` → 201, client rangé dans **B** ; `POST /api/properties` → 201, bien rangé dans **B**. La liste des clients passe à celle de B, et la fiche d'un client de A rend 403.
+  - Les jetons ne sont pas coupés dans ce cas, exprès : ils servent l'autre agence (lu, commentaire du service).
+  - Côté écran, `AuthContext` garde le profil de A tant que la mise en page n'est pas rendue de nouveau (lu). `useMyProfiles`, relu au retour sur l'onglet, reçoit pourtant l'agence B dans `active_profile_id` : personne ne compare les deux, et le cache n'est oublié que par une bascule voulue ou un profil neuf venu de la mise en page (lu, `cache-d-espace.ts`).
+  - ADR-0004 veut un indice invalide muet, comme « une optimisation ratée ». Il visait un cache périmé, et cite lui-même le risque de « scopes silencieusement faux ». `ResolveActiveProfileTest` garde ce silence.
+  - Établi comment : lecture, puis test temporaire de l'API sur `team/{user}/suspend`, `profiles/{id}/suspend` et `DELETE members/{user}`. L'écran n'a pas été joué.
+- Piste : refuser une écriture dont l'indice désigne un profil qui n'est plus actif, avec un code propre, ou rendre le profil réellement appliqué dans un en-tête que le front compare au sien. Côté front, un écart oublie le cache et dit le changement d'espace. Test : suspendu de A, `POST` sous l'indice de A → aucune ligne dans B.
+
+### Sur l'état des lieux de terrain, une relecture qui échoue efface la pièce en cours et les photos en attente
+- Réf : P262.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/inventory/InventoryDetail.tsx:53-73`, `takussan-web/src/components/shared/QueryBoundary.tsx:81`, `takussan-web/src/lib/queries/inventory.ts:213`, `takussan-web/src/components/inventory/terrain/ParcoursDeTerrain.tsx:78-90`, `takussan-web/src/components/inventory/terrain/useFileDePhotos.ts:51-60`
+- Constat :
+  - `QueryBoundary` remplace son contenu par l'erreur dès que `isError` est vrai, même si la dernière réponse est encore là (lu). Le parcours est alors démonté, avec les pièces saisies et la file de photos, qui ne vivent qu'en mémoire (lu).
+  - Chaque photo envoyée relit la fiche (`invalidate`, lu). Sur le terrain, une connexion faible peut donc laisser passer la photo et perdre la relecture. Le retour sur l'onglet relit aussi, après 5 minutes.
+  - Mesuré, retour sur l'onglet puis relecture en 503 : l'élément qualifié « Usé » et non enregistré disparaît ; après « Réessayer », l'écran revient sans lui. Témoin, relecture réussie : « Usé » est gardé.
+  - Mesuré, deux photos, la première acceptée, sa relecture en 503, la seconde en 503 : l'écran d'erreur prend la place du parcours, et après « Réessayer » la seconde photo n'est plus en attente. Témoin, relecture réussie : elle y est toujours.
+  - Hors ligne franchement, TanStack suspend la relecture : le défaut touche la connexion faible, le 5xx et le 429.
+  - Établi comment : lecture, puis test temporaire sur `InventoryDetail` et le vrai parcours.
+- Piste : garder la dernière réponse à l'écran quand la relecture tombe en panne, et ne la remplacer que sur un refus ou une absence. C'est la règle de TCK-3150 pour la fiche du document. Test : relecture en 503 → la saisie et la photo en attente restent.
+
+### Une panne passagère au retour sur l'onglet efface la fiche et le texte en cours de saisie : visite, réservation, bail, intervention
+- Réf : P262.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/visits/VisitDetail.tsx:83`, `takussan-web/src/components/bookings/BookingDetail.tsx:198`, `takussan-web/src/components/leases/LeaseDetail.tsx:154`, `takussan-web/src/components/maintenance/fiche/FicheDIntervention.tsx:59`, `takussan-web/src/components/maintenance/MaintenanceDetail.tsx:45`, `takussan-web/src/components/kyc/VerificationDeLAgence.tsx:82`
+- Constat :
+  - Même cause que P262.02 : la branche d'erreur ne regarde pas si une réponse est déjà affichée (lu, chacun des six fichiers). Un 429 n'est même pas réessayé (lu, `query-client.ts`).
+  - Mesuré sur la visite : note du compte rendu tapée, retour sur l'onglet, relecture en 503 → « Impossible de charger cette visite. » à la place de la fiche ; après « Réessayer », le champ est vide. Témoin sain : la note reste.
+  - L'intervention et la vérification de l'agence se relisent d'elles-mêmes, toutes les 15 et 7,5 minutes, pour leurs liens signés (lu, `url-signee.ts`). La fiche peut donc tomber sans aucun geste.
+  - Ce qui se perdrait ailleurs : motif d'un refus de réservation, révision de loyer, choix d'un prestataire (lu : états locaux des feuilles montées sous la fiche, non joués).
+  - Seule la fiche du document a la règle inverse (lu, `DocumentDetailClient.tsx:71-73`, TCK-3150).
+  - Établi comment : lecture des six, test temporaire sur `VisitDetail` seul.
+- Piste : écrire la règle une fois, à côté de `natureDeLErreur` (« panne avec une donnée : on garde »), et l'employer dans `QueryBoundary` et les quatre fiches qui recopient la branche. Garde : un test qui refuse `isError ||` devant une donnée déjà lue sur une fiche.
+
+### Retiré de son agence, le membre voit ses listes se vider (« Aucun bail pour le moment ») au lieu d'apprendre qu'il n'y a plus accès
+- Réf : P262.04
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Agency/AgencyMemberRemovalService.php`, `takussan-web/src/context/AuthContext.tsx:245-275`, `takussan-web/src/hooks/useProfiles.ts:58-66`, `takussan-web/src/components/leases/liste/ListeDesBauxDeLAgence.tsx:258-261`
+- Constat :
+  - Mesuré, agent d'une seule agence, retiré par `DELETE members/{user}`, même jeton : la liste des clients rend **200 et zéro ligne**, la fiche 403, les créations 403. Aucune erreur ne permet donc à une liste de dire le refus.
+  - Mesuré, profil passé à `suspended` en base : neuf listes sur neuf répondent 200 sans ligne (biens, clients, demandes, réservations, baux, visites, interventions, états des lieux, paiements). Les trois premières avaient une ligne avant.
+  - L'écran rend alors ses états vides ordinaires, comme « Aucun bail pour le moment. Créez votre premier bail… » (lu, non joué). La personne peut croire ses données effacées.
+  - `/api/auth/me` dit pourtant le changement (rôles réduits à `customer`, agence nulle, mesuré), mais le navigateur ne le relit qu'à certains gestes (lu, `refreshUser`). Le menu garde les anciennes entrées.
+  - La suspension par `team/{user}/suspend` ne passe pas par là : sans autre profil actif, elle coupe les jetons (voir P262.08).
+  - Établi comment : tests temporaires de l'API, écrans lus.
+- Piste : quand `useMyProfiles` ne rend plus le profil que tient `AuthContext`, oublier le cache, relire le compte et remplacer l'écran par un état « Vous n'avez plus accès à cet espace ». Le texte est à valider. Même point de détection que P262.01.
+
+### La demande de contact ouverte reste affichée, téléphone et message compris, après un 403 ou un 404
+- Réf : P262.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/leads/ContactLeadsInbox.tsx:132-134`
+- Constat :
+  - La demande désignée par `?ouverte=` et absente de la liste se lit à part (`ouverteLue`). Son erreur n'est jamais lue, alors que la même lecture pour `?lead=` l'est, l. 96 (lu).
+  - Mesuré au bureau, demande lue puis relue en 403, et de même en 404 : le message, le lien WhatsApp et le lien d'appel restent. « Proposer une visite », « Convertir en client » et « Marquer traitée » restent offerts, sans aucune alerte.
+  - Cas visé : une demande attribuée à un collègue pendant qu'un agent sans vue d'ensemble l'a ouverte (déduit, à vérifier : le test simule le refus, il n'a pas rejoué l'attribution).
+  - Les gestes seraient refusés par l'API (à vérifier). Rien ne fuit de neuf : la personne agit sur une demande qui n'est plus la sienne.
+  - Établi comment : lecture, puis test temporaire sur `ContactLeadsInbox`.
+- Piste : traiter `ouverteLue.isError` comme `designee.isError` pour un refus ou une absence, garder la demande sur une panne, et dire « Cette demande n'est plus dans votre boîte » (texte à valider). Test : 403 → ni numéro ni geste.
+
+### Les cartes du devis et de la tournée gardent leurs gestes et l'adresse quand la fiche devient interdite
+- Réf : P262.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/maintenance/acteurs/DecisionDuDevis.tsx:53-66`, `takussan-web/src/components/maintenance/acteurs/InterventionsDuPrestataire.tsx:196-206,310-321`, `takussan-web/src/components/maintenance/acteurs/InterventionsDuBailleur.tsx:127-133`
+- Constat :
+  - Ces cartes lisent la fiche de l'intervention pour les gestes et l'adresse, et ignorent son erreur (lu). La fiche se relit toutes les 15 minutes ; un 403 laisse donc la réponse d'avant en place.
+  - Mesuré sur `DecisionDuDevis`, fiche relue en 403 : « Approuver 50 000 F CFA » et « Refuser » restent, aucune alerte. Un clic serait refusé, et le message d'erreur est bien prévu (lu).
+  - Chez le prestataire, la rue et l'itinéraire du logement restent de même après le retrait de l'intervention (lu, non joué), jusqu'à la relecture de la liste, qui n'a pas d'intervalle propre (à vérifier).
+  - Un 404 ou un échec au premier chargement cache les gestes sans rien dire ; ce cas relève de l'angle 269.
+  - Établi comment : lecture, puis test temporaire sur `DecisionDuDevis`.
+- Piste : sur un refus ou une absence de la fiche, retirer gestes et adresse, et relire la liste, d'où la ligne sort. Test : 403 → aucun bouton d'approbation.
+
+### Les fiches du client, du bailleur et du bien ne se relisent jamais : l'accès perdu n'y paraît que bloc par bloc
+- Réf : P262.07
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/app/(dashboard)/app/customers/[id]/page.tsx:71-115`, `takussan-web/src/app/(dashboard)/app/owners/[id]/page.tsx`, `takussan-web/src/app/(dashboard)/app/properties/[id]/page.tsx`, `takussan-web/src/components/customer-dashboard/fiche/FicheDuClient.tsx:364-420`
+- Constat :
+  - Ces trois fiches sont lues au serveur et passées en propriétés (lu). Aucune requête du navigateur ne relit l'objet lui-même : ni retour sur l'onglet, ni intervalle. Seuls un rechargement ou un `router.refresh()` la rejouent.
+  - Sur la fiche du client, les blocs lus au navigateur (tâches, biens correspondants) passeraient en erreur au retour sur l'onglet, pendant que le nom, le téléphone, la recherche, les notes et les gestes restent (lu, non joué).
+  - Le refus existe pourtant au rendu serveur, avec son écran et l'oubli de la fiche dans les récents (lu, `customers/[id]/page.tsx`).
+  - C'est aussi une fraîcheur : un client modifié par un collègue reste l'ancien tant que la page n'est pas rouverte.
+  - Établi comment : lecture seule.
+- Piste : sur un 403 d'un bloc de la fiche, ou au retour sur l'onglet après la durée de fraîcheur, appeler `router.refresh()`, qui rend l'écran de refus déjà écrit. À peser : une saisie en cours ne doit pas s'y perdre. Test : bloc en 403 → la page est relue.
+
+### Session coupée pendant qu'un écran est ouvert : la fiche dit une panne et propose « Réessayer », qui ne peut pas aboutir
+- Réf : P262.08
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/lib/nature-de-l-erreur.ts:16-23`, `takussan-web/src/lib/query-client.ts:20-39`, `takussan-web/src/components/bookings/BookingDetail.tsx:198-216`, `takussan-web/src/components/visits/VisitDetail.tsx:83-101`
+- Constat :
+  - Mesuré : la suspension par `team/{user}/suspend` d'un membre sans autre profil actif coupe ses jetons ; ses lectures suivantes rendent 401. Une réinitialisation de mot de passe ou « Fermer les sessions » passe par le même point (lu, `AccountTokenRevoker`).
+  - `natureDeLErreur` ne connaît que 403 et 404 : un 401 est une « panne », avec « Réessayer » (lu). Visite et réservation affichent alors leur texte fixe, « Impossible de charger cette visite. », sans parler de session (lu, non joué).
+  - `QueryBoundary` dit bien « Votre session a expiré. Reconnectez-vous. », mais avec « Réessayer » et sans lien de connexion (lu).
+  - Aucun `QueryCache` ni gestionnaire commun ne réagit au 401 d'une lecture (mesuré : `grep` de `QueryCache` et `onError` dans `components/providers` et `query-client.ts` → rien). Seul `refreshUser` ferme le compte, et rien ne l'appelle ici.
+  - Établi comment : test temporaire de l'API pour le 401, écrans lus.
+- Piste : une nature `session` pour le 401, et un seul point, le `QueryCache`, qui relit le compte au premier 401 d'une lecture authentifiée ; la garde de session prend la suite. Test : 401 au retour sur l'onglet → l'invite à se reconnecter, sans « Réessayer ».
+
+### Petites améliorations des écrans restés ouverts
+- Réf : P262.09
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-web/src/hooks/useCan.ts:62-80`, `takussan-web/src/components/leases/CreateLeaseForm.tsx:221-233`, `takussan-web/src/lib/nature-de-l-erreur.ts:10-12`, `takussan-api/app/Services/Invitation/AgentInvitationService.php:192`
+- Constat :
+  - **Capacités** : `useMyCapabilities` garde sa réponse 5 minutes et n'est invalidée que par les gestes de rôle faits dans le même navigateur (lu). Après un 403 dû à une capacité retirée, aucun code ne la relit (lu) : le bouton reste offert.
+  - **Bail depuis une réservation** : une relecture de la réservation en échec remplace tout le formulaire par une phrase, sans « Réessayer » (lu). Un brouillon des champs saisis existe (TCK-2912), donc la perte est limitée ; l'impasse demeure.
+  - **Commentaire** : `nature-de-l-erreur.ts` annonce depuis TCK-2814 que `BookingDetail` et `VisitDetail` restent à y faire passer. Ils jugent toujours le seul 403 en ligne : un 404 y est une panne avec « Réessayer » (lu).
+  - **Deux suspensions** : `PATCH /api/profiles/{id}/suspend` laisse vivre les jetons du membre sans autre profil, alors que `team/{user}/suspend` les coupe (mesuré : 200 contre 401 ensuite). Le front n'appelle que la seconde (lu).
+  - Établi comment : lecture, et le test temporaire de l'API pour le dernier point.
+- Piste : relire les capacités sur un 403 d'un geste ; donner « Réessayer » au formulaire et garder la réservation déjà lue ; passer les deux fiches par `natureDeLErreur` ; faire passer la route `PATCH` par le même service, ou la retirer (voir P61.04).
