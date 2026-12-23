@@ -114,7 +114,7 @@ class GestesDeLaVisite
      */
     public static function peutPrendreEnCharge(User $user, PropertyVisit $visit): bool
     {
-        $agencyId = $visit->property?->agency_id;
+        $agencyId = VisitesLisibles::bien($visit)?->agency_id;
 
         return self::vivante($visit)
             && $visit->agent_id === null
@@ -138,7 +138,7 @@ class GestesDeLaVisite
     /** `crm.assign` dans l'agence du bien de la visite (la règle de `bulk-assign` et de `update`). */
     public static function attribue(User $user, PropertyVisit $visit): bool
     {
-        $agency = $visit->property?->agency;
+        $agency = VisitesLisibles::bien($visit)?->agency;
 
         return $user->agitEnConsole()
             || ($agency !== null && $user->canActAt(Capability::CrmAssign, $agency));
@@ -374,7 +374,7 @@ class GestesDeLaVisite
             ->causedBy($bailleur)
             ->withProperties([
                 // L'agence du bien : `PropertyVisit` ne porte pas d'`agency_id` (AuditAgencyResolver).
-                'agency_id' => $visit->property?->agency_id,
+                'agency_id' => VisitesLisibles::bien($visit)?->agency_id,
                 // TCK-2943 — la forme d'ADR-0018.
                 'scheduled_at' => BaseResource::instantOnWire($visit->scheduled_at),
                 'previous_scheduled_at' => $nouveauCreneau ? $avant?->format(DATE_ATOM) : null,

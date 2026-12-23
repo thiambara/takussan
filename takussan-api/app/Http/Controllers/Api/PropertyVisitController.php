@@ -306,7 +306,7 @@ class PropertyVisitController extends Controller
             abort_code_if($visit === null || ! $this->agitPourLeBien($user, $visit), 403, 'visit.staff_only');
             abort_code_unless(GestesDeLaVisite::attribue($user, $visit), 403, 'visit.reassign_forbidden');
             abort_code_if(in_array($visit->status, [VisitStatus::Completed, VisitStatus::Cancelled], true), 422, 'visit.closed');
-            abort_code_unless(PersonnelDeLAgence::estPersonnel($agent, $visit->property?->agency_id), 422, 'visit.agent_not_staff');
+            abort_code_unless(PersonnelDeLAgence::estPersonnel($agent, VisitesLisibles::bien($visit)?->agency_id), 422, 'visit.agent_not_staff');
 
             // TCK-2744 — l'attribution d'une visite confirmée ne met pas l'agent à deux endroits.
             $this->attribuer($visit, $agent->id);

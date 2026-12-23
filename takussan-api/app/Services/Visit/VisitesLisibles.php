@@ -96,9 +96,10 @@ final class VisitesLisibles
     /**
      * Le bien de la visite, corbeille comprise. La relation déjà chargée sert telle quelle ; chargée à
      * `null` (un bien en corbeille, sous `SoftDeletes`) ou absente, elle se relit sans être reposée sur
-     * le modèle : `update` et la ressource la lisent comme avant.
+     * le modèle : la ressource la lit comme avant. Les gestes (`PropertyVisitPolicy`, `GestesDeLaVisite`)
+     * lisent le bien par ici aussi (ADR-0138, amendement du 2026-12-23).
      */
-    private static function bien(PropertyVisit $visit): ?Property
+    public static function bien(PropertyVisit $visit): ?Property
     {
         if ($visit->property_id === null) {
             return null;
