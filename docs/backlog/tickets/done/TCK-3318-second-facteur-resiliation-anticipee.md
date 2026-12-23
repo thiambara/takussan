@@ -12,7 +12,7 @@ depends_on: []
 blocks: []
 spec_refs:
   features:
-    - "docs/features.md#25-gestion-des-locations-baux"
+    - "docs/features.md#14-location-longue-durée-baux"
   models: []
   pistes:
     - "docs/plans/2026-10-15-pistes-d-amelioration.md#angle-276--gardes-tenues-par-une-liste-de-chemins-écrite-à-la-main"
