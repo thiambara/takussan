@@ -38,6 +38,12 @@ class LeasePaymentPolicy extends BasePolicy
             || ($lease->tenant?->user_id === $user->id);
     }
 
+    /** Ouvrir le paiement en ligne d'une échéance (TCK-3203) : la règle d'`update`, inchangée pour un bail. */
+    public function pay(User $user, LeasePayment $payment): bool
+    {
+        return $this->update($user, $payment);
+    }
+
     /**
      * TCK-2658 (ADR-0105 § 2) — noter une relance de l'échéance, et lire ses relances : la branche
      * du PERSONNEL de `update` seule. « L'agence note qu'elle a relancé » : le locataire et le

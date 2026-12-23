@@ -54,6 +54,12 @@ class InvoicePolicy extends BasePolicy
             || $this->isStaffOf($user, $model->agency_id);
     }
 
+    /** Ouvrir le paiement en ligne d'une facture (TCK-3203) : la règle d'`update`. */
+    public function pay(User $user, Invoice $invoice): bool
+    {
+        return $this->update($user, $invoice);
+    }
+
     /**
      * TCK-587 — envoyer une facture : personnel de l'agence tenant `invoices.send`. Le geste
      * passait par `update`, qui n'exigeait aucune capacité : `invoices.send` n'avait aucun lecteur.
