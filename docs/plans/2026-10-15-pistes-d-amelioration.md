@@ -3561,7 +3561,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Le client facturé ne peut pas payer sa facture en ligne, alors que l'agence se voit offrir ce geste
 - Réf : P257.07
-- Statut : validé — seul le client facturé ouvre le paiement en ligne de sa facture, par une aptitude `pay` distincte de `update` ; l'API refuse ce geste au personnel, qui garde l'enregistrement des paiements reçus ; l'espace du client montre ses factures (liste, fiche en lecture, « Payer en ligne »), livré dans le même ticket ou avant : le geste ne se retire pas au personnel tant que le client ne l'a pas ; test : client, autre client, agent, administrateur
+- Statut : fait · TCK-3205
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Invoice/GestesDeLaFacture.php:38`, `takussan-api/app/Policies/InvoicePolicy.php:46-55`, `takussan-api/app/Http/Controllers/Api/PaymentGatewayController.php:36-58`, `takussan-web/src/components/payments/InvoiceDetailDialog.tsx`
 - Constat :
@@ -3572,6 +3572,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : décider qui paie une facture en ligne ; si c'est le client, une aptitude `pay` distincte de `update`, avant d'ouvrir ses factures dans son espace.
 - Mesure (2026-12-23, 4191d88f7, mesureur) : relu `GestesDeLaFacture::pour` (`pay` par `can('update')`), `InvoicePolicy::update` et `PaymentGatewayController::initiate` ; test temporaire (retiré, base de test, charge 4 sur 8 cœurs), facture envoyée, fournisseur Wave factice actif sur l'agence → client : lecture 200, `pay: false`, ouverture du paiement 403 ; admin et agent : `pay: true`, ouverture 200 ; `InvoiceGestesTest` épingle déjà ce choix (`test_le_client_lit_sa_facture_sans_aucun_geste`), et `docs/features.md` l. 250 dit que l'espace du client ne montre pas encore ses factures. Le constat tient, sans écran client cassé aujourd'hui. Classement : V7 et V1, ouvrir le paiement au client, et le garder ou non au personnel, est une règle de produit sur de l'argent qu'aucune spec n'écrit.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V1, V7 : qui paie une facture en ligne ».
+- Mesure (2026-12-23, 669e63b31, implementeur) : avant correctif : le client facturé recevait `pay: false` et 403 sur `providers`, `initiate` et `verify`, que le personnel passait → `InvoicePolicy::pay` (le client facturé seul), lue par `GestesDeLaFacture` et par la route ; « Mes factures » dans l'espace client ; `QuiOuvreLePaiementEnLigneTest` : client, autre client, agent, administrateur et bailleur, sur tous les statuts ; trois ablations rouges.
 
 ### Sur une réservation, « Payer en ligne » suit le statut du paiement et non l'aptitude que l'API envoie
 - Réf : P257.08
