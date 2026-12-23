@@ -3644,6 +3644,7 @@
         "etat": {
           "autre": "en cours",
           "en_attente_accord": "en attente d'accord",
+          "programme": "Partira à la fin de la nuit",
           "envoye": "envoyé",
           "remis": "remis",
           "lu": "lu",

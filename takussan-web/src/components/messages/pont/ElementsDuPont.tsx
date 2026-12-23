@@ -42,6 +42,7 @@ const TON_DE_LA_PUCE: Readonly<Record<'opposition' | 'ouverte' | 'fermee' | 'app
 /** Le ton de l'état d'un relais : la couleur se décide dans `StatusBadge`, jamais ici. */
 const TON_DU_RELAIS: Readonly<Record<ReturnType<typeof cleDeLEtat>, StatusTone>> = {
   en_attente_accord: 'attention',
+  programme: 'neutral',
   envoye: 'neutral',
   remis: 'info',
   lu: 'success',
@@ -85,7 +86,8 @@ export function PontDuMessage({ message, noms, className }: { readonly message: 
             {t('relais.destinataire', { nom: noms[r.user_id] ?? t('quelquUn'), canal: t(`canal.${cleDuCanal(r.channel)}`) })}
             <StatusBadge label={t(`relais.etat.${etat}`)} tone={TON_DU_RELAIS[etat]} data-testid="etat-du-relais" />
             {r.form === 'template' ? <span className="opacity-80">· {t('relais.messageType')}</span> : null}
-            {r.at ? <span className="opacity-80">· {f.heure(r.at)}</span> : null}
+            {/* TCK-3109 — programmé : `at` n'est que l'heure d'écriture, pas celle du départ. */}
+            {r.at && etat !== 'programme' ? <span className="opacity-80">· {f.heure(r.at)}</span> : null}
           </span>
         );
       })}
