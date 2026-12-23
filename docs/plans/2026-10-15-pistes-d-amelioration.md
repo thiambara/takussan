@@ -353,7 +353,7 @@ voie d'écriture (angle 13, puis 47).
 | 274 | Console IA du super-admin (`AiRoleController`, `AiUsageController`, `AiDashboardController`, évaluations et catalogue de modèles sous `takussan-api/app/Services/Ai`, `takussan-web/src/components/admin/super/ai`) : chaîne de modèles acceptée mais que le job n'a pas le temps de jouer, modèle sans tarif compté à zéro face au plafond, réglage affiché différent de ce que la passerelle joue, évaluation lancée deux fois — né de P261.09 | fait |
 | 275 | Ce qu'un membre suspendu ou retiré de l'agence a émis et qui vit après lui (`TeamMemberSuspensionService`, `AgencyMemberRemovalService` face aux invitations d'équipe par `invited_by`, aux liens de partage par `created_by_id`, aux demandes de renouvellement d'invitation et aux délégations programmées), hors du compte bloqué de l'angle 263 et de l'objet supprimé de l'angle 271 : accès encore donné en son nom, rappel encore envoyé, geste que plus personne ne peut reprendre — né de P263.04 | fait |
 | 276 | Gardes tenues par une liste de chemins écrite à la main, face aux routes ajoutées depuis (`EnforceImpersonationReadOnly::REFUSED_READS`, `EnsureAgencyWritable::WHITELIST`, `ProtectedActions`, listes d'exemption des tests d'architecture sous `takussan-api/tests`), hors des trois routes de l'angle 264 : préfixe qui ne couvre plus une route de la même famille, paramètre déclaré « non rempli » qui cache une route au balayage, exemption devenue trop large — né de P264.01 et P264.02 | fait |
-| 277 | Requêtes venues d'un autre site vers les route handlers de Next (`takussan-web/src/app/api`, cookie `auth_token` et son `SameSite`) : `GET` qui efface ou écrit (`auth/session-expired`, relais d'export et de la console), `POST` sans contrôle d'origine, navigation de premier niveau sous la session de la personne — né de P264.06 | à faire |
+| 277 | Requêtes venues d'un autre site vers les route handlers de Next (`takussan-web/src/app/api`, cookie `auth_token` et son `SameSite`) : `GET` qui efface ou écrit (`auth/session-expired`, relais d'export et de la console), `POST` sans contrôle d'origine, navigation de premier niveau sous la session de la personne — né de P264.06 | fait |
 | 278 | Phrases du front qui promettent ce que devient un numéro de téléphone (`unverifiedWarning` et ses pareilles dans `takussan-web/src/messages/fr.json`, hors de la page de réclamation du radar, politique de confidentialité, messages et relances sous `takussan-api/resources`) face à ce que rendent `PropertyContactNumbers`, `GET /api/public/properties/{slug}/contact` et les profils publics : numéro servi alors qu'on le dit caché, numéro non vérifié affiché, promesse contraire d'un écran à l'autre — né de P265.01 | à faire |
 | 279 | Gestes hors du radar qui annoncent un bien « publié » ou « en ligne » alors que `PropertyObserver` l'a mis en file de modération ou refusé (`publish`, `PATCH`, actions en lot, réactivation, approbation, partage après publication, sous `takussan-api/app/Http/Controllers/Api/PropertyController.php` et `takussan-web/src/components/properties`), pour une agence `moderation_required` ou jamais vérifiée : succès affiché à tort, lien partagé qui rend 404, lot à moitié refusé sans le dire — né de P265.03 et P265.05 | à faire |
 | 280 | Guides publics (`takussan-web/content/guides/fr` et `en`) : phrases qui décrivent ce que fait Takussan (sens de « Agence vérifiée », mise en ligne avant la première vérification, espace du bailleur, réservation à la nuit, renvoi vers l'indice des prix) face au code qui les tient, et écart entre les deux langues : promesse que le produit ne tient pas ou plus, sous une page signée et citée — né de P266.04 | à faire |
@@ -372,6 +372,7 @@ voie d'écriture (angle 13, puis 47).
 | 293 | Contrôles à deux personnes (`SegregationOfDuties`, `PayoutService`, `PayoutMethodService`, `PlatformPayoutService`, factures de prestataire) quand le premier des deux est suspendu, retiré, effacé, change de rôle, ou agit par une délégation, hors du seuil de P275.05 : second geste accepté sur une demande que plus personne ne porte, geste que plus aucun second ne peut faire, même personne sous deux comptes ou deux profils — né de P275.05 | à faire |
 | 294 | Ce qui continue pendant une fenêtre de maintenance alors que les écritures sont refusées (tâches de `takussan-api/routes/console.php`, files de jobs, relances et pénalités, échéance des codes et des liens, écrans de `takussan-web` qui reçoivent un 503 `maintenance.in_progress` en pleine saisie), hors des webhooks de P276.05 et du second facteur de P276.01 : pénalité ou expiration courue pendant que la personne ne pouvait pas agir, courriel qui invite à un geste refusé, saisie perdue — né de P276.05 | à faire |
 | 295 | Agence suspendue vue par ceux qu'elle sert : locataires, bailleurs et candidats d'une agence `suspended` (relances, pénalités, expirations et rappels automatiques sous `takussan-api/app/Jobs` et `takussan-api/app/Console/Commands`, invitations, liens d'action et de paiement, demandes sans réponse), hors des gestes personnels du personnel de P276.02 : message qui renvoie vers une agence qui ne peut plus répondre, délai qui court contre un tiers, tâche automatique qui écrit encore — né de P276.02 | à faire |
+| 296 | Connexion et rattachement par Google, Facebook et Apple de bout en bout (`OAuthController`, `AbstractOAuthController`, `OAuthProvisioningService`, `OAuthSessionOpener`, page `takussan-web/src/app/(auth)/auth/oauth/[provider]/callback`), hors du `state` et du retour d'Apple de l'angle 277 et de la casse de l'e-mail déjà corrigée : compte existant rattaché sur la foi d'un e-mail non vérifié d'un côté ou de l'autre, fournisseur qui ne rend pas d'e-mail, conditions acceptées sans être montrées, compte bloqué ou en suppression, voie sociale qu'on ne peut plus détacher — né de P277.03 et P277.05 | à faire |
 
 
 ---
@@ -6398,3 +6399,89 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture et `grep`.
 - Piste : réécrire le motif pour dire ce que le code fait, ou retirer le registre si la garde n'a plus d'objet depuis l'ADR-0144.
 - Mesure (2026-12-23, 78074031f, mesureur) : relu `PlatformAnyRouteExempt` (motif et docblock), `Gate::before` et `User::agitEnConsole()` ; `tinker` en lecture croisant les 213 actions `NON_GARDE` avec les routes → 219 routes mutantes hors `api/admin`, où `Gate::before` ne vaut plus, et 3 dessous (`TagController@store`, `@update`, `@destroy`), où `RequireTwoFactor` juge déjà tout profil plateforme (lu) : le motif n'est donc exact pour aucune. `VuePlateformeDansLaConsoleSeuleTest` (7 verts : le super-admin sans profil reçoit 403 en modifiant un bien hors console) et `ProtectedActionsCoverageTest` (10 verts : seul un motif non vide est exigé, pas son texte), charge 8 sur 8 cœurs. L'ADR-0033 § 8 et le docblock de cette garde portent la même phrase périmée. Le constat tient ; l'autorisation propre à chaque route n'a pas été relue. Classement : A6, un texte contredit le code et l'ADR-0144 ; correctif : réécrire le motif et les docblocks (hors console, `Gate::before` n'ouvre plus rien au super-admin, et l'entrée ne prouve pas que la route est bien autorisée), avec une note datée à l'ADR-0033 § 8, sans changer ni les listes ni la garde. Retirer le registre, l'autre option de la piste, est exclu : ce serait défaire la décision (b) du porteur (V6).
+
+## Angle 277 — Requêtes venues d'un autre site vers les route handlers de Next
+
+*Exploré le 2026-12-23 sur `pre-dev` e3ada9c5f, par l'explorateur, sans sous-agent. Relu par l'explorateur lui-même : les gestionnaires `auth/*`, `impersonation/*`, `super-admin*`, `admin-users`, `agencies`, `announcements`, `export`, `me/exports`, `data-exports`, `activity-logs`, `kyc/documents`, `me/active-profile` et `revalidation/fiche`, `relais-api.ts`, `impersonation.ts`, `session.ts`, `proxy.ts`, la mise en page racine, les contrôleurs OAuth et les ADR-0010 et ADR-0055 § 6. Les autres relais `me/*` ont été survolés. Mesures (sondes retirées, charge 7 à 21 sur 8 cœurs) : navigations `GET` dans Chrome 159, `next dev` sur `localhost` et page de départ sur `127.0.0.1` (deux sites distincts), devant une fausse API locale qui note le jeton reçu ; gestionnaires `POST` appelés par un test Vitest ; un test PHP pour OAuth. Limites : la garde des agents refuse les écritures HTTP, donc **aucun formulaire `POST` d'un autre site n'a été joué au navigateur** ; ni build de production, ni préproduction, ni vrai fournisseur. Ce qui tient : une écriture relayée demande `auth_token`, posé en `SameSite=Lax`, qu'un `POST` d'un autre site ne porte pas ; `revalidation/fiche` est signé ; `session-expired`, ouvert depuis un autre site sur une session valide, mène à `/app` et n'efface plus rien (mesuré au navigateur : le point laissé ouvert par P264.06 est levé).*
+
+### Un lien suivi depuis un autre site pendant une impersonation affiche l'espace de l'opérateur, avec son jeton dans la page, sous la bannière au nom de la cible
+- Réf : P277.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/lib/impersonation-serveur.ts:13-22`, `takussan-web/src/lib/session.ts:14-17,45-49`, `takussan-web/src/app/layout.tsx:119-145`, `takussan-web/src/lib/impersonation.ts:79-87`
+- Constat :
+  - ADR-0055 § 6 : pendant la session, l'espace applicatif se lit « en tant que la cible », et « `AuthContext` ne reçoit **aucun** jeton » (lu).
+  - Le cookie de la session est en `SameSite=Strict`, celui de l'opérateur en `Lax` (lu). Sur une navigation partie d'un autre site, le navigateur n'envoie que le second. Le serveur conclut « pas d'impersonation » et prend le jeton de l'opérateur (lu, `getToken`, `RootLayout`).
+  - Le témoin, lui, reste lisible par la page : la bannière et les appels du navigateur suivent la cible (lu).
+  - Mesuré, session ouverte, lien vers `/app` suivi depuis un autre site : la page affiche « Read-only — you are viewing Takussan as Cible » et, dessous, « Hello Operateur ». Le jeton de l'opérateur est dans le HTML. L'API reçoit `auth/me`, `dashboard/me` et `me/profiles` avec le jeton de l'opérateur, puis `conversations`, `favorites` et `property-visits` avec celui de la cible.
+  - Mesuré, même session, `/app` ouvert sans passer par un autre site : « Hello Cible », et le jeton de l'opérateur n'est pas dans la page.
+  - Mesuré, un lien vers `/api/export/customers` suivi depuis un autre site part à l'API avec le jeton de l'opérateur. Avec celui de la cible, l'export serait refusé (lu, `REFUSED_READS`).
+  - Cas courant probable : un lien de courriel ouvert dans une messagerie web pendant les 15 minutes de la session. Portée bornée : hors de la console, l'opérateur n'a que ses propres profils (ADR-0144, lu).
+  - TCK-3176 (P254.04) a réglé le choix du jeton côté navigateur ; ce cas-ci est au rendu serveur.
+  - Établi comment : lecture, puis Chrome devant une fausse API.
+- Piste : que le serveur sache qu'une session est ouverte même quand le jeton `Strict` manque : par exemple un témoin en `Lax`, sans secret, et un rechargement depuis la même origine quand il est là sans le jeton ; ou le jeton d'impersonation en `Lax`, ce qui amende l'ADR-0055 § 6. Tests : témoin sans jeton d'impersonation → ni jeton ni compte de l'opérateur dans la page, et aucun relais de l'espace applicatif ne part avec `auth_token`.
+
+### `set-token` pose la session que lui donne n'importe quel site : une personne peut se retrouver connectée au compte d'un autre
+- Réf : P277.02
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/app/api/auth/set-token/route.ts:20-44`
+- Constat :
+  - Le gestionnaire lit `request.json()` et pose `auth_token` avec la valeur reçue. Il ne regarde ni `Origin`, ni `Sec-Fetch-Site`, ni `Content-Type`, et ne demande pas à l'API si le jeton existe (lu).
+  - Mesuré, gestionnaire appelé avec `Origin: https://pirate.example`, `Sec-Fetch-Site: cross-site` et un corps `text/plain` `{"token":"ATTAQUANT","x":"="}` → 200, `auth_token=ATTAQUANT` posé pour 7 jours, `active_profile_id` effacé, aucun appel à l'API.
+  - Ce corps est celui que produit un formulaire HTML `enctype="text/plain"`, qui part sans préflight. `SameSite=Lax` ne protège pas ici : le gestionnaire n'a besoin d'aucun cookie.
+  - Suite déduite, à vérifier au navigateur : le formulaire étant une navigation de premier niveau, le cookie serait gardé. La personne, déjà connectée ou non, continuerait dans le compte d'un autre, et y déposerait ses pièces, ses messages ou son numéro.
+  - Établi comment : lecture, puis test temporaire du gestionnaire.
+- Piste : refuser en 403 toute écriture dont `Sec-Fetch-Site` ou `Origin` désigne un autre site, par une fonction commune aux gestionnaires d'écriture (`revalidation/fiche`, appelé par l'API et signé, reste à part), et exiger `application/json`. Garde : un test parcourt les gestionnaires qui exportent `POST`, `PUT`, `PATCH` ou `DELETE` et exige le refus.
+
+### Le `state` de la connexion Google, Facebook ou Apple n'est lié à aucun navigateur : le retour d'un autre ouvre son compte chez vous
+- Réf : P277.03
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Controllers/Api/Auth/OAuthController.php:41-68`, `takussan-api/app/Http/Controllers/Api/Auth/AbstractOAuthController.php:65-105`, `takussan-web/src/app/(auth)/auth/oauth/[provider]/callback/page.tsx:48-60,78-102`, `takussan-web/src/components/auth/AutresVoies.tsx:66-77`
+- Constat :
+  - Le `state` est rangé dans le cache partagé avec le seul nom du fournisseur ; au retour, il suffit qu'il existe (lu). Il prouve que Takussan a lancé une connexion, pas que ce navigateur l'a lancée.
+  - Mesuré : `redirect` demandé depuis une adresse et un navigateur, `callback` appelé avec ce `state` depuis une autre adresse et un autre navigateur → 200, jeton du premier compte rendu. Le départ ne pose aucun cookie.
+  - Le front ne compare rien non plus : la page de retour envoie `code` et `state` de l'adresse, puis ouvre la session (lu).
+  - Donc un lien `/auth/oauth/google/callback?code=…&state=…` préparé par quelqu'un pour son propre compte connecterait à ce compte la personne qui l'ouvre dans les 10 minutes. Ce parcours n'a pas été joué au navigateur : à vérifier.
+  - Portée bornée : avec une session déjà ouverte, le proxy renvoie `/auth/*` vers `/app` avant la page (lu).
+  - Établi comment : lecture, puis test temporaire (Socialite simulé).
+- Piste : lier le `state` au navigateur qui part : une valeur gardée au départ par l'onglet ou par un cookie du front, et comparée avant l'appel de l'API. Tests : retour sans départ dans ce navigateur → `oauth_invalid`, aucune session ouverte. Le retour d'Apple (P277.05) contraint le choix : c'est un `POST`, sur lequel un cookie `Lax` ne part pas.
+
+### Un `POST` d'un autre site vers la déconnexion efface les cookies sans révoquer le jeton
+- Réf : P277.04
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/app/api/auth/logout/route.ts:11-52`, `takussan-web/src/app/api/auth/set-token/route.ts:30-33`, `takussan-web/src/app/api/impersonation/stop/route.ts:12-18`
+- Constat :
+  - TCK-3186 (P264.06) a fermé la déconnexion par une adresse sur `session-expired`. Le même effet reste offert en `POST` par trois gestionnaires qui effacent les cookies même quand la requête n'en porte aucun (lu).
+  - Mesuré, gestionnaires appelés sans cookie, comme le serait un `POST` d'un autre site : `auth/logout` → 200, quatre cookies effacés, aucun appel à l'API ; `auth/set-token` sans `token` → 200, `auth_token` effacé ; `impersonation/stop` → 401, les deux cookies d'impersonation effacés, aucun appel à l'API.
+  - Le jeton n'est donc pas révoqué, et la session d'impersonation reste ouverte à l'API jusqu'à son échéance, alors que l'écran se croit déconnecté (lu).
+  - Que le navigateur applique ces effacements à la réponse d'un formulaire d'un autre site est déduit : à vérifier.
+  - Établi comment : lecture, puis test temporaire des gestionnaires.
+- Piste : le contrôle d'origine de P277.02, appliqué à ces trois gestionnaires. Test : requête d'un autre site → 403, sans `Set-Cookie`.
+
+### Le retour de la connexion Apple arrive en `POST` sur une page qui ne lit que l'adresse
+- Réf : P277.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/app/(auth)/auth/oauth/[provider]/callback/page.tsx:27-29,80-85`, `takussan-api/routes/api/auth.php:166-167`, `deploy/takussan/env.api.production.example:300`
+- Constat :
+  - Le pilote Apple demande `response_mode=form_post` (lu, `vendor/socialiteproviders/apple/Provider.php:80`) : Apple renvoie `code` et `state` dans le corps d'un `POST` venu de son site.
+  - Le gabarit de production fait revenir Apple sur la page du front, `/auth/oauth/apple/callback` (lu). Cette page lit `code` et `state` dans l'adresse seulement ; sans eux, elle renvoie vers `/auth/login?error=oauth_invalid` (lu). Aucun gestionnaire de route n'y reçoit de `POST` (lu).
+  - L'API accepte le `POST` d'Apple, mais répond en JSON, jeton compris (lu) : y faire pointer l'adresse de retour afficherait ce JSON au lieu d'ouvrir la session (déduit, à vérifier).
+  - Sans effet aujourd'hui : les clés `APPLE_*` sont vides en préproduction (lu, relevé du 2026-11-19), et le bouton ne paraît que si le fournisseur est configuré (lu). `docs/deploiement/actions/2026-11-19-clients-oauth-de-production.md` propose de poser ces clés : la connexion échouerait alors à chaque fois (déduit, à vérifier).
+  - Établi comment : lecture seule.
+- Piste : un gestionnaire `POST` du front qui reçoit le formulaire d'Apple et poursuit le parcours, ou retirer Apple tant que ce n'est pas fait, et l'écrire dans l'action de déploiement. Test : `POST` avec `code` et `state` → la session s'ouvre.
+
+### Petites améliorations : export lancé par un lien, témoin d'impersonation effacé par une adresse, corps illisible
+- Réf : P277.06
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-web/src/app/api/export/[entity]/route.ts:44-86`, `takussan-api/app/Http/Controllers/Api/ExportController.php:39-79`, `takussan-web/src/app/api/impersonation/proxy/[...path]/route.ts:20-25`, `takussan-web/src/app/api/auth/set-token/route.ts:21`
+- Constat :
+  - **Export lancé par un lien d'un autre site** : mesuré au navigateur, session ouverte, la page d'un autre site mène à `/api/export/customers` → l'API est appelée avec le jeton de la personne et le fichier est téléchargé sur son poste. Chaque appel journalise un `data_exported` à son nom et garde un fichier (lu). L'autre site ne reçoit rien ; le journal, lui, porte un export que la personne n'a pas demandé.
+  - **Témoin effacé par une adresse** : mesuré au navigateur, session d'impersonation ouverte, un lien d'un autre site vers `/api/impersonation/proxy/me` → 401 et les deux cookies d'impersonation effacés, sans appel à l'API. La session y reste ouverte jusqu'à son échéance (lu).
+  - **Corps illisible** : mesuré, `set-token` appelé avec `a=b` ou `null` lève une exception au lieu de rendre 400 `invalid_json_body`, comme le font les autres gestionnaires.
+  - Établi comment : navigateur pour les deux premiers, test temporaire pour le troisième.
+- Piste : refuser l'export et le relais d'impersonation quand `Sec-Fetch-Site` vaut `cross-site`, sans effacer de cookie (le lien du courriel vers `activity-logs/export/download` doit rester ouvert) ; rendre 400 sur un corps illisible. Tests : un par cas.
