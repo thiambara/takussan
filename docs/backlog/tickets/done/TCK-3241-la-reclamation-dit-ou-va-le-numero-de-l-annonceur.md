@@ -1,7 +1,7 @@
 ---
 id: TCK-3241
 title: "La page de réclamation dit que les visiteurs obtiennent le numéro par le bouton de contact"
-status: todo
+status: done
 phase: P1
 family: bug
 estimate: S
@@ -43,11 +43,11 @@ Mêmes emplacements, même longueur : deux phrases de texte, rien d'autre ne bou
 
 ## Delta à produire
 
-- [ ] `radarClaim.phoneHint` et `lienPublic.reclamation.avantageNumero` dans les trois langues.
+- [x] `radarClaim.phoneHint` et `lienPublic.reclamation.avantageNumero` dans les trois langues.
 
 ## Critères d'acceptation
 
-- [ ] AC1 — Les deux libellés, dans chaque langue, nomment le bouton de contact et ne nient pas l'affichage du numéro.
+- [x] AC1 — Les deux libellés, dans chaque langue, nomment le bouton de contact et ne nient pas l'affichage du numéro.
 
 ## Hors périmètre
 
@@ -55,4 +55,5 @@ Mêmes emplacements, même longueur : deux phrases de texte, rien d'autre ne bou
 
 ## Notes d'implémentation
 
-_(à remplir par implementing-specs)_
+- Le test juge les textes, pas la publication : si le numéro cesse un jour d'être servi, les deux phrases sont à revoir avec elle.
+- `wo` porte le français, à traduire.

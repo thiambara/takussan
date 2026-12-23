@@ -4623,7 +4623,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### La page de réclamation affirme que le numéro de l'annonceur n'apparaît pas sur l'annonce, alors qu'il est servi à tout visiteur
 - Réf : P265.01
-- Statut : validé — les deux phrases (`phoneHint` et `avantageNumero`) disent ce que fait le code : le numéro ne s'écrit pas dans le texte de l'annonce, les visiteurs l'obtiennent par le bouton de contact ; en `fr` et `en`, et le texte français en `wo` ; la publication ne change pas ; test : aucun des deux libellés ne nie l'affichage du numéro
+- Statut : fait · TCK-3241
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/messages/fr.json:26048,26313` (et `en.json`, `wo.json`), `takussan-web/src/components/radar-claim/ClaimListingCard.tsx:174`, `takussan-web/src/components/radar-claim/RadarClaimReception.tsx:792`, `takussan-api/app/Services/Radar/RadarPublisher.php` (`createProperty()`), `takussan-api/routes/api/public.php:144`
 - Constat :
@@ -4636,6 +4636,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : dire ce que fait le code : le numéro ne s'écrit pas dans le texte, parce que les visiteurs l'obtiennent par le bouton de contact de l'annonce. Corriger les deux phrases en `fr` et `en` ; `wo` porte le texte français. Test : le libellé ne nie plus l'affichage du numéro tant que la publication pose un contact sur place.
 - Mesure (2026-12-23, 550d100e1, mesureur) : relu `phoneHint` et `avantageNumero` en `fr`, `en` et `wo`, leurs deux affichages (`ClaimListingCard.tsx:174`, `RadarClaimReception.tsx:792`, ce dernier masqué lors d'une reprise de mandat) et `accord.v3.fr.md` point 4 (« les visiteurs vous contactent directement à ce numéro ») ; test temporaire (retiré, base de test, charge 5 à 7 sur 8 cœurs) : `GET /api/public/properties/{slug}/contact` sans session → 200 et `+221771234567`, WhatsApp, sous mandat (`on_site`) comme après la reprise (`primary`) → le constat tient. Classement : V7, le texte de remplacement est neuf et porte sur l'exposition d'un numéro personnel (V3) ; aucune spec ne l'écrit, et masquer le numéro serait l'autre option.
 - Mesure (2026-12-23, 896ebae43, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), décision 51 de la liste ; statut précédent : « retenu · à valider — V7 : deux phrases à réécrire pour l'annonceur, sur l'exposition de son numéro (V3) ».
+- Mesure (2026-12-23, c02c1a316, implementeur) : avant correctif, les deux libellés nient l'affichage du numéro en `fr`, `en` et `wo` (6 tests rouges) → « Votre numéro ne s'écrit pas dans le texte de l'annonce : les visiteurs l'obtiennent par le bouton de contact. », et l'équivalent en `en` ; `wo` porte le texte français ; la publication ne change pas. `numero-sur-l-annonce.tck-3241.test.ts` : 6 verts ; les 2 fichiers de `radar-claim` : 50 verts. Aucun écran joué au navigateur.
 
 ### Après un STOP, l'espace des mandats peut remettre en ligne le bien de l'annonceur, avec son numéro
 - Réf : P265.02
