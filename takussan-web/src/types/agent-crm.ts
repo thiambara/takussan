@@ -33,7 +33,9 @@ export type PortfolioCategory =
   | 'collaborations'
   | 'customers'
   // TCK-2170 (P204.04) — les demandes de contact non traitées dont il est le destinataire.
-  | 'contact_leads';
+  | 'contact_leads'
+  // TCK-3301 (P275.08) — les bailleurs dont il est le référent du mandat.
+  | 'owner_referents';
 
 export interface MemberPortfolio {
   user_id: number;

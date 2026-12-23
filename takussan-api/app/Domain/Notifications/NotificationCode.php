@@ -682,7 +682,9 @@ enum NotificationCode: string
                 'responsible_properties' => self::PARAM_COUNT, 'held_properties' => self::PARAM_COUNT,
                 'collaborations' => self::PARAM_COUNT, 'customers' => self::PARAM_COUNT,
                 // TCK-2170 (P204.04)
-                'contact_leads' => self::PARAM_COUNT, 'url' => self::PARAM_URL,
+                'contact_leads' => self::PARAM_COUNT,
+                // TCK-3301 (P275.08)
+                'owner_referents' => self::PARAM_COUNT, 'url' => self::PARAM_URL,
             ],
             self::PlatformOperatorRevoked => ['operator' => self::PARAM_TEXT, 'reason' => self::PARAM_TEXT],
             // TCK-3081 — `from` et `to` sont des codes de niveau (`support`, `super_admin`), rendus comme un rôle.

@@ -7,9 +7,11 @@ use App\Models\Customer;
 use App\Models\Enums\CollaboratorRole;
 use App\Models\Enums\ContactLeadChannel;
 use App\Models\Enums\MaintenanceStatus;
+use App\Models\Enums\OwnerProfileStatus;
 use App\Models\Enums\RelationshipStatus;
 use App\Models\Enums\VisitStatus;
 use App\Models\MaintenanceRequest;
+use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
 use App\Models\PropertyCollaborator;
 use App\Models\PropertyContactLead;
@@ -40,13 +42,16 @@ use Illuminate\Database\Eloquent\Builder;
  * `contact_leads` (TCK-2170, P204.04, décision du porteur) : les demandes de contact par formulaire
  * NON TRAITÉES dont le membre est le destinataire, dans l'agence de la demande.
  *
+ * `owner_referents` (TCK-3301, P275.08) : les bailleurs de l'agence dont le membre est le référent du
+ * mandat, sauf ceux qui en sont partis (`inactive`, ADR-0108).
+ *
  * L'ORDRE de {@see self::TRANSFERABLE} est celui de la passation : les biens avant les
  * collaborations, pour que la marque passe au repreneur avant que la ligne du partant ne bouge.
  */
 class AgentPortfolio
 {
     /** Les catégories que la passation transmet, dans l'ordre où elle les traite. */
-    public const TRANSFERABLE = ['tasks', 'visits', 'maintenance', 'responsible_properties', 'held_properties', 'collaborations', 'customers', 'contact_leads'];
+    public const TRANSFERABLE = ['tasks', 'visits', 'maintenance', 'responsible_properties', 'held_properties', 'collaborations', 'customers', 'contact_leads', 'owner_referents'];
 
     /** Comptées, non transmises : aucune depuis TCK-603. */
     public const PENDING = [];
@@ -113,6 +118,10 @@ class AgentPortfolio
                 ->where('recipient_user_id', $member->id)
                 ->where('channel', ContactLeadChannel::Form)
                 ->whereNull('handled_at')
+                ->where('agency_id', $agencyId),
+            'owner_referents' => OwnerProfile::query()
+                ->where('referent_agent_id', $member->id)
+                ->where('status', '!=', OwnerProfileStatus::Inactive)
                 ->where('agency_id', $agencyId),
             'held_properties' => Property::query()
                 ->where('user_id', $member->id)
