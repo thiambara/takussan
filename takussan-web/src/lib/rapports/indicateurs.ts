@@ -1,3 +1,4 @@
+import { montantsLus, type MontantEnDevise } from '@/lib/format/par-devise';
 import type { DashboardAgencySummary } from '@/lib/queries/dashboard-agency';
 import type { KpiConfig } from '@/lib/queries/kpis';
 
@@ -64,11 +65,14 @@ export function inverse(ecriture: Ecriture, avant: readonly ChiffreRegle[]): Ecr
   };
 }
 
+/** TCK-3246 (P268.09) — un montant se rend par devise quand l'API dit la sienne. */
+export type Apercus = Readonly<Record<string, number | null | readonly MontantEnDevise[]>>;
+
 /**
  * L'aperçu de la valeur de chaque métrique du catalogue, lu du résumé de l'agence que la vue d'ensemble a
  * déjà chargé — la même table que l'API (`KpiResolver::flatten`). `null` : pas de dénominateur.
  */
-export function apercusDuResume(s: DashboardAgencySummary): Record<string, number | null> {
+export function apercusDuResume(s: DashboardAgencySummary): Apercus {
   return {
     properties_total: s.properties.total,
     properties_rented: s.properties.rented,
@@ -78,10 +82,10 @@ export function apercusDuResume(s: DashboardAgencySummary): Record<string, numbe
     members_count: s.members_count,
     bookings_pending: s.bookings.pending,
     maintenance_open: s.maintenance.open,
-    revenue_month: s.finance.revenue_month,
-    commission_month: s.finance.commission_month,
+    revenue_month: montantsLus(s.finance, 'revenue_month') ?? s.finance.revenue_month,
+    commission_month: montantsLus(s.finance, 'commission_month') ?? s.finance.commission_month,
     overdue_count: s.finance.overdue_count,
-    overdue_amount: s.finance.overdue_amount,
+    overdue_amount: montantsLus(s.finance, 'overdue_amount') ?? s.finance.overdue_amount,
     unpaid_rate_percent: s.finance.unpaid_rate_percent,
     occupancy_rate_percent: s.occupancy.rate_percent,
   };

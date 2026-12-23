@@ -18,6 +18,7 @@ import {
   fetchAdminAgencyRecentHistory,
 } from '@/lib/queries/super-admin';
 import { useMatchesMaxWidth } from '@/hooks/useMatchesMedia';
+import { direLeChiffre, montantsLus } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { gesteDeLaRoute, type Autorisation } from '@/lib/navigation/inventaire-console';
 import { DUREE_URL_SIGNEE_KYC_MS, rafraichirAvantExpiration } from '@/lib/url-signee';
@@ -96,7 +97,7 @@ export function OngletApercu({
     { libelle: t('biensActifs'), valeur: health?.active_properties },
     { libelle: t('enModeration'), valeur: health?.properties_in_moderation },
     { libelle: t('transactions30j'), valeur: health?.transactions_30d },
-    { libelle: t('revenu30j'), valeur: health ? fmt.montant(health.revenue_30d) : undefined },
+    { libelle: t('revenu30j'), valeur: health ? direLeChiffre(health.revenue_30d, montantsLus(health, 'revenue_30d'), fmt.montant) : undefined },
     { libelle: t('dernierPaiement'), valeur: fmt.date(health?.last_platform_payment_at) },
     { libelle: t('plaintesOuvertes'), valeur: health?.open_complaints },
   ];
@@ -391,6 +392,9 @@ export function OngletArgent({ agencyId }: { readonly agencyId: number }) {
   const peut = useAutorisation();
   const argent = useQuery({ queryKey: ['super-admin', 'agency', agencyId, 'money'], queryFn: () => fetchAdminAgencyMoney(agencyId) });
   const m = argent.data?.data;
+  // TCK-3246 (P268.09) — dans la devise de l'agence, chaque autre devise à la suite.
+  const montant = <K extends string>(bloc: Readonly<Record<K, string | number>>, cle: K) =>
+    direLeChiffre(Number(bloc[cle]), montantsLus({ ...bloc, currency: m?.currency }, cle), fmt.montant);
   const liens = [
     { href: '/super-admin/payments', libelle: t('liens.paiements') },
     { href: '/super-admin/payouts', libelle: t('liens.reversements') },
@@ -402,8 +406,8 @@ export function OngletArgent({ agencyId }: { readonly agencyId: number }) {
       {m ? (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
-            <Chiffre libelle={t('paiements30j', { count: m.payments_30d.count })} valeur={fmt.montant(Number(m.payments_30d.amount))} chargement={false} />
-            <Chiffre libelle={t('reversementsEnAttente')} valeur={fmt.montant(Number(m.payouts.pending_amount))} chargement={false} />
+            <Chiffre libelle={t('paiements30j', { count: m.payments_30d.count })} valeur={montant(m.payments_30d, 'amount')} chargement={false} />
+            <Chiffre libelle={t('reversementsEnAttente')} valeur={montant(m.payouts, 'pending_amount')} chargement={false} />
             <Chiffre libelle={t('dernierReversement')} valeur={fmt.date(m.payouts.last_paid_at)} chargement={false} />
             <Chiffre libelle={t('credits')} valeur={fmt.nombre(m.credits_balance)} chargement={false} />
           </div>

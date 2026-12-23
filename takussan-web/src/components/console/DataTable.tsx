@@ -13,6 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { direLesMontants, type MontantEnDevise } from '@/lib/format/par-devise';
 import { useFormatteurs, VALEUR_ABSENTE } from '@/lib/format/useFormatteurs';
 import { cn } from '@/lib/utils';
 
@@ -82,6 +83,8 @@ interface DataTableColumnChiffree<Row> extends DataTableColumnCommune {
   readonly valeur: (row: Row) => number | string | null | undefined;
   /** `montant` seulement — la devise de la ligne ; XOF par défaut. */
   readonly devise?: (row: Row) => string | null | undefined;
+  /** `montant` seulement, TCK-3246 — les montants par devise, dits à la suite ; `undefined` : `valeur` seule. */
+  readonly montants?: (row: Row) => readonly MontantEnDevise[] | undefined;
   readonly cell?: undefined;
 }
 
@@ -103,20 +106,23 @@ function CelluleChiffree({
   kind,
   valeur,
   devise,
+  montants,
 }: {
   readonly kind: 'montant' | 'nombre';
   readonly valeur: number | string | null | undefined;
   readonly devise: string | null | undefined;
+  readonly montants: readonly MontantEnDevise[] | undefined;
 }) {
   const fmt = useFormatteurs();
   const n = valeurNumerique(valeur);
   if (n === null) return <>{VALEUR_ABSENTE}</>;
+  if (montants) return <>{direLesMontants(montants, fmt.montantCourt)}</>;
   return <>{kind === 'montant' ? fmt.montantCourt(n, devise ?? undefined) : fmt.nombre(n)}</>;
 }
 
 function contenuDeCellule<Row>(column: DataTableColumn<Row>, row: Row): ReactNode {
   if (column.kind === undefined) return column.cell(row);
-  return <CelluleChiffree kind={column.kind} valeur={column.valeur(row)} devise={column.devise?.(row)} />;
+  return <CelluleChiffree kind={column.kind} valeur={column.valeur(row)} devise={column.devise?.(row)} montants={column.montants?.(row)} />;
 }
 
 /** Les classes d'une colonne chiffrée, sur l'en-tête comme sur les cellules. */

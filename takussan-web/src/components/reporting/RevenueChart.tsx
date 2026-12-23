@@ -11,6 +11,7 @@ import { fetchAdminReportRevenue } from '@/lib/queries/super-admin';
 import { cn } from '@/lib/utils';
 import type { ReportPeriod, RevenueRow } from '@/types/super-admin';
 
+import { avecLesAutresDevises } from './autres-devises';
 import { useDeclarerExport } from './ExportDuRapport';
 import { useLibelleDeMois } from './mois';
 import { ReportError } from './ReportError';
@@ -43,7 +44,7 @@ export function RevenueChart() {
   });
 
   const rows = query.data?.data.rows ?? [];
-  const xof = (montant: string | number | null) => fmt.montantCourt(Number(montant ?? 0), 'XOF');
+  const montantCourt = (montant: string | number | null) => fmt.montantCourt(Number(montant ?? 0));
   const dernier = rows.at(-1);
 
   return (
@@ -66,7 +67,7 @@ export function RevenueChart() {
                   <p className="text-[0.9375rem] font-semibold">{t('revenue.title', { count: rows.length })}</p>
                   <p className="mt-0.5 text-ui text-muted-foreground">
                     {t.rich('revenue.intro', {
-                      montant: xof(dernier?.subscriptions ?? 0),
+                      montant: montantCourt(dernier?.subscriptions ?? 0),
                       terme: (morceau) => (
                         <Tooltip>
                           <TooltipTrigger
@@ -128,8 +129,8 @@ function BarresEmpilees({ rows }: { readonly rows: readonly RevenueRow[] }) {
   const t = useTranslations('reporting');
   const fmt = useFormatteurs();
   const libelleDeMois = useLibelleDeMois();
-  const xof = (montant: string | number) => fmt.montantCourt(Number(montant), 'XOF');
-  const abrege = (v: number) => (v === 0 ? '0' : fmt.montantAbrege(v, 'XOF'));
+  const montantCourt = (montant: string | number) => fmt.montantCourt(Number(montant));
+  const abrege = (v: number) => (v === 0 ? '0' : fmt.montantAbrege(v));
 
   if (rows.length === 0) return null;
   const max = Math.max(...rows.map((r) => Number(r.revenue)));
@@ -185,9 +186,9 @@ function BarresEmpilees({ rows }: { readonly rows: readonly RevenueRow[] }) {
                 className="h-full flex-1"
                 aria-label={t('revenue.pointAria', {
                   mois: libelleDeMois(r.bucket),
-                  revenu: xof(r.revenue),
-                  commissions: xof(r.commissions),
-                  abonnements: xof(r.subscriptions),
+                  revenu: avecLesAutresDevises(r.revenue, r.other_currencies, 'commissions', fmt.montantCourt),
+                  commissions: avecLesAutresDevises(r.commissions, r.other_currencies, 'commissions', fmt.montantCourt),
+                  abonnements: montantCourt(r.subscriptions),
                 })}
               />
             ))}
@@ -214,7 +215,7 @@ function TableDuRevenu({ rows }: { readonly rows: readonly RevenueRow[] }) {
   const t = useTranslations('reporting');
   const fmt = useFormatteurs();
   const libelleDeMois = useLibelleDeMois();
-  const xof = (montant: string | number) => fmt.montantCourt(Number(montant), 'XOF');
+  const montantCourt = (montant: string | number) => fmt.montantCourt(Number(montant));
 
   if (rows.length === 0) return null;
   // Le plus récent d'abord ; la variation se lit sur le mois d'avant dans la série rendue par l'API.
@@ -245,14 +246,14 @@ function TableDuRevenu({ rows }: { readonly rows: readonly RevenueRow[] }) {
                   <td className={cn('whitespace-nowrap text-foreground', row.partial && 'font-semibold')}>
                     {row.partial ? t('chart.bucketPartial', { bucket: mois, days: row.days }) : mois}
                   </td>
-                  <td className="text-right tabular-nums">{xof(row.commissions)}</td>
+                  <td className="text-right tabular-nums">{avecLesAutresDevises(row.commissions, row.other_currencies, 'commissions', fmt.montantCourt)}</td>
                   <td className={cn('text-right tabular-nums', Number(row.subscriptions) === 0 && 'text-muted-foreground')}>
-                    {xof(row.subscriptions)}
+                    {montantCourt(row.subscriptions)}
                   </td>
                   <td className="text-right text-muted-foreground tabular-nums">
-                    {row.credits_sold === null ? t('revenue.creditsNone') : xof(row.credits_sold)}
+                    {row.credits_sold === null ? t('revenue.creditsNone') : montantCourt(row.credits_sold)}
                   </td>
-                  <td className="text-right font-semibold tabular-nums">{xof(row.revenue)}</td>
+                  <td className="text-right font-semibold tabular-nums">{avecLesAutresDevises(row.revenue, row.other_currencies, 'commissions', fmt.montantCourt)}</td>
                   <td className={cn('text-right tabular-nums', variation !== null && variation > 0 ? 'text-success' : 'text-muted-foreground')}>
                     {variation === null ? '—' : `${variation > 0 ? '+' : variation < 0 ? '−' : ''}${fmt.nombre(Math.abs(variation))} %`}
                   </td>

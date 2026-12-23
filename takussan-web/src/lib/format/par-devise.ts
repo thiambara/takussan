@@ -75,3 +75,26 @@ export function direLesRetenues(montants: readonly MontantEnDevise[], dire: (mon
 export function unMontantPositif(montants: readonly MontantEnDevise[]): boolean {
   return montants.some((m) => m.montant > 0);
 }
+
+/** Un nombre de l'API, ou sa forme de chaîne décimale ; `null` s'il est absent ou illisible. */
+function montantLu(v: unknown): number | null {
+  const n = typeof v === 'string' && v.trim() !== '' ? Number(v) : v;
+  return typeof n === 'number' && Number.isFinite(n) ? n : null;
+}
+
+/**
+ * TCK-3246 (P268.09) — les montants d'une clé lue dans une réponse qui dit sa `currency` ; `undefined` quand
+ * elle ne la dit pas (API d'avant) ou que la clé n'a rien mesuré.
+ */
+export function montantsLus(bloc: object | null | undefined, cle: string): readonly MontantEnDevise[] | undefined {
+  const b = (bloc ?? {}) as Record<string, unknown>;
+  const montant = montantLu(b[cle]);
+  if (typeof b.currency !== 'string' || montant === null) return undefined;
+  const autres = (Array.isArray(b.other_currencies) ? b.other_currencies : []) as readonly Record<string, unknown>[];
+  return sansZero([{ currency: b.currency, montant }, ...autres.map((a) => ({ currency: String(a.currency), montant: montantLu(a[cle]) ?? 0 }))]);
+}
+
+/** Un chiffre qui porte ses `montants` par devise quand l'API les dit, et sinon sa seule `valeur`. */
+export function direLeChiffre(valeur: number, montants: readonly MontantEnDevise[] | undefined, dire: (montant: number, devise?: string | null) => string): string {
+  return direLesMontants(montants ?? [{ currency: null, montant: valeur }], dire);
+}

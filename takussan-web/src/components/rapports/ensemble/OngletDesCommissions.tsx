@@ -9,7 +9,7 @@ import { lireLeTableauDeLAgent } from '@/lib/rapports/tableau-de-l-agent';
 import { DetailParBail } from './DetailParBail';
 import { GraphiquesDuRapport } from './GraphiquesDuRapport';
 import { BasculePortee } from './PiecesDeLAgent';
-import { serieDe } from './series';
+import { devisesDeLaSerie, serieDe } from './series';
 import { direLaCle } from '@/lib/format/par-devise';
 
 /**
@@ -51,7 +51,7 @@ export async function OngletDesCommissions({ scope }: { readonly scope?: string 
         <GraphiquesDuRapport
           moisEnCours={moisEnCoursDeLaReponse(data.period)}
           series={[
-            ...(commissions ? [{ id: 'commissions' as const, mois: ts.months, valeurs: commissions }] : []),
+            ...(commissions ? [{ id: 'commissions' as const, mois: ts.months, valeurs: commissions, ...devisesDeLaSerie(ts, 'commissions') }] : []),
             ...(bauxSignes ? [{ id: 'bauxSignes' as const, mois: ts.months, valeurs: bauxSignes }] : []),
           ]}
         />

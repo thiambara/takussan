@@ -16,6 +16,8 @@ export interface GraphiqueDuMoisProps {
   /** Une valeur par mois ; `null` : rien à mesurer ce mois-là (aucun bien éligible), le tracé s'y coupe. */
   readonly valeurs: readonly (number | null)[];
   readonly unite: UniteDuGraphique;
+  /** TCK-3246 (P268.09) — la devise d'un montant ; celle du formateur par défaut si l'API ne la dit pas. */
+  readonly devise?: string;
   /** Barres pour un flux (encaissé, commissions), courbe pour un taux qui évolue (occupation). */
   readonly forme?: 'barres' | 'courbe';
   /** Le nom de la figure, lu par un lecteur d'écran (le titre du bloc). */
@@ -46,7 +48,7 @@ function dateDuMois(valeur: string): Date | null {
  * survolé ou choisi au clavier (← →) sinon. Le tableau des valeurs est toujours dans le document pour un
  * lecteur d'écran ; la vue en tableau visible est le lien « Voir le tableau » du bloc.
  */
-export function GraphiqueDuMois({ mois, valeurs, unite, forme = 'barres', libelle, className, reperes }: GraphiqueDuMoisProps) {
+export function GraphiqueDuMois({ mois, valeurs, unite, devise, forme = 'barres', libelle, className, reperes }: GraphiqueDuMoisProps) {
   const f = useFormatteurs();
   const n = valeurs.length;
   const dernierMesure = (() => {
@@ -67,7 +69,7 @@ export function GraphiqueDuMois({ mois, valeurs, unite, forme = 'barres', libell
         ? formatNumber(v, f.locale, { notation: 'compact', maximumFractionDigits: 1 })
         : formatNumber(v, f.locale, { maximumFractionDigits: 0 });
   const valeurLue = (v: number | null): string =>
-    v === null ? '—' : unite === 'montant' ? f.montantAbrege(v, 'XOF') : unite === 'pourcent' ? pourcentMesure(f, v) : f.nombre(v);
+    v === null ? '—' : unite === 'montant' ? f.montantAbrege(v, devise) : unite === 'pourcent' ? pourcentMesure(f, v) : f.nombre(v);
   const moisCourt = (m: string) => {
     const d = dateDuMois(m);
     return d ? formatDate(d, f.locale, { dateStyle: undefined, month: 'short' }) : m;

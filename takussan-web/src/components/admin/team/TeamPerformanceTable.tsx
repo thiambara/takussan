@@ -14,7 +14,7 @@ import { useTeamPerformance, type TeamPerformanceRow } from '@/lib/queries/agenc
 import type { Locale } from '@/i18n/config';
 import { direLaCle } from '@/lib/format/par-devise';
 
-type Colonne = Exclude<keyof TeamPerformanceRow, 'user_id'>;
+type Colonne = Exclude<keyof TeamPerformanceRow, 'user_id' | 'currency' | 'other_currencies'>;
 
 const NUMERIQUES: readonly Exclude<Colonne, 'name'>[] = [
   'leases_signed',

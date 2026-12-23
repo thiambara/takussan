@@ -2,6 +2,7 @@ import { PersonnaliserLesChiffres } from '@/components/rapports/indicateurs/Regl
 import { indicateursOuverts } from '@/lib/navigation/rapports';
 import { fetchKpiConfigs, fetchKpiMetricsCatalog } from '@/lib/queries/kpis';
 import { lireLeContexteDesRapports } from '@/lib/rapports/contexte-serveur';
+import type { Apercus } from '@/lib/rapports/indicateurs';
 
 /**
  * TCK-2628 (décision 3) — « Personnaliser les chiffres » de la vue d'ensemble, rendu à qui ouvre les
@@ -12,7 +13,7 @@ import { lireLeContexteDesRapports } from '@/lib/rapports/contexte-serveur';
  * d'ensemble passe (`apercus`, lu du résumé qu'elle a déjà chargé ; absent chez l'hôte, dont la vue est
  * celle du bailleur).
  */
-export async function LienDesIndicateurs({ apercus }: { readonly apercus?: Readonly<Record<string, number | null>> }) {
+export async function LienDesIndicateurs({ apercus }: { readonly apercus?: Apercus }) {
   const contexte = await lireLeContexteDesRapports();
   if (!indicateursOuverts(contexte)) return null;
   // Une lecture en échec retire le geste, jamais la vue d'ensemble : le réglage accompagne la page.

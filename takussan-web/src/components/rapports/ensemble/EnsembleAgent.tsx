@@ -12,7 +12,7 @@ import { lireLeTableauDeLAgent } from '@/lib/rapports/tableau-de-l-agent';
 import { DetailParBail } from './DetailParBail';
 import { GraphiquesDuRapport } from './GraphiquesDuRapport';
 import { BasculePortee, BlocPipeline } from './PiecesDeLAgent';
-import { serieDe } from './series';
+import { devisesDeLaSerie, serieDe } from './series';
 
 /**
  * TCK-2628 (L2) — la vue d'ensemble de l'agent (maquette « Agent, portée « Moi » ») : la portée « Mes chiffres
@@ -83,7 +83,7 @@ export async function EnsembleAgent({
           <GraphiquesDuRapport
             className="xl:grid-cols-1"
             moisEnCours={moisEnCours}
-            series={commissions ? [{ id: 'commissions' as const, mois: ts.months, valeurs: commissions }] : []}
+            series={commissions ? [{ id: 'commissions' as const, mois: ts.months, valeurs: commissions, ...devisesDeLaSerie(ts, 'commissions') }] : []}
           />
         ) : null}
       </div>

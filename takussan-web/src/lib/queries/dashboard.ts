@@ -38,7 +38,9 @@ export type OwnerDashboard = {
     lease_income_month?: number;
     booking_income_month?: number;
     net_paid_out_month?: number;
-    deposits_held?: number;
+    /** P268.06 — la devise des montants ; une autre devise suit dans `other_currencies`. */
+    currency?: string;
+    other_currencies?: AvecAutresDevises<'cashflow_month' | 'expected_monthly' | 'overdue_amount'>['other_currencies'];
   };
   /** `rate_percent` est `null` sans bien éligible longue durée (TCK-1114). */
   /** `eligible_count` / `occupied_count` : la base du taux, que la vue d'ensemble du bailleur affiche (TCK-2626, TCK-2628 AC4). */
@@ -149,7 +151,11 @@ export type TenantDashboard = {
 
 export type TimeseriesPayload = {
   months: string[];
-} & Record<string, number[] | (number | null)[] | string[]>;
+  /** TCK-3246 (P268.09) — la devise des séries d'argent ; les mêmes séries dans chaque autre devise. */
+  currency?: string;
+  other_currencies?: readonly ({ readonly currency: string } & Readonly<Record<string, unknown>>)[];
+  readonly [serie: string]: unknown;
+};
 
 export type DashboardEnvelope<T> = { data: T; timeseries?: TimeseriesPayload };
 

@@ -216,6 +216,20 @@ describe('Rapports — les onglets', () => {
     expect(within(novembre).getByText('pas encore en vente')).toBeInTheDocument();
   });
 
+  /** TCK-3246 (P268.09) — le revenu d'une autre devise se dit à la suite, jamais dans le total de la plateforme. */
+  it('une commission en euros : à part dans le bandeau comme dans la table', async () => {
+    const autres = [{ currency: 'EUR', collected: '1000.00', commissions: '80.00' }];
+    api.sur('GET', '/api/admin/reports/month', { data: cote({ other_currencies: autres }) });
+    api.sur('GET', '/api/admin/reports/revenue', enveloppe([ligneDeRevenu('2026-10'), ligneDeRevenu('2026-11', { commissions: '6501007.00', revenue: '7288094.00', other_currencies: autres })]));
+    monter();
+    const bandeau = await screen.findByTestId('bandeau-du-mois');
+    expect(within(bandeau).getByText(/^7\s288\s094\sF \+ 80,00\s€$/)).toBeInTheDocument();
+    expect(within(bandeau).getAllByText(/^216\s700\s233\sF \+ 1\s000,00\s€$/).length).toBeGreaterThan(0);
+    const [, novembre, octobre] = within(await screen.findByRole('table')).getAllByRole('row');
+    expect(within(novembre).getByText(/^6\s501\s007\sF \+ 80,00\s€$/)).toBeInTheDocument();
+    expect(octobre.textContent).not.toContain('€');
+  });
+
   /** L'export, dans l'en-tête, porte la fenêtre de l'onglet actif — une plage libre comprise (TCK-361). */
   it('« Exporter » porte la fenêtre affichée de l’onglet actif', async () => {
     const user = userEvent.setup();

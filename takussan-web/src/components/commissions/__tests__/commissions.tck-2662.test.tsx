@@ -550,7 +550,7 @@ describe('TCK-3244 — les commissions de deux devises', () => {
   it('le point par agent et son total gardent les euros à part', async () => {
     routeur(['reports.view_agency', 'payouts.approve'], {
       lignes: [ligne(1), EN_EUROS],
-      points: [{ ...POINTS[0], due_amount: 290000, currency: 'XOF', other_currencies: [{ currency: 'EUR', due_amount: 300, paid_month: 0, paid_year: 0 }] } as (typeof POINTS)[number]],
+      points: [{ ...POINTS[0], due_amount: 290000, currency: 'XOF', other_currencies: [{ currency: 'EUR', due_amount: 300, paid_month: 0, paid_year: 0 }] } as unknown as (typeof POINTS)[number]],
     });
     rendre();
     const table = await screen.findByRole('table', { name: T.tableAgents });
