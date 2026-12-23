@@ -211,6 +211,39 @@ class RadarClaimReminderTest extends TestCase
         $this->relancer()->assertStatus(422)->assertJsonPath('code', RadarClaimReminders::NOTHING_TO_CLAIM);
     }
 
+    /**
+     * TCK-3121 (P255.07) — l'annonceur a réclamé par code (preuve `otp`), la publication n'est pas encore passée : plus rien à
+     * réclamer, à l'aperçu comme à l'envoi. La file « Accord reçu » le garde jusqu'à la publication.
+     */
+    public function test_des_annonces_toutes_deja_reclamees_ne_se_relancent_pas(): void
+    {
+        $this->accordRecu();
+        RadarConsent::factory()->confirmed($this->operateur)->create(['radar_outreach_id' => $this->message->id, 'proof' => RadarConsentProof::Otp]);
+
+        $apercu = $this->getJson($this->url())->assertOk()->json('data');
+        $this->assertSame([[RadarClaimReminders::NOTHING_TO_CLAIM], null, null], [$apercu['blocking'], $apercu['text'], $apercu['wa_me']]);
+        $this->relancer()->assertStatus(422)->assertJsonPath('code', RadarClaimReminders::NOTHING_TO_CLAIM);
+        $this->assertSame(0, RadarClaimReminder::query()->count());
+        $this->assertContains($this->annonceur->id, array_column($this->getJson('/api/admin/radar/advertisers?filter[queue]=consented')->json('data'), 'id'));
+
+        // Une annonce de plus, consentie et pas encore réclamée (un autre message) : la relance redevient permise.
+        $autre = RadarOutreach::factory()->sent()->create(['radar_advertiser_id' => $this->annonceur->id, 'created_at' => self::ACCORD]);
+        RadarConsent::factory()->confirmed($this->operateur)->create(['radar_outreach_id' => $autre->id]);
+        $annonce = $this->annonceConsentie(photos: 0, couverte: false);
+        $autre->listings()->attach($annonce->id);
+        $this->relancer()->assertCreated();
+    }
+
+    /** TCK-3121 — une annonce laissée à l'opérateur (avec motif) n'est pas à réclamer : elle ne rouvre pas la relance. */
+    public function test_une_annonce_laissee_a_l_operateur_ne_rouvre_pas_la_relance(): void
+    {
+        $this->accordRecu();
+        RadarConsent::factory()->confirmed($this->operateur)->create(['radar_outreach_id' => $this->message->id, 'proof' => RadarConsentProof::Otp]);
+        $this->annonceConsentie(['stage_reason' => 'radar.publish.no_photo'], photos: 0, couverte: false);
+
+        $this->relancer()->assertStatus(422)->assertJsonPath('code', RadarClaimReminders::NOTHING_TO_CLAIM);
+    }
+
     public function test_ac2_non_pris_en_charge(): void
     {
         $this->accordRecu();

@@ -16998,7 +16998,7 @@
             "whatsappSendFailed": "Meta a refusé l’envoi : rien n’est enregistré, le message reste préparé.",
             "accountNotDeleted": "Le compte de cet annonceur n’est pas supprimé : seul un compte supprimé se délie.",
             "claimReminderRevoked": "Un accord de cet annonceur est retiré, ou son numéro est effacé : aucune relance ne lui est envoyée.",
-            "claimReminderNothing": "Cet annonceur n’a pas d’accord confirmé avec une annonce qui attend sa publication : il n’y a rien à réclamer.",
+            "claimReminderNothing": "Cet annonceur n’a rien à réclamer : aucune annonce sous accord confirmé n’attend sa publication, ou il les a déjà réclamées et elles sont en cours de publication.",
             "claimReminderExpired": "Le lien de réclamation a expiré : une relance ne le prolonge pas, il faut un nouvel accord.",
             "claimReminderReplyPending": "Une réponse de cet annonceur attend d’être tranchée : rien ne lui est envoyé avant.",
             "claimReminderLimit": "Les relances de réclamation sont épuisées : un super-administrateur peut publier pour lui.",

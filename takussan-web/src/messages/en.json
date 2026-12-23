@@ -16998,7 +16998,7 @@
             "whatsappSendFailed": "Meta refused to send it: nothing was recorded, the message is still prepared.",
             "accountNotDeleted": "This advertiser’s account is not deleted: only a deleted account can be unlinked.",
             "claimReminderRevoked": "A consent of this advertiser was withdrawn, or their number was erased: no reminder is sent to them.",
-            "claimReminderNothing": "This advertiser has no confirmed consent with a listing awaiting publication: there is nothing to claim.",
+            "claimReminderNothing": "This advertiser has nothing to claim: no listing with a confirmed consent is awaiting publication, or they have already claimed them and publication is under way.",
             "claimReminderExpired": "The claim link has expired: a reminder does not extend it, a new consent is needed.",
             "claimReminderReplyPending": "A reply from this advertiser is waiting to be decided: nothing is sent to them before that.",
             "claimReminderLimit": "Claim reminders are used up: a super administrator can publish for them.",
