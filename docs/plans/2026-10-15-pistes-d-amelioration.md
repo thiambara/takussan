@@ -4456,7 +4456,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Sous impersonation, un export refusé se retélécharge quand même depuis « Mes derniers exports »
 - Réf : P264.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3170
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Middleware/EnforceImpersonationReadOnly.php:46-68`, `takussan-api/app/Http/Controllers/Api/Me/MeExportsController.php:102-150`
 - Constat :
@@ -4467,6 +4467,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lu, puis mesuré.
 - Piste : ajouter `api/me/exports/*` à `REFUSED_READS` (la liste `api/me/exports` peut rester lisible). Test : 403 `impersonation.read_only` sous session, 200 pour l'auteur.
 - Mesure (2026-12-23, 8ed7cc35a, mesureur) : relu `REFUSED_READS` (`api/export/*`, `api/me/data-exports*`, `api/data-exports/*`, rien pour `api/me/exports/*`) et `MeExportsController::download` ; test temporaire (retiré, base de test, charge 2,4 sur 8 cœurs), admin d'agence qui a exporté ses clients, puis session ouverte sur lui : `GET /api/export/customers` → 403, `GET /api/me/exports` → 200, `GET /api/me/exports/{id}/download` → 200 avec le prénom et le téléphone du client ; `data_export_redownloaded` journalisé avec `impersonator_id` → le constat tient. Classement : A1, ADR-0055 § 3 refuse déjà « les téléchargements d'export » sous impersonation ; correctif : ajouter `api/me/exports/*` à `REFUSED_READS`, la liste `api/me/exports` et l'auteur sous son propre jeton restant servis.
+- Mesure (2026-12-23, d4a344fe2, implementeur) : test neuf dans `ImpersonationReadOnlyTest`, admin d'agence qui a exporté ses clients puis session ouverte sur lui : avant correctif, `GET /api/me/exports/{id}/download` → 200 au lieu de 403 → `api/me/exports/*` ajouté à `REFUSED_READS` : 403 `impersonation.read_only`, aucun `data_export_redownloaded` journalisé, la liste `GET /api/me/exports` rend toujours 200, l'auteur sous son propre jeton reçoit le fichier (200) ; ablation : la ligne retirée, le même test rougit (200 au lieu de 403).
 
 ### Ouvrir la page d'un document protégé compte comme un mot de passe faux : à la cinquième ouverture, le bon mot de passe est refusé
 - Réf : P264.03
