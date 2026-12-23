@@ -221,8 +221,11 @@ final class LectureDuFilPourIa
         return (new Message)->forceFill(['type' => MessageType::Card, 'metadata' => ['object' => ['type' => $type, 'id' => $id]]]);
     }
 
-    /** Toute chaîne, à toute profondeur : téléphones et adresses électroniques masqués. */
-    private static function masquer(mixed $valeur): mixed
+    /**
+     * Toute chaîne, à toute profondeur : téléphones et adresses électroniques masqués. Vaut aussi pour la question tapée
+     * dans « Demander au fil » (ADR-0131, amendement du 2026-12-23).
+     */
+    public static function masquer(mixed $valeur): mixed
     {
         if (is_array($valeur)) {
             return array_map(self::masquer(...), $valeur);
