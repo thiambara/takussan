@@ -277,9 +277,9 @@ class LeaseDraftAbandonTest extends ApiTestCase
             'reason' => 'Le candidat se désiste',
         ], collect($journal->properties)->only(['lease_id', 'property_id', 'booking_id', 'reason'])->all());
 
-        // Le document ne se lit plus que par son téléverseur : le porteur supprimé n'est plus atteint.
+        // TCK-3251 — le bail abandonné est en corbeille : son document garde ses lecteurs, l'agence comprise.
         $this->actingAsApi($televerseur)->getJson("/api/documents/{$document->id}")->assertOk();
-        $this->actingAsApi($this->agent)->getJson("/api/documents/{$document->id}")->assertForbidden();
+        $this->actingAsApi($this->agent)->getJson("/api/documents/{$document->id}")->assertOk();
     }
 
     /**

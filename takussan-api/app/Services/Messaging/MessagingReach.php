@@ -8,6 +8,7 @@ use App\Models\Enums\AgentProfileStatus;
 use App\Models\Enums\MessageType;
 use App\Models\Enums\UserStatus;
 use App\Models\Lease;
+use App\Models\Property;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -368,14 +369,16 @@ class MessagingReach
             ->orWhereHas('agencyAdminProfiles', fn (Builder $p) => $p->active()->where('agency_id', $agencyId));
     }
 
-    /** L'agence du bien de la conversation, ou du bien de son bail — `null` sans contexte. */
+    /**
+     * L'agence du bien de la conversation, ou du bien de son bail — `null` sans contexte. TCK-3253 (ADR-0138,
+     * amendement du 2026-12-23) — le bien se lit corbeille comprise : son équipe reste joignable dans le groupe.
+     */
     private function contextAgencyId(Conversation $conversation): ?int
     {
-        $agencyId = $conversation->property_id ? $conversation->property?->agency_id : null;
-        if ($agencyId === null && $conversation->lease_id) {
-            $agencyId = $conversation->lease?->property?->agency_id;
-        }
+        $agenceDe = fn (?int $propertyId): ?int => $propertyId === null
+            ? null
+            : Property::withTrashed()->whereKey($propertyId)->value('agency_id');
 
-        return $agencyId !== null ? (int) $agencyId : null;
+        return $agenceDe($conversation->property_id) ?? $agenceDe($conversation->lease?->property_id);
     }
 }

@@ -22,7 +22,9 @@ import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import type { Locale } from '@/i18n/config';
 import { hrefLocalise } from '@/i18n/navigation';
 import { ApiError } from '@/lib/api';
+import { BARRE_SUR_LE_CLAVIER, CORPS_SOUS_LA_BARRE } from '@/lib/barre-sur-le-clavier';
 import { BOOKING_DEPOSIT_PERCENT, quoteBooking } from '@/lib/booking-quote';
+import { SuiviDeLaFenetre } from '@/lib/fenetre';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { jourDeLApi } from '@/lib/jour-de-l-api';
 import type { OccupiedRange } from '@/lib/occupancy';
@@ -566,7 +568,9 @@ export function BookingTunnel({ property, sejourInitial }: BookingTunnelProps) {
           <h1 className="font-display text-xl font-semibold tracking-tight lg:mt-3 lg:text-4xl">{t('recap.title')}</h1>
         </header>
 
-        <div className="flex-1 space-y-6 px-4 pb-8 pt-3 lg:px-0 lg:pt-6">
+        {/* ADR-0133 § 13 (TCK-3254) — c'est l'écran où l'on tape : il s'abonne à la mesure de la fenêtre. */}
+        <SuiviDeLaFenetre corps="tunnel-corps" />
+        <div data-slot="tunnel-corps" className={cn('flex-1 space-y-6 px-4 pb-8 pt-3 lg:px-0 lg:pt-6', CORPS_SOUS_LA_BARRE)}>
           <section className="space-y-4 rounded-2xl bg-card p-4 ring-1 ring-border lg:hidden">
             <RecapDuBien property={property} />
             <div className="border-t border-border pt-3">{resumeDuSejour}</div>
@@ -693,6 +697,7 @@ function BarreBasse({ gauche, children, className }: { readonly gauche?: ReactNo
       className={cn(
         'sticky bottom-0 z-10 flex items-center gap-3 border-t border-border bg-card px-4 pb-[max(var(--spacing)*4,env(safe-area-inset-bottom))] pt-3',
         'lg:static lg:border-0 lg:bg-transparent lg:px-0 lg:pb-0',
+        BARRE_SUR_LE_CLAVIER,
         className,
       )}
     >

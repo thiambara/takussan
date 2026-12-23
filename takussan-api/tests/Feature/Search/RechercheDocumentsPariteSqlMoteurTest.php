@@ -190,8 +190,9 @@ class RechercheDocumentsPariteSqlMoteurTest extends TestCase
 
     /** Les porteurs que la règle d'auteur ne juge pas, ou qui l'épargnent : lus de tout téléverseur. */
     private const TOUJOURS = [
-        'bien sans agence', 'bien C supprimé', 'bail C dont il est locataire', 'réservation C dont il est client',
-        'fiche A dont il est le sujet', 'fiche B dont il est le sujet', 'fiche C dont il est le sujet', 'fiche sans agence', 'fiche A supprimée',
+        'bien sans agence', 'bail C dont il est locataire', 'réservation C dont il est client',
+        'fiche A dont il est le sujet', 'fiche B dont il est le sujet', 'fiche C dont il est le sujet', 'fiche sans agence',
+        // TCK-3251 — un porteur en corbeille se juge comme en place : « bien C supprimé » n'est lu de personne ici.
         // P257.02 — le locataire lit l'état des lieux, donc sa pièce ; un bien de C en corbeille reste de C, et
         // « état des lieux d un bien supprimé » n'est donc lu de personne ici.
         'état des lieux C dont il est locataire',
@@ -206,6 +207,7 @@ class RechercheDocumentsPariteSqlMoteurTest extends TestCase
 
         $this->assertParite($admin, $decor, [...self::TOUJOURS,
             'bien A', 'fiche A', 'interne fiche A', 'interne fiche A d un tiers', 'agence A', 'état des lieux A',
+            'fiche A supprimée', 'interne fiche A supprimée',
         ]);
     }
 
@@ -242,7 +244,7 @@ class RechercheDocumentsPariteSqlMoteurTest extends TestCase
         $decor = $this->decor($bailleur);
 
         $this->assertParite($bailleur, $decor, [...self::TOUJOURS,
-            'bien A', 'fiche A', 'agence A', 'état des lieux A',
+            'bien A', 'fiche A', 'fiche A supprimée', 'agence A', 'état des lieux A',
         ]);
     }
 
@@ -407,7 +409,7 @@ class RechercheDocumentsPariteSqlMoteurTest extends TestCase
         ];
         $this->waitForMeilisearch();
         $nom = fn (array $ids) => collect($p)->filter(fn ($id) => in_array($id, $ids, true))->keys()->sort()->values()->all();
-        $avant = ['bien restauré', 'interne fiche supprimée', 'réservation : un autre client', 'état des lieux → bien C'];
+        $avant = ['interne fiche supprimée', 'réservation : un autre client', 'état des lieux → bien C'];
         $this->assertSame(collect($avant)->sort()->values()->all(), $nom($this->selonSql($admin)), 'avant : la règle SQL');
         $this->assertSame($this->selonSql($admin), $this->selonLeMoteur($admin)[0], 'avant : la parité');
 
@@ -433,7 +435,9 @@ class RechercheDocumentsPariteSqlMoteurTest extends TestCase
         $apres = [
             'bien C → A', 'bail C → A', 'bail : son locataire', 'bail : la fiche devient la sienne', 'réservation C → A',
             'réservation : la fiche devient la sienne', 'fiche B → A', 'fiche C : il en devient le sujet', 'demande C → A',
-            'profil de bailleur C → A', 'profil d agent C → A', 'profil d administrateur C → A', 'agence D supprimée',
+            'profil de bailleur C → A', 'profil d agent C → A', 'profil d administrateur C → A',
+            // TCK-3251 — la fiche en corbeille garde son lecteur ; l'agence D, supprimée, n'en gagne aucun.
+            'interne fiche supprimée',
         ];
         $this->assertSame(collect($apres)->sort()->values()->all(), $nom($this->selonSql($admin)), 'après : la règle SQL');
         [$moteur, $total] = $this->selonLeMoteur($admin);

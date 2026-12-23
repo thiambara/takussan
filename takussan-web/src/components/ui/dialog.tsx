@@ -44,11 +44,11 @@ function DialogOverlay({
 }
 
 /**
- * ADR-0133 § 11 (TCK-3149) — au-dessus du clavier. Ouvert, le dialogue s'abonne à la mesure de la fenêtre ; sous `md`,
- * pendant la saisie, il se centre dans la fenêtre VISIBLE et ne la dépasse pas : son contenu défile, et le champ
- * focalisé y est ramené en vue. Un dialogue plein écran la remplit donc exactement. Un appelant qui pose son propre
- * `max-md:saisie:top-*` pose aussi `max-md:saisie:translate-y-0`, et un appelant qui défait le centrage le défait par axe
- * (`translate-x-0 translate-y-0`) : `translate-none` serait rétabli sur les deux par le `-translate-y-1/2` de la saisie.
+ * ADR-0133 § 11 et 15 (TCK-3149, TCK-3252) — au-dessus du clavier. Ouvert, le dialogue s'abonne à la mesure de la
+ * fenêtre ; pendant la saisie, à toute largeur (téléphone couché, tablette), il se centre dans la fenêtre VISIBLE et ne
+ * la dépasse pas : son contenu défile, et le champ focalisé y est ramené en vue. Un dialogue plein écran la remplit donc
+ * exactement. Un appelant qui pose son propre `saisie:top-*` pose aussi `saisie:translate-y-0`, sous la même borne, et un
+ * appelant qui défait le centrage le défait par axe (`translate-x-0 translate-y-0`) : `translate-none` serait rétabli sur les deux par le `-translate-y-1/2` de la saisie.
  */
 function DialogContent({
   className,
@@ -71,7 +71,10 @@ function DialogContent({
           // `100dvh − 8 × --spacing` hors de la console ; au bureau de la console, haut à 64 px, borné à 64 px du bas
           // (le `Dialogue` des maquettes). La classe d'un appelant (`top-*`, `inset-*`, `translate-y-*`) garde la main.
           "fixed top-haut-dialogue left-1/2 z-50 grid w-full max-w-[calc(100%-var(--spacing)*8)] -translate-x-1/2 translate-y-decalage-dialogue max-h-hauteur-max-dialogue overflow-y-auto gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none sm:max-w-sm data-open:animate-in motion-reduce:data-open:animate-none data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out motion-reduce:data-closed:animate-none data-closed:fade-out-0 data-closed:zoom-out-95",
-          "max-md:saisie:top-[calc(var(--vue-top,0px)+var(--vue-h,100dvh)/2)] max-md:saisie:-translate-y-1/2 max-md:saisie:max-h-[var(--vue-h,100dvh)]",
+          // TCK-3250 — sans transition en saisie : `duration-100` (l'ouverture) animait aussi la hauteur et la place, et le
+          // champ était ramené en vue avant que la surface ait fini de rétrécir.
+          "saisie:transition-none",
+          "saisie:top-[calc(var(--vue-top,0px)+var(--vue-h,100dvh)/2)] saisie:-translate-y-1/2 saisie:max-h-[var(--vue-h,100dvh)]",
           className
         )}
         {...props}

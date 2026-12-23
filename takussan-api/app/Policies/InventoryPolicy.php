@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Models\Inventory;
 use App\Models\User;
 use App\Services\Lecture\InventairesLisibles;
+use App\Services\Property\BailleurDuBien;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -65,9 +66,9 @@ class InventoryPolicy extends BasePolicy
         }
 
         $tenantUserId = $model->tenant?->user_id;
-        $landlordId = $model->lease?->landlord_id;
 
         return ($tenantUserId !== null && (int) $tenantUserId === (int) $user->id)
-            || ($landlordId !== null && (int) $landlordId === (int) $user->id);
+            // P273.03 (TCK-3261) — `landlord_id` recopie le créateur du bien : l'agent qui l'a saisi n'est pas partie.
+            || BailleurDuBien::est($user, $model->lease?->landlord_id, $model->lease?->agency_id);
     }
 }

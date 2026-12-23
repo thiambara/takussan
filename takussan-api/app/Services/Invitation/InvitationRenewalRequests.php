@@ -55,7 +55,8 @@ class InvitationRenewalRequests
                 return collect();
             }
 
-            $recipients = $this->recipients($locked);
+            // P271.01 (TCK-3259) — fiche supprimée : personne ne pourrait la renvoyer.
+            $recipients = $locked->ficheDisparue() ? collect() : $this->recipients($locked);
             if ($recipients->isEmpty()) {
                 return $recipients;
             }

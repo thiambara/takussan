@@ -74,7 +74,7 @@ class ReviewPolicy extends BasePolicy
     /**
      * Répondre : le publieur du bien (bailleur actif ou personnel), le personnel de l'agence de
      * l'avis, l'agent visé tant qu'il en est, le prestataire visé. Jamais un bailleur ou un client
-     * qui ne serait que membre de l'agence.
+     * qui ne serait que membre de l'agence. Bien supprimé : le personnel de l'agence de l'avis seul.
      */
     public function reply(User $user, Review $review): bool
     {
@@ -88,6 +88,8 @@ class ReviewPolicy extends BasePolicy
                 || $this->isStaffOf($user, $review->agency_id),
             $subject instanceof Agency => $this->isStaffOf($user, $subject->id),
             $subject instanceof ServiceProviderProfile => (int) $subject->user_id === $user->id,
+            // TCK-3253 (ADR-0138, amendement du 2026-12-23) — bien en corbeille : l'agence figée de l'avis.
+            $subject === null && $review->reviewable_type === Property::class => $this->isStaffOf($user, $review->agency_id),
             default => false,
         };
     }

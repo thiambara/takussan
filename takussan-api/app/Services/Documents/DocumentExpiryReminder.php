@@ -99,7 +99,7 @@ class DocumentExpiryReminder
     /** L'agence que `DocumentPolicy` juge pour ce document : celle de son porteur (d'un état des lieux, celle du bien). */
     private static function agenceDuDocument(Document $document): ?int
     {
-        $porteur = $document->documentable;
+        $porteur = $document->porteur();
         $agence = match (true) {
             $porteur instanceof Agency => $porteur->id,
             $porteur instanceof Inventory => InventairesLisibles::bien($porteur)?->agency_id,

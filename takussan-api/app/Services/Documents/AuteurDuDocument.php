@@ -121,7 +121,7 @@ final class AuteurDuDocument
         }
 
         $agencyId = self::agenceDu($this->document);
-        $porteur = $this->document->documentable;
+        $porteur = $this->document->porteur();
         $sujet = $porteur instanceof Customer && $porteur->user_id !== null
             && (int) $porteur->user_id === (int) $this->lecteur->id;
 
@@ -132,7 +132,7 @@ final class AuteurDuDocument
     /** @return array{name: null, role: string}|null */
     private function role(User $auteur): ?array
     {
-        $porteur = $this->document->documentable;
+        $porteur = $this->document->porteur();
         $agencyId = self::agenceDu($this->document);
         $role = null;
 
@@ -175,7 +175,7 @@ final class AuteurDuDocument
     /** L'agence du document : celle du porteur, celle de son bien pour un état des lieux, l'agence elle-même. */
     private static function agenceDu(Document $document): ?int
     {
-        $porteur = $document->documentable;
+        $porteur = $document->porteur();
 
         $agencyId = match (true) {
             $porteur instanceof Agency => $porteur->id,

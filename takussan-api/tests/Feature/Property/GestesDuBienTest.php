@@ -5,9 +5,11 @@ namespace Tests\Feature\Property;
 use App\Models\Agency;
 use App\Models\Booking;
 use App\Models\Enums\BookingStatus;
+use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\PropertyStatus;
 use App\Models\Enums\PropertyVisibility;
 use App\Models\Enums\VisitStatus;
+use App\Models\Lease;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
 use App\Models\PropertyVisit;
@@ -106,8 +108,10 @@ class GestesDuBienTest extends ApiTestCase
             'au bailleur, brouillon' => $this->bien($this->bailleur, PropertyStatus::Draft),
             'réservé' => $this->bien($this->admin, PropertyStatus::Available),
             'visité demain' => $this->bien($this->admin, PropertyStatus::Available),
+            'sous bail' => $this->bien($this->admin, PropertyStatus::Available),
         ];
         Booking::factory()->create(['property_id' => $biens['réservé']->id, 'agency_id' => $this->agence->id, 'status' => BookingStatus::Confirmed]);
+        Lease::factory()->create(['property_id' => $biens['sous bail']->id, 'agency_id' => $this->agence->id, 'status' => LeaseStatus::Active]);
         PropertyVisit::factory()->create(['property_id' => $biens['visité demain']->id, 'status' => VisitStatus::Scheduled, 'scheduled_at' => now()->addDay()]);
 
         $verdicts = [];

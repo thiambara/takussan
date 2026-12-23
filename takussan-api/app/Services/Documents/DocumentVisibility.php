@@ -90,7 +90,7 @@ final class DocumentVisibility
 
     public function change(Document $document, bool $internal, User $actor): Document
     {
-        $customer = $document->documentable;
+        $customer = $document->porteur();
         abort_code_unless($customer instanceof Customer, 422, 'document.internal_customer_only');
         abort_code_if($internal && self::estUnePieceDuSujet($document, $customer), 422, 'document.internal_own_upload');
 
