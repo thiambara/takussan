@@ -57,7 +57,8 @@ final class SuiviDesSms
             return false;
         }
         $personne = $programme->user;
-        if ($this->relais->oppose((string) $programme->phone) || ($personne !== null && (PersonneDuPont::coupee($personne) || $this->personnes->oppose($personne)))) {
+        // TCK-3183 — sans numéro : le compte a été effacé entre-temps.
+        if ($programme->phone === null || $this->relais->oppose($programme->phone) || ($personne !== null && (PersonneDuPont::coupee($personne) || $this->personnes->oppose($personne)))) {
             $programme->forceFill(['status' => MessageRelay::STATUS_NON_ENVOYE, 'provider_message_id' => null])->save();
 
             return false;

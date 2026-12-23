@@ -3,6 +3,7 @@
 namespace App\Services\Account;
 
 use App\Models\AccountDeletionRequest;
+use App\Models\ActionLink;
 use App\Models\Activity;
 use App\Models\Agency;
 use App\Models\AlertSubscriber;
@@ -22,6 +23,7 @@ use App\Models\Invitation;
 use App\Models\Invoice;
 use App\Models\Lease;
 use App\Models\LeasePayment;
+use App\Models\MessageRelay;
 use App\Models\NotificationDeliveryAttempt;
 use App\Models\Payout;
 use App\Models\PayoutMethod;
@@ -481,6 +483,19 @@ class AccountDeletionService
                 ->whereIn('to', $originalPhones)
                 ->update(['to' => null]);
         }
+
+        // TCK-3183 (P263.06, ADR-0132, amendement du 2026-12-23) — le pont n'attend pas ses 90 jours. `toBase()` :
+        // `updated_at` date l'accord d'une invitation (TCK-3099). Un relais sans compte (fiche invitée, prospect) ne
+        // se retrouve que par un numéro VÉRIFIÉ : un autre peut être celui d'un tiers.
+        MessageRelay::query()
+            ->whereNotNull('phone')
+            ->where(fn ($query) => $query
+                ->where('user_id', $user->id)
+                ->orWhere(fn ($q) => $q->whereNull('user_id')->whereIn('phone', $verifiedPhones)))
+            ->toBase()
+            ->update(['phone' => null]);
+        ActionLink::query()->where('user_id', $user->id)->whereNull('used_at')->whereNull('revoked_at')->update(['revoked_at' => now()]);
+        ActionLink::query()->where('user_id', $user->id)->whereNotNull('phone')->update(['phone' => null]);
 
         // TCK-1015 (P57.03) — `password_reset_tokens` a l'e-mail pour clé, et la réinitialisation y
         // écrit l'adresse du compte : la ligne de l'adresse d'origine part avec elle. Les deux jeux
