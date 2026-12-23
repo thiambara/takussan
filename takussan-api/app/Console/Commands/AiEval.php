@@ -99,7 +99,7 @@ class AiEval extends Command
 
                     continue;
                 }
-                $this->components->error($key.' : '.($e instanceof EvaluationInterrupted ? $e->getMessage() : class_basename($e)));
+                $this->components->error($key.' : '.($e instanceof EvaluationInterrupted && $e->isRefusal() ? $e->getMessage() : class_basename($e instanceof EvaluationInterrupted ? $e->getPrevious() : $e)));
                 $status = self::FAILURE;
 
                 continue;

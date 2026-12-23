@@ -5,6 +5,7 @@ namespace App\Services\Ai\Evaluation;
 use App\Models\AiUsageSetting;
 use App\Models\Enums\AiModelRole;
 use App\Models\Enums\AiRefusalReason;
+use App\Services\Ai\AiErrorCode;
 use App\Services\Ai\AiGateway;
 use App\Services\Ai\AiMoney;
 use App\Services\Ai\AiRequest;
@@ -19,6 +20,7 @@ use App\Services\Ai\ModelResolver;
 use Illuminate\Support\Facades\File;
 use InvalidArgumentException;
 use Laravel\Ai\Files\Image;
+use Throwable;
 
 /**
  * TCK-2384 (ADR-0076 §8) — joue le jeu de cas d'un usage contre un maillon (le premier de son rôle,
@@ -97,7 +99,7 @@ final class EvaluationRunner
      * @param  AiModelRole|null  $role  ne joue que les cas de ce rôle ; avec un candidat, défaut : le rôle de l'usage
      * @return array<string, mixed>
      *
-     * @throws EvaluationInterrupted l'usage est coupé, avant le premier cas ou pendant : aucun score ne se rend
+     * @throws EvaluationInterrupted l'usage est coupé, avant le premier cas ou pendant, ou un cas lève une erreur inattendue : aucun score ne se rend
      */
     public function run(string $usageKey, ?ModelLink $candidate = null, ?AiModelRole $role = null): array
     {
@@ -145,8 +147,10 @@ final class EvaluationRunner
                 $cost = AiMoney::add($cost, $result->call->cost_estimate_usd ?? AiMoney::ZERO);
             } catch (AiRefused $e) {
                 // Un refus de la passerelle ne dit rien du modèle : il ne devient jamais un score.
-                throw new EvaluationInterrupted($usageKey, $e->reason === AiRefusalReason::KillSwitch ? EvaluationInterrupted::USAGE_DISABLED : $e->getMessage(), $e);
+                throw new EvaluationInterrupted($usageKey, $e->reason === AiRefusalReason::KillSwitch ? EvaluationInterrupted::USAGE_DISABLED : $e->getMessage(), $e, $cost);
             } catch (AiUnavailable) {
+            } catch (Throwable $e) {
+                throw new EvaluationInterrupted($usageKey, AiErrorCode::fromThrowable($e), $e, $cost);
             }
             // Un cas sans réponse ne vaut jamais 1.0, même sur un champ attendu nul ou vide.
             $scored[] = [

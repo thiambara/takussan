@@ -5,9 +5,9 @@ namespace App\Jobs\Ai;
 use App\Jobs\Concerns\RunsOnLongQueue;
 use App\Models\AiEvaluationRun;
 use App\Models\Enums\AiEvaluationStatus;
+use App\Models\Enums\AiModelRole;
 use App\Services\Ai\AiErrorCode;
 use App\Services\Ai\Evaluation\EvaluationRunner;
-use App\Services\Ai\Exceptions\AiUnavailable;
 use App\Services\Ai\Exceptions\EvaluationInterrupted;
 use App\Services\Ai\ModelLink;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -70,37 +70,48 @@ class RunAiEvaluation implements ShouldQueue
         $run->refresh();
 
         try {
-            [$reports, $below, $notEvaluated] = $run->isSuite() ? $this->suite($runner) : $this->candidat($runner, $run);
-            // P274.01 — un candidat qu'aucun usage n'a jugé (tous coupés depuis le lancement) n'a pas de verdict.
-            if (! $run->isSuite() && $reports === [] && $notEvaluated !== []) {
-                throw new AiUnavailable($notEvaluated[0]['error_code']);
-            }
-            $this->leave($run, [
-                'status' => AiEvaluationStatus::Done, 'report' => ['usages' => $reports, 'not_evaluated' => $notEvaluated],
-                'below_baseline' => $below, 'finished_at' => now(),
-            ], [AiEvaluationStatus::Running]);
+            [$report, $below, $error] = $run->isSuite() ? $this->suite($runner) : $this->candidat($runner, $run);
         } catch (Throwable $e) {
             report($e);
             $this->leave($run, [
                 'status' => AiEvaluationStatus::Failed, 'error_code' => AiErrorCode::fromThrowable($e), 'finished_at' => now(),
             ], [AiEvaluationStatus::Running]);
+
+            return;
         }
+        if ($error !== null) {
+            report($error->getPrevious() ?? $error);
+        }
+        // P274.02 — un échec garde le rapport : les usages joués ont été payés, leur score et leur coût se lisent.
+        $this->leave($run, $error === null ? [
+            'status' => AiEvaluationStatus::Done, 'report' => $report, 'below_baseline' => $below, 'finished_at' => now(),
+        ] : [
+            'status' => AiEvaluationStatus::Failed, 'report' => $report, 'error_code' => $error->getMessage(), 'finished_at' => now(),
+        ], [AiEvaluationStatus::Running]);
     }
 
-    /** @return array{0: array<string, array<string, mixed>>, 1: bool, 2: list<array{usage: string, error_code: string}>} */
+    /**
+     * Une erreur inattendue arrête le candidat ; un usage coupé ou refusé, non (P274.01) : il se nomme, et le verdict
+     * porte sur les autres. Un candidat qu'aucun usage n'a jugé n'a pas de verdict.
+     *
+     * @return array{0: array<string, mixed>, 1: bool, 2: EvaluationInterrupted|null}
+     */
     private function candidat(EvaluationRunner $runner, AiEvaluationRun $run): array
     {
         $link = ModelLink::fromArray($run->candidate);
-        $reports = [];
+        $rapport = ['usages' => [], 'not_evaluated' => []];
         $below = false;
-        $notEvaluated = [];
+        $interruption = null;
         // TCK-2386 — les usages dont un cas se joue sur ce rôle (les captures d'un usage
         // `AttachmentsUseVision` en `vision`), et de chacun les seuls cas de ce rôle.
         foreach ($runner->usagesForRole($run->role) as $key) {
-            try {
-                $report = $runner->run($key, $link, $run->role);
-            } catch (EvaluationInterrupted $e) {
-                $notEvaluated[] = ['usage' => $key, 'error_code' => $e->getMessage()];
+            $report = $this->evaluate($runner, $key, $link, $run->role);
+            if ($report instanceof EvaluationInterrupted) {
+                $rapport['not_evaluated'][] = $this->notEvaluated($report);
+                if (! $report->isRefusal()) {
+                    return [$rapport, $below, $report];
+                }
+                $interruption ??= $report;
 
                 continue;
             }
@@ -113,28 +124,31 @@ class RunAiEvaluation implements ShouldQueue
             $report['verdict'] = $runner->verdict($report, $baseline);
             $report['below_baseline'] = $report['verdict'] !== null;
             $below = $below || $report['below_baseline'];
-            $reports[$key] = $report;
+            $rapport['usages'][$key] = $report;
         }
 
-        return [$reports, $below, $notEvaluated];
+        return [$rapport, $below, $rapport['usages'] === [] ? $interruption : null];
     }
 
     /**
      * TCK-2459 — ce que joue `ai:eval --all` : chaque usage qui a un jeu de cas, sur sa chaîne en place,
      * comparé à sa référence entière. Rien n'écrit la référence : seul `--update-baseline` le fait.
+     * P274.02 — comme la commande, une erreur n'arrête que son usage ; l'évaluation finit en échec, avec la première.
      *
-     * @return array{0: array<string, array<string, mixed>>, 1: bool, 2: list<array{usage: string, error_code: string}>}
+     * @return array{0: array<string, mixed>, 1: bool, 2: EvaluationInterrupted|null}
      */
     private function suite(EvaluationRunner $runner): array
     {
-        $reports = [];
+        $rapport = ['usages' => [], 'not_evaluated' => []];
         $below = false;
-        $notEvaluated = [];
+        $erreur = null;
         foreach ($runner->evaluableUsages() as $key) {
-            try {
-                $report = $runner->run($key);
-            } catch (EvaluationInterrupted $e) {
-                $notEvaluated[] = ['usage' => $key, 'error_code' => $e->getMessage()];
+            $report = $this->evaluate($runner, $key);
+            if ($report instanceof EvaluationInterrupted) {
+                $rapport['not_evaluated'][] = $this->notEvaluated($report);
+                if (! $report->isRefusal()) {
+                    $erreur ??= $report;
+                }
 
                 continue;
             }
@@ -143,10 +157,29 @@ class RunAiEvaluation implements ShouldQueue
             $report['verdict'] = $runner->verdict($report, $baseline);
             $report['below_baseline'] = $report['verdict'] !== null;
             $below = $below || $report['below_baseline'];
-            $reports[$key] = $report;
+            $rapport['usages'][$key] = $report;
         }
 
-        return [$reports, $below, $notEvaluated];
+        return [$rapport, $below, $erreur];
+    }
+
+    /** @return array<string, mixed>|EvaluationInterrupted */
+    private function evaluate(EvaluationRunner $runner, string $key, ?ModelLink $link = null, ?AiModelRole $role = null): array|EvaluationInterrupted
+    {
+        try {
+            return $runner->run($key, $link, $role);
+        } catch (EvaluationInterrupted $e) {
+            return $e;
+        } catch (Throwable $e) {
+            // Avant le premier appel (jeu mal formé, rôle sans modèle) : rien n'a été payé.
+            return new EvaluationInterrupted($key, AiErrorCode::fromThrowable($e), $e);
+        }
+    }
+
+    /** @return array{usage: string, error_code: string, cost_usd: string} */
+    private function notEvaluated(EvaluationInterrupted $e): array
+    {
+        return ['usage' => $e->usageKey, 'error_code' => $e->getMessage(), 'cost_usd' => $e->costUsd];
     }
 
     /**

@@ -8,6 +8,7 @@ use App\Jobs\Ai\RunAiEvaluation;
 use App\Models\AiEvaluationRun;
 use App\Models\Enums\AiEvaluationStatus;
 use App\Models\Enums\AiModelRole;
+use App\Services\Ai\AiMoney;
 use App\Services\Ai\AiProviderCatalogue;
 use App\Services\Ai\Evaluation\EvaluationRunner;
 use App\Services\Ai\Exceptions\EvaluationInterrupted;
@@ -124,9 +125,10 @@ class AiEvaluationController extends Controller
         }
 
         return array_reduce(
-            $run->report['usages'] ?? [],
-            fn (string $total, array $usage): string => bcadd($total, (string) ($usage['cost_usd'] ?? '0'), 8),
-            '0',
+            // P274.02 — un usage interrompu a payé les cas joués avant l'erreur.
+            [...array_values($run->report['usages'] ?? []), ...($run->report['not_evaluated'] ?? [])],
+            fn (string $total, array $usage): string => AiMoney::add($total, (string) ($usage['cost_usd'] ?? AiMoney::ZERO)),
+            AiMoney::ZERO,
         );
     }
 
