@@ -2314,7 +2314,10 @@
         "subtitle": "Everything you were notified of, read or not."
       },
       "ownerDetail": {
-        "metaTitle": "Landlord profile"
+        "metaTitle": "Landlord profile",
+        "forbidden_title": "Landlord access denied",
+        "forbidden_message": "Your active profile cannot open this landlord profile.",
+        "back_cta": "Back to landlords"
       }
     },
     "empty": {

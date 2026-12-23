@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ContactsSurPlaceDuBien } from '@/components/contact/ContactsSurPlaceDuBien';
+import { RelireAuRefus } from '@/components/layout/RelireAuRefus';
 import { PropertyCollaboratorsPanel } from '@/components/property-dashboard/PropertyCollaboratorsPanel';
 import { PropertyOverviewPanel } from '@/components/property-dashboard/PropertyOverviewPanel';
 import { PropertyPriceHistoryList } from '@/components/property-dashboard/PropertyPriceHistoryList';
@@ -171,6 +172,7 @@ export function PropertyDetailTabs({ property, tags, personnel = false, lienVers
       // `gap` et non `space-y` : la racine des onglets est déjà en `flex gap-2`, les deux s'additionnaient.
       className="gap-4 lg:gap-5"
     >
+      <RelireAuRefus />
       {/* Collants au téléphone, sous l'en-tête de la coque ; la liste défile dans sa boîte. */}
       <div className="sticky top-(--haut-colle) z-10 -mx-4 bg-background px-4 pt-2 md:static md:mx-0 md:px-0 md:pt-0" data-slot="onglets-du-bien">
         {/* `flex` : la liste (inline-flex) n'ouvre pas de ligne de texte, dont l'interligne la décalait de 2 px. */}

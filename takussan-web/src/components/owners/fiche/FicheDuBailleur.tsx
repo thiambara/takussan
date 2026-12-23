@@ -17,6 +17,7 @@ import { FormAmountInput } from '@/components/forms/FormAmountInput';
 import { FormDatePicker } from '@/components/forms/FormDatePicker';
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { PagePleineLargeur } from '@/components/layout/PagePleineLargeur';
+import { RelireAuRefus } from '@/components/layout/RelireAuRefus';
 import { EcrireA } from '@/components/messages/EcrireA';
 import { CreatePayoutDialog } from '@/components/payments/CreatePayoutDialog';
 import { MontantDuBien, PuceEtatDuMois, VignetteDuBien, lieuDuBien } from '@/components/property-dashboard/GestionDuBien';
@@ -216,6 +217,7 @@ export function FicheDuBailleur({ owner, period, moisCourant, biens, agencyId, d
 
   return (
     <PagePleineLargeur data-slot="fiche-du-bailleur" className="max-md:pb-6">
+      <RelireAuRefus />
       <DeclarerEnTete forme="detail" titre={lecture.nom} repli="/app/owners" actions={actionsDuTelephone} />
 
       <div className="max-md:hidden">

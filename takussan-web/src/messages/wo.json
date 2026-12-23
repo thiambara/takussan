@@ -22867,7 +22867,10 @@
         "subtitle": "Lépp lu ñu la yégle, nga jàng ko walla déet."
       },
       "ownerDetail": {
-        "metaTitle": "Fiche du bailleur"
+        "metaTitle": "Fiche du bailleur",
+        "forbidden_title": "Accès au bailleur refusé",
+        "forbidden_message": "Votre profil actif ne permet pas d’ouvrir la fiche de ce bailleur.",
+        "back_cta": "Revenir aux bailleurs"
       }
     },
     "welcome": "Salaam, {name}",

@@ -33,6 +33,8 @@ const etat = vi.hoisted(() => ({
 
 const succes = (data: unknown) => ({ data, isSuccess: true, isPending: false, isError: false, refetch: vi.fn() });
 
+// TCK-3166 — éprouvé à part (`PropertyDetailTabs.bloc-refuse.test.tsx`).
+vi.mock('@/components/layout/RelireAuRefus', () => ({ RelireAuRefus: () => null }));
 vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(etat.search),
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
