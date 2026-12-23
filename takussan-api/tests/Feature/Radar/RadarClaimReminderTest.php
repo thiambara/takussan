@@ -12,9 +12,12 @@ use App\Services\Radar\ClaimLinks;
 use App\Services\Radar\ConsentMessageComposer;
 use App\Services\Radar\RadarClaimReminders;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
+use Spatie\Activitylog\Models\Activity;
 use Tests\Support\FixturesDePublicationRadar;
 use Tests\Support\OperateursPlateforme;
 use Tests\TestCase;
@@ -272,6 +275,18 @@ class RadarClaimReminderTest extends TestCase
         $this->assertArrayNotHasKey('claim_reminders', $this->getJson('/api/admin/radar/advertisers?filter[queue]=to_contact')->json('data.0') ?? []);
     }
 
+    /** Le canal API ouvert : numéro du Radar configuré, gabarit `reclamation.v1` approuvé. */
+    private function ouvrirLApi(): void
+    {
+        config([
+            'whatsapp.base_uri' => 'https://graph.exemple.test/v21.0',
+            'radar_whatsapp.driver' => 'cloud',
+            'radar_whatsapp.phone_number_id' => '1098765432',
+            'radar_whatsapp.access_token' => 'jeton-radar',
+            'radar_whatsapp.templates' => ['accord.v3' => 'takussan_radar_accord_v3', 'reclamation.v1' => 'takussan_radar_reclamation_v1'],
+        ]);
+    }
+
     public function test_par_l_api_refusee_tant_que_le_gabarit_n_est_pas_approuve(): void
     {
         $this->accordRecu();
@@ -286,13 +301,7 @@ class RadarClaimReminderTest extends TestCase
     public function test_par_l_api_le_gabarit_recoit_le_meme_lien_et_l_echeance(): void
     {
         $this->accordRecu();
-        config([
-            'whatsapp.base_uri' => 'https://graph.exemple.test/v21.0',
-            'radar_whatsapp.driver' => 'cloud',
-            'radar_whatsapp.phone_number_id' => '1098765432',
-            'radar_whatsapp.access_token' => 'jeton-radar',
-            'radar_whatsapp.templates' => ['accord.v3' => 'takussan_radar_accord_v3', 'reclamation.v1' => 'takussan_radar_reclamation_v1'],
-        ]);
+        $this->ouvrirLApi();
         Http::fake(['graph.exemple.test/*' => Http::response(['messages' => [['id' => 'wamid.RAPPEL-1']]])]);
 
         $this->relancer(['channel' => 'api'])->assertCreated()->assertJsonPath('data.sent.channel', 'whatsapp_cloud');
@@ -306,5 +315,66 @@ class RadarClaimReminderTest extends TestCase
                 && str_contains($corps, 'https://front.exemple.test/fr/claim/'.$this->app->make(ClaimLinks::class)->token($this->annonceur, $this->message->fresh()->created_at))
                 && str_contains($corps, '20 décembre 2026');
         });
+    }
+
+    /** @return array<string, array{0: int, 1: ?string}> réponse de Meta (statut), identifiant gardé */
+    public static function envoisPartis(): array
+    {
+        return ['accepté par Meta' => [200, 'wamid.RAPPEL-1'], 'ambigu (5xx)' => [503, null]];
+    }
+
+    /**
+     * TCK-3115 (P255.06, ADR-0081 §3) — l'écriture défaite APRÈS l'envoi : la relance est gardée, envoyée et ambiguë, avec
+     * l'identifiant de Meta, sans rappeler Meta ; un second clic tombe sur l'écart de sept jours.
+     */
+    #[DataProvider('envoisPartis')]
+    public function test_par_l_api_une_ecriture_defaite_apres_l_envoi_garde_la_relance_et_ne_rappelle_pas_meta(int $statut, ?string $identifiant): void
+    {
+        $this->accordRecu();
+        $this->ouvrirLApi();
+        Http::fake(['graph.exemple.test/*' => Http::response($statut === 200 ? ['messages' => [['id' => 'wamid.RAPPEL-1']]] : [], $statut)]);
+        $texte = $this->getJson($this->url())->json('data.text');
+        $defaites = 0;
+        RadarClaimReminder::created(function () use (&$defaites): void {
+            if ($defaites++ === 0) {
+                throw new RuntimeException('écriture défaite');
+            }
+        });
+
+        $this->relancer(['channel' => 'api'])->assertCreated()->assertJsonPath('data.reminders.sent', 1);
+        $this->relancer(['channel' => 'api'])->assertStatus(422)->assertJsonPath('code', RadarClaimReminders::TOO_SOON);
+
+        Http::assertSentCount(1);
+        $ligne = RadarClaimReminder::query()->sole();
+        $this->assertSame([RadarOutreachChannel::WhatsappCloud, $identifiant, 'ambiguous', $texte], [$ligne->channel, $ligne->provider_message_id, $ligne->provider_status, $ligne->message]);
+        $this->assertSame(1, Activity::query()->where('event', 'radar_claim_reminder_sent')->count());
+    }
+
+    /** TCK-3115 — l'erreur vient APRÈS la validation (un effet `afterCommit`) : la relance écrite est rendue, pas doublée. */
+    public function test_par_l_api_une_erreur_apres_la_validation_ne_double_pas_la_relance(): void
+    {
+        $this->accordRecu();
+        $this->ouvrirLApi();
+        Http::fake(['graph.exemple.test/*' => Http::response(['messages' => [['id' => 'wamid.RAPPEL-1']]])]);
+        RadarClaimReminder::created(fn () => DB::afterCommit(fn () => throw new RuntimeException('effet défait')));
+
+        $this->relancer(['channel' => 'api'])->assertCreated()->assertJsonPath('data.reminders.sent', 1);
+
+        Http::assertSentCount(1);
+        $this->assertSame('accepted', RadarClaimReminder::query()->sole()->provider_status);
+    }
+
+    /** TCK-3115 — rien n'est parti (« J'ai envoyé », ou refus franc de Meta) : l'erreur remonte, aucune relance n'est écrite. */
+    public function test_sans_envoi_par_l_api_l_erreur_remonte_et_rien_n_est_ecrit(): void
+    {
+        $this->accordRecu();
+        $this->ouvrirLApi();
+        Http::fake(['graph.exemple.test/*' => Http::response(['error' => ['code' => 131026]], 400)]);
+        $this->relancer(['channel' => 'api'])->assertStatus(502)->assertJsonPath('code', 'radar.whatsapp.send_failed');
+
+        RadarClaimReminder::created(fn () => throw new RuntimeException('écriture défaite'));
+        $this->relancer()->assertStatus(500);
+
+        $this->assertSame(0, RadarClaimReminder::query()->count());
     }
 }
