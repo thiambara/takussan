@@ -3360,7 +3360,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Le fil d'Ariane d'une location à la nuit mène à une page qui exclut ce bien
 - Réf : P256.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3128
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/lib/fil-d-ariane-quartier.ts:29-35`, à comparer à `takussan-api/app/Services/Places/CompteursDuLieu.php:40-47`
 - Constat :
@@ -3373,6 +3373,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lu, puis mesuré.
 - Piste : choisir le segment par la période (`daily` et `weekly` → `short-stay`), avec le repli existant vers la page de la ville. Test : pour chaque période, le lien mène à une facette qui compte ce bien.
 - Mesure (2026-12-23, 81899178a, mesureur) : test temporaire de `hrefDeLaVille` (retiré), ville dont `rent` et `short-stay` sont indexables : `daily`, `weekly`, `monthly`, `yearly` et sans période rendent tous `/places/dakar/rent` ; `CompteursDuLieu::definitions()` relu : `rent` n'admet que mois, année ou période absente, `short-stay` jour et semaine ; base de dev (`SELECT`) : 432 locations publiées et publiques, toutes au mois → le constat tient, sans bien touché en dev. Classement : A1, l'ADR-0141 § 2 écrit quelle période va à quel segment et le lien garde déjà le contrat du bien (P35.05) : `daily` et `weekly` visent `short-stay`, avec le repli existant vers la page de la ville puis le libellé quand la facette n'est pas indexable, sans texte ni choix neuf.
+- Mesure (2026-12-23, 4191d88f7, implementeur) : test écrit avant le correctif : `daily` et `weekly` menaient à `/places/dakar/rent` (2 rouges) → `/places/dakar/short-stay`, avec le repli vers la page de la ville puis le libellé ; mois, année et période absente restent à `/rent`, une vente à `/sale`. `jsonld-fil-d-ariane.test.tsx` vert ; sans le correctif, 2 rouges.
 
 ### Modifier un brouillon, un bien privé ou un bien de test enverrait son adresse à IndexNow
 - Réf : P256.04
