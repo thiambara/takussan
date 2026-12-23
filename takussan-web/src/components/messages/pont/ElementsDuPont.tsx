@@ -16,6 +16,7 @@ import {
   destinatairesEnMessageType,
   destinatairesFenetreOuverte,
   fenetreOuverte,
+  invitationsIndisponibles,
   relaye,
   useInvitationAuPont,
   type ParticipantDuPont,
@@ -259,7 +260,7 @@ function LigneDeLaFiche({ conversationId, fiche, f }: { readonly conversationId:
   const t = useTranslations('messaging.pont');
   const invitation = useInvitationAuPont(conversationId);
   const enVol = useRef(false);
-  const enAttente = fiche.invitation_en_attente || invitation.isSuccess;
+  const enAttente = fiche.invitation_en_attente;
   return (
     <li className="flex flex-col gap-1 text-sm" data-testid="ligne-fiche" data-customer-id={fiche.customer_id}>
       <span className="font-medium">{fiche.full_name}</span>
@@ -274,7 +275,7 @@ function LigneDeLaFiche({ conversationId, fiche, f }: { readonly conversationId:
           <span data-testid="etat-fiche" data-etat="sans-compte">{t('panneau.sansCompte')}</span>
         )}
       </span>
-      {fiche.invitable && !enAttente && !fiche.opposition_at ? (
+      {fiche.invitable && !enAttente && !fiche.opposition_at && !invitationsIndisponibles(invitation.error) ? (
         <Button
           type="button"
           size="sm"
@@ -335,7 +336,7 @@ function LigneDuParticipant({
           : t('panneau.fenetreFermee')}
       </span>
     );
-  } else if (invitation.isSuccess || pont.invitation_en_attente) {
+  } else if (pont.invitation_en_attente) {
     etat = <span data-testid="etat-pont" data-etat="invite">{t('panneau.invitationEnvoyee')}</span>;
   } else {
     etat = <span data-testid="etat-pont" data-etat="app">{t('panneau.litDansTakussan')}</span>;
@@ -344,7 +345,7 @@ function LigneDuParticipant({
     <li className="flex flex-col gap-1 text-sm" data-testid="ligne-pont" data-user-id={participant.user_id}>
       <span className="font-medium">{nom}</span>
       <span className="text-xs text-muted-foreground">{etat}</span>
-      {pont.invitable && !pont.joint && !pont.opposition_at && !invitation.isSuccess && !pont.invitation_en_attente ? (
+      {pont.invitable && !pont.joint && !pont.opposition_at && !pont.invitation_en_attente && !invitationsIndisponibles(invitation.error) ? (
         <Button
           type="button"
           size="sm"

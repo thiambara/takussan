@@ -4899,6 +4899,8 @@
         "opted_out": "Cette personne a coupé WhatsApp : elle ne peut pas être jointe ainsi.",
         "already_joined": "Cette personne est déjà jointe.",
         "customer_not_in_room": "Ce client n'est pas dans ce fil.",
+        "invitation_uncertain": "Nous ne savons pas si l'invitation est partie. Attendez quelques minutes avant de la renvoyer.",
+        "invitation_unavailable": "Les invitations WhatsApp ne sont pas encore disponibles.",
         "numero_deja_a_un_compte": "Ce numéro appartient déjà à un autre compte.",
         "inconnu": "L'invitation n'a pas pu partir. Réessayez."
       },
