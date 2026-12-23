@@ -6828,7 +6828,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Petites améliorations : « Booster » offert sur un bien en file, « Publier » offert sous verrou, l'admin seul renvoyé à lui-même, un réglage qui ne parle que des agents
 - Réf : P279.09
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : ce que lit l'admin qui publie, et l'aide du réglage
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/components/property-dashboard/PropertyRowActions.tsx:69-70`, `takussan-api/app/Services/Boost/BoostPurchaseService.php:141`, `takussan-api/app/Services/Property/GestesDuBien.php:66-73`, `takussan-api/app/Services/Property/PropertyModerationNotifier.php:32-34`, `takussan-web/src/messages/fr.json:28266` et `admin.agencyConfig.moderation.hint`
 - Constat :
@@ -6838,3 +6838,4 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - **Réglage** : l'aide de « Modération obligatoire » parle de « tout nouveau bien soumis par un agent » ; elle vaut aussi pour l'admin, et pour la retouche d'un bien déjà en ligne (lu).
   - Établi comment : lecture ; deux points mesurés par test temporaire.
 - Piste : juger « Booster » sur `is_online`, le verrou dans `GestesDuBien`, un message à l'admin qui mène à la file, et une aide qui dit les trois cas. Tests : bien en file → pas de « Booster » ; annonce masquée → `publish` faux.
+- Mesure (2026-12-23, 4e5ea3597, mesureur) : relu `PropertyRowActions.tsx:69-70`, `PropertyHeaderActions.tsx`, `GestesDuBien::juger`, `PropertyObserver::guardPlatformHold`, `PropertyModerationNotifier`, `PropertyRewriteModeration::concerns` et les deux textes (`sentForReview` est aujourd'hui en `fr.json:28272`) ; test PHPUnit temporaire (retiré), agence `moderation_required` à un seul admin → son `publish` rend 200 `pending_review`, visibilité `public`, `is_online` faux, aucune ligne dans `app_notifications` ; achat d'une vedette sur ce bien → 422 `boost.property_not_public` ; bien sous `platform_hold_at` (statuts `unavailable`, `draft`, `pending_review`) → `abilities.publish` et `make_available` vrais, `publish` et `PUT …/status` à `available` 422 `moderation.platform_hold` ; prix d'un bien en ligne modifié par l'admin → 200, reste `available`. Les quatre points tiennent, avec une précision sur le réglage : la mise en file à la publication vaut pour l'admin, celle de la retouche ne vaut que pour qui ne modère pas l'agence. Classement : V7, le message à l'admin et l'aide du réglage sont des textes métier neufs ; « Booster » jugé sur `is_online` et le verrou dans `GestesDuBien` relèveraient seuls de A1 (ADR-0139, l'API sert le geste policy et état compris).
