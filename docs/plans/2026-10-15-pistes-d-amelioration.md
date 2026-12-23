@@ -6423,7 +6423,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Sous impersonation, le relevé d'un bailleur se télécharge en CSV alors que les exports sont refusés
 - Réf : P276.08
-- Statut : validé — sous impersonation, le relevé d'un bailleur en CSV et la balance âgée de l'agence en PDF sont des exports de rapport et entrent dans `REFUSED_READS` (403 `impersonation.read_only`) ; le relevé d'un bailleur en PDF reste lisible, comme chaque document du coffre ; tests : une assertion par route, sous session et sous son propre jeton ; spec : ADR-0055 § 3, amendée par la session
+- Statut : fait · TCK-3322
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Middleware/EnforceImpersonationReadOnly.php:49-71`, `takussan-api/routes/api/owner-statements.php:9-10`, `takussan-api/routes/api/agencies.php:76`
 - Constat :
@@ -6435,6 +6435,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : trancher ce qu'est un export de rapport, puis ranger ces routes dans `REFUSED_READS` ou écrire dans l'ADR qu'elles restent ouvertes. Test : une assertion par route.
 - Mesure (2026-12-23, 700d094c5, mesureur) : relu `REFUSED_READS` et l'ADR-0055 § 3 ; test temporaire (retiré ; requêtes HTTP, base de test, charge 8 à 10 sur 8 cœurs), session ouverte sur un admin d'agence → `export/customers` 403 `impersonation.read_only` ; `owner-statements/csv` 200 `text/csv` ; `owner-statements/pdf` et `agencies/{id}/finance/aging.pdf` 200 `application/pdf`. `grep` des ADR et des tickets : aucune décision ne range ces trois routes. Contenu des fichiers non relu. Le constat tient. Classement : V6, il faut trancher ce que couvre « exports de rapports », le PDF pouvant être voulu puisque chaque document du coffre se lit un par un ; et V2, une lecture servie aujourd'hui serait refusée.
 - Mesure (2026-12-23, d6eaf3248, humain) : validé par le porteur le 2026-12-23 (« 1: ok »), décision 82 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; statut précédent : « retenu · à valider — V6 : l'ADR-0055 § 3 ne dit pas ce qu'est un « export de rapport » ».
+- Mesure (2026-12-23, 7c022ea29, implementeur) : test écrit puis joué sur l'ancien code, admin d'agence sous session → `owner-statements/csv` 200 au lieu de 403 ; après `ImpersonationReadOnlyTest` et le balayage verts ; deux mutants rouges
 
 ### Petites améliorations : le registre des routes de la plateforme décrit un pouvoir qui n'existe plus
 - Réf : P276.09
