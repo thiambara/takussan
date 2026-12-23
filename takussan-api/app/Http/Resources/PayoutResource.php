@@ -3,10 +3,33 @@
 namespace App\Http\Resources;
 
 use App\Http\Resources\Bases\BaseResource;
+use App\Models\User;
+use App\Services\Payout\GestesDuReversement;
 use Illuminate\Http\Request;
 
 class PayoutResource extends BaseResource
 {
+    /** @var array{abilities: array<string, bool>, held_by_segregation: ?string}|null */
+    private ?array $gestes = null;
+
+    /** P257.11 (TCK-3209, ADR-0139) — la fiche et les réponses de ses gestes : `abilities` se juge pour ce lecteur. */
+    public function forViewer(User $lecteur): static
+    {
+        return $this->avecGestes(app(GestesDuReversement::class)->projection($lecteur, $this->resource));
+    }
+
+    /**
+     * ADR-0139 § 5 — une ligne de liste ne les porte que demandés (`include=abilities`), jugés pour la page.
+     *
+     * @param  array{abilities: array<string, bool>, held_by_segregation: ?string}|null  $gestes
+     */
+    public function avecGestes(?array $gestes): static
+    {
+        $this->gestes = $gestes;
+
+        return $this;
+    }
+
     public function toArray(Request $request): array
     {
         return [
@@ -61,6 +84,10 @@ class PayoutResource extends BaseResource
             'failed_reason' => $this->failed_reason,
             'notes' => $this->notes,
             'created_at' => $this->iso($this->created_at),
+            // P257.11 (TCK-3209) — chaque geste que l'API accepterait maintenant, et celui que seuls les
+            // quatre yeux retiennent (`approve` ou `pay`), que l'écran grise en disant pourquoi.
+            'abilities' => $this->when($this->gestes !== null, fn (): array => $this->gestes['abilities']),
+            'held_by_segregation' => $this->when($this->gestes !== null, fn (): ?string => $this->gestes['held_by_segregation']),
         ];
     }
 }

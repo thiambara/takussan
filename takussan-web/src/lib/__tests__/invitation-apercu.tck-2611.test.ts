@@ -78,6 +78,7 @@ describe('lireInvitation', () => {
     ['invitation.token_expired', 'expiree'],
     ['invitation.token_revoked', 'annulee'],
     ['invitation.token_accepted', 'acceptee'],
+    ['invitation.token_suspended', 'suspendue'], // TCK-3225
   ] as const)('410 %s : fermée (%s), avec l’agence et la date', async (code, etat) => {
     apiRequest.mockRejectedValue(
       new ApiError(410, { code, message: 'x', agency: { name: 'Dakar Immo', logo_url: null, public_phone: '+221338200000' }, invited_at: '2026-11-03T09:00:00+00:00' }),

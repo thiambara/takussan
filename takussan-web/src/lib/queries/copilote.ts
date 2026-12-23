@@ -18,6 +18,7 @@ import { useApiMutation, useApiQuery } from '@/hooks/useApiQuery';
 import { apiRequest } from '@/lib/api';
 import { cheminApi } from '@/lib/chemin-api';
 import { relaisImpersonationActif } from '@/lib/impersonation';
+import { messagesInfiniteQueryKey } from '@/lib/queries/conversations-cles';
 import { useIntervalleDeRelecture, useSignal } from '@/lib/temps-reel/hooks';
 import type { Conversation } from '@/types/message';
 
@@ -324,6 +325,14 @@ export function demanderLaTranscription(
     .then(apres, apres)
     .catch(() => undefined);
   return true;
+}
+
+/** TCK-3219 — « Transcrire à nouveau » une note dont la transcription a été effacée : un geste, donc sans la garde « une fois par session ». */
+export function useTranscrireANouveau(conversationId: number, messageId: number) {
+  return useApiMutation<unknown>(
+    { path: cheminApi`/api/conversations/${conversationId}/messages/${messageId}/transcription`, method: 'POST' },
+    { invalidate: [messagesInfiniteQueryKey(conversationId)] },
+  );
 }
 
 /** « Demander au fil » : la question, 500 caractères au plus (TCK-2975). */

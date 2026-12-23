@@ -2,15 +2,20 @@
 
 namespace Tests\Feature\Lecture;
 
+use App\Models\Agency;
 use App\Models\Booking;
 use App\Models\Customer;
+use App\Models\Enums\PropertyStatus;
 use App\Models\Guarantor;
 use App\Models\Inventory;
+use App\Models\Invitation;
 use App\Models\Invoice;
 use App\Models\Lease;
 use App\Models\MaintenanceRequest;
 use App\Models\Payout;
+use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
+use App\Models\PropertyContactLead;
 use App\Models\PropertyVisit;
 use App\Models\Task;
 use App\Models\User;
@@ -422,6 +427,96 @@ class ListeEtFicheParityTest extends ApiTestCase
         }
 
         $this->assertParite('/api/property-visits', $lignes);
+    }
+
+    /* ───────────── TCK-3207 (P257.10) — les modèles sans module `…Lisibles` ───────────── */
+
+    public function test_biens(): void
+    {
+        $lignes = collect();
+        foreach ($this->auteurs() as $auteur) {
+            foreach ($this->agences() as $agence) {
+                $lignes->push(Property::factory()->create(['user_id' => $auteur->id, 'agency_id' => $agence]));
+            }
+        }
+        // La liste tait les archivés, sauf demande : la fiche, elle, les ouvre.
+        $lignes->push(Property::factory()->create(['agency_id' => $this->a->id, 'status' => PropertyStatus::Archived]));
+
+        $this->assertParite('/api/properties?include_archived=1', $lignes);
+    }
+
+    public function test_demandes_de_contact(): void
+    {
+        $lignes = collect();
+        foreach ($this->auteurs() as $destinataire) {
+            foreach ($this->agences() as $agence) {
+                $lignes->push(PropertyContactLead::factory()->create(['recipient_user_id' => $destinataire->id, 'agency_id' => $agence]));
+            }
+            // Le bien visé appartient au destinataire : le bailleur garde sa demande, l'agent parti qui l'a saisi non.
+            $lignes->push(PropertyContactLead::factory()->create([
+                'recipient_user_id' => $destinataire->id,
+                'agency_id' => $this->a->id,
+                'property_id' => Property::factory()->create(['agency_id' => $this->a->id, 'user_id' => $destinataire->id])->id,
+            ]));
+        }
+
+        $this->assertParite('/api/contact-leads', $lignes);
+    }
+
+    /** L'invitation sans agence porte l'adresse d'un tiers que nulle agence ne tient : son émetteur seul la lit. */
+    public function test_invitations(): void
+    {
+        $lignes = collect();
+        foreach ($this->auteurs() as $emetteur) {
+            foreach ($this->agences() as $agence) {
+                $lignes->push(Invitation::factory()->create(['invited_by' => $emetteur->id, 'agency_id' => $agence]));
+            }
+        }
+
+        $this->assertParite('/api/invitations', $lignes);
+    }
+
+    /**
+     * L'invitation de la plateforme (cooptation d'un super-admin) : ni la liste ni la fiche ne la rendent à
+     * l'admin d'une agence ; son émetteur l'ouvre.
+     */
+    public function test_l_invitation_de_la_plateforme_ne_s_ouvre_a_aucune_agence(): void
+    {
+        $plateforme = Invitation::factory()->create(['invited_by' => $this->acteur(self::SUPER)->id, 'agency_id' => null]);
+
+        foreach ($this->acteurs as $nom => $acteur) {
+            $this->actingAsApi($acteur)->getJson("/api/invitations/{$plateforme->id}")
+                ->assertStatus($nom === self::SUPER ? 200 : 403);
+        }
+    }
+
+    /**
+     * Les bailleurs : l'écart est VOULU, et déclaré ici. L'agent lit le carnet de son agence
+     * (`OwnerProfilePolicy::viewAny`) mais n'ouvre pas la fiche (`viewDetail`, TCK-2640) : elle dit ce qui reste à
+     * verser au bailleur et son plafond de travaux, que l'admin seul lit. Pour tout autre lecteur, liste et fiche
+     * coïncident.
+     */
+    public function test_bailleurs_seul_l_agent_liste_sans_ouvrir_la_fiche(): void
+    {
+        $listeSansFiche = [self::AGENT, self::ETRANGER, self::DOUBLE];
+        $lignes = collect([$this->a, $this->a, $this->b, $this->b])
+            ->map(fn (Agency $agence) => OwnerProfile::factory()->create(['agency_id' => $agence->id]));
+        $ouvertes = 0;
+
+        foreach ($this->acteurs as $nom => $acteur) {
+            $listees = array_values(array_intersect($this->idsListes('/api/owners', $acteur, refusPossible: true), $lignes->pluck('id')->all()));
+            $ouvrables = $lignes->filter(fn (OwnerProfile $l) => Gate::forUser($this->sousLeProfilActif($acteur))->allows('viewDetail', $l->fresh()))
+                ->pluck('id')->values()->all();
+            $ouvertes += count($ouvrables);
+
+            if (in_array($nom, $listeSansFiche, true)) {
+                $this->assertCount(2, $listees, "{$nom} : le carnet de son agence");
+                $this->assertSame([], $ouvrables, "{$nom} : la fiche reste à l'admin");
+            } else {
+                $this->assertEqualsCanonicalizing($ouvrables, $listees, $nom);
+            }
+        }
+        $this->assertSame(2, $ouvertes, 'l\'admin de A ouvre les siens');
     }
 
     /**

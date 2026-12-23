@@ -3,29 +3,26 @@
 namespace Tests\Feature\Api;
 
 use App\Exceptions\ApiError;
-use App\Models\Agency;
 use App\Models\Customer;
 use App\Models\Enums\InvoiceStatus;
-use App\Models\Integration;
 use App\Models\Invoice;
 use App\Models\User;
 use App\Services\Invoice\GestesDeLaFacture;
 use App\Services\Model\InvoiceService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
-use Tests\Concerns\CreatesAgencyMembers;
-use Tests\Support\FakeWave;
+use Tests\Feature\Payments\QuiOuvreLePaiementEnLigneTest;
 use Tests\TestCase;
 
 /**
  * TCK-3011 (ADR-0139) — `abilities` d'une facture : chaque geste que l'API accepterait MAINTENANT pour
  * CE lecteur, policy et état compris ({@see GestesDeLaFacture}). Une clé par geste, vraie puis fausse.
  * La fiche (`InvoiceDetailDialog`) ne juge plus le statut : elle offrait « Payer en ligne » sur un
- * brouillon, que l'API refuse (409 `payment.not_payable`).
+ * brouillon, que l'API refuse (409 `payment.not_payable`). La parité de `pay` et de la route qui ouvre le
+ * paiement, lecteur par lecteur : {@see QuiOuvreLePaiementEnLigneTest}.
  */
 class InvoiceGestesTest extends TestCase
 {
-    use CreatesAgencyMembers;
     use RefreshDatabase;
 
     /** @return array<string, bool> */
@@ -70,7 +67,7 @@ class InvoiceGestesTest extends TestCase
         $this->assertFalse($gestes['send']);
         $this->assertTrue($gestes['mark_paid']);
         $this->assertTrue($gestes['cancel']);
-        $this->assertTrue($gestes['pay']);
+        $this->assertFalse($gestes['pay'], 'payer en ligne est le geste du client facturé (TCK-3205)');
 
         $this->postJson("/api/invoices/{$facture->id}/send")->assertStatus(422)->assertJsonPath('code', 'invoice.not_draft_send');
     }
@@ -91,7 +88,7 @@ class InvoiceGestesTest extends TestCase
         $this->assertSame(array_fill_keys(GestesDeLaFacture::GESTES, false), $this->gestesDe($emetteur, $facture));
     }
 
-    public function test_le_client_lit_sa_facture_sans_aucun_geste(): void
+    public function test_le_client_lit_sa_facture_et_ne_peut_que_la_payer(): void
     {
         $client = User::factory()->create();
         $facture = Invoice::factory()->sent()->create([
@@ -99,7 +96,7 @@ class InvoiceGestesTest extends TestCase
             'customer_id' => Customer::factory()->create(['user_id' => $client->id])->id,
         ]);
 
-        $this->assertSame(array_fill_keys(GestesDeLaFacture::GESTES, false), $this->gestesDe($client, $facture));
+        $this->assertSame(['send' => false, 'mark_paid' => false, 'cancel' => false, 'pay' => true], $this->gestesDe($client, $facture));
     }
 
     public function test_la_reponse_d_un_geste_porte_les_abilities_a_jour(): void
@@ -110,7 +107,7 @@ class InvoiceGestesTest extends TestCase
 
         $this->postJson("/api/invoices/{$facture->id}/send")->assertOk()
             ->assertJsonPath('data.abilities.send', false)
-            ->assertJsonPath('data.abilities.pay', true);
+            ->assertJsonPath('data.abilities.mark_paid', true);
     }
 
     public function test_la_liste_ne_porte_pas_de_gestes(): void
@@ -120,47 +117,6 @@ class InvoiceGestesTest extends TestCase
         Sanctum::actingAs($emetteur);
 
         $this->assertArrayNotHasKey('abilities', $this->getJson('/api/invoices')->assertOk()->json('data.0'));
-    }
-
-    /**
-     * TCK-3018 — parité du geste `pay` et de la route qu'il annonce : pour chaque lecteur et chaque statut,
-     * « Payer en ligne » est offert si et seulement si `POST /api/invoices/{id}/initiate` ouvre le paiement.
-     * Le geste compose `isPayable` et `update` ; la route juge `update` puis `isPayable` sous la passerelle.
-     * Aucun test n'initiait le paiement d'une facture : une route qui divergeait du geste restait verte.
-     */
-    public function test_payer_en_ligne_est_offert_si_et_seulement_si_la_route_l_ouvre(): void
-    {
-        FakeWave::install();
-        $agence = Agency::factory()->create();
-        Integration::factory()->create([
-            'agency_id' => $agence->id,
-            'provider' => 'wave',
-            'is_active' => true,
-            'credentials' => ['api_key' => 'wave_test_key', 'webhook_secret' => 'wave_secret'],
-        ]);
-        $personnel = $this->agencyAdmin($agence);
-        $client = User::factory()->create();
-        $fiche = Customer::factory()->create(['agency_id' => $agence->id, 'user_id' => $client->id]);
-
-        $offerts = 0;
-        foreach (InvoiceStatus::cases() as $statut) {
-            foreach (['personnel' => $personnel, 'client' => $client] as $qui => $lecteur) {
-                $facture = Invoice::factory()->create([
-                    'agency_id' => $agence->id,
-                    'issued_by_id' => $personnel->id,
-                    'customer_id' => $fiche->id,
-                    'status' => $statut,
-                ]);
-                $show = $this->actingAs($lecteur, 'sanctum')->getJson("/api/invoices/{$facture->id}");
-                $offert = $show->isOk() && $show->json('data.abilities.pay') === true;
-
-                $ouvert = $this->postJson("/api/invoices/{$facture->id}/initiate", ['provider' => 'wave']);
-
-                $this->assertSame($offert, $ouvert->isOk(), "{$qui}, {$statut->value} : pay ".var_export($offert, true)." mais la route rend {$ouvert->status()}");
-                $offerts += (int) $offert;
-            }
-        }
-        $this->assertGreaterThan(0, $offerts, 'au moins un cas où le paiement s\'ouvre');
     }
 
     /**

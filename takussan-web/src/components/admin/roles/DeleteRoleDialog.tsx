@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/dialog';
 import { useDeleteAgencyRole } from '@/lib/queries/agency-roles';
 import type { ApiError } from '@/lib/api';
+import { estProfilPerdu } from '@/lib/profil-perdu';
 import type { AgencyRole, BlockingProfile } from '@/types/agency-role';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 
@@ -65,7 +66,7 @@ export function DeleteRoleDialog({
    */
   const [failure, setFailure] = useState<ApiError | null>(null);
   const blocking: readonly BlockingProfile[] | null =
-    failure?.status === 409 ? (readConflict(failure.data) ?? []) : null;
+    failure?.status === 409 && !estProfilPerdu(failure) ? (readConflict(failure.data) ?? []) : null;
 
   /**
    * Ouvrir le dialogue sur un AUTRE rôle doit repartir d'un état vierge :

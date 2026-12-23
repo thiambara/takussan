@@ -17,6 +17,7 @@ use App\Services\Lecture\ReservationsLisibles;
 use App\Services\Model\BookingPaymentService;
 use App\Services\Model\BookingService;
 use App\Services\Model\LeaseService;
+use App\Services\Payments\PaymentGatewayService;
 use App\Services\Review\ReviewEligibility;
 use Illuminate\Support\Collection;
 
@@ -197,6 +198,18 @@ final class GestesDeLaReservation
         return self::refusDuPaiementDuClient($booking) === null
             && self::estLePayeurClient($lecteur, $booking)
             && app(BookingPaymentService::class)->aRegler($booking) !== null;
+    }
+
+    /**
+     * TCK-3203 (P257.08) — ouvrir en ligne CE paiement attendu (`BookingPaymentPolicy::pay`), que
+     * `PaymentGatewayController::initiate` juge par la même règle, puis par le même état. Par ligne :
+     * {@see self::peutPayer()} dit ce qui reste dû sur le séjour, dont une caution attendue ne fait pas partie.
+     */
+    public function peutPayerEnLigne(User $lecteur, Booking $booking, BookingPayment $paiement): bool
+    {
+        $paiement = (clone $paiement)->setRelation('booking', $booking);
+
+        return app(PaymentGatewayService::class)->isPayable($paiement) && $lecteur->can('pay', $paiement);
     }
 
     /** Le client ou le personnel de l'agence (`uploadDossierPiece`), sur un dossier ouvert. */

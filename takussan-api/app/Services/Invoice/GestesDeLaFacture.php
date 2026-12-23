@@ -20,8 +20,8 @@ use App\Services\Payments\PaymentGatewayService;
  * ligne lit celui de la passerelle, qui le rejuge sous son propre verrou
  * ({@see PaymentGatewayService::isPayable()}).
  *
- * Le « qui » reste celui d'`InvoicePolicy` (`send`, `markPaid`, `cancel`) et, pour payer en ligne, de
- * `PaymentGatewayController::initiate` (`update`) ; ce module les compose avec l'état.
+ * Le « qui » reste celui d'`InvoicePolicy` (`send`, `markPaid`, `cancel`, et `pay`, que juge aussi
+ * `PaymentGatewayController::initiate`) ; ce module les compose avec l'état.
  */
 final class GestesDeLaFacture
 {
@@ -35,7 +35,7 @@ final class GestesDeLaFacture
             'send' => self::envoyable($facture) && $lecteur->can('send', $facture),
             'mark_paid' => self::encaissable($facture) && $lecteur->can('markPaid', $facture),
             'cancel' => self::annulable($facture) && $lecteur->can('cancel', $facture),
-            'pay' => app(PaymentGatewayService::class)->isPayable($facture) && $lecteur->can('update', $facture),
+            'pay' => app(PaymentGatewayService::class)->isPayable($facture) && $lecteur->can('pay', $facture),
         ];
     }
 

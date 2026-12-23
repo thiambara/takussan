@@ -181,7 +181,8 @@ export const INVOICE_LIST_FIELDS = [
 
 // P150.03 (TCK-1284) — pas de `search` : `GET /api/invoices` ne déclare aucun `filter[search]` (400).
 export type UseInvoicesParams = {
-  readonly status?: InvoiceStatus;
+  /** Un statut, ou plusieurs (`filter[status]=sent,overdue`). */
+  readonly status?: InvoiceStatus | readonly InvoiceStatus[];
   readonly customer_id?: number;
   readonly page?: number;
   readonly per_page?: number;
@@ -189,7 +190,7 @@ export type UseInvoicesParams = {
 
 export function useInvoices(params: UseInvoicesParams = {}) {
   const filter: Record<string, string | number> = {};
-  if (params.status) filter.status = params.status;
+  if (params.status) filter.status = typeof params.status === 'string' ? params.status : params.status.join(',');
   if (params.customer_id) filter.customer_id = params.customer_id;
 
   const query: SpatieQueryParams = {
@@ -302,6 +303,8 @@ export type UsePayoutsParams = {
   readonly landlord_id?: number;
   readonly page?: number;
   readonly per_page?: number;
+  /** TCK-3209 (ADR-0139 § 5) — `include=abilities` : chaque ligne porte les gestes de ce lecteur. */
+  readonly avecGestes?: boolean;
   /** TCK-2659 — `false` : la file ne se lit pas (« À approuver » sans `payouts.approve`, ou vide). */
   readonly enabled?: boolean;
 };
@@ -314,6 +317,7 @@ export function usePayouts(params: UsePayoutsParams = {}) {
   const query: SpatieQueryParams = {
     fields: { payouts: PAYOUT_LIST_FIELDS },
     filter,
+    ...(params.avecGestes ? { include: ['abilities'] } : {}),
     sort: '-created_at',
     page: params.page ?? 1,
     per_page: params.per_page ?? 20,

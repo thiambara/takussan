@@ -20,6 +20,7 @@ import type {
   RadarCrawlSummaryResponse, // TCK-3067
   RadarConsent,
   RadarOutcomeRequest,
+  RadarSettleRequest,
   RadarDashboardResponse,
   RadarIntakePayload,
   RadarIntakeResponse,
@@ -404,6 +405,11 @@ export async function depositRadarReply(outreachId: number, files: readonly File
 export async function recordRadarOutcome(outreachId: number, request: RadarOutcomeRequest): Promise<RadarOutreachResponse> {
   const reason = request.reason?.trim();
   return appelBff<RadarOutreachResponse>(cheminApi`/api/super-admin/radar/outreaches/${outreachId}/outcome`, { method: 'POST', body: { outcome: request.outcome, ...(reason ? { reason } : {}) } });
+}
+
+/** TCK-3191 — trancher une réponse reçue après l'issue de son message : « lue, sans suite » ou STOP. Rend le message relu. */
+export async function settleRadarReply(consentId: number, request: RadarSettleRequest): Promise<RadarOutreachResponse> {
+  return appelBff<RadarOutreachResponse>(cheminApi`/api/super-admin/radar/consents/${consentId}/settle`, { method: 'POST', body: request });
 }
 
 // ─── « Publier pour lui » (TCK-2389) ─────────────────────────────────────────────────────────

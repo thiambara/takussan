@@ -61,6 +61,11 @@ export type BookingPayment = {
   paid_out?: { payout_id: number; reference_number: string; processed_at: string | null } | null;
   /** TCK-3007 — servi avec les gestes (fiche) : `BookingPaymentService::refund` l'accepterait (encaissé, pas tout rendu, pas soldé par la plateforme). */
   refundable?: boolean;
+  /**
+   * TCK-3203 (P257.08, ADR-0139) — servi avec les gestes (fiche) : ce lecteur ouvre-t-il CE paiement en
+   * ligne ? Le client de la réservation seul ; le personnel et le bailleur enregistrent les paiements reçus.
+   */
+  abilities?: { pay: boolean };
   /** TCK-2877 — le cumul déjà remboursé (TCK-1214 : un remboursement partiel laisse la ligne `paid`). */
   refund_amount?: number | null;
   refund_reason?: string | null;

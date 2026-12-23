@@ -66,6 +66,7 @@ use App\Observers\PropertyPublicCacheObserver;
 use App\Observers\PropertyVisitObserver;
 use App\Observers\RadarListingTargetObserver;
 use App\Observers\ReviewObserver;
+use App\Observers\RevoqueLesLiensDeSesDocuments;
 use App\Observers\SallesDeLaFicheClient;
 use App\Observers\UserObserver;
 use App\Policies\ActivityLogPolicy;
@@ -895,6 +896,11 @@ class AppServiceProvider extends ServiceProvider
         // ils se réindexent quand l'un change (`DocumentsDuPorteurObserver::COLONNES`).
         foreach (array_keys(DocumentsDuPorteurObserver::COLONNES) as $porteur) {
             $porteur::observe(DocumentsDuPorteurObserver::class);
+        }
+
+        // TCK-3202 (P260.04) — un bien, un bail ou une fiche supprimés ferment les liens publics de leurs documents.
+        foreach (RevoqueLesLiensDeSesDocuments::PORTEURS as $porteur) {
+            $porteur::observe(RevoqueLesLiensDeSesDocuments::class);
         }
 
         // TCK-266 — onboarding checklist auto-completion observers.

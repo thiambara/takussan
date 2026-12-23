@@ -157,7 +157,7 @@ class InactiveProfileGrantsNothingTest extends ApiTestCase
     /** `PayoutPolicy::update` — l'émetteur d'un versement qui sort du personnel ne le traite plus. */
     public function test_l_emetteur_suspendu_ne_traite_plus_son_versement(): void
     {
-        $emetteur = $this->agentWithout($this->agency, Capability::PayoutsCreate);
+        $emetteur = $this->agencyAgent($this->agency);
         $versement = fn (): Payout => Payout::factory()->create([
             'landlord_id' => $this->lease->landlord_id,
             'agency_id' => $this->agency->id,
@@ -165,7 +165,7 @@ class InactiveProfileGrantsNothingTest extends ApiTestCase
             'status' => PayoutStatus::Pending,
         ]);
 
-        // Témoin : émetteur actif, sans `payouts.create`, il traite le sien. Marquer payé est sous
+        // Témoin : émetteur actif, il traite le sien (`payouts.create`, P257.11). Marquer payé est sous
         // step-up (TCK-594 × TCK-589) : l'émetteur l'a, pour que le refus qui suit soit celui de la
         // policy, jamais celui du second facteur.
         $this->actingWithStepUp($emetteur->fresh());

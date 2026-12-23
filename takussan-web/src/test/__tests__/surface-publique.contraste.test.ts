@@ -576,8 +576,13 @@ const FICHIERS_HORS_JETONS = 1;
  * même mesure a trouvés sont CORRIGÉS dans le code, pas comptés : le compteur de la puce « Tous » de l'index
  * des guides (fond choisi par `cn`, invisible à la mesure → deux branches aux classes littérales) et l'encart
  * de licence de l'indice (`bg-muted/50` sur un fond inconnu → `bg-muted` opaque).
+ *
+ * 479 → 477 (2026-12-23, TCK-3206) : la fiche publique d'un bien perd sa section de documents, et son composant
+ * `PropertyDocuments.tsx` est supprimé : −2, l'icône et la taille du fichier (`text-muted-foreground` OPAQUE sur la
+ * page). Une vraie disparition, pas un couple devenu lisible. Relevé par `couplesDesFichiers` sur le fichier de
+ * `origin/pre-dev` : ces deux entrées, et elles seules.
  */
-const ENCRES_INVERSES = 479;
+const ENCRES_INVERSES = 477;
 
 function sousLeSeuil(couples: readonly CoupleMesure[]): CoupleMesure[] {
   return couples.filter((c) => c.ratio < c.seuil);

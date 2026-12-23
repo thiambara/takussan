@@ -404,11 +404,16 @@ return [
         'profile_unavailable' => 'The profile this invitation targets is no longer available (suspended or inactive). Ask the agency for a new invitation.',
         'service_provider_profile_exists' => 'This account already has a service provider profile. Ask the agency to invite you at this account\'s email or number: the invitation will then join that profile.',
         'email_mismatch' => 'The logged-in account email does not match this invitation.',
+        // TCK-3223 (P263.03) — le compte du destinataire est bloqué : le refus ne le nomme pas.
+        'recipient_unreachable' => 'This person cannot be reached at the moment.',
         'requires_login' => 'This email maps to an existing account. Please log in to accept the invitation.',
         'token_accepted' => 'This invitation has already been accepted.',
         'token_expired' => 'This invitation has expired.',
         'token_not_found' => 'This invitation cannot be found.',
         'token_revoked' => 'This invitation has been revoked.',
+        // TCK-3225 (P263.04) — l'émetteur est bloqué : `suspended` à qui la relance, `token_suspended` à l'invité.
+        'suspended' => 'This invitation is suspended. Cancel it, then send a new one.',
+        'token_suspended' => 'This invitation cannot be accepted at the moment. Ask the agency for a new one.',
         'token_sent' => 'This invitation is still pending acceptance.',
         // P15.01 (TCK-2351) — la fiche visée a reçu un autre compte depuis l'envoi.
         'tenant_already_linked' => 'This record has been linked to another account since the invitation was sent. Ask the agency for a new invitation.',
@@ -715,6 +720,7 @@ return [
         'not_linkable' => 'This request cannot receive this export: it must be open, for the same account, and an access or portability request.',
     ],
     'profile' => [
+        'no_longer_active' => 'Your access to this space has ended. Nothing was saved.',
         'not_accessible' => 'This profile is not accessible to you.',
     ],
     'property' => [
@@ -991,6 +997,10 @@ return [
         'consent' => [
             'reply_required' => 'No reply has been added to this message: add the advertiser\'s captures before confirming the consent.',
             'reason_required' => 'The AI verdict does not point to a consent (:discordances): write the reason for confirming it.',
+            // TCK-3191 (ADR-0143 amendé) — trancher une réponse reçue après l'issue.
+            'already_settled' => 'This reply has already been settled.',
+            'outcome_required' => 'This message has no final outcome yet: record its outcome to settle the reply.',
+            'refusal_reason_required' => 'The AI read this reply as a refusal: settle it as STOP, or write why it needs no follow-up.',
         ],
         'message' => [
             'generation_incomplete' => 'The model did not write the greeting and the summary: write them yourself.',
@@ -1031,6 +1041,7 @@ return [
             'invalid' => 'This link does not exist.',
             'expired' => 'This link has expired. Reply to the message you received to ask for a new one.',
             'revoked' => 'This link is no longer valid.',
+            'purged' => 'This link is no longer valid: it can only be used to stop being contacted.',
             'unavailable' => 'This page is not available right now. Please try again later.',
             'account_unavailable' => 'The account linked to this number cannot be opened here. Write to us to recover it.',
             'terms_outdated' => 'The terms of use have changed since this page was opened: reload it to read the current version.',
@@ -1047,6 +1058,10 @@ return [
             'mandate_support_required' => 'Your listings published by Takussan cannot be taken back from this page: write to us and we will move them into your space.',
             // TCK-2421 — l'espace de l'annonceur n'est pas actif (suspendu ou inactif) : ses biens restent sous mandat, en ligne.
             'space_suspended' => 'Your Takussan space is not active: your listings stay published by Takussan on your behalf, and you can take them back once your space is restored.',
+            // TCK-3193 — son agence attend sa première vérification : ses biens restent sous mandat, en ligne.
+            'space_unverified' => 'Your agency is not verified yet: your listings stay published by Takussan on your behalf, and you can take them back once your agency is verified.',
+            // TCK-3195 — hors mandat, son agence attend sa première vérification : rien ne s'y publie encore.
+            'agency_unverified' => 'Your agency is not verified yet: your listings cannot be published there for now.',
             // TCK-2446 — hors mandat, l'espace du compte n'est pas actif : rien ne s'y publie, la réclamation est refusée.
             'space_unavailable' => 'Your Takussan space is not active: your listings cannot be published there for now. Write to us to reactivate it.',
         ],
@@ -1102,7 +1117,7 @@ return [
         ],
         'mandate' => [
             'disabled' => 'Publication under mandate is switched off (ADR-0079 proposed): nothing is published under mandate.',
-            'space_missing' => 'No mandate space is designated, or it is suspended: designate one in the platform settings.',
+            'space_missing' => 'No mandate space is designated, or it is not active, not verified yet, subject to approval, or has no primary admin able to sign in: designate one in the platform settings.',
             'account_exists' => 'An account is already linked to this advertiser: publish for them in their space, not under mandate.',
         ],
     ],

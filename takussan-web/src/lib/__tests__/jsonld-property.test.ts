@@ -40,7 +40,6 @@ function bien(overrides: Partial<PropertyDetail> = {}): PropertyDetail {
     owner: { id: 1, name: 'Fatou', avatar_url: null, is_agent: true, member_since: null },
     primary_contact: null,
     agency: null,
-    documents: [],
     price_history: [],
     rejection_reason: null,
     submitted_at: null,

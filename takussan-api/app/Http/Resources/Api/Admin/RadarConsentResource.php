@@ -42,6 +42,12 @@ class RadarConsentResource extends BaseResource
             'confirmed_at' => $this->iso($this->confirmed_at),
             'confirmation_reason' => $this->confirmation_reason,
             'revoked_at' => $this->iso($this->revoked_at),
+            // TCK-3191 — tranchée par l'opérateur, avec l'issue du message ou d'elle-même si elle est arrivée après.
+            'settled_at' => $this->iso($this->settled_at),
+            'settled_by' => $this->settler === null ? null : [
+                'id' => $this->settler->id,
+                'name' => $this->settler->nameWithoutContact(),
+            ],
             'created_at' => $this->iso($this->created_at),
         ];
     }

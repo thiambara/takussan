@@ -2422,6 +2422,10 @@
     "stub": {
       "title": "Under development"
     },
+    "session": {
+      "titre": "Your session has expired",
+      "reconnecter": "Sign in again"
+    },
     "missingToken": "Your session has expired. Please sign in again.",
     "noPendingInvitation": "No pending invitation for this contact.",
     "api": {
@@ -4758,7 +4762,10 @@
         "pause": "Paused until tomorrow.",
         "desactivee": "Turned off.",
         "francaisSeulement": "Only voice notes in French are transcribed.",
-        "echec": "Transcription failed."
+        "echec": "Transcription failed.",
+        "effacee": "Transcription deleted",
+        "effaceeTexte": "A transcription is deleted after 30 days. The voice note stays.",
+        "transcrireANouveau": "Transcribe again"
       },
       "brouillon": {
         "proposer": "Suggest a reply",
@@ -4962,6 +4969,7 @@
         "no_phone": "No number is known for this person.",
         "invalid_phone": "This person's number is not valid.",
         "opted_out": "This person turned off WhatsApp: they cannot be reached this way.",
+        "unreachable": "This person cannot be reached at the moment.",
         "already_joined": "This person is already reached.",
         "customer_not_in_room": "This customer is not in this thread.",
         "invitation_uncertain": "We don't know whether the invitation was sent. Wait a few minutes before sending it again.",
@@ -5578,6 +5586,12 @@
         "redirection": "Redirecting…",
         "payerAvec": "Pay {montant} with {fournisseur}",
         "payer": "Pay {montant}"
+      },
+      "factures": {
+        "titre": "My invoices",
+        "description": "Your invoice in detail.",
+        "echeanceLe": "due on {date}",
+        "erreur": "We could not load your invoices."
       }
     },
     "bailleur": {
@@ -17022,6 +17036,9 @@
             "generationIncomplete": "The AI did not write the greeting and the summary: write them yourself.",
             "replyRequired": "No reply is filed on this message: file the advertiser’s captures before confirming the consent.",
             "reasonRequired": "The AI verdict does not point to a consent: write the reason for the confirmation.",
+            "replyAlreadySettled": "This reply has already been settled.",
+            "replyOutcomeRequired": "This message has no final outcome yet: record its outcome to settle the reply.",
+            "refusalReasonRequired": "The AI read this reply as a refusal: settle it as STOP, or write why it needs no follow-up.",
             "listingStageConflict": "One of this message's listings changed stage: the page changed in the meantime, it is reloaded.",
             "whatsappNotConfigured": "The Radar WhatsApp number is not configured: send this message through WhatsApp by hand.",
             "whatsappSameNumber": "The number or token configured for the Radar is the notifications one: nothing was sent.",
@@ -17105,6 +17122,14 @@
             "failedReceived": "Verification failed: {reason}. Read the received text yourself.",
             "failedReceivedNoReason": "Verification failed. Read the received text yourself.",
             "choose": "Choose screenshots"
+          },
+          "settle": {
+            "hint": "This reply came in after the message had its outcome. Until it is settled, nothing is sent to this advertiser.",
+            "read": "Read, no follow-up",
+            "stop": "STOP",
+            "refusal": "The AI read a refusal: a clear refusal is settled as STOP. To leave it without follow-up, write why.",
+            "reasonLabel": "Reason (required for “Read, no follow-up”)",
+            "reasonPlaceholder": "e.g. They are moving the appointment and keep their consent"
           },
           "outcome": {
             "open": "Record the outcome",
@@ -17641,7 +17666,8 @@
             "space": "Space",
             "existingSpace": "Their current space",
             "noteNew": "The number is not verified: the advertiser activates the account by signing in with a code received by SMS. Visitors reach this number directly, by WhatsApp, about each listing.",
-            "noteExisting": "No account is created: the properties join the space already opened for this advertiser."
+            "noteExisting": "No account is created: the properties join the space already opened for this advertiser.",
+            "moderated": "This space approves its listings before they go online: they will wait for the agency’s approval."
           },
           "listings": {
             "heading": "Listings covered by the agreement",
@@ -17724,6 +17750,8 @@
             "created": "What now exists",
             "accountCreated": "Account created for {name}, with the space “{space}”.",
             "accountExisting": "{name}’s existing account reused, space “{space}”.",
+            "moderated": "Awaiting approval by the agency: these properties are not online yet.",
+            "moderatedList": "Properties awaiting approval",
             "links": "Public links of the published properties",
             "untitled": "Property no. {id}",
             "message": {
@@ -17783,7 +17811,7 @@
             "inProgress": "A publication is already running for this advertiser: try again in a moment.",
             "underMandate": "This advertiser is published under a Takussan mandate: their listings are published under mandate, not in an account.",
             "mandateDisabled": "Publishing under mandate is turned off in this environment.",
-            "mandateSpaceMissing": "No mandate space is set, or it is suspended or has no primary admin: nothing is published under mandate.",
+            "mandateSpaceMissing": "No mandate space is set, or it is not active, not verified yet, subject to approval, or has no primary admin able to sign in: nothing is published under mandate.",
             "mandateAccountExists": "An account is already linked to this advertiser: their listings are published in their space, not under mandate.",
             "activationAlreadyActive": "The advertiser’s account is already activated: there is nothing to remind.",
             "activationRevoked": "The advertiser’s consent was withdrawn or their number purged: no reminder is sent.",
@@ -22831,6 +22859,12 @@
       "loadError": "Your languages and neighbourhoods could not be loaded.",
       "retry": "Try again"
     },
+    "espacePerdu": {
+      "titre": "You no longer have access to this space.",
+      "choisir": "Choose another space",
+      "accueil": "Go to the home page",
+      "echec": "The change did not go through. Try again."
+    },
     "choixDEspace": {
       "titre": "Which space are you working in?",
       "sousTitre": "{prenom}, your account opens {count, plural, =2 {two spaces} =3 {three spaces} other {# spaces}}. You can switch at any time from the account menu.",
@@ -26000,6 +26034,12 @@
         "texteSans": "The agency withdrew this invitation.",
         "action": "Call the agency"
       },
+      "suspendue": {
+        "titre": "This invitation can’t be accepted right now",
+        "texte": "Ask {agence} to send you a new one.",
+        "texteSans": "Ask the person who invited you for a new one.",
+        "action": "Call the agency"
+      },
       "acceptee": {
         "titre": "This invitation has already been used",
         "texte": "The account that accepted it is already part of {agence}. Sign in to find it.",
@@ -26093,6 +26133,7 @@
     "resendIn": "Resend in {seconds} s",
     "doneTitle": "Confirmed",
     "doneBody": "{count, plural, =0 {Your account is ready, in your space “{space}”.} one {Your listing will be online within a few minutes, in your space “{space}”.} other {Your # listings will be online within a few minutes, in your space “{space}”.}}",
+    "doneBodyModerated": "{count, plural, one {Your listing is awaiting approval by your agency, in your space “{space}”.} other {Your # listings are awaiting approval by your agency, in your space “{space}”.}}",
     "openSpace": "Open my space",
     "expiredTitle": "This link has expired",
     "expiredDescription": "Reply to the message that brought it to get a new one.",
@@ -26129,10 +26170,13 @@
       "underMandate": "Your listings are published by Takussan on your behalf again: reload the page to take them back into your own space.",
       "mandateSupportRequired": "Your listings published by Takussan cannot be taken back from this page: write to us and we will move them into your space.",
       "spaceSuspended": "Your Takussan space is not active: your listings stay published by Takussan on your behalf, and you can take them back once your space is restored.",
+      "spaceUnverified": "Your agency is not verified yet: your listings stay published by Takussan on your behalf, and you can take them back once your agency is verified.",
+      "agencyUnverified": "Your agency is not verified yet: your listings cannot be published there for now.",
       "spaceUnavailable": "Your Takussan space is not active: your listings cannot be published there for now. Write to us to reactivate it."
     },
     "awaitingReviewTitle": "Awaiting review",
     "awaitingReviewHint": "Our team still needs to check them before putting them online: they are not visible yet.",
+    "awaitingApprovalTitle": "Awaiting approval by your agency",
     "introMandate": "Takussan currently publishes your listings on your behalf. You can take them back into your own space: confirm with the code sent by SMS to {phone}.",
     "mandateTitle": "Your listings published by Takussan",
     "mandateBody": "{count, plural, one {Takussan publishes # listing on your behalf.} other {Takussan publishes # listings on your behalf.}} By confirming with the code, you take them back into your own space: they stay online, with their views and the requests already received, and you manage them yourself.",
@@ -28599,9 +28643,6 @@
     "amenities": "Amenities",
     "breadcrumbAria": "Breadcrumb",
     "priceHistory": "Price history",
-    "documents": "Documents",
-    "download": "Download",
-    "downloadAria": "Download {name}",
     "requestVisit": "Request a visit",
     "sendMessage": "Send a message",
     "noChargeNotice": "You will not be charged before confirmation.",

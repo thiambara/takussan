@@ -17,6 +17,7 @@ use App\Services\Ai\ExternalContent;
 use App\Services\Messaging\ConversationAccess;
 use App\Services\Messaging\EquipeDuFil;
 use App\Services\Messaging\ObjetsDesMessages;
+use App\Support\LinkMasker;
 use App\Support\PhoneMasker;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -33,7 +34,7 @@ use RuntimeException;
  *    un objet qu'il ne lit pas reste `{indisponible: true}` ;
  *  - chaque message par son identifiant (que la sortie cite), son auteur (nom, rôle dans le fil), son type ;
  *    aucune pièce jointe : `image`, `document` et `audio` n'y sont que par leur type ;
- *  - toute chaîne masquée : téléphones (`PhoneMasker`) et adresses électroniques (`EvalCaseAnonymizer::EMAIL`),
+ *  - toute chaîne masquée : liens (`LinkMasker`, TCK-3217), téléphones (`PhoneMasker`) et adresses électroniques (`EvalCaseAnonymizer::EMAIL`),
  *    comme `MotsDuSignalement::citer`, quelle que soit la classe de l'usage ; le tout dans un bloc
  *    `ExternalContent::wrap()` (un message est une donnée, jamais une consigne).
  *
@@ -221,8 +222,11 @@ final class LectureDuFilPourIa
         return (new Message)->forceFill(['type' => MessageType::Card, 'metadata' => ['object' => ['type' => $type, 'id' => $id]]]);
     }
 
-    /** Toute chaîne, à toute profondeur : téléphones et adresses électroniques masqués. */
-    private static function masquer(mixed $valeur): mixed
+    /**
+     * Toute chaîne, à toute profondeur : liens, téléphones et adresses électroniques masqués, les liens d'abord. Vaut aussi
+     * pour la question tapée dans « Demander au fil » (ADR-0131, amendement du 2026-12-23).
+     */
+    public static function masquer(mixed $valeur): mixed
     {
         if (is_array($valeur)) {
             return array_map(self::masquer(...), $valeur);
@@ -231,7 +235,7 @@ final class LectureDuFilPourIa
             return $valeur;
         }
 
-        return preg_replace(EvalCaseAnonymizer::EMAIL, EvalCaseAnonymizer::EMAIL_TOKEN, PhoneMasker::mask($valeur))
+        return preg_replace(EvalCaseAnonymizer::EMAIL, EvalCaseAnonymizer::EMAIL_TOKEN, PhoneMasker::mask(LinkMasker::mask($valeur)))
             ?? throw new RuntimeException('copilote.masquage_echoue');
     }
 }

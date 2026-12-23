@@ -104,19 +104,17 @@ class InvitationPolicyTest extends TestCase
         $this->assertFalse($this->policy->view($this->agencyAdminAt($this->agencyA), $invitation));
     }
 
-    public function test_an_agency_admin_sees_an_invitation_without_any_agency(): void
+    public function test_an_invitation_without_any_agency_opens_to_its_emitter_only(): void
     {
-        // Intention MESURÉE et figée telle quelle : une invitation dont
-        // `agency_id` est NULL (invitation plateforme, hors agence) est
-        // visible par TOUT agency admin, quelle que soit son agence. Ce n'est
-        // pas un oubli de portée — c'est la branche explicite
-        // `$invitation->agency_id === null ||` de la policy. Le test la fige
-        // pour qu'un futur resserrement soit une DÉCISION et non un effet de
-        // bord ; il ne la valide pas.
-        $invitation = Invitation::factory()->create(['agency_id' => null]);
+        // TCK-3207 (P257.10, décision du porteur) — l'invitation de la plateforme porte l'adresse d'un tiers
+        // que nulle agence ne tient : aucun admin d'agence ne la lit, sauf celui qui l'a émise. La plateforme
+        // passe par `Gate::before`, hors de cette policy.
+        $emitter = $this->agencyAdminAt($this->agencyA);
+        $invitation = Invitation::factory()->create(['agency_id' => null, 'invited_by' => $emitter->id]);
 
-        $this->assertTrue($this->policy->view($this->agencyAdminAt($this->agencyA), $invitation));
-        $this->assertTrue($this->policy->view($this->agencyAdminAt($this->agencyB), $invitation));
+        $this->assertTrue($this->policy->view($emitter, $invitation));
+        $this->assertFalse($this->policy->view($this->agencyAdminAt($this->agencyA), $invitation));
+        $this->assertFalse($this->policy->view($this->agencyAdminAt($this->agencyB), $invitation));
     }
 
     public function test_a_non_admin_sees_the_invitation_he_emitted(): void

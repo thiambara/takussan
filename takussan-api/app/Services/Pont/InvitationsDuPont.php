@@ -38,6 +38,10 @@ final class InvitationsDuPont
         if (! $participant) {
             return 'pont.not_participant';
         }
+        // TCK-3223 (P263.03) — un compte bloqué ne reçoit rien ; l'agence le lit sans que le blocage soit nommé.
+        if (PersonneDuPont::coupee($cible)) {
+            return 'pont.unreachable';
+        }
         // TCK-3171 — le numéro par lequel le pont la connaît déjà ; sinon, à inviter à son numéro principal.
         $telephone = $this->personnes->numero($cible) ?? self::telephone($cible);
         if ($telephone === null) {

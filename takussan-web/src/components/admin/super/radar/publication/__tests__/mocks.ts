@@ -39,6 +39,7 @@ export function compte(partiel: Partial<RadarPublicationAccount> = {}): RadarPub
     last_name: 'Immo',
     phone: '+221771234567',
     space_name: 'Espace de Moussa',
+    moderated: false,
     ...partiel,
   };
 }

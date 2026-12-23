@@ -103,15 +103,33 @@ export function ecartsDeLErreur(erreur: unknown): string[] {
   return Array.isArray(ecarts) && ecarts.length > 0 && ecarts.every((e) => typeof e === 'string') ? [...ecarts] : ['no_verdict'];
 }
 
+/** TCK-3191 — comme `RadarConsent::scopeUnsettled()` : ni confirmée, ni révoquée, ni tranchée. */
+export function nonTranchee(reponse: RadarConsent): boolean {
+  return reponse.confirmed_at === null && reponse.revoked_at === null && reponse.settled_at === null;
+}
+
+/** TCK-3191 — les réponses arrivées après l'issue finale de leur message, la plus ancienne d'abord : chacune se tranche seule. */
+export function reponsesApresIssue(messages: readonly RadarOutreach[]): { readonly message: RadarOutreach; readonly reponse: RadarConsent }[] {
+  return messages
+    .filter((m) => m.status === 'closed')
+    .flatMap((message) => message.consents.filter(nonTranchee).map((reponse) => ({ message, reponse })))
+    .sort((a, b) => a.reponse.id - b.reponse.id);
+}
+
+/** TCK-3191 — l'IA a lu un refus ou un STOP : un refus clair vaut STOP (ADR-0143 amendé). */
+export function refusLu(reponse: RadarConsent): boolean {
+  return reponse.verdict?.classification === 'refusal' || reponse.verdict?.classification === 'stop';
+}
+
 /**
  * TCK-2426 — comme `RadarOutreachWorkflow::refuseIfReplyPending()` : une réponse reçue par l'API (`provider_message`), non
- * confirmée, sur N'IMPORTE QUEL message de l'annonceur resté sans issue — toutes ses annonces, pas la seule chaîne d'un
- * brouillon. L'API refuse alors tout démarchage vers lui (409 `radar.outreach.reply_pending`) : préparation, envoi par
+ * tranchée, sur N'IMPORTE QUEL message de l'annonceur — toutes ses annonces, pas la seule chaîne d'un brouillon. TCK-3191 :
+ * elle se juge sur elle-même, une réponse reçue après un accord comprise. L'API refuse alors tout démarchage vers lui (409 `radar.outreach.reply_pending`) : préparation, envoi par
  * l'API, « J'ai envoyé ». L'écran le dit avant, et retire le lien `wa.me` — sinon le message partirait du téléphone sans
  * que rien ne s'en souvienne. La fiche porte tous les messages de l'annonceur, avec toutes leurs réponses.
  */
 export function reponseRecueEnAttente(messages: readonly RadarOutreach[]): boolean {
-  return messages.some((m) => m.outcome === null && m.consents.some((c) => c.proof === 'provider_message' && c.confirmed_at === null));
+  return messages.some((m) => m.consents.some((c) => c.proof === 'provider_message' && nonTranchee(c)));
 }
 
 /** Un message et ceux qu'il relance, en remontant `follow_up_of_id` (un cycle s'arrête, comme côté API). */

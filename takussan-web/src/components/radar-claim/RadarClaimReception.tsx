@@ -45,6 +45,7 @@ type Etat =
   | { readonly kind: 'ready'; readonly claim: RadarClaim }
   | { readonly kind: 'expired' }
   | { readonly kind: 'revoked' }
+  | { readonly kind: 'purged' }
   | { readonly kind: 'notFound' }
   | { readonly kind: 'unavailable' }
   | { readonly kind: 'error' };
@@ -53,6 +54,8 @@ interface Fait {
   readonly publiees: number;
   /** TCK-2421 — les biens sous mandat repris dans son espace. */
   readonly reprises: number;
+  /** TCK-3195 — son agence modère ses biens : rien n'est promis en ligne. */
+  readonly moderee: boolean;
   readonly espace: string;
 }
 
@@ -80,7 +83,10 @@ function champsDuRefus(err: unknown): ChampDeNom[] {
 function etatDeLErreur(err: unknown): Etat | null {
   if (!(err instanceof ApiError)) return null;
   const code = codeMetierDe(err);
-  if (err.status === 410) return { kind: code === 'radar.claim.revoked' ? 'revoked' : 'expired' };
+  if (err.status === 410) {
+    if (code === 'radar.claim.purged') return { kind: 'purged' };
+    return { kind: code === 'radar.claim.revoked' ? 'revoked' : 'expired' };
+  }
   if (err.status === 404) return { kind: 'notFound' };
   if (err.status === 503 && code === 'radar.claim.unavailable') return { kind: 'unavailable' };
   // Un jeton que `cheminApi` refuse (`/`, `?`, `#`, `..`) ne désigne aucun lien : aucun appel n'est parti.
@@ -342,7 +348,7 @@ export function RadarClaimReception({ token: jeton }: RadarClaimReceptionProps) 
           }
         >
           <div role="status" className="space-y-2">
-            {fait.publiees > 0 || fait.reprises === 0 ? <p>{t('doneBody', { count: fait.publiees, space: fait.espace })}</p> : null}
+            {fait.publiees > 0 || fait.reprises === 0 ? <p>{t(fait.moderee && fait.publiees > 0 ? 'doneBodyModerated' : 'doneBody', { count: fait.publiees, space: fait.espace })}</p> : null}
             {fait.reprises > 0 ? (
               <p data-testid="claim-done-take-back">{t('doneTakeBack', { count: fait.reprises, space: fait.espace })}</p>
             ) : null}
@@ -371,6 +377,19 @@ export function RadarClaimReception({ token: jeton }: RadarClaimReceptionProps) 
         <LienMort data-testid={`claim-${etat.kind}`} titre={t(`${etat.kind}Title`)}>
           {t(`${etat.kind}Description`)}
         </LienMort>
+      </>
+    );
+  }
+
+  if (etat.kind === 'purged') {
+    // TCK-3185 — les annonces et le numéro sont effacés, le refus reste ouvert : il empêche un prochain message.
+    return (
+      <>
+        {enTete}
+        <LienMort data-testid="claim-purged" titre={t('revokedTitle')}>
+          {t('revokedDescription')}
+        </LienMort>
+        <div className="mx-auto w-full max-w-88 px-5 pb-6 pt-6 lg:text-center">{opposition}</div>
       </>
     );
   }
@@ -426,7 +445,7 @@ export function RadarClaimReception({ token: jeton }: RadarClaimReceptionProps) 
   // Les cas où la page ne peut pas confirmer : deux comptes pour ce numéro, que seul le support
   // réunit (décision 5a) ; un compte que la page ne peut pas ouvrir ; hors mandat, un espace qui
   // n'est pas actif (TCK-2446) ; un autre compte connecté ; le compte du numéro à ouvrir d'abord
-  // par la connexion. Dans l'ordre des refus de l'API à l'envoi du code.
+  // par la connexion ; connecté, son agence pas encore vérifiée (TCK-3193, TCK-3195). Dans l'ordre des refus de l'API à l'envoi du code.
   const blocage =
     account.state === 'support'
       ? 'support'
@@ -440,7 +459,11 @@ export function RadarClaimReception({ token: jeton }: RadarClaimReceptionProps) 
         ? 'otherAccount'
         : account.state === 'existing' && !account.viewer_is_owner
           ? 'existingLogin'
-          : null;
+          : account.space_unverified
+            ? claim.mandate !== null
+              ? 'spaceUnverified'
+              : 'agencyUnverified'
+            : null;
   const formulaireOuvert = blocage === null && (confirmable || claim.listings.length > 0);
 
   function selection(): RadarClaimSelection[] | string {
@@ -519,6 +542,7 @@ export function RadarClaimReception({ token: jeton }: RadarClaimReceptionProps) 
         publiees: resultat.claim.listing_ids.length,
         reprises: resultat.claim.taken_back_property_ids.length,
         espace: resultat.claim.agency.name,
+        moderee: resultat.claim.agency.moderated,
       });
       if (resultat.session) {
         await openSession(resultat.session.token, resultat.session.user, resultat.session.expires_at).catch(() => undefined);
@@ -734,8 +758,15 @@ export function RadarClaimReception({ token: jeton }: RadarClaimReceptionProps) 
 
   const carteDeBlocage = blocage ? (
     <div className="space-y-3 rounded-2xl border border-border bg-muted p-4" data-testid={`claim-${blocage}`}>
-      <h2 className="font-display text-base font-semibold text-foreground">{t(`${blocage}Title`)}</h2>
-      <p className="text-sm text-muted-foreground text-pretty">{t(`${blocage}Body`, { phone: telephone, email: EDITEUR.courriels.contact })}</p>
+      {blocage === 'spaceUnverified' || blocage === 'agencyUnverified' ? (
+        // TCK-3193 — le texte du refus, d'avance et mot pour mot : il dit déjà l'état, sans titre à part.
+        <p className="text-sm font-medium text-foreground text-pretty">{t(`errors.${blocage}`)}</p>
+      ) : (
+        <>
+          <h2 className="font-display text-base font-semibold text-foreground">{t(`${blocage}Title`)}</h2>
+          <p className="text-sm text-muted-foreground text-pretty">{t(`${blocage}Body`, { phone: telephone, email: EDITEUR.courriels.contact })}</p>
+        </>
+      )}
       {blocage === 'existingLogin' ? (
         <Link
           href={hrefConnexion(`/${locale}/claim/${encodeURIComponent(jeton)}`)}
@@ -828,7 +859,7 @@ export function RadarClaimReception({ token: jeton }: RadarClaimReceptionProps) 
                 ))}
               </ul>
             </section>
-          ) : account.state !== 'activation' && !reprise && enCours.length === 0 && claim.awaiting_review.length === 0 ? (
+          ) : account.state !== 'activation' && !reprise && enCours.length === 0 && claim.awaiting_review.length === 0 && claim.awaiting_approval.length === 0 ? (
             <p className="rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground" data-testid="claim-empty">
               {t('noListings')}
             </p>
@@ -882,6 +913,23 @@ export function RadarClaimReception({ token: jeton }: RadarClaimReceptionProps) 
               <ul className="space-y-1 text-sm">
                 {claim.awaiting_review.map((l) => (
                   <li key={l.id} className="flex items-center gap-2 text-foreground">
+                    <Hourglass className="size-4 shrink-0" aria-hidden="true" />
+                    <span className="min-w-0 truncate">{l.title ?? t('untitled')}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          {/* TCK-3195 — confirmées dans une agence qui modère ses biens : elles attendent SA validation, pas la nôtre. */}
+          {claim.awaiting_approval.length > 0 ? (
+            <section className="space-y-2" aria-labelledby="claim-awaiting-approval" data-testid="claim-awaiting-approval">
+              <h2 id="claim-awaiting-approval" className="font-display text-base font-semibold text-foreground">
+                {t('awaitingApprovalTitle')}
+              </h2>
+              <ul className="space-y-1 text-sm">
+                {claim.awaiting_approval.map((l, i) => (
+                  <li key={i} className="flex items-center gap-2 text-foreground">
                     <Hourglass className="size-4 shrink-0" aria-hidden="true" />
                     <span className="min-w-0 truncate">{l.title ?? t('untitled')}</span>
                   </li>

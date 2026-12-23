@@ -13,6 +13,7 @@ use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\PlatformProfile;
 use App\Models\Property;
 use App\Models\User;
+use App\Services\Lecture\InventairesLisibles;
 use App\Services\Property\BailleurDuBien;
 
 /**
@@ -56,6 +57,17 @@ final class AuteurDuDocument
     public static function pour(Document $document, ?User $lecteur): self
     {
         return new self($document, $lecteur);
+    }
+
+    /**
+     * TCK-3227 (P263.05) — ce compte est-il, ou fut-il, du personnel de l'agence du document ? Faux pour un
+     * document sans agence.
+     */
+    public static function estDuPersonnel(Document $document, int $userId): bool
+    {
+        $agencyId = self::agenceDu($document);
+
+        return $agencyId !== null && self::estOuFutDuPersonnel($userId, $agencyId);
     }
 
     /**
@@ -126,7 +138,8 @@ final class AuteurDuDocument
 
         $bien = match (true) {
             $porteur instanceof Property => $porteur,
-            $porteur instanceof Booking, $porteur instanceof Inventory => $porteur->property,
+            $porteur instanceof Booking => $porteur->property,
+            $porteur instanceof Inventory => InventairesLisibles::bien($porteur),
             default => null,
         };
         $bailleurId = $porteur instanceof Lease ? $porteur->landlord_id : $bien?->user_id;
@@ -139,7 +152,7 @@ final class AuteurDuDocument
             $role = self::ROLE_CUSTOMER;
         } elseif ($porteur instanceof Booking && $porteur->customer?->user_id !== null && (int) $porteur->customer->user_id === $auteur->id) {
             $role = self::ROLE_CUSTOMER;
-        } elseif ($agencyId !== null && $this->estOuFutDuPersonnel($auteur->id, $agencyId)) {
+        } elseif ($agencyId !== null && self::estOuFutDuPersonnel($auteur->id, $agencyId)) {
             $role = self::ROLE_AGENCY;
         }
 
@@ -153,7 +166,7 @@ final class AuteurDuDocument
     }
 
     /** Un profil d'agent ou d'administrateur dans l'agence, de tout statut, supprimé compris. */
-    private function estOuFutDuPersonnel(int $auteurId, int $agencyId): bool
+    private static function estOuFutDuPersonnel(int $auteurId, int $agencyId): bool
     {
         return AgentProfile::withTrashed()->where('user_id', $auteurId)->where('agency_id', $agencyId)->exists()
             || AgencyAdminProfile::withTrashed()->where('user_id', $auteurId)->where('agency_id', $agencyId)->exists();
@@ -166,7 +179,7 @@ final class AuteurDuDocument
 
         $agencyId = match (true) {
             $porteur instanceof Agency => $porteur->id,
-            $porteur instanceof Inventory => $porteur->property?->agency_id,
+            $porteur instanceof Inventory => InventairesLisibles::bien($porteur)?->agency_id,
             default => $porteur?->agency_id ?? null,
         };
 

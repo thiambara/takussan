@@ -13,6 +13,7 @@ import {
 } from '@/lib/auth';
 import { DELAI_DECONNEXION_MS } from '@/lib/delais-deconnexion';
 import { apiRequest } from '@/lib/api';
+import { natureDeLErreur } from '@/lib/nature-de-l-erreur';
 import { poserProfilActifNavigateur } from '@/lib/profil-actif-navigateur';
 import { oublierLeCacheDEspace } from '@/lib/cache-d-espace';
 import {
@@ -52,6 +53,11 @@ type AuthContextValue = {
    * appelle `logout()` pour purger le jeton, et passe à la vue de l'appareil.
    */
   refreshUser: () => Promise<IssueDeRelecture>;
+  /**
+   * TCK-3212 (P262.08) — la session est morte sous la personne : une relecture du compte a rendu 401. Faux après
+   * `logout`, qu'elle a demandé, et dès qu'un compte est posé. `SessionOuverte` en fait un écran.
+   */
+  sessionFermee: boolean;
   /**
    * Authenticate with email+password, persist the auth cookie via
    * `/api/auth/set-token`, and update the in-memory user. Returns the
@@ -175,6 +181,7 @@ export function AuthProvider({
   // TCK-1992 (P172.03) — rang de la dernière demande de `refreshUser` : seule sa réponse
   // s'applique. `logout` l'avance aussi, pour qu'une relecture en vol ne remette pas un compte.
   const rangDemandeRef = useRef(0);
+  const [relectureRefusee, setRelectureRefusee] = useState(false);
   const wasAuthedRef = useRef(false);
   const queryClient = useQueryClient();
   useEffect(() => {
@@ -259,6 +266,7 @@ export function AuthProvider({
         // TCK-1992 (P172.01) — seul un 401 dit la session morte. Toute autre erreur (API en
         // panne, lente, limitée, refus de second facteur) garde l'utilisateur en place.
         setUser(null);
+        setRelectureRefusee(true);
         // TCK-2846 — une session morte efface aussi les récents de la coque, comme « Se déconnecter ».
         oublierLesPagesRecentes();
         fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
@@ -272,6 +280,24 @@ export function AuthProvider({
       if (derniere()) setIsLoading(false);
     }
   }, []);
+
+  // TCK-3212 (P262.08) — le SEUL point qui réagit au 401 d'une lecture : il relit le compte, et c'est cette relecture
+  // qui dit si la session est morte (un 401 propre à une route ne ferme rien). Les lectures refusées ensemble n'en
+  // font partir qu'une. Sous impersonation, c'est la session prêtée qui expire, et `refreshUser` fermerait celle de
+  // l'opérateur : la page suivante l'en fait sortir (`/api/auth/session-expired`).
+  const connecte = userId !== null && !impersonation;
+  useEffect(() => {
+    if (!connecte) return;
+    let enCours = false;
+    return queryClient.getQueryCache().subscribe((evenement) => {
+      if (evenement.type !== 'updated' || evenement.action.type !== 'error') return;
+      if (enCours || natureDeLErreur(evenement.action.error) !== 'session') return;
+      enCours = true;
+      void refreshUser().finally(() => {
+        enCours = false;
+      });
+    });
+  }, [connecte, queryClient, refreshUser]);
 
   // TCK-589 — `expires_at` voyage avec le jeton : le cookie ne lui survit jamais.
   const persistToken = useCallback(async (next: string, expiresAt?: string) => {
@@ -296,6 +322,7 @@ export function AuthProvider({
       setActiveProfileId(null);
       setToken(next);
       setUser(nextUser);
+      setRelectureRefusee(false);
     },
     [persistToken, syncLocalFavorites, queryClient, setActiveProfileId],
   );
@@ -347,6 +374,7 @@ export function AuthProvider({
     setActiveProfileId(null);
     setToken(null);
     setUser(null);
+    setRelectureRefusee(false);
     setIsLoading(false);
   }, [queryClient, setActiveProfileId]);
 
@@ -360,6 +388,7 @@ export function AuthProvider({
         isLoading,
         setUser: handleSetUser,
         refreshUser,
+        sessionFermee: relectureRefusee && user === null,
         login,
         register,
         openSession,
@@ -388,6 +417,7 @@ export function useAuth(): AuthContextValue {
       isLoading: false,
       setUser: noop,
       refreshUser: async () => 'injoignable' as const,
+      sessionFermee: false,
       login: noopThrow as AuthContextValue['login'],
       register: noopThrow as AuthContextValue['register'],
       openSession: noopThrow as AuthContextValue['openSession'],

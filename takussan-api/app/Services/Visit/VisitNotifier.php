@@ -281,6 +281,9 @@ class VisitNotifier
     private function toVisitor(PropertyVisit $visit, NotificationCode $code, ?User $emetteur, ?RemiseAuVisiteur $remise = null): ?bool
     {
         $visit->loadMissing(['visitor', 'property']);
+        // P257.01 — l'agence agit encore sur la visite d'un bien supprimé : le visiteur est prévenu avec
+        // le titre du bien, et sous les bornes et l'intégration SMS de cette agence.
+        $visit->setRelation('property', VisitesLisibles::bien($visit));
 
         try {
             $to = $visit->visitor ?? ContactSansCompte::fromVisit($visit);

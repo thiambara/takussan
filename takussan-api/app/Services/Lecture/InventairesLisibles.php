@@ -91,9 +91,10 @@ final class InventairesLisibles
      * Le bien de l'état des lieux, corbeille comprise. La relation déjà chargée sert telle quelle
      * (aucune requête dans une page qui l'a chargée) ; une relation chargée à `null` — un bien en
      * corbeille, sous la portée `SoftDeletes` — se relit. Le bien relu n'est PAS posé sur la
-     * relation : `update` et le reste du modèle la lisent comme avant.
+     * relation : le reste du modèle la lit comme avant. `InventoryPolicy::update` et `DocumentPolicy`
+     * lisent le bien par ici aussi (ADR-0138, amendement du 2026-12-23).
      */
-    private static function bien(Inventory $inventory): ?Property
+    public static function bien(Inventory $inventory): ?Property
     {
         if ($inventory->property_id === null) {
             return null;

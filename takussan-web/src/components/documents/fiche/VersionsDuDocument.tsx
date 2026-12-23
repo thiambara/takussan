@@ -53,7 +53,7 @@ export function VersionsDuDocument({
   readonly echeanceActuelle?: string | null;
   /** `seVersionne(document)` : `abilities.update`, hors pièce de profil. */
   readonly peutAjouter: boolean;
-  /** `abilities.update`. */
+  /** `seVersionne(document)`, comme l'ajout (TCK-3204). */
   readonly peutRestaurer: boolean;
   readonly className?: string;
   /**

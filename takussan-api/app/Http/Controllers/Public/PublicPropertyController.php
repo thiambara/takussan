@@ -717,7 +717,6 @@ class PublicPropertyController extends Controller
                 'collaborators.user.agencyAdminProfiles',
                 // TCK-633 (lot C) — `primary_contact.has_whatsapp` compte les contacts sur place.
                 'contacts',
-                'documents.media',
                 'priceHistory',
                 'reviews' => fn ($q) => $q->where('is_approved', true),
             ])

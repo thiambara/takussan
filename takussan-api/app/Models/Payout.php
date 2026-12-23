@@ -9,6 +9,8 @@ use App\Models\Enums\PayeeRole;
 use App\Models\Enums\PaymentMethod;
 use App\Models\Enums\PayoutNature;
 use App\Models\Enums\PayoutStatus;
+use App\Services\Payout\GestesDuReversement;
+use App\Support\Query\InclusionLueParLeControleur;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -17,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\QueryBuilder\AllowedFilter;
+use Spatie\QueryBuilder\AllowedInclude;
 
 class Payout extends AbstractModel
 {
@@ -78,6 +81,17 @@ class Payout extends AbstractModel
 
     // TCK-807 (P21.05) — seul `issuer` est émis par `PayoutResource`. `RequestLoadableEmittedTest` le garde.
     protected static array $requestLoadable = ['issuer'];
+
+    /**
+     * P257.11 (TCK-3209, ADR-0139 § 5) — `include=abilities` : les gestes du lecteur sur chaque ligne, jugés
+     * par le contrôleur pour toute la page ({@see GestesDuReversement::pourLaPage()}).
+     *
+     * @return array<int, AllowedInclude>
+     */
+    protected static function getAllowedQueryIncludes(): array
+    {
+        return [...parent::getAllowedQueryIncludes(), AllowedInclude::custom('abilities', new InclusionLueParLeControleur)];
+    }
 
     protected static array $requestRangeFilters = ['net_amount', 'gross_amount'];
 

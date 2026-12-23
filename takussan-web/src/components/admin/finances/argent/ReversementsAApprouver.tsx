@@ -7,7 +7,6 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
-import { useAuth } from '@/context/AuthContext';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { usePayoutApprove, usePayoutCancel } from '@/lib/queries/payments';
@@ -25,10 +24,11 @@ import type { GestesDeLArgent } from './gestes';
  *   Le détail garde la destination PRÉVUE quand il y en a une (son choix par défaut) : c'est ce que fait
  *   la ligne. Sans destination prévue (hors caution rendue), le détail en propose une à choisir — la ligne
  *   y mène alors au lieu d'approuver sans. Celui qui a préparé le reversement n'approuve pas (les quatre
- *   yeux, `SegregationOfDuties`) : le bouton le dit, désactivé.
+ *   yeux, `held_by_segregation`) : le bouton le dit, désactivé.
  * - **Refuser** annule le reversement (`POST /api/payouts/{id}/cancel`) avec son MOTIF, que l'API garde
- *   (`metadata.cancel_reason`). L'annulation suit `PayoutPolicy::update` (le préparateur, ou
- *   `payouts.create`), pas `payouts.approve` : sans elle, pas de « Refuser » plutôt qu'un 403.
+ *   (`metadata.cancel_reason`).
+ *
+ * TCK-3209 (ADR-0139) — chaque geste s'offre si l'API le rend possible sur la ligne (`abilities`).
  *
  * Une fois le geste abouti, la file et la synthèse du mois se relisent (`invalidate` de la mutation, TCK-3140) : la ligne part.
  */
@@ -44,14 +44,12 @@ export function GestesDUnReversement({
   const t = useTranslations('admin.finances.argent.aFaire');
   const tDetail = useTranslations('payments.payoutDetail');
   const messageErreur = useMessageErreurApi();
-  const { user } = useAuth();
   const approuver = usePayoutApprove(p.id);
   const [erreur, setErreur] = useState<string | null>(null);
   const raisonId = useId();
   const reference = p.reference_number ?? t('reversementSansReference');
-  const preparateur = user != null && p.issued_by_id === user.id;
+  const retenu = p.held_by_segregation === 'approve';
   const sansDestinationPrevue = !p.payout_method_masked && p.payee_role !== 'tenant';
-  const peutRefuser = gestes.peutAnnulerUnReversement || preparateur;
 
   const surApprouver = async () => {
     if (sansDestinationPrevue) {
@@ -72,25 +70,27 @@ export function GestesDUnReversement({
         <Button type="button" variant="ghost" size="sm" aria-label={t('examinerAria', { reference })} onClick={() => gestes.ouvrirReversement(p.id)}>
           {t('examiner')}
         </Button>
-        {peutRefuser ? (
+        {p.abilities?.cancel ? (
           <Button type="button" variant="ghost" size="sm" aria-label={t('refuserAria', { reference })} onClick={() => onRefuser(p)}>
             {t('refuser')}
           </Button>
         ) : null}
-        <Button
-          type="button"
-          size="sm"
-          aria-label={t('approuverAria', { reference })}
-          disabled={preparateur || approuver.isPending}
-          aria-describedby={preparateur ? raisonId : undefined}
-          onClick={() => void surApprouver()}
-          className="gap-1.5"
-        >
-          <Check className="size-3.5" aria-hidden="true" />
-          {t('approuver')}
-        </Button>
+        {p.abilities?.approve || retenu ? (
+          <Button
+            type="button"
+            size="sm"
+            aria-label={t('approuverAria', { reference })}
+            disabled={retenu || approuver.isPending}
+            aria-describedby={retenu ? raisonId : undefined}
+            onClick={() => void surApprouver()}
+            className="gap-1.5"
+          >
+            <Check className="size-3.5" aria-hidden="true" />
+            {t('approuver')}
+          </Button>
+        ) : null}
       </span>
-      {preparateur ? (
+      {retenu ? (
         <span id={raisonId} className="sr-only">
           {tDetail('approveSelfRefused')}
         </span>

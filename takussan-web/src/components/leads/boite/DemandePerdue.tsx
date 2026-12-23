@@ -37,7 +37,7 @@ export function useDemandeDeLUrl(id: number | null, lignes: readonly ContactLead
   const dansLaListe = id !== null ? (lignes.find((l) => l.id === id) ?? null) : null;
   const perdue = id !== null && idPerdue === id && dansLaListe === null;
   const lecture = useContactLead(id !== null && dansLaListe === null && !perdue ? id : null);
-  const refusee = lecture.isError && natureDeLErreur(lecture.error) !== 'panne';
+  const refusee = lecture.isError && ['refus', 'introuvable'].includes(natureDeLErreur(lecture.error));
   const trouvee = dansLaListe ?? (erreurRemplaceLEcran(lecture) ? null : (lecture.data?.data ?? null));
 
   // États ajustés pendant le rendu (patron React) : aucun rendu ne montre la demande après son refus.

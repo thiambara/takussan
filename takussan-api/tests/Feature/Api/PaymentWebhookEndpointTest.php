@@ -333,7 +333,8 @@ class PaymentWebhookEndpointTest extends ApiTestCase
         $payment->forceFill(['transaction_id' => null, 'metadata' => []])->save();
         $customer = User::factory()->create();
         $payment->booking->customer->forceFill(['user_id' => $customer->id])->save();
-        $this->actingAsAgencyAdmin($agency);
+        // TCK-3203 (P257.08) — le client ouvre le paiement en ligne, plus le personnel.
+        $this->actingAs($customer, 'sanctum');
 
         $this->postJson("/api/booking-payments/{$payment->id}/initiate", ['provider' => 'wave'])->assertOk();
 

@@ -28,6 +28,7 @@ class RadarConsent extends AbstractModel implements HasMedia
 
     // `confirmed_by_id` et `confirmed_at` hors de `$fillable` : posés ensemble par `forceFill` dans
     // `RadarConsentWorkflow::recordOutcome()`, et par lui seul (comme les colonnes de prise en charge de l'annonceur).
+    // TCK-3191 : `settled_at` et `settled_by_id` de même, par `RadarOutreach::settleReplies()` et `RadarConsentWorkflow::settleReply()`.
     // TCK-2391 : `offline_since` et `purged_at` le sont de même, par `RadarPurger` seul.
 
     protected $casts = [
@@ -37,6 +38,7 @@ class RadarConsent extends AbstractModel implements HasMedia
         'ai_verdict' => 'array',
         'confirmed_at' => 'datetime',
         'revoked_at' => 'datetime',
+        'settled_at' => 'datetime',
         'offline_since' => 'datetime',
         'purged_at' => 'datetime',
     ];
@@ -45,7 +47,7 @@ class RadarConsent extends AbstractModel implements HasMedia
     // fournisseur, ni les auteurs (`*_by_id`, rendus par leur relation). Une route qui lira d'autres colonnes les ajoute ici.
     protected static array $queryFields = [
         'id', 'proof', 'transcript', 'ai_verdict', 'verification_status', 'verification_reason',
-        'confirmed_at', 'confirmation_reason', 'revoked_at', 'created_at',
+        'confirmed_at', 'confirmation_reason', 'revoked_at', 'settled_at', 'created_at',
     ];
 
     public function registerMediaCollections(): void
@@ -72,6 +74,20 @@ class RadarConsent extends AbstractModel implements HasMedia
     public function confirmer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'confirmed_by_id');
+    }
+
+    public function settler(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'settled_by_id');
+    }
+
+    /**
+     * TCK-3191 (ADR-0143 amendé le 2026-12-23) — une réponse NON TRANCHÉE, jugée sur elle-même et non sur l'issue de son
+     * message : ni confirmée, ni révoquée, ni tranchée. La seule définition ; le verrou d'envoi et la file la lisent.
+     */
+    public function scopeUnsettled(Builder $query): Builder
+    {
+        return $query->whereNull('radar_consents.confirmed_at')->whereNull('radar_consents.revoked_at')->whereNull('radar_consents.settled_at');
     }
 
     /** Un accord valide : confirmé par un humain et non révoqué. La seule définition ; `RadarConsentCoverage` la lit. */

@@ -8,10 +8,12 @@ use App\Models\Enums\RadarOutreachChannel;
 use App\Models\Enums\RadarOutreachOutcome;
 use App\Models\Enums\RadarVerificationStatus;
 use App\Models\RadarAdvertiser;
+use App\Models\RadarClaimReminder;
 use App\Models\RadarConsent;
 use App\Models\RadarListing;
 use App\Models\RadarOutreach;
 use App\Services\Radar\AdvertiserRevocation;
+use App\Services\Radar\RadarAdvertiserDirectory;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -23,8 +25,9 @@ use Illuminate\Support\Facades\DB;
  * - **Seul le numéro du Radar est lu** : un message adressé à un autre `phone_number_id` (celui des notifications, si
  *   les deux numéros partagent une application Meta) est ignoré, et rien n'est lu sans identifiant configuré.
  * - **Le rattachement** : le message que cite `context.id` (l'annonceur a répondu à ce message, ou touché un bouton du
- *   gabarit), à défaut le dernier envoyé par l'API à ce numéro ; puis, comme pour un dépôt, la dernière relance envoyée
- *   de sa chaîne. Un message manuel (`wa.me`) n'est jamais candidat : il est parti d'un autre téléphone.
+ *   gabarit) ou, si c'est une relance de réclamation, le message d'accord qu'elle relance ; à défaut le dernier envoyé
+ *   par l'API à ce numéro ; puis, comme pour un dépôt, la dernière relance envoyée de sa chaîne. Un message manuel
+ *   (`wa.me`), parti d'un autre téléphone, n'est candidat que s'il porte un accord et que rien d'autre ne l'est (TCK-3191).
  * - **Ignorés** : un numéro inconnu du Radar (aucune réponse n'est créée ; le corps de la requête, gardé chiffré au journal
  *   des webhooks le temps du traitement, y est effacé à sa clôture — `WebhookJournal::close()`), un annonceur qui a dit
  *   STOP, un identifiant déjà reçu (Meta rejoue ses webhooks : sous le verrou de l'annonceur, et l'index unique partiel en
@@ -36,6 +39,8 @@ use Illuminate\Support\Facades\DB;
  *   `radar_whatsapp.auto_stop` est vrai (défaut) : le droit d'opposition « en répondant STOP » n'attend pas qu'un
  *   opérateur lise la réponse (ADR-0081). Le message auquel il répond prend l'issue `stop`, sans auteur ; aucune réponse
  *   n'est créée, la purge part en file. Tout autre texte, refus compris, reste une réponse que l'opérateur tranche.
+ * - **Après la purge de 90 jours**, un STOP se rattache par l'empreinte du numéro (TCK-3185, ADR-0143 amendé le
+ *   2026-12-23) ; tout autre message de ce numéro est ignoré.
  */
 final class RadarWhatsappInbox
 {
@@ -45,7 +50,11 @@ final class RadarWhatsappInbox
     /** Combien de fois le STOP reprend quand une annonce rejoint l'annonceur pendant sa lecture. */
     private const STOP_ATTEMPTS = 3;
 
-    public function __construct(private readonly RadarWhatsappNumber $number, private readonly AdvertiserRevocation $revocation) {}
+    public function __construct(
+        private readonly RadarWhatsappNumber $number,
+        private readonly AdvertiserRevocation $revocation,
+        private readonly RadarAdvertiserDirectory $directory,
+    ) {}
 
     /**
      * @param  array<array-key, mixed>  $entries  `entry` du webhook de Meta
@@ -107,11 +116,17 @@ final class RadarWhatsappInbox
         }
         // Meta écrit le numéro sans `+` ; le Radar le garde en E.164.
         $advertiser = RadarAdvertiser::query()->where('phone', '+'.$from)->first();
-        if ($advertiser === null || $advertiser->do_not_contact_at !== null) {
-            return false;
-        }
         $text = self::text($message);
         $contextId = is_string($message['context']['id'] ?? null) ? $message['context']['id'] : null;
+        if ($advertiser === null) {
+            // Le numéro purgé : son STOP seul s'entend, quel que soit `auto_stop` — aucun opérateur ne pourrait le trancher.
+            $purged = $text !== null && self::isStop($text) ? $this->directory->purgedWithoutRefusal('+'.$from) : null;
+
+            return $purged !== null && $this->stop($purged, $id, $contextId);
+        }
+        if ($advertiser->do_not_contact_at !== null) {
+            return false;
+        }
         if ($text !== null && self::isStop($text) && (bool) config('radar_whatsapp.auto_stop', true)) {
             return $this->stop($advertiser, $id, $contextId);
         }
@@ -204,7 +219,14 @@ final class RadarWhatsappInbox
             ->whereNotNull('sent_at');
 
         $outreach = $contextId === null ? null : $sent()->where('provider_message_id', $contextId)->first();
+        $outreach ??= $contextId === null ? null : RadarClaimReminder::query()
+            ->where('radar_advertiser_id', $advertiser->id)->where('provider_message_id', $contextId)
+            ->first()?->outreach;
         $outreach ??= $sent()->orderByDesc('sent_at')->orderByDesc('id')->first();
+        $outreach ??= RadarOutreach::query()
+            ->where('radar_advertiser_id', $advertiser->id)->whereNotNull('sent_at')
+            ->where('outcome', RadarOutreachOutcome::Consented->value)
+            ->orderByDesc('outcome_at')->orderByDesc('id')->first();
         // La réponse va au dernier message envoyé de sa chaîne : une relance porte les mêmes annonces et les mêmes clauses.
         while ($outreach !== null && ($next = RadarOutreach::query()->where('follow_up_of_id', $outreach->id)->whereNotNull('sent_at')->first()) !== null) {
             $outreach = $next;

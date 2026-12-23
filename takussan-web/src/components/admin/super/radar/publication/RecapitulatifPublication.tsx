@@ -160,6 +160,8 @@ export function RecapitulatifPublication({ advertiserId, publication, reste = []
       ? t('accountCreated', { name: nom, space: publication.agency.name })
       : t('accountExisting', { name: nom, space: publication.agency.name });
 
+  const moderee = publication.agency.moderated === true;
+
   return (
     <div className="space-y-6" data-testid="radar-publication-recap">
       <section aria-label={t('created')} className="space-y-3 rounded-xl border bg-card p-4">
@@ -176,33 +178,48 @@ export function RecapitulatifPublication({ advertiserId, publication, reste = []
             </>
           ) : null}
         </p>
-        <LiensPublics biens={publication.properties} />
+        {/* TCK-3195 — l'espace modère ses biens : ils ne sont pas en ligne, leurs liens publics ne s'ouvriraient pas. */}
+        {moderee ? (
+          <>
+            <p className="text-sm text-foreground" data-testid="radar-publication-recap-moderation">{t('moderated')}</p>
+            <ul className="space-y-1.5 text-sm text-foreground" aria-label={t('moderatedList')}>
+              {publication.properties.map((bien) => <li key={bien.id}>{bien.title || t('untitled', { id: bien.id })}</li>)}
+            </ul>
+          </>
+        ) : (
+          <LiensPublics biens={publication.properties} />
+        )}
       </section>
 
       {/* TCK-3068 (maquette « Récapitulatif ») — ce qui reste : les annonces non publiées, puis prévenir l'annonceur. */}
-      <section aria-labelledby="radar-publication-reste" className="space-y-2 rounded-xl border bg-card p-4" data-testid="radar-publication-reste">
-        <h2 id="radar-publication-reste" className="font-display text-base font-semibold text-foreground">{t('remaining.heading')}</h2>
-        <ul className="space-y-2 text-sm">
-          {reste.map((annonce) => (
-            <li key={annonce.id} className="flex flex-wrap items-center gap-3">
-              <span className="size-2 flex-none rounded-full bg-warning" aria-hidden="true" />
-              <span className="min-w-0 flex-1 text-foreground">
-                {t('remaining.listing', { title: annonce.title || t('untitled', { id: annonce.id }), id: annonce.id })}
-              </span>
-              <Link href={`/super-admin/radar/${annonce.id}`} aria-label={t('remaining.completeAria', { id: annonce.id })} className={LIEN}>
-                {t('remaining.complete')}
-              </Link>
-            </li>
-          ))}
-          <li className="flex flex-wrap items-center gap-3">
-            <span className="size-2 flex-none rounded-full bg-accent" aria-hidden="true" />
-            <span className="min-w-0 flex-1 text-foreground">{t('remaining.notify')}</span>
-            <a href="#radar-publication-message" className={LIEN}>{t('remaining.prepare')}</a>
-          </li>
-        </ul>
-      </section>
+      {moderee && reste.length === 0 ? null : (
+        <section aria-labelledby="radar-publication-reste" className="space-y-2 rounded-xl border bg-card p-4" data-testid="radar-publication-reste">
+          <h2 id="radar-publication-reste" className="font-display text-base font-semibold text-foreground">{t('remaining.heading')}</h2>
+          <ul className="space-y-2 text-sm">
+            {reste.map((annonce) => (
+              <li key={annonce.id} className="flex flex-wrap items-center gap-3">
+                <span className="size-2 flex-none rounded-full bg-warning" aria-hidden="true" />
+                <span className="min-w-0 flex-1 text-foreground">
+                  {t('remaining.listing', { title: annonce.title || t('untitled', { id: annonce.id }), id: annonce.id })}
+                </span>
+                <Link href={`/super-admin/radar/${annonce.id}`} aria-label={t('remaining.completeAria', { id: annonce.id })} className={LIEN}>
+                  {t('remaining.complete')}
+                </Link>
+              </li>
+            ))}
+            {moderee ? null : (
+              <li className="flex flex-wrap items-center gap-3">
+                <span className="size-2 flex-none rounded-full bg-accent" aria-hidden="true" />
+                <span className="min-w-0 flex-1 text-foreground">{t('remaining.notify')}</span>
+                <a href="#radar-publication-message" className={LIEN}>{t('remaining.prepare')}</a>
+              </li>
+            )}
+          </ul>
+        </section>
+      )}
 
-      <SecondMessage advertiserId={advertiserId} sousMandat={publication.mandate === true} />
+      {/* Le second message dit « vos annonces sont en ligne » : rien à envoyer tant que l'agence n'a pas validé. */}
+      {moderee ? null : <SecondMessage advertiserId={advertiserId} sousMandat={publication.mandate === true} />}
     </div>
   );
 }
