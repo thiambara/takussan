@@ -3,7 +3,7 @@ id: TCK-3191
 title: "Radar : une réponse reçue après l'accord se lit, retient tout envoi et se tranche"
 status: done
 phase: P2
-family: full-stack
+family: full
 estimate: M
 wave: null
 created: 2026-12-23
