@@ -401,6 +401,8 @@ return [
         'profile_unavailable' => 'The profile this invitation targets is no longer available (suspended or inactive). Ask the agency for a new invitation.',
         'service_provider_profile_exists' => 'This account already has a service provider profile. Ask the agency to invite you at this account\'s email or number: the invitation will then join that profile.',
         'email_mismatch' => 'The logged-in account email does not match this invitation.',
+        // TCK-3223 (P263.03) — le compte du destinataire est bloqué : le refus ne le nomme pas.
+        'recipient_unreachable' => 'This person cannot be reached at the moment.',
         'requires_login' => 'This email maps to an existing account. Please log in to accept the invitation.',
         'token_accepted' => 'This invitation has already been accepted.',
         'token_expired' => 'This invitation has expired.',

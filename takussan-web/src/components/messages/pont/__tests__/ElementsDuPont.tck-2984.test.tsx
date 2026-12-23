@@ -118,6 +118,7 @@ describe('« Joindre par WhatsApp »', () => {
   it.each([
     ['pont.opted_out', 'Cette personne a coupé WhatsApp'],
     ['pont.no_phone', 'Aucun numéro'],
+    ['pont.unreachable', 'Cette personne ne peut pas être jointe pour le moment.'], // TCK-3223
     ['pont.numero_deja_a_un_compte', 'appartient déjà à un autre compte'],
     ['pont.nouveau_code', 'n’a pas pu partir'.replace('’', "'")],
   ])('le refus %s se dit par son code', async (code, texte) => {

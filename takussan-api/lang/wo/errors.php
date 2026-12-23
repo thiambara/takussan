@@ -401,6 +401,8 @@ return [
         'profile_unavailable' => 'Le profil visé par cette invitation n\'est plus disponible (suspendu ou inactif). Demandez une nouvelle invitation à l\'agence.',
         'service_provider_profile_exists' => 'Ce compte a déjà un profil de prestataire. Demandez à l\'agence de vous inviter à l\'adresse ou au numéro de ce compte : l\'invitation rejoindra alors ce profil.',
         'email_mismatch' => 'Email bu nga dugg ci compte bi du jaadu ak email bu invitation bi.',
+        // TCK-3223 (P263.03) — le compte du destinataire est bloqué : le refus ne le nomme pas.
+        'recipient_unreachable' => 'Cette personne ne peut pas être jointe pour le moment.',
         'requires_login' => 'Email bii dafa am ab compte. Dugg al ngir nangu invitation bi.',
         'token_accepted' => 'Lëkkalekaay bi nanguwoon nañu ko.',
         'token_expired' => 'Lëkkalekaay bi jeex na.',

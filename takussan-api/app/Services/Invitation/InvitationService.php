@@ -3,6 +3,7 @@
 namespace App\Services\Invitation;
 
 use App\Domain\Notifications\NotificationCode;
+use App\Listeners\Notifications\RienPourUnCompteNonJoignable;
 use App\Mail\InvitationMailable;
 use App\Models\Agency;
 use App\Models\Customer;
@@ -29,6 +30,7 @@ use App\Services\Notifications\ContactSansCompte;
 use App\Services\Notifications\Sms\DeferredSmsGuard;
 use App\Services\Notifications\Sms\PhoneNumber;
 use App\Services\Notifications\Sms\SmsOutcome;
+use App\Services\Property\PrimaryPropertyContact;
 use App\Services\Property\PropertyOwnerTransfer;
 use App\Services\Property\TitulaireALaSaisie;
 use App\Support\CanonicalPhone;
@@ -236,6 +238,9 @@ class InvitationService
         }
 
         $existingUser = $this->recipientAccount($email, $phone);
+        if (! $partagee) {
+            $this->assertRecipientReachable($existingUser);
+        }
 
         // TCK-2927 — une invitation partagée n'envoie aucun SMS : elle ne consomme pas le plafond.
         if ($email === null && ! $partagee) {
@@ -619,6 +624,8 @@ class InvitationService
             ])->status(422);
         }
 
+        $this->assertRecipientReachable($this->recipientAccount($invitation->email, $this->smsRecipient($invitation)));
+
         if ($this->smsRecipient($invitation) !== null) {
             $this->reserveAgencySms($invitation->agency_id);
         }
@@ -802,15 +809,21 @@ class InvitationService
                 ->where('last_reminded_at', '<=', $now->copy()->subDay())))
             ->get();
 
+        $reminded = new Collection;
+
         foreach ($due as $invitation) {
+            $recipient = $this->recipientAccount($invitation->email, $this->smsRecipient($invitation));
+            // TCK-3223 (P263.03) — rien ne part vers un compte bloqué ; non marquée, l'invitation est
+            // rappelée s'il est rétabli avant l'échéance.
+            if ($recipient !== null && ! PrimaryPropertyContact::joignable($recipient)) {
+                continue;
+            }
+            $reminded->push($invitation);
+
             // P123.04 (TCK-1251) — un rappel qui échoue est rapporté et n'arrête plus les suivants ;
             // non marqué, il est retenté au passage suivant.
             try {
-                $outcome = $this->deliver(
-                    $invitation,
-                    $this->recipientAccount($invitation->email, $this->smsRecipient($invitation)),
-                    isReminder: true,
-                );
+                $outcome = $this->deliver($invitation, $recipient, isReminder: true);
             } catch (Throwable $e) {
                 report($e);
 
@@ -829,7 +842,7 @@ class InvitationService
             ])->save();
         }
 
-        return $due;
+        return $reminded;
     }
 
     /**
@@ -1454,6 +1467,17 @@ class InvitationService
             ->whereRaw(CanonicalPhone::sql('phone').' = ?', [CanonicalPhone::fold((string) $phone)])
             ->whereNotNull('phone_verified_at')
             ->first();
+    }
+
+    /**
+     * TCK-3223 (P263.03) — un compte bloqué ou supprimé ne reçoit que les avis de son compte
+     * (`docs/features.md` § 2.3), et `Mail::to()` comme un SMS au numéro échappent à l'écouteur
+     * {@see RienPourUnCompteNonJoignable}. Qui invite ou relance lit un refus qui ne nomme pas le
+     * blocage ; aucune ligne n'est écrite, aucun jeton n'est tourné.
+     */
+    private function assertRecipientReachable(?User $recipient): void
+    {
+        abort_code_if($recipient !== null && ! PrimaryPropertyContact::joignable($recipient), 422, 'invitation.recipient_unreachable');
     }
 
     /** Le numéro auquel part le lien : seulement quand l'invitation n'a pas d'e-mail. */

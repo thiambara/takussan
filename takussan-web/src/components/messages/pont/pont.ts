@@ -80,6 +80,8 @@ export function destinatairesFenetreOuverte(
 /** Les refus à code de `POST …/pont/invitations` (TCK-2981) ; un autre rend `inconnu`. */
 export const REFUS_D_INVITATION = [
   'pont.not_participant',
+  // TCK-3223 — un compte bloqué : l'écran dit qu'il n'est pas joignable, jamais pourquoi.
+  'pont.unreachable',
   'pont.no_phone',
   'pont.invalid_phone',
   'pont.opted_out',
