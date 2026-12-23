@@ -119,7 +119,6 @@ class ValeursEnListeParcoursDesRoutesTest extends ApiTestCase
         // TCK-2982 — le lien d'action, par l'empreinte de son jeton.
         'api/a/{token}' => '{token} : sans liaison de modèle',
         'api/pay/{token}/receipt' => '{token} : sans liaison de modèle',
-        'api/{paymentType}/{paymentId}/verify' => '{paymentType} : sans liaison de modèle',
         'api/{paymentType}/{paymentId}/providers' => '{paymentType} : sans liaison de modèle',
         'api/public/properties/{slug}' => '{slug} : sans liaison de modèle',
         // TCK-3026 — les pages de lieu, résolues par slug public.

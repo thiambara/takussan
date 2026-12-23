@@ -28,6 +28,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route as Routes;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesAgencyMembers;
+use Tests\Support\LeaseDueFixture;
 use Tests\Support\SessionsDImpersonation;
 use Tests\TestCase;
 
@@ -48,6 +49,7 @@ use Tests\TestCase;
 class ImpersonationReadSweepTest extends TestCase
 {
     use CreatesAgencyMembers;
+    use LeaseDueFixture;
     use RefreshDatabase;
     use SessionsDImpersonation;
 
@@ -99,7 +101,7 @@ class ImpersonationReadSweepTest extends TestCase
         'slug', 'token', 'id', 'integration', 'entity', 'key', 'media', 'payout', 'provider',
         // TCK-2980 — `{canal}` du webhook de la messagerie (jeton d'URL, hors session : rien à lire en impersonation).
         'canal',
-        'statement', 'payment', 'inventory', 'invoice', 'agent_profile', 'paymentType', 'paymentId',
+        'statement', 'payment', 'inventory', 'invoice', 'agent_profile',
         'upgradeRequest', 'dossier', 'event', 'channel', 'report', 'webhookLog', 'role', 'hash',
         'lead', 'dataExport', 'versionId', 'invitation', 'sp_profile', 'visit', 'city',
         'review', 'bill', 'tag', 'task',
@@ -394,7 +396,17 @@ class ImpersonationReadSweepTest extends TestCase
         $conversation = Conversation::factory()->create(['created_by' => $this->cible->id, 'property_id' => $property->id]);
         $conversation->participants()->attach($this->cible->id, ['joined_at' => now()]);
 
+        // TCK-3180 (P264.01) — une échéance que la cible paie, son checkout Wave ouvert puis réglé chez Wave : une
+        // lecture qui interroge le fournisseur la solderait.
+        $due = $this->leaseDue();
+        $due['lease']->tenant->update(['user_id' => $this->cible->id]);
+        $wave = $this->fakeWave();
+        $this->postJson("/api/lease-payments/{$due['payment']->id}/initiate", ['provider' => 'wave'])->assertOk();
+        $wave->reglerALaVerification();
+
         $this->valeurs = [
+            'paymentType' => 'lease-payments',
+            'paymentId' => $due['payment']->id,
             'agency' => $agence->id,
             'property' => $property->id,
             'lease' => $bail->id,

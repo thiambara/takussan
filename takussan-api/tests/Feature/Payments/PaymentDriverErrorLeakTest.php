@@ -74,7 +74,7 @@ class PaymentDriverErrorLeakTest extends TestCase
             $this->assertStringNotContainsString(self::SECRET, $initiate->getContent(), "{$provider} initiate");
 
             $this->openCheckout($ctx['payment'], $provider);
-            $verify = $this->getJson("{$path}/verify")
+            $verify = $this->postJson("{$path}/verify")
                 ->assertStatus(502)->assertJsonPath('code', 'payment.provider_unavailable');
             $this->assertStringNotContainsString(self::SECRET, $verify->getContent(), "{$provider} verify");
         }
@@ -125,7 +125,7 @@ class PaymentDriverErrorLeakTest extends TestCase
         $this->openCheckout($ctx['payment'], 'wave');
         $this->actingAs($ctx['tenant'], 'sanctum');
 
-        $response = $this->getJson("/api/lease-payments/{$ctx['payment']->id}/verify")
+        $response = $this->postJson("/api/lease-payments/{$ctx['payment']->id}/verify")
             ->assertStatus(500)->assertJsonPath('code', 'payment.integration_misconfigured');
         $this->assertStringNotContainsString('api_key', $response->getContent());
         $this->assertArrayNotHasKey('credential', (array) $response->json('params'));

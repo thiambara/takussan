@@ -1,9 +1,11 @@
 'use client';
 
-import type { Query } from '@tanstack/react-query';
+import { useQuery, type Query } from '@tanstack/react-query';
+import { useLocale } from 'next-intl';
 
-import { useApiMutation, useApiQuery } from '@/hooks/useApiQuery';
-import type { ApiError } from '@/lib/api';
+import { useAuth } from '@/context/AuthContext';
+import { useApiMutation } from '@/hooks/useApiQuery';
+import { apiRequest, DELAI_API_SERVEUR_MS, type ApiError } from '@/lib/api';
 import { cheminApi } from '@/lib/chemin-api';
 import type { ApiResponse } from '@/types/api';
 
@@ -12,7 +14,7 @@ import type { ApiResponse } from '@/types/api';
  *
  * Endpoint shape:
  *   POST /api/{paymentType}/{paymentId}/initiate     { provider, return_url?, cancel_url? }
- *   GET  /api/{paymentType}/{paymentId}/verify
+ *   POST /api/{paymentType}/{paymentId}/verify
  *
  * `paymentType` is one of `booking-payments`, `lease-payments`, `invoices`.
  * The hook accepts the type as the discriminator; the caller is responsible
@@ -125,6 +127,10 @@ export function useInitiatePayment(paymentType: GatewayPaymentType, paymentId: n
 /**
  * Polling-friendly status query. The return page invokes this on a 15s
  * cadence and aborts after `max_attempts`.
+ *
+ * TCK-3180 (P264.01) — un `POST` interrogé comme une lecture : l'API interroge le fournisseur et peut solder
+ * la ligne. Le rejouer est sans danger (le statut reçu s'applique sous verrou), d'où la borne de temps des
+ * lectures, qu'`apiRequest` ne pose pas sur une écriture.
  */
 export function useVerifyPayment(
   paymentType: GatewayPaymentType,
@@ -135,12 +141,18 @@ export function useVerifyPayment(
     readonly refetchInterval?: number | false | ((query: Query<ApiResponse<VerifyPaymentResult>, ApiError>) => number | false);
   },
 ) {
-  return useApiQuery<ApiResponse<VerifyPaymentResult>>(
-    ['payments', 'verify', paymentType, paymentId] as const,
-    cheminApi`/api/${paymentType}/${paymentId ?? 0}/verify`,
-    {
-      enabled: Boolean(paymentId) && (options?.enabled ?? true),
-      refetchInterval: options?.refetchInterval ?? false,
-    },
-  );
+  const locale = useLocale();
+  const { token } = useAuth();
+  return useQuery<ApiResponse<VerifyPaymentResult>, ApiError>({
+    queryKey: ['payments', 'verify', paymentType, paymentId] as const,
+    queryFn: ({ signal }) =>
+      apiRequest<ApiResponse<VerifyPaymentResult>>(cheminApi`/api/${paymentType}/${paymentId ?? 0}/verify`, {
+        method: 'POST',
+        token: token ?? undefined,
+        locale,
+        signal: AbortSignal.any([signal, AbortSignal.timeout(DELAI_API_SERVEUR_MS)]),
+      }),
+    enabled: Boolean(paymentId) && (options?.enabled ?? true),
+    refetchInterval: options?.refetchInterval ?? false,
+  });
 }
