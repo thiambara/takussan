@@ -5155,7 +5155,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Petites améliorations : tuiles d'impayés sans devise
 - Réf : P268.10
-- Statut : validé — le parc de biens et l'espace du locataire rendent leurs impayés et leurs pénalités par devise, dans la forme de P268.06, rappel du menu « Mon espace » compris ; tests : deux baux en retard, XOF et EUR → deux montants, jamais leur somme
+- Statut : fait · TCK-3248
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Http/Controllers/Api/PropertyPortfolioController.php:76`, `takussan-api/app/Services/Dashboard/DashboardTenantService.php:86-98`
 - Constat :
@@ -5165,6 +5165,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : reprendre la forme par devise de P268.06.
 - Mesure (2026-12-23, 7dfe7dcbb, mesureur) : relu `PropertyPortfolioController::summary()` et `DashboardTenantService` (aucune somme ne lit la devise) ; test temporaire (retiré, base de test, charge 4 à 7 sur 8 cœurs), par HTTP, deux baux en retard, 50 000 XOF et 700 EUR, pénalités de 5 000 XOF et 70 EUR → `rent_late_amount` 50 700 sans devise ; le locataire des deux baux, dont les fiches sont dans deux agences, lit `overdue_amount` 50 700 et `late_fees_outstanding_amount` 5 070, sans devise, et `GET /api/dashboard/me` rend le même 50 700. Les deux points, non joués jusqu'ici, le sont. À l'écran (lu) : `ModesDeLaListe.tsx:144` écrit le premier en francs, et le rappel du menu « Mon espace » (`useRappelDuPersona.ts:110`) écrit le second sans passer de devise, donc en francs. Le constat tient en entier. Classement : V1, calcul de montants dus, et la forme par devise attend la décision de P268.06, que celle de P258.03 ne nomme pas.
 - Mesure (2026-12-23, 896ebae43, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), décision 63 de la liste ; statut précédent : « retenu · à valider — V1 : totaux par devise au parc de biens et chez le locataire, avec P268.06 ».
+- Mesure (2026-12-23, 70c6949db, implementeur) : tests écrits d'abord, 2 rouges (aucune devise rendue ; la somme de 50 700 est celle de la mesure du 2026-12-23) → impayés et pénalités par devise au parc, chez le locataire et dans `/api/dashboard/me`, écrans compris ; `PropertyPortfolioSummaryTest` et `DashboardTenantTest` verts, ablation du rappel : 2 rouges.
 
 ## Angle 269 — Lectures en échec rendues comme un vide ou un chargement
 
