@@ -162,7 +162,9 @@ class InvitationController extends Controller
     {
         // TCK-1748 (P116.03) — la portée suit la règle de la policy : `team.invite`, admin compris.
         if ($user->can('viewAny', Invitation::class)) {
-            return Invitation::query()->where('agency_id', $user->staffAgencyId());
+            // TCK-3207 (P257.10) — et celles qu'il a émises hors agence, que sa fiche lui ouvre.
+            return Invitation::query()->where(fn (Builder $q) => $q->where('agency_id', $user->staffAgencyId())
+                ->orWhere(fn (Builder $m) => $m->whereNull('agency_id')->where('invited_by', $user->id)));
         }
 
         // P233.02 (TCK-2243) — l'émetteur encore membre de l'agence de l'invitation : la forme SQL de
