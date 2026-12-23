@@ -3782,7 +3782,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### État des lieux au téléphone : l'en-tête de la pièce colle 56 px trop bas, et la page défile dans la bande laissée au-dessus
 - Réf : P259.04
-- Statut : retenu · autonome
+- Statut : fait · TCK-3139
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/inventory/terrain/ParcoursDeTerrain.tsx:356-357`, `takussan-web/src/components/layout/AppShell.tsx:247-254`, `takussan-web/src/app/globals.css:376-378`
 - Constat :
@@ -3793,6 +3793,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : `InventoryDetail` réel, brouillon de trois pièces, dans la coque.
 - Piste : `--haut-colle` à 0 quand la coque ne rend pas d'en-tête (`:has([data-slot="en-tete-mobile"])`). Garde : la règle dans `CoqueHauteur.test.tsx`, et l'en-tête de la pièce à 0.
 - Mesure (2026-12-23, 8277c0fea, mesureur) : relu `ParcoursDeTerrain.tsx`, `AppShell.tsx` et `globals.css` ; banc temporaire (retiré : composants réels dans la vraie `AppShell`, React vivant, données simulées, CSS du dépôt, Chrome sans fenêtre en émulation mobile, 390 × 844 et 360 × 740 ; polices de repli, aucun téléphone) → aucun en-tête de coque dans le document, `--haut-colle` à 3,5 rem, en-tête de la pièce de 56 à 129 px, à l'ouverture comme page défilée, aux deux tailles ; page défilée de 150 px, la zone des photos se voit au-dessus de lui (capture). Le récapitulatif à signer, lui, garde l'en-tête de la coque : il n'est pas touché. Classement : A1, ADR-0134 § 2 définit `--haut-colle` comme la hauteur de l'en-tête visible, 0 quand il n'y est pas.
+- Mesure (2026-12-23, a8cea9543, implementeur) : `AppShell` montée sur une route d'état des lieux avec `conversation` déclarée, et banc Chrome temporaire (retiré, coque réduite, CSS du dépôt, 390 × 844 et 360 × 740) → avant correctif, la règle des 3,5 rem s'applique sans en-tête et la pièce colle à 56 px. Après, elle colle à 0, et reste à 56 quand la coque a son en-tête ; ancienne règle remise : le test rougit.
 
 ### Sous une barre d'action plus haute que 69 px, la fin de la page reste cachée : note d'une pièce, mention d'une signature, récapitulatif d'un bail
 - Réf : P259.05
