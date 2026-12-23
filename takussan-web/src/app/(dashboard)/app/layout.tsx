@@ -1,5 +1,6 @@
 import { getMeAction } from '@/app/actions/auth';
 import { AppShell } from '@/components/layout/AppShell';
+import { EspaceAccessible } from '@/components/layout/EspaceAccessible';
 import { estEnImpersonation, getActiveProfileId, getModeIconesDuMenu, getToken } from '@/lib/session';
 import { profilLieDeLaCoque, typeDuProfilActif } from '@/lib/navigation/personas';
 import { espacesAChoisir } from '@/lib/espaces-serveur';
@@ -139,20 +140,23 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <AmorceCapacites lecture={capacites}>
           {/* TCK-2954 (ADR-0129 § 4) — la seule connexion temps réel de l'onglet : la coque de `/app`. */}
           <TempsReelProvider impersonation={enImpersonation}>
-            <AppShell
-              user={user}
-              agencyIsStandard={agencyIsStandard}
-              hasPendingUpgrade={hasPendingUpgrade}
-              agencySuspended={agencySuspended}
-              agencyStandardWelcome={agencyStandardWelcome}
-              typeProfilActif={typeProfilActif}
-              modeIcones={modeIcones}
-              modulesMasques={modulesMasques}
-              espaceActif={espaceDesRecents(espaceActif)}
-              accesConsole={accesConsole}
-            >
-              {children}
-            </AppShell>
+            {/* TCK-3210 — l'espace perdu en cours de route remplace la coque entière. */}
+            <EspaceAccessible>
+              <AppShell
+                user={user}
+                agencyIsStandard={agencyIsStandard}
+                hasPendingUpgrade={hasPendingUpgrade}
+                agencySuspended={agencySuspended}
+                agencyStandardWelcome={agencyStandardWelcome}
+                typeProfilActif={typeProfilActif}
+                modeIcones={modeIcones}
+                modulesMasques={modulesMasques}
+                espaceActif={espaceDesRecents(espaceActif)}
+                accesConsole={accesConsole}
+              >
+                {children}
+              </AppShell>
+            </EspaceAccessible>
           </TempsReelProvider>
         </AmorceCapacites>
       </AccesAdminProvider>

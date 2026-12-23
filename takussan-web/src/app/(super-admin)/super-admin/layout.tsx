@@ -8,6 +8,7 @@ import { ToastProvider, Toaster } from '@/components/ui/toast';
 import { IntlProvider } from '@/i18n/IntlProvider';
 import { messagesPour } from '@/i18n/messages';
 import { configurationDoubleFacteurExigee } from '@/lib/double-facteur';
+import { SessionOuverte } from '@/components/auth/SessionOuverte';
 import { GardeDoubleFacteur } from '@/components/auth/GardeDoubleFacteur';
 import { EntreeConsoleDoubleFacteur } from '@/components/auth/EntreeConsoleDoubleFacteur';
 import { nomAffichable } from '@/lib/identite';
@@ -92,7 +93,9 @@ export default async function SuperAdminLayout({
     <IntlProvider messages={await messagesPour('(super-admin)/super-admin')}>
       <ToastProvider>
         <GardeDoubleFacteur>
-          <SuperAdminShell user={user} abilities={habilitations}>{children}</SuperAdminShell>
+          <SessionOuverte>
+            <SuperAdminShell user={user} abilities={habilitations}>{children}</SuperAdminShell>
+          </SessionOuverte>
           <Toaster />
         </GardeDoubleFacteur>
       </ToastProvider>

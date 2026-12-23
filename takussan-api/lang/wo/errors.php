@@ -718,6 +718,7 @@ return [
         'not_linkable' => 'Cette demande ne peut pas recevoir cet export : elle doit être ouverte, du même compte, d\'accès ou de portabilité.',
     ],
     'profile' => [
+        'no_longer_active' => 'Votre accès à cet espace a pris fin. Rien n\'a été enregistré.',
         'not_accessible' => 'Profil bii, sañuloo ko jëfandikoo.',
     ],
     'property' => [

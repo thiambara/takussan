@@ -9,6 +9,7 @@ import { IntlProvider } from '@/i18n/IntlProvider';
 import { messagesPour } from '@/i18n/messages';
 import { configurationDoubleFacteurExigee } from '@/lib/double-facteur';
 import { GardeDoubleFacteur } from '@/components/auth/GardeDoubleFacteur';
+import { SessionOuverte } from '@/components/auth/SessionOuverte';
 import { CompteDeLaCoque } from '@/components/auth/CompteDeLaCoque';
 import { estEnImpersonation } from '@/lib/session';
 
@@ -78,10 +79,12 @@ export default async function DashboardGroupLayout({
       <ToastProvider>
         {/* TCK-589 — un refus « second facteur requis / à confirmer » se résout sur place. */}
         <GardeDoubleFacteur>
-          {pending && !pending.executed_at ? (
-            <AccountDeletionBanner daysRemaining={pending.days_remaining} />
-          ) : null}
-          {children}
+          <SessionOuverte>
+            {pending && !pending.executed_at ? (
+              <AccountDeletionBanner daysRemaining={pending.days_remaining} />
+            ) : null}
+            {children}
+          </SessionOuverte>
           <Toaster />
         </GardeDoubleFacteur>
       </ToastProvider>

@@ -2379,6 +2379,10 @@
     "stub": {
       "title": "En cours de développement"
     },
+    "session": {
+      "titre": "Votre session a expiré",
+      "reconnecter": "Se reconnecter"
+    },
     "missingToken": "Votre session a expiré. Reconnectez-vous.",
     "noPendingInvitation": "Aucune invitation en attente pour ce contact.",
     "api": {
@@ -22851,6 +22855,12 @@
       "loading": "Chargement de votre fiche publique…",
       "loadError": "Vos langues et vos quartiers n’ont pas pu être chargés.",
       "retry": "Réessayer"
+    },
+    "espacePerdu": {
+      "titre": "Vous n’avez plus accès à cet espace.",
+      "choisir": "Choisir un autre espace",
+      "accueil": "Aller à l’accueil",
+      "echec": "Le changement n’a pas abouti. Réessayez."
     },
     "choixDEspace": {
       "titre": "Dans quel espace travaillez-vous ?",

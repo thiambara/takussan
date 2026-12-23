@@ -1153,6 +1153,10 @@
     "stub": {
       "title": "Mi ngi ci defar"
     },
+    "session": {
+      "titre": "Votre session a expiré",
+      "reconnecter": "Se reconnecter"
+    },
     "missingToken": "Sa sesioŋ jeex na. Duggaatal.",
     "noPendingInvitation": "Amul woote buy xaar ci ki.",
     "network": "Mënuñu jokkoo ak serwëer bi.",
@@ -22261,6 +22265,12 @@
       "loading": "Chargement de votre fiche publique…",
       "loadError": "Vos langues et vos quartiers n’ont pas pu être chargés.",
       "retry": "Réessayer"
+    },
+    "espacePerdu": {
+      "titre": "Vous n’avez plus accès à cet espace.",
+      "choisir": "Choisir un autre espace",
+      "accueil": "Aller à l’accueil",
+      "echec": "Le changement n’a pas abouti. Réessayez."
     },
     "choixDEspace": {
       "titre": "Dans quel espace travaillez-vous ?",

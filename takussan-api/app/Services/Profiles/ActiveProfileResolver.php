@@ -69,28 +69,7 @@ class ActiveProfileResolver
      */
     public function resolve(?string $composite, User $user): ?Model
     {
-        if ($composite === null || $composite === '') {
-            return null;
-        }
-
-        $parts = explode(':', $composite, 2);
-        if (count($parts) !== 2) {
-            return null;
-        }
-
-        [$alias, $rawId] = $parts;
-        if (! ctype_digit($rawId)) {
-            return null;
-        }
-        $class = self::TYPE_MAP[$alias] ?? null;
-        if ($class === null) {
-            return null;
-        }
-
-        $profile = $class::query()
-            ->whereKey((int) $rawId)
-            ->where('user_id', $user->id)
-            ->first();
+        $profile = $this->profilDuCompte($composite, $user);
 
         if ($profile === null) {
             return null;
@@ -108,6 +87,47 @@ class ActiveProfileResolver
             // Unreachable today: every class of TYPE_MAP has a status enum.
             default => $profile,
         };
+    }
+
+    /**
+     * TCK-3208 (ADR-0004, amendement du 2026-12-23) — l'identifiant désigne-t-il un profil du compte qui a CESSÉ
+     * d'être actif : suspendu, bloqué, inactif, archivé, ou retiré (supprimé en douceur) ? Un identifiant illisible,
+     * étranger au compte, ou un brouillon jamais activé (invitation en attente) : non.
+     */
+    public function aCesseDEtreActif(?string $composite, User $user): bool
+    {
+        $profile = $this->profilDuCompte($composite, $user, retiresCompris: true);
+        if ($profile === null) {
+            return false;
+        }
+        if ($profile->getAttribute('deleted_at') !== null) {
+            return true;
+        }
+        $status = $profile->getAttribute('status');
+
+        return ! in_array($status instanceof \BackedEnum ? $status->value : $status, ['active', 'draft'], true);
+    }
+
+    /** Le profil que nomme l'identifiant composite, s'il appartient au compte — quel que soit son statut. */
+    private function profilDuCompte(?string $composite, User $user, bool $retiresCompris = false): ?Model
+    {
+        $parts = explode(':', (string) $composite, 2);
+        if (count($parts) !== 2) {
+            return null;
+        }
+
+        [$alias, $rawId] = $parts;
+        $class = self::TYPE_MAP[$alias] ?? null;
+        if ($class === null || ! ctype_digit($rawId)) {
+            return null;
+        }
+
+        $query = $class::query()->whereKey((int) $rawId)->where('user_id', $user->id);
+        if ($retiresCompris) {
+            $query->withTrashed();
+        }
+
+        return $query->first();
     }
 
     /**
