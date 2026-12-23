@@ -5600,7 +5600,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Le lien de désinscription d'une alerte rattachée à un compte répond « désinscrit » et ne coupe rien
 - Réf : P271.03
-- Statut : validé — la recherche rattachée garde l'empreinte du jeton d'origine dans une colonne nullable et indexée (jamais le jeton), et la désinscription comme l'espacement agissent sur elle : désinscription → fréquence `off` ; la page qui lit le jeton la trouve aussi ; un jeton inconnu garde la réponse neutre d'aujourd'hui ; l'empreinte part avec la recherche et n'est rendue par aucune ressource ; tests : alerte rattachée, désinscrite puis espacée par l'ancien jeton, jeton inconnu
+- Statut : fait · TCK-3313
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/SavedSearchController.php:77-114` (`claim()`), `takussan-api/app/Http/Controllers/Api/PublicSearchAlertController.php:91-99`, `takussan-api/app/Http/Controllers/Api/PublicSearchAlertController.php:137-151`, `takussan-api/app/Notifications/SavedSearchMatchesNotification.php:109-110`
 - Constat :
@@ -5616,6 +5616,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : garder sur la recherche rattachée l'empreinte du jeton d'origine, et faire agir la désinscription et l'espacement sur elle. À livrer avant de brancher le rattachement au front. Test : alerte rattachée, désinscription par l'ancien jeton → fréquence `off` ; un jeton inconnu garde la réponse neutre d'aujourd'hui.
 - Mesure (2026-12-23, c63ed7482, mesureur) : relu `SavedSearchController::claim` (l'abonné est supprimé, donc l'empreinte) et `PublicSearchAlertController` ; test temporaire (retiré ; requêtes HTTP, base de test, courriels simulés, charge 4 à 5 sur 8 cœurs), alerte quotidienne rattachée et témoin → rattachée : `by-token` 404, `frequency` 200 `weekly`, `unsubscribe` 200 `unsubscribed`, et la recherche reste active à `daily` ; témoin : passe à `weekly`, puis disparaît à la désinscription. `grep -rn "saved-searches/claim" takussan-web` (`.ts`, `.tsx`) → rien : le cas n'arrive que par l'API. L'envoi suivant n'a pas été joué. Le constat tient. Classement : V4, la piste garde une empreinte sur `saved_searches`, donc une migration autre qu'un index ; la conserver après le rattachement touche aussi V3.
 - Mesure (2026-12-23, d6eaf3248, humain) : validé par le porteur le 2026-12-23 (« 1: ok »), décision 66 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; statut précédent : « retenu · à valider — V4 : garder l'empreinte du jeton sur la recherche rattachée demande une colonne ».
+- Mesure (2026-12-23, 4e5ea3597, implementeur) : reproduit avant correctif : alerte rattachée, jeton d'un ancien courriel → désinscription 200 et la recherche reste à `daily` → `saved_searches.unsubscribe_token_hash`, nullable et indexée, posée par `claim()`, cachée du modèle, lue par la désinscription (`off`), l'espacement (`weekly`) et `by-token` ; jeton inconnu : réponses neutres inchangées. `SearchAlertClaimTest` : 3 rouges puis 7 verts, 5 ablations rouges. Les alertes rattachées avant la migration restent sans empreinte : elle est partie avec l'abonné.
 
 ### Profil d'agent invité supprimé : l'invitation s'accepte quand même et crée un compte sans aucune agence
 - Réf : P271.04
