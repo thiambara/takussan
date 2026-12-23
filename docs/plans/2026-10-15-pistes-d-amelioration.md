@@ -2975,7 +2975,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Le pont écrit au numéro principal du compte, pas à celui qui a accepté ou qui a écrit, et le STOP de ce dernier ne l'arrête pas
 - Réf : P253.04
-- Statut : validé — un relais, un lien d'action et un code de signature partent au numéro de l'invitation acceptée ou, s'il est plus récent, à celui du dernier message reçu de la personne, jamais d'office au numéro principal ; un numéro principal remplacé après l'accord n'hérite pas de l'accord : la personne redevient à inviter ; un STOP reçu d'un de ses numéros arrête le pont pour toute la personne (tous ses numéros), jusqu'à un START ou un nouvel accord ; tests : second numéro, numéro remplacé, STOP depuis le second numéro (ADR-0132, amendement du 2026-12-23)
+- Statut : fait · TCK-3171
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Jobs/RelayerMessageAuPont.php:81-97`, `takussan-api/app/Services/Pont/LiensDAction.php:169-175`, `takussan-api/app/Services/Pont/JointsParLePont.php`
 - Constat :
@@ -2987,6 +2987,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : tenir pour joint un couple (compte, numéro) : envoyer au numéro de l'invitation acceptée ou du dernier message reçu, et n'écrire à un autre qu'après son accord. Tests : second numéro, numéro remplacé, STOP depuis le second numéro.
 - Mesure (2026-12-23, a3731bba4, mesureur) : relu `RelayerMessageAuPont::handle` et `LiensDAction::emettreEtRelayer` (tous deux sur `users.phone`), inchangés ; test temporaire (retiré, charge 2,72 / 4,77 / 6,51 sur 8 cœurs) sur `SceneDuPont` et `FauxCanal` : la personne écrit depuis son second numéro vérifié → `joint`, la réponse part au numéro principal ; STOP depuis le second → seul le second est opposé, le message suivant part encore au principal ; numéro principal remplacé en base après l'accord → le relais et le lien d'action (qui était seulement lu) partent au nouveau numéro, sans accord → le constat tient. Classement : V3, le correctif décide à quel numéro partent les messages et les liens d'une personne ; ADR-0132 tient l'accord par numéro mais ne dit ni lequel des deux numéros prendre, ni s'il faut réinviter après un remplacement, et le lien de signature envoie son code à ce même numéro.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V3 : à quel numéro écrire, et que faire d'un numéro qui n'a pas accepté ».
+- Mesure (2026-12-23, 0bee5ff06, implementeur) : rejoué avant correctif par `NumeroDeLaPersonneTest` (faux canal, vrai webhook générique) : réponse et lien au principal alors que la personne écrit du second numéro, relais au numéro neuf sans accord, STOP du second numéro sans effet → 6 rouges sur 7 ; `PersonneDuPont` donne le numéro et l'opposition de la personne au relais, au lien, à l'invitation et à l'écran → 7 verts, avec les onze classes du pont et le résumé du lundi ; ablations : numéro principal remis 3 rouges, opposition retirée 2, état joint sans numéro 1.
 
 ### Un compte bloqué continue d'écrire dans le fil par WhatsApp et d'y recevoir les messages de l'agence
 - Réf : P253.05
