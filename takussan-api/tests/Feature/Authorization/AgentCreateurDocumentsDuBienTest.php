@@ -4,6 +4,7 @@ namespace Tests\Feature\Authorization;
 
 use App\Models\Customer;
 use App\Models\Document;
+use App\Models\DocumentShareLink;
 use App\Models\Enums\DocumentType;
 use App\Models\Enums\LeaseStatus;
 use App\Models\Lease;
@@ -13,6 +14,8 @@ use App\Models\Property;
 use App\Models\User;
 use App\Services\Agency\AgencyMemberRemovalService;
 use App\Services\Membership\TeamMemberSuspensionService;
+use App\Services\Model\DocumentShareLinkService;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
@@ -26,6 +29,9 @@ use Tests\TestCase;
  * bien (`properties.user_id`), suspendu ou retiré, lisait les documents du bien et en joignait de
  * nouveaux. Les colonnes de bailleur passent par `BailleurDuBien` (lecture) et `bailleurEcrit`
  * (écriture) ; `landlordWrites` reste pour les colonnes d'auteur.
+ *
+ * TCK-3144 (P260.01) — la même règle vaut pour les liens de partage : `DocumentPolicy::share` lisait
+ * encore `properties.user_id` par l'identité.
  */
 class AgentCreateurDocumentsDuBienTest extends TestCase
 {
@@ -144,5 +150,75 @@ class AgentCreateurDocumentsDuBienTest extends TestCase
         Sanctum::actingAs($this->agent);
         $this->getJson("/api/documents/{$document->id}")->assertOk();
         $this->joindre()->assertCreated();
+    }
+
+    /**
+     * Un document déposé par l'admin sur ce porteur, avec un lien public que l'admin a créé.
+     *
+     * @return array{0: Document, 1: DocumentShareLink}
+     */
+    private function partageParLAdmin(Model $porteur): array
+    {
+        $document = Document::factory()->create([
+            'documentable_id' => $porteur->getKey(),
+            'documentable_type' => $porteur::class,
+            'uploaded_by' => $this->admin->id,
+        ]);
+
+        return [$document, app(DocumentShareLinkService::class)->create($document, $this->admin)];
+    }
+
+    private function assertAucunGesteDePartage(User $agent, Document $document, DocumentShareLink $lien): void
+    {
+        Sanctum::actingAs($agent->fresh());
+
+        $this->getJson("/api/documents/{$document->id}/share-links")->assertForbidden();
+        $this->postJson("/api/documents/{$document->id}/share", [])->assertForbidden();
+        $this->deleteJson("/api/documents/{$document->id}/share/{$lien->id}")->assertForbidden();
+        $this->assertSame(1, $document->shareLinks()->count());
+        $this->assertNull($lien->fresh()->revoked_at);
+    }
+
+    private function assertTousLesGestesDePartage(User $user, Document $document, DocumentShareLink $lien): void
+    {
+        Sanctum::actingAs($user->fresh());
+
+        $this->getJson("/api/documents/{$document->id}/share-links")->assertOk()->assertJsonCount(1, 'data');
+        $this->postJson("/api/documents/{$document->id}/share", [])->assertCreated();
+        $this->deleteJson("/api/documents/{$document->id}/share/{$lien->id}")->assertNoContent();
+        $this->assertNotNull($lien->fresh()->revoked_at);
+    }
+
+    public function test_l_agent_createur_suspendu_n_a_aucun_geste_de_partage(): void
+    {
+        $this->property->forceFill(['user_id' => $this->agent->id])->save();
+        [$document, $lien] = $this->partageParLAdmin($this->property);
+        app(TeamMemberSuspensionService::class)->suspend($this->agency, $this->agent, $this->admin);
+
+        $this->assertAucunGesteDePartage($this->agent, $document, $lien);
+    }
+
+    public function test_l_agent_createur_retire_n_a_aucun_geste_de_partage(): void
+    {
+        $this->property->forceFill(['user_id' => $this->agent->id])->save();
+        [$document, $lien] = $this->partageParLAdmin($this->property);
+        app(AgencyMemberRemovalService::class)->remove($this->agency, $this->agent, $this->admin, leaveUnassigned: true);
+
+        $this->assertAucunGesteDePartage($this->agent, $document, $lien);
+    }
+
+    /** Témoins : le bailleur du bien, le propriétaire d'un bien sans agence et le sujet d'une fiche client. */
+    public function test_le_bailleur_et_le_sujet_d_une_fiche_gardent_le_partage(): void
+    {
+        $this->property->forceFill(['user_id' => $this->landlord->id])->save();
+        $this->assertTousLesGestesDePartage($this->landlord, ...$this->partageParLAdmin($this->property));
+
+        $particulier = User::factory()->create();
+        $bien = Property::factory()->create(['user_id' => $particulier->id, 'agency_id' => null]);
+        $this->assertTousLesGestesDePartage($particulier, ...$this->partageParLAdmin($bien));
+
+        $sujet = User::factory()->create();
+        $fiche = Customer::factory()->create(['agency_id' => $this->agency->id, 'user_id' => $sujet->id]);
+        $this->assertTousLesGestesDePartage($sujet, ...$this->partageParLAdmin($fiche));
     }
 }
