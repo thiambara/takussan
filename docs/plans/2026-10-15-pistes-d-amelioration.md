@@ -7765,7 +7765,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un membre d'agence qui se connecte pendant une panne des profils est pris pour un compte neuf, et peut se créer une seconde agence
 - Réf : P286.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3384
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/app/onboarding/intention/page.tsx:124-139`, `takussan-web/src/app/onboarding/host/page.tsx:56-66`, `takussan-api/app/Services/Onboarding/HostIndividualOnboardingService.php:235-245`
 - Constat :
@@ -7776,6 +7776,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture des deux côtés, test temporaire des deux pages (assistant et portes remplacés par une étiquette).
 - Piste : sur un échec, aller à la destination demandée au lieu de poser la question ; dans l'assistant hôte, dire que les espaces n'ont pas pu être vérifiés et proposer de réessayer. Garde : profils en 500 → ni portes, ni assistant.
 - Mesure (2026-12-24, e0d92a2c4, mesureur) : relu les deux pages, `doitPoserLaQuestionDIntention` et `HostIndividualOnboardingService` ; test Vitest temporaire (retiré, API simulée au niveau de `fetch`, charge 5 à 7 sur 8 cœurs), portes et assistant remplacés par une étiquette, agent d'une agence sans réponse enregistrée → intention : 200 → `/app`, 500 → les trois portes ; avec `?redirect=/app/leases`, la destination dans les deux cas ; hôte : 200 → `/app/properties/new`, 500 → l'assistant. Création jouée, par test PHPUnit temporaire (retiré) : un agent, puis un bailleur, actifs dans une agence `standard`, numéro vérifié, reçoivent 201 de `POST /api/host/individual/onboard`, et une agence `individual` de plus naît à leur nom. Le constat tient, pour une connexion sans destination explicite. Classement : A1, TCK-493 (AC5) écrit qu'un compte portant un profil d'agence ne voit jamais la question, et la page hôte que l'assistant ne doit pas dupliquer l'agence ; sur un échec, l'intention mène à la destination sans rien enregistrer (la question reviendra), et l'hôte montre `ErrorState` avec « Réessayer », en textes communs. La règle de l'API n'est pas touchée.
+- Mesure (2026-12-24, 202c9bee9, implementeur) : test d'abord, deux pages exécutées, portes et assistant remplacés par une étiquette → profils en 500 : les trois portes, et l'assistant de l'hôte. Après correctif : l'orientation mène à `/app` sans rien enregistrer, l'hôte montre l'échec et « Réessayer ». Trouvé en plus : `?etape=pro` ou `portes` avec la réponse `search` rouvrait l'écran, fermé aussi. Ablation : 5 cas rouges sur 19.
 
 ### La fiche d'un bailleur écrit « Aucun bien confié pour l'instant » sous le titre « Ses biens (7) » quand la lecture des biens échoue
 - Réf : P286.04
