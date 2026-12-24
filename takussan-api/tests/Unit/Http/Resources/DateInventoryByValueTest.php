@@ -279,6 +279,10 @@ class DateInventoryByValueTest extends TestCase
             .'`BookingStatus`, ou `null` ; jamais une date.',
         'App\Http\Resources\LeaseResource::rent_review_cap_pct' => '`when()` sur le même lecteur posé par `forViewer()` '
             .'(TCK-2642) : un pourcentage (`RentReviewService::maxPctFor(): float`), jamais une date.',
+        'App\Http\Resources\LeaseResource::special_conditions' => '`when()` sur le même lecteur posé par `forViewer()` '
+            .'(TCK-3552) : le texte des conditions particulières, ou `null`, jamais une date.',
+        'App\Http\Resources\LeaseResource::terms' => '`when()` sur le même lecteur posé par `forViewer()` '
+            .'(TCK-3552) : le texte des conditions générales, ou `null`, jamais une date.',
         // TCK-2959 — sur un événement : le lecteur figure-t-il dans `action_for` ?
         'App\Http\Resources\MessageResource::action_attendue' => '`when()` sur un message `event` (TCK-2959) : un booléen '
             .'(`EvenementsDuFil::actionAttenduePar(): bool`), jamais une date ; `NonLusDesEvenementsTest` le relit.',

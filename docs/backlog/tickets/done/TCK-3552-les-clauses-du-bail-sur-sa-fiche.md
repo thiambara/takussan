@@ -48,3 +48,4 @@ Réf : **P302.01** du fichier de pistes, `retenu · autonome` (A1). La fiche a u
 
 - Aucun lecteur neuf : la fiche et le contrat PDF se jugent par la même règle (`LeasePolicy::view`).
 - Ablation : sans les deux clés, les deux tests d'API rougissent. Le test de la fiche était vert d'avance : l'écran était juste, seule la réponse manquait.
+- Une clé posée par `forViewer()` n'est pas atteinte par le recensement des dates : les deux sont inscrites dans `DateInventoryByValueTest::CLES_JAMAIS_ATTEINTES`.
