@@ -622,8 +622,9 @@ export async function patchNotificationTemplate(
   event: string,
   channel: NotificationTemplateChannel,
   payload: {
-    is_active: boolean;
-    templates: Record<NotificationTemplateLocale, { subject?: string | null; body: string }>;
+    /** Absent, il garde l'état du modèle (TCK-2114) ; une langue absente garde son texte, `fr` est exigé (TCK-748). */
+    is_active?: boolean;
+    templates: Partial<Record<NotificationTemplateLocale, { subject?: string | null; body: string }>>;
   },
 ): Promise<NotificationTemplateResponse> {
   return appelBff<NotificationTemplateResponse>(cheminApi`/api/super-admin/notification-templates/${event}/${channel}`, { method: 'PATCH', body: payload });
