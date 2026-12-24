@@ -2,6 +2,9 @@
 
 namespace App\Services\Payout;
 
+use App\Models\Agency;
+use App\Models\Enums\Capability;
+use App\Models\Enums\PayeeRole;
 use App\Models\Enums\PayoutStatus;
 use App\Models\Payout;
 use App\Models\User;
@@ -25,6 +28,8 @@ final class GestesDuReversement
 {
     /** Les clés d'`abilities`, dans leur ordre de service. */
     public const GESTES = ['approve', 'pay', 'cancel', 'mark_failed'];
+
+    public function __construct(private readonly PayoutApprovers $approbateurs) {}
 
     /** @return array<string, bool> une clé par {@see self::GESTES} */
     public function pour(User $lecteur, Payout $reversement): array
@@ -69,6 +74,40 @@ final class GestesDuReversement
         return [
             'abilities' => $this->pour($lecteur, $reversement),
             'held_by_segregation' => $this->retenu($lecteur, $reversement),
+        ];
+    }
+
+    /**
+     * P293.02, P293.03 (TCK-3451) — personne ne peut approuver ce reversement aujourd'hui, et ce qui le débloque. Un
+     * constat, pas une règle : rien n'est refusé. Dit au seul personnel qui administre les reversements, jamais au
+     * bénéficiaire ; `[]` pour tout autre lecteur et tout autre statut.
+     *
+     * `other_preparer_available` : ce lecteur l'approuverait s'il ne l'avait pas préparé, et un autre membre que le
+     * bailleur payé peut le préparer à sa place.
+     *
+     * @return array{no_approver_left?: bool, other_preparer_available?: bool}
+     */
+    public function approbateurManquant(User $lecteur, Payout $reversement): array
+    {
+        if (! self::approuvable($reversement)
+            || self::est($lecteur, $reversement->beneficiaryUserId())
+            || ! $lecteur->can('update', $reversement)) {
+            return [];
+        }
+
+        $agence = Agency::query()->find($reversement->agency_id);
+        if ($agence === null) {
+            return [];
+        }
+
+        $personne = $this->approbateurs->othersFor($reversement, $agence)->isEmpty();
+
+        return [
+            'no_approver_left' => $personne,
+            'other_preparer_available' => $personne
+                && $reversement->payee_role === PayeeRole::Landlord
+                && $this->retenu($lecteur, $reversement) === 'approve'
+                && $this->approbateurs->othersFor($reversement, $agence, Capability::PayoutsCreate)->isNotEmpty(),
         ];
     }
 

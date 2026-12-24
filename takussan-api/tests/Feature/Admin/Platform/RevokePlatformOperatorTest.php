@@ -4,7 +4,11 @@ namespace Tests\Feature\Admin\Platform;
 
 use App\Domain\Notifications\NotificationCode;
 use App\Exceptions\ApiError;
+use App\Models\Agency;
+use App\Models\Enums\PlatformPayoutStatus;
 use App\Models\Enums\PlatformProfileLevel;
+use App\Models\Enums\UserStatus;
+use App\Models\PlatformPayout;
 use App\Models\User;
 use App\Notifications\CodedNotification;
 use App\Services\Auth\SuperAdminCooptationService;
@@ -148,5 +152,32 @@ class RevokePlatformOperatorTest extends TestCase
         $operateurs = collect($this->getJson('/api/admin/super-admins')->assertOk()->json('data.super_admins'));
 
         $this->assertSame('support', $operateurs->firstWhere('id', $support->id)['level']);
+    }
+
+    /** TCK-3455 (P293.08) — l'index dit quel retrait laisse l'appelant seul, avec les reversements à approuver. */
+    public function test_l_index_dit_quel_depart_laisse_l_appelant_seul_super_admin(): void
+    {
+        $agence = Agency::factory()->create();
+        foreach ([PlatformPayoutStatus::Pending, PlatformPayoutStatus::Approved, PlatformPayoutStatus::Pending] as $i => $statut) {
+            PlatformPayout::factory()->create(['agency_id' => $agence->id, 'status' => $statut, 'period_start' => '2026-0'.($i + 1).'-01', 'period_end' => '2026-0'.($i + 1).'-28']);
+        }
+        $b = $this->operateur(PlatformProfileLevel::SuperAdmin);
+        $c = $this->operateur(PlatformProfileLevel::SuperAdmin);
+        $support = $this->operateur(PlatformProfileLevel::Support);
+        $moi = $this->agirEnOperateur(PlatformProfileLevel::SuperAdmin);
+        $lire = fn (): array => array_column($this->getJson('/api/admin/super-admins')->assertOk()->json('data.super_admins'), 'leaves_you_sole_super_admin', 'id');
+
+        // De trois à deux : rien à dire.
+        $this->assertSame([], array_filter($lire(), fn ($v) => $v !== null));
+
+        // Un compte bloqué n'approuve rien : B parti, l'appelant serait seul.
+        $c->forceFill(['status' => UserStatus::Blocked])->save();
+        $this->assertSame(['payouts_to_approve' => 2], $lire()[$b->id]);
+
+        $c->platformProfile->forceFill(['revoked_at' => now()])->save();
+        $lignes = $lire();
+        $this->assertSame(['payouts_to_approve' => 2], $lignes[$b->id]);
+        $this->assertNull($lignes[$support->id]);
+        $this->assertNull($lignes[$moi->id]);
     }
 }

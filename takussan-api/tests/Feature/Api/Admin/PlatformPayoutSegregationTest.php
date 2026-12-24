@@ -2,17 +2,22 @@
 
 namespace Tests\Feature\Api\Admin;
 
+use App\Domain\Notifications\NotificationCode;
 use App\Models\Agency;
 use App\Models\Booking;
 use App\Models\BookingPayment;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Enums\PlatformPayoutStatus;
+use App\Models\Enums\UserStatus;
 use App\Models\PlatformPayout;
 use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Property;
 use App\Models\User;
+use App\Notifications\CodedNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Tests\Support\EncaissementsPlateforme;
+use Tests\Support\EnvoisParCode;
 use Tests\TestCase;
 
 /**
@@ -22,9 +27,10 @@ use Tests\TestCase;
 class PlatformPayoutSegregationTest extends TestCase
 {
     use EncaissementsPlateforme;
+    use EnvoisParCode;
     use RefreshDatabase;
 
-    private function closeOne(Agency $agency): PlatformPayout
+    private function encaisse(Agency $agency): void
     {
         $booking = Booking::factory()->create([
             'property_id' => Property::factory()->create(['agency_id' => $agency->id])->id,
@@ -35,6 +41,11 @@ class PlatformPayoutSegregationTest extends TestCase
             'booking_id' => $booking->id, 'amount' => 100_000,
             'status' => PaymentStatus::Paid, 'paid_at' => '2026-09-15 10:00:00',
         ]));
+    }
+
+    private function closeOne(Agency $agency): PlatformPayout
+    {
+        $this->encaisse($agency);
 
         $this->postJson('/api/admin/payouts/close-period', [
             'agency_id' => $agency->id,
@@ -114,5 +125,75 @@ class PlatformPayoutSegregationTest extends TestCase
 
         $this->assertSame($approver->id, $payout->fresh()->approved_by);
         $this->assertInstanceOf(User::class, User::find($approver->id));
+    }
+
+    /** TCK-3455 (P293.08) — « personne d'autre ne peut approuver » : dit au clôtureur resté seul, et seulement alors. */
+    public function test_le_detail_dit_quand_personne_ne_peut_approuver(): void
+    {
+        $actif = $this->actingAsRole('super_admin');
+        $membre = $this->actingAsRole('super_admin');
+        $sa = $this->actingAsRole('super_admin');
+        $agency = Agency::factory()->create(['is_verified' => true]);
+        AgencyAdminProfile::factory()->create(['user_id' => $membre->id, 'agency_id' => $agency->id]);
+        $payout = $this->closeOne($agency);
+
+        $dit = fn (): bool => $this->getJson("/api/admin/payouts/{$payout->id}")->assertOk()->json('data.no_approver_left');
+        $this->assertFalse($dit(), 'un autre super-admin peut approuver');
+
+        // Le compte bloqué garde son profil de plateforme, mais n'ouvre plus de session.
+        $actif->forceFill(['status' => UserStatus::Blocked])->save();
+        $this->assertTrue($dit(), 'il ne reste que l\'auteur et un membre de l\'agence');
+
+        // Le fondateur de l'agence non plus.
+        $actif->forceFill(['status' => UserStatus::Active])->save();
+        $agency->forceFill(['primary_admin_id' => $actif->id])->save();
+        $this->assertTrue($dit());
+
+        $payout->forceFill(['status' => PlatformPayoutStatus::Cancelled])->save();
+        $this->assertFalse($dit(), 'plus rien à approuver');
+        $this->assertArrayNotHasKey('no_approver_left', $this->getJson('/api/admin/payouts')->assertOk()->json('data.0'));
+        $this->assertSame($sa->id, $payout->fresh()->closed_by_id);
+    }
+
+    /** TCK-3455 (P293.08) — un avis par clôture à qui peut approuver, avec SON compte ; aucun à l'auteur. */
+    public function test_la_cloture_avertit_les_super_admins_qui_peuvent_approuver(): void
+    {
+        $autre = $this->actingAsRole('super_admin');
+        $membre = $this->actingAsRole('super_admin');
+        $bloque = $this->actingAsRole('super_admin');
+        $bloque->forceFill(['status' => UserStatus::Blocked])->save();
+        $sa = $this->actingAsRole('super_admin');
+        [$une, $deux] = Agency::factory()->count(2)->create(['is_verified' => true])->all();
+        AgencyAdminProfile::factory()->create(['user_id' => $membre->id, 'agency_id' => $une->id]);
+        foreach ([$une, $deux] as $agency) {
+            $this->encaisse($agency);
+        }
+
+        Notification::fake();
+        $this->postJson('/api/admin/payouts/close-period', ['period_end' => '2026-09-30'])->assertCreated()->assertJsonCount(2, 'data');
+
+        foreach ([[$autre, 2], [$membre, 1]] as [$qui, $combien]) {
+            $avis = Notification::sent($qui, CodedNotification::class, self::deCode(NotificationCode::PlatformPayoutAwaitingApproval));
+            $this->assertCount(1, $avis);
+            $this->assertSame(['count' => $combien], $avis->first()->params);
+            $this->assertSame('platform_payouts', $avis->first()->target['kind'] ?? null);
+        }
+        foreach ([$sa, $bloque] as $personne) {
+            Notification::assertNotSentTo($personne, CodedNotification::class, self::deCode(NotificationCode::PlatformPayoutAwaitingApproval));
+        }
+    }
+
+    public function test_la_cloture_d_une_agence_avertit_aussi_et_une_cloture_vide_se_tait(): void
+    {
+        $autre = $this->actingAsRole('super_admin');
+        $this->actingAsRole('super_admin');
+        $agency = Agency::factory()->create(['is_verified' => true]);
+
+        Notification::fake();
+        $this->postJson('/api/admin/payouts/close-period', ['period_end' => '2026-09-30'])->assertCreated();
+        $this->assertSame(0, self::nombreDEnvois($autre, NotificationCode::PlatformPayoutAwaitingApproval));
+
+        $this->closeOne($agency);
+        $this->assertSame(1, self::nombreDEnvois($autre, NotificationCode::PlatformPayoutAwaitingApproval));
     }
 }

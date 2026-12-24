@@ -1297,6 +1297,8 @@ export type PlatformPayout = {
   paid_by?: PlatformPayoutPerson | null;
   payments?: PlatformPayoutPaymentLine[];
   payments_count?: number;
+  /** TCK-3455 — aucun super-admin ne peut approuver ce reversement en attente (détail seul). */
+  no_approver_left?: boolean;
   // fin TCK-3044
   created_at: string | null;
   updated_at: string | null;

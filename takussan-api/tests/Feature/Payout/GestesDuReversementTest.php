@@ -4,9 +4,12 @@ namespace Tests\Feature\Payout;
 
 use App\Domain\Notifications\NotificationCode;
 use App\Models\Agency;
+use App\Models\Enums\AgencyAdminProfileStatus;
 use App\Models\Enums\Capability;
+use App\Models\Enums\PayeeRole;
 use App\Models\Enums\PayoutStatus;
 use App\Models\Payout;
+use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\User;
 use App\Notifications\CodedNotification;
 use App\Services\Payout\GestesDuReversement;
@@ -209,6 +212,86 @@ class GestesDuReversementTest extends TestCase
         $avis = fn (CodedNotification $n): bool => $n->code === NotificationCode::PayoutAwaitingApproval;
         Notification::assertSentTo($second, CodedNotification::class, $avis);
         Notification::assertNotSentTo($sansCapacite, CodedNotification::class, $avis);
+    }
+
+    /**
+     * P293.02, P293.03 (TCK-3451) — la fiche dit qu'il ne reste personne pour approuver : les approbateurs de
+     * l'agence, moins le préparateur et le bénéficiaire.
+     */
+    public function test_la_fiche_dit_qu_il_ne_reste_personne_pour_approuver(): void
+    {
+        $preparateur = $this->agencyAdmin($this->agency);
+        $second = $this->agencyAdmin($this->agency);
+        $bailleur = $this->landlordOf($this->agency);
+        $attente = $this->reversement(PayoutStatus::AwaitingApproval, $preparateur, $bailleur, $second);
+        $this->actingWithStepUp($preparateur);
+        $fiche = fn (Payout $r) => $this->getJson("/api/payouts/{$r->id}")->assertOk();
+
+        $fiche($attente)->assertJsonPath('data.no_approver_left', false)->assertJsonPath('data.other_preparer_available', false);
+
+        AgencyAdminProfile::query()->where('user_id', $second->id)->update(['status' => AgencyAdminProfileStatus::Suspended->value]);
+        // Personne d'autre ne prépare : faire refaire le reversement ne débloquerait rien.
+        $fiche($attente)->assertJsonPath('data.no_approver_left', true)->assertJsonPath('data.other_preparer_available', false);
+
+        $agent = $this->agencyAgent($this->agency);
+        $fiche($attente)->assertJsonPath('data.no_approver_left', true)->assertJsonPath('data.other_preparer_available', true);
+
+        // Une restitution au locataire ne se refait pas ainsi : la sortie n'est dite que pour un bailleur.
+        $caution = $this->reversement(PayoutStatus::AwaitingApproval, $preparateur, $bailleur, $second);
+        $caution->forceFill(['payee_role' => PayeeRole::Tenant])->save();
+        $fiche($caution)->assertJsonPath('data.no_approver_left', true)->assertJsonPath('data.other_preparer_available', false);
+
+        // L'agent lit le constat, pas la sortie réservée à qui approuverait ; préparé par lui, l'admin l'approuve.
+        $this->actingWithStepUp($agent);
+        $fiche($attente)->assertJsonPath('data.no_approver_left', true)->assertJsonPath('data.other_preparer_available', false);
+        $fiche($this->reversement(PayoutStatus::AwaitingApproval, $agent, $bailleur, $second))->assertJsonPath('data.no_approver_left', false);
+    }
+
+    /** P293.03 — deux administrateurs dont l'un est le bailleur payé : dit dès la création, jamais au bénéficiaire. */
+    public function test_un_second_approbateur_paye_par_le_reversement_ne_compte_pas(): void
+    {
+        $this->agency->forceFill(['payout_approval_threshold' => 100_000])->save();
+        $bailleurAdmin = $this->landlordOf($this->agency);
+        AgencyAdminProfile::factory()->create(['user_id' => $bailleurAdmin->id, 'agency_id' => $this->agency->id]);
+        $loyer = $this->leasePayment($this->leaseOf($this->agency, $bailleurAdmin, 0), 150_000);
+
+        $this->actingWithStepUp($this->agencyAdmin($this->agency));
+        $id = $this->postJson('/api/payouts', ['landlord_id' => $bailleurAdmin->id, 'lease_payment_ids' => [$loyer->id]])
+            ->assertCreated()->assertJsonPath('data.status', 'awaiting_approval')
+            // Le bailleur prépare aussi, mais pas son propre reversement : aucun autre membre ne le referait.
+            ->assertJsonPath('data.no_approver_left', true)->assertJsonPath('data.other_preparer_available', false)
+            ->json('data.id');
+
+        $troisieme = $this->agencyAdmin($this->agency);
+        $this->getJson("/api/payouts/{$id}")->assertOk()->assertJsonPath('data.no_approver_left', false);
+        AgencyAdminProfile::query()->where('user_id', $troisieme->id)->delete();
+
+        $this->actingWithStepUp($bailleurAdmin);
+        $this->getJson("/api/payouts/{$id}")->assertOk()
+            ->assertJsonMissingPath('data.no_approver_left')->assertJsonMissingPath('data.other_preparer_available');
+    }
+
+    /** P293.02 — ni les listes, ni un autre statut, ni un lecteur sans `payouts.create` ne reçoivent le constat. */
+    public function test_le_constat_ne_se_rend_que_sur_la_fiche_en_attente_au_personnel_qui_prepare(): void
+    {
+        $preparateur = $this->agencyAdmin($this->agency);
+        $bailleur = $this->landlordOf($this->agency);
+        $emetteurSans = $this->agentWithout($this->agency, Capability::PayoutsCreate);
+        $attente = $this->reversement(PayoutStatus::AwaitingApproval, $preparateur, $bailleur, $preparateur);
+        $aPayer = $this->reversement(PayoutStatus::Pending, $preparateur, $bailleur, $preparateur);
+        $sien = $this->reversement(PayoutStatus::AwaitingApproval, $emetteurSans, $bailleur, $preparateur);
+
+        $this->actingWithStepUp($preparateur);
+        $this->getJson("/api/payouts/{$attente->id}")->assertOk()->assertJsonPath('data.no_approver_left', true);
+        $this->getJson("/api/payouts/{$aPayer->id}")->assertOk()->assertJsonMissingPath('data.no_approver_left');
+        foreach ($this->getJson('/api/payouts?include=abilities')->assertOk()->json('data') as $ligne) {
+            $this->assertArrayNotHasKey('no_approver_left', $ligne);
+        }
+
+        foreach ([[$bailleur, $attente], [$emetteurSans, $sien]] as [$lecteur, $reversement]) {
+            $this->actingWithStepUp($lecteur);
+            $this->getJson("/api/payouts/{$reversement->id}")->assertOk()->assertJsonMissingPath('data.no_approver_left');
+        }
     }
 
     private function reversement(PayoutStatus $statut, User $emetteur, User $beneficiaire, User $approbateur): Payout

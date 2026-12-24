@@ -139,6 +139,8 @@ export interface Agency {
    * `payouts.create` dans l'agence.
    */
   payout_approval_threshold?: number | null;
+  /** TCK-3451 (P293.02) — sous un seuil actif, moins de deux personnes peuvent approuver. Au détail seulement. */
+  payout_approver_missing?: boolean;
   /**
    * VERIF-594 M-2 — un relâchement du seuil (coupé, ou relevé) en attente d'un SECOND détenteur de
    * `payouts.approve`. `threshold` à `null` : la demande est de couper le contrôle.

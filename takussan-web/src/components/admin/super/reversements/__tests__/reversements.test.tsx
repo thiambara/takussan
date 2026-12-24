@@ -258,6 +258,22 @@ describe('Reversements — le panneau et les quatre yeux (AC3, AC5, AC6)', () =>
     expect(navigationDeTest.requete()).toBe('reversement=100');
   });
 
+  // TCK-3455 (P293.08) — la règle n'a plus de seconde personne : la phrase cite la sortie.
+  it.each([
+    ['qui a clôturé', MARIAMA.id],
+    ['qui est de l’agence', IBRAHIMA.id],
+  ])('personne ne peut approuver : %s lit la sortie, sans bouton « Approuver »', async (_, utilisateur) => {
+    api.sur('GET', '/api/admin/payouts/100', detail({ ...DAKAR, no_approver_left: true }));
+    const user = userEvent.setup();
+    monter('', { utilisateur });
+    await user.click(await screen.findByRole('button', { name: 'Dakar Immo' }));
+    const phrase = await within(panneau()).findByTestId('reversement-quatre-yeux');
+    expect(phrase).toHaveTextContent('Personne d’autre ne peut approuver ce reversement aujourd’hui : cooptez un second super-administrateur depuis la page Opérateurs.');
+    expect(panneau()).not.toHaveTextContent('une autre personne doit approuver');
+    expect(within(panneau()).queryByRole('button', { name: /Approuver/ })).not.toBeInTheDocument();
+    expect(within(panneau()).getByRole('button', { name: 'Annuler ce reversement…' })).toBeInTheDocument();
+  });
+
   it('Ibrahima approuve (récapitulatif, puis l’API) ; après, il ne voit pas « Marquer payé »', async () => {
     let approuve = false;
     api.sur('GET', '/api/admin/payouts/100', () =>
@@ -460,6 +476,15 @@ describe('Reversements — le téléphone (AC8)', () => {
     expect(await screen.findByTestId('reversement-lecture-seule')).toBeInTheDocument();
     await within(panneau()).findByText('Clôturé par Mariama Diallo');
     expect(screen.queryByRole('button', { name: /Approuver|Marquer payé|Annuler ce reversement|Clôturer/ })).not.toBeInTheDocument();
+  });
+
+  it('TCK-3455 — personne ne peut approuver : l’écran de lecture le dit aussi', async () => {
+    api.sur('GET', '/api/admin/payouts/100', detail({ ...DAKAR, no_approver_left: true }));
+    auTelephone();
+    const user = userEvent.setup();
+    monter('', { utilisateur: MARIAMA.id });
+    await user.click(within(await screen.findByTestId('reversements-telephone')).getByText('Dakar Immo'));
+    expect(await screen.findByTestId('reversement-quatre-yeux')).toHaveTextContent('cooptez un second super-administrateur');
   });
 
   it('le détail est un écran à part : la liste quitte l’écran, la barre de la coque reçoit « ← Dakar Immo · oct. », pastille et net en tête (fidélité a-1)', async () => {

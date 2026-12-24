@@ -80,6 +80,7 @@ final class NotificationClassification
         'payment.duplicate' => [self::P, true],
         'payment.duplicate_late_fee' => [self::P, true],
         'platform_payout.refunded_since_paid' => [self::P, false],
+        'platform_payout.awaiting_approval' => [self::P, true],
 
         // ─── Réservations ─────────────────────────────────────────────────────────────────
         'booking.created' => [self::D, true],
@@ -294,6 +295,7 @@ final class NotificationClassification
         'commissions' => self::P,
         'finances' => self::P,
         'agency_billing' => self::P,
+        'platform_payouts' => self::P,
         'booking' => self::D,
         'visit' => self::V,
         'maintenance' => self::D,

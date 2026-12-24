@@ -55,6 +55,12 @@ enum NotificationCode: string
     // versé a été remboursée depuis. Aucun montant : la compensation n'est pas décidée.
     case PlatformPayoutRefundedSincePaid = 'platform_payout.refunded_since_paid';
 
+    /**
+     * TCK-3455 (P293.08) — une clôture a créé des reversements : aux autres super-admins qui peuvent
+     * les approuver, un avis par clôture. `count` est ce que CE destinataire peut approuver.
+     */
+    case PlatformPayoutAwaitingApproval = 'platform_payout.awaiting_approval';
+
     // ─── Réservations ───────────────────────────────────────────────────────────────────
     case BookingCreated = 'booking.created';
 
@@ -385,7 +391,7 @@ enum NotificationCode: string
             self::LeasePaymentReceivedLandlord, self::LeasePaymentSettledOnline, self::PaymentDuplicate,
             self::PaymentDuplicateLateFee, self::LeasePaymentRefunded, self::LeasePaymentRefundedLandlord,
             self::LeasePaymentLateFeeRefunded, self::LeasePaymentLateFeeRefundedLandlord,
-            self::PlatformPayoutRefundedSincePaid => NotificationType::Payment,
+            self::PlatformPayoutRefundedSincePaid, self::PlatformPayoutAwaitingApproval => NotificationType::Payment,
             self::BookingCreated, self::BookingRequestedUndated, self::BookingConfirmed, self::BookingRejected,
             self::BookingCancelled,
             self::BookingRecordedOnBehalf /* TCK-2579 */,
@@ -515,7 +521,7 @@ enum NotificationCode: string
             self::PayoutAwaitingApproval, self::PayoutDue, self::PayoutProcessed, self::PayoutFailed,
             self::PayoutMethodAdded, self::PayoutMethodUpdated, self::PayoutMethodRemoved,
             self::PayoutThresholdRelaxRequested, self::OwnerStatementAvailable,
-            self::ServiceProviderBillKeptOnReopen => null,
+            self::ServiceProviderBillKeptOnReopen, self::PlatformPayoutAwaitingApproval => null,
             // TCK-2661 — comme le reversement effectué : le bénéficiaire en est toujours avisé.
             self::CommissionPaid => null,
             // TCK-997 — comme le relevé de gérance : le bien décide à qui vont des loyers.
@@ -568,6 +574,7 @@ enum NotificationCode: string
             self::LeasePaymentLateFeeRefunded => ['amount' => self::PARAM_MONEY, 'property' => self::PARAM_TEXT],
             self::LeasePaymentLateFeeRefundedLandlord => ['amount' => self::PARAM_MONEY, 'property' => self::PARAM_TEXT, 'tenant' => self::PARAM_PERSON],
             self::PlatformPayoutRefundedSincePaid => ['period' => self::PARAM_MONTH, 'reference' => self::PARAM_TEXT],
+            self::PlatformPayoutAwaitingApproval => ['count' => self::PARAM_COUNT],
             self::BookingCreated, self::BookingConfirmed, self::BookingRejected,
             self::BookingCancelled => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'start_date' => self::PARAM_DATE, 'end_date' => self::PARAM_DATE],
             self::BookingRequestedUndated => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT],

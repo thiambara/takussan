@@ -8,11 +8,22 @@ use App\Models\User;
 use App\Services\Media\AgencyWatermarkContext;
 use App\Services\Messaging\Copilote\ReglagesDuCopilote;
 use App\Services\Payout\PayoutApprovalThreshold;
+use App\Services\Payout\PayoutApprovers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 
 class AgencyResource extends BaseResource
 {
+    private bool $fiche = false;
+
+    /** P293.02 (TCK-3451) — la fiche d'UNE agence : elle dit si le seuil manque d'un second approbateur ; une liste, non. */
+    public function commeFiche(): static
+    {
+        $this->fiche = true;
+
+        return $this;
+    }
+
     public function toArray(Request $request): array
     {
         $seesMoneyOut = $this->seesMoneyOut($request);
@@ -47,6 +58,11 @@ class AgencyResource extends BaseResource
                         'requested_at' => $this->iso($this->pending_payout_threshold_requested_at),
                         'expires_at' => $this->iso($this->pending_payout_threshold_requested_at->copy()->addDays(PayoutApprovalThreshold::REQUEST_TTL_DAYS)),
                     ] : null,
+                // P293.02 (TCK-3451) — sous un seuil actif, moins de deux personnes peuvent approuver.
+                ...($this->fiche ? [
+                    'payout_approver_missing' => $this->payout_approval_threshold !== null
+                        && app(PayoutApprovers::class)->holders($this->resource)->count() < 2,
+                ] : []),
             ] : []),
             'default_tax_rate' => $this->default_tax_rate !== null ? (float) $this->default_tax_rate : null,
             'legal_name' => $this->legal_name,

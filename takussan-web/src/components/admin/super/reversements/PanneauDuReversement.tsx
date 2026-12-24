@@ -35,6 +35,7 @@ import { moisDuReversement, TON_DU_STATUT } from './etapes';
  *
  *  · Quatre yeux lisibles : à qui a clôturé, « Approuver » n'est pas rendu ; à qui a approuvé, « Marquer payé » non
  *    plus — la phrase de la chaîne les remplace. Le serveur reste juge (`segregation.*`, l'agence bénéficiaire).
+ *  · Quand aucun super-admin ne peut approuver (`no_approver_left`, TCK-3455), la phrase cite la sortie.
  *  · Chaque geste passe par `<Geste>` puis par `RecapitulatifDuGeste` (l'effet, puis le second facteur).
  *  · Au téléphone (`lecture`), le détail se lit, aucun geste n'est rendu.
  *
@@ -195,6 +196,7 @@ function EcranDuReversement({
               </span>
             </div>
             <Corps payout={payout} />
+            {payout.no_approver_left ? <Phrase>{t('gestes.personneNePeutApprouver')}</Phrase> : null}
             {payout.agency ? (
               <Link
                 href={`/super-admin/agencies/${payout.agency.id}`}
@@ -473,9 +475,9 @@ function GesteDeLEtape({ payout }: { readonly payout: PlatformPayout }) {
 
   let contenu: ReactNode;
   if (payout.status === 'pending') {
-    contenu = aCloture ? (
+    contenu = aCloture || payout.no_approver_left ? (
       <div className="space-y-3">
-        <Phrase>{t('vousAvezCloture')}</Phrase>
+        <Phrase>{payout.no_approver_left ? t('personneNePeutApprouver') : t('vousAvezCloture')}</Phrase>
         {annulerLien}
       </div>
     ) : (

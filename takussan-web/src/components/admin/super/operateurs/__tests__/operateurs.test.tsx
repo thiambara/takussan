@@ -202,6 +202,45 @@ describe('AC3 — le refus « dernier super-admin » se lit traduit, le dialogue
   });
 });
 
+describe('TCK-3455 (P293.08) — le départ qui laisse l’appelant seul super-admin', () => {
+  const seulAvec = (n: number) => ({
+    ...LISTE,
+    super_admins: LISTE.super_admins.map((o) => (o.id === 2 ? { ...o, leaves_you_sole_super_admin: { payouts_to_approve: n } } : { ...o, leaves_you_sole_super_admin: null })),
+  });
+  const PHRASE = 'Vous serez le seul super-administrateur : aucun reversement que vous aurez clôturé ne pourra être approuvé.';
+
+  it('retirer : la phrase et le nombre de reversements à approuver ; rien pour un autre opérateur', async () => {
+    const u = userEvent.setup();
+    monter(SUPER_ADMIN, undefined, seulAvec(3));
+    await u.click(within(await ouvrirLeMenu(u, 2)).getByText('Retirer…'));
+    expect(await screen.findByRole('dialog')).toHaveTextContent(`${PHRASE} 3 reversements attendent une approbation aujourd’hui.`);
+    await u.keyboard('{Escape}');
+    await u.click(within(await ouvrirLeMenu(u, 3)).getByText('Retirer…'));
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Retirer Pape Ndiaye');
+    expect(document.body).not.toHaveTextContent('Vous serez le seul');
+  });
+
+  it('changer le niveau : la phrase se lit une fois le niveau choisi, compte nul compris', async () => {
+    const u = userEvent.setup();
+    monter(SUPER_ADMIN, undefined, seulAvec(0));
+    await u.click(within(await ouvrirLeMenu(u, 2)).getByText('Changer le niveau…'));
+    const dialogue = await screen.findByTestId('recapitulatif-du-geste');
+    expect(dialogue).not.toHaveTextContent('Vous serez le seul');
+    await u.click(within(dialogue).getByRole('radio', { name: 'Support' }));
+    expect(dialogue).toHaveTextContent(`${PHRASE} Aucun reversement n’attend d’approbation aujourd’hui.`);
+  });
+
+  it('de trois à deux : aucun avertissement', async () => {
+    const u = userEvent.setup();
+    monter();
+    await u.click(within(await ouvrirLeMenu(u, 2)).getByText('Changer le niveau…'));
+    const dialogue = await screen.findByTestId('recapitulatif-du-geste');
+    await u.click(within(dialogue).getByRole('radio', { name: 'Support' }));
+    expect(dialogue).toHaveTextContent('S’il a une consultation en cours');
+    expect(dialogue).not.toHaveTextContent('Vous serez le seul');
+  });
+});
+
 describe('AC4 — « Coopté par », double authentification, pied', () => {
   it('coopteur et date ; « À configurer » ; le pied compte et nomme', async () => {
     monter();
