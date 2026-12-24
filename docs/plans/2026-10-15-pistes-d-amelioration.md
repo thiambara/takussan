@@ -8070,7 +8070,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Police du navigateur agrandie : au bureau, la messagerie n'a plus ni liste des conversations ni bouton de retour
 - Réf : P288.01
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/messages/MessagesPage.tsx:62-64,143,149,179,211-212,400-403`, `takussan-web/src/hooks/useMatchesMedia.ts:27-30`
 - Constat :
@@ -8080,10 +8080,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Il ne reste que le fil ouvert d'office, et « Nouvelle » pour en chercher un autre.
   - Établi comment : lecture, puis banc avec la police par défaut réglée à 20 et 24 px.
 - Piste : écrire ces seuils en `rem`, comme `REQUETE_BARRE_PUBLIQUE` (`(width < 64rem)`), dans la page et ses voisins (`ChatView`, `EnTeteDuFil`, `BrouillonDirect`). Garde : un test qui refuse `useMatchesMaxWidth(<px>)` et `min-width: <px>` dans `useMatchesMedia` hors d'une liste tenue ; la même forme existe dans une vingtaine de fichiers, console comprise.
+- Mesure (2026-12-24, d3a80f5ba, mesureur) : relu les lignes citées, exactes ; banc temporaire (retiré : vraies pages par `next dev`, API factice, Chrome sans fenêtre, charge 4 à 8 sur 8 cœurs), police par défaut du profil réglée. À 24 px, 1366 × 768 et 1440 × 900 : liste de 0 px de haut, 0 des 5 conversations cliquable, aucun retour ; à 20 px, 1180 × 820 : de même. Témoins à 16 px (1366), 20 px (1366) et 24 px (1536) : liste en place, 5 cliquables. Essai sans toucher au dépôt : les requêtes `matchMedia` en px réécrites en `rem` dans la page → à 24 px et 1366, la liste occupe l'écran. Seuils en px confirmés aussi dans `ChatView:262`, `EnTeteDuFil:130` et `BrouillonDirect:36` ; `(min-width: 1024px)` se trouve encore dans `FilterSidebar:619`, `BookingTunnel:96` et `RechercheDuPortefeuille:77` → le constat tient en entier. Classement : A1, le commentaire de `MessagesPage` et celui de `useMatchesMedia` exigent déjà que le CSS et le JS basculent au même pixel ; correctif : les seuils `lg` et `xl` de la messagerie en `rem`, sans changement à 16 px, et le test de garde (A5) avec la liste nommée des fichiers restants.
 
 ### Police du navigateur agrandie : en vue carte, la recherche publique n'offre plus de retour à la liste ni de filtres
 - Réf : P288.02
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/property/PropertiesDiscoveryPage.tsx:204,343-345,372,559`, `takussan-web/src/components/search/OutilsFlottantsDeListe.tsx:11,61-72`
 - Constat :
@@ -8093,10 +8094,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Il faut quitter la page ou la recharger pour revoir la liste.
   - Établi comment : lecture, puis banc.
 - Piste : le seuil en `rem` dans les deux fichiers. Garde : celle de P288.01.
+- Mesure (2026-12-24, d3a80f5ba, mesureur) : relu les lignes citées, exactes ; banc temporaire (retiré : vraies pages par `next dev`, API factice, Chrome sans fenêtre, charge 4 à 8 sur 8 cœurs), présence de la pastille `data-outils-flottants-de-liste` relevée après un clic sur « Carte ». Police de 20 px à 1180 × 820, et de 24 px à 1440 × 900 : aucune pastille, aucun bouton « Liste » ni « Filtres », carte à 69 px sous un en-tête qui finit à 86 et 103. Témoins à 16 px : à 1000 × 820, pastille « Filtres · Liste » présente ; à 1180 × 820, onglets « Liste » et « Carte ». Essai, requêtes en px réécrites en `rem` dans la page, police de 20 px : la pastille revient et la carte commence à 86 → le constat tient en entier. Classement : A1, TCK-552 et TCK-553 écrivent que cette pastille est la sortie de la vue carte sous `lg` ; correctif : le seuil en `rem` dans les deux fichiers, sans changement à 16 px.
 
 ### Téléphone couché : la dernière page de la palette « Aller à » est coupée, même en bout de défilement
 - Réf : P288.03
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/layout/PaletteDeCommandes.tsx:98,299-301`
 - Constat :
@@ -8105,10 +8107,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - La palette de la console porte la même forme (lu, `console/PaletteDeConsole.tsx:110,298`), non rendue.
   - Établi comment : lecture, puis banc.
 - Piste : laisser la liste rétrécir (`min-h-0`, `flex-1`) sous la borne de la fenêtre, dans les deux palettes. Garde : aucune des deux listes ne porte `md:flex-none` avec une hauteur en `dvh`.
+- Mesure (2026-12-24, d3a80f5ba, mesureur) : relu les lignes citées, exactes ; banc temporaire (retiré : vraies pages par `next dev`, API factice, Chrome sans fenêtre, charge 4 à 8 sur 8 cœurs), liste défilée jusqu'au bout. À 844 × 390 : fenêtre jusqu'à 358, liste jusqu'à 400, « Recherches sauvegardées » de 356 à 392, non touchable ; à 932 × 430 : fenêtre jusqu'à 398, entrée de 380 à 416, non touchable. Le pied de la palette est hors de la fenêtre dans les deux cas. Témoin à 820 × 1180 : entière. Essai : `flex: 0 1 auto` sur la liste, plafond gardé → à 844 × 390, entrée de 280 à 316 et pied de 324 à 357, tous deux dans la fenêtre. Palette de la console : même forme, lue (`components/layout/console/PaletteDeConsole.tsx:110,298`, et non `console/PaletteDeConsole.tsx`), non rendue → le constat tient ; reste non mesuré pour la console. Classement : A1, la liste est écrite pour défiler dans une fenêtre bornée à l'écran (`min-h-0`, `overflow-y-auto`, `max-h`) et `md:flex-none` l'en empêche ; correctif : la laisser rétrécir dans les deux palettes, sans changement quand la hauteur suffit.
 
 ### Tablette : toucher le vide à côté d'une bulle de message ouvre « Noter un engagement »
 - Réf : P288.04
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/messages/engagements/OutilsDuMessage.tsx:49-60`, `takussan-web/src/components/messages/ChatView.tsx:1188,1241`
 - Constat :
@@ -8118,10 +8121,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Les gestes au survol de la liste sont sains : invisibles, ils ne reçoivent pas le toucher (mesuré), et la rangée se glisse au doigt.
   - Établi comment : lecture, puis banc avec un toucher réel de Chrome.
 - Piste : retirer le bouton quand rien ne survole (variant `tactile:` de `globals.css`), ou lui ôter le toucher tant qu'il est invisible. Garde : un test de la classe.
+- Mesure (2026-12-24, d3a80f5ba, mesureur) : relu les lignes citées, exactes ; banc temporaire (retiré : vraies pages par `next dev`, API factice, Chrome sans fenêtre, charge 4 à 8 sur 8 cœurs), écran sans survol. À 820 × 1180, 1024 × 768 et 844 × 390 : bouton à l'opacité 0, `pointer-events: auto`, zone de 151 × 32 px (137 × 29 à 1024) à côté de la bulle ; un toucher y ouvre le formulaire « Noter un engagement ». Témoin : l'appui long sur la bulle ouvre bien ses gestes aux trois tailles. Essai : `pointer-events: none` tant que le bouton n'a pas le focus clavier → le même toucher n'ouvre rien, et Entrée au clavier ouvre toujours le formulaire → le constat tient en entier. Classement : A1, TCK-2972 et le commentaire de `BoutonNoter` ne prévoient le geste qu'au survol et au clavier, et l'appui long au doigt ; correctif : ôter le toucher au bouton tant qu'il est invisible, le rendre au survol et au focus clavier. Cette voie plutôt que `tactile:hidden`, qui le retirerait aussi au clavier d'une tablette.
 
 ### Tablette et téléphone couché : la messagerie laisse 56 px vides en bas, la place d'une barre du haut qui n'existe plus
 - Réf : P288.05
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/messages/MessagesPage.tsx:294-313`, `takussan-web/src/components/layout/AppShell.tsx:247`
 - Constat :
@@ -8130,10 +8134,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - À 844 × 390, le plancher `min-h-96` compense pour le fil (384) ; la liste, elle, va de 32 à 416, donc 26 px sous l'écran, et la page défile en plus de la liste (mesuré pour la position, déduit pour le défilement, à vérifier).
   - Établi comment : lecture, puis banc.
 - Piste : `md:h-dvh` pour le fil, la hauteur restante pour la liste, et un plancher qui ne dépasse pas l'écran ; corriger le commentaire. Garde : aucune hauteur de la page ne retire `h-14` dès `md`.
+- Mesure (2026-12-24, d3a80f5ba, mesureur) : relu les lignes citées, exactes ; banc temporaire (retiré : vraies pages par `next dev`, API factice, Chrome sans fenêtre, charge 4 à 8 sur 8 cœurs), écran sans survol. Cadre, liste comme fil : fin à 1124 pour 1180 (820 de large) et à 712 pour 768 (1023 de large) ; saisie à 1112 pour 1180. Témoin à 1024 × 768 : 768. À 844 × 390 : fil jusqu'à 384, liste de 32 à 416, et le `<main>` défile (416 pour 390), ce que le constat laissait à vérifier. Essai, `100dvh` pour le fil, `100dvh − 2rem` pour la liste, plancher retiré : le cadre finit au bord aux trois tailles et plus rien ne défile autour → le constat tient en entier. Classement : A1, ADR-0090 § 2 a retiré la barre du haut dès `md`, et le commentaire de la page dit que ses `calc` sont le miroir de la coque et changent avec elle ; correctif : ces hauteurs dès `md`, le plancher `min-h-96` levé dès `md`, le commentaire corrigé.
 
 ### Tablette : la navigation de `/app` se réduit à des icônes sans nom, dont trois identiques pour trois pages
 - Réf : P288.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : trois voies de dessin, et un rail d'icônes voulu par ADR-0090
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/layout/AppSidebar.tsx:241-291`, `takussan-web/src/lib/navigation/catalogue.ts:230,250,259,283,316,318`, `takussan-web/src/lib/navigation/mode-icones.ts:16`, `takussan-web/src/components/ui/tooltip.tsx`
 - Constat :
@@ -8143,10 +8148,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Une sortie existe : le bouton qui déplie la barre, lui aussi une icône sans nom. Dépliée, elle prend 272 px sur 820 (mesuré).
   - Un lecteur d'écran lit bien les noms (lu).
 - Piste : au choix du porteur : des icônes distinctes, un libellé court sous l'icône au doigt, ou la colonne ouverte en panneau comme dans la console (ADR-0142). Garde : deux entrées d'un même menu ne partagent pas une icône.
+- Mesure (2026-12-24, d3a80f5ba, mesureur) : relu les lignes citées ; banc temporaire (retiré : vraies pages par `next dev`, API factice, Chrome sans fenêtre, charge 4 à 8 sur 8 cœurs), administrateur d'agence. À 820 × 1180 : rail de 60 px, un appui de 1,1 s sur une icône n'ouvre aucune infobulle ; témoin à la souris : l'infobulle s'ouvre (« Reports », rendu en anglais). Même icône relevée pour Propriétaires, Clients et Équipe, pour Crédits et Abonnement, pour Maintenance et Carnet prestataires, pour Baux et Journal d'audit, pour Biens et Modération biens → le constat tient en entier. Classement : V7, ADR-0090 § 7 a retenu le rail et ses infobulles, TCK-2742 a pris les icônes des maquettes, et la piste laisse trois voies au choix. Recommandation : des icônes distinctes d'abord, qui servent aussi au bureau, avec la garde proposée ; le libellé court ou le panneau ensuite, sur maquette.
 
 ### Téléphone couché : le menu de `/app` ne montre que deux commandes à la fois
 - Réf : P288.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : deux voies pour la coque du téléphone couché
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/layout/AppSidebar.tsx:1109,1157`
 - Constat :
@@ -8155,10 +8161,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Aggravé par P288.06 : on fait défiler des icônes sans nom.
   - La palette « Aller à » donne les noms, mais coupe la dernière page (P288.03).
 - Piste : sous une hauteur d'environ 500 px, faire défiler tout le rail, ou garder la barre d'onglets et l'en-tête du téléphone. Garde : à définir avec la voie choisie.
+- Mesure (2026-12-24, d3a80f5ba, mesureur) : relu les lignes citées ; banc temporaire (retiré : vraies pages par `next dev`, API factice, Chrome sans fenêtre, charge 4 à 8 sur 8 cœurs), administrateur d'agence sans l'action principale. À 844 × 390 : pas de barre d'onglets, zone qui défile de 202 à 329, soit 127 px pour 745 px de contenu, 3 commandes entières sur 35 ; à 932 × 430 : 167 px, 4 commandes. L'action principale, absente ici, prend une ligne de 36 px : cela rend les 91 px du constat (calculé) → le constat tient. Classement : V7, la piste laisse deux voies (faire défiler tout le rail, ou rendre la coque du téléphone sous une certaine hauteur), et aucun ADR trouvé ne traite le téléphone couché. Recommandation : faire défiler tout le rail sous 30 rem de haut, au seuil de `WelcomeModal` ; c'est une règle CSS, sans seconde coque à cette largeur.
 
 ### Journal d'audit de l'agence : les filtres collés couvrent plus de la moitié de l'écran du téléphone
 - Réf : P288.08
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : ne plus coller, ou replier les filtres
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/admin/AuditTrail.tsx:314`
 - Constat :
@@ -8167,6 +8174,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Il reste 164 px couché pour lire les lignes, et environ 200 px debout (calculé : 844 − 578 − 64).
   - Sur tablette debout, 226 px sur 1180 : sans gêne.
 - Piste : ne coller qu'à partir d'une largeur et d'une hauteur suffisantes, ou replier les filtres derrière un bouton au téléphone, comme les autres listes. Garde : le bloc ne colle pas sous `md`.
+- Mesure (2026-12-24, d3a80f5ba, mesureur) : relu la ligne citée, exacte ; banc temporaire (retiré : vraies pages par `next dev`, API factice, Chrome sans fenêtre, charge 4 à 8 sur 8 cœurs), textes français, 40 lignes, page défilée jusqu'en bas. Filtres collés : 226 px sur 390 à 844 × 390 ; de 56 à 578 à 390 × 844, soit 522 px, avec la barre d'onglets à 780, donc 202 px pour lire ; à 820 × 1180, 226 px ; à 1440 × 900, 132 px → le constat tient en entier. Classement : V7, la piste laisse deux voies et la seconde change l'écran du téléphone ; ADR-0134 § 2 dit où un bloc collé se pose, pas lequel doit coller. Recommandation : ne coller qu'à partir de `md` et d'une hauteur suffisante, sans texte neuf ni écran neuf ; replier les filtres derrière un bouton peut suivre avec les autres listes.
 
 ### Fiche publique, de 768 à 1023 px : la discussion ouverte par « Écrire » couvre le bouton « Réserver »
 - Réf : P288.09
