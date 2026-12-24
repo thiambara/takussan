@@ -61,9 +61,23 @@ class PlatformSettingService
 
     public function getValue(string $key): mixed
     {
-        $definition = EditablePlatformSettings::get($key);
+        return self::valeurOuDefaut(EditablePlatformSettings::get($key), $this->cachedValues()[$key] ?? null);
+    }
 
-        return $this->cachedValues()[$key]['value'] ?? $definition['default'];
+    /**
+     * P292.02 (TCK-3496) — sur une clé `nullable`, une ligne vide est un réglage (« aucun plafond ») : seule l'absence
+     * de ligne rend le défaut. Sur les autres, une ligne vide ne dit rien.
+     *
+     * @param  array<string,mixed>  $definition
+     * @param  array<string,mixed>|null  $stored
+     */
+    private static function valeurOuDefaut(array $definition, ?array $stored): mixed
+    {
+        if ($stored !== null && ($definition['nullable'] ?? false)) {
+            return $stored['value'];
+        }
+
+        return $stored['value'] ?? $definition['default'];
     }
 
     /**
@@ -149,7 +163,7 @@ class PlatformSettingService
             'key' => $key,
             'category' => $definition['category'],
             'type' => $definition['type'],
-            'value' => $stored['value'] ?? $definition['default'],
+            'value' => self::valeurOuDefaut($definition, $stored),
             'default_value' => $definition['default'],
             'options' => $definition['options'] ?? null,
             'nullable' => (bool) ($definition['nullable'] ?? false),
