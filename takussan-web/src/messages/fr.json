@@ -24660,6 +24660,10 @@
         "late_fee_refunded_landlord": {
           "title": "Pénalité remboursée : {property}",
           "body": "{amount} de la pénalité de retard payée par {tenant} pour {property} ont été remboursés par le moyen de paiement en ligne."
+        },
+        "schedule_issued": {
+          "title": "Votre échéancier est disponible",
+          "body": "L’échéancier de votre bail pour {property} est émis. Premier paiement : {amount}, dû le {due_date}."
         }
       },
       "payment": {

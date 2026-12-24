@@ -437,6 +437,12 @@ return [
                 'body' => ':amount de la pénalité de retard payée par :tenant pour :property ont été remboursés par le moyen de paiement en ligne.',
                 'sms' => 'Takussan : :amount de la pénalité de :tenant (:property) remboursés.',
             ],
+            // TCK-3535 (P297.06) — la première échéance peut être la caution : le texte ne dit pas « loyer ».
+            'schedule_issued' => [
+                'title' => 'Votre échéancier est disponible',
+                'body' => 'L\'échéancier de votre bail pour :property est émis. Premier paiement : :amount, dû le :due_date.',
+                'sms' => 'Takussan : échéancier émis (:property). Premier paiement : :amount, dû le :due_date.',
+            ],
         ],
         // TCK-593 — un double encaissement à rembourser, signalé aux admins de l'agence.
         'payment' => [

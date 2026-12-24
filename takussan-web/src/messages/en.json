@@ -24660,6 +24660,10 @@
         "late_fee_refunded_landlord": {
           "title": "Late fee refunded: {property}",
           "body": "{amount} of the late fee paid by {tenant} for {property} was refunded through the online payment method."
+        },
+        "schedule_issued": {
+          "title": "Your payment schedule is available",
+          "body": "The payment schedule for your lease of {property} has been issued. First payment: {amount}, due on {due_date}."
         }
       },
       "payment": {

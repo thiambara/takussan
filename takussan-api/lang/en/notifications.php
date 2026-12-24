@@ -432,6 +432,12 @@ return [
                 'body' => ':amount of the late fee paid by :tenant for :property was refunded through the online payment method.',
                 'sms' => 'Takussan: :amount of the late fee from :tenant (:property) refunded.',
             ],
+            // TCK-3535 (P297.06) — la première échéance peut être la caution : le texte ne dit pas « loyer ».
+            'schedule_issued' => [
+                'title' => 'Your payment schedule is available',
+                'body' => 'The payment schedule for your lease of :property has been issued. First payment: :amount, due on :due_date.',
+                'sms' => 'Takussan: payment schedule issued (:property). First payment: :amount, due on :due_date.',
+            ],
         ],
         // TCK-593 — un double encaissement à rembourser, signalé aux admins de l'agence.
         'payment' => [

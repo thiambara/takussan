@@ -47,6 +47,8 @@ enum NotificationCode: string
     // disent « loyer ».
     case LeasePaymentLateFeeRefunded = 'lease_payment.late_fee_refunded';
     case LeasePaymentLateFeeRefundedLandlord = 'lease_payment.late_fee_refunded_landlord';
+    // TCK-3535 (P297.06) — l'échéancier émis APRÈS l'activation, au locataire qui a un compte.
+    case LeasePaymentScheduleIssued = 'lease_payment.schedule_issued';
 
     // ─── Encaissements en ligne (TCK-593) ───────────────────────────────────────────────
     case PaymentDuplicate = 'payment.duplicate';
@@ -390,7 +392,7 @@ enum NotificationCode: string
             self::LeasePaymentOverdueDigest, self::LeasePaymentRecorded,
             self::LeasePaymentReceivedLandlord, self::LeasePaymentSettledOnline, self::PaymentDuplicate,
             self::PaymentDuplicateLateFee, self::LeasePaymentRefunded, self::LeasePaymentRefundedLandlord,
-            self::LeasePaymentLateFeeRefunded, self::LeasePaymentLateFeeRefundedLandlord,
+            self::LeasePaymentLateFeeRefunded, self::LeasePaymentLateFeeRefundedLandlord, self::LeasePaymentScheduleIssued,
             self::PlatformPayoutRefundedSincePaid, self::PlatformPayoutAwaitingApproval => NotificationType::Payment,
             self::BookingCreated, self::BookingRequestedUndated, self::BookingConfirmed, self::BookingRejected,
             self::BookingCancelled,
@@ -515,6 +517,8 @@ enum NotificationCode: string
             // TCK-2320 — de l'argent rendu après coup : on ne s'en désabonne pas.
             self::LeasePaymentRefunded, self::LeasePaymentRefundedLandlord, self::PlatformPayoutRefundedSincePaid => null,
             self::LeasePaymentLateFeeRefunded, self::LeasePaymentLateFeeRefundedLandlord => null,
+            // TCK-3535 — l'écran de paiements promet cet avis : aucun interrupteur ne le démentirait.
+            self::LeasePaymentScheduleIssued => null,
             // TCK-594 — une sortie d'argent n'a pas d'interrupteur : l'approbateur, le payeur et le
             // bénéficiaire en sont toujours avisés, et un changement de destination est le signal
             // d'un détournement (ADR-0039 §6).
@@ -561,7 +565,8 @@ enum NotificationCode: string
     public function params(): array
     {
         return match ($this) {
-            self::LeasePaymentDueSoon => ['amount' => self::PARAM_MONEY, 'due_date' => self::PARAM_DATE, 'property' => self::PARAM_TEXT],
+            self::LeasePaymentDueSoon,
+            self::LeasePaymentScheduleIssued => ['amount' => self::PARAM_MONEY, 'due_date' => self::PARAM_DATE, 'property' => self::PARAM_TEXT],
             self::LeasePaymentOverdue => ['amount' => self::PARAM_MONEY, 'days' => self::PARAM_COUNT, 'due_date' => self::PARAM_DATE, 'property' => self::PARAM_TEXT],
             self::LeasePaymentOverdueLandlord => ['amount' => self::PARAM_MONEY, 'days' => self::PARAM_COUNT, 'property' => self::PARAM_TEXT, 'tenant' => self::PARAM_PERSON],
             self::LeasePaymentOverdueDigest => ['count' => self::PARAM_COUNT, 'total' => self::PARAM_MONEY],
