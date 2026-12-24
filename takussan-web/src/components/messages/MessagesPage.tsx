@@ -12,7 +12,8 @@ import {
   usePropertyConversation,
   type MessagingContact,
 } from '@/lib/queries/conversations';
-import { useMatchesMaxWidth, useMatchesMedia } from '@/hooks/useMatchesMedia';
+import { useMatchesMedia } from '@/hooks/useMatchesMedia';
+import { REQUETE_DES_LG, REQUETE_DES_XL, REQUETE_SOUS_LG } from '@/lib/seuils-d-ecran';
 import { cn } from '@/lib/utils';
 import { ConversationList } from './ConversationList';
 import { EtatVideDeLaMessagerie } from './EtatVideDeLaMessagerie';
@@ -49,21 +50,17 @@ import { SuiviDeLaFenetre } from '@/lib/fenetre';
 const AUCUN_ABONNEMENT = () => () => undefined;
 
 /**
- * Point de rupture `lg` de Tailwind (TCK-501, déplacé de `md` à `lg` par TCK-505 #4). La même
- * valeur gouverne la classe CSS (`lg:grid-cols-[320px_1fr]`) et le gate JS ci-dessous : les
- * deux couches doivent basculer au même pixel, sinon il existe une largeur où le CSS montre
- * deux colonnes et le JS n'en remplit qu'une.
+ * Le point de rupture est `lg` (TCK-501, déplacé de `md` à `lg` par TCK-505 #4), pour les classes
+ * CSS (`lg:flex`) comme pour le gate JS : les deux couches doivent basculer au même pixel, sinon il
+ * existe une largeur où l'une montre deux colonnes et l'autre une seule. D'où des requêtes en `rem`
+ * (`seuils-d-ecran.ts`, TCK-3414) : en pixels, elles décrochaient du CSS police agrandie.
+ * Dès `xl` (TCK-2860), la colonne de droite est une colonne ; entre `lg` et `xl`, un panneau superposé.
  *
  * ⚠️ Pourquoi `lg` et non `md` : entre 768 et 1023 px la coque `/app` montre déjà sa barre
  * latérale de 256 px. Une grille `320px 1fr` dans les ≈ 464 px restants laissait ≈ 150 px au
  * fil et au composeur — des bulles d'un mot par ligne, mesurées le 2026-09-02 sur tablette en
  * portrait. `md` n'est pas « bureau » dans `/app`.
- */
-const LG_BREAKPOINT_PX = 1024;
-/** TCK-2860 — dès `xl`, la colonne de droite est une colonne ; entre `lg` et `xl`, un panneau superposé. */
-const XL_BREAKPOINT_PX = 1280;
-
-/**
+ *
  * Two-pane messaging layout: conversation list on the left, active chat on
  * the right. Selection is held locally; the initial value can be seeded
  * from a `?conversation=ID` query param (TCK-274) so the floating chat
@@ -140,13 +137,13 @@ export function MessagesPage({ titre, sousTitre }: MessagesPageProps) {
   const { data: resolution } = usePropertyConversation(propertySlug);
   const bien = resolution?.data ?? null;
 
-  const compact = useMatchesMaxWidth(LG_BREAKPOINT_PX - 1);
+  const compact = useMatchesMedia(REQUETE_SOUS_LG);
   /**
    * TCK-2632 — « au bureau » se lit en POSITIF : la requête rend `false` au serveur et pendant
    * l'hydratation, et ne passe à `true` qu'une fois le navigateur mesuré. `!compact`, lui, vaut
    * `true` à ce moment-là — sur un téléphone aussi —, et l'arrivée ci-dessous y aurait ouvert un fil.
    */
-  const bureau = useMatchesMedia(`(min-width: ${LG_BREAKPOINT_PX}px)`);
+  const bureau = useMatchesMedia(REQUETE_DES_LG);
   // La même requête que la liste sans filtre (même clé) : rien de plus ne part.
   const { data: listeSansFiltre } = useConversationsInfinite();
   const premierePage = listeSansFiltre?.pages[0];
@@ -176,7 +173,7 @@ export function MessagesPage({ titre, sousTitre }: MessagesPageProps) {
    * l'ouvre en panneau SUPERPOSÉ au fil (maquette l. 1047, « à 1024 le bouton du panneau l'ouvre »).
    * Un état à part, fermé d'office : sinon l'arrivée couvrirait le fil. Changer de fil le referme.
    */
-  const large = useMatchesMedia(`(min-width: ${XL_BREAKPOINT_PX}px)`);
+  const large = useMatchesMedia(REQUETE_DES_XL);
   const [panneauSuperpose, setPanneauSuperpose] = useState(false);
   /** TCK-2632 (maquette a/2) — au téléphone, la feuille du fil que « ⋯ » d'un fil direct ouvre. */
   const [feuilleDuFil, setFeuilleDuFil] = useState(false);

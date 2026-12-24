@@ -8,7 +8,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { initiales } from '@/lib/fiche-publique';
 import { messageErreurApi } from '@/lib/api';
 import { useCreateDirectConversation, type MessagingContact } from '@/lib/queries/conversations';
-import { useMatchesMaxWidth } from '@/hooks/useMatchesMedia';
+import { useMatchesMedia } from '@/hooks/useMatchesMedia';
+import { REQUETE_SOUS_LG } from '@/lib/seuils-d-ecran';
 import { cn } from '@/lib/utils';
 import { ChatComposerShell } from './ChatComposerShell';
 
@@ -33,7 +34,7 @@ export function BrouillonDirect({ personne, onBack, onCreated }: BrouillonDirect
   const t = useTranslations('messaging');
   const tRacine = useTranslations();
   const tWidget = useTranslations('messaging.widget');
-  const compact = useMatchesMaxWidth(1023);
+  const compact = useMatchesMedia(REQUETE_SOUS_LG);
   const creer = useCreateDirectConversation();
   const [texte, setTexte] = useState('');
   const [erreur, setErreur] = useState<string | null>(null);
