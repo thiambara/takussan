@@ -5,6 +5,7 @@ namespace App\Services\Payout;
 use App\Models\Agency;
 use App\Models\Enums\AgencyRoleBaseType;
 use App\Models\Enums\Capability;
+use App\Models\Payout;
 use App\Models\RoleDelegation;
 use App\Models\User;
 use App\Services\Membership\MembershipCapabilityResolver;
@@ -55,6 +56,21 @@ final class PayoutApprovers
             ->get()
             ->filter(fn (User $user): bool => collect($capabilities)
                 ->every(fn (Capability $capability): bool => $this->resolver->allows($user, $capability, $agency)))
+            ->values();
+    }
+
+    /**
+     * P293.02, P293.03 (TCK-3451) — qui peut approuver CE reversement aujourd'hui : les approbateurs de l'agence,
+     * ou les détenteurs des capacités nommées, moins son préparateur et son bénéficiaire (ADR-0039 § 4).
+     *
+     * @return Collection<int, User>
+     */
+    public function othersFor(Payout $payout, Agency $agency, Capability ...$capabilities): Collection
+    {
+        $excluded = array_filter([(int) $payout->issued_by_id, $payout->beneficiaryUserId()]);
+
+        return $this->holders($agency, ...$capabilities)
+            ->reject(fn (User $user): bool => in_array((int) $user->id, $excluded, true))
             ->values();
     }
 }

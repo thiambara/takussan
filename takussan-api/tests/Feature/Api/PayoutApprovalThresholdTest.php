@@ -157,6 +157,29 @@ class PayoutApprovalThresholdTest extends TestCase
         return ['toujours là' => [null], 'suspendu' => ['suspendu'], 'retiré' => ['retiré'], 'privé de payouts.approve' => ['privé de payouts.approve']];
     }
 
+    /** P293.02 (TCK-3451) — sous un seuil actif, la fiche de l'agence dit qu'il n'y a plus deux approbateurs. */
+    public function test_the_agency_sheet_says_when_the_threshold_lacks_a_second_approver(): void
+    {
+        $agency = $this->moneyAgency(['payout_approval_threshold' => 100_000]);
+        $admin = $this->agencyAdmin($agency);
+        $second = $this->agencyAdmin($agency);
+        Sanctum::actingAs($admin);
+        $manque = fn (): mixed => $this->getJson("/api/agencies/{$agency->id}")->assertOk()->json('data.payout_approver_missing');
+
+        $this->assertFalse($manque());
+        AgencyAdminProfile::query()->where('user_id', $second->id)->delete();
+        $this->assertTrue($manque());
+
+        // Sans seuil, un seul approbateur suffit ; en liste, le constat ne se calcule pas.
+        $this->assertArrayNotHasKey('payout_approver_missing', $this->getJson('/api/agencies')->assertOk()->json('data.0'));
+        $agency->forceFill(['payout_approval_threshold' => null])->save();
+        $this->assertFalse($manque());
+
+        $agency->forceFill(['payout_approval_threshold' => 100_000])->save();
+        Sanctum::actingAs($this->agentWithout($agency, Capability::PayoutsCreate));
+        $this->assertArrayNotHasKey('payout_approver_missing', $this->getJson("/api/agencies/{$agency->id}")->assertOk()->json('data'));
+    }
+
     public function test_the_threshold_is_not_mass_assignable(): void
     {
         $agency = $this->moneyAgency();

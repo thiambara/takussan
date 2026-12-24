@@ -6,7 +6,7 @@
  */
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '@/lib/api';
 import fr from '@/messages/fr.json';
@@ -36,6 +36,8 @@ const PAYOUT = vi.hoisted(() => ({
     created_at: '2026-10-01T00:00:00Z',
     abilities: undefined as PayoutAbilities | undefined,
     held_by_segregation: null as Payout['held_by_segregation'],
+    no_approver_left: undefined as boolean | undefined,
+    other_preparer_available: undefined as boolean | undefined,
   },
 }));
 const DESTINATIONS = vi.hoisted(() => ({
@@ -173,6 +175,46 @@ describe('PayoutDetailDialog — les quatre yeux se disent (TCK-594, ADR-0039 §
     expect(bouton).toBeDisabled();
     fireEvent.change(screen.getByLabelText(fr.payments.payoutDetail.transactionId), { target: { value: 'WAVE-778' } });
     expect(bouton).toBeEnabled();
+  });
+});
+
+// P293.02, P293.03 (TCK-3451) — quand personne ne peut approuver, la fiche le dit et cite les sorties.
+describe('PayoutDetailDialog — plus personne pour approuver (P293.02)', () => {
+  const PERSONNE = "Aucun autre membre de l'agence ne peut approuver ce reversement aujourd'hui. Nommez un second administrateur ou déléguez ce rôle.";
+  const REFAIRE = 'Vous pouvez aussi l\'annuler et le faire préparer par un autre membre : vous l\'approuverez.';
+  const constat = (no_approver_left?: boolean, other_preparer_available?: boolean) => {
+    PAYOUT.current = { ...PAYOUT.current, status: 'awaiting_approval', approved_by_id: null, payment_method: null, no_approver_left, other_preparer_available };
+  };
+  beforeEach(() => vi.clearAllMocks());
+  afterEach(() => constat());
+
+  it('au préparateur, à la place de « un autre membre doit l’approuver », avec les deux sorties', () => {
+    constat(true, true);
+    gestes(['cancel'], 'approve');
+    rendre();
+
+    expect(screen.getByText(PERSONNE, { exact: false })).toHaveTextContent(`${PERSONNE} ${REFAIRE}`);
+    expect(screen.queryByText(fr.payments.payoutDetail.approveSelfRefused)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: APPROUVER })).toBeDisabled();
+  });
+
+  it('sans autre préparateur, ou à qui n’approuverait pas : le constat seul, une fois', () => {
+    constat(true, false);
+    gestes(['cancel']);
+    rendre();
+
+    expect(screen.getAllByText(PERSONNE)).toHaveLength(1);
+    expect(screen.queryByText(REFAIRE, { exact: false })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: APPROUVER })).not.toBeInTheDocument();
+  });
+
+  it.each([false, undefined])('drapeau %s : la phrase d’aujourd’hui', (drapeau) => {
+    constat(drapeau, false);
+    gestes(['cancel'], 'approve');
+    rendre();
+
+    expect(screen.getByText(fr.payments.payoutDetail.approveSelfRefused)).toBeInTheDocument();
+    expect(screen.queryByText(PERSONNE, { exact: false })).not.toBeInTheDocument();
   });
 });
 

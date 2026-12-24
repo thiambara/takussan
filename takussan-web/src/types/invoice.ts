@@ -107,6 +107,12 @@ export type Payout = {
   abilities?: PayoutAbilities;
   /** TCK-3209 (ADR-0039 § 4) — le geste que SEULS les quatre yeux retiennent : grisé, avec sa phrase. */
   held_by_segregation?: 'approve' | 'pay' | null;
+  /**
+   * TCK-3451 (P293.02, P293.03) — au détail d'un reversement en attente, pour le personnel qui prépare et jamais au
+   * bénéficiaire : personne ne peut l'approuver aujourd'hui, et un autre membre pourrait le refaire pour ce lecteur.
+   */
+  no_approver_left?: boolean;
+  other_preparer_available?: boolean;
 };
 
 export type PayoutAbilities = {

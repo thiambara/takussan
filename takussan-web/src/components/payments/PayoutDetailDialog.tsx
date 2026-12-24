@@ -88,6 +88,9 @@ export function PayoutDetailDialog({ payoutId, onClose, sansIdentifiants = false
   // voit pourquoi il n'approuve pas, celui qui a approuvé pourquoi il ne paie pas.
   const approbationRetenue = payout?.held_by_segregation === 'approve';
   const paiementRetenu = payout?.held_by_segregation === 'pay';
+  // TCK-3451 (P293.02, P293.03) — personne d'autre ne peut approuver : le constat et ses sorties remplacent
+  // « un autre membre doit l'approuver ».
+  const sansApprobateur = payout?.no_approver_left === true;
 
   const method = paymentMethod || payout?.payment_method || '';
   const isCash = method === 'cash';
@@ -273,9 +276,16 @@ export function PayoutDetailDialog({ payoutId, onClose, sansIdentifiants = false
               ) : null}
             </dl>
 
+            {sansApprobateur ? (
+              <p className="rounded-xl border border-border bg-muted/40 p-3 text-sm text-foreground">
+                {t('noApproverLeft')}
+                {payout.other_preparer_available ? ` ${t('otherPreparerAvailable')}` : null}
+              </p>
+            ) : null}
+
             {mayApprove ? (
               <div className="space-y-2 rounded-xl border border-border bg-card p-3">
-                {approbationRetenue ? (
+                {approbationRetenue && !sansApprobateur ? (
                   <p className="text-sm text-muted-foreground">{t('approveSelfRefused')}</p>
                 ) : null}
                 {approvesDestination && approvableDestinations.length > 0 ? (

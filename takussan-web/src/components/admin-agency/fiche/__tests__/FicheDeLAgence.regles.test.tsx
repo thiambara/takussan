@@ -302,6 +302,17 @@ describe('seuil des reversements (TCK-594, VERIF-594 M-2)', () => {
     expect(screen.queryByRole('button', { name: M.thresholdConfirm })).toBeNull();
   });
 
+  // P293.02 (TCK-3451) — le second approbateur parti, l'écran du seuil le dit et cite la sortie.
+  it.each([[true, 1], [false, 0], [undefined, 0]])('`payout_approver_missing` à %s : %i avertissement', (payout_approver_missing, nombre) => {
+    CAN.current = { can: true, isLoading: false };
+    ouvrir({ ...AGENCE, payout_approval_threshold: 100000, payout_approver_missing });
+    expect(
+      screen.queryAllByText(
+        "Il ne reste qu'une personne habilitée à approuver : ce qu'elle prépare au-dessus du seuil ne peut être approuvé par personne. Nommez un second administrateur ou déléguez ce rôle.",
+      ),
+    ).toHaveLength(nombre);
+  });
+
   it('un enregistrement qui demande un relâchement ne se dit pas « enregistré » tout court', async () => {
     CAN.current = { can: true, isLoading: false };
     MOI.current = { user: { id: 9 }, token: 'jeton' };

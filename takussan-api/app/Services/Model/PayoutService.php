@@ -1049,11 +1049,7 @@ class PayoutService
             return;
         }
 
-        $excluded = array_filter([(int) $payout->issued_by_id, $payout->beneficiaryUserId()]);
-        $recipients = $this->approvers->holders($agency)
-            ->reject(fn (User $user): bool => in_array((int) $user->id, $excluded, true));
-
-        foreach ($recipients as $recipient) {
+        foreach ($this->approvers->othersFor($payout, $agency) as $recipient) {
             $this->notifications()->send($recipient, NotificationCode::PayoutAwaitingApproval, self::notificationParams($payout), NotificationTarget::of('payout_approvals')->forAgency($agency->id));
         }
     }
