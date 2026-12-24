@@ -162,6 +162,7 @@ class ProtectedActionsCoverageTest extends TestCase
             MePayoutMethodController::class.'@destroy',
             // VERIF-594 passe 4, P4-6 — qui vérifie une destination décide où l'argent part.
             PayoutMethodController::class.'@verify',
+            PayoutMethodController::class.'@unverify', // TCK-3583
             PlatformPayoutController::class.'@approve',
             PlatformPayoutController::class.'@markPaid',
         ] as $action) {

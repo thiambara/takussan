@@ -231,6 +231,8 @@ export type PayoutMethod = {
   account_holder_name?: string | null;
   is_default: boolean;
   verified: boolean;
+  /** TCK-3583 (P293.07) — qui a vérifié, au personnel de l'agence ; absent pour le titulaire. */
+  verified_by?: { readonly id: number; readonly name: string } | null;
   verified_at?: string | null;
   /**
    * TCK-2863 / TCK-2864 — `in_review` : RIB envoyé, pas encore vérifié (informatif : seul `verified` permet de
@@ -330,7 +332,7 @@ export type PayoutPreparation = {
     currency: string;
     paid_at: string | null;
   }>;
-  payout_methods: Array<Pick<PayoutMethod, 'id' | 'kind' | 'masked_identifier' | 'is_default' | 'verified'>>;
+  payout_methods: Array<Pick<PayoutMethod, 'id' | 'kind' | 'masked_identifier' | 'is_default' | 'verified' | 'verified_by'>>;
 };
 
 /**
