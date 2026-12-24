@@ -21213,6 +21213,7 @@
         "bank_statement_parse": "Lecture d’un relevé bancaire",
         "bank_statement_match": "Rapprochement d’un relevé bancaire",
         "bank_statement_match_lines": "Rapprochement des lignes d’un relevé",
+        "bank_statement_rematch": "Rapprochement après un paiement saisi à la main",
         "bank_statement_finalized_notice": "Avis : relevé finalisé",
         "bank_statement_imported_notice": "Avis : relevé importé",
         "boosts_tick": "Échéances des mises en avant",

@@ -16,6 +16,7 @@ use App\Models\MaintenanceRequest;
 use App\Models\Payout;
 use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Property;
+use App\Models\RoleDelegation;
 use App\Models\ServiceProviderBill;
 use App\Models\User;
 use App\Services\Agency\AgencyMemberRemovalService;
@@ -362,5 +363,42 @@ class PayoutApprovalThresholdTest extends TestCase
             'status' => 'validated',
             'validated_at' => now(),
         ]);
+    }
+
+    /**
+     * TCK-3469 (P293.04 ; ADR-0039 § 4, amendement du 2026-12-24) — une délégation finit : elle ne compte pas pour
+     * activer le seuil, qui dure. Elle compte toujours pour approuver, et un seuil déjà actif s'abaisse avec elle.
+     */
+    public function test_a_delegate_does_not_count_to_enable_the_threshold_but_still_approves(): void
+    {
+        $agency = $this->moneyAgency();
+        $admin = $this->agencyAdmin($agency);
+        $delegate = $this->agentWithout($agency, Capability::PayoutsCreate);
+        RoleDelegation::factory()->forRole('agency_admin')->create([
+            'user_id' => $delegate->id, 'delegator_id' => $admin->id, 'agency_id' => $agency->id, 'ends_at' => now()->addDays(2),
+        ]);
+        $this->assertCount(2, app(PayoutApprovers::class)->holders($agency));
+        Sanctum::actingAs($admin);
+        $enable = fn (int $amount) => $this->patchJson("/api/agencies/{$agency->id}", ['payout_approval_threshold' => $amount]);
+
+        $enable(100_000)->assertStatus(422)->assertJsonPath('code', 'payout.threshold_needs_two_approvers');
+        $this->assertNull($agency->fresh()->payout_approval_threshold);
+
+        $agency->forceFill(['payout_approval_threshold' => 100_000])->save();
+        $enable(100_000)->assertOk();
+        $enable(90_000)->assertOk();
+
+        $payout = Payout::factory()->create([
+            'agency_id' => $agency->id, 'issued_by_id' => $admin->id, 'landlord_id' => $this->landlordOf($agency)->id,
+            'status' => PayoutStatus::AwaitingApproval, 'net_amount' => 900_000, 'currency' => 'XOF',
+        ]);
+        $this->actingWithStepUp($delegate);
+        $this->postJson("/api/payouts/{$payout->id}/approve")->assertOk();
+
+        // Un second administrateur permanent : l'activation passe.
+        $agency->forceFill(['payout_approval_threshold' => null])->save();
+        $this->agencyAdmin($agency);
+        Sanctum::actingAs($admin);
+        $enable(100_000)->assertOk();
     }
 }

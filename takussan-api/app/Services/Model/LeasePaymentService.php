@@ -4,6 +4,7 @@ namespace App\Services\Model;
 
 use App\Domain\Notifications\NotificationCode;
 use App\Domain\Notifications\NotificationTarget;
+use App\Jobs\Accounting\RematchAfterManualSettlementJob;
 use App\Models\Enums\LeasePaymentType;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Lease;
@@ -122,6 +123,9 @@ class LeasePaymentService
 
             return $locked;
         });
+
+        // TCK-3463 (P281.07) — un relevé déjà importé porte peut-être sa ligne.
+        RematchAfterManualSettlementJob::pour($payment);
 
         // TCK-2961 (ADR-0128 § 3) — le paiement à la main parle dans la salle du bail, comme le paiement
         // en ligne (`EcritLePaiementEnLigneDansLeFil`) : payé, puis la quittance, servie dès qu'il l'est.

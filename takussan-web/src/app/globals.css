@@ -378,6 +378,10 @@
   --haut-colle: 0px;
   --reserve-des-onglets: 0px;
 }
+/* TCK-3460 — la page recouverte par l'avis de maintenance ne défile pas dessous. */
+:root:has(dialog[data-avis-de-maintenance][open]) {
+  overflow: hidden;
+}
 @media (width < 48rem) {
   :root:has([data-defilement="document"]) {
     scroll-padding-top: var(--haut-colle);

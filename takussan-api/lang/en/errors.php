@@ -723,6 +723,8 @@ return [
     ],
     'platform_payout' => [
         'agency_frozen' => 'This agency is not active: its payouts are frozen.',
+        // TCK-3471 (P293.09) — le super-admin membre de l'agence payée, même suspendu.
+        'agency_member' => 'You are a member of this agency: someone else must do it.',
         'agency_unverified' => 'An unverified agency cannot be paid.',
         'already_exists' => 'A payout already exists for this period.',
         'items_changed' => 'A line of this payout is no longer paid since the period was closed: cancel it, then close the period again.',

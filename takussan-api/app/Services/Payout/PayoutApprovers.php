@@ -62,6 +62,20 @@ final class PayoutApprovers
     }
 
     /**
+     * P293.04 (TCK-3469, amendement du 2026-12-24) — les approbateurs qui le sont en propre, sans délégation : ceux
+     * qui comptent pour ACTIVER le seuil. Approuver et confirmer passent par {@see self::holders()}.
+     *
+     * @return Collection<int, User>
+     */
+    public function permanentHolders(Agency $agency): Collection
+    {
+        return $this->holders($agency)
+            ->filter(fn (User $user): bool => collect(self::APPROUVER)
+                ->every(fn (Capability $capability): bool => $this->resolver->allowsDirectly($user, $capability, $agency)))
+            ->values();
+    }
+
+    /**
      * P293.02, P293.03 (TCK-3451) — qui peut approuver CE reversement aujourd'hui : les approbateurs de l'agence,
      * ou les détenteurs des capacités nommées, moins son préparateur et son bénéficiaire (ADR-0039 § 4).
      *

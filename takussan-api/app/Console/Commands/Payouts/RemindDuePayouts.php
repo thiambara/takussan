@@ -120,8 +120,8 @@ class RemindDuePayouts extends Command
     }
 
     /**
-     * P293.05 — à approuver depuis {@see self::JOURS_AVANT_RAPPEL_D_APPROBATION} jours. Un reversement naît
-     * `awaiting_approval` et n'y revient jamais : sa création date son attente.
+     * P293.05 — à approuver depuis {@see self::JOURS_AVANT_RAPPEL_D_APPROBATION} jours. Sa création date son
+     * attente, sauf pour celui que le paiement a remis à approuver (TCK-3465) : `metadata.awaiting_approval_since`.
      *
      * @param  Builder<Payout>  $query
      * @return Builder<Payout>
@@ -130,7 +130,9 @@ class RemindDuePayouts extends Command
     {
         return $query
             ->where('status', PayoutStatus::AwaitingApproval->value)
-            ->where('created_at', '<=', now()->subDays(self::JOURS_AVANT_RAPPEL_D_APPROBATION));
+            ->whereRaw("COALESCE((metadata->>'awaiting_approval_since')::timestamp, created_at) <= ?", [
+                now()->subDays(self::JOURS_AVANT_RAPPEL_D_APPROBATION)->toDateTimeString(),
+            ]);
     }
 
     /**

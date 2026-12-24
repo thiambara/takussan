@@ -19,15 +19,10 @@ use Illuminate\Support\Facades\Notification;
  * a single reminder per (invoice, offset) pair. TCK-739 — an offset missed on
  * its day is still sent up to `CATCH_UP_DAYS` later, once.
  *
- * Idempotence has two complementary guards:
- *
- *   - `reminders_sent_count`: the count is incremented only when the offset
- *     bucket actually changes, so a same-day re-run finds the count already
- *     past the matched bucket and skips silently.
- *   - `last_reminder_sent_at::date`: a fallback that catches the rare case
- *     where the count column is in sync but the calendar day matches the
- *     last-sent date (defensive against double-fires across rolling job
- *     workers).
+ * Idempotence rests on `last_reminder_sent_at` alone (TCK-3467, P283.05): one
+ * reminder per offset, at most one a day. `reminders_sent_count` is a tally,
+ * never a criterion: it was counted on whatever list was configured at the
+ * time, so comparing it to today's list silenced already-reminded invoices.
  */
 class OverdueReminderService
 {
@@ -144,11 +139,9 @@ class OverdueReminderService
             return false;
         }
 
-        $cap = count($offsets);
-        $expectedBucket = array_search($offset, $offsets, true) + 1;
         $milestoneDay = $due->copy()->addDays($offset);
 
-        $recipient = DB::transaction(function () use ($invoice, $now, $today, $daysOverdue, $cap, $expectedBucket, $milestoneDay) {
+        $recipient = DB::transaction(function () use ($invoice, $now, $today, $daysOverdue, $milestoneDay) {
             // Re-read the row under a lock so we observe the freshest
             // state — another worker may have just stamped it.
             $fresh = Invoice::query()->lockForUpdate()->find($invoice->id);
@@ -157,11 +150,6 @@ class OverdueReminderService
             }
 
             if (! in_array($fresh->status, self::REMINDABLE_STATUSES, true)) {
-                return null;
-            }
-
-            $alreadySent = (int) ($fresh->reminders_sent_count ?? 0);
-            if ($alreadySent >= $cap) {
                 return null;
             }
 
@@ -174,17 +162,10 @@ class OverdueReminderService
             }
 
             // TCK-739 — un envoi par jalon : une relance partie depuis le jour prévu de ce jalon
-            // l'a servi. Le compteur seul ne suffit pas quand un jalon antérieur a été perdu.
+            // l'a servi. TCK-3467 — la date seule juge, jamais le nombre de relances déjà parties.
             if ($fresh->last_reminder_sent_at !== null
                 && Carbon::parse($fresh->last_reminder_sent_at)->startOfDay()->gte($milestoneDay)
             ) {
-                return null;
-            }
-
-            if ($alreadySent >= $expectedBucket) {
-                // Already crossed this offset bucket — typical when the job
-                // missed a day and now sees a later offset (we still send the
-                // current one but never resend a prior one).
                 return null;
             }
 
@@ -197,7 +178,7 @@ class OverdueReminderService
             // we tried — that's the spec's "tentée" semantics.
             $fresh->forceFill([
                 'last_reminder_sent_at' => $now,
-                'reminders_sent_count' => $alreadySent + 1,
+                'reminders_sent_count' => (int) ($fresh->reminders_sent_count ?? 0) + 1,
                 // Promote `Sent` → `Overdue` lazily here, mirroring what the
                 // legacy job did, but only after the first reminder fires so
                 // we don't pre-emptively flip status before any user-visible
