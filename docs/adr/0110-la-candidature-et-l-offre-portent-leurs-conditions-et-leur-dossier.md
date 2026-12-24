@@ -1,6 +1,7 @@
 # ADR-0110 — La candidature et l'offre portent leurs conditions et leur dossier : pièces, garant, revenus, contre-offre, origine, dans des tables filles de `bookings`
 
 - **Statut** : Accepté le 2026-11-15 (décision du porteur sur l'audit des maquettes de `/app` du 2026-11-15 : « écris les tickets pour tous les manques », la candidature comprise — « le porteur veut tout ») — modalités : décisions de la session, à revoir
+- **Amendé le 2026-12-24** : une contre-offre ouverte suspend l'expiration de l'offre (cf. l'amendement)
 - **Date** : 2026-11-15
 - **Tickets** : TCK-2870 (conditions de la candidature et de l'offre), TCK-2892 (séjour : voyageurs, heures, types de paiement), TCK-2872 (dossier : pièces), TCK-2893 (garants, revenus), TCK-2873 (contre-offre), TCK-2874 (origine, refus transmis, acceptation et étape), TCK-2894 (fil, bail repris) ; les lisent : TCK-2875, TCK-2876, TCK-2877, TCK-2878, TCK-2879
 - **Complète** : [ADR-0102](0102-une-reservation-porte-sa-nature.md) § Conséquences (« ce qui reste hors modèle : la contre-offre, les pièces du dossier et le garant […] se décidera par un nouvel ADR ») — **sans remettre en cause la colonne `kind`** ni l'option « une page, un sélecteur de nature »
@@ -144,3 +145,17 @@ retenue.**
     d'origine ; expirée ; remplacée) ;
   - un test « acceptation → Négociation, puis retour arrière » et « fiche en Gagné ne bouge pas » ;
   - un test « `booking.rejected` porte la précision ».
+
+## Amendement du 2026-12-24 — une contre-offre ouverte suspend l'expiration de l'offre
+
+Piste P299.02, validée par la session sur la délégation du porteur du 2026-12-23. Le § 5 disait quand la
+contre-offre expire, pas ce que devient l'offre pendant ce temps : avec les réglages par défaut, l'offre
+expirait 48 h après son dépôt, avant les trois jours promis au client.
+
+1. Tant qu'une contre-offre est `pending` et dans sa validité, aucune expiration automatique ne ferme
+   l'offre : ni le seuil de l'agence, ni l'échéance propre de l'offre. L'échéance annoncée est la fin de
+   validité de la contre-offre.
+2. Après un refus du client ou l'échéance de la contre-offre, le seuil de l'agence repart de cet instant.
+   La date choisie par le client (`offer_expires_at`) reste un plafond. Une échéance par défaut, que
+   personne n'a choisie, ne coupe pas avant ce délai (48 h si le seuil de l'agence est à 0).
+3. L'expiration demandée à la main (`expire-now`) ne change pas.
