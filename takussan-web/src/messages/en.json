@@ -7927,7 +7927,7 @@
       "neighbourhoods": "Popular neighbourhoods · {city}",
       "types": "Property type",
       "noneTitle": "No property matches today.",
-      "alertHint": "Your search is ready: we will let you know as soon as a listing matches.",
+      "alertHint": "Get new matching listings every day.",
       "alert": "Alert me",
       "newSince": "{count, plural, one {# new property} other {# new properties}} since your last visit",
       "aroundMe": {

@@ -6651,7 +6651,7 @@
       "neighbourhoods": "Quartiers populaires · {city}",
       "types": "Type de bien",
       "noneTitle": "Aucun bien ne correspond aujourd’hui.",
-      "alertHint": "Votre recherche est prête : nous vous prévenons dès qu’une annonce correspond.",
+      "alertHint": "Recevez chaque jour les nouvelles annonces qui correspondent.",
       "alert": "M’alerter",
       "newSince": "{count, plural, one {# nouveau bien} other {# nouveaux biens}} depuis votre dernière visite",
       "aroundMe": {
