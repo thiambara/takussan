@@ -14898,7 +14898,8 @@
         "healthy": "Sain",
         "failed": "En échec",
         "disabled": "Désactivée",
-        "jamais": "Jamais testée"
+        "jamais": "Jamais testée",
+        "provider_retired": "Fournisseur retiré"
       },
       "categories": {
         "payments": "Paiements",
@@ -18170,6 +18171,7 @@
       "rules": {
         "activeAria": "Règle active : {evenement}",
         "editAria": "Modifier la règle : {evenement}",
+        "eventRemoved": "Événement retiré : cette règle ne sonnera plus.",
         "inactive": "Désactivée",
         "active": "Active",
         "emptyTitle": "Aucune règle.",
@@ -20551,6 +20553,7 @@
           "failed": "Échouée",
           "running": "En cours",
           "never_run": "Jamais lancée",
+          "retired": "Retirée",
           "enRetardDe": "En retard de {duree}",
           "desactivee": "Désactivée"
         },
@@ -21614,6 +21617,7 @@
       "add": "Yokk benn integration",
       "statusActive": "Mu ngi dox",
       "statusInactive": "Dañu ko fey",
+      "statusProviderRetired": "Fournisseur retiré",
       "lastTest": " • test bu mujj : {date}",
       "deactivate": "Fey ko",
       "activate": "Taal ko",

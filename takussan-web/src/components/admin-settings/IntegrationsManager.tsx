@@ -271,6 +271,8 @@ export function IntegrationsManager({
         <div className="grid gap-4 lg:grid-cols-2">
           {integrations.map((integration) => {
             const testState = testResults[integration.id];
+            // TCK-3450 — la carte se lit, se coupe et se supprime ; l'API refuse le test et les identifiants.
+            const fournisseurRetire = integration.health_status === 'provider_retired';
             return (
               <article
                 key={integration.id}
@@ -284,7 +286,7 @@ export function IntegrationsManager({
                         {nomDuFournisseur(integration.provider)}
                       </h3>
                       <p className="text-xs text-pretty tabular-nums text-muted-foreground">
-                        {integration.is_active ? t('statusActive') : t('statusInactive')}
+                        {fournisseurRetire ? t('statusProviderRetired') : integration.is_active ? t('statusActive') : t('statusInactive')}
                         {integration.last_used_at
                           ? t('lastTest', {
                             // TCK-292 — la locale ACTIVE, plus `fr-FR` en dur : la date
@@ -341,24 +343,28 @@ export function IntegrationsManager({
                 ) : null}
 
                 <div className="flex flex-wrap gap-2 pt-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => handleTest(integration)}
-                    disabled={isPending}
-                  >
-                    {t('test')}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => setDialogMode({ edit: integration })}
-                    disabled={isPending}
-                  >
-                    {t('configure')}
-                  </Button>
+                  {fournisseurRetire ? null : (
+                    <>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleTest(integration)}
+                        disabled={isPending}
+                      >
+                        {t('test')}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setDialogMode({ edit: integration })}
+                        disabled={isPending}
+                      >
+                        {t('configure')}
+                      </Button>
+                    </>
+                  )}
                   <Button
                     type="button"
                     size="sm"

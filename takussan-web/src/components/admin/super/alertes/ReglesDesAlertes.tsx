@@ -166,7 +166,11 @@ function TableDesRegles({ regles, familles, onModifier, onSupprimer }: {
             <span className="truncate font-semibold">{libelle(r.event)}</span>
             {r.is_active ? null : <PastilleDesactivee />}
           </span>
-          <span className="block text-legende text-muted-foreground">{famille(familles?.[r.event] ?? 'securite')}</span>
+          {r.event_known ? (
+            <span className="block text-legende text-muted-foreground">{famille(familles?.[r.event] ?? 'securite')}</span>
+          ) : (
+            <span className="block text-legende font-medium text-warning">{t('rules.eventRemoved')}</span>
+          )}
         </span>
       ),
     },
@@ -189,7 +193,7 @@ function TableDesRegles({ regles, familles, onModifier, onSupprimer }: {
       className: 'w-[10.5rem]',
       cell: (r) => (
         <span className="flex items-center justify-end gap-1">
-          <BoutonTester regleId={r.id} />
+          {r.event_known ? <BoutonTester regleId={r.id} /> : null}
           <Button type="button" variant="ghost" size="icon-sm" aria-label={t('rules.editAria', { evenement: libelle(r.event) })} onClick={() => onModifier(r)}>
             <Pencil className="size-3.5 stroke-2" aria-hidden="true" />
           </Button>
@@ -225,13 +229,14 @@ function ListeDesReglesTelephone({ regles }: { readonly regles: readonly RegleDA
     <div data-testid="regles-telephone">
       <ul className="-mx-4 divide-y divide-border border-y border-border bg-card">
         {regles.map((r) => (
-          <li key={r.id} className={cn('flex min-h-16 items-center gap-3 px-4', !r.is_active && 'opacity-60')}>
+          <li key={r.id} className={cn('flex min-h-16 items-center gap-3 px-4', !r.event_known && 'py-2', !r.is_active && 'opacity-60')}>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-base font-semibold">{libelle(r.event)}</span>
               <span className="block truncate text-sm text-muted-foreground">
                 {r.channels.map(canal).join(' · ')} ·{' '}
                 {r.last_fired_at ? t('phone.lastTime', { quand: depuis(r.last_fired_at) }) : t('phone.neverFired')}
               </span>
+              {r.event_known ? null : <span className="block text-sm font-medium text-warning">{t('rules.eventRemoved')}</span>}
             </span>
             <span className={cn('flex-none rounded-full px-2 py-0.5 text-xs font-medium', r.is_active ? 'bg-success/12 text-success' : 'bg-foreground/10 text-encre-douce')}>
               {r.is_active ? t('rules.active') : t('rules.inactive')}

@@ -54,6 +54,7 @@ export const INTEGRATION_ADMIN_FIELDS = [
   'agency_id',
   'is_active',
   'last_used_at',
+  'health_status',
   'metadata',
   'created_at',
   'updated_at',

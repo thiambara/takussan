@@ -36,9 +36,9 @@ import { NomTechnique, Pastille, type TonDeSante } from './sante/pieces';
  */
 
 const A_REGARDER: ReadonlySet<string> = new Set(['late', 'failed', 'never_run']);
-const RANG: Record<string, number> = { failed: 0, late: 1, never_run: 2, running: 3, on_time: 4 };
+const RANG: Record<string, number> = { failed: 0, late: 1, never_run: 2, running: 3, on_time: 4, retired: 6 };
 
-/** Les échecs d'abord (TCK-3073, décision 4c) : Échouée, En retard, Jamais lancée, En cours, À l'heure ; puis le nom. */
+/** Les échecs d'abord (TCK-3073, décision 4c) : Échouée, En retard, Jamais lancée, En cours, À l'heure, Retirée en dernier (TCK-3446) ; puis le nom. */
 export function trierEchecsDAbord(tasks: readonly ScheduledTask[], nom: (t: ScheduledTask) => string = (t) => t.task): ScheduledTask[] {
   return [...tasks].sort((a, b) => (RANG[a.state] ?? 5) - (RANG[b.state] ?? 5) || nom(a).localeCompare(nom(b)));
 }
@@ -93,7 +93,7 @@ export function ScheduledTaskTable() {
 
   const etat = (x: ScheduledTask) => {
     if (x.enabled === false) return <Pastille ton="neutre">{t('etat.desactivee')}</Pastille>;
-    const tons: Record<string, TonDeSante> = { on_time: 'succes', late: 'alerte', failed: 'danger', running: 'neutre', never_run: 'neutre' };
+    const tons: Record<string, TonDeSante> = { on_time: 'succes', late: 'alerte', failed: 'danger', running: 'neutre', never_run: 'neutre', retired: 'neutre' };
     const ton = tons[x.state] ?? 'neutre';
     const libelle =
       x.state === 'late'
@@ -110,6 +110,10 @@ export function ScheduledTaskTable() {
 
   const prochaine = (x: ScheduledTask) =>
     x.state === 'late' ? t('prochaine.enRetard', { duree: lib.ecart(x.late_since, new Date().toISOString()) ?? '—' }) : quand(x.next_due_at);
+
+  // TCK-3446 — une tâche retirée garde son dernier statut : l'échec se dit près de la date, plus dans l'état.
+  const derniere = (x: ScheduledTask) =>
+    x.state === 'failed' || (x.state === 'retired' && x.last_status === 'failed') ? t('derniereEchec', { quand: quand(x.last_run_at) }) : quand(x.last_run_at);
 
   const cadence = (x: ScheduledTask) => {
     const texte = lib.cadence(x.cadence);
@@ -263,7 +267,7 @@ export function ScheduledTaskTable() {
                             <td className="truncate px-3 text-muted-foreground">{x.domain ? t(`domaines.${x.domain}`) : '—'}</td>
                             <td className="px-3 text-foreground">{cadence(x)}</td>
                             <td data-etat={x.state} className="truncate px-3 text-foreground tabular-nums data-[etat=failed]:text-destructive">
-                              {x.state === 'failed' ? t('derniereEchec', { quand: quand(x.last_run_at) }) : quand(x.last_run_at)}
+                              {derniere(x)}
                             </td>
                             <td data-testid="prochaine" data-etat={x.state} className="truncate px-3 text-foreground tabular-nums data-[etat=late]:text-warning">
                               {prochaine(x)}

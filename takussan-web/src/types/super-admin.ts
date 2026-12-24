@@ -692,8 +692,9 @@ export type PlatformSettingsResponse = { data: PlatformSettingsGrouped };
 /**
  * TCK-1834 (P146.04) — les états de santé qu'`IntegrationService` pose sur une intégration. Ce ne
  * sont pas les cas d'un enum de l'API : `check-status-unions` ne les garde pas.
+ * TCK-3450 — `provider_retired` : la clé du fournisseur a quitté le registre ; ni test, ni identifiants neufs.
  */
-export type IntegrationStatus = 'unknown' | 'healthy' | 'failed' | 'disabled';
+export type IntegrationStatus = 'unknown' | 'healthy' | 'failed' | 'disabled' | 'provider_retired';
 
 export type AdminIntegration = {
   id: number;
@@ -845,6 +846,8 @@ export type FeatureFlagsMeResponse = { data: Record<string, boolean> };
 export type AlertRule = {
   id: number;
   event: string;
+  /** TCK-3448 — `false` : l'événement a quitté `AlertableEvents`, la règle ne sonnera plus et ne se teste plus. */
+  event_known: boolean;
   channels: string[];
   recipients: { emails?: string[]; webhooks?: string[] };
   is_active: boolean;
@@ -1141,8 +1144,11 @@ export type ScheduledTaskCadence =
   | { kind: 'monthly'; at: string; day: number }
   | { kind: 'cron' };
 
-/** TCK-3071 — `late` : l'échéance précédente est passée de plus que la grâce sans exécution depuis. */
-export type ScheduledTaskState = 'on_time' | 'late' | 'failed' | 'running' | 'never_run';
+/**
+ * TCK-3071 — `late` : l'échéance précédente est passée de plus que la grâce sans exécution depuis.
+ * TCK-3446 — `retired` : absente du planificateur (instantané frais, relevé après son dernier passage) ; hors des comptes.
+ */
+export type ScheduledTaskState = 'on_time' | 'late' | 'failed' | 'running' | 'never_run' | 'retired';
 
 export type ScheduledTask = {
   task: string;

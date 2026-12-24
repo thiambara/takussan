@@ -12,6 +12,8 @@ export interface Integration {
   agency_id: number | null;
   is_active: boolean;
   last_used_at: string | null;
+  /** TCK-3450 — `provider_retired` : fournisseur sorti du registre, ni test ni identifiants neufs. */
+  health_status?: string | null;
   metadata: Record<string, unknown> | null;
   created_at: string | null;
   updated_at: string | null;

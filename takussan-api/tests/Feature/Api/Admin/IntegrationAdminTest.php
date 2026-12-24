@@ -3,12 +3,14 @@
 namespace Tests\Feature\Api\Admin;
 
 use App\Events\IntegrationConfigChanged;
+use App\Models\Agency;
 use App\Models\Integration;
 use App\Models\IntegrationWebhookLog;
 use App\Services\Payments\Drivers\OrangeMoneyDriver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
+use PHPUnit\Framework\Attributes\TestWith;
 use Spatie\Activitylog\Models\Activity;
 use Tests\TestCase;
 
@@ -94,9 +96,9 @@ class IntegrationAdminTest extends TestCase
     {
         $this->actingAsRole('super_admin');
         $integration = Integration::factory()->create([
-            'provider' => 'sms',
+            'provider' => 'sms_orange',
             'agency_id' => null,
-            'credentials' => ['api_key' => 'sms-secret', 'sender' => 'TAKUSSAN'],
+            'credentials' => ['client_id' => 'id', 'client_secret' => 'sms-secret', 'sender_address' => 'tel:+221770000000'],
             'is_active' => true,
         ]);
 
@@ -108,6 +110,42 @@ class IntegrationAdminTest extends TestCase
         $this->assertSame('healthy', $integration->refresh()->health_status);
         $this->assertNotNull($integration->last_health_check_at);
         $this->assertTrue(Activity::query()->where('event', 'super_admin_integration_tested')->exists());
+        $this->getJson("/api/admin/integrations/{$integration->id}")->assertOk()->assertJsonPath('data.status', 'healthy');
+    }
+
+    /**
+     * TCK-3450 (P292.06) — `sms` et `mail` ont quitté le registre (TCK-1170) : leurs lignes se disent « fournisseur
+     * retiré », même testées avec succès ou en échec par le passé ; ni test, ni identifiants neufs. `is_active` seul passe.
+     */
+    #[TestWith(['sms'])]
+    #[TestWith(['mail'])]
+    public function test_un_fournisseur_retire_se_dit_et_refuse_test_et_identifiants(string $provider): void
+    {
+        $this->actingAsRole('super_admin');
+        $saine = Integration::factory()->create(['provider' => $provider, 'agency_id' => null, 'credentials' => ['api_key' => 'cle-ancienne'], 'health_status' => 'healthy']);
+        // Sans l'`api_key` du schéma générique : la couper doit rester possible.
+        $enEchec = Integration::factory()->create(['provider' => $provider, 'agency_id' => Agency::factory(), 'credentials' => ['autre' => 'x'], 'health_status' => 'failed']);
+
+        $this->getJson('/api/admin/integrations')->assertOk()
+            ->assertJsonPath('data.0.status', 'provider_retired')
+            ->assertJsonPath('data.1.status', 'provider_retired')
+            ->assertJsonPath('meta.failing', 0);
+        $this->getJson('/api/admin/integrations?filter[status]=provider_retired')->assertOk()->assertJsonCount(2, 'data');
+        $this->getJson('/api/admin/integrations?filter[status]=healthy')->assertOk()->assertJsonCount(0, 'data');
+
+        $this->postJson("/api/admin/integrations/{$saine->id}/test")
+            ->assertUnprocessable()->assertJsonPath('code', 'integration.provider_retired');
+        $this->patchJson("/api/admin/integrations/{$saine->id}", ['credentials' => ['api_key' => 'cle-neuve'], 'is_active' => false])
+            ->assertUnprocessable()->assertJsonPath('code', 'integration.provider_retired');
+        $saine->refresh();
+        $this->assertSame(['api_key' => 'cle-ancienne'], $saine->credentials);
+        $this->assertTrue($saine->is_active);
+        $this->assertSame('healthy', $saine->health_status, 'aucune ligne ne se réécrit');
+        $this->assertNull($saine->last_health_check_at);
+
+        $this->patchJson("/api/admin/integrations/{$enEchec->id}", ['is_active' => false])
+            ->assertOk()->assertJsonPath('data.is_active', false)->assertJsonPath('data.status', 'provider_retired');
+        $this->assertSame(['autre' => 'x'], $enEchec->refresh()->credentials);
     }
 
     /**

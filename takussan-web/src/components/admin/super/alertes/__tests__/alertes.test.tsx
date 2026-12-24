@@ -106,6 +106,7 @@ function jeuDAlertes(): AlerteDeclenchee[] {
 
 function regle(partiel: Partial<RegleDAlerte> & Pick<RegleDAlerte, 'id' | 'event'>): RegleDAlerte {
   return {
+    event_known: true,
     channels: ['email'],
     recipients: { emails: ['ops@takussan.sn'], webhooks: [] },
     is_active: true,
@@ -340,6 +341,60 @@ describe('AC4 — l’interrupteur, et une modification qui ne réactive pas', (
     // La table nomme le canal, jamais l'URL.
     expect(within(screen.getByTestId('regle-9')).getByText('Discord', { selector: 'td' })).toBeInTheDocument();
     expect(document.body.innerHTML).not.toContain('ultra-secret-token');
+  });
+});
+
+describe('TCK-3448 — une règle sur un événement sorti du catalogue', () => {
+  const RETIREE = regle({ id: 11, event: 'ops_ancien_evenement', event_known: false });
+  const MENTION = 'Événement retiré : cette règle ne sonnera plus.';
+
+  it('la table le dit à la place de la famille, sans « Tester » ; couper, modifier et supprimer restent', async () => {
+    chemin = '/super-admin/alerts/rules';
+    servirLeJournal();
+    servirLesRegles([RETIREE, regle({ id: 12, event: 'ops_failed_jobs_spike' })]);
+    monter(<ReglesDesAlertes />, SUPER);
+
+    const morte = within(await screen.findByTestId('regle-11'));
+    expect(morte.getByText(MENTION)).toBeInTheDocument();
+    expect(morte.queryByText('Sécurité')).toBeNull();
+    expect(morte.queryByRole('button', { name: 'Tester' })).toBeNull();
+    expect(morte.getByRole('switch')).toBeEnabled();
+    expect(morte.getByRole('button', { name: /^Modifier la règle/ })).toBeEnabled();
+    expect(morte.getByRole('button', { name: /^Supprimer/ })).toBeEnabled();
+
+    const vivante = within(screen.getByTestId('regle-12'));
+    expect(vivante.queryByText(MENTION)).toBeNull();
+    expect(vivante.getByRole('button', { name: 'Tester' })).toBeEnabled();
+  });
+
+  it('le dialogue n’offre pas le test ; choisir un événement du catalogue la répare', async () => {
+    chemin = '/super-admin/alerts/rules';
+    servirLeJournal();
+    servirLesRegles([RETIREE]);
+    const user = userEvent.setup();
+    monter(<ReglesDesAlertes />, SUPER);
+
+    await user.click(await screen.findByRole('button', { name: /^Modifier la règle/ }));
+    const dialogue = within(await screen.findByTestId('dialogue-de-regle'));
+    expect(dialogue.getByText(MENTION)).toBeInTheDocument();
+    expect(dialogue.queryByRole('button', { name: 'Envoyer un test à ces destinataires' })).toBeNull();
+    expect(dialogue.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
+
+    await user.click(dialogue.getByRole('combobox', { name: 'Événement' }));
+    await user.click(await screen.findByRole('option', { name: 'Rafale d’échecs de tâches' }));
+    expect(dialogue.queryByText(MENTION)).toBeNull();
+    await user.click(dialogue.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(api.appels('/api/admin/alert-rules/11')).toHaveLength(1));
+    expect(api.appels('/api/admin/alert-rules/11')[0].corps).toMatchObject({ event: 'ops_failed_jobs_spike' });
+  });
+
+  it('au téléphone, la mention se lit aussi', async () => {
+    chemin = '/super-admin/alerts/rules';
+    servirLeJournal();
+    servirLesRegles([RETIREE]);
+    auTelephone();
+    monter(<ReglesDesAlertes />, SUPER);
+    expect(within(await screen.findByTestId('regles-telephone')).getByText(MENTION)).toBeInTheDocument();
   });
 });
 

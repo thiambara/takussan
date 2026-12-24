@@ -15492,7 +15492,8 @@
         "healthy": "Healthy",
         "failed": "Failing",
         "disabled": "Disabled",
-        "jamais": "Never tested"
+        "jamais": "Never tested",
+        "provider_retired": "Provider removed"
       },
       "categories": {
         "payments": "Payments",
@@ -18764,6 +18765,7 @@
       "rules": {
         "activeAria": "Rule active: {evenement}",
         "editAria": "Edit rule: {evenement}",
+        "eventRemoved": "Event removed: this rule will no longer fire.",
         "inactive": "Disabled",
         "active": "Active",
         "emptyTitle": "No rules.",
@@ -21145,6 +21147,7 @@
           "failed": "Failed",
           "running": "Running",
           "never_run": "Never run",
+          "retired": "Retired",
           "enRetardDe": "Late by {duree}",
           "desactivee": "Disabled"
         },
@@ -22208,6 +22211,7 @@
       "add": "Add an integration",
       "statusActive": "Active",
       "statusInactive": "Disabled",
+      "statusProviderRetired": "Provider removed",
       "lastTest": " • last test: {date}",
       "deactivate": "Disable",
       "activate": "Enable",

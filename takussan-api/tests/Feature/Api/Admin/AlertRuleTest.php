@@ -175,4 +175,36 @@ class AlertRuleTest extends TestCase
         );
         $this->assertFalse(AlertableEvents::has('super_admin_alert_acknowledged'));
     }
+
+    /** TCK-3448 (P292.05) — une règle sur un événement sorti du catalogue se dit, et son test est refusé ; elle se coupe, se répare et se supprime. */
+    public function test_une_regle_sur_un_evenement_retire_se_dit_et_ne_se_teste_plus(): void
+    {
+        Queue::fake();
+        $this->actingAsRole('super_admin');
+        $attributs = ['channels_json' => ['email'], 'recipients_json' => ['emails' => ['ops@example.test']], 'is_active' => true];
+        $retiree = AlertRule::create(['event' => 'ops_ancien_evenement'] + $attributs);
+        $connue = AlertRule::create(['event' => 'ops_queue_stalled'] + $attributs);
+
+        $regles = collect($this->getJson('/api/admin/alert-rules')->assertOk()->json('data'))->keyBy('id');
+        $this->assertFalse($regles[$retiree->id]['event_known']);
+        $this->assertTrue($regles[$retiree->id]['is_active'], 'aucune règle ne se modifie d\'office');
+        $this->assertTrue($regles[$connue->id]['event_known']);
+
+        $this->postJson("/api/admin/alert-rules/{$retiree->id}/test")
+            ->assertUnprocessable()
+            ->assertJsonPath('code', 'alert_rule.event_unknown')
+            ->assertJsonPath('message', __('errors.alert_rule.event_unknown'));
+        Queue::assertNothingPushed();
+        $this->postJson("/api/admin/alert-rules/{$connue->id}/test")->assertOk();
+        Queue::assertPushed(SendAdminAlert::class, 1);
+
+        $this->patchJson("/api/admin/alert-rules/{$retiree->id}", ['is_active' => false])
+            ->assertOk()->assertJsonPath('data.is_active', false)->assertJsonPath('data.event_known', false);
+        $this->patchJson("/api/admin/alert-rules/{$retiree->id}", ['event' => 'ops_health_degraded'])
+            ->assertOk()->assertJsonPath('data.event_known', true);
+        $this->postJson("/api/admin/alert-rules/{$retiree->id}/test")->assertOk();
+
+        $autre = AlertRule::create(['event' => 'ops_ancien_evenement'] + $attributs);
+        $this->deleteJson("/api/admin/alert-rules/{$autre->id}")->assertNoContent();
+    }
 }

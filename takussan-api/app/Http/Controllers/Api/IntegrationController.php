@@ -116,7 +116,7 @@ class IntegrationController extends Controller
         return $this->json(['data' => IntegrationResource::make($integration)->resolve($request)], 201);
     }
 
-    public function update(UpdateIntegrationRequest $request, Integration $integration): JsonResponse
+    public function update(UpdateIntegrationRequest $request, Integration $integration, IntegrationProviderRegistry $registry): JsonResponse
     {
         // TCK-305 — l'autorisation court dans UpdateIntegrationRequest::authorize(), donc AVANT la
         // validation : un appel non autorisé ET mal formé doit rendre 403, pas 422.
@@ -144,6 +144,8 @@ class IntegrationController extends Controller
         // (`IntegrationService::update`) : un formulaire qui ne renvoie pas un secret masqué ne
         // l'efface plus.
         if (array_key_exists('credentials', $data)) {
+            // TCK-3450 (P292.06) — aucun code ne lit la ligne d'un fournisseur retiré : `is_active` seul s'écrit encore.
+            $registry->refuseIfRetired((string) $integration->provider);
             $data['credentials'] = $request->mergedCredentials();
         }
 
@@ -225,7 +227,7 @@ class IntegrationController extends Controller
      * and surface a provider-aware message. Real provider-specific checks
      * (Wave, Stripe, Orange Money…) belong in a dedicated Vague P2 ticket.
      */
-    public function test(Request $request, Integration $integration): JsonResponse
+    public function test(Request $request, Integration $integration, IntegrationProviderRegistry $registry): JsonResponse
     {
         $user = $request->user();
 
@@ -233,6 +235,8 @@ class IntegrationController extends Controller
             $user->agency_id !== null && $user->agency_id === $integration->agency_id && $user->isAgencyAdminAt((int) $integration->agency_id) && $user->can('configure', $integration->agency),
             403
         );
+
+        $registry->refuseIfRetired((string) $integration->provider);
 
         if (! $integration->is_active) {
             return $this->json([

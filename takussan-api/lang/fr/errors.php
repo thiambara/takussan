@@ -109,6 +109,9 @@ return [
         'role_unknown' => 'Rôle IA inconnu.',
         'usage_unknown' => 'Usage IA inconnu.',
     ],
+    'alert_rule' => [
+        'event_unknown' => 'Événement retiré : cette règle ne sonnera plus, son test est refusé.',
+    ],
     // TCK-3054 — la relance d'une annonce.
     'announcement' => [
         'not_stopped' => 'Seule une annonce arrêtée peut être relancée.',
@@ -375,6 +378,7 @@ return [
     'integration' => [
         'not_payment' => 'Seule une intégration de paiement a une adresse de notification.',
         'other_agency_forbidden' => 'Vous ne pouvez gérer que les intégrations de votre agence.',
+        'provider_retired' => 'Fournisseur retiré : cette intégration ne se teste plus, et ses identifiants ne se remplacent plus.',
     ],
     'inventory' => [
         'already_signed_landlord' => 'Le bailleur a déjà signé cet état des lieux.',

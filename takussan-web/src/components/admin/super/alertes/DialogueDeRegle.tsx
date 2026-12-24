@@ -119,7 +119,9 @@ export function DialogueDeRegle({ regle, catalogue, familles, open, onOpenChange
 
   const emailsInvalides = canaux.includes('email') && emails.some((e) => !EMAIL.test(e));
   const webhookInvalide = (c: 'slack' | 'discord') => canaux.includes(c) && webhooks[c].trim() !== '' && canalDuWebhook(webhooks[c].trim()) !== c;
-  const bloque = canaux.length === 0 || emailsInvalides || webhookInvalide('slack') || webhookInvalide('discord');
+  // TCK-3448 — un événement sorti du catalogue : l'API refuserait l'envoi tant qu'un événement vivant n'est pas choisi.
+  const evenementRetire = regle !== null && !regle.event_known && evenement === regle.event;
+  const bloque = evenementRetire || canaux.length === 0 || emailsInvalides || webhookInvalide('slack') || webhookInvalide('discord');
 
   const enregistrer = useMutation({
     mutationFn: () => {
@@ -194,6 +196,7 @@ export function DialogueDeRegle({ regle, catalogue, familles, open, onOpenChange
                 ))}
               </SelectContent>
             </Select>
+            {evenementRetire ? <p className="text-xs font-medium text-warning">{t('rules.eventRemoved')}</p> : null}
             {explication ? (
               <p className="flex items-start gap-1.5 text-xs text-muted-foreground" data-testid="phrase-evenement">
                 <Info className="mt-px size-3.5 flex-none" aria-hidden="true" />
@@ -311,7 +314,7 @@ export function DialogueDeRegle({ regle, catalogue, familles, open, onOpenChange
         ) : null}
 
         <DialogFooter className="items-center sm:justify-between">
-          {regle ? (
+          {regle?.event_known ? (
             <Button type="button" variant="link" className="px-0" disabled={tester.isPending} onClick={() => tester.mutate()}>
               {t('dialog.sendTest')}
             </Button>
