@@ -23,6 +23,7 @@ final class PayoutPreparationService
     public function __construct(
         private readonly PayoutCalculator $calculator,
         private readonly PayoutApprovalRule $approvalRule,
+        private readonly PayoutClawbacks $clawbacks,
     ) {}
 
     /**
@@ -65,6 +66,12 @@ final class PayoutPreparationService
             $lateFees,
         );
         $computation = $this->withPlatformFee($computations[$own], $leasePayments, $bookingPayments);
+
+        // P281.01 (TCK-3473 ; ADR-0039, amendement du 2026-12-24) — la reprise due s'impute ici comme à la création :
+        // `net` est celui qui sera enregistré, et c'est sur lui que se juge l'approbation.
+        $afterClawback = $this->clawbacks->applyTo($this->clawbacks->outstanding((int) $agency->id, (int) $landlord->id), (float) $computation['totals']['net'], $own);
+        $computation['totals']['clawback'] = $afterClawback['clawback'];
+        $computation['totals']['net'] = $afterClawback['net'];
 
         $threshold = $agency->payout_approval_threshold;
 

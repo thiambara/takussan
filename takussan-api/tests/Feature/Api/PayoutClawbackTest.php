@@ -26,6 +26,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\BuildsMoneyOut;
 use Tests\Concerns\CreatesAgencyMembers;
 use Tests\Support\EncaissementsPlateforme;
@@ -183,6 +184,48 @@ class PayoutClawbackTest extends TestCase
         $this->soldeParLAgence($loose, $agency);
         $this->refundByWebhook($loose, 100_000);
         $this->assertSame(1, DB::table('payout_clawbacks')->count());
+    }
+
+    /**
+     * P281.01 (TCK-3473 ; ADR-0039, amendement du 2026-12-24, point 2) — la préparation annonce ce que la création
+     * écrit : même reprise, même net, même besoin d'approbation. Avant, elle taisait la reprise et annonçait une
+     * approbation qui n'arrivait pas.
+     */
+    #[DataProvider('reprises')]
+    public function test_the_preparation_announces_the_clawback_the_net_and_the_approval_of_the_creation(
+        int $rentRefunded, int $chargesRefunded, int $clawback, int $net, bool $approval,
+    ): void {
+        [$agency, $landlord, $lease, $rent, $charges] = $this->paidOutSeptember();
+        $agency->forceFill(['payout_approval_threshold' => 100_000])->save();
+        $this->travelTo('2026-10-10 11:00:00');
+        foreach ([[$rent, $rentRefunded], [$charges, $chargesRefunded]] as [$payment, $amount]) {
+            if ($amount > 0) {
+                $this->refundByWebhook($payment, $amount);
+            }
+        }
+        $this->travelTo('2026-11-20 08:00:00');
+        $november = $this->leasePayment($lease, 200_000, LeasePaymentType::Rent, '2026-11-05 10:00:00');
+        Sanctum::actingAs($this->agencyAgent($agency));
+
+        $prepared = $this->getJson("/api/payouts/preparation?landlord_id={$landlord->id}&period_start=2026-11-01&period_end=2026-11-30")->assertOk();
+        $created = $this->postJson('/api/payouts', ['landlord_id' => $landlord->id, 'lease_payment_ids' => [$november->id]])->assertCreated();
+
+        $this->assertEquals([$clawback, $net, $approval], [
+            $prepared->json('data.totals.clawback'), $prepared->json('data.totals.net'), $prepared->json('data.requires_approval'),
+        ]);
+        $this->assertEquals([$clawback > 0 ? $clawback : null, $net, $approval], [
+            $created->json('data.clawback_amount'), $created->json('data.net_amount'), $created->json('data.status') === 'awaiting_approval',
+        ]);
+    }
+
+    /** @return array<string, array{int, int, int, int, bool}> */
+    public static function reprises(): array
+    {
+        return [
+            'sans reprise' => [0, 0, 0, 180_000, true],
+            'reprise partielle' => [120_000, 0, 108_000, 72_000, false],
+            'reprise totale' => [200_000, 20_000, 180_000, 0, false],
+        ];
     }
 
     /** @param  list<int>  $leaseIds  @param  list<int>  $bookingIds */

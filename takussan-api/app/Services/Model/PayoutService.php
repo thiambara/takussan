@@ -502,8 +502,7 @@ class PayoutService
         // TCK-2151 (point 2.6) — `net_negative` ne juge que le net AVANT reprise. La reprise s'impute
         // à hauteur de ce net, de la plus ancienne à la plus récente ; le reliquat passe au suivant.
         abort_code_if($totals['net'] < 0, 422, 'payout.net_negative');
-        [$imputations, $clawedBack] = $this->clawbacks->plan($outstanding, $totals['net']);
-        $net = Currency::roundAmount($totals['net'] - $clawedBack, $computation['currency']);
+        ['imputations' => $imputations, 'clawback' => $clawedBack, 'net' => $net] = $this->clawbacks->applyTo($outstanding, $totals['net'], $computation['currency']);
 
         $paidAt = $leasePayments->pluck('paid_at')->concat($bookingPayments->pluck('paid_at'))
             ->concat($lateFees->pluck('late_fee_paid_at'))->filter();

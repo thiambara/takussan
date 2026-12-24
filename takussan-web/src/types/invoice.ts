@@ -91,6 +91,8 @@ export type Payout = {
   gross_amount: number;
   commission_amount: number;
   fees_amount: number | null;
+  /** TCK-3473 — la reprise imputée à ce reversement, `null` sans reprise ; `net_amount` en est déduit. */
+  clawback_amount?: number | null;
   net_amount: number;
   currency: string | null;
   payment_method: string | null;
@@ -292,8 +294,11 @@ export type PayoutPreparation = {
       commission: number;
     }>;
   };
-  /** `platform_fee` (TCK-2074) : la commission de la plateforme sur les pièces qu'elle a encaissées. */
-  totals: { gross: number; commission: number; fees: number; net: number; platform_fee: number };
+  /**
+   * `platform_fee` (TCK-2074) : la commission de la plateforme sur les pièces qu'elle a encaissées.
+   * `clawback` (TCK-3473) : la reprise imputée ; `net` en est déduit, comme à la création.
+   */
+  totals: { gross: number; commission: number; fees: number; clawback: number; net: number; platform_fee: number };
   /** P268.01 — les pièces d'une autre devise : montrées, jamais reversables ici (devise de l'agence seule). */
   other_currencies?: AvecAutresDevises<'gross' | 'commission' | 'fees' | 'net'>['other_currencies'];
   requires_approval: boolean;

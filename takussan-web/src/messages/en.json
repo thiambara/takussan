@@ -5231,6 +5231,7 @@
       "periodEnd": "Period end",
       "commission": "Commission",
       "fees": "Fees",
+      "clawback": "Clawback",
       "method": "Payment method",
       "scheduledAt": "Scheduled on",
       "notes": "Notes",

@@ -391,6 +391,8 @@ export function CreatePayoutDialog({ open, onOpenChange, onCreated, bailleurInit
                     ['gross', prep.totals.gross],
                     ['commission', prep.totals.commission],
                     ['fees', prep.totals.fees],
+                    // P281.01 (TCK-3473) — la reprise d'un remboursement, seulement quand il y en a une : le net en est déduit.
+                    ...(prep.totals.clawback > 0 ? [['clawback', prep.totals.clawback] as const] : []),
                     ['net', prep.totals.net],
                     // TCK-2074 (P178.03) — montrée seulement quand une pièce est passée par la plateforme.
                     ...(prep.totals.platform_fee > 0 ? [['platformFeeTotal', prep.totals.platform_fee] as const] : []),
@@ -402,7 +404,7 @@ export function CreatePayoutDialog({ open, onOpenChange, onCreated, bailleurInit
                       {money(amount)}
                     </dd>
                     {/* P268.01 — les pièces d'une autre devise : lues, jamais dans ce reversement. */}
-                    {key === 'platformFeeTotal'
+                    {key === 'platformFeeTotal' || key === 'clawback'
                       ? null
                       : (prep.other_currencies ?? []).map((autre) => (
                           <dd key={autre.currency} className="text-right tabular-nums text-muted-foreground" data-slot="autre-devise">
