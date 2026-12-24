@@ -6821,7 +6821,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### « Corriger et resoumettre » réussit sans que l'écran bouge, puis affiche une erreur au second appui
 - Réf : P279.06
-- Statut : validé (délégué) — au succès de la resoumission, la page se relit (`router.refresh()`) et un message dit « Renvoyé pour validation. » ; le bouton ne se rappuie pas entre-temps ; il s'intitule « Renvoyer pour validation » au lieu de « Corriger et resoumettre », puisqu'il renvoie le bien tel quel ; en cas d'échec, l'écran affiche le motif rendu par l'API, à défaut le texte d'aujourd'hui ; `en` traduit, `wo` porte le français ; reste : un bouton « Modifier l'annonce » dans le bandeau
+- Statut : fait · TCK-3355 — reste : un bouton « Modifier l'annonce » dans le bandeau
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/property-form/PropertyModerationBanner.tsx:23-29,44-79`, `takussan-web/src/app/(dashboard)/app/properties/[id]/page.tsx:271`
 - Constat :
@@ -6834,6 +6834,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : relire la page au succès et le dire (« Renvoyé pour validation »), séparer « Modifier l'annonce » de « Renvoyer ». Test : appui réussi → `refresh` appelé, bouton parti.
 - Mesure (2026-12-23, 63ac5881e, mesureur) : relu `PropertyModerationBanner.tsx:23-29` (deux clés React Query invalidées, aucun `router.refresh()`) et `page.tsx` (bien lu au serveur, passé en prop) ; test Vitest temporaire (retiré), appel simulé : premier appui réussi → toujours « Publication refusée » et le bouton, `refresh` appelé 0 fois ; second appui refusé → « Erreur lors de la resoumission. Veuillez réessayer. » ; `PropertyModerationService::resubmit` rend 422 sur un bien qui n'est plus `rejected` (lu). Le constat tient. Classement : V7, le message de succès et les deux boutons distincts sont des textes et un geste neufs ; relire la page au succès relèverait seul de A1, mais l'entrée ne se scinde pas ici.
 - Mesure (2026-12-23, 4e5ea3597, delegue) : relu l'entrée et la `Mesure` du mesureur, `PropertyModerationBanner`, `page.tsx` de la fiche, `resubmitProperty`, `PropertyModerationService::resubmit`, `useGestesRapides` → le constat tient, aucun test lancé ; les autres gestes de la fiche font déjà un message puis `router.refresh()`. Le motif `status_rejected` dit déjà « corrigez l'annonce puis soumettez-la de nouveau » : le bouton renommé ne perd pas la consigne. Délégation : V7, un écran relu, un message de succès et un libellé corrigé, sans parcours neuf, défaits en un commit ; appuyés par le patron de `useGestesRapides` ; le second bouton, geste ajouté au bandeau, n'est pas validé ici.
+- Mesure (2026-12-24, 3572d4477, implementeur) : test écrit d'abord, bandeau rendu et réseau doublé → 3 rouges sur l'ancien écran ; après, 3 verts. Quatre ablations rouges : sans relecture, réappui permis, verrou jamais levé, motif de l'API ignoré. Écran non ouvert au navigateur.
 
 ### Modifier le prix d'un bien en ligne le retire du site : l'agent lit seulement « Modifications enregistrées. »
 - Réf : P279.07
