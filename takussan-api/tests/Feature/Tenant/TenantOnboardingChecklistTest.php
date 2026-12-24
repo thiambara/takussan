@@ -286,6 +286,47 @@ class TenantOnboardingChecklistTest extends TestCase
     }
 
     /**
+     * TCK-3545 (P299.07) — un bail signé cinq semaines avant l'entrée : les sept jours partent de
+     * l'entrée, et le seul rappel n'est plus dépensé avant elle.
+     */
+    public function test_le_rappel_attend_sept_jours_apres_l_entree(): void
+    {
+        $this->travelTo('2026-12-01 10:00:00');
+        $liste = $this->makeChecklist();
+        $liste->lease->update(['start_date' => '2027-01-05']);
+        Notification::fake();
+
+        foreach (['2026-12-08 11:00:00', '2027-01-04 11:00:00', '2027-01-06 11:00:00', '2027-01-11 23:00:00'] as $jour) {
+            $this->travelTo($jour);
+            $this->artisan(RemindTenantOnboarding::class)->assertSuccessful();
+        }
+        Notification::assertNothingSent();
+
+        foreach (['2027-01-12 11:00:00', '2027-01-12 12:00:00', '2027-01-30 11:00:00'] as $jour) {
+            $this->travelTo($jour);
+            $this->artisan(RemindTenantOnboarding::class)->assertSuccessful();
+        }
+        Notification::assertSentToTimes($liste->user, TenantInventoryReminderNotification::class, 1);
+    }
+
+    /** TCK-3545 — signé après son début : sept jours après la création de la liste, comme avant. */
+    public function test_un_bail_signe_apres_son_debut_est_rappele_sept_jours_apres_la_liste(): void
+    {
+        $this->travelTo('2026-12-10 10:00:00');
+        $liste = $this->makeChecklist();
+        $liste->lease->update(['start_date' => '2026-12-01']);
+        Notification::fake();
+
+        $this->travelTo('2026-12-17 09:00:00');
+        $this->artisan(RemindTenantOnboarding::class)->assertSuccessful();
+        Notification::assertNothingSent();
+
+        $this->travelTo('2026-12-17 11:00:00');
+        $this->artisan(RemindTenantOnboarding::class)->assertSuccessful();
+        Notification::assertSentToTimes($liste->user, TenantInventoryReminderNotification::class, 1);
+    }
+
+    /**
      * TCK-3348 (P282.06) — l'agent en échec ne coûte que son avis : le locataire n'est pas resservi au
      * passage suivant, la liste suivante est rappelée, et la commande sort en échec.
      */
@@ -600,6 +641,7 @@ class TenantOnboardingChecklistTest extends TestCase
         $lease = Lease::factory()->active()->create([
             'tenant_id' => $tenant->id,
             'agency_id' => $agency->id,
+            'start_date' => now()->subMonth(),
         ]);
 
         return TenantOnboardingChecklist::create([

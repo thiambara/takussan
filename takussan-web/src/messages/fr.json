@@ -25054,7 +25054,7 @@
       "prospect_match": {
         "digest": {
           "title": "Des biens correspondent à vos prospects",
-          "body": "{properties, plural, one {# bien récent ou dont le prix a changé correspond} other {# biens récents ou dont le prix a changé correspondent}} à {prospects} de vos prospects."
+          "body": "{properties, plural, one {# bien récent, de nouveau disponible ou dont le prix a changé correspond} other {# biens récents, de nouveau disponibles ou dont le prix a changé correspondent}} à {prospects} de vos prospects."
         }
       },
       "property": {
@@ -27295,7 +27295,7 @@
       },
       "contextes": {
         "echeances": "{n, plural, =0 {aucune échéance} one {# échéance} other {# échéances}}",
-        "biensLoues": "{n, plural, =0 {aucun bien loué} one {# bien loué} other {# biens loués}}",
+        "loues": "{occupes, plural, one {# bien loué} other {# biens loués}} sur {eligibles} en location",
         "louesLibres": "{n, plural, one {# loué} other {# loués}} · {libres, plural, one {# libre} other {# libres}}",
         "surAttendus": "sur {montant} attendus",
         "leJour": "le {jour}"

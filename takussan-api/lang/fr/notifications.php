@@ -113,6 +113,7 @@ return [
         'subject' => 'Rappel : tâche due bientôt — :title',
         'greeting' => 'Bonjour,',
         'intro' => 'Votre tâche « :title » est due demain à :datetime.',
+        'intro_soon' => 'Votre tâche « :title » est due le :datetime.',
     ],
 
     'account_deletion_requested' => [
@@ -1017,7 +1018,7 @@ return [
         'prospect_match' => [
             'digest' => [
                 'title' => 'Des biens correspondent à vos prospects',
-                'body' => ':properties bien(s) récent(s) ou dont le prix a changé correspondent à :prospects de vos prospects.',
+                'body' => ':properties bien(s) récent(s), de nouveau disponible(s) ou dont le prix a changé correspondent à :prospects de vos prospects.',
                 'sms' => 'Takussan : :properties bien(s) correspondent à :prospects de vos prospects.',
             ],
         ],

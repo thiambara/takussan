@@ -25054,7 +25054,7 @@
       "prospect_match": {
         "digest": {
           "title": "Properties match your prospects",
-          "body": "{properties, plural, one {# new or repriced property matches} other {# new or repriced properties match}} {prospects} of your prospects."
+          "body": "{properties, plural, one {# new, newly available or repriced property matches} other {# new, newly available or repriced properties match}} {prospects} of your prospects."
         }
       },
       "property": {
@@ -27295,7 +27295,7 @@
       },
       "contextes": {
         "echeances": "{n, plural, =0 {no payments} one {# payment} other {# payments}}",
-        "biensLoues": "{n, plural, =0 {no property rented} one {# property rented} other {# properties rented}}",
+        "loues": "{occupes, plural, one {# property let} other {# properties let}} out of {eligibles} for rent",
         "louesLibres": "{n} rented · {libres} vacant",
         "surAttendus": "of {montant} expected",
         "leJour": "on {jour}"

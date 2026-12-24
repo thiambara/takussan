@@ -22,7 +22,8 @@ use Symfony\Component\HttpFoundation\Response;
  * et la garde de page du front. Cf. TCK-378 (revue).
  *
  * Filtré par agence (jointure `leases.agency_id`) et par retard
- * `created_at < now()-7d`. Trié par défaut sur `created_at` asc (les
+ * (`TenantOnboardingChecklist::scopePending()` : sept jours après la création de la
+ * liste ET après l'entrée dans les lieux, TCK-3545). Trié par défaut sur `created_at` asc (les
  * plus anciens en premier — ceux qu'il faut relancer en priorité).
  * Spatie HasQueryBuilder : le front peut surcharger sort/include si
  * besoin via les query params habituels.

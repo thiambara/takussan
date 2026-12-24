@@ -102,6 +102,7 @@ return [
         'subject' => 'Reminder: task due soon — :title',
         'greeting' => 'Hello,',
         'intro' => 'Your task ":title" is due tomorrow at :datetime.',
+        'intro_soon' => 'Your task ":title" is due on :datetime.',
     ],
 
     'lease_late_fee_applied' => [
@@ -1011,7 +1012,7 @@ return [
         'prospect_match' => [
             'digest' => [
                 'title' => 'Properties match your prospects',
-                'body' => ':properties new or repriced property(ies) match :prospects of your prospects.',
+                'body' => ':properties new, newly available or repriced property(ies) match :prospects of your prospects.',
                 'sms' => 'Takussan: :properties property(ies) match :prospects of your prospects.',
             ],
         ],

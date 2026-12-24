@@ -20,6 +20,7 @@ use App\Models\Enums\RentPeriod;
 use App\Models\Enums\TitleType;
 use App\Models\Profiles\OwnerProfile;
 use App\Observers\PropertyObserver;
+use App\Services\Crm\ProspectMatcher;
 use App\Services\Media\AgencyWatermarkContext;
 use App\Services\Media\PhotoConversionFormat;
 use App\Services\Media\WatermarkRequirement;
@@ -150,6 +151,8 @@ class Property extends AbstractModel implements HasMedia
         'archived_at' => 'datetime',
         // TCK-3022 (ADR-0141 § 4) — posée et effacée par `booted()` seul, jamais saisie.
         'left_public_at' => 'datetime',
+        // TCK-3539 (P299.04) — de même.
+        'offerable_since' => 'datetime',
         'submitted_at' => 'datetime',
         'approved_at' => 'datetime',
         'rejected_at' => 'datetime',
@@ -303,12 +306,14 @@ class Property extends AbstractModel implements HasMedia
             // TCK-3022 — un bien neuf n'a jamais quitté le public : une copie (`replicate()`,
             // `PropertyDuplicationService`) n'hérite pas de la date de sortie de sa source.
             $m->left_public_at = null;
+            $m->offerable_since = null;
         });
 
         // TCK-3022 (ADR-0141 § 4) — `left_public_at` date la SORTIE du public ({@see scopePublic()},
         // lu tel quel : ADR-0097). Avant l'écriture, l'état en base ; après, le nouvel état.
         static::saving(fn (self $m) => $m->noterEnLigneAvantEcriture());
         static::saved(fn (self $m) => $m->daterLaSortieDuPublic());
+        static::updated(fn (self $m) => $m->daterLeRetourProposable());
 
         // Invariant: a rental listing must always carry a billing period.
         // If contract_type=rent but rent_period is missing/cleared, default
@@ -397,6 +402,11 @@ class Property extends AbstractModel implements HasMedia
      * mode Annonces, une PARTITION du portefeuille (décision du porteur, 2 a).
      */
     public const LISTING_STATES = ['online', 'pending', 'draft', 'offline'];
+
+    /** TCK-3539 (P299.04) — les statuts dont la sortie vers un statut proposable s'annonce aux agents ; ni vendu, ni archivé. */
+    private const RETOURS_ANNONCES = [
+        PropertyStatus::Rented, PropertyStatus::Draft, PropertyStatus::UnderMaintenance, PropertyStatus::Unavailable,
+    ];
 
     /** TCK-2638 — les statuts « À valider » d'un bien qui n'est pas en ligne. */
     private const LISTING_PENDING_STATUSES = [PropertyStatus::Pending, PropertyStatus::PendingReview];
@@ -891,6 +901,37 @@ class Property extends AbstractModel implements HasMedia
         ($apres ? $ligne->whereNotNull('left_public_at') : $ligne)->update(['left_public_at' => $date]);
         $this->setAttribute('left_public_at', $date);
         $this->syncOriginalAttribute('left_public_at');
+    }
+
+    /**
+     * TCK-3539 (P299.04) — `offerable_since` date le retour d'un bien parmi ceux qu'un agent propose à ses prospects, que
+     * lit leur récapitulatif quotidien : sorti de {@see self::RETOURS_ANNONCES}, ou approuvé pour la première fois.
+     *
+     * La file de modération s'intercale : un bien libéré y entre sans date et la reçoit à l'approbation ; un bien déjà
+     * proposable y entre avec une date (la sienne, ou sa création), que l'approbation d'une retouche garde.
+     */
+    private function daterLeRetourProposable(): void
+    {
+        if (! $this->wasChanged('status')) {
+            return;
+        }
+
+        $avant = $this->getOriginal('status');
+        $enFile = [PropertyStatus::PendingReview, PropertyStatus::Rejected];
+        $attendu = in_array($avant, self::RETOURS_ANNONCES, true);
+
+        $ligne = static::query()->whereKey($this->getKey())->toBase();
+        if (! in_array($this->status, ProspectMatcher::UNOFFERABLE_STATUSES, true)) {
+            match (true) {
+                $attendu => $ligne->update(['offerable_since' => now()]),
+                in_array($avant, $enFile, true) => $ligne->whereNull('offerable_since')->update(['offerable_since' => now()]),
+                default => null,
+            };
+        } elseif (in_array($this->status, $enFile, true) && ! in_array($avant, $enFile, true)) {
+            $attendu
+                ? $ligne->update(['offerable_since' => null])
+                : $ligne->whereNull('offerable_since')->update(['offerable_since' => DB::raw('created_at')]);
+        }
     }
 
     /**

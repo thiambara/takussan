@@ -111,7 +111,7 @@ import DashboardPage, { generateMetadata } from '../page';
 const ADMIN = {
   data: {
     role: 'agency_admin',
-    metrics: { properties_total: 82, properties_rented: 60, leases_active: 92, revenue_month: 95_200_000, overdue_count: 16, overdue_amount: 33_715_000, occupancy_rate_percent: 73 },
+    metrics: { properties_total: 82, properties_rented: 60, leases_active: 92, revenue_month: 95_200_000, overdue_count: 16, overdue_amount: 33_715_000, occupancy_rate_percent: 73, occupancy_occupied_count: 65, occupancy_eligible_count: 89 },
     sections: [],
   },
 };

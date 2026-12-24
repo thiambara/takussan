@@ -50,6 +50,8 @@ function useTexteDuChiffre() {
       ? t(`contextes.${x.cle}`, {
           n: x.n ?? 0,
           libres: x.libres ?? 0,
+          occupes: x.occupes ?? 0,
+          eligibles: x.eligibles ?? 0,
           montant: x.montant !== undefined ? direLeChiffre(x.montant, x.montants, f.montantAbrege) : '',
           jour: x.jour ? f.jourMois(x.jour) : '',
         })

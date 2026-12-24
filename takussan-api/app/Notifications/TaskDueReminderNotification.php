@@ -15,7 +15,7 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
- * TCK-083 — Sent 24 h before `Task.due_at`. Dispatched by
+ * TCK-083 — Sent 24 h before `Task.due_at`, or later for a task entrusted late (TCK-3543). Dispatched by
  * {@see SendTaskDueReminders} which guarantees idempotence
  * via a marker stored on the task itself.
  */
@@ -54,10 +54,13 @@ class TaskDueReminderNotification extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
+        // TCK-3543 (P299.06) — « demain » ne vaut que pour le rappel de la veille.
+        $intro = $this->task->due_at?->lt(now()->addHours(SendTaskDueReminders::WINDOW_FROM_HOURS)) ? 'intro_soon' : 'intro';
+
         return (new MailMessage)
             ->subject(__('notifications.task_due_reminder.subject', ['title' => $this->task->title]))
             ->greeting(__('notifications.task_due_reminder.greeting'))
-            ->line(__('notifications.task_due_reminder.intro', [
+            ->line(__('notifications.task_due_reminder.'.$intro, [
                 'title' => MarkdownText::escape((string) $this->task->title),
                 // TCK-2325 (P128.03) — l'échéance en `LLL`, dans le fuseau du destinataire.
                 'datetime' => app(NotificationRenderer::class)->formatDateTime($this->task->due_at, app()->getLocale(), NotificationRenderer::timezoneOf($notifiable)),

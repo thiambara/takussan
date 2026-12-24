@@ -207,6 +207,11 @@ function sousTitre(t: ReturnType<typeof useTranslations<'lease.liste'>>, c: Resu
 
 /* ───────────────────────────── le corps ───────────────────────────── */
 
+/** TCK-3545 — l'attente d'entrée part du plus tardif de la signature et de l'entrée dans les lieux. */
+function depuisLEntree({ signed_at, start_date }: BailDeLaListe): string {
+  return signed_at && signed_at.slice(0, 10) > start_date.slice(0, 10) ? signed_at : start_date;
+}
+
 function attenteDe(bail: BailDeLaListe, portion: PortionDesBaux, manquants: ReadonlyMap<number, Attente['manquants']>): Attente | null {
   if ('statut' in portion || portion.onglet === 'actifs' || portion.onglet === 'termines') return null;
   const entrees = bail.attention ?? [];
@@ -214,7 +219,7 @@ function attenteDe(bail: BailDeLaListe, portion: PortionDesBaux, manquants: Read
   const voulu: MotifDAttention | null = portion.onglet === 'en_attente' ? 'onboarding_incomplete' : (portion.motif ?? null);
   const entree =
     (voulu ? entrees.find((e) => e.motif === voulu) : entrees[0]) ??
-    (portion.onglet === 'en_attente' ? { motif: 'onboarding_incomplete' as const, since: bail.signed_at ?? bail.start_date } : null);
+    (portion.onglet === 'en_attente' ? { motif: 'onboarding_incomplete' as const, since: depuisLEntree(bail) } : null);
   if (!entree) return null;
   return { entree, manquants: entree.motif === 'onboarding_incomplete' ? manquants.get(bail.id) : undefined };
 }

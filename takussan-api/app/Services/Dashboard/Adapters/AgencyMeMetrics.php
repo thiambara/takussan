@@ -34,7 +34,12 @@ class AgencyMeMetrics implements DashboardMetrics
         }
 
         $summary = $this->agencyService->summary($agency);
-        $metrics = KpiResolver::flatten($summary);
+        // TCK-3528 (P300.05) — la base du taux d'occupation, pour l'accueil seul : hors de `flatten()`,
+        // que lisent les indicateurs réglables et les alertes de seuil.
+        $metrics = KpiResolver::flatten($summary) + [
+            'occupancy_occupied_count' => $summary['occupancy']['occupied_count'],
+            'occupancy_eligible_count' => $summary['occupancy']['eligible_count'],
+        ];
 
         return $user->can('viewReports', $agency)
             // P268.06 — la devise de ces montants ; une autre devise suit dans `other_currencies`.

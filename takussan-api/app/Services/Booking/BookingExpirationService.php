@@ -6,6 +6,7 @@ use App\Events\Booking\BookingClosed;
 use App\Models\Agency;
 use App\Models\Booking;
 use App\Models\BookingCounterOffer;
+use App\Models\Enums\BookingKind;
 use App\Models\Enums\BookingStatus;
 use App\Models\Enums\CounterOfferStatus;
 use App\Models\User;
@@ -16,6 +17,7 @@ use App\Support\Jobs\EchecsIsoles;
 use App\Support\Logging\SafeExceptionContext;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -82,6 +84,10 @@ class BookingExpirationService
      * TCK-3524 (P294.06, ADR-0147) — chacune est repoussée du temps d'une fenêtre de maintenance où elle est tombée,
      * comme les deux tâches le jugent ({@see TempsDeMaintenance}).
      *
+     * TCK-3537 (P299.02, ADR-0110 amendé) — une contre-offre ouverte tient l'offre : l'échéance est la fin de sa validité.
+     * Refusée ou échue, le seuil de l'agence repart de cet instant ; la date choisie par le client (`offer_expires_at`) reste
+     * un plafond, et une échéance par défaut ne coupe pas avant ce délai.
+     *
      * Le front l'affiche à la confirmation d'une demande, au lieu du « sous 48h » écrit en dur qui
      * ignorait le réglage de l'agence. Mesuré le 2026-09-24 : `expires_at` seul rendait 7 jours
      * pour une agence au seuil de 48 h — il ne pouvait pas servir tel quel.
@@ -92,22 +98,37 @@ class BookingExpirationService
             return null;
         }
 
-        $echeances = [];
-        if ($booking->expires_at !== null) {
-            $echeances[] = CarbonImmutable::instance($booking->expires_at);
+        $contreOffre = $this->derniereContreOffre($booking);
+        if ($contreOffre?->isOpen()) {
+            return $contreOffre->finDeValidite();
         }
+        $reprise = $contreOffre?->closeLe();
 
         $agency = $booking->agency_id !== null ? $booking->agency : null;
-        if ($agency !== null && $booking->created_at !== null) {
-            $heures = $this->getExpiryThresholdHours($agency);
-            if ($heures > 0) {
-                $echeances[] = CarbonImmutable::instance($booking->created_at)->addHours($heures);
-            }
+        $heures = $agency !== null ? $this->getExpiryThresholdHours($agency) : 0;
+
+        $echeances = [];
+        if ($booking->expires_at !== null) {
+            $propre = CarbonImmutable::instance($booking->expires_at);
+            $echeances[] = $reprise !== null && $booking->offer_expires_at === null
+                ? $propre->max($reprise->addHours($heures ?: self::DEFAULT_EXPIRY_HOURS))
+                : $propre;
+        }
+
+        $depart = $reprise ?? ($booking->created_at !== null ? CarbonImmutable::instance($booking->created_at) : null);
+        if ($heures > 0 && $depart !== null) {
+            $echeances[] = $depart->addHours($heures);
         }
 
         $maintenance = app(TempsDeMaintenance::class);
 
         return $echeances === [] ? null : min(array_map(fn (CarbonImmutable $e) => $maintenance->echeanceRendue($e), $echeances));
+    }
+
+    /** Seule une offre d'achat reçoit une contre-offre : rien à lire pour les autres natures. */
+    private function derniereContreOffre(Booking $booking): ?BookingCounterOffer
+    {
+        return $booking->kind === BookingKind::Offer ? $booking->latestCounterOffer : null;
     }
 
     /**
@@ -190,7 +211,7 @@ class BookingExpirationService
      * notification. Une demande expirée à son échéance restait `expired_at = null` sans que son
      * client le sache.
      *
-     * Rend `false` si la réservation n'est plus expirable (elle a changé d'état entre-temps) : la
+     * Rend `false` si la réservation n'est plus expirable (elle a changé d'état entre-temps, ou une contre-offre la tient) : la
      * ligne est verrouillée puis relue avant toute écriture.
      */
     public function expire(Booking $booking, string $reason, ?int $userId = null): bool
@@ -200,6 +221,12 @@ class BookingExpirationService
             $booking->refresh();
 
             if (! $this->canBeExpired($booking)) {
+                return false;
+            }
+            // TCK-3537 (P299.02) — une contre-offre proposée ou close repousse l'échéance ; `expire-now` ne la regarde pas.
+            if ($reason !== self::REASON_MANUAL
+                && $this->derniereContreOffre($booking) !== null
+                && $this->responseDeadline($booking)?->isFuture()) {
                 return false;
             }
 
@@ -253,12 +280,17 @@ class BookingExpirationService
 
     /**
      * Get eligible bookings for expiration (pending, past the agency threshold, not already expired).
+     *
+     * TCK-3537 (P299.02) — sans les offres qu'une contre-offre tient encore : elles occuperaient les places du paquet.
+     * {@see self::expire()} rejuge chacune sous verrou.
      */
     private function getEligibleBookings(Agency $agency, int $limit): Collection
     {
         $query = Booking::with(['customer.user', 'property.owner', 'agency.primaryAdmin', 'createdBy']);
+        $heures = $this->getExpiryThresholdHours($agency);
 
-        return app(TempsDeMaintenance::class)->whereEchue($query, 'created_at', $this->getExpiryThresholdHours($agency))
+        return app(TempsDeMaintenance::class)->whereEchue($query, 'created_at', $heures)
+            ->whereDoesntHave('counterOffers', fn (Builder $q) => $q->closeApres(now()->subHours($heures)))
             ->where('agency_id', $agency->id)
             ->where('status', BookingStatus::Pending)
             ->whereNull('expired_at')
