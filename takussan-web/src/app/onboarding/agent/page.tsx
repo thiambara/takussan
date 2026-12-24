@@ -5,6 +5,7 @@ import { getTranslations } from 'next-intl/server';
 import { getMyProfilesAction } from '@/app/actions/profiles';
 import { AgentOnboardingWizard } from '@/components/onboarding/AgentOnboardingWizard';
 import { OnboardingShell } from '@/components/onboarding/OnboardingShell';
+import { profilsIllisibles } from '@/components/onboarding/profils-illisibles';
 import { apiRequest } from '@/lib/api';
 import { getToken } from '@/lib/session';
 import { profilAReprendre } from '@/lib/onboarding-reprise';
@@ -18,7 +19,7 @@ import { fetchResumeDInvite } from '@/lib/resume-d-invite';
  *  - Auth gate redirects to login with `?redirect=/onboarding/agent`.
  *  - Pulls the user's profiles, picks the one named by `?agent=` (lien de reprise), else the
  *    first agent profile still to complete (TCK-589, `profilAReprendre`).
- *  - Falls back to `/app` when there is none.
+ *  - Falls back to `/app` when there is none — jamais sur une panne : la page reste et le dit (TCK-3380).
  *
  * The wizard itself (status flip, OTP, first lead, zones) lives in `<AgentOnboardingWizard>` — deux écrans depuis
  * TCK-2613.
@@ -42,7 +43,7 @@ export default async function AgentOnboardingPage({
 
   const profilesRes = await getMyProfilesAction();
   if (!profilesRes.ok) {
-    redirect('/app');
+    return profilsIllisibles((await getTranslations('agents.onboarding'))('metaTitle'), profilesRes);
   }
 
   const agent = profilAReprendre(profilesRes.data.data, 'agent', (await searchParams).agent);

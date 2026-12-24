@@ -7,6 +7,7 @@ import { getSpAgenciesAction } from '@/app/actions/service-provider-onboarding';
 import { ServiceProviderMultiAgencyWelcome } from '@/components/onboarding/ServiceProviderMultiAgencyWelcome';
 import { ServiceProviderOnboardingWizard } from '@/components/onboarding/ServiceProviderOnboardingWizard';
 import { OnboardingShell } from '@/components/onboarding/OnboardingShell';
+import { profilsIllisibles } from '@/components/onboarding/profils-illisibles';
 import { apiRequest } from '@/lib/api';
 import { getToken } from '@/lib/session';
 import { profilAReprendre } from '@/lib/onboarding-reprise';
@@ -52,7 +53,8 @@ export default async function ServiceProviderOnboardingPage({
 
   const profilesRes = await getMyProfilesAction();
   if (!profilesRes.ok) {
-    redirect('/app');
+    // TCK-3380 — `/app` y perdait le lien de l'invitation, et l'intervention jointe avec lui.
+    return profilsIllisibles(t('pageTitle'), profilesRes);
   }
 
   // TCK-589 — `?sp=` (lien de reprise), sinon le premier profil à compléter. À défaut, le profil

@@ -126,17 +126,21 @@ export default async function PageDIntention({
   // La règle est dans `lib/redirection-interne.ts` pour être éprouvable sans
   // monter un composant serveur : c'est ce qui rend AC5 mesuré et non raisonné.
   const listeDesProfils = profils.ok ? profils.data.data : [];
+  // TCK-3384 (P286.03) — des profils ILLISIBLES ne sont pas « aucun profil » : la question ne se pose pas, et rien ne
+  // s'enregistre (elle reviendra à la prochaine connexion). Un écran qui ouvre un espace ne se reprend que s'il se
+  // reprendrait pour un compte établi ; celui du chercheur n'ouvre rien, il se reprend toujours.
+  const aUnProfilDAgence = profils.ok ? listeDesProfils.some((p) => typeof p.agency_id === 'number') : etape !== 'chercheur';
   const intention = user?.preferences?.entry_intent;
   // TCK-2608 — la question, OU l'écran de l'orientation à reprendre (`?etape=`) : une server action
   // qui pose un cookie re-rend cette page, réponse déjà écrite (cf. `ecranAReprendre`).
   const ecran = estUneDestinationExplicite(demandee)
     ? null
-    : doitPoserLaQuestionDIntention(intention, listeDesProfils)
+    : profils.ok && doitPoserLaQuestionDIntention(intention, listeDesProfils)
       ? // La porte pro du site (`PublierSansCompte`, après la connexion) : l'écran du professionnel d'emblée.
         etape === 'pro'
         ? 'pro'
         : 'portes'
-      : ecranAReprendre(etape, intention, listeDesProfils.some((p) => typeof p.agency_id === 'number'));
+      : ecranAReprendre(etape, intention, aUnProfilDAgence);
   if (!ecran) {
     redirect(apres);
   }

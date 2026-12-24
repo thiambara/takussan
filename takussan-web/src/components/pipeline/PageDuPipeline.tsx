@@ -43,7 +43,8 @@ export interface PageDuPipelineProps {
   /** Le nom du lecteur (initiales de « Moi »). */
   readonly moi: string;
   readonly agence: { readonly id: number; readonly nom: string | null } | null;
-  readonly crmTags: readonly CrmTagOption[];
+  /** Les étiquettes de l'agence ; `null` : elles n'ont pas pu être lues (TCK-3392). */
+  readonly crmTags: readonly CrmTagOption[] | null;
 }
 
 /**

@@ -7738,7 +7738,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un invité dont la liste de profils ne se lit pas est envoyé sur `/app` sans un mot, et son assistant d'entrée est perdu
 - Réf : P286.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3380
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/app/onboarding/service-provider/page.tsx:53-56`, `takussan-web/src/app/onboarding/agent/page.tsx:43-46`, `takussan-web/src/app/onboarding/owner/page.tsx:44-47`, `takussan-api/app/Services/Onboarding/ServiceProviderOnboardingService.php:172-200`
 - Constat :
@@ -7750,10 +7750,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture des trois pages et du service, test temporaire avec témoin.
 - Piste : sur un échec de lecture, rester sur la page et le dire, avec un « Réessayer » qui garde le paramètre du lien ; ne rediriger que sur une réponse lue. Garde : profils en 500 → aucune redirection, pour les trois pages.
 - Mesure (2026-12-24, e0d92a2c4, mesureur) : relu les trois pages, `profilAReprendre`, `destinationDInvitation` et `ServiceProviderOnboardingService` ; test Vitest temporaire (retiré, API simulée au niveau de `fetch`, charge 5 à 7 sur 8 cœurs), les trois pages jouées, assistants remplacés par une étiquette → lien de reprise et profils en 200 : l'assistant du profil 4 ; en 500 : redirection vers `/app`, pour l'agent, le bailleur et le prestataire. Prestataire déjà `active` sans `?sp=` : `/app` même en 200. L'intervention jointe n'est assignée que par la fin de l'assistant (`complete()` → `assignDeepLinkedRequest()`, lu). Le point « à vérifier » : le bandeau de reprise de l'accueil part des brouillons enregistrés (`WizardDraftsBanner`, lu), donc ne rend rien à qui n'a pas encore ouvert l'assistant ; aucun autre lien vers ces pages trouvé par `grep` dans `takussan-web/src`, hors destination d'invitation. Le constat tient. Classement : A1, le commentaire des pages de l'agent et du bailleur réserve `/app` au cas où aucun profil n'est à compléter et le guide de design prescrit `ErrorState` ; le correctif reste sur la page, avec les textes communs et un « Réessayer » qui garde l'URL.
+- Mesure (2026-12-24, 202c9bee9, implementeur) : test d'abord, vraies pages, assistants remplacés par une étiquette → profils en 500 : `NEXT_REDIRECT:/app` pour les trois. Après correctif : la page reste, l'alerte et « Réessayer » s'affichent, la relecture garde l'URL ; un 401 sort par `/api/auth/session-expired`. Ablation des trois pages : 6 cas rouges sur 19, puis verts.
 
 ### Reprendre un brouillon d'annonce quand le catalogue d'équipements ne se lit pas cache les équipements choisis, et retirer une étiquette les efface tous
 - Réf : P286.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3382
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/app/(dashboard)/app/properties/new/page.tsx:87-88`, `takussan-web/src/components/property-form/ChampEquipements.tsx:55-83`
 - Constat :
@@ -7765,10 +7766,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test temporaire du champ et de la page.
 - Piste : passer « illisible » plutôt que `[]`, le dire dans le champ, et conserver à l'écriture les identifiants que le catalogue ne connaît pas. Garde : catalogue vide et `tag_ids: [1, 2]`, retirer un nom proposé → `tag_ids` inchangé.
 - Mesure (2026-12-24, e0d92a2c4, mesureur) : relu la page, `StepCaracteristiques`, `ChampEquipements` et la règle `tag_ids.*` de l'API ; test Vitest temporaire (retiré, API simulée au niveau de `fetch`, charge 5 à 7 sur 8 cœurs) → page, étiquettes en 500 : l'assistant reçoit 0 équipement, sans autre signal. Champ réel, `tag_ids: [1, 2]` et « Hammam » proposé : catalogue lu, retirer « Hammam » laisse `[1, 2]` ; catalogue vide, Ascenseur et Balcon ne s'affichent pas et le même retrait laisse `[]`. L'écran de modification passe bien `attaches` (lu) ; le cas « Piscine » n'a pas été rejoué. Le constat tient. Classement : A1, TCK-250 promet la reprise « sans perdre la saisie » et le guide de design prescrit `ErrorState` ; dire l'échec avec les textes communs, et garder à l'écriture les identifiants inconnus tant que le catalogue n'est pas lu, dans ce seul cas : catalogue lu, un équipement refusé depuis doit continuer de tomber, l'API le rejetterait.
+- Mesure (2026-12-24, 202c9bee9, implementeur) : test d'abord, vrai champ et vraie page → étiquettes en échec : l'assistant recevait 0 équipement, et retirer « Hammam » vidait `tag_ids`. Après correctif : la page passe `null`, le champ dit l'échec et garde `[1, 2]` ; catalogue lu, un identifiant inconnu tombe toujours. Ablation du champ et de la page : 4 cas rouges sur 7 ; de la seule conservation : 2 sur 4. L'écran de modification passe `null` aussi.
 
 ### Un membre d'agence qui se connecte pendant une panne des profils est pris pour un compte neuf, et peut se créer une seconde agence
 - Réf : P286.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3384
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/app/onboarding/intention/page.tsx:124-139`, `takussan-web/src/app/onboarding/host/page.tsx:56-66`, `takussan-api/app/Services/Onboarding/HostIndividualOnboardingService.php:235-245`
 - Constat :
@@ -7779,10 +7781,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture des deux côtés, test temporaire des deux pages (assistant et portes remplacés par une étiquette).
 - Piste : sur un échec, aller à la destination demandée au lieu de poser la question ; dans l'assistant hôte, dire que les espaces n'ont pas pu être vérifiés et proposer de réessayer. Garde : profils en 500 → ni portes, ni assistant.
 - Mesure (2026-12-24, e0d92a2c4, mesureur) : relu les deux pages, `doitPoserLaQuestionDIntention` et `HostIndividualOnboardingService` ; test Vitest temporaire (retiré, API simulée au niveau de `fetch`, charge 5 à 7 sur 8 cœurs), portes et assistant remplacés par une étiquette, agent d'une agence sans réponse enregistrée → intention : 200 → `/app`, 500 → les trois portes ; avec `?redirect=/app/leases`, la destination dans les deux cas ; hôte : 200 → `/app/properties/new`, 500 → l'assistant. Création jouée, par test PHPUnit temporaire (retiré) : un agent, puis un bailleur, actifs dans une agence `standard`, numéro vérifié, reçoivent 201 de `POST /api/host/individual/onboard`, et une agence `individual` de plus naît à leur nom. Le constat tient, pour une connexion sans destination explicite. Classement : A1, TCK-493 (AC5) écrit qu'un compte portant un profil d'agence ne voit jamais la question, et la page hôte que l'assistant ne doit pas dupliquer l'agence ; sur un échec, l'intention mène à la destination sans rien enregistrer (la question reviendra), et l'hôte montre `ErrorState` avec « Réessayer », en textes communs. La règle de l'API n'est pas touchée.
+- Mesure (2026-12-24, 202c9bee9, implementeur) : test d'abord, deux pages exécutées, portes et assistant remplacés par une étiquette → profils en 500 : les trois portes, et l'assistant de l'hôte. Après correctif : l'orientation mène à `/app` sans rien enregistrer, l'hôte montre l'échec et « Réessayer ». Trouvé en plus : `?etape=pro` ou `portes` avec la réponse `search` rouvrait l'écran, fermé aussi. Ablation : 5 cas rouges sur 19.
 
 ### La fiche d'un bailleur écrit « Aucun bien confié pour l'instant » sous le titre « Ses biens (7) » quand la lecture des biens échoue
 - Réf : P286.04
-- Statut : retenu · autonome
+- Statut : fait · TCK-3386
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/app/(dashboard)/app/owners/[id]/page.tsx:80-87`, `takussan-web/src/components/owners/fiche/FicheDuBailleur.tsx:843-857`
 - Constat :
@@ -7792,10 +7795,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test temporaire avec témoin.
 - Piste : rendre `null` en cas d'échec et dire que les biens n'ont pas pu être lus, en gardant « Voir dans Biens ». Garde : biens en 500 → jamais « Aucun bien confié ».
 - Mesure (2026-12-24, e0d92a2c4, mesureur) : relu la page, `BiensDuBailleur`, `OwnerDirectory::addListColumns()` et le filtre `owner_profile_id` de `Property` ; test Vitest temporaire (retiré, API simulée au niveau de `fetch`, charge 5 à 7 sur 8 cœurs), vraie page et vraie fiche, bailleur de 7 biens → biens en 200 : la liste ; en 500 : « Ses biens (7) … Aucun bien confié pour l'instant. » Le cas « à vérifier » existe : depuis TCK-2906, `properties_count` compte les biens saisis pour un bailleur invité sans compte ; joué avec `user_id` nul et 7 biens comptés, la page ne lit aucun bien et affiche la même phrase, sans panne. Le constat tient, et ce second défaut est permanent. Classement : A1, le guide de design prescrit `ErrorState` et réserve le vide au vide, comme P269.10 ; pour le bailleur sans compte, lire par `filter[owner_profile_id]` (TCK-2905), écrit pour ce cas et déjà employé par la liste des biens.
+- Mesure (2026-12-24, 202c9bee9, implementeur) : test d'abord, vraie page et vraie fiche → biens en échec : liste vide passée, « Aucun bien confié » ; bailleur sans compte : aucune lecture. Après correctif : l'échec se dit avec « Réessayer », « Voir dans Biens » reste, et le bailleur sans compte est lu par `filter[owner_profile_id]`. Ablation : 4 cas rouges sur 33.
 
 ### Le bailleur lit « Aucun reversement programmé pour l'instant » quand la lecture de ses reversements a échoué
 - Réf : P286.05
-- Statut : retenu · autonome
+- Statut : fait · TCK-3388
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/lib/rapports/reversements-a-venir.ts:40-48`, `takussan-web/src/components/rapports/ensemble/ProchainsReversements.tsx:23-40`, `takussan-web/src/components/rapports/vues/OngletReversements.tsx:14-36`
 - Constat :
@@ -7806,10 +7810,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test temporaire avec témoin.
 - Piste : distinguer l'échec de la liste vide, et le dire dans les deux blocs. Garde : 500 → jamais `noPayouts`.
 - Mesure (2026-12-24, e0d92a2c4, mesureur) : relu `fetchUpcomingOwnerPayouts` et ses deux lecteurs ; test Vitest temporaire (retiré, API simulée au niveau de `fetch`, charge 5 à 7 sur 8 cœurs), vrais composants → `GET /api/payouts` en 200 : « 100 000 F CFA, REV-1 » ; en 500 : « Aucun reversement programmé pour l'instant. », dans la vue d'ensemble et dans l'onglet. Le constat tient. Classement : A1, même défaut et même règle que P269.10 (TCK-3283 : `ErrorState` pour une erreur, textes existants) ; rien n'est calculé ni écrit autrement, V1 n'est pas touché.
+- Mesure (2026-12-24, 202c9bee9, implementeur) : test d'abord, vraie lecture et vrais composants → lecture en échec : `[]`, et « Aucun reversement programmé » dans les deux blocs. Après correctif : `null`, l'échec et « Réessayer » dans la vue d'ensemble et dans l'onglet ; vide et lu, l'état vide reste. Ablation : 3 cas rouges sur 9.
 
 ### Le tunnel de réservation annonce que le bien « n'existe plus » pour toute panne de l'API
 - Réf : P286.06
-- Statut : retenu · autonome
+- Statut : fait · TCK-3390
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/app/[locale]/(public)/bookings/page.tsx:112-150`, `takussan-web/src/lib/queries/public-property.ts:28-52`
 - Constat :
@@ -7820,10 +7825,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test temporaire de la page.
 - Piste : lire le bien avec la même distinction que la fiche, et rendre une erreur qui garde l'URL et propose de réessayer. Garde : 503 → jamais « Bien introuvable ».
 - Mesure (2026-12-24, e0d92a2c4, mesureur) : relu la page, `getProperty`, et la frontière `[locale]/(public)/error.tsx` ; test Vitest temporaire (retiré, API simulée au niveau de `fetch`, charge 5 à 7 sur 8 cœurs), vraie page, tunnel remplacé par une étiquette, dates dans l'URL → 200 : le tunnel ; 404, 429 et 503 : le même « Bien introuvable. Le bien demandé n'existe plus ou n'est plus disponible. », avec le seul « Parcourir les biens ». Le constat tient, limite de débit comprise. Classement : A1, TCK-335 interdit de confondre « introuvable » et « indisponible » pour ce même bien ; garder l'écran actuel pour le seul 404 (et le slug mal formé), et laisser toute autre erreur à la frontière publique, qui a déjà ses textes et « Réessayer » et ne change pas l'URL.
+- Mesure (2026-12-24, 202c9bee9, implementeur) : test d'abord, vraie page rendue au serveur, tunnel remplacé par une étiquette → 429, 500, 503 et API muette : « introuvable ». Après correctif : seul le 404 le dit, le reste montre l'échec et « Réessayer » dans la page. Écart avec la piste : l'erreur n'est pas laissée à `(public)/error.tsx`, dont le bouton (`reset`) ne relit pas le serveur (lu dans Next 16.4.6). Ablation : 4 cas rouges sur 16.
 
 ### Liste des clients : le filtre par étiquette dit « Aucune étiquette » et cache le filtre en cours quand les étiquettes ne se lisent pas
 - Réf : P286.07
-- Statut : retenu · autonome
+- Statut : fait · TCK-3392 — reste : dire l'échec des suggestions d'étiquettes sur la fiche d'un client
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/app/(dashboard)/app/customers/(liste)/page.tsx:63`, `takussan-web/src/components/customer-dashboard/CustomerListFilters.tsx:138-170`, `takussan-web/src/app/(dashboard)/app/crm/pipeline/page.tsx:37`
 - Constat :
@@ -7835,6 +7841,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test temporaire du filtre.
 - Piste : distinguer l'échec d'une liste vide, et garder le compte et « Tout effacer » tant que l'URL porte un filtre. Garde : `?tags=VIP` et liste vide → filtre actif et effaçable.
 - Mesure (2026-12-24, e0d92a2c4, mesureur) : relu la page, `CustomerListFilters`, le pipeline et la fiche client ; test Vitest temporaire (retiré, API simulée au niveau de `fetch`, charge 5 à 7 sur 8 cœurs), vraie page et vrai filtre sous `?tags=VIP`, le reste de la liste remplacé → étiquettes en 200 : « Étiquettes · 1 », VIP et « Tout effacer » ; en 500 : « Étiquettes » sans compte, « Aucune étiquette », pas de « Tout effacer », alors que la lecture des clients part toujours avec le filtre VIP. Une agence qui n'a plus aucune étiquette mais garde `?tags=` dans l'URL rend le même écran (lu : même branche `crmTags.length === 0`). Pipeline et fiche relus, non joués : le `.catch(() => [])` y est. Le constat tient. Classement : A1, TCK-2890 (AC8) réserve « Aucune étiquette » à l'agence qui n'en a pas et TCK-2590 veut chaque filtre posé visible et effaçable ; garder le compte et « Tout effacer » tant que l'URL filtre, et dire l'échec par un texte commun.
+- Mesure (2026-12-24, 202c9bee9, implementeur) : test d'abord, vrai filtre et vraies pages sous `?tags=VIP` → illisibles ou vides : ni compte, ni « Tout effacer ». Après correctif : le compte, l'étiquette posée et « Tout effacer » suivent l'URL, l'échec se dit dans la liste et dans le pipeline. Ablation : 6 cas rouges sur 24. La fiche d'un client, dont les suggestions disparaissent sans le dire, n'est pas traitée.
 
 ### Publier un bien pendant une panne de l'agence ou des droits retire le choix du bailleur sans le dire : le bien naît au nom de l'agent
 - Réf : P286.08

@@ -297,7 +297,8 @@ export interface ModeAnonyme {
 }
 
 interface PropsDeLAssistant {
-  readonly tags?: Tag[];
+  /** Le catalogue d'équipements ; `null` : il n'a pas pu être lu (TCK-3382). */
+  readonly tags?: Tag[] | null;
   /**
    * TCK-997 (P15.06, P50.01) — l'agence dont l'auteur peut désigner un bailleur, ou `null` : le choix
    * n'est offert qu'au personnel d'une agence `standard` (la page en juge, `new/page.tsx`). Sans

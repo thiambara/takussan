@@ -85,7 +85,8 @@ export default async function Page({
   const depuisPublication = (await searchParams)?.[PARAMETRE_DE_REPRISE] === 'publication';
 
   const tagsResult = await fetchTagsAction({ filters: { type: 'amenity' } });
-  const tags = tagsResult.ok ? (tagsResult.data?.data ?? []) : [];
+  // TCK-3382 — `null` : illisible, à ne pas confondre avec un catalogue vide (`ChampEquipements`).
+  const tags = tagsResult.ok ? (tagsResult.data?.data ?? []) : null;
   // TCK-587 — même vocabulaire que la barre latérale : le bailleur propose. P152.03 — jugé comme
   // l'API (`properties.create`, sinon `createsProposal`), plus par le rôle : le layout du segment a
   // déjà écarté qui ne peut ni l'un ni l'autre.

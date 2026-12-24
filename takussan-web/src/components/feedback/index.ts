@@ -7,3 +7,5 @@ export { ErreurDeLecture } from './ErreurDeLecture';
 export type { ErreurDeLectureProps } from './ErreurDeLecture';
 export { EchecDeLecture } from './EchecDeLecture';
 export type { EchecDeLectureProps, LectureRelancable } from './EchecDeLecture';
+export { EchecDuRendu } from './EchecDuRendu';
+export type { EchecDuRenduProps } from './EchecDuRendu';

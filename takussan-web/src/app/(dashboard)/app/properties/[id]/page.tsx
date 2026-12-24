@@ -125,7 +125,8 @@ export default async function Page({ params, searchParams }: { params: Params; s
   const lienVersLeBailleur = ouvreLaFicheDuBailleur(roles);
 
   const tagsResult = await fetchTagsAction({ filters: { type: 'amenity' } });
-  const tags = tagsResult.ok ? (tagsResult.data?.data ?? []) : [];
+  // TCK-3382 — `null` : illisible, à ne pas confondre avec un catalogue vide (`ChampEquipements`).
+  const tags = tagsResult.ok ? (tagsResult.data?.data ?? []) : null;
 
   const planifier = (placeReservee: boolean) => (
     <PlanifierUneVisite

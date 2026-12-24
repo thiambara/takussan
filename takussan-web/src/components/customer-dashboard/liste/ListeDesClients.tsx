@@ -68,7 +68,8 @@ export interface ListeDesClientsProps {
    * actif porte `crm.assign` ; `null` sinon — le bailleur, ou une lecture des capacités en panne.
    */
   readonly designer?: { readonly moi: number } | null;
-  readonly crmTags: readonly CrmTagOption[];
+  /** Les étiquettes de l'agence ; `null` : elles n'ont pas pu être lues (TCK-3392). */
+  readonly crmTags: readonly CrmTagOption[] | null;
   /** Une vue, un filtre ou une recherche est posé : l'état vide le dit au lieu d'inviter à créer. */
   readonly filtre: boolean;
   /**
@@ -316,7 +317,7 @@ function PiedDuTelephone({ total, aRelancer, suite }: { readonly total: number; 
   );
 }
 
-function OutilsDuTelephone({ tri, crmTags }: { readonly tri: string | undefined; readonly crmTags: readonly CrmTagOption[] }) {
+function OutilsDuTelephone({ tri, crmTags }: { readonly tri: string | undefined; readonly crmTags: readonly CrmTagOption[] | null }) {
   const t = useTranslations('crm.list');
   const tFiltres = useTranslations('crm.filters');
   const f = useFiltresDesClients();
