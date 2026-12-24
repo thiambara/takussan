@@ -8637,7 +8637,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Une cible du Radar ou une variante de recherche posée sur un quartier renommé cesse de le reconnaître, et la console la montre toujours active
 - Réf : P292.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3440
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Radar/Targets/RadarTargetMatcher.php:135-210,270-280`, `takussan-api/app/Services/Search/Query/DatabasePlaceLexicon.php:98-122`, `takussan-api/app/Services/Geo/GeoNeighborhoodModeration.php:79-80`, `takussan-api/app/Services/Geo/GeoReferentialLoader.php:151,210`
 - Constat :
@@ -8650,6 +8650,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test temporaire ; le renommage y est écrit directement en base.
 - Piste : résoudre le lieu d'une cible et d'une variante par nom, ancien nom et fusion, comme `QuartierDuFiltre`. Test : quartier renommé puis fusionné, la cible et la variante le reconnaissent encore ; même cas pour une ville.
 - Mesure (2026-12-24, 6a166b514, mesureur) : relu `RadarTargetMatcher` (`locationMayMatch`, `referential`, `facts`, `listingMatches`), `DatabasePlaceLexicon::aliasEntries`, `GeoNeighborhoodModeration::renommer` et `fusionner`, `QuartierDuFiltre`, TCK-1080, TCK-1052 et TCK-1169 ; test temporaire (retiré ; base de test, charge 10 sur 8 cœurs), renommage et fusion par le service de la console → quartier « Point E » renommé « Cite des Arts » : la cible reconnaît 1 annonce au nouveau nom avant, 0 après ; la variante « pointeu » ne désigne plus rien et la console la rend `active` ; la carte « Cite des Arts, Dakar » est écartée. Le lexique, lui, comprend toujours « Point E », et `QuartierDuFiltre` retrouve le quartier. Mesuré aussi, ce que le constat disait seulement lu : fusionné dans « Fann », 0 annonce, carte écartée, variante muette ; ville renommée, 0 annonce et variante muette. Le constat tient en entier. Un troisième lecteur a le même défaut, lu : `SuggestionIndexBuilder::withAliases` compare la variante au seul nom courant. Classement : A1, le porteur a décidé qu'un ancien nom, renommé (TCK-1080) ou fusionné (TCK-1052), désigne toujours le quartier, et la même voie vaut pour les villes (TCK-1169). Correctif attendu : ces trois lecteurs résolvent le lieu par nom, ancien nom et fusion ; un ancien nom repris par un autre quartier désigne les deux, comme dans TCK-1080 ; ni les critères ni les variantes enregistrés ne sont réécrits.
+- Mesure (2026-12-24, 6b8e1354a, implementeur) : reproduit avant correctif par six tests, rouges : quartier renommé puis fusionné, ancien nom repris, ville renommée, pour la cible (annonce rattachée ou en texte, carte), pour la variante et pour l'index des suggestions → cible et variante résolvent leur lieu par nom, ancien nom et fusion, 98 tests verts sur les sept classes voisines, huit ablations toutes rouges. Précision : le troisième lecteur, `SuggestionIndexBuilder::withAliases`, n'a pas eu à changer, l'index reçoit les variantes par le lexique ; sans le correctif du lexique, son test rougit. Les annonces déjà extraites ne sont pas rattachées de nouveau avant leur prochain changement d'étape.
 
 ### Vider le plafond IA par agence dans la console remet celui de l'environnement, alors que l'écran promet « aucun plafond »
 - Réf : P292.02
@@ -8669,7 +8670,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un usage IA retiré du code garde son modèle forcé, et empêche pour toujours de retirer ce modèle
 - Réf : P292.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3442
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Ai/AiModelCatalogue.php:143-157`, `takussan-api/app/Http/Controllers/Api/Admin/AiModelController.php:111-119`, `takussan-api/app/Http/Controllers/Api/Admin/AiUsageController.php:35-67`
 - Constat :
@@ -8680,6 +8681,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis requêtes HTTP de test.
 - Piste : ne compter que les usages du registre dans `usesOf()`. Test : ligne d'un usage inconnu → le modèle se retire ; ligne d'un usage connu → 409.
 - Mesure (2026-12-24, 6a166b514, mesureur) : relu `AiModelCatalogue::usesOf`, `AiModelController` (`refuseIfInUse`, `stillUsing`), `AiUsageController::update`, `AiUsageRegistry` et ADR-0085 ; test temporaire (retiré ; base de test, charge 10 sur 8 cœurs), ligne `ancien.usage` hors registre forcée sur `modele-neuf` → passer le modèle inactif : 409 `ai.model_in_use`, « Forced models: ancien.usage » ; l'usage est absent de la liste et son `PATCH` rend 404 `ai.usage_unknown` ; la ligne ôtée, le même geste rend 200. Base de dev, `SELECT` : aucun usage forcé. Le constat tient. Classement : A1, le registre est le catalogue fermé des usages (« un usage absent d'ici n'existe pas », ADR-0076 § 4), et ADR-0085 ne refuse le retrait que d'un modèle qu'un usage emploie. Correctif attendu : `usesOf()` ne compte que les usages du registre, sans toucher aux lignes. À savoir : `AiModelCatalogueTest` et `AdminAiModelsTest` forcent un modèle sur `essai.usage`, clé hors du registre d'essai ; ils doivent viser `essai.extraction`, et continuer d'exiger le 409.
+- Mesure (2026-12-24, 6b8e1354a, implementeur) : reproduit avant correctif : ligne `ancien.usage` forcée sur `modele-neuf`, retrait du modèle → 409 → `usesOf()` ne compte que les usages du registre : 200, ligne gardée ; un usage du registre rend toujours 409, 38 tests verts. Ablations : sans le filtre, 1 rouge ; aucun usage compté, 2 rouges. Les deux tests qui forçaient `essai.usage` visent `essai.extraction`.
 
 ### Une tâche planifiée retirée ou renommée reste au planificateur de la console, et y compte « en échec » sans fin si son dernier passage a échoué
 - Réf : P292.04
@@ -8732,7 +8734,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Une liste de valeurs métier enregistrée du temps où la console l'éditait masque encore les valeurs du code, et plus aucune route ne la corrige
 - Réf : P292.07
-- Statut : retenu · autonome
+- Statut : fait · TCK-3444
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Admin/BusinessEnumService.php:66-99`, `takussan-api/routes/api/enums.php`, `takussan-web/src/components/admin/super/business-enums.tsx`
 - Constat :
@@ -8744,6 +8746,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis requêtes HTTP de test.
 - Piste : ne plus lire la ligne, servir `cases()` seuls (ADR-0007), et dire que faire des lignes restantes. Test : ligne enregistrée → la liste rendue est celle de l'enum.
 - Mesure (2026-12-24, 6a166b514, mesureur) : relu `BusinessEnumService::storedValues`, `business-enums.tsx`, ADR-0007, P66.01, P66.05 et TCK-1055 à TCK-1057 ; test temporaire (retiré ; base de test, charge 10 sur 8 cœurs), ligne ancienne à trois valeurs → `GET /api/enums/property_type` rend `villa` et `lodge`, la console `villa`, `apartment` et `lodge`, pour 16 cas dans l'enum ; `PATCH /api/admin/settings` 422, `PATCH` et `DELETE /api/settings/{id}` 403. Base de dev, `SELECT` : aucune ligne `enum.*` ; préproduction non lue. Le constat tient. TCK-1055 et TCK-1057 ont laissé cette lecture hors de leur périmètre, sans la décider. Classement : A1, l'enum PHP porte les valeurs (ADR-0007), et le porteur a retenu la voie où la liste vit dans le code (P66.01). Correctif attendu : `BusinessEnumService` sert toujours les cas de l'enum et ne lit plus `enum.<clé>.values` ; les lignes restantes demeurent en base, inertes, leur suppression (V4) n'étant pas confiée.
+- Mesure (2026-12-24, 6b8e1354a, implementeur) : reproduit avant correctif : ligne `enum.property_type.values` à trois valeurs, `GET /api/enums/property_type` ne rend pas les cas de l'enum → `BusinessEnumService` ne lit plus `settings` : lecture publique et console rendent tous les cas, ligne gardée en base ; 10 tests verts, le test neuf rouge avec l'ancienne lecture. À savoir : `docs/models-spec.md` § 30 dit encore ces clés écrites par ce service, à reprendre par `/sync-specs`. Préproduction non lue.
 
 ### Petites améliorations : valeur hors catalogue rendue telle quelle, tarif d'un fournisseur IA retiré qu'aucun écran ne montre
 - Réf : P292.08

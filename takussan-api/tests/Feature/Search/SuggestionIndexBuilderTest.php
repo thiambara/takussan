@@ -165,6 +165,32 @@ class SuggestionIndexBuilderTest extends TestCase
         $this->assertContains('apparts', $docs['apartment']['aliases']);
     }
 
+    /** P292.01 — l'alias d'une variante rejoint le document du lieu sous son nom actuel : quartier renommé, fusionné, ville renommée. */
+    public function test_une_variante_rejoint_le_lieu_renomme_ou_fusionne(): void
+    {
+        $ville = GeoCity::factory()->create(['name' => 'Ville Neuve', 'slug' => 'ville-neuve', 'former_names' => ['Guédiawaye']]);
+        GeoNeighborhood::factory()->create(['geo_city_id' => $ville->id, 'name' => 'Cité des Arts', 'slug' => 'cite-des-arts', 'former_names' => ['Point E']]);
+        $fann = GeoNeighborhood::factory()->create(['geo_city_id' => $ville->id, 'name' => 'Fann', 'slug' => 'fann']);
+        GeoNeighborhood::factory()->create(['geo_city_id' => $ville->id, 'name' => 'Fann Hock', 'slug' => 'fann-hock', 'merged_into_id' => $fann->id]);
+        $this->publishedIn('Ville Neuve', 'Cité des Arts');
+        $this->publishedIn('Ville Neuve', 'Fann');
+        $this->indexProperties();
+        foreach ([
+            ['alias' => 'gediawaye', 'target_kind' => 'city', 'target_value' => 'Guédiawaye', 'target_city' => null],
+            ['alias' => 'pointeu', 'target_kind' => 'neighborhood', 'target_value' => 'Point E', 'target_city' => 'Guédiawaye'],
+            ['alias' => 'fannoc', 'target_kind' => 'neighborhood', 'target_value' => 'Fann Hock', 'target_city' => null],
+        ] as $row) {
+            SearchAlias::query()->create($row + ['status' => 'active']);
+        }
+
+        $docs = collect(app(SuggestionIndexBuilder::class)->documents())->keyBy('value');
+
+        $this->assertContains('gediawaye', $docs['Ville Neuve']['aliases']);
+        $this->assertContains('pointeu', $docs['Cité des Arts']['aliases']);
+        $this->assertContains('fannoc', $docs['Fann']['aliases']);
+        $this->assertNotContains('pointeu', $docs['Fann']['aliases']);
+    }
+
     public function test_if_missing_ne_reconstruit_pas_un_index_servi(): void
     {
         $this->publishedIn('Dakar', null);
