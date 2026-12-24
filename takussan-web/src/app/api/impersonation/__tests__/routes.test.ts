@@ -80,6 +80,8 @@ describe('POST /api/impersonation/start', () => {
     const temoin = cookiePose(res, 'impersonation_active');
     expect(temoin).toMatch(/^impersonation_active=1;/);
     expect(temoin).not.toMatch(/HttpOnly/i);
+    // TCK-3345 (P277.01) — `Lax` : une navigation partie d'un autre site porte le témoin, et le serveur sait.
+    expect(temoin).toMatch(/SameSite=lax/i);
   });
 
   it('relaie un refus de l\'API sans poser de cookie', async () => {
