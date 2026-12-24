@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
 import { AgencySuspendedBanner } from '@/components/agency/AgencySuspendedBanner';
+import { ApiError } from '@/lib/api';
 import { withIntl } from '@/test/intl';
 import type { User } from '@/types/user';
 
@@ -13,6 +14,7 @@ import type { User } from '@/types/user';
 const getMeAction = vi.fn();
 const resolveAgencyOrNull = vi.fn();
 const coque = vi.fn();
+const demandes = vi.fn();
 
 vi.mock('@/app/actions/auth', () => ({ getMeAction: () => getMeAction() }));
 // TCK-2621 — l'écran « Choisir un espace » n'est pas l'objet de ce fichier : jamais montré ici.
@@ -33,7 +35,7 @@ vi.mock('@/lib/access/pages-admin-server', () => ({
   // TCK-1278 — rien à amorcer : `AmorceCapacites` rend alors ses enfants tels quels.
   capacitesAmorcees: async () => null,
 }));
-vi.mock('@/lib/queries/agency-upgrade', () => ({ fetchAgencyUpgradeRequests: async () => ({ data: [] }) }));
+vi.mock('@/lib/queries/agency-upgrade', () => ({ fetchAgencyUpgradeRequests: () => demandes() }));
 vi.mock('@/i18n/messages', () => ({ messagesPour: async () => ({}) }));
 vi.mock('@/i18n/IntlProvider', () => ({ IntlProvider: ({ children }: { children: React.ReactNode }) => children }));
 // TCK-3210 — l'espace n'est jamais perdu ici : `EspaceAccessible` (toasts, cache, compte) a son propre fichier de test.
@@ -60,6 +62,8 @@ async function bandeau(roles: string[], statut: string | null): Promise<unknown>
 describe('espace applicatif — bandeau de suspension (TCK-600)', () => {
   beforeEach(() => {
     coque.mockClear();
+    demandes.mockReset();
+    demandes.mockResolvedValue({ data: [] });
   });
 
   it.each([
@@ -67,7 +71,9 @@ describe('espace applicatif — bandeau de suspension (TCK-600)', () => {
     [['agent', 'customer'], 'suspended', true],
     [['agency_admin', 'customer'], 'active', false],
     [['agent', 'customer'], 'inactive', false],
-    [['agent', 'customer'], null, false],
+    // TCK-3510 (P286.12) — agence illisible : ni suspendue, ni active.
+    [['agent', 'customer'], null, undefined],
+    [['agency_admin', 'customer'], null, undefined],
     [['customer'], 'suspended', false],
     // Revue de TCK-2478 (I3) — le bailleur d'une agence suspendue : l'API refuse ses écritures (423),
     // la barre retire donc son action « Proposer un bien » (`agencySuspended`).
@@ -75,6 +81,17 @@ describe('espace applicatif — bandeau de suspension (TCK-600)', () => {
     [['owner', 'customer'], 'active', false],
   ])('rôles %j, agence %s → bandeau %s', async (roles, statut, attendu) => {
     expect(await bandeau(roles, statut)).toBe(attendu);
+  });
+
+  // TCK-3510 (P286.12) — « aucune demande » ne se dit que si la liste a été lue.
+  it.each([
+    ['une demande en attente', async () => ({ data: [{ status: 'pending' }] }), true],
+    ['aucune demande en attente', async () => ({ data: [{ status: 'rejected' }] }), false],
+    ['la liste en 500', async () => Promise.reject(new ApiError(500, 'Server Error')), undefined],
+  ])('demandes de passage : %s', async (_cas, lecture, attendu) => {
+    demandes.mockImplementation(lecture);
+    await bandeau(['agency_admin', 'customer'], 'active');
+    expect(coque.mock.lastCall?.[0]).toHaveProperty('hasPendingUpgrade', attendu);
   });
 
   it('un bailleur sans agence (`agency_id` nul) ne paie aucune lecture d’agence', async () => {

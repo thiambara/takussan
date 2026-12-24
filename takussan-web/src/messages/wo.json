@@ -1226,6 +1226,7 @@
         "title": "Dalal ak jam ci Takussan, {firstName}",
         "titleNoName": "Dalal ak jam ci Takussan",
         "body": "Espace bu {agencyName} pare na. Etape gu gaaw rekk ci kanam dashboard bi.",
+        "bodyNoName": "Votre espace est prêt. Encore une étape rapide avant d’y entrer.",
         "cta": "Toxal"
       },
       "sortie": {

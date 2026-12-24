@@ -95,7 +95,7 @@ interface AppSidebarProps {
    * agency has been promoted to `standard` so the CTA disappears for good.
    */
   agencyIsStandard?: boolean;
-  /** `true` when an upgrade request is awaiting super-admin review. */
+  /** `true` when an upgrade request is awaiting super-admin review ; `undefined` : inconnu, aucune ligne. */
   hasPendingUpgrade?: boolean;
   /**
    * TCK-2477 (ADR-0089 §2) — le type du profil actif, lu par le layout sur le cookie
@@ -855,7 +855,9 @@ export function AppSidebar({
   const showProUpgradeCard =
     user.roles.includes('agency_admin') &&
     typeof user.agency_id === 'number' &&
-    agencyIsStandard === false;
+    agencyIsStandard === false &&
+    // TCK-3510 — demande inconnue (lecture en échec) : « Passer en agence » nierait une demande déjà envoyée.
+    hasPendingUpgrade !== undefined;
 
   // Revue de TCK-2480 (I2) — épingler déplace la ligne d'un groupe à l'autre : le bouton qui avait le
   // focus est démonté, et le focus tombait sur `<body>` (WCAG 2.4.3). Le geste est appliqué par
@@ -1246,7 +1248,7 @@ export function AppSidebar({
         ) : null}
         {showProUpgradeCard ? (
           <div className={reductible ? 'icones:hidden' : undefined}>
-            <ProUpgradeCard pending={Boolean(hasPendingUpgrade)} onNavigate={onNavigate} />
+            <ProUpgradeCard pending={hasPendingUpgrade} onNavigate={onNavigate} />
           </div>
         ) : null}
         {/* Revue de TCK-2478 — la console suit le RÔLE, pas le persona : un super-admin dont le profil
