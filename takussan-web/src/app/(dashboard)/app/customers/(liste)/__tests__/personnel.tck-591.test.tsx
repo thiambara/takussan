@@ -84,6 +84,13 @@ describe('/app/customers — l’URL lue (TCK-2590)', () => {
     expect((await ouvrir({ vue: 'mes-clients' })).filtre).toBe(true);
   });
 
+  it('TCK-3392 — les étiquettes en échec partent « illisibles » (`null`), jamais comme une liste vide', async () => {
+    me.roles = ['agent'];
+    expect((await ouvrir()).crmTags).toEqual([]);
+    api.etiquettes.mockRejectedValue(new Error('panne'));
+    expect((await ouvrir({ tags: 'VIP' })).crmTags).toBeNull();
+  });
+
   it('TCK-2596 — stage_group=active part à la liste, compte comme filtre, et ne change pas les comptes des vues', async () => {
     me.roles = ['agent'];
     const p = await ouvrir({ stage_group: 'active' });
