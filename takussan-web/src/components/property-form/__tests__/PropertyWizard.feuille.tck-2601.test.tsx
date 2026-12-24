@@ -324,7 +324,7 @@ describe('PropertyWizard — la feuille de compte (TCK-2601)', () => {
   });
 
   it('l’étape Finition ne saisit plus rien : les numéros vérifiés et la phrase des CGU seulement', async () => {
-    compte.user = { ...AWA, phone_verified_at: null, terms_accepted_at: null, secondary_phone: '+221780000902', secondary_phone_verified_at: '2026-10-02T00:00:00Z' };
+    compte.user = { ...AWA, phone_verified_at: null, terms_accepted_at: null, secondary_phone: '+221780000902', secondary_phone_verified_at: '2026-10-02T00:00:00Z', secondary_phone_on_listings: true };
     await allerAuBout();
 
     const bloc = screen.getByTestId('coordonnees-publication');

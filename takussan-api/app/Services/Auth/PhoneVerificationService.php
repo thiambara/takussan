@@ -308,6 +308,7 @@ class PhoneVerificationService
             $attributs += [
                 'phone_whatsapp' => (bool) $user->secondary_phone_whatsapp,
                 'secondary_phone' => null, 'secondary_phone_verified_at' => null, 'secondary_phone_whatsapp' => false,
+                'secondary_phone_on_listings' => false,
             ];
         }
         $user->forceFill($attributs)->save();
@@ -354,6 +355,8 @@ class PhoneVerificationService
             'secondary_phone' => CanonicalPhone::fold($phone),
             'secondary_phone_verified_at' => now(),
             'secondary_phone_whatsapp' => $whatsapp,
+            // TCK-3326 — le choix d'affichage suit le NUMÉRO : éteint pour un neuf, gardé si le même se revérifie.
+            'secondary_phone_on_listings' => $user->secondary_phone_on_listings === true && $this->isOwnSecondary($user, $phone),
         ])->save();
     }
 
@@ -363,6 +366,7 @@ class PhoneVerificationService
             'secondary_phone' => null,
             'secondary_phone_verified_at' => null,
             'secondary_phone_whatsapp' => false,
+            'secondary_phone_on_listings' => false,
         ])->save();
     }
 

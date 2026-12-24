@@ -133,6 +133,8 @@ export type User = {
   secondary_phone?: string | null;
   secondary_phone_verified_at?: string | null;
   secondary_phone_whatsapp?: boolean;
+  /** TCK-3326 — « Afficher sur mes annonces » : sans ce choix, le second numéro vérifié n'est servi à aucun visiteur. */
+  secondary_phone_on_listings?: boolean;
   /** La date d'acceptation des CGU, posée par la première publication. */
   terms_accepted_at?: string | null;
   /** TCK-1497 — le fuseau du compte (IANA), réglé au profil ; pour SOI seulement. */

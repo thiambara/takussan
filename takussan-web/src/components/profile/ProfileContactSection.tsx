@@ -277,7 +277,7 @@ export function ProfileContactSection({ user }: ProfileContactSectionProps) {
             </p>
           ) : (
             <p id="phone-hint" className="mt-1.5 text-xs text-muted-foreground">
-              {t('phoneAide')}
+              {t('phoneAide')} {t('phonePublie')}
             </p>
           )}
           {/* TCK-633 (lot C) — la case WhatsApp vaut pour le numéro ENREGISTRÉ et vérifié. */}

@@ -293,6 +293,7 @@ personne DELETE api/auth/secondary-phone
 personne DELETE api/auth/sessions/{tokenId}
 personne DELETE api/favorites/{property}
 personne DELETE api/me/calendar-feed
+personne DELETE api/me/former-phone-contacts
 personne DELETE api/me/payout-methods/{payoutMethod}
 personne DELETE api/me/wizard-drafts/{key}
 personne DELETE api/saved-searches/{savedSearch}
@@ -334,6 +335,7 @@ personne POST api/me/agent-profiles/{agent_profile}/kyc/upload
 personne POST api/me/calendar-feed
 personne POST api/me/data-exports
 personne POST api/me/document-vault/archives
+personne POST api/me/former-phone-contacts/replace
 personne POST api/me/leases/{lease}/onboarding-checklist/{item}/complete
 personne POST api/me/owner-profiles/{owner_profile}/kyc/submit
 personne POST api/me/owner-profiles/{owner_profile}/kyc/upload

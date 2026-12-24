@@ -204,6 +204,7 @@ describe('<CoordonneesPublication> — contexte périmé (TCK-633, tour 3)', () 
 describe('<CoordonneesPublication> — les numéros déjà vérifiés (TCK-643)', () => {
   const SECOND: Partial<User> = {
     secondary_phone: '+221780000902', secondary_phone_verified_at: '2026-10-02T00:00:00Z', secondary_phone_whatsapp: true,
+    secondary_phone_on_listings: true,
   };
 
   it('AC1 — numéro principal vérifié : listé, formaté, « Vérifié », WhatsApp indiqué', () => {
@@ -238,6 +239,14 @@ describe('<CoordonneesPublication> — les numéros déjà vérifiés (TCK-643)'
 
   it('un second numéro NON vérifié n’est pas listé : l’API ne le servirait pas', () => {
     m.courant.user = { ...PRET, secondary_phone: '+221780000902', secondary_phone_verified_at: null };
+    render(withIntl(<CoordonneesPublication manquantsServeur={null} contactEstSoi />));
+
+    expect(within(screen.getByRole('list', { name: 'Vos numéros vérifiés' })).getAllByRole('listitem')).toHaveLength(1);
+    expect(screen.queryByText('+221 78 000 09 02')).not.toBeInTheDocument();
+  });
+
+  it('TCK-3326 — un second numéro vérifié que la personne n’affiche pas n’est pas listé', () => {
+    m.courant.user = { ...PRET, ...SECOND, secondary_phone_on_listings: false };
     render(withIntl(<CoordonneesPublication manquantsServeur={null} contactEstSoi />));
 
     expect(within(screen.getByRole('list', { name: 'Vos numéros vérifiés' })).getAllByRole('listitem')).toHaveLength(1);

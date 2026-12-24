@@ -21,6 +21,7 @@ use App\Services\Auth\AccessTokenGate;
 use App\Services\Auth\SessionTokenIssuer;
 use App\Services\Membership\MembershipCapabilityResolver;
 use App\Services\Profiles\ActiveProfileResolver;
+use App\Services\Property\FormerAccountPhoneContacts;
 use App\Services\Property\PropertyContactNumbers;
 use App\Services\Public\PublicProfileFacts;
 use App\Services\Public\PublicSlugService;
@@ -77,10 +78,10 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
         // TCK-2926 (ADR-0124) — la dernière connexion (famille d'appareil, ville seule) et la date de la 2FA.
         'last_login_device', 'last_login_city', 'two_factor_enabled_at',
         'phone_verified_at',
-        // TCK-633 (lot C) — les cases WhatsApp seulement. `secondary_phone*` et `terms_*` ne sont
+        // TCK-633 (lot C) — les cases seulement (WhatsApp, et l'affichage du second numéro, TCK-3326). `secondary_phone*` et `terms_*` ne sont
         // PAS assignables en masse : leurs écrivains (`PhoneVerificationService`,
         // `PublishReadiness`) passent par `forceFill`.
-        'phone_whatsapp', 'secondary_phone_whatsapp',
+        'phone_whatsapp', 'secondary_phone_whatsapp', 'secondary_phone_on_listings',
         'notifications_email_enabled', 'notifications_push_enabled', 'notifications_sms_enabled',
         'email_frequency', 'digest_send_at', 'digest_day_of_week',
         'metadata',
@@ -116,6 +117,7 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
             'phone_whatsapp' => 'boolean',
             'secondary_phone_verified_at' => 'datetime',
             'secondary_phone_whatsapp' => 'boolean',
+            'secondary_phone_on_listings' => 'boolean',
             'terms_accepted_at' => 'datetime',
             'last_login_at' => 'datetime',
             'deletion_requested_at' => 'datetime',
@@ -545,10 +547,14 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
         return $this->numeroPrincipalPublic() !== null && (bool) $this->phone_whatsapp;
     }
 
-    /** Même règle pour le second numéro (TCK-633, lot C) : servi seulement s'il est vérifié. */
+    /**
+     * Le second numéro (TCK-633, lot C) : servi seulement s'il est vérifié ET si la personne l'a choisi, « Afficher sur mes
+     * annonces » (TCK-3326, P278.05). Le vérifier ne le publie pas.
+     */
     public function numeroSecondairePublic(): ?string
     {
         return is_string($this->secondary_phone) && $this->secondary_phone !== '' && $this->secondary_phone_verified_at !== null
+            && $this->secondary_phone_on_listings === true
             ? $this->secondary_phone
             : null;
     }
@@ -698,6 +704,14 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
         static::saving(function (self $user): void {
             if ($user->isDirty('two_factor_enabled') && ! $user->isDirty('two_factor_enabled_at')) {
                 $user->two_factor_enabled_at = $user->two_factor_enabled ? now() : null;
+            }
+        });
+
+        // TCK-3328 (P278.06) — les contacts sur place de ses annonces suivent son numéro, quel que soit l'écrivain.
+        // `getOriginal()` porte encore l'ancien ici : le modèle ne se synchronise qu'après `updated`.
+        static::updated(function (self $user): void {
+            if ($user->wasChanged(['phone', 'phone_verified_at'])) {
+                app(FormerAccountPhoneContacts::class)->follow($user, $user->getOriginal('phone'));
             }
         });
 

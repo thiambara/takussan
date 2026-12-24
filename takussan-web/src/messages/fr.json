@@ -1437,7 +1437,8 @@
           "onSite": "Sur place"
         }
       },
-      "labelPlaceholder": "Ex. : Gardien"
+      "labelPlaceholder": "Ex. : Gardien",
+      "unverifiedWarningOnSite": "Votre numéro n’est pas vérifié : il ne s’affiche que sur les annonces où il est aussi contact sur place."
     },
     "visibility": {
       "public": "Publié",
@@ -22492,12 +22493,23 @@
         "codeSent": "Code envoyé.",
         "verified": "Second numéro vérifié.",
         "remove": "Retirer",
-        "removed": "Second numéro retiré."
+        "removed": "Second numéro retiré.",
+        "publie": "Vérifié, il ne paraît sur vos annonces que si vous cochez « Afficher sur mes annonces ».",
+        "onListings": "Afficher sur mes annonces"
       },
       "phoneAide": "Un code vous est envoyé par SMS. Vérifié, ce numéro reçoit les alertes par SMS et WhatsApp. À l’étranger ? Commencez par +.",
       "bioCompte": "{n} / 500",
       "bioAide": "Visible sur votre fiche publique.",
-      "emailIdentifiant": "C’est votre identifiant de connexion : il ne se modifie pas ici."
+      "emailIdentifiant": "C’est votre identifiant de connexion : il ne se modifie pas ici.",
+      "phonePublie": "Vérifié, il est aussi montré aux visiteurs qui demandent à vous joindre sur vos annonces et, si vous êtes agent, sur votre fiche publique.",
+      "formerPhone": {
+        "title": "{n, plural, one {Une annonce porte} other {# annonces portent}} encore votre ancien numéro en contact sur place",
+        "replace": "Remplacer par {phone}",
+        "keep": "Garder l’ancien numéro",
+        "waiting": "Vérifiez votre nouveau numéro pour le mettre à la place de l’ancien.",
+        "replaced": "Numéro remplacé sur vos annonces.",
+        "failed": "Le changement n’a pas été enregistré. Réessayez."
+      }
     },
     "searchPreferences": {
       "defaultName": "Mes préférences",

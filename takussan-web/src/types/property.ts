@@ -87,6 +87,8 @@ export interface ResumeDuPortefeuille {
   other_currencies?: readonly { readonly currency: string; readonly rent_late_amount: number }[];
   notice: number;
   online: number;
+  /** TCK-3328 — les annonces en ligne où le numéro NON vérifié du lecteur est servi quand même, en contact sur place. */
+  unverified_phone_on_site?: number;
   /**
    * TCK-2638 (lot B) — le mode Annonces : `online + pending_validation + drafts + offline = total`
    * (`filter[listing]`), puis les onglets du bureau « Vendus, loués » (`status=sold,rented`) et
