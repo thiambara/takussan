@@ -3,6 +3,7 @@
 - **Statut** : Accepté ; **complété le 2026-11-29** par le porteur (vague de validation Q12 à Q18 : cache de la liste
   et journal déclaré par le navigateur, maquettes retenues, annonces du Radar publiées avec accord, version des documents)
 - **Amendé le 2026-12-23** : l'indice : trois annonceurs par case, rattrapage de trois jours, quartier fusionné (cf. l'amendement en fin de document)
+- **Amendé aussi le 2026-12-24** : un guide non relu reste en ligne, sans se dire relu (§ 5) (cf. le dernier amendement)
 - **Date** : 2026-11-28
 - **Décision** : interrogatoire du porteur du 2026-11-28 (`/grilling`), deux vagues, toutes les recommandations validées,
   une correction (Q2 : la chambre est un type à part)
@@ -249,3 +250,12 @@ P266.08. Amende le § 3.
 3. **Une case publiée reste dans le CSV et l'historique après la fusion de son quartier**, sous l'ancien nom, en série à
    part, jamais additionnée à celle de la cible. Les pages, elles, ne montrent pas un quartier fusionné.
 4. **Correction** : un bien passé en privé garde `published_at` et reste compté ; seuls dépublier et archiver l'effacent.
+
+## Amendement du 2026-12-24 — un guide non relu ne se dit pas relu (§ 5)
+
+*Décisions du porteur du 2026-12-24 (« ok »), piste P280.03.*
+
+Le § 5 écrivait qu'un texte non relu n'est pas publié. Les douze guides restent en ligne, mais **aucune page n'affirme une relecture
+qui n'a pas eu lieu** : la signature et `lastReviewed` dépendent d'une date de relecture, `reviewedOn`, vide aujourd'hui. Un texte
+modifié après cette date la perd. La relecture du porteur est une
+[action de déploiement](../deploiement/actions/2026-12-24-relecture-des-guides.md).
