@@ -122,7 +122,7 @@ final class DeferredSmsGuard
             && hash_equals(hash('sha256', (string) $invitation->token), $tokenHash)
             && $invitation->status === InvitationStatus::Sent
             && ! $invitation->estSuspendue()
-            && ! $invitation->ficheDisparue()
+            && ! $invitation->cibleDisparue()
             && ($invitation->expires_at === null || $invitation->expires_at->isFuture());
     }
 }

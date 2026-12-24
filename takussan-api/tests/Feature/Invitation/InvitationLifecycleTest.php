@@ -3,14 +3,15 @@
 namespace Tests\Feature\Invitation;
 
 use App\Mail\InvitationMailable;
+use App\Models\Agency;
 use App\Models\Enums\InvitationStatus;
 use App\Models\Invitation;
-use App\Models\User;
 use App\Notifications\InvitationExpiredNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Spatie\Activitylog\Models\Activity;
+use Tests\Concerns\CreatesAgencyMembers;
 use Tests\TestCase;
 
 /**
@@ -18,6 +19,7 @@ use Tests\TestCase;
  */
 class InvitationLifecycleTest extends TestCase
 {
+    use CreatesAgencyMembers;
     use RefreshDatabase;
 
     public function test_expire_command_flips_stale_sent_invitations(): void
@@ -39,8 +41,9 @@ class InvitationLifecycleTest extends TestCase
     public function test_expire_notifies_inviter(): void
     {
         Notification::fake();
-        $inviter = User::factory()->create();
-        Invitation::factory()->expired()->create(['invited_by' => $inviter->id]);
+        $agence = Agency::factory()->create();
+        $inviter = $this->agencyAdmin($agence);
+        Invitation::factory()->expired()->create(['invited_by' => $inviter->id, 'agency_id' => $agence->id]);
 
         $this->artisan('invitations:expire')->assertSuccessful();
 

@@ -21,7 +21,6 @@ use App\Services\Documents\AgencyDocumentVault;
 use App\Services\Documents\DocumentVisibility;
 use App\Services\Privacy\PersonalDataAccessLogger;
 use App\Support\Http\ParametreUnique;
-use App\Support\ImpersonationContext;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Http\JsonResponse;
@@ -98,12 +97,6 @@ class DocumentController extends Controller
             $base = $target !== null
                 ? DocumentPolicy::listableOn(Document::query(), $user, $target)
                 : DocumentPolicy::restreindreAuTeleverseur(Document::query(), $user);
-        }
-
-        // TCK-697 (P23.01) — la règle de `DocumentPolicy::view()` : sous impersonation, les pièces
-        // rattachées à un profil ne se listent pas.
-        if (app(ImpersonationContext::class)->active()) {
-            $base->excludingProfilePieces();
         }
 
         // P16.03 (TCK-785) — la pertinence de `filter[search]` à défaut d'un `sort=`, comme TCK-281 :

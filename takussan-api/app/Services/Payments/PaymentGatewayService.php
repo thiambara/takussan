@@ -579,8 +579,9 @@ class PaymentGatewayService
         // TCK-602 (ADR-0051 §4) — la signature a passé : le journal le sait, et se rattache à
         // l'intégration QUI l'a validée (ADR-0046), plus à l'intégration globale du fournisseur.
         $journal = app(WebhookJournal::class);
-        $journal->authenticated($integration);
+        // TCK-3320 — l'annotation d'abord : refusée pour maintenance, la ligne dit quand même quel paiement elle porte.
         $journal->annotate(['external_id' => $event->transactionId, 'event_type' => $event->type]);
+        $journal->authenticated($integration);
 
         // TCK-890 (P39.05) — un événement ignoré n'est rapproché d'aucun payable : il n'est pas
         // un « non apparié ».

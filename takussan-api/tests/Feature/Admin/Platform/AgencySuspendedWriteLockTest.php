@@ -14,9 +14,8 @@ use Tests\TestCase;
 /**
  * TCK-600 (ADR-0048 §3-4) — AC4 : une agence suspendue se lit et s'exporte, elle ne s'écrit plus.
  *
- * Deux chemins, chacun éprouvé : `EnsureAgencyWritable` sur le profil ACTIF de la requête (423),
- * et le résolveur de capacités pour un membre qui viserait l'agence suspendue depuis un autre
- * profil (403).
+ * Deux chemins, chacun éprouvé : `EnsureAgencyWritable` sur l'agence de l'objet écrit, ou du profil
+ * actif (423), et le résolveur de capacités.
  */
 class AgencySuspendedWriteLockTest extends TestCase
 {
@@ -69,7 +68,8 @@ class AgencySuspendedWriteLockTest extends TestCase
 
     /**
      * Second chemin : un agent de deux agences, profil actif dans l'agence saine, qui modifie un
-     * bien de l'agence suspendue. Le middleware ne voit que le profil actif ; le résolveur refuse.
+     * bien de l'agence suspendue. TCK-3314 (P276.02) — le verrou juge l'agence de l'objet : 423, là où le
+     * résolveur de capacités seul rendait 403.
      */
     public function test_un_membre_de_deux_agences_n_ecrit_pas_dans_la_suspendue_depuis_l_autre(): void
     {
@@ -87,7 +87,8 @@ class AgencySuspendedWriteLockTest extends TestCase
 
         $this->withHeader('X-Profile-Id', "agent:{$profilSain->id}")
             ->patchJson("/api/properties/{$bien->id}", ['title' => 'Après suspension'])
-            ->assertForbidden();
+            ->assertStatus(423)
+            ->assertJsonPath('code', 'agency.suspended');
         $this->assertSame('Avant suspension', $bien->fresh()->title);
     }
 

@@ -2,6 +2,8 @@
 
 namespace App\Services\Admin;
 
+use App\Exceptions\ApiError;
+use App\Http\Middleware\MaintenanceMode;
 use App\Http\Resources\Bases\BaseResource;
 use App\Models\MaintenanceWindow;
 use App\Models\User;
@@ -138,9 +140,21 @@ class MaintenanceService
      * P98.09 (TCK-1174) — la connexion et `GET /auth/me` échappent à la fenêtre : l'opérateur qui
      * doit la lever se connecte, et la console, qui lit `/auth/me` avant de se rendre, se charge
      * (TCK-218 : un super-admin garde l'accès en `down`). Le reste d'`api/auth/*` reste bloqué.
+     *
+     * P276.01 (TCK-3312) — le step-up aussi : lever la fenêtre exige un second facteur de moins de 10 minutes. Ce que
+     * la console appelle hors d'`api/admin` est relevé par `console-pendant-une-maintenance.test.ts` (front), qui lit
+     * cette liste.
      */
-    private const AUTH_EXEMPT = ['POST api/auth/login', 'GET api/auth/me'];
+    private const AUTH_EXEMPT = ['POST api/auth/login', 'GET api/auth/me', 'POST api/auth/two-factor/step-up'];
 
+    /** Les appels des fournisseurs : un paiement confirmé, un message remis. Aucun n'est une écriture d'utilisateur. */
+    private const WEBHOOKS = 'api/webhooks/';
+
+    /**
+     * P276.05 (TCK-3320) — en lecture seule, un webhook se traite comme d'ordinaire : le locataire a payé, refuser la
+     * nouvelle ne ferait que la perdre. En arrêt complet il est refusé, mais après son écriture au journal
+     * ({@see MaintenanceMode}).
+     */
     public function shouldBlock(string $method, string $path): bool
     {
         if ($path === 'api/maintenance/status' || str_starts_with($path, 'api/admin')) {
@@ -160,7 +174,15 @@ class MaintenanceService
             return true;
         }
 
-        return $window->mode === 'read_only' && in_array($method, ['POST', 'PUT', 'PATCH', 'DELETE'], true);
+        return $window->mode === 'read_only'
+            && in_array($method, ['POST', 'PUT', 'PATCH', 'DELETE'], true)
+            && ! str_starts_with($path, self::WEBHOOKS);
+    }
+
+    /** Le refus d'une fenêtre, le même pour un utilisateur et pour un fournisseur. */
+    public function refusal(): ApiError
+    {
+        return (new ApiError(503, 'maintenance.in_progress'))->with(['maintenance' => $this->status()]);
     }
 
     /**

@@ -5,6 +5,7 @@ namespace App\Jobs\Audit;
 use App\Http\Controllers\Api\ActivityLogExportController;
 use App\Models\User;
 use App\Notifications\ActivityLogExportReadyNotification;
+use App\Policies\ActivityLogPolicy;
 use App\Services\Audit\ActivityLogExporter;
 use App\Support\Export\CsvCell;
 use App\Support\LienFront;
@@ -44,6 +45,11 @@ class ExportActivityLogJob implements ShouldQueue
 
     public function handle(ActivityLogExporter $exporter): void
     {
+        // TCK-3323 (P275.02) — un administrateur suspendu ou retiré depuis sa demande : ni fichier, ni courriel.
+        if ($this->agencyId === null || ! app(ActivityLogPolicy::class)->exportOf($this->user, $this->agencyId)) {
+            return;
+        }
+
         $format = $this->filters['format'] ?? 'csv';
         $payload = $exporter->buildPayload($this->user, $this->filters, $this->agencyId);
         $rowCount = count($payload['rows']);
@@ -64,7 +70,7 @@ class ExportActivityLogJob implements ShouldQueue
             throw new RuntimeException("L'export du journal d'activité n'a pas pu écrire {$path}.");
         }
 
-        // La signature couvre le demandeur, le fichier et le nom : le téléchargement ne sert que le
+        // La signature couvre le demandeur, l'agence, le fichier et le nom : le téléchargement ne sert que le
         // dossier du demandeur signé (`ActivityLogExportController::download`).
         // TCK-613 — le lien du courriel vise le FRONT, dont le BFF relaie le chemin signé (relatif)
         // avec la session : la route de l'API est sous `auth:sanctum`, qu'un clic depuis une
@@ -75,6 +81,7 @@ class ExportActivityLogJob implements ShouldQueue
             $file,
             $filename,
             now()->addHours(ActivityLogExportController::LINK_TTL_HOURS),
+            $this->agencyId,
         );
 
         $this->user->notify(new ActivityLogExportReadyNotification(

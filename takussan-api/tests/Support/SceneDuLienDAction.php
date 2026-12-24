@@ -70,4 +70,17 @@ trait SceneDuLienDAction
     {
         return substr($url, strrpos($url, '/') + 1);
     }
+
+    /** TCK-3311 — le lien d'un compte sans droit : 410 `revoked` et rien d'autre, sans être consommé, révoqué ni marqué ouvert. */
+    protected function assertLienSansProjection(string $jeton, ActionLink $lien): void
+    {
+        $this->getJson("/api/a/{$jeton}")->assertStatus(410)->assertExactJson([
+            'code' => 'action_link.revoked',
+            'message' => __('errors.action_link.revoked'),
+        ]);
+        $relu = $lien->fresh();
+        $this->assertNull($relu->used_at);
+        $this->assertNull($relu->revoked_at);
+        $this->assertNull($relu->opened_at);
+    }
 }

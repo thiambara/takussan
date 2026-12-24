@@ -164,7 +164,8 @@ class BookingPolicy extends BasePolicy
      */
     public function viewSensitive(User $user, Booking $booking): bool
     {
-        return $booking->agency_id !== null && $user->isAgencyAdminAt((int) $booking->agency_id);
+        // TCK-3327 (P273.05) — depuis l'espace de cette agence.
+        return self::dansLEspaceDe($user, $booking->agency_id) && $user->isAgencyAdminAt((int) $booking->agency_id);
     }
 
     /**

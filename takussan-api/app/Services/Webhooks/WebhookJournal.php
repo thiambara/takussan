@@ -7,6 +7,7 @@ use App\Exceptions\ApiError;
 use App\Exceptions\HttpErrorCode;
 use App\Models\Integration;
 use App\Models\IntegrationWebhookLog;
+use App\Services\Admin\MaintenanceService;
 use App\Support\AppKeyHmac;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -53,7 +54,12 @@ class WebhookJournal
     /** Paramètres de requête d'une URL signée par Laravel : ils n'ont rien à faire au journal. */
     private const SIGNED_URL_PARAMS = ['signature', 'expires'];
 
+    /** Attribut de requête posé par le middleware de maintenance : à refuser, une fois authentifiée et écrite. */
+    public const REFUSED_FOR_MAINTENANCE = 'webhook.refused_for_maintenance';
+
     private ?IntegrationWebhookLog $log = null;
+
+    private bool $refusedForMaintenance = false;
 
     private bool $unmatchedResponse = false;
 
@@ -64,7 +70,10 @@ class WebhookJournal
      */
     private ?array $pending = null;
 
-    public function __construct(private readonly WebhookPayloadRedactor $redactor) {}
+    public function __construct(
+        private readonly WebhookPayloadRedactor $redactor,
+        private readonly MaintenanceService $maintenance,
+    ) {}
 
     public function open(Request $request, string $channel, string $provider): IntegrationWebhookLog
     {
@@ -91,6 +100,7 @@ class WebhookJournal
             'payload' => ['body_bytes' => strlen($raw)] + ($truncated ? ['body_truncated' => true] : $this->redactor->redact($channel, $provider, $this->decode($request, $raw))),
         ];
         $this->unmatchedResponse = false;
+        $this->refusedForMaintenance = $request->attributes->get(self::REFUSED_FOR_MAINTENANCE) === true;
 
         return $this->log;
     }
@@ -101,6 +111,7 @@ class WebhookJournal
         $this->log = $log;
         $this->pending = null;
         $this->unmatchedResponse = false;
+        $this->refusedForMaintenance = false;
     }
 
     /** HMAC-SHA256 du corps sous la clé de l'application : il identifie, il ne se renverse pas. */
@@ -117,6 +128,9 @@ class WebhookJournal
     /**
      * Jeton, IP et signature ont passé. L'intégration qui a validé (ADR-0046) donne le rattachement
      * — plus jamais l'intégration globale du fournisseur.
+     *
+     * TCK-3320 (P276.05) — sous une maintenance en arrêt complet, l'appel s'arrête ICI : authentifié et gardé
+     * entier, rien n'est encore traité. La ligne se ferme `failed`, 503, `maintenance.in_progress`, donc rejouable.
      */
     public function authenticated(?Integration $integration = null): void
     {
@@ -134,6 +148,10 @@ class WebhookJournal
             $this->pending = null;
         }
         $this->log->save();
+
+        if ($this->refusedForMaintenance) {
+            throw $this->maintenance->refusal();
+        }
     }
 
     /**
