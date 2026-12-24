@@ -8132,7 +8132,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Tablette et téléphone couché : la messagerie laisse 56 px vides en bas, la place d'une barre du haut qui n'existe plus
 - Réf : P288.05
-- Statut : retenu · autonome
+- Statut : fait · TCK-3422
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/messages/MessagesPage.tsx:294-313`, `takussan-web/src/components/layout/AppShell.tsx:247`
 - Constat :
@@ -8142,6 +8142,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis banc.
 - Piste : `md:h-dvh` pour le fil, la hauteur restante pour la liste, et un plancher qui ne dépasse pas l'écran ; corriger le commentaire. Garde : aucune hauteur de la page ne retire `h-14` dès `md`.
 - Mesure (2026-12-24, d3a80f5ba, mesureur) : relu les lignes citées, exactes ; banc temporaire (retiré : vraies pages par `next dev`, API factice, Chrome sans fenêtre, charge 4 à 8 sur 8 cœurs), écran sans survol. Cadre, liste comme fil : fin à 1124 pour 1180 (820 de large) et à 712 pour 768 (1023 de large) ; saisie à 1112 pour 1180. Témoin à 1024 × 768 : 768. À 844 × 390 : fil jusqu'à 384, liste de 32 à 416, et le `<main>` défile (416 pour 390), ce que le constat laissait à vérifier. Essai, `100dvh` pour le fil, `100dvh − 2rem` pour la liste, plancher retiré : le cadre finit au bord aux trois tailles et plus rien ne défile autour → le constat tient en entier. Classement : A1, ADR-0090 § 2 a retiré la barre du haut dès `md`, et le commentaire de la page dit que ses `calc` sont le miroir de la coque et changent avec elle ; correctif : ces hauteurs dès `md`, le plancher `min-h-96` levé dès `md`, le commentaire corrigé.
+- Mesure (2026-12-24, 5ba42b884, implementeur) : banc statique (classes lues dans le code, CSS compilé du dépôt, Chrome sans fenêtre, coque réduite au `<main>` et à son enveloppe) : cadre jusqu'à 1124 pour 1180, 712 pour 768, et liste jusqu'à 416 pour 390 avec 26 px de défilement ; 2 tests rouges → dès `md`, `100dvh` pour le fil, `100dvh` moins la marge haute pour la liste, plancher `min-h-96` levé : le cadre finit au bord aux trois tailles, rien ne défile autour, 1024 × 768 inchangé ; ablation : les anciennes hauteurs, 2 rouges.
 
 ### Tablette : la navigation de `/app` se réduit à des icônes sans nom, dont trois identiques pour trois pages
 - Réf : P288.06
