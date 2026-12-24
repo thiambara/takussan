@@ -1,9 +1,10 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Loader2, ShieldCheck } from 'lucide-react';
 
+import { ValeurChangeeAilleurs } from '@/components/forms/ValeurChangeeAilleurs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -14,6 +15,7 @@ import { CapabilityMatrix } from './CapabilityMatrix';
 import { useSyncRoleCapabilities, useUpdateAgencyRole } from '@/lib/queries/agency-roles';
 import { useCapabilityCatalogue } from '@/lib/queries/capabilities';
 import type { AgencyRole, CapabilityValue } from '@/types/agency-role';
+import { useSaisieRelue } from '@/hooks/useSaisieRelue';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useNomDuRole } from './nomDuRole';
 
@@ -31,6 +33,17 @@ function sameSet(a: readonly string[], b: readonly string[]): boolean {
   if (a.length !== b.length) return false;
   const set = new Set(a);
   return b.every((v) => set.has(v));
+}
+
+interface SaisieDuRole {
+  readonly name: string;
+  readonly description: string;
+  readonly capabilities: readonly CapabilityValue[];
+}
+
+function memeChampDuRole(champ: keyof SaisieDuRole, a: SaisieDuRole[keyof SaisieDuRole], b: SaisieDuRole[keyof SaisieDuRole]): boolean {
+  if (typeof a === 'string' || typeof b === 'string') return String(a).trim() === String(b).trim();
+  return sameSet(a, b);
 }
 
 /**
@@ -65,55 +78,43 @@ export function AgencyRoleEditor({ agencyId, role, canEdit, editionFermee = fals
   const sonPropreRole = !role.is_system && canEdit && role.own_role_locked === true;
   const readOnly = role.is_system || !canEdit || sonPropreRole;
 
-  const [name, setName] = useState(role.name);
-  const [description, setDescription] = useState(role.description ?? '');
-  const [capabilities, setCapabilities] = useState<CapabilityValue[]>([
-    ...(role.capabilities ?? []),
-  ]);
+  // TCK-3569 (P303.02), TCK-3579 (P303.09) — le MÊME rôle relu : seuls les champs touchés gardent la saisie. Sans cela,
+  // une capacité retirée par un autre admin resterait cochée, et repartirait avec un simple changement de nom.
+  const saisie = useSaisieRelue<SaisieDuRole>(
+    { name: role.name, description: role.description ?? '', capabilities: role.capabilities ?? [] },
+    memeChampDuRole,
+  );
+  const { name, description, capabilities } = saisie.valeurs;
   const [saved, setSaved] = useState(false);
 
   /**
    * Le rôle sélectionné peut changer sans que ce composant soit démonté (la
-   * liste est à côté, pas au-dessus). Sans resynchronisation, l'éditeur
-   * afficherait les brouillons du rôle PRÉCÉDENT sur le rôle courant — et un
-   * « Enregistrer » les y écrirait.
-   *
-   * Ajusté PENDANT LE RENDU, pas dans un effet. C'est le patron que React
-   * documente pour « un état dérivé d'une prop qui change » : le rendu est
-   * rejoué immédiatement avec les bonnes valeurs, sans que le DOM ait
-   * jamais porté les anciennes. Un `useEffect` peindrait d'abord l'écran
-   * faux — et `react-hooks/set-state-in-effect` le refuse pour cette raison.
+   * liste est à côté, pas au-dessus). Sans remise à zéro, l'éditeur afficherait
+   * les brouillons du rôle PRÉCÉDENT sur le rôle courant — et un « Enregistrer »
+   * les y écrirait. Ajusté PENDANT LE RENDU : un effet peindrait d'abord l'écran faux.
    */
-  const [reference, setReference] = useState(role);
-  if (reference !== role) {
-    setReference(role);
-    // TCK-3569 (P303.02) — le MÊME rôle relu : seuls les champs touchés gardent la saisie. Sans cela, une capacité
-    // retirée par un autre admin resterait cochée, et repartirait avec un simple changement de nom.
-    const autre = reference.id !== role.id;
-    if (autre || name.trim() === reference.name) setName(role.name);
-    if (autre || description.trim() === (reference.description ?? '')) setDescription(role.description ?? '');
-    if (autre || sameSet(capabilities, reference.capabilities ?? [])) setCapabilities([...(role.capabilities ?? [])]);
-    if (autre) setSaved(false);
+  const [roleAffiche, setRoleAffiche] = useState(role.id);
+  if (roleAffiche !== role.id) {
+    setRoleAffiche(role.id);
+    saisie.annuler();
+    setSaved(false);
   }
 
   const catalogueQuery = useCapabilityCatalogue();
   const updateRole = useUpdateAgencyRole(agencyId, role.id);
   const syncCapabilities = useSyncRoleCapabilities(agencyId, role.id);
 
-  const identityDirty =
-    name.trim() !== role.name || description.trim() !== (role.description ?? '');
-  const capabilitiesDirty = !sameSet(capabilities, role.capabilities ?? []);
+  const identityDirty = saisie.modifies.has('name') || saisie.modifies.has('description');
+  const capabilitiesDirty = saisie.modifies.has('capabilities');
   const dirty = identityDirty || capabilitiesDirty;
   const isPending = updateRole.isPending || syncCapabilities.isPending;
 
-  const reset = useCallback(() => {
-    setName(role.name);
-    setDescription(role.description ?? '');
-    setCapabilities([...(role.capabilities ?? [])]);
+  function reset() {
+    saisie.annuler();
     setSaved(false);
-  }, [role]);
+  }
 
-  const save = useCallback(async () => {
+  async function save() {
     setSaved(false);
     if (identityDirty) {
       await updateRole.mutateAsync({
@@ -122,23 +123,19 @@ export function AgencyRoleEditor({ agencyId, role, canEdit, editionFermee = fals
       });
     }
     if (capabilitiesDirty) {
-      await syncCapabilities.mutateAsync({ capabilities });
+      await syncCapabilities.mutateAsync({ capabilities: [...capabilities] });
     }
     setSaved(true);
-  }, [
-    identityDirty,
-    capabilitiesDirty,
-    updateRole,
-    syncCapabilities,
-    name,
-    description,
-    capabilities,
-  ]);
+  }
 
-  const error = useMemo(
-    () => updateRole.error ?? syncCapabilities.error ?? null,
-    [updateRole.error, syncCapabilities.error],
-  );
+  const error = updateRole.error ?? syncCapabilities.error ?? null;
+
+  /** La ligne d'un champ touché dont la valeur enregistrée a changé entre-temps. */
+  const changee = (champ: keyof SaisieDuRole, champId: string, valeur: string) =>
+    saisie.changees.has(champ) && !readOnly ? (
+      <ValeurChangeeAilleurs valeur={valeur} champId={champId} onReprendre={() => saisie.reprendre(champ)} />
+    ) : null;
+  const nomDeLaCapacite = (c: CapabilityValue) => (t.has(`capabilities.${c}`) ? t(`capabilities.${c}`) : t('matrix.unknown_capability'));
 
   return (
     <section className="space-y-6" data-testid="agency-role-editor">
@@ -166,8 +163,9 @@ export function AgencyRoleEditor({ agencyId, role, canEdit, editionFermee = fals
             value={role.is_system ? nomDuRole(role) : name}
             disabled={readOnly || isPending}
             placeholder={t('editor.name_placeholder')}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => saisie.saisir('name', e.target.value)}
           />
+          {changee('name', 'agency-role-name', role.name)}
         </div>
         <div className="space-y-2">
           <Label htmlFor="agency-role-description">{t('editor.description_label')}</Label>
@@ -179,14 +177,15 @@ export function AgencyRoleEditor({ agencyId, role, canEdit, editionFermee = fals
             disabled={readOnly || isPending}
             // TCK-2676 — un champ qu'on ne peut pas remplir n'invite pas à écrire (rôle système).
             placeholder={readOnly ? undefined : t('editor.description_placeholder')}
-            onChange={(e) => setDescription(e.target.value)}
+            onChange={(e) => saisie.saisir('description', e.target.value)}
           />
+          {changee('description', 'agency-role-description', role.description ?? '')}
         </div>
       </div>
 
       <div className="space-y-3">
         <div>
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+          <h2 id="agency-role-capabilities" tabIndex={-1} className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
             {t('editor.capabilities_heading')}
           </h2>
           <p className="mt-1 text-xs text-muted-foreground">{t('editor.capabilities_hint')}</p>
@@ -204,11 +203,12 @@ export function AgencyRoleEditor({ agencyId, role, canEdit, editionFermee = fals
           <CapabilityMatrix
             catalogue={catalogueQuery.data.data}
             value={capabilities}
-            onChange={setCapabilities}
+            onChange={(liste) => saisie.saisir('capabilities', liste)}
             readOnly={readOnly}
             baseProfileType={role.base_profile_type}
           />
         )}
+        {changee('capabilities', 'agency-role-capabilities', (role.capabilities ?? []).map(nomDeLaCapacite).join(', '))}
       </div>
 
       {error ? (

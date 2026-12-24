@@ -256,6 +256,19 @@ describe('seuil des reversements (TCK-594, VERIF-594 M-2)', () => {
     expect(seuil()).toBeInTheDocument();
   });
 
+  it('TCK-3579 — seuil touché, changé ailleurs : la ligne dit le montant, « vide » s’il a été retiré', async () => {
+    const user = userEvent.setup();
+    CAN.current = { can: true, isLoading: false };
+    const { relire } = ouvrir({ ...AGENCE, payout_approval_threshold: 100000 });
+    await user.clear(seuil()!);
+    await user.type(seuil()!, '300000');
+    relire({ ...AGENCE, payout_approval_threshold: 500000 });
+    expect(seuil()).toHaveValue('300000');
+    expect(screen.getByText(/a changé entre-temps/)).toHaveTextContent(/500\s000/);
+    relire({ ...AGENCE, payout_approval_threshold: null });
+    expect(screen.getByText('La valeur enregistrée a changé entre-temps : vide')).toBeInTheDocument();
+  });
+
   it('n’envoie pas le seuil inchangé', async () => {
     CAN.current = { can: true, isLoading: false };
     const user = userEvent.setup();

@@ -252,7 +252,7 @@ function Seuil() {
 
   return (
     <div className="rounded-xl border border-border bg-card p-4">
-      <ChampDeLaFiche name="payout_approval_threshold" libelle={tMoney('threshold')} profil="montant" placeholder={tExemple('seuil')} aide={tMoney('thresholdHint')} />
+      <ChampDeLaFiche name="payout_approval_threshold" libelle={tMoney('threshold')} profil="montant" placeholder={tExemple('seuil')} aide={tMoney('thresholdHint')} lisible={(seuil) => (seuil === '' ? '' : formatMontant(Number(seuil), devise))} />
       {/* TCK-3451 (P293.02) — le seuil n'a plus deux personnes pour le tenir : l'écran le dit et cite la sortie. */}
       {agence.payout_approver_missing ? (
         <p className="mt-3 rounded-xl border border-border bg-muted/40 p-3 text-pretty text-sm">{tMoney('thresholdApproverMissing')}</p>

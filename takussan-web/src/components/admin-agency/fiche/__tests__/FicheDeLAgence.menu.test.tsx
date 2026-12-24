@@ -144,4 +144,18 @@ describe('Fiche de l’agence — menu de l’équipe (TCK-2483)', () => {
     await user.type(champ('name'), ' Plateau');
     expect(await enregistrer(user)).toEqual({ name: 'Awa Ndiaye Plateau' });
   });
+
+  it('TCK-3579 — menu touché, changé ailleurs : la ligne dit les modules affichés, et le geste les reprend', async () => {
+    const user = userEvent.setup();
+    const { relire } = ouvrir(avec([]));
+    await user.click(caseDe('calendar')!);
+    relire(avec(['commissions', 'credits', 'analytics', 'inventories']));
+
+    expect(caseDe('calendar')).not.toBeChecked();
+    expect(screen.getByRole('status')).toHaveTextContent(`a changé entre-temps : ${LIBELLE.provider_book}, ${LIBELLE.calendar}`);
+    await user.click(screen.getByRole('button', { name: 'Reprendre cette valeur' }));
+    expect(caseDe('calendar')).toBeChecked();
+    expect(caseDe('commissions')).not.toBeChecked();
+    expect(barreDuBureau()).toBeNull();
+  });
 });

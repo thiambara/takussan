@@ -11,6 +11,7 @@ import { reglagesDeLaFiche } from '@/lib/schemas/agency';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
 
+import { ConflitDuChamp } from './champs';
 import { useFiche } from './contexte';
 import { CadreDApercu, TitreDeSection } from './pieces';
 
@@ -45,7 +46,7 @@ export function SectionMenu() {
           render={({ field }) => (
             <div className="min-w-0 flex-1">
               <div className="mb-2.5 flex items-baseline justify-between gap-3">
-                <h3 id="titre-modules-affiches" className="text-corps font-semibold">
+                <h3 id="titre-modules-affiches" tabIndex={-1} className="text-corps font-semibold">
                   {tFiche('modulesAffiches')}
                 </h3>
                 <p className="text-ui tabular-nums text-muted-foreground">
@@ -90,6 +91,12 @@ export function SectionMenu() {
                   );
                 })}
               </ul>
+              {/* La valeur se dit comme l'écran la montre : les modules AFFICHÉS, pas les masqués. */}
+              <ConflitDuChamp
+                name="hidden_modules"
+                champId="titre-modules-affiches"
+                lisible={(masques) => CODES_DE_MODULE.filter((c) => !masques.includes(c)).map((c) => t(`items.${c}.label`)).join(', ')}
+              />
             </div>
           )}
         />

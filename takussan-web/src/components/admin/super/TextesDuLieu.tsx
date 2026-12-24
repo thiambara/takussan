@@ -94,14 +94,20 @@ export function TextesDuLieu({ type, id, nom, titre, etats }: TextesDuLieuProps)
 function TexteDUneLangue({ type, id, locale }: { readonly type: TypeDeLieu; readonly id: number; readonly locale: LangueDeTexte }) {
   const t = useTranslations('superAdmin.textesDeLieu');
   const lu = useQuery({ queryKey: textesDeLieuKeys.texte(type, id, locale), queryFn: () => lireTexte(type, id, locale) });
-  // L'issue du dernier geste vit ICI : l'éditeur, lui, se remonte sur chaque réponse.
+  // L'issue du dernier geste vit ICI : l'éditeur, lui, se remonte quand le texte rendu a changé.
   const [issue, setIssue] = useState<Issue | null>(null);
 
   if (lu.isLoading) return <p role="status" className="text-sm text-muted-foreground">{t('loading')}</p>;
   if (erreurRemplaceLEcran(lu) || !lu.data) return <p role="alert" className="text-sm text-destructive">{t('error')}</p>;
 
-  // L'éditeur repart de ce que l'API rend à chaque écriture : la clé le remonte.
-  return <Editeur key={lu.data.text?.updated_at ?? 'vide'} type={type} id={id} locale={locale} lu={lu.data} issue={issue} setIssue={setIssue} />;
+  // TCK-3577 (P303.05) — la clé se tire du TEXTE, pas de sa date : « Dépublier » n'écrit que l'état de publication, et
+  // n'a rien à remplacer dans une saisie en cours.
+  return <Editeur key={JSON.stringify(texteEnregistre(lu.data))} type={type} id={id} locale={locale} lu={lu.data} issue={issue} setIssue={setIssue} />;
+}
+
+/** Les trois champs de l'éditeur, tels que l'API les rend. */
+function texteEnregistre({ text }: TexteDuLieuLu): SaisieDeTexte {
+  return { intro: text?.intro ?? '', body: text?.body ?? '', author_name: text?.author_name ?? '' };
 }
 
 type GesteDeTexte = 'save' | 'draft' | 'publish' | 'unpublish';
@@ -138,7 +144,7 @@ function Editeur({
   const idSignature = useId();
 
   const texte = lu.text;
-  const depart: SaisieDeTexte = { intro: texte?.intro ?? '', body: texte?.body ?? '', author_name: texte?.author_name ?? '' };
+  const depart = texteEnregistre(lu);
   const [saisie, setSaisie] = useState<SaisieDeTexte>(depart);
   const [apercu, setApercu] = useState(false);
   const [confirmation, setConfirmation] = useState<'publish' | 'draft' | null>(null);
@@ -164,6 +170,9 @@ function Editeur({
     onSuccess: (donnees, g) => {
       setConfirmation(null);
       setIssue({ ok: true, texte: t(`done.${g}`) });
+      // Un texte rendu identique à celui d'avant (espaces rognés, même brouillon) ne remonte pas l'éditeur : la
+      // saisie repart ici de la réponse.
+      if (g === 'save' || g === 'draft') setSaisie(texteEnregistre(donnees));
       queryClient.setQueryData(textesDeLieuKeys.texte(type, id, locale), donnees);
     },
     onError: (erreur) => setIssue({ ok: false, texte: messageErreurApi(erreur, t('errors.generic')) }),
