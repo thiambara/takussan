@@ -12,6 +12,7 @@ use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\User;
 use App\Services\Calendar\CalendarFeedService;
+use App\Services\Membership\OctroiDeRole;
 use App\Services\Membership\ProfileMaterializer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
@@ -36,7 +37,7 @@ use Illuminate\Support\Facades\DB;
  */
 class UserRoleController extends Controller
 {
-    public function update(UpdateUserRoleRequest $request, User $user): JsonResponse
+    public function update(UpdateUserRoleRequest $request, User $user, OctroiDeRole $octroi): JsonResponse
     {
         // TCK-305 — l'autorisation court dans UpdateUserRoleRequest::authorize(), donc AVANT la
         // validation : un appel non autorisé ET mal formé doit rendre 403, pas 422.
@@ -58,6 +59,8 @@ class UserRoleController extends Controller
         }
 
         $this->assertRoleChangeable($actor, $user, $data['role'], (int) $targetAgencyId);
+        // TCK-3507 (P291.05) — affecter un rôle n'accorde que ce que l'auteur tient.
+        $octroi->exigerPourLeRoleSysteme($actor, Agency::query()->findOrFail($targetAgencyId), $user, $data['role']);
 
         DB::transaction(function () use ($user, $data, $targetAgencyId) {
             if ($this->demotesAdmin($user, $data['role'], (int) $targetAgencyId)) {

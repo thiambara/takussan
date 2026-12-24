@@ -695,6 +695,13 @@ return [
                 'body_unnamed' => 'Les droits d\'un rôle ont été modifiés par :actor.',
                 'sms_unnamed' => 'Takussan : droits d\'un rôle modifiés par :actor.',
             ],
+            'role_assigned' => [
+                'title' => 'Rôle attribué',
+                'body' => 'Le rôle :role a été attribué à :member par :actor.',
+                'sms' => 'Takussan : rôle :role attribué à :member par :actor.',
+                'body_unnamed' => 'Le rôle :role a été attribué à un membre par :actor.',
+                'sms_unnamed' => 'Takussan : rôle :role attribué à un membre par :actor.',
+            ],
             'admin_added' => [
                 'title' => 'Nouvel administrateur',
                 'body' => 'Un accès administrateur a été donné à :member par :actor.',

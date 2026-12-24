@@ -64,15 +64,32 @@ class MemberRoleChangeCapabilityTest extends ApiTestCase
         $this->assertFalse($this->landlord->fresh()->isAgentAt((int) $this->agency->id));
     }
 
-    public function test_un_agent_qui_porte_team_assign_role_change_le_role(): void
+    /**
+     * TCK-3507 (P291.05 ; ADR-0031, amendement du 2026-12-24, point 4) — il affecte le rôle d'agent, dont il tient chaque
+     * capacité, et non celui d'administrateur, qui lui en ferait accorder qu'il n'a pas. Avant, il nommait un admin.
+     */
+    public function test_un_agent_qui_porte_team_assign_role_n_affecte_que_ce_qu_il_tient(): void
     {
         $actor = $this->agentWith($this->agency, Capability::TeamAssignRole);
 
-        $this->changeByUserRoute($actor)->assertOk();
+        $this->changeByUserRoute($actor)->assertForbidden()->assertJsonPath('code', 'agency_role.capability_not_held');
+        $this->putJson("/api/agencies/{$this->agency->id}/members/{$this->agent->id}/role", ['role' => 'agency_admin'])
+            ->assertForbidden()->assertJsonPath('code', 'agency_role.capability_not_held');
         $this->changeByMemberRoute($actor)->assertOk();
 
-        $this->assertTrue($this->agent->fresh()->isAgencyAdminAt((int) $this->agency->id));
+        $this->assertFalse($this->agent->fresh()->isAgencyAdminAt((int) $this->agency->id));
         $this->assertTrue($this->landlord->fresh()->isAgentAt((int) $this->agency->id));
+    }
+
+    /** TCK-3507 — la route des membres ne refusait pas son auteur, comme `user.role_change_self` le fait sur l'autre. */
+    public function test_nul_ne_change_son_propre_role_par_la_route_des_membres(): void
+    {
+        $admin = $this->agencyAdmin($this->agency);
+        $this->agencyAdmin($this->agency);
+
+        $this->actingAsApi($admin)->putJson("/api/agencies/{$this->agency->id}/members/{$admin->id}/role", ['role' => 'agent'])
+            ->assertForbidden()->assertJsonPath('code', 'agency_role.own_assignment');
+        $this->assertTrue($admin->fresh()->isAgencyAdminAt((int) $this->agency->id));
     }
 
     public function test_un_agent_sans_la_capacite_est_refuse(): void

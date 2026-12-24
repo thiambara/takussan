@@ -10,6 +10,7 @@ use App\Models\Enums\Capability;
 use App\Models\Enums\UserStatus;
 use App\Models\Integration;
 use App\Models\Profiles\AgencyAdminProfile;
+use App\Models\Profiles\AgentProfile;
 use App\Models\User;
 use App\Services\Membership\AgencyRoleService;
 use App\Services\Membership\AgencySystemRoleSeeder;
@@ -237,5 +238,33 @@ class GovernanceAlertTest extends ApiTestCase
             ->withProperties(['entity' => 'customers', 'agency_id' => $espace->id])->log('data_exported');
 
         $this->assertSame(0, AppNotification::query()->where('user_id', $second->id)->count());
+    }
+
+    /** TCK-3507 (P291.05) — affecter un rôle à un membre alerte, comme changer les droits d'un rôle ; le réaffecter à l'identique, non. */
+    public function test_un_role_affecte_a_un_membre_avertit_les_autres_admins(): void
+    {
+        $role = app(AgencyRoleService::class)->create($this->agency, ['name' => 'Comptable', 'base_profile_type' => AgencyRoleBaseType::Agent->value]);
+        $membre = AgentProfile::factory()->create([
+            'agency_id' => $this->agency->id,
+            'user_id' => User::factory()->create(['first_name' => 'Moussa', 'last_name' => 'Fall'])->id,
+        ]);
+        AppNotification::query()->delete();
+        $this->actingAsWithStepUp($this->auteur);
+
+        foreach ([1, 2] as $_) {
+            $this->patchJson("/api/profiles/{$membre->id}/agency-role", ['profile_type' => 'agent', 'agency_role_id' => $role->id])->assertOk();
+        }
+
+        $this->seulLeCollegue(NotificationCode::GovernanceRoleAssigned);
+        $notification = AppNotification::query()->where('user_id', $this->collegue->id)->sole();
+        $this->assertSame('Role assigned', $notification->title);
+        foreach (['Comptable', 'Moussa', 'Awa'] as $nom) {
+            $this->assertStringContainsString($nom, $notification->body);
+        }
+        // Un profil sans compte : la phrase sans le nom, jamais un trou.
+        $this->assertSame(
+            'Le rôle agent a été attribué à un membre par Awa Auteure.',
+            app(NotificationRenderer::class)->render(NotificationCode::GovernanceRoleAssigned, ['role' => 'agent', 'member' => '', 'actor' => 'Awa Auteure'], 'fr'),
+        );
     }
 }

@@ -134,6 +134,7 @@ enum NotificationCode: string
     // ─── Gouvernance d'agence (TCK-601) : aux admins actifs, sauf l'auteur ───────────────
     case GovernanceRoleCapabilitiesChanged = 'governance.role_capabilities_changed';
     case GovernanceAdminAdded = 'governance.admin_added';
+    case GovernanceRoleAssigned = 'governance.role_assigned';
     case GovernanceDataExported = 'governance.data_exported';
     case GovernanceIntegrationChanged = 'governance.integration_changed';
     case GovernanceApprovalThresholdChanged = 'governance.approval_threshold_changed';
@@ -416,7 +417,7 @@ enum NotificationCode: string
             self::KycSubmitted, self::KycVerified, self::KycRejected, self::KycExpiringSoon,
             self::DocumentExpiringSoon /* TCK-2783 */,
             self::DocumentArchiveReady, self::DocumentArchiveFailed /* TCK-2812 */,
-            self::GovernanceRoleCapabilitiesChanged, self::GovernanceAdminAdded, self::GovernanceDataExported,
+            self::GovernanceRoleCapabilitiesChanged, self::GovernanceRoleAssigned, self::GovernanceAdminAdded, self::GovernanceDataExported,
             self::GovernanceIntegrationChanged, self::GovernanceApprovalThresholdChanged,
             self::PropertyApproved, self::PropertyApprovedOffline, self::PropertyRejected, self::PropertySubmittedForReview,
             self::PropertyAssignedToOwner,
@@ -491,7 +492,7 @@ enum NotificationCode: string
             // TCK-2812 — la réponse au geste de la personne (« Tout télécharger ») : sans interrupteur.
             self::DocumentArchiveReady, self::DocumentArchiveFailed => null,
             // Une alerte de sécurité ne se désactive pas : c'est sa raison d'être.
-            self::GovernanceRoleCapabilitiesChanged, self::GovernanceAdminAdded, self::GovernanceDataExported,
+            self::GovernanceRoleCapabilitiesChanged, self::GovernanceRoleAssigned, self::GovernanceAdminAdded, self::GovernanceDataExported,
             self::GovernanceIntegrationChanged, self::GovernanceApprovalThresholdChanged => null,
             self::MaintenanceCreated, self::MaintenanceQuoteRequested, self::MaintenanceQuoteSubmitted,
             self::MaintenanceQuoteApproved, self::MaintenanceQuoteRejected => 'maintenance_status_changed',
@@ -620,6 +621,8 @@ enum NotificationCode: string
             // P164.04 (TCK-1808) — le code du rôle système (`agency_admin`), ou le nom d'un rôle créé,
             // que le repli de `role()` rend tel quel.
             self::GovernanceRoleCapabilitiesChanged => ['role' => self::PARAM_ROLE, 'actor' => self::PARAM_TEXT],
+            // TCK-3507 — un rôle affecté à un membre ; `member` vide pour un profil sans compte.
+            self::GovernanceRoleAssigned => ['role' => self::PARAM_ROLE, 'member' => self::PARAM_TEXT, 'actor' => self::PARAM_TEXT],
             self::GovernanceAdminAdded => ['member' => self::PARAM_TEXT, 'actor' => self::PARAM_TEXT],
             self::GovernanceDataExported, self::GovernanceApprovalThresholdChanged => ['actor' => self::PARAM_TEXT],
             self::GovernanceIntegrationChanged => ['provider' => self::PARAM_PROVIDER, 'actor' => self::PARAM_TEXT],
@@ -758,6 +761,7 @@ enum NotificationCode: string
         return match ($this) {
             self::BankStatementImported => ['bank'],
             self::GovernanceRoleCapabilitiesChanged => ['role'],
+            self::GovernanceRoleAssigned => ['member'],
             // TCK-2717 — le contact du visiteur, retiré de l'avis au bailleur d'un bien d'agence quand la
             // visite est née avec une fiche (`VisitNotifier::params`) : la phrase sans lui, pas « — ».
             self::VisitRequested, self::VisitRequestedWindow => ['contact'],

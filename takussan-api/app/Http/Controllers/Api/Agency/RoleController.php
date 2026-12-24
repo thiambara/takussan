@@ -14,6 +14,7 @@ use App\Models\AgencyRole;
 use App\Models\Enums\Capability;
 use App\Services\Membership\AffectationsDeRole;
 use App\Services\Membership\AgencyRoleService;
+use App\Services\Membership\OctroiDeRole;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -99,16 +100,17 @@ class RoleController extends Controller
 
     public function store(Agency $agency, StoreAgencyRoleRequest $request): JsonResponse
     {
-        $role = $this->service->create($agency, $request->validated());
+        $role = $this->service->create($agency, $request->validated(), $request->user());
 
         return $this->json([
             'data' => AgencyRoleResource::make($role->load('capabilities'))->resolve($request),
         ], 201);
     }
 
-    public function update(Agency $agency, AgencyRole $role, UpdateAgencyRoleRequest $request): JsonResponse
+    public function update(Agency $agency, AgencyRole $role, UpdateAgencyRoleRequest $request, OctroiDeRole $octroi): JsonResponse
     {
         abort_unless((int) $role->agency_id === (int) $agency->id, 404);
+        $octroi->refuserSonPropreRole($request->user(), $role);
 
         $role->fill($request->validated())->save();
 
@@ -149,7 +151,7 @@ class RoleController extends Controller
             $request->validated()['capabilities'],
         );
 
-        $role = $this->service->replaceCapabilities($role, $capabilities);
+        $role = $this->service->replaceCapabilities($role, $capabilities, $request->user());
 
         return $this->json([
             'data' => AgencyRoleResource::make($role->load('capabilities'))->resolve($request),
