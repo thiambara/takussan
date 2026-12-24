@@ -8982,7 +8982,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un loyer payé dans le délai prend une pénalité quand la confirmation tombe pendant un arrêt complet
 - Réf : P294.01
-- Statut : validé — pénalités et relances ne passent pas pendant une fenêtre `read_only` ou `down`, ni, pour l'échéance visée, tant qu'un webhook de paiement refusé pour maintenance attend son rejeu ; la tâche rattrape au passage suivant ; une pénalité déjà posée ne se retire pas d'office ; tests : la séquence du constat → loyer `paid`, aucune pénalité ; webhook en attente d'un autre loyer → pénalité posée ; livré avec P294.05 ; spec : ADR-0147, écrite ou amendée par la session
+- Statut : fait · TCK-3486
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/routes/console.php:50`, `takussan-api/app/Jobs/Lease/ApplyLateFeesJob.php`, `takussan-api/app/Services/Lease/LateFeeCalculator.php` (`isApplicable`, `apply`), `takussan-api/app/Services/Payments/PaymentGatewayService.php:860-862`
 - Constat :
@@ -8994,6 +8994,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : ne pas appliquer de pénalité tant qu'une fenêtre `down` est ouverte, ni tant qu'un webhook de paiement refusé pour maintenance attend son rejeu ; la tâche est idempotente et rattrape au passage suivant. À trancher : retirer au rejeu une pénalité posée après l'heure de l'appel refusé. Test : la séquence ci-dessus → loyer `paid`, aucune pénalité.
 - Mesure (2026-12-24, a263bb5a8, mesureur) : relu `ApplyLateFeesJob`, `LateFeeCalculator::isApplicable` et `apply`, `LateFeeSettlement`, `PaymentGatewayService` et `routes/console.php:50` ; test temporaire (retiré ; base de test, charge 5 sur 8 cœurs), checkout Wave ouvert le 5 à 21 h 55, fenêtre `down`, webhook signé à 22 h 15 → 503 ; tâche jouée à 02:00 le 6 : `late`, pénalité 7 500 ; rejeu à 08 h 30 : 200, loyer `paid`, `paid_at` à l'heure du rejeu, `late_fee_paid_at` nul, 7 500 encore dus. Le constat tient. Le nouvel essai de Wave, qui peut solder avant le rejeu, n'est pas mesuré. Classement : V1, le correctif décide si une pénalité est due. Recommandation : ne pas passer les pénalités tant qu'une fenêtre `down` est ouverte ou qu'un webhook de paiement refusé pour maintenance attend son rejeu ; le retrait d'une pénalité déjà posée est un choix à part.
 - Mesure (2026-12-24, 7f3ebd3a5, humain) : validé par le porteur le 2026-12-24 (« ok »), décision 144 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : pénalité posée pendant un arrêt complet, et sort de celle déjà posée ».
+- Mesure (2026-12-24, d4c6d4d90, implementeur) : la séquence du constat, checkout du 5 à 21 h 55, appel refusé à 22 h 15 : avant correctif, pénalité posée à 02:00 le 6 (3 cas rouges sur 4 du test neuf). → les deux tâches sautent une fenêtre ouverte et écartent les échéances que solderait un paiement refusé pour maintenance (`PaiementsEnAttenteDeRejeu`) ; rejeu deux jours plus tard : loyer `paid`, aucune pénalité, aucune relance ; l'échéance voisine prend les deux. `LoyerPayeAvantLaPenaliteTest`, 6 verts ; classes voisines, 260 verts. Ablations : 2, 2, 3, 1, 1, 1 et 1 rouges.
 
 ### Un compte est effacé pendant la fenêtre alors que son titulaire se voit refuser l'annulation
 - Réf : P294.02
