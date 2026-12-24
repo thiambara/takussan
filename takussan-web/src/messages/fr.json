@@ -1631,6 +1631,7 @@
         "proposal": "Proposition envoyée à votre agence."
       },
       "publishFailed": "Le bien est enregistré en brouillon, mais n’a pas pu être publié : {message} Réessayez, ou ouvrez le brouillon.",
+      "publishDraftKept": "Le bien est enregistré en brouillon. {message}",
       "publishFailedOpen": "Ouvrir le brouillon",
       "partPosition": "Partie {current} sur {total} · {label}",
       "parts": {

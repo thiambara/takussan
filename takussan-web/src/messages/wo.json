@@ -11690,6 +11690,7 @@
         "proposal": "Yónnee nañu sa proposition ci sa ajaans."
       },
       "publishFailed": "Kër gi denc nañu ko ni brouillon, waaye mënunu ko woon a teg : {message} Jéemaat, walla ubbi brouillon bi.",
+      "publishDraftKept": "Le bien est enregistré en brouillon. {message}",
       "publishFailedOpen": "Ubbi brouillon bi",
       "partPosition": "Pàcc {current} ci {total} · {label}",
       "parts": {

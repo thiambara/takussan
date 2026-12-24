@@ -1674,6 +1674,7 @@
         "proposal": "Proposal sent to your agency."
       },
       "publishFailed": "The property is saved as a draft but could not be published: {message} Retry, or open the draft.",
+      "publishDraftKept": "The property is saved as a draft. {message}",
       "publishFailedOpen": "Open the draft",
       "partPosition": "Part {current} of {total} · {label}",
       "parts": {
