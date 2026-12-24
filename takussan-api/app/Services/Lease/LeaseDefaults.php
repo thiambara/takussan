@@ -11,6 +11,7 @@ use App\Models\Enums\ContractType;
 use App\Models\Enums\Currency;
 use App\Models\Enums\LeaseType;
 use App\Models\Enums\PropertyType;
+use App\Models\Lease;
 use App\Models\Property;
 use App\Models\User;
 use App\Services\Admin\PlatformSettingService;
@@ -135,6 +136,17 @@ final class LeaseDefaults
                 ->orderBy('id')
                 ->get(['id', 'customer_id'])
                 ->map(fn (Booking $b) => ['id' => (int) $b->id, 'customer_id' => (int) $b->customer_id])
+                ->all(),
+            // ADR-0148 (TCK-3479) — les baux en cours du bien, leur fin effective comprise : le formulaire prévient quand
+            // les dates saisies en croisent un, sans bloquer le brouillon ; l'activation, elle, refusera.
+            'ongoing_leases' => BauxEnCours::duBien((int) $property->id)
+                ->get()
+                ->map(fn (Lease $bail) => [
+                    'id' => (int) $bail->id,
+                    'reference_number' => $bail->reference_number,
+                    'start_date' => $bail->start_date?->toDateString(),
+                    'end_date' => BauxEnCours::finEffective($bail)?->toDateString(),
+                ])
                 ->all(),
             // TCK-2832 — l'encart « Réglages de l'agence appliqués » ne montre « Modifier » qu'à qui
             // écrira ces réglages : la règle des routes d'écriture, jamais une déduction du rôle au front.

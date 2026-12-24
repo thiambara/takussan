@@ -70,6 +70,9 @@ class LeaseRenewalService
         $this->guardImmutableFields($data);
 
         return DB::transaction(function () use ($parent, $data, $actor) {
+            // ADR-0148 (TCK-3479) — le bien avant le bail : un enfant qui naît `active` se juge sous son verrou.
+            Property::query()->whereKey($parent->property_id)->lockForUpdate()->first();
+
             // Verrou ligne sur le parent pour serialiser les renew()
             // concurrents : sans ça, deux requêtes simultanées peuvent
             // toutes deux passer guardNoActiveChild() et créer deux
@@ -162,6 +165,9 @@ class LeaseRenewalService
             // refuse le renouvellement, avant toute écriture (rejoué à l'activation d'un enfant en
             // attente : un règlement a pu arriver entre-temps).
             $this->assertNoSettledOverlap($parent, $startDate);
+            if ($childStatus === LeaseStatus::Active) {
+                BauxEnCours::refuserUnSecond($child);
+            }
 
             $child->forceFill([
                 'status' => $childStatus,

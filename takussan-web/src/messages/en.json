@@ -6102,6 +6102,9 @@
         "caution": "{mois} · {montant}",
         "echeance": "On day {jour} of the month"
       },
+      "dejaLoue": "Lease {reference} already occupies this property on these dates, until {fin}.",
+      "dejaLoueSansFin": "Lease {reference} already occupies this property on these dates, with no end date.",
+      "dejaLoueAide": "The draft can be created, but this lease cannot take effect while the two overlap.",
       "candidatures": "{count, plural, one {Sending for signature will close # other open application on this property.} other {Sending for signature will close # other open applications on this property.}}",
       "signature": {
         "aide": "“Send for signature” texts a code to the tenant and the landlord. A draft stays editable.",

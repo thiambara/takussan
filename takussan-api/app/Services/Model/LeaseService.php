@@ -26,6 +26,7 @@ use App\Models\Property;
 use App\Models\User;
 use App\Rules\PersonnelDeLAgence;
 use App\Services\Booking\BookingNotificationParams;
+use App\Services\Lease\BauxEnCours;
 use App\Services\Lease\DeviseDuBail;
 use App\Services\Lease\EarlyTerminationService;
 use App\Services\Lease\GestesDuBail;
@@ -509,7 +510,7 @@ class LeaseService
      * TCK-596 §4B (ADR-0042 §6, §8) — ce que fait toute activation, quelle qu'en soit la voie
      * (service interne, seconde signature par code, signature papier) : `active`, `signed_at`,
      * échéancier, `LeaseActivated`. L'appelant a jugé l'état de départ ; sous transaction, il tient
-     * le verrou de la ligne du bail.
+     * le verrou du bien, puis celui de la ligne du bail ({@see self::verrouillerLeBienPuisLeBail()}).
      */
     public function completeActivation(Lease $lease): Lease
     {
@@ -517,7 +518,11 @@ class LeaseService
         // et non à sa création : coupure de la fin, annulation des échéances du chevauchement,
         // `renewed`. Une échéance réglée entre-temps refuse l'activation (409), transaction annulée.
         $fresh = DB::transaction(function () use ($lease) {
+            // ADR-0148 (TCK-3479) — un seul bail en cours par bien : jugé sous le verrou du bien, déjà tenu par les
+            // voies de signature, pris ici pour `activate()`. Après la relève : le parent d'un renouvellement n'est plus en cours.
+            Property::query()->whereKey($lease->property_id)->lockForUpdate()->first();
             app(LeaseRenewalService::class)->completeHandOver($lease);
+            BauxEnCours::refuserUnSecond($lease);
 
             $lease->update([
                 'status' => LeaseStatus::Active,

@@ -4827,6 +4827,9 @@
         "caution": "{mois} · {montant}",
         "echeance": "Le {jour} du mois"
       },
+      "dejaLoue": "Le bail {reference} occupe déjà ce bien à ces dates, jusqu’au {fin}.",
+      "dejaLoueSansFin": "Le bail {reference} occupe déjà ce bien à ces dates, sans date de fin.",
+      "dejaLoueAide": "Le brouillon peut être créé, mais ce bail ne pourra pas prendre effet tant que les deux se chevauchent.",
       "candidatures": "{count, plural, one {L’envoi en signature clôturera # autre candidature en cours sur ce bien.} other {L’envoi en signature clôturera # autres candidatures en cours sur ce bien.}}",
       "signature": {
         "aide": "« Envoyer à la signature » adresse un code par SMS au locataire et au bailleur. Le brouillon, lui, reste modifiable.",
