@@ -9962,7 +9962,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un bien vendu par un contrat signé reste en ligne et reçoit encore des offres que l'agence peut accepter
 - Réf : P300.09
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : ce qu'une vente signée fait de l'annonce, des offres et d'un second contrat n'est écrit nulle part
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Model/LeaseService.php:515-552`, `takussan-api/app/Services/Lease/BauxEnCours.php:44-51`, `takussan-api/app/Services/Booking/GestesDeLaReservation.php:384-386`
 - Constat :
@@ -9972,10 +9972,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - 🟠 et non 🔴 : TCK-2747 laisse les offres d'achat hors de sa règle, et aucune spec ne dit ce que la vente signée fait du bien.
   - Établi comment : lecture, puis test temporaire par HTTP.
 - Piste : décider avec P300.01 : à l'activation d'une vente, proposer ou poser « Vendu », et refuser une seconde vente en vigueur sur le même bien. Test : vente signée → offre neuve refusée, second contrat refusé.
+- Mesure (2026-12-24, 75d75148e, mesureur) : relu `completeActivation()`, `BauxEnCours::refuserUnSecond()`, `conflitALaConfirmation()`, `cloreLesCandidaturesDuBien()`, l'ADR-0148, TCK-2734, TCK-2747 et TCK-3479 ; test temporaire par HTTP (retiré, base de test, horloge au 2026-12-01, charge 7 sur 8 cœurs), bien à vendre publié, contrat `sale` activé 200 → bien `available`, toujours dans `scopePublic()` ; huit jours après, fiche publique 200, offre neuve 201, `abilities.confirm = true`, acceptée 200 ; second contrat de vente à un autre client activé 200, et `GET /api/leases/defaults` rend `ongoing_leases` vide : rien ne prévient non plus à la création. Joué en plus : une offre déposée avant la vente reste `pending` après elle ; témoin, le bien passé `sold` à la main, une offre neuve rend 404, mais un contrat de vente de plus s'active encore, 200. Classement : V7, aucune spec ne dit ce que la vente signée fait du bien, TCK-2747 laisse les offres hors de sa règle, et TCK-3479 a écrit qu'une vente « ne refuse rien et n'est pas refusée », en pensant à la location. Recommandation : à l'activation d'une vente, proposer « Vendu » (le statut ferme déjà la fiche et les offres neuves) et montrer les offres encore ouvertes ; refuser l'activation d'une seconde vente tant qu'une autre est `active` sur le même bien, sans toucher à la règle entre vente et location. À trancher avec P300.01 et P300.08.
 
 ### Petites améliorations : propositions, favoris et alertes qui tiennent un logement loué pour libre
 - Réf : P300.10
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : dépend de P300.01, ce qu'un bail en cours fait d'une annonce en ligne
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Crm/ProspectMatcher.php:40-49,87,168`, `takussan-api/app/Models/Favorite.php:54-75`, `takussan-api/app/Jobs/SendFavoriteChangeAlerts.php:98-140`, `takussan-api/app/Jobs/SendSavedSearchAlerts.php`
 - Constat :
@@ -9984,3 +9985,4 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Une alerte de recherche peut annoncer un bien publié puis loué avant le passage quotidien : elle lit le même filtre de statut (lu ; Meilisearch non joué).
   - Établi comment : lecture, puis test temporaire pour les deux premiers.
 - Piste : les trois se règlent si P300.01 retire l'annonce. Si le bien peut rester en ligne pendant un bail, écarter les biens occupés du rapprochement. Test : bien sous bail actif → absent des propositions au prospect.
+- Mesure (2026-12-24, 75d75148e, mesureur) : relu `ProspectMatcher`, `ProspectMatchController`, `Favorite::availabilityOf()`, `SendFavoriteChangeAlerts`, `SendSavedSearchAlerts`, TCK-591 et TCK-599 ; test temporaire (retiré, base de test, index Meilisearch de test, horloge au 2026-12-01, charge 7 sur 8 cœurs), bien mensuel publié le jour même puis mis en bail → le lendemain, `matching-properties` propose le bien au prospect et `matching-customers` rend ce prospect ; `GET /api/favorites` rend `available`, et le job des favoris n'envoie rien ; le job des recherches, joué cette fois sur Meilisearch, annonce le bien (`total = 1`) : le troisième point du constat, seulement lu, tient. Témoin, même bien passé `rented` : absent des deux rapprochements, favori `rented`, avis « plus disponible » envoyé, aucune alerte de recherche. Classement : V7, les trois lisent le statut comme c'est écrit (TCK-591 : la liste de `Property::scopePublic` ; TCK-599 : `rented` donne « loué »), et y ajouter le bail change ce que voient l'agent et le client. Recommandation : trancher P300.01 d'abord ; si le bien passe « Loué » à la signature, les trois se règlent sans code de plus. Sinon, n'écarter du rapprochement que les biens occupés sans fin de bail proche, et laisser favoris et alertes suivre l'annonce, qui peut servir à relouer.
