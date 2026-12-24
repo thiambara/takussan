@@ -8766,7 +8766,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un compte bloqué par la plateforme compte encore comme approbateur : son collègue confirme seul la levée du seuil, ou active un seuil que personne ne pourra tenir
 - Réf : P293.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3449
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Payout/PayoutApprovers.php:35-60`, `takussan-api/app/Services/Payout/PayoutApprovalThreshold.php:55,77,135`, `takussan-api/app/Http/Controllers/Api/Admin/UserLifecycleController.php`
 - Constat :
@@ -8777,6 +8777,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test temporaire.
 - Piste : écarter de `holders()` les comptes dont `users.status` n'est pas `active`. Le rappel d'un reversement échu et l'avis d'approbation, qui lisent la même liste, suivent. Test : ajouter « bloqué » aux départs de `PayoutApprovalThresholdTest`, et activation avec un second bloqué → 422 `payout.threshold_needs_two_approvers`.
 - Mesure (2026-12-24, 0af6a3269, mesureur) : relu `PayoutApprovers::holders`, `PayoutApprovalThreshold::change` et `confirm`, `UserLifecycleController::block`, `User::canOpenSession` et l'ADR-0039 § 4 ; test temporaire (retiré ; base de test, charge 4 à 6 sur 8 cœurs), blocage par la route de la console → B demande la levée (202) puis est bloqué, A confirme : 200, seuil nul ; B bloqué d'abord : `holders` rend 2, A active le seuil (200), son reversement de 150 000 naît `awaiting_approval`, `approve` rend 403 `segregation.approve`, la levée du seuil 202, et un jeton de B reçoit 401. Le constat tient. Une précision sur la piste : le filtre juste est `canOpenSession()` (ni `blocked`, ni `deleted`), pas « `status` différent de `active` », car un compte `inactive` ouvre une session et peut approuver (lu). Classement : A1, l'ADR-0039 § 4 veut deux membres actifs, et son amendement du 2026-12-23 écrit que n'est approbateur que celui qui peut approuver et qu'une demande tombe avec son demandeur ; un compte bloqué ne peut rien approuver, la règle s'applique sans choix neuf.
+- Mesure (2026-12-24, ba6a20071, implementeur) : deux cas ajoutés à `PayoutApprovalThresholdTest`, blocage par la route de la console → avant correctif, la confirmation du relâchement par le collègue et l'activation avec un second bloqué rendaient 200. `PayoutApprovers::holders()` écarte désormais les comptes qui n'ouvrent plus de session (`User::canOpenSession()`) → 422 `payout.threshold_request_expired` et 422 `payout.threshold_needs_two_approvers`, un compte `inactive` compte toujours ; ablation : 2 rouges sur 16, puis 16 verts.
 
 ### Le second approbateur parti, tout reversement au-dessus du seuil reste bloqué, sans qu'aucun écran ni aucun avis le dise
 - Réf : P293.02
