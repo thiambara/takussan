@@ -845,6 +845,8 @@ export type FeatureFlagsMeResponse = { data: Record<string, boolean> };
 export type AlertRule = {
   id: number;
   event: string;
+  /** TCK-3448 — `false` : l'événement a quitté `AlertableEvents`, la règle ne sonnera plus et ne se teste plus. */
+  event_known: boolean;
   channels: string[];
   recipients: { emails?: string[]; webhooks?: string[] };
   is_active: boolean;

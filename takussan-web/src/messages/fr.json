@@ -18755,6 +18755,7 @@
       "rules": {
         "activeAria": "Règle active : {evenement}",
         "editAria": "Modifier la règle : {evenement}",
+        "eventRemoved": "Événement retiré : cette règle ne sonnera plus.",
         "inactive": "Désactivée",
         "active": "Active",
         "emptyTitle": "Aucune règle.",
