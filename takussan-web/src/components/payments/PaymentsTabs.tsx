@@ -12,6 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useCan } from '@/hooks/useCan';
 import { useDejaOuvert } from '@/hooks/useDejaOuvert';
 import { useAuth } from '@/context/AuthContext';
+import { useAccesAdmin } from '@/lib/access/acces-admin-contexte';
 import { isOwner } from '@/lib/roles';
 
 import { CreatePayoutDialog } from './CreatePayoutDialog';
@@ -53,6 +54,10 @@ export function PaymentsTabs() {
   // Les deux appels partagent la même requête (`['me','capabilities','active']`).
   const { can: peutFacturer, isLoading: facturationEnCours } = useCan('invoices.create');
   const { can: peutReverser, isLoading: reversementEnCours } = useCan('payouts.create');
+  // P281.05 (TCK-3475) — l'hôte d'une agence `individual` garde la capacité (il paie ses prestataires), mais aucun
+  // reversement ne lui est possible : ni à un tiers, ni à lui-même. Le geste ne lui est pas offert.
+  const hote = useAccesAdmin()?.espaceIndividuel === true;
+  const creeUnReversement = peutReverser && !hote;
   // TCK-594 (ADR-0039 §4) — la file « À approuver » n'existe que pour qui peut approuver : les deux
   // capacités (P273.02, TCK-3343 ; `PayoutPolicy::approve`). Sans `payouts.create`, elle se lirait vide.
   const { can: tientLApprobation } = useCan('payouts.approve');
@@ -99,7 +104,7 @@ export function PaymentsTabs() {
           </TabsList>
           {capacitesEnCours ? (
             <Skeleton className="h-8 w-72 max-w-full" aria-hidden="true" data-testid="payments-actions-loading" />
-          ) : peutFacturer || peutReverser ? (
+          ) : peutFacturer || creeUnReversement ? (
             <div className="flex flex-wrap gap-2">
               {peutFacturer ? (
                 <Button type="button" variant="outline" size="sm" onClick={() => setInvoiceOpen(true)}>
@@ -107,7 +112,7 @@ export function PaymentsTabs() {
                   {t('actions.createInvoice')}
                 </Button>
               ) : null}
-              {peutReverser ? (
+              {creeUnReversement ? (
                 <Button type="button" size="sm" onClick={() => setPayoutOpen(true)}>
                   <Send className="mr-1 size-4" aria-hidden="true" />
                   {t('actions.createPayout')}
@@ -151,11 +156,13 @@ export function PaymentsTabs() {
           onCreated={(id) => setInvoiceId(id)}
         />
       ) : null}
-      <CreatePayoutDialog
-        open={payoutOpen}
-        onOpenChange={setPayoutOpen}
-        onCreated={(id) => setPayoutId(id)}
-      />
+      {creeUnReversement ? (
+        <CreatePayoutDialog
+          open={payoutOpen}
+          onOpenChange={setPayoutOpen}
+          onCreated={(id) => setPayoutId(id)}
+        />
+      ) : null}
       <InvoiceDetailDialog invoiceId={invoiceId} onClose={() => setInvoiceId(null)} />
       <PayoutDetailDialog payoutId={payoutId} onClose={() => setPayoutId(null)} />
     </div>

@@ -2,11 +2,13 @@
 
 namespace Tests\Feature\Api;
 
+use App\Models\Enums\AgencyKind;
 use App\Models\Enums\LeasePaymentType;
 use App\Models\Payout;
 use App\Models\Profiles\OwnerProfile;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\BuildsMoneyOut;
 use Tests\Concerns\CreatesAgencyMembers;
 use Tests\TestCase;
@@ -116,6 +118,44 @@ class PayoutPreparationTest extends TestCase
         Sanctum::actingAs($landlord);
 
         $this->prepare($landlord->id)->assertForbidden();
+    }
+
+    /**
+     * P281.05 (TCK-3475 ; ADR-0039, amendement du 2026-12-24, point 2) — tout refus de PERSONNE à la création l'est
+     * aussi à la préparation, avec le même statut et le même code. Avant, la préparation rendait 200 et un net.
+     *
+     * @param  'soi-meme'|'tiers'|'etranger'  $beneficiaire
+     */
+    #[DataProvider('refusDePersonne')]
+    public function test_the_preparation_refuses_the_same_persons_as_the_creation(AgencyKind $kind, string $beneficiaire, int $statut, ?string $code): void
+    {
+        $agency = $this->moneyAgency(['kind' => $kind]);
+        $admin = $this->agencyAdmin($agency);
+        $landlord = match ($beneficiaire) {
+            'soi-meme' => tap($admin, fn () => OwnerProfile::factory()->create(['user_id' => $admin->id, 'agency_id' => $agency->id])),
+            'tiers' => $this->landlordOf($agency),
+            'etranger' => $this->landlordOf($this->moneyAgency()),
+        };
+        $rent = $this->leasePayment($this->leaseOf($agency, $landlord, 10), 200_000);
+        Sanctum::actingAs($admin);
+
+        $prepared = $this->prepare($landlord->id);
+        $created = $this->postJson('/api/payouts', ['landlord_id' => $landlord->id, 'lease_payment_ids' => [$rent->id]]);
+
+        $this->assertSame([$code === null ? 200 : $statut, $code], [$prepared->status(), $prepared->json('code')]);
+        $this->assertSame([$statut, $code], [$created->status(), $created->json('code')]);
+    }
+
+    /** @return array<string, array{AgencyKind, string, int, ?string}> */
+    public static function refusDePersonne(): array
+    {
+        return [
+            'individuelle, l’hôte pour lui-même' => [AgencyKind::Individual, 'soi-meme', 403, 'segregation.prepare'],
+            'individuelle, un tiers' => [AgencyKind::Individual, 'tiers', 422, 'payout.individual_third_party'],
+            'standard, l’admin aussi bailleur' => [AgencyKind::Standard, 'soi-meme', 403, 'segregation.prepare'],
+            'standard, le bailleur d’une autre agence' => [AgencyKind::Standard, 'etranger', 403, 'payout.landlord_not_in_agency'],
+            'témoin : standard, un bailleur' => [AgencyKind::Standard, 'tiers', 201, null],
+        ];
     }
 
     public function test_ac2_the_payout_created_from_the_ids_carries_the_computed_gross_whatever_the_body_says(): void

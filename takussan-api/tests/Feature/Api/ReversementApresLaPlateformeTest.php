@@ -112,7 +112,8 @@ class ReversementApresLaPlateformeTest extends TestCase
     public function test_an_individual_agency_stays_outside_the_rule(): void
     {
         $agency = $this->moneyAgency(['kind' => AgencyKind::Individual]);
-        $host = $this->landlordOf($agency);
+        // P281.05 (TCK-3475) — l'hôte est l'admin de son agence : pour un tiers, la préparation refuse comme la création.
+        $host = $this->agencyAdmin($agency);
         $online = $this->soldeParLaPlateforme($this->leasePayment($this->leaseOf($agency, $host, 10), 150_000));
         Sanctum::actingAs($this->agencyAgent($agency));
 

@@ -23,7 +23,6 @@ use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\Payout;
 use App\Models\PayoutMethod;
-use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\ServiceProviderBill;
 use App\Models\User;
 use App\Services\Notifications\NotificationRenderer;
@@ -89,25 +88,8 @@ class PayoutService
     {
         $agency = $this->issuingAgency($user, $data);
 
-        // TCK-528 — le bailleur doit tenir un profil DANS l'agence de l'émetteur.
-        abort_code_unless(
-            // TCK-997 (P232.07) — la règle unique du bénéficiaire : le bailleur par APPARTENANCE
-            // (TCK-587), le personnel par un profil ACTIF.
-            BeneficiaireDuReversement::est($landlord, (int) $agency->id),
-            403,
-            'payout.landlord_not_in_agency',
-        );
-
-        // ADR-0039 §4 (VERIF-594 m-1) — une agence `individual` ne reverse qu'à son hôte : son argent
-        // sort par la chaîne plateforme. Le prestataire de l'hôte passe par `createForBill`.
-        abort_code_if(
-            $agency->kind?->isIndividual() && ! $landlord->hasProfileAt((int) $agency->id, AgencyAdminProfile::class),
-            422,
-            'payout.individual_third_party',
-        );
-
-        // ADR-0039 §4 — le bénéficiaire ne prépare pas son propre reversement.
-        SegregationOfDuties::assertDistinct($user, [$landlord->id], SegregationOfDuties::STEP_PREPARE);
+        // P281.05 (TCK-3475) — les refus de personne, écrits une fois et rendus aussi par la préparation.
+        BeneficiaireDuReversement::verifierPour($user, $landlord, $agency);
 
         $leaseIds = $this->ids($data['lease_payment_ids'] ?? []);
         $bookingIds = $this->ids($data['booking_payment_ids'] ?? []);

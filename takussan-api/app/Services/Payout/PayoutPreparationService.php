@@ -37,12 +37,8 @@ final class PayoutPreparationService
         abort_code_if($agencyId === null, 403, 'payout.agency_required');
         $agency = Agency::query()->findOrFail($agencyId);
 
-        // TCK-997 (P232.07) — la règle de `PayoutService::create`, écrite une fois.
-        abort_code_unless(
-            BeneficiaireDuReversement::est($landlord, (int) $agency->id),
-            403,
-            'payout.landlord_not_in_agency',
-        );
+        // P281.05 (TCK-3475) — les refus de personne de la création, rendus dès la lecture du calcul.
+        BeneficiaireDuReversement::verifierPour($issuer, $landlord, $agency);
 
         // TCK-2064 (P178.01) — une pièce encaissée par la plateforme attend son `PlatformPayout` payé.
         $leasePayments = $this->calculator->exceptAwaitingPlatform($this->calculator->leasePayments((int) $agency->id, (int) $landlord->id, $start, $end), $agency)->get();
