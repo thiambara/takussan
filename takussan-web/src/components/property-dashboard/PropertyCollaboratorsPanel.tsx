@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Loader2, PhoneOff, Star } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
 import { ErrorState } from '@/components/feedback';
@@ -49,6 +50,7 @@ export function PropertyCollaboratorsPanel({ propertyId }: PropertyCollaborators
   const tRacine = useTranslations();
   const { token } = useAuth();
   const queryClient = useQueryClient();
+  const router = useRouter();
   const queryKey = PROPERTY_COLLABORATORS_QUERY_KEY.list(propertyId);
 
   const query = useQuery<PropertyCollaboratorsPayload, ApiError>({
@@ -63,6 +65,8 @@ export function PropertyCollaboratorsPanel({ propertyId }: PropertyCollaborators
     onSuccess: (payload) => {
       queryClient.setQueryData(queryKey, payload);
       queryClient.invalidateQueries({ queryKey: ['property', propertyId] });
+      // TCK-3512 — l'en-tête et la carte du responsable lisent le contact principal servi par la page.
+      router.refresh();
     },
   });
 

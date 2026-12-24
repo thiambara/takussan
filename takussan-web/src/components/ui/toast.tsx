@@ -23,7 +23,8 @@ type ToastKind = "info" | "success" | "warning" | "error"
  * Custom data accepted under `toast.add({ data: { action } })`.
  * `action` renders below the description — typically a link or button.
  * For sticky toasts, callers pass `timeout: 0` to `toast.add` directly
- * (Base UI handles dismissal via the toast object's own `timeout`).
+ * (Base UI handles dismissal via the toast object's own `timeout`) ; an
+ * `error` toast is sticky by default (`useToast`).
  */
 type ToastData = {
   action?: React.ReactNode
@@ -54,8 +55,31 @@ function ToastProvider(props: ToastPrimitive.Provider.Props) {
   return <ToastPrimitive.Provider {...props} />
 }
 
+type AjouterUnToast = ReturnType<typeof ToastPrimitive.useToastManager<ToastData>>["add"]
+
+const estTexte = (valeur: unknown) => valeur === undefined || typeof valeur === "string"
+
+/**
+ * TCK-3495 (P287.07 ; porteur, 2026-12-24) — UN TOAST D'ERREUR RESTE JUSQU'À SA FERMETURE : cinq secondes ne suffisent
+ * pas à lire une raison, et sous un dialogue la touche Tab n'y mène pas. Les autres types gardent leur durée ; un
+ * `timeout` demandé l'emporte.
+ *
+ * Il ne partirait donc plus tout seul : le MÊME refus répété reprend le toast déjà là (même `id`, tiré de ses textes) au
+ * lieu de s'empiler. L'`id` se calcule sans lire la liste des toasts, qu'un geste asynchrone tient périmée.
+ */
+function reglerLErreur(options: Parameters<AjouterUnToast>[0]): Parameters<AjouterUnToast>[0] {
+  if (options.type !== "error") return options
+  const { title, description } = options
+  const id = title !== undefined && estTexte(title) && estTexte(description) ? `erreur:${JSON.stringify([title, description])}` : undefined
+  return { ...options, id: options.id ?? id, timeout: options.timeout ?? 0 }
+}
+
 function useToast() {
-  return ToastPrimitive.useToastManager<ToastData>()
+  const gestionnaire = ToastPrimitive.useToastManager<ToastData>()
+  const ajouter = gestionnaire.add
+  // Mémoïsés pour leur IDENTITÉ, celle de base-ui : `toast` et `toast.add` sont des dépendances d'effets.
+  const add = React.useCallback<AjouterUnToast>((options) => ajouter(reglerLErreur(options)), [ajouter])
+  return React.useMemo(() => ({ ...gestionnaire, add }), [gestionnaire, add])
 }
 
 /**
@@ -136,6 +160,9 @@ function Toaster({
               key={toast.id}
               toast={toast}
               className={cn(
+                // TCK-3495 — au-delà de trois, base-ui rend les plus anciens inertes : une erreur qui reste serait là sans se
+                // fermer. Elle se cache, et revient quand un autre toast part.
+                "data-limited:hidden",
                 "dark relative flex min-h-12 w-full items-center gap-3 rounded-xl bg-background px-4 py-3 text-sm text-foreground shadow-lg outline-none [.dark_&]:ring-1 [.dark_&]:ring-border",
                 "data-[starting-style]:translate-y-2 data-[starting-style]:opacity-0",
                 "data-[ending-style]:translate-y-2 data-[ending-style]:opacity-0",

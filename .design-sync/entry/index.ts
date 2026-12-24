@@ -20,6 +20,7 @@ export * from '../../takussan-web/src/components/ui/input';
 export * from '../../takussan-web/src/components/ui/label';
 export * from '../../takussan-web/src/components/ui/ligne-de-liste';
 export * from '../../takussan-web/src/components/ui/panneau-droit';
+export * from '../../takussan-web/src/components/ui/pied-de-surface';
 export * from '../../takussan-web/src/components/ui/phone-input';
 export * from '../../takussan-web/src/components/ui/popover';
 export * from '../../takussan-web/src/components/ui/progress';

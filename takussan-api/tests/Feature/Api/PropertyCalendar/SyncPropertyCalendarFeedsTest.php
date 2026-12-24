@@ -482,7 +482,10 @@ class SyncPropertyCalendarFeedsTest extends TestCase
         );
     }
 
-    /** TCK-3342 (P282.01) — ce que le compte lui-même lève (ici l'avis du troisième échec) n'arrête pas non plus la tâche. */
+    /**
+     * TCK-3342 (P282.01) — ce que le compte lui-même lève (ici l'avis du troisième échec) n'arrête pas non plus la tâche.
+     * P282.08 (TCK-3500) — elle finit alors en échec, sans quoi l'alerte au premier échec ne partirait jamais.
+     */
     public function test_a_failure_that_cannot_be_counted_does_not_stop_the_hourly_job(): void
     {
         $fautif = $this->autreFlux('fautif');
@@ -494,7 +497,12 @@ class SyncPropertyCalendarFeedsTest extends TestCase
         ]);
         AppNotification::creating(fn () => throw new \RuntimeException('avis en panne'));
 
-        $this->passageHoraire();
+        try {
+            $this->passageHoraire();
+            $this->fail('un passage incomplet doit finir en échec');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('avis en panne', $e->getMessage());
+        }
 
         $this->assertSame(['apres@x'], array_column($this->imported(), 0));
     }

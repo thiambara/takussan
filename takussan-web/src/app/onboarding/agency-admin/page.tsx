@@ -27,8 +27,8 @@ export default async function AgencyAdminOnboardingPage() {
   }
 
   const agencyResult = await fetchAgencyAction(user.agency_id);
-  const agencyName =
-    agencyResult.ok && agencyResult.data ? agencyResult.data.name : '—';
+  // TCK-3510 (P286.12) — `null` : agence illisible, l'accueil s'écrit sans nom.
+  const agencyName = agencyResult.ok && agencyResult.data ? agencyResult.data.name : null;
 
   // La coque commune donne à cet écran ce qu'il n'avait pas : la marque et une issue vers le
   // site. Sans titre (l'assistant porte le sien, qui change d'étape en étape) et sans pied —

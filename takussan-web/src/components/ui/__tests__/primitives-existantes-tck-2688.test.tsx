@@ -665,16 +665,16 @@ describe('Toast sombre en bas, partout (TCK-2688)', () => {
 
     // TCK-2689 — chaque formule porte le terme additif de la barre d'action (0 sans elle).
     it('16 px du bord par défaut, 24 dès sm (sur l’échelle : 21,6 dès lg, la maquette à 1440)', () => {
-      expect(bloc).toMatch(/:root \{\s*--barre-d-action-hauteur: 0px;\s*--toast-bas: calc\(var\(--spacing\) \* 4 \+ var\(--barre-d-action-hauteur\) \+ var\(--clavier, 0px\)\);/);
-      expect(bloc).toMatch(/@media \(width >= 40rem\) \{\s*:root \{\s*--toast-bas: calc\(var\(--spacing\) \* 6 \+ var\(--barre-d-action-hauteur\) \+ var\(--clavier, 0px\)\);/);
+      expect(bloc).toMatch(/:root \{\s*--barre-d-action-hauteur: 0px;\s*--toast-bas: calc\(var\(--spacing\) \* 4 \+ var\(--barre-d-action-hauteur\) \+ var\(--clavier, 0px\) \+ var\(--pied-de-surface-hauteur, 0px\)\);/);
+      expect(bloc).toMatch(/@media \(width >= 40rem\) \{\s*:root \{\s*--toast-bas: calc\(var\(--spacing\) \* 6 \+ var\(--barre-d-action-hauteur\) \+ var\(--clavier, 0px\) \+ var\(--pied-de-surface-hauteur, 0px\)\);/);
     });
 
     it('16 px AU-DESSUS de la barre d’onglets de /app sous md, et de celle du site public sous lg', () => {
       expect(bloc).toMatch(
-        /@media \(width < 48rem\) \{(?:\s*[^{}@]+\{[^{}]*\})*\s*:root:has\(\[data-barre-onglets\]\) \{\s*--toast-bas: calc\(var\(--spacing\) \* 4 \+ var\(--barre-onglets-hauteur\) \+ var\(--barre-d-action-hauteur\) \+ var\(--clavier, 0px\)\);/,
+        /@media \(width < 48rem\) \{(?:\s*[^{}@]+\{[^{}]*\})*\s*:root:has\(\[data-barre-onglets\]\) \{\s*--toast-bas: calc\(var\(--spacing\) \* 4 \+ var\(--barre-onglets-hauteur\) \+ var\(--barre-d-action-hauteur\) \+ var\(--clavier, 0px\) \+ var\(--pied-de-surface-hauteur, 0px\)\);/,
       );
       expect(bloc).toMatch(
-        /@media \(width < 64rem\) \{\s*:root:has\(\[data-barre-onglets-publique\]\):not\(:has\(\.takussan-carte-plein-ecran\)\) \{\s*--toast-bas: calc\(var\(--spacing\) \* 4 \+ var\(--barre-publique-hauteur\) \+ var\(--barre-d-action-hauteur\) \+ var\(--clavier, 0px\)\);/,
+        /@media \(width < 64rem\) \{\s*:root:has\(\[data-barre-onglets-publique\]\):not\(:has\(\.takussan-carte-plein-ecran\)\) \{\s*--toast-bas: calc\(var\(--spacing\) \* 4 \+ var\(--barre-publique-hauteur\) \+ var\(--barre-d-action-hauteur\) \+ var\(--clavier, 0px\) \+ var\(--pied-de-surface-hauteur, 0px\)\);/,
       );
     });
   });

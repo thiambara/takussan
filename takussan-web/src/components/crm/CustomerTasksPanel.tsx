@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ListTodo, Loader2 } from 'lucide-react';
@@ -15,6 +16,7 @@ import type { Locale } from '@/i18n/config';
 import { ApiError } from '@/lib/api';
 import { formatDate } from '@/lib/format';
 import { AGENT_CRM_QUERY_KEY } from '@/lib/queries/agent-crm';
+import { FIL_QUERY_KEY } from '@/lib/queries/customer-timeline';
 import { createCustomerTask, fetchCustomerTasks, updateTask } from '@/lib/queries/pipeline';
 import type { Task } from '@/types/pipeline';
 
@@ -23,9 +25,8 @@ interface CustomerTasksPanelProps {
 }
 
 /**
- * TCK-591 §4 — les tâches d'un client, une seule implémentation pour le tiroir du pipeline et la
- * fiche complète (le tiroir en est la vue réduite). Même clé de cache que le compteur de l'aperçu :
- * cocher une tâche ici le met à jour là.
+ * TCK-591 §4 — les tâches d'un client, dans le dossier de sa fiche. Même clé de cache que le compteur
+ * de la ligne repliée : cocher une tâche ici le met à jour là.
  */
 export function CustomerTasksPanel({ customerId }: CustomerTasksPanelProps) {
   const t = useTranslations('crm.pipeline');
@@ -33,6 +34,7 @@ export function CustomerTasksPanel({ customerId }: CustomerTasksPanelProps) {
   const locale = useLocale() as Locale;
   const { token } = useAuth();
   const queryClient = useQueryClient();
+  const router = useRouter();
   const [title, setTitle] = useState('');
   const [due, setDue] = useState('');
 
@@ -42,11 +44,15 @@ export function CustomerTasksPanel({ customerId }: CustomerTasksPanelProps) {
     enabled: !!token,
   });
   // TCK-2093 — créer ou basculer une tâche est journalisé : le fil d'activité se relit aussi.
-  const refresh = () =>
-    Promise.all([
+  // TCK-3520 — « Prochaine action » vient de la page, qui ne compte que les tâches ouvertes et datées.
+  const refresh = () => {
+    router.refresh();
+    return Promise.all([
       queryClient.invalidateQueries({ queryKey: PIPELINE_QUERY_KEY.customerTasks(customerId) }),
       queryClient.invalidateQueries({ queryKey: AGENT_CRM_QUERY_KEY.activity(customerId) }),
+      queryClient.invalidateQueries({ queryKey: FIL_QUERY_KEY.tout(customerId) }),
     ]);
+  };
 
   const create = useMutation<Task, ApiError, { title: string; due_at?: string }>({
     mutationFn: (payload) => createCustomerTask(token ?? '', customerId, payload),

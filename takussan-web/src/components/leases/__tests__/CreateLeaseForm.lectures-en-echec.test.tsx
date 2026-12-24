@@ -4,7 +4,8 @@
  */
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { Controller, type Control, type FieldValues } from 'react-hook-form';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '@/lib/api';
 import { doublerLApi } from '@/test/api-simulee';
@@ -13,6 +14,22 @@ import { rendre } from '@/test/rendu';
 import { CreateLeaseForm } from '../CreateLeaseForm';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), back: vi.fn() }) }));
+
+// Un champ texte à la place du calendrier en surcouche : ce fichier juge les lectures et l'envoi.
+vi.mock('@/components/forms/FormDatePicker', () => ({
+  FormDatePicker: ({ control, name, label }: { control: Control<FieldValues>; name: string; label: string }) => (
+    <Controller
+      control={control}
+      name={name}
+      render={({ field }) => (
+        <label>
+          {label}
+          <input value={field.value ?? ''} onChange={(e) => field.onChange(e.target.value)} />
+        </label>
+      )}
+    />
+  ),
+}));
 
 const api = doublerLApi();
 api.parDefaut({ data: [], meta: { total: 0 } });
@@ -121,5 +138,118 @@ describe('CreateLeaseForm — ses deux sélecteurs, non lus (P269.11, TCK-3285)'
     rerender(<CreateLeaseForm customerId={9} />);
 
     await waitFor(() => expect(screen.getAllByText('Awa Diop').length).toBeGreaterThan(0));
+  });
+});
+
+describe('CreateLeaseForm — réglages du bien non lus (P285.03, TCK-3491)', () => {
+  const REGLAGES = '/api/leases/defaults';
+  const agence = (value: number) => ({ value, source: 'agency' });
+  const DEFAUTS = {
+    data: {
+      property_id: 12,
+      type: 'residential_rent',
+      currency: 'XOF',
+      property_price: { amount: 120_000, period: 'monthly', contract_type: 'rent' },
+      monthly_rent: { value: 120_000, source: 'property' },
+      sale_price: null,
+      monthly_charges: { value: 25_000, source: 'property' },
+      deposit_months: { value: 2, source: 'property' },
+      deposit_amount: { value: 240_000, source: 'property' },
+      advance_months: null,
+      agency_fee_months: null,
+      entry_cost: null,
+      payment_day: agence(5),
+      late_fee_percent: agence(5),
+      late_fee_grace_days: agence(5),
+      early_termination_penalty_months: agence(3),
+      notice_period_days: agence(90),
+      rent_review_max_pct: agence(10),
+      open_applications: [],
+      agency_commission_rate: null,
+    },
+  };
+  const creer = () => screen.getAllByRole('button', { name: 'Créer le brouillon' });
+  const signer = () => screen.getAllByRole('button', { name: /Envoyer à la signature/ });
+  const envois = () => api.appels('/api/leases').filter((a) => a.methode === 'POST');
+
+  beforeEach(() => {
+    api.sur('GET', '/api/properties', { data: [BIEN], meta: { total: 1 } });
+    api.sur('GET', '/api/customers/8', { data: { id: 8, first_name: 'Awa', last_name: 'Diop', phone: null, email: null, user_id: 3 } });
+    api.sur('POST', '/api/leases', { data: { id: 1 } }, 201);
+    api.refuser('GET', /^\/api\/me\/wizard-drafts\//, 404, { message: 'Absent.' });
+    api.sur('PUT', /^\/api\/me\/wizard-drafts\//, { data: { key: 'lease', step: 2, data: {}, updated_at: '2026-12-24T10:00:00Z' } });
+    api.sur('DELETE', /^\/api\/me\/wizard-drafts\//, { data: null });
+  });
+
+  async function saisir() {
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText(/^Début/), '2027-01-01');
+    const loyer = screen.getByLabelText(/^Loyer/);
+    await user.clear(loyer);
+    await user.type(loyer, '130000');
+    return user;
+  }
+
+  it('en 500 : l’échec se dit et rien ne part ; réessai → les réglages de l’agence partent, saisie gardée', async () => {
+    api.sur('GET', REGLAGES, { message: 'Panne.' }, 500);
+    rendre(<CreateLeaseForm propertyId={12} customerId={8} />);
+    const user = await saisir();
+    expect((await screen.findAllByRole('alert')).length).toBeGreaterThan(0);
+
+    for (const bouton of [...creer(), ...signer()]) expect(bouton).toBeDisabled();
+    await user.click(creer()[0]!);
+    await api.auRepos();
+    expect(envois()).toHaveLength(0);
+
+    api.sur('GET', REGLAGES, DEFAUTS);
+    await user.click(screen.getAllByRole('button', { name: 'Réessayer' })[0]!);
+    await waitFor(() => expect(creer()[0]).toBeEnabled());
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    await user.click(creer()[0]!);
+    await waitFor(() => expect(envois()).toHaveLength(1));
+    expect(envois()[0]!.corps).toMatchObject({
+      start_date: '2027-01-01',
+      monthly_rent: 130_000,
+      deposit_amount: 260_000,
+      monthly_charges: 25_000,
+      payment_day: 5,
+      late_fee_percent: 5,
+      late_fee_grace_days: 5,
+      early_termination_penalty_months: 3,
+      notice_period_days: 90,
+    });
+  });
+
+  it('réponse en cours : la création reste fermée, sans alerte', async () => {
+    let repondre = () => {};
+    const attente = new Promise<void>((r) => (repondre = r));
+    api.sur('GET', REGLAGES, async () => {
+      await attente;
+      return DEFAUTS;
+    });
+    rendre(<CreateLeaseForm propertyId={12} customerId={8} />);
+    await saisir();
+    expect(creer()[0]).toBeDisabled();
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    repondre();
+    await waitFor(() => expect(creer()[0]).toBeEnabled());
+  });
+
+  it('au téléphone, l’échec se dit dès les conditions, puis au-dessus des boutons de l’étape « Vérifier »', async () => {
+    api.sur('GET', REGLAGES, { message: 'Panne.' }, 500);
+    rendre(<CreateLeaseForm propertyId={12} customerId={8} />);
+    const user = await saisir();
+    const auTelephone = () => screen.getAllByRole('alert').filter((a) => a.closest('.md\\:hidden') !== null);
+    await waitFor(() => expect(auTelephone()).toHaveLength(1));
+    await user.click(screen.getByRole('button', { name: 'Continuer' }));
+    await waitFor(() => expect(creer()).toHaveLength(2));
+    expect(auTelephone()).toHaveLength(1);
+  });
+
+  it('sans bien choisi, la création reste ouverte : le formulaire dit lui-même ce qui manque', async () => {
+    rendre(<CreateLeaseForm />);
+    await waitFor(() => expect(creer()[0]).toBeEnabled());
   });
 });

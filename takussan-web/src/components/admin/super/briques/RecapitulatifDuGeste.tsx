@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
 import { ArrowRight, KeyRound, XIcon } from 'lucide-react';
 
+import { PiedDeSurface } from '@/components/ui/pied-de-surface';
 import { Button } from '@/components/ui/button';
 import { DialogOverlay, DialogPortal } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -271,7 +272,7 @@ export function RecapitulatifDuGeste<R = unknown>({
             ) : null}
           </div>
 
-          <div className="flex flex-none gap-2 border-t border-border px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:items-center md:justify-end md:px-5 md:pb-3">
+          <PiedDeSurface centreDesMd className="flex flex-none gap-2 border-t border-border px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:items-center md:justify-end md:px-5 md:pb-3">
             {/* Lot fidélité 5 — au téléphone, le pied de `FeuilleBas` (f11-pieces) : 44 px, 15 px, rayon `md`, chaque
                 bouton à la largeur de son verbe au moins (sans `min-w-0` : « Annuler la maintenance » ne se coupe pas). */}
             <Button
@@ -300,7 +301,7 @@ export function RecapitulatifDuGeste<R = unknown>({
               ) : null}
               {envoi ? t('enCours') : libelleConfirmer}
             </Button>
-          </div>
+          </PiedDeSurface>
         </DialogPrimitive.Popup>
       </DialogPortal>
     </DialogPrimitive.Root>

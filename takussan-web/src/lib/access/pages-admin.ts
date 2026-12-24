@@ -1,13 +1,14 @@
 import {
+  Banknote,
   Briefcase,
-  Building2,
-  CreditCard,
-  FileText,
+  Gavel,
+  History,
   KeyRound,
+  Landmark,
   Plug,
   Shield,
   ShieldCheck,
-  Users,
+  UserCog,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -77,7 +78,10 @@ export interface ExigenceAdmin {
 export interface PageAdmin {
   readonly chemin: string;
   readonly exige: ExigenceAdmin;
-  /** Place dans la section d'agence d'`AppSidebar` — `cle` sous `nav.admin`. `null` : page atteinte par un lien de page. */
+  /**
+   * Place dans la section d'agence d'`AppSidebar` — `cle` sous `nav.admin`. `null` : page atteinte par un lien de page.
+   * L'icône est propre à la page dans tout le menu, catalogue compris (P288.06, TCK-3506).
+   */
   readonly menu: { readonly cle: string; readonly icone: LucideIcon } | null;
   /** Lien de la carte « Administration » du profil — clé sous `profile.admin`. */
   readonly profil?: 'manageAgency' | 'auditLog';
@@ -92,7 +96,7 @@ const TABLE = [
   {
     chemin: '/app/agency/team',
     exige: { role: 'admin', agence: 'standard', ouvertePar: ['team.invite', 'team.assign_role', 'team.suspend'] },
-    menu: { cle: 'team', icone: Users },
+    menu: { cle: 'team', icone: UserCog },
   },
   // TCK-279 — juste sous « Équipe » : on attribue un rôle là, on le définit ici.
   // TCK-1274 (P148.04) — la liste des rôles exige une capacité de lecture (`AgencyRolePolicy::viewAny`) :
@@ -126,9 +130,9 @@ const TABLE = [
   {
     chemin: '/app/agency/billing',
     exige: { role: 'admin', capacite: 'agency.update_billing' },
-    menu: { cle: 'billing', icone: CreditCard },
+    menu: { cle: 'billing', icone: Banknote },
   },
-  { chemin: '/app/agency/finances', exige: { role: 'admin' }, menu: { cle: 'finances', icone: CreditCard } },
+  { chemin: '/app/agency/finances', exige: { role: 'admin' }, menu: { cle: 'finances', icone: Landmark } },
   // TCK-593 — le rapprochement vit SOUS les finances : un lien de la page, pas une entrée de menu.
   // Le détail `[statementId]` est gardé par ce chemin-ci, son plus proche ancêtre statique.
   // TCK-2260 (P116.07) — l'API l'exige de l'admin (`BankStatementPolicy::viewAny`).
@@ -154,13 +158,13 @@ const TABLE = [
   {
     chemin: '/app/agency/moderation/properties',
     exige: { role: 'admin', agence: 'standard' },
-    menu: { cle: 'propertyModeration', icone: Building2 },
+    menu: { cle: 'propertyModeration', icone: Gavel },
   },
   // TCK-2260 (P116.07) — l'API exige `reports.view_agency` de l'admin (`ActivityLogPolicy::viewAny`).
   {
     chemin: '/app/agency/audit',
     exige: { role: 'admin', agence: 'standard', capacite: 'reports.view_agency' },
-    menu: { cle: 'auditLog', icone: FileText },
+    menu: { cle: 'auditLog', icone: History },
     profil: 'auditLog',
   },
   // TCK-370 — `routes/api/integrations.php` ne pose qu'`auth:sanctum`, et `IntegrationController`

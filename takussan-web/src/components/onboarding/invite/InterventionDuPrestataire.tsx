@@ -47,7 +47,7 @@ interface InterventionDuPrestataireProps {
   readonly intervention: InterventionDOrigine | null;
   /** Le libellé de la catégorie, traduit par la page : l'espace `maintenance` n'est pas servi à l'onboarding. */
   readonly categorie: string | null;
-  /** `null` : la lecture a échoué — la liste s'affiche sans rien cocher. */
+  /** `null` : la lecture a échoué — la liste s'affiche sans rien cocher ni compter. */
   readonly reglages: ReglagesDuPrestataire | null;
   readonly pieces: readonly PieceDuProfil[] | null;
   /** Finalise l'onboarding sans quitter l'écran ; `false` si elle a échoué (l'échec est déjà dit). */
@@ -492,7 +492,10 @@ function ProfilACompleter({
         <h2 id={`${id}-titre`} className="text-[0.9375rem] font-semibold lg:text-[1.0625rem]">
           {titre}
         </h2>
-        <span className="flex-none text-[0.8125rem] tabular-nums text-muted-foreground">{t('compte', { faits, total: lignes.length })}</span>
+        {/* TCK-3510 (P286.12) — réglages illisibles : « 0 sur 5 » démentait un profil déjà rempli. */}
+        {reglages ? (
+          <span className="flex-none text-[0.8125rem] tabular-nums text-muted-foreground">{t('compte', { faits, total: lignes.length })}</span>
+        ) : null}
       </div>
       <ul className="mt-3 divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
         {lignes.map(({ cle, Icone, fait, valeur, href }) => (

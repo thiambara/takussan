@@ -16,6 +16,7 @@ import type {
 import type { SortDuSms } from '@/lib/visites/sort-du-sms';
 import type { CreneauDuServeur } from '@/lib/visites/planification';
 import { cheminApi } from '@/lib/chemin-api';
+import { FIL_QUERY_KEY } from '@/lib/queries/customer-timeline';
 import type { CorpsDuCompteRendu, VisiteAvecCompteRendu } from '@/lib/visites/compte-rendu';
 
 /**
@@ -183,6 +184,7 @@ export function useConfirmVisit(id: number) {
       invalidate: [
         ['visits', 'list'],
         ['visits', 'detail', id],
+        FIL_QUERY_KEY.tousLesClients(),
       ],
     },
   );
@@ -319,7 +321,7 @@ export function usePlanVisit() {
   return useApiMutation<VisitActionResponse, PlanVisitPayload>(
     { path: '/api/property-visits', method: 'POST' },
     // TCK-2586 — la demande traitée et la fiche née d'elle bougent aussi.
-    { invalidate: [['visits'], ['calendar'], ['contact-leads'], ['customers']] },
+    { invalidate: [['visits'], ['calendar'], ['contact-leads'], ['customers'], FIL_QUERY_KEY.tousLesClients()] },
   );
 }
 

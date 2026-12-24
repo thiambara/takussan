@@ -198,8 +198,14 @@ class MaintenanceService
      * P276.01 (TCK-3312) — le step-up aussi : lever la fenêtre exige un second facteur de moins de 10 minutes. Ce que
      * la console appelle hors d'`api/admin` est relevé par `console-pendant-une-maintenance.test.ts` (front), qui lit
      * cette liste.
+     *
+     * P294.07 (TCK-3498) — se déconnecter aussi : refusé, le geste laissait vivre un jeton que la personne croyait
+     * fermé, puisque le front efface son cookie dans tous les cas.
      */
-    private const AUTH_EXEMPT = ['POST api/auth/login', 'GET api/auth/me', 'POST api/auth/two-factor/step-up'];
+    private const AUTH_EXEMPT = ['POST api/auth/login', 'GET api/auth/me', 'POST api/auth/two-factor/step-up', 'POST api/auth/logout'];
+
+    /** P294.07 — fermer une de ses autres sessions (un appareil perdu) : cette route exacte, pas sa famille. */
+    private const SESSION_REVOCATION = '#^DELETE api/auth/sessions/[0-9]{1,18}$#D';
 
     /** Les appels des fournisseurs : un paiement confirmé, un message remis. Aucun n'est une écriture d'utilisateur. */
     private const WEBHOOKS = 'api/webhooks/';
@@ -215,7 +221,8 @@ class MaintenanceService
             return false;
         }
 
-        if (in_array(strtoupper($method).' '.$path, self::AUTH_EXEMPT, true)) {
+        $route = strtoupper($method).' '.$path;
+        if (in_array($route, self::AUTH_EXEMPT, true) || preg_match(self::SESSION_REVOCATION, $route) === 1) {
             return false;
         }
 

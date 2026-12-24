@@ -2502,6 +2502,7 @@
         "title": "Welcome to Takussan, {firstName}",
         "titleNoName": "Welcome to Takussan",
         "body": "{agencyName}’s workspace is ready. One quick step before you head into it.",
+        "bodyNoName": "Your workspace is ready. One quick step before you head into it.",
         "cta": "Continue"
       },
       "sortie": {
@@ -3201,7 +3202,8 @@
       "relance": {
         "no_contact": "Follow-up overdue · {days} d without contact",
         "report_missing": "Report for {jour} missing",
-        "overdue_task": "Task overdue · {days} d"
+        "overdue_task": "Task overdue · {days} d",
+        "contacte": "Contacted today"
       },
       "prochaine": {
         "visite": "Visit {jour} {heure}",

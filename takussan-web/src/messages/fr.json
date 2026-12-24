@@ -2459,6 +2459,7 @@
         "title": "Bienvenue sur Takussan, {firstName}",
         "titleNoName": "Bienvenue sur Takussan",
         "body": "L’espace de {agencyName} est prêt. Encore une étape rapide avant d’y entrer.",
+        "bodyNoName": "Votre espace est prêt. Encore une étape rapide avant d’y entrer.",
         "cta": "Continuer"
       },
       "sortie": {
@@ -3158,7 +3159,8 @@
       "relance": {
         "no_contact": "Relance en retard · {days} j sans contact",
         "report_missing": "Compte rendu du {jour} manquant",
-        "overdue_task": "Tâche en retard · {days} j"
+        "overdue_task": "Tâche en retard · {days} j",
+        "contacte": "Contacté aujourd’hui"
       },
       "prochaine": {
         "visite": "Visite {jour} {heure}",

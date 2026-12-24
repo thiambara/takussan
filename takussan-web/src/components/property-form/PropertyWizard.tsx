@@ -40,6 +40,7 @@ import { StepPrix } from './wizard/steps/StepPrix';
 import { StepPhotos } from './wizard/steps/StepPhotos';
 import { StepFinition } from './wizard/steps/StepFinition';
 import { BarreApercu, CarteApercu, ListePourPublier, RappelDeLAnnonce, useResumeDeLApercu } from './wizard/ApercuAnnonce';
+import { useTexteDuRefusOAuth } from '@/components/auth/useTexteDuRefusOAuth';
 import { DeclarerEntree } from '@/components/entree/CoqueDEntree';
 import { cn } from '@/lib/utils';
 import { EnTetePublication } from './wizard/EnTetePublication';
@@ -369,6 +370,7 @@ export function AssistantDePublication({
   readonly depuisPublication?: boolean;
 }) {
   const t = useTranslations('property.wizard');
+  const texteDuRefusOAuth = useTexteDuRefusOAuth();
   const tTypeArticle = useTranslations(PROPERTY_ENUM_NAMESPACES.typeArticle);
   const router = useRouter();
   const toast = useToast();
@@ -713,7 +715,7 @@ export function AssistantDePublication({
    *   compte (numéro, prénom, nom, WhatsApp — un compte Google n'a pas de numéro). Rien n'est écrit :
    *   l'annonce ne part qu'au geste « Publier mon annonce » ;
    * - aller-retour annulé ou refusé (`reprise=echec`, sans session) → la feuille sans compte, au
-   *   numéro, qui le propose. Une reprise sans annonce à reprendre (effacée entre-temps) ne rouvre rien.
+   *   numéro, qui le propose, ou qui dit la cause que l'API a donnée (P296.02). Une reprise sans annonce à reprendre (effacée entre-temps) ne rouvre rien.
    * Décidé PENDANT LE RENDU, comme la reprise du brouillon juste au-dessus.
    */
   const repriseGoogle = anonyme?.google?.reprise ?? null;
@@ -723,7 +725,9 @@ export function AssistantDePublication({
     setRepriseFaite(true);
     if (etatBrouillon === 'restaure') {
       const connecte = repriseGoogle === 'compte' && user !== null && user !== undefined;
-      if (repriseGoogle === 'echec' && !user) setAlerteGoogle(t('feuille.googleEchec'));
+      if (repriseGoogle !== 'compte' && !user) {
+        setAlerteGoogle(repriseGoogle === 'echec' ? t('feuille.googleEchec') : texteDuRefusOAuth(repriseGoogle));
+      }
       setFeuille((f) => ({ cle: f.cle + 1, ouverte: true, apresRefus: false, sansCompte: !connecte }));
     }
   }

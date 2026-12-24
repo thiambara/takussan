@@ -5,6 +5,7 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { XIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
 
+import { PiedDeSurface } from "@/components/ui/pied-de-surface"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetClose, SheetOverlay, SheetPortal, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { useMatchesMedia } from "@/hooks/useMatchesMedia"
@@ -164,7 +165,8 @@ function FeuilleDuBas({
             {children}
           </div>
           {pied ? (
-            <div
+            <PiedDeSurface
+              centreDesMd={dialogue}
               data-slot="feuille-du-bas-pied"
               className={cn(
                 "flex-none border-t border-border px-4 pt-3 pb-[calc(var(--spacing)*3+env(safe-area-inset-bottom))] max-md:saisie:pb-3 md:flex md:justify-end md:gap-2 md:px-5 md:py-3",
@@ -172,7 +174,7 @@ function FeuilleDuBas({
               )}
             >
               {pied}
-            </div>
+            </PiedDeSurface>
           ) : null}
         </DialogPrimitive.Popup>
       </SheetPortal>

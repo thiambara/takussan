@@ -2,8 +2,10 @@
 
 namespace App\Jobs\Lease;
 
+use App\Jobs\Concerns\AlertsOnFirstFailure;
 use App\Models\Enums\LeaseStatus;
 use App\Models\Lease;
+use App\Support\Jobs\EchecsIsoles;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -22,26 +24,31 @@ use Illuminate\Support\Facades\DB;
  * plus tard relève encore un parent `expired`), résiliation anticipée, avis.
  *
  * Idempotente : la sélection ne lit que des baux `active`, et chaque bail est rejugé sous son
- * verrou avant d'être écrit.
+ * verrou avant d'être écrit. TCK-3492 (P282.03) — un bail qui lève est rapporté et n'arrête pas les
+ * suivants ; la tâche finit en échec.
  */
 class ExpireEndedLeasesJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use AlertsOnFirstFailure, Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public function handle(): int
     {
         $today = now()->toDateString();
         $expired = 0;
+        $echecs = new EchecsIsoles;
 
         $this->candidates($today)
             ->orderBy('id')
-            ->chunkById(100, function ($chunk) use ($today, &$expired) {
+            ->chunkById(100, function ($chunk) use ($today, $echecs, &$expired) {
                 foreach ($chunk as $lease) {
-                    if ($this->expire($lease->id, $today)) {
-                        $expired++;
-                    }
+                    $echecs->isoler(['lease_id' => $lease->id], function () use ($lease, $today, &$expired): void {
+                        if ($this->expire($lease->id, $today)) {
+                            $expired++;
+                        }
+                    });
                 }
             });
+        $echecs->relancerLePremier();
 
         return $expired;
     }

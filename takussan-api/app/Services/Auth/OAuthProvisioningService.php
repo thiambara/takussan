@@ -77,6 +77,8 @@ class OAuthProvisioningService
             'type' => 'individual',
             $providerIdColumn => $providerId,
             'password' => bcrypt(Str::random(32)),
+            // P296.03 (TCK-3490) — la langue du visiteur, comme les autres inscriptions (TCK-689).
+            'preferred_language' => app()->getLocale(),
         ];
 
         $user = User::create($attributes);

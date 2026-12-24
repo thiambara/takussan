@@ -24,7 +24,7 @@ const AGENCE = vi.hoisted(() => ({
   },
 }));
 vi.mock('@/hooks/useAgencyInvoiceDefaults', () => ({
-  useAgencyInvoiceDefaults: () => AGENCE.valeur,
+  useAgencyInvoiceDefaults: () => ({ ...AGENCE.valeur, aLire: false, lecture: {} }),
 }));
 
 import { CreateInvoiceDialog } from '../CreateInvoiceDialog';

@@ -16,6 +16,7 @@ use App\Services\Credits\CreditLedger;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use RuntimeException;
 use Tests\TestCase;
 
 /**
@@ -63,6 +64,38 @@ class BoostsTickIdempotenceTest extends TestCase
         $this->artisan('boosts:tick')->assertSuccessful();
         $this->assertSame(1, CreditMovement::query()->where('credit_lot_id', $echeant->id)->where('type', CreditMovementType::Expire)->count());
         $this->assertSame([], $ledger->invariantViolations());
+    }
+
+    /** P282.08 (TCK-3500) — une étape qui lève laisse jouer les autres, l'expiration des crédits comprise, et le tick finit en échec. */
+    public function test_une_etape_en_echec_n_arrete_pas_les_autres(): void
+    {
+        Notification::fake();
+        $agency = Agency::factory()->create();
+        $admin = $this->actingAsRole('agency_admin', ['agency' => $agency]);
+        $ledger = app(CreditLedger::class);
+        $ledger->grant($agency, CreditLotOrigin::Welcome, 100, now()->addDays(30));
+        $bien = Property::factory()->published()->create(['agency_id' => $agency->id]);
+        $vedette = app(BoostPurchaseService::class)->purchase($bien, $this->vedette(7), $admin);
+        $echu = $ledger->grant($agency, CreditLotOrigin::AdminGrant, 15, now()->addDays(6));
+        $aPrevenir = $ledger->grant($agency, CreditLotOrigin::AdminGrant, 5, now()->addDays(10));
+        $this->travel(8)->days();
+
+        $panne = true;
+        DB::beforeExecuting(function (string $sql) use (&$panne): void {
+            if ($panne && str_starts_with($sql, 'update "property_boosts"')) {
+                throw new RuntimeException('clôture indisponible');
+            }
+        });
+        $this->artisan('boosts:tick')->assertFailed();
+
+        $this->assertSame(BoostStatus::Active, $vedette->fresh()->status);
+        $this->assertSame(1, CreditMovement::query()->where('credit_lot_id', $echu->id)->where('type', CreditMovementType::Expire)->count());
+        $this->assertNotNull($aPrevenir->fresh()->expiry_notice_sent_at);
+
+        $panne = false;
+        $this->artisan('boosts:tick')->assertSuccessful();
+        $this->assertSame(BoostStatus::Ended, $vedette->fresh()->status);
+        $this->assertSame(1, CreditMovement::query()->where('credit_lot_id', $echu->id)->where('type', CreditMovementType::Expire)->count());
     }
 
     /** @return array<string, mixed> */

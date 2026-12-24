@@ -4,13 +4,17 @@
  */
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '@/lib/api';
 import type { PropertyCollaboratorsPayload } from '@/lib/queries/property-collaborators';
 import { doublerLApi } from '@/test/api-simulee';
 import { rendre } from '@/test/rendu';
 import { PropertyCollaboratorsPanel } from '../PropertyCollaboratorsPanel';
+
+const nav = vi.hoisted(() => ({ refresh: vi.fn() }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: nav.refresh }) }));
+beforeEach(() => nav.refresh.mockReset());
 
 const api = doublerLApi();
 const LISTE = '/api/properties/7/collaborators';
@@ -85,6 +89,8 @@ describe('PropertyCollaboratorsPanel', () => {
     );
     expect(api.appels(DESIGNER_MOUSSA)).toHaveLength(1);
     expect(screen.getByTestId('primary-contact-source')).toHaveTextContent("Choisi par l'agence.");
+    // TCK-3512 (P298.01) — l'en-tête et la carte du responsable viennent de la page serveur : elle se relit.
+    await waitFor(() => expect(nav.refresh).toHaveBeenCalledTimes(1));
   });
 
   it('affiche le refus du serveur tel quel', async () => {
@@ -98,6 +104,7 @@ describe('PropertyCollaboratorsPanel', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Désigner Moussa Diop comme agent principal' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent("Seul un agent actif de l'agence du bien peut en être l'agent principal.");
+    expect(nav.refresh).not.toHaveBeenCalled();
   });
 
   it('sans collaborateur, le propriétaire répond, sobrement', async () => {

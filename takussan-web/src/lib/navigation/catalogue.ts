@@ -1,14 +1,17 @@
 import {
   BarChart3,
+  BookUser,
   BookmarkCheck,
   Building2,
   CalendarCheck,
   CalendarClock,
   CalendarDays,
   ClipboardCheck,
+  Coins,
   CreditCard,
   FileText,
   FolderOpen,
+  Handshake,
   Heart,
   Inbox,
   LayoutDashboard,
@@ -18,6 +21,7 @@ import {
   PlusCircle,
   Receipt,
   Search,
+  TextSearch,
   Users,
   Wrench,
 } from 'lucide-react';
@@ -56,6 +60,7 @@ export interface Destination {
   readonly href: string;
   /** Clé sous `nav.sidebar` — ou la fonction qui la choisit (`myBookings` / `bookings`). */
   readonly cle: string | ((ctx: ContexteDeMenu) => string);
+  /** Propre à l'entrée : deux entrées d'un même menu ne la partagent pas (P288.06, ADR-0090 § 7 amendé). */
   readonly icone: LucideIcon;
   /** Quand l'icône dépend du compte. Un champ à part : une icône lucide est un composant. */
   readonly iconeSelon?: (ctx: ContexteDeMenu) => LucideIcon;
@@ -225,14 +230,14 @@ const TABLE = [
     accessible: (ctx) => client(ctx) || occupeUnLogement(ctx.roles),
   },
   // TCK-633 lot F (ADR-0061 §1) — le portefeuille de l'espace ; l'API tranche (`boost.spend`).
-  // TCK-2742 — `CreditCard`, l'icône de toutes les maquettes (118 lignes, 18 pages). La ligne « Crédits »
-  // du menu et de la feuille du compte garde `Coins` (app-coque a-5) : elle ne lit pas cette entrée.
+  // P288.06 (TCK-3506) — `Coins`, comme la ligne « Crédits » du menu du compte ; les maquettes y mettaient
+  // `CreditCard`, que porte « Paiements ».
   // TCK-3441 — les capacités sont celles de l'espace : comme une page d'agence, l'entrée revient au profil d'admin.
   {
     id: 'credits',
     href: HREF_CREDITS,
     cle: 'credits',
-    icone: CreditCard,
+    icone: Coins,
     accessible: (ctx) => ouvreLesPagesDAgence(ctx) && voitLePortefeuille(ctx.roles, ctx.capacitesDeLecture ?? ctx.capacites),
   },
   // TCK-591 §3 — « Mes tâches » : même garde que son layout (`assertCanReachAgentArea`).
@@ -244,8 +249,8 @@ const TABLE = [
     id: 'recherches',
     href: '/app/saved-searches',
     cle: 'savedSearches',
-    // TCK-2742 — `Search`, comme les maquettes (app-reservations, app-accueil, app-visites).
-    icone: Search,
+    // P288.06 (TCK-3506) — les maquettes y mettaient `Search`, que porte « Chercher un bien » dans le même menu.
+    icone: TextSearch,
     accessible: ({ roles }) => occupeUnLogement(roles),
   },
   {
@@ -263,7 +268,7 @@ const TABLE = [
     id: 'carnet-prestataires',
     href: '/app/maintenance/providers',
     cle: 'providerBook',
-    icone: Wrench,
+    icone: BookUser,
     accessible: ({ roles }) => isAdmin(roles),
   },
   // TCK-590 — les demandes laissées sur le site public.
@@ -307,8 +312,7 @@ const TABLE = [
     id: 'etats-des-lieux',
     href: '/app/inventories',
     cle: 'inventories',
-    // TCK-2742 — `ClipboardCheck`, comme les maquettes (201 lignes, 18 pages), qui le partagent avec
-    // « Entrées en attente » : le dessin retenu (décision du lead du 2026-11-11).
+    // TCK-2742 — `ClipboardCheck`, comme les maquettes (201 lignes, 18 pages).
     icone: ClipboardCheck,
     accessible: (ctx) => client(ctx) || personnel(ctx.roles) || isOwner(ctx.roles),
   },
@@ -320,7 +324,7 @@ const TABLE = [
   // prestataire n'en ont pas (AC6).
   { id: 'rapports', href: '/app/reports', cle: 'reports', icone: BarChart3, accessible: ({ roles }) => isAdmin(roles) || isAgent(roles) || isOwner(roles) },
   // TCK-256 — l'annuaire des propriétaires ; standard-only par la page et par l'API.
-  { id: 'proprietaires', href: '/app/owners', cle: 'owners', icone: Users, accessible: ({ roles }) => isAdmin(roles) },
+  { id: 'proprietaires', href: '/app/owners', cle: 'owners', icone: Handshake, accessible: ({ roles }) => isAdmin(roles) },
   // TCK-2891 — `couvreAussi` : le pipeline (`/app/crm/pipeline`) allume « Clients ».
   { id: 'clients', href: '/app/customers', cle: 'crm', icone: Users, accessible: ({ roles }) => personnel(roles) || isOwner(roles), couvreAussi: ['/app/crm'] },
   // TCK-072 — le calendrier agrégé de qui gère un catalogue.

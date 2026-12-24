@@ -11,6 +11,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
+import { PiedDeSurface } from '@/components/ui/pied-de-surface';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -181,7 +182,7 @@ export function CustomerMinimalProfileSheet({
           ) : null}
         </div>
 
-        <div className="flex items-center justify-between gap-2 border-t border-border px-5 py-4">
+        <PiedDeSurface className="flex items-center justify-between gap-2 border-t border-border px-5 py-4">
           <DialogPrimitive.Close
             render={
               <Button
@@ -202,7 +203,7 @@ export function CustomerMinimalProfileSheet({
           >
             {pending ? t('saving') : t('save')}
           </Button>
-        </div>
+        </PiedDeSurface>
       </SheetContent>
     </Sheet>
   );

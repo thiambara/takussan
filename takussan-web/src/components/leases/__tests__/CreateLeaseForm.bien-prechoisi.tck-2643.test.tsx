@@ -27,12 +27,12 @@ const { BIENS, CLIENTS, AUTH, ROUTEUR, MUTATION } = vi.hoisted(() => ({
 vi.mock('@/hooks/useWizardDraft', () => import('@/test/doublure-sans-brouillon'));
 vi.mock('next/navigation', () => ({ useRouter: () => ROUTEUR }));
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => AUTH }));
-vi.mock('@/lib/queries/leases', () => ({
+vi.mock('@/lib/queries/leases', async () => ({
   useCreateLease: () => MUTATION,
   useLeasePropertyOptions: () => ({ data: BIENS, isLoading: false }),
   useLeaseCustomerOptions: () => ({ data: CLIENTS, isLoading: false }),
   // TCK-2643 — les défauts du bien, le locataire lu par son id, et l'envoi à la signature.
-  useLeaseDefaults: () => ({ data: undefined }),
+  useLeaseDefaults: (await import('@/test/doublure-reglages-de-bail')).reglagesDeBailLus,
   useLeaseCustomer: () => ({ data: undefined }),
   useDemanderLaSignature: () => ({ mutateAsync: async () => ({ data: {} }) }),
 }));

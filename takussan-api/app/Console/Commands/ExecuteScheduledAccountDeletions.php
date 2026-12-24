@@ -45,12 +45,9 @@ class ExecuteScheduledAccountDeletions extends Command
 
             return self::SUCCESS;
         }
-        if (! $dryRun) {
-            $this->service->rendreLeTempsDeMaintenance();
-        }
+        $failures = $dryRun ? 0 : $this->service->rendreLeTempsDeMaintenance();
 
         $remindersSent = 0;
-        $failures = 0;
         foreach ($this->service->dueForReminder() as $request) {
             /** @var AccountDeletionRequest $request */
             // P193.04 (TCK-2051) — sans e-mail ni numéro vérifié, aucun canal : le rappel n'est ni
@@ -123,7 +120,7 @@ class ExecuteScheduledAccountDeletions extends Command
             $dryRun ? ' (dry-run)' : '',
         ));
 
-        // Un échec au moins, rappel ou suppression : la commande sort en échec, après avoir traité tout le reste,
+        // Un échec au moins, terme rendu, rappel ou suppression : la commande sort en échec, après avoir traité tout le reste,
         // pour que `scheduled_task_runs` le dise.
         return $failures > 0 ? self::FAILURE : self::SUCCESS;
     }
