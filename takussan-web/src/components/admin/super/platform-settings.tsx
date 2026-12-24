@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, TriangleAlert, Undo2 } from 'lucide-react';
 import { DialogueDeSortie, useGardeDeSortie } from '@/components/admin-agency/fiche/garde-de-sortie';
 import { PageDeConsole, RecapitulatifDuGeste, usePeutAgir, type ChangementDuGeste } from '@/components/admin/super/briques';
+import { ValeurChangeeAilleurs } from '@/components/forms/ValeurChangeeAilleurs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -17,6 +18,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
+import { useSaisieRelue } from '@/hooks/useSaisieRelue';
 import { fetchAdminAiUsages, fetchPlatformSettings, patchPlatformSettings } from '@/lib/queries/super-admin';
 import { equivalentXofIa, lireSaisieMontantIa } from '@/lib/format/montant-ia';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
@@ -80,11 +82,6 @@ function memeValeur(setting: PlatformSetting, a: SettingValue, b: SettingValue):
 
 function tousLesReglages(groupes: PlatformSettingsGrouped): PlatformSetting[] {
   return categoryOrder.flatMap((c) => groupes[c] ?? []);
-}
-
-/** Les valeurs affichées : la dernière lecture, sauf les champs que la personne a changés. */
-function brouillonDe(reglages: PlatformSetting[], saisies: Draft): Draft {
-  return Object.fromEntries(reglages.map((s) => [s.key, s.key in saisies ? saisies[s.key] : s.value]));
 }
 
 /** L'écran de la page (`/super-admin/settings`), monté par la page serveur après `garderPageDeConsole`. */
@@ -169,33 +166,20 @@ function ReglagesDeLaPlateforme({ groupes }: { readonly groupes: PlatformSetting
   const queryClient = useQueryClient();
   const lisible = useValeurLisible();
   const reglages = tousLesReglages(groupes);
-  // TCK-3567 (P303.01) — l'état ne porte que les champs touchés : les autres suivent chaque relecture, sinon le
-  // réglage changé par un collègue passerait pour une modification de la personne, et repartirait à l'ancienne valeur.
-  const [saisies, setSaisies] = useState<Draft>({});
-  const [reference, setReference] = useState(groupes);
-  if (reference !== groupes) {
-    // Un champ remis à la valeur qu'il avait n'est plus une saisie. Jugé à la relecture, pas à la frappe : retirer
-    // « 5.0 » dès qu'il vaut 5 empêcherait de taper « 5.05 ».
-    const avant = new Map(tousLesReglages(reference).map((s) => [s.key, s]));
-    setReference(groupes);
-    setSaisies((courantes) =>
-      Object.fromEntries(
-        Object.entries(courantes).filter(([cle, valeur]) => {
-          const lu = avant.get(cle);
-          return lu === undefined || !memeValeur(lu, valeur, lu.value);
-        }),
-      ),
-    );
-  }
-  const draft = brouillonDe(reglages, saisies);
+  // TCK-3567 (P303.01), TCK-3579 (P303.09) — un réglage changé par un collègue suit la relecture s'il n'est pas touché.
+  const parCle = new Map(reglages.map((s) => [s.key, s]));
+  const saisie = useSaisieRelue<Draft>(Object.fromEntries(reglages.map((s) => [s.key, s.value])), (cle, a, b) => {
+    const setting = parCle.get(cle);
+    return setting !== undefined && memeValeur(setting, a, b);
+  });
+  const draft = saisie.valeurs;
   const [recapOuvert, setRecapOuvert] = useState(false);
   const [enregistre, setEnregistre] = useState(false);
 
-  const modifies = reglages.filter((s) => !memeValeur(s, draft[s.key], s.value));
+  const modifies = reglages.filter((s) => saisie.modifies.has(s.key));
   const n = modifies.length;
   const erreurClient = validerLeBrouillon(reglages, draft, t);
-  const annuler = () => setSaisies({});
-  const garde = useGardeDeSortie(n > 0, annuler);
+  const garde = useGardeDeSortie(n > 0, saisie.annuler);
 
   const changements: ChangementDuGeste[] = modifies.map((s) => {
     const apres = lisible(s, draft[s.key]);
@@ -257,8 +241,9 @@ function ReglagesDeLaPlateforme({ groupes }: { readonly groupes: PlatformSetting
                       modifie={modifies.includes(setting)}
                       onChange={(value) => {
                         setEnregistre(false);
-                        setSaisies((courantes) => ({ ...courantes, [setting.key]: value }));
+                        saisie.saisir(setting.key, value);
                       }}
+                      surReprendre={saisie.changees.has(setting.key) ? () => saisie.reprendre(setting.key) : undefined}
                     />
                   ))}
                 </div>
@@ -290,7 +275,7 @@ function ReglagesDeLaPlateforme({ groupes }: { readonly groupes: PlatformSetting
                 {erreurClient}
               </p>
             ) : null}
-            <Button type="button" variant="ghost" onClick={annuler}>
+            <Button type="button" variant="ghost" onClick={saisie.annuler}>
               {t('barre.annuler')}
             </Button>
             <Button type="button" onClick={() => setRecapOuvert(true)} disabled={erreurClient !== null}>
@@ -315,7 +300,7 @@ function ReglagesDeLaPlateforme({ groupes }: { readonly groupes: PlatformSetting
         surConfirmer={() => patchPlatformSettings(Object.fromEntries(modifies.map((s) => [s.key, valeurNormalisee(s, draft[s.key])])))}
         surSucces={async (reponse) => {
           queryClient.setQueryData(['super-admin', 'platform-settings'], reponse);
-          setSaisies({});
+          saisie.annuler();
           setEnregistre(true);
         }}
       />
@@ -338,11 +323,14 @@ export function SettingField({
   value,
   modifie = false,
   onChange,
+  surReprendre,
 }: {
   readonly setting: PlatformSetting;
   readonly value: SettingValue;
   readonly modifie?: boolean;
   readonly onChange: (value: SettingValue) => void;
+  /** TCK-3579 — la valeur enregistrée a changé pendant la saisie : la ligne le dit, et ce geste la reprend. */
+  readonly surReprendre?: () => void;
 }) {
   const t = useTranslations('superAdmin.platformSettings');
   const fmt = useFormatteurs();
@@ -418,7 +406,7 @@ export function SettingField({
         ) : null}
 
         {setting.type === 'multi_select' ? (
-          <div className="flex flex-wrap gap-2">
+          <div id={setting.key} tabIndex={-1} className="flex flex-wrap gap-2">
             {(setting.options ?? []).map((option) => {
               const selected = Array.isArray(value) && (value as string[]).includes(option);
               return (
@@ -484,6 +472,7 @@ export function SettingField({
         ) : null}
 
         {setting.type === 'integer_list' ? <IntegerListInput id={setting.key} value={value} onChange={onChange} /> : null}
+        {surReprendre ? <ValeurChangeeAilleurs valeur={lisible(setting, setting.value)} champId={setting.key} onReprendre={surReprendre} /> : null}
       </div>
     </div>
   );

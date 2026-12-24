@@ -249,6 +249,19 @@ describe('<AgencyRoleEditor>', () => {
       expect(syncMutate).not.toHaveBeenCalled();
     });
 
+    it('TCK-3579 — des capacités touchées et changées ailleurs : la ligne les nomme, le geste les reprend', async () => {
+      const user = userEvent.setup();
+      const { rerender } = render(editeur(CUSTOM_ROLE));
+      await user.click(box('properties.publish'));
+      rerender(editeur({ ...CUSTOM_ROLE, capabilities: ['team.invite'] } as AgencyRole));
+      const libelle = document.querySelector('label[data-capability="team.invite"]')!.textContent!.trim();
+      expect(screen.getByText(`La valeur enregistrée a changé entre-temps : ${libelle}`)).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Reprendre cette valeur' }));
+      expect(box('team.invite')).toBeChecked();
+      expect(box('properties.create')).not.toBeChecked();
+      expect(enregistrer()).toBeDisabled();
+    });
+
     it('des capacités touchées gardent la saisie', async () => {
       const user = userEvent.setup();
       const { rerender } = render(editeur(CUSTOM_ROLE));

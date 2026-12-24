@@ -60,6 +60,11 @@
       "pause": "Pause the voice message",
       "micRefuse": "The microphone isn't available. Allow it in your browser.",
       "lectureImpossible": "This voice message can't be played."
+    },
+    "relecture": {
+      "changee": "The saved value has changed in the meantime: {valeur}",
+      "reprendre": "Use this value",
+      "vide": "empty"
     }
   },
   "console": {

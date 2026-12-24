@@ -109,6 +109,19 @@ describe('TCK-2670 — un formulaire pour toutes les sections', () => {
     expect(await enregistrer(user)).toEqual({ phone: '+221338210000' });
   });
 
+  it('TCK-3579 — « Annuler » efface aussi l’avertissement : la frappe suivante part de la valeur relue', async () => {
+    const user = userEvent.setup();
+    const { relire } = rendreLaFiche({ ...AGENCE, name: 'Dakar Immo' });
+    await user.type(champ('name'), ' Plateau');
+    relire({ ...AGENCE, name: 'Dakar Immobilier' });
+    expect(screen.getByText('La valeur enregistrée a changé entre-temps : Dakar Immobilier')).toBeInTheDocument();
+    await user.click(within(barreDuBureau()!).getByRole('button', { name: 'Annuler' }));
+    expect(champ('name')).toHaveValue('Dakar Immobilier');
+    await user.type(champ('name'), ' Plateau');
+    expect(screen.queryByText(/a changé entre-temps/)).toBeNull();
+    expect(await enregistrer(user)).toEqual({ name: 'Dakar Immobilier Plateau' });
+  });
+
   it('un refus de second facteur ouvre la garde, puis l’enregistrement est rejoué (TCK-761)', async () => {
     ACTIONS.updateAgencyAction
       .mockResolvedValueOnce({ ok: false, status: 403, message: 'Second facteur requis.', code: 'two_factor_required' })
