@@ -10365,7 +10365,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Corriger le texte français d'un modèle de notification remet l'anglais à sa version d'avant
 - Réf : P303.07
-- Statut : retenu · autonome
+- Statut : fait · TCK-3573 — reste : corriger l'anglais ou le wolof renvoie encore le français de la dernière lecture, que l'API exige : un français changé depuis cette lecture serait écrasé
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/admin/super/notification-templates.tsx:80,157,386`, `takussan-api/app/Services/Admin/NotificationTemplateService.php:73-99`
 - Constat :
@@ -10376,6 +10376,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test temporaire.
 - Piste : n'envoyer que les langues dont le texte a été changé, et `is_active` seulement s'il l'a été. Garde : français modifié → aucune clé `en` ni `wo` dans le corps.
 - Mesure (2026-12-24, 426559a81, mesureur) : test Vitest temporaire (retiré ; vrai composant, API simulée au niveau de `fetch`, relecture par `refetchQueries`, non par un retour sur l'onglet ; charge 5 à 7 sur 8 cœurs) → français touché, anglais changé par un autre puis relu : le `PATCH` porte l'ancien « Hello », le wolof et `is_active`, sans alerte. Test PHPUnit temporaire (retiré, base de test) : `templates` avec `fr` seul → 200, anglais et état inactif gardés ; avec `en` seul → 422 `templates.fr.body`. Le constat tient, sauf un point : n'envoyer que la langue modifiée ne suffit pas quand ce n'est pas le français, que l'API exige toujours. Classement : A1, TCK-748 écrit côté API que « seules les langues modifiées sont persistées » et TCK-2114 qu'un `is_active` absent garde l'état. Correctif attendu, au front seul : envoyer les langues dont le texte a changé, plus le français de la dernière lecture s'il n'a pas été touché, et `is_active` seulement s'il a changé ; aucun texte wolof écrit.
+- Mesure (2026-12-24, 208648443, implementeur) : français touché, anglais changé par un autre puis relu → l'ancien anglais, le wolof et `is_active` dans le `PATCH` ; 5 des 6 tests neufs rouges. La saisie ne garde que les champs changés → `notification-templates.test.tsx` 17 verts, corps réduit au français ; ablation du retrait d'un champ revenu au texte lu : 1 rouge. Aucun texte wolof écrit.
 
 ### Les dérogations d'un abonnement en cours de saisie repartent de zéro si l'abonnement change entre-temps
 - Réf : P303.08
