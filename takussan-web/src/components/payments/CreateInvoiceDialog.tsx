@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { EchecDeLecture } from '@/components/feedback';
 import {
   FormGlobalError,
   FormInput,
@@ -335,11 +336,15 @@ export function CreateInvoiceDialog({
             </div>
           </dl>
 
+          {/* TCK-3489 (P285.02) — sans les réglages de l'agence, le taux et la devise affichés ne sont pas les siens, et
+              l'API enregistrerait ceux qu'on lui envoie : l'envoi attend la lecture. */}
+          <EchecDeLecture lectures={[agence.lecture]} />
+
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={() => handleOpenChange(false)}>
               {t('cancel')}
             </Button>
-            <Button type="submit" disabled={isSubmitting || total <= 0}>
+            <Button type="submit" disabled={isSubmitting || agence.aLire || total <= 0}>
               {isSubmitting ? t('creating') : t('submit')}
             </Button>
           </div>
