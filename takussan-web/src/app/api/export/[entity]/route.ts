@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { jetonEspaceApplicatif } from '@/lib/impersonation';
 import { reponseSegmentInvalide, segmentAmont } from '@/lib/segments-amont';
 import { urlApiServeur } from '@/lib/api';
+import { refusDeLectureDAutreSite } from '@/lib/requete-d-un-autre-site';
 import { DELAI_RELAIS_FICHIER_MS, enTetesDuRelais, fetchVersApi } from '@/lib/relais-api';
 
 const ALLOWED_ENTITIES = new Set([
@@ -45,6 +46,10 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ entity: string }> },
 ): Promise<NextResponse> {
+  // TCK-3349 (P277.06, ADR-0010) — l'API journalise l'export au nom de la personne et garde le fichier : le lien d'un
+  // autre site n'en lance pas. Celui d'un courriel vise `activity-logs/export/download`, qui reste ouvert.
+  const refus = refusDeLectureDAutreSite(request);
+  if (refus) return refus;
   const entity = segmentAmont((await params).entity);
   if (entity === null) return reponseSegmentInvalide();
 

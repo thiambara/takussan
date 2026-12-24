@@ -1,11 +1,14 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'next/navigation';
 import { AlertTriangle, CheckCircle2, Clock, Loader2, RefreshCw } from 'lucide-react';
 
 import { useAuth } from '@/context/AuthContext';
 import { resubmitProperty } from '@/lib/queries/property-moderation';
 import { Button } from '@/components/ui/button';
+import { useToast } from '@/components/ui/toast';
+import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import type { PropertyDetail } from '@/types/property';
 import { useTranslations } from 'next-intl';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
@@ -19,14 +22,23 @@ export function PropertyModerationBanner({ property }: PropertyModerationBannerP
   const fmt = useFormatteurs();
   const { token } = useAuth();
   const queryClient = useQueryClient();
+  const router = useRouter();
+  const toast = useToast();
+  const messageErreur = useMessageErreurApi();
 
   const resubmitMutation = useMutation({
-    mutationFn: () => resubmitProperty(property.id, token ?? ''),
+    mutationFn: (bien: PropertyDetail) => resubmitProperty(bien.id, token ?? ''),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['property', property.id] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-properties'] });
+      toast.add({ title: t('resubmitted'), type: 'success' });
+      // TCK-3355 (P279.06) — le bien vient d'une page rendue au serveur : elle seule peut le montrer en file.
+      router.refresh();
     },
   });
+  // Renvoyé, le bouton reste fermé jusqu'à ce que la page relue rende un autre bien : un second appui serait refusé.
+  const renvoi =
+    resubmitMutation.isPending || (resubmitMutation.isSuccess && resubmitMutation.variables === property);
 
   const status = property.status;
   // TCK-3357 (P279.01) — l'approbation ne publie pas : la mise en ligne ne se promet qu'à un bien ni privé ni jamais
@@ -64,10 +76,10 @@ export function PropertyModerationBanner({ property }: PropertyModerationBannerP
           size="sm"
           variant="outline"
           className="self-start border-destructive/30 text-destructive hover:bg-destructive/10"
-          onClick={() => resubmitMutation.mutate()}
-          disabled={resubmitMutation.isPending}
+          onClick={() => resubmitMutation.mutate(property)}
+          disabled={renvoi}
         >
-          {resubmitMutation.isPending ? (
+          {renvoi ? (
             <Loader2 className="mr-1.5 size-3.5 animate-spin" />
           ) : (
             <RefreshCw className="mr-1.5 size-3.5" />
@@ -75,7 +87,9 @@ export function PropertyModerationBanner({ property }: PropertyModerationBannerP
           {t('resubmit')}
         </Button>
         {resubmitMutation.isError ? (
-          <p className="text-xs text-destructive">{t('resubmitError')}</p>
+          <p className="text-xs text-destructive" role="alert">
+            {messageErreur(resubmitMutation.error, t('resubmitError'))}
+          </p>
         ) : null}
       </div>
     );

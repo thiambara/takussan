@@ -14,6 +14,8 @@
 export const IMPERSONATION_COOKIE = 'impersonation_token';
 export const IMPERSONATION_MARKER_COOKIE = 'impersonation_active';
 export const IMPERSONATION_RELAY = '/api/impersonation/proxy';
+/** TCK-3345 — le détour d'une page demandée avec le témoin mais sans le jeton (`reprise/route.ts`). */
+export const IMPERSONATION_REPRISE = '/api/impersonation/reprise';
 
 /** Ce que le navigateur reçoit au démarrage — sans jeton. */
 export type ImpersonationDemarree = {
@@ -71,17 +73,33 @@ export function cheminReserveAuxRouteHandlers(path: string): boolean {
 type MagasinDeCookies = { get(name: string): { value: string } | undefined };
 
 /**
+ * TCK-3345 (P277.01) — une session est-elle ouverte, vue du serveur ? Le TÉMOIN suffit : le jeton est en
+ * `SameSite=Strict`, une navigation partie d'un autre site ne le porte pas. Conclure de son absence « pas de session »
+ * servait le compte de l'opérateur sous la bannière au nom de la cible.
+ */
+export function enImpersonation(magasin: MagasinDeCookies): boolean {
+  return Boolean(magasin.get(IMPERSONATION_COOKIE)?.value || magasin.get(IMPERSONATION_MARKER_COOKIE)?.value);
+}
+
+/** TCK-3345 — une session ouverte dont le jeton n'est pas arrivé : ni la cible ni l'opérateur ne peuvent être servis. */
+export function sessionSansJeton(magasin: MagasinDeCookies): boolean {
+  return enImpersonation(magasin) && !magasin.get(IMPERSONATION_COOKIE)?.value;
+}
+
+/**
  * TCK-600 (ADR-0055 §6) — le jeton d'un route handler de l'ESPACE APPLICATIF : celui de la
  * session d'impersonation s'il y en a une, sinon celui de l'utilisateur. Sans cela, un relais de
  * l'espace applicatif lirait — et ÉCRIRAIT — avec le jeton de l'opérateur pendant que la bannière
  * annonce la lecture seule. Les relais de la console lisent `auth_token`, eux, directement.
+ *
+ * TCK-3345 — session ouverte mais jeton absent : `undefined`, jamais le jeton de l'opérateur.
  */
 export function jetonEspaceApplicatif(magasin: MagasinDeCookies): string | undefined {
-  return magasin.get(IMPERSONATION_COOKIE)?.value ?? magasin.get('auth_token')?.value;
+  return magasin.get(enImpersonation(magasin) ? IMPERSONATION_COOKIE : 'auth_token')?.value;
 }
 
 /** Invariant 11 : pendant une session, le profil actif de l'opérateur n'est jamais transmis. */
 export function profilActifEspaceApplicatif(magasin: MagasinDeCookies): string | undefined {
-  if (magasin.get(IMPERSONATION_COOKIE)?.value) return undefined;
+  if (enImpersonation(magasin)) return undefined;
   return magasin.get('active_profile_id')?.value;
 }

@@ -360,7 +360,7 @@ voie d'écriture (angle 13, puis 47).
 | 281 | Écrans de préparation face à l'écriture qui les suit (`GET /api/payouts/preparation`, `leases/defaults`, `leases/contract-preview`, `suggested-providers`, suggestions du rapprochement bancaire sous `takussan-api/app/Services/Accounting`) : ligne proposée par une requête, refusée par une autre règle à l'enregistrement (statut, agence, bailleur, date), ou acceptée sans avoir été proposée, hors du bien supprimé de P267.01 — né de P267.01 | fait |
 | 282 | Balayages planifiés dont la boucle n'isole pas un élément en échec (`EscalateUrgentMaintenanceJob`, `ApplyLateFeesJob`, `SendLeasePaymentReminders`, `ExpireEndedLeasesJob`, `ProcessRoleDelegationsJob`, `RemindDuePayouts`, et leurs pareils sans `try` sous `takussan-api/app/Console/Commands` et `takussan-api/app/Jobs`), hors de l'envoi des relevés de P268.02 et des écritures concurrentes de l'angle 229 : un bail ou un compte qui lève prive toutes les agences suivantes, marque posée avant l'envoi qui l'écarte de la reprise — né de P268.02 | fait |
 | 283 | Réglage d'argent d'une agence changé alors que des pièces sont ouvertes (`commission_rate`, `default_tax_rate`, `payout_approval_threshold`, jour de versement, pénalités, sous `takussan-api/app/Services/Payout`, `Lease` et `Model`), hors de la devise de P268.04 et des PDF de l'angle 140 : loyer déjà encaissé, relevé d'un mois passé ou reversement en attente jugés au réglage du jour, face à ce que promet l'écran de réglage — né de P268.04 | fait |
-| 284 | Composants qui montrent un squelette tant qu'une lecture est `isLoading` et dont l'enfant, monté ensuite, relit la même clé (parents d'aiguillage et de préchoix sous `takussan-web/src/components`, fiches ouvertes depuis une liste), hors du bail de P269.01 : lecture en échec relancée à chaque montage, enfant démonté puis remonté, requêtes sans fin et saisie perdue — né de P269.01 | à faire |
+| 284 | Composants qui montrent un squelette tant qu'une lecture est `isLoading` et dont l'enfant, monté ensuite, relit la même clé (parents d'aiguillage et de préchoix sous `takussan-web/src/components`, fiches ouvertes depuis une liste), hors du bail de P269.01 : lecture en échec relancée à chaque montage, enfant démonté puis remonté, requêtes sans fin et saisie perdue — né de P269.01 | fait |
 | 285 | Écritures dont le corps dépend d'une lecture en échec (formulaires de réglages et de fiche montés sur leurs valeurs par défaut quand la lecture manque, `?? 0`, `length === 0` ou `?? false` envoyés à l'API, sous `takussan-web/src/components`), hors des écrans de l'angle 269 : réglage écrasé, drapeau posé à tort, liste remplacée par une liste vide — né de P269.02 et P269.08 | à faire |
 | 286 | Pages et mises en page serveur qui avalent une lecture en échec (`.catch(() => null)`, `.catch(() => [])` sous `takussan-web/src/app`, dont `agency/billing`, `settings/agency/upgrade`, `owners/[id]`, `onboarding`), hors des lectures du navigateur de l'angle 269 : absence affirmée, choix ou geste caché, donnée initiale vide tenue pour fraîche par React Query — né de P269.12 | à faire |
 | 287 | Échecs dits par un toast seul pendant qu'un dialogue, une feuille ou un panneau reste ouvert (`toast.add` de type `error` sous `takussan-web/src/components`, hors du contact sans compte de P270.03 et des erreurs non rattrapées de l'angle 210) : raison du refus partie avant d'être lue, toast annoncé ou atteint ou non quand le reste de la page est inerte, champ fautif jamais désigné — né de P270.03 | à faire |
@@ -379,6 +379,7 @@ voie d'écriture (angle 13, puis 47).
 | 300 | Bien occupé par un bail `active` mais resté `available` ou en ligne (fiche et recherche publiques, demandes de réservation et de visite, alertes de recherche, compteurs, `takussan-api/app/Services/Property`, `takussan-api/app/Observers`, `takussan-web/src/app/[locale]/(public)`), hors du second bail de P281.02 et de la phrase « remis en ligne » de l'angle 279 : annonce d'un logement déjà loué, candidature qui ne peut plus être acceptée, statut que personne ne rappelle de changer à la signature ni à la fin du bail — né de P281.02 | à faire |
 | 301 | Texte venu de l'extérieur qui porte un octet nul, un caractère de contrôle ou de l'UTF-8 invalide avant une colonne PostgreSQL ou une réponse JSON (corps des webhooks et accusés, relevés bancaires CSV, pages du Radar, saisies des formulaires publics, sous `takussan-api/app/Http/Requests`, `takussan-api/app/Services` et `takussan-api/app/Support`), hors de l'UID iCal de P282.01 et des longueurs des angles 91 et 124 : valeur tronquée en silence, doublon jugé neuf, 500 au lieu d'un refus, ligne qui casse chaque reprise — né de P282.01 | à faire |
 | 302 | Réponses fabriquées dans les tests du front que l'API ne rend jamais (fonctions de fabrique et `fetch` bouchonné sous `takussan-web/src/**/__tests__`, écrans à plusieurs états : liens publics, paiement, reversement, signature, face aux ressources de `takussan-api/app/Http/Resources` et aux contrôleurs publics), hors du lien de pénalité de P283.01 : état d'écran inatteignable gardé par un test vert, état réel jamais joué, champs qui se contredisent — né de P283.01 | à faire |
+| 303 | Formulaires recopiés d'une lecture, quand cette lecture se relit avec SUCCÈS pendant la saisie (`useEffect` ou ajustement au rendu qui repose l'état sur `data`, `key` tirée d'une date de lecture ou de modification, `form.reset` sur la réponse, sous `takussan-web/src/components`), hors du paramétrage CSV de P284.02 et des relectures en panne de l'angle 284 : saisie effacée au retour sur l'onglet, valeur d'un autre auteur mêlée à la sienne, version relue jamais annoncée — né de P284.02 | à faire |
 
 
 ---
@@ -6477,7 +6478,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Un lien suivi depuis un autre site pendant une impersonation affiche l'espace de l'opérateur, avec son jeton dans la page, sous la bannière au nom de la cible
 - Réf : P277.01
-- Statut : validé — pendant une session d'impersonation, le serveur du front ne sert jamais le compte de l'opérateur dans l'espace applicatif : le témoin, sans secret, passe en `SameSite=Lax`, le jeton d'impersonation reste en `Strict` ; témoin présent sans ce jeton → la page ne rend ni jeton ni compte et se recharge depuis la même origine, et les relais de l'espace applicatif refusent au lieu de prendre `auth_token` ; un témoin périmé s'efface sans boucle de rechargement ; la console garde le jeton de l'opérateur ; tests : témoin seul → `initialToken` nul, aucun nom de l'opérateur, aucun relais ni export avec `auth_token` ; spec : ADR-0055 § 6, amendée par la session
+- Statut : fait · TCK-3345
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/lib/impersonation-serveur.ts:13-22`, `takussan-web/src/lib/session.ts:14-17,45-49`, `takussan-web/src/app/layout.tsx:119-145`, `takussan-web/src/lib/impersonation.ts:79-87`
 - Constat :
@@ -6493,10 +6494,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : que le serveur sache qu'une session est ouverte même quand le jeton `Strict` manque : par exemple un témoin en `Lax`, sans secret, et un rechargement depuis la même origine quand il est là sans le jeton ; ou le jeton d'impersonation en `Lax`, ce qui amende l'ADR-0055 § 6. Tests : témoin sans jeton d'impersonation → ni jeton ni compte de l'opérateur dans la page, et aucun relais de l'espace applicatif ne part avec `auth_token`.
 - Mesure (2026-12-23, a4ea6036e, mesureur) : relu `poserLaSession` (jeton et témoin en `strict`), `set-token` (`auth_token` en `lax`), `getToken`, `RootLayout` et `REFUSED_READS` (`api/export/*`) ; test Vitest temporaire (retiré) qui rend la mise en page racine avec les cookies qu'une navigation venue d'un autre site laisse passer → `auth_token` seul : `initialToken` vaut le jeton de l'opérateur, `impersonation` faux, `getToken()` rend l'opérateur ; session complète : `initialToken` nul, `impersonation` vrai, `getToken()` rend la cible. Avec le témoin en plus de `auth_token`, le serveur sert encore l'opérateur : passer le témoin en `Lax` ne suffit donc pas, il faut aussi le lire. `GET /api/export/customers` appelé avec `auth_token` seul part à l'API avec le jeton de l'opérateur. Que le navigateur retienne les cookies `Strict` n'a pas été rejoué ici : cela repose sur la mesure Chrome de l'explorateur. Le constat tient. Classement : V2, le correctif change les cookies ou le rendu d'une session d'impersonation, et la piste laisse deux voies dont l'une amende l'ADR-0055 § 6.
 - Mesure (2026-12-23, d6eaf3248, humain) : validé par le porteur le 2026-12-23 (« 1: ok »), décision 88 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; statut précédent : « retenu · à valider — V2 : session d'impersonation, attributs de ses cookies ».
+- Mesure (2026-12-24, 3572d4477, implementeur) : reproduit avant correctif, témoin et `auth_token` sans jeton d'impersonation → `initialToken` vaut le jeton de l'opérateur et `getToken()` le rend. Après : 31 tests verts ; quatre ablations rouges (témoin ignoré 7, effacement jugé par l'adresse 2, `auth/me` 1, proxy 4). Chrome devant une fausse API, lien parti d'un autre site vers une page publique → l'API ne reçoit que le jeton de la cible, rien de l'opérateur dans le HTML ; témoin périmé effacé au second passage. `/app` non ouvert au navigateur.
 
 ### `set-token` pose la session que lui donne n'importe quel site : une personne peut se retrouver connectée au compte d'un autre
 - Réf : P277.02
-- Statut : validé — toute écriture reçue par un gestionnaire de route du front est refusée en 403 quand `Sec-Fetch-Site` vaut `cross-site`, ou, en son absence, quand `Origin` désigne un autre site, par une fonction commune ; un corps qui n'est pas du JSON est refusé par `set-token` ; `revalidation/fiche`, appelé par l'API et signé, reste à part ; garde : un test parcourt les gestionnaires qui exportent `POST`, `PUT`, `PATCH` ou `DELETE` et exige le refus ; à livrer avec P277.04 ; spec : ADR-0010, amendée par la session
+- Statut : fait · TCK-3347
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/app/api/auth/set-token/route.ts:20-44`
 - Constat :
@@ -6508,10 +6510,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : refuser en 403 toute écriture dont `Sec-Fetch-Site` ou `Origin` désigne un autre site, par une fonction commune aux gestionnaires d'écriture (`revalidation/fiche`, appelé par l'API et signé, reste à part), et exiger `application/json`. Garde : un test parcourt les gestionnaires qui exportent `POST`, `PUT`, `PATCH` ou `DELETE` et exige le refus.
 - Mesure (2026-12-23, a4ea6036e, mesureur) : relu `set-token/route.ts` ; `grep` de `sec-fetch`, d'une lecture de l'en-tête `origin` et d'`allowedOrigins` dans `takussan-web/src` et `next.config.ts` : rien, et le `matcher` de `proxy.ts` exclut `/api` ; test Vitest temporaire (retiré), gestionnaire appelé avec `Origin: https://pirate.example`, `Sec-Fetch-Site: cross-site`, corps `text/plain` `{"token":"ATTAQUANT","x":"="}` → 200, `auth_token=ATTAQUANT` posé (`Max-Age=604800`, `SameSite=lax`), `active_profile_id` effacé, aucun appel à l'API. Le défaut du gestionnaire tient. Non vérifié : que le navigateur garde ce cookie après un formulaire parti d'un autre site, donc le parcours complet. Classement : V2, le correctif refuse des requêtes sur le gestionnaire qui ouvre la session, et sur les autres gestionnaires d'écriture.
 - Mesure (2026-12-23, d6eaf3248, humain) : validé par le porteur le 2026-12-23 (« 1: ok »), décision 89 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; statut précédent : « retenu · à valider — V2 : ouverture de session ».
+- Mesure (2026-12-24, 3572d4477, implementeur) : test écrit d'abord, qui exécute chaque gestionnaire d'écriture trouvé sur le disque avec un en-tête d'un autre site → 35 méthodes sur 35 rouges, et `set-token` pose le cookie sur un corps `text/plain`. Après : 52 tests verts ; ablations rouges (`Origin` ignoré 37, `Sec-Fetch-Site` ignoré 36, un gestionnaire oublié 1, type du corps 1). Formulaire d'un autre site non joué au navigateur.
 
 ### Le `state` de la connexion Google, Facebook ou Apple n'est lié à aucun navigateur : le retour d'un autre ouvre son compte chez vous
 - Réf : P277.03
-- Statut : validé — le `state` se lie au navigateur qui part : le front en garde l'empreinte au départ dans un cookie `HttpOnly`, `Secure` et `SameSite=Lax` de 10 minutes, propre au fournisseur, et la compare avant d'appeler l'API ; absent ou différent → `/auth/login?error=oauth_invalid`, aucun appel, aucune session ; le cookie s'efface au retour ; tests : retour sans départ, avec un autre `state`, avec le bon ; spec : ADR-0010, amendée par la session
+- Statut : fait · TCK-3351
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/Auth/OAuthController.php:41-68`, `takussan-api/app/Http/Controllers/Api/Auth/AbstractOAuthController.php:65-105`, `takussan-web/src/app/(auth)/auth/oauth/[provider]/callback/page.tsx:48-60,78-102`, `takussan-web/src/components/auth/AutresVoies.tsx:66-77`
 - Constat :
@@ -6524,10 +6527,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : lier le `state` au navigateur qui part : une valeur gardée au départ par l'onglet ou par un cookie du front, et comparée avant l'appel de l'API. Tests : retour sans départ dans ce navigateur → `oauth_invalid`, aucune session ouverte. Le retour d'Apple (P277.05) contraint le choix : c'est un `POST`, sur lequel un cookie `Lax` ne part pas.
 - Mesure (2026-12-23, a4ea6036e, mesureur) : relu `redirect` et `callback` des deux contrôleurs, la page de retour et `AutresVoies` (seule la destination est mémorisée au départ, pas le `state`) ; test PHP temporaire (retiré, Socialite simulé, base de test) : `redirect` demandé depuis une adresse et un agent utilisateur, `callback` appelé avec ce `state` depuis d'autres → Google, Facebook et Apple rendent tous trois 200 avec un jeton du compte ; le départ ne pose aucun cookie. TCK-060 et TCK-081 demandent un `state` contre la falsification, sans dire qu'il doit être lié au navigateur. Le constat tient côté API et, par lecture, côté front ; le parcours complet au navigateur n'a pas été joué. Classement : V2, le correctif change la connexion, et la façon de lier le `state` reste à choisir avec le retour d'Apple (P277.05).
 - Mesure (2026-12-23, d6eaf3248, humain) : validé par le porteur le 2026-12-23 (« 1: ok »), décision 90 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; statut précédent : « retenu · à valider — V2 : connexion par un fournisseur ».
+- Mesure (2026-12-24, 3572d4477, implementeur) : test écrit d'abord, vraie `lib/auth` et réseau doublé → un retour sans départ appelle l'API au lieu de rendre `oauth_invalid` (5 rouges sur 5) ; après, 51 verts. Ablations rouges : retour non comparé 2, empreinte non comparée 2, empreinte non effacée 4, motif 1. Aucun vrai fournisseur joué.
 
 ### Un `POST` d'un autre site vers la déconnexion efface les cookies sans révoquer le jeton
 - Réf : P277.04
-- Statut : validé — le contrôle d'origine de P277.02 s'applique à `auth/logout`, `auth/set-token` et `impersonation/stop` : requête d'un autre site → 403 sans `Set-Cookie` ; tests : un par gestionnaire, et la déconnexion depuis Takussan révoque toujours le jeton ; spec : ADR-0010, amendée par la session
+- Statut : fait · TCK-3347
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/app/api/auth/logout/route.ts:11-52`, `takussan-web/src/app/api/auth/set-token/route.ts:30-33`, `takussan-web/src/app/api/impersonation/stop/route.ts:12-18`
 - Constat :
@@ -6539,10 +6543,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : le contrôle d'origine de P277.02, appliqué à ces trois gestionnaires. Test : requête d'un autre site → 403, sans `Set-Cookie`.
 - Mesure (2026-12-23, a4ea6036e, mesureur) : relu les trois gestionnaires ; test Vitest temporaire (retiré), appelés sans aucun cookie → `auth/logout` 200, quatre cookies effacés ; `auth/set-token` sans `token` 200, `auth_token` et `active_profile_id` effacés ; `impersonation/stop` 401, les deux cookies d'impersonation effacés ; aucun appel à l'API dans les trois cas, donc aucune révocation. `auth/logout` ne prend même pas la requête en paramètre. Le constat tient pour les gestionnaires. Non vérifié : que le navigateur applique ces effacements à la réponse d'un formulaire d'un autre site. Classement : V2, déconnexion et fin d'impersonation ; à trancher avec P277.02, dont c'est le même contrôle.
 - Mesure (2026-12-23, d6eaf3248, humain) : validé par le porteur le 2026-12-23 (« 1: ok »), décision 89 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; statut précédent : « retenu · à valider — V2 : fermeture de session ».
+- Mesure (2026-12-24, 3572d4477, implementeur) : même test que P277.02 : avant, `auth/logout`, `auth/set-token` et `impersonation/stop` répondent et effacent les cookies ; après, 403 sans `Set-Cookie` ni appel à l'API, et la déconnexion partie de Takussan révoque toujours le jeton.
 
 ### Le retour de la connexion Apple arrive en `POST` sur une page qui ne lit que l'adresse
 - Réf : P277.05
-- Statut : validé — la connexion Apple est retirée tant qu'aucun compte Apple ni application iPhone n'est décidé : fournisseur, routes, bouton, clés `APPLE_*` des gabarits d'environnement et dépendance ; un compte déjà rattaché à Apple garde ses autres voies ; Google et Facebook inchangés ; tests : `apple/redirect` et `apple/callback` → 404, bouton absent ; action de déploiement mise à jour par la session
+- Statut : fait · TCK-3365
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/app/(auth)/auth/oauth/[provider]/callback/page.tsx:27-29,80-85`, `takussan-api/routes/api/auth.php:166-167`, `deploy/takussan/env.api.production.example:300`
 - Constat :
@@ -6554,10 +6559,12 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : un gestionnaire `POST` du front qui reçoit le formulaire d'Apple et poursuit le parcours, ou retirer Apple tant que ce n'est pas fait, et l'écrire dans l'action de déploiement. Test : `POST` avec `code` et `state` → la session s'ouvre.
 - Mesure (2026-12-23, a4ea6036e, mesureur) : relu la page de retour (`code` et `state` lus dans l'adresse, sinon `/auth/login?error=oauth_invalid`), le dossier `auth/oauth` du front (cette page seule, aucun `route.ts`), le gabarit de production (`APPLE_REDIRECT_URI` vise le front) et l'action de déploiement (Apple : à décider) ; test PHP temporaire (retiré, Socialite simulé) → l'adresse que rend `apple/redirect` porte `response_mode=form_post`, et un `POST` de formulaire sur `apple/callback` de l'API, `Accept: text/html`, rend 200 en `application/json`, jeton compris : pointer l'adresse de retour sur l'API n'ouvrirait donc pas la session du front. Le `POST` d'Apple sur la page du front n'a pas été joué. Le constat tient ; sans effet tant que les clés `APPLE_*` sont vides (relevé du 2026-11-19, non re-mesuré). Classement : V2, un point d'entrée neuf qui ouvre une session ; et V7, garder ou retirer Apple est un choix du porteur.
 - Mesure (2026-12-23, d6eaf3248, humain) : validé par le porteur le 2026-12-23 (« 1: ok »), décision 91 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; statut précédent : « retenu · à valider — V2 et V7 : connexion Apple, à réparer ou à retirer ».
+- Mesure (2026-12-24, 3572d4477, implementeur) : relu : `socialiteproviders/apple` est une dépendance de `takussan-api/composer.json` (ligne 28), et les clés `APPLE_*` sont dans les trois gabarits cités, `grep` à l'appui ; la décision demande de retirer les deux, et ces chemins sont fermés à l'implémenteur. Rien n'est implémenté. Classement : V6 (dépendance retirée) et V5 (gabarits d'environnement), autres que V2 et V7 accordés : la forme du retrait est tranchée, seuls les chemins manquent. À retirer aussi au même geste : `apple` dans `FOURNISSEURS` de `takussan-web/src/lib/depart-oauth.ts` (TCK-3351).
+- Mesure (2026-12-24, 371fad87e, humain) : la session a implémenté la décision 91 (fournisseur, routes, bouton, clés `APPLE_*` des trois gabarits et dépendance retirés ; `users.apple_id` gardée). Tests écrits d'abord : `apple/redirect` et `apple/callback` en `GET` et en `POST`, clés posées → 4 rouges avant, 404 après ; bouton absent même dit configuré → rouge avant, vert après ; un compte qui porte un `apple_id` se connecte par son mot de passe. Joués : 94 tests PHP d'authentification et 296 tests du front, verts. `composer.lock` : `socialiteproviders/apple`, `lcobucci/jwt` et `lcobucci/clock` partis, aucune autre version changée. Statut précédent : « retenu · à valider — chemin fermé : `takussan-api/composer.json`, `takussan-api/composer.lock`, `takussan-api/.env.example`, `takussan-api/.env.docker` et `deploy/takussan/env.api.production.example` ».
 
 ### Petites améliorations : export lancé par un lien, témoin d'impersonation effacé par une adresse, corps illisible
 - Réf : P277.06
-- Statut : validé — l'export et le relais d'impersonation refusent en 403 une requête `Sec-Fetch-Site: cross-site`, sans appel à l'API, sans journal et sans effacer de cookie ; le lien du courriel vers `activity-logs/export/download` reste ouvert ; `set-token` rend 400 `invalid_json_body` sur un corps illisible ; tests : un par cas ; spec : ADR-0010, amendée par la session
+- Statut : fait · TCK-3349
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/app/api/export/[entity]/route.ts:44-86`, `takussan-api/app/Http/Controllers/Api/ExportController.php:39-79`, `takussan-web/src/app/api/impersonation/proxy/[...path]/route.ts:20-25`, `takussan-web/src/app/api/auth/set-token/route.ts:21`
 - Constat :
@@ -6568,6 +6575,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : refuser l'export et le relais d'impersonation quand `Sec-Fetch-Site` vaut `cross-site`, sans effacer de cookie (le lien du courriel vers `activity-logs/export/download` doit rester ouvert) ; rendre 400 sur un corps illisible. Tests : un par cas.
 - Mesure (2026-12-23, a4ea6036e, mesureur) : relu les gestionnaires et `ExportController::show` (journal `data_exported` et fichier gardé à chaque `GET`) ; test Vitest temporaire (retiré), requêtes marquées `Sec-Fetch-Site: cross-site` → `export/customers` 200 et appel à l'API avec le jeton de la personne ; `impersonation/proxy/me` sans jeton 401, les deux cookies d'impersonation effacés, sans appel à l'API ; `set-token` avec `a=b` lève une `SyntaxError`, avec `null` une `TypeError`, au lieu d'un 400. Les trois points tiennent ; la navigation au navigateur n'a pas été rejouée. Classement : V2, le deuxième point change ce qui efface les cookies d'une session d'impersonation et le premier refuse une lecture servie aujourd'hui ; le troisième seul (400 `invalid_json_body`, comme `me/active-profile`) relèverait de A1, mais une entrée n'a qu'un statut.
 - Mesure (2026-12-23, d6eaf3248, humain) : validé par le porteur le 2026-12-23 (« 1: ok »), décision 92 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; statut précédent : « retenu · à valider — V2 : le relais d'impersonation ferme une session ».
+- Mesure (2026-12-24, 3572d4477, implementeur) : tests écrits d'abord → 7 rouges (export relayé à l'API, cookies d'impersonation effacés, corps illisible levé en exception ou accepté) ; après, 36 verts. Ablations rouges : export 1, relais 1, corps 2 ; et le lien du courriel, s'il était refusé, 1. Navigation non rejouée au navigateur.
 
 ## Angle 278 — Ce que les écrans promettent d'un numéro de téléphone
 
@@ -6784,7 +6792,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### « Loué — remis en ligne à la fin du bail » : à la fin du bail, rien ne remet le bien en ligne
 - Réf : P279.04
-- Statut : validé (délégué) — corriger la phrase : `status_rented` devient « Loué — à repasser « Disponible » quand il se libère. » (`en` : « Rented — set it back to “Available” once it is vacant. », texte français en `wo`), à la fiche comme dans la liste ; aucun changement de statut automatique, et les tests de TCK-2678 qui citent l'ancienne phrase suivent ; reste : proposer la remise en ligne à la fin du bail
+- Statut : fait · TCK-3353 — reste : proposer la remise en ligne à la fin du bail
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/messages/fr.json:28621` (et `en.json:28621`), `takussan-api/app/Jobs/Lease/ExpireEndedLeasesJob.php`, `takussan-api/app/Services/Radar/Observatory/RadarAvailabilityCheck.php:109-118`
 - Constat :
@@ -6798,6 +6806,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : écrire « Loué — repassez-le « Disponible » quand il se libère », ou proposer la remise en ligne à la fin du bail. Test : bail échu → la phrase décrit ce qui arrive au bien.
 - Mesure (2026-12-23, 63ac5881e, mesureur) : relu `ExpireEndedLeasesJob` (n'écrit que le bail) et le `grep` de `PropertyStatus::Available` sous `takussan-api/app` (aucune écriture liée à un bail) ; test PHPUnit temporaire (retiré) : bien `rented`, public, publié, bail échu depuis trois jours → job 1, bail `expired`, bien toujours `rented`, fiche publique 404, aucun avis à l'admin. La phrase est aujourd'hui en `fr.json:28627`, pas 28621. Le constat tient ; la résiliation n'a pas été jouée. Classement : V7, la phrase vient de la maquette et de TCK-2678 : la réécrire ou livrer le retour qu'elle promet est un choix de produit.
 - Mesure (2026-12-23, 4e5ea3597, delegue) : relu l'entrée et la `Mesure` du mesureur, TCK-2678 et ses tests, `motifs-hors-ligne.ts`, `updateStatus` ; `grep` de `PropertyStatus::Rented` et de « remis en ligne » dans l'API, les specs, les ADR et les pistes → le constat tient, aucun test lancé ; aucune décision écrite ne prévoit une remise en ligne à la fin du bail, et TCK-2678 met hors périmètre tout geste neuf depuis le motif. Phrase à l'infinitif : le bailleur la lit aussi, et ne change pas toujours le statut lui-même. Délégation : V7, une phrase corrigée pour dire ce que fait le code, défaite en un commit ; appuyée par l'objectif de TCK-2678 (« ce qu'il peut faire pour le remettre en ligne ») et par `GestesDuBien` (« un bien loué ou vendu ne se publie pas : il repasse d'abord « Disponible » »).
+- Mesure (2026-12-24, 3572d4477, implementeur) : les quatre tests qui citent la phrase (fiche, onglet, carte), passés au nouveau texte, rougissent sur l'ancien ; verts après le changement des trois dictionnaires (25 tests).
 
 ### Un bien approuvé tard échappe aux alertes de recherche : la date de publication est celle de l'envoi en file, pas de la mise en ligne
 - Réf : P279.05
@@ -6820,7 +6829,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### « Corriger et resoumettre » réussit sans que l'écran bouge, puis affiche une erreur au second appui
 - Réf : P279.06
-- Statut : validé (délégué) — au succès de la resoumission, la page se relit (`router.refresh()`) et un message dit « Renvoyé pour validation. » ; le bouton ne se rappuie pas entre-temps ; il s'intitule « Renvoyer pour validation » au lieu de « Corriger et resoumettre », puisqu'il renvoie le bien tel quel ; en cas d'échec, l'écran affiche le motif rendu par l'API, à défaut le texte d'aujourd'hui ; `en` traduit, `wo` porte le français ; reste : un bouton « Modifier l'annonce » dans le bandeau
+- Statut : fait · TCK-3355 — reste : un bouton « Modifier l'annonce » dans le bandeau
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/property-form/PropertyModerationBanner.tsx:23-29,44-79`, `takussan-web/src/app/(dashboard)/app/properties/[id]/page.tsx:271`
 - Constat :
@@ -6833,6 +6842,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : relire la page au succès et le dire (« Renvoyé pour validation »), séparer « Modifier l'annonce » de « Renvoyer ». Test : appui réussi → `refresh` appelé, bouton parti.
 - Mesure (2026-12-23, 63ac5881e, mesureur) : relu `PropertyModerationBanner.tsx:23-29` (deux clés React Query invalidées, aucun `router.refresh()`) et `page.tsx` (bien lu au serveur, passé en prop) ; test Vitest temporaire (retiré), appel simulé : premier appui réussi → toujours « Publication refusée » et le bouton, `refresh` appelé 0 fois ; second appui refusé → « Erreur lors de la resoumission. Veuillez réessayer. » ; `PropertyModerationService::resubmit` rend 422 sur un bien qui n'est plus `rejected` (lu). Le constat tient. Classement : V7, le message de succès et les deux boutons distincts sont des textes et un geste neufs ; relire la page au succès relèverait seul de A1, mais l'entrée ne se scinde pas ici.
 - Mesure (2026-12-23, 4e5ea3597, delegue) : relu l'entrée et la `Mesure` du mesureur, `PropertyModerationBanner`, `page.tsx` de la fiche, `resubmitProperty`, `PropertyModerationService::resubmit`, `useGestesRapides` → le constat tient, aucun test lancé ; les autres gestes de la fiche font déjà un message puis `router.refresh()`. Le motif `status_rejected` dit déjà « corrigez l'annonce puis soumettez-la de nouveau » : le bouton renommé ne perd pas la consigne. Délégation : V7, un écran relu, un message de succès et un libellé corrigé, sans parcours neuf, défaits en un commit ; appuyés par le patron de `useGestesRapides` ; le second bouton, geste ajouté au bandeau, n'est pas validé ici.
+- Mesure (2026-12-24, 3572d4477, implementeur) : test écrit d'abord, bandeau rendu et réseau doublé → 3 rouges sur l'ancien écran ; après, 3 verts. Quatre ablations rouges : sans relecture, réappui permis, verrou jamais levé, motif de l'API ignoré. Écran non ouvert au navigateur.
 
 ### Modifier le prix d'un bien en ligne le retire du site : l'agent lit seulement « Modifications enregistrées. »
 - Réf : P279.07
@@ -7232,7 +7242,7 @@ d'`invitations:expire`, `commitments:signal`, `payouts:send-owner-statements`, l
 
 ### Un rappel de visite qui échoue prive de rappel toutes les visites suivantes du même créneau, sans rattrapage possible
 - Réf : P282.04
-- Statut : validé (délégué) — isoler, sans toucher aux fenêtres : dans `SendPropertyVisitReminders`, chaque visite et chaque fenêtre (24 h, 1 h) est traitée à part ; un envoi qui lève est signalé par `report()` avec l'identifiant de la visite, sa marque reste non posée comme aujourd'hui, la boucle continue et le job finit en échec s'il y en a eu un ; même chose par tâche dans `SendTaskDueReminders` ; les bornes (± 5 minutes, 23 à 25 heures) et les textes ne changent pas ; garde : première visite en échec → la seconde est rappelée au même passage, et un échec dans la fenêtre de 24 h n'empêche pas celle de 1 h ; reste : le rattrapage d'un rappel de visite dont la fenêtre est passée, et sa borne
+- Statut : fait · TCK-3346 — reste : le rattrapage d'un rappel de visite dont la fenêtre est passée, et sa borne
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Jobs/SendPropertyVisitReminders.php:51-78,80-165`, `takussan-api/app/Jobs/SendTaskDueReminders.php:50-104`
 - Constat :
@@ -7244,6 +7254,7 @@ d'`invitations:expire`, `commitments:signal`, `payouts:send-owner-statements`, l
 - Piste : isoler chaque visite et chaque fenêtre ; juger la borne basse sur « pas encore rappelée et visite à venir » plutôt que sur cinq minutes de tolérance, pour qu'un passage manqué se rattrape. Garde : première visite en échec → la seconde est rappelée au même passage.
 - Mesure (2026-12-24, 11e37d834, mesureur) : relu `SendPropertyVisitReminders` (fenêtres de ± 5 minutes, envoi et marque dans la même transaction, aucun `try`) et `SendTaskDueReminders` (même forme, fenêtre de deux heures, non jouée) ; test temporaire (retiré, base de test, charge 4,3 sur 8 cœurs), horloge figée, deux visites à la même heure, échec provoqué pour le visiteur de la première → passages à -5, 0 et +5 minutes en échec, passage à +10 terminé, second visiteur : 0 rappel. Le constat tient. Classement : V7, isoler chaque visite et chaque fenêtre relèverait de A1 (`docs/features.md` promet le rappel 24 h et 1 h avant), mais la Piste élargit aussi la fenêtre à toute visite à venir : une visite confirmée quelques heures avant recevrait un rappel « 24 h » qu'elle ne reçoit pas aujourd'hui, et la borne du rattrapage est à choisir.
 - Mesure (2026-12-24, 3572d4477, delegue) : relu l'entrée, `SendPropertyVisitReminders`, `SendTaskDueReminders`, `config/queue.php` (`after_commit` vrai : l'envoi annulé avec la transaction ne part pas), `docs/features.md:187` (rappels « 24 h et 1 h avant »), TCK-075 (fenêtres de ± 5 minutes) et TCK-739 ; aucun test lancé, fichiers inchangés depuis 11e37d834 (`git diff --stat` vide) → le constat tient ; le porteur a borné le rattrapage aux « relances de facture et de loyer seulement » (P05.02), et TCK-739 en écarte nommément `SendPropertyVisitReminders`. Délégation : V7, seule l'isolation est validée : elle rend le rappel que la spec promet déjà, ne crée aucun envoi hors des fenêtres et se défait en un commit ; le rattrapage, qui irait au-delà de la décision du porteur sur P05.02, lui reste.
+- Mesure (2026-12-24, 7f48c12ae, implementeur) : tests écrits avant le correctif, trois rouges : visite suivante, visite de la fenêtre de 1 h et tâche suivante sans aucun rappel → chaque fenêtre, chaque visite et chaque tâche isolées par `App\Support\Jobs\EchecsIsoles`, échec rapporté avec l'identifiant, tâche en échec à la fin ; `PropertyVisitWorkflowTest`, `TaskReminderTest`, `EchecsIsolesTest` et `RappelsDeVisiteApresReportTest` verts ; ablations : cinq retraits, chacun rouge.
 
 ### Un rappel avant suppression de compte qui échoue empêche aussi d'exécuter les suppressions échues
 - Réf : P282.05
@@ -7261,7 +7272,7 @@ d'`invitations:expire`, `commitments:signal`, `payouts:send-owner-statements`, l
 
 ### Quand un seul destinataire échoue, les rappels d'état des lieux et de dossier d'agence repartent à chaque passage vers ceux qui les ont déjà reçus
 - Réf : P282.06
-- Statut : validé (délégué) — un rappel par jalon, jamais répété à qui l'a reçu : dans `RemindTenantOnboarding` et `KycExpiryService::remind()`, chaque destinataire est servi à part, un envoi qui lève est signalé par `report()` avec l'identifiant de la liste ou du dossier, et la marque se pose dès qu'au moins un envoi a abouti ; si aucun n'aboutit, elle reste libre et le passage suivant réessaie ; `KycExpiryService::run()` traite toutes les échéances avant les rappels ; chaque liste, dossier et document (`DocumentExpiryReminder`) est isolé des suivants, et la commande sort en échec à la fin s'il y a eu un échec ; garde : second destinataire en échec → un seul avis au premier après deux passages, et le dossier échu d'une autre agence expire ; reste : le renvoi au seul destinataire en échec, par une marque par destinataire
+- Statut : fait · TCK-3348 — reste : le renvoi au seul destinataire en échec, par une marque par destinataire
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Console/Commands/RemindTenantOnboarding.php:42-88`, `takussan-api/app/Services/Kyc/KycExpiryService.php:38-80,132-166`, `takussan-api/app/Services/Documents/DocumentExpiryReminder.php:45-62`
 - Constat :
@@ -7274,6 +7285,7 @@ d'`invitations:expire`, `commitments:signal`, `payouts:send-owner-statements`, l
 - Piste : isoler chaque destinataire, et poser la marque dès qu'un envoi a abouti ; traiter les échéances avant les rappels. Garde : second destinataire en échec → un seul avis au premier après deux passages, et le dossier échu d'une autre agence expire.
 - Mesure (2026-12-24, 11e37d834, mesureur) : relu `RemindTenantOnboarding`, `KycExpiryService::run()` / `remind()` et `DocumentExpiryReminder::run()` (un seul destinataire, non joué) ; test temporaire (retiré, base de test, charge 4,3 sur 8 cœurs), échec provoqué sur l'administrateur → `tenant-onboarding:remind`, trois passages : 1, 2 puis 3 rappels au premier locataire, 0 au second ; `kyc:expire-dossiers`, échec provoqué sur le second administrateur : 1, 2 puis 3 avis au premier, et l'autre agence, échue la veille, garde `is_verified` et un dossier `verified` ; en plus du constat, le second administrateur accumule aussi une notification dans la cloche par passage (1, 2, 3), écrite avant l'envoi en échec. Le constat tient. Classement : V7, poser la marque dès le premier envoi abouti fait perdre le rappel à celui dont l'envoi a échoué, alors qu'une marque par destinataire le lui rendrait : choix visible ; isoler les dossiers et traiter les échéances d'abord relèverait de A1 (ADR-0044 § 5).
 - Mesure (2026-12-24, 3572d4477, delegue) : relu l'entrée, `RemindTenantOnboarding`, `KycExpiryService`, `DocumentExpiryReminder`, `docs/models-spec.md:3576` (rappel au locataire et à l'agent), TCK-266 (rappel idempotent), TCK-2073 (P207.04 : jalon posé « après qu'au moins un administrateur a reçu l'avis »), TCK-740 (loyer : « au plus une fois ») et le reste de P142.02 (renvoi non retenu) ; aucun test lancé, fichiers inchangés depuis 11e37d834 (`git diff --stat` vide) → le constat tient ; l'hypothèse de TCK-2073 (« un envoi qui lève au milieu laisse le jalon libre ») est celle de l'implémenteur, et c'est elle qui produit les doublons. Délégation : V7, la règle « au moins un reçu » est déjà écrite pour le KYC et s'étend au rappel d'état des lieux, sans texte ni destinataire neuf, réversible en un commit ; limite acceptée : celui dont l'envoi lève avant la mise en file n'est pas relancé pour ce jalon, locataire compris, et l'échec est signalé.
+- Mesure (2026-12-24, 7f48c12ae, implementeur) : tests écrits avant le correctif, neuf rouges : la panne d'un destinataire, d'une liste, d'un dossier ou d'un document sortait de la boucle → destinataires et éléments isolés par `EchecsIsoles`, marque au premier envoi abouti (un compte bloqué ne compte pas), échéances avant les rappels, commandes en échec à la fin ; après deux passages, un seul avis au premier destinataire, et le dossier échu de l'autre agence expire ; `TenantOnboardingChecklistTest`, `KycDossierExpiryTest` et `RappelExpirationDocumentTest` verts ; ablations : huit retraits, chacun rouge.
 
 ### Un avis marqué avant l'envoi est perdu si l'envoi échoue, et la trace le dit parti
 - Réf : P282.07
@@ -7419,3 +7431,168 @@ ouvert garde la part de pénalité figée à son ouverture. Non mesuré : les é
 - Piste : signaler, à l'émission d'un brouillon, un taux différent de celui de l'agence ; quand un reversement est programmé, montrer sa date plutôt que la règle ; corriger la phrase du réglage en même temps que P283.02.
 - Mesure (2026-12-24, b66ccbda3, mesureur) : relu `InvoiceService`, `routes/api/invoices.php` (aucune route de modification), `OwnerStatementSnapshots` (règle de versement servie au jour, choix écrit de TCK-2915), `RevenusDuBailleur.tsx` et `fr.json:11919` ; test temporaire (retiré, base de test, charge 7 à 10 sur 8 cœurs), brouillon de 100 000 créé à 0 %, taux de l'agence passé à 18 %, émission → 200, `sent`, 0 %, total 100 000 ; `InvoiceDetailDialog.tsx`, qui émet, ne lit pas le taux de l'agence, donc n'avertit de rien. Les trois points tiennent. Précision sur le jour de versement : l'écran montre déjà la date du prochain reversement programmé (l. 142-145), à côté de la règle ; seul reste l'écart possible entre les deux. Classement : V7, un avertissement neuf, le retrait éventuel de la règle et une phrase à réécrire, cette dernière liée à la décision sur P283.02.
 - Mesure (2026-12-24, ec87442e5, delegue) : relu l'entrée, `InvoiceService::create()` et `send()`, `InvoiceDetailDialog.tsx` (montre le taux de la facture, jamais celui de l'agence), ADR-0039 § 7 (« un taux explicite gagne »), `RevenusDuBailleur.tsx` (date du prochain reversement en tête, règle plus bas) et TCK-2915 ; aucun test lancé → les trois points tiennent. Recommandation : à l'émission d'un brouillon dont le taux diffère de celui de l'agence, une phrase dans la fiche de la facture (« TVA de cette facture : 0 %. Taux de votre agence : 18 %. »), sans bloquer ni changer le taux, puisqu'un taux explicite gagne ; au relevé du bailleur, ne plus montrer la règle quand un reversement programmé porte sa date ; la phrase du réglage, avec P283.02. Rien n'est validé : l'avertissement porte sur la TVA d'une facture au moment de l'émettre, proche de V1, masquer la règle revient sur un affichage voulu par TCK-2915, et la phrase dépend de P283.02, réservée (V1). Ce qui manque pour trancher : la décision du porteur sur P283.02, et son accord sur les deux affichages.
+
+## Angle 284 — Écran démonté par la lecture dont il dépend
+
+*Exploré le 2026-12-24 sur `pre-dev` 5f110c159, par l'explorateur, sans sous-agent. Relevé par deux scripts sur l'arbre
+syntaxique du front (retirés) : les composants dont un descendant relit la même requête, et les branches de chargement ou
+d'erreur qui remplacent un contenu portant une saisie. Puis lecture des candidats, et tests Vitest temporaires (retirés) :
+vrais composants, vrai `createQueryClient()`, réseau simulé à 50 ms, charge 3 à 6 sur 8 cœurs. « Retour sur l'onglet »
+veut dire : lecture vieillie au-delà de son délai de fraîcheur, puis `focusManager` passé de caché à visible. Aucun écran
+n'a été joué dans un navigateur ni contre la vraie API. Le relevé suit les composants par leur nom : un enfant reçu par
+une prop de rendu, ou une même clé lue par deux hooks différents, peut lui échapper.*
+
+### « Reste à rapprocher » boucle sans fin quand la lecture des relevés de banque échoue
+- Réf : P284.01
+- Statut : retenu · autonome
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/admin/reconciliation/reste/ResteARapprocher.tsx:107,153-160,460`, `takussan-web/src/components/admin/reconciliation/StatementsList.tsx:52`
+- Constat :
+  - Le squelette s'affiche tant que `apercu.isLoading || releves.isLoading`, et seule l'erreur de `apercu` a sa branche (lu). Relevés en échec, `Contenu` se monte ; `StatementsList` et `ListeDuReste` y relisent la même clé (lu).
+  - La relecture remet `releves` en chargement, donc le parent démonte `Contenu`, puis le remonte. C'est le mécanisme de P269.01, sur un autre écran.
+  - mesuré sur 8 s, aperçu en 200 : relevés en 403 → 86 lectures des relevés et 255 de `pending-payments` ; en 500 → 15 et 21. Squelette présent à chacun des relevés faits toutes les 100 ms, aucune alerte, aucun « Réessayer ».
+  - Témoin, relevés en 200 : 1 et 3 lectures, et la page s'affiche (mesuré).
+  - Le 403 seul est peu probable : l'aperçu et les relevés dépendent de la même agence. Le cas courant est le 5xx ou le 429 ; que la boucle entretienne alors le 429 est à vérifier.
+  - Établi comment : lecture, puis test temporaire hors de `act()`.
+- Piste : donner à `releves` sa branche d'erreur avec « Réessayer » avant de monter `Contenu`, ou ne plus faire dépendre le squelette de `releves`. Garde : compter les lectures des relevés en échec, et en refuser plus de deux.
+- Mesure (2026-12-24, efe484c26, mesureur) : relu le composant et `StatementsList` ; test Vitest temporaire (retiré, vrais composants, API simulée au niveau de `fetch`, charge 4 à 7 sur 8 cœurs), 4 s, réponses en 50 ms → relevés en 403 : 18 lectures des relevés et 51 de `pending-payments` ; en 503 : 9 et 24 ; squelette encore à l'écran à la fin, ni alerte ni « Réessayer ». Témoin en 200 : 1 lecture des relevés, plus de squelette. Le harnais ne réessaie pas une lecture en échec, d'où un compte en 5xx plus haut qu'en vrai ; la boucle, elle, tient. Le 429 entretenu n'a pas été joué. Classement : A1, même défaut que P269.01, dont TCK-3265 a écrit l'attendu (au plus deux lectures, l'échec affiché avec « Réessayer »).
+
+### Le paramétrage CSV de l'import perd ce qu'on y tape à chaque relecture, même réussie
+- Réf : P284.02
+- Statut : retenu · autonome
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/admin/reconciliation/reste/ResteARapprocher.tsx:184-194`, `takussan-web/src/components/admin/reconciliation/CsvMappingForm.tsx`
+- Constat :
+  - Le formulaire est monté sous `key={mapping.dataUpdatedAt}` (lu). Cette date change à chaque lecture réussie, même si la réponse est identique : le formulaire repart alors de zéro.
+  - mesuré, fenêtre « Réglages de l'import » ouverte, « Date op » tapé dans la colonne de la date, puis retour sur l'onglet, relecture en 200 et réponse inchangée : le champ est vide, et ce n'est plus le même nœud. Témoin, lecture encore fraîche : rien n'est relu, « Date op » reste.
+  - Le geste est naturel ici : on quitte l'onglet pour lire les en-têtes du relevé dans un tableur. Il faut que la lecture ait plus de 5 minutes (lu, délai par défaut de `query-client.ts`).
+  - Une relecture en panne démonte aussi le formulaire (lu, `mapping.isError ||`).
+  - Établi comment : lecture, puis test temporaire.
+- Piste : ne remonter le formulaire qu'après un enregistrement réussi, ou sur une clé tirée du contenu. Garde : relecture identique → la saisie reste.
+- Mesure (2026-12-24, efe484c26, mesureur) : relu `ReglagesDeLImport` (`key={mapping.dataUpdatedAt}`) ; test Vitest temporaire (retiré, vrais composants, API simulée au niveau de `fetch`, relecture provoquée par `refetchQueries` et non par le retour sur l'onglet, charge 4 à 7 sur 8 cœurs), « Date op » tapé → relecture en 200 et réponse identique : champ vide, autre nœud ; en 503 : formulaire remplacé par l'erreur, vide après « Réessayer ». Le constat tient en entier, panne comprise. Aucun commentaire ni ticket ne demande de repartir de zéro à chaque lecture. Classement : A1, TCK-3160 veut que la personne garde ce qu'elle a saisi quand l'écran se relit, et la correction (clé posée sur l'enregistrement réussi, `erreurRemplaceLEcran` pour la panne) ne change rien d'autre à l'écran.
+
+### Le locataire qui signale un problème perd ses photos et son texte si ses baux se relisent mal
+- Réf : P284.03
+- Statut : retenu · autonome
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/maintenance/acteurs/SignalementDuLocataire.tsx:91-94,194`, `takussan-web/src/components/maintenance/MaintenanceNewLauncher.tsx:77-88`, `takussan-web/src/components/maintenance/acteurs/MesDemandesDuLocataire.tsx:59,186`, `takussan-web/src/lib/queries/leases.ts:142`
+- Constat :
+  - L'écran remplace le formulaire dès que `baux.isError` est vrai, même si les baux sont déjà lus (lu). C'est la règle que TCK-3160 a corrigée sur les fiches (P262.02, P262.03), pas ici.
+  - mesuré, une photo choisie et « fuite » tapé, retour sur l'onglet, relecture en 503 ou en 429 : « Impossible de charger vos baux. » ; après « Réessayer », le champ est vide et la photo n'est plus là. Témoin, relecture en 200 : les deux restent.
+  - mesuré sur le lanceur du personnel, relecture en 503 : la description est perdue. Témoin sain : elle reste.
+  - Aucun brouillon ne garde cette saisie (lu : `useState` seulement).
+  - Même forme pour les photos d'une contestation dans « Mes demandes » (lu, non joué).
+  - Que l'appareil photo du téléphone provoque le retour sur l'onglet est à vérifier. La relecture n'a lieu qu'après 5 minutes.
+  - Établi comment : lecture, puis tests temporaires.
+- Piste : employer `erreurRemplaceLEcran` à la place de `isError` sur ces trois écrans. Garde : relecture en 503 → photo et texte restent.
+- Mesure (2026-12-24, efe484c26, mesureur) : relu les trois écrans ; test Vitest temporaire (retiré, vrais composants, API simulée au niveau de `fetch`, relecture provoquée par `refetchQueries` et non par le retour sur l'onglet, charge 4 à 7 sur 8 cœurs), une photo et « fuite » → locataire, en 503 comme en 429 : « Impossible de charger vos baux. », puis après « Réessayer » champ vide et plus de photo ; lanceur du personnel en 503 : description perdue ; témoins en 200 : tout reste. « Mes demandes » a la même branche `lu.isError` au-dessus de l'état local de `CarteAConfirmer` (commentaire et photos) : lu, non joué. Classement : A1, la règle écrite de TCK-3160 (« une panne garde la dernière réponse ; un refus ou une absence la remplace »), que ces écrans n'emploient pas.
+
+### Dans la console, toute relecture en panne efface la saisie en cours : réglages, motif de rejet KYC, texte d'un quartier
+- Réf : P284.04
+- Statut : retenu · autonome
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/admin/super/briques/PageDeConsole.tsx:101`, `takussan-web/src/components/admin/super/platform-settings.tsx:106`, `takussan-web/src/components/admin/super/kyc/FileKyc.tsx:63-68,193-196`, `takussan-web/src/components/admin/super/TextesDuLieu.tsx:100`, `takussan-web/src/lib/url-signee.ts:22-25`
+- Constat :
+  - La brique commune remplace son contenu dès que `erreur` est posée. Elle ne reçoit pas la donnée déjà lue, donc ne peut pas faire la différence (lu).
+  - Seul l'écran des intégrations s'en protège, par `erreur: query.data ? null : query.error` (lu, `integrations.tsx:183`).
+  - mesuré, retour sur l'onglet et relecture en 503, avec chaque fois un témoin en 200 où la saisie reste :
+    - Paramètres : une modification non enregistrée disparaît, et « Réessayer » rend l'ancienne valeur ;
+    - KYC : le motif « NINEA illisible » disparaît, le panneau de rejet s'est refermé ;
+    - texte d'un quartier : le chapeau tapé disparaît, sans « Réessayer » à l'écran.
+  - La file KYC se relit seule toutes les 7,5 minutes, pour ses liens signés (lu) : le motif peut donc tomber sans aucun geste. Les réglages se relisent dès 30 s au retour sur l'onglet (lu).
+  - Lus, non joués, sous la même brique : le geste d'un reversement (`PanneauDuReversement.tsx:125`), la fiche d'une annonce du Radar (`RadarListingFiche.tsx:292`).
+  - Établi comment : lecture, puis tests temporaires sur les trois écrans.
+- Piste : passer à la brique la donnée déjà lue, ou la requête entière, et y juger par `erreurRemplaceLEcran`, une seule fois pour toute la console ; même règle dans `TextesDuLieu`. Garde : un test de la brique, donnée lue puis relecture en 503 → les enfants restent, en 403 → ils partent.
+- Mesure (2026-12-24, efe484c26, mesureur) : relu la brique : `EtatDeLecture`, dans `PageDeConsole.tsx`, remplace ses enfants dès que `erreur` est posée ; test Vitest temporaire (retiré, vrais composants, API simulée au niveau de `fetch`, relecture provoquée par `refetchQueries` et non par le retour sur l'onglet, charge 4 à 7 sur 8 cœurs) → en 503, réglage tapé « 123 » : écran d'erreur, puis « 480 » après « Réessayer » ; motif KYC « NINEA illisible » : disparu, panneau de rejet refermé ; chapeau d'un quartier : disparu, sans « Réessayer » ; les trois témoins en 200 gardent la saisie. Une précision : l'écran des intégrations n'est pas le seul protégé, `system-health.tsx:143`, `scheduler.tsx:195` et `failed-jobs.tsx:379,450` passent aussi `data ? null : error`. Reversement et fiche du Radar : même appel, lus, non joués. Classement : A1, la règle écrite de TCK-3160 (« une panne garde la dernière réponse ; un refus ou une absence la remplace ») ; le refus de niveau (« Réservé ») et le 404 doivent continuer de remplacer l'écran.
+
+### Le personnel qui dépose un document perd le fichier et la fiche remplie si le coffre se relit mal
+- Réf : P284.05
+- Statut : retenu · autonome
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/documents/agence/DocumentsDeLAgence.tsx:75,168-175`, `takussan-web/src/components/documents/DocumentUploadDialog.tsx:70-75`, `takussan-web/src/components/documents/coffre/CoffreDeDocuments.tsx:126,489`
+- Constat :
+  - Le dialogue de dépôt est rendu après la branche `requete.isPending || requete.isError || !requete.data` (lu) : une relecture en panne le démonte. Le fichier choisi ne vit que dans son état (lu).
+  - mesuré, dialogue ouvert, nom « Bail signé », retour sur l'onglet, coffre relu en 503 : le dialogue disparaît ; après « Réessayer », le nom est vide. Témoin en 200 : le nom reste. Le fichier lui-même n'a pas été joué.
+  - Même forme pour l'ajout au coffre du locataire et du bailleur (lu, non joué).
+  - Établi comment : lecture, puis test temporaire.
+- Piste : `erreurRemplaceLEcran` sur les deux coffres. Garde : relecture en 503, dialogue ouvert → la saisie reste.
+- Mesure (2026-12-24, efe484c26, mesureur) : relu les deux coffres ; test Vitest temporaire (retiré, vrais composants, API simulée au niveau de `fetch`, relecture provoquée par `refetchQueries` et non par le retour sur l'onglet, charge 4 à 7 sur 8 cœurs), dialogue ouvert, nom « Bail signé » et `bail.pdf` choisi → coffre de l'agence relu en 503 : dialogue démonté ; après « Réessayer », nom vide et fichier perdu, ce que le constat n'avait pas joué ; témoin en 200 : nom et fichier restent. Le coffre personnel rend `AjoutAuCoffre` après la même branche `requete.isError` : lu, non joué. Classement : A1, la règle écrite de TCK-3160 (« une panne garde la dernière réponse ; un refus ou une absence la remplace »).
+
+### Quand les profils ne se lisent pas, le personnel d'une agence voit un coffre personnel vide à la place des documents de l'agence
+- Réf : P284.06
+- Statut : retenu · autonome
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/documents/EspaceDesDocuments.tsx:29-43`, `takussan-web/src/hooks/usePersonnelActif.ts:34-36`
+- Constat :
+  - L'écran attend `profils.isPending`, puis choisit : pas d'agence, donc le coffre personnel. Un échec rend aussi « pas d'agence » (lu).
+  - mesuré, compte d'agent, `GET /api/me/profiles` en 500 et coffre personnel vide : « Aucun document pour l'instant », avec l'accueil d'un locataire (« Vos pièces, votre contrat et vos quittances »). Aucune erreur, aucun « Réessayer ».
+  - mesuré ensuite, au retour sur l'onglet, sans délai : la page entière redevient un squelette pendant la relecture, puis se remonte. Un dépôt en cours y serait perdu (déduit, à vérifier).
+  - Ce cas n'est pas dans P269.12 : l'appel lit `isPending`, et c'est le choix qui suit qui est faux.
+  - Établi comment : lecture, puis test temporaire.
+- Piste : dire l'échec avec « Réessayer » quand les profils manquent (`lectureManquante`), avant de choisir. Garde : profils en 500 → ni coffre personnel, ni « Aucun document ».
+- Mesure (2026-12-24, efe484c26, mesureur) : relu `EspaceDesDocuments` et `useAgenceDuPersonnelActif` ; test Vitest temporaire (retiré, vrais composants, API simulée au niveau de `fetch`, relecture provoquée par `refetchQueries` et non par le retour sur l'onglet, charge 4 à 7 sur 8 cœurs), compte d'agent, profils en 500 → seul `GET /api/me/document-vault` part, l'écran dit « Aucun document pour l’instant » et « Vos pièces, votre contrat et vos quittances », sans alerte ni « Réessayer » ; témoin en 200 : `GET /api/agency/document-vault`. À la relecture, toujours en échec, le squelette de la page revient. La perte d'un dépôt à ce moment n'a pas été jouée. Classement : A1, le composant écrit que, tant que les profils ne sont pas lus, il ne montre « ni l'un ni l'autre », et TCK-3265 donne la forme de l'échec (`lectureManquante`, « Réessayer »).
+
+### L'agent perd les langues et les quartiers cochés de sa fiche publique, dès 30 secondes
+- Réf : P284.07
+- Statut : retenu · autonome
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/profile/ProfileAgentDirectorySection.tsx:74-96`, `takussan-web/src/components/profile/ProfileCustomerSection.tsx:46-63`, `takussan-web/src/hooks/useProfiles.ts:56-64`
+- Constat :
+  - `profils.isError` remplace le formulaire même quand les profils sont déjà lus (lu). Leur délai de fraîcheur est de 30 s, et la même requête est lue par le menu du compte, la palette et les notifications (lu) : elle se relit souvent.
+  - mesuré, « Wolof » coché, retour sur l'onglet, relecture en 503 : le formulaire disparaît ; après « Réessayer », la case n'est plus cochée. Témoin en 200 : elle l'est toujours.
+  - Même forme pour les préférences de recherche du client, dont l'erreur n'a pas de « Réessayer » (lu, non joué).
+  - Établi comment : lecture, puis test temporaire.
+- Piste : `erreurRemplaceLEcran` sur les deux sections. Garde : relecture en 503 → la case reste cochée.
+- Mesure (2026-12-24, efe484c26, mesureur) : relu les deux sections et `useMyProfiles` (fraîcheur 30 s) ; test Vitest temporaire (retiré, vrais composants, API simulée au niveau de `fetch`, relecture provoquée par `refetchQueries` et non par le retour sur l'onglet, charge 4 à 7 sur 8 cœurs), « Wolof » coché → en 503 le formulaire disparaît, et la case est décochée après « Réessayer » ; témoin en 200 : elle reste cochée. Les quartiers vivent dans le même état local (lu). Préférences du client : même branche `query.isError`, sans « Réessayer » (lu, non joué). Classement : A1, la règle écrite de TCK-3160 (« une panne garde la dernière réponse ; un refus ou une absence la remplace »).
+
+### L'avis en cours d'écriture, sur une visite ou sur un bien, disparaît quand une relecture tombe en panne
+- Réf : P284.08
+- Statut : retenu · autonome
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/visits/client/MesVisites.tsx:65-74`, `takussan-web/src/components/profile/ProfileReviewsList.tsx:298-311`
+- Constat :
+  - « Mes visites » fait cinq lectures, et une seule en erreur remplace toute la page, formulaire d'avis compris (lu).
+  - mesuré, « Très bien » tapé, retour sur l'onglet, la seule lecture des visites closes à venir en 503 : « Vos visites n'ont pas pu être chargées. » ; après « Réessayer », le texte est vide. Témoin en 200 : il reste.
+  - mesuré sur « Mes avis › À laisser », relecture en 503 : le texte disparaît, et l'erreur n'offre aucun « Réessayer ». Témoin en 200 : il reste.
+  - Établi comment : lecture, puis tests temporaires.
+- Piste : ne remplacer la page que si une lecture n'a jamais rien rendu, ou est refusée ; ajouter `onRetry` à l'erreur des avis. Garde : relecture en 503 → le texte reste.
+- Mesure (2026-12-24, efe484c26, mesureur) : relu les deux écrans ; test Vitest temporaire (retiré, vrais composants, API simulée au niveau de `fetch`, relecture provoquée par `refetchQueries` et non par le retour sur l'onglet, charge 4 à 7 sur 8 cœurs), « Tres bien » tapé → « Mes visites », seule la lecture des visites closes à venir en 503 : « Vos visites n’ont pas pu être chargées. », texte vide après « Réessayer » ; « À laisser » en 503 : texte perdu, alerte sans « Réessayer » ; les deux témoins en 200 gardent le texte. Classement : A1, la règle écrite de TCK-3160 (« une panne garde la dernière réponse ; un refus ou une absence la remplace ») ; `onRetry` est une prop déjà prévue d'`ErrorState`, sans texte neuf.
+
+### Le dialogue « Mettre en avant » se ferme ou se vide quand les profils ou les crédits ne se relisent pas
+- Réf : P284.09
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/credits/PageCredits.tsx:175-179,197`
+- Constat :
+  - `profils` ne sert qu'à choisir « de votre agence » ou « de votre espace », mais son chargement remplace toute la page (lu).
+  - mesuré, profils en 500 dès l'ouverture, dialogue ouvert, « Kaolack » tapé dans la recherche du bien : à chaque retour sur l'onglet, sans délai, le dialogue disparaît, puis revient vide. Témoin, profils en 200 : même dialogue, texte gardé.
+  - mesuré, solde relu en 503 : l'écran d'erreur remplace la page, dialogue compris.
+  - Aucun débit n'est en cause : seul le choix du bien et de l'offre est perdu. Un achat déjà parti n'a pas été joué.
+  - Établi comment : lecture, puis tests temporaires.
+- Piste : ne pas faire attendre la page sur `profils`, et juger `credits` par `erreurRemplaceLEcran`. Garde : profils en 500, dialogue ouvert → il survit au retour sur l'onglet.
+
+### « Nouveau bail » avec un locataire refusé démonte le formulaire à chaque retour sur l'onglet
+- Réf : P284.10
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/leases/CreateLeaseForm.tsx:190-206,357`, `takussan-web/src/hooks/useWizardDraft.ts`
+- Constat :
+  - Un `?customer=` en 403 ou en 404 est abandonné et le formulaire se monte, ce qui est voulu (lu). Mais la lecture reste en erreur sans donnée : elle repart à chaque retour sur l'onglet, et repasse par le squelette.
+  - mesuré, trois retours de suite : une lecture du client chaque fois, le formulaire absent pendant la relecture, puis un autre formulaire. Témoin, client en 200 : le même formulaire, aucune relecture.
+  - Le brouillon du serveur limite la perte. mesuré : une clause tapée puis un retour immédiat → perdue, jamais envoyée au brouillon ; après 1,5 s → elle revient. Témoin en 200 : elle reste.
+  - Ce que le brouillon ne garde pas repart de zéro : la recherche du locataire, et l'avis d'un bail déjà créé dont la signature a échoué (`bailCree`, lu, non joué).
+  - Reste de P269.01, dont la correction ne couvre que la panne.
+  - Établi comment : lecture, puis tests temporaires.
+- Piste : garder le premier verdict du parent une fois le formulaire monté. Garde : client en 403, retour sur l'onglet → le même nœud de formulaire.
+
+### La garde qui protège la saisie des relectures en panne ne regarde que les fiches et une seule écriture
+- Réf : P284.11
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/lib/__tests__/nature-de-l-erreur.tck-2814.test.ts:70-80`, `takussan-web/src/components/admin/roles/AgencyRolesConsole.tsx:90`, `takussan-web/src/components/leases/fiche/FeuilleDesGarants.tsx:240`
+- Constat :
+  - Le test de TCK-3160 ne lit que les fichiers nommés `…Detail`, `…-detail`, `Fiche…` ou `VerificationDeLAgence`, et n'y cherche que `isError || !` (lu).
+  - Aucun des écrans de P284.02 à P284.09 n'y entre, par son nom ou par sa forme (`if (x.isError)` seul, `erreur: query.error`) (lu).
+  - Deux autres formulaires ont la même branche et n'ont pas été joués : l'éditeur des rôles de l'agence et la modification d'un garant (lu).
+  - Établi comment : lecture du test, et relevé de l'arbre syntaxique.
+- Piste : étendre la garde à toute branche d'erreur qui remplace un contenu portant un champ ou un dialogue, avec une liste d'exceptions qui ne fait que rétrécir. À faire après les corrections, pour partir d'une liste courte.

@@ -42,7 +42,7 @@ vi.mock('@/lib/utilisateur-du-rendu', () => ({ utilisateurDuRendu: vi.fn(async (
 
 const { default: RootLayout } = await import('../layout');
 const { AuthProvider } = await import('@/context/AuthContext');
-const { IMPERSONATION_COOKIE } = await import('@/lib/impersonation');
+const { IMPERSONATION_COOKIE, IMPERSONATION_MARKER_COOKIE } = await import('@/lib/impersonation');
 const { AUTH_COOKIE_NAME } = await import('@/lib/constants');
 
 beforeEach(() => {
@@ -103,6 +103,20 @@ describe('layout racine — l’impersonation dite à AuthProvider (TCK-2816)', 
       expect(chaines.some((chaine) => chaine.includes(jeton))).toBe(false);
       expect(html).not.toContain(jeton);
     }
+  });
+
+  // TCK-3345 (P277.01) — une navigation partie d'un autre site porte le témoin (`Lax`), pas le jeton (`Strict`).
+  it('témoin seul : ni jeton ni compte de l’opérateur dans la page', async () => {
+    biscuits = { [IMPERSONATION_MARKER_COOKIE]: '1', [AUTH_COOKIE_NAME]: JETON_OPERATEUR };
+    const rendu = await RootLayout({ children: null });
+
+    const props = trouver(rendu, AuthProvider)?.props as Record<string, unknown>;
+    expect(props.initialToken).toBeNull();
+    expect(props.initialUser).toBeNull();
+    expect(props.initialActiveProfileId).toBeNull();
+    expect(props.impersonation).toBe(true);
+    const chaines = chainesDesProps(rendu);
+    expect(chaines.some((chaine) => chaine.includes(JETON_OPERATEUR) || chaine.includes('Moussa'))).toBe(false);
   });
 
   it('hors impersonation : le signal est faux, le jeton de la session suit son chemin habituel', async () => {

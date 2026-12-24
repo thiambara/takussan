@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import { AUTH_COOKIE_NAME } from './constants';
-import { IMPERSONATION_COOKIE } from './impersonation';
+import { enImpersonation, jetonEspaceApplicatif, profilActifEspaceApplicatif, sessionSansJeton } from './impersonation';
 import { ACTIVE_PROFILE_COOKIE } from './profiles';
 import { COOKIE_CHOIX_CLIENT } from './espaces';
 import { COOKIE_MENU_ICONES, modeIconesDepuisCookie, type ModeIcones } from './navigation/mode-icones';
@@ -12,8 +12,7 @@ import { COOKIE_MENU_ICONES, modeIconesDepuisCookie, type ModeIcones } from './n
  * l'espace applicatif se lit en tant que la cible. La console lit avec {@link getOperatorToken}.
  */
 export async function getToken(): Promise<string | undefined> {
-  const cookieStore = await cookies();
-  return cookieStore.get(IMPERSONATION_COOKIE)?.value ?? cookieStore.get(AUTH_COOKIE_NAME)?.value;
+  return jetonEspaceApplicatif(await cookies());
 }
 
 /** TCK-600 — le jeton de l'opérateur lui-même, impersonation ou non : la console, et elle seule. */
@@ -28,9 +27,7 @@ export async function getOperatorToken(): Promise<string | undefined> {
  * cible.
  */
 export async function getActiveProfileId(): Promise<string | undefined> {
-  const cookieStore = await cookies();
-  if (cookieStore.get(IMPERSONATION_COOKIE)?.value) return undefined;
-  return cookieStore.get(ACTIVE_PROFILE_COOKIE)?.value;
+  return profilActifEspaceApplicatif(await cookies());
 }
 
 /**
@@ -42,10 +39,14 @@ export async function getModeIconesDuMenu(): Promise<ModeIcones> {
   return modeIconesDepuisCookie(cookieStore.get(COOKIE_MENU_ICONES)?.value);
 }
 
-/** TCK-2621 — une session d'impersonation est-elle ouverte (jeton d'impersonation présent) ? */
+/** TCK-2621 — une session d'impersonation est-elle ouverte (jeton ou témoin présent, TCK-3345) ? */
 export async function estEnImpersonation(): Promise<boolean> {
-  const cookieStore = await cookies();
-  return Boolean(cookieStore.get(IMPERSONATION_COOKIE)?.value);
+  return enImpersonation(await cookies());
+}
+
+/** TCK-3345 — une session ouverte dont le jeton n'est pas arrivé jusqu'ici. */
+export async function impersonationSansJeton(): Promise<boolean> {
+  return sessionSansJeton(await cookies());
 }
 
 /** TCK-2621 — le témoin « Continuer en tant que client » de la session (`COOKIE_CHOIX_CLIENT`). */

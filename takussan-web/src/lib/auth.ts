@@ -1,9 +1,10 @@
 import { apiRequest } from './api';
 import type { User as CanonicalUser } from '@/types/user';
 import type { Locale } from '@/i18n/config';
+import { appelBff } from '@/lib/bff';
 import { cheminApi } from '@/lib/chemin-api';
 
-export type OAuthProvider = 'google' | 'facebook' | 'apple';
+export type OAuthProvider = 'google' | 'facebook';
 
 export type OAuthProviderAvailability = {
   provider: OAuthProvider;
@@ -151,12 +152,19 @@ export async function resendVerification(token: string): Promise<{ message: stri
   return apiRequest('/api/auth/email/resend', { method: 'POST', token });
 }
 
+/**
+ * L'adresse du fournisseur, prête à être suivie. TCK-3351 (P277.03) — le navigateur garde d'abord l'empreinte du
+ * `state` qu'elle porte : sans elle, son retour serait refusé, donc un échec ici empêche le départ.
+ */
 export async function oauthRedirect(
   provider: OAuthProvider,
 ): Promise<{ redirect_url: string }> {
   const res = await apiRequest<{ data: { redirect_url: string } }>(
     cheminApi`/api/auth/oauth/${provider}/redirect`,
   );
+  const state = new URL(res.data.redirect_url).searchParams.get('state');
+  if (!state) throw new Error('oauth_state_missing');
+  await appelBff<null>('/api/auth/oauth/depart', { method: 'POST', body: { provider, state } });
   return res.data;
 }
 
@@ -186,11 +194,28 @@ export function isOAuthTwoFactorChallenge(
   return (res as OAuthTwoFactorChallenge).requires_2fa === true;
 }
 
+/** TCK-3351 — le retour d'un fournisseur que CE navigateur n'a pas demandé. */
+export class RetourOAuthInconnu extends Error {}
+
+/**
+ * Compare le `state` du retour à l'empreinte gardée au départ, et l'efface. Un retour annulé, sans `state` à échanger,
+ * passe aussi par ici, pour ne pas laisser l'empreinte derrière lui.
+ */
+export async function retourOAuthReconnu(provider: OAuthProvider, state: string): Promise<boolean> {
+  const { reconnu } = await appelBff<{ reconnu: boolean }>('/api/auth/oauth/retour', {
+    method: 'POST',
+    body: { provider, state },
+  });
+  return reconnu;
+}
+
+/** Échange le `code` à l'API, seulement si ce navigateur a demandé ce `state` ; sinon {@link RetourOAuthInconnu}. */
 export async function oauthCallback(
   provider: OAuthProvider,
   code: string,
   state: string,
 ): Promise<OAuthCallbackResponse> {
+  if (!(await retourOAuthReconnu(provider, state))) throw new RetourOAuthInconnu();
   const res = await apiRequest<{ data: OAuthCallbackResponse }>(
     cheminApi`/api/auth/oauth/${provider}/callback?code=${encodeURIComponent(code)}&state=${encodeURIComponent(state)}`,
   );

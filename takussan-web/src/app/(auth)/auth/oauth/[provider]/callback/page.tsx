@@ -7,6 +7,8 @@ import {
   isOAuthTwoFactorChallenge,
   oauthCallback,
   oauthSecondFactor,
+  RetourOAuthInconnu,
+  retourOAuthReconnu,
   type AuthResponse,
   type OAuthProvider,
 } from '@/lib/auth';
@@ -18,7 +20,7 @@ import { intentionOAuthMemorisee, oublierIntentionOAuth } from '@/components/aut
 import { retourApresEchecOAuth } from '@/lib/publication/reprise-oauth';
 import { useTranslations } from 'next-intl';
 
-const SUPPORTED_PROVIDERS: OAuthProvider[] = ['google', 'facebook', 'apple'];
+const SUPPORTED_PROVIDERS: OAuthProvider[] = ['google', 'facebook'];
 
 function CallbackInner({ provider }: { provider: OAuthProvider }) {
   const t = useTranslations('auth.oauthCallback');
@@ -80,6 +82,8 @@ function CallbackInner({ provider }: { provider: OAuthProvider }) {
     if (traite.current) return;
     traite.current = true;
     if (!code || !state) {
+      // TCK-3351 — rien à échanger : l'empreinte du départ s'efface, sans retenir la personne ici.
+      void retourOAuthReconnu(provider, state ?? '').catch(() => undefined);
       sortirEnEchec('/auth/login?error=oauth_invalid');
       return;
     }
@@ -93,7 +97,8 @@ function CallbackInner({ provider }: { provider: OAuthProvider }) {
         }
         await ouvrir(reponse);
       } catch (err) {
-        const msg = err instanceof ApiError ? 'oauth_failed' : 'oauth_unknown';
+        const msg =
+          err instanceof RetourOAuthInconnu ? 'oauth_invalid' : err instanceof ApiError ? 'oauth_failed' : 'oauth_unknown';
         sortirEnEchec(`/auth/login?error=${msg}`);
       }
     })();

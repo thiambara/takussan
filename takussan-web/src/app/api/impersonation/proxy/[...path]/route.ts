@@ -4,6 +4,7 @@ import { IMPERSONATION_COOKIE } from '@/lib/impersonation';
 import { effacerLaSession } from '@/lib/impersonation-serveur';
 import { cheminAmont, reponseSegmentInvalide } from '@/lib/segments-amont';
 import { relayerVersApi } from '@/lib/relais-api';
+import { refusDEcritureDAutreSite, refusDeLectureDAutreSite } from '@/lib/requete-d-un-autre-site';
 
 /**
  * TCK-600 (ADR-0055 §6) — le relais same-origin de l'espace applicatif pendant une session.
@@ -15,6 +16,10 @@ import { relayerVersApi } from '@/lib/relais-api';
  * `impersonation.read_only`), avec son message traduit — une seule règle, un seul endroit.
  */
 async function relayer(request: NextRequest, segments: string[]): Promise<NextResponse> {
+  // TCK-3349 (P277.06) — une lecture aussi : partie d'un autre site, elle vient sans le jeton (`Strict`), et effaçait
+  // les cookies d'une session encore ouverte à l'API.
+  const refus = refusDEcritureDAutreSite(request) ?? refusDeLectureDAutreSite(request);
+  if (refus) return refus;
   const chemin = cheminAmont(segments);
   if (chemin === null) return reponseSegmentInvalide();
   const jeton = request.cookies.get(IMPERSONATION_COOKIE)?.value;

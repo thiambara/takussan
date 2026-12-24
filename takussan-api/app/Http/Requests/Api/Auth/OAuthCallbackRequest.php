@@ -7,9 +7,8 @@ use App\Http\Requests\BaseFormRequest;
 /**
  * TCK-305 — extrait de `AbstractOAuthController::callback()`, où les règles étaient en ligne.
  *
- * L'action vit sur une classe **abstraite** dont deux contrôleurs concrets héritent
- * (`AppleOAuthController`, `FacebookOAuthController`) : c'est la signature héritée que Laravel
- * réfléchit, donc l'injection du FormRequest vaut pour les deux routes sans les dupliquer.
+ * L'action vit sur une classe **abstraite** dont `FacebookOAuthController` hérite : c'est la
+ * signature héritée que Laravel réfléchit, donc l'injection du FormRequest vaut pour sa route.
  *
  * ⚠ **Ordre changé, et il est visible.** Le contrôleur vérifiait d'abord que le fournisseur est
  * configuré (422 « OAuth provider is not configured. ») puis validait. La validation d'un

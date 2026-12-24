@@ -42,4 +42,22 @@ describe('GET /api/export/[entity] — exports financiers', () => {
     expect(res.status).toBe(404);
     expect(fetchSpy).not.toHaveBeenCalled();
   });
+
+  // TCK-3349 (P277.06) — chaque export se journalise au nom de la personne : un lien d'un autre site n'en lance pas.
+  it('refuse un lien suivi depuis un autre site, sans joindre l’API ; une adresse saisie passe', async () => {
+    const fetchSpy = vi.fn(async () => new Response('id\n', { status: 200 }));
+    vi.stubGlobal('fetch', fetchSpy);
+    const appel = (site: string) =>
+      GET(new NextRequest('http://localhost/api/export/invoices', { headers: { 'sec-fetch-site': site } }), {
+        params: Promise.resolve({ entity: 'invoices' }),
+      });
+
+    const refus = await appel('cross-site');
+    expect(refus.status).toBe(403);
+    expect(await refus.json()).toEqual({ code: 'cross_site_request' });
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    expect((await appel('same-origin')).status).toBe(200);
+    expect((await appel('none')).status).toBe(200);
+  });
 });

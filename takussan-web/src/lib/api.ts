@@ -294,6 +294,8 @@ export const CODES_ERREUR_BFF = [
   'upstream_timeout',
   // TCK-2621 — `remember` du changement d'espace envoyé autrement qu'en booléen (erreur d'appelant).
   'remember_must_be_boolean',
+  // TCK-3347 (P277.02) — une requête partie d'un autre site (`requete-d-un-autre-site.ts`).
+  'cross_site_request',
 ] as const;
 
 export type CodeErreurBff = (typeof CODES_ERREUR_BFF)[number];
@@ -313,6 +315,8 @@ export const CLE_I18N_ERREUR_BFF: Record<CodeErreurBff, string> = {
   upstream_timeout: 'errors.api.serverError',
   // TCK-2621 — un corps de requête mal formé : le libellé existant, aucun texte neuf.
   remember_must_be_boolean: 'errors.api.invalidJsonBody',
+  // TCK-3347 — aucun écran de Takussan ne le reçoit : le libellé existant, aucun texte neuf.
+  cross_site_request: 'errors.api.invalidJsonBody',
 };
 
 /** Clé du libellé générique, quand rien de plus précis n'est connu. */

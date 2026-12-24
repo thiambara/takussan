@@ -49,8 +49,6 @@ class AucunGuardTokenTest extends TestCase
         'POST api/auth/forgot-password' => self::ENTREE,
         'POST api/auth/login' => self::ENTREE,
         'POST api/auth/oauth/2fa' => self::ENTREE,
-        'GET|POST api/auth/oauth/apple/callback' => self::ENTREE,
-        'GET api/auth/oauth/apple/redirect' => self::ENTREE,
         'GET api/auth/oauth/facebook/callback' => self::ENTREE,
         'GET api/auth/oauth/facebook/redirect' => self::ENTREE,
         'GET api/auth/oauth/providers' => self::ENTREE,

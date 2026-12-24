@@ -1117,7 +1117,6 @@ class AppServiceProvider extends ServiceProvider
 
     private function bootSocialiteProviders(Dispatcher $events): void
     {
-        $events->listen(SocialiteWasCalled::class, 'SocialiteProviders\\Apple\\AppleExtendSocialite@handle');
         $events->listen(SocialiteWasCalled::class, 'SocialiteProviders\\Facebook\\FacebookExtendSocialite@handle');
     }
 
