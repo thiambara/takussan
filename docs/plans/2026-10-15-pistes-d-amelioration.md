@@ -7554,7 +7554,7 @@ une prop de rendu, ou une même clé lue par deux hooks différents, peut lui é
 
 ### Le dialogue « Mettre en avant » se ferme ou se vide quand les profils ou les crédits ne se relisent pas
 - Réf : P284.09
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/credits/PageCredits.tsx:175-179,197`
 - Constat :
@@ -7564,10 +7564,11 @@ une prop de rendu, ou une même clé lue par deux hooks différents, peut lui é
   - Aucun débit n'est en cause : seul le choix du bien et de l'offre est perdu. Un achat déjà parti n'a pas été joué.
   - Établi comment : lecture, puis tests temporaires.
 - Piste : ne pas faire attendre la page sur `profils`, et juger `credits` par `erreurRemplaceLEcran`. Garde : profils en 500, dialogue ouvert → il survit au retour sur l'onglet.
+- Mesure (2026-12-24, ad4553f20, mesureur) : relu `PageCredits` (squelette sur `credits.isLoading || profils.isLoading`, erreur sur `credits.isError || !credits.data`, dialogue rendu après les deux) ; test Vitest temporaire (retiré, vrais composants, vrai `createQueryClient()`, API simulée au niveau de `fetch`, réponses en 50 ms, lectures périmées à la main puis `focusManager` caché et visible, charge 3 sur 8 cœurs), dialogue ouvert, « Kaolack » tapé → profils en 500 : le dialogue disparaît, puis revient sur un champ vide ; solde relu en 503 : « Impossible de charger les crédits. » remplace la page, dialogue compris ; témoin en 200 : même champ, texte gardé. Joué au bureau seulement ; l'achat déjà parti n'a pas été joué. Classement : A1, la règle écrite de TCK-3160 (« une panne garde la dernière réponse ; un refus ou une absence la remplace ») vaut pour le solde, et n'attendre les profils que jusqu'à leur premier verdict ne change ni texte, ni montant, ni achat ; l'écran « réservé » (403, 422 `credits.no_space`) reste tel quel.
 
 ### « Nouveau bail » avec un locataire refusé démonte le formulaire à chaque retour sur l'onglet
 - Réf : P284.10
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/leases/CreateLeaseForm.tsx:190-206,357`, `takussan-web/src/hooks/useWizardDraft.ts`
 - Constat :
@@ -7578,10 +7579,11 @@ une prop de rendu, ou une même clé lue par deux hooks différents, peut lui é
   - Reste de P269.01, dont la correction ne couvre que la panne.
   - Établi comment : lecture, puis tests temporaires.
 - Piste : garder le premier verdict du parent une fois le formulaire monté. Garde : client en 403, retour sur l'onglet → le même nœud de formulaire.
+- Mesure (2026-12-24, ad4553f20, mesureur) : relu `CreateLeaseFormAvecLocataire` (squelette sur `query.isLoading`, qui redevient vrai à chaque relecture d'une lecture en erreur sans donnée) ; test Vitest temporaire (retiré, vrais composants, vrai `createQueryClient()`, API simulée au niveau de `fetch`, réponses en 50 ms, lectures périmées à la main puis `focusManager` caché et visible, charge 3 sur 8 cœurs), trois retours de suite → client en 403 comme en 404 : une lecture de plus et un autre formulaire à chaque retour, clause et recherche du locataire vides, aucun `PUT` du brouillon parti ; témoin en 200 : une seule lecture, même formulaire, clause gardée. En 403, 1,5 s après la frappe, le brouillon est écrit et la clause revient. `bailCree` vit dans l'état du formulaire démonté : lu, non joué. Classement : A1, TCK-3160 veut que la personne garde ce qu'elle a saisi quand l'écran se relit, et TCK-2643 a déjà dit ce que vaut un `?customer=` refusé (abandonné, formulaire monté) : il reste à s'en tenir à ce premier verdict.
 
 ### La garde qui protège la saisie des relectures en panne ne regarde que les fiches et une seule écriture
 - Réf : P284.11
-- Statut : à mesurer
+- Statut : retenu · à valider — V9 : la garde élargie demande une forme et une liste d'exceptions à décider
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/lib/__tests__/nature-de-l-erreur.tck-2814.test.ts:70-80`, `takussan-web/src/components/admin/roles/AgencyRolesConsole.tsx:90`, `takussan-web/src/components/leases/fiche/FeuilleDesGarants.tsx:240`
 - Constat :
@@ -7590,3 +7592,4 @@ une prop de rendu, ou une même clé lue par deux hooks différents, peut lui é
   - Deux autres formulaires ont la même branche et n'ont pas été joués : l'éditeur des rôles de l'agence et la modification d'un garant (lu).
   - Établi comment : lecture du test, et relevé de l'arbre syntaxique.
 - Piste : étendre la garde à toute branche d'erreur qui remplace un contenu portant un champ ou un dialogue, avec une liste d'exceptions qui ne fait que rétrécir. À faire après les corrections, pour partir d'une liste courte.
+- Mesure (2026-12-24, ad4553f20, mesureur) : relu le test : le filtre de nom et le motif `isError || !` sont ceux du constat ; passés sur 14 composants cités par P284.02 à P284.09 et sur les deux formulaires du constat → aucun nom retenu ; cinq portent pourtant le motif (`ResteARapprocher`, `TextesDuLieu`, les deux coffres, `PageCredits`), que le constat disait absent. test Vitest temporaire (retiré, vrais composants, vrai `createQueryClient()`, API simulée au niveau de `fetch`, réponses en 50 ms, lectures périmées à la main puis `focusManager` caché et visible, charge 3 sur 8 cœurs) sur les deux formulaires que le constat n'avait pas joués, relecture en 503 → rôle de l'agence : « Comptable chef » redevient « Comptable » après « Réessayer » ; garant : « ModouX » redevient « Modou » ; les témoins en 200 gardent la saisie. Classement : V9, la piste élargit le refus d'une garde existante et sa liste d'exceptions ; 181 fichiers de `src/components` lisent `isError`, et ce qui compte pour « un contenu portant un champ ou un dialogue » reste à définir. À part de la garde, corriger les deux formulaires par `erreurRemplaceLEcran` relèverait de A1 (TCK-3160).
