@@ -8963,7 +8963,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### L'approbateur lit « Préparé par » un collègue sans savoir qu'il est suspendu, retiré ou bloqué, et le payeur ne lit pas qui a approuvé
 - Réf : P293.06
-- Statut : validé — la fiche rend au seul personnel de l'agence le nom de l'approbateur, et pour le préparateur comme pour l'approbateur « n'est plus membre » quand il est suspendu, retiré ou bloqué, sans dire lequel ; jamais au bailleur ; aucun geste refusé ; tests : personnel et bailleur, membre actif, suspendu, retiré ; spec : ADR-0039 § 4, écrite ou amendée par la session
+- Statut : fait · TCK-3581
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Resources/PayoutResource.php:49-56`, `takussan-api/app/Services/Model/PayoutService.php:211-262,279-330`, `takussan-web/src/components/payments/PayoutDetailDialog.tsx:203-214`
 - Constat :
@@ -8975,6 +8975,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : rendre sur la fiche le nom de l'approbateur, et dire pour chacun des deux s'il n'est plus membre de l'agence. Refuser le geste serait un choix du porteur. Test : préparateur retiré → la fiche le dit ; préparateur actif → rien.
 - Mesure (2026-12-24, 0af6a3269, mesureur) : relu `PayoutResource`, `PayoutController::show`, `approve`, `markProcessed`, `ReversementsLisibles` et `PayoutDetailDialog.tsx` ; test temporaire (retiré ; base de test, charge 4 à 6 sur 8 cœurs), préparateur suspendu, retiré ou bloqué → `issuer` ne porte qu'`id` et `name`, B approuve 200 ; B part de la même façon, C paie 200 ; la fiche rend `approved_by_id` et `approved_at`, aucun nom d'approbateur, dans les trois cas. Le constat tient. À savoir pour décider : la même fiche est lue par le bailleur bénéficiaire (lu), à qui le départ d'un membre n'a pas à être dit. Classement : V7, information et texte neufs à l'écran ; V3, un nom et une situation de membre exposés à de nouveaux lecteurs. Recommandation : nom de l'approbateur et mention « n'est plus membre » rendus au seul personnel, sans refuser le geste.
 - Mesure (2026-12-24, 7f3ebd3a5, humain) : validé par le porteur le 2026-12-24 (« ok »), décision 141 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V7, V3 : nommer l'approbateur et dire le départ d'un membre ».
+- Mesure (2026-12-24, 0e9524c10, implementeur) : préparateur suspendu, retiré ou bloqué : la fiche rendait `issuer` sans rien de son départ, et aucun `approver` (5 tests rouges). Elle rend au personnel `approver` et, pour les deux, `no_longer_member`, que l'écran écrit ; le bailleur payé, même administrateur, ne reçoit ni l'un ni l'autre ; le reversement s'approuve et se paie comme avant → `GestesDuReversementTest` et deux classes voisines 53 verts, `PayoutDetailDialog.capacites` 29 verts ; 8 ablations, au moins un rouge chacune.
 
 ### Une destination de paiement vérifiée par un membre parti reste vérifiée, sans que l'agence puisse retirer cette vérification
 - Réf : P293.07
