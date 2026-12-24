@@ -358,7 +358,7 @@ voie d'écriture (angle 13, puis 47).
 | 279 | Gestes hors du radar qui annoncent un bien « publié » ou « en ligne » alors que `PropertyObserver` l'a mis en file de modération ou refusé (`publish`, `PATCH`, actions en lot, réactivation, approbation, partage après publication, sous `takussan-api/app/Http/Controllers/Api/PropertyController.php` et `takussan-web/src/components/properties`), pour une agence `moderation_required` ou jamais vérifiée : succès affiché à tort, lien partagé qui rend 404, lot à moitié refusé sans le dire — né de P265.03 et P265.05 | fait |
 | 280 | Guides publics (`takussan-web/content/guides/fr` et `en`) : phrases qui décrivent ce que fait Takussan (sens de « Agence vérifiée », mise en ligne avant la première vérification, espace du bailleur, réservation à la nuit, renvoi vers l'indice des prix) face au code qui les tient, et écart entre les deux langues : promesse que le produit ne tient pas ou plus, sous une page signée et citée — né de P266.04 | fait |
 | 281 | Écrans de préparation face à l'écriture qui les suit (`GET /api/payouts/preparation`, `leases/defaults`, `leases/contract-preview`, `suggested-providers`, suggestions du rapprochement bancaire sous `takussan-api/app/Services/Accounting`) : ligne proposée par une requête, refusée par une autre règle à l'enregistrement (statut, agence, bailleur, date), ou acceptée sans avoir été proposée, hors du bien supprimé de P267.01 — né de P267.01 | fait |
-| 282 | Balayages planifiés dont la boucle n'isole pas un élément en échec (`EscalateUrgentMaintenanceJob`, `ApplyLateFeesJob`, `SendLeasePaymentReminders`, `ExpireEndedLeasesJob`, `ProcessRoleDelegationsJob`, `RemindDuePayouts`, et leurs pareils sans `try` sous `takussan-api/app/Console/Commands` et `takussan-api/app/Jobs`), hors de l'envoi des relevés de P268.02 et des écritures concurrentes de l'angle 229 : un bail ou un compte qui lève prive toutes les agences suivantes, marque posée avant l'envoi qui l'écarte de la reprise — né de P268.02 | à faire |
+| 282 | Balayages planifiés dont la boucle n'isole pas un élément en échec (`EscalateUrgentMaintenanceJob`, `ApplyLateFeesJob`, `SendLeasePaymentReminders`, `ExpireEndedLeasesJob`, `ProcessRoleDelegationsJob`, `RemindDuePayouts`, et leurs pareils sans `try` sous `takussan-api/app/Console/Commands` et `takussan-api/app/Jobs`), hors de l'envoi des relevés de P268.02 et des écritures concurrentes de l'angle 229 : un bail ou un compte qui lève prive toutes les agences suivantes, marque posée avant l'envoi qui l'écarte de la reprise — né de P268.02 | fait |
 | 283 | Réglage d'argent d'une agence changé alors que des pièces sont ouvertes (`commission_rate`, `default_tax_rate`, `payout_approval_threshold`, jour de versement, pénalités, sous `takussan-api/app/Services/Payout`, `Lease` et `Model`), hors de la devise de P268.04 et des PDF de l'angle 140 : loyer déjà encaissé, relevé d'un mois passé ou reversement en attente jugés au réglage du jour, face à ce que promet l'écran de réglage — né de P268.04 | à faire |
 | 284 | Composants qui montrent un squelette tant qu'une lecture est `isLoading` et dont l'enfant, monté ensuite, relit la même clé (parents d'aiguillage et de préchoix sous `takussan-web/src/components`, fiches ouvertes depuis une liste), hors du bail de P269.01 : lecture en échec relancée à chaque montage, enfant démonté puis remonté, requêtes sans fin et saisie perdue — né de P269.01 | à faire |
 | 285 | Écritures dont le corps dépend d'une lecture en échec (formulaires de réglages et de fiche montés sur leurs valeurs par défaut quand la lecture manque, `?? 0`, `length === 0` ou `?? false` envoyés à l'API, sous `takussan-web/src/components`), hors des écrans de l'angle 269 : réglage écrasé, drapeau posé à tort, liste remplacée par une liste vide — né de P269.02 et P269.08 | à faire |
@@ -377,6 +377,7 @@ voie d'écriture (angle 13, puis 47).
 | 298 | Composants montés sous une page rendue au serveur dont le geste n'invalide que des clés de React Query que personne ne lit sur la page (`invalidateQueries` sans `router.refresh()` sous `takussan-web/src/components`, fiches de `takussan-web/src/app/(dashboard)`), hors du bandeau de modération de P279.06 et de `/api/auth/me` de l'angle 202 : geste réussi que l'écran ne montre pas, bouton resté offert, second appui en erreur — né de P279.06 | à faire |
 | 299 | Balayages et listes de nouveautés qui retiennent une ligne sur une date posée avant qu'elle ne devienne visible ou éligible (`published_at`, `created_at`, `submitted_at` face à une approbation, une vérification, une levée de suspension ou de verrou, sous `takussan-api/app/Jobs`, `takussan-api/app/Console/Commands` et `takussan-api/app/Services/Crm`), hors des alertes de recherche de P279.05 : élément validé tard jamais annoncé, rapprochement ou relance sautés — né de P279.05 | à faire |
 | 300 | Bien occupé par un bail `active` mais resté `available` ou en ligne (fiche et recherche publiques, demandes de réservation et de visite, alertes de recherche, compteurs, `takussan-api/app/Services/Property`, `takussan-api/app/Observers`, `takussan-web/src/app/[locale]/(public)`), hors du second bail de P281.02 et de la phrase « remis en ligne » de l'angle 279 : annonce d'un logement déjà loué, candidature qui ne peut plus être acceptée, statut que personne ne rappelle de changer à la signature ni à la fin du bail — né de P281.02 | à faire |
+| 301 | Texte venu de l'extérieur qui porte un octet nul, un caractère de contrôle ou de l'UTF-8 invalide avant une colonne PostgreSQL ou une réponse JSON (corps des webhooks et accusés, relevés bancaires CSV, pages du Radar, saisies des formulaires publics, sous `takussan-api/app/Http/Requests`, `takussan-api/app/Services` et `takussan-api/app/Support`), hors de l'UID iCal de P282.01 et des longueurs des angles 91 et 124 : valeur tronquée en silence, doublon jugé neuf, 500 au lieu d'un refus, ligne qui casse chaque reprise — né de P282.01 | à faire |
 
 
 ---
@@ -7151,3 +7152,128 @@ d'un paiement suit les règles de la confirmation (lu). Non mesuré : la course 
 - Piste : borner la préparation comme la création, ou lever le plafond ; rendre les pièces en attente de la plateforme et afficher les pièces retenues avec leur raison ; dire pourquoi un net négatif ne se reverse pas ; retirer `entry_cost` de la réponse, ou le taire hors de la devise du bail.
 - Mesure (2026-12-24, b4b95fcaa, mesureur) : relu `StorePayoutRequest`, `PayoutPreparationService`, `PayoutCalculator::rechargeableBills()` (aucune borne de période), `LeaseDefaults::entryCost()` et `CreatePayoutDialog.tsx` ; test PHPUnit temporaire (retiré, base de test, charge 5 sur 8 cœurs), par HTTP : 101 factures → préparation 200 avec 101 lignes, création 422 sur `service_provider_bill_ids`, 201 avec 100 ; loyer de 150 000 encaissé par la plateforme → lignes vides, `held_for_refund` vide, aucune clé ne le dit ; loyer de 20 000 et facture de 50 000 → net -32 000, création 422 `payout.net_negative`, et l'écran grise le bouton (`net >= 0`) sans phrase (lu) ; bien à 700 EUR dans une agence en XOF → `currency: XOF`, `property_price` et `monthly_rent` nuls, `entry_cost.total` 1 400. `grep` sur `takussan-web/src` : `held_for_refund` nulle part, `entry_cost` de cette réponse seulement dans le type `LeaseDefaults` et des jeux de test. Les quatre points tiennent. Classement : V7, dire les pièces en attente et le net négatif demande des textes neufs, et la Piste laisse le choix sur le plafond comme sur `entry_cost` ; ce dernier point, seul, serait autonome.
 - Mesure (2026-12-24, 06e34789c, delegue) : relu l'entrée et la `Mesure` du mesureur, `StorePayoutRequest`, `PayoutPreparationService`, `PayoutService` (`payout.net_negative`), `LeaseDefaults::entryCost()`, `CreatePayoutDialog.tsx`, ADR-0039, TCK-2643 et P200.02 (TCK-2154) → les quatre points tiennent, aucun test lancé ; le refus d'un net négatif est écrit (ADR-0039) et son texte existe côté API, l'affichage de `held_for_refund` est un reste déjà écrit de TCK-2154, et TCK-2643 fait calculer le total à l'entrée sur les valeurs saisies du bail, `entry_cost` de `leases/defaults` n'ayant de lecteur que `LeaseDefaultsTest`. Recommandation : les quatre points, en un ticket. (1) Plafond : porter `service_provider_bill_ids` à 500, comme les trois autres listes, plutôt que borner la préparation, qui tairait des factures ; au-delà, le 422 reste. (2) Pièces écartées : la préparation rend aussi les loyers, acomptes et pénalités qui attendent le reversement de la plateforme, et l'écran les liste sous le calcul avec `held_for_refund`, chacun avec sa raison (« En attente du versement de Takussan », « Remboursement à traiter »), hors des totaux ; « Aucun encaissement à reverser » ne s'affiche seul que si rien n'est retenu. (3) Net négatif : sous le total, « Les frais à déduire dépassent les encaissements de la période, commission déduite : le reversement ne peut pas être créé. » (4) Retirer `entry_cost` de `leases/defaults`, de son type et de ses jeux de test, sans toucher celui de la fiche du bien. Non validé : le point 1 change les déductions qu'un reversement peut écrire, ce qui relève de V1 (argent), que le mesureur n'avait pas cité, et le point 2 est un affichage neuf ; il manque l'accord du porteur sur ces deux points. Les points 3 et 4, seuls, seraient sûrs.
+
+## Angle 282 — Balayages planifiés qui n'isolent pas un élément en échec
+
+*Exploré le 2026-12-24 sur `pre-dev` 3e3d7ccdb, par l'explorateur, sans sous-agent. Relu par
+l'explorateur lui-même : `routes/console.php`, les tâches citées ci-dessous et les services qu'elles
+appellent, `NotificationService`, `NotificationRenderer`, `config/queue.php`, les commandes
+`queue:work` de `deploy/takussan/compose.api.yml` (`--tries=3`, sans délai entre essais). Mesures par
+deux classes de test temporaires, retirées, sur leur propre base (charge 3,1 à 4,8 sur 8 cœurs).
+« Échec provoqué » veut dire que le test fait lever un seul élément (écouteur de modèle ou envoi
+remplacé) : il établit ce que fait la boucle, pas la fréquence de la panne. Seuls P282.01 et P282.02
+ont une cause réelle jouée. Déjà isolés, écartés (lu) : `invitations:remind`, l'avis
+d'`invitations:expire`, `commitments:signal`, `payouts:send-owner-statements`, les suppressions
+échues d'`account:execute-deletions`, `ExpirePendingBookingsJob`, l'envoi de `dashboard:check-alerts`,
+`SendProspectMatchDigest`, `SendSavedSearchAlerts` et `SendFavoriteChangeAlerts` (`try` vus par
+`grep` pour ces trois derniers, corps non relu).*
+
+### Un seul calendrier importé défectueux arrête chaque heure la synchronisation des calendriers suivants, toutes agences confondues
+- Réf : P282.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Jobs/SyncPropertyCalendarFeedsJob.php:33-43`, `takussan-api/app/Services/Booking/PropertyCalendarSyncService.php:73-150`, `takussan-api/app/Support/Ical/IcalReader.php`
+- Constat :
+  - La tâche horaire parcourt les flux de tous les biens par identifiant, sans `try`, avec `$tries = 1` (lu). Son en-tête promet qu'« un flux en échec est compté par le service, jamais levé », mais `sync()` ne rattrape que `UnsafeOutboundUrl` (lu, l. 82-88) : une erreur de base ou un `url` indéchiffrable sort de la boucle (lu ; le second cas n'a pas été joué).
+  - Cause 1, le contenu du flux : un `UID` qui contient un octet nul passe le lecteur. mesuré : premier passage réussi, puis `UniqueConstraintViolationException` (`prop_unavail_feed_uid_unique`) aux deux passages suivants. PostgreSQL a gardé l'UID tronqué, que le code ne retrouve plus (déduit de l'erreur, à vérifier).
+  - Dans ce cas le flux fautif garde `last_status = ok` et 0 échec (mesuré) : l'alerte au troisième échec ne part jamais, et rien ne désigne le flux à corriger.
+  - Cause 2, un geste ordinaire : le flux supprimé pendant son téléchargement (10 s au plus). mesuré : violation de clé étrangère, tâche arrêtée ; le flux du bien d'une autre agence reste `pending`, sans aucune date importée, jusqu'au passage suivant.
+  - Avec la cause 1, l'arrêt se répète à chaque passage, donc les flux d'identifiant supérieur ne sont plus lus tant que le flux fautif existe (déduit de l'ordre et des deux échecs consécutifs) : une nuit vendue ailleurs reste réservable ici.
+  - Établi comment : lecture, puis test temporaire, tâche jouée trois fois sur deux flux, HTTP simulé.
+- Piste : isoler chaque flux dans la tâche (échec signalé, boucle poursuivie) et compter toute exception comme un échec du flux par `recordFailure()` ; ne rien écrire si le flux a disparu, relu sous le verrou ; retirer les caractères de contrôle de l'UID dans `IcalReader`. Gardes : un flux qui lève entre deux autres → les deux autres sont importés et lui passe en échec ; un UID à octet nul synchronisé deux fois.
+
+### Une relance de loyer qui échoue supprime le récapitulatif des agents déjà traités, et le nouvel essai ne le rattrape pas
+- Réf : P282.02
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Jobs/SendLeasePaymentReminders.php:79-151,191-235,323-377`, `takussan-api/app/Services/Payments/PaymentGatewayService.php` (`availableProviders()`)
+- Constat :
+  - Chaque échéance est marquée avant son envoi, et le récapitulatif de l'agent s'accumule en mémoire pour partir après toutes les boucles (lu). Une exception au milieu perd ce tableau ; le nouvel essai saute les échéances déjà marquées, donc ne le recompose pas (lu).
+  - mesuré, trois agences, celle du milieu ayant des identifiants de paiement indéchiffrables et un locataire sans compte : essai 1, `DecryptException`, agence A marquée et servie, agence C non traitée ; essai 2, terminé, agence C servie. L'agent de A n'a aucun récapitulatif après trois essais.
+  - Même mesure : l'échéance fautive est marquée `reminder_overdue_1_sent_at`, et ni son locataire ni son bailleur ne reçoivent rien, à aucun essai. Marquer avant l'envoi est un choix écrit (TCK-740, « au plus une fois ») ; perdre le récapitulatif des autres n'est pas dans ce choix.
+  - Un élément fautif use un essai sur trois : au quatrième du même jour, les suivants attendent le lendemain (déduit de `--tries=3`, à vérifier).
+  - Le mode « loyer bientôt dû » passe en premier : un échec y retarde aussi tous les retards (lu).
+  - Établi comment : lecture, puis test temporaire avec une ligne `integrations.credentials` abîmée en base.
+- Piste : isoler chaque groupe d'échéances (échec signalé avec l'échéance, boucle poursuivie, tâche en échec à la fin pour garder l'alerte de TCK-772), en comptant l'échéance au récapitulatif avant l'envoi au locataire ; une intégration illisible vaut « pas de lien de paiement », et la relance part sans lien. Garde : échec au milieu → récapitulatifs des autres partis, locataire relancé sans lien.
+
+### Une pénalité, un bail échu ou une demande expirée qui lève bloque tous les suivants à chaque passage
+- Réf : P282.03
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Jobs/Lease/ApplyLateFeesJob.php:43-64`, `takussan-api/app/Jobs/Lease/ExpireEndedLeasesJob.php:31-48`, `takussan-api/app/Jobs/ExpireBookings.php:28-48`, `takussan-api/app/Jobs/Booking/CompleteEndedBookingsJob.php:37-54`, `takussan-api/app/Jobs/Lease/ConfirmEarlyTerminationsJob.php:43-60`, `takussan-api/app/Services/Billing/AgencySubscriptionService.php:210-240,249-290`
+- Constat :
+  - L'écriture en échec est annulée sans marque : le même élément revient en tête au passage suivant, et rien ne passe après lui tant que sa cause dure (lu).
+  - mesuré, échec provoqué sur le premier de trois : `ApplyLateFeesJob` joué trois fois → aucune pénalité, dans aucune des trois agences ; `ExpireEndedLeasesJob` joué trois fois → les trois baux restent `active`, donc leur caution ne se restitue pas depuis l'écran (en-tête de la tâche) ; `ExpireBookings` joué deux fois → la seconde demande reste `pending`.
+  - `ExpireBookings` traite les contre-offres échues après cette boucle : elles attendent aussi (lu).
+  - `CompleteEndedBookingsJob`, `renewPeriods()` et `processTrialExpirations()` ont la même forme (lu, non joués). `ConfirmEarlyTerminationsJob` rattrape les refus connus et relance toute autre erreur (lu, l. 46-57).
+  - `ExpirePendingBookingsJob`, qui expire les mêmes demandes par un autre délai, isole déjà chaque élément (lu, `BookingExpirationService::expirePendingBookings()`).
+  - Aucune cause réelle d'échec n'a été trouvée pour ces écritures.
+  - Établi comment : lecture, puis test temporaire.
+- Piste : une seule façon de parcourir un balayage, partagée par ces tâches : chaque élément isolé, échec signalé par `report()` avec son identifiant, boucle poursuivie, tâche en échec à la fin s'il y en a eu. Garde : un test d'architecture qui refuse une boucle de tâche planifiée hors de ce parcours, avec sa liste d'exceptions motivées.
+
+### Un rappel de visite qui échoue prive de rappel toutes les visites suivantes du même créneau, sans rattrapage possible
+- Réf : P282.04
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Jobs/SendPropertyVisitReminders.php:51-78,80-165`, `takussan-api/app/Jobs/SendTaskDueReminders.php:50-104`
+- Constat :
+  - La fenêtre de 24 h et celle de 1 h durent dix minutes, pour une tâche jouée toutes les cinq (lu). L'envoi se fait dans la transaction de la visite : un échec annule la marque, et la visite fautive revient en tête (lu).
+  - mesuré, deux visites à la même heure, échec provoqué sur le visiteur de la première : passages à -5, 0 et +5 minutes en échec ; à +10 la tâche finit, mais la fenêtre est passée. Le second visiteur n'a reçu aucun rappel, et rien ne le dit.
+  - La fenêtre de 24 h passe avant celle de 1 h : un échec dans la première saute aussi la seconde (lu).
+  - `SendTaskDueReminders` a la même forme, avec deux heures de fenêtre et un passage par heure (lu, non joué).
+  - Établi comment : lecture, puis test temporaire, tâche jouée quatre fois sous une horloge figée.
+- Piste : isoler chaque visite et chaque fenêtre ; juger la borne basse sur « pas encore rappelée et visite à venir » plutôt que sur cinq minutes de tolérance, pour qu'un passage manqué se rattrape. Garde : première visite en échec → la seconde est rappelée au même passage.
+
+### Un rappel avant suppression de compte qui échoue empêche aussi d'exécuter les suppressions échues
+- Réf : P282.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Console/Commands/ExecuteScheduledAccountDeletions.php:37-95`
+- Constat :
+  - La commande envoie d'abord les rappels, puis exécute les suppressions échues. Un rappel qui lève remet sa marque à nul et relance l'exception (`throw $e`, lu, l. 64-68) : la seconde boucle n'est jamais atteinte.
+  - mesuré, échec provoqué sur un rappel, une autre demande échue la veille : la commande lève à deux passages de suite, et le compte échu n'est toujours pas effacé.
+  - P05.04 (TCK-741) a isolé les suppressions entre elles ; les rappels placés avant elles ne le sont pas. P142.03 et P229.04 ont ajouté la remise à nul, pas l'isolement.
+  - L'envoi est mis en file : seul un échec avant la file (dépôt en base, choix du canal) y mène (lu).
+  - Établi comment : lecture, puis test temporaire.
+- Piste : traiter un rappel en échec comme une suppression en échec (journal sûr, compteur, boucle poursuivie, sortie en échec). Garde : rappel qui lève → la demande échue est exécutée au même passage.
+
+### Quand un seul destinataire échoue, les rappels d'état des lieux et de dossier d'agence repartent à chaque passage vers ceux qui les ont déjà reçus
+- Réf : P282.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Console/Commands/RemindTenantOnboarding.php:42-88`, `takussan-api/app/Services/Kyc/KycExpiryService.php:38-80,132-166`, `takussan-api/app/Services/Documents/DocumentExpiryReminder.php:45-62`
+- Constat :
+  - La marque se pose après l'envoi à tous les destinataires, hors transaction (lu). Si le second lève, le premier est servi et rien n'est noté.
+  - mesuré, échec provoqué sur l'administrateur : `tenant-onboarding:remind` (horaire) → le locataire reçoit 1, 2 puis 3 rappels en trois passages, et le locataire du bail suivant n'en reçoit aucun.
+  - mesuré, échec provoqué sur le second administrateur : `kyc:expire-dossiers` (quotidienne) → le premier reçoit 1, 2 puis 3 avis en trois passages.
+  - Même mesure : une autre agence, dont la vérification est échue depuis la veille, garde `is_verified` et un dossier `verified` après trois passages. Le rappel bloqué de l'une prolonge le badge de l'autre.
+  - `DocumentExpiryReminder` parcourt aussi les documents sans isoler (lu, non joué) ; il n'a qu'un destinataire, donc pas de doublon.
+  - Établi comment : lecture, puis tests temporaires.
+- Piste : isoler chaque destinataire, et poser la marque dès qu'un envoi a abouti ; traiter les échéances avant les rappels. Garde : second destinataire en échec → un seul avis au premier après deux passages, et le dossier échu d'une autre agence expire.
+
+### Un avis marqué avant l'envoi est perdu si l'envoi échoue, et la trace le dit parti
+- Réf : P282.07
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Jobs/EscalateUrgentMaintenanceJob.php:30-75`, `takussan-api/app/Console/Commands/Payouts/RemindDuePayouts.php:33-55`, `takussan-api/app/Services/Invoice/OverdueReminderService.php:92-105,121-232`, `takussan-api/app/Services/Owners/ResumeDuLundi.php:67-101`
+- Constat :
+  - Les quatre posent leur marque, puis envoient hors transaction, sans la rendre si l'envoi lève ; aucun n'isole l'élément (lu).
+  - Escalade d'une intervention urgente, mesuré, échec provoqué sur le premier envoi : `escalated_at` posé, l'administrateur n'est jamais prévenu, même une fois la panne finie ; la demande suivante attend le nouvel essai.
+  - Reversement échu (commande quotidienne, sans nouvel essai), mesuré : l'émetteur n'est jamais rappelé, et celui du reversement suivant l'est le lendemain. La perte de l'avis fautif est assumée par un commentaire (l. 41-42), pas le retard des autres.
+  - Facture en retard, mesuré : compteur à 1 et activité `invoice_reminder_sent` écrite, sans avis au client.
+  - Résumé du lundi, mesuré : premier bailleur réservé avec `sent_at` nul, second bailleur sans ligne. Une relance à la main sert le second, jamais le premier. Sans elle, la semaine suivante ne rattrape rien : la commande lit la semaine écoulée (lu).
+  - P142.02 traite l'échec après la mise en file ; ici, l'échec est avant.
+  - Établi comment : lecture, puis tests temporaires.
+- Piste : isoler chaque élément, et rendre la marque quand l'envoi lève avant la file, comme `payouts:send-owner-statements` depuis TCK-3230 ; pour l'escalade, qui signale une urgence, ne jamais garder `escalated_at` sans avis mis en file. Garde par tâche : envoi en échec puis réparé → l'avis part au passage suivant, une seule fois.
+
+### Petites améliorations
+- Réf : P282.08
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/app/Jobs/Permissions/ProcessRoleDelegationsJob.php:17-28`, `takussan-api/app/Console/Commands/BoostsTick.php:24-35`, `takussan-api/app/Services/Boost/BoostLifecycle.php:74-115`, `takussan-api/app/Jobs/Concerns/AlertsOnFirstFailure.php`
+- Constat :
+  - **Délégations** : une activation qui lève arrête les autres activations et toutes les expirations (mesuré, échec provoqué, deux passages : une autre délégation reste `scheduled`, une délégation échue reste `active`). Aucun droit ne survit pour autant, puisque `scopeActive` relit `ends_at` (lu) ; restent le statut affiché, la trace, et le lien d'agenda que seule l'expiration retire (lu).
+  - **Boosts** : les six étapes de `boosts:tick` se suivent sans isolement (lu). Un boost dont la clôture lève empêche l'expiration des crédits, les préavis et la libération des vitrines ; le reste de P18.05 ne parlait que de `flush()`.
+  - **Alerte** : `AlertsOnFirstFailure` ne couvre que trois tâches, pénalités, relances de loyer et relances de facture (mesuré, `grep`). `ExpireEndedLeasesJob`, `ConfirmEarlyTerminationsJob`, `CompleteEndedBookingsJob`, `ExpireBookings`, `SyncPropertyCalendarFeedsJob` et `SendPropertyVisitReminders` ne le portent pas (lu) : bloquées chaque jour, elles restent sous le seuil de 20 échecs par heure.
+  - Établi comment : lecture ; délégations mesurées par test temporaire.
+- Piste : isoler chaque délégation et traiter les expirations d'abord ; isoler chaque étape de `boosts:tick` ; étendre l'alerte au premier échec aux tâches de bail, de réservation et de calendrier.
