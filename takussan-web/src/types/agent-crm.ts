@@ -53,6 +53,8 @@ export interface MemberTraces {
   open_invitations: number;
   can_take_over_invitations: boolean;
   can_revoke_invitations: boolean;
+  /** P275.07 (TCK-3341) — ses liens de partage encore ouverts sur les pièces de l'agence. */
+  open_share_links: number;
 }
 
 export interface AgentAbsence {

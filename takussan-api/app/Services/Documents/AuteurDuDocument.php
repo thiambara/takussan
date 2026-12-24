@@ -173,7 +173,7 @@ final class AuteurDuDocument
     }
 
     /** L'agence du document : celle du porteur, celle de son bien pour un état des lieux, l'agence elle-même. */
-    private static function agenceDu(Document $document): ?int
+    public static function agenceDu(Document $document): ?int
     {
         $porteur = $document->porteur();
 

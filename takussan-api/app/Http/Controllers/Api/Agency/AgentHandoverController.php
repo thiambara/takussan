@@ -35,7 +35,7 @@ class AgentHandoverController extends Controller
             'transferable' => AgentPortfolio::TRANSFERABLE,
             // Comptées, non transmises : aucune depuis TCK-603 ; la clé reste pour l'assistant.
             'pending' => AgentPortfolio::PENDING,
-            // P275.06 (TCK-3339) — à part du portefeuille : ni transmis, ni exigé pour retirer.
+            // P275.06, P275.07 (TCK-3339, TCK-3341) — à part du portefeuille : ni transmis, ni exigé pour retirer.
             'traces' => $this->traces->inventaire($agency, $user, $request->user()),
         ]]);
     }
@@ -53,7 +53,7 @@ class AgentHandoverController extends Controller
                 removeAfter: $request->boolean('remove_after'),
                 leaveUnassigned: $request->boolean('leave_unassigned'),
             ),
-            $this->traces->solder($agency, $user, $request->user(), $request->validated('open_invitations')),
+            $this->traces->solder($agency, $user, $request->user(), $request->validated('open_invitations'), (bool) $request->validated('revoke_share_links')),
         ]);
 
         return $this->json(['data' => [

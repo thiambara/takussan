@@ -2558,6 +2558,8 @@
       "failed": "Génne gi antuwul.",
       "emptyPortfolioTraces": "Son portefeuille est vide.",
       "traces": {
+        "shareLinks": "{count, plural, one {# lien de partage créé par {name} est encore ouvert sur une pièce de l’agence.} other {# liens de partage créés par {name} sont encore ouverts sur des pièces de l’agence.}}",
+        "revokeShareLinks": "Révoquer ces liens",
         "invitations": "{count, plural, one {# invitation d’équipe envoyée par {name} est encore ouverte.} other {# invitations d’équipe envoyées par {name} sont encore ouvertes.}}",
         "invitationsChoice": {
           "none": "Ne rien décider : le lien reste bloqué, et se reprend plus tard depuis les invitations.",
@@ -9527,6 +9529,7 @@
         "data_export_redownloaded": "Export retéléchargé",
         "owner_mandate_terms_updated": "Mandat d'un bailleur modifié",
         "inventory_pdf_sent": "PDF de l’état des lieux envoyé aux parties",
+        "share_link_revoked": "Lien de partage révoqué",
         "invitation_taken_over": "Invitation reprise",
         "invitation_share_link_issued": "Lien d'invitation renouvelé pour partage",
         "review_removed": "Avis supprimé",

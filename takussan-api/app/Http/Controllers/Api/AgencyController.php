@@ -227,6 +227,7 @@ class AgencyController extends Controller
 
         $corps = $request->isJson() ? $request->json() : $request->request;
         $leaveUnassigned = filter_var($corps->get('leave_unassigned'), FILTER_VALIDATE_BOOLEAN);
+        $revoquerLesLiens = filter_var($corps->get('revoke_share_links'), FILTER_VALIDATE_BOOLEAN);
         // P275.06 (TCK-3339) — ses invitations d'équipe ouvertes : lues dans le corps, comme l'aveu.
         $choix = validator(
             ['open_invitations' => $corps->get('open_invitations')],
@@ -234,7 +235,7 @@ class AgencyController extends Controller
         )->validate();
         [$removed, $bilan] = DB::transaction(fn () => [
             $removal->remove($agency, $user, $request->user(), $leaveUnassigned),
-            $traces->solder($agency, $user, $request->user(), $choix['open_invitations']),
+            $traces->solder($agency, $user, $request->user(), $choix['open_invitations'], $revoquerLesLiens),
         ]);
 
         return $this->json(['data' => ['user_id' => $user->id, 'removed' => true, 'removed_profiles' => $removed, 'traces' => $bilan]]);

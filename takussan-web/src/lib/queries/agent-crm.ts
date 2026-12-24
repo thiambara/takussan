@@ -219,6 +219,8 @@ export interface HandoverPayload {
   remove_after?: boolean;
   /** P275.06 (TCK-3339) — absent, ses invitations d'équipe restent bloquées. */
   open_invitations?: OpenInvitationsChoice;
+  /** P275.07 (TCK-3341) — absent, ses liens de partage restent ouverts. */
+  revoke_share_links?: boolean;
 }
 
 /**
@@ -384,7 +386,7 @@ export async function removeMember(
   token: string,
   agencyId: number,
   userId: number,
-  payload: Pick<HandoverPayload, 'leave_unassigned' | 'open_invitations'>,
+  payload: Pick<HandoverPayload, 'leave_unassigned' | 'open_invitations' | 'revoke_share_links'>,
 ): Promise<void> {
   await apiRequest<unknown>(cheminApi`/api/agencies/${agencyId}/members/${userId}`, {
     method: 'DELETE',

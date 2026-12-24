@@ -164,7 +164,9 @@ class InvitationDUnMembreEcarteTest extends ApiTestCase
         $this->actingAsApi($this->admin)
             ->getJson("/api/agencies/{$this->agence->id}/members/{$this->emetteur->id}/portfolio")
             ->assertOk()
-            ->assertJsonPath('data.traces', ['open_invitations' => 1, 'can_take_over_invitations' => true, 'can_revoke_invitations' => true]);
+            ->assertJsonPath('data.traces.open_invitations', 1)
+            ->assertJsonPath('data.traces.can_take_over_invitations', true)
+            ->assertJsonPath('data.traces.can_revoke_invitations', true);
 
         $this->retirer(['open_invitations' => 'take_over'])->assertOk()
             ->assertJsonPath('data.traces.invitations_taken_over', 1)
