@@ -67,6 +67,15 @@ final class LeaseDefaults
     ) {}
 
     /**
+     * TCK-3568 (P304.06) — le jour où les loyers de CE bail échoient : le sien, sinon {@see self::PAYMENT_DAY}.
+     * Lu par l'échéancier, le contrat et la fiche, pour que le bail dise ce qu'il exécute.
+     */
+    public static function jourDePaiement(Lease $bail): int
+    {
+        return $bail->payment_day ?? self::PAYMENT_DAY;
+    }
+
+    /**
      * @param  Lease|null  $bail  le brouillon à faire signer, quand il existe déjà
      * @return array<string, mixed>
      */

@@ -31,6 +31,7 @@ use App\Services\Lease\BauxEnCours;
 use App\Services\Lease\DeviseDuBail;
 use App\Services\Lease\EarlyTerminationService;
 use App\Services\Lease\GestesDuBail;
+use App\Services\Lease\LeaseDefaults;
 use App\Services\Lease\LeaseExitScheduleService;
 use App\Services\Lease\LeaseRenewalService;
 use App\Services\Property\ContactDeLAgenceDuBien;
@@ -599,7 +600,7 @@ class LeaseService
             $frequency = $lease->payment_frequency ?? PaymentFrequency::Monthly;
             $amount = (float) ($lease->monthly_rent ?? 0);
             $charges = (float) ($lease->monthly_charges ?? 0);
-            $paymentDay = $lease->payment_day ?? 1;
+            $paymentDay = LeaseDefaults::jourDePaiement($lease);
 
             $current = $start->copy()->day(min($paymentDay, $start->daysInMonth));
 
