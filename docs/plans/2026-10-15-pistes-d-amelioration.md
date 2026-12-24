@@ -372,7 +372,7 @@ voie d'écriture (angle 13, puis 47).
 | 293 | Contrôles à deux personnes (`SegregationOfDuties`, `PayoutService`, `PayoutMethodService`, `PlatformPayoutService`, factures de prestataire) quand le premier des deux est suspendu, retiré, effacé, change de rôle, ou agit par une délégation, hors du seuil de P275.05 : second geste accepté sur une demande que plus personne ne porte, geste que plus aucun second ne peut faire, même personne sous deux comptes ou deux profils — né de P275.05 | fait |
 | 294 | Ce qui continue pendant une fenêtre de maintenance alors que les écritures sont refusées (tâches de `takussan-api/routes/console.php`, files de jobs, relances et pénalités, échéance des codes et des liens, écrans de `takussan-web` qui reçoivent un 503 `maintenance.in_progress` en pleine saisie), hors des webhooks de P276.05 et du second facteur de P276.01 : pénalité ou expiration courue pendant que la personne ne pouvait pas agir, courriel qui invite à un geste refusé, saisie perdue — né de P276.05 | fait |
 | 295 | Agence suspendue vue par ceux qu'elle sert : locataires, bailleurs et candidats d'une agence `suspended` (relances, pénalités, expirations et rappels automatiques sous `takussan-api/app/Jobs` et `takussan-api/app/Console/Commands`, invitations, liens d'action et de paiement, demandes sans réponse), hors des gestes personnels du personnel de P276.02 : message qui renvoie vers une agence qui ne peut plus répondre, délai qui court contre un tiers, tâche automatique qui écrit encore — né de P276.02 | fait |
-| 296 | Connexion et rattachement par Google, Facebook et Apple de bout en bout (`OAuthController`, `AbstractOAuthController`, `OAuthProvisioningService`, `OAuthSessionOpener`, page `takussan-web/src/app/(auth)/auth/oauth/[provider]/callback`), hors du `state` et du retour d'Apple de l'angle 277 et de la casse de l'e-mail déjà corrigée : compte existant rattaché sur la foi d'un e-mail non vérifié d'un côté ou de l'autre, fournisseur qui ne rend pas d'e-mail, conditions acceptées sans être montrées, compte bloqué ou en suppression, voie sociale qu'on ne peut plus détacher — né de P277.03 et P277.05 | à faire |
+| 296 | Connexion et rattachement par Google, Facebook et Apple de bout en bout (`OAuthController`, `AbstractOAuthController`, `OAuthProvisioningService`, `OAuthSessionOpener`, page `takussan-web/src/app/(auth)/auth/oauth/[provider]/callback`), hors du `state` et du retour d'Apple de l'angle 277 et de la casse de l'e-mail déjà corrigée : compte existant rattaché sur la foi d'un e-mail non vérifié d'un côté ou de l'autre, fournisseur qui ne rend pas d'e-mail, conditions acceptées sans être montrées, compte bloqué ou en suppression, voie sociale qu'on ne peut plus détacher — né de P277.03 et P277.05 | fait |
 | 297 | Phrases qui promettent par quel canal un avis arrivera (« par SMS », « sur WhatsApp », « par e-mail », « vous serez prévenu » dans `takussan-web/src/messages/fr.json` et `takussan-api/lang/fr`, hors des demandes de contact de P278.03 et de la politique de P278.04) face à `NotificationCode::mobile()`, `CodedNotification::via()` et `PreferenceResolver::defaultFor()` : canal que le code n'ouvre jamais, compte sans e-mail ou sans numéro vérifié à qui l'écran promet un message, invité ou tiers dit prévenu sans l'être — né de P278.03 | à faire |
 | 298 | Composants montés sous une page rendue au serveur dont le geste n'invalide que des clés de React Query que personne ne lit sur la page (`invalidateQueries` sans `router.refresh()` sous `takussan-web/src/components`, fiches de `takussan-web/src/app/(dashboard)`), hors du bandeau de modération de P279.06 et de `/api/auth/me` de l'angle 202 : geste réussi que l'écran ne montre pas, bouton resté offert, second appui en erreur — né de P279.06 | à faire |
 | 299 | Balayages et listes de nouveautés qui retiennent une ligne sur une date posée avant qu'elle ne devienne visible ou éligible (`published_at`, `created_at`, `submitted_at` face à une approbation, une vérification, une levée de suspension ou de verrou, sous `takussan-api/app/Jobs`, `takussan-api/app/Console/Commands` et `takussan-api/app/Services/Crm`), hors des alertes de recherche de P279.05 : élément validé tard jamais annoncé, rapprochement ou relance sautés — né de P279.05 | à faire |
@@ -395,6 +395,7 @@ voie d'écriture (angle 13, puis 47).
 | 316 | Navigations que l'application décide seule pendant une saisie (`router.replace`, `router.push` et `location` sans geste de la personne sous `takussan-web/src/components`, `takussan-web/src/context` et `takussan-web/src/hooks` : session expirée, second facteur exigé, espace changé dans un autre onglet, accès perdu), hors de la fenêtre de maintenance de P294.04 et des relectures de l'angle 303 : formulaire modifié démonté sans avertissement, page d'origine oubliée au retour — né de P294.04 | à faire |
 | 317 | Droits rendus par l'API (`abilities`, `can_*`, `transitions` des ressources de `takussan-api/app/Http/Resources` et des modules `GestesDe…`) face aux refus posés avant la policy, par un middleware ou une garde de route (`takussan-api/bootstrap/app.php`, `takussan-api/app/Http/Middleware`, second facteur exigé, impersonation, module coupé), hors de l'agence suspendue de P295.05 et des fenêtres de maintenance de l'angle 294 : bouton offert puis refusé, geste possible jamais offert — né de P295.05 | à faire |
 | 318 | Agence passée `inactive` par l'effacement de son dernier administrateur (`ErasedAgencyAdmin`, ADR-0048, amendement du 2026-10-24) alors que des baux, réservations et interventions y courent encore, hors de la suspension de l'angle 295 et des gardes du dernier administrateur de l'angle 313 : loyer versé que personne n'enregistre, demande sans destinataire, pénalité et relance qui courent, reversement que personne n'approuve, locataire et bailleur jamais prévenus — né de P295.02 | à faire |
+| 319 | Écrans rendus par le cache d'historique du navigateur après un départ vers un autre site (paiement par lien `PayLinkReception.tsx` et `useLancerLePaiement.ts`, WhatsApp dans le même onglet, déconnexion puis « Précédent », sous `takussan-web/src/components`), hors du bouton Google de P296.10 : bouton resté en attente qui empêche de payer, statut ou montant périmé, page d'un compte fermé encore lisible — né de P296.10 | à faire |
 
 
 ---
@@ -9258,3 +9259,131 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test temporaire.
 - Piste : ne pas prendre les engagements d'une agence suspendue ; les marques n'étant pas posées, le signal part à la levée. Test : agence suspendue → aucun événement ; levée → un seul.
 - Mesure (2026-12-24, c79cb1a21, mesureur) : relu `SignalDesEngagements` (ni `candidats` ni `doitSignaler` ne lisent l'agence), `EnsureAgencyWritable` et l'ADR-0130 § 4 ; test temporaire (retiré ; base de test, charge 5 sur 8 cœurs, agence active pour témoin), engagement d'un agent envers un locataire, agence suspendue → le fil reçoit le rappel de la veille, puis « en retard » et la question « Tenu ? », puis trois relances à J+3, J+6 et J+9 (le constat ne les avait que lues) ; le locataire répond « pas encore » → 423, écrit dans le fil → 423, l'agent déclare tenu → 423. Témoin : mêmes signaux, 200, 201 et 200. Le constat tient, et vaut aussi pour le rappel. La piste est inexacte sur un point : sans passage pendant la suspension, le premier passage après l'échéance écrit deux événements, pas un seul (le retard à l'agent, la question au locataire), et le rappel échu ne part plus. Classement : V7, l'ADR-0130 § 4 écrit ces signaux sans exception et l'ADR-0048 n'en dit rien : les taire est un choix de produit. Recommandation : écarter dans `candidats` et `doitSignaler` les engagements d'une agence `suspended` (pas `inactive`), sans poser de marque ; à la levée, un seul « en retard » et une seule question, puis les relances ; la file « Retard », dérivée à la lecture, ne change pas.
+
+## Angle 296 — Connexion et rattachement par Google et Facebook
+
+*Exploré le 2026-12-24 sur `pre-dev` 349331d7b, par l'explorateur, sans sous-agent. La connexion Apple a été retirée du code le jour même (TCK-3365) : elle n'est pas reprise. Relu par l'explorateur lui-même : `OAuthController`, `AbstractOAuthController`, `FacebookOAuthController`, `OAuthProvisioningService`, `OAuthSessionOpener`, `SessionTokenIssuer`, `AuthController`, `PasswordResetController`, `DeletionStepUpService`, l'ADR-0033, la page de retour, `AutresVoies`, `ContinuerAvecGoogle`, `VoieEmail`, `FormulaireDeConnexion`. Mesuré par un test temporaire (retiré ; base de test, charge 4 sur 8 cœurs) : vrai pilote Socialite, réseau du fournisseur doublé. Aucun vrai fournisseur ni navigateur joué. Limite : `FACEBOOK_*` est vide en préproduction au relevé du 2026-11-19, donc les constats propres à Facebook n'y ont pas d'effet ; Google y est posé. Conformes : un compte bloqué est refusé (403, mesuré) ; un compte à second facteur reçoit un défi, pas un jeton (lu) ; l'effacement du compte vide les identifiants sociaux (lu) ; une adresse déjà prise n'est jamais rattachée d'office (409, mesuré).*
+
+### Qui a déjà un compte par e-mail ne peut jamais y entrer par Google, et rien ne le lui dit
+- Réf : P296.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Auth/OAuthProvisioningService.php:58-65`, `takussan-api/lang/fr/errors.php:122`, `takussan-web/src/app/(auth)/auth/oauth/[provider]/callback/page.tsx:93-103`, `takussan-web/src/messages/fr.json:808,1032,1710`
+- Constat :
+  - mesuré : adresse déjà portée par un compte → 409 `auth.oauth_email_taken`, « Connectez-vous avec votre mot de passe puis liez votre compte depuis vos paramètres ».
+  - Ce geste n'existe pas : aucune route ne lie un compte social (mesuré : `route:list`, seules `redirect`, `callback`, `providers` et `2fa` sous `auth/oauth`), et aucun fichier du front ne nomme `google_id` (mesuré : `grep`). TCK-060 rattachait d'office par l'adresse ; le code le refuse depuis, contre la prise de compte (lu), et TCK-081 renvoyait la gestion des comptes liés à un ticket à part.
+  - L'écran ne montre même pas ce message : tout refus de l'API devient `oauth_failed`, « Le fournisseur a refusé la connexion ou elle a expiré. Réessayez, ou entrez votre numéro. » (lu). Réessayer rend le même refus. Depuis `/publish` : « La connexion avec Google n'a pas abouti » (lu).
+  - Qui suit le conseil et entre par un numéro qu'aucun compte n'a vérifié ouvre un second compte, vide (lu, ADR-0033).
+  - Établi comment : lecture, puis test temporaire pour le 409.
+- Piste : au moins, faire dire au retour ce qui se passe (« un compte existe déjà avec cette adresse ») avec l'entrée par e-mail et mot de passe oublié, et retirer du message de l'API le geste absent. Au plus, un écran « comptes connectés » qui lie Google depuis une session ouverte, sous preuve. Tests : 409 → message propre, sur `/auth/login` et sur `/publish`.
+
+### Un compte bloqué qui entre par Google lit que « le fournisseur a refusé la connexion »
+- Réf : P296.02
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/app/(auth)/auth/oauth/[provider]/callback/page.tsx:93-103`, `takussan-web/src/app/(auth)/auth/login/FormulaireDeConnexion.tsx:14`
+- Constat :
+  - mesuré : compte bloqué lié à Google → 403 `account_blocked`, « Ce compte est bloqué ». L'écran affiche `oauth_failed` (lu) : la personne accuse Google et recommence.
+  - Par téléphone, le même refus a son message (lu, `useEntreeParTelephone.ts:83`).
+  - La page ne distingue que trois cas : `RetourOAuthInconnu`, toute `ApiError`, le reste (lu). Une fenêtre de maintenance (503) ou un débit dépassé (429) sont donc dits de la même façon (déduit, à vérifier).
+  - Établi comment : lecture, puis test temporaire pour le 403.
+- Piste : passer à la connexion un code pris dans une liste fermée (`account_blocked`, adresse prise, maintenance, débit) et réutiliser les textes des autres voies. Même correctif que P296.01. Test par code.
+
+### Un compte ouvert par Google ou Facebook naît en français, quelle que soit la langue du visiteur
+- Réf : P296.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Auth/OAuthProvisioningService.php:74-83`, `takussan-api/app/Http/Controllers/Api/Auth/AuthController.php:47-50`, `takussan-api/app/Services/Auth/PhoneLoginService.php:346`
+- Constat :
+  - mesuré, `Accept-Language: en` : retour de Google → la requête est bien en `en`, le compte porte `preferred_language = fr` ; inscription par e-mail avec le même en-tête → `en`.
+  - P11.01 (TCK-689) a corrigé l'inscription par e-mail ; la création par téléphone écrit aussi la langue (lu). La voie sociale est restée au défaut de la colonne.
+  - Les notifications suivent cette colonne : elles partent en français à qui lit le site en anglais, à commencer par le courriel de vérification de Facebook (déduit, à vérifier).
+  - Établi comment : lecture, puis test temporaire.
+- Piste : écrire `app()->getLocale()` à la création, comme `register`. Test : retour en `en` → `preferred_language = en`. Garde : chaque voie publique qui crée un compte écrit sa langue.
+
+### Un compte Facebook sans e-mail ne peut pas recevoir le code qui supprime le compte, et l'API dit l'avoir envoyé
+- Réf : P296.04
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Account/DeletionStepUpService.php:81-127`, `takussan-api/app/Http/Controllers/Api/Auth/AccountDeletionController.php:84-101`, `takussan-api/app/Services/Auth/OAuthProvisioningService.php:58-94`
+- Constat :
+  - mesuré : profil Facebook sans adresse → 200, compte créé avec `email` et `phone` nuls.
+  - mesuré, ce compte : `POST /api/auth/me/deletion-request/step-up` → 202, « Si ce compte peut recevoir un code, il vient d'être envoyé à votre adresse e-mail ». La notification vise le canal `mail`, dont l'adresse est nulle : rien ne part. Sans code, la suppression répond 422 `step_up_code`.
+  - `sendCode` choisit le SMS si un numéro est vérifié, sinon l'e-mail, sans regarder s'il existe (lu). Son docblock ne prévoit que le compte sans e-mail né par téléphone (lu).
+  - Issue non dite : ajouter une adresse ou un numéro vérifié dans le profil (lu). L'accueil d'un tel compte ne demande que le prénom (lu, `onboarding/intention/page.tsx`).
+  - Sans effet tant que Facebook n'est pas configuré.
+  - Établi comment : lecture, puis test temporaire.
+- Piste : sans adresse ni numéro vérifié, refuser par un code propre, que l'écran traduit par « ajoutez d'abord une adresse ou un numéro ». Test : compte sans canal → ce refus, aucune notification. Le choix d'offrir ou non Facebook (action de déploiement du 2026-11-19) en décide l'urgence.
+
+### Google dit une adresse non vérifiée, et le compte naît avec cette adresse vérifiée
+- Réf : P296.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Controllers/Api/Auth/OAuthController.php:63-64`, `takussan-api/app/Services/Auth/OAuthProvisioningService.php:87-89`
+- Constat :
+  - mesuré, réponse de Google avec `email_verified: false` → compte créé, `email_verified_at` posé. Le code passe `markEmailVerified: true` en dur (lu) et ne lit jamais la valeur, que Socialite rend pourtant (`verified_email`, lu dans `GoogleProvider::mapUserToObject`).
+  - TCK-081 écrit la règle : vérifiée « si le provider atteste l'email vérifié ».
+  - Une adresse vérifiée ne se change plus depuis le profil (lu, `AuthController::updateProfile`, 403 `email.change_requires_proof`).
+  - À quelle fréquence Google rend `false` n'est pas établi : à vérifier.
+  - Établi comment : lecture, puis test temporaire.
+- Piste : ne poser `email_verified_at` que si le fournisseur rend `true` ; sinon, le courriel de vérification, comme pour Facebook. Tests : `true`, `false`, absent.
+
+### Changer son mot de passe ne ferme pas la porte du compte social, et aucun écran ne la montre
+- Réf : P296.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Controllers/Api/Auth/PasswordResetController.php:33-62`, `takussan-api/app/Services/Auth/OAuthProvisioningService.php:46-50`, `takussan-web/src/components/profile/security/`
+- Constat :
+  - mesuré : compte né de Facebook avec l'adresse `cible@x.sn`, non vérifiée ; le mot de passe est réinitialisé par le lien envoyé à cette adresse (200) ; le même profil Facebook entre encore dans le même compte (200).
+  - La réinitialisation révoque les jetons et les liens d'agenda, « un lien créé avec une session volée ne survit pas à la reprise du compte » (lu), mais pas l'identifiant social.
+  - La section sécurité du profil ne dit pas qu'un compte Google ou Facebook ouvre le compte, et rien ne permet de le détacher (lu ; aucune route, voir P296.01). Seul l'effacement du compte vide ces colonnes (mesuré : `grep`).
+  - Cas à craindre : quelqu'un ouvre un compte Facebook avec l'adresse d'un autre, qui récupère ensuite ce compte par « mot de passe oublié » et le partage sans le savoir. Que Facebook puisse rendre une adresse non prouvée est écrit dans le code, non établi ici.
+  - Établi comment : lecture, puis test temporaire.
+- Piste : montrer les voies d'entrée du compte dans la sécurité du profil, et permettre d'en détacher une s'il en reste une autre. À trancher : détacher d'office à la réinitialisation quand l'adresse n'était pas vérifiée. Test : le parcours ci-dessus.
+
+### Une adresse jamais vérifiée, posée sur un autre compte, ferme Google à son vrai titulaire
+- Réf : P296.07
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Auth/OAuthProvisioningService.php:58-65`, `takussan-api/app/Http/Controllers/Api/Auth/AuthController.php:218-243`
+- Constat :
+  - mesuré : un compte sans e-mail pose `victime@x.sn` par `PUT /api/auth/profile` → 200, adresse écrite, non vérifiée. Le titulaire arrive ensuite par Google, qui atteste cette adresse → 409.
+  - L'inscription par e-mail réserve de même une adresse sans la vérifier (lu).
+  - Aucune échéance ne libère une adresse non vérifiée sur ce chemin (lu). Une faute de frappe suffit.
+  - L'issue du titulaire est « mot de passe oublié », qui le fait entrer dans le compte de l'autre (déduit, à vérifier).
+  - Établi comment : lecture, puis test temporaire.
+- Piste : à trancher : quand le fournisseur atteste l'adresse et que le compte qui la porte ne l'a jamais vérifiée, la lui retirer et l'en prévenir, ou garder le refus en le disant (P296.01). Test : adresse non vérifiée, puis vérifiée, chez l'autre compte.
+
+### L'échange avec Google ou Facebook n'a pas de délai, et un code refusé rend une erreur 500
+- Réf : P296.08
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Controllers/Api/Auth/OAuthController.php:58-61`, `takussan-api/app/Http/Controllers/Api/Auth/AbstractOAuthController.php:70`, `takussan-api/config/services.php`
+- Constat :
+  - mesuré : les deux appels au fournisseur (jeton, profil) partent sans `timeout` ni `connect_timeout`. Seule borne : `max_execution_time = 60` (lu, `docker/php.ini:13`), alors que le navigateur abandonne à 30 s (lu, `api.ts:44`).
+  - mesuré : `invalid_grant` du fournisseur → 500 « Server Error ». Un refus ordinaire (code expiré ou déjà échangé) compte donc comme une panne de l'API dans les journaux.
+  - Établi comment : lecture, puis test temporaire. La lenteur réelle n'est pas mesurée.
+- Piste : `guzzle` (`timeout`, `connect_timeout`) dans `services.google` et `services.facebook`, que Socialite passe à son client ; rendre un code propre pour un refus du fournisseur, un autre pour sa panne. Tests : 400 et délai dépassé → ces codes, aucun 500.
+
+### L'inscription par Google ne garde aucune preuve de l'accord aux conditions, et l'écran peut ne pas les montrer
+- Réf : P296.09
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Auth/OAuthProvisioningService.php:74-94`, `takussan-web/src/components/auth/VoieEmail.tsx:113-144`, `takussan-web/src/components/auth/AutresVoies.tsx`
+- Constat :
+  - mesuré : compte né de Google → `terms_accepted_at` nul, 0 ligne dans `consent_proofs` ; inscription par e-mail → 2 lignes. TCK-537 (AC1) a posé cette preuve pour l'inscription, sans citer la voie sociale (lu).
+  - À la porte par numéro et dans la feuille de `/publish`, « En continuant, vous acceptez… » se lit sur le même écran que le bouton Google (lu). Quand le numéro est fermé, Google est sous le formulaire e-mail, où seul l'onglet « Créer un compte » porte les conditions : sur « J'ai un compte », rien ne les montre, et le bouton crée un compte (lu, non joué).
+  - Le compte neuf ouvert par téléphone n'a pas de preuve non plus (lu, `PhoneLoginService::createAccount`) : seuls les comptes du Radar les acceptent à l'entrée. La publication les redemande si elles manquent (lu, `PublishReadiness`).
+  - Établi comment : lecture, puis test temporaire.
+- Piste : la mention sous le bouton social partout où il paraît, et une preuve écrite à la création, comme `register`. À trancher : le compte né par téléphone suit-il la même règle ? Tests : mention présente dans chaque état de la porte ; compte neuf → preuves.
+
+### Petites améliorations de la connexion par Google et Facebook
+- Réf : P296.10
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/database/migrations/2026_04_15_210400_add_fields_to_users_table.php:39-40`, `takussan-web/src/components/auth/AutresVoies.tsx:65-77`, `takussan-web/src/components/publication/ContinuerAvecGoogle.tsx:58-68`
+- Constat :
+  - `google_id` et `facebook_id` n'ont aucun index (mesuré : `\di` sur la base de développement ; `explain` → parcours de la table), alors que chaque retour les cherche.
+  - Rien n'empêche deux comptes de porter le même identifiant (mesuré : deux comptes au même `facebook_id` en base de test). Avec une adresse, l'unicité de l'e-mail protège ; sans elle, deux retours simultanés créeraient deux comptes (déduit, à vérifier).
+  - Dans la feuille de `/publish`, « Précédent » depuis Google rend le bouton (`pageshow`, TCK-2777) ; à la porte de connexion, `AutresVoies` n'a pas ce rattrapage (lu) : si la page revient du cache d'historique, le bouton resterait en attente (déduit, à vérifier).
+- Piste : un index unique partiel par colonne (`WHERE … IS NOT NULL`), après un relevé des doublons ; le même `pageshow` dans `AutresVoies`, avec son test.
