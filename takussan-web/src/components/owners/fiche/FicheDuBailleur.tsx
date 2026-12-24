@@ -12,7 +12,7 @@ import { Banknote, ChevronLeft, ChevronRight, Download, FileText, Loader2, Mail,
 import { PageHeader, StatusBadge } from '@/components/console';
 import { IconeWhatsApp } from '@/components/crm/IconeWhatsApp';
 import { isReachable, telHref, whatsappHref } from '@/components/crm/contact';
-import { EchecDeLecture } from '@/components/feedback';
+import { EchecDeLecture, EchecDuRendu } from '@/components/feedback';
 import { FormInput, FormSelect } from '@/components/forms';
 import { FormAmountInput } from '@/components/forms/FormAmountInput';
 import { FormDatePicker } from '@/components/forms/FormDatePicker';
@@ -93,7 +93,8 @@ export interface FicheDuBailleurProps {
   readonly period: string;
   /** Le mois civil en cours (Dakar) : le sélecteur ne va pas au-delà. */
   readonly moisCourant: string;
-  readonly biens: readonly PropertyListItem[];
+  /** Les premiers biens ; `null` : ils n'ont pas pu être lus (TCK-3386). */
+  readonly biens: readonly PropertyListItem[] | null;
   readonly agencyId: number;
   readonly droits: DroitsSurLaFiche;
 }
@@ -840,20 +841,24 @@ function useOccupant() {
  */
 const BIENS_DE_LA_LISTE = 3;
 
-function BiensDuBailleur({ owner, biens, className }: { readonly owner: OwnerProfileDetail; readonly biens: readonly PropertyListItem[]; readonly className?: string }) {
+function BiensDuBailleur({ owner, biens, className }: { readonly owner: OwnerProfileDetail; readonly biens: readonly PropertyListItem[] | null; readonly className?: string }) {
   const t = useTranslations('owners.fiche.biens');
   const aujourdhui = useMinuteCourante();
   const occupant = useOccupant();
-  const voir =
-    owner.user_id !== null ? (
-      <Link href={`/app/properties?mode=gestion&user_id=${owner.user_id}`} className="inline-flex h-11 items-center rounded-lg px-2 text-sm font-medium text-primary outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring">
-        {t('voir')}
-      </Link>
-    ) : null;
+  const siens = owner.user_id !== null ? `user_id=${owner.user_id}` : `owner_profile_id=${owner.id}`;
+  const voir = (
+    <Link href={`/app/properties?mode=gestion&${siens}`} className="inline-flex h-11 items-center rounded-lg px-2 text-sm font-medium text-primary outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring">
+      {t('voir')}
+    </Link>
+  );
   const lien = 'outline-none after:absolute after:inset-0 focus-visible:underline';
   return (
     <Carte titre={t('titre', { n: owner.properties_count })} id="biens-du-bailleur" action={voir} className={className}>
-      {biens.length === 0 ? (
+      {biens === null ? (
+        <div className="p-4">
+          <EchecDuRendu />
+        </div>
+      ) : biens.length === 0 ? (
         <p className="px-4 py-4 text-sm text-muted-foreground">{t('aucun')}</p>
       ) : (
         <>
