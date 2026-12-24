@@ -54,6 +54,10 @@ vi.mock('@/lib/queries/property-moderation', () => ({ fetchPropertyModerationQue
 vi.mock('@/components/chat-widget/useUnreadCount', () => ({ useUnreadCount: () => 0 }));
 vi.mock('@/lib/queries/visits', () => ({ usePendingVisitsCount: () => ({}) }));
 vi.mock('@/lib/queries/contact-leads', () => ({ useUnhandledLeadsCount: () => ({}) }));
+const droits = vi.hoisted(() => ({ liste: [] as readonly string[] }));
+vi.mock('@/hooks/useCan', () => ({
+  useMyCapabilities: () => ({ data: { data: { agency_id: 7, capabilities: droits.liste } } }),
+}));
 vi.mock('@/lib/queries/credits-solde', () => ({ useSoldeCredits: () => null }));
 // TCK-2479 — le jeton est posé : sans ce mock, « Démarrer » de l'admin partirait sur le réseau.
 vi.mock('@/lib/queries/demarrage-espace', () => ({ useDemarrageDeLEspace: () => ({}) }));
@@ -86,7 +90,7 @@ interface Profil {
 // capacités ouvrent (délégations comprises) : l'agent, le bailleur et le locataire de ce fichier
 // n'en portent donc aucune, sans quoi `team.assign_role` leur ouvrirait « Équipe » et « Rôles ».
 // TCK-2260 — le journal d'audit exige `reports.view_agency`, que porte le rôle système d'admin.
-const CAPACITES_ADMIN = ['agency.update_billing', 'agency.update_kyc', 'team.assign_role', 'payments.reconcile', 'reports.view_agency'];
+const CAPACITES_ADMIN = ['agency.update_billing', 'agency.update_kyc', 'team.assign_role', 'payments.reconcile', 'reports.view_agency', 'boost.spend'];
 const profil = (roles: UserRole[], kind: 'standard' | 'individual' | null, agencyIsStandard?: boolean): Profil => ({
   roles,
   ctx: { roles, agence: kind ? { kind } : null, capacites: roles.includes('agency_admin') ? CAPACITES_ADMIN : [] },
@@ -117,6 +121,7 @@ function client() {
 }
 
 function monterLaBarre(p: Profil, hasPendingUpgrade?: boolean, typeProfilActif?: ProfileType) {
+  droits.liste = p.ctx.capacites ?? [];
   return render(
     withIntl(
       <QueryClientProvider client={client()}>

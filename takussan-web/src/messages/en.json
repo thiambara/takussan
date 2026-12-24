@@ -25565,7 +25565,7 @@
       "lotsPasses": "Spent or expired lots"
     },
     "reserve": {
-      "titre": "This page is reserved for the space’s administrators",
+      "titre": "This page is reserved for members who can spend the space’s credits",
       "texte": "Credits pay for promoting properties. To promote a property, ask an administrator of your space."
     },
     "offres": {
