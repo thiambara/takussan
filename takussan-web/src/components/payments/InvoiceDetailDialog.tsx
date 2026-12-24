@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { BoutonTelechargement } from '@/components/documents/BoutonTelechargement';
 
 import { formatCurrency, formatDate } from '@/lib/format';
+import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import {
   useInvoice,
   useInvoiceCancel,
@@ -27,6 +28,7 @@ import type { InvoiceStatus } from '@/types/invoice';
 import { INVOICE_STATUS_TONE } from './constants';
 import { gestesDeLaFacture } from './gestes-de-la-facture';
 import { PayOnlineButton } from './PayOnlineButton';
+import { useAgencyInvoiceDefaults } from '@/hooks/useAgencyInvoiceDefaults';
 import { usePaymentProviders } from '@/hooks/usePaymentProviders';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 
@@ -40,6 +42,21 @@ interface InvoiceDetailDialogProps {
   readonly sansIdentifiants?: boolean;
   /** Le sous-titre de la fiche ; par défaut, celui de qui gère la facture (« Statut et transitions »). */
   readonly description?: string;
+}
+
+/**
+ * P283.07 (TCK-3485) — un brouillon garde le taux saisi (ADR-0039 § 7), même si celui de l'agence a changé
+ * depuis. Monté pour qui peut l'émettre seul : l'écart se dit avant l'envoi, et ne bloque rien.
+ */
+function EcartDeTva({ taux, agence }: { readonly taux: number | null; readonly agence: number | null }) {
+  const t = useTranslations('payments.invoiceDetail');
+  const { nombre } = useFormatteurs();
+  const reglages = useAgencyInvoiceDefaults(agence);
+  // Un taux absent vaut 0 %, sur la facture comme à l'agence.
+  const deLaFacture = taux ?? 0;
+  const deLAgence = reglages.taxRate ?? 0;
+  if (!reglages.ready || deLaFacture === deLAgence) return null;
+  return <p className="text-sm text-foreground">{t('ecartDeTva', { facture: nombre(deLaFacture), agence: nombre(deLAgence) })}</p>;
 }
 
 export function InvoiceDetailDialog({ invoiceId, onClose, sansIdentifiants = false, description }: InvoiceDetailDialogProps) {
@@ -176,6 +193,8 @@ export function InvoiceDetailDialog({ invoiceId, onClose, sansIdentifiants = fal
                 {invoice.notes}
               </p>
             ) : null}
+
+            {gestes.envoyer && !isCreditNote ? <EcartDeTva taux={invoice.tax_rate} agence={invoice.agency_id} /> : null}
 
             {actionError ? (
               <p role="alert" className="text-sm text-destructive">

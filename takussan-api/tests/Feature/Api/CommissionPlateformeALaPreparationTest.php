@@ -105,7 +105,8 @@ class CommissionPlateformeALaPreparationTest extends TestCase
     public function test_an_individual_agency_sees_the_fee_on_a_rent_the_platform_still_holds(): void
     {
         $agency = $this->moneyAgency(['kind' => AgencyKind::Individual]);
-        $host = $this->landlordOf($agency);
+        // P281.05 (TCK-3475) — l'hôte est l'admin de son agence : pour un tiers, la préparation refuse comme la création.
+        $host = $this->agencyAdmin($agency);
         $rent = $this->soldeParLaPlateforme($this->leasePayment($this->leaseOf($agency, $host, 0), 100_001));
         $rent->forceFill(['platform_fee_pct_at_payment' => 5])->save();
         Sanctum::actingAs($this->agencyAgent($agency));

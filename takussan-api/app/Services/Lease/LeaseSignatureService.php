@@ -168,8 +168,8 @@ class LeaseSignatureService
         $this->assertSigner($lease, $user, $role);
 
         [$fresh, $activated] = DB::transaction(function () use ($lease, $user, $role, $code, $request): array {
-            /** @var Lease $locked */
-            $locked = Lease::query()->whereKey($lease->getKey())->lockForUpdate()->firstOrFail();
+            // ADR-0148 (TCK-3479) — le bien avant le bail : la seconde signature active, et l'activation se juge sous son verrou.
+            $locked = LeaseService::verrouillerLeBienPuisLeBail($lease);
             $this->assertAwaiting($locked, $role);
             abort_code_if($this->otp->isLocked($locked, $user, $role), 423, 'lease_signature.code_locked');
 

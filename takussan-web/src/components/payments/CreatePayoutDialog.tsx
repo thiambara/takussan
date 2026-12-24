@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { EchecDeLecture } from '@/components/feedback';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -18,6 +19,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/context/AuthContext';
 import { useApiQuery } from '@/hooks/useApiQuery';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import { codeMetierDe } from '@/lib/api';
 import { formatCurrency, formatDate } from '@/lib/format';
 import { OWNER_PROFILE_FIELDS, raisonSocialeDe, type OwnerProfileSummary } from '@/lib/queries/owners';
 import { useCreatePayout, usePayoutPreparation, useVerifyPayoutMethod } from '@/lib/queries/payments';
@@ -175,6 +177,14 @@ export function CreatePayoutDialog({ open, onOpenChange, onCreated, bailleurInit
       setError(messageErreur(e, t('verifyFailed')));
     }
   };
+  // P281.10 (TCK-3477) — ce que le calcul écarte se dit sous lui, avec sa raison.
+  const LIGNE_EN_ATTENTE = { lease_payment: 'leaseLine', booking_payment: 'bookingLine', late_fee: 'lateFeeLine' } as const;
+  const retenues = prep
+    ? [
+        ...prep.awaiting_platform.map((p) => ({ ...p, raison: t('awaitingPlatform') })),
+        ...prep.held_for_refund.map((p) => ({ ...p, kind: 'booking_payment' as const, reference: p.booking_reference, raison: t('heldForRefund') })),
+      ]
+    : [];
   const canSubmit = prep !== undefined && lineCount > 0 && prep.totals.net >= 0 && !createPayout.isPending;
 
   const reset = () => {
@@ -199,6 +209,7 @@ export function CreatePayoutDialog({ open, onOpenChange, onCreated, bailleurInit
         booking_payment_ids: prep.lines.booking_payments.map((l) => l.id),
         service_provider_bill_ids: prep.lines.service_provider_bills.map((l) => l.id),
         late_fee_lease_payment_ids: lateFees.map((l) => l.id),
+        expected_net: prep.totals.net,
         period_start: prep.period_start,
         period_end: prep.period_end,
         payout_method_id: payoutMethodId ? Number(payoutMethodId) : undefined,
@@ -211,6 +222,8 @@ export function CreatePayoutDialog({ open, onOpenChange, onCreated, bailleurInit
       onCreated?.(res.data.id);
     } catch (e) {
       setError(messageErreur(e, t('createFailed')));
+      // P283.03 (TCK-3481) — le net lu n'est plus le bon : le calcul se relit sous le message.
+      if (codeMetierDe(e) === 'payout.net_changed') void preparation.refetch();
     }
   };
 
@@ -253,6 +266,7 @@ export function CreatePayoutDialog({ open, onOpenChange, onCreated, bailleurInit
                   ))}
                 </SelectContent>
               </Select>
+              <EchecDeLecture lectures={[owners]} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="payout-period-start">{t('periodStart')}</Label>
@@ -391,6 +405,8 @@ export function CreatePayoutDialog({ open, onOpenChange, onCreated, bailleurInit
                     ['gross', prep.totals.gross],
                     ['commission', prep.totals.commission],
                     ['fees', prep.totals.fees],
+                    // P281.01 (TCK-3473) — la reprise d'un remboursement, seulement quand il y en a une : le net en est déduit.
+                    ...(prep.totals.clawback > 0 ? [['clawback', prep.totals.clawback] as const] : []),
                     ['net', prep.totals.net],
                     // TCK-2074 (P178.03) — montrée seulement quand une pièce est passée par la plateforme.
                     ...(prep.totals.platform_fee > 0 ? [['platformFeeTotal', prep.totals.platform_fee] as const] : []),
@@ -402,7 +418,7 @@ export function CreatePayoutDialog({ open, onOpenChange, onCreated, bailleurInit
                       {money(amount)}
                     </dd>
                     {/* P268.01 — les pièces d'une autre devise : lues, jamais dans ce reversement. */}
-                    {key === 'platformFeeTotal'
+                    {key === 'platformFeeTotal' || key === 'clawback'
                       ? null
                       : (prep.other_currencies ?? []).map((autre) => (
                           <dd key={autre.currency} className="text-right tabular-nums text-muted-foreground" data-slot="autre-devise">
@@ -412,6 +428,33 @@ export function CreatePayoutDialog({ open, onOpenChange, onCreated, bailleurInit
                   </div>
                 ))}
               </dl>
+
+              {lineCount > 0 && prep.totals.net < 0 ? (
+                <p role="alert" className="rounded-xl border border-border bg-card p-3 text-sm text-destructive">
+                  {t('netNegative')}
+                </p>
+              ) : null}
+
+              {retenues.length > 0 ? (
+                <section aria-labelledby="payout-retenues" className="space-y-2 rounded-xl border border-border p-3">
+                  <h4 id="payout-retenues" className="text-xs font-medium text-muted-foreground">
+                    {t('heldBack')}
+                  </h4>
+                  <ul className="space-y-2 text-sm">
+                    {retenues.map((p) => (
+                      <li key={`${p.raison}-${p.kind}-${p.id}`} className="flex flex-wrap items-baseline justify-between gap-x-4">
+                        <span>
+                          {t(LIGNE_EN_ATTENTE[p.kind], { reference: p.reference ?? `#${p.id}` })}
+                          <span className="block text-xs text-muted-foreground">
+                            {p.paid_at ? `${p.raison} · ${formatDate(p.paid_at, locale)}` : p.raison}
+                          </span>
+                        </span>
+                        <span className="tabular-nums">{formatCurrency(p.amount, locale, { currency: p.currency })}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
 
               {belowPlatformFee > 0 ? (
                 <p role="status" className="rounded-xl border border-border bg-card p-3 text-sm text-foreground">

@@ -91,6 +91,8 @@ export type Payout = {
   gross_amount: number;
   commission_amount: number;
   fees_amount: number | null;
+  /** TCK-3473 — la reprise imputée à ce reversement, `null` sans reprise ; `net_amount` en est déduit. */
+  clawback_amount?: number | null;
   net_amount: number;
   currency: string | null;
   payment_method: string | null;
@@ -292,14 +294,37 @@ export type PayoutPreparation = {
       commission: number;
     }>;
   };
-  /** `platform_fee` (TCK-2074) : la commission de la plateforme sur les pièces qu'elle a encaissées. */
-  totals: { gross: number; commission: number; fees: number; net: number; platform_fee: number };
+  /**
+   * `platform_fee` (TCK-2074) : la commission de la plateforme sur les pièces qu'elle a encaissées.
+   * `clawback` (TCK-3473) : la reprise imputée ; `net` en est déduit, comme à la création.
+   */
+  totals: { gross: number; commission: number; fees: number; clawback: number; net: number; platform_fee: number };
   /** P268.01 — les pièces d'une autre devise : montrées, jamais reversables ici (devise de l'agence seule). */
   other_currencies?: AvecAutresDevises<'gross' | 'commission' | 'fees' | 'net'>['other_currencies'];
   requires_approval: boolean;
   approval_threshold: number | null;
   /** VERIF-594 passe 2, N-3 — la fenêtre du cumul, en jours glissants (`PayoutApprovalRule::WINDOW_DAYS`). */
   approval_window_days: number;
+  /**
+   * P281.10 (TCK-3477) — les pièces de la période écartées du calcul, hors des totaux : encaissées par la plateforme et
+   * pas encore versées à l'agence (`awaiting_platform`), ou acomptes à rembourser (`held_for_refund`, TCK-2154).
+   */
+  awaiting_platform: Array<{
+    kind: 'lease_payment' | 'booking_payment' | 'late_fee';
+    id: number;
+    reference: string | null;
+    amount: number;
+    currency: string;
+    paid_at: string | null;
+  }>;
+  held_for_refund: Array<{
+    id: number;
+    booking_id: number;
+    booking_reference: string | null;
+    amount: number;
+    currency: string;
+    paid_at: string | null;
+  }>;
   payout_methods: Array<Pick<PayoutMethod, 'id' | 'kind' | 'masked_identifier' | 'is_default' | 'verified'>>;
 };
 

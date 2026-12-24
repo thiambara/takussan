@@ -69,6 +69,8 @@ class PayoutResource extends BaseResource
             'gross_amount' => $this->whenHas('gross_amount', fn () => (float) $this->gross_amount),
             'commission_amount' => $this->whenHas('commission_amount', fn () => (float) $this->commission_amount),
             'fees_amount' => $this->fees_amount !== null ? (float) $this->fees_amount : null,
+            // P281.01 (TCK-3473) — la reprise imputée : sans elle, un net plus bas que le calcul n'avait pas de raison.
+            'clawback_amount' => $this->whenHas('clawback_amount', fn () => $this->clawback_amount !== null ? (float) $this->clawback_amount : null),
             'net_amount' => $this->whenHas('net_amount', fn () => (float) $this->net_amount),
             'currency' => $this->currency?->value,
             'payment_method' => $this->payment_method?->value,

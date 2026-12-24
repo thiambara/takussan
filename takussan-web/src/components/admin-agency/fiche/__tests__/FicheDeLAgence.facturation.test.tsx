@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 vi.mock('next/navigation', async () => (await import('./doublures')).navigation);
@@ -56,11 +56,40 @@ describe('la devise se montre sans se choisir (P268.04)', () => {
 });
 
 describe('taux laissés vides (TCK-1729)', () => {
+  // P283.03 (TCK-3481) — un calcul de reversement lu avant le changement de taux ne se resert pas.
+  it('enregistrer le taux de TVA périme celui que lisent les factures (P283.07)', async () => {
+    const user = userEvent.setup();
+    const { client } = ouvrir(AGENCE);
+    const cle = ['agency-invoice-defaults', 3];
+    client.setQueryData(cle, { data: {} });
+    await user.clear(champ('default_tax_rate'));
+    await user.type(champ('default_tax_rate'), '20');
+    expect(await enregistrer(user)).toEqual({ default_tax_rate: 20 });
+    await waitFor(() => expect(client.getQueryState(cle)?.isInvalidated).toBe(true));
+  });
+
+  it('enregistrer le taux périme le calcul des reversements déjà lu', async () => {
+    const user = userEvent.setup();
+    const { client } = ouvrir(AGENCE);
+    const cle = ['payouts', 'preparation', { landlord_id: 42 }];
+    client.setQueryData(cle, { data: {} });
+    await user.clear(champ('commission_rate'));
+    await user.type(champ('commission_rate'), '12');
+    expect(await enregistrer(user)).toEqual({ commission_rate: 12 });
+    await waitFor(() => expect(client.getQueryState(cle)?.isInvalidated).toBe(true));
+  });
+
   it('ni `5` ni `18` en exemple, et l’aide « vide : 0 % » sous chacun des deux champs', () => {
     ouvrir({ ...AGENCE, commission_rate: null } as unknown as Agency);
     expect(champ('commission_rate')).not.toHaveAttribute('placeholder', '5');
     expect(champ('default_tax_rate')).not.toHaveAttribute('placeholder', '18');
-    expect(screen.getAllByText(fr.admin.agencyConfig.fields.emptyRateIsZero)).toHaveLength(2);
+    expect(screen.getAllByText(fr.admin.agencyConfig.fields.emptyRateIsZero, { exact: false })).toHaveLength(2);
+  });
+
+  it('le taux de commission dit une fois qu’il ne touche pas les loyers déjà encaissés (P283.02)', () => {
+    ouvrir(AGENCE);
+    expect(screen.getAllByText(/S’applique aux loyers encaissés à partir de maintenant ; ceux déjà encaissés gardent leur taux\./)).toHaveLength(1);
+    expect(screen.queryByText(/nouveaux biens/)).toBeNull();
   });
 });
 

@@ -1,0 +1,63 @@
+<?php
+
+namespace App\Services\Lease;
+
+use App\Models\Enums\LeaseStatus;
+use App\Models\Enums\LeaseType;
+use App\Models\Lease;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
+
+/**
+ * ADR-0148 (P281.02, TCK-3479) — un bien n'a qu'un bail en cours à la fois. La création PRÉVIENT
+ * (`LeaseDefaults`, `ongoing_leases`), toute activation REFUSE, sous le verrou du bien.
+ *
+ * La règle juge le bien du bail, ni ses parents ni ses enfants : une colocation à baux séparés se saisit par chambre
+ * (`properties.parent_id`). Une vente (`LeaseType::Sale`) n'occupe pas le logement : elle ne refuse rien et n'est pas refusée.
+ */
+final class BauxEnCours
+{
+    /** La fin effective d'un bail : celle du préavis quand il est `terminating`, sinon son terme ; `null`, sans fin. */
+    public const FIN_EFFECTIVE_SQL = "CASE WHEN status = '".LeaseStatus::Terminating->value."' AND early_termination_effective_date IS NOT NULL"
+        .' THEN early_termination_effective_date ELSE end_date END';
+
+    /** @return Builder<Lease> les baux `active` ou `terminating` du bien, du plus ancien au plus récent */
+    public static function duBien(int $propertyId): Builder
+    {
+        return Lease::query()
+            ->where('property_id', $propertyId)
+            ->whereIn('status', Lease::ONGOING_STATUSES)
+            ->where('type', '!=', LeaseType::Sale->value)
+            ->orderBy('start_date')
+            ->orderBy('id');
+    }
+
+    public static function finEffective(Lease $bail): ?CarbonInterface
+    {
+        return $bail->status === LeaseStatus::Terminating
+            ? $bail->early_termination_effective_date ?? $bail->end_date
+            : $bail->end_date;
+    }
+
+    /**
+     * Refuse (409) l'entrée en vigueur de `$bail` si un autre bail en cours du bien partage un jour avec lui, le bail
+     * qu'il renouvelle excepté. L'appelant tient le verrou du BIEN : sans lui, deux activations simultanées passent.
+     */
+    public static function refuserUnSecond(Lease $bail): void
+    {
+        if ($bail->type === LeaseType::Sale) {
+            return;
+        }
+
+        $autre = self::duBien((int) $bail->property_id)
+            ->when($bail->exists, fn (Builder $q) => $q->whereKeyNot($bail->getKey()))
+            ->when($bail->renewed_from_lease_id !== null, fn (Builder $q) => $q->whereKeyNot($bail->renewed_from_lease_id))
+            ->when($bail->end_date !== null, fn (Builder $q) => $q->whereDate('start_date', '<=', $bail->end_date->toDateString()))
+            ->where(fn (Builder $q) => $q
+                ->whereRaw('('.self::FIN_EFFECTIVE_SQL.') IS NULL')
+                ->orWhereRaw('('.self::FIN_EFFECTIVE_SQL.') >= ?', [$bail->start_date->toDateString()]))
+            ->exists();
+
+        abort_code_if($autre, 409, 'lease.property_already_leased');
+    }
+}
