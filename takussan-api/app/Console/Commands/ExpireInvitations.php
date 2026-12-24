@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\Admin\TempsDeMaintenance;
 use App\Services\Invitation\InvitationService;
 use Illuminate\Console\Command;
 
@@ -23,8 +24,15 @@ class ExpireInvitations extends Command
         parent::__construct();
     }
 
-    public function handle(): int
+    public function handle(TempsDeMaintenance $maintenance): int
     {
+        // TCK-3524 (P294.06, ADR-0147) — la fenêtre refuse l'acceptation : rien n'expire. Le passage qui suit rattrape.
+        if ($maintenance->fenetreOuverte()) {
+            $this->info('invitations:expire — fenêtre de maintenance ouverte, passage sauté');
+
+            return self::SUCCESS;
+        }
+
         $expired = $this->service->expire();
         $this->info("Expired {$expired->count()} invitation(s).");
 

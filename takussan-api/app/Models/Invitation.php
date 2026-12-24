@@ -8,8 +8,10 @@ use App\Models\Enums\InvitationStatus;
 use App\Models\Enums\UserStatus;
 use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\AgentProfile;
+use App\Services\Admin\TempsDeMaintenance;
 use App\Services\Invitation\AgentInvitationService;
 use App\Support\CaseInsensitive;
+use Carbon\CarbonInterface;
 use Database\Factories\InvitationFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -141,22 +143,34 @@ class Invitation extends AbstractModel
                         ->where(fn (Builder $q) => $q
                             ->where($q->qualifyColumn('status'), '!=', InvitationStatus::Sent->value)
                             ->orWhereNull($q->qualifyColumn('expires_at'))
-                            ->orWhere($q->qualifyColumn('expires_at'), '>', now()));
+                            ->orWhere(fn (Builder $a) => app(TempsDeMaintenance::class)->whereAVenir($a, $a->qualifyColumn('expires_at'))));
             }),
         ];
     }
 
     /**
      * « Expirée » : marquée `expired` par le balayage horaire, ou encore `sent` mais dont `expires_at`
-     * est passé. UNE écriture pour la purge des expirées et `filter[expired]` : le nombre que l'écran
+     * est passé ({@see self::terme()}). UNE écriture pour la purge des expirées et `filter[expired]` : le nombre que l'écran
      * annonce est ce que la purge efface.
      */
     public static function expiree(Builder $query): void
     {
         $query->where($query->qualifyColumn('status'), InvitationStatus::Expired->value)
-            ->orWhere(fn (Builder $sent) => $sent
-                ->where($sent->qualifyColumn('status'), InvitationStatus::Sent->value)
-                ->where($sent->qualifyColumn('expires_at'), '<=', now()));
+            ->orWhere(fn (Builder $sent) => $sent->expired());
+    }
+
+    /**
+     * TCK-3524 (P294.06, ADR-0147) — l'instant où l'invitation cesse de servir : `expires_at`, repoussé du temps d'une
+     * fenêtre de maintenance où il est tombé. Calculé, jamais écrit : l'envoi se relit `expires_at` − TTL. En requête :
+     * {@see self::scopePending()} et {@see self::scopeExpired()}.
+     */
+    public function terme(): ?CarbonInterface
+    {
+        if ($this->expires_at === null || $this->status !== InvitationStatus::Sent) {
+            return $this->expires_at;
+        }
+
+        return app(TempsDeMaintenance::class)->echeanceRendue($this->expires_at);
     }
 
     protected static array $requestLoadable = ['inviter', 'invitedUser', 'agency', 'invitable'];
@@ -176,9 +190,9 @@ class Invitation extends AbstractModel
      */
     public function scopePending(Builder $query): Builder
     {
-        return $query
-            ->where('status', InvitationStatus::Sent->value)
-            ->where('expires_at', '>', now());
+        $query->where($query->qualifyColumn('status'), InvitationStatus::Sent->value);
+
+        return app(TempsDeMaintenance::class)->whereAVenir($query, $query->qualifyColumn('expires_at'));
     }
 
     /**
@@ -201,14 +215,14 @@ class Invitation extends AbstractModel
     }
 
     /**
-     * Stale `sent` invitations whose `expires_at` is in the past. Driven
-     * by the `invitations:expire` cron.
+     * Stale `sent` invitations whose `expires_at` is in the past. Drives
+     * the `invitations:expire` cron.
      */
     public function scopeExpired(Builder $query): Builder
     {
-        return $query
-            ->where('status', InvitationStatus::Sent->value)
-            ->where('expires_at', '<=', now());
+        $query->where($query->qualifyColumn('status'), InvitationStatus::Sent->value);
+
+        return app(TempsDeMaintenance::class)->whereEchue($query, $query->qualifyColumn('expires_at'));
     }
 
     /**
