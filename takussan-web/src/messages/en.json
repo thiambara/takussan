@@ -1475,6 +1475,7 @@
       "public": {
         "listAria": "Numbers to call",
         "whatsapp": "WhatsApp",
+        "unverified": "· number not verified",
         "kind": {
           "primary": "Main number",
           "secondary": "Second number",

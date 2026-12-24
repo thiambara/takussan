@@ -1432,6 +1432,7 @@
       "public": {
         "listAria": "Numéros à appeler",
         "whatsapp": "WhatsApp",
+        "unverified": "· numéro non vérifié",
         "kind": {
           "primary": "Numéro principal",
           "secondary": "Second numéro",

@@ -110,7 +110,7 @@ describe('les guides du dépôt', async () => {
 // ── Ce que les guides disent du produit ───────────────────────────────────────────────────────────
 
 /**
- * TCK-3462 (P280.01, P280.05, P280.06, P280.07) — « une promesse sur le produit ne dit que ce que le code
+ * TCK-3462 (P280.01, P280.05 à P280.07) — « une promesse sur le produit ne dit que ce que le code
  * fait » (TCK-3030). Les phrases que le code démentait, et celles que le porteur a retenues à leur place.
  * Relevés à l'appui : `SendOwnerStatements`, `Agency::awaitsFirstVerification`, `LandlordSignatory`,
  * `PaymentGatewayService::availableProviders`.
@@ -128,6 +128,11 @@ const PROMESSES: readonly (readonly [string, 'fr' | 'en', string, string])[] = [
   ['verifier-une-agence', 'en', 'an agency may not have been verified yet, or may have lost the label', 'and an agency can lose the label'],
   ['verifier-une-agence', 'fr', 'sur ses annonces, une icône « Agence vérifiée »', 'Sur sa fiche publique et sur ses annonces'],
   ['verifier-une-agence', 'en', 'on its listings, a “Verified agency” icon', 'On its public page and its listings'],
+  // TCK-3464 (P280.02) — les contacts sur place sont servis sans vérification, et pas toujours saisis par l'annonceur.
+  ['verifier-une-agence', 'fr', 'celui d’un contact sur place (gardien, voisin) ne passe pas par cette vérification', 'vérifié par SMS'],
+  ['verifier-une-agence', 'en', 'the number of an on-site contact (caretaker, neighbour) does not go through this check', 'verified by text message'],
+  ['arnaques-immobilieres', 'fr', 'les numéros de contacts sur place ne passent pas par cette vérification', 'que l’annonceur saisit lui-même'],
+  ['arnaques-immobilieres', 'en', 'numbers of on-site contacts do not go through this check', 'which the advertiser enters'],
 ];
 
 describe('ce que les guides disent du produit', async () => {
