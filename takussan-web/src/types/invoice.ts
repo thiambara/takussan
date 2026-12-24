@@ -61,6 +61,9 @@ export type PayoutStatus =
   | 'failed'
   | 'cancelled';
 
+/** TCK-3581 (P293.06) — `no_longer_member` : suspendu, retiré ou bloqué, sans dire lequel ; absent pour le bénéficiaire. */
+type ActeurDuReversement = { readonly id: number; readonly name: string; readonly no_longer_member?: boolean };
+
 export type Payout = {
   id: number;
   reference_number: string | null;
@@ -78,7 +81,9 @@ export type Payout = {
   approved_by_id?: number | null;
   approved_at?: string | null;
   processed_by_id?: number | null;
-  issuer?: { id: number; name: string } | null;
+  issuer?: ActeurDuReversement | null;
+  /** TCK-3581 (P293.06) — au détail, pour le personnel seul : jamais au bénéficiaire. */
+  approver?: ActeurDuReversement | null;
   payout_method_id?: number | null;
   /** La destination n'est jamais rendue en clair (ADR-0039 §6). */
   destination_masked?: string | null;

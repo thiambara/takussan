@@ -5311,6 +5311,8 @@
       "cancel": "Cancel",
       "close": "Close",
       "preparedBy": "Prepared by",
+      "approvedBy": "Approved by",
+      "noLongerMember": "{name}, no longer a member of the agency",
       "approvedOn": "Approved on",
       "destination": "Destination",
       "reference": "Transaction reference",

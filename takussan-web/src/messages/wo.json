@@ -4035,6 +4035,8 @@
       "cancel": "Neenal",
       "close": "Tëj",
       "preparedBy": "Ki ko waajal",
+      "approvedBy": "Approuvé par",
+      "noLongerMember": "{name}, qui n'est plus membre de l'agence",
       "approvedOn": "Nangu nañu ko ci",
       "destination": "Destination",
       "reference": "Référence bu transaction bi",

@@ -5268,6 +5268,8 @@
       "cancel": "Annuler",
       "close": "Fermer",
       "preparedBy": "Préparé par",
+      "approvedBy": "Approuvé par",
+      "noLongerMember": "{name}, qui n'est plus membre de l'agence",
       "approvedOn": "Approuvé le",
       "destination": "Destination",
       "reference": "Référence de la transaction",

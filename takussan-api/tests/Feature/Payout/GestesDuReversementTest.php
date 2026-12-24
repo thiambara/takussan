@@ -8,6 +8,7 @@ use App\Models\Enums\AgencyAdminProfileStatus;
 use App\Models\Enums\Capability;
 use App\Models\Enums\PayeeRole;
 use App\Models\Enums\PayoutStatus;
+use App\Models\Enums\UserStatus;
 use App\Models\Payout;
 use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\User;
@@ -292,6 +293,100 @@ class GestesDuReversementTest extends TestCase
             $this->actingWithStepUp($lecteur);
             $this->getJson("/api/payouts/{$reversement->id}")->assertOk()->assertJsonMissingPath('data.no_approver_left');
         }
+    }
+
+    /** @return array<string, array{string}> */
+    public static function departs(): array
+    {
+        return ['suspendu' => ['suspendu'], 'retiré' => ['retiré'], 'bloqué' => ['bloqué']];
+    }
+
+    /** P293.06 (TCK-3581) — le personnel lit qui a approuvé, et que l'un des deux n'est plus membre, sans savoir pourquoi. */
+    #[DataProvider('departs')]
+    public function test_la_fiche_nomme_l_approbateur_et_dit_qui_n_est_plus_membre(string $depart): void
+    {
+        $preparateur = $this->agencyAdmin($this->agency);
+        $approbateur = $this->agencyAdmin($this->agency);
+        $attente = $this->reversement(PayoutStatus::AwaitingApproval, $preparateur, $this->landlordOf($this->agency), $approbateur);
+        $personne = fn (User $u, bool $parti): array => ['id' => $u->id, 'name' => $u->nameWithoutContact(), 'no_longer_member' => $parti];
+
+        $this->actingWithStepUp($approbateur);
+        $this->getJson("/api/payouts/{$attente->id}")->assertOk()
+            ->assertJsonPath('data.issuer', $personne($preparateur, false))->assertJsonPath('data.approver', null);
+
+        $this->partir($preparateur, $depart);
+        $this->getJson("/api/payouts/{$attente->id}")->assertOk()->assertJsonPath('data.issuer', $personne($preparateur, true));
+        // Aucun geste refusé : le reversement du membre parti s'approuve, puis se paie.
+        $this->postJson("/api/payouts/{$attente->id}/approve")->assertOk()
+            ->assertJsonPath('data.approver', $personne($approbateur, false));
+
+        $this->partir($approbateur, $depart);
+        $this->actingWithStepUp($this->agencyAdmin($this->agency));
+        $this->getJson("/api/payouts/{$attente->id}")->assertOk()
+            ->assertJsonPath('data.issuer', $personne($preparateur, true))->assertJsonPath('data.approver', $personne($approbateur, true));
+        $this->postJson("/api/payouts/{$attente->id}/mark-processed", self::ROUTES['pay'][1])->assertOk();
+    }
+
+    /** P293.06 — parti de l'équipe mais resté bailleur de l'agence : il n'est plus du personnel. */
+    public function test_un_ancien_du_personnel_reste_bailleur_n_est_plus_membre(): void
+    {
+        $preparateur = $this->landlordOf($this->agency);
+        AgencyAdminProfile::factory()->create(['user_id' => $preparateur->id, 'agency_id' => $this->agency->id]);
+        $lecteur = $this->agencyAdmin($this->agency);
+        $attente = $this->reversement(PayoutStatus::AwaitingApproval, $preparateur, $this->landlordOf($this->agency), $lecteur);
+        $this->partir($preparateur, 'retiré');
+
+        $this->actingWithStepUp($lecteur);
+        $this->getJson("/api/payouts/{$attente->id}")->assertOk()->assertJsonPath('data.issuer.no_longer_member', true);
+
+        // Bailleur, il lit encore ce qu'il a préparé (`ReversementsLisibles`), sans ce que lit le personnel.
+        $this->actingWithStepUp($preparateur);
+        $this->getJson("/api/payouts/{$attente->id}")->assertOk()
+            ->assertJsonMissingPath('data.issuer.no_longer_member')->assertJsonMissingPath('data.approver');
+    }
+
+    /** P293.06 — qui n'a jamais été du personnel (un opérateur de la console) ne l'a pas quitté. */
+    public function test_un_auteur_qui_n_a_jamais_ete_membre_n_est_pas_dit_parti(): void
+    {
+        $lecteur = $this->agencyAdmin($this->agency);
+        $attente = $this->reversement(PayoutStatus::AwaitingApproval, User::factory()->create(), $this->landlordOf($this->agency), $lecteur);
+
+        $this->actingWithStepUp($lecteur);
+        $this->getJson("/api/payouts/{$attente->id}")->assertOk()->assertJsonPath('data.issuer.no_longer_member', false);
+    }
+
+    /** P293.06 — jamais au bailleur payé, même administrateur de l'agence, ni en liste. */
+    public function test_l_approbateur_et_les_departs_ne_se_disent_pas_au_bailleur(): void
+    {
+        $preparateur = $this->agencyAdmin($this->agency);
+        $bailleur = $this->landlordOf($this->agency);
+        $bailleurAdmin = $this->landlordOf($this->agency);
+        AgencyAdminProfile::factory()->create(['user_id' => $bailleurAdmin->id, 'agency_id' => $this->agency->id]);
+        $approbateur = $this->agencyAdmin($this->agency);
+        $this->partir($preparateur, 'suspendu');
+
+        foreach ([$bailleur, $bailleurAdmin] as $paye) {
+            $reversement = $this->reversement(PayoutStatus::Pending, $preparateur, $paye, $approbateur);
+            $this->actingWithStepUp($paye);
+            $this->getJson("/api/payouts/{$reversement->id}")->assertOk()
+                ->assertJsonPath('data.issuer', ['id' => $preparateur->id, 'name' => $preparateur->nameWithoutContact()])
+                ->assertJsonMissingPath('data.approver');
+        }
+
+        $this->actingWithStepUp($approbateur);
+        foreach ($this->getJson('/api/payouts?include=abilities')->assertOk()->json('data') as $ligne) {
+            $this->assertArrayNotHasKey('approver', $ligne);
+        }
+    }
+
+    private function partir(User $membre, string $depart): void
+    {
+        $profils = AgencyAdminProfile::query()->where('user_id', $membre->id);
+        match ($depart) {
+            'suspendu' => $profils->update(['status' => AgencyAdminProfileStatus::Suspended->value]),
+            'retiré' => $profils->delete(),
+            'bloqué' => $membre->forceFill(['status' => UserStatus::Blocked])->save(),
+        };
     }
 
     private function reversement(PayoutStatus $statut, User $emetteur, User $beneficiaire, User $approbateur): Payout
