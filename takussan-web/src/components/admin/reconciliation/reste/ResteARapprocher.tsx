@@ -7,7 +7,7 @@ import { Check, ChevronRight, Landmark, Settings2, Smartphone, Upload } from 'lu
 
 import { SelecteurDeMois, useTextesDuSelecteurDeMois } from '@/components/admin/finances/argent/SelecteurDeMois';
 import { PageHeader } from '@/components/console';
-import { EmptyState, ErrorState } from '@/components/feedback';
+import { EchecDeLecture, EmptyState, ErrorState } from '@/components/feedback';
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { Button } from '@/components/ui/button';
 import { PuceDeFiltre, RangeeDePuces } from '@/components/ui/puce-de-filtre';
@@ -16,6 +16,7 @@ import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { estMois, moisCourant } from '@/lib/finances/mois';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { lectureManquante } from '@/lib/nature-de-l-erreur';
 import {
   useBankStatements,
   useCompteAvecSuggestion,
@@ -154,6 +155,10 @@ export function ResteARapprocher({
     corps = <Skeleton className="h-40 rounded-xl" />;
   } else if (apercu.isError || !apercu.data) {
     corps = <ErrorState message={t('reste.erreurCompteurs')} onRetry={() => void apercu.refetch()} retryLabel={tCommon('actions.retry')} />;
+  } else if (lectureManquante(releves)) {
+    // P284.01 (TCK-3366) — `Contenu` relit la même clé : monté sur une lecture jamais aboutie, il la relance, ce qui
+    // le démonte, et ainsi de suite.
+    corps = <EchecDeLecture lectures={[releves]} message={t('list.error')} />;
   } else {
     const donnees = apercu.data.data;
     corps = (
