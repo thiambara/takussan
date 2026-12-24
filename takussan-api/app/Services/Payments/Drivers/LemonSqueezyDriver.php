@@ -142,11 +142,22 @@ class LemonSqueezyDriver implements PaymentDriverContract
         // CHECKOUT, la commande porte son propre id : c'est `custom_data` qui la relie au payable,
         // sous la même forme que le chemin du paquet. Le service ne l'apparie qu'à un payable initié
         // chez ce fournisseur par une intégration du propriétaire de l'autorité.
-        $customData = $attributes['first_order_item']['custom_data'] ?? $payload['meta']['custom_data'] ?? [];
-
         return new PaymentEvent(self::PROVIDER, $type, $transactionId, array_merge($this->extractFees($attributes), [
-            'custom_data' => is_array($customData) ? $customData : [],
+            'custom_data' => self::customData($payload),
         ]));
+    }
+
+    /**
+     * Ce que notre checkout a confié à Lemon Squeezy, et qu'il nous renvoie : le payable visé.
+     *
+     * @param  array<string,mixed>  $payload
+     * @return array<string,mixed>
+     */
+    public static function customData(array $payload): array
+    {
+        $customData = $payload['data']['attributes']['first_order_item']['custom_data'] ?? $payload['meta']['custom_data'] ?? [];
+
+        return is_array($customData) ? $customData : [];
     }
 
     /**

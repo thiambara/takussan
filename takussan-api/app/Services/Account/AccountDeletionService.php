@@ -185,7 +185,8 @@ class AccountDeletionService
             abort_code(410, 'account_deletion.already_executed');
         }
 
-        if ($request->scheduled_for !== null && $request->scheduled_for->isPast()) {
+        // TCK-3482 (ADR-0147) — échue pendant une fenêtre de maintenance, elle s'annule encore jusqu'à son terme repoussé.
+        if ($request->terme()?->isPast() === true) {
             abort_code(410, 'account_deletion.grace_expired');
         }
 
@@ -802,6 +803,28 @@ class AccountDeletionService
     }
 
     /**
+     * TCK-3482 (P294.02, ADR-0147) — écrit le terme repoussé des demandes échues pendant une fenêtre de maintenance
+     * finie. Conditionnel à l'ancien terme : une demande annulée ou déjà repoussée ne prend aucune ligne.
+     */
+    public function rendreLeTempsDeMaintenance(): void
+    {
+        AccountDeletionRequest::query()
+            ->whereNull('executed_at')
+            ->where('scheduled_for', '<=', now())
+            ->get()
+            ->each(function (AccountDeletionRequest $request): void {
+                $terme = $request->terme();
+                if ($terme != $request->scheduled_for) {
+                    AccountDeletionRequest::query()
+                        ->whereKey($request->getKey())
+                        ->whereNull('executed_at')
+                        ->where('scheduled_for', $request->scheduled_for)
+                        ->update(['scheduled_for' => $terme, 'updated_at' => now()]);
+                }
+            });
+    }
+
+    /**
      * Convenience: requests ready to execute.
      *
      * @return Collection<int,AccountDeletionRequest>
@@ -816,7 +839,9 @@ class AccountDeletionService
             ->where('scheduled_for', '<=', $now)
             ->orderBy('scheduled_for')
             ->orderBy('id')
-            ->get();
+            ->get()
+            ->filter(fn (AccountDeletionRequest $request): bool => $request->terme() <= $now)
+            ->values();
     }
 
     /**

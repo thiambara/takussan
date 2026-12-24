@@ -6,8 +6,8 @@ use App\Models\Agency;
 use App\Models\Booking;
 use App\Models\Enums\Capability;
 use App\Models\User;
+use App\Services\Lecture\AgenceDuLecteur;
 use App\Services\Lecture\ReservationsLisibles;
-use App\Services\Membership\MembershipCapabilityResolver;
 use App\Services\Property\BailleurDuBien;
 
 /**
@@ -19,8 +19,9 @@ use App\Services\Property\BailleurDuBien;
  *   - le **bailleur direct** du bien, supprimé compris (`properties.user_id`, s'il y est propriétaire :
  *     {@see BailleurDuBien}), sauf s'il est suspendu ou parti (TCK-2753) dans l'agence du bien : il
  *     reste partie, il perd les écritures (ADR-0031 §2, ADR-0108 § 5) ;
- *   - le **personnel de l'agence de la réservation** (prédicat TCK-587 `isStaffAt`, jamais
- *     l'accesseur d'agence unique de l'utilisateur) — pour rembourser, titulaire de `bookings.refund` dans CETTE agence ;
+ *   - le **personnel de l'agence de la réservation**, depuis l'espace ouvert de cette agence, comme la fiche
+ *     ({@see AgenceDuLecteur::personnel()} ; TCK-3478, ADR-0031 amendé le 2026-12-24 : TCK-596 l'admettait depuis
+ *     tout espace) — pour rembourser, titulaire de `bookings.refund` dans CETTE agence ;
  *     pour encaisser, de `payments.record` (TCK-3007) ;
  *   - le super-admin.
  *
@@ -46,15 +47,12 @@ final class BookingMoneyAccess
 
     public static function isStaff(User $user, Booking $booking): bool
     {
-        $agencyId = self::agencyId($booking);
-
-        return $agencyId !== null && app(MembershipCapabilityResolver::class)->isStaffAt($user, $agencyId);
+        return AgenceDuLecteur::personnel($user, self::agencyId($booking));
     }
 
     /**
      * La capacité est jugée par le résolveur, pour l'agence de la réservation, et non par
-     * `$user->can()` : `Gate::before` l'accorderait à tout super-admin, et l'agence active d'un
-     * membre de plusieurs agences n'est pas forcément celle de la réservation.
+     * `$user->can()` : `Gate::before` l'accorderait à tout super-admin.
      */
     public static function canRefund(User $user, Booking $booking): bool
     {

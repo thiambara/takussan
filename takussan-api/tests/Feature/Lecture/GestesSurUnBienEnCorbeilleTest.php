@@ -130,6 +130,23 @@ class GestesSurUnBienEnCorbeilleTest extends ApiTestCase
         }
     }
 
+    /** TCK-3480 (P290.07) — l'avis « agent » : le personnel et le bailleur du bien, supprimé ou non ; l'agent parti, jamais. */
+    public function test_l_avis_de_l_agence_suit_le_bien_en_corbeille(): void
+    {
+        $attendus = [self::PARTI => 403, self::AGENT => 200, self::ADMIN => 200, self::BAILLEUR => 200];
+
+        foreach (['bien en place' => false, 'bien en corbeille' => true] as $etat => $corbeille) {
+            foreach ($attendus as $acteur => $attendu) {
+                $visite = $this->visite($corbeille, ['status' => VisitStatus::Completed, 'completed_at' => now()->subHour()]);
+                $reponse = $this->actingAsApi($this->acteur($acteur))
+                    ->postJson("/api/property-visits/{$visite->id}/feedback", ['role' => 'agent', 'rating' => 4]);
+
+                $this->assertSame($attendu, $reponse->getStatusCode(), "{$etat}, {$acteur}");
+                $this->assertSame($attendu === 200, isset($visite->fresh()->metadata['feedback_agent']), "{$etat}, {$acteur}");
+            }
+        }
+    }
+
     public function test_l_attribution_en_lot_suit_le_bien_en_corbeille(): void
     {
         $visite = $this->visite(true);

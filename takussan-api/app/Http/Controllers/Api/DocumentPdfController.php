@@ -13,7 +13,7 @@ use App\Models\LeasePayment;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\User;
 use App\Services\Documents\ArchiveDuCoffre;
-use App\Services\Membership\MembershipCapabilityResolver;
+use App\Services\Lecture\AgenceDuLecteur;
 use App\Services\Model\LeaseService;
 use App\Services\Pdf\DocumentPdfService;
 use App\Services\Pdf\PrintedIdentity;
@@ -261,18 +261,17 @@ class DocumentPdfController extends Controller
         if ($staffAgencyId !== null && $staffAgencyId === (int) $lease->agency_id) {
             return true;
         }
+
         // TCK-1154 (P86.04) — le collaborateur `agent` ou `manager` accepté, encore personnel de
         // l'agence du bail, comme `BookingStakeholders::collaboratorsOf`. Sans condition de rôle, un
         // `viewer` accepté téléchargeait la quittance d'un bien que `PropertyPolicy` lui refuse.
-        $collabAgencyId = $lease->agency_id ?? $lease->property?->agency_id;
-
-        return $collabAgencyId !== null
+        // TCK-3480 (P290.07) — et sous l'espace ouvert de cette agence, comme la fiche du bail.
+        return AgenceDuLecteur::personnel($user, $lease->agency_id ?? $lease->property?->agency_id)
             && (bool) $lease->property?->collaborators()
                 ->where('user_id', $user->id)
                 ->whereNotNull('accepted_at')
                 ->whereIn('role', [CollaboratorRole::Agent->value, CollaboratorRole::Manager->value])
-                ->exists()
-            && app(MembershipCapabilityResolver::class)->isStaffAt($user, (int) $collabAgencyId);
+                ->exists();
     }
 
     /**

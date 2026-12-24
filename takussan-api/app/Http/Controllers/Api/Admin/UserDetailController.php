@@ -347,8 +347,8 @@ class UserDetailController extends Controller
                 ])->values()->all();
             $effacement = AccountDeletionRequest::query()->where('user_id', $user->id)->whereNull('executed_at')->latest('id')->first();
             $dossier['erasure'] = $effacement === null ? null : [
-                'scheduled_for' => BaseResource::instantOnWire($effacement->scheduled_for),
-                'cancellable_until' => BaseResource::instantOnWire($effacement->scheduled_for),
+                'scheduled_for' => BaseResource::instantOnWire($effacement->terme()),
+                'cancellable_until' => BaseResource::instantOnWire($effacement->terme()),
             ];
 
             $refus = app(ImpersonationService::class)->refusal($viewer, $user);
