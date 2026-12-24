@@ -1,0 +1,122 @@
+<?php
+
+namespace App\Services\Membership;
+
+use App\Models\Enums\AgencyRoleBaseType;
+use App\Models\Enums\Capability;
+
+/**
+ * P291.08 (TCK-3445, ADR-0003 amendé le 2026-12-24) — ce qu'une capacité demande, et pour quels types
+ * de rôle elle agit. **Un affichage, jamais une autorisation** : le résolveur et les policies restent
+ * seuls juges, et `CapabilityEffectsTest` compare ce relevé à ce qu'ils rendent.
+ *
+ * « N'agit pas » se dit d'un membre qui n'a QUE ce profil dans l'agence. Les capacités s'additionnent
+ * d'un profil à l'autre : celui qui est aussi du personnel peut tirer effet de son rôle de bailleur.
+ */
+final class CapabilityEffects
+{
+    /**
+     * Capacité → celles sans lesquelles elle n'ouvre pas son geste.
+     *
+     * Les deux `roles.*` : la page des rôles s'ouvre par `team.assign_role`. Leur ligne se retire si
+     * P273.06 l'ouvre à ces capacités.
+     *
+     * @var array<string, list<Capability>>
+     */
+    private const REQUIRES = [
+        'payouts.approve' => [Capability::PayoutsCreate],
+        'leases.rent_review_force' => [Capability::LeasesRentReview],
+        'roles.edit_custom' => [Capability::TeamAssignRole],
+        'roles.delete_custom' => [Capability::TeamAssignRole],
+    ];
+
+    /**
+     * Type de rôle → les capacités jugées ailleurs, mais qu'aucun geste ne lui ouvre.
+     *
+     * @var array<string, list<Capability>>
+     */
+    private const WITHOUT_EFFECT = [
+        // `BankStatementPolicy` exige aussi un profil d'administrateur (ADR-0003, amendement du 2026-10-24).
+        'agent' => [Capability::PaymentsReconcile],
+        'agency_admin' => [],
+        // Gestes du personnel (ADR-0031 § 1) : le bailleur agit sur ce qui le désigne sans capacité, et sur
+        // rien d'autre.
+        'owner' => [
+            Capability::BookingsValidate,
+            Capability::BookingsCancel,
+            Capability::BookingsRefund,
+            Capability::LeasesSign,
+            Capability::LeasesTerminate,
+            Capability::LeasesRenew,
+            Capability::LeasesRefundDeposit,
+            Capability::LeasesRentReview,
+            Capability::PaymentsRecord,
+            Capability::PaymentsRefund,
+            Capability::PaymentsExport,
+            Capability::PaymentsReconcile,
+            Capability::InvoicesWriteOff,
+            Capability::InvoicesSend,
+            Capability::OwnersUpdate,
+            Capability::CrmViewAll,
+            Capability::CrmExport,
+            Capability::MaintenanceClose,
+            Capability::MessagingCopilot,
+            Capability::ReportsExport,
+        ],
+        // Aucun espace d'agence n'est ouvert à ce profil : seuls agissent les gestes qui jugent l'agence visée.
+        'service_provider' => [
+            Capability::AgencyUpdate,
+            Capability::AgencyUpdateKyc,
+            Capability::TeamRemove,
+            Capability::TeamSuspend,
+            Capability::TeamDelegateRole,
+            Capability::PropertiesCreate,
+            Capability::PropertiesUpdateAny,
+            Capability::PropertiesUpdateOwn,
+            Capability::PropertiesDelete,
+            Capability::PropertiesPublish,
+            Capability::BookingsValidate,
+            Capability::BookingsCancel,
+            Capability::BookingsRefund,
+            Capability::LeasesCreate,
+            Capability::LeasesSign,
+            Capability::LeasesTerminate,
+            Capability::LeasesRenew,
+            Capability::LeasesRefundDeposit,
+            Capability::LeasesRentReview,
+            Capability::LeasesRentReviewForce,
+            Capability::PaymentsRecord,
+            Capability::PaymentsRefund,
+            Capability::PaymentsExport,
+            Capability::PaymentsReconcile,
+            Capability::InvoicesCreate,
+            Capability::InvoicesWriteOff,
+            Capability::InvoicesSend,
+            Capability::OwnersUpdate,
+            Capability::CrmViewAll,
+            Capability::CrmExport,
+            Capability::CrmAssign,
+            Capability::MaintenanceClose,
+            Capability::MessagingCopilot,
+            Capability::ReportsViewAgency,
+            Capability::ReportsExport,
+        ],
+    ];
+
+    /** @return list<array{capability: string, requires: list<string>, effective_for: list<string>}> */
+    public static function catalogue(): array
+    {
+        return array_map(static fn (Capability $capability): array => [
+            'capability' => $capability->value,
+            'requires' => array_map(static fn (Capability $c): string => $c->value, self::REQUIRES[$capability->value] ?? []),
+            'effective_for' => array_values(array_map(
+                static fn (AgencyRoleBaseType $type): string => $type->value,
+                array_filter(
+                    AgencyRoleBaseType::cases(),
+                    static fn (AgencyRoleBaseType $type): bool => CapabilityEnforcementInventory::isEnforced($capability)
+                        && ! in_array($capability, self::WITHOUT_EFFECT[$type->value], true),
+                ),
+            )),
+        ], Capability::cases());
+    }
+}
