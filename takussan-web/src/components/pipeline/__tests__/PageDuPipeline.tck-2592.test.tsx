@@ -264,6 +264,59 @@ describe('<PageDuPipeline> (TCK-2592)', () => {
     expect(mocks.patchCustomerPipelineStage).not.toHaveBeenCalled();
   });
 
+  describe('un geste refusé dit pourquoi (TCK-3456, P294.09)', () => {
+    /** Le refus d'une fenêtre de maintenance encore ouverte une heure. */
+    const parLaFenetre = () =>
+      new ApiError(503, {
+        code: 'maintenance.in_progress',
+        message: 'Maintenance en cours. Réessayez dans quelques instants.',
+        maintenance: { active: true, window: { ends_at: new Date(Date.now() + 3_600_000).toISOString() } },
+      });
+    const JUSQU_A = /^Maintenance en cours jusqu'au .+\d{2}:\d{2}\. Réessayez ensuite\.$/;
+
+    const reporter = async () => {
+      const enRetard = carte(21, 'Fatou', {
+        follow_up: { reason: 'overdue_task', since: IL_Y_A(2), days: 2 },
+        next_action: { type: 'task', id: 40, at: IL_Y_A(2), label: 'Rappeler', overdue: true, manage: true },
+      });
+      mocks.fetchPipelineList.mockImplementation((_t: string, { filtres }: { filtres: Record<string, string> }) =>
+        Promise.resolve(filtres.follow_up === '1' ? { lignes: [enRetard], total: 1 } : { lignes: [], total: 0 }),
+      );
+      rendu(AGENT);
+      const fatou = (await within(telephone()).findByText('Fatou Ndiaye')).closest('[data-slot="ligne-relance"]') as HTMLElement;
+      await userEvent.setup().click(within(fatou).getByRole('button', { name: 'Reporter', hidden: true }));
+    };
+    const plusTard = async () => {
+      rendu(AGENT, 'vue=etapes&etape=negotiating');
+      const moussa = (await within(telephone()).findByText('Moussa Ndiaye')).closest('[data-slot="carte-etape"]') as HTMLElement;
+      await userEvent.setup().click(within(moussa).getByRole('button', { name: 'Plus tard' }));
+    };
+
+    it('« Reporter » : l’heure de fin de la fenêtre', async () => {
+      mocks.updateTask.mockReset().mockRejectedValue(parLaFenetre());
+      await reporter();
+      expect(await screen.findByText(JUSQU_A)).toBeInTheDocument();
+    });
+
+    it('« Reporter » sans raison lisible garde « Impossible de déplacer la carte »', async () => {
+      mocks.updateTask.mockReset().mockRejectedValue(new ApiError(403, {}));
+      await reporter();
+      expect(await screen.findByText('Impossible de déplacer la carte. Réessayez.')).toBeInTheDocument();
+    });
+
+    it('« Plus tard » : l’heure de fin de la fenêtre', async () => {
+      mocks.dismissSuggestedStage.mockRejectedValue(parLaFenetre());
+      await plusTard();
+      expect(await screen.findByText(JUSQU_A)).toBeInTheDocument();
+    });
+
+    it('« Plus tard » : le 409 de la suggestion garde son texte', async () => {
+      mocks.dismissSuggestedStage.mockRejectedValue(new ApiError(409, { code: 'x', message: 'Autre texte.' }));
+      await plusTard();
+      expect(await screen.findByText('La proposition a changé entre-temps : relisez la carte.')).toBeInTheDocument();
+    });
+  });
+
   it('la tuile « Conversion des sorties » ouvre les sorties (AC4)', async () => {
     const user = userEvent.setup();
     rendu(ADMIN, 'vue=etapes');

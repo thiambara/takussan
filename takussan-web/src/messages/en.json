@@ -2448,6 +2448,8 @@
       "serverError": "The server ran into an error. Please try again in a moment.",
       "tooManyRequests": "Too many attempts. Please try again in a few minutes.",
       "tooManyRequestsIn": "Too many attempts. Try again in {minutes} min.",
+      "maintenanceUntil": "Maintenance in progress until {fin}. Please try again after that.",
+      "dateLocale": "en",
       "network": "The connection to the server failed. Check your internet connection and try again.",
       "serverUnreachable": "The server cannot be reached right now. Try again in a moment.",
       "payloadTooLarge": "The upload exceeds 25 MB: send fewer files at a time, or lighter files.",
