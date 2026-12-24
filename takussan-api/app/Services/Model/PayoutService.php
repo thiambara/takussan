@@ -23,7 +23,6 @@ use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\Payout;
 use App\Models\PayoutMethod;
-use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\ServiceProviderBill;
 use App\Models\User;
 use App\Services\Notifications\NotificationRenderer;
@@ -83,31 +82,14 @@ class PayoutService
      *
      * @param  array<string,mixed>  $data  lease_payment_ids[], booking_payment_ids[],
      *                                     service_provider_bill_ids[], payout_method_id, period_*,
-     *                                     payment_method, scheduled_at, notes
+     *                                     payment_method, scheduled_at, notes, expected_net
      */
     public function create(User $user, User $landlord, array $data): Payout
     {
         $agency = $this->issuingAgency($user, $data);
 
-        // TCK-528 — le bailleur doit tenir un profil DANS l'agence de l'émetteur.
-        abort_code_unless(
-            // TCK-997 (P232.07) — la règle unique du bénéficiaire : le bailleur par APPARTENANCE
-            // (TCK-587), le personnel par un profil ACTIF.
-            BeneficiaireDuReversement::est($landlord, (int) $agency->id),
-            403,
-            'payout.landlord_not_in_agency',
-        );
-
-        // ADR-0039 §4 (VERIF-594 m-1) — une agence `individual` ne reverse qu'à son hôte : son argent
-        // sort par la chaîne plateforme. Le prestataire de l'hôte passe par `createForBill`.
-        abort_code_if(
-            $agency->kind?->isIndividual() && ! $landlord->hasProfileAt((int) $agency->id, AgencyAdminProfile::class),
-            422,
-            'payout.individual_third_party',
-        );
-
-        // ADR-0039 §4 — le bénéficiaire ne prépare pas son propre reversement.
-        SegregationOfDuties::assertDistinct($user, [$landlord->id], SegregationOfDuties::STEP_PREPARE);
+        // P281.05 (TCK-3475) — les refus de personne, écrits une fois et rendus aussi par la préparation.
+        BeneficiaireDuReversement::verifierPour($user, $landlord, $agency);
 
         $leaseIds = $this->ids($data['lease_payment_ids'] ?? []);
         $bookingIds = $this->ids($data['booking_payment_ids'] ?? []);
@@ -502,8 +484,10 @@ class PayoutService
         // TCK-2151 (point 2.6) — `net_negative` ne juge que le net AVANT reprise. La reprise s'impute
         // à hauteur de ce net, de la plus ancienne à la plus récente ; le reliquat passe au suivant.
         abort_code_if($totals['net'] < 0, 422, 'payout.net_negative');
-        [$imputations, $clawedBack] = $this->clawbacks->plan($outstanding, $totals['net']);
-        $net = Currency::roundAmount($totals['net'] - $clawedBack, $computation['currency']);
+        ['imputations' => $imputations, 'clawback' => $clawedBack, 'net' => $net] = $this->clawbacks->applyTo($outstanding, $totals['net'], $computation['currency']);
+        // P283.03 (TCK-3481 ; ADR-0039, amendement du 2026-12-24, point 3) — recalculé sous les verrous : un net qui
+        // n'est plus celui que l'agent a lu ne s'écrit pas, il se relit.
+        abort_code_if(isset($data['expected_net']) && round((float) $data['expected_net'], 2) !== round($net, 2), 409, 'payout.net_changed');
 
         $paidAt = $leasePayments->pluck('paid_at')->concat($bookingPayments->pluck('paid_at'))
             ->concat($lateFees->pluck('late_fee_paid_at'))->filter();

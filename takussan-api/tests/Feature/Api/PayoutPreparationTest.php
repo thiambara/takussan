@@ -2,11 +2,16 @@
 
 namespace Tests\Feature\Api;
 
+use App\Models\Enums\AgencyKind;
 use App\Models\Enums\LeasePaymentType;
+use App\Models\Enums\MaintenanceStatus;
+use App\Models\MaintenanceRequest;
 use App\Models\Payout;
 use App\Models\Profiles\OwnerProfile;
+use App\Models\ServiceProviderBill;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\BuildsMoneyOut;
 use Tests\Concerns\CreatesAgencyMembers;
 use Tests\TestCase;
@@ -116,6 +121,91 @@ class PayoutPreparationTest extends TestCase
         Sanctum::actingAs($landlord);
 
         $this->prepare($landlord->id)->assertForbidden();
+    }
+
+    /**
+     * P281.05 (TCK-3475 ; ADR-0039, amendement du 2026-12-24, point 2) — tout refus de PERSONNE à la création l'est
+     * aussi à la préparation, avec le même statut et le même code. Avant, la préparation rendait 200 et un net.
+     *
+     * @param  'soi-meme'|'tiers'|'etranger'  $beneficiaire
+     */
+    #[DataProvider('refusDePersonne')]
+    public function test_the_preparation_refuses_the_same_persons_as_the_creation(AgencyKind $kind, string $beneficiaire, int $statut, ?string $code): void
+    {
+        $agency = $this->moneyAgency(['kind' => $kind]);
+        $admin = $this->agencyAdmin($agency);
+        $landlord = match ($beneficiaire) {
+            'soi-meme' => tap($admin, fn () => OwnerProfile::factory()->create(['user_id' => $admin->id, 'agency_id' => $agency->id])),
+            'tiers' => $this->landlordOf($agency),
+            'etranger' => $this->landlordOf($this->moneyAgency()),
+        };
+        $rent = $this->leasePayment($this->leaseOf($agency, $landlord, 10), 200_000);
+        Sanctum::actingAs($admin);
+
+        $prepared = $this->prepare($landlord->id);
+        $created = $this->postJson('/api/payouts', ['landlord_id' => $landlord->id, 'lease_payment_ids' => [$rent->id]]);
+
+        $this->assertSame([$code === null ? 200 : $statut, $code], [$prepared->status(), $prepared->json('code')]);
+        $this->assertSame([$statut, $code], [$created->status(), $created->json('code')]);
+    }
+
+    /** @return array<string, array{AgencyKind, string, int, ?string}> */
+    public static function refusDePersonne(): array
+    {
+        return [
+            'individuelle, l’hôte pour lui-même' => [AgencyKind::Individual, 'soi-meme', 403, 'segregation.prepare'],
+            'individuelle, un tiers' => [AgencyKind::Individual, 'tiers', 422, 'payout.individual_third_party'],
+            'standard, l’admin aussi bailleur' => [AgencyKind::Standard, 'soi-meme', 403, 'segregation.prepare'],
+            'standard, le bailleur d’une autre agence' => [AgencyKind::Standard, 'etranger', 403, 'payout.landlord_not_in_agency'],
+            'témoin : standard, un bailleur' => [AgencyKind::Standard, 'tiers', 201, null],
+        ];
+    }
+
+    /** P281.10 (TCK-3477) — la préparation ne borne pas ses lignes : la création accepte ce qu'elle a proposé, jusqu'à 500. */
+    public function test_the_creation_accepts_more_than_a_hundred_bills_the_preparation_offered(): void
+    {
+        $agency = $this->moneyAgency();
+        $landlord = $this->landlordOf($agency);
+        $lease = $this->leaseOf($agency, $landlord, 10);
+        $rent = $this->leasePayment($lease, 200_000);
+        // Une facture ouverte par intervention : 101 factures, 101 interventions.
+        MaintenanceRequest::factory()->count(101)->create(['property_id' => $lease->property_id, 'status' => MaintenanceStatus::Completed])
+            ->each(fn (MaintenanceRequest $intervention) => ServiceProviderBill::factory()->validated()->create([
+                'maintenance_request_id' => $intervention->id, 'provider_id' => $landlord->id,
+                'agency_id' => $agency->id, 'property_id' => $lease->property_id, 'amount' => 100,
+            ]));
+        Sanctum::actingAs($this->agencyAgent($agency));
+
+        $bills = array_column($this->prepare($landlord->id)->assertOk()->json('data.lines.service_provider_bills'), 'id');
+        $this->assertCount(101, $bills);
+        $corps = ['landlord_id' => $landlord->id, 'lease_payment_ids' => [$rent->id]];
+
+        $this->postJson('/api/payouts', $corps + ['service_provider_bill_ids' => range(1, 501)])
+            ->assertStatus(422)->assertJsonValidationErrors(['service_provider_bill_ids']);
+        $this->postJson('/api/payouts', $corps + ['service_provider_bill_ids' => $bills])
+            ->assertCreated()->assertJsonPath('data.fees_amount', 10_100);
+    }
+
+    /**
+     * P283.03 (TCK-3481 ; ADR-0039, amendement du 2026-12-24, point 3) — la création porte le net que l'agent a lu :
+     * si un taux a changé entre-temps, elle est refusée et rien ne s'écrit.
+     */
+    public function test_the_creation_refuses_a_net_that_is_no_longer_the_one_read(): void
+    {
+        $agency = $this->moneyAgency(['commission_rate' => 8]);
+        $landlord = $this->landlordOf($agency);
+        $rent = $this->leasePayment($this->leaseOf($agency, $landlord, null), 300_000);
+        Sanctum::actingAs($this->agencyAgent($agency));
+        $net = $this->prepare($landlord->id)->assertOk()->json('data.totals.net');
+        $this->assertSame(276_000, (int) $net);
+        $corps = ['landlord_id' => $landlord->id, 'lease_payment_ids' => [$rent->id]];
+
+        $rent->lease->forceFill(['commission_rate' => 12])->save();
+        $this->postJson('/api/payouts', $corps + ['expected_net' => $net])->assertStatus(409)->assertJsonPath('code', 'payout.net_changed');
+        $this->assertSame(0, Payout::query()->count());
+
+        $relu = $this->prepare($landlord->id)->json('data.totals.net');
+        $this->postJson('/api/payouts', $corps + ['expected_net' => $relu])->assertCreated()->assertJsonPath('data.net_amount', 264_000);
     }
 
     public function test_ac2_the_payout_created_from_the_ids_carries_the_computed_gross_whatever_the_body_says(): void

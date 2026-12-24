@@ -479,6 +479,8 @@ return [
         // TCK-2764 4a — seul un état des lieux engagé retient le brouillon ; un brouillon d'état des lieux part avec lui.
         'abandon_has_inventory' => 'An inventory on this draft has been committed — sent for signature, signed or disputed: it cannot disappear with the draft. This draft therefore cannot be abandoned.',
         'not_found' => 'Lease not found.',
+        // ADR-0148 (TCK-3479)
+        'property_already_leased' => 'Another lease is in force on this property for these dates: this one cannot take effect. Change its dates, or wait for the other lease to end.',
         'rent_review_above_contract_cap' => 'The signed contract caps the rent review at :max %: this cap cannot be forced. Use a renewal or a signed amendment.',
         'renewal_overlaps_paid_schedule' => 'A due of the current lease, in the period the renewal takes over, is already paid or being paid: the renewal does not cancel it. Refund it, or start the renewal after it; a renewal already awaiting signature must be terminated, then a new one created.',
         'termination_overlaps_paid_schedule' => 'A rent due after the move-out date is already paid or being paid: the termination does not cancel it. Refund it, then terminate.',
@@ -668,6 +670,8 @@ return [
         'landlord_not_in_agency' => 'This landlord does not belong to your agency.',
         'individual_third_party' => 'An individual agency only pays out to its host: a third party is paid by the platform.',
         'mixed_currencies' => 'A payout cannot mix two currencies.',
+        // P283.03 (TCK-3481)
+        'net_changed' => 'The amount has changed since you read it: check the calculation again before creating the payout.',
         'net_negative' => 'The net amount cannot be negative.',
         'not_awaiting_approval' => 'This payout is not awaiting approval.',
         'payment_method_required' => 'Specify the payment method.',

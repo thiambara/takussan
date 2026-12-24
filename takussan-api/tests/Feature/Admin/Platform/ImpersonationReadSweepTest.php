@@ -545,8 +545,9 @@ class ImpersonationReadSweepTest extends TestCase
             'api/leases/defaults' => ['property_id' => $property->id],
             'api/me/locate' => ['type' => 'bail', 'id' => $bail->id],
             'api/payout-methods' => ['filter' => ['user_id' => $this->cible->id]],
+            // TCK-3475 — un autre bailleur : nul ne prépare son propre reversement (ADR-0039 §4).
             'api/payouts/preparation' => [
-                'landlord_id' => $this->cible->id,
+                'landlord_id' => OwnerProfile::factory()->create(['agency_id' => $agence->id])->user_id,
                 'period_start' => now()->startOfMonth()->toDateString(),
                 'period_end' => now()->endOfMonth()->toDateString(),
             ],

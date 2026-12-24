@@ -354,7 +354,6 @@ export type LeaseDefaults = {
   readonly deposit_amount: DefautDuBail | null;
   readonly advance_months: DefautDuBail | null;
   readonly agency_fee_months: DefautDuBail | null;
-  readonly entry_cost: { readonly total: number } | null;
   readonly payment_day: DefautDuBail;
   readonly late_fee_percent: DefautDuBail;
   readonly late_fee_grace_days: DefautDuBail;
@@ -364,6 +363,16 @@ export type LeaseDefaults = {
   readonly notice_period_days?: DefautDuBail;
   /** TCK-2734 — les candidatures ouvertes du bien, que la création du bail clôturera (ou complétera). */
   readonly open_applications: readonly { readonly id: number; readonly customer_id: number }[];
+  /**
+   * ADR-0148 (TCK-3479) — les baux en cours du bien (`active`, `terminating`), ventes exceptées ; `end_date` est la fin
+   * effective (celle du préavis), `null` sans terme. Absent d'une API antérieure.
+   */
+  readonly ongoing_leases?: readonly {
+    readonly id: number;
+    readonly reference_number: string | null;
+    readonly start_date: string;
+    readonly end_date: string | null;
+  }[];
   /** Au personnel seul, en INFORMATION : jamais un terme du bail (le bail suit le taux de l'agence). */
   readonly agency_commission_rate?: DefautDuBail | null;
   /** TCK-2832 — l'appelant écrit les réglages de bail de l'agence du bien : l'encart montre « Modifier ». */

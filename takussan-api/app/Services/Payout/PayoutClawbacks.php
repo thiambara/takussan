@@ -229,6 +229,24 @@ final class PayoutClawbacks
         return [$plan, round(array_sum($plan), 2)];
     }
 
+    /**
+     * P281.01 (TCK-3473) — LE net d'un reversement après reprise, écrit une fois : la préparation l'annonce, la
+     * création l'enregistre.
+     *
+     * @param  Collection<int, object{id: int, remaining: float}>  $outstanding
+     * @return array{imputations: array<int, float>, clawback: float, net: float}
+     */
+    public function applyTo(Collection $outstanding, float $netBeforeClawback, Currency|string $currency): array
+    {
+        [$imputations, $clawback] = $this->plan($outstanding, $netBeforeClawback);
+
+        return [
+            'imputations' => $imputations,
+            'clawback' => $clawback,
+            'net' => Currency::roundAmount($netBeforeClawback - $clawback, $currency),
+        ];
+    }
+
     /** @param  array<int, float>  $plan */
     public function impute(Payout $payout, array $plan): void
     {
