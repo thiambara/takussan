@@ -217,6 +217,23 @@ describe('relais /api/impersonation/proxy/*', () => {
     expect(fetchMock).not.toHaveBeenCalled();
     expect(efface(res, 'impersonation_active')).toBe(true);
   });
+
+  // TCK-3349 (P277.06) — sans jeton (`Strict`), le relais effaçait les cookies : une adresse fermait la session à l'écran.
+  it('venu d\'un autre site : 403, cookies intacts, sans appeler l\'API', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    const res = await relaiGet(
+      requete('/api/impersonation/proxy/me', { auth_token: 'jeton-operateur', impersonation_active: '1' }, {
+        headers: { 'sec-fetch-site': 'cross-site' },
+      }),
+      ctx(['me']),
+    );
+
+    expect(res.status).toBe(403);
+    expect(res.headers.getSetCookie()).toEqual([]);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });
 
 describe('proxy générique de la console', () => {

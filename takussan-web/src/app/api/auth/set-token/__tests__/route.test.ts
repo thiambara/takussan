@@ -65,4 +65,18 @@ describe('POST /api/auth/set-token', () => {
       expect(res.headers.getSetCookie()).toEqual([]);
     }
   });
+
+  // TCK-3349 (P277.06)
+  it.each(['a=b', '', 'null', '"texte"', '[1]'])('corps illisible %j → 400, sans toucher aux cookies', async (body) => {
+    const res = await POST(
+      new NextRequest('http://localhost/api/auth/set-token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body,
+      }),
+    );
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ code: 'invalid_json_body' });
+    expect(res.headers.getSetCookie()).toEqual([]);
+  });
 });

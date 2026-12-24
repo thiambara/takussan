@@ -80,4 +80,15 @@ describe('GET /api/activity-logs/export/download', () => {
 
     expect(res.status).toBe(403);
   });
+
+  // TCK-3349 (P277.06) — ce lien vit dans un courriel : il part toujours d'un autre site, et reste ouvert.
+  it('un lien suivi depuis une messagerie web atteint l\'API', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response('id\n', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const res = await GET(requete({ auth_token: 'jeton-A' }, { 'sec-fetch-site': 'cross-site' }));
+
+    expect(res.status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 });
