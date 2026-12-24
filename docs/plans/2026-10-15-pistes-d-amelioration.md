@@ -7485,7 +7485,7 @@ une prop de rendu, ou une même clé lue par deux hooks différents, peut lui é
 
 ### Dans la console, toute relecture en panne efface la saisie en cours : réglages, motif de rejet KYC, texte d'un quartier
 - Réf : P284.04
-- Statut : retenu · autonome
+- Statut : fait · TCK-3372
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/admin/super/briques/PageDeConsole.tsx:101`, `takussan-web/src/components/admin/super/platform-settings.tsx:106`, `takussan-web/src/components/admin/super/kyc/FileKyc.tsx:63-68,193-196`, `takussan-web/src/components/admin/super/TextesDuLieu.tsx:100`, `takussan-web/src/lib/url-signee.ts:22-25`
 - Constat :
@@ -7500,6 +7500,7 @@ une prop de rendu, ou une même clé lue par deux hooks différents, peut lui é
   - Établi comment : lecture, puis tests temporaires sur les trois écrans.
 - Piste : passer à la brique la donnée déjà lue, ou la requête entière, et y juger par `erreurRemplaceLEcran`, une seule fois pour toute la console ; même règle dans `TextesDuLieu`. Garde : un test de la brique, donnée lue puis relecture en 503 → les enfants restent, en 403 → ils partent.
 - Mesure (2026-12-24, efe484c26, mesureur) : relu la brique : `EtatDeLecture`, dans `PageDeConsole.tsx`, remplace ses enfants dès que `erreur` est posée ; test Vitest temporaire (retiré, vrais composants, API simulée au niveau de `fetch`, relecture provoquée par `refetchQueries` et non par le retour sur l'onglet, charge 4 à 7 sur 8 cœurs) → en 503, réglage tapé « 123 » : écran d'erreur, puis « 480 » après « Réessayer » ; motif KYC « NINEA illisible » : disparu, panneau de rejet refermé ; chapeau d'un quartier : disparu, sans « Réessayer » ; les trois témoins en 200 gardent la saisie. Une précision : l'écran des intégrations n'est pas le seul protégé, `system-health.tsx:143`, `scheduler.tsx:195` et `failed-jobs.tsx:379,450` passent aussi `data ? null : error`. Reversement et fiche du Radar : même appel, lus, non joués. Classement : A1, la règle écrite de TCK-3160 (« une panne garde la dernière réponse ; un refus ou une absence la remplace ») ; le refus de niveau (« Réservé ») et le 404 doivent continuer de remplacer l'écran.
+- Mesure (2026-12-24, be1fa136f, implementeur) : tests joués avant correctif, 6 rouges : relecture en 503, la brique efface son contenu (503, 429, page entière), et la saisie des Paramètres, du motif KYC et du chapeau d'un quartier disparaît → `EtatDeLecture` reçoit `donnee` (obligatoire) et juge par `erreurRemplaceLEcran`, `TextesDuLieu` aussi ; un 403 remplace toujours l'écran. Ablation : les 6 mêmes rouges.
 
 ### Le personnel qui dépose un document perd le fichier et la fiche remplie si le coffre se relit mal
 - Réf : P284.05
