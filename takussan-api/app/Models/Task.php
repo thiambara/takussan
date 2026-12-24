@@ -48,18 +48,43 @@ class Task extends AbstractModel
      */
     public const REMINDER_MARKER = 'reminder_24h_sent_at';
 
+    /**
+     * TCK-3543 (P299.06) — l'échéance ou l'assigné vient d'un AUTRE que l'assigné, trop tard pour le rappel de la veille :
+     * {@see SendTaskDueReminders} rappelle la tâche au passage suivant. Un geste de l'assigné pour lui-même l'efface.
+     */
+    public const LATE_ENTRUST_MARKER = 'entrusted_late';
+
+    /**
+     * Le rappel de la veille s'arrête 23 h avant l'échéance, et le balayage est horaire : confiée moins de 24 h avant, une
+     * tâche peut passer entre les deux.
+     */
+    private const LATE_ENTRUST_HOURS = 24;
+
     protected static function booted(): void
     {
-        static::updating(function (Task $task) {
+        static::saving(function (Task $task) {
             if (! $task->isDirty(['due_at', 'assigned_to_id'])) {
                 return;
             }
             $metadata = $task->metadata ?? [];
-            if (array_key_exists(self::REMINDER_MARKER, $metadata)) {
-                unset($metadata[self::REMINDER_MARKER]);
+            unset($metadata[self::REMINDER_MARKER], $metadata[self::LATE_ENTRUST_MARKER]);
+            if ($task->entrustedLate()) {
+                $metadata[self::LATE_ENTRUST_MARKER] = true;
+            }
+            if ($metadata !== ($task->metadata ?? [])) {
                 $task->metadata = $metadata;
             }
         });
+    }
+
+    private function entrustedLate(): bool
+    {
+        $auteur = auth()->id();
+
+        return $auteur !== null
+            && $this->assigned_to_id !== null
+            && (int) $this->assigned_to_id !== (int) $auteur
+            && $this->due_at?->lt(now()->addHours(self::LATE_ENTRUST_HOURS)) === true;
     }
 
     /**

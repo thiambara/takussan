@@ -102,6 +102,7 @@ return [
         'subject' => 'Reminder: task due soon — :title',
         'greeting' => 'Hello,',
         'intro' => 'Your task ":title" is due tomorrow at :datetime.',
+        'intro_soon' => 'Your task ":title" is due on :datetime.',
     ],
 
     'lease_late_fee_applied' => [

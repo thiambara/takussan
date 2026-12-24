@@ -103,6 +103,7 @@ return [
         'subject' => 'Fàttalikuwaay : ligéey bi nag — :title',
         'greeting' => 'Salaam,',
         'intro' => 'Sa ligéey « :title » dafa wàcc ëllëg ci :datetime.',
+        'intro_soon' => 'Votre tâche « :title » est due le :datetime.',
     ],
 
     'lease_late_fee_applied' => [

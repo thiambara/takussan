@@ -113,6 +113,7 @@ return [
         'subject' => 'Rappel : tâche due bientôt — :title',
         'greeting' => 'Bonjour,',
         'intro' => 'Votre tâche « :title » est due demain à :datetime.',
+        'intro_soon' => 'Votre tâche « :title » est due le :datetime.',
     ],
 
     'account_deletion_requested' => [
