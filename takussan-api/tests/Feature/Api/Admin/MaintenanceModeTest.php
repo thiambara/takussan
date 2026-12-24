@@ -2,14 +2,20 @@
 
 namespace Tests\Feature\Api\Admin;
 
+use App\Models\Enums\PlatformProfileLevel;
 use App\Models\MaintenanceWindow;
+use App\Services\Auth\SessionTokenIssuer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use PHPUnit\Framework\Attributes\TestWith;
+use PragmaRX\Google2FA\Google2FA;
 use Spatie\Activitylog\Models\Activity;
+use Tests\Support\OperateursPlateforme;
 use Tests\TestCase;
 
 class MaintenanceModeTest extends TestCase
 {
+    use OperateursPlateforme;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -65,6 +71,36 @@ class MaintenanceModeTest extends TestCase
                 $this->withToken($token)->getJson('/api/properties')->assertStatus(503);
             }
         }
+    }
+
+    /**
+     * P276.01 (TCK-3312) — lever la fenêtre exige un second facteur récent (TCK-3070), et la confirmation qui a servi à
+     * l'ouvrir est périmée au bout de 10 minutes : le step-up passe la fenêtre, dans les deux modes. Le reste de la
+     * famille 2FA, non.
+     */
+    #[TestWith(['read_only'])]
+    #[TestWith(['down'])]
+    public function test_l_operateur_reconfirme_son_second_facteur_puis_leve_la_fenetre(string $mode): void
+    {
+        $operator = $this->operateur(PlatformProfileLevel::SuperAdmin);
+        $token = app(SessionTokenIssuer::class)->issue($operator, 'console')['token'];
+        $operator->tokens()->latest('id')->firstOrFail()->forceFill(['two_factor_verified_at' => now()->subMinutes(20)])->save();
+        $window = $this->window($mode, now()->subMinute(), now()->addHour());
+
+        $this->withToken($token)->deleteJson('/api/admin/maintenance')
+            ->assertForbidden()->assertJsonPath('code', 'two_factor_step_up_required');
+
+        foreach (['enable', 'confirm', 'disable', 'recovery-codes/regenerate'] as $voisin) {
+            $this->withToken($token)->postJson("/api/auth/two-factor/{$voisin}")
+                ->assertStatus(503)->assertJsonPath('code', 'maintenance.in_progress');
+        }
+
+        $this->withToken($token)->postJson('/api/auth/two-factor/step-up', [
+            'code' => (new Google2FA)->getCurrentOtp(self::TEST_TWO_FACTOR_SECRET),
+        ])->assertOk();
+
+        $this->withToken($token)->deleteJson('/api/admin/maintenance')->assertOk();
+        $this->assertNotNull($window->fresh()->cancelled_at);
     }
 
     public function test_public_status_shows_banner_30_minutes_before_window(): void

@@ -11,6 +11,8 @@ use App\Models\Document;
 use App\Models\Enums\KycDossierStatus;
 use App\Models\Integration;
 use App\Models\KycDossier;
+use App\Models\Profiles\AgencyAdminProfile;
+use App\Models\Profiles\OwnerProfile;
 use App\Models\User;
 use App\Services\Auth\SessionTokenIssuer;
 use App\Support\RelativeSignedUrl;
@@ -200,6 +202,34 @@ class ImpersonationReadOnlyTest extends TestCase
         // Témoin : l'auteur, avec SON jeton, reçoit le fichier — le refus est celui de la session.
         $fichier = $this->avecLeJeton($propre)->get($chemin)->assertOk()->streamedContent();
         $this->assertStringContainsString('Awa-Exportée', $fichier);
+    }
+
+    /**
+     * TCK-3322 (P276.08, ADR-0055 § 3 amendée le 2026-12-23) — le relevé d'un bailleur en CSV et la balance âgée de
+     * l'agence en PDF sont des exports de rapport. Le relevé en PDF reste lisible, comme chaque document du coffre.
+     */
+    public function test_les_exports_de_rapport_sont_refuses_le_releve_en_pdf_reste_lisible(): void
+    {
+        $agence = Agency::factory()->create();
+        $cible = User::factory()->create();
+        AgencyAdminProfile::factory()->create(['user_id' => $cible->id, 'agency_id' => $agence->id]);
+        $bailleur = OwnerProfile::factory()->create(['agency_id' => $agence->id]);
+        $releve = '?period='.now()->format('Y-m').'&owner_id='.$bailleur->user_id;
+        $refusees = ["/api/owner-statements/csv{$releve}", "/api/agencies/{$agence->id}/finance/aging.pdf"];
+        $lisibles = ["/api/owner-statements/pdf{$releve}", "/api/owner-statements{$releve}", "/api/agencies/{$agence->id}/finance/aging"];
+
+        $this->avecLeJeton($cible->createToken('mobile')->plainTextToken);
+        foreach ([...$refusees, ...$lisibles] as $adresse) {
+            $this->assertSame(200, $this->get($adresse, ['Accept' => 'application/json'])->getStatusCode(), $adresse);
+        }
+
+        $this->avecLeJeton($this->ouvrirUneSession(cible: $cible)['jeton']);
+        foreach ($refusees as $adresse) {
+            $this->getJson($adresse)->assertForbidden()->assertJsonPath('code', 'impersonation.read_only');
+        }
+        foreach ($lisibles as $adresse) {
+            $this->assertSame(200, $this->get($adresse, ['Accept' => 'application/json'])->getStatusCode(), $adresse);
+        }
     }
 
     /**

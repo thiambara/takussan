@@ -47,6 +47,7 @@ use App\Http\Controllers\Api\IntegrationController;
 use App\Http\Controllers\Api\InvitationController;
 use App\Http\Controllers\Api\LeaseController;
 use App\Http\Controllers\Api\LeaseDepositRefundController;
+use App\Http\Controllers\Api\LeaseEarlyTerminationController;
 use App\Http\Controllers\Api\LeasePaymentDuplicateRefundController;
 use App\Http\Controllers\Api\LeaseRentController;
 use App\Http\Controllers\Api\LeaseSignatureController;
@@ -66,6 +67,9 @@ use App\Http\Controllers\Public\InvitationCodeController;
 use App\Http\Controllers\Public\InvitationRenewalRequestController;
 use App\Http\Middleware\RequireRecentTwoFactor;
 use App\Http\Middleware\RequireTwoFactor;
+use App\Models\Lease;
+use App\Models\User;
+use App\Services\Membership\MembershipCapabilityResolver;
 
 /**
  * TCK-589 — les actions où le second facteur est exigé (ADR-0033, contraintes 7 à 9).
@@ -141,6 +145,8 @@ final class ProtectedActions
         // ou une indemnité : résilier, forcer un loyer (`AGENCY_TWO_FACTOR_WHEN`).
         LeaseController::class,
         LeaseRentController::class,
+        // TCK-3318 (P276.04) — le second chemin de la même résiliation, celui qui calcule l'indemnité.
+        LeaseEarlyTerminationController::class,
     ];
 
     /**
@@ -222,6 +228,11 @@ final class ProtectedActions
 
         // TCK-609 (décision du porteur, 2026-11-16) — résilier un bail engage une indemnité.
         LeaseController::class.'@terminate',
+        // TCK-3318 (P276.04 ; ADR-0033 § 8, amendement du 2026-12-23) — l'engager, qui crée la facture de
+        // l'indemnité, puis la confirmer. Le locataire et le bailleur agissent comme partie au bail :
+        // {@see self::engageCommePartieAuBail()}.
+        LeaseEarlyTerminationController::class.'@store',
+        LeaseEarlyTerminationController::class.'@confirm',
     ];
 
     /**
@@ -262,6 +273,7 @@ final class ProtectedActions
         LeaseController::class.'@attachGuarantor' => 'rattacher une caution au bail',
         LeaseController::class.'@detachGuarantor' => 'détacher une caution du bail',
         LeaseController::class.'@generateSchedule' => 'générer les échéances que le bail fixe déjà',
+        LeaseEarlyTerminationController::class.'@destroy' => 'annuler une résiliation anticipée : le bail reprend, l\'indemnité tombe',
     ];
 
     /**
@@ -486,6 +498,29 @@ final class ProtectedActions
     public static function requiresAgencyTwoFactor(?string $action): bool
     {
         return in_array(self::normalize($action), self::AGENCY_TWO_FACTOR, true);
+    }
+
+    /**
+     * TCK-3318 (P276.04) — ce geste de la famille est-il celui d'une PARTIE au bail, et non du personnel de son
+     * agence ? Le locataire qui donne congé ; le bailleur du bail, quand il n'est pas du personnel de l'agence.
+     * Le second facteur est celui de l'équipe : être admin d'une AUTRE agence ne change pas ce qu'on fait ici.
+     */
+    public static function engageCommePartieAuBail(?string $action, User $user, mixed $lease): bool
+    {
+        $action = self::normalize($action);
+        $engager = LeaseEarlyTerminationController::class.'@store';
+        if (! in_array($action, [$engager, LeaseEarlyTerminationController::class.'@confirm'], true)) {
+            return false;
+        }
+        if (! $lease instanceof Lease) {
+            return false;
+        }
+        if ($action === $engager && $lease->tenant !== null && (int) $lease->tenant->user_id === (int) $user->id) {
+            return true;
+        }
+
+        return (int) $lease->landlord_id === (int) $user->id
+            && ($lease->agency_id === null || ! app(MembershipCapabilityResolver::class)->isStaffAt($user, (int) $lease->agency_id));
     }
 
     public static function requiresStepUp(?string $action): bool

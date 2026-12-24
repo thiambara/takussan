@@ -19,7 +19,7 @@ export const MAX_CONTACTS_SUR_PLACE = 3;
 
 /**
  * TCK-633 (lot C, AC12) — jusqu'à trois numéros titrés (gardien, voisin). Format joignable jugé
- * par l'API (`TelephoneJoignable`) ; ils ne sont révélés qu'au geste « Appeler ».
+ * par l'API (`TelephoneJoignable`) ; ils ne sont révélés qu'au geste « Appeler » ou « WhatsApp ».
  *
  * TCK-635 — mise en page reprise (retour du porteur) : la grille alignait ses colonnes par le BAS,
  * et l'aide du champ Numéro, plus haute que les autres, faisait tomber « Qui ? », la case et

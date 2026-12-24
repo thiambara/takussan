@@ -93,15 +93,9 @@ class ImpersonationReadSweepTest extends TestCase
      * @var array<string, list<string>>
      */
     private const FUITES_TOLEREES = [
-        // Relevé par cette garde (TCK-920) — `documents.recent` liste les pièces des profils de la
-        // cible (nom, type), que TCK-697 retire de `GET /api/documents` sous impersonation.
-        'api/dashboard/tenant' => [self::PIECE_DE_PROFIL, self::PIECE_DU_DOSSIER],
-        // P276.03, vue par cette garde depuis TCK-3298 — la pièce d'identité déposée dans une
-        // candidature n'est pas une pièce de PROFIL : TCK-697 ne la retire d'aucune de ces lectures.
-        'api/bookings/{booking}/dossier' => [self::PIECE_DU_DOSSIER],
-        'api/documents' => [self::PIECE_DU_DOSSIER, self::URL_SIGNEE_DURABLE],
-        'api/documents/{document}' => [self::PIECE_DU_DOSSIER, self::URL_SIGNEE_DURABLE],
-        'api/me/document-vault' => [self::PIECE_DU_DOSSIER],
+        // Un document ordinaire : son lien se signe 30 minutes. Les pièces, elles, ne sortent plus (TCK-3316).
+        'api/documents' => [self::URL_SIGNEE_DURABLE],
+        'api/documents/{document}' => [self::URL_SIGNEE_DURABLE],
         // Relevé par cette garde (TCK-920) — les photos d'une retenue sur caution sont signées pour
         // `PrivateMediaAccess::SIGNED_ROUTE_TTL_MINUTES` (30 min), plus que la session (15 min).
         'api/leases/{lease}/deposit-refund' => [self::URL_SIGNEE_DURABLE],
@@ -466,6 +460,8 @@ class ImpersonationReadSweepTest extends TestCase
             'uploaded_by' => $this->cible->id,
             'type' => DocumentType::Other,
         ]);
+        // TCK-3316 — avec son fichier : sans lui, le lien signé d'un document ordinaire ne se voyait que par les pièces.
+        $ordinaire->addMedia(UploadedFile::fake()->create('ordinaire.pdf', 12, 'application/pdf'))->toMediaCollection('file');
 
         // Une retenue sur caution avec sa photo : la cible est la bailleresse (`deposit-refund`) et la
         // locataire d'un second bail (la notification à pièces jointes, P23.05).

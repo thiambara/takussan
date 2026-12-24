@@ -225,6 +225,16 @@ class Document extends AbstractModel implements HasMedia
             ->orWhereNotIn('documentable_type', self::PROFILE_TYPES));
     }
 
+    /** TCK-3316 (P276.03) — tout sauf les pièces, quel que soit leur porteur : la forme SQL de `! isPiece()`. */
+    public function scopeExcludingPieces(Builder $query): Builder
+    {
+        $type = $query->getModel()->qualifyColumn('type');
+
+        return $query->where(fn (Builder $q) => $q
+            ->whereNull($type)
+            ->orWhereNotIn($type, array_map(fn (DocumentType $t) => $t->value, self::PIECE_TYPES)));
+    }
+
     public function toSearchableArray(): array
     {
         return [

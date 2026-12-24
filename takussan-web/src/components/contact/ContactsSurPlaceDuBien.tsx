@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/context/AuthContext';
 import { ApiError } from '@/lib/api';
+import { PROPERTY_COLLABORATORS_QUERY_KEY } from '@/lib/queries/property-collaborators';
 
 import { ContactsSurPlace, type ContactSurPlace } from './ContactsSurPlace';
 import { CONTACTS_DU_BIEN_QUERY_KEY, lireContactsDuBien } from './contacts-du-bien';
@@ -73,6 +74,8 @@ export function ContactsSurPlaceDuBien({ propertyId }: { readonly propertyId: nu
       }
       // TCK-1777 (P95.04) — la liste que l'API a écrite, pas le brouillon envoyé.
       queryClient.setQueryData(queryKey, r.data);
+      // TCK-3308 (P278.07) — « Agent principal » dit si l'annonce sert un numéro, ceux-ci compris.
+      void queryClient.invalidateQueries({ queryKey: PROPERTY_COLLABORATORS_QUERY_KEY.list(propertyId) });
       setBrouillon(null);
       setRetour({ ok: true, message: t('saved') });
     });

@@ -44,9 +44,8 @@ class DocumentPolicy extends BasePolicy
      * auquel il est rattaché. Le porteur se lit corbeille comprise ({@see Document::porteur()}) ; un document
      * dont le porteur n'existe plus est refusé, au téléverseur aussi (TCK-3251).
      *
-     * TCK-697 (P23.01, ADR-0055 §3) — sous impersonation, une pièce rattachée à un profil
-     * (`Document::isProfilePiece()`) est refusée à tous : `api/kyc/documents/*` l'est déjà pour la
-     * pièce d'agence, et aucune voie de la console ne sert celles-ci sous le nom de l'opérateur.
+     * TCK-697, puis TCK-3316 (P276.03, ADR-0055 § 3) — sous impersonation, une pièce est refusée à tous,
+     * quel que soit son porteur ({@see self::pieceFermeeParLaSession()}).
      */
     public function view(User $user, Model $model): bool
     {
@@ -54,7 +53,7 @@ class DocumentPolicy extends BasePolicy
             return false;
         }
 
-        if ($model->isProfilePiece() && app(ImpersonationContext::class)->active()) {
+        if (self::pieceFermeeParLaSession($model)) {
             return false;
         }
 
@@ -83,6 +82,29 @@ class DocumentPolicy extends BasePolicy
         }
 
         return $documentable !== null && $this->reaches($user, $documentable, writing: false);
+    }
+
+    /**
+     * TCK-3316 (P276.03, ADR-0055 § 3) — sous impersonation, une pièce (`Document::PIECE_TYPES`) ne se lit
+     * pas : ni la fiche, ni une liste, ni un nom de fichier, qu'elle soit d'un profil, d'un candidat ou de son
+     * garant. L'opérateur la lit sous son nom, par la console. Toute lecture qui ne passe ni par `view` ni par
+     * {@see self::sansPiecesSousSession()} (une relation déjà chargée) la demande ici.
+     */
+    public static function pieceFermeeParLaSession(Document $document): bool
+    {
+        return $document->isPiece() && app(ImpersonationContext::class)->active();
+    }
+
+    /**
+     * La forme SQL de {@see self::pieceFermeeParLaSession()}, posée par chaque portée de cette policy :
+     * les listes, le coffre, la recherche, les comptes et les documents récents en héritent.
+     *
+     * @param  Builder<Document>  $query
+     * @return Builder<Document>
+     */
+    private static function sansPiecesSousSession(Builder $query): Builder
+    {
+        return app(ImpersonationContext::class)->active() ? $query->excludingPieces() : $query;
     }
 
     /**
@@ -249,6 +271,8 @@ class DocumentPolicy extends BasePolicy
      */
     public static function restreindreAuxLecteursDInternes(Builder $query, User $user): Builder
     {
+        self::sansPiecesSousSession($query);
+
         $superAdmin = $user->agitEnConsole();
         $agencyId = $superAdmin ? null : $user->staffAgencyId();
         $colonne = $query->getModel()->qualifyColumn('is_internal');
@@ -493,7 +517,7 @@ class DocumentPolicy extends BasePolicy
      */
     public static function listableOn(Builder $query, User $user, Model $target): Builder
     {
-        $query->where('documentable_type', $target::class)->where('documentable_id', $target->getKey());
+        self::sansPiecesSousSession($query)->where('documentable_type', $target::class)->where('documentable_id', $target->getKey());
 
         // TCK-2759 (ADR-0099, amendement du 2026-11-12, « Ce que le § 1 devient ») — sur une fiche
         // client, la ligne compte aussi : qui n'en lit pas les documents internes n'en liste aucun.
@@ -557,7 +581,7 @@ class DocumentPolicy extends BasePolicy
                 }
             };
 
-            return $query->where(function (Builder $any) use ($deCibles, $lisibles, $autres, $user): void {
+            return self::sansPiecesSousSession($query)->where(function (Builder $any) use ($deCibles, $lisibles, $autres, $user): void {
                 $deCibles($any, $lisibles);
                 if ($autres !== []) {
                     $any->orWhereIn('id', self::restreindreAuTeleverseur(
@@ -588,7 +612,7 @@ class DocumentPolicy extends BasePolicy
             return $query->whereRaw('1 = 0');
         }
 
-        return $query->whereHasMorph('documentable', [Property::class, Lease::class, Agency::class], function (Builder $q, string $type) use ($agencyId): void {
+        return self::sansPiecesSousSession($query)->whereHasMorph('documentable', [Property::class, Lease::class, Agency::class], function (Builder $q, string $type) use ($agencyId): void {
             match ($type) {
                 Agency::class => $q->whereKey($agencyId),
                 // Le bail se range sous son bien : un bail dont le bien n'est pas (ou plus) de l'agence

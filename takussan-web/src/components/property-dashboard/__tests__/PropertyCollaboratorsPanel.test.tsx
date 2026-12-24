@@ -2,26 +2,20 @@
  * TCK-504 — le panneau « Agent principal » de la fiche pro : voir qui répond et pourquoi, désigner
  * un autre agent en un geste, comprendre ce que ça change, et lire le refus du serveur.
  */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { ApiError } from '@/lib/api';
 import type { PropertyCollaboratorsPayload } from '@/lib/queries/property-collaborators';
-import { withIntl } from '@/test/intl';
+import { doublerLApi } from '@/test/api-simulee';
+import { rendre } from '@/test/rendu';
 import { PropertyCollaboratorsPanel } from '../PropertyCollaboratorsPanel';
 
-vi.mock('@/context/AuthContext', () => ({
-  useAuth: () => ({ user: { id: 1 }, token: 'jeton', isLoading: false }),
-}));
-const fetchPropertyCollaborators = vi.fn();
-const designatePrimaryCollaborator = vi.fn();
-vi.mock('@/lib/queries/property-collaborators', async (original) => ({
-  ...(await original<typeof import('@/lib/queries/property-collaborators')>()),
-  fetchPropertyCollaborators: (...a: unknown[]) => fetchPropertyCollaborators(...a),
-  designatePrimaryCollaborator: (...a: unknown[]) => designatePrimaryCollaborator(...a),
-}));
+const api = doublerLApi();
+const LISTE = '/api/properties/7/collaborators';
+const DESIGNER_MOUSSA = `${LISTE}/2/primary`;
+const SANS_NUMERO = "Aucun numéro ne s'affiche sur l'annonce : le numéro de ce contact n'est pas vérifié.";
 
 const ligne = (id: number, prenom: string, role: string, isPrimary = false) => ({
   id,
@@ -34,33 +28,21 @@ const ligne = (id: number, prenom: string, role: string, isPrimary = false) => (
 
 const parOrdre: PropertyCollaboratorsPayload = {
   data: [ligne(1, 'Awa', 'agent'), ligne(2, 'Moussa', 'agent'), ligne(3, 'Fatou', 'viewer')] as never,
-  primary_contact: { user_id: 101, collaborator_id: 1, designated_collaborator_id: null, source: 'invitation_order' },
+  primary_contact: { user_id: 101, collaborator_id: 1, designated_collaborator_id: null, source: 'invitation_order', has_phone: true },
   can_designate: true,
 };
 
 const moussaDesigne: PropertyCollaboratorsPayload = {
   data: [ligne(1, 'Awa', 'agent'), ligne(2, 'Moussa', 'agent', true), ligne(3, 'Fatou', 'viewer')] as never,
-  primary_contact: { user_id: 102, collaborator_id: 2, designated_collaborator_id: 2, source: 'designated' },
+  primary_contact: { user_id: 102, collaborator_id: 2, designated_collaborator_id: 2, source: 'designated', has_phone: true },
   can_designate: true,
 };
 
-function rendu() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(withIntl(
-    <QueryClientProvider client={client}>
-      <PropertyCollaboratorsPanel propertyId={7} />
-    </QueryClientProvider>,
-  ));
-}
+const rendu = (locale: 'fr' | 'en' = 'fr') => rendre(<PropertyCollaboratorsPanel propertyId={7} />, { locale });
 
 describe('PropertyCollaboratorsPanel', () => {
-  beforeEach(() => {
-    fetchPropertyCollaborators.mockReset();
-    designatePrimaryCollaborator.mockReset();
-  });
-
   it('dit ce que le choix change, et qui répond sans choix — sans alerte', async () => {
-    fetchPropertyCollaborators.mockResolvedValue(parOrdre);
+    api.sur('GET', LISTE, parOrdre);
     rendu();
 
     expect(await screen.findByTestId('primary-contact-source')).toHaveTextContent(
@@ -72,7 +54,7 @@ describe('PropertyCollaboratorsPanel', () => {
   });
 
   it('seul un agent non désigné porte le geste ; un lecteur, jamais', async () => {
-    fetchPropertyCollaborators.mockResolvedValue(moussaDesigne);
+    api.sur('GET', LISTE, moussaDesigne);
     rendu();
 
     const moussa = await screen.findByTestId('collaborator-2');
@@ -88,25 +70,29 @@ describe('PropertyCollaboratorsPanel', () => {
 
   it('désigner appelle l’API pour CETTE ligne et affiche la réponse du serveur', async () => {
     // La relecture qui suit la désignation rend l'état du serveur, désormais désigné.
-    fetchPropertyCollaborators.mockResolvedValueOnce(parOrdre).mockResolvedValue(moussaDesigne);
-    designatePrimaryCollaborator.mockResolvedValue(moussaDesigne);
+    let designe = false;
+    api.sur('GET', LISTE, () => (designe ? moussaDesigne : parOrdre));
+    api.sur('PUT', DESIGNER_MOUSSA, () => {
+      designe = true;
+      return moussaDesigne;
+    });
     rendu();
 
     await userEvent.click(await screen.findByRole('button', { name: 'Désigner Moussa Diop comme agent principal' }));
 
-    expect(designatePrimaryCollaborator).toHaveBeenCalledWith('jeton', 7, 2);
     await waitFor(() =>
       expect(within(screen.getByTestId('collaborator-2')).getByText('Agent principal')).toBeInTheDocument(),
     );
+    expect(api.appels(DESIGNER_MOUSSA)).toHaveLength(1);
     expect(screen.getByTestId('primary-contact-source')).toHaveTextContent("Choisi par l'agence.");
   });
 
   it('affiche le refus du serveur tel quel', async () => {
-    fetchPropertyCollaborators.mockResolvedValue(parOrdre);
-    designatePrimaryCollaborator.mockRejectedValue(new ApiError(422, {
+    api.sur('GET', LISTE, parOrdre);
+    api.refuser('PUT', DESIGNER_MOUSSA, 422, {
       code: 'property.primary_not_eligible',
       message: "Seul un agent actif de l'agence du bien peut en être l'agent principal.",
-    }));
+    });
     rendu();
 
     await userEvent.click(await screen.findByRole('button', { name: 'Désigner Moussa Diop comme agent principal' }));
@@ -115,7 +101,7 @@ describe('PropertyCollaboratorsPanel', () => {
   });
 
   it('sans collaborateur, le propriétaire répond, sobrement', async () => {
-    fetchPropertyCollaborators.mockResolvedValue({ data: [], primary_contact: { user_id: 9, collaborator_id: null, designated_collaborator_id: null, source: 'owner' }, can_designate: true });
+    api.sur('GET', LISTE, { data: [], primary_contact: { user_id: 9, collaborator_id: null, designated_collaborator_id: null, source: 'owner', has_phone: true }, can_designate: true });
     rendu();
 
     expect(await screen.findByText("Aucun collaborateur n'est associé à ce bien.")).toBeInTheDocument();
@@ -125,7 +111,7 @@ describe('PropertyCollaboratorsPanel', () => {
 
   it('sans le droit de désigner, aucun bouton — mais qui répond reste dit', async () => {
     // Vérification adverse m2 : un agent lit la liste sans tenir `update` du bien.
-    fetchPropertyCollaborators.mockResolvedValue({ ...parOrdre, can_designate: false });
+    api.sur('GET', LISTE, { ...parOrdre, can_designate: false });
     rendu();
 
     expect(await screen.findByTestId('primary-contact-source')).toHaveTextContent("Aucun choix n'est posé");
@@ -135,9 +121,9 @@ describe('PropertyCollaboratorsPanel', () => {
 
   it('une marque sur un agent inactif est dite indisponible, et le repli porte le badge de qui répond', async () => {
     // Vérification adverse m3 : la forme exacte que l'API rend après la suspension du désigné.
-    fetchPropertyCollaborators.mockResolvedValue({
+    api.sur('GET', LISTE, {
       data: [ligne(1, 'Awa', 'agent'), ligne(2, 'Moussa', 'agent', true)],
-      primary_contact: { user_id: 101, collaborator_id: 1, designated_collaborator_id: 2, source: 'designated_unavailable' },
+      primary_contact: { user_id: 101, collaborator_id: 1, designated_collaborator_id: 2, source: 'designated_unavailable', has_phone: true },
       can_designate: true,
     });
     rendu();
@@ -153,9 +139,9 @@ describe('PropertyCollaboratorsPanel', () => {
   });
 
   it('marque indisponible et aucun autre agent : le propriétaire répond à sa place', async () => {
-    fetchPropertyCollaborators.mockResolvedValue({
+    api.sur('GET', LISTE, {
       data: [ligne(2, 'Moussa', 'agent', true)],
-      primary_contact: { user_id: 9, collaborator_id: null, designated_collaborator_id: 2, source: 'designated_unavailable' },
+      primary_contact: { user_id: 9, collaborator_id: null, designated_collaborator_id: 2, source: 'designated_unavailable', has_phone: true },
       can_designate: true,
     });
     rendu();
@@ -164,21 +150,61 @@ describe('PropertyCollaboratorsPanel', () => {
     expect(within(screen.getByTestId('collaborator-2')).getByText('Choisi, indisponible')).toBeInTheDocument();
   });
 
+  // TCK-3308 (P278.07) — la désignation reste permise, et l'annonce en ligne : l'agence apprend ici que
+  // personne ne peut appeler.
+  it.each([
+    ['fr', SANS_NUMERO],
+    ['en', "No number is shown on the listing: this contact's number is not verified."],
+  ] as const)('aucun numéro servi : le panneau le signale (%s), et le geste reste offert', async (locale, phrase) => {
+    api.sur('GET', LISTE, { ...moussaDesigne, primary_contact: { ...moussaDesigne.primary_contact, has_phone: false } });
+    rendu(locale);
+
+    expect(await screen.findByText(phrase)).toBeInTheDocument();
+    expect(within(screen.getByTestId('collaborator-1')).getByRole('button')).toBeEnabled();
+  });
+
+  it('un numéro servi : rien à signaler', async () => {
+    api.sur('GET', LISTE, moussaDesigne);
+    rendu();
+
+    await screen.findByTestId('primary-contact-source');
+    expect(screen.queryByText(SANS_NUMERO)).toBeNull();
+  });
+
+  it('désigner un agent sans numéro servi le signale aussitôt', async () => {
+    const sansNumero = { ...moussaDesigne, primary_contact: { ...moussaDesigne.primary_contact, has_phone: false } };
+    api.sur('GET', LISTE, parOrdre);
+    api.sur('PUT', DESIGNER_MOUSSA, sansNumero);
+    rendu();
+
+    const geste = await screen.findByRole('button', { name: 'Désigner Moussa Diop comme agent principal' });
+    expect(screen.queryByText(SANS_NUMERO)).toBeNull();
+    api.sur('GET', LISTE, sansNumero);
+    await userEvent.click(geste);
+
+    expect(await screen.findByText(SANS_NUMERO)).toBeInTheDocument();
+  });
+
   it('TCK-2639 — une panne de lecture le dit, et se réessaie', async () => {
-    fetchPropertyCollaborators.mockRejectedValueOnce(new ApiError(500, { message: 'Boom' }));
+    let enPanne = true;
+    api.sur('GET', LISTE, () => {
+      if (enPanne) throw new ApiError(500, { message: 'Boom' });
+      return { data: [], primary_contact: null, can_designate: false };
+    });
     rendu();
     // Le squelette porte le même `data-testid` : on attend le message, pas le bloc.
     await screen.findByText('Les intervenants du bien n’ont pas pu être lus.');
     const bloc = screen.getByTestId('property-collaborators');
-    fetchPropertyCollaborators.mockResolvedValueOnce({ data: [], primary_contact: null, can_designate: false });
+    enPanne = false;
     await userEvent.click(within(bloc).getByRole('button', { name: 'Réessayer' }));
-    await waitFor(() => expect(fetchPropertyCollaborators).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText("Aucun collaborateur n'est associé à ce bien.")).toBeInTheDocument();
+    expect(api.appels(LISTE)).toHaveLength(2);
   });
 
   it('se tait sur un refus de lecture', async () => {
-    fetchPropertyCollaborators.mockRejectedValue(new ApiError(403, { message: 'Forbidden' }));
+    api.refuser('GET', LISTE, 403, { message: 'Forbidden' });
     rendu();
     await waitFor(() => expect(screen.queryByTestId('property-collaborators')).toBeNull());
-    expect(fetchPropertyCollaborators).toHaveBeenCalled();
+    expect(api.appels(LISTE)).toHaveLength(1);
   });
 });

@@ -66,7 +66,8 @@ class DocumentVaultImpersonationTest extends TestCase
         $vault = $this->coffre();
 
         $this->assertCount(6, array_filter($this->entrees($vault), fn (array $e) => str_starts_with($e['category'], 'receipt_')));
-        $this->assertContains($this->idCard->id, array_column($this->entrees($vault), 'document_id'));
+        // TCK-3316 (P276.03) — sa pièce d'identité, elle, sort du coffre de la session, quel que soit son porteur.
+        $this->assertNotContains($this->idCard->id, array_column($this->entrees($vault), 'document_id'));
         $this->assertSame([], $vault['attachable_targets']);
     }
 }

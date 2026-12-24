@@ -267,6 +267,18 @@ describe('Paiements — les notifications des fournisseurs', () => {
     await waitFor(() => expect(api.appels('/api/admin/webhook-logs').at(-1)!.requete.get('filter[unmatched]')).toBe('1'));
   });
 
+  it('TCK-3320 — une notification refusée par un arrêt complet se dit telle, et se rejoue ; une vraie panne reste une erreur', async () => {
+    api.sur('GET', '/api/admin/webhook-logs', {
+      data: [JOURNAL[0]!, journal({ id: 14, status: 'failed', http_status: 503, error_code: 'maintenance.in_progress', matched_count: null, replayable: true })],
+      meta: { total: 2, per_page: 20, current_page: 1, last_page: 1 },
+    });
+    monter('onglet=notifications');
+    const refusee = await screen.findByTestId('webhook-log-14');
+    expect(refusee).toHaveTextContent('Refusée pendant une maintenance, à rejouer');
+    expect(within(refusee).getByRole('button', { name: /Rejouer/ })).toBeInTheDocument();
+    expect(screen.getByTestId('webhook-log-11')).toHaveTextContent('Erreur au traitement');
+  });
+
   it('« Rejouer » exige la phrase, puis rejoue (second facteur par la garde) et dit l’issue (AC6)', async () => {
     api.sur('POST', '/api/admin/webhook-logs/13/replay', { data: journal({ id: 13, status: 'processed', matched_count: 1 }) });
     const user = userEvent.setup();

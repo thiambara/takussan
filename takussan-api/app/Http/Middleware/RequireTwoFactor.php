@@ -80,7 +80,8 @@ class RequireTwoFactor
         // TCK-609 (ADR-0033 §8, amendement du 2026-11-16) — un geste de famille peut n'en être un
         // que sous condition (forcer un loyer) : la condition se lit comme le service la lit.
         $action = $request->route()?->getActionName();
-        $famille = ProtectedActions::requiresAgencyTwoFactor($action)
+        $famille = (ProtectedActions::requiresAgencyTwoFactor($action)
+                && ! ProtectedActions::engageCommePartieAuBail($action, $user, $request->route('lease')))
             || ProtectedActions::requiresAgencyTwoFactorWhen($action, fn (string $champ) => $request->boolean($champ));
         if ($plateforme && ! $request->isMethodSafe()
             && ($famille || ProtectedActions::requiresStepUpForPlatform($action)

@@ -8,6 +8,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '@/lib/api';
+import { PROPERTY_COLLABORATORS_QUERY_KEY } from '@/lib/queries/property-collaborators';
 import { withIntl } from '@/test/intl';
 import { ContactsSurPlaceDuBien } from '../ContactsSurPlaceDuBien';
 
@@ -34,6 +35,7 @@ function rendu() {
       <ContactsSurPlaceDuBien propertyId={7} />
     </QueryClientProvider>,
   ));
+  return client;
 }
 
 describe('<ContactsSurPlaceDuBien> — TCK-633', () => {
@@ -84,6 +86,23 @@ describe('<ContactsSurPlaceDuBien> — TCK-633', () => {
     expect(await screen.findByText('Contacts sur place enregistrés.')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Concierge')).toBeInTheDocument();
     expect(screen.queryByDisplayValue('Concierge du soir')).not.toBeInTheDocument();
+  });
+
+  // TCK-3308 (P278.07) — le panneau « Agent principal », sur la même fiche, dit si l'annonce sert un numéro,
+  // contacts sur place compris : enregistrés, ils périment sa lecture.
+  it('après l’enregistrement, « Agent principal » se relit', async () => {
+    lireContactsDuBien.mockResolvedValue([gardien]);
+    replacePropertyContactsAction.mockResolvedValue({ ok: true, data: [] });
+    const client = rendu();
+    const cle = PROPERTY_COLLABORATORS_QUERY_KEY.list(7);
+    client.setQueryData(cle, {});
+
+    await screen.findByDisplayValue('Gardien');
+    fireEvent.click(screen.getByRole('button', { name: 'Retirer le contact 1' }));
+    expect(client.getQueryState(cle)?.isInvalidated).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les contacts' }));
+
+    await waitFor(() => expect(client.getQueryState(cle)?.isInvalidated).toBe(true));
   });
 
   it('retire un contact, et le retrait s’enregistre', async () => {

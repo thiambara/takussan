@@ -206,6 +206,15 @@ describe('BookingDetail — candidature, conditions et dossier (TCK-2875)', () =
     expect(geste).toBeDisabled();
   });
 
+  it('TCK-3316 — sous impersonation, une pièce reçue sans son document reste « reçue » : ni « Ouvrir », ni « Demander »', () => {
+    lu.pieces[0] = { ...lu.pieces[0]!, document: null };
+    rendre(OUSMANE);
+    const ligne = document.querySelector<HTMLElement>('[data-slot="piece-du-dossier"][data-piece="identity"]')!;
+    expect(texte(ligne)).toContain('Reçue le 10 nov.');
+    expect(within(ligne).queryByRole('link')).toBeNull();
+    expect(within(ligne).queryByRole('button')).toBeNull();
+  });
+
   it('une pièce demandée il y a 3 h garde son geste tu, avec son âge', () => {
     lu.pieces[3] = { ...lu.pieces[3]!, requested_at: '2026-11-12T07:00:00Z' };
     rendre(OUSMANE);

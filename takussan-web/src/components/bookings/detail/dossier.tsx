@@ -116,15 +116,15 @@ function LigneDePiece({
   const [demandeeA, setDemandeeA] = useState<string | null>(null);
   const [retour, setRetour] = useState<{ readonly texte: string; readonly erreur: boolean } | null>(null);
   const nom = t(`pieces.${p.piece}`);
-  const recue = p.received && p.document !== null;
+  // TCK-3316 — sous impersonation, une pièce d'identité reçue n'a pas de `document` : son état reste, jamais son nom ni son lien.
+  const recue = p.received;
   const requestedAt = demandeeA ?? p.requested_at;
   const tue = demandeeRecemment(requestedAt, maintenant);
   const instant = requestedAt !== null && maintenant.getTime() - Date.parse(requestedAt) < 60_000;
   const etiquetteDemandee = instant ? t('demandeeInstant') : requestedAt ? t('demandee', { age: age(requestedAt) }) : '';
 
-  const detail = recue
-    ? t('recue', { document: p.document!.name, date: f.jourMois(p.received_at ?? p.document!.created_at, maintenant) })
-    : t('pasEncore');
+  const recueLe = f.jourMois(p.received_at ?? p.document?.created_at, maintenant);
+  const detail = !recue ? t('pasEncore') : p.document ? t('recue', { document: p.document.name, date: recueLe }) : t('recueSansDocument', { date: recueLe });
 
   async function envoyer() {
     setRetour(null);
@@ -153,9 +153,9 @@ function LigneDePiece({
         <p className="text-sm font-medium">{nom}</p>
         <p className="truncate text-ui text-muted-foreground">{detail}</p>
       </div>
-      {recue && personnel ? (
+      {p.document && personnel ? (
         <Link
-          href={`/app/documents/${p.document!.id}`}
+          href={`/app/documents/${p.document.id}`}
           aria-label={t('ouvrirAria', { piece: nom })}
           className="inline-flex h-11 flex-none items-center gap-1.5 px-1 text-sm font-medium text-primary hover:underline"
         >
