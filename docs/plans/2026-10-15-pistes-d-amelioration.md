@@ -379,7 +379,7 @@ voie d'écriture (angle 13, puis 47).
 | 300 | Bien occupé par un bail `active` mais resté `available` ou en ligne (fiche et recherche publiques, demandes de réservation et de visite, alertes de recherche, compteurs, `takussan-api/app/Services/Property`, `takussan-api/app/Observers`, `takussan-web/src/app/[locale]/(public)`), hors du second bail de P281.02 et de la phrase « remis en ligne » de l'angle 279 : annonce d'un logement déjà loué, candidature qui ne peut plus être acceptée, statut que personne ne rappelle de changer à la signature ni à la fin du bail — né de P281.02 | fait |
 | 301 | Texte venu de l'extérieur qui porte un octet nul, un caractère de contrôle ou de l'UTF-8 invalide avant une colonne PostgreSQL ou une réponse JSON (corps des webhooks et accusés, relevés bancaires CSV, pages du Radar, saisies des formulaires publics, sous `takussan-api/app/Http/Requests`, `takussan-api/app/Services` et `takussan-api/app/Support`), hors de l'UID iCal de P282.01 et des longueurs des angles 91 et 124 : valeur tronquée en silence, doublon jugé neuf, 500 au lieu d'un refus, ligne qui casse chaque reprise — né de P282.01 | fait |
 | 302 | Réponses fabriquées dans les tests du front que l'API ne rend jamais (fonctions de fabrique et `fetch` bouchonné sous `takussan-web/src/**/__tests__`, écrans à plusieurs états : liens publics, paiement, reversement, signature, face aux ressources de `takussan-api/app/Http/Resources` et aux contrôleurs publics), hors du lien de pénalité de P283.01 : état d'écran inatteignable gardé par un test vert, état réel jamais joué, champs qui se contredisent — né de P283.01 | fait |
-| 303 | Formulaires recopiés d'une lecture, quand cette lecture se relit avec SUCCÈS pendant la saisie (`useEffect` ou ajustement au rendu qui repose l'état sur `data`, `key` tirée d'une date de lecture ou de modification, `form.reset` sur la réponse, sous `takussan-web/src/components`), hors du paramétrage CSV de P284.02 et des relectures en panne de l'angle 284 : saisie effacée au retour sur l'onglet, valeur d'un autre auteur mêlée à la sienne, version relue jamais annoncée — né de P284.02 | à faire |
+| 303 | Formulaires recopiés d'une lecture, quand cette lecture se relit avec SUCCÈS pendant la saisie (`useEffect` ou ajustement au rendu qui repose l'état sur `data`, `key` tirée d'une date de lecture ou de modification, `form.reset` sur la réponse, sous `takussan-web/src/components`), hors du paramétrage CSV de P284.02 et des relectures en panne de l'angle 284 : saisie effacée au retour sur l'onglet, valeur d'un autre auteur mêlée à la sienne, version relue jamais annoncée — né de P284.02 | fait |
 | 304 | Réglages d'agence que seul l'écran applique à la création (`takussan-api/app/Services/Model`, `ReglagesDeBailDeLAgence`, `LeaseDefaults`, `StoreLeaseRequest` et leurs pareils pour les biens, factures, reversements et réservations) : champ omis enregistré vide ou à zéro sans que l'API reprenne le réglage ni le dise, pour tout appelant qui ne passe pas par le formulaire, hors des lectures en échec de l'angle 285 et du réglage changé après coup de l'angle 283 — né de P285.03 | à faire |
 | 305 | Invité qui accepte puis quitte l'assistant d'entrée avant la fin (`InvitationService`, `ServiceProviderOnboardingService`, `OwnerOnboardingService`, assistants de `takussan-web/src/app/onboarding`, brouillons d'assistant, « Démarrer »), hors de la panne de lecture de P286.01 : profil déjà actif sans numéro vérifié, intervention jointe jamais assignée sans que l'agence le sache, assistant qu'aucun écran ne rouvre — né de P286.01 | à faire |
 | 306 | Place du focus clavier après un geste de `/app` et de `/super-admin` (bouton d'envoi passé `disabled` pendant la requête, ligne retirée d'une liste, dialogue ou menu refermé sur un élément disparu, `takussan-web/src/components`), hors du clavier tactile d'ADR-0133 et des toasts de l'angle 287 : focus rendu à la page, annonce perdue par un lecteur d'écran, suite du parcours à retrouver depuis le haut — né de P287.09 | à faire |
@@ -406,6 +406,8 @@ voie d'écriture (angle 13, puis 47).
 | 327 | Bien passé `unavailable`, `under_maintenance`, `sold` ou `archived`, à la main ou en lot, alors que des demandes, visites, séjours confirmés ou baux y sont ouverts (`takussan-api/app/Services/Property/PropertyPublication.php`, `PropertyBulkArchiveService`, `AnnuleLesEngagementsDeSonObjet`, `takussan-web/src/components/property-dashboard`), hors du statut `rented` de P300.08 et de la suppression de P130.04 : personne prévenue de rien, demande encore acceptable, geste qui ne dit pas ce qu'il laisse ouvert — né de P300.08 | à faire |
 | 328 | Clés des types du front absentes de LEUR ressource alors que leur nom existe ailleurs dans l'API (`takussan-web/src/types`, `takussan-web/src/lib/queries`, face à `takussan-api/app/Http/Resources` et aux tableaux rendus par les contrôleurs et les services : reversements, interventions, agences de la console, Radar), hors des réservations, des clients et des clauses du bail de P302.01 à P302.07 : ligne d'écran jamais rendue, repli `??` qui affiche une autre donnée — né de P302.01 et P302.03 | à faire |
 | 329 | Refus à code de l'API ramenés à une phrase générique sur les pages sans session (`takussan-web/src/components/share`, `radar-claim`, `lien-d-action`, `publication`, `contact`, alertes de recherche, `takussan-web/src/app/invitations`), hors du paiement par lien de P302.05 : consigne fausse (« réessayez » quand rien ne changera ou qu'il faut attendre), délai, plafond ou issue connus de l'API et tus — né de P302.05 | à faire |
+| 330 | Écritures d'API qui remplacent une liste ou un objet entier sans juger la version que l'auteur a lue (capacités d'un rôle, équipements d'un bien, chaîne de modèles IA, portée d'une fonction, membres d'une liste, sous `takussan-api/app/Http/Controllers/Api` et `takussan-api/app/Services`), hors des transitions de statut de l'angle 211, des colonnes JSON montrées en partie de l'angle 214 et des formulaires de P303.01 à P303.08 : ajout ou retrait d'un collègue défait par un second enregistrement, sans refus ni avis, alors que la publication d'un texte de lieu refuse déjà en 409 `place_text.changed` — né de P303.02 et P303.07 | à faire |
+| 331 | Gestes offerts à côté d'un formulaire modifié et non enregistré, sur la même page (publier, dépublier, archiver, dupliquer, changer de statut, joindre une pièce, changer d'onglet ou de section, sous `takussan-web/src/components`), hors des textes de lieu de P303.05, du mandat de P303.06 et des navigations de l'angle 316 : saisie perdue par le démontage du formulaire, annonce mise en ligne avec le texte d'avant alors que la correction est à l'écran — né de P303.05 et P303.06 | à faire |
 
 
 ---
@@ -10256,3 +10258,139 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : script temporaire, puis lecture de chaque test.
 - Piste : remplacer ces valeurs par celles de l'API. Une garde pourrait refuser, dans les tests, un code de refus que `takussan-api/lang/fr/errors.php` ne connaît pas, sauf ceux nommés exprès comme inconnus.
 - Mesure (2026-12-24, cc288c5b6, mesureur) : relu les cinq lignes, `PayoutStatus`, `MaintenanceStatus`, `GestesDeLaVisite` et `lang/fr/errors.php` : `pending_approval`, `quote_pending`, `visit.not_confirmable`, `visit.not_reschedulable` et `payment.already_paid` n'existent pas dans l'API. Remplacées, le temps de la mesure, par `awaiting_approval`, `quote_submitted`, `visit.not_scheduled_confirm`, `visit.reschedule_inactive` et `payment.not_payable`, puis joué les cinq fichiers (charge 8 sur 8 cœurs) → 50 tests sur 50 verts : ces écarts ne cachent aucun défaut aujourd'hui. Classement : A5, des tests seuls, sans code ni texte touché. Correctif attendu : ces cinq remplacements ; la garde sur les codes de refus reste facultative, sans seuil.
+
+## Angle 303 — Formulaires recopiés d'une lecture, quand cette lecture se relit avec succès pendant la saisie
+
+*Exploré le 2026-12-24 sur `pre-dev` 01338616a, par l'explorateur. Tout a été relu par l'explorateur lui-même, sans sous-agent. Les écrans ont été relevés par `grep` et par un script : états posés par un effet ou pendant le rendu, `key` tirées d'une valeur lue, `useState` et `defaultValues` partis d'une lecture ; le script ne prouve pas que la liste est complète. Mesures par tests Vitest temporaires, retirés (charge 5 à 8,5 sur 8 cœurs) : vrais composants ; API simulée, ou props rendues de nouveau quand la page vient du serveur ; relecture provoquée par `refetchQueries`, non par un vrai retour sur l'onglet. Aucun geste joué à deux dans un navigateur, ni contre l'API réelle. Lus sans défaut de ce type : la fiche de l'agence (`rebaserLaSaisie`), les réglages de bail, la création d'un bail, d'une facture et d'une demande, les corrections d'une annonce du Radar.*
+
+### Un réglage de la plateforme changé par un collègue est annoncé comme « 1 modification » à soi, puis remis à son ancienne valeur
+- Réf : P303.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/admin/super/platform-settings.tsx:97,171,175,296`
+- Constat :
+  - Le brouillon copie tous les réglages à l'ouverture. « Modifié » compare ensuite ce brouillon figé à la dernière lecture (lu). La lecture est périmée au bout de 30 secondes (lu), donc relue au retour sur l'onglet.
+  - mesuré, page ouverte sans rien taper, pénalité de retard passée de 5 à 7 par un autre, relecture en 200 : la barre affiche « 1 modification · Pénalité de retard d'un bail neuf », et le champ montre toujours 5.
+  - mesuré ensuite, durée de session changée à 600 puis enregistrée : le `PATCH` porte `{"platform.session_max_minutes":600,"lease.late_fee_percent":5}`. La pénalité du collègue est défaite.
+  - Le récapitulatif montre bien « avant 7, après 5 » (mesuré), mais comme un choix de la personne. Rien ne dit que la valeur vient de changer.
+  - Établi comment : lecture, puis test temporaire.
+- Piste : garder la valeur de départ de chaque champ, et faire suivre la nouvelle lecture aux champs non touchés, comme `rebaserLaSaisie` (`lib/agence/fiche.ts:299`) le fait pour l'agence. Garde : relecture changée sans saisie → aucune barre ; avec une saisie sur un autre champ → une seule clé dans le `PATCH`.
+
+### Renommer un rôle peut rendre à ses membres une capacité qu'un autre admin vient de retirer
+- Réf : P303.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/admin/roles/AgencyRoleEditor.tsx:68-73,87-94,100-123`, `takussan-api/app/Services/Membership/AgencyRoleService.php:129-147`
+- Constat :
+  - L'éditeur ne recopie le rôle que si son identifiant change (lu). Le même rôle relu avec d'autres capacités laisse les anciennes cases cochées, et l'écran se croit modifié (lu).
+  - mesuré, rôle affiché avec `team.invite`, puis rendu sans elle (retirée par un autre) : la case reste cochée et « Enregistrer » s'active sans aucune saisie.
+  - mesuré, seul le nom est ensuite changé : l'écran envoie aussi les capacités, `["properties.create","team.invite"]`. L'API remplace la liste entière (lu) : la capacité retirée revient.
+  - Le journal attribue ce retour à la personne qui a renommé (lu, `role_capabilities_changed`).
+  - La liste des rôles se relit au retour sur l'onglet après 5 minutes (lu, délai par défaut).
+  - Établi comment : lecture, puis test temporaire (les hooks d'écriture doublés, le rôle passé en prop).
+- Piste : faire suivre au brouillon les champs non touchés, et n'envoyer les capacités que si la personne en a changé une. Garde : rôle relu avec une capacité de moins, nom changé → aucun envoi de capacités.
+
+### Un plan changé par un collègue pendant qu'on le lit se présente comme « modifié », avec l'ancien prix prêt à partir
+- Réf : P303.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/admin/super/abonnements/PanneauDuPlan.tsx:150-170,190,197-198,464`, `takussan-web/src/components/admin/super/abonnements/PlansDeLaPlateforme.tsx:102`
+- Constat :
+  - Même forme que P303.01 : brouillon copié à l'ouverture, comparé au plan relu ; le panneau n'est remonté que si l'on change de plan (lu).
+  - mesuré, panneau « Pro » ouvert sans rien taper, prix passé de 50 000 à 65 000 par un autre, relecture en 200 : l'en-tête dit « 65 000 F par mois · modifié », le champ garde 50 000 et « Enregistrer… » devient actif.
+  - Le corps du `PATCH` est cette différence (lu) : enregistrer, même pour un autre champ, renverrait le prix à 50 000. L'envoi n'a pas été joué. Le récapitulatif le montrerait (lu).
+  - Établi comment : lecture, puis test temporaire.
+- Piste : la même que P303.01, avec la même brique. Garde : plan relu avec un autre prix, sans saisie → « Enregistrer… » reste inactif.
+
+### Corriger la description d'un bien renvoie aussi son prix d'avant, même si un collègue vient de le changer
+- Réf : P303.04
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/property-form/PropertyForm.tsx:77-83,239-256`, `takussan-web/src/components/property-form/payload.ts:241-248`, `takussan-api/app/Observers/PropertyObserver.php:262-271`, `takussan-web/src/lib/schemas/customer.ts:207-250`
+- Constat :
+  - Le formulaire d'édition part du bien reçu au montage et envoie ensuite tous ses champs, touchés ou non (lu).
+  - mesuré, bien à 450 000 dans le formulaire, page relue avec 500 000, description seule corrigée puis enregistrée : le corps envoyé porte `price: 450000`, avec 23 autres clés.
+  - Le prix passé en base laisse une ligne d'historique au nom de la personne (lu), et cet historique est aussi lu par l'indice des prix et par les envois aux prospects (lu, par `grep` ; effet non joué).
+  - Le défaut existe aussi sans relecture : il suffit que la page soit ouverte depuis avant le changement (lu).
+  - La feuille « Modifier » d'un client envoie de même tous ses champs ; seule l'étape du suivi en est écartée, pour cette raison précise (lu, `CustomerForm.tsx`, commentaire « ne se fait pas écraser »).
+  - Établi comment : lecture, puis test temporaire (action serveur doublée).
+- Piste : n'envoyer que les champs modifiés (`dirtyFields`), en gardant les effacements liés au type de bien, et faire suivre au formulaire les champs non touchés d'une page relue. Garde : description changée → ni `price` ni `area` dans le corps.
+
+### « Dépublier » le texte d'un lieu efface la réécriture en cours, sans avertir
+- Réf : P303.05
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/admin/super/TextesDuLieu.tsx:102-104,140-146,233`
+- Constat :
+  - L'éditeur est monté sous `key={updated_at}` (lu). Toute écriture du texte le remonte sur ce que l'API rend.
+  - « Publier » est fermé tant qu'il y a une saisie non enregistrée ; « Dépublier » non (lu).
+  - mesuré, texte publié, chapeau réécrit en « Nouveau chapeau », puis « Dépublier » : le bouton est actif, et le champ revient à « Mermoz, quartier de Dakar. ». Aucun avertissement.
+  - mesuré, saisie en cours et texte enregistré entre-temps par un autre, relecture en 200 : la saisie est remplacée par « Texte du collègue », sans alerte ni message. Témoin, relecture identique : la saisie reste.
+  - Le geste est naturel : on retire un texte faux pendant qu'on le corrige. Le corps peut être long.
+  - Établi comment : lecture, puis test temporaire.
+- Piste : garder la saisie quand seul l'état de publication change ; si le texte a changé sous une saisie, garder la saisie et le dire. À défaut, fermer « Dépublier » comme « Publier » tant que rien n'est enregistré. Garde : saisie, puis « Dépublier » → la saisie reste.
+
+### Joindre le mandat signé pendant qu'on modifie le mandat d'un bailleur efface ce qu'on vient de taper
+- Réf : P303.06
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/owners/fiche/FicheDuBailleur.tsx:246-259,288-300,656-662`, `takussan-web/src/components/layout/RelireAuRefus.tsx:10-12,42`
+- Constat :
+  - Un effet repose tout le formulaire dès que l'objet `owner` change, tant que l'édition est ouverte (lu). La page vient du serveur : `router.refresh()` rend toujours un objet neuf, même si rien n'a changé.
+  - « Ajouter », dans la carte des pièces de la même colonne, reste offert pendant l'édition et appelle `router.refresh()` après le dépôt (mesuré : un appel, formulaire encore ouvert).
+  - mesuré, plafond passé de 150 000 à 300 000, puis page rendue de nouveau avec les mêmes données : le champ revient à 150 000. Moyen, jour, dates et référent suivent le même chemin (lu).
+  - Créer un reversement rafraîchit aussi la page (lu). De même `RelireAuRefus`, dont le commentaire promet au contraire que la relecture garde la saisie (lu).
+  - Établi comment : lecture, puis test temporaire (dépôt doublé, relecture jouée en rendant la fiche de nouveau).
+- Piste : reposer le formulaire à l'ouverture de l'édition seulement, pas à chaque nouvel objet. Garde : saisie, puis fiche rendue avec les mêmes données → la saisie reste ; annuler puis rouvrir → les valeurs de la fiche.
+
+### Corriger le texte français d'un modèle de notification remet l'anglais à sa version d'avant
+- Réf : P303.07
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/admin/super/notification-templates.tsx:80,157,386`, `takussan-api/app/Services/Admin/NotificationTemplateService.php:73-99`
+- Constat :
+  - La première frappe copie les trois langues et l'état actif du modèle ; l'enregistrement les envoie tous (lu).
+  - mesuré, texte français touché, texte anglais changé par un autre et relu, puis « Enregistrer » : le corps porte l'ancien anglais, « Hello {{ user.first_name }} ». L'écran ne dit rien.
+  - L'API laisse intacte une langue absente du corps (lu) : envoyer la seule langue modifiée suffirait.
+  - Il faut deux opérateurs sur le même modèle en même temps ; la fréquence n'est pas mesurée.
+  - Établi comment : lecture, puis test temporaire.
+- Piste : n'envoyer que les langues dont le texte a été changé, et `is_active` seulement s'il l'a été. Garde : français modifié → aucune clé `en` ni `wo` dans le corps.
+
+### Les dérogations d'un abonnement en cours de saisie repartent de zéro si l'abonnement change entre-temps
+- Réf : P303.08
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/billing/AdminAgencySubscriptionPanel.tsx:130,475-493`
+- Constat :
+  - Le formulaire est monté sous une clé qui contient `updated_at` (lu).
+  - mesuré, commission passée de 1 à 2,5, puis abonnement relu avec un autre état et une autre date, dérogations identiques : le champ revient à 1, sans un mot. Témoin, relecture identique : 2,5 reste.
+  - Un renouvellement ou une fin d'essai, faits par des tâches planifiées, écrivent l'abonnement (lu, `RenewAgencySubscriptionPeriods`, `ProcessTrialExpirations`) sans toucher aux dérogations. La coïncidence avec une saisie est rare.
+  - Le risque est de confirmer l'ancienne commission en croyant envoyer la nouvelle.
+  - Établi comment : lecture, puis test temporaire.
+- Piste : tirer la clé des seules dérogations, comme P284.02 l'a fait pour l'import CSV. Garde : état changé, dérogations identiques → la saisie reste.
+
+### Chaque formulaire règle à sa façon ce qu'il fait d'une version relue, et rien ne le garde
+- Réf : P303.09
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/lib/agence/fiche.ts:293-311`, `takussan-web/src/components/admin-agency/fiche/FicheDeLAgence.tsx:245-262`, `takussan-web/src/hooks/useApiForm.ts:241-257`, `takussan-web/src/hooks/useStateSyncedWith.ts`
+- Constat :
+  - Cinq réponses coexistent (lu) : la page d'agence fait suivre les champs non touchés ; P303.01 à P303.03 comparent une copie figée à la lecture fraîche ; P303.05 et P303.08 remontent tout ; P303.06 repose tout ; P303.04 et P303.07 envoient tout.
+  - Le commentaire de `rebaserLaSaisie` décrit déjà le défaut de P303.01 à P303.03 : « laisserait les champs non touchés sur l'ancienne valeur, que l'envoi suivant jugerait modifiée et renverrait » (lu). La règle ne sert qu'à l'agence.
+  - `useApiForm`, le hook commun, ne lit `defaultValues` qu'au montage et n'offre rien pour une version relue (lu).
+  - Aucun des écrans mesurés ne dit à la personne que la version affichée a changé (mesuré sur P303.01, P303.03, P303.05 et P303.08).
+  - Établi comment : lecture, et les mesures des entrées citées.
+- Piste : une brique commune (valeur de départ, saisie, version relue) qui fait suivre les champs non touchés et signale un conflit sur un champ touché ; `useApiForm` et les écrans de P303.01 à P303.03 la prendraient. Garde : un test commun qui relit chaque formulaire de réglages avec une valeur changée et exige zéro modification annoncée.
+
+### Petites améliorations des formulaires relus
+- Réf : P303.10
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-web/src/components/profile/ProfileServiceProviderSection.tsx:94-122`, `takussan-web/src/components/profile/ProfileAgentDirectorySection.tsx:197-224`, `takussan-web/src/components/admin/users/UserRolesEditor.tsx:70-78`, `takussan-web/src/components/admin/super/ai/AiChainDialog.tsx:68,126`, `takussan-web/src/components/admin/super/feature-flags.tsx:238,410`
+- Constat :
+  - Le profil d'un prestataire a la forme de P303.01 : mesuré, zones changées ailleurs puis relues sans saisie → « 1 modification non enregistrée », et l'ancienne zone dans le champ. Il faut le même compte sur deux appareils.
+  - La fiche d'annuaire d'un agent compare de même, et envoie toujours langues et quartiers ensemble (lu).
+  - Le type de profil d'un membre garde pour référence celui du montage : changé par un autre admin et relu, il resterait affiché comme en place (lu, non joué).
+  - La chaîne de modèles IA et la portée d'une fonction s'ouvrent sur une copie et envoient l'ensemble (lu, non joué) : le second opérateur écrase le premier sans le savoir.
+  - Établi comment : lecture ; test temporaire pour le prestataire seul.
+- Piste : la brique de P303.09 pour les trois premiers ; pour les deux derniers, relire à l'ouverture du dialogue et dire quand la version a changé.
