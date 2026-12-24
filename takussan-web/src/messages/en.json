@@ -10911,7 +10911,8 @@
         "saved": "Changes saved.",
         "reset": "Discard changes",
         "system_notice": "This role ships with the platform. Its capabilities are read-only — clone it to create an editable variant.",
-        "lecture_seule": "This role is read-only for you: changing it requires the “Edit a custom role” capability."
+        "lecture_seule": "This role is read-only for you: changing it requires the “Edit a custom role” capability.",
+        "own_role": "This is your own role: only the primary administrator can change theirs."
       },
       "matrix": {
         "selected": "{count} of {total} capabilities granted",
@@ -24910,6 +24911,11 @@
           "title": "Role permissions changed",
           "body": "The permissions of the role {role} were changed by {actor}.",
           "body_unnamed": "The permissions of a role were changed by {actor}."
+        },
+        "role_assigned": {
+          "title": "Role assigned",
+          "body": "The role {role} was assigned to {member} by {actor}.",
+          "body_unnamed": "The role {role} was assigned to a member by {actor}."
         },
         "admin_added": {
           "title": "New administrator",

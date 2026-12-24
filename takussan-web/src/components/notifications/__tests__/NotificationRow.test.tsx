@@ -177,6 +177,7 @@ describe('NotificationRow', () => {
     ['en', 'bank_statement.imported', { bank: '', lines: 1 }, 'Your statement (1 line) is ready for reconciliation.'],
     ['fr', 'governance.role_capabilities_changed', { role: '', actor: 'Awa Diop' }, "Les droits d'un rôle ont été modifiés par Awa Diop."],
     ['en', 'governance.role_capabilities_changed', { role: null, actor: 'Awa Diop' }, 'The permissions of a role were changed by Awa Diop.'],
+    ['fr', 'governance.role_assigned', { role: 'Comptable', member: '', actor: 'Awa Diop' }, 'Le rôle Comptable a été attribué à un membre par Awa Diop.'],
   ] as const)('rend la variante sans le nom (%s, %s)', (locale, code, params, corps) => {
     renderRow(notification({ type: 'system', code, params: { ...params }, target: null }), locale);
 
