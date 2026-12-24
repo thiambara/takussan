@@ -50,7 +50,9 @@ class InvoiceService
             // TCK-587 — le PERSONNEL de l'agence du client (ADR-0031), plus tout membre.
             || ($customer->agency_id !== null && $user->staffAgencyId() === (int) $customer->agency_id)
             || ($customer->added_by_id === $user->id && $customer->agency_id === null);
-        abort_unless($canIssue, 403);
+        // TCK-3474 (P290.02) — la facture imprime nom, téléphone et e-mail du client : l'émetteur lit sa fiche, ou
+        // facture un bail ou une réservation de ce client qu'il lit.
+        abort_unless($canIssue && ($user->can('view', $customer) || $this->citeUnObjetLisibleDe($user, $customer, $data)), 403);
 
         $agencyId = $user->agency_id;
 
@@ -251,6 +253,30 @@ class InvoiceService
     }
 
     /**
+     * L'objet facturé est-il un bail ou une réservation DE CE CLIENT, que l'émetteur lit ? Le reste (type inconnu,
+     * objet introuvable, d'un autre client) n'ouvre rien : le refus ne dit pas lequel.
+     *
+     * @param  array<string,mixed>  $data
+     */
+    private function citeUnObjetLisibleDe(User $user, Customer $customer, array $data): bool
+    {
+        $fqcn = empty($data['invoiceable_type']) ? null : $this->resolveInvoiceableType($data['invoiceable_type']);
+        $objet = $fqcn === null ? null : $fqcn::query()->find($data['invoiceable_id'] ?? null);
+
+        return $objet !== null
+            && $this->destinataireDe($objet) === (int) $customer->id
+            && $user->can('view', $objet);
+    }
+
+    /** Le client de la réservation, ou le locataire du bail. */
+    private function destinataireDe(Lease|Booking $objet): ?int
+    {
+        $id = $objet instanceof Lease ? $objet->tenant_id : $objet->customer_id;
+
+        return $id !== null ? (int) $id : null;
+    }
+
+    /**
      * @return array{0:?string,1:?int}
      */
     protected function resolveInvoiceableTarget(?string $typeAlias, ?int $id, ?int $agencyId = null, ?int $customerId = null): array
@@ -284,9 +310,8 @@ class InvoiceService
 
         // TCK-2156 (P200.04, décision du porteur du 2026-10-24) — le destinataire est le client de la
         // réservation ou le locataire du bail.
-        $recipientId = $fqcn === Lease::class ? $target->tenant_id : $target->customer_id;
         abort_code_unless(
-            $customerId !== null && $recipientId !== null && (int) $recipientId === $customerId,
+            $customerId !== null && $this->destinataireDe($target) === $customerId,
             422,
             'invoice.recipient_mismatch'
         );

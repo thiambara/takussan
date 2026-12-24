@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\AccountDeletionRequest;
 use App\Notifications\AccountDeletionReminderNotification;
 use App\Services\Account\AccountDeletionService;
+use App\Services\Admin\TempsDeMaintenance;
 use App\Support\Logging\SafeExceptionContext;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
@@ -15,6 +16,8 @@ use Throwable;
  *  - Sends J-N reminders (default J-7) to users whose deletion is approaching.
  *  - Executes deletions whose `scheduled_for` is in the past.
  *
+ * TCK-3482 — ni l'un ni l'autre pendant une fenêtre de maintenance (ADR-0147).
+ *
  * Idempotent on both fronts: `reminder_sent_at` and `executed_at` flags
  * make double-runs no-ops.
  */
@@ -24,8 +27,10 @@ class ExecuteScheduledAccountDeletions extends Command
 
     protected $description = 'Execute scheduled RGPD account deletions and send J-N reminders.';
 
-    public function __construct(private readonly AccountDeletionService $service)
-    {
+    public function __construct(
+        private readonly AccountDeletionService $service,
+        private readonly TempsDeMaintenance $maintenance,
+    ) {
         parent::__construct();
     }
 
@@ -33,7 +38,19 @@ class ExecuteScheduledAccountDeletions extends Command
     {
         $dryRun = (bool) $this->option('dry-run');
 
+        // TCK-3482 (P294.02, ADR-0147) — la fenêtre refuse l'annulation : ni effacement, ni rappel qui y invite. Le
+        // passage qui suit rend son temps à chaque demande échue pendant elle, avant d'exécuter les autres.
+        if ($this->maintenance->fenetreOuverte()) {
+            $this->info('account:execute-deletions — fenêtre de maintenance ouverte, passage sauté');
+
+            return self::SUCCESS;
+        }
+        if (! $dryRun) {
+            $this->service->rendreLeTempsDeMaintenance();
+        }
+
         $remindersSent = 0;
+        $failures = 0;
         foreach ($this->service->dueForReminder() as $request) {
             /** @var AccountDeletionRequest $request */
             // P193.04 (TCK-2051) — sans e-mail ni numéro vérifié, aucun canal : le rappel n'est ni
@@ -61,17 +78,23 @@ class ExecuteScheduledAccountDeletions extends Command
                 try {
                     $user->notify(new AccountDeletionReminderNotification($request));
                 } catch (Throwable $e) {
-                    // Comme avant la réclamation : un envoi qui lève ne compte pas pour posé.
+                    // Un envoi qui lève ne compte pas pour posé : il repart au passage suivant.
                     $request->forceFill(['reminder_sent_at' => null])->save();
 
-                    throw $e;
+                    // TCK-3484 (P282.05) — la règle des suppressions (TCK-741) : l'échec est journalisé et compté, il
+                    // n'arrête ni les autres rappels ni les suppressions échues.
+                    $failures++;
+                    Log::error('[account-deletion] rappel en échec', [
+                        'account_deletion_request_id' => $request->id,
+                    ] + SafeExceptionContext::of($e));
+
+                    continue;
                 }
             }
             $remindersSent++;
         }
 
         $executions = 0;
-        $failures = 0;
         foreach ($this->service->dueForExecution() as $request) {
             /** @var AccountDeletionRequest $request */
             if (! $dryRun) {
@@ -100,7 +123,7 @@ class ExecuteScheduledAccountDeletions extends Command
             $dryRun ? ' (dry-run)' : '',
         ));
 
-        // Un échec au moins : la commande sort en échec, après avoir traité toutes les autres,
+        // Un échec au moins, rappel ou suppression : la commande sort en échec, après avoir traité tout le reste,
         // pour que `scheduled_task_runs` le dise.
         return $failures > 0 ? self::FAILURE : self::SUCCESS;
     }

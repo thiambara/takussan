@@ -163,6 +163,22 @@ class AgencyPolicy
     }
 
     /**
+     * TCK-3476 (P290.03 ; ADR-0031, amendement du 2026-12-24, point 3) — suspendre ou réactiver un membre : la capacité
+     * `team.suspend` DANS l'agence de la route, dont l'appelant est PERSONNEL sous son profil actif (TCK-587), plus le
+     * court-circuit de l'administrateur principal, comme {@see self::removeMember()}. Les deux portes la jugent :
+     * `agencies/{a}/team/{u}/suspend` et `profiles/{p}/suspend`.
+     */
+    public function suspendMember(User $user, Agency $agency): bool
+    {
+        if ($user->agitEnConsole() || $agency->primary_admin_id === $user->id) {
+            return true;
+        }
+
+        return $user->staffAgencyId() === (int) $agency->id
+            && $user->canActAt(Capability::TeamSuspend, $agency);
+    }
+
+    /**
      * TCK-1498 (P116.01) — changer le rôle SYSTÈME d'un membre (`PUT /api/users/{u}/role`,
      * `PUT /api/agencies/{a}/members/{u}/role`) : `team.assign_role` DANS l'agence, sous le profil
      * actif de cette agence, comme affecter un rôle personnalisé ({@see AgencyRolePolicy::assign()}),

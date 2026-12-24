@@ -11,7 +11,9 @@ use App\Models\Enums\PaymentStatus;
 use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\User;
+use App\Services\Admin\TempsDeMaintenance;
 use App\Services\Dashboard\CollectedPayments;
+use App\Services\Lease\LateFeeCalculator;
 use App\Services\Messaging\FilDeLObjet;
 use App\Services\Model\LeasePaymentService;
 use App\Services\Model\NotificationService;
@@ -22,6 +24,7 @@ use App\Services\Payments\LeasePaymentLinkService;
 use App\Services\Payments\NextDueNotice;
 use App\Services\Payments\PaymentGatewayService;
 use App\Services\Property\PrimaryPropertyContact;
+use App\Services\Webhooks\PaiementsEnAttenteDeRejeu;
 use Carbon\CarbonInterface;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -83,9 +86,23 @@ class SendLeasePaymentReminders implements ShouldQueue
 
     private ?Throwable $premierEchec = null;
 
+    /**
+     * Les échéances dont le paiement, refusé pour maintenance, attend son rejeu (TCK-3486).
+     *
+     * @var list<int>
+     */
+    private array $payeesEnAttente = [];
+
     public function handle(NotificationService $notifications): void
     {
         $this->premierEchec = null;
+
+        // TCK-3486 (P294.01, ADR-0147) — payer est refusé pendant la fenêtre : on n'y invite personne. Un jalon manqué part
+        // au passage suivant ({@see CATCH_UP_DAYS}).
+        if (app(TempsDeMaintenance::class)->fenetreOuverte()) {
+            return;
+        }
+        $this->payeesEnAttente = app(PaiementsEnAttenteDeRejeu::class)->echeances();
 
         foreach ($this->claim(now()->addDays(self::DUE_SOON_DAYS), 'due_soon') as $dues) {
             $payment = $dues[0];
@@ -252,10 +269,17 @@ class SendLeasePaymentReminders implements ShouldQueue
                 'lease.landlord',
                 ...array_map(fn (string $relation) => "lease.property.{$relation}", PrimaryPropertyContact::eagerLoads()),
             ])
+            ->whereNotIn('id', $this->payeesEnAttente)
             ->orderBy('id')
             ->get()) ?? [];
 
-        $groups = collect($candidates)->groupBy(fn (LeasePayment $payment) => $payment->lease_id.'|'.$payment->due_date?->toDateString());
+        // TCK-3488 (P294.05) — un retard ne se relance pas dans le jour de grâce qu'une maintenance a rendu : le jalon part après.
+        $calculateur = app(LateFeeCalculator::class);
+        $candidates = collect($candidates)->reject(fn (LeasePayment $payment): bool => $milestone !== 'due_soon'
+            && empty(($payment->metadata ?? [])[$key])
+            && $calculateur->dansUnJourDeGraceRendu($payment, now()));
+
+        $groups = $candidates->groupBy(fn (LeasePayment $payment) => $payment->lease_id.'|'.$payment->due_date?->toDateString());
 
         foreach ($groups as $group) {
             $claimed = $group

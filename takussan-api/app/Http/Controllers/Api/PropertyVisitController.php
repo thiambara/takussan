@@ -682,7 +682,8 @@ class PropertyVisitController extends Controller
 
         $user = $request->user();
         $role = $data['role'];
-        $property = $visit->property;
+        // TCK-3480 (P290.07) — le bien, corbeille comprise, comme la fiche : le supprimer ne change pas qui agit (ADR-0138).
+        $property = VisitesLisibles::bien($visit);
 
         $isCustomer = $visit->visitor_id === $user->id
             || ($visit->customer && $visit->customer->user_id === $user->id);

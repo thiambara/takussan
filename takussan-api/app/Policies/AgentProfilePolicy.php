@@ -21,7 +21,7 @@ use App\Support\AgencyKindGuard;
  *    don't manage a team.
  *  - hold an `AgencyAdminProfile` actif sur l'agence, OU bénéficier d'une
  *    `RoleDelegation` active pour le rôle `agency_admin` sur cette agence
- *    (TCK-108).
+ *    (TCK-108) — sauf pour suspendre et retirer, qui ont chacun leur capacité (TCK-3476).
  */
 class AgentProfilePolicy
 {
@@ -48,18 +48,26 @@ class AgentProfilePolicy
         return $this->canManageTeamIn($user, $agency);
     }
 
+    /**
+     * TCK-3476 (P290.03) — la règle de `agencies/{a}/team/{u}/suspend` ({@see AgencyPolicy::suspendMember()}), dans une
+     * agence qui a une équipe. Elle jugeait `team.invite` : un agent qui n'a que le droit d'inviter suspendait.
+     */
     public function suspend(User $user, AgentProfile $profile): bool
     {
-        $agency = $profile->agency;
-
-        return $agency !== null && $this->canManageTeamIn($user, $agency);
+        return $this->gesteDEquipe($user, 'suspendMember', $profile->agency);
     }
 
+    /** TCK-3476 (P290.03) — la règle de `agencies/{a}/members/{u}` : {@see AgencyPolicy::removeMember()}. */
     public function delete(User $user, AgentProfile $profile): bool
     {
-        $agency = $profile->agency;
+        return $this->gesteDEquipe($user, 'removeMember', $profile->agency);
+    }
 
-        return $agency !== null && $this->canManageTeamIn($user, $agency);
+    private function gesteDEquipe(User $user, string $ability, ?Agency $agency): bool
+    {
+        return $agency !== null
+            && AgencyKindGuard::canFormTeam($agency)
+            && $user->can($ability, $agency);
     }
 
     /**

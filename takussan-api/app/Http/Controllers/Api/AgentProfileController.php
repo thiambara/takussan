@@ -22,8 +22,8 @@ use Illuminate\Http\Request;
  *  - `PATCH /api/profiles/{agent_profile}/commission-rate` — le taux de commission de l'agent
  *    (TCK-2364, P241.02), sous `team.assign_role`.
  *
- * Authorization is policy-driven and requires `manage_team` in the
- * profile's agency context (via {@see AgentProfilePolicy}).
+ * Authorization is policy-driven (via {@see AgentProfilePolicy}): `team.suspend` to suspend, `team.remove`
+ * to remove, in the profile's agency — the rules of `agencies/{agency}/…` (TCK-3476).
  */
 class AgentProfileController extends Controller
 {

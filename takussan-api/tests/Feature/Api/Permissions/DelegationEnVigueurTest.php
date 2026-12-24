@@ -59,7 +59,7 @@ class DelegationEnVigueurTest extends TestCase
         $this->admin = User::factory()->create(['agency_id' => $this->agency->id]);
         $role = AgencyRole::factory()
             ->ofType(AgencyRoleBaseType::AgencyAdmin)
-            ->withCapabilities([Capability::TeamDelegateRole, Capability::TeamInvite, Capability::PayoutsApprove, Capability::PayoutsCreate, Capability::CrmViewAll])
+            ->withCapabilities([Capability::TeamDelegateRole, Capability::TeamInvite, Capability::TeamSuspend, Capability::PayoutsApprove, Capability::PayoutsCreate, Capability::CrmViewAll])
             ->create(['agency_id' => $this->agency->id]);
         AgencyAdminProfile::query()->create([
             'user_id' => $this->admin->id,

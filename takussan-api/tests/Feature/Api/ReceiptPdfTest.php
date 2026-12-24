@@ -84,32 +84,38 @@ class ReceiptPdfTest extends TestCase
     /**
      * TCK-1154 (P86.04) — la quittance s'ouvre au collaborateur `agent` ou `manager` accepté qui est
      * encore personnel de l'agence du bail, comme `BookingStakeholders::collaboratorsOf`. Jusque-là,
-     * ce test l'ouvrait à un compte sans aucun profil. Il tient ici des profils d'agent dans deux
-     * agences, sans profil actif : seule la branche collaborateur lui ouvre la quittance.
+     * ce test l'ouvrait à un compte sans aucun profil.
+     *
+     * TCK-3480 (P290.07) — depuis l'espace ouvert de cette agence, comme la fiche du bail. Un bail sans agence sur
+     * un bien d'agence montre la branche collaborateur seule : celle du personnel ne le connaît pas.
      */
     public function test_accepted_collaborator_can_download_receipt(): void
     {
         [$lease, $payment, $agency] = $this->bailDAgencePaye();
-
-        $collaboratorUser = User::factory()->create();
-        AgentProfile::factory()->create(['user_id' => $collaboratorUser->id, 'agency_id' => $agency->id]);
-        AgentProfile::factory()->create(['user_id' => $collaboratorUser->id, 'agency_id' => Agency::factory()->create()->id]);
+        $collaborateur = User::factory()->create();
+        $ici = AgentProfile::factory()->create(['user_id' => $collaborateur->id, 'agency_id' => $agency->id]);
+        $ailleurs = AgentProfile::factory()->create(['user_id' => $collaborateur->id, 'agency_id' => Agency::factory()->create()->id]);
         PropertyCollaborator::create([
             'property_id' => $lease->property_id,
-            'user_id' => $collaboratorUser->id,
+            'user_id' => $collaborateur->id,
             'role' => CollaboratorRole::Agent,
             'invited_at' => now()->subDay(),
             'accepted_at' => now(),
         ]);
+        Sanctum::actingAs($collaborateur);
+        $quittance = "/api/leases/{$lease->id}/receipts/{$payment->id}/pdf";
 
-        Sanctum::actingAs($collaboratorUser);
+        foreach (['bail de l\'agence' => $agency->id, 'bail sans agence' => null] as $cas => $agenceDuBail) {
+            $lease->update(['agency_id' => $agenceDuBail]);
 
-        $response = $this->get("/api/leases/{$lease->id}/receipts/{$payment->id}/pdf");
-        $response->assertOk();
-        $response->assertHeader('Content-Type', 'application/pdf');
+            foreach ([[], ['X-Profile-Id' => "agent:{$ailleurs->id}"]] as $espace) {
+                $this->assertSame(403, $this->get($quittance, $espace)->getStatusCode(), $cas);
+                $this->assertSame(403, $this->getJson("/api/leases/{$lease->id}", $espace)->getStatusCode(), $cas);
+            }
 
-        $body = $response->getContent();
-        $this->assertTrue(str_starts_with($body, '%PDF-'), 'Response must be a real PDF binary');
+            $reponse = $this->get($quittance, ['X-Profile-Id' => "agent:{$ici->id}"])->assertOk();
+            $this->assertStringStartsWith('%PDF-', (string) $reponse->getContent(), $cas);
+        }
     }
 
     /**

@@ -11,6 +11,7 @@ use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\Setting;
 use App\Services\Admin\PlatformSettingService;
+use App\Services\Admin\TempsDeMaintenance;
 use App\Support\ScopedSetting;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
@@ -22,7 +23,7 @@ use Illuminate\Support\Facades\DB;
  *
  * Per-lease config drives the rate and grace window:
  *   - `Lease.late_fee_percent`     null/0  → no penalty
- *   - `Lease.late_fee_grace_days`  null    → 0 days grace
+ *   - `Lease.late_fee_grace_days`  null    → 0 days grace ; prolongé par une maintenance (TCK-3488)
  *
  * The basis is the **remaining amount** (`amount - paid_amount`) — partial
  * payments only attract a penalty on what is still owed.
@@ -113,10 +114,28 @@ class LateFeeCalculator
         }
 
         $now = $now ? Carbon::instance($now) : now();
-        $graceDays = (int) ($lease->late_fee_grace_days ?? 0);
-        $effectiveDue = Carbon::parse($payment->due_date)->copy()->addDays($graceDays);
 
-        return $now->greaterThan($effectiveDue);
+        // TCK-3488 (P294.05, ADR-0147) — la fenêtre de maintenance qui a couvert le dernier soir rend un jour de grâce.
+        return $now->greaterThan(app(TempsDeMaintenance::class)->graceProlongee($this->finDeGrace($payment), $now));
+    }
+
+    /**
+     * TCK-3488 — `$now` tombe dans un jour de grâce rendu par une fenêtre de maintenance : ni pénalité, ni relance de
+     * retard. Vrai aussi d'un bail sans pénalité, et des charges appelées avec le loyer.
+     */
+    public function dansUnJourDeGraceRendu(LeasePayment $payment, CarbonInterface $now): bool
+    {
+        if ($payment->due_date === null) {
+            return false;
+        }
+        $fin = $this->finDeGrace($payment);
+
+        return $now > $fin && $now <= app(TempsDeMaintenance::class)->graceProlongee($fin, $now);
+    }
+
+    private function finDeGrace(LeasePayment $payment): Carbon
+    {
+        return Carbon::parse($payment->due_date)->copy()->addDays((int) ($payment->lease?->late_fee_grace_days ?? 0));
     }
 
     /**
