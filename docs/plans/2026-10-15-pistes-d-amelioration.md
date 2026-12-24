@@ -9031,7 +9031,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### En lecture seule, les écrans offrent encore tous les gestes, puis répondent « dans quelques instants »
 - Réf : P294.09
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : texte du refus et gestes désactivés pendant la fenêtre
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Admin/MaintenanceService.php:183-186`, `takussan-api/lang/fr/errors.php:535`, `takussan-web/src/hooks/useMessageErreurApi.ts`, `takussan-web/src/components/maintenance/MaintenanceBanner.tsx`
 - Constat :
@@ -9041,10 +9041,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Les écrans qui ont leur propre message n'affichent même pas ce texte : connexion par téléphone, pipeline (« moveFailed »), quittances (lu).
   - Établi comment : lecture, `grep`, puis test temporaire pour le refus.
 - Piste : dire l'heure de fin dans le refus et poser `Retry-After` ; côté front, traiter ce code au point commun des erreurs, avant les messages propres à chaque écran. À trancher : désactiver les gestes d'argent pendant la fenêtre. Test : 503 `maintenance.in_progress` → le texte porte l'heure de fin, y compris sur un écran à message propre.
+- Mesure (2026-12-24, d650086dc, mesureur) : relu `MaintenanceService::refusal`, `errors.php:535`, `messageErreurApi`, `useLancerLePaiement.ts`, `usePipeline.ts`, `PageDuPipeline.tsx` et `ToutTelechargerLesQuittances.tsx` ; test PHP temporaire (retiré ; base de test, charge 8 sur 8 cœurs), fenêtre `read_only` de six heures → 503 `maintenance.in_progress`, aucun `Retry-After`, `maintenance.window.ends_at` présent dans le corps ; test vitest temporaire (retiré), ce corps passé à `useMessageErreurApi` → « Maintenance en cours. Réessayez dans quelques instants. », sans l'heure de fin. `grep` sous `takussan-web/src`, hors tests : `read_only` n'est lu que par la console, et le code du refus que par son journal des notifications. Le constat tient, sauf pour le pipeline : le changement d'étape affiche bien le texte de l'API ; seuls « Reporter » et « Plus tard » disent « Impossible de déplacer la carte. Réessayez. » (lu). Pour les quittances, seule la demande d'archive préparée tait la raison (lu). Que le bouton de paiement reste offert est lu, pas joué au navigateur. À savoir pour le correctif : `cors.php` n'expose aucun en-tête, donc le front lirait l'heure dans le corps, pas dans `Retry-After`. Classement : V7, un texte neuf et des gestes à désactiver ou non, qu'aucune spec lue n'écrit. Recommandation : dire l'heure de fin au point commun `messageErreurApi`, poser `Retry-After`, faire passer par ce point les écrans qui taisent la raison, et ne désactiver que le paiement en ligne.
 
 ### Petites améliorations : le statut périmé après la fin, et le désabonnement refusé
 - Réf : P294.10
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : le désabonnement en lecture seule déroge à la règle écrite de TCK-218
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Admin/MaintenanceService.php:19-22`, `takussan-web/src/app/api/maintenance/status/route.ts:10-13`, `takussan-api/routes/api/notifications.php:27`, `takussan-api/routes/api/saved-searches.php:31`
 - Constat :
@@ -9052,3 +9053,4 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Se désabonner d'un résumé ou d'une alerte de recherche → 503 (mesuré, les deux routes), alors que les envois du matin continuent (lu, `routes/console.php:70,106`).
   - Établi comment : lecture, puis test temporaire.
 - Piste : calculer `active` à la lecture, sur les dates gardées en cache ; borner la durée de la copie à la fin de la fenêtre ; laisser passer le désabonnement en `read_only`. Test : statut lu avant la fin puis après → `active` faux sans attendre.
+- Mesure (2026-12-24, d650086dc, mesureur) : relu `status`, `computeStatus`, `shouldBlock`, le relais `api/maintenance/status` et les deux routes ; test PHP temporaire (retiré ; base de test, charge 8 sur 8 cœurs, horloge déplacée) → statut lu 20 s avant la fin, puis 10 s après : `active` encore vrai, alors qu'une écriture n'est plus refusée par la fenêtre (422 de validation) ; 45 s après : faux. L'inverse existe aussi : statut lu 10 s avant le début d'un `down`, puis 30 s après → `active` faux, alors que `GET /api/properties` rend 503. En `read_only`, les deux `POST` signés de désabonnement → 503, et `POST public/search-alerts/unsubscribe` (alerte sans compte) aussi ; les deux premiers rendent 200 une fois la fenêtre finie. Le constat tient. La réponse porte `max-age=60, public` et le relais garde sa copie 60 s : les retards peuvent s'ajouter (lu, non joué). Classement : V7, TCK-218 écrit que `read_only` refuse toute écriture hors `/api/admin/*`, et ouvrir le désabonnement y déroge ; le calcul d'`active` à la lecture, seul, relèverait de A1. Recommandation : garder en cache les dates et calculer `active` et `show_banner` à la lecture, borner `max-age` et la copie du relais au prochain début ou à la prochaine fin, et laisser passer en `read_only` les trois routes de désabonnement, nommées une à une.
