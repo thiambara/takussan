@@ -10509,7 +10509,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Le contrat et la fiche taisent un jour de paiement et un préavis que l'échéancier et le départ appliquent
 - Réf : P304.06
-- Statut : retenu · autonome
+- Statut : fait · TCK-3568
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/resources/views/pdf/leases/contract.blade.php:128`, `takussan-api/app/Services/Model/LeaseService.php:602`, `takussan-web/src/components/leases/fiche/CartesDuBail.tsx:171-177,199`, `takussan-api/app/Http/Resources/LeaseResource.php:115,134`
 - Constat :
@@ -10519,6 +10519,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; test temporaire qui rend la vue du contrat et génère l'échéancier.
 - Piste : une seule fonction rend le jour et le préavis exécutés, lue par le contrat, la ressource et l'échéancier. Garde : bail aux colonnes vides → contrat et fiche disent 1 et 30.
 - Mesure (2026-12-24, 4a7270a96, mesureur) : relus `contract.blade.php`, `LeaseResource`, `CartesDuBail`, `scheduleUnderLock()` et `resolveNoticeDays()` ; test PHP temporaire (retiré ; routes réelles, base de test, charge 9 à 10 sur 8 cœurs), bail aux colonnes vides → contrat « Jour de paiement — » et « 30 jour(s) (1 mois) » de préavis, première échéance au 2026-12-01, et la ressource du détail rend `payment_day` et `notice_period_days` nuls quand l'indemnité y est résolue (4). `CarteDuree` ne dit alors aucun préavis (lu). Constat confirmé. Correctif : une fonction rend le jour exécuté (`payment_day ?? LeaseDefaults::PAYMENT_DAY`), lue par l'échéancier, le contrat et la ressource du détail, qui rend aussi `resolveNoticeDays()` ; sans écrire en base, sans changer une échéance, et sans préavis neuf sur la fiche d'une vente, qui n'en a pas. Classement : A1, ADR-0042 § 1 écrit « Le contrat imprime tout ce que le bail exécute », `payment_day` est dans `Lease::CONTRACT_PRINTED_TERMS`, et aucun montant ni date ne change.
+- Mesure (2026-12-24, d9a5fc389, implementeur) : test écrit avant le correctif, bail aux colonnes vides → contrat « Jour de paiement — » au lieu de 1 (rouge) ; une fois le contrat corrigé, la fiche rend encore `payment_day` puis `notice_period_days` nuls (rouge par ablation) → `LeaseDefaults::jourDePaiement()`, lue par l'échéancier, le contrat et le détail du bail, qui rend aussi `resolveNoticeDays()` ; contrat et fiche disent 1 et 30, première échéance au 1er, colonnes toujours vides en base, vente inchangée. `LeaseContractTermsTest`, 3 cas neufs, verts ; six ablations, six rouges. Les listes rendent toujours la colonne : avec des champs choisis, une colonne non lue ne se distingue pas d'une colonne vide.
 
 ### L'API accepte un bail d'habitation sans loyer, et l'échéancier réclame 0 F chaque mois
 - Réf : P304.07
