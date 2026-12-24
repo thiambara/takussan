@@ -378,7 +378,7 @@ voie d'écriture (angle 13, puis 47).
 | 299 | Balayages et listes de nouveautés qui retiennent une ligne sur une date posée avant qu'elle ne devienne visible ou éligible (`published_at`, `created_at`, `submitted_at` face à une approbation, une vérification, une levée de suspension ou de verrou, sous `takussan-api/app/Jobs`, `takussan-api/app/Console/Commands` et `takussan-api/app/Services/Crm`), hors des alertes de recherche de P279.05 : élément validé tard jamais annoncé, rapprochement ou relance sautés — né de P279.05 | fait |
 | 300 | Bien occupé par un bail `active` mais resté `available` ou en ligne (fiche et recherche publiques, demandes de réservation et de visite, alertes de recherche, compteurs, `takussan-api/app/Services/Property`, `takussan-api/app/Observers`, `takussan-web/src/app/[locale]/(public)`), hors du second bail de P281.02 et de la phrase « remis en ligne » de l'angle 279 : annonce d'un logement déjà loué, candidature qui ne peut plus être acceptée, statut que personne ne rappelle de changer à la signature ni à la fin du bail — né de P281.02 | fait |
 | 301 | Texte venu de l'extérieur qui porte un octet nul, un caractère de contrôle ou de l'UTF-8 invalide avant une colonne PostgreSQL ou une réponse JSON (corps des webhooks et accusés, relevés bancaires CSV, pages du Radar, saisies des formulaires publics, sous `takussan-api/app/Http/Requests`, `takussan-api/app/Services` et `takussan-api/app/Support`), hors de l'UID iCal de P282.01 et des longueurs des angles 91 et 124 : valeur tronquée en silence, doublon jugé neuf, 500 au lieu d'un refus, ligne qui casse chaque reprise — né de P282.01 | fait |
-| 302 | Réponses fabriquées dans les tests du front que l'API ne rend jamais (fonctions de fabrique et `fetch` bouchonné sous `takussan-web/src/**/__tests__`, écrans à plusieurs états : liens publics, paiement, reversement, signature, face aux ressources de `takussan-api/app/Http/Resources` et aux contrôleurs publics), hors du lien de pénalité de P283.01 : état d'écran inatteignable gardé par un test vert, état réel jamais joué, champs qui se contredisent — né de P283.01 | à faire |
+| 302 | Réponses fabriquées dans les tests du front que l'API ne rend jamais (fonctions de fabrique et `fetch` bouchonné sous `takussan-web/src/**/__tests__`, écrans à plusieurs états : liens publics, paiement, reversement, signature, face aux ressources de `takussan-api/app/Http/Resources` et aux contrôleurs publics), hors du lien de pénalité de P283.01 : état d'écran inatteignable gardé par un test vert, état réel jamais joué, champs qui se contredisent — né de P283.01 | fait |
 | 303 | Formulaires recopiés d'une lecture, quand cette lecture se relit avec SUCCÈS pendant la saisie (`useEffect` ou ajustement au rendu qui repose l'état sur `data`, `key` tirée d'une date de lecture ou de modification, `form.reset` sur la réponse, sous `takussan-web/src/components`), hors du paramétrage CSV de P284.02 et des relectures en panne de l'angle 284 : saisie effacée au retour sur l'onglet, valeur d'un autre auteur mêlée à la sienne, version relue jamais annoncée — né de P284.02 | à faire |
 | 304 | Réglages d'agence que seul l'écran applique à la création (`takussan-api/app/Services/Model`, `ReglagesDeBailDeLAgence`, `LeaseDefaults`, `StoreLeaseRequest` et leurs pareils pour les biens, factures, reversements et réservations) : champ omis enregistré vide ou à zéro sans que l'API reprenne le réglage ni le dise, pour tout appelant qui ne passe pas par le formulaire, hors des lectures en échec de l'angle 285 et du réglage changé après coup de l'angle 283 — né de P285.03 | à faire |
 | 305 | Invité qui accepte puis quitte l'assistant d'entrée avant la fin (`InvitationService`, `ServiceProviderOnboardingService`, `OwnerOnboardingService`, assistants de `takussan-web/src/app/onboarding`, brouillons d'assistant, « Démarrer »), hors de la panne de lecture de P286.01 : profil déjà actif sans numéro vérifié, intervention jointe jamais assignée sans que l'agence le sache, assistant qu'aucun écran ne rouvre — né de P286.01 | à faire |
@@ -404,6 +404,8 @@ voie d'écriture (angle 13, puis 47).
 | 325 | Deux échéances posées sur le même objet par deux règles, dont la plus courte défait la plus longue (demande de réservation et pièces demandées de son dossier, visite proposée, bail en attente de signature et validité du code ou du lien, invitation et lien de paiement, sous `takussan-api/app/Services`), hors de la contre-offre de P299.02 : date promise à la personne dans un avis ou un écran, refus avant cette date — né de P299.02 | à faire |
 | 326 | Contrats de vente (`LeaseType::Sale`) lus comme des baux de location (`Lease::ONGOING_STATUSES` et `active` dans `takussan-api/app/Services`, `takussan-api/app/Jobs/Lease`, `takussan-api/app/Listeners` : baux actifs, accueil du locataire, état des lieux, échéancier, préavis, expiration, audience « locataires »), hors du bien resté en ligne et de la seconde vente de P300.09 : acheteur traité en locataire, compte de baux gonflé, geste de location offert sur une vente — né de P300.09 | à faire |
 | 327 | Bien passé `unavailable`, `under_maintenance`, `sold` ou `archived`, à la main ou en lot, alors que des demandes, visites, séjours confirmés ou baux y sont ouverts (`takussan-api/app/Services/Property/PropertyPublication.php`, `PropertyBulkArchiveService`, `AnnuleLesEngagementsDeSonObjet`, `takussan-web/src/components/property-dashboard`), hors du statut `rented` de P300.08 et de la suppression de P130.04 : personne prévenue de rien, demande encore acceptable, geste qui ne dit pas ce qu'il laisse ouvert — né de P300.08 | à faire |
+| 328 | Clés des types du front absentes de LEUR ressource alors que leur nom existe ailleurs dans l'API (`takussan-web/src/types`, `takussan-web/src/lib/queries`, face à `takussan-api/app/Http/Resources` et aux tableaux rendus par les contrôleurs et les services : reversements, interventions, agences de la console, Radar), hors des réservations, des clients et des clauses du bail de P302.01 à P302.07 : ligne d'écran jamais rendue, repli `??` qui affiche une autre donnée — né de P302.01 et P302.03 | à faire |
+| 329 | Refus à code de l'API ramenés à une phrase générique sur les pages sans session (`takussan-web/src/components/share`, `radar-claim`, `lien-d-action`, `publication`, `contact`, alertes de recherche, `takussan-web/src/app/invitations`), hors du paiement par lien de P302.05 : consigne fausse (« réessayez » quand rien ne changera ou qu'il faut attendre), délai, plafond ou issue connus de l'API et tus — né de P302.05 | à faire |
 
 
 ---
@@ -10123,3 +10125,118 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : tests temporaires par HTTP, et Vitest pour `JSON.stringify`.
 - Piste : 404 pour un slug à octet nul ; règle de mot de passe sans octet nul ; un message propre au relevé (« contient des caractères non imprimables, réexportez-le ») ; 400 avec un code pour un corps JSON illisible, hors webhooks (P301.02) ; couper par caractères entiers au front. Un test par ligne.
 - Mesure (2026-12-24, 52de4175e, mesureur) : relu `PublicAgencyController::show()`, `AgentPublic::parSlug()`, `RegisterRequest`, `StoreBankStatementRequest` et `NoterUnEngagement` ; joué par HTTP hors transaction (test temporaire retiré, base de test, charge 16 à 53 sur 8 cœurs) → `public/agencies/dakar%00x` et `public/agents/dakar%00x` : 500, `public/properties/dakar%00x` : 404 ; inscription avec octet nul : 500 « Bcrypt hashing not supported », témoin 201 ; réinitialisation du mot de passe, que le constat n'avait pas jouée : 500 aussi ; aperçu d'un relevé CSV avec octet nul, `0x1A` final ou en UTF-16 sans marque : 422 « csv, txt, ofx », témoin 200 ; demande de contact en formulaire hors UTF-8 : 500 ; JSON à `\ud83d` : 422, tous les champs dits absents. Vitest : un `slice` au milieu d'un émoji donne `"ab\ud83d"` ; `NoterUnEngagement` coupe bien par `slice(0, TITRE_MAX)`, écran non joué. Classement : V7 et V2, trois points sur six demandent un texte, un code ou une règle de mot de passe. Recommandation : accorder l'ensemble tel que la `Piste` l'écrit ; octet nul refusé en 422 à l'inscription et à la réinitialisation ; au relevé, « Ce fichier contient des caractères non imprimables. Réexportez-le en CSV. » ; le 404 des slugs et la coupe par caractères entiers ne demandent, eux, aucun choix.
+
+## Angle 302 — Réponses fabriquées dans les tests du front que l'API ne rend jamais
+
+*Exploré le 2026-12-24 sur `pre-dev` 903fefe0b, par l'explorateur, sans sous-agent. Relu par l'explorateur lui-même : `BookingResource`, `BookingPaymentResource`, `LeaseResource`, `PayoutResource`, `PublicPaymentLinkController`, `ActionLinkController`, `PublicInvitationPreviewResource`, `BookingExpirationService`, `LeaseRenewalService` (copie des clauses), `PaymentGatewayService` (paiement déjà ouvert) ; au front, `PayLinkReception`, `BookingDetail`, `LeaseDetail`, `LeaseRenewalDialog` et leurs tests. Quatre balayages par script (retirés) ont comparé les codes, les clés, les statuts des fichiers de test et les types du front au code de l'API ; ils cherchent un nom dans du texte et ne voient pas une valeur calculée. Mesures : deux tests PHP et trois tests de rendu temporaires (retirés), base de test, charge 12 à 17 sur 8 cœurs ; aucun écran joué au navigateur. Trouvés justes : la page du lien d'action, l'aperçu d'invitation et la pénalité seule d'un lien de paiement (P283.01). Non relus en entier : la réclamation du Radar, la signature du bail, les écrans de reversement.*
+
+### Les conditions générales et particulières d'un bail ne s'affichent jamais sur sa fiche
+- Réf : P302.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Resources/LeaseResource.php:79-218`, `takussan-web/src/components/leases/LeaseDetail.tsx:913,974-1000`, `takussan-web/src/types/lease.ts:86`
+- Constat :
+  - La fiche a une ligne « Conditions » qui déplie `terms` et `special_conditions`. Elle ne se rend que si l'une des deux est servie (lu, l. 913 et 974).
+  - `LeaseResource` n'émet aucune des deux (lu). mesuré, bail aux deux textes remplis, `GET /api/leases/{id}` avec les inclusions de la fiche → ni `terms` ni `special_conditions` ; avec `fields[leases]=id,terms,special_conditions` → 200, toujours aucune.
+  - La ligne n'apparaît donc jamais. Les textes sont pourtant enregistrés (P114.01, TCK-1240) et imprimés au contrat PDF (lu, `contract.blade.php:200-207`).
+  - TCK-2645 demande ces conditions dans le dossier (lu, l. 102).
+  - Aucun test de la fiche ne pose ces clés ; ceux des dialogues les fabriquent (`terms: 'Original terms'`, lu).
+  - Établi comment : lecture, puis test temporaire par HTTP.
+- Piste : émettre `terms` et `special_conditions` au détail du bail, à ceux qui lisent déjà le contrat PDF. Garde : un test d'API qui exige les deux clés au `show`, et un test de la fiche qui part de cette réponse.
+
+### Le récapitulatif d'un renouvellement affiche « — » pour les conditions générales, alors que le nouveau bail reprend celles de l'ancien
+- Réf : P302.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/leases/LeaseRenewalDialog.tsx:108,131,166,363-368`, `takussan-api/app/Services/Lease/LeaseRenewalService.php:151-152`, `takussan-web/src/components/leases/__tests__/LeaseRenewalDialog.test.tsx:69`
+- Constat :
+  - Le dialogue préremplit et compare les conditions avec `parent.terms`, que l'API ne rend pas (voir P302.01).
+  - mesuré, dialogue rendu sans `terms` : le champ est vide, et le récapitulatif montre « Conditions générales — → — », barré et surligné comme une modification.
+  - mesuré, renouvellement sans ces champs, ou avec `null` : le nouveau bail porte les `terms` et les `special_conditions` de l'ancien.
+  - L'agent confirme donc un renouvellement « sans conditions » qui en a. S'il en tape de neuves, elles remplacent les anciennes sans qu'il les ait vues (lu).
+  - Les conditions particulières, reprises elles aussi, ne sont nommées nulle part dans le dialogue (lu).
+  - Les tests du dialogue passent parce qu'ils donnent `terms: 'Original terms'` au bail (lu).
+  - Établi comment : lecture, test temporaire par HTTP, test de rendu temporaire.
+- Piste : servir les deux textes (P302.01) suffit à préremplir le champ. Montrer aussi les conditions particulières reprises, et permettre d'en retirer. Garde : le test du dialogue part d'un bail tel que l'API le rend, et une ligne inchangée n'est pas surlignée.
+
+### Une demande de réservation expirée par le délai de l'agence est datée « Expirée » d'un jour futur
+- Réf : P302.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/bookings/BookingDetail.tsx:1116-1117`, `takussan-api/app/Http/Resources/BookingResource.php:177`, `takussan-api/app/Services/Booking/BookingExpirationService.php:206-210`
+- Constat :
+  - L'historique de la fiche date l'événement de `expired_at`, à défaut de `expires_at` (lu). `BookingResource` n'émet pas `expired_at`, donc seule l'échéance sert.
+  - Une demande expire au premier de deux délais : celui de l'agence (48 h par défaut) ou son échéance propre (7 jours par défaut) (lu). Le premier passe d'ordinaire avant.
+  - mesuré, demande de 50 h, échéance dans 5 jours, passage de la tâche : `status` `expired`, `expired_at` en base à maintenant, et l'API rend `expires_at` 5 jours plus tard, sans clé `expired_at`.
+  - mesuré, fiche rendue le 10 novembre avec une telle réponse : « Expirée · Dim. 15 nov. · 08:00 ». Sans échéance propre, l'événement manque.
+  - `docs/models-spec.md:1256` dit que les deux dates ne disent pas la même chose. Le repli sur `expires_at` avait été vu en mesurant P100.02, sans que son effet soit relevé.
+  - Établi comment : lecture, test temporaire de la tâche et de l'API, test de rendu temporaire.
+- Piste : émettre `expired_at` dans `BookingResource` ; au front, ne jamais dater l'expiration de l'échéance. Garde : une demande expirée par le délai de l'agence, avec une échéance propre plus tardive → la fiche donne le jour réel.
+
+### La liste des paiements d'une réservation donne la date de création de la ligne au lieu de celle du paiement
+- Réf : P302.04
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/bookings/BookingDetail.tsx:515`, `takussan-web/src/types/booking.ts:49-52`, `takussan-api/app/Http/Resources/BookingPaymentResource.php:29-32`, `takussan-web/src/components/bookings/__tests__/BookingDetail.sejour.tck-2877.test.tsx:67`
+- Constat :
+  - La ligne lit `payment_date`, à défaut `created_at`. L'API n'émet jamais `payment_date` : elle rend `paid_at` (lu, puis mesuré par `GET /api/bookings/{id}`).
+  - mesuré, acompte ouvert le 3 novembre et payé le 9 : la liste dit « Wave · 3 nov. 08:40 », et l'historique de la même page « Acompte payé · Lun. 9 nov. · 18:42 ».
+  - Sont touchés les paiements en ligne réglés après leur ouverture, et ceux que l'API reçoit avec un `paid_at` passé. Le formulaire de la fiche n'envoie pas de `paid_at` : sa ligne naît le jour même (lu).
+  - Quatre fichiers de test au moins donnent `payment_date` à leur réservation, dont un avec `paid_at` à la même heure : aucun ne peut voir l'écart (lu).
+  - Établi comment : lecture, test temporaire par HTTP, test de rendu temporaire.
+- Piste : lire `paid_at`, et `created_at` pour une ligne non réglée ; retirer `payment_date` et `confirmed_date` du type et des tests. Garde : `paid_at` et `created_at` à des jours différents.
+
+### Sur le lien de paiement, changer de fournisseur après un essai abandonné échoue pendant 30 minutes, et la page dit de réessayer « dans un instant »
+- Réf : P302.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/pay/PayLinkReception.tsx:717-733`, `takussan-api/app/Services/Payments/PaymentGatewayService.php:273-288,1458-1472`, `takussan-web/src/components/payments/checkout-en-cours.ts`
+- Constat :
+  - Tant qu'un paiement ouvert a moins de 30 minutes, l'API en refuse un autre chez un second fournisseur, ou à un autre montant : c'est voulu (lu).
+  - mesuré, `POST /api/pay/{jeton}/initiate` par Wave → 200, puis par Orange Money → 409 `payment.checkout_in_progress`, avec le fournisseur, le montant et `retry_after` à 30 minutes. Le jeu de test n'avait que Wave : ce refus passe avant le contrôle du fournisseur.
+  - mesuré, page rendue au retour d'annulation, puis « Payer avec Orange Money » : « Le paiement a été annulé. Vous pouvez réessayer. » puis « Le paiement n'a pas pu être ouvert. Réessayez dans un instant. » Rien ne dit que Wave marche encore, ni quand Orange Money marchera.
+  - Les écrans de `/app` lisent ce refus et disent l'heure (lu, `checkoutEnCours`). La page publique ne lit pas le code.
+  - Aucun test de la page ne joue un refus de `initiate` : l'état réel n'est gardé nulle part (lu).
+  - Établi comment : lecture, test temporaire par HTTP, test de rendu temporaire.
+- Piste : réutiliser `checkoutEnCours` sur la page publique : dire quel paiement est ouvert, proposer de le reprendre, donner l'heure où un autre s'ouvrira. Garde : le 409 mesuré, rendu par la page.
+
+### Au retour d'un paiement que le fournisseur n'a pas encore confirmé, le lien de paiement redemande la somme sans un mot
+- Réf : P302.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/pay/PayLinkReception.tsx:82-100,318-345`, `takussan-web/src/components/payments/retour/issue-du-retour.ts`, `takussan-web/src/components/pay/__tests__/PayLinkReception.test.tsx` (« au retour du fournisseur… »)
+- Constat :
+  - La page demande l'état une seule fois au retour, puis relit le lien (lu). Si le paiement est encore en cours, l'API rend `pending` (mesuré, `POST /api/pay/{jeton}/verify`, Wave en `processing`).
+  - mesuré, page rendue avec cette réponse et `retour="success"` : « À payer 150 000 F CFA », « Payer avec Wave », « Payer avec Orange Money ». Rien ne parle du paiement que la personne vient de faire, et la page ne relit plus.
+  - Pendant 30 minutes, l'API rend le paiement ouvert au lieu d'en créer un second. Passé ce délai, un second paiement s'ouvrirait (lu ; non joué).
+  - Le retour de `/app` traite ce cas : « en cours », et il interroge de nouveau (lu, TCK-2650).
+  - Le seul test du retour rend un paiement déjà `paid` (lu).
+  - Établi comment : lecture, test temporaire par HTTP, test de rendu temporaire.
+- Piste : au retour `success` non confirmé, dire que la confirmation est attendue, relire quelques fois, et ne pas mettre les boutons de paiement en avant. Garde : retour avec `verify` à `pending`, puis `paid`.
+
+### Rien n'empêche un type du front, ni la réponse d'un test, de porter une clé que l'API n'émet pas
+- Réf : P302.07
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/types/booking.ts:49-50,99-120`, `takussan-web/src/types/customer.ts:83`, `takussan-web/src/types/lease.ts`, `takussan-web/src/test/ressources-de-l-api.ts`, `takussan-api/tests/Feature/Api/BookingResourceContractTest.php`
+- Constat :
+  - mesuré, `GET /api/bookings/{id}` : le type `Booking` déclare neuf clés absentes de la réponse, dont `booking_date`, `confirmation_date`, `cancellation_date`, `price_at_booking` et `expired_at`. Plusieurs y sont obligatoires, donc TypeScript pousse les tests à les fabriquer.
+  - P100.02 (TCK-1180) avait retiré cinq clés de ce type et figé celles de la ressource. Le contrat ne se lit que du côté de l'API : P302.03 et P302.04 sont le même défaut, sur d'autres clés.
+  - Le prix par nuit d'un séjour part aussi de `price_at_booking` : l'écran retombe toujours sur le total divisé par les nuits (lu, l. 368).
+  - Le type d'un client exige `birth_date`, qui n'existe pas dans l'API ; sept fichiers de test le posent (mesuré par `grep`).
+  - La doublure commune (`doublerLApi`) ne décrit que trois ressources. Sur 2 121 fichiers de test, 492 remplacent un module de `lib/queries` et lui font rendre ce qu'ils veulent (mesuré par `grep`).
+  - Établi comment : scripts temporaires, `grep`, test temporaire par HTTP.
+- Piste : retirer les clés sans source des types, puis une garde qui compare les types de `Booking`, `BookingPayment`, `Lease` et `CustomerDetail` aux clés de leur ressource, avec une liste d'exceptions motivées. L'étendre ressource par ressource. Garde de la garde : remettre `payment_date` dans le type la fait rougir.
+
+### Petites améliorations des réponses de test
+- Réf : P302.08
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-web/src/components/accueil/bailleur/__tests__/accueil-bailleur.tck-2850.test.tsx:191`, `takussan-web/src/components/leases/__tests__/LeaseDetail.dossier.tck-2912.test.tsx:208`, `takussan-web/src/components/lien-d-action/__tests__/PageDuLienDAction.tck-2983.test.tsx:166`, `takussan-web/src/components/visits/__tests__/ProposerUnCreneau.test.tsx:83`, `takussan-web/src/hooks/__tests__/useInitiatePayment.relire-409.tck-2650.test.tsx:25`
+- Constat :
+  - Un reversement de test est `pending_approval` ; l'API dit `awaiting_approval` (lu, `PayoutStatus`).
+  - Une intervention de test est `quote_pending` ; ce statut n'existe pas (lu, `MaintenanceStatus`).
+  - Trois refus de test portent un code absent de l'API : `visit.not_confirmable`, `visit.not_reschedulable`, `payment.already_paid` (mesuré par script ; le refus réel d'une échéance déjà payée est `payment.not_payable`, lu).
+  - Aucun de ces écarts ne cache de défaut aujourd'hui : l'écran n'y lit pas la valeur, ou affiche le message reçu (lu). Un écran qui se mettrait à les lire serait gardé par un état qui n'arrive pas.
+  - Établi comment : script temporaire, puis lecture de chaque test.
+- Piste : remplacer ces valeurs par celles de l'API. Une garde pourrait refuser, dans les tests, un code de refus que `takussan-api/lang/fr/errors.php` ne connaît pas, sauf ceux nommés exprès comme inconnus.
