@@ -8088,7 +8088,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Police du navigateur agrandie : en vue carte, la recherche publique n'offre plus de retour à la liste ni de filtres
 - Réf : P288.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3416
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/property/PropertiesDiscoveryPage.tsx:204,343-345,372,559`, `takussan-web/src/components/search/OutilsFlottantsDeListe.tsx:11,61-72`
 - Constat :
@@ -8099,6 +8099,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis banc.
 - Piste : le seuil en `rem` dans les deux fichiers. Garde : celle de P288.01.
 - Mesure (2026-12-24, d3a80f5ba, mesureur) : relu les lignes citées, exactes ; banc temporaire (retiré : vraies pages par `next dev`, API factice, Chrome sans fenêtre, charge 4 à 8 sur 8 cœurs), présence de la pastille `data-outils-flottants-de-liste` relevée après un clic sur « Carte ». Police de 20 px à 1180 × 820, et de 24 px à 1440 × 900 : aucune pastille, aucun bouton « Liste » ni « Filtres », carte à 69 px sous un en-tête qui finit à 86 et 103. Témoins à 16 px : à 1000 × 820, pastille « Filtres · Liste » présente ; à 1180 × 820, onglets « Liste » et « Carte ». Essai, requêtes en px réécrites en `rem` dans la page, police de 20 px : la pastille revient et la carte commence à 86 → le constat tient en entier. Classement : A1, TCK-552 et TCK-553 écrivent que cette pastille est la sortie de la vue carte sous `lg` ; correctif : le seuil en `rem` dans les deux fichiers, sans changement à 16 px.
+- Mesure (2026-12-24, 5ba42b884, implementeur) : fenêtre et police simulées, vue carte à 1180 px et 20 px : aucune pastille, `nav` non mesurée ; pastille absente à 1440 px et 24 px : 2 tests rouges avant correctif → le seuil en `rem` dans la page et la pastille : « Filtres » et « Liste » présents, « Liste » ramène à la liste, la carte se cale sous la `nav` mesurée ; les deux fichiers sortent de la dette de la garde ; ablation : 2 rouges ; aucun navigateur rejoué.
 
 ### Téléphone couché : la dernière page de la palette « Aller à » est coupée, même en bout de défilement
 - Réf : P288.03
