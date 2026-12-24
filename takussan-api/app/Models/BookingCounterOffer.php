@@ -6,6 +6,9 @@ use App\Models\Bases\AbstractModel;
 use App\Models\Enums\CounterOfferStatus;
 use App\Services\Booking\BookingCounterOfferService;
 use App\Support\FinInclusive;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
@@ -43,16 +46,51 @@ class BookingCounterOffer extends AbstractModel
         return $this->belongsTo(User::class, 'created_by_id');
     }
 
-    /** Échue : `valid_until` est passé (le jour lui-même compte, jusqu'à 23:59:59 à Dakar). */
+    /** Le dernier instant de `valid_until` : le jour lui-même compte, jusqu'à 23:59:59 à Dakar. */
+    public function finDeValidite(): ?CarbonImmutable
+    {
+        return $this->valid_until === null
+            ? null
+            : CarbonImmutable::instance(FinInclusive::de($this->valid_until->toDateString()));
+    }
+
+    /** Échue : `valid_until` est passé. */
     public function isOverdue(): bool
     {
-        return $this->valid_until !== null
-            && now()->greaterThan(FinInclusive::de($this->valid_until->toDateString()));
+        return $this->finDeValidite()?->isPast() ?? false;
     }
 
     /** En attente d'une réponse du client : `pending` et non échue. */
     public function isOpen(): bool
     {
         return $this->status === CounterOfferStatus::Pending && ! $this->isOverdue();
+    }
+
+    /**
+     * TCK-3537 (P299.02) — l'instant où elle a cessé d'attendre le client, d'où repart le délai de l'agence : sa réponse,
+     * sinon la fin de validité, que la tâche soit passée ou non. `null` si elle est ouverte ou remplacée.
+     */
+    public function closeLe(): ?CarbonImmutable
+    {
+        return match (true) {
+            $this->isOpen(), $this->status === CounterOfferStatus::Superseded => null,
+            $this->responded_at !== null => CarbonImmutable::instance($this->responded_at),
+            default => $this->finDeValidite(),
+        };
+    }
+
+    /**
+     * {@see self::closeLe()} en requête : encore ouverte à `$instant`, ou close après lui.
+     *
+     * @param  Builder<BookingCounterOffer>  $query
+     * @return Builder<BookingCounterOffer>
+     */
+    public function scopeCloseApres(Builder $query, CarbonInterface $instant): Builder
+    {
+        return $query->where(fn (Builder $q) => $q
+            ->where('responded_at', '>', $instant)
+            ->orWhere(fn (Builder $sans) => $sans
+                ->whereIn('status', [CounterOfferStatus::Pending->value, CounterOfferStatus::Expired->value])
+                ->where('valid_until', '>=', $instant->copy()->setTimezone(FinInclusive::TIMEZONE)->toDateString())));
     }
 }

@@ -38,8 +38,10 @@ const LIST_FIELDS: string[] = [
   // colonnes de `BookingResource::CHAMPS_DE_L_ECHEANCE` (status, agency_id, created_at, ci-dessus) ;
   // la caution en mois dit le détail d'une candidature (« Entrée 1er déc. · caution 2 mois »).
   // `dossier` n'est pas une colonne : il sort sans être demandé, sa complétude seule (jamais les pièces).
+  // `offer_expires_at` (TCK-3537) : la date choisie par le client borne l'échéance après une contre-offre.
   'expires_at',
   'expired_at',
+  'offer_expires_at',
   'security_deposit_months',
 ];
 
