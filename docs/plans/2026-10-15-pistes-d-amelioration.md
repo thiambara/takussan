@@ -6510,7 +6510,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Le `state` de la connexion Google, Facebook ou Apple n'est lié à aucun navigateur : le retour d'un autre ouvre son compte chez vous
 - Réf : P277.03
-- Statut : validé — le `state` se lie au navigateur qui part : le front en garde l'empreinte au départ dans un cookie `HttpOnly`, `Secure` et `SameSite=Lax` de 10 minutes, propre au fournisseur, et la compare avant d'appeler l'API ; absent ou différent → `/auth/login?error=oauth_invalid`, aucun appel, aucune session ; le cookie s'efface au retour ; tests : retour sans départ, avec un autre `state`, avec le bon ; spec : ADR-0010, amendée par la session
+- Statut : fait · TCK-3351
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/Auth/OAuthController.php:41-68`, `takussan-api/app/Http/Controllers/Api/Auth/AbstractOAuthController.php:65-105`, `takussan-web/src/app/(auth)/auth/oauth/[provider]/callback/page.tsx:48-60,78-102`, `takussan-web/src/components/auth/AutresVoies.tsx:66-77`
 - Constat :
@@ -6523,6 +6523,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : lier le `state` au navigateur qui part : une valeur gardée au départ par l'onglet ou par un cookie du front, et comparée avant l'appel de l'API. Tests : retour sans départ dans ce navigateur → `oauth_invalid`, aucune session ouverte. Le retour d'Apple (P277.05) contraint le choix : c'est un `POST`, sur lequel un cookie `Lax` ne part pas.
 - Mesure (2026-12-23, a4ea6036e, mesureur) : relu `redirect` et `callback` des deux contrôleurs, la page de retour et `AutresVoies` (seule la destination est mémorisée au départ, pas le `state`) ; test PHP temporaire (retiré, Socialite simulé, base de test) : `redirect` demandé depuis une adresse et un agent utilisateur, `callback` appelé avec ce `state` depuis d'autres → Google, Facebook et Apple rendent tous trois 200 avec un jeton du compte ; le départ ne pose aucun cookie. TCK-060 et TCK-081 demandent un `state` contre la falsification, sans dire qu'il doit être lié au navigateur. Le constat tient côté API et, par lecture, côté front ; le parcours complet au navigateur n'a pas été joué. Classement : V2, le correctif change la connexion, et la façon de lier le `state` reste à choisir avec le retour d'Apple (P277.05).
 - Mesure (2026-12-23, d6eaf3248, humain) : validé par le porteur le 2026-12-23 (« 1: ok »), décision 90 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; statut précédent : « retenu · à valider — V2 : connexion par un fournisseur ».
+- Mesure (2026-12-24, 3572d4477, implementeur) : test écrit d'abord, vraie `lib/auth` et réseau doublé → un retour sans départ appelle l'API au lieu de rendre `oauth_invalid` (5 rouges sur 5) ; après, 51 verts. Ablations rouges : retour non comparé 2, empreinte non comparée 2, effacement sans chemin 4, motif 1. Aucun vrai fournisseur joué.
 
 ### Un `POST` d'un autre site vers la déconnexion efface les cookies sans révoquer le jeton
 - Réf : P277.04
