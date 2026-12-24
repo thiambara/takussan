@@ -1,6 +1,7 @@
 # ADR-0098 — Le locataire peut signer l'état des lieux sur le téléphone de l'agent, par un code SMS envoyé à son numéro vérifié
 
 - **Statut** : Accepté le 2026-11-10 par le porteur (décision n° 7 (a) : *sur le téléphone de l'agent, avec un code SMS*) — modalités : décisions de la session, à revoir
+- **Amendé aussi le 2026-12-24** : un état des lieux à moitié signé se remet en brouillon, et les photos se lisent avant le code (cf. le dernier amendement)
 - **Date** : 2026-11-10
 - **Tickets** : TCK-2646 (API), TCK-2648 (écran des signatures)
 - **Prolonge** : [ADR-0042](0042-preuve-de-consentement-a-la-signature-du-bail.md) (signature du bail par code à usage unique), **sans en changer la règle pour le bail**
@@ -111,3 +112,13 @@ app-etats-des-lieux e2.
    contractuel) et n'ouvre ni SMS ni WhatsApp — un SMS par partie et par état des lieux aurait un coût sans
    rien porter que la cloche et l'e-mail ne portent.
 6. **Le journal** de l'état des lieux porte l'événement `inventory_pdf_sent` (destinataires, date).
+
+## Amendement du 2026-12-24 — photos lues d'abord, et retour en brouillon
+
+*Décisions du porteur du 2026-12-24 (« ok »), piste P289.02.*
+
+1. **Toutes les photos se lisent à la soumission et avant chaque signature**, avant de consommer le code SMS. Une photo absente
+   est nommée ; une panne invite à réessayer.
+2. **Tant que les deux parties n'ont pas signé**, le personnel qui peut modifier l'état des lieux peut le remettre en brouillon.
+   La signature posée est effacée, son signataire est averti, et le geste est journalisé. On ne remplace jamais une photo sous
+   une signature.
