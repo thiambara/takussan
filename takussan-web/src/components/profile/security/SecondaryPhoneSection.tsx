@@ -15,12 +15,13 @@ import { PhoneInput } from '@/components/ui/phone-input';
 import { useAuth } from '@/context/AuthContext';
 import { isE164 } from '@/lib/phone';
 
-import { CaseWhatsApp } from './CaseWhatsApp';
+import { CaseDuNumero, CaseWhatsApp } from './CaseWhatsApp';
 
 type Retour = { ok: boolean; message: string };
 
 /**
  * TCK-633 (lot C, AC8) — un second numéro, vérifié par code. Il ne sert JAMAIS à se connecter.
+ * Le vérifier ne le publie pas : il paraît sur les annonces si la personne coche « Afficher sur mes annonces » (TCK-3326).
  * Visible une fois le numéro principal vérifié : le second vient après le premier.
  */
 export function SecondaryPhoneSection() {
@@ -96,10 +97,13 @@ export function SecondaryPhoneSection() {
             </Button>
           </div>
           <CaseWhatsApp champ="secondary_phone_whatsapp" id="secondary-phone-whatsapp" />
+          <CaseDuNumero champ="secondary_phone_on_listings" id="secondary-phone-on-listings" libelle={t('onListings')} />
+          <p className="text-xs text-muted-foreground">{t('publie')}</p>
         </>
       ) : (
         <>
           <p className="text-xs text-muted-foreground">{t('hint')}</p>
+          <p className="text-xs text-muted-foreground">{t('publie')}</p>
           <PhoneInput
             id="secondary-phone"
             value={phone}

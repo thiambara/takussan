@@ -35,7 +35,8 @@ export interface AgentDto {
   // TCK-441 — `email` N'EST PLUS servi par l'API : c'est l'adresse de CONNEXION de l'agent, et
   // elle a quitté la charge publique. Le contact passe par le formulaire anonyme de
   // `ContactSheet`, sans compte à créer.
-  phone: string | null;
+  // TCK-3324 — absent de la fiche d'un propriétaire : l'API ne le sert que pour un agent.
+  phone?: string | null;
   /**
    * TCK-633 (lot C, tour 3) — le numéro principal est-il vérifié ? L'API ne sert `phone` que
    * vérifié (D10) ; la page ne le publie qu'à `true`, et un champ absent vaut « non ».

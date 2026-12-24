@@ -156,9 +156,8 @@ class OwnerConfirmsAgencyVisitTest extends ApiTestCase
     }
 
     /**
-     * AC5 — le cas qui ATTEINT la branche du bailleur : un profil `draft` passe `update`
-     * (`landlordWrites` ne refuse que `blocked` et `inactive`), et c'est la condition « profil actif »
-     * de `bailleurConfirmeDans` qui le refuse. Retirer cette condition rougit ce test.
+     * AC5 — le cas qui ATTEINT la branche du bailleur : c'est la condition « profil actif » de
+     * `bailleurConfirmeDans` qui refuse un profil `draft`. Retirer cette condition rougit ce test.
      */
     public function test_ac5_profil_en_attente_refuse_par_la_branche_du_bailleur(): void
     {
@@ -167,8 +166,9 @@ class OwnerConfirmsAgencyVisitTest extends ApiTestCase
         OwnerProfile::query()->where('user_id', $this->bailleur->id)->update(['status' => OwnerProfileStatus::Draft->value]);
 
         Sanctum::actingAs($this->bailleur->fresh());
+        // TCK-3325 — il ne lit pas la visite : le refus ne lui dit pas à qui revient le geste.
         $this->postJson("/api/property-visits/{$visite->id}/confirm")
-            ->assertForbidden()->assertJsonPath('code', 'visit.staff_only');
+            ->assertForbidden()->assertJsonPath('code', 'http.forbidden');
     }
 
     public function test_ac4_reglage_vrai_le_bailleur_d_un_autre_bien_est_refuse(): void

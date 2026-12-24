@@ -186,9 +186,9 @@ class AuthController extends Controller
         }
         $remplace = null;
 
-        // TCK-633 (lot C) — les cases WhatsApp, une par numéro. `boolean()` lit aussi bien le
+        // TCK-633 (lot C) — les cases WhatsApp, une par numéro, et l'affichage du second (TCK-3326). `boolean()` lit aussi bien le
         // JSON (`true`) que le FormData du profil (`'1'`).
-        foreach (['phone_whatsapp', 'secondary_phone_whatsapp'] as $case) {
+        foreach (['phone_whatsapp', 'secondary_phone_whatsapp', 'secondary_phone_on_listings'] as $case) {
             if ($request->has($case)) {
                 $data[$case] = $request->boolean($case);
             }

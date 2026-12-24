@@ -8,7 +8,7 @@ import type { User } from '@/types/user';
 import { journaliserErreurInattendue } from '@/lib/journal-erreur-action';
 
 /**
- * TCK-633 (lot C) — prénom, nom et cases WhatsApp, par `PUT /api/auth/profile` en JSON.
+ * TCK-633 (lot C) — prénom, nom et cases d'un numéro (WhatsApp, affichage du second), par `PUT /api/auth/profile` en JSON.
  * Une action à part de `updateProfileAction` (FormData, `lib/auth.ts` hors territoire) : elle
  * n'envoie QUE ce qu'on lui donne, donc ne touche ni au numéro ni à l'adresse.
  */
@@ -17,6 +17,7 @@ export type PreferencesDeContact = {
   last_name?: string;
   phone_whatsapp?: boolean;
   secondary_phone_whatsapp?: boolean;
+  secondary_phone_on_listings?: boolean;
 };
 
 export type ResultatPreferences = { ok: true; user: User } | ({ ok: false } & RefusDAction);

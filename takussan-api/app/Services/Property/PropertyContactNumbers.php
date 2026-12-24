@@ -45,6 +45,10 @@ final class PropertyContactNumbers
         }
         foreach ($property->contacts as $surPlace) {
             /** @var PropertyContact $surPlace */
+            // TCK-3328 — le numéro que l'annonceur du radar a quitté n'est plus servi.
+            if (! $surPlace->isServed()) {
+                continue;
+            }
             // TCK-2389 — un numéro servi une seule fois : un contact sur place dont le numéro est déjà dans la liste
             // (celui de l'annonceur, une fois son numéro vérifié) n'y est pas ajouté ; sa case WhatsApp rejoint
             // l'entrée existante, pour que la liste dise la même chose que `hasWhatsApp()`.
@@ -89,7 +93,7 @@ final class PropertyContactNumbers
         }
 
         return $property->relationLoaded('contacts')
-            && $property->contacts->contains(fn (PropertyContact $c) => $c->has_whatsapp);
+            && $property->contacts->contains(fn (PropertyContact $c) => $c->has_whatsapp && $c->isServed());
     }
 
     /**
@@ -102,7 +106,7 @@ final class PropertyContactNumbers
             return true;
         }
 
-        return $property->relationLoaded('contacts') && $property->contacts->isNotEmpty();
+        return $property->relationLoaded('contacts') && $property->contacts->contains(fn (PropertyContact $c) => $c->isServed());
     }
 
     /** Tour 3 — la règle vit dans {@see User::numeroPrincipalPublic()}, son seul point. */

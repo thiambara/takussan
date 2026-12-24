@@ -191,6 +191,51 @@ class ContactLeadInboxTest extends ApiTestCase
         Notification::assertSentTo($cible, CodedNotification::class, self::deCode(NotificationCode::LeadReceived));
     }
 
+    /** P273.01 (TCK-3319, ADR-0031, amendement du 2026-12-23) — attribuer une demande exige de la lire. */
+    public function test_attribuer_exige_de_lire_la_demande(): void
+    {
+        Notification::fake();
+        $agent = $this->personnel($this->x, agencyRole: AgencyRole::factory()->for($this->x)->withCapabilities([Capability::CrmAssign])->create());
+        $cible = $this->personnel($this->x);
+        $this->autre->update(['name' => 'Fatou Sarr', 'phone' => '+221771112233', 'email' => 'fatou@exemple.sn']);
+        $sienne = PropertyContactLead::factory()->create(['agency_id' => $this->x->id, 'recipient_user_id' => $agent->id]);
+
+        Sanctum::actingAs($agent);
+        foreach ([$agent, $cible] as $destinataire) {
+            $reponse = $this->postJson("/api/contact-leads/{$this->autre->id}/assign", ['user_id' => $destinataire->id])->assertForbidden();
+            foreach (['Fatou', '771112233', 'fatou@'] as $donnee) {
+                $this->assertStringNotContainsString($donnee, (string) $reponse->getContent());
+            }
+        }
+        $this->assertNotContains($this->autre->fresh()->recipient_user_id, [$agent->id, $cible->id]);
+
+        $this->postJson("/api/contact-leads/{$sienne->id}/assign", ['user_id' => $cible->id])->assertOk()->assertJsonPath('data.recipient_user_id', $cible->id);
+    }
+
+    /** P273.01 — la demande sans destinataire se lit et s'attribue par qui tient `crm.assign` dans SON agence, et par lui seul. */
+    public function test_une_demande_sans_destinataire_se_lit_par_qui_peut_l_attribuer(): void
+    {
+        Notification::fake();
+        $agent = $this->personnel($this->x, agencyRole: AgencyRole::factory()->for($this->x)->withCapabilities([Capability::CrmAssign])->create());
+        $orpheline = PropertyContactLead::factory()->create(['agency_id' => $this->x->id, 'recipient_user_id' => null]);
+        $ailleurs = PropertyContactLead::factory()->create(['agency_id' => $this->agence()->id, 'recipient_user_id' => null]);
+        $sansAgence = PropertyContactLead::factory()->create(['agency_id' => null, 'recipient_user_id' => null]);
+
+        $sansCapacite = $this->agentSansVueGlobale();
+        $this->assertSame([], $this->idsVusPar($sansCapacite));
+        $this->getJson("/api/contact-leads/{$orpheline->id}")->assertForbidden();
+        $this->postJson("/api/contact-leads/{$orpheline->id}/assign", ['user_id' => $sansCapacite->id])->assertForbidden();
+
+        $this->assertSame([$orpheline->id], $this->idsVusPar($agent));
+        $this->getJson('/api/contact-leads?filter[unassigned]=1')->assertOk()->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.id', $orpheline->id);
+        $this->getJson("/api/contact-leads/{$orpheline->id}")->assertOk();
+        foreach ([$ailleurs, $sansAgence] as $fermee) {
+            $this->getJson("/api/contact-leads/{$fermee->id}")->assertForbidden();
+            $this->postJson("/api/contact-leads/{$fermee->id}/assign", ['user_id' => $agent->id])->assertForbidden();
+        }
+        $this->postJson("/api/contact-leads/{$orpheline->id}/assign", ['user_id' => $agent->id])->assertOk()->assertJsonPath('data.recipient_user_id', $agent->id);
+    }
+
     /**
      * Vérification adverse (M1) — l'agent RETIRÉ de l'agence perd la demande qui lui était
      * adressée : ni liste, ni lecture, ni traitement, ni conversion dans l'agence quittée.

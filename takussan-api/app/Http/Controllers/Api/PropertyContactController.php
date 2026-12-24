@@ -6,6 +6,7 @@ use App\Http\Controllers\Base\Controller;
 use App\Http\Requests\Api\ReplacePropertyContactsRequest;
 use App\Models\Property;
 use App\Models\PropertyContact;
+use App\Support\CanonicalPhone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -28,6 +29,10 @@ class PropertyContactController extends Controller
             // Deux remplacements simultanés se sérialisent sur la ligne du bien (piège n° 2) :
             // sans ce verrou, deux listes de 3 pouvaient en faire 6.
             Property::query()->whereKey($property->getKey())->lockForUpdate()->firstOrFail();
+            // TCK-3328 — la liste est réécrite en entier : la marque d'un numéro qui n'a pas bougé le suit, sans quoi
+            // enregistrer remettrait en service l'ancien numéro de l'annonceur.
+            $marques = $property->contacts()->whereNotNull('former_account_phone')->get()
+                ->mapWithKeys(fn (PropertyContact $c) => [CanonicalPhone::fold($c->phone) => $c->former_account_phone]);
             $property->contacts()->delete();
 
             foreach ($contacts as $position => $contact) {
@@ -37,6 +42,7 @@ class PropertyContactController extends Controller
                     'phone' => (string) $contact['phone'],
                     'has_whatsapp' => (bool) ($contact['has_whatsapp'] ?? false),
                     'position' => $position,
+                    'former_account_phone' => $marques->get(CanonicalPhone::fold((string) $contact['phone'])),
                 ]);
             }
         });

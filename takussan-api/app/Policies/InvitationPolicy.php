@@ -7,6 +7,7 @@ use App\Models\Customer;
 use App\Models\Enums\Capability;
 use App\Models\Invitation;
 use App\Models\User;
+use App\Services\Invitation\InvitationRenewalRequests;
 use App\Services\Membership\MembershipCapabilityResolver;
 
 /**
@@ -129,8 +130,20 @@ class InvitationPolicy
      * compris ({@see self::invitesAt()}) : le test `isAgencyAdminAt()` qui
      * passait en tête laissait révoquer un admin dont le rôle la retire. Seule
      * exception : l'émetteur d'une invitation de client (TCK-2668, D1).
+     *
+     * TCK-3327 (P273.05) — l'appelant agit depuis l'espace de l'agence de l'invitation.
      */
     public function revoke(User $user, Invitation $invitation): bool
+    {
+        return ($invitation->agency_id === null || BasePolicy::dansLEspaceDe($user, $invitation->agency_id))
+            && $this->tientLesGestes($user, $invitation);
+    }
+
+    /**
+     * Le droit de relancer et de révoquer, sans l'espace ouvert : ce que se demande un avis qui cherche ses
+     * destinataires ({@see InvitationRenewalRequests::recipients()}), pour qui l'espace d'un tiers n'existe pas.
+     */
+    public function tientLesGestes(User $user, Invitation $invitation): bool
     {
         $agencyId = $invitation->agency_id;
 

@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Api;
 
 use App\Http\Requests\BaseFormRequest;
+use App\Http\Requests\Concerns\RefuseUnGesteDeVisite;
 use App\Rules\InstantIso;
 use App\Support\InstantRecu;
 use Carbon\CarbonImmutable;
@@ -18,10 +19,12 @@ use Carbon\CarbonImmutable;
  */
 class ConfirmPropertyVisitRequest extends BaseFormRequest
 {
-    /** Délégation : la règle de `update` que le contrôleur jugeait déjà avant tout. */
+    use RefuseUnGesteDeVisite;
+
+    /** Délégation : `PropertyVisitPolicy::confirm` (TCK-3325), la règle du module. */
     public function authorize(): bool
     {
-        return $this->user()?->can('update', $this->route('visit')) === true;
+        return $this->user()?->can('confirm', $this->route('visit')) === true;
     }
 
     /** @return array<string, mixed> */

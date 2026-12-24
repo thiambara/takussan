@@ -757,6 +757,10 @@ return [
         'responsible_agent_co_owner' => 'A co-owner of the property cannot become its responsible agent.',
         'resubmit_not_rejected' => 'Only a rejected property can be resubmitted.',
     ],
+    // TCK-3328 (P278.06) — remplacer l'ancien numéro d'un contact sur place.
+    'property_contact' => [
+        'phone_unverified' => 'Verify your new number first: it will then replace the old one.',
+    ],
     'quota' => [
         'agents_exceeded' => 'Your plan\'s agent quota has been reached.',
         'listings_exceeded' => 'Your plan\'s active listing quota has been reached.',

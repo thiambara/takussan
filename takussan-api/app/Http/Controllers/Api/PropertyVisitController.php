@@ -272,11 +272,10 @@ class PropertyVisitController extends Controller
             return $this->bulkRow($id, function () use ($id, $row, $user, $visits) {
                 $visit = $visits->get($id);
                 // Les refus du geste unitaire, dans son ordre : liaison de route (404), puis
-                // `ConfirmPropertyVisitRequest::authorize` (`update`, 403 `http.forbidden`), puis le
-                // module (403 `visit.staff_only`, puis 422 sous verrou) — décision de la session : même
-                // cas, même code. L'avis qui échoue ne défait pas la confirmation (`confirmer`).
+                // `ConfirmPropertyVisitRequest::authorize` (`confirm`, 403), puis le module (422 sous
+                // verrou) — décision de la session : même cas, même code. L'avis qui échoue ne défait pas la confirmation (`confirmer`).
                 abort_code_if($visit === null, 404, 'http.not_found');
-                abort_code_unless($user->can('update', $visit), 403, 'http.forbidden');
+                abort_code_unless($user->can('confirm', $visit), 403, PropertyVisitPolicy::codeDuRefus($user, $visit));
 
                 [, $sms] = $this->gestes->confirmer($user, $visit, $row['scheduled_at']);
 

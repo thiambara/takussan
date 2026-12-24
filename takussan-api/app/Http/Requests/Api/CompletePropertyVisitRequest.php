@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Api;
 
 use App\Http\Requests\BaseFormRequest;
+use App\Http\Requests\Concerns\RefuseUnGesteDeVisite;
 
 /**
  * TCK-305 — extrait de PropertyVisitController::complete(), où les règles étaient écrites en ligne.
@@ -14,6 +15,8 @@ use App\Http\Requests\BaseFormRequest;
  */
 class CompletePropertyVisitRequest extends BaseFormRequest
 {
+    use RefuseUnGesteDeVisite;
+
     /**
      * TCK-305 — l'autorisation court ICI, avant la validation.
      *

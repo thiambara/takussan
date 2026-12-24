@@ -166,7 +166,8 @@ class PropertyPolicy extends BasePolicy
     /**
      * TCK-587 — supprimer un bien : `properties.delete` dans l'agence du bien. `destroy`
      * réutilisait `update` : un agent supprimait le bien d'un collègue, et un bailleur celui d'un
-     * autre bailleur de l'agence. Un bien sans agence reste à son auteur.
+     * autre bailleur de l'agence. Un bien sans agence reste à son auteur. TCK-3327 (P273.05) : depuis
+     * l'espace de l'agence du bien.
      */
     public function delete(User $user, Model $model): bool
     {
@@ -184,7 +185,9 @@ class PropertyPolicy extends BasePolicy
             return $user->agitEnConsole() || $user->id === $property->user_id;
         }
 
-        return $this->publishAt($user, $property->agency_id);
+        // TCK-3327 (P273.05) — depuis l'espace de l'agence du bien.
+        return $user->agitEnConsole()
+            || (self::dansLEspaceDe($user, $property->agency_id) && $this->publishAt($user, $property->agency_id));
     }
 
     /**
@@ -219,7 +222,8 @@ class PropertyPolicy extends BasePolicy
             return $user->id === $model->user_id;
         }
 
-        return $this->isMemberOf($user, $model->agency_id)
+        return self::dansLEspaceDe($user, $model->agency_id)
+            && $this->isMemberOf($user, $model->agency_id)
             && $user->can($capability->value, $model);
     }
 
@@ -307,7 +311,7 @@ class PropertyPolicy extends BasePolicy
      */
     public function transferOwner(User $user, Property $property): bool
     {
-        return $property->agency_id !== null && $user->isAgencyAdminAt((int) $property->agency_id);
+        return self::dansLEspaceDe($user, $property->agency_id) && $user->isAgencyAdminAt((int) $property->agency_id);
     }
 
     /**

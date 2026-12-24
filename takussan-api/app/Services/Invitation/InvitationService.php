@@ -38,6 +38,7 @@ use App\Support\CaseInsensitive;
 use App\Support\LienFront;
 use App\Support\Masking;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -634,15 +635,15 @@ class InvitationService
     }
 
     /**
-     * P271.01 (TCK-3259) — à la suppression d'une fiche client, son invitation ouverte (`sent`) est révoquée : plus de
-     * rappel, et le lien ne s'ouvre plus. Dans la transaction qui supprime, la fiche verrouillée d'abord : c'est l'ordre
-     * de l'acceptation (fiche → invitation, {@see self::lierLaFiche()}).
+     * P271.01 (TCK-3259), P271.04 (TCK-3315) — à la suppression d'une fiche client ou d'un profil invité, son invitation
+     * ouverte (`sent`) est révoquée : plus de rappel, et le lien ne s'ouvre plus. Dans la transaction qui supprime, la cible
+     * verrouillée d'abord : c'est l'ordre de l'acceptation (cible → invitation, {@see self::finalizeAccept()}).
      */
-    public function revokeOpenForCustomer(Customer $customer, User $actor): void
+    public function revokeOpenForInvitable(Model $cible, User $actor): void
     {
         Invitation::query()
-            ->where('invitable_type', $customer->getMorphClass())
-            ->where('invitable_id', $customer->getKey())
+            ->where('invitable_type', $cible->getMorphClass())
+            ->where('invitable_id', $cible->getKey())
             ->where('status', InvitationStatus::Sent->value)
             ->orderBy('id')
             ->get()
@@ -691,8 +692,8 @@ class InvitationService
      */
     public function resend(Invitation $invitation, User $actor): Invitation
     {
-        // P271.01 (TCK-3259) — la fiche invitée est supprimée : le lien renvoyé ne lierait plus rien.
-        if (! in_array($invitation->status, [InvitationStatus::Sent, InvitationStatus::Expired], true) || $invitation->ficheDisparue()) {
+        // P271.01 (TCK-3259), P271.04 (TCK-3315) — la cible est supprimée : le lien renvoyé ne rattacherait plus à rien.
+        if (! in_array($invitation->status, [InvitationStatus::Sent, InvitationStatus::Expired], true) || $invitation->cibleDisparue()) {
             throw ValidationException::withMessages([
                 'status' => [__('invitations.errors.cannot_resend')],
             ])->status(422);
@@ -845,10 +846,10 @@ class InvitationService
 
             // P123.04 (TCK-1251) — l'échec d'un avis est rapporté par invitation, la boucle
             // continue : il arrêtait la tâche, qui n'expirait plus qu'une invitation par passage.
-            $inviter = User::query()->find($invitation->invited_by);
-            if ($inviter !== null) {
+            // P275.01 (TCK-3317) — à qui peut encore la renvoyer, pas à un émetteur suspendu ou parti.
+            foreach (app(InvitationRenewalRequests::class)->recipients($invitation) as $recipient) {
                 try {
-                    $inviter->notify(new InvitationExpiredNotification($invitation));
+                    $recipient->notify(new InvitationExpiredNotification($invitation));
                 } catch (Throwable $e) {
                     report($e);
                 }
@@ -894,8 +895,8 @@ class InvitationService
         $reminded = new Collection;
 
         foreach ($due as $invitation) {
-            // P271.01 (TCK-3259) — la fiche invitée est supprimée : rien ne part plus vers cette personne.
-            if ($invitation->ficheDisparue()) {
+            // P271.01 (TCK-3259), P271.04 (TCK-3315) — la cible est supprimée : rien ne part plus vers cette personne.
+            if ($invitation->cibleDisparue()) {
                 continue;
             }
             $recipient = $this->recipientAccount($invitation->email, $this->smsRecipient($invitation));
@@ -969,8 +970,8 @@ class InvitationService
             abort_code(410, 'invitation.token_revoked');
         }
 
-        // P271.01 (TCK-3259) — fiche client supprimée : l'aperçu le dit, l'invité ne remplit pas le formulaire pour rien.
-        abort_code_if($invitation->ficheDisparue(), 410, 'invitation.token_revoked');
+        // P271.01 (TCK-3259), P271.04 (TCK-3315) — fiche ou profil supprimé : l'aperçu le dit, l'invité ne remplit pas le formulaire pour rien.
+        abort_code_if($invitation->cibleDisparue(), 410, 'invitation.token_revoked');
 
         // TCK-3225 (P263.04) — l'invitation d'un compte bloqué ne fait entrer personne ; ni celle d'un membre écarté (TCK-3339).
         abort_code_if($invitation->estSuspendue(), 410, 'invitation.token_suspended');
@@ -1125,11 +1126,19 @@ class InvitationService
         // else (suspended, inactive, blocked) refuses the acceptance and leaves
         // the invitation `sent`. The flip below used to lift the suspension of
         // another account's profile, in another agency, without a trace.
-        $invitable = $invitation->invitable;
+        //
+        // P271.04 (TCK-3315) — relue sous verrou : supprimée depuis l'aperçu, elle ne rattacherait plus à
+        // rien, et le compte créé dans cette transaction est défait. Une cooptation n'a pas de cible.
+        $invitable = $invitation->invitable_type === null ? null : $invitation->invitable()->lockForUpdate()->first();
+        $invitation->setRelation('invitable', $invitable);
+        abort_code_if($invitation->cibleDisparue(), 410, 'invitation.token_revoked');
+
+        // P275.01 (TCK-3317) — l'avis porte l'adresse de l'invité : il va à qui peut encore renvoyer l'invitation,
+        // pas à un émetteur suspendu ou parti. Jugé AVANT toute écriture : ensuite, l'invité serait du personnel.
+        $aPrevenir = app(InvitationRenewalRequests::class)->recipients($invitation);
 
         // P15.01 (TCK-2351) — une fiche client n'est pas un profil : son statut est celui du CRM,
-        // et rien ne s'y active. Elle reçoit le compte, avant toute autre écriture. Supprimée depuis
-        // l'envoi, l'invitation ne lie plus rien : elle vaut révoquée.
+        // et rien ne s'y active. Elle reçoit le compte, avant toute autre écriture.
         abort_code_if($invitation->role === 'tenant' && ! $invitable instanceof Customer, 410, 'invitation.token_revoked');
         if ($invitable instanceof Customer) {
             $this->lierLaFiche($invitable, $user);
@@ -1261,13 +1270,12 @@ class InvitationService
             ->event('invitation_accepted')
             ->log('invitation_accepted');
 
-        // TCK-1335 (P123.02) — l'avis à l'invitant part après le commit, et
+        // TCK-1335 (P123.02) — l'avis part après le commit, et
         // en file : un courriel en panne, ou refusé à l'adresse de
         // l'invitant, n'empêche plus l'invité d'entrer.
-        $inviter = $invitation->inviter;
-        if ($inviter !== null) {
-            $accepted = $invitation->fresh();
-            DB::afterCommit(fn () => $inviter->notify(new InvitationAcceptedNotification($accepted)));
+        $accepted = $invitation->fresh();
+        foreach ($aPrevenir as $recipient) {
+            DB::afterCommit(fn () => $recipient->notify(new InvitationAcceptedNotification($accepted)));
         }
 
         return $invitation->fresh();

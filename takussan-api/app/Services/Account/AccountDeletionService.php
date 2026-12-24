@@ -416,6 +416,7 @@ class AccountDeletionService
             'secondary_phone' => null,
             'secondary_phone_verified_at' => null,
             'secondary_phone_whatsapp' => false,
+            'secondary_phone_on_listings' => false,
             'bio' => null,
             'username' => null,
             // TCK-2519 — le slug de fiche est tiré du NOM (`sokhna-gueye`) : il s'efface avec lui.

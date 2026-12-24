@@ -130,34 +130,18 @@ class GesteEtFicheParityTest extends ApiTestCase
      */
     private const EXCEPTIONS = [
         // Le geste juge l'agence de l'objet, la fiche celle de l'espace ouvert.
-        'Property.publish / A' => [[self::DOUBLE, self::ADMIN_AILLEURS], 'P273.05'],
-        'Property.delete / A' => [[self::ADMIN_AILLEURS], 'P273.05'],
-        'Property.transferOwner / A' => [[self::ADMIN_AILLEURS], 'P273.05'],
-        'Booking.viewSensitive / A' => [[self::ADMIN_AILLEURS], 'P273.05'],
-        'Invitation.revoke / A' => [[self::ADMIN_AILLEURS], 'P273.05'],
-        'Invitation.resend / A' => [[self::ADMIN_AILLEURS], 'P273.05'],
-        'Guarantor.viewSensitive / A' => [[self::ADMIN_AILLEURS], 'P273.05'],
-        'Guarantor.viewSensitive / hors agence' => [[self::ADMIN, self::ADMIN_AILLEURS], 'caution sans agence : le geste retombe sur l\'agence de son auteur (TCK-955), la fiche non ; relevé par TCK-3303, sans Réf'],
-        'Customer.viewSensitive / A' => [[self::ADMIN_AILLEURS, self::SANS_LECTURE], 'P273.05 ; ADR-0070 § 5 l\'accorde à tout admin actif de l\'agence, `crm.view_all` ou non'],
-        'Customer.viewSensitive / fiche du locataire' => [[self::ADMIN_AILLEURS, self::SANS_LECTURE], 'P273.05 ; ADR-0070 § 5, comme ci-dessus'],
-        'Customer.viewSensitive / sa propre fiche' => [[self::ADMIN_AILLEURS, self::SANS_LECTURE], 'P273.05 ; ADR-0070 § 5, comme ci-dessus'],
+        'Invitation.tientLesGestes / A' => [[self::ADMIN_AILLEURS], 'aucune route : choisit les destinataires d\'un avis ; `revoke` et `resend` exigent l\'espace ouvert (TCK-3327)'],
+        'Guarantor.viewSensitive / hors agence' => [[self::ADMIN], 'caution sans agence : le geste retombe sur l\'agence de son auteur (TCK-955), la fiche non ; relevé par TCK-3303, sans Réf'],
+        'Customer.viewSensitive / A' => [[self::SANS_LECTURE], 'ADR-0070 § 5 l\'accorde à tout admin actif de l\'agence, `crm.view_all` ou non'],
+        'Customer.viewSensitive / fiche du locataire' => [[self::SANS_LECTURE], 'ADR-0070 § 5, comme ci-dessus'],
+        'Customer.viewSensitive / sa propre fiche' => [[self::SANS_LECTURE], 'ADR-0070 § 5, comme ci-dessus'],
 
         'AgencyRole.update / A' => [[self::SANS_LECTURE], 'P273.06'],
         'AgencyRole.delete / A' => [[self::SANS_LECTURE], 'P273.06'],
         'AgencyRole.syncCapabilities / A' => [[self::SANS_LECTURE], 'P273.06'],
-        'PropertyContactLead.assign / A' => [[self::SANS_LECTURE], 'P273.01'],
-
-        'Document.share / demande de passage en agence' => [[self::ADMIN, self::AGENT, self::SANS_LECTURE], 'P273.04'],
-        'Document.manageShareLinks / demande de passage en agence' => [[self::ADMIN, self::AGENT, self::SANS_LECTURE], 'P273.04'],
-        'Document.revokeShareLink / demande de passage en agence' => [[self::ADMIN, self::AGENT, self::SANS_LECTURE], 'P273.04'],
-        'Document.share / carte d\'identité du bailleur' => [[self::BAILLEUR], 'P273.08'],
-        'Document.manageShareLinks / carte d\'identité du bailleur' => [[self::BAILLEUR], 'P273.08'],
-        'Document.revokeShareLink / carte d\'identité du bailleur' => [[self::BAILLEUR], 'P273.08'],
-        'Customer.delete / sa propre fiche' => [[self::SANS_LECTURE], 'P273.08'],
-        'PropertyVisit.update / A' => [[self::PARTI, self::DOUBLE], 'P273.08 : `GestesDeLaVisite` refuse derrière'],
 
         // Hors d'une fiche client, le personnel passe la policy et reçoit 422 `document.internal_customer_only`.
-        'Document.setVisibility / demande de passage en agence' => [[self::ADMIN, self::AGENT, self::SANS_LECTURE], 'TCK-2759 § 4 : le contrôleur refuse'],
+        'Document.setVisibility / demande de passage en agence' => [[self::AGENT], 'TCK-2759 § 4 : le contrôleur refuse'],
         'Document.setVisibility / carte d\'identité du bailleur' => [[self::ADMIN, self::AGENT, self::SANS_LECTURE], 'TCK-2759 § 4 : le contrôleur refuse'],
         'Document.readsInternalOf / A' => [[self::SANS_LECTURE], 'ADR-0099, amendement du 2026-11-12, § 3 : tout le personnel actif de l\'agence'],
         'Document.keepsInternalOn@Customer / A' => [[self::SANS_LECTURE], 'ADR-0099, amendement du 2026-11-12, § 3'],

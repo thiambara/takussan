@@ -41,8 +41,8 @@ export type NumeroVerifie = {
 
 /**
  * TCK-643 — les numéros du compte que les visiteurs appelleront. Même règle que l'API
- * (`User::numeroPrincipalPublic` / `numeroSecondairePublic`) : non vide ET vérifié, sinon il n'est
- * pas servi, donc pas montré.
+ * (`User::numeroPrincipalPublic` / `numeroSecondairePublic`) : non vide ET vérifié — et, pour le second,
+ * affiché par choix (TCK-3326) —, sinon il n'est pas servi, donc pas montré.
  */
 export function numerosVerifies(user: Partial<User> | null): NumeroVerifie[] {
   if (!user) return [];
@@ -50,7 +50,7 @@ export function numerosVerifies(user: Partial<User> | null): NumeroVerifie[] {
   if (user.phone && user.phone_verified_at) {
     numeros.push({ kind: 'primary', phone: user.phone, whatsapp: user.phone_whatsapp });
   }
-  if (user.secondary_phone && user.secondary_phone_verified_at) {
+  if (user.secondary_phone && user.secondary_phone_verified_at && user.secondary_phone_on_listings === true) {
     numeros.push({ kind: 'secondary', phone: user.secondary_phone, whatsapp: user.secondary_phone_whatsapp });
   }
   return numeros;

@@ -105,14 +105,48 @@ class NumeroPublieVerifieTest extends TestCase
         $this->assertNumeroAbsent($reponse->getContent(), self::NUMERO, '/api/public/agents/awa-diop');
     }
 
-    #[DataProvider('comptes')]
-    public function test_la_fiche_d_un_compte_sert_son_numero_verifie(string $cas): void
+    public function test_la_fiche_d_un_agent_sert_son_numero_verifie(): void
+    {
+        $this->compte('agent', verifie: true);
+
+        $this->getJson('/api/public/agents/awa-diop')->assertOk()
+            ->assertJsonPath('data.public_role', 'agent')
+            ->assertJsonPath('data.phone', self::NUMERO)
+            ->assertJsonPath('data.phone_whatsapp', true)
+            ->assertJsonPath('data.phone_verified', true);
+    }
+
+    /**
+     * TCK-3324 (P278.02) — décision du porteur : la fiche publique d'une personne ne rend son numéro que pour un agent.
+     * Celle d'un propriétaire dit « aucun numéro personnel » : ni `phone`, ni `phone_whatsapp`, ni le numéro ailleurs.
+     */
+    #[DataProvider('proprietaires')]
+    public function test_la_fiche_d_un_proprietaire_ne_porte_pas_son_numero_verifie(string $cas): void
     {
         $this->compte($cas, verifie: true);
 
-        $this->getJson('/api/public/agents/awa-diop')->assertOk()
-            ->assertJsonPath('data.phone', self::NUMERO)
-            ->assertJsonPath('data.phone_verified', true);
+        $reponse = $this->getJson('/api/public/agents/awa-diop')->assertOk()
+            ->assertJsonPath('data.public_role', 'owner');
+
+        $this->assertArrayNotHasKey('phone', $reponse->json('data'));
+        $this->assertArrayNotHasKey('phone_whatsapp', $reponse->json('data'));
+        $this->assertNumeroAbsent($reponse->getContent(), self::NUMERO, '/api/public/agents/awa-diop');
+    }
+
+    /** @return array<string, array{string}> */
+    public static function proprietaires(): array
+    {
+        return ['particulier' => ['particulier'], 'compte sans annonce' => ['sans_annonce']];
+    }
+
+    /** TCK-3324 — le numéro d'un particulier reste révélé au geste, sur son annonce (`…/contact`, limité). */
+    public function test_l_annonce_d_un_particulier_revele_toujours_son_numero_verifie(): void
+    {
+        $this->compte('particulier', verifie: true);
+        $slug = Property::query()->sole()->slug;
+
+        $this->getJson("/api/public/properties/{$slug}/contact")->assertOk()
+            ->assertJsonPath('data.0.phone', self::NUMERO);
     }
 
     public function test_le_point_unique_de_la_regle(): void
@@ -120,6 +154,7 @@ class NumeroPublieVerifieTest extends TestCase
         $user = User::factory()->make(['phone' => self::NUMERO, 'phone_verified_at' => null]);
         $user->secondary_phone = self::SECOND;
         $user->secondary_phone_verified_at = null;
+        $user->secondary_phone_on_listings = true;
         $this->assertNull($user->numeroPrincipalPublic());
         $this->assertNull($user->numeroSecondairePublic());
 
@@ -127,6 +162,10 @@ class NumeroPublieVerifieTest extends TestCase
         $user->secondary_phone_verified_at = now();
         $this->assertSame(self::NUMERO, $user->numeroPrincipalPublic());
         $this->assertSame(self::SECOND, $user->numeroSecondairePublic());
+
+        // TCK-3326 — vérifié mais non choisi pour les annonces : il n'est pas servi.
+        $user->secondary_phone_on_listings = false;
+        $this->assertNull($user->numeroSecondairePublic());
 
         $user->phone = '';
         $this->assertNull($user->numeroPrincipalPublic());
@@ -216,7 +255,7 @@ class NumeroPublieVerifieTest extends TestCase
             'phone_verified_at' => null,
             'phone_whatsapp' => true,
         ]);
-        $user->forceFill(['secondary_phone' => self::SECOND, 'secondary_phone_verified_at' => null, 'secondary_phone_whatsapp' => true])->save();
+        $user->forceFill(['secondary_phone' => self::SECOND, 'secondary_phone_verified_at' => null, 'secondary_phone_whatsapp' => true, 'secondary_phone_on_listings' => true])->save();
         AgentProfile::factory()->create(['user_id' => $user->id, 'agency_id' => $agence->id]);
 
         $commun = ['user_id' => $user->id, 'type' => 'apartment', 'contract_type' => 'rent', 'price' => 350000];

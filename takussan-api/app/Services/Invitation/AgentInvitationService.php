@@ -247,6 +247,10 @@ class AgentInvitationService
         }
 
         DB::transaction(function () use ($profile, $actor): void {
+            // P271.04 (TCK-3315) — le profil verrouillé d'abord, puis son invitation : l'ordre de l'acceptation.
+            AgentProfile::query()->whereKey($profile->getKey())->lockForUpdate()->first();
+            $this->invitations->revokeOpenForInvitable($profile, $actor);
+
             activity('Invitation')
                 ->performedOn($profile)
                 ->causedBy($actor)

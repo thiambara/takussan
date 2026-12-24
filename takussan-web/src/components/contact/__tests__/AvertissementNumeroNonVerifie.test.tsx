@@ -19,6 +19,15 @@ describe('<AvertissementNumeroNonVerifie> — TCK-633', () => {
     expect(screen.getByRole('link', { name: 'Vérifier mon numéro' })).toHaveAttribute('href', '/app/profile/contact');
   });
 
+  it('TCK-3328 — servi en contact sur place : l’avertissement ne nie plus son affichage', () => {
+    render(withIntl(<AvertissementNumeroNonVerifie phoneVerifiedAt={null} annoncesEnLigne={2} annoncesOuIlEstSurPlace={1} />));
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Votre numéro n’est pas vérifié : il ne s’affiche que sur les annonces où il est aussi contact sur place.',
+    );
+    expect(screen.getByRole('status')).not.toHaveTextContent('il n’est pas affiché sur vos annonces');
+  });
+
   it('numéro vérifié : rien', () => {
     const { container } = render(
       withIntl(<AvertissementNumeroNonVerifie phoneVerifiedAt="2026-10-01T00:00:00Z" annoncesEnLigne={2} />),

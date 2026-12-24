@@ -69,7 +69,7 @@ class GestesDeLaVisite
     /* ───────────────────────────── les gardes ───────────────────────────── */
 
     /**
-     * Confirmer (avec ou sans autre créneau) : `update` et {@see PropertyVisitPolicy::peutConfirmer()}
+     * Confirmer (avec ou sans autre créneau) : {@see PropertyVisitPolicy::peutConfirmer()}
      * (le personnel, ou le bailleur à qui l'agence le confie — TCK-2849), sur une visite à confirmer.
      */
     public static function peutConfirmer(User $user, PropertyVisit $visit): bool
@@ -80,7 +80,7 @@ class GestesDeLaVisite
     /** Le droit de confirmer, sans l'état de la visite (TCK-3289) : la garde d'acteur de {@see confirmer()}. */
     public static function aLeDroitDeConfirmer(User $user, PropertyVisit $visit): bool
     {
-        return Gate::forUser($user)->allows('update', $visit) && PropertyVisitPolicy::peutConfirmer($user, $visit);
+        return Gate::forUser($user)->allows('confirm', $visit);
     }
 
     /** Clore (« Terminer ») : ceux qui gèrent la visite, sur une visite vivante. */
@@ -294,8 +294,8 @@ class GestesDeLaVisite
     /**
      * TCK-2982 (ADR-0128 § 4) — CONFIRMER, pour la route, le lot et le lien d'action :
      *
-     *  1. `PropertyVisitPolicy::update` (403 `http.forbidden`), puis `PropertyVisitPolicy::peutConfirmer`
-     *     (403 `visit.staff_only` ; TCK-2849 : le bailleur, quand l'agence le lui confie) ;
+     *  1. `PropertyVisitPolicy::confirm` (403 {@see PropertyVisitPolicy::codeDuRefus()} ; TCK-2849 : le
+     *     bailleur, quand l'agence le lui confie) ;
      *  2. {@see ecrireLaConfirmation()} : statut, tranche, chevauchement, agent, sous verrou ;
      *  3. l'avis au visiteur et, confirmée par le bailleur, le journal et l'avis à l'agent — après la
      *     transaction ; un avis qui échoue ne défait pas la confirmation (règle du lot, TCK-2585).
@@ -304,8 +304,7 @@ class GestesDeLaVisite
      */
     public function confirmer(User $acteur, PropertyVisit $visit, ?CarbonInterface $scheduledAt = null): array
     {
-        Gate::forUser($acteur)->authorize('update', $visit);
-        abort_code_unless(PropertyVisitPolicy::peutConfirmer($acteur, $visit), 403, 'visit.staff_only');
+        abort_code_unless(self::aLeDroitDeConfirmer($acteur, $visit), 403, PropertyVisitPolicy::codeDuRefus($acteur, $visit));
         $parLeBailleur = ! PropertyVisitPolicy::agitPourLeBien($acteur, $visit);
         $avant = $visit->scheduled_at;
 
@@ -561,8 +560,7 @@ class GestesDeLaVisite
      */
     public function declarerAbsent(User $acteur, PropertyVisit $visit): array
     {
-        Gate::forUser($acteur)->authorize('update', $visit);
-        abort_code_unless(PropertyVisitPolicy::agitPourLeBien($acteur, $visit), 403, 'visit.staff_only');
+        abort_code_unless(PropertyVisitPolicy::gere($acteur, $visit), 403, PropertyVisitPolicy::codeDuRefus($acteur, $visit));
 
         $visit = DB::transaction(function () use ($visit): PropertyVisit {
             $fresh = $this->scheduling->verrouillerBienPuisVisite($visit);
