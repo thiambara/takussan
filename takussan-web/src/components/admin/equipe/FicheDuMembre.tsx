@@ -66,6 +66,11 @@ interface FicheDuMembreProps {
   readonly currentUserId: number;
   readonly affectations: readonly AgencyRoleAssignment[];
   readonly peutAttribuerLeRole: boolean;
+  /**
+   * TCK-3507 (P291.05) — le rôle de cette fiche ne se change pas par le lecteur : c'est la sienne, et il n'est pas
+   * l'administrateur principal (403 `agency_role.own_assignment`). Le taux de commission n'est pas concerné.
+   */
+  readonly affectationVerrouillee?: boolean;
   readonly suspension: TeamSuspensionAction | null;
   readonly onSuspension: (membre: AdminAgencyUserRow, action: TeamSuspensionAction) => void;
   readonly onRetirer?: (membre: AdminAgencyUserRow) => void;
@@ -149,6 +154,7 @@ export function FicheDuMembre({
   currentUserId,
   affectations,
   peutAttribuerLeRole,
+  affectationVerrouillee = false,
   suspension,
   onSuspension,
   onRetirer,
@@ -316,7 +322,7 @@ export function FicheDuMembre({
           const taux = typeof a.commission_rate === 'number' ? t('fiche.tauxValeur', { taux: a.commission_rate }) : t('fiche.tauxAucun');
           return (
             <Fragment key={`${a.profile_type}-${a.profile_id}`}>
-              {peutAttribuerLeRole ? (
+              {peutAttribuerLeRole && !affectationVerrouillee ? (
                 <MemberAgencyRoleSelect
                   agencyId={agencyId}
                   assignment={a}

@@ -689,6 +689,13 @@ return [
                 'body_unnamed' => 'The permissions of a role were changed by :actor.',
                 'sms_unnamed' => 'Takussan: role permissions changed by :actor.',
             ],
+            'role_assigned' => [
+                'title' => 'Role assigned',
+                'body' => 'The role :role was assigned to :member by :actor.',
+                'sms' => 'Takussan: role :role assigned to :member by :actor.',
+                'body_unnamed' => 'The role :role was assigned to a member by :actor.',
+                'sms_unnamed' => 'Takussan: role :role assigned to a member by :actor.',
+            ],
             'admin_added' => [
                 'title' => 'New administrator',
                 'body' => 'Administrator access was given to :member by :actor.',

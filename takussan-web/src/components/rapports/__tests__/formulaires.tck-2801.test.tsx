@@ -13,7 +13,10 @@ import { useCan } from '@/hooks/useCan';
 import fr from '@/messages/fr.json';
 import { withIntl } from '@/test/intl';
 
-vi.mock('@/hooks/useCan', () => ({ useCan: vi.fn(() => ({ can: true, isLoading: false })) }));
+vi.mock('@/hooks/useCan', () => {
+  const useCan = vi.fn(() => ({ can: true, isLoading: false }));
+  return { useCan, useCanRead: useCan };
+});
 vi.mock('@/app/actions/alerts', () => ({
   createThresholdAlertAction: vi.fn(async () => ({ ok: false, error: 'non' })),
   deleteThresholdAlertAction: vi.fn(),

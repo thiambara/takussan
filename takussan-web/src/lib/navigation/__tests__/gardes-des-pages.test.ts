@@ -33,7 +33,7 @@ vi.mock('@/lib/session', () => ({ getToken: async () => null, getActiveProfileId
 vi.mock('@/lib/access/pages-admin-server', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/access/pages-admin-server')>()),
   accesAdmin: async () => ({ chemins: [], espaceIndividuel: false }),
-  capacitesDuProfilActif: async () => [],
+  capacitesDeLectureDuProfilActif: async () => [],
 }));
 vi.mock('@/lib/access/server-guards', () => ({ resolveAgencyOrNull: async () => null }));
 vi.mock('@/lib/access/tableau-du-bailleur', () => ({

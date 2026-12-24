@@ -16,7 +16,10 @@ function avecClient(ui: ReactElement) {
  * de l'API, `ExportDataService::DEFAULT_ROWS`, le formulaire n'envoyant aucune `limit`), 200 en
  * PDF (`MAX_ROWS_PDF`). Rien ne le disait, et le PDF passait de 2 000 à 200 lignes en silence.
  */
-vi.mock('@/hooks/useCan', () => ({ useCan: () => ({ can: true, isLoading: false }) }));
+vi.mock('@/hooks/useCan', () => ({
+  useCan: () => ({ can: true, isLoading: false }),
+  useCanRead: () => ({ can: true, isLoading: false }),
+}));
 
 describe('ExportForm — plafond de lignes affiché (TCK-1306)', () => {
   it('dit le plafond d’un fichier, et celui du PDF', () => {

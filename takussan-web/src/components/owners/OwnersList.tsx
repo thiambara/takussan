@@ -61,7 +61,7 @@ export interface OwnersListProps {
   /** L'état lu dans l'URL par la page ; par défaut, la première page de « Tous ». */
   readonly etat?: EtatDuCarnet;
   /**
-   * TCK-2641 (3a) — la fiche (`/app/owners/{id}`) est réservée à l'admin de l'agence
+   * TCK-2641 (3a) — la fiche (`/app/owners/{id}`) est à l'admin de l'agence et à qui y tient `owners.update`
    * (`OwnerProfilePolicy::viewDetail`, 403 sinon) : sans ce drapeau, aucune ligne n'y mène.
    */
   readonly lienVersLaFiche?: boolean;

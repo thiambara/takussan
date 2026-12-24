@@ -20,7 +20,10 @@ function avecClient(ui: ReactElement) {
  * `crm.export`, `payments.export` ou `reports.export` selon l'entité, et le rôle système d'agent
  * n'en tient aucune. Le bailleur exporte ses propres données, sans capacité.
  */
-vi.mock('@/hooks/useCan', () => ({ useCan: vi.fn() }));
+vi.mock('@/hooks/useCan', () => {
+  const useCan = vi.fn();
+  return { useCan, useCanRead: useCan };
+});
 
 function tenant(capacites: readonly string[]) {
   vi.mocked(useCan).mockImplementation((capability) => ({

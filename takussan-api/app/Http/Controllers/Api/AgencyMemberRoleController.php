@@ -12,6 +12,7 @@ use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\User;
 use App\Services\Calendar\CalendarFeedService;
+use App\Services\Membership\OctroiDeRole;
 use App\Services\Membership\ProfileMaterializer;
 use App\Support\AgencyKindGuard;
 use Illuminate\Http\JsonResponse;
@@ -28,7 +29,7 @@ use Illuminate\Support\Facades\DB;
  */
 class AgencyMemberRoleController extends Controller
 {
-    public function update(UpdateAgencyMemberRoleRequest $request, Agency $agency, User $user): JsonResponse
+    public function update(UpdateAgencyMemberRoleRequest $request, Agency $agency, User $user, OctroiDeRole $octroi): JsonResponse
     {
         // TCK-305 — l'autorisation court dans UpdateAgencyMemberRoleRequest::authorize(), donc AVANT la
         // validation : un appel non autorisé ET mal formé doit rendre 403, pas 422.
@@ -67,6 +68,9 @@ class AgencyMemberRoleController extends Controller
         // (UpdateAgencyMemberRoleRequest::ALLOWED_ROLES) : `super_admin` rend 422 à la validation,
         // et le refus 403 `role.super_admin_grant_forbidden` qui le gardait ici n'a plus de cas.
         $data = $request->validated();
+
+        // TCK-3507 (P291.05) — affecter un rôle n'accorde que ce que l'auteur tient, et jamais à lui-même.
+        $octroi->exigerPourLeRoleSysteme($request->user(), $agency, $user, $data['role']);
 
         // Last-admin invariant : si le target est l'unique agency_admin et
         // le nouveau rôle le lui retire, refuser. Wrap en transaction +

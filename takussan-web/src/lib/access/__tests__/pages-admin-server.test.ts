@@ -43,7 +43,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 const { ApiError } = await import('@/lib/api');
-const { accesAdmin, capacitesAmorcees, garderPageAdmin } = await import('../pages-admin-server');
+const { accesAdmin, capacitesAmorcees, capacitesDeLectureDuProfilActif, capacitesDuProfilActif, garderPageAdmin } = await import('../pages-admin-server');
 
 const moi = (roles: UserRole[], agency_id: number | null = 7) =>
   ({ id: 1, roles, agency_id }) as unknown as User;
@@ -233,7 +233,11 @@ describe('capacitesAmorcees (TCK-1278)', () => {
     apiRequest.mockResolvedValue({ data: { agency_id: 7, capabilities: ['invoices.create'] } });
     const avant = Date.now();
     const lecture = await capacitesAmorcees(moi(['agency_admin']));
-    expect(lecture?.reponse).toEqual({ agency_id: 7, capabilities: ['invoices.create'] });
+    expect(lecture?.reponse).toEqual({
+      agency_id: 7,
+      capabilities: ['invoices.create'],
+      reading_capabilities: ['invoices.create'],
+    });
     expect(lecture?.lueA).toBeGreaterThanOrEqual(avant);
     expect(apiRequest).toHaveBeenCalledWith('/api/me/capabilities', { token: 'jeton', activeProfileId: 'agency_admin:12' });
   });
@@ -255,5 +259,33 @@ describe('capacitesAmorcees (TCK-1278)', () => {
   it('les capacités de la garde restent celles de la même réponse', async () => {
     capacites(['agency.update_billing', 'agency.update_kyc', 'team.assign_role']);
     expect((await accesAdmin(moi(['agency_admin']))).chemins).toContain('/app/agency/billing');
+  });
+});
+
+// TCK-3503 (P291.01 ; ADR-0048, amendement du 2026-12-24) — dans une agence suspendue, l'API rend sous
+// `reading_capabilities` ce que `capabilities` a perdu.
+describe('une agence suspendue se lit encore', () => {
+  beforeEach(() => {
+    getMe.mockResolvedValue(moi(['agency_admin']));
+    apiRequest.mockResolvedValue({
+      data: {
+        agency_id: 7,
+        capabilities: ['reports.export'],
+        reading_capabilities: ['agency.update_billing', 'agency.update_kyc', 'team.assign_role', 'payments.reconcile', 'reports.view_agency'],
+      },
+    });
+  });
+
+  it('la page des relevés bancaires s’ouvre', async () => {
+    await expect(garderPageAdmin('/app/agency/finances/reconciliation')).resolves.toBeUndefined();
+  });
+
+  it('une page sans `enLecture` garde sa règle', async () => {
+    await expect(garderPageAdmin('/app/agency/audit')).rejects.toThrow(/NEXT_REDIRECT/);
+  });
+
+  it('les gestes et la lecture se demandent à part', async () => {
+    expect(await capacitesDuProfilActif()).toEqual(['reports.export']);
+    expect(await capacitesDeLectureDuProfilActif()).toContain('reports.view_agency');
   });
 });

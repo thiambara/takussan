@@ -34,6 +34,11 @@ export interface AgencyRole {
   readonly capabilities?: readonly CapabilityValue[];
   /** Nombre de profils portant ce rôle — alimente le 409 de suppression. */
   readonly profiles_count?: number;
+  /**
+   * TCK-3507 — le lecteur porte ce rôle et n'est pas l'administrateur principal : l'API refuse qu'il le change
+   * (403 `agency_role.own_role`). Absent d'une réponse antérieure.
+   */
+  readonly own_role_locked?: boolean;
   readonly created_at?: string;
   readonly updated_at?: string;
 }

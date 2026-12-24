@@ -87,7 +87,7 @@ interface Props {
   readonly tags: Tag[] | null;
   /** Le personnel de l'agence : « Encaisser », « Relancer » et les gestes réservés lui reviennent. */
   readonly personnel?: boolean;
-  /** L'admin de l'agence : le nom du bailleur mène à sa fiche (`/app/owners/{id}`, TCK-2641). */
+  /** Qui ouvre la fiche du bailleur (`ouvreLaFicheDuBailleur`) : son nom mène à sa fiche (`/app/owners/{id}`, TCK-2641). */
   readonly lienVersLeBailleur?: boolean;
 }
 

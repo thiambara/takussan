@@ -42,7 +42,7 @@ class KycDocumentController extends Controller
 
     /**
      * TCK-1148 (P82.05) — une pièce du dossier d'agence se lit sous la règle du dossier,
-     * {@see AgencyPolicy::updateKyc()} ; un dossier d'un autre sujet, par le seul
+     * {@see AgencyPolicy::viewKyc()} ; un dossier d'un autre sujet, par le seul
      * super-admin. Relais gardé pour l'exemption de `scripts/check-controller-authorization.mjs`.
      */
     private function authorizeDocument(Request $request, KycDossier $dossier): void
@@ -51,7 +51,7 @@ class KycDocumentController extends Controller
 
         abort_unless(
             $request->user()->agitEnConsole()
-            || ($subject instanceof Agency && $request->user()->can('updateKyc', $subject)),
+            || ($subject instanceof Agency && $request->user()->can('viewKyc', $subject)),
             403,
         );
     }

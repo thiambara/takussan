@@ -9,6 +9,7 @@ use App\Models\Enums\AgencyRoleBaseType;
 use App\Models\Enums\Capability;
 use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\ServiceProviderAgencyCollaboration;
+use App\Models\User;
 use App\Support\AgencyKindGuard;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -20,11 +21,15 @@ use Illuminate\Validation\ValidationException;
  * TCK-279 — règles métier des rôles d'agence. Le contrôleur reste mince
  * (convention `takussan-api/CLAUDE.md`) ; tout ce qui peut casser une
  * autorisation vit ici.
+ *
+ * TCK-3507 (P291.05) — `$auteur` est le membre qui fait le geste : ce qu'il accorde est borné à ce qu'il tient
+ * ({@see OctroiDeRole}). Les contrôleurs le passent toujours ; `null` est une écriture sans auteur (commande, décor).
  */
 class AgencyRoleService
 {
     public function __construct(
         private readonly AgencyRoleCapabilityCache $cache,
+        private readonly OctroiDeRole $octroi,
     ) {}
 
     /**
@@ -36,7 +41,7 @@ class AgencyRoleService
      *
      * @param  array<string,mixed>  $data
      */
-    public function create(Agency $agency, array $data): AgencyRole
+    public function create(Agency $agency, array $data, ?User $auteur = null): AgencyRole
     {
         // TCK-454 — REFUS PLAT sur une agence `individual` : tout rôle produit
         // par cette méthode est personnalisé PAR CONSTRUCTION (`is_system` y est
@@ -76,6 +81,10 @@ class AgencyRoleService
                 throw ValidationException::withMessages([
                     'clone_from' => __('errors.agency_role.not_clonable'),
                 ]);
+            }
+
+            if ($auteur !== null) {
+                $this->octroi->exigerTenues($auteur, $agency, $source->capabilityEnums());
             }
         }
 
@@ -117,9 +126,12 @@ class AgencyRoleService
      *
      * @param  array<int,Capability>  $capabilities
      */
-    public function replaceCapabilities(AgencyRole $role, array $capabilities): AgencyRole
+    public function replaceCapabilities(AgencyRole $role, array $capabilities, ?User $auteur = null): AgencyRole
     {
-        $diff = $this->syncCapabilities($role, $capabilities);
+        if ($auteur !== null) {
+            $this->octroi->refuserSonPropreRole($auteur, $role);
+        }
+        $diff = $this->syncCapabilities($role, $capabilities, $auteur);
 
         // TCK-601 — les lignes de capacités changent sans événement de modèle : le journal s'écrit
         // ici, avec la différence exacte. Un remplacement identique n'écrit rien.
@@ -138,7 +150,7 @@ class AgencyRoleService
      * @param  array<int,Capability>  $capabilities
      * @return array{added: list<string>, removed: list<string>}
      */
-    private function syncCapabilities(AgencyRole $role, array $capabilities): array
+    private function syncCapabilities(AgencyRole $role, array $capabilities, ?User $auteur = null): array
     {
         // Backstop de l'invariant « ces capacités restent à la plateforme ».
         // `SyncCapabilitiesRequest` le refuse déjà en 422 sur le chemin HTTP ;
@@ -166,7 +178,7 @@ class AgencyRoleService
         // personne qui attribue les rôles : la même règle que la réaffectation (AC10).
         $dropsControl = $role->base_profile_type === AgencyRoleBaseType::AgencyAdmin
             && ! $values->contains(Capability::TeamAssignRole->value);
-        $before = DB::transaction(function () use ($role, $values, $dropsControl): Collection {
+        $before = DB::transaction(function () use ($role, $values, $dropsControl, $auteur): Collection {
             // L'agence avant le rôle : deux admins qui dégradent chacun LEUR rôle ne partagent pas la
             // ligne du rôle, et se compteraient l'un l'autre comme restants.
             if ($dropsControl) {
@@ -180,6 +192,11 @@ class AgencyRoleService
 
             $before = AgencyRoleCapability::query()->where('agency_role_id', $role->id)->pluck('capability')
                 ->map(static fn ($c): string => $c instanceof Capability ? $c->value : (string) $c);
+
+            // Sous le verrou : une capacité qu'un autre vient de retirer ne se remet pas comme « déjà là ».
+            if ($auteur !== null) {
+                $this->octroi->exigerTenues($auteur, $role->agency, $values->diff($before));
+            }
 
             if ($dropsControl && $before->contains(Capability::TeamAssignRole->value)) {
                 $this->assertRoleNotCarriedByLastAdmins($role);
@@ -246,12 +263,16 @@ class AgencyRoleService
      *
      * @throws ValidationException
      */
-    public function assign(Model $profile, AgencyRole $role): Model
+    public function assign(Model $profile, AgencyRole $role, ?User $auteur = null): Model
     {
         if ((int) $profile->agency_id !== (int) $role->agency_id) {
             throw ValidationException::withMessages([
                 'agency_role_id' => __('errors.agency_role.other_agency'),
             ]);
+        }
+
+        if ($auteur !== null) {
+            $this->octroi->refuserSaPropreAffectation($auteur, $role->agency, $profile->user_id !== null ? (int) $profile->user_id : null);
         }
 
         $expected = $profile::agencyRoleBaseType();
@@ -278,6 +299,10 @@ class AgencyRoleService
             if ($agency !== null) {
                 AgencyKindGuard::ensureCustomRolesAllowed($agency);
             }
+        }
+
+        if ($auteur !== null) {
+            $this->octroi->exigerPourLAffectation($auteur, $role, $profile->agencyRole);
         }
 
         $this->assertNotLastAdminLosingControl($profile, $role);

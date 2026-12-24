@@ -1,4 +1,5 @@
 import { notFound, redirect } from 'next/navigation';
+import { ROUTE_VERIF_INDISPONIBLE } from '@/lib/access/server-guards';
 import { ouvreLaFicheDuBailleur } from '@/lib/owners/fiche-accessible';
 import { isAdmin, isAgent, isOwner, isServiceProvider } from '@/lib/roles';
 import type { UserRole } from '@/types/user';
@@ -89,14 +90,19 @@ export function assertCanReachCalendar(roles: UserRole[]): void {
 
 /**
  * TCK-2641 (décision 3a) — la fiche d'un bailleur (`/app/owners/[id]`) est celle de l'ADMIN de
- * l'agence (`OwnerProfilePolicy::viewDetail`, TCK-2640) : un agent lit le carnet, pas la fiche.
+ * l'agence et (TCK-3505, P291.04) de l'agent qui tient `owners.update` (`OwnerProfilePolicy::viewDetail`) :
+ * les autres agents lisent le carnet, pas la fiche.
+ *
+ * Capacités ILLISIBLES (`null`) pour un agent : ni un oui ni un non, `/verification-indisponible`, comme
+ * `garderPageAdmin`.
  *
  * Le refus n'est pas un renvoi vers `/app` mais `notFound()`, comme l'API, qui rend 404 et jamais
  * 403 (le refus dirait que le bailleur existe). À appeler depuis un LAYOUT : sous un `loading.tsx`,
  * le même appel depuis la page rend 200 (TCK-442, `customers/[id]/layout.tsx`).
  */
-export function assertCanReachOwnerAccount(roles: UserRole[]): void {
-  if (!ouvreLaFicheDuBailleur(roles)) {
+export function assertCanReachOwnerAccount(roles: UserRole[], capacites: readonly string[] | null): void {
+  if (capacites === null) redirect(ROUTE_VERIF_INDISPONIBLE);
+  if (!ouvreLaFicheDuBailleur(roles, capacites)) {
     notFound();
   }
 }

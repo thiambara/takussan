@@ -248,7 +248,7 @@ export function FicheDuBailleur({ owner, period, moisCourant, biens, agencyId, d
             className="order-5"
             action={
               // TCK-2910 — « Ajouter » dépose sur le profil du bailleur (`owner_profile`, TCK-2909) : le
-              // personnel de l'agence du profil y dépose, et cette fiche n'est ouverte qu'à son admin.
+              // personnel de l'agence du profil y dépose, et cette fiche n'est ouverte qu'à lui.
               <button type="button" onClick={() => setAjout(true)} className={GESTE_DE_CARTE}>
                 {t('pieces.ajouter')}
               </button>

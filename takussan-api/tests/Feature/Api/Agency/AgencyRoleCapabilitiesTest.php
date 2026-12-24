@@ -9,10 +9,14 @@ use App\Models\Enums\Capability;
 use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\AgentProfile;
 use App\Models\Property;
+use App\Models\RoleDelegation;
 use App\Models\User;
+use App\Services\Membership\AgencyRoleCapabilityCache;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Testing\TestResponse;
 use Tests\ApiTestCase;
+use Tests\Concerns\CreatesAgencyMembers;
 
 /**
  * TCK-279 — AC6 (sync des capacités) et AC8 (effet réel sur une
@@ -20,6 +24,7 @@ use Tests\ApiTestCase;
  */
 class AgencyRoleCapabilitiesTest extends ApiTestCase
 {
+    use CreatesAgencyMembers;
     use RefreshDatabase;
 
     private Agency $agency;
@@ -205,5 +210,102 @@ class AgencyRoleCapabilitiesTest extends ApiTestCase
     {
         $this->assertTrue(class_exists(Property::class));
         $this->assertTrue(Gate::has(Capability::PropertiesPublish->value));
+    }
+
+    /** @param  list<Capability>  $capabilities */
+    private function remplacer(User $auteur, AgencyRole $role, array $capabilities): TestResponse
+    {
+        return $this->actingAsApi($auteur)->putJson("/api/agencies/{$this->agency->id}/roles/{$role->id}/capabilities", [
+            'capabilities' => array_map(static fn (Capability $c): string => $c->value, $capabilities),
+        ]);
+    }
+
+    /**
+     * TCK-3507 (P291.05 ; ADR-0031, amendement du 2026-12-24, point 4) — la première requête du constat : l'agent qui
+     * tient `roles.edit_custom` se donnait toutes les capacités d'agence.
+     */
+    public function test_nul_ne_change_les_capacites_ni_le_nom_de_son_propre_role(): void
+    {
+        $agent = $this->agentWith($this->agency, Capability::RolesEditCustom);
+        $sien = $agent->agentProfiles()->sole()->agencyRole;
+        $avant = $sien->capabilityEnums()->all();
+
+        $this->remplacer($agent, $sien, Capability::agencyAssignable())
+            ->assertForbidden()->assertJsonPath('code', 'agency_role.own_role');
+        // Même en ne retirant rien d'autre qu'une capacité qu'il tient.
+        $this->remplacer($agent, $sien, array_slice($avant, 1))->assertForbidden();
+        $this->patchJson("/api/agencies/{$this->agency->id}/roles/{$sien->id}", ['name' => 'Autre'])
+            ->assertForbidden()->assertJsonPath('code', 'agency_role.own_role');
+
+        $this->assertEqualsCanonicalizing($avant, $sien->fresh()->capabilityEnums()->all());
+        $this->assertFalse($agent->fresh()->canActAt(Capability::PayoutsApprove, $this->agency));
+    }
+
+    /** TCK-3507 — on n'ajoute à un autre rôle que ce qu'on tient soi-même ; retirer reste possible. */
+    public function test_on_n_ajoute_a_un_role_que_les_capacites_qu_on_tient(): void
+    {
+        $agent = $this->agentWith($this->agency, Capability::RolesEditCustom);
+        $role = AgencyRole::factory()->ofType(AgencyRoleBaseType::Agent)
+            ->withCapabilities([Capability::PayoutsApprove, Capability::TeamRemove])
+            ->create(['agency_id' => $this->agency->id]);
+
+        $this->remplacer($agent, $role, [Capability::PayoutsApprove, Capability::TeamRemove, Capability::CrmExport, Capability::PropertiesCreate])
+            ->assertForbidden()
+            ->assertJsonPath('code', 'agency_role.capability_not_held')
+            ->assertJsonPath('params.capabilities', [Capability::CrmExport->value]);
+        $this->assertEqualsCanonicalizing([Capability::PayoutsApprove, Capability::TeamRemove], $role->fresh()->capabilityEnums()->all());
+
+        // Une capacité tenue s'ajoute ; `payouts.approve`, qu'il ne tient pas, reste ; `team.remove` se retire.
+        $this->remplacer($agent, $role, [Capability::PayoutsApprove, Capability::PropertiesCreate])->assertOk();
+        $this->assertEqualsCanonicalizing([Capability::PayoutsApprove, Capability::PropertiesCreate], $role->fresh()->capabilityEnums()->all());
+    }
+
+    /** TCK-3507 — une capacité reçue par délégation s'exerce, mais ne s'accorde pas : elle finit avec la délégation. */
+    public function test_une_capacite_tenue_par_delegation_ne_s_accorde_pas(): void
+    {
+        $agent = $this->agencyAgent($this->agency);
+        RoleDelegation::factory()->create([
+            'agency_id' => $this->agency->id, 'user_id' => $agent->id, 'delegator_id' => $this->admin->id,
+            'role' => AgencyRoleBaseType::AgencyAdmin->value,
+        ]);
+        $this->assertTrue($agent->canActAt(Capability::RolesEditCustom, $this->agency));
+        $role = $this->customRole();
+
+        $this->remplacer($agent, $role, [Capability::PropertiesCreate])->assertOk();
+        $this->remplacer($agent, $role, [Capability::PropertiesCreate, Capability::PayoutsApprove])
+            ->assertForbidden()->assertJsonPath('code', 'agency_role.capability_not_held');
+    }
+
+    /** TCK-3507 — l'administrateur principal est excepté : son propre rôle, et ce qu'il ne tient pas. */
+    public function test_l_administrateur_principal_change_son_role_et_accorde_ce_qu_il_ne_tient_pas(): void
+    {
+        $principal = $this->adminWithout($this->agency, Capability::PayoutsApprove);
+        $this->agency->update(['primary_admin_id' => $principal->id]);
+
+        $this->remplacer($principal, $principal->agencyAdminProfiles()->sole()->agencyRole, Capability::agencyAssignable())->assertOk();
+        $this->assertTrue($principal->fresh()->canActAt(Capability::PayoutsApprove, $this->agency));
+    }
+
+    /** TCK-3507 — copier un rôle accorde ses capacités ; la liste dit quel rôle est verrouillé pour le lecteur. */
+    public function test_copier_un_role_exige_de_tenir_ses_capacites(): void
+    {
+        $agent = $this->agentWith($this->agency, Capability::RolesCreateCustom);
+        $source = AgencyRole::factory()->ofType(AgencyRoleBaseType::Agent)
+            ->withCapabilities([Capability::PropertiesCreate, Capability::PayoutsApprove])
+            ->create(['agency_id' => $this->agency->id]);
+        $corps = ['name' => 'Copie', 'base_profile_type' => 'agent', 'clone_from' => $source->id];
+        $this->actingAsApi($agent);
+
+        $this->postJson("/api/agencies/{$this->agency->id}/roles", $corps)
+            ->assertForbidden()->assertJsonPath('code', 'agency_role.capability_not_held');
+        $this->assertDatabaseMissing('agency_roles', ['agency_id' => $this->agency->id, 'name' => 'Copie']);
+
+        $source->capabilities()->where('capability', Capability::PayoutsApprove->value)->delete();
+        app(AgencyRoleCapabilityCache::class)->forget($source->id);
+        $this->postJson("/api/agencies/{$this->agency->id}/roles", $corps)->assertCreated();
+
+        $sien = $agent->agentProfiles()->sole()->agency_role_id;
+        $roles = collect($this->getJson("/api/agencies/{$this->agency->id}/roles")->assertOk()->json('data'));
+        $this->assertSame([$sien], $roles->where('own_role_locked', true)->pluck('id')->all());
     }
 }

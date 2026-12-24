@@ -66,7 +66,7 @@ describe('PAGES_ADMIN', () => {
       ['/app/agency/kyc', { role: 'admin', capacite: 'agency.update_kyc', ouvertePar: ['agency.update_kyc'] }],
       ['/app/agency/billing', { role: 'admin', capacite: 'agency.update_billing' }],
       ['/app/agency/finances', { role: 'admin' }],
-      ['/app/agency/finances/reconciliation', { role: 'admin', capacite: 'payments.reconcile' }],
+      ['/app/agency/finances/reconciliation', { role: 'admin', capacite: 'payments.reconcile', enLecture: true }],
       ['/app/agency/lease-settings', { role: 'admin', personnel: true }], // TCK-2921 (ADR-0111)
       ['/app/agency/moderation', { role: 'admin', agence: 'standard' }],
       ['/app/agency/moderation/properties', { role: 'admin', agence: 'standard' }],

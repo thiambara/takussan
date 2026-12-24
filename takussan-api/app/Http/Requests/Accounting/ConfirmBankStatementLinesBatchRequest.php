@@ -16,7 +16,7 @@ class ConfirmBankStatementLinesBatchRequest extends BaseFormRequest
 
     public function authorize(): bool
     {
-        return $this->user()?->can('viewAny', [BankStatement::class, $this->route('agency')]) === true;
+        return $this->user()?->can('create', [BankStatement::class, $this->route('agency')]) === true;
     }
 
     /** @return array<string, mixed> */

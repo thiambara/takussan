@@ -1,5 +1,5 @@
 import { cheminsDEntree } from '@/lib/access/pages-admin';
-import { accesAdmin, capacitesDuProfilActif } from '@/lib/access/pages-admin-server';
+import { accesAdmin, capacitesDeLectureDuProfilActif } from '@/lib/access/pages-admin-server';
 import { isAdmin, isOwner } from '@/lib/roles';
 import type { User } from '@/types/user';
 
@@ -13,7 +13,7 @@ import type { User } from '@/types/user';
 export async function vueBailleurOuverte(user: User): Promise<boolean | null> {
   if (isOwner(user.roles)) return true;
   if (!isAdmin(user.roles)) return false;
-  const capacites = await capacitesDuProfilActif();
+  const capacites = await capacitesDeLectureDuProfilActif();
   if (capacites === null) return null;
   return capacites.includes('reports.view_agency');
 }

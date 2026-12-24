@@ -21,7 +21,7 @@ vi.mock('@/lib/access/server-guards', () => ({
 }));
 vi.mock('@/lib/access/pages-admin-server', () => ({
   accesAdmin: async () => ({ chemins: etat.chemins, espaceIndividuel: etat.espaceIndividuel }),
-  capacitesDuProfilActif: async () => etat.capacites,
+  capacitesDeLectureDuProfilActif: async () => etat.capacites,
 }));
 
 const { lireLeContexteDesRapports } = await import('../contexte-serveur');

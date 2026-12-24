@@ -18,6 +18,7 @@ vi.mock('next-intl/server', async () => (await import('@/test/intl')).mockTraduc
 vi.mock('@/app/actions/auth', () => ({ getMeAction: async () => ({ id: 1, roles: moi.roles }) }));
 vi.mock('@/lib/auth/guards', () => ({ assertCanReachAgentArea: () => {} }));
 vi.mock('@/app/actions/admin-tags', () => ({ fetchTagsAction: async () => ({ ok: true, data: { data: [] } }) }));
+vi.mock('@/lib/access/pages-admin-server', () => ({ capacitesDuProfilActif: async () => [] }));
 vi.mock('@/lib/session', () => ({ getToken: async () => 'jeton' }));
 vi.mock('@/lib/queries/properties-server', () => ({
   fetchDashboardProperty: async () => ({

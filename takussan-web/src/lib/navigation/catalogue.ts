@@ -238,7 +238,7 @@ const TABLE = [
     href: HREF_CREDITS,
     cle: 'credits',
     icone: Coins,
-    accessible: (ctx) => ouvreLesPagesDAgence(ctx) && voitLePortefeuille(ctx.roles, ctx.capacites),
+    accessible: (ctx) => ouvreLesPagesDAgence(ctx) && voitLePortefeuille(ctx.roles, ctx.capacitesDeLecture ?? ctx.capacites),
   },
   // TCK-591 §3 — « Mes tâches » : même garde que son layout (`assertCanReachAgentArea`).
   { id: 'taches', href: '/app/tasks', cle: 'myTasks', icone: ListChecks, accessible: ({ roles }) => peutOuvrirMesBiens(roles) },

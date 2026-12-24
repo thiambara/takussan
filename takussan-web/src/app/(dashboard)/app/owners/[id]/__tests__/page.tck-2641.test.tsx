@@ -1,11 +1,13 @@
 /**
- * TCK-2641 (3a) — la fiche d'un bailleur est celle de l'admin de l'agence : le LAYOUT du segment rend
- * `notFound()` à un agent sans que l'API soit lue, et à un bailleur que l'API ne rend pas (404) ; une
+ * TCK-2641 (3a) — la fiche d'un bailleur est celle de l'admin de l'agence et (TCK-3505) de l'agent qui tient
+ * `owners.update` : le LAYOUT du segment rend `notFound()` aux autres agents sans que l'API soit lue, et à un bailleur que l'API ne rend pas (404) ; une
  * autre panne passe à la page. La page lit le mois de `?period=`, borné au mois en cours, et les
  * droits du profil actif.
  */
 import { render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { redirect } from 'next/navigation';
 
 import { getMeAction } from '@/app/actions/auth';
 import { capacitesDuProfilActif } from '@/lib/access/pages-admin-server';
@@ -61,10 +63,29 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe('owners/[id]/layout — le refus et l’introuvable, là où ils rendent 404', () => {
-  it('un agent reçoit notFound(), sans sonder l’API', async () => {
+  it('un agent sans `owners.update` reçoit notFound(), sans sonder l’API', async () => {
     vi.mocked(getMeAction).mockResolvedValue(agent as never);
+    vi.mocked(capacitesDuProfilActif).mockResolvedValue(['payouts.create']);
     await expect(Layout({ params: params(), children: null })).rejects.toBe(NOT_FOUND);
     expect(exigerRessource).not.toHaveBeenCalled();
+  });
+
+  // TCK-3505 (P291.04)
+  it('un agent qui tient `owners.update` passe ; ses capacités illisibles mènent à la vérification, pas à un refus', async () => {
+    vi.mocked(getMeAction).mockResolvedValue(agent as never);
+    vi.mocked(capacitesDuProfilActif).mockResolvedValue(['owners.update']);
+    render(await Layout({ params: params(), children: <p>fiche</p> }));
+    expect(screen.getByText('fiche')).toBeInTheDocument();
+
+    vi.mocked(capacitesDuProfilActif).mockResolvedValue(null);
+    await expect(Layout({ params: params(), children: null })).rejects.toThrow('NEXT_REDIRECT');
+    expect(redirect).toHaveBeenCalledWith('/verification-indisponible');
+  });
+
+  it('la capacité ne vaut que pour un agent : un bailleur qui la tiendrait est refusé', async () => {
+    vi.mocked(getMeAction).mockResolvedValue({ ...agent, roles: ['owner'] } as never);
+    vi.mocked(capacitesDuProfilActif).mockResolvedValue(['owners.update']);
+    await expect(Layout({ params: params(), children: null })).rejects.toBe(NOT_FOUND);
   });
 
   it('l’admin passe, et l’existence se juge par la sonde du segment `owners` (404 → introuvable, TCK-442)', async () => {
@@ -101,6 +122,14 @@ describe('/app/owners/[id] — la page', () => {
     // TCK-2753 — `depart` : l'admin actif de l'agence, celui que le layout laisse passer.
     expect(screen.getByText('2026-11 · reversement,depart,sensible')).toBeInTheDocument();
     expect(fetchDashboardProperties).toHaveBeenCalledWith('jeton', expect.objectContaining({ filters: { user_id: '9' }, inclusions: ['occupancy'] }));
+  });
+
+  // TCK-3505 (P291.04) — le RIB en clair et le départ restent à l'administrateur.
+  it('l’agent qui tient `owners.update` règle le mandat, sans les identifiants en clair ni le départ', async () => {
+    vi.mocked(getMeAction).mockResolvedValue(agent as never);
+    vi.mocked(capacitesDuProfilActif).mockResolvedValue(['owners.update']);
+    render((await Page({ params: params(), searchParams: avec() }))!);
+    expect(screen.getByText('2026-11 · plafond')).toBeInTheDocument();
   });
 
   // TCK-3386 (P286.04)

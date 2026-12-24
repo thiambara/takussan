@@ -83,23 +83,24 @@ class OwnerProfilePolicy
     }
 
     /**
-     * TCK-2640 — la fiche (`GET /api/owners/{id}`) : l'admin actif de l'agence du profil, comme
-     * {@see self::viewSensitive()}. Elle dit ce qui reste à verser au bailleur et son plafond de
-     * travaux ; l'agent lit le carnet (`viewAny`), pas la fiche — l'accès de l'agent est hors du
-     * ticket, à trancher (la maquette le cite en persona).
+     * TCK-2640, TCK-3505 (P291.04 ; ADR-0031, amendement du 2026-12-24, point 5) — la fiche
+     * (`GET /api/owners/{id}`) : l'admin actif de l'agence du profil, et qui y tient `owners.update`
+     * ({@see self::update()}) — qui règle le mandat lit la fiche où il se règle. L'agent sans la
+     * capacité lit le carnet (`viewAny`), pas la fiche. Le RIB en clair ({@see self::viewSensitive()})
+     * et le départ ({@see self::depart()}) restent à l'administrateur.
      */
     public function viewDetail(User $user, OwnerProfile $profile): bool
     {
-        return $user->staffAgencyId() === (int) $profile->agency_id
-            && $user->isAgencyAdminAt((int) $profile->agency_id);
+        return ($user->staffAgencyId() === (int) $profile->agency_id
+            && $user->isAgencyAdminAt((int) $profile->agency_id))
+            || $this->update($user, $profile);
     }
 
     /**
      * TCK-2753 (ADR-0108 § 7) — le départ d'un bailleur (`DELETE /api/owners/{id}`) et sa lecture
      * préalable (`GET /api/owners/{id}/departure`) : un profil d'administrateur ACTIF dans l'agence du
-     * profil, celle du profil actif, comme la fiche ({@see self::viewDetail()}). Ce n'est PAS une
-     * capacité : un rôle personnalisé ne le délègue pas à un agent (précédent de
-     * `CustomerPolicy::viewSensitive`). Le super-admin passe par `Gate::before`.
+     * profil, celle du profil actif. Ce n'est PAS une capacité : un rôle personnalisé ne le délègue
+     * pas à un agent (précédent de `CustomerPolicy::viewSensitive`). Le super-admin passe par `Gate::before`.
      */
     public function depart(User $user, OwnerProfile $profile): bool
     {

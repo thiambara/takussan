@@ -29,6 +29,8 @@ export type NavCounterKey =
 export interface ContexteDeMenu {
   readonly roles: UserRole[];
   readonly capacites: readonly string[] | null;
+  /** TCK-3503 — les mêmes, demandées en lecture (agence suspendue comprise) ; absentes, `capacites`. */
+  readonly capacitesDeLecture?: readonly string[] | null;
   /** TCK-2478 — les pages d'administration que le profil actif peut ouvrir (`AccesAdmin.chemins`). */
   readonly cheminsAdmin?: readonly string[];
   /** TCK-2478 — l'agence du profil actif est suspendue (TCK-600) : aucune écriture au menu. */

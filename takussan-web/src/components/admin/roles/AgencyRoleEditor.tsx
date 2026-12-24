@@ -61,7 +61,9 @@ export function AgencyRoleEditor({ agencyId, role, canEdit, editionFermee = fals
   const nomDuRole = useNomDuRole();
   const messageErreur = useMessageErreurApi();
 
-  const readOnly = role.is_system || !canEdit;
+  // TCK-3507 (P291.05) — on ne change pas le rôle qu'on porte soi-même : l'écran le dit au lieu d'offrir un refus.
+  const sonPropreRole = !role.is_system && canEdit && role.own_role_locked === true;
+  const readOnly = role.is_system || !canEdit || sonPropreRole;
 
   const [name, setName] = useState(role.name);
   const [description, setDescription] = useState(role.description ?? '');
@@ -137,13 +139,13 @@ export function AgencyRoleEditor({ agencyId, role, canEdit, editionFermee = fals
 
   return (
     <section className="space-y-6" data-testid="agency-role-editor">
-      {role.is_system || editionFermee ? (
+      {role.is_system || editionFermee || sonPropreRole ? (
         <p
           className="flex items-start gap-2 rounded-xl border border-border bg-muted/50 px-4 py-3 text-sm text-muted-foreground"
           data-testid={role.is_system ? 'agency-role-system-notice' : 'agency-role-lecture-seule'}
         >
           <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          {t(role.is_system ? 'editor.system_notice' : 'editor.lecture_seule')}
+          {t(role.is_system ? 'editor.system_notice' : sonPropreRole ? 'editor.own_role' : 'editor.lecture_seule')}
         </p>
       ) : null}
 

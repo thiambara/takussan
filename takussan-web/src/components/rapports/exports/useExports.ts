@@ -5,7 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 
 import { useApiQuery } from '@/hooks/useApiQuery';
-import { useCan } from '@/hooks/useCan';
+import { useCan, useCanRead } from '@/hooks/useCan';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { cheminApi } from '@/lib/chemin-api';
 import { buildExportUrl, type ExportEntity, type ExportFormat, type ExportOptions } from '@/lib/queries/exports';
@@ -25,7 +25,8 @@ export function useExportsPermis(staff: boolean): ExportEntity[] {
 export function usePorteeDeLExport(staff: boolean): (entity: ExportEntity) => string | null {
   const t = useTranslations('dashboard.exports.portee');
   const tenues: Record<string, boolean> = {
-    'payouts.create': useCan('payouts.create').can,
+    // TCK-3503 — la règle de lecture (`ReversementsLisibles`) : une agence suspendue exporte encore ses lignes.
+    'payouts.create': useCanRead('payouts.create').can,
     'crm.view_all': useCan('crm.view_all').can,
   };
   return (entity) => (sesLignesSeulement(entity, staff, tenues) ? t(entity) : null);

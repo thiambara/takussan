@@ -45,6 +45,9 @@ class LastAdminGuardTest extends ApiTestCase
             'user_id' => $this->admin->id,
             'agency_id' => $this->agency->id,
         ]);
+        // TCK-3507 (P291.05) — nul ne touche à son propre rôle ni à sa propre affectation, sauf l'administrateur
+        // principal : c'est lui que cette règle retient encore quand il agit sur lui-même.
+        $this->agency->update(['primary_admin_id' => $this->admin->id]);
     }
 
     private function toothlessAdminRole(): AgencyRole

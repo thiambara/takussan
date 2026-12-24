@@ -140,6 +140,7 @@ final class NotificationClassification
 
         // ─── Gouvernance de l'agence et délégations ───────────────────────────────────────
         'governance.role_capabilities_changed' => [self::S, false],
+        'governance.role_assigned' => [self::S, false],
         'governance.admin_added' => [self::S, false],
         'governance.data_exported' => [self::S, false],
         'governance.integration_changed' => [self::S, false],

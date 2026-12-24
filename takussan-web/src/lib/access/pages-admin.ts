@@ -53,6 +53,13 @@ export interface ExigenceAdmin {
    */
   readonly capacite?: string | readonly string[];
   /**
+   * TCK-3503 (P291.01 ; ADR-0048, amendement du 2026-12-24) — `capacite` et `ouvertePar` se jugent EN LECTURE
+   * (`reading_capabilities`) : la page reste ouverte dans une agence suspendue, où l'API laisse ses lectures passer.
+   * Posé sur les relevés bancaires ; les pages des rôles et du dossier, que l'ADR nomme aussi, l'attendent : leur
+   * exigence est figée par `check-notification-target-audience.mjs`, à changer avec elle.
+   */
+  readonly enLecture?: true;
+  /**
    * TCK-1412 (P148.01, P148.02) — les capacités qui ouvrent la page à un profil SANS rôle
    * d'administration : une délégation `agency_admin`, ou un rôle personnalisé de base `agent`. Une
    * seule suffit. Elles ne se posent que sur une page dont l'API juge la lecture par capacité :
@@ -131,7 +138,7 @@ const TABLE = [
   // TCK-2260 (P116.07) — l'API l'exige de l'admin (`BankStatementPolicy::viewAny`).
   {
     chemin: '/app/agency/finances/reconciliation',
-    exige: { role: 'admin', capacite: 'payments.reconcile' },
+    exige: { role: 'admin', capacite: 'payments.reconcile', enLecture: true },
     menu: null,
   },
   // TCK-2832 — les réglages de bail de l'agence : atteinte par « Modifier » de l'encart du nouveau
@@ -185,9 +192,12 @@ export interface ContexteAdmin {
   readonly roles: UserRole[];
   readonly agence: { readonly kind: AgencyKind | null } | null;
   readonly capacites: readonly string[] | null;
+  /** TCK-3503 — les mêmes, demandées en lecture. Absentes : `capacites`, qui ne peut qu'en contenir moins. */
+  readonly capacitesDeLecture?: readonly string[] | null;
 }
 
 export function pageAccessible(page: PageAdmin, ctx: ContexteAdmin): boolean {
+  const tenues = (page.exige.enLecture ? (ctx.capacitesDeLecture ?? ctx.capacites) : ctx.capacites) ?? [];
   // TCK-3091 (ADR-0144 § 4) — le super-admin ne passe plus l'agence ni la capacité : comme l'API hors de
   // la console, la page se juge sur le profil actif.
   // TCK-1412 — sans rôle d'administration, seule une capacité qui ouvre la page la donne
@@ -196,14 +206,14 @@ export function pageAccessible(page: PageAdmin, ctx: ContexteAdmin): boolean {
     // TCK-2921 — une page ouverte au personnel : un profil `agent` rattaché à une agence y entre.
     const duPersonnel = page.exige.personnel === true && isAgent(ctx.roles) && ctx.agence !== null;
     const ouvrantes = page.exige.ouvertePar ?? [];
-    if (!duPersonnel && !ouvrantes.some((c) => (ctx.capacites ?? []).includes(c))) return false;
+    if (!duPersonnel && !ouvrantes.some((c) => tenues.includes(c))) return false;
   }
   if (page.exige.agence === 'standard' && ctx.agence !== null && ctx.agence.kind !== 'standard') {
     return false;
   }
   if (page.exige.capacite !== undefined) {
     const suffisantes = [page.exige.capacite].flat();
-    if (!suffisantes.some((c) => (ctx.capacites ?? []).includes(c))) return false;
+    if (!suffisantes.some((c) => tenues.includes(c))) return false;
   }
   return true;
 }

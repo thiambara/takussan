@@ -168,6 +168,16 @@ describe('<AgencyRoleEditor>', () => {
     expect(screen.queryByRole('button', { name: 'Enregistrer' })).toBeNull();
   });
 
+  // TCK-3507 (P291.05)
+  it('le rôle que porte le lecteur se lit sans se changer, et l’écran dit pourquoi', () => {
+    render(withIntl(<AgencyRoleEditor agencyId={1} role={{ ...CUSTOM_ROLE, own_role_locked: true }} canEdit />));
+
+    expect(screen.getByTestId('agency-role-lecture-seule')).toHaveTextContent("C'est votre propre rôle");
+    expect(screen.getByLabelText('Nom du rôle')).toBeDisabled();
+    expect(box('properties.create')).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Enregistrer' })).toBeNull();
+  });
+
   it('annule les modifications et revient à l’état serveur', async () => {
     const user = userEvent.setup();
     render(withIntl(<AgencyRoleEditor agencyId={1} role={CUSTOM_ROLE} canEdit />));

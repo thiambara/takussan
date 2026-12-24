@@ -15,7 +15,7 @@ class BankStatementLinePolicy
 
     public function match(User $user, BankStatementLine $line): bool
     {
-        return $this->viewAny($user, $line->statement)
+        return app(BankStatementPolicy::class)->create($user, $line->statement->agency)
             && ! $line->statement->status->isClosed();
     }
 

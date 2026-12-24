@@ -4,6 +4,7 @@ namespace Tests\Feature\Owners;
 
 use App\Models\Address;
 use App\Models\Agency;
+use App\Models\Enums\Capability;
 use App\Models\Enums\PayeeRole;
 use App\Models\Enums\PaymentMethod;
 use App\Models\Enums\PaymentStatus;
@@ -16,15 +17,17 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Tests\ApiTestCase;
 use Tests\Concerns\BuildsMoneyOut;
+use Tests\Concerns\CreatesAgencyMembers;
 
 /**
- * TCK-2640 — la fiche d'un bailleur du carnet (`GET /api/owners/{id}`) : réservée à l'admin de
- * l'agence du profil (404 hors de l'agence, 403 pour l'agent et une agence `individual`), et ses
- * chiffres sont ceux du relevé servi (`/api/owner-statements`) pour la même période.
+ * TCK-2640 — la fiche d'un bailleur du carnet (`GET /api/owners/{id}`) : à l'admin de l'agence
+ * du profil et à qui y tient `owners.update` (404 hors de l'agence, 403 pour l'agent au rôle système et
+ * une agence `individual`), et ses chiffres sont ceux du relevé servi (`/api/owner-statements`) pour la même période.
  */
 class OwnerProfileShowTest extends ApiTestCase
 {
     use BuildsMoneyOut;
+    use CreatesAgencyMembers;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -152,6 +155,30 @@ class OwnerProfileShowTest extends ApiTestCase
         $this->apiGet("/api/owners/{$profile->id}")->assertForbidden();
         // L'autorisation précède la validation : un agent ne lit pas les règles du paramètre.
         $this->apiGet("/api/owners/{$profile->id}?period=août")->assertForbidden();
+    }
+
+    /**
+     * TCK-3505 (P291.04 ; ADR-0031, amendement du 2026-12-24) — qui tient `owners.update` ouvre la fiche qu'il règle ;
+     * les identifiants en clair et le départ restent à l'administrateur.
+     */
+    public function test_l_agent_qui_tient_owners_update_lit_la_fiche_qu_il_regle(): void
+    {
+        $agency = $this->moneyAgency();
+        $profile = $this->profileOf($this->landlordOf($agency), $agency);
+        $profile->forceFill(['rib' => 'SN08SN0100152000048500014471'])->save();
+        $foreign = OwnerProfile::factory()->create();
+        $this->actingAsApi($this->agentWith($agency, Capability::OwnersUpdate));
+
+        $fiche = $this->getJson("/api/owners/{$profile->id}")->assertOk();
+        $this->assertSame(Masking::iban('SN08SN0100152000048500014471'), $fiche->json('data.rib_masked'));
+        $this->assertStringNotContainsString('0100152000048500', $fiche->getContent());
+        $this->patchJson("/api/owners/{$profile->id}", ['works_approval_threshold' => 90000])
+            ->assertOk()->assertJsonPath('data.works_approval_threshold', 90000);
+
+        $this->getJson("/api/owners/{$profile->id}/sensitive")->assertForbidden();
+        $this->getJson("/api/owners/{$profile->id}/departure")->assertForbidden();
+        $this->deleteJson("/api/owners/{$profile->id}")->assertForbidden();
+        $this->getJson("/api/owners/{$foreign->id}")->assertNotFound();
     }
 
     public function test_une_agence_individuelle_rend_403(): void
