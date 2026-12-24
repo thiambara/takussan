@@ -8,6 +8,7 @@ use App\Models\Enums\Capability;
 use App\Models\Enums\OwnerProfileStatus;
 use App\Models\Enums\RoleDelegationStatus;
 use App\Models\Enums\UserStatus;
+use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\RoleDelegation;
@@ -128,6 +129,8 @@ class AgencyMembersListTest extends TestCase
     public function test_assignable_ne_propose_un_delegue_que_si_sa_delegation_est_en_vigueur(): void
     {
         [$admin, $agency] = $this->createAdminWithAgency();
+        // P275.04 — l'auteur d'une délégation en vigueur est personnel de l'agence par un profil actif.
+        AgencyAdminProfile::factory()->create(['user_id' => $admin->id, 'agency_id' => $agency->id]);
         $delegation = fn (User $delegue) => RoleDelegation::factory()->create([
             'user_id' => $delegue->id, 'delegator_id' => $admin->id, 'agency_id' => $agency->id, 'role' => 'agent',
             'status' => RoleDelegationStatus::Active, 'starts_at' => now()->subDay(), 'ends_at' => now()->addWeek(),

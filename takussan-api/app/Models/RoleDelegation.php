@@ -169,21 +169,40 @@ class RoleDelegation extends AbstractModel
      * selon le `scopeActive` de chacun). Un délégué suspendu ou bloqué n'en tire rien ; réactivé,
      * il la retrouve sans geste de plus.
      *
+     * P275.04 (TCK-3335 ; ADR-0031, amendement du 2026-12-23, § 1) — elle tient aussi à son auteur
+     * ({@see self::scopeAuteurEnPoste()}). Une ABSENCE, non : elle n'accorde rien et vaut pour
+     * l'agence, que celui qui l'a déclarée y soit encore ou non (ADR-0035).
+     *
      * La règle s'écrit ICI, une fois : tout site qui confère un droit à partir d'une délégation la
      * lit. `active()` reste la règle du cycle de vie (liste, activation, expiration, révocation).
      */
     public function scopeEnVigueur(Builder $query): Builder
     {
-        $table = $this->getTable();
+        return $query->active()
+            ->where(fn (Builder $q) => $this->aUnProfilActif($q, 'user_id', [AgentProfile::class, AgencyAdminProfile::class, OwnerProfile::class]))
+            ->where(fn (Builder $q) => $q
+                ->whereNotNull($q->qualifyColumn('replaces_user_id'))
+                ->orWhere(fn (Builder $auteur) => $auteur->auteurEnPoste()));
+    }
 
-        return $query->active()->where(function (Builder $q) use ($table) {
-            foreach ([AgentProfile::class, AgencyAdminProfile::class, OwnerProfile::class] as $classe) {
-                $profils = $classe::query()->active()
-                    ->whereColumn((new $classe)->qualifyColumn('user_id'), "{$table}.user_id")
-                    ->whereColumn((new $classe)->qualifyColumn('agency_id'), "{$table}.agency_id");
-                $q->orWhereExists($profils);
-            }
-        });
+    /**
+     * L'auteur de la délégation est encore personnel de l'agence, par un profil d'agent ou d'admin
+     * ACTIF, l'administrateur principal comme les autres. Jamais par une délégation : elles ne se
+     * transmettent pas (TCK-395).
+     */
+    public function scopeAuteurEnPoste(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $q) => $this->aUnProfilActif($q, 'delegator_id', [AgentProfile::class, AgencyAdminProfile::class]));
+    }
+
+    /** @param  list<class-string<AgentProfile|AgencyAdminProfile|OwnerProfile>>  $classes */
+    private function aUnProfilActif(Builder $query, string $colonne, array $classes): void
+    {
+        foreach ($classes as $classe) {
+            $query->orWhereExists($classe::query()->active()
+                ->whereColumn((new $classe)->qualifyColumn('user_id'), $this->qualifyColumn($colonne))
+                ->whereColumn((new $classe)->qualifyColumn('agency_id'), $this->qualifyColumn('agency_id')));
+        }
     }
 
     public function scopeScheduled(Builder $query): Builder

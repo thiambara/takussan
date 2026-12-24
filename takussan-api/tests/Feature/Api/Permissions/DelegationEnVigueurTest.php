@@ -7,12 +7,17 @@ use App\Models\AgencyRole;
 use App\Models\Enums\AgencyKind;
 use App\Models\Enums\AgencyRoleBaseType;
 use App\Models\Enums\Capability;
+use App\Models\Enums\PropertyStatus;
+use App\Models\Enums\PropertyVisibility;
 use App\Models\Enums\RoleDelegationStatus;
+use App\Models\Lease;
 use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
+use App\Models\Property;
 use App\Models\RoleDelegation;
 use App\Models\User;
+use App\Services\Agency\AgentAvailability;
 use App\Services\Lead\ContactLeadService;
 use App\Services\Membership\MembershipCapabilityResolver;
 use App\Services\Membership\TeamMemberSuspensionService;
@@ -21,6 +26,7 @@ use App\Services\Permissions\RoleDelegationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -171,5 +177,84 @@ class DelegationEnVigueurTest extends TestCase
 
         $this->assertSame(RoleDelegationStatus::Active, $delegation->fresh()->status);
         $this->assertFalse($this->resolver()->isStaffAt($this->agent->fresh(), (int) $this->agency->id));
+    }
+
+    /**
+     * P275.04 (TCK-3335 ; ADR-0031, amendement du 2026-12-23, § 1) — la délégation tient aussi à son AUTEUR :
+     * suspendu ou retiré, il ne prête plus rien, la vue de l'agence comprise ; réactivé, elle reprend.
+     */
+    #[DataProvider('sortsDeLAuteur')]
+    public function test_la_vue_de_l_agence_suit_l_auteur_de_la_delegation(string $auteur, bool $enVigueur): void
+    {
+        // Le tableau du constat : un bailleur sans bien, un bail et un brouillon d'un autre bailleur.
+        $this->admin->agencyAdminProfiles()->update(['agency_role_id' => AgencyRole::query()
+            ->where('agency_id', $this->agency->id)->where('base_profile_type', 'agency_admin')->where('is_system', true)->value('id')]);
+        $bailleur = User::factory()->withOwnerProfile($this->agency)->create();
+        $autre = User::factory()->withOwnerProfile($this->agency)->create();
+        $bien = Property::factory()->create([
+            'agency_id' => $this->agency->id, 'user_id' => $autre->id,
+            'status' => PropertyStatus::Draft, 'visibility' => PropertyVisibility::Private,
+        ]);
+        Lease::factory()->create(['agency_id' => $this->agency->id, 'property_id' => $bien->id, 'landlord_id' => $autre->id]);
+        if ($auteur !== 'aucune délégation') {
+            RoleDelegation::factory()->create([
+                'user_id' => $bailleur->id, 'delegator_id' => $this->admin->id, 'agency_id' => $this->agency->id, 'role' => 'agent',
+            ]);
+        }
+
+        $second = User::factory()->create();
+        AgencyAdminProfile::factory()->create(['user_id' => $second->id, 'agency_id' => $this->agency->id]);
+        $suspension = app(TeamMemberSuspensionService::class);
+        if (in_array($auteur, ['suspendu', 'réactivé'], true)) {
+            $suspension->suspend($this->agency, $this->admin, $second);
+        }
+        if ($auteur === 'réactivé') {
+            $suspension->reactivate($this->agency, $this->admin->fresh(), $second);
+        }
+        if ($auteur === 'retiré') {
+            $this->admin->agencyAdminProfiles()->delete();
+            $this->assertTrue($this->admin->isOwnerAt((int) $this->agency->id), 'rester bailleur ne fait pas de lui du personnel');
+        }
+
+        $bailleur = $bailleur->fresh();
+        $this->actingAs($bailleur);
+        $this->getJson('/api/leases')->assertOk()->assertJsonPath('meta.total', $enVigueur ? 1 : 0);
+        $this->getJson("/api/properties/{$bien->id}")->assertStatus($enVigueur ? 200 : 403);
+        $this->getJson("/api/agencies/{$this->agency->id}/absences")->assertStatus($enVigueur ? 200 : 403);
+        $this->postJson('/api/customers', ['first_name' => 'Awa', 'last_name' => 'Ba', 'phone' => '+221770000123'])
+            ->assertStatus($enVigueur ? 201 : 403);
+
+        // Les formes groupées du même prédicat : la liste d'agences, et l'amorce d'une page.
+        $this->assertSame($enVigueur, in_array((int) $this->agency->id, $this->resolver()->staffAgencyIds($bailleur), true));
+        $this->assertSame($enVigueur, MembershipCapabilityResolver::primed(
+            [$bailleur->id],
+            [$this->agency->id],
+            fn () => $this->resolver()->isStaffAt($bailleur, (int) $this->agency->id),
+        ));
+    }
+
+    /** @return array<string, array{0: string, 1: bool}> */
+    public static function sortsDeLAuteur(): array
+    {
+        return [
+            'aucune délégation' => ['aucune délégation', false],
+            'actif' => ['actif', true],
+            'suspendu' => ['suspendu', false],
+            'retiré' => ['retiré', false],
+            'réactivé' => ['réactivé', true],
+        ];
+    }
+
+    /** ADR-0035, amendement du 2026-12-23, § 2 — l'absence n'accorde rien et vaut pour l'agence : elle ne tient pas à qui l'a déclarée. */
+    public function test_l_absence_declaree_par_un_partant_route_encore_vers_le_remplacant(): void
+    {
+        $absent = User::factory()->withAgentProfile($this->agency)->create();
+        RoleDelegation::factory()->create([
+            'user_id' => $this->agent->id, 'replaces_user_id' => $absent->id, 'delegator_id' => $this->admin->id,
+            'agency_id' => $this->agency->id, 'role' => RoleDelegation::ABSENCE_ROLE,
+        ]);
+        $this->admin->agencyAdminProfiles()->delete();
+
+        $this->assertSame($this->agent->id, app(AgentAvailability::class)->substituteFor($absent, (int) $this->agency->id)->id);
     }
 }

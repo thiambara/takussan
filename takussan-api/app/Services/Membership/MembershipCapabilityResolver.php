@@ -534,7 +534,7 @@ class MembershipCapabilityResolver
     /**
      * TCK-587 (ADR-0031 §1) — l'utilisateur est-il personnel de cette agence : un `AgentProfile` ou un
      * `AgencyAdminProfile` ACTIF, ou une `RoleDelegation` EN VIGUEUR (`scopeEnVigueur`, TCK-2202 :
-     * active, et le délégué y garde un profil actif) de rôle `agent` / `agency_admin` ?
+     * active, le délégué y garde un profil actif et l'auteur y est encore personnel) de rôle `agent` / `agency_admin` ?
      *
      * La délégation compte : sans elle, déléguer `agent` conférerait des capacités (TCK-395) que le
      * périmètre rendrait inutilisables. Exposée pour juger un TIERS — la cible d'une affectation

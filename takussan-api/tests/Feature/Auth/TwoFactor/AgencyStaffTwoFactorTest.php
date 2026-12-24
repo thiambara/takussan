@@ -6,6 +6,7 @@ use App\Models\Agency;
 use App\Models\AgencyRole;
 use App\Models\Enums\AgentProfileStatus;
 use App\Models\Integration;
+use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\RoleDelegation;
@@ -92,7 +93,10 @@ class AgencyStaffTwoFactorTest extends TestCase
         // le délégué garde un profil actif dans l'agence : un bailleur, qui n'y est pas personnel seul.
         $delegue = User::factory()->create();
         OwnerProfile::query()->create(['user_id' => $delegue->id, 'agency_id' => $this->agency->id]);
-        RoleDelegation::factory()->create(['user_id' => $delegue->id, 'agency_id' => $this->agency->id, 'role' => 'agent']);
+        RoleDelegation::factory()->create([
+            'user_id' => $delegue->id, 'agency_id' => $this->agency->id, 'role' => 'agent',
+            'delegator_id' => AgencyAdminProfile::factory()->create(['agency_id' => $this->agency->id])->user_id,
+        ]);
         $this->assertTrue(TwoFactorRequirement::requiredAtAgency($delegue, $this->agency->id));
 
         $suspendu = User::factory()->create();

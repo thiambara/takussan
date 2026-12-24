@@ -5,6 +5,7 @@ namespace Tests\Feature\Public;
 use App\Domain\Notifications\NotificationCode;
 use App\Models\AgencyRole;
 use App\Models\AppNotification;
+use App\Models\Enums\AgencyRoleBaseType;
 use App\Models\Enums\Capability;
 use App\Models\Enums\CollaboratorRole;
 use App\Models\Profiles\AgencyAdminProfile;
@@ -433,7 +434,7 @@ class PropertyContactLeadTest extends TestCase
         $property = $this->bienDe($agency, User::factory()->create(['status' => 'blocked']));
         $delegue = $this->bailleur($agency, ['phone' => '+221770000016']);
         RoleDelegation::factory()->create([
-            'user_id' => $delegue->id, 'delegator_id' => $this->client()->id, 'agency_id' => $agency->id,
+            'user_id' => $delegue->id, 'delegator_id' => $this->personnel($agency)->id, 'agency_id' => $agency->id,
             'role' => 'agency_admin', 'status' => 'active', 'starts_at' => now()->subDay(), 'ends_at' => now()->addDays(5),
         ]);
 
@@ -454,9 +455,12 @@ class PropertyContactLeadTest extends TestCase
         $agency = $this->agence();
         AgencyAdminProfile::query()->where('agency_id', $agency->id)->delete();
         $property = $this->bienDe($agency, User::factory()->create(['status' => 'blocked']));
+        // L'auteur est du personnel, sans lire la boîte lui-même : seul le statut écarte la délégation.
+        $auteur = $this->personnel($agency, agencyRole: AgencyRole::factory()->ofType(AgencyRoleBaseType::Agent)
+            ->withCapabilities([])->create(['agency_id' => $agency->id]));
         foreach ([['status' => 'revoked', 'ends_at' => now()->addDays(5)], ['status' => 'active', 'ends_at' => now()->subMinute()]] as $d) {
             RoleDelegation::factory()->create($d + [
-                'user_id' => $this->bailleur($agency)->id, 'delegator_id' => $this->client()->id,
+                'user_id' => $this->bailleur($agency)->id, 'delegator_id' => $auteur->id,
                 'agency_id' => $agency->id, 'role' => 'agency_admin', 'starts_at' => now()->subDays(2),
             ]);
         }
