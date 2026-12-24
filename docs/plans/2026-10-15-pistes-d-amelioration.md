@@ -9558,7 +9558,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### « Nous vous prévenons dès qu'une annonce correspond » : l'alerte est quotidienne ou hebdomadaire
 - Réf : P297.07
-- Statut : validé (délégué) — la phrase de la recherche plein écran devient « Recevez chaque jour les nouvelles annonces qui correspondent. » (`en` : « Get new matching listings every day. » ; `wo` : le texte français) ; ni le bouton « M'alerter », ni la fréquence, ni le dialogue ne changent ; test : la phrase rendue quand aucun bien ne correspond, sans « dès qu'une annonce »
+- Statut : fait · TCK-3527
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/messages/fr.json:7919` (et `en.json`), `takussan-web/src/components/search/SearchAutocomplete.tsx:879`, `docs/features.md:144`
 - Constat :
@@ -9569,6 +9569,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : « Recevez chaque jour les nouvelles annonces qui correspondent. »
 - Mesure (2026-12-24, 3596c83a8, mesureur) : relu `SearchAutocomplete.tsx:875-885` et le dialogue qu'elle ouvre : `SaveSearchDialog` y enregistre `notification_frequency: 'daily'` quand l'alerte est cochée, et la spec exclut l'envoi instantané (`docs/features.md:144`). Le constat tient ; lecture seule, aucun envoi joué. La phrase est rendue dans la seule surface `ecran` (recherche plein écran du téléphone), quand aucun bien ne correspond. Classement : V7, le correctif écrit une phrase neuve en `fr` et en `en`. Recommandation : la phrase de la piste (« Recevez chaque jour les nouvelles annonces qui correspondent. »), exacte pour cette entrée puisque l'alerte y naît quotidienne.
 - Mesure (2026-12-24, 62eca6fb7, delegue) : relu `SearchAutocomplete.tsx:875-885`, `SaveSearchDialog.tsx:129-147`, les textes `ecran.alertHint` et `confirmedBody`, et `docs/features.md:144` ; aucun test lancé → le constat tient : l'alerte cochée s'enregistre `daily`, l'alerte sans compte dit déjà « une fois par jour » à sa confirmation, et la spec exclut l'envoi instantané. La clé `alertHint` de la visite est une autre clé, qui ne change pas. Délégation : V7, choix mineur : un libellé s'aligne sur la fréquence déjà écrite dans la spec, avec la phrase de la `Piste` ; rien d'autre ne change, et cela se défait en un commit.
+- Mesure (2026-12-24, 5657151b7, implementeur) : avant correctif, recherche plein écran sans résultat : la ligne de l'alerte dit « … nous vous prévenons dès qu’une annonce correspond » (1 rouge) → « Recevez chaque jour les nouvelles annonces qui correspondent. » (`SearchAutocomplete.ecran-riche.test.tsx`). Texte seul : retirer le correctif, c'est ce rouge.
 
 ### Petites améliorations des phrases qui annoncent un avis
 - Réf : P297.08
