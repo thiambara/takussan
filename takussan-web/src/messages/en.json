@@ -8135,31 +8135,6 @@
       "pageTitle": "Welcome to your owner space",
       "pageSubtitle": "Four guided steps to verify your identity, upload your documents and discover your properties.",
       "steps": {
-        "phone": {
-          "title": "Verify your phone",
-          "subtitle": "Required for payment and rental notifications.",
-          "fields": {
-            "phone": "Phone number",
-            "code": "SMS code"
-          },
-          "sendCta": "Send code",
-          "sending": "Sending…",
-          "verifyCta": "Verify",
-          "verifying": "Verifying…",
-          "sent": {
-            "title": "Code sent",
-            "body": "The code is valid for 5 minutes."
-          },
-          "verified": {
-            "title": "Phone verified",
-            "body": "You can move on to the next step.",
-            "banner": "Number verified — you'll receive your alerts by SMS."
-          },
-          "errors": {
-            "sendTitle": "Could not send code",
-            "verifyTitle": "Invalid code"
-          }
-        },
         "tour": {
           "title": "Discover your space",
           "subtitle": "Three key features to manage your portfolio.",
@@ -8470,31 +8445,6 @@
       "pageTitle": "Welcome to your agent space",
       "pageSubtitle": "Four guided steps to verify your identity, upload your documents and configure your scope of activity.",
       "steps": {
-        "phone": {
-          "title": "Verify your phone",
-          "subtitle": "Required for client and agency notifications.",
-          "fields": {
-            "phone": "Phone number",
-            "code": "SMS code"
-          },
-          "sendCta": "Send code",
-          "sending": "Sending…",
-          "verifyCta": "Verify",
-          "verifying": "Verifying…",
-          "sent": {
-            "title": "Code sent",
-            "body": "The code is valid for 5 minutes."
-          },
-          "verified": {
-            "title": "Phone verified",
-            "body": "You can move on to the next step.",
-            "banner": "Number verified — you'll receive your alerts by SMS."
-          },
-          "errors": {
-            "sendTitle": "Could not send code",
-            "verifyTitle": "Invalid code"
-          }
-        },
         "specialization": {
           "title": "Your specialization and zones",
           "subtitle": "Helps your agency assign you the right mandates and clients.",
@@ -8821,31 +8771,6 @@
         }
       },
       "steps": {
-        "phone": {
-          "title": "Verify your phone",
-          "subtitle": "Required to receive intervention notifications.",
-          "fields": {
-            "phone": "Phone number",
-            "code": "SMS code"
-          },
-          "sendCta": "Send code",
-          "sending": "Sending…",
-          "verifyCta": "Verify",
-          "verifying": "Verifying…",
-          "sent": {
-            "title": "Code sent",
-            "body": "The code is valid for 5 minutes."
-          },
-          "verified": {
-            "title": "Phone verified",
-            "body": "You can move on to the next step.",
-            "banner": "Number verified — you'll receive intervention requests by SMS."
-          },
-          "errors": {
-            "sendTitle": "Could not send the code",
-            "verifyTitle": "Invalid code"
-          }
-        },
         "trades": {
           "title": "Trades & rates",
           "subtitle": "Your trades, intervention zones and rough rates.",
@@ -28927,6 +28852,7 @@
     "done": {
       "subtitleSms": "You will receive the visit time by text message at {phone}.",
       "subtitleAccount": "You will receive the visit time in your account and by email.",
+      "subtitleAccountNoEmail": "You will receive the visit time in your account.",
       "received": "{name} receives your request",
       "receivedGeneric": "The advertiser receives your request",
       "now": "Now",

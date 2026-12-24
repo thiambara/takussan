@@ -72,15 +72,12 @@ const REGISTRE: Readonly<Record<string, string>> = {
   // se reconnectant (AccountDeletionService::cancel).
   'profile.sommaire.aides.suppression':
     'takussan-api/app/Services/Account/AccountDeletionService.php:81 — graceDays() = config auth.account_deletion.grace_days, 30 par défaut',
-  // Ces cinq textes promettaient « jusqu'à 60 secondes pour arriver » : un délai de LIVRAISON du
+  // Ces textes promettaient « jusqu'à 60 secondes pour arriver » : un délai de LIVRAISON du
   // SMS, que rien ne tient (le transport est un journal en dev, un fournisseur tiers en prod). Le
   // 60 était le délai avant renvoi, une autre chose. Ils annoncent désormais ce que le serveur
   // applique : la durée de validité du code.
-  'owners.onboarding.steps.phone.sent.body':
+  'onboarding.host.steps.identity.otp.sentBody':
     'takussan-api/app/Services/Auth/PhoneVerificationService.php:22 — CODE_TTL_SECONDS = 300, posé à :49',
-  'agents.onboarding.steps.phone.sent.body': 'idem — PhoneVerificationService.php:22',
-  'serviceProviders.onboarding.steps.phone.sent.body': 'idem — PhoneVerificationService.php:22',
-  'onboarding.host.steps.identity.otp.sentBody': 'idem — PhoneVerificationService.php:22',
   'profile.contact.otpSent': 'idem — PhoneVerificationService.php:22',
   // TCK-589, TCK-2604 — le code de connexion par téléphone (« Valable 5 minutes » de l'écran du code,
   // qui remplace `auth.phoneLogin.codeSentTo`) : même service, sujet « numéro » (`sendCodeTo`).
@@ -264,9 +261,6 @@ const CHIFFRE_TENU: Readonly<Record<string, number | readonly number[]>> = {
   'publishRedirect.sansCompte.brouillon.purge': 30,
   'account.deletion.dialog.codeSentHint': 5,
   'profile.sommaire.aides.suppression': 30,
-  'owners.onboarding.steps.phone.sent.body': 5,
-  'agents.onboarding.steps.phone.sent.body': 5,
-  'serviceProviders.onboarding.steps.phone.sent.body': 5,
   'onboarding.host.steps.identity.otp.sentBody': 5,
   'profile.contact.otpSent': 5,
   'profile.contact.changeProofCodeSent': 5,
