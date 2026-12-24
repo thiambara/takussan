@@ -27,7 +27,9 @@ const REFUS = 'Votre accès à cet espace a pris fin. Rien n’a été enregistr
 const api = doublerLApi();
 let espaces: string[];
 let statutDesProfils: number;
-api.sur('GET', PROFILS, () => {
+api.sur('GET', PROFILS, async () => {
+  // L'écran compare la date de deux lectures, à la milliseconde : simulées, elles tiennent parfois dans la même.
+  await new Promise((suite) => setTimeout(suite, 2));
   if (statutDesProfils !== 200) throw new ApiError(statutDesProfils, { message: 'Erreur' });
   return {
     data: espaces.map((id) => ({ id, type: 'agent', agency_id: Number(id.split(':')[1]), agency: { id: Number(id.split(':')[1]), name: `Agence ${id}` } })),
