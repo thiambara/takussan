@@ -7629,7 +7629,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un brouillon d'assistant illisible passe pour vide, et la première frappe l'écrase sur le serveur
 - Réf : P285.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3381
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/hooks/useWizardDraft.ts:149-155,171`, `takussan-web/src/components/leases/CreateLeaseForm.tsx:599-632`, `takussan-web/src/components/wizard/WizardReprenable.tsx:173,215`, `takussan-web/src/components/agency/UpgradeRequestForm.tsx:118,133`, `takussan-web/src/components/property-form/PropertyWizard.tsx:650`, `takussan-api/app/Http/Controllers/WizardDraftController.php:79-93`
 - Constat :
@@ -7642,6 +7642,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture du hook, de ses consommateurs et du contrôleur, puis tests temporaires.
 - Piste : rendre l'échec de la lecture distinct du brouillon absent, le dire avec « Réessayer », et n'enregistrer rien tant que le brouillon n'a pas été lu (404 compte comme lu). Garde : lecture en 500 puis frappe → aucun `PUT`, dans le hook et pour chaque consommateur.
 - Mesure (2026-12-24, c65a7b5df, mesureur) : relu le hook, ses consommateurs et `WizardDraftController::upsert()` (`step` et `data` remplacés en entier) ; test Vitest temporaire (retiré, vrais composants, API simulée au niveau de `fetch`, sans nouvel essai, charge 5 à 8 sur 8 cœurs), lecture du brouillon en 500, puis une saisie → bail : aucune alerte, loyer 670 000 au lieu des 720 000 du brouillon, `PUT {step: 2, valeurs: {start_date}}` seul ; `WizardReprenable` et passage en agence : `PUT` du caractère tapé et de champs vides. Témoins en 200 : le `PUT` garde tout le brouillon. Le point « à vérifier » des zones l'est : brouillon à deux zones illisible, l'écran n'en montre aucune, et « Modifier » puis « Enregistrer » envoie `intervention_zones: []` (témoin : les deux zones). Dépôt d'un bien : même forme, relu, non joué. Le constat tient en entier. Classement : A1, TCK-250 promet la reprise « sans perdre la saisie », et le guide de design prescrit `ErrorState` ; le correctif dit l'échec avec les textes communs et retient l'écriture tant que la lecture n'a rendu ni brouillon ni 404.
+- Mesure (2026-12-24, d50b0a440, implementeur) : reproduit avant correctif, avec le vrai crochet et l'API simulée au niveau de `fetch` : lecture en 500, puis une saisie → l'échec n'est dit sur aucun des quatre écrans (dépôt d'un bien compris, jusque-là non joué) ni pour l'agent invité, 10 tests rouges. Corrigé : le crochet rend `lectureEnEchec` et `relire`, et n'écrit rien tant que la lecture n'a rendu ni brouillon ni 404 ; l'échec et « Réessayer » remplacent le formulaire vierge, sauf une saisie déjà faite dans le bail, qui reste à l'écran sans s'enregistrer. Tests verts ; chaque garde retirée une à une en fait rougir au moins un.
 
 ### Une facture part à 0 % de TVA et en XOF quand les réglages de l'agence ne se lisent pas
 - Réf : P285.02
@@ -7676,7 +7677,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### « Oui, passer en Qualifié » fait reculer un client déjà en négociation si la relecture de contrôle échoue
 - Réf : P285.04
-- Statut : retenu · autonome
+- Statut : fait · TCK-3383 — reste : envoyer l'étape de départ et laisser l'API refuser si elle a changé
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/visits/compte-rendu/EtMaintenant.tsx:233-250`, `takussan-api/app/Http/Controllers/Api/CustomerController.php:346-365`
 - Constat :
@@ -7688,10 +7689,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test temporaire avec témoin.
 - Piste : ne rien écrire si la relecture n'a pas réussi, et le dire ; retirer le test doublé. Plus sûr : envoyer l'étape de départ et laisser l'API refuser si elle a changé. Garde : relecture en 500 → aucun `PATCH`.
 - Mesure (2026-12-24, c65a7b5df, mesureur) : relu `appliquerEtape()` et `updatePipelineStage()` (aucune étape de départ vérifiée) ; test Vitest temporaire (retiré, vrais composants, API simulée au niveau de `fetch`, sans nouvel essai, charge 5 à 8 sur 8 cœurs), visite rendue entière, client passé à `negotiation` avant « Oui » → relecture en 200 : aucun `PATCH` ; en 500 : `PATCH {pipeline_stage: "qualified"}` et « Mouhamed passe en « Qualifié » » ; témoin resté Prospect : un `PATCH`. Une précision : quand l'étape a avancé et se relit, « Oui » a un effet visible, la question disparaît, mais sans un mot ; le test doublé et sa branche morte sont bien là. Le constat tient, à ce point près. Classement : A1, le commentaire du geste et le commit cff9b63c1 (vérification de TCK-2581) posent qu'une étape avancée entre-temps n'est jamais écrasée ; ne rien écrire si la relecture échoue et dire l'erreur par `messageErreur`, déjà employé là. L'envoi de l'étape de départ à l'API n'est pas compris.
+- Mesure (2026-12-24, d50b0a440, implementeur) : reproduit avant correctif sur l'écran entier : client passé à `negotiation`, relecture en 500, « Oui » → un `PATCH` part ; relecture en 200 → aucun. Corrigé : la relecture doit avoir réussi, sinon rien ne s'écrit et l'erreur se dit ; le test doublé est retiré. Sans le correctif, le cas en 500 rougit sur le `PATCH` ; avec lui, 45 tests verts dans les deux suites du compte rendu.
 
 ### Un fil en sourdine ne peut plus être rétabli depuis sa feuille quand la conversation ne se lit pas
 - Réf : P285.05
-- Statut : retenu · autonome
+- Statut : fait · TCK-3385
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/messages/FeuilleDuFil.tsx:92,236-251`, `takussan-web/src/components/messages/ChatView.tsx:292,717`
 - Constat :
@@ -7701,10 +7703,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test temporaire de la feuille.
 - Piste : ne montrer la bascule qu'une fois l'état connu. Garde : lecture en 500 → pas de bascule.
 - Mesure (2026-12-24, c65a7b5df, mesureur) : relu `FeuilleDuFil`, `ChatView` et `EnTeteDuFil` ; test Vitest temporaire (retiré, vrais composants, API simulée au niveau de `fetch`, sans nouvel essai, charge 5 à 8 sur 8 cœurs), fil en sourdine → lu en 200 : « Réactiver les notifications », envoi `{is_muted: false}` ; en 500 : « Couper les notifications », aucune alerte, envoi `{is_muted: true}`. L'en-tête reçoit la même valeur de `ChatView` et écrit lui aussi `!sourdine`, au menu et au bouton des groupes (`EnTeteDuFil.tsx:167,378,425`) : lu, non joué. Le constat tient en entier. Classement : A1, le libellé doit dire l'état du fil et le geste l'inverser (TCK-2632), et l'option est unique : pas de bascule tant que l'état n'est pas lu, dans la feuille comme dans l'en-tête ; c'est retirer un bouton proposé à tort, comme P269.07.
+- Mesure (2026-12-24, d50b0a440, implementeur) : reproduit avant correctif : conversation non lue → « Couper les notifications » dans la feuille, et aussi dans l'en-tête, au menu et au bouton des groupes (jusque-là lu, non joué) ; trois tests rouges. Corrigé : pas de bascule tant que la conversation n'est pas lue, dans la feuille, l'en-tête et `ChatView`. 123 tests verts dans les sept suites des fils touchées.
 
 ### Aucune garde ne voit une lecture en échec dont la valeur part dans une écriture
 - Réf : P285.06
-- Statut : retenu · autonome
+- Statut : fait · TCK-3389 — reste : la garde de `useAgencyInvoiceDefaults`, après P285.02
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/lib/__tests__/lectures-chemin-d-erreur.test.ts`, `takussan-web/src/hooks/useWizardDraft.ts`, `takussan-web/src/hooks/useAgencyInvoiceDefaults.ts`
 - Constat :
@@ -7713,10 +7716,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture du test et de sa liste.
 - Piste : après les corrections, refuser `(await x.refetch()).data` sans lecture du succès, et tout appel de `useWizardDraft` ou `useAgencyInvoiceDefaults` qui ne lit pas l'échec.
 - Mesure (2026-12-24, c65a7b5df, mesureur) : relu `lectures-chemin-d-erreur.test.ts` : il ne juge qu'une lecture voisine d'un état vide, et ne reconnaît comme crochet que ce qui rend directement une lecture React Query ; ni `useWizardDraft` ni `useAgencyInvoiceDefaults` n'y entrent, et `leases/CreateLeaseForm.tsx › defaultsQuery` y est bien une dette d'affichage. Relevé par `grep` des `refetch()` attendus dans `src/`, hors tests → quatre : deux de la forme `(await x.refetch()).data` (`EtMaintenant.tsx:239`, `ToutTelechargerLesQuittances.tsx:78`), aucun ne lisant l'échec ; `ChatView.tsx:207` lit `isError` ; `VosVisites.tsx:161` lit `.data` sur une ligne à part et n'écrit rien. Le constat tient. Classement : A5, une garde neuve, sans seuil existant resserré, à poser après P285.01 et P285.04 ; la part de `useAgencyInvoiceDefaults` attend P285.02, et celle de `refetch()` attend aussi la correction des quittances de P285.07.
+- Mesure (2026-12-24, d50b0a440, implementeur) : aucun test ne relevait ces deux formes → garde neuve `ecritures-apres-une-lecture-en-echec.test.ts` (5 relectures employées, 4 appelants du brouillon, une exception motivée : `VosVisites`). Ablation : ancienne forme remise dans `EtMaintenant`, dans `ToutTelechargerLesQuittances`, et `lectureEnEchec` retiré de `WizardReprenable`, 1 rouge à chaque fois.
 
 ### Petites améliorations
 - Réf : P285.07
-- Statut : validé (délégué) — avertir sans bloquer : quand la relecture des rapprochements échoue, la validation part comme aujourd'hui, puis un message neutre, qui survit à l'ouverture de la fiche suivante, dit que les doublons de l'annonce n° {id} n'ont pas pu être vérifiés et mène à cette annonce ; rien de neuf si la relecture réussit ou si la validation est refusée ; pour les quittances, une relecture en échec ne demande aucune préparation et affiche l'erreur existante (`errors.demande`)
+- Statut : fait · TCK-3387
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/components/payments/locataire/ToutTelechargerLesQuittances.tsx:78`, `takussan-web/src/components/admin/super/radar/fiche/useGestesFiche.ts:86-98`
 - Constat :
@@ -7726,6 +7730,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : lire `isSuccess` dans le premier ; dire « doublons non vérifiés » dans le second.
 - Mesure (2026-12-24, c65a7b5df, mesureur) : joué ce qui n'était que lu, par test Vitest temporaire (retiré, vrais composants, API simulée au niveau de `fetch`, sans nouvel essai, charge 5 à 8 sur 8 cœurs) → quittances, archive trop grosse et relecture en 500 : un `POST` d'une préparation neuve part ; relue prête, elle se télécharge sans `POST`. Côté API (lu, `DocumentVaultArchiveController::store()`), ce `POST` efface l'archive déjà prête et la refait ; une préparation en cours, elle, est rendue telle quelle. Radar, relecture des rapprochements en 500 : l'annonce est validée et la suivante s'ouvre aussitôt ; témoin avec un rapprochement neuf : validation retenue et message. Le panneau dit bien « Les rapprochements n’ont pas pu être calculés », mais l'écran change dans la foulée. Les deux points tiennent. Classement : V7, laisser passer est un choix écrit dans le code de Radar, et l'avertir demande un texte neuf. Le point des quittances, seul, relèverait de A1 : le commentaire du geste veut relire avant d'en demander une autre.
 - Mesure (2026-12-24, ae0dd96da, delegue) : relu l'entrée et la `Mesure` du mesureur, `useGestesFiche.ts` (`.catch(() => null)`, puis la fiche suivante s'ouvre), `RadarReviewActions.test.tsx:331` (« la validation part », choix figé par un test), `gestes.ts:8` (une annonce `reviewed` se marque encore doublon ou s'écarte), `RadarListingReview::review()` (l'API recalcule et fige les rapprochements), `ToutTelechargerLesQuittances.tsx:75-86` et `DocumentVaultArchiveController::store()` (une demande efface l'archive prête) ; cherché dans les ADR 0077 et 0080, TCK-2387, TCK-3066 et les décisions du porteur → rien d'écrit sur cet avertissement dans Radar, mais TCK-2785 (porteur, 2026-11-13, liste du soir n° 29) tranche le même cas pour les clients : une vérification de doublons impossible se dit par une ligne neutre, sans bloquer, jamais comme « aucun doublon » (`sondeImpossible`). Les deux points tiennent. Délégation : V7, un message de console repris de la règle de TCK-2785, qui garde la validation non bloquante de Radar et se défait en un commit ; l'annonce validée reste corrigeable depuis sa fiche ; la part des quittances relève de A1 et réemploie un texte existant.
+- Mesure (2026-12-24, d50b0a440, implementeur) : reproduit avant correctif : quittances, archive trop grosse et relecture en 500 → un `POST` part ; Radar, rapprochements en 500 → la validation part, sans un mot. Corrigé selon la décision : aucun `POST` et `errors.demande` pour les quittances ; pour le Radar, la validation part, puis un toast neutre nomme l'annonce et y mène, absent si la relecture réussit ou si la validation est refusée. Tests verts ; sans l'avis, avec un avis inconditionnel, avec un avis avant l'envoi, ou sans le contrôle des quittances, un test rougit à chaque fois.
 
 ## Angle 286 — Pages serveur qui avalent une lecture en échec
 

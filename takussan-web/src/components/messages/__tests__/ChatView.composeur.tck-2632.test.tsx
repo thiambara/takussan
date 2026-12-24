@@ -12,12 +12,14 @@ import { ChatView } from '../ChatView';
 let roles: string[] = ['agent'];
 let type: 'direct' | 'group' = 'direct';
 let messages: unknown[] = [];
+/** TCK-3385 — la conversation ne s'est pas lue. */
+let conversationLue = true;
 const envoyerPiece = vi.fn();
 const envoyerTexte = vi.fn();
 
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ user: { id: 1, roles }, token: 't' }) }));
 vi.mock('@/lib/queries/conversations', () => ({
-  useConversation: () => ({ data: { data: { id: 7, type, participants: [] } } }),
+  useConversation: () => ({ data: conversationLue ? { data: { id: 7, type, participants: [] } } : undefined }),
   useMessagesInfinite: () => ({
     data: { pages: [{ data: messages }] },
     isLoading: false,
@@ -73,12 +75,27 @@ beforeEach(() => {
   roles = ['agent'];
   type = 'direct';
   messages = [];
+  conversationLue = true;
   apresReduction = null;
   envoyerPiece.mockReset().mockResolvedValue({ data: {} });
   envoyerTexte.mockReset().mockResolvedValue({ data: {} });
   vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:apercu'), revokeObjectURL: vi.fn() }));
 });
 afterEach(() => vi.unstubAllGlobals());
+
+describe('<ChatView> — la sourdine de l’en-tête (TCK-3385, P285.05)', () => {
+  it('conversation lue : « ⋯ » offre la bascule', async () => {
+    monter();
+    fireEvent.click(screen.getByRole('button', { name: 'Plus d’actions' }));
+    expect(await screen.findByRole('menuitem', { name: 'Couper les notifications' })).toBeInTheDocument();
+  });
+
+  it('conversation non lue : aucune bascule, donc pas de « ⋯ » vide', () => {
+    conversationLue = false;
+    monter();
+    expect(screen.queryByRole('button', { name: 'Plus d’actions' })).not.toBeInTheDocument();
+  });
+});
 
 describe('<ChatView> — la pièce jointe (TCK-2632)', () => {
   it('un PDF de 11 Mo est refusé avant l’envoi, et rien ne part', async () => {

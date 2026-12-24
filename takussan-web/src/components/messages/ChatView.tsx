@@ -714,7 +714,7 @@ function FilOuvert({ conversationId, variant = 'page', onBack, contexte, onPlusD
           conversationId={conversationId}
           conversation={conversation}
           onBack={onBack}
-          sourdine={isMuted}
+          sourdine={conversation ? isMuted : null}
           onInfosDuGroupe={() => {
             if (colonneDuBureau && contexte) {
               if (!contexte.ouvert) contexte.onBasculer();

@@ -11,6 +11,8 @@ import { withIntl } from '@/test/intl';
 import { FeuilleDuFil } from '../FeuilleDuFil';
 
 let contexte: unknown;
+/** TCK-3385 — la conversation ne s'est pas lue. */
+let conversationLue = true;
 const sourdine = vi.fn();
 const geste = vi.fn();
 /** Les envois jamais rendus par l'espion : rendus après chaque test, pour qu'aucun verrou du registre (par client) ne survive. */
@@ -30,16 +32,18 @@ vi.mock('@/components/visits/PlanifierUneVisite', () => ({
 vi.mock('../engagements/EngagementsDuFil', () => ({ EngagementsDuFil: ({ conversationId }: { conversationId: number }) => <div data-testid="engagements-du-fil-double" data-fil={conversationId} /> }));
 vi.mock('@/lib/queries/conversations', () => ({
   useConversation: () => ({
-    data: {
-      data: {
-        id: 21,
-        type: 'direct',
-        participants: [
-          { user_id: 1, left_at: null, is_muted: false, full_name: 'Moi' },
-          { user_id: 9, left_at: null, is_muted: false, full_name: 'Malick Seck' },
-        ],
-      },
-    },
+    data: conversationLue
+      ? {
+          data: {
+            id: 21,
+            type: 'direct',
+            participants: [
+              { user_id: 1, left_at: null, is_muted: false, full_name: 'Moi' },
+              { user_id: 9, left_at: null, is_muted: false, full_name: 'Malick Seck' },
+            ],
+          },
+        }
+      : undefined,
   }),
   useConversationContext: () => ({ data: contexte }),
   useToggleMute: () => ({ mutate: sourdine }),
@@ -68,6 +72,7 @@ const CLIENT = { id: 31, full_name: 'Malick Seck', stage: 'qualified', phone: '+
 
 beforeEach(() => {
   personnel = true;
+  conversationLue = true;
   contexte = { data: { property: BIEN, lease: null, maintenance: null, customer: CLIENT } };
   sourdine.mockReset();
   geste.mockReset();
@@ -106,6 +111,14 @@ describe('<FeuilleDuFil> (TCK-2632, téléphone)', () => {
     expect(geste).toHaveBeenCalledWith({ id: 31, channel: 'whatsapp' }, expect.anything());
     await userEvent.click(within(feuille).getByRole('button', { name: 'Couper les notifications' }));
     expect(sourdine).toHaveBeenCalledWith({ is_muted: true }, expect.anything());
+  });
+
+  it('TCK-3385 (P285.05) — conversation non lue : son état est inconnu, la feuille n’offre aucune bascule', () => {
+    conversationLue = false;
+    render(withIntl(<FeuilleDuFil conversationId={21} open onOpenChange={() => {}} />));
+    const feuille = screen.getByRole('dialog');
+    expect(within(feuille).getByRole('link', { name: /Fiche du client/ })).toBeInTheDocument();
+    expect(within(feuille).queryByRole('button', { name: /les notifications/ })).not.toBeInTheDocument();
   });
 
   it('P228.06 — la sourdine refusée se dit dans la feuille', async () => {

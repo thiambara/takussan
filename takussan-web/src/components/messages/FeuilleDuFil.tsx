@@ -89,7 +89,9 @@ export function FeuilleDuFil({ conversationId, open, onOpenChange, gestes }: Feu
   const titre = conversation
     ? titreDeConversation(conversation, user?.id, t('conversationTitleFallback', { id: String(conversationId) }))
     : t('conversationTitleFallback', { id: String(conversationId) });
-  const sourdine = Boolean(conversation?.participants?.find((p) => p.user_id === user?.id && !p.left_at)?.is_muted);
+  // TCK-3385 — `null` : la conversation n'est pas lue, son état est inconnu. La bascule attend, plutôt que d'écrire l'inverse
+  // d'une valeur supposée.
+  const sourdine = conversation ? Boolean(conversation.participants?.find((p) => p.user_id === user?.id && !p.left_at)?.is_muted) : null;
   const bien = contexteData?.data?.property ?? null;
   const client = contexteData?.data?.customer ?? null;
   const telephone = client && isReachable(client.phone) ? client.phone : null;
@@ -232,6 +234,7 @@ export function FeuilleDuFil({ conversationId, open, onOpenChange, gestes }: Feu
               <ChevronRight className="size-4 flex-none text-muted-foreground" aria-hidden="true" />
             </a>
           ) : null}
+          {sourdine === null ? null : (
           <button
             type="button"
             onClick={() => {
@@ -251,6 +254,7 @@ export function FeuilleDuFil({ conversationId, open, onOpenChange, gestes }: Feu
             <span className="min-w-0 flex-1 font-medium">{sourdine ? t('group.info.unmute') : t('group.info.mute')}</span>
             <ChevronRight className="size-4 flex-none text-muted-foreground" aria-hidden="true" />
           </button>
+          )}
           {gestes ? (
             <>
               <button

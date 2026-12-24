@@ -75,7 +75,13 @@ export function useArchiveDesQuittances() {
 
   const preparer = async () => {
     // Une préparation lancée ailleurs (ou avant) : la relire avant d'en demander une autre.
-    const lue = (await preparees.refetch()).data?.data.find((a) => a.folder === DOSSIER_DES_QUITTANCES) ?? null;
+    // Illisible : une demande effacerait une archive peut-être déjà prête. Rien ne part, et le geste le dit (TCK-3387).
+    const relecture = await preparees.refetch();
+    if (!relecture.isSuccess) {
+      setEchec('demande');
+      return null;
+    }
+    const lue = relecture.data.data.find((a) => a.folder === DOSSIER_DES_QUITTANCES) ?? null;
     if (lue?.status === 'ready' && lue.download_path !== null) {
       return lue.download_path;
     }

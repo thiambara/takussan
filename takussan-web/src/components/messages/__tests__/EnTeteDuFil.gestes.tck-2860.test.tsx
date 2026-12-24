@@ -41,13 +41,13 @@ const groupe = { ...directe, type: 'group', subject: 'Fuite sous évier' } as un
 
 let gestes: { onMarquerNonLue: ReturnType<typeof vi.fn>; onAjouterUnParticipant: ReturnType<typeof vi.fn>; onSignaler: ReturnType<typeof vi.fn> };
 
-function monter(conversation: Conversation, avecGestes = true, props: { sourdine?: boolean } = {}) {
+function monter(conversation: Conversation, avecGestes = true, props: { sourdine?: boolean | null } = {}) {
   return render(
     withIntl(
       <EnTeteDuFil
         conversationId={conversation.id}
         conversation={conversation}
-        sourdine={props.sourdine ?? false}
+        sourdine={props.sourdine === undefined ? false : props.sourdine}
         onInfosDuGroupe={() => {}}
         contexte={{ ouvert: true, onBasculer: () => {} }}
         gestes={avecGestes ? (gestes as unknown as GestesDuFil) : undefined}
@@ -87,6 +87,14 @@ describe('<EnTeteDuFil> — les gestes du « ⋯ » (TCK-2860)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Plus d’actions' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Signaler la conversation' }));
     expect(gestes.onSignaler).toHaveBeenCalledTimes(1);
+  });
+
+  it('TCK-3385 (P285.05) — état de la sourdine inconnu : ni ligne de menu, ni bouton de groupe', async () => {
+    monter(groupe, true, { sourdine: null });
+    expect(screen.queryByTestId('sourdine-du-groupe')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Plus d’actions' }));
+    await screen.findByRole('menuitem', { name: 'Marquer comme non lue' });
+    expect(screen.queryByRole('menuitem', { name: /les notifications/ })).toBeNull();
   });
 
   it('un groupe : pas d’« Ajouter un participant » dans le menu (ses infos le portent)', async () => {

@@ -44,6 +44,14 @@ import type { WizardDraft, WizardDraftResponse } from '@/types/wizard-draft';
  * ({@link aRejouerRef}) et la rejoue sur l'évènement `online` — sauf si une
  * écriture plus récente est en attente ou en vol, qui la remplace. Rien n'est
  * copié hors ligne : les valeurs vivent en mémoire, les photos aussi.
+ *
+ * ────────────────────────────────────────────────────────────────────────────
+ * TCK-3381 (P285.01) — un brouillon qui ne se lit pas n'est pas un brouillon vide
+ * ────────────────────────────────────────────────────────────────────────────
+ *
+ * Le `PUT` remplace le brouillon ENTIER. Une lecture en 500 passait pour « aucun brouillon » : l'écran s'ouvrait
+ * vierge, et la première frappe effaçait tout. `save()` n'envoie donc rien tant que la lecture n'a rendu ni
+ * brouillon ni 404, et l'appelant dit {@link UseWizardDraftResult.lectureEnEchec} (`EchecDuBrouillon`).
  */
 export type UseWizardDraftOptions = {
   /** Debounce window for autosave in ms. Default 800ms (per TCK-250 spec). */
@@ -73,6 +81,13 @@ export type UseWizardDraftResult<TData> = {
   isSaving: boolean;
   /** The most recent error from save/load, or null. */
   error: Error | null;
+  /**
+   * TCK-3381 — la lecture du brouillon a échoué (autrement qu'en 404) : `draft` vaut `null` sans rien prouver. À lire
+   * avant de se dire hydraté.
+   */
+  lectureEnEchec: Error | null;
+  /** Relit le brouillon après un échec : `isLoading` repasse à vrai. */
+  relire: () => void;
   /** The draft as last known by the server, or null if none yet. */
   draft: WizardDraft<TData> | null;
   /**
@@ -80,6 +95,8 @@ export type UseWizardDraftResult<TData> = {
    * a single PUT carrying the latest payload. Resolves when the actual
    * network request finishes (or immediately for the coalesced calls that
    * were superseded — they no-op and resolve undefined).
+   *
+   * Sans effet tant que le brouillon n'a pas été lu (TCK-3381).
    */
   save: (step: number, data: TData) => void;
   /**
@@ -107,6 +124,8 @@ export function useWizardDraft<TData = Record<string, unknown>>(
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const [draft, setDraft] = useState<WizardDraft<TData> | null>(null);
+  const [lectureEnEchec, setLectureEnEchec] = useState<Error | null>(null);
+  const [tentative, setTentative] = useState(0);
 
   // Holds the most recent payload requested while a debounce timer is alive.
   const pendingRef = useRef<{ step: number; data: TData } | null>(null);
@@ -123,6 +142,9 @@ export function useWizardDraft<TData = Record<string, unknown>>(
   const aRejouerRef = useRef<{ step: number; data: TData } | null>(null);
   /** Les écritures en vol : une plus récente que l'échec le remplacera, on ne rejoue pas par-dessus. */
   const enVolRef = useRef(0);
+  /** TCK-3381 — le brouillon a été lu (404 compris) : sans cela, rien ne s'écrit. */
+  const luRef = useRef(skipInitialFetch);
+  const echecDeLectureRef = useRef<Error | null>(null);
 
   // TCK-316 — la remise à zéro « nouvelle clé, on recharge » se fait pendant le
   // RENDU, pas au début de l'effet. `setIsLoading(true)` y était de toute façon
@@ -135,22 +157,34 @@ export function useWizardDraft<TData = Record<string, unknown>>(
     setFetchedKey(key);
     setIsLoading(true);
     setError(null);
+    setLectureEnEchec(null);
   }
 
-  // Initial fetch — runs once per `key`.
+  // Initial fetch — runs once per `key`, and again on `relire()`.
   useEffect(() => {
+    luRef.current = skipInitialFetch;
+    echecDeLectureRef.current = null;
     if (skipInitialFetch) return;
     let cancelled = false;
 
     void (async () => {
       try {
         const body = await appelBff<WizardDraftResponse<TData>>(`/api/me/wizard-drafts/${encodeURIComponent(key)}`);
-        if (!cancelled) setDraft(body.data);
+        if (cancelled) return;
+        luRef.current = true;
+        setDraft(body.data);
       } catch (err) {
         if (cancelled) return;
         // Aucun brouillon (404) : un état, pas une erreur.
-        if (err instanceof ApiError && err.status === 404) setDraft(null);
-        else setError(err instanceof Error ? err : new Error(String(err)));
+        if (err instanceof ApiError && err.status === 404) {
+          luRef.current = true;
+          setDraft(null);
+          return;
+        }
+        const echec = err instanceof Error ? err : new Error(String(err));
+        echecDeLectureRef.current = echec;
+        setLectureEnEchec(echec);
+        setError(echec);
       } finally {
         if (!cancelled) setIsLoading(false);
       }
@@ -159,7 +193,14 @@ export function useWizardDraft<TData = Record<string, unknown>>(
     return () => {
       cancelled = true;
     };
-  }, [key, skipInitialFetch]);
+  }, [key, skipInitialFetch, tentative]);
+
+  const relire = useCallback(() => {
+    setIsLoading(true);
+    setError(null);
+    setLectureEnEchec(null);
+    setTentative((n) => n + 1);
+  }, []);
 
   const performSave = useCallback(
     async (payload: { step: number; data: TData }): Promise<ResultatEcritureBrouillon> => {
@@ -201,10 +242,12 @@ export function useWizardDraft<TData = Record<string, unknown>>(
     pendingRef.current = null;
     const resolvers = flushResolversRef.current;
     flushResolversRef.current = [];
+    // Brouillon illisible : la saisie n'est écrite nulle part, ce n'est pas « rien à écrire » (TCK-3381).
+    const echecAnterieur = dernierEchecRef.current ?? echecDeLectureRef.current;
     const resultat: ResultatEcritureBrouillon = payload
       ? await performSave(payload)
-      : dernierEchecRef.current
-        ? { ok: false, ecrit: false, error: dernierEchecRef.current }
+      : echecAnterieur
+        ? { ok: false, ecrit: false, error: echecAnterieur }
         : { ok: true, ecrit: false };
     resolvers.forEach((r) => r());
     return resultat;
@@ -212,6 +255,7 @@ export function useWizardDraft<TData = Record<string, unknown>>(
 
   const save = useCallback(
     (step: number, data: TData): void => {
+      if (!luRef.current) return;
       pendingRef.current = { step, data };
       if (timerRef.current) clearTimeout(timerRef.current);
       timerRef.current = setTimeout(() => {
@@ -276,5 +320,5 @@ export function useWizardDraft<TData = Record<string, unknown>>(
     };
   }, []);
 
-  return { isLoading, isSaving, error, draft, save, flush, clear };
+  return { isLoading, isSaving, error, lectureEnEchec, relire, draft, save, flush, clear };
 }

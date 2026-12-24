@@ -16721,6 +16721,7 @@
             "alert": "{count, plural, one {This listing looks like # property or listing already known} other {This listing looks like # properties or listings already known}}: check before validating.",
             "none": "No match with a known property or listing.",
             "loadError": "Matches could not be computed.",
+            "unverified": "Duplicates of listing no. {id} could not be checked.",
             "photosProgress": "Photo fingerprints: {done} / {total}",
             "strength": {
               "high": "Strong",

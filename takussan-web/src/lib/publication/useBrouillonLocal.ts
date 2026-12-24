@@ -36,6 +36,9 @@ export interface BrouillonLocalDeLAssistant<TData> extends UseWizardDraftResult<
 
 const DELAI_MS = 400;
 
+/** Le stockage local ne se relit pas : son ouverture n'échoue pas, elle dit son état (`stockage`). */
+const RIEN_A_RELIRE = () => {};
+
 export function useBrouillonLocal<TData extends Record<string, unknown>>(
   fabriquer: () => BrouillonLocal = () => ouvrirBrouillonLocal(),
 ): BrouillonLocalDeLAssistant<TData> {
@@ -147,6 +150,8 @@ export function useBrouillonLocal<TData extends Record<string, unknown>>(
     isLoading,
     isSaving: false,
     error: null,
+    lectureEnEchec: null,
+    relire: RIEN_A_RELIRE,
     draft,
     photos,
     purge,

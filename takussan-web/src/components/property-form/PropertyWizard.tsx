@@ -48,6 +48,7 @@ import { publishPropertyAction } from '@/app/actions/publish-property';
 import { LienBoosterApresPublication } from '@/components/boost/BoosterApresPublication';
 import { replacePropertyContactsAction } from '@/app/actions/property-contacts';
 import { ContactsSurPlace, type ContactSurPlace } from '@/components/contact/ContactsSurPlace';
+import { EchecDuBrouillon } from '@/components/wizard/EchecDuBrouillon';
 import { useAuth } from '@/context/AuthContext';
 import { CoordonneesDeLAssistant } from '@/components/publication/CoordonneesDeLAssistant';
 import { FeuilleDePublication } from '@/components/publication/FeuilleDePublication';
@@ -648,7 +649,7 @@ export function AssistantDePublication({
    *
    * L'écriture converge : `etatBrouillon` quitte `attente` et n'y revient jamais.
    */
-  if (etatBrouillon === 'attente' && !brouillon.isLoading) {
+  if (etatBrouillon === 'attente' && !brouillon.isLoading && !brouillon.lectureEnEchec) {
     const donnees = brouillon.draft?.data;
     if (donnees && Object.keys(donnees).length > 0) {
       const etape = brouillon.draft?.step ?? 0;
@@ -977,6 +978,19 @@ export function AssistantDePublication({
         className="flex h-full min-h-0 items-center justify-center py-16"
       >
         <Loader2 className="size-6 animate-spin text-muted-foreground" aria-hidden="true" />
+      </div>
+    );
+  }
+
+  // TCK-3381 — illisible n'est pas vide : l'étape 1 vierge, et sa première frappe, effaceraient l'annonce gardée.
+  if (etatBrouillon === 'attente' && brouillon.lectureEnEchec) {
+    return (
+      <div className="flex h-full min-h-0 flex-col">
+        {/* L'écran remplace la coque du parcours : sans cette flèche, il n'aurait pas de sortie. */}
+        <EnTetePublication titre={proposition ? t('header.proposal') : t('header.publish')} enregistrement="aucun" retour="/app/properties" />
+        <div className="mx-auto w-full max-w-xl px-4 py-6">
+          <EchecDuBrouillon erreur={brouillon.lectureEnEchec} onRelire={brouillon.relire} />
+        </div>
       </div>
     );
   }

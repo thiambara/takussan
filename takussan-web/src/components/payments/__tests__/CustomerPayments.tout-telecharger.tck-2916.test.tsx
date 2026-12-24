@@ -49,7 +49,7 @@ vi.mock('@/lib/queries/coffre', () => ({
     data: { data: COFFRE.preparees },
     refetch: async () => {
       if (COFFRE.apresRelecture !== null) COFFRE.preparees = COFFRE.apresRelecture;
-      return { data: { data: COFFRE.preparees } };
+      return { isSuccess: true, data: { data: COFFRE.preparees } };
     },
   }),
   useDemanderLArchive: () => ({ mutate: COFFRE.mutate, isPending: COFFRE.isPending }),

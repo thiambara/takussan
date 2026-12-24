@@ -47,7 +47,8 @@ interface EnTeteDuFilProps {
   readonly conversationId: number;
   readonly conversation: Conversation | undefined;
   readonly onBack?: () => void;
-  readonly sourdine: boolean;
+  /** `null` : la conversation n'est pas lue, la bascule ne s'offre pas (TCK-3385). */
+  readonly sourdine: boolean | null;
   /** Les infos d'un groupe (`ConversationInfoSheet`) : renommer, participants, quitter. */
   readonly onInfosDuGroupe: () => void;
   /**
@@ -355,7 +356,7 @@ export function EnTeteDuFil({
           >
             <MoreHorizontal className="size-5" aria-hidden="true" />
           </button>
-        ) : (
+        ) : isGroup || sourdine !== null || gestes ? (
         <DropdownMenu>
           <DropdownMenuTrigger
             aria-label={t('chat.plusDActions')}
@@ -374,6 +375,7 @@ export function EnTeteDuFil({
                 {t('chat.groupInfoAria')}
               </DropdownMenuItem>
             ) : null}
+            {sourdine === null ? null : (
             <DropdownMenuItem onClick={basculer}>
               {sourdine ? (
                 <Bell className="size-4 text-muted-foreground stroke-[1.75]" aria-hidden="true" />
@@ -382,6 +384,7 @@ export function EnTeteDuFil({
               )}
               {sourdine ? t('group.info.unmute') : t('group.info.mute')}
             </DropdownMenuItem>
+            )}
             {gestes ? (
               <>
                 <DropdownMenuItem
@@ -416,8 +419,8 @@ export function EnTeteDuFil({
             ) : null}
           </DropdownMenuContent>
         </DropdownMenu>
-        )}
-        {isGroup && !compact ? (
+        ) : null}
+        {isGroup && !compact && sourdine !== null ? (
           // TCK-2860 (maquette e5, l. 951) — la sourdine d'un groupe, en bouton direct au bureau.
           <button
             type="button"

@@ -39,6 +39,7 @@ const { BIENS, CLIENTS, AUTH, ROUTEUR, MUTATION, RESERVATION } = vi.hoisted(() =
   },
 }));
 
+vi.mock('@/hooks/useWizardDraft', () => import('@/test/doublure-sans-brouillon'));
 vi.mock('next/navigation', () => ({ useRouter: () => ROUTEUR }));
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => AUTH }));
 vi.mock('@/lib/queries/leases', () => ({
