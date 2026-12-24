@@ -1,6 +1,7 @@
 # ADR-0090 — La coque de `/app` perd sa barre du haut : une colonne pleine hauteur porte la marque, « Aller à », le compte et ce qui attend
 
 - **Statut** : Accepté le 2026-11-06 par le porteur (choix entre quatre maquettes, puis recommandations validées) ; **§ 4 et § 8 amendés le 2026-11-10** (cf. § *Amendement du 2026-11-10 — l'en-tête du téléphone, une seule flèche, le plein écran*)
+- **Amendé aussi le 2026-12-24** : une icône distincte par entrée du menu (§ 7) (cf. le dernier amendement)
 - **Date** : 2026-11-06
 - **Tickets** : TCK-2489 → TCK-2491
 - **Prolonge** : [ADR-0089](0089-le-menu-de-app-se-derive-du-profil-actif.md) — le menu reste une donnée composée par persona ; cet ADR décide de sa **présentation** et de la place des contrôles globaux
@@ -152,3 +153,10 @@ alimenté par la page). Gardes :
 - « aucun bouton flottant dans `/app` » ;
 - la marque mène à `/app`.
 
+## Amendement du 2026-12-24 — une icône distincte par entrée (§ 7)
+
+*Décisions du porteur du 2026-12-24 (« ok »), piste P288.06.*
+
+Dans le rail d'icônes, l'icône porte seule le nom au doigt. Deux entrées d'un même menu ne la partagent donc plus, y compris quand
+les maquettes le font : c'est un écart voulu à [ADR-0106](0106-la-maquette-retenue-fait-foi-au-pixel.md). Un libellé court sous
+l'icône, ou un panneau, se décideraient sur maquette.

@@ -6,6 +6,7 @@
   réservation est une fiche de l'agence du bien*), puis **le 2026-11-13** (§ 2, les liens de partage
   du bailleur bloqué, TCK-2729)
 - **Amendé aussi le 2026-12-23** : l'auteur d'une délégation, l'espace ouvert, et la lecture qui précède le geste (cf. le dernier amendement)
+- **Amendé aussi le 2026-12-24** : lire avant de citer un client, l'espace ouvert pour l'argent d'une réservation, et ce qu'on peut accorder (cf. le dernier amendement)
 - **Date** : 2026-10-07
 - **Tickets** : [TCK-587](../backlog/tickets/done/TCK-587-cloisonnement-bailleurs-capacites-jamais-lues.md)
 - **Précise** : le principe non négociable n° 2 (« l'agence est la frontière d'isolation »),
@@ -760,3 +761,18 @@ gestes du fil autres qu'écrire (sourdine, archivage, lecture, quitter le groupe
    de commission, lire en clair un numéro de pièce.
 3. **Attribuer une demande de contact exige de la lire.** Une demande sans destinataire se lit par qui tient `crm.assign`.
 4. **Les rôles se lisent par qui tient `team.assign_role` ou une capacité `roles.*`.** Chaque geste garde la sienne.
+
+## Amendement du 2026-12-24 — lire avant de citer, et n'accorder que ce qu'on tient
+
+*Décisions du porteur du 2026-12-24 (« ok »), pistes P290.01, P290.02, P290.03, P290.04, P290.07, P291.04 et P291.05.*
+
+1. **Un geste qui rend les coordonnées d'un client exige de lire sa fiche.** Planifier une visite : sauf la fiche que porte
+   déjà la demande traitée. Facturer : sauf un bail ou une réservation de ce client que l'émetteur lit.
+2. **L'espace ouvert vaut aussi pour l'argent d'une réservation** (encaisser, confirmer, rembourser), dans la branche du
+   personnel, et pour la quittance lue par un collaborateur du bien. Ceci remplace le choix de TCK-596 (`isStaffAt` dans tout
+   espace). Bailleur direct, client payeur et console : inchangés.
+3. **Suspendre juge `team.suspend`, retirer juge `team.remove`**, par toutes les portes.
+4. **On n'accorde que ce qu'on tient, et jamais à soi-même** : ni son propre rôle, ni sa propre affectation. L'administrateur
+   principal est excepté. Une attribution de rôle alerte la gouvernance.
+5. **La fiche du bailleur s'ouvre à qui tient `owners.update`.** Le RIB en clair et le départ du bailleur restent à
+   l'administrateur.
