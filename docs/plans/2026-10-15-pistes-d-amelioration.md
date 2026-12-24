@@ -7717,7 +7717,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un bail se crée sans la pénalité ni la caution de l'agence quand ses réglages ne se lisent pas
 - Réf : P285.03
-- Statut : validé — la création se ferme tant que les réglages du bien choisi ne sont pas lus, et l'échec se dit avec « Réessayer » ; la saisie déjà faite reste ; tests : lecture en 500 → aucun `POST`, puis réessai → caution, pénalité, préavis et charges de l'agence envoyés ; la ligne de `OUVERTES` se retire
+- Statut : fait · TCK-3491
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/leases/CreateLeaseForm.tsx:363-380,530-531,1123`, `takussan-web/src/lib/queries/leases.ts:422-430`, `takussan-api/app/Services/Lease/LeaseDefaults.php:75-125`, `takussan-api/app/Services/Lease/LateFeeCalculator.php:18-32`, `takussan-api/app/Http/Requests/Api/StoreLeaseRequest.php:82-100`
 - Constat :
@@ -7731,6 +7731,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : dire l'échec avec « Réessayer » et fermer la création tant que les réglages du bien choisi ne sont pas lus. Garde : lecture en 500 → aucun `POST` ; retirer la ligne de `OUVERTES`.
 - Mesure (2026-12-24, c65a7b5df, mesureur) : relu le formulaire, `LeaseDefaults`, `StoreLeaseRequest`, l'en-tête de `LateFeeCalculator` (taux nul → aucune pénalité) et `EarlyTerminationService::penaltyMonthsFor()` ; test Vitest temporaire (retiré, vrais composants, API simulée au niveau de `fetch`, sans nouvel essai, charge 5 à 8 sur 8 cœurs), vrai hook cette fois, `GET /api/leases/defaults` en 500, début et loyer tapés → aucune alerte, `POST` avec `deposit_amount: 0` et `payment_day: 1`, sans pénalité, délai de grâce, indemnité, préavis ni charges. Témoin en 200 : caution 1 340 000, pénalité 5 % après 5 jours, indemnité 3 mois, préavis 90 jours, charges 25 000. Le constat tient en entier. Classement : V1, ces termes fixent des montants dus ; fermer la création, ou laisser saisir à la main après un avertissement, se décide. Recommandation : fermer la création tant que la lecture échoue, avec « Réessayer ».
 - Mesure (2026-12-24, 7f3ebd3a5, humain) : validé par le porteur le 2026-12-24 (« ok »), décision 124 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : pénalité et caution du bail, et fermeture de la création en cas de panne ».
+- Mesure (2026-12-24, ce89dc7a0, implementeur) : reproduit avant correctif, vrai crochet et API simulée au niveau de `fetch` : réglages en 500 → aucune alerte, création ouverte ; réponse en cours → création ouverte ; 3 tests rouges. Corrigé : les deux envois attendent les réglages du bien choisi, l'échec se dit au-dessus d'eux et, au téléphone, dès les conditions ; après « Réessayer », la saisie reste et caution, pénalité, préavis et charges partent. Ligne de `OUVERTES` retirée, plafond de 31 à 30. Ablation : la fermeture retirée, 2 rouges ; chacune des deux alertes, 1 rouge.
 
 ### « Oui, passer en Qualifié » fait reculer un client déjà en négociation si la relecture de contrôle échoue
 - Réf : P285.04
