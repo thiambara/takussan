@@ -10,6 +10,7 @@ import { PageHeader } from '@/components/console';
 import { EmptyState } from '@/components/feedback';
 import { MediaDropzone } from '@/components/media';
 import { QueryBoundary } from '@/components/shared/QueryBoundary';
+import { VignettePrivee } from '@/components/shared/VignettePrivee';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
@@ -315,10 +316,9 @@ function RoomCard({
                 rel="noopener noreferrer"
                 className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                {/* URL d'API signée, servie par Laravel : ni `next/image` ni son optimiseur n'y ont accès. */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={photo.preview_url ?? photo.url}
+                <VignettePrivee
+                  vignette={photo.preview_url}
+                  original={photo.url}
                   alt={t('roomPhotoAlt', { index: i + 1, room: room.name })}
                   className="aspect-square w-full object-cover"
                   loading="lazy"

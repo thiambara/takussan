@@ -10,10 +10,13 @@ use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
 use App\Models\User;
+use App\Services\Privacy\PersonalDataAccessLogger;
 use App\Support\RelativeSignedUrl;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Storage;
+use Spatie\Activitylog\Models\Activity;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Tests\ApiTestCase;
 use Tests\Support\RemoteDiskFake;
@@ -251,6 +254,57 @@ class KycDocumentAccessTest extends ApiTestCase
         $this->presenterHorsDesMandataires($url)->assertOk();
     }
 
+    // ─── TCK-3433 (P289.07) : le fichier qui ne se lit pas ───────
+
+    /**
+     * Un fichier perdu rendait 500 « Server Error », sans code. Il se dit désormais, sur la route de l'agence comme
+     * sur celle de la console ; la consultation s'inscrit avant, comme pour une pièce servie.
+     */
+    public function test_a_lost_file_is_named_and_reported_on_both_routes(): void
+    {
+        $messages = [
+            'fr' => 'Le fichier de cette pièce est introuvable.',
+            'en' => "This document's file cannot be found.",
+            'wo' => 'Le fichier de cette pièce est introuvable.',
+        ];
+        foreach (['kyc.documents.show', 'admin.kyc.documents.show'] as $route) {
+            $agency = Agency::factory()->create();
+            $media = $this->kycMedia($agency);
+            Storage::disk('r2-private')->delete($media->getPathRelativeToRoot());
+            $this->actAsReaderOf($agency, $route);
+            $inscrites = $this->consultations();
+
+            foreach ($messages as $locale => $message) {
+                Exceptions::fake();
+                $this->getJson($this->signedUrlFor($media->id, $route), ['Accept-Language' => $locale])
+                    ->assertNotFound()
+                    ->assertJsonPath('code', 'kyc.document_file_missing')
+                    ->assertJsonPath('message', $message);
+                Exceptions::assertReportedCount(1);
+            }
+            $this->assertSame($inscrites + 1, $this->consultations(), $route);
+        }
+    }
+
+    /** Une panne n'est pas une absence : l'erreur d'avant, et la pièce se lit une fois le disque revenu. */
+    public function test_a_disk_outage_is_not_a_lost_file(): void
+    {
+        foreach (['kyc.documents.show', 'admin.kyc.documents.show'] as $route) {
+            $agency = Agency::factory()->create();
+            $media = $this->kycMedia($agency);
+            $this->actAsReaderOf($agency, $route);
+
+            foreach ([false, true] as $presenceLisible) {
+                RemoteDiskFake::pendantUnePanne(
+                    fn () => $this->getJson($this->signedUrlFor($media->id, $route))->assertStatus(500)->assertJsonMissingPath('code'),
+                    presenceLisible: $presenceLisible,
+                );
+            }
+
+            $this->get($this->signedUrlFor($media->id, $route))->assertOk();
+        }
+    }
+
     // ─── Helpers ─────────────────────────────────────────────────
 
     private function signedUrlFor(int $mediaId, string $route = 'kyc.documents.show'): string
@@ -260,6 +314,19 @@ class KycDocumentAccessTest extends ApiTestCase
             now()->addMinutes(15),
             ['media' => $mediaId],
         );
+    }
+
+    /** La route de l'agence se lit par son administrateur, celle de la console par le super-admin. */
+    private function actAsReaderOf(Agency $agency, string $route): void
+    {
+        $route === 'kyc.documents.show'
+            ? $this->actingAs($this->agencyAdmin($agency), 'sanctum')
+            : $this->actingAsWithStepUp($this->superAdmin());
+    }
+
+    private function consultations(): int
+    {
+        return Activity::query()->where('properties->surface', PersonalDataAccessLogger::SURFACE_KYC_DOCUMENT)->count();
     }
 
     /** Un média rattaché au dossier KYC d'une agence. */

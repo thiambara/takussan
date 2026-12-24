@@ -72,6 +72,15 @@ describe('DecisionDuDevis — TCK-2654 (L3b)', () => {
     expect(screen.getByText('Un refus demande un motif ; un nouveau devis pourra vous être soumis.')).toBeTruthy();
   });
 
+  it('TCK-3435 (P289.08) — une vignette qui ne se charge pas laisse place à l’original', async () => {
+    reseau.fiche = fiche({ media: { photos: [{ id: 1, name: 'a.jpg', mime_type: 'image/jpeg', size: 1, url: 'https://api.test/a', thumbnail_url: 'https://api.test/a-t', created_at: null }], before_photos: [], completion_photos: [] } });
+    monter({ avecPhotos: true });
+    const image = await screen.findByRole('img');
+    expect(image.getAttribute('src')).toBe('https://api.test/a-t');
+    fireEvent.error(image);
+    expect(screen.getByRole('img').getAttribute('src')).toBe('https://api.test/a');
+  });
+
   it('« Approuver » envoie POST …/quote/approve, puis appelle `onApprouve`', async () => {
     const onApprouve = vi.fn();
     monter({ onApprouve });

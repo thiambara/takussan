@@ -6,12 +6,14 @@
  * (jusqu'à 5 et 10 Mo) dans une tuile d'une centaine de pixels. L'API rend désormais, à côté de
  * `url`, l'URL signée d'une conversion (`preview_url`, `thumbnail_url`) : la tuile l'affiche, et
  * le clic ouvre l'original.
+ *
+ * TCK-3435 (P289.08) — une vignette qui ne se charge pas laisse place à l'original, une seule fois.
  */
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { withIntl } from '@/test/intl';
-import type { Inventory } from '@/types/inventory';
+import type { Inventory, InventoryRoom } from '@/types/inventory';
 import type { MaintenanceRequest } from '@/types/maintenance';
 
 const { etat } = vi.hoisted(() => ({ etat: { inventory: null as Inventory | null } }));
@@ -36,6 +38,7 @@ vi.mock('@/lib/queries/maintenance', () => ({
 }));
 
 import { InventoryDetail } from '../InventoryDetail';
+import { EcranDUnePiece } from '../terrain/EcranDUnePiece';
 import { MaintenanceGallery } from '../../maintenance/MaintenanceGallery';
 
 const ORIGINAL = 'https://api.test/api/media/11/file?expires=1&signature=a';
@@ -74,6 +77,30 @@ describe('TCK-2088 — état des lieux', () => {
     const image = within(piece).getByRole('img');
     expect(image).toHaveAttribute('src', VIGNETTE);
     expect(image.closest('a')).toHaveAttribute('href', ORIGINAL);
+
+    fireEvent.error(image);
+    expect(within(piece).getByRole('img')).toHaveAttribute('src', ORIGINAL);
+  });
+
+  it.each([
+    ['au téléphone', false],
+    ['au bureau', true],
+  ])('TCK-3435 — le parcours de terrain %s : la photo de la pièce et celle d’un élément passent à l’original', (_, bureau) => {
+    const photo = (id: number, element_label: string | null) => ({ id, url: `${ORIGINAL}&id=${id}`, preview_url: `${VIGNETTE}&id=${id}`, room_name: 'Salon', element_label });
+    const room = { name: 'Salon', condition: 'good', notes: null, elements: [{ label: 'Porte', state: 'endommagé', notes: null }] } as InventoryRoom;
+    const inventory = { id: 7, type: 'move_in', status: 'draft', rooms: [room], room_photos: [{ room_name: 'Salon', photos: [photo(11, null), photo(12, 'Porte')] }] } as unknown as Inventory;
+    render(
+      withIntl(
+        <EcranDUnePiece inventory={inventory} room={room} index={0} total={1} onChange={vi.fn()} onAjouterUnePiece={vi.fn()} attente={[]} onPhotos={vi.fn()} onReessayer={vi.fn()} bureau={bureau} />,
+      ),
+    );
+
+    for (const id of [11, 12]) {
+      const image = document.querySelector(`img[src="${VIGNETTE}&id=${id}"]`);
+      expect(image).not.toBeNull();
+      fireEvent.error(image!);
+      expect(document.querySelector(`img[src="${ORIGINAL}&id=${id}"]`)).not.toBeNull();
+    }
   });
 });
 
@@ -106,5 +133,8 @@ describe('TCK-2088 — maintenance', () => {
     const image = screen.getByRole('img', { name: 'fuite.jpg' });
     expect(image).toHaveAttribute('src', vignette);
     expect(image.closest('a')).toHaveAttribute('href', original);
+
+    fireEvent.error(image);
+    expect(screen.getByRole('img', { name: 'fuite.jpg' })).toHaveAttribute('src', original);
   });
 });

@@ -15241,6 +15241,7 @@
         "expireLe": "expire le {date}",
         "ouvrirLaPiece": "Agrandir la pièce : {piece}",
         "pieceAlt": "Pièce : {piece}",
+        "pieceIllisible": "Cette pièce ne s'affiche pas.",
         "coteACote": "Côte à côte : RCCM et pièce du dirigeant",
         "comparezLeGerant": "comparez le nom du gérant",
         "agrandir": "Agrandir",

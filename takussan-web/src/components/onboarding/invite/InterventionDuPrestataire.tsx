@@ -6,6 +6,7 @@ import { ArrowRight, Banknote, CalendarDays, Check, CheckCircle2, ChevronRight, 
 
 import { BOUTON_D_ENTREE, BoutonCollant } from '@/components/auth/BoutonCollant';
 import { useDecalageDuClavier } from '@/components/entree/useDecalageDuClavier';
+import { VignettePrivee } from '@/components/shared/VignettePrivee';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -304,9 +305,7 @@ function CarteIntervention({
       {photo ? (
         <div className="relative h-40 bg-muted lg:h-44">
           {echeance ? <span className="absolute left-3 top-3 z-1">{echeance}</span> : null}
-          {/* URL signée et privée, servie par l'API : pas d'optimiseur ni de loader de médias publics. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={photo.thumbnail_url} alt={t('carte.photo')} className="size-full object-cover" />
+          <VignettePrivee vignette={photo.thumbnail_url} original={photo.url} alt={t('carte.photo')} className="size-full object-cover" />
           {photo.count > 1 ? (
             <span className="absolute bottom-3 right-3 rounded-full bg-foreground/75 px-2 py-0.5 text-xs font-medium text-background">
               {t('carte.photos', { compte: photo.count })}

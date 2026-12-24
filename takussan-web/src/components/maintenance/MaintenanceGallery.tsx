@@ -4,6 +4,7 @@ import { useId, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { FileText } from 'lucide-react';
 
+import { VignettePrivee } from '@/components/shared/VignettePrivee';
 import { Button } from '@/components/ui/button';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { PHOTOS_PAR_SELECTION_MAX } from '@/lib/borne-du-corps';
@@ -77,8 +78,7 @@ function MediaThumb({ item }: { readonly item: MaintenanceMediaItem }) {
     >
       {isImage ? (
         // TCK-2088 — la vignette signée dans la tuile, l'original au clic (le lien).
-        // eslint-disable-next-line @next/next/no-img-element -- URL d'API signée et éphémère : rien à optimiser.
-        <img src={item.thumbnail_url ?? item.url} alt={item.name} className="size-full object-cover" loading="lazy" />
+        <VignettePrivee vignette={item.thumbnail_url} original={item.url} alt={item.name} className="size-full object-cover" loading="lazy" />
       ) : (
         <span className="flex size-full flex-col items-center justify-center gap-1 p-2 text-center text-xs text-muted-foreground">
           <FileText className="size-5" aria-hidden="true" />

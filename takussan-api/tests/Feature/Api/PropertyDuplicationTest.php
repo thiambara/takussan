@@ -13,9 +13,11 @@ use App\Models\User;
 use App\Services\Property\PropertyDuplicationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Activitylog\Models\Activity;
+use Tests\Support\RemoteDiskFake;
 use Tests\TestCase;
 
 /**
@@ -78,6 +80,49 @@ class PropertyDuplicationTest extends TestCase
         $sourceMedia = $source->getMedia('photos')->first();
         $cloneMedia = $clone->getMedia('photos')->first();
         $this->assertNotSame($sourceMedia->id, $cloneMedia->id);
+    }
+
+    /**
+     * TCK-3435 (P289.08) — les photos se copient hors transaction : une photo absente rendait 500 alors que la copie
+     * existait, et un second essai en créait une autre. La photo absente est sautée et rapportée.
+     */
+    public function test_a_lost_photo_is_skipped_and_the_others_are_copied(): void
+    {
+        Exceptions::fake();
+        RemoteDiskFake::install('r2-media');
+        RemoteDiskFake::install('r2-private');
+        $owner = User::factory()->create();
+        $source = Property::factory()->create(['user_id' => $owner->id]);
+        foreach (['facade', 'salon', 'cuisine'] as $name) {
+            $source->addMedia(UploadedFile::fake()->image("{$name}.jpg"))->toMediaCollection('photos');
+        }
+        $lost = $source->getMedia('photos')->firstWhere('name', 'salon');
+        $this->assertTrue(Storage::disk($lost->disk)->exists($lost->getPathRelativeToRoot()));
+        Storage::disk($lost->disk)->delete($lost->getPathRelativeToRoot());
+        Sanctum::actingAs($owner);
+
+        $response = $this->postJson("/api/properties/{$source->id}/duplicate", ['copy_media' => true])->assertCreated();
+
+        $this->assertSame(2, Property::query()->where('user_id', $owner->id)->count(), 'la source et une seule copie');
+        $clone = Property::findOrFail($response->json('data.id'));
+        $this->assertSame(['facade', 'cuisine'], $clone->getMedia('photos')->pluck('name')->all());
+        Exceptions::assertReportedCount(1);
+        $this->assertCount(3, $source->fresh()->getMedia('photos'));
+    }
+
+    /** TCK-3435 — une panne du disque n'est pas une perte : sautée, elle rendrait une copie sans photos à qui les demande. */
+    public function test_a_disk_outage_does_not_pass_for_lost_photos(): void
+    {
+        RemoteDiskFake::install('r2-media');
+        RemoteDiskFake::install('r2-private');
+        $owner = User::factory()->create();
+        $source = Property::factory()->create(['user_id' => $owner->id]);
+        $source->addMedia(UploadedFile::fake()->image('facade.jpg'))->toMediaCollection('photos');
+        Sanctum::actingAs($owner);
+
+        RemoteDiskFake::pendantUnePanne(
+            fn () => $this->postJson("/api/properties/{$source->id}/duplicate", ['copy_media' => true])->assertStatus(500),
+        );
     }
 
     public function test_duplicate_without_copy_media_has_no_photos(): void

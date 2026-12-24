@@ -9,7 +9,7 @@
  *
  * Les assertions portent sur ce que l'opérateur VOIT et sur ce qui PART sur le réseau.
  */
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -419,6 +419,41 @@ describe('KYC — les pièces dans le panneau (AC4, AC8)', () => {
     expect(within(visionneuse).getByTestId('kyc-visionneuse-position')).toHaveTextContent('2 / 3');
     await user.click(within(visionneuse).getByRole('button', { name: 'Fermer la visionneuse' }));
     await waitFor(() => expect(screen.queryByTestId('kyc-visionneuse')).not.toBeInTheDocument());
+  });
+
+  it('P289.07 (TCK-3433) — une image qui ne se charge pas laisse place au texte, partout ; un lien renouvelé la réessaie', async () => {
+    const ILLISIBLE = "Cette pièce ne s'affiche pas.";
+    const user = userEvent.setup();
+    const { client } = monter();
+    const cote = await screen.findByTestId('kyc-cote-a-cote');
+    const vignette = screen.getByTestId('vignette-director_id');
+    const enEchec = (zone: HTMLElement) => {
+      fireEvent.error(zone.querySelector('img')!);
+      expect(zone.querySelector('img')).toBeNull();
+      expect(within(zone).getByText(ILLISIBLE)).toBeInTheDocument();
+    };
+    expect(screen.queryByText(ILLISIBLE)).not.toBeInTheDocument();
+    enEchec(cote);
+    enEchec(vignette);
+
+    // La vignette ouvre toujours la visionneuse, qui a le même repli.
+    await user.click(within(vignette).getByRole('button', { name: 'Agrandir la pièce : Pièce dirigeant' }));
+    const visionneuse = await screen.findByTestId('kyc-visionneuse');
+    expect(visionneuse.querySelector('img')).toHaveAttribute('src', RELAIS(3));
+    enEchec(visionneuse);
+
+    // La file relue rend un lien neuf : l'image est réessayée.
+    api.sur('GET', '/api/admin/kyc', ({ requete }) =>
+      requete.get('per_page') === '1'
+        ? { data: [], meta: { total: 1, current_page: 1, last_page: 1, per_page: 1 } }
+        : page([dossier({ documents: [piece(1, 'rccm'), piece(2, 'ninea'), piece(3, 'director_id', { mime_type: 'image/jpeg', signed_url: SIGNEE(30) })] })]),
+    );
+    await act(async () => {
+      await client.refetchQueries({ type: 'active' });
+      await api.auRepos();
+    });
+    for (const zone of [cote, vignette, visionneuse]) expect(zone.querySelector('img')).toHaveAttribute('src', RELAIS(30));
+    expect(screen.queryByText(ILLISIBLE)).not.toBeInTheDocument();
   });
 
   it('une pièce absente est « Manquante », et le dossier se dit incomplet', async () => {
