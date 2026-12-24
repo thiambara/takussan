@@ -94,7 +94,7 @@ class GesteEtFicheParityTest extends ApiTestCase
     /**
      * Admin de A dont le rôle personnalisé perd la seule capacité qui ouvre la LECTURE du modèle jugé, et
      * garde toutes celles qui agissent : la forme qui sépare « lire » d'« agir » (P273.01, P273.02,
-     * P273.06). Il n'existe que pour les modèles de {@see self::CAPACITE_DE_LECTURE}.
+     * P273.06, où `team.assign_role` n'est plus la seule à ouvrir la lecture). Il n'existe que pour les modèles de {@see self::CAPACITE_DE_LECTURE}.
      */
     private const SANS_LECTURE = 'admin de A sans la capacité de lecture';
 
@@ -142,9 +142,6 @@ class GesteEtFicheParityTest extends ApiTestCase
         'Customer.viewSensitive / fiche du locataire' => [[self::ADMIN_AILLEURS, self::SANS_LECTURE], 'P273.05 ; ADR-0070 § 5, comme ci-dessus'],
         'Customer.viewSensitive / sa propre fiche' => [[self::ADMIN_AILLEURS, self::SANS_LECTURE], 'P273.05 ; ADR-0070 § 5, comme ci-dessus'],
 
-        'AgencyRole.update / A' => [[self::SANS_LECTURE], 'P273.06'],
-        'AgencyRole.delete / A' => [[self::SANS_LECTURE], 'P273.06'],
-        'AgencyRole.syncCapabilities / A' => [[self::SANS_LECTURE], 'P273.06'],
         'PropertyContactLead.assign / A' => [[self::SANS_LECTURE], 'P273.01'],
 
         'Document.share / demande de passage en agence' => [[self::ADMIN, self::AGENT, self::SANS_LECTURE], 'P273.04'],
