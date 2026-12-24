@@ -65,4 +65,15 @@ describe('<AnciensContactsSurPlace>', () => {
     await waitFor(() => expect(api.appels(CHEMIN)).toHaveLength(1));
     expect(container).toBeEmptyDOMElement();
   });
+
+  it('lecture en échec : la panne se dit, et « Réessayer » relit', async () => {
+    api.refuser('GET', CHEMIN, 500, { message: 'Server Error' });
+    rendre(<AnciensContactsSurPlace />, { compte: compte(true) });
+
+    expect(await screen.findByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
+    api.sur('GET', CHEMIN, CONTACTS);
+    await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+
+    expect(await screen.findByTestId('anciens-contacts-sur-place')).toBeInTheDocument();
+  });
 });

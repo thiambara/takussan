@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 
+import { EchecDeLecture } from '@/components/feedback/EchecDeLecture';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/context/AuthContext';
 import { useApiMutation, useApiQuery } from '@/hooks/useApiQuery';
@@ -40,7 +41,9 @@ export function AnciensContactsSurPlace() {
       <p role="status" className="mt-5 text-xs text-success">
         {t('replaced')}
       </p>
-    ) : null;
+    ) : (
+      <EchecDeLecture lectures={[lecture]} className="mt-5" />
+    );
   }
 
   const nouveau = user?.phone && user.phone_verified_at ? user.phone : null;
