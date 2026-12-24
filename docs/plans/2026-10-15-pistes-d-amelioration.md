@@ -8436,7 +8436,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Créer une facture pour un client illisible suffit pour lire ses coordonnées dans le PDF
 - Réf : P290.02
-- Statut : validé — facturer un client exige `view` sur sa fiche, ou une facture rattachée à un bail ou à une réservation de ce client que l'émetteur lit ; tests : fiche d'un collègue → refus et aucune ligne, sa fiche → 201, bail lisible de ce client → 201, bail d'un autre client → refus ; spec : ADR-0031, écrite ou amendée par la session
+- Statut : fait · TCK-3474
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Model/InvoiceService.php:48-52`, `takussan-api/app/Http/Requests/Api/StoreInvoiceRequest.php:38`, `takussan-api/resources/views/pdf/invoices/default.blade.php:40-44`
 - Constat :
@@ -8447,6 +8447,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : exiger `view` sur le client dans `canIssue`. À corriger avec P290.01, qui a la même cause. Test : fiche refusée → facture refusée, aucune ligne créée.
 - Mesure (2026-12-24, e6a910aef, mesureur) : relu `InvoiceService::create`, `StoreInvoiceRequest` et le gabarit ; test temporaire (retiré ; requêtes HTTP, base de test, charge 2 à 4 sur 8 cœurs), mêmes acteurs qu'en P290.01 → facture 201, PDF 200, et le client passé au gabarit porte prénom, téléphone et e-mail (données de la vue relevées, texte du PDF non extrait) ; témoin sur sa propre fiche 201. Le constat tient. Cas que la piste ne voit pas : un bail de l'agence avec ce même client se lit (200, coordonnées du locataire comprises avec `include=tenant`), et une facture rattachée à ce bail se crée (201) ; exiger `view` sur la fiche la refuserait. Classement : V3 et V2, le correctif retire un geste que le rôle système d'agent accorde (`invoices.create`) et touche aux données personnelles. Recommandation : exiger `view` sur le client, ou une facture rattachée à un bail ou une réservation de ce client que l'émetteur lit.
 - Mesure (2026-12-24, 7f3ebd3a5, humain) : validé par le porteur le 2026-12-24 (« ok »), décision 131 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V3, V2 : coordonnées d'un client, et facture d'un bail lisible dont le client ne l'est pas ».
+- Mesure (2026-12-24, d4c6d4d90, implementeur) : test écrit avant le correctif, rouge : agent sans `crm.view_all`, fiche d'un collègue 403 et facture 201 → `InvoiceService::create` exige de lire la fiche, ou le bail ou la réservation cités de ce client : 403 et aucune ligne sans l'un ni l'autre, 201 sur sa fiche, sur un bail et sur une réservation lisibles de ce client, 403 sur l'objet d'un autre client, illisible ou inconnu. Ablation : règle retirée, 2 rouges ; exception, comparaison du client et lecture de l'objet, 1 rouge chacune. `InvoiceUnreadableCustomerTest` 4 verts, dix classes voisines vertes.
 
 ### Un agent qui n'a que le droit d'inviter suspend et retire ses collègues par `/api/profiles`
 - Réf : P290.03
