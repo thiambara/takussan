@@ -393,24 +393,26 @@ describe('<MessagesPage> sous le point de rupture lg (TCK-501, TCK-505)', () => 
   });
 
   // TCK-2481 — sous `md`, la barre d'onglets prend le bas du `<main>` : le cadre s'en retire, sans
-  // quoi le composeur passe sous le pli. Dès `md`, pas de barre : la hauteur ne bouge pas.
-  it('cadre (liste) : moins la barre sous md, inchangé dès md', () => {
+  // quoi le composeur passe sous le pli.
+  // TCK-3422 (P288.05) — dès `md`, la coque n'a plus de barre du haut (ADR-0090 § 2) : la liste ne retire que la marge
+  // haute de l'enveloppe (`md:py-8`), et le plancher de hauteur ne dépasse pas un téléphone couché.
+  it('cadre (liste) : moins les barres de la coque sous md, moins la seule marge haute dès md', () => {
     searchParamsGet.mockImplementation(() => null);
     render(wrap(<MessagesPage titre="Messagerie" sousTitre="Vos conversations" />));
-    const classes = screen.getByTestId('messagerie').className.split(/\s+/);
+    const cadre = screen.getByTestId('messagerie');
+    const classes = cadre.className.split(/\s+/);
     expect(classes.find((c) => c.startsWith('h-[calc('))).toContain('var(--barre-onglets-hauteur)');
-    expect(classes.find((c) => c.startsWith('md:h-[calc('))).not.toContain('barre-onglets');
+    expect(cadre).toHaveClass('md:h-[calc(100dvh-var(--spacing)*8)]', 'md:mt-0', 'md:-mb-8', 'min-h-96', 'md:min-h-0');
   });
 
   // TCK-2617 — une conversation ouverte est déclarée à la coque, qui n'y rend ni son en-tête ni sa barre
-  // d'onglets au téléphone : le cadre prend tout l'écran (`h-dvh`), il ne retire plus rien.
-  it('cadre (conversation) : tout l’écran sous md, inchangé dès md', () => {
+  // d'onglets au téléphone : le cadre prend tout l'écran (`h-dvh`), il ne retire plus rien. TCK-3422 — ni dès `md`.
+  it('cadre (conversation) : tout l’écran à toute largeur', () => {
     searchParamsGet.mockImplementation((cle: string) => (cle === 'conversation' ? '42' : null));
     render(wrap(<MessagesPage titre="Messagerie" sousTitre="Vos conversations" />));
-    const classes = screen.getByTestId('messagerie').className.split(/\s+/);
-    expect(classes).toContain('h-dvh');
-    expect(classes.find((c) => c.startsWith('h-[calc('))).toBeUndefined();
-    expect(classes.find((c) => c.startsWith('md:h-[calc('))).not.toContain('barre-onglets');
+    const cadre = screen.getByTestId('messagerie');
+    expect(cadre).toHaveClass('h-dvh', 'md:-my-8', 'md:min-h-0');
+    expect(cadre.className).not.toMatch(/(^|\s)(md:)?h-\[/);
   });
 
   // ADR-0133, amendement (TCK-2996) — la conversation ouverte porte la marque que `globals.css` cale en saisie, et la

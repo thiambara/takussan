@@ -290,13 +290,14 @@ export function MessagesPage({ titre, sousTitre }: MessagesPageProps) {
   const entreePanneau = compact && transition === 'aller' ? ENTREE_CONVERSATION : '';
   /**
    * TCK-645 — sous `lg`, la page déborde la gouttière de la coque pour que la liste occupe la
-   * largeur de l'écran, et descend jusqu'à son bord bas ; une conversation ouverte remonte aussi
-   * jusqu'à la barre haute (`h-14`), comme dans une application de messagerie.
+   * largeur de l'écran, et descend jusqu'à son bord bas ; une conversation ouverte en remonte aussi
+   * jusqu'au bord haut, comme dans une application de messagerie.
    *
-   * ⚠ Couplage assumé avec le `<main>` d'`AppShell` : `px-4 py-6 md:px-6 md:py-8` et la barre
-   * haute en `h-14` ; sous `md`, la barre d'onglets de la coque (`--barre-onglets-hauteur`,
-   * TCK-2481), sœur du `<main>` : le `<main>` rétrécit de sa hauteur, le cadre s'en retire aussi,
-   * sans quoi le composeur passe sous le pli. Dès `md`, pas de barre : rien à retirer. Les marges
+   * ⚠ Couplage assumé avec la coque. L'enveloppe du contenu : `px-4 py-6 md:px-6 md:py-8`. Sous
+   * `md` seulement, l'en-tête compact (`h-14`) et la barre d'onglets (`--barre-onglets-hauteur`,
+   * TCK-2481), sœurs du `<main>` : il rétrécit de leur hauteur, le cadre s'en retire aussi, sans
+   * quoi le composeur passe sous le pli. Dès `md`, ni l'un ni l'autre (ADR-0090 § 2) : la liste ne
+   * retire que la marge haute qu'elle garde (`md:py-8`, 8 pas), le fil rien (TCK-3422). Les marges
    * négatives et les `calc` ci-dessous en sont le miroir exact ; si la coque change de gouttière,
    * ils changent avec elle. Au-dessus de `lg`, rien de tout cela : la page garde son en-tête et sa
    * carte d'avant.
@@ -304,10 +305,10 @@ export function MessagesPage({ titre, sousTitre }: MessagesPageProps) {
   // TCK-2617 — une conversation ouverte prend tout l'écran du téléphone : la coque n'y rend ni son
   // en-tête ni sa barre d'onglets (déclaré ci-dessous) ; le cadre n'en retire donc plus rien.
   const cadre = enConversation
-    ? '-mx-4 -my-6 h-dvh md:-mx-6 md:-my-8 md:h-[calc(100dvh-var(--spacing)*14)]'
+    ? '-mx-4 -my-6 h-dvh md:-mx-6 md:-my-8'
     : // TCK-2632 — au téléphone, la liste commence sous l'en-tête de la coque (maquette : le champ à
       // 12 px du filet), sans la marge haute de l'enveloppe (`py-6`) : le cadre la reprend.
-      '-mx-4 -my-6 h-[calc(100dvh-var(--spacing)*14-var(--barre-onglets-hauteur))] md:-mx-6 md:mt-0 md:-mb-8 md:h-[calc(100dvh-var(--spacing)*22)]';
+      '-mx-4 -my-6 h-[calc(100dvh-var(--spacing)*14-var(--barre-onglets-hauteur))] md:-mx-6 md:mt-0 md:-mb-8 md:h-[calc(100dvh-var(--spacing)*8)]';
 
   return (
     <>
@@ -333,12 +334,13 @@ export function MessagesPage({ titre, sousTitre }: MessagesPageProps) {
         // la fenêtre visible, l'en-tête se compacte (`globals.css`, `[data-cadre-de-conversation]`).
         data-cadre-de-conversation={enConversation ? '' : undefined}
         className={cn(
-          'flex min-h-96 flex-col',
+          // TCK-3422 — le plancher ne vaut que sous `md` : dès `md`, un téléphone couché (390 px) est plus bas que lui.
+          'flex min-h-96 flex-col md:min-h-0',
           cadre,
           // TCK-2632 — au bureau aussi, la messagerie occupe toute la zone de contenu (maquette
           // `CadreBureau`) : elle déborde la marge de l'enveloppe (`lg:px-8`, `md:py-8`) et tient
           // l'écran — pas d'en-tête de coque dès `md` —, en colonnes qui défilent chacune.
-          'lg:-mx-8 lg:-my-8 lg:h-dvh lg:min-h-0',
+          'lg:-mx-8 lg:-my-8 lg:h-dvh',
         )}
       >
         {/*
@@ -373,9 +375,8 @@ export function MessagesPage({ titre, sousTitre }: MessagesPageProps) {
           La hauteur est en `dvh`, pas en `vh` (TCK-501, contrainte 2) : sur un téléphone la barre
           d'adresse fait varier `100vh`, qui vaut la hauteur BARRE RÉTRACTÉE. Le composeur — la
           dernière ligne de l'écran — passait donc sous le pli tant que la barre était déployée.
-          `dvh` suit le viewport réellement visible ; `min-h` garde un fil lisible en paysage, où
-          la soustraction de 12rem ne laisserait presque rien. Sous `lg` (TCK-645), c'est le cadre
-          ci-dessus qui porte la hauteur, et la grille le remplit (`flex-1`).
+          `dvh` suit le viewport réellement visible. C'est le cadre ci-dessus qui porte la hauteur
+          (TCK-645), et la grille le remplit (`flex-1`).
 
           `grid-rows-[minmax(0,1fr)]` + `min-h-0` (revue design 2026-09-16) : sans eux, la rangée
           implicite prenait la hauteur de son CONTENU. Mesuré à 1366 avec 22 conversations : la liste
