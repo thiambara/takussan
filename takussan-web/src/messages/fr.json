@@ -5930,6 +5930,10 @@
       "fromBooking": "Bail tiré de la réservation {reference}",
       "fromBookingHint": "Le bien et le locataire sont ceux de la réservation. À la création du bail, elle passe à « terminée » et libère ses dates.",
       "fromBookingError": "La réservation n'a pas pu être chargée.",
+      "candidatureClose": {
+        "message": "La candidature {reference} est close (annulée, refusée ou expirée) : le bail peut se créer sans elle.",
+        "sansElle": "Créer un bail sans candidature"
+      },
       "titre": "Nouveau bail",
       "etapes": {
         "bien": "Bien",

@@ -170,6 +170,16 @@ class LeaseService
             ]);
         }
 
+        // TCK-3373 (P281.09, décision du porteur du 2026-12-24) — une candidature close ne mène plus au bail,
+        // qui en reprendrait le loyer et le terme. Ni `create_lease` ni « non confirmée » : la demande en
+        // attente et la candidature déjà terminée (un bail resté sans suite) y mènent, et un séjour toujours.
+        if ($reservation?->kind === BookingKind::Application
+            && in_array($reservation->status, [BookingStatus::Cancelled, BookingStatus::Rejected, BookingStatus::Expired], true)) {
+            throw ValidationException::withMessages([
+                'booking_id' => [__('errors.lease.booking_closed')],
+            ]);
+        }
+
         // TCK-2894 (ADR-0110 § 10) — le bail repris d'une candidature : ce que la requête n'envoie pas
         // vient de la candidature, jamais du bien (son loyer a pu changer depuis).
         $garantsRepris = [];

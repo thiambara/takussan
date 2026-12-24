@@ -18,6 +18,7 @@ use App\Services\Pdf\DocumentPdfService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Notification;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\ApiTestCase;
 use Tests\Concerns\CreatesAgencyMembers;
 
@@ -152,16 +153,49 @@ class BailTireDUneCandidatureTest extends ApiTestCase
         $this->assertSame(BookingStatus::Completed, $reservation->refresh()->status);
     }
 
-    /** Témoin : une réservation déjà close garde son statut ; le bail s'y rattache comme avant. */
-    public function test_temoin_une_reservation_close_garde_son_statut(): void
+    /**
+     * P281.09 (TCK-3373, décision du porteur) — une candidature close ne mène plus au bail. Le bail se crée
+     * sans elle.
+     */
+    #[TestWith([BookingStatus::Cancelled])]
+    #[TestWith([BookingStatus::Rejected])]
+    #[TestWith([BookingStatus::Expired])]
+    public function test_une_candidature_close_est_refusee_et_aucun_bail_ne_nait(BookingStatus $statut): void
     {
-        $reservation = $this->candidature(BookingStatus::Cancelled);
+        $reservation = $this->candidature($statut);
+        $reservation->forceFill(['kind' => BookingKind::Application])->save();
+        $donnees = $this->bail($reservation, $this->candidat);
+
+        $this->actingAsApi($this->agent)->postJson('/api/leases', $donnees)
+            ->assertUnprocessable()
+            ->assertExactJson([
+                'message' => __('errors.lease.booking_closed'),
+                'errors' => ['booking_id' => [__('errors.lease.booking_closed')]],
+            ]);
+
+        $this->assertSame(0, Lease::query()->count());
+        $this->assertSame($statut, $reservation->refresh()->status);
+
+        unset($donnees['booking_id']);
+        $this->postJson('/api/leases', $donnees)->assertCreated();
+    }
+
+    /** Témoins (TCK-3373) : ce que la décision laisse passer, et la réservation garde son statut. */
+    #[TestWith([BookingKind::Application, BookingStatus::Confirmed])]
+    #[TestWith([BookingKind::Application, BookingStatus::Pending])]
+    #[TestWith([BookingKind::Application, BookingStatus::Completed])]
+    #[TestWith([BookingKind::Stay, BookingStatus::Confirmed])]
+    #[TestWith([BookingKind::Stay, BookingStatus::Cancelled])]
+    public function test_les_cas_admis_menent_encore_au_bail(BookingKind $nature, BookingStatus $statut): void
+    {
+        $reservation = $this->candidature($statut);
+        $reservation->forceFill(['kind' => $nature])->save();
 
         $this->actingAsApi($this->agent)
             ->postJson('/api/leases', $this->bail($reservation, $this->candidat))
             ->assertCreated();
 
-        $this->assertSame(BookingStatus::Cancelled, $reservation->refresh()->status);
+        $this->assertSame($statut, $reservation->refresh()->status);
     }
 
     /** Témoin : sans réservation, rien ne change. */
