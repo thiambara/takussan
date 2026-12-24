@@ -8,6 +8,7 @@ use App\Domain\Notifications\NotificationTarget;
 use App\Models\Agency;
 use App\Models\Booking;
 use App\Models\BookingPayment;
+use App\Models\Enums\Capability;
 use App\Models\Enums\Currency;
 use App\Models\Enums\InvoiceStatus;
 use App\Models\Enums\LeasePaymentType;
@@ -1051,7 +1052,10 @@ class PayoutService
 
         $excluded = array_filter([(int) $payout->issued_by_id, $payout->beneficiaryUserId()]);
         $recipients = $this->approvers->holders($agency)
-            ->reject(fn (User $user): bool => in_array((int) $user->id, $excluded, true));
+            ->reject(fn (User $user): bool => in_array((int) $user->id, $excluded, true))
+            // P257.11 (TCK-3209) — `PayoutPolicy::approve` demande aussi `payouts.create` : l'avis ne part
+            // pas à qui n'ouvrirait pas la fiche.
+            ->filter(fn (User $user): bool => $user->canActAt(Capability::PayoutsCreate, $agency));
 
         foreach ($recipients as $recipient) {
             $this->notifications()->send($recipient, NotificationCode::PayoutAwaitingApproval, self::notificationParams($payout), NotificationTarget::of('payout_approvals')->forAgency($agency->id));

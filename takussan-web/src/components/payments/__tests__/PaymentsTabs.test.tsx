@@ -87,15 +87,13 @@ describe('PaymentsTabs — boutons de création gardés par capacité (TCK-528)'
     expect(new Set(lues)).toEqual(new Set(['invoices.create', 'payouts.create', 'payouts.approve']));
   });
 
-  it.each([[['payouts.create']], [['payouts.approve']]])('ne montre pas la file « À approuver » avec %j seule (TCK-594, P273.02)', (seule) => {
-    ONGLET.current = 'tab=approvals';
-    accorder(seule);
-    rendre();
+  it('ne montre la file « À approuver » qu’à qui tient payouts.approve (TCK-594)', () => {
+    accorder(['payouts.create']);
+    const { unmount } = rendre();
     expect(screen.queryByRole('tab', { name: fr.payments.tabs.approvals })).not.toBeInTheDocument();
-  });
+    unmount();
 
-  it('montre la file « À approuver » à qui peut vraiment approuver : payouts.approve et payouts.create', () => {
-    accorder(['payouts.approve', 'payouts.create']);
+    accorder(['payouts.approve']);
     rendre();
     expect(screen.getByRole('tab', { name: fr.payments.tabs.approvals })).toBeInTheDocument();
   });

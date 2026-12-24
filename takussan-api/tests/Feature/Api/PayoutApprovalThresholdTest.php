@@ -19,7 +19,6 @@ use App\Models\User;
 use App\Services\Agency\AgencyMemberRemovalService;
 use App\Services\Membership\TeamMemberSuspensionService;
 use App\Services\Payout\PayoutApprovalRule;
-use App\Services\Payout\PayoutApprovers;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -112,60 +111,6 @@ class PayoutApprovalThresholdTest extends TestCase
     }
 
     /**
-     * P273.02 (TCK-3329 ; ADR-0039 § 4, amendement du 2026-12-23) — approuver exige aussi `payouts.create`
-     * (`PayoutPolicy::approve`) : qui ne l'a pas ne compte pas parmi les deux détenteurs du seuil.
-     */
-    public function test_a_member_who_cannot_really_approve_is_not_counted_as_an_approver(): void
-    {
-        $agency = $this->moneyAgency();
-        $admin = $this->agencyAdmin($agency);
-        $approveOnly = $this->adminWithout($agency, Capability::PayoutsCreate);
-
-        $this->assertSame([$admin->id], app(PayoutApprovers::class)->holders($agency)->pluck('id')->all());
-
-        Sanctum::actingAs($admin);
-        $this->patchJson("/api/agencies/{$agency->id}", ['payout_approval_threshold' => 100_000])
-            ->assertStatus(422)->assertJsonPath('code', 'payout.threshold_needs_two_approvers');
-
-        $agency->forceFill(['payout_approval_threshold' => 100_000])->save();
-        foreach ([$admin, $approveOnly] as $actor) {
-            Sanctum::actingAs($actor);
-            $this->patchJson("/api/agencies/{$agency->id}", ['payout_approval_threshold' => null])
-                ->assertForbidden()->assertJsonPath('code', 'payout.threshold_needs_second_approver');
-        }
-        $this->assertEquals(100000, (float) $agency->fresh()->payout_approval_threshold);
-
-        // Témoin : avec un second approbateur entier, la demande part.
-        $this->agencyAdmin($agency);
-        Sanctum::actingAs($admin);
-        $this->patchJson("/api/agencies/{$agency->id}", ['payout_approval_threshold' => null])->assertStatus(202);
-    }
-
-    /** P273.02 — les deux personnes du relâchement sont deux approbateurs : il n'en demande ni n'en confirme un. */
-    public function test_a_member_who_cannot_really_approve_neither_requests_nor_confirms_a_relaxation(): void
-    {
-        $agency = $this->moneyAgency();
-        $admin = $this->agencyAdmin($agency);
-        $second = $this->agencyAdmin($agency);
-        $approveOnly = $this->adminWithout($agency, Capability::PayoutsCreate);
-        $agency->forceFill(['payout_approval_threshold' => 100_000])->save();
-
-        Sanctum::actingAs($approveOnly);
-        $this->patchJson("/api/agencies/{$agency->id}", ['payout_approval_threshold' => null])
-            ->assertForbidden()->assertJsonPath('code', 'http.forbidden');
-
-        Sanctum::actingAs($admin);
-        $this->patchJson("/api/agencies/{$agency->id}", ['payout_approval_threshold' => null])->assertStatus(202);
-        Sanctum::actingAs($approveOnly);
-        $this->postJson("/api/agencies/{$agency->id}/payout-threshold/confirm", ['expected_threshold' => null])
-            ->assertForbidden()->assertJsonPath('code', 'http.forbidden');
-        $this->assertEquals(100000, (float) $agency->fresh()->payout_approval_threshold);
-
-        $this->confirmedBy($second, $agency->id, null);
-        $this->assertNull($agency->fresh()->payout_approval_threshold);
-    }
-
-    /**
      * P275.05 (TCK-3331 ; ADR-0039 § 4, amendement du 2026-12-23) — la demande de relâchement tombe avec son
      * demandeur : le dernier approbateur ne la confirme plus seul.
      *
@@ -184,8 +129,8 @@ class PayoutApprovalThresholdTest extends TestCase
         match ($depart) {
             'suspendu' => app(TeamMemberSuspensionService::class)->suspend($agency, $a, $b),
             'retiré' => app(AgencyMemberRemovalService::class)->remove($agency, $a, $b, leaveUnassigned: true),
-            'privé de payouts.create' => AgencyAdminProfile::query()->where('user_id', $a->id)->update([
-                'agency_role_id' => $this->adminWithout($agency, Capability::PayoutsCreate)->agencyAdminProfiles()->value('agency_role_id'),
+            'privé de payouts.approve' => AgencyAdminProfile::query()->where('user_id', $a->id)->update([
+                'agency_role_id' => $this->adminWithout($agency, Capability::PayoutsApprove)->agencyAdminProfiles()->value('agency_role_id'),
             ]),
             null => null,
         };
@@ -208,7 +153,7 @@ class PayoutApprovalThresholdTest extends TestCase
     /** @return array<string, array{0: ?string}> */
     public static function departsDuDemandeur(): array
     {
-        return ['toujours là' => [null], 'suspendu' => ['suspendu'], 'retiré' => ['retiré'], 'privé de payouts.create' => ['privé de payouts.create']];
+        return ['toujours là' => [null], 'suspendu' => ['suspendu'], 'retiré' => ['retiré'], 'privé de payouts.approve' => ['privé de payouts.approve']];
     }
 
     public function test_the_threshold_is_not_mass_assignable(): void

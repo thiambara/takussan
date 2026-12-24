@@ -13,29 +13,18 @@ use Illuminate\Support\Collection;
 /**
  * TCK-594 (ADR-0039 §4) — les membres ACTIFS d'une agence qui détiennent une capacité.
  *
- * Sert deux règles : le seuil d'approbation ne s'active qu'avec deux approbateurs, et un reversement
- * en attente notifie ses approbateurs possibles. P273.02 (TCK-3329 ; amendement du 2026-12-23) — un
- * approbateur est qui peut VRAIMENT approuver, {@see self::APPROUVER}, la règle de
- * `PayoutPolicy::approve` : `payouts.approve` seule n'ouvre pas la fiche. Un membre se
+ * Sert deux règles : le seuil d'approbation ne s'active qu'avec deux détenteurs de
+ * `payouts.approve`, et un reversement en attente notifie ses approbateurs possibles. Un membre se
  * lit comme le personnel d'ADR-0031 : profil d'agent ou d'admin actif, ou délégation active de ces
  * rôles ; la capacité, par le résolveur — un rôle personnalisé qui la retire retire le membre.
  */
 final class PayoutApprovers
 {
-    /** Les capacités qu'il faut toutes tenir pour approuver un reversement. */
-    public const APPROUVER = [Capability::PayoutsApprove, Capability::PayoutsCreate];
-
     public function __construct(private readonly MembershipCapabilityResolver $resolver) {}
 
-    /**
-     * Les détenteurs de TOUTES les capacités nommées ; sans argument, les approbateurs.
-     *
-     * @return Collection<int, User>
-     */
-    public function holders(Agency $agency, Capability ...$capabilities): Collection
+    /** @return Collection<int, User> */
+    public function holders(Agency $agency, Capability $capability = Capability::PayoutsApprove): Collection
     {
-        $capabilities = $capabilities === [] ? self::APPROUVER : $capabilities;
-
         $ids = collect();
         foreach ([AgencyRoleBaseType::Agent, AgencyRoleBaseType::AgencyAdmin] as $type) {
             $class = $type->profileClass();
@@ -53,8 +42,7 @@ final class PayoutApprovers
         return User::query()
             ->whereIn('id', $ids->unique()->values())
             ->get()
-            ->filter(fn (User $user): bool => collect($capabilities)
-                ->every(fn (Capability $capability): bool => $this->resolver->allows($user, $capability, $agency)))
+            ->filter(fn (User $user): bool => $this->resolver->allows($user, $capability, $agency))
             ->values();
     }
 }
