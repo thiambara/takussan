@@ -9597,7 +9597,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Visite planifiée depuis la fiche du client : « Prochaine action » dit toujours « Rien de prévu »
 - Réf : P298.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3514
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/customer-dashboard/fiche/FicheDuClient.tsx:321`, `takussan-web/src/components/customer-dashboard/fiche/BarreDeLaFiche.tsx:53`, `takussan-web/src/lib/queries/visits.ts:318-324`, `takussan-web/src/components/customer-dashboard/fiche/ResumeDuClient.tsx:222-233`, `takussan-web/src/components/customer-dashboard/liste/ListeDesClients.tsx:269-272`
 - Constat :
@@ -9609,6 +9609,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test Vitest temporaire.
 - Piste : relire la page au succès, depuis la fiche et la liste, par le rappel `onPlanifiee` qui existe déjà ; relire aussi le fil (P298.03). Test : visite planifiée depuis la fiche → `refresh` appelé.
 - Mesure (2026-12-24, f5fa17b02, mesureur) : relu les fichiers cités ; test Vitest temporaire (retiré ; API simulée au niveau de `fetch`, routeur doublé, vrais hooks), `usePlanVisit` joué avec succès → « Rien de prévu. » reste, `refresh` 0 fois. La feuille elle-même n'est pas jouée : sa lecture suffit, `PlanifierDialog` ne relit la page nulle part et n'appelle au succès que `onPlanifiee` (l. 315), que ni la fiche, ni la barre du téléphone, ni la liste ne donnent. Précision : le bouton du bureau est `PlanifierUneVisite`, qui n'accepte pas ce rappel aujourd'hui ; il faut le lui faire transmettre. Classement : A1, la spec définit la prochaine action comme la plus proche entre visite à venir et tâche à échéance (`docs/features.md:325`), et « Confirmer », sur la même carte, relit déjà la page ; aucun texte neuf.
+- Mesure (2026-12-24, ab92a8e52, implementeur) : avant correctif, fiche entière montée et envoi réel de `usePlanVisit` : `refresh` 0 fois depuis le bouton du bureau, la barre du téléphone et la liste → la page se relit au succès dans les trois (`FicheDuClient.relecture.test.tsx`, `ListeDesClients.tck-2590.test.tsx`). Ablation : le rappel non transmis par `PlanifierUneVisite` rougit `PlanifierUneVisite.test.tsx`.
 
 ### Le fil du client ne montre ni l'appel, ni la visite, ni le changement d'étape qu'on vient de faire sur la fiche
 - Réf : P298.03
