@@ -3,6 +3,7 @@
 namespace Tests\Feature\Property;
 
 use App\Models\Agency;
+use App\Models\Enums\Capability;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
 use App\Models\User;
@@ -14,7 +15,7 @@ use Tests\Concerns\CreatesAgencyMembers;
 /**
  * TCK-2639 — la fiche du bien mène à celle de son bailleur : `owner_profile_id` est le profil de
  * bailleur du titulaire DANS l'agence du bien, rendu à qui `GET /api/owners/{id}` répondrait (l'admin
- * actif de cette agence), nul pour l'agent, le bailleur lui-même et l'admin d'une autre agence.
+ * actif de cette agence, ou qui y tient `owners.update`), nul pour l'agent au rôle système, le bailleur lui-même et l'admin d'une autre agence.
  */
 class FicheDuBienProfilDuBailleurTest extends ApiTestCase
 {
@@ -61,6 +62,15 @@ class FicheDuBienProfilDuBailleurTest extends ApiTestCase
     {
         $this->assertNull($this->profilLu($this->agencyAgent($this->agency)));
         $this->assertNull($this->profilLu($this->bailleur));
+    }
+
+    /** TCK-3505 (P291.04) — le lien suit la fiche : qui tient `owners.update` l'ouvre. */
+    public function test_l_agent_qui_tient_owners_update_le_lit(): void
+    {
+        $id = $this->profilLu($this->agentWith($this->agency, Capability::OwnersUpdate));
+
+        $this->assertNotNull($id);
+        $this->getJson("/api/owners/{$id}")->assertOk();
     }
 
     /**

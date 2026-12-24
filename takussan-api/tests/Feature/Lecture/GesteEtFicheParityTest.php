@@ -114,6 +114,24 @@ class GesteEtFicheParityTest extends ApiTestCase
         CommissionEntry::class => Capability::ReportsViewAgency,
     ];
 
+    /**
+     * TCK-3505 (P291.04) — agent de A dont le rôle personnalisé porte UNE capacité de plus que le rôle système : la
+     * forme qui dit si la fiche suit le geste qu'on vient d'accorder. La capacité est celle du geste du modèle jugé
+     * ({@see self::CAPACITE_EN_PLUS}).
+     */
+    private const AGENT_ETENDU = 'agent de A avec une capacité de plus';
+
+    /** @var array<class-string<Model>, Capability> une capacité que le rôle système d'agent n'a pas, et qui agit sur le modèle */
+    private const CAPACITE_EN_PLUS = [
+        OwnerProfile::class => Capability::OwnersUpdate,
+        AgencyRole::class => Capability::RolesEditCustom,
+        BankStatement::class => Capability::PaymentsReconcile,
+        BankStatementLine::class => Capability::PaymentsReconcile,
+        Payout::class => Capability::PayoutsApprove,
+        Invitation::class => Capability::TeamInvite,
+        RoleDelegation::class => Capability::TeamDelegateRole,
+    ];
+
     /** Admin de A, agent de B, et l'espace B ouvert (P273.05). */
     private const ADMIN_AILLEURS = 'admin de A, agent de B (actif : B)';
 
@@ -135,6 +153,8 @@ class GesteEtFicheParityTest extends ApiTestCase
         'Customer.viewSensitive / A' => [[self::SANS_LECTURE], 'ADR-0070 § 5 l\'accorde à tout admin actif de l\'agence, `crm.view_all` ou non'],
         'Customer.viewSensitive / fiche du locataire' => [[self::SANS_LECTURE], 'ADR-0070 § 5, comme ci-dessus'],
         'Customer.viewSensitive / sa propre fiche' => [[self::SANS_LECTURE], 'ADR-0070 § 5, comme ci-dessus'],
+
+        'OwnerProfile.viewInterlocutor / A' => [[self::BAILLEUR], 'TCK-2838 : une lecture, celle de son interlocuteur ; la fiche est le compte que l\'agence tient sur lui'],
 
         // Hors d'une fiche client, le personnel passe la policy et reçoit 422 `document.internal_customer_only`.
         'Document.setVisibility / demande de passage en agence' => [[self::AGENT], 'TCK-2759 § 4 : le contrôleur refuse'],
@@ -216,6 +236,13 @@ class GesteEtFicheParityTest extends ApiTestCase
         }
     }
 
+    private function poserLAgentEtendu(string $modele): void
+    {
+        if (isset(self::CAPACITE_EN_PLUS[$modele])) {
+            $this->acteurs[self::AGENT_ETENDU] = $this->agentWith($this->a, self::CAPACITE_EN_PLUS[$modele]);
+        }
+    }
+
     private function poserLesProfilsActifs(): void
     {
         // Le profil que `ResolveActiveProfile` installe seul quand le compte n'a qu'une agence : sans
@@ -240,6 +267,7 @@ class GesteEtFicheParityTest extends ApiTestCase
     public function test_aucun_geste_accorde_sans_la_lecture(string $modele): void
     {
         $this->poserLActeurSansLecture($modele);
+        $this->poserLAgentEtendu($modele);
         $this->poserLesProfilsActifs();
         $lignes = $this->lignes($modele);
         $ecarts = $exemples = $accordes = $lectures = [];
@@ -289,7 +317,7 @@ class GesteEtFicheParityTest extends ApiTestCase
         $this->assertSame([], array_values(array_diff($nommes, $gestes)), 'gestes nommés et absents des policies');
         $this->assertSame(
             [],
-            array_values(array_diff([...array_keys(self::HORS_DU_TEST), ...array_keys(self::CAPACITE_DE_LECTURE)], array_keys(self::gestes()))),
+            array_values(array_diff([...array_keys(self::HORS_DU_TEST), ...array_keys(self::CAPACITE_DE_LECTURE), ...array_keys(self::CAPACITE_EN_PLUS)], array_keys(self::gestes()))),
             'modèles nommés qu\'aucune policy ne juge',
         );
     }
@@ -359,6 +387,8 @@ class GesteEtFicheParityTest extends ApiTestCase
             LeasePayment::class => $gate->allows('view', $ligne->lease),
             PropertyUnavailability::class => $gate->allows('view', $ligne->property),
             PayoutMethod::class => $gate->allows('viewHolder', [PayoutMethod::class, $ligne->user]),
+            // La fiche, pas la ligne du carnet que `view` accorde à tout le personnel.
+            OwnerProfile::class => $gate->allows('viewDetail', $ligne),
             Conversation::class => app(ConversationAccess::class)->allows($u, $ligne),
             ServiceProviderBill::class => app(ServiceProviderBillPolicy::class)->downloadPdf($u, $ligne)->allowed(),
             default => $gate->allows('view', $ligne),
