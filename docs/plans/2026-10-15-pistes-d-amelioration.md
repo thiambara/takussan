@@ -5930,7 +5930,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Un membre qui tient « modifier les rôles » sans « attribuer un rôle » modifie un rôle qu'il ne peut ni lister ni ouvrir
 - Réf : P273.06
-- Statut : fait · TCK-3333
+- Statut : validé — la lecture des rôles s'ouvre à qui tient `team.assign_role` ou l'une des capacités `roles.*` de l'agence, page `/app/agency/roles` et entrée de menu comprises ; chaque geste garde sa propre capacité ; tests : `roles.edit_custom` seul → liste, fiche et modification 200, attribution 403 ; membre sans aucune → 403 ; spec : ADR-0031, amendée par la session
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Policies/AgencyRolePolicy.php:29-61`, `takussan-api/app/Http/Controllers/Api/Agency/RoleController.php:35`, `takussan-api/app/Http/Controllers/Api/Agency/RoleController.php:109`
 - Constat :
@@ -5941,7 +5941,6 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : ouvrir la lecture à qui tient l'une des capacités `roles.*` de l'agence. Test : ce rôle → liste 200, modification 200 ; agent sans aucune → 403.
 - Mesure (2026-12-23, f4cd5cbfe, mesureur) : relu `AgencyRolePolicy`, `RoleController`, `pages-admin.ts` et `AgencyRolesConsole.tsx` ; test temporaire (retiré ; requêtes HTTP, base de test, charge 7 à 9 sur 8 cœurs), admin sans `team.assign_role` → liste 403, fiche 403, `PATCH` 200, remplacement des capacités 200, suppression 200. « À vérifier » levé par lecture : la page `/app/agency/roles` exige elle-même `team.assign_role` (TCK-1274), et la console charge la liste avant tout geste ; les trois capacités `roles.*` sont donc sans usage à l'écran pour ce membre. Le constat tient en entier. Classement : V2, le docblock de la policy écrit délibérément que la lecture est gardée par `team.assign_role` ; l'ouvrir aux `roles.*`, page comprise, ou exiger la lecture pour modifier, est un choix d'autorisation.
 - Mesure (2026-12-23, d6eaf3248, humain) : validé par le porteur le 2026-12-23 (« 1: ok »), décision 72 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; statut précédent : « retenu · à valider — V2 : ouvrir la lecture des rôles à qui tient une capacité `roles.*` ».
-- Mesure (2026-12-24, 2138e7ec2, implementeur) : reproduit avant correctif : `roles.create_custom`, `roles.edit_custom` ou `roles.delete_custom` seule → liste des rôles 403 → liste et fiche 200, chacune garde son seul geste, attributions sous `team.assign_role`, page et entrée de menu ouvertes ; `AgencyRoleControllerTest` : 3 rouges puis 18 verts, `GesteEtFicheParityTest` vert sans ses trois exceptions, ablations rouges.
 
 ### Aucun test ne compare ce qu'un acteur peut faire à ce qu'il peut lire
 - Réf : P273.07
