@@ -28,7 +28,7 @@ use Illuminate\Validation\Rule;
  * TCK-590 — les règles dépendent de QUI planifie :
  *
  *   · **le personnel de l'agence du bien** (ou un super-admin) planifie pour un client : `customer_id` est une fiche DE L'AGENCE DU BIEN
- *     (`ClientDeLAgence`), `agent_id` un membre de son personnel (`PersonnelDeLAgence`), et sans
+ *     qu'il lit (`ClientDeLAgence`), `agent_id` un membre de son personnel (`PersonnelDeLAgence`), et sans
  *     fiche le prospect se donne par nom + téléphone ;
  *   · **tout autre** réserve pour lui-même : `customer_id`, `agent_id` et `visitor_*` sont
  *     IGNORÉS — dérivés de lui par le contrôleur (contrainte 3) —, et l'heure tombe sur la grille.
@@ -168,7 +168,8 @@ class StorePropertyVisitRequest extends BaseFormRequest
             // refus d'un bien fermé aux visites.
             'property_id' => ['required', 'integer'],
             'customer_id' => $manager
-                ? ['nullable', 'integer', new ClientDeLAgence($agencyId)]
+                // TCK-3472 (P290.01) — la réponse rend les coordonnées de la fiche : l'appelant la lit, ou la demande la porte.
+                ? ['nullable', 'integer', new ClientDeLAgence($agencyId, $this->user(), $lead?->customer_id)]
                 : ['nullable'],
             'agent_id' => $manager
                 ? ['nullable', 'integer', new PersonnelDeLAgence($agencyId)]
