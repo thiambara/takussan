@@ -512,7 +512,8 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
             })}
             detail={[
               p.payment_method ? (estUnMoyenConnu(p.payment_method) ? tPayments(`methods.${p.payment_method}`) : p.payment_method) : null,
-              p.payment_date ?? p.created_at ? `${f.jourMois(p.payment_date ?? p.created_at, maintenant)} ${f.heure(p.payment_date ?? p.created_at)}` : null,
+              // P302.04 (TCK-3558) — le jour du règlement ; celui de la ligne tant que rien n'est réglé.
+              p.paid_at ?? p.created_at ? `${f.jourMois(p.paid_at ?? p.created_at, maintenant)} ${f.heure(p.paid_at ?? p.created_at)}` : null,
             ]
               .filter(Boolean)
               .join(' · ')}
@@ -1109,7 +1110,7 @@ function evenementsDeLHistorique(
   const confirmedAt = booking.confirmed_at ?? booking.confirmation_date;
   if (confirmedAt) evenements.push({ cle: 'confirmee', at: confirmedAt, quoi: t('timeline.confirmed') });
   const acompte = acomptePaye(booking);
-  const acompteLe = acompte?.paid_at ?? acompte?.payment_date;
+  const acompteLe = acompte?.paid_at;
   if (acompteLe) evenements.push({ cle: 'acompte', at: acompteLe, quoi: t('timeline.depositPaid') });
   const cancelledAt = booking.cancelled_at ?? booking.cancellation_date;
   if (cancelledAt) evenements.push({ cle: 'annulee', at: cancelledAt, quoi: t('timeline.cancelled') });

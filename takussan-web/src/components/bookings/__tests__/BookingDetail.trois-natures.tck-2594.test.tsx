@@ -90,7 +90,7 @@ const SEJOUR = {
   customer: { id: 3, user_id: 40, first_name: 'Awa', last_name: 'Diop', phone: '+221774513680' },
   property: { ...OFFRE.property, title: 'Appartement vue mer', price: 55_000, contract_type: 'rent', location: { quarter: 'Ngor' } },
   booking_payments: [
-    { id: 61, amount: 49_500, currency: 'XOF', payment_type: 'deposit', payment_method: 'orange_money', status: 'paid', transaction_id: 'OM-48213907', paid_at: '2026-11-06T18:42:00Z', payment_date: '2026-11-06T18:42:00Z', created_at: '2026-11-06T18:40:00Z' },
+    { id: 61, amount: 49_500, currency: 'XOF', payment_type: 'deposit', payment_method: 'orange_money', status: 'paid', transaction_id: 'OM-48213907', paid_at: '2026-11-06T18:42:00Z', created_at: '2026-11-06T18:40:00Z' },
   ],
   notes: null,
 };

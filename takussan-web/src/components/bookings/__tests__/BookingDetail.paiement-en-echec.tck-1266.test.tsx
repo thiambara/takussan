@@ -49,7 +49,7 @@ function avecPaiement(status: string) {
             status,
             payment_type: 'deposit',
             payment_method: 'wave',
-            payment_date: '2026-09-01T10:00:00+00:00',
+            paid_at: status === 'paid' ? '2026-09-01T10:00:00+00:00' : null,
             created_at: '2026-09-01T10:00:00+00:00',
             transaction_id: null,
           },

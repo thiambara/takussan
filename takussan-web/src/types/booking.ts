@@ -46,9 +46,7 @@ export type BookingPayment = {
   payment_type: BookingPaymentType;
   transaction_id: string | null;
   status: BookingPaymentStatus;
-  payment_date: string | null;
-  confirmed_date: string | null;
-  /** TCK-1180 — ce que `BookingPaymentResource` émet : la date du règlement. */
+  /** TCK-1180 — ce que `BookingPaymentResource` émet : la date du règlement ; `null` tant que la ligne n'est pas réglée. */
   paid_at?: string | null;
   receipt_number: string | null;
   notes: string | null;
