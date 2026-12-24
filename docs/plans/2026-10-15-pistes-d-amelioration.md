@@ -7391,7 +7391,7 @@ ouvert garde la part de pénalité figée à son ouverture. Non mesuré : les é
 
 ### Changer la commission de l'agence s'applique aux loyers déjà encaissés et déjà annoncés au bailleur
 - Réf : P283.02
-- Statut : validé — le taux de commission de l'agence se fige sur la pièce à l'encaissement, dans une colonne nullable, comme `platform_fee_pct_at_payment` ; le calcul lit ce taux, puis celui d'aujourd'hui pour les pièces encaissées avant la livraison, sans reprise de données ; un taux propre au bail garde sa priorité ; le réglage dit « S'applique aux loyers encaissés à partir de maintenant ; ceux déjà encaissés gardent leur taux. » (`en` équivalent, texte français en `wo`) ; tests : encaissé à 8 %, taux porté à 12 % → 8 %, encaissé après → 12 %, relevé et reversement au même net ; `docs/models-spec.md` aligné en session ; spec : ADR-0039, écrite ou amendée par la session
+- Statut : fait · TCK-3483
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Payout/PayoutCalculator.php:432-477`, `takussan-api/app/Http/Controllers/Api/AgencyController.php:86-115`, `takussan-api/app/Services/Payout/OwnerStatementSnapshots.php:60-140`, `takussan-web/src/messages/fr.json:11919`
 - Constat :
@@ -7405,6 +7405,7 @@ ouvert garde la part de pénalité figée à son ouverture. Non mesuré : les é
 - Piste : choix du porteur : figer le taux de l'agence sur la pièce à l'encaissement (comme `platform_fee_pct_at_payment`), ou à l'envoi du relevé, ou garder la règle et la dire. Dans tous les cas, l'écran montre avant d'enregistrer ce que le nouveau taux touche. Garde : loyer encaissé, taux changé, reversement → le net attendu par la règle retenue.
 - Mesure (2026-12-24, b66ccbda3, mesureur) : relu `PayoutCalculator::computeIn()`, `AgencyController::update()` et l'amendement d'ADR-0039 sur l'instantané du relevé (« le montant opposable reste le calcul ») ; test temporaire (retiré, base de test, charge 7 à 10 sur 8 cœurs), loyer de 300 000 encaissé en septembre, bail sans taux, agence à 8 %, relevé envoyé, taux passé à 12 % par `PATCH` → aucun avis, reversement créé à commission 36 000 et net 264 000, relevé toujours à 276 000 avec un rectificatif de −12 000. `grep commission app/Models/Property.php` → rien. Le constat tient. Classement : V1, choisir le taux d'une pièce encaissée change la commission et le net versés ; le figer demanderait aussi une colonne (V4).
 - Mesure (2026-12-24, 7f3ebd3a5, humain) : validé par le porteur le 2026-12-24 (« ok »), décision 117 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : quel taux s'applique à un loyer déjà encaissé et déjà annoncé au bailleur ».
+- Mesure (2026-12-24, d4c6d4d90, implementeur) : test par HTTP, loyer de 300 000 encaissé à 8 %, taux porté à 12 % → ligne à 12 % avant correctif (7 rouges sur 8, l'autre épingle la priorité du bail) → taux figé par `PaymentPlatformFeeObserver`, lu par `PayoutCalculator` : 8 %, puis 12 % pour le loyer encaissé après, net de 364 000 à la préparation, au relevé et au reversement. Ablation : 4, 1, 1, 2 et 1 rouges côté API, 1 à l'écran ; 55 fichiers liés, 515 verts.
 
 ### La création d'un reversement ne vérifie pas que le net est encore celui que l'agent a lu
 - Réf : P283.03
