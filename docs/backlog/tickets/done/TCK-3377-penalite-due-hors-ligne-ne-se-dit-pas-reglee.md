@@ -1,7 +1,7 @@
 ---
 id: TCK-3377
 title: "Le lien d'une pénalité encore due ne se dit plus réglé quand l'agence ne l'encaisse plus en ligne"
-status: doing
+status: done
 phase: P1
 family: bug
 estimate: S
@@ -37,14 +37,14 @@ Réf : **P283.01** du fichier de pistes, `retenu · autonome` (A1 : TCK-2778 éc
 
 ## Delta à produire
 
-- [ ] `PayLinkReception` : « réglée » se juge sur `late_fee_paid_at` ou `late_fee_outstanding` à 0 ; sans fournisseur, le montant affiché est `late_fee_outstanding`.
-- [ ] Test de l'API qui fige la réponse servie, réglage coupé puis intégration désactivée ; le test de la page part de cette réponse.
+- [x] `PayLinkReception` : « réglée » se juge sur `late_fee_paid_at` ou `late_fee_outstanding` à 0 ; sans fournisseur, le montant affiché est `late_fee_outstanding`.
+- [x] Test de l'API qui fige la réponse servie, réglage coupé puis intégration désactivée ; le test de la page part de cette réponse.
 
 ## Critères d'acceptation
 
-- [ ] AC1 — Pénalité due, réglage de l'agence coupé : la page dit « Pénalité à régler à l'agence », le montant dû et les moyens de l'agence, jamais « réglée ».
-- [ ] AC2 — Même chose quand l'intégration de paiement est désactivée.
-- [ ] AC3 — Pénalité réglée : la page le dit toujours, avec sa date.
+- [x] AC1 — Pénalité due, réglage de l'agence coupé : la page dit « Pénalité à régler à l'agence », le montant dû et les moyens de l'agence, jamais « réglée ».
+- [x] AC2 — Même chose quand l'intégration de paiement est désactivée.
+- [x] AC3 — Pénalité réglée : la page le dit toujours, avec sa date.
 
 ## Hors périmètre
 
@@ -52,4 +52,5 @@ Réf : **P283.01** du fichier de pistes, `retenu · autonome` (A1 : TCK-2778 éc
 
 ## Notes d'implémentation
 
-_(à remplir par implementing-specs)_
+- Le test de la page passait parce qu'il fabriquait une réponse que l'API ne rend jamais (`amount_due` 7 500 sans fournisseur). La réponse réelle est maintenant figée côté API (`LienDePaiementPenaliteSeuleTest`, réglage coupé et intégration désactivée), et la page part d'elle.
+- Ablations : « réglée » jugée sur `amount_due` → 1 rouge ; montant hors ligne pris sur `amount_due` → 1 rouge. Le test de l'API fige un contrat déjà vrai : il était vert avant le correctif.

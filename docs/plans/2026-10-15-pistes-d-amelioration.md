@@ -7335,7 +7335,7 @@ ouvert garde la part de pénalité figée à son ouverture. Non mesuré : les é
 
 ### Le lien de paiement d'une pénalité dit au locataire « La pénalité de retard est réglée » dès que l'agence cesse de l'encaisser en ligne, alors qu'elle est due
 - Réf : P283.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3377
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/pay/PayLinkReception.tsx:453`, `takussan-api/app/Services/Payments/LateFeeAloneCheckout.php:56-83`, `takussan-api/app/Http/Controllers/Api/PublicPaymentLinkController.php:104-150`, `takussan-web/src/components/pay/__tests__/PayLinkReception.test.tsx:405-414`
 - Constat :
@@ -7347,6 +7347,7 @@ ouvert garde la part de pénalité figée à son ouverture. Non mesuré : les é
   - Établi comment : lecture, puis deux tests temporaires, un de l'API et un de la page.
 - Piste : juger « réglée » sur `late_fee_paid_at`, ou sur `late_fee_outstanding` à 0, et afficher `late_fee_outstanding` quand rien ne s'encaisse en ligne. Garde : le test de la page part de la réponse réelle de l'API, réglage coupé puis intégration coupée.
 - Mesure (2026-12-24, b66ccbda3, mesureur) : relu `LateFeeAloneCheckout`, `PublicPaymentLinkController::present()`, `LeasePayment::lateFeeOutstanding()` et `PayLinkReception.tsx:453` ; test temporaire (retiré, base de test, charge 7 à 10 sur 8 cœurs), pénalité de 5 000 due et lien émis → `amount_due` 5 000 et `providers` `[wave]`, puis, réglage coupé ou intégration désactivée, `amount_due` 0, `late_fee_outstanding` 5 000, `late_fee_paid_at` nul, `providers` vide ; pénalité ensuite réglée → `late_fee_outstanding` 0 et `late_fee_paid_at` daté. Page rendue avec la deuxième réponse (test temporaire, retiré) → « La pénalité de retard est réglée. Vous n'avez rien à payer sur ce lien. », aucun montant. Le constat tient. Classement : A1, TCK-2778 écrit les trois états de cette page, dont « à régler à l'agence (aucun fournisseur) », et ses textes existent. Correctif attendu, dans la page seule : « réglée » quand `late_fee_paid_at` est posé ou que `late_fee_outstanding` vaut 0, et `late_fee_outstanding` affiché quand aucun fournisseur n'encaisse ; aucun montant n'est recalculé et l'API ne change pas.
+- Mesure (2026-12-24, 184f17ddb, implementeur) : API relue par test, lien émis puis réglage coupé, ou intégration désactivée → `amount_due` 0, `late_fee_outstanding` 5 000, `late_fee_paid_at` nul, aucun fournisseur ; page rendue avec cette réponse → « réglée », rouge. → `PayLinkReception` juge « réglée » sur `late_fee_paid_at` ou `late_fee_outstanding` à 0, et affiche `late_fee_outstanding` hors ligne ; 27 tests de la page et 18 de l'API verts ; ablations : le jugement remis sur `amount_due` → 1 rouge, le montant remis sur `amount_due` → 1 rouge.
 
 ### Changer la commission de l'agence s'applique aux loyers déjà encaissés et déjà annoncés au bailleur
 - Réf : P283.02
