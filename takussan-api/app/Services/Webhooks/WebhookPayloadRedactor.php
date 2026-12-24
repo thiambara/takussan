@@ -117,7 +117,7 @@ final class WebhookPayloadRedactor
                     continue;
                 }
                 $value = $kind === self::PHONE ? self::maskPhone((string) $value) : $value;
-                data_set($view, implode('.', $concretePath), self::scrub($value));
+                data_set($view, self::ecrivable(implode('.', $concretePath)), self::scrub($value));
             }
         }
 
@@ -132,6 +132,15 @@ final class WebhookPayloadRedactor
         return $digits === '' ? '••••' : '••••'.substr($digits, -4);
     }
 
+    /**
+     * TCK-3549 (P301.03) — ce que la base accepte : sans octet nul (22P05), et en UTF-8 valide (22021 ; chaque octet
+     * fautif devient `?`). Pour ce que le journal MONTRE : le corps gardé pour le rejeu reste celui du fournisseur.
+     */
+    public static function ecrivable(string $value): string
+    {
+        return str_replace("\0", '', mb_scrub($value, 'UTF-8'));
+    }
+
     /** La passe finale : aucune suite de 9 chiffres ou plus, aucune adresse e-mail. */
     private static function scrub(mixed $value): mixed
     {
@@ -139,6 +148,8 @@ final class WebhookPayloadRedactor
             return $value;
         }
 
+        // Avant le masquage : un numéro coupé par un octet nul se recolle, et se masque.
+        $value = self::ecrivable($value);
         $value = preg_replace('/[^\s@<>"\']+@[^\s@<>"\']+\.[a-z]{2,}/i', '[email]', $value) ?? '';
 
         return preg_replace_callback('/\+?\d[\d\s.\-]{7,}\d/', function (array $m): string {
