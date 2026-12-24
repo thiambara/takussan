@@ -9423,7 +9423,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Qui signale un avis lit « Vous serez prévenu de l'issue », et ne l'est jamais
 - Réf : P297.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : prévenir les signaleurs d'un avis, ou ne plus le leur promettre
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/messages/fr.json:29043` (et `en.json`), `takussan-web/src/components/reports/ReportDialog.tsx:106`, `takussan-web/src/components/reports/ReviewReportButton.tsx:60`, `takussan-api/app/Services/Review/ReviewModerationService.php:95-170`
 - Constat :
@@ -9433,10 +9433,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le compte est pourtant gardé avec le signalement (lu, `ReviewReportService`, `metadata.reports[].user_id`).
   - Établi comment : lecture, puis test temporaire.
 - Piste : prévenir les signaleurs d'un avis comme ceux d'une annonce, ou ne rendre `thanksNotified` que pour une annonce. `docs/features.md:155` ne promet ce retour que pour l'annonce. Test : la phrase n'est rendue que là où la décision écrit au signaleur.
+- Mesure (2026-12-24, 3596c83a8, mesureur) : relu `ReportDialog.tsx:106`, `ReviewReportButton.tsx`, `ReviewModerationService::moderate` et TCK-597 ; test temporaire (retiré ; base de test, `Notification::fake()`, charge 7 sur 8 cœurs) : deux comptes signalent un avis publié (200), l'admin d'agence ignore l'un et supprime l'autre (200) → 0 envoi, 0 ligne de cloche. Le constat tient. La spec (`docs/features.md:155`) ne promet le retour que pour une annonce ; TCK-597 (l. 219) écrit « un visiteur connecté apprend qu'il sera prévenu de l'issue » sans distinguer l'annonce de l'avis. Classement : V7, la piste laisse deux options (un avis neuf, ou une promesse retirée) et les écrits ne les départagent pas. Recommandation : ne rendre `thanksNotified` que pour une annonce, sans texte neuf.
 
 ### « Vous recevrez un SMS dès que c'est fait » : le payeur au numéro vérifié ne reçoit aucun SMS, et une facture payée n'avertit personne
 - Réf : P297.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : dire « vous serez prévenu » sans canal, ou envoyer réellement un SMS
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/messages/fr.json:5367-5368` (et `en.json`), `takussan-web/src/components/payments/retour/CarteDuRetour.tsx:105-111`, `takussan-api/app/Listeners/Payments/SendRentReceiptAfterOnlinePayment.php:40-51`, `takussan-api/app/Services/Notifications/PreferenceResolver.php` (`MOBILE_DEFAULT_EVENTS`), `takussan-api/app/Services/Payments/PaymentGatewayService.php:993-1001`
 - Constat :
@@ -9447,10 +9448,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - mesuré, facture payée en ligne par le client → statut `paid`, 0 notification, 0 ligne de cloche. Pour un acompte, le code n'émet pas d'événement non plus (lu ; non joué).
   - Établi comment : lecture, puis test temporaire. La phrase vient de la maquette reprise par TCK-2650 (lu).
 - Piste : à trancher : dire « vous serez prévenu » sans canal, et seulement pour un loyer ; ou envoyer réellement ce SMS. Test : la phrase rendue pour chaque type de paiement, face aux canaux de l'avis.
+- Mesure (2026-12-24, 3596c83a8, mesureur) : relu `CarteDuRetour.tsx:105-111`, `TYPES_DE_PAIEMENT`, `SendRentReceiptAfterOnlinePayment`, `MOBILE_DEFAULT_EVENTS` et la fin de `PaymentGatewayService` ; test temporaire (retiré ; base de test, `Notification::fake()`, charge 7 sur 8 cœurs), webhooks Wave signés : loyer, locataire au numéro vérifié → `lease_payment.settled_online` par `mail` seul, plus la cloche ; facture → `paid`, 0 envoi, 0 cloche ; acompte de réservation, que l'entrée n'avait pas joué → `paid`, 0 envoi, 0 cloche. Le constat tient pour les trois types de paiement. Classement : V7, texte neuf ou envoi neuf, et un SMS a un coût. Recommandation : retirer le canal et la promesse pour une facture et un acompte (« votre paiement apparaîtra dans vos paiements », déjà écrit dans `texteEpuise`), et dire « vous serez prévenu » pour un loyer ; prévenir le payeur d'une facture ou d'un acompte est une décision à part.
 
 ### « Refuser et prévenir Awa », « Contre-offre envoyée à Awa » : un client sans compte n'apprend ni le refus, ni la contre-offre, ni l'acceptation
 - Réf : P297.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : étendre les avis au contact sans compte, ou dire à l'agent de prévenir lui-même
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Model/BookingService.php:352-354,398-404`, `takussan-api/app/Services/Booking/BookingCounterOfferService.php:95-103`, `takussan-api/app/Listeners/Booking/NotifyCustomerOfBookingRecordedOnBehalf.php:40-60`, `takussan-web/src/components/bookings/feuilles/FeuilleDeDecision.tsx:120`, `takussan-web/src/components/bookings/feuilles/FeuilleDeContreOffre.tsx:125`, `takussan-web/src/components/leases/fiche/AbandonnerLeBrouillon.tsx:116`, `takussan-web/src/messages/fr.json:6442-6443,13687,13813,13827`
 - Constat :
@@ -9462,10 +9464,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Contre-exemple juste : la mention « {prenom} est prévenu » d'une candidature acceptée ne s'affiche que s'il a un compte (lu, `candidature-et-bail.tsx:78`).
   - Établi comment : lecture, puis test temporaire. L'annulation n'a pas été jouée ; elle passe aussi par le compte (lu, `BookingStakeholders`).
 - Piste : à trancher : étendre ces avis au contact de la fiche, comme l'avis de saisie (TCK-1002 l'a fait pour la quittance, P48.02), ou dire à l'agent « ce client n'a pas de compte : prévenez-le vous-même », et ne pas offrir une contre-offre à laquelle personne ne peut répondre. Test : client sans compte → l'écran ne promet rien que l'API n'envoie.
+- Mesure (2026-12-24, 3596c83a8, mesureur) : relu `BookingService::confirm` et `reject`, `BookingCounterOfferService`, `GestesDeLaReservation::estLeClient`, `FeuilleDeContreOffre.tsx:125` et `BandeauAcceptee` ; test temporaire (retiré ; base de test, `Notification::fake()`, charge 7 sur 8 cœurs), client sans compte avec téléphone et e-mail : contre-offre (201) puis refus motivé (200), acceptation (200), acceptation puis annulation (200, non jouée jusqu'ici) → chaque fois un seul envoi, `booking.recorded_on_behalf` par SMS à la saisie. Le constat tient, annulation comprise, donc aussi « Elle sera annulée, et le candidat prévenu » (`AbandonnerLeBrouillon`). La spec dit le client prévenu de la contre-offre (`docs/features.md:198`) sans traiter le client sans compte ; seule la saisie l'est (l. 193). Classement : V7, la piste laisse deux options et l'une demande des phrases neuves. Recommandation : envoyer refus, acceptation et annulation au contact de la fiche, comme l'avis de saisie, et ne pas offrir la contre-offre à un client sans compte, qui ne peut pas y répondre.
 
 ### « L'agence X sera prévenue » : le retrait d'une annonce par la plateforme n'est annoncé qu'au titulaire du bien
 - Réf : P297.04
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Property/PropertyModerationService.php:406-416`, `takussan-web/src/components/admin/super/biens/RetraitDuSiteDialog.tsx:128`, `takussan-web/src/components/admin/super/moderation/DossierDeModeration.tsx:580`, `takussan-web/src/messages/fr.json:21455-21458`
 - Constat :
@@ -9476,10 +9479,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le test de TCK-3053 pose l'agent comme titulaire (lu, `AdminPropertyWithdrawTest`) : il est vert sans voir ce cas. Ce ticket demande « l'agence prévenue » (lu).
   - Établi comment : lecture, puis test temporaire.
 - Piste : écrire aussi aux administrateurs actifs de l'agence, comme l'avis d'un bien soumis à validation (TCK-782), sans doublon avec le titulaire. Test : bien au nom du bailleur → l'administrateur reçoit l'avis avec le motif, par le retrait, le signalement et le doublon.
+- Mesure (2026-12-24, 3596c83a8, mesureur) : relu `PropertyModerationService::notifyOutcome` (seul point d'envoi du retrait, du signalement et du doublon), `RetraitDuSiteDialog.tsx`, `RappelDuVerrou` et `AdminPropertyWithdrawTest` ; test temporaire (retiré ; base de test, `Notification::fake()`, charge 7 sur 8 cœurs), bien d'agence au nom de son bailleur : `withdraw` en `hide` puis en `remove` → 200 et 200, l'avis de modération va au bailleur seul (`mail` et cloche), rien pour l'administrateur ni pour l'agent ; les voies du signalement et du doublon sont lues, non jouées. Le constat tient. Le comportement attendu est écrit : « agence prévenue » (`docs/features.md:1092`), « prévient l'agence par la même notification que la modération » (TCK-3053). Classement : A1, `notifyOutcome` envoie le même code, avec le même motif, au titulaire et aux administrateurs actifs de l'agence du bien (`AdminsDeLAgence::destinataires`, la liste de TCK-782), chacun une fois, sans texte neuf ; un bien sans agence ne change pas.
 
 ### « L'état des lieux est signé : l'agence est prévenue » : ni cloche ni e-mail, seulement une ligne dans un fil
 - Réf : P297.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : prévenir l'agence d'une signature par lien, ou retirer la promesse
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/messages/fr.json:26558`, `takussan-api/app/Services/Inventory/InventorySignatureService.php:179-200`, `takussan-api/app/Jobs/Inventory/SendSignedInventoryPdf.php:75-90`, `takussan-api/app/Services/Messaging/NonLus.php:36-48`
 - Constat :
@@ -9490,10 +9494,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Les deux autres gestes par lien tiennent leur phrase : la visite confirmée par le bailleur et l'intervention acceptée préviennent l'agence (lu).
   - Établi comment : lecture, puis test temporaire.
 - Piste : prévenir l'auteur de l'état des lieux (`conducted_by`), à défaut les administrateurs, à chaque signature ou à la dernière ; ou écrire seulement « L'état des lieux est signé ». Test : signature par lien → l'avis existe.
+- Mesure (2026-12-24, 3596c83a8, mesureur) : relu `InventorySignatureService`, `SendSignedInventoryPdf::recipients` et la règle des non-lus (`docs/features.md:359`, ADR-0128) ; test temporaire (retiré ; base de test, `Notification::fake()`, charge 7 sur 8 cœurs), le locataire signe par le lien reçu, avec son code, un état des lieux que le bailleur a déjà signé → 200, statut `signed` ; `inventory.signed_pdf_available` va au locataire et au bailleur, rien à l'agent qui l'a dressé ni à l'administrateur ; un événement `inventory.signed` dans la salle, `action_for` vide. Le constat tient, et vaut aussi à la dernière signature. Classement : V7, un avis neuf ou une phrase changée, et aucun écrit relu ne tranche. Recommandation : à la dernière signature seulement, envoyer l'avis du PDF signé aussi à l'auteur de l'état des lieux (`conducted_by`), à défaut aux administrateurs actifs ; après une première signature, la phrase dirait seulement que l'état des lieux est signé.
 
 ### « Vous serez prévenu dès que la première échéance est émise » : l'émission de l'échéancier n'écrit à personne
 - Réf : P297.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : un avis neuf à l'émission tardive de l'échéancier, ou la promesse retirée
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/messages/fr.json:5462-5463` (et `en.json`), `takussan-web/src/components/payments/locataire/TeteDesPaiements.tsx:249-275`, `takussan-api/app/Services/Payments/TenantRentSummary.php:327-345`, `takussan-api/app/Services/Model/LeaseService.php:556-660`
 - Constat :
@@ -9503,10 +9508,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - L'avis de bienvenue part à l'activation, pas à l'émission (lu). Dans le parcours ordinaire les deux se suivent ; cet écran est justement celui où l'émission manque.
   - Établi comment : lecture, puis test temporaire.
 - Piste : un avis au locataire quand un échéancier est écrit à la main après l'activation, avec la première date et le montant ; ou retirer la promesse (« votre première échéance s'affichera ici »). Test : émission tardive → un avis, et aucun second à l'activation ordinaire.
+- Mesure (2026-12-24, 3596c83a8, mesureur) : relu `TeteDesPaiements.tsx`, `TenantRentSummary::scheduleState`, `LeaseService::scheduleUnderLock` et `SendLeasePaymentReminders` (tous les jours à 08:00) ; test temporaire (retiré ; base de test, `Notification::fake()`, charge 7 sur 8 cœurs), bail actif vidé de ses échéances, commençant le jour même, échéancier émis à 10:00 → 13 échéances, 0 envoi, 0 cloche ; tâche des rappels jouée le lendemain → le premier message du locataire est `lease_payment.overdue` (`mail` et WhatsApp). Le constat tient, et sa part « à vérifier » est établie : pour une échéance due le jour de l'émission, après le passage de 08:00, le premier message est une relance de retard. Classement : V7, code d'avis et texte neufs, ou promesse retirée. Recommandation : un avis à l'émission par `generate-schedule` seulement, avec la première date et le montant ; l'activation ordinaire garde son seul avis de bienvenue.
 
 ### « Nous vous prévenons dès qu'une annonce correspond » : l'alerte est quotidienne ou hebdomadaire
 - Réf : P297.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : la phrase de l'alerte se réécrit
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/messages/fr.json:7919` (et `en.json`), `takussan-web/src/components/search/SearchAutocomplete.tsx:879`, `docs/features.md:144`
 - Constat :
@@ -9515,10 +9521,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Dans une ville où un logement part en quelques heures, la différence change ce que la personne attend de l'alerte.
   - Établi comment : lecture seule.
 - Piste : « Recevez chaque jour les nouvelles annonces qui correspondent. »
+- Mesure (2026-12-24, 3596c83a8, mesureur) : relu `SearchAutocomplete.tsx:875-885` et le dialogue qu'elle ouvre : `SaveSearchDialog` y enregistre `notification_frequency: 'daily'` quand l'alerte est cochée, et la spec exclut l'envoi instantané (`docs/features.md:144`). Le constat tient ; lecture seule, aucun envoi joué. La phrase est rendue dans la seule surface `ecran` (recherche plein écran du téléphone), quand aucun bien ne correspond. Classement : V7, le correctif écrit une phrase neuve en `fr` et en `en`. Recommandation : la phrase de la piste (« Recevez chaque jour les nouvelles annonces qui correspondent. »), exacte pour cette entrée puisque l'alerte y naît quotidienne.
 
 ### Petites améliorations des phrases qui annoncent un avis
 - Réf : P297.08
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : la phrase de la visite et celle de la saisie se réécrivent ; le retrait des clés mortes en est séparable
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/app/[locale]/(public)/properties/[slug]/components/visite/EtapeEnvoyee.tsx:61`, `takussan-web/src/components/bookings/SaisirUneDemande.tsx:408`, `takussan-api/app/Listeners/Booking/NotifyCustomerOfBookingRecordedOnBehalf.php:49-55`, `takussan-web/src/messages/fr.json:8145,8480,8831,26670,28917`
 - Constat :
@@ -9527,3 +9534,4 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Trois textes de vérification du numéro (« vous recevrez vos demandes d'intervention par SMS », « vos alertes par SMS ») ne sont plus rendus depuis l'étape commune de TCK-2613 (lu, `grep` de `steps.phone` et de `verified.banner` : aucun lecteur). Celui du prestataire serait faux. mesuré : préférences SMS et WhatsApp forcées en base, `maintenance.assigned` part par `mail` seul.
   - Établi comment : lecture, puis test temporaire là où c'est dit.
 - Piste : choisir la phrase de la visite d'après l'e-mail du compte ; dans la saisie, ne promettre l'avis que si la fiche a un compte ou un téléphone, ou envoyer aussi à l'e-mail ; retirer les clés mortes des trois assistants.
+- Mesure (2026-12-24, 3596c83a8, mesureur) : relu `EtapeEnvoyee.tsx`, `SaisirUneDemande.tsx:408`, `NotifyCustomerOfBookingRecordedOnBehalf` et les trois assistants d'invité ; test temporaire (retiré ; base de test, `Notification::fake()`, charge 7 sur 8 cœurs) : visite confirmée, compte sans e-mail au numéro vérifié → `whatsapp` et la cloche ; avec e-mail → `mail`, `whatsapp` et la cloche ; offre saisie pour une fiche sans compte ni téléphone, avec un e-mail → 201, 0 envoi. La partie « dans votre espace » de la première phrase est donc juste, la partie « par e-mail » est fausse sans e-mail. Les trois assistants ne lisent de leur dictionnaire que `errors.completeTitle` et `success.*` ; hors tests, aucun lecteur de `steps.phone` (`grep`), mais `promesses-de-delai.test.ts` cite `steps.phone.sent.body` des trois. Non rejoué : `maintenance.assigned` au prestataire, dont la phrase n'est rendue nulle part ; que le client sans compte n'ait pas d'espace où compléter son dossier reste déduit. Le constat tient. Classement : V7, deux phrases à réécrire, avec un choix (promettre moins, ou envoyer à l'e-mail). Recommandation : dire « dans votre espace » et n'ajouter « par e-mail » que si le compte en a un ; dans la saisie, promettre l'avis seulement avec un compte ou un téléphone. Le retrait des clés mortes `steps.phone` et de leurs lignes de test relèverait seul de A3.
