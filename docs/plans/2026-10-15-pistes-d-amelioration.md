@@ -7178,7 +7178,7 @@ d'`invitations:expire`, `commitments:signal`, `payouts:send-owner-statements`, l
 
 ### Un seul calendrier importé défectueux arrête chaque heure la synchronisation des calendriers suivants, toutes agences confondues
 - Réf : P282.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3342
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Jobs/SyncPropertyCalendarFeedsJob.php:33-43`, `takussan-api/app/Services/Booking/PropertyCalendarSyncService.php:73-150`, `takussan-api/app/Support/Ical/IcalReader.php`
 - Constat :
@@ -7190,10 +7190,11 @@ d'`invitations:expire`, `commitments:signal`, `payouts:send-owner-statements`, l
   - Établi comment : lecture, puis test temporaire, tâche jouée trois fois sur deux flux, HTTP simulé.
 - Piste : isoler chaque flux dans la tâche (échec signalé, boucle poursuivie) et compter toute exception comme un échec du flux par `recordFailure()` ; ne rien écrire si le flux a disparu, relu sous le verrou ; retirer les caractères de contrôle de l'UID dans `IcalReader`. Gardes : un flux qui lève entre deux autres → les deux autres sont importés et lui passe en échec ; un UID à octet nul synchronisé deux fois.
 - Mesure (2026-12-24, 11e37d834, mesureur) : relu `SyncPropertyCalendarFeedsJob::handle()` (aucun `try`), `PropertyCalendarSyncService::sync()` (ne rattrape qu'`UnsafeOutboundUrl`) et `IcalReader` ; test temporaire (retiré, base de test, charge 4,3 sur 8 cœurs), deux flux d'agences différentes, HTTP simulé, tâche jouée → UID à octet nul, trois passages : le premier réussit et garde l'UID tronqué à l'octet nul (`x` pour `x\0y@a`, relu en base, ce que l'explorateur laissait à vérifier), les deux suivants lèvent `UniqueConstraintViolationException` ; le flux fautif reste `ok` avec 0 échec et le second flux n'est plus relu ; flux supprimé pendant son téléchargement : violation de clé étrangère, second flux resté `pending` ; `url` indéchiffrable, joué cette fois : `DecryptException`, second flux resté `pending`. Le constat tient en entier. Classement : A1, l'en-tête de la tâche et le docblock de `sync()` écrivent qu'un échec est compté et jamais levé, et ADR-0041 § 5 prévient le bailleur au troisième échec consécutif ; aucun choix de produit.
+- Mesure (2026-12-24, 3572d4477, implementeur) : avant correctif, tâche horaire jouée par les tests de garde : `url` indéchiffrable → `DecryptException` ; UID à octet nul synchronisé deux fois → `UniqueConstraintViolationException` ; flux supprimé pendant son téléchargement → violation de clé étrangère ; avis au bailleur qui lève → tâche arrêtée. → Chaque flux est isolé dans la tâche, toute exception est comptée (`internal_error`), le flux est relu sous verrou, les caractères de contrôle quittent l'UID ; `SyncPropertyCalendarFeedsTest` et `IcalTest` : 68 verts ; ablation, cinq retraits un à un : au moins un rouge chacun.
 
 ### Une relance de loyer qui échoue supprime le récapitulatif des agents déjà traités, et le nouvel essai ne le rattrape pas
 - Réf : P282.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3344
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Jobs/SendLeasePaymentReminders.php:79-151,191-235,323-377`, `takussan-api/app/Services/Payments/PaymentGatewayService.php` (`availableProviders()`)
 - Constat :
@@ -7205,6 +7206,7 @@ d'`invitations:expire`, `commitments:signal`, `payouts:send-owner-statements`, l
   - Établi comment : lecture, puis test temporaire avec une ligne `integrations.credentials` abîmée en base.
 - Piste : isoler chaque groupe d'échéances (échec signalé avec l'échéance, boucle poursuivie, tâche en échec à la fin pour garder l'alerte de TCK-772), en comptant l'échéance au récapitulatif avant l'envoi au locataire ; une intégration illisible vaut « pas de lien de paiement », et la relance part sans lien. Garde : échec au milieu → récapitulatifs des autres partis, locataire relancé sans lien.
 - Mesure (2026-12-24, 11e37d834, mesureur) : relu `SendLeasePaymentReminders::handle()`, `claim()`, `notifyTenant()` et `PaymentGatewayService::availableProviders()` / `hasCredentials()` ; test temporaire (retiré, base de test, charge 4,3 sur 8 cœurs), trois agences, celle du milieu avec `integrations.credentials` abîmé et un locataire sans compte, tâche jouée trois fois → essai 1 : `DecryptException`, locataire et bailleur de A servis, C non traitée ; essai 2 : terminé, C servie avec son récapitulatif ; essai 3 : rien ; l'agent de A n'a aucun récapitulatif, et l'échéance fautive est marquée sans aucun envoi. Le constat tient ; « un essai sur trois par élément fautif » reste lu. Une nuance pour la Piste : le nouvel essai ne retrouve pas l'échéance marquée et réussit, donc l'alerte de TCK-772, posée sur `failed()`, ne part pas aujourd'hui non plus dans ce cas, et relancer l'exception à la fin ne la donnerait pas ; l'ajouter serait hors de ce classement. Classement : A1, l'en-tête écrit un récapitulatif par jour et par agence et le bailleur prévenu, et `availableProviders()` ne doit rendre que les fournisseurs qu'`initiate()` acceptera, ce qui exclut une intégration illisible ; le « au plus une fois » de TCK-740 ne change pas, et aucun montant n'est touché.
+- Mesure (2026-12-24, 3572d4477, implementeur) : avant correctif, par les tests de garde : intégration illisible au milieu de trois agences → `DecryptException`, récapitulatifs perdus ; avis d'un locataire qui lève → échéance suivante et récapitulatifs non envoyés au même passage ; `GET lease-payments/{id}/providers` → 500. → Sélection, réservation et envois isolés, tâche en échec à la fin, intégration illisible jamais proposée ; `SendLeasePaymentRemindersTest` et `PaymentProvidersEndpointTest` : 26 verts ; ablation, huit retraits un à un : au moins un rouge chacun. L'alerte de TCK-772 ne part toujours que si tous les essais échouent.
 
 ### Une pénalité, un bail échu ou une demande expirée qui lève bloque tous les suivants à chaque passage
 - Réf : P282.03

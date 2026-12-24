@@ -10,12 +10,14 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Throwable;
 
 /**
  * TCK-596 §3B (ADR-0041 §5) — la synchronisation horaire des flux iCal importés.
  *
  * Un flux en échec est compté par le service, jamais levé : une plateforme tierce en panne ne doit
- * pas empêcher les autres flux de passer.
+ * pas empêcher les autres flux de passer. TCK-3342 (P282.01) — ce que le compte lui-même lèverait
+ * (base, avis au bailleur) est rapporté ici, et la boucle continue.
  */
 class SyncPropertyCalendarFeedsJob implements ShouldQueue
 {
@@ -37,7 +39,11 @@ class SyncPropertyCalendarFeedsJob implements ShouldQueue
             ->whereHas('property', fn ($property) => $property->withHostCalendar())
             ->chunkById(50, function ($feeds) use ($sync): void {
                 foreach ($feeds as $feed) {
-                    $sync->sync($feed);
+                    try {
+                        $sync->sync($feed);
+                    } catch (Throwable $e) {
+                        report($e);
+                    }
                 }
             });
     }
