@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { enTetesServeurAmont, urlApiServeur } from '@/lib/api';
 import { AUTH_COOKIE_NAME } from '@/lib/constants';
 import { effacerLaSession } from '@/lib/impersonation-serveur';
+import { refusDEcritureDAutreSite } from '@/lib/requete-d-un-autre-site';
 
 /**
  * TCK-600 (ADR-0055 §6) — terminer la session : `stop` avec le jeton de l'OPÉRATEUR (l'API ferme
@@ -10,6 +11,8 @@ import { effacerLaSession } from '@/lib/impersonation-serveur';
  * (session déjà échue et fermée par la commande) : le navigateur ne garde jamais un cookie mort.
  */
 export async function POST(request: NextRequest): Promise<NextResponse> {
+  const refus = refusDEcritureDAutreSite(request);
+  if (refus) return refus;
   const operateur = request.cookies.get(AUTH_COOKIE_NAME)?.value;
   if (!operateur) {
     const reponse = NextResponse.json({ code: 'unauthenticated' }, { status: 401 });

@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { ApiError, apiRequest } from '@/lib/api';
 import type { User } from '@/types/user';
 import { jetonEspaceApplicatif } from '@/lib/impersonation';
+import { refusDEcritureDAutreSite } from '@/lib/requete-d-un-autre-site';
 
 /**
  * TCK-253 — Partial update proxy for the authenticated user's
@@ -20,6 +21,8 @@ async function readToken(): Promise<string | null> {
 }
 
 export async function PATCH(req: NextRequest): Promise<NextResponse> {
+  const refus = refusDEcritureDAutreSite(req);
+  if (refus) return refus;
   const token = await readToken();
   if (!token) return NextResponse.json(null, { status: 401 });
 
