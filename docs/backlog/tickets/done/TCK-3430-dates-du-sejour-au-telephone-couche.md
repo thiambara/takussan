@@ -30,7 +30,7 @@ Réf : **P288.10** du fichier de pistes. À 844 × 390, l'en-tête et la barre c
 
 ## Décision du porteur (déléguée)
 
-> sur l'écran des dates du tunnel de réservation, l'en-tête ne colle plus en haut quand l'écran fait 30 rem de haut ou moins (la règle de `WelcomeModal`) : il défile avec la page ; la barre basse, qui porte le total et « Continuer », reste collée ; au-dessus de ce seuil et dès `lg`, rien ne change ; test : la règle est bornée à la hauteur ; mesure au navigateur à 844 × 390 et 390 × 844
+> sur l'écran des dates du tunnel de réservation, l'en-tête ne colle plus en haut quand l'écran fait 30 rem de haut ou moins (la règle de `WelcomeModal`) : il défile avec la page ; la barre basse, qui porte le total et « Continuer », reste collée ; au-dessus de ce seuil et dès `lg`, rien ne change ; test : la règle est bornée à la hauteur ; mesure au navigateur à 844 × 390 et 390 × 844 ; reste : l'aperçu de l'assistant de publication sur un écran bas ; le tiroir des filtres et la recherche publique ne changent pas
 
 ## Contraintes strictes
 

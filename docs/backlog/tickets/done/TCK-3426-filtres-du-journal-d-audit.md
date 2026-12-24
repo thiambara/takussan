@@ -31,7 +31,7 @@ Réf : **P288.08** du fichier de pistes. Le bloc de filtres collait à toute tai
 
 ## Décision du porteur (déléguée)
 
-> le bloc de filtres du journal d'audit ne colle en haut qu'à partir de `md` et d'une hauteur d'écran de plus de 30 rem ; en dessous de l'un ou l'autre seuil, il défile avec la page ; aucun filtre, texte ni export ne change
+> le bloc de filtres du journal d'audit ne colle en haut qu'à partir de `md` et d'une hauteur d'écran de plus de 30 rem ; en dessous de l'un ou l'autre seuil, il défile avec la page ; aucun filtre, texte ni export ne change ; reste : replier les filtres dans une feuille au téléphone
 
 ## Contraintes strictes
 

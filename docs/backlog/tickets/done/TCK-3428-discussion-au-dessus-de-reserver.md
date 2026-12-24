@@ -30,7 +30,7 @@ Réf : **P288.09** du fichier de pistes. Sous `lg`, le lanceur est masqué sur l
 
 ## Décision du porteur (déléguée)
 
-> sur le site public de 768 à 1023 px, quand l'écran fait plus de 30 rem de haut, le panneau de discussion ouvert se pose au-dessus de la barre basse de la fiche, avec l'écart du dock flottant, même sans lanceur ; sa hauteur se réduit d'autant s'il le faut, pour que son en-tête et sa croix restent à l'écran ; le lanceur reste masqué, et rien ne change dès 1024 px ni sous 768 px ; test : panneau ouvert, son bas est au-dessus de la barre ; mesure au navigateur à 820 × 1180, 768 × 1024 et 960 × 600
+> sur le site public de 768 à 1023 px, quand l'écran fait plus de 30 rem de haut, le panneau de discussion ouvert se pose au-dessus de la barre basse de la fiche, avec l'écart du dock flottant, même sans lanceur ; sa hauteur se réduit d'autant s'il le faut, pour que son en-tête et sa croix restent à l'écran ; le lanceur reste masqué, et rien ne change dès 1024 px ni sous 768 px ; test : panneau ouvert, son bas est au-dessus de la barre ; mesure au navigateur à 820 × 1180, 768 × 1024 et 960 × 600 ; reste : le téléphone couché (30 rem de haut ou moins), où ouvrir la messagerie en pleine page est à décider
 
 ## Contraintes strictes
 
