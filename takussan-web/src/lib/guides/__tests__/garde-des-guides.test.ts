@@ -255,6 +255,30 @@ describe('les refus nomment le fichier', () => {
     await expect(lireLesGuides(racine)).rejects.toThrow(/^content\/guides\/en\/essai\.mdx : « updated »/);
   });
 
+  // TCK-3466 (P280.03) — la date de relecture est facultative, et une phrase neuve ne passe pas sous une signature antérieure.
+  const relu = (date: string) => EN_TETE.replace('updated: 2026-12-01\n', `updated: 2026-12-01\nreviewedOn: ${date}\n`);
+
+  it('sans `reviewedOn`, le guide se construit et ne se dit pas relu', async () => {
+    expect((await lireLeGuide(`${EN_TETE}${CORPS}`, FICHIER, 'fr')).reviewedOn).toBeNull();
+    expect((await lireLeGuide(`${EN_TETE.replace('updated', 'reviewedOn:\nupdated')}${CORPS}`, FICHIER, 'fr')).reviewedOn).toBeNull();
+  });
+
+  it('`reviewedOn` le jour du texte ou après passe ; avant, ou mal formé, il est refusé', async () => {
+    expect((await lireLeGuide(`${relu('2026-12-01')}${CORPS}`, FICHIER, 'fr')).reviewedOn).toBe('2026-12-01');
+    expect((await lireLeGuide(`${relu('2027-01-10')}${CORPS}`, FICHIER, 'fr')).reviewedOn).toBe('2027-01-10');
+    expect(await refus(`${relu('2026-11-30')}${CORPS}`)).toContain('postérieur à « reviewedOn »');
+    expect(await refus(`${relu('hier')}${CORPS}`)).toContain('reviewedOn');
+  });
+
+  it('refuse une relecture datée dans une seule langue', async () => {
+    const racine = mkdtempSync(join(tmpdir(), 'guides-'));
+    mkdirSync(join(racine, 'fr'));
+    mkdirSync(join(racine, 'en'));
+    writeFileSync(join(racine, 'fr', 'essai.mdx'), `${relu('2026-12-02')}${CORPS}`);
+    writeFileSync(join(racine, 'en', 'essai.mdx'), `${EN_TETE}${CORPS}`);
+    await expect(lireLesGuides(racine)).rejects.toThrow(/^content\/guides\/en\/essai\.mdx : « reviewedOn »/);
+  });
+
   it('refuse un fichier dont le nom n’est pas son slug', async () => {
     const racine = mkdtempSync(join(tmpdir(), 'guides-'));
     mkdirSync(join(racine, 'fr'));

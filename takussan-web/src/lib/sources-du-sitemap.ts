@@ -127,7 +127,7 @@ export const SOURCES: readonly SourceDeSitemap[] = [
     }),
   ),
   // TCK-3029 — les guides (`content/guides/`), `fr` et `en` seulement ; `lastmod` = `updated`, la date
-  // de la relecture, la même dans les deux langues (la garde l'exige). Un guide invalide fait lever
+  // du texte, la même dans les deux langues (la garde l'exige). Un guide invalide fait lever
   // le chargeur : la source est alors en panne et NOMMÉE au journal, jamais annoncée à moitié.
   {
     nom: 'guides',

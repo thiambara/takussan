@@ -29129,7 +29129,8 @@
   "guides": {
     "meta": {
       "indexTitle": "Guides: renting, buying and checking in Senegal",
-      "indexDescription": "Reliable answers to the questions you ask before signing a lease or buying in Senegal, written from Senegalese law, reviewed and signed."
+      "indexDescription": "Reliable answers to the questions you ask before signing a lease or buying in Senegal, written from Senegalese law.",
+      "indexDescriptionReviewed": "Reliable answers to the questions you ask before signing a lease or buying in Senegal, written from Senegalese law, reviewed and signed."
     },
     "breadcrumb": {
       "home": "Home",
@@ -29138,7 +29139,8 @@
     },
     "index": {
       "title": "Guides",
-      "lead": "Renting, buying, checking: reliable answers to the questions you ask before you sign. Every guide is written from Senegalese law, then reviewed and signed by a named person.",
+      "lead": "Renting, buying, checking: reliable answers to the questions you ask before you sign. Every guide is written from Senegalese law.",
+      "leadReviewed": "Renting, buying, checking: reliable answers to the questions you ask before you sign. Every guide is written from Senegalese law, then reviewed and signed by a named person.",
       "featured": "Featured",
       "all": "All",
       "themes": "Topics",
@@ -29163,7 +29165,8 @@
       "reviewedMark": "Signed review",
       "updated": "Updated on {date}",
       "minutes": "{count, plural, one {# min read} other {# min read}}",
-      "card": "{count, plural, one {Reviewed · {date} · # min} other {Reviewed · {date} · # min}}"
+      "card": "{date} · {count} min",
+      "cardReviewed": "Reviewed · {date} · {count} min"
     },
     "toc": {
       "title": "Contents",

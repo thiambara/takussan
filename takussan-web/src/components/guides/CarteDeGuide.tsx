@@ -7,10 +7,10 @@ import { cheminLocalise } from '@/i18n/routing';
 import type { Guide } from '@/lib/guides/contenu';
 import { cn } from '@/lib/utils';
 
-/** La date d'un guide, longue, au fuseau de Dakar. */
-export async function dateDuGuide(guide: Guide): Promise<string> {
+/** La date d'un guide, longue, au fuseau de Dakar : celle du texte, sauf demande contraire. */
+export async function dateDuGuide(guide: Guide, jour: string = guide.updated): Promise<string> {
   const format = await getFormatter({ locale: guide.langue });
-  return format.dateTime(new Date(`${guide.updated}T12:00:00Z`), { dateStyle: 'long', timeZone: 'Africa/Dakar' });
+  return format.dateTime(new Date(`${jour}T12:00:00Z`), { dateStyle: 'long', timeZone: 'Africa/Dakar' });
 }
 
 /** Un guide en carte — l'index et « À lire aussi ». */
@@ -29,7 +29,9 @@ export async function CarteDeGuide({ guide, className }: { readonly guide: Guide
       <span className="mt-1.5 line-clamp-3 text-sm leading-relaxed text-muted-foreground">{guide.description}</span>
       <span className="mt-auto flex items-center gap-1.5 pt-3 text-xs text-muted-foreground">
         <PenLine className="size-3.5" aria-hidden="true" />
-        {t('signature.card', { date: await dateDuGuide(guide), count: guide.minutes })}
+        {guide.reviewedOn === null
+          ? t('signature.card', { date: await dateDuGuide(guide), count: guide.minutes })
+          : t('signature.cardReviewed', { date: await dateDuGuide(guide, guide.reviewedOn), count: guide.minutes })}
       </span>
     </NextLink>
   );
