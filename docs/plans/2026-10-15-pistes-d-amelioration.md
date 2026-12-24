@@ -7437,7 +7437,7 @@ une prop de rendu, ou une même clé lue par deux hooks différents, peut lui é
 
 ### « Reste à rapprocher » boucle sans fin quand la lecture des relevés de banque échoue
 - Réf : P284.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3366
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/admin/reconciliation/reste/ResteARapprocher.tsx:107,153-160,460`, `takussan-web/src/components/admin/reconciliation/StatementsList.tsx:52`
 - Constat :
@@ -7449,6 +7449,7 @@ une prop de rendu, ou une même clé lue par deux hooks différents, peut lui é
   - Établi comment : lecture, puis test temporaire hors de `act()`.
 - Piste : donner à `releves` sa branche d'erreur avec « Réessayer » avant de monter `Contenu`, ou ne plus faire dépendre le squelette de `releves`. Garde : compter les lectures des relevés en échec, et en refuser plus de deux.
 - Mesure (2026-12-24, efe484c26, mesureur) : relu le composant et `StatementsList` ; test Vitest temporaire (retiré, vrais composants, API simulée au niveau de `fetch`, charge 4 à 7 sur 8 cœurs), 4 s, réponses en 50 ms → relevés en 403 : 18 lectures des relevés et 51 de `pending-payments` ; en 503 : 9 et 24 ; squelette encore à l'écran à la fin, ni alerte ni « Réessayer ». Témoin en 200 : 1 lecture des relevés, plus de squelette. Le harnais ne réessaie pas une lecture en échec, d'où un compte en 5xx plus haut qu'en vrai ; la boucle, elle, tient. Le 429 entretenu n'a pas été joué. Classement : A1, même défaut que P269.01, dont TCK-3265 a écrit l'attendu (au plus deux lectures, l'échec affiché avec « Réessayer »).
+- Mesure (2026-12-24, be1fa136f, implementeur) : test `ResteARapprocher.relectures.test.tsx` (vrais composants, réseau simulé, charge 5 sur 8 cœurs), avant correctif : relevés en 503 et en 403 → 10 lectures (la doublure cède après 8), ni alerte ni « Réessayer » → les relevés jamais lus rendent `EchecDeLecture` à la place du contenu ; au plus 2 lectures, « Réessayer » rend la page, une relecture en panne garde la liste. Sans le correctif : 3 rouges sur 4.
 
 ### Le paramétrage CSV de l'import perd ce qu'on y tape à chaque relecture, même réussie
 - Réf : P284.02
