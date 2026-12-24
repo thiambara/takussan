@@ -205,7 +205,7 @@ function LocationVacante({
               {t('gestes.voirLeBail')}
             </Link>
           ) : null}
-          <Link href={`/app/leases/new?property=${property.id}`} className={cn(buttonVariants({ variant: prochain ? 'outline' : 'default' }))}>
+          <Link href={`/app/leases/new?property=${property.id}`} className={cn(buttonVariants({ variant: prochain ? 'outline' : undefined }))}>
             <FilePlus2 className="size-4" strokeWidth={1.75} aria-hidden="true" />
             {t('gestes.creerUnBail')}
           </Link>

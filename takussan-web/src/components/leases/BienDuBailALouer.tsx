@@ -4,11 +4,11 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import { EncartLoueEncoreEnLigne } from '@/components/property-dashboard/LoueEncoreEnLigne';
 import { PasserLeBienDialog } from '@/components/property-dashboard/PasserLeBienDialog';
-import type { Lease } from '@/types/lease';
+import type { LeaseWithRelations } from '@/lib/queries/leases';
 
 interface BienDuBailALouerProps {
   readonly leaseId: number;
-  readonly property: NonNullable<Lease['property']>;
+  readonly property: NonNullable<LeaseWithRelations['property']>;
   readonly ouvert: boolean;
   readonly onOuvrir: (ouvert: boolean) => void;
 }

@@ -146,7 +146,7 @@ export function CarteOccupation({
             ) : null}
             <Link
               href={`/app/leases/new?property=${property.id}`}
-              className={cn(buttonVariants({ variant: prochain ? 'outline' : 'default' }), 'h-10 w-full')}
+              className={cn(buttonVariants({ variant: prochain ? 'outline' : undefined }), 'h-10 w-full')}
             >
               <FilePlus2 className="size-4" strokeWidth={1.75} aria-hidden="true" />
               {t('gestes.creerUnBail')}
