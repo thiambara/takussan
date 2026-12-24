@@ -10019,7 +10019,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un numéro de téléphone collé avec une marque invisible est refusé, et le champ transforme un numéro étranger en faux numéro sénégalais
 - Réf : P301.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3547
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Support/TelephoneSaisi.php:54`, `takussan-api/app/Services/Pont/InvitationsDuPont.php:160`, `takussan-web/src/lib/phone.ts:29-34,73-80`, `takussan-web/src/components/owners/InviteOwnerSheet.tsx:257`, `takussan-web/src/components/service-providers/InviteServiceProviderSheet.tsx:318`
 - Constat :
@@ -10032,6 +10032,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test temporaire par HTTP et test Vitest de `phone.ts`.
 - Piste : retirer les caractères de format (`\p{Cf}`) et tous les tirets (`\p{Pd}`) dans `TelephoneSaisi::normaliser()`, et la même chose en tête de `composerTelephone()` et `normalizePhoneInput()` ; faire passer `InvitationsDuPont::normaliser()` par le normaliseur commun. Tests : les formes ci-dessus, des deux côtés, rendent le même E.164.
 - Mesure (2026-12-24, 52de4175e, mesureur) : relu `TelephoneSaisi::normaliser()`, `InvitationsDuPont::normaliser()`, `phone.ts` et les deux feuilles d'invitation ; demande de contact publique par HTTP (test temporaire retiré, base de test, charge 16 à 53 sur 8 cœurs) → U+202A…U+202C, U+202D national, U+2066…U+2069, tirets U+2011 et U+200B au milieu : 422 `phone_e164` ; numéro sans marque, ou U+200E en tête : 201 ; création d'un client avec U+202A : 422. Vitest : `composerTelephone` de `U+202A +33 6 12 34 56 78 U+202C` sous `+221` → `+22133612345678`, que `isE164` accepte ; sans marque → `+33612345678` ; `normalizePhoneInput` garde les marques. Non joués : l'écran, et la copie depuis une vraie fiche de contact. Classement : A1, `TelephoneSaisi` (TCK-590, TCK-2025) promet de retirer les séparateurs de saisie et de rendre l'E.164, et `composerTelephone` promet d'honorer un `+` tapé en tête ; correctif attendu : retirer `\p{Cf}` et replier `\p{Pd}` des deux côtés avant toute autre règle. Borne : dans `InvitationsDuPont::normaliser()`, ne retirer que ces caractères, sans passer par le normaliseur commun, qui devinerait l'indicatif alors que ce code dit que « le pont ne le devine pas ».
+- Mesure (2026-12-24, 903fefe0b, implementeur) : reproduit avant correctif, en unitaire et par HTTP : U+202A…U+202C, U+202D, U+2066…U+2069, tirets U+2011 et U+2013, U+200B au milieu → non ramenés à E.164 ; `composerTelephone` de `U+202A +33 6 12 34 56 78 U+202C` → `+22133612345678` → `TelephoneSaisi::sansMarques()` et `sansMarquesInvisibles()` ; demande de contact publique : 201, E.164 en base ; pont : marques retirées, indicatif toujours pas deviné ; vu en plus, `PhoneInput` gardait « +221 » affiché devant le numéro étranger collé, corrigé. Ablation : API neutralisée, 8 rouges sur 35 et le cas HTTP rouge ; front neutralisé, 9 rouges sur 51 ; correctif remis, tout est vert.
 
 ### Un webhook signé dont le JSON est illisible est acquitté 200 : le paiement ou les messages sont perdus, et la ligne ne se rejoue pas
 - Réf : P301.02
