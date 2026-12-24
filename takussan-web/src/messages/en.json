@@ -10903,6 +10903,9 @@
         "toggle_domain": "Show or hide the {domain} domain",
         "domain_selected": "{count}/{total}",
         "not_enforced_reason": "No action in the app checks this capability yet: it has no effect for now.",
+        "not_effective": "No effect for this role",
+        "not_effective_reason": "This capability does nothing for this type of profile: it changes nothing in this role.",
+        "requires": "Also requires: {capabilities}",
         "unknown_capability": "Other capability"
       },
       "create": {

@@ -59,6 +59,17 @@ export interface CapabilityCatalogue {
    * Absent d'une réponse antérieure à TCK-587.
    */
   readonly not_enforced?: readonly NotEnforcedCapability[];
+  /**
+   * P291.08 (TCK-3445) — par capacité, celles qu'elle demande et les types de profil où elle agit.
+   * Un affichage : les policies de l'API restent seules juges. Absent d'une réponse antérieure.
+   */
+  readonly effects?: readonly CapabilityEffect[];
+}
+
+export interface CapabilityEffect {
+  readonly capability: CapabilityValue;
+  readonly requires: readonly CapabilityValue[];
+  readonly effective_for: readonly AgencyRoleBaseType[];
 }
 
 export interface NotEnforcedCapability {

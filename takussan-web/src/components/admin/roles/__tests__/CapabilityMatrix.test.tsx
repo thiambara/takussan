@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { withIntl } from '@/test/intl';
 import { CapabilityMatrix } from '../CapabilityMatrix';
-import type { CapabilityCatalogue } from '@/types/agency-role';
+import type { AgencyRoleBaseType, CapabilityCatalogue } from '@/types/agency-role';
 
 /**
  * Catalogue réduit, mais de la MÊME forme que `GET /api/capabilities` :
@@ -220,5 +220,83 @@ describe('<CapabilityMatrix>', () => {
     expect(box('payouts.approve')).toBeDisabled();
     await user.click(box('payouts.approve'));
     expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+/** P291.08 (TCK-3445) — les deux limites d'une capacité, dites à côté de sa case. */
+describe('<CapabilityMatrix> — prérequis et type de profil', () => {
+  const TOUS = ['agent', 'agency_admin', 'owner', 'service_provider'] as const;
+  const AVEC_EFFETS: CapabilityCatalogue = {
+    domains: [
+      { domain: 'leases', capabilities: ['leases.rent_review', 'leases.rent_review_force'] },
+      { domain: 'payments', capabilities: ['payments.reconcile'] },
+      { domain: 'payouts', capabilities: ['payouts.create', 'payouts.approve'] },
+    ],
+    total: 5,
+    platform_reserved: [],
+    effects: [
+      { capability: 'leases.rent_review', requires: [], effective_for: ['agent', 'agency_admin'] },
+      { capability: 'leases.rent_review_force', requires: ['leases.rent_review'], effective_for: ['agent', 'agency_admin', 'owner'] },
+      { capability: 'payments.reconcile', requires: [], effective_for: ['agency_admin'] },
+      { capability: 'payouts.create', requires: [], effective_for: TOUS },
+      { capability: 'payouts.approve', requires: ['payouts.create'], effective_for: TOUS },
+    ],
+  };
+  const rendre = (type: AgencyRoleBaseType, value: string[], onChange = vi.fn()) => {
+    render(withIntl(
+      <CapabilityMatrix catalogue={AVEC_EFFETS} value={value} onChange={onChange} baseProfileType={type} />,
+    ));
+    return onChange;
+  };
+
+  it('sans effet pour ce type de rôle : désactivée, raison écrite, hors du compte', () => {
+    rendre('agent', []);
+    expect(box('payments.reconcile')).toBeDisabled();
+    expect(screen.getByTestId('capability-not-effective-reason-payments.reconcile')).toHaveTextContent(
+      "Cette capacité n'agit pas pour ce type de profil : elle ne change rien à ce rôle.",
+    );
+    expect(screen.getByTestId('capability-matrix-count')).toHaveTextContent('0 sur 4');
+  });
+
+  it('pour un administrateur, la même capacité se coche et se compte', () => {
+    rendre('agency_admin', []);
+    expect(box('payments.reconcile')).toBeEnabled();
+    expect(screen.queryByTestId('capability-not-effective-payments.reconcile')).toBeNull();
+    expect(screen.getByTestId('capability-matrix-count')).toHaveTextContent('0 sur 5');
+  });
+
+  it('déjà accordée, elle reste dans la valeur émise, et n’y entre pas sinon', async () => {
+    const user = userEvent.setup();
+    const onChange = rendre('agent', ['payments.reconcile']);
+    await user.click(screen.getByRole('button', { name: 'Tout décocher' }));
+    expect(onChange).toHaveBeenLastCalledWith(['payments.reconcile']);
+    await user.click(box('payouts.create'));
+    expect(onChange).toHaveBeenLastCalledWith(['payments.reconcile', 'payouts.create']);
+  });
+
+  it('« Tout cocher » n’ajoute pas une capacité sans effet pour ce rôle', async () => {
+    const onChange = rendre('agent', []);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Tout cocher' }));
+    expect(onChange.mock.lastCall?.[0]).not.toContain('payments.reconcile');
+  });
+
+  it('un prérequis manquant se dit, sans fermer la case', () => {
+    rendre('agent', ['payouts.approve']);
+    expect(box('payouts.approve')).toBeEnabled();
+    expect(screen.getByTestId('capability-requires-payouts.approve')).toHaveTextContent(
+      'Demande aussi : Créer un reversement',
+    );
+  });
+
+  it('le prérequis coché, la mention disparaît', () => {
+    rendre('agent', ['payouts.create']);
+    expect(screen.queryByTestId('capability-requires-payouts.approve')).toBeNull();
+  });
+
+  it('un prérequis que ce rôle ne peut pas tenir n’est pas demandé', () => {
+    rendre('owner', []);
+    expect(box('leases.rent_review')).toBeDisabled();
+    expect(box('leases.rent_review_force')).toBeEnabled();
+    expect(screen.queryByTestId('capability-requires-leases.rent_review_force')).toBeNull();
   });
 });

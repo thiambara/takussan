@@ -205,4 +205,24 @@ describe('<AgencyRoleEditor>', () => {
     expect(box('team.invite')).not.toBeChecked();
     expect(box('properties.publish')).toBeChecked();
   });
+
+  /** P291.08 (TCK-3445) — la matrice juge ses cases pour le type de profil DU RÔLE. */
+  it('désactive ce qui est sans effet pour le type de profil du rôle', () => {
+    vi.mocked(useCapabilityCatalogue).mockReturnValue({
+      data: {
+        data: {
+          ...CATALOGUE,
+          effects: [{ capability: 'team.invite', requires: [], effective_for: ['agency_admin'] }],
+        },
+      },
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    } as unknown as ReturnType<typeof useCapabilityCatalogue>);
+    render(withIntl(<AgencyRoleEditor agencyId={1} role={CUSTOM_ROLE} canEdit />));
+
+    expect(box('team.invite')).toBeDisabled();
+    expect(box('properties.publish')).toBeEnabled();
+  });
 });

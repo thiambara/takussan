@@ -10903,6 +10903,9 @@
         "toggle_domain": "Afficher ou masquer le domaine {domain}",
         "domain_selected": "{count}/{total}",
         "not_enforced_reason": "Aucun geste de l'application ne vérifie encore cette capacité : elle ne change rien pour l'instant.",
+        "not_effective": "Sans effet pour ce rôle",
+        "not_effective_reason": "Cette capacité n'agit pas pour ce type de profil : elle ne change rien à ce rôle.",
+        "requires": "Demande aussi : {capabilities}",
         "unknown_capability": "Autre capacité"
       },
       "create": {

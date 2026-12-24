@@ -7,7 +7,7 @@ import { ChevronDown, CircleDashed, Lock } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import type { CapabilityCatalogue, CapabilityValue } from '@/types/agency-role';
+import type { AgencyRoleBaseType, CapabilityCatalogue, CapabilityValue } from '@/types/agency-role';
 
 const ANNEAU = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
@@ -18,6 +18,8 @@ interface CapabilityMatrixProps {
   readonly onChange: (next: CapabilityValue[]) => void;
   /** Rôle système : tout est visible, rien n'est modifiable. */
   readonly readOnly?: boolean;
+  /** Type de profil du rôle (P291.08) : une capacité peut n'agir que pour certains. */
+  readonly baseProfileType?: AgencyRoleBaseType;
 }
 
 /**
@@ -43,6 +45,13 @@ interface CapabilityMatrixProps {
  * raccourcis. Aucun droit ne change pour autant : une capacité sans effet déjà accordée reste
  * dans la valeur émise — « Tout cocher » et « Tout décocher » la conservent telle quelle.
  *
+ * ## Sans effet pour CE type de rôle, et prérequis (P291.08, TCK-3445)
+ *
+ * `effects` dit, par capacité, les types de profil où elle agit. Hors d'eux, elle suit la règle
+ * ci-dessus, avec sa propre raison. `requires` nomme celles qu'elle demande : la case reste
+ * cochable, et la ligne dit « Demande aussi : … » tant que l'autre n'est pas cochée — sauf si
+ * l'autre ne peut pas l'être pour ce rôle.
+ *
  * ## Le libellé, jamais le code (TCK-2676)
  *
  * Le code `<domaine>.<verbe>` n'est plus écrit sous le libellé : il vit dans le `title` de la
@@ -63,6 +72,7 @@ export function CapabilityMatrix({
   value,
   onChange,
   readOnly = false,
+  baseProfileType,
 }: CapabilityMatrixProps) {
   const t = useTranslations('admin.roles');
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
@@ -75,6 +85,17 @@ export function CapabilityMatrix({
     () => new Set((catalogue.not_enforced ?? []).map((row) => row.capability)),
     [catalogue.not_enforced],
   );
+  const effets = useMemo(
+    () => new Map((catalogue.effects ?? []).map((row) => [row.capability, row])),
+    [catalogue.effects],
+  );
+  /** Jugée ailleurs, mais sans effet pour le type de profil de ce rôle. */
+  const inerteIci = (c: CapabilityValue): boolean => {
+    const effet = effets.get(c);
+    return !notEnforced.has(c) && baseProfileType !== undefined && effet !== undefined
+      && !effet.effective_for.includes(baseProfileType);
+  };
+  const sansEffet = (c: CapabilityValue): boolean => !reserved.has(c) && (notEnforced.has(c) || inerteIci(c));
   const selected = useMemo(() => new Set(value), [value]);
 
   /**
@@ -84,10 +105,13 @@ export function CapabilityMatrix({
    * aucun geste pour être résolu. TCK-2676 : les sans effet aussi — le compte ne
    * dit plus que ce qui agit.
    */
-  const attribuable = (c: CapabilityValue) => !reserved.has(c) && !notEnforced.has(c);
+  const attribuable = (c: CapabilityValue) => !reserved.has(c) && !sansEffet(c);
   const grantable = catalogue.domains.flatMap((d) => d.capabilities).filter(attribuable);
   /** Les capacités sans effet déjà accordées : aucun raccourci ne les retire ni ne les ajoute. */
-  const conservees = value.filter((c) => notEnforced.has(c) && !reserved.has(c));
+  const conservees = value.filter(sansEffet);
+  /** Les capacités que celle-ci demande, attribuables à ce rôle et pas encore cochées. */
+  const manquantes = (c: CapabilityValue): CapabilityValue[] =>
+    (effets.get(c)?.requires ?? []).filter((r) => attribuable(r) && !selected.has(r));
 
   const toggle = (capability: CapabilityValue) => {
     if (readOnly || !attribuable(capability)) return;
@@ -145,8 +169,8 @@ export function CapabilityMatrix({
           const domainGranted = domainGrantable.filter((c) => selected.has(c)).length;
           // Les sans effet en bas de leur domaine ; l'ordre du catalogue est gardé de part et d'autre.
           const ordonnees = [
-            ...group.capabilities.filter((c) => !notEnforced.has(c) || reserved.has(c)),
-            ...group.capabilities.filter((c) => notEnforced.has(c) && !reserved.has(c)),
+            ...group.capabilities.filter((c) => !sansEffet(c)),
+            ...group.capabilities.filter(sansEffet),
           ];
 
           return (
@@ -169,7 +193,7 @@ export function CapabilityMatrix({
                       count: domainGranted,
                       total: domainGrantable.length,
                     })
-                    : t('matrix.not_enforced')}
+                    : t(group.capabilities.some(inerteIci) ? 'matrix.not_effective' : 'matrix.not_enforced')}
                   <ChevronDown
                     className={cn('size-4 transition-transform', isCollapsed && '-rotate-90')}
                     aria-hidden="true"
@@ -182,6 +206,9 @@ export function CapabilityMatrix({
                   {ordonnees.map((capability) => {
                     const isReserved = reserved.has(capability);
                     const isNotEnforced = !isReserved && notEnforced.has(capability);
+                    const isInert = !isReserved && inerteIci(capability);
+                    const estSansEffet = isNotEnforced || isInert;
+                    const demandees = estSansEffet || isReserved ? [] : manquantes(capability);
                     const isChecked = selected.has(capability);
                     return (
                       <li key={capability} className="border-b border-border/50 last:border-b-0">
@@ -196,7 +223,7 @@ export function CapabilityMatrix({
                           // de la carte.
                           className={cn(
                             'flex flex-wrap items-start gap-x-3 gap-y-1 px-4 py-2.5 text-sm',
-                            isReserved || isNotEnforced
+                            isReserved || estSansEffet
                               ? 'cursor-not-allowed'
                               : readOnly
                                 ? 'cursor-default'
@@ -208,14 +235,14 @@ export function CapabilityMatrix({
                             className="mt-0.5 size-4 shrink-0 accent-primary"
                             title={capability}
                             checked={isChecked}
-                            disabled={isReserved || isNotEnforced || readOnly}
+                            disabled={isReserved || estSansEffet || readOnly}
                             onChange={() => toggle(capability)}
                           />
                           <span className="min-w-0 flex-1 basis-40">
                             <span
                               className={cn(
                                 'block',
-                                isReserved || isNotEnforced ? 'text-muted-foreground' : 'text-foreground',
+                                isReserved || estSansEffet ? 'text-muted-foreground' : 'text-foreground',
                               )}
                             >
                               {label(capability)}
@@ -226,6 +253,22 @@ export function CapabilityMatrix({
                                 data-testid={`capability-not-enforced-reason-${capability}`}
                               >
                                 {t('matrix.not_enforced_reason')}
+                              </span>
+                            ) : null}
+                            {isInert ? (
+                              <span
+                                className="block text-xs text-muted-foreground"
+                                data-testid={`capability-not-effective-reason-${capability}`}
+                              >
+                                {t('matrix.not_effective_reason')}
+                              </span>
+                            ) : null}
+                            {demandees.length > 0 ? (
+                              <span
+                                className="block text-xs text-muted-foreground"
+                                data-testid={`capability-requires-${capability}`}
+                              >
+                                {t('matrix.requires', { capabilities: demandees.map(label).join(', ') })}
                               </span>
                             ) : null}
                           </span>
@@ -239,14 +282,14 @@ export function CapabilityMatrix({
                               {t('matrix.platform_reserved')}
                             </Badge>
                           ) : null}
-                          {isNotEnforced ? (
+                          {estSansEffet ? (
                             <Badge
                               variant="outline"
                               className="shrink-0 gap-1"
-                              data-testid={`capability-not-enforced-${capability}`}
+                              data-testid={`capability-${isInert ? 'not-effective' : 'not-enforced'}-${capability}`}
                             >
                               <CircleDashed className="size-3" aria-hidden="true" />
-                              {t('matrix.not_enforced')}
+                              {t(isInert ? 'matrix.not_effective' : 'matrix.not_enforced')}
                             </Badge>
                           ) : null}
                         </label>

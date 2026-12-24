@@ -201,6 +201,7 @@ export function AgencyRoleEditor({ agencyId, role, canEdit, editionFermee = fals
             value={capabilities}
             onChange={setCapabilities}
             readOnly={readOnly}
+            baseProfileType={role.base_profile_type}
           />
         )}
       </div>
