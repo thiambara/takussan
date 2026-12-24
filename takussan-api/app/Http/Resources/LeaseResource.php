@@ -5,6 +5,7 @@ namespace App\Http\Resources;
 use App\Http\Controllers\Api\LeaseController;
 use App\Http\Resources\Bases\BaseResource;
 use App\Models\Booking;
+use App\Models\Enums\LeaseType;
 use App\Models\Inventory;
 use App\Models\Lease;
 use App\Models\LeaseSignature;
@@ -12,6 +13,7 @@ use App\Models\User;
 use App\Services\Lease\EarlyTerminationService;
 use App\Services\Lease\GestesDuBail;
 use App\Services\Lease\LandlordSignatory;
+use App\Services\Lease\LeaseDefaults;
 use App\Services\Lease\LeaseSignatureService;
 use App\Services\Lease\RentReviewSchedule;
 use App\Services\Lease\RentReviewService;
@@ -112,7 +114,9 @@ class LeaseResource extends BaseResource
             // manquante sortirait sérialisée (`[]`) au lieu d'être retirée. La clé est ôtée plus bas.
             'commission_amount' => $this->commission_amount !== null ? (float) $this->commission_amount : null,
             'payment_frequency' => $this->payment_frequency?->value,
-            'payment_day' => $this->payment_day,
+            // TCK-3568 (P304.06) — sur le détail, le jour et le préavis que le bail EXÉCUTE, colonnes vides
+            // comprises ; une liste rend les colonnes : ses champs choisis peuvent ne pas les avoir lues.
+            'payment_day' => $this->ditCeQuIlExecute() ? LeaseDefaults::jourDePaiement($this->resource) : $this->payment_day,
             // P133.04 (TCK-1381) — la pénalité de retard et son délai de grâce, que le renouvellement
             // reprend du bail d'origine : le dialogue de renouvellement les pré-remplit et les montre.
             'late_fee_percent' => $this->late_fee_percent !== null ? (float) $this->late_fee_percent : null,
@@ -135,7 +139,9 @@ class LeaseResource extends BaseResource
                 : null,
             'early_termination_reason' => $this->early_termination_reason,
             'early_termination_invoice_id' => $this->early_termination_invoice_id,
-            'notice_period_days' => $this->notice_period_days,
+            'notice_period_days' => $this->ditCeQuIlExecute()
+                ? app(EarlyTerminationService::class)->resolveNoticeDays($this->resource)
+                : $this->notice_period_days,
             // P98.05 — le nombre de mois que la résiliation exécutera (figé sur le bail, sinon le
             // réglage), pour l'estimation du dialogue de demande. Sur le détail seul (`forViewer`) :
             // à défaut de valeur figée, il lit le réglage de l'agence, une requête par bail.
@@ -226,6 +232,12 @@ class LeaseResource extends BaseResource
         }
 
         return $data;
+    }
+
+    /** TCK-3568 — le détail d'une location ; une vente garde ses colonnes, sans jour ni préavis prêté. */
+    private function ditCeQuIlExecute(): bool
+    {
+        return $this->viewer !== null && $this->resource instanceof Lease && $this->resource->type !== LeaseType::Sale;
     }
 
     /**

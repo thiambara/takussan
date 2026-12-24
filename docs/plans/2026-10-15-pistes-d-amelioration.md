@@ -381,7 +381,7 @@ voie d'écriture (angle 13, puis 47).
 | 302 | Réponses fabriquées dans les tests du front que l'API ne rend jamais (fonctions de fabrique et `fetch` bouchonné sous `takussan-web/src/**/__tests__`, écrans à plusieurs états : liens publics, paiement, reversement, signature, face aux ressources de `takussan-api/app/Http/Resources` et aux contrôleurs publics), hors du lien de pénalité de P283.01 : état d'écran inatteignable gardé par un test vert, état réel jamais joué, champs qui se contredisent — né de P283.01 | fait |
 | 303 | Formulaires recopiés d'une lecture, quand cette lecture se relit avec SUCCÈS pendant la saisie (`useEffect` ou ajustement au rendu qui repose l'état sur `data`, `key` tirée d'une date de lecture ou de modification, `form.reset` sur la réponse, sous `takussan-web/src/components`), hors du paramétrage CSV de P284.02 et des relectures en panne de l'angle 284 : saisie effacée au retour sur l'onglet, valeur d'un autre auteur mêlée à la sienne, version relue jamais annoncée — né de P284.02 | fait |
 | 304 | Réglages d'agence que seul l'écran applique à la création (`takussan-api/app/Services/Model`, `ReglagesDeBailDeLAgence`, `LeaseDefaults`, `StoreLeaseRequest` et leurs pareils pour les biens, factures, reversements et réservations) : champ omis enregistré vide ou à zéro sans que l'API reprenne le réglage ni le dise, pour tout appelant qui ne passe pas par le formulaire, hors des lectures en échec de l'angle 285 et du réglage changé après coup de l'angle 283 — né de P285.03 | fait |
-| 305 | Invité qui accepte puis quitte l'assistant d'entrée avant la fin (`InvitationService`, `ServiceProviderOnboardingService`, `OwnerOnboardingService`, assistants de `takussan-web/src/app/onboarding`, brouillons d'assistant, « Démarrer »), hors de la panne de lecture de P286.01 : profil déjà actif sans numéro vérifié, intervention jointe jamais assignée sans que l'agence le sache, assistant qu'aucun écran ne rouvre — né de P286.01 | à faire |
+| 305 | Invité qui accepte puis quitte l'assistant d'entrée avant la fin (`InvitationService`, `ServiceProviderOnboardingService`, `OwnerOnboardingService`, assistants de `takussan-web/src/app/onboarding`, brouillons d'assistant, « Démarrer »), hors de la panne de lecture de P286.01 : profil déjà actif sans numéro vérifié, intervention jointe jamais assignée sans que l'agence le sache, assistant qu'aucun écran ne rouvre — né de P286.01 | fait |
 | 306 | Place du focus clavier après un geste de `/app` et de `/super-admin` (bouton d'envoi passé `disabled` pendant la requête, ligne retirée d'une liste, dialogue ou menu refermé sur un élément disparu, `takussan-web/src/components`), hors du clavier tactile d'ADR-0133 et des toasts de l'angle 287 : focus rendu à la page, annonce perdue par un lecteur d'écran, suite du parcours à retrouver depuis le haut — né de P287.09 | à faire |
 | 307 | Site public et `/app` lus avec une police de navigateur agrandie (20 et 24 px par défaut, réglage « Grande » et « Très grande » de Chrome) ou un zoom de 200 %, hors des seuils en pixels de P288.01 et P288.02 : la racine suit ce réglage, alors que des largeurs, hauteurs et réserves sont écrites en pixels (`--floating-dock-base`, hauteurs déclarées à `useFloatingDockSlot`, colonne et rail de `takussan-web/src/components/layout`, `sizes` des images) : barre qui couvre un bouton, libellé coupé, colonne trop étroite — né de P288.01 et P288.02 | à faire |
 | 308 | Marques de cache consommées avant un geste qui peut encore échouer (code à usage unique retiré par `SignatureOtpService::attempt`, `PhoneVerificationService`, `DeletionStepUpService`, essais et délais de `RateLimiter::hit`, verrous `Cache::add` sous `takussan-api/app/Services`), quand la transaction qui suit est défaite ou que la requête finit en 500 : code juste redemandé, essai compté à tort, délai de renvoi qui court, geste bloqué jusqu'à l'échéance de la marque — né de P289.02 | à faire |
@@ -410,6 +410,8 @@ voie d'écriture (angle 13, puis 47).
 | 331 | Gestes offerts à côté d'un formulaire modifié et non enregistré, sur la même page (publier, dépublier, archiver, dupliquer, changer de statut, joindre une pièce, changer d'onglet ou de section, sous `takussan-web/src/components`), hors des textes de lieu de P303.05, du mandat de P303.06 et des navigations de l'angle 316 : saisie perdue par le démontage du formulaire, annonce mise en ligne avec le texte d'avant alors que la correction est à l'écran — né de P303.05 et P303.06 | à faire |
 | 332 | Deux écrans qui créent le même objet par la même route, dont l'un envoie un corps plus court (panneau, feuille ou geste rapide face au formulaire complet : client, visite, intervention, facture, reversement, demande de réservation, sous `takussan-web/src/components` et `takussan-web/src/lib/queries`), hors du bail repris de P304.01 et des gestes à deux routes de l'angle 310 : champ que le formulaire préremplit et que le raccourci tait, objet né incomplet sans que l'écran le dise, test du raccourci doublé par une réponse réduite — né de P304.01 | à faire |
 | 333 | Valeur de repli affichée ou imprimée (`?? '—'`, `?? 0`, ligne omise, sous `takussan-api/resources/views/pdf`, `takussan-api/app/Http/Resources` et les fiches de `takussan-web/src/components`) face à celle que le service exécute pour la même colonne vide, hors du bail de P304.06 et des PDF figés de l'angle 140 : document ou écran qui dit « aucun » quand une règle par défaut s'applique, ou l'inverse — né de P304.06 | à faire |
+| 334 | Écritures d'API qui reposent un état `active` ou ouvert sans lire celui qu'elles remplacent (`forceFill(['status' => …Active…])`, `materializeOrRestore`, `restore()`, réouvertures, sous `takussan-api/app/Services` et `takussan-api/app/Http/Controllers`, atteintes par une route que l'intéressé peut rejouer), hors des fins d'assistant de P305.01, de l'acceptation d'invitation de P208.02 et des courses de l'angle 211 : suspension, pause, retrait ou refus posé par un tiers défait sans son accord ni trace — né de P305.01 | à faire |
+| 335 | Écrans communs de `/app` ouverts par un prestataire, dont le profil n'a pas d'agence (`agency_id` et `agency` nuls dans `GET /api/me/profiles`) : sommaire du profil, sélecteur d'espace, réglages, notifications, messagerie, abonnement (`takussan-web/src/components/profile`, `takussan-web/src/components/layout`, `takussan-web/src/lib/profil`, `takussan-web/src/lib/access`), hors du statut tu de P305.02 et des écrans d'intervention : espace dit absent, agence jamais nommée, réglage ou lecture qui suppose une agence — né de P305.02 | à faire |
 
 
 ---
@@ -10524,7 +10526,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Le contrat et la fiche taisent un jour de paiement et un préavis que l'échéancier et le départ appliquent
 - Réf : P304.06
-- Statut : retenu · autonome
+- Statut : fait · TCK-3568
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/resources/views/pdf/leases/contract.blade.php:128`, `takussan-api/app/Services/Model/LeaseService.php:602`, `takussan-web/src/components/leases/fiche/CartesDuBail.tsx:171-177,199`, `takussan-api/app/Http/Resources/LeaseResource.php:115,134`
 - Constat :
@@ -10534,6 +10536,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; test temporaire qui rend la vue du contrat et génère l'échéancier.
 - Piste : une seule fonction rend le jour et le préavis exécutés, lue par le contrat, la ressource et l'échéancier. Garde : bail aux colonnes vides → contrat et fiche disent 1 et 30.
 - Mesure (2026-12-24, 4a7270a96, mesureur) : relus `contract.blade.php`, `LeaseResource`, `CartesDuBail`, `scheduleUnderLock()` et `resolveNoticeDays()` ; test PHP temporaire (retiré ; routes réelles, base de test, charge 9 à 10 sur 8 cœurs), bail aux colonnes vides → contrat « Jour de paiement — » et « 30 jour(s) (1 mois) » de préavis, première échéance au 2026-12-01, et la ressource du détail rend `payment_day` et `notice_period_days` nuls quand l'indemnité y est résolue (4). `CarteDuree` ne dit alors aucun préavis (lu). Constat confirmé. Correctif : une fonction rend le jour exécuté (`payment_day ?? LeaseDefaults::PAYMENT_DAY`), lue par l'échéancier, le contrat et la ressource du détail, qui rend aussi `resolveNoticeDays()` ; sans écrire en base, sans changer une échéance, et sans préavis neuf sur la fiche d'une vente, qui n'en a pas. Classement : A1, ADR-0042 § 1 écrit « Le contrat imprime tout ce que le bail exécute », `payment_day` est dans `Lease::CONTRACT_PRINTED_TERMS`, et aucun montant ni date ne change.
+- Mesure (2026-12-24, d9a5fc389, implementeur) : test écrit avant le correctif, bail aux colonnes vides → contrat « Jour de paiement — » au lieu de 1 (rouge) ; une fois le contrat corrigé, la fiche rend encore `payment_day` puis `notice_period_days` nuls (rouge par ablation) → `LeaseDefaults::jourDePaiement()`, lue par l'échéancier, le contrat et le détail du bail, qui rend aussi `resolveNoticeDays()` ; contrat et fiche disent 1 et 30, première échéance au 1er, colonnes toujours vides en base, vente inchangée. `LeaseContractTermsTest`, 3 cas neufs, verts ; six ablations, six rouges. Les listes rendent toujours la colonne : avec des champs choisis, une colonne non lue ne se distingue pas d'une colonne vide.
 
 ### L'API accepte un bail d'habitation sans loyer, et l'échéancier réclame 0 F chaque mois
 - Réf : P304.07
@@ -10565,3 +10568,137 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Mesure (2026-12-24, d9a5fc389, delegue) : relu l'entrée, `BookingService.php:196`, `BookingExpirationService` (`getExpiryThresholdHours`, `responseDeadline`, `expire`), `ExpireBookings`, `StoreBookingRequest.php:109`, `BookingDetail.tsx:312,454`, TCK-101, TCK-575, l'ADR-0110 amendé (l. 156-160), et cherché `porteur (` avec « expir » dans le fichier et l'archive ; aucun test lancé → le constat tient par lecture, aucune décision du porteur trouvée ne le tranche, et les écrits se contredisent : TCK-101 dit qu'à 0 « l'agence opte out (pas d'expiration automatique) », TCK-575 relève et teste J+7 à 0, et l'ADR-0110 prévoit une échéance par défaut même à 0 (48 h après une contre-offre refusée). Relevé en plus : le seuil d'une agence est borné à 168 h, soit 7 jours depuis la création ; hors contre-offre, l'échéance par défaut ne change donc la date d'expiration que pour une agence à 0 ou un bien sans agence. Recommandation : la première option, ne plus poser J+7 quand l'agence du bien a mis le réglage à 0, une échéance envoyée par l'appelant ou choisie par le client restant appliquée ; c'est le sens de TCK-101 et le sort actuel d'une demande du site public. Garder J+7 ailleurs : sans lui, une demande saisie sur un bien sans agence n'expirerait plus, et la fiche, qui lit `expires_at`, perdrait sa ligne d'échéance. Les demandes déjà enregistrées gardent leur échéance ; le test de TCK-575 se réécrit. Pas validé : c'est une règle qui engage le client, dont la demande resterait en attente sans terme, et elle renverse un comportement testé ; il manque la décision du porteur sur ce que « désactivé » promet, et sur la parenthèse de l'ADR-0110 qui suppose une échéance à 0.
 - Mesure (2026-12-24, 07fadc9b2, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; recommandation des agents reprise ; « désactivé » veut alors dire la même chose sur le site public et dans l'application, comme l'écrit TCK-101 ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : ce que « désactivé » promet pour une demande sans échéance choisie ».
 - Mesure (2026-12-24, 3dac03541, implementeur) : avant correctif, réglage à 0 et saisie sans date → `expires_at` à J+7 (test rouge) → `BookingExpirationService::echeanceParDefaut()` ; `BookingResponseDeadlineTest` 11 verts : aucune échéance et encore en attente à J+8 après les deux tâches, échéance envoyée appliquée, 7 jours pour un réglage ordinaire ou un bien sans agence. Le correctif retiré, le cas du réglage à 0 rougit. La fiche sans échéance n'en affiche aucune (garde front). L'ADR-0110 portait déjà la précision.
+
+## Angle 305 — L'invité qui accepte puis quitte son assistant d'entrée avant la fin
+
+*Exploré le 2026-12-24 sur `pre-dev` 4a7270a96, par l'explorateur. Tout a été relu par l'explorateur lui-même, sans sous-agent. Mesures par des tests temporaires, retirés : un test PHP sur les routes réelles (base de test, limites de débit coupées, invitations et suspensions passées par leurs routes) et trois tests Vitest (vraies pages et vrai assistant, actions serveur et brouillon simulés). Charge 5 à 12 sur 8 cœurs. Aucun écran n'a été joué dans un navigateur, et la part des invités qui partent avant la fin n'est pas mesurée. Lus sans défaut : le bailleur reçoit ses biens dès l'acceptation, le premier prospect de l'agent reste dans ses clients ; seul le prestataire perd quelque chose à ne pas finir.*
+
+### Un agent ou un bailleur suspendu par son agence lève lui-même la suspension en rejouant la fin de l'assistant d'entrée
+- Réf : P305.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Onboarding/AgentOnboardingService.php:59-61`, `takussan-api/app/Services/Onboarding/OwnerOnboardingService.php:61-63`, `takussan-api/app/Services/Onboarding/ServiceProviderOnboardingService.php:57-61`, `takussan-api/routes/api/onboarding.php:46-56`
+- Constat :
+  - `complete()` passe à `active` tout profil qui ne l'est pas, sans lire son statut ; le contrôleur vérifie seulement que le profil est au compte (lu).
+  - mesuré, agent suspendu par `POST /api/agencies/{a}/team/{u}/suspend` : `GET /api/customers` sous ce profil → 403. `POST /api/agent/onboard/complete` → 200, profil `active`, et la même liste rend de nouveau le client de l'agence.
+  - mesuré, même agent dont c'était le seul espace, jetons révoqués par la suspension : il se reconnecte par mot de passe (200), rejoue la route (200), profil `active`.
+  - mesuré, bailleur `blocked` : 200, profil `active`.
+  - Témoin : le prestataire suspendu reçoit 403 `onboarding.service_provider_suspended` (mesuré). TCK-592 a posé ce refus pour lui seul.
+  - Le journal écrit `agent_onboarding_completed`, pas une réactivation (lu).
+  - Aucun écran n'offre ce geste à un profil suspendu : `GET /api/me/profiles` ne rend que les profils actifs (lu). Il faut appeler la route, ou finir un assistant ouvert avant la suspension (déduit, à vérifier).
+  - P208.02 (TCK-2192) a fermé la même porte à l'acceptation d'une invitation, pas à la fin de l'assistant.
+  - Établi comment : lecture, puis test temporaire.
+- Piste : n'accepter que `draft` et `active` dans les deux services, avec un refus à code comme pour le prestataire, jugé avant toute écriture. Garde : profil suspendu, bloqué ou inactif → refus et statut inchangé, pour les trois rôles.
+
+### L'API tait le statut du profil prestataire : le panneau « Bienvenue chez… » et la note « Vous travaillez déjà avec… » ne s'affichent jamais
+- Réf : P305.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Resources/Api/Me/ProfileResource.php:136-145`, `takussan-web/src/app/onboarding/service-provider/page.tsx:64-103,127-129`, `takussan-web/src/components/profile/sommaire/details-du-sommaire.ts:45,58-64`
+- Constat :
+  - `statusValue()` rend `null` pour un prestataire, alors que son profil a un statut (lu). mesuré : `GET /api/me/profiles` d'un prestataire actif → `"status": null`.
+  - La page décide sur `status === 'active'` (lu). mesuré, vraie page, prestataire de deux agences :
+
+    | statut reçu | avec `?sp=` | sans `?sp=` |
+    |---|---|---|
+    | `active` (celui des tests) | assistant et note des autres agences | panneau multi-agences |
+    | `null` (celui de l'API) | assistant sans la note | renvoi à `/app` |
+
+  - La note (TCK-2946) et le panneau (TCK-262) sont donc livrés et jamais vus ; leurs tests simulent un statut que l'API ne rend pas.
+  - Le sommaire du profil compte les espaces `active` : un prestataire lit « Aucun espace professionnel » (lu, non joué).
+  - Établi comment : lecture ; test PHP pour la réponse ; test Vitest de la page avec les deux valeurs.
+- Piste : rendre le statut du prestataire comme celui des trois autres profils. Garde : la route rend un statut non nul pour chacun des quatre types, et le test de la page prend sa réponse de cette forme.
+
+### Le prestataire qui quitte l'assistant ne retrouve plus l'intervention pour laquelle on l'a invité, et rien ne rouvre l'assistant
+- Réf : P305.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/lib/onboarding-reprise.ts:19-33`, `takussan-web/src/hooks/useAutosaveBrouillon.ts:104-132`, `takussan-web/src/app/onboarding/service-provider/page.tsx:51,101-103`, `takussan-web/src/app/onboarding/agent/page.tsx:41`, `takussan-web/src/app/onboarding/owner/page.tsx:41`, `takussan-api/app/Http/Controllers/Api/Me/MeProfilesController.php:58`
+- Constat :
+  - mesuré, invité depuis une intervention, invitation acceptée, assistant quitté : intervention sans prestataire ; sa liste d'interventions est vide, la fiche rend 403, « Démarrer » ne propose que la pièce d'identité, aucun avis ne lui est adressé. Témoin : la fin de l'assistant lui assigne l'intervention.
+  - Le bandeau de reprise de l'accueil part des brouillons. mesuré : ouvrir l'assistant puis partir n'en écrit aucun, au premier écran comme au second. C'est voulu depuis TCK-566, mais l'invité entré par code SMS a déjà son numéro vérifié : il arrive au second écran, où rien ne s'enregistre.
+  - Le pied de page lui dit pourtant « Vos réponses sont enregistrées […] vous pouvez reprendre plus tard » (lu).
+  - Sans `?sp=`, `?agent=` ou `?owner=`, les pages cherchent un profil `draft`. L'API ne rend que des profils actifs (lu) : cette recherche ne trouve jamais rien.
+  - mesuré, sans session, les trois pages renvoient à la connexion en perdant ce paramètre ; le retour mène donc à `/app`.
+  - Rouvrir le lien de l'invitation affiche « Cette invitation a déjà servi » et mène à la connexion, sans l'assistant (lu, `EcranFerme.tsx`).
+  - `docs/features.md:699` prévoit un « bandeau persistant » de reprise de l'onboarding. P286.01 n'a traité que la panne de lecture.
+  - Établi comment : lecture ; test PHP des routes ; tests Vitest des pages et de l'assistant.
+- Piste : montrer l'intervention jointe sur l'accueil du prestataire tant que son lien n'est pas consommé, avec le chemin de l'assistant ; garder la chaîne de requête au passage par la connexion. Ou assigner dès l'acceptation : c'est un choix de produit. Garde : invitation acceptée, assistant quitté → l'accueil mène à l'intervention.
+
+### Un brouillon qui dit « numéro non vérifié » bloque l'assistant pour toujours une fois le numéro vérifié ailleurs
+- Réf : P305.04
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/onboarding/ServiceProviderOnboardingWizard.tsx:61-71`, `takussan-web/src/components/onboarding/AgentOnboardingWizard.tsx:82-102`, `takussan-web/src/components/onboarding/OwnerOnboardingWizard.tsx:58-68`, `takussan-web/src/components/onboarding/invite/AssistantDInvite.tsx:23-25`, `takussan-web/src/components/onboarding/invite/EtapeDuNumero.tsx:77-121`, `takussan-api/app/Http/Controllers/Api/Auth/PhoneVerificationController.php:86`
+- Constat :
+  - Saisir son numéro écrit un brouillon `verified: false`. À la reprise, cette valeur l'emporte sur celle du compte (lu, `mergeDraft`).
+  - mesuré, assistant du prestataire, compte au numéro vérifié depuis (dans le profil, par exemple) et ce brouillon : l'écran 1 s'ouvre. mesuré, l'API refuse alors le code : 422 `phone.already_verified`. L'écran affiche « Ce numéro est déjà vérifié » et ne propose que « Modifier » et « Recevoir le code » : l'écran 2, donc l'intervention, est hors d'atteinte.
+  - Même réponse 422 si la première vérification a réussi mais que sa réponse s'est perdue : le code rejoué est refusé de même (mesuré côté API).
+  - Cas inverse mesuré : brouillon `verified: true`, numéro du compte changé depuis et non vérifié. L'écran 2 s'ouvre en disant « Numéro vérifié », « Accepter » échoue sur « code invalide » (422), et rien ne ramène au numéro.
+  - Les assistants de l'agent et du bailleur relisent le brouillon de la même façon (lu, non joués).
+  - Établi comment : lecture ; vrai assistant avec brouillon et actions simulés ; réponses de l'API par test PHP.
+- Piste : à la reprise, prendre `verified` du compte et jamais du brouillon ; traiter `phone.already_verified` comme une vérification faite. Garde : les deux brouillons ci-dessus, pour les trois assistants.
+
+### L'agence ne sait pas que son invité a accepté sans prendre l'intervention
+- Réf : P305.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Notifications/InvitationAcceptedNotification.php:36-50`, `takussan-api/lang/fr/notifications.php:24-28`, `takussan-web/src/components/maintenance/fiche/ChoixDuPrestataire.tsx:30-31,183-192`
+- Constat :
+  - mesuré, invitation acceptée et assistant quitté : le seul avis à l'agence est le courriel d'acceptation. Il dit que la personne a rejoint la plateforme, sans nommer l'intervention (lu).
+  - mesuré : la réponse de la fiche d'intervention rend « à dispatcher », en attente de l'agence, sans aucune trace de l'invitation. Rien n'y dit qu'un prestataire a été invité pour elle, ni qu'il est entré.
+  - Le prestataire apparaît bien dans les suggestions (mesuré) : l'agence peut la lui envoyer, si elle comprend qu'il ne l'a pas.
+  - Le délai de réponse annoncé à l'invité (48 h par défaut) n'a aucun effet à son terme : c'est voulu (ADR-0122), mais l'agence ne le voit pas passer.
+  - Établi comment : test temporaire ; lecture du texte et du composant. Le journal de l'intervention n'a pas été ouvert.
+- Piste : dire sur la fiche « Demba Sow, invité le… · a rejoint, n'a pas encore répondu », et nommer l'intervention dans l'avis d'acceptation. Garde : la fiche rend l'invitation jointe et son état.
+
+### L'invité entré par mot de passe reste sans numéro : la vérification dite obligatoire se saute en quittant la page, et rien ne la redemande
+- Réf : P305.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Invitation/InvitationService.php:1117`, `takussan-api/app/Services/Onboarding/DemarrageDeLEspace.php:77-84`, `takussan-api/app/Http/Resources/ServiceProviderDirectoryResource.php:35`, `takussan-api/app/Services/Property/PublishReadiness.php:71-79`
+- Constat :
+  - `docs/features.md:696` dit la vérification obligatoire pour le bailleur. L'acceptation active pourtant le profil avant elle (lu).
+  - mesuré, prestataire invité par e-mail avec un numéro, accepté par mot de passe, assistant quitté : profil `active`, numéro du compte vide. « Démarrer » n'a aucune étape pour le numéro.
+  - Les suggestions de l'agence montrent le numéro de l'invitation (mesuré) ; rien n'y dit qu'il n'est pas vérifié (mesuré : aucun champ de la réponse).
+  - Conséquences lues : aucun SMS ni WhatsApp ne lui part, et un bien dont il est le contact ne se publie pas.
+  - L'entrée par code SMS vérifie le numéro : elle n'est pas concernée (lu).
+  - Établi comment : lecture ; test temporaire pour le prestataire seul.
+- Piste : une étape « Vérifier votre numéro » dans « Démarrer », pour l'agent, le bailleur et le prestataire, tant que le numéro du compte n'est pas vérifié. Garde : profil actif sans numéro vérifié → l'étape est là ; vérifié → elle part.
+
+### L'espace qu'on vient de rejoindre ne devient l'espace actif qu'à la fin de l'assistant
+- Réf : P305.07
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Controllers/Public/InvitationAcceptController.php:33-63`, `takussan-web/src/app/invitations/accept/AccepterInvitation.tsx:115-123`, `takussan-web/src/app/actions/service-provider-onboarding.ts:105-114`
+- Constat :
+  - `docs/features.md:691` dit qu'à l'acceptation le profil « devient le profil actif ».
+  - mesuré, agent de l'agence A (espace retenu) qui accepte d'être bailleur de l'agence B : aucun cookie posé, `active_profile_id` reste celui de A, le profil neuf est seulement dans la liste. C'est la fin de l'assistant qui rend le profil neuf comme actif (mesuré), et l'action serveur qui pose le cookie (lu).
+  - Qui quitte l'assistant se retrouve donc dans son ancien espace, sans rien voir du nouveau à moins d'ouvrir le sélecteur.
+  - L'espace retenu sur le compte reste A même après la fin (mesuré) : à la prochaine connexion, sans cookie, il revient dans A (lu, `ResolveActiveProfile`).
+  - Établi comment : lecture ; test temporaire sur les routes.
+- Piste : rendre le profil actif dès l'acceptation, par les deux voies (mot de passe et code), ou corriger la spec si l'ancien espace doit rester. Garde : compte à deux espaces → l'espace rejoint est actif après l'acceptation.
+
+### Une seconde invitation acceptée fait perdre l'intervention jointe à la première
+- Réf : P305.08
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Onboarding/ServiceProviderOnboardingService.php:74-75,265-271`
+- Constat :
+  - La fin de l'assistant ne lit que la dernière invitation acceptée du profil (lu). Un prestataire garde le même profil d'une agence à l'autre.
+  - mesuré, invité par A avec une intervention, assistant quitté, puis invité par B. Avec une intervention de B : seule celle de B est montrée et assignée. Sans intervention : rien n'est montré ni assigné. Dans les deux cas, celle de A reste sans prestataire, et finir l'assistant deux fois n'y change rien.
+  - Aucune des deux agences ne l'apprend.
+  - Le cas demande deux invitations rapprochées ; sa fréquence n'est pas mesurée.
+  - Établi comment : lecture ; test temporaire sur les routes réelles.
+- Piste : parcourir toutes les invitations acceptées dont le lien n'est pas consommé, ou lire celle que nomme le lien. Garde : deux invitations acceptées → les deux interventions atteintes.
+
+### Petites améliorations : l'indicatif d'un numéro étranger et la démarche qui ne mène nulle part
+- Réf : P305.09
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-web/src/components/onboarding/invite/EtapeDuNumero.tsx:174-177`, `takussan-web/src/components/wizard/WizardDraftsBanner.tsx:54-63`, `takussan-web/src/app/onboarding/agent/page.tsx:49-52`
+- Constat :
+  - L'écran du numéro écrit « +221 » en dur devant un numéro déjà saisi. mesuré, `+33612345678` : la case affiche « +221 » puis « +33612345678 ». Le numéro envoyé reste le bon (lu).
+  - Un agent retiré ou suspendu dont l'assistant avait un brouillon garde « 1 démarche en cours » sur son accueil. Son profil n'est plus dans la liste : le lien le renvoie à `/app` (lu). Le brouillon n'est purgé qu'à 90 jours (lu, `PurgeOldWizardDrafts`). Parcours entier à vérifier.
+  - Établi comment : test Vitest temporaire pour le premier point, lecture pour le second.
+- Piste : n'afficher l'indicatif sénégalais que pour un numéro sénégalais ; ne pas proposer un brouillon dont le profil n'est plus actif. Garde : numéro étranger, et brouillon d'un profil absent de la liste.
