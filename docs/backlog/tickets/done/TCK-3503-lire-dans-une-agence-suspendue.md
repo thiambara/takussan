@@ -41,7 +41,7 @@ Réf : **P291.01** du fichier de pistes, `validé`. Critères accordés : V6 (la
 
 - [x] `MembershipCapabilityResolver::allowsReading`, `User::canReadAt`, délégations comprises ; `KEPT_WHEN_SUSPENDED` inchangée.
 - [x] Lectures nommées jugées par elle ; les gestes qui partageaient l'ability de lecture passent sur celle du geste.
-- [x] Front : pages des rôles, du dossier et des relevés, « Rapports », « Crédits » et la portée de l'export des reversements lisent `reading_capabilities`.
+- [x] Front : page des relevés, « Rapports », « Crédits » et la portée de l'export des reversements lisent `reading_capabilities`.
 - [x] Garde : recensement des appelants de `canReadAt`.
 
 ## Critères d'acceptation
@@ -49,7 +49,11 @@ Réf : **P291.01** du fichier de pistes, `validé`. Critères accordés : V6 (la
 - [x] AC1 — Administrateur au rôle système : chaque lecture nommée rend la même réponse avant et après la suspension.
 - [x] AC2 — Agent sans la capacité : refusé avant, refusé après.
 - [x] AC3 — Chaque geste des mêmes capacités rend 423, et la règle elle-même refuse sans le middleware.
-- [x] AC4 — Les pages des rôles, du dossier et des relevés s'ouvrent ; le journal d'audit, que l'ADR ne nomme pas, reste fermé.
+- [x] AC4 — La page des relevés s'ouvre ; le journal d'audit, que l'ADR ne nomme pas, reste fermé.
+
+## Reste à faire
+
+- Ouvrir aux administrateurs d'une agence suspendue les pages `/app/agency/roles` et `/app/agency/kyc`, dont l'API laisse déjà passer les lectures : `enLecture: true` sur leurs deux lignes de `pages-admin.ts`, et la même exigence dans `EXIGENCES` de `scripts/check-notification-target-audience.mjs`, garde fermée à l'implémenteur (V9).
 
 ## Hors périmètre
 
@@ -58,7 +62,7 @@ Réf : **P291.01** du fichier de pistes, `validé`. Critères accordés : V6 (la
 
 ## Notes d'implémentation
 
-- **Ablations** : sans l’exception de lecture dans le résolveur, 3 tests d’`AgencySuspendedWriteLockTest` rougissent ; `BankStatementPolicy::create` jugée « en lecture », 2 rouges (la règle, et le recensement) ; sans `enLecture` dans `pages-admin.ts`, 4 rouges.
+- **Ablations** : sans l’exception de lecture dans le résolveur, 3 tests d’`AgencySuspendedWriteLockTest` rougissent ; `BankStatementPolicy::create` jugée « en lecture », 2 rouges (la règle, et le recensement) ; sans `enLecture` dans `pages-admin.ts`, 4 rouges (posé alors sur trois pages).
 - Les gestes du rapprochement (lier, écarter, importer, clôturer) partageaient l’ability de lecture : sans les séparer, seul le middleware les aurait fermés.
 - `reading_capabilities` ne coûte une seconde passe du résolveur que dans une agence suspendue.
 - `reports.view_agency` garde aussi la performance de l’équipe, la balance âgée et les commissions : elles suivent le tableau de bord.
