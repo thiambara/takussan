@@ -357,7 +357,7 @@ voie d'écriture (angle 13, puis 47).
 | 278 | Phrases du front qui promettent ce que devient un numéro de téléphone (`unverifiedWarning` et ses pareilles dans `takussan-web/src/messages/fr.json`, hors de la page de réclamation du radar, politique de confidentialité, messages et relances sous `takussan-api/resources`) face à ce que rendent `PropertyContactNumbers`, `GET /api/public/properties/{slug}/contact` et les profils publics : numéro servi alors qu'on le dit caché, numéro non vérifié affiché, promesse contraire d'un écran à l'autre — né de P265.01 | fait |
 | 279 | Gestes hors du radar qui annoncent un bien « publié » ou « en ligne » alors que `PropertyObserver` l'a mis en file de modération ou refusé (`publish`, `PATCH`, actions en lot, réactivation, approbation, partage après publication, sous `takussan-api/app/Http/Controllers/Api/PropertyController.php` et `takussan-web/src/components/properties`), pour une agence `moderation_required` ou jamais vérifiée : succès affiché à tort, lien partagé qui rend 404, lot à moitié refusé sans le dire — né de P265.03 et P265.05 | fait |
 | 280 | Guides publics (`takussan-web/content/guides/fr` et `en`) : phrases qui décrivent ce que fait Takussan (sens de « Agence vérifiée », mise en ligne avant la première vérification, espace du bailleur, réservation à la nuit, renvoi vers l'indice des prix) face au code qui les tient, et écart entre les deux langues : promesse que le produit ne tient pas ou plus, sous une page signée et citée — né de P266.04 | fait |
-| 281 | Écrans de préparation face à l'écriture qui les suit (`GET /api/payouts/preparation`, `leases/defaults`, `leases/contract-preview`, `suggested-providers`, suggestions du rapprochement bancaire sous `takussan-api/app/Services/Accounting`) : ligne proposée par une requête, refusée par une autre règle à l'enregistrement (statut, agence, bailleur, date), ou acceptée sans avoir été proposée, hors du bien supprimé de P267.01 — né de P267.01 | à faire |
+| 281 | Écrans de préparation face à l'écriture qui les suit (`GET /api/payouts/preparation`, `leases/defaults`, `leases/contract-preview`, `suggested-providers`, suggestions du rapprochement bancaire sous `takussan-api/app/Services/Accounting`) : ligne proposée par une requête, refusée par une autre règle à l'enregistrement (statut, agence, bailleur, date), ou acceptée sans avoir été proposée, hors du bien supprimé de P267.01 — né de P267.01 | fait |
 | 282 | Balayages planifiés dont la boucle n'isole pas un élément en échec (`EscalateUrgentMaintenanceJob`, `ApplyLateFeesJob`, `SendLeasePaymentReminders`, `ExpireEndedLeasesJob`, `ProcessRoleDelegationsJob`, `RemindDuePayouts`, et leurs pareils sans `try` sous `takussan-api/app/Console/Commands` et `takussan-api/app/Jobs`), hors de l'envoi des relevés de P268.02 et des écritures concurrentes de l'angle 229 : un bail ou un compte qui lève prive toutes les agences suivantes, marque posée avant l'envoi qui l'écarte de la reprise — né de P268.02 | à faire |
 | 283 | Réglage d'argent d'une agence changé alors que des pièces sont ouvertes (`commission_rate`, `default_tax_rate`, `payout_approval_threshold`, jour de versement, pénalités, sous `takussan-api/app/Services/Payout`, `Lease` et `Model`), hors de la devise de P268.04 et des PDF de l'angle 140 : loyer déjà encaissé, relevé d'un mois passé ou reversement en attente jugés au réglage du jour, face à ce que promet l'écran de réglage — né de P268.04 | à faire |
 | 284 | Composants qui montrent un squelette tant qu'une lecture est `isLoading` et dont l'enfant, monté ensuite, relit la même clé (parents d'aiguillage et de préchoix sous `takussan-web/src/components`, fiches ouvertes depuis une liste), hors du bail de P269.01 : lecture en échec relancée à chaque montage, enfant démonté puis remonté, requêtes sans fin et saisie perdue — né de P269.01 | à faire |
@@ -376,6 +376,7 @@ voie d'écriture (angle 13, puis 47).
 | 297 | Phrases qui promettent par quel canal un avis arrivera (« par SMS », « sur WhatsApp », « par e-mail », « vous serez prévenu » dans `takussan-web/src/messages/fr.json` et `takussan-api/lang/fr`, hors des demandes de contact de P278.03 et de la politique de P278.04) face à `NotificationCode::mobile()`, `CodedNotification::via()` et `PreferenceResolver::defaultFor()` : canal que le code n'ouvre jamais, compte sans e-mail ou sans numéro vérifié à qui l'écran promet un message, invité ou tiers dit prévenu sans l'être — né de P278.03 | à faire |
 | 298 | Composants montés sous une page rendue au serveur dont le geste n'invalide que des clés de React Query que personne ne lit sur la page (`invalidateQueries` sans `router.refresh()` sous `takussan-web/src/components`, fiches de `takussan-web/src/app/(dashboard)`), hors du bandeau de modération de P279.06 et de `/api/auth/me` de l'angle 202 : geste réussi que l'écran ne montre pas, bouton resté offert, second appui en erreur — né de P279.06 | à faire |
 | 299 | Balayages et listes de nouveautés qui retiennent une ligne sur une date posée avant qu'elle ne devienne visible ou éligible (`published_at`, `created_at`, `submitted_at` face à une approbation, une vérification, une levée de suspension ou de verrou, sous `takussan-api/app/Jobs`, `takussan-api/app/Console/Commands` et `takussan-api/app/Services/Crm`), hors des alertes de recherche de P279.05 : élément validé tard jamais annoncé, rapprochement ou relance sautés — né de P279.05 | à faire |
+| 300 | Bien occupé par un bail `active` mais resté `available` ou en ligne (fiche et recherche publiques, demandes de réservation et de visite, alertes de recherche, compteurs, `takussan-api/app/Services/Property`, `takussan-api/app/Observers`, `takussan-web/src/app/[locale]/(public)`), hors du second bail de P281.02 et de la phrase « remis en ligne » de l'angle 279 : annonce d'un logement déjà loué, candidature qui ne peut plus être acceptée, statut que personne ne rappelle de changer à la signature ni à la fin du bail — né de P281.02 | à faire |
 
 
 ---
@@ -6979,3 +6980,143 @@ bailleur (mesuré, 201). Les deux langues ont les mêmes liens et les mêmes nom
 - Piste : corriger ces phrases et ces liens dans les deux langues ; déclarer, dans l'en-tête de chaque guide, les fichiers dont ses phrases dépendent, et rappeler le guide quand l'un d'eux change.
 - Mesure (2026-12-23, 865aa8bdb, mesureur) : relu les passages cités, `OwnerProfileController::show`, `PaymentGatewayService::availableProviders`, `field-matrix.ts:105`, `IndiceDesPrix`, `CompteursDuLieu:43-44`, `PropertyAgentCard.tsx:93-95` et `fr.json:2679,28687` ; test PHPUnit temporaire (retiré), `GET /api/owners/{id}` → 404 pour le bailleur du profil, 200 pour l'admin → les sept points tiennent : paiement en ligne soumis à une intégration active et complète, titre foncier non demandé pour un appartement, un studio, une chambre, un bureau ou un commerce, indice sans loyer à la nuit ni à la semaine, `/places/dakar` là où `bail-d-habitation.mdx:109` emploie `/places/dakar/rent`, icône « Agence vérifiée » sur l'annonce, garde qui ne lit aucun code du produit. Précision : l'indice ne distingue pas non plus le meublé ; où le bailleur lit son jour de versement et son plafond n'a pas été relu. Classement : V7, plusieurs phrases sont à réécrire et le rappel de relecture est une règle neuve ; le seul lien de `louer-a-dakar.mdx:85` relèverait de A1, mais l'entrée ne se scinde pas ici.
 - Mesure (2026-12-23, ce9487700, delegue) : relu l'entrée et la `Mesure` du mesureur, les passages cités (fr et en), `field-matrix.ts` (`title_type` exclu dans un bâtiment), `PropertyAgentCard.tsx:93-95`, `bail-d-habitation.mdx:109`, `fr.json:7072` (« Au-dessus de {seuil}, votre mandat prévoit votre accord ») et `docs/features.md` (jour de versement servi au relevé du bailleur et à ses moyens de versement) → les sept points tiennent, aucun test lancé ; le jour de versement et le plafond, eux, sont bien montrés au bailleur. Recommandation : les six corrections de texte et de lien, dans les deux langues, sans le rappel automatique : « sont réglés par l'agence » au lieu de « sont réglés sur votre fiche » ; « Le locataire peut payer en ligne, par Wave ou Orange Money, si votre agence l'a activé » ; le lien du titre foncier vers les terrains ou les maisons, avec la mention que le filtre ne porte pas sur les appartements ; pour un séjour, ne plus renvoyer à l'indice, ou dire qu'il donne des loyers au mois ; `/places/dakar/rent` dans `louer-a-dakar` ; « Agence vérifiée » signalée par une icône sur l'annonce, la phrase entière sur la fiche de l'agence. Le rappel de relecture par fichiers déclarés est à écarter pour l'instant : douze listes tenues à la main, qui rougiraient à chaque retouche de ces fichiers. Le guide porte la relecture nommée du porteur, qu'ADR-0141 § 5 veut faite par une personne, et TCK-3030 garde ouverte (AC3) : le délégué ne signe pas une phrase neuve à sa place ; le seul lien de `louer-a-dakar` serait sûr, mais le valider seul ferait passer l'entrée à `fait` et les cinq autres points au reste. Il manque son accord sur les phrases, à donner en une fois avec P280.01, P280.02, P280.05 et P280.06.
+
+## Angle 281 — Écrans de préparation face à l'écriture qui les suit
+
+*Exploré le 2026-12-23 sur `pre-dev` 2138e7ec2, par l'explorateur, sans sous-agent. Relu par
+l'explorateur lui-même : `PayoutPreparationService`, `PayoutService::create()` et `createLocked()`,
+`PayoutCalculator` (requêtes d'éligibilité), `LeaseDefaults`, `LeaseService::prepare()` et `preview()`,
+`StoreLeaseRequest`, le gabarit du contrat, `SuggestedProvidersController`, `AssignableProvider`,
+`MaintenanceRequestService::assign()` et `decline()`, `ReconciliationMatcher`, `ReconciliationManager`,
+et les écrans qui les lisent. Mesures : un test PHPUnit temporaire (retiré), base de test, charge 4 à 11
+sur 8 cœurs ; les écrans sont lus, pas joués. Sans écart trouvé : l'aperçu du contrat imprime les mêmes
+termes que le bail créé (les 18 `CONTRACT_PRINTED_TERMS` comparés sur un bail) ; la recherche manuelle
+d'un paiement suit les règles de la confirmation (lu). Non mesuré : la course entre la préparation et la création.*
+
+### La préparation d'un reversement annonce un net sans la reprise due par le bailleur : 180 000 lus, 72 000 enregistrés
+- Réf : P281.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Payout/PayoutPreparationService.php:59-77`, `takussan-api/app/Services/Model/PayoutService.php:484-489,525`, `takussan-api/app/Http/Resources/PayoutResource.php`, `takussan-web/src/components/payments/CreatePayoutDialog.tsx:422`
+- Constat :
+  - La création impute les reprises en cours (`PayoutClawbacks::plan`) au net ; la préparation ne les lit pas (lu).
+  - mesuré, loyer de 200 000 à 10 %, reprise de 108 000 due, seuil d'approbation à 100 000 : la préparation rend `net` 180 000 et `requires_approval` vrai ; `POST /api/payouts` → 201, `net_amount` 72 000, statut `pending`.
+  - L'écran annonce donc aussi qu'« un autre membre devra l'approuver », ce qui n'arrive pas (texte lu, `requiresApproval`).
+  - Aucune clé de la préparation ni de la réponse de création ne nomme la reprise (mesuré, clés relevées) : l'agent voit un net plus bas sans raison.
+  - L'affichage des reprises est un reste écrit de P205.01 (TCK-2151). Le fait neuf est l'annonce d'approbation fausse, et l'écart chiffré entre l'écran et l'écriture.
+  - Établi comment : lecture, puis test temporaire par HTTP ; la reprise a été insérée en base de test.
+- Piste : la préparation rend la reprise imputée et le net après reprise, par `PayoutClawbacks::outstanding()` et `plan()`, et juge l'approbation sur ce net ; l'écran en montre la ligne, et le reversement créé la rend. Test : préparation et création donnent le même net et le même besoin d'approbation, reprise partielle puis totale.
+
+### Deux baux signés sur le même logement aux mêmes dates sont actifs ensemble, et ni le préremplissage ni le sélecteur ne disent qu'il est occupé
+- Réf : P281.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Model/LeaseService.php:126-205,504-528`, `takussan-api/app/Services/Lease/LeaseDefaults.php:64-158`, `takussan-web/src/lib/queries/leases.ts:83-121`, `takussan-web/src/components/leases/CreateLeaseForm.tsx:495,903,1517-1524`
+- Constat :
+  - mesuré, un bien `available` : deux baux du 2026-10-01 au 2027-09-30, à deux locataires → 201 et 201 ; signés sur papier (service `signOnPaper`), les deux sont `active`, avec 12 échéances chacun. Le bien reste `available`.
+  - Ni la création ni l'activation ne cherchent un autre bail du bien (lu). L'acceptation d'une candidature, elle, est refusée dans ce cas : 409 `booking.property_already_leased` (lu, `GestesDeLaReservation`, `BookingService::bauxQuiOccupent`).
+  - `GET /api/leases/defaults` rend les candidatures ouvertes, mais rien sur un bail en cours (mesuré, clés relevées).
+  - Le sélecteur écarte les biens `rented`, mais le bien occupé reste `available`. L'API rend `occupancy.state = occupied` (mesuré) ; l'écran ne s'en sert que pour trier, et l'étiquette ne dit que référence, titre et prix (lu).
+  - Établi comment : lecture, puis test temporaire. L'écran n'a pas été joué.
+- Piste : décider entre prévenir et refuser. Au moins, `leases/defaults` rend le bail qui occupe le bien et sa fin, et le formulaire le dit avant l'envoi. Si l'on refuse, que ce soit à l'activation, sous le verrou du bien, par la règle de `bauxQuiOccupent`, hors renouvellement et avec une exception à trancher pour un bien loué à plusieurs. Test : deux baux aux dates communes, puis deux baux qui se suivent.
+
+### Un prestataire au compte bloqué est suggéré et reste au carnet actif, puis son choix est refusé
+- Réf : P281.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Controllers/Api/SuggestedProvidersController.php:59-70`, `takussan-api/app/Rules/AssignableProvider.php`, `takussan-api/app/Http/Controllers/Api/Admin/UserLifecycleController.php:56`, `takussan-web/src/lib/queries/maintenance-files.ts:144-148`
+- Constat :
+  - La suggestion juge le profil prestataire et sa collaboration ; l'assignation juge en plus le compte, ni bloqué ni supprimé (lu, règle posée par P120.03).
+  - Bloquer un compte n'écrit que `users.status` : le profil prestataire reste `active` (lu).
+  - mesuré, prestataire au compte `blocked` : `suggested-providers` → 200 et le nomme ; le carnet `filter[status]=active` le rend aussi ; `PATCH` avec `assigned_to` → 422 « This account cannot receive the request… ».
+  - Il occupe l'une des trois places de suggestion, et le message ne dit pas que son compte est bloqué.
+  - Établi comment : lecture, puis test temporaire par HTTP.
+- Piste : écrire une seule fois en SQL le prédicat d'un prestataire assignable, compte joignable compris, et le lire dans la suggestion et dans le carnet proposé au choix. Test : tout prestataire suggéré est accepté par `PATCH`, compte bloqué compris dans le jeu.
+
+### Bien supprimé : l'intervention rouverte se réassigne, mais la suggestion de prestataires rend 403 et l'écran dit que personne n'exerce ce métier
+- Réf : P281.04
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Controllers/Api/SuggestedProvidersController.php:45-47`, `takussan-api/app/Models/MaintenanceRequest.php:390-399`, `takussan-web/src/components/maintenance/fiche/ChoixDuPrestataire.tsx:112,125`, `takussan-web/src/messages/fr.json:7191`
+- Constat :
+  - Depuis P267.03 (TCK-3249), les droits se jugent sur `bienSuivi()`, corbeille comprise. La suggestion lit encore `property()`, nul en corbeille (lu).
+  - mesuré, bien en corbeille, intervention `in_progress`, admin de l'agence : fiche 200, `suggested-providers` 403, `PATCH assigned_to` vers un autre prestataire 200.
+  - L'écran traite toute erreur comme une liste vide : « Aucun prestataire du carnet ne déclare ce métier » (lu). La phrase est fausse ici, et pour toute panne de cette lecture. Le carnet entier s'ouvre dessous, ce qui laisse un moyen d'agir. Hors du dispatch, « Réassigner » n'est offert qu'en retard (lu).
+  - Établi comment : lecture, puis test temporaire ; l'état a été posé en base de test, l'écran n'a pas été joué.
+- Piste : lire `bienSuivi()` dans la suggestion ; à l'écran, distinguer l'échec de lecture de la liste vide. Test : bien supprimé, la suggestion répond comme la fiche ; front, une lecture en 500 ne dit pas « aucun prestataire ».
+
+### Dans une agence individuelle, « préparer un reversement » est offert à l'hôte alors qu'aucun bénéficiaire ne peut aboutir
+- Réf : P281.05
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Model/PayoutService.php:102-111`, `takussan-api/app/Services/Payout/PayoutPreparationService.php:36-44`, `takussan-api/app/Http/Controllers/Api/OwnerProfileController.php:67`, `takussan-web/src/components/payments/PaymentsTabs.tsx:55,101-106`, `takussan-web/src/components/payments/CreatePayoutDialog.tsx`
+- Constat :
+  - La création refuse tout tiers (`payout.individual_third_party`), puis refuse l'hôte parce qu'il est le bénéficiaire (`segregation.prepare`) (lu). La préparation n'applique aucune de ces deux règles (lu).
+  - mesuré, agence `individual`, hôte admin et bailleur : pour lui-même, préparation 200 (net 180 000) puis création 403 ; pour un tiers, préparation 200 (net 90 000) puis création 422.
+  - L'hôte détient `payouts.create` (mesuré), donc `PaymentsTabs` affiche le bouton (lu ; l'accès de l'hôte à cette page n'a pas été joué). La liste des bailleurs lui rend 403 `agency.standard_only` (mesuré), et le dialogue n'affiche pas cette erreur : le choix reste vide (lu).
+  - Agence standard : un admin aussi bailleur lit de même son propre calcul, 200, puis reçoit 403 à l'envoi (mesuré).
+  - ADR-0039 § 2 dit que le `Payout` y trace « ce que la plateforme rend à l'hôte » ; aucune voie trouvée ne l'écrit (à vérifier).
+  - Établi comment : lecture, puis test temporaire par HTTP ; l'écran n'a pas été joué.
+- Piste : la préparation lit les mêmes refus que la création, écrits une fois ; le bouton ne s'offre pas dans une agence `individual`, où l'argent sort par la plateforme ; dans une agence standard, l'écran dit d'emblée qu'un collègue doit préparer ce reversement. Test : tout refus de personne à la création l'est aussi à la préparation.
+
+### Une facture annulée reste suggérée à sa ligne de relevé, et « Valider » rend 422
+- Réf : P281.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Model/InvoiceService.php:180-201`, `takussan-api/app/Services/Accounting/ReconciliationManager.php:112-121`, `takussan-web/src/components/admin/reconciliation/StatementDetail.tsx:249-268`
+- Constat :
+  - La suggestion est écrite sur la ligne à l'import ; l'annulation d'une facture ne la retire pas (lu).
+  - mesuré, crédit de 70 000 suggéré à 95 sur une facture `sent` : `POST /api/invoices/{id}/cancel` → 200, la ligne reste `suggested` ; `match` → 422 « Only a sent, overdue or paid invoice… » ; `confirm-batch` avec cette ligne → 422.
+  - Le relevé affiche encore « Valider » sur cette ligne (lu). P157.06 (TCK-1919) a traité la suggestion devenue vaine parce que le paiement est rapproché ailleurs, pas celle-ci.
+  - Le « Confirmer les N » de l'écran part des paiements en attente, pas des lignes : l'effet sur le lot depuis l'écran n'est pas établi.
+  - Établi comment : lecture, puis test temporaire par HTTP.
+- Piste : à l'annulation, remettre `unmatched` les lignes suggérées sur la facture, dans la même transaction. Test : facture annulée → plus aucune ligne `suggested` ne la vise.
+
+### Un paiement saisi après l'import du relevé n'est jamais suggéré, même quand la ligne porte sa référence exacte
+- Réf : P281.07
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Jobs/Accounting/ParseBankStatementJob.php:158`, `takussan-api/app/Jobs/Accounting/MatchBankStatementJob.php:55`, `takussan-api/app/Jobs/Accounting/MatchBankStatementLinesJob.php`
+- Constat :
+  - Le rapprochement automatique n'a qu'un déclencheur, la lecture du relevé importé (lu, seul appelant). Aucune route ne le relance (lu, `routes/api/accounting.php`).
+  - mesuré, ligne de 88 000 de référence `LP-88` importée sans candidat, puis un loyer payé de 88 000, référence `LP-88`, enregistré : la ligne reste `unmatched`, et le reste à rapprocher rend ce loyer avec `suggested_line: null`.
+  - Une agence qui découvre un virement sur son relevé, puis saisit le paiement, doit donc le chercher à la main. De même, une ligne libérée par une autre confirmation n'est pas rejugée (lu).
+  - Établi comment : lecture, puis test temporaire ; le paiement a été créé par factory, pas par l'écran de saisie.
+- Piste : rejouer le rapprochement des lignes `unmatched` des relevés ouverts, à l'enregistrement d'un paiement de l'agence ou par un geste « Relancer les suggestions ». Le job est déjà idempotent. Test : paiement saisi après l'import → ligne suggérée à 95.
+
+### Un prestataire qui vient de refuser l'intervention est de nouveau suggéré, sans mention de son refus
+- Réf : P281.08
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Controllers/Api/SuggestedProvidersController.php:59-113`, `takussan-api/app/Services/Model/MaintenanceRequestService.php:295-330`, `takussan-web/src/components/maintenance/fiche/ChoixDuPrestataire.tsx`
+- Constat :
+  - mesuré : `POST …/decline` avec un motif → 200, puis `suggested-providers` → le même prestataire, seul du carnet dans ce jeu, sans clé qui dise le refus.
+  - Le refus et son motif sont au journal d'activité (lu), que la suggestion ne lit pas. La carte montre note, interventions et créneaux dépassés, pas le refus (lu).
+  - Rien n'interdit de le réassigner, et ce n'est pas forcément à interdire : un nouveau créneau peut lui convenir.
+  - Établi comment : lecture, puis test temporaire par HTTP.
+- Piste : rendre le refus de cette demande avec la suggestion (date, motif), le classer après les autres, et le dire sur la carte. Test : après un refus, un autre prestataire du métier passe devant.
+
+### Le bail accepte une candidature annulée, refusée ou expirée, et en reprend le loyer et le terme
+- Réf : P281.09
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Model/LeaseService.php:153-184,220-242`, `takussan-api/app/Services/Booking/GestesDeLaReservation.php:71`, `takussan-web/src/components/leases/CreateLeaseForm.tsx:229-255`
+- Constat :
+  - La création vérifie que la réservation est du bien et que le client est le locataire, jamais son statut (lu).
+  - mesuré, candidature de 111 000 sur six mois, `cancelled`, `rejected` puis `expired` : `POST /api/leases` avec `booking_id` → 201 à chaque fois, loyer 111 000 et fin au 2027-03-31 repris ; la candidature garde son statut.
+  - L'écran n'offre le bail que sous `abilities.create_lease` (lu), mais un lien `?booking_id=` gardé ou un brouillon ouvert avant l'annulation mène au même envoi : le formulaire ne lit pas le statut (lu).
+  - Établi comment : lecture, puis test temporaire par HTTP ; l'écran n'a pas été joué.
+- Piste : juger `booking_id` par la règle de `create_lease`, dite une fois ; ou, si l'on veut permettre de repartir d'une candidature close, l'écrire et le dire au formulaire. Test : les trois statuts clos, puis `confirmed`.
+
+### Petites améliorations : plafond de 100 factures, pièces encaissées par la plateforme passées sous silence, net négatif sans explication, coût d'entrée dans une autre devise
+- Réf : P281.10
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/app/Http/Requests/Api/StorePayoutRequest.php:49-60`, `takussan-api/app/Services/Payout/PayoutPreparationService.php:46-49`, `takussan-web/src/components/payments/CreatePayoutDialog.tsx:178,310`, `takussan-api/app/Services/Lease/LeaseDefaults.php:108`
+- Constat :
+  - **Plafond** : la préparation ne borne pas ses lignes, la création admet 100 factures et 500 loyers. mesuré, 101 factures d'intervention : préparation 200, création 422. L'écran envoie tout et ne permet pas d'en retirer (lu) ; les factures n'ont pas de borne de période (lu). Cas rare.
+  - **Plateforme** : un loyer de 150 000 encaissé par la plateforme et pas encore rendu à l'agence est écarté, ce qui est voulu (TCK-2064). La réponse n'en dit rien (mesuré, lignes vides, aucune clé), et l'écran affiche « Aucun encaissement à reverser sur cette période » (lu). Le pendant pour les acomptes à rembourser, `held_for_refund`, est rendu mais pas affiché (reste écrit de P200.02).
+  - **Net négatif** : quand les frais dépassent les loyers, le bouton est grisé sans phrase (lu).
+  - **Devise** : pour un bien affiché en euros dans une agence en francs, `leases/defaults` tait le prix mais rend `entry_cost.total` 1 400 à côté de `currency: XOF` (mesuré). Aucun écran trouvé ne lit cette clé de cette réponse (lu).
+  - Établi comment : lecture ; trois points mesurés par test temporaire.
+- Piste : borner la préparation comme la création, ou lever le plafond ; rendre les pièces en attente de la plateforme et afficher les pièces retenues avec leur raison ; dire pourquoi un net négatif ne se reverse pas ; retirer `entry_cost` de la réponse, ou le taire hors de la devise du bail.
