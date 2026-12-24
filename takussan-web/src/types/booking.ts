@@ -110,6 +110,7 @@ export type Booking = {
    * première échue (`BookingExpirationService::responseDeadline`). `null` : rien ne la fera expirer.
    */
   response_deadline?: string | null;
+  /** TCK-3556 — le jour où la demande a expiré, jamais son échéance (`expires_at`) ; `null` sur une demande ancienne. */
   expired_at?: string | null;
   cancellation_reason?: string | null;
   price_at_booking: number | null;

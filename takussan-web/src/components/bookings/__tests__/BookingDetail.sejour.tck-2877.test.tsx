@@ -170,6 +170,25 @@ describe('TCK-2877 — encaissé : la caution n’est pas un règlement du séjo
   });
 });
 
+// P302.03 (TCK-3556) — `ExpirePendingBookingsJobTest::test_the_api_dates_an_expiry_by_the_agency_threshold_…` :
+// le délai de l'agence passe avant l'échéance propre, encore à venir quand la demande expire.
+describe('P302.03 — le jour réel de l’expiration', () => {
+  const EXPIREE = { ...SEJOUR, status: 'expired', confirmed_at: null, booking_payments: [], expires_at: '2026-11-15T08:00:00Z' };
+
+  it('l’historique date « Expirée » d’`expired_at`, jamais de l’échéance à venir', () => {
+    rendre({ ...EXPIREE, expired_at: '2026-11-09T06:30:00Z' });
+    const ligne = screen.getByText(fr.bookings.detail.timeline.expired, { selector: 'li p' }).closest('li')!;
+    expect(texte(ligne)).toContain('9 nov.');
+    expect(texte(ligne)).toContain('06:30');
+    expect(texte(ligne)).not.toContain('15 nov.');
+  });
+
+  it('une demande ancienne sans `expired_at` n’a pas d’événement daté de son échéance', () => {
+    rendre({ ...EXPIREE, expired_at: null });
+    expect(screen.queryByText(fr.bookings.detail.timeline.expired, { selector: 'li p' })).toBeNull();
+  });
+});
+
 describe('TCK-2877 — la carte « Nuits du bien » au bureau', () => {
   it('nuitsDuMois — novembre de la maquette : 3 nuits à ce séjour, 6 aux autres, 2 en attente, 19 libres', () => {
     const r = nuitsDuMois(

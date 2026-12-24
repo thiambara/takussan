@@ -1113,7 +1113,9 @@ function evenementsDeLHistorique(
   if (acompteLe) evenements.push({ cle: 'acompte', at: acompteLe, quoi: t('timeline.depositPaid') });
   const cancelledAt = booking.cancelled_at ?? booking.cancellation_date;
   if (cancelledAt) evenements.push({ cle: 'annulee', at: cancelledAt, quoi: t('timeline.cancelled') });
-  const expiredAt = booking.expired_at ?? booking.expires_at;
+  // P302.03 (TCK-3556) — le jour de l'expiration, jamais l'échéance (`expires_at`) : le délai de l'agence
+  // passe d'ordinaire avant elle, et l'événement se lisait à une date à venir.
+  const expiredAt = booking.expired_at;
   if (expiredAt && booking.status === 'expired') evenements.push({ cle: 'expiree', at: expiredAt, quoi: t('timeline.expired') });
   // Le tri et la mise en forme : `HistoriqueDeLaFiche`, qui y mêle les visites du client (TCK-2875).
   return evenements;

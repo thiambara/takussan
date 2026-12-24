@@ -85,7 +85,7 @@ const reservations: DescriptionDeRessource = {
   colonnes: [
     'id', 'reference_number', 'property_id', 'customer_id', 'agency_id', 'status', 'kind', 'offer_expires_at',
     'list_price_at_booking', 'total_amount', 'deposit_amount', 'currency', 'start_date', 'end_date', 'confirmed_at',
-    'cancelled_at', 'expires_at', 'cancellation_by', 'cancellation_reason', 'notes', 'guests', 'term_months',
+    'cancelled_at', 'expires_at', 'expired_at', 'cancellation_by', 'cancellation_reason', 'notes', 'guests', 'term_months',
     'renewable', 'security_deposit_months', 'security_deposit_amount', 'advance_months_at_booking',
     'agency_fee_months_at_booking', 'financing', 'signature_within_days', 'conditions', 'source', 'created_at',
   ],
