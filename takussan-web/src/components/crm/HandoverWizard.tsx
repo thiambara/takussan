@@ -20,6 +20,7 @@ import { useAuth } from '@/context/AuthContext';
 import { ApiError } from '@/lib/api';
 import { avecGardeDoubleFacteur } from '@/lib/double-facteur';
 import { nomAffichable } from '@/lib/identite';
+import { ResteDuPartant, resteOuvert, type ChoixDuReste } from '@/components/crm/ResteDuPartant';
 import { useGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-contexte';
 import {
   AGENT_CRM_QUERY_KEY,
@@ -69,6 +70,8 @@ const CATEGORIES: readonly PortfolioCategory[] = [
  * au repreneur, le bailleur reste propriétaire) et ceux saisis à son nom. `pending` est vide depuis ;
  * le mécanisme reste pour la prochaine catégorie que l'API comptera avant de savoir la transmettre.
  *
+ * P275.06 — ce que le partant laisse d'ouvert (`ResteDuPartant`) se décide à côté, sans jamais bloquer le retrait.
+ *
  * TCK-616 AC6 — quand la passation touche des baux (brouillons passés au repreneur, baux engagés
  * restés au nom du partant), le bilan s'affiche avant de fermer : le compte des brouillons, et un
  * lien vers chaque bail à reprendre à la main. Sans bail touché, la fenêtre se ferme comme avant.
@@ -80,6 +83,7 @@ export function HandoverWizard({ agencyId, member, onClose, onDone }: HandoverWi
   const garde = useGardeDoubleFacteur();
   const [successor, setSuccessor] = useState('');
   const [leaveUnassigned, setLeaveUnassigned] = useState(false);
+  const [reste, setReste] = useState<ChoixDuReste>({});
   const [step, setStep] = useState<'choose' | 'review' | 'done'>('choose');
   const [leases, setLeases] = useState<HandoverResult['leases'] | null>(null);
 
@@ -103,6 +107,7 @@ export function HandoverWizard({ agencyId, member, onClose, onDone }: HandoverWi
   const finish = () => {
     setSuccessor('');
     setLeaveUnassigned(false);
+    setReste({});
     setStep('choose');
     setLeases(null);
     onDone();
@@ -116,6 +121,7 @@ export function HandoverWizard({ agencyId, member, onClose, onDone }: HandoverWi
             successor_id: Number(successor),
             remove_after: true,
             leave_unassigned: leaveUnassigned,
+            ...reste,
           }),
         garde,
       ),
@@ -131,11 +137,13 @@ export function HandoverWizard({ agencyId, member, onClose, onDone }: HandoverWi
   });
   const removeOnly = useMutation<void, ApiError, void>({
     mutationFn: () =>
-      avecGardeDoubleFacteur(() => removeMember(token ?? '', agencyId, memberId, leaveUnassigned), garde),
+      avecGardeDoubleFacteur(() => removeMember(token ?? '', agencyId, memberId, { leave_unassigned: leaveUnassigned, ...reste }), garde),
     onSuccess: finish,
   });
 
   const counts = portfolio.data?.portfolio;
+  const traces = portfolio.data?.traces;
+  const aUnReste = resteOuvert(traces);
   const pending = new Set(portfolio.data?.pending ?? []);
   const lines = CATEGORIES.filter((c) => (counts?.[c] ?? 0) > 0);
   const empty = counts !== undefined && lines.length === 0;
@@ -156,6 +164,7 @@ export function HandoverWizard({ agencyId, member, onClose, onDone }: HandoverWi
     }
     setSuccessor('');
     setLeaveUnassigned(false);
+    setReste({});
     setStep('choose');
     onClose();
   };
@@ -170,7 +179,7 @@ export function HandoverWizard({ agencyId, member, onClose, onDone }: HandoverWi
       <DialogContent data-testid="handover-wizard">
         <DialogHeader>
           <DialogTitle>{t('title', { name })}</DialogTitle>
-          <DialogDescription>{empty ? t('emptyPortfolio') : t('intro', { name })}</DialogDescription>
+          <DialogDescription>{empty ? t(aUnReste ? 'emptyPortfolioTraces' : 'emptyPortfolio') : t('intro', { name })}</DialogDescription>
         </DialogHeader>
 
         {portfolio.isPending ? (
@@ -256,6 +265,10 @@ export function HandoverWizard({ agencyId, member, onClose, onDone }: HandoverWi
             {pendingCount > 0 ? <p className="text-muted-foreground">{t('reviewPending', { count: pendingCount })}</p> : null}
           </div>
         )}
+
+        {traces && aUnReste && step !== 'done' ? (
+          <ResteDuPartant traces={traces} name={name} choix={reste} onChange={setReste} disabled={busy} />
+        ) : null}
 
         {failure ? <p role="alert" className="text-sm text-destructive">{failure.proseServeur ?? t('failed')}</p> : null}
 

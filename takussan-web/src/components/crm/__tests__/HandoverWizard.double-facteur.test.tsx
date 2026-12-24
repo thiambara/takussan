@@ -84,7 +84,7 @@ describe('HandoverWizard — second facteur', () => {
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     expect(garde).toHaveBeenCalledWith('two_factor_step_up_required');
     expect(removeMember).toHaveBeenCalledTimes(2);
-    expect(removeMember).toHaveBeenLastCalledWith('jeton', 3, 7, false);
+    expect(removeMember).toHaveBeenLastCalledWith('jeton', 3, 7, { leave_unassigned: false });
   });
 
   it('garde abandonnée : pas de rejeu, l’échec s’affiche', async () => {

@@ -12,6 +12,7 @@ import type {
   MatchingCustomer,
   MatchingProperty,
   MemberPortfolio,
+  OpenInvitationsChoice,
   PortfolioCategory,
 } from '@/types/agent-crm';
 import { cheminApi } from '@/lib/chemin-api';
@@ -216,6 +217,8 @@ export interface HandoverPayload {
   successors?: Partial<Record<PortfolioCategory, number>>;
   leave_unassigned?: boolean;
   remove_after?: boolean;
+  /** P275.06 (TCK-3339) — absent, ses invitations d'équipe restent bloquées. */
+  open_invitations?: OpenInvitationsChoice;
 }
 
 /**
@@ -381,11 +384,11 @@ export async function removeMember(
   token: string,
   agencyId: number,
   userId: number,
-  leaveUnassigned: boolean,
+  payload: Pick<HandoverPayload, 'leave_unassigned' | 'open_invitations'>,
 ): Promise<void> {
   await apiRequest<unknown>(cheminApi`/api/agencies/${agencyId}/members/${userId}`, {
     method: 'DELETE',
-    body: leaveUnassigned ? { leave_unassigned: true } : undefined,
+    body: payload,
     token,
   });
 }

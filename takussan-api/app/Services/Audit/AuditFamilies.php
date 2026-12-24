@@ -52,7 +52,7 @@ final class AuditFamilies
             'agent_phone_verified', 'agent_reactivated', 'agent_removed', 'agent_suspended', 'data_export_downloaded',
             'data_export_redownloaded', 'data_exported', 'host_individual_onboarded', 'invitation_accepted',
             'invitation_expired', 'invitation_phone_corrected', 'invitation_resent', 'invitation_revoked',
-            'invitation_sent', 'invitation_share_link_issued', 'invitations_expired_purged', 'kyc_expired',
+            'invitation_sent', 'invitation_share_link_issued', 'invitation_taken_over', 'invitations_expired_purged', 'kyc_expired',
             'kyc_rejected', 'kyc_submitted', 'kyc_verified', 'owner_departed', 'owner_designated', 'owner_invited',
             'owner_kyc_submitted', 'owner_onboarding_completed', 'owner_phone_verified', 'owner_tax_id_set',
             'owner_transferred', 'privacy_register_exported', 'privacy_request_due_soon', 'role_assigned',

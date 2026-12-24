@@ -3824,6 +3824,15 @@
       "confirm": "Transfer and remove",
       "removeOnly": "Remove from agency",
       "failed": "The removal did not go through.",
+      "emptyPortfolioTraces": "Their portfolio is empty.",
+      "traces": {
+        "invitations": "{count, plural, one {# team invitation sent by {name} is still open.} other {# team invitations sent by {name} are still open.}}",
+        "invitationsChoice": {
+          "none": "Decide nothing: the link stays blocked, and can be taken over later from the invitations.",
+          "take_over": "Take over in my name",
+          "revoke": "Revoke"
+        }
+      },
       "leases": {
         "title": "Leases of the transferred properties",
         "moved": "{count, plural, one {# draft lease was handed to {successor}.} other {# draft leases were handed to {successor}.}}",
@@ -10786,6 +10795,7 @@
         "data_export_redownloaded": "Export downloaded again",
         "owner_mandate_terms_updated": "Landlord mandate updated",
         "inventory_pdf_sent": "Inventory PDF sent to the parties",
+        "invitation_taken_over": "Invitation taken over",
         "invitation_share_link_issued": "Invitation link renewed for sharing",
         "review_removed": "Review deleted",
         "review_reports_ignored": "Review reports dismissed",

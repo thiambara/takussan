@@ -2556,6 +2556,15 @@
       "confirm": "Jàllale te génne",
       "removeOnly": "Génne ci ajaas bi",
       "failed": "Génne gi antuwul.",
+      "emptyPortfolioTraces": "Son portefeuille est vide.",
+      "traces": {
+        "invitations": "{count, plural, one {# invitation d’équipe envoyée par {name} est encore ouverte.} other {# invitations d’équipe envoyées par {name} sont encore ouvertes.}}",
+        "invitationsChoice": {
+          "none": "Ne rien décider : le lien reste bloqué, et se reprend plus tard depuis les invitations.",
+          "take_over": "Reprendre à mon nom",
+          "revoke": "Révoquer"
+        }
+      },
       "leases": {
         "title": "Baux des biens transmis",
         "moved": "{count, plural, one {# bail en brouillon est passé à {successor}.} other {# baux en brouillon sont passés à {successor}.}}",
@@ -9518,6 +9527,7 @@
         "data_export_redownloaded": "Export retéléchargé",
         "owner_mandate_terms_updated": "Mandat d'un bailleur modifié",
         "inventory_pdf_sent": "PDF de l’état des lieux envoyé aux parties",
+        "invitation_taken_over": "Invitation reprise",
         "invitation_share_link_issued": "Lien d'invitation renouvelé pour partage",
         "review_removed": "Avis supprimé",
         "review_reports_ignored": "Signalements d’un avis ignorés",

@@ -6,6 +6,9 @@ use App\Http\Filters\TypedExactFilter;
 use App\Models\Bases\AbstractModel;
 use App\Models\Enums\InvitationStatus;
 use App\Models\Enums\UserStatus;
+use App\Models\Profiles\AgencyAdminProfile;
+use App\Models\Profiles\AgentProfile;
+use App\Services\Invitation\AgentInvitationService;
 use App\Support\CaseInsensitive;
 use Database\Factories\InvitationFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -233,11 +236,58 @@ class Invitation extends AbstractModel
     /**
      * TCK-3225 (P263.04) — l'émetteur est bloqué : l'invitation est suspendue, ni rappelée, ni relancée, ni acceptée.
      * Rien n'est écrit sur la ligne : elle resert si l'émetteur est rétabli avant l'échéance, et une autre personne de
-     * l'agence peut la révoquer. Un émetteur parti ou au compte effacé ne la suspend pas.
+     * l'agence peut la révoquer.
+     *
+     * P275.06 (TCK-3339) — une invitation d'ÉQUIPE l'est aussi quand son émetteur, membre du personnel de l'agence, y
+     * est suspendu (levée à la réactivation) ou en a été retiré (l'agence la reprend, {@see self::emetteurParti()}).
+     * Un émetteur qui n'en a jamais été membre (la plateforme) ne la suspend pas.
      */
     public function estSuspendue(): bool
     {
-        return $this->inviter?->status === UserStatus::Blocked;
+        return static::query()->whereKey($this->getKey())->suspendue()->exists();
+    }
+
+    /** La règle de {@see self::estSuspendue()}, pour le balayage des rappels. */
+    public function scopeSuspendue(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $q) => $q
+            ->whereHas('inviter', fn (Builder $inviter) => $inviter->where('status', UserStatus::Blocked->value))
+            ->orWhere(fn (Builder $equipe) => $equipe
+                ->dEquipe()
+                ->where(fn (Builder $membre) => $membre
+                    ->whereExists(self::profilDeLEmetteur(AgentProfile::class)->withTrashed())
+                    ->orWhereExists(self::profilDeLEmetteur(AgencyAdminProfile::class)->withTrashed()))
+                ->whereNotExists(self::profilDeLEmetteur(AgentProfile::class)->active())
+                ->whereNotExists(self::profilDeLEmetteur(AgencyAdminProfile::class)->active())));
+    }
+
+    /** P275.06 — les invitations au personnel de l'agence : agent ou administrateur. */
+    public function scopeDEquipe(Builder $query): Builder
+    {
+        return $query->whereNotNull($query->qualifyColumn('agency_id'))
+            ->whereIn($query->qualifyColumn('role'), AgentInvitationService::ALLOWED_ROLES);
+    }
+
+    /** P275.06 — l'émetteur a été retiré de l'agence : il n'y a plus de profil de personnel, même suspendu. */
+    public function emetteurParti(): bool
+    {
+        return $this->estSuspendue() && static::query()->whereKey($this->getKey())->dEquipe()
+            ->whereNotExists(self::profilDeLEmetteur(AgentProfile::class))
+            ->whereNotExists(self::profilDeLEmetteur(AgencyAdminProfile::class))
+            ->where(fn (Builder $membre) => $membre
+                ->whereExists(self::profilDeLEmetteur(AgentProfile::class)->withTrashed())
+                ->orWhereExists(self::profilDeLEmetteur(AgencyAdminProfile::class)->withTrashed()))
+            ->exists();
+    }
+
+    /** @param  class-string<AgentProfile|AgencyAdminProfile>  $classe */
+    private static function profilDeLEmetteur(string $classe): Builder
+    {
+        $profil = new $classe;
+
+        return $classe::query()
+            ->whereColumn($profil->qualifyColumn('user_id'), 'invitations.invited_by')
+            ->whereColumn($profil->qualifyColumn('agency_id'), 'invitations.agency_id');
     }
 
     /**

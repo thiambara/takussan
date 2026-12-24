@@ -8,7 +8,10 @@ use App\Models\Agency;
 use App\Models\User;
 use App\Services\Agency\AgentHandoverService;
 use App\Services\Agency\AgentPortfolio;
+use App\Services\Agency\TracesDuPartant;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /**
  * TCK-591 §8 — le portefeuille d'un membre qui part, et sa passation. Autorisés par `team.remove`
@@ -16,9 +19,12 @@ use Illuminate\Http\JsonResponse;
  */
 class AgentHandoverController extends Controller
 {
-    public function __construct(private readonly AgentHandoverService $handover) {}
+    public function __construct(
+        private readonly AgentHandoverService $handover,
+        private readonly TracesDuPartant $traces,
+    ) {}
 
-    public function show(Agency $agency, User $user): JsonResponse
+    public function show(Request $request, Agency $agency, User $user): JsonResponse
     {
         $this->authorize('removeMember', $agency);
         $this->refuseNonStaff($agency, $user);
@@ -29,6 +35,8 @@ class AgentHandoverController extends Controller
             'transferable' => AgentPortfolio::TRANSFERABLE,
             // Comptées, non transmises : aucune depuis TCK-603 ; la clé reste pour l'assistant.
             'pending' => AgentPortfolio::PENDING,
+            // P275.06 (TCK-3339) — à part du portefeuille : ni transmis, ni exigé pour retirer.
+            'traces' => $this->traces->inventaire($agency, $user, $request->user()),
         ]]);
     }
 
@@ -36,14 +44,17 @@ class AgentHandoverController extends Controller
     {
         $this->refuseNonStaff($agency, $user);
 
-        $result = $this->handover->transfer(
-            $agency,
-            $user,
-            $request->successorsByCategory(),
-            $request->user(),
-            removeAfter: $request->boolean('remove_after'),
-            leaveUnassigned: $request->boolean('leave_unassigned'),
-        );
+        [$result, $bilan] = DB::transaction(fn () => [
+            $this->handover->transfer(
+                $agency,
+                $user,
+                $request->successorsByCategory(),
+                $request->user(),
+                removeAfter: $request->boolean('remove_after'),
+                leaveUnassigned: $request->boolean('leave_unassigned'),
+            ),
+            $this->traces->solder($agency, $user, $request->user(), $request->validated('open_invitations')),
+        ]);
 
         return $this->json(['data' => [
             'user_id' => $user->id,
@@ -58,6 +69,7 @@ class AgentHandoverController extends Controller
                 'to_review' => $result['leases']['to_review'],
             ],
             'removed' => $result['removed_profiles'] !== null,
+            'traces' => $bilan,
             'portfolio' => $this->handover->inventory($agency, $user),
         ]]);
     }

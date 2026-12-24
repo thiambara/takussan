@@ -11,7 +11,6 @@ use App\Models\Enums\AgencyAdminProfileStatus;
 use App\Models\Enums\AgentProfileStatus;
 use App\Models\Enums\CollaborationStatus;
 use App\Models\Enums\InvitationStatus;
-use App\Models\Enums\UserStatus;
 use App\Models\Invitation;
 use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\AgentProfile;
@@ -327,9 +326,9 @@ class InvitationService
                 'status' => [__('invitations.errors.cannot_resend')],
             ])->status(422);
         }
-        abort_code_if($invitation->estSuspendue(), 409, 'invitation.suspended');
+        $reprise = $this->jugerLaReprise($invitation, $actor);
 
-        return DB::transaction(function () use ($invitation, $actor): Invitation {
+        return DB::transaction(function () use ($invitation, $actor, $reprise): Invitation {
             /** @var Invitation $fraiche */
             $fraiche = Invitation::query()
                 ->whereKey($invitation->getKey())
@@ -352,6 +351,9 @@ class InvitationService
                 'reminder_attempts' => 0,
                 'metadata' => [...($fraiche->metadata ?? []), 'delivery' => Invitation::DELIVERY_SHARE],
             ])->save();
+            if ($reprise) {
+                $this->changerDEmetteur($fraiche, $actor);
+            }
 
             activity('Invitation')
                 ->performedOn($fraiche)
@@ -559,6 +561,59 @@ class InvitationService
     }
 
     /**
+     * P275.06 (TCK-3339) — suspendue, une invitation ne se relance pas (409) ; sauf celle d'un membre PARTI, que la
+     * relance reprend au nom de qui relance, s'il pourrait l'émettre lui-même.
+     */
+    private function jugerLaReprise(Invitation $invitation, User $actor): bool
+    {
+        if (! $invitation->estSuspendue()) {
+            return false;
+        }
+        abort_code_unless($invitation->emetteurParti(), 409, 'invitation.suspended');
+        abort_code_unless($this->peutReprendre($actor, $invitation), 403, 'http.forbidden');
+
+        return true;
+    }
+
+    /** Reprendre une invitation d'équipe, c'est l'émettre : les règles de {@see AgentInvitationService::invite()}. */
+    public function peutReprendre(User $actor, Invitation $invitation): bool
+    {
+        $agency = $invitation->agency;
+
+        return $agency !== null
+            && $actor->can('invite', [AgentProfile::class, $agency])
+            && ($invitation->role !== 'agency_admin' || $actor->can('changeMemberRole', $agency));
+    }
+
+    /**
+     * P275.06 (TCK-3339) — une invitation ouverte change d'émetteur : son lien, son échéance et son rappel restent.
+     * Le droit se juge avant ({@see self::peutReprendre()}).
+     */
+    public function reprendre(Invitation $invitation, User $actor): void
+    {
+        DB::transaction(function () use ($invitation, $actor): void {
+            $fraiche = Invitation::query()->whereKey($invitation->getKey())->lockForUpdate()->firstOrFail();
+            if ($fraiche->status === InvitationStatus::Sent) {
+                $this->changerDEmetteur($fraiche, $actor);
+            }
+        });
+    }
+
+    private function changerDEmetteur(Invitation $invitation, User $actor): void
+    {
+        $ancien = $invitation->invited_by;
+        $invitation->forceFill(['invited_by' => $actor->id])->save();
+        $invitation->setRelation('inviter', $actor);
+
+        activity('Invitation')
+            ->performedOn($invitation)
+            ->causedBy($actor)
+            ->withProperties(['agency_id' => $invitation->agency_id, 'previous_inviter_id' => $ancien])
+            ->event('invitation_taken_over')
+            ->log('invitation_taken_over');
+    }
+
+    /**
      * P129.03 (TCK-1339) — à la suppression d'une agence, ses invitations
      * ouvertes (`sent`) sont révoquées : elles ne sont plus relancées, et
      * leur lien ne s'accepte plus. Une ligne `invitation_revoked` par
@@ -643,15 +698,16 @@ class InvitationService
             ])->status(422);
         }
 
-        // TCK-3225 (P263.04) — un lien renvoyé ne s'accepterait pas : elle se révoque, et se réémet.
-        abort_code_if($invitation->estSuspendue(), 409, 'invitation.suspended');
+        // TCK-3225 (P263.04) — un lien renvoyé ne s'accepterait pas : elle se révoque, et se réémet. Celle d'un membre
+        // parti se reprend (P275.06).
+        $reprise = $this->jugerLaReprise($invitation, $actor);
         $this->assertRecipientReachable($this->recipientAccount($invitation->email, $this->smsRecipient($invitation)));
 
         if ($this->smsRecipient($invitation) !== null) {
             $this->reserveAgencySms($invitation->agency_id);
         }
 
-        $fraiche = DB::transaction(function () use ($invitation, $actor): Invitation {
+        $fraiche = DB::transaction(function () use ($invitation, $actor, $reprise): Invitation {
             // Relire SOUS le verrou : le modèle vient du route-model binding,
             // donc d'avant la transaction. Le verrou ne ferme la course qu'avec
             // les écrivains qui le prennent aussi : le cron `invitations:expire`
@@ -681,6 +737,9 @@ class InvitationService
                 // TCK-2927 (ADR-0123 § 5) — la relance ENVOIE le lien : l'invitation cesse d'être partagée.
                 'metadata' => Arr::except($fraiche->metadata ?? [], 'delivery'),
             ])->save();
+            if ($reprise) {
+                $this->changerDEmetteur($fraiche, $actor);
+            }
 
             // Le courriel part DANS la transaction (TCK-367 : un échec la défait).
             if ($this->smsRecipient($fraiche) === null) {
@@ -820,8 +879,8 @@ class InvitationService
             // docblock de `resend`. `created_at` faisait partir le rappel dans l'heure de la relance.
             ->where('expires_at', '<=', $threshold->copy()->addDays(self::DEFAULT_TTL_DAYS))
             ->where('expires_at', '>', $now)
-            // TCK-3225 (P263.04) — suspendue tant que son émetteur est bloqué ({@see Invitation::estSuspendue()}).
-            ->whereDoesntHave('inviter', fn ($q) => $q->where('status', UserStatus::Blocked->value))
+            // TCK-3225, TCK-3339 — ni celle d'un émetteur bloqué, ni celle, d'équipe, d'un membre suspendu ou parti.
+            ->whereNotIn('id', Invitation::query()->suspendue()->select('invitations.id'))
             // TCK-2927 (ADR-0123 § 5) — la plateforme n'envoie rien d'une invitation partagée.
             ->where(fn ($q) => $q->whereNull('metadata->delivery')->orWhere('metadata->delivery', '!=', Invitation::DELIVERY_SHARE))
             // P179.01 (TCK-2155) — jamais rappelée, ou un essai refusé (compte entre 1 et le
@@ -913,7 +972,7 @@ class InvitationService
         // P271.01 (TCK-3259) — fiche client supprimée : l'aperçu le dit, l'invité ne remplit pas le formulaire pour rien.
         abort_code_if($invitation->ficheDisparue(), 410, 'invitation.token_revoked');
 
-        // TCK-3225 (P263.04) — l'invitation d'un compte bloqué ne fait entrer personne.
+        // TCK-3225 (P263.04) — l'invitation d'un compte bloqué ne fait entrer personne ; ni celle d'un membre écarté (TCK-3339).
         abort_code_if($invitation->estSuspendue(), 410, 'invitation.token_suspended');
 
         return $invitation;
