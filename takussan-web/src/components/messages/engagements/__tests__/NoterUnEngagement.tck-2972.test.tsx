@@ -147,6 +147,21 @@ describe('TCK-2972 — noter un engagement depuis un message', () => {
     );
   });
 
+  // TCK-3420 (P288.04) — sans survol, le bouton est à l'opacité 0 : il ne doit pas recevoir le toucher à côté de la bulle.
+  // `group-hover:` n'existe que là où l'écran survole (`@media (hover: hover)`, Tailwind 4).
+  it('invisible, le bouton ne reçoit pas le toucher ; au survol et au focus clavier, si', () => {
+    monter(AGENT);
+    const bouton = screen.getByTestId('noter-un-engagement-depuis-le-message');
+    expect(bouton).toHaveClass('opacity-0', 'pointer-events-none');
+    for (const etat of ['group-hover/bulle', 'focus-visible']) {
+      expect(bouton).toHaveClass(`${etat}:opacity-100`, `${etat}:pointer-events-auto`);
+    }
+    // Le clavier d'une tablette garde le geste : le bouton reste dans l'ordre de tabulation.
+    expect(bouton).not.toHaveClass('tactile:hidden');
+    bouton.focus();
+    expect(bouton).toHaveFocus();
+  });
+
   it('un client ne note que sa propre promesse : aucun autre porteur proposé', async () => {
     contexte = { can_write_team_note: false, team_note_reader_ids: [], participants: [], property: { id: 12 } } as unknown as Partial<ConversationContext>;
     monter(LOCATAIRE);
