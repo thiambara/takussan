@@ -7296,7 +7296,7 @@ d'`invitations:expire`, `commitments:signal`, `payouts:send-owner-statements`, l
 
 ### Un rappel avant suppression de compte qui échoue empêche aussi d'exécuter les suppressions échues
 - Réf : P282.05
-- Statut : validé — un rappel en échec se traite comme une suppression en échec : signalé sans donnée personnelle, compté, boucle poursuivie, commande en échec à la fin ; les suppressions échues s'exécutent au même passage ; le rappel manqué repart au passage suivant ; test : rappel qui lève → la demande échue d'un autre compte est exécutée, et la sienne ne l'est pas avant son terme ; livré avec P294.02
+- Statut : fait · TCK-3484
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Console/Commands/ExecuteScheduledAccountDeletions.php:37-95`
 - Constat :
@@ -7308,6 +7308,7 @@ d'`invitations:expire`, `commitments:signal`, `payouts:send-owner-statements`, l
 - Piste : traiter un rappel en échec comme une suppression en échec (journal sûr, compteur, boucle poursuivie, sortie en échec). Garde : rappel qui lève → la demande échue est exécutée au même passage.
 - Mesure (2026-12-24, 11e37d834, mesureur) : relu `ExecuteScheduledAccountDeletions::handle()` (le `catch` du rappel remet `reminder_sent_at` à nul puis relance, avant la boucle des suppressions) ; test temporaire (retiré, base de test, charge 4,3 sur 8 cœurs), échec provoqué sur le rappel d'une demande à J+5, autre demande échue la veille → la commande lève à deux passages de suite et `executed_at` reste nul ; témoin, envoi réparé : la demande échue est exécutée au passage suivant. Le constat tient. Classement : V3, le correctif change quand des données personnelles sont supprimées, comme P05.04 (V3, faite par TCK-741), dont il étend la règle déjà écrite aux rappels ; une seule option, sans texte ni donnée nouvelle.
 - Mesure (2026-12-24, 7f3ebd3a5, humain) : validé par le porteur le 2026-12-24 (« ok »), décision 113 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V3 : le correctif fait exécuter des effacements de comptes ».
+- Mesure (2026-12-24, d4c6d4d90, implementeur) : cas neuf d'`AccountDeletionScheduledTest`, rappel qui lève : avant correctif, la commande lève et la demande échue n'est pas exécutée. → échec journalisé sans son message, compté, boucle poursuivie : l'autre rappel part, l'échue est exécutée, sortie en échec, et le rappel manqué repart au passage suivant. 5 classes, 24 verts. Ablation (`throw` rendu) : 1 rouge.
 
 ### Quand un seul destinataire échoue, les rappels d'état des lieux et de dossier d'agence repartent à chaque passage vers ceux qui les ont déjà reçus
 - Réf : P282.06
