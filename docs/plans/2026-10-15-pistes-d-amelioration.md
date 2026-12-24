@@ -374,7 +374,7 @@ voie d'écriture (angle 13, puis 47).
 | 295 | Agence suspendue vue par ceux qu'elle sert : locataires, bailleurs et candidats d'une agence `suspended` (relances, pénalités, expirations et rappels automatiques sous `takussan-api/app/Jobs` et `takussan-api/app/Console/Commands`, invitations, liens d'action et de paiement, demandes sans réponse), hors des gestes personnels du personnel de P276.02 : message qui renvoie vers une agence qui ne peut plus répondre, délai qui court contre un tiers, tâche automatique qui écrit encore — né de P276.02 | fait |
 | 296 | Connexion et rattachement par Google, Facebook et Apple de bout en bout (`OAuthController`, `AbstractOAuthController`, `OAuthProvisioningService`, `OAuthSessionOpener`, page `takussan-web/src/app/(auth)/auth/oauth/[provider]/callback`), hors du `state` et du retour d'Apple de l'angle 277 et de la casse de l'e-mail déjà corrigée : compte existant rattaché sur la foi d'un e-mail non vérifié d'un côté ou de l'autre, fournisseur qui ne rend pas d'e-mail, conditions acceptées sans être montrées, compte bloqué ou en suppression, voie sociale qu'on ne peut plus détacher — né de P277.03 et P277.05 | fait |
 | 297 | Phrases qui promettent par quel canal un avis arrivera (« par SMS », « sur WhatsApp », « par e-mail », « vous serez prévenu » dans `takussan-web/src/messages/fr.json` et `takussan-api/lang/fr`, hors des demandes de contact de P278.03 et de la politique de P278.04) face à `NotificationCode::mobile()`, `CodedNotification::via()` et `PreferenceResolver::defaultFor()` : canal que le code n'ouvre jamais, compte sans e-mail ou sans numéro vérifié à qui l'écran promet un message, invité ou tiers dit prévenu sans l'être — né de P278.03 | fait |
-| 298 | Composants montés sous une page rendue au serveur dont le geste n'invalide que des clés de React Query que personne ne lit sur la page (`invalidateQueries` sans `router.refresh()` sous `takussan-web/src/components`, fiches de `takussan-web/src/app/(dashboard)`), hors du bandeau de modération de P279.06 et de `/api/auth/me` de l'angle 202 : geste réussi que l'écran ne montre pas, bouton resté offert, second appui en erreur — né de P279.06 | à faire |
+| 298 | Composants montés sous une page rendue au serveur dont le geste n'invalide que des clés de React Query que personne ne lit sur la page (`invalidateQueries` sans `router.refresh()` sous `takussan-web/src/components`, fiches de `takussan-web/src/app/(dashboard)`), hors du bandeau de modération de P279.06 et de `/api/auth/me` de l'angle 202 : geste réussi que l'écran ne montre pas, bouton resté offert, second appui en erreur — né de P279.06 | fait |
 | 299 | Balayages et listes de nouveautés qui retiennent une ligne sur une date posée avant qu'elle ne devienne visible ou éligible (`published_at`, `created_at`, `submitted_at` face à une approbation, une vérification, une levée de suspension ou de verrou, sous `takussan-api/app/Jobs`, `takussan-api/app/Console/Commands` et `takussan-api/app/Services/Crm`), hors des alertes de recherche de P279.05 : élément validé tard jamais annoncé, rapprochement ou relance sautés — né de P279.05 | à faire |
 | 300 | Bien occupé par un bail `active` mais resté `available` ou en ligne (fiche et recherche publiques, demandes de réservation et de visite, alertes de recherche, compteurs, `takussan-api/app/Services/Property`, `takussan-api/app/Observers`, `takussan-web/src/app/[locale]/(public)`), hors du second bail de P281.02 et de la phrase « remis en ligne » de l'angle 279 : annonce d'un logement déjà loué, candidature qui ne peut plus être acceptée, statut que personne ne rappelle de changer à la signature ni à la fin du bail — né de P281.02 | à faire |
 | 301 | Texte venu de l'extérieur qui porte un octet nul, un caractère de contrôle ou de l'UTF-8 invalide avant une colonne PostgreSQL ou une réponse JSON (corps des webhooks et accusés, relevés bancaires CSV, pages du Radar, saisies des formulaires publics, sous `takussan-api/app/Http/Requests`, `takussan-api/app/Services` et `takussan-api/app/Support`), hors de l'UID iCal de P282.01 et des longueurs des angles 91 et 124 : valeur tronquée en silence, doublon jugé neuf, 500 au lieu d'un refus, ligne qui casse chaque reprise — né de P282.01 | à faire |
@@ -398,6 +398,8 @@ voie d'écriture (angle 13, puis 47).
 | 319 | Écrans rendus par le cache d'historique du navigateur après un départ vers un autre site (paiement par lien `PayLinkReception.tsx` et `useLancerLePaiement.ts`, WhatsApp dans le même onglet, déconnexion puis « Précédent », sous `takussan-web/src/components`), hors du bouton Google de P296.10 : bouton resté en attente qui empêche de payer, statut ou montant périmé, page d'un compte fermé encore lisible — né de P296.10 | à faire |
 | 320 | Facture ou acompte de réservation payé en ligne (`PaymentGatewayService::applyStatusToPayment`, qui n'émet d'événement que pour une échéance de loyer), hors de la phrase de P297.02 et de la date de l'angle 315 : ni reçu ni avis au payeur, à l'émetteur de la facture, à l'agent de la réservation ou au bailleur, réservation que personne ne sait payée — né de P297.02 | à faire |
 | 321 | Gestes dont le seul avis est un événement écrit dans le fil de l'objet (`FilDeLObjet::parler`, `CodesDuFil`, type `event` écarté du compte des non-lus par `NonLus`), hors de l'état des lieux de P297.05 : destinataire qui n'est pas participant, fil absent ou fermé, geste attendu que ni la cloche ni l'e-mail ne signalent — né de P297.05 | à faire |
+| 322 | Page de `/app` rendue au serveur puis restaurée par « Précédent » après une écriture faite sur la page suivante par `apiRequest` ou une mutation React Query, qui n'appellent ni `revalidatePath` ni `router.refresh()` (listes et fiches bien, client et bailleur, « Saisir une demande » qui mène à la réservation, `takussan-web/src/app/(dashboard)`, `useFermeAuRetour`), hors du cache d'historique vers un autre site de l'angle 319 : statut ou compte d'avant le geste au retour — né de P298.02 | à faire |
+| 323 | Gestes suivis du seul `router.refresh()` ou d'un `revalidatePath` alors que la même page lit aussi au navigateur, par React Query, une donnée que le geste change (`takussan-web/src/components`, `takussan-web/src/app/actions`), hors des correspondances de P298.04, du fil de P298.03 et de `/api/auth/me` de l'angle 202 : la moitié serveur à jour, la moitié navigateur périmée jusqu'à cinq minutes — né de P298.04 | à faire |
 
 
 ---
@@ -9544,3 +9546,91 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test temporaire là où c'est dit.
 - Piste : choisir la phrase de la visite d'après l'e-mail du compte ; dans la saisie, ne promettre l'avis que si la fiche a un compte ou un téléphone, ou envoyer aussi à l'e-mail ; retirer les clés mortes des trois assistants.
 - Mesure (2026-12-24, 3596c83a8, mesureur) : relu `EtapeEnvoyee.tsx`, `SaisirUneDemande.tsx:408`, `NotifyCustomerOfBookingRecordedOnBehalf` et les trois assistants d'invité ; test temporaire (retiré ; base de test, `Notification::fake()`, charge 7 sur 8 cœurs) : visite confirmée, compte sans e-mail au numéro vérifié → `whatsapp` et la cloche ; avec e-mail → `mail`, `whatsapp` et la cloche ; offre saisie pour une fiche sans compte ni téléphone, avec un e-mail → 201, 0 envoi. La partie « dans votre espace » de la première phrase est donc juste, la partie « par e-mail » est fausse sans e-mail. Les trois assistants ne lisent de leur dictionnaire que `errors.completeTitle` et `success.*` ; hors tests, aucun lecteur de `steps.phone` (`grep`), mais `promesses-de-delai.test.ts` cite `steps.phone.sent.body` des trois. Non rejoué : `maintenance.assigned` au prestataire, dont la phrase n'est rendue nulle part ; que le client sans compte n'ait pas d'espace où compléter son dossier reste déduit. Le constat tient. Classement : V7, deux phrases à réécrire, avec un choix (promettre moins, ou envoyer à l'e-mail). Recommandation : dire « dans votre espace » et n'ajouter « par e-mail » que si le compte en a un ; dans la saisie, promettre l'avis seulement avec un compte ou un téléphone. Le retrait des clés mortes `steps.phone` et de leurs lignes de test relèverait seul de A3.
+
+## Angle 298 — Geste réussi qu'une page rendue au serveur ne montre pas
+
+*Exploré le 2026-12-24 sur `pre-dev` ce89dc7a0, par l'explorateur, sans sous-agent. Départ : les pages de `takussan-web/src/app/(dashboard)` qui lisent leur objet au serveur (fiches bien, client et bailleur, accueil, listes des biens et des clients, pages de l'agence), puis, par un script sur leurs imports, les composants à geste montés dessous. Lus par l'explorateur : les gestes des fiches bien et client ; par recherche des appels seulement (`refresh`, `invalidate`, `revalidatePath`), les autres. Mesures par des tests Vitest temporaires (retirés), API simulée au niveau de `fetch`, `useRouter` doublé : aucun écran ouvert au navigateur, aucune base touchée. Trouvés justes par lecture : les photos d'un bien (l'action serveur appelle `revalidatePath`), le changement de titulaire, la confirmation d'une visite depuis « Prochaine action » (la carte, pas le fil : P298.03), l'encaissement depuis la fiche du bien, les gestes de la fiche bailleur. Les fiches réservation, visite, bail, intervention, document et état des lieux lisent leur objet au navigateur : hors sujet. Non jugés : la console `/super-admin` et les pages publiques au-delà d'un survol.*
+
+### L'agent principal est changé, mais l'en-tête et la carte du responsable de la même fiche nomment toujours l'ancien
+- Réf : P298.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/property-dashboard/PropertyCollaboratorsPanel.tsx:61-67`, `takussan-web/src/app/(dashboard)/app/properties/[id]/page.tsx:205,238,253,287`, `takussan-web/src/components/property-dashboard/fiche/PiecesDeLaLocation.tsx:408-426`
+- Constat :
+  - « Désigner » n'invalide que `['property', id]`, sans `router.refresh()` (lu). Les lectures sous cette clé sont les collaborateurs, les contacts sur place, la question de disponibilité et l'aperçu du changement de titulaire ; aucune ne rend l'en-tête (lu, `grep`).
+  - L'en-tête et la carte du responsable lisent `property.primary_contact`, passé par la page serveur (lu).
+  - mesuré, panneau et `BlocResponsable` rendus ensemble, Moussa désigné à la place d'Awa → le panneau marque Moussa « Agent principal », la carte dit toujours « Awa Diop · Agent principal », `refresh` appelé 0 fois.
+  - La même page nomme donc deux responsables. Une relecture (rechargement, ou autre geste qui relit la page) corrige.
+  - Établi comment : lecture, puis test Vitest temporaire.
+- Piste : `router.refresh()` au succès, comme `ChangerLeTitulaire`. Test : désignation réussie → `refresh` appelé.
+
+### Visite planifiée depuis la fiche du client : « Prochaine action » dit toujours « Rien de prévu »
+- Réf : P298.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/customer-dashboard/fiche/FicheDuClient.tsx:321`, `takussan-web/src/components/customer-dashboard/fiche/BarreDeLaFiche.tsx:53`, `takussan-web/src/lib/queries/visits.ts:318-324`, `takussan-web/src/components/customer-dashboard/fiche/ResumeDuClient.tsx:222-233`, `takussan-web/src/components/customer-dashboard/liste/ListeDesClients.tsx:269-272`
+- Constat :
+  - `usePlanVisit` invalide `visits`, `calendar`, `contact-leads` et `customers` ; ni lui ni la feuille ne relisent la page (lu). La fiche passe pourtant par le serveur : `next_action` et `upcoming_visits` sont des propriétés (lu).
+  - mesuré, carte et fil rendus, `usePlanVisit` joué avec succès (le hook, pas la feuille entière) → la carte dit toujours « Rien de prévu », `refresh` 0 fois, le fil lu 1 seule fois.
+  - L'API compte bien cette visite comme prochaine action : `CustomerNextActionQuery` retient les visites à venir `scheduled` ou `confirmed` (lu).
+  - Les deux entrées de la fiche sont touchées, le bouton du bureau et la barre du téléphone, et aussi « Planifier » depuis la liste des clients (lu : `PlanifierDialog` y est monté sans `onPlanifiee`).
+  - Après la feuille de succès, l'agent retrouve une fiche qui dit que rien n'est prévu. Une seconde visite posée par doute n'a pas été essayée (à vérifier).
+  - Établi comment : lecture, puis test Vitest temporaire.
+- Piste : relire la page au succès, depuis la fiche et la liste, par le rappel `onPlanifiee` qui existe déjà ; relire aussi le fil (P298.03). Test : visite planifiée depuis la fiche → `refresh` appelé.
+
+### Le fil du client ne montre ni l'appel, ni la visite, ni le changement d'étape qu'on vient de faire sur la fiche
+- Réf : P298.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/customer-dashboard/fiche/FilDuClient.tsx:331,481`, `takussan-web/src/components/crm/CustomerStageControl.tsx:43-47`, `takussan-web/src/components/crm/CustomerTasksPanel.tsx:45-49`, `takussan-web/src/lib/queries/customer-gestures.ts:14-20`, `takussan-web/src/lib/queries/visits.ts:172-188,318-324`, `takussan-web/src/components/customer-dashboard/fiche/ModifierLaFiche.tsx:86-89`, `takussan-web/src/lib/query-client.ts:36`
+- Constat :
+  - L'API mêle au fil notes, visites, gestes de contact, étapes, modifications de la fiche, tâches et réservations (lu, `CustomerTimeline::TYPES`).
+  - Sur la fiche, seule la saisie en tête du fil (note ou tâche) le relit (lu, l. 331). L'autre invalidation de cette clé est l'annulation d'étape depuis une réservation (lu, `candidature-et-bail.ts:29`).
+  - mesuré, fil lu 1 fois au départ → toujours 1 après « appeler », visite planifiée, visite confirmée (par leurs hooks), tâche cochée dans le dossier et étape changée.
+  - Le changement d'étape relit la page serveur (`refresh` 1 fois) et la clé `activity`, celle de l'ancien journal ; le fil lit une autre clé, `customer-timeline` (lu).
+  - `router.refresh()` ne relit pas une requête du navigateur : la feuille « Modifier » laisse donc aussi le fil en l'état (lu, non joué).
+  - Le fil reste frais cinq minutes (lu, `staleTime`) : revenir de WhatsApp avant ce délai ne le relit pas.
+  - Établi comment : lecture, puis test Vitest temporaire.
+- Piste : invalider `FIL_QUERY_KEY.tout(id)` dans chacun de ces gestes ; une fonction commune « relire ce client » (fil, tâches, correspondances) éviterait l'oubli suivant. Test : chaque geste de la fiche → une seconde lecture du fil.
+
+### Budget ou zone modifiés : « 12 biens correspondent » reste le compte de l'ancienne recherche
+- Réf : P298.04
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/customer-dashboard/fiche/ModifierLaFiche.tsx:86-89`, `takussan-web/src/components/customer-dashboard/fiche/ResumeDuClient.tsx:310-320`, `takussan-web/src/components/customer-dashboard/fiche/DossierDuClient.tsx:178`, `takussan-web/src/components/property-form/PropertyForm.tsx:262-304`, `takussan-web/src/components/crm/PropertyMatchingCustomers.tsx:34-39`
+- Constat :
+  - C'est le sens inverse des entrées précédentes : « Modifier » relit la page serveur, mais pas les correspondances, lues au navigateur sous une clé qui ne porte que l'identifiant du client (lu).
+  - mesuré, bloc « Sa recherche » rendu avec un budget de 900 000 F et 12 biens, puis avec 100 000 F alors que l'API n'en rend plus que 1 → « ≤ 100 000 F » et « 12 biens correspondent » côte à côte, une seule requête.
+  - La liste du dossier, sous la même clé, garde les mêmes biens (lu). L'agent peut proposer au client un bien hors de son nouveau budget, jusqu'à cinq minutes, ou plus s'il ne quitte pas l'onglet.
+  - Côté bien, même motif : `PropertyForm` relit la page, rien n'invalide `matchingCustomers` (lu, non joué) : après un changement de prix, les clients rapprochés sont ceux d'avant.
+  - Établi comment : lecture, puis test Vitest temporaire (la relecture de la page y est simulée par de nouvelles propriétés).
+- Piste : invalider les correspondances au succès de la modification, du client comme du bien. Test : recherche modifiée → seconde lecture des correspondances.
+
+### Tâche cochée dans le dossier du client : « Prochaine action » la donne encore à faire
+- Réf : P298.05
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/crm/CustomerTasksPanel.tsx:45-63`, `takussan-web/src/components/customer-dashboard/fiche/ResumeDuClient.tsx:222-275`
+- Constat :
+  - Le panneau relit les tâches et l'ancien journal, pas la page (lu). La carte prend sa tâche dans `customer.next_action`, servi par la page (lu).
+  - mesuré, tâche « Rappeler Awa » cochée → la case est cochée, la carte affiche toujours « Rappeler Awa · Tâche · sam. 2 janv. », `refresh` 0 fois.
+  - Dans l'autre sens, une tâche datée ajoutée sur une fiche sans rien de prévu laisse « Rien de prévu » : la carte n'affiche une tâche lue au navigateur que sous une visite (lu, non joué).
+  - L'API ne retient que les tâches ouvertes et datées (lu, `CustomerNextActionQuery::openTasks`) : après rechargement, la tâche cochée part.
+  - La saisie en tête du fil crée une tâche sans date : elle n'est jamais la prochaine action, donc non touchée (lu).
+  - Établi comment : lecture, puis test Vitest temporaire.
+- Piste : `router.refresh()` au succès des deux gestes, quand le panneau est sur la fiche. Test : tâche cochée → `refresh` appelé.
+
+### Client appelé depuis la liste « À relancer » : la ligne dit toujours « 9 j sans contact »
+- Réf : P298.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/customer-dashboard/liste/ListeDesClients.tsx:109-112`, `takussan-web/src/components/pipeline/PageDuPipeline.tsx:79-85`, `takussan-web/src/lib/queries/customer-gestures.ts:14-20`
+- Constat :
+  - Le geste de contact n'invalide rien et ne relit rien (lu). La liste vient de la page serveur (lu).
+  - mesuré, ligne « Relance en retard · 9 j sans contact », appui sur « Appeler », envoi réussi → même texte, « 1 à relancer » inchangé, `refresh` 0 fois.
+  - Côté API, le geste avance `last_contacted_at`, d'où se calcule cette relance (lu, `ContactGestureService`, `CustomerFollowUpQuery`).
+  - Le pipeline utilise le même hook sans rien invalider (lu, non joué) ; il relit ses listes au retour sur l'onglet, après cinq minutes.
+  - Celui qui passe sa liste d'appels ne voit pas où il en est, et rien n'empêche de rappeler la même personne.
+  - 🟠 et non 🔴 : faire partir la ligne au moment de l'appui peut gêner, si l'appel n'aboutit pas ou si l'on veut écrire ensuite.
+  - Établi comment : lecture, puis test Vitest temporaire.
+- Piste : garder la ligne et la marquer « Contacté à l'instant », puis la retirer à la lecture suivante ; ou relire la liste au retour sur l'onglet. Test : contact enregistré → la ligne ne dit plus « sans contact ».
