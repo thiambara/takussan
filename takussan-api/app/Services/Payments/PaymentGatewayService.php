@@ -1127,6 +1127,16 @@ class PaymentGatewayService
     }
 
     /**
+     * TCK-3486 (P294.01) — les payables que cet événement solderait, sans rien y écrire.
+     *
+     * @return array<int, Model>
+     */
+    public function payablesDesignesPar(PaymentEvent $event): array
+    {
+        return DB::transaction(fn (): array => $this->paymentsForEvent($event));
+    }
+
+    /**
      * Les payables que rapproche cet événement, verrouillés.
      *
      * TCK-293 (ADR-0046 §5) — dans le périmètre de l'autorité de l'événement, sur LES TROIS chemins

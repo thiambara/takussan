@@ -11,6 +11,7 @@ use App\Models\Enums\PaymentStatus;
 use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\User;
+use App\Services\Admin\TempsDeMaintenance;
 use App\Services\Dashboard\CollectedPayments;
 use App\Services\Messaging\FilDeLObjet;
 use App\Services\Model\LeasePaymentService;
@@ -22,6 +23,7 @@ use App\Services\Payments\LeasePaymentLinkService;
 use App\Services\Payments\NextDueNotice;
 use App\Services\Payments\PaymentGatewayService;
 use App\Services\Property\PrimaryPropertyContact;
+use App\Services\Webhooks\PaiementsEnAttenteDeRejeu;
 use Carbon\CarbonInterface;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -83,9 +85,23 @@ class SendLeasePaymentReminders implements ShouldQueue
 
     private ?Throwable $premierEchec = null;
 
+    /**
+     * Les échéances dont le paiement, refusé pour maintenance, attend son rejeu (TCK-3486).
+     *
+     * @var list<int>
+     */
+    private array $payeesEnAttente = [];
+
     public function handle(NotificationService $notifications): void
     {
         $this->premierEchec = null;
+
+        // TCK-3486 (P294.01, ADR-0147) — payer est refusé pendant la fenêtre : on n'y invite personne. Un jalon manqué part
+        // au passage suivant ({@see CATCH_UP_DAYS}).
+        if (app(TempsDeMaintenance::class)->fenetreOuverte()) {
+            return;
+        }
+        $this->payeesEnAttente = app(PaiementsEnAttenteDeRejeu::class)->echeances();
 
         foreach ($this->claim(now()->addDays(self::DUE_SOON_DAYS), 'due_soon') as $dues) {
             $payment = $dues[0];
@@ -252,6 +268,7 @@ class SendLeasePaymentReminders implements ShouldQueue
                 'lease.landlord',
                 ...array_map(fn (string $relation) => "lease.property.{$relation}", PrimaryPropertyContact::eagerLoads()),
             ])
+            ->whereNotIn('id', $this->payeesEnAttente)
             ->orderBy('id')
             ->get()) ?? [];
 
