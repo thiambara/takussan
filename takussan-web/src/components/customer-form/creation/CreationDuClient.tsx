@@ -1,13 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, ChevronDown, ChevronRight, ChevronUp, CircleAlert, Loader2, UserRoundCheck } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Controller, useFormState, useWatch, type Control } from 'react-hook-form';
 
 import { createCustomerAction, type CustomerDuplicateMatch } from '@/app/actions/dashboard-customers';
+import { EchecDuRendu } from '@/components/feedback';
 import { FormError, FormGlobalError, FormInput, FormSelect } from '@/components/forms';
 import { Button } from '@/components/ui/button';
 import { PanneauDroit } from '@/components/ui/panneau-droit';
@@ -59,12 +60,17 @@ export interface CreationDuClientProps {
   readonly initial?: { readonly first_name?: string; readonly last_name?: string; readonly phone?: string };
   /** TCK-2716 — la visite d'où naît la fiche, envoyée en `property_visit_id`. */
   readonly visiteDOrigine?: number;
+  /**
+   * P286.10 (TCK-3398) — la visite demandée n'a pas pu être lue : le message, déjà traduit par la page. Il
+   * s'affiche au-dessus du formulaire, avec « Réessayer », sans empêcher de créer la fiche.
+   */
+  readonly echecDeLaVisite?: string;
 }
 
 const CHAMPS_DE_L_IDENTITE = ['first_name', 'last_name', 'phone', 'email'] as const;
 const cleDuContact = (phone: string | undefined, email: string | undefined) => `${(phone ?? '').trim()}|${(email ?? '').trim().toLowerCase()}`;
 
-export function CreationDuClient({ open, onClose, initial, visiteDOrigine }: CreationDuClientProps) {
+export function CreationDuClient({ open, onClose, initial, visiteDOrigine, echecDeLaVisite }: CreationDuClientProps) {
   const t = useTranslations('crm.creation');
   const tCrm = useTranslations('agentCrm.form');
   const router = useRouter();
@@ -107,6 +113,22 @@ export function CreationDuClient({ open, onClose, initial, visiteDOrigine }: Cre
     },
   });
   const { control } = form;
+  // P286.10 — les valeurs de départ ne se lisent qu'au montage : la visite relue après un échec remplit elle-même
+  // les champs restés vides. Une seule fois : un champ vidé ensuite le reste.
+  const visiteAttendue = useRef(false);
+  const visiteEnEchec = echecDeLaVisite !== undefined;
+  useEffect(() => {
+    if (visiteEnEchec) {
+      visiteAttendue.current = true;
+      return;
+    }
+    if (!visiteAttendue.current) return;
+    visiteAttendue.current = false;
+    for (const champ of ['first_name', 'last_name', 'phone'] as const) {
+      const valeur = initial?.[champ];
+      if (valeur && !form.getValues(champ)?.trim()) form.resetField(champ, { defaultValue: valeur });
+    }
+  }, [visiteEnEchec, initial, form]);
   const { isDirty } = useFormState({ control });
   useAvertissementDepart(isDirty);
 
@@ -227,6 +249,7 @@ export function CreationDuClient({ open, onClose, initial, visiteDOrigine }: Cre
       sousTitre={deuxTemps ? (etape === 1 ? t('etapeQui') : t('etapeCherche')) : undefined}
       pied={pied}
     >
+      {echecDeLaVisite !== undefined ? <EchecDuRendu message={echecDeLaVisite} className="mb-4" /> : null}
       <form
         id="creation-du-client"
         noValidate

@@ -8,15 +8,17 @@
  * aucun nom ni numéro dans l'URL.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { ApiError } from '@/lib/api';
 import { withIntl } from '@/test/intl';
 import { CustomerForm } from '../CustomerForm';
 
+const routeur = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), back: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), refresh: routeur.refresh, back: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
   usePathname: () => '/app/customers/new',
   useSearchParams: () => new URLSearchParams(),
   notFound: vi.fn(),
@@ -58,7 +60,12 @@ const VISITE_SANS_FICHE = {
 // TCK-2590 — la page ouvre la création en deux temps (`CreationDuClient`), dont la sonde de doublon
 // lit l'API par React Query.
 async function page(recherche: Record<string, string>) {
-  render(withIntl(<QueryClientProvider client={new QueryClient()}>{await NouveauClient({ searchParams: Promise.resolve(recherche) })}</QueryClientProvider>));
+  const client = new QueryClient();
+  const arbre = async () =>
+    withIntl(<QueryClientProvider client={client}>{await NouveauClient({ searchParams: Promise.resolve(recherche) })}</QueryClientProvider>);
+  const { rerender } = render(await arbre());
+  /** Ce que fait `router.refresh()` : la page relue, l'état des composants gardé. */
+  return { relire: async () => rerender(await arbre()) };
 }
 
 /** La création en deux temps : « Continuer », puis « Créer la fiche de … ». */
@@ -72,6 +79,7 @@ describe('CustomerForm — prérempli depuis la visite (TCK-2581)', () => {
     createCustomerAction.mockReset();
     serveur.lire.mockReset();
     serveur.jeton = 'jeton';
+    routeur.refresh.mockReset();
   });
 
   it('part du prénom, du nom et du numéro du visiteur, et les envoie', async () => {
@@ -141,14 +149,79 @@ describe('CustomerForm — prérempli depuis la visite (TCK-2581)', () => {
     expect(screen.getByLabelText(/^Nom/)).toHaveValue('');
   });
 
-  it('une visite illisible (403, 404) ou un identifiant invalide : une fiche vierge, sans erreur', async () => {
-    serveur.lire.mockRejectedValueOnce(new Error('API error 403'));
+  it.each([401, 403, 404])('une visite refusée ou introuvable (%i) : une fiche vierge, sans message', async (statut) => {
+    serveur.lire.mockRejectedValueOnce(new ApiError(statut, { message: 'x' }));
     await page({ visite: '228' });
     expect(screen.getByLabelText(/Prénom/)).toHaveValue('');
+    expect(screen.queryByText('Impossible de charger cette visite.')).not.toBeInTheDocument();
+  });
 
-    serveur.lire.mockClear();
+  it('un identifiant invalide : une fiche vierge, sans lecture', async () => {
     await page({ visite: '1 OR 1' });
     expect(serveur.lire).not.toHaveBeenCalled();
+    expect(screen.queryByText('Impossible de charger cette visite.')).not.toBeInTheDocument();
+  });
+
+  // P286.10 (TCK-3398) — la panne n'est pas un refus : la fiche naîtrait sans sa visite, que rien ne rattache après coup.
+  it.each([
+    ['500', () => new ApiError(500, { message: 'x' })],
+    ['429', () => new ApiError(429, { message: 'x' })],
+    ['réseau', () => new TypeError('fetch failed')],
+  ])('P286.10 — visite en panne (%s) : dit dans le panneau, et la fiche se crée quand même, sans visite', async (_cas, erreur) => {
+    serveur.lire.mockRejectedValueOnce(erreur()).mockResolvedValue({ data: [] });
+    createCustomerAction.mockResolvedValueOnce({ ok: true, data: { id: 9 } });
+    await page({ visite: '228' });
+    expect(within(screen.getByRole('dialog')).getByText('Impossible de charger cette visite.')).toBeInTheDocument();
+
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText(/Prénom/), 'Awa');
+    await user.type(screen.getByLabelText(/^Nom/), 'Ba');
+    await user.type(screen.getByLabelText('Téléphone'), '77 123 45 67');
+    await creerEnDeuxTemps(user);
+    await waitFor(() => expect(createCustomerAction).toHaveBeenCalledTimes(1));
+    expect(createCustomerAction.mock.calls[0][0]).not.toHaveProperty('property_visit_id');
+  });
+
+  it('P286.10 — « Réessayer » relit la page : la visite se rattache, et seuls les champs vides se remplissent', async () => {
+    serveur.lire.mockImplementation(async (chemin: string) => {
+      if (!chemin.startsWith('/api/property-visits/')) return { data: [] };
+      throw new ApiError(500, { message: 'x' });
+    });
+    createCustomerAction.mockResolvedValueOnce({ ok: true, data: { id: 9 } });
+    const { relire } = await page({ visite: '228' });
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText(/Prénom/), 'Modou');
+    await user.click(screen.getByRole('button', { name: 'Réessayer' }));
+    expect(routeur.refresh).toHaveBeenCalledTimes(1);
+
+    serveur.lire.mockImplementation(async (chemin: string) =>
+      chemin.startsWith('/api/property-visits/') ? { data: VISITE_SANS_FICHE } : { data: [] },
+    );
+    await relire();
+    expect(screen.queryByText('Impossible de charger cette visite.')).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/Prénom/)).toHaveValue('Modou');
+    expect(screen.getByLabelText(/^Nom/)).toHaveValue('Fall');
+
+    // Un champ vidé ensuite le reste, même si la page est relue pour autre chose.
+    await user.clear(screen.getByLabelText(/^Nom/));
+    await relire();
+    expect(screen.getByLabelText(/^Nom/)).toHaveValue('');
+    await user.type(screen.getByLabelText(/^Nom/), 'Fall');
+
+    await creerEnDeuxTemps(user);
+    await waitFor(() => expect(createCustomerAction).toHaveBeenCalledTimes(1));
+    const envoye = createCustomerAction.mock.calls[0][0] as { phone?: string };
+    expect(envoye).toMatchObject({ first_name: 'Modou', last_name: 'Fall', property_visit_id: 228 });
+    expect(String(envoye.phone).replace(/\D/g, '')).toBe('221770001122');
+  });
+
+  it('P286.10 — relue sans le droit `create_customer` : ni message, ni préremplissage, ni rattachement', async () => {
+    serveur.lire.mockRejectedValueOnce(new ApiError(500, { message: 'x' }));
+    const { relire } = await page({ visite: '228' });
+    serveur.lire.mockResolvedValueOnce({ data: { ...VISITE_SANS_FICHE, abilities: { manage: false, create_customer: false } } });
+    await relire();
+    expect(screen.queryByText('Impossible de charger cette visite.')).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/^Nom/)).toHaveValue('');
   });
 
   it('sans la carte du visiteur (`visitor_display` nul : le lecteur n’est pas de la console du bien), rien — ni nom ni numéro saisis', async () => {
