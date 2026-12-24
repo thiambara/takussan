@@ -8,16 +8,17 @@ import { estIgnoreParGit } from '@/test/ignores-git.mjs';
 
 /**
  * TCK-3389 (P285.06) — une lecture en échec ne nourrit pas une écriture. `lectures-chemin-d-erreur.test.ts` juge ce qui
- * s'AFFICHE à côté d'un état vide ; ce test juge deux formes qu'il ne voit pas, et qui ont écrit des données fausses :
+ * s'AFFICHE à côté d'un état vide ; ce test juge trois formes qu'il ne voit pas, et qui ont écrit des données fausses :
  *
  * 1. `refetch()` relu puis employé. Il se résout aussi en échec, et rend alors l'ANCIENNE donnée : `(await
  *    x.refetch()).data` a fait reculer un client dans son parcours (P285.04) et redemandé une archive déjà prête (P285.07).
  *    Le résultat doit lire `isSuccess`, `isError`, `error` ou `status`, ou l'appel passer `throwOnError: true`.
  * 2. `useWizardDraft` sans `lectureEnEchec` : un brouillon illisible passait pour vide, et la première frappe l'écrasait
  *    (P285.01). Le fichier qui appelle le crochet doit lire l'échec.
+ * 3. `useAgencyInvoiceDefaults` sans `aLire` : une facture partait à 0 % en XOF (P285.02, TCK-3489).
  *
  * Le relevé juge que l'échec est LU, pas qu'il retient l'écriture. Il ne suit ni un `refetch()` rendu à un autre appelant,
- * ni un `Promise.all`. `useAgencyInvoiceDefaults` n'y est pas : son correctif (P285.02) attend le porteur.
+ * ni un `Promise.all`.
  */
 
 const SRC = path.resolve(__dirname, '../..');
@@ -106,13 +107,16 @@ function releverLesRelectures(source: string): { readonly lues: number; readonly
   return { lues, tues };
 }
 
-/** Le fichier appelle `useWizardDraft` sans lire `lectureEnEchec` (un commentaire ne compte pas). */
-function brouillonSansEchec(source: string): boolean {
+/** Les crochets maison dont la valeur part dans une écriture, et la clé qui dit qu'elle n'est pas lue. */
+const CLE_DE_L_ECHEC = { useWizardDraft: 'lectureEnEchec', useAgencyInvoiceDefaults: 'aLire' } as const;
+
+/** Le fichier appelle le crochet sans lire la clé de son échec (un commentaire ne compte pas). */
+function crochetSansEchec(crochet: keyof typeof CLE_DE_L_ECHEC, source: string): boolean {
   let appele = false;
   let lu = false;
   parcourir(analyser(source), (n) => {
-    if (ts.isCallExpression(n) && n.expression.getText() === 'useWizardDraft') appele = true;
-    if (ts.isIdentifier(n) && n.text === 'lectureEnEchec') lu = true;
+    if (ts.isCallExpression(n) && n.expression.getText() === crochet) appele = true;
+    if (ts.isIdentifier(n) && n.text === CLE_DE_L_ECHEC[crochet]) lu = true;
   });
   return appele && !lu;
 }
@@ -134,11 +138,12 @@ describe('TCK-3389 — une lecture en échec ne nourrit pas une écriture', () =
     expect(tues('void q.refetch().then((r) => { if (r.isSuccess) effacer(); });')).toEqual([]);
     expect(tues('await q.refetch();\nvoid q.refetch();')).toEqual([]);
 
-    expect(brouillonSansEchec('const { draft, isLoading } = useWizardDraft<T>(cle); // lectureEnEchec')).toBe(true);
-    expect(brouillonSansEchec('const b = useWizardDraft(cle); if (b.lectureEnEchec) dire();')).toBe(false);
+    expect(crochetSansEchec('useWizardDraft', 'const { draft, isLoading } = useWizardDraft<T>(cle); // lectureEnEchec')).toBe(true);
+    expect(crochetSansEchec('useWizardDraft', 'const b = useWizardDraft(cle); if (b.lectureEnEchec) dire();')).toBe(false);
+    expect(crochetSansEchec('useAgencyInvoiceDefaults', 'const a = useAgencyInvoiceDefaults(); if (a.ready) poser();')).toBe(true);
   });
 
-  it('aucune relecture ni aucun brouillon de src/ ne tait son échec', () => {
+  it('aucune relecture, aucun brouillon ni aucun réglage de facture de src/ ne tait son échec', () => {
     const fichiers = fichiersSource(SRC).map((f) => ({
       relatif: path.relative(SRC, f).split(path.sep).join('/'),
       source: fs.readFileSync(f, 'utf8'),
@@ -148,9 +153,12 @@ describe('TCK-3389 — une lecture en échec ne nourrit pas une écriture', () =
       .map((f) => ({ relatif: f.relatif, ...releverLesRelectures(f.source) }));
     const brouillons = fichiers.filter((f) => /\buseWizardDraft\b/.test(f.source) && f.relatif !== 'hooks/useWizardDraft.ts');
 
-    // Non-vacuité : 5 relectures employées et 4 appelants du brouillon le 2026-12-24.
+    const reglages = fichiers.filter((f) => /\buseAgencyInvoiceDefaults\b/.test(f.source) && f.relatif !== 'hooks/useAgencyInvoiceDefaults.ts');
+
+    // Non-vacuité : 5 relectures employées, 4 appelants du brouillon et 1 des réglages le 2026-12-24.
     expect(relectures.reduce((n, r) => n + r.lues, 0)).toBeGreaterThanOrEqual(5);
     expect(brouillons.length).toBeGreaterThanOrEqual(4);
+    expect(reglages.length).toBeGreaterThanOrEqual(1);
 
     const tues = relectures.flatMap((r) => r.tues.map((t) => `${r.relatif} › ${t}`));
     expect(
@@ -159,8 +167,12 @@ describe('TCK-3389 — une lecture en échec ne nourrit pas une écriture', () =
     ).toEqual([]);
     expect(Object.keys(SANS_ECRITURE).filter((cle) => !tues.includes(cle)), 'exception qui ne sert plus : la retirer').toEqual([]);
     expect(
-      brouillons.filter((f) => brouillonSansEchec(f.source)).map((f) => f.relatif),
+      brouillons.filter((f) => crochetSansEchec('useWizardDraft', f.source)).map((f) => f.relatif),
       'brouillon illisible pris pour vide : lire `lectureEnEchec` avant de se dire hydraté (`EchecDuBrouillon`)',
+    ).toEqual([]);
+    expect(
+      reglages.filter((f) => crochetSansEchec('useAgencyInvoiceDefaults', f.source)).map((f) => f.relatif),
+      'réglages de l’agence non lus pris pour 0 % et XOF : lire `aLire` avant d’envoyer',
     ).toEqual([]);
   });
 });

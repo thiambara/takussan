@@ -139,7 +139,6 @@ const OUVERTES: Readonly<Record<string, string>> = {
   "credits/PageCredits.tsx › PageCredits › suggestions": "état vide des biens à pousser",
   "crm/HandoverWizard.tsx › HandoverWizard › agents": "aucun successeur à choisir",
   "leases/CreateLeaseForm.tsx › FormulaireDuBail › locataireQuery": "le locataire retenu perd son nom",
-  "leases/CreateLeaseForm.tsx › FormulaireDuBail › defaultsQuery": "le préremplissage manque sans un mot",
   "messages/boite/PilotageDeLaBoite.tsx › DialogueConfier › useConversationContext": "aucun collègue à choisir",
   "messages/salle/BlocDeLaSalle.tsx › Bloc › useMessagesInfinite": "la salle se dit sans message",
   "owners/OwnersList.tsx › OwnersList › ownersQuery": "une vue filtrée garde la liste d'arrivée",
@@ -154,7 +153,7 @@ const OUVERTES: Readonly<Record<string, string>> = {
   "visits/par-le-temps/VisitesParLeTemps.tsx › AujourdhuiDuTelephone › plusTard": "les visites à venir disparaissent",
 };
 
-const OUVERTES_AU_PLUS = 31;
+const OUVERTES_AU_PLUS = 30;
 
 const LECTURES_DE_BASE = ['useQuery', 'useApiQuery', 'useInfiniteQuery'];
 const LIT_L_ECHEC = ['isError', 'error', 'status', 'isSuccess'];

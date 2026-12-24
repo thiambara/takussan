@@ -11,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { EchecDeLecture } from '@/components/feedback';
 import { Button } from '@/components/ui/button';
 import { BoutonTelechargement } from '@/components/documents/BoutonTelechargement';
 
@@ -55,6 +56,8 @@ function EcartDeTva({ taux, agence }: { readonly taux: number | null; readonly a
   // Un taux absent vaut 0 %, sur la facture comme à l'agence.
   const deLaFacture = taux ?? 0;
   const deLAgence = reglages.taxRate ?? 0;
+  // Réglages non lus : rien tant que la réponse vient, l'échec s'il a eu lieu ; jamais « aucun écart ».
+  if (reglages.aLire) return <EchecDeLecture lectures={[reglages.lecture]} />;
   if (!reglages.ready || deLaFacture === deLAgence) return null;
   return <p className="text-sm text-foreground">{t('ecartDeTva', { facture: nombre(deLaFacture), agence: nombre(deLAgence) })}</p>;
 }

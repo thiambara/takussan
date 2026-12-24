@@ -1,6 +1,7 @@
 'use client';
 
 import { useAuth } from '@/context/AuthContext';
+import type { LectureRelancable } from '@/components/feedback';
 import { useApiQuery } from '@/hooks/useApiQuery';
 import { cheminApi } from '@/lib/chemin-api';
 import { CURRENCY_METADATA, type CurrencyCode } from '@/lib/format/currency';
@@ -12,7 +13,7 @@ import { CURRENCY_METADATA, type CurrencyCode } from '@/lib/format/currency';
  *
  * `GET /api/agencies/{id}` rend la ressource entière (un `show` ignore `fields`, P60.03). Sans
  * agence (opérateur de la plateforme), ou tant que la requête n'a pas répondu, `ready` vaut
- * `false` et le dialogue garde ses valeurs initiales.
+ * `false` ; `aLire` distingue les deux.
  */
 export interface AgencyInvoiceDefaults {
   /** `agencies.default_tax_rate` ; `null` quand l'agence n'en a pas (l'API compte alors 0). */
@@ -23,6 +24,13 @@ export interface AgencyInvoiceDefaults {
    */
   readonly currency: CurrencyCode | null;
   readonly ready: boolean;
+  /**
+   * TCK-3489 (P285.02) — l'agence a des réglages, et ils ne sont pas lus (en cours, ou en échec) : ni taux ni devise ne
+   * s'envoient. `false` sans agence : il n'y a rien à lire, et l'API ne prendrait que ses propres replis.
+   */
+  readonly aLire: boolean;
+  /** La lecture, pour dire son échec et la relancer (`EchecDeLecture`). */
+  readonly lecture: LectureRelancable;
 }
 
 interface AgencyInvoiceEnvelope {
@@ -57,5 +65,7 @@ export function useAgencyInvoiceDefaults(agence?: number | null): AgencyInvoiceD
     currency: devise && devise in CURRENCY_METADATA ? (devise as CurrencyCode) : null,
     taxRate: typeof rate === 'number' && Number.isFinite(rate) ? rate : null,
     ready: enabled && data !== undefined,
+    aLire: enabled && data === undefined,
+    lecture: query,
   };
 }

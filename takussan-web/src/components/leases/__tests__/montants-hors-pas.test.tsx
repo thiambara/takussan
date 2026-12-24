@@ -40,9 +40,9 @@ vi.mock('@/lib/queries/leases', () => ({
 vi.mock('@/lib/queries/bookings', () => ({ useCreateBookingPayment: () => MUTATION }));
 vi.mock('@/lib/queries/payments', () => ({ useCreateInvoice: () => MUTATION }));
 // TCK-1413 : le dialogue de facture lit les réglages de l'agence par `useApiQuery`, qui exige un
-// QueryClient ; ce test ne garde que le pas des champs, les réglages restent « pas encore lus ».
+// QueryClient ; ce test ne garde que le pas des champs, les compte n'a pas d'agence.
 vi.mock('@/hooks/useAgencyInvoiceDefaults', () => ({
-  useAgencyInvoiceDefaults: () => ({ taxRate: null, currency: null, ready: false }),
+  useAgencyInvoiceDefaults: () => ({ taxRate: null, currency: null, ready: false, aLire: false, lecture: {} }),
 }));
 
 import { CreateLeaseForm } from '../CreateLeaseForm';

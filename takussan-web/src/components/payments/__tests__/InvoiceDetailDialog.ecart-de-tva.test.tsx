@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import { doublerLApi } from '@/test/api-simulee';
 import { rendre } from '@/test/rendu';
@@ -49,6 +50,20 @@ describe('InvoiceDetailDialog — taux de TVA différent de celui de l’agence 
   it('sans taux sur la facture ni à l’agence : 0 % des deux côtés, rien', async () => {
     await ouvrir({ tax_rate: null }, null);
     expect(phrase()).toBeNull();
+  });
+
+  it('réglages de l’agence en échec : la panne se dit, « Envoyer » reste offert, et la relance dit l’écart', async () => {
+    api.sur('GET', '/api/invoices/12', { data: BROUILLON });
+    api.sur('GET', '/api/agencies/3', { message: 'panne' }, 500);
+    rendre(<InvoiceDetailDialog invoiceId={12} onClose={() => {}} />, { compte: { utilisateur: { id: 9, roles: ['agent'], agency_id: 3 } } });
+    const relancer = await screen.findByRole('button', { name: 'Réessayer' });
+    expect(phrase()).toBeNull();
+    expect(screen.getByRole('button', { name: 'Envoyer' })).toBeEnabled();
+
+    api.sur('GET', '/api/agencies/3', { data: { id: 3, default_tax_rate: 18, currency: 'XOF' } });
+    await userEvent.setup().click(relancer);
+    await api.auRepos();
+    expect(phrase()).toBe('TVA de cette facture : 0 %. Taux de votre agence : 18 %.');
   });
 
   it('qui ne peut pas émettre ne lit ni la phrase ni les réglages de l’agence', async () => {

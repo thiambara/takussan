@@ -565,6 +565,9 @@ function FormulaireDuBail({
   // rendu n'en dépend, le pas-à-pas relit les mois sur les montants.
   const defaultsQuery = useLeaseDefaults(selectedPropertyId);
   const defauts = defaultsQuery.data?.data?.property_id === selectedPropertyId ? defaultsQuery.data.data : null;
+  // TCK-3491 (P285.03) — sans les réglages du bien choisi, un bail partirait sans pénalité, préavis ni charges, et avec une
+  // caution à 0 : l'API ne les reprend pas à la création. Elle reste donc fermée, lecture en cours comprise.
+  const reglagesALire = selectedPropertyId > 0 && defauts === null;
   // P268.03 (TCK-3238) — la devise du bail est celle de l'agence : l'API la dit et l'écrit, le formulaire ne
   // la propose ni ne l'envoie.
   const devise = defauts?.currency ?? selectedProperty?.currency ?? 'XOF';
@@ -832,7 +835,7 @@ function FormulaireDuBail({
         form={idFormulaire}
         size={dansLaBarre ? 'xl' : 'default'}
         className={dansLaBarre ? 'w-full font-semibold' : 'h-11 w-full gap-2'}
-        disabled={isSubmitting || sansCompte || bailCree !== null}
+        disabled={isSubmitting || reglagesALire || sansCompte || bailCree !== null}
         onClick={() => {
           intention.current = 'signature';
           setIntentionAffichee('signature');
@@ -847,7 +850,7 @@ function FormulaireDuBail({
         variant="outline"
         size={dansLaBarre ? 'xl' : 'default'}
         className={dansLaBarre ? 'w-full' : 'h-11 w-full'}
-        disabled={isSubmitting || bailCree !== null}
+        disabled={isSubmitting || reglagesALire || bailCree !== null}
         onClick={() => {
           intention.current = 'brouillon';
           setIntentionAffichee('brouillon');
@@ -860,6 +863,7 @@ function FormulaireDuBail({
 
   const avisDEnvoi = (
     <div className="space-y-2">
+      <EchecDeLecture lectures={[defaultsQuery]} />
       {/* TCK-2734, décision 7b — les autres candidatures se closent à l’ENVOI en signature, plus à la création
           du brouillon : l’avis ne se dit que si l’envoi est ouvert (un locataire sans compte le ferme, et
           un brouillon déjà créé dont l’envoi a échoué aussi : « Envoyer à la signature » est alors désactivé,
@@ -1085,6 +1089,9 @@ function FormulaireDuBail({
                   </div>
                 </div>
               ) : null}
+              {/* TCK-3491 — au téléphone, dit dès les conditions que ces réglages auraient remplies ; ailleurs, au-dessus des
+                  boutons d'envoi (`avisDEnvoi`). */}
+              {etape === 2 ? <EchecDeLecture lectures={[defaultsQuery]} className="md:hidden" /> : null}
 
               {/* Maquette : 12 px entre le type et les dates au téléphone, 16 au bureau (×0,9). */}
               <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3">
