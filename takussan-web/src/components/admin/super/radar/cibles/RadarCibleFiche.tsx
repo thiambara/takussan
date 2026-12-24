@@ -257,6 +257,7 @@ export function RadarCibleFiche({ id }: { readonly id: number }) {
         chargement: fiche.isPending,
         // Un 404 se dit par son libellé (« Cette cible n'existe pas. »), sous la tête : pas une panne.
         erreur: fiche.error?.status === 404 ? null : fiche.error,
+        donnee: fiche.data,
         onRetry: () => void fiche.refetch(),
         lignesDeSquelette: 3,
         classeDeLigne: 'h-24',

@@ -146,6 +146,7 @@ export function ValeursMetier() {
       lecture={{
         chargement: query.isPending,
         erreur: query.error,
+        donnee: query.data,
         onRetry: () => void query.refetch(),
         vide: selected === null,
         etatVide: (
