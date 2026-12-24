@@ -8117,7 +8117,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Tablette : toucher le vide à côté d'une bulle de message ouvre « Noter un engagement »
 - Réf : P288.04
-- Statut : retenu · autonome
+- Statut : fait · TCK-3420
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/messages/engagements/OutilsDuMessage.tsx:49-60`, `takussan-web/src/components/messages/ChatView.tsx:1188,1241`
 - Constat :
@@ -8128,6 +8128,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis banc avec un toucher réel de Chrome.
 - Piste : retirer le bouton quand rien ne survole (variant `tactile:` de `globals.css`), ou lui ôter le toucher tant qu'il est invisible. Garde : un test de la classe.
 - Mesure (2026-12-24, d3a80f5ba, mesureur) : relu les lignes citées, exactes ; banc temporaire (retiré : vraies pages par `next dev`, API factice, Chrome sans fenêtre, charge 4 à 8 sur 8 cœurs), écran sans survol. À 820 × 1180, 1024 × 768 et 844 × 390 : bouton à l'opacité 0, `pointer-events: auto`, zone de 151 × 32 px (137 × 29 à 1024) à côté de la bulle ; un toucher y ouvre le formulaire « Noter un engagement ». Témoin : l'appui long sur la bulle ouvre bien ses gestes aux trois tailles. Essai : `pointer-events: none` tant que le bouton n'a pas le focus clavier → le même toucher n'ouvre rien, et Entrée au clavier ouvre toujours le formulaire → le constat tient en entier. Classement : A1, TCK-2972 et le commentaire de `BoutonNoter` ne prévoient le geste qu'au survol et au clavier, et l'appui long au doigt ; correctif : ôter le toucher au bouton tant qu'il est invisible, le rendre au survol et au focus clavier. Cette voie plutôt que `tactile:hidden`, qui le retirerait aussi au clavier d'une tablette.
+- Mesure (2026-12-24, 5ba42b884, implementeur) : classes du bouton lues au rendu : `opacity-0` sans `pointer-events-none`, 1 test rouge avant correctif → invisible, il ne reçoit plus le pointeur ; il le reçoit au survol de la bulle et au focus clavier, et reste dans l'ordre de tabulation ; CSS compilé : la règle du survol est sous `@media (hover: hover)`, donc absente d'une tablette ; ablation : `pointer-events-none` retiré, 1 rouge ; toucher réel non rejoué, essayé par le mesureur avec la même règle.
 
 ### Tablette et téléphone couché : la messagerie laisse 56 px vides en bas, la place d'une barre du haut qui n'existe plus
 - Réf : P288.05
