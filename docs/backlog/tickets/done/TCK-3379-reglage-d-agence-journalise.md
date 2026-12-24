@@ -1,7 +1,7 @@
 ---
 id: TCK-3379
 title: "Un réglage d'agence écrit par la route brute laisse une trace au journal de l'agence"
-status: doing
+status: done
 phase: P1
 family: applicatif
 estimate: S
@@ -48,15 +48,15 @@ Réf : **P283.06** du fichier de pistes, `validé (délégué)`. Critère accord
 
 ## Delta à produire
 
-- [ ] API : écriture des lignes d'agence avec leur trace ; famille « settings ».
-- [ ] Front : libellé `admin.audit.events.agency_setting_updated`, que les deux journaux lisent ; l'avant → après du panneau de la console nomme le réglage.
+- [x] API : écriture des lignes d'agence avec leur trace ; famille « settings ».
+- [x] Front : libellé `admin.audit.events.agency_setting_updated`, que les deux journaux lisent ; l'avant → après du panneau de la console nomme le réglage.
 
 ## Critères d'acceptation
 
-- [ ] AC1 — Créer, modifier, supprimer par HTTP : trois activités lues par l'administrateur de l'agence, aucune par celui d'une autre.
-- [ ] AC2 — Une valeur identique n'ajoute aucune activité.
-- [ ] AC3 — Si l'activité ne s'écrit pas, le réglage ne change pas.
-- [ ] AC4 — « Réglage de l'agence modifié » se lit dans le journal de l'agence et dans celui de la console.
+- [x] AC1 — Créer, modifier, supprimer par HTTP : trois activités lues par l'administrateur de l'agence, aucune par celui d'une autre.
+- [x] AC2 — Une valeur identique n'ajoute aucune activité.
+- [x] AC3 — Si l'activité ne s'écrit pas, le réglage ne change pas.
+- [x] AC4 — « Réglage de l'agence modifié » se lit dans le journal de l'agence et dans celui de la console.
 
 ## Hors périmètre
 
@@ -65,4 +65,9 @@ Réf : **P283.06** du fichier de pistes, `validé (délégué)`. Critère accord
 
 ## Notes d'implémentation
 
-_(à remplir par implementing-specs)_
+- L'ancienne valeur se lit sous le verrou de la **ligne** de réglage, pas sous celui de l'agence : chaque ligne du journal prend un `KEY SHARE` sur l'agence, et un `for update` sur elle ouvrirait un cycle avec tout écrivain qui journalise.
+- « Identique » se juge au type du catalogue (`5` et `"5.00"`, `true` et `1`), mais `null` (« aucun plafond ») et `0` restent deux réglages contraires. Hypothèse : une valeur identique n'ajoute rien **au journal** ; la ligne se réécrit comme avant (`updated_by_id`, forme canonique), puisque aucune règle d'écriture ne change.
+- Créer une ligne « aucun plafond » se journalise (`null` → `null`) : elle remplace le plafond de la plateforme.
+- Une ligne posée par la console sans agence, ou pour une agence inexistante, n'a pas de journal où s'écrire : elle passe sans trace, comme avant.
+- Un seul libellé, sous `admin.audit.events` : la console le lit avant les siens (`useLibelleDEvenement`).
+- Ablations, une par une : comparaison retirée → 5 rouges ; `null == 0` → 1 ; transaction de la modification retirée → 1 ; relecture sous verrou retirée → 1 ; famille retirée → 1 ; nom du réglage dans la console retiré → 1.
