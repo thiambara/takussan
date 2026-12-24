@@ -9677,7 +9677,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un bail signé après son début reçoit dès la nuit suivante une pénalité par loyer déjà échu
 - Réf : P299.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : à partir de quand une échéance née déjà échue porte une pénalité
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Jobs/Lease/ApplyLateFeesJob.php:89-121`, `takussan-api/app/Services/Lease/LateFeeCalculator.php:80-140`, `takussan-api/app/Services/Model/LeaseService.php:590-650`, `takussan-api/app/Http/Requests/Api/StoreLeaseRequest.php:74`
 - Constat :
@@ -9689,10 +9689,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Aucune route ne retire une pénalité (mesuré : `php artisan route:list` ne montre que `late-fee/mark-paid`).
   - Établi comment : lecture, puis test temporaire.
 - Piste : ne pas pénaliser une échéance née déjà échue ; faire courir la grâce depuis le plus tardif de l'échéance et de la signature ; ou demander à l'activation ce qui est déjà réglé. Tests : bail commencé il y a six mois et signé hier → aucune pénalité la nuit suivante ; échéance née avant son terme → pénalité inchangée.
+- Mesure (2026-12-24, ab92a8e52, mesureur) : relu `ApplyLateFeesJob`, `LateFeeCalculator::isApplicable()`, `LeaseService::scheduleUnderLock()` et `StoreLeaseRequest` ; test temporaire (retiré, base de test, charge 3,6 à 5,9 sur 8 cœurs), activation papier par HTTP, loyer 200 000, 10 %, 5 jours de grâce → bail du 1er juin activé le 10 décembre : 7 loyers pénalisés à 02:00, 140 000 F, 7 avis de pénalité au locataire ; bail du 1er décembre activé le 15 : 20 000 F la nuit suivante ; loyer enregistré ensuite comme payé au premier jour du bail → `paid`, pénalité de 20 000 F toujours due. Aucune route ne retire une pénalité (`route:list` : `late-fee/mark-paid` seule). Classement : V1, la correction change quand une pénalité est due, et TCK-087 ne connaît que l'échéance et la grâce. Recommandation : faire courir la grâce depuis le plus tardif de l'échéance et de la signature ; un loyer réellement impayé reste pénalisable, et l'agence a le temps de saisir ce qui est déjà réglé.
 
 ### La contre-offre promet trois jours au client, mais l'offre expire 48 h après son dépôt
 - Réf : P299.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : quand une offre expire si l'agence a contre-proposé, et le délai laissé à l'agence après un refus du client
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Booking/BookingExpirationService.php:134-140,252-261`, `takussan-api/app/Services/Booking/BookingCounterOfferService.php:46,62-105`, `takussan-api/lang/fr/notifications.php:516-520`
 - Constat :
@@ -9704,10 +9705,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - L'offre du test est posée par une fabrique ; la contre-offre et l'acceptation passent par HTTP.
   - Établi comment : lecture, puis test temporaire.
 - Piste : écarter de l'expiration automatique une demande dont une contre-offre est ouverte, et rendre cette même date par `responseDeadline` ; décider aussi du délai laissé à l'agence après un refus du client. Test : contre-offre à 31 h, valable trois jours → l'offre est encore ouverte à 49 h et s'accepte.
+- Mesure (2026-12-24, ab92a8e52, mesureur) : relu `BookingExpirationService`, `BookingCounterOfferService`, ADR-0110 § 5 et TCK-2873 ; test temporaire (retiré, base de test, charge 3,6 à 5,9 sur 8 cœurs), offre, contre-offre et réponses par HTTP → offre du 7 à 10 h, contre-offre du 8 à 17 h valable jusqu'au 11 : le 9 à 10 h 15 l'offre est `expired` (`auto`), la contre-offre reste `pending`, l'acceptation à 11 h rend 422 `booking.counter_offer_not_open` ; `responseDeadline` disait déjà le 9 à 10 h. Mesuré en plus : le client décline le 9 à 9 h, l'offre expire à 10 h 15, l'agence n'a qu'une heure pour répondre. Lu, non joué : l'échéance propre de l'offre (`expires_at`, 7 jours par défaut) coupe de même une contre-offre plus longue. Classement : V7, TCK-2873 a relevé ce cas et écrit « Non tranché ici » ; l'ADR dit quand la contre-offre expire, pas ce que devient l'offre. Recommandation : aucune des deux expirations automatiques tant qu'une contre-offre est ouverte et non échue, `responseDeadline` rendant sa fin ; après un refus ou une échéance, le délai de l'agence repart de cet instant.
 
 ### Un bail sans date de fin commencé il y a plus d'un an n'a aucun loyer à venir
 - Réf : P299.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : prolonger l'échéancier écrit des loyers dus
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Model/LeaseService.php:572-660`
 - Constat :
@@ -9717,10 +9719,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Sans échéance, ni relance, ni lien de paiement, ni impayé : le loyer cesse d'être demandé sans que rien ne le dise (déduit, à vérifier sur les écrans).
   - Établi comment : lecture, puis test temporaire.
 - Piste : prolonger chaque mois l'échéancier d'un bail actif sans date de fin, sous le verrou du bail, pour garder des loyers à venir. Tests : bail sans fin à son onzième mois → le treizième loyer existe ; deux passages → une seule échéance par mois.
+- Mesure (2026-12-24, ab92a8e52, mesureur) : relu `LeaseService::scheduleUnderLock()`, `routes/console.php` et TCK-667, qui laisse ce plafond hors périmètre ; test temporaire (retiré, base de test, charge 3,6 à 5,9 sur 8 cœurs) → bail sans fin du 1er juin 2025 activé le 10 décembre 2026 : 12 loyers, le dernier dû le 5 mai 2026. Joué en plus, le cas que l'explorateur n'avait que lu : même bail activé à temps, 12 loyers payés, relu le 10 juillet 2026 → toujours `active`, `generate-schedule` rend 422 `lease.schedule_exists`, et la fiche lue par le locataire dit `next_due` nul et `overdue_count` 0 : rien n'y dit que des loyers manquent. Classement : V1, la correction écrit des échéances de loyer, et il faut dire combien de mois d'avance et que faire des mois passés d'un bail déjà dans le trou. Recommandation : chaque jour, garder douze mois de loyers à venir par bail actif sans fin, sous le verrou du bail ; pour les baux déjà à court, reprendre au mois courant et signaler les mois manquants à l'agence plutôt que les écrire.
 
 ### Un bien qui redevient disponible n'est jamais annoncé aux agents dont un prospect le cherche
 - Réf : P299.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V4 : retenir quand un bien devient proposable demande une donnée neuve, et il faut dire quels retours s'annoncent
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Jobs/Crm/SendProspectMatchDigest.php:27-31,110-120`, `takussan-api/app/Services/Crm/ProspectMatcher.php:42-52`
 - Constat :
@@ -9732,10 +9735,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Suite de P279.05, qui n'a traité que les alertes du public et `published_at`.
   - Établi comment : lecture, puis test temporaire.
 - Piste : dater l'entrée d'un bien parmi les biens proposables, ou garder les couples bien et prospect déjà annoncés et annoncer les neufs. Test : bien loué rendu disponible → l'agent du prospect reçoit le récapitulatif suivant, une seule fois.
+- Mesure (2026-12-24, ab92a8e52, mesureur) : relu `SendProspectMatchDigest::freshProperties()`, `ProspectMatcher::UNOFFERABLE_STATUSES` et `PropertyController::updateStatus` ; test temporaire (retiré, base de test, charge 3,6 à 5,9 sur 8 cœurs), bien privé de 40 jours, un prospect qui correspond, récapitulatif joué 1 h, 24 h et 48 h après → loué, brouillon et en travaux rendus disponibles par `PUT /status` (200), et approuvé par le service : 0 avis dans les quatre cas ; témoin créé le jour même : 1 avis. Classement : V4, les deux voies de la piste demandent une colonne ou une table (date d'entrée parmi les biens proposables, ou couples déjà annoncés) ; TCK-591 ne nomme que publication, saisie et prix, le retour d'un bien n'est écrit nulle part. Recommandation : une colonne nullable, additive, datée par le modèle au passage d'un statut non proposable à un statut proposable, lue comme quatrième repère de la fenêtre ; sans rattrapage de l'existant.
 
 ### Un loyer enregistré après le lundi, à sa vraie date, n'entre dans aucun résumé du bailleur
 - Réf : P299.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : quelle semaine compte un loyer saisi après coup
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Owners/ResumeDuLundi.php:187-194`, `takussan-api/app/Services/Model/LeasePaymentService.php:110-113`, `takussan-web/src/components/leases/LeasePaymentDialog.tsx:73`
 - Constat :
@@ -9744,10 +9748,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le bailleur lit donc un retard, puis plus rien : la somme n'est jamais dite reçue par le résumé. L'avis immédiat « Loyer reçu » part, lui (mesuré dans le parcours de P299.09).
   - Établi comment : lecture, puis test temporaire.
 - Piste : compter dans la semaine ce qui y a été enregistré (`marked_paid_at`, à défaut `paid_at`), ou ajouter au résumé les loyers saisis depuis le précédent pour une semaine antérieure. Test : loyer du samedi saisi le lundi → présent dans un résumé, et un seul.
+- Mesure (2026-12-24, ab92a8e52, mesureur) : relu `ResumeDuLundi::contenu()`, `LeasePaymentService::markPaid()` et ADR-0132 § 6 ; test temporaire (retiré, base de test, charge 3,6 à 5,9 sur 8 cœurs), contenu du résumé lu par le service, paiement enregistré par HTTP → loyer de 300 000 dû le 20 novembre, reçu le 21, saisi le lundi 23 à 14 h : le résumé du 23 dit 0 encaissé et 1 en retard, ceux du 30 et du 7 décembre disent 0 et 0. `marked_paid_at` porte bien le 23 ; `markPaid()` est seul à l'écrire (`grep`), un paiement en ligne n'a donc que `paid_at`. Classement : V7, l'ADR dit « les loyers encaissés » de la semaine écoulée : compter à la saisie ou ajouter une ligne pour les semaines d'avant change ce que lit le bailleur, face au registre de l'agence, qui compte par `paid_at`. Recommandation : compter dans le résumé `marked_paid_at`, à défaut `paid_at` ; chaque loyer y est dit reçu une fois et une seule, sans texte neuf.
 
 ### Une tâche confiée pour le lendemain ne prévient jamais celui qui doit la faire
 - Réf : P299.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : prévenir d'une tâche créée ou confiée à moins de 23 h de son échéance, et qui en est exempté
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Jobs/SendTaskDueReminders.php:26-37,50-64`, `takussan-api/app/Http/Controllers/Api/TaskController.php:79-110,165-175`, `takussan-api/app/Models/Task.php:51-63`
 - Constat :
@@ -9759,10 +9764,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Une panne du planificateur de plus de deux heures perd aussi les rappels de ces heures-là (lu).
   - Établi comment : lecture, puis test temporaire.
 - Piste : rappeler toute tâche ouverte due dans moins de 25 heures et sans marque ; choisir si une tâche créée pour soi le jour même en est exemptée, comme le font les engagements (`created_at` à plus de 24 h de l'échéance). Tests : tâche réassignée 16 h avant → le nouvel assigné est prévenu ; second passage → rien.
+- Mesure (2026-12-24, ab92a8e52, mesureur) : relu `SendTaskDueReminders`, `TaskController`, `Task::booted()`, TCK-083 et TCK-1529 ; test temporaire (retiré, base de test, charge 3,6 à 5,9 sur 8 cœurs), gestes par HTTP, balayage joué chaque heure → tâche créée à 15 h pour le lendemain 9 h et confiée à un collègue : 0 rappel, 0 avis ; tâche réassignée 16 h avant l'échéance : 1 rappel à l'ancien assigné, 0 au nouveau. Classement : V7, le cas de la réassignation contredit TCK-1529 (« à qui la tient alors »), mais TCK-083 n'écrit qu'un rappel « 24 h avant » : élargir la fenêtre ferait aussi partir un rappel pour toute tâche créée à court terme, y compris pour soi. Recommandation : rappeler toute tâche ouverte due dans moins de 25 h, non échue et sans marque, sauf celle que son assigné a créée lui-même à moins de 24 h de l'échéance, sur le modèle des engagements (`SignalDesEngagements`).
 
 ### Le rappel d'état des lieux part sept jours après la signature, même si l'entrée est dans cinq semaines
 - Réf : P299.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : la règle écrite dit J+7 de la signature
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Console/Commands/RemindTenantOnboarding.php:42-50`, `takussan-api/app/Http/Controllers/Api/Agency/TenantOnboardingPendingController.php`, `takussan-api/lang/fr/notifications.php:202-217`
 - Constat :
@@ -9773,10 +9779,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - 🟠 et non 🔴 : le ticket TCK-266 écrit « J+7 de la signature ».
   - Établi comment : lecture, puis test temporaire.
 - Piste : compter les sept jours depuis le plus tardif de la signature et de l'entrée, dans le rappel comme dans la liste. Tests : entrée dans cinq semaines → rien ; sept jours après l'entrée → un rappel.
+- Mesure (2026-12-24, ab92a8e52, mesureur) : relu `RemindTenantOnboarding`, `TenantOnboardingChecklist::scopePending()` et `docs/models-spec.md:3576` ; test temporaire (retiré, base de test, charge 3,6 à 5,9 sur 8 cœurs), bail activé le 1er décembre pour une entrée le 15 janvier → rappel au locataire le 8 décembre, aucun autre au 30 janvier. Joué en plus : la file de l'agence (`tenant-onboarding-pending`) porte le bail dès le 8 décembre. La même règle sert au filtre `onboarding_pending` et au motif « à traiter » des baux (lu, `LeaseAttention`). Classement : V7, le code fait ce que la spec écrit (« J+7 de la signature ») ; c'est la règle qu'il faut changer. Recommandation : compter sept jours depuis le plus tardif de la création de la liste et de `start_date`, dans `scopePending()` et dans le rappel ensemble, puis corriger la spec.
 
 ### Une facture émise après son échéance est relancée le lendemain matin
 - Réf : P299.08
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : l'échéance d'une facture émise après elle, et le départ de ses relances
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Model/InvoiceService.php:144-160`, `takussan-api/app/Services/Invoice/OverdueReminderService.php:131-160`
 - Constat :
@@ -9785,6 +9792,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - mesuré, brouillon du 1er décembre à échéance du 10, envoyé le 14 à 17 h → 200, `issue_date` toujours au 1er ; le 15 à 9 h, le client reçoit une relance et la facture passe `overdue`, seize heures après son émission.
   - Établi comment : lecture, puis test temporaire.
 - Piste : à l'envoi, dire que l'échéance est passée et demander une nouvelle date ; à défaut, ne pas relancer avant le premier palier compté depuis l'émission. Test : facture envoyée après son échéance → aucune relance le lendemain.
+- Mesure (2026-12-24, ab92a8e52, mesureur) : relu `InvoiceService::send()`, `OverdueReminderService::processOne()` et `StoreInvoiceRequest` (échéance bornée par la date d'émission saisie, jamais par le jour de l'envoi) ; test temporaire (retiré, base de test, charge 3,6 à 5,9 sur 8 cœurs), envoi par HTTP → brouillon du 1er décembre à échéance du 10, envoyé le 14 à 17 h : 200, `issue_date` toujours au 1er ; le 15 à 9 h, 1 relance au client et facture `overdue`. Précision : la relance part le lendemain parce que l'échéance est passée de 3 à 6 jours (jalon 3 et rattrapage) ; passée d'un jour, elle attend le jalon. Classement : V1, refuser l'envoi, redater la facture ou décaler ses relances touche l'échéance d'une facture. Recommandation : refuser l'envoi d'un brouillon à échéance passée par un code neuf, l'écran demandant une nouvelle échéance ; rien ne part en retard, et la règle des relances ne bouge pas.
 
 ### Un loyer daté du mois clos mais saisi après le 1er ne produit ni avis de relevé ni relevé figé
 - Réf : P299.09
