@@ -225,6 +225,8 @@ function Seuil() {
   const router = useRouter();
   const garde = useGardeDoubleFacteur();
   const { user } = useAuth();
+  // P273.02 (TCK-3343) — confirme qui peut vraiment approuver : l'API refuse un membre sans `payouts.create`.
+  const { can: peutReverser } = useCan('payouts.create');
   const { agence, annoncer } = useFiche();
   const enAttente = agence.pending_payout_threshold_change ?? null;
   const devise = (agence.currency ?? 'XOF').toUpperCase() as CurrencyCode;
@@ -268,9 +270,11 @@ function Seuil() {
                     ? tFiche('demandeeLe', { date: format.dateTime(new Date(enAttente.requested_at), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) })
                     : null}
                 </p>
-                <Button type="button" className="h-11 flex-none px-5" disabled={enCours} onClick={confirmer}>
-                  {enCours ? tMoney('thresholdConfirming') : tMoney('thresholdConfirm')}
-                </Button>
+                {peutReverser ? (
+                  <Button type="button" className="h-11 flex-none px-5" disabled={enCours} onClick={confirmer}>
+                    {enCours ? tMoney('thresholdConfirming') : tMoney('thresholdConfirm')}
+                  </Button>
+                ) : null}
               </>
             )}
           </div>

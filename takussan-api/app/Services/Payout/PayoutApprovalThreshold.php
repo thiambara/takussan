@@ -9,13 +9,14 @@ use App\Models\User;
 use App\Services\Model\NotificationService;
 use App\Support\SegregationOfDuties;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
  * TCK-594 (ADR-0039 §4) — le seuil des quatre yeux d'agence, que l'agence active elle-même.
  *
  * Un seuil n'a de sens qu'avec deux personnes pour le tenir : l'activer dans une agence qui n'a
- * qu'un détenteur de `payouts.approve` bloquerait tout reversement au-dessus (l'émetteur ne
+ * qu'un approbateur ({@see PayoutApprovers}) bloquerait tout reversement au-dessus (l'émetteur ne
  * s'approuve pas).
  *
  * **Le relâcher demande deux personnes aussi** (VERIF-594 M-2). Celui qui allait payer coupait le
@@ -74,6 +75,8 @@ final class PayoutApprovalThreshold
             }
 
             abort_code_if($holders->count() < 2, 403, 'payout.threshold_needs_second_approver');
+            // P273.02 (TCK-3343) — les deux personnes du relâchement sont deux approbateurs.
+            abort_code_unless($this->isAmong($holders, $actor->id), 403, 'http.forbidden');
 
             $locked->forceFill([
                 'pending_payout_threshold' => $new,
@@ -108,7 +111,7 @@ final class PayoutApprovalThreshold
     }
 
     /**
-     * Le second geste : un AUTRE détenteur de `payouts.approve` confirme le relâchement demandé.
+     * Le second geste : un AUTRE approbateur ({@see PayoutApprovers}, P273.02) confirme le relâchement demandé.
      * Le demandeur ne confirme pas sa propre demande.
      *
      * VERIF-594 passe 2, N-5 — il confirme la valeur qu'il a LUE (`$expected`, `null` pour une
@@ -148,6 +151,8 @@ final class PayoutApprovalThreshold
                 SegregationOfDuties::STEP_APPROVE,
             );
 
+            abort_code_unless($this->isAmong($this->approvers->holders($locked), $actor->id), 403, 'http.forbidden');
+
             $old = $locked->payout_approval_threshold === null ? null : (float) $locked->payout_approval_threshold;
             $new = $locked->pending_payout_threshold === null ? null : (float) $locked->pending_payout_threshold;
             $requestedBy = $locked->pending_payout_threshold_requested_by_id;
@@ -167,6 +172,12 @@ final class PayoutApprovalThreshold
     public static function isExpired(?CarbonInterface $requestedAt): bool
     {
         return $requestedAt !== null && $requestedAt->lt(now()->subDays(self::REQUEST_TTL_DAYS));
+    }
+
+    /** @param  Collection<int, User>  $holders */
+    private function isAmong(Collection $holders, ?int $userId): bool
+    {
+        return $holders->contains(fn (User $holder): bool => (int) $holder->id === $userId);
     }
 
     /** @return array<string, null> */

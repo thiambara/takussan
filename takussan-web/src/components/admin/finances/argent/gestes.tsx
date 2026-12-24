@@ -17,7 +17,8 @@ import type { OngletArgent } from '@/lib/finances/vue-argent';
  * TCK-528 — chaque geste suit SA capacité (`invoices.create`, `payouts.create`), que l'API juge sur
  * le profil actif : un admin au rôle personnalisé peut n'en porter qu'une. `canEmit` reste
  * nécessaire (la page peut refuser l'émission), plus suffisant. TCK-594 (ADR-0039 §4) — la file
- * « À approuver » n'existe qu'avec `payouts.approve`.
+ * « À approuver » n'existe qu'avec `payouts.approve` ET `payouts.create` : sans la seconde, l'API ne laisse
+ * ni lire ni approuver (P273.02, TCK-3343 ; `PayoutPolicy::approve`).
  */
 export interface GestesDeLArgent {
   readonly emetFacture: boolean;
@@ -42,7 +43,8 @@ export interface GestesDeLArgent {
 export function useGestesDeLArgent(canEmit: boolean): GestesDeLArgent & { readonly dialogues: ReactNode } {
   const { can: peutFacturer, isLoading: facturationEnCours } = useCan('invoices.create');
   const { can: peutReverser, isLoading: reversementEnCours } = useCan('payouts.create');
-  const { can: peutApprouver } = useCan('payouts.approve');
+  const { can: tientLApprobation } = useCan('payouts.approve');
+  const peutApprouver = tientLApprobation && peutReverser;
   const emetFacture = canEmit && peutFacturer;
   const emetReversement = canEmit && peutReverser;
 
