@@ -47,12 +47,19 @@ class BookingPayment extends AbstractModel implements HasAuditAgency
         'platform_fee_pct_at_payment', 'platform_payout_id',
     ];
 
+    /**
+     * P283.02 — la commission de l'agence ne sort jamais avec la pièce brute (export du droit d'accès) :
+     * le locataire ne lit pas non plus celle de son bail. Écrits par `PaymentPlatformFeeObserver` seul.
+     */
+    protected $hidden = ['agency_commission_rate_at_payment'];
+
     protected $casts = [
         'payment_type' => BookingPaymentType::class,
         'refund_amount' => 'decimal:2',
         'metadata' => 'array',
         'bank_reconciled_at' => 'datetime',
         'platform_fee_pct_at_payment' => 'decimal:2',
+        'agency_commission_rate_at_payment' => 'decimal:2',
     ];
 
     /**

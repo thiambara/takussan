@@ -751,6 +751,13 @@ function FormulaireDuBail({
   );
   const candidatures = (defauts?.open_applications ?? []).filter((a) => a.customer_id !== selectedTenantId).length;
 
+  // ADR-0148 (TCK-3479) — un bien n'a qu'un bail en cours à la fois : on PRÉVIENT ici, sans bloquer le brouillon ;
+  // l'activation refuse. Un jour partagé suffit, une vente ne loue pas le logement (`BauxEnCours`).
+  const { start_date: debutSaisi, end_date: finSaisie } = toutesLesValeurs;
+  const bauxQuiOccupent = isSale || !debutSaisi
+    ? []
+    : (defauts?.ongoing_leases ?? []).filter((b) => (!finSaisie || b.start_date <= finSaisie) && (b.end_date === null || b.end_date >= debutSaisi));
+
   const nomDuBailleur = (() => {
     const titulaire = selectedProperty?.owner ?? null;
     return titulaire ? nomAffichable({ id: titulaire.id }, titulaire.name) : null;
@@ -1102,6 +1109,18 @@ function FormulaireDuBail({
                   <p className="mt-1 text-xs text-muted-foreground">{t('finAide')}</p>
                 </div>
               </div>
+              {bauxQuiOccupent.length > 0 ? (
+                <div role="status" className="space-y-1 rounded-xl border border-border bg-card p-3 text-sm text-foreground">
+                  {bauxQuiOccupent.map((b) => (
+                    <p key={b.id}>
+                      {b.end_date
+                        ? t('dejaLoue', { reference: b.reference_number ?? `#${b.id}`, fin: f.date(b.end_date, DATE_DU_BAIL) })
+                        : t('dejaLoueSansFin', { reference: b.reference_number ?? `#${b.id}` })}
+                    </p>
+                  ))}
+                  <p className="text-xs text-muted-foreground">{t('dejaLoueAide')}</p>
+                </div>
+              ) : null}
 
               <TitreDeBloc className="mt-1 md:sr-only">{t('loyerEtCharges')}</TitreDeBloc>
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">

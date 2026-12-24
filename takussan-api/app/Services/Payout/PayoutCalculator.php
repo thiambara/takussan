@@ -429,12 +429,13 @@ final class PayoutCalculator
     private function computeIn(Currency $currency, Agency $agency, Collection $leasePayments, Collection $bookingPayments, Collection $bills, array $retainedRates, Collection $lateFees, array $retainedAmounts): array
     {
         $places = $currency->decimalPlaces();
+        // P283.02 — le taux du jour ne sert qu'aux pièces encaissées avant que le leur ne soit figé.
         $agencyRate = $agency->commission_rate !== null ? (float) $agency->commission_rate : 0.0;
 
         $leaseLines = [];
         foreach ($leasePayments as $payment) {
             $rate = $retainedRates['lease_payments'][$payment->id]
-                ?? ($payment->lease?->commission_rate !== null ? (float) $payment->lease->commission_rate : $agencyRate);
+                ?? (float) ($payment->lease?->commission_rate ?? $payment->agency_commission_rate_at_payment ?? $agencyRate);
             $amount = $retainedAmounts['lease_payments'][$payment->id] ?? $this->kept($payment);
             $leaseLines[] = [
                 'id' => $payment->id,
@@ -454,7 +455,7 @@ final class PayoutCalculator
         $bookingLines = [];
         foreach ($bookingPayments as $payment) {
             $amount = $retainedAmounts['booking_payments'][$payment->id] ?? $this->kept($payment);
-            $rate = $retainedRates['booking_payments'][$payment->id] ?? $agencyRate;
+            $rate = $retainedRates['booking_payments'][$payment->id] ?? (float) ($payment->agency_commission_rate_at_payment ?? $agencyRate);
             $bookingLines[] = [
                 'id' => $payment->id,
                 'reference_number' => $payment->reference_number,
@@ -474,7 +475,7 @@ final class PayoutCalculator
         $lateFeeLines = [];
         foreach ($lateFees as $payment) {
             $rate = $retainedRates['late_fees'][$payment->id]
-                ?? ($payment->lease?->commission_rate !== null ? (float) $payment->lease->commission_rate : $agencyRate);
+                ?? (float) ($payment->lease?->commission_rate ?? $payment->late_fee_commission_rate_at_payment ?? $agencyRate);
             // P206.04 — net de la part rendue par un remboursement (ADR-0039, amendement du 2026-10-24, point 7).
             $amount = max(0.0, (float) $payment->late_fee_amount - (float) ($payment->late_fee_refund_amount ?? 0));
             $lateFeeLines[] = [

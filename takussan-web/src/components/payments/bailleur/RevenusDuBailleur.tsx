@@ -243,12 +243,13 @@ function Ventilation({ releve, periode }: { readonly releve: OwnerStatement; rea
 
 /**
  * TCK-2916 — « Le versement part le 15 de chaque mois… » : le jour SERVI (`payout_rule.day`, celui du mandat,
- * sinon celui de l'agence — TCK-2915), jamais un jour écrit en dur. Sans règle, rien.
+ * sinon celui de l'agence — TCK-2915), jamais un jour écrit en dur. Sans règle, rien ; ni quand un reversement
+ * programmé porte déjà sa date, que la règle peut contredire après un changement de jour (P283.07, TCK-3485).
  */
 function RegleDeVersement({ releve, className }: { readonly releve: OwnerStatement; readonly className?: string }) {
   const t = useTranslations('payments.bailleur');
   const jour = releve.payout_rule?.day ?? null;
-  if (jour === null) return null;
+  if (jour === null || releve.next_payout?.scheduled_at) return null;
   return (
     <p className={cn('px-1 text-ui leading-snug text-muted-foreground', className)} data-testid="regle-de-versement">
       {t('regle', { jour })}

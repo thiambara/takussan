@@ -7,6 +7,7 @@ import { CreatePayoutDialog } from '@/components/payments/CreatePayoutDialog';
 import { InvoiceDetailDialog } from '@/components/payments/InvoiceDetailDialog';
 import { PayoutDetailDialog } from '@/components/payments/PayoutDetailDialog';
 import { useCan } from '@/hooks/useCan';
+import { useAccesAdmin } from '@/lib/access/acces-admin-contexte';
 import type { OngletArgent } from '@/lib/finances/vue-argent';
 
 /**
@@ -46,7 +47,10 @@ export function useGestesDeLArgent(canEmit: boolean): GestesDeLArgent & { readon
   const { can: tientLApprobation } = useCan('payouts.approve');
   const peutApprouver = tientLApprobation && peutReverser;
   const emetFacture = canEmit && peutFacturer;
-  const emetReversement = canEmit && peutReverser;
+  // P281.05 (TCK-3475) — pas pour l'hôte d'une agence `individual`, à qui aucun reversement n'est possible
+  // (`BeneficiaireDuReversement::verifierPour`) ; il garde les registres et le paiement de ses prestataires.
+  const hote = useAccesAdmin()?.espaceIndividuel === true;
+  const emetReversement = canEmit && peutReverser && !hote;
 
   const [invoiceOpen, setInvoiceOpen] = useState(false);
   const [payoutOpen, setPayoutOpen] = useState(false);

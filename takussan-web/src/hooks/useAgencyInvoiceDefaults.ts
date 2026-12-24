@@ -41,13 +41,17 @@ interface AgencyInvoiceEnvelope {
   };
 }
 
-export function useAgencyInvoiceDefaults(): AgencyInvoiceDefaults {
+/** Les clés de ce réglage en cache, toutes agences confondues : la fiche d'agence les périme en s'enregistrant. */
+export const CLE_REGLAGES_DE_FACTURE = 'agency-invoice-defaults';
+
+/** `agence` : celle d'une facture déjà créée ; sans elle, celle de l'émetteur. */
+export function useAgencyInvoiceDefaults(agence?: number | null): AgencyInvoiceDefaults {
   const { user } = useAuth();
-  const agencyId = user?.agency_id ?? null;
+  const agencyId = agence ?? user?.agency_id ?? null;
   const enabled = typeof agencyId === 'number' && agencyId > 0;
 
   const query = useApiQuery<AgencyInvoiceEnvelope>(
-    ['agency-invoice-defaults', agencyId ?? 'none'],
+    [CLE_REGLAGES_DE_FACTURE, agencyId ?? 'none'],
     cheminApi`/api/agencies/${agencyId ?? 0}`,
     { enabled, staleTime: 5 * 60 * 1000, retry: false },
   );

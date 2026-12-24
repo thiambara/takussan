@@ -1,0 +1,69 @@
+/**
+ * ADR-0148 (P281.02, TCK-3479) — « Nouveau bail » sur un bien déjà loué : le formulaire dit le bail en cours et sa fin
+ * quand les dates saisies en partagent un jour, et n'empêche pas le brouillon. L'activation, elle, refuse (API).
+ */
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+
+import { doublerLApi } from '@/test/api-simulee';
+import { rendre } from '@/test/rendu';
+
+import { CreateLeaseForm } from '../CreateLeaseForm';
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), back: vi.fn() }) }));
+
+const api = doublerLApi();
+api.parDefaut({ data: [], meta: { total: 0 } });
+
+const BIEN = { id: 2, title: 'Appartement Ouakam', reference_number: 'TK-2', price: 300_000, currency: 'XOF', user_id: 7, contract_type: 'rent' };
+const CLIENT = { id: 21, user_id: null, first_name: 'Awa', last_name: 'Diop', email: null, phone: null };
+const plateforme = (value: number) => ({ value, source: 'platform' });
+
+async function monter({ debut, fin, baux, type = 'residential_rent' }: { debut: string; fin: string | null; baux: unknown[]; type?: string }) {
+  api.sur('GET', '/api/bookings/7', {
+    data: { id: 7, property_id: 2, customer_id: 21, status: 'confirmed', reference_number: 'BK-7', start_date: debut, end_date: fin, property: { ...BIEN, contract_type: type === 'sale' ? 'sale' : 'rent' }, customer: CLIENT },
+  });
+  api.sur('GET', '/api/properties', { data: [{ ...BIEN, contract_type: type === 'sale' ? 'sale' : 'rent' }], meta: { total: 1 } });
+  api.sur('GET', '/api/customers/21', { data: CLIENT });
+  api.sur('GET', '/api/leases/defaults', {
+    data: {
+      property_id: 2, type, currency: 'XOF', property_price: null, monthly_rent: { value: 300_000, source: 'property' }, sale_price: null,
+      monthly_charges: null, deposit_months: null, deposit_amount: null, advance_months: null, agency_fee_months: null, payment_day: plateforme(1),
+      late_fee_percent: plateforme(0), late_fee_grace_days: plateforme(0), early_termination_penalty_months: plateforme(3), rent_review_max_pct: plateforme(10),
+      open_applications: [], ongoing_leases: baux,
+    },
+  });
+  rendre(<CreateLeaseForm bookingId={7} />);
+  await screen.findByLabelText(/^Début/);
+  await api.auRepos();
+}
+
+const EN_COURS = { id: 40, reference_number: 'LS-40', start_date: '2026-10-01', end_date: '2027-09-30' };
+const AVIS = 'Le bail LS-40 occupe déjà ce bien à ces dates, jusqu’au 30 sept. 2027.';
+
+describe('CreateLeaseForm — un bien déjà loué (ADR-0148)', () => {
+  it('dit le bail qui occupe le bien et sa fin, et crée le brouillon quand même', async () => {
+    api.sur('POST', '/api/leases', { data: { id: 90 } }, 201);
+    await monter({ debut: '2027-09-30', fin: '2028-09-29', baux: [EN_COURS] });
+
+    expect(screen.getByText(AVIS).closest('[role="status"]')).toHaveTextContent(/Le brouillon peut être créé/);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Créer le brouillon' }));
+    await api.auRepos();
+    expect(api.appels('/api/leases').filter((a) => a.methode === 'POST')).toHaveLength(1);
+  });
+
+  it('dit un bail sans fin', async () => {
+    await monter({ debut: '2030-01-01', fin: null, baux: [{ ...EN_COURS, end_date: null }] });
+    expect(screen.getByText('Le bail LS-40 occupe déjà ce bien à ces dates, sans date de fin.')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['le bail le suit', '2027-10-01', '2028-09-30', 'residential_rent'],
+    ['le bail le précède', '2025-10-01', '2026-09-30', 'residential_rent'],
+    ['c’est une vente', '2026-10-01', '2027-09-30', 'sale'],
+  ])('ne dit rien quand %s', async (_cas, debut, fin, type) => {
+    await monter({ debut, fin, type, baux: [EN_COURS] });
+    expect(screen.queryByText(/occupe déjà ce bien/)).not.toBeInTheDocument();
+  });
+});

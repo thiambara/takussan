@@ -11,6 +11,7 @@ use App\Models\Enums\ContractType;
 use App\Models\Enums\Currency;
 use App\Models\Enums\LeaseType;
 use App\Models\Enums\PropertyType;
+use App\Models\Lease;
 use App\Models\Property;
 use App\Models\User;
 use App\Services\Admin\PlatformSettingService;
@@ -105,7 +106,6 @@ final class LeaseDefaults
             'agency_fee_months' => $mensuel && $property->agency_fee_months !== null
                 ? $this->fromProperty($this->number((float) $property->agency_fee_months))
                 : null,
-            'entry_cost' => $this->entryCost($property),
             'payment_day' => ['value' => self::PAYMENT_DAY, 'source' => self::SOURCE_PLATFORM],
             'late_fee_percent' => $this->scoped('lease.late_fee_percent', $agencyId, $this->lateFeePercent($agencyId)),
             'late_fee_grace_days' => $this->scoped('lease.late_fee_grace_days', $agencyId, $this->lateFeeGraceDays($agencyId)),
@@ -136,6 +136,17 @@ final class LeaseDefaults
                 ->orderBy('id')
                 ->get(['id', 'customer_id'])
                 ->map(fn (Booking $b) => ['id' => (int) $b->id, 'customer_id' => (int) $b->customer_id])
+                ->all(),
+            // ADR-0148 (TCK-3479) — les baux en cours du bien, leur fin effective comprise : le formulaire prévient quand
+            // les dates saisies en croisent un, sans bloquer le brouillon ; l'activation, elle, refusera.
+            'ongoing_leases' => BauxEnCours::duBien((int) $property->id)
+                ->get()
+                ->map(fn (Lease $bail) => [
+                    'id' => (int) $bail->id,
+                    'reference_number' => $bail->reference_number,
+                    'start_date' => $bail->start_date?->toDateString(),
+                    'end_date' => BauxEnCours::finEffective($bail)?->toDateString(),
+                ])
                 ->all(),
             // TCK-2832 — l'encart « Réglages de l'agence appliqués » ne montre « Modifier » qu'à qui
             // écrira ces réglages : la règle des routes d'écriture, jamais une déduction du rôle au front.
@@ -189,24 +200,6 @@ final class LeaseDefaults
         $type = $property->type instanceof PropertyType ? $property->type : PropertyType::tryFrom((string) $property->type);
 
         return in_array($type, self::COMMERCIAL_TYPES, true) ? LeaseType::CommercialRent : LeaseType::ResidentialRent;
-    }
-
-    /** @return array<string, mixed>|null */
-    private function entryCost(Property $property): ?array
-    {
-        $cout = CoutDEntree::pour($property);
-        if ($cout === null) {
-            return null;
-        }
-        $cout['total'] = $this->number((float) $cout['total']);
-        if ($cout['monthly_charges'] !== null) {
-            $cout['monthly_charges'] = $this->number((float) $cout['monthly_charges']);
-        }
-        if ($cout['agency_fee_months'] !== null) {
-            $cout['agency_fee_months'] = $this->number((float) $cout['agency_fee_months']);
-        }
-
-        return $cout;
     }
 
     /** @return array{value: mixed, source: string} */
