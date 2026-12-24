@@ -93,14 +93,16 @@ final class RemoteDiskFake
     /**
      * TCK-3425 — joue `$geste` pendant que le disque ne répond plus, puis remet le disque sain : ses fichiers
      * n'ont pas bougé. Lire, mesurer et écrire lèvent ; la présence aussi, sauf `$presenceLisible` (la lecture
-     * échoue, mais le disque dit encore que le fichier existe).
+     * échoue, mais le disque dit encore que le fichier existe), et l'écriture, sauf `$ecritureSaine`.
      */
-    public static function pendantUnePanne(callable $geste, string $disk = 'r2-private', bool $presenceLisible = false): mixed
+    public static function pendantUnePanne(callable $geste, string $disk = 'r2-private', bool $presenceLisible = false, bool $ecritureSaine = false): mixed
     {
         $sain = Storage::disk($disk);
         $adapter = new class(self::racine($disk)) extends LocalFilesystemAdapter
         {
             public bool $presenceLisible = false;
+
+            public bool $ecritureSaine = false;
 
             public function fileExists(string $location): bool
             {
@@ -124,15 +126,16 @@ final class RemoteDiskFake
 
             public function write(string $path, string $contents, Config $config): void
             {
-                throw UnableToWriteFile::atLocation($path, 'timed out');
+                $this->ecritureSaine ? parent::write($path, $contents, $config) : throw UnableToWriteFile::atLocation($path, 'timed out');
             }
 
             public function writeStream(string $path, $contents, Config $config): void
             {
-                throw UnableToWriteFile::atLocation($path, 'timed out');
+                $this->ecritureSaine ? parent::writeStream($path, $contents, $config) : throw UnableToWriteFile::atLocation($path, 'timed out');
             }
         };
         $adapter->presenceLisible = $presenceLisible;
+        $adapter->ecritureSaine = $ecritureSaine;
         Storage::set($disk, new FilesystemAdapter(new Flysystem($adapter), $adapter, ['throw' => true]));
 
         try {

@@ -10,8 +10,10 @@ use App\Models\User;
 use App\Services\Document\DocumentVersionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Activitylog\Models\Activity;
+use Tests\Support\RemoteDiskFake;
 use Tests\TestCase;
 
 /**
@@ -346,6 +348,53 @@ class DocumentVersionTest extends TestCase
         $this->assertSame($user->id, $versions->last()->getCustomProperty('uploaded_by_id'));
         $this->assertSame(1, $versions->filter(fn ($m) => (bool) $m->getCustomProperty('is_active'))->count());
         $this->assertSame('troisieme.pdf', $document->fresh()->currentFile()?->file_name);
+        $this->assertFalse(Activity::where('event', 'document.version.uploaded')->get()->contains(fn ($a) => isset($a->properties['original_missing'])));
+    }
+
+    /**
+     * TCK-3427 (P289.04) — le fichier d'origine perdu, la copie en version 1 levait et l'envoi rendait 500 : le seul
+     * geste qui répare le document était fermé. L'envoi aboutit sans l'original, et le dit au journal.
+     */
+    public function test_un_original_perdu_n_empeche_pas_la_nouvelle_version(): void
+    {
+        Exceptions::fake();
+        RemoteDiskFake::install('r2-private');
+        $user = User::factory()->create();
+        $document = $this->makeDocument($user);
+        $original = $document->addMedia(UploadedFile::fake()->createWithContent('carte.pdf', 'V0'))->toMediaCollection('file');
+        Storage::disk('r2-private')->delete($original->getPathRelativeToRoot());
+
+        $this->actingAs($user)->postJson(
+            "/api/documents/{$document->id}/versions",
+            ['file' => UploadedFile::fake()->create('nouvelle.pdf', 10, 'application/pdf')],
+        )->assertCreated()->assertJsonPath('data.version_number', 1)->assertJsonPath('data.is_active', true);
+
+        Exceptions::assertReportedCount(1);
+        $this->assertSame('nouvelle.pdf', $document->fresh()->currentFile()?->file_name);
+        $this->assertModelExists($original);
+        $this->assertTrue(Activity::where('event', 'document.version.uploaded')->sole()->properties['original_missing']);
+    }
+
+    /** TCK-3427 — un disque qui ne répond pas n'a rien perdu : l'envoi échoue, et rien ne s'écrit. */
+    public function test_un_disque_en_panne_fait_echouer_l_envoi_sans_rien_ecrire(): void
+    {
+        RemoteDiskFake::install('r2-private');
+        $user = User::factory()->create();
+        $document = $this->makeDocument($user);
+        $document->addMedia(UploadedFile::fake()->createWithContent('carte.pdf', 'V0'))->toMediaCollection('file');
+        $document->forceFill(['is_verified' => true])->save();
+
+        // Écriture saine comprise : c'est bien la présence illisible qui arrête l'envoi, pas l'écriture qui suit.
+        foreach ([false, true] as $ecritureSaine) {
+            RemoteDiskFake::pendantUnePanne(fn () => $this->actingAs($user)->postJson(
+                "/api/documents/{$document->id}/versions",
+                ['file' => UploadedFile::fake()->create('nouvelle.pdf', 10, 'application/pdf')],
+            )->assertServerError(), ecritureSaine: $ecritureSaine);
+        }
+
+        $this->assertCount(0, $this->service->listVersions($document));
+        $this->assertTrue($document->fresh()->is_verified);
+        $this->assertSame(0, Activity::where('event', 'document.version.uploaded')->count());
     }
 
     public function test_service_enforces_single_active_invariant(): void

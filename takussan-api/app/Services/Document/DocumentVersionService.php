@@ -4,9 +4,11 @@ namespace App\Services\Document;
 
 use App\Models\Document;
 use App\Models\User;
+use App\Services\Media\PrivateMediaAccess;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 /**
@@ -33,6 +35,8 @@ class DocumentVersionService
     /** L'échéance (`YYYY-MM-DD` ou nulle) d'une version sortie ; absente d'une version archivée avant TCK-3204. */
     public const EXPIRY_PROPERTY = 'expiry_date';
 
+    public function __construct(private readonly PrivateMediaAccess $media) {}
+
     /**
      * Upload a new version, deactivate the previous active one, log the event.
      *
@@ -57,7 +61,12 @@ class DocumentVersionService
             $original = $this->freshVersions($document)->isEmpty()
                 ? Media::query()->where('model_type', Document::class)->where('model_id', $document->id)->where('collection_name', 'file')->first()
                 : null;
-            if ($original !== null) {
+            // TCK-3427 (P289.04) — l'original perdu ne se copie pas, et n'interdit pas l'envoi qui répare le document.
+            // Un disque qui ne répond pas lève ici : rien ne s'écrit.
+            $originalPerdu = $original !== null && ! $this->media->fichierPresent($original);
+            if ($originalPerdu) {
+                report(new RuntimeException("Document #{$document->id} : le fichier d'origine (média #{$original->id}) n'est plus sur le disque « {$original->disk} », la nouvelle version s'enregistre sans lui."));
+            } elseif ($original !== null) {
                 $original->copy($document, self::COLLECTION, '', '', fn ($adder) => $adder->withCustomProperties([
                     'is_active' => false,
                     'version_number' => 1,
@@ -95,6 +104,7 @@ class DocumentVersionService
                     'file_name' => $media->file_name,
                     'comment' => $comment,
                     'actor_id' => $actor->id,
+                    ...($originalPerdu ? ['original_missing' => true] : []),
                 ])
                 ->event('document.version.uploaded')
                 ->log("Version {$nextVersion} uploaded.");
