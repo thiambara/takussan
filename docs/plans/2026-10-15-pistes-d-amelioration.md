@@ -9246,7 +9246,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Petites améliorations : les engagements de l'agence sont signalés en retard sans que personne puisse y répondre
 - Réf : P295.09
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : taire le retard et la question « Tenu ? » pendant la suspension change ce que le fil montre
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Messaging/SignalDesEngagements.php` (`candidats`, `doitSignaler`), `takussan-api/routes/console.php:103`
 - Constat :
@@ -9254,3 +9254,4 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Trois relances peuvent suivre, une tous les trois jours (lu).
   - Établi comment : lecture, puis test temporaire.
 - Piste : ne pas prendre les engagements d'une agence suspendue ; les marques n'étant pas posées, le signal part à la levée. Test : agence suspendue → aucun événement ; levée → un seul.
+- Mesure (2026-12-24, c79cb1a21, mesureur) : relu `SignalDesEngagements` (ni `candidats` ni `doitSignaler` ne lisent l'agence), `EnsureAgencyWritable` et l'ADR-0130 § 4 ; test temporaire (retiré ; base de test, charge 5 sur 8 cœurs, agence active pour témoin), engagement d'un agent envers un locataire, agence suspendue → le fil reçoit le rappel de la veille, puis « en retard » et la question « Tenu ? », puis trois relances à J+3, J+6 et J+9 (le constat ne les avait que lues) ; le locataire répond « pas encore » → 423, écrit dans le fil → 423, l'agent déclare tenu → 423. Témoin : mêmes signaux, 200, 201 et 200. Le constat tient, et vaut aussi pour le rappel. La piste est inexacte sur un point : sans passage pendant la suspension, le premier passage après l'échéance écrit deux événements, pas un seul (le retard à l'agent, la question au locataire), et le rappel échu ne part plus. Classement : V7, l'ADR-0130 § 4 écrit ces signaux sans exception et l'ADR-0048 n'en dit rien : les taire est un choix de produit. Recommandation : écarter dans `candidats` et `doitSignaler` les engagements d'une agence `suspended` (pas `inactive`), sans poser de marque ; à la levée, un seul « en retard » et une seule question, puis les relances ; la file « Retard », dérivée à la lecture, ne change pas.
