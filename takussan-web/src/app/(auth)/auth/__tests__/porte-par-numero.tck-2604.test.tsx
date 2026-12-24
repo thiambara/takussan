@@ -494,6 +494,33 @@ describe('les messages d’erreur de la demande de code', () => {
   });
 });
 
+// TCK-3526 (P294.08) — la maintenance se dit, avec sa fin, à la demande comme à la vérification.
+describe('une fenêtre de maintenance refuse l’entrée par numéro', () => {
+  const refus = () =>
+    new ApiError(503, {
+      code: 'maintenance.in_progress',
+      message: 'Maintenance en cours.',
+      maintenance: { window: { ends_at: new Date(Date.now() + 3_600_000).toISOString() } },
+    });
+
+  it('à la demande du code', async () => {
+    const user = userEvent.setup();
+    demander.mockRejectedValue(refus());
+    await ouvrir({});
+    await user.type(await screen.findByLabelText('Votre numéro'), '771234567');
+    await user.click(screen.getByRole('button', { name: 'Recevoir un code' }));
+    expect(await screen.findByText(/^Maintenance en cours jusqu'au .+ Réessayez ensuite\.$/)).toBeInTheDocument();
+  });
+
+  it('à la vérification, sans dire que le code est faux', async () => {
+    const user = userEvent.setup();
+    verifier.mockRejectedValue(refus());
+    await ouvrir({});
+    await user.type(await jusquAuCode(user), '123456');
+    expect(await screen.findByRole('alert')).toHaveTextContent(/^Maintenance en cours jusqu'au .+ Réessayez ensuite\.$/);
+  });
+});
+
 describe('les autres voies', () => {
   it('un échec de chargement des fournisseurs retire Google, sans rien dire', async () => {
     fournisseurs.mockRejectedValue(new Error('réseau'));

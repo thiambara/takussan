@@ -7,6 +7,8 @@ use App\Http\Resources\UserResource;
 use App\Models\Enums\UserStatus;
 use App\Models\RadarAdvertiser;
 use App\Models\User;
+use App\Services\Admin\MaintenanceService;
+use App\Services\Admin\TempsDeMaintenance;
 use App\Services\Privacy\ConsentLedger;
 use App\Services\Property\PublishReadiness;
 use App\Support\CanonicalPhone;
@@ -161,10 +163,18 @@ class PhoneLoginService
         $twoFactorPending = $user !== null && $user->two_factor_enabled
             && empty($proof['two_factor_code']) && empty($proof['recovery_code']);
 
-        if (! $this->codes->verifyCodeFor(self::SCOPE, $phone, $code, consume: ! $twoFactorPending && ! $termsPending)) {
+        // P294.08 (TCK-3526, ADR-0147, point 5) — pendant une maintenance, aucun compte ne se crée.
+        $creationClosed = $user === null && app(TempsDeMaintenance::class)->fenetreOuverte();
+
+        if (! $this->codes->verifyCodeFor(self::SCOPE, $phone, $code, consume: ! $twoFactorPending && ! $termsPending && ! $creationClosed)) {
             $this->lock->recordNumberFailure($phone);
 
             return AuthRefusal::response(422, 'phone_code_invalid', 'auth.phone.code_invalid');
+        }
+
+        // Après le code juste seulement : qui ne tient pas le numéro n'apprend pas s'il a un compte. Le code n'est pas brûlé.
+        if ($creationClosed) {
+            throw app(MaintenanceService::class)->refusal();
         }
 
         if ($user !== null && ! $user->canOpenSession()) {

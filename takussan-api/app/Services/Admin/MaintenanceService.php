@@ -7,6 +7,7 @@ use App\Http\Middleware\MaintenanceMode;
 use App\Http\Resources\Bases\BaseResource;
 use App\Models\MaintenanceWindow;
 use App\Models\User;
+use App\Services\Auth\PhoneLoginService;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -207,6 +208,21 @@ class MaintenanceService
     /** P294.07 — fermer une de ses autres sessions (un appareil perdu) : cette route exacte, pas sa famille. */
     private const SESSION_REVOCATION = '#^DELETE api/auth/sessions/[0-9]{1,18}$#D';
 
+    /**
+     * P294.08 (TCK-3526, ADR-0147, points 5 et 6) — en lecture seule, et seulement là : l'entrée d'un compte existant, par
+     * téléphone et par le second facteur d'un compte social (un numéro sans compte n'en ouvre pas,
+     * {@see PhoneLoginService::authenticate()}), puis les lectures faites en `POST`.
+     */
+    private const READ_ONLY_OPEN = [
+        'POST api/auth/phone/request-code',
+        'POST api/auth/phone/verify-code',
+        'POST api/auth/oauth/2fa',
+        'POST api/broadcasting/auth',
+    ];
+
+    /** P294.08 — ouvrir un document partagé : cette route exacte, pas son téléchargement, qui se compte. */
+    private const SHARED_DOCUMENT = '#^POST api/share/[^/]+$#D';
+
     /** Les appels des fournisseurs : un paiement confirmé, un message remis. Aucun n'est une écriture d'utilisateur. */
     private const WEBHOOKS = 'api/webhooks/';
 
@@ -237,7 +253,9 @@ class MaintenanceService
 
         return $window->mode === 'read_only'
             && in_array($method, ['POST', 'PUT', 'PATCH', 'DELETE'], true)
-            && ! str_starts_with($path, self::WEBHOOKS);
+            && ! str_starts_with($path, self::WEBHOOKS)
+            && ! in_array($route, self::READ_ONLY_OPEN, true)
+            && preg_match(self::SHARED_DOCUMENT, $route) !== 1;
     }
 
     /** Le refus d'une fenêtre, le même pour un utilisateur et pour un fournisseur. */
