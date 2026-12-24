@@ -146,6 +146,29 @@ describe('AC4 — les phrases de la maquette, mot pour mot', () => {
   });
 });
 
+describe('TCK-3379 — un réglage qu’une agence change pour elle-même', () => {
+  it('la phrase porte le libellé et l’agence ; le panneau nomme le réglage, avant → après, jamais sa clé', async () => {
+    const user = userEvent.setup();
+    const activite: ActiviteNommee = {
+      ...REGLAGE,
+      id: 5,
+      event: 'agency_setting_updated',
+      log_name: 'Agency',
+      subject: { type: 'agency', id: 7, label: 'Dakar Immo' },
+    };
+    api.sur('GET', '/api/admin/audit', { ...PAGE, data: [activite] });
+    api.sur('GET', '/api/admin/super-admins', { data: { super_admins: [], pending_invitations: [] } });
+    rendre(<JournalDAudit />, { compte: COMPTE, gestes: SUPER });
+
+    const entree = await screen.findByTestId('entree-5');
+    expect(texte(within(entree).getByTestId('phrase-d-action'))).toBe("Mariama Diallo — Réglage de l'agence modifié · Dakar Immo");
+    await user.click(within(entree).getByRole('button'));
+    const change = within(await screen.findByTestId('panneau-entree')).getByTestId('avant-apres');
+    expect(change).toHaveTextContent(/Pénalité de retard d’un bail neuf\s*:\s*avant\s*5\s%\s*après\s*3\s%/);
+    expect(change).not.toHaveTextContent('lease.late_fee_percent');
+  });
+});
+
 describe('AC5 — une seule phrase pour une action', () => {
   it('la même activité rend le même texte au journal et dans « Dernières actions de l’équipe »', async () => {
     for (const activite of JEU) {

@@ -10751,6 +10751,7 @@
         "agency_payout_threshold_changed": "Payout threshold changed",
         "agency_payout_threshold_relax_requested": "Payout threshold relaxation requested",
         "agency_payout_threshold_relax_expired": "Payout threshold relaxation expired",
+        "agency_setting_updated": "Agency setting changed",
         "agency_admin_erased": "Administrator account deleted",
         "account_deletion_requested": "Account deletion requested",
         "account_deletion_executed": "Account deleted",
