@@ -7191,7 +7191,7 @@ d'`invitations:expire`, `commitments:signal`, `payouts:send-owner-statements`, l
 
 ### Une relance de loyer qui échoue supprime le récapitulatif des agents déjà traités, et le nouvel essai ne le rattrape pas
 - Réf : P282.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3344
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Jobs/SendLeasePaymentReminders.php:79-151,191-235,323-377`, `takussan-api/app/Services/Payments/PaymentGatewayService.php` (`availableProviders()`)
 - Constat :
@@ -7203,6 +7203,7 @@ d'`invitations:expire`, `commitments:signal`, `payouts:send-owner-statements`, l
   - Établi comment : lecture, puis test temporaire avec une ligne `integrations.credentials` abîmée en base.
 - Piste : isoler chaque groupe d'échéances (échec signalé avec l'échéance, boucle poursuivie, tâche en échec à la fin pour garder l'alerte de TCK-772), en comptant l'échéance au récapitulatif avant l'envoi au locataire ; une intégration illisible vaut « pas de lien de paiement », et la relance part sans lien. Garde : échec au milieu → récapitulatifs des autres partis, locataire relancé sans lien.
 - Mesure (2026-12-24, 11e37d834, mesureur) : relu `SendLeasePaymentReminders::handle()`, `claim()`, `notifyTenant()` et `PaymentGatewayService::availableProviders()` / `hasCredentials()` ; test temporaire (retiré, base de test, charge 4,3 sur 8 cœurs), trois agences, celle du milieu avec `integrations.credentials` abîmé et un locataire sans compte, tâche jouée trois fois → essai 1 : `DecryptException`, locataire et bailleur de A servis, C non traitée ; essai 2 : terminé, C servie avec son récapitulatif ; essai 3 : rien ; l'agent de A n'a aucun récapitulatif, et l'échéance fautive est marquée sans aucun envoi. Le constat tient ; « un essai sur trois par élément fautif » reste lu. Une nuance pour la Piste : le nouvel essai ne retrouve pas l'échéance marquée et réussit, donc l'alerte de TCK-772, posée sur `failed()`, ne part pas aujourd'hui non plus dans ce cas, et relancer l'exception à la fin ne la donnerait pas ; l'ajouter serait hors de ce classement. Classement : A1, l'en-tête écrit un récapitulatif par jour et par agence et le bailleur prévenu, et `availableProviders()` ne doit rendre que les fournisseurs qu'`initiate()` acceptera, ce qui exclut une intégration illisible ; le « au plus une fois » de TCK-740 ne change pas, et aucun montant n'est touché.
+- Mesure (2026-12-24, 3572d4477, implementeur) : avant correctif, par les tests de garde : intégration illisible au milieu de trois agences → `DecryptException`, récapitulatifs perdus ; avis d'un locataire qui lève → échéance suivante et récapitulatifs non envoyés au même passage ; `GET lease-payments/{id}/providers` → 500. → Sélection, réservation et envois isolés, tâche en échec à la fin, intégration illisible jamais proposée ; `SendLeasePaymentRemindersTest` et `PaymentProvidersEndpointTest` : 26 verts ; ablation, huit retraits un à un : au moins un rouge chacun. L'alerte de TCK-772 ne part toujours que si tous les essais échouent.
 
 ### Une pénalité, un bail échu ou une demande expirée qui lève bloque tous les suivants à chaque passage
 - Réf : P282.03
