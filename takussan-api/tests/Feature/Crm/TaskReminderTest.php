@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Notifications\TaskDueReminderNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
@@ -311,6 +312,131 @@ class TaskReminderTest extends TestCase
 
         Notification::assertSentToTimes($enPanne, TaskDueReminderNotification::class, 1);
         Notification::assertSentToTimes($suivant, TaskDueReminderNotification::class, 1);
+    }
+
+    /** Le balayage horaire, de maintenant à l'échéance comprise. */
+    private function balayerJusqua(string $fin): void
+    {
+        while (now()->lte($fin)) {
+            (new SendTaskDueReminders)->handle();
+            $this->travel(1)->hours();
+        }
+    }
+
+    /** @param  array<string, mixed>  $data */
+    private function creer(User $par, Customer $customer, User $pour, string $echeance): Task
+    {
+        Sanctum::actingAs($par);
+        $id = $this->postJson('/api/tasks', [
+            'title' => 'Rappeler Awa', 'taskable_type' => Customer::class, 'taskable_id' => $customer->id,
+            'assigned_to_id' => $pour->id, 'due_at' => $echeance,
+        ])->assertCreated()->json('data.id');
+
+        return Task::query()->findOrFail($id);
+    }
+
+    /** P299.06 (TCK-3543) — confiée après l'heure du rappel de la veille, la tâche ne prévenait jamais son assigné. */
+    public function test_a_task_entrusted_for_the_next_morning_is_reminded_once(): void
+    {
+        Notification::fake();
+        $this->travelTo('2027-01-11 15:10:00');
+        [$agency, $customer] = $this->agencyCustomer();
+        [$auteur, $collegue] = [$this->agentOf($agency, AgentProfileStatus::Active), $this->agentOf($agency, AgentProfileStatus::Active)];
+        $this->creer($auteur, $customer, $collegue, '2027-01-12T09:00:00Z');
+
+        $this->travelTo('2027-01-11 16:00:00');
+        (new SendTaskDueReminders)->handle();
+        Notification::assertSentToTimes($collegue, TaskDueReminderNotification::class, 1);
+
+        $this->balayerJusqua('2027-01-12 12:00:00');
+        Notification::assertSentToTimes($collegue, TaskDueReminderNotification::class, 1);
+        Notification::assertNotSentTo($auteur, TaskDueReminderNotification::class);
+    }
+
+    /** Confiée entre 23 et 24 h avant : le balayage suivant peut tomber après la fenêtre de la veille. */
+    public function test_a_task_entrusted_just_before_the_window_closes_is_reminded_once(): void
+    {
+        Notification::fake();
+        $this->travelTo('2027-01-11 09:10:00');
+        [$agency, $customer] = $this->agencyCustomer();
+        [$auteur, $collegue] = [$this->agentOf($agency, AgentProfileStatus::Active), $this->agentOf($agency, AgentProfileStatus::Active)];
+        $this->creer($auteur, $customer, $collegue, '2027-01-12T08:30:00Z');
+
+        $this->travelTo('2027-01-11 10:00:00');
+        $this->balayerJusqua('2027-01-12 09:00:00');
+
+        Notification::assertSentToTimes($collegue, TaskDueReminderNotification::class, 1);
+    }
+
+    public function test_a_task_reassigned_the_day_before_is_reminded_to_the_new_assignee_only(): void
+    {
+        Notification::fake();
+        $this->travelTo('2027-01-08 10:00:00');
+        [$agency, $customer] = $this->agencyCustomer();
+        [$ancien, $nouveau] = [$this->agentOf($agency, AgentProfileStatus::Active), $this->agentOf($agency, AgentProfileStatus::Active)];
+        $task = $this->creer($ancien, $customer, $ancien, '2027-01-12T09:00:00Z');
+        $this->balayerJusqua('2027-01-11 16:00:00');
+        Notification::assertSentToTimes($ancien, TaskDueReminderNotification::class, 1);
+
+        Sanctum::actingAs($ancien);
+        $this->patchJson("/api/tasks/{$task->id}", ['assigned_to_id' => $nouveau->id])->assertOk();
+        $this->balayerJusqua('2027-01-12 12:00:00');
+
+        Notification::assertSentToTimes($nouveau, TaskDueReminderNotification::class, 1);
+        Notification::assertSentToTimes($ancien, TaskDueReminderNotification::class, 1);
+    }
+
+    /** Créée, prise ou reportée par son assigné à moins de 23 h : il le sait déjà. */
+    public function test_a_gesture_of_the_assignee_for_the_next_morning_sends_nothing(): void
+    {
+        Notification::fake();
+        $this->travelTo('2027-01-11 15:10:00');
+        [$agency, $customer] = $this->agencyCustomer();
+        [$collegue, $moi] = [$this->agentOf($agency, AgentProfileStatus::Active), $this->agentOf($agency, AgentProfileStatus::Active)];
+        $this->creer($moi, $customer, $moi, '2027-01-12T09:00:00Z');
+        $reportee = $this->creer($collegue, $customer, $moi, '2027-01-11T18:00:00Z');
+        $prise = $this->creer($moi, $customer, $collegue, '2027-01-12T09:00:00Z');
+
+        Sanctum::actingAs($moi);
+        $this->patchJson("/api/tasks/{$reportee->id}", ['due_at' => '2027-01-12T09:00:00Z'])->assertOk();
+        $this->patchJson("/api/tasks/{$prise->id}", ['assigned_to_id' => $moi->id])->assertOk();
+        $this->travelTo('2027-01-11 16:00:00');
+        $this->balayerJusqua('2027-01-12 12:00:00');
+
+        Notification::assertNothingSent();
+    }
+
+    public function test_a_due_date_moved_by_someone_else_is_reminded_and_a_past_one_is_not(): void
+    {
+        Notification::fake();
+        $this->travelTo('2027-01-11 15:10:00');
+        [$agency, $customer] = $this->agencyCustomer();
+        [$auteur, $collegue] = [$this->agentOf($agency, AgentProfileStatus::Active), $this->agentOf($agency, AgentProfileStatus::Active)];
+        $avancee = $this->creer($auteur, $customer, $collegue, '2027-02-01T09:00:00Z');
+        $this->creer($auteur, $customer, $collegue, '2027-01-11T15:30:00Z');
+        $this->patchJson("/api/tasks/{$avancee->id}", ['due_at' => '2027-01-12T09:00:00Z'])->assertOk();
+
+        $this->travelTo('2027-01-11 16:00:00');
+        $this->balayerJusqua('2027-01-12 12:00:00');
+
+        Notification::assertSentToTimes($collegue, TaskDueReminderNotification::class, 1);
+        Notification::assertSentTo($collegue, TaskDueReminderNotification::class, fn ($n) => $n->task->id === $avancee->id);
+    }
+
+    /** Une tâche due le jour même n'est pas « due demain ». */
+    public function test_the_email_says_tomorrow_only_a_day_ahead(): void
+    {
+        $this->travelTo('2027-01-11 08:00:00');
+        $user = User::factory()->create(['timezone' => 'Africa/Dakar']);
+        $intro = fn (string $echeance): string => (string) (new TaskDueReminderNotification(
+            Task::factory()->create(['title' => 'Rappeler Awa', 'due_at' => $echeance]),
+        ))->toMail($user)->introLines[0];
+
+        App::setLocale('fr');
+        $this->assertSame('Votre tâche « Rappeler Awa » est due le 11 janvier 2027 17:00.', $intro('2027-01-11 17:00:00'));
+        $this->assertStringContainsString('est due demain à', $intro('2027-01-12 08:00:00'));
+        App::setLocale('en');
+        $this->assertStringStartsWith('Your task "Rappeler Awa" is due on ', $intro('2027-01-11 17:00:00'));
     }
 
     /** @return array{0: Agency, 1: Customer} */

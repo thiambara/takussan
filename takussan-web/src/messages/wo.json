@@ -25051,7 +25051,7 @@
       "prospect_match": {
         "digest": {
           "title": "Ay kër dëppoo nañu ak say kiliyaan",
-          "body": "{properties} kër yu bees walla yu seen njëg soppiku dëppoo nañu ak {prospects} ci say kiliyaan."
+          "body": "{properties, plural, one {# bien récent, de nouveau disponible ou dont le prix a changé correspond} other {# biens récents, de nouveau disponibles ou dont le prix a changé correspondent}} à {prospects} de vos prospects."
         }
       },
       "property": {

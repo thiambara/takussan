@@ -18,11 +18,14 @@ use App\Models\Property;
 use App\Models\User;
 use App\Models\UserCustomerRelationship;
 use App\Services\Crm\ProspectMatcher;
+use App\Services\Model\NotificationService;
+use App\Services\Property\PropertyModerationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\Events\NotificationSending;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
+use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\ApiTestCase;
 
@@ -108,7 +111,7 @@ class SendProspectMatchDigestTest extends ApiTestCase
         $notification = AppNotification::query()->sole();
         $this->assertSame($this->referent->id, $notification->user_id);
         $this->assertSame('Properties match your prospects', $notification->title);
-        $this->assertStringContainsString('2 new or repriced', $notification->body);
+        $this->assertStringContainsString('2 new, newly available or repriced', $notification->body);
         $this->assertSame(1, $notification->data['prospects_count']);
     }
 
@@ -191,5 +194,231 @@ class SendProspectMatchDigestTest extends ApiTestCase
                 && ! str_contains(json_encode($context), 'awa.diop');
         });
         $this->assertSame(0, AppNotification::query()->count());
+    }
+
+    /** Un bien de 40 jours, entré dans `$statut` depuis longtemps. */
+    private function ancien(PropertyStatus $statut, array $overrides = []): Property
+    {
+        $property = $this->property(['status' => $statut] + $overrides);
+        $this->age($property, 40);
+
+        return $property->fresh();
+    }
+
+    private function adminDeLAgence(): User
+    {
+        $admin = User::factory()->create();
+        $this->materializeRoleProfile($admin, 'agency_admin', $this->agency);
+
+        return $admin;
+    }
+
+    private function assertAnnonceUneSeuleFois(string $cas): void
+    {
+        $this->travel(1)->days();
+        dispatch_sync(new SendProspectMatchDigest);
+        $this->assertSame(1, AppNotification::query()->where('user_id', $this->referent->id)->where('code', 'prospect_match.digest')->count(), $cas);
+        $this->travel(1)->days();
+        dispatch_sync(new SendProspectMatchDigest);
+        $this->assertSame(1, AppNotification::query()->where('user_id', $this->referent->id)->where('code', 'prospect_match.digest')->count(), $cas);
+    }
+
+    private function assertRienAAnnoncer(string $cas = ''): void
+    {
+        $this->travel(1)->hours();
+        dispatch_sync(new SendProspectMatchDigest);
+        $this->assertSame(0, AppNotification::query()->where('code', 'prospect_match.digest')->count(), $cas);
+    }
+
+    /** P299.04 (TCK-3539) — un bien qui redevient proposable est une occasion : il s'annonce, une seule fois. */
+    #[DataProvider('retours')]
+    public function test_a_property_available_again_is_announced_once(PropertyStatus $statut): void
+    {
+        $property = $this->ancien($statut);
+        $this->assertRienAAnnoncer();
+
+        $this->actingAsApi($this->adminDeLAgence())
+            ->putJson("/api/properties/{$property->id}/status", ['status' => 'available'])->assertOk();
+
+        $this->assertAnnonceUneSeuleFois($statut->value);
+    }
+
+    public static function retours(): array
+    {
+        return [
+            'loué' => [PropertyStatus::Rented],
+            'brouillon' => [PropertyStatus::Draft],
+            'en travaux' => [PropertyStatus::UnderMaintenance],
+            'indisponible' => [PropertyStatus::Unavailable],
+        ];
+    }
+
+    public function test_a_private_property_approved_for_the_first_time_is_announced_once(): void
+    {
+        $property = $this->ancien(PropertyStatus::PendingReview);
+
+        app(PropertyModerationService::class)->approve($property, $this->adminDeLAgence());
+
+        $this->assertAnnonceUneSeuleFois('première approbation');
+    }
+
+    /** Une agence qui modère : le bien libéré passe par la file, et s'annonce à son approbation. */
+    public function test_a_freed_property_that_goes_through_moderation_is_announced_at_its_approval(): void
+    {
+        $this->agency->update(['moderation_required' => true]);
+        $property = $this->ancien(PropertyStatus::Rented);
+        // Déjà rendu une première fois, il y a longtemps.
+        DB::table('properties')->where('id', $property->id)->update(['offerable_since' => now()->subDays(30)]);
+        $admin = $this->adminDeLAgence();
+        $property->update(['status' => PropertyStatus::Available]);
+        $this->assertSame(PropertyStatus::PendingReview, $property->fresh()->status);
+        $this->assertRienAAnnoncer();
+
+        app(PropertyModerationService::class)->approve($property->fresh(), $admin);
+
+        $this->assertAnnonceUneSeuleFois('libéré puis approuvé');
+    }
+
+    /** P279.05 — une retouche réapprouvée n'est pas une arrivée, même après un refus et une nouvelle soumission. */
+    public function test_a_retouched_property_approved_again_is_not_announced(): void
+    {
+        $property = $this->ancien(PropertyStatus::Available, ['visibility' => PropertyVisibility::Public]);
+        $this->agency->update(['moderation_required' => true]);
+        $admin = $this->adminDeLAgence();
+        $this->actingAsApi($this->creator);
+        $property->update(['title' => 'Bel appartement refait']);
+        $this->assertSame(PropertyStatus::PendingReview, $property->fresh()->status);
+
+        $moderation = app(PropertyModerationService::class);
+        $moderation->reject($property->fresh(), $admin, 'Titre à revoir');
+        $moderation->resubmit($property->fresh(), $this->creator);
+        $moderation->approve($property->fresh(), $admin);
+
+        $this->assertRienAAnnoncer();
+        $this->assertSame(PropertyStatus::Available, $property->fresh()->status);
+    }
+
+    public function test_a_sold_property_put_back_and_a_copy_carry_no_return_date(): void
+    {
+        $vendu = $this->ancien(PropertyStatus::Sold);
+        $vendu->update(['status' => PropertyStatus::Available]);
+        $this->assertNull($vendu->fresh()->offerable_since);
+
+        $rendu = $this->ancien(PropertyStatus::Rented);
+        $rendu->update(['status' => PropertyStatus::Available]);
+        $this->assertNotNull($rendu->fresh()->offerable_since);
+        $copie = $rendu->fresh()->replicate(['slug', 'reference_number']);
+        $copie->save();
+        $this->assertNull($copie->fresh()->offerable_since);
+    }
+
+    /** Les alertes du public ne suivent pas ce repère : le bien libéré garde sa date de publication. */
+    public function test_the_publication_date_does_not_move(): void
+    {
+        $property = $this->ancien(PropertyStatus::Rented, ['visibility' => PropertyVisibility::Public]);
+        $publie = $property->published_at;
+
+        $property->update(['status' => PropertyStatus::Available]);
+
+        $this->assertTrue($publie->equalTo($property->fresh()->published_at));
+    }
+
+    private function passage(string $quand): void
+    {
+        $this->travelTo($quand);
+        dispatch_sync(new SendProspectMatchDigest);
+    }
+
+    /** @return list<string> les jours où le référent a reçu un récapitulatif citant ce bien */
+    private function joursAnnonces(Property $property): array
+    {
+        return AppNotification::query()->where('user_id', $this->referent->id)->orderBy('id')->get()
+            ->filter(fn (AppNotification $n) => in_array($property->id, array_column($n->data['matches'], 'property_id'), true))
+            ->map(fn (AppNotification $n) => $n->data['digest_date'])->values()->all();
+    }
+
+    /** P299.10 (TCK-3541) — la fenêtre s'ouvre au passage précédent, pas 24 h avant celui-ci. */
+    public function test_a_late_run_does_not_lose_a_property(): void
+    {
+        $this->passage('2027-01-10 08:30:05');
+        $this->travelTo('2027-01-10 08:35:00');
+        $bien = $this->property();
+
+        $this->passage('2027-01-11 08:40:00');
+        $this->passage('2027-01-12 08:30:05');
+
+        $this->assertSame(['2027-01-11'], $this->joursAnnonces($bien));
+    }
+
+    public function test_a_missed_day_is_caught_up_once_and_three_days_at_most(): void
+    {
+        $this->passage('2027-01-10 08:30:05');
+        $this->travelTo('2027-01-10 09:00:00');
+        $bien = $this->property();
+        $this->passage('2027-01-12 08:30:05');
+        $this->passage('2027-01-13 08:30:05');
+        $this->assertSame(['2027-01-12'], $this->joursAnnonces($bien));
+
+        $this->travelTo('2027-01-14 08:00:00');
+        $tropVieux = $this->property();
+        $this->travelTo('2027-01-14 09:00:00');
+        $rattrape = $this->property();
+        $this->passage('2027-01-17 08:30:05');
+        $this->assertSame([], $this->joursAnnonces($tropVieux));
+        $this->assertSame(['2027-01-17'], $this->joursAnnonces($rattrape));
+    }
+
+    /** Un second passage du jour ne déplace pas le repère : ce qui est arrivé entre les deux s'annonce le lendemain, une fois. */
+    public function test_a_second_run_the_same_day_leaves_the_window_where_it_was(): void
+    {
+        $this->travelTo('2027-01-10 08:00:00');
+        $premier = $this->property();
+        $this->passage('2027-01-10 08:30:05');
+        $this->travelTo('2027-01-10 10:00:00');
+        Customer::factory()->create(['agency_id' => $this->agency->id, 'added_by_id' => $this->creator->id,
+            'pipeline_stage' => CustomerPipelineStage::Prospect, 'seeking_contract_type' => 'rent', 'seeking_cities' => ['Dakar']]);
+        $entreDeux = $this->property();
+        $this->passage('2027-01-10 12:00:00');
+        $this->passage('2027-01-11 08:30:05');
+
+        $this->assertSame(['2027-01-10'], $this->joursAnnonces($premier));
+        $this->assertSame(['2027-01-11'], $this->joursAnnonces($entreDeux));
+        // Un agent que le premier passage n'avait pas servi ne le reçoit pas deux fois non plus.
+        $this->assertSame(1, AppNotification::query()->where('user_id', $this->creator->id)->count());
+    }
+
+    public function test_a_failed_run_leaves_the_window_where_it_was(): void
+    {
+        $this->passage('2027-01-10 08:30:05');
+        $this->travelTo('2027-01-10 09:00:00');
+        $bien = $this->property();
+        $matcher = $this->app->make(ProspectMatcher::class);
+        $panne = $this->mock(NotificationService::class, fn ($m) => $m->shouldReceive('send')->andThrow(new RuntimeException('base en panne')));
+
+        $this->travelTo('2027-01-11 08:30:05');
+        try {
+            (new SendProspectMatchDigest)->handle($matcher, $panne);
+            $this->fail('le passage devait échouer');
+        } catch (RuntimeException $e) {
+            $this->assertSame('base en panne', $e->getMessage());
+        }
+        $this->app->forgetInstance(NotificationService::class);
+        $this->app->offsetUnset(NotificationService::class);
+        $this->passage('2027-01-12 08:30:05');
+
+        $this->assertSame(['2027-01-12'], $this->joursAnnonces($bien));
+    }
+
+    public function test_without_a_previous_run_the_window_is_24_hours(): void
+    {
+        $this->travelTo('2027-01-09 08:00:00');
+        $avant = $this->property();
+        $this->travelTo('2027-01-09 09:00:00');
+        $dedans = $this->property();
+
+        $this->passage('2027-01-10 08:30:05');
+
+        $this->assertSame([], $this->joursAnnonces($avant));
+        $this->assertSame(['2027-01-10'], $this->joursAnnonces($dedans));
     }
 }

@@ -36,7 +36,7 @@ use Illuminate\Support\Facades\DB;
  * | `rent_review_open` | `active`, la date de révision possible passée ({@see RentReviewSchedule} : un an après le début et après la dernière révision ; ni vente ni plafond figé à 0 %) | le dernier anniversaire |
  * | `deposit_to_refund` | terminé ou expiré, caution restant à rendre > 0 ({@see DepositRemaining}) | la fin effective |
  * | `ending_soon` | `active`, fin dans moins de 4 mois, aucun renouvellement | l'entrée dans la fenêtre |
- * | `onboarding_incomplete` | entrée en attente ({@see TenantOnboardingChecklist::scopePending()}) | la création de la liste |
+ * | `onboarding_incomplete` | entrée en attente ({@see TenantOnboardingChecklist::scopePending()}) | la création de la liste, ou `start_date` si l'entrée la suit |
  *
  * `onboarding_incomplete` ne se lit que pour le PERSONNEL de l'agence du bail (et le super-admin) :
  * la file des entrées en attente est une file de relance interne, fermée au bailleur (TCK-378).
@@ -297,7 +297,9 @@ final class LeaseAttention
 
         $pending = TenantOnboardingChecklist::query()->pending()
             ->whereColumn('tenant_onboarding_checklists.lease_id', "{$table}.id")
-            ->selectRaw('MIN(tenant_onboarding_checklists.created_at)::date');
+            // Le GREATEST est DANS le MIN : dehors, il ignorerait le NULL d'un bail sans liste en attente
+            // et rendrait `start_date`, donc le motif, à tous les baux.
+            ->selectRaw("MIN(GREATEST(tenant_onboarding_checklists.created_at::date, {$table}.start_date))");
         if (! $this->viewer->agitEnConsole()) {
             $staffAgencyId = $this->viewer->staffAgencyId();
             if ($staffAgencyId === null) {

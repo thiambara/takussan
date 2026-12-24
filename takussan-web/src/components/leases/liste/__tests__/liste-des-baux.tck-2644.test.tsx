@@ -644,6 +644,17 @@ describe('TCK-2644 — la file « À traiter » de l’agence', () => {
     expect(within(c).getByRole('link', { name: 'Mamadou Seck10' })).toHaveAttribute('href', '/app/leases/10');
   });
 
+  it('TCK-3545 — sans motif reçu, « En attente » compte depuis le plus tardif de la signature et de l’entrée', async () => {
+    nav.poser('vue=en_attente');
+    baux = [
+      bail(10, null, { signed_at: ilYA(40), start_date: ilYA(9).slice(0, 10) }),
+      bail(11, null, { signed_at: ilYA(8), start_date: ilYA(30).slice(0, 10) }),
+    ];
+    rendre();
+    expect(within(await carte('Mamadou Seck10')).getByText('depuis 9 j')).toBeInTheDocument();
+    expect(within(await carte('Mamadou Seck11')).getByText('depuis 8 j')).toBeInTheDocument();
+  });
+
   it('la file vide le dit, et mène aux baux actifs', async () => {
     baux = [];
     const utilisateur = rendre();
