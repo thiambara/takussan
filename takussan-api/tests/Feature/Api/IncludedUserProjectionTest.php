@@ -75,6 +75,8 @@ class IncludedUserProjectionTest extends TestCase
         $lease = Lease::factory()->active()->create([
             'tenant_id' => Customer::factory()->create(['user_id' => $locataire->id])->id,
             'agency_id' => $agency->id,
+            // TCK-3545 — l'attente se compte aussi depuis l'entrée dans les lieux.
+            'start_date' => now()->subDays(10)->toDateString(),
         ]);
         $checklist = TenantOnboardingChecklist::create(['lease_id' => $lease->id, 'user_id' => $locataire->id]);
         $checklist->forceFill(['created_at' => now()->subDays(10)])->save();
