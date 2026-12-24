@@ -4,7 +4,9 @@ namespace Tests\Feature\Api\Admin;
 
 use App\Domain\Settings\EditableBusinessEnums;
 use App\Models\Enums\PropertyType;
+use App\Models\Enums\SettingScope;
 use App\Models\Property;
+use App\Models\Setting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Activitylog\Models\Activity;
 use Tests\TestCase;
@@ -35,6 +37,34 @@ class BusinessEnumTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.values', fn (array $values) => collect($values)->pluck('value')->all()
                 === array_map(fn (PropertyType $case) => $case->value, PropertyType::cases()));
+    }
+
+    /**
+     * P292.07 (TCK-3444) : une liste enregistrée du temps où la console l'éditait ne masque plus l'enum PHP (ADR-0007).
+     * Aucune route ne la corrige ; elle reste en base, inerte.
+     */
+    public function test_a_list_stored_by_the_old_console_does_not_mask_the_enum(): void
+    {
+        $stored = Setting::query()->create([
+            'key' => 'enum.property_type.values',
+            'scope' => SettingScope::Global,
+            'value' => ['values' => [
+                ['value' => 'villa', 'labels' => ['fr' => 'Villa premium'], 'is_active' => true],
+                ['value' => 'apartment', 'labels' => ['fr' => 'Appartement'], 'is_active' => false],
+                ['value' => 'lodge', 'labels' => ['fr' => 'Lodge'], 'is_active' => true, 'is_custom' => true],
+            ]],
+        ]);
+        $cases = array_column(PropertyType::cases(), 'value');
+        $this->actingAsRole('super_admin');
+
+        $public = $this->getJson('/api/enums/property_type')->assertOk()->json('data.values');
+        $console = $this->getJson('/api/admin/enums/property_type')->assertOk()->json('data.values');
+
+        $this->assertSame($cases, array_column($public, 'value'));
+        $this->assertSame($cases, array_column($console, 'value'));
+        $this->assertSame([true], array_values(array_unique(array_column($console, 'is_active'))));
+        $this->assertNotContains('Villa premium', array_column(array_column($console, 'labels'), 'fr'));
+        $this->assertModelExists($stored);
     }
 
     public function test_unknown_enum_is_rejected_as_not_editable(): void

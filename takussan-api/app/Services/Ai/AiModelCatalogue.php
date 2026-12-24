@@ -136,7 +136,8 @@ final class AiModelCatalogue
     }
 
     /**
-     * Ce qui emploie un couple : les chaînes en base, les modèles forcés, et les chaînes de repli de
+     * Ce qui emploie un couple : les chaînes en base, les modèles forcés des usages du registre (absent du registre, un
+     * usage n'existe pas, ADR-0076 §4 : sa ligne gardée en base ne retient rien — TCK-3442), et les chaînes de repli de
      * la configuration, comptées même quand le rôle a une chaîne en base : revenir à la configuration
      * (`AiRoleController::destroy`) les rejouerait.
      *
@@ -150,7 +151,8 @@ final class AiModelCatalogue
             'roles' => AiRoleAssignment::query()->orderBy('role')->get()
                 ->filter(fn (AiRoleAssignment $assignment): bool => $employs($assignment->chain))
                 ->map(fn (AiRoleAssignment $assignment): string => $assignment->role->value)->values()->all(),
-            'usages' => AiUsageSetting::query()->where('forced_provider', $provider)->where('forced_model', $model)->orderBy('usage_key')->pluck('usage_key')->all(),
+            'usages' => AiUsageSetting::query()->where('forced_provider', $provider)->where('forced_model', $model)->orderBy('usage_key')->pluck('usage_key')
+                ->filter(app(AiUsageRegistry::class)->has(...))->values()->all(),
             'fallback_roles' => array_keys(array_filter(config('ai.roles', []), $employs)),
         ];
     }
