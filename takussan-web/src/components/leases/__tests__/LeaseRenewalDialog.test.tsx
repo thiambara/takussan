@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -7,11 +7,9 @@ import { LeaseRenewalDialog } from '../LeaseRenewalDialog';
 import frMessages from '@/messages/fr.json';
 import type { Lease } from '@/types/lease';
 
+const renouveler = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/queries/leases', () => ({
-  useRenewLease: () => ({
-    mutateAsync: vi.fn().mockResolvedValue({ data: { id: 999 } }),
-    isPending: false,
-  }),
+  useRenewLease: () => ({ mutateAsync: renouveler, isPending: false }),
   useLeaseGuarantors: () => ({ data: { data: [] } }),
 }));
 
@@ -90,6 +88,11 @@ function withProviders(node: React.ReactNode) {
 }
 
 describe('<LeaseRenewalDialog>', () => {
+  beforeEach(() => {
+    renouveler.mockReset();
+    renouveler.mockResolvedValue({ data: { id: 999 } });
+  });
+
   it('renders the wizard at step 1 with start_date defaulting to parent.end_date+1', () => {
     render(withProviders(<LeaseRenewalDialog open onOpenChange={() => {}} parent={parent} />));
 
@@ -188,6 +191,83 @@ describe('<LeaseRenewalDialog>', () => {
       expect(pct.textContent).toContain('5');
       expect(pct.textContent).toContain('8');
       expect(pct.className).toContain('bg-warning');
+    });
+  });
+
+  // P302.02 (TCK-3554) — un champ vidé n'est pas envoyé, et l'API reprend le texte du bail en cours : le
+  // récapitulatif montre ce qu'elle enregistrera.
+  describe('conditions reprises du bail en cours', () => {
+    const MODIFIEE = 'bg-warning';
+
+    function auRecapitulatif(bail: Lease, saisie?: string): void {
+      render(withProviders(<LeaseRenewalDialog open onOpenChange={() => {}} parent={bail} />));
+      fireEvent.click(screen.getByRole('button', { name: /Suivant/i }));
+      if (saisie !== undefined) {
+        fireEvent.change(document.getElementById('renew-terms') as HTMLTextAreaElement, { target: { value: saisie } });
+      }
+      fireEvent.click(screen.getByRole('button', { name: /Suivant/i }));
+    }
+
+    const ligne = (libelle: string) => screen.getByText(libelle).parentElement as HTMLElement;
+
+    async function envoi(): Promise<Record<string, unknown>> {
+      fireEvent.click(screen.getByRole('button', { name: /Confirmer/i }));
+      await waitFor(() => expect(renouveler).toHaveBeenCalledTimes(1));
+      return renouveler.mock.calls[0]![0] as Record<string, unknown>;
+    }
+
+    it('bail tel que l’API le rend : champ prérempli, ligne non surlignée, texte non renvoyé', async () => {
+      render(withProviders(<LeaseRenewalDialog open onOpenChange={() => {}} parent={parent} />));
+      fireEvent.click(screen.getByRole('button', { name: /Suivant/i }));
+      expect((document.getElementById('renew-terms') as HTMLTextAreaElement).value).toBe('Original terms');
+      fireEvent.click(screen.getByRole('button', { name: /Suivant/i }));
+
+      expect(ligne(frMessages.lease.renewal.field_terms).className).not.toContain(MODIFIEE);
+      expect(await envoi()).not.toHaveProperty('terms');
+    });
+
+    it.each(['', '   '])('champ vidé (« %s ») : le texte du bail en cours, non surligné, `terms` non envoyé', async (vide) => {
+      auRecapitulatif(parent, vide);
+
+      const generales = ligne(frMessages.lease.renewal.field_terms);
+      expect(generales).toHaveTextContent('Original terms');
+      expect(generales).not.toHaveTextContent('—');
+      expect(generales.className).not.toContain(MODIFIEE);
+      expect(await envoi()).not.toHaveProperty('terms');
+    });
+
+    // Un `<textarea>` rend « \n » pour « \r\n » : renvoyé, ce texte inchangé passerait pour un terme signé
+    // renégocié, et le renouvellement naîtrait en attente de signature (`changesSignedTerms`).
+    it('un texte enregistré avec des retours « \r\n » n’est pas une modification', async () => {
+      auRecapitulatif({ ...parent, terms: 'Article 1\r\nArticle 2 ' }, 'Article 1\nArticle 2');
+
+      expect(ligne(frMessages.lease.renewal.field_terms).className).not.toContain(MODIFIEE);
+      expect(await envoi()).not.toHaveProperty('terms');
+    });
+
+    it('texte changé : surligné, et envoyé', async () => {
+      auRecapitulatif(parent, 'Nouvelles clauses');
+
+      const generales = ligne(frMessages.lease.renewal.field_terms);
+      expect(generales).toHaveTextContent('Original terms');
+      expect(generales).toHaveTextContent('Nouvelles clauses');
+      expect(generales.className).toContain(MODIFIEE);
+      expect(await envoi()).toMatchObject({ terms: 'Nouvelles clauses' });
+    });
+
+    it('conditions particulières : montrées une seule fois, ni barrées ni surlignées', () => {
+      auRecapitulatif({ ...parent, special_conditions: 'AUCUN ANIMAL' });
+
+      const particulieres = ligne(frMessages.lease.specialConditions);
+      expect(screen.getAllByText('AUCUN ANIMAL')).toHaveLength(1);
+      expect(particulieres).toHaveTextContent('AUCUN ANIMAL');
+      expect(particulieres.querySelector('.line-through')).toBeNull();
+      expect(particulieres.className).not.toContain(MODIFIEE);
+    });
+
+    it('sans conditions particulières : pas de ligne', () => {
+      auRecapitulatif(parent);
+      expect(screen.queryByText(frMessages.lease.specialConditions)).toBeNull();
     });
   });
 });
