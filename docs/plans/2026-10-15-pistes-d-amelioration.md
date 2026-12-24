@@ -7056,7 +7056,7 @@ d'un paiement suit les règles de la confirmation (lu). Non mesuré : la course 
 
 ### Un prestataire au compte bloqué est suggéré et reste au carnet actif, puis son choix est refusé
 - Réf : P281.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3367
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/SuggestedProvidersController.php:59-70`, `takussan-api/app/Rules/AssignableProvider.php`, `takussan-api/app/Http/Controllers/Api/Admin/UserLifecycleController.php:56`, `takussan-web/src/lib/queries/maintenance-files.ts:144-148`
 - Constat :
@@ -7067,6 +7067,7 @@ d'un paiement suit les règles de la confirmation (lu). Non mesuré : la course 
   - Établi comment : lecture, puis test temporaire par HTTP.
 - Piste : écrire une seule fois en SQL le prédicat d'un prestataire assignable, compte joignable compris, et le lire dans la suggestion et dans le carnet proposé au choix. Test : tout prestataire suggéré est accepté par `PATCH`, compte bloqué compris dans le jeu.
 - Mesure (2026-12-24, 4c1088b8d, mesureur) : relu `SuggestedProvidersController` (`active()` et collaboration active, rien sur `users.status`), `AssignableProvider` (`PrimaryPropertyContact::joignable()` : ni `blocked` ni `deleted`) et `useCarnetActif` ; test PHPUnit temporaire (retiré, base de test, charge 3 à 5 sur 8 cœurs), par HTTP, prestataire seul du carnet, compte `active`, `blocked` puis `deleted` → suggéré (200) et présent dans `service-providers?filter[status]=active` les trois fois ; `PATCH` avec `assigned_to` → 200, 422 et 422 « This account cannot receive the request… ». Le constat tient, et vaut aussi pour un compte `deleted`. Classement : A1, le contrat est écrit : la suggestion annonce « les assignables » (en-tête du contrôleur, TCK-2652) et la règle du compte joignable est posée par TCK-1786 (P120.03) ; correctif : le même prédicat en SQL dans la suggestion et dans la seule liste proposée au choix, sans changer la page du carnet, le téléphone du prestataire à relancer, ni la règle d'assignation.
+- Mesure (2026-12-24, ad4553f20, implementeur) : test par HTTP, compte `blocked`, `deleted`, puis en corbeille → suggérés tous les trois, `PATCH` 422 → `ServiceProviderProfile::scopeAssignableAt()` lu par la suggestion et par `filter[assignable]=1` du carnet, qu'envoient les deux listes où l'on choisit ; `SuggestedProvidersTest` : tout prestataire proposé est accepté par `PATCH`. Ablation : condition sur le compte retirée → 1 rouge sur 8 ; filtre retiré du front → 1 rouge.
 
 ### Bien supprimé : l'intervention rouverte se réassigne, mais la suggestion de prestataires rend 403 et l'écran dit que personne n'exerce ce métier
 - Réf : P281.04
