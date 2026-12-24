@@ -7847,7 +7847,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Le bandeau « Suppression programmée » disparaît de tout l'espace quand sa lecture échoue
 - Réf : P286.09
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : relire en silence ou montrer un bandeau d'état inconnu, choix d'affichage sur tout l'espace
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/app/(dashboard)/layout.tsx:69-90`, `takussan-web/src/components/profile/security/AccountDeletionSection.tsx:38-56`
 - Constat :
@@ -7857,10 +7857,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - La section Sécurité du profil, elle, dit l'échec de la même lecture (lu, TCK-1994). Une navigation suivante relit le layout seulement si la page entière est rechargée (à vérifier).
   - Établi comment : lecture, puis test temporaire avec témoin.
 - Piste : sur un échec, faire relire l'état par le navigateur, ou afficher un bandeau neutre qui mène à la section Sécurité. Garde : 500 → l'état inconnu se dit.
+- Mesure (2026-12-24, 202c9bee9, mesureur) : relu le layout, `AccountDeletionBanner`, `AccountDeletionSection` et les deux avis envoyés par l'API ; test Vitest temporaire (retiré, API simulée au niveau de `fetch`, charge 4 à 6 sur 8 cœurs), vrai layout → suppression dans 3 jours : le bandeau et « Annuler la suppression » ; aucune demande : le contenu seul ; 500 et 429 : le contenu seul aussi. Le point « à vérifier » tient d'après la documentation de Next livrée dans `node_modules` : un layout partagé n'est pas rendu de nouveau à la navigation, donc le bandeau manque jusqu'à un rechargement complet ou un `router.refresh()` (non joué au navigateur). Ce qui atténue : l'avis de demande et le rappel renvoient vers `/app/profile` (lu). Le constat tient. Classement : V7, TCK-080 (AC10) veut le bandeau sur toutes les pages, mais rien n'écrit ce que voit un compte dont l'état est inconnu, et la piste offre deux réponses. Recommandation : sur un échec, faire relire l'état par le navigateur et n'afficher le bandeau que si une suppression est lue ; un bandeau d'erreur permanent inquiéterait surtout des comptes qui n'ont rien demandé.
 
 ### « Créer sa fiche » depuis une visite ouvre une fiche vierge, sans lien avec la visite, quand la visite ne se relit pas
 - Réf : P286.10
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : une visite illisible ouvre une fiche vierge « sans erreur », comportement voulu par un test
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/app/(dashboard)/app/customers/new/page.tsx:36-51`, `takussan-web/src/components/customer-form/creation/CreationDuClient.tsx:93`, `takussan-web/src/components/visits/compte-rendu/EtMaintenant.tsx:512-523`
 - Constat :
@@ -7870,10 +7871,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - « Nouvelle tâche » depuis une fiche perd son rattachement de la même façon (lu, `lib/taches/rattachement-de-la-fiche.ts:24-26`, non joué).
   - Établi comment : lecture, puis test temporaire de la page (formulaire remplacé par une étiquette).
 - Piste : séparer le refus (403, 404 : fiche vierge) de la panne, et dire dans ce cas que la visite n'a pas pu être lue, avec « Réessayer ». Garde : 500 → message, et non une fiche vierge muette.
+- Mesure (2026-12-24, 202c9bee9, mesureur) : relu la page, `ficheDuVisiteur`, `CreationDuClient` et `rattachementDeLaFiche` ; test Vitest temporaire (retiré, API simulée au niveau de `fetch`, charge 4 à 6 sur 8 cœurs), formulaire et page des tâches remplacés par une étiquette → visite en 200 : prénom, nom, téléphone et visite d'origine 12 ; 403, 404, 429 et 500 : la même fiche vierge, sans visite d'origine ni message. « Nouvelle tâche » jouée aussi : client en 200, rattachée à « Mariama Fall » ; 403 et 500, formulaire ouvert sans rattachement. TCK-2716 dit qu'aucun geste ne rattache ensuite la visite à la fiche (lu dans le ticket, non re-mesuré). Le constat tient. Classement : V7, le commentaire de la page et un test de TCK-2581 veulent une fiche vierge « sans erreur » (le test ne nomme que 403 et 404), et TCK-2857 nomme la panne pour les tâches ; dire l'échec change un comportement écrit. Recommandation : garder la fiche vierge pour 403 et 404 ; pour toute autre erreur, `ErrorState` et « Réessayer » en textes communs au-dessus du formulaire, sans l'empêcher, et de même pour la tâche.
 
 ### Aucune garde ne voit une page serveur qui avale une lecture
 - Réf : P286.11
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/lib/__tests__/lectures-chemin-d-erreur.test.ts`, `takussan-web/src/app`
 - Constat :
@@ -7882,10 +7884,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Des contre-exemples justes existent : `'illisible'` dans `settings/agency/upgrade/page.tsx:95,117`, `'echec'` dans l'accueil de `/app` (lu).
   - Établi comment : `grep` et lecture.
 - Piste : après les corrections, un test qui relève ces formes sous `src/app` et exige une valeur nommée ou une excuse écrite, avec la liste des cas acceptés.
+- Mesure (2026-12-24, 202c9bee9, mesureur) : relu `lectures-chemin-d-erreur.test.ts` : il ne juge que des appels à `useQuery`, `useApiQuery`, `useInfiniteQuery` et aux crochets qui en rendent un, dans les `.tsx` ; une page serveur n'en appelle aucun. `grep` dans `src/lib/__tests__`, `src/test/__tests__`, `src/app/__tests__`, `scripts/check-*.mjs` et la configuration ESLint → aucune garde trouvée sur ce sujet. Relevé des pages et layouts de `src/app` : 24 lignes `.catch(() => null | [] | 'mot')`, valeurs nommées comprises, 5 ternaires `.ok ? … : [] | null`, et une dizaine de `catch` qui rendent `null`, `[]` ou `{}`. Une partie est légitime ; je ne les ai pas classées. Le constat tient. Classement : A5, une garde vitest ajoutée sans resserrer de seuil, comme P269.12 (TCK-3287) ; relever ces formes dans les `page.tsx` et `layout.tsx`, exiger une valeur nommée ou un motif écrit, et inscrire en dette qui ne peut que baisser les sites des entrées P286 encore ouvertes. La lecture qui avale elle-même (`fetchUpcomingOwnerPayouts`) est hors de portée d'un relevé borné à `src/app` : le dire dans l'en-tête du test.
 
 ### Petites améliorations
 - Réf : P286.12
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : le renvoi vers la connexion quand `/me` est en panne ; V7 : ce que montrent la barre et le profil quand on ne sait pas
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/app/(dashboard)/app/layout.tsx:80-82,105`, `takussan-web/src/app/(dashboard)/app/agency/billing/page.tsx:42-50`, `takussan-web/src/components/onboarding/invite/InterventionDuPrestataire.tsx:450-505`, `takussan-web/src/app/(auth)/auth/verify-email/page.tsx:28-34`, `takussan-web/src/app/onboarding/agency-admin/page.tsx:29-31`
 - Constat :
@@ -7897,3 +7900,4 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Entrée de l'administrateur d'agence : l'agence illisible s'appelle « — » (lu).
   - Établi comment : tests temporaires avec témoin, sauf le dernier point.
 - Piste : reprendre dans chacun la valeur « illisible » : ne rien affirmer, ou le dire. Garde : un cas 500 par écran.
+- Mesure (2026-12-24, 202c9bee9, mesureur) : relu les cinq fichiers, `ProUpgradeCard`, `modulesMasquesDe`, `AgencyBillingClient`, `getMeAction` et `proxy.ts` ; test Vitest temporaire (retiré, API simulée au niveau de `fetch`, charge 4 à 6 sur 8 cœurs), coque et assistants remplacés par une étiquette. Barre : demandes en 500 → `hasPendingUpgrade` à `false`, donc « Passer en agence » (lu) ; agence suspendue en 500 → passée non suspendue, module masqué rendu visible (le repli `[]` est écrit dans le layout). Abonnement en 500 → le bloc prix et jauges disparaît, comme pour une agence sans abonnement ; le constat est à nuancer : le bloc du dessous relit la même route au navigateur et dit son échec avec « Réessayer » (lu). Prestataire : réglages à 4 sur 5 → « 0 sur 5 » quand ils sont illisibles, et les blocs de réglage disparaissent. Vérification de l'e-mail : `/me` en 500 → renvoi vers `/auth/login`, comme en 401 ; le proxy envoie ensuite un compte qui a son jeton vers `/app` ou sa destination (lu), l'écran de vérification est donc perdu. Administrateur d'agence : le nom devient « — » (joué). Le constat tient. Classement : V2 pour l'e-mail, qui touche au traitement de la session, et V7 pour la barre et le profil, où rien n'écrit quoi montrer. Recommandation : e-mail, ne renvoyer à la connexion que sur un 401 ou sans jeton et laisser la panne à la page d'erreur, comme `getMeAction` ; barre, `undefined` et aucune ligne de passage tant que la demande est inconnue ; abonnement, `'illisible'` comme l'écran « Offre » ; prestataire, pas de compte quand les réglages sont illisibles.
