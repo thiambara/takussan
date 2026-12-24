@@ -27,7 +27,7 @@ L'administrateur qui peut créer un rôle sans pouvoir le modifier le sait avant
 
 Réf : **P291.07** du fichier de pistes. Le dialogue promettait « Vous pourrez ensuite cocher ses capacités. », puis l'éditeur s'ouvrait en lecture seule sans raison.
 
-**Décision du porteur (déléguée)** : « l'écran dit la limite, sans rien fermer : pour qui n'a pas `roles.edit_custom`, le dialogue « Créer un rôle » remplace « Vous pourrez ensuite cocher ses capacités. » par « Partez des capacités d'un rôle existant : vous ne pourrez pas les modifier ensuite. » ; l'éditeur d'un rôle personnalisé ouvert en lecture seule dit « Ce rôle est en lecture seule pour vous : le changer demande la capacité « Modifier un rôle personnalisé ». » ; les deux textes ne s'affichent qu'une fois les capacités lues ; l'API ne change pas »
+**Décision du porteur (déléguée)** : « l'écran dit la limite, sans rien fermer : pour qui n'a pas `roles.edit_custom`, le dialogue « Créer un rôle » remplace « Vous pourrez ensuite cocher ses capacités. » par « Partez des capacités d'un rôle existant : vous ne pourrez pas les modifier ensuite. » ; l'éditeur d'un rôle personnalisé ouvert en lecture seule dit « Ce rôle est en lecture seule pour vous : le changer demande la capacité « Modifier un rôle personnalisé ». » ; les deux textes ne s'affichent qu'une fois les capacités lues ; l'API ne change pas ; reste : exiger un rôle à copier de qui ne peut pas modifier les rôles »
 
 ## Contrat de données
 
