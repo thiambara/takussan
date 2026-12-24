@@ -5295,6 +5295,8 @@
       "reference": "Transaction reference",
       "approve": "Approve",
       "approveSelfRefused": "You prepared this payout: another member must approve it.",
+      "noApproverLeft": "No other member of the agency can approve this payout today. Appoint a second administrator or delegate this role.",
+      "otherPreparerAvailable": "You can also cancel it and have another member prepare it: you will then approve it.",
       "paySelfRefused": "You approved this payout: another member must mark it paid.",
       "transactionIdOptional": "Transaction reference (optional for cash)",
       "cashNote": "Proof of the cash payment",
@@ -11707,6 +11709,7 @@
         "taxRate": "Default invoice VAT (%)",
         "threshold": "Payout approval threshold (CFA F)",
         "thresholdHint": "Above this net amount, a payout must be approved by someone other than the person who prepared it. Leave empty to disable. At least two people allowed to approve are required.",
+        "thresholdApproverMissing": "Only one person is still allowed to approve: nobody can approve what they prepare above the threshold. Appoint a second administrator or delegate this role.",
         "legalName": "Registered company name",
         "ninea": "NINEA",
         "rccm": "RCCM",
@@ -20446,6 +20449,7 @@
       "titre": "Operators",
       "sousTitre": "The people who hold the keys to the console, at what level, and with what protection.",
       "boutonInviter": "Invite an operator",
+      "seulSuperAdmin": "You will be the only super-administrator: no payout you close can be approved. {count, plural, =0 {No payout is waiting for approval today.} one {# payout is waiting for approval today.} other {# payouts are waiting for approval today.}}",
       "invitations": {
         "titre": "{count, plural, one {Pending invitation (#)} other {Pending invitations (#)}}",
         "vide": "No pending invitation.",
@@ -21743,6 +21747,7 @@
         "agenceSansNom": "Unnamed agency",
         "annulerLien": "Cancel this payout…",
         "vousAvezCloture": "You closed this period: someone else must approve.",
+        "personneNePeutApprouver": "No one else can approve this payout today: invite a second super-administrator from the Operators page.",
         "approuverBouton": "Approve the {net} payout",
         "vousAvezApprouve": "You approved this payout: someone else marks the payment.",
         "aApprouveVousPouvez": "{nom} approved: someone else marks the payment. You can do it.",
@@ -24725,6 +24730,10 @@
         }
       },
       "platform_payout": {
+        "awaiting_approval": {
+          "title": "{count, plural, one {One platform payout to approve} other {# platform payouts to approve}}",
+          "body": "{count, plural, one {A period has just been closed: one agency payout is waiting for your approval.} other {A period has just been closed: # agency payouts are waiting for your approval.}}"
+        },
         "refunded_since_paid": {
           "title": "Payment refunded after payout",
           "body": "Payment {reference}, included in the platform payout for {period} already paid to your agency, has since been refunded through the online payment method. No deduction is applied automatically."

@@ -1117,6 +1117,8 @@ export interface SuperAdminEntry {
   granted_at?: string | null;
   granted_by?: { id: number; name: string | null } | null;
   is_self?: boolean;
+  /** TCK-3455 — son départ (ou sa baisse de niveau) laisse l'appelant seul super-admin ; `null` sinon. */
+  leaves_you_sole_super_admin?: { payouts_to_approve: number } | null;
 }
 
 export interface SuperAdminPendingInvitation {

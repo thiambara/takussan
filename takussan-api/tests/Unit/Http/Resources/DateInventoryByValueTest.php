@@ -65,6 +65,8 @@ class DateInventoryByValueTest extends TestCase
         'App\Http\Resources\Api\Admin\PlatformPayoutResource::breakdown' => '`when()` sur un `additional()` que seul '
             .'`PlatformPayoutController::presenter()` pose (TCK-1205) : `PlatformPayoutService::breakdown()`, '
             .'`{booking, lease}` × `{count, gross, fees}` — un ENTIER et deux montants, jamais une date.',
+        'App\Http\Resources\Api\Admin\PlatformPayoutResource::no_approver_left' => '`when()` sur un `additional()` que seul '
+            .'`PlatformPayoutController::presenter()` pose (TCK-3455) : un BOOLÉEN, jamais une date.',
         // TCK-3043
         'App\Http\Resources\Api\Admin\PlatformPayoutResource::payments' => '`when()` sur un `additional()` que seul '
             .'`PlatformPayoutController::presenter()` pose : `PlatformPayoutService::payments()`, dont la seule date, '

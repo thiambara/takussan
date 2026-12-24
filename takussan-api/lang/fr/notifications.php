@@ -454,6 +454,12 @@ return [
         // TCK-2320 (P39.07) — aux admins de l'agence : une ligne d'un reversement de la plateforme déjà
         // versé a été remboursée depuis. Aucun montant n'est écrit.
         'platform_payout' => [
+            // TCK-3455
+            'awaiting_approval' => [
+                'title' => '{1} Un reversement de la plateforme à approuver|[0,*] :count reversements de la plateforme à approuver',
+                'body' => '{1} Une période vient d\'être clôturée : un reversement à une agence attend votre approbation.|[0,*] Une période vient d\'être clôturée : :count reversements à des agences attendent votre approbation.',
+                'sms' => '{1} Takussan : un reversement de la plateforme à approuver.|[0,*] Takussan : :count reversements de la plateforme à approuver.',
+            ],
             'refunded_since_paid' => [
                 'title' => 'Paiement remboursé après reversement',
                 'body' => 'Le paiement :reference, compris dans le reversement de la plateforme de :period déjà versé à votre agence, a été remboursé depuis par le moyen de paiement en ligne. Aucune retenue n\'est appliquée automatiquement.',

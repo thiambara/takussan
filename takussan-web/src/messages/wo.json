@@ -4020,6 +4020,8 @@
       "reference": "Référence bu transaction bi",
       "approve": "Nangu",
       "approveSelfRefused": "Yaa waajal reversement bii : keneen ci mbootaay bi war na ko nangu.",
+      "noApproverLeft": "Aucun autre membre de l'agence ne peut approuver ce reversement aujourd'hui. Nommez un second administrateur ou déléguez ce rôle.",
+      "otherPreparerAvailable": "Vous pouvez aussi l'annuler et le faire préparer par un autre membre : vous l'approuverez.",
       "paySelfRefused": "Yaa nangu reversement bii : keneen ci mbootaay bi war na wone ne fey nañu ko.",
       "transactionIdOptional": "Référence bu transaction bi (du war ci espèces)",
       "cashNote": "Firnde fey bu espèces",
@@ -10432,6 +10434,7 @@
         "taxRate": "TVA bu jëkk ci factuur yi (%)",
         "threshold": "Seuil bu ñuy nangu reversement yi (F CFA)",
         "thresholdHint": "Bu net bi ëppee lii, reversement bi war na am nangu ci keneen ku dul ki ko waajal. Bàyyil ko neen ngir fey ko. Fàww ñu am ñaari nit yu am sañ-sañ nangu.",
+        "thresholdApproverMissing": "Il ne reste qu'une personne habilitée à approuver : ce qu'elle prépare au-dessus du seuil ne peut être approuvé par personne. Nommez un second administrateur ou déléguez ce rôle.",
         "legalName": "Raison sociale",
         "ninea": "NINEA",
         "rccm": "RCCM",
@@ -19852,6 +19855,7 @@
       "titre": "Opérateurs",
       "sousTitre": "Les personnes qui ont les clés de la console, à quel niveau, et avec quelle protection.",
       "boutonInviter": "Inviter un opérateur",
+      "seulSuperAdmin": "Vous serez le seul super-administrateur : aucun reversement que vous aurez clôturé ne pourra être approuvé. {count, plural, =0 {Aucun reversement n’attend d’approbation aujourd’hui.} one {# reversement attend une approbation aujourd’hui.} other {# reversements attendent une approbation aujourd’hui.}}",
       "invitations": {
         "titre": "{count, plural, one {Invitation en attente (#)} other {Invitations en attente (#)}}",
         "vide": "Aucune invitation en attente.",
@@ -21149,6 +21153,7 @@
         "agenceSansNom": "Agence sans nom",
         "annulerLien": "Annuler ce reversement…",
         "vousAvezCloture": "Vous avez clôturé cette période : une autre personne doit approuver.",
+        "personneNePeutApprouver": "Personne d’autre ne peut approuver ce reversement aujourd’hui : cooptez un second super-administrateur depuis la page Opérateurs.",
         "approuverBouton": "Approuver le reversement de {net}",
         "vousAvezApprouve": "Vous avez approuvé ce reversement : une autre personne marque le paiement.",
         "aApprouveVousPouvez": "{nom} a approuvé : une autre personne marque le paiement. Vous pouvez le faire.",
@@ -24725,6 +24730,10 @@
         }
       },
       "platform_payout": {
+        "awaiting_approval": {
+          "title": "{count, plural, one {Un reversement de la plateforme à approuver} other {# reversements de la plateforme à approuver}}",
+          "body": "{count, plural, one {Une période vient d''être clôturée : un reversement à une agence attend votre approbation.} other {Une période vient d''être clôturée : # reversements à des agences attendent votre approbation.}}"
+        },
         "refunded_since_paid": {
           "title": "Paiement remboursé après reversement",
           "body": "Le paiement {reference}, compris dans le reversement de la plateforme de {period} déjà versé à votre agence, a été remboursé depuis par le moyen de paiement en ligne. Aucune retenue n'est appliquée automatiquement."

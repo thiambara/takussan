@@ -8,8 +8,10 @@ use App\Http\Requests\Admin\InviteSuperAdminRequest;
 use App\Http\Requests\Admin\RevokePlatformOperatorRequest;
 use App\Http\Resources\InvitationResource;
 use App\Models\Enums\InvitationStatus;
+use App\Models\Enums\PlatformPayoutStatus;
 use App\Models\Enums\PlatformProfileLevel;
 use App\Models\Invitation;
+use App\Models\PlatformPayout;
 use App\Models\User;
 use App\Services\Auth\SuperAdminCooptationService;
 use Illuminate\Http\JsonResponse;
@@ -40,7 +42,14 @@ class SuperAdminInvitationController extends Controller
     public function index(Request $request): JsonResponse
     {
         // TCK-600 — tous les opérateurs actifs, avec leur niveau (ADR-0047).
-        $admins = $this->cooptation->operators()
+        $operators = $this->cooptation->operators();
+        // TCK-3455 (P293.08) — le départ ou la baisse de niveau qui laisse l'appelant seul super-admin : la
+        // confirmation l'annonce, avec les reversements de la plateforme que lui seul ne pourra approuver.
+        $soleAfter = $this->cooptation->departuresLeavingAlone($request->user(), $operators);
+        $soleSuperAdmin = $soleAfter === [] ? null : [
+            'payouts_to_approve' => PlatformPayout::query()->where('status', PlatformPayoutStatus::Pending->value)->count(),
+        ];
+        $admins = $operators
             ->map(fn ($user) => [
                 'id' => $user->id,
                 'level' => $user->platformProfile?->level?->value,
@@ -50,6 +59,7 @@ class SuperAdminInvitationController extends Controller
                     'id' => $coopteur->id,
                     'name' => $coopteur->full_name,
                 ],
+                'leaves_you_sole_super_admin' => in_array((int) $user->id, $soleAfter, true) ? $soleSuperAdmin : null,
                 'is_self' => (int) $user->id === (int) $request->user()->id,
                 'first_name' => $user->first_name,
                 'last_name' => $user->last_name,

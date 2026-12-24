@@ -39,7 +39,7 @@ class AgencyController extends Controller
     {
         abort_unless($this->canViewAgency($request->user(), $agency), 404);
 
-        return $this->json(['data' => AgencyResource::make($agency)->resolve($request)]);
+        return $this->json(['data' => AgencyResource::make($agency)->commeFiche()->resolve($request)]);
     }
 
     public function update(AgencyUpdateRequest $request, Agency $agency): JsonResponse
@@ -112,7 +112,7 @@ class AgencyController extends Controller
         });
 
         return $this->json(
-            ['data' => AgencyResource::make($agency->refresh())->resolve($request)],
+            ['data' => AgencyResource::make($agency->refresh())->commeFiche()->resolve($request)],
             $thresholdOutcome === PayoutApprovalThreshold::PENDING ? 202 : 200,
         );
     }
@@ -126,7 +126,7 @@ class AgencyController extends Controller
         // VERIF-594 passe 2, N-5 — la valeur lue et confirmée (`ConfirmPayoutThresholdRequest`).
         app(PayoutApprovalThreshold::class)->confirm($agency, $request->user(), $request->validated('expected_threshold'));
 
-        return $this->json(['data' => AgencyResource::make($agency->refresh())->resolve($request)]);
+        return $this->json(['data' => AgencyResource::make($agency->refresh())->commeFiche()->resolve($request)]);
     }
 
     /**

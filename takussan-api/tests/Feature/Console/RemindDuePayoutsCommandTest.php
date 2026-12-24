@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Console;
 
+use App\Domain\Notifications\NotificationCode;
 use App\Models\Agency;
 use App\Models\Enums\AgentProfileStatus;
 use App\Models\Enums\PayoutStatus;
@@ -123,5 +124,92 @@ class RemindDuePayoutsCommandTest extends TestCase
         Notification::assertSentToTimes($admin, CodedNotification::class, 1);
         Notification::assertSentToTimes($collegue, CodedNotification::class, 1);
         Notification::assertCount(2);
+    }
+
+    /**
+     * P293.05 (TCK-3453 ; ADR-0039, amendement du 2026-12-24) — un reversement resté trois jours à approuver se
+     * rappelle à qui peut l'approuver ce jour-là, une fois par personne.
+     */
+    public function test_un_reversement_a_approuver_depuis_trois_jours_se_rappelle_une_fois_a_qui_peut_l_approuver(): void
+    {
+        Notification::fake();
+        $agency = $this->moneyAgency();
+        $preparateur = $this->agencyAdmin($agency);
+        $second = $this->agencyAdmin($agency);
+        $agent = $this->agencyAgent($agency);
+        $payout = $this->enAttente($agency, $preparateur, $this->landlordOf($agency));
+        $payout->forceFill(['metadata' => ['trace' => 'gardée']])->save();
+
+        $this->travelTo($payout->created_at->copy()->addDays(3)->subMinute());
+        $this->artisan('payouts:remind-due')->assertSuccessful();
+        Notification::assertNothingSent();
+
+        $this->travelTo($payout->created_at->copy()->addDays(3));
+        $this->artisan('payouts:remind-due')->assertSuccessful();
+        $this->artisan('payouts:remind-due')->assertSuccessful();
+
+        Notification::assertSentToTimes($second, CodedNotification::class, 1);
+        Notification::assertCount(1);
+        $avis = Notification::sent($second, CodedNotification::class)->first();
+        $this->assertSame(NotificationCode::PayoutAwaitingApproval, $avis->code);
+        $this->assertSame('/app/payments?tab=approvals', $avis->target['path']);
+        $this->assertSame('gardée', $payout->fresh()->metadata['trace']);
+        Notification::assertNotSentTo([$preparateur, $agent], CodedNotification::class);
+
+        // Un approbateur nommé ensuite reçoit le sien ; le premier, rien de plus.
+        $nouveau = $this->agencyAdmin($agency);
+        $this->travel(1)->days();
+        $this->artisan('payouts:remind-due')->assertSuccessful();
+        $this->artisan('payouts:remind-due')->assertSuccessful();
+        Notification::assertSentToTimes($nouveau, CodedNotification::class, 1);
+        Notification::assertCount(2);
+    }
+
+    /** P293.05 — personne ne peut approuver ce jour-là : rien n'est marqué, et l'approbateur nommé ensuite est averti. */
+    public function test_sans_approbateur_rien_n_est_marque_et_le_suivant_est_averti(): void
+    {
+        Notification::fake();
+        $agency = $this->moneyAgency();
+        $preparateur = $this->agencyAdmin($agency);
+        $bailleurAdmin = $this->agencyAdmin($agency);
+        $payout = $this->enAttente($agency, $preparateur, $bailleurAdmin);
+        $this->travelTo($payout->created_at->copy()->addDays(5));
+
+        $this->artisan('payouts:remind-due')->assertSuccessful();
+        Notification::assertNothingSent();
+        $this->assertNull($payout->fresh()->metadata);
+
+        $nomme = $this->agencyAdmin($agency);
+        $this->artisan('payouts:remind-due')->assertSuccessful();
+        Notification::assertSentToTimes($nomme, CodedNotification::class, 1);
+        Notification::assertCount(1);
+    }
+
+    /** P293.05 — approuvé ou annulé entre-temps, le reversement ne se rappelle plus à approuver. */
+    public function test_un_reversement_sorti_de_l_attente_ne_se_rappelle_plus_a_approuver(): void
+    {
+        Notification::fake();
+        $agency = $this->moneyAgency();
+        $preparateur = $this->agencyAdmin($agency);
+        $this->agencyAdmin($agency);
+        foreach ([PayoutStatus::Pending, PayoutStatus::Cancelled] as $statut) {
+            $this->enAttente($agency, $preparateur, $this->landlordOf($agency))->forceFill(['status' => $statut])->save();
+        }
+        $this->travel(10)->days();
+
+        $this->artisan('payouts:remind-due')->assertSuccessful();
+        Notification::assertNothingSent();
+    }
+
+    private function enAttente(Agency $agency, User $preparateur, User $beneficiaire): Payout
+    {
+        return Payout::factory()->create([
+            'agency_id' => $agency->id,
+            'landlord_id' => $beneficiaire->id,
+            'issued_by_id' => $preparateur->id,
+            'status' => PayoutStatus::AwaitingApproval,
+            'scheduled_at' => null,
+            'metadata' => null,
+        ])->refresh();
     }
 }
