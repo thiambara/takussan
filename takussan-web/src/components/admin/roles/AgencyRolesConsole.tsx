@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Plus, ShieldCheck } from 'lucide-react';
 
-import { EmptyState, ErrorState } from '@/components/feedback';
+import { EchecDeLecture, EmptyState, ErrorState } from '@/components/feedback';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { AgencyRoleEditor } from './AgencyRoleEditor';
@@ -57,7 +57,8 @@ export function AgencyRolesConsole({ agencyId }: AgencyRolesConsoleProps) {
   const { can: canEdit } = useCanAll(CAP_EDIT, { agencyId });
   // P291.07 (TCK-3443) — `can` vaut aussi `false` avant la réponse, ou après un échec : la limite ne se
   // dit qu'une fois les capacités lues.
-  const capacitesLues = useMyCapabilities(agencyId).data !== undefined;
+  const lectureDesCapacites = useMyCapabilities(agencyId);
+  const capacitesLues = lectureDesCapacites.data !== undefined;
   const editionFermee = capacitesLues && !canEdit;
   const { can: canDelete } = useCanAll(CAP_DELETE, { agencyId });
 
@@ -103,6 +104,9 @@ export function AgencyRolesConsole({ agencyId }: AgencyRolesConsoleProps) {
 
   return (
     <div className="space-y-4">
+      {/* Sans les capacités, aucun geste ne s'affiche : on dit la panne, pas une absence de droit. */}
+      <EchecDeLecture lectures={[lectureDesCapacites]} />
+
       {canCreate ? (
         <div className="flex justify-end">
           <Button

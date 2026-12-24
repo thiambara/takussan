@@ -72,6 +72,7 @@ describe('<AgencyRolesConsole> — sans `roles.edit_custom`', () => {
   it('avec la capacité, la promesse reste et rien ne parle de lecture seule', async () => {
     rendre(['roles.create_custom', 'roles.edit_custom']);
     expect(screen.queryByText(LECTURE_SEULE)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Réessayer' })).toBeNull();
 
     await userEvent.click(screen.getByRole('button', { name: 'Créer un rôle' }));
     expect(await screen.findByText(PROMESSE)).toBeInTheDocument();
@@ -84,8 +85,9 @@ describe('<AgencyRolesConsole> — sans `roles.edit_custom`', () => {
     expect(screen.queryByText(LECTURE_SEULE)).toBeNull();
   });
 
-  it('capacités non lues : la raison n’est pas affirmée', () => {
+  it('capacités non lues : la panne est dite, la raison n’est pas affirmée', () => {
     rendre(null);
+    expect(screen.getByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
     expect(screen.getByTestId('agency-role-editor')).toBeInTheDocument();
     expect(screen.queryByText(LECTURE_SEULE)).toBeNull();
   });
