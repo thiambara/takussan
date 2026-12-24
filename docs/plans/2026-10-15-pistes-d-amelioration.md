@@ -7733,7 +7733,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un invité dont la liste de profils ne se lit pas est envoyé sur `/app` sans un mot, et son assistant d'entrée est perdu
 - Réf : P286.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3380
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/app/onboarding/service-provider/page.tsx:53-56`, `takussan-web/src/app/onboarding/agent/page.tsx:43-46`, `takussan-web/src/app/onboarding/owner/page.tsx:44-47`, `takussan-api/app/Services/Onboarding/ServiceProviderOnboardingService.php:172-200`
 - Constat :
@@ -7745,6 +7745,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture des trois pages et du service, test temporaire avec témoin.
 - Piste : sur un échec de lecture, rester sur la page et le dire, avec un « Réessayer » qui garde le paramètre du lien ; ne rediriger que sur une réponse lue. Garde : profils en 500 → aucune redirection, pour les trois pages.
 - Mesure (2026-12-24, e0d92a2c4, mesureur) : relu les trois pages, `profilAReprendre`, `destinationDInvitation` et `ServiceProviderOnboardingService` ; test Vitest temporaire (retiré, API simulée au niveau de `fetch`, charge 5 à 7 sur 8 cœurs), les trois pages jouées, assistants remplacés par une étiquette → lien de reprise et profils en 200 : l'assistant du profil 4 ; en 500 : redirection vers `/app`, pour l'agent, le bailleur et le prestataire. Prestataire déjà `active` sans `?sp=` : `/app` même en 200. L'intervention jointe n'est assignée que par la fin de l'assistant (`complete()` → `assignDeepLinkedRequest()`, lu). Le point « à vérifier » : le bandeau de reprise de l'accueil part des brouillons enregistrés (`WizardDraftsBanner`, lu), donc ne rend rien à qui n'a pas encore ouvert l'assistant ; aucun autre lien vers ces pages trouvé par `grep` dans `takussan-web/src`, hors destination d'invitation. Le constat tient. Classement : A1, le commentaire des pages de l'agent et du bailleur réserve `/app` au cas où aucun profil n'est à compléter et le guide de design prescrit `ErrorState` ; le correctif reste sur la page, avec les textes communs et un « Réessayer » qui garde l'URL.
+- Mesure (2026-12-24, 202c9bee9, implementeur) : test d'abord, vraies pages, assistants remplacés par une étiquette → profils en 500 : `NEXT_REDIRECT:/app` pour les trois. Après correctif : la page reste, l'alerte et « Réessayer » s'affichent, la relecture garde l'URL ; un 401 sort par `/api/auth/session-expired`. Ablation des trois pages : 6 cas rouges sur 19, puis verts.
 
 ### Reprendre un brouillon d'annonce quand le catalogue d'équipements ne se lit pas cache les équipements choisis, et retirer une étiquette les efface tous
 - Réf : P286.02
