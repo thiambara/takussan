@@ -8520,7 +8520,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Petites améliorations : quittance lue par un collaborateur et avis sur une visite d'un bien supprimé
 - Réf : P290.07
-- Statut : validé — la quittance lue par un collaborateur du bien exige l'espace ouvert, comme la fiche du bail ; l'avis « agent » lit le bien par `VisitesLisibles::bien()`, corbeille comprise ; tests : quittance sous l'espace B → 403, sous A → 200 ; bien à la corbeille → avis 200 ; spec : ADR-0031, écrite ou amendée par la session
+- Statut : fait · TCK-3480
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Http/Controllers/Api/DocumentPdfController.php:250-274`, `takussan-api/app/Http/Controllers/Api/PropertyVisitController.php:685-700`
 - Constat :
@@ -8530,6 +8530,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : l'espace ouvert dans la branche du collaborateur ; dans l'avis, le même lecteur du bien que la fiche de la visite. Tests : un par cas.
 - Mesure (2026-12-24, e6a910aef, mesureur) : relu `mayReadReceipts`, `feedback` et `VisitesLisibles::bien` ; test temporaire (retiré ; requêtes HTTP, base de test, charge 2 à 4 sur 8 cœurs) → sous l'espace B, fiche du bail et quittance 403 et 403 ; collaborateur `manager` accepté du bien, 403 et 200 ; sous l'espace A, 200 partout. Avis « agent » d'un collègue : 200 bien en ligne ; bien à la corbeille, fiche de la visite 200 et avis 403 `visit.feedback_agent_only` ; le bailleur du bien reçoit le même 403, ce que le constat ne disait pas. Le constat tient en entier. Classement : V2 pour la quittance, une lecture voulue par TCK-1154 serait retirée à un compte qui l'a aujourd'hui, et l'amendement d'ADR-0031 du 2026-12-23 ne parle que des gestes. L'avis seul relèverait de A1 : ADR-0138, amendement du 2026-12-23, écrit que supprimer un bien ne change pas qui agit sur la visite. Recommandation : l'avis lit le bien par `VisitesLisibles::bien()` ; la quittance du collaborateur exige l'espace ouvert, comme la fiche du bail.
 - Mesure (2026-12-24, 7f3ebd3a5, humain) : validé par le porteur le 2026-12-24 (« ok »), décision 134 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V2 : la quittance refusée au collaborateur hors de l'espace de l'agence ».
+- Mesure (2026-12-24, d4c6d4d90, implementeur) : tests écrits avant le correctif, 3 rouges : collaborateur accepté du bien, sans espace ouvert ou sous l'espace B, fiche du bail 403 et quittance 200 ; bien à la corbeille, avis « agent » d'un membre de l'agence 403 → la branche du collaborateur juge l'espace ouvert (`AgenceDuLecteur::personnel`) : 403 et 403 hors de A, 200 sous A ; l'avis lit le bien par `VisitesLisibles::bien()` : 200 au personnel et au bailleur, 403 à l'agent parti, comme bien en place. Ablation : ancien prédicat, 2 rouges ; branche retirée, 1 ; relation simple, 1. Neuf classes de quittances, coffre et visites, 79 verts.
 
 ## Angle 291 — Rôles personnalisés aux capacités dépareillées, face à l'éditeur et aux écrans
 
