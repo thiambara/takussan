@@ -10052,7 +10052,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un octet nul dans un champ gardé au journal fait échouer le webhook, et sa ligne reste « reçue » pour toujours
 - Réf : P301.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3549
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Webhooks/WebhookJournal.php:134-155,184-215`, `takussan-api/app/Services/Webhooks/WebhookPayloadRedactor.php:115-155`
 - Constat :
@@ -10064,6 +10064,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test temporaire par HTTP.
 - Piste : nettoyer les chaînes dans `WebhookPayloadRedactor::scrub()` (octet nul et UTF-8 invalide), et faire que `close()` abandonne la vue si elle ne s'écrit pas. Test : l'appel mesuré est traité, et une vue qui ne s'écrit pas laisse une ligne `failed`.
 - Mesure (2026-12-24, 52de4175e, mesureur) : relu `WebhookJournal::authenticated()` et `close()`, `WebhookPayloadRedactor::scrub()` et ADR-0051 § 4 ; joué par HTTP hors de toute transaction (test temporaire retiré, base de test, charge 16 à 53 sur 8 cœurs) → accusé Mtarget `m\u00001` : 500 deux fois, deux lignes `received` sans `http_status`, corps ni `authenticated_at`, non rejouables ; sans octet nul, numéro inconnu : 404, ligne `processed`, `matched_count = 0`, rejouable ; Wave avec un octet nul dans `client_reference` : 500, ligne `received`. Classement : A1, ADR-0051 § 4 écrit que le middleware ferme toujours la ligne, et qu'une erreur après authentification est `failed` et rejouable ; correctif attendu : `scrub()` retire l'octet nul et l'UTF-8 invalide de la seule vue expurgée, et une vue qui ne s'écrit pas est abandonnée sans empêcher la fermeture. Le corps brut et le traitement du paiement ne changent pas.
+- Mesure (2026-12-24, 903fefe0b, implementeur) : reproduit par HTTP avant correctif, accusé Mtarget `m\u00001` → 500, puis fermeture en échec → la vue expurgée perd l'octet nul et rend `?` pour un octet hors UTF-8, clés comprises ; même accusé : 404, ligne `processed`, rejouable, corps intact ; Wave avec octet nul dans `client_reference` : 200 ; une vue que PostgreSQL refuse est abandonnée, la ligne se ferme `failed` avec son corps et l'alerte part ; `external_id` et `event_type`, que la piste ne citait pas, avaient le même défaut et sont nettoyés. Ablation, un mécanisme à la fois : nettoyage 3 rouges ; repli, point de sauvegarde, annotations 1 rouge chacun.
 
 ### Un octet nul coupe un texte en silence : la réponse montre le texte entier, la base n'en garde que le début
 - Réf : P301.04
