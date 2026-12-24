@@ -57,3 +57,4 @@ Réf : **P291.02** du fichier de pistes. TCK-279 (AC10) interdit au dernier admi
 - Verrou sur l'agence, pris avant celui du rôle : deux rôles différents ne partagent aucune ligne.
 - Les restants se lisent en base, pas dans `AgencyRoleCapabilityCache` : le cache n'est purgé qu'après le commit de l'autre écriture.
 - Ablations, une par une : garde retirée, 3 rouges ; porteurs du même rôle comptés comme restants, 2 ; verrou de l'agence retiré, 1 ; rôle non porté refusé, 1 ; état d'avant ignoré, 1.
+- `GovernanceAlertTest::test_un_role_systeme_est_nomme_dans_la_langue_du_destinataire` vidait par le service le rôle système de tous les administrateurs, ce que la règle refuse désormais (la route le refusait déjà pour un rôle système) : sa scène garde `team.assign_role`, son objet, le nom du rôle dans l'avis, ne change pas.
