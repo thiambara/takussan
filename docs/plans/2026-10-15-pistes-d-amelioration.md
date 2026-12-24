@@ -6246,7 +6246,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Les invitations d'équipe d'un membre suspendu ou retiré sont encore rappelées en son nom et font entrer un agent
 - Réf : P275.06
-- Statut : validé — émetteur suspendu dans l'agence : la règle de TCK-3225 s'étend à ses invitations d'équipe (ni rappel, ni aperçu, ni acceptation), et se lève à la réactivation ; membre retiré : le retrait montre ses invitations ouvertes, à reprendre au nom de celui qui retire ou à révoquer ; une invitation ni reprise ni révoquée reste bloquée, et l'agence peut encore la reprendre ; tests : suspendu, réactivé, retiré avec reprise, avec révocation, sans choix, et témoin actif
+- Statut : fait · TCK-3339
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Models/Invitation.php:232-241`, `takussan-api/app/Services/Invitation/InvitationService.php:794-846,868-895`, `takussan-api/app/Http/Resources/PublicInvitationPreviewResource.php:45-57`
 - Constat :
@@ -6258,6 +6258,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : trancher par cas. Suspendu : la règle de TCK-3225 s'étend telle quelle, et se lève à la réactivation. Retiré : montrer ses invitations ouvertes au moment du retrait, à reprendre ou à révoquer, plutôt que de couper en silence l'arrivée d'un agent attendu. Test : suspendu, réactivé, retiré, témoin actif.
 - Mesure (2026-12-23, 92d7eb694, mesureur) : relu `Invitation::estSuspendue` (compte bloqué seul), `remindPending`, `lookupActiveInvitation` et TCK-3225, qui range l'émetteur parti hors périmètre ; test temporaire (retiré ; requêtes HTTP, base de test, charge 4 à 5 sur 8 cœurs ; suspension et retrait faits par un second administrateur, témoin actif), deux agents invités par l'API, puis trois jours → émetteur actif, suspendu ou retiré : deux rappels, aperçu 200 avec le prénom de l'émetteur, acceptation sans session 200, profil d'agent `active`. La réponse de la suspension et du retrait ne porte que les profils. Le retour par une seconde adresse reste déduit. Le constat tient. Classement : V2, la piste ferme une entrée dans l'agence acceptée aujourd'hui, et le cas du membre retiré attend un choix (montrer, reprendre ou révoquer).
 - Mesure (2026-12-23, d6eaf3248, humain) : validé par le porteur le 2026-12-23 (« 1: ok »), décision 79 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; statut précédent : « retenu · à valider — V2 : que deviennent les invitations d'équipe d'un membre suspendu ou retiré ».
+- Mesure (2026-12-24, 2138e7ec2, implementeur) : reproduit avant correctif : émetteur suspendu ou retiré → acceptation 200, rappel envoyé → bloquée (410) dans les deux cas, rouverte à la réactivation, reprise ou révoquée au retrait, reprise plus tard par « Relancer » ; `InvitationDUnMembreEcarteTest` : 7 rouges puis 9 verts, quatre ablations rouges, 28 classes voisines vertes (236 tests), Vitest `HandoverWizard` et console Équipe verts.
 
 ### Un lien de partage créé par un membre parti reste ouvert sans limite de durée, et rien ne le signale à l'agence
 - Réf : P275.07
