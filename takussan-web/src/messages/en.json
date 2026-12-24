@@ -4475,6 +4475,7 @@
       },
       "inventory": {
         "awaiting_signature": "The inspection is awaiting signatures.",
+        "returned_to_draft": "The inspection is a draft again: it will need to be signed again.",
         "signed_by_party": "{partie, select, tenant {The tenant signed the inspection.} landlord {The landlord signed the inspection.} other {A party signed the inspection.}}",
         "signed": "The inspection is signed by all parties."
       },
@@ -9579,6 +9580,11 @@
       "terminalState": "This inventory is in a final state ({status}).",
       "submitting": "Sending…",
       "submitForSignature": "Submit for signature",
+      "remettreEnBrouillon": "Return to draft",
+      "remettreTitre": "Return this inventory to draft?",
+      "remettreAvecSignature": "The signature already given will be removed and its signatory will be told. Both parties will have to sign again.",
+      "remettreSansSignature": "You will be able to edit the rooms and photos again, then submit it for signature.",
+      "remettreAnnuler": "Cancel",
       "cancelDispute": "Cancel the dispute",
       "dispute": "Dispute",
       "disputeReason": "Reason for the dispute",
@@ -10753,6 +10759,7 @@
         "data_export_redownloaded": "Export downloaded again",
         "owner_mandate_terms_updated": "Landlord mandate updated",
         "inventory_pdf_sent": "Inventory PDF sent to the parties",
+        "inventory_returned_to_draft": "Inventory returned to draft",
         "share_link_revoked": "Share link revoked",
         "invitation_taken_over": "Invitation taken over",
         "invitation_share_link_issued": "Invitation link renewed for sharing",
@@ -25253,6 +25260,10 @@
         }
       },
       "inventory": {
+        "signature_withdrawn": {
+          "title": "Signature removed: inventory of lease {reference}",
+          "body": "The inventory of lease {reference} for {property} is a draft again: your signature has been removed. You will be asked to sign it again."
+        },
         "signed_pdf_available": {
           "title": "Inventory signed: lease {reference}",
           "body": "The tenant and the landlord have signed the inventory of lease {reference} for {property}. Download its PDF from the inventory page."
