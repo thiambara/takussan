@@ -11640,7 +11640,7 @@
       },
       "moderation": {
         "label": "Moderation required before publishing",
-        "hint": "When this option is enabled, every new property submitted by an agent is set to “Pending validation” until an administrator approves it, before it becomes publicly visible.",
+        "hint": "When this option is enabled, a listing must be approved by an agency administrator before it goes online, even when an administrator publishes it: until then, it is “Pending validation”. An online listing whose displayed content is changed by a member who is not an administrator is taken off the site until it is approved again.",
         "notSaved": "Changes saved, except mandatory moderation: the API did not apply it. The checkbox shows the value actually saved."
       },
       "security": {

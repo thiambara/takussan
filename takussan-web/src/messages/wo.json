@@ -10369,7 +10369,7 @@
       },
       "moderation": {
         "label": "Modération laa war balaa ñu koy génne",
-        "hint": "Bu option bii ubbiku, kër gu bees gu agent bi yónni dina nekk ci anam « Di xaar validation » ba kera benn administrateur nangu ko, balaa ñépp koy gis.",
+        "hint": "Quand cette option est activée, une annonce doit être approuvée par un administrateur de l'agence avant d'être mise en ligne, même quand c'est un administrateur qui la publie : d'ici là, elle est « En attente de validation ». Une annonce en ligne dont le contenu affiché est modifié par un membre qui n'est pas administrateur est retirée du site jusqu'à une nouvelle approbation.",
         "notSaved": "Denc nañ coppite yi, ba mu des modération bi : API bi jëlul ko. Case bi dafay wone li ñu denc ci dëgg."
       },
       "security": {

@@ -11640,7 +11640,7 @@
       },
       "moderation": {
         "label": "Modération obligatoire avant publication",
-        "hint": "Quand cette option est activée, tout nouveau bien soumis par un agent sera en statut « En attente de validation » jusqu'à l'approbation d'un administrateur, avant d'être visible publiquement.",
+        "hint": "Quand cette option est activée, une annonce doit être approuvée par un administrateur de l'agence avant d'être mise en ligne, même quand c'est un administrateur qui la publie : d'ici là, elle est « En attente de validation ». Une annonce en ligne dont le contenu affiché est modifié par un membre qui n'est pas administrateur est retirée du site jusqu'à une nouvelle approbation.",
         "notSaved": "Modifications enregistrées, sauf la modération obligatoire : l'API ne l'a pas prise en compte. La case affiche la valeur réellement enregistrée."
       },
       "security": {
