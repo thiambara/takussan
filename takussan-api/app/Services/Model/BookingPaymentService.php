@@ -2,6 +2,7 @@
 
 namespace App\Services\Model;
 
+use App\Jobs\Accounting\RematchAfterManualSettlementJob;
 use App\Models\Booking;
 use App\Models\BookingPayment;
 use App\Models\Enums\BookingPaymentType;
@@ -88,7 +89,7 @@ class BookingPaymentService
         $isPaid = $status === PaymentStatus::Paid->value
             || ($status instanceof PaymentStatus && $status === PaymentStatus::Paid);
 
-        return $booking->payments()->create([
+        $payment = $booking->payments()->create([
             'payer_id' => $booking->customer_id,
             'collector_id' => $user->id,
             'reference_number' => ReferenceNumberGenerator::bookingPayment(),
@@ -102,6 +103,13 @@ class BookingPaymentService
             'transaction_id' => $data['transaction_id'] ?? null,
             'notes' => $data['notes'] ?? null,
         ]);
+
+        // TCK-3463 (P281.07) — un relevé déjà importé porte peut-être sa ligne.
+        if ($isPaid) {
+            RematchAfterManualSettlementJob::pour($payment);
+        }
+
+        return $payment;
     }
 
     /**

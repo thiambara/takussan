@@ -722,6 +722,8 @@ return [
     ],
     'platform_payout' => [
         'agency_frozen' => 'Cette agence n\'est pas active : ses reversements sont gelés.',
+        // TCK-3471 (P293.09) — le super-admin membre de l'agence payée, même suspendu.
+        'agency_member' => 'Vous êtes membre de cette agence : une autre personne doit le faire.',
         'agency_unverified' => 'Une agence non vérifiée ne peut pas être payée.',
         'already_exists' => 'Un reversement existe déjà pour cette période.',
         'items_changed' => 'Une ligne de ce reversement n\'est plus payée depuis la clôture : annulez-le, puis clôturez à nouveau la période.',

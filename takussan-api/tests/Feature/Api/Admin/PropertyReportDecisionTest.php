@@ -5,6 +5,7 @@ namespace Tests\Feature\Api\Admin;
 use App\Domain\Notifications\NotificationCode;
 use App\Models\Agency;
 use App\Models\AppNotification;
+use App\Models\Enums\AgencyKind;
 use App\Models\Enums\PropertyStatus;
 use App\Models\Enums\PropertyVisibility;
 use App\Models\Property;
@@ -344,5 +345,47 @@ class PropertyReportDecisionTest extends ApiTestCase
         $this->actingAsApi($this->adminA);
         $this->postJson("/api/properties/{$id}/publish")->assertOk();
         $this->assertPubliclyVisible(true);
+    }
+
+    /**
+     * TCK-3459 (P279.03, ADR-0043 § 4 amendé le 2026-12-24) — un espace individuel n'a pas de modération propre, mais
+     * c'est la plateforme qui juge un bien sous verrou : il le resoumet, sans l'approuver ni le refuser.
+     */
+    public function test_un_espace_individuel_resoumet_une_annonce_masquee_par_la_plateforme(): void
+    {
+        Notification::fake();
+        $this->agency->update(['kind' => AgencyKind::Individual]);
+        $this->decide($this->report(null, str_repeat('e', 64)), 'hide')->assertOk();
+        $id = $this->property->id;
+
+        $this->actingAsApi($this->adminA);
+        $this->postJson("/api/properties/{$id}/resubmit")->assertOk()->assertJsonPath('data.status', 'pending_review');
+        $this->postJson("/api/properties/{$id}/approve")->assertForbidden();
+        $this->postJson("/api/properties/{$id}/reject", ['rejection_reason' => 'Les photos sont bien trop floues.', 'reason_code' => 'photos'])
+            ->assertForbidden()->assertJsonPath('code', 'agency.standard_only');
+        $this->postJson("/api/properties/{$id}/publish")->assertStatus(422)->assertJsonPath('code', 'moderation.platform_hold');
+        $this->assertNotNull($this->property->refresh()->platform_hold_at);
+
+        $this->actingAsApi($this->super);
+        $file = $this->getJson('/api/admin/moderation?per_page=100')->assertOk()->getContent();
+        $this->assertStringContainsString("\"property:{$id}\"", (string) $file);
+        $this->postJson("/api/admin/moderation/property:{$id}/decide", ['decision' => 'approve'])->assertOk();
+        $this->assertNull($this->property->refresh()->platform_hold_at);
+
+        $this->actingAsApi($this->adminA);
+        $this->postJson("/api/properties/{$id}/publish")->assertOk();
+        $this->assertPubliclyVisible(true);
+    }
+
+    /** TCK-3459 — sans verrou plateforme, la resoumission reste fermée à l'espace individuel. */
+    public function test_un_espace_individuel_ne_resoumet_pas_un_bien_sans_verrou(): void
+    {
+        $this->agency->update(['kind' => AgencyKind::Individual]);
+        $this->property->forceFill(['status' => PropertyStatus::Rejected])->saveQuietly();
+
+        $this->actingAsApi($this->adminA);
+        $this->postJson("/api/properties/{$this->property->id}/resubmit")
+            ->assertForbidden()->assertJsonPath('code', 'agency.standard_only');
+        $this->assertSame(PropertyStatus::Rejected, $this->property->refresh()->status);
     }
 }

@@ -5,7 +5,6 @@ namespace App\Services\Accounting;
 use App\Models\Agency;
 use App\Models\BankStatementLine;
 use App\Models\BookingPayment;
-use App\Models\Enums\BankStatementLineMatchStatus;
 use App\Models\Enums\IgnoredPaymentReason;
 use App\Models\Enums\PaymentStatus;
 use App\Models\LeasePayment;
@@ -91,17 +90,7 @@ final class IgnoredPaymentService
 
             // TCK-3198 (P258.08) — la ligne de banque qui lui était proposée redevient libre : elle restait
             // `suggested`, et « Confirmer les N » le rapprochait. Celle de sa pénalité payée seule reste.
-            BankStatementLine::query()
-                ->where('match_status', BankStatementLineMatchStatus::Suggested)
-                ->where('matched_payment_type', $payment::class)
-                ->where('matched_payment_id', $payment->getKey())
-                ->whereNull('matched_part')
-                ->update([
-                    'match_status' => BankStatementLineMatchStatus::Unmatched,
-                    'matched_payment_type' => null,
-                    'matched_payment_id' => null,
-                    'match_confidence' => null,
-                ]);
+            BankStatementLine::libererLesPropositionsSur($payment);
 
             activity($this->logName($payment))
                 ->causedBy($caller)

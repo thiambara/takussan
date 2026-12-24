@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  *
  * Un seuil n'a de sens qu'avec deux personnes pour le tenir : l'activer dans une agence qui n'a
  * qu'un approbateur ({@see PayoutApprovers}) bloquerait tout reversement au-dessus (l'émetteur ne
- * s'approuve pas).
+ * s'approuve pas). Un délégué n'y compte pas (P293.04) : son droit finit, le seuil reste.
  *
  * **Le relâcher demande deux personnes aussi** (VERIF-594 M-2). Celui qui allait payer coupait le
  * seuil seul, payait seul, puis le remettait. Un changement qui RELÂCHE le contrôle — passage à
@@ -51,14 +51,16 @@ final class PayoutApprovalThreshold
         $new = $value === null || $value === '' ? null : round((float) $value, 2);
 
         $holders = $this->approvers->holders($agency);
-        if ($new !== null) {
-            abort_code_if($holders->count() < 2, 422, 'payout.threshold_needs_two_approvers');
-        }
-
         $outcome = DB::transaction(function () use ($agency, $actor, $new, $holders): string {
             /** @var Agency $locked */
             $locked = Agency::query()->whereKey($agency->id)->lockForUpdate()->firstOrFail();
             $old = $locked->payout_approval_threshold === null ? null : (float) $locked->payout_approval_threshold;
+
+            // P293.04 (TCK-3469) — l'activation dure, une délégation finit : elle ne compte pas pour activer.
+            if ($new !== null) {
+                $count = ($old === null ? $this->approvers->permanentHolders($locked) : $holders)->count();
+                abort_code_if($count < 2, 422, 'payout.threshold_needs_two_approvers');
+            }
 
             if ($old === $new) {
                 $locked->forceFill($this->noPending())->save();

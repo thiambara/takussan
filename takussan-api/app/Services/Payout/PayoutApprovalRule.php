@@ -36,7 +36,7 @@ final class PayoutApprovalRule
      */
     public const WINDOW_DAYS = 27;
 
-    public function requiresApproval(Agency $agency, float $net, Currency|string|null $currency, PayeeRole $role, ?int $beneficiaryKey): bool
+    public function requiresApproval(Agency $agency, float $net, Currency|string|null $currency, PayeeRole $role, ?int $beneficiaryKey, ?Payout $asOf = null): bool
     {
         // ADR-0039 §4 — pas de seuil par défaut (porteur, 2026-10-06) : `null` ⇒ jamais d'attente.
         $threshold = $agency->payout_approval_threshold;
@@ -47,10 +47,34 @@ final class PayoutApprovalRule
             return true;
         }
 
-        return $net + $this->unapprovedRecentNet($agency, $role, $beneficiaryKey) >= (float) $threshold;
+        return $net + $this->unapprovedRecentNet($agency, $role, $beneficiaryKey, $asOf) >= (float) $threshold;
     }
 
-    public function unapprovedRecentNet(Agency $agency, PayeeRole $role, ?int $beneficiaryKey): float
+    /**
+     * TCK-3465 (P283.04, amendement du 2026-12-24) — au paiement, un reversement jamais approuvé se rejuge contre le
+     * seuil du moment : activé ou abaissé après sa préparation, le seuil le laissait partir d'une seule main. Une
+     * approbation donnée reste acquise.
+     *
+     * Le cumul est celui de sa NAISSANCE : les reversements antérieurs, dans la fenêtre qui précède sa création.
+     * Sous un seuil inchangé, le verdict ne peut donc pas devenir plus sévère parce qu'on paie tard.
+     */
+    public function requiresApprovalNow(Payout $payout): bool
+    {
+        if ($payout->approved_by_id !== null || $payout->approved_at !== null || $payout->refunded_payment_id !== null) {
+            return false;
+        }
+
+        $agency = Agency::query()->find($payout->agency_id);
+        $beneficiaryKey = $payout->payee_role === PayeeRole::Tenant ? $payout->lease?->tenant_id : $payout->landlord_id;
+
+        return $agency !== null && $this->requiresApproval(
+            $agency, (float) $payout->net_amount, $payout->currency, $payout->payee_role,
+            $beneficiaryKey !== null ? (int) $beneficiaryKey : null, asOf: $payout,
+        );
+    }
+
+    /** `$asOf` : le cumul tel qu'il se lisait à la création de ce reversement, lui exclu. */
+    public function unapprovedRecentNet(Agency $agency, PayeeRole $role, ?int $beneficiaryKey, ?Payout $asOf = null): float
     {
         if ($beneficiaryKey === null) {
             return 0.0;
@@ -67,7 +91,8 @@ final class PayoutApprovalRule
             ->whereIn('status', array_map(fn (PayoutStatus $s) => $s->value, [
                 PayoutStatus::Pending, PayoutStatus::Scheduled, PayoutStatus::Processing, PayoutStatus::Completed,
             ]))
-            ->where('created_at', '>=', now()->subDays(self::WINDOW_DAYS));
+            ->where('created_at', '>=', ($asOf?->created_at ?? now())->copy()->subDays(self::WINDOW_DAYS))
+            ->when($asOf !== null, fn ($q) => $q->where('id', '<', $asOf->id));
 
         $role === PayeeRole::Tenant
             ? $query->whereHas('lease', fn ($q) => $q->where('tenant_id', $beneficiaryKey))
