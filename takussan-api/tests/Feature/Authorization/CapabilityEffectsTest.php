@@ -371,8 +371,12 @@ class CapabilityEffectsTest extends ApiTestCase
                 fn (User $u, object $o) => app(AgentProfilePolicy::class)->setCommissionRate($u, $o->agent),
                 $equipe,
             ],
-            'team.remove' => [fn (User $u, object $o) => $agence->removeMember($u, $o->agence)],
+            'team.remove' => [
+                fn (User $u, object $o) => $agence->removeMember($u, $o->agence),
+                fn (User $u, object $o) => app(AgentProfilePolicy::class)->delete($u, $o->agent),
+            ],
             'team.suspend' => [
+                fn (User $u, object $o) => app(AgentProfilePolicy::class)->suspend($u, $o->agent),
                 fn (User $u, object $o) => $this->requete(new SuspendTeamMemberRequest, $u, 'agency', $o->agence),
                 $equipe,
             ],
