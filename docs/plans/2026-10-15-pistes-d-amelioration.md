@@ -8178,7 +8178,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Journal d'audit de l'agence : les filtres collés couvrent plus de la moitié de l'écran du téléphone
 - Réf : P288.08
-- Statut : validé (délégué) — le bloc de filtres du journal d'audit ne colle en haut qu'à partir de `md` et d'une hauteur d'écran de plus de 30 rem ; en dessous de l'un ou l'autre seuil, il défile avec la page ; aucun filtre, texte ni export ne change ; reste : replier les filtres dans une feuille au téléphone
+- Statut : fait · TCK-3426 — reste : replier les filtres dans une feuille au téléphone
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/admin/AuditTrail.tsx:314`
 - Constat :
@@ -8189,6 +8189,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : ne coller qu'à partir d'une largeur et d'une hauteur suffisantes, ou replier les filtres derrière un bouton au téléphone, comme les autres listes. Garde : le bloc ne colle pas sous `md`.
 - Mesure (2026-12-24, d3a80f5ba, mesureur) : relu la ligne citée, exacte ; banc temporaire (retiré : vraies pages par `next dev`, API factice, Chrome sans fenêtre, charge 4 à 8 sur 8 cœurs), textes français, 40 lignes, page défilée jusqu'en bas. Filtres collés : 226 px sur 390 à 844 × 390 ; de 56 à 578 à 390 × 844, soit 522 px, avec la barre d'onglets à 780, donc 202 px pour lire ; à 820 × 1180, 226 px ; à 1440 × 900, 132 px → le constat tient en entier. Classement : V7, la piste laisse deux voies et la seconde change l'écran du téléphone ; ADR-0134 § 2 dit où un bloc collé se pose, pas lequel doit coller. Recommandation : ne coller qu'à partir de `md` et d'une hauteur suffisante, sans texte neuf ni écran neuf ; replier les filtres derrière un bouton peut suivre avec les autres listes.
 - Mesure (2026-12-24, 5ba42b884, delegue) : relu l'entrée, la `Mesure` du mesureur, `AuditTrail.tsx:314`, ADR-0134 § 2, TCK-2989, la fiche « Journal d'audit » de l'audit UX (`06-agence.md` § 12) et le précédent de `FilterSidebar.tsx` ; aucun banc relancé → le bloc colle toujours à toute largeur ; ADR-0134 dit où un bloc collé se pose, pas que celui-ci doit coller ; l'audit propose pour le téléphone des « filtres en feuille », donc pas un bloc qui reste à l'écran. Délégation : V7, choix mineur et réversible (des classes CSS sur un seul bloc, ni texte, ni filtre, ni fonction retirés, défait en un commit), appuyé par le retour du porteur du 2026-10-12 (TCK-635, cité dans `FilterSidebar.tsx`), qui a fait défiler avec la page un panneau de filtres resté collé. La feuille de filtres, écran neuf, reste à décider.
+- Mesure (2026-12-24, 460641208, implementeur) : banc (composant rendu, CSS compilé du dépôt, Chrome sans fenêtre), page défilée : le bloc reste collé en haut à toutes les tailles, jusqu'à 434 px sur 844 à 390 de large et 166 sur 390 à 844 ; 4 tests rouges avant correctif → collé seulement dès `md` et au-dessus de 30 rem de haut : il quitte l'écran à 390 × 844, 844 × 390, 932 × 430 et 1023 × 480, reste en haut à 820 × 1180, 768 × 1024, 1023 × 481 et 1440 × 900 ; ablation : chaque borne retirée, 2 rouges.
 
 ### Fiche publique, de 768 à 1023 px : la discussion ouverte par « Écrire » couvre le bouton « Réserver »
 - Réf : P288.09
