@@ -10253,7 +10253,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Petites améliorations des réponses de test
 - Réf : P302.08
-- Statut : retenu · autonome
+- Statut : fait · TCK-3566 — reste : une garde qui refuse, dans les tests, un code de refus que `takussan-api/lang/fr/errors.php` ne connaît pas
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/components/accueil/bailleur/__tests__/accueil-bailleur.tck-2850.test.tsx:191`, `takussan-web/src/components/leases/__tests__/LeaseDetail.dossier.tck-2912.test.tsx:208`, `takussan-web/src/components/lien-d-action/__tests__/PageDuLienDAction.tck-2983.test.tsx:166`, `takussan-web/src/components/visits/__tests__/ProposerUnCreneau.test.tsx:83`, `takussan-web/src/hooks/__tests__/useInitiatePayment.relire-409.tck-2650.test.tsx:25`
 - Constat :
@@ -10264,3 +10264,4 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : script temporaire, puis lecture de chaque test.
 - Piste : remplacer ces valeurs par celles de l'API. Une garde pourrait refuser, dans les tests, un code de refus que `takussan-api/lang/fr/errors.php` ne connaît pas, sauf ceux nommés exprès comme inconnus.
 - Mesure (2026-12-24, cc288c5b6, mesureur) : relu les cinq lignes, `PayoutStatus`, `MaintenanceStatus`, `GestesDeLaVisite` et `lang/fr/errors.php` : `pending_approval`, `quote_pending`, `visit.not_confirmable`, `visit.not_reschedulable` et `payment.already_paid` n'existent pas dans l'API. Remplacées, le temps de la mesure, par `awaiting_approval`, `quote_submitted`, `visit.not_scheduled_confirm`, `visit.reschedule_inactive` et `payment.not_payable`, puis joué les cinq fichiers (charge 8 sur 8 cœurs) → 50 tests sur 50 verts : ces écarts ne cachent aucun défaut aujourd'hui. Classement : A5, des tests seuls, sans code ni texte touché. Correctif attendu : ces cinq remplacements ; la garde sur les codes de refus reste facultative, sans seuil.
+- Mesure (2026-12-24, 79f9dba0a, implementeur) : `pending_approval`, `quote_pending`, `visit.not_confirmable`, `visit.not_reschedulable` et `payment.already_paid` absents de `takussan-api/app` et de `lang` (`grep`) → remplacés par `awaiting_approval`, `quote_submitted`, `visit.not_scheduled_confirm`, `visit.reschedule_inactive` et `payment.not_payable`, lus dans les enums, `GestesDeLaVisite` et `PaymentGatewayService` avec le même statut HTTP ; les cinq fichiers verts. Pas d'ablation : des valeurs de test seules.
