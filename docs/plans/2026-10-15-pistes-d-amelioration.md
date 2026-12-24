@@ -9613,7 +9613,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Le fil du client ne montre ni l'appel, ni la visite, ni le changement d'étape qu'on vient de faire sur la fiche
 - Réf : P298.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3516
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/customer-dashboard/fiche/FilDuClient.tsx:331,481`, `takussan-web/src/components/crm/CustomerStageControl.tsx:43-47`, `takussan-web/src/components/crm/CustomerTasksPanel.tsx:45-49`, `takussan-web/src/lib/queries/customer-gestures.ts:14-20`, `takussan-web/src/lib/queries/visits.ts:172-188,318-324`, `takussan-web/src/components/customer-dashboard/fiche/ModifierLaFiche.tsx:86-89`, `takussan-web/src/lib/query-client.ts:36`
 - Constat :
@@ -9626,6 +9626,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test Vitest temporaire.
 - Piste : invalider `FIL_QUERY_KEY.tout(id)` dans chacun de ces gestes ; une fonction commune « relire ce client » (fil, tâches, correspondances) éviterait l'oubli suivant. Test : chaque geste de la fiche → une seconde lecture du fil.
 - Mesure (2026-12-24, f5fa17b02, mesureur) : relu les gestes cités et `CustomerTimeline::TYPES` ; test Vitest temporaire (retiré ; API simulée au niveau de `fetch`, routeur doublé, vrais hooks), fil lu 1 fois au départ → toujours 1 après visite planifiée, visite confirmée et appel (par leurs hooks), tâche cochée et étape changée (par leurs composants), et après la feuille « Modifier » (son formulaire doublé, seul le succès joué), que l'explorateur n'avait que lu. Les cinq écritures sont bien parties. Classement : A1, TCK-2093 a déjà décidé que le fil d'activité se relit après une note, une étape ou une tâche ; TCK-2589 a remplacé ce journal par le fil, sous une autre clé que ces gestes n'invalident pas.
+- Mesure (2026-12-24, ab92a8e52, implementeur) : avant correctif, fiche entière montée, API simulée au niveau de `fetch` : le fil reste à 1 lecture après l'appel, la visite planifiée, la visite confirmée, l'étape changée, la tâche cochée et la fiche modifiée (6 rouges) → 2 lectures après chacun ; un contact refusé n'en ajoute pas (`FicheDuClient.relecture.test.tsx`). Sans les invalidations, les six cas sont rouges. Non couverts : les gestes faits sur la fiche de la visite, et la demande saisie depuis la fiche.
 
 ### Budget ou zone modifiés : « 12 biens correspondent » reste le compte de l'ancienne recherche
 - Réf : P298.04
