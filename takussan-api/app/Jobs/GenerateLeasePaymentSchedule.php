@@ -20,7 +20,7 @@ class GenerateLeasePaymentSchedule implements ShouldQueue
 
     public function __construct(public readonly Lease $lease) {}
 
-    public function handle(LeaseService $leaseService, AvisDEcheancierTardif $avis): void
+    public function handle(LeaseService $leaseService): void
     {
         // Lu avant d'écrire : la trace d'un échec passé, pas de celui-ci.
         $rattrapage = $this->rattrapeUnEchec();
@@ -31,7 +31,7 @@ class GenerateLeasePaymentSchedule implements ShouldQueue
 
         // TCK-3535 (P297.06) — entre l'échec et ce passage, l'écran du locataire a promis un avis.
         if ($rattrapage) {
-            $avis->envoyer($this->lease, $ecrites);
+            app(AvisDEcheancierTardif::class)->envoyer($this->lease, $ecrites);
         }
     }
 
