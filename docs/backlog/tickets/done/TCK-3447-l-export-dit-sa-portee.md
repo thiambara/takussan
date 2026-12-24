@@ -1,7 +1,7 @@
 ---
 id: TCK-3447
 title: "Exports : l'écran dit quand le fichier ne porte que vos lignes"
-status: todo
+status: done
 phase: P2
 family: bug
 estimate: S
@@ -39,13 +39,13 @@ Réf : **P291.09** du fichier de pistes. L'export suit la règle de lecture ; ni
 
 ## Delta d'implémentation
 
-- [ ] Carte prête « reversements » et formulaire : les mentions, en `fr`, `en`, et le texte français en `wo`.
+- [x] Carte prête « reversements » et formulaire : les mentions, en `fr`, `en`, et le texte français en `wo`.
 
 ## Critères d'acceptation
 
-- [ ] AC1 — Personnel sans `payouts.create` : la mention sur la carte et au formulaire, type « reversements ».
-- [ ] AC2 — Personnel sans `crm.view_all` : la mention au formulaire, type « clients ».
-- [ ] AC3 — Avec la capacité, capacités non lues, ou hors personnel d'agence : aucune mention.
+- [x] AC1 — Personnel sans `payouts.create` : la mention sur la carte et au formulaire, type « reversements ».
+- [x] AC2 — Personnel sans `crm.view_all` : la mention au formulaire, type « clients ».
+- [x] AC3 — Avec la capacité, capacités non lues, ou hors personnel d'agence : aucune mention.
 
 ## Hors périmètre
 
@@ -53,4 +53,6 @@ Réf : **P291.09** du fichier de pistes. L'export suit la règle de lecture ; ni
 
 ## Notes d'implémentation
 
-_(à remplir par implementing-specs)_
+- Aucune attente de lecture à écrire : au personnel, un type n'est offert que si sa capacité d'export est lue et tenue, donc les capacités le sont déjà quand la mention se pose. Lecture en cours ou en échec : aucun type, donc aucune mention.
+- « Refaire » et « Retélécharger » ne portent pas la mention : la décision ne vise que la carte prête et le formulaire.
+- Ablation : mention jamais posée → 3 rouges ; posée quelle que soit la capacité → 3 rouges.

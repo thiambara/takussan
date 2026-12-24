@@ -58,7 +58,7 @@ Réf : **P291.08** du fichier de pistes. La matrice ne connaissait ni le type de
 
 ## Notes d'implémentation
 
-- Relevé, pour un membre qui n'a que ce profil : agent, `payments.reconcile` ; administrateur, aucune ; bailleur, 20 gestes du personnel ; prestataire, 33 capacités. La liste fait foi dans `CapabilityEffects`.
+- Relevé, pour un membre qui n'a que ce profil : agent, `payments.reconcile` ; administrateur, aucune ; bailleur, 20 gestes du personnel ; prestataire, 35 capacités. La liste fait foi dans `CapabilityEffects`.
 - Le relevé par lecture se trompait deux fois pour le bailleur : `team.suspend` lui ouvre la liste de l'équipe, `maintenance.assign` le carnet des prestataires. « Toutes sauf elle » ne le voit pas, une autre capacité ouvrant le même geste : le test ajoute aussi la capacité à un rôle vide.
 - Un prérequis sans effet pour ce type n'est pas demandé : le bailleur force la révision de SON bail sans `leases.rent_review`.
 - Les capacités s'additionnent d'un profil à l'autre : « sans effet » se dit d'un membre qui n'a que ce profil.
