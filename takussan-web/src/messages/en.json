@@ -21212,6 +21212,7 @@
         "bank_statement_parse": "Bank statement parsing",
         "bank_statement_match": "Bank statement matching",
         "bank_statement_match_lines": "Bank statement line matching",
+        "bank_statement_rematch": "Matching after a manually recorded payment",
         "bank_statement_finalized_notice": "Notice: statement finalized",
         "bank_statement_imported_notice": "Notice: statement imported",
         "boosts_tick": "Boost deadlines",
