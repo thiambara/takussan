@@ -449,9 +449,21 @@ function RetirerUnOperateur({ operateur, onClose, onChange }: { readonly operate
       destructive
       pending={retrait.isPending}
       reason={{ label: t('motif') }}
+      recapitulatif={<SeulSuperAdmin operateur={operateur} />}
       error={retrait.error}
       onConfirm={(motif) => retrait.mutate(motif)}
     />
+  );
+}
+
+/** TCK-3455 (P293.08) — ce départ laisse l'appelant seul super-admin : ses clôtures n'auront plus d'approbateur. */
+function SeulSuperAdmin({ operateur }: { readonly operateur: SuperAdminEntry }) {
+  const t = useTranslations('superAdmin.operateurs');
+  if (!operateur.leaves_you_sole_super_admin) return null;
+  return (
+    <p className="rounded-lg bg-warning/10 p-3 text-sm" data-testid="seul-super-admin">
+      {t('seulSuperAdmin', { count: operateur.leaves_you_sole_super_admin.payouts_to_approve })}
+    </p>
   );
 }
 

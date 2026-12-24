@@ -20438,6 +20438,7 @@
       "titre": "Opérateurs",
       "sousTitre": "Les personnes qui ont les clés de la console, à quel niveau, et avec quelle protection.",
       "boutonInviter": "Inviter un opérateur",
+      "seulSuperAdmin": "Vous serez le seul super-administrateur : aucun reversement que vous aurez clôturé ne pourra être approuvé. {count, plural, =0 {Aucun reversement n’attend d’approbation aujourd’hui.} one {# reversement attend une approbation aujourd’hui.} other {# reversements attendent une approbation aujourd’hui.}}",
       "invitations": {
         "titre": "{count, plural, one {Invitation en attente (#)} other {Invitations en attente (#)}}",
         "vide": "Aucune invitation en attente.",
@@ -21734,6 +21735,7 @@
         "agenceSansNom": "Agence sans nom",
         "annulerLien": "Annuler ce reversement…",
         "vousAvezCloture": "Vous avez clôturé cette période : une autre personne doit approuver.",
+        "personneNePeutApprouver": "Personne d’autre ne peut approuver ce reversement aujourd’hui : cooptez un second super-administrateur depuis la page Opérateurs.",
         "approuverBouton": "Approuver le reversement de {net}",
         "vousAvezApprouve": "Vous avez approuvé ce reversement : une autre personne marque le paiement.",
         "aApprouveVousPouvez": "{nom} a approuvé : une autre personne marque le paiement. Vous pouvez le faire.",
@@ -24715,6 +24717,10 @@
         }
       },
       "platform_payout": {
+        "awaiting_approval": {
+          "title": "{count, plural, one {Un reversement de la plateforme à approuver} other {# reversements de la plateforme à approuver}}",
+          "body": "{count, plural, one {Une période vient d''être clôturée : un reversement à une agence attend votre approbation.} other {Une période vient d''être clôturée : # reversements à des agences attendent votre approbation.}}"
+        },
         "refunded_since_paid": {
           "title": "Paiement remboursé après reversement",
           "body": "Le paiement {reference}, compris dans le reversement de la plateforme de {period} déjà versé à votre agence, a été remboursé depuis par le moyen de paiement en ligne. Aucune retenue n'est appliquée automatiquement."
