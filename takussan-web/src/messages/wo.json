@@ -1925,7 +1925,8 @@
       "relance": {
         "no_contact": "Relance en retard · {days} j sans contact",
         "report_missing": "Compte rendu du {jour} manquant",
-        "overdue_task": "Tâche en retard · {days} j"
+        "overdue_task": "Tâche en retard · {days} j",
+        "contacte": "Contacté aujourd’hui"
       },
       "prochaine": {
         "visite": "Visite {jour} {heure}",

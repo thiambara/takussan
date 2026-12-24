@@ -9,17 +9,23 @@ import { FIL_QUERY_KEY } from '@/lib/queries/customer-timeline';
  * `POST /api/customers/{id}/contacts {channel}` (204) nourrit le dernier contact de la fiche. Le
  * lien (`tel:`, `wa.me`) s'ouvre de lui-même ; l'envoi part à côté, sans le retenir. L'API le refuse
  * (403) à qui ne peut pas modifier la fiche : la liste ne l'envoie que pour le personnel.
+ *
+ * TCK-3522 — `onNote` : appelé pour CHAQUE envoi réussi, deux gestes coup sur coup compris (un `onSuccess` passé à
+ * `mutate` ne l'est que pour le dernier).
  */
 export type CanalDeContactClient = 'call' | 'whatsapp';
 
-export function useEnregistrerContactClient() {
+export function useEnregistrerContactClient(onNote?: (id: number) => void) {
   return useApiMutation<void, { id: number; channel: CanalDeContactClient }>(
     {
       path: ({ id }) => cheminApi`/api/customers/${id}/contacts`,
       method: 'POST',
       body: ({ channel }) => ({ channel }),
     },
-    { invalidate: ({ variables: { id } }) => [FIL_QUERY_KEY.tout(id)] },
+    {
+      invalidate: ({ variables: { id } }) => [FIL_QUERY_KEY.tout(id)],
+      onSuccess: (_reponse, { id }) => onNote?.(id),
+    },
   );
 }
 
