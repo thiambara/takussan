@@ -10,6 +10,8 @@ use App\Models\GeoCity;
 use App\Models\GeoNeighborhood;
 use App\Models\RadarListing;
 use App\Models\RadarTarget;
+use App\Models\User;
+use App\Services\Geo\GeoNeighborhoodModeration;
 use App\Services\Radar\Crawl\ListCard;
 use App\Services\Radar\Targets\InvalidRadarTargetCriteria;
 use App\Services\Radar\Targets\RadarTargetCriteria;
@@ -70,6 +72,15 @@ class RadarTargetMatcherTest extends TestCase
         return RadarListing::factory()->create([
             'source_site' => $site, 'stage' => RadarListingStage::Captured, 'extracted' => $extracted,
         ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $values
+     * @return list<int>
+     */
+    private function idsOf(array $values, ?int $neighborhoodId = null): array
+    {
+        return $this->matcher->matchingTargets($this->listing($values, $neighborhoodId))->pluck('id')->all();
     }
 
     private function city(string $name): GeoCity
@@ -158,6 +169,71 @@ class RadarTargetMatcherTest extends TestCase
         // Les accents restent distincts (ADR-0062 §1), et une autre ville départage.
         $this->assertSame([], $this->matcher->matchingTargets($this->listing(['neighborhood' => 'Medina', 'city' => 'Dakar']))->pluck('id')->all());
         $this->assertSame([], $this->matcher->matchingTargets($this->listing(['neighborhood' => 'Médina', 'city' => 'Thiès']))->pluck('id')->all());
+    }
+
+    /** P292.01 — une cible garde le nom du jour de sa saisie : renommé puis fusionné, le quartier reste reconnu (TCK-1080, TCK-1052). */
+    public function test_une_cible_suit_son_quartier_renomme_puis_fusionne(): void
+    {
+        $dakar = $this->city('Dakar');
+        $pointE = $this->quartier($dakar, 'Point E');
+        $fann = $this->quartier($dakar, 'Fann');
+        $this->quartier($dakar, 'Mermoz');
+        $criteria = ['neighborhoods' => [['name' => 'Point E', 'city' => 'Dakar']]];
+        $target = $this->target($criteria);
+        $moderation = app(GeoNeighborhoodModeration::class);
+        $par = User::factory()->create();
+
+        $moderation->renommer($pointE, 'Cité des Arts', $par);
+        $this->matcher->forget();
+
+        $this->assertSame([$target->id], $this->idsOf([], $pointE->id), 'Rattachée au quartier renommé.');
+        $this->assertSame([$target->id], $this->idsOf(['neighborhood' => 'Cité des Arts', 'city' => 'Dakar']), 'Le nouveau nom, en texte.');
+        $this->assertSame([$target->id], $this->idsOf(['neighborhood' => 'Point E', 'city' => 'Dakar']), 'L\'ancien nom, en texte.');
+        $this->assertSame([], $this->idsOf(['neighborhood' => 'Cité des Arts', 'city' => 'Thiès']), 'Une autre ville départage encore.');
+        $this->assertSame([], $this->idsOf([], $fann->id));
+        $this->assertTrue($this->card(new ListCard('https://x.test/a', location: 'Cité des Arts, Dakar'), $criteria));
+        $this->assertFalse($this->card(new ListCard('https://x.test/a', location: 'Fann, Dakar'), $criteria));
+
+        $moderation->fusionner($pointE->fresh(), $fann, $par);
+        $this->matcher->forget();
+
+        $this->assertSame([$target->id], $this->idsOf([], $fann->id), 'Rattachée à la cible de la fusion.');
+        $this->assertSame([$target->id], $this->idsOf(['neighborhood' => 'Fann', 'city' => 'Dakar']));
+        $this->assertTrue($this->card(new ListCard('https://x.test/a', location: 'Fann, Dakar'), $criteria));
+        $this->assertFalse($this->card(new ListCard('https://x.test/a', location: 'Mermoz, Dakar'), $criteria));
+    }
+
+    /** P292.01 — comme dans TCK-1080, un ancien nom repris désigne les deux quartiers ; le nouveau nom n'en désigne qu'un. */
+    public function test_un_ancien_nom_repris_par_un_autre_quartier_designe_les_deux(): void
+    {
+        $dakar = $this->city('Dakar');
+        $renomme = $this->quartier($dakar, 'Point E');
+        $ancien = $this->target(['neighborhoods' => [['name' => 'Point E', 'city' => 'Dakar']]]);
+        $nouveau = $this->target(['neighborhoods' => [['name' => 'Cité des Arts', 'city' => 'Dakar']]]);
+        app(GeoNeighborhoodModeration::class)->renommer($renomme, 'Cité des Arts', User::factory()->create());
+        $repreneur = $this->quartier($dakar, 'Point E');
+
+        $this->assertSame([$ancien->id, $nouveau->id], $this->idsOf([], $renomme->id));
+        $this->assertSame([$ancien->id], $this->idsOf(['neighborhood' => 'Point E', 'city' => 'Dakar'], $repreneur->id));
+    }
+
+    /** P292.01 — la ville d'une cible, seule ou à côté d'un quartier, suit le renommage du référentiel (TCK-1169). */
+    public function test_une_cible_suit_sa_ville_renommee(): void
+    {
+        $ville = $this->city('Guédiawaye');
+        $this->city('Thiès');
+        $quartier = $this->quartier($ville, 'Golf Sud');
+        $criteres = ['cities' => ['Guédiawaye']];
+        $parVille = $this->target($criteres);
+        $parQuartier = $this->target(['neighborhoods' => [['name' => 'Golf Sud', 'city' => 'Guédiawaye']]]);
+        $ville->forceFill(['name' => 'Ville Neuve', 'former_names' => ['Guédiawaye']])->save();
+        $this->matcher->forget();
+
+        $this->assertSame([$parVille->id, $parQuartier->id], $this->idsOf([], $quartier->id));
+        $this->assertSame([$parVille->id, $parQuartier->id], $this->idsOf(['neighborhood' => 'Golf Sud', 'city' => 'Ville Neuve']));
+        $this->assertSame([], $this->idsOf(['neighborhood' => 'Golf Sud', 'city' => 'Thiès']));
+        $this->assertTrue($this->card(new ListCard('https://x.test/a', location: 'Ville Neuve'), $criteres));
+        $this->assertFalse($this->card(new ListCard('https://x.test/a', location: 'Thiès'), $criteres));
     }
 
     public function test_le_rattachement_suit_les_cibles_actives_et_recompte(): void
