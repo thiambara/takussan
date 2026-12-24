@@ -8727,7 +8727,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Une liste de valeurs métier enregistrée du temps où la console l'éditait masque encore les valeurs du code, et plus aucune route ne la corrige
 - Réf : P292.07
-- Statut : retenu · autonome
+- Statut : fait · TCK-3444
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Admin/BusinessEnumService.php:66-99`, `takussan-api/routes/api/enums.php`, `takussan-web/src/components/admin/super/business-enums.tsx`
 - Constat :
@@ -8739,6 +8739,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis requêtes HTTP de test.
 - Piste : ne plus lire la ligne, servir `cases()` seuls (ADR-0007), et dire que faire des lignes restantes. Test : ligne enregistrée → la liste rendue est celle de l'enum.
 - Mesure (2026-12-24, 6a166b514, mesureur) : relu `BusinessEnumService::storedValues`, `business-enums.tsx`, ADR-0007, P66.01, P66.05 et TCK-1055 à TCK-1057 ; test temporaire (retiré ; base de test, charge 10 sur 8 cœurs), ligne ancienne à trois valeurs → `GET /api/enums/property_type` rend `villa` et `lodge`, la console `villa`, `apartment` et `lodge`, pour 16 cas dans l'enum ; `PATCH /api/admin/settings` 422, `PATCH` et `DELETE /api/settings/{id}` 403. Base de dev, `SELECT` : aucune ligne `enum.*` ; préproduction non lue. Le constat tient. TCK-1055 et TCK-1057 ont laissé cette lecture hors de leur périmètre, sans la décider. Classement : A1, l'enum PHP porte les valeurs (ADR-0007), et le porteur a retenu la voie où la liste vit dans le code (P66.01). Correctif attendu : `BusinessEnumService` sert toujours les cas de l'enum et ne lit plus `enum.<clé>.values` ; les lignes restantes demeurent en base, inertes, leur suppression (V4) n'étant pas confiée.
+- Mesure (2026-12-24, 6b8e1354a, implementeur) : reproduit avant correctif : ligne `enum.property_type.values` à trois valeurs, `GET /api/enums/property_type` ne rend pas les cas de l'enum → `BusinessEnumService` ne lit plus `settings` : lecture publique et console rendent tous les cas, ligne gardée en base ; 10 tests verts, le test neuf rouge avec l'ancienne lecture. À savoir : `docs/models-spec.md` § 30 dit encore ces clés écrites par ce service, à reprendre par `/sync-specs`. Préproduction non lue.
 
 ### Petites améliorations : valeur hors catalogue rendue telle quelle, tarif d'un fournisseur IA retiré qu'aucun écran ne montre
 - Réf : P292.08
