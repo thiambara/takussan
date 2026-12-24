@@ -8103,7 +8103,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Téléphone couché : la dernière page de la palette « Aller à » est coupée, même en bout de défilement
 - Réf : P288.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3418
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/layout/PaletteDeCommandes.tsx:98,299-301`
 - Constat :
@@ -8113,6 +8113,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis banc.
 - Piste : laisser la liste rétrécir (`min-h-0`, `flex-1`) sous la borne de la fenêtre, dans les deux palettes. Garde : aucune des deux listes ne porte `md:flex-none` avec une hauteur en `dvh`.
 - Mesure (2026-12-24, d3a80f5ba, mesureur) : relu les lignes citées, exactes ; banc temporaire (retiré : vraies pages par `next dev`, API factice, Chrome sans fenêtre, charge 4 à 8 sur 8 cœurs), liste défilée jusqu'au bout. À 844 × 390 : fenêtre jusqu'à 358, liste jusqu'à 400, « Recherches sauvegardées » de 356 à 392, non touchable ; à 932 × 430 : fenêtre jusqu'à 398, entrée de 380 à 416, non touchable. Le pied de la palette est hors de la fenêtre dans les deux cas. Témoin à 820 × 1180 : entière. Essai : `flex: 0 1 auto` sur la liste, plafond gardé → à 844 × 390, entrée de 280 à 316 et pied de 324 à 357, tous deux dans la fenêtre. Palette de la console : même forme, lue (`components/layout/console/PaletteDeConsole.tsx:110,298`, et non `console/PaletteDeConsole.tsx`), non rendue → le constat tient ; reste non mesuré pour la console. Classement : A1, la liste est écrite pour défiler dans une fenêtre bornée à l'écran (`min-h-0`, `overflow-y-auto`, `max-h`) et `md:flex-none` l'en empêche ; correctif : la laisser rétrécir dans les deux palettes, sans changement quand la hauteur suffit.
+- Mesure (2026-12-24, 5ba42b884, implementeur) : banc statique (classes des deux fichiers, CSS compilé du dépôt, Chrome sans fenêtre, 20 lignes factices), liste défilée au bout, 844 × 390, fenêtre jusqu'à 358 : dernière entrée jusqu'à 391 dans `/app` et 375 dans la console, pied rogné dans les deux ; 2 tests rouges → `md:flex-initial` au lieu de `md:flex-none` : dernière entrée jusqu'à 316 et 313, pied à 357 ; de même à 932 × 430 ; hauteurs identiques à 820 × 1180 et 1440 × 900 ; ablation : l'ancienne classe, 2 rouges.
 
 ### Tablette : toucher le vide à côté d'une bulle de message ouvre « Noter un engagement »
 - Réf : P288.04
