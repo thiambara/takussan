@@ -10388,7 +10388,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Chaque formulaire règle à sa façon ce qu'il fait d'une version relue, et rien ne le garde
 - Réf : P303.09
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : signaler un conflit sur un champ touché demande un message et un geste neufs
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/lib/agence/fiche.ts:293-311`, `takussan-web/src/components/admin-agency/fiche/FicheDeLAgence.tsx:245-262`, `takussan-web/src/hooks/useApiForm.ts:241-257`, `takussan-web/src/hooks/useStateSyncedWith.ts`
 - Constat :
@@ -10398,10 +10398,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Aucun des écrans mesurés ne dit à la personne que la version affichée a changé (mesuré sur P303.01, P303.03, P303.05 et P303.08).
   - Établi comment : lecture, et les mesures des entrées citées.
 - Piste : une brique commune (valeur de départ, saisie, version relue) qui fait suivre les champs non touchés et signale un conflit sur un champ touché ; `useApiForm` et les écrans de P303.01 à P303.03 la prendraient. Garde : un test commun qui relit chaque formulaire de réglages avec une valeur changée et exige zéro modification annoncée.
+- Mesure (2026-12-24, 4b5fbd5b9, mesureur) : relus `rebaserLaSaisie`, `FicheDeLAgence`, `useApiForm` et `useStateSyncedWith` ; aucun changement de `takussan-web` depuis les mesures de P303.01 à P303.08 (`git log 426559a81..HEAD`, vide), dont les réponses divergentes tiennent donc. Trois écrans de plus ont été joués pour P303.10 : ils gardent l'ancienne valeur sans rien dire. Le constat tient, avec deux précisions. `useApiForm` ne fait rien d'une version relue, mais son `formOptions` transmet à react-hook-form ce que le type permet, dont `values` et `resetOptions` : aucun appelant ne s'en sert pour cela (`grep`). `CreateLeaseForm` fait déjà suivre les champs non touchés par `keepDirtyValues`. Classement : V7, avertir la personne qu'un champ qu'elle a touché a changé ailleurs est un comportement visible et un texte neufs ; faire suivre les seuls champs non touchés, sans message, est déjà couvert par P303.01 et P303.02, autonomes, et la brique peut naître là.
 
 ### Petites améliorations des formulaires relus
 - Réf : P303.10
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : dire à l'opérateur que la version a changé sous un dialogue ouvert
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/components/profile/ProfileServiceProviderSection.tsx:94-122`, `takussan-web/src/components/profile/ProfileAgentDirectorySection.tsx:197-224`, `takussan-web/src/components/admin/users/UserRolesEditor.tsx:70-78`, `takussan-web/src/components/admin/super/ai/AiChainDialog.tsx:68,126`, `takussan-web/src/components/admin/super/feature-flags.tsx:238,410`
 - Constat :
@@ -10411,3 +10412,4 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - La chaîne de modèles IA et la portée d'une fonction s'ouvrent sur une copie et envoient l'ensemble (lu, non joué) : le second opérateur écrase le premier sans le savoir.
   - Établi comment : lecture ; test temporaire pour le prestataire seul.
 - Piste : la brique de P303.09 pour les trois premiers ; pour les deux derniers, relire à l'ouverture du dialogue et dire quand la version a changé.
+- Mesure (2026-12-24, 4b5fbd5b9, mesureur) : test Vitest temporaire (retiré ; vrais composants, API simulée au niveau de `fetch`, relecture par `refetchQueries`, non par un retour sur l'onglet, sauf le type de profil, relu en prop ; charge 5 à 6 sur 8 cœurs) → les cinq cas tiennent. Prestataire : zones relues avec Thiès, sans saisie, « 1 modification non enregistrée » et « Dakar » au champ ; tarif seul changé, le `PATCH` porte aussi `intervention_zones: ["Dakar"]`, Thiès est perdu. Annuaire : anglais ajouté ailleurs, « 1 modification » ; un quartier retiré, le `PATCH` porte `languages: ["fr"]`, alors que l'API laisse inchangée une clé absente (lu). Type de profil : relu `owner`, le sélecteur montre toujours « Agent ». Fonction : rôle ajouté par un autre, la liste derrière le dialogue le montre, le récapitulatif dit « avant : Les agents », et le `PATCH` remet `roles: ["agent"]`. Chaîne IA : maillon de secours ajouté par un autre, le `PUT` repart avec un seul maillon. Témoins (prestataire, annuaire), relecture identique : aucune barre. Classement : V7, pour les deux dialogues la `Piste` demande un avertissement neuf ; les trois premiers cas n'ont pas ce choix (les champs non touchés suivent, seules les clés modifiées partent, la règle de P303.01) et peuvent se valider seuls.
