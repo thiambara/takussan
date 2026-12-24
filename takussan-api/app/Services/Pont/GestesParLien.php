@@ -5,6 +5,7 @@ namespace App\Services\Pont;
 use App\Http\Requests\InventorySignRequest;
 use App\Http\Resources\Bases\BaseResource;
 use App\Models\Enums\MaintenanceStatus;
+use App\Models\Enums\VisitStatus;
 use App\Models\Inventory;
 use App\Models\MaintenanceRequest;
 use App\Models\PropertyVisit;
@@ -130,19 +131,35 @@ final class GestesParLien
     }
 
     /**
-     * TCK-3289 (P271.02, ADR-0132, second amendement du 2026-12-23) — `$compte` a TOUJOURS le droit de faire ce geste,
-     * mais l'objet ne l'attend plus : déjà fait, annulé, ou plus rien à signer. Faux pour un compte qui a perdu le
-     * droit : ce qu'il lit reste à trancher par le porteur, et ne se confond pas avec un geste fait.
+     * TCK-3311 (P271.02, ADR-0132 § 5, amendement du 2026-12-23) — `$compte` a-t-il TOUJOURS le droit de faire ce geste
+     * sur cet objet, sans juger si l'objet l'attend encore ({@see self::plusAttendu()}) ? Faux quand le bien est
+     * supprimé, quel que soit le geste ; sinon la garde d'acteur de la route. La lecture du lien s'y arrête.
+     */
+    public static function aLeDroit(string $geste, Model $objet, User $compte): bool
+    {
+        if (! $objet->property()->exists()) {
+            return false;
+        }
+
+        return match (true) {
+            $geste === 'property_visit.confirm' && $objet instanceof PropertyVisit => GestesDeLaVisite::aLeDroitDeConfirmer($compte, $objet),
+            $geste === 'maintenance_request.accept' && $objet instanceof MaintenanceRequest => Gate::forUser($compte)->allows('respondToAssignment', $objet),
+            $geste === 'inventory.sign' && $objet instanceof Inventory => self::estPartie($objet, $compte),
+            default => false,
+        };
+    }
+
+    /**
+     * TCK-3289 (P271.02, ADR-0132, second amendement du 2026-12-23) — l'objet n'attend plus ce geste : déjà fait, annulé,
+     * ou plus rien à signer. À juger pour un compte qui garde son droit ({@see self::aLeDroit()}).
      */
     public static function plusAttendu(string $geste, Model $objet, User $compte): bool
     {
         return match (true) {
-            $geste === 'property_visit.confirm' && $objet instanceof PropertyVisit => GestesDeLaVisite::aLeDroitDeConfirmer($compte, $objet)
-                && ! GestesDeLaVisite::peutConfirmer($compte, $objet),
-            $geste === 'maintenance_request.accept' && $objet instanceof MaintenanceRequest => Gate::forUser($compte)->allows('respondToAssignment', $objet)
-                && ! self::attendLAcceptation($objet),
-            $geste === 'inventory.sign' && $objet instanceof Inventory => self::estPartie($objet, $compte)
-                && (! GestesDeLEtatDesLieux::signable($objet) || self::roleASigner($objet, $compte) === null),
+            $geste === 'property_visit.confirm' && $objet instanceof PropertyVisit => $objet->status !== VisitStatus::Scheduled,
+            $geste === 'maintenance_request.accept' && $objet instanceof MaintenanceRequest => ! self::attendLAcceptation($objet),
+            $geste === 'inventory.sign' && $objet instanceof Inventory => ! GestesDeLEtatDesLieux::signable($objet)
+                || self::roleASigner($objet, $compte) === null,
             default => false,
         };
     }

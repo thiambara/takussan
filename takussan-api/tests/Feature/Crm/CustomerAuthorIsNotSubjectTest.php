@@ -125,4 +125,22 @@ class CustomerAuthorIsNotSubjectTest extends ApiTestCase
         $this->assertSame($this->bailleur->id, (int) $fiche->user_id);
         $this->actingAsApi($this->bailleur)->apiGet("/api/customers/{$fiche->id}")->assertForbidden();
     }
+
+    /** TCK-3325 (P273.08) — le personnel dont c'est la fiche ne la supprime pas, qu'il en soit l'auteur ou tienne `crm.view_all`. */
+    public function test_le_sujet_d_une_fiche_ne_la_supprime_pas(): void
+    {
+        $admin = User::factory()->create();
+        $this->materializeRoleProfile($admin, 'agency_admin', $this->agency);
+        foreach ([$this->agent, $admin] as $sujet) {
+            $sienne = Customer::factory()->create(['agency_id' => $this->agency->id, 'added_by_id' => $sujet->id, 'user_id' => $sujet->id]);
+            $this->actingAsApi($sujet)->apiDelete("/api/customers/{$sienne->id}")->assertForbidden();
+            $this->assertNotSoftDeleted($sienne);
+        }
+
+        // Témoin : l'auteur d'une fiche dont il n'est pas le sujet, avec ou sans compte.
+        foreach ([null, User::factory()->create()->id] as $sujet) {
+            $autre = Customer::factory()->create(['agency_id' => $this->agency->id, 'added_by_id' => $this->agent->id, 'user_id' => $sujet]);
+            $this->actingAsApi($this->agent)->apiDelete("/api/customers/{$autre->id}")->assertSuccessful();
+        }
+    }
 }

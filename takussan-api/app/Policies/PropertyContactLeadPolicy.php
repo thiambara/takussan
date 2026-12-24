@@ -19,7 +19,9 @@ use Illuminate\Database\Eloquent\Model;
  *     a été attribuée ;
  *   · le **personnel de l'agence** de la demande qui détient `crm.view_all` : toute la boîte de
  *     l'agence. Sans elle, un agent ne lit que les siennes ;
- *   · l'attribution exige `crm.assign` dans l'agence.
+ *   · une demande SANS destinataire se lit aussi par qui tient `crm.assign` : il l'attribue
+ *     (P273.01, TCK-3319, ADR-0031, amendement du 2026-12-23) ;
+ *   · l'attribution exige de lire la demande ET `crm.assign` dans l'agence.
  *
  * `crm.view_all` et `crm.assign` étaient accordées à l'agent et lues nulle part.
  *
@@ -36,7 +38,8 @@ class PropertyContactLeadPolicy extends BasePolicy
 
         return $user->agitEnConsole()
             || ($model->recipient_user_id === $user->id && $this->resteDestinataire($user, $model))
-            || $this->readsWholeAgency($user, $model->agency_id);
+            || $this->readsWholeAgency($user, $model->agency_id)
+            || ($model->recipient_user_id === null && $this->assignsIn($user, $model->agency_id));
     }
 
     /**
@@ -82,7 +85,8 @@ class PropertyContactLeadPolicy extends BasePolicy
      * TCK-2847 — la portée de l'index des demandes, tirée de `ContactLeadController::index` pour que la
      * ligne d'activité d'un espace (`ActiviteDesEspaces`) compte ce que la liste rendrait, sans la
      * recopier : les demandes adressées à l'appelant, plus toute la boîte de l'agence qu'il lit en entier
-     * ({@see self::agencyScopeFor()}). Le super-admin lit tout.
+     * ({@see self::agencyScopeFor()}), ou, à défaut, ses demandes sans destinataire s'il les attribue. Le
+     * super-admin lit tout.
      */
     public function scopeIndex(Builder $query, User $user): void
     {
@@ -90,11 +94,13 @@ class PropertyContactLeadPolicy extends BasePolicy
             return;
         }
 
-        $agencyId = $this->agencyScopeFor($user);
-        $query->where(function (Builder $q) use ($user, $agencyId) {
+        $staffAgencyId = $user->staffAgencyId();
+        $query->where(function (Builder $q) use ($user, $staffAgencyId) {
             $q->where(fn (Builder $d) => $this->scopeDestinataire($d, $user));
-            if ($agencyId !== null) {
-                $q->orWhere('agency_id', $agencyId);
+            if ($this->readsWholeAgency($user, $staffAgencyId)) {
+                $q->orWhere('agency_id', $staffAgencyId);
+            } elseif ($this->assignsIn($user, $staffAgencyId)) {
+                $q->orWhere(fn (Builder $o) => $o->where('agency_id', $staffAgencyId)->whereNull('recipient_user_id'));
             }
         });
     }
@@ -129,18 +135,15 @@ class PropertyContactLeadPolicy extends BasePolicy
         return $this->agencyScopeFor($user) !== null;
     }
 
+    /** Attribuer : lire la demande, et tenir `crm.assign` dans son agence. */
     public function assign(User $user, Model $model): bool
     {
         if (! $model instanceof PropertyContactLead || $model->agency_id === null) {
             return $user->agitEnConsole();
         }
 
-        $agency = Agency::query()->find($model->agency_id);
-
         return $user->agitEnConsole()
-            || ($agency !== null
-                && PersonnelDeLAgence::personnelActifDe($user, $agency->id)
-                && $user->canActAt(Capability::CrmAssign, $agency));
+            || ($this->assignsIn($user, $model->agency_id) && $this->view($user, $model));
     }
 
     /**
@@ -157,12 +160,23 @@ class PropertyContactLeadPolicy extends BasePolicy
 
     private function readsWholeAgency(User $user, mixed $agencyId): bool
     {
+        return $this->holdsIn($user, Capability::CrmViewAll, $agencyId);
+    }
+
+    private function assignsIn(User $user, mixed $agencyId): bool
+    {
+        return $this->holdsIn($user, Capability::CrmAssign, $agencyId);
+    }
+
+    /** Du personnel ACTIF de cette agence, sous son profil actif, qui y tient la capacité. */
+    private function holdsIn(User $user, Capability $capability, mixed $agencyId): bool
+    {
         if ($agencyId === null || ! PersonnelDeLAgence::personnelActifDe($user, $agencyId)) {
             return false;
         }
 
         $agency = Agency::query()->find((int) $agencyId);
 
-        return $agency !== null && $user->canActAt(Capability::CrmViewAll, $agency);
+        return $agency !== null && $user->canActAt($capability, $agency);
     }
 }

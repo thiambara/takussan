@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Api;
 
 use App\Http\Requests\BaseFormRequest;
+use App\Http\Requests\Concerns\RefuseUnGesteDeVisite;
 use App\Models\Enums\VisitType;
 use App\Models\PropertyVisit;
 use App\Rules\InstantIso;
@@ -26,6 +27,8 @@ use Illuminate\Validation\Rule;
  */
 class UpdatePropertyVisitRequest extends BaseFormRequest
 {
+    use RefuseUnGesteDeVisite;
+
     /**
      * TCK-305 — l'autorisation court ICI, avant la validation.
      *

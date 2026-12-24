@@ -2,6 +2,7 @@
 
 namespace App\Services\Search;
 
+use App\Models\AgencyUpgradeRequest;
 use App\Models\Customer;
 use App\Models\Document;
 use App\Models\User;
@@ -113,8 +114,13 @@ class DocumentSearchService
             .($gardees !== [] ? ' OR carrier_agency_id IN ['.implode(', ', $gardees).']' : '')
             ." OR subject_user_id = {$moi}";
 
+        // TCK-3321 — les pièces d'une demande de passage en agence, à ses seuls administrateurs.
+        $demande = 'documentable_type != '.self::chaine((new AgencyUpgradeRequest)->getMorphClass());
+        $administrees = DocumentPolicy::agencesAdministrees($user);
+        $demande .= $administrees !== [] ? ' OR carrier_agency_id IN ['.implode(', ', $administrees).']' : '';
+
         // TCK-3251 — un porteur qui n'existe plus n'a pas d'agence non plus : sa présence se demande à part.
-        return "carrier_present = true AND ({$internes}) AND ({$auteur})";
+        return "carrier_present = true AND ({$internes}) AND ({$auteur}) AND ({$demande})";
     }
 
     /**

@@ -237,6 +237,19 @@ final class ArchiveDuCoffre
     }
 
     /**
+     * TCK-3323 (P275.02) — le dossier est-il ENCORE dans le coffre de l'appelant, avec quelque chose dedans ? Le
+     * téléchargement d'une archive déjà bâtie le demande ; le plafond, lui, ne vaut que pour la bâtir.
+     */
+    public function dossierAccessible(User $user, ?Model $activeProfile, string $cle): bool
+    {
+        try {
+            return $this->entreesDuDossier($user, $activeProfile, $cle, PHP_INT_MAX) !== [];
+        } catch (HttpExceptionInterface) {
+            return false;
+        }
+    }
+
+    /**
      * Les entrées du dossier `$cle` dans le coffre de l'appelant, ou le refus : 404 hors de son coffre,
      * 422 pour « Mes factures », un dossier vide ou plus de `$maxFichiers` entrées.
      *

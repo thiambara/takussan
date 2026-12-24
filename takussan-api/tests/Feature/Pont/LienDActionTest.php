@@ -4,6 +4,7 @@ namespace Tests\Feature\Pont;
 
 use App\Models\ActionLink;
 use App\Models\Activity;
+use App\Models\Agency;
 use App\Models\Enums\MaintenanceStatus;
 use App\Models\Enums\VisitStatus;
 use App\Models\MessageRelay;
@@ -352,20 +353,78 @@ class LienDActionTest extends ApiTestCase
     }
 
     /**
-     * TCK-3289 — ce que lit un compte qui a PERDU le droit est réservé au porteur (P271.02, V2 et V3) : la lecture
-     * ne change pas pour lui, même quand le geste n'est plus attendu de personne.
+     * TCK-3311 (P271.02, ADR-0132 § 5, amendement du 2026-12-23) — un compte qui a PERDU le droit sur l'objet ne lit plus
+     * rien de lui, que le geste soit encore attendu ou non ; le lien n'est ni consommé, ni révoqué, ni marqué ouvert.
      */
-    public function test_la_lecture_d_un_compte_qui_a_perdu_le_droit_ne_change_pas(): void
+    #[DataProvider('droitsPerdusSurUneVisite')]
+    public function test_le_bailleur_qui_a_perdu_le_droit_ne_lit_plus_rien_de_la_visite(string $perte, VisitStatus $statut): void
     {
-        $visite = $this->visiteAConfirmer(['status' => VisitStatus::Cancelled]);
-        [$jetonVisite] = $this->lien($this->bailleur, 'property_visit.confirm', $visite);
-        $this->confier(false);
-        $this->getJson("/api/a/{$jetonVisite}")->assertOk()->assertJsonPath('data.state', 'open');
+        $visite = $this->visiteAConfirmer(['status' => $statut]);
+        [$jeton, $lien] = $this->lien($this->bailleur, 'property_visit.confirm', $visite);
 
-        ['mr' => $mr, 'provider' => $prestataire, 'agency' => $agence] = $this->maintenanceScenario(MaintenanceStatus::Assigned);
-        [$jeton] = $this->lien($prestataire, 'maintenance_request.accept', $mr);
-        $mr->forceFill(['assigned_to' => $this->providerFor($agence)->id])->save();
+        match ($perte) {
+            'transféré' => $this->bien->forceFill(['user_id' => $this->bailleur($this->agence)->id])->save(),
+            'supprimé' => $this->bien->delete(),
+            'réglage retiré' => $this->confier(false),
+        };
+        $this->assertLienSansProjection($jeton, $lien);
+
+        match ($perte) {
+            'transféré' => $this->bien->forceFill(['user_id' => $this->bailleur->id])->save(),
+            'supprimé' => $this->bien->restore(),
+            'réglage retiré' => $this->confier(),
+        };
+        $visite->forceFill(['status' => VisitStatus::Scheduled])->save();
         $this->getJson("/api/a/{$jeton}")->assertOk()->assertJsonPath('data.state', 'open');
+        $this->postJson("/api/a/{$jeton}")->assertOk();
+    }
+
+    /** @return array<string, array{0: string, 1: VisitStatus}> */
+    public static function droitsPerdusSurUneVisite(): array
+    {
+        return [
+            'bien transféré à un autre bailleur' => ['transféré', VisitStatus::Scheduled],
+            'bien transféré, visite annulée' => ['transféré', VisitStatus::Cancelled],
+            'bien supprimé' => ['supprimé', VisitStatus::Scheduled],
+            'bien supprimé, visite déjà faite' => ['supprimé', VisitStatus::Completed],
+            'l\'agence ne confie plus les visites' => ['réglage retiré', VisitStatus::Scheduled],
+        ];
+    }
+
+    #[DataProvider('droitsPerdusSurUneIntervention')]
+    public function test_le_prestataire_qui_a_perdu_le_droit_ne_lit_plus_rien_de_l_intervention(string $perte, MaintenanceStatus $statut): void
+    {
+        ['mr' => $mr, 'provider' => $prestataire, 'agency' => $agence] = $this->maintenanceScenario(MaintenanceStatus::Assigned);
+        $bien = $mr->property;
+        $mr->forceFill(['status' => $statut, 'title' => 'Fuite sous l\'évier', 'scheduled_at' => now()->addDays(3)])->save();
+        [$jeton, $lien] = $this->lien($prestataire, 'maintenance_request.accept', $mr);
+
+        match ($perte) {
+            'réassignée' => $mr->forceFill(['assigned_to' => $this->providerFor($agence)->id])->save(),
+            'transféré' => $bien->forceFill(['agency_id' => Agency::factory()->create()->id])->save(),
+            'supprimé' => $bien->delete(),
+        };
+        $this->assertLienSansProjection($jeton, $lien);
+
+        match ($perte) {
+            'réassignée' => $mr->forceFill(['assigned_to' => $prestataire->id])->save(),
+            'transféré' => $bien->forceFill(['agency_id' => $agence->id])->save(),
+            'supprimé' => $bien->restore(),
+        };
+        $mr->fresh()->forceFill(['status' => MaintenanceStatus::Assigned])->save();
+        $this->getJson("/api/a/{$jeton}")->assertOk()->assertJsonPath('data.state', 'open')->assertJsonPath('data.object.title', 'Fuite sous l\'évier');
+    }
+
+    /** @return array<string, array{0: string, 1: MaintenanceStatus}> */
+    public static function droitsPerdusSurUneIntervention(): array
+    {
+        return [
+            'réassignée' => ['réassignée', MaintenanceStatus::Assigned],
+            'réassignée, puis annulée' => ['réassignée', MaintenanceStatus::Cancelled],
+            'bien passé à une autre agence' => ['transféré', MaintenanceStatus::Assigned],
+            'bien supprimé' => ['supprimé', MaintenanceStatus::Assigned],
+            'bien supprimé, travail rendu' => ['supprimé', MaintenanceStatus::Completed],
+        ];
     }
 
     public function test_un_lien_ne_s_emet_que_pour_un_geste_et_un_objet_du_registre(): void

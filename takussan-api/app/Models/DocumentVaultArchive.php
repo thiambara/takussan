@@ -12,6 +12,7 @@ use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\Profiles\PlatformProfile;
 use App\Models\Profiles\ServiceProviderProfile;
+use App\Services\Profiles\ActiveProfileResolver;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -78,9 +79,9 @@ class DocumentVaultArchive extends AbstractModel
     }
 
     /**
-     * Le profil actif de la demande, relu à la construction ; `null` sans profil. `false` quand la
-     * demande en avait un qui n'existe plus ou n'est plus celui du demandeur : le coffre ne se juge
-     * alors sous aucun profil, et la préparation échoue.
+     * Le profil actif de la demande, relu à la construction et au téléchargement ; `null` sans profil. `false`
+     * quand la demande en avait un qui n'existe plus, n'est plus celui du demandeur, ou n'est plus actif
+     * (TCK-3323) : le coffre ne se juge alors sous aucun profil, la préparation échoue et le lien se ferme.
      */
     public function profil(): Model|false|null
     {
@@ -95,7 +96,9 @@ class DocumentVaultArchive extends AbstractModel
         $classe = $this->profile_type;
         $profil = $classe::query()->whereKey($this->profile_id)->first();
 
-        return $profil !== null && (int) $profil->getAttribute('user_id') === (int) $this->user_id ? $profil : false;
+        return $profil !== null
+            && (int) $profil->getAttribute('user_id') === (int) $this->user_id
+            && ActiveProfileResolver::isActiveProfile($profil) ? $profil : false;
     }
 
     /** Le chemin opaque du fichier : le dossier du demandeur, puis l'identifiant de la préparation. */

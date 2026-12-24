@@ -19,7 +19,6 @@ use App\Support\LienFront;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 
 /**
  * TCK-2609 (ADR-0094 §3) — l'invité dont le lien a expiré demande un nouveau lien : l'invitant en
@@ -55,8 +54,8 @@ class InvitationRenewalRequests
                 return collect();
             }
 
-            // P271.01 (TCK-3259) — fiche supprimée : personne ne pourrait la renvoyer.
-            $recipients = $locked->ficheDisparue() ? collect() : $this->recipients($locked);
+            // P271.01 (TCK-3259) — cible supprimée : personne ne pourrait la renvoyer.
+            $recipients = $locked->cibleDisparue() ? collect() : $this->recipients($locked);
             if ($recipients->isEmpty()) {
                 return $recipients;
             }
@@ -90,7 +89,7 @@ class InvitationRenewalRequests
     }
 
     /**
-     * TCK-2726 — qui peut encore renvoyer l'invitation : la règle de {@see InvitationPolicy::resend()}
+     * TCK-2726 — qui peut encore renvoyer l'invitation : la règle de {@see InvitationPolicy::tientLesGestes()}
      * (l'admin principal, ou `team.invite` dans l'agence ; sans agence, l'invitant lui-même), doublée,
      * pour une invitation d'agence, du contrôle de personnel actif
      * ({@see PersonnelDeLAgence::estPersonnel()}, le prédicat d'un TIERS : l'invitant n'est pas
@@ -102,9 +101,11 @@ class InvitationRenewalRequests
      * un compte bloqué ou supprimé ne passe pas (`PrimaryPropertyContact::joignable`) : il ne
      * recevrait rien, et la borne serait consommée pour rien.
      *
+     * P275.01 (TCK-3317) — aussi les destinataires des avis « acceptée » et « expirée », qui portent l'adresse de l'invité.
+     *
      * @return Collection<int, User>
      */
-    private function recipients(Invitation $invitation): Collection
+    public function recipients(Invitation $invitation): Collection
     {
         $inviter = $invitation->inviter;
         $agencyId = $invitation->agency_id === null ? null : (int) $invitation->agency_id;
@@ -116,7 +117,7 @@ class InvitationRenewalRequests
         // invitation d'agence, `estPersonnel` le juge déjà ; sans agence, rien d'autre ne le jugerait.
         $peutRenvoyer = fn (User $user): bool => PrimaryPropertyContact::joignable($user)
             && ($agencyId === null || PersonnelDeLAgence::estPersonnel($user, $agencyId))
-            && Gate::forUser($user)->allows('resend', $invitation);
+            && app(InvitationPolicy::class)->tientLesGestes($user, $invitation);
 
         if ($inviter !== null && $peutRenvoyer($inviter)) {
             return collect([$inviter]);

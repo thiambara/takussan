@@ -152,4 +152,34 @@ class OwnerDocumentUploadTest extends ApiTestCase
         $this->apiGet("/api/documents/{$cni->id}")->assertOk();
         $this->assertEqualsCanonicalizing([$cni->id, $mandat], array_column($this->listeDuProfil(), 'id'));
     }
+
+    /** TCK-3325 (P273.08) — la pièce du profil, téléversée par un autre : son titulaire la lit, la liste et la partage. */
+    public function test_le_titulaire_lit_sa_piece_de_profil_televersee_par_un_autre(): void
+    {
+        $cni = Document::factory()->create([
+            'documentable_type' => OwnerProfile::class,
+            'documentable_id' => $this->profile->id,
+            'uploaded_by' => User::factory()->create()->id,
+            'type' => DocumentType::IdCard,
+        ]);
+
+        $this->connecterLeBailleur();
+        $this->apiGet("/api/documents/{$cni->id}")->assertOk();
+        $this->assertSame([$cni->id], array_column($this->listeDuProfil(), 'id'));
+        $this->apiPost("/api/documents/{$cni->id}/share", [])->assertCreated();
+
+        // Témoins : un autre bailleur de l'agence, et le personnel.
+        $autre = User::factory()->create();
+        $profilAutre = OwnerProfile::factory()->create(['user_id' => $autre->id, 'agency_id' => $this->agency->id, 'status' => OwnerProfileStatus::Active]);
+        $this->flushHeaders();
+        $this->app['auth']->forgetGuards();
+        Sanctum::actingAs($autre);
+        $this->withHeader('X-Profile-Id', "owner:{$profilAutre->id}");
+        $this->apiGet("/api/documents/{$cni->id}")->assertForbidden();
+
+        $this->flushHeaders();
+        $this->apiActingAsRole('agency_admin', ['agency' => $this->agency]);
+        $this->apiGet("/api/documents/{$cni->id}")->assertForbidden();
+        $this->assertSame([], $this->listeDuProfil());
+    }
 }

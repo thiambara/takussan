@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Mail;
 use Symfony\Component\Mailer\Exception\TransportException;
 use Symfony\Component\Mailer\SentMessage;
 use Symfony\Component\Mailer\Transport\AbstractTransport;
+use Tests\Concerns\CreatesAgencyMembers;
 use Tests\TestCase;
 
 /**
@@ -23,6 +24,7 @@ use Tests\TestCase;
  */
 class InvitationAcceptEnPanneDeCourrielTest extends TestCase
 {
+    use CreatesAgencyMembers;
     use RefreshDatabase;
 
     private function failingTransport(): void
@@ -51,7 +53,7 @@ class InvitationAcceptEnPanneDeCourrielTest extends TestCase
     private function ownerInvitation(string $email): array
     {
         $agency = Agency::factory()->create();
-        $inviter = User::factory()->create();
+        $inviter = $this->agencyAdmin($agency);
         $profile = OwnerProfile::factory()->create([
             'agency_id' => $agency->id,
             'status' => OwnerProfileStatus::Draft->value,

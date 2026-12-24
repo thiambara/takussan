@@ -119,6 +119,16 @@ abstract class BasePolicy
     }
 
     /**
+     * TCK-3327 (P273.05, ADR-0031 § 1) — l'espace ouvert est-il celui de cette agence ? Un geste sur l'objet d'une
+     * agence l'exige, en plus du droit que l'appelant y détient : un onglet resté sur une autre agence ne supprime ni
+     * ne publie rien dans celle-ci. Ne se demande que de l'APPELANT : l'espace d'un tiers ne se lit pas.
+     */
+    public static function dansLEspaceDe(User $user, mixed $agencyId): bool
+    {
+        return $agencyId !== null && $user->agency_id !== null && (int) $user->agency_id === (int) $agencyId;
+    }
+
+    /**
      * TCK-587 (ADR-0031 §2, vérification adverse m3) — le bailleur ÉCRIT sur ce qui le désigne
      * (`landlord_id`), sauf s'il est suspendu (`blocked`) — ou parti (`inactive`, TCK-2753, ADR-0108
      * § 5 : `isBlockedOwnerAt` compte les deux) — dans l'agence de la ressource : il en garde

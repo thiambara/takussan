@@ -5,20 +5,27 @@ namespace Tests\Feature\Invitation;
 use App\Domain\Notifications\NotificationCode;
 use App\Models\Agency;
 use App\Models\AppNotification;
+use App\Models\Customer;
 use App\Models\Enums\AgencyAdminProfileStatus;
+use App\Models\Enums\AgentProfileStatus;
 use App\Models\Enums\Capability;
 use App\Models\Enums\UserStatus;
 use App\Models\Invitation;
 use App\Models\Profiles\AgencyAdminProfile;
+use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\RoleDelegation;
 use App\Models\User;
+use App\Notifications\InvitationAcceptedNotification;
+use App\Notifications\InvitationExpiredNotification;
 use App\Services\Invitation\InvitationRenewalRequests;
 use App\Services\Membership\MembershipCapabilityResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\CreatesAgencyMembers;
 use Tests\Support\EnvoisParCode;
 use Tests\TestCase;
@@ -400,5 +407,72 @@ class InvitationRenewalRecipientsTest extends TestCase
 
         $this->assertFalse(app(InvitationRenewalRequests::class)->request($perimee));
         $this->assertSame(1, self::nombreDEnvois($invitant, NotificationCode::InvitationRenewalRequested));
+    }
+
+    /**
+     * P275.01 (TCK-3317, décision du porteur du 2026-12-23) — les avis « acceptée » et « expirée » portent l'adresse de
+     * l'invité : mêmes destinataires que la demande de nouveau lien, jamais un membre suspendu ou retiré.
+     *
+     * @param  'actif'|'suspendu'|'retiré'  $etat
+     */
+    #[DataProvider('emetteursEtIssues')]
+    public function test_les_avis_d_issue_vont_a_qui_peut_encore_renvoyer(string $etat, string $avis): void
+    {
+        Mail::fake();
+        $emetteur = $this->agencyAdmin($this->agency);
+        $autre = $this->agencyAdmin($this->agency);
+        $agent = $this->agencyAgent($this->agency);
+        $brouillon = AgentProfile::factory()->create(['user_id' => null, 'agency_id' => $this->agency->id, 'status' => AgentProfileStatus::Draft->value]);
+        $invitation = Invitation::factory()->create([
+            'agency_id' => $this->agency->id, 'invited_by' => $emetteur->id, 'role' => 'agent',
+            'invitable_type' => AgentProfile::class, 'invitable_id' => $brouillon->id,
+        ]);
+        match ($etat) {
+            'actif' => null,
+            'suspendu' => $this->suspendre($emetteur),
+            'retiré' => AgencyAdminProfile::query()->where('user_id', $emetteur->id)->delete(),
+        };
+
+        if ($avis === InvitationAcceptedNotification::class) {
+            $this->postJson("/api/invitations/{$invitation->token}/accept", ['first_name' => 'Awa', 'last_name' => 'Diop', 'password' => 'sup3r-secret-Pass'])->assertOk();
+        } else {
+            $invitation->forceFill(['expires_at' => now()->subHour()])->save();
+            $this->artisan('invitations:expire')->assertSuccessful();
+        }
+
+        [$attendu, $ecartes] = $etat === 'actif' ? [$emetteur, [$autre, $agent]] : [$autre, [$emetteur, $agent]];
+        Notification::assertSentToTimes($attendu, $avis, 1);
+        Notification::assertNotSentTo($ecartes, $avis);
+        Notification::assertSentTimes($avis, 1);
+    }
+
+    /** @return array<string, array{0: string, 1: class-string}> */
+    public static function emetteursEtIssues(): array
+    {
+        $cas = [];
+        foreach (['actif', 'suspendu', 'retiré'] as $etat) {
+            $cas["{$etat}, acceptée"] = [$etat, InvitationAcceptedNotification::class];
+            $cas["{$etat}, expirée"] = [$etat, InvitationExpiredNotification::class];
+        }
+
+        return $cas;
+    }
+
+    /** P275.01 — l'agent qui a invité SON client garde l'avis, jugé avant que l'acceptation ne lie la fiche. */
+    public function test_l_agent_qui_a_invite_son_client_recoit_l_avis_d_acceptation(): void
+    {
+        Mail::fake();
+        $agent = $this->agencyAgent($this->agency);
+        $admin = $this->agencyAdmin($this->agency);
+        $fiche = Customer::factory()->create(['agency_id' => $this->agency->id, 'added_by_id' => $agent->id, 'user_id' => null]);
+        $invitation = Invitation::factory()->create([
+            'agency_id' => $this->agency->id, 'invited_by' => $agent->id, 'role' => 'tenant',
+            'invitable_type' => Customer::class, 'invitable_id' => $fiche->id,
+        ]);
+
+        $this->postJson("/api/invitations/{$invitation->token}/accept", ['first_name' => 'Awa', 'last_name' => 'Diop', 'password' => 'sup3r-secret-Pass'])->assertOk();
+
+        Notification::assertSentTo($agent, InvitationAcceptedNotification::class);
+        Notification::assertNotSentTo($admin, InvitationAcceptedNotification::class);
     }
 }

@@ -137,4 +137,29 @@ class PropertyVisitAbilitiesTest extends ApiTestCase
             $this->assertSame($requetes('id'), $requetes('id,abilities'));
         }
     }
+
+    /** TCK-3325 (P273.08) — `update` dit la règle du module : l'agent parti et le bailleur d'un bien d'agence n'y ont plus droit. */
+    public function test_la_policy_de_modification_suit_ceux_qui_agissent_pour_le_bien(): void
+    {
+        $agence = $this->agence();
+        $parti = $this->client();
+        $bailleur = $this->bailleur($agence);
+        $agent = $this->personnel($agence);
+        $duParti = PropertyVisit::factory()->create(['property_id' => $this->bienDe($agence, $parti)->id, 'agent_id' => $parti->id]);
+        $duBailleur = PropertyVisit::factory()->create(['property_id' => $this->bienDe($agence, $bailleur)->id, 'agent_id' => $agent->id]);
+
+        $this->assertFalse($parti->can('update', $duParti));
+        $this->assertFalse($parti->can('confirm', $duParti));
+        $this->assertFalse($bailleur->can('update', $duBailleur));
+        foreach ([$duParti, $duBailleur] as $visite) {
+            $this->assertTrue($agent->can('update', $visite));
+            $this->assertTrue($agent->can('confirm', $visite));
+        }
+
+        // Le code du refus : le bailleur lit la visite, l'agent parti non.
+        Sanctum::actingAs($bailleur);
+        $this->patchJson("/api/property-visits/{$duBailleur->id}", ['notes' => 'x'])->assertForbidden()->assertJsonPath('code', 'visit.staff_only');
+        Sanctum::actingAs($parti);
+        $this->patchJson("/api/property-visits/{$duParti->id}", ['notes' => 'x'])->assertForbidden();
+    }
 }
