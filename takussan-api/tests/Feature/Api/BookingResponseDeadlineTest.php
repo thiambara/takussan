@@ -3,6 +3,7 @@
 namespace Tests\Feature\Api;
 
 use App\Http\Resources\BookingResource;
+use App\Jobs\ExpireBookings;
 use App\Models\Agency;
 use App\Models\Booking;
 use App\Models\Enums\BookingStatus;
@@ -19,7 +20,8 @@ use Tests\TestCase;
 /**
  * TCK-575 — la confirmation d'une demande de réservation promettait « sous 48h » en dur, alors que
  * le délai est PAR AGENCE (`booking_pending_expiry_hours`, 1 à 168 h, 0 = désactivé) et qu'une
- * seconde échéance, `expires_at`, s'applique aussi (7 jours par défaut, job `ExpireBookings`).
+ * seconde échéance, `expires_at`, s'applique aussi (7 jours par défaut, job `ExpireBookings`) —
+ * sauf pour une agence à 0, dont la demande sans échéance envoyée n'en reçoit aucune (TCK-3576).
  *
  * Mesuré le 2026-09-24 sur la pile locale : `POST /api/bookings` rendait `expires_at` = création
  * + 7 jours pour une agence au seuil par défaut de 48 h. `expires_at` seul ne dit donc pas la
@@ -36,12 +38,14 @@ class BookingResponseDeadlineTest extends TestCase
         $this->travelTo(now()->startOfSecond());
     }
 
-    /** @param  array<string,mixed>|null  $settings */
-    private function reserverChez(?array $settings): array
+    /**
+     * @param  array<string,mixed>|null  $settings
+     * @param  array<string,mixed>  $corps
+     */
+    private function reserverChez(?array $settings, array $corps = [], bool $sansAgence = false): array
     {
-        $agency = Agency::factory()->create(['settings' => $settings]);
         $property = Property::factory()->create([
-            'agency_id' => $agency->id,
+            'agency_id' => $sansAgence ? null : Agency::factory()->create(['settings' => $settings])->id,
             'contract_type' => ContractType::Rent,
             'rent_period' => RentPeriod::Daily,
             'price' => '20000',
@@ -52,6 +56,7 @@ class BookingResponseDeadlineTest extends TestCase
             'property_id' => $property->id,
             'start_date' => now()->addDays(2)->toDateString(),
             'end_date' => now()->addDays(5)->toDateString(),
+            ...$corps,
         ])->assertCreated()->json('data');
     }
 
@@ -79,11 +84,40 @@ class BookingResponseDeadlineTest extends TestCase
         $this->assertSame(now()->addDays(7)->utc()->format(DATE_ATOM), $data['response_deadline']);
     }
 
-    public function test_expiration_de_l_agence_desactivee_reste_l_echeance_de_la_demande(): void
+    /** TCK-3576 (P304.08) — 0 désactive l'expiration : la demande ne reçoit plus les 7 jours par défaut. */
+    public function test_expiration_de_l_agence_desactivee_aucune_echeance_et_en_attente_a_j_8(): void
     {
-        // 0 désactive le seuil de l'agence, PAS `ExpireBookings` : la demande expire encore à
-        // `expires_at`. Annoncer « aucun délai » serait faux.
         $data = $this->reserverChez(['booking_pending_expiry_hours' => 0]);
+
+        $this->assertNull($data['expires_at']);
+        $this->assertNull($data['response_deadline']);
+
+        $this->travel(8)->days();
+        (new ExpireBookings)->handle();
+        app(BookingExpirationService::class)->expirePendingBookings();
+
+        $this->assertSame(BookingStatus::Pending, Booking::query()->findOrFail($data['id'])->status);
+    }
+
+    public function test_expiration_de_l_agence_desactivee_une_echeance_envoyee_s_applique(): void
+    {
+        $echeance = now()->addDays(3);
+        $data = $this->reserverChez(
+            ['booking_pending_expiry_hours' => 0],
+            ['expires_at' => $echeance->utc()->format('Y-m-d\TH:i:s\Z')],
+        );
+
+        $this->assertSame($echeance->utc()->format(DATE_ATOM), $data['response_deadline']);
+
+        $this->travelTo($echeance->copy()->addMinute());
+        (new ExpireBookings)->handle();
+
+        $this->assertSame(BookingStatus::Expired, Booking::query()->findOrFail($data['id'])->status);
+    }
+
+    public function test_un_bien_sans_agence_garde_les_7_jours(): void
+    {
+        $data = $this->reserverChez(null, sansAgence: true);
 
         $this->assertSame(now()->addDays(7)->utc()->format(DATE_ATOM), $data['response_deadline']);
     }

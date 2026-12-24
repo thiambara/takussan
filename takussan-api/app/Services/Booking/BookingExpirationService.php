@@ -30,6 +30,9 @@ class BookingExpirationService
     /** Le défaut d'`AgencySettings`, que ce service lit par `Agency::setting()`. */
     public const DEFAULT_EXPIRY_HOURS = 48;
 
+    /** L'échéance propre d'une demande saisie sans date ({@see self::echeanceParDefaut()}). */
+    public const DEFAULT_DEADLINE_DAYS = 7;
+
     public const LOCK_KEY = 'expire-bookings';
 
     public const LOCK_TTL_SECONDS = 600;
@@ -71,6 +74,17 @@ class BookingExpirationService
     }
 
     /**
+     * TCK-3576 (P304.08) — l'échéance d'une demande dont personne n'a choisi la date : 7 jours, sauf quand l'agence du
+     * bien a désactivé l'expiration (seuil à 0) — « désactivé » vaut alors ici comme sur le site public.
+     */
+    public function echeanceParDefaut(?Agency $agency): ?CarbonInterface
+    {
+        return $agency !== null && ! $this->isAutoExpirationEnabled($agency)
+            ? null
+            : now()->addDays(self::DEFAULT_DEADLINE_DAYS);
+    }
+
+    /**
      * TCK-575 — l'instant à partir duquel une demande EN ATTENTE expire faute de réponse, ou
      * `null` si rien ne la fera expirer (ou si elle n'est plus en attente).
      *
@@ -78,8 +92,8 @@ class BookingExpirationService
      *
      * - le seuil de l'agence (`booking_pending_expiry_hours`, 48 h par défaut, 0 = désactivé),
      *   compté depuis `created_at` — `ExpirePendingBookingsJob`, toutes les 15 minutes ;
-     * - l'échéance propre de la demande, `expires_at` (7 jours par défaut dans
-     *   `BookingService::create`) — `ExpireBookings`, toutes les heures.
+     * - l'échéance propre de la demande, `expires_at` (celle que pose
+     *   {@see self::echeanceParDefaut()} à défaut d'une date choisie) — `ExpireBookings`, toutes les heures.
      *
      * TCK-3524 (P294.06, ADR-0147) — chacune est repoussée du temps d'une fenêtre de maintenance où elle est tombée,
      * comme les deux tâches le jugent ({@see TempsDeMaintenance}).
