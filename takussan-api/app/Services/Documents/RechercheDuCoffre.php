@@ -66,6 +66,11 @@ class RechercheDuCoffre
      */
     public function chercher(array $dossiers, string $q, int $moi, array $cibles, int $page, int $parPage): array
     {
+        // TCK-3551 (P301.05) — hors UTF-8, rien n'est trouvé.
+        if (! mb_check_encoding($q, 'UTF-8')) {
+            return ['data' => [], 'meta' => PaginationMeta::of(total: 0, perPage: $parPage, currentPage: $page)];
+        }
+
         $termes = self::termes($q);
         $candidats = array_flip($this->candidatsDuMoteur($q, $moi, $cibles));
 
