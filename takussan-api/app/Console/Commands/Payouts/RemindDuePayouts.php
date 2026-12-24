@@ -14,6 +14,7 @@ use App\Services\Model\PayoutService;
 use App\Services\Payout\PayoutApprovers;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -21,14 +22,22 @@ use Illuminate\Support\Facades\DB;
  * à son émetteur, UNE fois (`metadata.due_reminded_at`) ; à défaut d'émetteur encore actif, aux
  * détenteurs actifs de `payouts.create` (TCK-1706).
  *
+ * P293.05 (TCK-3453 ; ADR-0039, amendement du 2026-12-24) — un reversement resté
+ * {@see self::JOURS_AVANT_RAPPEL_D_APPROBATION} jours à approuver se rappelle à qui peut l'approuver ce
+ * jour-là, hors préparateur et bénéficiaire, une fois par personne (`metadata.approval_reminded_user_ids`).
+ *
  * Elle n'exécute rien : le décaissement est manuel (ADR-0039 §1). Le statut `scheduled` était posé
  * sans que rien ne le traite.
  */
 class RemindDuePayouts extends Command
 {
+    public const JOURS_AVANT_RAPPEL_D_APPROBATION = 3;
+
+    private const RAPPELES_A_APPROUVER = 'approval_reminded_user_ids';
+
     protected $signature = 'payouts:remind-due';
 
-    protected $description = 'Rappelle à leur émetteur les reversements programmés échus (une fois chacun).';
+    protected $description = 'Rappelle les reversements programmés échus à leur émetteur, et ceux qui attendent une approbation à qui peut approuver.';
 
     public function handle(NotificationService $notifications, PayoutApprovers $approvers): int
     {
@@ -47,6 +56,18 @@ class RemindDuePayouts extends Command
 
                     foreach ($this->recipientsFor($payout, $approvers) as $recipient) {
                         $notifications->send($recipient, NotificationCode::PayoutDue, PayoutService::notificationParams($payout), self::targetFor($recipient, $payout));
+                        $sent++;
+                    }
+                }
+            });
+
+        self::toApprove(Payout::query())
+            ->orderBy('id')
+            ->chunkById(200, function ($payouts) use (&$sent, $notifications, $approvers): void {
+                foreach ($payouts as $loaded) {
+                    [$payout, $recipients] = $this->claimApproval($loaded, $approvers);
+                    foreach ($recipients as $recipient) {
+                        $notifications->send($recipient, NotificationCode::PayoutAwaitingApproval, PayoutService::notificationParams($payout), NotificationTarget::of('payout_approvals')->forAgency($payout->agency_id));
                         $sent++;
                     }
                 }
@@ -95,6 +116,51 @@ class RemindDuePayouts extends Command
             ])])->saveQuietly();
 
             return $locked;
+        });
+    }
+
+    /**
+     * P293.05 — à approuver depuis {@see self::JOURS_AVANT_RAPPEL_D_APPROBATION} jours. Un reversement naît
+     * `awaiting_approval` et n'y revient jamais : sa création date son attente.
+     *
+     * @param  Builder<Payout>  $query
+     * @return Builder<Payout>
+     */
+    private static function toApprove(Builder $query): Builder
+    {
+        return $query
+            ->where('status', PayoutStatus::AwaitingApproval->value)
+            ->where('created_at', '<=', now()->subDays(self::JOURS_AVANT_RAPPEL_D_APPROBATION));
+    }
+
+    /**
+     * P293.05 — qui rappeler, marqué sur la ligne relue sous verrou comme {@see self::claim()}. Le marqueur est PAR
+     * PERSONNE : sans approbateur ce jour-là, rien n'est écrit, et celui qui est nommé plus tard reçoit le sien.
+     *
+     * @return array{0: Payout, 1: Collection<int, User>}
+     */
+    private function claimApproval(Payout $loaded, PayoutApprovers $approvers): array
+    {
+        return DB::transaction(function () use ($loaded, $approvers): array {
+            /** @var Payout|null $locked */
+            $locked = self::toApprove(Payout::query()->whereKey($loaded->getKey()))->lockForUpdate()->first();
+            $agency = $locked === null ? null : Agency::query()->find($locked->agency_id);
+            if ($locked === null || $agency === null) {
+                return [$loaded, collect()];
+            }
+
+            $reminded = $locked->metadata[self::RAPPELES_A_APPROUVER] ?? [];
+            $recipients = $approvers->othersFor($locked, $agency)
+                ->reject(fn (User $user): bool => in_array((int) $user->id, $reminded, true))
+                ->values();
+
+            if ($recipients->isNotEmpty()) {
+                $locked->forceFill(['metadata' => array_merge($locked->metadata ?? [], [
+                    self::RAPPELES_A_APPROUVER => [...$reminded, ...$recipients->map(fn (User $user): int => (int) $user->id)->all()],
+                ])])->saveQuietly();
+            }
+
+            return [$locked, $recipients];
         });
     }
 
