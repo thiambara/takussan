@@ -4,7 +4,7 @@ import { CATALOGUE, estOuverte, type IdDestination } from '../catalogue';
 import { avecTitres, cheminOuvert, composerMenu, entreesDuMenu } from '../composer-menu';
 import { DISPOSITIONS, type Disposition } from '../dispositions';
 import { destinationsMasquees, PERSONAS_DU_PERSONNEL } from '../modules';
-import { PERSONAS, rolesDuPersona } from '../personas';
+import { PERSONAS, rolesDuPersona, type Persona } from '../personas';
 import type { ContexteDeMenu } from '../types';
 
 const IDS = new Set<string>(CATALOGUE.map((d) => d.id));
@@ -95,6 +95,28 @@ describe('TCK-2478 — composerMenu (ADR-0089 §4)', () => {
       const menu = composerMenu({ roles: ['customer', 'agent'], capacites: ['team.invite'], cheminsAdmin: ['/app/agency/team'] }, 'agent');
       expect(groupe(menu, 'plus')).toContain('/app/agency/team');
       expect(groupe(menu, 'aussi')).toEqual([]);
+    });
+  });
+
+  /** TCK-3441 (P291.06) — « Crédits » suit `boost.spend` ; la capacité étant de l'espace, elle revient au profil d'admin. */
+  describe('« Crédits » suit la capacité', () => {
+    const groupe = (compose: ReturnType<typeof composerMenu>, id: string) =>
+      compose.groupes.find((g) => g.id === id)?.entrees.map((e) => e.href) ?? [];
+    const menu = (roles: UserRole[], persona: Persona, capacites: string[]) => composerMenu({ roles, capacites, cheminsAdmin: [] }, persona);
+
+    it('l’agent qui la tient a l’entrée ; sans elle, non', () => {
+      expect(groupe(menu(['customer', 'agent'], 'agent', ['boost.spend']), 'plus')).toContain('/app/credits');
+      expect(entreesDuMenu(menu(['customer', 'agent'], 'agent', [])).map((e) => e.href)).not.toContain('/app/credits');
+    });
+
+    it('l’admin dont le rôle la retire ne l’a pas', () => {
+      expect(entreesDuMenu(menu(['customer', 'agency_admin'], 'admin-agence', [])).map((e) => e.href)).not.toContain('/app/credits');
+    });
+
+    it('sous un persona agent, l’espace où il est aussi admin la range sous « Aussi administrateur »', () => {
+      const compose = menu(['customer', 'agency_admin', 'agent'], 'agent', ['boost.spend']);
+      expect(groupe(compose, 'aussi')).toContain('/app/credits');
+      expect(entreesDuMenu(compose).filter((e) => e.href === '/app/credits')).toHaveLength(1);
     });
   });
 
@@ -202,7 +224,7 @@ describe('TCK-2483 — les modules masqués par l’agence', () => {
   });
 
   it('l’admin aussi : il voit le menu de son équipe', () => {
-    const ctx: ContexteDeMenu = { roles: ['customer', 'agency_admin'], capacites: ['properties.create'], cheminsAdmin: [], masquees: destinationsMasquees(['credits']) };
+    const ctx: ContexteDeMenu = { roles: ['customer', 'agency_admin'], capacites: ['boost.spend'], cheminsAdmin: [], masquees: destinationsMasquees(['credits']) };
     expect(ids(composerMenu({ ...ctx, masquees: undefined }, 'admin-agence'))).toContain('credits');
     expect(ids(composerMenu(ctx, 'admin-agence'))).not.toContain('credits');
   });
@@ -218,7 +240,7 @@ describe('TCK-2483 — les modules masqués par l’agence', () => {
   it('AC4 — le bailleur qui est aussi admin : « Aussi administrateur » perd les modules masqués, pas le reste', () => {
     const ctx: ContexteDeMenu = {
       roles: ['customer', 'agency_admin', 'owner'],
-      capacites: ['properties.create'],
+      capacites: ['properties.create', 'boost.spend'],
       cheminsAdmin: [],
       masquees: destinationsMasquees(['commissions', 'credits']),
     };

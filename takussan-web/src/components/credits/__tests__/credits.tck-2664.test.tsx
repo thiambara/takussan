@@ -407,7 +407,7 @@ describe('TCK-2664 — la page Crédits', () => {
   it('AC5 — un membre sans `boost.spend` (403) lit que la page est réservée, sans erreur générique, et rien d’autre ne part', async () => {
     const appels = routeur({ statutCredits: 403 });
     rendre();
-    expect(await screen.findByText('Cette page est réservée aux administrateurs de l’espace')).toBeInTheDocument();
+    expect(await screen.findByText('Cette page est réservée aux membres qui peuvent dépenser les crédits de l’espace')).toBeInTheDocument();
     expect(screen.queryByText('Impossible de charger les crédits.')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Réessayer/ })).not.toBeInTheDocument();
     expect(appels.some((a) => /credits\/(boosts|suggestions)|boost-products|\/api\/properties/.test(a.url))).toBe(false);
@@ -416,7 +416,7 @@ describe('TCK-2664 — la page Crédits', () => {
   it('le prestataire et le client (422 `credits.no_space`, aucun espace) lisent la même page réservée, sans erreur', async () => {
     const appels = routeur({ statutCredits: 422 });
     rendre();
-    expect(await screen.findByText('Cette page est réservée aux administrateurs de l’espace')).toBeInTheDocument();
+    expect(await screen.findByText('Cette page est réservée aux membres qui peuvent dépenser les crédits de l’espace')).toBeInTheDocument();
     expect(screen.queryByText('Impossible de charger les crédits.')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Réessayer/ })).not.toBeInTheDocument();
     expect(appels.some((a) => /credits\/(boosts|suggestions)|boost-products|\/api\/properties/.test(a.url))).toBe(false);

@@ -25,6 +25,7 @@ const etat = vi.hoisted(() => ({
   compteurs: {} as Record<string, number>,
   rappel: { loyer: null, retard: null, visite: null } as Rappel,
   profils: null as unknown,
+  capacites: [] as string[],
 }));
 
 vi.mock('next/navigation', () => ({
@@ -52,7 +53,7 @@ vi.mock('@/context/AuthContext', () => ({
 }));
 
 vi.mock('@/hooks/useCan', () => ({
-  useMyCapabilities: () => ({ data: { data: { agency_id: 1, capabilities: ['properties.create'] } } }),
+  useMyCapabilities: () => ({ data: { data: { agency_id: 1, capabilities: etat.capacites } } }),
 }));
 
 vi.mock('@/components/layout/useCompteursDuMenu', async (importOriginal) => ({
@@ -107,6 +108,8 @@ beforeEach(() => {
   etat.compteurs = {};
   etat.rappel = { loyer: null, retard: null, visite: null };
   etat.profils = null;
+  // Le rôle système d'admin porte `boost.spend` (TCK-3441) ; seul le personnel est lu.
+  etat.capacites = ['properties.create', 'boost.spend'];
   soldeMock.mockReset();
   soldeMock.mockReturnValue(null);
   largeur.xl = false;
@@ -255,6 +258,18 @@ describe('TCK-2493 — l’écran « Moi » (connecté)', () => {
     etat.profilActif = 'owner:2';
     soldeMock.mockReturnValue(12);
     monter(<EcranDuCompte />);
+    expect(soldeMock).not.toHaveBeenCalledWith({ enabled: true });
+    expect(screen.queryByRole('link', { name: /^Crédits/ })).toBeNull();
+  });
+
+  it('TCK-3441 — admin dont le rôle retire `boost.spend` : ni rangée, ni lecture du solde', async () => {
+    etat.user = compte(['customer', 'agency_admin']);
+    etat.profilActif = 'agency_admin:9';
+    etat.profils = ADMIN_STANDARD;
+    etat.capacites = ['properties.create'];
+    soldeMock.mockReturnValue(12);
+    monter(<EcranDuCompte />);
+    await screen.findByRole('heading', { level: 1 });
     expect(soldeMock).not.toHaveBeenCalledWith({ enabled: true });
     expect(screen.queryByRole('link', { name: /^Crédits/ })).toBeNull();
   });

@@ -2070,6 +2070,10 @@
       "downloading": "Downloading…",
       "download": "Download",
       "scopeNotice": "Exports respect your role (agency, landlord or agent).",
+      "portee": {
+        "payouts": "Your payouts only.",
+        "customers": "Only the clients you added."
+      },
       "rowCap": "At most {max} rows per export, {pdf} as PDF.",
       "truncated": "The file stops at {plafond} rows: the period holds more. Narrow it to get everything.",
       "failed": "The download failed. Please try again.",
@@ -10890,7 +10894,8 @@
         "saving": "Saving…",
         "saved": "Changes saved.",
         "reset": "Discard changes",
-        "system_notice": "This role ships with the platform. Its capabilities are read-only — clone it to create an editable variant."
+        "system_notice": "This role ships with the platform. Its capabilities are read-only — clone it to create an editable variant.",
+        "lecture_seule": "This role is read-only for you: changing it requires the “Edit a custom role” capability."
       },
       "matrix": {
         "selected": "{count} of {total} capabilities granted",
@@ -10902,11 +10907,15 @@
         "toggle_domain": "Show or hide the {domain} domain",
         "domain_selected": "{count}/{total}",
         "not_enforced_reason": "No action in the app checks this capability yet: it has no effect for now.",
+        "not_effective": "No effect for this role",
+        "not_effective_reason": "This capability does nothing for this type of profile: it changes nothing in this role.",
+        "requires": "Also requires: {capabilities}",
         "unknown_capability": "Other capability"
       },
       "create": {
         "title": "Create a role",
         "description": "A role targets one profile type. You can then check its capabilities.",
+        "description_sans_modification": "A role targets a profile type. Start from an existing role's capabilities: you won't be able to change them afterwards.",
         "base_type_label": "Target profile type",
         "clone_from_label": "Start from the capabilities of",
         "clone_from_none": "No capability (start from scratch)",
@@ -25565,7 +25574,7 @@
       "lotsPasses": "Spent or expired lots"
     },
     "reserve": {
-      "titre": "This page is reserved for the space’s administrators",
+      "titre": "This page is reserved for members who can spend the space’s credits",
       "texte": "Credits pay for promoting properties. To promote a property, ask an administrator of your space."
     },
     "offres": {

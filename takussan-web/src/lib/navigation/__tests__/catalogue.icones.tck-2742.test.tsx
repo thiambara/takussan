@@ -26,7 +26,7 @@ const ATTENDUES: readonly { id: string; roles: UserRole[]; classe: string; ancie
 function classeRendue(id: string, roles: UserRole[]): string {
   const destination = CATALOGUE.find((d) => d.id === id);
   expect(destination, id).toBeDefined();
-  const ctx = { roles, capacites: null };
+  const ctx = { roles, capacites: ['boost.spend'] };
   expect(estOuverte(destination!, ctx), `${id} ouverte à ${roles.join('+')}`).toBe(true);
   const html = renderToStaticMarkup(createElement(iconeDe(destination!, ctx)));
   return /class="([^"]*)"/.exec(html)?.[1] ?? '';

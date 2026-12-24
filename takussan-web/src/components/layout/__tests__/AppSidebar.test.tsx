@@ -39,9 +39,11 @@ import { resolveActiveHref, APP_EXACT_ROOTS } from '@/lib/navigation/active-path
 
 let pathname = '/app';
 // P152.03 — les rôles système portent `properties.create` : « Publier un bien » se juge par elle.
-const capacitesLues = vi.hoisted(() => ({ liste: ['properties.create'] as string[] }));
+const capacitesLues = vi.hoisted(() => ({ liste: ['properties.create'] as string[], boost: false }));
 vi.mock('@/hooks/useCan', () => ({
-  useMyCapabilities: () => ({ data: { data: { agency_id: 1, capabilities: capacitesLues.liste } } }),
+  useMyCapabilities: () => ({
+    data: { data: { agency_id: 1, capabilities: capacitesLues.boost ? [...capacitesLues.liste, 'boost.spend'] : capacitesLues.liste } },
+  }),
 }));
 vi.mock('next/navigation', () => ({
   usePathname: () => pathname,
@@ -173,6 +175,8 @@ interface OptionsDeBarre {
 }
 
 function barre(compte: Compte, options: OptionsDeBarre = {}) {
+  // TCK-3441 — « Crédits » se juge par `boost.spend`, que porte le rôle système d'admin et pas celui d'agent.
+  capacitesLues.boost = compte.roles.includes('agency_admin');
   const acces = accesDepuis({
     roles: compte.roles,
     agence: compte.agence ? { kind: compte.agence } : null,

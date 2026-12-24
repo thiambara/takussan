@@ -21,11 +21,20 @@ export function peutOuvrirMesBiens(roles: UserRole[]): boolean {
   return isAgent(roles) || isOwner(roles) || isAdmin(roles);
 }
 
+/** Dépenser les crédits de l'espace : la capacité que l'API exige pour lire le portefeuille. */
+export const CAPACITE_PORTEFEUILLE = 'boost.spend';
+
 /**
- * `/app/credits` — le portefeuille de l'espace (TCK-633 lot F, ADR-0061 §1). Le rôle APPROCHE la
- * capacité `boost.spend`, accordée à l'administrateur d'espace ; l'API tranche (403 sinon), et
- * c'est pourquoi le solde ne s'affiche que sur une réponse 200 (TCK-642).
+ * `/app/credits` — le portefeuille de l'espace (TCK-633 lot F, ADR-0061 §1). TCK-3441 (P291.06) : jugé
+ * sur `boost.spend`, comme l'API (`CreditLotPolicy`), et non sur le rôle d'administrateur, qu'un rôle
+ * personnalisé peut priver de la capacité. `null` : capacités pas encore lues, donc rien. Elles ne se
+ * lisent que pour le personnel ({@link lireLePortefeuille}).
  */
-export function voitLePortefeuille(roles: UserRole[]): boolean {
-  return isAdmin(roles);
+export function voitLePortefeuille(roles: UserRole[], capacites: readonly string[] | null): boolean {
+  return lireLePortefeuille(roles) && (capacites ?? []).includes(CAPACITE_PORTEFEUILLE);
+}
+
+/** Le personnel d'une agence, seul dont les capacités se lisent. */
+export function lireLePortefeuille(roles: UserRole[]): boolean {
+  return isAgent(roles) || isAdmin(roles);
 }

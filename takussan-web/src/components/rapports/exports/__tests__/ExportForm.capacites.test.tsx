@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactElement } from 'react';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import fr from '@/messages/fr.json';
@@ -62,5 +62,45 @@ describe('ExportForm — exports jugés par capacité (TCK-587)', () => {
     expect(screen.getByRole('button', { name: T.entities.payments })).toHaveAttribute('aria-pressed', 'true');
     // TCK-2629 (AC2) — trois types, et trois seulement.
     expect(within(screen.getByRole('group', { name: T.dataType })).getAllByRole('button')).toHaveLength(3);
+  });
+});
+
+/** P291.09 (TCK-3447) — sans la lecture de l'agence, le fichier ne porte que les lignes de l'auteur : l'écran le dit. */
+describe('ExportForm — la portée du fichier', () => {
+  const PORTEE = T.portee;
+  const choisir = (nom: string) => fireEvent.click(screen.getByRole('button', { name: nom }));
+
+  it('reversements : dit « vos reversements seulement » sans `payouts.create`, et pour ce type seul', () => {
+    tenant(['payments.export', 'reports.export', 'crm.view_all']);
+    render(withIntl(avecClient(<ExportForm staff />)));
+    expect(screen.queryByTestId('exports-portee')).toBeNull();
+
+    choisir(T.entities.payouts);
+    expect(screen.getByTestId('exports-portee')).toHaveTextContent('Vos reversements seulement.');
+
+    choisir(T.entities.leases);
+    expect(screen.queryByTestId('exports-portee')).toBeNull();
+  });
+
+  it('clients : dit « les clients que vous avez ajoutés » sans `crm.view_all`', () => {
+    tenant(['crm.export', 'payouts.create']);
+    render(withIntl(avecClient(<ExportForm staff />)));
+    expect(screen.getByTestId('exports-portee')).toHaveTextContent('Les clients que vous avez ajoutés seulement.');
+  });
+
+  it('avec les deux lectures, aucune mention', () => {
+    tenant(['reports.export', 'crm.export', 'payouts.create', 'crm.view_all']);
+    render(withIntl(avecClient(<ExportForm staff />)));
+    choisir(T.entities.payouts);
+    expect(screen.queryByTestId('exports-portee')).toBeNull();
+    choisir(T.entities.customers);
+    expect(screen.queryByTestId('exports-portee')).toBeNull();
+  });
+
+  it('capacités non lues : ni type offert, ni mention', () => {
+    tenant([]);
+    render(withIntl(avecClient(<ExportForm staff />)));
+    expect(screen.queryByText(PORTEE.payouts)).toBeNull();
+    expect(screen.queryByText(PORTEE.customers)).toBeNull();
   });
 });

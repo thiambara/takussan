@@ -18,8 +18,8 @@ const COMPTES: Record<Persona, ContexteDeMenu> = {
   locataire: { roles: ['customer', 'tenant'], capacites: null },
   bailleur: { roles: ['customer', 'owner'], capacites: null },
   agent: { roles: ['customer', 'agent'], capacites: ['properties.create'] },
-  'admin-agence': { roles: ['customer', 'agency_admin'], capacites: ['properties.create'], cheminsAdmin: TOUTES_LES_PAGES_D_AGENCE },
-  hote: { roles: ['customer', 'agency_admin', 'owner'], capacites: ['properties.create'], cheminsAdmin: PAGES_DE_L_HOTE },
+  'admin-agence': { roles: ['customer', 'agency_admin'], capacites: ['properties.create', 'boost.spend'], cheminsAdmin: TOUTES_LES_PAGES_D_AGENCE },
+  hote: { roles: ['customer', 'agency_admin', 'owner'], capacites: ['properties.create', 'boost.spend'], cheminsAdmin: PAGES_DE_L_HOTE },
   prestataire: { roles: ['customer', 'service_provider'], capacites: [] },
 };
 

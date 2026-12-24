@@ -2,13 +2,14 @@
 
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 
 import { useApiQuery } from '@/hooks/useApiQuery';
 import { useCan } from '@/hooks/useCan';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { cheminApi } from '@/lib/chemin-api';
 import { buildExportUrl, type ExportEntity, type ExportFormat, type ExportOptions } from '@/lib/queries/exports';
-import { exportsPermis } from '@/lib/rapports/exports';
+import { exportsPermis, sesLignesSeulement } from '@/lib/rapports/exports';
 
 /** Les types que ce compte peut exporter aujourd'hui (`exportsPermis`), lus des capacités du profil actif. */
 export function useExportsPermis(staff: boolean): ExportEntity[] {
@@ -18,6 +19,16 @@ export function useExportsPermis(staff: boolean): ExportEntity[] {
     'crm.export': useCan('crm.export').can,
   };
   return exportsPermis(staff, tenues);
+}
+
+/** P291.09 (TCK-3447) — la phrase « vos lignes seulement » d'un type permis, ou `null` (`sesLignesSeulement`). */
+export function usePorteeDeLExport(staff: boolean): (entity: ExportEntity) => string | null {
+  const t = useTranslations('dashboard.exports.portee');
+  const tenues: Record<string, boolean> = {
+    'payouts.create': useCan('payouts.create').can,
+    'crm.view_all': useCan('crm.view_all').can,
+  };
+  return (entity) => (sesLignesSeulement(entity, staff, tenues) ? t(entity) : null);
 }
 
 /**

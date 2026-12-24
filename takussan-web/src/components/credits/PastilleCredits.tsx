@@ -5,8 +5,10 @@ import { Coins } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { HREF_CREDITS } from '@/lib/navigation/acces-app';
+import { useVoitLePortefeuille } from '@/hooks/useVoitLePortefeuille';
 import { useSoldeCredits } from '@/lib/queries/credits-solde';
 import { cn } from '@/lib/utils';
+import type { User } from '@/types/user';
 
 export interface PastilleCreditsProps {
   /** `clair` : navbar publique (fond `--background`) ; `sombre` : barre d'encre de `/app`. */
@@ -30,7 +32,7 @@ const ICONE: Record<PastilleCreditsProps['ton'], string> = {
 /**
  * TCK-642 — le solde de crédits de l'espace actif, en pastille qui mène à `/app/credits`.
  *
- * ⚠ **L'appelant ne la monte que pour qui voit le portefeuille** (`voitLePortefeuille`) : elle lit
+ * ⚠ **L'appelant ne la monte que pour qui voit le portefeuille** ({@link PastilleDuPortefeuille}) : elle lit
  * l'API dès son montage. Elle ne rend RIEN tant que le solde n'est pas connu — chargement, refus,
  * espace absent, panne : jamais un « 0 » qui ne serait pas un solde.
  *
@@ -58,4 +60,12 @@ export function PastilleCredits({ ton, className }: PastilleCreditsProps) {
       {fmt.nombre(solde)}
     </Link>
   );
+}
+
+/**
+ * TCK-3441 — la pastille de l'en-tête public, pour qui tient `boost.spend` seulement. Dès `xl` : à 1024,
+ * l'en-tête d'une ligne n'a pas la place (AC4 de TCK-2494).
+ */
+export function PastilleDuPortefeuille({ user }: { readonly user: User }) {
+  return useVoitLePortefeuille(user) ? <PastilleCredits ton="clair" className="hidden xl:inline-flex" /> : null;
 }

@@ -2027,6 +2027,10 @@
       "downloading": "Téléchargement…",
       "download": "Télécharger",
       "scopeNotice": "Les exports respectent votre rôle (agence, bailleur ou agent).",
+      "portee": {
+        "payouts": "Vos reversements seulement.",
+        "customers": "Les clients que vous avez ajoutés seulement."
+      },
       "rowCap": "{max} lignes au plus par export, {pdf} en PDF.",
       "truncated": "Le fichier s'arrête à {plafond} lignes : la période en compte davantage. Resserrez-la pour tout obtenir.",
       "failed": "Le téléchargement a échoué. Réessayez.",
@@ -10890,7 +10894,8 @@
         "saving": "Enregistrement…",
         "saved": "Modifications enregistrées.",
         "reset": "Annuler les modifications",
-        "system_notice": "Ce rôle est fourni par la plateforme. Ses capacités sont affichées en lecture seule — clonez-le pour créer une variante modifiable."
+        "system_notice": "Ce rôle est fourni par la plateforme. Ses capacités sont affichées en lecture seule — clonez-le pour créer une variante modifiable.",
+        "lecture_seule": "Ce rôle est en lecture seule pour vous : le changer demande la capacité « Modifier un rôle personnalisé »."
       },
       "matrix": {
         "selected": "{count} sur {total} capacités accordées",
@@ -10902,11 +10907,15 @@
         "toggle_domain": "Afficher ou masquer le domaine {domain}",
         "domain_selected": "{count}/{total}",
         "not_enforced_reason": "Aucun geste de l'application ne vérifie encore cette capacité : elle ne change rien pour l'instant.",
+        "not_effective": "Sans effet pour ce rôle",
+        "not_effective_reason": "Cette capacité n'agit pas pour ce type de profil : elle ne change rien à ce rôle.",
+        "requires": "Demande aussi : {capabilities}",
         "unknown_capability": "Autre capacité"
       },
       "create": {
         "title": "Créer un rôle",
         "description": "Un rôle cible un type de profil. Vous pourrez ensuite cocher ses capacités.",
+        "description_sans_modification": "Un rôle cible un type de profil. Partez des capacités d'un rôle existant : vous ne pourrez pas les modifier ensuite.",
         "base_type_label": "Type de profil ciblé",
         "clone_from_label": "Partir des capacités de",
         "clone_from_none": "Aucune capacité (partir de zéro)",
@@ -25565,7 +25574,7 @@
       "lotsPasses": "Lots épuisés ou expirés"
     },
     "reserve": {
-      "titre": "Cette page est réservée aux administrateurs de l’espace",
+      "titre": "Cette page est réservée aux membres qui peuvent dépenser les crédits de l’espace",
       "texte": "Les crédits paient la mise en avant des biens. Pour mettre un bien en avant, adressez-vous à un administrateur de votre espace."
     },
     "offres": {

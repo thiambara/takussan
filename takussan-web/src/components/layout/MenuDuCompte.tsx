@@ -18,12 +18,13 @@ import { useAuth } from '@/context/AuthContext';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useChangementDeLangue } from '@/hooks/useChangementDeLangue';
 import { useMyProfiles } from '@/hooks/useProfiles';
+import { useVoitLePortefeuille } from '@/hooks/useVoitLePortefeuille';
 import { LOCALES, LOCALE_LABELS, LOCALE_SHORT, type Locale } from '@/i18n/config';
 import { hrefLocalise } from '@/i18n/navigation';
 import { entreeAdmin } from '@/lib/access/pages-admin';
 import { useAccesAdminOuRepli } from '@/lib/access/acces-admin-contexte';
 import { initialesDe, libelleDe } from '@/lib/identite';
-import { HREF_CREDITS, voitLePortefeuille } from '@/lib/navigation/acces-app';
+import { HREF_CREDITS } from '@/lib/navigation/acces-app';
 import { useSoldeCredits } from '@/lib/queries/credits-solde';
 import { cn } from '@/lib/utils';
 import type { User } from '@/types/user';
@@ -85,7 +86,7 @@ export function MenuDuCompte({ user, libelleRole, onNavigate, variante = 'pied' 
   const espace = [actif?.agency?.name, libelleRole].filter(Boolean).join(' · ');
   // TCK-633 (lot B) — l'entrée d'administration mène à la première page que le profil peut ouvrir.
   const entree = entreeAdmin(useAccesAdminOuRepli({ roles: user.roles, agencyId: user.agency_id }));
-  const voitLeSolde = voitLePortefeuille(user.roles);
+  const voitLeSolde = useVoitLePortefeuille(user);
   const solde = useSoldeCredits({ enabled: voitLeSolde });
 
   const aller = (href: string) => {

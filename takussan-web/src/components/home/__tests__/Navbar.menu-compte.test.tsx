@@ -39,6 +39,11 @@ vi.mock('@/lib/queries/credits-solde', () => ({
   useSoldeCredits: (o: { enabled: boolean }) => soldeMock(o),
 }));
 
+const droits = vi.hoisted(() => ({ liste: ['boost.spend'] as string[] }));
+vi.mock('@/hooks/useCan', () => ({
+  useMyCapabilities: () => ({ data: { data: { agency_id: 1, capabilities: droits.liste } } }),
+}));
+
 vi.mock('@/lib/api', () => ({
   apiFetch: vi.fn().mockResolvedValue({ data: [] }),
   ApiError: class extends Error {},
@@ -66,6 +71,7 @@ function monter(roles: UserRole[] | null) {
 beforeEach(() => {
   soldeMock.mockReset();
   soldeMock.mockReturnValue(null);
+  droits.liste = ['boost.spend'];
 });
 
 describe('TCK-642 — la pastille de la navbar (ordinateur)', () => {
@@ -79,6 +85,18 @@ describe('TCK-642 — la pastille de la navbar (ordinateur)', () => {
     // Dans le bloc d'actions de bureau (`hidden lg:flex`) ; sur mobile, « Crédits » est une rangée de
     // l'écran « Moi », et entre `lg` et `xl` une ligne de « Mon espace » (`espace-public.test.tsx`).
     expect(pastille.closest('.lg\\:flex')).not.toBeNull();
+  });
+
+  it('TCK-3441 — la capacité, pas le rôle : l’agent qui la tient a la pastille, l’admin sans elle non', () => {
+    soldeMock.mockReturnValue(12);
+    const agent = monter(['agent', 'customer']);
+    expect(agent.container.querySelector('[data-slot="pastille-credits"]')).not.toBeNull();
+    agent.unmount();
+    soldeMock.mockClear();
+    droits.liste = ['properties.create'];
+    const { container } = monter(['agency_admin', 'customer']);
+    expect(container.querySelector('[data-slot="pastille-credits"]')).toBeNull();
+    expect(soldeMock).not.toHaveBeenCalledWith({ enabled: true });
   });
 
   it('solde inconnu : aucune pastille, aucun « 0 » (AC5)', () => {

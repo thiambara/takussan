@@ -35,6 +35,11 @@ interface CreateRoleDialogProps {
   readonly roles: readonly AgencyRole[];
   /** Rôle pré-sélectionné comme source, quand on arrive par « Cloner ». */
   readonly cloneFrom: AgencyRole | null;
+  /**
+   * P291.07 (TCK-3443) — capacités lues, et sans `roles.edit_custom` : le rôle créé ne se modifiera
+   * plus, le dialogue ne promet donc pas de cocher ensuite ses capacités.
+   */
+  readonly editionFermee?: boolean;
   readonly onCreated: (role: AgencyRole) => void;
 }
 
@@ -62,6 +67,7 @@ export function CreateRoleDialog({
   onOpenChange,
   roles,
   cloneFrom,
+  editionFermee = false,
   onCreated,
 }: CreateRoleDialogProps) {
   const t = useTranslations('admin.roles');
@@ -140,7 +146,7 @@ export function CreateRoleDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('create.title')}</DialogTitle>
-          <DialogDescription>{t('create.description')}</DialogDescription>
+          <DialogDescription>{t(editionFermee ? 'create.description_sans_modification' : 'create.description')}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">

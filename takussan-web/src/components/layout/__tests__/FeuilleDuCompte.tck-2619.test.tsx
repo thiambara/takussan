@@ -22,9 +22,12 @@ vi.mock('next/navigation', () => ({
 
 // P152.03 — les rôles système portent `properties.create` : l'action « Publier un bien » de
 // l'admin d'agence se juge par elle (sans lecture, le personnel n'a aucune entrée de création).
+// TCK-3441 — « Crédits » se juge par `boost.spend`, que porte le rôle système d'admin et pas celui d'agent.
+const droits = vi.hoisted(() => ({ liste: [] as string[] }));
 vi.mock('@/hooks/useCan', () => ({
-  useMyCapabilities: () => ({ data: { data: { agency_id: 1, capabilities: ['properties.create'] } } }),
+  useMyCapabilities: () => ({ data: { data: { agency_id: 1, capabilities: droits.liste } } }),
 }));
+const droitsDuRole = (roles: readonly string[]) => ['properties.create', ...(roles.includes('agency_admin') ? ['boost.spend'] : [])];
 
 // Les compteurs et le solde sondent le réseau : ce fichier éprouve leur RENDU.
 // TCK-2479 — le compte des non-lus est réglable : la bande « À traiter » doit paraître dans le tiroir.
@@ -62,7 +65,8 @@ function utilisateur(roles: UserRole[]): User {
   return { id: 1, first_name: 'Awa', last_name: 'Diop', full_name: 'Awa Diop', email: 'awa@example.test', roles } as unknown as User;
 }
 
-function monter(roles: UserRole[], acces?: AccesAdmin) {
+function monter(roles: UserRole[], acces?: AccesAdmin, capacites = droitsDuRole(roles)) {
+  droits.liste = capacites;
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const coque = (
     <AppShell user={utilisateur(roles)} agencyIsStandard>

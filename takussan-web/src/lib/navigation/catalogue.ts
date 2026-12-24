@@ -227,7 +227,14 @@ const TABLE = [
   // TCK-633 lot F (ADR-0061 §1) — le portefeuille de l'espace ; l'API tranche (`boost.spend`).
   // TCK-2742 — `CreditCard`, l'icône de toutes les maquettes (118 lignes, 18 pages). La ligne « Crédits »
   // du menu et de la feuille du compte garde `Coins` (app-coque a-5) : elle ne lit pas cette entrée.
-  { id: 'credits', href: HREF_CREDITS, cle: 'credits', icone: CreditCard, accessible: ({ roles }) => voitLePortefeuille(roles) },
+  // TCK-3441 — les capacités sont celles de l'espace : comme une page d'agence, l'entrée revient au profil d'admin.
+  {
+    id: 'credits',
+    href: HREF_CREDITS,
+    cle: 'credits',
+    icone: CreditCard,
+    accessible: (ctx) => ouvreLesPagesDAgence(ctx) && voitLePortefeuille(ctx.roles, ctx.capacites),
+  },
   // TCK-591 §3 — « Mes tâches » : même garde que son layout (`assertCanReachAgentArea`).
   { id: 'taches', href: '/app/tasks', cle: 'myTasks', icone: ListChecks, accessible: ({ roles }) => peutOuvrirMesBiens(roles) },
   // ADR-0089 — l'action principale du client : la recherche du site public.
