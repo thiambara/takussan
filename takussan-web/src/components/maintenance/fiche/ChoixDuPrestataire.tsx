@@ -12,6 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/context/AuthContext';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { nomAffichable } from '@/lib/identite';
+import { lectureManquante } from '@/lib/nature-de-l-erreur';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { corpsDAssignation, creneauxProposes, type CleDeCreneau } from '@/lib/maintenance/fiche';
 import type { InterventionEnFile } from '@/lib/maintenance/files';
@@ -104,12 +105,15 @@ export function ChoixDuPrestataire({
 }) {
   const t = useTranslations('maintenance.fiche.choix');
   const tMetier = useTranslations('maintenance.category');
+  const tFiles = useTranslations('maintenance.files');
   const messageErreur = useMessageErreurApi();
   const { user } = useAuth();
   const agencyId = request.property?.agency?.id ?? user?.agency_id ?? null;
   const suggestions = useSuggestionsDePrestataires(request.id, true);
   const liste = suggestions.data?.data ?? [];
-  const sansSuggestion = suggestions.isError || (suggestions.isSuccess && liste.length === 0);
+  // P281.04 (TCK-3369) — une lecture en échec n'est pas une liste vide : elle se dit et se relance, le carnet restant ouvert.
+  const nonLues = lectureManquante(suggestions);
+  const sansSuggestion = nonLues || (!suggestions.isPending && liste.length === 0);
   const [carnetOuvert, setCarnetOuvert] = useState(false);
   const [invitation, setInvitation] = useState(false);
   const voirLeCarnet = carnetOuvert || sansSuggestion;
@@ -120,9 +124,15 @@ export function ChoixDuPrestataire({
         <span className="md:hidden">{titreTelephone}</span>
         <span className="max-md:hidden">{titre}</span>
       </h2>
-      <p className="mt-0.5 text-ui text-muted-foreground">
-        {suggestions.isPending ? ' ' : sansSuggestion ? t('aucuneSuggestion', { metier: tMetier(request.category) }) : t('suggestions', { n: liste.length, metier: tMetier(request.category) })}
-      </p>
+      {nonLues ? (
+        <button type="button" onClick={() => void suggestions.refetch()} className="mt-2 min-h-11 w-full rounded-lg border border-dashed border-border px-2 py-2 text-center text-xs text-destructive outline-none focus-visible:ring-3 focus-visible:ring-ring">
+          {tFiles('erreurCourte')}
+        </button>
+      ) : (
+        <p className="mt-0.5 text-ui text-muted-foreground">
+          {suggestions.isPending ? ' ' : sansSuggestion ? t('aucuneSuggestion', { metier: tMetier(request.category) }) : t('suggestions', { n: liste.length, metier: tMetier(request.category) })}
+        </p>
+      )}
 
       <div className="mt-4 space-y-2">
         {suggestions.isPending ? (

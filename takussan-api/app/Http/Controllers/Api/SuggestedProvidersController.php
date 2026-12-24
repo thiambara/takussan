@@ -41,7 +41,9 @@ class SuggestedProvidersController extends Controller
         $user = $request->user();
         $this->authorize('view', $maintenanceRequest);
 
-        $property = $maintenanceRequest->property()->with('address')->first();
+        // TCK-3369 (P281.04) — le bien suivi, corbeille comprise tant que l'intervention vit : la policy de la
+        // fiche et l'assignation le lisent aussi. `property()`, nul en corbeille, rendait 403 ici seulement.
+        $property = $maintenanceRequest->bienSuivi()?->loadMissing('address');
         $agency = $property?->agency;
         abort_if($agency === null || ! $user->can('viewAny', [ServiceProviderProfile::class, $agency]), 403);
 

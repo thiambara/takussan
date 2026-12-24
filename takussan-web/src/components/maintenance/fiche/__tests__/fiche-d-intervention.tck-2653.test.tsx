@@ -21,7 +21,7 @@ const ANNULATION = fr.maintenance.annulation;
 const reseau = vi.hoisted(() => ({
   appels: [] as { chemin: string; methode: string; corps: unknown }[],
   demande: null as unknown as InterventionEnFile,
-  suggestions: [] as unknown[],
+  suggestions: [] as unknown[] | null, // `null` : leur lecture échoue.
   carnet: [] as unknown[] | null, // `null` : sa lecture échoue.
 }));
 
@@ -62,6 +62,7 @@ vi.mock('@/lib/api', async (importOriginal) => {
         return { data: reseau.demande };
       }
       if (url.pathname === `/api/maintenance-requests/${d.id}/status` && methode === 'PUT') return { data: d };
+      if (url.pathname === `/api/maintenance-requests/${d.id}/suggested-providers` && reseau.suggestions === null) throw new reel.ApiError(500, {});
       if (url.pathname === `/api/maintenance-requests/${d.id}/suggested-providers`) return { data: reseau.suggestions };
       if (url.pathname === '/api/agencies/1/service-providers' && reseau.carnet === null) throw new reel.ApiError(500, {});
       if (url.pathname === '/api/agencies/1/service-providers' && reseau.carnet) return { data: reseau.carnet, meta: { current_page: 1, last_page: 1, per_page: 100, total: reseau.carnet.length } };
@@ -302,6 +303,22 @@ describe('Fiche — envoyer au prestataire (AC4)', () => {
     rendre();
     expect(await waitFor(() => within(geste()).getByRole('button', { name: /Fatou Sarr/ }))).toBeInTheDocument();
     expect(within(geste()).getByText(new RegExp('Aucun prestataire du carnet'))).toBeInTheDocument();
+  });
+});
+
+// P281.04 (TCK-3369) — une lecture en échec n'est pas une liste vide.
+describe('Fiche — suggestions non lues (TCK-3369)', () => {
+  it('dit l’échec, jamais « aucun prestataire », laisse le carnet ouvert, et se relit', async () => {
+    reseau.suggestions = null;
+    reseau.carnet = [{ id: 3, user_id: 103, status: 'active', specialties: null, service_areas: null, metadata: null, phone: null, user: { id: 103, first_name: 'Fatou', last_name: 'Sarr' } }];
+    const u = rendre();
+    const relire = await waitFor(() => within(geste()).getByRole('button', { name: fr.maintenance.files.erreurCourte }));
+    expect(geste().textContent).not.toMatch(/Aucun prestataire/);
+    expect(await within(geste()).findByRole('button', { name: /Fatou Sarr/ })).toBeInTheDocument();
+    reseau.suggestions = [SUGGESTION];
+    await u.click(relire);
+    expect(await suggestion()).toHaveTextContent('Cheikh Gueye');
+    expect(within(geste()).queryByRole('button', { name: fr.maintenance.files.erreurCourte })).toBeNull();
   });
 });
 
