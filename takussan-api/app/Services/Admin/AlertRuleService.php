@@ -95,6 +95,10 @@ class AlertRuleService
 
     public function test(AlertRule $rule): void
     {
+        // TCK-3448 (P292.05) — `dispatchForActivity()` ignore un événement sorti du catalogue : son test promettrait
+        // une alerte qui ne viendra jamais.
+        abort_code_unless(AlertableEvents::has((string) $rule->event), 422, 'alert_rule.event_unknown');
+
         SendAdminAlert::dispatch($rule->id, [
             'title' => '[TEST] '.$rule->event,
             'message' => __('notifications.admin_alert.test_message', ['event' => $rule->event]),
@@ -291,6 +295,8 @@ class AlertRuleService
         return [
             'id' => $rule->id,
             'event' => $rule->event,
+            // TCK-3448 — faux : l'événement a quitté le catalogue, la règle ne sonnera plus.
+            'event_known' => AlertableEvents::has((string) $rule->event),
             'channels' => $rule->channels_json ?? [],
             'recipients' => $rule->recipients_json ?? [],
             'is_active' => $rule->is_active,

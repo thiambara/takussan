@@ -109,6 +109,9 @@ return [
         'role_unknown' => 'Unknown AI role.',
         'usage_unknown' => 'Unknown AI usage.',
     ],
+    'alert_rule' => [
+        'event_unknown' => 'Event removed: this rule will no longer fire, so it cannot be tested.',
+    ],
     // TCK-3054 — la relance d'une annonce.
     'announcement' => [
         'not_stopped' => 'Only a stopped announcement can be resumed.',
