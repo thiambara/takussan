@@ -25122,7 +25122,7 @@
       "prospect_match": {
         "digest": {
           "title": "Properties match your prospects",
-          "body": "{properties, plural, one {# new or repriced property matches} other {# new or repriced properties match}} {prospects} of your prospects."
+          "body": "{properties, plural, one {# new, newly available or repriced property matches} other {# new, newly available or repriced properties match}} {prospects} of your prospects."
         }
       },
       "property": {

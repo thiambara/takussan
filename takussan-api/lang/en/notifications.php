@@ -1005,7 +1005,7 @@ return [
         'prospect_match' => [
             'digest' => [
                 'title' => 'Properties match your prospects',
-                'body' => ':properties new or repriced property(ies) match :prospects of your prospects.',
+                'body' => ':properties new, newly available or repriced property(ies) match :prospects of your prospects.',
                 'sms' => 'Takussan: :properties property(ies) match :prospects of your prospects.',
             ],
         ],

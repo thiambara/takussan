@@ -1006,7 +1006,7 @@ return [
         'prospect_match' => [
             'digest' => [
                 'title' => 'Ay kër dëppoo nañu ak say kiliyaan',
-                'body' => ':properties kër yu bees walla yu seen njëg soppiku dëppoo nañu ak :prospects ci say kiliyaan.',
+                'body' => ':properties bien(s) récent(s), de nouveau disponible(s) ou dont le prix a changé correspondent à :prospects de vos prospects.',
                 'sms' => 'Takussan : :properties kër dëppoo nañu ak :prospects ci say kiliyaan.',
             ],
         ],

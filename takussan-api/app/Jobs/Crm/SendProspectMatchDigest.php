@@ -26,8 +26,8 @@ use Throwable;
 /**
  * TCK-591 §5 — le récapitulatif quotidien du rapprochement (`routes/console.php`, 08:30).
  *
- * **Ce qui entre** : les biens de l'agence arrivés sur le marché (publiés ou saisis) ou dont le prix
- * a changé (`property_price_histories`) dans les 24 h. *Saisis* s'ajoute à *publiés*, que le ticket
+ * **Ce qui entre** : les biens de l'agence arrivés sur le marché (publiés ou saisis), de nouveau
+ * proposables (`offerable_since` : libérés, sortis du brouillon ou des travaux, approuvés ; P299.04) ou dont le prix a changé (`property_price_histories`) dans les 24 h. *Saisis* s'ajoute à *publiés*, que le ticket
  * nomme seul : un bien PRIVÉ n'a pas toujours de `published_at`, et c'est justement le portefeuille
  * que le rapprochement existe pour montrer.
  *
@@ -115,6 +115,7 @@ class SendProspectMatchDigest implements ShouldQueue
             ->where(fn (Builder $q) => $q
                 ->where('published_at', '>=', $since)
                 ->orWhere('created_at', '>=', $since)
+                ->orWhere('offerable_since', '>=', $since)
                 ->orWhereHas('priceHistory', fn (Builder $h) => $h->where('changed_at', '>=', $since)))
             ->orderBy('id');
     }

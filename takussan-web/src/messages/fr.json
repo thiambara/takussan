@@ -25122,7 +25122,7 @@
       "prospect_match": {
         "digest": {
           "title": "Des biens correspondent à vos prospects",
-          "body": "{properties, plural, one {# bien récent ou dont le prix a changé correspond} other {# biens récents ou dont le prix a changé correspondent}} à {prospects} de vos prospects."
+          "body": "{properties, plural, one {# bien récent, de nouveau disponible ou dont le prix a changé correspond} other {# biens récents, de nouveau disponibles ou dont le prix a changé correspondent}} à {prospects} de vos prospects."
         }
       },
       "property": {

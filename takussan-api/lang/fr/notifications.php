@@ -1011,7 +1011,7 @@ return [
         'prospect_match' => [
             'digest' => [
                 'title' => 'Des biens correspondent à vos prospects',
-                'body' => ':properties bien(s) récent(s) ou dont le prix a changé correspondent à :prospects de vos prospects.',
+                'body' => ':properties bien(s) récent(s), de nouveau disponible(s) ou dont le prix a changé correspondent à :prospects de vos prospects.',
                 'sms' => 'Takussan : :properties bien(s) correspondent à :prospects de vos prospects.',
             ],
         ],
