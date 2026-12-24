@@ -1,11 +1,10 @@
 import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { NextIntlClientProvider } from 'next-intl';
-import React from 'react';
 
 import { FournisseurDEnTete, useDeclarationDEnTete } from '@/components/layout/en-tete-de-la-coque';
-import messages from '@/messages/fr.json';
+import { AGENT_CRM_QUERY_KEY } from '@/lib/queries/agent-crm';
+import { enveloppeDeTest } from '@/test/rendu';
 import { PropertyForm } from '../PropertyForm';
 import type { Tag } from '@/types/tag';
 import type { PropertyDetail } from '@/types/property';
@@ -48,13 +47,8 @@ import {
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
-function wrapper({ children }: { children: React.ReactNode }) {
-  return (
-    <NextIntlClientProvider locale="fr" messages={messages}>
-      {children}
-    </NextIntlClientProvider>
-  );
-}
+/** L'enveloppe commune (TCK-3010), refaite à chaque test : un cache neuf. */
+let banc = enveloppeDeTest({});
 
 /** Un bien minimal, apte à la maison — sert aux assertions qui ne portent pas sur la matrice. */
 function maison(patch: Record<string, unknown> = {}): PropertyDetail {
@@ -72,11 +66,12 @@ function maison(patch: Record<string, unknown> = {}): PropertyDetail {
 }
 
 function renderForm(property: PropertyDetail, tags: Tag[] = []) {
-  return render(<PropertyForm mode="edit" property={property} tags={tags} />, { wrapper });
+  return render(<PropertyForm mode="edit" property={property} tags={tags} />, { wrapper: banc.Enveloppe });
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
+  banc = enveloppeDeTest({});
   vi.mocked(updatePropertyAction).mockResolvedValue({
     ok: true,
     data: { id: 7 } as never,
@@ -312,14 +307,14 @@ describe('conditionnalité en édition (TCK-464)', () => {
   }
 
   it('AC2 — éditer un terrain ne demande plus ses chambres', () => {
-    render(<PropertyForm mode="edit" property={bien()} tags={[]} />, { wrapper });
+    render(<PropertyForm mode="edit" property={bien()} tags={[]} />, { wrapper: banc.Enveloppe });
     expect(screen.queryByLabelText(/chambres/i)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/année de construction/i)).not.toBeInTheDocument();
     expect(screen.getByLabelText(/statut foncier/i)).toBeInTheDocument();
   });
 
   it('AC5 — le statut foncier existant est pré-rempli', () => {
-    render(<PropertyForm mode="edit" property={bien()} tags={[]} />, { wrapper });
+    render(<PropertyForm mode="edit" property={bien()} tags={[]} />, { wrapper: banc.Enveloppe });
     // ⚠ `FormSelect` (base-ui) rend un `<button role="combobox">`, pas un `<select>` natif : sa
     // valeur DOM (`.value`) est toujours `""`, ce que `toHaveValue()` ne distingue pas d'un champ
     // réellement vide (vérifié : le même assert échoue aussi sur un champ non pré-rempli). Le
@@ -331,7 +326,7 @@ describe('conditionnalité en édition (TCK-464)', () => {
   it('AC3 — éditer un appartement demande son étage, pas ses niveaux', () => {
     render(
       <PropertyForm mode="edit" property={bien({ type: 'apartment', contract_type: 'rent' })} tags={[]} />,
-      { wrapper },
+      { wrapper: banc.Enveloppe },
     );
     expect(screen.getByLabelText(/étage/i)).toBeInTheDocument();
     expect(screen.queryByLabelText(/nombre de niveaux/i)).not.toBeInTheDocument();
@@ -340,7 +335,7 @@ describe('conditionnalité en édition (TCK-464)', () => {
   it('AC1 — la ville modifiée part dans le bloc address du PUT', async () => {
     const user = userEvent.setup();
     vi.mocked(updatePropertyAction).mockResolvedValue({ ok: true, data: { id: 7 } } as never);
-    render(<PropertyForm mode="edit" property={bien()} tags={[]} />, { wrapper });
+    render(<PropertyForm mode="edit" property={bien()} tags={[]} />, { wrapper: banc.Enveloppe });
 
     await user.clear(screen.getByLabelText(/ville/i));
     await user.type(screen.getByLabelText(/ville/i), 'Thiès');
@@ -465,6 +460,24 @@ describe('la matrice, lue jusqu’au bout par l’édition (TCK-488)', () => {
     expect(routerMocks.push).not.toHaveBeenCalled();
   });
 
+  it.each([
+    { cas: 'enregistré', bien: { ok: true, data: { id: 7 } }, equipements: { ok: true }, relus: true },
+    { cas: 'enregistré, ses équipements refusés', bien: { ok: true, data: { id: 7 } }, equipements: { ok: false, status: 500, message: 'boom' }, relus: true },
+    { cas: 'refusé', bien: { ok: false, status: 500, message: 'boom' }, equipements: { ok: true }, relus: false },
+  ])('TCK-3518 (P298.04) — bien $cas : clients rapprochés à relire = $relus', async ({ bien, equipements, relus }) => {
+    vi.mocked(updatePropertyAction).mockResolvedValue(bien as never);
+    vi.mocked(setPropertyTagsAction).mockResolvedValue(equipements as never);
+    const cle = AGENT_CRM_QUERY_KEY.matchingCustomers(7);
+    renderForm(maison(), AMENITES);
+    banc.client.setQueryData(cle, { data: [], meta: { total: 4 } });
+    await userEvent.click(screen.getByRole('button', { name: /enregistrer les modifications/i }));
+    if (relus) await waitFor(() => expect(banc.client.getQueryState(cle)?.isInvalidated).toBe(true));
+    else {
+      expect(await screen.findByText('boom')).toBeInTheDocument();
+      expect(banc.client.getQueryState(cle)?.isInvalidated).toBe(false);
+    }
+  });
+
   it('un terrain ne touche pas aux équipements : la matrice les déclare sans objet', async () => {
     const user = userEvent.setup();
     renderForm(terrain({ tags: [{ id: 1, name: 'Piscine', slug: 'piscine', type: 'amenity' }] }), AMENITES);
@@ -552,7 +565,7 @@ describe('PropertyForm — « Enregistrer » au téléphone', () => {
         <PropertyForm mode="edit" property={maison()} tags={[]} />
         <Temoin />
       </FournisseurDEnTete>,
-      { wrapper },
+      { wrapper: banc.Enveloppe },
     );
   }
   const enregistrer = () => screen.getAllByRole('button', { name: /enregistrer les modifications/i });

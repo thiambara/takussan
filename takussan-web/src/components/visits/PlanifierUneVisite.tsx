@@ -92,6 +92,8 @@ interface PlanifierUneVisiteProps extends PreRemplissage {
    * rendu de tous les autres appelants.
    */
   readonly variant?: 'outline' | 'default';
+  /** TCK-3514 — la visite est planifiée : la page qui monte le bouton relit ce qu'elle a servi. */
+  readonly onPlanifiee?: () => void;
 }
 
 /**
@@ -110,7 +112,7 @@ interface PlanifierUneVisiteProps extends PreRemplissage {
  * ou dont le profil actif est celui d'une autre agence, voyait le bouton, et l'API, qui le traite
  * en non-personnel, le faisait réserver pour lui-même. Elle lit désormais le profil actif.
  */
-export function PlanifierUneVisite({ agencyId, className, placeReservee = false, variant = 'outline', ...preRemplissage }: PlanifierUneVisiteProps) {
+export function PlanifierUneVisite({ agencyId, className, placeReservee = false, variant = 'outline', onPlanifiee, ...preRemplissage }: PlanifierUneVisiteProps) {
   const t = useTranslations('visitPlanning.plan');
   // TCK-2639 — lu APRÈS l'hydratation, comme `VisitesParLeTemps` : le serveur ne connaît pas les
   // profils, la coque hydratée avant cette frontière les a souvent déjà lus. Rendre le vrai bouton au
@@ -135,7 +137,7 @@ export function PlanifierUneVisite({ agencyId, className, placeReservee = false,
         <CalendarPlus className="size-4" aria-hidden />
         {t('cta')}
       </Button>
-      {ouvert ? <PlanifierDialog {...preRemplissage} onClose={() => setOuvert(false)} /> : null}
+      {ouvert ? <PlanifierDialog {...preRemplissage} onClose={() => setOuvert(false)} onPlanifiee={onPlanifiee} /> : null}
     </>
   );
 }

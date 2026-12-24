@@ -9586,7 +9586,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### L'agent principal est changé, mais l'en-tête et la carte du responsable de la même fiche nomment toujours l'ancien
 - Réf : P298.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3512
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/property-dashboard/PropertyCollaboratorsPanel.tsx:61-67`, `takussan-web/src/app/(dashboard)/app/properties/[id]/page.tsx:205,238,253,287`, `takussan-web/src/components/property-dashboard/fiche/PiecesDeLaLocation.tsx:408-426`
 - Constat :
@@ -9597,10 +9597,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test Vitest temporaire.
 - Piste : `router.refresh()` au succès, comme `ChangerLeTitulaire`. Test : désignation réussie → `refresh` appelé.
 - Mesure (2026-12-24, f5fa17b02, mesureur) : relu `PropertyCollaboratorsPanel.tsx:59-67`, `PiecesDeLaLocation.tsx:408-426` et la page du bien ; test Vitest temporaire (retiré ; API simulée au niveau de `fetch`, routeur doublé, vrais hooks), panneau et `BlocResponsable` rendus ensemble → Moussa désigné : le panneau le marque « Agent principal », la carte dit toujours « Awa Diop · Agent principal », `refresh` 0 fois. Les clés `['property', id, …]` ne portent que des blocs, jamais l'objet du bien (`grep`). L'en-tête, rendu au serveur depuis la même propriété, est lu et non joué. Classement : A1, la spec dit que l'agent principal désigné est l'agent responsable et le contact du bien (`docs/features.md:93`), et `ChangerLeTitulaire`, sur la même page, la relit déjà au succès ; aucun texte ni choix neuf.
+- Mesure (2026-12-24, ab92a8e52, implementeur) : avant correctif, `PropertyCollaboratorsPanel.test.tsx`, Moussa désigné : `refresh` 0 fois au lieu de 1 → `router.refresh()` au succès ; le test passe (14 sur 14), et un refus ne relit rien. Sans le correctif, le test est rouge.
 
 ### Visite planifiée depuis la fiche du client : « Prochaine action » dit toujours « Rien de prévu »
 - Réf : P298.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3514
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/customer-dashboard/fiche/FicheDuClient.tsx:321`, `takussan-web/src/components/customer-dashboard/fiche/BarreDeLaFiche.tsx:53`, `takussan-web/src/lib/queries/visits.ts:318-324`, `takussan-web/src/components/customer-dashboard/fiche/ResumeDuClient.tsx:222-233`, `takussan-web/src/components/customer-dashboard/liste/ListeDesClients.tsx:269-272`
 - Constat :
@@ -9612,10 +9613,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test Vitest temporaire.
 - Piste : relire la page au succès, depuis la fiche et la liste, par le rappel `onPlanifiee` qui existe déjà ; relire aussi le fil (P298.03). Test : visite planifiée depuis la fiche → `refresh` appelé.
 - Mesure (2026-12-24, f5fa17b02, mesureur) : relu les fichiers cités ; test Vitest temporaire (retiré ; API simulée au niveau de `fetch`, routeur doublé, vrais hooks), `usePlanVisit` joué avec succès → « Rien de prévu. » reste, `refresh` 0 fois. La feuille elle-même n'est pas jouée : sa lecture suffit, `PlanifierDialog` ne relit la page nulle part et n'appelle au succès que `onPlanifiee` (l. 315), que ni la fiche, ni la barre du téléphone, ni la liste ne donnent. Précision : le bouton du bureau est `PlanifierUneVisite`, qui n'accepte pas ce rappel aujourd'hui ; il faut le lui faire transmettre. Classement : A1, la spec définit la prochaine action comme la plus proche entre visite à venir et tâche à échéance (`docs/features.md:325`), et « Confirmer », sur la même carte, relit déjà la page ; aucun texte neuf.
+- Mesure (2026-12-24, ab92a8e52, implementeur) : avant correctif, fiche entière montée et envoi réel de `usePlanVisit` : `refresh` 0 fois depuis le bouton du bureau, la barre du téléphone et la liste → la page se relit au succès dans les trois (`FicheDuClient.relecture.test.tsx`, `ListeDesClients.tck-2590.test.tsx`). Ablation : le rappel non transmis par `PlanifierUneVisite` rougit `PlanifierUneVisite.test.tsx`.
 
 ### Le fil du client ne montre ni l'appel, ni la visite, ni le changement d'étape qu'on vient de faire sur la fiche
 - Réf : P298.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3516
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/customer-dashboard/fiche/FilDuClient.tsx:331,481`, `takussan-web/src/components/crm/CustomerStageControl.tsx:43-47`, `takussan-web/src/components/crm/CustomerTasksPanel.tsx:45-49`, `takussan-web/src/lib/queries/customer-gestures.ts:14-20`, `takussan-web/src/lib/queries/visits.ts:172-188,318-324`, `takussan-web/src/components/customer-dashboard/fiche/ModifierLaFiche.tsx:86-89`, `takussan-web/src/lib/query-client.ts:36`
 - Constat :
@@ -9628,10 +9630,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test Vitest temporaire.
 - Piste : invalider `FIL_QUERY_KEY.tout(id)` dans chacun de ces gestes ; une fonction commune « relire ce client » (fil, tâches, correspondances) éviterait l'oubli suivant. Test : chaque geste de la fiche → une seconde lecture du fil.
 - Mesure (2026-12-24, f5fa17b02, mesureur) : relu les gestes cités et `CustomerTimeline::TYPES` ; test Vitest temporaire (retiré ; API simulée au niveau de `fetch`, routeur doublé, vrais hooks), fil lu 1 fois au départ → toujours 1 après visite planifiée, visite confirmée et appel (par leurs hooks), tâche cochée et étape changée (par leurs composants), et après la feuille « Modifier » (son formulaire doublé, seul le succès joué), que l'explorateur n'avait que lu. Les cinq écritures sont bien parties. Classement : A1, TCK-2093 a déjà décidé que le fil d'activité se relit après une note, une étape ou une tâche ; TCK-2589 a remplacé ce journal par le fil, sous une autre clé que ces gestes n'invalident pas.
+- Mesure (2026-12-24, ab92a8e52, implementeur) : avant correctif, fiche entière montée, API simulée au niveau de `fetch` : le fil reste à 1 lecture après l'appel, la visite planifiée, la visite confirmée, l'étape changée, la tâche cochée et la fiche modifiée (6 rouges) → 2 lectures après chacun ; un contact refusé n'en ajoute pas (`FicheDuClient.relecture.test.tsx`). Sans les invalidations, les six cas sont rouges. Non couverts : les gestes faits sur la fiche de la visite, et la demande saisie depuis la fiche.
 
 ### Budget ou zone modifiés : « 12 biens correspondent » reste le compte de l'ancienne recherche
 - Réf : P298.04
-- Statut : retenu · autonome
+- Statut : fait · TCK-3518
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/customer-dashboard/fiche/ModifierLaFiche.tsx:86-89`, `takussan-web/src/components/customer-dashboard/fiche/ResumeDuClient.tsx:310-320`, `takussan-web/src/components/customer-dashboard/fiche/DossierDuClient.tsx:178`, `takussan-web/src/components/property-form/PropertyForm.tsx:262-304`, `takussan-web/src/components/crm/PropertyMatchingCustomers.tsx:34-39`
 - Constat :
@@ -9642,10 +9645,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test Vitest temporaire (la relecture de la page y est simulée par de nouvelles propriétés).
 - Piste : invalider les correspondances au succès de la modification, du client comme du bien. Test : recherche modifiée → seconde lecture des correspondances.
 - Mesure (2026-12-24, f5fa17b02, mesureur) : relu `ModifierLaFiche.tsx`, `ResumeDuClient.tsx:310-320`, `PropertyForm.tsx` et `PropertyMatchingCustomers.tsx` ; test Vitest temporaire (retiré ; API simulée au niveau de `fetch`, routeur doublé, vrais hooks), formulaire doublé et propriétés neuves pour simuler la relecture → « ≤ 100 000 F » et « 12 biens correspondent » côte à côte alors que l'API n'en rend plus que 1, une seule requête de correspondances, `refresh` 1 fois. Côté bien, lu et non joué : aucun code n'invalide `matchingCustomers`, sous une clé qui ne porte que l'identifiant, fraîche cinq minutes. Classement : A1, le rapprochement se fait sur les critères du prospect (`docs/features.md:317`) et le bloc affiche ces critères au-dessus du compte ; le correctif n'est que l'invalidation des deux clés au succès, sans toucher au calcul ni au texte.
+- Mesure (2026-12-24, ab92a8e52, implementeur) : avant correctif, fiche entière montée : recherche modifiée alors que l'API ne rend plus que 1 bien → « 12 biens correspondent » reste ; bien enregistré → `matchingCustomers` jamais invalidée → le compte passe à « 1 bien correspond », et les clients rapprochés du bien sont à relire, équipements refusés compris ; un bien refusé ne relit rien (`FicheDuClient.relecture.test.tsx`, `PropertyForm.test.tsx`). Sans les invalidations, 3 rouges.
 
 ### Tâche cochée dans le dossier du client : « Prochaine action » la donne encore à faire
 - Réf : P298.05
-- Statut : retenu · autonome
+- Statut : fait · TCK-3520
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/crm/CustomerTasksPanel.tsx:45-63`, `takussan-web/src/components/customer-dashboard/fiche/ResumeDuClient.tsx:222-275`
 - Constat :
@@ -9657,10 +9661,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test Vitest temporaire.
 - Piste : `router.refresh()` au succès des deux gestes, quand le panneau est sur la fiche. Test : tâche cochée → `refresh` appelé.
 - Mesure (2026-12-24, f5fa17b02, mesureur) : relu `CustomerTasksPanel.tsx:45-63` et `ResumeDuClient.tsx:222-275` ; test Vitest temporaire (retiré ; API simulée au niveau de `fetch`, routeur doublé, vrais hooks) → tâche « Rappeler Awa » cochée, `PATCH` parti, case cochée, la carte dit toujours « Rappeler Awa · Tâche · sam. 2 janv. », `refresh` 0 fois ; dans l'autre sens, une tâche datée et ouverte rendue par la lecture des tâches laisse « Rien de prévu. » (l'ajout au formulaire n'est pas joué). Précision : le panneau n'est plus monté que dans le dossier de la fiche (`DossierDuClient.tsx:201`), la condition « quand le panneau est sur la fiche » est donc toujours vraie. Classement : A1, l'API ne compte que les tâches ouvertes et datées dans la prochaine action (`CustomerNextActionQuery::openTasks`, `docs/features.md:325`) ; il ne manque que la relecture de la page.
+- Mesure (2026-12-24, ab92a8e52, implementeur) : avant correctif, fiche entière montée, dossier ouvert sur les tâches : tâche cochée puis tâche ajoutée → `refresh` 0 fois (2 rouges) → la page se relit une fois au succès de chacune, jamais sur un refus (`FicheDuClient.relecture.test.tsx`). Sans `router.refresh()`, les deux cas sont rouges.
 
 ### Client appelé depuis la liste « À relancer » : la ligne dit toujours « 9 j sans contact »
 - Réf : P298.06
-- Statut : validé (délégué) — liste des clients, téléphone et bureau : une fois l'envoi du contact réussi (appel ou WhatsApp), la ligne reste à sa place et « Relance en retard · N j sans contact » devient « Contacté aujourd’hui » (`en` : « Contacted today » ; `wo` : le texte français), sans rouge ni point ; seul le motif `no_contact` change, une tâche échue ou un compte rendu manquant garde son texte ; la mention tient jusqu'à la lecture suivante de la liste, qui dit alors ce que rend l'API ; ni relecture forcée, ni changement des comptes avant elle ; le bandeau « Relances prévues cette semaine » ne bouge pas quand une ligne en retard est marquée ; un envoi refusé laisse la ligne telle quelle, avec l'alerte actuelle ; aucun changement de l'API ; tests : contact réussi → « Contacté aujourd’hui », même rang, plus « sans contact », refusé → texte inchangé, tâche échue → texte inchangé, bandeau de la semaine à la même place ; reste : le pipeline, dont la ligne « À relancer » porte une tuile de jours de retard et « Reprendre contact »
+- Statut : fait · TCK-3522 — reste : le pipeline, dont la ligne « À relancer » porte une tuile de jours de retard et « Reprendre contact »
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/customer-dashboard/liste/ListeDesClients.tsx:109-112`, `takussan-web/src/components/pipeline/PageDuPipeline.tsx:79-85`, `takussan-web/src/lib/queries/customer-gestures.ts:14-20`
 - Constat :
@@ -9674,6 +9679,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : garder la ligne et la marquer « Contacté à l'instant », puis la retirer à la lecture suivante ; ou relire la liste au retour sur l'onglet. Test : contact enregistré → la ligne ne dit plus « sans contact ».
 - Mesure (2026-12-24, f5fa17b02, mesureur) : relu `ListeDesClients.tsx:109-112`, `customer-gestures.ts:14-20`, `ContactGestureService` et `CustomerFollowUpQuery` ; test Vitest temporaire (retiré ; API simulée au niveau de `fetch`, routeur doublé, vrais hooks), appui sur « Appeler » → `POST /api/customers/8/contacts` parti, la ligne dit toujours « Relance en retard · 9 j sans contact », `refresh` 0 fois. Le pipeline, lu et non joué, a le même hook sans relecture. Une relance due à une tâche échue ou à un compte rendu manquant ne tombe pas avec un appel : la ligne ne doit changer que pour le motif `no_contact`. Classement : V7, la piste laisse le choix entre garder la ligne avec un texte neuf et relire la liste, d'où la ligne sort. Recommandation : garder la ligne à sa place et y écrire « Contacté à l'instant » pour ce seul motif, une fois l'envoi réussi, jusqu'à la lecture suivante ; l'agent voit où il en est et peut encore rappeler ou écrire.
 - Mesure (2026-12-24, 694abe4ee, delegue) : relu `ListeDesClients.tsx`, `liste/pieces.tsx` (`useLecteurDuClient`), `customer-gestures.ts`, `PageDuPipeline.tsx`, `RelancesDuTelephone.tsx`, `pipeline/lecture.ts`, `ContactGestureService`, `CustomerFollowUpQuery`, ADR-0103, TCK-2590, TCK-2890 et `docs/features.md:325` ; aucun test lancé → le constat tient. ADR-0103 § 2 fixe déjà le mot : le geste mesuré est l'ouverture de l'application, et l'écran dit « contacté », jamais « joint ». Le pipeline a déjà la phrase, « Contacté {quand} » et « aujourd’hui » (`crm.pipeline.dernier.contacte`, `crm.pipeline.quand.aujourdhui`) : la reprendre évite le texte neuf « Contacté à l'instant », qui vieillirait à l'écran. Piège lu : le bandeau de la semaine se place avant la première ligne qui n'est pas `enRetard` (`ListeDesClients.tsx:123`) ; une ligne marquée qui perd `enRetard` le ferait remonter, d'où son calcul sur la lecture d'origine. Non vérifié : ce que montre un retour par « Précédent » depuis la fiche. Délégation : V7, choix mineur : une phrase devenue fausse remplacée par des mots déjà affichés, d'après un ADR accepté ; la ligne garde sa place et ses gestes, et cela se défait en un commit. Le pipeline n'est pas validé : sa ligne n'a pas été jouée, et ce que devient sa tuile de retard est un choix de dessin.
+- Mesure (2026-12-24, ab92a8e52, implementeur) : avant correctif, « Appeler » joué dans la liste, `POST …/contacts` réussi : la ligne dit toujours « Relance en retard · 9 j sans contact » (7 rouges sur 8 ; le cas refusé, déjà juste, est vert) → « Contacté aujourd’hui » au téléphone et au bureau, même rang (`ListeDesClients.contact.test.tsx`). Trois ablations, chacune rouge sur son test : motif `no_contact`, place du bandeau, remise à zéro à la lecture suivante.
 
 ## Angle 299 — Balayages qui jugent une ligne sur une date posée trop tôt
 

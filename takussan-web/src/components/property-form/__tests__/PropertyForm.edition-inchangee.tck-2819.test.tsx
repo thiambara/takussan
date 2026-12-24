@@ -5,6 +5,7 @@ import React from 'react';
 
 import messages from '@/messages/fr.json';
 import { MediaDropzone } from '@/components/media';
+import { enveloppeDeTest } from '@/test/rendu';
 import { PropertyForm } from '../PropertyForm';
 import type { PropertyDetail } from '@/types/property';
 import type { Tag } from '@/types/tag';
@@ -159,7 +160,7 @@ function avecIntl(enfant: React.ReactNode) {
 }
 
 function rendre(bien: PropertyDetail) {
-  const { container } = render(avecIntl(<PropertyForm mode="edit" property={bien} tags={TAGS} />));
+  const { container } = render(<PropertyForm mode="edit" property={bien} tags={TAGS} />, { wrapper: enveloppeDeTest({}).Enveloppe });
   return container.querySelector('form') as HTMLFormElement;
 }
 

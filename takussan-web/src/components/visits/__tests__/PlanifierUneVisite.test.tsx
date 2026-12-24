@@ -180,6 +180,22 @@ describe('<PlanifierUneVisite> — TCK-590 / TCK-2586', () => {
     );
   });
 
+  it('TCK-3514 (P298.02) — le bouton transmet la réussite à la page qui le monte ; un refus ne la prévient pas', async () => {
+    const onPlanifiee = vi.fn();
+    plan.mutateAsync.mockRejectedValueOnce(new ApiError(500, { message: 'panne' }));
+    const user = await ouvrir(<PlanifierUneVisite property={{ id: 10, libelle: 'Villa à Almadies' }} onPlanifiee={onPlanifiee} />);
+    await user.click(pastille('Aujourd’hui'));
+    await user.click(pastille('10:00'));
+    await prospect(user);
+    await user.click(screen.getByRole('button', { name: /^Confirmer la visite/ }));
+    await waitFor(() => expect(plan.mutateAsync).toHaveBeenCalledTimes(1));
+    expect(onPlanifiee).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: /^Confirmer la visite/ }));
+    expect(await screen.findByText('Visite confirmée')).toBeInTheDocument();
+    expect(onPlanifiee).toHaveBeenCalledTimes(1);
+  });
+
   it('changer de jour efface l’heure choisie : un autre jour, d’autres créneaux', async () => {
     const user = await ouvrir(<PlanifierUneVisite property={{ id: 10, libelle: 'Villa à Almadies' }} />);
     await user.click(pastille('Aujourd’hui'));
