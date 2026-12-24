@@ -11,9 +11,11 @@ use App\Models\Enums\LeasePaymentType;
 use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\PaymentMethod;
 use App\Models\Enums\PaymentStatus;
+use App\Models\Enums\UserStatus;
 use App\Models\Inventory;
 use App\Models\Lease;
 use App\Models\LeasePayment;
+use App\Models\NotificationPreference;
 use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\TenantOnboardingChecklist;
@@ -23,7 +25,11 @@ use App\Notifications\TenantInventoryReminderNotification;
 use App\Services\Model\LeaseService;
 use App\Services\Tenant\TenantOnboardingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Support\Facades\Context;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
+use RuntimeException;
 use Spatie\Activitylog\Models\Activity;
 use Tests\TestCase;
 
@@ -275,6 +281,110 @@ class TenantOnboardingChecklistTest extends TestCase
 
         $this->artisan(RemindTenantOnboarding::class)->assertSuccessful();
         Notification::assertNothingSent();
+    }
+
+    /**
+     * TCK-3348 (P282.06) — l'agent en échec ne coûte que son avis : le locataire n'est pas resservi au
+     * passage suivant, la liste suivante est rappelée, et la commande sort en échec.
+     */
+    public function test_cron_ne_repete_pas_le_rappel_recu_quand_l_agent_echoue(): void
+    {
+        Notification::fake();
+        [$liste, $agent] = $this->listeEnRetardAvecAgent();
+        [$suivante] = $this->listeEnRetardAvecAgent();
+        $panne = true;
+        $this->lesPreferencesLeventPour($panne, $agent);
+        $signalees = [];
+        Event::listen(MessageLogged::class, function () use (&$signalees): void {
+            $signalees[] = Context::get('tenant_onboarding_checklist_id');
+        });
+
+        $this->artisan(RemindTenantOnboarding::class)->assertFailed();
+        $this->artisan(RemindTenantOnboarding::class)->assertSuccessful();
+
+        Notification::assertSentToTimes($liste->user, TenantInventoryReminderNotification::class, 1);
+        Notification::assertSentToTimes($suivante->user, TenantInventoryReminderNotification::class, 1);
+        Notification::assertNotSentTo($agent, AgentTenantInventoryReminderNotification::class);
+        $this->assertCount(1, $liste->fresh()->reminders_sent);
+        $this->assertContains($liste->id, $signalees);
+    }
+
+    /** TCK-3348 (P282.06) — le locataire en échec n'empêche pas l'agent d'être prévenu, une seule fois. */
+    public function test_cron_previent_l_agent_quand_le_locataire_echoue(): void
+    {
+        Notification::fake();
+        [$liste, $agent] = $this->listeEnRetardAvecAgent();
+        $panne = true;
+        $this->lesPreferencesLeventPour($panne, $liste->user);
+
+        $this->artisan(RemindTenantOnboarding::class)->assertFailed();
+        $this->artisan(RemindTenantOnboarding::class)->assertSuccessful();
+
+        Notification::assertSentToTimes($agent, AgentTenantInventoryReminderNotification::class, 1);
+    }
+
+    /** TCK-3348 (P282.06) — aucun envoi abouti : pas de marque, et le passage suivant réessaie. */
+    public function test_cron_reessaie_quand_aucun_envoi_n_aboutit(): void
+    {
+        Notification::fake();
+        [$liste, $agent] = $this->listeEnRetardAvecAgent();
+        // Un compte bloqué ne lève pas, mais ne reçoit rien : il ne vaut pas un envoi abouti.
+        [$bloquee, $agentDeLaBloquee] = $this->listeEnRetardAvecAgent();
+        $bloquee->user->forceFill(['status' => UserStatus::Blocked])->save();
+        $panne = true;
+        $this->lesPreferencesLeventPour($panne, $liste->user, $agent, $agentDeLaBloquee);
+
+        $this->artisan(RemindTenantOnboarding::class)->assertFailed();
+        $this->assertEmpty($liste->fresh()->reminders_sent);
+        $this->assertEmpty($bloquee->fresh()->reminders_sent);
+
+        $panne = false;
+        $this->artisan(RemindTenantOnboarding::class)->assertSuccessful();
+
+        Notification::assertSentToTimes($liste->user, TenantInventoryReminderNotification::class, 1);
+        foreach ([$agent, $agentDeLaBloquee] as $prevenu) {
+            Notification::assertSentToTimes($prevenu, AgentTenantInventoryReminderNotification::class, 1);
+        }
+    }
+
+    /** TCK-3348 (P282.06) — une liste dont la marque elle-même échoue n'arrête pas la suivante. */
+    public function test_cron_une_liste_en_echec_n_arrete_pas_la_suivante(): void
+    {
+        Notification::fake();
+        [$liste] = $this->listeEnRetardAvecAgent();
+        [$suivante] = $this->listeEnRetardAvecAgent();
+        TenantOnboardingChecklist::updating(function (TenantOnboardingChecklist $ecrite) use ($liste): void {
+            if ($ecrite->id === $liste->id) {
+                throw new RuntimeException('écriture en panne');
+            }
+        });
+
+        $this->artisan(RemindTenantOnboarding::class)->assertFailed();
+
+        $this->assertCount(1, $suivante->fresh()->reminders_sent);
+    }
+
+    /** @return array{0: TenantOnboardingChecklist, 1: User} une liste de 8 jours et l'admin principal de l'agence */
+    private function listeEnRetardAvecAgent(): array
+    {
+        $liste = $this->makeChecklist();
+        $liste->forceFill(['created_at' => now()->subDays(8)])->save();
+        $agent = User::factory()->create();
+        $liste->lease->agency->update(['primary_admin_id' => $agent->id]);
+
+        return [$liste, $agent];
+    }
+
+    /** Le choix du canal lit les préférences avant la mise en file : c'est là que l'envoi lève. */
+    private function lesPreferencesLeventPour(bool &$panne, User ...$comptes): void
+    {
+        // La lecture ne rend que `enabled` : seuls les comptes en panne gardent leurs préférences.
+        NotificationPreference::query()->whereNotIn('user_id', array_map(fn (User $u): int => $u->id, $comptes))->delete();
+        NotificationPreference::retrieved(function () use (&$panne): void {
+            if ($panne) {
+                throw new RuntimeException('préférences en panne');
+            }
+        });
     }
 
     public function test_get_endpoint_returns_checklist_for_tenant(): void

@@ -12,6 +12,7 @@ use App\Models\Profiles\AgentProfile;
 use App\Models\User;
 use App\Services\Lecture\InventairesLisibles;
 use App\Services\Model\NotificationService;
+use App\Support\Jobs\EchecsIsoles;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -33,6 +34,8 @@ use Illuminate\Support\Facades\Gate;
  *  · Ni pièce expirée (avant aujourd'hui, à Dakar), ni pièce supprimée (corbeille), ni pièce sans date.
  *  · Le jalon ne se pose qu'après un avis REÇU (`send()` non nul), comme le KYC (TCK-2073) : sans
  *    destinataire, il reste libre, et part au passage suivant si quelqu'un peut de nouveau la lire.
+ *  · Une pièce dont le rappel lève n'arrête pas les suivantes (TCK-3348) : l'échec est rapporté et
+ *    compté (`failed`), le jalon reste libre.
  */
 class DocumentExpiryReminder
 {
@@ -41,24 +44,27 @@ class DocumentExpiryReminder
 
     public function __construct(private readonly NotificationService $notifications) {}
 
-    /** @return array{reminded: int} */
+    /** @return array{reminded: int, failed: int} */
     public function run(): array
     {
         $today = Document::today();
         $reminded = 0;
+        $echecs = new EchecsIsoles;
 
         Document::query()
             ->whereNotNull('expiry_date')
             ->whereBetween('expiry_date', [$today->toDateString(), $today->addDays(max(self::REMINDER_DAYS))->toDateString()])
             ->with(['documentable', 'uploader'])
             ->orderBy('id')
-            ->each(function (Document $document) use ($today, &$reminded): void {
-                if ($this->remind($document, $today)) {
-                    $reminded++;
-                }
+            ->each(function (Document $document) use ($today, &$reminded, $echecs): void {
+                $echecs->isoler(['document_id' => $document->id], function () use ($document, $today, &$reminded): void {
+                    if ($this->remind($document, $today)) {
+                        $reminded++;
+                    }
+                });
             });
 
-        return ['reminded' => $reminded];
+        return ['reminded' => $reminded, 'failed' => $echecs->nombre()];
     }
 
     /**
