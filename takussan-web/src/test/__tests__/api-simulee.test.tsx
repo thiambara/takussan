@@ -486,6 +486,7 @@ describe('les relais du BFF : la table suit les route handlers', () => {
     '/api/me/wizard-drafts/*': 'par `buildPath` (`/api/me/wizard-drafts/${key}`), même chemin',
     '/api/impersonation/start': 'geste du BFF : `POST /admin/users/{id}/impersonate`, puis le cookie',
     '/api/impersonation/stop': 'geste du BFF : `POST /admin/impersonate/stop`, puis le cookie',
+    '/api/impersonation/reprise': 'détour d’une page venue d’un autre site (TCK-3345), ne joint pas Laravel',
     '/api/revalidation/fiche': 'revalide le cache de Next, ne joint pas Laravel',
     '/api/sante': 'sonde `/up`, hors du préfixe `/api`',
   };
