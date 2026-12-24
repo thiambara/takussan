@@ -441,6 +441,26 @@ describe('Fiche — créneaux dépassés d’une suggestion (TCK-2918)', () => {
   });
 });
 
+// P281.08 (TCK-3375) — la même ligne dit que le prestataire a refusé CETTE demande, et quand ; il reste au choix.
+describe('Fiche — un refus dit sur la suggestion (TCK-3375)', () => {
+  it('« A refusé le … » après les créneaux dépassés ; rien sans refus ; il se choisit encore', async () => {
+    reseau.suggestions = [
+      { ...SUGGESTION, id: 8, user_id: 182, name: 'Moussa Ba', declined_at: null },
+      { ...SUGGESTION, overdue_slots_count: 1, declined_at: '2026-11-12T09:00:00+00:00' },
+    ];
+    const u = rendre();
+    const refuse = await waitFor(() => {
+      const s = geste().querySelector<HTMLElement>('[data-slot="suggestion"][data-user="181"]');
+      if (!s) throw new Error('pas encore de suggestion');
+      return s;
+    });
+    expect(refuse.textContent).toMatch(/1 créneau dépassé · A refusé le 12 nov\./);
+    expect(geste().querySelector('[data-user="182"]')!.textContent).not.toMatch(/refusé/);
+    await u.click(within(refuse).getByRole('button', { name: /Cheikh Gueye/ }));
+    expect(within(geste()).getByRole('button', { name: 'Envoyer à Cheikh Gueye' })).toBeEnabled();
+  });
+});
+
 // TCK-2902 (e1, AC4) — le message vocal du locataire, sous sa description : rendu quand l'API le sert.
 describe('Fiche — le message vocal du signalement (TCK-2902)', () => {
   const laDemande = () => document.querySelector<HTMLElement>('[data-slot="la-demande"]')!;

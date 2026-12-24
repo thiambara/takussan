@@ -7268,7 +7268,8 @@
         "choisir": "Choose",
         "choisie": "Chosen",
         "titreTelephone": "Suggested provider",
-        "creneauxDepasses": "{count, plural, one {# missed time slot} other {# missed time slots}}"
+        "creneauxDepasses": "{count, plural, one {# missed time slot} other {# missed time slots}}",
+        "aRefuse": "Declined on {date}"
       },
       "geste": {
         "retard": {

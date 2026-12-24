@@ -5999,7 +5999,8 @@
         "choisir": "Choisir",
         "choisie": "Choisi",
         "titreTelephone": "Prestataire suggéré",
-        "creneauxDepasses": "{count, plural, one {# créneau dépassé} other {# créneaux dépassés}}"
+        "creneauxDepasses": "{count, plural, one {# créneau dépassé} other {# créneaux dépassés}}",
+        "aRefuse": "A refusé le {date}"
       },
       "geste": {
         "retard": {

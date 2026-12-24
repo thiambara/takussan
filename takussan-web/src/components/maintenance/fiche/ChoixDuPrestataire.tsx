@@ -215,6 +215,7 @@ function Note({ note, interventions }: { readonly note: number | null; readonly 
 function Suggestion({ p, choisi, onChoisir }: { readonly p: PrestataireSuggere; readonly choisi: boolean; readonly onChoisir: () => void }) {
   const t = useTranslations('maintenance.fiche.choix');
   const tMetier = useTranslations('maintenance.category');
+  const f = useFormatteurs();
   const nom = p.name ?? '';
   // TCK-2918 (e1) — « Plomberie · Hann, Patte d'Oie · 1 créneau dépassé » : les créneaux passés sans
   // clôture chez cette agence (ADR-0118 § 4), dits seulement quand il y en a.
@@ -223,6 +224,7 @@ function Suggestion({ p, choisi, onChoisir }: { readonly p: PrestataireSuggere; 
     tMetier.has(p.matching_trade as never) ? tMetier(p.matching_trade as never) : p.matching_trade,
     p.matching_zone ? t('couvre', { zone: p.matching_zone }) : null,
     depasses > 0 ? t('creneauxDepasses', { count: depasses }) : null,
+    p.declined_at ? t('aRefuse', { date: f.jourMois(p.declined_at) }) : null,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -234,7 +236,8 @@ function Suggestion({ p, choisi, onChoisir }: { readonly p: PrestataireSuggere; 
       <span className="min-w-0 flex-1 leading-tight">
         <span className="block truncate text-base font-semibold">{nom}</span>
         <Note note={p.average_rating} interventions={p.completed_interventions_count} />
-        <span className="mt-0.5 block truncate text-xs text-muted-foreground">{raison}</span>
+        {/* TCK-3375 — le refus vient en dernier : la ligne passe à la suivante plutôt que de le couper. */}
+        <span className={cn('mt-0.5 block text-xs text-muted-foreground', !p.declined_at && 'truncate')}>{raison}</span>
       </span>
       <Button type="button" variant={choisi ? 'default' : 'outline'} aria-pressed={choisi} disabled={p.user_id === null} onClick={onChoisir} className="h-11 flex-none px-3">
         {choisi ? <Check className="size-4" aria-hidden="true" /> : null}

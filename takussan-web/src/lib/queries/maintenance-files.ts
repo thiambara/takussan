@@ -107,6 +107,8 @@ export interface PrestataireSuggere {
   readonly completed_interventions_count: number;
   /** TCK-2917 (ADR-0118 § 4) — « 1 créneau dépassé ». */
   readonly overdue_slots_count?: number;
+  /** TCK-3375 — son dernier refus de CETTE demande : classé après les autres, toujours au choix. */
+  readonly declined_at?: string | null;
 }
 
 export function useSuggestionsDePrestataires(id: number, enabled: boolean) {

@@ -233,4 +233,60 @@ class SuggestedProvidersTest extends TestCase
 
         $this->assertSame([$active->id], array_column($data, 'id'));
     }
+
+    /** Le prestataire assigné refuse la demande, par la vraie route. */
+    private function decline(ServiceProviderProfile $profile, ?MaintenanceRequest $mr = null): void
+    {
+        $mr ??= $this->mr;
+        $mr->refresh()->update(['assigned_to' => $profile->user_id, 'status' => MaintenanceStatus::Assigned]);
+        Sanctum::actingAs(User::query()->findOrFail($profile->user_id));
+        $this->postJson("/api/maintenance-requests/{$mr->id}/decline", ['reason' => 'Pas disponible'])->assertOk();
+    }
+
+    /**
+     * P281.08 (TCK-3375, décision du porteur) — qui a refusé CETTE demande passe après tous les autres,
+     * avant la coupe à trois ; à l'intérieur de chaque groupe, l'ordre écrit ne change pas.
+     */
+    public function test_who_declined_this_request_comes_after_everyone_else(): void
+    {
+        $best = $this->provider(['plumbing'], ['Médina'], rating: 5);
+        $second = $this->provider(['plumbing'], ['Médina'], rating: 4);
+        $third = $this->provider(['plumbing'], ['Thiès'], rating: 3);
+        $fourth = $this->provider(['plumbing'], ['Thiès'], rating: 2);
+
+        $this->travelTo('2026-12-10 09:00:00');
+        $this->decline($best);
+        $this->travelTo('2026-12-12 09:00:00');
+        $this->decline($second);
+        $this->travelTo('2026-12-13 09:00:00');
+
+        Sanctum::actingAs($this->admin);
+        $url = "/api/maintenance-requests/{$this->mr->id}/suggested-providers";
+        $data = $this->getJson($url)->assertOk()->json('data');
+        $this->assertSame([$third->id, $fourth->id, $best->id], array_column($data, 'id'));
+        $this->assertSame([null, null, '2026-12-10T09:00:00+00:00'], array_column($data, 'declined_at'));
+
+        // Un second refus du même : la date est celle du dernier.
+        $this->decline($best);
+        Sanctum::actingAs($this->admin);
+        $this->assertSame('2026-12-13T09:00:00+00:00', $this->getJson($url)->assertOk()->json('data.2.declined_at'));
+    }
+
+    /** P281.08 (TCK-3375) — seul du carnet, il reste proposé avec sa mention, et se réassigne ; ailleurs, rien n'est dit. */
+    public function test_a_lone_decliner_stays_offered_and_another_request_ignores_the_refusal(): void
+    {
+        $alone = $this->provider(['plumbing'], ['Médina']);
+        $other = MaintenanceRequest::factory()->create([
+            'property_id' => $this->property->id, 'requester_id' => $this->tenant->id,
+            'category' => MaintenanceCategory::Plumbing, 'status' => MaintenanceStatus::Open, 'assigned_to' => null,
+        ]);
+        $this->decline($alone);
+
+        Sanctum::actingAs($this->admin);
+        $data = $this->getJson("/api/maintenance-requests/{$this->mr->id}/suggested-providers")->assertOk()->json('data');
+        $this->assertSame([$alone->id], array_column($data, 'id'));
+        $this->assertNotNull($data[0]['declined_at']);
+        $this->assertNull($this->getJson("/api/maintenance-requests/{$other->id}/suggested-providers")->assertOk()->json('data.0.declined_at'));
+        $this->patchJson("/api/maintenance-requests/{$this->mr->id}", ['assigned_to' => $alone->user_id])->assertOk();
+    }
 }
