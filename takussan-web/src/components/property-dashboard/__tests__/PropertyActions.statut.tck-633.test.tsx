@@ -129,6 +129,16 @@ describe.each(Object.entries(MENUS))('remettre en ligne par le statut depuis « 
     expect(m.statutBrut).not.toHaveBeenCalled();
   });
 
+  it('TCK-3357 (P279.01) — un statut qui part en validation ne promet aucune mise en ligne', async () => {
+    m.changerStatut.mockResolvedValueOnce({ ok: true, data: { id: 47, status: 'pending_review' } });
+    const user = userEvent.setup();
+    render(withIntl(menu.rendre()));
+
+    await choisirStatut(user, 'Disponible');
+
+    await menu.dit('success', "Envoyé pour validation à l'administrateur de l'agence.");
+  });
+
   // Contre-vérification de 263df479b (verif-commercial, 2026-11-12) — la branche `depuisLeDialogue`
   // du `catch` n'était éprouvée par aucun test : une panne réseau DEPUIS « Vos coordonnées » doit se
   // dire DANS la boîte, qui reste ouverte pour réessayer, et non partir en toast derrière elle.

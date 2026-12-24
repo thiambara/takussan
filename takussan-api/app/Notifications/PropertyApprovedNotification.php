@@ -19,7 +19,17 @@ class PropertyApprovedNotification extends Notification implements ShouldQueue
     use Queueable;
     use RetriesWithBackoff;
 
-    public function __construct(public Property $property) {}
+    /**
+     * TCK-3357 — déclarée avec sa valeur, et non promue : un avis déjà en file, sérialisé sans elle, la
+     * retrouve vraie et garde son texte.
+     */
+    public bool $online = true;
+
+    /** @param  bool  $online  le bien est-il en ligne ({@see Property::isOnline()}) après l'approbation ? */
+    public function __construct(public Property $property, bool $online = true)
+    {
+        $this->online = $online;
+    }
 
     /**
      * TCK-1193 (P75.02) — non désactivable, comme le dit déjà le code
@@ -52,7 +62,7 @@ class PropertyApprovedNotification extends Notification implements ShouldQueue
     {
         return [
             'type' => NotificationType::System,
-            'code' => NotificationCode::PropertyApproved->value,
+            'code' => $this->code()->value,
             'params' => $this->params(),
             'target' => NotificationTarget::of('property', $this->property->id)->toArray(),
             'title' => $this->render($notifiable, 'title'),
@@ -70,6 +80,12 @@ class PropertyApprovedNotification extends Notification implements ShouldQueue
         ];
     }
 
+    /** L'approbation n'écrit ni la visibilité ni la date de publication : l'avis dit l'état réel. */
+    private function code(): NotificationCode
+    {
+        return $this->online ? NotificationCode::PropertyApproved : NotificationCode::PropertyApprovedOffline;
+    }
+
     /** @return array{property: ?string} */
     private function params(): array
     {
@@ -79,7 +95,7 @@ class PropertyApprovedNotification extends Notification implements ShouldQueue
     private function render(object $notifiable, string $surface): string
     {
         return app(NotificationRenderer::class)->render(
-            NotificationCode::PropertyApproved,
+            $this->code(),
             $this->params(),
             app()->getLocale(),
             $notifiable instanceof User ? $notifiable->timezone : null,

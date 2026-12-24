@@ -11565,6 +11565,7 @@
         },
         "publier": "Publish",
         "publie": "Property published: it is online.",
+        "approuveHorsLigne": "Property approved. It is not online yet: it still has to be published.",
         "publierEchec": "The property was not published. Check your connection, then try again.",
         "rappel": "Until it is published, this property is not online. “Request a correction” sends it back to its author with a reason and your words (at least {min} characters).",
         "detailIllisible": "The details of this property could not be read.",
@@ -25072,6 +25073,10 @@
           "title": "Property approved: {property}",
           "body": "Your property \"{property}\" was approved and is now visible on the platform."
         },
+        "approved_offline": {
+          "title": "Property approved: {property}",
+          "body": "Your property \"{property}\" was approved. It is not online yet: it still has to be published from its page."
+        },
         "rejected": {
           "title": "Property rejected: {property}",
           "body": "Your property \"{property}\" was rejected. Reason: {reason}. You can fix the listing and resubmit it from your workspace."
@@ -28298,6 +28303,7 @@
       "deleteBodyDetail": "The property <b>{title}</b> will be removed from your portfolio and taken off the site. This action cannot be undone.",
       "cancel": "Cancel",
       "sentForReview": "Sent for approval to the agency administrator: the listing goes online once approved.",
+      "sentForReviewStatus": "Sent for approval to the agency administrator.",
       "deletePending": "{count, plural, one {# pending request concerns this property. It can no longer be accepted: decline it to let the client know.} other {# pending requests concern this property. They can no longer be accepted: decline them to let the clients know.}}",
       "deletePendingUnread": "The number of pending requests for this property could not be read."
     },
@@ -29065,11 +29071,13 @@
   "propertyModeration": {
     "pendingTitle": "Awaiting approval",
     "pendingBody": "Your property is being reviewed. It will go live as soon as it is approved.",
+    "pendingBodyOffline": "Your property is being reviewed.",
     "rejectedTitle": "Publication rejected",
     "resubmit": "Fix and resubmit",
     "resubmitError": "Resubmission failed. Please try again.",
     "approvedTitle": "Property approved and published",
-    "approvedOn": "Approved on {date}"
+    "approvedOn": "Approved on {date}",
+    "approvedOfflineTitle": "Property approved, not online yet"
   },
   "dictee": {
     "erreurs": {

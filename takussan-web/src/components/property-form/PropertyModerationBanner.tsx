@@ -29,6 +29,10 @@ export function PropertyModerationBanner({ property }: PropertyModerationBannerP
   });
 
   const status = property.status;
+  // TCK-3357 (P279.01) — l'approbation ne publie pas : la mise en ligne ne se promet qu'à un bien ni privé ni jamais
+  // publié, d'après les motifs que l'API a jugés. Sans eux, l'écran ne promet rien.
+  const motifs = property.offline_reasons;
+  const enLigneUneFoisApprouve = motifs !== undefined && !motifs.includes('private') && !motifs.includes('not_published');
 
   if (status === 'pending_review') {
     return (
@@ -36,7 +40,7 @@ export function PropertyModerationBanner({ property }: PropertyModerationBannerP
         <Clock className="mt-0.5 size-5 shrink-0 text-warning" aria-hidden="true" />
         <div>
           <p className="text-sm font-semibold text-warning">{t('pendingTitle')}</p>
-          <p className="mt-0.5 text-xs text-warning">{t('pendingBody')}</p>
+          <p className="mt-0.5 text-xs text-warning">{t(enLigneUneFoisApprouve ? 'pendingBody' : 'pendingBodyOffline')}</p>
         </div>
       </div>
     );
@@ -82,7 +86,7 @@ export function PropertyModerationBanner({ property }: PropertyModerationBannerP
       <div className="flex items-start gap-3 rounded-xl border border-success/30 bg-success/10 px-4 py-3">
         <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-success" aria-hidden="true" />
         <div>
-          <p className="text-sm font-semibold text-success">{t('approvedTitle')}</p>
+          <p className="text-sm font-semibold text-success">{t(property.is_online === false ? 'approvedOfflineTitle' : 'approvedTitle')}</p>
           <p className="mt-0.5 text-xs text-success">
             {t('approvedOn', {
               date: fmt.date(property.approved_at, {

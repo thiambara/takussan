@@ -67,12 +67,18 @@ class PropertyModerationService
                 ->log('Bien approuvé');
         }));
 
+        // TCK-3357 (P279.01, P279.02) — approuver n'est pas publier : un bien privé, ou dont le verrou vient
+        // d'être levé (ADR-0043 § 4), reste hors ligne. L'avis et la réponse (`is_online`) le disent.
+        $online = $property->isOnline();
         $owner = $property->owner;
         if ($owner) {
-            $owner->notify(new PropertyApprovedNotification($property));
+            $owner->notify(new PropertyApprovedNotification($property, $online));
         }
 
-        return $property->refresh();
+        $property->refresh();
+        $property->markOnline($online);
+
+        return $property;
     }
 
     /**

@@ -1008,6 +1008,11 @@ return [
                 'body' => 'Your property ":property" was approved and is now visible on the platform.',
                 'sms' => 'Takussan: listing ":property" approved.',
             ],
+            'approved_offline' => [
+                'title' => 'Property approved: :property',
+                'body' => 'Your property ":property" was approved. It is not online yet: it still has to be published from its page.',
+                'sms' => 'Takussan: listing ":property" approved, to be published.',
+            ],
             'assigned_to_owner' => [
                 'title' => 'A property saved in your name: :property',
                 'body' => 'Your agency has saved the property “:property” in your name. You will find it among your properties, with its leases and your owner statement.',

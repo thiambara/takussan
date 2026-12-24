@@ -10296,6 +10296,7 @@
         },
         "publier": "Publier",
         "publie": "Bien publié : il est en ligne.",
+        "approuveHorsLigne": "Bien approuvé. Il n’est pas encore en ligne : il reste à le publier.",
         "publierEchec": "Le bien n’a pas été publié. Vérifiez votre connexion, puis réessayez.",
         "rappel": "Tant qu’il n’est pas publié, ce bien n’est pas en ligne. « Demander une correction » renvoie le bien à son auteur avec un motif et vos mots ({min} caractères au moins).",
         "detailIllisible": "Le détail de ce bien n’a pas pu être lu.",
@@ -25072,6 +25073,10 @@
           "title": "Yégle bi nangu nañu ko : {property}",
           "body": "Sa yégle « {property} » nangu nañu ko, ñépp mën nañu koo gis léegi."
         },
+        "approved_offline": {
+          "title": "Bien approuvé : {property}",
+          "body": "Votre bien « {property} » a été approuvé. Il n'est pas encore en ligne : il reste à le publier depuis sa fiche."
+        },
         "rejected": {
           "title": "Yégle bi gàntu nañu ko : {property}",
           "body": "Sa yégle « {property} » gàntu nañu ko. Ngirte : {reason}. Mën nga koo defar te yónneewaat ko ci sa bérab."
@@ -28298,6 +28303,7 @@
       "deleteBodyDetail": "Kër gi <b>{title}</b> dañu koy dindi ci sa portfey, te du feeñati ci sit bi. Jëf bii mënatul dellu.",
       "cancel": "Neenal",
       "sentForReview": "Yónnee nañ ko administrateur agence bi ngir mu nangu ko : kër gi dina feeñ su ko nanguwee.",
+      "sentForReviewStatus": "Envoyé pour validation à l'administrateur de l'agence.",
       "deletePending": "{count, plural, one {# demande en attente porte sur ce bien. Elle ne pourra plus être acceptée : refusez-la pour prévenir le client.} other {# demandes en attente portent sur ce bien. Elles ne pourront plus être acceptées : refusez-les pour prévenir les clients.}}",
       "deletePendingUnread": "Le nombre de demandes en attente sur ce bien n’a pas pu être lu."
     },
@@ -29065,11 +29071,13 @@
   "propertyModeration": {
     "pendingTitle": "Muy xaar nangu",
     "pendingBody": "Ñu ngi seetlu sa kër. Dina feeñ bu ñu ko nangoo.",
+    "pendingBodyOffline": "Votre bien est en cours de vérification.",
     "rejectedTitle": "Bañ nañu génne ko",
     "resubmit": "Defar te yónneeaat",
     "resubmitError": "Njuumte ci yónneeaat bi. Jéemaatal su la neexee.",
     "approvedTitle": "Nangu nañu kër gi te génne ko",
-    "approvedOn": "Nangu nañu ko ci {date}"
+    "approvedOn": "Nangu nañu ko ci {date}",
+    "approvedOfflineTitle": "Bien approuvé, pas encore en ligne"
   },
   "dictee": {
     "erreurs": {

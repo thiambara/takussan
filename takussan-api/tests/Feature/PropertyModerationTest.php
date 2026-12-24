@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Agency;
+use App\Models\AppNotification;
 use App\Models\Enums\AgencyKind;
 use App\Models\Enums\PropertyStatus;
 use App\Models\Enums\PropertyVisibility;
@@ -323,5 +324,81 @@ class PropertyModerationTest extends TestCase
 
         $agency->update(['kind' => AgencyKind::Standard]);
         $this->getJson('/api/properties/moderation')->assertOk();
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
+    // Ce que l'approbation dit : l'état réel du bien (TCK-3357, P279.01 et P279.02)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /** @return array{code: ?string, body: string} le dernier avis reçu par ce compte */
+    private function dernierAvis(User $user): array
+    {
+        $avis = AppNotification::query()->where('user_id', $user->id)->latest('id')->firstOrFail();
+
+        return ['code' => $avis->code, 'body' => (string) $avis->body];
+    }
+
+    /** P279.01 — un brouillon privé passé « Disponible », puis approuvé : ni en ligne, ni annoncé tel. */
+    public function test_un_bien_prive_approuve_n_est_pas_annonce_en_ligne(): void
+    {
+        $agency = Agency::factory()->create(['moderation_required' => true]);
+        $agent = $this->actingAsRole('agent', ['agency_id' => $agency->id]);
+        $property = Property::factory()->draft()->create([
+            'agency_id' => $agency->id, 'user_id' => $agent->id, 'title' => 'Villa Ngor', 'visibility' => PropertyVisibility::Private,
+        ]);
+        $this->putJson("/api/properties/{$property->id}/status", ['status' => 'available'])
+            ->assertOk()->assertJsonPath('data.status', 'pending_review');
+
+        $this->actingAsRole('agency_admin', ['agency_id' => $agency->id]);
+        $this->postJson("/api/properties/{$property->id}/approve")->assertOk()
+            ->assertJsonPath('data.status', 'available')
+            ->assertJsonPath('data.visibility', 'private')
+            ->assertJsonPath('data.is_online', false);
+
+        $this->assertNull($property->fresh()->published_at);
+        $this->assertSame([
+            'code' => 'property.approved_offline',
+            'body' => 'Votre bien « Villa Ngor » a été approuvé. Il n\'est pas encore en ligne : il reste à le publier depuis sa fiche.',
+        ], $this->dernierAvis($agent));
+    }
+
+    /** P279.01, témoin — un bien réellement mis en ligne garde l'avis d'avant. */
+    public function test_un_bien_publie_puis_approuve_est_annonce_en_ligne(): void
+    {
+        $agency = Agency::factory()->create(['moderation_required' => true]);
+        $agent = User::factory()->create(['agency_id' => $agency->id]);
+        $property = Property::factory()->published()->create([
+            'agency_id' => $agency->id, 'user_id' => $agent->id, 'title' => 'Villa Ngor', 'status' => PropertyStatus::PendingReview,
+        ]);
+
+        $this->actingAsRole('agency_admin', ['agency_id' => $agency->id]);
+        $this->postJson("/api/properties/{$property->id}/approve")->assertOk()->assertJsonPath('data.is_online', true);
+
+        $this->assertSame([
+            'code' => 'property.approved',
+            'body' => 'Votre bien « Villa Ngor » a été approuvé et est maintenant visible sur la plateforme.',
+        ], $this->dernierAvis($agent));
+    }
+
+    /** P279.02 (ADR-0043 § 4) — masquée, resoumise, approuvée par la console : publiable, pas encore publique. */
+    public function test_la_levee_du_verrou_n_annonce_pas_le_bien_en_ligne(): void
+    {
+        $agency = Agency::factory()->create();
+        $agent = $this->actingAsRole('agent', ['agency_id' => $agency->id]);
+        $property = Property::factory()->published()->create(['agency_id' => $agency->id, 'user_id' => $agent->id, 'title' => 'Villa Ngor']);
+        $report = PropertyReport::create(['property_id' => $property->id, 'reason' => 'fraud', 'details' => 'Annonce douteuse.']);
+
+        $super = $this->actingAsRole('super_admin');
+        $this->postJson("/api/admin/moderation/property_report:{$report->id}/decide", ['decision' => 'hide', 'reason_code' => 'fraud'])->assertOk();
+        $this->actingAs($agent)->postJson("/api/properties/{$property->id}/resubmit")->assertOk();
+        $this->actingAs($super)->postJson("/api/admin/moderation/property:{$property->id}/decide", ['decision' => 'approve'])->assertOk();
+
+        $property->refresh();
+        $this->assertNull($property->platform_hold_at);
+        $this->assertSame(PropertyStatus::Available, $property->status);
+        $this->assertFalse($property->isOnline());
+        $avis = $this->dernierAvis($agent);
+        $this->assertSame('property.approved_offline', $avis['code']);
+        $this->assertStringNotContainsString('visible', $avis['body']);
     }
 }
