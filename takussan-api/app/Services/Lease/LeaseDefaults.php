@@ -105,7 +105,6 @@ final class LeaseDefaults
             'agency_fee_months' => $mensuel && $property->agency_fee_months !== null
                 ? $this->fromProperty($this->number((float) $property->agency_fee_months))
                 : null,
-            'entry_cost' => $this->entryCost($property),
             'payment_day' => ['value' => self::PAYMENT_DAY, 'source' => self::SOURCE_PLATFORM],
             'late_fee_percent' => $this->scoped('lease.late_fee_percent', $agencyId, $this->lateFeePercent($agencyId)),
             'late_fee_grace_days' => $this->scoped('lease.late_fee_grace_days', $agencyId, $this->lateFeeGraceDays($agencyId)),
@@ -189,24 +188,6 @@ final class LeaseDefaults
         $type = $property->type instanceof PropertyType ? $property->type : PropertyType::tryFrom((string) $property->type);
 
         return in_array($type, self::COMMERCIAL_TYPES, true) ? LeaseType::CommercialRent : LeaseType::ResidentialRent;
-    }
-
-    /** @return array<string, mixed>|null */
-    private function entryCost(Property $property): ?array
-    {
-        $cout = CoutDEntree::pour($property);
-        if ($cout === null) {
-            return null;
-        }
-        $cout['total'] = $this->number((float) $cout['total']);
-        if ($cout['monthly_charges'] !== null) {
-            $cout['monthly_charges'] = $this->number((float) $cout['monthly_charges']);
-        }
-        if ($cout['agency_fee_months'] !== null) {
-            $cout['agency_fee_months'] = $this->number((float) $cout['agency_fee_months']);
-        }
-
-        return $cout;
     }
 
     /** @return array{value: mixed, source: string} */

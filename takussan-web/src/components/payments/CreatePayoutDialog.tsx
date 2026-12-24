@@ -175,6 +175,14 @@ export function CreatePayoutDialog({ open, onOpenChange, onCreated, bailleurInit
       setError(messageErreur(e, t('verifyFailed')));
     }
   };
+  // P281.10 (TCK-3477) — ce que le calcul écarte se dit sous lui, avec sa raison.
+  const LIGNE_EN_ATTENTE = { lease_payment: 'leaseLine', booking_payment: 'bookingLine', late_fee: 'lateFeeLine' } as const;
+  const retenues = prep
+    ? [
+        ...prep.awaiting_platform.map((p) => ({ ...p, raison: t('awaitingPlatform') })),
+        ...prep.held_for_refund.map((p) => ({ ...p, kind: 'booking_payment' as const, reference: p.booking_reference, raison: t('heldForRefund') })),
+      ]
+    : [];
   const canSubmit = prep !== undefined && lineCount > 0 && prep.totals.net >= 0 && !createPayout.isPending;
 
   const reset = () => {
@@ -414,6 +422,33 @@ export function CreatePayoutDialog({ open, onOpenChange, onCreated, bailleurInit
                   </div>
                 ))}
               </dl>
+
+              {lineCount > 0 && prep.totals.net < 0 ? (
+                <p role="alert" className="rounded-xl border border-border bg-card p-3 text-sm text-destructive">
+                  {t('netNegative')}
+                </p>
+              ) : null}
+
+              {retenues.length > 0 ? (
+                <section aria-labelledby="payout-retenues" className="space-y-2 rounded-xl border border-border p-3">
+                  <h4 id="payout-retenues" className="text-xs font-medium text-muted-foreground">
+                    {t('heldBack')}
+                  </h4>
+                  <ul className="space-y-2 text-sm">
+                    {retenues.map((p) => (
+                      <li key={`${p.raison}-${p.kind}-${p.id}`} className="flex flex-wrap items-baseline justify-between gap-x-4">
+                        <span>
+                          {t(LIGNE_EN_ATTENTE[p.kind], { reference: p.reference ?? `#${p.id}` })}
+                          <span className="block text-xs text-muted-foreground">
+                            {p.paid_at ? `${p.raison} · ${formatDate(p.paid_at, locale)}` : p.raison}
+                          </span>
+                        </span>
+                        <span className="tabular-nums">{formatCurrency(p.amount, locale, { currency: p.currency })}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
 
               {belowPlatformFee > 0 ? (
                 <p role="status" className="rounded-xl border border-border bg-card p-3 text-sm text-foreground">

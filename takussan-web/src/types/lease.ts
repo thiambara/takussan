@@ -354,7 +354,6 @@ export type LeaseDefaults = {
   readonly deposit_amount: DefautDuBail | null;
   readonly advance_months: DefautDuBail | null;
   readonly agency_fee_months: DefautDuBail | null;
-  readonly entry_cost: { readonly total: number } | null;
   readonly payment_day: DefautDuBail;
   readonly late_fee_percent: DefautDuBail;
   readonly late_fee_grace_days: DefautDuBail;

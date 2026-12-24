@@ -54,7 +54,8 @@ class StorePayoutRequest extends BaseFormRequest
             'lease_payment_ids.*' => ['integer', 'distinct'],
             'booking_payment_ids' => ['nullable', 'array', 'max:500', $oneItem],
             'booking_payment_ids.*' => ['integer', 'distinct'],
-            'service_provider_bill_ids' => ['nullable', 'array', 'max:100', $oneItem],
+            // P281.10 (TCK-3477) — la borne des trois autres listes : la préparation propose toutes les factures dues.
+            'service_provider_bill_ids' => ['nullable', 'array', 'max:500', $oneItem],
             'service_provider_bill_ids.*' => ['integer', 'distinct'],
             // P206.01 — les lignes de loyer dont la pénalité de retard réglée est reversée.
             'late_fee_lease_payment_ids' => ['nullable', 'array', 'max:500', $oneItem],

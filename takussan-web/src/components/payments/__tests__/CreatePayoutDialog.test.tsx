@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { doublerLApi } from '@/test/api-simulee';
@@ -40,6 +40,8 @@ const CALCUL = {
   requires_approval: true,
   approval_threshold: 100000,
   approval_window_days: 27,
+  awaiting_platform: [] as unknown[],
+  held_for_refund: [] as unknown[],
   payout_methods: [
     { id: 8, kind: 'wave', masked_identifier: '•••• 4567', is_default: true, verified: true },
     { id: 9, kind: 'orange_money', masked_identifier: '•••• 8899', is_default: false, verified: false },
@@ -206,6 +208,39 @@ describe('CreatePayoutDialog — le calcul se lit, il ne se saisit pas (TCK-594)
   it('ne montre pas de ligne de reprise quand rien n’est repris', async () => {
     await monterLeCalcul();
     expect(screen.queryByText('Reprise')).not.toBeInTheDocument();
+  });
+
+  // P281.10 (TCK-3477) — les pièces écartées sont dites avec leur raison ; les totaux n'en bougent pas.
+  it('liste les pièces retenues sous le calcul, chacune avec sa raison', async () => {
+    await monterLeCalcul({
+      ...CALCUL,
+      lines: { lease_payments: [], booking_payments: [], service_provider_bills: [], late_fees: [] },
+      totals: { gross: 0, commission: 0, fees: 0, clawback: 0, net: 0, platform_fee: 0 },
+      awaiting_platform: [
+        { kind: 'lease_payment', id: 201, reference: 'BAIL-9', amount: 150000, currency: 'XOF', paid_at: '2026-09-10T10:00:00Z' },
+        { kind: 'late_fee', id: 201, reference: 'BAIL-9', amount: 7500, currency: 'XOF', paid_at: '2026-09-12T10:00:00Z' },
+      ],
+      held_for_refund: [{ id: 301, booking_id: 12, booking_reference: 'RES-12', amount: 50000, currency: 'XOF', paid_at: '2026-09-11T10:00:00Z' }],
+    });
+
+    const retenues = within(screen.getByRole('region', { name: 'Pas encore reversable, hors du calcul' })).getAllByRole('listitem').map((li) => sansEspaces(li.textContent ?? ''));
+    expect(retenues).toHaveLength(3);
+    expect(retenues[0]).toMatch(/^Loyer—bailBAIL-9EnattenteduversementdeTakussan.*150000FCFA$/);
+    expect(retenues[1]).toMatch(/^Pénalitéderetard—bailBAIL-9EnattenteduversementdeTakussan.*7500FCFA$/);
+    expect(retenues[2]).toMatch(/^RéservationRES-12Remboursementàtraiter.*50000FCFA$/);
+    expect(total('Net')).toBe('0FCFA');
+  });
+
+  it('dit pourquoi un net négatif ne se reverse pas', async () => {
+    await monterLeCalcul({ ...CALCUL, totals: { ...CALCUL.totals, fees: 250000, net: -52000 } });
+    expect(screen.getByRole('alert')).toHaveTextContent('Les frais à déduire dépassent les encaissements de la période, commission déduite : le reversement ne peut pas être créé.');
+    expect(screen.getByRole('button', { name: 'Créer le reversement' })).toBeDisabled();
+  });
+
+  it('ne parle ni de pièce retenue ni de net négatif quand il n’y en a pas', async () => {
+    await monterLeCalcul();
+    expect(screen.queryByRole('region', { name: 'Pas encore reversable, hors du calcul' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it("propose à l'agence de vérifier une destination en attente, et seulement celle-là", async () => {

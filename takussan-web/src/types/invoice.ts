@@ -305,6 +305,26 @@ export type PayoutPreparation = {
   approval_threshold: number | null;
   /** VERIF-594 passe 2, N-3 — la fenêtre du cumul, en jours glissants (`PayoutApprovalRule::WINDOW_DAYS`). */
   approval_window_days: number;
+  /**
+   * P281.10 (TCK-3477) — les pièces de la période écartées du calcul, hors des totaux : encaissées par la plateforme et
+   * pas encore versées à l'agence (`awaiting_platform`), ou acomptes à rembourser (`held_for_refund`, TCK-2154).
+   */
+  awaiting_platform: Array<{
+    kind: 'lease_payment' | 'booking_payment' | 'late_fee';
+    id: number;
+    reference: string | null;
+    amount: number;
+    currency: string;
+    paid_at: string | null;
+  }>;
+  held_for_refund: Array<{
+    id: number;
+    booking_id: number;
+    booking_reference: string | null;
+    amount: number;
+    currency: string;
+    paid_at: string | null;
+  }>;
   payout_methods: Array<Pick<PayoutMethod, 'id' | 'kind' | 'masked_identifier' | 'is_default' | 'verified'>>;
 };
 

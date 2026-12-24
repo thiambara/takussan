@@ -4,8 +4,11 @@ namespace Tests\Feature\Api;
 
 use App\Models\Enums\AgencyKind;
 use App\Models\Enums\LeasePaymentType;
+use App\Models\Enums\MaintenanceStatus;
+use App\Models\MaintenanceRequest;
 use App\Models\Payout;
 use App\Models\Profiles\OwnerProfile;
+use App\Models\ServiceProviderBill;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -156,6 +159,31 @@ class PayoutPreparationTest extends TestCase
             'standard, le bailleur d’une autre agence' => [AgencyKind::Standard, 'etranger', 403, 'payout.landlord_not_in_agency'],
             'témoin : standard, un bailleur' => [AgencyKind::Standard, 'tiers', 201, null],
         ];
+    }
+
+    /** P281.10 (TCK-3477) — la préparation ne borne pas ses lignes : la création accepte ce qu'elle a proposé, jusqu'à 500. */
+    public function test_the_creation_accepts_more_than_a_hundred_bills_the_preparation_offered(): void
+    {
+        $agency = $this->moneyAgency();
+        $landlord = $this->landlordOf($agency);
+        $lease = $this->leaseOf($agency, $landlord, 10);
+        $rent = $this->leasePayment($lease, 200_000);
+        // Une facture ouverte par intervention : 101 factures, 101 interventions.
+        MaintenanceRequest::factory()->count(101)->create(['property_id' => $lease->property_id, 'status' => MaintenanceStatus::Completed])
+            ->each(fn (MaintenanceRequest $intervention) => ServiceProviderBill::factory()->validated()->create([
+                'maintenance_request_id' => $intervention->id, 'provider_id' => $landlord->id,
+                'agency_id' => $agency->id, 'property_id' => $lease->property_id, 'amount' => 100,
+            ]));
+        Sanctum::actingAs($this->agencyAgent($agency));
+
+        $bills = array_column($this->prepare($landlord->id)->assertOk()->json('data.lines.service_provider_bills'), 'id');
+        $this->assertCount(101, $bills);
+        $corps = ['landlord_id' => $landlord->id, 'lease_payment_ids' => [$rent->id]];
+
+        $this->postJson('/api/payouts', $corps + ['service_provider_bill_ids' => range(1, 501)])
+            ->assertStatus(422)->assertJsonValidationErrors(['service_provider_bill_ids']);
+        $this->postJson('/api/payouts', $corps + ['service_provider_bill_ids' => $bills])
+            ->assertCreated()->assertJsonPath('data.fees_amount', 10_100);
     }
 
     public function test_ac2_the_payout_created_from_the_ids_carries_the_computed_gross_whatever_the_body_says(): void

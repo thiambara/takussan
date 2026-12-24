@@ -109,6 +109,42 @@ class ReversementApresLaPlateformeTest extends TestCase
         $this->assertSame([$deposit->id], $prepare());
     }
 
+    /**
+     * P281.10 (TCK-3477) — une pièce écartée parce qu'elle attend le versement de la plateforme est dite par la
+     * préparation, hors des lignes et des totaux ; versée, elle passe dans les lignes.
+     */
+    public function test_the_preparation_names_the_pieces_waiting_for_the_platform_outside_the_totals(): void
+    {
+        $agency = $this->moneyAgency();
+        $landlord = $this->landlordOf($agency);
+        $lease = $this->leaseOf($agency, $landlord, 10);
+        $this->leasePayment($lease, 20_000);
+        $online = $this->leasePayment($lease, 150_000);
+        $online->forceFill(['late_fee_amount' => 7_500, 'late_fee_paid_at' => '2026-09-12 10:00:00'])->save();
+        $this->soldeParLaPlateforme($online, 7_500);
+        $property = Property::factory()->create(['agency_id' => $agency->id, 'user_id' => $landlord->id]);
+        $booking = Booking::factory()->create(['property_id' => $property->id, 'agency_id' => $agency->id, 'status' => BookingStatus::Confirmed]);
+        $deposit = $this->soldeParLaPlateforme(BookingPayment::factory()->create([
+            'booking_id' => $booking->id, 'amount' => 50_000, 'status' => PaymentStatus::Paid, 'paid_at' => '2026-09-10 10:00:00',
+        ]));
+        Sanctum::actingAs($this->agencyAgent($agency));
+        $prepare = fn () => $this->getJson("/api/payouts/preparation?landlord_id={$landlord->id}&period_start=2026-09-01&period_end=2026-09-30")->assertOk();
+
+        $avant = $prepare();
+        $this->assertSame([
+            ['lease_payment', $online->id, $lease->reference_number, 150_000, 'XOF'],
+            ['booking_payment', $deposit->id, $booking->reference_number, 50_000, 'XOF'],
+            ['late_fee', $online->id, $lease->reference_number, 7_500, 'XOF'],
+        ], array_map(fn (array $p) => [$p['kind'], $p['id'], $p['reference'], (int) $p['amount'], $p['currency']], $avant->json('data.awaiting_platform')));
+        $this->assertSame('2026-09-12', substr((string) $avant->json('data.awaiting_platform.2.paid_at'), 0, 10));
+        $this->assertSame(20_000, (int) $avant->json('data.totals.gross'));
+
+        $verse = $this->closedBy($online, $agency, PlatformPayoutStatus::Paid);
+        $deposit->forceFill(['platform_payout_id' => $verse->id])->save();
+        $apres = $prepare()->assertJsonPath('data.awaiting_platform', []);
+        $this->assertSame(227_500, (int) $apres->json('data.totals.gross'));
+    }
+
     public function test_an_individual_agency_stays_outside_the_rule(): void
     {
         $agency = $this->moneyAgency(['kind' => AgencyKind::Individual]);

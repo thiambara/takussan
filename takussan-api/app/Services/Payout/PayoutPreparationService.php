@@ -80,6 +80,7 @@ final class PayoutPreparationService
             'requires_approval' => $this->approvalRule->requiresApproval($agency, (float) $computation['totals']['net'], $own, PayeeRole::Landlord, (int) $landlord->id),
             'approval_threshold' => $threshold !== null ? (float) $threshold : null,
             'approval_window_days' => PayoutApprovalRule::WINDOW_DAYS,
+            'awaiting_platform' => $this->awaitingPlatform($agency, $landlord, $start, $end, $leasePayments, $bookingPayments, $lateFees),
             // TCK-2154 (P200.02) — les acomptes d'une réservation close dont le remboursement est à
             // traiter : écartés du calcul, et dits ici pour que l'agence sache pourquoi.
             'held_for_refund' => $this->calculator->bookingPaymentsHeldForRefund((int) $agency->id, (int) $landlord->id, $start, $end)
@@ -112,6 +113,48 @@ final class PayoutPreparationService
                 ->values()
                 ->all(),
         ]);
+    }
+
+    /**
+     * P281.10 (TCK-3477) — les pièces de la période que `exceptAwaitingPlatform()` a écartées : la plateforme les a
+     * encaissées et ne les a pas encore versées à l'agence. Dites à part, hors des lignes et des totaux.
+     *
+     * @param  Collection<int, LeasePayment>  $leasePayments  les loyers gardés
+     * @param  Collection<int, BookingPayment>  $bookingPayments  les acomptes gardés
+     * @param  Collection<int, LeasePayment>  $lateFees  les pénalités gardées
+     * @return list<array{kind: string, id: int, reference: ?string, amount: float, currency: string, paid_at: ?string}>
+     */
+    private function awaitingPlatform(Agency $agency, User $landlord, CarbonInterface $start, CarbonInterface $end, Collection $leasePayments, Collection $bookingPayments, Collection $lateFees): array
+    {
+        $scope = [(int) $agency->id, (int) $landlord->id, $start, $end];
+
+        // Le calcul lui-même donne les montants (nets des remboursements), par devise : jamais une seconde règle.
+        $computations = $this->calculator->computeByCurrency(
+            $agency,
+            $this->calculator->leasePayments(...$scope)->whereKeyNot($leasePayments->modelKeys())->get(),
+            $this->calculator->bookingPayments(...$scope)->whereKeyNot($bookingPayments->modelKeys())->get(),
+            collect(),
+            [],
+            $this->calculator->lateFees(...$scope)->whereKeyNot($lateFees->modelKeys())->get(),
+        );
+
+        $waiting = [];
+        foreach (['lease_payments' => 'lease_payment', 'booking_payments' => 'booking_payment', 'late_fees' => 'late_fee'] as $lines => $kind) {
+            foreach ($computations as $currency => $computation) {
+                foreach ($computation['lines'][$lines] as $line) {
+                    $waiting[] = [
+                        'kind' => $kind,
+                        'id' => (int) $line['id'],
+                        'reference' => $line['lease_reference'] ?? $line['booking_reference'] ?? null,
+                        'amount' => (float) $line['amount'],
+                        'currency' => $currency,
+                        'paid_at' => $line['paid_at'],
+                    ];
+                }
+            }
+        }
+
+        return $waiting;
     }
 
     /**
