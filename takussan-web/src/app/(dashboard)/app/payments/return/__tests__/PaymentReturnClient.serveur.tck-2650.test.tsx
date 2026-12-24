@@ -44,10 +44,11 @@ function prochaineInterrogation(): unknown {
 
 async function ouvrir(qs: string) {
   etat.qs = qs;
-  render(withIntl(<PaymentReturnClient />));
+  const rendu = render(withIntl(<PaymentReturnClient />));
   await act(async () => {
     vi.advanceTimersByTime(900);
   });
+  return rendu;
 }
 
 beforeEach(() => {
@@ -129,7 +130,7 @@ describe('TCK-2650 — la carte nomme ce que le serveur a rendu', () => {
     etat.data = { data: { status: 'pending', payment: { amount: 1_355_000, currency: 'XOF', provider: 'wave', period_start: '2026-12-01', reference_number: 'LPY-M3ZQ8E' } } };
     await ouvrir('payment_type=lease-payments&payment_id=12&status=success');
 
-    expect(screen.getByText('Wave nous confirme votre paiement de 1 355 000 F. Vous recevrez un SMS dès que c’est fait. Vous pouvez fermer cette page.', { normalizer: (t) => t.replace(/\s/gu, ' ') })).toBeInTheDocument();
+    expect(screen.getByText('Wave nous confirme votre paiement de 1 355 000 F. Vous serez prévenu dès que c’est fait. Vous pouvez fermer cette page.', { normalizer: (t) => t.replace(/\s/gu, ' ') })).toBeInTheDocument();
     expect(screen.getByText('Loyer de décembre 2026')).toBeInTheDocument();
     expect(screen.getByText('En attente de Wave')).toBeInTheDocument();
     expect(screen.getByText('LPY-M3ZQ8E')).toBeInTheDocument();
@@ -141,7 +142,7 @@ describe('TCK-2650 — la carte nomme ce que le serveur a rendu', () => {
     };
     await ouvrir('payment_type=lease-payments&payment_id=12');
     const espaces = { normalizer: (t: string) => t.replace(/\s/gu, ' ') };
-    expect(screen.getByText('Wave nous confirme votre paiement de 157 500 F. Vous recevrez un SMS dès que c’est fait. Vous pouvez fermer cette page.', espaces)).toBeInTheDocument();
+    expect(screen.getByText('Wave nous confirme votre paiement de 157 500 F. Vous serez prévenu dès que c’est fait. Vous pouvez fermer cette page.', espaces)).toBeInTheDocument();
     expect(screen.getByText('dont pénalité de retard')).toBeInTheDocument();
     expect(screen.getByText('7 500 F', espaces)).toBeInTheDocument();
   });
@@ -152,7 +153,7 @@ describe('TCK-2650 — la carte nomme ce que le serveur a rendu', () => {
       data: { status: 'pending', payment: { amount: 150_000, checkout_amount: 157_500, checkout_late_fee_amount: 0, currency: 'XOF', provider: 'wave', period_start: '2026-12-01' } },
     };
     await ouvrir('payment_type=lease-payments&payment_id=12');
-    expect(screen.getByText('Wave nous confirme votre paiement de 157 500 F. Vous recevrez un SMS dès que c’est fait. Vous pouvez fermer cette page.', { normalizer: (t) => t.replace(/\s/gu, ' ') })).toBeInTheDocument();
+    expect(screen.getByText('Wave nous confirme votre paiement de 157 500 F. Vous serez prévenu dès que c’est fait. Vous pouvez fermer cette page.', { normalizer: (t) => t.replace(/\s/gu, ' ') })).toBeInTheDocument();
     expect(screen.queryByText('dont pénalité de retard')).toBeNull();
   });
 
@@ -167,7 +168,7 @@ describe('TCK-2650 — la carte nomme ce que le serveur a rendu', () => {
       data: { status: 'pending', payment: { amount: 150_000, checkout_amount: null, checkout_late_fee_amount: null, currency: 'XOF', provider: 'wave', period_start: '2026-12-01' } },
     };
     await ouvrir('payment_type=lease-payments&payment_id=12');
-    expect(screen.getByText('Wave nous confirme votre paiement de 150 000 F. Vous recevrez un SMS dès que c’est fait. Vous pouvez fermer cette page.', { normalizer: (t) => t.replace(/\s/gu, ' ') })).toBeInTheDocument();
+    expect(screen.getByText('Wave nous confirme votre paiement de 150 000 F. Vous serez prévenu dès que c’est fait. Vous pouvez fermer cette page.', { normalizer: (t) => t.replace(/\s/gu, ' ') })).toBeInTheDocument();
     expect(screen.queryByText('dont pénalité de retard')).toBeNull();
   });
 
@@ -181,8 +182,27 @@ describe('TCK-2650 — la carte nomme ce que le serveur a rendu', () => {
     etat.data = { data: { status: 'pending' } };
     await ouvrir('payment_type=lease-payments&payment_id=12&status=success&amount=1&provider=wave');
 
-    expect(screen.getByText('Nous attendons la confirmation de votre paiement. Vous recevrez un SMS dès que c’est fait. Vous pouvez fermer cette page.')).toBeInTheDocument();
+    expect(screen.getByText('Nous attendons la confirmation de votre paiement. Vous serez prévenu dès que c’est fait. Vous pouvez fermer cette page.')).toBeInTheDocument();
     expect(document.querySelector('[data-slot="detail-du-paiement"]')).toBeNull();
     expect(screen.queryByText(/Wave/)).toBeNull();
+  });
+
+  // TCK-3525 (P297.02) — seul le payeur d'une échéance de bail est prévenu ; le canal n'est jamais promis.
+  const LOYER = 'Vous serez prévenu dès que c’est fait.';
+  const AUTRE = 'Il apparaîtra dans vos paiements dès que l’opérateur le confirme.';
+  it.each([
+    ['lease-payments', LOYER, AUTRE],
+    ['booking-payments', AUTRE, LOYER],
+    ['invoices', AUTRE, LOYER],
+  ])('l’attente ne promet que ce qui est tenu (%s)', async (type, dite, tue) => {
+    for (const payment of [undefined, { amount: 1_000, currency: 'XOF', provider: 'wave' }]) {
+      etat.data = { data: { status: 'pending', payment } };
+      const { unmount } = await ouvrir(`payment_type=${type}&payment_id=12`);
+      const carte = document.querySelector('[data-slot="carte-du-retour"]')?.textContent ?? '';
+      expect(carte).toContain(`${dite} Vous pouvez fermer cette page.`);
+      expect(carte).not.toContain(tue);
+      expect(carte).not.toMatch(/SMS/);
+      unmount();
+    }
   });
 });

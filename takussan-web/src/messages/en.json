@@ -5415,8 +5415,8 @@
       "verification": "Checking your payment…",
       "attente": {
         "titre": "Payment being confirmed",
-        "texte": "We are waiting for your payment to be confirmed. You will receive a text message as soon as it is. You can close this page.",
-        "texteNomme": "{fournisseur} is confirming your payment of {montant}. You will receive a text message as soon as it is. You can close this page.",
+        "texte": "We are waiting for your payment to be confirmed. {loyer, select, oui {You will be notified as soon as it is.} other {It will appear in your payments as soon as the operator confirms it.}} You can close this page.",
+        "texteNomme": "{fournisseur} is confirming your payment of {montant}. {loyer, select, oui {You will be notified as soon as it is.} other {It will appear in your payments as soon as the operator confirms it.}} You can close this page.",
         "texteEpuise": "Confirmation is taking longer than usual. Your payment will appear in your payments as soon as the operator confirms it.",
         "auto": "Checking automatically every 15 seconds"
       },

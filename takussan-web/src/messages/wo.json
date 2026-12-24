@@ -4139,8 +4139,8 @@
       "verification": "Vérification du paiement…",
       "attente": {
         "titre": "Paiement en cours de confirmation",
-        "texte": "Nous attendons la confirmation de votre paiement. Vous recevrez un SMS dès que c’est fait. Vous pouvez fermer cette page.",
-        "texteNomme": "{fournisseur} nous confirme votre paiement de {montant}. Vous recevrez un SMS dès que c’est fait. Vous pouvez fermer cette page.",
+        "texte": "Nous attendons la confirmation de votre paiement. {loyer, select, oui {Vous serez prévenu dès que c’est fait.} other {Il apparaîtra dans vos paiements dès que l’opérateur le confirme.}} Vous pouvez fermer cette page.",
+        "texteNomme": "{fournisseur} nous confirme votre paiement de {montant}. {loyer, select, oui {Vous serez prévenu dès que c’est fait.} other {Il apparaîtra dans vos paiements dès que l’opérateur le confirme.}} Vous pouvez fermer cette page.",
         "texteEpuise": "La confirmation tarde. Votre paiement apparaîtra dans vos paiements dès que l’opérateur le confirme.",
         "auto": "Vérification automatique toutes les 15 secondes"
       },
