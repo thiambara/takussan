@@ -31,6 +31,7 @@ import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { PagePleineLargeur } from '@/components/layout/PagePleineLargeur';
 import { useGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-contexte';
 import { updateAgencyAction } from '@/app/actions/admin-agency';
+import { CLE_REGLAGES_DE_FACTURE } from '@/hooks/useAgencyInvoiceDefaults';
 import { useApiForm } from '@/hooks/useApiForm';
 import { ApiError } from '@/lib/api';
 import {
@@ -236,6 +237,8 @@ export function FicheDeLAgence({ agency, vitrine, filigranes, origineSite }: Fic
       }
       // P283.03 (TCK-3481) — le calcul d'un reversement, tenu pour frais cinq minutes, suivait l'ancien taux.
       void client.invalidateQueries({ queryKey: ['payouts', 'preparation'] });
+      // P283.07 (TCK-3485) — la fiche d'un brouillon de facture compare son taux à celui de l'agence.
+      void client.invalidateQueries({ queryKey: [CLE_REGLAGES_DE_FACTURE] });
       router.refresh();
     },
   });

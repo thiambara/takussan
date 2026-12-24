@@ -5210,6 +5210,7 @@
       "total": "Total",
       "tax": "VAT",
       "taxValue": "{rate}% ({amount})",
+      "ecartDeTva": "VAT on this invoice: {facture, number}%. Your agency's rate: {agence, number}%.",
       "sending": "Sending…",
       "send": "Send",
       "working": "…",

@@ -3935,6 +3935,7 @@
       "total": "Lëmboo lépp",
       "tax": "TVA",
       "taxValue": "{rate}% ({amount})",
+      "ecartDeTva": "TVA de cette facture : {facture, number} %. Taux de votre agence : {agence, number} %.",
       "sending": "Yónnee…",
       "send": "Yónnee",
       "working": "…",

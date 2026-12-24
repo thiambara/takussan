@@ -57,6 +57,17 @@ describe('la devise se montre sans se choisir (P268.04)', () => {
 
 describe('taux laissés vides (TCK-1729)', () => {
   // P283.03 (TCK-3481) — un calcul de reversement lu avant le changement de taux ne se resert pas.
+  it('enregistrer le taux de TVA périme celui que lisent les factures (P283.07)', async () => {
+    const user = userEvent.setup();
+    const { client } = ouvrir(AGENCE);
+    const cle = ['agency-invoice-defaults', 3];
+    client.setQueryData(cle, { data: {} });
+    await user.clear(champ('default_tax_rate'));
+    await user.type(champ('default_tax_rate'), '20');
+    expect(await enregistrer(user)).toEqual({ default_tax_rate: 20 });
+    await waitFor(() => expect(client.getQueryState(cle)?.isInvalidated).toBe(true));
+  });
+
   it('enregistrer le taux périme le calcul des reversements déjà lu', async () => {
     const user = userEvent.setup();
     const { client } = ouvrir(AGENCE);

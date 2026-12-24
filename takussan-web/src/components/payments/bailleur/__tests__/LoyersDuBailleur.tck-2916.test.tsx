@@ -186,6 +186,20 @@ describe('LoyersDuBailleur — les revenus complets (TCK-2916)', () => {
     expect(screen.queryByTestId('regle-de-versement')).toBeNull();
   });
 
+  it('P283.07 — un reversement programmé porte sa date : la règle, qui peut la contredire, ne se montre plus', () => {
+    const prochain = { id: 77, scheduled_at: '2026-11-15T09:00:00Z', payment_method: 'bank_transfer', status: 'scheduled', net_amount: 1 };
+    ETAT.releve = { payout_rule: { day: 10, source: 'agency' }, next_payout: prochain };
+    const { unmount } = rendre();
+    expect(texte(screen.getByTestId('prochain-versement').textContent)).toContain('15 nov.');
+    expect(screen.queryByTestId('regle-de-versement')).toBeNull();
+    unmount();
+
+    // En préparation, sans date : rien ne contredit la règle, elle reste.
+    ETAT.releve = { payout_rule: { day: 10, source: 'agency' }, next_payout: { ...prochain, scheduled_at: null } };
+    rendre();
+    expect(screen.getByTestId('regle-de-versement')).toBeInTheDocument();
+  });
+
   it('AC4 — une relance WhatsApp du 8 nov. : « relancé par Dakar Immo le 8 nov. » au téléphone, avec son canal au bureau', () => {
     ETAT.releve = {
       properties: [
