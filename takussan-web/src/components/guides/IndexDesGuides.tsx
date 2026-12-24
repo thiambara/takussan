@@ -82,14 +82,14 @@ export async function IndexDesGuides({ langue, guides }: IndexDesGuidesProps) {
                 {une.title}
               </span>
               <span className="mt-3 block max-w-3xl text-base leading-relaxed text-encre-douce">{une.description}</span>
-              <span className="mt-5 flex flex-col gap-1 text-sm text-muted-foreground">
+              <span className="mt-5 flex flex-col gap-1">
                 {une.reviewedOn !== null ? (
-                  <span className="flex items-center gap-2">
+                  <span className="flex items-center gap-2 text-sm text-muted-foreground">
                     <BadgeCheck className="size-4 text-success" aria-hidden="true" />
                     {t('signature.reviewedBy', { nom: une.reviewedBy })}
                   </span>
                 ) : null}
-                <span className="flex items-center gap-2">
+                <span className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Clock className="size-4" aria-hidden="true" />
                   {t('signature.minutes', { count: une.minutes })} · {await dateDuGuide(une)}
                 </span>
