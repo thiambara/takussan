@@ -6204,7 +6204,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Un bailleur à qui un administrateur a délégué le rôle d'agent garde la vue de l'agence après le départ de cet administrateur
 - Réf : P275.04
-- Statut : validé — une délégation n'est en vigueur que si son auteur est encore du personnel de l'agence par un profil actif, administrateur principal compris : `scopeEnVigueur`, et donc `isStaffAt`, le jugent ; le délégué perd la vue de l'agence en même temps que les capacités ; tests : le tableau du constat, auteur actif, suspendu, retiré, réactivé ; spec : ADR-0031 § A, amendée par la session
+- Statut : fait · TCK-3335
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Membership/MembershipCapabilityResolver.php:543-566`, `takussan-api/app/Models/RoleDelegation.php:175-188`
 - Constat :
@@ -6223,6 +6223,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis test temporaire.
 - Piste : ajouter à `scopeEnVigueur` que l'auteur est encore personnel de l'agence par un profil actif, l'administrateur principal compris ; un amendement d'ADR-0031 le dirait. Si P275.03 révoque au retrait, il reste le cas de la suspension. Test : le tableau ci-dessus.
 - Mesure (2026-12-23, 92d7eb694, mesureur) : relu `isStaffAt`, `scopeEnVigueur` et l'ADR-0031, amendement du 2026-10-24, § A, qui définit « en vigueur » par le seul délégué ; test temporaire (retiré ; requêtes HTTP, base de test, charge 4 à 5 sur 8 cœurs ; suspension et retrait faits par un second administrateur, témoin actif), bailleur sans bien, un bail et un bien en brouillon d'autrui → sans délégation : 0 bail, 0 bien, fiche du bien 403, absences 403, créer un client 403 ; délégué par un auteur actif, suspendu ou retiré : 1 bail, 1 bien, fiche 200, absences 200, client 201, alors que ses capacités retombent à `properties.update_own` seule dans les deux derniers cas. La colonne « pièces » et la liste des membres n'ont pas été rejouées. Le constat tient. Classement : V2, la piste retire un accès ouvert aujourd'hui ; V6 aussi, elle amende l'ADR-0031.
+- Mesure (2026-12-24, 2138e7ec2, implementeur) : reproduit avant correctif : bailleur délégué `agent`, auteur suspendu ou retiré → 1 bail lu, fiche du brouillon 200 → `scopeEnVigueur` exige un auteur du personnel actif, absences exceptées ; suspendu et retiré 0 bail et 403, actif et réactivé inchangés ; `DelegationEnVigueurTest` : 2 rouges puis 10 verts, ablation rouge, 35 classes liées aux délégations vertes.
 
 ### Le dernier approbateur fait passer seul un relâchement du seuil de reversement, en confirmant la demande d'un collègue parti
 - Réf : P275.05
