@@ -401,4 +401,63 @@ class PropertyModerationTest extends TestCase
         $this->assertSame('property.approved_offline', $avis['code']);
         $this->assertStringNotContainsString('visible', $avis['body']);
     }
+
+    // ─────────────────────────────────────────────────────────────────────
+    // La date de publication : celle de la première mise en ligne (TCK-3359, P279.05, ADR-0050)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /** Un agent et l'admin d'une agence qui modère. @return array{agent: User, admin: User, bien: Property} */
+    private function brouillonModere(): array
+    {
+        $agency = Agency::factory()->create(['moderation_required' => true]);
+        $admin = $this->actingAsRole('agency_admin', ['agency_id' => $agency->id]);
+        $agent = $this->actingAsRole('agent', [
+            'agency_id' => $agency->id, 'first_name' => 'Awa', 'phone' => '+221770003359', 'phone_verified_at' => now(), 'terms_accepted_at' => now(),
+        ]);
+        $bien = Property::factory()->draft()->create([
+            'agency_id' => $agency->id, 'user_id' => $agent->id, 'visibility' => PropertyVisibility::Private,
+        ]);
+
+        return ['agent' => $agent, 'admin' => $admin, 'bien' => $bien];
+    }
+
+    /** En file, refusé, resoumis, approuvé : jamais en ligne avant, daté de l'approbation (`ranked_at` suit). */
+    public function test_la_premiere_mise_en_ligne_est_datee_de_l_approbation(): void
+    {
+        $this->freezeSecond();
+        ['agent' => $agent, 'admin' => $admin, 'bien' => $bien] = $this->brouillonModere();
+        $this->actingAs($agent)->postJson("/api/properties/{$bien->id}/publish")->assertOk()->assertJsonPath('data.status', 'pending_review');
+
+        $this->travel(2)->days();
+        $this->actingAs($admin)->postJson("/api/properties/{$bien->id}/reject", [
+            'rejection_reason' => 'Les photos ne montrent pas le bien annoncé.', 'reason_code' => 'photos',
+        ])->assertOk();
+        $this->actingAs($agent)->postJson("/api/properties/{$bien->id}/resubmit")->assertOk();
+        $this->travel(3)->days();
+        $this->actingAs($admin)->postJson("/api/properties/{$bien->id}/approve")->assertOk()->assertJsonPath('data.is_online', true);
+
+        $bien->refresh();
+        $this->assertTrue(now()->equalTo($bien->published_at), 'daté de l\'envoi en file, pas de la mise en ligne');
+        $this->assertTrue(now()->equalTo($bien->ranked_at));
+    }
+
+    /** Déjà en ligne, retouché puis réapprouvé : ni rajeuni, ni remis en alerte. */
+    public function test_un_bien_retouche_puis_reapprouve_garde_sa_date(): void
+    {
+        $this->freezeSecond();
+        ['agent' => $agent, 'admin' => $admin, 'bien' => $bien] = $this->brouillonModere();
+        $this->actingAs($agent)->postJson("/api/properties/{$bien->id}/publish")->assertOk();
+        $this->actingAs($admin)->postJson("/api/properties/{$bien->id}/approve")->assertOk();
+        $enLigneLe = $bien->refresh()->published_at;
+
+        $this->travel(4)->days();
+        $this->actingAs($agent)->patchJson("/api/properties/{$bien->id}", ['price' => $bien->price + 10_000])
+            ->assertOk()->assertJsonPath('data.status', 'pending_review');
+        $this->assertTrue(now()->equalTo($bien->refresh()->left_public_at), 'la retouche a sorti le bien du public');
+        $this->travel(1)->days();
+        $this->actingAs($admin)->postJson("/api/properties/{$bien->id}/approve")->assertOk()->assertJsonPath('data.is_online', true);
+
+        $this->assertTrue($enLigneLe->equalTo($bien->refresh()->published_at));
+        $this->assertTrue($enLigneLe->equalTo($bien->ranked_at));
+    }
 }

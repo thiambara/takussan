@@ -857,7 +857,11 @@ class Property extends AbstractModel implements HasMedia
     /** TCK-3022 — `null` : l'écriture en cours ne touche pas la mise en ligne. */
     private ?bool $enLigneAvantEcriture = null;
 
-    private function noterEnLigneAvantEcriture(): void
+    /**
+     * Appelée à `saving`, et par qui change une de ces colonnes PLUS TARD, dans `updating` (TCK-3359) : `saving` est
+     * alors passé sans la voir, et la sortie du public ne serait pas datée.
+     */
+    public function noterEnLigneAvantEcriture(): void
     {
         $this->enLigneAvantEcriture = $this->exists && $this->isDirty(self::COLONNES_DE_LA_MISE_EN_LIGNE)
             ? $this->isOnline()

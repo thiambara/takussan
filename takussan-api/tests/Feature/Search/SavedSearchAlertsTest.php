@@ -6,6 +6,7 @@ use App\Jobs\SendSavedSearchAlerts;
 use App\Models\Address;
 use App\Models\AppNotification;
 use App\Models\Enums\Currency;
+use App\Models\Enums\PropertyStatus;
 use App\Models\Enums\PropertyVisibility;
 use App\Models\Enums\UserStatus;
 use App\Models\NotificationPreference;
@@ -14,6 +15,7 @@ use App\Models\SavedSearch;
 use App\Models\User;
 use App\Services\Formatting\CurrencyFormatter;
 use App\Services\Model\SearchService;
+use App\Services\Property\PropertyModerationService;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -180,6 +182,27 @@ class SavedSearchAlertsTest extends TestCase
         foreach ($users as $user) {
             $this->assertCount(1, $this->notificationsDe($user));
         }
+    }
+
+    /**
+     * TCK-3359 (P279.05, ADR-0050 amendé) — envoyé en file avant la dernière alerte, approuvé après : la
+     * recherche le trouvait, l'alerte ne le citait jamais.
+     */
+    public function test_un_bien_approuve_apres_la_derniere_alerte_est_cite_par_la_suivante(): void
+    {
+        $user = User::factory()->create();
+        $bien = $this->bienPublieLe(now()->subDay(), ['status' => PropertyStatus::PendingReview]);
+        $this->recherche($user, ['last_notified_at' => now()->subHours(23)]);
+
+        app(PropertyModerationService::class)->approve($bien, User::factory()->create());
+        $this->assertTrue($bien->isOnline());
+        $this->indexProperties();
+        // Passé la marge d'indexation de dix minutes.
+        $this->travel(11)->minutes();
+        $this->lancerLeJob();
+
+        $this->assertCount(1, $this->notificationsDe($user));
+        $this->assertSame(1, $this->notificationsDe($user)->first()->data['total']);
     }
 
     /** Un envoi qui échoue rend sa réservation : la borne reste, le passage suivant envoie. */
