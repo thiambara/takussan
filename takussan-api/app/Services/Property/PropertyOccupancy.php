@@ -31,6 +31,8 @@ use Illuminate\Support\Collection;
  * - `next_due_notice_date` (TCK-2915) : la date du prochain avis d'échéance du bail courant (le
  *   rappel J-3, {@see NextDueNotice}) — sous la même condition que `lease` ; `null` pour un bien
  *   vacant ou un bail sans avis à venir. Une requête de plus pour la page.
+ * - `to_mark_rented` (TCK-3536) : le bien est encore en ligne sous un bail en vigueur ({@see LoueEncoreEnLigne}). Dit au
+ *   seul personnel de l'agence du bien, sous son profil actif ; faux pour tout autre lecteur.
  *
  * `current_month` lit les échéances de loyer du mois ({@see RentMonthStatus::ofMonth()}) : l'état
  * est celui du relevé du bailleur ({@see RentMonthStatus::of()}), et `amount_due` /
@@ -66,6 +68,8 @@ final class PropertyOccupancy
         $notices = NextDueNotice::forLeases(array_map('intval', $readable->modelKeys()));
         $lastEnds = Occupation::lastEnds(array_values(array_diff($ids, $leases->keys()->all())));
         $today = OverdueInstalment::today();
+        $personnelDe = $viewer?->staffAgencyId();
+        $aPasserLoues = $personnelDe === null ? [] : array_flip(LoueEncoreEnLigne::parmi($ids, $personnelDe));
 
         foreach ($properties as $property) {
             $lease = $leases->get($property->getKey());
@@ -80,6 +84,7 @@ final class PropertyOccupancy
                 'vacant_since' => $rental && $lease === null && isset($lastEnds[$property->getKey()])
                     ? CarbonImmutable::parse($lastEnds[$property->getKey()])
                     : null,
+                'to_mark_rented' => isset($aPasserLoues[$property->getKey()]),
             ];
             if ($lease === null) {
                 $block += ['lease' => null, 'tenant' => null, 'rent' => null, 'current_month' => null, 'next_due_notice_date' => null];

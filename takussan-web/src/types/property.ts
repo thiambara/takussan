@@ -59,6 +59,8 @@ export interface OccupationDuBien {
    * sans avis à venir. Absente, comme `lease`, pour qui ne lit pas le bail.
    */
   next_due_notice_date?: string | null;
+  /** TCK-3536 (P300.01) — loué et encore en ligne : à passer « Loué ». Vrai pour le seul personnel de l'agence du bien. */
+  to_mark_rented?: boolean;
   current_month: {
     /** `refunded` : échu, reçu puis remboursé (TCK-2651, décision 18 du porteur). */
     status: 'paid' | 'late' | 'partial' | 'due' | 'none' | 'refunded';

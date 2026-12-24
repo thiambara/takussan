@@ -32,6 +32,22 @@ final class BauxEnCours
             ->orderBy('id');
     }
 
+    /**
+     * TCK-3536 — les baux en vigueur, commencés ou à venir, dont la fin effective n'est pas passée. Un bail que la
+     * tâche nocturne n'a pas encore dit échu n'en est plus un.
+     *
+     * @return Builder<Lease>
+     */
+    public static function enVigueur(): Builder
+    {
+        return Lease::query()
+            ->whereIn('status', Lease::ONGOING_STATUSES)
+            ->where('type', '!=', LeaseType::Sale->value)
+            ->where(fn (Builder $q) => $q
+                ->whereRaw('('.self::FIN_EFFECTIVE_SQL.') IS NULL')
+                ->orWhereRaw('('.self::FIN_EFFECTIVE_SQL.') >= ?', [now()->toDateString()]));
+    }
+
     public static function finEffective(Lease $bail): ?CarbonInterface
     {
         return $bail->status === LeaseStatus::Terminating

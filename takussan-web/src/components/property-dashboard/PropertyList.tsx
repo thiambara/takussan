@@ -42,6 +42,7 @@ import {
   VignetteDuBien,
   lieuDuBien,
 } from './GestionDuBien';
+import { SignalementLoueEncoreEnLigne } from './LoueEncoreEnLigne';
 import { PropertyRowActions } from './PropertyRowActions';
 
 /**
@@ -248,6 +249,7 @@ export function PropertyList({
               <span className="block truncate text-xs text-muted-foreground">
                 {[lieu, property.reference_number].filter(Boolean).join(' · ')}
               </span>
+              <SignalementLoueEncoreEnLigne property={property} forme="ligne" />
             </span>
           </span>
         );

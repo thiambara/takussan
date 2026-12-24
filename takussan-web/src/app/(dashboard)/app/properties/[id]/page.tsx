@@ -29,6 +29,7 @@ import { agenceDuBien } from '@/lib/visites/agence-du-bien';
 import { PropertyStatusBadge } from '@/components/property-dashboard/PropertyStatusBadge';
 import { PropertyVisibilityBadge } from '@/components/property-dashboard/PropertyVisibilityBadge';
 import { PropertyModerationBanner } from '@/components/property-form/PropertyModerationBanner';
+import { SignalementLoueEncoreEnLigne } from '@/components/property-dashboard/LoueEncoreEnLigne';
 import { QuestionDeDisponibilite } from '@/components/property-dashboard/QuestionDeDisponibilite';
 import { PROPERTY_ENUM_NAMESPACES, enumLabel } from '@/components/property-form/options';
 import { contractTypeValues, propertyTypeValues } from '@/lib/schemas/property';
@@ -271,6 +272,7 @@ export default async function Page({ params, searchParams }: { params: Params; s
 
       <div className="space-y-6 empty:hidden max-md:px-4">
         <PropertyModerationBanner property={property} />
+        <SignalementLoueEncoreEnLigne property={property} forme="carte" />
         {/* TCK-2432 — l'annonce d'origine d'un bien publié par le Radar a disparu : la question à son titulaire. */}
         <QuestionDeDisponibilite propertyId={property.id} />
       </div>

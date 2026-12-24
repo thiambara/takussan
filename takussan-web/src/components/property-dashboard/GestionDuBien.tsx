@@ -22,6 +22,7 @@ import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { cn } from '@/lib/utils';
 import type { PropertyListItem } from '@/types/property';
 
+import { SignalementLoueEncoreEnLigne } from './LoueEncoreEnLigne';
 import { PropertyRowActions } from './PropertyRowActions';
 
 /**
@@ -331,6 +332,7 @@ export function CarteGestion({
           <PuceEtatDuMois property={property} aujourdhui={aujourdhui} retardCourt />
         </div>
         <PublierLAnnonce property={property} />
+        <SignalementLoueEncoreEnLigne property={property} forme="ligne" />
       </div>
       <div className="relative z-10 -my-1 -mr-2 flex shrink-0 flex-col items-center justify-between">
         <PropertyRowActions property={property} layout="menu" />

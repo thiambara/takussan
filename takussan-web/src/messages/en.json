@@ -29531,5 +29531,16 @@
     "partager": "Link",
     "lienCopie": "Link copied",
     "lienAide": "Copy a link that applies these settings to whoever opens it (preview)"
+  },
+  "bienLoue": {
+    "signalement": "Rented, but still online",
+    "explication": "A lease covers this property and its listing is still visible on the site.",
+    "passer": "Mark property as “Rented”",
+    "passerPour": "Mark “{title}” as “Rented”",
+    "titre": "Mark this property as “Rented”?",
+    "corps": "<b>{title}</b> will no longer be visible on the site. People who saved it as a favorite will be notified. If it is Featured, the remaining full days are returned to you as credits.",
+    "plusTard": "Later",
+    "fait": "The property is now marked as “Rented”.",
+    "echec": "The property status could not be changed."
   }
 }

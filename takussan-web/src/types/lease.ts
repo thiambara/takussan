@@ -186,6 +186,8 @@ export interface LeaseAbilities {
   readonly request_early_termination: boolean;
   /** TCK-3011 — annuler le préavis : en préavis, avant sa date d'effet, indemnité non payée. */
   readonly cancel_early_termination?: boolean;
+  /** TCK-3536 (P300.01) — le bail court, son bien est encore en ligne, et le lecteur peut le passer « Loué ». */
+  readonly mark_property_rented?: boolean;
   /** TCK-3011 — poser une ligne (charges, régularisation, pénalité) sur un bail qui court. */
   readonly add_payment?: boolean;
   /** TCK-3011 — générer l'échéancier d'un bail actif dont aucun loyer n'est émis. */

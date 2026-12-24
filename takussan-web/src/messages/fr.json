@@ -29531,5 +29531,16 @@
     "partager": "Lien",
     "lienCopie": "Lien copié",
     "lienAide": "Copier un lien qui applique ces réglages à qui l’ouvre (préproduction)"
+  },
+  "bienLoue": {
+    "signalement": "Loué, mais encore en ligne",
+    "explication": "Un bail court sur ce bien et son annonce est toujours visible sur le site.",
+    "passer": "Passer le bien en « Loué »",
+    "passerPour": "Passer « {title} » en « Loué »",
+    "titre": "Passer ce bien en « Loué » ?",
+    "corps": "Le bien <b>{title}</b> ne sera plus visible sur le site. Les personnes qui l’ont en favori seront prévenues. S’il est en Vedette, les jours pleins restants vous sont rendus en crédits.",
+    "plusTard": "Plus tard",
+    "fait": "Le bien est passé en « Loué ».",
+    "echec": "Le statut du bien n’a pas pu être changé."
   }
 }

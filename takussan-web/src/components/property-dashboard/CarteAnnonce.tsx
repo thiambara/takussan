@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils';
 import type { PropertyListItem } from '@/types/property';
 
 import { MontantDuBien, lieuDuBien } from './GestionDuBien';
+import { SignalementLoueEncoreEnLigne } from './LoueEncoreEnLigne';
 import { PropertyRowActions } from './PropertyRowActions';
 import { PropertyStatusBadge } from './PropertyStatusBadge';
 import { ProprietaireEtResponsable } from './ProprietaireEtResponsable';
@@ -124,6 +125,7 @@ export function CarteAnnonce({
           {statutAMontrer(property) ? <PropertyStatusBadge status={property.status} /> : null}
         </div>
         {etat === 'horsLigne' && property.offline_reasons?.length ? <MotifDeLaCarte motifs={property.offline_reasons} /> : null}
+        <SignalementLoueEncoreEnLigne property={property} forme="ligne" />
         {/* Les deux noms se lisent entiers : la ligne passe à la ligne plutôt que de couper « Agent responsable : S… »
             (balayage du lot B, 390 et 1280 px). */}
         <ProprietaireEtResponsable property={property} currentUserId={currentUserId} className="mt-2 whitespace-normal" />
