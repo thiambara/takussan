@@ -12,7 +12,9 @@ use App\Notifications\InvoiceOverdueReminderNotification;
 use App\Services\Invoice\OverdueReminderService;
 use App\Services\Notifications\PreferenceResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Activitylog\Models\Activity;
 use Tests\TestCase;
 
@@ -123,17 +125,61 @@ class OverdueReminderServiceTest extends TestCase
         Notification::assertNothingSentTo($user);
     }
 
-    public function test_caps_at_total_offset_count(): void
+    /**
+     * TCK-3467 (P283.05) — un jalon se juge sur la date de la dernière relance, jamais sur leur nombre, compté sous une
+     * autre liste. Le « cap dur » de TCK-092 est levé, sur décision du porteur.
+     */
+    public function test_a_reminder_count_from_another_list_does_not_silence_the_invoice(): void
     {
         [$user, $invoice] = $this->makeInvoice(daysAgo: 3);
-        // Pretend we already sent the maximum (3 reminders for the default
-        // `[3, 7, 15]` offsets).
         $invoice->forceFill(['reminders_sent_count' => 3])->save();
 
-        $sent = $this->service->sendForAgency(null);
+        $this->assertSame(1, $this->service->sendForAgency(null));
+        Notification::assertSentToTimes($user, InvoiceOverdueReminderNotification::class, 1);
+        $this->assertSame(4, (int) $invoice->fresh()->reminders_sent_count);
+    }
 
-        $this->assertSame(0, $sent);
-        Notification::assertNothingSentTo($user);
+    /**
+     * TCK-3467 — facture relancée aux jours 3 et 7 sous la liste par défaut, liste changée au jour 8.
+     *
+     * @param  list<int>|null  $liste  null : liste inchangée
+     * @param  list<int>  $attendus
+     */
+    #[DataProvider('listesChangees')]
+    public function test_a_changed_list_sends_one_reminder_per_milestone(?array $liste, array $attendus): void
+    {
+        $this->travelTo('2026-03-01 09:00:00');
+        $this->makeInvoice(daysAgo: 0);
+        $relances = [];
+
+        foreach (range(1, 40) as $jour) {
+            $this->travelTo(Carbon::parse('2026-03-01 09:00:00')->addDays($jour));
+            if ($jour === 8 && $liste !== null) {
+                Setting::query()->create([
+                    'key' => OverdueReminderService::SETTING_KEY, 'value' => ['value' => $liste], 'scope' => 'global',
+                ]);
+            }
+            // Deux passages par jour : au plus une relance.
+            foreach ([1, 2] as $passage) {
+                if ($this->service->sendForAgency(null) === 1) {
+                    $relances[] = $jour;
+                }
+            }
+        }
+
+        $this->assertSame($attendus, $relances);
+    }
+
+    /** @return array<string, array{0: list<int>|null, 1: list<int>}> */
+    public static function listesChangees(): array
+    {
+        return [
+            'inchangée' => [null, [3, 7, 15]],
+            'réduite à 30' => [[30], [3, 7, 30]],
+            'un jalon passé retiré' => [[7, 15], [3, 7, 15]],
+            'remplacée' => [[15, 30], [3, 7, 15, 30]],
+            'allongée, jalons serrés' => [[3, 5, 7, 8, 9, 15, 30], [3, 7, 8, 9, 15, 30]],
+        ];
     }
 
     public function test_records_activity_log_on_each_reminder(): void
