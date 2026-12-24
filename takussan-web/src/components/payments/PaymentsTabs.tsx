@@ -53,8 +53,10 @@ export function PaymentsTabs() {
   // Les deux appels partagent la même requête (`['me','capabilities','active']`).
   const { can: peutFacturer, isLoading: facturationEnCours } = useCan('invoices.create');
   const { can: peutReverser, isLoading: reversementEnCours } = useCan('payouts.create');
-  // TCK-594 (ADR-0039 §4) — la file « À approuver » n'existe que pour qui peut approuver.
-  const { can: peutApprouver } = useCan('payouts.approve');
+  // TCK-594 (ADR-0039 §4) — la file « À approuver » n'existe que pour qui peut approuver : les deux
+  // capacités (P273.02, TCK-3343 ; `PayoutPolicy::approve`). Sans `payouts.create`, elle se lirait vide.
+  const { can: tientLApprobation } = useCan('payouts.approve');
+  const peutApprouver = tientLApprobation && peutReverser;
   // Tant que le catalogue n'est pas arrivé, on réserve la place sans rien proposer : un bouton
   // rendu puis retiré (le locataire) ou absent puis apparu (l'agent) se verrait.
   const capacitesEnCours = facturationEnCours || reversementEnCours;

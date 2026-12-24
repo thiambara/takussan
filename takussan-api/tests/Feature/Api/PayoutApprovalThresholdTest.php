@@ -19,6 +19,7 @@ use App\Models\User;
 use App\Services\Agency\AgencyMemberRemovalService;
 use App\Services\Membership\TeamMemberSuspensionService;
 use App\Services\Payout\PayoutApprovalRule;
+use App\Services\Payout\PayoutApprovers;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -161,6 +162,60 @@ class PayoutApprovalThresholdTest extends TestCase
         $agency = $this->moneyAgency();
         $agency->fill(['payout_approval_threshold' => 1])->save();
 
+        $this->assertNull($agency->fresh()->payout_approval_threshold);
+    }
+
+    /**
+     * P273.02 (TCK-3343 ; ADR-0039 § 4, amendement du 2026-12-23) — approuver exige aussi `payouts.create`
+     * (`PayoutPolicy::approve`) : qui ne l'a pas ne compte pas parmi les deux détenteurs du seuil.
+     */
+    public function test_a_member_who_cannot_really_approve_is_not_counted_as_an_approver(): void
+    {
+        $agency = $this->moneyAgency();
+        $admin = $this->agencyAdmin($agency);
+        $approveOnly = $this->adminWithout($agency, Capability::PayoutsCreate);
+
+        $this->assertSame([$admin->id], app(PayoutApprovers::class)->holders($agency)->pluck('id')->all());
+
+        Sanctum::actingAs($admin);
+        $this->patchJson("/api/agencies/{$agency->id}", ['payout_approval_threshold' => 100_000])
+            ->assertStatus(422)->assertJsonPath('code', 'payout.threshold_needs_two_approvers');
+
+        $agency->forceFill(['payout_approval_threshold' => 100_000])->save();
+        foreach ([$admin, $approveOnly] as $actor) {
+            Sanctum::actingAs($actor);
+            $this->patchJson("/api/agencies/{$agency->id}", ['payout_approval_threshold' => null])
+                ->assertForbidden()->assertJsonPath('code', 'payout.threshold_needs_second_approver');
+        }
+        $this->assertEquals(100000, (float) $agency->fresh()->payout_approval_threshold);
+
+        // Témoin : avec un second approbateur entier, la demande part.
+        $this->agencyAdmin($agency);
+        Sanctum::actingAs($admin);
+        $this->patchJson("/api/agencies/{$agency->id}", ['payout_approval_threshold' => null])->assertStatus(202);
+    }
+
+    /** P273.02 — les deux personnes du relâchement sont deux approbateurs : il n'en demande ni n'en confirme un. */
+    public function test_a_member_who_cannot_really_approve_neither_requests_nor_confirms_a_relaxation(): void
+    {
+        $agency = $this->moneyAgency();
+        $admin = $this->agencyAdmin($agency);
+        $second = $this->agencyAdmin($agency);
+        $approveOnly = $this->adminWithout($agency, Capability::PayoutsCreate);
+        $agency->forceFill(['payout_approval_threshold' => 100_000])->save();
+
+        Sanctum::actingAs($approveOnly);
+        $this->patchJson("/api/agencies/{$agency->id}", ['payout_approval_threshold' => null])
+            ->assertForbidden()->assertJsonPath('code', 'http.forbidden');
+
+        Sanctum::actingAs($admin);
+        $this->patchJson("/api/agencies/{$agency->id}", ['payout_approval_threshold' => null])->assertStatus(202);
+        Sanctum::actingAs($approveOnly);
+        $this->postJson("/api/agencies/{$agency->id}/payout-threshold/confirm", ['expected_threshold' => null])
+            ->assertForbidden()->assertJsonPath('code', 'http.forbidden');
+        $this->assertEquals(100000, (float) $agency->fresh()->payout_approval_threshold);
+
+        $this->confirmedBy($second, $agency->id, null);
         $this->assertNull($agency->fresh()->payout_approval_threshold);
     }
 

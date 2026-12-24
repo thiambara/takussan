@@ -285,6 +285,15 @@ describe('seuil des reversements (TCK-594, VERIF-594 M-2)', () => {
     expect(ACTIONS.confirmPayoutThresholdAction).toHaveBeenCalledWith(7, 150000);
   });
 
+  it('sans payouts.create, montre la demande en attente sans bouton : l’API refuserait la confirmation (P273.02)', () => {
+    CAN.current = { can: true, isLoading: false };
+    CAN.refusees = ['payouts.create'];
+    MOI.current = { user: { id: 11 }, token: 'jeton' };
+    ouvrir(EN_ATTENTE);
+    expect(screen.getByText(M.thresholdPendingOff)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: M.thresholdConfirm })).toBeNull();
+  });
+
   it('au demandeur, dit qu’un autre doit confirmer, sans bouton', () => {
     CAN.current = { can: true, isLoading: false };
     MOI.current = { user: { id: 9 }, token: 'jeton' };
