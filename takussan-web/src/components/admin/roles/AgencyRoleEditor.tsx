@@ -84,13 +84,16 @@ export function AgencyRoleEditor({ agencyId, role, canEdit, editionFermee = fals
    * jamais porté les anciennes. Un `useEffect` peindrait d'abord l'écran
    * faux — et `react-hooks/set-state-in-effect` le refuse pour cette raison.
    */
-  const [syncedRoleId, setSyncedRoleId] = useState(role.id);
-  if (syncedRoleId !== role.id) {
-    setSyncedRoleId(role.id);
-    setName(role.name);
-    setDescription(role.description ?? '');
-    setCapabilities([...(role.capabilities ?? [])]);
-    setSaved(false);
+  const [reference, setReference] = useState(role);
+  if (reference !== role) {
+    setReference(role);
+    // TCK-3569 (P303.02) — le MÊME rôle relu : seuls les champs touchés gardent la saisie. Sans cela, une capacité
+    // retirée par un autre admin resterait cochée, et repartirait avec un simple changement de nom.
+    const autre = reference.id !== role.id;
+    if (autre || name.trim() === reference.name) setName(role.name);
+    if (autre || description.trim() === (reference.description ?? '')) setDescription(role.description ?? '');
+    if (autre || sameSet(capabilities, reference.capabilities ?? [])) setCapabilities([...(role.capabilities ?? [])]);
+    if (autre) setSaved(false);
   }
 
   const catalogueQuery = useCapabilityCatalogue();

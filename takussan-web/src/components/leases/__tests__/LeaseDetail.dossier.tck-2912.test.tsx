@@ -7,7 +7,7 @@
  * Mêmes doublures que `LeaseDetail.fiche.tck-2645` (la fiche entière, ses sections voisines simulées).
  */
 import type { ReactNode } from 'react';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { withIntl } from '@/test/intl';
@@ -203,9 +203,30 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+// P302.01 (TCK-3552) — `terms` et `special_conditions` tels que `GET /api/leases/{id}` les rend, au détail
+// (`LeaseContractTermsTest::test_the_lease_detail_exposes_the_general_and_special_terms_but_the_list_does_not`).
+describe('P302.01 — les clauses du bail', () => {
+  it('la ligne « Conditions et clauses » déplie les conditions générales et particulières', () => {
+    etat.lease = bail(GESTION, { terms: 'Clauses générales A.', special_conditions: 'AUCUN ANIMAL' });
+    monter();
+    const ligne = screen.getAllByRole('button', { name: new RegExp(fr.lease.fiche.dossier.conditions) })[0]!;
+    expect(ligne).toHaveTextContent('Conditions générales · Conditions particulières');
+    fireEvent.click(ligne);
+    const clauses = screen.getByTestId('conditions-du-bail');
+    expect(clauses).toHaveTextContent('Clauses générales A.');
+    expect(clauses).toHaveTextContent('AUCUN ANIMAL');
+  });
+
+  it('un bail sans clauses (`null`) n’a pas la ligne', () => {
+    etat.lease = bail(GESTION, { terms: null, special_conditions: null });
+    monter();
+    expect(screen.queryByText(fr.lease.fiche.dossier.conditions)).toBeNull();
+  });
+});
+
 describe('AC1 — la ligne « Interventions » du dossier', () => {
   it('3 interventions dont 1 en cours : « Interventions (3) », « 1 en cours · Rideau métallique », vers la liste filtrée du bail', () => {
-    etat.lease = bail(GESTION, { maintenance_summary: { total: 3, open: 1, latest_open: { id: 51, title: 'Rideau métallique', status: 'quote_pending' } } });
+    etat.lease = bail(GESTION, { maintenance_summary: { total: 3, open: 1, latest_open: { id: 51, title: 'Rideau métallique', status: 'quote_submitted' } } });
     monter();
     // Le dossier est rendu deux fois (téléphone `xl:hidden`, bureau `max-xl:hidden`) : la ligne est dans les DEUX.
     const lignes = screen.getAllByRole('link', { name: /Interventions \(3\)/ });

@@ -80,7 +80,7 @@ describe('<ProposerUnCreneau> — un refus (P287.05)', () => {
 
   it('un autre refus se dit au même endroit, garde l’heure choisie et ne relit rien', async () => {
     servirLaGrille();
-    api.refuser('POST', PROPOSER, 422, { code: 'visit.not_reschedulable', message: 'Cette visite est terminée.' });
+    api.refuser('POST', PROPOSER, 422, { code: 'visit.reschedule_inactive', message: 'Cette visite est terminée.' });
     await proposerDixHeures();
 
     expect(await within(dialogue()).findByRole('alert')).toHaveTextContent('Cette visite est terminée.');

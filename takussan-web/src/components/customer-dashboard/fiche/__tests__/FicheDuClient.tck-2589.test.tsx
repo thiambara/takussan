@@ -141,7 +141,6 @@ const MARIAMA: CustomerDetail = {
   next_action: { type: 'visit', id: 3, at: '2030-11-14T10:00:00Z', label: 'Studio meublé · Mermoz', overdue: false },
   follow_up: null,
   referent: { id: 2, name: 'Khady Diallo' },
-  birth_date: null,
   id_type: null,
   id_number_masked: null,
   emergency_contact_name: null,

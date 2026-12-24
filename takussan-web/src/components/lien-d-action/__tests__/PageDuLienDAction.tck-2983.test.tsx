@@ -163,7 +163,7 @@ describe('<PageDuLienDAction> (TCK-2983)', () => {
   });
 
   it('un refus de l’objet (machine d’état) s’affiche par son message, et le geste reste possible', async () => {
-    bouchonner(reponse(200, lien('property_visit.confirm')), reponse(422, { message: 'Cette visite ne peut plus être confirmée.', code: 'visit.not_confirmable' }));
+    bouchonner(reponse(200, lien('property_visit.confirm')), reponse(422, { message: 'Cette visite ne peut plus être confirmée.', code: 'visit.not_scheduled_confirm' }));
     render(withIntl(<PageDuLienDAction jeton={JETON} />));
     fireEvent.click(await screen.findByRole('button', { name: 'Confirmer la visite' }));
     const refus = await screen.findByTestId('refus-du-geste');

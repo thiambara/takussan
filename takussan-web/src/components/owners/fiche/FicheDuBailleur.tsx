@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { useQueryClient } from '@tanstack/react-query';
@@ -649,44 +649,11 @@ function ReglagesDuMandat({
 }) {
   const t = useTranslations('owners.fiche.reglages');
   const f = useFormatteurs();
-  const router = useRouter();
-  const { token } = useAuth();
-  const toast = useToast();
-  const messageErreur = useMessageErreurApi();
-  const form = useForm<ValeursDuMandat>({ defaultValues: valeursDuMandat(owner) });
-  // Chaque ouverture (« Modifier » de la carte ou « Modifier le mandat » du « ⋯ ») part des valeurs de la
-  // fiche : une saisie annulée ne revient pas, et ne partirait pas à l'enregistrement suivant.
-  const { reset } = form;
-  useEffect(() => {
-    if (edition) reset(valeursDuMandat(owner));
-  }, [edition, owner, reset]);
   const versement = useLigneDuVersement(owner.mandate);
   const jour = (iso: string) => f.date(iso, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   const debut = owner.mandate?.starts_on ?? null;
   const fin = owner.mandate?.ends_on ?? null;
   const dates = debut && fin ? t('datesDuMandat', { debut: jour(debut), fin: jour(fin) }) : debut ? t('depuisLe', { date: jour(debut) }) : fin ? t('jusquAu', { date: jour(fin) }) : null;
-
-  const enregistrer = form.handleSubmit(async (valeurs) => {
-    if (!token) return;
-    if (!jourValide(valeurs.jour)) {
-      form.setError('jour', { message: t('jourInvalide') });
-      return;
-    }
-    const changements = changementsDuMandat(valeursDuMandat(owner), valeurs);
-    // Rien de changé : rien ne part (un corps vide serait un 422).
-    if (Object.keys(changements).length === 0) {
-      onEdition(false);
-      return;
-    }
-    try {
-      await updateOwnerMandate(token, owner.id, changements);
-      onEdition(false);
-      toast.add({ title: t('enregistre'), type: 'success' });
-      router.refresh();
-    } catch (error) {
-      toast.add({ title: t('echec'), description: messageErreur(error), type: 'error' });
-    }
-  });
 
   const taux = owner.agency_commission_rate;
   const autres = owner.lease_commission_rates;
@@ -715,20 +682,7 @@ function ReglagesDuMandat({
     >
       <div className="px-4 py-2.5">
         {edition && modifiable ? (
-          <form onSubmit={(e) => void enregistrer(e)} className="space-y-3 py-1.5" data-slot="edition-du-plafond" noValidate>
-            <FormAmountInput control={form.control} name="seuil" label={t('plafond')} currency="XOF" unite="F" example={150000} />
-            <p className="text-xs leading-snug text-muted-foreground">{t('effet')}</p>
-            <ChampsDuMandat form={form} owner={owner} agencyId={agencyId} />
-            <div className="flex gap-2">
-              <Button type="submit" disabled={form.formState.isSubmitting}>
-                {form.formState.isSubmitting ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
-                {t('enregistrer')}
-              </Button>
-              <Button type="button" variant="outline" onClick={() => onEdition(false)}>
-                {t('annuler')}
-              </Button>
-            </div>
-          </form>
+          <EditionDuMandat key={owner.id} owner={owner} agencyId={agencyId} onFermer={() => onEdition(false)} />
         ) : (
           <>
             <div className="flex items-baseline gap-3 py-1.5 text-sm">
@@ -767,6 +721,64 @@ function ReglagesDuMandat({
         ) : null}
       </div>
     </Carte>
+  );
+}
+
+/**
+ * TCK-3571 (P303.06) — le formulaire du mandat, monté à CHAQUE ouverture (« Modifier » de la carte ou « Modifier le
+ * mandat » du « ⋯ ») : il part des valeurs que la fiche porte à cet instant, et une saisie annulée ne revient pas.
+ *
+ * La page peut se relire pendant l'édition (pièce déposée, reversement créé, `RelireAuRefus`) : `router.refresh()`
+ * rend un objet `owner` neuf, qui ne touche pas à la saisie. L'envoi se compare aux valeurs d'OUVERTURE, pas à la
+ * fiche relue : sinon un champ non touché, changé entre-temps par un autre, repartirait à son ancienne valeur.
+ */
+function EditionDuMandat({ owner, agencyId, onFermer }: { readonly owner: OwnerProfileDetail; readonly agencyId: number; readonly onFermer: () => void }) {
+  const t = useTranslations('owners.fiche.reglages');
+  const router = useRouter();
+  const { token } = useAuth();
+  const toast = useToast();
+  const messageErreur = useMessageErreurApi();
+  const [ouverte] = useState(owner);
+  const depart = valeursDuMandat(ouverte);
+  const form = useForm<ValeursDuMandat>({ defaultValues: depart });
+
+  const enregistrer = form.handleSubmit(async (valeurs) => {
+    if (!token) return;
+    if (!jourValide(valeurs.jour)) {
+      form.setError('jour', { message: t('jourInvalide') });
+      return;
+    }
+    const changements = changementsDuMandat(depart, valeurs);
+    // Rien de changé : rien ne part (un corps vide serait un 422).
+    if (Object.keys(changements).length === 0) {
+      onFermer();
+      return;
+    }
+    try {
+      await updateOwnerMandate(token, owner.id, changements);
+      onFermer();
+      toast.add({ title: t('enregistre'), type: 'success' });
+      router.refresh();
+    } catch (error) {
+      toast.add({ title: t('echec'), description: messageErreur(error), type: 'error' });
+    }
+  });
+
+  return (
+    <form onSubmit={(e) => void enregistrer(e)} className="space-y-3 py-1.5" data-slot="edition-du-plafond" noValidate>
+      <FormAmountInput control={form.control} name="seuil" label={t('plafond')} currency="XOF" unite="F" example={150000} />
+      <p className="text-xs leading-snug text-muted-foreground">{t('effet')}</p>
+      <ChampsDuMandat form={form} owner={ouverte} agencyId={agencyId} />
+      <div className="flex gap-2">
+        <Button type="submit" disabled={form.formState.isSubmitting}>
+          {form.formState.isSubmitting ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
+          {t('enregistrer')}
+        </Button>
+        <Button type="button" variant="outline" onClick={onFermer}>
+          {t('annuler')}
+        </Button>
+      </div>
+    </form>
   );
 }
 

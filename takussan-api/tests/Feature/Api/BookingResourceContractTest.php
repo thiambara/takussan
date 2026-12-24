@@ -24,7 +24,7 @@ class BookingResourceContractTest extends TestCase
     public const KEYS = [
         'id', 'reference_number', 'property_id', 'customer_id', 'agency_id', 'status',
         'total_amount', 'deposit_amount', 'currency', 'start_date', 'end_date',
-        'confirmed_at', 'cancelled_at', 'expires_at', 'response_deadline',
+        'confirmed_at', 'cancelled_at', 'expires_at', 'expired_at', 'response_deadline',
         'cancellation_by', 'cancellation_reason', 'notes', 'created_at',
         // TCK-2579 (ADR-0102) — la nature et les termes d'une offre ou d'une candidature.
         'kind', 'offer_expires_at', 'list_price_at_booking',
@@ -56,5 +56,17 @@ class BookingResourceContractTest extends TestCase
         $row = BookingResource::make($booking)->resolve(Request::create('/'));
 
         $this->assertEqualsCanonicalizing([...self::KEYS, ...self::KEYS_AVEC_PAIEMENTS], array_keys($row));
+    }
+
+    /** P302.03 (TCK-3556) — un sparse fieldset qui ne lit pas la colonne l'omet, au lieu d'un `null` qui dirait « jamais expirée ». */
+    public function test_sous_un_sparse_fieldset_qui_ne_la_lit_pas_expired_at_est_omise(): void
+    {
+        $id = Booking::factory()->create()->id;
+
+        $sans = BookingResource::make(Booking::query()->select(['id', 'status', 'expires_at'])->findOrFail($id))->resolve(Request::create('/'));
+        $avec = BookingResource::make(Booking::query()->select(['id', 'status', 'expired_at'])->findOrFail($id))->resolve(Request::create('/'));
+
+        $this->assertArrayNotHasKey('expired_at', $sans);
+        $this->assertArrayHasKey('expired_at', $avec);
     }
 }

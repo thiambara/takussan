@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
-import { CircleCheck, Download, Info, Landmark, Loader2, Lock, Phone, SearchX, Share2, Smartphone, TriangleAlert } from 'lucide-react';
+import { CircleCheck, Download, Hourglass, Info, Landmark, Loader2, Lock, Phone, SearchX, Share2, Smartphone, TriangleAlert } from 'lucide-react';
 
 import { ErrorState } from '@/components/feedback';
 import { BasDeLien } from '@/components/lien-public/BasDeLien';
@@ -10,6 +10,7 @@ import { BoutonCopier } from '@/components/lien-public/BoutonCopier';
 import { EnTeteDeLien } from '@/components/lien-public/EnTeteDeLien';
 import { LienMort } from '@/components/lien-public/LienMort';
 import { MAILTO_AIDE } from '@/components/lien-public/aide';
+import { checkoutEnCours, type CheckoutEnCours } from '@/components/payments/checkout-en-cours';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { ApiError } from '@/lib/api';
 import { useFormatteurs, type Formatteurs } from '@/lib/format/useFormatteurs';
@@ -159,7 +160,7 @@ export function PayLinkReception({ token, retour = null }: PayLinkReceptionProps
         token={token}
         link={etat.link}
         retour={retour}
-        surLienMort={(suivant) => setEtat(suivant)}
+        surEtat={(suivant) => setEtat(suivant)}
       />
     </>
   );
@@ -183,17 +184,28 @@ function titreDeLaPeriode(link: PayLink, f: Formatteurs, t: ReturnType<typeof us
   return t('periodeInconnue');
 }
 
+/**
+ * P302.06 (TCK-3564) — au retour `success`, l'échéance encore `pending` ou `late` attend la confirmation du
+ * fournisseur. L'adresse de retour ne prouve rien : elle ouvre cette attente, jamais un « payé ».
+ */
+const STATUTS_EN_ATTENTE: ReadonlySet<string | null> = new Set(['pending', 'late']);
+const RELECTURE_MS = 15_000;
+const DUREE_DES_RELECTURES_MS = 120_000;
+
 function Echeance({
   token,
   link,
   retour,
-  surLienMort,
+  surEtat,
 }: {
   readonly token: string;
   readonly link: PayLink;
   readonly retour: RetourFournisseur;
-  readonly surLienMort: (etat: Etat) => void;
+  /** L'état suivant de la page : un lien mort, ou le lien relu une fois le paiement confirmé. */
+  readonly surEtat: (etat: Etat) => void;
 }) {
+  const surLienMort = surEtat;
+  const [aReessayer, setAReessayer] = useState(false);
   const t = useTranslations('lienPublic.paiement');
   const tCoque = useTranslations('lienPublic.coque');
   const f = useFormatteurs();
@@ -205,7 +217,8 @@ function Echeance({
   // Le titre de la période est le `<h1>` d'une échéance à payer ; sur une échéance réglée, c'est
   // l'état (« Cette échéance est réglée ») qui l'est, et la période passe en `<h2>`.
   const rienDu = link.amount_due <= 0 && link.late_fee_outstanding <= 0;
-  const Titre = link.status === 'paid' || link.status === 'refunded' || rienDu ? 'h2' : 'h1';
+  const enAttente = retour === 'success' && !aReessayer && !rienDu && STATUTS_EN_ATTENTE.has(link.status);
+  const Titre = link.status === 'paid' || link.status === 'refunded' || rienDu || enAttente ? 'h2' : 'h1';
   const objet = (
     <div>
       <Titre
@@ -257,6 +270,12 @@ function Echeance({
         {link.offline_payment ? <MoyensHorsLigne moyens={link.offline_payment} titre={t('payerALAgence')} /> : null}
         {emisPar}
       </div>
+    );
+  }
+
+  if (enAttente) {
+    return (
+      <ConfirmationAttendue token={token} objet={objet} emisPar={emisPar} surEtat={surEtat} onReessayer={() => setAReessayer(true)} />
     );
   }
 
@@ -382,6 +401,97 @@ function Echeance({
         </BasDeLien>
       ) : null}
     </>
+  );
+}
+
+/**
+ * P302.06 (TCK-3564) — la règle du retour de `/app` (TCK-2650) : relire toutes les 15 s pendant 2 min, puis « Vérifier
+ * à nouveau ». Ni la somme ni les boutons, qui feraient payer deux fois ; une personne qui n'a pas payé les retrouve par
+ * « Réessayer ». Aucune promesse d'être prévenu : un payeur sans compte ne l'est pas. La cadence tient sous
+ * `pay-link-verify` (6 par minute) ; une vérification en échec attend la suivante.
+ */
+function ConfirmationAttendue({
+  token,
+  objet,
+  emisPar,
+  surEtat,
+  onReessayer,
+}: {
+  readonly token: string;
+  readonly objet: ReactNode;
+  readonly emisPar: ReactNode;
+  readonly surEtat: (etat: Etat) => void;
+  readonly onReessayer: () => void;
+}) {
+  const t = useTranslations('lienPublic.paiement.attente');
+  const [epuise, setEpuise] = useState(false);
+  // 0 : la vérification du chargement vient d'avoir lieu ; au-delà, chaque relance commence par une vérification.
+  const [relance, setRelance] = useState(0);
+  const surEtatCourant = useRef(surEtat);
+  useEffect(() => {
+    surEtatCourant.current = surEtat;
+  });
+
+  useEffect(() => {
+    let annule = false;
+    let enVol = false;
+    async function verifier() {
+      if (enVol) return;
+      enVol = true;
+      try {
+        const { status } = await verifyPayLink(token);
+        if (annule || STATUTS_EN_ATTENTE.has(status)) return;
+        const link = await fetchPayLink(token);
+        if (!annule) surEtatCourant.current({ kind: 'ready', link });
+      } catch (err) {
+        const nomme = etatDeLErreur(err);
+        if (nomme && !annule) surEtatCourant.current(nomme);
+      } finally {
+        enVol = false;
+      }
+    }
+    if (relance > 0) void verifier();
+    const relecture = setInterval(() => void verifier(), RELECTURE_MS);
+    const fin = setTimeout(() => {
+      clearInterval(relecture);
+      setEpuise(true);
+    }, DUREE_DES_RELECTURES_MS);
+    return () => {
+      annule = true;
+      clearInterval(relecture);
+      clearTimeout(fin);
+    };
+  }, [token, relance]);
+
+  return (
+    <div className="space-y-6 px-5 pb-8 pt-8" data-testid="pay-pending">
+      <div role="status">
+        <span className="inline-flex size-14 items-center justify-center rounded-full bg-muted text-foreground" aria-hidden="true">
+          <Hourglass className="size-7" strokeWidth={1.5} />
+        </span>
+        <h1 className="mt-4 font-display text-[1.625rem] font-semibold leading-tight tracking-[-0.02em] text-balance text-foreground">{t('titre')}</h1>
+        <p className="mt-1.5 text-[0.9375rem] text-foreground">{t('texte')}</p>
+      </div>
+      {objet}
+      <div className="space-y-2.5">
+        {epuise ? (
+          <Button
+            size="lg"
+            className="h-12 w-full text-[0.9375rem] font-semibold"
+            onClick={() => {
+              setEpuise(false);
+              setRelance((n) => n + 1);
+            }}
+          >
+            {t('verifierANouveau')}
+          </Button>
+        ) : null}
+        <Button variant="link" className="h-auto min-h-11 w-full whitespace-normal" onClick={onReessayer}>
+          {t('reessayer')}
+        </Button>
+      </div>
+      {emisPar}
+    </div>
   );
 }
 
@@ -711,26 +821,37 @@ function Fournisseurs({
 }) {
   const t = useTranslations('lienPublic.paiement');
   const tFournisseurs = useTranslations('payLink.providers');
+  const f = useFormatteurs();
   const [envoi, setEnvoi] = useState<PayLinkProvider | null>(null);
-  const [erreur, setErreur] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+
+  /**
+   * P302.05 (TCK-3562) — un paiement ouvert depuis moins de 30 minutes en refuse un autre : la page dit son montant et
+   * l'heure où un autre s'ouvrira. Le bouton du même fournisseur le reprend ; les autres restent là.
+   */
+  function phraseDuRefus(ouvert: CheckoutEnCours | null): string {
+    return ouvert?.reessayerApres
+      ? t('checkoutEnCours', { amount: f.montant(ouvert.montant, ouvert.devise), time: f.heure(ouvert.reessayerApres) })
+      : t('erreurPaiement');
+  }
 
   async function payer(provider: PayLinkProvider) {
     setEnvoi(provider);
-    setErreur(false);
+    setErreur(null);
     try {
       const { checkout_url } = await initiatePayLink(token, provider);
       window.location.assign(checkout_url);
     } catch (err) {
       const nomme = etatDeLErreur(err);
       if (nomme) surLienMort(nomme);
-      else setErreur(true);
+      else setErreur(phraseDuRefus(checkoutEnCours(err)));
       setEnvoi(null);
     }
   }
 
   return (
     <div className="space-y-2.5">
-      {erreur ? <ErrorState message={t('erreurPaiement')} /> : null}
+      {erreur ? <ErrorState message={erreur} /> : null}
       {providers.map((provider) => (
         <Button key={provider} size="lg" className="h-12 w-full text-[0.9375rem] font-semibold" onClick={() => void payer(provider)} disabled={envoi !== null}>
           {envoi === provider ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}

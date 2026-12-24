@@ -13,6 +13,7 @@ use App\Services\Booking\BookingExpirationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Notification;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class ExpirePendingBookingsJobTest extends TestCase
@@ -53,6 +54,34 @@ class ExpirePendingBookingsJobTest extends TestCase
         $this->assertSame(BookingStatus::Expired, $booking->status);
         $this->assertNotNull($booking->expired_at);
         $this->assertSame('auto', $booking->expiry_reason);
+    }
+
+    /**
+     * P302.03 (TCK-3556) — le délai de l'agence passe avant l'échéance propre : l'API rend le jour réel de
+     * l'expiration (`expired_at`), que la fiche ne peut pas tirer d'`expires_at`, encore à venir.
+     */
+    public function test_the_api_dates_an_expiry_by_the_agency_threshold_on_the_day_it_happened(): void
+    {
+        $this->travelTo(now()->startOfSecond());
+        $agency = Agency::factory()->create(['settings' => ['booking_pending_expiry_hours' => 48]]);
+        $property = Property::factory()->create(['agency_id' => $agency->id]);
+        $client = User::factory()->create();
+        $booking = Booking::factory()->create([
+            'agency_id' => $agency->id,
+            'property_id' => $property->id,
+            'customer_id' => Customer::factory()->create(['agency_id' => $agency->id, 'user_id' => $client->id])->id,
+            'status' => BookingStatus::Pending,
+            'created_at' => now()->subHours(50),
+            'expires_at' => now()->addDays(5),
+        ]);
+
+        app()->call([new ExpirePendingBookingsJob, 'handle']);
+
+        Sanctum::actingAs($client);
+        $this->getJson("/api/bookings/{$booking->id}")->assertOk()
+            ->assertJsonPath('data.status', 'expired')
+            ->assertJsonPath('data.expired_at', now()->utc()->format(DATE_ATOM))
+            ->assertJsonPath('data.expires_at', now()->addDays(5)->utc()->format(DATE_ATOM));
     }
 
     /**

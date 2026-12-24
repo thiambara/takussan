@@ -26382,6 +26382,13 @@
       "penaliteResteTexte": "À régler auprès de votre agence, {agence}.",
       "payerAvec": "Payer avec {provider}",
       "erreurPaiement": "Le paiement n’a pas pu être ouvert. Réessayez dans un instant.",
+      "checkoutEnCours": "Un paiement en ligne de {amount} est déjà en cours sur cette échéance. Terminez-le, ou réessayez après {time}.",
+      "attente": {
+        "titre": "Paiement en cours de confirmation",
+        "texte": "Nous attendons la confirmation de votre paiement. Vous pouvez fermer cette page.",
+        "verifierANouveau": "Vérifier à nouveau",
+        "reessayer": "Le paiement n’a pas abouti ? Réessayer"
+      },
       "annule": "Le paiement a été annulé. Vous pouvez réessayer.",
       "ou": "ou",
       "payerALAgence": "Payer directement à l’agence",

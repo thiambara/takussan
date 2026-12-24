@@ -118,6 +118,9 @@ class BookingResource extends BaseResource
             'confirmed_at' => $this->iso($this->confirmed_at),
             'cancelled_at' => $this->iso($this->cancelled_at),
             'expires_at' => $this->iso($this->expires_at),
+            // P302.03 (TCK-3556) — le constat de l'expiration : la fiche le date, jamais l'échéance ci-dessus,
+            // que le délai de l'agence devance. Omise sous un sparse fieldset qui ne la lit pas.
+            'expired_at' => $this->when($this->lue('expired_at'), fn (): ?string => $this->iso($this->expired_at)),
             // TCK-575 — l'échéance RÉELLE d'une demande en attente (seuil de l'agence ou
             // `expires_at`, la première échue) ; `null` quand rien ne la fera expirer.
             'response_deadline' => $this->iso($this->responseDeadline()),

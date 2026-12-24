@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Services\Lease\EarlyTerminationService;
 use App\Services\Lease\LeaseSignatureService;
 use App\Services\Lease\RentReviewService;
+use App\Services\Model\LeaseService;
 use App\Services\Pdf\DocumentPdfService;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -140,6 +141,70 @@ class LeaseContractTermsTest extends TestCase
     }
 
     /**
+     * TCK-3568 (P304.06) — un bail sans jour de paiement ni préavis s'exécute quand même : l'échéancier
+     * tombe au 1er, le départ exige 30 jours. Le contrat imprimait « — » et la fiche rendait deux `null` :
+     * les trois disent maintenant les valeurs exécutées, et la base garde ses colonnes vides.
+     */
+    public function test_an_unset_payment_day_and_notice_are_told_as_the_lease_executes_them(): void
+    {
+        $lease = $this->lease([
+            'status' => LeaseStatus::Active, 'payment_day' => null, 'notice_period_days' => null,
+            'start_date' => '2026-01-01', 'end_date' => '2026-06-30', 'monthly_rent' => 400_000,
+        ]);
+
+        $this->assertSame('1', $this->printedPaymentDay($lease));
+        $this->assertStringContainsString('30 jour(s) (1 mois)', $this->render($lease));
+
+        Sanctum::actingAs($lease->landlord);
+        $this->getJson("/api/leases/{$lease->id}")->assertOk()
+            ->assertJsonPath('data.payment_day', 1)
+            ->assertJsonPath('data.notice_period_days', 30);
+
+        app(LeaseService::class)->generateSchedule($lease);
+        $this->assertSame('2026-01-01', $lease->payments()->where('payment_type', LeasePaymentType::Rent->value)
+            ->orderBy('due_date')->firstOrFail()->due_date->toDateString());
+
+        $fresh = $lease->fresh();
+        $this->assertNull($fresh->payment_day);
+        $this->assertNull($fresh->notice_period_days);
+    }
+
+    /** TCK-3568 — une valeur négociée reste celle que disent le contrat et la fiche. */
+    public function test_a_negotiated_payment_day_and_notice_are_told_as_such(): void
+    {
+        $lease = $this->lease(['status' => LeaseStatus::Active, 'payment_day' => 12, 'notice_period_days' => 90]);
+
+        $this->assertSame('12', $this->printedPaymentDay($lease));
+        Sanctum::actingAs($lease->landlord);
+        $this->getJson("/api/leases/{$lease->id}")->assertOk()
+            ->assertJsonPath('data.payment_day', 12)
+            ->assertJsonPath('data.notice_period_days', 90);
+    }
+
+    /** TCK-3568 — une vente ne prévoit ni loyer mensuel ni départ : la fiche ne lui prête ni jour ni préavis. */
+    public function test_a_sale_is_given_neither_a_payment_day_nor_a_notice(): void
+    {
+        $sale = $this->lease([
+            'type' => 'sale', 'sale_price' => 50_000_000, 'status' => LeaseStatus::Active,
+            'payment_day' => null, 'notice_period_days' => null,
+        ]);
+
+        $this->assertSame('—', $this->printedPaymentDay($sale));
+        Sanctum::actingAs($sale->landlord);
+        $this->getJson("/api/leases/{$sale->id}")->assertOk()
+            ->assertJsonPath('data.payment_day', null)
+            ->assertJsonPath('data.notice_period_days', null);
+    }
+
+    /** La case « Jour de paiement » du contrat rendu. */
+    private function printedPaymentDay(Lease $lease): string
+    {
+        $this->assertSame(1, preg_match('#<th>Jour de paiement</th>\s*<td>([^<]*)</td>#u', $this->render($lease), $case));
+
+        return trim($case[1]);
+    }
+
+    /**
      * Second chemin (hors diff, fermé ici) : `PATCH` changeait la pénalité d'un bail ACTIF — la
      * pénalité exécutée n'était plus celle consentie.
      */
@@ -227,6 +292,42 @@ class LeaseContractTermsTest extends TestCase
         Sanctum::actingAs($legacy->landlord);
         $this->getJson("/api/leases/{$legacy->id}")->assertOk()
             ->assertJsonPath('data.early_termination_penalty_months', 4);
+    }
+
+    /**
+     * P302.01 (TCK-3552) — la fiche rend les deux textes que le contrat PDF imprime, au même lecteur ; la
+     * liste ne les porte pas.
+     */
+    public function test_the_lease_detail_exposes_the_general_and_special_terms_but_the_list_does_not(): void
+    {
+        $lease = $this->lease(['terms' => 'Clauses générales A.', 'special_conditions' => 'AUCUN ANIMAL']);
+        Sanctum::actingAs($lease->landlord);
+
+        $this->getJson("/api/leases/{$lease->id}")->assertOk()
+            ->assertJsonPath('data.terms', 'Clauses générales A.')
+            ->assertJsonPath('data.special_conditions', 'AUCUN ANIMAL');
+
+        $lignes = $this->getJson('/api/leases')->assertOk()->json('data');
+        $this->assertSame([$lease->id], array_column($lignes, 'id'));
+        $this->assertArrayNotHasKey('terms', $lignes[0]);
+        $this->assertArrayNotHasKey('special_conditions', $lignes[0]);
+
+        Sanctum::actingAs(User::factory()->create());
+        $this->getJson("/api/leases/{$lease->id}")->assertForbidden();
+    }
+
+    /** Un bail sans clauses rend les deux clés à `null` : la fiche n'ouvre alors pas la ligne « Conditions ». */
+    public function test_the_lease_detail_exposes_null_terms_when_the_lease_has_none(): void
+    {
+        $lease = $this->lease(['terms' => null, 'special_conditions' => null]);
+        Sanctum::actingAs($lease->landlord);
+
+        $bail = $this->getJson("/api/leases/{$lease->id}")->assertOk()->json('data');
+
+        $this->assertArrayHasKey('terms', $bail);
+        $this->assertNull($bail['terms']);
+        $this->assertArrayHasKey('special_conditions', $bail);
+        $this->assertNull($bail['special_conditions']);
     }
 
     /** Le plafond de révision est imprimé et figé : relevé à 50 % ensuite, il ne laisse pas passer +30 %. */

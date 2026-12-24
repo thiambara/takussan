@@ -42,7 +42,6 @@ const MARIAMA = {
   pipeline_stage: 'qualified',
   occupation: 'Enseignante',
   created_at: '2026-11-03T10:00:00Z',
-  birth_date: null,
   id_type: 'id_card',
   id_number_masked: '•••• 4821',
   emergency_contact_name: null,

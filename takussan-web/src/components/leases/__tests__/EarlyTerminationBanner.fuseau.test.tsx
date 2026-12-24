@@ -51,10 +51,8 @@ function bail(): Lease {
     payment_day: 5,
     terms: null,
     special_conditions: null,
-    guarantor_id: null,
     signed_at: '2026-01-01T00:00:00Z',
     terminated_at: null,
-    termination_reason: null,
     early_termination_requested_at: '2026-10-01T10:00:00Z',
     early_termination_requested_by: 20,
     early_termination_effective_date: '2026-11-01',
@@ -63,7 +61,6 @@ function bail(): Lease {
     early_termination_invoice_id: null,
     notice_period_days: 30,
     created_at: '2026-01-01T00:00:00Z',
-    updated_at: '2026-10-01T10:00:00Z',
   };
 }
 

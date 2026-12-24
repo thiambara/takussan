@@ -189,6 +189,47 @@ describe('TCK-2910 — les réglages du mandat', () => {
     expect(apiRequest.mock.calls.some(([, o]) => o?.method === 'PATCH')).toBe(false);
   });
 
+  describe('TCK-3571 (P303.06) — la page relue pendant l’édition', () => {
+    function monterRelisible() {
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      const fiche = (o: OwnerProfileDetail) => withIntl(
+        <QueryClientProvider client={client}>
+          <FicheDuBailleur owner={o} period="2026-11" moisCourant="2026-11" biens={[]} agencyId={7} droits={tous} />
+        </QueryClientProvider>,
+      );
+      const { rerender } = render(fiche(owner()));
+      return (o: OwnerProfileDetail) => rerender(fiche(o));
+    }
+    const jour = () => screen.getByRole('spinbutton', { name: 'Versé avant le (jour du mois)' });
+
+    it('un objet neuf aux mêmes données garde la saisie ; annuler puis rouvrir rend les valeurs de la fiche', async () => {
+      const user = userEvent.setup();
+      const relire = monterRelisible();
+      await user.click(screen.getByRole('button', { name: 'Modifier' }));
+      await user.clear(jour());
+      await user.type(jour(), '20');
+      relire(owner());
+      expect(jour()).toHaveValue(20);
+      await user.click(screen.getByRole('button', { name: 'Annuler' }));
+      relire(owner({ mandate: { ...owner().mandate!, payout_day: 12 } }));
+      await user.click(screen.getByRole('button', { name: 'Modifier' }));
+      expect(jour()).toHaveValue(12);
+    });
+
+    it('un champ non touché, changé entre-temps par un autre, ne repart pas à son ancienne valeur', async () => {
+      apiRequest.mockImplementation(async (_: string, options?: { method?: string }) => (options?.method === 'PATCH' ? { data: {} } : vide));
+      const user = userEvent.setup();
+      const relire = monterRelisible();
+      await user.click(screen.getByRole('button', { name: 'Modifier' }));
+      await user.clear(jour());
+      await user.type(jour(), '20');
+      relire(owner({ works_approval_threshold: 300000 }));
+      await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+      await waitFor(() => expect(apiRequest).toHaveBeenCalledWith('/api/owners/5', expect.objectContaining({ method: 'PATCH' })));
+      expect(apiRequest.mock.calls.find(([, o]) => o?.method === 'PATCH')?.[1]?.body).toEqual({ payout_day: 20 });
+    });
+  });
+
   it('rien de changé : rien ne part (un corps vide serait un 422)', async () => {
     const user = userEvent.setup();
     monter();
