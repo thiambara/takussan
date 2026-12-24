@@ -9,6 +9,8 @@ use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\MaintenanceStatus;
 use App\Models\Enums\PayeeRole;
 use App\Models\Enums\PayoutStatus;
+use App\Models\Enums\PlatformProfileLevel;
+use App\Models\Enums\UserStatus;
 use App\Models\Lease;
 use App\Models\MaintenanceRequest;
 use App\Models\Payout;
@@ -26,6 +28,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Activitylog\Models\Activity;
 use Tests\Concerns\BuildsMoneyOut;
 use Tests\Concerns\CreatesAgencyMembers;
+use Tests\Support\OperateursPlateforme;
 use Tests\TestCase;
 
 /**
@@ -36,6 +39,7 @@ class PayoutApprovalThresholdTest extends TestCase
 {
     use BuildsMoneyOut;
     use CreatesAgencyMembers;
+    use OperateursPlateforme;
     use RefreshDatabase;
 
     public function test_ac8_a_single_approver_cannot_enable_the_threshold(): void
@@ -133,6 +137,8 @@ class PayoutApprovalThresholdTest extends TestCase
             'privé de payouts.approve' => AgencyAdminProfile::query()->where('user_id', $a->id)->update([
                 'agency_role_id' => $this->adminWithout($agency, Capability::PayoutsApprove)->agencyAdminProfiles()->value('agency_role_id'),
             ]),
+            // P293.01 (TCK-3449) — le blocage de la plateforme ne touche pas aux profils.
+            'bloqué' => $this->bloquerParLaConsole($a),
             null => null,
         };
 
@@ -154,7 +160,34 @@ class PayoutApprovalThresholdTest extends TestCase
     /** @return array<string, array{0: ?string}> */
     public static function departsDuDemandeur(): array
     {
-        return ['toujours là' => [null], 'suspendu' => ['suspendu'], 'retiré' => ['retiré'], 'privé de payouts.approve' => ['privé de payouts.approve']];
+        return ['toujours là' => [null], 'suspendu' => ['suspendu'], 'retiré' => ['retiré'], 'bloqué' => ['bloqué'], 'privé de payouts.approve' => ['privé de payouts.approve']];
+    }
+
+    /**
+     * P293.01 (TCK-3449 ; ADR-0039 § 4) — un compte bloqué par la plateforme n'ouvre plus de session : il ne
+     * tient pas le seuil. Un compte `inactive` en ouvre une : il compte.
+     */
+    public function test_a_blocked_account_is_not_counted_as_an_approver(): void
+    {
+        $agency = $this->moneyAgency();
+        $admin = $this->agencyAdmin($agency);
+        $second = $this->agencyAdmin($agency);
+        $this->bloquerParLaConsole($second);
+
+        Sanctum::actingAs($admin);
+        $this->patchJson("/api/agencies/{$agency->id}", ['payout_approval_threshold' => 100_000])
+            ->assertStatus(422)->assertJsonPath('code', 'payout.threshold_needs_two_approvers');
+        $this->assertNull($agency->fresh()->payout_approval_threshold);
+        $this->assertSame([$admin->id], app(PayoutApprovers::class)->holders($agency)->pluck('id')->all());
+
+        $second->forceFill(['status' => UserStatus::Inactive])->save();
+        $this->patchJson("/api/agencies/{$agency->id}", ['payout_approval_threshold' => 100_000])->assertOk();
+    }
+
+    private function bloquerParLaConsole(User $compte): void
+    {
+        $this->agirEnOperateur(PlatformProfileLevel::Support);
+        $this->postJson("/api/admin/users/{$compte->id}/block", ['reason' => 'Fraude signalée, dossier 2026-114.'])->assertOk();
     }
 
     public function test_the_threshold_is_not_mass_assignable(): void
