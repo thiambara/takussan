@@ -249,7 +249,7 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
   const m = montantDansLaNature(booking);
   const etat = (() => {
     if (booking.status === 'confirmed') {
-      const le = booking.confirmed_at ?? booking.confirmation_date;
+      const le = booking.confirmed_at;
       if (le) {
         const memeJour = f.date(le, { dateStyle: 'short' }) === f.date(maintenant, { dateStyle: 'short' });
         // Dans la phrase, le jour reste en minuscule : « acceptée mer. 11 nov. ».
@@ -257,7 +257,7 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
         return tFiche('etat.confirmee', { nature, quand });
       }
     }
-    const recue = booking.created_at ?? booking.booking_date;
+    const recue = booking.created_at;
     return recue ? tFiche('etat.recue', { age: age(recue) }) : null;
   })();
   /**
@@ -365,7 +365,7 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
 
   const montantDuSejour = (() => {
     if (nature !== 'stay' || m.forme !== 'nuits' || m.montant === null) return null;
-    const parNuit = booking.price_at_booking ?? Math.round(m.montant / m.nuits);
+    const parNuit = Math.round(m.montant / m.nuits);
     const depot = booking.deposit_amount ?? null;
     return (
       <>
@@ -512,7 +512,8 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
             })}
             detail={[
               p.payment_method ? (estUnMoyenConnu(p.payment_method) ? tPayments(`methods.${p.payment_method}`) : p.payment_method) : null,
-              p.payment_date ?? p.created_at ? `${f.jourMois(p.payment_date ?? p.created_at, maintenant)} ${f.heure(p.payment_date ?? p.created_at)}` : null,
+              // P302.04 (TCK-3558) — le jour du règlement ; celui de la ligne tant que rien n'est réglé.
+              p.paid_at ?? p.created_at ? `${f.jourMois(p.paid_at ?? p.created_at, maintenant)} ${f.heure(p.paid_at ?? p.created_at)}` : null,
             ]
               .filter(Boolean)
               .join(' · ')}
@@ -1107,14 +1108,16 @@ function evenementsDeLHistorique(
       quoi: saisie ? tFiche('historique.saisie', { nature, nom: booking.created_by!.name }) : tFiche('historique.creee', { nature, nom }),
     });
   }
-  const confirmedAt = booking.confirmed_at ?? booking.confirmation_date;
+  const confirmedAt = booking.confirmed_at;
   if (confirmedAt) evenements.push({ cle: 'confirmee', at: confirmedAt, quoi: t('timeline.confirmed') });
   const acompte = acomptePaye(booking);
-  const acompteLe = acompte?.paid_at ?? acompte?.payment_date;
+  const acompteLe = acompte?.paid_at;
   if (acompteLe) evenements.push({ cle: 'acompte', at: acompteLe, quoi: t('timeline.depositPaid') });
-  const cancelledAt = booking.cancelled_at ?? booking.cancellation_date;
+  const cancelledAt = booking.cancelled_at;
   if (cancelledAt) evenements.push({ cle: 'annulee', at: cancelledAt, quoi: t('timeline.cancelled') });
-  const expiredAt = booking.expired_at ?? booking.expires_at;
+  // P302.03 (TCK-3556) — le jour de l'expiration, jamais l'échéance (`expires_at`) : le délai de l'agence
+  // passe d'ordinaire avant elle, et l'événement se lisait à une date à venir.
+  const expiredAt = booking.expired_at;
   if (expiredAt && booking.status === 'expired') evenements.push({ cle: 'expiree', at: expiredAt, quoi: t('timeline.expired') });
   // Le tri et la mise en forme : `HistoriqueDeLaFiche`, qui y mêle les visites du client (TCK-2875).
   return evenements;

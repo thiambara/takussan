@@ -12,7 +12,6 @@ import type { CustomerListItem } from '@/types/customer';
 
 /** Ce que la création rapide rend au formulaire du bail : assez pour le nommer et juger la signature. */
 export type LocataireRetenu = Pick<CustomerListItem, 'id' | 'first_name' | 'last_name' | 'phone' | 'email'> & {
-  readonly full_name?: string;
   /** Le compte du locataire : `null` sans compte (la signature en ligne lui est fermée). */
   readonly user_id?: number | null;
 };
@@ -75,7 +74,7 @@ export function CreationRapideDuLocataire({
 
     if (resultat.ok && resultat.data) {
       const c = resultat.data;
-      onCree({ id: c.id, first_name: c.first_name, last_name: c.last_name, full_name: c.full_name, phone: c.phone, email: c.email, user_id: c.user_id ?? null });
+      onCree({ id: c.id, first_name: c.first_name, last_name: c.last_name, phone: c.phone, email: c.email, user_id: c.user_id ?? null });
       setOuvert(false);
       return;
     }

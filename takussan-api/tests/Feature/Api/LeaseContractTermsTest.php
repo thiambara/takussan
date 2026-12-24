@@ -229,6 +229,42 @@ class LeaseContractTermsTest extends TestCase
             ->assertJsonPath('data.early_termination_penalty_months', 4);
     }
 
+    /**
+     * P302.01 (TCK-3552) — la fiche rend les deux textes que le contrat PDF imprime, au même lecteur ; la
+     * liste ne les porte pas.
+     */
+    public function test_the_lease_detail_exposes_the_general_and_special_terms_but_the_list_does_not(): void
+    {
+        $lease = $this->lease(['terms' => 'Clauses générales A.', 'special_conditions' => 'AUCUN ANIMAL']);
+        Sanctum::actingAs($lease->landlord);
+
+        $this->getJson("/api/leases/{$lease->id}")->assertOk()
+            ->assertJsonPath('data.terms', 'Clauses générales A.')
+            ->assertJsonPath('data.special_conditions', 'AUCUN ANIMAL');
+
+        $lignes = $this->getJson('/api/leases')->assertOk()->json('data');
+        $this->assertSame([$lease->id], array_column($lignes, 'id'));
+        $this->assertArrayNotHasKey('terms', $lignes[0]);
+        $this->assertArrayNotHasKey('special_conditions', $lignes[0]);
+
+        Sanctum::actingAs(User::factory()->create());
+        $this->getJson("/api/leases/{$lease->id}")->assertForbidden();
+    }
+
+    /** Un bail sans clauses rend les deux clés à `null` : la fiche n'ouvre alors pas la ligne « Conditions ». */
+    public function test_the_lease_detail_exposes_null_terms_when_the_lease_has_none(): void
+    {
+        $lease = $this->lease(['terms' => null, 'special_conditions' => null]);
+        Sanctum::actingAs($lease->landlord);
+
+        $bail = $this->getJson("/api/leases/{$lease->id}")->assertOk()->json('data');
+
+        $this->assertArrayHasKey('terms', $bail);
+        $this->assertNull($bail['terms']);
+        $this->assertArrayHasKey('special_conditions', $bail);
+        $this->assertNull($bail['special_conditions']);
+    }
+
     /** Le plafond de révision est imprimé et figé : relevé à 50 % ensuite, il ne laisse pas passer +30 %. */
     public function test_the_frozen_rent_review_cap_survives_a_setting_change(): void
     {

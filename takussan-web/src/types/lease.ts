@@ -83,12 +83,11 @@ export type Lease = {
    */
   late_fee_percent?: number | null;
   late_fee_grace_days?: number | null;
-  terms: string | null;
-  special_conditions: string | null;
-  guarantor_id: number | null;
+  /** TCK-3552 — les clauses du contrat ; rendues par le détail seul (`GET /api/leases/{id}`). */
+  terms?: string | null;
+  special_conditions?: string | null;
   signed_at: string | null;
   terminated_at: string | null;
-  termination_reason: string | null;
   // TCK-090 — early-termination workflow snapshot. Always present on the
   // resource (the columns exist; null when no request is open).
   early_termination_requested_at?: string | null;
@@ -146,7 +145,6 @@ export type Lease = {
   /** TCK-2906 — `include=historyCount` : les entrées de l'onglet « Historique » ; absent pour qui ne le lit pas. */
   history_count?: number;
   created_at: string;
-  updated_at: string;
 };
 
 /** TCK-2906 — `maintenance_summary` du bail et du bien : total, ouvertes, la dernière ouverte (`status` : la valeur de l'enum). */

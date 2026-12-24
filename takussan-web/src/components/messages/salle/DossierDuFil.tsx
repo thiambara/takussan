@@ -258,11 +258,11 @@ function DossierDeLaReservation({ id, conversation }: { readonly id: number; rea
   if (isError || !resa) return <p className="text-ui text-muted-foreground">{t('dossier.erreur')}</p>;
 
   const devise = resa.currency ?? 'XOF';
-  const montant = resa.total_amount ?? resa.price_at_booking;
+  const montant = resa.total_amount;
   return (
     <div data-testid="dossier-de-la-reservation">
       <Section titre={t('dossier.datesCles')}>
-        <Ligne cle={t('reservation.demandeeLe')} valeur={f.jourMois(resa.booking_date ?? resa.created_at)} />
+        <Ligne cle={t('reservation.demandeeLe')} valeur={f.jourMois(resa.created_at)} />
         {resa.start_date ? <Ligne cle={t('reservation.arrivee')} valeur={f.jourMois(resa.start_date)} /> : null}
         {resa.end_date ? <Ligne cle={t('reservation.depart')} valeur={f.jourMois(resa.end_date)} /> : null}
       </Section>

@@ -53,7 +53,6 @@ const SEJOUR = {
   reference_number: 'SEJ-2611-0118',
   total_amount: 165_000,
   deposit_amount: 49_500,
-  price_at_booking: 55_000,
   currency: 'XOF',
   start_date: '2026-11-12',
   end_date: '2026-11-15',
@@ -64,7 +63,7 @@ const SEJOUR = {
   customer: { id: 3, user_id: 40, first_name: 'Awa', last_name: 'Diop', phone: '+221774513680' },
   property: { id: 9, title: 'Appartement vue mer', slug: 'appartement', price: 55_000, currency: 'XOF', contract_type: 'rent', rent_period: 'daily', location: { quarter: 'Ngor' }, main_photo_url: null },
   booking_payments: [
-    { id: 61, amount: 49_500, currency: 'XOF', payment_type: 'deposit', payment_method: 'orange_money', status: 'paid', paid_at: '2026-11-06T18:42:00Z', payment_date: '2026-11-06T18:42:00Z', created_at: '2026-11-06T18:40:00Z', refundable: true },
+    { id: 61, amount: 49_500, currency: 'XOF', payment_type: 'deposit', payment_method: 'orange_money', status: 'paid', paid_at: '2026-11-06T18:42:00Z', created_at: '2026-11-06T18:40:00Z', refundable: true },
   ],
   notes: null,
 };
@@ -167,6 +166,42 @@ describe('TCK-2877 — encaissé : la caution n’est pas un règlement du séjo
     });
     expect(texte(document.body)).toMatch(montant('49 500 F reçus sur 165 000 F'));
     expect(texte(document.body)).not.toMatch(montant('149 500 F reçus'));
+  });
+});
+
+// P302.03 (TCK-3556) — `ExpirePendingBookingsJobTest::test_the_api_dates_an_expiry_by_the_agency_threshold_…` :
+// le délai de l'agence passe avant l'échéance propre, encore à venir quand la demande expire.
+describe('P302.03 — le jour réel de l’expiration', () => {
+  const EXPIREE = { ...SEJOUR, status: 'expired', confirmed_at: null, booking_payments: [], expires_at: '2026-11-15T08:00:00Z' };
+
+  it('l’historique date « Expirée » d’`expired_at`, jamais de l’échéance à venir', () => {
+    rendre({ ...EXPIREE, expired_at: '2026-11-09T06:30:00Z' });
+    const ligne = screen.getByText(fr.bookings.detail.timeline.expired, { selector: 'li p' }).closest('li')!;
+    expect(texte(ligne)).toContain('9 nov.');
+    expect(texte(ligne)).toContain('06:30');
+    expect(texte(ligne)).not.toContain('15 nov.');
+  });
+
+  it('une demande ancienne sans `expired_at` n’a pas d’événement daté de son échéance', () => {
+    rendre({ ...EXPIREE, expired_at: null });
+    expect(screen.queryByText(fr.bookings.detail.timeline.expired, { selector: 'li p' })).toBeNull();
+  });
+});
+
+// P302.04 (TCK-3558) — `BookingPaymentResource` rend `paid_at`, le jour du règlement, et `created_at`, celui de la ligne.
+describe('P302.04 — la date d’un paiement', () => {
+  const ligne = () => texte(document.querySelector('[data-slot="ligne-de-paiement"]')!);
+
+  it('un acompte ouvert le 3 et payé le 9 se lit au 9, comme dans l’historique', () => {
+    rendre({ ...SEJOUR, booking_payments: [{ ...SEJOUR.booking_payments[0], created_at: '2026-11-03T08:40:00Z', paid_at: '2026-11-09T18:42:00Z' }] });
+    expect(ligne()).toContain('9 nov. 18:42');
+    expect(ligne()).not.toContain('3 nov.');
+    expect(texte(screen.getByText(fr.bookings.detail.timeline.depositPaid, { selector: 'li p' }).closest('li')!)).toContain('9 nov.');
+  });
+
+  it('une ligne non réglée garde la date de son ouverture', () => {
+    rendre({ ...SEJOUR, booking_payments: [{ ...SEJOUR.booking_payments[0], status: 'pending', created_at: '2026-11-03T08:40:00Z', paid_at: null }] });
+    expect(ligne()).toContain('3 nov. 08:40');
   });
 });
 

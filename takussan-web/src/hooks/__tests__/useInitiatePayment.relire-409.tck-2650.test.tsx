@@ -22,7 +22,7 @@ vi.mock('@/lib/api', async (importOriginal) => {
 });
 
 const envoi = vi.mocked(apiRequest);
-const DEJA_PAYEE = new ApiError(409, { code: 'payment.already_paid', message: 'Cette échéance est déjà payée.' });
+const DEJA_PAYEE = new ApiError(409, { code: 'payment.not_payable', message: 'Cette échéance est déjà payée.' });
 
 const RESUME = paymentsQueryKeys.resumeDuLoyer;
 const DUS = paymentsQueryKeys.history({ status: 'pending,partially_paid,late,failed', sort: 'date', per_page: 50, date_to: '2027-05-13' });

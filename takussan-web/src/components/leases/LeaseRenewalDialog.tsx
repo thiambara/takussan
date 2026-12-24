@@ -72,6 +72,17 @@ function num(value: string, milliers = true): number | undefined {
 }
 
 /**
+ * P302.02 (TCK-3554) — la saisie qui CHANGE les conditions du bail en cours, sinon `undefined` : vide, l'API
+ * reprend le texte du parent ; identique, elle n'est pas renvoyée. Un `<textarea>` rend « \n » pour « \r\n » :
+ * renvoyé tel quel, un texte inchangé passerait pour un terme signé renégocié, donc pour un avenant à signer.
+ */
+function conditionsChangees(saisie: string, parent: Lease): string | undefined {
+  const normaliser = (texte: string) => texte.replace(/\r\n?/g, '\n').trim();
+  const texte = normaliser(saisie);
+  return texte === '' || texte === normaliser(parent.terms ?? '') ? undefined : saisie;
+}
+
+/**
  * TCK-089 — Wizard 3 étapes pour créer un avenant chaîné.
  *
  * Pré-remplit avec les valeurs du parent ; les champs modifiables sont
@@ -86,6 +97,7 @@ export function LeaseRenewalDialog({
   onRenewed,
 }: LeaseRenewalDialogProps) {
   const t = useTranslations('lease.renewal');
+  const tBail = useTranslations('lease');
   const tGarant = useTranslations('lease.guarantor');
   const fmt = useFormatteurs();
   const messageErreur = useMessageErreurApi();
@@ -128,7 +140,7 @@ export function LeaseRenewalDialog({
       late_fee_grace_days:
         num(form.late_fee_grace_days) !== undefined &&
         num(form.late_fee_grace_days) !== (parent.late_fee_grace_days ?? undefined),
-      terms: (form.terms || null) !== parent.terms,
+      terms: conditionsChangees(form.terms, parent) !== undefined,
     }),
     [form, parent],
   );
@@ -150,6 +162,7 @@ export function LeaseRenewalDialog({
 
   async function submit() {
     setError(null);
+    const terms = conditionsChangees(form.terms, parent);
     const payload: RenewLeasePayload = {
       start_date: form.start_date,
       ...(form.end_date ? { end_date: form.end_date } : {}),
@@ -163,7 +176,7 @@ export function LeaseRenewalDialog({
       ...(num(form.late_fee_grace_days) !== undefined
         ? { late_fee_grace_days: num(form.late_fee_grace_days) }
         : {}),
-      ...(form.terms.trim() !== '' ? { terms: form.terms } : {}),
+      ...(terms !== undefined ? { terms } : {}),
     };
 
     try {
@@ -362,10 +375,14 @@ export function LeaseRenewalDialog({
             />
             <RenewalDiffRow
               label={t('field_terms')}
-              from={parent.terms ?? '—'}
-              to={form.terms || '—'}
+              from={parent.terms || '—'}
+              to={form.terms.trim() || parent.terms || '—'}
               modified={diffs.terms}
             />
+            {/* Reprises telles quelles : ce dialogue ne les modifie pas, il les montre. */}
+            {parent.special_conditions ? (
+              <RenewalDiffRow label={tBail('specialConditions')} to={parent.special_conditions} modified={false} />
+            ) : null}
           </div>
         )}
 
@@ -409,7 +426,8 @@ function RenewalDiffRow({
   modified,
 }: {
   readonly label: string;
-  readonly from: string;
+  /** La valeur du bail en cours ; absente, la ligne montre une valeur reprise, sans rien barrer. */
+  readonly from?: string;
   readonly to: string;
   readonly modified: boolean;
 }) {
@@ -421,7 +439,7 @@ function RenewalDiffRow({
     >
       <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</span>
       <span className="flex flex-1 items-baseline justify-end gap-2">
-        <span className="text-muted-foreground line-through">{from}</span>
+        {from !== undefined ? <span className="text-muted-foreground line-through">{from}</span> : null}
         <span className={`font-medium ${modified ? 'text-warning' : 'text-muted-foreground'}`}>{to}</span>
       </span>
     </div>
