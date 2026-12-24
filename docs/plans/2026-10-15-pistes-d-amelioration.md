@@ -6494,7 +6494,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### `set-token` pose la session que lui donne n'importe quel site : une personne peut se retrouver connectée au compte d'un autre
 - Réf : P277.02
-- Statut : validé — toute écriture reçue par un gestionnaire de route du front est refusée en 403 quand `Sec-Fetch-Site` vaut `cross-site`, ou, en son absence, quand `Origin` désigne un autre site, par une fonction commune ; un corps qui n'est pas du JSON est refusé par `set-token` ; `revalidation/fiche`, appelé par l'API et signé, reste à part ; garde : un test parcourt les gestionnaires qui exportent `POST`, `PUT`, `PATCH` ou `DELETE` et exige le refus ; à livrer avec P277.04 ; spec : ADR-0010, amendée par la session
+- Statut : fait · TCK-3347
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/app/api/auth/set-token/route.ts:20-44`
 - Constat :
@@ -6506,6 +6506,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : refuser en 403 toute écriture dont `Sec-Fetch-Site` ou `Origin` désigne un autre site, par une fonction commune aux gestionnaires d'écriture (`revalidation/fiche`, appelé par l'API et signé, reste à part), et exiger `application/json`. Garde : un test parcourt les gestionnaires qui exportent `POST`, `PUT`, `PATCH` ou `DELETE` et exige le refus.
 - Mesure (2026-12-23, a4ea6036e, mesureur) : relu `set-token/route.ts` ; `grep` de `sec-fetch`, d'une lecture de l'en-tête `origin` et d'`allowedOrigins` dans `takussan-web/src` et `next.config.ts` : rien, et le `matcher` de `proxy.ts` exclut `/api` ; test Vitest temporaire (retiré), gestionnaire appelé avec `Origin: https://pirate.example`, `Sec-Fetch-Site: cross-site`, corps `text/plain` `{"token":"ATTAQUANT","x":"="}` → 200, `auth_token=ATTAQUANT` posé (`Max-Age=604800`, `SameSite=lax`), `active_profile_id` effacé, aucun appel à l'API. Le défaut du gestionnaire tient. Non vérifié : que le navigateur garde ce cookie après un formulaire parti d'un autre site, donc le parcours complet. Classement : V2, le correctif refuse des requêtes sur le gestionnaire qui ouvre la session, et sur les autres gestionnaires d'écriture.
 - Mesure (2026-12-23, d6eaf3248, humain) : validé par le porteur le 2026-12-23 (« 1: ok »), décision 89 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; statut précédent : « retenu · à valider — V2 : ouverture de session ».
+- Mesure (2026-12-24, 3572d4477, implementeur) : test écrit d'abord, qui exécute chaque gestionnaire d'écriture trouvé sur le disque avec un en-tête d'un autre site → 35 méthodes sur 35 rouges, et `set-token` pose le cookie sur un corps `text/plain`. Après : 52 tests verts ; ablations rouges (`Origin` ignoré 37, `Sec-Fetch-Site` ignoré 36, un gestionnaire oublié 1, type du corps 1). Formulaire d'un autre site non joué au navigateur.
 
 ### Le `state` de la connexion Google, Facebook ou Apple n'est lié à aucun navigateur : le retour d'un autre ouvre son compte chez vous
 - Réf : P277.03
@@ -6525,7 +6526,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Un `POST` d'un autre site vers la déconnexion efface les cookies sans révoquer le jeton
 - Réf : P277.04
-- Statut : validé — le contrôle d'origine de P277.02 s'applique à `auth/logout`, `auth/set-token` et `impersonation/stop` : requête d'un autre site → 403 sans `Set-Cookie` ; tests : un par gestionnaire, et la déconnexion depuis Takussan révoque toujours le jeton ; spec : ADR-0010, amendée par la session
+- Statut : fait · TCK-3347
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/app/api/auth/logout/route.ts:11-52`, `takussan-web/src/app/api/auth/set-token/route.ts:30-33`, `takussan-web/src/app/api/impersonation/stop/route.ts:12-18`
 - Constat :
@@ -6537,6 +6538,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : le contrôle d'origine de P277.02, appliqué à ces trois gestionnaires. Test : requête d'un autre site → 403, sans `Set-Cookie`.
 - Mesure (2026-12-23, a4ea6036e, mesureur) : relu les trois gestionnaires ; test Vitest temporaire (retiré), appelés sans aucun cookie → `auth/logout` 200, quatre cookies effacés ; `auth/set-token` sans `token` 200, `auth_token` et `active_profile_id` effacés ; `impersonation/stop` 401, les deux cookies d'impersonation effacés ; aucun appel à l'API dans les trois cas, donc aucune révocation. `auth/logout` ne prend même pas la requête en paramètre. Le constat tient pour les gestionnaires. Non vérifié : que le navigateur applique ces effacements à la réponse d'un formulaire d'un autre site. Classement : V2, déconnexion et fin d'impersonation ; à trancher avec P277.02, dont c'est le même contrôle.
 - Mesure (2026-12-23, d6eaf3248, humain) : validé par le porteur le 2026-12-23 (« 1: ok »), décision 89 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; statut précédent : « retenu · à valider — V2 : fermeture de session ».
+- Mesure (2026-12-24, 3572d4477, implementeur) : même test que P277.02 : avant, `auth/logout`, `auth/set-token` et `impersonation/stop` répondent et effacent les cookies ; après, 403 sans `Set-Cookie` ni appel à l'API, et la déconnexion partie de Takussan révoque toujours le jeton.
 
 ### Le retour de la connexion Apple arrive en `POST` sur une page qui ne lit que l'adresse
 - Réf : P277.05
