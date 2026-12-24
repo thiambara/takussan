@@ -29166,8 +29166,8 @@
       "reviewedMark": "Signed review",
       "updated": "Updated on {date}",
       "minutes": "{count, plural, one {# min read} other {# min read}}",
-      "card": "{date} · {count} min",
-      "cardReviewed": "Reviewed · {date} · {count} min"
+      "card": "{count, plural, one {{date} · # min} other {{date} · # min}}",
+      "cardReviewed": "{count, plural, one {Reviewed · {date} · # min} other {Reviewed · {date} · # min}}"
     },
     "toc": {
       "title": "Contents",
