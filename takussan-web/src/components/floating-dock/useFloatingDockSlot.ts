@@ -63,6 +63,17 @@ export function useFloatingDockSlot(config: FloatingDockSlotConfig): FloatingDoc
 }
 
 /**
+ * TCK-3428 — le `bottom` d'un élément d'angle qui ne réclame AUCUNE place : au-dessus de la barre pleine largeur s'il y
+ * en a une, sans pousser ses voisins. Pour un panneau ouvert sans son lanceur : un créneau, même de hauteur nulle,
+ * ajouterait un écart sous la pastille voisine.
+ */
+export function useBasLibreDuDock(): string {
+  const slots = useContext(FloatingDockSlotsContext);
+  if (!slots) return BASE_OFFSET;
+  return computeBottom(slots, { id: '', corner: 'bottom-right', priority: 0, height: 0 });
+}
+
+/**
  * Pure positioning logic. Exported for unit-testing the algorithm in isolation
  * without spinning up a provider.
  */

@@ -6,13 +6,15 @@
  *   - hidden on `/app/messages` (the dedicated inbox is already showing)
  *   - visible everywhere else when authenticated
  */
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import frMessages from '@/messages/fr.json';
+import { FloatingDockProvider, useFloatingDockSlot } from '@/components/floating-dock';
+import { simulerLaFenetre } from '@/test/fenetre-simulee';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 // TCK-743 — le corps du widget porte toutes ses règles ; `ChatWidget` n'en est plus que la garde
 // « connecté », éprouvée par `ChatWidget.garde.test.tsx`.
@@ -487,5 +489,87 @@ describe('<ChatWidget> — empilement du panneau ouvert (TCK-2485)', () => {
     expect(widget).toBeGreaterThan(-1);
     expect(enfants).toBeGreaterThan(-1);
     expect(widget, 'le widget doit suivre `{children}` : à z égal, c’est l’ordre qui le pose sur la barre').toBeGreaterThan(enfants);
+  });
+});
+
+/**
+ * TCK-3428 (P288.09) — sous `lg`, le lanceur est masqué sur le site public et ne tient plus de place dans le dock ; le
+ * panneau ouvert par une fiche se posait donc sur sa barre basse, sur « Réserver ».
+ */
+describe('<ChatWidget> — le panneau ouvert et la barre basse de la fiche (TCK-3428)', () => {
+  const BASE = 'var(--floating-dock-base, 16px)';
+  const AU_DESSUS = `calc(${BASE} + 73px + 3mm)`;
+  let retablir: () => void = () => {};
+
+  function BarreDeLaFiche() {
+    const { bottom } = useFloatingDockSlot({
+      id: 'barre-de-la-fiche',
+      corner: 'bottom-full',
+      height: 73,
+      safeAreaInset: 'env(safe-area-inset-bottom)',
+    });
+    return <div style={{ bottom }} />;
+  }
+  /** Un voisin de l'angle (la pastille du comparateur) : le panneau ouvert ne doit pas le pousser. */
+  function Voisin() {
+    const { bottom } = useFloatingDockSlot({ id: 'voisin', corner: 'bottom-right', priority: 1, height: 48 });
+    return <div data-testid="voisin" data-bottom={bottom} />;
+  }
+
+  function ouvrir(largeur: number, hauteur: number, { barre = true, chemin = '/fr/properties/villa-almadies' } = {}) {
+    retablir = simulerLaFenetre(largeur, { hauteur });
+    usePathnameMock.mockReturnValue(chemin);
+    useAuthMock.mockReturnValue({ user: { id: 1 } });
+    cibleMock.mockReturnValue({ conversation_id: 55, can_message: true, property: { id: 1 }, recipient: null });
+    render(
+      wrap(
+        <FloatingDockProvider>
+          {barre ? <BarreDeLaFiche /> : null}
+          <Voisin />
+          <ChatWidget />
+        </FloatingDockProvider>,
+      ),
+    );
+    const panneau = screen.getByTestId('chat-widget-panel');
+    return { panneau, bas: panneau.parentElement!.style.bottom };
+  }
+
+  afterEach(() => {
+    retablir();
+    cibleMock.mockReturnValue(null);
+  });
+
+  it.each([
+    [820, 1180],
+    [768, 1024],
+    [960, 600],
+    [1023, 481],
+  ])('%i × %i : il se pose au-dessus de la barre, et sa hauteur se réduit d’autant', (largeur, hauteur) => {
+    const { panneau, bas } = ouvrir(largeur, hauteur);
+    expect(bas).toBe(AU_DESSUS);
+    expect(panneau.style.maxHeight).toBe(`calc(100dvh - ${AU_DESSUS} - var(--spacing) * 7)`);
+    // Le lanceur reste masqué, et le panneau ne réclame aucune place : la pastille voisine ne bouge pas.
+    expect(screen.getByTestId('chat-widget-launcher')).toHaveClass('hidden', 'lg:inline-flex');
+    expect(screen.getByTestId('voisin').dataset.bottom).toBe(AU_DESSUS);
+  });
+
+  it.each([
+    ['téléphone couché', 844, 390],
+    ['30 rem de haut', 1023, 480],
+  ])('%s : rien ne change', (_cas, largeur, hauteur) => {
+    const { panneau, bas } = ouvrir(largeur, hauteur);
+    expect(bas).toBe(BASE);
+    expect(panneau.style.maxHeight).toBe('');
+  });
+
+  it('sans barre basse, le panneau garde sa place', () => {
+    expect(ouvrir(820, 1180, { barre: false }).bas).toBe(BASE);
+  });
+
+  it('dès `lg`, le créneau du lanceur décide, comme avant', () => {
+    const { panneau, bas } = ouvrir(1024, 768, { barre: false });
+    expect(bas).toBe(BASE);
+    expect(panneau.style.maxHeight).toBe('');
+    expect(screen.getByTestId('voisin').dataset.bottom).toBe(`calc(${BASE} + 56px + 3mm)`);
   });
 });

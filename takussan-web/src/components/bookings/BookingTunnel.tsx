@@ -325,7 +325,9 @@ export function BookingTunnel({ property, sejourInitial }: BookingTunnelProps) {
     return (
       <div className="lg:mx-auto lg:grid lg:max-w-6xl lg:grid-cols-[1fr_380px] lg:gap-12 lg:px-8 lg:py-10">
         <div className="flex min-h-dvh flex-col lg:min-h-0">
-          <header className="sticky top-0 z-10 border-b border-border bg-background px-4 pb-3 pt-2 lg:static lg:border-0 lg:px-0 lg:pt-0">
+          {/* TCK-3430 — sur un écran bas (téléphone couché), il défile avec la page : collé, avec la barre du total, il ne
+              laissait que deux semaines du calendrier. */}
+          <header className="sticky top-0 z-10 border-b border-border bg-background px-4 pb-3 pt-2 ecran-bas:static lg:static lg:border-0 lg:px-0 lg:pt-0">
             <div className="flex items-center justify-between lg:hidden">
               <LienLocalise
                 href={`/properties/${property.slug}`}
