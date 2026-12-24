@@ -6785,7 +6785,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### « Loué — remis en ligne à la fin du bail » : à la fin du bail, rien ne remet le bien en ligne
 - Réf : P279.04
-- Statut : validé (délégué) — corriger la phrase : `status_rented` devient « Loué — à repasser « Disponible » quand il se libère. » (`en` : « Rented — set it back to “Available” once it is vacant. », texte français en `wo`), à la fiche comme dans la liste ; aucun changement de statut automatique, et les tests de TCK-2678 qui citent l'ancienne phrase suivent ; reste : proposer la remise en ligne à la fin du bail
+- Statut : fait · TCK-3353 — reste : proposer la remise en ligne à la fin du bail
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/messages/fr.json:28621` (et `en.json:28621`), `takussan-api/app/Jobs/Lease/ExpireEndedLeasesJob.php`, `takussan-api/app/Services/Radar/Observatory/RadarAvailabilityCheck.php:109-118`
 - Constat :
@@ -6799,6 +6799,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : écrire « Loué — repassez-le « Disponible » quand il se libère », ou proposer la remise en ligne à la fin du bail. Test : bail échu → la phrase décrit ce qui arrive au bien.
 - Mesure (2026-12-23, 63ac5881e, mesureur) : relu `ExpireEndedLeasesJob` (n'écrit que le bail) et le `grep` de `PropertyStatus::Available` sous `takussan-api/app` (aucune écriture liée à un bail) ; test PHPUnit temporaire (retiré) : bien `rented`, public, publié, bail échu depuis trois jours → job 1, bail `expired`, bien toujours `rented`, fiche publique 404, aucun avis à l'admin. La phrase est aujourd'hui en `fr.json:28627`, pas 28621. Le constat tient ; la résiliation n'a pas été jouée. Classement : V7, la phrase vient de la maquette et de TCK-2678 : la réécrire ou livrer le retour qu'elle promet est un choix de produit.
 - Mesure (2026-12-23, 4e5ea3597, delegue) : relu l'entrée et la `Mesure` du mesureur, TCK-2678 et ses tests, `motifs-hors-ligne.ts`, `updateStatus` ; `grep` de `PropertyStatus::Rented` et de « remis en ligne » dans l'API, les specs, les ADR et les pistes → le constat tient, aucun test lancé ; aucune décision écrite ne prévoit une remise en ligne à la fin du bail, et TCK-2678 met hors périmètre tout geste neuf depuis le motif. Phrase à l'infinitif : le bailleur la lit aussi, et ne change pas toujours le statut lui-même. Délégation : V7, une phrase corrigée pour dire ce que fait le code, défaite en un commit ; appuyée par l'objectif de TCK-2678 (« ce qu'il peut faire pour le remettre en ligne ») et par `GestesDuBien` (« un bien loué ou vendu ne se publie pas : il repasse d'abord « Disponible » »).
+- Mesure (2026-12-24, 3572d4477, implementeur) : les quatre tests qui citent la phrase (fiche, onglet, carte), passés au nouveau texte, rougissent sur l'ancien ; verts après le changement des trois dictionnaires (25 tests).
 
 ### Un bien approuvé tard échappe aux alertes de recherche : la date de publication est celle de l'envoi en file, pas de la mise en ligne
 - Réf : P279.05
