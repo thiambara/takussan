@@ -7824,7 +7824,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Liste des clients : le filtre par étiquette dit « Aucune étiquette » et cache le filtre en cours quand les étiquettes ne se lisent pas
 - Réf : P286.07
-- Statut : retenu · autonome
+- Statut : fait · TCK-3392 — reste : dire l'échec des suggestions d'étiquettes sur la fiche d'un client
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/app/(dashboard)/app/customers/(liste)/page.tsx:63`, `takussan-web/src/components/customer-dashboard/CustomerListFilters.tsx:138-170`, `takussan-web/src/app/(dashboard)/app/crm/pipeline/page.tsx:37`
 - Constat :
@@ -7836,6 +7836,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test temporaire du filtre.
 - Piste : distinguer l'échec d'une liste vide, et garder le compte et « Tout effacer » tant que l'URL porte un filtre. Garde : `?tags=VIP` et liste vide → filtre actif et effaçable.
 - Mesure (2026-12-24, e0d92a2c4, mesureur) : relu la page, `CustomerListFilters`, le pipeline et la fiche client ; test Vitest temporaire (retiré, API simulée au niveau de `fetch`, charge 5 à 7 sur 8 cœurs), vraie page et vrai filtre sous `?tags=VIP`, le reste de la liste remplacé → étiquettes en 200 : « Étiquettes · 1 », VIP et « Tout effacer » ; en 500 : « Étiquettes » sans compte, « Aucune étiquette », pas de « Tout effacer », alors que la lecture des clients part toujours avec le filtre VIP. Une agence qui n'a plus aucune étiquette mais garde `?tags=` dans l'URL rend le même écran (lu : même branche `crmTags.length === 0`). Pipeline et fiche relus, non joués : le `.catch(() => [])` y est. Le constat tient. Classement : A1, TCK-2890 (AC8) réserve « Aucune étiquette » à l'agence qui n'en a pas et TCK-2590 veut chaque filtre posé visible et effaçable ; garder le compte et « Tout effacer » tant que l'URL filtre, et dire l'échec par un texte commun.
+- Mesure (2026-12-24, 202c9bee9, implementeur) : test d'abord, vrai filtre et vraies pages sous `?tags=VIP` → illisibles ou vides : ni compte, ni « Tout effacer ». Après correctif : le compte, l'étiquette posée et « Tout effacer » suivent l'URL, l'échec se dit dans la liste et dans le pipeline. Ablation : 6 cas rouges sur 24. La fiche d'un client, dont les suggestions disparaissent sans le dire, n'est pas traitée.
 
 ### Publier un bien pendant une panne de l'agence ou des droits retire le choix du bailleur sans le dire : le bien naît au nom de l'agent
 - Réf : P286.08
