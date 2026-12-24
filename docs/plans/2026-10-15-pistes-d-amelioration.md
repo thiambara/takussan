@@ -8186,7 +8186,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Fiche publique, de 768 à 1023 px : la discussion ouverte par « Écrire » couvre le bouton « Réserver »
 - Réf : P288.09
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : pleine page au téléphone couché, et à partir de quelle hauteur
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/chat-widget/CorpsDuWidget.tsx:167-186,226`, `takussan-web/src/context/ChatDraftContext.tsx:49-66`
 - Constat :
@@ -8195,10 +8195,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Au téléphone couché, il reste 81 px pour lire la conversation, soit un message. Debout, le même téléphone ouvre la messagerie en pleine page, parce que le panneau « ne tient pas sur un téléphone » (lu, commentaire).
   - Le panneau se ferme par sa croix.
 - Piste : réserver la place du panneau ouvert même sans lanceur, et ouvrir la pleine page quand la hauteur manque aussi. Garde : panneau ouvert, son bas est au-dessus de la barre de la fiche.
+- Mesure (2026-12-24, 5ba42b884, mesureur) : relu les lignes citées, exactes, et `useFloatingDockSlot` ; banc temporaire (retiré : vraies pages par `next dev`, API factice, Chrome sans fenêtre en tactile, charge 5 à 18 sur 8 cœurs). Panneau et barre : 76 à 354 pour une barre à 317 (844 × 390), 76 à 394 pour 357 (932 × 430), 468 à 988 pour 951 (768 × 1024), 624 à 1144 pour 1107 (820 × 1180), 212 à 732 pour 695 (1023 × 768) ; environ un tiers des points relevés sur « Réserver » vont au panneau, sa moitié basse reste touchable. Témoins : à 1024 × 768, pas de barre basse et rien de couvert ; à 390 × 844, la pleine page s'ouvre. Fil existant à 844 × 390 : 81 px de messages. Non dit par le constat : à 844 × 390, sur un premier message, « Envoyer » va de 369 à 405, sous le bas du panneau qui le coupe à 354, donc hors d'atteinte. Essai à 820 × 1180, le panneau relevé de la barre et de son écart : 540 à 1060, plus rien de couvert ; à 844 et 932, le même relèvement le fait sortir par le haut (−8 px). `git log -S` : le lanceur masqué, et sa place avec lui, viennent de TCK-2493 → le constat tient en entier. Classement : V7, relever le panneau est déjà le contrat du dock flottant (A1), mais cela ne suffit pas au téléphone couché, et ouvrir la pleine page selon la hauteur change ce que TCK-500 a écrit (panneau dès `md`), avec un seuil à choisir. Recommandation : garder la place du panneau ouvert même sans lanceur, et ouvrir la messagerie en pleine page sous 30 rem de haut, le seuil de `WelcomeModal`.
 
 ### Petites améliorations
 - Réf : P288.10
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : mise en page neuve pour les écrans bas
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/components/property-form/wizard/WizardShell.tsx:239,345`, `takussan-web/src/components/bookings/BookingTunnel.tsx:328`, `takussan-web/src/components/search/FilterSidebar.tsx:1174`
 - Constat :
@@ -8206,6 +8207,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Mesuré (banc), 844 × 390, hauteur laissée au contenu entre les barres : publication d'un bien, 188 px (en-tête, aperçu, pied) ; dates d'un séjour, 189 px, soit deux semaines du calendrier ; tiroir des filtres, 201 px ; recherche publique, 261 px.
   - Tout reste atteignable en défilant.
 - Piste : un variant de hauteur, au seuil déjà employé par `WelcomeModal` (30 rem), qui décolle l'aperçu de l'assistant et l'en-tête du tunnel. Il servirait aussi à P288.07 et P288.08.
+- Mesure (2026-12-24, 5ba42b884, mesureur) : relu les lignes citées, exactes ; banc temporaire (retiré : vraies pages par `next dev`, API factice, Chrome sans fenêtre en tactile, charge 5 à 18 sur 8 cœurs). À 844 × 390, hauteur entre les barres : publication, agent connecté, 188 px (en-tête 64, aperçu 61, pied 77) ; dates d'un séjour, 189 px (en-tête jusqu'à 124, barre à 313) ; tiroir des filtres, 201 px ; recherche publique, 261 px. Deux précisions : sur la recherche, les deux barres s'effacent en défilant vers le bas et rendent les 390 px, donc 261 ne vaut qu'en haut de page ou en remontant ; et `SignaturesSurPlace.tsx:81` lit aussi l'orientation, par `landscape:hidden`, que le `grep` du constat ne voit pas. Sans compte (`/publish`), l'assistant n'a pas de barre d'aperçu : 257 px. Essai : aperçu masqué, le corps passe de 188 à 249 px ; en-tête du tunnel décollé et page défilée, 313 px au lieu de 189 → le constat tient, sauf « une seule règle ». Classement : V7, rien n'est cassé, aucune spec ni ADR trouvé ne traite la hauteur du téléphone couché, et la piste change la mise en page. Recommandation : le variant à 30 rem, le même que pour P288.07 et P288.08 ; dans l'assistant, reprendre sous ce seuil la forme du téléphone (l'œil dans l'en-tête, TCK-2988) plutôt que retirer l'aperçu ; dans le tunnel, décoller l'en-tête ; laisser le tiroir et la recherche.
 
 ## Angle 289 — Lire un fichier absent ou illisible sur le disque des médias
 
