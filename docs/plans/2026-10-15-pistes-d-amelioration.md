@@ -10380,7 +10380,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Les dérogations d'un abonnement en cours de saisie repartent de zéro si l'abonnement change entre-temps
 - Réf : P303.08
-- Statut : retenu · autonome
+- Statut : fait · TCK-3575
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/billing/AdminAgencySubscriptionPanel.tsx:130,475-493`
 - Constat :
@@ -10391,6 +10391,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test temporaire.
 - Piste : tirer la clé des seules dérogations, comme P284.02 l'a fait pour l'import CSV. Garde : état changé, dérogations identiques → la saisie reste.
 - Mesure (2026-12-24, 426559a81, mesureur) : test Vitest temporaire (retiré ; vrai composant, API simulée au niveau de `fetch`, relecture par `refetchQueries`, non par un retour sur l'onglet ; charge 5 à 7 sur 8 cœurs) → commission tapée à 2,5, abonnement relu en `active` avec une autre date et les mêmes dérogations : le champ revient à 1, sans alerte. Témoin, relecture identique : 2,5 reste. Les deux tâches planifiées n'ont pas été rejouées. Le constat tient. Classement : A1, TCK-3160 veut que la personne garde ce qu'elle a saisi quand l'écran se relit, et P284.02 (TCK-3368) a réglé la même forme par une clé tirée du contenu ; le corps envoyé (les quatre dérogations, telles qu'affichées) ne change pas, donc pas V1. Correctif attendu : clé du formulaire tirée de l'identifiant et des quatre dérogations, sans `updated_at` ; des dérogations changées par un autre remplacent toujours le formulaire.
+- Mesure (2026-12-24, 208648443, implementeur) : commission tapée à 2,5, abonnement relu avec un autre état et une autre date → champ revenu à 1, 1 test neuf rouge. Clé tirée de l'identifiant et des quatre dérogations → 15 verts sur les deux classes du panneau ; clé réduite à l'identifiant : 2 rouges.
 
 ### Chaque formulaire règle à sa façon ce qu'il fait d'une version relue, et rien ne le garde
 - Réf : P303.09
