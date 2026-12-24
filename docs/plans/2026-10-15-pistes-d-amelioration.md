@@ -8635,7 +8635,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Une cible du Radar ou une variante de recherche posée sur un quartier renommé cesse de le reconnaître, et la console la montre toujours active
 - Réf : P292.01
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Radar/Targets/RadarTargetMatcher.php:135-210,270-280`, `takussan-api/app/Services/Search/Query/DatabasePlaceLexicon.php:98-122`, `takussan-api/app/Services/Geo/GeoNeighborhoodModeration.php:79-80`, `takussan-api/app/Services/Geo/GeoReferentialLoader.php:151,210`
 - Constat :
@@ -8647,10 +8647,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Les lecteurs voisins suivent l'ancien nom : `QuartierDuFiltre`, `VilleDuFiltre`, `RadarDemandSignals`, `ClaimDemand` (lu). C'est le défaut des alertes de recherche, corrigé aux angles 67 et 99, resté ici.
   - Établi comment : lecture, puis test temporaire ; le renommage y est écrit directement en base.
 - Piste : résoudre le lieu d'une cible et d'une variante par nom, ancien nom et fusion, comme `QuartierDuFiltre`. Test : quartier renommé puis fusionné, la cible et la variante le reconnaissent encore ; même cas pour une ville.
+- Mesure (2026-12-24, 6a166b514, mesureur) : relu `RadarTargetMatcher` (`locationMayMatch`, `referential`, `facts`, `listingMatches`), `DatabasePlaceLexicon::aliasEntries`, `GeoNeighborhoodModeration::renommer` et `fusionner`, `QuartierDuFiltre`, TCK-1080, TCK-1052 et TCK-1169 ; test temporaire (retiré ; base de test, charge 10 sur 8 cœurs), renommage et fusion par le service de la console → quartier « Point E » renommé « Cite des Arts » : la cible reconnaît 1 annonce au nouveau nom avant, 0 après ; la variante « pointeu » ne désigne plus rien et la console la rend `active` ; la carte « Cite des Arts, Dakar » est écartée. Le lexique, lui, comprend toujours « Point E », et `QuartierDuFiltre` retrouve le quartier. Mesuré aussi, ce que le constat disait seulement lu : fusionné dans « Fann », 0 annonce, carte écartée, variante muette ; ville renommée, 0 annonce et variante muette. Le constat tient en entier. Un troisième lecteur a le même défaut, lu : `SuggestionIndexBuilder::withAliases` compare la variante au seul nom courant. Classement : A1, le porteur a décidé qu'un ancien nom, renommé (TCK-1080) ou fusionné (TCK-1052), désigne toujours le quartier, et la même voie vaut pour les villes (TCK-1169). Correctif attendu : ces trois lecteurs résolvent le lieu par nom, ancien nom et fusion ; un ancien nom repris par un autre quartier désigne les deux, comme dans TCK-1080 ; ni les critères ni les variantes enregistrés ne sont réécrits.
 
 ### Vider le plafond IA par agence dans la console remet celui de l'environnement, alors que l'écran promet « aucun plafond »
 - Réf : P292.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : ce que fait un plafond vidé, deux textes se contredisent
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Admin/PlatformSettingService.php:62-67,152`, `takussan-api/app/Domain/Settings/EditablePlatformSettings.php:207-214`, `takussan-api/app/Services/Ai/AiBudget.php:40-45`, `takussan-web/src/messages/fr.json:19115-19118`
 - Constat :
@@ -8661,10 +8662,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Aucun effet connu aujourd'hui : la clé n'est pas posée en préproduction, selon `docs/deploiement/actions/2026-11-19-plafond-ia-par-agence.md` (lu). D'où 🟠. L'autre clé qui admet le vide, `late_fees.cap_percent`, a `null` pour défaut : pas d'écart (lu).
   - Établi comment : lecture, puis requêtes HTTP de test.
 - Piste : distinguer « ligne présente, valeur vide » de « aucune ligne » pour une clé `nullable`, dans les deux méthodes. Test : défaut non nul, valeur vidée, aucun plafond.
+- Mesure (2026-12-24, 6a166b514, mesureur) : relu `PlatformSettingService::getValue` et `toPayload`, `AiBudget::plafondParAgence`, le catalogue, TCK-2979, ADR-0131 § 8 et l'action de déploiement ; test temporaire (retiré ; base de test, charge 10 sur 8 cœurs), agence à 1,50 $ dépensés, réglage passé à 5 $ puis vidé → clé d'environnement à 1,00 $ : 200, base `{"value": null}`, valeur lue « 1.00 », agence bloquée ; sans la clé : aucun plafond. Le comportement tient. Mais l'attendu n'est pas univoque, ce que le constat ne dit pas : l'écran et TCK-2979 disent « vide : aucun plafond », tandis que `docs/deploiement/actions/2026-11-19-plafond-ia-par-agence.md` écrit « Vider le champ rend la main à la clé », ce que fait le code. Classement : V7, choisir entre ces deux sens, et l'un d'eux lève un plafond de dépense. Recommandation : vide = aucun plafond, comme le dit l'écran que lit l'opérateur, et corriger la phrase de l'action de déploiement ; à savoir : la console n'aurait alors plus de geste pour revenir à la clé d'environnement.
 
 ### Un usage IA retiré du code garde son modèle forcé, et empêche pour toujours de retirer ce modèle
 - Réf : P292.03
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Ai/AiModelCatalogue.php:143-157`, `takussan-api/app/Http/Controllers/Api/Admin/AiModelController.php:111-119`, `takussan-api/app/Http/Controllers/Api/Admin/AiUsageController.php:35-67`
 - Constat :
@@ -8674,10 +8676,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Aucun usage forcé en base de dev (lu en `SELECT`). Le cas attend le premier retrait d'un usage forcé.
   - Établi comment : lecture, puis requêtes HTTP de test.
 - Piste : ne compter que les usages du registre dans `usesOf()`. Test : ligne d'un usage inconnu → le modèle se retire ; ligne d'un usage connu → 409.
+- Mesure (2026-12-24, 6a166b514, mesureur) : relu `AiModelCatalogue::usesOf`, `AiModelController` (`refuseIfInUse`, `stillUsing`), `AiUsageController::update`, `AiUsageRegistry` et ADR-0085 ; test temporaire (retiré ; base de test, charge 10 sur 8 cœurs), ligne `ancien.usage` hors registre forcée sur `modele-neuf` → passer le modèle inactif : 409 `ai.model_in_use`, « Forced models: ancien.usage » ; l'usage est absent de la liste et son `PATCH` rend 404 `ai.usage_unknown` ; la ligne ôtée, le même geste rend 200. Base de dev, `SELECT` : aucun usage forcé. Le constat tient. Classement : A1, le registre est le catalogue fermé des usages (« un usage absent d'ici n'existe pas », ADR-0076 § 4), et ADR-0085 ne refuse le retrait que d'un modèle qu'un usage emploie. Correctif attendu : `usesOf()` ne compte que les usages du registre, sans toucher aux lignes. À savoir : `AiModelCatalogueTest` et `AdminAiModelsTest` forcent un modèle sur `essai.usage`, clé hors du registre d'essai ; ils doivent viser `essai.extraction`, et continuer d'exiger le 409.
 
 ### Une tâche planifiée retirée ou renommée reste au planificateur de la console, et y compte « en échec » sans fin si son dernier passage a échoué
 - Réf : P292.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : un état « retirée » neuf au planificateur
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Admin/ScheduledTaskInspector.php:106-131,152-160`, `takussan-web/src/components/admin/super/scheduler.tsx`
 - Constat :
@@ -8689,10 +8692,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - En base de dev : 79 tâches planifiées, 75 dans la table, aucune orpheline (mesuré : comparaison des noms par `tinker`, en lecture).
   - Établi comment : lecture, puis `GET /api/admin/scheduler` en test.
 - Piste : quand l'instantané est frais, rendre un état propre « retirée », hors des comptes et de « À regarder ». Test : tâche orpheline en échec → `meta.failed` à 0. Garder le comportement actuel quand l'instantané manque.
+- Mesure (2026-12-24, 6a166b514, mesureur) : relu `ScheduledTaskInspector::all` et `ligne`, `scheduler.tsx`, `PlanificateurEtatDesTachesTest` et TCK-3071 ; test temporaire (retiré ; base de test, charge 10 sur 8 cœurs), instantané frais, trois tâches hors planificateur vieilles de quatre mois → `failed`, `on_time` et `running`, toutes `enabled: null`, sans échéance, et `meta` en compte 1 dans chaque état. Lu, non joué : l'écran n'écarte que `enabled === false`, donc l'échec ouvre la page sur « À regarder ». Le constat tient. Classement : V7, un état et un libellé neufs à l'écran, et TCK-3071 a écrit l'inverse (« reste rendue, `state` tiré du dernier statut »). Recommandation : instantané frais, garder la ligne visible sous un état « retirée », hors des comptes et de « À regarder » ; instantané absent ou périmé, ne rien changer.
 
 ### Une règle d'alerte sur un événement retiré ou renommé reste « active », son test passe, et elle ne sonnera jamais
 - Réf : P292.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : signaler une règle d'alerte hors catalogue et refuser son test
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Admin/AlertRuleService.php:104-121`, `takussan-api/app/Http/Controllers/Api/Admin/AlertRuleController.php:18-29`, `takussan-api/app/Console/Commands/EnsureOperationalAlertRules.php:38-49`, `takussan-web/src/components/admin/super/alertes/ReglesDesAlertes.tsx:162-170`
 - Constat :
@@ -8702,10 +8706,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Aucun événement n'a encore quitté le catalogue (lu, `git log -p`), et les six règles de la base de dev visent des événements connus (lu en `SELECT`).
   - Établi comment : lecture, puis requêtes HTTP de test.
 - Piste : signaler dans la liste une règle hors catalogue et refuser son test. Garde : un événement retiré d'`AlertableEvents` exige une migration de ses règles. Test : règle hors catalogue → marquée.
+- Mesure (2026-12-24, 6a166b514, mesureur) : relu `AlertRuleService::test` et `dispatchForActivity`, `AlertRuleController`, `EnsureOperationalAlertRules` et `ReglesDesAlertes.tsx` ; test temporaire (retiré ; base de test, charge 10 sur 8 cœurs), règle active sur `ops_ancien_evenement` → rendue `is_active: true`, sans famille au catalogue, « Tester » 200, événement écrit au journal et 0 déclenchement ; la couper rend 200 et la supprimer 204, donc l'opérateur peut agir s'il la repère. Lu : l'écran la range sous « sécurité » par défaut. Base de dev, `SELECT` : six règles, aucune sur un événement inconnu. Le constat tient, sans cas réel aujourd'hui. Classement : V7, une mention neuve à l'écran et un test désormais refusé. Recommandation : rendre un drapeau « événement inconnu », l'afficher à la place de la famille, refuser le test, garder la coupure et la suppression ; la garde sur les événements retirés du catalogue peut suivre dans le même ticket.
 
 ### Une intégration « SMS » ou « Mail », deux fournisseurs retirés du code, se teste avec succès et s'affiche saine alors que rien ne la lit
 - Réf : P292.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : un état « fournisseur retiré » pour une intégration hors registre
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Domain/Integrations/Providers/IntegrationProviderRegistry.php:26-43`, `takussan-api/app/Domain/Integrations/Providers/AbstractProvider.php:27-36`, `takussan-api/app/Services/Admin/IntegrationService.php:103-160`, `takussan-api/app/Http/Controllers/Api/IntegrationController.php:228-272`
 - Constat :
@@ -8716,10 +8721,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Aucune ligne de ce genre en base de dev : `wave` et `orange_money` seulement (lu en `SELECT`).
   - Établi comment : lecture, puis requêtes HTTP de test.
 - Piste : pour une clé hors registre, rendre un état « fournisseur retiré », refuser le test et l'écriture, garder la suppression. Test : ligne `sms` → jamais `healthy`.
+- Mesure (2026-12-24, 6a166b514, mesureur) : relu `IntegrationProviderRegistry::get`, `AbstractProvider::test`, `IntegrationService`, `IntegrationController::test` et TCK-1170 ; test temporaire (retiré ; base de test, charge 10 sur 8 cœurs) → lignes `sms` et `mail` avec un `api_key` : test de la console `success: true`, liste `healthy`, remplacement de l'identifiant 200 ; `sms_orange` sans `api_key` : `missing_required_credentials`, `failed`, remplacement 422. Côté agence, relu, non joué : tout identifiant présent rend `ok: true`. Base de dev, `SELECT` : `wave` et `orange_money` seulement. Le constat tient ; précision : le contraste avec `sms_orange` vient de l'identifiant absent, pas du registre. Classement : V7, un état et un refus neufs ; TCK-1170 a gardé exprès ces lignes « lisibles par le schéma générique », et `IntegrationAdminTest` fige le succès du test d'une ligne `sms`. Recommandation : hors registre, rendre l'état « fournisseur retiré », refuser le test et l'écriture des deux côtés, garder la lecture et la suppression, sans toucher aux lignes.
 
 ### Une liste de valeurs métier enregistrée du temps où la console l'éditait masque encore les valeurs du code, et plus aucune route ne la corrige
 - Réf : P292.07
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Admin/BusinessEnumService.php:66-99`, `takussan-api/routes/api/enums.php`, `takussan-web/src/components/admin/super/business-enums.tsx`
 - Constat :
@@ -8730,10 +8736,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Aucune ligne `enum.*` en base de dev (lu en `SELECT`) ; la préproduction est à vérifier.
   - Établi comment : lecture, puis requêtes HTTP de test.
 - Piste : ne plus lire la ligne, servir `cases()` seuls (ADR-0007), et dire que faire des lignes restantes. Test : ligne enregistrée → la liste rendue est celle de l'enum.
+- Mesure (2026-12-24, 6a166b514, mesureur) : relu `BusinessEnumService::storedValues`, `business-enums.tsx`, ADR-0007, P66.01, P66.05 et TCK-1055 à TCK-1057 ; test temporaire (retiré ; base de test, charge 10 sur 8 cœurs), ligne ancienne à trois valeurs → `GET /api/enums/property_type` rend `villa` et `lodge`, la console `villa`, `apartment` et `lodge`, pour 16 cas dans l'enum ; `PATCH /api/admin/settings` 422, `PATCH` et `DELETE /api/settings/{id}` 403. Base de dev, `SELECT` : aucune ligne `enum.*` ; préproduction non lue. Le constat tient. TCK-1055 et TCK-1057 ont laissé cette lecture hors de leur périmètre, sans la décider. Classement : A1, l'enum PHP porte les valeurs (ADR-0007), et le porteur a retenu la voie où la liste vit dans le code (P66.01). Correctif attendu : `BusinessEnumService` sert toujours les cas de l'enum et ne lit plus `enum.<clé>.values` ; les lignes restantes demeurent en base, inertes, leur suppression (V4) n'étant pas confiée.
 
 ### Petites améliorations : valeur hors catalogue rendue telle quelle, tarif d'un fournisseur IA retiré qu'aucun écran ne montre
 - Réf : P292.08
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : ramener à la lecture des réglages d'argent hors catalogue
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Admin/PlatformSettingService.php:62-67,122-143`, `takussan-api/app/Services/Boost/SpotlightPurchaseService.php:171-176,264`, `takussan-api/app/Services/Ai/AiModelCatalogue.php:77-99`
 - Constat :
@@ -8742,3 +8749,4 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Une ligne `ai_models` d'un fournisseur sorti de `config/ai.php` n'apparaît pas dans `GET /api/admin/ai/models` (mesuré). Elle reste en base, sans écran pour la voir.
   - Établi comment : lecture, puis test temporaire.
 - Piste : à la lecture, ramener un nombre dans sa borne et rendre le défaut pour une option inconnue, dans `getValue()` et non chez chaque lecteur. Lister les tarifs orphelins, en lecture seule. Test : valeur hors catalogue → valeur valable.
+- Mesure (2026-12-24, 6a166b514, mesureur) : relu `PlatformSettingService::getValue`, `EditablePlatformSettings::clamp` et ses appelants, `SpotlightPurchaseService`, `AiModelCatalogue::entries` et TCK-2448 ; test temporaire (retiré ; base de test, charge 10 sur 8 cœurs) → `getValue()` rend 500 pour `credits.expiry_notice_days` (la même valeur est refusée en 422 à l'écriture), « moitie » pour le remboursement, « GBP » pour la devise ; la ligne d'un fournisseur non déclaré est absente de `GET /api/admin/ai/models`. Les deux faits tiennent. Une phrase est inexacte : le lecteur de l'indemnité de départ n'est pas seul à ramener sa valeur, ceux des pénalités de retard, de la révision du loyer et de la relance client appellent aussi `clamp`. Pour les tarifs orphelins, l'absence est voulue et testée (`AiModelCatalogueTest::test_a_row_of_an_undeclared_provider_is_not_assignable_nor_listed`). Classement : V1, le repli dans `getValue()` toucherait prix, remboursements, pénalités et devise. Recommandation : borner les nombres et rendre le défaut d'une option inconnue dans `getValue()`, avec un avertissement au journal ; laisser les tarifs orphelins hors de la liste.
