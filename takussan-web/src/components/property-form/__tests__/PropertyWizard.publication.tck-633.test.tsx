@@ -134,6 +134,28 @@ describe('PropertyWizard — publier avec un contact (TCK-633)', () => {
     expect(createPropertyAction).toHaveBeenCalledTimes(1);
   });
 
+  it('agence jamais vérifiée : réessayer ne servirait à rien, l’écran ne le propose pas (TCK-3363)', async () => {
+    const message = 'Votre agence doit être vérifiée par notre équipe avant de mettre un bien en ligne.';
+    pub.publier.mockResolvedValueOnce({ ok: false, status: 422, code: 'agency.unverified_publication', message, missing: null, contactIsSelf: true });
+    const user = await allerAuBout();
+
+    await user.click(screen.getByRole('button', { name: /publier/i }));
+
+    const alerte = await screen.findByRole('alert');
+    expect(alerte).toHaveTextContent(`Le bien est enregistré en brouillon. ${message}`);
+    expect(alerte).not.toHaveTextContent(/réessayez/i);
+    expect(within(alerte).getByRole('button', { name: 'Ouvrir le brouillon' })).toBeInTheDocument();
+  });
+
+  it('un autre refus garde « Réessayez »', async () => {
+    pub.publier.mockResolvedValueOnce({ ok: false, status: 500, message: 'Panne.', missing: null, contactIsSelf: true });
+    const user = await allerAuBout();
+
+    await user.click(screen.getByRole('button', { name: /publier/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/n’a pas pu être publié : Panne\. Réessayez/);
+  });
+
   it('les contacts sur place partent après la création, avant la publication', async () => {
     const user = await allerAuBout();
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter un contact' }));

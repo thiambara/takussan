@@ -198,6 +198,8 @@ final class NotificationClassification
         // ─── Biens ────────────────────────────────────────────────────────────────────────
         'prospect_match.digest' => [self::B, false],
         'property.approved' => [self::B, false],
+        // Son titulaire peut être un bailleur qui ne publie pas : rien n'attend forcément SON geste.
+        'property.approved_offline' => [self::B, false],
         // « Vous pouvez corriger l'annonce et la resoumettre. »
         'property.rejected' => [self::B, true],
         // Bien à valider.

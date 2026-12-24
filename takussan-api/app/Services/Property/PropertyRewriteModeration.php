@@ -52,6 +52,8 @@ class PropertyRewriteModeration
         if ($this->isOnline($property->getRawOriginal()) && $this->isOnline($property->getAttributes())) {
             $property->status = PropertyStatus::PendingReview;
             $property->submitted_at = now();
+            // TCK-3359 — le statut change après `saving` : sans cette lecture, la sortie du public resterait sans date.
+            $property->noterEnLigneAvantEcriture();
         }
 
         return true;

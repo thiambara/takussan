@@ -10296,6 +10296,7 @@
         },
         "publier": "Publier",
         "publie": "Bien publié : il est en ligne.",
+        "approuveHorsLigne": "Bien approuvé. Il n’est pas encore en ligne : il reste à le publier.",
         "publierEchec": "Le bien n’a pas été publié. Vérifiez votre connexion, puis réessayez.",
         "rappel": "Tant qu’il n’est pas publié, ce bien n’est pas en ligne. « Demander une correction » renvoie le bien à son auteur avec un motif et vos mots ({min} caractères au moins).",
         "detailIllisible": "Le détail de ce bien n’a pas pu être lu.",
@@ -10368,7 +10369,7 @@
       },
       "moderation": {
         "label": "Modération laa war balaa ñu koy génne",
-        "hint": "Bu option bii ubbiku, kër gu bees gu agent bi yónni dina nekk ci anam « Di xaar validation » ba kera benn administrateur nangu ko, balaa ñépp koy gis.",
+        "hint": "Quand cette option est activée, une annonce doit être approuvée par un administrateur de l'agence avant d'être mise en ligne, même quand c'est un administrateur qui la publie : d'ici là, elle est « En attente de validation ». Une annonce en ligne dont le contenu affiché est modifié par un membre qui n'est pas administrateur est retirée du site jusqu'à une nouvelle approbation.",
         "notSaved": "Denc nañ coppite yi, ba mu des modération bi : API bi jëlul ko. Case bi dafay wone li ñu denc ci dëgg."
       },
       "security": {
@@ -11289,6 +11290,7 @@
       "missingIdError": "Sos nañu kër gi, waaye nomboro serwëer bi amul.",
       "created": "Sos nañu kër gi. Ñu ngi ubbi fiis bi…",
       "updated": "Denc nañu coppite yi.",
+      "updatedOffline": "Modifications enregistrées. L'annonce est retirée du site jusqu'à sa validation par l'administrateur de l'agence.",
       "close": "Tëj",
       "general": {
         "title": "Xibaar yu mag",
@@ -11688,6 +11690,7 @@
         "proposal": "Yónnee nañu sa proposition ci sa ajaans."
       },
       "publishFailed": "Kër gi denc nañu ko ni brouillon, waaye mënunu ko woon a teg : {message} Jéemaat, walla ubbi brouillon bi.",
+      "publishDraftKept": "Le bien est enregistré en brouillon. {message}",
       "publishFailedOpen": "Ubbi brouillon bi",
       "partPosition": "Pàcc {current} ci {total} · {label}",
       "parts": {
@@ -25072,6 +25075,10 @@
           "title": "Yégle bi nangu nañu ko : {property}",
           "body": "Sa yégle « {property} » nangu nañu ko, ñépp mën nañu koo gis léegi."
         },
+        "approved_offline": {
+          "title": "Bien approuvé : {property}",
+          "body": "Votre bien « {property} » a été approuvé. Il n'est pas encore en ligne : il reste à le publier depuis sa fiche."
+        },
         "rejected": {
           "title": "Yégle bi gàntu nañu ko : {property}",
           "body": "Sa yégle « {property} » gàntu nañu ko. Ngirte : {reason}. Mën nga koo defar te yónneewaat ko ci sa bérab."
@@ -28298,6 +28305,7 @@
       "deleteBodyDetail": "Kër gi <b>{title}</b> dañu koy dindi ci sa portfey, te du feeñati ci sit bi. Jëf bii mënatul dellu.",
       "cancel": "Neenal",
       "sentForReview": "Yónnee nañ ko administrateur agence bi ngir mu nangu ko : kër gi dina feeñ su ko nanguwee.",
+      "sentForReviewStatus": "Envoyé pour validation à l'administrateur de l'agence.",
       "deletePending": "{count, plural, one {# demande en attente porte sur ce bien. Elle ne pourra plus être acceptée : refusez-la pour prévenir le client.} other {# demandes en attente portent sur ce bien. Elles ne pourront plus être acceptées : refusez-les pour prévenir les clients.}}",
       "deletePendingUnread": "Le nombre de demandes en attente sur ce bien n’a pas pu être lu."
     },
@@ -29065,12 +29073,14 @@
   "propertyModeration": {
     "pendingTitle": "Muy xaar nangu",
     "pendingBody": "Ñu ngi seetlu sa kër. Dina feeñ bu ñu ko nangoo.",
+    "pendingBodyOffline": "Votre bien est en cours de vérification.",
     "rejectedTitle": "Bañ nañu génne ko",
     "resubmit": "Renvoyer pour validation",
     "resubmitted": "Renvoyé pour validation.",
     "resubmitError": "Njuumte ci yónneeaat bi. Jéemaatal su la neexee.",
     "approvedTitle": "Nangu nañu kër gi te génne ko",
-    "approvedOn": "Nangu nañu ko ci {date}"
+    "approvedOn": "Nangu nañu ko ci {date}",
+    "approvedOfflineTitle": "Bien approuvé, pas encore en ligne"
   },
   "dictee": {
     "erreurs": {

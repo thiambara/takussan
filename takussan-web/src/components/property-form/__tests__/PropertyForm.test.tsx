@@ -27,6 +27,9 @@ vi.mock('@/app/actions/dashboard-properties', () => ({
   setPropertyTagsAction: vi.fn(),
 }));
 
+const toast = vi.hoisted(() => ({ add: vi.fn() }));
+vi.mock('@/components/ui/toast', () => ({ useToast: () => toast }));
+
 vi.mock('next/navigation', () => ({
   useRouter: () => routerMocks,
 }));
@@ -472,6 +475,37 @@ describe('la matrice, lue jusqu’au bout par l’édition (TCK-488)', () => {
       expect(updatePropertyAction).toHaveBeenCalledOnce();
     });
     expect(setPropertyTagsAction).not.toHaveBeenCalled();
+  });
+});
+
+/** TCK-3361 (P279.07) — une retouche peut retirer l'annonce du site (ADR-0043, amendement du 2026-11-16) : l'écran le dit. */
+describe('PropertyForm — ce que dit l’enregistrement', () => {
+  const RETIREE = "Modifications enregistrées. L'annonce est retirée du site jusqu'à sa validation par l'administrateur de l'agence.";
+  const enregistrer = async (ouverture: string, apresLeBien: string, apresLesEquipements?: string) => {
+    vi.mocked(updatePropertyAction).mockResolvedValue({ ok: true, data: { id: 7, status: apresLeBien } as never });
+    vi.mocked(setPropertyTagsAction).mockResolvedValue({ ok: true, data: { status: apresLesEquipements ?? apresLeBien } });
+    renderForm(maison({ status: ouverture }));
+    await userEvent.click(screen.getByRole('button', { name: /enregistrer les modifications/i }));
+    await waitFor(() => expect(routerMocks.push).toHaveBeenCalledWith('/app/properties'));
+  };
+
+  it.each([
+    ['le bien enregistré est en file', 'pending_review', undefined],
+    ['seuls les équipements l’y envoient', 'available', 'pending_review'],
+  ])('%s : le message dit le retrait, et survit au retour à la liste', async (_cas, apresLeBien, apresLesEquipements) => {
+    await enregistrer('available', apresLeBien, apresLesEquipements);
+    expect(toast.add).toHaveBeenCalledTimes(1);
+    expect(toast.add).toHaveBeenCalledWith(expect.objectContaining({ title: RETIREE }));
+    expect(screen.queryByText('Modifications enregistrées.')).toBeNull();
+  });
+
+  it.each([
+    ['déjà en file à l’ouverture', 'pending_review', 'pending_review'],
+    ['resté en ligne', 'available', 'available'],
+  ])('%s : le texte d’avant', async (_cas, ouverture, apres) => {
+    await enregistrer(ouverture, apres);
+    expect(screen.getByText('Modifications enregistrées.')).toBeInTheDocument();
+    expect(toast.add).not.toHaveBeenCalled();
   });
 });
 

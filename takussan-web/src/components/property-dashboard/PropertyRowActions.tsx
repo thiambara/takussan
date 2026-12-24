@@ -54,7 +54,8 @@ export function PropertyRowActions({ property, layout = 'row' }: PropertyRowActi
   const router = useRouter();
   // P257.03 (ADR-0139) — les gestes que l'API accorde sur CE bien, jamais déduits du rôle.
   const offerts = gestesDuBien(property);
-  // TCK-633 lot F — « Booster » : capacité `boost.spend`, bien public ; le dialogue vit HORS du menu.
+  // TCK-633 lot F — « Booster » : capacité `boost.spend`, bien EN LIGNE (TCK-3371 : public mais en file, l'achat est
+  // refusé) ; le dialogue vit HORS du menu.
   const { can: canBoost } = useCan('boost.spend');
   const [boostOpen, setBoostOpen] = useState(false);
   // Réserve de verif-patrimoine (2026-11-12) — échecs rattrapés et dits par un toast, Archiver et
@@ -66,8 +67,7 @@ export function PropertyRowActions({ property, layout = 'row' }: PropertyRowActi
   // L'état en vol de TOUS les gestes, statuts compris : un seul geste part à la fois.
   const pending = gestes.enVol;
 
-  const isPublic = property.visibility === 'public';
-  const boostable = canBoost && isPublic;
+  const boostable = canBoost && property.is_online === true;
   // Une section sans entrée n'a ni titre ni séparateur ; un menu sans entrée n'a pas de bouton.
   const aModifier = layout === 'menu' && offerts.modifier;
   const aDesActions = offerts.publier || offerts.depublier || offerts.dupliquer || boostable;

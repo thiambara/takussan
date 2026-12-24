@@ -422,6 +422,12 @@ class PropertyController extends Controller
         $this->authorize('publish', $property);
         $refus = GestesDuBien::refusDeLaPublication($property);
         abort_code_if($refus !== null, 422, (string) $refus);
+        $readiness = app(PublishReadiness::class);
+        $dejaEnLigne = $readiness->alreadyOnline($property);
+        // TCK-3363 (P279.08, ADR-0125 § 5) — ce refus ne se lève pas sur place : dit avant les coordonnées, que la
+        // personne compléterait pour rien, et avant la file, dont l'approbation le refuserait. L'observateur le garde
+        // pour toute autre sauvegarde.
+        abort_code_if(! $dejaEnLigne && $property->agency?->awaitsFirstVerification() === true, 422, 'agency.unverified_publication');
         // TCK-627 — publier une annonce qui n'occupait pas encore le quota (un brouillon) l'y fait
         // entrer : la borne se juge ici aussi. Elle n'était jugée qu'à la création, et un
         // brouillon créé sous la limite se publiait au-delà.
@@ -429,9 +435,7 @@ class PropertyController extends Controller
             app(QuotaResolver::class)->assertCanCreateActiveListing($property->agency_id);
         }
         // TCK-633 (lot C, AC11) — après les droits, l'état et le quota ; avant toute écriture.
-        $readiness = app(PublishReadiness::class);
         $accepte = $request->boolean('accept_terms');
-        $dejaEnLigne = $readiness->alreadyOnline($property);
         if (! $dejaEnLigne) {
             $readiness->ensureForProperty($property, $request->user(), $accepte);
         }

@@ -100,7 +100,7 @@ export function useGestesRapides(
         }
         // TCK-597 (§8) — une mise en ligne qui revient `pending_review` n'est PAS publiée : l'agence
         // modère, et l'écran le dit au lieu d'annoncer un succès qui n'a pas eu lieu.
-        signalerSucces(result.data?.status === 'pending_review' ? t('sentForReview') : succes);
+        signalerSucces(result.data?.status === 'pending_review' ? t('sentForReviewStatus') : succes);
         router.refresh();
       } catch (erreur) {
         signalerEchec(messageErreur(erreur, t('error')));
@@ -118,7 +118,8 @@ export function useGestesRapides(
     onPublie: (statut, geste) => {
       signalerSucces(
         statut === 'pending_review'
-          ? t('sentForReview')
+          ? // TCK-3357 (P279.01) — un statut ne rend ni public ni publié : seul « Publier » promet la mise en ligne.
+            t(geste.type === 'publier' ? 'sentForReview' : 'sentForReviewStatus')
           : geste.type === 'statut'
             ? t('statusUpdated')
             : t('published'),

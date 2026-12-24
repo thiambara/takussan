@@ -57,6 +57,7 @@ class PropertyModerationService
                 'platform_hold_at' => null,
                 'platform_hold_by_id' => null,
                 'platform_hold_reason' => null,
+                ...($this->premiereMiseEnLigne($property) ? ['published_at' => now()] : []),
             ])->save();
 
             activity('Property')
@@ -67,12 +68,29 @@ class PropertyModerationService
                 ->log('Bien approuvé');
         }));
 
+        // TCK-3357 (P279.01, P279.02) — approuver n'est pas publier : un bien privé, ou dont le verrou vient
+        // d'être levé (ADR-0043 § 4), reste hors ligne. L'avis et la réponse (`is_online`) le disent.
+        $online = $property->isOnline();
         $owner = $property->owner;
         if ($owner) {
-            $owner->notify(new PropertyApprovedNotification($property));
+            $owner->notify(new PropertyApprovedNotification($property, $online));
         }
 
-        return $property->refresh();
+        $property->refresh();
+        $property->markOnline($online);
+
+        return $property;
+    }
+
+    /**
+     * TCK-3359 (P279.05, ADR-0050 amendé) — l'approbation met-elle en ligne, pour la première fois, un bien déjà
+     * daté ? `publish` a daté l'envoi en file : gardée, cette date tenait le bien hors des alertes parties entre-temps.
+     * Seul le statut le retient, et il n'a jamais quitté le public : une retouche réapprouvée ne rajeunit pas.
+     */
+    private function premiereMiseEnLigne(Property $property): bool
+    {
+        return $property->left_public_at === null
+            && $property->offlineReasons() === ['status_'.PropertyStatus::PendingReview->value];
     }
 
     /**
