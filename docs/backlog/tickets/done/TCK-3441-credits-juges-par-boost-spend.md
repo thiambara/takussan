@@ -63,4 +63,4 @@ Réf : **P291.06** du fichier de pistes. L'avis partait à tous les administrate
 - L'entrée suit la règle des pages d'agence (`ouvreLesPagesDAgence`) : les capacités lues sont celles de l'espace entier, donc sous un persona agent ou bailleur dont l'espace a aussi un profil d'admin, « Crédits » reste sous « Aussi administrateur ». L'agent seul la trouve sous « Plus ».
 - La barre du site public n'a pas le contexte du menu : `useVoitLePortefeuille` y relit `GET /api/me/capabilities`, sous la même clé de cache que le menu.
 - Un détenteur bloqué ne compte pas : s'il est seul à tenir la capacité, les administrateurs sont prévenus.
-- Ablation : prémisse reproduite avant correctif, 2 rouges sur 3 dans `CreditExpiryNotifierTest` ; règle du front ramenée au rôle → 9 rouges dans 5 fichiers.
+- Ablation : prémisse reproduite avant correctif, 2 rouges sur 3 dans `CreditExpiryNotifierTest` ; règle du front ramenée au rôle → 9 rouges dans 5 fichiers. Repli sur les administrateurs retiré → 1 rouge.
