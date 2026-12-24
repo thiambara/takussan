@@ -236,12 +236,11 @@ export function EtMaintenant({ visite, compteRendu, verdictEnCours = null, bien,
     // Relue AVANT d'écrire : le PATCH n'a pas de précondition, et l'étape a pu avancer depuis
     // l'ouverture de l'écran (un collègue, une candidature) — on n'écrase jamais une étape au-delà
     // de « Prospect ». C'est aussi ce qui tient la seconde validation quand l'écran a été remonté.
-    const relue = (await fiche.refetch()).data?.data.pipeline_stage ?? etapeActuelle;
+    // `refetch()` ne lève pas : en échec, il rend l'ANCIENNE donnée, donc l'étape périmée (TCK-3383).
+    const relecture = await fiche.refetch();
+    if (!relecture.isSuccess) throw relecture.error;
+    const relue = relecture.data.data.pipeline_stage ?? etapeActuelle;
     if (relue !== 'lead' && relue !== 'prospect') return;
-    if (relue !== 'lead' && relue !== 'prospect') {
-      setEtapeAppliquee(true);
-      return;
-    }
     await etape.mutateAsync({ pipeline_stage: 'qualified' });
     setEtapeAppliquee(true);
     toast.add({ title: t('etapeAppliquee', { prenom }), type: 'success' });
