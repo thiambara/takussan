@@ -104,14 +104,14 @@ class UserAdminController extends Controller
         }
 
         // TCK-1770 (P136.04) — sur demande, les affectations de rôle des lignes de la page, jugées
-        // par la règle de `GET /api/agencies/{agency}/role-assignments` (`AgencyRolePolicy::assign`,
+        // par la règle de `GET /api/agencies/{agency}/role-assignments` (`AgencyRolePolicy::viewAny`,
         // `team.assign_role`). Un lecteur de la liste qui ne la tient pas ne les reçoit pas, comme il
         // reçoit 403 là-bas.
         $extra = [];
         $agence = $request->boolean('with_role_assignments')
             ? Agency::query()->find($agencyId)
             : null;
-        if ($agence !== null && $actor->can('assign', [AgencyRole::class, $agence])) {
+        if ($agence !== null && $actor->can('viewAny', [AgencyRole::class, $agence])) {
             $extra['role_assignments'] = $affectations->pour(
                 $agence,
                 array_map(fn (User $u) => (int) $u->getKey(), $paginator->items()),

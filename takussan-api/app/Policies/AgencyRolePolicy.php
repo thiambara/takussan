@@ -19,32 +19,23 @@ use App\Models\User;
  * `super_admin` court-circuite tout via le `Gate::before` global
  * (`AppServiceProvider`), donc aucune méthode ne le teste.
  *
- * Aucune capacité `roles.view` n'existe au catalogue : les rôles se lisent par
- * qui a une raison de les ouvrir, les attribuer ou les définir
- * ({@see self::LECTURE}). Chaque geste garde sa propre capacité (P273.06,
- * TCK-3333 ; ADR-0031, amendement du 2026-12-23, § 4).
+ * Aucune capacité `roles.view` n'existe au catalogue : la lecture est gardée
+ * par `team.assign_role`, qui est exactement la raison métier de consulter
+ * la liste des rôles (les assigner). Ajouter un 45ᵉ cas à l'enum pour ça
+ * serait un élargissement de périmètre.
  */
 class AgencyRolePolicy
 {
-    /** Une seule suffit pour lire les rôles de l'agence. */
-    private const LECTURE = [
-        Capability::TeamAssignRole,
-        Capability::RolesCreateCustom,
-        Capability::RolesEditCustom,
-        Capability::RolesDeleteCustom,
-    ];
-
     public function viewAny(User $user, Agency $agency): bool
     {
-        return collect(self::LECTURE)
-            ->contains(fn (Capability $capability): bool => $user->canActAt($capability, $agency));
+        return $user->canActAt(Capability::TeamAssignRole, $agency);
     }
 
     public function view(User $user, AgencyRole $role): bool
     {
         $agency = $role->agency;
 
-        return $agency !== null && $this->viewAny($user, $agency);
+        return $agency !== null && $user->canActAt(Capability::TeamAssignRole, $agency);
     }
 
     public function create(User $user, Agency $agency): bool
@@ -88,9 +79,8 @@ class AgencyRolePolicy
     }
 
     /**
-     * Réaffectation d'un profil à un autre rôle, et la lecture de qui porte quel
-     * rôle (`role-assignments`). C'est un acte d'équipe, pas d'édition de rôle :
-     * `team.assign_role`.
+     * Réaffectation d'un profil à un autre rôle. C'est un acte d'équipe, pas
+     * d'édition de rôle : `team.assign_role`.
      */
     public function assign(User $user, Agency $agency): bool
     {

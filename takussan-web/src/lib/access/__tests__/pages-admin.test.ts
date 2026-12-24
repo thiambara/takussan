@@ -41,8 +41,6 @@ const PAGES_DU_SOLO = [
   '/app/agency/integrations',
 ];
 
-const LIRE_LES_ROLES = ['team.assign_role', 'roles.create_custom', 'roles.edit_custom', 'roles.delete_custom'];
-
 describe('PAGES_ADMIN', () => {
   it('déclare chaque chemin une fois, tous dans la section d’agence de /app (TCK-649)', () => {
     const chemins = PAGES_ADMIN.map((p) => p.chemin as string);
@@ -60,7 +58,7 @@ describe('PAGES_ADMIN', () => {
       ],
       [
         '/app/agency/roles',
-        { role: 'admin', agence: 'standard', capacite: LIRE_LES_ROLES, ouvertePar: LIRE_LES_ROLES },
+        { role: 'admin', agence: 'standard', capacite: 'team.assign_role', ouvertePar: ['team.assign_role'] },
       ],
       ['/app/agency', { role: 'admin' }],
       ['/app/agency/kyc', { role: 'admin', capacite: 'agency.update_kyc', ouvertePar: ['agency.update_kyc'] }],
@@ -134,17 +132,7 @@ describe('pageAccessible / accesDepuis', () => {
     expect(chemins[0]).toBe('/app/agency');
   });
 
-  // P273.06 (TCK-3333) — `AgencyRolePolicy::viewAny` : qui définit les rôles les lit, sans les attribuer.
-  it.each(LIRE_LES_ROLES)('%s seule ouvre la page des rôles et son entrée de menu, à l’admin comme au non-admin', (seule) => {
-    for (const roles of [STANDARD.roles, ['agent'] as typeof STANDARD.roles]) {
-      const acces = accesDepuis({ ...STANDARD, roles, capacites: [seule] });
-      expect(acces.chemins).toContain('/app/agency/roles');
-      expect(entreesDeMenu(acces).map((e) => e.chemin)).toContain('/app/agency/roles');
-      expect(accesDepuis({ ...STANDARD, roles, capacites: ['agency.update_kyc'] }).chemins).not.toContain('/app/agency/roles');
-    }
-  });
-
-  // TCK-1274 (P148.04) — la lecture des rôles exige une capacité de lecture (`AgencyRolePolicy::viewAny`),
+  // TCK-1274 (P148.04) — la lecture des rôles exige `team.assign_role` (`AgencyRolePolicy::viewAny`),
   // celle du dossier KYC `agency.update_kyc` (`KycController`) : sans elles, l'API rend 403 et la
   // page entière tombait dans son état d'erreur.
   it('un admin au rôle personnalisé sans la capacité de lecture n’a ni les rôles ni le KYC (TCK-1274)', () => {

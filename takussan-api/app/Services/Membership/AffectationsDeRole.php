@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Model;
  *
  * Une seule lecture pour deux appelants : `GET /api/agencies/{agency}/role-assignments` (TCK-279)
  * et la liste des membres, qui les rend pour ses lignes (`GET /api/users?with_role_assignments=1`).
- * L'autorisation reste aux appelants, par la même règle (`AgencyRolePolicy::assign`).
+ * L'autorisation reste aux appelants, par la même règle (`AgencyRolePolicy::viewAny`).
  *
  * L'entrée est bornée par l'appelant (les lignes qu'il affiche) : sans borne, la réponse serait la
  * liste de tous les profils de l'agence (cf. `RoleController::assignments`).
