@@ -37,6 +37,7 @@ import { PageHeader } from '@/components/console';
 import { StatusBadge } from '@/components/console/StatusBadge';
 import { CarteInterventionsEnCours } from '@/components/property-dashboard/fiche/CarteInterventionsEnCours';
 import { PagePleineLargeur } from '@/components/layout/PagePleineLargeur';
+import { capacitesPourLaFiche } from '@/lib/owners/capacites-de-la-fiche';
 import { ouvreLaFicheDuBailleur } from '@/lib/owners/fiche-accessible';
 import { isAdmin, isAgent } from '@/lib/roles';
 import { cn } from '@/lib/utils';
@@ -122,7 +123,7 @@ export default async function Page({ params, searchParams }: { params: Params; s
   // TCK-2639 — le nom du bailleur mène à sa fiche (`/app/owners/{id}`) pour qui cette page s'ouvre,
   // par le prédicat de sa garde (d1 : `isAdmin` l'offrait au super-admin, que la page renvoie vers
   // `/app`). L'API rend `owner_profile_id` au super-admin, à qui `GET /api/owners/{id}` est ouvert.
-  const lienVersLeBailleur = ouvreLaFicheDuBailleur(roles);
+  const lienVersLeBailleur = ouvreLaFicheDuBailleur(roles, await capacitesPourLaFiche(roles));
 
   const tagsResult = await fetchTagsAction({ filters: { type: 'amenity' } });
   // TCK-3382 — `null` : illisible, à ne pas confondre avec un catalogue vide (`ChampEquipements`).
