@@ -15,9 +15,13 @@ use App\Models\User;
 use App\Notifications\CodedNotification;
 use App\Services\Notifications\PreferenceResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Context;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
+use RuntimeException;
 use Tests\TestCase;
 
 /**
@@ -111,6 +115,39 @@ class RappelExpirationDocumentTest extends TestCase
         $this->assertEquals(['expiry_date' => '2026-12-19', 'sent' => [60]], $piece->fresh()->metadata['expiry_reminders']);
         // La mémoire ne touche pas la pièce pour son lecteur.
         $this->assertTrue($piece->fresh()->updated_at->equalTo($avant));
+    }
+
+    /**
+     * TCK-3348 (P282.06) — un rappel qui lève ne coûte que lui : la pièce suivante est rappelée, la
+     * commande sort en échec, et la pièce sans marque est rappelée au passage suivant.
+     */
+    public function test_un_rappel_qui_leve_n_arrete_pas_les_suivants(): void
+    {
+        [$enPanne, $suivant] = [User::factory()->create(), User::factory()->create()];
+        $piece = $this->maPiece($enPanne, $this->jour(60));
+        $this->maPiece($suivant, $this->jour(60));
+        $panne = true;
+        AppNotification::creating(function (AppNotification $avis) use ($enPanne, &$panne): void {
+            if ($panne && (int) $avis->user_id === $enPanne->id) {
+                throw new RuntimeException('avis en panne');
+            }
+        });
+        $signalees = [];
+        Event::listen(MessageLogged::class, function () use (&$signalees): void {
+            $signalees[] = Context::get('document_id');
+        });
+
+        $this->artisan('documents:remind-expiring')->assertFailed();
+
+        $this->assertCount(1, $this->rappels($suivant));
+        $this->assertArrayNotHasKey('expiry_reminders', $piece->fresh()->metadata ?? []);
+        $this->assertContains($piece->id, $signalees);
+
+        $panne = false;
+        $this->passer();
+
+        $this->assertCount(1, $this->rappels($enPanne));
+        $this->assertCount(1, $this->rappels($suivant));
     }
 
     /** La veille du jalon, rien ; une pièce au-delà de 60 jours non plus. */
