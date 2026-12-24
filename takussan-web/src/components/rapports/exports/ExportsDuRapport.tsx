@@ -23,6 +23,7 @@ import { ExportForm } from './ExportForm';
 import {
   useDerniersExports,
   useExportsPermis,
+  usePorteeDeLExport,
   useRetelechargement,
   useTelechargement,
   type ExportJournalise,
@@ -47,6 +48,7 @@ export function ExportsDuRapport({ staff }: { readonly staff: boolean }) {
   const t = useTranslations('rapports.exports');
   const tE = useTranslations('dashboard.exports');
   const permis = useExportsPermis(staff);
+  const portee = usePorteeDeLExport(staff);
   const telechargement = useTelechargement();
   const [feuille, setFeuille] = useState(false);
   const cartes = cartesPermises(permis);
@@ -69,7 +71,7 @@ export function ExportsDuRapport({ staff }: { readonly staff: boolean }) {
           <ul className="space-y-2 lg:grid lg:grid-cols-[repeat(auto-fill,minmax(12.5rem,1fr))] lg:gap-3 lg:space-y-0">
             {cartes.map((c, i) => (
               <li key={c.id} className={cn(i >= 3 && 'max-lg:hidden')}>
-                <CarteDExport carte={c} telechargement={telechargement} />
+                <CarteDExport carte={c} portee={portee(c.entity)} telechargement={telechargement} />
               </li>
             ))}
           </ul>
@@ -115,7 +117,16 @@ function useDetailDeLaCarte() {
   };
 }
 
-function CarteDExport({ carte, telechargement }: { readonly carte: CartePrete; readonly telechargement: Telechargement }) {
+function CarteDExport({
+  carte,
+  portee,
+  telechargement,
+}: {
+  readonly carte: CartePrete;
+  /** P291.09 (TCK-3447) — « Vos reversements seulement. » : ce fichier ne porterait que les lignes de l'auteur. */
+  readonly portee: string | null;
+  readonly telechargement: Telechargement;
+}) {
   const t = useTranslations('rapports.exports');
   const tE = useTranslations('dashboard.exports');
   const detail = useDetailDeLaCarte();
@@ -131,6 +142,7 @@ function CarteDExport({ carte, telechargement }: { readonly carte: CartePrete; r
           <StatusBadge label={COURT[carte.format]} />
         </p>
         <p className="mt-1 truncate text-ui tabular-nums text-muted-foreground">{detail(carte)}</p>
+        {portee ? <p className="mt-1 text-xs text-pretty text-foreground">{portee}</p> : null}
       </div>
       <Button
         type="button"

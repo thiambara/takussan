@@ -2070,6 +2070,10 @@
       "downloading": "Downloading…",
       "download": "Download",
       "scopeNotice": "Exports respect your role (agency, landlord or agent).",
+      "portee": {
+        "payouts": "Your payouts only.",
+        "customers": "Only the clients you added."
+      },
       "rowCap": "At most {max} rows per export, {pdf} as PDF.",
       "truncated": "The file stops at {plafond} rows: the period holds more. Narrow it to get everything.",
       "failed": "The download failed. Please try again.",

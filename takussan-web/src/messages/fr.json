@@ -2027,6 +2027,10 @@
       "downloading": "Téléchargement…",
       "download": "Télécharger",
       "scopeNotice": "Les exports respectent votre rôle (agence, bailleur ou agent).",
+      "portee": {
+        "payouts": "Vos reversements seulement.",
+        "customers": "Les clients que vous avez ajoutés seulement."
+      },
       "rowCap": "{max} lignes au plus par export, {pdf} en PDF.",
       "truncated": "Le fichier s'arrête à {plafond} lignes : la période en compte davantage. Resserrez-la pour tout obtenir.",
       "failed": "Le téléchargement a échoué. Réessayez.",

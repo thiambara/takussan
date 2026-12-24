@@ -162,3 +162,25 @@ describe('TCK-2629 — « Derniers exports » et « Refaire »', () => {
     expect(screen.getByTestId('exports-derniers-vide')).toHaveTextContent(T.derniersVide);
   });
 });
+
+describe('P291.09 (TCK-3447) — la carte « Reversements » dit sa portée', () => {
+  const carte = () => document.querySelector('[data-carte="reversements"]') as HTMLElement;
+
+  it('sans `payouts.create` : sur sa propre ligne, sans coupure, et sur cette carte seule', () => {
+    tenant(['payments.export', 'reports.export']);
+    rendre(<ExportsDuRapport staff />);
+    const mention = within(carte()).getByText('Vos reversements seulement.');
+    expect(mention.tagName).toBe('P');
+    expect(mention.className).not.toContain('truncate');
+    expect(screen.getAllByText('Vos reversements seulement.')).toHaveLength(1);
+    // La carte reste offerte.
+    expect(within(carte()).getByRole('button')).toBeEnabled();
+  });
+
+  it('avec elle : la période seule', () => {
+    tenant(['reports.export', 'payouts.create']);
+    rendre(<ExportsDuRapport staff />);
+    expect(carte()).toBeInTheDocument();
+    expect(screen.queryByText('Vos reversements seulement.')).toBeNull();
+  });
+});
