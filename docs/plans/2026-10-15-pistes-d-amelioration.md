@@ -10276,7 +10276,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un réglage de la plateforme changé par un collègue est annoncé comme « 1 modification » à soi, puis remis à son ancienne valeur
 - Réf : P303.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3567
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/admin/super/platform-settings.tsx:97,171,175,296`
 - Constat :
@@ -10287,6 +10287,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test temporaire.
 - Piste : garder la valeur de départ de chaque champ, et faire suivre la nouvelle lecture aux champs non touchés, comme `rebaserLaSaisie` (`lib/agence/fiche.ts:299`) le fait pour l'agence. Garde : relecture changée sans saisie → aucune barre ; avec une saisie sur un autre champ → une seule clé dans le `PATCH`.
 - Mesure (2026-12-24, 426559a81, mesureur) : test Vitest temporaire (retiré ; vrai composant, API simulée au niveau de `fetch`, relecture par `refetchQueries`, non par un retour sur l'onglet ; charge 5 à 7 sur 8 cœurs) → pénalité passée de 5 à 7 par un autre, sans saisie : barre « 1 modification · Pénalité de retard d'un bail neuf », champ à 5 ; durée changée à 600 puis enregistrée : `PATCH {"platform.session_max_minutes":600,"lease.late_fee_percent":5}`. Témoin, relecture identique : aucune barre. Le constat tient en entier. Classement : A1, TCK-3075 écrit que « le front n'envoie que les clés modifiées » ; le correctif n'écrit aucun montant ni ne change de calcul (pas V1) : il cesse d'envoyer un réglage que la personne n'a pas touché, comme TCK-593 l'a fait pour les réglages d'agence. Correctif attendu : les champs non touchés suivent la nouvelle lecture, un champ touché garde la saisie, sans texte neuf.
+- Mesure (2026-12-24, 208648443, implementeur) : pénalité passée de 5 à 7 par un autre, relecture par `refetchQueries` → champ resté à 5, 3 des 4 tests neufs rouges. L'état ne porte plus que les champs touchés → `parametres.test.tsx` 18 verts ; `PATCH` réduit à la durée changée ; ablation du tri des saisies revenues à leur valeur : 1 rouge.
 
 ### Renommer un rôle peut rendre à ses membres une capacité qu'un autre admin vient de retirer
 - Réf : P303.02
