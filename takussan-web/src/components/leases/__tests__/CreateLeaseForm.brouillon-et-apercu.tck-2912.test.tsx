@@ -147,6 +147,9 @@ const espaces = (texte: string) => texte.replace(/[  ]/g, ' ');
 type Appel = { readonly url: string; readonly methode: string; readonly corps: unknown };
 const appels: Appel[] = [];
 let brouillonServeur: Record<string, unknown> | null = null;
+/** TCK-3381 — la lecture du brouillon échoue ; `attendreLaLecture` la retient. */
+let lectureEnPanne = false;
+let attendreLaLecture: Promise<void> | null = null;
 const CLE = 'lease-new.property-11.customer-7';
 
 function repondre(url: string, init: RequestInit = {}) {
@@ -155,6 +158,7 @@ function repondre(url: string, init: RequestInit = {}) {
   appels.push({ url, methode, corps });
   if (url.includes('/api/me/wizard-drafts/')) {
     if (methode === 'GET') {
+      if (lectureEnPanne) return new Response('{}', { status: 500 });
       return brouillonServeur
         ? new Response(JSON.stringify({ data: brouillonServeur }), { status: 200 })
         : new Response('{}', { status: 404 });
@@ -179,8 +183,13 @@ beforeEach(() => {
   ROUTEUR.push.mockClear();
   appels.length = 0;
   brouillonServeur = null;
+  lectureEnPanne = false;
+  attendreLaLecture = null;
   ECRAN.bureau = false;
-  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => repondre(String(url), init)));
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    if (attendreLaLecture && (init?.method ?? 'GET') === 'GET' && String(url).includes('/api/me/wizard-drafts/')) await attendreLaLecture;
+    return repondre(String(url), init);
+  }));
   let n = 0;
   vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => `blob:apercu-${++n}`, revokeObjectURL: () => {} }));
 });
@@ -254,6 +263,47 @@ describe('AC6 — le brouillon enregistré', () => {
 
     await waitFor(() => expect(CREATION.mutateAsync).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(appels.some((a) => a.methode === 'DELETE' && a.url === `/api/me/wizard-drafts/${CLE}`)).toBe(true));
+  });
+});
+
+describe('TCK-3381 (P285.01) — le brouillon ne se lit pas', () => {
+  const GARDE = { id: 1, key: CLE, step: 2, data: { valeurs: { monthly_rent: 720_000, notice_period_days: 60 } }, updated_at: '2026-11-15T10:42:00Z' };
+
+  it('l’échec remplace le formulaire vierge, rien ne s’écrit, et « Réessayer » rend le brouillon', async () => {
+    const user = userEvent.setup();
+    brouillonServeur = GARDE;
+    lectureEnPanne = true;
+    render(withIntl(<CreateLeaseForm propertyId={11} customerId={7} />));
+    expect(await screen.findByText('Une erreur est survenue')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Début')).not.toBeInTheDocument();
+    await new Promise((r) => setTimeout(r, 1000));
+    expect(ecritures()).toHaveLength(0);
+
+    lectureEnPanne = false;
+    await user.click(screen.getByRole('button', { name: 'Réessayer' }));
+    await waitFor(() => expect(espaces(valeur(/^Loyer/))).toBe('720 000'));
+    expect(valeur(/^Préavis/)).toBe('60');
+  });
+
+  it('une saisie faite avant l’échec reste à l’écran, ne s’écrit pas, et créer le bail n’efface pas le brouillon non lu', async () => {
+    const user = userEvent.setup();
+    brouillonServeur = GARDE;
+    lectureEnPanne = true;
+    let liberer = () => {};
+    attendreLaLecture = new Promise((r) => (liberer = r));
+    render(withIntl(<CreateLeaseForm propertyId={11} customerId={7} />));
+    await waitFor(() => expect(espaces(valeur(/^Caution/))).toBe('1 340 000'));
+    await user.type(screen.getByLabelText('Début'), '2026-12-01');
+    liberer();
+    expect(await screen.findByText('Une erreur est survenue')).toBeInTheDocument();
+    expect(screen.getByLabelText('Début')).toHaveValue('2026-12-01');
+    await new Promise((r) => setTimeout(r, 1000));
+    expect(ecritures()).toHaveLength(0);
+
+    await user.click(screen.getByRole('button', { name: 'Créer le brouillon' }));
+    await waitFor(() => expect(CREATION.mutateAsync).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(ROUTEUR.push).toHaveBeenCalled());
+    expect(appels.filter((a) => a.methode === 'DELETE')).toHaveLength(0);
   });
 });
 
