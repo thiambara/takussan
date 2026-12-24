@@ -128,28 +128,28 @@ class DemandeSurUnBienSupprimeTest extends TestCase
     {
         $wave = $this->wave();
         [$neuve, $commencee] = [$this->demande(), $this->demande()];
-        $acompte = $this->paidDeposit($commencee, 30_000, PaymentStatus::Pending);
+        // TCK-3468 — la ligne du client, ouverte avant que l'acompte n'attende l'acceptation, suit son cours.
+        $acompte = $this->ligneDuClient($commencee);
         $this->supprimer($supprime);
 
-        $this->assertSame(! $supprime, $this->fiche($this->client, $neuve)['abilities']['pay']);
+        $this->assertFalse($this->fiche($this->client, $neuve)['abilities']['pay']);
         $creation = $this->par($this->client, "/api/bookings/{$neuve->id}/payments", ['status' => 'pending']);
         $ouverture = $this->par($this->client, "/api/booking-payments/{$acompte->id}/initiate", ['provider' => 'wave']);
+        $creation->assertStatus(422)->assertJsonPath('code', $supprime ? self::CODE : 'booking_payment.booking_not_confirmed');
         if ($supprime) {
-            $creation->assertStatus(422)->assertJsonPath('code', self::CODE);
             $ouverture->assertStatus(422)->assertJsonPath('code', self::CODE);
         } else {
-            $creation->assertCreated();
             $ouverture->assertOk();
         }
 
-        $this->assertSame($supprime ? 0 : 1, BookingPayment::query()->where('booking_id', $neuve->id)->count());
+        $this->assertSame(0, BookingPayment::query()->where('booking_id', $neuve->id)->count());
         $this->assertCount($supprime ? 0 : 1, $wave->checkouts);
     }
 
     public function test_ac3_le_paiement_deja_ouvert_s_encaisse(): void
     {
         $wave = $this->wave();
-        $acompte = $this->paidDeposit($this->demande(), 30_000, PaymentStatus::Pending);
+        $acompte = $this->ligneDuClient($this->demande());
         $this->par($this->client, "/api/booking-payments/{$acompte->id}/initiate", ['provider' => 'wave'])->assertOk();
         $this->supprimer(true);
         $wave->reglerALaVerification();
@@ -169,6 +169,14 @@ class DemandeSurUnBienSupprimeTest extends TestCase
         $ligne = $this->getJson('/api/bookings?include=property&fields[bookings]=id,property_id,status&fields[properties]=id,title')->assertOk()->json('data.0');
 
         $this->assertSame($supprime, $ligne['property_deleted']);
+    }
+
+    private function ligneDuClient(Booking $demande): BookingPayment
+    {
+        $ligne = $this->paidDeposit($demande, 30_000, PaymentStatus::Pending);
+        $ligne->update(['collector_id' => $this->client->id]);
+
+        return $ligne;
     }
 
     private function wave(): FakeWave

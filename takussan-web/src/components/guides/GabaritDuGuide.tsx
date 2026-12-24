@@ -83,20 +83,25 @@ export async function GabaritDuGuide({ guide, autres }: GabaritDuGuideProps) {
               </h1>
               <p className="mt-4 text-lg leading-relaxed text-encre-douce text-pretty">{guide.description}</p>
 
-              {/* La signature : rédaction, relecture signée, date — en tête, avant le texte. */}
+              {/* La signature : rédaction, relecture si elle a eu lieu, date — en tête, avant le texte. */}
               <div className="mt-6 flex items-start gap-3 border-y border-border py-4">
                 <span
                   className="inline-flex size-10 flex-none items-center justify-center rounded-full bg-secondary font-display text-sm font-semibold text-primary-deep"
                   aria-hidden="true"
                 >
-                  {initiales(guide.reviewedBy)}
+                  {initiales(guide.reviewedOn === null ? guide.author : guide.reviewedBy)}
                 </span>
                 <p className="min-w-0 text-sm leading-snug text-muted-foreground">
                   {t('signature.writtenBy', { nom: guide.author })}
                   <br />
-                  <span className="font-medium text-foreground">{t('signature.reviewedBy', { nom: guide.reviewedBy })}</span>
-                  <BadgeCheck className="ml-1 inline size-4 -translate-y-px text-success" aria-label={t('signature.reviewedMark')} role="img" />
-                  <br />
+                  {/* TCK-3466 (ADR-0141 § 5) — la relecture ne se dit que datée. */}
+                  {guide.reviewedOn !== null ? (
+                    <>
+                      <span className="font-medium text-foreground">{t('signature.reviewedBy', { nom: guide.reviewedBy })}</span>
+                      <BadgeCheck className="ml-1 inline size-4 -translate-y-px text-success" aria-label={t('signature.reviewedMark')} role="img" />
+                      <br />
+                    </>
+                  ) : null}
                   <time dateTime={guide.updated}>{t('signature.updated', { date })}</time> · {t('signature.minutes', { count: guide.minutes })}
                 </p>
               </div>

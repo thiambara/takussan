@@ -24,7 +24,11 @@ export function ListeDeNumeros({ numeros }: { readonly numeros: readonly NumeroD
               <Phone className="size-4 shrink-0 text-primary" aria-hidden="true" />
               <span className="min-w-0">
                 <span className="block truncate font-medium text-foreground tabular-nums">{n.phone}</span>
-                <span className="block truncate text-xs text-muted-foreground">{libelle(n)}</span>
+                <span className="flex min-w-0 gap-1 text-xs text-muted-foreground">
+                  <span className="truncate">{libelle(n)}</span>
+                  {/* TCK-3464 (P280.02) — servi sans vérification (TCK-633) : la ligne le dit, et ne se tronque pas. */}
+                  {n.kind === 'on_site' ? <> <span className="shrink-0">{t('unverified')}</span></> : null}
+                </span>
               </span>
             </span>
             {n.whatsapp ? (

@@ -1432,6 +1432,7 @@
       "public": {
         "listAria": "Numéros à appeler",
         "whatsapp": "WhatsApp",
+        "unverified": "· numéro non vérifié",
         "kind": {
           "primary": "Numéro principal",
           "secondary": "Second numéro",
@@ -29139,7 +29140,8 @@
   "guides": {
     "meta": {
       "indexTitle": "Guides : louer, acheter et vérifier au Sénégal",
-      "indexDescription": "Des réponses fiables aux questions qu’on se pose avant de signer un bail ou d’acheter au Sénégal, rédigées d’après la loi sénégalaise, relues et signées."
+      "indexDescription": "Des réponses fiables aux questions qu’on se pose avant de signer un bail ou d’acheter au Sénégal, rédigées d’après la loi sénégalaise.",
+      "indexDescriptionReviewed": "Des réponses fiables aux questions qu’on se pose avant de signer un bail ou d’acheter au Sénégal, rédigées d’après la loi sénégalaise, relues et signées."
     },
     "breadcrumb": {
       "home": "Accueil",
@@ -29148,7 +29150,8 @@
     },
     "index": {
       "title": "Guides",
-      "lead": "Louer, acheter, vérifier : des réponses fiables aux questions qu’on se pose avant de signer. Chaque guide est rédigé d’après la loi sénégalaise, puis relu et signé par une personne nommée.",
+      "lead": "Louer, acheter, vérifier : des réponses fiables aux questions qu’on se pose avant de signer. Chaque guide est rédigé d’après la loi sénégalaise.",
+      "leadReviewed": "Louer, acheter, vérifier : des réponses fiables aux questions qu’on se pose avant de signer. Chaque guide est rédigé d’après la loi sénégalaise, puis relu et signé par une personne nommée.",
       "featured": "À la une",
       "all": "Tous",
       "themes": "Thèmes",
@@ -29173,7 +29176,8 @@
       "reviewedMark": "Relecture signée",
       "updated": "Mis à jour le {date}",
       "minutes": "{count, plural, one {# min de lecture} other {# min de lecture}}",
-      "card": "{count, plural, one {Relu · {date} · # min} other {Relu · {date} · # min}}"
+      "card": "{count, plural, one {{date} · # min} other {{date} · # min}}",
+      "cardReviewed": "{count, plural, one {Relu · {date} · # min} other {Relu · {date} · # min}}"
     },
     "toc": {
       "title": "Sommaire",

@@ -7,7 +7,9 @@ use App\Models\Enums\LeasePaymentType;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Lease;
 use App\Models\LeasePayment;
+use App\Services\Admin\TempsDeMaintenance;
 use App\Services\Lease\LateFeeCalculator;
+use App\Services\Webhooks\PaiementsEnAttenteDeRejeu;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Bus\Queueable;
@@ -25,8 +27,22 @@ class ApplyLateFeesJob implements ShouldQueue
 {
     use AlertsOnFirstFailure, Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
+    /**
+     * Les échéances dont le paiement, refusé pour maintenance, attend son rejeu.
+     *
+     * @var list<int>
+     */
+    private array $payeesEnAttente = [];
+
     public function handle(LateFeeCalculator $calculator): int
     {
+        // TCK-3486 (P294.01, ADR-0147) — la fenêtre refuse au locataire de payer, et peut refuser la nouvelle de son
+        // paiement : aucune pénalité ne tombe tant qu'elle dure. Le passage suivant reprend toute échéance ouverte.
+        if (app(TempsDeMaintenance::class)->fenetreOuverte()) {
+            return 0;
+        }
+        $this->payeesEnAttente = app(PaiementsEnAttenteDeRejeu::class)->echeances();
+
         $now = now();
         $applied = 0;
 
@@ -92,6 +108,7 @@ class ApplyLateFeesJob implements ShouldQueue
                 PaymentStatus::Late,
             ])
             ->whereNull('late_fee_applied_at')
+            ->whereNotIn('lease_payments.id', $this->payeesEnAttente)
             ->whereNotNull('due_date')
             ->whereDate('due_date', '<=', $today);
     }

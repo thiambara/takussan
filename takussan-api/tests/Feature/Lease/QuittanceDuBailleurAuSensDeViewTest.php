@@ -130,10 +130,8 @@ class QuittanceDuBailleurAuSensDeViewTest extends TestCase
 
     /**
      * AC3 + AC4 — chaque lecteur nommé obtient la quittance (200, un vrai PDF), et le verdict de la
-     * route égale celui de `LeasePolicy::view`, l'agent créateur parti (AC2) compris. Seule
-     * divergence admise : le collaborateur du bien encore personnel de l'agence, sans profil actif
-     * dans celle-ci (branche propre à ce geste, TCK-1154) — `view` juge le personnel par le profil
-     * ACTIF (ADR-0031 §3).
+     * route égale celui de `LeasePolicy::view`, l'agent créateur parti (AC2) compris, sans divergence
+     * depuis TCK-3480 : le collaborateur du bien (TCK-1154) doit lui aussi avoir ouvert l'espace de l'agence.
      */
     public function test_ac3_ac4_les_lecteurs_et_la_parite_avec_view(): void
     {
@@ -171,7 +169,7 @@ class QuittanceDuBailleurAuSensDeViewTest extends TestCase
             'locataire' => [fn () => $this->client->fresh(), $this->lease, $this->payment],
             'personnel de l\'agence du bail' => [fn () => $this->agent->fresh(), $this->lease, $this->payment],
             'agent créateur en poste' => [fn () => $createurEnPoste, $bailDuCreateur, $echeanceDuCreateur],
-            'collaborateur manager encore personnel' => [fn () => $manager->fresh(), $this->lease, $this->payment],
+            'collaborateur manager, espace non ouvert' => [fn () => $manager->fresh(), $this->lease, $this->payment],
             'super-admin' => [fn () => $this->superAdmin->fresh(), $this->lease, $this->payment],
         ];
 
@@ -202,11 +200,11 @@ class QuittanceDuBailleurAuSensDeViewTest extends TestCase
             'locataire' => 200,
             'personnel de l\'agence du bail' => 200,
             'agent créateur en poste' => 200,
-            'collaborateur manager encore personnel' => 200,
+            'collaborateur manager, espace non ouvert' => 403,
             // ADR-0144 — hors de la console, le super-admin n'a ni la quittance ni la lecture du bail.
             'super-admin' => 403,
         ], $routes);
-        $this->assertSame(['collaborateur manager encore personnel'], $divergences);
+        $this->assertSame([], $divergences);
     }
 
     /**
