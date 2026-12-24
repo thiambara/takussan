@@ -421,12 +421,14 @@ export async function setPropertyTags(
   tagIds: number[],
   /** TCK-633 — les noms proposés hors catalogue ; omis du corps quand il n'y en a pas. */
   tagNames: string[] = [],
-): Promise<void> {
-  await apiRequest<unknown>(cheminApi`/api/properties/${propertyId}/tags`, {
+): Promise<{ status: string | null }> {
+  // TCK-3361 — changer les équipements d'une annonce en ligne peut la renvoyer en file : l'API rend le statut du bien.
+  const reponse = await apiRequest<{ property?: { status?: string | null } } | undefined>(cheminApi`/api/properties/${propertyId}/tags`, {
     method: 'POST',
     body: tagNames.length > 0 ? { tag_ids: tagIds, tag_names: tagNames } : { tag_ids: tagIds },
     token,
   });
+  return { status: reponse?.property?.status ?? null };
 }
 
 /** TCK-627 — l'usage du quota d'annonces de l'agence active ; `limit: null` = illimité. */

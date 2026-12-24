@@ -34,6 +34,7 @@ import type { Tag } from '@/types/tag';
  * nouvelle graphie, et elle seule.
  */
 
+vi.mock('@/components/ui/toast', () => ({ useToast: () => ({ add: vi.fn() }) }));
 vi.mock('@/app/actions/dashboard-properties', () => ({
   updatePropertyAction: vi.fn(),
   setPropertyTagsAction: vi.fn(),

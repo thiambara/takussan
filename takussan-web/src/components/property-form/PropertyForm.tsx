@@ -16,6 +16,7 @@ import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { REQUETE_DE_LA_BARRE } from '@/components/layout/plein-ecran';
 import { BarreDAction } from '@/components/ui/barre-d-action';
 import { Button } from '@/components/ui/button';
+import { useToast } from '@/components/ui/toast';
 import { fieldDensityScope } from '@/components/ui/field-density';
 import {
   FormAmountInput,
@@ -205,6 +206,7 @@ export function PropertyForm({ property, tags = [] }: PropertyFormProps) {
   const tTitleType = useTranslations(PROPERTY_ENUM_NAMESPACES.titleType);
   const tCondition = useTranslations(PROPERTY_ENUM_NAMESPACES.condition);
   const router = useRouter();
+  const toast = useToast();
   const propertyTypeOptions = fabriquePropertyTypeOptions(tType);
   const contractTypeOptions = fabriqueContractTypeOptions(tContractType);
   const rentPeriodOptions = fabriqueRentPeriodOptions(tRentPeriod);
@@ -278,6 +280,7 @@ export function PropertyForm({ property, tags = [] }: PropertyFormProps) {
           type: values.type,
           contract: values.contract_type,
         };
+        let statutRendu = result.status;
         if (isFieldRelevant('tag_ids', contexteCourant)) {
           const resultatTags = await setPropertyTagsAction(pid, values.tag_ids ?? [], values.tag_names ?? []);
           if (!resultatTags.ok) {
@@ -286,9 +289,16 @@ export function PropertyForm({ property, tags = [] }: PropertyFormProps) {
             setTagsWarning(t('amenities.saveFailed'));
             return;
           }
+          statutRendu = resultatTags.data?.status ?? statutRendu;
         }
 
-        setSuccessMessage(t('updated'));
+        if (property.status !== 'pending_review' && statutRendu === 'pending_review') {
+          // TCK-3361 (P279.07) — l'agence modère : la retouche a retiré l'annonce du site (ADR-0043). Dit par un toast, que
+          // porte la coque : le message sur place partirait avec la page.
+          toast.add({ title: t('updatedOffline'), type: 'success', timeout: 10000 });
+        } else {
+          setSuccessMessage(t('updated'));
+        }
         router.push('/app/properties');
         router.refresh();
       },

@@ -1258,6 +1258,7 @@
       "missingIdError": "Le bien a été créé, mais l'identifiant serveur est absent.",
       "created": "Bien créé. Ouverture de la fiche…",
       "updated": "Modifications enregistrées.",
+      "updatedOffline": "Modifications enregistrées. L'annonce est retirée du site jusqu'à sa validation par l'administrateur de l'agence.",
       "close": "Fermer",
       "general": {
         "title": "Informations générales",

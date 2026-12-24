@@ -11290,6 +11290,7 @@
       "missingIdError": "Sos nañu kër gi, waaye nomboro serwëer bi amul.",
       "created": "Sos nañu kër gi. Ñu ngi ubbi fiis bi…",
       "updated": "Denc nañu coppite yi.",
+      "updatedOffline": "Modifications enregistrées. L'annonce est retirée du site jusqu'à sa validation par l'administrateur de l'agence.",
       "close": "Tëj",
       "general": {
         "title": "Xibaar yu mag",

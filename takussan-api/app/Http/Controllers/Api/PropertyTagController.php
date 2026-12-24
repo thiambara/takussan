@@ -65,7 +65,11 @@ class PropertyTagController extends Controller
         }
 
         // TCK-2045 (P61.04) — par la ressource : le modèle brut rendait son `pivot`, nom de classe compris.
-        return $this->json(['data' => PropertyTagResource::collection($property->tags()->get())->resolve($request)]);
+        return $this->json([
+            'data' => PropertyTagResource::collection($property->tags()->get())->resolve($request),
+            // TCK-3361 (P279.07) — la réécriture a pu retirer le bien du site : l'écran le lit ici, il ne le devine pas.
+            'property' => ['status' => $property->status?->value],
+        ]);
     }
 
     public function destroy(Request $request, Property $property, Tag $tag): JsonResponse
