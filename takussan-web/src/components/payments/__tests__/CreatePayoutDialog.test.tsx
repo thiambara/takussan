@@ -123,6 +123,20 @@ describe('CreatePayoutDialog — le calcul se lit, il ne se saisit pas (TCK-594)
     expect(screen.getByRole('option', { name: 'Awa Diop' })).toBeInTheDocument();
   });
 
+  // P269.12 — une panne ne se lit pas comme une agence sans bailleur.
+  it('dit que la liste des bailleurs ne s’est pas chargée, et la relance', async () => {
+    api.sur('GET', '/api/owners', { message: 'panne' }, 500);
+    monter();
+    const relancer = await screen.findByRole('button', { name: 'Réessayer' });
+    api.sur('GET', '/api/owners', { data: [AWA] });
+    const user = userEvent.setup();
+    await user.click(relancer);
+    await api.auRepos();
+    expect(screen.queryByRole('button', { name: 'Réessayer' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('combobox', { name: 'Bailleur' }));
+    expect(await screen.findByRole('option', { name: 'Awa Diop' })).toBeInTheDocument();
+  });
+
   it('propose les bailleurs actifs et inactifs, à qui des loyers peuvent rester dus (P120.04)', async () => {
     monter();
     await api.auRepos();

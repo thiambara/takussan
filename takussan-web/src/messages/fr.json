@@ -5168,7 +5168,7 @@
       "total": "Total",
       "tax": "TVA",
       "taxValue": "{rate}% ({amount})",
-      "ecartDeTva": "TVA de cette facture : {facture, number} %. Taux de votre agence : {agence, number} %.",
+      "ecartDeTva": "TVA de cette facture : {facture} %. Taux de votre agence : {agence} %.",
       "sending": "Envoi…",
       "send": "Envoyer",
       "working": "…",

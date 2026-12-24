@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { EchecDeLecture } from '@/components/feedback';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -265,6 +266,7 @@ export function CreatePayoutDialog({ open, onOpenChange, onCreated, bailleurInit
                   ))}
                 </SelectContent>
               </Select>
+              <EchecDeLecture lectures={[owners]} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="payout-period-start">{t('periodStart')}</Label>

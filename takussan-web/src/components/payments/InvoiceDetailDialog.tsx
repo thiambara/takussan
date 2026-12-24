@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { BoutonTelechargement } from '@/components/documents/BoutonTelechargement';
 
 import { formatCurrency, formatDate } from '@/lib/format';
+import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import {
   useInvoice,
   useInvoiceCancel,
@@ -49,12 +50,13 @@ interface InvoiceDetailDialogProps {
  */
 function EcartDeTva({ taux, agence }: { readonly taux: number | null; readonly agence: number | null }) {
   const t = useTranslations('payments.invoiceDetail');
+  const { nombre } = useFormatteurs();
   const reglages = useAgencyInvoiceDefaults(agence);
   // Un taux absent vaut 0 %, sur la facture comme à l'agence.
   const deLaFacture = taux ?? 0;
   const deLAgence = reglages.taxRate ?? 0;
   if (!reglages.ready || deLaFacture === deLAgence) return null;
-  return <p className="text-sm text-foreground">{t('ecartDeTva', { facture: deLaFacture, agence: deLAgence })}</p>;
+  return <p className="text-sm text-foreground">{t('ecartDeTva', { facture: nombre(deLaFacture), agence: nombre(deLAgence) })}</p>;
 }
 
 export function InvoiceDetailDialog({ invoiceId, onClose, sansIdentifiants = false, description }: InvoiceDetailDialogProps) {

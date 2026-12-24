@@ -5211,7 +5211,7 @@
       "total": "Total",
       "tax": "VAT",
       "taxValue": "{rate}% ({amount})",
-      "ecartDeTva": "VAT on this invoice: {facture, number}%. Your agency's rate: {agence, number}%.",
+      "ecartDeTva": "VAT on this invoice: {facture}%. Your agency's rate: {agence}%.",
       "sending": "Sending…",
       "send": "Send",
       "working": "…",
