@@ -18,16 +18,11 @@ final class CapabilityEffects
     /**
      * Capacité → celles sans lesquelles elle n'ouvre pas son geste.
      *
-     * Les deux `roles.*` : la page des rôles s'ouvre par `team.assign_role`. Leur ligne se retire si
-     * P273.06 l'ouvre à ces capacités.
-     *
      * @var array<string, list<Capability>>
      */
     private const REQUIRES = [
         'payouts.approve' => [Capability::PayoutsCreate],
         'leases.rent_review_force' => [Capability::LeasesRentReview],
-        'roles.edit_custom' => [Capability::TeamAssignRole],
-        'roles.delete_custom' => [Capability::TeamAssignRole],
     ];
 
     /**

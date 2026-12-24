@@ -157,8 +157,6 @@ class CapabilityEffectsTest extends ApiTestCase
         return [
             'payouts.approve' => ['payouts.approve', ['payouts.create']],
             'leases.rent_review_force' => ['leases.rent_review_force', ['leases.rent_review']],
-            'roles.edit_custom' => ['roles.edit_custom', ['team.assign_role']],
-            'roles.delete_custom' => ['roles.delete_custom', ['team.assign_role']],
         ];
     }
 
@@ -169,9 +167,6 @@ class CapabilityEffectsTest extends ApiTestCase
         $gestes = [
             'payouts.approve' => fn (User $u, object $o) => app(PayoutPolicy::class)->approve($u, $o->reversement),
             'leases.rent_review_force' => fn (User $u, object $o) => $this->sondes()['leases.rent_review_force'][0]($u, $o),
-            // Modifier et supprimer se font depuis la page des rôles, que `team.assign_role` ouvre.
-            'roles.edit_custom' => fn (User $u, object $o) => app(AgencyRolePolicy::class)->viewAny($u, $o->agence) && app(AgencyRolePolicy::class)->update($u, $o->role),
-            'roles.delete_custom' => fn (User $u, object $o) => app(AgencyRolePolicy::class)->viewAny($u, $o->agence) && app(AgencyRolePolicy::class)->delete($u, $o->role),
         ];
         [$membre, $role] = $this->membre(AgencyRoleBaseType::AgencyAdmin);
         $scene = $this->scene(User::factory()->withOwnerProfile($this->agency)->create(), $membre);
