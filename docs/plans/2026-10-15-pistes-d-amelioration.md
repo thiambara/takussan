@@ -10235,7 +10235,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Rien n'empêche un type du front, ni la réponse d'un test, de porter une clé que l'API n'émet pas
 - Réf : P302.07
-- Statut : retenu · autonome
+- Statut : fait · TCK-3560 — reste : étendre la garde aux autres types du front, ressource par ressource
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/types/booking.ts:49-50,99-120`, `takussan-web/src/types/customer.ts:83`, `takussan-web/src/types/lease.ts`, `takussan-web/src/test/ressources-de-l-api.ts`, `takussan-api/tests/Feature/Api/BookingResourceContractTest.php`
 - Constat :
@@ -10247,6 +10247,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : scripts temporaires, `grep`, test temporaire par HTTP.
 - Piste : retirer les clés sans source des types, puis une garde qui compare les types de `Booking`, `BookingPayment`, `Lease` et `CustomerDetail` aux clés de leur ressource, avec une liste d'exceptions motivées. L'étendre ressource par ressource. Garde de la garde : remettre `payment_date` dans le type la fait rougir.
 - Mesure (2026-12-24, cc288c5b6, mesureur) : comparé par script les types aux clés écrites dans leur ressource, puis aux clés rendues par `GET /api/bookings/{id}` (tests temporaires retirés, base de test, charge 7 à 8 sur 8 cœurs) → `Booking` déclare neuf clés jamais rendues : `booking_date`, `confirmation_date`, `cancellation_date`, `expired_at`, `price_at_booking`, `reason_for_rejection`, `reason_for_cancellation`, `created_by_id`, `updated_at` ; `BookingPayment`, quatre : `user_id`, `payment_date`, `confirmed_date`, `updated_at` ; `Lease`, cinq absentes de `LeaseResource` : `terms`, `special_conditions`, `guarantor_id`, `termination_reason`, `updated_at` ; `CustomerDetail`, une : `birth_date`, sans trace dans `app` ni `database`, posée par sept fichiers de test. `LeasePayment` : aucun écart. Comptes : 2 121 fichiers de test, 490 qui remplacent un module de `lib/queries` (le constat disait 492). Classement : A5, une garde neuve sans seuil, avec A3 pour des clés que rien ne remplit ; les replis retirés n'ont jamais servi, donc aucun écran ne change. Correctif attendu : retirer ces clés et leurs replis, sauf celles que P302.01 et P302.03 font émettre ; puis un test Vitest qui lit la ressource PHP, comme le fait déjà `api-simulee.test.tsx`, pour ces quatre types, avec une liste d'exceptions motivées pour les clés ajoutées hors de `toArray`. Aucun workflow à modifier.
+- Mesure (2026-12-24, 79f9dba0a, implementeur) : la garde écrite d'abord nomme 8 clés de trop sur `Booking`, 2 sur `BookingPayment` (après P302.04), 3 sur `Lease` et 2 sur `CustomerDetail`, dont `full_name`, que le relevé précédent ne voyait pas : la ressource ne l'émet que dans `added_by` → clés, replis et valeurs de test retirés ; `contrat-de-l-api.test.ts` 4 sur 4, et 41 fichiers de test touchés ou voisins verts (291 tests) ; `payment_date` remis dans le type, ou `special_conditions` retiré de la ressource : rouge.
 
 ### Petites améliorations des réponses de test
 - Réf : P302.08
