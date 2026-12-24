@@ -163,7 +163,7 @@ export async function oauthRedirect(
     cheminApi`/api/auth/oauth/${provider}/redirect`,
   );
   const state = new URL(res.data.redirect_url).searchParams.get('state');
-  if (!state) throw new Error('oauth: redirect_url sans state');
+  if (!state) throw new Error('oauth_state_missing');
   await appelBff<null>('/api/auth/oauth/depart', { method: 'POST', body: { provider, state } });
   return res.data;
 }

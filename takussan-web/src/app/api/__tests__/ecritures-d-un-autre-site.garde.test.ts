@@ -39,13 +39,13 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 async function appeler(methode: string, fichier: string, enTetes: Record<string, string>): Promise<Response> {
-  const module = (await import(/* @vite-ignore */ resolve(fichier))) as Record<string, Gestionnaire>;
+  const gestionnaires = (await import(/* @vite-ignore */ resolve(fichier))) as Record<string, Gestionnaire>;
   const requete = new NextRequest('http://front.test/api/x', {
     method: methode,
     headers: { host: 'front.test', cookie: 'auth_token=jeton', 'content-type': 'text/plain', ...enTetes },
     body: '{"token":"ATTAQUANT","x":"="}',
   });
-  return module[methode](requete, { params: Promise.resolve({ path: ['x'], id: '1', key: 'k' }) });
+  return gestionnaires[methode](requete, { params: Promise.resolve({ path: ['x'], id: '1', key: 'k' }) });
 }
 
 describe('écritures venues d\'un autre site', () => {

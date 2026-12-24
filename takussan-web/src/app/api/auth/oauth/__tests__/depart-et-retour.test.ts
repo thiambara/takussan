@@ -59,8 +59,8 @@ describe('retour', () => {
     // L'empreinte ne sert qu'une fois, reconnue ou non.
     const efface = res.headers.getSetCookie()[0];
     expect(efface).toMatch(/^oauth_depart_google=;/);
-    expect(efface).toMatch(/Max-Age=0/i);
-    expect(efface).toMatch(/Path=\/api\/auth\/oauth/i);
+    expect(efface).toMatch(/Max-Age=0|1970/i);
+    expect(efface).toMatch(/Path=\/(;|$)/i);
   });
 
   it('le départ chez un fournisseur ne vaut pas pour un autre', async () => {

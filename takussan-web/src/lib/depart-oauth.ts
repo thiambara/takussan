@@ -16,8 +16,6 @@ const FOURNISSEURS: readonly OAuthProvider[] = ['google', 'facebook', 'apple'];
 /** La durée de vie du `state` à l'API (`AbstractOAuthController`, `OAuthController` : 10 minutes). */
 const DUREE_SECONDES = 600;
 
-const CHEMIN = '/api/auth/oauth';
-
 const nomDuCookie = (fournisseur: OAuthProvider) => `oauth_depart_${fournisseur}`;
 const empreinte = (state: string) => createHash('sha256').update(state).digest('hex');
 
@@ -33,7 +31,7 @@ export function garderLeDepart(reponse: NextResponse, fournisseur: OAuthProvider
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
-    path: CHEMIN,
+    path: '/',
     maxAge: DUREE_SECONDES,
   });
 }
@@ -43,6 +41,5 @@ export function departReconnu(request: NextRequest, fournisseur: OAuthProvider, 
 }
 
 export function oublierLeDepart(reponse: NextResponse, fournisseur: OAuthProvider): void {
-  // Le chemin fait partie de l'identité du cookie : sans lui, l'effacement en viserait un autre.
-  reponse.cookies.set(nomDuCookie(fournisseur), '', { path: CHEMIN, maxAge: 0 });
+  reponse.cookies.delete(nomDuCookie(fournisseur));
 }
