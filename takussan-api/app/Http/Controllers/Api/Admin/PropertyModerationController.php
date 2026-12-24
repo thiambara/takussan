@@ -125,7 +125,11 @@ class PropertyModerationController extends Controller
     public function resubmit(Request $request, Property $property): JsonResponse
     {
         abort_unless($request->user()->can('resubmit-property', $property), 403);
-        AgencyKindGuard::ensureStandardForNonGlobal($request->user(), $property->agency_id);
+        // TCK-3459 (P279.03, ADR-0043 § 4) — sous verrou plateforme, le modérateur est la plateforme : l'espace
+        // individuel, qui n'a pas de modération propre, resoumet comme une agence.
+        if (! $property->isUnderPlatformHold()) {
+            AgencyKindGuard::ensureStandardForNonGlobal($request->user(), $property->agency_id);
+        }
 
         $property = $this->service->resubmit($property, $request->user());
 
