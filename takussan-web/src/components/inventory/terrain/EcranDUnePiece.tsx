@@ -5,6 +5,7 @@ import { Camera, Clock, CloudUpload, Ellipsis, ImagePlus, Info, Mic, Plus, X } f
 import { useTranslations } from 'next-intl';
 
 import { StatusBadge } from '@/components/console/StatusBadge';
+import { VignettePrivee } from '@/components/shared/VignettePrivee';
 import { Button } from '@/components/ui/button';
 import { FeuilleDuBas } from '@/components/ui/feuille-du-bas';
 import { Input } from '@/components/ui/input';
@@ -330,12 +331,11 @@ function NoteDUsure({ className }: { readonly className?: string }) {
 }
 
 /** Une vignette de 64 px : jointe, ou en attente du réseau (l'icône de nuage). */
-function Vignette({ src, enAttente, alt, className }: { readonly src: string; readonly enAttente?: boolean; readonly alt: string; readonly className?: string }) {
+function Vignette({ vignette, src, enAttente, alt, className }: { readonly vignette?: string; readonly src: string; readonly enAttente?: boolean; readonly alt: string; readonly className?: string }) {
   return (
     <span className={cn('relative block size-16 flex-none overflow-hidden rounded-lg bg-muted', className)}>
-      {/* URL signée de l'API, ou un aperçu local (`blob:`) : ni `next/image` ni son optimiseur n'y ont accès. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt={alt} className={cn('size-full object-cover', enAttente && 'opacity-60')} />
+      {/* URL signée de l'API, ou un aperçu local (`blob:`), sans vignette. */}
+      <VignettePrivee vignette={vignette} original={src} alt={alt} className={cn('size-full object-cover', enAttente && 'opacity-60')} />
       {enAttente ? (
         <span className="absolute inset-0 flex items-center justify-center">
           <span className="inline-flex size-7 items-center justify-center rounded-full bg-card">
@@ -412,7 +412,7 @@ function PhotosAuTelephone({ inventory, room, attente, onPhotos, onReessayer, en
       </BoutonDeFichier>
       <div className="mt-3 flex items-center gap-2 overflow-x-auto">
         {jointes.map((p, i) => (
-          <Vignette key={p.id} src={p.preview_url ?? p.url} alt={t('photoAlt', { index: i + 1, piece: room.name })} />
+          <Vignette key={p.id} vignette={p.preview_url} src={p.url} alt={t('photoAlt', { index: i + 1, piece: room.name })} />
         ))}
         {enAttente.map((p) => (
           <Vignette key={`a${p.id}`} src={p.apercu} enAttente alt={t('photoEnAttente')} />
@@ -457,8 +457,7 @@ function PhotosAuBureau({ inventory, room, attente, onPhotos, onReessayer }: Ecr
     <div className="grid grid-cols-5 gap-3">
       {jointes.map((p, i) => (
         <span key={p.id} className="block aspect-4/3 overflow-hidden rounded-lg bg-muted">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={p.preview_url ?? p.url} alt={t('photoAlt', { index: i + 1, piece: room.name })} className="size-full object-cover" />
+          <VignettePrivee vignette={p.preview_url} original={p.url} alt={t('photoAlt', { index: i + 1, piece: room.name })} className="size-full object-cover" />
         </span>
       ))}
       {enAttente.map((p) => (
@@ -538,9 +537,9 @@ function PhotoDeLElement({ inventory, room, attente, onPhotos, element, taille }
   if (jointe || enAttente) {
     return (
       <span className={cn('relative block flex-none overflow-hidden rounded-lg bg-muted', taille)}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={jointe ? (jointe.preview_url ?? jointe.url) : enAttente?.apercu}
+        <VignettePrivee
+          vignette={jointe?.preview_url}
+          original={jointe ? jointe.url : enAttente?.apercu}
           alt={t('photoElement', { element: element.label })}
           className={cn('size-full object-cover', !jointe && 'opacity-60')}
         />

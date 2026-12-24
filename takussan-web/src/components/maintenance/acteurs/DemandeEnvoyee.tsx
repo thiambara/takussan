@@ -8,6 +8,7 @@ import { CircleCheck, Phone } from 'lucide-react';
 
 import { isReachable, telHref } from '@/components/crm/contact';
 import { ErrorState } from '@/components/feedback';
+import { VignettePrivee } from '@/components/shared/VignettePrivee';
 import { buttonVariants } from '@/components/ui/button';
 import { useAuth } from '@/context/AuthContext';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -98,9 +99,7 @@ export function DemandeEnvoyee({ id }: { readonly id: number }) {
           <div className="flex items-center gap-3">
             {premiere ? (
               <span className="size-14 flex-none overflow-hidden rounded-lg bg-muted">
-                {/* URL d'API signée (TCK-1024) : `next/image` ne l'optimise pas. */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={premiere.thumbnail_url ?? premiere.url} alt="" className="size-full object-cover" />
+                <VignettePrivee vignette={premiere.thumbnail_url} original={premiere.url} alt="" className="size-full object-cover" />
               </span>
             ) : null}
             <span className="min-w-0 flex-1 leading-tight">

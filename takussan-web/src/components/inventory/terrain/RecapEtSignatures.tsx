@@ -12,6 +12,7 @@ import { FilDAriane } from '@/components/console/PageHeader';
 import { StatusBadge } from '@/components/console/StatusBadge';
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { PagePleineLargeur } from '@/components/layout/PagePleineLargeur';
+import { VignettePrivee } from '@/components/shared/VignettePrivee';
 import { BarreDAction } from '@/components/ui/barre-d-action';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { SheetClose } from '@/components/ui/sheet';
@@ -398,9 +399,7 @@ function ListeDesReserves({ reserves, grandes }: { readonly reserves: readonly R
         <li key={`${r.piece}-${r.element}-${i}`} className="flex items-center gap-3 p-3">
           <span className={cn('flex flex-none items-center justify-center overflow-hidden bg-muted text-muted-foreground', grandes ? 'size-20 rounded-lg' : 'size-12 rounded-lg')}>
             {r.photo ? (
-              // URL d'API signée : ni `next/image` ni son optimiseur n'y ont accès.
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={r.photo.preview_url ?? r.photo.url} alt={t('recap.photoDe', { piece: r.piece, element: r.element })} className="size-full object-cover" />
+              <VignettePrivee vignette={r.photo.preview_url} original={r.photo.url} alt={t('recap.photoDe', { piece: r.piece, element: r.element })} className="size-full object-cover" />
             ) : (
               <Camera className="size-5" strokeWidth={1.75} aria-hidden />
             )}

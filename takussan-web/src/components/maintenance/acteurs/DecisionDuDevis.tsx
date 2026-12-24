@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 
 import { RappelDuSeuil } from '@/components/maintenance/acteurs/RappelDuSeuil';
 import { QuotePdfButton } from '@/components/maintenance/QuotePdfButton';
+import { VignettePrivee } from '@/components/shared/VignettePrivee';
 import { Button } from '@/components/ui/button';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { ApiError } from '@/lib/api';
@@ -80,8 +81,7 @@ export function DecisionDuDevis({ ligne, avecPhotos = false, onApprouve, onRefus
           <div className="flex gap-2 xl:w-[13.75rem] xl:flex-none xl:flex-col">
             {photos.map((p) => (
               <span key={p.id} className="h-24 flex-1 overflow-hidden rounded-xl bg-muted xl:h-[6.5rem] xl:flex-none">
-                {/* eslint-disable-next-line @next/next/no-img-element -- URL signée de l'API, qui expire : l'optimiseur la mettrait en cache. */}
-                <img src={p.thumbnail_url ?? p.url} alt={t('photo', { titre: demande.title })} loading="lazy" className="size-full object-cover" />
+                <VignettePrivee vignette={p.thumbnail_url} original={p.url} alt={t('photo', { titre: demande.title })} loading="lazy" className="size-full object-cover" />
               </span>
             ))}
           </div>

@@ -94,6 +94,14 @@ describe('InterventionDuPrestataire — la carte complète et les réglages au b
     expect(carte.querySelector('[data-detail-apres]')).toHaveTextContent(P.carte.detailApres);
   });
 
+  it('TCK-3435 (P289.08) — une vignette qui ne se charge pas laisse place à l’original', () => {
+    monter();
+    const image = () => screen.getByRole('img', { name: P.carte.photo });
+    expect(image()).toHaveAttribute('src', 'https://api.test/m/1/v');
+    fireEvent.error(image());
+    expect(image()).toHaveAttribute('src', 'https://api.test/m/1');
+  });
+
   it('AC1 — échéance dépassée, lointaine ou absente ; signalé par l’agence, sans citation : la note d’adresse reste', () => {
     const { unmount } = monter({
       intervention: { ...INTERVENTION, respond_by: '2026-11-09T00:00:00Z', reported_by_role: 'agency', tenant_quote: null },

@@ -438,6 +438,9 @@ describe('TCK-2648 — le récapitulatif', () => {
       'Cuisine — HotteManquant',
     ]);
     expect(within(reserves[0]).getByRole('img')).toHaveAttribute('src', 'https://x/1p');
+    // TCK-3435 (P289.08) — la vignette perdue laisse place à l'original.
+    fireEvent.error(within(reserves[0]).getByRole('img'));
+    expect(within(reserves[0]).getByRole('img')).toHaveAttribute('src', 'https://x/1');
     // La photo de la PIÈCE (sans élément) n'illustre pas une réserve.
     expect(within(reserves[1]).queryByRole('img')).not.toBeInTheDocument();
   });
