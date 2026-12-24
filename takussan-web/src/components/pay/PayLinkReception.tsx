@@ -466,11 +466,11 @@ function ConfirmationAttendue({
   return (
     <div className="space-y-6 px-5 pb-8 pt-8" data-testid="pay-pending">
       <div role="status">
-        <span className="inline-flex size-14 items-center justify-center rounded-full bg-warning/15 text-warning" aria-hidden="true">
+        <span className="inline-flex size-14 items-center justify-center rounded-full bg-muted text-foreground" aria-hidden="true">
           <Hourglass className="size-7" strokeWidth={1.5} />
         </span>
         <h1 className="mt-4 font-display text-[1.625rem] font-semibold leading-tight tracking-[-0.02em] text-balance text-foreground">{t('titre')}</h1>
-        <p className="mt-1.5 text-[0.9375rem] text-muted-foreground">{t('texte')}</p>
+        <p className="mt-1.5 text-[0.9375rem] text-foreground">{t('texte')}</p>
       </div>
       {objet}
       <div className="space-y-2.5">
