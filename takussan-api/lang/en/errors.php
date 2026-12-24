@@ -378,6 +378,7 @@ return [
     'integration' => [
         'not_payment' => 'Only a payment integration has a notification address.',
         'other_agency_forbidden' => 'You can only manage your own agency\'s integrations.',
+        'provider_retired' => 'Provider removed: this integration can no longer be tested, and its credentials can no longer be replaced.',
     ],
     'inventory' => [
         'already_signed_landlord' => 'The landlord has already signed this inventory.',
