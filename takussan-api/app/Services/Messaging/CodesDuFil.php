@@ -103,6 +103,8 @@ final class CodesDuFil
         // TCK-2967 — une partie a signé (`party` : le CODE du rôle, `tenant` ou `landlord`) : clôt l'attente
         // de tous, et attend à son tour les parties qui doivent encore signer. Signé par tous : `signed`.
         'inventory.signed_by_party' => ['objet' => 'inventory', 'nature' => self::NATURE_EVENEMENT, 'data' => ['type', 'party'], 'attend' => true, 'eteint' => ['inventory.awaiting_signature']],
+        // TCK-3553 (ADR-0098) — revenu en brouillon : les signatures posées sont effacées, plus personne n'est attendu.
+        'inventory.returned_to_draft' => ['objet' => 'inventory', 'nature' => self::NATURE_EVENEMENT, 'data' => ['type'], 'eteint' => ['inventory.awaiting_signature', 'inventory.signed_by_party']],
         'inventory.signed' => ['objet' => 'inventory', 'nature' => self::NATURE_EVENEMENT, 'data' => ['type'], 'eteint' => ['inventory.awaiting_signature', 'inventory.signed_by_party']],
         // `slots` : le NOMBRE d'instants proposés (une valeur simple ; la liste est dans la demande de report).
         'maintenance.slot_requested' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => ['slots'], 'attend' => true],

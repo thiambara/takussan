@@ -19,6 +19,8 @@ use App\Services\Model\InventoryService;
  *     reste la seule à ne pas porter d'état ;
  *   · `edit` — modifier le brouillon, ses pièces et ses photos (PATCH, photos) ;
  *   · `submit` — l'envoyer en signature ;
+ *   · `return_to_draft` — le remettre en brouillon tant que les deux parties n'ont pas signé, par le
+ *     personnel de l'agence (TCK-3553) ;
  *   · `dispute` — le contester, par ses deux parties seules (policy appelée EN DIRECT, hors de
  *     `Gate::before` : le super-admin n'est pas partie).
  *
@@ -30,7 +32,7 @@ use App\Services\Model\InventoryService;
 final class GestesDeLEtatDesLieux
 {
     /** Les clés d'`abilities`, dans leur ordre de service. */
-    public const GESTES = ['update', 'edit', 'submit', 'dispute'];
+    public const GESTES = ['update', 'edit', 'submit', 'return_to_draft', 'dispute'];
 
     /** @return array<string, bool> une clé par {@see self::GESTES} */
     public function pour(User $lecteur, Inventory $etat): array
@@ -41,6 +43,7 @@ final class GestesDeLEtatDesLieux
             'update' => $conduit,
             'edit' => $conduit && self::brouillon($etat),
             'submit' => $conduit && self::brouillon($etat),
+            'return_to_draft' => self::remettableEnBrouillon($etat) && $lecteur->can('returnToDraft', $etat),
             'dispute' => self::contestable($etat) && app(InventoryPolicy::class)->dispute($lecteur, $etat),
         ];
     }
@@ -49,6 +52,15 @@ final class GestesDeLEtatDesLieux
     public static function brouillon(Inventory $etat): bool
     {
         return $etat->status === InventoryStatus::Draft;
+    }
+
+    /**
+     * Remettre en brouillon : à signer, et une signature au moins manque encore (`inventory.cannot_return_to_draft`).
+     * Un état des lieux contesté reste contesté : ce geste n'efface pas la contestation d'une partie.
+     */
+    public static function remettableEnBrouillon(Inventory $etat): bool
+    {
+        return $etat->status === InventoryStatus::PendingSignature && ! ($etat->tenant_signed && $etat->owner_signed);
     }
 
     /** Contester : à signer, ou signé (`inventory.cannot_dispute`). */

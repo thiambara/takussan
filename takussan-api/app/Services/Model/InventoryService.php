@@ -2,15 +2,21 @@
 
 namespace App\Services\Model;
 
+use App\Domain\Notifications\NotificationCode;
+use App\Domain\Notifications\NotificationTarget;
+use App\Http\Requests\InventorySignRequest;
 use App\Models\Customer;
 use App\Models\Enums\InventoryStatus;
 use App\Models\Enums\InventoryType;
 use App\Models\Inventory;
 use App\Models\Lease;
+use App\Models\Property;
 use App\Models\User;
 use App\Services\Inventory\GestesDeLEtatDesLieux;
 use App\Services\Inventory\InventoryExitPrefill;
 use App\Services\Inventory\InventorySignatureService;
+use App\Services\Inventory\PhotosDeLEtatDesLieux;
+use App\Services\Membership\MembershipCapabilityResolver;
 use App\Services\Messaging\FilDeLObjet;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +26,9 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class InventoryService
 {
+    /** L'événement du journal d'un retour en brouillon (`admin.audit.events.inventory_returned_to_draft`). */
+    public const EVENT_RETURNED_TO_DRAFT = 'inventory_returned_to_draft';
+
     public function __construct(private readonly InventoryExitPrefill $prefill) {}
 
     /**
@@ -109,6 +118,8 @@ class InventoryService
             // TCK-2647 — un brouillon peut garder des éléments sans état ; on ne signe pas un constat
             // incomplet : chaque élément doit être qualifié avant la soumission.
             abort_code_if(self::aDesElementsNonQualifies($locked->rooms), 422, 'inventory.unqualified_elements');
+            // TCK-3553 (ADR-0098, amendement du 2026-12-24 § 1) — une photo perdue se dit ici, tant qu'elle se remplace.
+            app(PhotosDeLEtatDesLieux::class)->empreintes($locked);
 
             $locked->update(['status' => InventoryStatus::PendingSignature]);
 
@@ -128,6 +139,92 @@ class InventoryService
 
             return $locked->refresh();
         });
+    }
+
+    /**
+     * TCK-3553 (ADR-0098, amendement du 2026-12-24 § 2) — tant que les deux parties n'ont pas signé, l'état des lieux
+     * redevient un brouillon : la signature posée est effacée, son signataire averti, et le journal garde l'auteur du
+     * geste et la signature retirée (qui, quand, par quelle voie, son empreinte — jamais le tracé ni le numéro).
+     */
+    public function returnToDraft(Inventory $inventory, User $acteur): Inventory
+    {
+        $signataires = [];
+        $brouillon = $this->underLock($inventory, function (Inventory $locked) use ($acteur, &$signataires): Inventory {
+            abort_code_unless(GestesDeLEtatDesLieux::remettableEnBrouillon($locked), 409, 'inventory.cannot_return_to_draft');
+
+            $retirees = self::signaturesPosees($locked);
+            $signataires = array_filter(array_column($retirees, 'signer_id'));
+
+            $locked->update([
+                ...array_fill_keys(Inventory::COLONNES_DES_SIGNATURES, null),
+                'tenant_signed' => false,
+                'owner_signed' => false,
+                'status' => InventoryStatus::Draft,
+            ]);
+
+            activity()
+                ->performedOn($locked)
+                ->causedBy($acteur)
+                ->withProperties(['removed_signatures' => $retirees])
+                ->event(self::EVENT_RETURNED_TO_DRAFT)
+                ->log(self::EVENT_RETURNED_TO_DRAFT);
+
+            // Dans la salle du bail : plus personne n'est attendu tant que l'état des lieux n'est pas soumis de nouveau.
+            app(FilDeLObjet::class)->parler($locked, 'inventory.returned_to_draft', ['type' => $locked->type?->value]);
+
+            return $locked->refresh();
+        });
+
+        $this->avertirLesSignataires($brouillon, $signataires, $acteur);
+
+        return $brouillon;
+    }
+
+    /** @return list<array{party: string, signer_id: ?int, signed_at: ?string, method: ?string, sha256: ?string}> */
+    private static function signaturesPosees(Inventory $inventory): array
+    {
+        $posees = [];
+        if ($inventory->tenant_signed) {
+            $posees[] = [
+                'party' => InventorySignRequest::ROLE_TENANT,
+                'signer_id' => $inventory->lease?->tenant?->user_id,
+                'signed_at' => $inventory->tenant_signed_at?->toIso8601String(),
+                'method' => $inventory->tenant_signature_method,
+                'sha256' => $inventory->tenant_signature_hash,
+            ];
+        }
+        if ($inventory->owner_signed) {
+            $posees[] = [
+                'party' => InventorySignRequest::ROLE_LANDLORD,
+                'signer_id' => $inventory->owner_signed_by_user_id,
+                'signed_at' => $inventory->owner_signed_at?->toIso8601String(),
+                'method' => $inventory->owner_signature_method,
+                'sha256' => $inventory->owner_signature_hash,
+            ];
+        }
+
+        return $posees;
+    }
+
+    /**
+     * Qui a signé l'apprend, sauf l'auteur du geste lui-même.
+     *
+     * @param  array<int, int>  $signataires
+     */
+    private function avertirLesSignataires(Inventory $inventory, array $signataires, User $acteur): void
+    {
+        $lease = $inventory->lease;
+        $params = [
+            'reference' => (string) ($lease?->reference_number ?? $inventory->lease_id),
+            'property' => (string) (Property::withTrashed()->find($inventory->property_id)?->title ?? ''),
+        ];
+        foreach (User::query()->whereKey(array_diff($signataires, [$acteur->id]))->get() as $signataire) {
+            // Un membre du personnel a signé pour le compte du bailleur : parti de l'agence, il n'en apprend plus rien.
+            $partie = in_array((int) $signataire->id, [(int) $lease?->landlord_id, (int) $lease?->tenant?->user_id], true);
+            if ($partie || ($lease?->agency_id !== null && app(MembershipCapabilityResolver::class)->isStaffAt($signataire, (int) $lease->agency_id))) {
+                app(NotificationService::class)->send($signataire, NotificationCode::InventorySignatureWithdrawn, $params, NotificationTarget::of('inventory', (int) $inventory->id));
+            }
+        }
     }
 
     /**

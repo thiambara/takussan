@@ -13,6 +13,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('inventories/{inventory}', [InventoryController::class, 'update'])->name('inventories.update.put');
     Route::patch('inventories/{inventory}', [InventoryController::class, 'update'])->name('inventories.update');
     Route::post('inventories/{inventory}/submit', [InventoryController::class, 'submit'])->name('inventories.submit');
+    // TCK-3553 (ADR-0098) — tant que les deux parties n'ont pas signé, par le personnel : la signature posée est effacée.
+    Route::post('inventories/{inventory}/return-to-draft', [InventoryController::class, 'returnToDraft'])->name('inventories.return-to-draft');
     Route::post('inventories/{inventory}/sign', [InventoryController::class, 'sign'])
         // TCK-2646 — le limiteur de la saisie d'un code de signature, partagé avec le bail.
         ->middleware('throttle:lease-signature')
