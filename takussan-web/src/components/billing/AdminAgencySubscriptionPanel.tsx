@@ -127,7 +127,7 @@ export function AdminAgencySubscriptionPanel({ agencyId, agencyName }: { agencyI
                   <DialogDescription>{t('overrides.hint')}</DialogDescription>
                 </DialogHeader>
                 <OverridesCard
-                  key={`${subscription.id}-${subscription.updated_at ?? ''}`}
+                  key={cleDuFormulaire(subscription)}
                   agencyId={agencyId}
                   subscription={subscription}
                   onSaved={() => setOuvert(null)}
@@ -151,6 +151,15 @@ export function AdminAgencySubscriptionPanel({ agencyId, agencyName }: { agencyI
       ) : null}
     </div>
   );
+}
+
+/**
+ * TCK-3575 (P303.08) — l'identité du formulaire des dérogations : l'abonnement et ses quatre dérogations, jamais
+ * `updated_at`. Un renouvellement ou une fin d'essai écrit l'abonnement sans y toucher : la saisie en cours reste. Des
+ * dérogations changées par un autre remplacent le formulaire, qui renvoie toujours les quatre.
+ */
+function cleDuFormulaire({ id, platform_fee_pct_override: commission, limits_override: limites }: AgencySubscription): string {
+  return JSON.stringify([id, commission ?? null, ...LIMITES.map((cle) => limites?.[cle] ?? null)]);
 }
 
 /** Maquette (`BoutonConsole`) : 32 px, `px-3`, 13 px. */
