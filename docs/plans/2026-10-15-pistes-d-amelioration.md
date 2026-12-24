@@ -7120,7 +7120,7 @@ d'un paiement suit les règles de la confirmation (lu). Non mesuré : la course 
 
 ### Le bail accepte une candidature annulée, refusée ou expirée, et en reprend le loyer et le terme
 - Réf : P281.09
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : quelles réservations mènent au bail, choix ouvert par la Piste
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Model/LeaseService.php:153-184,220-242`, `takussan-api/app/Services/Booking/GestesDeLaReservation.php:71`, `takussan-web/src/components/leases/CreateLeaseForm.tsx:229-255`
 - Constat :
@@ -7129,10 +7129,11 @@ d'un paiement suit les règles de la confirmation (lu). Non mesuré : la course 
   - L'écran n'offre le bail que sous `abilities.create_lease` (lu), mais un lien `?booking_id=` gardé ou un brouillon ouvert avant l'annulation mène au même envoi : le formulaire ne lit pas le statut (lu).
   - Établi comment : lecture, puis test temporaire par HTTP ; l'écran n'a pas été joué.
 - Piste : juger `booking_id` par la règle de `create_lease`, dite une fois ; ou, si l'on veut permettre de repartir d'une candidature close, l'écrire et le dire au formulaire. Test : les trois statuts clos, puis `confirmed`.
+- Mesure (2026-12-24, b4b95fcaa, mesureur) : relu `LeaseService::prepare()` (réservation du bien, client = locataire, jamais le statut), `GestesDeLaReservation::peutCreerLeBail()` (candidature `confirmed` d'un bien à louer) et `CreateLeaseForm.tsx` (`CreateLeaseFormDepuisReservation` ne lit pas le statut ; écran non joué) ; test PHPUnit temporaire (retiré, base de test, charge 5 sur 8 cœurs), par HTTP, candidature de 111 000 sur six mois, bien à 150 000 : `cancelled`, `rejected`, `expired`, et aussi `completed` et `pending` → `abilities.create_lease` faux, `POST /api/leases` 201, loyer 111 000 et fin au 2027-03-31 repris, statut de la candidature inchangé ; témoin `confirmed` → geste vrai, 201. Le constat tient, et s'étend à `completed` et `pending`. La règle de `create_lease` telle quelle refuserait aussi le séjour confirmé, que `LeaseFromBookingTest::test_un_sejour_ne_reprend_rien` admet, et la demande en attente, que `models-spec.md` (`bookings.status`) prévoit de terminer par le bail. Classement : V7, la Piste laisse le choix entre refuser et permettre en le disant, et le sort du séjour et de la demande en attente reste à trancher.
 
 ### Petites améliorations : plafond de 100 factures, pièces encaissées par la plateforme passées sous silence, net négatif sans explication, coût d'entrée dans une autre devise
 - Réf : P281.10
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : textes et affichages neufs au reversement, et choix sur le plafond
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Http/Requests/Api/StorePayoutRequest.php:49-60`, `takussan-api/app/Services/Payout/PayoutPreparationService.php:46-49`, `takussan-web/src/components/payments/CreatePayoutDialog.tsx:178,310`, `takussan-api/app/Services/Lease/LeaseDefaults.php:108`
 - Constat :
@@ -7142,3 +7143,4 @@ d'un paiement suit les règles de la confirmation (lu). Non mesuré : la course 
   - **Devise** : pour un bien affiché en euros dans une agence en francs, `leases/defaults` tait le prix mais rend `entry_cost.total` 1 400 à côté de `currency: XOF` (mesuré). Aucun écran trouvé ne lit cette clé de cette réponse (lu).
   - Établi comment : lecture ; trois points mesurés par test temporaire.
 - Piste : borner la préparation comme la création, ou lever le plafond ; rendre les pièces en attente de la plateforme et afficher les pièces retenues avec leur raison ; dire pourquoi un net négatif ne se reverse pas ; retirer `entry_cost` de la réponse, ou le taire hors de la devise du bail.
+- Mesure (2026-12-24, b4b95fcaa, mesureur) : relu `StorePayoutRequest`, `PayoutPreparationService`, `PayoutCalculator::rechargeableBills()` (aucune borne de période), `LeaseDefaults::entryCost()` et `CreatePayoutDialog.tsx` ; test PHPUnit temporaire (retiré, base de test, charge 5 sur 8 cœurs), par HTTP : 101 factures → préparation 200 avec 101 lignes, création 422 sur `service_provider_bill_ids`, 201 avec 100 ; loyer de 150 000 encaissé par la plateforme → lignes vides, `held_for_refund` vide, aucune clé ne le dit ; loyer de 20 000 et facture de 50 000 → net -32 000, création 422 `payout.net_negative`, et l'écran grise le bouton (`net >= 0`) sans phrase (lu) ; bien à 700 EUR dans une agence en XOF → `currency: XOF`, `property_price` et `monthly_rent` nuls, `entry_cost.total` 1 400. `grep` sur `takussan-web/src` : `held_for_refund` nulle part, `entry_cost` de cette réponse seulement dans le type `LeaseDefaults` et des jeux de test. Les quatre points tiennent. Classement : V7, dire les pièces en attente et le net négatif demande des textes neufs, et la Piste laisse le choix sur le plafond comme sur `entry_cost` ; ce dernier point, seul, serait autonome.
