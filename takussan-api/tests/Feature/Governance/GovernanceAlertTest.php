@@ -98,7 +98,8 @@ class GovernanceAlertTest extends ApiTestCase
         $role = app(AgencySystemRoleSeeder::class)->systemRoleFor((int) $this->agency->id, AgencyRoleBaseType::AgencyAdmin);
         AppNotification::query()->delete();
 
-        app(AgencyRoleService::class)->replaceCapabilities($role, [Capability::CrmExport]);
+        // TCK-3437 — tous les admins portent ce rôle : la gestion des rôles y reste.
+        app(AgencyRoleService::class)->replaceCapabilities($role, [Capability::CrmExport, Capability::TeamAssignRole]);
 
         $notification = AppNotification::query()->where('user_id', $this->collegue->id)
             ->where('code', NotificationCode::GovernanceRoleCapabilitiesChanged->value)->sole();

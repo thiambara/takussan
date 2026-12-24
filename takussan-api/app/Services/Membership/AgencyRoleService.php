@@ -10,6 +10,7 @@ use App\Models\Enums\Capability;
 use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\ServiceProviderAgencyCollaboration;
 use App\Support\AgencyKindGuard;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -161,7 +162,17 @@ class AgencyRoleService
             ->map(static fn (Capability $c): string => $c->value)
             ->unique()
             ->values();
-        $before = DB::transaction(function () use ($role, $values): Collection {
+        // TCK-3437 (P291.02) — un rôle d'admin écrit sans `team.assign_role` peut laisser l'agence sans
+        // personne qui attribue les rôles : la même règle que la réaffectation (AC10).
+        $dropsControl = $role->base_profile_type === AgencyRoleBaseType::AgencyAdmin
+            && ! $values->contains(Capability::TeamAssignRole->value);
+        $before = DB::transaction(function () use ($role, $values, $dropsControl): Collection {
+            // L'agence avant le rôle : deux admins qui dégradent chacun LEUR rôle ne partagent pas la
+            // ligne du rôle, et se compteraient l'un l'autre comme restants.
+            if ($dropsControl) {
+                Agency::query()->whereKey($role->agency_id)->lockForUpdate()->firstOrFail();
+            }
+
             // TCK-1492 (P92.07) — le rôle verrouillé d'abord : deux enregistrements simultanés
             // supprimaient chacun puis inséraient, et le second heurtait `arc_role_capability_unique`
             // en 500. Sérialisés, le dernier enregistré gagne, et l'état d'avant se lit sous le verrou.
@@ -169,6 +180,10 @@ class AgencyRoleService
 
             $before = AgencyRoleCapability::query()->where('agency_role_id', $role->id)->pluck('capability')
                 ->map(static fn ($c): string => $c instanceof Capability ? $c->value : (string) $c);
+
+            if ($dropsControl && $before->contains(Capability::TeamAssignRole->value)) {
+                $this->assertRoleNotCarriedByLastAdmins($role);
+            }
 
             AgencyRoleCapability::query()->where('agency_role_id', $role->id)->delete();
 
@@ -311,18 +326,42 @@ class AgencyRoleService
             return;
         }
 
-        $survivors = AgencyAdminProfile::query()
-            ->where('agency_id', $profile->agency_id)
-            ->where('id', '!=', $profile->id)
-            ->whereNotNull('agency_role_id')
-            ->pluck('agency_role_id')
-            ->filter(fn ($roleId): bool => $this->cache->allows((int) $roleId, Capability::TeamAssignRole))
-            ->count();
-
-        if ($survivors === 0) {
+        if ($this->adminsInControl((int) $profile->agency_id)->whereKeyNot($profile->id)->doesntExist()) {
             throw ValidationException::withMessages([
                 'agency_role_id' => __('errors.agency_role.last_administrator'),
             ]);
         }
+    }
+
+    /**
+     * TCK-3437 (P291.02) — l'autre voie de la même règle : retirer `team.assign_role` à un rôle la
+     * retire d'un coup à tous ses porteurs. Il faut donc un admin qui la tienne par un AUTRE rôle. Un
+     * rôle que personne ne porte n'enferme personne.
+     *
+     * @throws ValidationException
+     */
+    private function assertRoleNotCarriedByLastAdmins(AgencyRole $role): void
+    {
+        $carried = AgencyAdminProfile::query()->where('agency_role_id', $role->id)->exists();
+
+        if ($carried && $this->adminsInControl((int) $role->agency_id)->where('agency_role_id', '!=', $role->id)->doesntExist()) {
+            throw ValidationException::withMessages([
+                'capabilities' => __('errors.agency_role.last_administrator'),
+            ]);
+        }
+    }
+
+    /**
+     * Les admins de l'agence dont le rôle porte `team.assign_role` : LA définition de qui « garde la
+     * main », pour les deux voies. Lue en base et non dans le cache, qu'un autre enregistrement ne
+     * purge qu'après son commit.
+     *
+     * @return Builder<AgencyAdminProfile>
+     */
+    private function adminsInControl(int $agencyId): Builder
+    {
+        return AgencyAdminProfile::query()
+            ->where('agency_id', $agencyId)
+            ->whereHas('agencyRole.capabilities', static fn (Builder $q) => $q->where('capability', Capability::TeamAssignRole->value));
     }
 }
