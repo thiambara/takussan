@@ -10187,7 +10187,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### La liste des paiements d'une réservation donne la date de création de la ligne au lieu de celle du paiement
 - Réf : P302.04
-- Statut : retenu · autonome
+- Statut : fait · TCK-3558
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/bookings/BookingDetail.tsx:515`, `takussan-web/src/types/booking.ts:49-52`, `takussan-api/app/Http/Resources/BookingPaymentResource.php:29-32`, `takussan-web/src/components/bookings/__tests__/BookingDetail.sejour.tck-2877.test.tsx:67`
 - Constat :
@@ -10198,6 +10198,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, test temporaire par HTTP, test de rendu temporaire.
 - Piste : lire `paid_at`, et `created_at` pour une ligne non réglée ; retirer `payment_date` et `confirmed_date` du type et des tests. Garde : `paid_at` et `created_at` à des jours différents.
 - Mesure (2026-12-24, cc288c5b6, mesureur) : relu `BookingDetail.tsx:515`, `types/booking.ts:49-52` et `BookingPaymentResource` ; joué par HTTP et rendu (tests temporaires retirés, base de test, charge 7 à 8 sur 8 cœurs) → `GET /api/bookings/{id}` : le paiement porte `paid_at` et `created_at`, ni `payment_date` ni `confirmed_date`. Fiche rendue avec un acompte créé le 3 novembre et payé le 9 : « Wave · 3 nov. 08:40 » dans la liste, « Acompte payé · Lun. 9 nov. · 18:42 » dans l'historique de la même page. `payment_date` est posé par quatre fichiers de test de la fiche (`grep`). Classement : A1, `paid_at` est la date du règlement que l'API émet (TCK-1180) et que l'historique lit déjà ; aucun montant ni paiement n'est écrit ou recalculé. Correctif attendu : la ligne lit `paid_at`, à défaut `created_at` ; `payment_date` et `confirmed_date` quittent le type, l'historique et les tests.
+- Mesure (2026-12-24, 79f9dba0a, implementeur) : avant correctif, fiche rendue avec un acompte créé le 3 novembre et payé le 9 : la liste dit « 3 nov. 08:40 », l'historique « 9 nov. » → la ligne lit `paid_at`, à défaut `created_at` ; `payment_date` et `confirmed_date` retirés du type et des quatre fichiers de test ; `BookingDetail*` verts ; le test de l'acompte est rouge sans le correctif.
 
 ### Sur le lien de paiement, changer de fournisseur après un essai abandonné échoue pendant 30 minutes, et la page dit de réessayer « dans un instant »
 - Réf : P302.05
