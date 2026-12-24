@@ -124,6 +124,7 @@ export function PanneauDuReversement({ payoutId, lecture = false, retour, surFer
       <EtatDeLecture
         chargement={query.isPending}
         erreur={query.error}
+        donnee={query.data}
         onRetry={() => void query.refetch()}
         lignesDeSquelette={4}
         className={lecture ? '' : 'p-4'}
@@ -184,7 +185,7 @@ function EcranDuReversement({
       <h2 ref={titre} id={`reversement-${payoutId}-titre`} tabIndex={-1} className="sr-only">
         {titreCourt}
       </h2>
-      <EtatDeLecture chargement={query.isPending} erreur={query.error} onRetry={() => void query.refetch()} lignesDeSquelette={4}>
+      <EtatDeLecture chargement={query.isPending} erreur={query.error} donnee={query.data} onRetry={() => void query.refetch()} lignesDeSquelette={4}>
         {payout ? (
           <div className="space-y-5">
             <div className="flex items-center gap-2" data-testid="reversement-tete-telephone">

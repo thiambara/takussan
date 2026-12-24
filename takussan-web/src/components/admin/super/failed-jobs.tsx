@@ -377,6 +377,7 @@ export function FailedJobsConsole() {
     <EtatDeLecture
       chargement={liste.isPending}
       erreur={liste.data ? null : liste.error}
+      donnee={liste.data}
       onRetry={() => void liste.refetch()}
       quoi="liste"
       lignesDeSquelette={5}
@@ -448,6 +449,7 @@ export function FailedJobsConsole() {
       <EtatDeLecture
         chargement={groupes.isPending}
         erreur={groupes.data ? null : groupes.error}
+        donnee={groupes.data}
         onRetry={() => void groupes.refetch()}
         quoi="liste"
         lignesDeSquelette={5}

@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
@@ -287,5 +287,27 @@ describe('AC8, AC9 — le téléphone se lit ; viewer : « Réservé », rien de
 
   it('titre de l’onglet', async () => {
     expect((await generateMetadata()).title).toBe('Paramètres · Console Takussan');
+  });
+});
+
+describe('P284.04 (TCK-3372) — une relecture en panne garde le brouillon', () => {
+  it('la modification non enregistrée reste en 503, un refus remplace la page', async () => {
+    const { client } = monter();
+    const relire = () =>
+      act(async () => {
+        await client.refetchQueries({ type: 'active' });
+        await api.auRepos();
+      });
+    const libelle = 'Durée maximale d’une session opérateur';
+    await userEvent.clear(await screen.findByLabelText(libelle));
+    await userEvent.type(champ(libelle), '123');
+
+    api.refuser('GET', '/api/admin/settings', 503, { message: 'Erreur' });
+    await relire();
+    expect(champ(libelle)).toHaveValue('123');
+
+    api.refuser('GET', '/api/admin/settings', 403, { code: 'auth.super_admin_required', message: 'Erreur' });
+    await relire();
+    expect(screen.queryByLabelText(libelle)).toBeNull();
   });
 });

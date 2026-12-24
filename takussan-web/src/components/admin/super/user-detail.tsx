@@ -111,6 +111,7 @@ export function UserDetailPage({ userId }: { userId: number }) {
     <EtatDeLecture
       chargement={ficheQuery.isPending}
       erreur={ficheQuery.error}
+      donnee={ficheQuery.data}
       onRetry={() => void ficheQuery.refetch()}
       lignesDeSquelette={3}
       classeDeLigne="h-32 rounded-xl"

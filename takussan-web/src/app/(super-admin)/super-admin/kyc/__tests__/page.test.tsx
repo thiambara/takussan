@@ -9,7 +9,7 @@
  *
  * Les assertions portent sur ce que l'opérateur VOIT et sur ce qui PART sur le réseau.
  */
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -275,6 +275,26 @@ describe('KYC — « Rejeter » déplie le motif (AC2)', () => {
     await api.auRepos();
     expect(postes('reject')).toHaveLength(1);
     expect(postes('reject')[0].corps).toEqual({ reason: 'Le NINEA est celui d’une autre agence.' });
+  });
+
+  it('P284.04 (TCK-3372) — la file relue en panne garde le motif, et un refus la remplace', async () => {
+    const user = userEvent.setup();
+    const { client } = monter();
+    const relire = () =>
+      act(async () => {
+        await client.refetchQueries({ type: 'active' });
+        await api.auRepos();
+      });
+    await user.click(await within(await screen.findByTestId('kyc-decision-panel')).findByRole('button', { name: 'Rejeter…' }));
+    await user.type(within(panneau()).getByRole('textbox'), 'NINEA illisible');
+
+    api.refuser('GET', '/api/admin/kyc', 503, { message: 'Erreur' });
+    await relire();
+    expect(within(panneau()).getByRole('textbox')).toHaveValue('NINEA illisible');
+
+    api.refuser('GET', '/api/admin/kyc', 403, { code: 'platform.ability_missing', message: 'Erreur' });
+    await relire();
+    expect(screen.queryByTestId('kyc-decision-panel')).toBeNull();
   });
 
   it('changer de dossier VIDE le motif saisi — il ne part jamais avec la décision d’un autre', async () => {

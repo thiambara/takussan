@@ -374,6 +374,7 @@ export function PrivacyRequestsConsole() {
       lecture={{
         chargement: lecture.isPending,
         erreur: lecture.error,
+        donnee: lecture.data,
         onRetry: () => void lecture.refetch(),
         vide: lignes.length === 0,
         etatVide: (

@@ -98,7 +98,7 @@ export function Portefeuille({ agencyId }: { readonly agencyId: number }) {
   return (
     <PageDeConsole
       {...entete}
-      lecture={{ chargement: lecture.isPending, erreur: lecture.error, onRetry: () => void lecture.refetch(), lignesDeSquelette: 6 }}
+      lecture={{ chargement: lecture.isPending, erreur: lecture.error, donnee: lecture.data, onRetry: () => void lecture.refetch(), lignesDeSquelette: 6 }}
     >
       <title>{titreDuDocument}</title>
       {/* Clôture du 2026-12-04 — au téléphone, « ← Dakar Immo » dans la barre de la coque, onglets GARDÉS (maquette

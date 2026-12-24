@@ -116,6 +116,7 @@ export function OngletApercu({
             <EtatDeLecture
               chargement={derniers.isLoading}
               erreur={derniers.error}
+              donnee={derniers.data}
               onRetry={() => void derniers.refetch()}
               lignesDeSquelette={3}
               classeDeLigne="mx-3.5 my-2.5 h-10"
@@ -144,6 +145,7 @@ export function OngletApercu({
           <EtatDeLecture
             chargement={derniers.isLoading}
             erreur={derniers.error}
+            donnee={derniers.data}
             onRetry={() => void derniers.refetch()}
             lignesDeSquelette={3}
             classeDeLigne="mx-4 my-2 h-8"
@@ -258,6 +260,7 @@ export function OngletKyc({ agencyId, dossierId }: { readonly agencyId: number; 
     <EtatDeLecture
       chargement={kyc.isLoading}
       erreur={kyc.error}
+      donnee={kyc.data}
       onRetry={() => void kyc.refetch()}
       lignesDeSquelette={1}
       classeDeLigne="h-56 rounded-xl"
@@ -287,6 +290,7 @@ export function OngletEquipe({
   total,
   chargement,
   erreur,
+  donnee,
   onRetry,
 }: {
   readonly agency: AdminAgencyDetail;
@@ -294,6 +298,7 @@ export function OngletEquipe({
   readonly total?: number;
   readonly chargement: boolean;
   readonly erreur: unknown;
+  readonly donnee: unknown;
   readonly onRetry: () => void;
 }) {
   const t = useTranslations('superAdmin.ficheAgence.equipe');
@@ -311,6 +316,7 @@ export function OngletEquipe({
     <EtatDeLecture
       chargement={chargement}
       erreur={erreur}
+      donnee={donnee}
       onRetry={onRetry}
       lignesDeSquelette={4}
       vide={membres.length === 0}
@@ -402,7 +408,7 @@ export function OngletArgent({ agencyId }: { readonly agencyId: number }) {
     { href: `/super-admin/integrations?agence=${agencyId}`, libelle: t('liens.integrations') },
   ].filter((l) => lienOuvert(peut, l.href));
   return (
-    <EtatDeLecture chargement={argent.isLoading} erreur={argent.error} onRetry={() => void argent.refetch()} lignesDeSquelette={1} classeDeLigne="h-24 rounded-xl">
+    <EtatDeLecture chargement={argent.isLoading} erreur={argent.error} donnee={argent.data} onRetry={() => void argent.refetch()} lignesDeSquelette={1} classeDeLigne="h-24 rounded-xl">
       {m ? (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
@@ -441,6 +447,7 @@ export function OngletHistorique({ agencyId }: { readonly agencyId: number }) {
     <EtatDeLecture
       chargement={frise.isLoading}
       erreur={frise.error}
+      donnee={frise.data}
       onRetry={() => void frise.refetch()}
       lignesDeSquelette={5}
       vide={(frise.data?.data ?? []).length === 0}

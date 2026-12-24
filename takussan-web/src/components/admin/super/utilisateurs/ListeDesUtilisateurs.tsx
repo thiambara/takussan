@@ -369,6 +369,7 @@ export function ListeDesUtilisateurs() {
         <EtatDeLecture
           chargement={lecture.isPending}
           erreur={lecture.error}
+          donnee={lecture.data}
           onRetry={() => void lecture.refetch()}
           quoi="liste"
           lignesDeSquelette={6}

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -164,6 +164,25 @@ describe('<TextesDuLieu /> — TCK-3027', () => {
     expect(apercu.querySelector('img')).toBeNull();
     await waitFor(() => expect(within(apercu).getByText('<img src=x onerror=alert(1)>')).toBeInTheDocument());
   });
+
+  it('P284.04 (TCK-3372) — une relecture en panne garde le chapeau tapé, un refus le remplace', async () => {
+    const { client } = monter(texte());
+    const relire = () =>
+      act(async () => {
+        await client.refetchQueries({ type: 'active' });
+        await api.auRepos();
+      });
+    await userEvent.type(await screen.findByLabelText('Chapeau'), ' Au bord de la mer.');
+
+    api.refuser('GET', `${BASE}/fr`, 503, { message: 'Erreur' });
+    await relire();
+    expect(screen.getByLabelText('Chapeau')).toHaveValue('Mermoz, quartier de Dakar. Au bord de la mer.');
+
+    api.refuser('GET', `${BASE}/fr`, 403, { message: 'Erreur' });
+    await relire();
+    expect(screen.queryByLabelText('Chapeau')).toBeNull();
+  });
+
   it('TCK-3057 — sans le geste du super_admin, aucune écriture n’est rendue (le texte se lit)', async () => {
     monter(texte(), SUPPORT);
 

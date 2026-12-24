@@ -306,7 +306,7 @@ export function CatalogueDesBiens() {
           </div>
         </div>
       ) : (
-        <EtatDeLecture chargement={false} erreur={lecture.error} onRetry={() => void lecture.refetch()} quoi="liste" vide={biens.length === 0} etatVide={etatVide}>
+        <EtatDeLecture chargement={false} erreur={lecture.error} donnee={lecture.data} onRetry={() => void lecture.refetch()} quoi="liste" vide={biens.length === 0} etatVide={etatVide}>
           <div className="xl:flex xl:items-start xl:gap-3">
             <div className="min-w-0 flex-1 space-y-2">
               <DataTable

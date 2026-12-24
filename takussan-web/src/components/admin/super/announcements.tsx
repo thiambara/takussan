@@ -143,7 +143,7 @@ export function AnnouncementsConsole() {
           </span>
         ) : null
       }
-      lecture={reservee ? { chargement: false, erreur } : undefined}
+      lecture={reservee ? { chargement: false, erreur, donnee: null } : undefined}
     >
 
       {query.isPending ? (

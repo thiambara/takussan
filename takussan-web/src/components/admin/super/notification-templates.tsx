@@ -130,7 +130,7 @@ export function ModelesDeNotification() {
     <PageDeConsole
       title={tPage('title')}
       description={description}
-      lecture={{ chargement: false, erreur: query.error, onRetry: () => void query.refetch() }}
+      lecture={{ chargement: false, erreur: query.error, donnee: query.data, onRetry: () => void query.refetch() }}
     >
       {query.isPending ? (
         <ChargementDesModeles />

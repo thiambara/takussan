@@ -298,6 +298,7 @@ export function RadarCibleFiche({ id }: { readonly id: number }) {
             <EtatDeLecture
               chargement={annonces.isPending}
               erreur={annonces.error}
+              donnee={annonces.data}
               onRetry={() => void annonces.refetch()}
               quoi="liste"
               vide={annonces.isSuccess && annonces.data.data.length === 0}

@@ -374,6 +374,7 @@ export function VitesseDuSite() {
       lecture={{
         chargement: query.isPending,
         erreur: query.error,
+        donnee: query.data,
         panne: 'vitesse',
         onRetry: () => void query.refetch(),
         vide: rows.length === 0,

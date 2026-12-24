@@ -180,7 +180,7 @@ export function PageDesIntegrations() {
       title={tPage('title')}
       description={tPage('subtitle')}
       sousNavigation={sousNavigation}
-      lecture={{ chargement: query.isPending, erreur: query.data ? null : query.error, onRetry: () => void query.refetch(), quoi: 'liste', classeDeLigne: 'h-10' }}
+      lecture={{ chargement: query.isPending, erreur: query.data ? null : query.error, donnee: query.data, onRetry: () => void query.refetch(), quoi: 'liste', classeDeLigne: 'h-10' }}
     >
       <div className={cn('space-y-4', telephone && '-mx-4 space-y-0', panneauOuvert && 'xl:mr-[30rem]')}>
         {!telephone ? <FournisseursDeLaPlateforme /> : null}

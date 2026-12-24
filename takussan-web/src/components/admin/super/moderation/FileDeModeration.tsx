@@ -341,6 +341,7 @@ export function FileDeModeration({ onglet }: { readonly onglet: OngletDeModerati
         <EtatDeLecture
           chargement={false}
           erreur={file.error}
+          donnee={file.data}
           onRetry={() => void file.refetch()}
           quoi="liste"
           panne="moderation"

@@ -37,6 +37,7 @@ export function CohortHeatmap() {
       <EtatDeLecture
         chargement={query.isLoading}
         erreur={query.error}
+        donnee={query.data}
         onRetry={() => void query.refetch()}
         lignesDeSquelette={1}
         classeDeLigne="h-96 rounded-xl"

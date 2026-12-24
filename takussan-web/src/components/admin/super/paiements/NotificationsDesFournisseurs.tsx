@@ -237,6 +237,7 @@ export function NotificationsDesFournisseurs({ nonAppariees }: { readonly nonApp
       <EtatDeLecture
         chargement={journal.isPending}
         erreur={journal.error}
+        donnee={journal.data}
         onRetry={() => void journal.refetch()}
         quoi="liste"
         lignesDeSquelette={5}

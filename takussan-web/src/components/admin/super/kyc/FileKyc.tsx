@@ -193,6 +193,7 @@ export function FileKyc() {
       lecture={{
         chargement: file.isPending,
         erreur: file.error,
+        donnee: file.data,
         onRetry: () => void file.refetch(),
         quoi: 'liste',
         vide: dossiers.length === 0 && dossierChoisi === null && !(dossierId !== null && horsPage.isPending) && !dossierNonLu,

@@ -150,7 +150,7 @@ export function MaintenanceConsole() {
       title={tPage('title')}
       description={tPage('subtitle')}
       actions={actions}
-      lecture={{ chargement: lecture.isPending, erreur: lecture.error, onRetry: () => void lecture.refetch(), lignesDeSquelette: 3, classeDeLigne: 'h-24 rounded-xl', panne: 'maintenance' }}
+      lecture={{ chargement: lecture.isPending, erreur: lecture.error, donnee: lecture.data, onRetry: () => void lecture.refetch(), lignesDeSquelette: 3, classeDeLigne: 'h-24 rounded-xl', panne: 'maintenance' }}
     >
       {donnees ? (
         <div className="space-y-6" data-testid="maintenance">

@@ -107,7 +107,7 @@ export function DemandeDePassage({ id }: { readonly id: number }) {
           )
         }
         description={d ? <SousTitre demande={d} nom={nom} /> : undefined}
-        lecture={{ chargement: lecture.isPending, erreur: lecture.error, onRetry: () => void lecture.refetch(), lignesDeSquelette: 3, classeDeLigne: 'h-40' }}
+        lecture={{ chargement: lecture.isPending, erreur: lecture.error, donnee: lecture.data, onRetry: () => void lecture.refetch(), lignesDeSquelette: 3, classeDeLigne: 'h-40' }}
       >
         {d ? <Demande demande={d} nom={nom} /> : null}
       </PageDeConsole>

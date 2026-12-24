@@ -103,7 +103,7 @@ export function PageDesParametres() {
       title={t('title')}
       description={t('subtitle')}
       sousNavigation
-      lecture={{ chargement: query.isPending, erreur: query.error, onRetry: () => void query.refetch(), panne: 'reglages' }}
+      lecture={{ chargement: query.isPending, erreur: query.error, donnee: query.data, onRetry: () => void query.refetch(), panne: 'reglages' }}
     >
       {groupes ? (
         telephone || !peutRegler ? (

@@ -92,7 +92,7 @@ export function Mesure() {
           )}
         </div>
 
-        <EtatDeLecture chargement={stats.isPending} erreur={stats.error} onRetry={() => void stats.refetch()} quoi="lecture" lignesDeSquelette={4} classeDeLigne="h-20">
+        <EtatDeLecture chargement={stats.isPending} erreur={stats.error} donnee={stats.data} onRetry={() => void stats.refetch()} quoi="lecture" lignesDeSquelette={4} classeDeLigne="h-20">
           {donnees ? <Lecture donnees={donnees} aujourdhui={aujourdhui} telephone={telephone} fmt={fmt} /> : null}
         </EtatDeLecture>
       </div>

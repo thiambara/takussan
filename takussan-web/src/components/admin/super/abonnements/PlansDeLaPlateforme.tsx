@@ -58,6 +58,7 @@ export function PlansDeLaPlateforme({ telephone }: { readonly telephone: boolean
         <EtatDeLecture
           chargement={query.isPending}
           erreur={query.error}
+          donnee={query.data}
           onRetry={() => void query.refetch()}
           quoi="liste"
           lignesDeSquelette={4}

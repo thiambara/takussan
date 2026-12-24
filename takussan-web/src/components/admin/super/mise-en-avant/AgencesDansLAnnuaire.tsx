@@ -177,6 +177,7 @@ export function AgencesDansLAnnuaire() {
         <EtatDeLecture
           chargement={places.isPending}
           erreur={places.error}
+          donnee={places.data}
           onRetry={() => void places.refetch()}
           quoi="liste"
           lignesDeSquelette={4}
