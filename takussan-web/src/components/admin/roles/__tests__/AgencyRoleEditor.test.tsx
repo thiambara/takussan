@@ -216,6 +216,52 @@ describe('<AgencyRoleEditor>', () => {
     expect(box('properties.publish')).toBeChecked();
   });
 
+  describe('TCK-3569 (P303.02) — le même rôle relu, changé par un autre admin', () => {
+    const AVEC = { ...CUSTOM_ROLE, capabilities: ['properties.create', 'team.invite'] } as AgencyRole;
+    const RELU: AgencyRole = { ...CUSTOM_ROLE, description: 'Relue', capabilities: ['properties.create'] };
+    const editeur = (role: AgencyRole) => withIntl(<AgencyRoleEditor agencyId={1} role={role} canEdit />);
+    const nom = () => screen.getByLabelText('Nom du rôle');
+    const enregistrer = () => screen.getByRole('button', { name: 'Enregistrer' });
+
+    it('sans saisie : les champs suivent, rien à enregistrer', () => {
+      const { rerender } = render(editeur(AVEC));
+      rerender(editeur({ ...RELU, name: 'Agent relu' }));
+      expect(box('team.invite')).not.toBeChecked();
+      expect(nom()).toHaveValue('Agent relu');
+      expect(screen.getByLabelText('Description')).toHaveValue('Relue');
+      expect(enregistrer()).toBeDisabled();
+    });
+
+    it.each(['avant', 'après'])('nom changé %s la relecture : aucune capacité ne part, ni l’ancienne description', async (quand) => {
+      const user = userEvent.setup();
+      const { rerender } = render(editeur(AVEC));
+      const renommer = async () => {
+        await user.clear(nom());
+        await user.type(nom(), 'Agent confirmé');
+      };
+      if (quand === 'avant') await renommer();
+      rerender(editeur(RELU));
+      if (quand === 'après') await renommer();
+      expect(nom()).toHaveValue('Agent confirmé');
+      await user.click(enregistrer());
+      await waitFor(() => expect(updateMutate).toHaveBeenCalledWith({ name: 'Agent confirmé', description: 'Relue' }));
+      expect(await screen.findByRole('button', { name: 'Enregistrer' })).toBeInTheDocument();
+      expect(syncMutate).not.toHaveBeenCalled();
+    });
+
+    it('des capacités touchées gardent la saisie', async () => {
+      const user = userEvent.setup();
+      const { rerender } = render(editeur(CUSTOM_ROLE));
+      await user.click(box('properties.publish'));
+      rerender(editeur({ ...CUSTOM_ROLE, name: 'Agent relu' }));
+      expect(box('properties.publish')).toBeChecked();
+      expect(nom()).toHaveValue('Agent relu');
+      await user.click(enregistrer());
+      await waitFor(() => expect(syncMutate).toHaveBeenCalledWith({ capabilities: ['properties.create', 'properties.publish'] }));
+      expect(updateMutate).not.toHaveBeenCalled();
+    });
+  });
+
   /** P291.08 (TCK-3445) — la matrice juge ses cases pour le type de profil DU RÔLE. */
   it('désactive ce qui est sans effet pour le type de profil du rôle', () => {
     vi.mocked(useCapabilityCatalogue).mockReturnValue({
