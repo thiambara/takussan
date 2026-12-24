@@ -62,6 +62,7 @@ use App\Http\Controllers\Api\MaintenanceRequestController;
 use App\Http\Controllers\Api\MaintenanceRescheduleRequestController;
 use App\Http\Controllers\Api\Me\AgentProfileController;
 use App\Http\Controllers\Api\Me\DataExportController;
+use App\Http\Controllers\Api\Me\FormerPhoneContactController;
 use App\Http\Controllers\Api\Me\MeAgencyController;
 use App\Http\Controllers\Api\Me\MeController;
 use App\Http\Controllers\Api\Me\MeProfilesController;
@@ -267,6 +268,8 @@ final class PlatformAnyRouteExempt
         FavoriteController::class.'@destroy' => self::SOI,
         FavoriteController::class.'@store' => self::SOI,
         FavoriteController::class.'@update' => self::SOI,
+        FormerPhoneContactController::class.'@destroy' => self::SOI,
+        FormerPhoneContactController::class.'@replace' => self::SOI,
         GeoLinkController::class.'@__invoke' => self::SANS_ECRITURE,
         GuarantorController::class.'@destroy' => self::NON_GARDE,
         GuarantorController::class.'@store' => self::NON_GARDE,
