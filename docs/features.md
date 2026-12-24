@@ -630,7 +630,7 @@ Une agence porte un **`kind`** :
 | P2 | Tous | Suppression de compte avec anonymisation (RGPD) ; **à l'exécution, les colonnes identifiantes de chaque profil du compte sont mises à nul** (bailleur : RIB, n° fiscal, pièce, revenu, employeur ; agent : licence ; prestataire : assurance, certifications ; métadonnées de tous ; notes d'un profil plateforme), **et l'IBAN et le titulaire de ses moyens de versement effacés** (TCK-537, [ADR-0044](adr/0044-donnees-personnelles-chiffrement-journal-d-agence-registre-des-droits.md) amendé le 2026-11-16) |
 | P2 | Tous | Export des données personnelles (portabilité RGPD — déclenché par l'utilisateur) — une demande par 24 h ; statut suivi jusqu'à la fin de la préparation ; e-mail de fin dans la langue du compte (TCK-567, TCK-575) |
 | P2 | 🛡️ | Déclenchement de l'export RGPD par un super-admin pour le compte d'un utilisateur (support / réquisition) |
-| P2 | Tous | OAuth Facebook / Apple |
+| P2 | Tous | OAuth Facebook ; la connexion Apple n'est plus offerte tant qu'aucun compte Apple ni application iPhone n'est décidé, un compte qui y était rattaché garde ses autres voies (TCK-3365) |
 | P3 | Tous | Magic link de connexion |
 
 #### Profils & contexte actif (TCK-138 → TCK-142)

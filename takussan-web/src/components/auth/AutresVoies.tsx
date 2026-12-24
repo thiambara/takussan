@@ -25,7 +25,6 @@ import { GoogleIcon } from './IconeGoogle';
  */
 const FOURNISSEURS: readonly { readonly id: OAuthProvider; readonly nom: string }[] = [
   { id: 'google', nom: 'Google' },
-  { id: 'apple', nom: 'Apple' },
   { id: 'facebook', nom: 'Facebook' },
 ];
 

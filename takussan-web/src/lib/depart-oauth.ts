@@ -11,7 +11,7 @@ import type { OAuthProvider } from '@/lib/auth';
  *
  * Seulement pour les route handlers `api/auth/oauth/{depart,retour}` : le navigateur ne lit pas ce cookie.
  */
-const FOURNISSEURS: readonly OAuthProvider[] = ['google', 'facebook', 'apple'];
+const FOURNISSEURS: readonly OAuthProvider[] = ['google', 'facebook'];
 
 /** La durée de vie du `state` à l'API (`AbstractOAuthController`, `OAuthController` : 10 minutes). */
 const DUREE_SECONDES = 600;

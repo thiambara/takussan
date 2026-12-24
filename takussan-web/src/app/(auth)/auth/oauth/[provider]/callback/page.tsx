@@ -20,7 +20,7 @@ import { intentionOAuthMemorisee, oublierIntentionOAuth } from '@/components/aut
 import { retourApresEchecOAuth } from '@/lib/publication/reprise-oauth';
 import { useTranslations } from 'next-intl';
 
-const SUPPORTED_PROVIDERS: OAuthProvider[] = ['google', 'facebook', 'apple'];
+const SUPPORTED_PROVIDERS: OAuthProvider[] = ['google', 'facebook'];
 
 function CallbackInner({ provider }: { provider: OAuthProvider }) {
   const t = useTranslations('auth.oauthCallback');

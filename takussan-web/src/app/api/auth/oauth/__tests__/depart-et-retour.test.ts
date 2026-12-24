@@ -37,7 +37,7 @@ describe('départ', () => {
   });
 
   it('refuse un fournisseur inconnu et un corps sans state, sans cookie', async () => {
-    for (const corps of [{ provider: 'pirate', state: STATE }, { provider: 'google' }, { provider: 'google', state: '' }, 'a=b']) {
+    for (const corps of [{ provider: 'pirate', state: STATE }, { provider: 'apple', state: STATE }, { provider: 'google' }, { provider: 'google', state: '' }, 'a=b']) {
       const res = await partir(requete(corps));
       expect(res.status).toBe(400);
       expect(res.headers.getSetCookie()).toEqual([]);
