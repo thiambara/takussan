@@ -29546,5 +29546,30 @@
     "plusTard": "Plus tard",
     "fait": "Le bien est passé en « Loué ».",
     "echec": "Le statut du bien n’a pas pu être changé."
+  },
+  "demandesOuvertes": {
+    "visites": {
+      "titre": "{count, plural, one {Une visite est encore prévue sur ce bien} other {# visites sont encore prévues sur ce bien}}",
+      "aide": "Rien n’est annulé d’office. Cochez les visites à annuler : chaque visiteur est prévenu.",
+      "annuler": "Annuler les visites cochées",
+      "annulerN": "{count, plural, one {Annuler la visite cochée} other {Annuler les # visites cochées}}",
+      "fait": "{count, plural, one {Visite annulée.} other {# visites annulées.}}"
+    },
+    "ligne": {
+      "visite": "Visite de {nom}"
+    },
+    "sansNom": "un visiteur sans nom",
+    "statut": {
+      "scheduled": "À confirmer",
+      "confirmed": "Confirmée"
+    },
+    "quandHeure": "{jour} à {heure}",
+    "quandTranche": "{jour}, {tranche}",
+    "tranches": {
+      "morning": "le matin",
+      "afternoon": "l’après-midi",
+      "evening": "en fin de journée"
+    },
+    "echec": "Cette demande n’a pas pu être close."
   }
 }

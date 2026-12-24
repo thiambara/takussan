@@ -9,18 +9,25 @@ use App\Models\Enums\BookingKind;
 use App\Models\Enums\BookingStatus;
 use App\Models\Enums\Capability;
 use App\Models\Enums\ContractType;
+use App\Models\Enums\LeaseStatus;
+use App\Models\Enums\LeaseType;
 use App\Models\Enums\OwnerProfileStatus;
 use App\Models\Enums\PropertyType;
 use App\Models\Enums\RentPeriod;
 use App\Models\Enums\SettingScope;
+use App\Models\Enums\VisitStatus;
+use App\Models\Lease;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
+use App\Models\PropertyVisit;
 use App\Models\Setting;
 use App\Models\User;
+use App\Notifications\CodedNotification;
 use App\Services\Admin\PlatformSettingService;
 use App\Services\Lease\EarlyTerminationService;
 use App\Services\Lease\RentReviewService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\ApiTestCase;
@@ -314,5 +321,67 @@ class LeaseDefaultsTest extends ApiTestCase
         ]);
 
         $this->assertSame($ouvertes->all(), $this->defaults()->assertOk()->json('data.open_applications'));
+    }
+
+    /**
+     * TCK-3540 (P300.07, décision du porteur) — les visites à venir du bien, que CET agent peut annuler : l'écran les
+     * montre avant la signature. Rien n'est annulé par la lecture ; une visite cochée s'annule par son geste, et son
+     * visiteur est prévenu une fois.
+     */
+    public function test_les_visites_a_venir_se_lisent_avant_la_signature_et_s_annulent_une_par_une(): void
+    {
+        Notification::fake();
+        $visiteur = User::factory()->create(['first_name' => 'Awa', 'last_name' => 'Ndiaye']);
+        $visite = fn (array $a) => PropertyVisit::factory()->create($a + [
+            'property_id' => $this->bien->id, 'agent_id' => $this->agent->id, 'visitor_id' => $visiteur->id, 'customer_id' => null,
+            'visitor_name' => 'Awa Ndiaye', 'status' => VisitStatus::Confirmed, 'scheduled_at' => now()->addDays(3), 'preferred_window' => null,
+        ]);
+        $cochee = $visite([]);
+        $client = Customer::factory()->create(['agency_id' => $this->agence->id, 'first_name' => 'Ibou', 'last_name' => 'Sarr']);
+        $gardee = $visite(['status' => VisitStatus::Scheduled, 'scheduled_at' => now()->addDays(5), 'customer_id' => $client->id, 'visitor_id' => null, 'visitor_name' => null]);
+        $visite(['scheduled_at' => now()->subDay()]);
+        $visite(['status' => VisitStatus::Cancelled]);
+        $visite(['property_id' => $this->bien()->id]);
+
+        $lues = $this->defaults()->assertOk()->json('data.upcoming_visits');
+        $this->assertSame([[$cochee->id, 'Awa Ndiaye', 'confirmed'], [$gardee->id, 'Ibou Sarr', 'scheduled']],
+            array_map(fn (array $v) => [$v['id'], $v['name'], $v['status']], $lues));
+        $this->assertSame(['id', 'name', 'status', 'scheduled_at', 'preferred_window'], array_keys($lues[0]));
+
+        $this->postJson("/api/property-visits/{$cochee->id}/cancel")->assertOk();
+        $this->assertSame([$gardee->id], array_column($this->defaults()->json('data.upcoming_visits'), 'id'));
+        $this->assertSame(VisitStatus::Scheduled, $gardee->refresh()->status);
+        Notification::assertSentToTimes($visiteur, CodedNotification::class, 1);
+
+        // Le bailleur crée un bail sur son bien d'agence ; il n'annule pas les visites de l'agence.
+        $this->assertSame([], $this->defaults($this->bailleur)->assertOk()->json('data.upcoming_visits'));
+    }
+
+    /** TCK-3540 — le locataire d'un renouvellement est déjà dans les lieux, et une vente ne loue rien : liste vide. */
+    public function test_ni_un_renouvellement_ni_une_vente_ne_proposent_d_annuler_des_visites(): void
+    {
+        $visite = fn (Property $bien) => PropertyVisit::factory()->create([
+            'property_id' => $bien->id, 'agent_id' => $this->agent->id, 'status' => VisitStatus::Confirmed, 'scheduled_at' => now()->addDays(3),
+        ]);
+        $visite($this->bien);
+        $aVendre = $this->bien(['contract_type' => ContractType::Sale, 'rent_period' => null]);
+        $visite($aVendre);
+        $bail = fn (array $a = []) => Lease::factory()->create($a + [
+            'property_id' => $this->bien->id, 'agency_id' => $this->agence->id, 'landlord_id' => $this->bailleur->id,
+            'type' => LeaseType::ResidentialRent, 'status' => LeaseStatus::Draft,
+        ]);
+        $neuf = $bail();
+        $renouvele = $bail(['renewed_from_lease_id' => $neuf->id]);
+        $vente = $bail(['type' => LeaseType::Sale]);
+        $ailleurs = $bail(['property_id' => $aVendre->id, 'renewed_from_lease_id' => $neuf->id]);
+
+        $compte = fn (int $bienId, string $suite = '') => count($this->defaults(null, $bienId.$suite)->assertOk()->json('data.upcoming_visits'));
+        $this->assertSame(1, $compte($this->bien->id));
+        $this->assertSame(1, $compte($this->bien->id, '&lease_id='.$neuf->id));
+        $this->assertSame(0, $compte($this->bien->id, '&lease_id='.$renouvele->id));
+        $this->assertSame(0, $compte($this->bien->id, '&lease_id='.$vente->id));
+        $this->assertSame(0, $compte($aVendre->id));
+        // Le bail d'un autre bien ne dit rien de celui-ci.
+        $this->assertSame(1, $compte($this->bien->id, '&lease_id='.$ailleurs->id));
     }
 }

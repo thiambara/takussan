@@ -111,6 +111,7 @@
     "(dashboard)/app/leases": [
       "bienLoue",
       "console",
+      "demandesOuvertes",
       "documents",
       "lease",
       "payments",

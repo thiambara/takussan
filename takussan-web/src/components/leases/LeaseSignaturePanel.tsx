@@ -21,6 +21,7 @@ import {
 import type { Locale } from '@/i18n/config';
 import type { Lease, LeaseSignature, LeaseSignatureRole } from '@/types/lease';
 import { CodeDePreproduction } from '@/components/auth/CodeDePreproduction';
+import { VisitesDuBienDuBail } from './VisitesDuBienDuBail';
 import { codeApercu } from '@/lib/otp-preview';
 
 const ROLES: readonly LeaseSignatureRole[] = ['tenant', 'landlord'];
@@ -137,6 +138,12 @@ export function LeaseSignaturePanel({ lease, onActive }: LeaseSignaturePanelProp
         <p role="alert" className="mt-3 text-sm text-destructive">
           {error}
         </p>
+      )}
+
+      {(canManage || canPaper) && (
+        <div className="mt-4 space-y-3 empty:hidden">
+          <VisitesDuBienDuBail propertyId={lease.property_id} leaseId={lease.id} />
+        </div>
       )}
 
       {(canManage || canPaper) && (

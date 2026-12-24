@@ -4,6 +4,7 @@
  */
 
 import type { BookingStatus } from '@/types/booking';
+import type { VisiteAVenir } from '@/types/demande-ouverte';
 
 export type LeaseStatus =
   | 'draft'
@@ -365,6 +366,8 @@ export type LeaseDefaults = {
   readonly notice_period_days?: DefautDuBail;
   /** TCK-2734 — les candidatures ouvertes du bien, que la création du bail clôturera (ou complétera). */
   readonly open_applications: readonly { readonly id: number; readonly customer_id: number }[];
+  /** TCK-3540 (P300.07) — les visites à venir que l'appelant peut annuler ; vide pour un renouvellement et une vente. */
+  readonly upcoming_visits?: readonly VisiteAVenir[];
   /**
    * ADR-0148 (TCK-3479) — les baux en cours du bien (`active`, `terminating`), ventes exceptées ; `end_date` est la fin
    * effective (celle du préavis), `null` sans terme. Absent d'une API antérieure.

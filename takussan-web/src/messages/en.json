@@ -29546,5 +29546,30 @@
     "plusTard": "Later",
     "fait": "The property is now marked as “Rented”.",
     "echec": "The property status could not be changed."
+  },
+  "demandesOuvertes": {
+    "visites": {
+      "titre": "{count, plural, one {A viewing is still planned for this property} other {# viewings are still planned for this property}}",
+      "aide": "Nothing is cancelled automatically. Select the viewings to cancel: each visitor is notified.",
+      "annuler": "Cancel selected viewings",
+      "annulerN": "{count, plural, one {Cancel the selected viewing} other {Cancel the # selected viewings}}",
+      "fait": "{count, plural, one {Viewing cancelled.} other {# viewings cancelled.}}"
+    },
+    "ligne": {
+      "visite": "Viewing with {nom}"
+    },
+    "sansNom": "an unnamed visitor",
+    "statut": {
+      "scheduled": "To confirm",
+      "confirmed": "Confirmed"
+    },
+    "quandHeure": "{jour} at {heure}",
+    "quandTranche": "{jour}, {tranche}",
+    "tranches": {
+      "morning": "in the morning",
+      "afternoon": "in the afternoon",
+      "evening": "in the evening"
+    },
+    "echec": "This request could not be closed."
   }
 }
