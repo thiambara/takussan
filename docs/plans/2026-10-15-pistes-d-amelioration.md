@@ -10350,7 +10350,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Joindre le mandat signé pendant qu'on modifie le mandat d'un bailleur efface ce qu'on vient de taper
 - Réf : P303.06
-- Statut : retenu · autonome
+- Statut : fait · TCK-3571
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/owners/fiche/FicheDuBailleur.tsx:246-259,288-300,656-662`, `takussan-web/src/components/layout/RelireAuRefus.tsx:10-12,42`
 - Constat :
@@ -10361,6 +10361,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test temporaire (dépôt doublé, relecture jouée en rendant la fiche de nouveau).
 - Piste : reposer le formulaire à l'ouverture de l'édition seulement, pas à chaque nouvel objet. Garde : saisie, puis fiche rendue avec les mêmes données → la saisie reste ; annuler puis rouvrir → les valeurs de la fiche.
 - Mesure (2026-12-24, 426559a81, mesureur) : relu l'effet, `changementsDuMandat` et `RelireAuRefus` ; test Vitest temporaire (retiré ; vraie fiche, ajout au coffre doublé, relecture jouée en rendant la fiche avec un objet neuf aux mêmes données ; charge 5 à 7 sur 8 cœurs) → plafond tapé à 300 000 et jour à 20 : la fin du dépôt appelle `router.refresh()`, formulaire ouvert ; après l'objet neuf, 150 000 et 10. Témoin, même objet rendu de nouveau : la saisie reste. Le constat tient en entier. Classement : A1, le commentaire de l'effet le réserve à « chaque ouverture » et `RelireAuRefus` (TCK-3166) écrit que la relecture « garde l'état des composants, donc la saisie » ; aucun montant n'est calculé ni changé. Correctif attendu : poser les valeurs à l'ouverture seulement, et comparer à l'envoi avec ces valeurs d'ouverture, non avec `owner` relu : sinon un champ non touché, changé entre-temps par un autre, repartirait à son ancienne valeur (la forme de P303.01).
+- Mesure (2026-12-24, 208648443, implementeur) : jour tapé, fiche rendue avec un objet neuf aux mêmes données → saisie effacée ; 2 tests neufs rouges. Formulaire monté à l'ouverture, envoi comparé aux valeurs d'ouverture → trois classes de la fiche, 46 verts ; ablation de la comparaison : 1 rouge.
 
 ### Corriger le texte français d'un modèle de notification remet l'anglais à sa version d'avant
 - Réf : P303.07
