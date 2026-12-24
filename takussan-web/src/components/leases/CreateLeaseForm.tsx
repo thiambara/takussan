@@ -9,6 +9,7 @@ import { FileSignature, Info } from 'lucide-react';
 import { useApiForm } from '@/hooks/useApiForm';
 import { useAvertissementDepart } from '@/hooks/useAvertissementDepart';
 import { useWizardDraft } from '@/hooks/useWizardDraft';
+import { EchecDuBrouillon } from '@/components/wizard/EchecDuBrouillon';
 import { serialiserEtatBrouillon } from '@/hooks/useAutosaveBrouillon';
 import { Button } from '@/components/ui/button';
 import { BarreDAction } from '@/components/ui/barre-d-action';
@@ -417,7 +418,8 @@ function FormulaireDuBail({
       // TCK-2912 — le bail existe : son brouillon n'a plus rien à reprendre, et plus rien ne s'y écrit
       // (le formulaire reste modifié jusqu'à la navigation). Aussi quand la signature échoue ensuite.
       brouillonClos.current = true;
-      void brouillon.clear();
+      // TCK-3381 — un brouillon qu'on n'a pas pu lire n'est pas forcément celui de ce bail : il reste.
+      if (!brouillon.lectureEnEchec) void brouillon.clear();
       if (intention.current !== 'signature') return { id, echec: null };
       // « Envoyer à la signature » = le brouillon, PUIS la demande de signature. Un échec de la
       // seconde laisse le brouillon : il ne se recrée jamais (aucun second POST).
@@ -632,7 +634,7 @@ function FormulaireDuBail({
   const toutesLesValeurs = useWatch({ control: form.control });
   const [brouillonRelu, setBrouillonRelu] = useState(false);
   const [aReprendre, setAReprendre] = useState<{ readonly etape: number; readonly valeurs: Partial<CreateLeaseFormValues> } | null>(null);
-  if (!brouillonRelu && !brouillon.isLoading) {
+  if (!brouillonRelu && !brouillon.isLoading && !brouillon.lectureEnEchec) {
     setBrouillonRelu(true);
     const repris = brouillon.draft?.data?.valeurs ?? null;
     if (repris && !isDirty) {
@@ -641,6 +643,13 @@ function FormulaireDuBail({
       setEtape(etapeReprise);
     }
   }
+  /**
+   * TCK-3381 (P285.01) — le brouillon ne se lit pas : l'échec prend la place du formulaire vierge. Une saisie faite avant
+   * lui reste à l'écran (une panne n'efface pas une saisie, TCK-3160), sans s'enregistrer. Un cran : vider le champ ne
+   * retire pas le formulaire sous les doigts.
+   */
+  const [saisieAvantLEchec, setSaisieAvantLEchec] = useState(false);
+  if (brouillon.lectureEnEchec && isDirty && !saisieAvantLEchec) setSaisieAvantLEchec(true);
   const dernierEnregistre = useRef<string | null>(null);
   useEffect(() => {
     if (!aReprendre) return;
@@ -873,6 +882,18 @@ function FormulaireDuBail({
     </div>
   );
 
+  const echecDuBrouillon = brouillon.lectureEnEchec ? (
+    <EchecDuBrouillon erreur={brouillon.lectureEnEchec} onRelire={brouillon.relire} />
+  ) : null;
+  if (echecDuBrouillon && !saisieAvantLEchec) {
+    return (
+      <>
+        <DeclarerEnTete forme="plein-ecran" titre={t('titre')} repli={retour} />
+        <div className="max-md:px-4 max-md:pt-4">{echecDuBrouillon}</div>
+      </>
+    );
+  }
+
   return (
     <>
       <DeclarerEnTete
@@ -898,6 +919,8 @@ function FormulaireDuBail({
         <button type="submit" disabled hidden aria-hidden="true" tabIndex={-1} />
         <div className="min-w-0 space-y-4">
           <ReperesDEtapes etapes={nomsDesEtapes} courante={etape} libelle={t('etapes.libelle')} className="md:hidden" />
+
+          {echecDuBrouillon}
 
           {/* TCK-3373 — `booking_id` part avec le bail sans champ à l'écran : son refus se dit ici. */}
           <FormGlobalError>{globalError ?? errors.booking_id?.message}</FormGlobalError>

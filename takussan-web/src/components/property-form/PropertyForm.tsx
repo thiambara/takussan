@@ -68,7 +68,8 @@ import { ChampsPosition } from './ChampsPosition';
 interface PropertyFormProps {
   readonly mode: 'edit';
   readonly property: PropertyDetail;
-  readonly tags?: Tag[];
+  /** Le catalogue d'équipements ; `null` : il n'a pas pu être lu (TCK-3382). */
+  readonly tags?: Tag[] | null;
 }
 
 function toDefaults(property: PropertyDetail): PropertyFormValues {

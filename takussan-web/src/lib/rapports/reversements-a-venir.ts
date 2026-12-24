@@ -12,8 +12,10 @@ import type { Payout } from '@/types/invoice';
  *
  * TCK-1804 (P162.07) — « à venir » se lit à l'API, `filter[upcoming]` (`PayoutStatus::upcoming()`),
  * et compte aussi l'attente d'approbation : la liste écrite ici l'oubliait.
+ *
+ * TCK-3388 (P286.05) — `null` : la lecture a échoué. Une liste vide dit « aucun reversement », et rien d'autre.
  */
-export async function fetchUpcomingOwnerPayouts(ownerId: number): Promise<Payout[]> {
+export async function fetchUpcomingOwnerPayouts(ownerId: number): Promise<Payout[] | null> {
   const token = await getToken();
   if (!token) return [];
   const qs = buildQueryString({
@@ -44,6 +46,6 @@ export async function fetchUpcomingOwnerPayouts(ownerId: number): Promise<Payout
     );
     return response.data;
   } catch {
-    return [];
+    return null;
   }
 }

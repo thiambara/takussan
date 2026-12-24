@@ -30,8 +30,8 @@ vi.mock('@/lib/detail/ressource-de-detail', async (importOriginal) => ({
 }));
 vi.mock('@/lib/queries/properties-server', () => ({ fetchDashboardProperties: vi.fn(async () => ({ data: [] })) }));
 vi.mock('@/components/owners/fiche/FicheDuBailleur', () => ({
-  FicheDuBailleur: ({ period, droits }: { period: string; droits: Record<string, boolean> }) => (
-    <p>
+  FicheDuBailleur: ({ period, droits, biens }: { period: string; droits: Record<string, boolean>; biens: readonly unknown[] | null }) => (
+    <p data-biens={biens === null ? 'illisibles' : String(biens.length)}>
       {period} · {Object.entries(droits).filter(([, v]) => v).map(([k]) => k).join(',')}
     </p>
   ),
@@ -101,6 +101,23 @@ describe('/app/owners/[id] — la page', () => {
     // TCK-2753 — `depart` : l'admin actif de l'agence, celui que le layout laisse passer.
     expect(screen.getByText('2026-11 · reversement,depart,sensible')).toBeInTheDocument();
     expect(fetchDashboardProperties).toHaveBeenCalledWith('jeton', expect.objectContaining({ filters: { user_id: '9' }, inclusions: ['occupancy'] }));
+  });
+
+  // TCK-3386 (P286.04)
+  it('les biens en échec partent « illisibles » à la fiche, jamais comme une liste vide', async () => {
+    vi.mocked(getMeAction).mockResolvedValue(admin as never);
+    vi.mocked(fetchDashboardProperties).mockRejectedValueOnce(new ApiError(500, {}));
+    render((await Page({ params: params(), searchParams: avec() }))!);
+    expect(screen.getByText(/^2026-11 ·/)).toHaveAttribute('data-biens', 'illisibles');
+  });
+
+  it('un bailleur invité sans compte : ses biens se lisent par son profil (TCK-2905), la règle de son compte de biens', async () => {
+    vi.mocked(getMeAction).mockResolvedValue(admin as never);
+    vi.mocked(lireBailleurDuRendu).mockResolvedValue({ data: { ...owner, user_id: null } } as never);
+    vi.mocked(fetchDashboardProperties).mockResolvedValueOnce({ data: [{ id: 41 }] } as never);
+    render((await Page({ params: params(), searchParams: avec() }))!);
+    expect(fetchDashboardProperties).toHaveBeenCalledWith('jeton', expect.objectContaining({ filters: { owner_profile_id: '5' } }));
+    expect(screen.getByText(/^2026-11 ·/)).toHaveAttribute('data-biens', '1');
   });
 
   it.each([401, 403])('TCK-3166 — %i de l’API : l’écran de refus de la fiche client, au nom du bailleur, sans la fiche', async (statut) => {

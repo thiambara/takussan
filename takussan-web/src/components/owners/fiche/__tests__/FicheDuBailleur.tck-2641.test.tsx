@@ -295,6 +295,29 @@ describe('TCK-2641 — les biens, les reversements et « Message »', () => {
     expect(carte.getByRole('link', { name: 'Voir dans Biens' })).toHaveAttribute('href', '/app/properties?mode=gestion&user_id=9');
   });
 
+  // TCK-3386 (P286.04) — « Ses biens (7) » au-dessus d'« Aucun bien confié » : la panne se lisait comme un portefeuille vide.
+  it('biens illisibles : l’échec et « Réessayer », jamais « Aucun bien confié », et « Voir dans Biens » reste', async () => {
+    monter({ biens: null });
+    const carte = within(document.querySelector('[aria-labelledby="biens-du-bailleur"]') as HTMLElement);
+    expect(carte.queryByText(/Aucun bien confié/)).toBeNull();
+    expect(carte.getByRole('alert')).toHaveTextContent('Une erreur est survenue');
+    expect(carte.getByRole('link', { name: 'Voir dans Biens' })).toBeInTheDocument();
+    await userEvent.click(carte.getByRole('button', { name: 'Réessayer' }));
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('aucun bien, lu : l’état vide', () => {
+    monter({ biens: [], owner: owner({ properties_count: 0 }) });
+    const carte = within(document.querySelector('[aria-labelledby="biens-du-bailleur"]') as HTMLElement);
+    expect(carte.getByText(/Aucun bien confié/)).toBeInTheDocument();
+    expect(carte.queryByRole('alert')).toBeNull();
+  });
+
+  it('un bailleur invité sans compte : « Voir dans Biens » filtre sur son profil', () => {
+    monter({ biens: [VILLA], owner: owner({ user_id: null }) });
+    expect(screen.getByRole('link', { name: 'Voir dans Biens' })).toHaveAttribute('href', '/app/properties?mode=gestion&owner_profile_id=5');
+  });
+
   // Vérification de TCK-2641 — la maquette retenue du téléphone dessine trois biens ; le bureau,
   // six (une seule lecture, `per_page=6`).
   it('la liste du téléphone garde trois biens, le tableau du bureau les six', () => {

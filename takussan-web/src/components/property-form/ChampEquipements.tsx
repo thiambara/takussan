@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useWatch, type UseFormReturn } from 'react-hook-form';
 
+import { EchecDuRendu } from '@/components/feedback';
 import { ComboboxMultiple, replierPourIdentite, replierPourRecherche, type OptionDeListe } from '@/components/ui/combobox';
 import { ESPACE_DU_CATALOGUE, libelleEquipement } from '@/lib/libelle-equipement';
 import type { PropertyFormValues } from '@/lib/schemas/property';
@@ -24,6 +25,10 @@ const NOM = 'nom:';
  *
  * Le champ est rendu même sans catalogue : on peut toujours ajouter.
  *
+ * TCK-3382 (P286.02) — `tags` vaut `null` quand le catalogue n'a pas pu être LU, et ce n'est pas un catalogue vide :
+ * les équipements choisis qu'on ne sait pas nommer ne s'affichent pas, mais chaque écriture les garde, et le champ dit
+ * l'échec. Catalogue lu, un équipement qu'il ne sert plus tombe à l'écriture : l'API le refuserait.
+ *
  * Un équipement du catalogue s'affiche dans la langue de l'écran (traduit par son slug) ; un
  * équipement saisi par un annonceur, tel quel (`libelleEquipement`). La recherche dans la liste
  * porte sur le libellé AFFICHÉ : un anglophone trouve « pool ».
@@ -35,7 +40,7 @@ export function ChampEquipements({
   label,
 }: {
   readonly form: UseFormReturn<PropertyFormValues>;
-  readonly tags: readonly Tag[];
+  readonly tags: readonly Tag[] | null;
   readonly attaches?: readonly Tag[];
   readonly label: string;
 }) {
@@ -53,10 +58,11 @@ export function ChampEquipements({
     indice: tag.status === 'pending' ? t('pending') : undefined,
   });
   const connus = new Map<number, Tag>();
-  for (const tag of [...attaches, ...tags]) connus.set(tag.id, tag);
+  for (const tag of [...attaches, ...(tags ?? [])]) connus.set(tag.id, tag);
+  const innommables = tags === null ? ids.filter((id) => !connus.has(id)) : [];
 
   // TCK-923 — triées sur le libellé AFFICHÉ : l'API ordonne par le nom français.
-  const options = tags
+  const options = (tags ?? [])
     .filter((tag) => tag.status !== 'rejected')
     .map(enOption)
     .sort((a, b) => a.label.localeCompare(b.label, locale));
@@ -71,7 +77,7 @@ export function ChampEquipements({
   const ecrire = (suivantes: readonly OptionDeListe[]) => {
     setValue(
       'tag_ids',
-      suivantes.filter((o) => !o.value.startsWith(NOM)).map((o) => Number(o.value)),
+      [...innommables, ...suivantes.filter((o) => !o.value.startsWith(NOM)).map((o) => Number(o.value))],
       { shouldDirty: true },
     );
     setValue(
@@ -111,6 +117,7 @@ export function ChampEquipements({
         placeholder={t('placeholder')}
         aucunResultat={t('empty')}
       />
+      {tags === null ? <EchecDuRendu className="mt-2" /> : null}
     </div>
   );
 }

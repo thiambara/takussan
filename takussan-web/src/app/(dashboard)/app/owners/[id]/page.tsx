@@ -79,11 +79,16 @@ export default async function Page({ params, searchParams }: { readonly params: 
 
   const [capacites, biens] = await Promise.all([
     capacitesDuProfilActif(),
-    owner.user_id !== null
-      ? fetchDashboardProperties(token, { filters: { user_id: String(owner.user_id) }, inclusions: ['occupancy'], perPage: 6, sort: 'retard' })
-          .then((r) => r.data)
-          .catch(() => [])
-      : Promise.resolve([]),
+    // TCK-3386 (P286.04) — `null` : illisibles, jamais « aucun ». Un bailleur invité sans compte a ses biens sur son
+    // PROFIL (`filter[owner_profile_id]`, TCK-2905) : `properties_count` les compte, la carte les lit.
+    fetchDashboardProperties(token, {
+      filters: owner.user_id !== null ? { user_id: String(owner.user_id) } : { owner_profile_id: String(id) },
+      inclusions: ['occupancy'],
+      perPage: 6,
+      sort: 'retard',
+    })
+      .then((r) => r.data)
+      .catch(() => null),
   ]);
   const peut = (capacite: string) => (capacites ?? []).includes(capacite);
 

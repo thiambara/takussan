@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import { useWizardDraft } from '@/hooks/useWizardDraft';
 import { serialiserEtatBrouillon, useAutosaveBrouillon } from '@/hooks/useAutosaveBrouillon';
 import { fieldDensityScope } from '@/components/ui/field-density';
+import { EchecDuBrouillon } from './EchecDuBrouillon';
 
 /**
  * TCK-250 — Generic resumable wizard.
@@ -170,7 +171,7 @@ export function WizardReprenable<TData extends Record<string, unknown>>({
 }: WizardReprenableProps<TData>) {
   const t = useTranslations('wizardDrafts.component');
   const toast = useToast();
-  const { draft, isLoading, save, flush, clear } = useWizardDraft<TData>(storageKey, {
+  const { draft, isLoading, lectureEnEchec, relire, save, flush, clear } = useWizardDraft<TData>(storageKey, {
     debounceMs,
   });
 
@@ -212,7 +213,8 @@ export function WizardReprenable<TData extends Record<string, unknown>>({
   // TCK-316 — pendant le RENDU, pas dans un effet : l'effet affichait l'étape 0
   // avec les données initiales, puis sautait à l'étape reprise au tick suivant.
   // L'écriture converge (`hydrated` passe à `true` définitivement).
-  if (!hydrated && !isLoading) {
+  // TCK-3381 — jamais sur une lecture en échec : `draft` y vaut `null` sans rien prouver.
+  if (!hydrated && !isLoading && !lectureEnEchec) {
     setHydrated(true);
     // TCK-2613 — bornée : une étape imposée hors de la liste n'existe pas.
     const borner = (etape: number) => Math.max(0, Math.min(etape, steps.length - 1));
@@ -386,6 +388,8 @@ export function WizardReprenable<TData extends Record<string, unknown>>({
     },
     [totalSteps],
   );
+
+  if (!hydrated && lectureEnEchec) return <EchecDuBrouillon erreur={lectureEnEchec} onRelire={relire} className={className} />;
 
   if (presentation) {
     return (
