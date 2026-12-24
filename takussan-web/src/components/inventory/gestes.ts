@@ -14,6 +14,8 @@ export interface GestesDeLEtatDesLieux {
   readonly modifier: boolean;
   /** L'envoyer en signature. */
   readonly envoyer: boolean;
+  /** Le remettre en brouillon tant que les deux parties n'ont pas signé (TCK-3553) : le personnel seul. */
+  readonly remettreEnBrouillon: boolean;
   /** Le contester : ses deux parties seules. */
   readonly contester: boolean;
   /** Recueillir sur place la signature du locataire (code SMS), ou celle du bailleur pour son compte. */
@@ -26,6 +28,7 @@ export interface GestesDeLEtatDesLieux {
 export const AUCUN_GESTE_D_ETAT_DES_LIEUX: GestesDeLEtatDesLieux = {
   modifier: false,
   envoyer: false,
+  remettreEnBrouillon: false,
   contester: false,
   signerSurPlace: false,
   signerCommeLocataire: false,
@@ -41,6 +44,7 @@ export function gestesDeLEtatDesLieux(
   return {
     modifier: a.edit === true,
     envoyer: a.submit === true,
+    remettreEnBrouillon: a.return_to_draft === true,
     contester: a.dispute === true,
     // Qui conduit l'état des lieux (`update`) recueille les signatures sur place : celle du locataire
     // (`tenant_onsite`), ou celle du bailleur pour le compte duquel il signe.

@@ -154,6 +154,8 @@ export interface Inventory {
     readonly update: boolean;
     readonly edit?: boolean;
     readonly submit?: boolean;
+    /** TCK-3553 — le personnel, tant que les deux parties n'ont pas signé (`GestesDeLEtatDesLieux`). */
+    readonly return_to_draft?: boolean;
     readonly dispute?: boolean;
   };
   // TCK-2648 — `show` seulement : les personnes que la fiche nomme (le locataire, le bailleur, et qui a

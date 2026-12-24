@@ -51,6 +51,16 @@ class InventoryPolicy extends BasePolicy
     }
 
     /**
+     * TCK-3553 (ADR-0098, amendement du 2026-12-24 § 2) — remettre en brouillon un état des lieux à moitié signé : le
+     * PERSONNEL de l'agence du bien, dans l'espace ouvert de cette agence. Jamais une partie : ni le locataire, ni le
+     * bailleur, qui effaceraient la signature de l'autre.
+     */
+    public function returnToDraft(User $user, Model $model): bool
+    {
+        return $model instanceof Inventory && $this->isStaffOf($user, InventairesLisibles::bien($model)?->agency_id);
+    }
+
+    /**
      * TCK-2646 (ADR-0098 §7, amendement de §1.9) — contester un état des lieux : ses DEUX PARTIES
      * seulement, le locataire (le compte du `Customer` de l'état des lieux, `tenant_id`, recopié du
      * bail à la création — celui que `view` reconnaît) et le bailleur du bail (`leases.landlord_id`). Ni le personnel ni celui qui l'a conduit ne contestent l'état des lieux

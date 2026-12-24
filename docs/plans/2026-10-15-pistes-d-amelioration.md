@@ -8334,7 +8334,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### État des lieux : une photo perdue bloque la seconde signature en 500, et rien ne permet de la remplacer
 - Réf : P289.02
-- Statut : validé — (1) toutes les photos se lisent à la soumission et avant chaque signature, avant de consommer le code SMS : photo absente → refus codé qui nomme la pièce, panne du disque → 503 qui invite à réessayer, jamais 500 ni empreinte du vide ; (2) « Remettre en brouillon », pour qui peut déjà modifier l'état des lieux dans l'agence ouverte, et seulement tant que les deux parties n'ont pas signé : la signature posée est effacée, son signataire averti, et le geste journalisé avec l'auteur et la signature retirée ; les deux parties signent ensuite de nouveau ; les deux points se livrent ensemble ; tests : photo absente, disque en panne puis revenu avec le même code, retour en brouillon par le personnel 200, par une partie 403, signé des deux côtés 409 ; spec : ADR-0098, écrite ou amendée par la session
+- Statut : fait · TCK-3553
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Inventory/InventorySignatureService.php:152`, `:254-263`, `:416-424`, `takussan-api/app/Services/Signature/SignatureOtpService.php:105-109`
 - Constat :
@@ -8349,6 +8349,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Mesure (2026-12-24, e721499d1, mesureur) : relu `InventorySignatureService` et `SignatureOtpService`, lignes exactes ; test PHP temporaire (retiré ; requêtes HTTP, base de test, charge 3 à 6 sur 8 cœurs). Photo perdue après la signature du bailleur : le locataire reçoit 500 à chaque essai, sans code, l'état reste `pending_signature` ; suppression de la photo : 403 `media.evidence_locked` et 422 `inventory.not_draft` ; contestation : 200, puis signer rend 409 `inventory.cannot_sign`. Les deux points non joués le sont : sur place, le code SMS est bien perdu (500, puis 422 « code invalide » avec le même code), et une panne d'une seule lecture suffit, même disque revenu ; sur le disque `local`, qui ne lève pas, la signature passe (200) et fige une empreinte alors que la photo manque. L'ajout d'une photo est refusé par la garde de brouillon (lu ; mon essai s'est arrêté avant, sur le nom de pièce) → le constat tient en entier. Classement : V7, remplacer une photo qu'une partie a déjà signée est un choix de produit, qu'aucun texte lu ne tranche. Recommandation : lire toutes les photos avant de consommer le code, à chaque signature, et refuser par un code qui nomme la pièce ; pour en sortir, un retour en brouillon par le personnel, qui efface la première signature, plutôt qu'un remplacement sous une signature déjà posée.
 - Mesure (2026-12-24, 897fc5dcc, delegue) : relu l'entrée, la `Mesure` du mesureur, `InventorySignatureService` (`frozenTraceabilityHash`, `checkOnsiteCode`), `SignatureOtpService::attempt()` et `docs/features.md` (« supprimables tant que l'état des lieux est un brouillon ; aucun ajout après soumission », TCK-596) ; aucun test relancé → le constat tient, et aucune décision trouvée ne dit comment sortir d'un état des lieux à moitié signé dont une photo est perdue. Recommandation : celle du mesureur, en deux temps. D'abord, sans attendre la suite : lire toutes les photos à la soumission et avant chaque signature, avant de consommer le code SMS ; photo absente → refus codé qui nomme la pièce, panne du disque → 503 qui invite à réessayer, jamais 500 ni empreinte du vide. Ensuite, un geste du personnel qui rend l'état des lieux au brouillon, efface la signature déjà posée, prévient la partie concernée et s'inscrit au journal ; plutôt que remplacer une photo sous une signature. Non validé, même pour le premier temps : il touche l'ordre dans lequel un code de signature est vérifié et consommé (proche de V2), et il bloquerait dès la première signature un dossier que rien ne permet encore de réparer. Ce qui manque pour trancher : l'accord du porteur sur l'effacement d'une signature déjà donnée, et qui peut le faire.
 - Mesure (2026-12-24, 7f3ebd3a5, humain) : validé par le porteur le 2026-12-24 (« ok »), décision 129 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : remplacer une photo après une première signature, et refus neufs ».
+- Mesure (2026-12-24, 01338616a, implementeur) : reproduit avant correctif, par HTTP : photo absente à la seconde signature → 500 sur un disque qui lève, 200 sur un disque qui rend `null` ; soumission et première signature disque en panne → 200, sans rien dire (7 tests rouges). → `InventoryPhotoPerdueTest` (8 verts : soumission, chaque signature, sur place et par lien ; 422 qui nomme la pièce, 503, et le même code signe une fois le disque revenu) ; `InventoryRetourEnBrouillonTest` (10 verts : personnel 200, locataire, bailleur et autre agence 403, signé des deux côtés 409, avis, journal, nouvelle signature des deux parties) ; geste et confirmation à l'écran (4 tests). Ablations : 9 côté API, 1 au front, au moins un rouge chacune. Un état des lieux contesté ne revient pas en brouillon : la décision ne le nomme pas.
 
 ### Lien de partage : un téléchargement qui échoue consomme une place, et le lien d'une seule ouverture est perdu
 - Réf : P289.03
@@ -10341,7 +10342,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### « Dépublier » le texte d'un lieu efface la réécriture en cours, sans avertir
 - Réf : P303.05
-- Statut : retenu · à valider — V7 : garder la saisie et le dire, ou fermer « Dépublier »
+- Statut : validé (délégué) — garder la saisie : l'éditeur du texte d'un lieu ne repart de ce que l'API rend que si le texte lui-même (chapeau, corps ou signature) a changé, et non plus à chaque date de modification ; « Dépublier » reste offert pendant une saisie et la garde ; après « Enregistrer » et « Rédiger un brouillon », l'éditeur repart toujours de la réponse ; « Publier » reste fermé tant que la saisie n'est pas enregistrée ; aucun texte neuf, aucun changement d'API ; tests : saisie puis « Dépublier » → la saisie reste, l'état passe à « Brouillon » et « Publier » est fermé ; relecture où seul l'état de publication a changé → la saisie reste ; enregistrement réussi → plus rien n'est dit modifié ; reste : le texte changé par un autre pendant une saisie, qui remplace toujours la saisie sans le dire (garder la saisie demande un message neuf et une règle pour l'enregistrement qui écraserait le texte de l'autre)
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/admin/super/TextesDuLieu.tsx:102-104,140-146,233`
 - Constat :
@@ -10353,6 +10354,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test temporaire.
 - Piste : garder la saisie quand seul l'état de publication change ; si le texte a changé sous une saisie, garder la saisie et le dire. À défaut, fermer « Dépublier » comme « Publier » tant que rien n'est enregistré. Garde : saisie, puis « Dépublier » → la saisie reste.
 - Mesure (2026-12-24, 426559a81, mesureur) : test Vitest temporaire (retiré ; vrai composant, API simulée au niveau de `fetch`, relecture par `refetchQueries`, non par un retour sur l'onglet ; charge 5 à 7 sur 8 cœurs) → texte publié, chapeau réécrit, « Dépublier » actif : après le geste, le champ revient à « Mermoz, quartier de Dakar. » et seul « Texte dépublié… » s'affiche ; texte enregistré entre-temps par un autre : la saisie devient « Texte du collègue », sans alerte. Témoin, relecture identique : la saisie reste. Le constat tient en entier. Classement : V7, la `Piste` laisse deux options (garder la saisie, ou fermer « Dépublier » tant que rien n'est enregistré), et dire que le texte a changé sous une saisie demande un message neuf.
+- Mesure (2026-12-24, 4b5fbd5b9, delegue) : relu l'entrée et la `Mesure` du mesureur, `TextesDuLieu.tsx` en entier, `AdminPlaceTextController` (`update`, `publish`, `unpublish`), les textes `textesDeLieu` en fr et en, TCK-3027, TCK-3160, TCK-3368, TCK-3372 et ADR-0141 § 5 ; cherché les décisions voisines, archive comprise ; aucun test relancé → le constat tient, l'écran n'a pas changé depuis la mesure. `unpublish` n'écrit que l'état de publication et le relecteur, jamais le texte : la réponse n'a donc rien à remplacer dans la saisie. `publish` exige la version lue (409 `place_text.changed`), `update` non : garder une saisie sur le texte d'un autre laisserait l'enregistrement l'écraser, et le message `changed` existant ne parle que de publier. Délégation : V7, la règle est écrite (TCK-3160 : la personne garde ce qu'elle a saisi quand l'écran se relit), P284.02 (TCK-3368) a réglé la même forme par une clé tirée du contenu, et le choix se défait en un commit, sans texte ni parcours neuf. Fermer « Dépublier » est écarté : il faudrait enregistrer ou perdre sa saisie avant de retirer un texte faux. Le texte changé par un autre, qui demande un message et une règle d'enregistrement, reste au porteur.
 
 ### Joindre le mandat signé pendant qu'on modifie le mandat d'un bailleur efface ce qu'on vient de taper
 - Réf : P303.06
@@ -10398,7 +10400,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Chaque formulaire règle à sa façon ce qu'il fait d'une version relue, et rien ne le garde
 - Réf : P303.09
-- Statut : à mesurer
+- Statut : validé — une brique commune (valeur de départ, saisie, version relue) : un champ non touché suit la version relue sans message ; un champ touché garde la saisie, et si la valeur enregistrée a changé entre-temps, une ligne sous le champ le dit, avec cette valeur et un geste « Reprendre cette valeur » ; « Enregistrer » n'est jamais bloqué ; la brique naît avec P303.01 et P303.02, et la page d'agence la prend à la place de sa règle propre ; les écrans qui portent un prix, un tarif ou un droit (P303.03, P303.04, P303.10) ne la prennent qu'une fois validés par le porteur ; test commun : chaque formulaire qui la prend, relu avec une valeur changée → aucune modification annoncée ; champ touché changé ailleurs → la ligne, et le geste reprend la valeur ; relecture identique → rien ; textes en fr et en, le wolof portant le texte français
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/lib/agence/fiche.ts:293-311`, `takussan-web/src/components/admin-agency/fiche/FicheDeLAgence.tsx:245-262`, `takussan-web/src/hooks/useApiForm.ts:241-257`, `takussan-web/src/hooks/useStateSyncedWith.ts`
 - Constat :
@@ -10408,10 +10410,13 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Aucun des écrans mesurés ne dit à la personne que la version affichée a changé (mesuré sur P303.01, P303.03, P303.05 et P303.08).
   - Établi comment : lecture, et les mesures des entrées citées.
 - Piste : une brique commune (valeur de départ, saisie, version relue) qui fait suivre les champs non touchés et signale un conflit sur un champ touché ; `useApiForm` et les écrans de P303.01 à P303.03 la prendraient. Garde : un test commun qui relit chaque formulaire de réglages avec une valeur changée et exige zéro modification annoncée.
+- Mesure (2026-12-24, 4b5fbd5b9, mesureur) : relus `rebaserLaSaisie`, `FicheDeLAgence`, `useApiForm` et `useStateSyncedWith` ; aucun changement de `takussan-web` depuis les mesures de P303.01 à P303.08 (`git log 426559a81..HEAD`, vide), dont les réponses divergentes tiennent donc. Trois écrans de plus ont été joués pour P303.10 : ils gardent l'ancienne valeur sans rien dire. Le constat tient, avec deux précisions. `useApiForm` ne fait rien d'une version relue, mais son `formOptions` transmet à react-hook-form ce que le type permet, dont `values` et `resetOptions` : aucun appelant ne s'en sert pour cela (`grep`). `CreateLeaseForm` fait déjà suivre les champs non touchés par `keepDirtyValues`. Classement : V7, avertir la personne qu'un champ qu'elle a touché a changé ailleurs est un comportement visible et un texte neufs ; faire suivre les seuls champs non touchés, sans message, est déjà couvert par P303.01 et P303.02, autonomes, et la brique peut naître là.
+- Mesure (2026-12-24, 4a7270a96, delegue) : relu l'entrée et la `Mesure` du mesureur, `rebaserLaSaisie`, `FicheDeLAgence.tsx:245-262`, `useApiForm` et `useStateSyncedWith` ; cherché une règle sur deux personnes qui modifient la même chose dans les ADR, `docs/features.md`, `docs/models-spec.md`, TCK-2486, TCK-3160 et les décisions `porteur (`, archive comprise ; aucun test lancé → le constat tient à la lecture ; TCK-2486 veut que deux admins « n'écrasent plus un réglage que l'un n'a pas touché », et TCK-3160 que la saisie reste quand une relecture échoue ; je n'ai rien trouvé qui dise quoi montrer quand le champ touché a changé ailleurs. Recommandation : garder la saisie, et dire sous le champ que la valeur enregistrée a changé entre-temps, avec cette valeur et un geste pour la reprendre, sans bloquer « Enregistrer » ; la partie sans message (les champs non touchés suivent, test commun compris) naît avec P303.01 et P303.02, déjà autonomes, et n'attend pas cette décision ; je ne valide pas, parce que le message et le geste sont neufs et vaudraient pour plusieurs écrans, et que la `Piste` prend aussi P303.03, réservée au porteur (V1, le prix d'un abonnement) ; ce qui manque : l'accord sur le message et le geste, et la liste des écrans qui les prennent.
+- Mesure (2026-12-24, f3d049d9b, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; recommandation de l'agent délégué reprise ; un message et un geste, sans changer ce qui s'écrit sur un prix ou un droit ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : signaler un conflit sur un champ touché demande un message et un geste neufs ».
 
 ### Petites améliorations des formulaires relus
 - Réf : P303.10
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : dire à l'opérateur que la version a changé sous un dialogue ouvert
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/components/profile/ProfileServiceProviderSection.tsx:94-122`, `takussan-web/src/components/profile/ProfileAgentDirectorySection.tsx:197-224`, `takussan-web/src/components/admin/users/UserRolesEditor.tsx:70-78`, `takussan-web/src/components/admin/super/ai/AiChainDialog.tsx:68,126`, `takussan-web/src/components/admin/super/feature-flags.tsx:238,410`
 - Constat :
@@ -10421,6 +10426,8 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - La chaîne de modèles IA et la portée d'une fonction s'ouvrent sur une copie et envoient l'ensemble (lu, non joué) : le second opérateur écrase le premier sans le savoir.
   - Établi comment : lecture ; test temporaire pour le prestataire seul.
 - Piste : la brique de P303.09 pour les trois premiers ; pour les deux derniers, relire à l'ouverture du dialogue et dire quand la version a changé.
+- Mesure (2026-12-24, 4b5fbd5b9, mesureur) : test Vitest temporaire (retiré ; vrais composants, API simulée au niveau de `fetch`, relecture par `refetchQueries`, non par un retour sur l'onglet, sauf le type de profil, relu en prop ; charge 5 à 6 sur 8 cœurs) → les cinq cas tiennent. Prestataire : zones relues avec Thiès, sans saisie, « 1 modification non enregistrée » et « Dakar » au champ ; tarif seul changé, le `PATCH` porte aussi `intervention_zones: ["Dakar"]`, Thiès est perdu. Annuaire : anglais ajouté ailleurs, « 1 modification » ; un quartier retiré, le `PATCH` porte `languages: ["fr"]`, alors que l'API laisse inchangée une clé absente (lu). Type de profil : relu `owner`, le sélecteur montre toujours « Agent ». Fonction : rôle ajouté par un autre, la liste derrière le dialogue le montre, le récapitulatif dit « avant : Les agents », et le `PATCH` remet `roles: ["agent"]`. Chaîne IA : maillon de secours ajouté par un autre, le `PUT` repart avec un seul maillon. Témoins (prestataire, annuaire), relecture identique : aucune barre. Classement : V7, pour les deux dialogues la `Piste` demande un avertissement neuf ; les trois premiers cas n'ont pas ce choix (les champs non touchés suivent, seules les clés modifiées partent, la règle de P303.01) et peuvent se valider seuls.
+- Mesure (2026-12-24, 4a7270a96, delegue) : relu l'entrée et la `Mesure` du mesureur, `ProfileServiceProviderSection`, `ProfileAgentDirectorySection`, `UserRolesEditor`, `AiChainDialog` et `ReglerLaFonction` ; cherché une décision écrite comme pour P303.09 ; aucun test lancé → le constat tient à la lecture, et deux critères réservés n'avaient pas été relevés : `UserRolesEditor` décide du profil d'un membre, donc de ses droits, par une écriture sous double facteur (V2), et le formulaire du prestataire porte ses tarifs, envoyés dès qu'ils diffèrent de la dernière lecture (V1, comme le prix du bien en P303.04). Recommandation : valider d'abord les trois premiers cas, sans texte neuf, sur la règle de P303.01 : les champs non touchés suivent la relecture, un champ touché garde la saisie, seules les clés modifiées partent (langues et quartiers séparément pour l'annuaire), et le sélecteur du type de profil suit la relecture tant que la personne n'a rien choisi ; pour la chaîne de modèles et la portée d'une fonction, relire à l'ouverture, puis, si la version a changé sous le dialogue, le dire et proposer de repartir de la version relue avant d'envoyer, avec le même message que P303.09 ; ce qui manque : l'accord du porteur sur le type de profil (V2) et les tarifs (V1), et le message commun de P303.09.
 
 ## Angle 304 — Réglages d'agence que seul l'écran applique à la création
 
@@ -10428,7 +10435,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Le bail créé depuis une candidature acceptée naît sans pénalité de retard ni charges, alors que l'agence et l'annonce les prévoient
 - Réf : P304.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : les charges et la pénalité que le bail réclamera au locataire
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/bookings/feuilles/PanneauDuBailRepris.tsx:64,109-124`, `takussan-web/src/lib/queries/candidature-et-bail.ts:41-60`, `takussan-api/app/Services/Model/LeaseService.php:230-257`, `takussan-web/src/components/bookings/__tests__/BookingDetail.bail-repris.tck-2878.test.tsx:51`
 - Constat :
@@ -10448,10 +10455,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le test du panneau double la lecture des réglages par `{ property_id, type }` seuls : il ne peut pas voir le manque (lu).
   - Établi comment : lecture des deux côtés ; test temporaire avec le corps que le panneau construit, puis les services d'échéancier et de pénalité.
 - Piste : montrer dans le panneau les termes venus de l'annonce et de l'agence, et les envoyer comme le formulaire ; ou les faire reprendre par l'API (P304.02), ce qui couvre aussi ce panneau. Garde : le corps du panneau porte charges, pénalité et délai de grâce, avec une doublure de réglages complète.
+- Mesure (2026-12-24, 4a7270a96, mesureur) : relus le panneau, `LeaseService::reprendreLaCandidature()` et `LeaseDefaults` ; test PHP temporaire (retiré ; routes réelles, base de test, charge 9 à 10 sur 8 cœurs), agence à 5 % après 5 jours, bien à 670 000 F et 25 000 F de charges → constat confirmé. Avec le corps du panneau sur une candidature acceptée, le contrat dit « Aucune » pénalité et « — » au jour de paiement, 12 loyers et aucune charge sont appelés, et la pénalité d'un loyer en retard de 70 jours vaut 0 ; avec les termes du formulaire, « 5 % […] après un délai de grâce de 5 jour(s) », 12 charges pour 300 000 F et 33 500 F de pénalité. La doublure du test du panneau ne rend toujours que `property_id` et `type`. Une précision : l'indemnité manquante n'est pas perdue, la ressource la rend résolue à 4 mois, le réglage de l'agence. Classement : V1, le correctif change ce qui est réclamé au locataire, et la `Piste` laisse le choix entre le panneau et l'API (P304.02).
 
 ### Un terme de bail absent de la demande n'est pas repris de l'agence, et chaque terme a son propre repli
 - Réf : P304.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : pénalité, charges et caution posées sur un bail dont la demande se tait
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Model/LeaseService.php:127-217`, `takussan-api/app/Http/Requests/Api/StoreLeaseRequest.php:61-105`, `takussan-api/app/Services/Lease/LateFeeCalculator.php:53`, `takussan-api/app/Services/Lease/EarlyTerminationService.php:283-307`, `takussan-api/app/Services/Lease/LeaseRenewalService.php:131-150`
 - Constat :
@@ -10462,10 +10470,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - L'aperçu du contrat partage ces contrôles (lu) : il imprime le même contrat sans pénalité.
   - Établi comment : lecture, puis test temporaire.
 - Piste : à la création et à l'aperçu, remplir chaque clé ABSENTE par `LeaseDefaults`, et laisser gagner une valeur envoyée, `0` ou `null` compris, comme `reprendreLaCandidature` le fait déjà pour le loyer. Garde : un test qui compare, terme par terme, `GET /api/leases/defaults` au bail créé sans ces clés.
+- Mesure (2026-12-24, 4a7270a96, mesureur) : relus `StoreLeaseRequest`, `LeaseService::prepare()`, `resolveNoticeDays()`, `penaltyMonthsFor()` et `LeaseRenewalService` ; test PHP temporaire (retiré ; routes réelles, base de test, charge 9 à 10 sur 8 cœurs) → constat confirmé : bail créé avec le seul loyer, 201, et charges, caution, jour, pénalité, délai, indemnité, révision et préavis tous nuls en base, alors que l'agence règle 5 %, 5 jours et 4 mois. Le renouvellement recopie bien les colonnes du parent (lu). `docs/features.md:223` appelle le réglage d'agence « la valeur qu'un bail neuf reprend », mais la ligne 222 et l'en-tête de `LeaseDefaults` parlent d'un préremplissage (« Préremplir n'est pas imposer ») : que l'API les impose à une demande muette n'est écrit nulle part. Classement : V1, remplir une clé absente fait naître des charges, une caution et une pénalité dues.
 
 ### Aucun écran ne corrige les termes d'un bail en brouillon
 - Réf : P304.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : un écran de modification des termes, neuf
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Requests/UpdateLeaseRequest.php:36-58`, `takussan-web/src/lib/queries/leases.ts:484,816`, `takussan-web/src/components/leases/fiche/CartesDuBail.tsx:183-205`
 - Constat :
@@ -10475,10 +10484,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le seul recours à l'écran est d'abandonner le brouillon et de recommencer (lu).
   - Établi comment : lecture et `grep` ; aucun écran joué.
 - Piste : « Modifier les termes » sur un brouillon, et une ligne « Pénalité de retard » sur la fiche. Garde : un test de la fiche d'un brouillon sans pénalité, qui la dit et offre de la changer.
+- Mesure (2026-12-24, 4a7270a96, mesureur) : `grep` des chemins `api/leases/` dans `takussan-web/src` : aucun `PATCH` du bail, la seule modification de terme est `/rent` ; `late_fee_percent` n'est affiché que par le dossier du fil, la création et le renouvellement. Test PHP temporaire (retiré ; routes réelles, base de test, charge 9 à 10 sur 8 cœurs) → le `PATCH` d'un brouillon change bien pénalité, charges et préavis (200). Le constat tient, et l'API aussi est en deçà d'ADR-0110 § 10 : le `PATCH` de `payment_day`, `deposit_amount` et `end_date` répond 200 sans rien changer, ces clés n'étant pas dans `UpdateLeaseRequest`. L'écran devra donc se limiter aux termes admis, ou l'API les admettre. Classement : V7, geste, écran et textes neufs ; élargir le `PATCH` à la caution toucherait aussi V1.
 
 ### Une vente créée depuis l'écran n'enregistre aucune commission, même si l'agence a réglé son taux
 - Réf : P304.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : la commission d'une vente ou d'une location à l'écran
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/leases/CreateLeaseForm.tsx:119-124,749,1288-1296`, `takussan-web/src/lib/queries/leases.ts:365-387`, `takussan-api/app/Services/Model/LeaseService.php:204-215`, `takussan-api/app/Services/Commission/CommissionLedgerService.php:47-58`
 - Constat :
@@ -10489,10 +10499,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le montant se fige à l'activation (lu, 422 `lease.commission_locked`) : l'oubli ne se rattrape plus ensuite.
   - Établi comment : lecture et `grep` ; test temporaire, création par la route, puis `CommissionLedgerService::generateFor()` appelé directement.
 - Piste : à décider. Un champ « Commission » pour le personnel, prérempli sur une vente par prix × taux de l'agence, laissé vide et demandé sur une location. Le taux de l'agence ne se recopie pas sur un bail de location : il figerait celui des reversements (`LeaseDefaults`, en-tête). Garde : une vente créée par le corps du formulaire porte une commission.
+- Mesure (2026-12-24, 4a7270a96, mesureur) : relus ADR-0049 § 2, `corpsDuBail()`, `CreateLeasePayload` et `LeaseService::prepare()` ; `grep` : aucun écran n'envoie `commission_amount` ni `commission_rate` sur un bail ; test PHP temporaire (retiré ; routes réelles, base de test, charge 9 à 10 sur 8 cœurs), agence à 8 %, négociateur à 30 %, vente à 50 000 000 F → corps du formulaire : commission nulle, 0 ligne ; avec `commission_rate: 8` : 4 000 000 F et 1 ligne de 1 200 000 F. Constat confirmé ; `GET /api/leases/defaults` rend bien le taux de 8 %, source agence, pour cette vente, et le formulaire l'affiche sans condition de type (lu, `CreateLeaseForm.tsx:1288-1296`). Classement : V1, le correctif écrit un montant de commission ; le champ demandé sur une location est aussi un choix de produit.
 
 ### Pour un bien sans agence, le bail entre dans l'agence du bailleur mais reprend les réglages de la plateforme
 - Réf : P304.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : quelle agence règle la pénalité et l'indemnité d'un bien sans agence
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Lease/LeaseDefaults.php:73-78,113-126`, `takussan-api/app/Services/Model/LeaseService.php:116-122`
 - Constat :
@@ -10502,10 +10513,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le cas demande un bailleur rattaché à une agence qui garde un bien hors d'elle ; sa fréquence n'est pas mesurée.
   - Établi comment : lecture, puis test temporaire sur les deux routes.
 - Piste : lire tous les réglages sur `LeaseService::agenceDuBail()`, comme la devise ; ou décider qu'un bien sans agence donne un bail sans agence. Garde : bien sans agence → l'agence lue est celle du bail créé.
+- Mesure (2026-12-24, 4a7270a96, mesureur) : relus `LeaseDefaults::for()` et `agenceDuBail()` ; test PHP temporaire (retiré ; routes réelles, base de test, charge 9 à 10 sur 8 cœurs), bailleur d'une agence à 5 % et 4 mois, bien à lui sans agence → `GET /api/leases/defaults` rend 0 % et 2 mois, source plateforme, et le bail créé par la même personne porte l'agence du bailleur. Constat confirmé ; la fréquence du cas reste non mesurée. Classement : V1, le choix entre les deux options de la `Piste` décide de la pénalité et de l'indemnité dues, et la seconde (un bail sans agence) change aussi le rattachement du bail.
 
 ### Le contrat et la fiche taisent un jour de paiement et un préavis que l'échéancier et le départ appliquent
 - Réf : P304.06
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/resources/views/pdf/leases/contract.blade.php:128`, `takussan-api/app/Services/Model/LeaseService.php:602`, `takussan-web/src/components/leases/fiche/CartesDuBail.tsx:171-177,199`, `takussan-api/app/Http/Resources/LeaseResource.php:115,134`
 - Constat :
@@ -10514,10 +10526,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le bail de P304.01 est dans ce cas.
   - Établi comment : lecture ; test temporaire qui rend la vue du contrat et génère l'échéancier.
 - Piste : une seule fonction rend le jour et le préavis exécutés, lue par le contrat, la ressource et l'échéancier. Garde : bail aux colonnes vides → contrat et fiche disent 1 et 30.
+- Mesure (2026-12-24, 4a7270a96, mesureur) : relus `contract.blade.php`, `LeaseResource`, `CartesDuBail`, `scheduleUnderLock()` et `resolveNoticeDays()` ; test PHP temporaire (retiré ; routes réelles, base de test, charge 9 à 10 sur 8 cœurs), bail aux colonnes vides → contrat « Jour de paiement — » et « 30 jour(s) (1 mois) » de préavis, première échéance au 2026-12-01, et la ressource du détail rend `payment_day` et `notice_period_days` nuls quand l'indemnité y est résolue (4). `CarteDuree` ne dit alors aucun préavis (lu). Constat confirmé. Correctif : une fonction rend le jour exécuté (`payment_day ?? LeaseDefaults::PAYMENT_DAY`), lue par l'échéancier, le contrat et la ressource du détail, qui rend aussi `resolveNoticeDays()` ; sans écrire en base, sans changer une échéance, et sans préavis neuf sur la fiche d'une vente, qui n'en a pas. Classement : A1, ADR-0042 § 1 écrit « Le contrat imprime tout ce que le bail exécute », `payment_day` est dans `Lease::CONTRACT_PRINTED_TERMS`, et aucun montant ni date ne change.
 
 ### L'API accepte un bail d'habitation sans loyer, et l'échéancier réclame 0 F chaque mois
 - Réf : P304.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : refuser un bail sans loyer ou sans prix
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Requests/Api/StoreLeaseRequest.php:73,90`, `takussan-api/app/Services/Model/LeaseService.php:600`, `takussan-web/src/lib/schemas/lease.ts:96-111`, `takussan-web/src/lib/reservations/candidature.ts:133-147`
 - Constat :
@@ -10526,10 +10539,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le panneau de P304.01 omet le loyer quand la candidature n'a pas de montant (lu) ; l'existence de telles candidatures n'est pas mesurée.
   - Établi comment : lecture, puis test temporaire ; l'activation par la route n'a pas été jouée jusqu'au bout.
 - Piste : exiger à la création un loyer positif pour une location et un prix pour une vente, après la reprise de la candidature. Garde : les deux refus en 422, et la candidature sans montant.
+- Mesure (2026-12-24, 4a7270a96, mesureur) : relus `StoreLeaseRequest`, le schéma du formulaire et `termesDuBailRepris()` ; test PHP temporaire (retiré ; routes réelles, base de test, charge 9 à 10 sur 8 cœurs) → bail d'habitation sans loyer : 201, loyer nul, contrat « Loyer mensuel » vide, 12 échéances de loyer à 0,00 en attente ; vente sans prix : 201, prix nul. L'activation, que l'explorateur n'avait pas jouée jusqu'au bout, passe : `POST /api/leases/{id}/activate` avec un contrat numérisé rend 200, bail actif, 12 loyers à 0,00. Constat confirmé. Classement : V1, la règle décide de ce qui peut être réclamé ; le refus est neuf dans l'API, et reste à dire si un loyer à 0 voulu (logement prêté) et un brouillon incomplet sont admis.
 
 ### Une agence qui désactive l'expiration des demandes voit quand même expirer à 7 jours celles qu'elle saisit
 - Réf : P304.08
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : ce que « désactivé » promet pour une demande sans échéance choisie
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Model/BookingService.php:196`, `takussan-api/app/Services/Booking/BookingExpirationService.php:55-72`, `takussan-api/app/Jobs/ExpireBookings.php:37-60`, `takussan-api/app/Http/Controllers/Public/PublicPropertyController.php:1133-1155`
 - Constat :
@@ -10540,3 +10554,4 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Aucun écran n'écrit ce réglage aujourd'hui (mesuré : `grep` dans `takussan-web/src`, hors tests) : il faut l'avoir posé par l'API.
   - Établi comment : lecture, puis test temporaire. Le conflit général de deux échéances reste à l'angle 325.
 - Piste : ne poser d'échéance par défaut que si l'agence n'a pas désactivé l'expiration, ou ne plus en poser et laisser le seuil de l'agence décider, comme sur le site public. Garde : réglage à 0, saisie sans échéance → `response_deadline` nul et demande encore en attente à J+8.
+- Mesure (2026-12-24, 4a7270a96, mesureur) : relus `BookingService::create()`, les deux tâches et le tunnel public ; test PHP temporaire (retiré ; routes réelles, base de test, charge 9 à 10 sur 8 cœurs), réglage à 0 → demande saisie par l'agent : échéance à J+7, puis `expired`, raison `deadline`, à J+8 ; demande de `POST /api/public/properties/{slug}/booking-request` : aucune échéance, encore en attente à J+8. Le constat tient, mais il est plus large que son titre : une demande déposée par un client connecté via `POST /api/bookings` (`useCreateBooking`, le tunnel) reçoit aussi J+7 et expire de même ; le partage suit la route, pas la personne qui saisit. Et l'expiration est voulue par un test : `BookingResponseDeadlineTest::test_expiration_de_l_agence_desactivee_reste_l_echeance_de_la_demande` fige J+7 avec le réglage à 0 (TCK-575). Classement : V7, le correctif renverse un comportement écrit et testé, et la `Piste` propose deux options.

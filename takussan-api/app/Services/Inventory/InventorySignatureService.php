@@ -18,10 +18,10 @@ use App\Services\Membership\MembershipCapabilityResolver;
 use App\Services\Messaging\FilDeLObjet;
 use App\Services\Pdf\PrintedIdentity;
 use App\Services\Signature\SignatureOtpService;
+use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -45,6 +45,7 @@ use Throwable;
  *   - At the second signature the traceability hash is FROZEN, and it covers the room photos
  *     (TCK-596): the PDF is recomposed at download time, so an unfrozen hash would follow the
  *     document instead of attesting it.
+ *   - Every room photo is read before EACH signature, and before any code is spent (TCK-3553).
  *   - TCK-2646 (ADR-0098) — the tenant may also sign ON SITE, on the device of a member of the lease
  *     agency's staff who can `update` the inventory: the tenant draws, then types the code sent by
  *     SMS to the VERIFIED phone of their account ({@see sendOnsiteCode()}). Never to the `Customer`
@@ -59,22 +60,27 @@ class InventorySignatureService
     /** TCK-2913 (ADR-0098, amendement A) — la même voie pour le bailleur : `role=landlord` + `code`. */
     public const ROLE_LANDLORD_ONSITE = 'landlord_onsite';
 
-    public function __construct(private readonly SignatureOtpService $otp) {}
+    public function __construct(
+        private readonly SignatureOtpService $otp,
+        private readonly PhotosDeLEtatDesLieux $photos,
+    ) {}
 
     /**
-     * TCK-2982 — `$preuveDuLien` : la preuve du code vérifié par un lien d'action (`SignatureOtpService::attempt`,
-     * canal et numéro masqué). La partie signe pour elle-même ; la voie est tracée (`link_otp`, colonnes `*_otp_*`).
+     * TCK-2982 — `$codeDuLien` : vérifie et consomme le code d'un lien d'action (`SignatureOtpService::attempt`), et
+     * rend sa preuve (canal et numéro masqué) ou refuse. La partie signe pour elle-même ; la voie est tracée
+     * (`link_otp`, colonnes `*_otp_*`). TCK-3553 — appelé ici, une fois les photos lues : une photo perdue ou un
+     * disque en panne ne consomme pas le code.
      *
-     * @param  array{channel: string, destination: string}|null  $preuveDuLien
+     * @param  (Closure(): array{channel: string, destination: string})|null  $codeDuLien
      */
-    public function sign(Inventory $inventory, User $user, string $role, string $signature, ?string $code = null, ?Request $request = null, ?array $preuveDuLien = null): Inventory
+    public function sign(Inventory $inventory, User $user, string $role, string $signature, ?string $code = null, ?Request $request = null, ?Closure $codeDuLien = null): Inventory
     {
         // VERIF-596 M3 — sous le verrou de la ligne, et TOUT est relu dessus : deux signatures
         // simultanées (un état des lieux fait ensemble, deux téléphones) voyaient chacune l'autre
         // « non signée », aucune ne passait `signed` ni ne figeait l'empreinte, et l'état restait
         // bloqué (chaque rôle déjà signé → 409). Patron de `LeaseSignatureService::sign`.
         $completed = false;
-        $signed = DB::transaction(function () use ($inventory, $user, $role, $signature, $code, $request, $preuveDuLien, &$completed): Inventory {
+        $signed = DB::transaction(function () use ($inventory, $user, $role, $signature, $code, $request, $codeDuLien, &$completed): Inventory {
             /** @var Inventory $locked */
             $locked = Inventory::query()->whereKey($inventory->getKey())->lockForUpdate()->firstOrFail();
 
@@ -93,7 +99,10 @@ class InventorySignatureService
                 $this->authorizeRole($locked, $user, $role);
             }
             $this->assertRoleNotAlreadySigned($locked, $role);
+            // TCK-3553 (ADR-0098, amendement du 2026-12-24 § 1) — toutes les photos, à CHAQUE signature, avant tout code.
+            $photos = $this->photos->empreintes($locked);
             $proof = $onsite ? $this->checkOnsiteCode($locked, $code, $role) : null;
+            $preuveDuLien = $codeDuLien === null ? null : $codeDuLien();
 
             $hash = hash('sha256', $signature);
             $now = now();
@@ -149,7 +158,7 @@ class InventorySignatureService
                 $completed = true;
                 $locked->status = InventoryStatus::Signed;
                 $locked->signed_at = $now;
-                $locked->traceability_hash = $this->frozenTraceabilityHash($locked);
+                $locked->traceability_hash = $this->frozenTraceabilityHash($locked, $photos);
                 // P140.02 (TCK-1792) — les parties, le bien et l'agence que le PDF imprime, figés
                 // avec l'empreinte : l'empreinte ne les couvre pas, l'instantané les garde.
                 // P234.06 (TCK-2315) — le bailleur est le propriétaire du bien (`owner` : il n'y a
@@ -249,18 +258,13 @@ class InventorySignatureService
     /**
      * TCK-596 — SHA-256 complet, calculé UNE fois à la seconde signature. Il couvre ce que couvrait
      * l'ancien calcul, le signataire du bailleur, et chaque photo par pièce (triées par id) : son
-     * `room_name` et le SHA-256 de ses octets, lus par le disque (ADR-0029, jamais `getPath()`).
+     * `room_name` et le SHA-256 de ses octets ({@see PhotosDeLEtatDesLieux}, `$photos` quand ils viennent d'être lus).
+     *
+     * @param  list<array{room_name: mixed, sha256: string}>|null  $photos
      */
-    public function frozenTraceabilityHash(Inventory $inventory): string
+    public function frozenTraceabilityHash(Inventory $inventory, ?array $photos = null): string
     {
-        $photos = $inventory->getMedia('room_photos')
-            ->sortBy('id')
-            ->map(fn ($media) => [
-                'room_name' => $media->getCustomProperty('room_name'),
-                'sha256' => hash('sha256', (string) Storage::disk($media->disk)->get($media->getPathRelativeToRoot())),
-            ])
-            ->values()
-            ->all();
+        $photos ??= $this->photos->empreintes($inventory);
 
         $material = json_encode([
             'id' => $inventory->id,

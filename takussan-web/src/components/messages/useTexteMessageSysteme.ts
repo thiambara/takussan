@@ -41,6 +41,7 @@ const CODES_D_OBJET: Readonly<Record<string, { readonly date?: string; readonly 
   // TCK-2967 — la signature d'une partie (`data.party` : `tenant`, `landlord`), puis celle de toutes.
   'inventory.signed_by_party': {},
   'inventory.signed': {},
+  'inventory.returned_to_draft': {}, // TCK-3553
   'maintenance.slot_requested': {},
   'maintenance.slot_set': { instant: 'scheduled_at' },
   'visit.confirmed': { instant: 'scheduled_at' },

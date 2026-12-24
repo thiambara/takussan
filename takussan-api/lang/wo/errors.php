@@ -398,6 +398,10 @@ return [
         'entry_inventory_invalid' => 'Seule une entrée signée de ce bail, ou d\'un bail qu\'il renouvelle, peut être reprise par la sortie.',
         // TCK-2647 — un brouillon garde des éléments sans état ; la soumission les refuse.
         'unqualified_elements' => 'Chaque élément doit avoir un état avant la soumission à signature.',
+        // TCK-3553 (ADR-0098) — le retour en brouillon, et les photos lues avant chaque signature.
+        'cannot_return_to_draft' => 'Cet état des lieux ne peut plus revenir en brouillon : les deux parties l\'ont signé, ou il n\'attend pas de signature.',
+        'photo_missing' => 'Une photo est introuvable (pièce : :rooms). L\'agence doit la remplacer avant toute signature.',
+        'photos_unavailable' => 'Les photos de cet état des lieux ne peuvent pas être lues pour le moment. Réessayez dans quelques minutes.',
     ],
     // TCK-2646 (ADR-0098) — la signature du locataire sur le téléphone de l'agent, par code SMS.
     'inventory_signature' => [

@@ -1008,6 +1008,12 @@ return [
                 'body' => 'The tenant and the landlord have signed the inventory of lease :reference for :property. Download its PDF from the inventory page.',
                 'sms' => 'Takussan: the inventory of lease :reference is signed. Its PDF is in your account.',
             ],
+            // TCK-3553 — à qui avait signé, quand l'état des lieux revient en brouillon.
+            'signature_withdrawn' => [
+                'title' => 'Signature removed: inventory of lease :reference',
+                'body' => 'The inventory of lease :reference for :property is a draft again: your signature has been removed. You will be asked to sign it again.',
+                'sms' => 'Takussan: the inventory of lease :reference is a draft again, your signature has been removed.',
+            ],
         ],
         'prospect_match' => [
             'digest' => [

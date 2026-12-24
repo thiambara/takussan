@@ -128,6 +128,17 @@ export function useSubmitInventory(id: number) {
 }
 
 /**
+ * TCK-3553 (ADR-0098) — `POST /api/inventories/{id}/return-to-draft` : pending_signature → draft, tant que les deux
+ * parties n'ont pas signé. La signature posée est effacée.
+ */
+export function useReturnInventoryToDraft(id: number) {
+  return useApiMutation<ApiResponse<Inventory>, void>(
+    { path: cheminApi`/api/inventories/${id}/return-to-draft`, method: 'POST', body: () => ({}) },
+    { invalidate: [inventoryKeys.all, inventoryKeys.detail(id)] },
+  );
+}
+
+/**
  * `POST /api/inventories/{id}/sign` — TCK-076 role-explicit payload.
  *
  * TCK-596 — `role` et `signature` sont REQUIS : l'API rend 422 sans eux. Il n'existe plus d'appel

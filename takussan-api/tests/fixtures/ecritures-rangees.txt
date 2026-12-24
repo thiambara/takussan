@@ -154,6 +154,7 @@ agence POST api/integrations/{integration}/test
 agence POST api/integrations/{integration}/webhook-endpoint
 agence POST api/inventories
 agence POST api/inventories/{inventory}/dispute
+agence POST api/inventories/{inventory}/return-to-draft
 agence POST api/inventories/{inventory}/room-photos
 agence POST api/inventories/{inventory}/sign
 agence POST api/inventories/{inventory}/sign/onsite-code

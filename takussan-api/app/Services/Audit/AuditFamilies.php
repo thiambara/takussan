@@ -121,7 +121,7 @@ final class AuditFamilies
             'absence.declared', 'absence.updated', 'audit_export_downloaded', 'audit_exported', 'booking_completed',
             'booking_expired', 'booking_not_selected', 'counter_offer_accepted', 'counter_offer_declined',
             'counter_offer_expired', 'counter_offer_proposed', 'document.version.purged', 'document.version.restored',
-            'document.version.uploaded', 'document_visibility_changed', 'inventory_pdf_sent', 'lead_unhandled',
+            'document.version.uploaded', 'document_visibility_changed', 'inventory_pdf_sent', 'inventory_returned_to_draft', 'lead_unhandled',
             'lease_created', 'lease_draft_abandoned', 'lease_early_termination_cancelled',
             'lease_early_termination_confirmed', 'lease_early_termination_requested', 'lease_expired',
             'lease_renewal_schedule_cancelled', 'lease_renewed', 'lease_rent_reviewed',

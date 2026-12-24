@@ -276,6 +276,7 @@ final class PlatformAnyRouteExempt
         GuarantorController::class.'@update' => self::NON_GARDE,
         InventoryController::class.'@destroyRoomPhoto' => self::NON_GARDE,
         InventoryController::class.'@dispute' => self::NON_GARDE,
+        InventoryController::class.'@returnToDraft' => self::NON_GARDE,
         InventoryController::class.'@sendOnsiteCode' => self::NON_GARDE,
         InventoryController::class.'@sign' => self::NON_GARDE,
         InventoryController::class.'@store' => self::NON_GARDE,

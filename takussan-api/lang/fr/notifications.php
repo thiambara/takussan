@@ -1014,6 +1014,12 @@ return [
                 'body' => 'Le locataire et le bailleur ont signé l’état des lieux du bail :reference pour :property. Téléchargez son PDF depuis la fiche de l’état des lieux.',
                 'sms' => 'Takussan : l’état des lieux du bail :reference est signé. Son PDF est dans votre espace.',
             ],
+            // TCK-3553 — à qui avait signé, quand l'état des lieux revient en brouillon.
+            'signature_withdrawn' => [
+                'title' => 'Signature effacée : état des lieux du bail :reference',
+                'body' => 'L’état des lieux du bail :reference pour :property est revenu en brouillon : votre signature est effacée. Il vous sera proposé de le signer de nouveau.',
+                'sms' => 'Takussan : l’état des lieux du bail :reference est revenu en brouillon, votre signature est effacée.',
+            ],
         ],
         'prospect_match' => [
             'digest' => [
