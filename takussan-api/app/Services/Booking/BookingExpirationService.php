@@ -10,6 +10,7 @@ use App\Models\Enums\BookingStatus;
 use App\Models\Enums\CounterOfferStatus;
 use App\Models\User;
 use App\Notifications\BookingExpiredNotification;
+use App\Services\Admin\TempsDeMaintenance;
 use App\Services\Membership\AdminsDeLAgence;
 use App\Support\Jobs\EchecsIsoles;
 use App\Support\Logging\SafeExceptionContext;
@@ -78,6 +79,9 @@ class BookingExpirationService
      * - l'échéance propre de la demande, `expires_at` (7 jours par défaut dans
      *   `BookingService::create`) — `ExpireBookings`, toutes les heures.
      *
+     * TCK-3524 (P294.06, ADR-0147) — chacune est repoussée du temps d'une fenêtre de maintenance où elle est tombée,
+     * comme les deux tâches le jugent ({@see TempsDeMaintenance}).
+     *
      * Le front l'affiche à la confirmation d'une demande, au lieu du « sous 48h » écrit en dur qui
      * ignorait le réglage de l'agence. Mesuré le 2026-09-24 : `expires_at` seul rendait 7 jours
      * pour une agence au seuil de 48 h — il ne pouvait pas servir tel quel.
@@ -101,7 +105,9 @@ class BookingExpirationService
             }
         }
 
-        return $echeances === [] ? null : min($echeances);
+        $maintenance = app(TempsDeMaintenance::class);
+
+        return $echeances === [] ? null : min(array_map(fn (CarbonImmutable $e) => $maintenance->echeanceRendue($e), $echeances));
     }
 
     /**
@@ -134,8 +140,7 @@ class BookingExpirationService
                     continue;
                 }
 
-                $cutoffTime = now()->subHours($this->getExpiryThresholdHours($agency));
-                $bookings = $this->getEligibleBookings($agency, $cutoffTime, $remaining);
+                $bookings = $this->getEligibleBookings($agency, $remaining);
 
                 foreach ($bookings as $booking) {
                     try {
@@ -247,14 +252,15 @@ class BookingExpirationService
     }
 
     /**
-     * Get eligible bookings for expiration (pending, created before cutoff, not already expired).
+     * Get eligible bookings for expiration (pending, past the agency threshold, not already expired).
      */
-    private function getEligibleBookings(Agency $agency, \DateTimeInterface $cutoffTime, int $limit): Collection
+    private function getEligibleBookings(Agency $agency, int $limit): Collection
     {
-        return Booking::with(['customer.user', 'property.owner', 'agency.primaryAdmin', 'createdBy'])
+        $query = Booking::with(['customer.user', 'property.owner', 'agency.primaryAdmin', 'createdBy']);
+
+        return app(TempsDeMaintenance::class)->whereEchue($query, 'created_at', $this->getExpiryThresholdHours($agency))
             ->where('agency_id', $agency->id)
             ->where('status', BookingStatus::Pending)
-            ->where('created_at', '<', $cutoffTime)
             ->whereNull('expired_at')
             ->limit($limit)
             ->get();

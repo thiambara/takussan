@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 
 import { useAuth } from '@/context/AuthContext';
 import { useCurrentLocale } from '@/i18n/hooks';
-import { ApiError } from '@/lib/api';
+import { ApiError, estRefusDeMaintenance, messageErreurApi } from '@/lib/api';
 import type { AuthResponse } from '@/lib/auth';
 import {
   demanderCodeTelephone,
@@ -38,6 +38,7 @@ interface Options {
 
 export function useEntreeParTelephone({ onConnecte, onEmail, auSixiemeChiffre = true }: Options) {
   const t = useTranslations('auth.phoneLogin');
+  const tRacine = useTranslations();
   const t2fa = useTranslations('auth.twoFactorChallenge');
   const locale = useCurrentLocale();
   const { openSession } = useAuth();
@@ -68,12 +69,17 @@ export function useEntreeParTelephone({ onConnecte, onEmail, auSixiemeChiffre = 
     return () => window.clearTimeout(minuterie);
   }, [attente]);
 
+  // TCK-3526 (P294.08) — une fenêtre de maintenance se dit, avec sa fin, plutôt que « Une erreur est survenue ».
+  function messageAutre(err: unknown): string {
+    return estRefusDeMaintenance(err) ? messageErreurApi(err, tRacine, t('failed')) : t('failed');
+  }
+
   function messageDemande(err: unknown): string {
     if (err instanceof ApiError) {
       if (err.status === 429) return t('tooMany');
       if (err.status === 422) return t('invalidPhone');
     }
-    return t('failed');
+    return messageAutre(err);
   }
 
   function messageVerification(err: unknown): string {
@@ -84,7 +90,7 @@ export function useEntreeParTelephone({ onConnecte, onEmail, auSixiemeChiffre = 
       if (err.status === 429) return t('tooMany');
       if (err.status === 422) return t('codeInvalid');
     }
-    return t('failed');
+    return messageAutre(err);
   }
 
   async function envoyerCode(): Promise<void> {

@@ -641,12 +641,17 @@ export function codeMetierDe(erreur: unknown): string | undefined {
  */
 export type TraducteurRacine = (cle: string, valeurs?: Record<string, string | number>) => string;
 
+/** L'appel a été refusé par une fenêtre de maintenance : {@link messageErreurApi} dit jusqu'à quand. */
+export function estRefusDeMaintenance(erreur: unknown): boolean {
+  return codeMetierDe(erreur) === 'maintenance.in_progress';
+}
+
 /**
  * TCK-3456 (P294.09) — la fin de la fenêtre de maintenance qui a refusé l'appel, si le corps en porte une lisible et
  * à venir. Le corps et non `Retry-After` : `cors.php` n'expose aucun en-tête au navigateur.
  */
 function finDeLaMaintenance(erreur: ApiError): string | undefined {
-  if (erreur.codeMetier !== 'maintenance.in_progress') return undefined;
+  if (!estRefusDeMaintenance(erreur)) return undefined;
   const corps = erreur.data as { maintenance?: { window?: { ends_at?: unknown } | null } | null };
   const fin = corps.maintenance?.window?.ends_at;
   return typeof fin === 'string' && Date.parse(fin) > Date.now() ? fin : undefined;

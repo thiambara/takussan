@@ -123,6 +123,6 @@ final class DeferredSmsGuard
             && $invitation->status === InvitationStatus::Sent
             && ! $invitation->estSuspendue()
             && ! $invitation->cibleDisparue()
-            && ($invitation->expires_at === null || $invitation->expires_at->isFuture());
+            && $invitation->terme()?->isPast() !== true;
     }
 }
