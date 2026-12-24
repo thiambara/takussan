@@ -365,7 +365,7 @@ voie d'écriture (angle 13, puis 47).
 | 286 | Pages et mises en page serveur qui avalent une lecture en échec (`.catch(() => null)`, `.catch(() => [])` sous `takussan-web/src/app`, dont `agency/billing`, `settings/agency/upgrade`, `owners/[id]`, `onboarding`), hors des lectures du navigateur de l'angle 269 : absence affirmée, choix ou geste caché, donnée initiale vide tenue pour fraîche par React Query — né de P269.12 | fait |
 | 287 | Échecs dits par un toast seul pendant qu'un dialogue, une feuille ou un panneau reste ouvert (`toast.add` de type `error` sous `takussan-web/src/components`, hors du contact sans compte de P270.03 et des erreurs non rattrapées de l'angle 210) : raison du refus partie avant d'être lue, toast annoncé ou atteint ou non quand le reste de la page est inerte, champ fautif jamais désigné — né de P270.03 | fait |
 | 288 | Téléphone couché et tablette, de 768 à 1024 px de large ou 390 px de haut (`/app`, site public, `takussan-web/src/app/globals.css`, seuils `md` et `lg` lus par `useMatchesMedia`), hors du clavier de P270.06 : barres et en-têtes collés qui mangent la hauteur, panneau ou assistant sans place pour son contenu, seuil CSS et seuil JavaScript qui se contredisent — né de P270.06 | fait |
-| 289 | Lecteurs d'un fichier absent ou illisible sur le disque (`PrivateMediaAccess`, `PdfImageEmbedder::reducedOriginal`, `DocumentVersionService` à la copie de l'original, `KycDocumentController`, pages de partage public, relais de `takussan-web/src/app/api`), hors de l'archive du coffre de P272.04 : 500 nu, PDF entier refusé pour une photo, URL présignée rendue vers un objet qui n'existe pas, écran qui ne dit pas quoi redéposer — né de P272.04 et P272.09 | à faire |
+| 289 | Lecteurs d'un fichier absent ou illisible sur le disque (`PrivateMediaAccess`, `PdfImageEmbedder::reducedOriginal`, `DocumentVersionService` à la copie de l'original, `KycDocumentController`, pages de partage public, relais de `takussan-web/src/app/api`), hors de l'archive du coffre de P272.04 : 500 nu, PDF entier refusé pour une photo, URL présignée rendue vers un objet qui n'existe pas, écran qui ne dit pas quoi redéposer — né de P272.04 et P272.09 | fait |
 | 290 | Règles d'accès écrites hors des policies (`authorize()` des `takussan-api/app/Http/Requests` qui ne délègue pas, `abort_code_unless` des contrôleurs et des services de gestes) face à `view` du même objet, hors des policies de l'angle 273 : geste accepté dont la réponse rend la ressource à qui la fiche est refusée, règle plus étroite que la policy et bouton offert pour rien — né de P273.01 et P273.08 | à faire |
 | 291 | Rôles personnalisés aux capacités dépareillées (agir sans lire, lire sans agir : `payouts.*`, `crm.*`, `roles.*`, `payments.*`, `reports.*` de `Capability`) face à l'éditeur de rôles (`takussan-web/src/components/admin/roles`) et aux écrans qui les lisent par `useCan` : onglet ouvert sur une liste vide, avis reçu sans accès à l'objet, capacité accordée qu'aucun écran ne permet d'exercer, éditeur qui ne prévient pas — né de P273.02 et P273.06 | à faire |
 | 292 | Réglages gardés en base qui nomment une entrée de configuration ou de code qu'un déploiement a retirée ou renommée (paramètres plateforme, réglages d'agence, intégrations et canaux, consignes de collecte et cibles du Radar, tâches du planificateur, face à `takussan-api/config` et aux enums), hors du modèle IA sans tarif de P274.06 et des règles de modification de l'angle 209 : valeur morte encore lue, repli silencieux, écran qui affiche un réglage sans effet — né de P274.06 | à faire |
@@ -384,6 +384,7 @@ voie d'écriture (angle 13, puis 47).
 | 305 | Invité qui accepte puis quitte l'assistant d'entrée avant la fin (`InvitationService`, `ServiceProviderOnboardingService`, `OwnerOnboardingService`, assistants de `takussan-web/src/app/onboarding`, brouillons d'assistant, « Démarrer »), hors de la panne de lecture de P286.01 : profil déjà actif sans numéro vérifié, intervention jointe jamais assignée sans que l'agence le sache, assistant qu'aucun écran ne rouvre — né de P286.01 | à faire |
 | 306 | Place du focus clavier après un geste de `/app` et de `/super-admin` (bouton d'envoi passé `disabled` pendant la requête, ligne retirée d'une liste, dialogue ou menu refermé sur un élément disparu, `takussan-web/src/components`), hors du clavier tactile d'ADR-0133 et des toasts de l'angle 287 : focus rendu à la page, annonce perdue par un lecteur d'écran, suite du parcours à retrouver depuis le haut — né de P287.09 | à faire |
 | 307 | Site public et `/app` lus avec une police de navigateur agrandie (20 et 24 px par défaut, réglage « Grande » et « Très grande » de Chrome) ou un zoom de 200 %, hors des seuils en pixels de P288.01 et P288.02 : la racine suit ce réglage, alors que des largeurs, hauteurs et réserves sont écrites en pixels (`--floating-dock-base`, hauteurs déclarées à `useFloatingDockSlot`, colonne et rail de `takussan-web/src/components/layout`, `sizes` des images) : barre qui couvre un bouton, libellé coupé, colonne trop étroite — né de P288.01 et P288.02 | à faire |
+| 308 | Marques de cache consommées avant un geste qui peut encore échouer (code à usage unique retiré par `SignatureOtpService::attempt`, `PhoneVerificationService`, `DeletionStepUpService`, essais et délais de `RateLimiter::hit`, verrous `Cache::add` sous `takussan-api/app/Services`), quand la transaction qui suit est défaite ou que la requête finit en 500 : code juste redemandé, essai compté à tort, délai de renvoi qui court, geste bloqué jusqu'à l'échéance de la marque — né de P289.02 | à faire |
 
 
 ---
@@ -8152,10 +8153,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Un lecteur d'écran lit bien les noms (lu).
 - Piste : au choix du porteur : des icônes distinctes, un libellé court sous l'icône au doigt, ou la colonne ouverte en panneau comme dans la console (ADR-0142). Garde : deux entrées d'un même menu ne partagent pas une icône.
 - Mesure (2026-12-24, d3a80f5ba, mesureur) : relu les lignes citées ; banc temporaire (retiré : vraies pages par `next dev`, API factice, Chrome sans fenêtre, charge 4 à 8 sur 8 cœurs), administrateur d'agence. À 820 × 1180 : rail de 60 px, un appui de 1,1 s sur une icône n'ouvre aucune infobulle ; témoin à la souris : l'infobulle s'ouvre (« Reports », rendu en anglais). Même icône relevée pour Propriétaires, Clients et Équipe, pour Crédits et Abonnement, pour Maintenance et Carnet prestataires, pour Baux et Journal d'audit, pour Biens et Modération biens → le constat tient en entier. Classement : V7, ADR-0090 § 7 a retenu le rail et ses infobulles, TCK-2742 a pris les icônes des maquettes, et la piste laisse trois voies au choix. Recommandation : des icônes distinctes d'abord, qui servent aussi au bureau, avec la garde proposée ; le libellé court ou le panneau ensuite, sur maquette.
+- Mesure (2026-12-24, 5ba42b884, delegue) : relu l'entrée, la `Mesure` du mesureur, `catalogue.ts` (`Users` pour Propriétaires et Clients), `pages-admin.ts:85` (`Users` pour Équipe), ADR-0090 § 7, TCK-2742 et la référence gelée `app-commissions/a-4-bureau-1440.json` ; aucun banc relancé → le constat tient par lecture, et les maquettes validées par le porteur portent elles-mêmes `lucide-users` pour Propriétaires et pour Clients ; TCK-2742 a gardé en connaissance de cause deux entrées de même icône, « fidèle aux maquettes ». Recommandation : des icônes distinctes d'abord, dans `catalogue.ts` et `pages-admin.ts`, avec la garde proposée ; c'est la voie la moins chère, et elle sert aussi le rail replié au bureau. Le libellé court ou le panneau viendraient ensuite, sur maquette. V7 non délégué ici : c'est un choix de design qui s'écarte des maquettes. Il manque l'accord du porteur sur cet écart et le choix des icônes de remplacement ; la garde demanderait aussi de séparer « États des lieux » et « Entrées en attente », qui partagent la leur dans les maquettes.
 
 ### Téléphone couché : le menu de `/app` ne montre que deux commandes à la fois
 - Réf : P288.07
-- Statut : retenu · à valider — V7 : deux voies pour la coque du téléphone couché
+- Statut : validé — sous 30 rem de haut (le seuil de `WelcomeModal`) et dès `md`, la colonne entière de `AppSidebar` défile d'un seul tenant, tête, action principale, « Aller à » et compte compris, par une règle CSS bornée à cette hauteur ; pas de seconde coque, pas de barre d'onglets à cette largeur ; au-dessus de ce seuil rien ne change, l'action et « Aller à » y restent fixes comme TCK-2478 l'a écrit, et son commentaire dit l'exception ; tests : la règle est bornée à la hauteur ; mesure au navigateur à 844 × 390 et 932 × 430 : toutes les commandes s'atteignent au défilement et au clavier ; à 820 × 1180 et 1440 × 900 la coque est inchangée
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/layout/AppSidebar.tsx:1109,1157`
 - Constat :
@@ -8165,10 +8167,12 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - La palette « Aller à » donne les noms, mais coupe la dernière page (P288.03).
 - Piste : sous une hauteur d'environ 500 px, faire défiler tout le rail, ou garder la barre d'onglets et l'en-tête du téléphone. Garde : à définir avec la voie choisie.
 - Mesure (2026-12-24, d3a80f5ba, mesureur) : relu les lignes citées ; banc temporaire (retiré : vraies pages par `next dev`, API factice, Chrome sans fenêtre, charge 4 à 8 sur 8 cœurs), administrateur d'agence sans l'action principale. À 844 × 390 : pas de barre d'onglets, zone qui défile de 202 à 329, soit 127 px pour 745 px de contenu, 3 commandes entières sur 35 ; à 932 × 430 : 167 px, 4 commandes. L'action principale, absente ici, prend une ligne de 36 px : cela rend les 91 px du constat (calculé) → le constat tient. Classement : V7, la piste laisse deux voies (faire défiler tout le rail, ou rendre la coque du téléphone sous une certaine hauteur), et aucun ADR trouvé ne traite le téléphone couché. Recommandation : faire défiler tout le rail sous 30 rem de haut, au seuil de `WelcomeModal` ; c'est une règle CSS, sans seconde coque à cette largeur.
+- Mesure (2026-12-24, 5ba42b884, delegue) : relu l'entrée, la `Mesure` du mesureur, la coque de `AppSidebar.tsx` (tête, action, zone `defilement`, pied), ADR-0090, ADR-0133 et ADR-0134 ; cherché « paysage » et « téléphone couché » dans les ADR, les specs et l'audit UX ; aucun banc relancé → le constat tient par lecture, et aucune décision trouvée ne dit quelle coque reçoit un téléphone couché. Le commentaire de TCK-2478 dans `AppSidebar.tsx` écrit que l'action principale et « Aller à » « ne défilent pas : on les atteint toujours » : faire défiler tout le rail revient sur ce choix. Recommandation : faire défiler tout le rail sous 30 rem de haut (le seuil de `WelcomeModal`), par une règle CSS bornée à cette hauteur, sans seconde coque à maintenir. V7 non délégué ici : c'est un choix de design de la coque, que rien d'écrit n'appuie. Il manque l'accord du porteur pour que l'action, « Aller à » et le compte sortent de l'écran au défilement sur un téléphone couché.
+- Mesure (2026-12-24, 45733a746, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; recommandation du mesureur et de l'agent délégué reprise, V7 seul ; relu TCK-2478 et ses arbitrages du porteur : aucun ne parle du téléphone couché ni du défilement de l'action ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : deux voies pour la coque du téléphone couché ».
 
 ### Journal d'audit de l'agence : les filtres collés couvrent plus de la moitié de l'écran du téléphone
 - Réf : P288.08
-- Statut : retenu · à valider — V7 : ne plus coller, ou replier les filtres
+- Statut : validé (délégué) — le bloc de filtres du journal d'audit ne colle en haut qu'à partir de `md` et d'une hauteur d'écran de plus de 30 rem ; en dessous de l'un ou l'autre seuil, il défile avec la page ; aucun filtre, texte ni export ne change ; reste : replier les filtres dans une feuille au téléphone
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/admin/AuditTrail.tsx:314`
 - Constat :
@@ -8178,6 +8182,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Sur tablette debout, 226 px sur 1180 : sans gêne.
 - Piste : ne coller qu'à partir d'une largeur et d'une hauteur suffisantes, ou replier les filtres derrière un bouton au téléphone, comme les autres listes. Garde : le bloc ne colle pas sous `md`.
 - Mesure (2026-12-24, d3a80f5ba, mesureur) : relu la ligne citée, exacte ; banc temporaire (retiré : vraies pages par `next dev`, API factice, Chrome sans fenêtre, charge 4 à 8 sur 8 cœurs), textes français, 40 lignes, page défilée jusqu'en bas. Filtres collés : 226 px sur 390 à 844 × 390 ; de 56 à 578 à 390 × 844, soit 522 px, avec la barre d'onglets à 780, donc 202 px pour lire ; à 820 × 1180, 226 px ; à 1440 × 900, 132 px → le constat tient en entier. Classement : V7, la piste laisse deux voies et la seconde change l'écran du téléphone ; ADR-0134 § 2 dit où un bloc collé se pose, pas lequel doit coller. Recommandation : ne coller qu'à partir de `md` et d'une hauteur suffisante, sans texte neuf ni écran neuf ; replier les filtres derrière un bouton peut suivre avec les autres listes.
+- Mesure (2026-12-24, 5ba42b884, delegue) : relu l'entrée, la `Mesure` du mesureur, `AuditTrail.tsx:314`, ADR-0134 § 2, TCK-2989, la fiche « Journal d'audit » de l'audit UX (`06-agence.md` § 12) et le précédent de `FilterSidebar.tsx` ; aucun banc relancé → le bloc colle toujours à toute largeur ; ADR-0134 dit où un bloc collé se pose, pas que celui-ci doit coller ; l'audit propose pour le téléphone des « filtres en feuille », donc pas un bloc qui reste à l'écran. Délégation : V7, choix mineur et réversible (des classes CSS sur un seul bloc, ni texte, ni filtre, ni fonction retirés, défait en un commit), appuyé par le retour du porteur du 2026-10-12 (TCK-635, cité dans `FilterSidebar.tsx`), qui a fait défiler avec la page un panneau de filtres resté collé. La feuille de filtres, écran neuf, reste à décider.
 
 ### Fiche publique, de 768 à 1023 px : la discussion ouverte par « Écrire » couvre le bouton « Réserver »
 - Réf : P288.09
@@ -8203,3 +8208,126 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Tout reste atteignable en défilant.
 - Piste : un variant de hauteur, au seuil déjà employé par `WelcomeModal` (30 rem), qui décolle l'aperçu de l'assistant et l'en-tête du tunnel. Il servirait aussi à P288.07 et P288.08.
 - Mesure (2026-12-24, 5ba42b884, mesureur) : relu les lignes citées, exactes ; banc temporaire (retiré : vraies pages par `next dev`, API factice, Chrome sans fenêtre en tactile, charge 5 à 18 sur 8 cœurs). À 844 × 390, hauteur entre les barres : publication, agent connecté, 188 px (en-tête 64, aperçu 61, pied 77) ; dates d'un séjour, 189 px (en-tête jusqu'à 124, barre à 313) ; tiroir des filtres, 201 px ; recherche publique, 261 px. Deux précisions : sur la recherche, les deux barres s'effacent en défilant vers le bas et rendent les 390 px, donc 261 ne vaut qu'en haut de page ou en remontant ; et `SignaturesSurPlace.tsx:81` lit aussi l'orientation, par `landscape:hidden`, que le `grep` du constat ne voit pas. Sans compte (`/publish`), l'assistant n'a pas de barre d'aperçu : 257 px. Essai : aperçu masqué, le corps passe de 188 à 249 px ; en-tête du tunnel décollé et page défilée, 313 px au lieu de 189 → le constat tient, sauf « une seule règle ». Classement : V7, rien n'est cassé, aucune spec ni ADR trouvé ne traite la hauteur du téléphone couché, et la piste change la mise en page. Recommandation : le variant à 30 rem, le même que pour P288.07 et P288.08 ; dans l'assistant, reprendre sous ce seuil la forme du téléphone (l'œil dans l'en-tête, TCK-2988) plutôt que retirer l'aperçu ; dans le tunnel, décoller l'en-tête ; laisser le tiroir et la recherche.
+
+## Angle 289 — Lire un fichier absent ou illisible sur le disque des médias
+
+*Exploré le 2026-12-24 sur `pre-dev` 5ba42b884, par l'explorateur, sans sous-agent. Relu par l'explorateur lui-même : `PrivateMediaAccess`, `PdfImageEmbedder`, `DocumentVersionService`, `KycDocumentController`, `DocumentShareLinkController`, la signature de l'état des lieux et du bail, la duplication d'un bien, et les écrans du front qui ouvrent ces fichiers. Mesures : un fichier de test PHP temporaire, retiré, par requêtes HTTP sur la base de test (charge 5 à 11 sur 8 cœurs). Le disque privé est simulé par `RemoteDiskFake`, qui lève à la lecture d'un objet absent, comme les disques R2 en `'throw' => true` (lu, `config/filesystems.php`). Limites : aucun appel réel à R2, aucun écran joué dans un navigateur, nombre de fichiers perdus en préproduction non mesuré.*
+
+*Deux causes à distinguer : le fichier est perdu pour de bon, ou R2 ne répond pas un instant. Plusieurs lecteurs les confondent. L'archive du coffre, elle, les sépare depuis TCK-3270 par `PrivateMediaAccess::fichierPresent()` (lu).*
+
+*Ce qui tient (lu) : le filigrane rejoue son job sur une panne ; un relevé bancaire illisible passe à `failed` ; l'effacement d'un compte saute le renommage d'un fichier absent ; les téléchargements d'exports vérifient la présence du fichier et rendent 404 ou 410 ; les photos des messages et l'aperçu d'un document ont un repli. Les relais de fichiers du front rendent le statut de l'API tel quel.*
+
+### Le PDF d'un état des lieux signé perd une photo sans le dire, même quand l'original existe encore
+- Réf : P289.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Media/PdfImageEmbedder.php:36-60`, `:67-82`, `takussan-api/app/Http/Controllers/Api/InventoryController.php:287-302`, `takussan-api/resources/views/pdf/inventories/report.blade.php:157-164`
+- Constat :
+  - `conversionBytes()` prévoit de passer à l'original quand la vignette ne se lit pas. Mais sur un disque qui lève, `get()` sort par le `catch` de `dataUri()`, qui rend `null` : l'original n'est jamais essayé (lu).
+  - État des lieux signé par les deux parties, deux photos, vignette `preview` de la cuisine retirée, original présent : le PDF rend 200 et le gabarit ne reçoit plus que la photo du salon (mesuré). Original retiré aussi : même résultat (mesuré).
+  - L'empreinte imprimée est la même avant et après. Elle couvre pourtant les deux photos (mesuré pour l'égalité, lu pour ce qu'elle couvre).
+  - Omettre une photo plutôt que refuser le PDF est un choix écrit dans le code (lu, commentaire de `groupRoomPhotos()`). Le PDF ne porte aucune mention du manque : le gabarit ne reçoit que les photos lues (lu).
+  - Seule trace : un avertissement `pdf.image_embed_failed` au journal ; aucune exception rapportée (mesuré).
+  - Une erreur passagère de R2 suit le même `catch` (lu) : deux téléchargements du même document pourraient différer (déduit, à vérifier).
+  - Établi comment : lecture, puis signature et téléchargement par HTTP, données passées au gabarit relevées ; le PDF lui-même n'a pas été rendu.
+- Piste : essayer l'original quand la vignette lève, ce que le code voulait déjà faire. Pour une photo vraiment illisible, écrire dans la pièce concernée qu'une photo manque : c'est un texte neuf, au choix du porteur. Tests, sur un disque qui lève : vignette absente → la photo est dans le PDF ; original absent → la mention.
+
+### État des lieux : une photo perdue bloque la seconde signature en 500, et rien ne permet de la remplacer
+- Réf : P289.02
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Inventory/InventorySignatureService.php:152`, `:254-263`, `:416-424`, `takussan-api/app/Services/Signature/SignatureOtpService.php:105-109`
+- Constat :
+  - La seconde signature calcule l'empreinte de chaque photo en lisant ses octets sur le disque, dans la transaction (lu).
+  - Une photo sur deux retirée du disque : le bailleur signe (200), puis le locataire reçoit 500 à chaque essai, sans code. L'état reste `pending_signature`, signé par le bailleur seul (mesuré).
+  - Impossible d'en sortir par la photo : `DELETE /api/media/{id}` → 403 `media.evidence_locked`, `DELETE …/room-photos/{id}` → 422 `inventory.not_draft` (mesuré). L'ajout est refusé par la même garde de brouillon (lu).
+  - Reste la contestation (200, mesuré), dont aucun code ne ramène l'état des lieux en signature (lu : `InventoryStatus::Disputed` n'est écrit qu'une fois, dans `dispute()`).
+  - Signature sur place : le code SMS est retiré du cache avant la lecture des photos (lu). Après le 500, la base revient en arrière, pas le cache : il faudrait un nouveau code (déduit, à vérifier). Cela vaut aussi pour une panne passagère.
+  - Sur un disque qui ne lève pas (`local`, en développement), `(string) null` donnerait l'empreinte d'un fichier vide, figée comme preuve (lu, non joué).
+  - Établi comment : lecture, puis requêtes HTTP de test.
+- Piste : vérifier que les photos se lisent à la soumission et avant la première signature, avec un refus codé qui nomme la pièce, et une voie pour remplacer la photo perdue. À la seconde signature, un refus codé au lieu d'un 500, et le code SMS gardé. Tests : photo absente → refus codé, jamais 500, jamais l'empreinte du vide.
+
+### Lien de partage : un téléchargement qui échoue consomme une place, et le lien d'une seule ouverture est perdu
+- Réf : P289.03
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Controllers/Api/DocumentShareLinkController.php:91-108`, `takussan-web/src/components/share/ShareReception.tsx` (`telecharger`)
+- Constat :
+  - `recordDownload()` prend la place avant que le fichier soit ouvert. `stream()` lit ensuite la taille sur le disque, et lève si le fichier manque (lu).
+  - Lien à une ouverture, fichier absent (mesuré) :
+    - la page du lien → 200, avec le nom et la taille du document ;
+    - le téléchargement → 500, sans code, et `downloads_count` passe à 1 ;
+    - fichier remis en place → 410 `share_link.download_limit`.
+  - Une panne passagère de R2 suit le même chemin : la personne n'a rien reçu et son lien est épuisé.
+  - Le front dit d'abord « Le téléchargement n'a pas abouti. Réessayez dans un instant. », puis au second essai que le lien n'est plus valide (lu, `shareReception.downloadError`, `goneDescription`).
+  - TCK-3154 veut la place prise avant de servir le fichier, pour que deux téléchargements simultanés ne dépassent pas le plafond (lu, commentaire de `recordDownload()`).
+  - Établi comment : lecture, puis requêtes HTTP de test.
+- Piste : préparer la réponse (taille lue) avant de prendre la place, sans changer la mise à jour conditionnelle ; l'envoi reste après. Rendre `document.file_missing` quand le fichier n'existe pas. Tests : fichier absent → refus codé, compteur à 0 ; plafond et téléchargements simultanés inchangés.
+
+### Un document dont le fichier est perdu ne peut pas recevoir de nouvelle version : l'envoi rend 500
+- Réf : P289.04
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Document/DocumentVersionService.php:57-68`
+- Constat :
+  - Au premier remplacement, le fichier d'origine est copié en version 1. La copie lit l'original ; s'il manque, elle lève et toute la transaction tombe (lu).
+  - Document sans son fichier, deux envois d'une nouvelle version → 500 chacun, sans code, aucune version créée (mesuré).
+  - C'est le geste qui réparerait le document. Il reste à le supprimer et à le redéposer, ce qui perd ses liens de partage (déduit, à vérifier).
+  - Un document qui a déjà une version n'est pas touché : la copie n'a lieu qu'une fois (lu).
+  - Établi comment : lecture, puis requêtes HTTP de test.
+- Piste : quand l'original n'existe plus (`fichierPresent()` faux), le rapporter et enregistrer la nouvelle version sans lui ; une panne du disque, elle, lève toujours. Test : original absent → 201 et la version neuve est servie ; disque injoignable → échec, rien d'écrit.
+
+### « Télécharger » un document dont le fichier est perdu ouvre une adresse de stockage morte, et une version perdue se restaure sans avertir
+- Réf : P289.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Media/PrivateMediaAccess.php:107-127`, `takussan-api/app/Http/Controllers/Api/Media/PrivateMediaController.php:25-37`, `takussan-api/app/Services/Document/DocumentVersionService.php:118-140`, `takussan-web/src/components/documents/coffre/useTelechargementDuCoffre.ts`
+- Constat :
+  - `redirect()` signe une adresse du stockage sans vérifier que l'objet existe (lu).
+  - Fichier retiré : la fiche du document rend 200 avec une `file_url`, et cette adresse rend 302 vers le stockage. Le téléchargement d'une version perdue rend aussi 302 (mesuré).
+  - Le navigateur recevrait alors l'erreur XML du stockage, hors du site et sans explication (déduit, à vérifier contre R2).
+  - Le front sait dire « indisponible », mais seulement quand `file_url` est vide ; le coffre ouvre l'adresse dans un onglet et compte le geste réussi (lu).
+  - Aucune exception n'est levée côté API : ces ouvertures ratées ne se voient dans aucun journal du code (lu).
+  - Restaurer une version dont le fichier est perdu → 200, et elle devient le fichier servi (mesuré) : un document lisible cesse de l'être.
+  - Établi comment : lecture, puis requêtes HTTP de test.
+- Piste : dans `restoreVersion()`, refuser une version dont le fichier manque. À l'ouverture, vérifier la présence avant de signer coûte un appel à R2 par fichier, vignettes comprises : le réserver aux originaux, et rendre un 404 codé, est à peser. Tests : version sans fichier → refus codé, version active inchangée ; original absent → 404 codé, pas de 302.
+
+### Une panne passagère du stockage est annoncée comme un contrat de bail introuvable, et ne laisse aucune trace
+- Réf : P289.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Models/Lease.php:447-462`, `takussan-api/app/Http/Controllers/Api/DocumentPdfController.php:173-174`, `takussan-api/app/Services/Lease/LeaseSignatureService.php:381`
+- Constat :
+  - `frozenContractBytes()` attrape toute erreur et rend `null`, sans la rapporter (lu).
+  - Contrat figé sain, puis disque dont la lecture lève « timed out » → 409 `lease_signature.contract_missing`, « introuvable : la signature est suspendue. Contactez le support. », et zéro exception rapportée (mesuré).
+  - La signature lit la même méthode : même refus (lu, non joué). Le code 409 dit un état durable ; un nouvel essai suffirait.
+  - Un contrat réellement perdu ne se signale pas davantage : l'équipe ne l'apprend que si la personne écrit (lu).
+  - Refuser quand le contrat ne se lit pas est voulu (ADR-0042 § 1, cité dans le code). Seuls le message et le silence sont en cause.
+  - Établi comment : lecture, puis requête HTTP de test avec un disque qui lève.
+- Piste : rapporter l'erreur dans tous les cas, et rendre une réponse d'indisponibilité (503) quand le disque ne répond pas, 409 quand le fichier manque ou n'a plus l'empreinte. Tests : lecture qui lève, fichier présent → 503 rapporté ; fichier absent → 409 rapporté ; jamais de rendu à la volée.
+
+### Vérification d'une agence : une pièce perdue s'affiche comme une image cassée, alors que l'écran la dit fournie
+- Réf : P289.07
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Controllers/Api/KycDocumentController.php:16-31`, `takussan-web/src/components/admin/super/kyc/PiecesDuDossier.tsx:25-45`, `takussan-web/src/components/kyc/VerificationDeLAgence.tsx:428-438`
+- Constat :
+  - Pièce saine → 200 ; même pièce, fichier retiré → 500 `Server Error`, sans code (mesuré). Le relais du front rend ce statut tel quel (lu).
+  - Console : l'image n'a pas de `onError`, et une pièce PDF passe par un `<object>` dont le repli parle d'un aperçu indisponible. « Manquante » ne s'affiche que si la ligne n'existe pas (lu).
+  - Côté agence, « Voir » ouvre un onglet sur le JSON de l'erreur (déduit, à vérifier). Rien n'y dit de redéposer la pièce, alors que « Remplacer » est à côté quand le dossier le permet (lu).
+  - La trace de consultation s'écrit avant l'ouverture du fichier (lu) : l'ordre dit qu'une pièce non servie a été lue. Le test ne l'a pas isolé : sa seconde ouverture tombait dans la fenêtre où une consultation déjà tracée ne se réécrit pas (lu, `PersonalDataAccessLogger::record()`).
+  - P272.01 a arrêté la création de ces lignes ; celles déjà en base restent.
+  - Établi comment : lecture, puis requêtes HTTP de test ; écrans lus, non joués.
+- Piste : un 404 codé quand le fichier manque, et dans les deux écrans un état « Fichier illisible, à redéposer » ; c'est un texte neuf. Tests : fichier absent → 404 codé ; image en échec → l'état, pas l'image cassée.
+
+### Petites améliorations : rapport d'intervention, vignettes et duplication d'un bien
+- Réf : P289.08
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/app/Http/Controllers/Api/MaintenanceCompletionReportController.php:33-38`, `takussan-api/resources/views/pdf/maintenance/completion-report.blade.php:44-48`, `takussan-web/src/components/inventory/InventoryDetail.tsx:320`, `takussan-web/src/components/inventory/terrain/EcranDUnePiece.tsx:461`, `takussan-web/src/components/maintenance/MaintenanceGallery.tsx:81`, `takussan-api/app/Services/Property/PropertyDuplicationService.php:155-168`
+- Constat :
+  - Rapport d'intervention : même lecteur que P289.01. Si aucune photo « avant » ne se lit, le PDF écrit qu'il n'y a pas de photo, ce qui est faux (lu, non joué).
+  - Vignettes d'état des lieux et d'intervention : `<img>` sans `onError`. Une vignette perdue reste une image cassée, sans essai de l'original (lu).
+  - Duplication d'un bien avec `copy_media=true` : les photos sont copiées après la transaction. Une photo sur trois absente → 500, mais la copie existe avec une seule photo ; un second essai crée une seconde copie (mesuré). Le front n'envoie jamais `copy_media` (lu, `properties-server.ts:263`) : seul un appel direct de l'API est touché.
+  - Établi comment : lecture, et requêtes HTTP de test pour la duplication.
+- Piste : le rapport distingue « aucune photo » de « photo illisible » ; un repli commun des vignettes vers l'original ; dans la duplication, sauter et rapporter une photo absente. Tests : un par cas.
