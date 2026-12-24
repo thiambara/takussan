@@ -7992,7 +7992,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### « Proposer un autre créneau » laisse offert le créneau que l'API vient de refuser
 - Réf : P287.05
-- Statut : retenu · autonome
+- Statut : fait · TCK-3405
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/visits/dialogues-de-la-visite.tsx:58-71`, `takussan-web/src/lib/visites/useCreneaux.ts:39-59`, `takussan-api/app/Services/Visit/VisitSchedulingService.php:181-185`
 - Constat :
@@ -8003,6 +8003,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture des deux côtés, puis test temporaire.
 - Piste : dire le refus dans le dialogue, relire la grille du jour et désélectionner l'heure. Garde : après `visit.slot_overlap`, une seconde lecture part et le créneau n'est plus offert.
 - Mesure (2026-12-24, 9c2fd463b, mesureur) : relu le dialogue, `useCreneaux`, `GestesDeLaVisite::proposerUnCreneau` et `VisitSchedulingService` ; test Vitest temporaire (retiré, vrais composants, API simulée au niveau de `fetch`, charge 3 à 6 sur 8 cœurs) → refus `visit.slot_overlap` : la raison dans le seul toast, aucune alerte, une seule lecture de la grille, « 10:00 » toujours actif et choisi, alors que l'API simulée l'aurait rendu pris à une seconde lecture. Le refus de l'API est lu, non rejoué ; sur cette route, seul le chevauchement du bien est jugé, pas celui de l'agent. Le constat tient. Classement : A1, ADR-0133 § 14 pour la place du refus, et TCK-2586 a déjà écrit la conduite pour ce même code (l'erreur sous l'heure, les créneaux relus), livrée dans `PlanifierUneVisite.tsx`. Correctif : dire le refus dans le dialogue, sans toast d'erreur ; sur `visit.slot_overlap`, relire la grille du jour et désélectionner l'heure ; `useCreneaux` doit pour cela offrir une relecture.
+- Mesure (2026-12-24, 4c0212a99, implementeur) : refus `visit.slot_overlap` et autre refus : aucune alerte dans le dialogue (2 tests rouges avant correctif, témoin du succès vert) → la raison au-dessus des boutons, une seconde lecture de la grille, « 10:00 » désactivé et plus choisi ; un autre refus garde l'heure et ne relit rien ; ablation : la relecture retirée, 1 rouge ; l'heure gardée, 1 rouge.
 
 ### Quatre confirmations se ferment sur l'échec et ne laissent qu'un toast
 - Réf : P287.06
