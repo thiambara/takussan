@@ -140,6 +140,20 @@ class PropertyContactLeadTest extends TestCase
 
     // ── TCK-590 ─────────────────────────────────────────────────────────────────────────────
 
+    /** TCK-3547 (P301.01) — un numéro copié avec ses marques invisibles rendait 422, sans rien qui l'explique. */
+    public function test_un_numero_colle_avec_une_marque_invisible_est_accepte(): void
+    {
+        $property = Property::factory()->published()->create(['user_id' => User::factory()->create()->id]);
+
+        $this->postJson("/api/public/properties/{$property->slug}/contact-lead", [
+            'name' => 'Awa Diop',
+            'phone' => "\u{202A}+221 77 123\u{2011}45\u{2011}67\u{202C}",
+            'message' => 'Disponible ce samedi ?',
+        ])->assertCreated();
+
+        $this->assertSame('+221771234567', PropertyContactLead::query()->sole()->phone);
+    }
+
     /** AC3 — le téléphone seul suffit ; ni téléphone ni e-mail → 422 ; un numéro sans indicatif → 422. */
     public function test_un_telephone_seul_suffit_et_il_faut_l_un_des_deux(): void
     {

@@ -19,6 +19,9 @@ use Illuminate\Contracts\Validation\ValidationRule;
  *   `00221771234567`    → `+221771234567`   préfixe international `00`
  *   `221771234567`      → `+221771234567`   indicatif sans `+`
  *
+ * TCK-3547 (P301.01) — un numéro COPIÉ porte parfois des caractères qui ne se voient pas : ils partent d'abord
+ * ({@see self::sansMarques()}).
+ *
  * Rien d'autre n'est deviné : un numéro qui ne prend aucune de ces formes reste tel quel, et la
  * règle le refuse.
  *
@@ -51,7 +54,7 @@ final class TelephoneSaisi implements ValidationRule
             return $value;
         }
 
-        $numero = preg_replace('/[\s.\-()\/]+/u', '', $value) ?? $value;
+        $numero = preg_replace('/[\s.\-()\/]+/u', '', self::sansMarques($value)) ?? $value;
 
         if (str_starts_with($numero, '00')) {
             $numero = '+'.substr($numero, 2);
@@ -64,6 +67,16 @@ final class TelephoneSaisi implements ValidationRule
         }
 
         return $numero;
+    }
+
+    /**
+     * TCK-3547 (P301.01) — les caractères de format (`\p{Cf}` : marques de sens d'écriture, largeur nulle)
+     * retirés, et tout tiret (`\p{Pd}`, dont l'insécable U+2011) ramené au tiret ordinaire. Rien d'autre : le pont
+     * s'en sert sans deviner d'indicatif. Hors UTF-8, la valeur est rendue telle quelle. `lib/phone.ts` fait de même.
+     */
+    public static function sansMarques(string $value): string
+    {
+        return preg_replace(['/\p{Cf}+/u', '/\p{Pd}/u'], ['', '-'], $value) ?? $value;
     }
 
     /**

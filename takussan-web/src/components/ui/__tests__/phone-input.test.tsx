@@ -63,6 +63,19 @@ describe('<PhoneInput> — TCK-566', () => {
     expect(screen.queryByText('+221')).not.toBeInTheDocument();
   });
 
+  // TCK-3547 (P301.01) — la marque collée devant le « + » ne se voit pas : l'indicatif du Sénégal restait
+  // affiché devant un numéro français.
+  it('un numéro étranger COLLÉ entre des marques invisibles passe en international, sans la marque', async () => {
+    const user = userEvent.setup();
+    render(<Banc />);
+    const champ = screen.getByLabelText('Numéro');
+    await user.click(champ);
+    await user.paste('\u202A+33 6 12 34 56 78\u202C');
+    expect(screen.getByTestId('valeur')).toHaveTextContent('+33612345678');
+    expect(champ).toHaveValue('+33 6 12 34 56 78');
+    expect(screen.queryByText('+221')).not.toBeInTheDocument();
+  });
+
   it('une valeur enregistrée sous la forme corrompue s’affiche remise dans l’ordre', () => {
     render(<Banc initial="780143710+221" />);
     expect(screen.getByLabelText('Numéro')).toHaveValue('780143710');
