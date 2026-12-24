@@ -8033,7 +8033,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Aucune garde ne voit un refus dit par un toast dans une surface ouverte
 - Réf : P287.08
-- Statut : retenu · autonome
+- Statut : fait · TCK-3407
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components`, `docs/adr/0133-une-mesure-de-la-fenetre-et-le-mode-saisie-des-formulaires-plein-ecran.md` (§ 14)
 - Constat :
@@ -8042,6 +8042,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : `grep` et lecture.
 - Piste : après P287.03, un test qui relève les fichiers rendant un dialogue ou une feuille et levant un toast de type `error`, avec une liste d'exceptions motivées. Limite à écrire : il ne voit pas un toast levé par le parent du dialogue.
 - Mesure (2026-12-24, 9c2fd463b, mesureur) : `grep` de « 0133 § 14 » dans `takussan-web/src`, et de « 0133 » dans `scripts` → deux tests, `AnonymousLeadDialog.refus.tck-3260.test.tsx` pour ce seul dialogue et `primitives-neuves-tck-2689.test.tsx` pour la place du toast ; aucun script. Relevé sous `src/components`, hors tests : 19 fichiers nomment un dialogue, une feuille ou un panneau et lèvent un toast `type: 'error'` ; tous ne sont pas en faute, je ne les ai pas classés. Le constat tient. Classement : A5, un test ajouté sans resserrer de seuil, pour une règle déjà écrite (ADR-0133 § 14). Correctif : un test qui relève les surfaces portant un champ de saisie et levant un toast d'erreur, avec la liste des cas d'aujourd'hui, chacun motivé, qu'un cas neuf fait rougir ; les simples confirmations restent dehors tant que P287.03 n'est pas tranchée, et le test dit qu'il ne voit pas un toast levé par le parent.
+- Mesure (2026-12-24, 4c0212a99, implementeur) : aucune garde sur les surfaces de saisie → relevé statique en vitest, formes éprouvées par des exemples ; 7 fichiers relevés, 4 motivés, 3 en dette (P287.03) sous un plafond qui ne peut que baisser ; ablation : le dialogue de P287.04 puis celui de P287.05 remis à leur version d'avant, 1 rouge chacun, le fichier nommé.
 
 ### Petites améliorations
 - Réf : P287.09
