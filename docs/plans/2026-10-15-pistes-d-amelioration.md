@@ -7626,7 +7626,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un brouillon d'assistant illisible passe pour vide, et la première frappe l'écrase sur le serveur
 - Réf : P285.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3381
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/hooks/useWizardDraft.ts:149-155,171`, `takussan-web/src/components/leases/CreateLeaseForm.tsx:599-632`, `takussan-web/src/components/wizard/WizardReprenable.tsx:173,215`, `takussan-web/src/components/agency/UpgradeRequestForm.tsx:118,133`, `takussan-web/src/components/property-form/PropertyWizard.tsx:650`, `takussan-api/app/Http/Controllers/WizardDraftController.php:79-93`
 - Constat :
@@ -7639,6 +7639,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture du hook, de ses consommateurs et du contrôleur, puis tests temporaires.
 - Piste : rendre l'échec de la lecture distinct du brouillon absent, le dire avec « Réessayer », et n'enregistrer rien tant que le brouillon n'a pas été lu (404 compte comme lu). Garde : lecture en 500 puis frappe → aucun `PUT`, dans le hook et pour chaque consommateur.
 - Mesure (2026-12-24, c65a7b5df, mesureur) : relu le hook, ses consommateurs et `WizardDraftController::upsert()` (`step` et `data` remplacés en entier) ; test Vitest temporaire (retiré, vrais composants, API simulée au niveau de `fetch`, sans nouvel essai, charge 5 à 8 sur 8 cœurs), lecture du brouillon en 500, puis une saisie → bail : aucune alerte, loyer 670 000 au lieu des 720 000 du brouillon, `PUT {step: 2, valeurs: {start_date}}` seul ; `WizardReprenable` et passage en agence : `PUT` du caractère tapé et de champs vides. Témoins en 200 : le `PUT` garde tout le brouillon. Le point « à vérifier » des zones l'est : brouillon à deux zones illisible, l'écran n'en montre aucune, et « Modifier » puis « Enregistrer » envoie `intervention_zones: []` (témoin : les deux zones). Dépôt d'un bien : même forme, relu, non joué. Le constat tient en entier. Classement : A1, TCK-250 promet la reprise « sans perdre la saisie », et le guide de design prescrit `ErrorState` ; le correctif dit l'échec avec les textes communs et retient l'écriture tant que la lecture n'a rendu ni brouillon ni 404.
+- Mesure (2026-12-24, d50b0a440, implementeur) : reproduit avant correctif, avec le vrai crochet et l'API simulée au niveau de `fetch` : lecture en 500, puis une saisie → l'échec n'est dit sur aucun des quatre écrans (dépôt d'un bien compris, jusque-là non joué) ni pour l'agent invité, 10 tests rouges. Corrigé : le crochet rend `lectureEnEchec` et `relire`, et n'écrit rien tant que la lecture n'a rendu ni brouillon ni 404 ; l'échec et « Réessayer » remplacent le formulaire vierge, sauf une saisie déjà faite dans le bail, qui reste à l'écran sans s'enregistrer. Tests verts ; chaque garde retirée une à une en fait rougir au moins un.
 
 ### Une facture part à 0 % de TVA et en XOF quand les réglages de l'agence ne se lisent pas
 - Réf : P285.02
