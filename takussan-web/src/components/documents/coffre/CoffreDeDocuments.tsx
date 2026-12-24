@@ -30,6 +30,7 @@ import {
 } from '@/lib/documents/coffre';
 import { ciblesDeRangement } from '@/lib/documents/rangement';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
 import { useArchivesPreparees, useCoffreDeDocuments, useDemanderLArchive, useRechercheDansLeCoffre } from '@/lib/queries/coffre';
 import { cn } from '@/lib/utils';
 import { jourADakar } from '@/lib/visites/par-le-temps';
@@ -123,7 +124,8 @@ export function CoffreDeDocuments() {
     );
   }
 
-  if (requete.isError || !requete.data) {
+  // P284.05 (TCK-3370) — l'ajout en cours vit sous cette branche : une relecture en panne ne le démonte pas.
+  if (erreurRemplaceLEcran(requete) || !requete.data) {
     return (
       <div className="space-y-6">
         <PageHeader title={t('titre')} />

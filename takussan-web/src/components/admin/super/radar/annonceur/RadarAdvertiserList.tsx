@@ -190,6 +190,7 @@ function FilesDesAnnonceurs() {
         lecture={{
           chargement: file === null || liste.isPending,
           erreur: liste.error,
+          donnee: liste.data,
           onRetry: () => void liste.refetch(),
           quoi: 'liste',
           vide: liste.isSuccess && lignes.length === 0,

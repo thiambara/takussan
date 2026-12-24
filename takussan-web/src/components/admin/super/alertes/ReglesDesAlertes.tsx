@@ -288,6 +288,7 @@ export function ReglesDesAlertes() {
       lecture={{
         chargement: lecture.isPending,
         erreur: lecture.error,
+        donnee: lecture.data,
         onRetry: () => void lecture.refetch(),
         vide: regles.length === 0,
         classeDeLigne: 'h-13',

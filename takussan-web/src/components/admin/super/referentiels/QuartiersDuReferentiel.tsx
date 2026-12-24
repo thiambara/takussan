@@ -139,6 +139,7 @@ export function QuartiersDuReferentiel() {
             <EtatDeLecture
               chargement={liste.isPending}
               erreur={liste.error}
+              donnee={liste.data}
               onRetry={() => void liste.refetch()}
               quoi="liste"
               lignesDeSquelette={8}
@@ -288,7 +289,7 @@ function FicheDuQuartier({ id, fermer }: { readonly id: number; readonly fermer:
           </Button>
         </div>
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4">
-          <EtatDeLecture chargement={fiche.isPending} erreur={fiche.error} onRetry={() => void fiche.refetch()} lignesDeSquelette={4} classeDeLigne="h-20">
+          <EtatDeLecture chargement={fiche.isPending} erreur={fiche.error} donnee={fiche.data} onRetry={() => void fiche.refetch()} lignesDeSquelette={4} classeDeLigne="h-20">
             {q ? (
               <>
                 <PhotoDeTete id={q.id} nom={q.name} ville={q.city.name} photo={q.photo} />

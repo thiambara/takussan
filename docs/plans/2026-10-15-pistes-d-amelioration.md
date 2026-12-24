@@ -7444,7 +7444,7 @@ une prop de rendu, ou une même clé lue par deux hooks différents, peut lui é
 
 ### « Reste à rapprocher » boucle sans fin quand la lecture des relevés de banque échoue
 - Réf : P284.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3366
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/admin/reconciliation/reste/ResteARapprocher.tsx:107,153-160,460`, `takussan-web/src/components/admin/reconciliation/StatementsList.tsx:52`
 - Constat :
@@ -7456,10 +7456,11 @@ une prop de rendu, ou une même clé lue par deux hooks différents, peut lui é
   - Établi comment : lecture, puis test temporaire hors de `act()`.
 - Piste : donner à `releves` sa branche d'erreur avec « Réessayer » avant de monter `Contenu`, ou ne plus faire dépendre le squelette de `releves`. Garde : compter les lectures des relevés en échec, et en refuser plus de deux.
 - Mesure (2026-12-24, efe484c26, mesureur) : relu le composant et `StatementsList` ; test Vitest temporaire (retiré, vrais composants, API simulée au niveau de `fetch`, charge 4 à 7 sur 8 cœurs), 4 s, réponses en 50 ms → relevés en 403 : 18 lectures des relevés et 51 de `pending-payments` ; en 503 : 9 et 24 ; squelette encore à l'écran à la fin, ni alerte ni « Réessayer ». Témoin en 200 : 1 lecture des relevés, plus de squelette. Le harnais ne réessaie pas une lecture en échec, d'où un compte en 5xx plus haut qu'en vrai ; la boucle, elle, tient. Le 429 entretenu n'a pas été joué. Classement : A1, même défaut que P269.01, dont TCK-3265 a écrit l'attendu (au plus deux lectures, l'échec affiché avec « Réessayer »).
+- Mesure (2026-12-24, be1fa136f, implementeur) : test `ResteARapprocher.relectures.test.tsx` (vrais composants, réseau simulé, charge 5 sur 8 cœurs), avant correctif : relevés en 503 et en 403 → 10 lectures (la doublure cède après 8), ni alerte ni « Réessayer » → les relevés jamais lus rendent `EchecDeLecture` à la place du contenu ; au plus 2 lectures, « Réessayer » rend la page, une relecture en panne garde la liste. Sans le correctif : 3 rouges sur 4.
 
 ### Le paramétrage CSV de l'import perd ce qu'on y tape à chaque relecture, même réussie
 - Réf : P284.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3368
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/admin/reconciliation/reste/ResteARapprocher.tsx:184-194`, `takussan-web/src/components/admin/reconciliation/CsvMappingForm.tsx`
 - Constat :
@@ -7470,10 +7471,11 @@ une prop de rendu, ou une même clé lue par deux hooks différents, peut lui é
   - Établi comment : lecture, puis test temporaire.
 - Piste : ne remonter le formulaire qu'après un enregistrement réussi, ou sur une clé tirée du contenu. Garde : relecture identique → la saisie reste.
 - Mesure (2026-12-24, efe484c26, mesureur) : relu `ReglagesDeLImport` (`key={mapping.dataUpdatedAt}`) ; test Vitest temporaire (retiré, vrais composants, API simulée au niveau de `fetch`, relecture provoquée par `refetchQueries` et non par le retour sur l'onglet, charge 4 à 7 sur 8 cœurs), « Date op » tapé → relecture en 200 et réponse identique : champ vide, autre nœud ; en 503 : formulaire remplacé par l'erreur, vide après « Réessayer ». Le constat tient en entier, panne comprise. Aucun commentaire ni ticket ne demande de repartir de zéro à chaque lecture. Classement : A1, TCK-3160 veut que la personne garde ce qu'elle a saisi quand l'écran se relit, et la correction (clé posée sur l'enregistrement réussi, `erreurRemplaceLEcran` pour la panne) ne change rien d'autre à l'écran.
+- Mesure (2026-12-24, be1fa136f, implementeur) : même fichier de test, « Date op » tapé puis relecture en 200 identique, 503 et 429, avant correctif → champ remis à « Date », ou formulaire disparu → clé tirée du contenu du paramétrage et `erreurRemplaceLEcran` ; la saisie reste dans les trois cas, un paramétrage changé entre-temps remplace le formulaire, un 403 aussi. Sans le correctif : 3 rouges sur 5.
 
 ### Le locataire qui signale un problème perd ses photos et son texte si ses baux se relisent mal
 - Réf : P284.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3370
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/maintenance/acteurs/SignalementDuLocataire.tsx:91-94,194`, `takussan-web/src/components/maintenance/MaintenanceNewLauncher.tsx:77-88`, `takussan-web/src/components/maintenance/acteurs/MesDemandesDuLocataire.tsx:59,186`, `takussan-web/src/lib/queries/leases.ts:142`
 - Constat :
@@ -7486,10 +7488,11 @@ une prop de rendu, ou une même clé lue par deux hooks différents, peut lui é
   - Établi comment : lecture, puis tests temporaires.
 - Piste : employer `erreurRemplaceLEcran` à la place de `isError` sur ces trois écrans. Garde : relecture en 503 → photo et texte restent.
 - Mesure (2026-12-24, efe484c26, mesureur) : relu les trois écrans ; test Vitest temporaire (retiré, vrais composants, API simulée au niveau de `fetch`, relecture provoquée par `refetchQueries` et non par le retour sur l'onglet, charge 4 à 7 sur 8 cœurs), une photo et « fuite » → locataire, en 503 comme en 429 : « Impossible de charger vos baux. », puis après « Réessayer » champ vide et plus de photo ; lanceur du personnel en 503 : description perdue ; témoins en 200 : tout reste. « Mes demandes » a la même branche `lu.isError` au-dessus de l'état local de `CarteAConfirmer` (commentaire et photos) : lu, non joué. Classement : A1, la règle écrite de TCK-3160 (« une panne garde la dernière réponse ; un refus ou une absence la remplace »), que ces écrans n'emploient pas.
+- Mesure (2026-12-24, be1fa136f, implementeur) : `relecture-en-panne.test.tsx` (vrais composants, réseau simulé, charge 5 à 8 sur 8 cœurs), texte et photo saisis, relecture en 503, avant correctif : signalement du locataire, demande du personnel et contestation de « Mes demandes » (enfin jouée) → formulaire disparu → `erreurRemplaceLEcran` sur les trois ; texte et photos restent, un 403 remplace. Ablation : 3 rouges sur 3.
 
 ### Dans la console, toute relecture en panne efface la saisie en cours : réglages, motif de rejet KYC, texte d'un quartier
 - Réf : P284.04
-- Statut : retenu · autonome
+- Statut : fait · TCK-3372
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/admin/super/briques/PageDeConsole.tsx:101`, `takussan-web/src/components/admin/super/platform-settings.tsx:106`, `takussan-web/src/components/admin/super/kyc/FileKyc.tsx:63-68,193-196`, `takussan-web/src/components/admin/super/TextesDuLieu.tsx:100`, `takussan-web/src/lib/url-signee.ts:22-25`
 - Constat :
@@ -7504,10 +7507,11 @@ une prop de rendu, ou une même clé lue par deux hooks différents, peut lui é
   - Établi comment : lecture, puis tests temporaires sur les trois écrans.
 - Piste : passer à la brique la donnée déjà lue, ou la requête entière, et y juger par `erreurRemplaceLEcran`, une seule fois pour toute la console ; même règle dans `TextesDuLieu`. Garde : un test de la brique, donnée lue puis relecture en 503 → les enfants restent, en 403 → ils partent.
 - Mesure (2026-12-24, efe484c26, mesureur) : relu la brique : `EtatDeLecture`, dans `PageDeConsole.tsx`, remplace ses enfants dès que `erreur` est posée ; test Vitest temporaire (retiré, vrais composants, API simulée au niveau de `fetch`, relecture provoquée par `refetchQueries` et non par le retour sur l'onglet, charge 4 à 7 sur 8 cœurs) → en 503, réglage tapé « 123 » : écran d'erreur, puis « 480 » après « Réessayer » ; motif KYC « NINEA illisible » : disparu, panneau de rejet refermé ; chapeau d'un quartier : disparu, sans « Réessayer » ; les trois témoins en 200 gardent la saisie. Une précision : l'écran des intégrations n'est pas le seul protégé, `system-health.tsx:143`, `scheduler.tsx:195` et `failed-jobs.tsx:379,450` passent aussi `data ? null : error`. Reversement et fiche du Radar : même appel, lus, non joués. Classement : A1, la règle écrite de TCK-3160 (« une panne garde la dernière réponse ; un refus ou une absence la remplace ») ; le refus de niveau (« Réservé ») et le 404 doivent continuer de remplacer l'écran.
+- Mesure (2026-12-24, be1fa136f, implementeur) : tests joués avant correctif, 6 rouges : relecture en 503, la brique efface son contenu (503, 429, page entière), et la saisie des Paramètres, du motif KYC et du chapeau d'un quartier disparaît → `EtatDeLecture` reçoit `donnee` (obligatoire) et juge par `erreurRemplaceLEcran`, `TextesDuLieu` aussi ; un 403 remplace toujours l'écran. Ablation : les 6 mêmes rouges.
 
 ### Le personnel qui dépose un document perd le fichier et la fiche remplie si le coffre se relit mal
 - Réf : P284.05
-- Statut : retenu · autonome
+- Statut : fait · TCK-3370
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/documents/agence/DocumentsDeLAgence.tsx:75,168-175`, `takussan-web/src/components/documents/DocumentUploadDialog.tsx:70-75`, `takussan-web/src/components/documents/coffre/CoffreDeDocuments.tsx:126,489`
 - Constat :
@@ -7517,10 +7521,11 @@ une prop de rendu, ou une même clé lue par deux hooks différents, peut lui é
   - Établi comment : lecture, puis test temporaire.
 - Piste : `erreurRemplaceLEcran` sur les deux coffres. Garde : relecture en 503, dialogue ouvert → la saisie reste.
 - Mesure (2026-12-24, efe484c26, mesureur) : relu les deux coffres ; test Vitest temporaire (retiré, vrais composants, API simulée au niveau de `fetch`, relecture provoquée par `refetchQueries` et non par le retour sur l'onglet, charge 4 à 7 sur 8 cœurs), dialogue ouvert, nom « Bail signé » et `bail.pdf` choisi → coffre de l'agence relu en 503 : dialogue démonté ; après « Réessayer », nom vide et fichier perdu, ce que le constat n'avait pas joué ; témoin en 200 : nom et fichier restent. Le coffre personnel rend `AjoutAuCoffre` après la même branche `requete.isError` : lu, non joué. Classement : A1, la règle écrite de TCK-3160 (« une panne garde la dernière réponse ; un refus ou une absence la remplace »).
+- Mesure (2026-12-24, be1fa136f, implementeur) : même test, avant correctif : documents de l'agence (nom et `bail.pdf`) → dialogue démonté ; coffre personnel, jamais joué jusqu'ici → démonté aussi → `erreurRemplaceLEcran` sur les deux coffres ; nom et fichier restent, un 403 remplace. Ablation : 2 rouges sur 2.
 
 ### Quand les profils ne se lisent pas, le personnel d'une agence voit un coffre personnel vide à la place des documents de l'agence
 - Réf : P284.06
-- Statut : retenu · autonome
+- Statut : fait · TCK-3374
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/documents/EspaceDesDocuments.tsx:29-43`, `takussan-web/src/hooks/usePersonnelActif.ts:34-36`
 - Constat :
@@ -7531,10 +7536,11 @@ une prop de rendu, ou une même clé lue par deux hooks différents, peut lui é
   - Établi comment : lecture, puis test temporaire.
 - Piste : dire l'échec avec « Réessayer » quand les profils manquent (`lectureManquante`), avant de choisir. Garde : profils en 500 → ni coffre personnel, ni « Aucun document ».
 - Mesure (2026-12-24, efe484c26, mesureur) : relu `EspaceDesDocuments` et `useAgenceDuPersonnelActif` ; test Vitest temporaire (retiré, vrais composants, API simulée au niveau de `fetch`, relecture provoquée par `refetchQueries` et non par le retour sur l'onglet, charge 4 à 7 sur 8 cœurs), compte d'agent, profils en 500 → seul `GET /api/me/document-vault` part, l'écran dit « Aucun document pour l’instant » et « Vos pièces, votre contrat et vos quittances », sans alerte ni « Réessayer » ; témoin en 200 : `GET /api/agency/document-vault`. À la relecture, toujours en échec, le squelette de la page revient. La perte d'un dépôt à ce moment n'a pas été jouée. Classement : A1, le composant écrit que, tant que les profils ne sont pas lus, il ne montre « ni l'un ni l'autre », et TCK-3265 donne la forme de l'échec (`lectureManquante`, « Réessayer »).
+- Mesure (2026-12-24, be1fa136f, implementeur) : test joué avant correctif, profils en 500 : aucune alerte, l'écran ouvre le coffre personnel → l'échec et « Réessayer » avant le choix (`lectureManquante`), aucun coffre demandé, et la reprise mène à `GET /api/agency/document-vault` ; une relecture en 503 ne change rien. Les 2 tests neufs étaient rouges sans le correctif.
 
 ### L'agent perd les langues et les quartiers cochés de sa fiche publique, dès 30 secondes
 - Réf : P284.07
-- Statut : retenu · autonome
+- Statut : fait · TCK-3370
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/profile/ProfileAgentDirectorySection.tsx:74-96`, `takussan-web/src/components/profile/ProfileCustomerSection.tsx:46-63`, `takussan-web/src/hooks/useProfiles.ts:56-64`
 - Constat :
@@ -7544,10 +7550,11 @@ une prop de rendu, ou une même clé lue par deux hooks différents, peut lui é
   - Établi comment : lecture, puis test temporaire.
 - Piste : `erreurRemplaceLEcran` sur les deux sections. Garde : relecture en 503 → la case reste cochée.
 - Mesure (2026-12-24, efe484c26, mesureur) : relu les deux sections et `useMyProfiles` (fraîcheur 30 s) ; test Vitest temporaire (retiré, vrais composants, API simulée au niveau de `fetch`, relecture provoquée par `refetchQueries` et non par le retour sur l'onglet, charge 4 à 7 sur 8 cœurs), « Wolof » coché → en 503 le formulaire disparaît, et la case est décochée après « Réessayer » ; témoin en 200 : elle reste cochée. Les quartiers vivent dans le même état local (lu). Préférences du client : même branche `query.isError`, sans « Réessayer » (lu, non joué). Classement : A1, la règle écrite de TCK-3160 (« une panne garde la dernière réponse ; un refus ou une absence la remplace »).
+- Mesure (2026-12-24, be1fa136f, implementeur) : même test, avant correctif : « Wolof » coché, profils relus en 503 → case disparue ; villes préférées du client, jamais jouées jusqu'ici → disparues → `erreurRemplaceLEcran` sur les deux sections ; la saisie reste, un 403 remplace. Ablation : 2 rouges sur 2. L'erreur des préférences reste sans « Réessayer », ce que la piste ne demandait pas.
 
 ### L'avis en cours d'écriture, sur une visite ou sur un bien, disparaît quand une relecture tombe en panne
 - Réf : P284.08
-- Statut : retenu · autonome
+- Statut : fait · TCK-3370
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/visits/client/MesVisites.tsx:65-74`, `takussan-web/src/components/profile/ProfileReviewsList.tsx:298-311`
 - Constat :
@@ -7557,6 +7564,7 @@ une prop de rendu, ou une même clé lue par deux hooks différents, peut lui é
   - Établi comment : lecture, puis tests temporaires.
 - Piste : ne remplacer la page que si une lecture n'a jamais rien rendu, ou est refusée ; ajouter `onRetry` à l'erreur des avis. Garde : relecture en 503 → le texte reste.
 - Mesure (2026-12-24, efe484c26, mesureur) : relu les deux écrans ; test Vitest temporaire (retiré, vrais composants, API simulée au niveau de `fetch`, relecture provoquée par `refetchQueries` et non par le retour sur l'onglet, charge 4 à 7 sur 8 cœurs), « Tres bien » tapé → « Mes visites », seule la lecture des visites closes à venir en 503 : « Vos visites n’ont pas pu être chargées. », texte vide après « Réessayer » ; « À laisser » en 503 : texte perdu, alerte sans « Réessayer » ; les deux témoins en 200 gardent le texte. Classement : A1, la règle écrite de TCK-3160 (« une panne garde la dernière réponse ; un refus ou une absence la remplace ») ; `onRetry` est une prop déjà prévue d'`ErrorState`, sans texte neuf.
+- Mesure (2026-12-24, be1fa136f, implementeur) : même test, avant correctif : « Très bien » tapé, seule la lecture des visites closes à venir en 503 → texte perdu ; « À laisser » en 503 → texte perdu, et aucun « Réessayer » → `erreurRemplaceLEcran` sur les cinq lectures et sur les avis à laisser, `onRetry` ajouté ; le texte reste, un 403 remplace. Ablation : 3 rouges sur 3.
 
 ### Le dialogue « Mettre en avant » se ferme ou se vide quand les profils ou les crédits ne se relisent pas
 - Réf : P284.09

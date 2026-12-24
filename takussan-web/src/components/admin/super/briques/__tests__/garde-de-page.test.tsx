@@ -209,7 +209,7 @@ describe('AC3 — une lecture en échec n’est pas un refus', () => {
     chemin = '/super-admin/reports';
     const relancer = vi.fn();
     const { container } = rendre(
-      <PageDeConsole title="Rapports" lecture={{ chargement: false, erreur: new ApiError(500, { message: MESSAGE_API }), onRetry: relancer }}>
+      <PageDeConsole title="Rapports" lecture={{ chargement: false, erreur: new ApiError(500, { message: MESSAGE_API }), donnee: undefined, onRetry: relancer }}>
         <p>contenu</p>
       </PageDeConsole>,
       { compte: COMPTE, gestes: VIEWER },
@@ -227,7 +227,7 @@ describe('AC3 — une lecture en échec n’est pas un refus', () => {
     chemin = '/super-admin/reports';
     const refus = new ApiError(403, { code: 'platform.ability_missing', message: 'Your operator level does not allow this action.' });
     const { container } = rendre(
-      <PageDeConsole title="Rapports" lecture={{ chargement: false, erreur: refus, onRetry: vi.fn() }}>
+      <PageDeConsole title="Rapports" lecture={{ chargement: false, erreur: refus, donnee: undefined, onRetry: vi.fn() }}>
         <p>contenu</p>
       </PageDeConsole>,
       { compte: COMPTE, gestes: VIEWER },
@@ -242,7 +242,7 @@ describe('AC3 — une lecture en échec n’est pas un refus', () => {
   it('un 403 de second facteur n’est pas un refus de niveau : il ne rend pas « Réservé »', () => {
     chemin = '/super-admin/reports';
     rendre(
-      <PageDeConsole title="Rapports" lecture={{ chargement: false, erreur: new ApiError(403, { code: 'two_factor_step_up_required' }), onRetry: vi.fn() }}>
+      <PageDeConsole title="Rapports" lecture={{ chargement: false, erreur: new ApiError(403, { code: 'two_factor_step_up_required' }), donnee: undefined, onRetry: vi.fn() }}>
         <p>contenu</p>
       </PageDeConsole>,
       { compte: COMPTE, gestes: VIEWER },
@@ -256,7 +256,7 @@ describe('Passe des briques (2026-12-04) — la forme des maquettes pour la pann
   it('la panne : la phrase rassurante et « Réessayer » à l’icône de reprise (`PanneLecture`)', () => {
     chemin = '/super-admin/reports';
     rendre(
-      <PageDeConsole title="Rapports" lecture={{ chargement: false, erreur: new ApiError(500, {}), onRetry: vi.fn() }}>
+      <PageDeConsole title="Rapports" lecture={{ chargement: false, erreur: new ApiError(500, {}), donnee: undefined, onRetry: vi.fn() }}>
         <p>contenu</p>
       </PageDeConsole>,
       { compte: COMPTE, gestes: VIEWER },
@@ -268,7 +268,7 @@ describe('Passe des briques (2026-12-04) — la forme des maquettes pour la pann
   it('une lecture de lignes se charge en table (`SqueletteLignes`) : une tête et une ligne de 40 px par ligne demandée', () => {
     chemin = '/super-admin/reports';
     rendre(
-      <PageDeConsole title="Rapports" lecture={{ chargement: true, erreur: null, onRetry: vi.fn(), lignesDeSquelette: 4 }}>
+      <PageDeConsole title="Rapports" lecture={{ chargement: true, erreur: null, donnee: undefined, onRetry: vi.fn(), lignesDeSquelette: 4 }}>
         <p>contenu</p>
       </PageDeConsole>,
       { compte: COMPTE, gestes: VIEWER },
@@ -281,7 +281,7 @@ describe('Passe des briques (2026-12-04) — la forme des maquettes pour la pann
   it('un squelette de tuiles (`rounded-xl`) garde ses blocs', () => {
     chemin = '/super-admin/reports';
     rendre(
-      <PageDeConsole title="Rapports" lecture={{ chargement: true, erreur: null, onRetry: vi.fn(), lignesDeSquelette: 3, classeDeLigne: 'h-32 rounded-xl' }}>
+      <PageDeConsole title="Rapports" lecture={{ chargement: true, erreur: null, donnee: undefined, onRetry: vi.fn(), lignesDeSquelette: 3, classeDeLigne: 'h-32 rounded-xl' }}>
         <p>contenu</p>
       </PageDeConsole>,
       { compte: COMPTE, gestes: VIEWER },

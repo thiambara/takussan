@@ -569,6 +569,7 @@ export function JournalDAudit() {
         <EtatDeLecture
           chargement={lecture.isPending}
           erreur={lecture.error}
+          donnee={lecture.data}
           onRetry={() => void lecture.refetch()}
           panne="journal"
           vide={entrees.length === 0}

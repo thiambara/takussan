@@ -53,7 +53,7 @@ interface FileASuivreProps {
   readonly jours: Jours;
   readonly telephone: boolean;
   readonly resume: Resume | undefined;
-  readonly resumeEtat: { readonly chargement: boolean; readonly erreur: unknown; readonly onRetry: () => void };
+  readonly resumeEtat: { readonly chargement: boolean; readonly erreur: unknown; readonly donnee: unknown; readonly onRetry: () => void };
   readonly aJourA: string | null;
 }
 
@@ -179,6 +179,7 @@ export function FileASuivre({ jours, telephone, resume, resumeEtat, aJourA }: Fi
     <EtatDeLecture
       chargement={resumeEtat.chargement}
       erreur={resumeEtat.erreur}
+      donnee={resumeEtat.donnee}
       onRetry={resumeEtat.onRetry}
       quoi="compte"
       lignesDeSquelette={0}
@@ -437,6 +438,7 @@ export function FileASuivre({ jours, telephone, resume, resumeEtat, aJourA }: Fi
       <EtatDeLecture
         chargement={liste.isPending}
         erreur={liste.error}
+        donnee={liste.data}
         onRetry={() => void liste.refetch()}
         quoi="liste"
         lignesDeSquelette={5}

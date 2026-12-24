@@ -193,6 +193,7 @@ export function ScheduledTaskTable() {
       <EtatDeLecture
         chargement={query.isPending}
         erreur={query.data ? null : query.error}
+        donnee={query.data}
         onRetry={() => void query.refetch()}
         lignesDeSquelette={4}
         classeDeLigne="h-11"

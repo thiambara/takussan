@@ -158,6 +158,7 @@ export function ReportingShell({ initialTab }: { readonly initialTab?: string } 
       <EtatDeLecture
         chargement={lecture.isLoading}
         erreur={lecture.error}
+        donnee={lecture.data}
         onRetry={() => void lecture.refetch()}
         quoi="compte"
         lignesDeSquelette={1}

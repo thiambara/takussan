@@ -7,7 +7,7 @@ import { Check, ChevronRight, Landmark, Settings2, Smartphone, Upload } from 'lu
 
 import { SelecteurDeMois, useTextesDuSelecteurDeMois } from '@/components/admin/finances/argent/SelecteurDeMois';
 import { PageHeader } from '@/components/console';
-import { EmptyState, ErrorState } from '@/components/feedback';
+import { EchecDeLecture, EmptyState, ErrorState } from '@/components/feedback';
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { Button } from '@/components/ui/button';
 import { PuceDeFiltre, RangeeDePuces } from '@/components/ui/puce-de-filtre';
@@ -16,6 +16,7 @@ import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { estMois, moisCourant } from '@/lib/finances/mois';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { erreurRemplaceLEcran, lectureManquante } from '@/lib/nature-de-l-erreur';
 import {
   useBankStatements,
   useCompteAvecSuggestion,
@@ -154,6 +155,10 @@ export function ResteARapprocher({
     corps = <Skeleton className="h-40 rounded-xl" />;
   } else if (apercu.isError || !apercu.data) {
     corps = <ErrorState message={t('reste.erreurCompteurs')} onRetry={() => void apercu.refetch()} retryLabel={tCommon('actions.retry')} />;
+  } else if (lectureManquante(releves)) {
+    // P284.01 (TCK-3366) — `Contenu` relit la même clé : monté sur une lecture jamais aboutie, il la relance, ce qui
+    // le démonte, et ainsi de suite.
+    corps = <EchecDeLecture lectures={[releves]} message={t('list.error')} />;
   } else {
     const donnees = apercu.data.data;
     corps = (
@@ -187,10 +192,11 @@ function ReglagesDeLImport({ agencyId }: { readonly agencyId: number }) {
   const tCommon = useTranslations('common');
   const mapping = useCsvMapping(agencyId);
   if (mapping.isLoading) return <Skeleton className="h-48 rounded-lg" />;
-  if (mapping.isError || !mapping.data) {
+  if (erreurRemplaceLEcran(mapping) || !mapping.data) {
     return <ErrorState message={t('error')} onRetry={() => void mapping.refetch()} retryLabel={tCommon('actions.retry')} />;
   }
-  return <CsvMappingForm key={mapping.dataUpdatedAt} agencyId={agencyId} initial={mapping.data.data} />;
+  // P284.02 (TCK-3368) — la clé suit le paramétrage, pas l'heure de sa lecture : une relecture identique garde la saisie.
+  return <CsvMappingForm key={JSON.stringify(mapping.data.data)} agencyId={agencyId} initial={mapping.data.data} />;
 }
 
 function Contenu({

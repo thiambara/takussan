@@ -19,6 +19,7 @@ import { DATE_COURTE, useFormatteurs } from '@/lib/format/useFormatteurs';
 import { joursAvant, type InterventionEnFile } from '@/lib/maintenance/files';
 import { jourRelatif, repartirDemandes } from '@/lib/maintenance/mes-demandes';
 import { estTuileDuLocataire } from '@/lib/maintenance/signalement';
+import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
 import { useConfirmMaintenanceResolution, useContestMaintenanceResolution, useMaintenanceRequest } from '@/lib/queries/maintenance';
 import { DEMANDES_DU_LOCATAIRE_PAR_PAGE, useDemandesDuLocataire } from '@/lib/queries/maintenance-signalement';
 import { reduirePhotos } from '@/lib/reduire-photo';
@@ -111,7 +112,7 @@ export function MesDemandesDuLocataire() {
             <Skeleton className="h-48 rounded-2xl" />
             <Skeleton className="h-40 rounded-xl" />
           </div>
-        ) : lu.isError ? (
+        ) : erreurRemplaceLEcran(lu) ? (
           <ErrorState message={t('erreur')} onRetry={() => void lu.refetch()} retryLabel={tCommon('actions.retry')} />
         ) : demandes.length === 0 ? (
           <EmptyState icon={<Wrench aria-hidden="true" />} title={t('vide.titre')} description={t('vide.texte')} action={signaler} />

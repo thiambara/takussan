@@ -473,6 +473,7 @@ export function JournalDesAlertes() {
             <EtatDeLecture
               chargement={journal.isPending}
               erreur={journal.error}
+              donnee={journal.data}
               onRetry={() => void journal.refetch()}
               classeDeLigne={telephone ? 'h-28 rounded-xl' : 'h-13'}
             >

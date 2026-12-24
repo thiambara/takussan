@@ -26,6 +26,7 @@ import {
   type DossierDAgence,
   type DossierTrouve,
 } from '@/lib/documents/coffre-de-l-agence';
+import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
 import { useCoffreDeLAgence, type FiltreDeLAgence } from '@/lib/queries/coffre-de-l-agence';
 import { cn } from '@/lib/utils';
 import { jourADakar } from '@/lib/visites/par-le-temps';
@@ -72,7 +73,8 @@ export function DocumentsDeLAgence() {
     />
   );
 
-  if (requete.isPending || requete.isError || !requete.data) {
+  // P284.05 (TCK-3370) — le dépôt en cours vit sous cette branche : une relecture en panne ne le démonte pas.
+  if (requete.isPending || erreurRemplaceLEcran(requete) || !requete.data) {
     return (
       <div className="space-y-6">
         {declaration}

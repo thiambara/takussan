@@ -136,7 +136,7 @@ export function PaymentsConsole() {
           jours={jours}
           telephone={telephone}
           resume={resume.data?.data}
-          resumeEtat={{ chargement: resume.isPending, erreur: resume.error, onRetry: () => void resume.refetch() }}
+          resumeEtat={{ chargement: resume.isPending, erreur: resume.error, donnee: resume.data, onRetry: () => void resume.refetch() }}
           aJourA={resume.dataUpdatedAt ? fmt.heure(resume.dataUpdatedAt) : null}
         />
       )}

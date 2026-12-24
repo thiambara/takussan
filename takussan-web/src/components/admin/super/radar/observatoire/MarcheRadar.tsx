@@ -236,6 +236,7 @@ export function MarcheRadar() {
       <EtatDeLecture
         chargement={marche.isPending}
         erreur={marche.error}
+        donnee={marche.data}
         onRetry={() => void marche.refetch()}
         lignesDeSquelette={4}
         classeDeLigne="h-24"

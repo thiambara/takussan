@@ -194,7 +194,7 @@ export function AiDashboardPanel() {
         ) : null}
         {taux ? <span className="ml-auto text-[0.8125rem] text-muted-foreground">{tIa('taux', { taux })}</span> : null}
       </div>
-      <EtatDeLecture chargement={query.isPending && lecteur} erreur={query.error} onRetry={() => void query.refetch()} quoi="liste" panne="ia">
+      <EtatDeLecture chargement={query.isPending && lecteur} erreur={query.error} donnee={query.data} onRetry={() => void query.refetch()} quoi="liste" panne="ia">
         {refusFournisseur > 0 ? <p role="status" className="text-sm font-medium">{t('providerRejectionsNotice', { count: refusFournisseur })}</p> : null}
         {sansTarif ? <p role="status" className="text-sm font-medium">{tConsole('sansTarif')}</p> : null}
         {jours.length === 0 ? (

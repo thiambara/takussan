@@ -137,6 +137,7 @@ export function PassagesDeLaCollecte() {
       <EtatDeLecture
         chargement={passages.isPending}
         erreur={passages.error}
+        donnee={passages.data}
         onRetry={() => void passages.refetch()}
         quoi="liste"
         vide={passages.isSuccess && passages.data.data.length === 0}

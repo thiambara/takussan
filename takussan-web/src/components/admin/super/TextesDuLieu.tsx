@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
 import { lireMarkdownRestreint, type Enligne } from '@/lib/places/markdown-restreint';
 import { GESTE_SUPER_ADMIN } from '@/lib/navigation/inventaire-console'; // TCK-3057
 import {
@@ -97,7 +98,7 @@ function TexteDUneLangue({ type, id, locale }: { readonly type: TypeDeLieu; read
   const [issue, setIssue] = useState<Issue | null>(null);
 
   if (lu.isLoading) return <p role="status" className="text-sm text-muted-foreground">{t('loading')}</p>;
-  if (lu.isError || !lu.data) return <p role="alert" className="text-sm text-destructive">{t('error')}</p>;
+  if (erreurRemplaceLEcran(lu) || !lu.data) return <p role="alert" className="text-sm text-destructive">{t('error')}</p>;
 
   // L'éditeur repart de ce que l'API rend à chaque écriture : la clé le remonte.
   return <Editeur key={lu.data.text?.updated_at ?? 'vide'} type={type} id={id} locale={locale} lu={lu.data} issue={issue} setIssue={setIssue} />;

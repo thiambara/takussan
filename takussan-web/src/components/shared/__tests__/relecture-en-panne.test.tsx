@@ -3,6 +3,9 @@
  * en cours et les photos en attente vivent dans l'arbre qu'elle porte. Un refus (403) ou une absence (404) la
  * remplace. La règle s'écrit une fois, dans `erreurRemplaceLEcran` (`lib/nature-de-l-erreur.ts`).
  *
+ * Angle 284 (TCK-3370) — les écrans qui portent un formulaire suivent la même règle : signalement, dépôt de document,
+ * fiche publique, préférences, avis.
+ *
  * Vrais composants, vraies requêtes, réseau simulé.
  */
 import { act, screen, waitFor, within } from '@testing-library/react';
@@ -11,18 +14,28 @@ import type { ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { BookingDetail } from '@/components/bookings/BookingDetail';
+import { DocumentsDeLAgence } from '@/components/documents/agence/DocumentsDeLAgence';
+import { CoffreDeDocuments } from '@/components/documents/coffre/CoffreDeDocuments';
 import { InventoryDetail } from '@/components/inventory/InventoryDetail';
 import { VerificationDeLAgence } from '@/components/kyc/VerificationDeLAgence';
 import { CreateLeaseForm } from '@/components/leases/CreateLeaseForm';
 import { LeaseDetail } from '@/components/leases/LeaseDetail';
+import { MesDemandesDuLocataire } from '@/components/maintenance/acteurs/MesDemandesDuLocataire';
+import { SignalementDuLocataire } from '@/components/maintenance/acteurs/SignalementDuLocataire';
 import { FicheDIntervention } from '@/components/maintenance/fiche/FicheDIntervention';
 import { MaintenanceDetail } from '@/components/maintenance/MaintenanceDetail';
+import { MaintenanceNewLauncher } from '@/components/maintenance/MaintenanceNewLauncher';
+import { ProfileAgentDirectorySection } from '@/components/profile/ProfileAgentDirectorySection';
+import { ProfileCustomerSection } from '@/components/profile/ProfileCustomerSection';
+import { ProfileReviewsList } from '@/components/profile/ProfileReviewsList';
 import { ToastProvider } from '@/components/ui/toast';
+import { MesVisites } from '@/components/visits/client/MesVisites';
 import { VisitDetail } from '@/components/visits/VisitDetail';
 import { ApiError } from '@/lib/api';
 import { doublerLApi } from '@/test/api-simulee';
 import { navigationDeTest } from '@/test/navigation-url';
 import { rendre } from '@/test/rendu';
+import type { User } from '@/types/user';
 
 vi.mock('next/navigation', async () => (await import('@/test/navigation-url')).moduleNavigation);
 vi.mock('@/lib/reduire-photo', () => ({ reduirePhotosSousPlafond: async (f: File[]) => f }));
@@ -242,5 +255,184 @@ describe('le bail tiré d’une réservation (P262.09, TCK-3168)', () => {
     ouvrir(<CreateLeaseForm bookingId={7} />);
     expect(await screen.findByText('Ce contenu est introuvable.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Réessayer' })).toBeNull();
+  });
+});
+
+/** Angle 284 : l'écran porte un formulaire, et la lecture dont il dépend se relit pendant qu'on le remplit. */
+describe('les écrans où une saisie est en cours (P284.03, P284.05, P284.07, P284.08)', () => {
+  const HIER = new Date(Date.now() - 86_400_000).toISOString();
+  const IL_Y_A_3H = new Date(Date.now() - 3 * 3_600_000).toISOString();
+  const page = { current_page: 1, last_page: 1, per_page: 15, total: 1 };
+  const fichier = (nom: string, type: string) => new File(['x'], nom, { type });
+  const entree = (slot: string) => document.querySelector<HTMLInputElement>(slot)!;
+
+  const BAUX = [{ id: 5, status: 'active', property: { id: 44, title: 'Garage à Ouest Foire', slug: null } }];
+  const TERMINEE = {
+    id: 7, property_id: 44, lease_id: 5, title: 'Chasse d’eau', category: 'plumbing', priority: 'normal', status: 'completed', created_at: HIER, completed_at: HIER,
+    assigned_to: 12, assignee: { id: 12, name: 'Astou Sy' }, property: { id: 44, title: 'Garage', slug: null }, abilities: { can_confirm_resolution: true, can_contest_resolution: true },
+  };
+  const COFFRE_DE_L_AGENCE = {
+    agency: { id: 1 }, totals: { documents: 0, expiring_soon: 0, unverified: 0, next_expiry_date: null }, properties: [],
+    agency_folder: { key: 'agency_pieces', kind: 'uploaded', target: { type: 'agency', id: 1 }, documents: 0, expiring_soon: 0, unverified: 0, next_expiry_date: null },
+  };
+  const COFFRE = {
+    folders: [{ key: 'pieces', kind: 'pieces', target: { type: 'user', id: 1 }, name: null, year: null, read_only: false, entries: [] }],
+    counts: { expiring_soon: 0, unverified: 0 }, attachable_targets: [{ type: 'user', id: 1, folder: 'pieces', name: null }],
+  };
+  const PROFILS = [{ id: 'agent:7', type: 'agent', numeric_id: 7, agency_id: 1, status: 'active', created_at: null, languages: ['fr'], neighborhood_ids: [], neighborhoods: [] }];
+  const CLIENTE = { id: 1, first_name: 'Aïssa', email: 'aissa@example.test', email_verified_at: HIER, roles: ['customer'] } as unknown as User;
+  const AVIS_A_LAISSER = [{ type: 'property', subject: { id: 7, title: 'Villa Ngor', slug: null }, context: { type: 'visit', id: 1 } }];
+  const VISITE_A_NOTER = {
+    id: 901, property_id: 51, status: 'completed', type: 'in_person', scheduled_at: IL_Y_A_3H, completed_at: IL_Y_A_3H, duration_minutes: 30, agent_id: 3,
+    agent: { id: 3, first_name: 'Sokhna', last_name: 'Sène' }, rating: null, property: { id: 51, title: 'Appartement neuf', slug: 'appartement-neuf', cover_url: null },
+  };
+
+  interface Ecran {
+    readonly chemin: string;
+    readonly donnee: object;
+    readonly ui: ReactElement;
+    /** Ce que l'écran lit d'autre, ou la seule des lectures de `chemin` qui échoue. */
+    readonly servir?: (fiche: { statut: number }) => void;
+    readonly saisir: () => Promise<void>;
+    readonly gardee: () => void;
+  }
+
+  const ECRANS: Readonly<Record<string, Ecran>> = {
+    'le signalement du locataire': {
+      chemin: '/api/leases',
+      donnee: BAUX,
+      ui: <SignalementDuLocataire />,
+      saisir: async () => {
+        await userEvent.type(await screen.findByLabelText(/En deux mots/), 'fuite');
+        await userEvent.upload(entree('[data-slot="photo-galerie"]'), fichier('p.jpg', 'image/jpeg'));
+      },
+      gardee: () => {
+        expect(screen.getByLabelText(/En deux mots/)).toHaveValue('fuite');
+        expect(screen.getByRole('button', { name: 'Retirer la photo 1' })).toBeInTheDocument();
+      },
+    },
+    'la demande d’intervention du personnel': {
+      chemin: '/api/leases',
+      donnee: BAUX,
+      ui: <MaintenanceNewLauncher />,
+      saisir: async () => userEvent.type(await screen.findByLabelText(/^Description/), 'fuite sous l’évier'),
+      gardee: () => expect(screen.getByLabelText(/^Description/)).toHaveValue('fuite sous l’évier'),
+    },
+    'la contestation d’une réparation': {
+      chemin: '/api/maintenance-requests',
+      donnee: [TERMINEE],
+      servir: () => api.sur('GET', '/api/maintenance-requests/7', { data: TERMINEE }),
+      ui: <MesDemandesDuLocataire />,
+      saisir: async () => {
+        await userEvent.click(await screen.findByRole('button', { name: 'Le problème persiste' }));
+        await userEvent.type(screen.getByLabelText("Qu'est-ce qui ne va pas ?"), 'ça coule encore');
+        await userEvent.upload(entree('[data-slot="photos-persiste"]'), fichier('p.jpg', 'image/jpeg'));
+      },
+      gardee: () => {
+        expect(screen.getByLabelText("Qu'est-ce qui ne va pas ?")).toHaveValue('ça coule encore');
+        expect(screen.queryByText('Photos (facultatif)')).toBeNull();
+      },
+    },
+    'le dépôt d’un document par le personnel': {
+      chemin: '/api/agency/document-vault',
+      donnee: COFFRE_DE_L_AGENCE,
+      ui: <DocumentsDeLAgence />,
+      saisir: async () => {
+        await userEvent.click((await screen.findAllByRole('button', { name: 'Ajouter un document' }))[0]!);
+        await userEvent.type(await screen.findByLabelText(/^Nom du document/), 'Bail signé');
+        await userEvent.upload(entree('#document-upload-input'), fichier('bail.pdf', 'application/pdf'));
+      },
+      gardee: () => {
+        expect(screen.getByLabelText(/^Nom du document/)).toHaveValue('Bail signé');
+        expect(screen.getByText('bail.pdf')).toBeInTheDocument();
+      },
+    },
+    'l’ajout au coffre du locataire': {
+      chemin: '/api/me/document-vault',
+      donnee: COFFRE,
+      ui: <CoffreDeDocuments />,
+      saisir: async () => {
+        await userEvent.click((await screen.findAllByRole('button', { name: 'Ajouter ma première pièce' }))[0]!);
+        await screen.findByText('Choisir un fichier');
+        await userEvent.upload(entree('input[type="file"]:not([capture])'), fichier('Attestation.pdf', 'application/pdf'));
+        await userEvent.type(await screen.findByLabelText('Nom'), ' 2026');
+      },
+      // Le nom vient du fichier choisi : le fichier et la saisie sont là tous les deux.
+      gardee: () => expect(screen.getByLabelText('Nom')).toHaveValue('Attestation 2026'),
+    },
+    'la fiche publique de l’agent': {
+      chemin: '/api/me/profiles',
+      donnee: PROFILS,
+      ui: <ProfileAgentDirectorySection />,
+      saisir: async () => userEvent.click(await screen.findByRole('checkbox', { name: 'Wolof' })),
+      gardee: () => expect(screen.getByRole('checkbox', { name: 'Wolof' })).toBeChecked(),
+    },
+    'les préférences de recherche du client': {
+      chemin: '/api/saved-searches',
+      donnee: [],
+      ui: <ProfileCustomerSection user={CLIENTE} />,
+      saisir: async () => userEvent.type(await screen.findByTestId('pref-cities'), 'Thiès'),
+      gardee: () => expect(screen.getByTestId('pref-cities')).toHaveValue('Thiès'),
+    },
+    'l’avis sur une visite': {
+      chemin: '/api/property-visits',
+      donnee: [],
+      // Cinq lectures sur le même chemin : une seule tombe, celle des visites closes à venir.
+      servir: (fiche) =>
+        api.sur('GET', '/api/property-visits', ({ requete }) => {
+          const statut = requete.get('filter[status]');
+          if (statut === 'completed,cancelled,no_show' && fiche.statut !== 200) throw new ApiError(fiche.statut, { message: 'Erreur' });
+          return statut === 'completed' ? { data: [VISITE_A_NOTER], meta: page } : { data: [], meta: { ...page, total: 0 } };
+        }),
+      ui: <MesVisites titre="Mes visites" />,
+      saisir: async () => userEvent.type(await screen.findByLabelText('Un mot pour l’agence (facultatif)'), 'Très bien'),
+      gardee: () => expect(screen.getByLabelText('Un mot pour l’agence (facultatif)')).toHaveValue('Très bien'),
+    },
+    'l’avis à laisser': {
+      chemin: '/api/me/review-opportunities',
+      donnee: AVIS_A_LAISSER,
+      ui: <ProfileReviewsList roles={['customer']} />,
+      saisir: async () => userEvent.type(await screen.findByLabelText(/Votre commentaire/), 'Très bien'),
+      gardee: () => expect(screen.getByLabelText(/Votre commentaire/)).toHaveValue('Très bien'),
+    },
+  };
+
+  async function remplir(ecran: Ecran) {
+    const fiche = servirLaFiche(ecran.chemin, ecran.donnee);
+    // Les profils portent aussi l'espace actif, que d'autres écrans lisent.
+    api.sur('GET', '/api/me/profiles', () => {
+      if (ecran.chemin === '/api/me/profiles' && fiche.statut !== 200) throw new ApiError(fiche.statut, { message: 'Erreur' });
+      return { data: PROFILS, meta: { active_profile_id: 'agent:7', count: 1 } };
+    });
+    ecran.servir?.(fiche);
+    const { relire } = ouvrir(ecran.ui);
+    await ecran.saisir();
+    ecran.gardee();
+    return { fiche, relire };
+  }
+
+  it.each(Object.keys(ECRANS))('%s : une relecture en 503 garde la saisie, un refus la remplace', async (nom) => {
+    const ecran = ECRANS[nom]!;
+    const { fiche, relire } = await remplir(ecran);
+
+    fiche.statut = 503;
+    await relire();
+    ecran.gardee();
+
+    fiche.statut = 403;
+    await relire();
+    expect(ecran.gardee).toThrow();
+    expect(screen.getAllByRole('alert').length).toBeGreaterThan(0);
+  });
+
+  it('les avis à laisser qui ne se lisent pas se réessaient', async () => {
+    const fiche = servirLaFiche('/api/me/review-opportunities', AVIS_A_LAISSER);
+    fiche.statut = 503;
+    ouvrir(<ProfileReviewsList roles={['customer']} />);
+    const reprise = await screen.findByRole('button', { name: 'Réessayer' });
+
+    fiche.statut = 200;
+    await userEvent.click(reprise);
+    expect(await screen.findByLabelText(/Votre commentaire/)).toBeInTheDocument();
   });
 });

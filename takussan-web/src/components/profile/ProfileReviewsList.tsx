@@ -33,6 +33,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { FeuilleDuBas } from '@/components/ui/feuille-du-bas';
 import { Tabs, TabsContent, TabsCount, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { moyenneLisible } from '@/components/profile/sommaire/details-du-sommaire';
+import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
 import type { NoteDeLaFiche } from '@/lib/profil/note-de-la-fiche';
 import { cn } from '@/lib/utils';
 import { isAgencyAdmin, isAgent, isOwner, isServiceProvider } from '@/lib/roles';
@@ -290,6 +291,7 @@ export function groupesALaisser(reponse: {
 
 function ReviewOpportunitiesList() {
   const t = useTranslations('profile.reviews');
+  const tCommon = useTranslations('common');
   const opportunitiesQuery = useReviewOpportunities();
   // TCK-2864 — la carte compacte du bail clôturé est celle du BUREAU (`AAvisBureau`) : la maquette du
   // téléphone ne la dessine pas, il garde le formulaire d'emblée.
@@ -305,8 +307,9 @@ function ReviewOpportunitiesList() {
     );
   }
 
-  if (opportunitiesQuery.isError) {
-    return <ErrorState message={t('opportunitiesError')} />;
+  // P284.08 (TCK-3370) — les avis s'écrivent dans la liste : une relecture en panne la garde.
+  if (erreurRemplaceLEcran(opportunitiesQuery)) {
+    return <ErrorState message={t('opportunitiesError')} onRetry={() => void opportunitiesQuery.refetch()} retryLabel={tCommon('actions.retry')} />;
   }
 
   const groups = groupesALaisser(opportunitiesQuery.data ?? { data: [] });

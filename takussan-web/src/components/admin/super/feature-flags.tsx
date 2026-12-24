@@ -97,6 +97,7 @@ export function PageDesFonctionsActivables() {
       lecture={{
         chargement: query.isPending,
         erreur: query.error,
+        donnee: query.data,
         onRetry: () => void query.refetch(),
         vide: fonctions.length === 0,
         // TCK-600 — le catalogue est vide tant qu'aucun code ne lit de fonction : l'écran le dit.

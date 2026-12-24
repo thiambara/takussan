@@ -114,7 +114,7 @@ export function OffresEtPrix() {
   return (
     <CadreDeLaMiseEnAvant action={nouvelle}>
       <div className="space-y-3" data-testid="mise-en-avant-offres">
-        <EtatDeLecture chargement={produits.isPending} erreur={produits.error} onRetry={() => void produits.refetch()} quoi="liste" lignesDeSquelette={6} classeDeLigne="h-10">
+        <EtatDeLecture chargement={produits.isPending} erreur={produits.error} donnee={produits.data} onRetry={() => void produits.refetch()} quoi="liste" lignesDeSquelette={6} classeDeLigne="h-10">
           {/* TCK-3048 — un seul défilement : celui que `DataTable` porte autour de la table (jamais un second autour
               du cadre). La largeur minimale va à la TABLE, le cadre reste à la largeur de la page. */}
           <DataTable

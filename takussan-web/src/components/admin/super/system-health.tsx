@@ -141,6 +141,7 @@ export function HealthDashboard() {
     <EtatDeLecture
       chargement={sante.isPending}
       erreur={sante.data ? null : sante.error}
+      donnee={sante.data}
       onRetry={() => void sante.refetch()}
       lignesDeSquelette={3}
       classeDeLigne="h-32 rounded-xl"

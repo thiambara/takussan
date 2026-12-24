@@ -200,7 +200,7 @@ export function AgencyDetailPage({ agencyId }: { agencyId: number }) {
     return (
       <div className="space-y-6">
         <BackToAgencies />
-        <EtatDeLecture chargement={false} erreur={detail.error ?? new Error('agence')} onRetry={() => void detail.refetch()}>
+        <EtatDeLecture chargement={false} erreur={detail.error ?? new Error('agence')} donnee={null} onRetry={() => void detail.refetch()}>
           {null}
         </EtatDeLecture>
       </div>
@@ -274,6 +274,7 @@ export function AgencyDetailPage({ agencyId }: { agencyId: number }) {
               total={equipe.data?.meta?.total}
               chargement={equipe.isLoading}
               erreur={equipe.error}
+              donnee={equipe.data}
               onRetry={() => void equipe.refetch()}
             />
           ) : null}

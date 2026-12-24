@@ -145,7 +145,8 @@ export function ClotureDePeriode({ ouvert, surFermer, agenceParDefaut = '', surC
         titre={t('titreApercu', { date: fmt.jourMois(finDePeriode) })}
         sousTitre={t('etape2')}
         effet={
-          <EtatDeLecture chargement={apercu.isPending || apercu.isFetching} erreur={apercu.error} onRetry={() => void apercu.refetch()} lignesDeSquelette={3} classeDeLigne="h-8">
+          // Un aperçu d'argent qu'on n'a pas pu relire ne reste pas à l'écran : rien à garder, aucune saisie n'y vit.
+          <EtatDeLecture chargement={apercu.isPending || apercu.isFetching} erreur={apercu.error} donnee={null} onRetry={() => void apercu.refetch()} lignesDeSquelette={3} classeDeLigne="h-8">
             {plan ? <Apercu plan={plan} /> : null}
           </EtatDeLecture>
         }

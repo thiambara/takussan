@@ -137,6 +137,7 @@ export function FileDePropositions() {
         <EtatDeLecture
           chargement={file.isPending}
           erreur={file.error}
+          donnee={file.data}
           onRetry={() => void file.refetch()}
           quoi="liste"
           vide={lignes.length === 0}
