@@ -69,7 +69,10 @@ class IcalReader
      */
     private function toEvent(array $props): ?array
     {
-        if (! isset($props['UID'], $props['DTSTART']) || $props['UID'] === '') {
+        // TCK-3342 (P282.01) — l'UID est une clé en base : PostgreSQL tronque un texte à l'octet nul, et
+        // l'UID relu n'était plus celui du flux. Aucun caractère de contrôle n'y a de sens (RFC 5545 §3.1).
+        $uid = trim((string) preg_replace('/[\x00-\x1F\x7F]/', '', $props['UID'] ?? ''));
+        if ($uid === '' || ! isset($props['DTSTART'])) {
             return null;
         }
         if (strtoupper($props['STATUS'] ?? '') === 'CANCELLED') {
@@ -85,7 +88,7 @@ class IcalReader
             $end = $start->addDay();
         }
 
-        return ['uid' => mb_substr($props['UID'], 0, 255), 'start' => $start, 'end' => $end];
+        return ['uid' => mb_substr($uid, 0, 255), 'start' => $start, 'end' => $end];
     }
 
     private function day(string $value, bool $roundUp): ?CarbonImmutable

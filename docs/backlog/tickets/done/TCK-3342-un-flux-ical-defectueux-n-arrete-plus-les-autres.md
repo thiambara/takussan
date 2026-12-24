@@ -16,7 +16,7 @@ spec_refs:
   models:
     - "docs/models-spec.md#81-propertycalendarfeed-"
   adr:
-    - "docs/adr/0041-calendrier-ical-export-par-jeton-et-import-de-flux.md"
+    - "docs/adr/0041-indisponibilites-et-echange-ical.md"
   pistes:
     - "docs/plans/2026-10-15-pistes-d-amelioration.md#angle-282--balayages-planifiés-qui-nisolent-pas-un-élément-en-échec"
 tags: [api, bookings, calendar, jobs, pistes]

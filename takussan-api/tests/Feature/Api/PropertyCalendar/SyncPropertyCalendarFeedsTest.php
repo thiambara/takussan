@@ -22,6 +22,7 @@ use App\Services\Property\PropertyPublication;
 use App\Support\Http\DnsResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
@@ -425,6 +426,131 @@ class SyncPropertyCalendarFeedsTest extends TestCase
 
         (new SyncPropertyCalendarFeedsJob)->handle(app(PropertyCalendarSyncService::class));
 
+        $this->assertCount(1, $this->imported());
+    }
+
+    /** Le flux d'un autre bailleur, sur le même hôte : l'adresse `…/<nom>.ics` le distingue. */
+    private function autreFlux(string $nom): PropertyCalendarFeed
+    {
+        $agence = Agency::factory()->create();
+        $bien = Property::factory()->create([
+            'user_id' => User::factory()->withOwnerProfile($agence)->create()->id,
+            'agency_id' => $agence->id,
+            'contract_type' => ContractType::Rent,
+            'rent_period' => RentPeriod::Daily,
+            'status' => PropertyStatus::Available,
+        ]);
+
+        return $bien->calendarFeeds()->create([
+            'url' => "https://cal.example.com/{$nom}.ics", 'url_host' => 'cal.example.com',
+            'created_by_id' => $bien->user_id, 'last_status' => PropertyCalendarFeed::STATUS_PENDING,
+        ]);
+    }
+
+    private function passageHoraire(): void
+    {
+        (new SyncPropertyCalendarFeedsJob)->handle(app(PropertyCalendarSyncService::class));
+    }
+
+    /**
+     * TCK-3342 (P282.01) — une adresse indéchiffrable arrêtait la tâche : les flux suivants, toutes
+     * agences confondues, n'étaient plus lus. Elle est comptée comme tout échec, bailleur prévenu au
+     * troisième compris.
+     */
+    public function test_a_feed_that_throws_is_counted_as_failed_and_the_others_are_still_imported(): void
+    {
+        [$avant, $fautif, $apres] = [$this->autreFlux('avant'), $this->autreFlux('fautif'), $this->autreFlux('apres')];
+        DB::table('property_calendar_feeds')->where('id', $fautif->id)->update(['url' => 'illisible']);
+        Http::fake([
+            'cal.example.com/avant.ics' => Http::response($this->ics([['avant@x', 5, 8]])),
+            'cal.example.com/apres.ics' => Http::response($this->ics([['apres@x', 9, 11]])),
+        ]);
+
+        $this->passageHoraire();
+
+        $this->assertSame(['avant@x', 'apres@x'], array_column($this->imported(), 0));
+        $this->assertSame(['ok', 'failed', 'ok'], [$avant->refresh()->last_status, $fautif->refresh()->last_status, $apres->refresh()->last_status]);
+        $this->assertSame([1, 'internal_error'], [$fautif->consecutive_failures, $fautif->last_error]);
+
+        $this->passageHoraire();
+        $this->passageHoraire();
+
+        $this->assertSame(PropertyCalendarFeed::FAILURES_BEFORE_ALERT, $fautif->refresh()->consecutive_failures);
+        $this->assertSame(
+            [$fautif->property->user_id],
+            AppNotification::query()->where('code', 'property.calendar_feed_failing')->pluck('user_id')->map(fn ($id) => (int) $id)->all(),
+        );
+    }
+
+    /** TCK-3342 (P282.01) — ce que le compte lui-même lève (ici l'avis du troisième échec) n'arrête pas non plus la tâche. */
+    public function test_a_failure_that_cannot_be_counted_does_not_stop_the_hourly_job(): void
+    {
+        $fautif = $this->autreFlux('fautif');
+        $fautif->forceFill(['consecutive_failures' => PropertyCalendarFeed::FAILURES_BEFORE_ALERT - 1])->save();
+        $this->autreFlux('apres');
+        Http::fake([
+            'cal.example.com/fautif.ics' => Http::response('', 503),
+            'cal.example.com/apres.ics' => Http::response($this->ics([['apres@x', 9, 11]])),
+        ]);
+        AppNotification::creating(fn () => throw new \RuntimeException('avis en panne'));
+
+        $this->passageHoraire();
+
+        $this->assertSame(['apres@x'], array_column($this->imported(), 0));
+    }
+
+    /**
+     * TCK-3342 (P282.01) — PostgreSQL tronque un texte à l'octet nul : l'UID relu n'était plus celui du
+     * flux, et chaque passage après le premier violait `prop_unavail_feed_uid_unique`.
+     */
+    public function test_an_uid_with_a_null_byte_is_synced_twice_onto_the_same_range(): void
+    {
+        Http::fake(['cal.example.com/*' => Http::response($this->ics([["x\0y@a", 5, 8]]))]);
+        $this->register()->assertCreated();
+        $id = PropertyUnavailability::query()->sole()->id;
+
+        $this->assertTrue($this->sync());
+
+        $this->assertSame([['xy@a', $this->day(5), $this->day(8)]], $this->imported());
+        $this->assertSame($id, PropertyUnavailability::query()->sole()->id);
+    }
+
+    /** TCK-3342 (P282.01) — le flux supprimé pendant son téléchargement : rien à écrire, et le suivant est lu. */
+    public function test_a_feed_deleted_while_it_downloads_writes_nothing_and_does_not_stop_the_job(): void
+    {
+        Exceptions::fake();
+        $parti = $this->autreFlux('parti');
+        $this->autreFlux('apres');
+        Http::fake([
+            'cal.example.com/parti.ics' => function () use ($parti) {
+                PropertyCalendarFeed::query()->whereKey($parti->id)->delete();
+
+                return Http::response($this->ics([['parti@x', 5, 8]]));
+            },
+            'cal.example.com/apres.ics' => Http::response($this->ics([['apres@x', 9, 11]])),
+        ]);
+
+        $this->passageHoraire();
+
+        $this->assertSame(['apres@x'], array_column($this->imported(), 0));
+        $this->assertModelMissing($parti);
+        // Un geste ordinaire du bailleur, pas une panne : rien au rapport d'erreurs.
+        Exceptions::assertNothingReported();
+    }
+
+    /** TCK-3342 (P282.01) — l'import a abouti : un avis de conflit qui lève ne met pas le flux en échec. */
+    public function test_a_conflict_notice_that_throws_leaves_the_feed_synced(): void
+    {
+        $this->bookingOfClient([
+            'status' => BookingStatus::Confirmed, 'confirmed_at' => now(),
+            'start_date' => now()->addDays(10)->toDateString(), 'end_date' => now()->addDays(13)->toDateString(),
+        ]);
+        Http::fake(['cal.example.com/*' => Http::response($this->ics([['x@airbnb', 12, 14]]))]);
+        AppNotification::creating(fn () => throw new \RuntimeException('avis en panne'));
+
+        $this->register()->assertCreated();
+
+        $this->assertSame(['ok', 0], [$this->feed()->last_status, $this->feed()->consecutive_failures]);
         $this->assertCount(1, $this->imported());
     }
 

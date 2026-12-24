@@ -39,6 +39,17 @@ class IcalTest extends TestCase
         ], $events);
     }
 
+    /** TCK-3342 (P282.01) — un UID est une clé en base : ses caractères de contrôle n'y entrent pas. */
+    public function test_the_reader_drops_control_characters_from_an_uid(): void
+    {
+        $event = static fn (string $uid): string => "BEGIN:VEVENT\r\nUID:{$uid}\r\nDTSTART;VALUE=DATE:20261110\r\nEND:VEVENT\r\n";
+
+        $uids = array_column((new IcalReader)->events($event("x\0y@a").$event("t\x01\x7F\té@b").$event("\0")), 'uid');
+
+        // Un UID qui n'est fait que d'eux est un UID absent : l'événement est ignoré, comme les autres sans UID.
+        $this->assertSame(['xy@a', 'té@b'], $uids);
+    }
+
     public function test_the_writer_emits_all_day_events_with_an_exclusive_end_and_escapes_text(): void
     {
         $out = (new IcalWriter)->write([[
