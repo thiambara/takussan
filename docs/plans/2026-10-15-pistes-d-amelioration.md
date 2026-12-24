@@ -365,7 +365,7 @@ voie d'écriture (angle 13, puis 47).
 | 286 | Pages et mises en page serveur qui avalent une lecture en échec (`.catch(() => null)`, `.catch(() => [])` sous `takussan-web/src/app`, dont `agency/billing`, `settings/agency/upgrade`, `owners/[id]`, `onboarding`), hors des lectures du navigateur de l'angle 269 : absence affirmée, choix ou geste caché, donnée initiale vide tenue pour fraîche par React Query — né de P269.12 | fait |
 | 287 | Échecs dits par un toast seul pendant qu'un dialogue, une feuille ou un panneau reste ouvert (`toast.add` de type `error` sous `takussan-web/src/components`, hors du contact sans compte de P270.03 et des erreurs non rattrapées de l'angle 210) : raison du refus partie avant d'être lue, toast annoncé ou atteint ou non quand le reste de la page est inerte, champ fautif jamais désigné — né de P270.03 | fait |
 | 288 | Téléphone couché et tablette, de 768 à 1024 px de large ou 390 px de haut (`/app`, site public, `takussan-web/src/app/globals.css`, seuils `md` et `lg` lus par `useMatchesMedia`), hors du clavier de P270.06 : barres et en-têtes collés qui mangent la hauteur, panneau ou assistant sans place pour son contenu, seuil CSS et seuil JavaScript qui se contredisent — né de P270.06 | fait |
-| 289 | Lecteurs d'un fichier absent ou illisible sur le disque (`PrivateMediaAccess`, `PdfImageEmbedder::reducedOriginal`, `DocumentVersionService` à la copie de l'original, `KycDocumentController`, pages de partage public, relais de `takussan-web/src/app/api`), hors de l'archive du coffre de P272.04 : 500 nu, PDF entier refusé pour une photo, URL présignée rendue vers un objet qui n'existe pas, écran qui ne dit pas quoi redéposer — né de P272.04 et P272.09 | à faire |
+| 289 | Lecteurs d'un fichier absent ou illisible sur le disque (`PrivateMediaAccess`, `PdfImageEmbedder::reducedOriginal`, `DocumentVersionService` à la copie de l'original, `KycDocumentController`, pages de partage public, relais de `takussan-web/src/app/api`), hors de l'archive du coffre de P272.04 : 500 nu, PDF entier refusé pour une photo, URL présignée rendue vers un objet qui n'existe pas, écran qui ne dit pas quoi redéposer — né de P272.04 et P272.09 | fait |
 | 290 | Règles d'accès écrites hors des policies (`authorize()` des `takussan-api/app/Http/Requests` qui ne délègue pas, `abort_code_unless` des contrôleurs et des services de gestes) face à `view` du même objet, hors des policies de l'angle 273 : geste accepté dont la réponse rend la ressource à qui la fiche est refusée, règle plus étroite que la policy et bouton offert pour rien — né de P273.01 et P273.08 | à faire |
 | 291 | Rôles personnalisés aux capacités dépareillées (agir sans lire, lire sans agir : `payouts.*`, `crm.*`, `roles.*`, `payments.*`, `reports.*` de `Capability`) face à l'éditeur de rôles (`takussan-web/src/components/admin/roles`) et aux écrans qui les lisent par `useCan` : onglet ouvert sur une liste vide, avis reçu sans accès à l'objet, capacité accordée qu'aucun écran ne permet d'exercer, éditeur qui ne prévient pas — né de P273.02 et P273.06 | à faire |
 | 292 | Réglages gardés en base qui nomment une entrée de configuration ou de code qu'un déploiement a retirée ou renommée (paramètres plateforme, réglages d'agence, intégrations et canaux, consignes de collecte et cibles du Radar, tâches du planificateur, face à `takussan-api/config` et aux enums), hors du modèle IA sans tarif de P274.06 et des règles de modification de l'angle 209 : valeur morte encore lue, repli silencieux, écran qui affiche un réglage sans effet — né de P274.06 | à faire |
@@ -384,6 +384,7 @@ voie d'écriture (angle 13, puis 47).
 | 305 | Invité qui accepte puis quitte l'assistant d'entrée avant la fin (`InvitationService`, `ServiceProviderOnboardingService`, `OwnerOnboardingService`, assistants de `takussan-web/src/app/onboarding`, brouillons d'assistant, « Démarrer »), hors de la panne de lecture de P286.01 : profil déjà actif sans numéro vérifié, intervention jointe jamais assignée sans que l'agence le sache, assistant qu'aucun écran ne rouvre — né de P286.01 | à faire |
 | 306 | Place du focus clavier après un geste de `/app` et de `/super-admin` (bouton d'envoi passé `disabled` pendant la requête, ligne retirée d'une liste, dialogue ou menu refermé sur un élément disparu, `takussan-web/src/components`), hors du clavier tactile d'ADR-0133 et des toasts de l'angle 287 : focus rendu à la page, annonce perdue par un lecteur d'écran, suite du parcours à retrouver depuis le haut — né de P287.09 | à faire |
 | 307 | Site public et `/app` lus avec une police de navigateur agrandie (20 et 24 px par défaut, réglage « Grande » et « Très grande » de Chrome) ou un zoom de 200 %, hors des seuils en pixels de P288.01 et P288.02 : la racine suit ce réglage, alors que des largeurs, hauteurs et réserves sont écrites en pixels (`--floating-dock-base`, hauteurs déclarées à `useFloatingDockSlot`, colonne et rail de `takussan-web/src/components/layout`, `sizes` des images) : barre qui couvre un bouton, libellé coupé, colonne trop étroite — né de P288.01 et P288.02 | à faire |
+| 308 | Marques de cache consommées avant un geste qui peut encore échouer (code à usage unique retiré par `SignatureOtpService::attempt`, `PhoneVerificationService`, `DeletionStepUpService`, essais et délais de `RateLimiter::hit`, verrous `Cache::add` sous `takussan-api/app/Services`), quand la transaction qui suit est défaite ou que la requête finit en 500 : code juste redemandé, essai compté à tort, délai de renvoi qui court, geste bloqué jusqu'à l'échéance de la marque — né de P289.02 | à faire |
 
 
 ---
@@ -8205,3 +8206,126 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Mesuré (banc), 844 × 390, hauteur laissée au contenu entre les barres : publication d'un bien, 188 px (en-tête, aperçu, pied) ; dates d'un séjour, 189 px, soit deux semaines du calendrier ; tiroir des filtres, 201 px ; recherche publique, 261 px.
   - Tout reste atteignable en défilant.
 - Piste : un variant de hauteur, au seuil déjà employé par `WelcomeModal` (30 rem), qui décolle l'aperçu de l'assistant et l'en-tête du tunnel. Il servirait aussi à P288.07 et P288.08.
+
+## Angle 289 — Lire un fichier absent ou illisible sur le disque des médias
+
+*Exploré le 2026-12-24 sur `pre-dev` 5ba42b884, par l'explorateur, sans sous-agent. Relu par l'explorateur lui-même : `PrivateMediaAccess`, `PdfImageEmbedder`, `DocumentVersionService`, `KycDocumentController`, `DocumentShareLinkController`, la signature de l'état des lieux et du bail, la duplication d'un bien, et les écrans du front qui ouvrent ces fichiers. Mesures : un fichier de test PHP temporaire, retiré, par requêtes HTTP sur la base de test (charge 5 à 11 sur 8 cœurs). Le disque privé est simulé par `RemoteDiskFake`, qui lève à la lecture d'un objet absent, comme les disques R2 en `'throw' => true` (lu, `config/filesystems.php`). Limites : aucun appel réel à R2, aucun écran joué dans un navigateur, nombre de fichiers perdus en préproduction non mesuré.*
+
+*Deux causes à distinguer : le fichier est perdu pour de bon, ou R2 ne répond pas un instant. Plusieurs lecteurs les confondent. L'archive du coffre, elle, les sépare depuis TCK-3270 par `PrivateMediaAccess::fichierPresent()` (lu).*
+
+*Ce qui tient (lu) : le filigrane rejoue son job sur une panne ; un relevé bancaire illisible passe à `failed` ; l'effacement d'un compte saute le renommage d'un fichier absent ; les téléchargements d'exports vérifient la présence du fichier et rendent 404 ou 410 ; les photos des messages et l'aperçu d'un document ont un repli. Les relais de fichiers du front rendent le statut de l'API tel quel.*
+
+### Le PDF d'un état des lieux signé perd une photo sans le dire, même quand l'original existe encore
+- Réf : P289.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Media/PdfImageEmbedder.php:36-60`, `:67-82`, `takussan-api/app/Http/Controllers/Api/InventoryController.php:287-302`, `takussan-api/resources/views/pdf/inventories/report.blade.php:157-164`
+- Constat :
+  - `conversionBytes()` prévoit de passer à l'original quand la vignette ne se lit pas. Mais sur un disque qui lève, `get()` sort par le `catch` de `dataUri()`, qui rend `null` : l'original n'est jamais essayé (lu).
+  - État des lieux signé par les deux parties, deux photos, vignette `preview` de la cuisine retirée, original présent : le PDF rend 200 et le gabarit ne reçoit plus que la photo du salon (mesuré). Original retiré aussi : même résultat (mesuré).
+  - L'empreinte imprimée est la même avant et après. Elle couvre pourtant les deux photos (mesuré pour l'égalité, lu pour ce qu'elle couvre).
+  - Omettre une photo plutôt que refuser le PDF est un choix écrit dans le code (lu, commentaire de `groupRoomPhotos()`). Le PDF ne porte aucune mention du manque : le gabarit ne reçoit que les photos lues (lu).
+  - Seule trace : un avertissement `pdf.image_embed_failed` au journal ; aucune exception rapportée (mesuré).
+  - Une erreur passagère de R2 suit le même `catch` (lu) : deux téléchargements du même document pourraient différer (déduit, à vérifier).
+  - Établi comment : lecture, puis signature et téléchargement par HTTP, données passées au gabarit relevées ; le PDF lui-même n'a pas été rendu.
+- Piste : essayer l'original quand la vignette lève, ce que le code voulait déjà faire. Pour une photo vraiment illisible, écrire dans la pièce concernée qu'une photo manque : c'est un texte neuf, au choix du porteur. Tests, sur un disque qui lève : vignette absente → la photo est dans le PDF ; original absent → la mention.
+
+### État des lieux : une photo perdue bloque la seconde signature en 500, et rien ne permet de la remplacer
+- Réf : P289.02
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Inventory/InventorySignatureService.php:152`, `:254-263`, `:416-424`, `takussan-api/app/Services/Signature/SignatureOtpService.php:105-109`
+- Constat :
+  - La seconde signature calcule l'empreinte de chaque photo en lisant ses octets sur le disque, dans la transaction (lu).
+  - Une photo sur deux retirée du disque : le bailleur signe (200), puis le locataire reçoit 500 à chaque essai, sans code. L'état reste `pending_signature`, signé par le bailleur seul (mesuré).
+  - Impossible d'en sortir par la photo : `DELETE /api/media/{id}` → 403 `media.evidence_locked`, `DELETE …/room-photos/{id}` → 422 `inventory.not_draft` (mesuré). L'ajout est refusé par la même garde de brouillon (lu).
+  - Reste la contestation (200, mesuré), dont aucun code ne ramène l'état des lieux en signature (lu : `InventoryStatus::Disputed` n'est écrit qu'une fois, dans `dispute()`).
+  - Signature sur place : le code SMS est retiré du cache avant la lecture des photos (lu). Après le 500, la base revient en arrière, pas le cache : il faudrait un nouveau code (déduit, à vérifier). Cela vaut aussi pour une panne passagère.
+  - Sur un disque qui ne lève pas (`local`, en développement), `(string) null` donnerait l'empreinte d'un fichier vide, figée comme preuve (lu, non joué).
+  - Établi comment : lecture, puis requêtes HTTP de test.
+- Piste : vérifier que les photos se lisent à la soumission et avant la première signature, avec un refus codé qui nomme la pièce, et une voie pour remplacer la photo perdue. À la seconde signature, un refus codé au lieu d'un 500, et le code SMS gardé. Tests : photo absente → refus codé, jamais 500, jamais l'empreinte du vide.
+
+### Lien de partage : un téléchargement qui échoue consomme une place, et le lien d'une seule ouverture est perdu
+- Réf : P289.03
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Controllers/Api/DocumentShareLinkController.php:91-108`, `takussan-web/src/components/share/ShareReception.tsx` (`telecharger`)
+- Constat :
+  - `recordDownload()` prend la place avant que le fichier soit ouvert. `stream()` lit ensuite la taille sur le disque, et lève si le fichier manque (lu).
+  - Lien à une ouverture, fichier absent (mesuré) :
+    - la page du lien → 200, avec le nom et la taille du document ;
+    - le téléchargement → 500, sans code, et `downloads_count` passe à 1 ;
+    - fichier remis en place → 410 `share_link.download_limit`.
+  - Une panne passagère de R2 suit le même chemin : la personne n'a rien reçu et son lien est épuisé.
+  - Le front dit d'abord « Le téléchargement n'a pas abouti. Réessayez dans un instant. », puis au second essai que le lien n'est plus valide (lu, `shareReception.downloadError`, `goneDescription`).
+  - TCK-3154 veut la place prise avant de servir le fichier, pour que deux téléchargements simultanés ne dépassent pas le plafond (lu, commentaire de `recordDownload()`).
+  - Établi comment : lecture, puis requêtes HTTP de test.
+- Piste : préparer la réponse (taille lue) avant de prendre la place, sans changer la mise à jour conditionnelle ; l'envoi reste après. Rendre `document.file_missing` quand le fichier n'existe pas. Tests : fichier absent → refus codé, compteur à 0 ; plafond et téléchargements simultanés inchangés.
+
+### Un document dont le fichier est perdu ne peut pas recevoir de nouvelle version : l'envoi rend 500
+- Réf : P289.04
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Document/DocumentVersionService.php:57-68`
+- Constat :
+  - Au premier remplacement, le fichier d'origine est copié en version 1. La copie lit l'original ; s'il manque, elle lève et toute la transaction tombe (lu).
+  - Document sans son fichier, deux envois d'une nouvelle version → 500 chacun, sans code, aucune version créée (mesuré).
+  - C'est le geste qui réparerait le document. Il reste à le supprimer et à le redéposer, ce qui perd ses liens de partage (déduit, à vérifier).
+  - Un document qui a déjà une version n'est pas touché : la copie n'a lieu qu'une fois (lu).
+  - Établi comment : lecture, puis requêtes HTTP de test.
+- Piste : quand l'original n'existe plus (`fichierPresent()` faux), le rapporter et enregistrer la nouvelle version sans lui ; une panne du disque, elle, lève toujours. Test : original absent → 201 et la version neuve est servie ; disque injoignable → échec, rien d'écrit.
+
+### « Télécharger » un document dont le fichier est perdu ouvre une adresse de stockage morte, et une version perdue se restaure sans avertir
+- Réf : P289.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Media/PrivateMediaAccess.php:107-127`, `takussan-api/app/Http/Controllers/Api/Media/PrivateMediaController.php:25-37`, `takussan-api/app/Services/Document/DocumentVersionService.php:118-140`, `takussan-web/src/components/documents/coffre/useTelechargementDuCoffre.ts`
+- Constat :
+  - `redirect()` signe une adresse du stockage sans vérifier que l'objet existe (lu).
+  - Fichier retiré : la fiche du document rend 200 avec une `file_url`, et cette adresse rend 302 vers le stockage. Le téléchargement d'une version perdue rend aussi 302 (mesuré).
+  - Le navigateur recevrait alors l'erreur XML du stockage, hors du site et sans explication (déduit, à vérifier contre R2).
+  - Le front sait dire « indisponible », mais seulement quand `file_url` est vide ; le coffre ouvre l'adresse dans un onglet et compte le geste réussi (lu).
+  - Aucune exception n'est levée côté API : ces ouvertures ratées ne se voient dans aucun journal du code (lu).
+  - Restaurer une version dont le fichier est perdu → 200, et elle devient le fichier servi (mesuré) : un document lisible cesse de l'être.
+  - Établi comment : lecture, puis requêtes HTTP de test.
+- Piste : dans `restoreVersion()`, refuser une version dont le fichier manque. À l'ouverture, vérifier la présence avant de signer coûte un appel à R2 par fichier, vignettes comprises : le réserver aux originaux, et rendre un 404 codé, est à peser. Tests : version sans fichier → refus codé, version active inchangée ; original absent → 404 codé, pas de 302.
+
+### Une panne passagère du stockage est annoncée comme un contrat de bail introuvable, et ne laisse aucune trace
+- Réf : P289.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Models/Lease.php:447-462`, `takussan-api/app/Http/Controllers/Api/DocumentPdfController.php:173-174`, `takussan-api/app/Services/Lease/LeaseSignatureService.php:381`
+- Constat :
+  - `frozenContractBytes()` attrape toute erreur et rend `null`, sans la rapporter (lu).
+  - Contrat figé sain, puis disque dont la lecture lève « timed out » → 409 `lease_signature.contract_missing`, « introuvable : la signature est suspendue. Contactez le support. », et zéro exception rapportée (mesuré).
+  - La signature lit la même méthode : même refus (lu, non joué). Le code 409 dit un état durable ; un nouvel essai suffirait.
+  - Un contrat réellement perdu ne se signale pas davantage : l'équipe ne l'apprend que si la personne écrit (lu).
+  - Refuser quand le contrat ne se lit pas est voulu (ADR-0042 § 1, cité dans le code). Seuls le message et le silence sont en cause.
+  - Établi comment : lecture, puis requête HTTP de test avec un disque qui lève.
+- Piste : rapporter l'erreur dans tous les cas, et rendre une réponse d'indisponibilité (503) quand le disque ne répond pas, 409 quand le fichier manque ou n'a plus l'empreinte. Tests : lecture qui lève, fichier présent → 503 rapporté ; fichier absent → 409 rapporté ; jamais de rendu à la volée.
+
+### Vérification d'une agence : une pièce perdue s'affiche comme une image cassée, alors que l'écran la dit fournie
+- Réf : P289.07
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Controllers/Api/KycDocumentController.php:16-31`, `takussan-web/src/components/admin/super/kyc/PiecesDuDossier.tsx:25-45`, `takussan-web/src/components/kyc/VerificationDeLAgence.tsx:428-438`
+- Constat :
+  - Pièce saine → 200 ; même pièce, fichier retiré → 500 `Server Error`, sans code (mesuré). Le relais du front rend ce statut tel quel (lu).
+  - Console : l'image n'a pas de `onError`, et une pièce PDF passe par un `<object>` dont le repli parle d'un aperçu indisponible. « Manquante » ne s'affiche que si la ligne n'existe pas (lu).
+  - Côté agence, « Voir » ouvre un onglet sur le JSON de l'erreur (déduit, à vérifier). Rien n'y dit de redéposer la pièce, alors que « Remplacer » est à côté quand le dossier le permet (lu).
+  - La trace de consultation s'écrit avant l'ouverture du fichier (lu) : l'ordre dit qu'une pièce non servie a été lue. Le test ne l'a pas isolé : sa seconde ouverture tombait dans la fenêtre où une consultation déjà tracée ne se réécrit pas (lu, `PersonalDataAccessLogger::record()`).
+  - P272.01 a arrêté la création de ces lignes ; celles déjà en base restent.
+  - Établi comment : lecture, puis requêtes HTTP de test ; écrans lus, non joués.
+- Piste : un 404 codé quand le fichier manque, et dans les deux écrans un état « Fichier illisible, à redéposer » ; c'est un texte neuf. Tests : fichier absent → 404 codé ; image en échec → l'état, pas l'image cassée.
+
+### Petites améliorations : rapport d'intervention, vignettes et duplication d'un bien
+- Réf : P289.08
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/app/Http/Controllers/Api/MaintenanceCompletionReportController.php:33-38`, `takussan-api/resources/views/pdf/maintenance/completion-report.blade.php:44-48`, `takussan-web/src/components/inventory/InventoryDetail.tsx:320`, `takussan-web/src/components/inventory/terrain/EcranDUnePiece.tsx:461`, `takussan-web/src/components/maintenance/MaintenanceGallery.tsx:81`, `takussan-api/app/Services/Property/PropertyDuplicationService.php:155-168`
+- Constat :
+  - Rapport d'intervention : même lecteur que P289.01. Si aucune photo « avant » ne se lit, le PDF écrit qu'il n'y a pas de photo, ce qui est faux (lu, non joué).
+  - Vignettes d'état des lieux et d'intervention : `<img>` sans `onError`. Une vignette perdue reste une image cassée, sans essai de l'original (lu).
+  - Duplication d'un bien avec `copy_media=true` : les photos sont copiées après la transaction. Une photo sur trois absente → 500, mais la copie existe avec une seule photo ; un second essai crée une seconde copie (mesuré). Le front n'envoie jamais `copy_media` (lu, `properties-server.ts:263`) : seul un appel direct de l'API est touché.
+  - Établi comment : lecture, et requêtes HTTP de test pour la duplication.
+- Piste : le rapport distingue « aucune photo » de « photo illisible » ; un repli commun des vignettes vers l'original ; dans la duplication, sauter et rapporter une photo absente. Tests : un par cas.
