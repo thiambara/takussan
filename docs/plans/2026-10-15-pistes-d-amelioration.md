@@ -9510,7 +9510,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### « L'agence X sera prévenue » : le retrait d'une annonce par la plateforme n'est annoncé qu'au titulaire du bien
 - Réf : P297.04
-- Statut : retenu · autonome
+- Statut : fait · TCK-3531
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Property/PropertyModerationService.php:406-416`, `takussan-web/src/components/admin/super/biens/RetraitDuSiteDialog.tsx:128`, `takussan-web/src/components/admin/super/moderation/DossierDeModeration.tsx:580`, `takussan-web/src/messages/fr.json:21455-21458`
 - Constat :
@@ -9522,6 +9522,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test temporaire.
 - Piste : écrire aussi aux administrateurs actifs de l'agence, comme l'avis d'un bien soumis à validation (TCK-782), sans doublon avec le titulaire. Test : bien au nom du bailleur → l'administrateur reçoit l'avis avec le motif, par le retrait, le signalement et le doublon.
 - Mesure (2026-12-24, 3596c83a8, mesureur) : relu `PropertyModerationService::notifyOutcome` (seul point d'envoi du retrait, du signalement et du doublon), `RetraitDuSiteDialog.tsx`, `RappelDuVerrou` et `AdminPropertyWithdrawTest` ; test temporaire (retiré ; base de test, `Notification::fake()`, charge 7 sur 8 cœurs), bien d'agence au nom de son bailleur : `withdraw` en `hide` puis en `remove` → 200 et 200, l'avis de modération va au bailleur seul (`mail` et cloche), rien pour l'administrateur ni pour l'agent ; les voies du signalement et du doublon sont lues, non jouées. Le constat tient. Le comportement attendu est écrit : « agence prévenue » (`docs/features.md:1092`), « prévient l'agence par la même notification que la modération » (TCK-3053). Classement : A1, `notifyOutcome` envoie le même code, avec le même motif, au titulaire et aux administrateurs actifs de l'agence du bien (`AdminsDeLAgence::destinataires`, la liste de TCK-782), chacun une fois, sans texte neuf ; un bien sans agence ne change pas.
+- Mesure (2026-12-24, 5657151b7, implementeur) : avant correctif, bien d'agence au nom de son bailleur, retrait masqué, retrait supprimé, signalement et doublon joués par leurs routes (200) : 0 avis à l'administrateur, quatre fois (4 rouges) → bailleur et administrateur actif reçoivent chacun un avis avec le motif ; administrateur suspendu, rien ; administrateur titulaire, un seul (`AdminPropertyWithdrawTest`, 9 verts). Ablation : dédoublonnage retiré → ce dernier cas rougit.
 
 ### « L'état des lieux est signé : l'agence est prévenue » : ni cloche ni e-mail, seulement une ligne dans un fil
 - Réf : P297.05
