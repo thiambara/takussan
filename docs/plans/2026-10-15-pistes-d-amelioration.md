@@ -361,7 +361,7 @@ voie d'écriture (angle 13, puis 47).
 | 282 | Balayages planifiés dont la boucle n'isole pas un élément en échec (`EscalateUrgentMaintenanceJob`, `ApplyLateFeesJob`, `SendLeasePaymentReminders`, `ExpireEndedLeasesJob`, `ProcessRoleDelegationsJob`, `RemindDuePayouts`, et leurs pareils sans `try` sous `takussan-api/app/Console/Commands` et `takussan-api/app/Jobs`), hors de l'envoi des relevés de P268.02 et des écritures concurrentes de l'angle 229 : un bail ou un compte qui lève prive toutes les agences suivantes, marque posée avant l'envoi qui l'écarte de la reprise — né de P268.02 | fait |
 | 283 | Réglage d'argent d'une agence changé alors que des pièces sont ouvertes (`commission_rate`, `default_tax_rate`, `payout_approval_threshold`, jour de versement, pénalités, sous `takussan-api/app/Services/Payout`, `Lease` et `Model`), hors de la devise de P268.04 et des PDF de l'angle 140 : loyer déjà encaissé, relevé d'un mois passé ou reversement en attente jugés au réglage du jour, face à ce que promet l'écran de réglage — né de P268.04 | fait |
 | 284 | Composants qui montrent un squelette tant qu'une lecture est `isLoading` et dont l'enfant, monté ensuite, relit la même clé (parents d'aiguillage et de préchoix sous `takussan-web/src/components`, fiches ouvertes depuis une liste), hors du bail de P269.01 : lecture en échec relancée à chaque montage, enfant démonté puis remonté, requêtes sans fin et saisie perdue — né de P269.01 | fait |
-| 285 | Écritures dont le corps dépend d'une lecture en échec (formulaires de réglages et de fiche montés sur leurs valeurs par défaut quand la lecture manque, `?? 0`, `length === 0` ou `?? false` envoyés à l'API, sous `takussan-web/src/components`), hors des écrans de l'angle 269 : réglage écrasé, drapeau posé à tort, liste remplacée par une liste vide — né de P269.02 et P269.08 | à faire |
+| 285 | Écritures dont le corps dépend d'une lecture en échec (formulaires de réglages et de fiche montés sur leurs valeurs par défaut quand la lecture manque, `?? 0`, `length === 0` ou `?? false` envoyés à l'API, sous `takussan-web/src/components`), hors des écrans de l'angle 269 : réglage écrasé, drapeau posé à tort, liste remplacée par une liste vide — né de P269.02 et P269.08 | fait |
 | 286 | Pages et mises en page serveur qui avalent une lecture en échec (`.catch(() => null)`, `.catch(() => [])` sous `takussan-web/src/app`, dont `agency/billing`, `settings/agency/upgrade`, `owners/[id]`, `onboarding`), hors des lectures du navigateur de l'angle 269 : absence affirmée, choix ou geste caché, donnée initiale vide tenue pour fraîche par React Query — né de P269.12 | à faire |
 | 287 | Échecs dits par un toast seul pendant qu'un dialogue, une feuille ou un panneau reste ouvert (`toast.add` de type `error` sous `takussan-web/src/components`, hors du contact sans compte de P270.03 et des erreurs non rattrapées de l'angle 210) : raison du refus partie avant d'être lue, toast annoncé ou atteint ou non quand le reste de la page est inerte, champ fautif jamais désigné — né de P270.03 | à faire |
 | 288 | Téléphone couché et tablette, de 768 à 1024 px de large ou 390 px de haut (`/app`, site public, `takussan-web/src/app/globals.css`, seuils `md` et `lg` lus par `useMatchesMedia`), hors du clavier de P270.06 : barres et en-têtes collés qui mangent la hauteur, panneau ou assistant sans place pour son contenu, seuil CSS et seuil JavaScript qui se contredisent — né de P270.06 | à faire |
@@ -380,6 +380,7 @@ voie d'écriture (angle 13, puis 47).
 | 301 | Texte venu de l'extérieur qui porte un octet nul, un caractère de contrôle ou de l'UTF-8 invalide avant une colonne PostgreSQL ou une réponse JSON (corps des webhooks et accusés, relevés bancaires CSV, pages du Radar, saisies des formulaires publics, sous `takussan-api/app/Http/Requests`, `takussan-api/app/Services` et `takussan-api/app/Support`), hors de l'UID iCal de P282.01 et des longueurs des angles 91 et 124 : valeur tronquée en silence, doublon jugé neuf, 500 au lieu d'un refus, ligne qui casse chaque reprise — né de P282.01 | à faire |
 | 302 | Réponses fabriquées dans les tests du front que l'API ne rend jamais (fonctions de fabrique et `fetch` bouchonné sous `takussan-web/src/**/__tests__`, écrans à plusieurs états : liens publics, paiement, reversement, signature, face aux ressources de `takussan-api/app/Http/Resources` et aux contrôleurs publics), hors du lien de pénalité de P283.01 : état d'écran inatteignable gardé par un test vert, état réel jamais joué, champs qui se contredisent — né de P283.01 | à faire |
 | 303 | Formulaires recopiés d'une lecture, quand cette lecture se relit avec SUCCÈS pendant la saisie (`useEffect` ou ajustement au rendu qui repose l'état sur `data`, `key` tirée d'une date de lecture ou de modification, `form.reset` sur la réponse, sous `takussan-web/src/components`), hors du paramétrage CSV de P284.02 et des relectures en panne de l'angle 284 : saisie effacée au retour sur l'onglet, valeur d'un autre auteur mêlée à la sienne, version relue jamais annoncée — né de P284.02 | à faire |
+| 304 | Réglages d'agence que seul l'écran applique à la création (`takussan-api/app/Services/Model`, `ReglagesDeBailDeLAgence`, `LeaseDefaults`, `StoreLeaseRequest` et leurs pareils pour les biens, factures, reversements et réservations) : champ omis enregistré vide ou à zéro sans que l'API reprenne le réglage ni le dise, pour tout appelant qui ne passe pas par le formulaire, hors des lectures en échec de l'angle 285 et du réglage changé après coup de l'angle 283 — né de P285.03 | à faire |
 
 
 ---
@@ -7607,3 +7608,104 @@ une prop de rendu, ou une même clé lue par deux hooks différents, peut lui é
   - Établi comment : lecture du test, et relevé de l'arbre syntaxique.
 - Piste : étendre la garde à toute branche d'erreur qui remplace un contenu portant un champ ou un dialogue, avec une liste d'exceptions qui ne fait que rétrécir. À faire après les corrections, pour partir d'une liste courte.
 - Mesure (2026-12-24, ad4553f20, mesureur) : relu le test : le filtre de nom et le motif `isError || !` sont ceux du constat ; passés sur 14 composants cités par P284.02 à P284.09 et sur les deux formulaires du constat → aucun nom retenu ; cinq portent pourtant le motif (`ResteARapprocher`, `TextesDuLieu`, les deux coffres, `PageCredits`), que le constat disait absent. test Vitest temporaire (retiré, vrais composants, vrai `createQueryClient()`, API simulée au niveau de `fetch`, réponses en 50 ms, lectures périmées à la main puis `focusManager` caché et visible, charge 3 sur 8 cœurs) sur les deux formulaires que le constat n'avait pas joués, relecture en 503 → rôle de l'agence : « Comptable chef » redevient « Comptable » après « Réessayer » ; garant : « ModouX » redevient « Modou » ; les témoins en 200 gardent la saisie. Classement : V9, la piste élargit le refus d'une garde existante et sa liste d'exceptions ; 181 fichiers de `src/components` lisent `isError`, et ce qui compte pour « un contenu portant un champ ou un dialogue » reste à définir. À part de la garde, corriger les deux formulaires par `erreurRemplaceLEcran` relèverait de A1 (TCK-3160).
+
+## Angle 285 — Écritures dont le corps dépend d'une lecture en échec
+
+*Exploré le 2026-12-24 sur `pre-dev` ad4553f20, par l'explorateur, sans sous-agent. Relevé par recherche des lectures dont
+la valeur (ou le repli `?? 0`, `?? false`, `Boolean(…)`) entre dans un corps d'écriture, puis lecture des candidats et
+tests Vitest temporaires (retirés) : vrais composants, API simulée, charge 7 à 10 sur 8 cœurs. Le côté API est lu, aucun
+test PHP n'a été lancé et aucune base n'a été lue. Aucun écran n'a été joué dans un navigateur. Écartés, parce que
+traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), la saisie effacée par une relecture réussie
+(angle 303).*
+
+### Un brouillon d'assistant illisible passe pour vide, et la première frappe l'écrase sur le serveur
+- Réf : P285.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/hooks/useWizardDraft.ts:149-155,171`, `takussan-web/src/components/leases/CreateLeaseForm.tsx:599-632`, `takussan-web/src/components/wizard/WizardReprenable.tsx:173,215`, `takussan-web/src/components/agency/UpgradeRequestForm.tsx:118,133`, `takussan-web/src/components/property-form/PropertyWizard.tsx:650`, `takussan-api/app/Http/Controllers/WizardDraftController.php:79-93`
+- Constat :
+  - Le hook range toute erreur autre que 404 dans `error`, laisse `draft` à `null` et passe `isLoading` à faux (lu). Les quatre consommateurs ne regardent que `isLoading` avant de se déclarer hydratés (lu).
+  - L'enregistrement est un `PUT` du brouillon entier, et l'API remplace `step` et `data` en entier (`updateOrCreate`) (lu).
+  - mesuré, bail : brouillon serveur à l'étape 3 (loyer 720 000, préavis 60, conditions particulières), lecture en 500 → aucune alerte, formulaire vierge ; taper la date de début → `PUT {"step":2,"data":{"valeurs":{"start_date":"2026-12-01"}}}`. Le reste est perdu.
+  - mesuré, `WizardReprenable` et demande de passage en agence : lecture en 500, aucune alerte, un caractère tapé → `PUT` qui remplace tout par des champs vides et ce caractère.
+  - Dépôt d'un bien : même forme (lu, non joué).
+  - Invitation d'un agent : ses zones ne viennent que du brouillon (`AgentOnboardingWizard.tsx:77-99`) ; illisible, il les montre vides, et l'enregistrement des zones enverrait une liste courte à la place de la sienne (à vérifier).
+  - Établi comment : lecture du hook, de ses consommateurs et du contrôleur, puis tests temporaires.
+- Piste : rendre l'échec de la lecture distinct du brouillon absent, le dire avec « Réessayer », et n'enregistrer rien tant que le brouillon n'a pas été lu (404 compte comme lu). Garde : lecture en 500 puis frappe → aucun `PUT`, dans le hook et pour chaque consommateur.
+
+### Une facture part à 0 % de TVA et en XOF quand les réglages de l'agence ne se lisent pas
+- Réf : P285.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/hooks/useAgencyInvoiceDefaults.ts:38-57`, `takussan-web/src/components/payments/CreateInvoiceDialog.tsx:55-56,97-102,128-129,160-168`, `takussan-api/app/Services/Model/InvoiceService.php:56-90`
+- Constat :
+  - Le hook lit l'agence sans nouvel essai et ne rend que `ready` : une panne ressemble à une lecture en cours (lu). Le dialogue garde alors 0 et XOF, et les envoie toujours (lu).
+  - Pour l'API, un taux envoyé gagne, `0` compris ; elle ne prend le taux et la devise de l'agence que s'ils manquent (lu).
+  - mesuré, agence à 18 % en EUR : lue → envoi `tax_rate: 18, currency: "EUR"` ; `GET /api/agencies/1` en 500 → aucune alerte, champ à 0, envoi `tax_rate: 0, currency: "XOF"`.
+  - Même envoi si l'on valide avant la réponse (à vérifier).
+  - Suite des corrections de P133.01 et P133.03, qui ont rendu l'envoi de ces deux valeurs systématique.
+  - Établi comment : lecture des trois fichiers, puis test temporaire du dialogue, avec témoin.
+- Piste : fermer l'envoi et dire l'échec avec « Réessayer », ou omettre les deux clés tant que l'agence n'est pas lue et que le champ n'a pas été touché. Garde : agence en 500 → jamais `tax_rate: 0` dans l'envoi.
+
+### Un bail se crée sans la pénalité ni la caution de l'agence quand ses réglages ne se lisent pas
+- Réf : P285.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/leases/CreateLeaseForm.tsx:363-380,530-531,1123`, `takussan-web/src/lib/queries/leases.ts:422-430`, `takussan-api/app/Services/Lease/LeaseDefaults.php:75-125`, `takussan-api/app/Services/Lease/LateFeeCalculator.php:18-32`, `takussan-api/app/Http/Requests/Api/StoreLeaseRequest.php:82-100`
+- Constat :
+  - Le formulaire n'a pas de branche d'erreur pour `GET /api/leases/defaults` : `defauts` vaut `null` et le bloc des réglages repris disparaît (lu).
+  - mesuré, réglages absents, début et loyer tapés : aucune alerte, caution à 0, et la création envoie `deposit_amount: 0`, `payment_day: 1`, sans `late_fee_percent`, `late_fee_grace_days`, `early_termination_penalty_months`, `notice_period_days` ni `monthly_charges`. Le hook était doublé par une donnée absente, pas par un vrai 500.
+  - L'API accepte ces champs vides sans reprendre le réglage de l'agence à la création (lu). Un bail sans `late_fee_percent` ne reçoit aucune pénalité de retard (lu).
+  - L'indemnité de départ anticipé, elle, retombe sur le réglage au moment de la résiliation (lu, `EarlyTerminationService.php:299-304`).
+  - Les candidatures ouvertes, rendues par la même lecture, ne sont pas annoncées non plus (lu).
+  - Cette lecture figure déjà dans la dette `OUVERTES` de `lectures-chemin-d-erreur.test.ts:142` (« le préremplissage manque sans un mot ») ; l'effet sur le bail créé n'y est pas dit.
+  - Établi comment : lecture des deux côtés, puis test temporaire du formulaire.
+- Piste : dire l'échec avec « Réessayer » et fermer la création tant que les réglages du bien choisi ne sont pas lus. Garde : lecture en 500 → aucun `POST` ; retirer la ligne de `OUVERTES`.
+
+### « Oui, passer en Qualifié » fait reculer un client déjà en négociation si la relecture de contrôle échoue
+- Réf : P285.04
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/visits/compte-rendu/EtMaintenant.tsx:233-250`, `takussan-api/app/Http/Controllers/Api/CustomerController.php:346-365`
+- Constat :
+  - Avant d'écrire, le geste relit la fiche pour ne jamais écraser une étape au-delà de Prospect. Mais `refetch()` se résout aussi en échec et rend l'ancienne donnée ; le contrôle passe donc sur l'étape périmée (lu).
+  - mesuré, client passé à `negotiation` entre-temps : relecture en 200 → aucun `PATCH` ; relecture en 500 → `PATCH {"pipeline_stage":"qualified"}`, et l'écran annonce « Mouhamed passe en « Qualifié » ».
+  - L'API écrit l'étape sans vérifier celle de départ (lu).
+  - Le test de l'étape est écrit deux fois de suite (l. 240-241) : la seconde branche ne s'exécute jamais. Quand l'étape a déjà avancé, « Oui » n'a donc aucun effet visible (lu).
+  - Contre-exemple juste : `takussan-web/src/components/boost/useAchatDeBoost.ts:98` lit `isSuccess`.
+  - Établi comment : lecture, puis test temporaire avec témoin.
+- Piste : ne rien écrire si la relecture n'a pas réussi, et le dire ; retirer le test doublé. Plus sûr : envoyer l'étape de départ et laisser l'API refuser si elle a changé. Garde : relecture en 500 → aucun `PATCH`.
+
+### Un fil en sourdine ne peut plus être rétabli depuis sa feuille quand la conversation ne se lit pas
+- Réf : P285.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/messages/FeuilleDuFil.tsx:92,236-251`, `takussan-web/src/components/messages/ChatView.tsx:292,717`
+- Constat :
+  - La sourdine vaut `Boolean(…?.is_muted)` : une conversation non lue compte comme un fil qui notifie (lu).
+  - mesuré, fil en sourdine et lecture en 500 : la feuille offre « Couper les notifications », sans alerte, et envoie `{is_muted: true}`. La personne ne peut pas rétablir ses notifications tant que la lecture échoue.
+  - `ChatView` calcule la même valeur et la passe à l'en-tête du fil (lu, non joué).
+  - Établi comment : lecture, puis test temporaire de la feuille.
+- Piste : ne montrer la bascule qu'une fois l'état connu. Garde : lecture en 500 → pas de bascule.
+
+### Aucune garde ne voit une lecture en échec dont la valeur part dans une écriture
+- Réf : P285.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/lib/__tests__/lectures-chemin-d-erreur.test.ts`, `takussan-web/src/hooks/useWizardDraft.ts`, `takussan-web/src/hooks/useAgencyInvoiceDefaults.ts`
+- Constat :
+  - Le test de P269.12 relève les lectures sans chemin d'erreur, à côté d'un affichage (lu). P285.03 y est inscrite comme simple gêne d'affichage.
+  - P285.01, P285.02 et P285.04 n'y figurent pas : un hook maison qui rend `error` ou `ready` sans que l'appelant lise l'échec, et `(await x.refetch()).data`, sortent de sa forme (lu).
+  - Établi comment : lecture du test et de sa liste.
+- Piste : après les corrections, refuser `(await x.refetch()).data` sans lecture du succès, et tout appel de `useWizardDraft` ou `useAgencyInvoiceDefaults` qui ne lit pas l'échec.
+
+### Petites améliorations
+- Réf : P285.07
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-web/src/components/payments/locataire/ToutTelechargerLesQuittances.tsx:78`, `takussan-web/src/components/admin/super/radar/fiche/useGestesFiche.ts:86-98`
+- Constat :
+  - « Tout télécharger » relit l'état de l'archive par `refetch()` sans regarder l'échec : une relecture en panne peut redemander une préparation déjà faite (lu, à vérifier).
+  - La validation d'une fiche Radar se poursuit sans avertissement de doublon si la relecture des rapprochements échoue. Le commentaire du code l'assume, mais l'opérateur n'en sait rien (lu).
+  - Établi comment : lecture seule.
+- Piste : lire `isSuccess` dans le premier ; dire « doublons non vérifiés » dans le second.
