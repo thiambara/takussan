@@ -156,6 +156,40 @@ describe('LesInvitations', () => {
 
   // Vérification de 776dc214f (F5) — le troisième geste : « Annuler » refusé faute de second facteur
   // passe lui aussi par la garde, puis est rejoué.
+  // P287.06 (TCK-3411) — l'échec d'un geste confirmé se dit dans son dialogue, resté ouvert, et non dans un toast.
+  it.each([
+    { geste: 'annuler une invitation', api: revokeInvitation, ouvrir: 'Annuler', confirmer: "Annuler l'invitation" },
+    { geste: 'tout effacer', api: purgeExpiredAgencyInvitations, ouvrir: 'Tout effacer', confirmer: 'Effacer les 28 invitations' },
+  ])('$geste, refusé : la raison dans le dialogue, au-dessus du bouton ; nouvel essai et fermeture l’effacent', async ({ api, ouvrir, confirmer }) => {
+    const RAISON = 'Cette invitation vient d’être acceptée.';
+    api.mockRejectedValueOnce(new ApiError(409, { message: RAISON }));
+    const user = userEvent.setup();
+    monter();
+    await user.click(await screen.findByRole('button', { name: ouvrir }));
+    const dialogue = await screen.findByRole('dialog');
+    const bouton = within(dialogue).getByRole('button', { name: confirmer });
+    await user.click(bouton);
+
+    const alerte = await within(dialogue).findByRole('alert');
+    expect(alerte).toHaveTextContent("L'action n'a pas abouti.");
+    expect(alerte).toHaveTextContent(RAISON);
+    expect(alerte.compareDocumentPosition(bouton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getAllByText(RAISON)).toHaveLength(1);
+
+    let refuser: (erreur: unknown) => void = () => {};
+    api.mockReturnValueOnce(new Promise((_, reject) => (refuser = reject)));
+    await user.click(bouton);
+    await waitFor(() => expect(within(dialogue).queryByRole('alert')).not.toBeInTheDocument());
+    await user.keyboard('{Escape}');
+    refuser(new ApiError(409, { message: RAISON }));
+    expect(await within(dialogue).findByText(RAISON)).toBeInTheDocument();
+
+    await user.click(within(dialogue).getByRole('button', { name: 'Conserver' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await user.click(screen.getByRole('button', { name: ouvrir }));
+    expect(within(await screen.findByRole('dialog')).queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('« Annuler » refusé faute de second facteur passe par la garde, puis est rejoué', async () => {
     revokeInvitation.mockRejectedValueOnce(new ApiError(403, { code: 'two_factor_required', message: 'Second facteur requis.' }));
     const garde = vi.fn<GardeDoubleFacteurFn>(async () => true);

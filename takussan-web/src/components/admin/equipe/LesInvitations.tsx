@@ -10,6 +10,7 @@ import { useConnexionParTelephone } from '@/components/auth/useConnexionParTelep
 import { Pagination } from '@/components/console/Pagination';
 import { IconeWhatsApp } from '@/components/crm/IconeWhatsApp';
 import { ErrorState } from '@/components/feedback';
+import { RefusDansLaSurface } from '@/components/feedback/RefusDansLaSurface';
 import { BarreDAction } from '@/components/ui/barre-d-action';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -122,6 +123,7 @@ export function LesInvitations({ agencyId, peutGerer, peutInviter, telephone, ap
     },
     onError: echec,
   });
+  // P287.06 — l'échec d'« Annuler » et de « Tout effacer » se dit dans leur dialogue, qui ne se ferme qu'au succès.
   const annuler = useMutation<unknown, ApiError, PendingAgencyInvitation>({
     mutationFn: (i) => avecGardeDoubleFacteur(() => revokeInvitation(token ?? '', i.id), garde),
     onSuccess: (_d, i) => {
@@ -130,10 +132,6 @@ export function LesInvitations({ agencyId, peutGerer, peutInviter, telephone, ap
       // La dernière ligne d'une page annulée ne laisse pas l'admin sur une page qui n'existe plus.
       if ((enCours.data?.data.length ?? 0) === 1 && pageEnCours > 1) setPageEnCours(pageEnCours - 1);
       void rafraichir();
-    },
-    onError: (e) => {
-      setAAnnuler(null);
-      echec(e);
     },
   });
   const purger = useMutation<number, ApiError, void>({
@@ -144,10 +142,6 @@ export function LesInvitations({ agencyId, peutGerer, peutInviter, telephone, ap
       setDeplie(false);
       toast.add({ title: t('effacees', { n }), type: 'success' });
       void rafraichir();
-    },
-    onError: (e) => {
-      setEffacer(false);
-      echec(e);
     },
   });
 
@@ -329,16 +323,32 @@ export function LesInvitations({ agencyId, peutGerer, peutInviter, telephone, ap
 
   const note = <p className={cn('text-ui text-muted-foreground', telephone && 'px-4 py-5')}>{t('locataires')}</p>;
 
+  const refus = (error: ApiError | null) => (
+    <RefusDansLaSurface titre={tI('toasts.errorTitle')} raisons={error ? [messageErreur(error)] : []} />
+  );
+  // Fermé pendant l'envoi, un dialogue emporterait le refus : « Conserver » y est déjà inerte.
+  const fermerLAnnulation = () => {
+    if (annuler.isPending) return;
+    annuler.reset();
+    setAAnnuler(null);
+  };
+  const fermerLEffacement = () => {
+    if (purger.isPending) return;
+    purger.reset();
+    setEffacer(false);
+  };
+
   const dialogues = (
     <>
-      <Dialog open={aAnnuler !== null} onOpenChange={(o) => (o ? null : setAAnnuler(null))}>
+      <Dialog open={aAnnuler !== null} onOpenChange={(o) => (o ? null : fermerLAnnulation())}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{tI('revokeDialog.title')}</DialogTitle>
             <DialogDescription>{aAnnuler ? tI('revokeDialog.description', { email: nomme(aAnnuler) }) : null}</DialogDescription>
           </DialogHeader>
+          {refus(annuler.error)}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setAAnnuler(null)} disabled={annuler.isPending}>
+            <Button variant="outline" onClick={fermerLAnnulation} disabled={annuler.isPending}>
               {tI('revokeDialog.cancel')}
             </Button>
             <Button variant="destructive" onClick={() => aAnnuler && annuler.mutate(aAnnuler)} disabled={annuler.isPending}>
@@ -348,14 +358,15 @@ export function LesInvitations({ agencyId, peutGerer, peutInviter, telephone, ap
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <Dialog open={effacer} onOpenChange={(o) => (o ? null : setEffacer(false))}>
+      <Dialog open={effacer} onOpenChange={(o) => (o ? null : fermerLEffacement())}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t('effacerTitre', { n: nbExpirees })}</DialogTitle>
             <DialogDescription>{t('effacerDetail')}</DialogDescription>
           </DialogHeader>
+          {refus(purger.error)}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setEffacer(false)} disabled={purger.isPending}>
+            <Button variant="outline" onClick={fermerLEffacement} disabled={purger.isPending}>
               {t('conserver')}
             </Button>
             <Button variant="destructive" onClick={() => purger.mutate()} disabled={purger.isPending}>

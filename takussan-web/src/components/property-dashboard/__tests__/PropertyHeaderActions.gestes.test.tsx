@@ -28,7 +28,7 @@ import type { PropertyDetail, PropertyListItem } from '@/types/property';
  * recevait (« erreur non rattrapée ») et la PAGE ENTIÈRE passait à l'écran d'erreur. Dépublier et
  * Archiver partaient au premier toucher.
  *
- * (a) tout échec est rattrapé et dit par un toast ; (b) Archiver et Dépublier demandent une
+ * (a) tout échec est rattrapé et dit par un toast, ou dans le dialogue du geste quand il en a un (P287.06) ; (b) Archiver et Dépublier demandent une
  * confirmation qui nomme le bien et l'effet ; Dupliquer et les statuts restent en un geste et
  * confirment par un toast.
  */
@@ -253,16 +253,41 @@ describe.each(
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
-  it('confirmé en panne réseau : un toast d’erreur, rien ne remonte', async () => {
-    action().mockRejectedValue(PANNE());
+  // P287.06 (TCK-3411) — comme la suppression : l'échec se dit dans le dialogue, resté ouvert, et non dans un toast.
+  it.each([
+    { echec: 'en panne réseau', repondre: () => action().mockRejectedValue(PANNE()), raison: INJOIGNABLE },
+    { echec: 'refusé', repondre: () => action().mockResolvedValue({ ok: false, message: 'Refusé.' } as never), raison: 'Refusé.' },
+  ])('confirmé, $echec : le dialogue reste et dit la raison au-dessus du bouton, sans toast', async ({ repondre, raison }) => {
+    repondre();
     const user = rendre(menu, bien);
 
     await choisir(user, geste);
     const dialogue = await screen.findByRole('dialog', { name: titre });
-    await user.click(within(dialogue).getByRole('button', { name: geste }));
+    const confirmer = within(dialogue).getByRole('button', { name: geste });
+    await user.click(confirmer);
 
-    await toastAttendu('error', INJOIGNABLE);
+    const alerte = await within(dialogue).findByRole('alert');
+    expect(alerte).toHaveTextContent(raison);
+    expect(alerte.compareDocumentPosition(confirmer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(m.toast.add).not.toHaveBeenCalled();
     expect(m.refresh).not.toHaveBeenCalled();
+
+    // Le nouvel essai l'efface ; pendant l'envoi, Échap ne ferme pas le dialogue, qui emporterait le second refus.
+    let refuser: (erreur: unknown) => void = () => {};
+    action().mockReturnValue(new Promise((_, reject) => (refuser = reject)) as never);
+    await waitFor(() => expect(confirmer).toBeEnabled());
+    await user.click(confirmer);
+    await waitFor(() => expect(within(dialogue).queryByRole('alert')).not.toBeInTheDocument());
+    await user.keyboard('{Escape}');
+    refuser(PANNE());
+    expect(await within(dialogue).findByRole('alert')).toHaveTextContent(INJOIGNABLE);
+
+    // La fermeture aussi.
+    await waitFor(() => expect(confirmer).toBeEnabled());
+    await user.click(within(dialogue).getByRole('button', { name: 'Annuler' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await choisir(user, geste);
+    expect(within(await screen.findByRole('dialog', { name: titre })).queryByRole('alert')).not.toBeInTheDocument();
   });
 });
 

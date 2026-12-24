@@ -13,6 +13,7 @@ import { initialesDe, nomDeLaPersonne } from '@/components/admin/super/utilisate
 import { DataTable, type DataTableColumn } from '@/components/console/DataTable';
 import { StatusBadge } from '@/components/console/StatusBadge';
 import { HREF_DOUBLE_AUTHENTIFICATION } from '@/components/layout/console/CompteDeConsole';
+import { RefusDansLaSurface } from '@/components/feedback/RefusDansLaSurface';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import {
@@ -220,11 +221,14 @@ function LigneDInvitation({
       toast.add({ title: t('annuleeOk', { email: invitation.email }), type: 'success' });
       onChange();
     },
-    onError: (e) => {
-      setConfirmer(false);
-      toast.add({ title: t('annulationEchec'), description: messageErreur(e), type: 'error' });
-    },
   });
+
+  // P287.06 — l'échec se dit dans le dialogue, qui ne se ferme qu'au succès ou sur « Conserver », jamais pendant l'envoi.
+  const changerLaConfirmation = (ouverte: boolean) => {
+    if (annuler.isPending) return;
+    annuler.reset();
+    setConfirmer(ouverte);
+  };
 
   const coopteur = operateurs.find((o) => o.id === invitation.invited_by);
   const date = fmt.jourMois(invitation.created_at);
@@ -266,14 +270,15 @@ function LigneDInvitation({
         </span>
       ) : null}
       {peutEcrire ? (
-        <Dialog open={confirmer} onOpenChange={setConfirmer}>
+        <Dialog open={confirmer} onOpenChange={changerLaConfirmation}>
           <DialogContent>
             <DialogHeader>
               <DialogTitle>{t('confirmer.titre')}</DialogTitle>
               <DialogDescription>{t('confirmer.texte', { email: invitation.email })}</DialogDescription>
             </DialogHeader>
+            <RefusDansLaSurface titre={t('annulationEchec')} raisons={annuler.error ? [messageErreur(annuler.error)] : []} />
             <DialogFooter>
-              <Button type="button" variant="ghost" onClick={() => setConfirmer(false)}>
+              <Button type="button" variant="ghost" disabled={annuler.isPending} onClick={() => changerLaConfirmation(false)}>
                 {t('confirmer.garder')}
               </Button>
               <Button type="button" variant="destructive" disabled={annuler.isPending} onClick={() => annuler.mutate()}>
