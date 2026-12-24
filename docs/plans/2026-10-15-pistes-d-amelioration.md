@@ -10137,7 +10137,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Les conditions générales et particulières d'un bail ne s'affichent jamais sur sa fiche
 - Réf : P302.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3552
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Resources/LeaseResource.php:79-218`, `takussan-web/src/components/leases/LeaseDetail.tsx:913,974-1000`, `takussan-web/src/types/lease.ts:86`
 - Constat :
@@ -10149,6 +10149,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test temporaire par HTTP.
 - Piste : émettre `terms` et `special_conditions` au détail du bail, à ceux qui lisent déjà le contrat PDF. Garde : un test d'API qui exige les deux clés au `show`, et un test de la fiche qui part de cette réponse.
 - Mesure (2026-12-24, cc288c5b6, mesureur) : relu `LeaseResource::toArray`, `LeaseDetail.tsx:913,974-1000`, `LeasePolicy::view()`, `LeasePolicy::downloadContract()` et `DocumentPdfController::leaseContract()` ; joué par HTTP (tests temporaires retirés, base de test, charge 7 à 8 sur 8 cœurs), bail aux deux textes remplis, lu par son bailleur → `GET /api/leases/{id}` : 50 clés, ni `terms` ni `special_conditions` ; avec `fields[leases]=id,terms,special_conditions` : 200, aucun des deux textes ; contrat PDF : 200 pour le même lecteur. La ligne « Conditions » de la fiche ne peut donc pas s'afficher. Classement : A1, le ticket TCK-2645 (l. 102) demande ces conditions dans la fiche, l'écran et ses libellés existent déjà, et aucun lecteur neuf n'est servi, puisque la fiche et le contrat PDF se jugent par la même règle (`view`). Correctif attendu : émettre les deux clés au détail seul (`viewer` posé), les ranger dans `ressources-de-l-api.ts`, sans rien changer à la liste.
+- Mesure (2026-12-24, 79f9dba0a, implementeur) : avant correctif, `GET /api/leases/{id}` d'un bail aux deux textes remplis, lu par son bailleur : 200, `data.terms` nul, clé absente → `LeaseResource` émet les deux clés au détail seul ; `LeaseContractTermsTest` : 38 sur 38, les deux tests neufs rouges sans le correctif ; la liste ne les porte pas, un tiers reçoit 403 ; la fiche déplie les deux textes (test de rendu).
 
 ### Le récapitulatif d'un renouvellement affiche « — » pour les conditions générales, alors que le nouveau bail reprend celles de l'ancien
 - Réf : P302.02
