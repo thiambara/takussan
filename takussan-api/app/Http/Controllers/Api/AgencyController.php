@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Domain\Settings\AgencySettings;
 use App\Http\Controllers\Base\Controller;
+use App\Http\Requests\Agency\RetirerUnMembreRequest;
 use App\Http\Requests\AgencyUpdateRequest;
 use App\Http\Requests\Api\ConfirmPayoutThresholdRequest;
 use App\Http\Resources\AgencyResource;
@@ -18,7 +19,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 
 class AgencyController extends Controller
 {
@@ -221,21 +221,13 @@ class AgencyController extends Controller
      * (`lib/queries/agent-crm.ts`) : `boolean()` lisait aussi la query, et une URL réécrite
      * (`…?leave_unassigned=1`) faisait retirer un membre sans passation que personne n'avait choisi.
      */
-    public function removeAgent(Request $request, Agency $agency, User $user, AgencyMemberRemovalService $removal, TracesDuPartant $traces): JsonResponse
+    public function removeAgent(RetirerUnMembreRequest $request, Agency $agency, User $user, AgencyMemberRemovalService $removal, TracesDuPartant $traces): JsonResponse
     {
         $this->authorize('removeMember', $agency);
 
-        $corps = $request->isJson() ? $request->json() : $request->request;
-        $leaveUnassigned = filter_var($corps->get('leave_unassigned'), FILTER_VALIDATE_BOOLEAN);
-        $revoquerLesLiens = filter_var($corps->get('revoke_share_links'), FILTER_VALIDATE_BOOLEAN);
-        // P275.06 (TCK-3339) — ses invitations d'équipe ouvertes : lues dans le corps, comme l'aveu.
-        $choix = validator(
-            ['open_invitations' => $corps->get('open_invitations')],
-            ['open_invitations' => ['nullable', Rule::in([TracesDuPartant::REPRENDRE, TracesDuPartant::REVOQUER])]],
-        )->validate();
         [$removed, $bilan] = DB::transaction(fn () => [
-            $removal->remove($agency, $user, $request->user(), $leaveUnassigned),
-            $traces->solder($agency, $user, $request->user(), $choix['open_invitations'], $revoquerLesLiens),
+            $removal->remove($agency, $user, $request->user(), (bool) $request->validated('leave_unassigned')),
+            $traces->solder($agency, $user, $request->user(), $request->validated('open_invitations'), (bool) $request->validated('revoke_share_links')),
         ]);
 
         return $this->json(['data' => ['user_id' => $user->id, 'removed' => true, 'removed_profiles' => $removed, 'traces' => $bilan]]);
