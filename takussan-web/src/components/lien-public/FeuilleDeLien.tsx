@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { X } from 'lucide-react';
 
+import { PiedDeSurface } from '@/components/ui/pied-de-surface';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
@@ -68,9 +69,9 @@ export function FeuilleDeLien({
         ) : null}
         <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-3">{children}</div>
         {bas ? (
-          <div className="flex-none space-y-2.5 border-t border-border bg-card px-4 pb-[max(var(--spacing)*4,env(safe-area-inset-bottom))] pt-3">
+          <PiedDeSurface className="flex-none space-y-2.5 border-t border-border bg-card px-4 pb-[max(var(--spacing)*4,env(safe-area-inset-bottom))] pt-3">
             {bas}
-          </div>
+          </PiedDeSurface>
         ) : null}
       </SheetContent>
     </Sheet>

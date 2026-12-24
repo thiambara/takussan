@@ -10,6 +10,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
+import { PiedDeSurface } from '@/components/ui/pied-de-surface';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
@@ -135,7 +136,7 @@ export function ConversationInfoSheet({
           <AlerteErreurs erreurs={erreurs} />
         </div>
 
-        <div className="border-t border-border p-4 space-y-2">
+        <PiedDeSurface className="border-t border-border p-4 space-y-2">
           <Button
             type="button"
             variant="outline"
@@ -163,7 +164,7 @@ export function ConversationInfoSheet({
           {isLastAdmin && (
             <p className="text-[0.625rem] text-muted-foreground">{t('lastAdminLeaveHint')}</p>
           )}
-        </div>
+        </PiedDeSurface>
       </SheetContent>
     </Sheet>
   );

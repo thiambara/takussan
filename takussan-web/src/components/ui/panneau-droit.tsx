@@ -5,6 +5,7 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { XIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
 
+import { PiedDeSurface } from "@/components/ui/pied-de-surface"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetClose, SheetPortal, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { useMatchesMedia } from "@/hooks/useMatchesMedia"
@@ -165,7 +166,7 @@ function PanneauDroit({
             {children}
           </div>
           {pied ? (
-            <div
+            <PiedDeSurface
               data-slot="panneau-droit-pied"
               className={cn(
                 "flex flex-none gap-2 border-t border-border",
@@ -175,7 +176,7 @@ function PanneauDroit({
               )}
             >
               {pied}
-            </div>
+            </PiedDeSurface>
           ) : null}
         </DialogPrimitive.Popup>
       </SheetPortal>

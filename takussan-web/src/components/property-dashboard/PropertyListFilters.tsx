@@ -5,6 +5,7 @@ import { useCallback, useId, useMemo, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { PanelLeftClose, PanelLeftOpen, Search, SlidersHorizontal, X } from 'lucide-react';
 
+import { PiedDeSurface } from '@/components/ui/pied-de-surface';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { DatePicker } from '@/components/ui/date-picker';
@@ -623,11 +624,11 @@ export function PropertyListFilters({
               </fieldset>
             </div>
 
-            <div className="shrink-0 border-t border-border bg-card px-5 pt-3 pb-[calc(var(--spacing)*3+env(safe-area-inset-bottom))]">
+            <PiedDeSurface className="shrink-0 border-t border-border bg-card px-5 pt-3 pb-[calc(var(--spacing)*3+env(safe-area-inset-bottom))]">
               <Button type="submit" size="lg" className="h-12 w-full rounded-xl text-base">
                 {t('mobile.showResults')}
               </Button>
-            </div>
+            </PiedDeSurface>
           </form>
         </SheetContent>
       </Sheet>
