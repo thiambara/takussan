@@ -10890,7 +10890,8 @@
         "saving": "Saving…",
         "saved": "Changes saved.",
         "reset": "Discard changes",
-        "system_notice": "This role ships with the platform. Its capabilities are read-only — clone it to create an editable variant."
+        "system_notice": "This role ships with the platform. Its capabilities are read-only — clone it to create an editable variant.",
+        "lecture_seule": "This role is read-only for you: changing it requires the “Edit a custom role” capability."
       },
       "matrix": {
         "selected": "{count} of {total} capabilities granted",
@@ -10907,6 +10908,7 @@
       "create": {
         "title": "Create a role",
         "description": "A role targets one profile type. You can then check its capabilities.",
+        "description_sans_modification": "A role targets a profile type. Start from an existing role's capabilities: you won't be able to change them afterwards.",
         "base_type_label": "Target profile type",
         "clone_from_label": "Start from the capabilities of",
         "clone_from_none": "No capability (start from scratch)",

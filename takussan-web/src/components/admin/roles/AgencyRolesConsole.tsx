@@ -12,7 +12,7 @@ import { AgencyRolesList } from './AgencyRolesList';
 import { CreateRoleDialog } from './CreateRoleDialog';
 import { DeleteRoleDialog } from './DeleteRoleDialog';
 import { useAgencyRoles } from '@/lib/queries/agency-roles';
-import { useCanAll } from '@/hooks/useCan';
+import { useCanAll, useMyCapabilities } from '@/hooks/useCan';
 import type { AgencyRole } from '@/types/agency-role';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 
@@ -55,6 +55,10 @@ export function AgencyRolesConsole({ agencyId }: AgencyRolesConsoleProps) {
 
   const { can: canCreate } = useCanAll(CAP_CREATE, { agencyId });
   const { can: canEdit } = useCanAll(CAP_EDIT, { agencyId });
+  // P291.07 (TCK-3443) — `can` vaut aussi `false` avant la réponse, ou après un échec : la limite ne se
+  // dit qu'une fois les capacités lues.
+  const capacitesLues = useMyCapabilities(agencyId).data !== undefined;
+  const editionFermee = capacitesLues && !canEdit;
   const { can: canDelete } = useCanAll(CAP_DELETE, { agencyId });
 
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -141,6 +145,7 @@ export function AgencyRolesConsole({ agencyId }: AgencyRolesConsoleProps) {
               agencyId={agencyId}
               role={selected}
               canEdit={canEdit}
+              editionFermee={editionFermee}
             />
           ) : (
             <EmptyState
@@ -158,6 +163,7 @@ export function AgencyRolesConsole({ agencyId }: AgencyRolesConsoleProps) {
         onOpenChange={setCreateOpen}
         roles={roles}
         cloneFrom={cloneSource}
+        editionFermee={editionFermee}
         onCreated={(role) => setSelectedId(role.id)}
       />
 

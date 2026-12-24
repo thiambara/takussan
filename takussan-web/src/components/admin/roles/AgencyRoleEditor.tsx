@@ -22,6 +22,8 @@ interface AgencyRoleEditorProps {
   readonly role: AgencyRole;
   /** `false` → matrice et champs en lecture seule (pas de `roles.edit_custom`). */
   readonly canEdit: boolean;
+  /** P291.07 (TCK-3443) — capacités lues, et sans `roles.edit_custom` : la lecture seule s'explique. */
+  readonly editionFermee?: boolean;
 }
 
 /** Deux listes de capacités portent-elles le même ensemble ? L'ordre ne compte pas. */
@@ -53,7 +55,7 @@ function sameSet(a: readonly string[], b: readonly string[]): boolean {
  * Le montrer en lecture seule est donc l'état honnête — et c'est ce qu'on
  * veut voir pour décider quoi cloner.
  */
-export function AgencyRoleEditor({ agencyId, role, canEdit }: AgencyRoleEditorProps) {
+export function AgencyRoleEditor({ agencyId, role, canEdit, editionFermee = false }: AgencyRoleEditorProps) {
   const t = useTranslations('admin.roles');
   const tCommon = useTranslations('common.actions');
   const nomDuRole = useNomDuRole();
@@ -135,13 +137,13 @@ export function AgencyRoleEditor({ agencyId, role, canEdit }: AgencyRoleEditorPr
 
   return (
     <section className="space-y-6" data-testid="agency-role-editor">
-      {role.is_system ? (
+      {role.is_system || editionFermee ? (
         <p
           className="flex items-start gap-2 rounded-xl border border-border bg-muted/50 px-4 py-3 text-sm text-muted-foreground"
-          data-testid="agency-role-system-notice"
+          data-testid={role.is_system ? 'agency-role-system-notice' : 'agency-role-lecture-seule'}
         >
           <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          {t('editor.system_notice')}
+          {t(role.is_system ? 'editor.system_notice' : 'editor.lecture_seule')}
         </p>
       ) : null}
 
