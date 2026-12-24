@@ -114,6 +114,19 @@ class WebhookPayloadRedactionTest extends TestCase
         $this->assertNull(data_get($payload, 'data.customer'), 'Hors liste blanche : absent.');
     }
 
+    /** TCK-3549 (P301.03) — ni octet nul ni octet hors UTF-8 dans la vue, clés comprises ; un numéro coupé reste masqué. */
+    public function test_la_vue_ne_porte_ni_octet_nul_ni_octet_hors_utf8(): void
+    {
+        $redactor = app(WebhookPayloadRedactor::class);
+
+        $wave = $redactor->redact('payment', 'wave', ['type' => "a\0b\xFFc", 'data' => ['client_reference' => "+22177\0123\0".'4567']]);
+        $this->assertSame('ab?c', $wave['type']);
+        $this->assertSame('••••4567', $wave['data']['client_reference']);
+
+        $whatsapp = $redactor->redact('whatsapp', 'whatsapp_cloud', ['entry' => ["k\0\xFF" => ['changes' => [['field' => 'messages']]]]]);
+        $this->assertSame(['entry' => ['k?' => ['changes' => [['field' => 'messages']]]]], $whatsapp);
+    }
+
     public function test_mask_phone_keeps_only_the_last_four_digits(): void
     {
         $this->assertSame('••••4567', WebhookPayloadRedactor::maskPhone('tel:+221 77 123 45 67'));

@@ -10,6 +10,7 @@ use App\Models\IntegrationWebhookLog;
 use App\Services\Admin\MaintenanceService;
 use App\Support\AppKeyHmac;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
@@ -147,7 +148,7 @@ class WebhookJournal
             $this->log->forceFill($this->pending);
             $this->pending = null;
         }
-        $this->log->save();
+        $this->enregistrer();
 
         if ($this->refusedForMaintenance) {
             throw $this->maintenance->refusal();
@@ -164,9 +165,9 @@ class WebhookJournal
         }
 
         $this->log->forceFill(array_filter([
-            'external_id' => isset($facts['external_id']) ? mb_substr((string) $facts['external_id'], 0, 191) : null,
+            'external_id' => isset($facts['external_id']) ? mb_substr(WebhookPayloadRedactor::ecrivable((string) $facts['external_id']), 0, 191) : null,
             // P124.04 (TCK-1258) — lu dans le corps du fournisseur : borné à la colonne, comme `external_id`.
-            'event_type' => isset($facts['event_type']) ? mb_substr((string) $facts['event_type'], 0, 255) : null,
+            'event_type' => isset($facts['event_type']) ? mb_substr(WebhookPayloadRedactor::ecrivable((string) $facts['event_type']), 0, 255) : null,
             'matched_count' => $facts['matched_count'] ?? null,
         ], fn ($value) => $value !== null))->save();
     }
@@ -209,7 +210,17 @@ class WebhookJournal
             'error_code' => $status >= 400 ? $this->errorCode($status, $error) : null,
             'error_message' => $status >= 400 && $error !== null ? class_basename($error) : null,
             'processed_at' => now(),
-        ] + (in_array($this->log->provider, IntegrationWebhookLog::BODY_DROPPED_AT_CLOSE, true) ? ['body' => null] : []))->save();
+        ] + (in_array($this->log->provider, IntegrationWebhookLog::BODY_DROPPED_AT_CLOSE, true) ? ['body' => null] : []));
+        try {
+            $this->enregistrer();
+        } catch (Throwable $e) {
+            // TCK-3549 (P301.03) — la ligne se ferme toujours : une vue jamais écrite, que la base refuse, est abandonnée.
+            if (! $this->log->isDirty('payload')) {
+                throw $e;
+            }
+            $this->log->payload = $this->log->getOriginal('payload');
+            $this->enregistrer();
+        }
         $this->pending = null;
 
         if ($outcome === IntegrationWebhookLog::STATUS_FAILED) {
@@ -223,6 +234,15 @@ class WebhookJournal
         }
 
         $this->log = null;
+    }
+
+    /**
+     * Sous un point de sauvegarde quand une transaction est ouverte (le rejeu) : un refus de la base n'y condamne pas
+     * l'écriture suivante (PostgreSQL, 25P02).
+     */
+    private function enregistrer(): void
+    {
+        DB::transaction(fn () => $this->log?->save());
     }
 
     private function errorCode(int $status, ?Throwable $error): string
