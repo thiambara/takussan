@@ -360,7 +360,7 @@ voie d'écriture (angle 13, puis 47).
 | 281 | Écrans de préparation face à l'écriture qui les suit (`GET /api/payouts/preparation`, `leases/defaults`, `leases/contract-preview`, `suggested-providers`, suggestions du rapprochement bancaire sous `takussan-api/app/Services/Accounting`) : ligne proposée par une requête, refusée par une autre règle à l'enregistrement (statut, agence, bailleur, date), ou acceptée sans avoir été proposée, hors du bien supprimé de P267.01 — né de P267.01 | fait |
 | 282 | Balayages planifiés dont la boucle n'isole pas un élément en échec (`EscalateUrgentMaintenanceJob`, `ApplyLateFeesJob`, `SendLeasePaymentReminders`, `ExpireEndedLeasesJob`, `ProcessRoleDelegationsJob`, `RemindDuePayouts`, et leurs pareils sans `try` sous `takussan-api/app/Console/Commands` et `takussan-api/app/Jobs`), hors de l'envoi des relevés de P268.02 et des écritures concurrentes de l'angle 229 : un bail ou un compte qui lève prive toutes les agences suivantes, marque posée avant l'envoi qui l'écarte de la reprise — né de P268.02 | fait |
 | 283 | Réglage d'argent d'une agence changé alors que des pièces sont ouvertes (`commission_rate`, `default_tax_rate`, `payout_approval_threshold`, jour de versement, pénalités, sous `takussan-api/app/Services/Payout`, `Lease` et `Model`), hors de la devise de P268.04 et des PDF de l'angle 140 : loyer déjà encaissé, relevé d'un mois passé ou reversement en attente jugés au réglage du jour, face à ce que promet l'écran de réglage — né de P268.04 | fait |
-| 284 | Composants qui montrent un squelette tant qu'une lecture est `isLoading` et dont l'enfant, monté ensuite, relit la même clé (parents d'aiguillage et de préchoix sous `takussan-web/src/components`, fiches ouvertes depuis une liste), hors du bail de P269.01 : lecture en échec relancée à chaque montage, enfant démonté puis remonté, requêtes sans fin et saisie perdue — né de P269.01 | à faire |
+| 284 | Composants qui montrent un squelette tant qu'une lecture est `isLoading` et dont l'enfant, monté ensuite, relit la même clé (parents d'aiguillage et de préchoix sous `takussan-web/src/components`, fiches ouvertes depuis une liste), hors du bail de P269.01 : lecture en échec relancée à chaque montage, enfant démonté puis remonté, requêtes sans fin et saisie perdue — né de P269.01 | fait |
 | 285 | Écritures dont le corps dépend d'une lecture en échec (formulaires de réglages et de fiche montés sur leurs valeurs par défaut quand la lecture manque, `?? 0`, `length === 0` ou `?? false` envoyés à l'API, sous `takussan-web/src/components`), hors des écrans de l'angle 269 : réglage écrasé, drapeau posé à tort, liste remplacée par une liste vide — né de P269.02 et P269.08 | à faire |
 | 286 | Pages et mises en page serveur qui avalent une lecture en échec (`.catch(() => null)`, `.catch(() => [])` sous `takussan-web/src/app`, dont `agency/billing`, `settings/agency/upgrade`, `owners/[id]`, `onboarding`), hors des lectures du navigateur de l'angle 269 : absence affirmée, choix ou geste caché, donnée initiale vide tenue pour fraîche par React Query — né de P269.12 | à faire |
 | 287 | Échecs dits par un toast seul pendant qu'un dialogue, une feuille ou un panneau reste ouvert (`toast.add` de type `error` sous `takussan-web/src/components`, hors du contact sans compte de P270.03 et des erreurs non rattrapées de l'angle 210) : raison du refus partie avant d'être lue, toast annoncé ou atteint ou non quand le reste de la page est inerte, champ fautif jamais désigné — né de P270.03 | à faire |
@@ -379,6 +379,7 @@ voie d'écriture (angle 13, puis 47).
 | 300 | Bien occupé par un bail `active` mais resté `available` ou en ligne (fiche et recherche publiques, demandes de réservation et de visite, alertes de recherche, compteurs, `takussan-api/app/Services/Property`, `takussan-api/app/Observers`, `takussan-web/src/app/[locale]/(public)`), hors du second bail de P281.02 et de la phrase « remis en ligne » de l'angle 279 : annonce d'un logement déjà loué, candidature qui ne peut plus être acceptée, statut que personne ne rappelle de changer à la signature ni à la fin du bail — né de P281.02 | à faire |
 | 301 | Texte venu de l'extérieur qui porte un octet nul, un caractère de contrôle ou de l'UTF-8 invalide avant une colonne PostgreSQL ou une réponse JSON (corps des webhooks et accusés, relevés bancaires CSV, pages du Radar, saisies des formulaires publics, sous `takussan-api/app/Http/Requests`, `takussan-api/app/Services` et `takussan-api/app/Support`), hors de l'UID iCal de P282.01 et des longueurs des angles 91 et 124 : valeur tronquée en silence, doublon jugé neuf, 500 au lieu d'un refus, ligne qui casse chaque reprise — né de P282.01 | à faire |
 | 302 | Réponses fabriquées dans les tests du front que l'API ne rend jamais (fonctions de fabrique et `fetch` bouchonné sous `takussan-web/src/**/__tests__`, écrans à plusieurs états : liens publics, paiement, reversement, signature, face aux ressources de `takussan-api/app/Http/Resources` et aux contrôleurs publics), hors du lien de pénalité de P283.01 : état d'écran inatteignable gardé par un test vert, état réel jamais joué, champs qui se contredisent — né de P283.01 | à faire |
+| 303 | Formulaires recopiés d'une lecture, quand cette lecture se relit avec SUCCÈS pendant la saisie (`useEffect` ou ajustement au rendu qui repose l'état sur `data`, `key` tirée d'une date de lecture ou de modification, `form.reset` sur la réponse, sous `takussan-web/src/components`), hors du paramétrage CSV de P284.02 et des relectures en panne de l'angle 284 : saisie effacée au retour sur l'onglet, valeur d'un autre auteur mêlée à la sienne, version relue jamais annoncée — né de P284.02 | à faire |
 
 
 ---
@@ -7413,3 +7414,160 @@ ouvert garde la part de pénalité figée à son ouverture. Non mesuré : les é
 - Piste : signaler, à l'émission d'un brouillon, un taux différent de celui de l'agence ; quand un reversement est programmé, montrer sa date plutôt que la règle ; corriger la phrase du réglage en même temps que P283.02.
 - Mesure (2026-12-24, b66ccbda3, mesureur) : relu `InvoiceService`, `routes/api/invoices.php` (aucune route de modification), `OwnerStatementSnapshots` (règle de versement servie au jour, choix écrit de TCK-2915), `RevenusDuBailleur.tsx` et `fr.json:11919` ; test temporaire (retiré, base de test, charge 7 à 10 sur 8 cœurs), brouillon de 100 000 créé à 0 %, taux de l'agence passé à 18 %, émission → 200, `sent`, 0 %, total 100 000 ; `InvoiceDetailDialog.tsx`, qui émet, ne lit pas le taux de l'agence, donc n'avertit de rien. Les trois points tiennent. Précision sur le jour de versement : l'écran montre déjà la date du prochain reversement programmé (l. 142-145), à côté de la règle ; seul reste l'écart possible entre les deux. Classement : V7, un avertissement neuf, le retrait éventuel de la règle et une phrase à réécrire, cette dernière liée à la décision sur P283.02.
 - Mesure (2026-12-24, ec87442e5, delegue) : relu l'entrée, `InvoiceService::create()` et `send()`, `InvoiceDetailDialog.tsx` (montre le taux de la facture, jamais celui de l'agence), ADR-0039 § 7 (« un taux explicite gagne »), `RevenusDuBailleur.tsx` (date du prochain reversement en tête, règle plus bas) et TCK-2915 ; aucun test lancé → les trois points tiennent. Recommandation : à l'émission d'un brouillon dont le taux diffère de celui de l'agence, une phrase dans la fiche de la facture (« TVA de cette facture : 0 %. Taux de votre agence : 18 %. »), sans bloquer ni changer le taux, puisqu'un taux explicite gagne ; au relevé du bailleur, ne plus montrer la règle quand un reversement programmé porte sa date ; la phrase du réglage, avec P283.02. Rien n'est validé : l'avertissement porte sur la TVA d'une facture au moment de l'émettre, proche de V1, masquer la règle revient sur un affichage voulu par TCK-2915, et la phrase dépend de P283.02, réservée (V1). Ce qui manque pour trancher : la décision du porteur sur P283.02, et son accord sur les deux affichages.
+
+## Angle 284 — Écran démonté par la lecture dont il dépend
+
+*Exploré le 2026-12-24 sur `pre-dev` 5f110c159, par l'explorateur, sans sous-agent. Relevé par deux scripts sur l'arbre
+syntaxique du front (retirés) : les composants dont un descendant relit la même requête, et les branches de chargement ou
+d'erreur qui remplacent un contenu portant une saisie. Puis lecture des candidats, et tests Vitest temporaires (retirés) :
+vrais composants, vrai `createQueryClient()`, réseau simulé à 50 ms, charge 3 à 6 sur 8 cœurs. « Retour sur l'onglet »
+veut dire : lecture vieillie au-delà de son délai de fraîcheur, puis `focusManager` passé de caché à visible. Aucun écran
+n'a été joué dans un navigateur ni contre la vraie API. Le relevé suit les composants par leur nom : un enfant reçu par
+une prop de rendu, ou une même clé lue par deux hooks différents, peut lui échapper.*
+
+### « Reste à rapprocher » boucle sans fin quand la lecture des relevés de banque échoue
+- Réf : P284.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/admin/reconciliation/reste/ResteARapprocher.tsx:107,153-160,460`, `takussan-web/src/components/admin/reconciliation/StatementsList.tsx:52`
+- Constat :
+  - Le squelette s'affiche tant que `apercu.isLoading || releves.isLoading`, et seule l'erreur de `apercu` a sa branche (lu). Relevés en échec, `Contenu` se monte ; `StatementsList` et `ListeDuReste` y relisent la même clé (lu).
+  - La relecture remet `releves` en chargement, donc le parent démonte `Contenu`, puis le remonte. C'est le mécanisme de P269.01, sur un autre écran.
+  - mesuré sur 8 s, aperçu en 200 : relevés en 403 → 86 lectures des relevés et 255 de `pending-payments` ; en 500 → 15 et 21. Squelette présent à chacun des relevés faits toutes les 100 ms, aucune alerte, aucun « Réessayer ».
+  - Témoin, relevés en 200 : 1 et 3 lectures, et la page s'affiche (mesuré).
+  - Le 403 seul est peu probable : l'aperçu et les relevés dépendent de la même agence. Le cas courant est le 5xx ou le 429 ; que la boucle entretienne alors le 429 est à vérifier.
+  - Établi comment : lecture, puis test temporaire hors de `act()`.
+- Piste : donner à `releves` sa branche d'erreur avec « Réessayer » avant de monter `Contenu`, ou ne plus faire dépendre le squelette de `releves`. Garde : compter les lectures des relevés en échec, et en refuser plus de deux.
+
+### Le paramétrage CSV de l'import perd ce qu'on y tape à chaque relecture, même réussie
+- Réf : P284.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/admin/reconciliation/reste/ResteARapprocher.tsx:184-194`, `takussan-web/src/components/admin/reconciliation/CsvMappingForm.tsx`
+- Constat :
+  - Le formulaire est monté sous `key={mapping.dataUpdatedAt}` (lu). Cette date change à chaque lecture réussie, même si la réponse est identique : le formulaire repart alors de zéro.
+  - mesuré, fenêtre « Réglages de l'import » ouverte, « Date op » tapé dans la colonne de la date, puis retour sur l'onglet, relecture en 200 et réponse inchangée : le champ est vide, et ce n'est plus le même nœud. Témoin, lecture encore fraîche : rien n'est relu, « Date op » reste.
+  - Le geste est naturel ici : on quitte l'onglet pour lire les en-têtes du relevé dans un tableur. Il faut que la lecture ait plus de 5 minutes (lu, délai par défaut de `query-client.ts`).
+  - Une relecture en panne démonte aussi le formulaire (lu, `mapping.isError ||`).
+  - Établi comment : lecture, puis test temporaire.
+- Piste : ne remonter le formulaire qu'après un enregistrement réussi, ou sur une clé tirée du contenu. Garde : relecture identique → la saisie reste.
+
+### Le locataire qui signale un problème perd ses photos et son texte si ses baux se relisent mal
+- Réf : P284.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/maintenance/acteurs/SignalementDuLocataire.tsx:91-94,194`, `takussan-web/src/components/maintenance/MaintenanceNewLauncher.tsx:77-88`, `takussan-web/src/components/maintenance/acteurs/MesDemandesDuLocataire.tsx:59,186`, `takussan-web/src/lib/queries/leases.ts:142`
+- Constat :
+  - L'écran remplace le formulaire dès que `baux.isError` est vrai, même si les baux sont déjà lus (lu). C'est la règle que TCK-3160 a corrigée sur les fiches (P262.02, P262.03), pas ici.
+  - mesuré, une photo choisie et « fuite » tapé, retour sur l'onglet, relecture en 503 ou en 429 : « Impossible de charger vos baux. » ; après « Réessayer », le champ est vide et la photo n'est plus là. Témoin, relecture en 200 : les deux restent.
+  - mesuré sur le lanceur du personnel, relecture en 503 : la description est perdue. Témoin sain : elle reste.
+  - Aucun brouillon ne garde cette saisie (lu : `useState` seulement).
+  - Même forme pour les photos d'une contestation dans « Mes demandes » (lu, non joué).
+  - Que l'appareil photo du téléphone provoque le retour sur l'onglet est à vérifier. La relecture n'a lieu qu'après 5 minutes.
+  - Établi comment : lecture, puis tests temporaires.
+- Piste : employer `erreurRemplaceLEcran` à la place de `isError` sur ces trois écrans. Garde : relecture en 503 → photo et texte restent.
+
+### Dans la console, toute relecture en panne efface la saisie en cours : réglages, motif de rejet KYC, texte d'un quartier
+- Réf : P284.04
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/admin/super/briques/PageDeConsole.tsx:101`, `takussan-web/src/components/admin/super/platform-settings.tsx:106`, `takussan-web/src/components/admin/super/kyc/FileKyc.tsx:63-68,193-196`, `takussan-web/src/components/admin/super/TextesDuLieu.tsx:100`, `takussan-web/src/lib/url-signee.ts:22-25`
+- Constat :
+  - La brique commune remplace son contenu dès que `erreur` est posée. Elle ne reçoit pas la donnée déjà lue, donc ne peut pas faire la différence (lu).
+  - Seul l'écran des intégrations s'en protège, par `erreur: query.data ? null : query.error` (lu, `integrations.tsx:183`).
+  - mesuré, retour sur l'onglet et relecture en 503, avec chaque fois un témoin en 200 où la saisie reste :
+    - Paramètres : une modification non enregistrée disparaît, et « Réessayer » rend l'ancienne valeur ;
+    - KYC : le motif « NINEA illisible » disparaît, le panneau de rejet s'est refermé ;
+    - texte d'un quartier : le chapeau tapé disparaît, sans « Réessayer » à l'écran.
+  - La file KYC se relit seule toutes les 7,5 minutes, pour ses liens signés (lu) : le motif peut donc tomber sans aucun geste. Les réglages se relisent dès 30 s au retour sur l'onglet (lu).
+  - Lus, non joués, sous la même brique : le geste d'un reversement (`PanneauDuReversement.tsx:125`), la fiche d'une annonce du Radar (`RadarListingFiche.tsx:292`).
+  - Établi comment : lecture, puis tests temporaires sur les trois écrans.
+- Piste : passer à la brique la donnée déjà lue, ou la requête entière, et y juger par `erreurRemplaceLEcran`, une seule fois pour toute la console ; même règle dans `TextesDuLieu`. Garde : un test de la brique, donnée lue puis relecture en 503 → les enfants restent, en 403 → ils partent.
+
+### Le personnel qui dépose un document perd le fichier et la fiche remplie si le coffre se relit mal
+- Réf : P284.05
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/documents/agence/DocumentsDeLAgence.tsx:75,168-175`, `takussan-web/src/components/documents/DocumentUploadDialog.tsx:70-75`, `takussan-web/src/components/documents/coffre/CoffreDeDocuments.tsx:126,489`
+- Constat :
+  - Le dialogue de dépôt est rendu après la branche `requete.isPending || requete.isError || !requete.data` (lu) : une relecture en panne le démonte. Le fichier choisi ne vit que dans son état (lu).
+  - mesuré, dialogue ouvert, nom « Bail signé », retour sur l'onglet, coffre relu en 503 : le dialogue disparaît ; après « Réessayer », le nom est vide. Témoin en 200 : le nom reste. Le fichier lui-même n'a pas été joué.
+  - Même forme pour l'ajout au coffre du locataire et du bailleur (lu, non joué).
+  - Établi comment : lecture, puis test temporaire.
+- Piste : `erreurRemplaceLEcran` sur les deux coffres. Garde : relecture en 503, dialogue ouvert → la saisie reste.
+
+### Quand les profils ne se lisent pas, le personnel d'une agence voit un coffre personnel vide à la place des documents de l'agence
+- Réf : P284.06
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/documents/EspaceDesDocuments.tsx:29-43`, `takussan-web/src/hooks/usePersonnelActif.ts:34-36`
+- Constat :
+  - L'écran attend `profils.isPending`, puis choisit : pas d'agence, donc le coffre personnel. Un échec rend aussi « pas d'agence » (lu).
+  - mesuré, compte d'agent, `GET /api/me/profiles` en 500 et coffre personnel vide : « Aucun document pour l'instant », avec l'accueil d'un locataire (« Vos pièces, votre contrat et vos quittances »). Aucune erreur, aucun « Réessayer ».
+  - mesuré ensuite, au retour sur l'onglet, sans délai : la page entière redevient un squelette pendant la relecture, puis se remonte. Un dépôt en cours y serait perdu (déduit, à vérifier).
+  - Ce cas n'est pas dans P269.12 : l'appel lit `isPending`, et c'est le choix qui suit qui est faux.
+  - Établi comment : lecture, puis test temporaire.
+- Piste : dire l'échec avec « Réessayer » quand les profils manquent (`lectureManquante`), avant de choisir. Garde : profils en 500 → ni coffre personnel, ni « Aucun document ».
+
+### L'agent perd les langues et les quartiers cochés de sa fiche publique, dès 30 secondes
+- Réf : P284.07
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/profile/ProfileAgentDirectorySection.tsx:74-96`, `takussan-web/src/components/profile/ProfileCustomerSection.tsx:46-63`, `takussan-web/src/hooks/useProfiles.ts:56-64`
+- Constat :
+  - `profils.isError` remplace le formulaire même quand les profils sont déjà lus (lu). Leur délai de fraîcheur est de 30 s, et la même requête est lue par le menu du compte, la palette et les notifications (lu) : elle se relit souvent.
+  - mesuré, « Wolof » coché, retour sur l'onglet, relecture en 503 : le formulaire disparaît ; après « Réessayer », la case n'est plus cochée. Témoin en 200 : elle l'est toujours.
+  - Même forme pour les préférences de recherche du client, dont l'erreur n'a pas de « Réessayer » (lu, non joué).
+  - Établi comment : lecture, puis test temporaire.
+- Piste : `erreurRemplaceLEcran` sur les deux sections. Garde : relecture en 503 → la case reste cochée.
+
+### L'avis en cours d'écriture, sur une visite ou sur un bien, disparaît quand une relecture tombe en panne
+- Réf : P284.08
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/visits/client/MesVisites.tsx:65-74`, `takussan-web/src/components/profile/ProfileReviewsList.tsx:298-311`
+- Constat :
+  - « Mes visites » fait cinq lectures, et une seule en erreur remplace toute la page, formulaire d'avis compris (lu).
+  - mesuré, « Très bien » tapé, retour sur l'onglet, la seule lecture des visites closes à venir en 503 : « Vos visites n'ont pas pu être chargées. » ; après « Réessayer », le texte est vide. Témoin en 200 : il reste.
+  - mesuré sur « Mes avis › À laisser », relecture en 503 : le texte disparaît, et l'erreur n'offre aucun « Réessayer ». Témoin en 200 : il reste.
+  - Établi comment : lecture, puis tests temporaires.
+- Piste : ne remplacer la page que si une lecture n'a jamais rien rendu, ou est refusée ; ajouter `onRetry` à l'erreur des avis. Garde : relecture en 503 → le texte reste.
+
+### Le dialogue « Mettre en avant » se ferme ou se vide quand les profils ou les crédits ne se relisent pas
+- Réf : P284.09
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/credits/PageCredits.tsx:175-179,197`
+- Constat :
+  - `profils` ne sert qu'à choisir « de votre agence » ou « de votre espace », mais son chargement remplace toute la page (lu).
+  - mesuré, profils en 500 dès l'ouverture, dialogue ouvert, « Kaolack » tapé dans la recherche du bien : à chaque retour sur l'onglet, sans délai, le dialogue disparaît, puis revient vide. Témoin, profils en 200 : même dialogue, texte gardé.
+  - mesuré, solde relu en 503 : l'écran d'erreur remplace la page, dialogue compris.
+  - Aucun débit n'est en cause : seul le choix du bien et de l'offre est perdu. Un achat déjà parti n'a pas été joué.
+  - Établi comment : lecture, puis tests temporaires.
+- Piste : ne pas faire attendre la page sur `profils`, et juger `credits` par `erreurRemplaceLEcran`. Garde : profils en 500, dialogue ouvert → il survit au retour sur l'onglet.
+
+### « Nouveau bail » avec un locataire refusé démonte le formulaire à chaque retour sur l'onglet
+- Réf : P284.10
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/leases/CreateLeaseForm.tsx:190-206,357`, `takussan-web/src/hooks/useWizardDraft.ts`
+- Constat :
+  - Un `?customer=` en 403 ou en 404 est abandonné et le formulaire se monte, ce qui est voulu (lu). Mais la lecture reste en erreur sans donnée : elle repart à chaque retour sur l'onglet, et repasse par le squelette.
+  - mesuré, trois retours de suite : une lecture du client chaque fois, le formulaire absent pendant la relecture, puis un autre formulaire. Témoin, client en 200 : le même formulaire, aucune relecture.
+  - Le brouillon du serveur limite la perte. mesuré : une clause tapée puis un retour immédiat → perdue, jamais envoyée au brouillon ; après 1,5 s → elle revient. Témoin en 200 : elle reste.
+  - Ce que le brouillon ne garde pas repart de zéro : la recherche du locataire, et l'avis d'un bail déjà créé dont la signature a échoué (`bailCree`, lu, non joué).
+  - Reste de P269.01, dont la correction ne couvre que la panne.
+  - Établi comment : lecture, puis tests temporaires.
+- Piste : garder le premier verdict du parent une fois le formulaire monté. Garde : client en 403, retour sur l'onglet → le même nœud de formulaire.
+
+### La garde qui protège la saisie des relectures en panne ne regarde que les fiches et une seule écriture
+- Réf : P284.11
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/lib/__tests__/nature-de-l-erreur.tck-2814.test.ts:70-80`, `takussan-web/src/components/admin/roles/AgencyRolesConsole.tsx:90`, `takussan-web/src/components/leases/fiche/FeuilleDesGarants.tsx:240`
+- Constat :
+  - Le test de TCK-3160 ne lit que les fichiers nommés `…Detail`, `…-detail`, `Fiche…` ou `VerificationDeLAgence`, et n'y cherche que `isError || !` (lu).
+  - Aucun des écrans de P284.02 à P284.09 n'y entre, par son nom ou par sa forme (`if (x.isError)` seul, `erreur: query.error`) (lu).
+  - Deux autres formulaires ont la même branche et n'ont pas été joués : l'éditeur des rôles de l'agence et la modification d'un garant (lu).
+  - Établi comment : lecture du test, et relevé de l'arbre syntaxique.
+- Piste : étendre la garde à toute branche d'erreur qui remplace un contenu portant un champ ou un dialogue, avec une liste d'exceptions qui ne fait que rétrécir. À faire après les corrections, pour partir d'une liste courte.
