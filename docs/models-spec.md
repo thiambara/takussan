@@ -753,7 +753,7 @@ polymorphes** dédiés liés au user et scopés par agence — ou par la platefo
 | added_by_id | FK users | oui | null | Créateur du compte (si ajouté par un admin/agent) | |
 | google_id | string | oui | null | Identifiant OAuth Google | |
 | facebook_id | string | oui | null | Identifiant OAuth Facebook | ➕ |
-| apple_id | string | oui | null | Identifiant OAuth Apple | ➕ |
+| apple_id | string | oui | null | Identifiant OAuth Apple ; plus lu ni écrit par la connexion depuis le retrait d'Apple (TCK-3365), effacé à la suppression du compte | ➕ |
 | remember_token | string(100) | oui | null | Token de session persistante | |
 | timezone | string(50) | | 'Africa/Dakar' | Fuseau horaire préféré | ➕ |
 | two_factor_enabled | boolean | | false | Authentification à deux facteurs activée | ➕ |

@@ -1301,7 +1301,7 @@ de chacun d'eux — le dédoublement est voulu, la source de vérité ne l'est p
 | P1 | §2.1 | L'inscription ouvre la session aussitôt (TCK-589) |
 | P2 | §2.1 | Suppression de compte avec anonymisation (RGPD) ; **à l'exécution, les colonnes identifiantes de chaque profil du compte sont mises à nul** (bailleur : RIB, n° fiscal, pièce, revenu, employeur ; agent : licence ; prestataire : assurance, certifications ; métadonnées de tous ; notes d'un profil plateforme), **et l'IBAN et le titulaire de ses moyens de versement effacés** (TCK-537, [ADR-0044](adr/0044-donnees-personnelles-chiffrement-journal-d-agence-registre-des-droits.md) amendé le 2026-11-16) |
 | P2 | §2.1 | Export des données personnelles (portabilité RGPD — déclenché par l'utilisateur) — une demande par 24 h ; statut suivi jusqu'à la fin de la préparation ; e-mail de fin dans la langue du compte (TCK-567, TCK-575) |
-| P2 | §2.1 | OAuth Facebook / Apple |
+| P2 | §2.1 | OAuth Facebook ; la connexion Apple n'est plus offerte tant qu'aucun compte Apple ni application iPhone n'est décidé, un compte qui y était rattaché garde ses autres voies (TCK-3365) |
 | P3 | §2.1 | Magic link de connexion |
 | P0 | §2.1 | Liste des profils du compte (`GET /api/me/profiles`) |
 | P0 | §2.1 | Sélection du **profil actif** pour la session (`PATCH /api/me/active-profile`) |

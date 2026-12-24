@@ -11,8 +11,8 @@ production: a-faire
 ## Quoi faire
 
 [Plan, F3, étape 1](../../plans/2026-09-13-auto-hebergement-vps-dokploy.md) : `GOOGLE_REDIRECT_URI` de production déclarée aussi dans le client Google. Facebook :
-décider s'il est proposé ; sinon le retirer de l'écran de connexion. **Apple est retiré** (décision du porteur du 2026-12-23,
-P277.05) : ne pas poser les clés `APPLE_*`, son retour échouerait à chaque fois.
+décider s'il est proposé ; sinon le retirer de l'écran de connexion. Apple n'est plus à déclarer : la connexion Apple est retirée du code
+(TCK-3365), aucune clé `APPLE_*` n'est lue.
 
 ## Comment vérifier
 

@@ -14,14 +14,13 @@ use Laravel\Socialite\Contracts\User as SocialiteUser;
 use Laravel\Socialite\Facades\Socialite;
 
 /**
- * Generic Google OAuth controller (TCK-060). Facebook and Apple are served
- * by dedicated controllers in App\Http\Controllers\Api\Auth (TCK-081) to
- * isolate provider-specific concerns (Apple JWT client_secret, Facebook
- * "email_verified" unreliability, Apple name-on-first-consent).
+ * Generic Google OAuth controller (TCK-060). Facebook is served by a
+ * dedicated controller in App\Http\Controllers\Api\Auth (TCK-081) to isolate
+ * its "email_verified" unreliability.
  */
 class OAuthController extends Controller
 {
-    // TCK-081 — Facebook and Apple moved to dedicated controllers in
+    // TCK-081 — Facebook moved to a dedicated controller in
     // App\Http\Controllers\Api\Auth. This controller now serves Google only;
     // keep the guard tight so a route-file mistake can't route an unsupported
     // provider here (callback hardcodes `markEmailVerified: true`, which is

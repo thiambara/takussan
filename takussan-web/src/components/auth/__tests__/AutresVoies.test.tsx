@@ -24,7 +24,6 @@ vi.mock('@/lib/auth', () => ({
 const GOOGLE_SEUL = [
   { provider: 'google', configured: true, missing: [] },
   { provider: 'facebook', configured: false, missing: ['client_id'] },
-  { provider: 'apple', configured: false, missing: ['client_id'] },
 ];
 
 beforeEach(() => {
@@ -43,6 +42,17 @@ describe('AutresVoies', () => {
 
     expect(await screen.findByRole('button', { name: /Google/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Facebook/ })).toBeNull();
+  });
+
+  // TCK-3365 (P277.05) — même dite configurée par une API d'avant le retrait, la connexion Apple n'est pas offerte.
+  it('n’offre jamais Apple ; Google et Facebook restent', async () => {
+    oauthProvidersMock.mockResolvedValue(
+      ['google', 'facebook', 'apple'].map((provider) => ({ provider, configured: true, missing: [] })),
+    );
+    render(withIntl(<AutresVoies redirect={null} onEmail={() => undefined} />));
+
+    expect(await screen.findByRole('button', { name: /Google/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Facebook/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Apple/ })).toBeNull();
   });
 

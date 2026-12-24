@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\Api\Auth\AccountDeletionController;
-use App\Http\Controllers\Api\Auth\AppleOAuthController;
 use App\Http\Controllers\Api\Auth\AuthController;
 use App\Http\Controllers\Api\Auth\EmailVerificationController;
 use App\Http\Controllers\Api\Auth\FacebookOAuthController;
@@ -156,18 +155,15 @@ Route::prefix('auth/oauth')->middleware('throttle:auth-oauth')->group(function (
         ->middleware('throttle:10,1,oauth-2fa')
         ->name('auth.oauth.2fa');
 
-    // Dedicated Facebook/Apple controllers (TCK-081) — declared before the
-    // generic `{provider}` route so Laravel matches them first.
+    // Dedicated Facebook controller (TCK-081) — declared before the generic
+    // `{provider}` route so Laravel matches it first. Apple was withdrawn
+    // (TCK-3365): `whereIn` below keeps its addresses at 404.
     Route::get('/facebook/redirect', [FacebookOAuthController::class, 'redirect']);
     Route::get('/facebook/callback', [FacebookOAuthController::class, 'callback']);
-    Route::get('/apple/redirect', [AppleOAuthController::class, 'redirect']);
-    // Apple returns the callback via `response_mode=form_post` → POST.
-    // We still accept GET for parity with the other providers and local tests.
-    Route::match(['get', 'post'], '/apple/callback', [AppleOAuthController::class, 'callback']);
 
     // Legacy / generic OAuth (TCK-060 — currently only Google). Kept as
     // the parametric fallback to preserve the original URL contract
-    // while Facebook/Apple are routed to their dedicated controllers.
+    // while Facebook is routed to its dedicated controller.
     Route::get('/{provider}/redirect', [OAuthController::class, 'redirect'])
         ->whereIn('provider', ['google']);
     Route::get('/{provider}/callback', [OAuthController::class, 'callback'])

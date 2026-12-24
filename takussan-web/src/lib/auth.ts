@@ -4,7 +4,7 @@ import type { Locale } from '@/i18n/config';
 import { appelBff } from '@/lib/bff';
 import { cheminApi } from '@/lib/chemin-api';
 
-export type OAuthProvider = 'google' | 'facebook' | 'apple';
+export type OAuthProvider = 'google' | 'facebook';
 
 export type OAuthProviderAvailability = {
   provider: OAuthProvider;

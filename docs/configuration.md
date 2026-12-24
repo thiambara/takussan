@@ -18,7 +18,7 @@ Document de référence pour configurer le monorepo **Takussan** de A à Z (dép
 | Framework | Laravel | ^13.0 |
 | Auth API | Laravel Sanctum | ^4.3 (SPA cookie + Personal Access Tokens) |
 | Search | Laravel Scout | ^11.1 — **driver `meilisearch` sur TOUS les environnements**, CI comprise (ADR-0008, TCK-280). `collection` est un défaut hérité du framework qui ne prouve rien : il filtre en PHP sur une collection Eloquent. |
-| OAuth social | Laravel Socialite | ^5.26 + providers `apple`, `facebook` (Google natif) |
+| OAuth social | Laravel Socialite | ^5.26 + provider `facebook` (Google natif) |
 | Admin panel | ~~Filament~~ — **supprimé le 2026-08-15** (TCK-287, ardoise D-41). L'administration est en Next.js : `/admin/*` pour l'admin d'agence, `/super-admin/*` pour la plateforme. | — |
 | Permissions | ~~spatie/laravel-permission~~ — **retiré en TCK-278**, remplacé par les profils polymorphes (cf. Règle 5 de `models-spec.md`) | — |
 | Audit log | spatie/laravel-activitylog | ^5.0 |
@@ -63,7 +63,6 @@ Document de référence pour configurer le monorepo **Takussan** de A à Z (dép
 | **Search** | Meilisearch (Algolia / Typesense supportés) | ✅ (preview + prod) | `SCOUT_DRIVER` + (`MEILISEARCH_HOST` & `MEILISEARCH_KEY`) ou (`ALGOLIA_APP_ID` & `ALGOLIA_SECRET`) ou (`TYPESENSE_*`) |
 | **OAuth Google** | Google Cloud Console | ⚠️ (si SSO Google) | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` |
 | **OAuth Facebook** | Meta for Developers | ⚠️ (si SSO Facebook) | `FACEBOOK_CLIENT_ID`, `FACEBOOK_CLIENT_SECRET`, `FACEBOOK_REDIRECT_URI` |
-| **OAuth Apple** | Apple Developer (Services ID + .p8) | ⚠️ (si SSO Apple) | `APPLE_CLIENT_ID`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY_PATH`, `APPLE_REDIRECT_URI` |
 | **Images publiques** | Cloudflare Transformations sur le seau R2 public ([ADR-0029](adr/0029-medias-sur-r2-servis-par-cloudflare-transformations.md)) | ✅ | `MEDIA_PUBLIC_DISK`, `R2_*` — l'intégration CDN de TCK-105 (Bunny, `CDN_*`) est retirée (TCK-2463) |
 | **PDF** | DomPDF (déclaré), ou Cloudflare Browser Rendering / Gotenberg / Browsershot | ✅ | `LARAVEL_PDF_DRIVER` |
 | **SMS** | Orange API SN, mTarget, lAfricaMobile (fallback chain) | ✅ (notifs) | `SMS_DEFAULT_DRIVER`, `SMS_*_SEND_URL`, `SMS_WEBHOOK_URL_TOKEN`, `SMS_*_WEBHOOK_IPS` (clefs par-agence stockées en DB sur `Integration`) |
@@ -306,7 +305,7 @@ AWS_BUCKET=
 AWS_USE_PATH_STYLE_ENDPOINT=false
 ```
 
-### 3.9 OAuth — Google / Facebook / Apple
+### 3.9 OAuth — Google / Facebook
 
 ```env
 GOOGLE_CLIENT_ID=
@@ -316,13 +315,6 @@ GOOGLE_REDIRECT_URI="${FRONTEND_URL}/auth/oauth/google/callback"
 FACEBOOK_CLIENT_ID=
 FACEBOOK_CLIENT_SECRET=
 FACEBOOK_REDIRECT_URI="${FRONTEND_URL}/auth/oauth/facebook/callback"
-
-# Apple (Services ID, ex. com.takussan.web)
-APPLE_CLIENT_ID=
-APPLE_TEAM_ID=                  # 10 caractères, top-right Apple Developer
-APPLE_KEY_ID=                   # 10 caractères, key ID du .p8
-APPLE_PRIVATE_KEY_PATH=         # chemin absolu vers AuthKey_XXXXXXXXXX.p8
-APPLE_REDIRECT_URI="${FRONTEND_URL}/auth/oauth/apple/callback"
 ```
 
 ### 3.10 CDN — retiré (TCK-2463)
@@ -525,12 +517,9 @@ npm run build
 2. Valid OAuth Redirect URI : `${FRONTEND_URL}/auth/oauth/facebook/callback`
 3. Renseigner `FACEBOOK_CLIENT_ID` / `FACEBOOK_CLIENT_SECRET`
 
-#### c) Apple OAuth (TCK-081)
-1. Apple Developer → Identifiers → **Services ID** (ex. `com.takussan.web`) → activer Sign In with Apple
-2. Configurer les domaines + return URL `${FRONTEND_URL}/auth/oauth/apple/callback`
-3. Apple Developer → **Keys** → créer une clé "Sign In with Apple" → télécharger le `.p8`
-4. Stocker le `.p8` hors repo (ex. `storage/app/keys/AuthKey_XXXXXXXXXX.p8`) avec permissions `0600`
-5. Remplir `APPLE_CLIENT_ID`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY_PATH`
+#### c) Apple OAuth — retiré (TCK-3365)
+
+La connexion Apple n'est plus offerte tant qu'aucun compte Apple ni application iPhone n'est décidé : ni clé, ni route.
 
 #### d) Sanctum SPA
 - `FRONTEND_URL` et `SANCTUM_STATEFUL_DOMAINS` doivent **matcher exactement** l'origin du frontend (host:port, sans schéma)
