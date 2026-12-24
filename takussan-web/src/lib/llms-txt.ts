@@ -36,7 +36,7 @@ export const SECTIONS_A_VENIR: readonly SectionAVenir[] = [
     ticket: 'TCK-3029',
     dossier: 'guides',
     disponible: true,
-    liens: [{ titre: 'Guides', chemin: '/en/guides', description: 'guides to renting and buying property in Senegal, in French and English, written from Senegalese law and reviewed by a named person' }],
+    liens: [{ titre: 'Guides', chemin: '/en/guides', description: 'guides to renting and buying property in Senegal, in French and English, written from Senegalese law' }],
   },
   {
     titre: 'Takussan price index',

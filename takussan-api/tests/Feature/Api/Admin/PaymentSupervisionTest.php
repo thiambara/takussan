@@ -7,6 +7,7 @@ use App\Models\Booking;
 use App\Models\BookingPayment;
 use App\Models\Customer;
 use App\Models\Enums\BookingPaymentType;
+use App\Models\Enums\BookingStatus;
 use App\Models\Enums\Currency;
 use App\Models\Enums\LeasePaymentType;
 use App\Models\Enums\PaymentProvider;
@@ -78,6 +79,7 @@ class PaymentSupervisionTest extends TestCase
                 'property_id' => Property::factory()->create(['agency_id' => $a['agency']->id])->id,
                 'customer_id' => Customer::factory()->create(['agency_id' => $a['agency']->id])->id,
                 'agency_id' => $a['agency']->id,
+                'status' => BookingStatus::Confirmed,
                 'currency' => Currency::XOF,
             ])->id,
             'amount' => 20000,

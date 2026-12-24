@@ -43,6 +43,9 @@ final class GestesDeLaReservation
     /** Le code du refus d'une demande dont le bien est supprimé ({@see self::demandeSansBien()}). */
     public const BIEN_SUPPRIME = 'booking.property_deleted';
 
+    /** Le code du refus d'un acompte sur un séjour pas encore accepté ({@see self::refusDuPaiementDuClient()}). */
+    public const PAS_ENCORE_ACCEPTEE = 'booking_payment.booking_not_confirmed';
+
     /** Les clés d'`abilities`, dans leur ordre de service. */
     public const GESTES = [
         'confirm', 'reject', 'cancel', 'counter_offer', 'answer_counter_offer', 'record_payment', 'refund',
@@ -189,7 +192,7 @@ final class GestesDeLaReservation
     }
 
     /**
-     * Le client paie un SÉJOUR ouvert tant qu'il reste dû : le montant d'une candidature est un loyer,
+     * Le client paie un SÉJOUR accepté tant qu'il reste dû : le montant d'une candidature est un loyer,
      * celui d'une offre un prix (TCK-2879) ; le dû est celui que l'écriture dérivera
      * (`BookingPaymentService::aRegler`, que `dueFromCustomer` enveloppe).
      */
@@ -278,8 +281,8 @@ final class GestesDeLaReservation
     }
 
     /**
-     * Le client paie sur la réservation (`BookingPaymentController::store`) : un SÉJOUR, `pending` ou
-     * `confirmed` (TCK-1914). Le montant d'une candidature est un loyer, celui d'une offre un prix
+     * Le client paie sur la réservation (`BookingPaymentController::store`) : un SÉJOUR accepté, donc `confirmed`
+     * (TCK-3468, P280.04, qui revient sur TCK-1914 : `pending` se payait aussi). Le montant d'une candidature est un loyer, celui d'une offre un prix
      * (TCK-2879, ADR-0102) : ni l'un ni l'autre ne se règle ici. TCK-3245 — ni un séjour en attente dont le bien est
      * supprimé. `null` : payable ; sinon le code du refus.
      */
@@ -289,11 +292,35 @@ final class GestesDeLaReservation
             return 'booking_payment.not_a_stay';
         }
 
-        if (! $booking->isPayableByCustomer()) {
-            return 'booking_payment.booking_not_payable';
+        // Avant l'acceptation : une demande dont le bien est supprimé ne sera jamais acceptée.
+        if (self::demandeSansBien($booking)) {
+            return self::BIEN_SUPPRIME;
         }
 
-        return self::demandeSansBien($booking) ? self::BIEN_SUPPRIME : null;
+        if ($booking->isPayableByCustomer()) {
+            return null;
+        }
+
+        return $booking->sejourAAccepter() ? self::PAS_ENCORE_ACCEPTEE : 'booking_payment.booking_not_payable';
+    }
+
+    /**
+     * TCK-3468 (P280.04) — ce paiement attend-il que le séjour soit accepté ? Un paiement ouvert avant que la règle
+     * n'existe suit son cours. Il se reconnaît sans date : depuis, un client ne crée plus de ligne sur une demande
+     * (`refusDuPaiementDuClient`) et aucun checkout ne s'y ouvre ; une ligne créée par lui, ou un checkout déjà émis,
+     * sont donc antérieurs. Une ligne attendue du personnel, elle, attend l'acceptation.
+     */
+    public static function attendLAcceptation(BookingPayment $paiement): bool
+    {
+        $booking = $paiement->booking;
+        $clos = in_array($paiement->status, [PaymentStatus::Paid, PaymentStatus::Refunded, PaymentStatus::Cancelled], true);
+        if ($clos || $booking === null || ! $booking->sejourAAccepter()) {
+            return false;
+        }
+
+        $creeeParLeClient = $paiement->collector_id !== null && $paiement->collector_id === $booking->customer?->user_id;
+
+        return ! $creeeParLeClient && empty($paiement->metadata['gateway']['transaction_id']);
     }
 
     /**

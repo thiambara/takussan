@@ -6,6 +6,7 @@ use App\Models\Booking;
 use App\Models\BookingPayment;
 use App\Models\Customer;
 use App\Models\Enums\BookingPaymentType;
+use App\Models\Enums\BookingStatus;
 use App\Models\Enums\PaymentMethod;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Property;
@@ -92,7 +93,7 @@ class BookingPaymentTest extends TestCase
     {
         $customerUser = User::factory()->create();
         $customer = Customer::factory()->create(['user_id' => $customerUser->id]);
-        $booking = Booking::factory()->create(['customer_id' => $customer->id]);
+        $booking = Booking::factory()->create(['customer_id' => $customer->id, 'status' => BookingStatus::Confirmed]);
 
         Sanctum::actingAs($customerUser);
 
