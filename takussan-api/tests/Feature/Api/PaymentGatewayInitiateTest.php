@@ -7,6 +7,7 @@ use App\Models\Booking;
 use App\Models\BookingPayment;
 use App\Models\Customer;
 use App\Models\Enums\BookingPaymentType;
+use App\Models\Enums\BookingStatus;
 use App\Models\Enums\Currency;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Integration;
@@ -83,6 +84,7 @@ class PaymentGatewayInitiateTest extends TestCase
             'property_id' => $property->id,
             'customer_id' => $customer->id,
             'agency_id' => $agency->id,
+            'status' => BookingStatus::Confirmed,
             'currency' => Currency::tryFrom($currency) ?? Currency::XOF,
         ]);
 
@@ -160,6 +162,7 @@ class PaymentGatewayInitiateTest extends TestCase
             'property_id' => $property->id,
             'agency_id' => $agency->id,
             'customer_id' => Customer::factory()->create(['user_id' => $client->id])->id,
+            'status' => BookingStatus::Confirmed,
         ]);
         $payment = BookingPayment::factory()->create([
             'booking_id' => $booking->id,

@@ -167,6 +167,7 @@ return [
         'property_unavailable' => 'This property is not available for booking.',
     ],
     'booking_payment' => [
+        'booking_not_confirmed' => 'This request has not been accepted yet: the deposit is paid once the booking is confirmed.',
         'booking_not_payable' => 'This booking is no longer pending or confirmed: it can no longer be paid.',
         'exceeds_remaining' => 'This amount exceeds what is left to pay on the booking (:remaining).',
         'not_a_stay' => 'Only a stay is paid on the booking: an application or an offer is not settled here.',

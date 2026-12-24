@@ -45,8 +45,8 @@ class BookingPaymentController extends Controller
         // portée par `StoreBookingPaymentRequest::payeurClient()`.
         $user = $request->user();
         if ($request->payeurClient()) {
-            // TCK-1914 (P170.01, décision du porteur) — le client ne paie qu'une réservation
-            // `pending` ou `confirmed` ; TCK-3007 — et un séjour seulement : la règle d'`abilities.pay`.
+            // TCK-3468 (P280.04, décision du porteur) — le client ne paie qu'un séjour accepté
+            // (`confirmed`) : la règle d'`abilities.pay` (TCK-3007).
             $refus = GestesDeLaReservation::refusDuPaiementDuClient($booking);
             if ($refus !== null) {
                 abort_code(422, $refus);
