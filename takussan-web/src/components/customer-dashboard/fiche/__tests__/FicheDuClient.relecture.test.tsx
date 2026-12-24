@@ -104,3 +104,56 @@ describe('la prochaine action après une visite planifiée (TCK-3514, P298.02)',
     await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
   });
 });
+
+describe('le fil se relit après chaque geste de la fiche (TCK-3516, P298.03)', () => {
+  const lectures = () => api.appels(FIL).length;
+  const TACHE = { id: 4, title: 'Rappeler Awa', status: 'open', due_at: '2030-11-20T10:00:00Z' };
+  const AVEC_VISITE = {
+    ...AWA,
+    next_action: { type: 'visit', id: 3, at: '2030-11-14T10:00:00Z', label: 'Studio', overdue: false },
+    upcoming_visits: [{ id: 3, property_id: 9, status: 'scheduled', scheduled_at: '2030-11-14T10:00:00Z', preferred_window: null, abilities: { confirm: true } }],
+  } as unknown as CustomerDetail;
+
+  const GESTES: readonly { nom: string; customer?: CustomerDetail; url?: string; ecriture?: readonly ['POST' | 'PATCH', string]; faire: () => Promise<void> }[] = [
+    { nom: 'appel', ecriture: ['POST', '/api/customers/7/contacts'], faire: async () => void (await userEvent.click(screen.getByRole('link', { name: 'Appeler Awa Fall' }))) },
+    { nom: 'visite planifiée', ecriture: ['POST', '/api/property-visits'], faire: async () => void (await userEvent.click(screen.getByRole('button', { name: 'planifier au bureau' }))) },
+    { nom: 'visite confirmée', customer: AVEC_VISITE, ecriture: ['POST', '/api/property-visits/3/confirm'], faire: async () => void (await userEvent.click(screen.getByRole('button', { name: 'Confirmer' }))) },
+    {
+      nom: 'étape changée',
+      ecriture: ['PATCH', '/api/customers/7/pipeline-stage'],
+      faire: async () => {
+        await userEvent.click(screen.getByRole('combobox', { name: 'Étape de Awa Fall' }));
+        await userEvent.click(await screen.findByRole('option', { name: 'Qualifié' }));
+      },
+    },
+    { nom: 'tâche cochée', url: 'section=taches', ecriture: ['PATCH', '/api/tasks/4'], faire: async () => void (await userEvent.click(await screen.findByLabelText('Marquer « Rappeler Awa » comme faite'))) },
+    {
+      nom: 'fiche modifiée',
+      faire: async () => {
+        await userEvent.click(screen.getAllByRole('button', { name: 'Modifier' })[0]!);
+        await userEvent.click(await screen.findByRole('button', { name: 'formulaire enregistré' }));
+      },
+    },
+  ];
+
+  beforeEach(() => {
+    api.sur('GET', '/api/tasks', page([TACHE]));
+  });
+
+  it.each(GESTES)('$nom', async ({ customer, url, ecriture, faire }) => {
+    if (ecriture) api.sur(...ecriture, { data: { ...TACHE, status: 'done' }, sms_sent: false });
+    await monter(customer, url);
+    expect(lectures()).toBe(1);
+    await faire();
+    await waitFor(() => expect(lectures()).toBe(2));
+  });
+
+  it('un geste refusé ne relit pas le fil', async () => {
+    api.refuser('POST', '/api/customers/7/contacts', 403, { message: 'refusé' });
+    await monter();
+    await userEvent.click(screen.getByRole('link', { name: 'Appeler Awa Fall' }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    await api.auRepos();
+    expect(lectures()).toBe(1);
+  });
+});

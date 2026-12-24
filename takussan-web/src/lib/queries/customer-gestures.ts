@@ -2,6 +2,7 @@
 
 import { useApiMutation } from '@/hooks/useApiQuery';
 import { cheminApi } from '@/lib/chemin-api';
+import { FIL_QUERY_KEY } from '@/lib/queries/customer-timeline';
 
 /**
  * TCK-2583 / TCK-2590 — un geste de contact ENREGISTRÉ au toucher, depuis la liste des clients :
@@ -12,11 +13,14 @@ import { cheminApi } from '@/lib/chemin-api';
 export type CanalDeContactClient = 'call' | 'whatsapp';
 
 export function useEnregistrerContactClient() {
-  return useApiMutation<void, { id: number; channel: CanalDeContactClient }>({
-    path: ({ id }) => cheminApi`/api/customers/${id}/contacts`,
-    method: 'POST',
-    body: ({ channel }) => ({ channel }),
-  });
+  return useApiMutation<void, { id: number; channel: CanalDeContactClient }>(
+    {
+      path: ({ id }) => cheminApi`/api/customers/${id}/contacts`,
+      method: 'POST',
+      body: ({ channel }) => ({ channel }),
+    },
+    { invalidate: ({ variables: { id } }) => [FIL_QUERY_KEY.tout(id)] },
+  );
 }
 
 /**

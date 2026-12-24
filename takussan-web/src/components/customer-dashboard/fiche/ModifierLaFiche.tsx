@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { Loader2 } from 'lucide-react';
 
@@ -10,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { PanneauDroit } from '@/components/ui/panneau-droit';
 import { nomAffichable } from '@/lib/identite';
+import { FIL_QUERY_KEY } from '@/lib/queries/customer-timeline';
 import type { CustomerDetail } from '@/types/customer';
 
 /**
@@ -37,6 +39,7 @@ const ID_DU_FORMULAIRE = 'modifier-la-fiche';
 export function ModifierLaFiche({ customer, open, onOpenChange, peutReveler }: ModifierLaFicheProps) {
   const t = useTranslations('crm.fiche.modifier');
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [etat, setEtat] = useState({ enCours: false, modifie: false });
   const [sortieDemandee, setSortieDemandee] = useState(false);
 
@@ -86,6 +89,8 @@ export function ModifierLaFiche({ customer, open, onOpenChange, peutReveler }: M
             onSuccess={() => {
               fermer();
               router.refresh();
+              // Lu au navigateur, le fil n'est pas de la page : il se relit à part (TCK-3516).
+              void queryClient.invalidateQueries({ queryKey: FIL_QUERY_KEY.tout(customer.id) });
             }}
           />
         ) : null}

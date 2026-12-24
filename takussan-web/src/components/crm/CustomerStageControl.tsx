@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useAuth } from '@/context/AuthContext';
 import { ApiError } from '@/lib/api';
 import { AGENT_CRM_QUERY_KEY } from '@/lib/queries/agent-crm';
+import { FIL_QUERY_KEY } from '@/lib/queries/customer-timeline';
 import { patchCustomerPipelineStage } from '@/lib/queries/pipeline';
 import type { CustomerPipelineStage } from '@/types/customer';
 
@@ -44,6 +45,7 @@ export function CustomerStageControl({ customerId, name, stage, forme }: Custome
       router.refresh();
       // TCK-2093 — le changement d'étape est journalisé : l'onglet « Activité » le montre.
       void queryClient.invalidateQueries({ queryKey: AGENT_CRM_QUERY_KEY.activity(customerId) });
+      void queryClient.invalidateQueries({ queryKey: FIL_QUERY_KEY.tout(customerId) });
     },
   });
 

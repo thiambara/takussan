@@ -9,11 +9,11 @@
  *  · enregistrée : le panneau se ferme et la page se relit.
  */
 import { useState } from 'react';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { withIntl } from '@/test/intl';
+import { rendre } from '@/test/rendu';
 import type { CustomerDetail } from '@/types/customer';
 
 const nav = vi.hoisted(() => ({ refresh: vi.fn() }));
@@ -92,7 +92,7 @@ beforeEach(() => {
 
 describe('TCK-2589 (lot D2) — « Modifier » de la fiche client', () => {
   it('lot E (maquette a-2) — « Modifier <prénom> », « Fiche client » au pouce, « Enregistrer » seul sur la barre du téléphone', () => {
-    render(withIntl(<Tenue />));
+    rendre(<Tenue />);
     expect(within(panneau()).getByText('Fiche client')).toBeInTheDocument();
     // Sous `xl`, la croix ferme : « Annuler » n'est que du panneau latéral.
     expect(within(panneau()).getByRole('button', { name: 'Annuler' }).className).toMatch(/(^|\s)max-xl:hidden(\s|$)/);
@@ -100,7 +100,7 @@ describe('TCK-2589 (lot D2) — « Modifier » de la fiche client', () => {
   });
 
   it('lot E (maquette a-2) — prénom et nom côte à côte à toute largeur, la langue seule sur sa ligne', () => {
-    render(withIntl(<Tenue />));
+    rendre(<Tenue />);
     const rangee = (champ: HTMLElement) => champ.closest('.grid') as HTMLElement | null;
     const prenom = within(panneau()).getByLabelText(/^Prénom/);
     const nom = within(panneau()).getByLabelText(/^Nom/);
@@ -111,21 +111,19 @@ describe('TCK-2589 (lot D2) — « Modifier » de la fiche client', () => {
   });
 
   it('lot E — sans prénom, le titre prend le nom affichable de la fiche', () => {
-    render(
-      withIntl(
-        <ModifierLaFiche
-          customer={{ ...MARIAMA, first_name: null, last_name: null } as unknown as CustomerDetail}
-          open
-          onOpenChange={() => {}}
-          peutReveler={false}
-        />,
-      ),
+    rendre(
+      <ModifierLaFiche
+        customer={{ ...MARIAMA, first_name: null, last_name: null } as unknown as CustomerDetail}
+        open
+        onOpenChange={() => {}}
+        peutReveler={false}
+      />,
     );
     expect(screen.getByRole('dialog', { name: 'Modifier mariama.fall@example.test' })).toBeInTheDocument();
   });
 
   it('9a — Identité et Sa recherche ouvertes ; Contact et Pièce repliées sur leur résumé', () => {
-    render(withIntl(<Tenue />));
+    rendre(<Tenue />);
     expect(section('Identité')).toHaveAttribute('aria-expanded', 'true');
     expect(section('Sa recherche')).toHaveAttribute('aria-expanded', 'true');
     expect(section('Contact')).toHaveAttribute('aria-expanded', 'false');
@@ -138,7 +136,7 @@ describe('TCK-2589 (lot D2) — « Modifier » de la fiche client', () => {
 
   it('8a / AC3 — aucune étape dans la feuille ; l’envoi porte les champs moins l’étape, le statut compris', async () => {
     const user = userEvent.setup();
-    render(withIntl(<Tenue />));
+    rendre(<Tenue />);
     expect(within(panneau()).queryByText('Étape')).toBeNull();
     expect(within(panneau()).queryByRole('combobox', { name: /Étape/ })).toBeNull();
 
@@ -160,7 +158,7 @@ describe('TCK-2589 (lot D2) — « Modifier » de la fiche client', () => {
   it('9a — une erreur sur un champ d’une section repliée l’ouvre, l’erreur lisible', async () => {
     actions.update.mockResolvedValue({ ok: false, status: 422, message: 'Données invalides', errors: { phone: ['Ce numéro est déjà utilisé.'] } });
     const user = userEvent.setup();
-    render(withIntl(<Tenue />));
+    rendre(<Tenue />);
     expect(section('Contact')).toHaveAttribute('aria-expanded', 'false');
     await user.click(within(panneau()).getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => expect(section('Contact')).toHaveAttribute('aria-expanded', 'true'));
@@ -169,7 +167,7 @@ describe('TCK-2589 (lot D2) — « Modifier » de la fiche client', () => {
 
   it('10a — modifiée, la fermer demande d’abord : « Continuer la saisie » garde tout, « Abandonner » ferme', async () => {
     const user = userEvent.setup();
-    render(withIntl(<Tenue />));
+    rendre(<Tenue />);
     await user.type(within(panneau()).getByLabelText(/^Prénom/), 'x');
 
     await user.click(within(panneau()).getByRole('button', { name: 'Annuler' }));
@@ -193,7 +191,7 @@ describe('TCK-2589 (lot D2) — « Modifier » de la fiche client', () => {
 
   it('10a — non modifiée, elle se ferme d’un geste, sans question', async () => {
     const user = userEvent.setup();
-    render(withIntl(<Tenue />));
+    rendre(<Tenue />);
     await user.click(within(panneau()).getByRole('button', { name: 'Annuler' }));
     await waitFor(() => expect(fermetures).toHaveBeenCalledTimes(1));
     expect(screen.queryByRole('dialog', { name: 'Abandonner les modifications ?' })).toBeNull();
@@ -201,12 +199,12 @@ describe('TCK-2589 (lot D2) — « Modifier » de la fiche client', () => {
 
   it('la pièce : « Afficher » à l’admin seul', async () => {
     const user = userEvent.setup();
-    const { unmount } = render(withIntl(<Tenue />));
+    const { unmount } = rendre(<Tenue />);
     await user.click(section('Pièce d’identité'));
     expect(within(panneau()).queryByRole('button', { name: 'Afficher' })).toBeNull();
     unmount();
 
-    render(withIntl(<Tenue peutReveler />));
+    rendre(<Tenue peutReveler />);
     await user.click(section('Pièce d’identité'));
     expect(within(panneau()).getByRole('button', { name: 'Afficher' })).toBeInTheDocument();
   });

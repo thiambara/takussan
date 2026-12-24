@@ -15,6 +15,7 @@ import type { Locale } from '@/i18n/config';
 import { ApiError } from '@/lib/api';
 import { formatDate } from '@/lib/format';
 import { AGENT_CRM_QUERY_KEY } from '@/lib/queries/agent-crm';
+import { FIL_QUERY_KEY } from '@/lib/queries/customer-timeline';
 import { createCustomerTask, fetchCustomerTasks, updateTask } from '@/lib/queries/pipeline';
 import type { Task } from '@/types/pipeline';
 
@@ -46,6 +47,7 @@ export function CustomerTasksPanel({ customerId }: CustomerTasksPanelProps) {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: PIPELINE_QUERY_KEY.customerTasks(customerId) }),
       queryClient.invalidateQueries({ queryKey: AGENT_CRM_QUERY_KEY.activity(customerId) }),
+      queryClient.invalidateQueries({ queryKey: FIL_QUERY_KEY.tout(customerId) }),
     ]);
 
   const create = useMutation<Task, ApiError, { title: string; due_at?: string }>({
