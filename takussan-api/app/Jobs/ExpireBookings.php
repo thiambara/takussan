@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Jobs\Concerns\AlertsOnFirstFailure;
 use App\Models\Booking;
 use App\Models\Enums\BookingStatus;
+use App\Services\Admin\TempsDeMaintenance;
 use App\Services\Booking\BookingExpirationService;
 use App\Support\Jobs\EchecsIsoles;
 use Illuminate\Bus\Queueable;
@@ -32,14 +33,18 @@ class ExpireBookings implements ShouldQueue
 
     public function handle(?BookingExpirationService $expirations = null): void
     {
+        // TCK-3524 (P294.06, ADR-0147) — la fenêtre refuse la réponse : rien n'expire. Le passage qui suit rattrape.
+        $maintenance = app(TempsDeMaintenance::class);
+        if ($maintenance->fenetreOuverte()) {
+            return;
+        }
+
         $expirations ??= app(BookingExpirationService::class);
         $echecs = new EchecsIsoles;
 
-        Booking::query()
+        $maintenance->whereEchue(Booking::query(), 'expires_at')
             ->where('status', BookingStatus::Pending)
             ->whereNull('expired_at')
-            ->whereNotNull('expires_at')
-            ->where('expires_at', '<', now())
             ->select('id')
             ->chunkById(self::CHUNK, function ($rows) use ($expirations, $echecs): void {
                 foreach (Booking::query()->whereKey($rows->pluck('id'))->get() as $booking) {

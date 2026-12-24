@@ -4,13 +4,17 @@ namespace Tests\Feature\Api\Admin;
 
 use App\Models\Enums\PlatformProfileLevel;
 use App\Models\MaintenanceWindow;
+use App\Models\User;
+use App\Services\Auth\OAuthSessionOpener;
 use App\Services\Auth\SessionTokenIssuer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\TestWith;
 use PragmaRX\Google2FA\Google2FA;
 use Spatie\Activitylog\Models\Activity;
+use Tests\Support\FakeSmsRouter;
 use Tests\Support\OperateursPlateforme;
 use Tests\TestCase;
 
@@ -136,6 +140,84 @@ class MaintenanceModeTest extends TestCase
             $this->app['auth']->forgetGuards();
             $this->withToken($retire)->getJson('/api/auth/me')->assertUnauthorized();
         }
+    }
+
+    private const CONNU = '+221771234501';
+
+    private const INCONNU = '+221771234502';
+
+    /**
+     * P294.08 (TCK-3526, ADR-0147, point 5) — en lecture seule, un compte existant entre par téléphone pour consulter. Un
+     * numéro sans compte reçoit les mêmes réponses jusqu'au code juste ; il n'ouvre alors aucun compte.
+     */
+    public function test_en_lecture_seule_un_compte_existant_entre_par_telephone_et_aucun_ne_se_cree(): void
+    {
+        config(['auth.phone_login.enabled' => true]);
+        $sms = FakeSmsRouter::install();
+        $compte = User::factory()->create(['phone' => self::CONNU, 'phone_verified_at' => now()]);
+        $window = $this->window('read_only', now()->subMinute(), now()->addMinutes(3));
+        $comptes = User::query()->count();
+
+        $demandes = [];
+        $codesFaux = [];
+        foreach ([self::CONNU, self::INCONNU] as $numero) {
+            $demande = $this->postJson('/api/auth/phone/request-code', ['phone' => $numero])->assertStatus(202);
+            $demandes[] = Arr::except($demande->json(), ['otp_preview']);
+            $faux = $sms->lastCodeFor($numero) === '000000' ? '111111' : '000000';
+            $codesFaux[] = $this->postJson('/api/auth/phone/verify-code', ['phone' => $numero, 'code' => $faux])->assertStatus(422)->json();
+        }
+        $this->assertSame($demandes[0], $demandes[1]);
+        $this->assertSame($codesFaux[0], $codesFaux[1]);
+
+        $this->postJson('/api/auth/phone/verify-code', ['phone' => self::CONNU, 'code' => $sms->lastCodeFor(self::CONNU)])
+            ->assertOk()->assertJsonPath('user.id', $compte->id)->assertJsonPath('is_new_account', false);
+
+        $code = ['phone' => self::INCONNU, 'code' => $sms->lastCodeFor(self::INCONNU)];
+        $this->postJson('/api/auth/phone/verify-code', $code)->assertStatus(503)
+            ->assertJsonPath('code', 'maintenance.in_progress')
+            ->assertJsonPath('maintenance.window.id', $window->id);
+        $this->assertSame($comptes, User::query()->count());
+
+        // Le code refusé n'est pas brûlé : la fenêtre finie, il ouvre le compte.
+        $this->travel(4)->minutes();
+        $this->postJson('/api/auth/phone/verify-code', $code)->assertOk()->assertJsonPath('is_new_account', true);
+    }
+
+    /** P294.08 — le second facteur d'un compte social, dont le rappel (`GET`) passe déjà. */
+    public function test_en_lecture_seule_le_second_facteur_d_un_compte_social_ouvre_la_session(): void
+    {
+        $compte = User::factory()->create(['two_factor_enabled' => true, 'two_factor_secret' => self::TEST_TWO_FACTOR_SECRET]);
+        $defi = app(OAuthSessionOpener::class)->open($compte, 'google', request())->getData(true)['data']['challenge'];
+        $this->window('read_only', now()->subMinute(), now()->addHour());
+
+        $this->postJson('/api/auth/oauth/2fa', ['challenge' => $defi, 'two_factor_code' => (new Google2FA)->getCurrentOtp(self::TEST_TWO_FACTOR_SECRET)])
+            ->assertOk()->assertJsonPath('data.user.id', $compte->id);
+    }
+
+    /** P294.08 — ces routes, une à une, et pas leurs voisines : ouvertes en lecture seule, fermées en arrêt complet. */
+    #[TestWith(['auth/phone/request-code', 422])]
+    #[TestWith(['auth/phone/verify-code', 422])]
+    #[TestWith(['auth/oauth/2fa', 422])]
+    #[TestWith(['share/jeton-inconnu', 404])]
+    #[TestWith(['broadcasting/auth', 401])]
+    #[TestWith(['share/jeton-inconnu/download', null], 'un téléchargement se compte')]
+    #[TestWith(['auth/register', null])]
+    #[TestWith(['auth/forgot-password', null])]
+    #[TestWith(['auth/phone/verify-otp', null])]
+    #[TestWith(['auth/phone/send-otp', null])]
+    #[TestWith(['auth/two-factor/confirm', null])]
+    public function test_les_routes_ouvertes_en_lecture_seule_se_nomment_une_a_une(string $route, ?int $statut): void
+    {
+        config(['auth.phone_login.enabled' => true]);
+
+        $window = $this->window('read_only', now()->subMinute(), now()->addHour());
+        $lecture = $this->postJson("/api/{$route}")->assertStatus($statut ?? 503);
+        if ($statut === null) {
+            $lecture->assertJsonPath('code', 'maintenance.in_progress');
+        }
+
+        $window->update(['mode' => 'down']);
+        $this->postJson("/api/{$route}")->assertStatus(503)->assertJsonPath('code', 'maintenance.in_progress');
     }
 
     public function test_public_status_shows_banner_30_minutes_before_window(): void

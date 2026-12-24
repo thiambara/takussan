@@ -796,28 +796,23 @@ class InvitationService
      * P229.01, P229.02 (TCK-2223) — chaque ligne est relue sous verrou et la
      * sélection rejugée (`sent`, échue) : une relance, une révocation ou une
      * acceptation jouée pendant le passage n'est pas écrasée, et ni journal
-     * ni avis ne partent pour elle. Rend les seules invitations expirées.
+     * ni avis ne partent pour elle. Le temps d'une fenêtre de maintenance est
+     * rendu ({@see Invitation::terme()}). Rend les seules invitations expirées.
      *
      * @return Collection<int,Invitation>
      */
-    public function expire(?Carbon $now = null): Collection
+    public function expire(): Collection
     {
-        $now ??= now();
-
-        $stale = Invitation::query()
-            ->where('status', InvitationStatus::Sent->value)
-            ->where('expires_at', '<=', $now)
-            ->get();
+        $stale = Invitation::query()->expired()->get();
 
         $expired = new Collection;
 
         foreach ($stale as $candidate) {
-            $invitation = DB::transaction(function () use ($candidate, $now): ?Invitation {
+            $invitation = DB::transaction(function () use ($candidate): ?Invitation {
                 /** @var Invitation|null $fraiche */
                 $fraiche = Invitation::query()
                     ->whereKey($candidate->getKey())
-                    ->where('status', InvitationStatus::Sent->value)
-                    ->where('expires_at', '<=', $now)
+                    ->expired()
                     ->lockForUpdate()
                     ->first();
 
@@ -959,7 +954,7 @@ class InvitationService
             };
         }
 
-        if ($invitation->expires_at !== null && $invitation->expires_at->isPast()) {
+        if ($invitation->terme()?->isPast() === true) {
             abort_code(410, 'invitation.token_expired');
         }
 

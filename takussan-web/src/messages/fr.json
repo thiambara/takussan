@@ -5372,8 +5372,8 @@
       "verification": "Vérification du paiement…",
       "attente": {
         "titre": "Paiement en cours de confirmation",
-        "texte": "Nous attendons la confirmation de votre paiement. Vous recevrez un SMS dès que c’est fait. Vous pouvez fermer cette page.",
-        "texteNomme": "{fournisseur} nous confirme votre paiement de {montant}. Vous recevrez un SMS dès que c’est fait. Vous pouvez fermer cette page.",
+        "texte": "Nous attendons la confirmation de votre paiement. {loyer, select, oui {Vous serez prévenu dès que c’est fait.} other {Il apparaîtra dans vos paiements dès que l’opérateur le confirme.}} Vous pouvez fermer cette page.",
+        "texteNomme": "{fournisseur} nous confirme votre paiement de {montant}. {loyer, select, oui {Vous serez prévenu dès que c’est fait.} other {Il apparaîtra dans vos paiements dès que l’opérateur le confirme.}} Vous pouvez fermer cette page.",
         "texteEpuise": "La confirmation tarde. Votre paiement apparaîtra dans vos paiements dès que l’opérateur le confirme.",
         "auto": "Vérification automatique toutes les 15 secondes"
       },
@@ -7927,7 +7927,7 @@
       "neighbourhoods": "Quartiers populaires · {city}",
       "types": "Type de bien",
       "noneTitle": "Aucun bien ne correspond aujourd’hui.",
-      "alertHint": "Votre recherche est prête : nous vous prévenons dès qu’une annonce correspond.",
+      "alertHint": "Recevez chaque jour les nouvelles annonces qui correspondent.",
       "alert": "M’alerter",
       "newSince": "{count, plural, one {# nouveau bien} other {# nouveaux biens}} depuis votre dernière visite",
       "aroundMe": {
@@ -8135,31 +8135,6 @@
       "pageTitle": "Bienvenue dans votre espace propriétaire",
       "pageSubtitle": "Quatre étapes guidées pour vérifier votre identité, transmettre vos pièces et découvrir vos biens.",
       "steps": {
-        "phone": {
-          "title": "Vérifiez votre téléphone",
-          "subtitle": "Indispensable pour les notifications de paiement et de location.",
-          "fields": {
-            "phone": "Numéro de téléphone",
-            "code": "Code reçu par SMS"
-          },
-          "sendCta": "Envoyer le code",
-          "sending": "Envoi…",
-          "verifyCta": "Vérifier",
-          "verifying": "Vérification…",
-          "sent": {
-            "title": "Code envoyé",
-            "body": "Le code est valable 5 minutes."
-          },
-          "verified": {
-            "title": "Téléphone vérifié",
-            "body": "Vous pouvez passer à l'étape suivante.",
-            "banner": "Numéro vérifié — vous recevrez vos alertes par SMS."
-          },
-          "errors": {
-            "sendTitle": "Envoi du code impossible",
-            "verifyTitle": "Code invalide"
-          }
-        },
         "tour": {
           "title": "Découvrez votre espace",
           "subtitle": "Trois fonctions clés pour suivre votre patrimoine.",
@@ -8470,31 +8445,6 @@
       "pageTitle": "Bienvenue dans votre espace agent",
       "pageSubtitle": "Quatre étapes guidées pour vérifier votre identité, transmettre vos pièces et configurer votre périmètre d'activité.",
       "steps": {
-        "phone": {
-          "title": "Vérifiez votre téléphone",
-          "subtitle": "Indispensable pour les notifications de vos clients et de votre agence.",
-          "fields": {
-            "phone": "Numéro de téléphone",
-            "code": "Code reçu par SMS"
-          },
-          "sendCta": "Envoyer le code",
-          "sending": "Envoi…",
-          "verifyCta": "Vérifier",
-          "verifying": "Vérification…",
-          "sent": {
-            "title": "Code envoyé",
-            "body": "Le code est valable 5 minutes."
-          },
-          "verified": {
-            "title": "Téléphone vérifié",
-            "body": "Vous pouvez passer à l'étape suivante.",
-            "banner": "Numéro vérifié — vous recevrez vos alertes par SMS."
-          },
-          "errors": {
-            "sendTitle": "Envoi du code impossible",
-            "verifyTitle": "Code invalide"
-          }
-        },
         "specialization": {
           "title": "Votre spécialisation et vos zones",
           "subtitle": "Aide votre agence à vous attribuer les bons mandats et clients.",
@@ -8821,31 +8771,6 @@
         }
       },
       "steps": {
-        "phone": {
-          "title": "Vérifiez votre téléphone",
-          "subtitle": "Indispensable pour recevoir les notifications d'intervention.",
-          "fields": {
-            "phone": "Numéro de téléphone",
-            "code": "Code reçu par SMS"
-          },
-          "sendCta": "Envoyer le code",
-          "sending": "Envoi…",
-          "verifyCta": "Vérifier",
-          "verifying": "Vérification…",
-          "sent": {
-            "title": "Code envoyé",
-            "body": "Le code est valable 5 minutes."
-          },
-          "verified": {
-            "title": "Téléphone vérifié",
-            "body": "Vous pouvez passer à l'étape suivante.",
-            "banner": "Numéro vérifié — vous recevrez vos demandes d'intervention par SMS."
-          },
-          "errors": {
-            "sendTitle": "Envoi du code impossible",
-            "verifyTitle": "Code invalide"
-          }
-        },
         "trades": {
           "title": "Métiers et tarifs",
           "subtitle": "Vos métiers, vos zones d'intervention et vos tarifs indicatifs.",
@@ -24736,6 +24661,10 @@
         "late_fee_refunded_landlord": {
           "title": "Pénalité remboursée : {property}",
           "body": "{amount} de la pénalité de retard payée par {tenant} pour {property} ont été remboursés par le moyen de paiement en ligne."
+        },
+        "schedule_issued": {
+          "title": "Votre échéancier est disponible",
+          "body": "L’échéancier de votre bail pour {property} est émis. Premier paiement : {amount}, dû le {due_date}."
         }
       },
       "payment": {
@@ -26573,7 +26502,8 @@
           "surtitre": "État des lieux",
           "titre": "Signez l’état des lieux",
           "bouton": "Signer l’état des lieux",
-          "fait": "L’état des lieux est signé : l’agence est prévenue."
+          "fait": "L’état des lieux est signé : l’agence est prévenue.",
+          "premiereSignature": "Votre signature est enregistrée."
         }
       },
       "signature": {
@@ -28933,6 +28863,7 @@
     "done": {
       "subtitleSms": "Vous recevrez l’heure de la visite par SMS au {phone}.",
       "subtitleAccount": "Vous recevrez l’heure de la visite dans votre espace et par e-mail.",
+      "subtitleAccountNoEmail": "Vous recevrez l’heure de la visite dans votre espace.",
       "received": "{name} reçoit votre demande",
       "receivedGeneric": "L’annonceur reçoit votre demande",
       "now": "Maintenant",

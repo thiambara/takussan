@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Notifications\PropertyApprovedNotification;
 use App\Notifications\PropertyRejectedNotification;
 use App\Services\Admin\UnifiedModerationService; // TCK-3053
+use App\Services\Membership\AdminsDeLAgence;
 use App\Services\Model\NotificationService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -402,17 +403,22 @@ class PropertyModerationService
      * verif-597 m5 — le motif part CODÉ (`reason_code`), traduit au rendu dans la langue du
      * destinataire ; `reason` ne porte que le texte libre. Avant, le code tenait lieu de texte et
      * le propriétaire lisait « Motif : personal_data. » en français, en anglais et en wolof.
+     *
+     * TCK-3531 (P297.04) — l'agence du bien le reçoit aussi : ses administrateurs actifs, une fois chacun. Le titulaire
+     * d'un bien confié est le bailleur, et l'agence qui le gère n'apprenait rien.
      */
     private function notifyOutcome(Property $property, Collection $closed, string $decision, ?string $reasonCode, ?string $reason): void
     {
-        $owner = $property->owner;
-        if ($owner !== null && in_array($decision, ['hide', 'remove'], true)) {
-            $this->notifications->send(
-                $owner,
+        if (in_array($decision, ['hide', 'remove'], true)) {
+            $recipients = collect([$property->owner])->filter()
+                ->concat(AdminsDeLAgence::destinataires($property->agency_id))
+                ->unique('id');
+            $recipients->each(fn (User $recipient) => $this->notifications->send(
+                $recipient,
                 $decision === 'hide' ? NotificationCode::ModerationPropertyHidden : NotificationCode::ModerationPropertyRemoved,
                 ['property' => $property->title, 'reason_code' => $reasonCode, 'reason' => $reason !== '' ? $reason : null],
                 $decision === 'hide' ? NotificationTarget::of('property', $property->id) : null,
-            );
+            ));
         }
 
         $code = $decision === 'reject' ? NotificationCode::ModerationReportDismissed : NotificationCode::ModerationReportUpheld;

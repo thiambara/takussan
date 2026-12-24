@@ -142,6 +142,26 @@ describe('<PageDuLienDAction> (TCK-2983)', () => {
     expect(JSON.parse(appels[2].body ?? '')).toEqual({ signature: 'data:image/png;base64,AAAA', code: '481927' });
   });
 
+  // TCK-3533 (P297.05) — l'agence n'est prévenue qu'à la dernière signature : avant elle, l'écran ne parle que de la sienne.
+  it.each([
+    ['pending_signature', 'Votre signature est enregistrée.', 'agence est prévenue'],
+    ['signed', 'L’état des lieux est signé : l’agence est prévenue.', 'Votre signature est enregistrée'],
+    [undefined, 'Votre signature est enregistrée.', 'agence est prévenue'],
+  ])('après la signature, l’état rendu (%s) choisit la phrase', async (status, dite, tue) => {
+    bouchonner(
+      reponse(200, lien('inventory.sign', { type: 'entry' })),
+      reponse(200, { data: { channel: 'sms' } }),
+      reponse(200, { data: { state: 'done', object: status ? { status } : null } }),
+    );
+    render(withIntl(<PageDuLienDAction jeton={JETON} />));
+    fireEvent.click(await screen.findByRole('button', { name: 'Recevoir mon code' }));
+    fireEvent.change(await screen.findByTestId('code-de-signature'), { target: { value: '481927' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Signer l’état des lieux' }));
+    await screen.findByText('C’est fait');
+    expect(texte()).toContain(dite);
+    expect(texte()).not.toContain(tue);
+  });
+
   it('un refus de l’objet (machine d’état) s’affiche par son message, et le geste reste possible', async () => {
     bouchonner(reponse(200, lien('property_visit.confirm')), reponse(422, { message: 'Cette visite ne peut plus être confirmée.', code: 'visit.not_confirmable' }));
     render(withIntl(<PageDuLienDAction jeton={JETON} />));

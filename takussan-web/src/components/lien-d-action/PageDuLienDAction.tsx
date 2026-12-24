@@ -455,10 +455,12 @@ function GesteFait({ geste, objet, voie }: { readonly geste: GesteDuLien; readon
   const t = useTranslations('lienPublic.action');
   // Une voie que ce front ne connaît pas, ou absente : rien.
   const suite = voie === null ? undefined : SUITE[voie];
+  // TCK-3533 — l'agence n'est prévenue qu'à la dernière signature (ADR-0098) ; un état absent ne promet rien.
+  const phrase = geste === 'inventory.sign' && objet.status !== 'signed' ? 'premiereSignature' : 'fait';
   return (
     <div className="px-5 pb-6" data-testid="geste-fait">
       <CarteDeLien ton="succes" icone={<CircleCheck />} titre={t('fait.titre')} className="px-0 pt-8">
-        {t(`gestes.${CLE_DU_GESTE[geste]}.fait`)}
+        {phrase === 'fait' ? t(`gestes.${CLE_DU_GESTE[geste]}.fait`) : t('gestes.etatDesLieux.premiereSignature')}
       </CarteDeLien>
       <Recapitulatif objet={objet} apres />
       {suite ? (

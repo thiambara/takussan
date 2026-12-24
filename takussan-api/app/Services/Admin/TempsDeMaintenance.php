@@ -4,6 +4,8 @@ namespace App\Services\Admin;
 
 use App\Models\MaintenanceWindow;
 use Carbon\CarbonInterface;
+use Illuminate\Contracts\Database\Query\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
@@ -11,6 +13,7 @@ use Illuminate\Support\Collection;
  * endroit où ce temps se calcule :
  *  · {@see self::fenetreOuverte()} : une tâche qui pénalise, relance, efface ou fait expirer ne passe pas ;
  *  · {@see self::echeanceRendue()} : une échéance tombée pendant une fenêtre est repoussée de la durée de celle-ci ;
+ *  · {@see self::whereEchue()}, {@see self::whereAVenir()} : la même règle, sur une colonne ;
  *  · {@see self::graceProlongee()} : un délai de grâce gagne un jour quand une fenêtre en a couvert le dernier soir.
  *
  * Une fenêtre compte si elle refuse des écritures : `read_only` ou `down`, jamais `banner`. Elle finit à `ends_at`, ou à
@@ -54,6 +57,68 @@ class TempsDeMaintenance
         }
 
         return $echeance;
+    }
+
+    /**
+     * TCK-3524 (P294.06) — les lignes dont l'échéance, repoussée comme par {@see self::echeanceRendue()}, est passée.
+     * L'échéance est `$colonne`, plus `$heures`.
+     */
+    public function whereEchue(Builder $query, string $colonne, int $heures = 0): Builder
+    {
+        return $query
+            ->where($colonne, '<=', now()->subHours($heures))
+            ->whereNot(fn (Builder $q) => $this->parmiLesProlonges($q, $colonne, $heures));
+    }
+
+    /** Le contraire de {@see self::whereEchue()} : les lignes dont l'échéance repoussée est à venir. Une échéance nulle n'en est pas. */
+    public function whereAVenir(Builder $query, string $colonne): Builder
+    {
+        return $query->where(fn (Builder $q) => $q
+            ->where($colonne, '>', now())
+            ->orWhere(fn (Builder $p) => $this->parmiLesProlonges($p, $colonne)));
+    }
+
+    /** Une condition par intervalle de {@see self::instantsProlonges()} ; aucune, d'ordinaire : le groupe vide disparaît de la requête. */
+    private function parmiLesProlonges(Builder $query, string $colonne, int $heures = 0): void
+    {
+        foreach ($this->instantsProlonges() as [$debut, $fin]) {
+            $query->orWhere(fn (Builder $q) => $q
+                ->where($colonne, '>=', $debut->copy()->subHours($heures))
+                ->where($colonne, '<', $fin->copy()->subHours($heures)));
+        }
+    }
+
+    /**
+     * Les instants passés que {@see self::echeanceRendue()} porte au-delà de maintenant, en intervalles [début, fin[ à la
+     * seconde. Lus à rebours : ce qui tient encore après une fenêtre, c'est ce qui y tombe et que sa durée porte assez
+     * loin, et ce qu'elle ne touche pas.
+     *
+     * @return list<array{Carbon, Carbon}>
+     */
+    private function instantsProlonges(): array
+    {
+        $suivant = now()->getTimestamp() + 1;
+        $tiennent = [[$suivant, PHP_INT_MAX]];
+        foreach ($this->fenetresDepuis(Carbon::createFromTimestamp(0), now())->reverse() as [$debut, $fin]) {
+            [$a, $b] = [$debut->getTimestamp(), $fin->getTimestamp()];
+            $avant = [];
+            foreach ($tiennent as [$de, $vers]) {
+                array_push(
+                    $avant,
+                    [$de, min($vers, $a)],
+                    [max($de, $b), $vers],
+                    [max($de, $b) - ($b - $a), min($vers, $b + $b - $a) - ($b - $a)],
+                );
+            }
+            $tiennent = array_filter($avant, fn (array $i): bool => $i[0] < $i[1]);
+        }
+
+        $passes = array_filter($tiennent, fn (array $i): bool => $i[0] < $suivant);
+
+        return array_values(array_map(
+            fn (array $i): array => [Carbon::createFromTimestamp($i[0]), Carbon::createFromTimestamp(min($i[1], $suivant))],
+            $passes,
+        ));
     }
 
     /**

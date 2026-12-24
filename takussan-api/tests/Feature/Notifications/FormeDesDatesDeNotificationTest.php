@@ -46,6 +46,7 @@ use App\Services\Documents\DocumentExpiryReminder;
 use App\Services\Kyc\KycExpiryService;
 use App\Services\Lease\RentReviewService;
 use App\Services\Model\BookingService;
+use App\Services\Model\LeaseService;
 use App\Services\Visit\VisitNotifier;
 use App\Support\Http\DnsResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -111,6 +112,8 @@ class FormeDesDatesDeNotificationTest extends TestCase
         NotificationCode::VisitNoShow,
         // TCK-2873 — la contre-offre au client (`valid_until`, un JOUR).
         NotificationCode::BookingCounterOfferReceived,
+        // TCK-3535 — l'échéancier émis après l'activation, au locataire.
+        NotificationCode::LeasePaymentScheduleIssued,
     ];
 
     protected function setUp(): void
@@ -388,6 +391,18 @@ class FormeDesDatesDeNotificationTest extends TestCase
         app(BookingCounterOfferService::class)->propose($offre, ['amount' => 90_000_000], $this->agent);
 
         $this->assertFormes(NotificationCode::BookingCounterOfferReceived);
+    }
+
+    /** TCK-3535 — l'échéancier émis après l'activation : `due_date` est un jour. */
+    public function test_l_echeancier_emis_apres_l_activation(): void
+    {
+        $lease = Lease::factory()->active()->create([
+            'tenant_id' => Customer::factory()->create(['user_id' => User::factory()->create()->id])->id,
+        ]);
+
+        app(LeaseService::class)->generateSchedule($lease);
+
+        $this->assertFormes(NotificationCode::LeasePaymentScheduleIssued);
     }
 
     public function test_chaque_code_date_du_catalogue_est_eprouve_ici(): void

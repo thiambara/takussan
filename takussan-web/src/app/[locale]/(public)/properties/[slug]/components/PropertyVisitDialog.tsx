@@ -224,7 +224,7 @@ export function PropertyVisitDialog({
       return;
     }
     if (!user) retenirCoordonnees({ name: name.trim(), phone });
-    setEnvoyee({ jour, tranche, name: name.trim(), phone, email: courriel, avecCompte: user !== null });
+    setEnvoyee({ jour, tranche, name: name.trim(), phone, email: courriel, avecCompte: user !== null, emailDuCompte: Boolean(user?.email) });
     setEtape('envoyee');
     onSuccess?.();
   }
