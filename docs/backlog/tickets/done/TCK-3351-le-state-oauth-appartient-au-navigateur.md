@@ -62,4 +62,4 @@ L'API ne change pas. Deux routes du front : `POST /api/auth/oauth/depart` et `PO
 - L'échange du `code` part toujours du navigateur vers l'API, pas du serveur du front : l'IP et l'appareil de la connexion restent ceux de la personne.
 - Le fournisseur est dans le corps, pas dans le chemin : la garde des segments dynamiques exige qu'un tel gestionnaire joigne l'API, ce que ces deux routes ne font jamais.
 - Deux départs chez le même fournisseur dans deux onglets : seul le dernier revient.
-- Ablations, chacune remise : retour non comparé → 2 rouges ; empreinte non comparée → 2 ; effacement sans le chemin du cookie → 4 ; motif → 1.
+- Ablations, chacune remise : retour non comparé → 2 rouges ; empreinte non comparée → 2 ; empreinte non effacée → 4 ; motif → 1.
