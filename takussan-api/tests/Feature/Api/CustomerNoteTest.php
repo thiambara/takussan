@@ -2,11 +2,15 @@
 
 namespace Tests\Feature\Api;
 
+use App\Models\Agency;
 use App\Models\Customer;
 use App\Models\CustomerNote;
+use App\Models\Enums\AgentProfileStatus;
+use App\Models\Profiles\AgentProfile;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class CustomerNoteTest extends TestCase
@@ -84,6 +88,70 @@ class CustomerNoteTest extends TestCase
         Sanctum::actingAs($other);
         $this->deleteJson("/api/customers/{$customer->id}/notes/{$note->id}")
             ->assertForbidden();
+    }
+
+    /**
+     * TCK-3432 (P290.05) — l'auteur ne garde que ce que son appartenance lui laisse (ADR-0031 § 3) :
+     * la fiche lui est refusée, sa note aussi.
+     */
+    #[DataProvider('departs')]
+    public function test_un_auteur_qui_n_est_plus_en_poste_n_efface_pas_sa_note(bool $suspendu): void
+    {
+        [$agent, $profil, $note] = $this->noteDUnAgentEnPoste();
+        $suspendu ? $profil->update(['status' => AgentProfileStatus::Suspended]) : $profil->delete();
+
+        Sanctum::actingAs($agent->fresh());
+
+        $this->getJson("/api/customers/{$note->customer_id}")->assertForbidden();
+        $this->deleteJson("/api/customers/{$note->customer_id}/notes/{$note->id}")->assertForbidden();
+
+        $this->assertNotSoftDeleted('customer_notes', ['id' => $note->id]);
+    }
+
+    /** @return array<string, array{bool}> */
+    public static function departs(): array
+    {
+        return ['profil retiré' => [false], 'profil suspendu' => [true]];
+    }
+
+    public function test_un_agent_en_poste_efface_sa_note(): void
+    {
+        [$agent, , $note] = $this->noteDUnAgentEnPoste();
+
+        Sanctum::actingAs($agent);
+
+        $this->deleteJson("/api/customers/{$note->customer_id}/notes/{$note->id}")->assertNoContent();
+
+        $this->assertSoftDeleted('customer_notes', ['id' => $note->id]);
+    }
+
+    /** Lire la fiche n'ouvre pas la note d'un autre : la règle d'auteur reste la seconde condition. */
+    public function test_qui_lit_la_fiche_n_efface_pas_la_note_d_un_autre(): void
+    {
+        $lecteur = User::factory()->create();
+        $customer = Customer::factory()->create(['added_by_id' => $lecteur->id]);
+        $note = CustomerNote::factory()->create(['customer_id' => $customer->id, 'author_id' => User::factory()->create()->id]);
+
+        Sanctum::actingAs($lecteur);
+
+        $this->getJson("/api/customers/{$customer->id}")->assertOk();
+        $this->deleteJson("/api/customers/{$customer->id}/notes/{$note->id}")->assertForbidden();
+
+        $this->assertNotSoftDeleted('customer_notes', ['id' => $note->id]);
+    }
+
+    /** @return array{User, AgentProfile, CustomerNote} */
+    private function noteDUnAgentEnPoste(): array
+    {
+        $agency = Agency::factory()->create();
+        $agent = User::factory()->create();
+        $profil = AgentProfile::factory()->create([
+            'user_id' => $agent->id, 'agency_id' => $agency->id, 'status' => AgentProfileStatus::Active,
+        ]);
+        $customer = Customer::factory()->create(['added_by_id' => $agent->id, 'agency_id' => $agency->id]);
+        $note = CustomerNote::factory()->create(['customer_id' => $customer->id, 'author_id' => $agent->id]);
+
+        return [$agent, $profil, $note];
     }
 
     public function test_note_body_is_required(): void

@@ -31,12 +31,11 @@ class TenantOnboardingPendingController extends Controller
 {
     public function index(Request $request, Agency $agency): JsonResponse
     {
-        $user = $request->user();
         // TCK-378 (revue) — le PERSONNEL de l'agence, le bailleur EXCLU.
         //
-        // La qualité de membre se lit sur les profils rattachés à CETTE agence, jamais
-        // sur l'accesseur `agency_id` hérité, qui rend `null` dès qu'un utilisateur
-        // porte plusieurs profils sans profil actif résolu (TCK-142).
+        // TCK-3434 (P290.06, ADR-0031 § 1) — jugé par `staffAgencyId()` : un profil actif, dans l'espace
+        // ouvert. Les profils lus ici sans `active()` ouvraient la file à un administrateur suspendu, et
+        // celle de A sous l'espace B, où la fiche du bail rend 403.
         //
         // `isOwnerAt()` figurait ici et n'aurait pas dû : cette file est un écran de
         // relance INTERNE. Le bailleur n'y a aucun rôle — la route le déclare depuis
@@ -44,10 +43,7 @@ class TenantOnboardingPendingController extends Controller
         // (front) l'en écarte. Une garde de rendu devant une API qui répond 200 ne
         // protège rien : le contenu part sur le réseau. Mesuré avant correctif :
         // un simple `OwnerProfile` sur l'agence obtenait 200 et les lignes de la file.
-        $isStaff = $user->isAgentAt($agency->id)
-            || $user->agencyAdminProfiles()->where('agency_id', $agency->id)->exists();
-
-        abort_unless($isStaff, Response::HTTP_FORBIDDEN);
+        abort_unless($request->user()->staffAgencyId() === $agency->id, Response::HTTP_FORBIDDEN);
 
         // TCK-2642 — la règle « en attente » vit dans `TenantOnboardingChecklist::scopePending()`, que
         // lit aussi `filter[onboarding_pending]` de la liste des baux.

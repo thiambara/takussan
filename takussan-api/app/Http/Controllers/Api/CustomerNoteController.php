@@ -52,6 +52,9 @@ class CustomerNoteController extends Controller
 
     public function destroy(Request $request, Customer $customer, CustomerNote $note): JsonResponse
     {
+        // TCK-3432 (P290.05, ADR-0031 § 3) — l'auteur parti ou suspendu ne lit plus la fiche : il n'y efface rien.
+        $this->authorize('view', $customer);
+
         abort_unless($note->customer_id === $customer->id, 404);
 
         abort_unless($note->author_id === $request->user()->id, 403);

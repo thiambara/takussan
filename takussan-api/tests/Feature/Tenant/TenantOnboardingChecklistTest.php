@@ -17,6 +17,7 @@ use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\NotificationPreference;
 use App\Models\Profiles\AgencyAdminProfile;
+use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\TenantOnboardingChecklist;
 use App\Models\User;
@@ -29,6 +30,7 @@ use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
+use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Spatie\Activitylog\Models\Activity;
 use Tests\TestCase;
@@ -522,36 +524,55 @@ class TenantOnboardingChecklistTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_pending_endpoint_admits_agency_admin_with_multi_profile(): void
+    /**
+     * TCK-3434 (P290.06, ADR-0031 § 1) — un membre de deux agences lit la file de l'espace qu'il a
+     * ouvert, et d'aucun autre : la fiche d'un bail de A lui est refusée sous l'espace B.
+     */
+    #[DataProvider('personnel')]
+    public function test_pending_endpoint_suit_l_espace_ouvert(string $type): void
     {
-        // Agency_admin user attached to $agency via AgencyAdminProfile and
-        // *also* an OwnerProfile at a different agency — this forces the
-        // legacy `agency_id` accessor to fall through to `null` (more than
-        // one profile and no active profile resolved). The membership check
-        // must rely on the explicit profile lookup, not on that accessor.
         $agency = Agency::factory()->create();
-        $otherAgency = Agency::factory()->create();
+        $autre = Agency::factory()->create();
         $user = User::factory()->create();
-        AgencyAdminProfile::factory()->create([
-            'user_id' => $user->id,
-            'agency_id' => $agency->id,
-        ]);
-        OwnerProfile::factory()->create([
-            'user_id' => $user->id,
-            'agency_id' => $otherAgency->id,
-        ]);
-
-        $this->assertNull($user->fresh()->agency_id, 'multi-profile users should resolve to null via the legacy accessor');
-
+        $ici = $this->profilDe($type, $user, $agency);
+        $ailleurs = OwnerProfile::factory()->create(['user_id' => $user->id, 'agency_id' => $autre->id]);
         $overdue = $this->makeChecklist($agency);
         $overdue->forceFill(['created_at' => now()->subDays(10)])->save();
+        $url = "/api/agencies/{$agency->id}/tenant-onboarding-pending";
 
-        $response = $this->actingAs($user)
-            ->getJson("/api/agencies/{$agency->id}/tenant-onboarding-pending")
-            ->assertOk();
+        $this->actingAs($user)->getJson($url, ['X-Profile-Id' => "owner:{$ailleurs->id}"])->assertForbidden();
 
-        $ids = collect($response->json('data'))->pluck('id')->all();
-        $this->assertContains($overdue->id, $ids);
+        $ids = $this->actingAs($user)->getJson($url, ['X-Profile-Id' => "{$type}:{$ici->id}"])->assertOk()->json('data.*.id');
+        $this->assertSame([$overdue->id], $ids);
+    }
+
+    /** TCK-3434 (P290.06, ADR-0031 § 3) — un profil suspendu ne confère rien. */
+    #[DataProvider('personnel')]
+    public function test_pending_endpoint_forbids_suspended_staff(string $type): void
+    {
+        $agency = Agency::factory()->create();
+        $user = User::factory()->create();
+        $profil = $this->profilDe($type, $user, $agency);
+        $url = "/api/agencies/{$agency->id}/tenant-onboarding-pending";
+
+        $this->actingAs($user)->getJson($url)->assertOk();
+
+        $profil->update(['status' => 'suspended']);
+
+        $this->actingAs($user->fresh())->getJson($url)->assertForbidden();
+    }
+
+    /** @return array<string, array{string}> */
+    public static function personnel(): array
+    {
+        return ['admin' => ['agency_admin'], 'agent' => ['agent']];
+    }
+
+    private function profilDe(string $type, User $user, Agency $agency): AgencyAdminProfile|AgentProfile
+    {
+        $classe = $type === 'agent' ? AgentProfile::class : AgencyAdminProfile::class;
+
+        return $classe::factory()->create(['user_id' => $user->id, 'agency_id' => $agency->id]);
     }
 
     /**
