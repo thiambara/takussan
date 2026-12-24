@@ -422,10 +422,14 @@ class InvitationRenewalRecipientsTest extends TestCase
         $emetteur = $this->agencyAdmin($this->agency);
         $autre = $this->agencyAdmin($this->agency);
         $agent = $this->agencyAgent($this->agency);
-        $brouillon = AgentProfile::factory()->create(['user_id' => null, 'agency_id' => $this->agency->id, 'status' => AgentProfileStatus::Draft->value]);
+        // TCK-3339 (P275.06) — l'invitation d'ÉQUIPE d'un membre écarté ne s'accepte plus (410) : son acceptation se juge
+        // sur l'invitation d'un client, qui vit après lui.
+        $cible = $etat !== 'actif' && $avis === InvitationAcceptedNotification::class
+            ? Customer::factory()->create(['agency_id' => $this->agency->id, 'added_by_id' => $emetteur->id, 'user_id' => null])
+            : AgentProfile::factory()->create(['user_id' => null, 'agency_id' => $this->agency->id, 'status' => AgentProfileStatus::Draft->value]);
         $invitation = Invitation::factory()->create([
-            'agency_id' => $this->agency->id, 'invited_by' => $emetteur->id, 'role' => 'agent',
-            'invitable_type' => AgentProfile::class, 'invitable_id' => $brouillon->id,
+            'agency_id' => $this->agency->id, 'invited_by' => $emetteur->id, 'role' => $cible instanceof Customer ? 'tenant' : 'agent',
+            'invitable_type' => $cible::class, 'invitable_id' => $cible->id,
         ]);
         match ($etat) {
             'actif' => null,
