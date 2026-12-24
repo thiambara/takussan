@@ -74,13 +74,13 @@ const total = (libelle: string) =>
   sansEspaces(screen.getAllByText(libelle).find((el) => el.tagName === 'DT')?.nextElementSibling?.textContent ?? '');
 
 /** Crée, et rend le corps que l'API a reçu. */
-async function creer(user: ReturnType<typeof userEvent.setup>) {
+async function creer(user: ReturnType<typeof userEvent.setup>, envoi = 1) {
   api.sur('POST', '/api/payouts', { data: { id: 31 } }, 201);
   await user.click(screen.getByRole('button', { name: 'Créer le reversement' }));
   await api.auRepos();
   const recus = api.appels('/api/payouts').filter((a) => a.methode === 'POST');
-  expect(recus).toHaveLength(1);
-  return recus[0].corps as Record<string, unknown>;
+  expect(recus).toHaveLength(envoi);
+  return recus[envoi - 1].corps as Record<string, unknown>;
 }
 
 const DEST_VERIFIEE = 'Wave •••• 4567 — vérifiée';
@@ -173,10 +173,27 @@ describe('CreatePayoutDialog — le calcul se lit, il ne se saisit pas (TCK-594)
       period_start: '2026-09-01',
       period_end: '2026-09-30',
       payout_method_id: 8,
+      expected_net: 183000,
     });
     for (const montant of ['gross_amount', 'commission_amount', 'fees_amount', 'net_amount']) {
       expect(corps).not.toHaveProperty(montant);
     }
+  });
+
+  // P283.03 (TCK-3481) — le net a changé depuis la lecture : rien n'est créé, et le calcul se relit.
+  it('relit le calcul quand le net a changé, et le dit', async () => {
+    const user = userEvent.setup();
+    await monterLeCalcul();
+    api.refuser('POST', '/api/payouts', 409, { code: 'payout.net_changed', message: 'Le montant a changé depuis votre lecture.' });
+    api.sur('GET', '/api/payouts/preparation', { data: { ...CALCUL, totals: { ...CALCUL.totals, net: 171000 } } });
+
+    await user.click(screen.getByRole('button', { name: 'Créer le reversement' }));
+    await api.auRepos();
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Le montant a changé depuis votre lecture.');
+    expect(api.appels('/api/payouts/preparation')).toHaveLength(2);
+    expect(total('Net')).toBe('171000FCFA');
+    expect(await creer(user, 2)).toMatchObject({ expected_net: 171000 });
   });
 
   // P206.01 (ADR-0039, amendement du 2026-10-24, point 6) — la pénalité de retard réglée est une

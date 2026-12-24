@@ -669,6 +669,8 @@ return [
         'landlord_not_in_agency' => 'This landlord does not belong to your agency.',
         'individual_third_party' => 'An individual agency only pays out to its host: a third party is paid by the platform.',
         'mixed_currencies' => 'A payout cannot mix two currencies.',
+        // P283.03 (TCK-3481)
+        'net_changed' => 'The amount has changed since you read it: check the calculation again before creating the payout.',
         'net_negative' => 'The net amount cannot be negative.',
         'not_awaiting_approval' => 'This payout is not awaiting approval.',
         'payment_method_required' => 'Specify the payment method.',

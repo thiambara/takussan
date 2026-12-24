@@ -669,6 +669,8 @@ return [
         'landlord_not_in_agency' => 'Boroom kër gii bokkul ci sa agence.',
         'individual_third_party' => 'Agence bu benn nit du fey kenn ku dul boroom bi : platform bi mooy fey ñeneen ñi.',
         'mixed_currencies' => 'Reversement du boole ñaari devise.',
+        // P283.03 (TCK-3481)
+        'net_changed' => 'Le montant a changé depuis votre lecture : relisez le calcul avant de créer le reversement.',
         'net_negative' => 'Xaalis net bi mënul a nekk ci suufu tus.',
         'not_awaiting_approval' => 'Bii reversement du xaar ñu nangu ko.',
         'payment_method_required' => 'Wax naka lañuy feyee.',

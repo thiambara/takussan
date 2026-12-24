@@ -669,6 +669,8 @@ return [
         'landlord_not_in_agency' => 'Ce bailleur n\'appartient pas à votre agence.',
         'individual_third_party' => 'Une agence individuelle ne reverse qu\'à son hôte : un tiers est payé par la plateforme.',
         'mixed_currencies' => 'Un reversement ne mélange pas deux devises.',
+        // P283.03 (TCK-3481)
+        'net_changed' => 'Le montant a changé depuis votre lecture : relisez le calcul avant de créer le reversement.',
         'net_negative' => 'Le montant net ne peut pas être négatif.',
         'not_awaiting_approval' => 'Ce reversement n\'attend pas d\'approbation.',
         'payment_method_required' => 'Indiquez le moyen de paiement.',

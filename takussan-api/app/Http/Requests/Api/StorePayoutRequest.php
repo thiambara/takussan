@@ -66,6 +66,8 @@ class StorePayoutRequest extends BaseFormRequest
             'gross_amount' => ['prohibited'],
             'commission_amount' => ['prohibited'],
             'fees_amount' => ['prohibited'],
+            // P283.03 (TCK-3481) — le net LU à la préparation : une condition, jamais un montant écrit.
+            'expected_net' => ['nullable', 'numeric'],
             'period_start' => ['nullable', 'date', new JourIso],
             'period_end' => ['nullable', 'date', new JourIso, 'after_or_equal:period_start'],
             'currency' => ['nullable', Rule::enum(Currency::class)],

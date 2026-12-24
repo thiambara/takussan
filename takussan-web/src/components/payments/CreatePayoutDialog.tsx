@@ -18,6 +18,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/context/AuthContext';
 import { useApiQuery } from '@/hooks/useApiQuery';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import { codeMetierDe } from '@/lib/api';
 import { formatCurrency, formatDate } from '@/lib/format';
 import { OWNER_PROFILE_FIELDS, raisonSocialeDe, type OwnerProfileSummary } from '@/lib/queries/owners';
 import { useCreatePayout, usePayoutPreparation, useVerifyPayoutMethod } from '@/lib/queries/payments';
@@ -207,6 +208,7 @@ export function CreatePayoutDialog({ open, onOpenChange, onCreated, bailleurInit
         booking_payment_ids: prep.lines.booking_payments.map((l) => l.id),
         service_provider_bill_ids: prep.lines.service_provider_bills.map((l) => l.id),
         late_fee_lease_payment_ids: lateFees.map((l) => l.id),
+        expected_net: prep.totals.net,
         period_start: prep.period_start,
         period_end: prep.period_end,
         payout_method_id: payoutMethodId ? Number(payoutMethodId) : undefined,
@@ -219,6 +221,8 @@ export function CreatePayoutDialog({ open, onOpenChange, onCreated, bailleurInit
       onCreated?.(res.data.id);
     } catch (e) {
       setError(messageErreur(e, t('createFailed')));
+      // P283.03 (TCK-3481) — le net lu n'est plus le bon : le calcul se relit sous le message.
+      if (codeMetierDe(e) === 'payout.net_changed') void preparation.refetch();
     }
   };
 

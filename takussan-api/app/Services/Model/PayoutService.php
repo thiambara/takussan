@@ -82,7 +82,7 @@ class PayoutService
      *
      * @param  array<string,mixed>  $data  lease_payment_ids[], booking_payment_ids[],
      *                                     service_provider_bill_ids[], payout_method_id, period_*,
-     *                                     payment_method, scheduled_at, notes
+     *                                     payment_method, scheduled_at, notes, expected_net
      */
     public function create(User $user, User $landlord, array $data): Payout
     {
@@ -485,6 +485,9 @@ class PayoutService
         // à hauteur de ce net, de la plus ancienne à la plus récente ; le reliquat passe au suivant.
         abort_code_if($totals['net'] < 0, 422, 'payout.net_negative');
         ['imputations' => $imputations, 'clawback' => $clawedBack, 'net' => $net] = $this->clawbacks->applyTo($outstanding, $totals['net'], $computation['currency']);
+        // P283.03 (TCK-3481 ; ADR-0039, amendement du 2026-12-24, point 3) — recalculé sous les verrous : un net qui
+        // n'est plus celui que l'agent a lu ne s'écrit pas, il se relit.
+        abort_code_if(isset($data['expected_net']) && round((float) $data['expected_net'], 2) !== round($net, 2), 409, 'payout.net_changed');
 
         $paidAt = $leasePayments->pluck('paid_at')->concat($bookingPayments->pluck('paid_at'))
             ->concat($lateFees->pluck('late_fee_paid_at'))->filter();
