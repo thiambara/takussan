@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 
+import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
+
 import { useBoostProducts, useBuyBoost, useCredits, usePropertyBoosts } from './api';
 import { effetAchat } from './effet-achat';
 import { manqueDeCredits, type BoostProduct } from './types';
@@ -69,7 +71,9 @@ export function useAchatDeBoost({
     echec: credits.isError || offres.isError || (propertyId !== null && enPlace.isError),
     /** Le solde et les offres seuls : le parcours de la page Crédits ne masque pas tout pour un bien. */
     chargementDesOffres: credits.isLoading || offres.isLoading,
-    echecDesOffres: credits.isError || offres.isError,
+    // P284.09 (TCK-3376) — une relecture en panne garde le dernier solde et les dernières offres : le parcours porte la
+    // recherche en cours, et l'API juge le solde à l'achat.
+    echecDesOffres: erreurRemplaceLEcran(credits) || erreurRemplaceLEcran(offres),
     /** Les boosts en place du bien choisi : tant qu'ils se lisent, l'effet de l'achat n'est pas connu. */
     chargementDuBien: propertyId !== null && enPlace.isLoading,
     echecDuBien: propertyId !== null && enPlace.isError,

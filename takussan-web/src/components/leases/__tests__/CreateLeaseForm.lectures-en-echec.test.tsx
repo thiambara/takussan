@@ -6,6 +6,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+import { ApiError } from '@/lib/api';
 import { doublerLApi } from '@/test/api-simulee';
 import { rendre } from '@/test/rendu';
 
@@ -84,5 +85,41 @@ describe('CreateLeaseForm — ses deux sélecteurs, non lus (P269.11, TCK-3285)'
     await waitFor(() => expect(document.querySelector('#tenant-search')).not.toBeNull());
     await api.auRepos();
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  // P284.10 (TCK-3378) — la lecture refusée n'a pas de donnée : chaque relecture repassait par le squelette.
+  it.each([403, 404])('`?customer=` refusé en %i : les relectures gardent le même formulaire, quoi qu’elles rendent', async (statut) => {
+    let reponse = statut;
+    api.sur('GET', '/api/customers/8', async () => {
+      await attendre(20);
+      if (reponse !== 200) throw new ApiError(reponse, { message: 'Erreur.' });
+      return { data: { id: 8, first_name: 'Awa', last_name: 'Diop', phone: null, email: null, user_id: 3 } };
+    });
+    const { client } = rendre(<CreateLeaseForm customerId={8} />);
+    await waitFor(() => expect(document.querySelector('#tenant-search')).not.toBeNull());
+    const champ = document.querySelector('#tenant-search') as HTMLInputElement;
+    await userEvent.setup().type(champ, 'Moussa');
+
+    for (const suivante of [statut, 503, 200]) {
+      reponse = suivante;
+      api.oublierLesAppels();
+      // Hors d'`act()`, qui regroupe les rendus et cacherait le passage par le squelette.
+      await client.refetchQueries({ queryKey: ['leases', 'customer', 8] });
+      await attendre(50);
+      expect(api.appels('/api/customers/8')).toHaveLength(1);
+      expect(champ).toBeInTheDocument();
+      expect(champ).toHaveValue('Moussa');
+    }
+  });
+
+  it('un autre `?customer=` se lit à son tour : le refus du premier ne vaut que pour lui', async () => {
+    api.refuser('GET', '/api/customers/8', 403, { message: 'Refus.' });
+    api.sur('GET', '/api/customers/9', { data: { id: 9, first_name: 'Awa', last_name: 'Diop', phone: null, email: null, user_id: 3 } });
+    const { rerender } = rendre(<CreateLeaseForm customerId={8} />);
+    await waitFor(() => expect(document.querySelector('#tenant-search')).not.toBeNull());
+
+    rerender(<CreateLeaseForm customerId={9} />);
+
+    await waitFor(() => expect(screen.getAllByText('Awa Diop').length).toBeGreaterThan(0));
   });
 });

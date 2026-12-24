@@ -193,12 +193,21 @@ function CreateLeaseFormAvecLocataire({
   ...commun
 }: { readonly customerId: number; readonly propertyId?: number } & Commun) {
   const query = useLeaseCustomer(customerId);
+  // P284.10 (TCK-3378) — le refus est un verdict définitif pour ce `?customer=` : la lecture refusée n'a pas de donnée,
+  // et chaque retour sur l'onglet la relançait, repassait par le squelette et démontait le formulaire rempli.
+  const [refusePour, setRefusePour] = useState<number | null>(null);
+  const refuse = refusePour === customerId;
+  const refusLu = lectureManquante(query) && ['refus', 'introuvable'].includes(natureDeLErreur(query.error));
+  if (refusLu && !refuse) setRefusePour(customerId);
+  if (refuse || refusLu) {
+    return <AiguillageDuBien propertyId={propertyId} {...commun} />;
+  }
   if (query.isLoading) {
     return <Skeleton className="h-48 rounded-xl" />;
   }
   // P269.11 (TCK-3285) — un refus (403) ou une fiche absente (404) abandonnent le `?customer=`, comme voulu ; une panne,
   // non : le locataire demandé se relit au lieu de disparaître sans un mot.
-  if (lectureManquante(query) && !['refus', 'introuvable'].includes(natureDeLErreur(query.error))) {
+  if (lectureManquante(query)) {
     return <EchecDeLecture lectures={[query]} />;
   }
   const lisible = query.data?.data?.id === customerId;
