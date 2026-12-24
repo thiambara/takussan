@@ -305,6 +305,28 @@ describe('Fiche — envoyer au prestataire (AC4)', () => {
   });
 });
 
+// P281.03 (TCK-3367) — le choix ne propose que ce que l'assignation accepte ; la relance, elle, lit le carnet entier.
+describe('Fiche — le carnet où l’on choisit (TCK-3367)', () => {
+  const carnetsLus = () =>
+    reseau.appels
+      .map((a) => new URL(a.chemin, 'http://api.test'))
+      .filter((u) => u.pathname === '/api/agencies/1/service-providers')
+      .map((u) => u.searchParams.get('filter[assignable]'));
+
+  it('« Voir tout le carnet » demande les seuls prestataires assignables', async () => {
+    const u = rendre();
+    await suggestion();
+    await u.click(within(geste()).getByRole('button', { name: FI.choix.voirLeCarnet }));
+    await waitFor(() => expect(carnetsLus()).toEqual(['1']));
+  });
+
+  it('« Relancer » lit le carnet entier : un compte bloqué garde son numéro', async () => {
+    reseau.demande = demande({ status: 'assigned', file: 'en_retard', assigned_to: 20, assignee: { id: 20, name: 'Oumy Samb' }, slot_overdue_days: 3 });
+    rendre();
+    await waitFor(() => expect(carnetsLus()).toEqual([null]));
+  });
+});
+
 describe('Fiche — en retard : relancer', () => {
   const enRetard = (extra: Partial<InterventionEnFile> = {}) =>
     demande({

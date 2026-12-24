@@ -16,7 +16,7 @@ import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { corpsDAssignation, creneauxProposes, type CleDeCreneau } from '@/lib/maintenance/fiche';
 import type { InterventionEnFile } from '@/lib/maintenance/files';
 import { useAssignableStaff, useUpdateMaintenanceRequest } from '@/lib/queries/maintenance';
-import { nomDuCarnet, useCarnetActif, useSuggestionsDePrestataires, type PrestataireSuggere } from '@/lib/queries/maintenance-files';
+import { nomDuCarnet, useCarnetAssignable, useSuggestionsDePrestataires, type PrestataireSuggere } from '@/lib/queries/maintenance-files';
 import { cn } from '@/lib/utils';
 
 /**
@@ -238,7 +238,7 @@ function Suggestion({ p, choisi, onChoisir }: { readonly p: PrestataireSuggere; 
 /** Le carnet actif entier, puis l'équipe : un choix par ligne. Les suggestions n'y sont pas doublées. */
 function CarnetComplet({ agencyId, etat, exclus }: { readonly agencyId: number | null; readonly etat: EtatDuChoix; readonly exclus: readonly (number | null)[] }) {
   const t = useTranslations('maintenance.fiche.choix');
-  const carnet = useCarnetActif(agencyId);
+  const carnet = useCarnetAssignable(agencyId);
   const equipe = useAssignableStaff(agencyId);
   const lignes = (carnet.data?.data ?? []).filter((l) => l.user_id !== null && !exclus.includes(l.user_id));
   const membres = (equipe.data?.data ?? []).filter((m) => !exclus.includes(m.id) && !lignes.some((l) => l.user_id === m.id));

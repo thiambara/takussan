@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Base\Controller;
-use App\Models\Enums\CollaborationStatus;
 use App\Models\Enums\MaintenanceCategory;
 use App\Models\MaintenanceRequest;
 use App\Models\Profiles\ServiceProviderProfile;
@@ -28,8 +27,8 @@ use Illuminate\Support\Str;
  *  3. puis `average_rating` décroissante (avis approuvés ; sans avis, après) ;
  *  4. puis les interventions réalisées pour l'agence, décroissantes ; puis l'id, pour départager.
  *
- * Seulement les prestataires ACTIFS, en collaboration ACTIVE avec cette agence — les assignables
- * (`ProviderEligibility`). Lisible par qui lit le carnet de l'agence (`viewAny` du profil prestataire,
+ * Seulement les prestataires assignables au bien : actifs, en collaboration active avec cette agence, au
+ * compte joignable ({@see ServiceProviderProfile::scopeAssignableAt()}, TCK-3367). Lisible par qui lit le carnet de l'agence (`viewAny` du profil prestataire,
  * qui suit `maintenance.assign`) et voit la demande : ni un prestataire ni un locataire n'énumère le
  * carnet par cette route.
  */
@@ -57,10 +56,7 @@ class SuggestedProvidersController extends Controller
         ]));
 
         $candidates = ServiceProviderProfile::query()
-            ->active()
-            ->whereHas('agencyCollaborations', fn (Builder $q) => $q
-                ->where('agency_id', $agency->id)
-                ->where('status', CollaborationStatus::Active->value))
+            ->assignableAt((int) $agency->id)
             ->where(function (Builder $q) use ($trades): void {
                 foreach ($trades as $trade) {
                     $q->orWhereJsonContains('specialties', $trade);

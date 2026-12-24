@@ -9,6 +9,7 @@ use App\Models\Enums\MaintenanceCategory;
 use App\Models\Enums\MaintenanceStatus;
 use App\Models\Enums\ReviewStatus;
 use App\Models\Enums\ServiceProviderProfileStatus;
+use App\Models\Enums\UserStatus;
 use App\Models\MaintenanceRequest;
 use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\ServiceProviderProfile;
@@ -185,5 +186,51 @@ class SuggestedProvidersTest extends TestCase
 
         Sanctum::actingAs($this->admin);
         $this->assertSame([], $this->getJson("/api/maintenance-requests/{$this->mr->id}/suggested-providers")->assertOk()->json('data'));
+    }
+
+    /**
+     * P281.03 (TCK-3367) — tout prestataire proposé, par la suggestion ou par le carnet assignable, est
+     * accepté par `PATCH`. Un compte bloqué, supprimé ou absent n'occupe pas une des trois places.
+     */
+    public function test_whoever_is_offered_can_be_assigned(): void
+    {
+        $open = $this->provider(['plumbing'], ['Thiès']);
+        $refused = [];
+        foreach ([UserStatus::Blocked, UserStatus::Deleted] as $status) {
+            $profile = $this->provider(['plumbing'], ['Médina'], rating: 5);
+            User::query()->whereKey($profile->user_id)->update(['status' => $status->value]);
+            $refused[] = $profile;
+        }
+        $trashed = $this->provider(['plumbing'], ['Médina'], rating: 5);
+        User::query()->findOrFail($trashed->user_id)->delete();
+        $refused[] = $trashed;
+        $this->provider(['plumbing'], ['Médina'], collaboration: CollaborationStatus::Ended);
+
+        Sanctum::actingAs($this->admin);
+        $url = "/api/maintenance-requests/{$this->mr->id}";
+        $directory = "/api/agencies/{$this->agency->id}/service-providers?filter[status]=active";
+
+        $this->assertSame([$open->id], array_column($this->getJson("{$url}/suggested-providers")->assertOk()->json('data'), 'id'));
+        $this->assertSame([$open->id], array_column($this->getJson("{$directory}&filter[assignable]=1")->assertOk()->json('data'), 'id'));
+        // Le carnet lui-même ne change pas : il montre encore les comptes bloqués.
+        $this->assertContains($refused[0]->id, array_column($this->getJson($directory)->assertOk()->json('data'), 'id'));
+
+        foreach ($refused as $profile) {
+            $this->patchJson($url, ['assigned_to' => $profile->user_id])->assertUnprocessable()->assertJsonValidationErrors(['assigned_to']);
+        }
+        $this->patchJson($url, ['assigned_to' => $open->user_id])->assertOk();
+    }
+
+    /** P281.03 (TCK-3367) — le carnet assignable n'ouvre pas une collaboration que l'assignation refuse. */
+    public function test_the_assignable_directory_ignores_a_wider_collaboration_filter(): void
+    {
+        $active = $this->provider(['plumbing'], []);
+        $this->provider(['plumbing'], [], collaboration: CollaborationStatus::Paused);
+
+        Sanctum::actingAs($this->admin);
+        $data = $this->getJson("/api/agencies/{$this->agency->id}/service-providers?filter[assignable]=1&filter[collaboration_status]=active,paused")
+            ->assertOk()->json('data');
+
+        $this->assertSame([$active->id], array_column($data, 'id'));
     }
 }
