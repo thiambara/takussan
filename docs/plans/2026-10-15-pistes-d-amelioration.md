@@ -7780,7 +7780,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### La fiche d'un bailleur écrit « Aucun bien confié pour l'instant » sous le titre « Ses biens (7) » quand la lecture des biens échoue
 - Réf : P286.04
-- Statut : retenu · autonome
+- Statut : fait · TCK-3386
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/app/(dashboard)/app/owners/[id]/page.tsx:80-87`, `takussan-web/src/components/owners/fiche/FicheDuBailleur.tsx:843-857`
 - Constat :
@@ -7790,6 +7790,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test temporaire avec témoin.
 - Piste : rendre `null` en cas d'échec et dire que les biens n'ont pas pu être lus, en gardant « Voir dans Biens ». Garde : biens en 500 → jamais « Aucun bien confié ».
 - Mesure (2026-12-24, e0d92a2c4, mesureur) : relu la page, `BiensDuBailleur`, `OwnerDirectory::addListColumns()` et le filtre `owner_profile_id` de `Property` ; test Vitest temporaire (retiré, API simulée au niveau de `fetch`, charge 5 à 7 sur 8 cœurs), vraie page et vraie fiche, bailleur de 7 biens → biens en 200 : la liste ; en 500 : « Ses biens (7) … Aucun bien confié pour l'instant. » Le cas « à vérifier » existe : depuis TCK-2906, `properties_count` compte les biens saisis pour un bailleur invité sans compte ; joué avec `user_id` nul et 7 biens comptés, la page ne lit aucun bien et affiche la même phrase, sans panne. Le constat tient, et ce second défaut est permanent. Classement : A1, le guide de design prescrit `ErrorState` et réserve le vide au vide, comme P269.10 ; pour le bailleur sans compte, lire par `filter[owner_profile_id]` (TCK-2905), écrit pour ce cas et déjà employé par la liste des biens.
+- Mesure (2026-12-24, 202c9bee9, implementeur) : test d'abord, vraie page et vraie fiche → biens en échec : liste vide passée, « Aucun bien confié » ; bailleur sans compte : aucune lecture. Après correctif : l'échec se dit avec « Réessayer », « Voir dans Biens » reste, et le bailleur sans compte est lu par `filter[owner_profile_id]`. Ablation : 4 cas rouges sur 33.
 
 ### Le bailleur lit « Aucun reversement programmé pour l'instant » quand la lecture de ses reversements a échoué
 - Réf : P286.05
