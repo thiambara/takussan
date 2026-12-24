@@ -8874,7 +8874,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Une délégation de deux jours suffit à activer le seuil, qui ne peut plus être ni tenu ni retiré une fois la délégation finie
 - Réf : P293.04
-- Statut : validé — activer le seuil exige deux approbateurs sans compter les délégués ; approuver et confirmer comptent les délégués comme aujourd'hui ; un seuil déjà actif ne change pas ; tests : un administrateur et un délégué → 422 `payout.threshold_needs_two_approvers`, deux administrateurs → 200, délégué en vigueur → approuve, 200 ; spec : ADR-0039 § 4, écrite ou amendée par la session
+- Statut : fait · TCK-3469
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Payout/PayoutApprovers.php:46-51`, `takussan-api/app/Services/Payout/PayoutApprovalThreshold.php:55,77`
 - Constat :
@@ -8886,6 +8886,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : choix du porteur : n'activer le seuil qu'avec deux approbateurs sans délégation, ou l'accepter en disant la date à laquelle il n'en restera qu'un. Test : activation avec un délégué temporaire → l'issue retenue ; approbation par ce délégué → 200, inchangée.
 - Mesure (2026-12-24, 0af6a3269, mesureur) : relu `PayoutApprovers::holders`, `change`, `RoleDelegation::scopeEnVigueur` et l'ADR-0039 § 4, qui ne dit rien des délégués ; test temporaire (retiré ; base de test, charge 4 à 6 sur 8 cœurs), délégation créée par sa route → sans délégation 422 `payout.threshold_needs_two_approvers` ; `agency_admin` délégué pour deux jours : activation 200 ; quatre jours plus tard : 1 approbateur, `approve` 403 pour A (`segregation.approve`) et pour l'agent (`http.forbidden`), levée du seuil 403 `payout.threshold_needs_second_approver`. Le constat tient. Atténuation : prolonger ou refaire la délégation redonne un second approbateur (déduit de la première activation). Classement : V2 et V7, la piste laisse deux options, dont l'une refuse une activation acceptée aujourd'hui sur un contrôle des sorties d'argent. Recommandation : ne compter que les approbateurs sans délégation à l'activation, et ne rien changer à l'approbation ni à la confirmation.
 - Mesure (2026-12-24, 7f3ebd3a5, humain) : validé par le porteur le 2026-12-24 (« ok »), décision 140 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V2, V7 : un délégué temporaire compte-t-il pour activer le seuil ».
+- Mesure (2026-12-24, efe6182e4, implementeur) : reproduit par test : un administrateur et un délégué d'`agency_admin` pour deux jours → activation 200 → corrigé : 422 `payout.threshold_needs_two_approvers` ; deux administrateurs → 200 ; le délégué approuve → 200 ; abaisser un seuil actif avec lui → 200 ; `PayoutApprovalThresholdTest` 18 verts ; ablation du compte sans délégués → 1 rouge
 
 ### L'approbateur nommé après coup n'est jamais averti des reversements qui l'attendent
 - Réf : P293.05
