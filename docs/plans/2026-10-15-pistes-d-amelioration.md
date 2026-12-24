@@ -10577,7 +10577,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un agent ou un bailleur suspendu par son agence lève lui-même la suspension en rejouant la fin de l'assistant d'entrée
 - Réf : P305.01
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Onboarding/AgentOnboardingService.php:59-61`, `takussan-api/app/Services/Onboarding/OwnerOnboardingService.php:61-63`, `takussan-api/app/Services/Onboarding/ServiceProviderOnboardingService.php:57-61`, `takussan-api/routes/api/onboarding.php:46-56`
 - Constat :
@@ -10591,10 +10591,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - P208.02 (TCK-2192) a fermé la même porte à l'acceptation d'une invitation, pas à la fin de l'assistant.
   - Établi comment : lecture, puis test temporaire.
 - Piste : n'accepter que `draft` et `active` dans les deux services, avec un refus à code comme pour le prestataire, jugé avant toute écriture. Garde : profil suspendu, bloqué ou inactif → refus et statut inchangé, pour les trois rôles.
+- Mesure (2026-12-24, 77932777c, mesureur) : relus `complete()` des trois services, `TeamMemberSuspensionService`, `OwnerDepartureService` et l'ADR-0108 ; test PHP temporaire (retiré ; routes réelles, base de test, limites de débit coupées, charge 4 à 5 sur 8 cœurs) → agent suspendu par la route d'équipe : lecture de `/api/customers` sous ce profil 403, puis `agent/onboard/complete` 200 et profil `active` ; seul espace suspendu, jetons révoqués : reconnexion par mot de passe 200, même route 200, `/api/customers` 200 ; bailleur `blocked` : 200 et `active`. Le constat tient, et il est plus large : un profil `inactive` repasse aussi `active`, agent comme bailleur (statut posé en base par le test), alors que `inactive` est le bailleur parti, un état qui ne confère « rien d'actif » (ADR-0108 § 5). Les refus du prestataire suspendu et de l'acceptation sont lus, non rejoués. Classement : A1, la règle est écrite trois fois (TCK-592 pour cette même route, TCK-2192 pour l'acceptation, ADR-0108 § 5 pour le départ) et aucun appelant légitime ne finit l'assistant sous un profil suspendu, bloqué ou parti ; le correctif refuse, avant toute écriture, tout statut autre que `draft` et `active` dans les trois services, par le code existant `invitation.profile_unavailable` (409), le 403 du prestataire suspendu restant tel quel.
 
 ### L'API tait le statut du profil prestataire : le panneau « Bienvenue chez… » et la note « Vous travaillez déjà avec… » ne s'affichent jamais
 - Réf : P305.02
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Resources/Api/Me/ProfileResource.php:136-145`, `takussan-web/src/app/onboarding/service-provider/page.tsx:64-103,127-129`, `takussan-web/src/components/profile/sommaire/details-du-sommaire.ts:45,58-64`
 - Constat :
@@ -10610,10 +10611,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le sommaire du profil compte les espaces `active` : un prestataire lit « Aucun espace professionnel » (lu, non joué).
   - Établi comment : lecture ; test PHP pour la réponse ; test Vitest de la page avec les deux valeurs.
 - Piste : rendre le statut du prestataire comme celui des trois autres profils. Garde : la route rend un statut non nul pour chacun des quatre types, et le test de la page prend sa réponse de cette forme.
+- Mesure (2026-12-24, 77932777c, mesureur) : relus `statusValue()`, la page et `details-du-sommaire.ts` ; test PHP temporaire (retiré ; routes réelles, base de test, limites de débit coupées, charge 4 à 5 sur 8 cœurs) → `GET /api/me/profiles` d'un prestataire invité, profil `active` en base : `"status": null` ; test Vitest temporaire (retiré ; vraie page, API doublée, trois collaborations dont une terminée) → statut `active` : assistant avec la note des autres agences par `?sp=`, panneau multi-agences sans ; statut `null` : assistant sans la note, et renvoi à `/app`. Le constat tient ; la ligne du sommaire est lue, non jouée. Classement : A1, l'enum a un statut, les trois autres profils le rendent, et la page, la note (TCK-2946) et le panneau (TCK-262) l'attendent ; le correctif rend `status?->value` pour le prestataire aussi, la route ne listant déjà que des profils actifs.
 
 ### Le prestataire qui quitte l'assistant ne retrouve plus l'intervention pour laquelle on l'a invité, et rien ne rouvre l'assistant
 - Réf : P305.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : où et comment le prestataire retrouve l'intervention jointe
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/lib/onboarding-reprise.ts:19-33`, `takussan-web/src/hooks/useAutosaveBrouillon.ts:104-132`, `takussan-web/src/app/onboarding/service-provider/page.tsx:51,101-103`, `takussan-web/src/app/onboarding/agent/page.tsx:41`, `takussan-web/src/app/onboarding/owner/page.tsx:41`, `takussan-api/app/Http/Controllers/Api/Me/MeProfilesController.php:58`
 - Constat :
@@ -10626,10 +10628,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - `docs/features.md:699` prévoit un « bandeau persistant » de reprise de l'onboarding. P286.01 n'a traité que la panne de lecture.
   - Établi comment : lecture ; test PHP des routes ; tests Vitest des pages et de l'assistant.
 - Piste : montrer l'intervention jointe sur l'accueil du prestataire tant que son lien n'est pas consommé, avec le chemin de l'assistant ; garder la chaîne de requête au passage par la connexion. Ou assigner dès l'acceptation : c'est un choix de produit. Garde : invitation acceptée, assistant quitté → l'accueil mène à l'intervention.
+- Mesure (2026-12-24, 77932777c, mesureur) : test PHP temporaire (retiré ; routes réelles, base de test, limites de débit coupées, charge 4 à 5 sur 8 cœurs) → invitation depuis une intervention, acceptée, assistant quitté : intervention sans prestataire, liste vide, fiche 403, « Démarrer » réduit à `piece:cni`, aucun avis à l'invité (seul le gérant en reçoit un) ; témoin : la fin de l'assistant assigne l'intervention. Relus : `useAutosaveBrouillon` n'écrit rien tant que l'état est vierge ; `profilAReprendre` cherche `draft` ou `pending` quand la route ne rend que des profils actifs ; les trois pages renvoient à la connexion avec un chemin en dur, sans leur paramètre ; `EcranFerme` d'une invitation acceptée mène à `/auth/login`. Le constat tient ; ces quatre derniers points sont lus, non rejoués. Classement : V7, un rappel neuf sur l'accueil ou une assignation dès l'acceptation est un choix de produit, que la `Piste` laisse ouvert ; garder la chaîne de requête au passage par la connexion n'en demande aucun, mais ne suffit pas à retrouver l'intervention.
 
 ### Un brouillon qui dit « numéro non vérifié » bloque l'assistant pour toujours une fois le numéro vérifié ailleurs
 - Réf : P305.04
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/onboarding/ServiceProviderOnboardingWizard.tsx:61-71`, `takussan-web/src/components/onboarding/AgentOnboardingWizard.tsx:82-102`, `takussan-web/src/components/onboarding/OwnerOnboardingWizard.tsx:58-68`, `takussan-web/src/components/onboarding/invite/AssistantDInvite.tsx:23-25`, `takussan-web/src/components/onboarding/invite/EtapeDuNumero.tsx:77-121`, `takussan-api/app/Http/Controllers/Api/Auth/PhoneVerificationController.php:86`
 - Constat :
@@ -10640,10 +10643,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Les assistants de l'agent et du bailleur relisent le brouillon de la même façon (lu, non joués).
   - Établi comment : lecture ; vrai assistant avec brouillon et actions simulés ; réponses de l'API par test PHP.
 - Piste : à la reprise, prendre `verified` du compte et jamais du brouillon ; traiter `phone.already_verified` comme une vérification faite. Garde : les deux brouillons ci-dessus, pour les trois assistants.
+- Mesure (2026-12-24, 77932777c, mesureur) : test Vitest temporaire (retiré ; les trois vrais assistants, brouillon et actions doublés) → compte vérifié et brouillon `verified: false` : l'écran 1 s'ouvre dans les trois, « Recevoir le code » affiche « Ce numéro est déjà vérifié. », l'écran ne bouge pas et n'offre que « Modifier » et « Recevoir le code » ; compte non vérifié et brouillon `verified: true` : l'écran 2 s'ouvre dans les trois en disant le numéro vérifié. test PHP temporaire (retiré ; routes réelles, base de test, limites de débit coupées, charge 4 à 5 sur 8 cœurs) → `send-otp` et `verify-otp` d'un compte vérifié : 422 `phone.already_verified`. Le constat tient, et vaut aussi pour l'agent et le bailleur, que l'explorateur n'avait pas joués ; l'échec final du cas inverse (code invalide) est lu dans `complete()`, non rejoué. Classement : A1, `etapeDInvite` écrit l'attendu (numéro vérifié → écran 2, non vérifié → écran 1, toujours) et le serveur reste seul juge ; le correctif prend `verified` du compte à la relecture (et le numéro du compte quand il est vérifié), relit l'utilisateur après une vérification réussie, et traite le code `phone.already_verified`, déjà rendu par l'action, comme une vérification faite.
 
 ### L'agence ne sait pas que son invité a accepté sans prendre l'intervention
 - Réf : P305.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : ce que l'agence lit de l'invité entré sans répondre
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Notifications/InvitationAcceptedNotification.php:36-50`, `takussan-api/lang/fr/notifications.php:24-28`, `takussan-web/src/components/maintenance/fiche/ChoixDuPrestataire.tsx:30-31,183-192`
 - Constat :
@@ -10653,10 +10657,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le délai de réponse annoncé à l'invité (48 h par défaut) n'a aucun effet à son terme : c'est voulu (ADR-0122), mais l'agence ne le voit pas passer.
   - Établi comment : test temporaire ; lecture du texte et du composant. Le journal de l'intervention n'a pas été ouvert.
 - Piste : dire sur la fiche « Demba Sow, invité le… · a rejoint, n'a pas encore répondu », et nommer l'intervention dans l'avis d'acceptation. Garde : la fiche rend l'invitation jointe et son état.
+- Mesure (2026-12-24, 77932777c, mesureur) : test PHP temporaire (retiré ; routes réelles, base de test, limites de débit coupées, charge 4 à 5 sur 8 cœurs) → invitation acceptée, assistant quitté : le gérant reçoit `InvitationAcceptedNotification` seule ; la fiche d'intervention lue par lui (200) n'a aucune clé d'invitation, et ni « invit » ni le prénom de l'invité n'y figurent ; le prestataire est dans `suggested-providers`. Relus : le courriel donne le contact et le rôle, pas l'intervention ; `ChoixDuPrestataire` n'affiche aucune invitation en cours. Le constat tient ; le journal de l'intervention n'a pas été ouvert. Classement : V7, l'état de l'invité sur la fiche et l'intervention nommée dans le courriel sont un affichage et des textes neufs.
 
 ### L'invité entré par mot de passe reste sans numéro : la vérification dite obligatoire se saute en quittant la page, et rien ne la redemande
 - Réf : P305.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : une étape « Vérifier votre numéro » dans « Démarrer »
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Invitation/InvitationService.php:1117`, `takussan-api/app/Services/Onboarding/DemarrageDeLEspace.php:77-84`, `takussan-api/app/Http/Resources/ServiceProviderDirectoryResource.php:35`, `takussan-api/app/Services/Property/PublishReadiness.php:71-79`
 - Constat :
@@ -10667,10 +10672,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - L'entrée par code SMS vérifie le numéro : elle n'est pas concernée (lu).
   - Établi comment : lecture ; test temporaire pour le prestataire seul.
 - Piste : une étape « Vérifier votre numéro » dans « Démarrer », pour l'agent, le bailleur et le prestataire, tant que le numéro du compte n'est pas vérifié. Garde : profil actif sans numéro vérifié → l'étape est là ; vérifié → elle part.
+- Mesure (2026-12-24, 77932777c, mesureur) : test PHP temporaire (retiré ; routes réelles, base de test, limites de débit coupées, charge 4 à 5 sur 8 cœurs) → prestataire invité avec un numéro, entré par mot de passe : profil `active`, `phone` et `phone_verified_at` du compte vides, « Démarrer » réduit à `piece:cni` ; `suggested-providers` rend le numéro de l'invitation sans aucun champ qui le dise non vérifié. Relus : `DemarrageDeLEspace` n'a aucune étape du numéro pour l'agent, le bailleur ni le prestataire ; `PublishReadiness` réclame un numéro vérifié au contact du bien. Le constat tient, mesuré pour le prestataire et lu pour les deux autres ; l'absence de SMS et de WhatsApp n'a pas été rejouée. Classement : V7, l'étape proposée est un comportement et un texte neufs, et la spec dit la vérification obligatoire sans dire ce qui arrive à qui quitte l'assistant.
 
 ### L'espace qu'on vient de rejoindre ne devient l'espace actif qu'à la fin de l'assistant
 - Réf : P305.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : quel espace s'ouvre après l'acceptation, le neuf ou celui qu'on avait retenu
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Public/InvitationAcceptController.php:33-63`, `takussan-web/src/app/invitations/accept/AccepterInvitation.tsx:115-123`, `takussan-web/src/app/actions/service-provider-onboarding.ts:105-114`
 - Constat :
@@ -10680,10 +10686,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - L'espace retenu sur le compte reste A même après la fin (mesuré) : à la prochaine connexion, sans cookie, il revient dans A (lu, `ResolveActiveProfile`).
   - Établi comment : lecture ; test temporaire sur les routes.
 - Piste : rendre le profil actif dès l'acceptation, par les deux voies (mot de passe et code), ou corriger la spec si l'ancien espace doit rester. Garde : compte à deux espaces → l'espace rejoint est actif après l'acceptation.
+- Mesure (2026-12-24, 77932777c, mesureur) : test PHP temporaire (retiré ; routes réelles, base de test, limites de débit coupées, charge 4 à 5 sur 8 cœurs) → agent de A (espace retenu) qui accepte, connecté, d'être bailleur de B : 200, aucun cookie, `active_profile_id` reste celui de A, deux profils dans la liste ; `owner/onboard/complete` rend le profil de B comme actif, et `last_active_profile` reste A. Relus : l'action de fin d'assistant du prestataire pose le cookie, l'acceptation non. Le constat tient pour la voie connectée ; la voie par code SMS n'a pas été jouée. Classement : V7, la spec dit que le profil « devient le profil actif » mais l'ADR-0004 (amendement du 2026-11-10) réserve l'espace retenu à un choix de la personne, et la `Piste` propose deux options : changer l'espace, ou corriger la spec.
 
 ### Une seconde invitation acceptée fait perdre l'intervention jointe à la première
 - Réf : P305.08
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : ce que voit et reçoit un prestataire qui a deux interventions jointes
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Onboarding/ServiceProviderOnboardingService.php:74-75,265-271`
 - Constat :
@@ -10693,6 +10700,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le cas demande deux invitations rapprochées ; sa fréquence n'est pas mesurée.
   - Établi comment : lecture ; test temporaire sur les routes réelles.
 - Piste : parcourir toutes les invitations acceptées dont le lien n'est pas consommé, ou lire celle que nomme le lien. Garde : deux invitations acceptées → les deux interventions atteintes.
+- Mesure (2026-12-24, 77932777c, mesureur) : test PHP temporaire (retiré ; routes réelles, base de test, limites de débit coupées, charge 4 à 5 sur 8 cœurs) → invité par A avec une intervention, assistant quitté, puis invité par B, même profil : avec une intervention de B, celle de B seule est montrée et assignée ; sans, rien n'est montré ni assigné ; dans les deux cas, celle de A reste sans prestataire après deux fins d'assistant. Relu : `acceptedInvitation()` prend la dernière invitation acceptée. Le constat tient. Classement : V7, la `Piste` propose deux options, et assigner toutes les interventions en attente en donnerait au prestataire une que l'écran, qui n'en montre qu'une, ne lui a pas fait lire.
 
 ### Petites améliorations : l'indicatif d'un numéro étranger et la démarche qui ne mène nulle part
 - Réf : P305.09
