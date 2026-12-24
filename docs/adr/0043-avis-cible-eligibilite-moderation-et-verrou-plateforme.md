@@ -1,6 +1,7 @@
 # ADR-0043 — Un avis a une cible, une preuve et un modérateur ; une annonce masquée par la plateforme tient à un verrou que seule la plateforme lève
 
 - **Statut** : Accepté, **amendé le 2026-10-23** (cf. § *Amendement du 2026-10-23 — qui le locataire peut noter comme agent*) **le 2026-11-15** (cf. § *Amendement du 2026-11-15 — l'admin d'agence supprime et ignore les signalements*) et **le 2026-11-16** (cf. § *Amendement du 2026-11-16 (TCK-611) — une annonce réécrite repasse par la file*)
+- **Amendé aussi le 2026-12-24** : un particulier resoumet une annonce masquée par la plateforme (§ 4) (cf. le dernier amendement)
 - **Date** : 2026-10-08
 - **Tickets** : [TCK-597](../backlog/tickets/done/TCK-597-avis-signalements-et-moderation.md)
 - **Précise** : le principe non négociable n° 2 (« l'agence est la frontière d'isolation ») et
@@ -501,3 +502,10 @@ effet), appelé par `PropertyObserver::updating` (colonnes, avant le jugement de
 `PropertyController::update` (adresse), `PropertyMediaController::store` / `::destroy`,
 `PropertyTagController::sync` / `::destroy` ; `PropertyObserver::wasAlreadyOnline`.
 `tests/Feature/Api/PropertyRewriteModerationTest.php`.
+
+## Amendement du 2026-12-24 — l'espace individuel resoumet aussi (§ 4)
+
+*Décisions du porteur du 2026-12-24 (« ok »), piste P279.03.*
+
+« Son agence le resoumet » vaut pour un espace individuel, et pour un bien sous verrou plateforme seulement. Il n'approuve ni ne
+rejette. Le verrou n'est levé que par l'approbation d'un super-admin.

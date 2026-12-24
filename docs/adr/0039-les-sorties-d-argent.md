@@ -3,6 +3,7 @@
 - **Statut** : Accepté, **amendé le 2026-10-23** (cf. § *Amendement du 2026-10-23 — le remboursement déjà sorti devient un `Payout` constaté*), **le 2026-10-24** (cf. § *Amendement du 2026-10-24 — la reprise au bailleur, le relevé lu par la copie, la pénalité de retard reversée*), **le 2026-10-25** (cf. § *Amendement du 2026-10-25 — la facture d'une intervention contestée ou annulée*) le même jour (cf. § *Amendement du 2026-10-25 — le relevé envoyé est conservé*) et encore le même jour (cf. § *Amendement du 2026-10-25 — l'échéance de caution, et la restitution bornée à la caution encaissée*), et **le 2026-12-23** (cf. § *Amendement du 2026-12-23 — une agence, une devise*)
 - **Amendé aussi le 2026-12-23** : qui compte comme approbateur (§ 4) (cf. le dernier amendement)
 - **Amendé le 2026-12-24** : le rappel d'un reversement à approuver, et l'avertissement quand il ne reste qu'un super-admin (cf. le dernier amendement)
+- **Amendé aussi le 2026-12-24** : le taux figé à l'encaissement, le net relu, le seuil rejugé au paiement, et qui a approuvé (§ 4) (cf. le dernier amendement)
 - **Date** : 2026-10-07
 - **Tickets** : [TCK-594](../backlog/tickets/done/TCK-594-sorties-d-argent-calculees-et-validees.md), [TCK-2270](../backlog/tickets/done/TCK-2270-facture-d-intervention-contestee-ou-annulee.md) (amendement du 2026-10-25), [TCK-2375](../backlog/tickets/done/TCK-2375-echeance-de-caution-et-restitution-bornee.md) (amendement du 2026-10-25 sur la caution)
 - **Précise** : le principe non négociable n° 3 (« le montant est décimal en base, entier ×100 à la
@@ -1325,3 +1326,18 @@ règle du § 4 ne change pas : deux personnes, et les mêmes approbateurs.
 2. **Plateforme.** Le retrait ou la baisse de niveau qui laisse un seul super-admin l'annonce, avec le
    nombre de reversements à approuver, sans être refusé. La page des reversements le dit aussi.
 3. **Plateforme.** La clôture prévient les autres super-admins qui peuvent approuver.
+
+## Amendement du 2026-12-24 — le taux figé, le net relu, le seuil rejugé, l'approbateur nommé
+
+*Décisions du porteur du 2026-12-24 (« ok »), pistes P281.01, P281.05, P283.02, P283.03, P283.04, P293.04, P293.06, P293.07 et P293.09.*
+
+1. **Le taux de commission se fige sur la pièce à l'encaissement.** Une pièce encaissée avant la livraison garde le calcul au
+   taux du jour.
+2. **La préparation dit ce que la création fera** : reprise due, net après reprise, besoin d'approbation, et les mêmes refus de
+   personne. Dans une agence individuelle, l'hôte n'a plus le geste.
+3. **La création porte le net lu.** S'il a changé, elle est refusée (409).
+4. **Un reversement jamais approuvé se rejuge au paiement** contre le seuil du moment. Une approbation donnée reste acquise.
+5. **Activer le seuil demande deux approbateurs sans délégation.** Un délégué continue d'approuver.
+6. **Le personnel lit qui a approuvé**, et si le préparateur ou l'approbateur n'est plus membre. Le bailleur ne le lit pas.
+7. **La vérification d'une destination se retire**, par un geste journalisé. Elle ne tombe pas d'office au départ de son auteur.
+8. **Plateforme : un membre de l'agence payée, même suspendu, n'approuve ni ne paie son reversement.**

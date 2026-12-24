@@ -43,7 +43,13 @@ export const EXIGENCES = {
   // Le bénéficiaire d'une délégation (sa cible reste au porteur, TCK-1471).
   team: { role: 'admin', agence: 'standard', ouvertePar: ['team.invite', 'team.assign_role', 'team.suspend'] },
   // Le délégant (TCK-1471).
-  role_delegations: { role: 'admin', agence: 'standard', capacite: 'team.assign_role', ouvertePar: ['team.assign_role'] },
+  // P273.06 (TCK-3333) — la page s'ouvre à qui lit les rôles ; l'avis ne va qu'au délégant, qui l'ouvre toujours.
+  role_delegations: {
+    role: 'admin',
+    agence: 'standard',
+    capacite: ['team.assign_role', 'roles.create_custom', 'roles.edit_custom', 'roles.delete_custom'],
+    ouvertePar: ['team.assign_role', 'roles.create_custom', 'roles.edit_custom', 'roles.delete_custom'],
+  },
   // Les détenteurs de `payouts.approve` (assouplissement du seuil, reste de P161.02 au porteur).
   agency_settings: { role: 'admin' },
   // Le verdict et l'échéance du KYC : les admins actifs (TCK-1763 pour le verdict).

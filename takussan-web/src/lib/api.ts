@@ -1,5 +1,7 @@
 import type { SpatieQueryParams } from '@/types/api';
+import { DEFAULT_LOCALE, isLocale } from '@/i18n/config';
 import { origineApi } from '@/lib/config-publique';
+import { formatDateTime } from '@/lib/format';
 import {
   cheminParLeRelais,
   profilActifEspaceApplicatif,
@@ -640,6 +642,17 @@ export function codeMetierDe(erreur: unknown): string | undefined {
 export type TraducteurRacine = (cle: string, valeurs?: Record<string, string | number>) => string;
 
 /**
+ * TCK-3456 (P294.09) — la fin de la fenêtre de maintenance qui a refusé l'appel, si le corps en porte une lisible et
+ * à venir. Le corps et non `Retry-After` : `cors.php` n'expose aucun en-tête au navigateur.
+ */
+function finDeLaMaintenance(erreur: ApiError): string | undefined {
+  if (erreur.codeMetier !== 'maintenance.in_progress') return undefined;
+  const corps = erreur.data as { maintenance?: { window?: { ends_at?: unknown } | null } | null };
+  const fin = corps.maintenance?.window?.ends_at;
+  return typeof fin === 'string' && Date.parse(fin) > Date.now() ? fin : undefined;
+}
+
+/**
  * Traduit une erreur réseau en libellé affichable, dans la langue de l'utilisateur.
  *
  * C'est LA fonction à appeler depuis un composant : contrairement à
@@ -656,6 +669,13 @@ export function messageErreurApi(
   repli: string,
 ): string {
   if (erreur instanceof ApiError) {
+    const fin = finDeLaMaintenance(erreur);
+    if (fin !== undefined) {
+      // La date suit la langue du dictionnaire qui écrit la phrase : `t` ne dit pas la sienne, et les server
+      // actions comme les composants n'ont que lui ici.
+      const langue = t('errors.api.dateLocale');
+      return t('errors.api.maintenanceUntil', { fin: formatDateTime(fin, isLocale(langue) ? langue : DEFAULT_LOCALE) });
+    }
     const code = erreur.codeErreur;
     // TCK-622 — « Réessayez dans 12 min » plutôt que « dans quelques minutes », quand on le sait.
     const attente = erreur.retryAfter;

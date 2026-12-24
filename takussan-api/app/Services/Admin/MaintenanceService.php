@@ -7,18 +7,72 @@ use App\Http\Middleware\MaintenanceMode;
 use App\Http\Resources\Bases\BaseResource;
 use App\Models\MaintenanceWindow;
 use App\Models\User;
+use Carbon\CarbonInterface;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 
 class MaintenanceService
 {
     private const CACHE_KEY = 'maintenance.status';
 
+    /** TCK-218 — la durée des copies du statut, dans le cache comme dans `max-age`. */
+    private const CACHE_SECONDS = 60;
+
     /**
-     * @return array<string,mixed>
+     * TCK-3458 (P294.10) — le cache garde la fenêtre et ses dates ; ce qu'on en dit se calcule à `$now`. Gardé tout
+     * fait, le verdict restait celui d'avant le début ou la fin de la fenêtre pendant une minute.
+     *
+     * @return array{active: bool, show_banner: bool, window: array<string,mixed>|null, generated_at: ?string}
      */
-    public function status(): array
+    public function status(?CarbonInterface $now = null): array
     {
-        return Cache::remember(self::CACHE_KEY, now()->addSeconds(60), fn () => $this->computeStatus());
+        $now ??= now();
+        $window = $this->cachedWindow();
+        if ($window !== null && Carbon::parse($window['ends_at']) <= $now) {
+            $window = null;
+        }
+
+        return [
+            'active' => $window !== null && Carbon::parse($window['starts_at']) <= $now,
+            'show_banner' => $window !== null && $this->bannerFrom($window) <= $now,
+            'window' => $window,
+            'generated_at' => BaseResource::instantOnWire($now),
+        ];
+    }
+
+    /** Les secondes pendant lesquelles un statut lu à `$now` reste juste, {@see self::CACHE_SECONDS} au plus. */
+    public function statusMaxAge(CarbonInterface $now): int
+    {
+        $window = $this->cachedWindow();
+        if ($window === null) {
+            return self::CACHE_SECONDS;
+        }
+
+        $maxAge = self::CACHE_SECONDS;
+        foreach ([$this->bannerFrom($window), Carbon::parse($window['starts_at']), Carbon::parse($window['ends_at'])] as $change) {
+            if ($change > $now) {
+                $maxAge = min($maxAge, (int) $now->diffInSeconds($change));
+            }
+        }
+
+        return $maxAge;
+    }
+
+    /** @return array<string,mixed>|null */
+    private function cachedWindow(): ?array
+    {
+        // Rangée dans un tableau : `Cache::remember` ne garde pas un `null`, et l'absence de fenêtre est le cas courant.
+        return Cache::remember(self::CACHE_KEY, now()->addSeconds(self::CACHE_SECONDS), function (): array {
+            $window = $this->activeOrScheduledWindow();
+
+            return ['window' => $window ? $this->payload($window) : null];
+        })['window'];
+    }
+
+    /** @param  array<string,mixed>  $window */
+    private function bannerFrom(array $window): CarbonInterface
+    {
+        return Carbon::parse($window['starts_at'])->subMinutes($window['banner_lead_minutes']);
     }
 
     /**
@@ -183,28 +237,6 @@ class MaintenanceService
     public function refusal(): ApiError
     {
         return (new ApiError(503, 'maintenance.in_progress'))->with(['maintenance' => $this->status()]);
-    }
-
-    /**
-     * @return array<string,mixed>
-     */
-    private function computeStatus(): array
-    {
-        $window = $this->activeOrScheduledWindow();
-        if (! $window) {
-            return ['active' => false, 'show_banner' => false, 'window' => null, 'generated_at' => BaseResource::instantOnWire(now())];
-        }
-
-        $now = now();
-        $active = $window->starts_at <= $now && $window->ends_at > $now;
-        $showBanner = $active || ($window->starts_at->copy()->subMinutes($window->banner_lead_minutes) <= $now && $window->ends_at > $now);
-
-        return [
-            'active' => $active,
-            'show_banner' => $showBanner,
-            'window' => $this->payload($window),
-            'generated_at' => BaseResource::instantOnWire($now),
-        ];
     }
 
     private function activeWindow(): ?MaintenanceWindow

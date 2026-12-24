@@ -4,6 +4,7 @@
   du 2026-10-24 — l'effacement du dernier administrateur* et § *Amendement du 2026-10-25 — le titre
   d'administrateur principal ne se transmet par aucun geste*)
 - **Amendé aussi le 2026-12-23** : le verrou juge l'agence de l'objet écrit (§ 3 et § 5) (cf. le dernier amendement)
+- **Amendé aussi le 2026-12-24** : les lectures gardées par une capacité de geste passent aussi (§ 4) (cf. le dernier amendement)
 - **Date** : 2026-10-08
 - **Tickets** : [TCK-600](../backlog/tickets/done/TCK-600-console-plateforme-gouvernance-et-exploitation.md)
 
@@ -376,3 +377,12 @@ Le § 5 suppose qu'« un locataire n'a pas de profil d'agence ». C'est faux d'u
    [ADR-0004](0004-profil-actif-resolu-par-middleware.md) (amendement du même jour).
 3. **Toute écriture dans l'agence suspendue rend toujours 423.** Le paiement du locataire reste la seule exception, et vaut
    aussi pour un locataire qui est du personnel d'une agence.
+
+## Amendement du 2026-12-24 — lire reste possible, quelle que soit la capacité qui garde la lecture (§ 4)
+
+*Décisions du porteur du 2026-12-24 (« ok »), piste P291.01.*
+
+Le § 3 écrit que les lectures passent ; plusieurs tombaient parce qu'une capacité d'écriture les garde. Une demande de capacité
+**« en lecture »** n'est pas fermée par la suspension. Elle sert aux seules lectures nommées : reversements et leur export, rôles,
+dossier, relevés bancaires, tableau de bord et crédits, pages comprises. La liste des capacités gardées ne s'allonge pas : aucun
+geste ne se rouvre.

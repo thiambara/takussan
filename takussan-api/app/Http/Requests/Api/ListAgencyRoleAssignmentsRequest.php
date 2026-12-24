@@ -33,7 +33,7 @@ class ListAgencyRoleAssignmentsRequest extends BaseFormRequest
         $agency = $this->route('agency');
 
         return $agency instanceof Agency
-            && Gate::allows('viewAny', [AgencyRole::class, $agency]);
+            && Gate::allows('assign', [AgencyRole::class, $agency]);
     }
 
     /**

@@ -2,6 +2,7 @@
 
 - **Statut** : Accepté le 2026-11-19 (décisions du porteur, sur les recommandations de la session : copilote réservé au personnel actif de l'agence ; lecture bornée à celle du lecteur, notes d'équipe comprises ; coût au budget IA ; transcription par le fournisseur que la passerelle sait appeler, sinon contrat seul ; rien n'est envoyé ni créé sans un geste) ; amendé le même jour par le porteur (décisions 4 et 5) : interrupteurs à la plateforme et à l'agence, modèle paramétrable par fonction, transcription configurable et désactivée sans fournisseur audio (§ 8)
 - **Amendé le 2026-12-23** : les liens sont masqués, une transcription purgée ne repart que sur un geste (cf. l'amendement en fin de document)
+- **Amendé aussi le 2026-12-24** : un plafond par agence vidé vaut « aucun plafond » (§ 8) (cf. le dernier amendement)
 - **Date** : 2026-11-19
 - **Tickets** : TCK-2974 à TCK-2979 (vague 97)
 - **Maquette retenue** : `fil-copilote`, approche A « Au fil de la lecture » (choix du porteur du 2026-11-17)
@@ -359,3 +360,10 @@ Décision du porteur du 2026-12-23 (« ok, valide tout selon tes recommandations
 3. **§ 7 : après la purge à 30 jours, une transcription ne repart plus à la lecture**, seulement sur un geste de la personne.
 4. **La politique de confidentialité dit ce que fait le code** : des messages partent d'office à l'ouverture d'un fil, et
    l'audio d'une note vocale part pour être transcrit. Le texte est corrigé avant que le rôle `transcription` soit affecté.
+
+## Amendement du 2026-12-24 — vide veut dire sans plafond (§ 8)
+
+*Décisions du porteur du 2026-12-24 (« ok »), piste P292.02.*
+
+Dans les Paramètres plateforme, une valeur vide enregistrée signifie **aucun plafond par agence**, même si la clé
+d'environnement est posée. Celle-ci ne vaut que si rien n'a jamais été enregistré. Le plafond global reste.

@@ -87,7 +87,7 @@ export type AdminAgencyUsersResponse = {
     per_page?: number;
     /**
      * TCK-1770 — les affectations de rôle des lignes de la page, rendues sur demande
-     * (`with_role_assignments=1`) à qui lit les rôles de l'agence (`team.assign_role`).
+     * (`with_role_assignments=1`) à qui attribue les rôles de l'agence (`team.assign_role`).
      */
     role_assignments?: AgencyRoleAssignment[];
     /** TCK-2665 — rendus pour une agence active (hors super-admin sans agence). */

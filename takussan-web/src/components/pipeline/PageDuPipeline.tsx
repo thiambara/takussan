@@ -12,6 +12,7 @@ import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { buttonVariants } from '@/components/ui/button';
 import { useAuth } from '@/context/AuthContext';
 import { PIPELINE_QUERY_KEY } from '@/hooks/pipelineKeys';
+import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useMinuteCourante } from '@/hooks/useMinuteCourante';
 import { useVueDansLUrl } from '@/hooks/useVueDansLUrl';
 import { ETAPES_VIVANTES, type EtapeVivante, JOURS_DES_SORTIES, type LecteurDuPipeline, type PorteeDuPipeline, lirePipeline, porteeEnUrl, totalDUneEtape } from '@/lib/crm/pipeline';
@@ -61,6 +62,7 @@ export interface PageDuPipelineProps {
 export function PageDuPipeline({ lecteur, moi, agence, crmTags }: PageDuPipelineProps) {
   const t = useTranslations('crm.pipeline');
   const tPage = useTranslations('dashboard.pages.customers');
+  const messageErreur = useMessageErreurApi();
   const { token } = useAuth();
   const queryClient = useQueryClient();
   const { params, remplacer } = useVueDansLUrl();
@@ -138,7 +140,7 @@ export function PageDuPipeline({ lecteur, moi, agence, crmTags }: PageDuPipeline
 
   const plusTardSur = (x: PipelineCustomerCard) =>
     plusTard.mutate(x, {
-      onError: (err) => !estProfilPerdu(err) && dire(err.status === 409 ? t('suggestion.ecartee') : t('errors.moveFailed')),
+      onError: (err) => !estProfilPerdu(err) && dire(err.status === 409 ? t('suggestion.ecartee') : messageErreur(err, t('errors.moveFailed'))),
     });
 
   const etapeSuivante = (x: PipelineCustomerCard) => {
@@ -156,8 +158,8 @@ export function PageDuPipeline({ lecteur, moi, agence, crmTags }: PageDuPipeline
     try {
       await updateTask(token, x.next_action.id, { due_at: demain });
       void queryClient.invalidateQueries({ queryKey: PIPELINE_QUERY_KEY.root() });
-    } catch {
-      dire(t('errors.moveFailed'));
+    } catch (err) {
+      dire(messageErreur(err, t('errors.moveFailed')));
     }
   };
 
