@@ -29066,7 +29066,8 @@
     "pendingTitle": "Muy xaar nangu",
     "pendingBody": "Ñu ngi seetlu sa kër. Dina feeñ bu ñu ko nangoo.",
     "rejectedTitle": "Bañ nañu génne ko",
-    "resubmit": "Defar te yónneeaat",
+    "resubmit": "Renvoyer pour validation",
+    "resubmitted": "Renvoyé pour validation.",
     "resubmitError": "Njuumte ci yónneeaat bi. Jéemaatal su la neexee.",
     "approvedTitle": "Nangu nañu kër gi te génne ko",
     "approvedOn": "Nangu nañu ko ci {date}"

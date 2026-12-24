@@ -29066,7 +29066,8 @@
     "pendingTitle": "Awaiting approval",
     "pendingBody": "Your property is being reviewed. It will go live as soon as it is approved.",
     "rejectedTitle": "Publication rejected",
-    "resubmit": "Fix and resubmit",
+    "resubmit": "Send back for approval",
+    "resubmitted": "Sent back for approval.",
     "resubmitError": "Resubmission failed. Please try again.",
     "approvedTitle": "Property approved and published",
     "approvedOn": "Approved on {date}"

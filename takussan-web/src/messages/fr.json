@@ -29066,7 +29066,8 @@
     "pendingTitle": "En attente de validation",
     "pendingBody": "Votre bien est en cours de vérification. Il sera en ligne dès qu’il sera approuvé.",
     "rejectedTitle": "Publication refusée",
-    "resubmit": "Corriger et resoumettre",
+    "resubmit": "Renvoyer pour validation",
+    "resubmitted": "Renvoyé pour validation.",
     "resubmitError": "Erreur lors de la resoumission. Veuillez réessayer.",
     "approvedTitle": "Bien approuvé et publié",
     "approvedOn": "Approuvé le {date}"
