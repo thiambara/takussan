@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Support\LeaseDueFixture;
 use Tests\TestCase;
 
@@ -412,6 +413,35 @@ class LienDePaiementPenaliteSeuleTest extends TestCase
 
         $this->assertSame(155_000, $spy->checkouts[0]['amount']);
         $this->assertSame('rent', LeasePaymentLink::query()->sole()->subject->value);
+    }
+
+    /**
+     * TCK-3377 (P283.01) — le lien émis, plus rien n'encaisse la pénalité : la page reçoit `amount_due` 0
+     * et aucun fournisseur, mais la pénalité RESTE due (`late_fee_outstanding`, `late_fee_paid_at` nul).
+     * La page (`PayLinkReception`) juge « réglée » sur ces deux champs, jamais sur `amount_due`.
+     */
+    #[TestWith(['reglage'])]
+    #[TestWith(['integration'])]
+    public function test_la_penalite_que_rien_n_encaisse_reste_due_sur_le_lien(string $coupe): void
+    {
+        $ctx = $this->paidWithFeeDue();
+        $token = $this->tokenOf($this->issue($ctx)->assertOk()->json('data.url'));
+        $this->getJson("/api/pay/{$token}")->assertOk()->assertJsonPath('data.providers', ['wave']);
+
+        if ($coupe === 'reglage') {
+            $agency = $ctx['agency']->fresh();
+            $agency->forceFill(['settings' => array_merge((array) $agency->settings, ['late_fee_online_collection' => false])])->save();
+        } else {
+            Integration::query()->where('agency_id', $ctx['agency']->id)->update(['is_active' => false]);
+        }
+
+        $page = $this->getJson("/api/pay/{$token}")->assertOk()
+            ->assertJsonPath('data.providers', [])
+            ->assertJsonPath('data.late_fee_payable_online', false)
+            ->assertJsonPath('data.late_fee_paid_at', null)
+            ->json('data');
+        $this->assertEquals(0, $page['amount_due']);
+        $this->assertEquals(self::FEE, $page['late_fee_outstanding']);
     }
 
     /**

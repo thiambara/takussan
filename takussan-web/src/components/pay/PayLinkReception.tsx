@@ -423,10 +423,12 @@ function SuiteDuPaiementEnLigne({
 
 /**
  * TCK-2778 — la page d'un lien `subject: late_fee` : elle ne fait payer que la pénalité de retard d'une
- * échéance dont le loyer est déjà réglé, et le DIT (« Pénalité de retard », puis l'échéance). Le montant
- * est `amount_due` tel que l'API le rend (la pénalité seule), sans décomposition : il n'y a pas de loyer
- * à y additionner. Trois états : réglée (`late_fee_paid_at`, ou plus rien de dû), à payer en ligne (des
- * fournisseurs), à régler à l'agence (aucun fournisseur).
+ * échéance dont le loyer est déjà réglé, et le DIT (« Pénalité de retard », puis l'échéance). Trois états :
+ * réglée (`late_fee_paid_at`, ou `late_fee_outstanding` à 0), à payer en ligne (des fournisseurs : `amount_due`,
+ * la pénalité seule), à régler à l'agence (aucun fournisseur : `late_fee_outstanding`).
+ *
+ * ⚠ TCK-3377 (P283.01) — `amount_due` est ce qui se paie EN LIGNE : l'API le rend à 0 dès que rien n'encaisse la
+ * pénalité, encore due. Il ne dit jamais qu'elle est réglée.
  */
 function PenaliteSeule({
   token,
@@ -449,8 +451,9 @@ function PenaliteSeule({
   const tPenalite = useTranslations('lienPublic.paiement.penaliteSeule');
   const f = useFormatteurs();
   const agence = link.agency.name ?? '';
-  const montant = f.montant(Math.round(link.amount_due), link.currency ?? 'XOF');
-  const reglee = Boolean(link.late_fee_paid_at) || link.amount_due <= 0;
+  const enLigne = link.providers.length > 0;
+  const montant = f.montant(Math.round(enLigne ? link.amount_due : link.late_fee_outstanding), link.currency ?? 'XOF');
+  const reglee = Boolean(link.late_fee_paid_at) || link.late_fee_outstanding <= 0;
   const objet = (Titre: 'h1' | 'h2') => (
     <div>
       <Titre
@@ -478,7 +481,6 @@ function PenaliteSeule({
     );
   }
 
-  const enLigne = link.providers.length > 0;
   const reference = link.reference ? <Reference valeur={link.reference} /> : null;
   const total = (
     <div>
