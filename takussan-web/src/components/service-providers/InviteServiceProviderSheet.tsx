@@ -35,6 +35,8 @@ import { ApiError } from '@/lib/api';
 import { avecGardeDoubleFacteur } from '@/lib/double-facteur';
 import { estProfilPerdu } from '@/lib/profil-perdu';
 import { useGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-contexte';
+import { RefusDansLaSurface } from '@/components/feedback/RefusDansLaSurface';
+import { erreursSansChamp } from '@/lib/erreurs-sans-champ';
 import {
   inviteServiceProvider,
   type InviteServiceProviderPayload,
@@ -71,6 +73,9 @@ type FormState = {
   trades: string[];
   intervention_zones: string[];
 };
+
+/** Les champs qui montrent leur erreur ; celle de toute autre clé se dit au-dessus des boutons (P287.01). */
+const CHAMPS_AFFICHES = ['email', 'first_name', 'last_name', 'phone'] as const;
 
 const DEFAULT_ZONES = [
   'Dakar',
@@ -155,7 +160,7 @@ export function InviteServiceProviderSheet({
     },
     onError: (error) => {
       if (estProfilPerdu(error)) return;
-      if (error.status === 422 && error.validationErrors) {
+      if (error.validationErrors && error.messagesDeValidation().length > 0) {
         setFieldErrors(error.validationErrors);
         return;
       }
@@ -201,6 +206,7 @@ export function InviteServiceProviderSheet({
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (mutation.isPending) return;
+    setFieldErrors({});
 
     const payload: InviteServiceProviderPayload = {
       email: form.email.trim(),
@@ -220,15 +226,16 @@ export function InviteServiceProviderSheet({
     return fieldErrors[key]?.[0];
   }
 
+  // P287.01 — « Annuler » ne passe pas par l'`onOpenChange` de la feuille : l'effacement vit ici pour les deux.
+  function changerOuverture(suivant: boolean) {
+    if (!suivant) setFieldErrors({});
+    onOpenChange(suivant);
+  }
+
   return (
     <Sheet
       open={open}
-      onOpenChange={(nextOpen) => {
-        onOpenChange(nextOpen);
-        if (!nextOpen) {
-          setFieldErrors({});
-        }
-      }}
+      onOpenChange={changerOuverture}
     >
       <SheetContent
         side="right"
@@ -363,11 +370,13 @@ export function InviteServiceProviderSheet({
             </div>
           </fieldset>
 
+          <RefusDansLaSurface raisons={erreursSansChamp(fieldErrors, CHAMPS_AFFICHES)} />
+
           <div className="flex justify-end gap-2 pt-2">
             <Button
               type="button"
               variant="outline"
-              onClick={() => onOpenChange(false)}
+              onClick={() => changerOuverture(false)}
               disabled={mutation.isPending}
             >
               {t('cta.cancel')}
