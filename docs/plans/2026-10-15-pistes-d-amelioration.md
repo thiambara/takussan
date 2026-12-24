@@ -7881,7 +7881,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Aucune garde ne voit une page serveur qui avale une lecture
 - Réf : P286.11
-- Statut : retenu · autonome
+- Statut : fait · TCK-3400 — reste : retirer `CORRIGEES_AILLEURS` du test, une fois ce lot et TCK-3390 réunis sur `pre-dev`
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/lib/__tests__/lectures-chemin-d-erreur.test.ts`, `takussan-web/src/app`
 - Constat :
@@ -7891,6 +7891,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : `grep` et lecture.
 - Piste : après les corrections, un test qui relève ces formes sous `src/app` et exige une valeur nommée ou une excuse écrite, avec la liste des cas acceptés.
 - Mesure (2026-12-24, 202c9bee9, mesureur) : relu `lectures-chemin-d-erreur.test.ts` : il ne juge que des appels à `useQuery`, `useApiQuery`, `useInfiniteQuery` et aux crochets qui en rendent un, dans les `.tsx` ; une page serveur n'en appelle aucun. `grep` dans `src/lib/__tests__`, `src/test/__tests__`, `src/app/__tests__`, `scripts/check-*.mjs` et la configuration ESLint → aucune garde trouvée sur ce sujet. Relevé des pages et layouts de `src/app` : 24 lignes `.catch(() => null | [] | 'mot')`, valeurs nommées comprises, 5 ternaires `.ok ? … : [] | null`, et une dizaine de `catch` qui rendent `null`, `[]` ou `{}`. Une partie est légitime ; je ne les ai pas classées. Le constat tient. Classement : A5, une garde vitest ajoutée sans resserrer de seuil, comme P269.12 (TCK-3287) ; relever ces formes dans les `page.tsx` et `layout.tsx`, exiger une valeur nommée ou un motif écrit, et inscrire en dette qui ne peut que baisser les sites des entrées P286 encore ouvertes. La lecture qui avale elle-même (`fetchUpcomingOwnerPayouts`) est hors de portée d'un relevé borné à `src/app` : le dire dans l'en-tête du test.
+- Mesure (2026-12-24, d44989810, implementeur) : 280 pages et layouts serveur relevés, aucune garde ne les jugeait → relevé statique en vitest, formes avalées et valeurs nommées éprouvées par des exemples ; ablation : le layout de P286.09 et la page de P286.10 remis à leur version d'avant, 1 rouge chacun, le fichier nommé ; vert sur l'arbre de base et sur celui fusionné avec `pre-dev` 4b78be7c3.
 
 ### Petites améliorations
 - Réf : P286.12
