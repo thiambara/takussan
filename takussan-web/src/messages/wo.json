@@ -16130,6 +16130,7 @@
             "alert": "{count, plural, one {Cette annonce ressemble à # bien ou annonce déjà connu} other {Cette annonce ressemble à # biens ou annonces déjà connus}} : vérifiez avant de valider.",
             "none": "Aucun rapprochement avec un bien ou une annonce connus.",
             "loadError": "Les rapprochements n’ont pas pu être calculés.",
+            "unverified": "Les doublons de l’annonce n° {id} n’ont pas pu être vérifiés.",
             "photosProgress": "Empreintes des photos : {done} / {total}",
             "strength": {
               "high": "forte",

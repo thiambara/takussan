@@ -6,6 +6,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { ApiError } from '@/lib/api';
 import { doublerLApi } from '@/test/api-simulee';
 import { rendre } from '@/test/rendu';
 import type { ArchivePreparee } from '@/lib/documents/coffre';
@@ -73,5 +74,32 @@ describe('ToutTelechargerLesQuittances — une archive déjà prête', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('La préparation de l’archive n’a pas pu être demandée. Réessayez.');
     expect(screen.getByTestId('tout-telecharger-les-quittances')).toHaveTextContent('Télécharger l’archive');
     expect(await refaire()).toBeEnabled();
+  });
+});
+
+describe('TCK-3387 (P285.07) — archive trop grosse, et l’état des préparations ne se relit pas', () => {
+  const DIRECTE = '/api/me/document-vault/archive';
+
+  it.each([
+    ['relue : aucune préparation, elle se demande', false, 1],
+    ['relecture en 500 : rien ne se demande, et le geste dit son échec', true, 0],
+  ])('%s', async (_cas, panne, attendues) => {
+    let lectures = 0;
+    api.sur('GET', ARCHIVES, () => {
+      lectures += 1;
+      if (panne && lectures > 1) throw new ApiError(500, { message: 'x' });
+      return { data: [] };
+    });
+    api.refuser('GET', DIRECTE, 422, { code: 'document.archive_too_large', message: 'x' });
+    api.sur('POST', ARCHIVES, { data: EN_COURS });
+    rendre(<ToutTelechargerLesQuittances />);
+    await waitFor(() => expect(lectures).toBe(1));
+    await api.auRepos();
+    fireEvent.click(screen.getByTestId('tout-telecharger-les-quittances'));
+
+    await waitFor(() => expect(lectures).toBeGreaterThan(1));
+    await api.auRepos();
+    expect(demandes()).toHaveLength(attendues);
+    if (panne) expect(await screen.findByRole('alert')).toHaveTextContent('La préparation de l’archive n’a pas pu être demandée. Réessayez.');
   });
 });

@@ -40,6 +40,7 @@ beforeEach(() => {
   navigationDeTest.reinitialiser();
 });
 
+const NON_VERIFIES = 'Les doublons de l’annonce n° 42 n’ont pas pu être vérifiés.';
 const CTRL_ENTREE = '{Control>}{Enter}{/Control}';
 
 describe('les trois gestes de la fiche (TCK-2387)', () => {
@@ -328,7 +329,7 @@ describe('revue de la Task 8 (TCK-2387)', () => {
       await waitFor(() => expect(envois('POST', VALIDER)).toHaveLength(1));
     });
 
-    it('rapprochements illisibles au moment de valider : la validation part (le panneau le dit déjà)', async () => {
+    it('rapprochements illisibles au moment de valider : la validation part, et un avis le dit', async () => {
       const { user } = await monter(fiche(), {
         matches: enSuite(reponseMatches([]), new ApiError(500, { message: 'panne' })),
       });
@@ -336,6 +337,26 @@ describe('revue de la Task 8 (TCK-2387)', () => {
       await user.keyboard(CTRL_ENTREE);
 
       await waitFor(() => expect(envois('POST', VALIDER)).toHaveLength(1));
+      // TCK-3387 (P285.07) — la fiche suivante s'ouvre aussitôt : l'avis nomme l'annonce validée et y ramène.
+      await waitFor(() => expect(push).toHaveBeenCalledWith('/super-admin/radar/99', undefined));
+      expect((await screen.findAllByText(NON_VERIFIES)).length).toBeGreaterThan(0);
+      expect(screen.getByRole('link', { name: 'Ouvrir la fiche Radar' })).toHaveAttribute('href', '/super-admin/radar/42');
+    });
+
+    it('TCK-3387 — rapprochements relus : aucun avis', async () => {
+      const { user } = await monter(fiche());
+      await user.keyboard(CTRL_ENTREE);
+      await waitFor(() => expect(push).toHaveBeenCalledWith('/super-admin/radar/99', undefined));
+      await api.auRepos();
+      expect(screen.queryByText(NON_VERIFIES)).toBeNull();
+    });
+
+    it('TCK-3387 — rapprochements illisibles et validation refusée : le refus seul se dit', async () => {
+      api.refuser('POST', VALIDER, 409, { code: 'radar.listing.stage_conflict', message: 'x' });
+      const { user } = await monter(fiche(), { matches: enSuite(reponseMatches([]), new ApiError(500, { message: 'panne' })) });
+      await user.keyboard(CTRL_ENTREE);
+      expect(await screen.findByText('Cette fiche a changé d’étape entre-temps ; rechargez-la.')).toBeInTheDocument();
+      expect(screen.queryByText(NON_VERIFIES)).toBeNull();
     });
   });
 
