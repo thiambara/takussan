@@ -472,7 +472,7 @@ function PanneauDIntegration({
           </Link>
         </Geste>
       ) : null}
-      {telephone ? <p className="text-[0.8125rem] text-muted-foreground">{t('telephone.auBureau')}</p> : null}
+      {telephone && integration.status !== 'provider_retired' ? <p className="text-[0.8125rem] text-muted-foreground">{t('telephone.auBureau')}</p> : null}
     </div>
   ) : null;
 

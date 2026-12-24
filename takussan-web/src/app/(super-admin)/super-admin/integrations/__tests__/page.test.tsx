@@ -271,6 +271,20 @@ describe('TCK-3450 — un fournisseur retiré du registre', () => {
       TOUTES.splice(8, 1);
     }
   });
+
+  it('au téléphone, la feuille ne renvoie pas au bureau pour deux gestes qui n’existent plus', async () => {
+    telephone();
+    TOUTES.push(integration(9, 12, 'wave', { provider: 'sms', label: 'Sms', category: 'other', status: 'provider_retired' }));
+    try {
+      monter();
+      const u = userEvent.setup();
+      await u.click(await screen.findByRole('button', { name: /Fournisseur retiré/ }));
+      expect(await screen.findByTestId('panneau-d-integration')).toBeInTheDocument();
+      expect(screen.queryByText(/se font depuis le bureau/)).toBeNull();
+    } finally {
+      TOUTES.splice(8, 1);
+    }
+  });
 });
 
 describe('AC5 — « Tester la connexion »', () => {
