@@ -9645,7 +9645,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Tâche cochée dans le dossier du client : « Prochaine action » la donne encore à faire
 - Réf : P298.05
-- Statut : retenu · autonome
+- Statut : fait · TCK-3520
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/crm/CustomerTasksPanel.tsx:45-63`, `takussan-web/src/components/customer-dashboard/fiche/ResumeDuClient.tsx:222-275`
 - Constat :
@@ -9657,6 +9657,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test Vitest temporaire.
 - Piste : `router.refresh()` au succès des deux gestes, quand le panneau est sur la fiche. Test : tâche cochée → `refresh` appelé.
 - Mesure (2026-12-24, f5fa17b02, mesureur) : relu `CustomerTasksPanel.tsx:45-63` et `ResumeDuClient.tsx:222-275` ; test Vitest temporaire (retiré ; API simulée au niveau de `fetch`, routeur doublé, vrais hooks) → tâche « Rappeler Awa » cochée, `PATCH` parti, case cochée, la carte dit toujours « Rappeler Awa · Tâche · sam. 2 janv. », `refresh` 0 fois ; dans l'autre sens, une tâche datée et ouverte rendue par la lecture des tâches laisse « Rien de prévu. » (l'ajout au formulaire n'est pas joué). Précision : le panneau n'est plus monté que dans le dossier de la fiche (`DossierDuClient.tsx:201`), la condition « quand le panneau est sur la fiche » est donc toujours vraie. Classement : A1, l'API ne compte que les tâches ouvertes et datées dans la prochaine action (`CustomerNextActionQuery::openTasks`, `docs/features.md:325`) ; il ne manque que la relecture de la page.
+- Mesure (2026-12-24, ab92a8e52, implementeur) : avant correctif, fiche entière montée, dossier ouvert sur les tâches : tâche cochée puis tâche ajoutée → `refresh` 0 fois (2 rouges) → la page se relit une fois au succès de chacune, jamais sur un refus (`FicheDuClient.relecture.test.tsx`). Sans `router.refresh()`, les deux cas sont rouges.
 
 ### Client appelé depuis la liste « À relancer » : la ligne dit toujours « 9 j sans contact »
 - Réf : P298.06
