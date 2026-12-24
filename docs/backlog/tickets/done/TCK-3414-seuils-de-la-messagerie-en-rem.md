@@ -9,7 +9,7 @@ wave: null
 created: 2026-12-24
 updated: 2026-12-24
 depends_on: []
-blocks: []
+blocks: [TCK-3416]
 spec_refs:
   features:
     - "docs/features.md#17-communication--messagerie"
