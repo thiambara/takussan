@@ -8520,7 +8520,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Une demande de contact part au seul administrateur qui ne peut pas la lire, et l'agent qui le peut n'est pas prévenu
 - Réf : P291.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3439
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Lead/ContactLeadService.php:94-120`, `takussan-api/app/Policies/PropertyContactLeadPolicy.php:33-43`
 - Constat :
@@ -8533,6 +8533,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis requêtes HTTP de test.
 - Piste : filtrer admins et délégués par la règle de lecture, puis chercher les agents si la liste est vide. Test : les trois agences ci-dessus → avis à l'agent, 409, 409.
 - Mesure (2026-12-24, 1f93bcac6, mesureur) : relu `recipientsFor`, `agencyReaders`, `forProperty`, `PropertyContactLeadPolicy`, `VisitNotifier`, `PropertyVisitPolicy::agitPourLeBien` et `PublicPropertyController::visitRequest` ; test temporaire (retiré ; requêtes HTTP, base de test, charge 2 à 4 sur 8 cœurs) → admin sans `crm.view_all` ni `crm.assign` et agent système : 201, avis à l'admin seul, sa liste 0 et sa fiche 403, l'agent lit la demande (1 et 200) sans avis ; même admin sans agent : 201 ; agent sans ces capacités et aucun admin : 409 ; admin qui garde `crm.assign` seule : avis, liste 1 et fiche 200. Le constat tient en entier. Visites, point non mesuré du constat : tout le personnel actif agit sur une visite sans capacité `crm.*` (lu), donc l'avis de visite à l'admin est juste, et filtrer `agencyReaders` ou `recipientsFor` pour tous refuserait à tort des demandes de visite. Classement : A1, TCK-590 écrit « jamais de 201 pour une demande que personne ne lira » et un 409 seulement si personne dans l'agence ne peut la lire ; le correctif attendu filtre, pour la seule demande de contact, les admins et délégués par la règle de lecture d'une demande sans destinataire (`crm.view_all` ou `crm.assign`), cherche les agents par la même règle si la liste est vide, et laisse les visites inchangées, avec un test qui le garde.
+- Mesure (2026-12-24, 4ac10269d, implementeur) : tests écrits avant le correctif, rouges : administrateur sans `crm.view_all` ni `crm.assign` et agent système → l'agent sans avis ; même administrateur et agent qui ne lit pas → 201 ; agent à `crm.assign` seule, sans administrateur → 409 → `leadRecipientsFor()` filtre administrateurs puis agents par la règle de lecture : avis à l'agent, 409, 201 ; les visites passent toujours et leur avis va à l'administrateur. Ablation : ancienne règle, 3 rouges ; sans `crm.assign`, 1 ; agents non filtrés, 3 ; sans repli, 3 ; visites filtrées aussi, 1. `PropertyContactLeadTest` 24 verts.
 
 ### Un agent à qui l'on donne `owners.update` n'a aucun écran pour s'en servir, et l'API lui rend la fiche qu'elle lui refuse
 - Réf : P291.04
