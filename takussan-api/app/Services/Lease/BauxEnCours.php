@@ -48,6 +48,24 @@ final class BauxEnCours
                 ->orWhereRaw('('.self::FIN_EFFECTIVE_SQL.') >= ?', [now()->toDateString()]));
     }
 
+    /**
+     * TCK-3544 (P300.10) — les biens qu'un bail occupe aujourd'hui, et jusqu'à quand : `[property_id => 'Y-m-d' | null]`,
+     * `null` pour un bail sans fin. Une requête pour toute une page ; un bien absent est libre.
+     *
+     * @param  list<int>  $propertyIds
+     * @return array<int, ?string>
+     */
+    public static function occupesJusquAu(array $propertyIds): array
+    {
+        return self::enVigueur()
+            ->whereIn('property_id', $propertyIds)
+            ->whereDate('start_date', '<=', now()->toDateString())
+            ->orderBy('start_date')->orderBy('id')
+            ->get(['id', 'property_id', 'status', 'end_date', 'early_termination_effective_date'])
+            ->mapWithKeys(fn (Lease $bail) => [(int) $bail->property_id => self::finEffective($bail)?->toDateString()])
+            ->all();
+    }
+
     public static function finEffective(Lease $bail): ?CarbonInterface
     {
         return $bail->status === LeaseStatus::Terminating

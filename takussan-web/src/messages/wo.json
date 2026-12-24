@@ -2441,7 +2441,9 @@
       "private": "du ci kaw",
       "shareIntro": "Asalaa maalekum {firstName}, men naa la won kër yii méngoo ak li ngay seet :",
       "share": "{count, plural, =0 {Tànnal kër yi ngay yónne} one {Yónne # kër ci WhatsApp} other {Yónne # kër ci WhatsApp}}",
-      "noWhatsapp": "Bu amul nimero bu ñu mën a jot, mënuñu yónne tànn bi ci WhatsApp."
+      "noWhatsapp": "Bu amul nimero bu ñu mën a jot, mënuñu yónne tànn bi ci WhatsApp.",
+      "occupiedUntil": "Occupé jusqu’au {jour}",
+      "occupied": "Occupé"
     },
     "referent": {
       "title": "Ki ko yor",

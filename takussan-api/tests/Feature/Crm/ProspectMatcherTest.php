@@ -7,16 +7,20 @@ use App\Models\Agency;
 use App\Models\Customer;
 use App\Models\Enums\ContractType;
 use App\Models\Enums\CustomerPipelineStage;
+use App\Models\Enums\LeaseStatus;
+use App\Models\Enums\LeaseType;
 use App\Models\Enums\PropertyStatus;
 use App\Models\Enums\PropertyType;
 use App\Models\Enums\PropertyVisibility;
 use App\Models\GeoCity;
 use App\Models\GeoNeighborhood;
+use App\Models\Lease;
 use App\Models\Property;
 use App\Models\User;
 use App\Services\Crm\ProspectMatcher;
 use App\Services\Geo\GeoNeighborhoodModeration;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
@@ -145,6 +149,40 @@ class ProspectMatcherTest extends ApiTestCase
             ->assertJsonPath('meta.total', 1)
             ->assertJsonPath('data.0.id', $match->id)
             ->assertJsonPath('data.0.visibility', 'private');
+    }
+
+    /**
+     * TCK-3544 (P300.10, décision du porteur) — un bien sous bail reste proposé, avec son occupation ; un bail à venir, échu
+     * ou de vente n'occupe rien. Le coût ne dépend pas du nombre de biens.
+     */
+    public function test_un_bien_sous_bail_reste_propose_avec_son_occupation(): void
+    {
+        $this->travelTo('2026-12-01 10:00:00');
+        $bail = fn (Property $bien, array $a = []) => Lease::factory()->create($a + [
+            'property_id' => $bien->id, 'agency_id' => $this->agency->id, 'type' => LeaseType::ResidentialRent, 'status' => LeaseStatus::Active,
+            'start_date' => '2026-07-01', 'end_date' => '2027-06-30',
+        ]);
+        $attendus = [];
+        $attendus[$this->property()->id] = [false, null];
+        $bail($b = $this->property());
+        $attendus[$b->id] = [true, '2027-06-30'];
+        $bail($b = $this->property(), ['end_date' => null]);
+        $attendus[$b->id] = [true, null];
+        $bail($b = $this->property(), ['status' => LeaseStatus::Terminating, 'early_termination_effective_date' => '2027-01-31']);
+        $attendus[$b->id] = [true, '2027-01-31'];
+        $bail($b = $this->property(), ['start_date' => '2027-01-01']);
+        $attendus[$b->id] = [false, null];
+        $bail($b = $this->property(), ['end_date' => '2026-11-30']);
+        $attendus[$b->id] = [false, null];
+        $bail($b = $this->property(), ['type' => LeaseType::Sale]);
+        $attendus[$b->id] = [false, null];
+
+        $lus = $this->actingAsApi($this->agent)->apiGet("/api/customers/{$this->prospect->id}/matching-properties")->assertOk()->json('data');
+        $this->assertEquals($attendus, collect($lus)->mapWithKeys(fn (array $b) => [$b['id'] => [$b['occupied'], $b['occupied_until']]])->all());
+
+        DB::enableQueryLog();
+        $this->apiGet("/api/customers/{$this->prospect->id}/matching-properties")->assertOk();
+        $this->assertCount(1, array_filter(DB::getQueryLog(), fn (array $q) => str_contains($q['query'], 'from "leases"')));
     }
 
     public function test_city_is_compared_folded(): void

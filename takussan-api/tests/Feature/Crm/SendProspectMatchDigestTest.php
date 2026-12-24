@@ -9,11 +9,14 @@ use App\Models\AppNotification;
 use App\Models\Customer;
 use App\Models\Enums\ContractType;
 use App\Models\Enums\CustomerPipelineStage;
+use App\Models\Enums\LeaseStatus;
+use App\Models\Enums\LeaseType;
 use App\Models\Enums\PropertyStatus;
 use App\Models\Enums\PropertyType;
 use App\Models\Enums\PropertyVisibility;
 use App\Models\Enums\RelationshipStatus;
 use App\Models\Enums\RelationshipType;
+use App\Models\Lease;
 use App\Models\Property;
 use App\Models\User;
 use App\Models\UserCustomerRelationship;
@@ -120,6 +123,30 @@ class SendProspectMatchDigestTest extends ApiTestCase
         dispatch_sync(new SendProspectMatchDigest);
 
         $this->assertSame(0, AppNotification::query()->count());
+    }
+
+    /** TCK-3544 (P300.10, décision du porteur) — un bien à louer sous bail ne s'annonce qu'en préavis ; un bien à vendre habité, si. */
+    public function test_a_let_property_is_announced_only_once_its_lease_is_on_notice(): void
+    {
+        $bail = fn (Property $bien, array $a = []) => Lease::factory()->create($a + [
+            'property_id' => $bien->id, 'agency_id' => $this->agency->id, 'type' => LeaseType::ResidentialRent, 'status' => LeaseStatus::Active,
+            'start_date' => now()->subMonths(3)->toDateString(), 'end_date' => now()->addMonths(9)->toDateString(),
+        ]);
+        $libre = $this->property();
+        $bail($this->property());
+        $bail($this->property(), ['start_date' => now()->addDays(10)->toDateString()]);
+        $bail($preavis = $this->property(), ['status' => LeaseStatus::Terminating, 'early_termination_effective_date' => now()->addMonth()->toDateString()]);
+        $bail($sortie = $this->property(), ['early_termination_requested_at' => now()->subDay()]);
+        $bail($echu = $this->property(), ['end_date' => now()->subDay()->toDateString()]);
+        $bail($vente = $this->property(['contract_type' => ContractType::Sale]));
+        Customer::query()->update(['seeking_contract_type' => null]);
+
+        dispatch_sync(new SendProspectMatchDigest);
+
+        $this->assertEqualsCanonicalizing(
+            [$libre->id, $preavis->id, $sortie->id, $echu->id, $vente->id],
+            array_column(AppNotification::query()->sole()->data['matches'], 'property_id'),
+        );
     }
 
     public function test_a_price_change_brings_an_old_property_back(): void

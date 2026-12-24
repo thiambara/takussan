@@ -29,6 +29,7 @@ import { useCreneauxDeVisite } from '@/lib/queries/visits';
 import { DELAI_DE_PREVENANCE_MINUTES } from '@/lib/visites/planification';
 import { ageDeLaDemande } from '@/lib/demandes/boite';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { OccupationDuBienPropose } from '@/components/crm/OccupationDuBienPropose';
 import { AGENT_CRM_QUERY_KEY, fetchMatchingProperties } from '@/lib/queries/agent-crm';
 import { cn } from '@/lib/utils';
 import { debutEffectif, finPrevue, type EtatDeLaFiche } from '@/lib/visites/etat-de-la-fiche';
@@ -1305,6 +1306,7 @@ function BiensCorrespondants({ clientId, prenom, numero }: { readonly clientId: 
                   {b.neighborhood ? ` · ${b.neighborhood}` : null}
                 </Link>
                 {detail ? <p className="truncate text-ui tabular-nums text-muted-foreground">{detail}</p> : null}
+                <OccupationDuBienPropose bien={b} />
               </div>
               {un ? (
                 <a href={un} target="_blank" rel="noopener noreferrer" aria-label={t('proposerA', { titre: b.title })} className={LIEN_DE_CARTE}>

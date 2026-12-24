@@ -3717,7 +3717,9 @@
       "private": "not public",
       "shareIntro": "Hello {firstName}, here are properties that match your search:",
       "share": "{count, plural, =0 {Pick properties to send} one {Send # property on WhatsApp} other {Send # properties on WhatsApp}}",
-      "noWhatsapp": "Without a reachable number, the selection cannot be sent on WhatsApp."
+      "noWhatsapp": "Without a reachable number, the selection cannot be sent on WhatsApp.",
+      "occupiedUntil": "Occupied until {jour}",
+      "occupied": "Occupied"
     },
     "referent": {
       "title": "Account owner",

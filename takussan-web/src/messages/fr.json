@@ -3674,7 +3674,9 @@
       "private": "non public",
       "shareIntro": "Bonjour {firstName}, voici des biens qui correspondent à votre recherche :",
       "share": "{count, plural, =0 {Choisissez des biens à envoyer} one {Envoyer # bien sur WhatsApp} other {Envoyer # biens sur WhatsApp}}",
-      "noWhatsapp": "Sans numéro joignable, la sélection ne peut pas être envoyée par WhatsApp."
+      "noWhatsapp": "Sans numéro joignable, la sélection ne peut pas être envoyée par WhatsApp.",
+      "occupiedUntil": "Occupé jusqu’au {jour}",
+      "occupied": "Occupé"
     },
     "referent": {
       "title": "Référent",

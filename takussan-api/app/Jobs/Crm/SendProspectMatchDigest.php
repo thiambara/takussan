@@ -5,13 +5,16 @@ namespace App\Jobs\Crm;
 use App\Domain\Notifications\NotificationCode;
 use App\Models\AppNotification;
 use App\Models\Customer;
+use App\Models\Enums\ContractType;
 use App\Models\Enums\RelationshipStatus;
 use App\Models\Property;
 use App\Models\User;
 use App\Models\UserCustomerRelationship;
 use App\Services\Crm\ProspectMatcher;
+use App\Services\Lease\BauxEnCours;
 use App\Services\Membership\MembershipCapabilityResolver;
 use App\Services\Model\NotificationService;
+use App\Services\Property\Occupation;
 use App\Support\Logging\SafeExceptionContext;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -30,6 +33,9 @@ use Throwable;
  * a changé (`property_price_histories`) dans les 24 h. *Saisis* s'ajoute à *publiés*, que le ticket
  * nomme seul : un bien PRIVÉ n'a pas toujours de `published_at`, et c'est justement le portefeuille
  * que le rapprochement existe pour montrer.
+ *
+ * **Ce qui n'entre pas** (TCK-3544, P300.10) : un bien à louer dont le bail court sans préavis. Il reste dans le
+ * rapprochement, avec son occupation ; le récapitulatif ne l'annonce que quand son locataire part.
  *
  * **Qui reçoit** : le référent du prospect (relation `is_primary` active), sinon celui qui l'a saisi
  * — et seulement s'il est encore du personnel de l'agence du bien : un fichier de prospects ne part
@@ -116,6 +122,13 @@ class SendProspectMatchDigest implements ShouldQueue
                 ->where('published_at', '>=', $since)
                 ->orWhere('created_at', '>=', $since)
                 ->orWhereHas('priceHistory', fn (Builder $h) => $h->where('changed_at', '>=', $since)))
+            // TCK-3544 — « à louer » ET sous un bail en vigueur dont personne n'est en préavis : rien à annoncer.
+            ->where(fn (Builder $q) => $q
+                ->where('contract_type', '!=', ContractType::Rent->value)
+                ->orWhereNotIn('id', BauxEnCours::enVigueur()
+                    ->whereNotNull('property_id')
+                    ->whereNot(fn (Builder $bail) => Occupation::onNotice($bail))
+                    ->select('property_id')))
             ->orderBy('id');
     }
 
