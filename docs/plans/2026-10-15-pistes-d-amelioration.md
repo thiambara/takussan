@@ -9630,7 +9630,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Budget ou zone modifiés : « 12 biens correspondent » reste le compte de l'ancienne recherche
 - Réf : P298.04
-- Statut : retenu · autonome
+- Statut : fait · TCK-3518
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/customer-dashboard/fiche/ModifierLaFiche.tsx:86-89`, `takussan-web/src/components/customer-dashboard/fiche/ResumeDuClient.tsx:310-320`, `takussan-web/src/components/customer-dashboard/fiche/DossierDuClient.tsx:178`, `takussan-web/src/components/property-form/PropertyForm.tsx:262-304`, `takussan-web/src/components/crm/PropertyMatchingCustomers.tsx:34-39`
 - Constat :
@@ -9641,6 +9641,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test Vitest temporaire (la relecture de la page y est simulée par de nouvelles propriétés).
 - Piste : invalider les correspondances au succès de la modification, du client comme du bien. Test : recherche modifiée → seconde lecture des correspondances.
 - Mesure (2026-12-24, f5fa17b02, mesureur) : relu `ModifierLaFiche.tsx`, `ResumeDuClient.tsx:310-320`, `PropertyForm.tsx` et `PropertyMatchingCustomers.tsx` ; test Vitest temporaire (retiré ; API simulée au niveau de `fetch`, routeur doublé, vrais hooks), formulaire doublé et propriétés neuves pour simuler la relecture → « ≤ 100 000 F » et « 12 biens correspondent » côte à côte alors que l'API n'en rend plus que 1, une seule requête de correspondances, `refresh` 1 fois. Côté bien, lu et non joué : aucun code n'invalide `matchingCustomers`, sous une clé qui ne porte que l'identifiant, fraîche cinq minutes. Classement : A1, le rapprochement se fait sur les critères du prospect (`docs/features.md:317`) et le bloc affiche ces critères au-dessus du compte ; le correctif n'est que l'invalidation des deux clés au succès, sans toucher au calcul ni au texte.
+- Mesure (2026-12-24, ab92a8e52, implementeur) : avant correctif, fiche entière montée : recherche modifiée alors que l'API ne rend plus que 1 bien → « 12 biens correspondent » reste ; bien enregistré → `matchingCustomers` jamais invalidée → le compte passe à « 1 bien correspond », et les clients rapprochés du bien sont à relire, équipements refusés compris ; un bien refusé ne relit rien (`FicheDuClient.relecture.test.tsx`, `PropertyForm.test.tsx`). Sans les invalidations, 3 rouges.
 
 ### Tâche cochée dans le dossier du client : « Prochaine action » la donne encore à faire
 - Réf : P298.05
