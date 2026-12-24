@@ -15,7 +15,7 @@ spec_refs:
     - "docs/features.md#11-gestion-des-biens"
   models: []
   pistes:
-    - "docs/plans/2026-10-15-pistes-d-amelioration.md#angle-279--modération-dune-annonce-vue-par-lagence--soumise-approuvée-refusée-republiée"
+    - "docs/plans/2026-10-15-pistes-d-amelioration.md#angle-279---publié---en-ligne---ce-que-disent-les-gestes-dun-bien-que-la-modération-ou-la-vérification-retient"
 tags: [front, biens, i18n, pistes]
 ---
 
