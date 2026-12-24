@@ -125,6 +125,38 @@ export const createLeaseSchema = z
 
 export type CreateLeaseFormValues = z.infer<typeof createLeaseSchema>;
 
+/** TCK-3578 — les termes d'un brouillon que `PATCH /api/leases/{id}` admet (`UpdateLeaseRequest`) et que le contrat imprime. */
+export const TERMES_MODIFIABLES = [
+  'monthly_charges',
+  'late_fee_percent',
+  'late_fee_grace_days',
+  'notice_period_days',
+  'early_termination_penalty_months',
+  'rent_review_max_pct',
+] as const;
+
+export type TermesDuBail = Record<(typeof TERMES_MODIFIABLES)[number], number | null>;
+
+/**
+ * Aux bornes d'`UpdateLeaseRequest`. Un champ vide n'est admis que s'il l'était au départ : `null` rendrait la main
+ * au réglage de l'agence ou au défaut, ce que « vider » ne dit pas ; « aucune » s'écrit 0.
+ */
+export function schemaDesTermes(depart: TermesDuBail): z.ZodType<TermesDuBail> {
+  const terme = (cle: keyof TermesDuBail, message: string, max: number, { min = 0, entier = true } = {}) => {
+    const borne = z.number({ error: message }).min(min, message).max(max, message);
+    const nombre = entier ? borne.int(message) : borne;
+    return z.preprocess((v) => (v === '' || v === undefined ? null : v), depart[cle] === null ? nombre.nullable() : nombre);
+  };
+  return z.object({
+    monthly_charges: terme('monthly_charges', msgValidation('lease.chargesNonNegative'), Number.MAX_SAFE_INTEGER, { entier: false }),
+    late_fee_percent: terme('late_fee_percent', msgValidation('lease.lateFeePercentInvalid'), 50, { entier: false }),
+    late_fee_grace_days: terme('late_fee_grace_days', msgValidation('lease.graceDaysInvalid'), 30),
+    notice_period_days: terme('notice_period_days', msgValidation('lease.noticePeriodInvalid'), 365, { min: 1 }),
+    early_termination_penalty_months: terme('early_termination_penalty_months', msgValidation('lease.earlyTerminationInvalid'), 12),
+    rent_review_max_pct: terme('rent_review_max_pct', msgValidation('lease.rentReviewCapInvalid'), 100, { entier: false }),
+  });
+}
+
 /**
  * TCK-681 (P13.01) — le loyer reçu règle une échéance EXISTANTE (`mark-paid`) : on choisit
  * l'échéance, pas un montant ni une période. La référence part en `transaction_id`.

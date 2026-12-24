@@ -89,6 +89,14 @@ export function CarteLoyer({
       {charges !== null ? (
         <p className="mt-1 text-ui text-muted-foreground tabular-nums">{t('charges', { montant: f.montantCourt(charges, lease.currency) })}</p>
       ) : null}
+      {/* TCK-3578 — un bail sans pénalité le dit ici, avant que le contrat ne l'imprime ; absente d'une lecture, elle se tait. */}
+      {!vente && lease.late_fee_percent !== undefined ? (
+        <p className="mt-1 text-ui text-muted-foreground tabular-nums" data-testid="penalite-du-bail">
+          {(lease.late_fee_percent ?? 0) > 0
+            ? t('penalite', { taux: f.nombre(lease.late_fee_percent!, { maximumFractionDigits: 2 }), jours: lease.late_fee_grace_days ?? 0 })
+            : t('sansPenalite')}
+        </p>
+      ) : null}
       {mois ? (
         <EtatDuMois
           echeance={mois}

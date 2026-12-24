@@ -20,6 +20,7 @@ import {
   ScrollText,
   Send,
   ShieldCheck,
+  SlidersHorizontal,
   Trash2,
   TrendingUp,
   Wallet,
@@ -72,6 +73,7 @@ import { AbandonnerLeBrouillon } from './fiche/AbandonnerLeBrouillon';
 import { CarteCaution, CarteDuree, CarteLoyer, totalDuDeLEcheance } from './fiche/CartesDuBail';
 import { useRelanceDeLaFiche } from './fiche/RelanceDuLoyer';
 import { FeuilleDeRevision } from './fiche/FeuilleDeRevision';
+import { FeuilleDesTermes } from './fiche/FeuilleDesTermes';
 import { FeuilleDesGarants, nomDuGarant, useEtatDeLaPiece } from './fiche/FeuilleDesGarants';
 import { OngletDocumentsDuBail, OngletHistoriqueDuBail } from './fiche/OngletsDuBail';
 import { Carte, Partie, TitreBloc, type PartieDuBail } from './fiche/PiecesDuBail';
@@ -625,6 +627,7 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
           onFermer={() => setFeuilleGarants(null)}
         />
       ) : null}
+      {ouvert === 'termes' ? <FeuilleDesTermes lease={lease} onFermer={fermerLeGeste} /> : null}
       {ouvert === 'reviser' ? (
         <FeuilleDeRevision
           lease={lease}
@@ -770,6 +773,7 @@ function BoutonPrincipal({
 }
 
 const ICONES: Record<GesteSecondaire, typeof Wallet> = {
+  termes: SlidersHorizontal,
   reviser: TrendingUp,
   renouveler: RefreshCw,
   document: Plus,

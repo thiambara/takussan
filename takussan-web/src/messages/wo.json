@@ -5008,6 +5008,8 @@
         "garant": "Garant"
       },
       "loyer": {
+        "penalite": "Pénalité de retard · {taux} % {jours, plural, =0 {sans délai de grâce} one {après # jour} other {après # jours}}",
+        "sansPenalite": "Pénalité de retard · Aucune",
         "titre": "Loyer",
         "prix": "Prix de vente",
         "echeance": "Loyer · échéance le {jour} du mois",
@@ -5040,6 +5042,16 @@
         "encaissee": "Encaissée le {date}",
         "aEncaisser": "À encaisser",
         "reprise": "Reprise du bail précédent"
+      },
+      "termes": {
+        "titre": "Modifier les termes",
+        "aide": "Le contrat imprimera ces termes. Saisissez 0 pour une pénalité, des charges ou une indemnité que vous n’appliquez pas.",
+        "penalite": "Pénalité de retard",
+        "delai": "Délai de grâce",
+        "plafond": "Plafond de révision",
+        "annuler": "Annuler",
+        "enregistrer": "Enregistrer",
+        "enregistre": "Termes enregistrés"
       },
       "revision": {
         "titre": "Réviser le loyer",
@@ -5088,6 +5100,7 @@
         "quittance": "Télécharger ma quittance",
         "contrat": "Télécharger mon contrat",
         "contratPdf": "Contrat PDF",
+        "termes": "Modifier les termes",
         "reviser": "Réviser le loyer",
         "renouveler": "Renouveler le bail",
         "document": "Ajouter un document",
@@ -23441,7 +23454,8 @@
       "lateFeePercentInvalid": "Pénalité invalide (0 à 50 %).",
       "graceDaysInvalid": "Nombre de jours de grâce invalide (de 0 à 30).",
       "earlyTerminationInvalid": "Indemnité invalide (0 à 12 mois).",
-      "noticePeriodInvalid": "Préavis invalide (1 à 365 jours)."
+      "noticePeriodInvalid": "Préavis invalide (1 à 365 jours).",
+      "rentReviewCapInvalid": "Plafond de révision invalide (0 à 100 %)."
     },
     "maintenance": {
       "propertyRequired": "Tànnal benn kër.",

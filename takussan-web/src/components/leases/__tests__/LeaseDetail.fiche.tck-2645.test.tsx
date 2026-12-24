@@ -50,6 +50,7 @@ vi.mock('@/lib/queries/leases', () => ({
   useLeasePayments: () => lecture('échéances', etat.paiements ? { data: etat.paiements } : undefined),
   useGenerateSchedule: () => generer,
   useReviewLeaseRent: () => revision,
+  useModifierLesTermes: () => ({ mutateAsync: vi.fn() }),
   useLeaseGuarantors: () => lecture('garants', { data: etat.garants }),
 }));
 vi.mock('@/lib/queries/documents', () => ({ useDocumentsGeneres: () => lecture('documents', { data: [] }) }));
@@ -855,5 +856,27 @@ describe('P269.09 (TCK-3281) — une lecture en échec ne se lit pas comme un do
     const parties = screen.getByTestId('partie-bailleur').parentElement!;
     expect(within(parties).getByRole('alert')).toHaveTextContent(fr.lease.guarantor.lectureEchouee);
     expect(within(dossierDuTelephone()).getByRole('alert')).toHaveTextContent(fr.lease.guarantor.lectureEchouee);
+  });
+});
+
+describe('TCK-3578 (P304.03) — les termes d’un brouillon', () => {
+  const sansPenalite = { status: 'draft', late_fee_percent: null, late_fee_grace_days: null };
+
+  it('un brouillon sans pénalité la dit et offre de la changer', () => {
+    etat.lease = bail({ ...SIGNATURE, edit_terms: true }, sansPenalite);
+    monter();
+    expect(screen.getByTestId('penalite-du-bail')).toHaveTextContent(fr.lease.fiche.loyer.sansPenalite);
+    fireEvent.click(within(carteActions()!).getByRole('button', { name: fr.lease.fiche.gestes.termes }));
+    expect(within(screen.getByTestId('feuille-des-termes')).getByLabelText(fr.lease.fiche.termes.penalite)).toHaveValue('');
+  });
+
+  it('envoyé en signature, ou sans droit de modifier : le geste est absent, la pénalité se lit encore', () => {
+    for (const lease of [bail({ ...SIGNATURE, edit_terms: false }, { ...sansPenalite, status: 'pending_signature' }), bail(LOCATAIRE, sansPenalite)]) {
+      etat.lease = lease;
+      const { unmount } = monter();
+      expect(screen.getByTestId('penalite-du-bail')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: fr.lease.fiche.gestes.termes })).toBeNull();
+      unmount();
+    }
   });
 });

@@ -6284,6 +6284,8 @@
         "garant": "Guarantor"
       },
       "loyer": {
+        "penalite": "Late fee · {taux}% {jours, plural, =0 {with no grace period} one {after # day} other {after # days}}",
+        "sansPenalite": "Late fee · None",
         "titre": "Rent",
         "prix": "Sale price",
         "echeance": "Rent · due on day {jour} of the month",
@@ -6316,6 +6318,16 @@
         "encaissee": "Collected on {date}",
         "aEncaisser": "To be collected",
         "reprise": "Carried over from the previous lease"
+      },
+      "termes": {
+        "titre": "Edit the terms",
+        "aide": "The contract will print these terms. Enter 0 for a late fee, charges or a termination fee you do not apply.",
+        "penalite": "Late fee",
+        "delai": "Grace period",
+        "plafond": "Review cap",
+        "annuler": "Cancel",
+        "enregistrer": "Save",
+        "enregistre": "Terms saved"
       },
       "revision": {
         "titre": "Review the rent",
@@ -6364,6 +6376,7 @@
         "quittance": "Download my receipt",
         "contrat": "Download my contract",
         "contratPdf": "Contract PDF",
+        "termes": "Edit the terms",
         "reviser": "Review the rent",
         "renouveler": "Renew the lease",
         "document": "Add a document",
@@ -23441,7 +23454,8 @@
       "lateFeePercentInvalid": "Invalid late fee (0 to 50%).",
       "graceDaysInvalid": "Invalid number of grace days (0 to 30).",
       "earlyTerminationInvalid": "Invalid penalty (0 to 12 months).",
-      "noticePeriodInvalid": "Invalid notice period (1 to 365 days)."
+      "noticePeriodInvalid": "Invalid notice period (1 to 365 days).",
+      "rentReviewCapInvalid": "Invalid review cap (0 to 100%)."
     },
     "maintenance": {
       "propertyRequired": "Select a property.",
