@@ -9,6 +9,7 @@ use App\Models\Enums\BankStatementLineDirection;
 use App\Models\Enums\BankStatementLineMatchStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 
@@ -64,6 +65,28 @@ class BankStatementLine extends AbstractModel implements HasAuditAgency
     public function confirmedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'confirmed_by');
+    }
+
+    /**
+     * Les lignes proposées sur ce paiement (ou sur cette part) repassent `unmatched` : il est rapproché ailleurs
+     * (TCK-1919), ignoré (TCK-3198), ou c'est une facture annulée (TCK-3461). Une ligne confirmée ne bouge pas.
+     * L'appelant tient déjà le verrou du paiement (l'ordre des verrous de `ReconciliationManager`).
+     */
+    public static function libererLesPropositionsSur(Model $payment, ?string $part = null): void
+    {
+        self::query()
+            ->where('match_status', BankStatementLineMatchStatus::Suggested)
+            ->where('matched_payment_type', $payment::class)
+            ->where('matched_payment_id', $payment->getKey())
+            // TCK-2793 — la même part seulement : la pénalité payée seule d'une échéance a sa propre ligne.
+            ->when($part === null, fn (Builder $q) => $q->whereNull('matched_part'), fn (Builder $q) => $q->where('matched_part', $part))
+            ->update([
+                'match_status' => BankStatementLineMatchStatus::Unmatched,
+                'matched_payment_type' => null,
+                'matched_payment_id' => null,
+                'matched_part' => null,
+                'match_confidence' => null,
+            ]);
     }
 
     public function scopeUnmatched(Builder $query): Builder

@@ -3,6 +3,7 @@
 namespace App\Services\Model;
 
 use App\Models\Agency;
+use App\Models\BankStatementLine;
 use App\Models\Booking;
 use App\Models\Customer;
 use App\Models\Enums\BookingStatus;
@@ -191,6 +192,8 @@ class InvoiceService
 
             $issued = in_array($locked->status, [InvoiceStatus::Sent, InvoiceStatus::Overdue], true);
             $locked->update(['status' => InvoiceStatus::Cancelled]);
+            // TCK-3461 (P281.06) — la ligne de relevé proposée sur elle redevient libre : sa validation rendait 422.
+            BankStatementLine::libererLesPropositionsSur($locked);
 
             if ($issued && $locked->kind !== InvoiceKind::CreditNote) {
                 $this->numbers->allocate($this->creditNoteFor($locked, $actor));
