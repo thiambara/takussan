@@ -371,7 +371,7 @@ voie d'écriture (angle 13, puis 47).
 | 292 | Réglages gardés en base qui nomment une entrée de configuration ou de code qu'un déploiement a retirée ou renommée (paramètres plateforme, réglages d'agence, intégrations et canaux, consignes de collecte et cibles du Radar, tâches du planificateur, face à `takussan-api/config` et aux enums), hors du modèle IA sans tarif de P274.06 et des règles de modification de l'angle 209 : valeur morte encore lue, repli silencieux, écran qui affiche un réglage sans effet — né de P274.06 | fait |
 | 293 | Contrôles à deux personnes (`SegregationOfDuties`, `PayoutService`, `PayoutMethodService`, `PlatformPayoutService`, factures de prestataire) quand le premier des deux est suspendu, retiré, effacé, change de rôle, ou agit par une délégation, hors du seuil de P275.05 : second geste accepté sur une demande que plus personne ne porte, geste que plus aucun second ne peut faire, même personne sous deux comptes ou deux profils — né de P275.05 | fait |
 | 294 | Ce qui continue pendant une fenêtre de maintenance alors que les écritures sont refusées (tâches de `takussan-api/routes/console.php`, files de jobs, relances et pénalités, échéance des codes et des liens, écrans de `takussan-web` qui reçoivent un 503 `maintenance.in_progress` en pleine saisie), hors des webhooks de P276.05 et du second facteur de P276.01 : pénalité ou expiration courue pendant que la personne ne pouvait pas agir, courriel qui invite à un geste refusé, saisie perdue — né de P276.05 | fait |
-| 295 | Agence suspendue vue par ceux qu'elle sert : locataires, bailleurs et candidats d'une agence `suspended` (relances, pénalités, expirations et rappels automatiques sous `takussan-api/app/Jobs` et `takussan-api/app/Console/Commands`, invitations, liens d'action et de paiement, demandes sans réponse), hors des gestes personnels du personnel de P276.02 : message qui renvoie vers une agence qui ne peut plus répondre, délai qui court contre un tiers, tâche automatique qui écrit encore — né de P276.02 | à faire |
+| 295 | Agence suspendue vue par ceux qu'elle sert : locataires, bailleurs et candidats d'une agence `suspended` (relances, pénalités, expirations et rappels automatiques sous `takussan-api/app/Jobs` et `takussan-api/app/Console/Commands`, invitations, liens d'action et de paiement, demandes sans réponse), hors des gestes personnels du personnel de P276.02 : message qui renvoie vers une agence qui ne peut plus répondre, délai qui court contre un tiers, tâche automatique qui écrit encore — né de P276.02 | fait |
 | 296 | Connexion et rattachement par Google, Facebook et Apple de bout en bout (`OAuthController`, `AbstractOAuthController`, `OAuthProvisioningService`, `OAuthSessionOpener`, page `takussan-web/src/app/(auth)/auth/oauth/[provider]/callback`), hors du `state` et du retour d'Apple de l'angle 277 et de la casse de l'e-mail déjà corrigée : compte existant rattaché sur la foi d'un e-mail non vérifié d'un côté ou de l'autre, fournisseur qui ne rend pas d'e-mail, conditions acceptées sans être montrées, compte bloqué ou en suppression, voie sociale qu'on ne peut plus détacher — né de P277.03 et P277.05 | à faire |
 | 297 | Phrases qui promettent par quel canal un avis arrivera (« par SMS », « sur WhatsApp », « par e-mail », « vous serez prévenu » dans `takussan-web/src/messages/fr.json` et `takussan-api/lang/fr`, hors des demandes de contact de P278.03 et de la politique de P278.04) face à `NotificationCode::mobile()`, `CodedNotification::via()` et `PreferenceResolver::defaultFor()` : canal que le code n'ouvre jamais, compte sans e-mail ou sans numéro vérifié à qui l'écran promet un message, invité ou tiers dit prévenu sans l'être — né de P278.03 | à faire |
 | 298 | Composants montés sous une page rendue au serveur dont le geste n'invalide que des clés de React Query que personne ne lit sur la page (`invalidateQueries` sans `router.refresh()` sous `takussan-web/src/components`, fiches de `takussan-web/src/app/(dashboard)`), hors du bandeau de modération de P279.06 et de `/api/auth/me` de l'angle 202 : geste réussi que l'écran ne montre pas, bouton resté offert, second appui en erreur — né de P279.06 | à faire |
@@ -393,6 +393,8 @@ voie d'écriture (angle 13, puis 47).
 | 314 | Décisions du personnel que rien ne permet de reprendre (vérification, validation, approbation, rejet : factures de prestataire, pièces et dossiers KYC, devis, avis, demandes de contact, sous `takussan-api/routes/api` et `takussan-api/app/Services`), hors des destinations de paiement de P293.07 : geste fait par erreur sans retour, contournement par une suppression ou une seconde ligne, auteur de la décision jamais affiché — né de P293.07 | à faire |
 | 315 | Date d'un paiement en ligne prise à l'heure où Takussan traite l'appel et non à celle du paiement (`paid_at ??= now()` de `PaymentGatewayService`, rejeu d'un webhook, nouvel essai tardif du fournisseur, « Vérifier » manuel), face à ce qui lit `paid_at` : quittance, historique du locataire, clôture et relevés du mois, ponctualité, hors de la pénalité de P294.01 : loyer payé à temps dit en retard, encaissement rangé au mois suivant — né de P294.01 | à faire |
 | 316 | Navigations que l'application décide seule pendant une saisie (`router.replace`, `router.push` et `location` sans geste de la personne sous `takussan-web/src/components`, `takussan-web/src/context` et `takussan-web/src/hooks` : session expirée, second facteur exigé, espace changé dans un autre onglet, accès perdu), hors de la fenêtre de maintenance de P294.04 et des relectures de l'angle 303 : formulaire modifié démonté sans avertissement, page d'origine oubliée au retour — né de P294.04 | à faire |
+| 317 | Droits rendus par l'API (`abilities`, `can_*`, `transitions` des ressources de `takussan-api/app/Http/Resources` et des modules `GestesDe…`) face aux refus posés avant la policy, par un middleware ou une garde de route (`takussan-api/bootstrap/app.php`, `takussan-api/app/Http/Middleware`, second facteur exigé, impersonation, module coupé), hors de l'agence suspendue de P295.05 et des fenêtres de maintenance de l'angle 294 : bouton offert puis refusé, geste possible jamais offert — né de P295.05 | à faire |
+| 318 | Agence passée `inactive` par l'effacement de son dernier administrateur (`ErasedAgencyAdmin`, ADR-0048, amendement du 2026-10-24) alors que des baux, réservations et interventions y courent encore, hors de la suspension de l'angle 295 et des gardes du dernier administrateur de l'angle 313 : loyer versé que personne n'enregistre, demande sans destinataire, pénalité et relance qui courent, reversement que personne n'approuve, locataire et bailleur jamais prévenus — né de P295.02 | à faire |
 
 
 ---
@@ -9052,3 +9054,131 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Se désabonner d'un résumé ou d'une alerte de recherche → 503 (mesuré, les deux routes), alors que les envois du matin continuent (lu, `routes/console.php:70,106`).
   - Établi comment : lecture, puis test temporaire.
 - Piste : calculer `active` à la lecture, sur les dates gardées en cache ; borner la durée de la copie à la fin de la fenêtre ; laisser passer le désabonnement en `read_only`. Test : statut lu avant la fin puis après → `active` faux sans attendre.
+
+## Angle 295 — Agence suspendue vue par ceux qu'elle sert
+
+*Exploré le 2026-12-24 sur `pre-dev` 62b3ee8f6, par l'explorateur, sans sous-agent. Relu par l'explorateur lui-même : l'ADR-0048 et ses amendements, `EnsureAgencyWritable`, `GestesDeLaPersonne`, `AgenceDeLObjet`, `GestesParLien`, `LiensDAction`, `ActionLinkController`, `RoutageEntrant`, `ApplyLateFeesJob`, `LateFeeCalculator`, `SendLeasePaymentReminders`, `BookingExpirationService`, `AutoCloseMaintenanceRequests`, `SendPropertyVisitReminders`, `InvitationService` (`remindPending`, `lookupActiveInvitation`), `InvitationRenewalRequests`, `SignalDesEngagements`, `SendFavoriteChangeAlerts`. Mesuré par deux tests temporaires (retirés ; base de test, charge 6 sur 8 cœurs), chaque scénario joué avec une agence active pour témoin, sauf la réponse WhatsApp. Aucun écran joué au navigateur. Conformes : les biens de l'agence quittent le site ; `SendFavoriteChangeAlerts` ne prend que les biens d'une agence publique (lu). Déjà tranché, donc non repris : les pénalités et relances courent sous suspension (ADR-0048, amendement du 2026-10-22), et toute écriture hors paiement y rend 423 (amendement du 2026-12-23). Les entrées qui suivent portent sur ce que ces deux règles laissent de côté.*
+
+### Un lien d'action ou une réponse WhatsApp écrit encore dans une agence suspendue, là où la même personne connectée est refusée
+- Réf : P295.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Support/Security/GestesDeLaPersonne.php:68`, `takussan-api/app/Services/Pont/GestesParLien.php:138-203`, `takussan-api/app/Http/Controllers/Api/ActionLinkController.php:65-101`, `takussan-api/app/Services/Pont/PontEntrant.php:132`, `takussan-api/app/Services/Pont/RoutageEntrant.php`
+- Constat :
+  - Le verrou laisse passer toute route sans `auth:sanctum`, rangée « personne » (lu). Ni le registre des gestes par lien ni le pont entrant ne lisent le statut de l'agence (lu).
+  - mesuré, prestataire assigné, agence suspendue : `POST /api/maintenance-requests/{id}/accept` → 423 ; `POST /api/a/{jeton}` pour le même geste → 200, `accepted_at` posé. L'ADR-0048 § 3 ferme nommément ce geste : « une agence suspendue ne reçoit plus de travail ».
+  - mesuré, bailleur à qui l'agence confie la confirmation des visites : par la route → 423 ; par lien → 200, visite `confirmed`.
+  - mesuré : écrire dans le fil depuis l'application → 423 ; répondre au même fil par WhatsApp → 200, message enregistré.
+  - La signature d'un état des lieux par lien suit le même chemin (lu, non jouée).
+  - Établi comment : lecture, puis tests temporaires.
+- Piste : juger l'agence de l'objet dans `GestesParLien::aLeDroit` et `executer`, donc aussi à l'ouverture de la page, sans consommer le lien : il resservirait après la levée. Pour la réponse WhatsApp, à trancher : la refuser en le disant, ou la garder comme exception écrite dans l'ADR. Test : chaque geste du registre, agence suspendue → refusé, lien non consommé. Garde : toute écriture publique qui touche un objet d'agence est nommée, comme les écritures authentifiées le sont dans `ecritures-rangees.txt`.
+
+### Un loyer réglé à l'agence pendant sa suspension ne peut pas être enregistré, et prend une pénalité qui reste due après la levée
+- Réf : P295.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Jobs/Lease/ApplyLateFeesJob.php`, `takussan-api/app/Services/Lease/LateFeeCalculator.php` (`isApplicable`), `takussan-api/app/Services/Payments/OfflinePaymentMeans.php`, `takussan-api/app/Http/Middleware/EnsureAgencyWritable.php:55`, `takussan-api/app/Services/Lease/LateFeeSettlement.php:15`
+- Constat :
+  - L'ADR-0048 laisse courir pénalités et relances parce que « le locataire paie encore » (lu). C'est vrai en ligne seulement : `mark-paid` est une écriture de l'agence, donc refusée.
+  - mesuré, agence suspendue sans fournisseur en ligne, loyer de 150 000 échu la veille, pénalité de 5 % sans délai de grâce :
+    - la page de paiement ne propose aucun paiement en ligne, mais donne toujours le numéro Orange Money et le téléphone de l'agence ;
+    - l'agent enregistre l'encaissement → 423 ;
+    - `ApplyLateFeesJob` → `late`, pénalité de 7 500 ; le locataire reçoit « Pénalité de retard appliquée » et « Loyer en retard » ;
+    - suspension levée, l'agent enregistre le loyer → `paid`, mais 7 500 restent dus.
+  - Témoin, agence active : loyer `paid`, aucune pénalité.
+  - Aucun geste n'abandonne une pénalité (lu ; voir P294.01, même suite pour une autre cause).
+  - Établi comment : lecture, puis test temporaire.
+- Piste : à trancher (argent). Soit laisser l'agence suspendue enregistrer un encaissement reçu ; soit ne poser aucune pénalité tant qu'elle est suspendue et que l'échéance ne se paie pas en ligne. Test : la séquence ci-dessus → aucune pénalité restante.
+
+### Le locataire ne peut pas dire que la panne persiste, puis l'intervention est close d'office faute de réponse
+- Réf : P295.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Console/Commands/AutoCloseMaintenanceRequests.php:44-54`, `takussan-api/app/Policies/MaintenanceRequestPolicy.php:122-130`, `takussan-api/app/Http/Resources/MaintenanceRequestResource.php:312-313`, `takussan-web/src/messages/fr.json:6798`, `takussan-api/lang/fr/notifications.php:854-856`
+- Constat :
+  - L'écran demande « Le problème est-il réglé ? Sans réponse de votre part, la demande sera close dans 7 jours. » (lu).
+  - mesuré, intervention terminée depuis six jours, agence suspendue : l'API rend `can_contest_resolution` vrai ; contester → 423. Deux jours après, `maintenance:auto-close` → `closed`.
+  - Le texte de cette clôture est « Sans réponse sous 7 jours, l'intervention a été clôturée automatiquement » (lu), alors que le locataire a répondu.
+  - mesuré : une fois la suspension levée, contester → 403, la demande étant close.
+  - Témoin, agence active : contester → 200, la demande repart et n'est pas close.
+  - Établi comment : lecture, puis test temporaire.
+- Piste : ne pas clore d'office tant que l'agence est suspendue, et rendre le délai à la levée ; sinon le premier passage qui suit clôt tout. Autre voie, à trancher : laisser passer la contestation, qui ne confie aucun travail neuf. Test : intervention terminée, suspension de dix jours, levée → elle se conteste encore.
+
+### Une demande de réservation se paie encore chez une agence suspendue, ne s'annule plus, puis expire comme si l'agence n'avait pas répondu
+- Réf : P295.04
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Support/Security/GestesDeLaPersonne.php:57`, `takussan-api/app/Models/Booking.php:122`, `takussan-api/app/Services/Booking/BookingExpirationService.php:112-165`, `takussan-api/app/Services/Booking/GestesDeLaReservation.php` (`pour`, `peutAnnuler`), `takussan-api/lang/fr/notifications.php:252-259`
+- Constat :
+  - L'ADR-0048 § 5 garde ouverts les paiements d'une « réservation déjà payée » (lu). Le code admet tout paiement du client, premier acompte compris, tant que la demande est `pending` ou `confirmed` (lu).
+  - mesuré, demande en attente depuis 47 h, agence suspendue : le client crée l'acompte → 201, ouvre le paiement Wave → 200, webhook → `paid`. Deux heures après, la tâche des 48 h → réservation `expired`, acompte toujours encaissé.
+  - Personne ne pouvait accepter la demande : mesuré, confirmer → 423. Rembourser → 423 aussi : l'acompte attend la levée.
+  - mesuré, côté client : `abilities` rend `cancel` et `pay` ; annuler sa demande, ou sa réservation confirmée → 423. Témoin : 200.
+  - L'avis d'expiration dit : « n'a pas reçu de réponse dans le délai imparti par l'agence […] Vous pouvez soumettre une nouvelle demande si le bien est toujours disponible » (lu). Rien n'y parle de suspension, et le bien n'est plus sur le site.
+  - Avec une agence active, l'acompte d'une demande expirée reste aussi encaissé (mesuré), mais elle pouvait accepter à temps et peut rembourser.
+  - Établi comment : lecture, puis tests temporaires.
+- Piste : à trancher (argent). Refuser le premier paiement d'une demande encore `pending` ; laisser le client annuler, ce qui retire un engagement au lieu d'en créer un ; écrire un motif d'expiration propre. Test : agence suspendue, demande en attente → paiement refusé, annulation acceptée ; réservation confirmée déjà entamée → solde accepté.
+
+### Le locataire, le client et le bailleur ne sont jamais avertis de la suspension, et gardent des boutons qui échouent
+- Réf : P295.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Controllers/Api/Admin/AgencyModerationController.php:419-428,487-495`, `takussan-web/src/app/(dashboard)/app/layout.tsx:92-110`, `takussan-web/src/components/layout/AppShell.tsx:246`, `takussan-api/lang/fr/errors.php:46`
+- Constat :
+  - La suspension prévient les seuls administrateurs de l'agence (lu). Le bandeau ne lit que l'agence du profil actif : un locataire ou un client sans profil d'agence ne le voit pas (lu).
+  - Hors de ce bandeau et de la console, aucun composant du front ne lit qu'une agence est suspendue (mesuré : `grep` de `suspended` sous `src`, hors tests).
+  - mesuré, agence suspendue : l'API déclare possibles des gestes qu'elle refuse ensuite en 423 : annuler une réservation, annuler une visite, contester une réparation. Les droits rendus suivent les policies, le refus vient d'un middleware qu'elles ne connaissent pas (lu).
+  - Le refus est écrit pour l'équipe : « ses données restent consultables et exportables, mais aucune modification n'est possible » (lu). Il ne dit au locataire ni quoi faire, ni qui joindre, y compris pour une panne urgente (mesuré : la signaler → 423).
+  - Établi comment : lecture, `grep`, puis tests temporaires. Les écrans n'ont pas été joués.
+- Piste : rendre l'état de l'agence avec le bail, la réservation et la visite ; masquer les gestes refusés et dire en une phrase ce qui reste possible (payer, lire). Texte propre au tiers pour ce 423. À trancher : prévenir ou non les locataires, et quel contact donner en cas d'urgence. Test : agence suspendue, les gestes refusés sont absents des droits rendus.
+
+### Un préavis de départ refusé pendant la suspension repousse d'autant la date où le locataire peut partir
+- Réf : P295.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Lease/EarlyTerminationService.php` (`premiereDateDEffet`, `request`), `takussan-api/app/Http/Middleware/EnsureAgencyWritable.php:55`, `takussan-api/app/Support/Security/GestesDeLaPersonne.php` (`PREAVIS`)
+- Constat :
+  - mesuré : le locataire donne son préavis, agence suspendue → 423 ; témoin → 201.
+  - La première date d'effet permise est « aujourd'hui plus le préavis du bail » (lu). Chaque jour de suspension retarde donc le départ d'un jour, et le loyer court (déduit, à vérifier).
+  - Le refus lui-même suit la règle du 2026-12-23, « le paiement du locataire reste la seule exception ». La décision ne dit rien du délai : l'ADR-0048 écarte pourtant l'idée que « le locataire paierait la sanction de son agence », à propos des paiements (lu).
+  - Établi comment : lecture, puis test temporaire pour le refus.
+- Piste : à trancher par le porteur, la règle étant la sienne : admettre le préavis comme seconde exception, ou accepter après la levée une date comptée depuis la première demande refusée. Test : préavis tenté sous suspension → le délai court depuis ce jour.
+
+### Le visiteur reçoit le rappel d'une visite chez une agence suspendue, sans pouvoir l'annuler
+- Réf : P295.07
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Jobs/SendPropertyVisitReminders.php` (`sendWindow`), `takussan-api/app/Http/Resources/PropertyVisitResource.php:266,641`
+- Constat :
+  - mesuré, visite confirmée à 24 h, agence suspendue : le visiteur reçoit « Rappel de visite » ; la fiche publique du bien → 404 ; `cancel` lui est rendu possible, et annuler → 423. Témoin : 200.
+  - La sélection du rappel ne lit que le statut et l'heure de la visite (lu).
+  - La personne se déplace donc sur rappel de Takussan, pour un bien que Takussan a retiré du site (déduit). L'agence, qui ne peut plus rien écrire, ne peut pas non plus annuler (déduit du verrou, non joué).
+  - Établi comment : lecture, puis test temporaire.
+- Piste : à trancher : laisser le visiteur annuler et ne plus rappeler, ou suspendre la visite avec un avis au moment de la suspension de l'agence. Test : visite confirmée, agence suspendue → aucun rappel, annulation par le visiteur acceptée.
+
+### Une agence suspendue continue de recruter : ses invitations sont relancées et acceptées, puis l'invité ne peut rien faire
+- Réf : P295.08
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Invitation/InvitationService.php:871-900,945-980`, `takussan-api/app/Models/Invitation.php:251-262`, `takussan-api/app/Services/Invitation/InvitationRenewalRequests.php`, `takussan-api/app/Http/Resources/PublicInvitationPreviewResource.php:54`
+- Constat :
+  - `suspendue()` d'une invitation juge l'émetteur, jamais l'agence (lu).
+  - mesuré, invitation de bailleur, agence suspendue :
+    - `remindPending()` compte un rappel, comme pour l'agence active ;
+    - l'aperçu présente l'agence comme vérifiée, sans mot de la suspension ;
+    - accepter → 200, compte créé, profil `active` ; son premier geste, proposer un bien → 423.
+  - mesuré, lien expiré : demander un nouveau lien → 202 « requested », borne de 24 h consommée ; l'administrateur qui le renvoie → 423.
+  - P129.03 a déjà fermé ce chemin pour une agence supprimée (lu, `lookupActiveInvitation`).
+  - Établi comment : lecture, puis test temporaire.
+- Piste : ne plus rappeler, et rendre à l'acceptation le 410 `invitation.token_suspended` qui existe déjà, sans révoquer : le lien resservirait après la levée. À trancher : le sort de l'échéance de sept jours. Test : agence suspendue → aucun rappel, acceptation refusée ; levée → le même lien passe.
+
+### Petites améliorations : les engagements de l'agence sont signalés en retard sans que personne puisse y répondre
+- Réf : P295.09
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/app/Services/Messaging/SignalDesEngagements.php` (`candidats`, `doitSignaler`), `takussan-api/routes/console.php:103`
+- Constat :
+  - mesuré, engagement d'un agent échu depuis deux heures, agence suspendue : `commitments:signal` écrit dans le fil « en retard », puis demande au locataire si c'est tenu. L'agent qui le déclare tenu → 423 ; le locataire qui répond « pas encore », ou écrit dans le fil → 423. Témoin : l'agent → 200.
+  - Trois relances peuvent suivre, une tous les trois jours (lu).
+  - Établi comment : lecture, puis test temporaire.
+- Piste : ne pas prendre les engagements d'une agence suspendue ; les marques n'étant pas posées, le signal part à la levée. Test : agence suspendue → aucun événement ; levée → un seul.
