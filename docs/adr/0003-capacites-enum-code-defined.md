@@ -2,6 +2,7 @@
 
 - **Statut** : Accepté, **amendé le 2026-10-24** (cf. § *Amendement du 2026-10-24 — `payments.reconcile`,
   et une capacité neuve qu'un geste existant exige*)
+- **Amendé le 2026-12-24** : l'éditeur de rôles dit les prérequis d'une capacité et celles qui n'agissent pas pour ce type de rôle (P291.08)
 - **Date de la décision** : 2026-05-17 · **Rédigé rétroactivement** : 2026-08-12
 - **Tickets** : TCK-278 (phase 1) · TCK-279 (phase 2 — `blocked`, non implémentée)
 
@@ -114,3 +115,17 @@ ne la reçoit de nulle part : exiger la capacité neuve lui retirerait le geste.
 - Un rôle personnalisé de base `agent` à qui l'éditeur donne `payments.reconcile` n'en tire rien
   (forme « admin ET capacité »), et l'éditeur ne le dit pas.
 
+## Amendement du 2026-12-24 — l'éditeur dit ce qu'une capacité demande, et pour quel rôle elle agit
+
+Piste P291.08, validée par la session sur la délégation du porteur du 2026-12-23. L'amendement du
+2026-10-24 notait que l'éditeur ne disait pas qu'une capacité peut rester sans effet pour un rôle.
+
+1. `GET /api/capabilities` sert, pour chaque capacité, ses prérequis et les types de profil où elle
+   agit, en codes ; le front écrit les phrases.
+2. Une capacité qui en demande une autre reste cochable, avec la mention de l'autre tant qu'elle
+   manque.
+3. Une capacité sans effet pour le type de profil du rôle suit la règle de TCK-2676 : case
+   désactivée, raison à côté, hors du compte, gardée si elle est déjà accordée.
+
+Aucun droit ne change : le résolveur et les policies restent seuls juges. Un test compare le
+catalogue servi aux policies.
