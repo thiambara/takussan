@@ -28,14 +28,17 @@ vi.mock('@/lib/access/server-guards', () => ({
 vi.mock('@/components/property-form/PropertyWizard', () => ({
   PropertyWizard: ({
     agenceDuChoixDuBailleur,
+    choixDuBailleurIllisible,
     peutInviterUnBailleur,
   }: {
     agenceDuChoixDuBailleur?: number | null;
+    choixDuBailleurIllisible?: boolean;
     peutInviterUnBailleur?: boolean;
   }) => (
     <div
       data-testid="assistant"
       data-agence-du-choix={String(agenceDuChoixDuBailleur ?? 'aucune')}
+      data-choix-illisible={String(Boolean(choixDuBailleurIllisible))}
       data-invitation={String(Boolean(peutInviterUnBailleur))}
     />
   ),
@@ -110,5 +113,42 @@ describe('/app/properties/new — à qui le choix du bailleur est offert (TCK-99
     mockAgence.mockResolvedValue({ id: 9, kind: 'individual' });
     expect(await agenceDuChoix()).toBe('aucune');
     expect(screen.getByTestId('assistant')).toHaveAttribute('data-invitation', 'false');
+  });
+
+  // P286.08 (TCK-3394) — l'absence du choix se dit quand elle vient d'une panne, et là seulement.
+  const choixIllisible = async () => {
+    await agenceDuChoix();
+    return screen.getByTestId('assistant').getAttribute('data-choix-illisible');
+  };
+
+  it('P286.08 — agence illisible, les deux droits tenus : l’assistant le sait', async () => {
+    mockAgence.mockResolvedValue(null);
+    expect(await choixIllisible()).toBe('true');
+  });
+
+  it.each([
+    ['une agence lue', () => {}],
+    ['un indépendant lu', () => mockAgence.mockResolvedValue({ id: 9, kind: 'individual' })],
+    [
+      'une agence illisible, sans `properties.update_any`',
+      () => {
+        mockAgence.mockResolvedValue(null);
+        capacites.valeur = ['properties.create'];
+      },
+    ],
+    [
+      'une proposition',
+      () => {
+        mockAgence.mockResolvedValue(null);
+        mockGetMe.mockResolvedValue({ id: 1, roles: ['owner'], agency_id: 9 });
+      },
+    ],
+    [
+      'un compte sans agence',
+      () => mockGetMe.mockResolvedValue({ id: 1, roles: ['agency_admin'], agency_id: null }),
+    ],
+  ])('P286.08 — %s : rien à dire', async (_cas, poser) => {
+    poser();
+    expect(await choixIllisible()).toBe('false');
   });
 });

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, renderHook, screen, waitFor } from '@testing-library/react';
+import { render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import userEvent from '@testing-library/user-event';
 
@@ -109,10 +109,10 @@ const BAILLEURS = {
 
 const LIBELLE = 'Au nom de qui saisissez-vous ce bien ?';
 
-async function allerAuBoutDepuisLePremierPas(choisir: string | null, agence: number | null = 3) {
+async function allerAuBoutDepuisLePremierPas(choisir: string | null, agence: number | null = 3, illisible = false) {
   brouillon.etat.draft = { step: 0, data: COMPLET };
   const user = userEvent.setup();
-  render(withIntl(<PropertyWizard agenceDuChoixDuBailleur={agence} />));
+  render(withIntl(<PropertyWizard agenceDuChoixDuBailleur={agence} choixDuBailleurIllisible={illisible} />));
   await screen.findByRole('progressbar', { value: { text: 'Étape 1 sur 6' } });
   if (choisir !== null) {
     await user.click(screen.getByRole('combobox', { name: LIBELLE }));
@@ -246,5 +246,34 @@ describe('P269.11 (TCK-3285) — bailleurs non lus', () => {
     expect(screen.queryByText(/^Aucun bailleur actif/)).toBeNull();
     await userEvent.setup().click(screen.getByRole('button', { name: 'Réessayer' }));
     expect(refetch).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('P286.08 (TCK-3394) — l’agence n’a pas pu être lue : le choix absent se dit', () => {
+  it('le libellé du champ, l’erreur commune et « Réessayer » ; le choix revient sans perdre la saisie', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(withIntl(<PropertyWizard choixDuBailleurIllisible />));
+    const bloc = await screen.findByRole('group', { name: LIBELLE });
+    expect(within(bloc).getByRole('alert')).toHaveTextContent('Une erreur est survenue');
+    expect(screen.queryByRole('combobox', { name: LIBELLE })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('radio', { name: 'Villa' }));
+    await user.click(within(bloc).getByRole('button', { name: 'Réessayer' }));
+    expect(routeur.refresh).toHaveBeenCalledTimes(1);
+
+    rerender(withIntl(<PropertyWizard agenceDuChoixDuBailleur={3} />));
+    expect(await screen.findByRole('combobox', { name: LIBELLE })).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: LIBELLE })).not.toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Villa' })).toBeChecked();
+  });
+
+  it('la publication reste possible, au nom de personne d’autre', async () => {
+    expect(await allerAuBoutDepuisLePremierPas(null, null, true)).not.toHaveProperty('owner_id');
+  });
+
+  it('sans ce signal, rien ne s’affiche', async () => {
+    render(withIntl(<PropertyWizard />));
+    await screen.findByRole('progressbar', { value: { text: 'Étape 1 sur 6' } });
+    expect(screen.queryByText(LIBELLE)).not.toBeInTheDocument();
   });
 });

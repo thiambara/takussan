@@ -31,7 +31,7 @@ import type { Tag } from '@/types/tag';
 import { isFieldRelevant, type ConditionalFieldKey } from './field-matrix';
 import { PROPERTY_ENUM_NAMESPACES } from './options';
 import { avecBailleur, toCreatePayload } from './payload';
-import { ChoixDuBailleur, type BailleurInvite } from './ChoixDuBailleur';
+import { ChoixDuBailleur, ChoixDuBailleurIllisible, type BailleurInvite } from './ChoixDuBailleur';
 import { WizardShell, type WizardStepDef } from './wizard/WizardShell';
 import { StepBien } from './wizard/steps/StepBien';
 import { StepLieu } from './wizard/steps/StepLieu';
@@ -304,6 +304,11 @@ interface PropsDeLAssistant {
    */
   readonly agenceDuChoixDuBailleur?: number | null;
   /**
+   * P286.08 (TCK-3394) — l'agence n'a pas pu être lue, et l'auteur aurait peut-être eu ce choix : l'échec
+   * se dit à sa place. La publication reste possible, au nom de l'auteur.
+   */
+  readonly choixDuBailleurIllisible?: boolean;
+  /**
    * TCK-1000 (P15.06, Q2) — le choix offre « Inviter un nouveau bailleur » : l'admin, ou
    * `team.invite` (la page en juge, comme `/app/owners`). Sans choix du bailleur, sans effet.
    */
@@ -351,6 +356,7 @@ export function AssistantDePublication({
   quotaNote,
   fraisDAgence = true,
   agenceDuChoixDuBailleur = null,
+  choixDuBailleurIllisible = false,
   peutInviterUnBailleur = false,
   brouillon,
   anonyme,
@@ -881,6 +887,8 @@ export function AssistantDePublication({
               invite={bailleurInvite}
               onInvite={setBailleurInvite}
             />
+          ) : choixDuBailleurIllisible ? (
+            <ChoixDuBailleurIllisible />
           ) : null}
         </>
       ),
