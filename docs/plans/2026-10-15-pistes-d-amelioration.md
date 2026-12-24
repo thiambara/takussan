@@ -370,7 +370,7 @@ voie d'écriture (angle 13, puis 47).
 | 291 | Rôles personnalisés aux capacités dépareillées (agir sans lire, lire sans agir : `payouts.*`, `crm.*`, `roles.*`, `payments.*`, `reports.*` de `Capability`) face à l'éditeur de rôles (`takussan-web/src/components/admin/roles`) et aux écrans qui les lisent par `useCan` : onglet ouvert sur une liste vide, avis reçu sans accès à l'objet, capacité accordée qu'aucun écran ne permet d'exercer, éditeur qui ne prévient pas — né de P273.02 et P273.06 | fait |
 | 292 | Réglages gardés en base qui nomment une entrée de configuration ou de code qu'un déploiement a retirée ou renommée (paramètres plateforme, réglages d'agence, intégrations et canaux, consignes de collecte et cibles du Radar, tâches du planificateur, face à `takussan-api/config` et aux enums), hors du modèle IA sans tarif de P274.06 et des règles de modification de l'angle 209 : valeur morte encore lue, repli silencieux, écran qui affiche un réglage sans effet — né de P274.06 | fait |
 | 293 | Contrôles à deux personnes (`SegregationOfDuties`, `PayoutService`, `PayoutMethodService`, `PlatformPayoutService`, factures de prestataire) quand le premier des deux est suspendu, retiré, effacé, change de rôle, ou agit par une délégation, hors du seuil de P275.05 : second geste accepté sur une demande que plus personne ne porte, geste que plus aucun second ne peut faire, même personne sous deux comptes ou deux profils — né de P275.05 | fait |
-| 294 | Ce qui continue pendant une fenêtre de maintenance alors que les écritures sont refusées (tâches de `takussan-api/routes/console.php`, files de jobs, relances et pénalités, échéance des codes et des liens, écrans de `takussan-web` qui reçoivent un 503 `maintenance.in_progress` en pleine saisie), hors des webhooks de P276.05 et du second facteur de P276.01 : pénalité ou expiration courue pendant que la personne ne pouvait pas agir, courriel qui invite à un geste refusé, saisie perdue — né de P276.05 | à faire |
+| 294 | Ce qui continue pendant une fenêtre de maintenance alors que les écritures sont refusées (tâches de `takussan-api/routes/console.php`, files de jobs, relances et pénalités, échéance des codes et des liens, écrans de `takussan-web` qui reçoivent un 503 `maintenance.in_progress` en pleine saisie), hors des webhooks de P276.05 et du second facteur de P276.01 : pénalité ou expiration courue pendant que la personne ne pouvait pas agir, courriel qui invite à un geste refusé, saisie perdue — né de P276.05 | fait |
 | 295 | Agence suspendue vue par ceux qu'elle sert : locataires, bailleurs et candidats d'une agence `suspended` (relances, pénalités, expirations et rappels automatiques sous `takussan-api/app/Jobs` et `takussan-api/app/Console/Commands`, invitations, liens d'action et de paiement, demandes sans réponse), hors des gestes personnels du personnel de P276.02 : message qui renvoie vers une agence qui ne peut plus répondre, délai qui court contre un tiers, tâche automatique qui écrit encore — né de P276.02 | à faire |
 | 296 | Connexion et rattachement par Google, Facebook et Apple de bout en bout (`OAuthController`, `AbstractOAuthController`, `OAuthProvisioningService`, `OAuthSessionOpener`, page `takussan-web/src/app/(auth)/auth/oauth/[provider]/callback`), hors du `state` et du retour d'Apple de l'angle 277 et de la casse de l'e-mail déjà corrigée : compte existant rattaché sur la foi d'un e-mail non vérifié d'un côté ou de l'autre, fournisseur qui ne rend pas d'e-mail, conditions acceptées sans être montrées, compte bloqué ou en suppression, voie sociale qu'on ne peut plus détacher — né de P277.03 et P277.05 | à faire |
 | 297 | Phrases qui promettent par quel canal un avis arrivera (« par SMS », « sur WhatsApp », « par e-mail », « vous serez prévenu » dans `takussan-web/src/messages/fr.json` et `takussan-api/lang/fr`, hors des demandes de contact de P278.03 et de la politique de P278.04) face à `NotificationCode::mobile()`, `CodedNotification::via()` et `PreferenceResolver::defaultFor()` : canal que le code n'ouvre jamais, compte sans e-mail ou sans numéro vérifié à qui l'écran promet un message, invité ou tiers dit prévenu sans l'être — né de P278.03 | à faire |
@@ -391,6 +391,8 @@ voie d'écriture (angle 13, puis 47).
 | 312 | Nom de lieu saisi ou collecté en texte puis rattaché au référentiel après un renommage ou une fusion (`GeoNeighborhoodResolver::trouver`, `RadarNeighborhoodMatcher`, `GeoAddressCanonicalizer`, imports CSV de biens, `takussan-web/src/components/property-form/ChampsLieu.tsx`), hors des critères de recherche des angles 67 et 99 et des cibles et variantes de P292.01 : ancien nom qui recrée une proposition en double, annonce du Radar laissée sans quartier — né de P292.01 | à faire |
 | 313 | Gardes du dernier administrateur d'une agence (`AgencyMemberRemovalService`, `AgencyMemberRoleController`, `TeamMemberSuspensionService`, `AgencyRoleService`) qui comptent des profils sans lire leur statut ni `users.status`, hors du titre d'administrateur principal de l'angle 225 et des approbateurs de P293.01 : dernier administrateur en état d'agir retiré ou rétrogradé parce qu'il en reste un suspendu ou bloqué, agence que plus personne n'administre — né de P293.01 | à faire |
 | 314 | Décisions du personnel que rien ne permet de reprendre (vérification, validation, approbation, rejet : factures de prestataire, pièces et dossiers KYC, devis, avis, demandes de contact, sous `takussan-api/routes/api` et `takussan-api/app/Services`), hors des destinations de paiement de P293.07 : geste fait par erreur sans retour, contournement par une suppression ou une seconde ligne, auteur de la décision jamais affiché — né de P293.07 | à faire |
+| 315 | Date d'un paiement en ligne prise à l'heure où Takussan traite l'appel et non à celle du paiement (`paid_at ??= now()` de `PaymentGatewayService`, rejeu d'un webhook, nouvel essai tardif du fournisseur, « Vérifier » manuel), face à ce qui lit `paid_at` : quittance, historique du locataire, clôture et relevés du mois, ponctualité, hors de la pénalité de P294.01 : loyer payé à temps dit en retard, encaissement rangé au mois suivant — né de P294.01 | à faire |
+| 316 | Navigations que l'application décide seule pendant une saisie (`router.replace`, `router.push` et `location` sans geste de la personne sous `takussan-web/src/components`, `takussan-web/src/context` et `takussan-web/src/hooks` : session expirée, second facteur exigé, espace changé dans un autre onglet, accès perdu), hors de la fenêtre de maintenance de P294.04 et des relectures de l'angle 303 : formulaire modifié démonté sans avertissement, page d'origine oubliée au retour — né de P294.04 | à faire |
 
 
 ---
@@ -8900,3 +8902,134 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test temporaire.
 - Piste : juger l'appartenance sans filtre de statut pour ce contrôle, et nommer ce motif. Test : profil suspendu → 403 ; aucun profil → 200.
 - Mesure (2026-12-24, ba6a20071, mesureur) : relu `PlatformPayoutService::mayHold`, `approve`, `markPaid` et `summary`, `isStaffAt`, `PanneauDuReversement.tsx`, l'ADR-0031 § 3 et l'ADR-0039 § 4 ; test temporaire (retiré ; base de test, charge 5 à 6 sur 8 cœurs), super-admin sans profil, ou administrateur ou agent de l'agence payée → profil `active` : `approve` 403 `segregation.approve` et `mark-paid` 403 `segregation.pay`, avec les textes français « Vous avez préparé ce reversement, ou en êtes le bénéficiaire… » et « Vous avez approuvé ce reversement, ou en êtes le bénéficiaire… » ; profil `suspended` : 200 aux deux gestes, comme sans profil, et `actionable_by_me` le compte. Le constat tient, et il vaut aussi pour l'agent et pour le paiement. Le panneau ne masque le bouton qu'à qui a clôturé ou approuvé (lu) : le membre actif l'apprend donc par le refus. Les textes sont partagés avec la chaîne agence → bailleur : le motif « membre de l'agence » demande son propre code. Classement : V2, un super-admin admis aujourd'hui serait refusé, et V7, texte neuf ; l'ADR-0031 § 3 permet de tester une appartenance sans filtre de statut, mais ne range pas ce contrôle parmi ces cas, et l'ADR-0039 ne parle que du « bénéficiaire ». Recommandation : refuser aussi le profil suspendu, d'agent ou d'administrateur, pour les deux gestes et le résumé, sans toucher à `isStaffAt`, qui sert ailleurs ; et un motif à part, « vous êtes membre de cette agence ».
+
+## Angle 294 — Ce qui continue pendant une fenêtre de maintenance
+
+*Exploré le 2026-12-24 sur `pre-dev` fab6ddfbb, par l'explorateur, sans sous-agent. Relu par l'explorateur lui-même : `MaintenanceService`, `MaintenanceMode`, `routes/console.php`, `ApplyLateFeesJob`, `LateFeeCalculator`, `SendLeasePaymentReminders`, `BookingExpirationService`, `AccountDeletionService`, `ExecuteScheduledAccountDeletions`, `ExpireInvitations`, `MaintenanceBanner`, `EcranDeMaintenance`, le relais `api/maintenance/status`, la déconnexion et les textes de la console. Mesures : un test PHP temporaire (requêtes HTTP et tâches réelles, base de test, Wave simulé, horloge déplacée) et un test vitest temporaire, retirés tous deux ; charge 4 à 5 sur 8 cœurs. Limites : aucun écran joué au navigateur ; le nouvel essai de Wave n'est pas mesuré ; les engagements du fil, les délégations et les contre-offres n'ont été que parcourus. Rappel : la console annonce à l'opérateur que « les tâches planifiées continuent » (`fr.json:18893`). Le principe est donc connu ; les constats portent sur ce qu'il coûte à une personne à qui le geste est refusé au même moment.*
+
+### Un loyer payé dans le délai prend une pénalité quand la confirmation tombe pendant un arrêt complet
+- Réf : P294.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/routes/console.php:50`, `takussan-api/app/Jobs/Lease/ApplyLateFeesJob.php`, `takussan-api/app/Services/Lease/LateFeeCalculator.php` (`isApplicable`, `apply`), `takussan-api/app/Services/Payments/PaymentGatewayService.php:860-862`
+- Constat :
+  - En `down`, le webhook du fournisseur est refusé en 503 et journalisé pour être rejoué (lu, P276.05). La tâche des pénalités passe à 02:00 sans lire la fenêtre ni ce journal (lu).
+  - mesuré : loyer de 150 000 dû le 1er, 5 jours de grâce, pénalité de 5 %. Checkout Wave ouvert le 5 à 21 h 55, fenêtre `down` ouverte vers 22 h 10, webhook signé → 503. À 02:00 le 6, `ApplyLateFeesJob` → `late`, pénalité 7 500. Rejeu depuis la console à 08 h 30 → 200, loyer `paid`, mais `late_fee_amount` 7 500 et `late_fee_paid_at` nul : la pénalité reste due.
+  - `paid_at` vaut l'heure du rejeu (mesuré : 2026-12-06 08:30), pas celle du paiement : la ligne dit elle-même « payé en retard ».
+  - Aucun geste n'abandonne une pénalité : `grep` de `waive` et d'annulation de `late_fee` sous `app` et `routes` → un seul résultat, un commentaire de `LateFeeSettlement.php:15` qui distingue la remise du règlement.
+  - Établi comment : lecture, puis test temporaire.
+- Piste : ne pas appliquer de pénalité tant qu'une fenêtre `down` est ouverte, ni tant qu'un webhook de paiement refusé pour maintenance attend son rejeu ; la tâche est idempotente et rattrape au passage suivant. À trancher : retirer au rejeu une pénalité posée après l'heure de l'appel refusé. Test : la séquence ci-dessus → loyer `paid`, aucune pénalité.
+
+### Un compte est effacé pendant la fenêtre alors que son titulaire se voit refuser l'annulation
+- Réf : P294.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Console/Commands/ExecuteScheduledAccountDeletions.php`, `takussan-api/app/Services/Account/AccountDeletionService.php:177-190,809-820`, `takussan-api/app/Services/Admin/MaintenanceService.php:148-175`, `takussan-api/routes/console.php:128`
+- Constat :
+  - L'annulation, `DELETE /api/auth/me/deletion-request`, est permise jusqu'à `scheduled_for`. La fenêtre la refuse, en `read_only` comme en `down` (lu).
+  - `account:execute-deletions` tourne chaque heure et exécute toute demande échue, sans lire la fenêtre (lu).
+  - mesuré, dans les deux modes : demande échue à 22 h 50, fenêtre ouverte vers 22 h 10. Annulation à 22 h 10 → 503 `maintenance.in_progress`. À 23 h, la commande → `executions=1`, adresse remplacée par `deleted-14@takussan.local`, `deleted_at` posé.
+  - L'effacement ne se défait pas. Après la fenêtre, l'annulation serait refusée de toute façon : le délai est passé (lu, 410 `account_deletion.grace_expired`).
+  - Établi comment : lecture, puis test temporaire.
+- Piste : ne rien exécuter pendant une fenêtre `read_only` ou `down`, et laisser après elle un délai pour annuler, au moins égal à sa durée ; ou laisser passer l'annulation. En `down`, où le site est fermé, seul le report protège. Test, par mode : demande échue pendant la fenêtre → compte intact, annulation possible à la réouverture.
+
+### L'écran de maintenance ne se referme jamais : la fenêtre finie, il dit toujours « Service temporairement indisponible »
+- Réf : P294.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/app/maintenance/EcranDeMaintenance.tsx:17-52`, `takussan-web/src/components/maintenance/MaintenanceBanner.tsx:72-78`
+- Constat :
+  - En `down`, le bandeau envoie tout le monde, sauf le super-admin, sur `/maintenance` par `router.replace` (lu).
+  - L'écran relit le statut chaque minute mais n'en lit que `window` : ni `active`, ni redirection (lu). Le bandeau se tait sur cette page (lu).
+  - mesuré : statut `down` actif, puis statut sans fenêtre pendant deux minutes. L'écran affiche « Maintenance · Service temporairement indisponible · Takussan est temporairement en maintenance. » : titre inchangé, message de l'opérateur et heure de retour disparus. Aucun lien ni bouton dans le contenu, aucun appel à `replace`.
+  - La seule issue est le logo, qui mène à l'accueil (lu, `BarreDeMarque`). La page d'où l'on vient, lien de paiement ou d'invitation compris, n'est gardée nulle part, et `replace` la retire de l'historique (lu).
+  - Recharger la page ne sert à rien : l'URL est `/maintenance` (lu).
+  - Établi comment : lecture, puis test vitest temporaire.
+- Piste : garder l'adresse d'origine, chemin interne seulement, et y revenir quand `active` devient faux ; à défaut d'origine, dire « Takussan est rouvert » avec un lien. Test : statut actif puis inactif → retour à la page d'origine ; ouverture directe hors fenêtre → pas de message de panne.
+
+### Le passage hors ligne emporte la page en cours de saisie, sans avertir et sans la garder
+- Réf : P294.04
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/maintenance/MaintenanceBanner.tsx:72-76`, `takussan-web/src/hooks/useAvertissementDepart.ts`, `takussan-web/src/components/property-form/PropertyForm.tsx:313`, `takussan-web/src/components/customer-form/CustomerForm.tsx:291`, `takussan-web/src/components/customer-form/creation/CreationDuClient.tsx:133`
+- Constat :
+  - mesuré : statut `down` actif lu depuis `/app/properties/new` → `router.replace('/maintenance')` aussitôt, sans geste de la personne. Le statut est relu chaque minute quand on est connecté (lu).
+  - `useAvertissementDepart` ne couvre que `beforeunload`, et son en-tête dit que la navigation interne de Next n'est pas couverte (lu). La modification d'un bien, celle d'un client et la création d'un client n'ont que lui, sans brouillon (lu) : la saisie est perdue (déduit, à vérifier au navigateur).
+  - Les écrans à brouillon, création d'un bien et bail, écrivent par `PUT /api/me/wizard-drafts/{key}`, que la fenêtre refuse aussi (lu) : ce qui est tapé entre le début de la fenêtre et la redirection n'est pas enregistré (déduit, à vérifier).
+  - Établi comment : lecture ; la redirection seule est mesurée.
+- Piste : si la page est modifiée et non enregistrée, ne pas naviguer : couvrir l'écran par l'avis de maintenance, la page restant montée dessous, et la rendre à la fin. Test : formulaire modifié, passage en `down` puis retour → la saisie est là.
+
+### La pénalité tombe et la relance part pendant que le paiement en ligne est refusé au locataire
+- Réf : P294.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/routes/console.php:50,66`, `takussan-api/app/Services/Lease/LateFeeCalculator.php`, `takussan-api/app/Jobs/SendLeasePaymentReminders.php`, `takussan-api/lang/fr/errors.php:535`
+- Constat :
+  - mesuré, en `read_only` et en `down` : dernier soir du délai de grâce, `POST /api/lease-payments/{id}/initiate` à 22 h 10 → 503 ; à 02:00, pénalité de 7 500 appliquée. Le locataire a essayé de payer à temps, et rien n'en garde la trace côté échéance.
+  - mesuré, en `read_only` : `SendLeasePaymentReminders` à 08:00 envoie « Votre loyer de 150 000 F CFA […] est en retard de 1 jour », par e-mail et dans la cloche, alors que payer rend 503.
+  - La tâche des relances rattrape un jalon manqué pendant trois jours (lu, `CATCH_UP_DAYS`), et celle des pénalités reprend toute échéance ouverte (lu) : les reporter ne perd rien.
+  - Distinct de P294.01 : ici le locataire n'a pas pu payer ; là, il a payé.
+  - Établi comment : lecture, puis test temporaire.
+- Piste : sauter ces deux tâches tant qu'une fenêtre `read_only` ou `down` est ouverte, par un `skip()` du planificateur commun aux tâches qui pénalisent ou relancent, avec une reprise à la fin. À trancher : prolonger ou non la grâce de la durée de la fenêtre. Test : fenêtre ouverte au passage → ni pénalité ni relance ; passage suivant → les deux.
+
+### Une demande de réservation et une invitation expirent pendant que personne ne peut y répondre
+- Réf : P294.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/routes/console.php:46-47,165`, `takussan-api/app/Services/Booking/BookingExpirationService.php`, `takussan-api/app/Console/Commands/ExpireInvitations.php`
+- Constat :
+  - mesuré, en `read_only` : demande reçue il y a 47 h, délai de 48 h. L'agence confirme à 22 h 10 → 503. À 23 h 15, `ExpirePendingBookingsJob` → `expired`, motif `auto`. Le lendemain, confirmer → 422 `booking.not_pending_confirm`.
+  - L'expiration annule aussi les paiements en attente de la réservation et prévient le client et l'agence (lu, `expire()`).
+  - mesuré : invitation à 30 minutes de sa fin, demande de code → 503 ; `invitations:expire` ensuite → `expired`. L'invité doit redemander un lien.
+  - Établi comment : lecture, puis test temporaire.
+- Piste : même règle que P294.05 pour les tâches d'expiration, avec un délai rendu à la réouverture ; sinon le premier passage après la fenêtre expire tout d'un coup. Test : échéance passée pendant la fenêtre → la demande se confirme encore juste après.
+
+### Se déconnecter pendant une fenêtre efface le cookie, mais laisse la session ouverte côté serveur
+- Réf : P294.07
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Admin/MaintenanceService.php:148`, `takussan-web/src/app/api/auth/logout/route.ts:43-55`
+- Constat :
+  - mesuré, en `read_only` : `POST /api/auth/logout` → 503 ; fenêtre levée, le même jeton → `GET /api/auth/me` 200. La règle est la même en `down` (lu).
+  - Le relais du front avale ce refus, efface les cookies et répond `{ ok: true }` (lu) : la personne se croit déconnectée partout, et le jeton vit jusqu'à son échéance.
+  - Fermer une autre session (`DELETE /api/auth/sessions/{id}`) est refusé de même (lu) : un appareil perdu ne se coupe pas pendant la fenêtre.
+  - La fenêtre laisse passer la connexion, qui écrit un jeton (lu) ; elle refuse le geste qui en retire un.
+  - Établi comment : lecture, puis test temporaire.
+- Piste : ajouter à `AUTH_EXEMPT` la déconnexion, et à trancher la fermeture d'une autre session. Test, par mode : déconnexion pendant la fenêtre → 200, jeton refusé ensuite.
+
+### En lecture seule, qui se connecte par téléphone ne peut plus entrer consulter, alors que l'e-mail passe
+- Réf : P294.08
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Admin/MaintenanceService.php:148-175`, `takussan-api/routes/api/auth.php`, `takussan-web/src/components/auth/useEntreeParTelephone.ts:71-90`, `takussan-web/src/messages/fr.json:18824`
+- Constat :
+  - La console décrit le mode par « On consulte ; aucune écriture » (lu). Seule la connexion par e-mail et mot de passe est exemptée, pour que l'opérateur lève la fenêtre (lu, TCK-1174) : l'effet sur les autres voies n'est pas écrit.
+  - mesuré, en `read_only` : `phone/request-code`, `phone/verify-code`, `oauth/2fa` et `forgot-password` → 503. Un compte sans mot de passe n'a donc aucune voie (déduit, à vérifier).
+  - L'écran du téléphone ne lit pas ce refus : « Une erreur est survenue. Réessayez dans un instant. » (lu, clé `failed` pour tout statut autre que 422, 423 et 429).
+  - Des lectures passent aussi par `POST` : mesuré, `POST /api/share/{token}` (document partagé) et `POST /api/broadcasting/auth` (temps réel) → 503.
+  - Établi comment : lecture, puis test temporaire (statuts seuls, sans parcours complet).
+- Piste : en `read_only` seulement, laisser passer l'entrée d'un compte existant par téléphone et par compte social, et les lectures en `POST`, nommées route par route plutôt que par préfixe. Test : chaque route nommée passe en `read_only` et reste fermée en `down`.
+
+### En lecture seule, les écrans offrent encore tous les gestes, puis répondent « dans quelques instants »
+- Réf : P294.09
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Admin/MaintenanceService.php:183-186`, `takussan-api/lang/fr/errors.php:535`, `takussan-web/src/hooks/useMessageErreurApi.ts`, `takussan-web/src/components/maintenance/MaintenanceBanner.tsx`
+- Constat :
+  - Hors de la console, aucun composant du front ne lit le mode `read_only` (mesuré : `grep` sous `src`, hors tests). Le bandeau est le seul avis, et il se ferme pour la session (lu).
+  - Le bouton de paiement et l'envoi des formulaires restent donc offerts ; le refus arrive après la saisie (déduit de ce `grep`, à vérifier au navigateur).
+  - Le refus dit « Maintenance en cours. Réessayez dans quelques instants. » quelle que soit la durée. mesuré : fenêtre de six heures, même texte, et aucun en-tête `Retry-After`. L'heure de fin est pourtant dans le corps du refus, sous `maintenance` (lu), et aucun écran ne la lit (mesuré : le seul lecteur du code `maintenance.in_progress` est le journal des webhooks de la console).
+  - Les écrans qui ont leur propre message n'affichent même pas ce texte : connexion par téléphone, pipeline (« moveFailed »), quittances (lu).
+  - Établi comment : lecture, `grep`, puis test temporaire pour le refus.
+- Piste : dire l'heure de fin dans le refus et poser `Retry-After` ; côté front, traiter ce code au point commun des erreurs, avant les messages propres à chaque écran. À trancher : désactiver les gestes d'argent pendant la fenêtre. Test : 503 `maintenance.in_progress` → le texte porte l'heure de fin, y compris sur un écran à message propre.
+
+### Petites améliorations : le statut périmé après la fin, et le désabonnement refusé
+- Réf : P294.10
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/app/Services/Admin/MaintenanceService.php:19-22`, `takussan-web/src/app/api/maintenance/status/route.ts:10-13`, `takussan-api/routes/api/notifications.php:27`, `takussan-api/routes/api/saved-searches.php:31`
+- Constat :
+  - Le statut public est gardé 60 secondes avec son `active` déjà calculé. mesuré : 30 secondes après la fin, `active` vaut encore vrai alors que l'API accepte de nouveau les écritures. Le relais du front garde sa propre copie 60 secondes (lu). Une page ouverte juste après la réouverture part donc encore vers `/maintenance`, d'où elle ne revient pas (P294.03). Terminer la fenêtre à la main vide le cache de l'API, pas celui du relais (lu).
+  - Se désabonner d'un résumé ou d'une alerte de recherche → 503 (mesuré, les deux routes), alors que les envois du matin continuent (lu, `routes/console.php:70,106`).
+  - Établi comment : lecture, puis test temporaire.
+- Piste : calculer `active` à la lecture, sur les dates gardées en cache ; borner la durée de la copie à la fin de la fenêtre ; laisser passer le désabonnement en `read_only`. Test : statut lu avant la fin puis après → `active` faux sans attendre.
