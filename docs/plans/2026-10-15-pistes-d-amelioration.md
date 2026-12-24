@@ -9311,7 +9311,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un compte ouvert par Google ou Facebook naît en français, quelle que soit la langue du visiteur
 - Réf : P296.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3490
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Auth/OAuthProvisioningService.php:74-83`, `takussan-api/app/Http/Controllers/Api/Auth/AuthController.php:47-50`, `takussan-api/app/Services/Auth/PhoneLoginService.php:346`
 - Constat :
@@ -9321,6 +9321,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test temporaire.
 - Piste : écrire `app()->getLocale()` à la création, comme `register`. Test : retour en `en` → `preferred_language = en`. Garde : chaque voie publique qui crée un compte écrit sa langue.
 - Mesure (2026-12-24, 14ddaf304, mesureur) : relu `OAuthProvisioningService::provision` (aucune langue dans les attributs), `AuthController::register` et `PhoneLoginService::createAccount` (les deux l'écrivent) ; test temporaire (retiré ; base de test, charge 4 sur 8 cœurs, vrai pilote Socialite, réseau du fournisseur doublé), retour avec `Accept-Language: en` → requête en `en`, mais `preferred_language` = `fr` et `preferredLocale()` = `fr`, pour Google comme pour Facebook ; témoin, inscription par e-mail avec le même en-tête → `en`. Pour Facebook, le courriel de confirmation est bien envoyé à ce compte ; sa langue est lue par `preferredLocale()`, son texte n'a pas été relu. TCK-689 avait laissé cette voie hors périmètre, « non mesurée ». Le constat tient. Classement : A1, la règle est écrite (TCK-017, TCK-689 : le compte porte la langue dans laquelle il s'est ouvert) et déjà suivie par les deux autres inscriptions ; le correctif ajoute `preferred_language => app()->getLocale()` à la création, ne change ni qui entre ni un compte existant, et n'écrit aucun texte.
+- Mesure (2026-12-24, 0f009ff7b, implementeur) : reproduit avant correctif, retour de Google et de Facebook avec `Accept-Language: en` → `preferred_language = fr` → `preferred_language` écrit à la création ; `LangueDuCompteOAuthTest` (4 cas) et la garde `LangueDuCompteCreeTest` rouges sans le correctif, verts avec ; un compte déjà lié garde sa langue.
 
 ### Un compte Facebook sans e-mail ne peut pas recevoir le code qui supprime le compte, et l'API dit l'avoir envoyé
 - Réf : P296.04
