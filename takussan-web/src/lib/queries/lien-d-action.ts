@@ -28,6 +28,8 @@ export type GesteDuLien = (typeof GESTES_DU_LIEN)[number];
  * Chaque clé est facultative : l'écran n'affiche QUE ce que la réponse porte.
  */
 export interface ObjetDuLien {
+  /** Après une signature : `signed` quand toutes les parties ont signé l'état des lieux (TCK-3533). */
+  readonly status?: string | null;
   readonly scheduled_at?: string | null;
   readonly title?: string | null;
   readonly property_title?: string | null;

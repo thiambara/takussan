@@ -103,11 +103,12 @@ export function CarteDuRetour({
   let texte: string;
   switch (issue) {
     case 'attente':
+      // TCK-3525 — seul le payeur d'un loyer est prévenu ; pour un acompte ou une facture, rien ne part.
       texte = epuise
         ? t('attente.texteEpuise')
         : fournisseur && montant
-          ? t('attente.texteNomme', { fournisseur, montant })
-          : t('attente.texte');
+          ? t('attente.texteNomme', { fournisseur, montant, loyer: loyer ? 'oui' : 'non' })
+          : t('attente.texte', { loyer: loyer ? 'oui' : 'non' });
       break;
     case 'confirme':
       texte = t(loyer && paiement?.lease_id ? 'confirme.texteQuittance' : 'confirme.texte');

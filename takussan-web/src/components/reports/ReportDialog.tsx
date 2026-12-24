@@ -37,14 +37,16 @@ interface ReportDialogProps {
   readonly onSubmit: (payload: ReportPayload) => Promise<{ ok: boolean; message?: string }>;
   /** Le champ libre : l'annonce le reçoit, l'avis ne garde que le motif. */
   readonly withDetails?: boolean;
+  /** TCK-3523 — l'API écrit l'issue au signaleur connecté : vrai pour une annonce, faux pour un avis. */
+  readonly issueAnnoncee?: boolean;
 }
 
 /**
  * TCK-597 (V12) — le dialogue de signalement, commun à l'annonce et à l'avis.
  *
  * Aucune barrière de connexion : signaler est ouvert à tout visiteur. La confirmation dit la
- * vérité — « nous allons examiner », jamais « retiré » — et n'annonce le suivi qu'à un visiteur
- * connecté, le seul que l'API sait prévenir.
+ * vérité — « nous allons examiner », jamais « retiré » — et n'annonce le suivi que là où l'API
+ * l'écrit : à un visiteur connecté, pour une annonce (`issueAnnoncee`).
  */
 export function ReportDialog({
   open,
@@ -54,6 +56,7 @@ export function ReportDialog({
   reasons,
   onSubmit,
   withDetails = true,
+  issueAnnoncee = false,
 }: ReportDialogProps) {
   const t = useTranslations('propertyReport');
   const { user } = useAuth();
@@ -103,7 +106,7 @@ export function ReportDialog({
           <div className="space-y-4">
             <p role="status" className="rounded-md border border-success/30 bg-card px-3 py-2 text-sm text-foreground">
               {t('thanks')}
-              {user ? <> {t('thanksNotified')}</> : null}
+              {user && issueAnnoncee ? <> {t('thanksNotified')}</> : null}
             </p>
             <div className="flex justify-end">
               <Button type="button" variant="ghost" onClick={() => handleOpenChange(false)}>

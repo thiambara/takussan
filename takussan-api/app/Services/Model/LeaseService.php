@@ -26,6 +26,7 @@ use App\Models\Property;
 use App\Models\User;
 use App\Rules\PersonnelDeLAgence;
 use App\Services\Booking\BookingNotificationParams;
+use App\Services\Lease\AvisDEcheancierTardif;
 use App\Services\Lease\BauxEnCours;
 use App\Services\Lease\DeviseDuBail;
 use App\Services\Lease\EarlyTerminationService;
@@ -545,9 +546,16 @@ class LeaseService
         return $fresh;
     }
 
+    /**
+     * L'émission à la main, après l'activation. TCK-3535 (P297.06) — le locataire en est avisé : l'écran de
+     * ses paiements le lui promet, et son premier message serait sinon une relance.
+     */
     public function generateSchedule(Lease $lease): int
     {
-        return $this->scheduleUnderLock($lease, failIfExists: true);
+        $ecrites = $this->scheduleUnderLock($lease, failIfExists: true);
+        app(AvisDEcheancierTardif::class)->envoyer($lease, $ecrites);
+
+        return $ecrites;
     }
 
     /**
