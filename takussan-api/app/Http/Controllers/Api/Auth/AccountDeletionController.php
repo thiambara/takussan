@@ -34,7 +34,7 @@ class AccountDeletionController extends Controller
             'data' => [
                 'id' => $deletionRequest->id,
                 'requested_at' => $this->instant($deletionRequest->requested_at),
-                'scheduled_for' => $this->instant($deletionRequest->scheduled_for),
+                'scheduled_for' => $this->instant($deletionRequest->terme()),
                 'reason' => $deletionRequest->reason,
                 'reason_code' => $deletionRequest->reason_code,
                 'days_remaining' => $deletionRequest->daysRemaining(),

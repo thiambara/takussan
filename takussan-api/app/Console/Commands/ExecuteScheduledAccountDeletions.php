@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\AccountDeletionRequest;
 use App\Notifications\AccountDeletionReminderNotification;
 use App\Services\Account\AccountDeletionService;
+use App\Services\Admin\TempsDeMaintenance;
 use App\Support\Logging\SafeExceptionContext;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
@@ -15,6 +16,8 @@ use Throwable;
  *  - Sends J-N reminders (default J-7) to users whose deletion is approaching.
  *  - Executes deletions whose `scheduled_for` is in the past.
  *
+ * TCK-3482 — ni l'un ni l'autre pendant une fenêtre de maintenance (ADR-0147).
+ *
  * Idempotent on both fronts: `reminder_sent_at` and `executed_at` flags
  * make double-runs no-ops.
  */
@@ -24,14 +27,27 @@ class ExecuteScheduledAccountDeletions extends Command
 
     protected $description = 'Execute scheduled RGPD account deletions and send J-N reminders.';
 
-    public function __construct(private readonly AccountDeletionService $service)
-    {
+    public function __construct(
+        private readonly AccountDeletionService $service,
+        private readonly TempsDeMaintenance $maintenance,
+    ) {
         parent::__construct();
     }
 
     public function handle(): int
     {
         $dryRun = (bool) $this->option('dry-run');
+
+        // TCK-3482 (P294.02, ADR-0147) — la fenêtre refuse l'annulation : ni effacement, ni rappel qui y invite. Le
+        // passage qui suit rend son temps à chaque demande échue pendant elle, avant d'exécuter les autres.
+        if ($this->maintenance->fenetreOuverte()) {
+            $this->info('account:execute-deletions — fenêtre de maintenance ouverte, passage sauté');
+
+            return self::SUCCESS;
+        }
+        if (! $dryRun) {
+            $this->service->rendreLeTempsDeMaintenance();
+        }
 
         $remindersSent = 0;
         foreach ($this->service->dueForReminder() as $request) {
