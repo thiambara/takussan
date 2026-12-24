@@ -380,7 +380,7 @@ voie d'écriture (angle 13, puis 47).
 | 301 | Texte venu de l'extérieur qui porte un octet nul, un caractère de contrôle ou de l'UTF-8 invalide avant une colonne PostgreSQL ou une réponse JSON (corps des webhooks et accusés, relevés bancaires CSV, pages du Radar, saisies des formulaires publics, sous `takussan-api/app/Http/Requests`, `takussan-api/app/Services` et `takussan-api/app/Support`), hors de l'UID iCal de P282.01 et des longueurs des angles 91 et 124 : valeur tronquée en silence, doublon jugé neuf, 500 au lieu d'un refus, ligne qui casse chaque reprise — né de P282.01 | fait |
 | 302 | Réponses fabriquées dans les tests du front que l'API ne rend jamais (fonctions de fabrique et `fetch` bouchonné sous `takussan-web/src/**/__tests__`, écrans à plusieurs états : liens publics, paiement, reversement, signature, face aux ressources de `takussan-api/app/Http/Resources` et aux contrôleurs publics), hors du lien de pénalité de P283.01 : état d'écran inatteignable gardé par un test vert, état réel jamais joué, champs qui se contredisent — né de P283.01 | fait |
 | 303 | Formulaires recopiés d'une lecture, quand cette lecture se relit avec SUCCÈS pendant la saisie (`useEffect` ou ajustement au rendu qui repose l'état sur `data`, `key` tirée d'une date de lecture ou de modification, `form.reset` sur la réponse, sous `takussan-web/src/components`), hors du paramétrage CSV de P284.02 et des relectures en panne de l'angle 284 : saisie effacée au retour sur l'onglet, valeur d'un autre auteur mêlée à la sienne, version relue jamais annoncée — né de P284.02 | fait |
-| 304 | Réglages d'agence que seul l'écran applique à la création (`takussan-api/app/Services/Model`, `ReglagesDeBailDeLAgence`, `LeaseDefaults`, `StoreLeaseRequest` et leurs pareils pour les biens, factures, reversements et réservations) : champ omis enregistré vide ou à zéro sans que l'API reprenne le réglage ni le dise, pour tout appelant qui ne passe pas par le formulaire, hors des lectures en échec de l'angle 285 et du réglage changé après coup de l'angle 283 — né de P285.03 | à faire |
+| 304 | Réglages d'agence que seul l'écran applique à la création (`takussan-api/app/Services/Model`, `ReglagesDeBailDeLAgence`, `LeaseDefaults`, `StoreLeaseRequest` et leurs pareils pour les biens, factures, reversements et réservations) : champ omis enregistré vide ou à zéro sans que l'API reprenne le réglage ni le dise, pour tout appelant qui ne passe pas par le formulaire, hors des lectures en échec de l'angle 285 et du réglage changé après coup de l'angle 283 — né de P285.03 | fait |
 | 305 | Invité qui accepte puis quitte l'assistant d'entrée avant la fin (`InvitationService`, `ServiceProviderOnboardingService`, `OwnerOnboardingService`, assistants de `takussan-web/src/app/onboarding`, brouillons d'assistant, « Démarrer »), hors de la panne de lecture de P286.01 : profil déjà actif sans numéro vérifié, intervention jointe jamais assignée sans que l'agence le sache, assistant qu'aucun écran ne rouvre — né de P286.01 | à faire |
 | 306 | Place du focus clavier après un geste de `/app` et de `/super-admin` (bouton d'envoi passé `disabled` pendant la requête, ligne retirée d'une liste, dialogue ou menu refermé sur un élément disparu, `takussan-web/src/components`), hors du clavier tactile d'ADR-0133 et des toasts de l'angle 287 : focus rendu à la page, annonce perdue par un lecteur d'écran, suite du parcours à retrouver depuis le haut — né de P287.09 | à faire |
 | 307 | Site public et `/app` lus avec une police de navigateur agrandie (20 et 24 px par défaut, réglage « Grande » et « Très grande » de Chrome) ou un zoom de 200 %, hors des seuils en pixels de P288.01 et P288.02 : la racine suit ce réglage, alors que des largeurs, hauteurs et réserves sont écrites en pixels (`--floating-dock-base`, hauteurs déclarées à `useFloatingDockSlot`, colonne et rail de `takussan-web/src/components/layout`, `sizes` des images) : barre qui couvre un bouton, libellé coupé, colonne trop étroite — né de P288.01 et P288.02 | à faire |
@@ -408,6 +408,8 @@ voie d'écriture (angle 13, puis 47).
 | 329 | Refus à code de l'API ramenés à une phrase générique sur les pages sans session (`takussan-web/src/components/share`, `radar-claim`, `lien-d-action`, `publication`, `contact`, alertes de recherche, `takussan-web/src/app/invitations`), hors du paiement par lien de P302.05 : consigne fausse (« réessayez » quand rien ne changera ou qu'il faut attendre), délai, plafond ou issue connus de l'API et tus — né de P302.05 | à faire |
 | 330 | Écritures d'API qui remplacent une liste ou un objet entier sans juger la version que l'auteur a lue (capacités d'un rôle, équipements d'un bien, chaîne de modèles IA, portée d'une fonction, membres d'une liste, sous `takussan-api/app/Http/Controllers/Api` et `takussan-api/app/Services`), hors des transitions de statut de l'angle 211, des colonnes JSON montrées en partie de l'angle 214 et des formulaires de P303.01 à P303.08 : ajout ou retrait d'un collègue défait par un second enregistrement, sans refus ni avis, alors que la publication d'un texte de lieu refuse déjà en 409 `place_text.changed` — né de P303.02 et P303.07 | à faire |
 | 331 | Gestes offerts à côté d'un formulaire modifié et non enregistré, sur la même page (publier, dépublier, archiver, dupliquer, changer de statut, joindre une pièce, changer d'onglet ou de section, sous `takussan-web/src/components`), hors des textes de lieu de P303.05, du mandat de P303.06 et des navigations de l'angle 316 : saisie perdue par le démontage du formulaire, annonce mise en ligne avec le texte d'avant alors que la correction est à l'écran — né de P303.05 et P303.06 | à faire |
+| 332 | Deux écrans qui créent le même objet par la même route, dont l'un envoie un corps plus court (panneau, feuille ou geste rapide face au formulaire complet : client, visite, intervention, facture, reversement, demande de réservation, sous `takussan-web/src/components` et `takussan-web/src/lib/queries`), hors du bail repris de P304.01 et des gestes à deux routes de l'angle 310 : champ que le formulaire préremplit et que le raccourci tait, objet né incomplet sans que l'écran le dise, test du raccourci doublé par une réponse réduite — né de P304.01 | à faire |
+| 333 | Valeur de repli affichée ou imprimée (`?? '—'`, `?? 0`, ligne omise, sous `takussan-api/resources/views/pdf`, `takussan-api/app/Http/Resources` et les fiches de `takussan-web/src/components`) face à celle que le service exécute pour la même colonne vide, hors du bail de P304.06 et des PDF figés de l'angle 140 : document ou écran qui dit « aucun » quand une règle par défaut s'applique, ou l'inverse — né de P304.06 | à faire |
 
 
 ---
@@ -10403,3 +10405,122 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - La chaîne de modèles IA et la portée d'une fonction s'ouvrent sur une copie et envoient l'ensemble (lu, non joué) : le second opérateur écrase le premier sans le savoir.
   - Établi comment : lecture ; test temporaire pour le prestataire seul.
 - Piste : la brique de P303.09 pour les trois premiers ; pour les deux derniers, relire à l'ouverture du dialogue et dire quand la version a changé.
+
+## Angle 304 — Réglages d'agence que seul l'écran applique à la création
+
+*Exploré le 2026-12-24 sur `pre-dev` 426559a81, par l'explorateur. Tout a été relu par l'explorateur lui-même, sans sous-agent. Mesures par un test PHP temporaire, retiré (base de test, charge 5 à 7 sur 8 cœurs) : routes réelles pour les créations ; l'activation du bail a été posée en base, puis l'échéancier et la pénalité calculés par leurs services. Le front est lu, pas joué dans un navigateur. Lus sans défaut de ce type : la facture (taux et devise de l'agence repris quand ils manquent), le reversement (montants et commission recalculés ; le jour de versement est informatif, TCK-2915), le bien (aucun réglage d'agence ne le préremplit ; sa devise reste XOF, TCK-633).*
+
+### Le bail créé depuis une candidature acceptée naît sans pénalité de retard ni charges, alors que l'agence et l'annonce les prévoient
+- Réf : P304.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/bookings/feuilles/PanneauDuBailRepris.tsx:64,109-124`, `takussan-web/src/lib/queries/candidature-et-bail.ts:41-60`, `takussan-api/app/Services/Model/LeaseService.php:230-257`, `takussan-web/src/components/bookings/__tests__/BookingDetail.bail-repris.tck-2878.test.tsx:51`
+- Constat :
+  - Au bureau, le panneau « Nouveau bail · repris de la candidature » crée le bail par `POST /api/leases`. Il lit les réglages du bien (`GET /api/leases/defaults`), mais n'en garde que le type du bail (lu).
+  - Il n'envoie ni charges, ni jour de paiement, ni pénalité, ni délai de grâce, ni indemnité, ni préavis, et ne dit pas qu'ils manquent (lu). L'API ne reprend que le loyer, la caution, la fin et les garants de la candidature (lu).
+  - mesuré, agence à 5 % de pénalité après 5 jours, bien à 670 000 F et 25 000 F de charges :
+
+    | | Corps du panneau | Mêmes termes, plus ceux que le formulaire préremplit |
+    |---|---|---|
+    | Pénalité au contrat | « Aucune » | « 5 % […] après un délai de grâce de 5 jour(s) » |
+    | Pénalité calculée sur un loyer échu depuis plus de deux mois | 0 | 33 500 F |
+    | Charges appelées sur 12 mois | aucune | 300 000 F |
+    | Jour de paiement au contrat | « — » | 1 |
+
+  - `docs/features.md:222-223` dit qu'un bail se crée prérempli par les réglages de l'agence, et appelle ces réglages « la valeur qu'un bail neuf reprend » (lu).
+  - Au téléphone, le panneau ne s'ouvre pas (lu, `BookingDetail.tsx`, condition `!telephone`). « Ouvrir le formulaire complet » préremplit tout (lu).
+  - Le test du panneau double la lecture des réglages par `{ property_id, type }` seuls : il ne peut pas voir le manque (lu).
+  - Établi comment : lecture des deux côtés ; test temporaire avec le corps que le panneau construit, puis les services d'échéancier et de pénalité.
+- Piste : montrer dans le panneau les termes venus de l'annonce et de l'agence, et les envoyer comme le formulaire ; ou les faire reprendre par l'API (P304.02), ce qui couvre aussi ce panneau. Garde : le corps du panneau porte charges, pénalité et délai de grâce, avec une doublure de réglages complète.
+
+### Un terme de bail absent de la demande n'est pas repris de l'agence, et chaque terme a son propre repli
+- Réf : P304.02
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Model/LeaseService.php:127-217`, `takussan-api/app/Http/Requests/Api/StoreLeaseRequest.php:61-105`, `takussan-api/app/Services/Lease/LateFeeCalculator.php:53`, `takussan-api/app/Services/Lease/EarlyTerminationService.php:283-307`, `takussan-api/app/Services/Lease/LeaseRenewalService.php:131-150`
+- Constat :
+  - mesuré, bail d'habitation créé sans aucun terme facultatif, dans une agence à 5 % : 201, et charges, caution, jour, pénalité, délai, indemnité, révision et préavis sont tous vides en base. La réponse ne le signale pas (lu : aucune clé pour cela).
+  - Le sens du vide change selon le terme (lu) : pénalité et délai valent zéro ; l'indemnité et le plafond de révision relisent le réglage de l'agence ; le préavis vaut 30 jours ; le jour de paiement vaut 1 ; les charges ne sont jamais appelées.
+  - P285.03 (close) a fermé le formulaire quand les réglages ne se lisent pas, sans toucher l'API ; P304.01 montre qu'un second écran passe à côté.
+  - Un renouvellement recopie le vide du parent (lu) : le manque suit toute la chaîne.
+  - L'aperçu du contrat partage ces contrôles (lu) : il imprime le même contrat sans pénalité.
+  - Établi comment : lecture, puis test temporaire.
+- Piste : à la création et à l'aperçu, remplir chaque clé ABSENTE par `LeaseDefaults`, et laisser gagner une valeur envoyée, `0` ou `null` compris, comme `reprendreLaCandidature` le fait déjà pour le loyer. Garde : un test qui compare, terme par terme, `GET /api/leases/defaults` au bail créé sans ces clés.
+
+### Aucun écran ne corrige les termes d'un bail en brouillon
+- Réf : P304.03
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Requests/UpdateLeaseRequest.php:36-58`, `takussan-web/src/lib/queries/leases.ts:484,816`, `takussan-web/src/components/leases/fiche/CartesDuBail.tsx:183-205`
+- Constat :
+  - L'API accepte avant signature une autre pénalité, d'autres charges, un autre préavis (lu). mesuré : `grep` de `PATCH` et de `/api/leases/${…}` dans `takussan-web/src`, hors tests → la seule modification envoyée est la révision du loyer.
+  - ADR-0110 § 10 dit du bail repris d'une candidature que « tout reste modifiable avant l'envoi en signature » (lu).
+  - La fiche du bail ne montre pas la pénalité de retard (mesuré : `late_fee_percent` n'est affiché que par le dossier d'une conversation, la création et le renouvellement). Le contrat est donc le premier endroit où lire « Aucune ».
+  - Le seul recours à l'écran est d'abandonner le brouillon et de recommencer (lu).
+  - Établi comment : lecture et `grep` ; aucun écran joué.
+- Piste : « Modifier les termes » sur un brouillon, et une ligne « Pénalité de retard » sur la fiche. Garde : un test de la fiche d'un brouillon sans pénalité, qui la dit et offre de la changer.
+
+### Une vente créée depuis l'écran n'enregistre aucune commission, même si l'agence a réglé son taux
+- Réf : P304.04
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/leases/CreateLeaseForm.tsx:119-124,749,1288-1296`, `takussan-web/src/lib/queries/leases.ts:365-387`, `takussan-api/app/Services/Model/LeaseService.php:204-215`, `takussan-api/app/Services/Commission/CommissionLedgerService.php:47-58`
+- Constat :
+  - ADR-0049 § 2 fait naître la commission d'une vente d'un montant saisi, ou du prix multiplié par le taux du bail (lu). Le formulaire n'envoie ni l'un ni l'autre (mesuré : `grep` de `commission_amount` et `commission_rate` dans `takussan-web/src`, hors tests → aucune écriture sur un bail).
+  - mesuré, agence à 8 %, négociateur à 30 %, vente à 50 000 000 F : corps du formulaire → commission vide, 0 ligne au grand livre. Même vente avec `commission_rate: 8` → 4 000 000 F et 1 ligne.
+  - Le formulaire affiche pourtant « Commission 8 % », avec l'aide « Taux de l'agence, appliqué aux reversements », sur une vente aussi (lu). Il ne dit pas qu'aucune commission ne sera comptée.
+  - Une location est dans le même cas : ADR-0049 veut un montant saisi, et aucun écran ne le demande (lu). Le grand livre ne reçoit donc rien d'un bail créé à l'écran.
+  - Le montant se fige à l'activation (lu, 422 `lease.commission_locked`) : l'oubli ne se rattrape plus ensuite.
+  - Établi comment : lecture et `grep` ; test temporaire, création par la route, puis `CommissionLedgerService::generateFor()` appelé directement.
+- Piste : à décider. Un champ « Commission » pour le personnel, prérempli sur une vente par prix × taux de l'agence, laissé vide et demandé sur une location. Le taux de l'agence ne se recopie pas sur un bail de location : il figerait celui des reversements (`LeaseDefaults`, en-tête). Garde : une vente créée par le corps du formulaire porte une commission.
+
+### Pour un bien sans agence, le bail entre dans l'agence du bailleur mais reprend les réglages de la plateforme
+- Réf : P304.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Lease/LeaseDefaults.php:73-78,113-126`, `takussan-api/app/Services/Model/LeaseService.php:116-122`
+- Constat :
+  - Le bail prend l'agence du bien, sinon celle de l'appelant (lu, `agenceDuBail`). `LeaseDefaults` suit cette règle pour la devise, mais lit pénalité, délai, indemnité et révision sur la seule agence du bien (lu).
+  - mesuré, agence à 5 % de pénalité et 4 mois d'indemnité, bailleur de cette agence, bien à lui sans agence : les réglages proposés sont 0 % et 2 mois, source « plateforme » ; le bail créé porte bien cette agence.
+  - Le formulaire envoie ces valeurs (lu) : elles l'emportent ensuite sur les réglages de l'agence du bail.
+  - Le cas demande un bailleur rattaché à une agence qui garde un bien hors d'elle ; sa fréquence n'est pas mesurée.
+  - Établi comment : lecture, puis test temporaire sur les deux routes.
+- Piste : lire tous les réglages sur `LeaseService::agenceDuBail()`, comme la devise ; ou décider qu'un bien sans agence donne un bail sans agence. Garde : bien sans agence → l'agence lue est celle du bail créé.
+
+### Le contrat et la fiche taisent un jour de paiement et un préavis que l'échéancier et le départ appliquent
+- Réf : P304.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/resources/views/pdf/leases/contract.blade.php:128`, `takussan-api/app/Services/Model/LeaseService.php:602`, `takussan-web/src/components/leases/fiche/CartesDuBail.tsx:171-177,199`, `takussan-api/app/Http/Resources/LeaseResource.php:115,134`
+- Constat :
+  - mesuré, bail sans jour de paiement : le contrat imprime « Jour de paiement — », et la première échéance est posée au 1er du mois. Le locataire signe un contrat qui ne dit pas quand payer.
+  - Le préavis vide s'imprime bien « 30 jour(s) » (mesuré), mais la fiche ne montre aucun préavis (lu) : la ressource rend la colonne vide, alors que l'indemnité y est rendue résolue.
+  - Le bail de P304.01 est dans ce cas.
+  - Établi comment : lecture ; test temporaire qui rend la vue du contrat et génère l'échéancier.
+- Piste : une seule fonction rend le jour et le préavis exécutés, lue par le contrat, la ressource et l'échéancier. Garde : bail aux colonnes vides → contrat et fiche disent 1 et 30.
+
+### L'API accepte un bail d'habitation sans loyer, et l'échéancier réclame 0 F chaque mois
+- Réf : P304.07
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Requests/Api/StoreLeaseRequest.php:73,90`, `takussan-api/app/Services/Model/LeaseService.php:600`, `takussan-web/src/lib/schemas/lease.ts:96-111`, `takussan-web/src/lib/reservations/candidature.ts:133-147`
+- Constat :
+  - Le formulaire exige un loyer, ou un prix pour une vente ; l'API n'exige ni l'un ni l'autre (lu).
+  - mesuré, bien annoncé à 670 000 F, bail créé sans loyer : 201, loyer vide, contrat « Loyer mensuel » sans montant. Bail posé actif, puis échéancier généré : des échéances de loyer à 0,00, en attente.
+  - Le panneau de P304.01 omet le loyer quand la candidature n'a pas de montant (lu) ; l'existence de telles candidatures n'est pas mesurée.
+  - Établi comment : lecture, puis test temporaire ; l'activation par la route n'a pas été jouée jusqu'au bout.
+- Piste : exiger à la création un loyer positif pour une location et un prix pour une vente, après la reprise de la candidature. Garde : les deux refus en 422, et la candidature sans montant.
+
+### Une agence qui désactive l'expiration des demandes voit quand même expirer à 7 jours celles qu'elle saisit
+- Réf : P304.08
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Model/BookingService.php:196`, `takussan-api/app/Services/Booking/BookingExpirationService.php:55-72`, `takussan-api/app/Jobs/ExpireBookings.php:37-60`, `takussan-api/app/Http/Controllers/Public/PublicPropertyController.php:1133-1155`
+- Constat :
+  - Sans échéance envoyée, la création pose `expires_at` à 7 jours sans lire `booking_pending_expiry_hours` (lu).
+  - mesuré, réglage à 0 (« désactivé », `docs/models-spec.md:955`), candidature saisie par l'agent : échéance à J+7 ; huit jours plus tard, la tâche la passe `expired`, raison `deadline`.
+  - Une candidature ou un séjour déposés sur le site public ne reçoivent pas d'échéance (lu) : avec le même réglage, ils n'expirent pas. Le sort d'une demande dépend donc de qui l'a saisie.
+  - `docs/features.md:185` prévoit l'« échéance propre de la demande », mais ici personne ne l'a choisie.
+  - Aucun écran n'écrit ce réglage aujourd'hui (mesuré : `grep` dans `takussan-web/src`, hors tests) : il faut l'avoir posé par l'API.
+  - Établi comment : lecture, puis test temporaire. Le conflit général de deux échéances reste à l'angle 325.
+- Piste : ne poser d'échéance par défaut que si l'agence n'a pas désactivé l'expiration, ou ne plus en poser et laisser le seuil de l'agence décider, comme sur le site public. Garde : réglage à 0, saisie sans échéance → `response_deadline` nul et demande encore en attente à J+8.
