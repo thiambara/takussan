@@ -24,7 +24,7 @@ import { useLocationDuBien } from './useLocationDuBien';
  * puis « Encaisser », « Voir le bail » et « Signaler un problème ». Elle reste à l'écran sur tous les
  * onglets (AC6) : elle vit hors des onglets, dans la colonne de droite de la fiche.
  *
- * Bien vacant : « Vacant depuis N j » et « Créer un bail ». Bien hors location sans bail : rien.
+ * Bien vacant : « Vacant depuis N j », ou « Loué à partir du … » quand le prochain bail est signé (TCK-3538), et « Créer un bail ». Bien hors location sans bail : rien.
  */
 export function CarteOccupation({
   property,
@@ -49,6 +49,7 @@ export function CarteOccupation({
   const lienBailleur = lienVersLeBailleur && property.owner_profile_id ? `/app/owners/${property.owner_profile_id}` : null;
   const etat = etatDuMois(property, aujourdhui);
   const mois = occupation.current_month;
+  const prochain = occupation.next_lease ?? null;
 
   const libelleEtat = (() => {
     switch (etat?.cle) {
@@ -126,14 +127,27 @@ export function CarteOccupation({
         <>
           <div className="px-4 py-3">
             <p className="text-base font-semibold">
-              {etat?.cle === 'vacantDepuis' ? tGestion('etat.vacantDepuis', { jours: etat.jours }) : tGestion('ligne.sansLocataire')}
+              {etat?.cle === 'loueAPartirDu'
+                ? tGestion('etat.loueAPartirDu', { date: f.jourMois(etat.date, aujourdhui) })
+                : etat?.cle === 'vacantDepuis'
+                  ? tGestion('etat.vacantDepuis', { jours: etat.jours })
+                  : tGestion('ligne.sansLocataire')}
             </p>
             <dl className="mt-1">
+              {prochain?.tenant ? <Cle k={t('occupant.locataire')} v={nomDuLocataire(prochain)} /> : null}
               <Cle k={t('bailleur.titre')} v={bailleur ?? t('bailleur.inconnu')} />
             </dl>
           </div>
-          <div className="border-t border-border p-4">
-            <Link href={`/app/leases/new?property=${property.id}`} className={cn(buttonVariants(), 'h-10 w-full')}>
+          <div className="space-y-2 border-t border-border p-4">
+            {prochain?.id !== undefined ? (
+              <Link href={`/app/leases/${prochain.id}`} className={cn(buttonVariants(), 'h-10 w-full')}>
+                {t('gestes.voirLeBail')}
+              </Link>
+            ) : null}
+            <Link
+              href={`/app/leases/new?property=${property.id}`}
+              className={cn(buttonVariants({ variant: prochain ? 'outline' : undefined }), 'h-10 w-full')}
+            >
               <FilePlus2 className="size-4" strokeWidth={1.75} aria-hidden="true" />
               {t('gestes.creerUnBail')}
             </Link>

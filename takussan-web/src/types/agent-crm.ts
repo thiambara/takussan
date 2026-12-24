@@ -15,6 +15,9 @@ export interface MatchingProperty {
   status: string;
   city: string | null;
   neighborhood: string | null;
+  /** TCK-3544 (P300.10) — un bail l'occupe aujourd'hui ; `occupied_until` : sa fin, `null` sans terme. */
+  occupied?: boolean;
+  occupied_until?: string | null;
 }
 
 export interface MatchingCustomer {

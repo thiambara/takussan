@@ -5,6 +5,7 @@ namespace Tests\Unit\Support;
 use App\Rules\TelephoneJoignable;
 use App\Services\Admin\AdminGlobalSearchService;
 use App\Services\Crm\CustomerPhoneNormalizer;
+use App\Services\Pont\InvitationsDuPont;
 use App\Support\TelephoneSaisi;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -28,6 +29,14 @@ class TelephoneSaisiTest extends TestCase
             'indicatif sans +' => ['221771234567', '+221771234567'],
             'étranger en 00' => ['0033 6 12 34 56 78', '+33612345678'],
             'déjà E.164' => ['+221771234567', '+221771234567'],
+            // TCK-3547 (P301.01) — un numéro COPIÉ : marques de sens d'écriture, largeur nulle, tirets non ASCII.
+            'E.164 entre U+202A et U+202C' => ["\u{202A}+221 77 123 45 67\u{202C}", '+221771234567'],
+            'national entre U+202D et U+202C' => ["\u{202D}77 123 45 67\u{202C}", '+221771234567'],
+            'étranger entre U+2066 et U+2069' => ["\u{2066}+33 6 12 34 56 78\u{2069}", '+33612345678'],
+            'tirets insécables U+2011' => ["77\u{2011}123\u{2011}45\u{2011}67", '+221771234567'],
+            'tirets demi-cadratins' => ["+221 77\u{2013}123\u{2013}45\u{2013}67", '+221771234567'],
+            'largeur nulle au milieu' => ["77123\u{200B}4567", '+221771234567'],
+            'marque avant le préfixe 00' => ["\u{202A}00221 77 123 45 67\u{202C}", '+221771234567'],
         ];
     }
 
@@ -138,5 +147,24 @@ class TelephoneSaisiTest extends TestCase
     {
         $this->assertNull(TelephoneSaisi::normaliser(null));
         $this->assertSame(771234567, TelephoneSaisi::normaliser(771234567));
+    }
+
+    /**
+     * TCK-3547 (P301.01) — le pont retire les mêmes marques d'un numéro rangé, et rien de plus : il ne devine
+     * toujours pas l'indicatif d'un numéro national.
+     */
+    public function test_le_pont_retire_les_marques_sans_deviner_l_indicatif(): void
+    {
+        $this->assertSame('+221771234567', InvitationsDuPont::normaliser("\u{202A}+221 77 123 45 67\u{202C}"));
+        $this->assertSame('+221771234567', InvitationsDuPont::normaliser("+221\u{2011}77\u{2011}123\u{2011}45\u{2011}67"));
+        $this->assertNull(InvitationsDuPont::normaliser("\u{202A}77 123 45 67\u{202C}"));
+        $this->assertNull(InvitationsDuPont::normaliser('(+221) 771234567'));
+    }
+
+    /** TCK-3547 — hors UTF-8, la saisie est rendue telle quelle, et la règle la refuse. */
+    public function test_une_saisie_hors_utf8_est_rendue_telle_quelle(): void
+    {
+        $this->assertSame("77\xFF1234567", TelephoneSaisi::normaliser("77\xFF1234567"));
+        $this->assertNull(InvitationsDuPont::normaliser("+22177\xFF1234567"));
     }
 }

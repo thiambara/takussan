@@ -15,6 +15,7 @@ import { AGENT_CRM_QUERY_KEY, fetchMatchingProperties } from '@/lib/queries/agen
 import { cn } from '@/lib/utils';
 
 import { isReachable, whatsappHref } from './contact';
+import { OccupationDuBienPropose } from './OccupationDuBienPropose';
 
 /**
  * Le message WhatsApp d'une sélection de biens : l'introduction, puis une ligne par bien et son lien
@@ -103,6 +104,7 @@ export function CustomerMatches({ customerId, firstName, phone }: CustomerMatche
                   {p.city ? ` · ${[p.neighborhood, p.city].filter(Boolean).join(', ')}` : ''}
                   {canShare ? '' : ` · ${t('private')}`}
                 </p>
+                <OccupationDuBienPropose bien={p} />
               </div>
             </li>
           );

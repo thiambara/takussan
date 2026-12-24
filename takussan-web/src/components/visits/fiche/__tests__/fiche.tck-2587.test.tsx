@@ -114,7 +114,7 @@ const CLIENT_45 = {
   budget_max: '500000.00',
 };
 const BIENS_45 = [
-  { id: 81, title: 'Local d’angle', slug: 'local-d-angle', type: 'shop', contract_type: 'rent', price: '480000.00', bedrooms: null, visibility: 'public', status: 'available', city: 'Dakar', neighborhood: 'Plateau' },
+  { id: 81, title: 'Local d’angle', slug: 'local-d-angle', type: 'shop', contract_type: 'rent', price: '480000.00', bedrooms: null, visibility: 'public', status: 'available', city: 'Dakar', neighborhood: 'Plateau', occupied: true, occupied_until: '2027-06-30' },
   { id: 82, title: 'Boutique 45 m²', slug: 'boutique-45', type: 'shop', contract_type: 'rent', price: '300000.00', bedrooms: null, visibility: 'public', status: 'available', city: 'Dakar', neighborhood: 'Yoff' },
   { id: 83, title: 'Bureau privé', slug: null, type: 'office', contract_type: 'rent', price: '420000.00', bedrooms: null, visibility: 'private', status: 'available', city: 'Dakar', neighborhood: 'Point E' },
 ];
@@ -561,6 +561,8 @@ describe('TCK-2587 lot B — réponses du team-lead', () => {
       return el as HTMLElement;
     });
     expect(within(carte).getByText('Local d’angle · Plateau')).toBeInTheDocument();
+    // TCK-3544 (P300.10) — le bien sous bail reste proposé, son occupation écrite à côté.
+    expect(within(carte).getAllByText(/^Occupé/).map((e) => e.textContent)).toEqual([expect.stringMatching(/^Occupé jusqu’au 30 juin 2027$/)]);
     expect(within(carte).getByText('Bureau privé · Point E')).toBeInTheDocument();
     const partager = within(carte).getByRole('link', { name: 'Partager (2)' });
     const message = texteDe(partager.getAttribute('href'));

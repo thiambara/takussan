@@ -117,6 +117,8 @@ export type Booking = {
     price: number;
     currency: string | null;
     contract_type: 'sale' | 'rent' | null;
+    /** TCK-3542 — servi avec la fiche : accepter une candidature sur un bien `rented` prévient. */
+    status?: string | null;
     rent_period?: string | null;
     /** `PropertyResource` — le quartier sert la ligne « Bien · quartier ». */
     location?: { quarter?: string | null; city?: string | null } | null;

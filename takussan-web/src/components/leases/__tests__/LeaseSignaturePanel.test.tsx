@@ -36,6 +36,9 @@ vi.mock('@/components/ui/toast', () => ({
   useToast: () => ({ add: vi.fn() }),
 }));
 
+// TCK-3540 — les visites du bien ont leur test (`VisitesDuBienDuBail.test.tsx`).
+vi.mock('../VisitesDuBienDuBail', () => ({ VisitesDuBienDuBail: () => null }));
+
 import { LeaseSignaturePanel } from '../LeaseSignaturePanel';
 
 const SHA = 'a'.repeat(64);

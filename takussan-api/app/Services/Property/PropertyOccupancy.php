@@ -31,6 +31,10 @@ use Illuminate\Support\Collection;
  * - `next_due_notice_date` (TCK-2915) : la date du prochain avis d'échéance du bail courant (le
  *   rappel J-3, {@see NextDueNotice}) — sous la même condition que `lease` ; `null` pour un bien
  *   vacant ou un bail sans avis à venir. Une requête de plus pour la page.
+ * - `next_lease` (TCK-3538) : la première location signée à venir ({@see Occupation::upcoming()}), `null` sans elle. Son
+ *   `start_date` va à tout lecteur du bloc ; son `id` et son `tenant`, au seul lecteur de CE bail, comme pour `lease`.
+ * - `to_mark_rented` (TCK-3536) : le bien est encore en ligne sous un bail en vigueur ({@see LoueEncoreEnLigne}). Dit au
+ *   seul personnel de l'agence du bien, sous son profil actif ; faux pour tout autre lecteur.
  *
  * `current_month` lit les échéances de loyer du mois ({@see RentMonthStatus::ofMonth()}) : l'état
  * est celui du relevé du bailleur ({@see RentMonthStatus::of()}), et `amount_due` /
@@ -52,8 +56,12 @@ final class PropertyOccupancy
         $ids = $properties->map(fn (Property $p) => (int) $p->getKey())->all();
         $forRent = array_flip(Property::withTrashed()->whereKey($ids)->forRent()->pluck('id')->all());
         $leases = Lease::query()->current()->whereIn('property_id', $ids)->with(['tenant', 'agency'])->get()->keyBy('property_id');
-        $visible = $viewer === null || $leases->isEmpty() ? [] : array_flip(
-            Lease::query()->whereKey($leases->modelKeys())->visibleTo($viewer)->pluck('leases.id')->all(),
+        // Le plus proche de chaque bien : trié du plus lointain au plus proche, le dernier l'emporte.
+        $nextLeases = Occupation::upcoming(Lease::query())->whereIn('property_id', $ids)->with('tenant')
+            ->orderByDesc('start_date')->orderByDesc('id')->get()->keyBy('property_id');
+        $lus = [...$leases->modelKeys(), ...$nextLeases->modelKeys()];
+        $visible = $viewer === null || $lus === [] ? [] : array_flip(
+            Lease::query()->whereKey($lus)->visibleTo($viewer)->pluck('leases.id')->all(),
         );
         $readable = $leases->filter(fn (Lease $lease) => isset($visible[$lease->id]))->keyBy('id');
         $dues = $readable->isEmpty() ? collect() : RentMonthStatus::ofMonth(LeasePayment::query())
@@ -66,10 +74,13 @@ final class PropertyOccupancy
         $notices = NextDueNotice::forLeases(array_map('intval', $readable->modelKeys()));
         $lastEnds = Occupation::lastEnds(array_values(array_diff($ids, $leases->keys()->all())));
         $today = OverdueInstalment::today();
+        $personnelDe = $viewer?->staffAgencyId();
+        $aPasserLoues = $personnelDe === null ? [] : array_flip(LoueEncoreEnLigne::parmi($ids, $personnelDe));
 
         foreach ($properties as $property) {
             $lease = $leases->get($property->getKey());
             $rental = isset($forRent[$property->getKey()]);
+            $next = $rental ? $nextLeases->get($property->getKey()) : null;
             $block = [
                 'state' => match (true) {
                     ! $rental => 'not_rental',
@@ -80,6 +91,9 @@ final class PropertyOccupancy
                 'vacant_since' => $rental && $lease === null && isset($lastEnds[$property->getKey()])
                     ? CarbonImmutable::parse($lastEnds[$property->getKey()])
                     : null,
+                'next_lease' => $next === null ? null : ['start_date' => $next->start_date]
+                    + (isset($visible[$next->id]) ? ['id' => $next->id, 'tenant' => $this->tenantBlock($next)] : []),
+                'to_mark_rented' => isset($aPasserLoues[$property->getKey()]),
             ];
             if ($lease === null) {
                 $block += ['lease' => null, 'tenant' => null, 'rent' => null, 'current_month' => null, 'next_due_notice_date' => null];
@@ -98,7 +112,6 @@ final class PropertyOccupancy
      */
     private function leaseBlocks(Lease $lease, Collection $dues, string $today): array
     {
-        $tenant = $lease->tenant;
         $state = RentMonthStatus::of($dues, true, $today);
         $owed = RentMonthStatus::owed($dues);
         $shown = $owed->first() ?? $dues->first();
@@ -112,14 +125,7 @@ final class PropertyOccupancy
                 'start_date' => $lease->start_date,
                 'end_date' => $lease->end_date,
             ],
-            // La projection de `CustomerResource` dans `GET /api/leases?include=tenant` : nom et
-            // téléphone, servis à tout lecteur du bail.
-            'tenant' => $tenant === null ? null : [
-                'id' => $tenant->id,
-                'first_name' => $tenant->first_name,
-                'last_name' => $tenant->last_name,
-                'phone' => $tenant->phone,
-            ],
+            'tenant' => $this->tenantBlock($lease),
             'rent' => [
                 'amount' => $lease->monthly_rent !== null ? (float) $lease->monthly_rent : null,
                 'charges' => $lease->monthly_charges !== null ? (float) $lease->monthly_charges : null,
@@ -134,5 +140,16 @@ final class PropertyOccupancy
                 'late_fee_outstanding' => round((float) $dues->sum(fn (LeasePayment $p) => $p->lateFeeOutstanding()), 2),
             ],
         ];
+    }
+
+    /**
+     * La projection de `CustomerResource` dans `GET /api/leases?include=tenant` : nom et téléphone, servis à tout
+     * lecteur du bail.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function tenantBlock(Lease $lease): ?array
+    {
+        return $lease->tenant?->only(['id', 'first_name', 'last_name', 'phone']);
     }
 }

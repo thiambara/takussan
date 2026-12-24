@@ -225,3 +225,32 @@ describe('lib/phone — TCK-574 : normalizePhoneInput retire le préfixe nationa
     expect(normalizePhoneInput(tape)).toBe(attendu);
   });
 });
+
+/**
+ * TCK-3547 (P301.01) — un numéro COPIÉ d'une fiche de contact peut arriver entouré de marques de sens
+ * d'écriture, ou coupé de tirets non ASCII. Le « + » caché derrière la marque n'était pas vu : un numéro
+ * français devenait `+22133612345678`, que `isE164` accepte.
+ */
+describe('lib/phone — TCK-3547 : marques invisibles et tirets d’un numéro collé', () => {
+  it.each([
+    ['\u202A+33 6 12 34 56 78\u202C', '+33612345678'],
+    ['\u2066+33 6 12 34 56 78\u2069', '+33612345678'],
+    ['\u202A0033 6 12 34 56 78\u202C', '+33612345678'],
+    ['\u202D77 123 45 67\u202C', '+221771234567'],
+    ['77\u2011123\u201145\u201167', '+221771234567'],
+    ['77123\u200B4567', '+221771234567'],
+    ['\u202A\u202C', ''],
+  ])('composerTelephone : %j sous +221 rend %s', (saisie, attendu) => {
+    expect(composerTelephone(saisie, '+221')).toBe(attendu);
+  });
+
+  it.each([
+    ['\u202A+221 77 123 45 67\u202C', '+221771234567'],
+    ['+221\u201177\u2011123\u201145\u201167', '+221771234567'],
+    ['+221 77\u2013123\u201345\u201367', '+221771234567'],
+    ['\u2066+33 06 12 34 56 78\u2069', '+33612345678'],
+    ['\u202A\u202C', ''],
+  ])('normalizePhoneInput : %j rend %s', (saisie, attendu) => {
+    expect(normalizePhoneInput(saisie)).toBe(attendu);
+  });
+});

@@ -57,6 +57,7 @@ import type { CustomerListItem } from '@/types/customer';
 import type { LeaseDefaults, SourceDuDefaut } from '@/types/lease';
 import type { PropertyListItem } from '@/types/property';
 import { CreationRapideDuLocataire, type LocataireRetenu } from './creation/CreationRapideDuLocataire';
+import { VisitesAvantSignature } from '@/components/demandes/VisitesAvantSignature';
 import { PasAPasDeMois } from './creation/PasAPasDeMois';
 import { CarteDeRecapitulatif, ReglagesAppliques, VignetteDuBien } from './creation/RecapitulatifDuBail';
 import { InitialesDuLocataire, LigneChoisie } from './creation/LigneChoisie';
@@ -864,6 +865,9 @@ function FormulaireDuBail({
   const avisDEnvoi = (
     <div className="space-y-2">
       <EchecDeLecture lectures={[defaultsQuery]} />
+      {!isSale && !sansCompte && bailCree === null && defauts?.upcoming_visits?.length ? (
+        <VisitesAvantSignature visites={defauts.upcoming_visits} />
+      ) : null}
       {/* TCK-2734, décision 7b — les autres candidatures se closent à l’ENVOI en signature, plus à la création
           du brouillon : l’avis ne se dit que si l’envoi est ouvert (un locataire sans compte le ferme, et
           un brouillon déjà créé dont l’envoi a échoué aussi : « Envoyer à la signature » est alors désactivé,

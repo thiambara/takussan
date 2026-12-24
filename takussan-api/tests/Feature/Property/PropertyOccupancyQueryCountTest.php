@@ -51,7 +51,7 @@ class PropertyOccupancyQueryCountTest extends ApiTestCase
         $this->loyer($this->bail($bien(), 'Awa Ndiaye'), '2026-11-05', PaymentStatus::Paid);
         $this->bail($bien(), 'Fatou Diop', ['status' => LeaseStatus::Terminating]);
         $this->bail($bien(), 'Ancien Locataire', ['status' => LeaseStatus::Expired, 'end_date' => '2026-09-30']);
-        $bien();
+        $this->bail($bien(), 'Futur Locataire', ['start_date' => '2026-12-23', 'end_date' => '2027-12-22']);
     }
 
     private function requetes(User $user, int $expected): int

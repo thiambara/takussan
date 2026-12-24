@@ -16,6 +16,6 @@ class LeaseDefaultsController extends Controller
 {
     public function __invoke(LeaseDefaultsRequest $request, LeaseDefaults $defaults): JsonResponse
     {
-        return $this->json(['data' => $defaults->for($request->property(), $request->user())]);
+        return $this->json(['data' => $defaults->for($request->property(), $request->user(), $request->lease())]);
     }
 }

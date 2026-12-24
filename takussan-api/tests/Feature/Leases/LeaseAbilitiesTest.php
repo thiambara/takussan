@@ -87,6 +87,7 @@ class LeaseAbilitiesTest extends ApiTestCase
             'give_notice' => false,
             // TCK-2645 (décision 3) — « Passer outre » le plafond de révision : capacité dédiée.
             'rent_review_force' => false,
+            'mark_property_rented' => false,
         ], $this->abilitiesOfAgent([Capability::CrmViewAll]));
     }
 
@@ -116,6 +117,7 @@ class LeaseAbilitiesTest extends ApiTestCase
             'give_notice' => false,
             // TCK-2645 (décision 3) — « Passer outre » le plafond de révision : capacité dédiée.
             'rent_review_force' => false,
+            'mark_property_rented' => false,
         ], $this->abilitiesOfAgent([Capability::LeasesRenew, Capability::PaymentsRecord]));
     }
 
@@ -152,6 +154,8 @@ class LeaseAbilitiesTest extends ApiTestCase
                 'give_notice' => false,
                 // TCK-2645 (décision 3) — sans `leases.rent_review_force`, le bailleur ne passe pas outre.
                 'rent_review_force' => false,
+                // TCK-3536 — ce bien n'est pas en ligne : rien à passer « Loué ».
+                'mark_property_rented' => false,
             ]);
     }
 

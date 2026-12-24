@@ -1,0 +1,125 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useState, useTransition } from 'react';
+import { useTranslations } from 'next-intl';
+import { Loader2 } from 'lucide-react';
+
+import { updatePropertyStatusAction } from '@/app/actions/dashboard-properties';
+import { ListeDesDemandes, useDemandesOuvertes } from '@/components/demandes/DemandesOuvertes';
+import { EchecDeLecture } from '@/components/feedback/EchecDeLecture';
+import { RefusDansLaSurface } from '@/components/feedback/RefusDansLaSurface';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { useToast } from '@/components/ui/toast';
+import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import { pendantLeGeste, useGesteEnVol } from '@/lib/biens/gestes-en-vol';
+import { useDemandesOuvertesDuBien } from '@/lib/queries/demandes-ouvertes';
+
+/** Les deux statuts qui retirent le bien parce qu'il a trouvé preneur. */
+export type StatutPris = 'rented' | 'sold';
+
+interface PasserLeBienDialogProps {
+  readonly propertyId: number;
+  readonly title: string;
+  /** « Loué » par défaut. */
+  readonly statut?: StatutPris;
+  readonly open: boolean;
+  readonly onOpenChange: (open: boolean) => void;
+  /** Après le changement : la fiche du bail relit ses gestes, que `router.refresh()` ne relit pas. */
+  readonly onFait?: () => void;
+}
+
+/**
+ * TCK-3536 (P300.01) — « Passer le bien en « Loué » » se confirme : le texte dit ce qu'il entraîne. Rien ne change
+ * sans ce geste. L'échec se dit dans le dialogue, qui ne se ferme qu'au succès (ADR-0133 § 14).
+ *
+ * TCK-3542 (P300.08, validé sur délégation) — pareil pour « Vendu » ; et le dialogue montre les candidatures, les offres et
+ * les visites encore ouvertes, aucune cochée d'avance. Les cochées se closent AVANT le statut : si l'une est refusée, le
+ * bien ne bouge pas et la raison se lit sous sa ligne (le statut changé, la page se rafraîchit et emporterait l'échec).
+ */
+export function PasserLeBienDialog({ open, onOpenChange, ...contenu }: PasserLeBienDialogProps) {
+  const enVol = useGesteEnVol(contenu.propertyId);
+  return (
+    // Fermé pendant l'envoi, le dialogue emporterait l'échec.
+    <Dialog open={open} onOpenChange={(ouvert) => (enVol ? undefined : onOpenChange(ouvert))}>
+      <DialogContent>
+        <Contenu {...contenu} fermer={() => onOpenChange(false)} />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+type ContenuProps = Omit<PasserLeBienDialogProps, 'open' | 'onOpenChange'> & { readonly fermer: () => void };
+
+/** Monté dialogue ouvert seulement : les demandes se lisent à l'ouverture, et la saisie repart vide à chaque fois. */
+function Contenu({ propertyId, title, statut = 'rented', fermer, onFait }: ContenuProps) {
+  const t = useTranslations('bienLoue');
+  const router = useRouter();
+  const toast = useToast();
+  const messageErreur = useMessageErreurApi();
+  const [pending, startTransition] = useTransition();
+  const [erreur, setErreur] = useState<string | null>(null);
+  const enVol = useGesteEnVol(propertyId) || pending;
+  const lecture = useDemandesOuvertesDuBien(propertyId);
+  const demandes = useDemandesOuvertes([
+    ...(lecture.data?.data.bookings ?? []).map((d) => ({ ...d, type: 'reservation' as const })),
+    ...(lecture.data?.data.visits ?? []).map((d) => ({ ...d, type: 'visite' as const })),
+  ]);
+
+  const passer = async () => {
+    if (!(await demandes.cloreLesCochees())) {
+      setErreur(t('demandes.echec'));
+      return;
+    }
+    const resultat = await updatePropertyStatusAction(propertyId, statut);
+    if (!resultat.ok) {
+      setErreur(resultat.message ?? t('echec'));
+      return;
+    }
+    toast.add({ title: t(`${statut}.fait`), type: 'success' });
+    fermer();
+    onFait?.();
+    router.refresh();
+  };
+
+  const confirmer = () => {
+    setErreur(null);
+    startTransition(async () => {
+      try {
+        await pendantLeGeste(propertyId, passer);
+      } catch (e) {
+        setErreur(messageErreur(e, t('echec')));
+      }
+    });
+  };
+
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>{t(`${statut}.titre`)}</DialogTitle>
+        <DialogDescription>{t.rich(`${statut}.corps`, { title, b: (morceaux) => <strong>{morceaux}</strong> })}</DialogDescription>
+      </DialogHeader>
+      <EchecDeLecture lectures={[lecture]} />
+      {demandes.visibles.length > 0 ? (
+        <section aria-label={t('demandes.titre')} className="space-y-2">
+          <p className="text-sm font-semibold text-foreground">{t('demandes.titre')}</p>
+          <p className="text-sm text-muted-foreground">{t('demandes.aide')}</p>
+          <div className="max-h-60 overflow-y-auto">
+            <ListeDesDemandes etat={demandes} desactive={enVol} />
+          </div>
+        </section>
+      ) : null}
+      <RefusDansLaSurface raisons={erreur === null ? [] : [erreur]} />
+      <DialogFooter>
+        <Button variant="ghost" onClick={fermer} disabled={enVol}>
+          {t('plusTard')}
+        </Button>
+        <Button onClick={confirmer} disabled={enVol || lecture.isLoading}>
+          {enVol || lecture.isLoading ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
+          {t(`${statut}.passer`)}
+        </Button>
+      </DialogFooter>
+    </>
+  );
+}

@@ -682,6 +682,7 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
         action={action}
         nature={nature}
         prenom={prenom}
+        avertissement={nature === 'application' && booking.property?.status === 'rented' ? t('decision.bienLoue') : null}
         onOpenChange={(open) => {
           if (!open) setAction(null);
         }}
