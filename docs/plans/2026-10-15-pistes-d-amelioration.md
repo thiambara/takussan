@@ -7924,7 +7924,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Inviter un prestataire depuis une intervention close entre-temps ne répond rien : ni message, ni toast
 - Réf : P287.01
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/service-providers/InviteServiceProviderSheet.tsx:155-169`, `takussan-web/src/components/maintenance/fiche/ChoixDuPrestataire.tsx:184-191`, `takussan-web/src/components/maintenance/MaintenanceAssignmentBlock.tsx:142-149`, `takussan-api/app/Http/Requests/Invitation/InviteServiceProviderRequest.php:66`
 - Constat :
@@ -7935,10 +7935,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - `InviteOwnerSheet.tsx:112-117` a la même forme ; seule la clé `owner_type` y est sans affichage, et l'écran n'envoie que des valeurs admises (lu).
   - Établi comment : lecture des deux côtés, puis test temporaire avec témoin. Le refus de l'API n'a pas été rejoué.
 - Piste : dire dans la feuille, au-dessus du bouton, toute erreur dont la clé n'a pas de champ affiché. Garde : un 422 sur une clé inconnue rend une alerte dans la feuille.
+- Mesure (2026-12-24, 9c2fd463b, mesureur) : relu la feuille, ses deux appelants, `InviteOwnerSheet` et `InviteServiceProviderRequest` ; test Vitest temporaire (retiré, vrais composants, API simulée au niveau de `fetch`, charge 3 à 6 sur 8 cœurs) → 422 sous `metadata.from_maintenance_request_id` et sous `intervention_zones.0` : feuille ouverte, aucune alerte, aucun toast ; témoin, 422 sous `email` : la raison sous le champ. Le refus de l'API est rejoué cette fois : `ServiceProviderInvitationDeepLinkTest`, les deux cas de refus (autre agence, demande close) passent, 422 sous cette clé. Le constat tient. Classement : A1, ADR-0133 § 14 (accepté) veut qu'un refus se dise dans la surface où l'on tape, au-dessus de son bouton ; le texte est celui que l'API rend déjà. Correctif : dans les deux feuilles d'invitation, toute erreur de validation dont la clé n'a pas de champ affiché se dit au-dessus des boutons, et s'efface au nouvel essai et à la fermeture.
 
 ### Au bureau, le toast d'un échec se pose sur les boutons du panneau de droite et cache le geste à refaire
 - Réf : P287.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : la place du toast quand une surface à pied est ouverte
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/ui/toast.tsx:129-137`, `takussan-web/src/components/ui/feuille-du-bas.tsx` (pied), `takussan-web/src/app/globals.css:696-732` (`--toast-bas`), `takussan-web/src/components/accueil/admin/FeuilleDuBien.tsx:38-55`
 - Constat :
@@ -7949,10 +7950,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le défaut est déjà connu ailleurs : `useNoterLaRelance.ts:17-19` dit qu'un toast tombait sur « Ouvrir WhatsApp », et ne l'évite que dans la file guidée ; le dossier d'un impayé lève toujours ce toast (lu, `Impayes.tsx:819`).
   - Établi comment : lecture, puis banc avec capture d'écran.
 - Piste : relever le toast au-dessus du pied d'une surface ouverte, comme pour `--barre-d-action-hauteur`. Dire les refus dans la surface (P287.03) réduit le cas sans le supprimer. Garde : la feuille ouverte avec un pied change `--toast-bas`.
+- Mesure (2026-12-24, 9c2fd463b, mesureur) : relu `toast.tsx`, `feuille-du-bas.tsx` et `globals.css` ; aucune formule de `--toast-bas` ne compte le pied d'une feuille ou d'un panneau, et 41 fichiers donnent un `pied` à une `FeuilleDuBas` (`grep`). Le banc n'a pas été rejoué ; un calcul depuis les classes (1440 × 900, pas de 3,6 px) retrouve ses bornes : le toast finit à 878 px, le pied a ses boutons jusqu'à 889 px, dans la même bande de droite, et le toast passe devant (`z-[1200]` contre `z-50`). Le recouvrement au téléphone dans `/app` reste non vérifié. Le constat tient au bureau. Classement : V7, `design-guidelines.md` fixe la place du toast et ne dit rien d'un pied de feuille. Recommandation : le relever de la hauteur mesurée du pied tant que la surface est ouverte, par une variable à part, ajoutée à `--toast-bas` comme celle de la barre d'action ; ne rien changer aux surfaces sans pied.
 
 ### Huit dialogues et feuilles ne disent leur refus que dans un toast de cinq secondes
 - Réf : P287.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : la place du refus dans une simple confirmation, que la règle écrite ne couvre pas
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/owners/InviteOwnerSheet.tsx:127`, `takussan-web/src/components/service-providers/InviteServiceProviderSheet.tsx:168`, `takussan-web/src/components/owners/fiche/RetirerLeBailleur.tsx:80-83`, `takussan-web/src/components/owners/fiche/AccesEtDepart.tsx:81-83`, `takussan-web/src/components/agency/UpgradeRequestStatus.tsx:70-71`, `takussan-web/src/components/accueil/admin/FeuilleDuBien.tsx:46-53`, `takussan-web/src/components/billing/AdminAgencySubscriptionPanel.tsx:490`, `takussan-web/src/components/leases/LeaseSchedule.tsx:264-290`
 - Constat :
@@ -7966,10 +7968,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Deux tests veulent aujourd'hui le toast (`InviteOwnerSheet.parti.tck-2753.test.tsx`, `RetirerLeBailleur.tck-2753.test.tsx`, lu) : ils seront à reprendre.
   - Établi comment : lecture, test temporaire, banc.
 - Piste : dans chacun, dire le refus au-dessus du bouton (`ErrorState`), l'effacer au nouvel essai et à la fermeture, et retirer le toast d'erreur, comme TCK-3260. Garde : un refus par surface.
+- Mesure (2026-12-24, 9c2fd463b, mesureur) : relu les huit sites ; test Vitest temporaire (retiré, vrais composants, API simulée au niveau de `fetch`, charge 3 à 6 sur 8 cœurs) → bailleur 409, prestataire 409, retirer 500, suspendre 422, révoquer 409, valider un bien 422 : surface ouverte, aucune alerte dedans, la raison dans le seul toast ; pour le prestataire, 8 secondes plus tard, plus aucune trace de l'échec. Dérogations et passage outre : lus, non joués ; le toast est bien leur seul message. À ajouter au constat : `UpgradeRequestStatus.tck-2671.test.tsx` attend lui aussi le toast, il sera à reprendre ; pour « Valider », un 403 ferme la feuille et retire la carte (lu), seul un autre refus la laisse ouverte. Le constat tient. Classement : V7 pour retirer, suspendre, révoquer et valider, qu'ADR-0133 § 14 ne nomme pas, et dont deux (retirer, révoquer) ont un test qui veut aujourd'hui le toast ; les quatre surfaces où l'on tape relèveraient de A1. Recommandation : une seule règle pour les huit, le refus au-dessus du bouton avec les textes d'aujourd'hui, effacé au nouvel essai et à la fermeture, sans toast d'erreur ; un 403 sur « Valider » garde son toast, puisque la feuille se ferme.
 
 ### « Attribuer » une demande remplace la raison du refus par « L'action n'a pas abouti », et une liste de collègues illisible paraît vide
 - Réf : P287.04
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/leads/boite/AttribuerDialog.tsx:33-51`, `takussan-api/app/Rules/PersonnelDeLAgence.php:118-129`
 - Constat :
@@ -7979,10 +7982,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le dialogue s'ouvre depuis la demande et depuis l'accueil de l'admin (lu). Voir P120.01, qui a borné la liste aux personnes attribuables.
   - Établi comment : lecture, puis test temporaire.
 - Piste : dire la raison de l'API sous le champ, et l'échec de la liste avec « Réessayer ». Garde : un cas par refus.
+- Mesure (2026-12-24, 9c2fd463b, mesureur) : relu le dialogue, `useAssignLead` et `PersonnelDeLAgence` ; test Vitest temporaire (retiré, vrais composants, API simulée au niveau de `fetch`, charge 3 à 6 sur 8 cœurs) → 422 dont la raison est sous `user_id` : dialogue ouvert, aucune alerte, toast « L’action n’a pas abouti. », la raison perdue ; liste des membres en 500 : ni alerte, ni toast, la liste ne garde que son invite. `lectures-chemin-d-erreur.test.ts` ne voit pas ce cas, faute d'état vide dans le composant (lu). Le constat tient. Classement : A1, ADR-0032 fait dire par l'écran le message que l'API a localisé, ADR-0133 § 14 le place dans la surface, et TCK-3287 veut qu'une lecture en échec ne se rende pas comme un vide. Correctif : la raison de l'API dans le dialogue, au-dessus des boutons, avec « L’action n’a pas abouti. » en repli et sans toast d'erreur ; `EchecDeLecture` et son nouvel essai quand la liste ne se lit pas.
 
 ### « Proposer un autre créneau » laisse offert le créneau que l'API vient de refuser
 - Réf : P287.05
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/visits/dialogues-de-la-visite.tsx:58-71`, `takussan-web/src/lib/visites/useCreneaux.ts:39-59`, `takussan-api/app/Services/Visit/VisitSchedulingService.php:181-185`
 - Constat :
@@ -7992,10 +7996,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le dialogue sert la fiche d'une visite, « Mes visites » et l'accueil du client (lu).
   - Établi comment : lecture des deux côtés, puis test temporaire.
 - Piste : dire le refus dans le dialogue, relire la grille du jour et désélectionner l'heure. Garde : après `visit.slot_overlap`, une seconde lecture part et le créneau n'est plus offert.
+- Mesure (2026-12-24, 9c2fd463b, mesureur) : relu le dialogue, `useCreneaux`, `GestesDeLaVisite::proposerUnCreneau` et `VisitSchedulingService` ; test Vitest temporaire (retiré, vrais composants, API simulée au niveau de `fetch`, charge 3 à 6 sur 8 cœurs) → refus `visit.slot_overlap` : la raison dans le seul toast, aucune alerte, une seule lecture de la grille, « 10:00 » toujours actif et choisi, alors que l'API simulée l'aurait rendu pris à une seconde lecture. Le refus de l'API est lu, non rejoué ; sur cette route, seul le chevauchement du bien est jugé, pas celui de l'agent. Le constat tient. Classement : A1, ADR-0133 § 14 pour la place du refus, et TCK-2586 a déjà écrit la conduite pour ce même code (l'erreur sous l'heure, les créneaux relus), livrée dans `PlanifierUneVisite.tsx`. Correctif : dire le refus dans le dialogue, sans toast d'erreur ; sur `visit.slot_overlap`, relire la grille du jour et désélectionner l'heure ; `useCreneaux` doit pour cela offrir une relecture.
 
 ### Quatre confirmations se ferment sur l'échec et ne laissent qu'un toast
 - Réf : P287.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : garder ouverte une confirmation dont le geste échoue
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/property-dashboard/useGestesRapides.tsx:93-112,137-144`, `takussan-web/src/components/admin/equipe/LesInvitations.tsx:134-151`, `takussan-web/src/components/admin/super/operateurs/PageDesOperateurs.tsx:223-226`
 - Constat :
@@ -8004,10 +8009,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Dans le même fichier, la suppression d'un bien garde son dialogue ouvert et y dit l'erreur (lu, `useGestesRapides.tsx:166-182`) : deux règles pour des gestes voisins.
   - Établi comment : lecture seule, aucun de ces gestes n'a été joué.
 - Piste : garder le dialogue ouvert sur l'échec, avec la raison, comme la suppression. Garde : un refus par geste, dialogue encore là.
+- Mesure (2026-12-24, 9c2fd463b, mesureur) : relu les trois fichiers : cinq gestes, et non quatre ; test Vitest temporaire (retiré, vrais composants, API simulée au niveau de `fetch`, charge 3 à 6 sur 8 cœurs), et pour les biens les actions serveur simulées → archiver, dépublier et annuler une invitation d'équipe, refusés : dialogue fermé, la raison dans le seul toast. Effacer les invitations expirées et annuler l'invitation d'un opérateur : lus, `onError` ferme d'abord le dialogue. La suppression d'un bien garde le sien et y dit l'erreur (lu). Le constat tient. Classement : V7, la fermeture sur l'échec est écrite dans chaque geste, et `PropertyHeaderActions.gestes.test.tsx` veut que l'échec se dise par un toast ; aucune spec ni ADR ne dit l'inverse pour une simple confirmation. Recommandation : trancher avec P287.03, même règle ; sur l'échec, le dialogue reste ouvert et dit la raison au-dessus de ses boutons, comme la suppression, sans toast d'erreur ; ce test est à reprendre.
 
 ### Un toast d'erreur levé sous un dialogue ne s'atteint pas à la touche Tab, et rien ne dit que F6 y mène
 - Réf : P287.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : la durée d'affichage d'un toast d'erreur
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/components/ui/toast.tsx:103-168`
 - Constat :
@@ -8016,10 +8022,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Tous les toasts ont le même délai, erreur ou succès (lu).
   - Établi comment : banc, puis lecture de base-ui 1.7.0.
 - Piste : d'abord P287.03, qui retire l'essentiel des cas. Pour les toasts d'erreur qui restent, allonger le délai ou les garder jusqu'à la fermeture.
+- Mesure (2026-12-24, 9c2fd463b, mesureur) : relu `toast.tsx` et `@base-ui/react` 1.7.0 (`timeout = 5000` par défaut, écoute globale de F6) ; test Vitest temporaire (retiré, vrais composants, API simulée au niveau de `fetch`, charge 3 à 6 sur 8 cœurs), feuille d'invitation en échec → 25 appuis sur Tab, jamais le toast ; F6 porte le focus sur la zone des toasts ; 8 secondes plus tard, le toast est parti. `grep` : aucun texte n'annonce F6, et parmi les toasts d'erreur, seul celui de la perte d'espace (`EspaceAccessible.tsx`) pose sa propre durée dans les composants relevés. Le constat tient. Classement : V7, la durée d'un avis est un choix de produit que rien n'écrit. Recommandation : P287.03 et P287.06 d'abord ; pour les toasts d'erreur restants, les garder jusqu'à leur fermeture, sans annoncer F6 à l'écran.
 
 ### Aucune garde ne voit un refus dit par un toast dans une surface ouverte
 - Réf : P287.08
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components`, `docs/adr/0133-une-mesure-de-la-fenetre-et-le-mode-saisie-des-formulaires-plein-ecran.md` (§ 14)
 - Constat :
@@ -8027,6 +8034,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - `AnonymousLeadDialog.refus.tck-3260.test.tsx` ne garde que ce dialogue, et `primitives-neuves-tck-2689.test.tsx` la seule place du toast au-dessus du clavier (lu). `grep` de « 0133 § 14 » : aucun autre test ni script.
   - Établi comment : `grep` et lecture.
 - Piste : après P287.03, un test qui relève les fichiers rendant un dialogue ou une feuille et levant un toast de type `error`, avec une liste d'exceptions motivées. Limite à écrire : il ne voit pas un toast levé par le parent du dialogue.
+- Mesure (2026-12-24, 9c2fd463b, mesureur) : `grep` de « 0133 § 14 » dans `takussan-web/src`, et de « 0133 » dans `scripts` → deux tests, `AnonymousLeadDialog.refus.tck-3260.test.tsx` pour ce seul dialogue et `primitives-neuves-tck-2689.test.tsx` pour la place du toast ; aucun script. Relevé sous `src/components`, hors tests : 19 fichiers nomment un dialogue, une feuille ou un panneau et lèvent un toast `type: 'error'` ; tous ne sont pas en faute, je ne les ai pas classés. Le constat tient. Classement : A5, un test ajouté sans resserrer de seuil, pour une règle déjà écrite (ADR-0133 § 14). Correctif : un test qui relève les surfaces portant un champ de saisie et levant un toast d'erreur, avec la liste des cas d'aujourd'hui, chacun motivé, qu'un cas neuf fait rougir ; les simples confirmations restent dehors tant que P287.03 n'est pas tranchée, et le test dit qu'il ne voit pas un toast levé par le parent.
 
 ### Petites améliorations
 - Réf : P287.09
