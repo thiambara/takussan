@@ -11086,7 +11086,8 @@
           "submitting": "Revoking…"
         },
         "absence_hint": "For a leave, <lien>cover the absence from the Team page</lien>: the replacement and this right to act start and stop together.",
-        "covers_absence": "covers {name}’s absence"
+        "covers_absence": "covers {name}’s absence",
+        "author_suspended": "No effect: the person who granted it is suspended."
       }
     },
     "pages": {

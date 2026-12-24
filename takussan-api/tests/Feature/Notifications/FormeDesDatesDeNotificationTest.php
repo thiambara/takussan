@@ -256,7 +256,7 @@ class FormeDesDatesDeNotificationTest extends TestCase
 
     public function test_la_delegation_activee(): void
     {
-        $delegation = RoleDelegation::factory()->create(['ends_at' => now()->addDays(5)->endOfDay()]);
+        $delegation = RoleDelegation::factory()->parUnAdmin()->create(['ends_at' => now()->addDays(5)->endOfDay()]);
 
         app(NotifyDelegationActivated::class)->handle(new RoleDelegationActivated($delegation));
 

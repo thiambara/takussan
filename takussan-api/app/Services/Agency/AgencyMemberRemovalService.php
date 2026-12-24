@@ -36,7 +36,7 @@ use Illuminate\Support\Facades\DB;
  *    `agency_member.portfolio_not_empty`, avec les comptes) ;
  *  - un journal `activity('Membership')` : `agent_removed` / `agency_admin_removed` ;
  *  - l'extinction de ce que la présence ouvrait : flux iCalendar du membre dans l'agence (ADR-0034),
- *    délégations et absences où il figure (ADR-0035), marque d'agent principal de ses lignes de
+ *    délégations où il figure ou qu'il a accordées, absences où il figure (ADR-0035), marque d'agent principal de ses lignes de
  *    collaboration (TCK-1333 — la ligne reste).
  */
 class AgencyMemberRemovalService
@@ -168,14 +168,16 @@ class AgencyMemberRemovalService
      * TCK-2172 (P204.05, décision du porteur du 2026-10-24) — LA méthode commune au retrait et à
      * l'effacement (`AccountDeletionService::anonymize()`) : les délégations de rôle où figure le
      * membre (délégué ou remplacé) sont révoquées (ADR-0035), et ses marques d'agent principal
-     * tombent (TCK-1333). `$agencyId` nul : dans toutes les agences — l'effacement. Le référent
+     * tombent (TCK-1333). P275.03 (TCK-3337) — celles qu'il a ACCORDÉES le sont aussi, celle liée à une
+     * absence comprise ; l'absence qu'il a déclarée reste, elle vaut pour l'agence. `$agencyId` nul : dans toutes les agences — l'effacement. Le référent
      * client reste un sujet à part.
      */
     public function dropDelegationsAndMarks(User $member, ?int $agencyId, User $actor): void
     {
         RoleDelegation::query()
             ->when($agencyId !== null, fn ($q) => $q->where('agency_id', $agencyId))
-            ->where(fn ($q) => $q->where('user_id', $member->id)->orWhere('replaces_user_id', $member->id))
+            ->where(fn ($q) => $q->where('user_id', $member->id)->orWhere('replaces_user_id', $member->id)
+                ->orWhere(fn ($accordees) => $accordees->where('delegator_id', $member->id)->roleDelegations()))
             ->whereIn('status', [RoleDelegationStatus::Scheduled, RoleDelegationStatus::Active])
             ->orderBy('id')
             ->get()

@@ -334,6 +334,28 @@ describe('<RoleDelegationsSection> — TCK-369', () => {
     expect(screen.getByTestId('delegation-status-scheduled')).toHaveTextContent('Programmée');
   });
 
+  it('montre « sans effet » une délégation dont l’auteur est suspendu, et la laisse révoquer (P275.03)', () => {
+    const texte = 'Sans effet : son auteur est suspendu.';
+    monte({
+      delegations: [
+        delegation(1, 'active', { author_suspended: true }),
+        delegation(2, 'scheduled', { starts_at: enJours(3), author_suspended: true }),
+        delegation(3, 'active', { author_suspended: false }),
+        delegation(4, 'active', { ends_at: dans(-60), author_suspended: true }),
+      ],
+    });
+
+    const ligne = (nom: string) => screen.getByText(nom).closest('tr') as HTMLElement;
+    expect(within(ligne('Awa Diop 1')).getByText(texte)).toBeInTheDocument();
+    expect(within(ligne('Awa Diop 1')).queryByTestId('delegation-status-active')).toBeNull();
+    expect(within(ligne('Awa Diop 1')).getByRole('button', { name: /Révoquer/ })).toBeInTheDocument();
+    expect(within(ligne('Awa Diop 2')).getByText(texte)).toBeInTheDocument();
+    expect(within(ligne('Awa Diop 2')).getByTestId('delegation-status-scheduled')).toBeInTheDocument();
+    expect(within(ligne('Awa Diop 3')).queryByText(texte)).toBeNull();
+    expect(within(ligne('Awa Diop 3')).getByTestId('delegation-status-active')).toBeInTheDocument();
+    expect(within(ligne('Awa Diop 4')).queryByText(texte)).toBeNull();
+  });
+
   it('rend un état vide plutôt qu’un tableau à zéro ligne', () => {
     monte({ delegations: [] });
 

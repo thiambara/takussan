@@ -295,6 +295,7 @@ export function RoleDelegationsSection({ agencyId }: RoleDelegationsSectionProps
             <TableBody>
               {delegations.map((delegation) => {
                 const statut = statutEffectif(delegation, maintenant);
+                const sansEffet = delegation.author_suspended === true && estDelegationRevocable(statut);
                 return (
                   <TableRow key={delegation.id} data-status={statut} className={STATUS_ROW[statut]}>
                     <TableCell className="font-medium text-foreground">
@@ -308,9 +309,15 @@ export function RoleDelegationsSection({ agencyId }: RoleDelegationsSectionProps
                     <TableCell>{libelleRole(delegation.role)}</TableCell>
                     <TableCell className="whitespace-nowrap">{periode(delegation)}</TableCell>
                     <TableCell>
-                      <Badge variant={STATUS_BADGE[statut]} data-testid={`delegation-status-${statut}`}>
-                        {t(`statuses.${statut}`)}
-                      </Badge>
+                      {/* P275.03 — « Active » serait faux tant que son auteur est suspendu. */}
+                      {sansEffet && statut === 'active' ? null : (
+                        <Badge variant={STATUS_BADGE[statut]} data-testid={`delegation-status-${statut}`}>
+                          {t(`statuses.${statut}`)}
+                        </Badge>
+                      )}
+                      {sansEffet ? (
+                        <span className="block text-sm text-muted-foreground">{t('author_suspended')}</span>
+                      ) : null}
                     </TableCell>
                     <TableCell className="text-right">
                       {/*

@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Collection;
 
 class RoleDelegation extends AbstractModel
 {
@@ -193,6 +194,34 @@ class RoleDelegation extends AbstractModel
     public function scopeAuteurEnPoste(Builder $query): Builder
     {
         return $query->where(fn (Builder $q) => $this->aUnProfilActif($q, 'delegator_id', [AgentProfile::class, AgencyAdminProfile::class]));
+    }
+
+    /** P275.03 — l'auteur a encore un profil d'agent ou d'admin dans l'agence, suspendu ou non. */
+    public function auteurEstEncoreMembre(): bool
+    {
+        return $this->profilsDeLAuteur()->isNotEmpty();
+    }
+
+    /**
+     * P275.03 (TCK-3337 ; ADR-0035, amendement du 2026-12-23) — la délégation court, mais son auteur est
+     * suspendu : elle est sans effet, et reprend à sa réactivation.
+     */
+    public function estSansEffetParSuspension(): bool
+    {
+        $statuts = $this->isLive() && ! $this->isAbsence()
+            ? $this->profilsDeLAuteur()->map(fn (AgentProfile|AgencyAdminProfile $profil) => $profil->status?->value)
+            : collect();
+
+        return $statuts->contains('suspended') && ! $statuts->contains('active');
+    }
+
+    /** @return Collection<int, AgentProfile|AgencyAdminProfile> */
+    private function profilsDeLAuteur(): Collection
+    {
+        return collect($this->delegator?->agentProfiles)
+            ->concat($this->delegator?->agencyAdminProfiles ?? [])
+            ->where('agency_id', $this->agency_id)
+            ->values();
     }
 
     /** @param  list<class-string<AgentProfile|AgencyAdminProfile|OwnerProfile>>  $classes */
