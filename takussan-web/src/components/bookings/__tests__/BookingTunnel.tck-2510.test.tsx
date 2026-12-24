@@ -7,6 +7,7 @@ import fr from '@/messages/fr.json';
 import wo from '@/messages/wo.json';
 import { ApiError } from '@/lib/api';
 import { quoteBooking } from '@/lib/booking-quote';
+import { styleCompile } from '@/test/__tests__/style-compile';
 import { withIntl, type LocaleDeTest } from '@/test/intl';
 import type { PropertyDetail } from '@/types/property';
 import { BookingTunnel } from '../BookingTunnel';
@@ -576,5 +577,23 @@ describe('TCK-2510 — ce que le tunnel ne réserve pas (TCK-530)', () => {
     rendre({ ...bien('monthly', 90_000_000), contract_type: 'sale', rent_period: null } as unknown as PropertyDetail);
     expect(screen.getByText('Ce bien est à vendre')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Continuer' })).not.toBeInTheDocument();
+  });
+});
+
+/** TCK-3430 (P288.10) — au téléphone couché, l'en-tête et la barre collés laissaient 189 px au calendrier. */
+describe('TCK-3430 — l’écran des dates sur un écran bas', () => {
+  it.each([
+    ['téléphone couché', 844, 390, 'static'],
+    ['30 rem de haut', 844, 480, 'static'],
+    ['juste au-dessus', 844, 481, 'sticky'],
+    ['téléphone debout', 390, 844, 'sticky'],
+    ['bureau', 1440, 900, 'static'],
+  ])('%s (%i × %i) : l’en-tête est `%s`, la barre du total suit sa règle', async (_cas, largeur, hauteur, position) => {
+    const { container } = rendre(bien('daily', 20_000));
+    const enTete = await styleCompile(container.querySelector('header')!.className);
+    expect(enTete({ largeur, hauteur }).position).toBe(position);
+
+    const barre = container.querySelector('.sticky.bottom-0')!;
+    expect((await styleCompile(barre.className))({ largeur, hauteur }).position).toBe(largeur < 1024 ? 'sticky' : 'static');
   });
 });
