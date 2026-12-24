@@ -366,7 +366,7 @@ voie d'écriture (angle 13, puis 47).
 | 287 | Échecs dits par un toast seul pendant qu'un dialogue, une feuille ou un panneau reste ouvert (`toast.add` de type `error` sous `takussan-web/src/components`, hors du contact sans compte de P270.03 et des erreurs non rattrapées de l'angle 210) : raison du refus partie avant d'être lue, toast annoncé ou atteint ou non quand le reste de la page est inerte, champ fautif jamais désigné — né de P270.03 | fait |
 | 288 | Téléphone couché et tablette, de 768 à 1024 px de large ou 390 px de haut (`/app`, site public, `takussan-web/src/app/globals.css`, seuils `md` et `lg` lus par `useMatchesMedia`), hors du clavier de P270.06 : barres et en-têtes collés qui mangent la hauteur, panneau ou assistant sans place pour son contenu, seuil CSS et seuil JavaScript qui se contredisent — né de P270.06 | fait |
 | 289 | Lecteurs d'un fichier absent ou illisible sur le disque (`PrivateMediaAccess`, `PdfImageEmbedder::reducedOriginal`, `DocumentVersionService` à la copie de l'original, `KycDocumentController`, pages de partage public, relais de `takussan-web/src/app/api`), hors de l'archive du coffre de P272.04 : 500 nu, PDF entier refusé pour une photo, URL présignée rendue vers un objet qui n'existe pas, écran qui ne dit pas quoi redéposer — né de P272.04 et P272.09 | fait |
-| 290 | Règles d'accès écrites hors des policies (`authorize()` des `takussan-api/app/Http/Requests` qui ne délègue pas, `abort_code_unless` des contrôleurs et des services de gestes) face à `view` du même objet, hors des policies de l'angle 273 : geste accepté dont la réponse rend la ressource à qui la fiche est refusée, règle plus étroite que la policy et bouton offert pour rien — né de P273.01 et P273.08 | à faire |
+| 290 | Règles d'accès écrites hors des policies (`authorize()` des `takussan-api/app/Http/Requests` qui ne délègue pas, `abort_code_unless` des contrôleurs et des services de gestes) face à `view` du même objet, hors des policies de l'angle 273 : geste accepté dont la réponse rend la ressource à qui la fiche est refusée, règle plus étroite que la policy et bouton offert pour rien — né de P273.01 et P273.08 | fait |
 | 291 | Rôles personnalisés aux capacités dépareillées (agir sans lire, lire sans agir : `payouts.*`, `crm.*`, `roles.*`, `payments.*`, `reports.*` de `Capability`) face à l'éditeur de rôles (`takussan-web/src/components/admin/roles`) et aux écrans qui les lisent par `useCan` : onglet ouvert sur une liste vide, avis reçu sans accès à l'objet, capacité accordée qu'aucun écran ne permet d'exercer, éditeur qui ne prévient pas — né de P273.02 et P273.06 | à faire |
 | 292 | Réglages gardés en base qui nomment une entrée de configuration ou de code qu'un déploiement a retirée ou renommée (paramètres plateforme, réglages d'agence, intégrations et canaux, consignes de collecte et cibles du Radar, tâches du planificateur, face à `takussan-api/config` et aux enums), hors du modèle IA sans tarif de P274.06 et des règles de modification de l'angle 209 : valeur morte encore lue, repli silencieux, écran qui affiche un réglage sans effet — né de P274.06 | à faire |
 | 293 | Contrôles à deux personnes (`SegregationOfDuties`, `PayoutService`, `PayoutMethodService`, `PlatformPayoutService`, factures de prestataire) quand le premier des deux est suspendu, retiré, effacé, change de rôle, ou agit par une délégation, hors du seuil de P275.05 : second geste accepté sur une demande que plus personne ne porte, geste que plus aucun second ne peut faire, même personne sous deux comptes ou deux profils — né de P275.05 | à faire |
@@ -385,6 +385,8 @@ voie d'écriture (angle 13, puis 47).
 | 306 | Place du focus clavier après un geste de `/app` et de `/super-admin` (bouton d'envoi passé `disabled` pendant la requête, ligne retirée d'une liste, dialogue ou menu refermé sur un élément disparu, `takussan-web/src/components`), hors du clavier tactile d'ADR-0133 et des toasts de l'angle 287 : focus rendu à la page, annonce perdue par un lecteur d'écran, suite du parcours à retrouver depuis le haut — né de P287.09 | à faire |
 | 307 | Site public et `/app` lus avec une police de navigateur agrandie (20 et 24 px par défaut, réglage « Grande » et « Très grande » de Chrome) ou un zoom de 200 %, hors des seuils en pixels de P288.01 et P288.02 : la racine suit ce réglage, alors que des largeurs, hauteurs et réserves sont écrites en pixels (`--floating-dock-base`, hauteurs déclarées à `useFloatingDockSlot`, colonne et rail de `takussan-web/src/components/layout`, `sizes` des images) : barre qui couvre un bouton, libellé coupé, colonne trop étroite — né de P288.01 et P288.02 | à faire |
 | 308 | Marques de cache consommées avant un geste qui peut encore échouer (code à usage unique retiré par `SignatureOtpService::attempt`, `PhoneVerificationService`, `DeletionStepUpService`, essais et délais de `RateLimiter::hit`, verrous `Cache::add` sous `takussan-api/app/Services`), quand la transaction qui suit est défaite ou que la requête finit en 500 : code juste redemandé, essai compté à tort, délai de renvoi qui court, geste bloqué jusqu'à l'échéance de la marque — né de P289.02 | à faire |
+| 309 | Champs d'un corps d'écriture qui nomment un objet de la même agence que l'auteur ne lit pas (`customer_id`, `lease_id`, `property_id`, `agent_id`, `assigned_to` et leurs pareils dans `takussan-api/app/Http/Requests`, jugés par `exists` ou par la seule agence), hors du client d'une visite et d'une facture de P290.01 et P290.02 et de l'agence des cibles de l'angle 226 : réponse, PDF, courriel ou compteur qui rend l'objet refusé, avis envoyé à son titulaire — né de P290.01 et P290.02 | à faire |
+| 310 | Un même geste servi par deux routes ou plus de `takussan-api/routes/api` (rôle d'un membre par `users/{user}/role`, `agencies/{agency}/members/{user}` et `profiles/{profile}/agency-role`, retrait d'un membre, affectations, statuts, routes sans appelant sous `takussan-web/src`), hors des invitations de l'angle 208 et de la suspension par `/api/profiles` de P290.03 : règle, refus, avis ou trace qui diffèrent d'une porte à l'autre, porte ancienne que plus aucun écran n'emprunte — né de P290.03 | à faire |
 
 
 ---
@@ -8358,3 +8360,103 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : le rapport distingue « aucune photo » de « photo illisible » ; un repli commun des vignettes vers l'original ; dans la duplication, sauter et rapporter une photo absente. Tests : un par cas.
 - Mesure (2026-12-24, e721499d1, mesureur) : relu les lignes citées, exactes ; test PHP temporaire (retiré ; requêtes HTTP, base de test, charge 3 à 6 sur 8 cœurs). Rapport, joué cette fois : une photo « avant » dont la vignette seule est perdue, original présent → 200, et le PDF écrit « Aucune photo. » ; de même si l'original manque aussi. Duplication avec `copy_media=true`, une photo sur trois absente : deux essais → 500 chacun, deux copies en base avec une photo chacune ; `duplicateProperty()` envoie un corps vide. Vignettes : trois `<img>` sans `onError` (lu, non joué dans un navigateur) → le constat tient en entier. Classement : V7, distinguer « aucune photo » de « photo illisible » est un texte neuf ; le reste ne demande aucun choix. Recommandation : traiter le rapport avec P289.01, dont le repli sur l'original corrige déjà le cas de la vignette ; repli commun des vignettes vers l'original ; dans la duplication, sauter la photo absente, la rapporter et rendre la copie.
 - Mesure (2026-12-24, d179947e5, delegue) : relu l'entrée, la `Mesure` du mesureur, `MaintenanceCompletionReportController`, son gabarit, `lang/fr/maintenance.php`, `PdfImageEmbedder`, `PropertyDuplicationService`, TCK-074 et les vignettes d'`InventoryDetail.tsx`, `EcranDUnePiece.tsx` et `MaintenanceGallery.tsx` ; aucun test relancé → le constat tient ; `RecapEtSignatures.tsx:403` lit la même vignette et prend le même repli. Le contrôleur écarte les photos illisibles avant le gabarit, qui ne peut pas les distinguer d'un groupe vide. Copier les photos hors transaction est un choix écrit (TCK-074), gardé. Délégation : V7, une ligne qui n'apparaît que lorsqu'une photo manque, à la place d'une affirmation fausse, défaite en un commit ; appuyée par P289.01, même texte pour le même cas, et par P272.04 (TCK-3270) : un document se livre sans la pièce illisible et dit ce qui manque. Le rapport est généré à chaque lecture, jamais signé ni stocké. Panne du disque laissée en reste : la sauter comme une absence rendrait une copie sans photos à qui les a demandées.
+
+## Angle 290 — Règles d'accès écrites hors des policies, face à la fiche du même objet
+
+*Exploré le 2026-12-24 sur `pre-dev` 460641208, par l'explorateur, sans sous-agent. Relevé de départ : les 429 `authorize()` de `takussan-api/app/Http/Requests` classés par script (154 rendent `true`, 124 délèguent à `can()`, 48 sont de la console, 103 jugent autrement et ont été lus un par un), puis les refus 403 des contrôleurs hors console et des services, relevés par `grep`, les principaux lus. Mesuré : un test HTTP temporaire sur la base de test PostgreSQL, retiré ensuite ; « mesuré » renvoie à lui. Limites : P290.01 à P290.03 demandent un rôle personnalisé ou un réglage de capacités, et la base de développement n'en porte aucun, donc la fréquence réelle est inconnue ; aucun écran n'a été joué. Lu sans rien trouver à redire : gestes d'une visite hors planification et avis, client et garant d'un bail, client d'une réservation, demandes de contact, interventions, conversations, factures de prestataire, avis publics, commissions, signature d'état des lieux.*
+
+### Planifier une visite rend le nom, le téléphone et l'e-mail d'un client dont la fiche est refusée à l'agent
+- Réf : P290.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Requests/Api/StorePropertyVisitRequest.php:170`, `takussan-api/app/Rules/ClientDeLAgence.php:22-35`, `takussan-api/app/Http/Controllers/Api/PropertyVisitController.php:477-506`, `takussan-api/app/Http/Resources/PropertyVisitResource.php:155,729`
+- Constat :
+  - Agent sans `crm.view_all`, client de la même agence ajouté par un collègue : `GET /api/customers/{id}` → 403 et liste vide ; `POST /api/property-visits` avec ce `customer_id` → 201, avec `visitor_name`, `visitor_phone` et `visitor_email` du client (mesuré).
+  - La règle du champ ne compare que l'agence de la fiche à celle du bien (lu). Un identifiant hors de l'agence rend 422 (mesuré) : les identifiants se parcourent donc un par un.
+  - La même règle est complétée ailleurs : `ConvertContactLeadRequest.php:21-32` exige `can('view', $customer)` avant d'accepter la fiche choisie, et la création d'un bail ou d'une réservation aussi (lu, `LeaseService::prepare`, `BookingService::create`).
+  - Effet de plus : la visite est posée sur un client suivi par un autre, à qui un avis peut partir (lu, non joué).
+  - L'écran ne propose que les clients lisibles, sa liste venant de l'API (déduit, à vérifier) : le trou est celui d'un appel direct.
+  - Établi comment : lecture, puis requêtes HTTP de test.
+- Piste : juger `view` sur la fiche choisie, comme la conversion d'une demande. Test : agent sans `crm.view_all`, fiche d'un collègue → refus, aucune visite créée ; témoin avec sa propre fiche → 201.
+
+### Créer une facture pour un client illisible suffit pour lire ses coordonnées dans le PDF
+- Réf : P290.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Model/InvoiceService.php:48-52`, `takussan-api/app/Http/Requests/Api/StoreInvoiceRequest.php:38`, `takussan-api/resources/views/pdf/invoices/default.blade.php:40-44`
+- Constat :
+  - Même agent et même client qu'en P290.01 : `POST /api/invoices` → 201, puis `GET /api/invoices/{id}/pdf` → 200, et le client transmis au gabarit porte son nom, son téléphone et son e-mail (mesuré : données de la vue relevées au rendu, texte du PDF non extrait).
+  - `canIssue` accepte tout le personnel de l'agence du client ; la requête ne juge que l'existence de l'identifiant (lu).
+  - L'agent garde ensuite une facture à son nom d'émetteur sur un client qu'il ne suit pas (lu).
+  - Établi comment : lecture, puis requêtes HTTP de test.
+- Piste : exiger `view` sur le client dans `canIssue`. À corriger avec P290.01, qui a la même cause. Test : fiche refusée → facture refusée, aucune ligne créée.
+
+### Un agent qui n'a que le droit d'inviter suspend et retire ses collègues par `/api/profiles`
+- Réf : P290.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/routes/api/profiles.php:12,18`, `takussan-api/app/Policies/AgentProfilePolicy.php:51-63,87-109`, `takussan-api/app/Http/Controllers/Api/AgentProfileController.php:39-83`, `takussan-api/app/Http/Requests/Api/SuspendTeamMemberRequest.php:30-31`, `takussan-api/app/Policies/AgencyPolicy.php:155-163`
+- Constat :
+  - Deux portes pour le même geste, deux règles. Agent avec `team.invite`, sans `team.suspend` ni `team.remove` (mesuré) :
+    - `POST /api/agencies/{a}/team/{u}/suspend` → 403, mais `PATCH /api/profiles/{p}/suspend` → 200, collègue `suspended` ;
+    - `DELETE /api/agencies/{a}/members/{u}` → 403, mais `DELETE /api/profiles/{p}` → 204, profil retiré.
+  - Administrateur à qui l'on a retiré `team.suspend` et `team.remove` : mêmes écarts, 403 d'un côté, 200 et 204 de l'autre (mesuré).
+  - Témoin : un agent ordinaire reçoit 403 sur le `PATCH` (mesuré).
+  - `canManageTeamIn` juge « administrateur, ou `team.invite` » pour la suspension comme pour le retrait, et sans regarder l'espace ouvert (lu). L'amendement du 2026-12-23 de l'ADR-0031, § 2, demande l'espace ouvert pour un geste d'agence ; le cas d'un autre espace n'a pas été joué sur ces deux routes.
+  - Aucun appelant trouvé sous `takussan-web/src` pour ces deux routes : l'écran passe par `agencies/{a}/team` (lu par `grep`). Les tests ne couvrent que l'administrateur et l'agent sans aucun droit (`tests/Feature/Team/TeamManagementTest.php:91-161`, lu).
+  - `GesteEtFicheParityTest` écarte `AgentProfile`, faute de fiche : il ne pouvait pas le voir (lu).
+  - Établi comment : lecture, puis requêtes HTTP de test.
+- Piste : `AgentProfilePolicy::suspend` et `::delete` jugent `team.suspend` et `team.remove` dans l'espace ouvert, comme la porte principale ; ou retirer les deux routes, ce qui se décide. Garde : un test qui joue les deux portes avec les mêmes rôles et compare les verdicts.
+
+### Depuis l'espace d'une autre agence, on encaisse et on rembourse une réservation dont la fiche est refusée
+- Réf : P290.04
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Booking/BookingMoneyAccess.php:47-52,59-90`, `takussan-api/app/Http/Requests/Api/RefundBookingPaymentRequest.php`, `takussan-api/app/Http/Requests/Concerns/AuthorizesTransitionally.php:98-104`
+- Constat :
+  - Compte administrateur de A et agent de B, espace B ouvert (`X-Profile-Id`), réservation de A (mesuré) :
+    - fiche de la réservation et liste de ses paiements → 403 ;
+    - `POST /api/bookings/{id}/payments` en `paid` → 201, 30 000 XOF encaissés ;
+    - `POST /api/booking-payments/{id}/refund` → 200, 10 000 XOF remboursés.
+  - Même compte, même espace, sur un bail de A : l'encaissement du loyer rend 403 (mesuré). Les deux chemins d'argent se contredisent.
+  - `isStaff` lit `isStaffAt`, vrai dans tout espace (lu). C'était un choix de TCK-596, écrit dans l'en-tête de la classe ; l'amendement du 2026-12-23 de l'ADR-0031, § 2, demande depuis l'espace ouvert pour un geste d'agence, sans citer l'argent des réservations dans ses exemples. P273.05 n'a repris que des policies.
+  - La personne a bien ces droits dans A : il n'y a pas de fuite vers un tiers, mais une écriture d'argent dans une agence qu'elle n'a pas ouverte.
+  - Établi comment : lecture, puis requêtes HTTP de test.
+- Piste : juger l'espace ouvert, comme `ReservationsLisibles`, en gardant le bailleur direct et la console. Confirmer d'abord que l'amendement remplace le choix de TCK-596. Test : espace B → 403 et aucun paiement ; espace A → 201.
+
+### Un agent parti de l'agence efface encore ses notes du suivi client, et l'administrateur ne peut en effacer aucune
+- Réf : P290.05
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Controllers/Api/CustomerNoteController.php:53-62`, `takussan-api/routes/api/customers.php:50`
+- Constat :
+  - Agent dont le profil a été retiré : `GET /api/customers/{id}` et `GET …/notes` → 403, mais `DELETE …/notes/{note}` sur une note qu'il avait écrite → 204, la note a disparu (mesuré).
+  - La route ne juge que `author_id === user.id`, sans relire le droit sur la fiche (lu). Un agent suspendu passe par la même ligne (lu, non joué).
+  - À l'inverse, l'administrateur en poste reçoit 403 sur la note d'un agent (mesuré) : une note déplacée ou injurieuse ne se retire que par son auteur. Rien ne dit si c'est voulu.
+  - Aucun appelant trouvé sous `takussan-web/src` : appel direct seulement. L'auteur doit connaître l'identifiant de la note.
+  - Établi comment : lecture, puis requêtes HTTP de test.
+- Piste : exiger `view` sur le client avant la règle d'auteur. Le droit de l'administrateur est une décision à part. Test : auteur parti → 403, note gardée ; auteur en poste → 204.
+
+### La file des accueils de locataires en attente reste ouverte à un administrateur suspendu
+- Réf : P290.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Controllers/Api/Agency/TenantOnboardingPendingController.php:47-50`, `takussan-api/app/Models/Concerns/HasProfiles.php:195-201`
+- Constat :
+  - Administrateur dont le profil est `suspended` : fiche d'un bail de l'agence → 403, `GET /api/agencies/{a}/tenant-onboarding-pending` → 200 avec la ligne de ce bail (mesuré).
+  - Le contrôleur interroge `agencyAdminProfiles()` sans `->active()`, alors que `isAgencyAdminAt()` le fait et que la branche de l'agent, juste à côté, passe par `isAgentAt()` (lu).
+  - Compte de A et de B, espace B ouvert : 200 aussi sur la file de A, fiche du bail refusée (mesuré).
+  - Portée limitée : la ligne rend `lease_id`, `user_id` et des dates d'étape, sans nom ni téléphone (mesuré). La suspension coupe les jetons ; la personne doit se reconnecter.
+  - Établi comment : lecture, puis requêtes HTTP de test.
+- Piste : juger par `staffAgencyId()`, qui lit l'espace ouvert. Test : administrateur suspendu → 403 ; espace d'une autre agence → 403.
+
+### Petites améliorations : quittance lue par un collaborateur et avis sur une visite d'un bien supprimé
+- Réf : P290.07
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/app/Http/Controllers/Api/DocumentPdfController.php:250-274`, `takussan-api/app/Http/Controllers/Api/PropertyVisitController.php:685-700`
+- Constat :
+  - Quittance : sous l'espace B, la fiche d'un bail de A et sa quittance rendent 403. Si le compte est aussi collaborateur accepté du bien, la quittance rend 200, la fiche toujours 403 (mesuré). La branche du collaborateur est voulue (TCK-1154), mais elle ne regarde pas l'espace ouvert (lu).
+  - Avis de l'agent sur une visite terminée : un collègue de l'agence peut le déposer tant que le bien existe (200) ; bien à la corbeille, la fiche de la visite lui reste ouverte (200) et l'avis rend 403 `visit.feedback_agent_only` (mesuré). `$visit->property` y vaut `null`, alors que la lecture de la visite retrouve le bien supprimé (lu). Le message dit « agent en charge », ce qui n'est pas la raison.
+  - Établi comment : lecture, puis requêtes HTTP de test.
+- Piste : l'espace ouvert dans la branche du collaborateur ; dans l'avis, le même lecteur du bien que la fiche de la visite. Tests : un par cas.
