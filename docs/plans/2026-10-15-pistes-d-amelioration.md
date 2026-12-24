@@ -9282,7 +9282,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Qui a déjà un compte par e-mail ne peut jamais y entrer par Google, et rien ne le lui dit
 - Réf : P296.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 et V2 : un message neuf à la porte ; lier un compte social depuis une session serait une voie de connexion neuve
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Auth/OAuthProvisioningService.php:58-65`, `takussan-api/lang/fr/errors.php:122`, `takussan-web/src/app/(auth)/auth/oauth/[provider]/callback/page.tsx:93-103`, `takussan-web/src/messages/fr.json:808,1032,1710`
 - Constat :
@@ -9292,10 +9292,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Qui suit le conseil et entre par un numéro qu'aucun compte n'a vérifié ouvre un second compte, vide (lu, ADR-0033).
   - Établi comment : lecture, puis test temporaire pour le 409.
 - Piste : au moins, faire dire au retour ce qui se passe (« un compte existe déjà avec cette adresse ») avec l'entrée par e-mail et mot de passe oublié, et retirer du message de l'API le geste absent. Au plus, un écran « comptes connectés » qui lie Google depuis une session ouverte, sous preuve. Tests : 409 → message propre, sur `/auth/login` et sur `/publish`.
+- Mesure (2026-12-24, 14ddaf304, mesureur) : relu `OAuthProvisioningService`, la page de retour et `routes/api/auth.php` (sous `auth/oauth` : `providers`, `2fa`, `redirect`, `callback`, aucune route pour lier) ; test temporaire (retiré ; base de test, charge 4 sur 8 cœurs, vrai pilote Socialite, réseau du fournisseur doublé), adresse déjà portée par un compte → 409 `auth.oauth_email_taken`, dont le message renvoie à des « paramètres » où rien ne lie un compte ; test temporaire du front (retiré ; page de retour réelle, réseau doublé), ce 409 → `/auth/login?error=oauth_failed`, et `/publish?reprise=echec` depuis `/publish`. Le constat tient. TCK-060 et TCK-081 écrivent encore le rattachement par l'adresse, que le code refuse contre la prise de compte. Classement : V7, le message qui remplace « le fournisseur a refusé » est un texte neuf ; et V2 pour l'écran qui lierait Google. Recommandation : d'abord le message seul (« Un compte existe déjà avec cette adresse. Entrez avec votre e-mail, ou réinitialisez votre mot de passe. »), sur `/auth/login` et sur `/publish`, et la fin de phrase fausse retirée du message de l'API ; l'écran « comptes connectés » à part, avec P296.06.
 
 ### Un compte bloqué qui entre par Google lit que « le fournisseur a refusé la connexion »
 - Réf : P296.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : que dire, et où, à un compte bloqué revenu sur `/publish`, et un texte neuf pour l'adresse prise
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/app/(auth)/auth/oauth/[provider]/callback/page.tsx:93-103`, `takussan-web/src/app/(auth)/auth/login/FormulaireDeConnexion.tsx:14`
 - Constat :
@@ -9304,10 +9305,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - La page ne distingue que trois cas : `RetourOAuthInconnu`, toute `ApiError`, le reste (lu). Une fenêtre de maintenance (503) ou un débit dépassé (429) sont donc dits de la même façon (déduit, à vérifier).
   - Établi comment : lecture, puis test temporaire pour le 403.
 - Piste : passer à la connexion un code pris dans une liste fermée (`account_blocked`, adresse prise, maintenance, débit) et réutiliser les textes des autres voies. Même correctif que P296.01. Test par code.
+- Mesure (2026-12-24, 14ddaf304, mesureur) : relu la page de retour, `FormulaireDeConnexion`, `reprise-oauth.ts` et `useEntreeParTelephone` ; test temporaire (retiré ; base de test, charge 4 sur 8 cœurs, vrai pilote Socialite, réseau du fournisseur doublé), compte bloqué lié à Google → 403 `account_blocked` ; test temporaire du front (retiré ; page de retour réelle, réseau doublé), 403, 503 `maintenance.in_progress`, 429 et 500 rendent tous `/auth/login?error=oauth_failed`, et `/publish?reprise=echec` depuis `/publish`. Le constat tient, et sa part « à vérifier » (maintenance, débit) est établie. Les textes des trois refus existent déjà (`auth.phoneLogin.blocked`, `auth.phoneLogin.tooMany`, `errors.maintenance.defaultMessage`). Classement : V7, la piste couvre aussi l'adresse prise, qui demande un texte neuf (P296.01), et rien n'écrit ce que la feuille de `/publish` dit à un compte bloqué, à qui elle propose aujourd'hui un code par SMS. Recommandation : une liste fermée de codes (bloqué, maintenance, débit, adresse prise) passée à la connexion et à `/publish`, avec les textes existants pour les trois premiers ; à faire avec P296.01.
 
 ### Un compte ouvert par Google ou Facebook naît en français, quelle que soit la langue du visiteur
 - Réf : P296.03
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Auth/OAuthProvisioningService.php:74-83`, `takussan-api/app/Http/Controllers/Api/Auth/AuthController.php:47-50`, `takussan-api/app/Services/Auth/PhoneLoginService.php:346`
 - Constat :
@@ -9316,10 +9318,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Les notifications suivent cette colonne : elles partent en français à qui lit le site en anglais, à commencer par le courriel de vérification de Facebook (déduit, à vérifier).
   - Établi comment : lecture, puis test temporaire.
 - Piste : écrire `app()->getLocale()` à la création, comme `register`. Test : retour en `en` → `preferred_language = en`. Garde : chaque voie publique qui crée un compte écrit sa langue.
+- Mesure (2026-12-24, 14ddaf304, mesureur) : relu `OAuthProvisioningService::provision` (aucune langue dans les attributs), `AuthController::register` et `PhoneLoginService::createAccount` (les deux l'écrivent) ; test temporaire (retiré ; base de test, charge 4 sur 8 cœurs, vrai pilote Socialite, réseau du fournisseur doublé), retour avec `Accept-Language: en` → requête en `en`, mais `preferred_language` = `fr` et `preferredLocale()` = `fr`, pour Google comme pour Facebook ; témoin, inscription par e-mail avec le même en-tête → `en`. Pour Facebook, le courriel de confirmation est bien envoyé à ce compte ; sa langue est lue par `preferredLocale()`, son texte n'a pas été relu. TCK-689 avait laissé cette voie hors périmètre, « non mesurée ». Le constat tient. Classement : A1, la règle est écrite (TCK-017, TCK-689 : le compte porte la langue dans laquelle il s'est ouvert) et déjà suivie par les deux autres inscriptions ; le correctif ajoute `preferred_language => app()->getLocale()` à la création, ne change ni qui entre ni un compte existant, et n'écrit aucun texte.
 
 ### Un compte Facebook sans e-mail ne peut pas recevoir le code qui supprime le compte, et l'API dit l'avoir envoyé
 - Réf : P296.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 et V7 : la preuve qui permet de supprimer un compte, et un message neuf
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Account/DeletionStepUpService.php:81-127`, `takussan-api/app/Http/Controllers/Api/Auth/AccountDeletionController.php:84-101`, `takussan-api/app/Services/Auth/OAuthProvisioningService.php:58-94`
 - Constat :
@@ -9330,10 +9333,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Sans effet tant que Facebook n'est pas configuré.
   - Établi comment : lecture, puis test temporaire.
 - Piste : sans adresse ni numéro vérifié, refuser par un code propre, que l'écran traduit par « ajoutez d'abord une adresse ou un numéro ». Test : compte sans canal → ce refus, aucune notification. Le choix d'offrir ou non Facebook (action de déploiement du 2026-11-19) en décide l'urgence.
+- Mesure (2026-12-24, 14ddaf304, mesureur) : relu `DeletionStepUpService::sendCode`, `AccountDeletionController::sendStepUpCode` et `AccountDeletionDialog` ; test temporaire (retiré ; base de test, charge 4 sur 8 cœurs, vrai pilote Socialite, réseau du fournisseur doublé), profil Facebook sans adresse → 200, `email` et `phone` nuls ; `step-up` → 202 « un code vient d'être envoyé à votre adresse e-mail », la notification vise le seul canal `mail`, et son envoi réel ne produit aucun courriel (témoin, compte avec adresse : un) ; supprimer sans code → 422 `step_up_code`. L'écran passe alors à « code envoyé » (lu). Le constat tient. Sans effet tant que `FACEBOOK_*` est vide (relevé du 2026-11-19, non repris). Classement : V2, le correctif change la réponse d'un step-up, dont le 202 invariant est voulu et écrit dans le contrôleur ; et V7, le refus est un texte neuf. Recommandation : sans adresse ni numéro vérifié, 422 avec un code propre (« Ajoutez d'abord une adresse e-mail ou un numéro à votre profil »), aucun code ni délai de renvoi posé ; le compte est celui de l'appelant, ce refus n'apprend rien sur un autre.
 
 ### Google dit une adresse non vérifiée, et le compte naît avec cette adresse vérifiée
 - Réf : P296.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : ce qui rend une adresse vérifiée à l'entrée par Google
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/Auth/OAuthController.php:63-64`, `takussan-api/app/Services/Auth/OAuthProvisioningService.php:87-89`
 - Constat :
@@ -9343,10 +9347,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - À quelle fréquence Google rend `false` n'est pas établi : à vérifier.
   - Établi comment : lecture, puis test temporaire.
 - Piste : ne poser `email_verified_at` que si le fournisseur rend `true` ; sinon, le courriel de vérification, comme pour Facebook. Tests : `true`, `false`, absent.
+- Mesure (2026-12-24, 14ddaf304, mesureur) : relu `OAuthController::callback` (`markEmailVerified: true` en dur) et `GoogleProvider::mapUserToObject` (`verified_email` rendu dans les données brutes, jamais lu par le code) ; test temporaire (retiré ; base de test, charge 4 sur 8 cœurs, vrai pilote Socialite, réseau du fournisseur doublé), `email_verified` à `true`, `false` et absent → compte créé et `email_verified_at` posé dans les trois cas. Le constat tient. À quelle fréquence Google rend `false` reste non établi. Classement : V2, la règle est écrite (TCK-081 : vérifiée si le fournisseur l'atteste), mais le correctif change la preuve qu'une adresse appartient à la personne, dont dépendent la connexion et le changement d'adresse. Recommandation : ne poser `email_verified_at` que sur un `true` strict ; pour `false` ou absent, compte créé non vérifié et courriel de vérification, comme pour Facebook ; les comptes existants ne changent pas.
 
 ### Changer son mot de passe ne ferme pas la porte du compte social, et aucun écran ne la montre
 - Réf : P296.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 et V7 : détacher une voie de connexion, et un écran neuf dans la sécurité du profil
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/Auth/PasswordResetController.php:33-62`, `takussan-api/app/Services/Auth/OAuthProvisioningService.php:46-50`, `takussan-web/src/components/profile/security/`
 - Constat :
@@ -9356,10 +9361,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Cas à craindre : quelqu'un ouvre un compte Facebook avec l'adresse d'un autre, qui récupère ensuite ce compte par « mot de passe oublié » et le partage sans le savoir. Que Facebook puisse rendre une adresse non prouvée est écrit dans le code, non établi ici.
   - Établi comment : lecture, puis test temporaire.
 - Piste : montrer les voies d'entrée du compte dans la sécurité du profil, et permettre d'en détacher une s'il en reste une autre. À trancher : détacher d'office à la réinitialisation quand l'adresse n'était pas vérifiée. Test : le parcours ci-dessus.
+- Mesure (2026-12-24, 14ddaf304, mesureur) : relu `PasswordResetController::resetPassword` et `takussan-web/src/components/profile/security/` (aucune mention d'un compte Google ou Facebook) ; `google_id` et `facebook_id` ne sont vidés que par `AccountDeletionService` ; test temporaire (retiré ; base de test, charge 4 sur 8 cœurs, vrai pilote Socialite, réseau du fournisseur doublé), compte né de Facebook, adresse non vérifiée, mot de passe réinitialisé par un jeton valide → 200, tous les jetons révoqués, `facebook_id` gardé ; le même profil Facebook entre ensuite dans le même compte → 200, nouveau jeton. Vu en plus : `email_verified_at` reste nul après cette réinitialisation, alors que le lien vient d'être suivi. Le constat tient ; qu'un fournisseur rende une adresse non prouvée reste non établi. Classement : V2, le correctif retire une voie d'entrée utilisée ; et V7, l'écran est neuf. Recommandation : à la réinitialisation, détacher les identifiants sociaux si l'adresse n'était pas vérifiée (la personne vient de prouver la boîte, le fournisseur non), les garder sinon ; l'écran des voies d'entrée ensuite, avec P296.01.
 
 ### Une adresse jamais vérifiée, posée sur un autre compte, ferme Google à son vrai titulaire
 - Réf : P296.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 et V3 : à qui revient une adresse que son porteur n'a jamais vérifiée
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Auth/OAuthProvisioningService.php:58-65`, `takussan-api/app/Http/Controllers/Api/Auth/AuthController.php:218-243`
 - Constat :
@@ -9369,10 +9375,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - L'issue du titulaire est « mot de passe oublié », qui le fait entrer dans le compte de l'autre (déduit, à vérifier).
   - Établi comment : lecture, puis test temporaire.
 - Piste : à trancher : quand le fournisseur atteste l'adresse et que le compte qui la porte ne l'a jamais vérifiée, la lui retirer et l'en prévenir, ou garder le refus en le disant (P296.01). Test : adresse non vérifiée, puis vérifiée, chez l'autre compte.
+- Mesure (2026-12-24, 14ddaf304, mesureur) : relu `provision` (la collision ne regarde pas `email_verified_at`) et `AuthController::updateProfile` ; test temporaire (retiré ; base de test, charge 4 sur 8 cœurs, vrai pilote Socialite, réseau du fournisseur doublé), un compte sans e-mail pose `victime@x.sn` → 200, non vérifiée ; le titulaire arrive par Google, qui atteste l'adresse → 409. La part « à vérifier » est établie : réinitialiser le mot de passe de cette adresse → 200, puis se connecter → 200 dans le compte de l'autre, et Google reste refusé en 409. Le constat tient. Par comparaison, un numéro jamais vérifié ne réserve rien (ADR-0033 § 2) ; aucun texte ne le dit d'une adresse. Classement : V2, le correctif touche la défense contre la prise de compte ; et V3, il retire une donnée d'un compte. Recommandation : quand Google atteste l'adresse (`email_verified` à `true`, P296.05), la retirer du compte qui ne l'a jamais vérifiée seulement si ce compte a un numéro vérifié pour entrer, et l'en prévenir ; sinon, garder le 409 avec le message de P296.01.
 
 ### L'échange avec Google ou Facebook n'a pas de délai, et un code refusé rend une erreur 500
 - Réf : P296.08
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : le correctif change ce que rend l'échange qui ouvre la session, et borne une connexion lente
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/Auth/OAuthController.php:58-61`, `takussan-api/app/Http/Controllers/Api/Auth/AbstractOAuthController.php:70`, `takussan-api/config/services.php`
 - Constat :
@@ -9380,6 +9387,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - mesuré : `invalid_grant` du fournisseur → 500 « Server Error ». Un refus ordinaire (code expiré ou déjà échangé) compte donc comme une panne de l'API dans les journaux.
   - Établi comment : lecture, puis test temporaire. La lenteur réelle n'est pas mesurée.
 - Piste : `guzzle` (`timeout`, `connect_timeout`) dans `services.google` et `services.facebook`, que Socialite passe à son client ; rendre un code propre pour un refus du fournisseur, un autre pour sa panne. Tests : 400 et délai dépassé → ces codes, aucun 500.
+- Mesure (2026-12-24, 14ddaf304, mesureur) : relu les deux `callback`, `config/services.php` (aucune clé `guzzle`) et `AbstractProvider::getHttpClient` ; test temporaire (retiré ; base de test, charge 4 sur 8 cœurs, vrai pilote Socialite, réseau du fournisseur doublé), les deux appels partent sans `timeout` ni `connect_timeout`, et le client réel n'en porte aucun ; avec `services.google.guzzle` posé en configuration, il porte bien les deux. `invalid_grant` → 500 « Server Error » sans code, pour Google comme pour Facebook ; de même un 503 du fournisseur et un délai dépassé, que le constat n'avait pas joués. Seule borne : `max_execution_time = 60` (lu, `docker/php.ini:13`). Le constat tient. Le contrat existe ailleurs : un fournisseur de paiement injoignable rend 502 (TCK-1021), une erreur d'API est un code (`features.md`, TCK-588). Classement : V2, le correctif touche le chemin d'authentification (même classement que P92.06, un 500 au même endroit), et la durée du délai coupe des connexions lentes admises aujourd'hui. Recommandation : `connect_timeout` 5 s et `timeout` 10 s par appel, écrits dans `config/services.php` sans variable d'environnement ; refus du fournisseur (4xx) → 422 `auth.oauth_state_invalid`, dont le texte convient déjà (« La connexion a expiré ou est invalide. Recommencez. ») ; panne ou délai → 502 `http.bad_gateway`, texte existant.
 
 ### L'inscription par Google ne garde aucune preuve de l'accord aux conditions, et l'écran peut ne pas les montrer
 - Réf : P296.09
