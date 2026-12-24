@@ -20,8 +20,16 @@ class BankStatementPolicy
      */
     public function viewAny(User $user, Agency $agency): bool
     {
-        return $this->administre($user, $agency)
-            && ($user->id === $agency->primary_admin_id || $user->canReadAt(Capability::PaymentsReconcile, $agency));
+        if ($user->agency_id !== $agency->id) {
+            return false;
+        }
+
+        if ($user->id === $agency->primary_admin_id) {
+            return true;
+        }
+
+        return $user->isAgencyAdminAt((int) $agency->id)
+            && $user->canReadAt(Capability::PaymentsReconcile, $agency);
     }
 
     public function view(User $user, BankStatement $statement): bool
@@ -29,24 +37,15 @@ class BankStatementPolicy
         return $this->viewAny($user, $statement->agency);
     }
 
-    /** Tout geste du rapprochement : importer, clôturer, lier, écarter. */
+    /** Tout geste du rapprochement (importer, clôturer, lier, écarter) : le lire, et tenir la capacité pour agir. */
     public function create(User $user, Agency $agency): bool
     {
-        return $this->administre($user, $agency)
+        return $this->viewAny($user, $agency)
             && ($user->id === $agency->primary_admin_id || $user->canActAt(Capability::PaymentsReconcile, $agency));
     }
 
     public function finalize(User $user, BankStatement $statement): bool
     {
         return $this->create($user, $statement->agency);
-    }
-
-    private function administre(User $user, Agency $agency): bool
-    {
-        if ($user->agency_id !== $agency->id) {
-            return false;
-        }
-
-        return $user->id === $agency->primary_admin_id || $user->isAgencyAdminAt((int) $agency->id);
     }
 }
