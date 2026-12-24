@@ -9,6 +9,7 @@
      *   - $landlord_company (string|null) — sa raison sociale, bailleur société (P234.06)
      *   - $room_photos (array<string, array<string>>)  — room_name ⇒ [data URL, ...]
      *     (jamais une URL : la collection est privée, TCK-538 — cf. PdfImageEmbedder)
+     *   - $missing_room_photos (array<string, int>) — room_name ⇒ nombre de photos illisibles, omises (TCK-3423)
      *   - $tenant_signature (?string) — data URL
      *   - $owner_signature (?string)  — data URL
      *   - $traceability_hash (string) — short fingerprint, rendered in the footer area
@@ -126,6 +127,7 @@
             $roomNotes = $room['notes'] ?? null;
             $elements = $room['elements'] ?? [];
             $photos = $roomPhotos[$roomName] ?? [];
+            $photosMissing = $missing_room_photos[$roomName] ?? 0;
         @endphp
         <div style="margin-bottom: 14px; padding: 10px 12px; background: #f9fafb; border-radius: 6px;">
             <strong>{{ $roomName }}</strong> — <span class="muted">état : {{ $roomCondition }}</span>
@@ -161,6 +163,9 @@
                              style="max-width: 48%; max-height: 120px; margin: 4px 2px; border: 1px solid #e5e7eb; border-radius: 4px;">
                     @endforeach
                 </div>
+            @endif
+            @if ($photosMissing > 0)
+                <div class="muted" style="margin-top: 4px;">{{ trans_choice('inventories.pdf.photos_missing', $photosMissing) }}</div>
             @endif
         </div>
     @endforeach

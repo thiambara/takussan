@@ -59,7 +59,7 @@ class PdfImageEmbedder
     }
 
     /**
-     * Les octets d'une conversion produite, ou `null`. Un modèle qui ne DÉCLARE pas la
+     * Les octets d'une conversion produite et lisible, ou `null`. Un modèle qui ne DÉCLARE pas la
      * conversion (`MaintenanceRequest` n'en a aucune ; `Inventory` et `Agency` la déclarent sur
      * `room_photos` et `logo` seuls depuis TCK-1425) fait lever
      * `getPathRelativeToRoot()` : c'est un « pas de conversion », pas une erreur.
@@ -76,7 +76,20 @@ class PdfImageEmbedder
             return null;
         }
 
-        $bytes = Storage::disk($media->conversions_disk)->get($path);
+        // TCK-3423 (P289.01) — un disque qui LÈVE (R2) rend la même chose qu'un disque qui rend `null` : la
+        // vignette ne se lit pas, l'original est essayé.
+        try {
+            $bytes = Storage::disk($media->conversions_disk)->get($path);
+        } catch (Throwable $e) {
+            Log::warning('pdf.image_conversion_failed', [
+                'media_id' => $media->getKey(),
+                'conversion' => $conversion,
+                'disk' => $media->conversions_disk,
+                'error' => SafeExceptionContext::of($e),
+            ]);
+
+            return null;
+        }
 
         return is_string($bytes) && $bytes !== '' ? $bytes : null;
     }

@@ -227,7 +227,7 @@ class InventoryController extends Controller
             OwnerProfile::companyNameOf($inventory->property?->user_id, $inventory->property?->agency_id),
         );
 
-        $roomPhotos = $this->groupRoomPhotos($inventory);
+        [$roomPhotos, $missingRoomPhotos] = $this->groupRoomPhotos($inventory);
 
         $filename = sprintf('etat-des-lieux-%d.pdf', $inventory->id);
 
@@ -242,6 +242,7 @@ class InventoryController extends Controller
             'landlord_company' => $landlordCompany,
             'agency' => $agency,
             'room_photos' => $roomPhotos,
+            'missing_room_photos' => $missingRoomPhotos,
             'tenant_signature' => $inventory->tenant_signature_data,
             'owner_signature' => $inventory->owner_signature_data,
             'traceability_hash' => $this->signatures->traceabilityHash($inventory),
@@ -280,25 +281,27 @@ class InventoryController extends Controller
     /**
      * Les photos par pièce, en URI `data:` — jamais par URL : `room_photos` est une collection
      * PRIVÉE (TCK-538), que rien ne sert à dompdf. Une photo illisible est omise plutôt que de
-     * faire échouer le PDF signé.
+     * faire échouer le PDF signé, et comptée : sa pièce le dit (TCK-3423).
      *
-     * @return array<string, array<int, string>>
+     * @return array{0: array<string, list<string>>, 1: array<string, int>} les photos, puis le nombre de manquantes
      */
     protected function groupRoomPhotos(Inventory $inventory): array
     {
         $grouped = [];
+        $missing = [];
         foreach ($inventory->getMedia('room_photos') as $media) {
+            $room = (string) ($media->getCustomProperty('room_name') ?? 'Autres');
             $dataUri = $this->embedder->dataUri($media);
             if ($dataUri === null) {
+                $missing[$room] = ($missing[$room] ?? 0) + 1;
+
                 continue;
             }
 
-            $room = (string) ($media->getCustomProperty('room_name') ?? 'Autres');
-            $grouped[$room] ??= [];
             $grouped[$room][] = $dataUri;
         }
 
-        return $grouped;
+        return [$grouped, $missing];
     }
 
     public function dispute(DisputeInventoryRequest $request, Inventory $inventory): JsonResponse
