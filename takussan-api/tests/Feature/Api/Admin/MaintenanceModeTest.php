@@ -104,6 +104,40 @@ class MaintenanceModeTest extends TestCase
         $this->assertNotNull($window->fresh()->cancelled_at);
     }
 
+    /**
+     * P294.07 (TCK-3498) — retirer un accès passe la fenêtre, dans les deux modes : se déconnecter, fermer la session
+     * d'un appareil perdu. Le reste de la famille attend la fin.
+     */
+    #[TestWith(['read_only'])]
+    #[TestWith(['down'])]
+    public function test_se_deconnecter_et_fermer_une_session_passent_la_fenetre(string $mode): void
+    {
+        $user = $this->actingAsRole('customer');
+        $this->app['auth']->forgetGuards();
+        $jeton = $user->createToken('courant')->plainTextToken;
+        $perdu = $user->createToken('appareil perdu');
+        $window = $this->window($mode, now()->subMinute(), now()->addHour());
+
+        $idPerdu = $perdu->accessToken->id;
+        foreach ([
+            ['DELETE', '/api/auth/me/deletion-request'],
+            ['DELETE', '/api/auth/secondary-phone'], ['PUT', '/api/auth/profile'], ['POST', '/api/auth/two-factor/disable'],
+            ['POST', '/api/auth/forgot-password'],
+        ] as [$methode, $adresse]) {
+            $this->withToken($jeton)->json($methode, $adresse)->assertStatus(503)->assertJsonPath('code', 'maintenance.in_progress');
+        }
+        $this->withToken($jeton)->getJson('/api/auth/sessions')->assertStatus($mode === 'down' ? 503 : 200);
+
+        $this->withToken($jeton)->deleteJson("/api/auth/sessions/{$idPerdu}")->assertNoContent();
+        $this->withToken($jeton)->postJson('/api/auth/logout')->assertOk();
+
+        $window->delete();
+        foreach ([$jeton, $perdu->plainTextToken] as $retire) {
+            $this->app['auth']->forgetGuards();
+            $this->withToken($retire)->getJson('/api/auth/me')->assertUnauthorized();
+        }
+    }
+
     public function test_public_status_shows_banner_30_minutes_before_window(): void
     {
         $this->window('banner', now()->addMinutes(20), now()->addHour());
