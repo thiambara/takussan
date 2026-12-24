@@ -45,7 +45,7 @@ async function appeler(methode: string, fichier: string, enTetes: Record<string,
     headers: { host: 'front.test', cookie: 'auth_token=jeton', 'content-type': 'text/plain', ...enTetes },
     body: '{"token":"ATTAQUANT","x":"="}',
   });
-  return module[methode](requete, { params: Promise.resolve({ path: ['x'], id: '1', key: 'k', provider: 'google' }) });
+  return module[methode](requete, { params: Promise.resolve({ path: ['x'], id: '1', key: 'k' }) });
 }
 
 describe('écritures venues d\'un autre site', () => {
