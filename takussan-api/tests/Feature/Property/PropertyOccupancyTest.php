@@ -141,7 +141,7 @@ class PropertyOccupancyTest extends ApiTestCase
     }
 
     /**
-     * TCK-3538 (P300.06, décision du porteur) — un bail signé pour dans six semaines : le bien est toujours `vacant`,
+     * TCK-3538 (P300.06, validé sur délégation) — un bail signé pour dans six semaines : le bien est toujours `vacant`,
      * son prochain bail est rendu, et il sort des vacances de plus de 60 jours. Au jour du début, il est occupé.
      */
     public function test_un_bail_signe_a_venir_se_lit_sans_occuper_le_bien(): void

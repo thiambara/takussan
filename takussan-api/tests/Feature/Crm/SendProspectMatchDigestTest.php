@@ -128,7 +128,7 @@ class SendProspectMatchDigestTest extends ApiTestCase
         $this->assertSame(0, AppNotification::query()->count());
     }
 
-    /** TCK-3544 (P300.10, décision du porteur) — un bien à louer sous bail ne s'annonce qu'en préavis ; un bien à vendre habité, si. */
+    /** TCK-3544 (P300.10, validé sur délégation) — un bien à louer sous bail ne s'annonce qu'en préavis ; un bien à vendre habité, si. */
     public function test_a_let_property_is_announced_only_once_its_lease_is_on_notice(): void
     {
         $bail = fn (Property $bien, array $a = []) => Lease::factory()->create($a + [

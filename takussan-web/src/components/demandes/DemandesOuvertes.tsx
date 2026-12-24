@@ -12,7 +12,7 @@ import type { DemandeOuverte } from '@/types/demande-ouverte';
 const cleDe = (d: DemandeOuverte) => `${d.type}-${d.id}`;
 
 /**
- * TCK-3540 (P300.07 et P300.08, décisions du porteur) — les demandes que l'agent COCHE, closes une par une. Aucune n'est cochée
+ * TCK-3540 (P300.07 et P300.08, validé sur délégation) — les demandes que l'agent COCHE, closes une par une. Aucune n'est cochée
  * d'avance. Une demande close quitte la liste sans attendre sa relecture ; un refus se dit sous sa ligne, qui reste cochée.
  */
 export function useDemandesOuvertes(demandes: readonly DemandeOuverte[]) {

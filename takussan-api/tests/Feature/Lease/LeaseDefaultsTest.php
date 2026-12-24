@@ -324,7 +324,7 @@ class LeaseDefaultsTest extends ApiTestCase
     }
 
     /**
-     * TCK-3540 (P300.07, décision du porteur) — les visites à venir du bien, que CET agent peut annuler : l'écran les
+     * TCK-3540 (P300.07, validé sur délégation) — les visites à venir du bien, que CET agent peut annuler : l'écran les
      * montre avant la signature. Rien n'est annulé par la lecture ; une visite cochée s'annule par son geste, et son
      * visiteur est prévenu une fois.
      */

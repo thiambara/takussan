@@ -152,7 +152,7 @@ class ProspectMatcherTest extends ApiTestCase
     }
 
     /**
-     * TCK-3544 (P300.10, décision du porteur) — un bien sous bail reste proposé, avec son occupation ; un bail à venir, échu
+     * TCK-3544 (P300.10, validé sur délégation) — un bien sous bail reste proposé, avec son occupation ; un bail à venir, échu
      * ou de vente n'occupe rien. Le coût ne dépend pas du nombre de biens.
      */
     public function test_un_bien_sous_bail_reste_propose_avec_son_occupation(): void

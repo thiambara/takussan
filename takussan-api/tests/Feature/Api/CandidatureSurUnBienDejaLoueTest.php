@@ -263,7 +263,7 @@ class CandidatureSurUnBienDejaLoueTest extends ApiTestCase
     }
 
     /**
-     * TCK-3542 (P300.08, décision du porteur) — le statut du bien, relu à la confirmation : une offre d'achat ne
+     * TCK-3542 (P300.08, validé sur délégation) — le statut du bien, relu à la confirmation : une offre d'achat ne
      * s'accepte plus sur un bien vendu, ni par l'API ni à l'écran ; aucun autre statut ne refuse.
      */
     public function test_une_offre_ne_s_accepte_plus_sur_un_bien_vendu(): void

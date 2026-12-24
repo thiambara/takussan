@@ -10,7 +10,7 @@ import type { PropertyListItem } from '@/types/property';
 import { PasserLeBienDialog } from './PasserLeBienDialog';
 
 /**
- * TCK-3536 (P300.01, décision du porteur) — un bien sous bail en vigueur et toujours en ligne se signale, avec le geste
+ * TCK-3536 (P300.01, validé sur délégation) — un bien sous bail en vigueur et toujours en ligne se signale, avec le geste
  * qui le passe « Loué ». L'API en juge (`occupancy.to_mark_rented`, servi au seul personnel) ; le geste suit
  * `abilities.change_status` : sans ce droit, le signalement reste, sans bouton.
  */

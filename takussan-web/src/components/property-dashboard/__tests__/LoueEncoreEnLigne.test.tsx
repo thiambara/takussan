@@ -94,7 +94,7 @@ describe('le geste', () => {
   });
 });
 
-/** TCK-3542 (P300.08, décision du porteur) — ce qui reste ouvert se montre ; seules les cochées se closent, avant le statut. */
+/** TCK-3542 (P300.08, validé sur délégation) — ce qui reste ouvert se montre ; seules les cochées se closent, avant le statut. */
 describe('les demandes encore ouvertes', () => {
   const CANDIDATURE = { id: 31, kind: 'application', name: 'Awa Ndiaye', status: 'pending', gesture: 'reject' };
   const OFFRE = { id: 32, kind: 'offer', name: 'Ibou Sarr', status: 'confirmed', gesture: 'cancel' };

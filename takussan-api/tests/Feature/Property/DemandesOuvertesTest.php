@@ -20,7 +20,7 @@ use Tests\ApiTestCase;
 use Tests\Concerns\CreatesAgencyMembers;
 
 /**
- * TCK-3542 (P300.08, décision du porteur) — `GET /api/properties/{id}/open-requests` : ce que CE lecteur peut clore au
+ * TCK-3542 (P300.08, validé sur délégation) — `GET /api/properties/{id}/open-requests` : ce que CE lecteur peut clore au
  * moment de passer le bien « Loué » ou « Vendu ». Rien n'est clos par la lecture ni par le changement de statut.
  */
 class DemandesOuvertesTest extends ApiTestCase

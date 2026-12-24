@@ -10,7 +10,7 @@ import type { Lease } from '@/types/lease';
 import { LeaseSignaturePanel } from '../LeaseSignaturePanel';
 
 /**
- * TCK-3540 (P300.07, décision du porteur) — avant la signature, l'écran montre les visites à venir du bien et n'annule que
+ * TCK-3540 (P300.07, validé sur délégation) — avant la signature, l'écran montre les visites à venir du bien et n'annule que
  * celles que l'agent coche, une requête chacune ; aucune n'est cochée d'avance, et un refus se dit sous sa ligne.
  */
 vi.mock('@/components/ui/toast', async (original) => ({

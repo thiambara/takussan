@@ -34,7 +34,7 @@ interface PasserLeBienDialogProps {
  * TCK-3536 (P300.01) — « Passer le bien en « Loué » » se confirme : le texte dit ce qu'il entraîne. Rien ne change
  * sans ce geste. L'échec se dit dans le dialogue, qui ne se ferme qu'au succès (ADR-0133 § 14).
  *
- * TCK-3542 (P300.08, décision du porteur) — pareil pour « Vendu » ; et le dialogue montre les candidatures, les offres et
+ * TCK-3542 (P300.08, validé sur délégation) — pareil pour « Vendu » ; et le dialogue montre les candidatures, les offres et
  * les visites encore ouvertes, aucune cochée d'avance. Les cochées se closent AVANT le statut : si l'une est refusée, le
  * bien ne bouge pas et la raison se lit sous sa ligne (le statut changé, la page se rafraîchit et emporterait l'échec).
  */
