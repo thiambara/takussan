@@ -67,3 +67,5 @@ Aucun changement d'API.
 - Au dépôt d'un bien, l'écran d'échec porte sa flèche de retour : la barre de la console n'existe pas sur cette route.
 - Ablation, garde par garde : `save()` retenu, 1 rouge ; `flush()`, 1 ; assistants d'accueil, 2 ; passage en agence, 1 ;
   dépôt d'un bien, 1 ; bail (écran d'échec, saisie gardée, brouillon non effacé), 1 chacun.
+- `CreateLeaseForm.brouillon-et-apercu` (AC6) rougissait sur machine chargée, avant ce ticket déjà : plus de 800 ms entre
+  l'effacement et la frappe, et une première écriture part sans loyer. Le test attend maintenant celle de la saisie finie.

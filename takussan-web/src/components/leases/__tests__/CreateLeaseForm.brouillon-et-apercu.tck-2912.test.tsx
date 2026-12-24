@@ -215,11 +215,12 @@ describe('AC6 — le brouillon enregistré', () => {
     await user.clear(screen.getByLabelText(/^Loyer/));
     await user.type(screen.getByLabelText(/^Loyer/), '700000');
 
-    await waitFor(() => expect(ecritures().length).toBeGreaterThan(0), { timeout: 3000 });
-    const derniere = ecritures().at(-1)!;
-    expect(derniere.url).toBe(`/api/me/wizard-drafts/${CLE}`);
-    const { data } = derniere.corps as { data: { valeurs: Record<string, unknown> } };
-    expect(data.valeurs.monthly_rent).toBe(700_000);
+    // Machine chargée : plus de 800 ms entre l'effacement et la frappe, et une première écriture part sans loyer. On
+    // attend celle de la saisie finie.
+    const derniereSaisie = () => (ecritures().at(-1)?.corps as { data: { valeurs: Record<string, unknown> } } | undefined)?.data;
+    await waitFor(() => expect(derniereSaisie()?.valeurs.monthly_rent).toBe(700_000), { timeout: 3000 });
+    expect(ecritures().at(-1)!.url).toBe(`/api/me/wizard-drafts/${CLE}`);
+    const data = derniereSaisie()!;
     // Un préremplissage n'est pas une saisie : les charges du bien ne s'enregistrent pas.
     expect(data.valeurs).not.toHaveProperty('monthly_charges');
     await waitFor(() => expect(screen.getByTestId('sous-titre')).toHaveTextContent('Prérempli depuis la fiche du bien · brouillon enregistré à 10:42'));
