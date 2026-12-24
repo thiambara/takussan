@@ -8821,7 +8821,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Petites améliorations : valeur hors catalogue rendue telle quelle, tarif d'un fournisseur IA retiré qu'aucun écran ne montre
 - Réf : P292.08
-- Statut : validé — `getValue()` ramène un nombre dans sa borne et rend le défaut pour une option inconnue, avec un avertissement au journal, une fois par clé et non à chaque lecture ; la base n'est pas réécrite ; les tarifs orphelins restent hors de la liste ; tests : 500 jours pour 90 → 90, « moitie » et « GBP » → les défauts, valeurs admises intactes
+- Statut : fait · TCK-3502
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Admin/PlatformSettingService.php:62-67,122-143`, `takussan-api/app/Services/Boost/SpotlightPurchaseService.php:171-176,264`, `takussan-api/app/Services/Ai/AiModelCatalogue.php:77-99`
 - Constat :
@@ -8832,6 +8832,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : à la lecture, ramener un nombre dans sa borne et rendre le défaut pour une option inconnue, dans `getValue()` et non chez chaque lecteur. Lister les tarifs orphelins, en lecture seule. Test : valeur hors catalogue → valeur valable.
 - Mesure (2026-12-24, 6a166b514, mesureur) : relu `PlatformSettingService::getValue`, `EditablePlatformSettings::clamp` et ses appelants, `SpotlightPurchaseService`, `AiModelCatalogue::entries` et TCK-2448 ; test temporaire (retiré ; base de test, charge 10 sur 8 cœurs) → `getValue()` rend 500 pour `credits.expiry_notice_days` (la même valeur est refusée en 422 à l'écriture), « moitie » pour le remboursement, « GBP » pour la devise ; la ligne d'un fournisseur non déclaré est absente de `GET /api/admin/ai/models`. Les deux faits tiennent. Une phrase est inexacte : le lecteur de l'indemnité de départ n'est pas seul à ramener sa valeur, ceux des pénalités de retard, de la révision du loyer et de la relance client appellent aussi `clamp`. Pour les tarifs orphelins, l'absence est voulue et testée (`AiModelCatalogueTest::test_a_row_of_an_undeclared_provider_is_not_assignable_nor_listed`). Classement : V1, le repli dans `getValue()` toucherait prix, remboursements, pénalités et devise. Recommandation : borner les nombres et rendre le défaut d'une option inconnue dans `getValue()`, avec un avertissement au journal ; laisser les tarifs orphelins hors de la liste.
 - Mesure (2026-12-24, 7f3ebd3a5, humain) : validé par le porteur le 2026-12-24 (« ok »), décision 139 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : ramener à la lecture des réglages d'argent hors catalogue ».
+- Mesure (2026-12-24, 0f009ff7b, implementeur) : valeurs écrites en base hors catalogue → avant correctif, `getValue()` rendait 500, « moitie » et « GBP » ; après, 90 et les défauts, un seul avertissement pour trois lectures, base inchangée, valeurs admises intactes (`ReglageHorsCatalogueTest`, 234 tests ciblés verts) ; deux ablations rouges. `toPayload()` montre toujours la valeur en base ; tarifs orphelins laissés hors de la liste, selon la décision.
 
 ## Angle 293 — Contrôles à deux personnes quand l'une des deux n'est plus là
 
