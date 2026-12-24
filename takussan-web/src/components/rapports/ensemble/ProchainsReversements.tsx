@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 
 import { getMeAction } from '@/app/actions/auth';
+import { EchecDuRendu } from '@/components/feedback';
 import { localeDeLaRequete } from '@/i18n/locale-serveur';
 import { formatCurrency, formatDate } from '@/lib/format';
 import { fetchUpcomingOwnerPayouts } from '@/lib/rapports/reversements-a-venir';
@@ -20,7 +21,7 @@ export async function ProchainsReversements({ limite = 3 }: { readonly limite?: 
     localeDeLaRequete(),
     getMeAction(),
   ]);
-  const reversements = (await fetchUpcomingOwnerPayouts(user.id)).slice(0, limite);
+  const reversements = (await fetchUpcomingOwnerPayouts(user.id))?.slice(0, limite) ?? null;
 
   return (
     <section aria-labelledby="rapports-reversements" className="rounded-xl border border-border bg-card">
@@ -36,7 +37,11 @@ export async function ProchainsReversements({ limite = 3 }: { readonly limite?: 
           <ChevronRight className="size-3.5" aria-hidden="true" />
         </Link>
       </div>
-      {reversements.length === 0 ? (
+      {reversements === null ? (
+        <div className="p-4">
+          <EchecDuRendu />
+        </div>
+      ) : reversements.length === 0 ? (
         <p className="px-4 py-4 text-sm text-pretty text-muted-foreground">{t('noPayouts')}</p>
       ) : (
         <ul className="divide-y divide-border">
