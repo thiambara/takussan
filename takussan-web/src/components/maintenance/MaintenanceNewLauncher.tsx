@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Wrench } from 'lucide-react';
+import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
 import { useAllOngoingLeases, type LeaseWithRelations } from '@/lib/queries/leases';
 import { EmptyState, ErrorState } from '@/components/feedback';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -38,7 +39,7 @@ export function MaintenanceNewLauncher({
   // TCK-1745 (P171.01) — toutes les pages : une page de 50 laissait les biens des baux plus anciens
   // hors du choix, pour le personnel qui lit les baux de toute l'agence.
   const leasesQuery = useAllOngoingLeases();
-  const { data, isLoading, isError } = leasesQuery;
+  const { data, isLoading } = leasesQuery;
 
   const options = useMemo(() => {
     const leases = (data?.data ?? []) as LeaseWithRelations[];
@@ -78,7 +79,7 @@ export function MaintenanceNewLauncher({
     return <Skeleton className="h-32 rounded-xl" />;
   }
 
-  if (isError) {
+  if (erreurRemplaceLEcran(leasesQuery)) {
     return (
       <ErrorState
         message={t('error')}

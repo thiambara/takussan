@@ -4,6 +4,7 @@ import { Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 import type { User } from '@/types/user';
+import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
 import {
   useSavedSearchesQuery,
   type SavedSearch,
@@ -51,7 +52,7 @@ export function ProfileCustomerSection({ user }: ProfileCustomerSectionProps) {
           <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
           {t('loading')}
         </div>
-      ) : query.isError ? (
+      ) : erreurRemplaceLEcran(query) ? (
         <div
           className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive"
           role="alert"

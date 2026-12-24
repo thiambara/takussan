@@ -24,6 +24,7 @@ import {
   type TuileDuLocataire,
   type Urgence,
 } from '@/lib/maintenance/signalement';
+import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
 import { useAllOngoingLeases, type LeaseWithRelations } from '@/lib/queries/leases';
 import { useUploadMaintenancePhotos } from '@/lib/queries/maintenance';
 import { useSignalerUnProbleme, useSignalerUnProblemeAvecNote } from '@/lib/queries/maintenance-signalement';
@@ -89,7 +90,8 @@ export function SignalementDuLocataire({ initialPropertyId = null }: Signalement
   const [choisir, setChoisir] = useState(false);
 
   if (baux.isLoading) return <Skeleton className="h-32 rounded-xl" />;
-  if (baux.isError) {
+  // P284.03 (TCK-3370) — une panne garde les baux lus, donc le formulaire et ses photos.
+  if (erreurRemplaceLEcran(baux)) {
     return <ErrorState message={tLanceur('error')} onRetry={() => void baux.refetch()} retryLabel={tCommon('actions.retry')} />;
   }
 

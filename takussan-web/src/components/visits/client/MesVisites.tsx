@@ -20,6 +20,7 @@ import { useMinuteCourante } from '@/hooks/useMinuteCourante';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { initiales } from '@/lib/fiche-publique';
 import { nomAffichable } from '@/lib/identite';
+import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
 import { useCancelVisit, useDelaiDeReponse, useVisitesDuClient } from '@/lib/queries/visits';
 import { avisDonne, avisOuvert } from '@/lib/visites/fenetre-d-avis';
 import { cn } from '@/lib/utils';
@@ -65,7 +66,8 @@ export function MesVisites({ titre }: { readonly titre: string }) {
   const passees = useVisitesDuClient({ scheduled_at_max: borne }, '-scheduled_at', page, 20, { garderLaPage: true });
   const lectures = [confirmees, demandees, terminees, closesAVenir, passees];
 
-  if (lectures.some((q) => q.isError)) {
+  // P284.08 (TCK-3370) — une seule relecture en panne sur cinq ne démonte pas l'avis en cours d'écriture.
+  if (lectures.some(erreurRemplaceLEcran)) {
     return (
       <Cadre titre={titre}>
         <ErrorState message={t('erreur')} onRetry={() => lectures.forEach((q) => void q.refetch())} retryLabel={tCommon('actions.retry')} />

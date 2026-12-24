@@ -24,6 +24,7 @@ import {
   quartiersRetenus,
   type QuartierChoisi,
 } from '@/lib/annuaire-agent';
+import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
 import { completudeDeLaFiche } from '@/lib/profil/completude-de-la-fiche';
 import type { FaitsPublicsDeLaFiche } from '@/lib/profil/faits-publics-de-la-fiche';
 import { useQuartiersDuReferentiel, useVillesDuReferentiel } from '@/lib/queries/referentiel-public';
@@ -83,7 +84,8 @@ export function ProfileAgentDirectorySection({ compte, faitsPublics = null }: Pr
       </Coque>
     );
   }
-  if (profils.isError) {
+  // P284.07 (TCK-3370) — les profils se relisent dès 30 s : une panne garde les cases cochées.
+  if (erreurRemplaceLEcran(profils) || !profils.data) {
     return (
       <Coque>
         <FormGlobalError>{t('loadError')}</FormGlobalError>
