@@ -10171,7 +10171,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Une demande de réservation expirée par le délai de l'agence est datée « Expirée » d'un jour futur
 - Réf : P302.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3556
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/bookings/BookingDetail.tsx:1116-1117`, `takussan-api/app/Http/Resources/BookingResource.php:177`, `takussan-api/app/Services/Booking/BookingExpirationService.php:206-210`
 - Constat :
@@ -10183,6 +10183,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, test temporaire de la tâche et de l'API, test de rendu temporaire.
 - Piste : émettre `expired_at` dans `BookingResource` ; au front, ne jamais dater l'expiration de l'échéance. Garde : une demande expirée par le délai de l'agence, avec une échéance propre plus tardive → la fiche donne le jour réel.
 - Mesure (2026-12-24, cc288c5b6, mesureur) : relu `BookingDetail.tsx:1116-1117`, `BookingResource::toArray`, `BookingExpirationService::expire()` et `docs/models-spec.md` (« `expires_at` et `expired_at` ne disent pas la même chose ») ; demande de 50 h, délai d'agence de 48 h, échéance propre à 5 jours, tâche jouée (tests temporaires retirés, base de test, charge 7 à 8 sur 8 cœurs) → en base `expired_at` = maintenant ; l'API rend `status: expired`, `expires_at` cinq jours plus tard, sans clé `expired_at`. Fiche rendue le 10 novembre avec `expires_at` au 15 : « Expirée · Dim. 15 nov. · 08:00 » ; sans échéance propre, aucun événement. Classement : A1, la spec écrit le sens des deux dates, et l'écran lit déjà `expired_at` en premier. Correctif attendu : émettre `expired_at` (omis sous un `fields[bookings]` qui ne le lit pas), l'ajouter au contrat de clés et à `ressources-de-l-api.ts`, et retirer le repli sur `expires_at` ; une demande ancienne sans `expired_at` n'a alors pas d'événement daté, comme aujourd'hui sans échéance propre.
+- Mesure (2026-12-24, 79f9dba0a, implementeur) : avant correctif, demande de 50 h, délai d'agence de 48 h, échéance propre à 5 jours, tâche jouée : `GET /api/bookings/{id}` rend `expired` sans `expired_at`, et la fiche sans `expired_at` date l'événement du 15 novembre, à venir → `expired_at` émis et seul lu ; `ExpirePendingBookingsJobTest` 7 sur 7, `BookingResourceContractTest` 3 sur 3, fiche 16 sur 16 ; quatre tests d'API et un test de rendu rouges sans le correctif.
 
 ### La liste des paiements d'une réservation donne la date de création de la ligne au lieu de celle du paiement
 - Réf : P302.04
