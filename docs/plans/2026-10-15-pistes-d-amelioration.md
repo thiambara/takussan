@@ -8766,7 +8766,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un compte bloqué par la plateforme compte encore comme approbateur : son collègue confirme seul la levée du seuil, ou active un seuil que personne ne pourra tenir
 - Réf : P293.01
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Payout/PayoutApprovers.php:35-60`, `takussan-api/app/Services/Payout/PayoutApprovalThreshold.php:55,77,135`, `takussan-api/app/Http/Controllers/Api/Admin/UserLifecycleController.php`
 - Constat :
@@ -8776,10 +8776,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - L'ADR-0039 § 4 demande « deux membres actifs », et son amendement du 2026-12-23 ne compte que « celui qui peut approuver » (lu).
   - Établi comment : lecture, puis test temporaire.
 - Piste : écarter de `holders()` les comptes dont `users.status` n'est pas `active`. Le rappel d'un reversement échu et l'avis d'approbation, qui lisent la même liste, suivent. Test : ajouter « bloqué » aux départs de `PayoutApprovalThresholdTest`, et activation avec un second bloqué → 422 `payout.threshold_needs_two_approvers`.
+- Mesure (2026-12-24, 0af6a3269, mesureur) : relu `PayoutApprovers::holders`, `PayoutApprovalThreshold::change` et `confirm`, `UserLifecycleController::block`, `User::canOpenSession` et l'ADR-0039 § 4 ; test temporaire (retiré ; base de test, charge 4 à 6 sur 8 cœurs), blocage par la route de la console → B demande la levée (202) puis est bloqué, A confirme : 200, seuil nul ; B bloqué d'abord : `holders` rend 2, A active le seuil (200), son reversement de 150 000 naît `awaiting_approval`, `approve` rend 403 `segregation.approve`, la levée du seuil 202, et un jeton de B reçoit 401. Le constat tient. Une précision sur la piste : le filtre juste est `canOpenSession()` (ni `blocked`, ni `deleted`), pas « `status` différent de `active` », car un compte `inactive` ouvre une session et peut approuver (lu). Classement : A1, l'ADR-0039 § 4 veut deux membres actifs, et son amendement du 2026-12-23 écrit que n'est approbateur que celui qui peut approuver et qu'une demande tombe avec son demandeur ; un compte bloqué ne peut rien approuver, la règle s'applique sans choix neuf.
 
 ### Le second approbateur parti, tout reversement au-dessus du seuil reste bloqué, sans qu'aucun écran ni aucun avis le dise
 - Réf : P293.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : où et comment dire qu'il ne reste qu'un approbateur
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Payout/PayoutApprovalThreshold.php:55,77`, `takussan-api/app/Services/Model/PayoutService.php:916-923,1046-1061`, `takussan-api/app/Services/Agency/AgencyMemberRemovalService.php`, `takussan-api/app/Services/Membership/TeamMemberSuspensionService.php`, `takussan-web/src/messages/fr.json:5250`
 - Constat :
@@ -8793,10 +8794,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - La restitution d'une caution suit la même règle d'approbation (lu, ADR-0039 § 4) : l'argent du locataire attend de même.
   - Établi comment : lecture, puis test temporaire.
 - Piste : le dire à trois endroits, sans affaiblir la règle : au retrait et à la suspension du dernier second approbateur, sur le reversement préparé, et dans les réglages du seuil, avec le geste qui débloque. Test : le reversement en attente d'une agence à un seul approbateur porte cette information ; avec deux, non.
+- Mesure (2026-12-24, 0af6a3269, mesureur) : relu `change`, `notifyApprovers`, `AgencyMemberRemovalService` et `TeamMemberSuspensionService` (aucun ne lit le seuil), `GestesDuReversement` et `fr.json` ; test temporaire (retiré ; base de test, charge 4 à 6 sur 8 cœurs) → B suspendu ou retiré : `approve` par A 403 `segregation.approve`, levée du seuil 403 `payout.threshold_needs_second_approver`, nouveau reversement de 200 000 accepté (201, `awaiting_approval`) sans avis « à approuver » à personne ; la fiche rend `held_by_segregation: approve`, comme avec B actif. Le constat tient, sauf « il reste deux sorties » : il y en a une troisième, mesurée. A annule son reversement (200), un agent le prépare (201), A l'approuve (200) et l'agent le paie (200). Le blocage ne vaut donc que pour ce que A prépare, ou si l'agence n'a personne d'autre pour préparer. Classement : V7, textes et avertissements neufs sur trois écrans. Recommandation : commencer par la fiche du reversement et les réglages du seuil, en citant les trois sorties.
 
 ### Quand le second approbateur est le bailleur payé, son reversement ne peut être approuvé par personne
 - Réf : P293.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : information neuve à la préparation d'un reversement que personne ne pourra approuver
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Payout/PayoutApprovalThreshold.php:55`, `takussan-api/app/Services/Model/PayoutService.php:916-923,1046-1061`, `takussan-api/app/Policies/PayoutPolicy.php`
 - Constat :
@@ -8805,10 +8807,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - X ne peut pas non plus préparer son propre reversement (lu, `segregation.prepare`). Avec ces deux membres, aucun ordre des gestes n'aboutit au-dessus du seuil.
   - Établi comment : lecture, puis test temporaire.
 - Piste : à la préparation, dire qu'aucun membre ne pourra approuver ce reversement (les approbateurs, moins le préparateur et le bénéficiaire) et ce qui le débloque. Même information que P293.02, calculée par reversement. Test : ces deux membres → information présente ; un troisième administrateur → absente.
+- Mesure (2026-12-24, 0af6a3269, mesureur) : relu `PayoutApprovalThreshold::change`, `notifyApprovers`, `PayoutPolicy::approve` et `SegregationOfDuties` ; test temporaire (retiré ; base de test, charge 4 à 6 sur 8 cœurs), deux administrateurs dont X aussi bailleur → activation 200 ; A prépare 150 000 pour X : 201 `awaiting_approval`, aucun avis à approuver ; `approve` : A 403 `segregation.approve`, X 403 `http.forbidden` ; X prépare le sien : 403 `segregation.prepare`. Le constat tient pour ces deux membres. Le titre est trop large : un agent de la même agence prépare le reversement (201) et A l'approuve (200). Classement : V7, texte et comportement visibles neufs. Recommandation : traiter avec P293.02, par un seul calcul par reversement (approbateurs moins préparateur et bénéficiaire), qui cite aussi « faire préparer par un autre membre ».
 
 ### Une délégation de deux jours suffit à activer le seuil, qui ne peut plus être ni tenu ni retiré une fois la délégation finie
 - Réf : P293.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V2, V7 : un délégué temporaire compte-t-il pour activer le seuil
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Payout/PayoutApprovers.php:46-51`, `takussan-api/app/Services/Payout/PayoutApprovalThreshold.php:55,77`
 - Constat :
@@ -8818,10 +8821,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Compter le délégué pour approuver est juste : il le peut vraiment. C'est l'activation, durable, qui s'appuie sur un droit daté.
   - Établi comment : lecture, puis test temporaire.
 - Piste : choix du porteur : n'activer le seuil qu'avec deux approbateurs sans délégation, ou l'accepter en disant la date à laquelle il n'en restera qu'un. Test : activation avec un délégué temporaire → l'issue retenue ; approbation par ce délégué → 200, inchangée.
+- Mesure (2026-12-24, 0af6a3269, mesureur) : relu `PayoutApprovers::holders`, `change`, `RoleDelegation::scopeEnVigueur` et l'ADR-0039 § 4, qui ne dit rien des délégués ; test temporaire (retiré ; base de test, charge 4 à 6 sur 8 cœurs), délégation créée par sa route → sans délégation 422 `payout.threshold_needs_two_approvers` ; `agency_admin` délégué pour deux jours : activation 200 ; quatre jours plus tard : 1 approbateur, `approve` 403 pour A (`segregation.approve`) et pour l'agent (`http.forbidden`), levée du seuil 403 `payout.threshold_needs_second_approver`. Le constat tient. Atténuation : prolonger ou refaire la délégation redonne un second approbateur (déduit de la première activation). Classement : V2 et V7, la piste laisse deux options, dont l'une refuse une activation acceptée aujourd'hui sur un contrôle des sorties d'argent. Recommandation : ne compter que les approbateurs sans délégation à l'activation, et ne rien changer à l'approbation ni à la confirmation.
 
 ### L'approbateur nommé après coup n'est jamais averti des reversements qui l'attendent
 - Réf : P293.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : rappel neuf des reversements en attente d'approbation, et son délai
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Model/PayoutService.php:1046-1061`, `takussan-api/app/Console/Commands/Payouts/RemindDuePayouts.php`
 - Constat :
@@ -8831,10 +8835,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - L'onglet « À approuver » et la synthèse des finances le comptent (lu) : il faut les ouvrir pour l'apprendre.
   - Établi comment : lecture, puis test temporaire.
 - Piste : rappeler une fois les reversements en attente depuis plusieurs jours à ceux qui peuvent les approuver aujourd'hui, par la commande quotidienne qui rappelle déjà les échus. Test : approbateur nommé après la création → un avis, une seule fois ; préparateur et bénéficiaire → aucun.
+- Mesure (2026-12-24, 0af6a3269, mesureur) : relu `notifyApprovers`, `RemindDuePayouts::due` (`pending` et `scheduled` seuls) et les lecteurs d'`AwaitingApproval` sous `app/` (aucun autre n'envoie d'avis) ; test temporaire (retiré ; base de test, charge 4 à 6 sur 8 cœurs), reversement programmé au lendemain, B averti à la création puis suspendu, un administrateur nommé, `payouts:remind-due` joué cinq jours plus tard → le nouvel administrateur n'a que `governance.admin_added`, A n'a rien, et le nouveau approuve : 200. Le constat tient, et il vaut aussi pour un reversement dont la date programmée est passée. Classement : V7, un avis de plus à une cadence que rien n'écrit. Recommandation : un seul rappel après trois jours d'attente, par la commande quotidienne et le code `payout.awaiting_approval` existant, à qui peut approuver ce jour-là, hors préparateur et bénéficiaire.
 
 ### L'approbateur lit « Préparé par » un collègue sans savoir qu'il est suspendu, retiré ou bloqué, et le payeur ne lit pas qui a approuvé
 - Réf : P293.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7, V3 : nommer l'approbateur et dire le départ d'un membre
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Resources/PayoutResource.php:49-56`, `takussan-api/app/Services/Model/PayoutService.php:211-262,279-330`, `takussan-web/src/components/payments/PayoutDetailDialog.tsx:203-214`
 - Constat :
@@ -8844,10 +8849,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - L'ADR-0039 fait tomber une demande de relâchement avec son demandeur (amendement du 2026-12-23) et ne dit rien d'un reversement (lu). Le laisser vivre se défend : le second regard a bien lieu. Mais il se fait sans cette information.
   - Établi comment : lecture, puis test temporaire.
 - Piste : rendre sur la fiche le nom de l'approbateur, et dire pour chacun des deux s'il n'est plus membre de l'agence. Refuser le geste serait un choix du porteur. Test : préparateur retiré → la fiche le dit ; préparateur actif → rien.
+- Mesure (2026-12-24, 0af6a3269, mesureur) : relu `PayoutResource`, `PayoutController::show`, `approve`, `markProcessed`, `ReversementsLisibles` et `PayoutDetailDialog.tsx` ; test temporaire (retiré ; base de test, charge 4 à 6 sur 8 cœurs), préparateur suspendu, retiré ou bloqué → `issuer` ne porte qu'`id` et `name`, B approuve 200 ; B part de la même façon, C paie 200 ; la fiche rend `approved_by_id` et `approved_at`, aucun nom d'approbateur, dans les trois cas. Le constat tient. À savoir pour décider : la même fiche est lue par le bailleur bénéficiaire (lu), à qui le départ d'un membre n'a pas à être dit. Classement : V7, information et texte neufs à l'écran ; V3, un nom et une situation de membre exposés à de nouveaux lecteurs. Recommandation : nom de l'approbateur et mention « n'est plus membre » rendus au seul personnel, sans refuser le geste.
 
 ### Une destination de paiement vérifiée par un membre parti reste vérifiée, sans que l'agence puisse retirer cette vérification
 - Réf : P293.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V7, V3 : geste neuf « retirer la vérification », et nom du vérificateur
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Payout/PayoutMethodService.php:86-95,147-170`, `takussan-api/app/Models/PayoutMethod.php:120-130`, `takussan-api/app/Http/Resources/PayoutMethodResource.php`, `takussan-api/routes/api/payouts.php:27-28`
 - Constat :
@@ -8857,10 +8863,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le personnel lit `verified` et la date, pas l'auteur (mesuré). Une agence qui écarte un membre pour fraude ne sait donc pas quelles destinations il a vérifiées.
   - Établi comment : lecture, puis test temporaire.
 - Piste : un geste « Retirer la vérification » pour qui peut vérifier, journalisé, et le nom du vérificateur rendu au personnel. Faire tomber d'office les vérifications d'un membre retiré arrêterait des paiements légitimes : choix du porteur. Test : vérification retirée → paiement 422 `payout.unverified_destination`.
+- Mesure (2026-12-24, 0af6a3269, mesureur) : relu `PayoutMethodService::verify` et `update`, `PayoutMethodResource`, `routes/api/payouts.php` et les écritures de `PayoutMethodVerification` sous `app/` (seule suppression : le changement de compte par le titulaire) ; test temporaire (retiré ; base de test, charge 4 à 6 sur 8 cœurs), compte Wave vérifié par B → B actif, suspendu ou retiré : A lit `verified` et sa date, sans auteur, puis prépare et paie 150 000 aussitôt, 200 `completed` dans les trois cas. Aucune route ne retire une vérification (lu). Le constat tient. Classement : V7, geste et texte neufs ; V3, le nom du vérificateur exposé au personnel ; V1 est voisin, retirer une vérification arrête un paiement. Recommandation : le geste explicite et journalisé, pour qui peut vérifier, sans faire tomber d'office les vérifications d'un membre parti.
 
 ### Reversements de la plateforme : un super-admin resté seul ne peut plus rien approuver, et le retrait de son collègue ne le dit pas
 - Réf : P293.08
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : avertissements et avis neufs quand il ne reste qu'un super-admin
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Auth/SuperAdminCooptationService.php` (`revokeOperator`, `changeLevel`), `takussan-api/app/Services/Billing/PlatformPayoutService.php:201-216,345-375`, `takussan-web/src/messages/fr.json:21733`
 - Constat :
@@ -8871,6 +8878,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Aucun avis ne part à la clôture ni à l'approbation : ni le service ni le contrôleur n'en envoient (lu). Le super-admin qui doit faire le second geste l'apprend en ouvrant la page.
   - Établi comment : lecture, puis test temporaire.
 - Piste : avertir au retrait et à la baisse de niveau qui laissent un seul super-admin, en comptant les reversements à approuver ; le dire sur la page des reversements ; prévenir les autres super-admins à la clôture. Test : retrait qui laisse un seul super-admin → la réponse porte l'avertissement.
+- Mesure (2026-12-24, 0af6a3269, mesureur) : relu `SuperAdminCooptationService::revokeOperator` et `changeLevel` (seul le dernier super-admin est protégé), `PlatformPayoutService::mayHold` et `approve`, `NotificationCode` (aucun avis de clôture ni d'approbation) et `fr.json` ; test temporaire (retiré ; base de test, charge 4 à 6 sur 8 cœurs) → SA1 clôture (201), SA2 ne reçoit aucun avis ; retrait de SA2 par la route : 200, réponse réduite à `user_id`, `level` et `revoked_at` ; résumé `to_approve.count` 1, `actionable_by_me.to_approve` 0 ; SA1 approuve : 403 `segregation.approve`. La baisse de niveau est lue, pas jouée. Le constat tient ; la sortie est de coopter un second super-admin, ce que l'ADR-0039 § 4 pose déjà en prérequis. Classement : V7, textes, avertissement et avis neufs. Recommandation : l'avertissement au retrait et à la baisse de niveau d'abord, puis l'avis aux autres super-admins à la clôture.
 
 ### Petites améliorations : l'opérateur membre suspendu de l'agence payée, et le refus qui donne deux motifs à la fois
 - Réf : P293.09
