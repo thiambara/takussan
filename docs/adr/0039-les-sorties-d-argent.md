@@ -2,6 +2,7 @@
 
 - **Statut** : Accepté, **amendé le 2026-10-23** (cf. § *Amendement du 2026-10-23 — le remboursement déjà sorti devient un `Payout` constaté*), **le 2026-10-24** (cf. § *Amendement du 2026-10-24 — la reprise au bailleur, le relevé lu par la copie, la pénalité de retard reversée*), **le 2026-10-25** (cf. § *Amendement du 2026-10-25 — la facture d'une intervention contestée ou annulée*) le même jour (cf. § *Amendement du 2026-10-25 — le relevé envoyé est conservé*) et encore le même jour (cf. § *Amendement du 2026-10-25 — l'échéance de caution, et la restitution bornée à la caution encaissée*), et **le 2026-12-23** (cf. § *Amendement du 2026-12-23 — une agence, une devise*)
 - **Amendé aussi le 2026-12-23** : qui compte comme approbateur (§ 4) (cf. le dernier amendement)
+- **Amendé le 2026-12-24** : le rappel d'un reversement à approuver, et l'avertissement quand il ne reste qu'un super-admin (cf. le dernier amendement)
 - **Date** : 2026-10-07
 - **Tickets** : [TCK-594](../backlog/tickets/done/TCK-594-sorties-d-argent-calculees-et-validees.md), [TCK-2270](../backlog/tickets/done/TCK-2270-facture-d-intervention-contestee-ou-annulee.md) (amendement du 2026-10-25), [TCK-2375](../backlog/tickets/done/TCK-2375-echeance-de-caution-et-restitution-bornee.md) (amendement du 2026-10-25 sur la caution)
 - **Précise** : le principe non négociable n° 3 (« le montant est décimal en base, entier ×100 à la
@@ -1311,3 +1312,16 @@ Décision du porteur du 2026-12-23 (« ok, valide tout selon tes recommandations
    première ne compte pas parmi les deux détenteurs qu'exige le seuil, et ne voit pas l'onglet « À approuver ».
 2. **Une demande de relâchement du seuil tombe avec son demandeur** : s'il n'est plus approbateur à la confirmation, elle est
    effacée comme une demande expirée, et le seuil ne bouge pas.
+
+## Amendement du 2026-12-24 — rappeler un reversement à approuver, et dire qu'il ne reste qu'un super-admin
+
+Pistes P293.05 et P293.08, validées par la session sur la délégation du porteur du 2026-12-23. La
+règle du § 4 ne change pas : deux personnes, et les mêmes approbateurs.
+
+1. **Agence.** Un reversement resté `awaiting_approval` trois jours est rappelé par la commande
+   quotidienne à qui peut l'approuver ce jour-là, hors préparateur et bénéficiaire, une fois par
+   personne et par reversement. Rien n'est marqué quand il n'y a personne : un approbateur nommé
+   plus tard reçoit le sien.
+2. **Plateforme.** Le retrait ou la baisse de niveau qui laisse un seul super-admin l'annonce, avec le
+   nombre de reversements à approuver, sans être refusé. La page des reversements le dit aussi.
+3. **Plateforme.** La clôture prévient les autres super-admins qui peuvent approuver.
