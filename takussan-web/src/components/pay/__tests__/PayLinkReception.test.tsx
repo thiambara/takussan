@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -435,5 +435,47 @@ describe('<PayLinkReception> — la pénalité seule (TCK-2778)', () => {
 
     expect(texte(await screen.findByTestId('pay-amount'))).toBe('150 000 F CFA');
     expect(screen.queryByText(P.titre)).toBeNull();
+  });
+});
+
+/**
+ * P302.05 (TCK-3562) — un paiement ouvert chez un fournisseur en refuse un second pendant 30 minutes
+ * (`PaymentGatewayService::refuseOpenCheckout`) : la page dit lequel et jusqu'à quand, comme `/app`.
+ */
+describe('<PayLinkReception> — un paiement en ligne déjà ouvert (P302.05)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  /** Le 409 mesuré sur `POST /api/pay/{jeton}/initiate` : Orange Money après un essai par Wave. */
+  const refus = (checkout: Record<string, unknown> | null = { provider: 'wave', amount: 150000, currency: 'XOF', retry_after: '2026-11-10T10:30:00+00:00' }) =>
+    reponse(409, { code: 'payment.checkout_in_progress', message: 'Un paiement est déjà en cours.', ...(checkout ? { checkout } : {}) });
+
+  async function payerParOrangeMoney(lienServi: ReturnType<typeof lien>, refusServi: Response) {
+    bouchonner(reponse(200, lienServi), refusServi);
+    render(withIntl(<PayLinkReception token={JETON} retour="cancelled" />));
+    fireEvent.click(await screen.findByRole('button', { name: 'Payer avec Orange Money' }));
+    return texte(await screen.findByRole('alert'));
+  }
+
+  it.each([
+    ['l’échéance', {}],
+    ['la pénalité seule', { subject: 'late_fee', status: 'paid', amount_due: 7500, late_fee_payable_online: true, late_fee_paid_at: null }],
+  ])('%s : le montant ouvert et l’heure, les deux boutons restent actifs', async (_cas, over) => {
+    const dit = await payerParOrangeMoney(lien(over), refus());
+
+    expect(dit).toContain('Un paiement en ligne de 150 000 F CFA est déjà en cours sur cette échéance. Terminez-le, ou réessayez après 10:30.');
+    expect(dit).not.toContain(T.erreurPaiement);
+    expect(screen.getByRole('button', { name: 'Payer avec Wave' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Payer avec Orange Money' })).toBeEnabled();
+  });
+
+  it.each([
+    ['un 409 sans montant', () => refus(null)],
+    ['un 409 sans heure', () => refus({ provider: 'wave', amount: 150000, currency: 'XOF', retry_after: null })],
+    ['un autre refus', () => reponse(409, { code: 'payment.not_payable', message: 'Ce paiement n’est plus payable en ligne.' })],
+    ['une panne', () => reponse(500, { message: 'Server Error' })],
+  ])('%s : le message général', async (_cas, refusServi) => {
+    expect(await payerParOrangeMoney(lien(), refusServi())).toContain(T.erreurPaiement);
   });
 });

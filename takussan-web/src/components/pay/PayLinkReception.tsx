@@ -10,6 +10,7 @@ import { BoutonCopier } from '@/components/lien-public/BoutonCopier';
 import { EnTeteDeLien } from '@/components/lien-public/EnTeteDeLien';
 import { LienMort } from '@/components/lien-public/LienMort';
 import { MAILTO_AIDE } from '@/components/lien-public/aide';
+import { checkoutEnCours, type CheckoutEnCours } from '@/components/payments/checkout-en-cours';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { ApiError } from '@/lib/api';
 import { useFormatteurs, type Formatteurs } from '@/lib/format/useFormatteurs';
@@ -711,26 +712,37 @@ function Fournisseurs({
 }) {
   const t = useTranslations('lienPublic.paiement');
   const tFournisseurs = useTranslations('payLink.providers');
+  const f = useFormatteurs();
   const [envoi, setEnvoi] = useState<PayLinkProvider | null>(null);
-  const [erreur, setErreur] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+
+  /**
+   * P302.05 (TCK-3562) — un paiement ouvert depuis moins de 30 minutes en refuse un autre : la page dit son montant et
+   * l'heure où un autre s'ouvrira. Le bouton du même fournisseur le reprend ; les autres restent là.
+   */
+  function phraseDuRefus(ouvert: CheckoutEnCours | null): string {
+    return ouvert?.reessayerApres
+      ? t('checkoutEnCours', { amount: f.montant(ouvert.montant, ouvert.devise), time: f.heure(ouvert.reessayerApres) })
+      : t('erreurPaiement');
+  }
 
   async function payer(provider: PayLinkProvider) {
     setEnvoi(provider);
-    setErreur(false);
+    setErreur(null);
     try {
       const { checkout_url } = await initiatePayLink(token, provider);
       window.location.assign(checkout_url);
     } catch (err) {
       const nomme = etatDeLErreur(err);
       if (nomme) surLienMort(nomme);
-      else setErreur(true);
+      else setErreur(phraseDuRefus(checkoutEnCours(err)));
       setEnvoi(null);
     }
   }
 
   return (
     <div className="space-y-2.5">
-      {erreur ? <ErrorState message={t('erreurPaiement')} /> : null}
+      {erreur ? <ErrorState message={erreur} /> : null}
       {providers.map((provider) => (
         <Button key={provider} size="lg" className="h-12 w-full text-[0.9375rem] font-semibold" onClick={() => void payer(provider)} disabled={envoi !== null}>
           {envoi === provider ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}

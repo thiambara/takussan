@@ -26368,6 +26368,7 @@
       "penaliteResteTexte": "To be paid to your agency, {agence}.",
       "payerAvec": "Pay with {provider}",
       "erreurPaiement": "The payment could not be opened. Please try again in a moment.",
+      "checkoutEnCours": "An online payment of {amount} is already in progress for this instalment. Complete it, or try again after {time}.",
       "annule": "The payment was cancelled. You can try again.",
       "ou": "or",
       "payerALAgence": "Pay the agency directly",
