@@ -7357,7 +7357,7 @@ d'`invitations:expire`, `commitments:signal`, `payouts:send-owner-statements`, l
 
 ### Petites améliorations
 - Réf : P282.08
-- Statut : validé — les délégations s'isolent une à une et les expirations passent d'abord ; chaque étape de `boosts:tick` s'isole, expiration des crédits comprise, par le parcours de P282.03 ; `AlertsOnFirstFailure` s'étend aux tâches de bail, de réservation et de calendrier ; les règles d'expiration ne changent pas ; tests : première activation en échec → l'échue expire ; une étape du tick en échec → les autres jouées
+- Statut : fait · TCK-3500 — reste : les boucles à l'intérieur des étapes de `boosts:tick`, où un élément en échec arrête encore les suivants de la même étape
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Jobs/Permissions/ProcessRoleDelegationsJob.php:17-28`, `takussan-api/app/Console/Commands/BoostsTick.php:24-35`, `takussan-api/app/Services/Boost/BoostLifecycle.php:74-115`, `takussan-api/app/Jobs/Concerns/AlertsOnFirstFailure.php`
 - Constat :
@@ -7368,6 +7368,7 @@ d'`invitations:expire`, `commitments:signal`, `payouts:send-owner-statements`, l
 - Piste : isoler chaque délégation et traiter les expirations d'abord ; isoler chaque étape de `boosts:tick` ; étendre l'alerte au premier échec aux tâches de bail, de réservation et de calendrier.
 - Mesure (2026-12-24, 11e37d834, mesureur) : relu `ProcessRoleDelegationsJob`, `BoostsTick`, `BoostLifecycle::endExpired()` et `CreditLedger::expireDue()` ; `grep -rl AlertsOnFirstFailure app/Jobs` → trois tâches, plus le trait ; test temporaire (retiré, base de test, charge 4,3 sur 8 cœurs), échec provoqué sur la première activation, deux passages → l'autre délégation reste `scheduled`, l'échue reste `active`, et `hasActiveAgencyDelegation()` rend faux pour l'échue : aucun droit ne survit. Boosts lus, non joués. Les trois points tiennent. Classement : V1, isoler les étapes du tick change quand des lots de crédits s'expirent, et étendre l'alerte à d'autres tâches est un comportement visible neuf (V7, comme P14.04) ; l'isolement des délégations seul relèverait de A1.
 - Mesure (2026-12-24, 7f3ebd3a5, humain) : validé par le porteur le 2026-12-24 (« ok »), décision 115 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : `boosts:tick` expire des crédits ; V7 : alertes neuves au premier échec ».
+- Mesure (2026-12-24, 0f009ff7b, implementeur) : échec provoqué → avant correctif, la première activation arrêtait les autres et les expirations, la clôture d'un boost arrêtait l'expiration des crédits ; après, tout le reste se joue et la tâche finit en échec (`ProcessRoleDelegationsJobTest`, `BoostsTickIdempotenceTest`) ; alerte au premier échec sur sept tâches de plus (`CriticalJobFailureAlertTest`) ; 148 tests ciblés verts ; trois ablations, un rouge chacune.
 
 ## Angle 283 — Réglage d'argent d'une agence changé alors que des pièces sont ouvertes
 
