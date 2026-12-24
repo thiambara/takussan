@@ -8,7 +8,7 @@ estimate: S
 wave: null
 created: 2026-12-24
 updated: 2026-12-24
-depends_on: [TCK-3329]
+depends_on: []
 blocks: []
 spec_refs:
   features:
@@ -42,11 +42,15 @@ Réf : **P275.05** du fichier de pistes. La confirmation jugeait l'échéance, l
 ## Critères d'acceptation
 
 - [x] AC1 — Demandeur toujours approbateur → 200, seuil relâché.
-- [x] AC2 — Demandeur suspendu, retiré, ou privé de `payouts.create` → 422 `payout.threshold_request_expired`, seuil inchangé, demande effacée, une trace `agency_payout_threshold_relax_expired`.
+- [x] AC2 — Demandeur suspendu, retiré, ou privé de `payouts.approve` → 422 `payout.threshold_request_expired`, seuil inchangé, demande effacée, une trace `agency_payout_threshold_relax_expired`.
 
 ## Hors périmètre
 
 - L'écran de réglage montre encore la demande tant que personne ne tente de la confirmer : la fiche de l'agence ne juge que l'échéance.
+
+## Reste à faire
+
+- « Au sens de P273.02 » : tant que P273.02 n'est pas livrée, `holders()` compte encore qui tient `payouts.approve` sans `payouts.create` ; la règle d'ici la lit et se resserrera avec elle, sans autre changement.
 
 ## Notes d'implémentation
 

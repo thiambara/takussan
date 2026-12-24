@@ -16,7 +16,7 @@ spec_refs:
   models:
     - "docs/models-spec.md#règle-5--profil--rôle"
   adr:
-    - "docs/adr/0099-le-coffre-suit-la-lecture-et-les-documents-generes-sont-listes-depuis-leur-source.md"
+    - "docs/adr/0099-le-coffre-de-documents-la-liste-suit-la-lecture.md"
   pistes:
     - "docs/plans/2026-10-15-pistes-d-amelioration.md#angle-275--ce-quun-membre-suspendu-ou-retiré-a-émis-et-qui-vit-après-lui"
 tags: [api, web, documents, equipe, securite, pistes]

@@ -6226,7 +6226,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Le dernier approbateur fait passer seul un relâchement du seuil de reversement, en confirmant la demande d'un collègue parti
 - Réf : P275.05
-- Statut : fait · TCK-3331
+- Statut : fait · TCK-3331 — reste : un demandeur privé de `payouts.create` seul compte encore comme approbateur, jusqu'à la livraison de P273.02, qui resserre `PayoutApprovers::holders()`
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Payout/PayoutApprovalThreshold.php:43,76,118-165`
 - Constat :
@@ -6240,7 +6240,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : à la confirmation, exiger que le demandeur soit encore parmi `PayoutApprovers::holders()` ; sinon effacer la demande et répondre comme pour une demande expirée. Test : demandeur actif → 200 ; suspendu, retiré → refus, seuil inchangé.
 - Mesure (2026-12-23, 92d7eb694, mesureur) : relu `PayoutApprovalThreshold::change` et `confirm` (la confirmation juge l'expiration, la personne distincte et la valeur, jamais les droits du demandeur), `PayoutApprovers::holders` et l'ADR-0039 ; test temporaire (retiré ; requêtes HTTP, base de test, charge 4 à 5 sur 8 cœurs ; suspension et retrait faits par un second administrateur, témoin actif), seuil de 100 000, suppression demandée par A (202) → A suspendu ou retiré, B confirme : 200, seuil nul ; B seul, sans demande en attente : 403 `payout.threshold_needs_second_approver`. A actif : 200. Le constat tient. Appui pour décider : l'ADR-0039 écrit qu'« une agence qui n'a qu'un détenteur ne relâche pas son seuil (403) », sans parler du demandeur parti. Classement : V2, la piste refuse une confirmation acceptée aujourd'hui, sur un contrôle des sorties d'argent (V1 voisin), et le doute classe à valider.
 - Mesure (2026-12-23, d6eaf3248, humain) : validé par le porteur le 2026-12-23 (« 1: ok »), décision 78 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; statut précédent : « retenu · à valider — V2 : une demande de relâchement survit-elle au départ de son demandeur ».
-- Mesure (2026-12-24, 2138e7ec2, implementeur) : reproduit avant correctif : demandeur suspendu, retiré ou privé de `payouts.create`, le second confirme → 200, seuil supprimé → 422 `payout.threshold_request_expired`, demande effacée, seuil inchangé ; demandeur actif 200 ; `PayoutApprovalThresholdTest` : 3 rouges puis 14 verts, `PayoutBypassTest` 46 verts.
+- Mesure (2026-12-24, 2138e7ec2, implementeur) : reproduit avant correctif : demandeur suspendu, retiré ou privé de `payouts.approve`, le second confirme → 200, seuil supprimé → 422 `payout.threshold_request_expired`, demande effacée, seuil inchangé ; demandeur actif 200 ; `PayoutApprovalThresholdTest` : 3 rouges, puis verts, `PayoutBypassTest` vert.
 
 ### Les invitations d'équipe d'un membre suspendu ou retiré sont encore rappelées en son nom et font entrer un agent
 - Réf : P275.06
