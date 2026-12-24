@@ -6543,7 +6543,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Le retour de la connexion Apple arrive en `POST` sur une page qui ne lit que l'adresse
 - Réf : P277.05
-- Statut : validé — la connexion Apple est retirée tant qu'aucun compte Apple ni application iPhone n'est décidé : fournisseur, routes, bouton, clés `APPLE_*` des gabarits d'environnement et dépendance ; un compte déjà rattaché à Apple garde ses autres voies ; Google et Facebook inchangés ; tests : `apple/redirect` et `apple/callback` → 404, bouton absent ; action de déploiement mise à jour par la session
+- Statut : retenu · à valider — chemin fermé : `takussan-api/composer.json`, `takussan-api/composer.lock`, `takussan-api/.env.example`, `takussan-api/.env.docker` et `deploy/takussan/env.api.production.example`
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/app/(auth)/auth/oauth/[provider]/callback/page.tsx:27-29,80-85`, `takussan-api/routes/api/auth.php:166-167`, `deploy/takussan/env.api.production.example:300`
 - Constat :
@@ -6555,6 +6555,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : un gestionnaire `POST` du front qui reçoit le formulaire d'Apple et poursuit le parcours, ou retirer Apple tant que ce n'est pas fait, et l'écrire dans l'action de déploiement. Test : `POST` avec `code` et `state` → la session s'ouvre.
 - Mesure (2026-12-23, a4ea6036e, mesureur) : relu la page de retour (`code` et `state` lus dans l'adresse, sinon `/auth/login?error=oauth_invalid`), le dossier `auth/oauth` du front (cette page seule, aucun `route.ts`), le gabarit de production (`APPLE_REDIRECT_URI` vise le front) et l'action de déploiement (Apple : à décider) ; test PHP temporaire (retiré, Socialite simulé) → l'adresse que rend `apple/redirect` porte `response_mode=form_post`, et un `POST` de formulaire sur `apple/callback` de l'API, `Accept: text/html`, rend 200 en `application/json`, jeton compris : pointer l'adresse de retour sur l'API n'ouvrirait donc pas la session du front. Le `POST` d'Apple sur la page du front n'a pas été joué. Le constat tient ; sans effet tant que les clés `APPLE_*` sont vides (relevé du 2026-11-19, non re-mesuré). Classement : V2, un point d'entrée neuf qui ouvre une session ; et V7, garder ou retirer Apple est un choix du porteur.
 - Mesure (2026-12-23, d6eaf3248, humain) : validé par le porteur le 2026-12-23 (« 1: ok »), décision 91 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; statut précédent : « retenu · à valider — V2 et V7 : connexion Apple, à réparer ou à retirer ».
+- Mesure (2026-12-24, 3572d4477, implementeur) : relu : `socialiteproviders/apple` est une dépendance de `takussan-api/composer.json` (ligne 28), et les clés `APPLE_*` sont dans les trois gabarits cités, `grep` à l'appui ; la décision demande de retirer les deux, et ces chemins sont fermés à l'implémenteur. Rien n'est implémenté. Classement : V6 (dépendance retirée) et V5 (gabarits d'environnement), autres que V2 et V7 accordés : la forme du retrait est tranchée, seuls les chemins manquent. À retirer aussi au même geste : `apple` dans `FOURNISSEURS` de `takussan-web/src/lib/depart-oauth.ts` (TCK-3351).
 
 ### Petites améliorations : export lancé par un lien, témoin d'impersonation effacé par une adresse, corps illisible
 - Réf : P277.06
