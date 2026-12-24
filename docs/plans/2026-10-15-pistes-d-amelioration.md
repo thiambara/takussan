@@ -10291,7 +10291,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Renommer un rôle peut rendre à ses membres une capacité qu'un autre admin vient de retirer
 - Réf : P303.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3569 — reste : deux admins qui changent en même temps les capacités d'un même rôle : la seconde liste remplace la première en entier
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/admin/roles/AgencyRoleEditor.tsx:68-73,87-94,100-123`, `takussan-api/app/Services/Membership/AgencyRoleService.php:129-147`
 - Constat :
@@ -10303,6 +10303,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test temporaire (les hooks d'écriture doublés, le rôle passé en prop).
 - Piste : faire suivre au brouillon les champs non touchés, et n'envoyer les capacités que si la personne en a changé une. Garde : rôle relu avec une capacité de moins, nom changé → aucun envoi de capacités.
 - Mesure (2026-12-24, 426559a81, mesureur) : relu l'éditeur et `replaceCapabilities` ; test Vitest temporaire (retiré ; vrai composant et vrais hooks d'écriture, API simulée au niveau de `fetch`, rôle relu passé en prop ; charge 5 à 7 sur 8 cœurs) → rôle relu sans `team.invite` : case encore cochée, « Enregistrer » actif sans saisie ; nom seul changé : `PATCH` du nom, puis `PUT …/capabilities {"capabilities":["properties.create","team.invite"]}`. Le constat tient en entier ; le délai de 5 minutes est bien celui par défaut. Classement : A1, le docblock de l'éditeur écrit la règle : il « n'envoie que ce qui a changé : éditer un nom ne rejoue pas le sync des capacités » ; aucune règle d'autorisation de l'API ne change et aucun appelant légitime ne perd un geste (pas V2). Correctif attendu : nom, description et capacités non touchés suivent le rôle relu, et les capacités ne partent que si la personne en a changé une. Fusionner case par case deux changements simultanés de capacités reste hors du correctif.
+- Mesure (2026-12-24, 208648443, implementeur) : rôle relu sans `team.invite` → case encore cochée, « Enregistrer » actif ; 4 tests neufs rouges. Les champs non touchés suivent le rôle relu → `AgencyRoleEditor.test.tsx` 14 verts, aucun `PUT …/capabilities` sur un renommage ; console et rejet rattrapé verts (19 en tout).
 
 ### Un plan changé par un collègue pendant qu'on le lit se présente comme « modifié », avec l'ancien prix prêt à partir
 - Réf : P303.03
