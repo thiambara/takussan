@@ -5,6 +5,7 @@ namespace App\Support\Jobs;
 use App\Jobs\Accounting\MatchBankStatementJob;
 use App\Jobs\Accounting\MatchBankStatementLinesJob;
 use App\Jobs\Accounting\ParseBankStatementJob;
+use App\Jobs\Accounting\RematchAfterManualSettlementJob;
 use App\Jobs\Ai\RunAiEvaluation;
 use App\Jobs\Audit\ExportActivityLogJob;
 use App\Jobs\Audit\PurgeExpiredActivityLogExports;
@@ -210,6 +211,7 @@ final class CatalogueDesTaches
         // « Un lot rejoué ne double rien » : seules les lignes encore `unmatched` se relisent.
         MatchBankStatementJob::class => ['bank_statement_match', 'billing', self::SAFE],
         MatchBankStatementLinesJob::class => ['bank_statement_match_lines', 'billing', self::SAFE],
+        RematchAfterManualSettlementJob::class => ['bank_statement_rematch', 'billing', self::SAFE],
         // Envois au comptable.
         NotifyStatementFinalized::class => ['bank_statement_finalized_notice', 'billing', self::UNSAFE],
         NotifyStatementImported::class => ['bank_statement_imported_notice', 'billing', self::UNSAFE],

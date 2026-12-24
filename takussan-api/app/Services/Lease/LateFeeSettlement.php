@@ -2,6 +2,7 @@
 
 namespace App\Services\Lease;
 
+use App\Jobs\Accounting\RematchAfterManualSettlementJob;
 use App\Models\Enums\PaymentStatus;
 use App\Models\LeasePayment;
 use App\Models\User;
@@ -75,6 +76,10 @@ class LateFeeSettlement
                 ->withProperties(['late_fee_amount' => (float) $locked->late_fee_amount])
                 ->event('late_fee_paid')
                 ->log('late_fee_paid');
+
+            // TCK-3463 (P281.07) — réglée le jour du loyer, elle arrive dans le même virement (TCK-833) : le montant
+            // attendu change. Le job ne fait rien d'un loyer encore dû.
+            RematchAfterManualSettlementJob::pour($locked);
 
             return $locked;
         });

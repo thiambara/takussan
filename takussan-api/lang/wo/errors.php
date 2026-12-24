@@ -722,6 +722,8 @@ return [
     ],
     'platform_payout' => [
         'agency_frozen' => 'Bii agence du active : reversement yi dañu leen taxawal.',
+        // TCK-3471 (P293.09) — le super-admin membre de l'agence payée, même suspendu.
+        'agency_member' => 'Vous êtes membre de cette agence : une autre personne doit le faire.',
         'agency_unverified' => 'Agence bu ñu vérifierul mënuñu ko fey.',
         'already_exists' => 'Am na reversement ci période bii ba noppi.',
         'items_changed' => 'Une ligne de ce reversement n\'est plus payée depuis la clôture : annulez-le, puis clôturez à nouveau la période.',

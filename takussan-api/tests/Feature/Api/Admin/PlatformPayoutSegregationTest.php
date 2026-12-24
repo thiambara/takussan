@@ -11,11 +11,13 @@ use App\Models\Enums\PlatformPayoutStatus;
 use App\Models\Enums\UserStatus;
 use App\Models\PlatformPayout;
 use App\Models\Profiles\AgencyAdminProfile;
+use App\Models\Profiles\AgentProfile;
 use App\Models\Property;
 use App\Models\User;
 use App\Notifications\CodedNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\EncaissementsPlateforme;
 use Tests\Support\EnvoisParCode;
 use Tests\TestCase;
@@ -195,5 +197,50 @@ class PlatformPayoutSegregationTest extends TestCase
 
         $this->closeOne($agency);
         $this->assertSame(1, self::nombreDEnvois($autre, NotificationCode::PlatformPayoutAwaitingApproval));
+    }
+
+    /**
+     * TCK-3471 (P293.09 ; ADR-0039 § 4, amendement du 2026-12-24) — une suspension est temporaire, le lien avec l'agence
+     * payée demeure : ni approbation, ni paiement, ni compte au résumé. Le refus nomme son motif.
+     *
+     * @param  class-string  $profil
+     */
+    #[DataProvider('membresDeLAgencePayee')]
+    public function test_a_member_of_the_paid_agency_even_suspended_neither_approves_nor_pays_it(string $profil, string $statut): void
+    {
+        $sa1 = $this->actingAsRole('super_admin');
+        $agency = Agency::factory()->create(['is_verified' => true]);
+        $payout = $this->closeOne($agency);
+        $membre = $this->actingAsRole('super_admin');
+        $profil::factory()->create(['user_id' => $membre->id, 'agency_id' => $agency->id, 'status' => $statut]);
+        $actionnable = fn () => $this->getJson('/api/admin/payouts/summary')->assertOk()->json('data.actionable_by_me');
+        $paiement = ['processed_at' => '2026-10-01T10:00:00Z', 'payment_reference' => 'VIR-1'];
+
+        $this->assertSame(['to_approve' => 0, 'to_pay' => 0], $actionnable());
+        $this->withHeader('Accept-Language', 'fr')->postJson("/api/admin/payouts/{$payout->id}/approve")->assertForbidden()
+            ->assertJsonPath('code', 'platform_payout.agency_member')
+            ->assertJsonPath('message', 'Vous êtes membre de cette agence : une autre personne doit le faire.');
+
+        $this->actingAsRole('super_admin');
+        $this->postJson("/api/admin/payouts/{$payout->id}/approve")->assertOk();
+
+        $this->actingAs($membre);
+        $this->assertSame(['to_approve' => 0, 'to_pay' => 0], $actionnable());
+        $this->postJson("/api/admin/payouts/{$payout->id}/mark-paid", $paiement)->assertForbidden()
+            ->assertJsonPath('code', 'platform_payout.agency_member');
+
+        $this->actingAs($sa1);
+        $this->postJson("/api/admin/payouts/{$payout->id}/mark-paid", $paiement)->assertOk();
+    }
+
+    /** @return array<string, array{0: class-string, 1: string}> */
+    public static function membresDeLAgencePayee(): array
+    {
+        return [
+            'administrateur actif' => [AgencyAdminProfile::class, 'active'],
+            'administrateur suspendu' => [AgencyAdminProfile::class, 'suspended'],
+            'agent actif' => [AgentProfile::class, 'active'],
+            'agent suspendu' => [AgentProfile::class, 'suspended'],
+        ];
     }
 }

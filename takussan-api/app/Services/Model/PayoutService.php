@@ -278,7 +278,7 @@ class PayoutService
      */
     public function markProcessed(Payout $payout, array $data, User $actor): Payout
     {
-        DB::transaction(function () use ($payout, $data, $actor): void {
+        $heldForApproval = DB::transaction(function () use ($payout, $data, $actor): bool {
             /** @var Payout $locked */
             $locked = Payout::query()->whereKey($payout->id)->lockForUpdate()->firstOrFail();
 
@@ -291,6 +291,18 @@ class PayoutService
                 [$locked->approved_by_id, $locked->beneficiaryUserId()],
                 SegregationOfDuties::STEP_PAY,
             );
+
+            // TCK-3465 (P283.04, ADR-0039 §4) — jamais approuvé, et le seuil du moment l'exige : il attend une
+            // seconde main. Le refus se lève APRÈS la transaction, qui l'annulerait.
+            if ($this->approvalRule->requiresApprovalNow($locked)) {
+                $locked->update([
+                    'status' => PayoutStatus::AwaitingApproval,
+                    // Son attente commence ici, pas à sa création (`RemindDuePayouts::toApprove`).
+                    'metadata' => array_merge($locked->metadata ?? [], ['awaiting_approval_since' => now()->toDateTimeString()]),
+                ]);
+
+                return true;
+            }
 
             $approvedNet = $locked->metadata['approved_net_amount'] ?? null;
             abort_code_if(
@@ -331,9 +343,15 @@ class PayoutService
                 ServiceProviderBill::query()->whereKey($locked->service_provider_bill_id)
                     ->update(['status' => ServiceProviderBillStatus::Paid->value]);
             }
+
+            return false;
         });
 
         $payout->refresh();
+        if ($heldForApproval) {
+            $this->notifyApprovers($payout, Agency::query()->findOrFail($payout->agency_id));
+            abort_code(422, 'payout.awaiting_approval');
+        }
         $this->notifyBeneficiary($payout, NotificationCode::PayoutProcessed, [
             'transaction' => $payout->transaction_id,
             'destination' => $payout->metadata['destination_masked'] ?? null,

@@ -201,6 +201,26 @@ class RemindDuePayoutsCommandTest extends TestCase
         Notification::assertNothingSent();
     }
 
+    /** TCK-3465 (P283.04) — remis à approuver au paiement, un reversement ancien n'attend que depuis ce jour-là. */
+    public function test_un_reversement_remis_a_approuver_se_rappelle_trois_jours_apres_sa_remise(): void
+    {
+        $agency = $this->moneyAgency();
+        $approbateur = $this->agencyAdmin($agency);
+        $payout = $this->enAttente($agency, $this->agencyAdmin($agency), $this->landlordOf($agency));
+        Payout::query()->whereKey($payout->id)->update([
+            'created_at' => now()->subDays(20),
+            'metadata' => ['awaiting_approval_since' => now()->toDateTimeString()],
+        ]);
+        Notification::fake();
+
+        $this->artisan('payouts:remind-due')->assertSuccessful();
+        Notification::assertNothingSent();
+
+        $this->travel(4)->days();
+        $this->artisan('payouts:remind-due')->assertSuccessful();
+        Notification::assertSentToTimes($approbateur, CodedNotification::class, 1);
+    }
+
     private function enAttente(Agency $agency, User $preparateur, User $beneficiaire): Payout
     {
         return Payout::factory()->create([

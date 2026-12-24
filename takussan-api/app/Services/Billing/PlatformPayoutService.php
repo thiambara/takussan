@@ -8,8 +8,10 @@ use App\Exceptions\ApiError;
 use App\Http\Resources\Bases\BaseResource;
 use App\Models\Agency;
 use App\Models\BookingPayment;
+use App\Models\Enums\AgencyAdminProfileStatus;
 use App\Models\Enums\AgencyKind;
 use App\Models\Enums\AgencyStatus;
+use App\Models\Enums\AgentProfileStatus;
 use App\Models\Enums\Currency;
 use App\Models\Enums\LeasePaymentType;
 use App\Models\Enums\PaymentStatus;
@@ -17,6 +19,8 @@ use App\Models\Enums\PlatformPayoutStatus;
 use App\Models\Integration;
 use App\Models\LeasePayment;
 use App\Models\PlatformPayout;
+use App\Models\Profiles\AgencyAdminProfile;
+use App\Models\Profiles\AgentProfile;
 use App\Models\User;
 use App\Services\Auth\SuperAdminCooptationService;
 use App\Services\Membership\MembershipCapabilityResolver;
@@ -247,11 +251,29 @@ class PlatformPayoutService
      * TCK-3043 (ADR-0039 §4) — la règle des quatre yeux de la chaîne plateforme, côté ACTEUR, écrite
      * une fois : `approve` et `markPaid` l'appellent en levant, le résumé des étapes en comptant
      * (`actionable_by_me`). Jamais le geste précédent (la clôture pour approuver, l'approbation pour
-     * payer), jamais le bénéficiaire (l'administrateur principal ou un membre de l'agence).
+     * payer), jamais le bénéficiaire (l'administrateur principal ou un membre de l'agence, même suspendu :
+     * {@see self::isMemberAt()}).
      *
-     * @param  (callable(int): bool)|null  $isStaffAt  mémoïsation de l'appartenance par agence
+     * @param  (callable(int): bool)|null  $isMemberAt  mémoïsation de l'appartenance par agence
      */
-    public function mayHold(User $actor, PlatformPayout $payout, Agency $agency, string $step, ?callable $isStaffAt = null): bool
+    public function mayHold(User $actor, PlatformPayout $payout, Agency $agency, string $step, ?callable $isMemberAt = null): bool
+    {
+        $isMemberAt ??= fn (int $agencyId): bool => $this->isMemberAt($actor, $agencyId);
+
+        return ! $this->heldPriorStepOrBenefits($actor, $payout, $agency, $step) && ! $isMemberAt((int) $agency->id);
+    }
+
+    /** Le refus du geste, avec le motif qui est celui de l'acteur (TCK-3471, P293.09). */
+    private function assertMayHold(User $actor, PlatformPayout $payout, Agency $agency, string $step): void
+    {
+        if ($this->heldPriorStepOrBenefits($actor, $payout, $agency, $step)) {
+            SegregationOfDuties::refuse($step);
+        }
+
+        abort_code_if($this->isMemberAt($actor, (int) $agency->id), 403, 'platform_payout.agency_member');
+    }
+
+    private function heldPriorStepOrBenefits(User $actor, PlatformPayout $payout, Agency $agency, string $step): bool
     {
         $prior = match ($step) {
             SegregationOfDuties::STEP_APPROVE => $payout->closed_by_id,
@@ -260,13 +282,25 @@ class PlatformPayoutService
 
         foreach ([$prior, $agency->primary_admin_id] as $id) {
             if ($id !== null && (int) $id === (int) $actor->id) {
-                return false;
+                return true;
             }
         }
 
-        $isStaffAt ??= fn (int $agencyId): bool => app(MembershipCapabilityResolver::class)->isStaffAt($actor, $agencyId);
+        return false;
+    }
 
-        return ! $isStaffAt((int) $agency->id);
+    /**
+     * TCK-3471 (P293.09, amendement du 2026-12-24) — membre de l'agence payée : son personnel, ou un profil d'agent ou
+     * d'administrateur SUSPENDU. La suspension est temporaire, le lien avec l'agence demeure. `isStaffAt` ne change
+     * pas : il juge ailleurs qui agit pour l'agence, ce qu'un suspendu ne fait pas.
+     */
+    private function isMemberAt(User $user, int $agencyId): bool
+    {
+        return app(MembershipCapabilityResolver::class)->isStaffAt($user, $agencyId)
+            || AgencyAdminProfile::query()->where('user_id', $user->id)->where('agency_id', $agencyId)
+                ->where('status', AgencyAdminProfileStatus::Suspended)->exists()
+            || AgentProfile::query()->where('user_id', $user->id)->where('agency_id', $agencyId)
+                ->where('status', AgentProfileStatus::Suspended)->exists();
     }
 
     /**
@@ -300,9 +334,9 @@ class PlatformPayoutService
             ];
         }
 
-        $staff = [];
-        $isStaffAt = function (int $agencyId) use ($actor, &$staff): bool {
-            return $staff[$agencyId] ??= app(MembershipCapabilityResolver::class)->isStaffAt($actor, $agencyId);
+        $member = [];
+        $isMemberAt = function (int $agencyId) use ($actor, &$member): bool {
+            return $member[$agencyId] ??= $this->isMemberAt($actor, $agencyId);
         };
         $actionable = ['to_approve' => 0, 'to_pay' => 0];
         $open = PlatformPayout::query()
@@ -316,7 +350,7 @@ class PlatformPayoutService
             [$key, $step] = $payout->status === PlatformPayoutStatus::Pending
                 ? ['to_approve', SegregationOfDuties::STEP_APPROVE]
                 : ['to_pay', SegregationOfDuties::STEP_PAY];
-            if ($this->mayHold($actor, $payout, $payout->agency, $step, $isStaffAt)) {
+            if ($this->mayHold($actor, $payout, $payout->agency, $step, $isMemberAt)) {
                 $actionable[$key]++;
             }
         }
@@ -410,9 +444,7 @@ class PlatformPayoutService
             );
 
             // TCK-3043 — la règle que le résumé des étapes compte (`actionable_by_me`), écrite une fois.
-            if (! $this->mayHold($actor, $locked, $agency, SegregationOfDuties::STEP_APPROVE)) {
-                SegregationOfDuties::refuse(SegregationOfDuties::STEP_APPROVE);
-            }
+            $this->assertMayHold($actor, $locked, $agency, SegregationOfDuties::STEP_APPROVE);
 
             $locked->update([
                 'status' => PlatformPayoutStatus::Approved,
@@ -441,9 +473,7 @@ class PlatformPayoutService
             $this->assertItemsStillPaid($locked);
             $agency = $this->payableAgency($locked);
 
-            if (! $this->mayHold($actor, $locked, $agency, SegregationOfDuties::STEP_PAY)) {
-                SegregationOfDuties::refuse(SegregationOfDuties::STEP_PAY);
-            }
+            $this->assertMayHold($actor, $locked, $agency, SegregationOfDuties::STEP_PAY);
 
             $reference = trim($reference);
             abort_code_if($reference === '', 422, 'payout.reference_required');
