@@ -3,10 +3,17 @@
 namespace Tests\Feature\Admin\Platform;
 
 use App\Domain\Alerts\AlertableEvents;
+use App\Jobs\Booking\CompleteEndedBookingsJob;
+use App\Jobs\Booking\ExpirePendingBookingsJob;
+use App\Jobs\ExpireBookings;
 use App\Jobs\Invoice\SendOverdueRemindersJob;
 use App\Jobs\Lease\ApplyLateFeesJob;
+use App\Jobs\Lease\ConfirmEarlyTerminationsJob;
+use App\Jobs\Lease\ExpireEndedLeasesJob;
 use App\Jobs\SendAdminAlert;
 use App\Jobs\SendLeasePaymentReminders;
+use App\Jobs\SendPropertyVisitReminders;
+use App\Jobs\SyncPropertyCalendarFeedsJob;
 use App\Models\AlertRule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
@@ -30,6 +37,14 @@ class CriticalJobFailureAlertTest extends TestCase
             'pénalités de retard' => [ApplyLateFeesJob::class],
             'rappels de loyer' => [SendLeasePaymentReminders::class],
             'relances de factures' => [SendOverdueRemindersJob::class],
+            // P282.08 (TCK-3500) — bail, réservation, calendrier.
+            'baux échus' => [ExpireEndedLeasesJob::class],
+            'résiliations anticipées' => [ConfirmEarlyTerminationsJob::class],
+            'séjours menés' => [CompleteEndedBookingsJob::class],
+            'demandes à échéance propre' => [ExpireBookings::class],
+            'demandes sans réponse' => [ExpirePendingBookingsJob::class],
+            'calendriers importés' => [SyncPropertyCalendarFeedsJob::class],
+            'rappels de visite' => [SendPropertyVisitReminders::class],
         ];
     }
 

@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Services\Permissions\RoleDelegationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
+use RuntimeException;
 use Tests\ApiTestCase;
 
 /**
@@ -207,6 +208,39 @@ class ProcessRoleDelegationsJobTest extends ApiTestCase
 
         $this->assertSame(RoleDelegationStatus::Active, $toActivate->refresh()->status);
         $this->assertSame(RoleDelegationStatus::Expired, $toExpire->refresh()->status);
+    }
+
+    // ─── Isolement ───────────────────────────────────────────────
+
+    /** P282.08 (TCK-3500) — une activation qui lève n'arrête ni les autres, ni surtout les expirations. */
+    public function test_a_failing_activation_blocks_neither_the_others_nor_the_expirations(): void
+    {
+        $window = ['starts_at' => now()->subMinute(), 'ends_at' => now()->addDays(7)];
+        $broken = $this->delegation(RoleDelegationStatus::Scheduled, $window);
+        $other = $this->delegation(RoleDelegationStatus::Scheduled, $window, 'agent');
+        $past = ['starts_at' => now()->subDays(7), 'ends_at' => now()->subMinute(), 'activated_at' => now()->subDays(7)];
+        $brokenExpiry = $this->delegation(RoleDelegationStatus::Active, $past);
+        $toExpire = $this->delegation(RoleDelegationStatus::Active, $past, 'agent');
+        $played = [];
+        RoleDelegation::updating(function (RoleDelegation $delegation) use ($broken, $brokenExpiry, &$played): void {
+            $played[] = $delegation->status;
+            if (in_array($delegation->id, [$broken->id, $brokenExpiry->id], true)) {
+                throw new RuntimeException('panne provoquée');
+            }
+        });
+
+        try {
+            $this->runJob();
+            $this->fail('un passage incomplet doit finir en échec');
+        } catch (RuntimeException $e) {
+            $this->assertSame('panne provoquée', $e->getMessage());
+        }
+
+        $this->assertSame(RoleDelegationStatus::Scheduled, $broken->refresh()->status);
+        $this->assertSame(RoleDelegationStatus::Active, $other->refresh()->status);
+        $this->assertSame(RoleDelegationStatus::Active, $brokenExpiry->refresh()->status);
+        $this->assertSame(RoleDelegationStatus::Expired, $toExpire->refresh()->status);
+        $this->assertSame(RoleDelegationStatus::Expired, $played[0], 'les expirations passent d\'abord');
     }
 
     // ─── Helpers ─────────────────────────────────────────────────

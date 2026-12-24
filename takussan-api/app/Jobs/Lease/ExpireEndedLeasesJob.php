@@ -2,6 +2,7 @@
 
 namespace App\Jobs\Lease;
 
+use App\Jobs\Concerns\AlertsOnFirstFailure;
 use App\Models\Enums\LeaseStatus;
 use App\Models\Lease;
 use App\Support\Jobs\EchecsIsoles;
@@ -28,7 +29,7 @@ use Illuminate\Support\Facades\DB;
  */
 class ExpireEndedLeasesJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use AlertsOnFirstFailure, Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public function handle(): int
     {

@@ -2,6 +2,7 @@
 
 namespace App\Jobs\Booking;
 
+use App\Jobs\Concerns\AlertsOnFirstFailure;
 use App\Models\Booking;
 use App\Models\Enums\BookingKind;
 use App\Models\Enums\BookingStatus;
@@ -34,7 +35,7 @@ use Illuminate\Support\Facades\DB;
  */
 class CompleteEndedBookingsJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use AlertsOnFirstFailure, Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public function handle(): int
     {

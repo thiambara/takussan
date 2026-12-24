@@ -3,6 +3,7 @@
 namespace App\Jobs\Lease;
 
 use App\Exceptions\ApiError;
+use App\Jobs\Concerns\AlertsOnFirstFailure;
 use App\Models\Enums\LeaseStatus;
 use App\Models\Lease;
 use App\Services\Lease\EarlyTerminationService;
@@ -27,7 +28,7 @@ use Illuminate\Validation\ValidationException;
  */
 class ConfirmEarlyTerminationsJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use AlertsOnFirstFailure, Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public function handle(EarlyTerminationService $service): int
     {

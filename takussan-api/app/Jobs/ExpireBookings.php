@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Jobs\Concerns\AlertsOnFirstFailure;
 use App\Models\Booking;
 use App\Models\Enums\BookingStatus;
 use App\Services\Booking\BookingExpirationService;
@@ -25,7 +26,7 @@ use Illuminate\Queue\SerializesModels;
  */
 class ExpireBookings implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use AlertsOnFirstFailure, Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public const CHUNK = 100;
 
