@@ -2,6 +2,8 @@
 
 namespace App\Services\Billing;
 
+use App\Domain\Notifications\NotificationCode;
+use App\Domain\Notifications\NotificationTarget;
 use App\Exceptions\ApiError;
 use App\Http\Resources\Bases\BaseResource;
 use App\Models\Agency;
@@ -16,10 +18,13 @@ use App\Models\Integration;
 use App\Models\LeasePayment;
 use App\Models\PlatformPayout;
 use App\Models\User;
+use App\Services\Auth\SuperAdminCooptationService;
 use App\Services\Membership\MembershipCapabilityResolver;
+use App\Services\Model\NotificationService;
 use App\Support\SegregationOfDuties;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class PlatformPayoutService
@@ -71,7 +76,10 @@ class PlatformPayoutService
                 abort_code(409, 'platform_payout.already_exists');
             }
 
-            return ['created' => array_values(array_filter([$payout])), 'excluded' => []];
+            $created = array_values(array_filter([$payout]));
+            $this->notifyApprovers($created);
+
+            return ['created' => $created, 'excluded' => []];
         }
 
         $created = [];
@@ -109,7 +117,52 @@ class PlatformPayoutService
             }
         }
 
+        $this->notifyApprovers($created);
+
         return ['created' => $created, 'excluded' => $excluded];
+    }
+
+    /**
+     * TCK-3455 (P293.08) — les super-admins qui peuvent approuver ce reversement aujourd'hui : un compte
+     * qui ouvre une session, et la règle même du geste ({@see self::mayHold()}).
+     *
+     * @return Collection<int, User>
+     */
+    private function approversOf(PlatformPayout $payout): Collection
+    {
+        // L'agence est relue : la console charge la relation sans `primary_admin_id`, que la règle lit.
+        $agency = Agency::withTrashed()->findOrFail($payout->agency_id, ['id', 'primary_admin_id']);
+
+        return app(SuperAdminCooptationService::class)->superAdmins()->filter(
+            fn (User $user): bool => $user->canOpenSession()
+                && $this->mayHold($user, $payout, $agency, SegregationOfDuties::STEP_APPROVE),
+        );
+    }
+
+    /** Personne ne peut approuver ce reversement en attente : la console cite la sortie (coopter). */
+    public function noApproverLeft(PlatformPayout $payout): bool
+    {
+        return $payout->status === PlatformPayoutStatus::Pending && $this->approversOf($payout)->isEmpty();
+    }
+
+    /**
+     * TCK-3455 (P293.08) — un avis par personne et par clôture, avec le nombre de reversements qu'ELLE
+     * peut approuver. L'auteur n'en reçoit aucun : `mayHold` l'écarte de ce qu'il a clôturé.
+     *
+     * @param  list<PlatformPayout>  $created
+     */
+    private function notifyApprovers(array $created): void
+    {
+        $approvers = collect($created)->flatMap(fn (PlatformPayout $payout) => $this->approversOf($payout));
+
+        foreach ($approvers->groupBy('id') as $payouts) {
+            app(NotificationService::class)->send(
+                $payouts->first(),
+                NotificationCode::PlatformPayoutAwaitingApproval,
+                ['count' => $payouts->count()],
+                NotificationTarget::of('platform_payouts'),
+            );
+        }
     }
 
     /**

@@ -161,6 +161,7 @@ class PlatformPayoutController extends Controller
                 'breakdown' => $this->payouts->breakdown($payout),
                 'payments' => $payments['items'],
                 'payments_count' => $payments['count'],
+                'no_approver_left' => $this->payouts->noApproverLeft($payout),
             ])
             ->resolve($request);
     }

@@ -397,6 +397,22 @@ class SuperAdminCooptationService
     }
 
     /**
+     * TCK-3455 (P293.08) — les opérateurs dont le retrait ou la baisse de niveau laisse `$actor` seul
+     * super-admin. Un compte qui n'ouvre plus de session ne compte pas : il n'approuverait rien.
+     *
+     * @param  Collection<int, User>  $operators
+     * @return list<int>
+     */
+    public function departuresLeavingAlone(User $actor, Collection $operators): array
+    {
+        $others = $operators->filter(fn (User $user): bool => (int) $user->id !== (int) $actor->id
+            && $user->platformProfile?->level === PlatformProfileLevel::SuperAdmin
+            && $user->canOpenSession());
+
+        return $others->count() === 1 ? [(int) $others->first()->id] : [];
+    }
+
+    /**
      * La surface de cooptation n'agit QUE sur ses propres invitations.
      *
      * Un 404 plutôt qu'un 403 : une invitation d'agence n'a rien à faire

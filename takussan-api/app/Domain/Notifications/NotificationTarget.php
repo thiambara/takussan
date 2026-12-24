@@ -60,6 +60,8 @@ final class NotificationTarget
         'finances' => '/app/agency/finances',
         // TCK-2320 (P39.07) — les reversements de la plateforme à l'agence (`agency.update_billing`).
         'agency_billing' => '/app/agency/billing',
+        // TCK-3455 — les reversements de la plateforme aux agences, côté console (étape « À approuver »).
+        'platform_payouts' => '/super-admin/payouts',
         'team' => '/app/agency/team',
         // TCK-2609 — le carnet des bailleurs et celui des prestataires, où l'invitant renvoie une
         // invitation de leur rôle (`OwnersList`, `ServiceProvidersList`).
