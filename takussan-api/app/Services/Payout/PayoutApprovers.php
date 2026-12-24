@@ -19,6 +19,8 @@ use Illuminate\Support\Collection;
  * `PayoutPolicy::approve` : `payouts.approve` seule n'ouvre pas la fiche. Un membre se
  * lit comme le personnel d'ADR-0031 : profil d'agent ou d'admin actif, ou délégation active de ces
  * rôles ; la capacité, par le résolveur — un rôle personnalisé qui la retire retire le membre.
+ * P293.01 (TCK-3449) — un compte bloqué ou supprimé garde ses profils mais n'ouvre plus de session
+ * ({@see User::canOpenSession}) : il ne compte pas.
  */
 final class PayoutApprovers
 {
@@ -53,7 +55,7 @@ final class PayoutApprovers
         return User::query()
             ->whereIn('id', $ids->unique()->values())
             ->get()
-            ->filter(fn (User $user): bool => collect($capabilities)
+            ->filter(fn (User $user): bool => $user->canOpenSession() && collect($capabilities)
                 ->every(fn (Capability $capability): bool => $this->resolver->allows($user, $capability, $agency)))
             ->values();
     }
