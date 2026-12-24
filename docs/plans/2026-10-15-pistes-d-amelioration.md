@@ -7312,7 +7312,7 @@ ouvert garde la part de pénalité figée à son ouverture. Non mesuré : les é
 
 ### Le lien de paiement d'une pénalité dit au locataire « La pénalité de retard est réglée » dès que l'agence cesse de l'encaisser en ligne, alors qu'elle est due
 - Réf : P283.01
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/pay/PayLinkReception.tsx:453`, `takussan-api/app/Services/Payments/LateFeeAloneCheckout.php:56-83`, `takussan-api/app/Http/Controllers/Api/PublicPaymentLinkController.php:104-150`, `takussan-web/src/components/pay/__tests__/PayLinkReception.test.tsx:405-414`
 - Constat :
@@ -7323,10 +7323,11 @@ ouvert garde la part de pénalité figée à son ouverture. Non mesuré : les é
   - L'écran prévu pour ce cas (« Pénalité à régler à l'agence ») ne s'atteint pas : il demande un `amount_due` positif sans fournisseur, que l'API ne rend jamais (lu). Son test passe parce qu'il fabrique cette réponse (lu, l. 406).
   - Établi comment : lecture, puis deux tests temporaires, un de l'API et un de la page.
 - Piste : juger « réglée » sur `late_fee_paid_at`, ou sur `late_fee_outstanding` à 0, et afficher `late_fee_outstanding` quand rien ne s'encaisse en ligne. Garde : le test de la page part de la réponse réelle de l'API, réglage coupé puis intégration coupée.
+- Mesure (2026-12-24, b66ccbda3, mesureur) : relu `LateFeeAloneCheckout`, `PublicPaymentLinkController::present()`, `LeasePayment::lateFeeOutstanding()` et `PayLinkReception.tsx:453` ; test temporaire (retiré, base de test, charge 7 à 10 sur 8 cœurs), pénalité de 5 000 due et lien émis → `amount_due` 5 000 et `providers` `[wave]`, puis, réglage coupé ou intégration désactivée, `amount_due` 0, `late_fee_outstanding` 5 000, `late_fee_paid_at` nul, `providers` vide ; pénalité ensuite réglée → `late_fee_outstanding` 0 et `late_fee_paid_at` daté. Page rendue avec la deuxième réponse (test temporaire, retiré) → « La pénalité de retard est réglée. Vous n'avez rien à payer sur ce lien. », aucun montant. Le constat tient. Classement : A1, TCK-2778 écrit les trois états de cette page, dont « à régler à l'agence (aucun fournisseur) », et ses textes existent. Correctif attendu, dans la page seule : « réglée » quand `late_fee_paid_at` est posé ou que `late_fee_outstanding` vaut 0, et `late_fee_outstanding` affiché quand aucun fournisseur n'encaisse ; aucun montant n'est recalculé et l'API ne change pas.
 
 ### Changer la commission de l'agence s'applique aux loyers déjà encaissés et déjà annoncés au bailleur
 - Réf : P283.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : quel taux s'applique à un loyer déjà encaissé et déjà annoncé au bailleur
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Payout/PayoutCalculator.php:432-477`, `takussan-api/app/Http/Controllers/Api/AgencyController.php:86-115`, `takussan-api/app/Services/Payout/OwnerStatementSnapshots.php:60-140`, `takussan-web/src/messages/fr.json:11919`
 - Constat :
@@ -7338,10 +7339,11 @@ ouvert garde la part de pénalité figée à son ouverture. Non mesuré : les é
   - P177.02 (TCK-2017) a figé le taux des pièces reversées, et sa piste laissait les autres au taux du jour. Le fait neuf : le relevé envoyé, conservé depuis TCK-2321, annonce un net que le changement réduit ensuite.
   - Établi comment : lecture, puis test temporaire par HTTP.
 - Piste : choix du porteur : figer le taux de l'agence sur la pièce à l'encaissement (comme `platform_fee_pct_at_payment`), ou à l'envoi du relevé, ou garder la règle et la dire. Dans tous les cas, l'écran montre avant d'enregistrer ce que le nouveau taux touche. Garde : loyer encaissé, taux changé, reversement → le net attendu par la règle retenue.
+- Mesure (2026-12-24, b66ccbda3, mesureur) : relu `PayoutCalculator::computeIn()`, `AgencyController::update()` et l'amendement d'ADR-0039 sur l'instantané du relevé (« le montant opposable reste le calcul ») ; test temporaire (retiré, base de test, charge 7 à 10 sur 8 cœurs), loyer de 300 000 encaissé en septembre, bail sans taux, agence à 8 %, relevé envoyé, taux passé à 12 % par `PATCH` → aucun avis, reversement créé à commission 36 000 et net 264 000, relevé toujours à 276 000 avec un rectificatif de −12 000. `grep commission app/Models/Property.php` → rien. Le constat tient. Classement : V1, choisir le taux d'une pièce encaissée change la commission et le net versés ; le figer demanderait aussi une colonne (V4).
 
 ### La création d'un reversement ne vérifie pas que le net est encore celui que l'agent a lu
 - Réf : P283.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : refuser la création d'un reversement dont le net a changé
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Requests/Api/StorePayoutRequest.php:44-73`, `takussan-api/app/Services/Model/PayoutService.php:475-520`, `takussan-web/src/components/payments/CreatePayoutDialog.tsx:191-215`, `takussan-web/src/lib/queries/payments.ts:368-384`, `takussan-web/src/lib/query-client.ts:36`
 - Constat :
@@ -7352,10 +7354,11 @@ ouvert garde la part de pénalité figée à son ouverture. Non mesuré : les é
   - P281.01 porte un autre écart entre la préparation et la création, celui des reprises ; un net attendu le signalerait aussi.
   - Établi comment : lecture, puis test temporaire par HTTP.
 - Piste : le dialogue envoie le net lu ; s'il diffère du net recalculé sous verrou, 409, et le dialogue relit la préparation. Garde : taux changé entre les deux appels → 409, aucun reversement créé.
+- Mesure (2026-12-24, b66ccbda3, mesureur) : relu `StorePayoutRequest::rules()` (aucun champ de montant attendu ; `gross_amount`, `commission_amount` et `fees_amount` interdits), `PayoutService` (net recalculé sous verrou), `CreatePayoutDialog.tsx` (n'envoie que les pièces) ; test temporaire (retiré, base de test, charge 7 à 10 sur 8 cœurs), préparation à 276 000, taux changé, `POST /api/payouts` avec la même pièce → 201 à 264 000, sans signal. Lu aussi : `staleTime` de cinq minutes, et l'enregistrement de la fiche de l'agence n'invalide pas la préparation (`router.refresh()` seul) ; le dialogue rouvert sur l'ancien net n'a pas été joué. Le constat tient. Classement : V1, la piste ajoute un refus à l'écriture d'un reversement, qu'aucun texte ne prévoit : ADR-0039 § 4 n'a ce contrôle que pour le seuil.
 
 ### Activer ou abaisser le seuil d'approbation laisse partir sans second regard les reversements déjà préparés
 - Réf : P283.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : ce que devient un reversement déjà préparé quand le seuil se resserre
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Model/PayoutService.php:280-300,913-924`, `takussan-api/app/Services/Payout/PayoutApprovalThreshold.php:48-75`, `takussan-web/src/messages/fr.json:11691`
 - Constat :
@@ -7366,10 +7369,11 @@ ouvert garde la part de pénalité figée à son ouverture. Non mesuré : les é
   - Dans l'autre sens, un reversement `awaiting_approval` le reste une fois le seuil retiré : son paiement rend 422 `payout.awaiting_approval` (mesuré, seuil retiré directement en base de test). C'est prudent, mais rien ne l'annonce.
   - Établi comment : lecture, puis test temporaire par HTTP.
 - Piste : choix du porteur : rejuger le seuil au paiement d'un reversement jamais approuvé, ou passer en attente ceux qui le dépassent quand il se resserre, ou l'écrire à l'écran avec leur nombre. Garde : reversement préparé, seuil activé, paiement par le préparateur → l'issue retenue.
+- Mesure (2026-12-24, b66ccbda3, mesureur) : relu `PayoutService::initialStatus()` et `markProcessed()`, `PayoutApprovalThreshold::change()` et ADR-0039 § 4 ; test temporaire (retiré, base de test, charge 7 à 10 sur 8 cœurs), reversement de 900 000 préparé sans seuil, seuil posé à 100 000 par `PATCH`, payé par son préparateur → 200, `completed`, `approved_by_id` nul ; témoin créé après → `awaiting_approval` ; seuil ensuite retiré en base → son paiement rend 422 `payout.awaiting_approval`. Le constat tient. Classement : V1, la piste change la règle d'une sortie d'argent et propose trois issues ; ADR-0039 § 4 dit le resserrement « immédiat » sans dire le sort des reversements déjà créés, et serait à amender (V6).
 
 ### Raccourcir la liste des relances de facture prive de leur dernière relance les factures déjà relancées
 - Réf : P283.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : le nombre maximal de relances d'une facture quand la liste change
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Invoice/OverdueReminderService.php:147-188`, `takussan-web/src/messages/fr.json:19009-19013`
 - Constat :
@@ -7378,10 +7382,11 @@ ouvert garde la part de pénalité figée à son ouverture. Non mesuré : les é
   - La console annonce pourtant : « Les relances partiront à {valeur} pour toutes les agences qui n'ont pas leur propre réglage » (lu). Une agence peut poser sa propre liste par l'API, sans écran (lu).
   - Établi comment : lecture, puis test temporaire (réglage de la plateforme, un passage par jour).
 - Piste : juger un jalon sur la date de la dernière relance (`last_reminder_sent_at` face au jour du jalon, déjà lu l. 178-179), sans comparer des rangs de deux listes. Garde : relances aux jours 3 et 7, liste réduite à 30 → une relance au jour 30, une seule.
+- Mesure (2026-12-24, b66ccbda3, mesureur) : relu `OverdueReminderService::processOne()` et `candidateQuery()`, TCK-092 et TCK-739 ; test temporaire (retiré, base de test, charge 7 à 10 sur 8 cœurs), facture relancée aux jours 3 et 7, liste changée au jour 8, un passage par jour jusqu'au jour 35 → avec 30, avec 15 et 30, avec 7 et 15 : aucune relance de plus ; liste inchangée : 3, 7, 15 ; liste allongée à 3, 7, 15, 30 : les quatre partent. Le constat tient, et vaut aussi pour une liste dont on retire un seul jalon déjà passé. Classement : V7, TCK-092 écrit un « cap dur » (plus de relance dès que le nombre envoyé atteint le nombre de jalons), que la piste lève : jours 3, 7 puis 30 feraient trois relances sous une liste d'un seul jalon. Garder ce plafond ou juger chaque jalon sur sa date est un choix de produit.
 
 ### Les réglages d'agence rangés dans la table `settings` changent sans trace au journal, pénalité de retard comprise
 - Réf : P283.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : journaliser les réglages d'agence, que la spec dit sans journal
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Models/Setting.php:11-15`, `takussan-api/app/Http/Controllers/Api/SettingController.php:36-100`, `takussan-api/app/Models/Agency.php:41-56`, `takussan-web/src/components/admin-agency/reglages-de-bail/ReglagesDeBail.tsx`
 - Constat :
@@ -7391,10 +7396,11 @@ ouvert garde la part de pénalité figée à son ouverture. Non mesuré : les é
   - Le plafond de pénalité est relu à chaque application, baux en cours compris (lu, `LateFeeCalculator::readCapPercent`). Le changer modifie les pénalités à venir de baux signés.
   - Établi comment : lecture, puis test temporaire par HTTP.
 - Piste : journaliser création, modification et suppression d'une ligne de portée agence, avec la clé, l'ancienne et la nouvelle valeur, dans le journal de l'agence. Garde : les trois gestes → trois activités lisibles par l'agence.
+- Mesure (2026-12-24, b66ccbda3, mesureur) : relu `Setting` (pas d'`Auditable`), `SettingController` et `Agency::AUDIT_ONLY` ; test temporaire (retiré, base de test, charge 7 à 10 sur 8 cœurs), par HTTP en administrateur d'agence : trois créations (201), une modification (200), une suppression (204) → 0 activité ; témoin, `payout_day` par `PATCH /api/agencies/{id}` → 1 activité. Le constat tient, mais il est écrit : `docs/models-spec.md` § 30 dit de cette route « sans journal, `updated_by_id` pour seule trace », ce que l'entrée ne cite pas. Classement : V7, la piste change un comportement décrit par la spec et ajoute au journal de l'agence des lignes et des libellés neufs.
 
 ### Petites améliorations
 - Réf : P283.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : avertissement et phrases neufs à l'écran
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Model/InvoiceService.php:80-86,141-155`, `takussan-api/routes/api/invoices.php:8-14`, `takussan-web/src/components/payments/bailleur/RevenusDuBailleur.tsx:248-257`, `takussan-api/app/Services/Payout/PayoutDay.php:18-36`, `takussan-web/src/messages/fr.json:11615,11919`
 - Constat :
@@ -7403,3 +7409,4 @@ ouvert garde la part de pénalité figée à son ouverture. Non mesuré : les é
   - **Texte du réglage** : « Appliqués par défaut aux nouveaux biens » ne correspond à aucun champ d'un bien (voir P283.02).
   - Établi comment : lecture ; la facture mesurée par test temporaire.
 - Piste : signaler, à l'émission d'un brouillon, un taux différent de celui de l'agence ; quand un reversement est programmé, montrer sa date plutôt que la règle ; corriger la phrase du réglage en même temps que P283.02.
+- Mesure (2026-12-24, b66ccbda3, mesureur) : relu `InvoiceService`, `routes/api/invoices.php` (aucune route de modification), `OwnerStatementSnapshots` (règle de versement servie au jour, choix écrit de TCK-2915), `RevenusDuBailleur.tsx` et `fr.json:11919` ; test temporaire (retiré, base de test, charge 7 à 10 sur 8 cœurs), brouillon de 100 000 créé à 0 %, taux de l'agence passé à 18 %, émission → 200, `sent`, 0 %, total 100 000 ; `InvoiceDetailDialog.tsx`, qui émet, ne lit pas le taux de l'agence, donc n'avertit de rien. Les trois points tiennent. Précision sur le jour de versement : l'écran montre déjà la date du prochain reversement programmé (l. 142-145), à côté de la règle ; seul reste l'écart possible entre les deux. Classement : V7, un avertissement neuf, le retrait éventuel de la règle et une phrase à réécrire, cette dernière liée à la décision sur P283.02.
