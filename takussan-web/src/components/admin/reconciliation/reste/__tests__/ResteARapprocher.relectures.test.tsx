@@ -1,6 +1,6 @@
 /**
  * Angle 284 — « Reste à rapprocher » face à ses lectures : une lecture en échec se dit au lieu de tourner sans fin
- * (P284.01).
+ * (P284.01), et le paramétrage de l'import garde ce qu'on y tape quand il se relit (P284.02).
  *
  * Vrais composants, vraies requêtes, réseau simulé.
  */
@@ -27,6 +27,11 @@ const RELEVE = {
   id: 5, agency_id: 1, source_format: 'csv', bank_name: 'CBAO', account_iban_masked: null, period_start: '2026-11-01', period_end: '2026-11-30',
   lines_count: 40, skipped_lines_count: 0, status: 'partially_reconciled', finalized_at: null,
   reconciled_ratio: { confirmed: 10, ignored: 0, remaining: 30, total: 40 }, created_at: '2026-11-11T09:12:00Z',
+};
+
+const PARAMETRAGE = {
+  delimiter: ';', has_header: true, date_column: 'Date', date_format: 'd/m/Y', amount_column: 'Montant', label_column: null, reference_column: null,
+  counterparty_column: null, currency_column: null, sign_convention: 'amount_signed', direction_column: null, decimal_separator: ',', thousands_separator: ' ',
 };
 
 const api = doublerLApi();
@@ -89,5 +94,52 @@ describe('les relevés de banque ne se lisent pas (P284.01)', () => {
     await relire();
     expect(api.appels(RELEVES).length).toBeLessThanOrEqual(2);
     expect(screen.getByRole('group', { name: 'Filtrer les paiements à rapprocher' })).toBeInTheDocument();
+  });
+});
+
+describe('le paramétrage CSV de l’import (P284.02)', () => {
+  const CHEMIN = `${RELEVES}/csv-mapping`;
+  const parametrage = { statut: 200, valeur: PARAMETRAGE };
+  const champ = () => screen.getByLabelText('Date', { selector: 'input' });
+
+  beforeEach(() => {
+    parametrage.statut = 200;
+    parametrage.valeur = PARAMETRAGE;
+    api.sur('GET', CHEMIN, () => {
+      if (parametrage.statut !== 200) throw new ApiError(parametrage.statut, { message: 'Erreur' });
+      return { data: parametrage.valeur };
+    });
+  });
+
+  async function saisir() {
+    const page = ouvrir();
+    await userEvent.click(await screen.findByRole('button', { name: /Réglages de l’import/ }));
+    await userEvent.clear(await screen.findByLabelText('Date', { selector: 'input' }));
+    await userEvent.type(champ(), 'Date op');
+    api.oublierLesAppels();
+    return page;
+  }
+
+  it.each([200, 503, 429])('une relecture en %i, réponse inchangée, garde la saisie', async (statut) => {
+    const { relire } = await saisir();
+    parametrage.statut = statut;
+    await relire();
+    expect(api.appels(CHEMIN)).toHaveLength(1);
+    expect(champ()).toHaveValue('Date op');
+  });
+
+  it('un paramétrage changé entre-temps remplace le formulaire', async () => {
+    const { relire } = await saisir();
+    parametrage.valeur = { ...PARAMETRAGE, date_column: 'Jour' };
+    await relire();
+    expect(champ()).toHaveValue('Jour');
+  });
+
+  it('un refus remplace le formulaire', async () => {
+    const { relire } = await saisir();
+    parametrage.statut = 403;
+    await relire();
+    expect(screen.queryByLabelText('Date', { selector: 'input' })).toBeNull();
+    expect(screen.getByRole('alert')).toBeInTheDocument();
   });
 });
