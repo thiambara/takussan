@@ -14,13 +14,14 @@ use Illuminate\Http\JsonResponse;
  * par aucune route, et seul le défaut du code (`date`/`amount`/`label`, `d/m/Y`) était utilisable.
  *
  * La lecture rend le mapping EFFECTIF (défaut du code recouvert par l'agence) : c'est celui qu'un
- * import figera sur le relevé. Autorisé comme l'import, par `BankStatementPolicy::create`.
+ * import figera sur le relevé. Elle se juge comme les relevés (`BankStatementPolicy::viewAny`), l'écriture comme
+ * l'import (`BankStatementPolicy::create`).
  */
 class BankCsvMappingController extends Controller
 {
     public function show(Agency $agency): JsonResponse
     {
-        $this->authorize('create', [BankStatement::class, $agency]);
+        $this->authorize('viewAny', [BankStatement::class, $agency]);
 
         return $this->json(['data' => CsvDriver::effectiveMapping($agency->bank_csv_mapping)]);
     }

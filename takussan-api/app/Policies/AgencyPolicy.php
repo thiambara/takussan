@@ -127,12 +127,13 @@ class AgencyPolicy
      * Ni `isAgentAt` (un agent lisait le chiffre d'affaires, les impayés et les commissions de toute
      * l'agence par appel direct), ni `primary_admin_id` seul (l'admin principal porte la capacité par
      * son rôle), ni `reports.view_global`, réservée à la plateforme et qu'aucun rôle d'agence ne
-     * peut porter. Le super-admin passe par `Gate::before`.
+     * peut porter. Le super-admin passe par `Gate::before`. Demandée en lecture : une agence suspendue
+     * lit encore ses chiffres (TCK-3503, ADR-0048).
      */
     public function viewReports(User $user, Agency $agency): bool
     {
         return $user->activeProfile()?->agency_id === $agency->id
-            && $user->canActAt(Capability::ReportsViewAgency, $agency);
+            && $user->canReadAt(Capability::ReportsViewAgency, $agency);
     }
 
     /**
@@ -210,6 +211,21 @@ class AgencyPolicy
 
         return $user->activeProfile()?->agency_id === $agency->id
             && $user->canActAt(Capability::AgencyUpdateKyc, $agency);
+    }
+
+    /**
+     * TCK-3503 (P291.01 ; ADR-0048, amendement du 2026-12-24) — lire le dossier et ses pièces : la règle
+     * d'{@see self::updateKyc()}, sa capacité demandée en lecture. Une agence suspendue relit ce qu'elle a
+     * déposé, sans pouvoir y toucher.
+     */
+    public function viewKyc(User $user, Agency $agency): bool
+    {
+        if ($user->agitEnConsole() || $agency->primary_admin_id === $user->id) {
+            return true;
+        }
+
+        return $user->activeProfile()?->agency_id === $agency->id
+            && $user->canReadAt(Capability::AgencyUpdateKyc, $agency);
     }
 
     /**

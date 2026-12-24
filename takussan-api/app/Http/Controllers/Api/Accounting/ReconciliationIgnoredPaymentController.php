@@ -84,7 +84,7 @@ class ReconciliationIgnoredPaymentController extends Controller
     /** `DELETE /api/agencies/{agency}/reconciliation/ignored-payments/{ignoredPayment}` — défait le geste. */
     public function destroy(Agency $agency, ReconciliationIgnoredPayment $ignoredPayment): JsonResponse
     {
-        $this->authorize('viewAny', [BankStatement::class, $agency]);
+        $this->authorize('create', [BankStatement::class, $agency]);
 
         // Le geste d'une autre agence : introuvable d'ici, comme un identifiant inconnu.
         if ((int) $ignoredPayment->agency_id !== (int) $agency->id) {

@@ -562,6 +562,15 @@ trait HasProfiles
     }
 
     /**
+     * TCK-3503 (ADR-0048, amendement du 2026-12-24) — la capacité demandée EN LECTURE : la suspension de l'agence ne la
+     * ferme pas. Pour les seules lectures que l'ADR nomme ; un geste se juge par {@see self::canActAt()}.
+     */
+    public function canReadAt(Capability $capability, ?Agency $agency = null): bool
+    {
+        return app(MembershipCapabilityResolver::class)->allowsReading($this, $capability, $agency);
+    }
+
+    /**
      * TCK-395 (revue) — comme {@see self::canActAt()}, mais **sans consulter
      * les délégations** : ne rend vrai que si l'utilisateur tient la capacité
      * de ses propres profils.

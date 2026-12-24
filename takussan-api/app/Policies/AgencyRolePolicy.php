@@ -26,7 +26,7 @@ use App\Models\User;
  */
 class AgencyRolePolicy
 {
-    /** Une seule suffit pour lire les rôles de l'agence. */
+    /** Une seule suffit pour lire les rôles de l'agence, suspendue comprise (TCK-3503, ADR-0048). */
     private const LECTURE = [
         Capability::TeamAssignRole,
         Capability::RolesCreateCustom,
@@ -37,7 +37,7 @@ class AgencyRolePolicy
     public function viewAny(User $user, Agency $agency): bool
     {
         return collect(self::LECTURE)
-            ->contains(fn (Capability $capability): bool => $user->canActAt($capability, $agency));
+            ->contains(fn (Capability $capability): bool => $user->canReadAt($capability, $agency));
     }
 
     public function view(User $user, AgencyRole $role): bool
@@ -88,12 +88,20 @@ class AgencyRolePolicy
     }
 
     /**
-     * Réaffectation d'un profil à un autre rôle, et la lecture de qui porte quel
-     * rôle (`role-assignments`). C'est un acte d'équipe, pas d'édition de rôle :
-     * `team.assign_role`.
+     * Réaffectation d'un profil à un autre rôle. C'est un acte d'équipe, pas
+     * d'édition de rôle : `team.assign_role`.
      */
     public function assign(User $user, Agency $agency): bool
     {
         return $user->canActAt(Capability::TeamAssignRole, $agency);
+    }
+
+    /**
+     * Lire qui porte quel rôle (`role-assignments`, et `with_role_assignments` de la liste de l'équipe) :
+     * la capacité d'{@see self::assign()}, demandée en lecture (TCK-3503, ADR-0048).
+     */
+    public function viewAssignments(User $user, Agency $agency): bool
+    {
+        return $user->canReadAt(Capability::TeamAssignRole, $agency);
     }
 }
