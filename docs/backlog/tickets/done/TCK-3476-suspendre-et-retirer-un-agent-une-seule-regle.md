@@ -62,4 +62,4 @@ Réf : **P290.03** du fichier de pistes, `validé`. Critère accordé : V2 (qui 
 ## Notes d'implémentation
 
 - L'exception de l'administrateur principal s'étend à la porte principale de la suspension, qui ne l'avait pas : sans cela, les deux portes ne rendraient pas le même verdict. Les gardes du service restent (soi-même, l'administrateur principal, un administrateur suspendu par un agent).
-- Ablation : ancienne règle (`team.invite`) rendue à `/api/profiles`, 5 rouges sur 10 ; espace ouvert retiré de la suspension, 1 ; `team.suspend` retiré, 4 ; exception de l'''administrateur principal retirée, 2.
+- Ablation : ancienne règle (`team.invite`) rendue à `/api/profiles`, 5 rouges sur 10 ; espace ouvert retiré de la suspension, 1 ; `team.suspend` retiré, 4 ; exception de l'administrateur principal retirée, 2.
