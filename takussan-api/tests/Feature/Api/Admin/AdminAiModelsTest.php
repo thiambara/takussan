@@ -172,16 +172,29 @@ class AdminAiModelsTest extends TestCase
         $this->actingAsRole('super_admin');
         $modele = AiModel::factory()->create(['model' => 'modele-neuf']);
         AiRoleAssignment::query()->create(['role' => 'redaction', 'chain' => [['provider' => 'anthropic', 'model' => 'modele-neuf', 'max_tokens' => null]]]);
-        AiUsageSetting::query()->create(['usage_key' => 'essai.usage', 'forced_provider' => 'anthropic', 'forced_model' => 'modele-neuf']);
+        AiUsageSetting::query()->create(['usage_key' => UsageDEssai::KEY, 'forced_provider' => 'anthropic', 'forced_model' => 'modele-neuf']);
 
         $reponse = $this->patchJson('/api/admin/ai/models/'.$modele->id, ['active' => false])
             ->assertStatus(409)->assertJsonPath('code', 'ai.model_in_use');
 
-        $this->assertSame(['roles' => ['redaction'], 'usages' => ['essai.usage'], 'fallback_roles' => []], $reponse->json('uses'));
+        $this->assertSame(['roles' => ['redaction'], 'usages' => [UsageDEssai::KEY], 'fallback_roles' => []], $reponse->json('uses'));
         $this->assertStringContainsString('redaction', $reponse->json('message'));
-        $this->assertStringContainsString('essai.usage', $reponse->json('message'));
+        $this->assertStringContainsString(UsageDEssai::KEY, $reponse->json('message'));
         $this->assertTrue($modele->fresh()->active);
         $this->assertSame(0, Activity::query()->where('event', 'super_admin_ai_model_updated')->count());
+    }
+
+    /** P292.03 — un usage sorti du registre n'existe plus (ADR-0076 §4) : sa ligne gardée en base ne retient pas le modèle. */
+    public function test_a_usage_gone_from_the_registry_does_not_hold_its_model(): void
+    {
+        $this->actingAsRole('super_admin');
+        $modele = AiModel::factory()->create(['model' => 'modele-neuf']);
+        AiUsageSetting::query()->create(['usage_key' => 'ancien.usage', 'forced_provider' => 'anthropic', 'forced_model' => 'modele-neuf']);
+
+        $this->patchJson('/api/admin/ai/models/'.$modele->id, ['active' => false])->assertOk();
+
+        $this->assertFalse($modele->fresh()->active);
+        $this->assertDatabaseHas('ai_usage_settings', ['usage_key' => 'ancien.usage', 'forced_model' => 'modele-neuf']);
     }
 
     /** AC3 — la chaîne de repli compte, et un rôle réglé en base ne l'efface pas : le retour à la configuration la rejouerait. */

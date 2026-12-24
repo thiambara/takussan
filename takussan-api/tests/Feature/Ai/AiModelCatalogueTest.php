@@ -11,6 +11,7 @@ use App\Services\Ai\AiProviderCatalogue;
 use App\Services\Ai\ModelLink;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\Ai\SocleIaDEssai;
+use Tests\Support\Ai\UsageDEssai;
 use Tests\TestCase;
 
 /** TCK-2448 (ADR-0085 §1) — le catalogue est l'union de la base et de la configuration, la base l'emporte. */
@@ -96,10 +97,10 @@ class AiModelCatalogueTest extends TestCase
     public function test_the_uses_of_a_model_name_chains_forced_models_and_fallbacks(): void
     {
         AiRoleAssignment::query()->create(['role' => 'redaction', 'chain' => [['provider' => 'anthropic', 'model' => 'modele-b', 'max_tokens' => null]]]);
-        AiUsageSetting::query()->create(['usage_key' => 'essai.usage', 'forced_provider' => 'anthropic', 'forced_model' => 'modele-b']);
+        AiUsageSetting::query()->create(['usage_key' => UsageDEssai::KEY, 'forced_provider' => 'anthropic', 'forced_model' => 'modele-b']);
 
         $this->assertSame(
-            ['roles' => ['redaction'], 'usages' => ['essai.usage'], 'fallback_roles' => ['extraction']],
+            ['roles' => ['redaction'], 'usages' => [UsageDEssai::KEY], 'fallback_roles' => ['extraction']],
             $this->catalogue->usesOf('anthropic', 'modele-b'),
         );
         $this->assertSame(['roles' => [], 'usages' => [], 'fallback_roles' => []], $this->catalogue->usesOf('anthropic', 'modele-inemploye'));
