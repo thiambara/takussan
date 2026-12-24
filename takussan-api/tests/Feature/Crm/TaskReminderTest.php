@@ -8,13 +8,18 @@ use App\Models\Customer;
 use App\Models\Enums\AgentProfileStatus;
 use App\Models\Enums\TaskStatus;
 use App\Models\Enums\UserStatus;
+use App\Models\NotificationPreference;
 use App\Models\Profiles\AgentProfile;
 use App\Models\Task;
 use App\Models\User;
 use App\Notifications\TaskDueReminderNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Support\Facades\Context;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
+use RuntimeException;
 use Tests\TestCase;
 
 class TaskReminderTest extends TestCase
@@ -264,6 +269,48 @@ class TaskReminderTest extends TestCase
 
         Notification::assertSentToTimes($user, TaskDueReminderNotification::class, 1);
         $this->assertNotNull($task->fresh()->metadata[SendTaskDueReminders::META_MARKER] ?? null);
+    }
+
+    /**
+     * TCK-3346 (P282.04) — un rappel qui lève (ici au choix du canal) ne coûte que lui : la tâche
+     * suivante est rappelée au même passage, la fautive reste sans marque et se rejoue.
+     */
+    public function test_un_rappel_qui_leve_ne_prive_pas_la_tache_suivante(): void
+    {
+        Notification::fake();
+        [$enPanne, $suivant] = [User::factory()->create(), User::factory()->create()];
+        $fautive = $this->dueTaskFor(Customer::factory()->create(['added_by_id' => $enPanne->id]), $enPanne);
+        $this->dueTaskFor(Customer::factory()->create(['added_by_id' => $suivant->id]), $suivant);
+        // La lecture ne rend que `enabled` : seul le compte en panne garde ses préférences.
+        NotificationPreference::query()->where('user_id', '!=', $enPanne->id)->delete();
+        $panne = true;
+        NotificationPreference::retrieved(function () use (&$panne): void {
+            if ($panne) {
+                throw new RuntimeException('préférences en panne');
+            }
+        });
+        $tachesSignalees = [];
+        Event::listen(MessageLogged::class, function () use (&$tachesSignalees): void {
+            $tachesSignalees[] = Context::get('task_id');
+        });
+
+        try {
+            $this->artisan('tasks:send-due-reminders')->run();
+            $this->fail('la commande doit finir en échec');
+        } catch (RuntimeException $e) {
+            $this->assertSame('préférences en panne', $e->getMessage());
+        }
+
+        Notification::assertNotSentTo($enPanne, TaskDueReminderNotification::class);
+        Notification::assertSentToTimes($suivant, TaskDueReminderNotification::class, 1);
+        $this->assertArrayNotHasKey(SendTaskDueReminders::META_MARKER, $fautive->fresh()->metadata ?? []);
+        $this->assertContains($fautive->id, $tachesSignalees);
+
+        $panne = false;
+        (new SendTaskDueReminders)->handle();
+
+        Notification::assertSentToTimes($enPanne, TaskDueReminderNotification::class, 1);
+        Notification::assertSentToTimes($suivant, TaskDueReminderNotification::class, 1);
     }
 
     /** @return array{0: Agency, 1: Customer} */

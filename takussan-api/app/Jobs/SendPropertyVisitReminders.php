@@ -11,6 +11,7 @@ use App\Services\Lead\ContactLeadService;
 use App\Services\Model\NotificationService;
 use App\Services\Notifications\ContactSansCompte;
 use App\Services\Visit\VisitNotifier;
+use App\Support\Jobs\EchecsIsoles;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -35,6 +36,10 @@ use Illuminate\Support\Facades\DB;
  * destinataire, et il atteint enfin le visiteur SANS COMPTE : `visitor`, sinon le compte du
  * client lié, sinon son téléphone (`visitor_phone`, puis `customer.phone`) — WhatsApp s'il y a
  * consenti, sinon SMS. Plus l'agent, comme avant — s'il compte encore (TCK-1314).
+ *
+ * TCK-3346 (P282.04) — chaque fenêtre et chaque visite est jouée à part : un rappel qui lève est
+ * rapporté, sa marque n'est pas posée, les autres partent au même passage, et la tâche finit en échec.
+ * Les fenêtres ne durent que dix minutes : une boucle arrêtée ne se rattrapait pas.
  */
 class SendPropertyVisitReminders implements ShouldQueue
 {
@@ -52,12 +57,19 @@ class SendPropertyVisitReminders implements ShouldQueue
     {
         $this->notifications = app(NotificationService::class);
 
+        $echecs = new EchecsIsoles;
+
         foreach (self::WINDOWS as $config) {
-            $this->sendWindow($config['window'], $config['meta_key'], $config['minutes'], $config['tolerance']);
+            $echecs->isoler(
+                ['visit_reminder_window' => $config['window']],
+                fn () => $this->sendWindow($config['window'], $config['meta_key'], $config['minutes'], $config['tolerance'], $echecs),
+            );
         }
+
+        $echecs->relancerLePremier();
     }
 
-    private function sendWindow(string $window, string $metaKey, int $minutes, int $tolerance): void
+    private function sendWindow(string $window, string $metaKey, int $minutes, int $tolerance, EchecsIsoles $echecs): void
     {
         $target = now()->addMinutes($minutes);
         $from = $target->copy()->subMinutes($tolerance);
@@ -70,9 +82,12 @@ class SendPropertyVisitReminders implements ShouldQueue
             ->whereNull('preferred_window')
             ->whereBetween('scheduled_at', [$from, $to])
             ->with(['property', 'visitor', 'agent', 'customer.user'])
-            ->chunkById(100, function ($visits) use ($window, $metaKey) {
+            ->chunkById(100, function ($visits) use ($window, $metaKey, $echecs) {
                 foreach ($visits as $visit) {
-                    $this->notifyFor($visit, $window, $metaKey);
+                    $echecs->isoler(
+                        ['property_visit_id' => $visit->id],
+                        fn () => $this->notifyFor($visit, $window, $metaKey),
+                    );
                 }
             });
     }

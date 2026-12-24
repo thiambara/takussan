@@ -7,6 +7,7 @@ use App\Models\Enums\UserStatus;
 use App\Models\Task;
 use App\Notifications\TaskDueReminderNotification;
 use App\Services\Membership\MembershipCapabilityResolver;
+use App\Support\Jobs\EchecsIsoles;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -36,6 +37,9 @@ use Illuminate\Support\Facades\Notification;
  * personnel actif de cette agence (`isStaffAt`) : un profil suspendu ne confère plus aucun
  * périmètre (ADR-0031 § 3), la tâche ne lui est plus ouverte. Sans repli : personne d'autre n'est
  * prévenu à sa place, et le marqueur n'est pas posé.
+ *
+ * TCK-3346 (P282.04) — chaque tâche est jouée à part : un rappel qui lève est rapporté, sa marque
+ * n'est pas posée, les suivants partent, et le passage finit en échec.
  */
 class SendTaskDueReminders implements ShouldQueue
 {
@@ -52,6 +56,8 @@ class SendTaskDueReminders implements ShouldQueue
         $from = now()->addHours(self::WINDOW_FROM_HOURS);
         $to = now()->addHours(self::WINDOW_TO_HOURS);
 
+        $echecs = new EchecsIsoles;
+
         Task::query()
             ->whereIn('status', [TaskStatus::Open->value, TaskStatus::InProgress->value])
             ->whereNotNull('due_at')
@@ -59,11 +65,13 @@ class SendTaskDueReminders implements ShouldQueue
             ->whereNotNull('assigned_to_id')
             // TCK-1350 (P88.04) — ni compte bloqué ni compte supprimé.
             ->whereHas('assignee', fn ($q) => $q->whereNotIn('status', [UserStatus::Blocked->value, UserStatus::Deleted->value]))
-            ->chunkById(100, function ($tasks) {
+            ->chunkById(100, function ($tasks) use ($echecs) {
                 foreach ($tasks as $task) {
-                    $this->notifyFor($task);
+                    $echecs->isoler(['task_id' => $task->id], fn () => $this->notifyFor($task));
                 }
             });
+
+        $echecs->relancerLePremier();
     }
 
     private function notifyFor(Task $task): void

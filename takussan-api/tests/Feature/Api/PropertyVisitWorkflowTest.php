@@ -5,6 +5,7 @@ namespace Tests\Feature\Api;
 use App\Domain\Notifications\NotificationCode;
 use App\Jobs\SendPropertyVisitReminders;
 use App\Models\Agency;
+use App\Models\AppNotification;
 use App\Models\Enums\AgentProfileStatus;
 use App\Models\Enums\VisitStatus;
 use App\Models\Enums\VisitType;
@@ -15,8 +16,12 @@ use App\Models\PropertyVisit;
 use App\Models\User;
 use App\Notifications\CodedNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Support\Facades\Context;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
+use RuntimeException;
 use Tests\Support\EnvoisParCode;
 use Tests\TestCase;
 
@@ -270,6 +275,78 @@ class PropertyVisitWorkflowTest extends TestCase
 
         Notification::assertSentToTimes($visitor, CodedNotification::class, 1);
         Notification::assertNotSentTo($admin, CodedNotification::class);
+    }
+
+    /**
+     * TCK-3346 (P282.04) — un rappel qui lève ne coûte que lui : la visite suivante de la fenêtre de
+     * 24 h et celle de la fenêtre de 1 h sont rappelées au même passage. La fautive reste sans marque,
+     * la tâche finit en échec, et le passage suivant ne rappelle qu'elle.
+     */
+    public function test_un_rappel_qui_leve_ne_prive_ni_la_visite_suivante_ni_l_autre_fenetre(): void
+    {
+        Notification::fake();
+        $this->freezeSecond();
+        [$agency] = $this->agencyWithAdmin();
+        $enPanne = $this->confirmedVisitTomorrow($agency, null);
+        $suivant = $this->confirmedVisitTomorrow($agency, null);
+        $dansUneHeure = $this->confirmedVisitTomorrow($agency, null);
+        PropertyVisit::query()->where('visitor_id', $dansUneHeure->id)->update(['scheduled_at' => now()->addHour()]);
+        $fautive = PropertyVisit::query()->where('visitor_id', $enPanne->id)->sole();
+        $panne = true;
+        AppNotification::creating(function (AppNotification $avis) use ($enPanne, &$panne): void {
+            if ($panne && (int) $avis->user_id === $enPanne->id) {
+                throw new RuntimeException('avis en panne');
+            }
+        });
+        $visitesSignalees = [];
+        Event::listen(MessageLogged::class, function () use (&$visitesSignalees): void {
+            $visitesSignalees[] = Context::get('property_visit_id');
+        });
+
+        try {
+            (new SendPropertyVisitReminders)->handle();
+            $this->fail('la tâche doit finir en échec');
+        } catch (RuntimeException $e) {
+            $this->assertSame('avis en panne', $e->getMessage());
+        }
+
+        Notification::assertNotSentTo($enPanne, CodedNotification::class);
+        Notification::assertSentToTimes($suivant, CodedNotification::class, 1);
+        Notification::assertSentToTimes($dansUneHeure, CodedNotification::class, 1);
+        $this->assertArrayNotHasKey(PropertyVisit::REMINDER_MARKERS[0], $fautive->fresh()->metadata ?? []);
+        $this->assertContains($fautive->id, $visitesSignalees);
+
+        $panne = false;
+        (new SendPropertyVisitReminders)->handle();
+
+        foreach ([$enPanne, $suivant, $dansUneHeure] as $visiteur) {
+            Notification::assertSentToTimes($visiteur, CodedNotification::class, 1);
+        }
+    }
+
+    /** TCK-3346 (P282.04) — la LECTURE de la fenêtre de 24 h qui échoue n'empêche pas celle de 1 h. */
+    public function test_une_fenetre_illisible_n_empeche_pas_l_autre(): void
+    {
+        Notification::fake();
+        $this->freezeSecond();
+        [$agency] = $this->agencyWithAdmin();
+        $illisible = $this->confirmedVisitTomorrow($agency, null);
+        $dansUneHeure = $this->confirmedVisitTomorrow($agency, null);
+        PropertyVisit::query()->where('visitor_id', $dansUneHeure->id)->update(['scheduled_at' => now()->addHour()]);
+        PropertyVisit::retrieved(function (PropertyVisit $visite) use ($illisible): void {
+            if ((int) $visite->visitor_id === $illisible->id) {
+                throw new RuntimeException('lecture en panne');
+            }
+        });
+
+        try {
+            (new SendPropertyVisitReminders)->handle();
+            $this->fail('la tâche doit finir en échec');
+        } catch (RuntimeException $e) {
+            $this->assertSame('lecture en panne', $e->getMessage());
+        }
+
+        Notification::assertSentToTimes($dansUneHeure, CodedNotification::class, 1);
     }
 
     /** @return array{0: Agency, 1: User} */
