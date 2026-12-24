@@ -9,4 +9,19 @@ export interface VisiteAVenir {
   readonly preferred_window: 'morning' | 'afternoon' | 'evening' | null;
 }
 
-export type DemandeOuverte = VisiteAVenir & { readonly type: 'visite' };
+/** TCK-3542 (P300.08) — une candidature ou une offre encore ouverte ; `gesture` : ce que ce lecteur peut en faire. */
+export interface ReservationOuverte {
+  readonly id: number;
+  readonly kind: 'application' | 'offer';
+  readonly name: string | null;
+  readonly status: 'pending' | 'confirmed';
+  readonly gesture: 'reject' | 'cancel';
+}
+
+/** `GET /api/properties/{id}/open-requests`. */
+export interface DemandesOuvertesDuBien {
+  readonly bookings: readonly ReservationOuverte[];
+  readonly visits: readonly VisiteAVenir[];
+}
+
+export type DemandeOuverte = (VisiteAVenir & { readonly type: 'visite' }) | (ReservationOuverte & { readonly type: 'reservation' });

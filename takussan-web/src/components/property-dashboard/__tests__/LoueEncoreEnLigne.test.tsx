@@ -12,6 +12,7 @@ import type { PropertyListItem } from '@/types/property';
 import { CarteAnnonce } from '../CarteAnnonce';
 import { CarteGestion } from '../GestionDuBien';
 import { SignalementLoueEncoreEnLigne } from '../LoueEncoreEnLigne';
+import { PasserLeBienDialog } from '../PasserLeBienDialog';
 
 /** TCK-3536 (P300.01) — un bien loué et encore en ligne se signale, avec le geste ; rien ne change sans lui. */
 vi.mock('next/navigation', async () => (await import('@/test/navigation-url')).moduleNavigation);
@@ -28,6 +29,8 @@ vi.mock('@/components/ui/toast', async (original) => ({
 
 const api = doublerLApi();
 api.sur('GET', '/api/me/capabilities', { data: { agency_id: 1, capabilities: [] } });
+/** TCK-3542 — ce que le dialogue montre encore ouvert ; vide sauf dans les tests qui en parlent. */
+let ouvertes: { bookings: unknown[]; visits: unknown[] };
 
 const T = fr.bienLoue;
 const OCCUPATION = { state: 'occupied', vacant_since: null, lease: null, tenant: null, rent: null, current_month: null, to_mark_rented: true };
@@ -37,7 +40,11 @@ const bien = (surcharge: Record<string, unknown> = {}) =>
 const communs = { selectionne: false, onBasculer: () => {}, libelleCase: 'Choisir' };
 const AUJOURDHUI = new Date('2026-12-24T12:00:00Z');
 
-beforeEach(() => vi.mocked(updatePropertyStatusAction).mockClear().mockResolvedValue({ ok: true } as never));
+beforeEach(() => {
+  ouvertes = { bookings: [], visits: [] };
+  api.sur('GET', '/api/properties/47/open-requests', () => ({ data: ouvertes }));
+  vi.mocked(updatePropertyStatusAction).mockClear().mockResolvedValue({ ok: true } as never);
+});
 
 describe('le signalement', () => {
   it.each([
@@ -64,7 +71,7 @@ describe('le geste', () => {
     const user = userEvent.setup();
     rendre(<SignalementLoueEncoreEnLigne property={bien()} forme="carte" />);
     await user.click(screen.getByRole('button', { name: T.passer }));
-    return { user, dialogue: await screen.findByRole('dialog', { name: T.titre }) };
+    return { user, dialogue: await screen.findByRole('dialog', { name: T.rented.titre }) };
   };
 
   it('dit ce qu’il entraîne, et n’écrit qu’à la confirmation', async () => {
@@ -84,5 +91,63 @@ describe('le geste', () => {
     const { user, dialogue } = await ouvrir();
     await user.click(within(dialogue).getByRole('button', { name: T.passer }));
     expect(await within(dialogue).findByText('Refusé par l’API')).toBeInTheDocument();
+  });
+});
+
+/** TCK-3542 (P300.08, décision du porteur) — ce qui reste ouvert se montre ; seules les cochées se closent, avant le statut. */
+describe('les demandes encore ouvertes', () => {
+  const CANDIDATURE = { id: 31, kind: 'application', name: 'Awa Ndiaye', status: 'pending', gesture: 'reject' };
+  const OFFRE = { id: 32, kind: 'offer', name: 'Ibou Sarr', status: 'confirmed', gesture: 'cancel' };
+  const VISITE = { id: 11, name: 'Fatou Ba', status: 'confirmed', scheduled_at: '2027-01-08T10:00:00+00:00', preferred_window: null };
+
+  const ouvrirVendu = async () => {
+    ouvertes = { bookings: [CANDIDATURE, OFFRE], visits: [VISITE] };
+    const user = userEvent.setup();
+    rendre(<PasserLeBienDialog propertyId={47} title="Studio à Ouakam" statut="sold" open onOpenChange={() => {}} />);
+    const dialogue = await screen.findByRole('dialog', { name: T.sold.titre });
+    await within(dialogue).findByText('Candidature de Awa Ndiaye');
+    return { user, dialogue };
+  };
+  const clotures = () => api.appels().filter((a) => a.methode === 'POST').map((a) => a.chemin);
+
+  it('aucune n’est cochée d’avance ; les cochées partent chacune par son geste, puis le statut', async () => {
+    api.sur('POST', '/api/bookings/31/reject', { data: {} });
+    api.sur('POST', '/api/property-visits/11/cancel', { data: {} });
+    const { user, dialogue } = await ouvrirVendu();
+    const cases = within(dialogue).getAllByRole('checkbox');
+    expect(cases).toHaveLength(3);
+    cases.forEach((c) => expect(c).not.toBeChecked());
+    expect(within(dialogue).getByText('Acceptée')).toBeInTheDocument();
+
+    await user.click(within(dialogue).getByRole('checkbox', { name: /Awa Ndiaye/ }));
+    await user.click(within(dialogue).getByRole('checkbox', { name: /Fatou Ba/ }));
+    let closesAvantLeStatut = 0;
+    vi.mocked(updatePropertyStatusAction).mockImplementation(async () => {
+      closesAvantLeStatut = clotures().length;
+      return { ok: true } as never;
+    });
+    await user.click(within(dialogue).getByRole('button', { name: T.sold.passer }));
+    await waitFor(() => expect(updatePropertyStatusAction).toHaveBeenCalledWith(47, 'sold'));
+    await api.auRepos();
+    expect(closesAvantLeStatut).toBe(2);
+    expect(clotures()).toEqual(['/api/bookings/31/reject', '/api/property-visits/11/cancel']);
+  });
+
+  it('sans rien cocher, seul le statut change', async () => {
+    const { user, dialogue } = await ouvrirVendu();
+    await user.click(within(dialogue).getByRole('button', { name: T.sold.passer }));
+    await waitFor(() => expect(updatePropertyStatusAction).toHaveBeenCalledWith(47, 'sold'));
+    await api.auRepos();
+    expect(clotures()).toEqual([]);
+  });
+
+  it('une clôture refusée se dit sous sa ligne, et le bien ne bouge pas', async () => {
+    api.refuser('POST', '/api/bookings/32/cancel', 422, { message: 'Déjà annulée.' });
+    const { user, dialogue } = await ouvrirVendu();
+    await user.click(within(dialogue).getByRole('checkbox', { name: /Ibou Sarr/ }));
+    await user.click(within(dialogue).getByRole('button', { name: T.sold.passer }));
+    expect(await within(dialogue).findByText('Déjà annulée.')).toBeInTheDocument();
+    expect(within(dialogue).getByText(T.demandes.echec)).toBeInTheDocument();
+    expect(updatePropertyStatusAction).not.toHaveBeenCalled();
   });
 });

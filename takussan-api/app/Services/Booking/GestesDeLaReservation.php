@@ -10,6 +10,7 @@ use App\Models\Enums\BookingStatus;
 use App\Models\Enums\ContractType;
 use App\Models\Enums\CounterOfferStatus;
 use App\Models\Enums\PaymentStatus;
+use App\Models\Enums\PropertyStatus;
 use App\Models\Lease;
 use App\Models\User;
 use App\Services\Billing\PlatformPayoutService;
@@ -359,6 +360,8 @@ final class GestesDeLaReservation
      * parent), la fiche en tire `abilities.confirm`. Dans l'ordre de l'écriture :
      *
      * - TCK-3245 — le bien supprimé ({@see self::demandeSansBien()}) ;
+     * - TCK-3542 (P300.08, décision du porteur) — une offre d'achat sur un bien `sold`. Un bien `rented` ne refuse pas une
+     *   candidature : elle peut commencer après la fin du bail (décision 6), et l'écran prévient ;
      * - les nuits (TCK-596, ADR-0041) : un séjour confirmé ou une indisponibilité qui chevauche
      *   `[début, fin)` (`PropertyAvailabilityService::refus`) ;
      * - TCK-2734 (décision du porteur du 2026-11-11) — une seule candidature confirmée par bien : deux
@@ -374,6 +377,10 @@ final class GestesDeLaReservation
     {
         if (self::demandeSansBien($booking)) {
             return [422, self::BIEN_SUPPRIME];
+        }
+
+        if ($booking->kind === BookingKind::Offer && ReservationsLisibles::bien($booking)?->status === PropertyStatus::Sold) {
+            return [422, 'booking.property_unavailable'];
         }
 
         $nuits = app(PropertyAvailabilityService::class)->refus($booking->property_id, $booking->start_date, $booking->end_date, $booking);

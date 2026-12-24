@@ -19,6 +19,9 @@ export function VisitesAvantSignature({ visites }: { readonly visites: readonly 
   const etat = useDemandesOuvertes(visites.map((v) => ({ ...v, type: 'visite' as const })));
   if (etat.visibles.length === 0) return null;
   const nombre = etat.choisies.length;
+  const annuler = async () => {
+    if (await etat.cloreLesCochees()) toast.add({ title: t('visites.fait', { count: nombre }), type: 'success' });
+  };
   return (
     <section aria-label={t('visites.titre', { count: etat.visibles.length })} className="space-y-3" data-testid="visites-avant-signature">
       <div>
@@ -31,9 +34,7 @@ export function VisitesAvantSignature({ visites }: { readonly visites: readonly 
         variant="outline"
         size="sm"
         disabled={nombre === 0 || etat.enCours}
-        onClick={async () => {
-          if (await etat.cloreLesCochees()) toast.add({ title: t('visites.fait', { count: nombre }), type: 'success' });
-        }}
+        onClick={() => void annuler()}
       >
         {etat.enCours ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
         {nombre === 0 ? t('visites.annuler') : t('visites.annulerN', { count: nombre })}

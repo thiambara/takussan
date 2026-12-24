@@ -36,6 +36,7 @@ const bail = (surcharge: Record<string, unknown>) => ({
 async function activer(geste: boolean) {
   let lu = bail({});
   api.sur('GET', '/api/leases/5', () => ({ data: lu }));
+  api.sur('GET', '/api/properties/47/open-requests', { data: { bookings: [], visits: [] } });
   api.sur('POST', '/api/leases/5/activate', () => {
     lu = bail({ status: 'active', can_activate_on_paper: false, abilities: { mark_property_rented: geste } });
     return { data: lu };
@@ -50,7 +51,7 @@ async function activer(geste: boolean) {
 
 it('bail activé : le dialogue s’ouvre, rien n’est écrit ; « Plus tard » laisse le geste sur la fiche', async () => {
   const user = await activer(true);
-  const dialogue = await screen.findByRole('dialog', { name: T.titre });
+  const dialogue = await screen.findByRole('dialog', { name: T.rented.titre });
   expect(updatePropertyStatusAction).not.toHaveBeenCalled();
   await user.click(within(dialogue).getByRole('button', { name: T.plusTard }));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());

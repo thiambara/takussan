@@ -38,6 +38,10 @@ const m = vi.hoisted(() => ({
 
 // TCK-3245 — les demandes en attente se lisent à l'ouverture du dialogue : leur propre fichier les éprouve.
 vi.mock('../DemandesEnAttenteDuBien', () => ({ DemandesEnAttenteDuBien: () => null }));
+// TCK-3542 — le dialogue « Loué / Vendu » lit les demandes ouvertes du bien : `LoueEncoreEnLigne.test` l'éprouve.
+vi.mock('../PasserLeBienDialog', () => ({
+  PasserLeBienDialog: (p: { propertyId: number; statut?: string; open: boolean }) => (p.open ? <p>{`dialogue ${p.propertyId} ${p.statut}`}</p> : null),
+}));
 vi.mock('@/components/ui/toast', async (original) => ({
   ...(await original<typeof import('@/components/ui/toast')>()),
   useToast: () => ({ add: vi.fn() }),
@@ -193,8 +197,17 @@ describe.each(DISPOSITIONS)('AC5 — $nom : le menu « ⋯ » d’une ligne', ({
   it('changer le statut part en un geste', async () => {
     rendre(mode);
     const menu = await ouvrirLeMenu(portee());
+    await userEvent.click(menu.getByRole('menuitem', { name: 'Indisponible' }));
+    await waitFor(() => expect(m.changerStatut).toHaveBeenCalledWith(1, 'unavailable', { acceptTerms: false }));
+  });
+
+  it('TCK-3542 — « Vendu » ouvre d’abord le dialogue des demandes ouvertes ; rien ne part', async () => {
+    rendre(mode);
+    const menu = await ouvrirLeMenu(portee());
     await userEvent.click(menu.getByRole('menuitem', { name: 'Vendu' }));
-    await waitFor(() => expect(m.changerStatut).toHaveBeenCalledWith(1, 'sold', { acceptTerms: false }));
+    expect(await screen.findByText('dialogue 1 sold')).toBeInTheDocument();
+    expect(m.changerStatut).not.toHaveBeenCalled();
+    expect(m.statut).not.toHaveBeenCalled();
   });
 
   it('Dépublier se confirme, puis rend le bien privé', async () => {

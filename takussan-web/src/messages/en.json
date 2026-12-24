@@ -13067,7 +13067,8 @@
           "label": "Cancellation reason",
           "placeholder": "E.g. Exceptional unavailability of the property.",
           "submit": "Cancel the booking"
-        }
+        },
+        "bienLoue": "This property is marked as “Rented”. Check that the requested move-in date comes after the current tenant leaves."
       },
       "forbidden": "This booking belongs to another agency: you don't have access to it.",
       "refund": {
@@ -29541,11 +29542,25 @@
     "explication": "A lease covers this property and its listing is still visible on the site.",
     "passer": "Mark property as “Rented”",
     "passerPour": "Mark “{title}” as “Rented”",
-    "titre": "Mark this property as “Rented”?",
-    "corps": "<b>{title}</b> will no longer be visible on the site. People who saved it as a favorite will be notified. If it is Featured, the remaining full days are returned to you as credits.",
     "plusTard": "Later",
-    "fait": "The property is now marked as “Rented”.",
-    "echec": "The property status could not be changed."
+    "echec": "The property status could not be changed.",
+    "rented": {
+      "titre": "Mark this property as “Rented”?",
+      "corps": "<b>{title}</b> will no longer be visible on the site. People who saved it as a favorite will be notified. If it is Featured, the remaining full days are returned to you as credits.",
+      "passer": "Mark property as “Rented”",
+      "fait": "The property is now marked as “Rented”."
+    },
+    "sold": {
+      "titre": "Mark this property as “Sold”?",
+      "corps": "<b>{title}</b> will no longer be visible on the site. People who saved it as a favorite will be notified. If it is Featured, the remaining full days are returned to you as credits.",
+      "passer": "Mark property as “Sold”",
+      "fait": "The property is now marked as “Sold”."
+    },
+    "demandes": {
+      "titre": "Still open on this property",
+      "aide": "Nothing is declined or cancelled automatically. Tick what you want to close: each person is notified.",
+      "echec": "One request could not be closed. The property status has not changed."
+    }
   },
   "demandesOuvertes": {
     "visites": {
@@ -29556,12 +29571,16 @@
       "fait": "{count, plural, one {Viewing cancelled.} other {# viewings cancelled.}}"
     },
     "ligne": {
-      "visite": "Viewing with {nom}"
+      "visite": "Viewing with {nom}",
+      "application": "Application from {nom}",
+      "offer": "Offer from {nom}"
     },
-    "sansNom": "an unnamed visitor",
+    "sansNom": "an unnamed person",
     "statut": {
       "scheduled": "To confirm",
-      "confirmed": "Confirmed"
+      "confirmed": "Confirmed",
+      "pending": "Pending",
+      "accepted": "Accepted"
     },
     "quandHeure": "{jour} at {heure}",
     "quandTranche": "{jour}, {tranche}",

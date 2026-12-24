@@ -12,7 +12,7 @@ import type { DemandeOuverte } from '@/types/demande-ouverte';
 const cleDe = (d: DemandeOuverte) => `${d.type}-${d.id}`;
 
 /**
- * TCK-3540 (P300.07, décision du porteur) — les demandes que l'agent COCHE, closes une par une. Aucune n'est cochée
+ * TCK-3540 (P300.07 et P300.08, décisions du porteur) — les demandes que l'agent COCHE, closes une par une. Aucune n'est cochée
  * d'avance. Une demande close quitte la liste sans attendre sa relecture ; un refus se dit sous sa ligne, qui reste cochée.
  */
 export function useDemandesOuvertes(demandes: readonly DemandeOuverte[]) {
@@ -56,7 +56,7 @@ export function ListeDesDemandes({ etat, desactive = false }: { readonly etat: R
   const t = useTranslations('demandesOuvertes');
   const f = useFormatteurs();
   const quand = (d: DemandeOuverte): string => {
-    if (!d.scheduled_at) return '';
+    if (d.type !== 'visite' || !d.scheduled_at) return '';
     if (d.preferred_window) return t('quandTranche', { jour: f.jourMois(d.scheduled_at), tranche: t(`tranches.${d.preferred_window}`) });
     return t('quandHeure', { jour: f.jourMois(d.scheduled_at), heure: f.heure(d.scheduled_at) });
   };
@@ -73,9 +73,9 @@ export function ListeDesDemandes({ etat, desactive = false }: { readonly etat: R
                 disabled={desactive || etat.enCours}
               />
               <span className="min-w-0 flex-1 text-sm">
-                <span className="block truncate font-medium text-foreground">{t(`ligne.${d.type}`, { nom: d.name ?? t('sansNom') })}</span>
+                <span className="block truncate font-medium text-foreground">{t(`ligne.${d.type === 'visite' ? d.type : d.kind}`, { nom: d.name ?? t('sansNom') })}</span>
                 <span className="block text-xs text-muted-foreground tabular-nums">
-                  {[quand(d), t(`statut.${d.status}`)].filter(Boolean).join(' · ')}
+                  {[quand(d), t(d.type === 'reservation' && d.status === 'confirmed' ? 'statut.accepted' : `statut.${d.status}`)].filter(Boolean).join(' · ')}
                 </span>
                 {etat.refus[cle] ? (
                   <span role="alert" className="block text-xs text-destructive">

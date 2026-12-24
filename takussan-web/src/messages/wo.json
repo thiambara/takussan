@@ -12473,7 +12473,8 @@
           "label": "Lu tax ñu neenal",
           "placeholder": "Misaal : Kër gi jotul ci anam bu ñu xamul.",
           "submit": "Neenal réservasioŋ bi"
-        }
+        },
+        "bienLoue": "Ce bien est marqué « Loué ». Vérifiez que la date d’entrée demandée vient après le départ du locataire en place."
       },
       "forbidden": "Réservation bii beneen ajaans la bokk : amoo ci benn sañ-sañ.",
       "refund": {
@@ -29541,11 +29542,25 @@
     "explication": "Un bail court sur ce bien et son annonce est toujours visible sur le site.",
     "passer": "Passer le bien en « Loué »",
     "passerPour": "Passer « {title} » en « Loué »",
-    "titre": "Passer ce bien en « Loué » ?",
-    "corps": "Le bien <b>{title}</b> ne sera plus visible sur le site. Les personnes qui l’ont en favori seront prévenues. S’il est en Vedette, les jours pleins restants vous sont rendus en crédits.",
     "plusTard": "Plus tard",
-    "fait": "Le bien est passé en « Loué ».",
-    "echec": "Le statut du bien n’a pas pu être changé."
+    "echec": "Le statut du bien n’a pas pu être changé.",
+    "rented": {
+      "titre": "Passer ce bien en « Loué » ?",
+      "corps": "Le bien <b>{title}</b> ne sera plus visible sur le site. Les personnes qui l’ont en favori seront prévenues. S’il est en Vedette, les jours pleins restants vous sont rendus en crédits.",
+      "passer": "Passer le bien en « Loué »",
+      "fait": "Le bien est passé en « Loué »."
+    },
+    "sold": {
+      "titre": "Passer ce bien en « Vendu » ?",
+      "corps": "Le bien <b>{title}</b> ne sera plus visible sur le site. Les personnes qui l’ont en favori seront prévenues. S’il est en Vedette, les jours pleins restants vous sont rendus en crédits.",
+      "passer": "Passer le bien en « Vendu »",
+      "fait": "Le bien est passé en « Vendu »."
+    },
+    "demandes": {
+      "titre": "Encore ouvert sur ce bien",
+      "aide": "Rien n’est refusé ni annulé d’office. Cochez ce que vous voulez clore : chaque personne est prévenue.",
+      "echec": "Une demande n’a pas pu être close. Le statut du bien n’a pas changé."
+    }
   },
   "demandesOuvertes": {
     "visites": {
@@ -29556,12 +29571,16 @@
       "fait": "{count, plural, one {Visite annulée.} other {# visites annulées.}}"
     },
     "ligne": {
-      "visite": "Visite de {nom}"
+      "visite": "Visite de {nom}",
+      "application": "Candidature de {nom}",
+      "offer": "Offre de {nom}"
     },
-    "sansNom": "un visiteur sans nom",
+    "sansNom": "une personne sans nom",
     "statut": {
       "scheduled": "À confirmer",
-      "confirmed": "Confirmée"
+      "confirmed": "Confirmée",
+      "pending": "En attente",
+      "accepted": "Acceptée"
     },
     "quandHeure": "{jour} à {heure}",
     "quandTranche": "{jour}, {tranche}",
