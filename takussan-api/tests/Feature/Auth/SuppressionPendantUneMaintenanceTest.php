@@ -9,9 +9,11 @@ use App\Notifications\AccountDeletionReminderNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
 use Tests\TestCase;
 
 /**
@@ -141,6 +143,30 @@ class SuppressionPendantUneMaintenanceTest extends TestCase
         $this->passageA('2026-12-06 02:15:00');
         $this->assertNotNull($autre->fresh()->executed_at);
         $this->assertSame('2026-12-05 22:05:00', $autre->fresh()->scheduled_for->toDateTimeString());
+    }
+
+    /** TCK-3492 — un terme qui ne s'écrit pas n'arrête ni les autres termes ni les effacements échus, et n'efface personne. */
+    public function test_un_terme_en_echec_n_arrete_pas_les_suivants(): void
+    {
+        $suivante = AccountDeletionRequest::factory()->for(User::factory())->create(['scheduled_for' => '2026-12-05 23:00:00', 'reminder_sent_at' => now()]);
+        $echue = AccountDeletionRequest::factory()->for(User::factory())->create(['scheduled_for' => '2026-12-05 22:05:00', 'reminder_sent_at' => now()]);
+        $this->fenetre('down');
+        $enPanne = true;
+        DB::beforeExecuting(function (string $sql, array $valeurs) use (&$enPanne): void {
+            if ($enPanne && str_starts_with($sql, 'update "account_deletion_requests"') && in_array($this->demande->id, $valeurs, true)) {
+                throw new RuntimeException('panne provoquée');
+            }
+        });
+
+        $this->passageA('2026-12-06 02:20:00', 1);
+        $this->assertCompteIntact();
+        $this->assertSame('2026-12-05 22:50:00', $this->demande->fresh()->scheduled_for->toDateTimeString());
+        $this->assertSame('2026-12-06 03:00:00', $suivante->fresh()->scheduled_for->toDateTimeString());
+        $this->assertNotNull($echue->fresh()->executed_at);
+
+        $enPanne = false;
+        $this->passageA('2026-12-06 02:40:00');
+        $this->assertSame('2026-12-06 02:50:00', $this->demande->fresh()->scheduled_for->toDateTimeString());
     }
 
     /** Le rappel invite à annuler : il attend, lui aussi, que l'annulation passe. */

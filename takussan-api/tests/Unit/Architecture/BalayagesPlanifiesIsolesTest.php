@@ -66,6 +66,9 @@ class BalayagesPlanifiesIsolesTest extends TestCase
             'Services\Radar\Observatory\RadarNatureCounter::record',
             'Services\Search\Suggestions\SuggestionIndexBuilder::build',
         ],
+        'une lecture qui protège : une ligne sautée laisserait pénaliser un loyer déjà payé, elle doit arrêter la tâche' => [
+            'Services\Webhooks\PaiementsEnAttenteDeRejeu::echeances',
+        ],
         'défaut connu : un élément qui lève arrête les suivants ; hors du périmètre de P282.03 et de P282.08' => [
             'Console\Commands\AutoCloseMaintenanceRequests::handle',
             'Console\Commands\CheckThresholdAlertsCommand::handle',
@@ -98,7 +101,7 @@ class BalayagesPlanifiesIsolesTest extends TestCase
     ];
 
     /** Le nombre d'exceptions. Il baisse, il ne monte pas. */
-    private const PLAFOND = 61;
+    private const PLAFOND = 62;
 
     public function test_toute_boucle_de_tache_planifiee_passe_par_le_parcours_commun(): void
     {

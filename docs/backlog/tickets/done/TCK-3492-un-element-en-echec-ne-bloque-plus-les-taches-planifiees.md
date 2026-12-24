@@ -66,3 +66,4 @@ Réf : **P282.03** du fichier de pistes. L'écriture en échec était annulée s
 - Rouge avant correctif : les 8 balayages laissaient le deuxième élément intact ; ablation de l'isolement sur `ExpireEndedLeasesJob` → la garde le nomme, et sans la relance finale → 1 rouge.
 - La file rejoue la tâche en échec (`--tries=3`) : les éléments déjà traités ne sont plus sélectionnés.
 - `ApplyLateFeesJob` est aussi modifié par #2033 (P294.01) : seule la ligne d'`use` se croise.
+- Réparation du 2026-12-24 : #2033 (déjà sur `pre-dev`) apportait deux boucles que la garde a refusées. `rendreLeTempsDeMaintenance()` est isolée (ablation : rouge). `PaiementsEnAttenteDeRejeu::echeances()` est une exception, à dessein : sauter une ligne illisible laisserait pénaliser un loyer déjà payé. Le plafond passe donc de 61 à 62, avant sa première fusion.
