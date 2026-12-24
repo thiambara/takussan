@@ -7700,7 +7700,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Une facture part à 0 % de TVA et en XOF quand les réglages de l'agence ne se lisent pas
 - Réf : P285.02
-- Statut : validé — le dialogue ferme l'envoi tant que les réglages de l'agence ne sont pas lus, réponse en cours comprise, et dit l'échec avec « Réessayer » ; jamais 0 ni XOF par défaut ; tests : agence en 500 → alerte et aucun `POST`, réponse retardée → envoi fermé, puis taux et devise de l'agence
+- Statut : fait · TCK-3489
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/hooks/useAgencyInvoiceDefaults.ts:38-57`, `takussan-web/src/components/payments/CreateInvoiceDialog.tsx:55-56,97-102,128-129,160-168`, `takussan-api/app/Services/Model/InvoiceService.php:56-90`
 - Constat :
@@ -7713,6 +7713,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : fermer l'envoi et dire l'échec avec « Réessayer », ou omettre les deux clés tant que l'agence n'est pas lue et que le champ n'a pas été touché. Garde : agence en 500 → jamais `tax_rate: 0` dans l'envoi.
 - Mesure (2026-12-24, c65a7b5df, mesureur) : relu le hook, le dialogue et `InvoiceService::create()` ; test Vitest temporaire (retiré, vrais composants, API simulée au niveau de `fetch`, sans nouvel essai, charge 5 à 8 sur 8 cœurs), vrai hook, agence à 18 % en EUR → lue : envoi `tax_rate: 18, currency: "EUR"` ; en 500 : aucune alerte, envoi `tax_rate: 0, currency: "XOF"`. Le point « à vérifier » l'est : validé avant une réponse retardée de 1,5 s, le même `0` et `XOF` partent. Le constat tient en entier. Classement : V1, taux et devise d'une facture, comme P133.01 et P133.03 ; reste à choisir entre fermer l'envoi avec « Réessayer » et omettre les deux clés. Recommandation : fermer l'envoi, car omettre laisserait l'aperçu annoncer un autre total que la facture créée ; et traiter aussi l'envoi avant la réponse.
 - Mesure (2026-12-24, 7f3ebd3a5, humain) : validé par le porteur le 2026-12-24 (« ok »), décision 123 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : le correctif change la TVA et la devise d'une facture, et la piste offre deux options ».
+- Mesure (2026-12-24, ce89dc7a0, implementeur) : reproduit avant correctif avec le vrai crochet, API simulée au niveau de `fetch` : agence en 500 → aucune alerte ; réponse retardée → envoi ouvert ; 2 tests rouges. Corrigé : l'envoi attend l'agence, l'échec se dit au-dessus des boutons avec « Réessayer », la saisie reste ; un compte sans agence, qui n'a rien à lire, garde l'envoi ouvert. La garde de TCK-3389 couvre maintenant ce crochet, ce qui restait de P285.06. Ablation : la fermeture retirée, 3 rouges, dont la garde ; l'alerte retirée, 1 rouge.
 
 ### Un bail se crée sans la pénalité ni la caution de l'agence quand ses réglages ne se lisent pas
 - Réf : P285.03
