@@ -377,7 +377,7 @@ voie d'écriture (angle 13, puis 47).
 | 298 | Composants montés sous une page rendue au serveur dont le geste n'invalide que des clés de React Query que personne ne lit sur la page (`invalidateQueries` sans `router.refresh()` sous `takussan-web/src/components`, fiches de `takussan-web/src/app/(dashboard)`), hors du bandeau de modération de P279.06 et de `/api/auth/me` de l'angle 202 : geste réussi que l'écran ne montre pas, bouton resté offert, second appui en erreur — né de P279.06 | fait |
 | 299 | Balayages et listes de nouveautés qui retiennent une ligne sur une date posée avant qu'elle ne devienne visible ou éligible (`published_at`, `created_at`, `submitted_at` face à une approbation, une vérification, une levée de suspension ou de verrou, sous `takussan-api/app/Jobs`, `takussan-api/app/Console/Commands` et `takussan-api/app/Services/Crm`), hors des alertes de recherche de P279.05 : élément validé tard jamais annoncé, rapprochement ou relance sautés — né de P279.05 | fait |
 | 300 | Bien occupé par un bail `active` mais resté `available` ou en ligne (fiche et recherche publiques, demandes de réservation et de visite, alertes de recherche, compteurs, `takussan-api/app/Services/Property`, `takussan-api/app/Observers`, `takussan-web/src/app/[locale]/(public)`), hors du second bail de P281.02 et de la phrase « remis en ligne » de l'angle 279 : annonce d'un logement déjà loué, candidature qui ne peut plus être acceptée, statut que personne ne rappelle de changer à la signature ni à la fin du bail — né de P281.02 | fait |
-| 301 | Texte venu de l'extérieur qui porte un octet nul, un caractère de contrôle ou de l'UTF-8 invalide avant une colonne PostgreSQL ou une réponse JSON (corps des webhooks et accusés, relevés bancaires CSV, pages du Radar, saisies des formulaires publics, sous `takussan-api/app/Http/Requests`, `takussan-api/app/Services` et `takussan-api/app/Support`), hors de l'UID iCal de P282.01 et des longueurs des angles 91 et 124 : valeur tronquée en silence, doublon jugé neuf, 500 au lieu d'un refus, ligne qui casse chaque reprise — né de P282.01 | à faire |
+| 301 | Texte venu de l'extérieur qui porte un octet nul, un caractère de contrôle ou de l'UTF-8 invalide avant une colonne PostgreSQL ou une réponse JSON (corps des webhooks et accusés, relevés bancaires CSV, pages du Radar, saisies des formulaires publics, sous `takussan-api/app/Http/Requests`, `takussan-api/app/Services` et `takussan-api/app/Support`), hors de l'UID iCal de P282.01 et des longueurs des angles 91 et 124 : valeur tronquée en silence, doublon jugé neuf, 500 au lieu d'un refus, ligne qui casse chaque reprise — né de P282.01 | fait |
 | 302 | Réponses fabriquées dans les tests du front que l'API ne rend jamais (fonctions de fabrique et `fetch` bouchonné sous `takussan-web/src/**/__tests__`, écrans à plusieurs états : liens publics, paiement, reversement, signature, face aux ressources de `takussan-api/app/Http/Resources` et aux contrôleurs publics), hors du lien de pénalité de P283.01 : état d'écran inatteignable gardé par un test vert, état réel jamais joué, champs qui se contredisent — né de P283.01 | à faire |
 | 303 | Formulaires recopiés d'une lecture, quand cette lecture se relit avec SUCCÈS pendant la saisie (`useEffect` ou ajustement au rendu qui repose l'état sur `data`, `key` tirée d'une date de lecture ou de modification, `form.reset` sur la réponse, sous `takussan-web/src/components`), hors du paramétrage CSV de P284.02 et des relectures en panne de l'angle 284 : saisie effacée au retour sur l'onglet, valeur d'un autre auteur mêlée à la sienne, version relue jamais annoncée — né de P284.02 | à faire |
 | 304 | Réglages d'agence que seul l'écran applique à la création (`takussan-api/app/Services/Model`, `ReglagesDeBailDeLAgence`, `LeaseDefaults`, `StoreLeaseRequest` et leurs pareils pour les biens, factures, reversements et réservations) : champ omis enregistré vide ou à zéro sans que l'API reprenne le réglage ni le dise, pour tout appelant qui ne passe pas par le formulaire, hors des lectures en échec de l'angle 285 et du réglage changé après coup de l'angle 283 — né de P285.03 | à faire |
@@ -10011,3 +10011,107 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Mesure (2026-12-24, 75d75148e, mesureur) : relu `ProspectMatcher`, `ProspectMatchController`, `Favorite::availabilityOf()`, `SendFavoriteChangeAlerts`, `SendSavedSearchAlerts`, TCK-591 et TCK-599 ; test temporaire (retiré, base de test, index Meilisearch de test, horloge au 2026-12-01, charge 7 sur 8 cœurs), bien mensuel publié le jour même puis mis en bail → le lendemain, `matching-properties` propose le bien au prospect et `matching-customers` rend ce prospect ; `GET /api/favorites` rend `available`, et le job des favoris n'envoie rien ; le job des recherches, joué cette fois sur Meilisearch, annonce le bien (`total = 1`) : le troisième point du constat, seulement lu, tient. Témoin, même bien passé `rented` : absent des deux rapprochements, favori `rented`, avis « plus disponible » envoyé, aucune alerte de recherche. Classement : V7, les trois lisent le statut comme c'est écrit (TCK-591 : la liste de `Property::scopePublic` ; TCK-599 : `rented` donne « loué »), et y ajouter le bail change ce que voient l'agent et le client. Recommandation : trancher P300.01 d'abord ; si le bien passe « Loué » à la signature, les trois se règlent sans code de plus. Sinon, n'écarter du rapprochement que les biens occupés sans fin de bail proche, et laisser favoris et alertes suivre l'annonce, qui peut servir à relouer.
 - Mesure (2026-12-24, ca3655ddd, delegue) : relu l'entrée et la `Mesure` du mesureur, `ProspectMatcher` (`UNOFFERABLE_STATUSES`, « même liste que `Property::scopePublic` »), `SendProspectMatchDigest`, `Favorite::availabilityOf()`, `SendFavoriteChangeAlerts`, `docs/features.md:164-165,317`, et TCK-2747 (décision 6 du porteur : une candidature qui commence après la fin du bail reste acceptable) ; aucun test lancé, code cité inchangé depuis 75d75148e (`git log` vide) → le constat tient à la lecture ; P300.01, dont tout dépend, attend encore le porteur. Écarter tout bien occupé, comme l'écrit la `Piste`, cacherait à l'agent la relocation que la décision 6 admet ; et « sans fin de bail proche », dans la `Mesure`, demande un nombre de jours qu'aucun texte ne donne. Recommandation : trancher P300.01 d'abord et ne rien coder ici avant ; si le geste « Loué » y est retenu, les trois cas se règlent pour les biens où l'agent l'accepte. Pour ceux qui restent en ligne, garder le bien dans le rapprochement et y écrire son occupation (« Occupé jusqu'au … ») plutôt que l'écarter, ne pas l'annoncer dans le récapitulatif quotidien tant que son bail n'est pas en préavis, et laisser favoris et alertes suivre l'annonce ; parce que l'agent garde ainsi le choix sans délai à inventer. Il manque au porteur de trancher P300.01, puis de dire s'il préfère signaler ou écarter ces biens, et d'accorder le texte.
 - Mesure (2026-12-24, c561e05ab, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; recommandation de l'agent délégué reprise ; l'agent garde le choix de proposer une relocation, sans délai à inventer ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : dépend de P300.01, ce qu'un bail en cours fait d'une annonce en ligne ».
+
+## Angle 301 — Texte reçu avec un octet nul, un caractère invisible ou de l'UTF-8 invalide
+
+*Exploré le 2026-12-24 sur `pre-dev` a1f5c0469, par l'explorateur, sans sous-agent. Relu par l'explorateur lui-même : `WebhookJournal`, `WebhookPayloadRedactor`, `IntegrationWebhookLog::isReplayable`, les pilotes Wave et Orange Money, `WhatsappCloud`, `PontEntrant`, `MotsDuConsentement`, `RadarWhatsappInbox`, `CsvDriver`, `ParseBankStatementJob`, `StoreBankStatementRequest`, `HtmlCleaner`, `TelephoneSaisi`, `TelephoneJoignable`, `BookingSearch`, `HasQueryBuilder` ; au front, `lib/phone.ts` et `PhoneInput`. Mesures par quatre tests PHP et un test Vitest temporaires (retirés), base de test, charge 5 à 9 sur 8 cœurs ; aucun écran joué au navigateur. Limite commune : aucun fournisseur réel n'a été vu envoyer un tel corps, les corps sont fabriqués. Trouvés justes : le nettoyage des pages du Radar (page en ISO-8859-1 déclarée, caractère coupé, octet nul, entité `&#0;` : texte toujours en UTF-8 valide), le masquage des numéros coupés par des caractères de largeur nulle, le relevé CSV à marque d'ordre UTF-8, l'en-tête `User-Agent` en Windows-1252 (demande de contact enregistrée, 201), la recherche publique des biens. Déjà connus et non repris : l'OFX en Windows-1252 (P157.04) et le `user_agent` coupé (P124.03).*
+
+### Un numéro de téléphone collé avec une marque invisible est refusé, et le champ transforme un numéro étranger en faux numéro sénégalais
+- Réf : P301.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Support/TelephoneSaisi.php:54`, `takussan-api/app/Services/Pont/InvitationsDuPont.php:160`, `takussan-web/src/lib/phone.ts:29-34,73-80`, `takussan-web/src/components/owners/InviteOwnerSheet.tsx:257`, `takussan-web/src/components/service-providers/InviteServiceProviderSheet.tsx:318`
+- Constat :
+  - Le normaliseur retire les espaces, points, tirets ordinaires, parenthèses et barres. Il laisse les marques de sens d'écriture (U+202A, U+202C, U+202D) et le tiret insécable (U+2011). `TrimStrings` de Laravel retire d'autres invisibles aux deux bouts (U+200B, U+200E), pas celles-là (lu, `Str::INVISIBLE_CHARACTERS`).
+  - mesuré, demande de contact publique : `U+202A +221 77 123 45 67 U+202C` → 422 « must be in international format » ; de même `U+202D 77 123 45 67 U+202C`, `77‑123‑45‑67` à tirets insécables, et une espace de largeur nulle au milieu. La même saisie avec U+200E en tête → 201. Création d'un client avec U+202A → 422.
+  - Le numéro affiché à l'écran est juste : la personne lit un refus que rien n'explique.
+  - `PhoneInput` ne garde que les chiffres, donc sauve le numéro sénégalais. Pour un numéro étranger, il ne voit pas le `+` derrière la marque. mesuré, `composerTelephone` : `U+202A +33 6 12 34 56 78 U+202C` → `+22133612345678`, que `isE164` accepte et que l'API refuse (`TelephoneJoignable::defaut` → `phone_e164`).
+  - Les champs sans `PhoneInput` envoient la saisie telle quelle : invitation d'un bailleur, d'un prestataire, fiche de l'agence, console (lu, `profil="telephone"`).
+  - Les fiches de contacts de plusieurs systèmes entourent le numéro copié de ces marques (à vérifier sur un téléphone et sur un poste).
+  - Établi comment : lecture, puis test temporaire par HTTP et test Vitest de `phone.ts`.
+- Piste : retirer les caractères de format (`\p{Cf}`) et tous les tirets (`\p{Pd}`) dans `TelephoneSaisi::normaliser()`, et la même chose en tête de `composerTelephone()` et `normalizePhoneInput()` ; faire passer `InvitationsDuPont::normaliser()` par le normaliseur commun. Tests : les formes ci-dessus, des deux côtés, rendent le même E.164.
+
+### Un webhook signé dont le JSON est illisible est acquitté 200 : le paiement ou les messages sont perdus, et la ligne ne se rejoue pas
+- Réf : P301.02
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Payments/Drivers/WaveDriver.php:140-165`, `takussan-api/app/Services/Pont/Canaux/WhatsappCloud.php:244`, `takussan-api/app/Http/Controllers/Webhook/RadarWhatsappWebhookController.php:56`, `takussan-api/app/Models/IntegrationWebhookLog.php:129-143`
+- Constat :
+  - Une moitié d'émoji (`\ud83d` seul) ou un octet hors UTF-8 dans un champ quelconque rend tout le corps illisible pour PHP. Laravel rend alors une entrée vide, sans erreur, et la signature, prise sur les octets, reste juste (lu).
+  - mesuré, webhook Wave signé `checkout.session.completed`, avec `"business_name":"Awa \ud83d"` → 200, échéance toujours `late` ; témoin sans ce champ → 200, `paid`. Même résultat avec l'octet `E9`.
+  - mesuré, webhook WhatsApp signé dont le nom de profil finit par `\ud83d` → 200, aucun relais, aucun prospect. Un « STOP » envoyé dans le même corps serait perdu aussi (déduit, à vérifier).
+  - Le journal dit `processed`. Pour Wave, `matched_count` est nul et non 0 : la ligne n'entre pas dans « non appariés », et `isReplayable()` la refuse (mesuré pour la ligne, lu pour la règle). Le fournisseur, qui a reçu 200, ne rejoue pas (à vérifier par fournisseur).
+  - Orange Money, lui, refuse en 422 faute d'identifiant (lu).
+  - Gravité tenue à 🟠 : aucun corps de ce genre n'a été observé chez un vrai fournisseur.
+  - Établi comment : lecture, puis test temporaire par HTTP, corps signés.
+- Piste : après la signature, un corps annoncé en JSON qui ne se décode pas est relu en remplaçant l'octet fautif, sinon fermé `failed` avec un code propre, donc rejouable et visible ; jamais 200. Le mettre au même endroit pour tous les webhooks. Test : le corps mesuré solde l'échéance, ou laisse une ligne `failed`.
+
+### Un octet nul dans un champ gardé au journal fait échouer le webhook, et sa ligne reste « reçue » pour toujours
+- Réf : P301.03
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Webhooks/WebhookJournal.php:134-155,184-215`, `takussan-api/app/Services/Webhooks/WebhookPayloadRedactor.php:115-155`
+- Constat :
+  - La vue expurgée est rangée en `jsonb`, qui refuse `\u0000` (erreur 22P05). `authenticated()` l'écrit avant tout traitement : l'appel meurt là (lu).
+  - `close()` enregistre ensuite la même ligne, qui porte encore cette vue : la seconde écriture échoue aussi (lu).
+  - mesuré, hors de toute transaction, accusé Mtarget `{"MsgId":"m\u00001","Status":"3"}` → 500, ligne `received`, sans `http_status`, ni corps, ni date d'authentification ; le même appel rejoué laisse une seconde ligne identique. Témoin sans octet nul → ligne `processed`.
+  - L'en-tête de la classe promet que la ligne est « toujours » fermée, « jamais `received` ». Ni l'alerte d'échec ni le rejeu ne la voient (lu).
+  - mesuré aussi sur Wave : `client_reference` avec un octet nul → 500.
+  - Établi comment : lecture, puis test temporaire par HTTP.
+- Piste : nettoyer les chaînes dans `WebhookPayloadRedactor::scrub()` (octet nul et UTF-8 invalide), et faire que `close()` abandonne la vue si elle ne s'écrit pas. Test : l'appel mesuré est traité, et une vue qui ne s'écrit pas laisse une ligne `failed`.
+
+### Un octet nul coupe un texte en silence : la réponse montre le texte entier, la base n'en garde que le début
+- Réf : P301.04
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/bootstrap/app.php` (aucun filtre d'entrée), `takussan-api/app/Services/Lead/ContactLeadService.php:323,606`, `takussan-api/app/Services/Pont/PontEntrant.php`
+- Constat :
+  - Rien ne refuse ni ne retire l'octet nul à l'entrée. Dans une colonne de texte, tout ce qui le suit disparaît sans erreur ; dans une colonne `jsonb`, l'écriture échoue (lu et mesuré).
+  - mesuré, message de conversation `Avant\u0000apres` → 201, réponse `Avant\u0000apres`, base `Avant`. Client : nom `Di\0op` gardé `Di`, notes `un\0deux` gardées `un`. Message WhatsApp reçu : `Un\0Deux` gardé `Un`.
+  - mesuré, demande de contact publique avec un octet nul dans le message → 201 ; l'avis à l'agent, écrit en `jsonb`, échoue (`lead notification failed`, 22P05). La demande existe, personne n'est prévenu.
+  - mesuré, `POST /api/saved-searches` et l'écriture d'un brouillon d'assistant → 500.
+  - Aucune source ordinaire n'a été établie : un clavier n'en produit pas (à vérifier pour un collage).
+  - Le dépôt a déjà payé ce défaut trois fois, champ par champ : `IdentifiantDeModele`, `InstantIso`, l'UID iCal (P282.01).
+  - Établi comment : lecture, puis test temporaire par HTTP.
+- Piste : un middleware global, à côté de `TrimStrings`, qui retire l'octet nul des entrées, ou les refuse en 422 ; les webhooks signés à part (P301.03). Choisir l'un ou l'autre pour les mots de passe (P301.07). Test : message, client et demande de contact avec un octet nul → texte entier, avis envoyé.
+
+### Une recherche en UTF-8 invalide rend 500 sur douze lectures, dont une publique
+- Réf : P301.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Models/Concerns/HasQueryBuilder.php:282`, `takussan-api/app/Services/Search/SuggestService.php`, `takussan-api/app/Services/Search/MessageSearchService.php:33`, `takussan-api/app/Services/Search/DocumentSearchService.php:29`, `takussan-api/app/Http/Controllers/Api/MessagingContactController.php:168`
+- Constat :
+  - mesuré, `%FF%FE` dans la recherche → 500 `JsonEncodingException` du client Meilisearch sur `search/suggest` (sans compte), `search/messages`, `search/documents`, `agencies`, `conversations/contacts`, `customers`, `customers/pipeline-stats`, `documents`, `me/document-vault`, `maintenance-requests`, `maintenance-requests/summary`, `users`.
+  - Les recherches de réservations, de baux et de conversations ont déjà leur contrôle (`mb_check_encoding`, lu), et la recherche publique des biens rend 200 (mesuré).
+  - Le front encode toujours en UTF-8 : ces appels viennent d'un robot ou d'une adresse abîmée. L'effet est du bruit dans le journal des erreurs, pas une personne bloquée.
+  - Les routes sous `admin/` n'ont pas été balayées.
+  - Établi comment : test temporaire, toutes les lectures sans paramètre de route, sous un administrateur d'agence.
+- Piste : juger l'encodage une fois, dans le filtre `search` commun et dans les services de recherche, avec la règle existante : une saisie hors UTF-8 ne trouve rien. Test : le balayage ci-dessus ne rend aucun 500.
+
+### Un « STOP » entouré d'une marque invisible ou suivi d'un sélecteur d'émoji n'est pas entendu
+- Réf : P301.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Pont/MotsDuConsentement.php:24`, `takussan-api/app/Services/Radar/Whatsapp/RadarWhatsappInbox.php:101-104`
+- Constat :
+  - L'ADR-0132 entend STOP « seul, aux espaces, à la casse et à la ponctuation finale près ». Un caractère invisible n'est ni l'un ni l'autre pour `\s` (lu).
+  - mesuré par le webhook signé du pont : `STOP` → opposé. `STOP` suivi de U+FE0F, ou entre U+2068 et U+2069 → contact toujours `pending`, et le texte devient un prospect de l'agence. Avec U+200E ou U+200B au bord → opposé, parce que `TrimStrings` les retire avant.
+  - mesuré, `RadarWhatsappInbox::isStop()` a le même trou, appelée seule.
+  - « STOP 🛑 » n'est pas entendu non plus : c'est la règle écrite, pas ce défaut.
+  - Quel clavier ajoute ces marques n'est pas établi (à vérifier).
+  - Établi comment : lecture, puis test temporaire.
+- Piste : retirer `\p{Cf}`, `\p{Cc}` et les sélecteurs de variante avant de comparer, dans une seule fonction pour le pont et le Radar. Test : les formes mesurées coupent l'accord.
+
+### Petites améliorations : refus trompeurs et erreurs 500 sur des octets inattendus
+- Réf : P301.07
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/app/Http/Controllers/Public/PublicAgencyController.php:324`, `takussan-api/app/Services/Public/AgentPublic.php:45`, `takussan-api/app/Http/Requests/Auth/RegisterRequest.php`, `takussan-api/app/Http/Requests/Accounting/StoreBankStatementRequest.php:35`, `takussan-web/src/components/messages/engagements/NoterUnEngagement.tsx:72`
+- Constat :
+  - `GET /api/public/agencies/dakar%00x` et `…/agents/dakar%00x` → 500 (22P05, recherche dans les anciens slugs) ; la fiche d'un bien rend 404 (mesuré).
+  - Inscription avec un octet nul dans le mot de passe → 500 « Bcrypt hashing not supported » ; sans lui, 201 (mesuré). La réinitialisation n'a pas été jouée.
+  - Relevé CSV qui contient un octet nul, ou qui finit par `0x1A` → 422 « must be a file of type: csv, txt, ofx » : le fichier est bien un CSV, le motif envoie chercher ailleurs (mesuré, `finfo` y voit un binaire). Un CSV en UTF-16 sans marque d'ordre rend le même message.
+  - Demande de contact envoyée en formulaire avec un octet hors UTF-8 → 500 (22021, mesuré). Le front envoie du JSON.
+  - Corps JSON avec une moitié d'émoji → 422 « le nom, le téléphone et le message sont requis », alors qu'ils y sont (mesuré). `JSON.stringify` l'écrit ainsi quand un `.slice(0, n)` coupe un émoji (mesuré) ; `NoterUnEngagement` coupe de la sorte un titre proposé (lu, cas non joué).
+  - Établi comment : tests temporaires par HTTP, et Vitest pour `JSON.stringify`.
+- Piste : 404 pour un slug à octet nul ; règle de mot de passe sans octet nul ; un message propre au relevé (« contient des caractères non imprimables, réexportez-le ») ; 400 avec un code pour un corps JSON illisible, hors webhooks (P301.02) ; couper par caractères entiers au front. Un test par ligne.
