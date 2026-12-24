@@ -22,7 +22,8 @@ import { filtersToParams, useSearch, type GraineDeRecherche } from '@/hooks/useS
 import { parametresDeLaCarte } from '@/lib/recherche-publique';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
 import { positionVerticale } from '@/hooks/useVerrouDeDefilement';
-import { useMatchesMaxWidth } from '@/hooks/useMatchesMedia';
+import { useMatchesMedia } from '@/hooks/useMatchesMedia';
+import { REQUETE_SOUS_LG } from '@/lib/seuils-d-ecran';
 import { CLES_DE_RECHERCHE, type SearchFilters } from '@/types/search';
 import { CARD_SIZES_SEARCH_GRID } from '@/components/property/card-image-sizes';
 import { ArriveeSponsorisee } from '@/components/boost/arrivee-sponsorisee';
@@ -200,9 +201,6 @@ function useBasDeLaNav(actif: boolean): number | null {
   return bas;
 }
 
-/** Le seuil `lg` de Tailwind. */
-const LG_BREAKPOINT_PX = 1024;
-
 /**
  * TCK-2499 / TCK-2500 — une cellule de la grille : un bien organique ou un emplacement sponsorisé,
  * inséré à la position que l'API a rendue.
@@ -340,7 +338,7 @@ export function PropertiesDiscoveryPage({ titre, graine = null, liensDeLieu = nu
   // liste — sans quoi, la bascule masquée, un visiteur en vue carte y resterait enfermé devant
   // une carte vide, loin de l'état vide qui, lui, ne vit que dans la liste. Sous `lg` seulement :
   // le bureau garde ses onglets, donc sa sortie, et n'est pas modifié.
-  const sousLg = useMatchesMaxWidth(LG_BREAKPOINT_PX - 1);
+  const sousLg = useMatchesMedia(REQUETE_SOUS_LG);
   const aucunResultat = !loading && !error && meta?.total === 0;
   const vue: View = aucunResultat && sousLg ? 'list' : view;
   // TCK-558 — l'état vide ne vit QUE dans la liste. Les puces et la sauvegarde ne quittent la barre

@@ -31,11 +31,9 @@ const EN_PIXELS: readonly string[] = [
   'components/billing/AdminAgencySubscriptionPanel.tsx',
   'components/bookings/BookingTunnel.tsx',
   'components/chat-widget/CorpsDuWidget.tsx',
-  'components/property/PropertiesDiscoveryPage.tsx',
   'components/public/fiche/RechercheDuPortefeuille.tsx',
   'components/reporting/ReportingShell.tsx',
   'components/search/FilterSidebar.tsx',
-  'components/search/OutilsFlottantsDeListe.tsx',
   'context/ChatDraftContext.tsx',
   'lib/mesure-des-visiteurs/signaux-web.ts',
 ];
