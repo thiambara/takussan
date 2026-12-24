@@ -9582,7 +9582,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### L'agent principal est changé, mais l'en-tête et la carte du responsable de la même fiche nomment toujours l'ancien
 - Réf : P298.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3512
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/property-dashboard/PropertyCollaboratorsPanel.tsx:61-67`, `takussan-web/src/app/(dashboard)/app/properties/[id]/page.tsx:205,238,253,287`, `takussan-web/src/components/property-dashboard/fiche/PiecesDeLaLocation.tsx:408-426`
 - Constat :
@@ -9593,6 +9593,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test Vitest temporaire.
 - Piste : `router.refresh()` au succès, comme `ChangerLeTitulaire`. Test : désignation réussie → `refresh` appelé.
 - Mesure (2026-12-24, f5fa17b02, mesureur) : relu `PropertyCollaboratorsPanel.tsx:59-67`, `PiecesDeLaLocation.tsx:408-426` et la page du bien ; test Vitest temporaire (retiré ; API simulée au niveau de `fetch`, routeur doublé, vrais hooks), panneau et `BlocResponsable` rendus ensemble → Moussa désigné : le panneau le marque « Agent principal », la carte dit toujours « Awa Diop · Agent principal », `refresh` 0 fois. Les clés `['property', id, …]` ne portent que des blocs, jamais l'objet du bien (`grep`). L'en-tête, rendu au serveur depuis la même propriété, est lu et non joué. Classement : A1, la spec dit que l'agent principal désigné est l'agent responsable et le contact du bien (`docs/features.md:93`), et `ChangerLeTitulaire`, sur la même page, la relit déjà au succès ; aucun texte ni choix neuf.
+- Mesure (2026-12-24, ab92a8e52, implementeur) : avant correctif, `PropertyCollaboratorsPanel.test.tsx`, Moussa désigné : `refresh` 0 fois au lieu de 1 → `router.refresh()` au succès ; le test passe (14 sur 14), et un refus ne relit rien. Sans le correctif, le test est rouge.
 
 ### Visite planifiée depuis la fiche du client : « Prochaine action » dit toujours « Rien de prévu »
 - Réf : P298.02
