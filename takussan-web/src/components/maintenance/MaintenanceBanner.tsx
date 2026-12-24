@@ -1,28 +1,15 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
-import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { AlertTriangle, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/button';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
-import { ApiError } from '@/lib/api';
-import { appelBff } from '@/lib/bff';
 import { cn } from '@/lib/utils';
-import type { MaintenanceStatusResponse, MaintenanceWindow } from '@/types/super-admin';
-
-async function fetchStatus(): Promise<MaintenanceStatusResponse | null> {
-  try {
-    return await appelBff<MaintenanceStatusResponse>('/api/maintenance/status');
-  } catch (erreur) {
-    // TCK-1221 (P79.06) — une réponse en échec (le 502 `{ code }` du relais quand l'API ne répond
-    // pas) n'est pas un statut : elle est ignorée, sans lever, et le bandeau ne s'affiche pas.
-    if (erreur instanceof ApiError) return null;
-    throw erreur;
-  }
-}
+import type { MaintenanceWindow } from '@/types/super-admin';
+import { useStatutDeMaintenance } from './useStatutDeMaintenance';
 
 /**
  * TCK-572 — l'avis se ferme, pour la session, et revient quand il CHANGE : la même fenêtre qui
@@ -52,28 +39,16 @@ function ecrireMasquage(valeur: string): void {
 
 export function MaintenanceBanner() {
   const pathname = usePathname();
-  const router = useRouter();
   const { user } = useAuth();
   const t = useTranslations('announcements');
   const locale = useLocale();
   const { dateTime } = useFormatteurs();
   // TCK-1227 (P103.08) — 60 s avec une session, 5 minutes pour un visiteur sans session
   // (décision du porteur, 2026-10-22) ; `refetchOnWindowFocus` reste celui du client.
-  const query = useQuery({
-    queryKey: ['maintenance-status'],
-    queryFn: fetchStatus,
-    refetchInterval: user ? 60_000 : 300_000,
-  });
+  const query = useStatutDeMaintenance(user ? 60_000 : 300_000);
   const status = query.data?.data;
   const fenetre = status?.window;
-  const isSuperAdmin = user?.roles?.includes('super_admin') ?? false;
   const [masque, setMasque] = useState<string | null>(lireMasquage);
-
-  useEffect(() => {
-    if (status?.active && fenetre?.mode === 'down' && !isSuperAdmin && pathname !== '/maintenance') {
-      router.replace('/maintenance');
-    }
-  }, [isSuperAdmin, pathname, router, status?.active, fenetre?.mode]);
 
   if (!status?.show_banner || !fenetre || pathname === '/maintenance') return null;
   const courante = empreinte(fenetre, status.active);

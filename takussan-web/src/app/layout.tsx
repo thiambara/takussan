@@ -12,6 +12,7 @@ import { QueryProvider } from '@/components/providers/QueryProvider';
 import { FeatureFlagProvider } from '@/components/providers/FeatureFlagProvider';
 import { UserLocationProvider } from '@/components/providers/UserLocationProvider';
 import { BandeauxDuSite } from '@/components/announcements/BandeauxDuSite';
+import { AvisDeMaintenance } from '@/components/maintenance/AvisDeMaintenance';
 import { ChatWidget } from '@/components/chat-widget/ChatWidget';
 import { IndicateurDeNavigation } from '@/components/shared/IndicateurDeNavigation';
 import { MemoireDeLaPagePublique } from '@/components/auth/MemoireDeLaPagePublique';
@@ -197,6 +198,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                           à z égal c'est l'ordre du document qui pose le panneau sur la barre.
                           Garde : `ChatWidget.test.tsx`. */}
                       <ChatWidget />
+                      {/* TCK-3460 — un arrêt complet recouvre la page ouverte, sans la démonter. */}
+                      <AvisDeMaintenance />
                       {libellesDuLabo && <LaboDePalettes libelles={libellesDuLabo} />}
                     </ChatDraftProvider>
                   </FloatingDockProvider>

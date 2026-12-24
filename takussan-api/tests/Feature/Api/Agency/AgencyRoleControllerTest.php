@@ -10,13 +10,16 @@ use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\AgentProfile;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\ApiTestCase;
+use Tests\Concerns\CreatesAgencyMembers;
 
 /**
  * TCK-279 — AC2 à AC5 : CRUD des rôles d'agence.
  */
 class AgencyRoleControllerTest extends ApiTestCase
 {
+    use CreatesAgencyMembers;
     use RefreshDatabase;
 
     private Agency $agency;
@@ -70,6 +73,51 @@ class AgencyRoleControllerTest extends ApiTestCase
         $this->actingAsApi($agent);
 
         $this->apiGet("/api/agencies/{$this->agency->id}/roles")->assertForbidden();
+    }
+
+    /**
+     * P273.06 (TCK-3333 ; ADR-0031, amendement du 2026-12-23, § 4) — les rôles se lisent par qui tient
+     * `team.assign_role` ou une capacité `roles.*` ; chaque geste garde la sienne.
+     */
+    #[DataProvider('capacitesDesRoles')]
+    public function test_one_role_capability_opens_the_reading_and_only_its_own_gesture(?Capability $seule): void
+    {
+        $gardees = [Capability::TeamAssignRole, Capability::RolesCreateCustom, Capability::RolesEditCustom, Capability::RolesDeleteCustom];
+        $membre = $this->adminWithout($this->agency, ...array_filter($gardees, fn (Capability $c): bool => $c !== $seule));
+        $role = AgencyRole::factory()->ofType(AgencyRoleBaseType::Agent)->create(['agency_id' => $this->agency->id]);
+        $agent = AgentProfile::factory()->create(['agency_id' => $this->agency->id]);
+        $this->actingAsApi($membre);
+        $base = "/api/agencies/{$this->agency->id}";
+
+        $attendu = fn (Capability $c, int $statut): int => $seule === $c ? $statut : 403;
+        $lecture = $seule === null ? 403 : 200;
+        $this->apiGet("{$base}/roles")->assertStatus($lecture);
+        $this->apiGet("{$base}/roles/{$role->id}")->assertStatus($lecture);
+        // Qui porte quel rôle se lit avec le droit d'attribuer, pas avec celui de définir.
+        $this->apiGet("{$base}/role-assignments?user_ids={$agent->user_id}")->assertStatus($attendu(Capability::TeamAssignRole, 200));
+
+        $this->apiPost("{$base}/roles", ['name' => 'Neuf', 'base_profile_type' => 'agent'])
+            ->assertStatus($attendu(Capability::RolesCreateCustom, 201));
+        $this->apiPatch("{$base}/roles/{$role->id}", ['name' => 'Renommé'])
+            ->assertStatus($attendu(Capability::RolesEditCustom, 200));
+        $this->apiPatch("/api/profiles/{$agent->id}/agency-role", ['profile_type' => 'agent', 'agency_role_id' => $role->id])
+            // Refusé en 404 : la réaffectation ne dit pas si le profil existe (`AgencyAndRoleExistenceOracleTest`).
+            ->assertStatus($seule === Capability::TeamAssignRole ? 200 : 404);
+        if ($seule !== Capability::TeamAssignRole) {
+            $this->apiDelete("{$base}/roles/{$role->id}")->assertStatus($attendu(Capability::RolesDeleteCustom, 200));
+        }
+    }
+
+    /** @return array<string, array{0: ?Capability}> */
+    public static function capacitesDesRoles(): array
+    {
+        return [
+            'aucune' => [null],
+            'attribuer' => [Capability::TeamAssignRole],
+            'créer' => [Capability::RolesCreateCustom],
+            'modifier' => [Capability::RolesEditCustom],
+            'supprimer' => [Capability::RolesDeleteCustom],
+        ];
     }
 
     public function test_index_does_not_leak_roles_from_another_agency(): void

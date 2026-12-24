@@ -46,8 +46,11 @@ export interface ExigenceAdmin {
   readonly role: 'admin';
   /** `standard` : refusée à une agence `individual` ET à un `kind` qu'on n'a pas pu lire. */
   readonly agence?: 'standard';
-  /** Une valeur de `App\Models\Enums\Capability`, jugée sur `GET /api/me/capabilities`. */
-  readonly capacite?: string;
+  /**
+   * Une valeur de `App\Models\Enums\Capability`, jugée sur `GET /api/me/capabilities`. Une liste :
+   * une seule suffit (P273.06).
+   */
+  readonly capacite?: string | readonly string[];
   /**
    * TCK-1412 (P148.01, P148.02) — les capacités qui ouvrent la page à un profil SANS rôle
    * d'administration : une délégation `agency_admin`, ou un rôle personnalisé de base `agent`. Une
@@ -85,11 +88,17 @@ const TABLE = [
     menu: { cle: 'team', icone: Users },
   },
   // TCK-279 — juste sous « Équipe » : on attribue un rôle là, on le définit ici.
-  // TCK-1274 (P148.04) — la liste des rôles exige `team.assign_role` (`AgencyRolePolicy::viewAny`) :
-  // sans elle, l'API rend 403 et la page entière est en erreur.
+  // TCK-1274 (P148.04) — la liste des rôles exige une capacité de lecture (`AgencyRolePolicy::viewAny`) :
+  // sans aucune, l'API rend 403 et la page entière est en erreur.
   {
+    // P273.06 (TCK-3333) — une seule suffit (`AgencyRolePolicy::LECTURE`). En ligne : `check-notification-target-audience.mjs` la lit.
     chemin: '/app/agency/roles',
-    exige: { role: 'admin', agence: 'standard', capacite: 'team.assign_role', ouvertePar: ['team.assign_role'] },
+    exige: {
+      role: 'admin',
+      agence: 'standard',
+      capacite: ['team.assign_role', 'roles.create_custom', 'roles.edit_custom', 'roles.delete_custom'],
+      ouvertePar: ['team.assign_role', 'roles.create_custom', 'roles.edit_custom', 'roles.delete_custom'],
+    },
     menu: { cle: 'roles', icone: KeyRound },
   },
   {
@@ -188,8 +197,9 @@ export function pageAccessible(page: PageAdmin, ctx: ContexteAdmin): boolean {
   if (page.exige.agence === 'standard' && ctx.agence !== null && ctx.agence.kind !== 'standard') {
     return false;
   }
-  if (page.exige.capacite !== undefined && !(ctx.capacites ?? []).includes(page.exige.capacite)) {
-    return false;
+  if (page.exige.capacite !== undefined) {
+    const suffisantes = [page.exige.capacite].flat();
+    if (!suffisantes.some((c) => (ctx.capacites ?? []).includes(c))) return false;
   }
   return true;
 }

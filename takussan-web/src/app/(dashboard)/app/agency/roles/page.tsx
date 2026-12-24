@@ -3,7 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { Building2 } from 'lucide-react';
 
 import { getMeAction } from '@/app/actions/auth';
-import { garderPageAdmin } from '@/lib/access/pages-admin-server';
+import { capacitesDuProfilActif, garderPageAdmin } from '@/lib/access/pages-admin-server';
 import { AgencyRolesConsole } from '@/components/admin/roles/AgencyRolesConsole';
 import { RoleDelegationsSection } from '@/components/admin/roles/RoleDelegationsSection';
 import { EmptyState } from '@/components/feedback';
@@ -54,6 +54,12 @@ export default async function AdminRolesPage() {
     );
   }
 
+  // P273.06 (TCK-3333) — la page s'ouvre à qui définit les rôles ; les délégations, elles, se lisent
+  // avec `team.delegate_role` (`RoleDelegationPolicy::viewAny`). Sans elle, la section ne montrerait
+  // que son erreur 403. Capacités illisibles : la section reste, et dit elle-même sa panne.
+  const capacites = await capacitesDuProfilActif();
+  const litLesDelegations = capacites === null || capacites.includes('team.delegate_role');
+
   return (
     <div className="space-y-6">
       <PageHeader title={t('page.title')} description={t('page.subtitle')} />
@@ -71,8 +77,12 @@ export default async function AdminRolesPage() {
         dérogation dans le temps à ce que la console définit. On lit d'abord
         ce qu'un rôle permet, ensuite qui l'emprunte et jusqu'à quand.
       */}
-      <Separator />
-      <RoleDelegationsSection agencyId={user.agency_id} />
+      {litLesDelegations ? (
+        <>
+          <Separator />
+          <RoleDelegationsSection agencyId={user.agency_id} />
+        </>
+      ) : null}
     </div>
   );
 }
