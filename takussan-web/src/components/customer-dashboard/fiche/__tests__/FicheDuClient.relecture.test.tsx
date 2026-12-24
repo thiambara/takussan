@@ -171,3 +171,35 @@ describe('les biens correspondants après une recherche modifiée (TCK-3518, P29
     await waitFor(() => expect(compte()).toHaveTextContent('1 bien correspond'));
   });
 });
+
+describe('la prochaine action après un geste sur les tâches du dossier (TCK-3520, P298.05)', () => {
+  const TACHE = { id: 4, title: 'Rappeler Awa', status: 'open', due_at: '2030-11-20T10:00:00Z' };
+
+  beforeEach(() => {
+    api.sur('GET', '/api/tasks', page([TACHE]));
+  });
+
+  it('tâche cochée : la page se relit', async () => {
+    api.sur('PATCH', '/api/tasks/4', { data: { ...TACHE, status: 'done' } });
+    await monter(AWA, 'section=taches');
+    await userEvent.click(await screen.findByLabelText('Marquer « Rappeler Awa » comme faite'));
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+  });
+
+  it('tâche ajoutée : la page se relit', async () => {
+    api.sur('POST', '/api/tasks', { data: { ...TACHE, id: 5 } }, 201);
+    await monter(AWA, 'section=taches');
+    await userEvent.type(screen.getByLabelText('Titre de la tâche'), 'Relancer');
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter une tâche' }));
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+  });
+
+  it('tâche refusée : le refus se dit, la page ne se relit pas', async () => {
+    api.refuser('PATCH', '/api/tasks/4', 403, { message: 'refusé' });
+    await monter(AWA, 'section=taches');
+    await userEvent.click(await screen.findByLabelText('Marquer « Rappeler Awa » comme faite'));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    await api.auRepos();
+    expect(refresh).not.toHaveBeenCalled();
+  });
+});
