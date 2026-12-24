@@ -295,7 +295,7 @@ function ContenuDeLaPalette({
       <p role="status" className="sr-only">
         {t('resultats', { count: resultats.length })}
       </p>
-      <div className="min-h-0 flex-1 overflow-y-auto pb-4 md:max-h-[min(60dvh,32rem)] md:flex-none md:pb-2">
+      <div className="min-h-0 flex-1 overflow-y-auto pb-4 md:max-h-[min(60dvh,32rem)] md:flex-initial md:pb-2">
         {requete.length > 0 && requete.length < MIN ? <p className="px-4 pt-3 text-ui text-muted-foreground">{t('minimum')}</p> : null}
         {pret && erreur ? (
           <p role="alert" className="px-4 pt-3 text-ui text-destructive">

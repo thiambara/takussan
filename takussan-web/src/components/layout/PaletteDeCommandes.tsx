@@ -298,7 +298,7 @@ function ContenuDeLaPalette({ contexteDuMenu, ouverte, champ, fermer }: ContenuD
           id={idListe}
           role="listbox"
           aria-label={t('titre')}
-          className="min-h-0 flex-1 overflow-y-auto px-2 pb-4 md:max-h-[min(60dvh,var(--spacing)*112)] md:flex-none md:p-2"
+          className="min-h-0 flex-1 overflow-y-auto px-2 pb-4 md:max-h-[min(60dvh,var(--spacing)*112)] md:flex-initial md:p-2"
         >
           {parGroupe.map(([groupe, liste], rangDuGroupe) => (
             <div key={groupe} role="group" aria-labelledby={`${idListe}-${groupe}`} className={cn(rangDuGroupe > 0 && 'mt-2')}>
