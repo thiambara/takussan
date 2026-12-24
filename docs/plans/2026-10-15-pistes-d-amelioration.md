@@ -8367,7 +8367,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Planifier une visite rend le nom, le téléphone et l'e-mail d'un client dont la fiche est refusée à l'agent
 - Réf : P290.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V3, V2 : coordonnées d'un client, et sort d'une demande déjà liée à une fiche illisible
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Requests/Api/StorePropertyVisitRequest.php:170`, `takussan-api/app/Rules/ClientDeLAgence.php:22-35`, `takussan-api/app/Http/Controllers/Api/PropertyVisitController.php:477-506`, `takussan-api/app/Http/Resources/PropertyVisitResource.php:155,729`
 - Constat :
@@ -8378,10 +8378,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - L'écran ne propose que les clients lisibles, sa liste venant de l'API (déduit, à vérifier) : le trou est celui d'un appel direct.
   - Établi comment : lecture, puis requêtes HTTP de test.
 - Piste : juger `view` sur la fiche choisie, comme la conversion d'une demande. Test : agent sans `crm.view_all`, fiche d'un collègue → refus, aucune visite créée ; témoin avec sa propre fiche → 201.
+- Mesure (2026-12-24, e6a910aef, mesureur) : relu la règle, la requête et `planForCustomer` ; test temporaire (retiré ; requêtes HTTP, base de test, charge 2 à 4 sur 8 cœurs), agent sans `crm.view_all`, fiche d'un collègue → fiche 403, visite 201 avec nom, téléphone et e-mail du client, et la réponse dit la visite confirmée et un SMS parti au client ; sa propre fiche 201 ; identifiant inconnu 422. Le constat tient. « L'écran ne propose que les clients lisibles » est inexact : la boîte des demandes envoie `customer_id` = la fiche déjà liée à la demande (lu, `ContactLeadsInbox.tsx`, `PlanifierUneVisite.tsx`), et ce cas, joué avec une fiche illisible, rend 201 aujourd'hui. La visite porte alors les coordonnées de la demande, que l'agent lit déjà. Classement : V3 et V2, le correctif change qui atteint des données personnelles et, écrit sans exception, refuserait à un agent de planifier depuis une demande qu'il a le droit de lire. Recommandation : exiger `view` sur la fiche choisie, sauf si c'est celle que la demande citée porte déjà.
 
 ### Créer une facture pour un client illisible suffit pour lire ses coordonnées dans le PDF
 - Réf : P290.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V3, V2 : coordonnées d'un client, et facture d'un bail lisible dont le client ne l'est pas
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Model/InvoiceService.php:48-52`, `takussan-api/app/Http/Requests/Api/StoreInvoiceRequest.php:38`, `takussan-api/resources/views/pdf/invoices/default.blade.php:40-44`
 - Constat :
@@ -8390,10 +8391,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - L'agent garde ensuite une facture à son nom d'émetteur sur un client qu'il ne suit pas (lu).
   - Établi comment : lecture, puis requêtes HTTP de test.
 - Piste : exiger `view` sur le client dans `canIssue`. À corriger avec P290.01, qui a la même cause. Test : fiche refusée → facture refusée, aucune ligne créée.
+- Mesure (2026-12-24, e6a910aef, mesureur) : relu `InvoiceService::create`, `StoreInvoiceRequest` et le gabarit ; test temporaire (retiré ; requêtes HTTP, base de test, charge 2 à 4 sur 8 cœurs), mêmes acteurs qu'en P290.01 → facture 201, PDF 200, et le client passé au gabarit porte prénom, téléphone et e-mail (données de la vue relevées, texte du PDF non extrait) ; témoin sur sa propre fiche 201. Le constat tient. Cas que la piste ne voit pas : un bail de l'agence avec ce même client se lit (200, coordonnées du locataire comprises avec `include=tenant`), et une facture rattachée à ce bail se crée (201) ; exiger `view` sur la fiche la refuserait. Classement : V3 et V2, le correctif retire un geste que le rôle système d'agent accorde (`invoices.create`) et touche aux données personnelles. Recommandation : exiger `view` sur le client, ou une facture rattachée à un bail ou une réservation de ce client que l'émetteur lit.
 
 ### Un agent qui n'a que le droit d'inviter suspend et retire ses collègues par `/api/profiles`
 - Réf : P290.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : aligner les deux routes sur `team.suspend` et `team.remove`, ou les retirer
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/routes/api/profiles.php:12,18`, `takussan-api/app/Policies/AgentProfilePolicy.php:51-63,87-109`, `takussan-api/app/Http/Controllers/Api/AgentProfileController.php:39-83`, `takussan-api/app/Http/Requests/Api/SuspendTeamMemberRequest.php:30-31`, `takussan-api/app/Policies/AgencyPolicy.php:155-163`
 - Constat :
@@ -8407,10 +8409,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - `GesteEtFicheParityTest` écarte `AgentProfile`, faute de fiche : il ne pouvait pas le voir (lu).
   - Établi comment : lecture, puis requêtes HTTP de test.
 - Piste : `AgentProfilePolicy::suspend` et `::delete` jugent `team.suspend` et `team.remove` dans l'espace ouvert, comme la porte principale ; ou retirer les deux routes, ce qui se décide. Garde : un test qui joue les deux portes avec les mêmes rôles et compare les verdicts.
+- Mesure (2026-12-24, e6a910aef, mesureur) : relu les routes, `AgentProfilePolicy`, `AgentInvitationService` et `SuspendTeamMemberRequest` ; test temporaire (retiré ; requêtes HTTP, base de test, charge 2 à 4 sur 8 cœurs), chaque geste par les deux portes → agent avec `team.invite` seul, et admin privé de `team.suspend` et `team.remove` : 403 par la porte principale, 200 et 204 par `/api/profiles` ; agent ordinaire 403 partout. Le constat tient, avec deux points de plus. Autre espace, non joué par l'explorateur : admin de A sous l'espace B, 403 par la porte principale, 200 et 204 par `/api/profiles`. À l'inverse, un agent avec `team.suspend` sans `team.invite` ne suspend par aucune porte (403, collègue resté actif) : la porte principale passe par `AgentInvitationService::suspend()`, qui rejuge `AgentProfilePolicy::suspend` ; avec les deux capacités, 200. `team.suspend` seul ne sert donc à rien. Classement : V2, le correctif change qui suspend et retire un collègue, et la piste laisse deux options. Recommandation : `suspend` juge `team.suspend`, `delete` juge `team.remove`, dans l'espace ouvert, en gardant l'exception de l'administrateur principal de `AgencyPolicy::removeMember` ; les deux portes sont ainsi réparées, et les routes restent.
 
 ### Depuis l'espace d'une autre agence, on encaisse et on rembourse une réservation dont la fiche est refusée
 - Réf : P290.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V1, V2 : encaisser et rembourser une réservation depuis l'espace d'une autre agence
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Booking/BookingMoneyAccess.php:47-52,59-90`, `takussan-api/app/Http/Requests/Api/RefundBookingPaymentRequest.php`, `takussan-api/app/Http/Requests/Concerns/AuthorizesTransitionally.php:98-104`
 - Constat :
@@ -8423,10 +8426,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - La personne a bien ces droits dans A : il n'y a pas de fuite vers un tiers, mais une écriture d'argent dans une agence qu'elle n'a pas ouverte.
   - Établi comment : lecture, puis requêtes HTTP de test.
 - Piste : juger l'espace ouvert, comme `ReservationsLisibles`, en gardant le bailleur direct et la console. Confirmer d'abord que l'amendement remplace le choix de TCK-596. Test : espace B → 403 et aucun paiement ; espace A → 201.
+- Mesure (2026-12-24, e6a910aef, mesureur) : relu `BookingMoneyAccess`, ses deux requêtes et l'amendement d'ADR-0031 du 2026-12-23 ; test temporaire (retiré ; requêtes HTTP, base de test, charge 2 à 4 sur 8 cœurs), admin de A et agent de B, réservation de A → sous l'espace B : fiche et liste des paiements 403, confirmation 403, mais encaissement 201 (20 000 XOF, `paid`) et remboursement 200 (10 000 XOF) ; loyer d'un bail de A 403. Sous l'espace A, fiche, encaissement et remboursement passent. Le constat tient. Les textes ne s'accordent pas : TCK-596 choisit `isStaffAt` « dans cette agence » et l'écrit dans la classe, l'amendement du 2026-12-23, point 2, exige l'espace ouvert pour un geste d'agence sans citer l'argent d'une réservation. Classement : V1 et V2, écriture de paiements, et refus neuf à un compte qui détient ce droit dans A. Recommandation : exiger l'espace ouvert dans la seule branche du personnel (`BasePolicy::dansLEspaceDe`), bailleur direct, client payeur et console inchangés.
 
 ### Un agent parti de l'agence efface encore ses notes du suivi client, et l'administrateur ne peut en effacer aucune
 - Réf : P290.05
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/CustomerNoteController.php:53-62`, `takussan-api/routes/api/customers.php:50`
 - Constat :
@@ -8436,10 +8440,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Aucun appelant trouvé sous `takussan-web/src` : appel direct seulement. L'auteur doit connaître l'identifiant de la note.
   - Établi comment : lecture, puis requêtes HTTP de test.
 - Piste : exiger `view` sur le client avant la règle d'auteur. Le droit de l'administrateur est une décision à part. Test : auteur parti → 403, note gardée ; auteur en poste → 204.
+- Mesure (2026-12-24, e6a910aef, mesureur) : relu `CustomerNoteController` ; test temporaire (retiré ; requêtes HTTP, base de test, charge 2 à 4 sur 8 cœurs) → auteur au profil retiré : fiche 403, notes 403, suppression de sa note 204, note disparue ; auteur suspendu, que l'explorateur n'avait que lu : mêmes réponses ; auteur en poste : 200, 200 et 204 ; administrateur en poste : 403 sur la note d'un agent, dans les trois cas. Le constat tient ; la suppression est réversible en base (`SoftDeletes`, lu). Retenu pour sa première moitié, la seconde (droit de l'administrateur) étant un choix que la piste met déjà à part. Classement : A1, ADR-0031 § 3 (un profil non actif ne confère rien) et son amendement du 2026-10-24, B.1 (l'auteur ne garde que ce que son appartenance lui laisse) écrivent la règle, et lire comme écrire une note exigent déjà `view` ; le correctif attendu ajoute `authorize('view', $customer)` à `destroy`, avant la règle d'auteur inchangée, sans ouvrir de droit à l'administrateur.
 
 ### La file des accueils de locataires en attente reste ouverte à un administrateur suspendu
 - Réf : P290.06
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/Agency/TenantOnboardingPendingController.php:47-50`, `takussan-api/app/Models/Concerns/HasProfiles.php:195-201`
 - Constat :
@@ -8449,10 +8454,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Portée limitée : la ligne rend `lease_id`, `user_id` et des dates d'étape, sans nom ni téléphone (mesuré). La suspension coupe les jetons ; la personne doit se reconnecter.
   - Établi comment : lecture, puis requêtes HTTP de test.
 - Piste : juger par `staffAgencyId()`, qui lit l'espace ouvert. Test : administrateur suspendu → 403 ; espace d'une autre agence → 403.
+- Mesure (2026-12-24, e6a910aef, mesureur) : relu le contrôleur et `HasProfiles` ; test temporaire (retiré ; requêtes HTTP, base de test, charge 2 à 4 sur 8 cœurs) → administrateur suspendu : fiche du bail 403, file 200 ; admin de A sous l'espace B : 403 et 200 ; agent actif de A sous l'espace B, non joué par l'explorateur : 403 et 200 aussi, la branche `isAgentAt` ne lisant pas l'espace ouvert ; agent et admin sous l'espace A : 200 et 200 ; bailleur : file 403. Le constat tient, sauf sa portée : avec `include=user,lease`, l'administrateur suspendu reçoit le nom, l'e-mail et le téléphone du locataire, et le bail. Classement : A1, ADR-0031 § 1 veut que toute clause de périmètre d'agence lise `staffAgencyId()`, et § 3 qu'un profil suspendu ne confère rien ; le correctif attendu remplace les deux tests de profil par `staffAgencyId() === agence de la route`, ce qui garde le personnel actif, admet une délégation en vigueur comme le § 1 l'écrit, et laisse le bailleur dehors.
 
 ### Petites améliorations : quittance lue par un collaborateur et avis sur une visite d'un bien supprimé
 - Réf : P290.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : la quittance refusée au collaborateur hors de l'espace de l'agence
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Http/Controllers/Api/DocumentPdfController.php:250-274`, `takussan-api/app/Http/Controllers/Api/PropertyVisitController.php:685-700`
 - Constat :
@@ -8460,3 +8466,4 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Avis de l'agent sur une visite terminée : un collègue de l'agence peut le déposer tant que le bien existe (200) ; bien à la corbeille, la fiche de la visite lui reste ouverte (200) et l'avis rend 403 `visit.feedback_agent_only` (mesuré). `$visit->property` y vaut `null`, alors que la lecture de la visite retrouve le bien supprimé (lu). Le message dit « agent en charge », ce qui n'est pas la raison.
   - Établi comment : lecture, puis requêtes HTTP de test.
 - Piste : l'espace ouvert dans la branche du collaborateur ; dans l'avis, le même lecteur du bien que la fiche de la visite. Tests : un par cas.
+- Mesure (2026-12-24, e6a910aef, mesureur) : relu `mayReadReceipts`, `feedback` et `VisitesLisibles::bien` ; test temporaire (retiré ; requêtes HTTP, base de test, charge 2 à 4 sur 8 cœurs) → sous l'espace B, fiche du bail et quittance 403 et 403 ; collaborateur `manager` accepté du bien, 403 et 200 ; sous l'espace A, 200 partout. Avis « agent » d'un collègue : 200 bien en ligne ; bien à la corbeille, fiche de la visite 200 et avis 403 `visit.feedback_agent_only` ; le bailleur du bien reçoit le même 403, ce que le constat ne disait pas. Le constat tient en entier. Classement : V2 pour la quittance, une lecture voulue par TCK-1154 serait retirée à un compte qui l'a aujourd'hui, et l'amendement d'ADR-0031 du 2026-12-23 ne parle que des gestes. L'avis seul relèverait de A1 : ADR-0138, amendement du 2026-12-23, écrit que supprimer un bien ne change pas qui agit sur la visite. Recommandation : l'avis lit le bien par `VisitesLisibles::bien()` ; la quittance du collaborateur exige l'espace ouvert, comme la fiche du bail.
