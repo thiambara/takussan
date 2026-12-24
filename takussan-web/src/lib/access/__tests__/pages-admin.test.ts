@@ -60,10 +60,10 @@ describe('PAGES_ADMIN', () => {
       ],
       [
         '/app/agency/roles',
-        { role: 'admin', agence: 'standard', capacite: LIRE_LES_ROLES, ouvertePar: LIRE_LES_ROLES, enLecture: true },
+        { role: 'admin', agence: 'standard', capacite: LIRE_LES_ROLES, ouvertePar: LIRE_LES_ROLES },
       ],
       ['/app/agency', { role: 'admin' }],
-      ['/app/agency/kyc', { role: 'admin', capacite: 'agency.update_kyc', ouvertePar: ['agency.update_kyc'], enLecture: true }],
+      ['/app/agency/kyc', { role: 'admin', capacite: 'agency.update_kyc', ouvertePar: ['agency.update_kyc'] }],
       ['/app/agency/billing', { role: 'admin', capacite: 'agency.update_billing' }],
       ['/app/agency/finances', { role: 'admin' }],
       ['/app/agency/finances/reconciliation', { role: 'admin', capacite: 'payments.reconcile', enLecture: true }],

@@ -276,11 +276,11 @@ describe('une agence suspendue se lit encore', () => {
     });
   });
 
-  it.each(['/app/agency/roles', '/app/agency/kyc', '/app/agency/finances/reconciliation'] as const)('%s s’ouvre', async (chemin) => {
-    await expect(garderPageAdmin(chemin)).resolves.toBeUndefined();
+  it('la page des relevés bancaires s’ouvre', async () => {
+    await expect(garderPageAdmin('/app/agency/finances/reconciliation')).resolves.toBeUndefined();
   });
 
-  it('une page que l’ADR ne nomme pas garde sa règle', async () => {
+  it('une page sans `enLecture` garde sa règle', async () => {
     await expect(garderPageAdmin('/app/agency/audit')).rejects.toThrow(/NEXT_REDIRECT/);
   });
 

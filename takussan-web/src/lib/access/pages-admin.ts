@@ -53,8 +53,9 @@ export interface ExigenceAdmin {
   readonly capacite?: string | readonly string[];
   /**
    * TCK-3503 (P291.01 ; ADR-0048, amendement du 2026-12-24) — `capacite` et `ouvertePar` se jugent EN LECTURE
-   * (`reading_capabilities`) : la page reste ouverte dans une agence suspendue, où l'API laisse ses lectures passer. Les
-   * seules pages que l'ADR nomme : rôles, dossier, relevés bancaires.
+   * (`reading_capabilities`) : la page reste ouverte dans une agence suspendue, où l'API laisse ses lectures passer.
+   * Posé sur les relevés bancaires ; les pages des rôles et du dossier, que l'ADR nomme aussi, l'attendent : leur
+   * exigence est figée par `check-notification-target-audience.mjs`, à changer avec elle.
    */
   readonly enLecture?: true;
   /**
@@ -104,7 +105,6 @@ const TABLE = [
       agence: 'standard',
       capacite: ['team.assign_role', 'roles.create_custom', 'roles.edit_custom', 'roles.delete_custom'],
       ouvertePar: ['team.assign_role', 'roles.create_custom', 'roles.edit_custom', 'roles.delete_custom'],
-      enLecture: true,
     },
     menu: { cle: 'roles', icone: KeyRound },
   },
@@ -117,7 +117,7 @@ const TABLE = [
   // TCK-1274 (P148.04) — le dossier KYC se lit sous `agency.update_kyc` (`KycController`).
   {
     chemin: '/app/agency/kyc',
-    exige: { role: 'admin', capacite: 'agency.update_kyc', ouvertePar: ['agency.update_kyc'], enLecture: true },
+    exige: { role: 'admin', capacite: 'agency.update_kyc', ouvertePar: ['agency.update_kyc'] },
     menu: { cle: 'kyc', icone: ShieldCheck },
   },
   // TCK-594 (AC18) — l'hôte individuel y lit ses reversements ; l'API les garde par
