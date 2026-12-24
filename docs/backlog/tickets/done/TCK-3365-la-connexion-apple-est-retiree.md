@@ -3,7 +3,7 @@ id: TCK-3365
 title: "La connexion Apple est retirée tant qu'aucun compte Apple ni application iPhone n'est décidé"
 status: done
 phase: P2
-family: chore
+family: full
 estimate: S
 wave: null
 created: 2026-12-24
