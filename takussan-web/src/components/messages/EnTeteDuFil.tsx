@@ -19,7 +19,8 @@ import { IconeWhatsApp } from '@/components/crm/IconeWhatsApp';
 import { isReachable, telHref, whatsappHref } from '@/components/crm/contact';
 import { useAuth } from '@/context/AuthContext';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
-import { useMatchesMaxWidth } from '@/hooks/useMatchesMedia';
+import { useMatchesMedia } from '@/hooks/useMatchesMedia';
+import { REQUETE_SOUS_LG } from '@/lib/seuils-d-ecran';
 import { useConversationContext, useToggleMute } from '@/lib/queries/conversations';
 import { initiales } from '@/lib/fiche-publique';
 import { cn } from '@/lib/utils';
@@ -39,9 +40,6 @@ import type { GestesDuFil } from './GestesDuFil';
  * bail, intervention, pipeline), que seule la page lit.
  */
 export const ID_COLONNE_DE_CONTEXTE = 'messagerie-contexte';
-
-/** Sous `lg`, la messagerie est une seule colonne : l'en-tête du fil est celui du téléphone. */
-const SOUS_LG_PX = 1023;
 
 interface EnTeteDuFilProps {
   readonly conversationId: number;
@@ -127,7 +125,8 @@ export function EnTeteDuFil({
   const t = useTranslations('messaging');
   const tWidget = useTranslations('messaging.widget');
   const { user } = useAuth();
-  const compact = useMatchesMaxWidth(SOUS_LG_PX);
+  // Sous `lg`, la messagerie est une seule colonne : l'en-tête du fil est celui du téléphone.
+  const compact = useMatchesMedia(REQUETE_SOUS_LG);
   const [feuilleOuverte, setFeuilleOuverte] = useState(false);
   const { data: contexteData } = useConversationContext(conversationId);
   // Réserve de TCK-2632 : un second appui pendant que le geste est en cours est ignoré.

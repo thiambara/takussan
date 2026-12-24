@@ -4,11 +4,9 @@ import React from 'react';
 import { useTranslations } from 'next-intl';
 import { List, Map as MapIcon, SlidersHorizontal } from 'lucide-react';
 import { useFloatingDockSlot } from '@/components/floating-dock';
-import { useMatchesMaxWidth } from '@/hooks/useMatchesMedia';
+import { useMatchesMedia } from '@/hooks/useMatchesMedia';
+import { REQUETE_SOUS_LG } from '@/lib/seuils-d-ecran';
 import { cn } from '@/lib/utils';
-
-/** Le seuil `lg` de Tailwind : la pastille n'existe qu'en dessous, comme la rangée mobile. */
-const LG_BREAKPOINT_PX = 1024;
 
 /**
  * Hauteur déclarée au dock, en px. ⚠ Le dock ne mesure AUCUN DOM (TCK-275) : ce nombre est ce
@@ -58,7 +56,8 @@ export function OutilsFlottantsDeListe({
 }: OutilsFlottantsDeListeProps) {
   const tToolbar = useTranslations('search.toolbar');
   const t = useTranslations('propertyDiscovery');
-  const sousLg = useMatchesMaxWidth(LG_BREAKPOINT_PX - 1);
+  // La pastille n'existe que sous `lg`, comme la rangée mobile.
+  const sousLg = useMatchesMedia(REQUETE_SOUS_LG);
   const actif = visible && sousLg;
 
   const { bottom } = useFloatingDockSlot({

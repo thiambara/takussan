@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { simulerLaFenetre } from '@/test/fenetre-simulee';
 import { withIntl } from '@/test/intl';
 
 /**
@@ -139,16 +140,7 @@ describe('TCK-552 — à zéro résultat, la vue carte ne devient pas un piège 
   });
 
   it('la bascule masquée, la page retombe sur la liste et son état vide', async () => {
-    window.matchMedia = ((query: string) => ({
-      matches: query.includes('max-width: 1023px'),
-      media: query,
-      onchange: null,
-      addListener: () => {},
-      removeListener: () => {},
-      addEventListener: () => {},
-      removeEventListener: () => {},
-      dispatchEvent: () => false,
-    })) as unknown as typeof window.matchMedia;
+    simulerLaFenetre(390);
     const { rerender } = render(withIntl(<PropertiesDiscoveryPage />));
     await screen.findByText(/^12 biens trouvés$/);
     await userEvent.click(basculeMobile()!);

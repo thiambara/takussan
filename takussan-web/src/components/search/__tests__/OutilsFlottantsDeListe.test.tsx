@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type React from 'react';
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { simulerLaFenetre } from '@/test/fenetre-simulee';
 import { withIntl } from '@/test/intl';
 import { FloatingDockProvider, useFloatingDockSlot } from '@/components/floating-dock';
 import { OutilsFlottantsDeListe, HAUTEUR_OUTILS_FLOTTANTS_PX } from '../OutilsFlottantsDeListe';
@@ -28,21 +29,10 @@ function SondeComparateur() {
   return <div data-testid="comparateur" data-bottom={bottom} />;
 }
 
-let mobile = true;
 const matchMediaOriginal = window.matchMedia;
 
 beforeEach(() => {
-  mobile = true;
-  window.matchMedia = ((query: string) => ({
-    matches: query.includes('max-width: 1023px') ? mobile : false,
-    media: query,
-    onchange: null,
-    addListener: () => {},
-    removeListener: () => {},
-    addEventListener: () => {},
-    removeEventListener: () => {},
-    dispatchEvent: () => false,
-  })) as unknown as typeof window.matchMedia;
+  simulerLaFenetre(390);
 });
 afterEach(() => {
   window.matchMedia = matchMediaOriginal;
@@ -101,8 +91,18 @@ describe('<OutilsFlottantsDeListe>', () => {
     expect(screen.getByTestId('comparateur').dataset.bottom).toBe(BASE);
   });
 
+  it('police agrandie à 24 px : encore là à 1440 px, où le CSS est sous lg ; plus à 1536', () => {
+    simulerLaFenetre(1440, { police: 24 });
+    monte();
+    expect(screen.getByRole('group')).toBeInTheDocument();
+    cleanup();
+    simulerLaFenetre(1536, { police: 24 });
+    monte();
+    expect(screen.queryByRole('group')).toBeNull();
+  });
+
   it('à partir de lg : rien n’est rendu (le bureau n’est pas modifié)', () => {
-    mobile = false;
+    simulerLaFenetre(1280);
     monte();
     expect(screen.queryByRole('group')).toBeNull();
     expect(screen.getByTestId('comparateur').dataset.bottom).toBe(BASE);

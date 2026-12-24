@@ -19,7 +19,7 @@ vi.mock('@/lib/queries/conversations', () => ({
   useConsignerGesteDuClient: () => ({ mutateAsync: vi.fn(() => Promise.resolve()), isPending: false }),
   useToggleMute: () => ({ mutate: sourdine }),
 }));
-vi.mock('@/hooks/useMatchesMedia', () => ({ useMatchesMaxWidth: () => false, useMatchesMedia: () => false }));
+vi.mock('@/hooks/useMatchesMedia', () => ({ useMatchesMedia: () => false }));
 
 const participant = (id: number, nom: string) => ({
   id: id * 10,

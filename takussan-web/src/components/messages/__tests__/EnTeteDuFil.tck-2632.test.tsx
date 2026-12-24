@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { withIntl } from '@/test/intl';
+import { REQUETE_SOUS_LG } from '@/lib/seuils-d-ecran';
 import type { Conversation } from '@/types/message';
 import { EnTeteDuFil } from '../EnTeteDuFil';
 
@@ -32,7 +33,7 @@ vi.mock('@/lib/queries/conversations', () => ({
   useToggleMute: () => ({ mutate: sourdine }),
 }));
 // La feuille du bas lit `useMatchesMedia` pour sa propre forme : laissée au défaut.
-vi.mock('@/hooks/useMatchesMedia', () => ({ useMatchesMaxWidth: () => compact, useMatchesMedia: () => false }));
+vi.mock('@/hooks/useMatchesMedia', () => ({ useMatchesMedia: (requete: string) => requete === REQUETE_SOUS_LG && compact }));
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ user: { id: 1 } }) }));
 
 const participant = (id: number, nom: string) => ({

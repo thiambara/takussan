@@ -8,8 +8,11 @@ import { useCallback, useSyncExternalStore } from 'react';
  * snapshot returns `false` (conservative "no match" assumption), which means
  * viewport-gated logic only flips on after hydration once we've actually
  * measured the client. Use this for any component that needs to mirror a
- * Tailwind responsive class (e.g. `md:hidden`) in JS — passing the same
- * pixel breakpoint Tailwind uses keeps both layers in lock-step.
+ * Tailwind responsive class (e.g. `md:hidden`) in JS.
+ *
+ * Write the threshold in `rem`, as Tailwind does (`@/lib/seuils-d-ecran`): in a
+ * media query `rem` follows the browser's default font size, so a pixel
+ * threshold drifts from the CSS as soon as the user enlarges it (TCK-3414).
  */
 export function useMatchesMedia(query: string): boolean {
   const subscribe = useCallback(
@@ -24,7 +27,10 @@ export function useMatchesMedia(query: string): boolean {
   return useSyncExternalStore(subscribe, getSnapshot, () => false);
 }
 
-/** Convenience wrapper for `(max-width: ${px}px)`. */
+/**
+ * Wrapper for `(max-width: ${px}px)`. Pixel threshold: no new caller, the remaining
+ * ones are listed in `__tests__/seuils-en-rem.test.ts`.
+ */
 export function useMatchesMaxWidth(maxWidthPx: number): boolean {
   return useMatchesMedia(`(max-width: ${maxWidthPx}px)`);
 }

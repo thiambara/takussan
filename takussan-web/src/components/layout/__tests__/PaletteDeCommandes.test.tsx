@@ -602,6 +602,17 @@ describe('TCK-2845 — « Aller à… » comme la maquette', () => {
     expect(fermer).toHaveBeenCalledWith(false);
   });
 
+  // TCK-3418 (P288.03) — sous une fenêtre basse (téléphone couché), la palette est bornée à l'écran et rogne ce qui dépasse :
+  // sa liste doit pouvoir rétrécir, sinon la dernière page n'est atteignable ni au doigt ni en bout de défilement.
+  it('dès md, la liste défile et rétrécit sous la borne de la fenêtre', async () => {
+    render(ui(LOCATAIRE));
+    const dialogue = await screen.findByRole('dialog');
+    expect(dialogue).toHaveClass('overflow-hidden', 'md:max-h-[calc(100dvh-var(--spacing)*36)]');
+    const liste = await within(dialogue).findByRole('listbox');
+    expect(liste).toHaveClass('min-h-0', 'overflow-y-auto', 'md:flex-initial');
+    expect(liste).not.toHaveClass('md:flex-none');
+  });
+
   it('la loupe est dans le champ', async () => {
     render(ui(LOCATAIRE));
     const champ = await screen.findByRole('combobox');

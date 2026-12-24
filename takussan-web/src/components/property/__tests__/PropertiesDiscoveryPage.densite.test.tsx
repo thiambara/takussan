@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
+import { simulerLaFenetre } from '@/test/fenetre-simulee';
 import { withIntl } from '@/test/intl';
 import { clefDeRecherche, parametresDeRecherche } from '@/lib/recherche-publique';
 import { CLE_DENSITE, oublierDensite } from '@/components/property/liste/densite';
@@ -292,16 +293,7 @@ describe('TCK-2499 — « Voir N biens de plus » et le retour à la même place
 describe('TCK-2499 — Filtres et Carte flottent en permanence au-dessus de la barre d’onglets', () => {
   const matchMediaOriginal = window.matchMedia;
   const sousLg = () => {
-    window.matchMedia = ((query: string) => ({
-      matches: query.includes('max-width: 1023px'),
-      media: query,
-      onchange: null,
-      addListener: () => {},
-      removeListener: () => {},
-      addEventListener: () => {},
-      removeEventListener: () => {},
-      dispatchEvent: () => false,
-    })) as unknown as typeof window.matchMedia;
+    simulerLaFenetre(390);
   };
 
   it('sous lg, la pastille est là dès l’arrivée, sans attendre que la rangée d’outils défile', () => {

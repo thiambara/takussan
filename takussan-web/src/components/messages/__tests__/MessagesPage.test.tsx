@@ -11,6 +11,7 @@ import { hydrateRoot } from 'react-dom/client';
 import { NextIntlClientProvider } from 'next-intl';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import frMessages from '@/messages/fr.json';
+import { simulerLaFenetre } from '@/test/fenetre-simulee';
 import type { MyProfilesResponse } from '@/types/profile';
 import { MessagesPage } from '../MessagesPage';
 import { FournisseurDEnTete, useDeclarationDEnTete } from '@/components/layout/en-tete-de-la-coque';
@@ -364,32 +365,11 @@ describe('<MessagesPage> sous le point de rupture lg (TCK-501, TCK-505)', () => 
     main_photo_url: null,
   };
 
-  /**
-   * Simule un viewport de `largeurPx` : une requête `(max-width: Npx)` correspond ssi
-   * `largeurPx <= N`. Le test ne connaît donc pas le seuil du composant — il le SUBIT, comme un
-   * navigateur, et c'est le composant qui doit écouter la bonne valeur.
-   */
-  function largeurDeFenetre(largeurPx: number): void {
-    window.matchMedia = ((query: string) => {
-      const max = /\(max-width:\s*(\d+)px\)/.exec(query);
-      const min = /\(min-width:\s*(\d+)px\)/.exec(query);
-      return {
-        matches: max !== null ? largeurPx <= Number(max[1]) : min !== null && largeurPx >= Number(min[1]),
-        media: query,
-        onchange: null,
-        addListener: () => {},
-        removeListener: () => {},
-        addEventListener: () => {},
-        removeEventListener: () => {},
-        dispatchEvent: () => false,
-      } as unknown as MediaQueryList;
-    }) as typeof window.matchMedia;
-  }
 
   beforeEach(() => {
     resolution.mockReturnValue(undefined);
     searchParamsGet.mockImplementation(() => null);
-    largeurDeFenetre(390);
+    simulerLaFenetre(390);
   });
 
   // AC1 — 390 px, aucune conversation choisie : la liste SEULE, sur toute la largeur.
@@ -413,24 +393,26 @@ describe('<MessagesPage> sous le point de rupture lg (TCK-501, TCK-505)', () => 
   });
 
   // TCK-2481 — sous `md`, la barre d'onglets prend le bas du `<main>` : le cadre s'en retire, sans
-  // quoi le composeur passe sous le pli. Dès `md`, pas de barre : la hauteur ne bouge pas.
-  it('cadre (liste) : moins la barre sous md, inchangé dès md', () => {
+  // quoi le composeur passe sous le pli.
+  // TCK-3422 (P288.05) — dès `md`, la coque n'a plus de barre du haut (ADR-0090 § 2) : la liste ne retire que la marge
+  // haute de l'enveloppe (`md:py-8`), et le plancher de hauteur ne dépasse pas un téléphone couché.
+  it('cadre (liste) : moins les barres de la coque sous md, moins la seule marge haute dès md', () => {
     searchParamsGet.mockImplementation(() => null);
     render(wrap(<MessagesPage titre="Messagerie" sousTitre="Vos conversations" />));
-    const classes = screen.getByTestId('messagerie').className.split(/\s+/);
+    const cadre = screen.getByTestId('messagerie');
+    const classes = cadre.className.split(/\s+/);
     expect(classes.find((c) => c.startsWith('h-[calc('))).toContain('var(--barre-onglets-hauteur)');
-    expect(classes.find((c) => c.startsWith('md:h-[calc('))).not.toContain('barre-onglets');
+    expect(cadre).toHaveClass('md:h-[calc(100dvh-var(--spacing)*8)]', 'md:mt-0', 'md:-mb-8', 'min-h-96', 'md:min-h-0');
   });
 
   // TCK-2617 — une conversation ouverte est déclarée à la coque, qui n'y rend ni son en-tête ni sa barre
-  // d'onglets au téléphone : le cadre prend tout l'écran (`h-dvh`), il ne retire plus rien.
-  it('cadre (conversation) : tout l’écran sous md, inchangé dès md', () => {
+  // d'onglets au téléphone : le cadre prend tout l'écran (`h-dvh`), il ne retire plus rien. TCK-3422 — ni dès `md`.
+  it('cadre (conversation) : tout l’écran à toute largeur', () => {
     searchParamsGet.mockImplementation((cle: string) => (cle === 'conversation' ? '42' : null));
     render(wrap(<MessagesPage titre="Messagerie" sousTitre="Vos conversations" />));
-    const classes = screen.getByTestId('messagerie').className.split(/\s+/);
-    expect(classes).toContain('h-dvh');
-    expect(classes.find((c) => c.startsWith('h-[calc('))).toBeUndefined();
-    expect(classes.find((c) => c.startsWith('md:h-[calc('))).not.toContain('barre-onglets');
+    const cadre = screen.getByTestId('messagerie');
+    expect(cadre).toHaveClass('h-dvh', 'md:-my-8', 'md:min-h-0');
+    expect(cadre.className).not.toMatch(/(^|\s)(md:)?h-\[/);
   });
 
   // ADR-0133, amendement (TCK-2996) — la conversation ouverte porte la marque que `globals.css` cale en saisie, et la
@@ -492,7 +474,7 @@ describe('<MessagesPage> sous le point de rupture lg (TCK-501, TCK-505)', () => 
 
   // AC4 — au-dessus du point de rupture, RIEN ne change : les deux panneaux, pas de retour.
   it('garde les deux panneaux côte à côte au-dessus du point de rupture', () => {
-    largeurDeFenetre(1440);
+    simulerLaFenetre(1440);
     searchParamsGet.mockImplementation((key) => (key === 'conversation' ? '42' : null));
     render(wrap(<MessagesPage titre="Messagerie" sousTitre="Vos conversations" />));
 
@@ -502,7 +484,7 @@ describe('<MessagesPage> sous le point de rupture lg (TCK-501, TCK-505)', () => 
   });
 
   it('au bureau, quitter un fil auquel on n’a plus accès rend le panneau à la liste (TCK-3108)', () => {
-    largeurDeFenetre(1440);
+    simulerLaFenetre(1440);
     searchParamsGet.mockImplementation((key) => (key === 'conversation' ? '42' : null));
     render(wrap(<MessagesPage titre="Messagerie" sousTitre="Vos conversations" />));
 
@@ -518,7 +500,7 @@ describe('<MessagesPage> sous le point de rupture lg (TCK-501, TCK-505)', () => 
    * téléphone, le panneau n'existe pas : la liste porte l'état vide.
    */
   it('au bureau, une messagerie sans aucun fil : l’état vide occupe le panneau du fil', () => {
-    largeurDeFenetre(1440);
+    simulerLaFenetre(1440);
     listeSansFiltre.mockReturnValue(pageDeListe([]));
     render(wrap(<MessagesPage titre="Messagerie" sousTitre="Vos conversations" />));
 
@@ -528,7 +510,7 @@ describe('<MessagesPage> sous le point de rupture lg (TCK-501, TCK-505)', () => 
   });
 
   it('au bureau, des fils filtrés à zéro ne sont pas une messagerie vide : « Sélectionnez » reste', () => {
-    largeurDeFenetre(1440);
+    simulerLaFenetre(1440);
     listeSansFiltre.mockReturnValue(pageDeListe([], { all: 3, unread: 0, group: 0 }));
     render(wrap(<MessagesPage titre="Messagerie" sousTitre="Vos conversations" />));
 
@@ -551,7 +533,7 @@ describe('<MessagesPage> sous le point de rupture lg (TCK-501, TCK-505)', () => 
    * reviennent, comme avant.
    */
   it.each([768, 1023])('montre la conversation seule à %i px (tablette en portrait)', (largeur) => {
-    largeurDeFenetre(largeur);
+    simulerLaFenetre(largeur);
     searchParamsGet.mockImplementation((key) => (key === 'conversation' ? '42' : null));
     render(wrap(<MessagesPage titre="Messagerie" sousTitre="Vos conversations" />));
 
@@ -560,8 +542,37 @@ describe('<MessagesPage> sous le point de rupture lg (TCK-501, TCK-505)', () => 
     expect(screen.getByTestId('chat-back-button')).toBeInTheDocument();
   });
 
+  /**
+   * TCK-3414 (P288.01) — `lg` vaut `64rem`, et dans une requête média le `rem` suit la police par défaut du navigateur :
+   * à 24 px, le CSS n'a de colonnes qu'à 1536 px. Un seuil JavaScript en pixels montait la liste et le fil ensemble dans
+   * une grille d'une rangée : la liste faisait 0 px de haut, et rien ne ramenait à elle.
+   */
+  it.each([
+    [1366, 24],
+    [1440, 24],
+    [1180, 20],
+  ])('police agrandie, %i px de large à %i px : un seul panneau, avec son retour', (largeur, police) => {
+    simulerLaFenetre(largeur, { police });
+    searchParamsGet.mockImplementation((key) => (key === 'conversation' ? '42' : null));
+    render(wrap(<MessagesPage titre="Messagerie" sousTitre="Vos conversations" />));
+
+    expect(screen.getByTestId('chat-view')).toHaveTextContent('chat=42');
+    expect(screen.queryByTestId('conv-list')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('chat-back-button'));
+    expect(screen.getByTestId('conv-list')).toBeInTheDocument();
+  });
+
+  it('police agrandie, au-dessus de son seuil (1536 px à 24 px) : les deux panneaux', () => {
+    simulerLaFenetre(1536, { police: 24 });
+    searchParamsGet.mockImplementation((key) => (key === 'conversation' ? '42' : null));
+    render(wrap(<MessagesPage titre="Messagerie" sousTitre="Vos conversations" />));
+
+    expect(screen.getByTestId('conv-list')).toBeInTheDocument();
+    expect(screen.getByTestId('chat-view')).toBeInTheDocument();
+  });
+
   it('remonte les deux panneaux dès 1024 px', () => {
-    largeurDeFenetre(1024);
+    simulerLaFenetre(1024);
     searchParamsGet.mockImplementation((key) => (key === 'conversation' ? '42' : null));
     render(wrap(<MessagesPage titre="Messagerie" sousTitre="Vos conversations" />));
 
@@ -611,7 +622,7 @@ describe('<MessagesPage> sous le point de rupture lg (TCK-501, TCK-505)', () => 
    * déclaration qui est gardée, la mesure est dans `docs/qa/revue-design-2026-09-16/`.
    */
   it('borne la rangée de la grille pour que la liste et le fil défilent', () => {
-    largeurDeFenetre(1440);
+    simulerLaFenetre(1440);
     searchParamsGet.mockImplementation((key) => (key === 'conversation' ? '42' : null));
     render(wrap(<MessagesPage titre="Messagerie" sousTitre="Vos conversations" />));
 
@@ -776,28 +787,12 @@ describe('<MessagesPage> une personne choisie dans « Nouvelle conversation » (
  * navigateur (360, 390, 1366) est rendue à la session principale.
  */
 describe('<MessagesPage> mise en page mobile (TCK-645)', () => {
-  function largeurDeFenetre(largeurPx: number): void {
-    window.matchMedia = ((query: string) => {
-      const max = /\(max-width:\s*(\d+)px\)/.exec(query);
-      const min = /\(min-width:\s*(\d+)px\)/.exec(query);
-      return {
-        matches: max !== null ? largeurPx <= Number(max[1]) : min !== null && largeurPx >= Number(min[1]),
-        media: query,
-        onchange: null,
-        addListener: () => {},
-        removeListener: () => {},
-        addEventListener: () => {},
-        removeEventListener: () => {},
-        dispatchEvent: () => false,
-      } as unknown as MediaQueryList;
-    }) as typeof window.matchMedia;
-  }
 
   beforeEach(() => {
     resolution.mockReturnValue(undefined);
     searchParamsGet.mockImplementation(() => null);
     mesProfils.mockReturnValue({ data: { data: [], meta: { active_profile_id: null, count: 0 } } });
-    largeurDeFenetre(390);
+    simulerLaFenetre(390);
   });
 
   /** Les classes SANS préfixe de point de rupture : ce qui s'applique à 390 px. */
@@ -876,7 +871,7 @@ describe('<MessagesPage> mise en page mobile (TCK-645)', () => {
   });
 
   it('au bureau, UN titre en tête de la liste, avec le compte des fils (TCK-2632)', () => {
-    largeurDeFenetre(1440);
+    simulerLaFenetre(1440);
     listeSansFiltre.mockReturnValue(pageDeListe([{ id: 1 }], { all: 10, unread: 2, group: 3 }));
     render(wrap(<MessagesPage titre="Messagerie" sousTitre="Vos conversations" />));
 
@@ -886,7 +881,7 @@ describe('<MessagesPage> mise en page mobile (TCK-645)', () => {
   });
 
   it('le sous-titre de la page tient la place tant que la liste n’est pas arrivée', () => {
-    largeurDeFenetre(1440);
+    simulerLaFenetre(1440);
     listeSansFiltre.mockReturnValue({ data: undefined });
     render(wrap(<MessagesPage titre="Messagerie" sousTitre="Vos conversations" />));
 
@@ -899,29 +894,13 @@ describe('<MessagesPage> mise en page mobile (TCK-645)', () => {
  * vide, et la colonne de contexte se replie depuis l'en-tête du fil.
  */
 describe('<MessagesPage> l’arrivée au bureau et le contexte (TCK-2632)', () => {
-  function largeurDeFenetre(largeurPx: number): void {
-    window.matchMedia = ((query: string) => {
-      const max = /\(max-width:\s*(\d+)px\)/.exec(query);
-      const min = /\(min-width:\s*(\d+)px\)/.exec(query);
-      return {
-        matches: max !== null ? largeurPx <= Number(max[1]) : min !== null && largeurPx >= Number(min[1]),
-        media: query,
-        onchange: null,
-        addListener: () => {},
-        removeListener: () => {},
-        addEventListener: () => {},
-        removeEventListener: () => {},
-        dispatchEvent: () => false,
-      } as unknown as MediaQueryList;
-    }) as typeof window.matchMedia;
-  }
 
   const FILS = [{ id: 7, unread_count: 0 }, { id: 9, unread_count: 2 }, { id: 11, unread_count: 1 }];
 
   beforeEach(() => {
     resolution.mockReturnValue(undefined);
     searchParamsGet.mockImplementation(() => null);
-    largeurDeFenetre(1280);
+    simulerLaFenetre(1280);
   });
 
   it('ouvre le fil non lu le plus récent', () => {
@@ -955,7 +934,7 @@ describe('<MessagesPage> l’arrivée au bureau et le contexte (TCK-2632)', () =
    * déjà en cache. Le verrou se pose sur « au bureau », qui vaut `false` au même moment.
    */
   it('n’ouvre rien au téléphone pendant l’hydratation, liste déjà en cache', async () => {
-    largeurDeFenetre(390);
+    simulerLaFenetre(390);
     listeSansFiltre.mockReturnValue(pageDeListe(FILS));
     const page = () => wrap(<MessagesPage titre="Messagerie" sousTitre="Vos conversations" />);
     const erreurs = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -978,7 +957,7 @@ describe('<MessagesPage> l’arrivée au bureau et le contexte (TCK-2632)', () =
   });
 
   it('n’ouvre rien au téléphone, même liste en cache', () => {
-    largeurDeFenetre(390);
+    simulerLaFenetre(390);
     listeSansFiltre.mockReturnValue(pageDeListe(FILS));
     render(wrap(<MessagesPage titre="Messagerie" sousTitre="Vos conversations" />));
 
@@ -1050,14 +1029,14 @@ describe('<MessagesPage> l’arrivée au bureau et le contexte (TCK-2632)', () =
   });
 
   it('pas de colonne de contexte au téléphone, ni sur un brouillon', () => {
-    largeurDeFenetre(390);
+    simulerLaFenetre(390);
     searchParamsGet.mockImplementation((key) => (key === 'conversation' ? '42' : null));
     const { unmount } = render(wrap(<MessagesPage titre="Messagerie" sousTitre="Vos conversations" />));
     expect(screen.queryByTestId('colonne-de-contexte')).not.toBeInTheDocument();
     expect(screen.queryByTestId('basculer-le-contexte')).not.toBeInTheDocument();
     unmount();
 
-    largeurDeFenetre(1280);
+    simulerLaFenetre(1280);
     searchParamsGet.mockImplementation((key) => (key === 'property' ? 'villa-almadies' : null));
     resolution.mockReturnValue({
       data: {
@@ -1072,7 +1051,7 @@ describe('<MessagesPage> l’arrivée au bureau et le contexte (TCK-2632)', () =
   });
 
   it('au téléphone, « ⋯ » du fil ouvre la feuille du fil (maquette a/2) ; au bureau, aucun rappel', () => {
-    largeurDeFenetre(390);
+    simulerLaFenetre(390);
     searchParamsGet.mockImplementation((key) => (key === 'conversation' ? '42' : null));
     const { unmount } = render(wrap(<MessagesPage titre="Messagerie" sousTitre="Vos conversations" />));
     expect(screen.queryByTestId('feuille-du-fil')).not.toBeInTheDocument();
@@ -1080,14 +1059,14 @@ describe('<MessagesPage> l’arrivée au bureau et le contexte (TCK-2632)', () =
     expect(screen.getByTestId('feuille-du-fil')).toHaveTextContent('feuille=42');
     unmount();
 
-    largeurDeFenetre(1280);
+    simulerLaFenetre(1280);
     render(wrap(<MessagesPage titre="Messagerie" sousTitre="Vos conversations" />));
     expect(screen.queryByTestId('plus-d-actions')).not.toBeInTheDocument();
   });
   // TCK-2860 (AC2) — à 1100 × 800, la colonne n'a pas la place : rien à droite à l'arrivée, et le bouton
   // de l'en-tête ouvre le contexte en panneau SUPERPOSÉ ; le rebasculer le referme.
   it('AC2 — à 1100 px, le bouton du contexte ouvre le panneau superposé (fermé à l’arrivée)', () => {
-    largeurDeFenetre(1100);
+    simulerLaFenetre(1100);
     listeSansFiltre.mockReturnValue(pageDeListe(FILS));
     render(wrap(<MessagesPage titre="Messagerie" sousTitre="Vos conversations" />));
 
@@ -1105,7 +1084,7 @@ describe('<MessagesPage> l’arrivée au bureau et le contexte (TCK-2632)', () =
   it('à 1100 px, un groupe : le même bouton ouvre « Infos du groupe » superposées', () => {
     typesDesFils.set(9, 'group');
     try {
-      largeurDeFenetre(1100);
+      simulerLaFenetre(1100);
       listeSansFiltre.mockReturnValue(pageDeListe(FILS));
       render(wrap(<MessagesPage titre="Messagerie" sousTitre="Vos conversations" />));
       expect(screen.queryByTestId('infos-du-groupe')).not.toBeInTheDocument();
