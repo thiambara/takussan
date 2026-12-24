@@ -8607,7 +8607,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### L'export des reversements et des clients rend un fichier vide, sans explication, à qui peut exporter mais pas lire
 - Réf : P291.09
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : ce que la carte des reversements dit ou cache à qui exporte sans lire ceux de l'agence
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Http/Requests/Api/ShowExportRequest.php:26-41`, `takussan-api/app/Services/Lecture/ReversementsLisibles.php:47`, `takussan-api/app/Services/Lecture/ClientsLisibles.php:48`, `takussan-web/src/lib/rapports/exports.ts:14-24`
 - Constat :
@@ -8616,3 +8616,4 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le cloisonnement est juste. C'est l'écran qui trompe : la carte prête « reversements » s'offre sur la seule capacité d'export, sans compte de lignes (lu). Le formulaire, lui, annonce le nombre de lignes (lu).
   - Établi comment : lecture, puis requêtes HTTP de test sur `…/count`.
 - Piste : dire « vos lignes seulement » quand la lecture de l'agence manque, ou n'offrir la carte qu'avec elle. Test d'`exportsPermis` avec l'export sans la lecture.
+- Mesure (2026-12-24, 3757a3631, mesureur) : relu `ShowExportRequest::judge`, `ExportDataService::scopeToActor`, `ReversementsLisibles`, `ClientsLisibles`, `exports.ts`, `ExportsDuRapport.tsx`, `ExportForm.tsx`, `useExports.ts` et TCK-3006 ; test temporaire (retiré ; requêtes HTTP, base de test, charge 6 sur 8 cœurs), 1 reversement et 1 client saisis par un tiers → admin au rôle système : compte 1, fichier CSV 1 ligne, pour les deux types ; admin qui garde les exports sans `payouts.create` ni `crm.view_all` : compte 0, fichier rendu en 200 avec 0 ligne, liste à 0 aussi ; le même genre d'admin, auteur d'un reversement et d'un client : 1 et 1, les siens seulement ; agent au rôle système : 403 aux deux exports. Écran relu, non joué : la carte « reversements » s'offre sur `reports.export` seule, sans compte ni mot après un fichier vide. Le constat tient pour les reversements ; pour les clients, sa portée est moindre : aucune carte prête ne les propose, seul le formulaire le fait, et il annonce le nombre de lignes avant l'envoi. Classement : V7, la Piste propose deux options, un texte neuf ou une carte retirée, et TCK-3006 a borné l'export à la liste sans dire ce que l'écran doit annoncer. Recommandation : garder la carte, que l'émetteur utilise pour ses propres reversements, et y écrire « vos reversements seulement » quand `payouts.create` manque ; même mention au formulaire pour les reversements et les clients.
