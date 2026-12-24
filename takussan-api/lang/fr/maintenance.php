@@ -90,5 +90,7 @@ return [
         'photos_before' => 'Photos avant',
         'photos_after' => 'Photos après',
         'no_photos' => 'Aucune photo.',
+        // TCK-3435 (P289.08) — intervalles explicites : Laravel n'a pas de règle de pluriel pour `wo`.
+        'photos_missing' => '{1} Une photo n\'a pas pu être jointe à ce document.|[2,*] :count photos n\'ont pas pu être jointes à ce document.',
     ],
 ];

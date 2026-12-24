@@ -8,8 +8,10 @@ use App\Models\Property;
 use App\Models\PropertyCollaborator;
 use App\Models\User;
 use App\Rules\CollaboratorEligibleForProperty;
+use App\Services\Media\PrivateMediaAccess;
 use App\Services\Radar\MandatedProperty;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 /**
  * TCK-074 — clone a Property into a fresh draft.
@@ -22,7 +24,7 @@ use Illuminate\Support\Facades\DB;
  *  - Address (new row, same data)
  *  - Collaborators (optional, `copy_collaborators=true`)
  *  - Media collection `photos` via spatie/laravel-medialibrary `copy()`
- *    (optional, `copy_media=true`).
+ *    (optional, `copy_media=true`), a photo whose file is lost excepted.
  *
  * What is NOT copied:
  *  - `reference_number`, `slug` — regenerated via the boot hook.
@@ -153,7 +155,16 @@ class PropertyDuplicationService
         // want those side effects rolled back by a DB failure, and we
         // don't want a slow copy to hold a transaction open.
         if ($copyMedia) {
+            $fichiers = app(PrivateMediaAccess::class);
             foreach ($source->getMedia('photos') as $media) {
+                // TCK-3435 (P289.08) — la copie existe déjà : une photo au fichier perdu est sautée, les autres
+                // suivent. Un disque qui ne répond pas lève ici : il n'a rien perdu.
+                if (! $fichiers->fichierPresent($media)) {
+                    report(new RuntimeException("Bien #{$source->id} : la photo (média #{$media->id}) n'est plus sur le disque « {$media->disk} », la copie #{$clone->id} s'enregistre sans elle."));
+
+                    continue;
+                }
+
                 // TCK-539 (D4) — `copy()` recopie les `custom_properties`, donc la trace de
                 // filigrane de la source, alors que les conversions du clone sont régénérées NUES.
                 // Rien à faire ICI, et c'est délibéré : chaque conversion du clone passe par

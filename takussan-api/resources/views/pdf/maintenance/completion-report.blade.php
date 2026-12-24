@@ -5,7 +5,8 @@
      * TCK-2897 (ADR-0099, amendement du 2026-11-15) — le rapport de fin d'intervention, rendu par
      * App\Http\Controllers\Api\MaintenanceCompletionReportController.
      *
-     * Variables : $mr, $property, $provider, $before et $after (photos en URI `data:`), $locale. Chaque
+     * Variables : $mr, $property, $provider, $before et $after (photos en URI `data:`), $missing_before et
+     * $missing_after (nombre de photos illisibles, omises — TCK-3435), $locale. Chaque
      * libellé passe par `maintenance.completion_report_pdf.*` dans la langue du LECTEUR. Le coût s'écrit
      * par `@currency` (XOF sans sous-unité, principe 3).
      */
@@ -41,16 +42,20 @@
         <p class="muted">{{ $t('no_notes') }}</p>
     @endif
 
-    @foreach (['photos_before' => $before, 'photos_after' => $after] as $label => $photos)
+    @foreach (['photos_before' => [$before, $missing_before], 'photos_after' => [$after, $missing_after]] as $label => [$photos, $missing])
         <h2>{{ $t($label) }}</h2>
-        @if ($photos === [])
+        @if ($photos === [] && $missing === 0)
             <p class="muted">{{ $t('no_photos') }}</p>
-        @else
+        @endif
+        @if ($photos !== [])
             <div>
                 @foreach ($photos as $photo)
                     <img src="{{ $photo }}" alt="{{ $t($label) }}" style="max-width: 48%; max-height: 220px; margin: 0 4px 6px 0;">
                 @endforeach
             </div>
+        @endif
+        @if ($missing > 0)
+            <p class="muted">{{ trans_choice('maintenance.completion_report_pdf.photos_missing', $missing, [], $locale) }}</p>
         @endif
     @endforeach
 @endsection
