@@ -109,7 +109,9 @@
       "team"
     ],
     "(dashboard)/app/leases": [
+      "bienLoue",
       "console",
+      "demandesOuvertes",
       "documents",
       "lease",
       "payments",
@@ -117,8 +119,10 @@
     ],
     "(dashboard)/app/owners": [
       "admin",
+      "bienLoue",
       "boost",
       "console",
+      "demandesOuvertes",
       "documents",
       "owners",
       "payments",
@@ -303,9 +307,11 @@
     "(dashboard)/app/properties": [
       "admin",
       "agentCrm",
+      "bienLoue",
       "boost",
       "console",
       "crm",
+      "demandesOuvertes",
       "documents",
       "lease",
       "maintenance",

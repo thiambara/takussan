@@ -126,6 +126,13 @@ describe('etatDuMois', () => {
     expect(etatDuMois(bien({}, { state: 'vacant', vacant_since: null }), AUJOURDHUI)).toEqual({ ton: 'avertissement', cle: 'vacant' });
   });
 
+  it('TCK-3538 — vacant, prochain bail signé : « Loué à partir du », sans « Publier l’annonce »', () => {
+    const reloue = (next_lease: OccupationDuBien['next_lease']) => bien({ is_online: false }, { state: 'vacant', vacant_since: '2026-10-20', next_lease });
+    expect(etatDuMois(reloue({ start_date: '2026-12-24' }), AUJOURDHUI)).toEqual({ ton: 'info', cle: 'loueAPartirDu', date: '2026-12-24' });
+    expect(publicationProposee(reloue({ start_date: '2026-12-24' }))).toBe(false);
+    expect(publicationProposee(reloue(null))).toBe(true);
+  });
+
   it('un bien à vendre, ou sans échéance ce mois-ci, n’a pas d’état du mois', () => {
     expect(etatDuMois(bien({ contract_type: 'sale' }, { state: 'vacant' }), AUJOURDHUI)).toBeNull();
     expect(etatDuMois(bien({}, { lease: BAIL, current_month: { status: 'none', due_date: null, days_late: null, amount_due: null, late_fee_outstanding: null } }), AUJOURDHUI)).toBeNull();

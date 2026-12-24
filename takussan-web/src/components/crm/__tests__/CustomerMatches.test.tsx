@@ -51,4 +51,26 @@ describe('CustomerMatches', () => {
     expect(texte).toContain('/properties/bien-1');
     expect(texte).not.toContain('bien-2');
   });
+
+  it('TCK-3544 (P300.10) — un bien sous bail reste proposé, son occupation écrite à côté ; un bien libre ne dit rien', async () => {
+    fetchMatchingProperties.mockResolvedValueOnce({
+      data: [
+        { ...bien(1, 'Jusqu’en juin', 'public'), occupied: true, occupied_until: '2027-06-30' },
+        { ...bien(2, 'Sans terme', 'public'), occupied: true, occupied_until: null },
+        { ...bien(3, 'Libre', 'public'), occupied: false, occupied_until: null },
+      ],
+      meta: { current_page: 1, last_page: 1, per_page: 20, total: 3 },
+    });
+    render(withIntl(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <CustomerMatches customerId={3} firstName="Awa" phone="+221771234567" />
+      </QueryClientProvider>,
+    ));
+    await screen.findByText('Libre');
+    const lignes = screen.getAllByRole('listitem').map((l) => l.textContent ?? '');
+    expect(lignes[0]).toMatch(/Occupé jusqu’au .*30.*2027/);
+    expect(lignes[1]).toMatch(/Occupé$/);
+    expect(lignes[2]).not.toContain('Occupé');
+    expect(screen.getByRole('checkbox', { name: /Jusqu’en juin/ })).toBeEnabled();
+  });
 });

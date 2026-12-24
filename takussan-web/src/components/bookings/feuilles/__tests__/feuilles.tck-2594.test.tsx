@@ -67,6 +67,18 @@ describe('FeuilleDeDecision — refuser, annuler, accepter', () => {
     );
   });
 
+  it('TCK-3542 — accepter dit l’avertissement donné, sans fermer le geste ; refuser ne le dit pas', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    const feuille = (action: 'confirm' | 'reject') =>
+      withIntl(<FeuilleDeDecision action={action} nature="application" prenom="Awa" avertissement="Bien loué" pending={false} onOpenChange={() => {}} onSubmit={onSubmit} />);
+    const { rerender } = render(feuille('confirm'));
+    expect(screen.getByRole('status')).toHaveTextContent('Bien loué');
+    fireEvent.click(screen.getByRole('button', { name: fr.bookings.detail.decision.confirm.submit }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    rerender(feuille('reject'));
+    expect(screen.queryByText('Bien loué')).toBeNull();
+  });
+
   it('« Autre… » demande la précision avant de laisser refuser', () => {
     const { onSubmit, feuille } = ouvrir('reject');
     fireEvent.click(within(feuille).getByRole('radio', { name: 'Autre…' }));

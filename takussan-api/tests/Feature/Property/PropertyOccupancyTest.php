@@ -141,6 +141,40 @@ class PropertyOccupancyTest extends ApiTestCase
     }
 
     /**
+     * TCK-3538 (P300.06, validé sur délégation) — un bail signé pour dans six semaines : le bien est toujours `vacant`,
+     * son prochain bail est rendu, et il sort des vacances de plus de 60 jours. Au jour du début, il est occupé.
+     */
+    public function test_un_bail_signe_a_venir_se_lit_sans_occuper_le_bien(): void
+    {
+        $ancien = ['status' => LeaseStatus::Expired, 'end_date' => '2026-08-31'];
+        $signe = $this->bienLoue($this->agency, $this->owner, 'Signé');
+        $this->bail($signe, 'Ancien Un', $ancien);
+        $suivant = $this->bail($signe, 'Yacine DIOUF', ['start_date' => '2026-12-23', 'end_date' => '2027-12-22'], '+221771234567');
+        $this->bail($signe, 'Plus Tard', ['start_date' => '2028-01-01', 'end_date' => '2028-12-31']);
+        $aSigner = $this->bienLoue($this->agency, $this->owner, 'À signer');
+        $this->bail($aSigner, 'Ancien Deux', $ancien);
+        $this->bail($aSigner, 'Futur Locataire', ['status' => LeaseStatus::PendingSignature, 'start_date' => '2026-12-23', 'end_date' => '2027-12-22']);
+
+        $rows = $this->rows();
+        $occupancy = $rows['Signé']['occupancy'];
+        $this->assertSame(['vacant', '2026-08-31', null], [$occupancy['state'], $occupancy['vacant_since'], $occupancy['lease']]);
+        $this->assertSame([
+            'start_date' => '2026-12-23',
+            'id' => $suivant->id,
+            'tenant' => ['id' => $suivant->tenant_id, 'first_name' => 'Yacine', 'last_name' => 'DIOUF', 'phone' => '+221771234567'],
+        ], $occupancy['next_lease']);
+        $this->assertNull($rows['À signer']['occupancy']['next_lease']);
+
+        $resume = fn () => $this->getJson('/api/properties/portfolio-summary')->assertOk()->json('data');
+        $this->assertSame([0, 2, 1], [$resume()['occupied'], $resume()['vacant'], $resume()['vacant_over_60_days']], 'le taux du jour ne bouge pas');
+        $this->assertEqualsCanonicalizing(['Signé', 'À signer'], $this->titles('&filter[occupancy]=vacant'));
+
+        $this->travelTo('2026-12-23 08:00:00');
+        $debut = $this->rows()['Signé']['occupancy'];
+        $this->assertSame(['occupied', $suivant->id, '2028-01-01'], [$debut['state'], $debut['lease']['id'], $debut['next_lease']['start_date']]);
+    }
+
+    /**
      * Plusieurs baux courants (lots) : le bien prend le plus récent — `start_date`, puis `id`. Le
      * bloc, le filtre `tenant` et le filtre `rent_late` lisent le même bail.
      */

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Property;
 
 use App\Models\Agency;
+use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Lease;
 use App\Models\Property;
@@ -104,6 +105,18 @@ class PropertyOccupancyVisibilityTest extends ApiTestCase
         $this->assertSansDonneesDuBail($this->fiche($nouveau));
         $this->assertSame([], array_column($this->getJson('/api/properties?per_page=100&filter[tenant]=diouf')->assertOk()->json('data'), 'id'));
         $this->assertSame([], array_column($this->getJson('/api/properties?per_page=100&filter[rent_late]=1')->assertOk()->json('data'), 'id'));
+    }
+
+    /** TCK-3538 (P300.06) — le prochain bail suit la confidentialité du bail en cours : la date, sans le locataire. */
+    public function test_un_autre_bailleur_lit_la_date_du_prochain_bail_sans_le_nom(): void
+    {
+        $this->lease->forceFill(['status' => LeaseStatus::Expired, 'end_date' => '2026-10-31'])->save();
+        $this->bail($this->property, 'Awa NDIAYE', ['start_date' => '2026-12-23', 'end_date' => '2027-12-22'], '+221770001122');
+        $nouveau = $this->bailleur($this->agency);
+        $this->property->forceFill(['user_id' => $nouveau->id])->save();
+
+        $this->assertSame(['start_date' => '2026-12-23'], $this->fiche($nouveau)['next_lease']);
+        $this->assertSame('NDIAYE', $this->fiche($this->agencyAdmin($this->agency))['next_lease']['tenant']['last_name']);
     }
 
     public function test_le_bailleur_du_bail_et_le_personnel_le_lisent(): void

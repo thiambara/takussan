@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\PropertyCollaboratorController;
 use App\Http\Controllers\Api\PropertyContactController;
 use App\Http\Controllers\Api\PropertyController;
 use App\Http\Controllers\Api\PropertyMediaController;
+use App\Http\Controllers\Api\PropertyOpenRequestsController;
 use App\Http\Controllers\Api\PropertyOwnerController;
 use App\Http\Controllers\Api\PropertyPortfolioController;
 use App\Http\Controllers\Api\PropertyPriceHistoryController;
@@ -57,6 +58,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('properties/{property}/publish', [PropertyController::class, 'publish'])->name('properties.publish');
     Route::post('properties/{property}/unpublish', [PropertyController::class, 'unpublish'])->name('properties.unpublish');
     Route::post('properties/{property}/view', [PropertyController::class, 'recordView'])->name('properties.view');
+    // TCK-3542 — ce qui reste ouvert au moment de passer le bien « Loué » ou « Vendu ».
+    Route::get('properties/{property}/open-requests', PropertyOpenRequestsController::class)->name('properties.open-requests');
     Route::get('properties/{property}/children', [PropertyChildrenController::class, 'index'])->name('properties.children');
     Route::get('properties/{property}/ancestors', [PropertyAncestorsController::class, 'index'])->name('properties.ancestors');
 

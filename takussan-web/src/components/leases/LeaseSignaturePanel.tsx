@@ -21,12 +21,15 @@ import {
 import type { Locale } from '@/i18n/config';
 import type { Lease, LeaseSignature, LeaseSignatureRole } from '@/types/lease';
 import { CodeDePreproduction } from '@/components/auth/CodeDePreproduction';
+import { VisitesDuBienDuBail } from './VisitesDuBienDuBail';
 import { codeApercu } from '@/lib/otp-preview';
 
 const ROLES: readonly LeaseSignatureRole[] = ['tenant', 'landlord'];
 
 interface LeaseSignaturePanelProps {
   readonly lease: Lease;
+  /** TCK-3536 — le bail vient d'être activé d'ici : la fiche propose de passer le bien « Loué ». */
+  readonly onActive?: () => void;
 }
 
 /**
@@ -37,7 +40,7 @@ interface LeaseSignaturePanelProps {
  * reste au gestionnaire. Qui signe quoi, l'API en juge (`can_sign_as`, `can_request_signature`) :
  * l'écran n'ouvre que ce qu'elle laisse faire, et affiche ses refus tels qu'elle les dit.
  */
-export function LeaseSignaturePanel({ lease }: LeaseSignaturePanelProps) {
+export function LeaseSignaturePanel({ lease, onActive }: LeaseSignaturePanelProps) {
   const t = useTranslations('lease.signature');
   const locale = useLocale() as Locale;
   const toast = useToast();
@@ -123,7 +126,7 @@ export function LeaseSignaturePanel({ lease }: LeaseSignaturePanelProps) {
                   </p>
                 )}
                 {!signature && canSignAs.includes(role) && (
-                  <SignWithCode leaseId={lease.id} role={role} onError={onError} clearError={() => setError(null)} />
+                  <SignWithCode leaseId={lease.id} role={role} onError={onError} clearError={() => setError(null)} onActive={onActive} />
                 )}
               </li>
             );
@@ -135,6 +138,12 @@ export function LeaseSignaturePanel({ lease }: LeaseSignaturePanelProps) {
         <p role="alert" className="mt-3 text-sm text-destructive">
           {error}
         </p>
+      )}
+
+      {(canManage || canPaper) && (
+        <div className="mt-4 space-y-3 empty:hidden">
+          <VisitesDuBienDuBail propertyId={lease.property_id} leaseId={lease.id} />
+        </div>
       )}
 
       {(canManage || canPaper) && (
@@ -152,6 +161,7 @@ export function LeaseSignaturePanel({ lease }: LeaseSignaturePanelProps) {
                 try {
                   await activateOnPaper.mutateAsync({ contract: file });
                   toast.add({ title: t('activatedToast'), type: 'success' });
+                  onActive?.();
                 } catch (e) {
                   onError(e);
                 }
@@ -169,10 +179,11 @@ interface SignWithCodeProps {
   readonly role: LeaseSignatureRole;
   readonly onError: (e: unknown) => void;
   readonly clearError: () => void;
+  readonly onActive?: () => void;
 }
 
 /** Recevoir son code, puis le saisir. Six chiffres, rien d'autre. */
-function SignWithCode({ leaseId, role, onError, clearError }: SignWithCodeProps) {
+function SignWithCode({ leaseId, role, onError, clearError, onActive }: SignWithCodeProps) {
   const t = useTranslations('lease.signature');
   const toast = useToast();
   const sendCode = useSendLeaseSignatureCode(leaseId);
@@ -206,6 +217,7 @@ function SignWithCode({ leaseId, role, onError, clearError }: SignWithCodeProps)
         title: res.data.status === 'active' ? t('activatedToast') : t('signedToast'),
         type: 'success',
       });
+      if (res.data.status === 'active') onActive?.();
     } catch (e) {
       onError(e);
     }

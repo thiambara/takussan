@@ -27,6 +27,7 @@ import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { pendantLeGeste, useGesteEnVol } from '@/lib/biens/gestes-en-vol';
 
 import { DemandesEnAttenteDuBien } from './DemandesEnAttenteDuBien';
+import { PasserLeBienDialog, type StatutPris } from './PasserLeBienDialog';
 
 /** Les gestes qui retirent le bien du site : ils se confirment avant de partir. */
 export type GesteAConfirmer = 'archive' | 'unpublish';
@@ -53,8 +54,8 @@ interface Options {
  *   voyait pas non plus au téléphone. Exception : un geste qui a SON dialogue (supprimer, archiver,
  *   dépublier — P287.06) y dit son échec, et ne le ferme qu'au succès.
  * - (b) **Archiver et Dépublier se confirment** dans un dialogue qui nomme le bien et l'effet
- *   (« ne sera plus visible sur le site ») ; Dupliquer et les statuts restent en un geste, confirmé
- *   par un toast.
+ *   (« ne sera plus visible sur le site ») ; Dupliquer et les autres statuts restent en un geste,
+ *   confirmé par un toast. TCK-3542 — « Loué » et « Vendu » se confirment dans `PasserLeBienDialog`.
  */
 export function useGestesRapides(
   property: { readonly id: number; readonly title: string; readonly status?: string | null },
@@ -88,6 +89,10 @@ export function useGestesRapides(
   const [aConfirmer, setAConfirmer] = useState<GesteAConfirmer>('unpublish');
   const [confirmationOuverte, setConfirmationOuverte] = useState(false);
   const [erreurDeConfirmation, setErreurDeConfirmation] = useState<string | null>(null);
+
+  // TCK-3542 (P300.08) — « Loué » et « Vendu » montrent d'abord les demandes encore ouvertes du bien.
+  const [statutPris, setStatutPris] = useState<StatutPris>('rented');
+  const [statutPrisOuvert, setStatutPrisOuvert] = useState(false);
 
   const signalerEchec = (message: string) => toast.add({ title: message, type: 'error' });
   const signalerSucces = (message: string) => toast.add({ title: message, type: 'success' });
@@ -192,6 +197,7 @@ export function useGestesRapides(
   const dialogues = (
     <>
       {publication.dialogue}
+      <PasserLeBienDialog propertyId={property.id} title={property.title} statut={statutPris} open={statutPrisOuvert} onOpenChange={setStatutPrisOuvert} />
       <Dialog open={confirmationOuverte} onOpenChange={changerLaConfirmation}>
         <DialogContent>
           <DialogHeader>
@@ -251,6 +257,11 @@ export function useGestesRapides(
     publier: publication.publier,
     changerStatut: (status) => {
       if (status === property.status) return;
+      if (status === 'rented' || status === 'sold') {
+        setStatutPris(status);
+        setStatutPrisOuvert(true);
+        return;
+      }
       publication.changerStatut(status);
     },
     dupliquer,

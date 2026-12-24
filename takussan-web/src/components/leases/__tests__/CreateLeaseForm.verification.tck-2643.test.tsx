@@ -149,6 +149,11 @@ vi.mock('@/components/forms/FormDatePicker', () => ({
   ),
 }));
 
+// TCK-3540 — la liste et son geste ont leur test (`VisitesDuBienDuBail.test.tsx`) : ici, ce que le formulaire lui passe.
+vi.mock('@/components/demandes/VisitesAvantSignature', () => ({
+  VisitesAvantSignature: ({ visites }: { visites: readonly unknown[] }) => <p>{`visites à venir : ${visites.length}`}</p>,
+}));
+
 import { CreateLeaseForm } from '../CreateLeaseForm';
 
 const valeur = (libelle: RegExp | string) => (screen.getByLabelText(libelle) as HTMLInputElement).value;
@@ -363,6 +368,23 @@ describe('CreateLeaseForm — un seul envoi (TCK-2643, r3)', () => {
     await new Promise((res) => setTimeout(res, 100));
     expect(CREATION.mutateAsync).toHaveBeenCalledTimes(1);
     expect(SIGNATURE.mutateAsync).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('CreateLeaseForm — les visites à venir du bien (TCK-3540, P300.07)', () => {
+  it('se montrent près de « Envoyer à la signature », pas quand l’envoi est fermé faute de compte', async () => {
+    const avant = DEFAUTS.get(11)!;
+    DEFAUTS.set(11, { data: { ...(avant.data as object), upcoming_visits: [{ id: 1, name: 'Awa', status: 'confirmed', scheduled_at: null, preferred_window: null }] } });
+    try {
+      const { unmount } = render(withIntl(<CreateLeaseForm propertyId={11} customerId={7} />));
+      expect((await screen.findAllByText('visites à venir : 1')).length).toBeGreaterThan(0);
+      unmount();
+      render(withIntl(<CreateLeaseForm propertyId={11} customerId={8} />));
+      await waitFor(() => expect(espaces(valeur(/^Caution/))).toBe('1 340 000'));
+      expect(screen.queryByText(/visites à venir/)).toBeNull();
+    } finally {
+      DEFAUTS.set(11, avant);
+    }
   });
 });
 

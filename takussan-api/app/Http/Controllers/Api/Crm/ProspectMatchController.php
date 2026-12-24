@@ -6,6 +6,7 @@ use App\Http\Controllers\Base\Controller;
 use App\Models\Customer;
 use App\Models\Property;
 use App\Services\Crm\ProspectMatcher;
+use App\Services\Lease\BauxEnCours;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -29,6 +30,9 @@ class ProspectMatchController extends Controller
             ->orderByDesc('properties.id')
             ->paginate($this->pageSize($request));
 
+        // TCK-3544 (P300.10) — un bien sous bail reste proposé, son occupation écrite à côté : l'agent choisit.
+        $occupes = BauxEnCours::occupesJusquAu($paginator->getCollection()->modelKeys());
+
         return $this->paginated($paginator, $paginator->getCollection()->map(fn (Property $p) => [
             'id' => $p->id,
             'title' => $p->title,
@@ -42,6 +46,8 @@ class ProspectMatchController extends Controller
             'status' => $p->status,
             'city' => $p->address?->city,
             'neighborhood' => $p->address?->neighborhood,
+            'occupied' => array_key_exists($p->id, $occupes),
+            'occupied_until' => $occupes[$p->id] ?? null,
         ])->values()->all());
     }
 

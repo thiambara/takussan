@@ -3717,7 +3717,9 @@
       "private": "not public",
       "shareIntro": "Hello {firstName}, here are properties that match your search:",
       "share": "{count, plural, =0 {Pick properties to send} one {Send # property on WhatsApp} other {Send # properties on WhatsApp}}",
-      "noWhatsapp": "Without a reachable number, the selection cannot be sent on WhatsApp."
+      "noWhatsapp": "Without a reachable number, the selection cannot be sent on WhatsApp.",
+      "occupiedUntil": "Occupied until {jour}",
+      "occupied": "Occupied"
     },
     "referent": {
       "title": "Account owner",
@@ -13067,7 +13069,8 @@
           "label": "Cancellation reason",
           "placeholder": "E.g. Exceptional unavailability of the property.",
           "submit": "Cancel the booking"
-        }
+        },
+        "bienLoue": "This property is marked as “Rented”. Check that the requested move-in date comes after the current tenant leaves."
       },
       "forbidden": "This booking belongs to another agency: you don't have access to it.",
       "refund": {
@@ -28433,7 +28436,8 @@
         "preavisSansDate": "Notice",
         "vacantDepuis": "Vacant for {jours} days",
         "vacant": "Vacant",
-        "rembourse": "Received, then refunded"
+        "rembourse": "Received, then refunded",
+        "loueAPartirDu": "Rented from {date}"
       },
       "etatCourt": {
         "paye": "Paid",
@@ -28445,7 +28449,8 @@
         "preavisSansDate": "Notice",
         "vacantDepuis": "Vacant {jours} d",
         "vacant": "Vacant",
-        "rembourse": "Refunded"
+        "rembourse": "Refunded",
+        "loueAPartirDu": "From {date}"
       },
       "loyer": {
         "parPeriode": "{montant} / {periode}",
@@ -28542,7 +28547,9 @@
         "ouvrir": "Open the listing"
       },
       "vacant": {
-        "detail": "No lease is running on this property."
+        "detail": "No lease is running on this property.",
+        "bailSigne": "A signed lease is about to start.",
+        "bailSigneAvec": "Lease signed with {nom}."
       },
       "loyers": {
         "titre": "Rent",
@@ -29531,5 +29538,59 @@
     "partager": "Link",
     "lienCopie": "Link copied",
     "lienAide": "Copy a link that applies these settings to whoever opens it (preview)"
+  },
+  "bienLoue": {
+    "signalement": "Rented, but still online",
+    "explication": "A lease covers this property and its listing is still visible on the site.",
+    "passer": "Mark property as “Rented”",
+    "passerPour": "Mark “{title}” as “Rented”",
+    "plusTard": "Later",
+    "echec": "The property status could not be changed.",
+    "rented": {
+      "titre": "Mark this property as “Rented”?",
+      "corps": "<b>{title}</b> will no longer be visible on the site. People who saved it as a favorite will be notified. If it is Featured, the remaining full days are returned to you as credits.",
+      "passer": "Mark property as “Rented”",
+      "fait": "The property is now marked as “Rented”."
+    },
+    "sold": {
+      "titre": "Mark this property as “Sold”?",
+      "corps": "<b>{title}</b> will no longer be visible on the site. People who saved it as a favorite will be notified. If it is Featured, the remaining full days are returned to you as credits.",
+      "passer": "Mark property as “Sold”",
+      "fait": "The property is now marked as “Sold”."
+    },
+    "demandes": {
+      "titre": "Still open on this property",
+      "aide": "Nothing is declined or cancelled automatically. Tick what you want to close: each person is notified.",
+      "echec": "One request could not be closed. The property status has not changed."
+    }
+  },
+  "demandesOuvertes": {
+    "visites": {
+      "titre": "{count, plural, one {A viewing is still planned for this property} other {# viewings are still planned for this property}}",
+      "aide": "Nothing is cancelled automatically. Select the viewings to cancel: each visitor is notified.",
+      "annuler": "Cancel selected viewings",
+      "annulerN": "{count, plural, one {Cancel the selected viewing} other {Cancel the # selected viewings}}",
+      "fait": "{count, plural, one {Viewing cancelled.} other {# viewings cancelled.}}"
+    },
+    "ligne": {
+      "visite": "Viewing with {nom}",
+      "application": "Application from {nom}",
+      "offer": "Offer from {nom}"
+    },
+    "sansNom": "an unnamed person",
+    "statut": {
+      "scheduled": "To confirm",
+      "confirmed": "Confirmed",
+      "pending": "Pending",
+      "accepted": "Accepted"
+    },
+    "quandHeure": "{jour} at {heure}",
+    "quandTranche": "{jour}, {tranche}",
+    "tranches": {
+      "morning": "in the morning",
+      "afternoon": "in the afternoon",
+      "evening": "in the evening"
+    },
+    "echec": "This request could not be closed."
   }
 }

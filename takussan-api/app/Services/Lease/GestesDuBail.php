@@ -5,6 +5,7 @@ namespace App\Services\Lease;
 use App\Models\Enums\InvoiceStatus;
 use App\Models\Enums\LeasePaymentType;
 use App\Models\Enums\LeaseStatus;
+use App\Models\Enums\LeaseType;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Inventory;
 use App\Models\Invoice;
@@ -15,6 +16,7 @@ use App\Models\User;
 use App\Policies\LeasePolicy;
 use App\Services\Model\LeasePaymentService;
 use App\Services\Model\LeaseService;
+use App\Services\Property\LoueEncoreEnLigne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -48,7 +50,7 @@ final class GestesDuBail
         'renew', 'review_rent', 'record_payment', 'add_payment', 'generate_schedule', 'refund_deposit',
         'request_early_termination', 'cancel_early_termination', 'update', 'attach_guarantor', 'abandon',
         'request_signature', 'sign', 'add_document', 'download_contract', 'leave_review', 'give_notice',
-        'rent_review_force',
+        'rent_review_force', 'mark_property_rented',
     ];
 
     public function __construct(private readonly LeasePolicy $policy) {}
@@ -79,6 +81,7 @@ final class GestesDuBail
             'leave_review' => $this->policy->leaveReview($lecteur, $bail),
             'give_notice' => $this->policy->giveNotice($lecteur, $bail),
             'rent_review_force' => $this->peutPasserOutreAuPlafond($lecteur, $bail),
+            'mark_property_rented' => $this->peutPasserLeBienLoue($lecteur, $bail),
         ];
     }
 
@@ -201,6 +204,21 @@ final class GestesDuBail
     {
         return $bail->rent_review_max_pct === null
             && ($bail->agency_id !== null ? $lecteur->can('leases.rent_review_force', $bail) : $lecteur->agitEnConsole());
+    }
+
+    /**
+     * TCK-3536 (P300.01) — « Passer le bien en « Loué » », proposé à l'activation d'une location : ni une vente, ni un
+     * renouvellement (le bien n'est pas reloué), tant que l'annonce est en ligne. Le geste est celui du bien
+     * (`PUT /api/properties/{id}/status`, `PropertyPolicy::update`) ; rien ne change sans lui.
+     */
+    public function peutPasserLeBienLoue(User $lecteur, Lease $bail): bool
+    {
+        if (! in_array($bail->status?->value, Lease::ONGOING_STATUSES, true) || $bail->type === LeaseType::Sale
+            || $bail->renewed_from_lease_id !== null || LoueEncoreEnLigne::parmi([(int) $bail->property_id]) === []) {
+            return false;
+        }
+
+        return $bail->property !== null && $lecteur->can('update', $bail->property);
     }
 
     /* ─────────────── Les prédicats d'état, relus par les services sous leur verrou ─────────────── */
