@@ -125,6 +125,20 @@ class LeaseAttentionQueueTest extends ApiTestCase
 
     private const FILE = ['CAU', 'ENT', 'FIN', 'NOT', 'PEN', 'RET', 'REV', 'SIG-4'];
 
+    /** TCK-3545 (P299.07) — le motif et son « depuis » partent du plus tardif de la liste et de l'entrée. */
+    public function test_l_entree_en_attente_se_compte_depuis_l_entree_dans_les_lieux(): void
+    {
+        foreach (['ENT-AVENIR' => '2026-12-16', 'ENT-SIX' => '2026-11-05', 'ENT-SEPT' => '2026-11-04'] as $ref => $debut) {
+            TenantOnboardingChecklist::factory()->create([
+                'lease_id' => $this->lease($ref, ['start_date' => $debut])->id, 'created_at' => '2026-10-01 09:00:00',
+            ]);
+        }
+
+        $this->assertSame(['ENT-SEPT'], $this->refs('&filter[motif]=onboarding_incomplete'));
+        $lignes = $this->getJson('/api/leases?per_page=100&include=attention&filter[motif]=onboarding_incomplete')->assertOk()->json('data');
+        $this->assertSame([['motif' => 'onboarding_incomplete', 'since' => '2026-11-04']], $lignes[0]['attention']);
+    }
+
     public function test_ac1_chaque_motif_met_son_cas_dans_la_file_et_pas_son_temoin(): void
     {
         $this->jeu();

@@ -157,7 +157,7 @@ class RienPourUnCompteNonJoignableTest extends TestCase
     {
         $locataire = User::factory()->create(['status' => $statut]);
         $client = Customer::factory()->create(['user_id' => $locataire->id]);
-        $bail = Lease::factory()->active()->create(['tenant_id' => $client->id, 'agency_id' => Agency::factory()->create()->id]);
+        $bail = Lease::factory()->active()->create(['tenant_id' => $client->id, 'agency_id' => Agency::factory()->create()->id, 'start_date' => now()->subMonth()]);
         TenantOnboardingChecklist::create(['lease_id' => $bail->id, 'user_id' => $locataire->id])
             ->forceFill(['created_at' => now()->subDays(8)])->save();
 

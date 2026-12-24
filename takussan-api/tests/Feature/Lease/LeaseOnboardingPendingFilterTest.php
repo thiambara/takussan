@@ -96,6 +96,20 @@ class LeaseOnboardingPendingFilterTest extends ApiTestCase
         $this->assertSame($expected, $this->filterLeaseIds($agent));
     }
 
+    /** TCK-3545 (P299.07) — avant sept jours d'entrée, ni la file ni le filtre ne portent le bail. */
+    public function test_les_sept_jours_partent_de_l_entree_quand_elle_suit_la_liste(): void
+    {
+        foreach (['Entre dans CINQ SEMAINES' => '2026-12-16', 'Entre depuis SIX' => '2026-11-05'] as $nom => $debut) {
+            $this->lease($nom, '2026-10-01 09:00:00')->update(['start_date' => $debut]);
+        }
+        $sept = $this->lease('Entre depuis SEPT', '2026-10-01 09:00:00');
+        $sept->update(['start_date' => '2026-11-04']);
+
+        $admin = $this->agencyAdmin($this->agency);
+        $this->assertSame([$sept->id], $this->endpointLeaseIds($admin));
+        $this->assertSame([$sept->id], $this->filterLeaseIds($admin));
+    }
+
     public function test_le_bailleur_n_a_ni_l_endpoint_ni_le_filtre(): void
     {
         $this->lease('Ancien ENTRANT', '2026-10-01 09:00:00');

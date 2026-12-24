@@ -227,6 +227,7 @@ class ListeDEntreeFaceAuxRetoursTest extends TestCase
         $bail = Lease::factory()->active()->create([
             'tenant_id' => Customer::factory()->create(['user_id' => $locataire->id])->id,
             'agency_id' => Agency::factory()->create()->id,
+            'start_date' => now()->subMonth(),
         ]);
 
         return TenantOnboardingChecklist::create([

@@ -16,15 +16,14 @@ use Illuminate\Support\Facades\Notification;
 /**
  * TCK-266 — Cron horaire qui envoie un rappel J+7 EDL.
  *
- * Sélectionne les checklists encore ouvertes (`completed_at IS NULL`)
- * dont l'EDL d'entrée n'est toujours pas signé
- * (`inventory_completed_at IS NULL`) et créées il y a plus de 7 jours.
+ * Sélectionne les entrées en attente ({@see TenantOnboardingChecklist::scopePending()} : ouvertes, sept
+ * jours après le plus tardif de la création de la liste et de l'entrée dans les lieux — TCK-3545)
+ * dont l'EDL d'entrée n'est toujours pas signé (`inventory_completed_at IS NULL`).
  *
  * Idempotence : la liste `reminders_sent` (JSON) est consultée puis
  * augmentée d'une entry `{type: 'inventory_d7', sent_at: ISO}` au moment
  * de l'envoi. Un second pass du cron sur la même checklist détecte
- * l'entrée et passe son tour. Pas besoin d'un index dédié car le filtre
- * `created_at` borne déjà la query aux baux signés depuis ≥ 7 j.
+ * l'entrée et passe son tour.
  *
  * TCK-3348 (P282.06) — chaque destinataire est servi à part, et la marque se pose dès qu'un envoi a
  * abouti : un agent en échec ne fait plus repartir le rappel du locataire toutes les heures. Si aucun
@@ -39,14 +38,12 @@ class RemindTenantOnboarding extends Command
 
     public function handle(): int
     {
-        $cutoff = now()->subDays(7);
         $sent = 0;
         $echecs = new EchecsIsoles;
 
         TenantOnboardingChecklist::query()
-            ->whereNull('completed_at')
+            ->pending()
             ->whereNull('inventory_completed_at')
-            ->where('created_at', '<', $cutoff)
             ->with(['lease.agency.primaryAdmin', 'lease.tenant.user'])
             ->chunkById(100, function ($checklists) use (&$sent, $echecs): void {
                 foreach ($checklists as $checklist) {
