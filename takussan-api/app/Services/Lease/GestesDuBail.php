@@ -50,7 +50,7 @@ final class GestesDuBail
         'renew', 'review_rent', 'record_payment', 'add_payment', 'generate_schedule', 'refund_deposit',
         'request_early_termination', 'cancel_early_termination', 'update', 'attach_guarantor', 'abandon',
         'request_signature', 'sign', 'add_document', 'download_contract', 'leave_review', 'give_notice',
-        'rent_review_force', 'mark_property_rented',
+        'rent_review_force', 'mark_property_rented', 'edit_terms',
     ];
 
     public function __construct(private readonly LeasePolicy $policy) {}
@@ -82,6 +82,7 @@ final class GestesDuBail
             'give_notice' => $this->policy->giveNotice($lecteur, $bail),
             'rent_review_force' => $this->peutPasserOutreAuPlafond($lecteur, $bail),
             'mark_property_rented' => $this->peutPasserLeBienLoue($lecteur, $bail),
+            'edit_terms' => $this->peutModifierLesTermes($lecteur, $bail),
         ];
     }
 
@@ -172,6 +173,15 @@ final class GestesDuBail
             && $lecteur->can('abandon', $bail)
             && ! self::echeanceSaisie($bail)
             && ! self::etatDesLieuxEngage($bail->inventories()->get());
+    }
+
+    /**
+     * TCK-3578 (P304.03) — modifier les termes d'une location encore en brouillon. Plus étroit que le `PATCH`, qui les
+     * accepte aussi pendant la signature en défigeant le contrat : l'écran ne propose pas de reprendre un contrat envoyé.
+     */
+    public function peutModifierLesTermes(User $lecteur, Lease $bail): bool
+    {
+        return self::brouillon($bail) && $bail->type !== LeaseType::Sale && $lecteur->can('update', $bail);
     }
 
     /** Envoyer (ou renvoyer) en signature (`LeaseSignatureService::request`) : un brouillon ou un bail qui l'attend. */
