@@ -7,6 +7,7 @@ use App\Models\Booking;
 use App\Models\BookingPayment;
 use App\Models\Customer;
 use App\Models\Enums\BookingPaymentType;
+use App\Models\Enums\BookingStatus;
 use App\Models\Enums\Currency;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Integration;
@@ -486,6 +487,7 @@ class PaymentWebhookEndpointTest extends ApiTestCase
             'property_id' => $property->id,
             'customer_id' => Customer::factory()->create(['agency_id' => $agency->id])->id,
             'agency_id' => $agency->id,
+            'status' => BookingStatus::Confirmed,
             'currency' => Currency::XOF,
         ]);
         $payment = BookingPayment::factory()->create([

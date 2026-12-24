@@ -30,8 +30,13 @@ describe('appelDuClient (TCK-2879)', () => {
   it('bien supprimé (TCK-3245) : une demande en attente n’appelle ni paiement ni dossier ; un séjour confirmé, lui, se règle', () => {
     expect(appelDuClient(sejour({ status: 'pending', property_deleted: true }))).toEqual({ geste: null, bienSupprime: true });
     expect(appelDuClient(candidature({ property_deleted: true }))).toEqual({ geste: null, bienSupprime: true });
-    expect(appelDuClient(sejour({ status: 'pending', property_deleted: false })).geste).toBe('acompte');
     expect(appelDuClient(sejour({ property_deleted: true })).geste).toBe('acompte');
+  });
+
+  it('séjour pas encore accepté (TCK-3468) : ni acompte ni solde avant la confirmation', () => {
+    expect(appelDuClient(sejour({ status: 'pending' }))).toEqual({ geste: null });
+    expect(appelDuClient(sejour({ status: 'pending', amount_paid: 33_000 }))).toEqual({ geste: null });
+    expect(acomptesDus([sejour({ status: 'pending' }), sejour()]).n).toBe(1);
   });
 
   it('sans `amount_paid` servi, aucun geste de paiement', () => {

@@ -18,9 +18,11 @@ import { LANGUES_DES_GUIDES, type LangueDeGuide } from './langues';
  * Les pages, le sitemap, l'image de partage et la garde (`__tests__/garde-des-guides.test.ts`)
  * passent tous par {@link chargerLesGuides}. Il lit TOUS les fichiers et lève au premier défaut en
  * NOMMANT le fichier (`content/guides/fr/x.mdx : « reviewedBy » manque…`). `generateStaticParams`
- * de `/[locale]/guides/[slug]` l'appelle au build : un guide non relu fait échouer `next build`.
- * *Un texte non relu n'est pas publié* — ce n'est pas une règle de rédaction, c'est une condition
- * de construction.
+ * de `/[locale]/guides/[slug]` l'appelle au build : un guide invalide fait échouer `next build`.
+ *
+ * *Un guide non relu ne se dit pas relu* (ADR-0141 § 5, amendé le 2026-12-24) : `reviewedBy` nomme le
+ * relecteur, `reviewedOn` date sa relecture. Sans cette date, aucune surface n'affirme de relecture ; et un
+ * texte modifié après elle est refusé, tant qu'elle n'est pas refaite ou retirée.
  *
  * ════════════════════════════════════════════════════════════════════════════════════════════════
  * LE MDX N'EXÉCUTE AUCUN CODE : LA LISTE EST FERMÉE SUR L'ARBRE, PAS DANS LE RENDU
@@ -61,8 +63,10 @@ export interface EnTeteDeGuide {
   readonly theme: ThemeDeGuide;
   readonly author: string;
   readonly reviewedBy: string;
-  /** `AAAA-MM-JJ` — la date de la dernière relecture, celle du `lastmod` et de `dateModified`. */
+  /** `AAAA-MM-JJ` — la date du texte, celle du `lastmod` et de `dateModified`. */
   readonly updated: string;
+  /** `AAAA-MM-JJ` — la date où `reviewedBy` a relu ce texte ; `null` tant que la relecture n'a pas eu lieu. */
+  readonly reviewedOn: string | null;
   readonly related: { readonly places: readonly string[]; readonly guides: readonly string[] };
 }
 
@@ -113,11 +117,18 @@ function cheminInterneValide(chemin: string): string | null {
 function chaine(fichier: string, brut: Record<string, unknown>, cle: string): string {
   const valeur = brut[cle];
   if (valeur === undefined || valeur === null || (typeof valeur === 'string' && valeur.trim() === '')) {
-    const pourquoi = cle === 'reviewedBy' ? ' — un guide non relu ne se publie pas (ADR-0141 § 5)' : '';
-    throw new GuideInvalide(fichier, `« ${cle} » manque${pourquoi}`);
+    throw new GuideInvalide(fichier, `« ${cle} » manque`);
   }
   if (typeof valeur !== 'string') throw new GuideInvalide(fichier, `« ${cle} » doit être un texte`);
   return valeur.trim();
+}
+
+function date(fichier: string, brut: Record<string, unknown>, cle: string): string {
+  const valeur = chaine(fichier, brut, cle);
+  if (!DATE.test(valeur) || Number.isNaN(new Date(`${valeur}T00:00:00Z`).getTime())) {
+    throw new GuideInvalide(fichier, `« ${cle} » « ${valeur} » : attendu une date AAAA-MM-JJ`);
+  }
+  return valeur;
 }
 
 function listeDeTextes(fichier: string, brut: unknown, cle: string): string[] {
@@ -152,9 +163,10 @@ export function lireEnTete(source: string, fichier: string): { enTete: EnTeteDeG
     throw new GuideInvalide(fichier, `« theme » « ${theme} » inconnu (attendu : ${THEMES_DES_GUIDES.join(', ')})`);
   }
 
-  const updated = chaine(fichier, b, 'updated');
-  if (!DATE.test(updated) || Number.isNaN(new Date(`${updated}T00:00:00Z`).getTime())) {
-    throw new GuideInvalide(fichier, `« updated » « ${updated} » : attendu une date AAAA-MM-JJ`);
+  const updated = date(fichier, b, 'updated');
+  const reviewedOn = b.reviewedOn === undefined || b.reviewedOn === null ? null : date(fichier, b, 'reviewedOn');
+  if (reviewedOn !== null && updated > reviewedOn) {
+    throw new GuideInvalide(fichier, `« updated » (${updated}) est postérieur à « reviewedOn » (${reviewedOn}) : texte modifié et non relu`);
   }
 
   const related = (b.related ?? {}) as Record<string, unknown>;
@@ -179,6 +191,7 @@ export function lireEnTete(source: string, fichier: string): { enTete: EnTeteDeG
       author: chaine(fichier, b, 'author'),
       reviewedBy: chaine(fichier, b, 'reviewedBy'),
       updated,
+      reviewedOn,
       related: { places, guides: listeDeTextes(fichier, related.guides, 'related.guides') },
     },
     corps: source.slice(decoupe[0].length),
@@ -350,6 +363,7 @@ export async function lireLesGuides(racine: string = RACINE_DES_GUIDES): Promise
     const { fr, en } = versions as Record<LangueDeGuide, Guide>;
     if (fr.updated !== en.updated) throw new GuideInvalide(en.fichier, `« updated » (${en.updated}) diffère de la version fr (${fr.updated})`);
     if (fr.reviewedBy !== en.reviewedBy) throw new GuideInvalide(en.fichier, `« reviewedBy » diffère de la version fr`);
+    if (fr.reviewedOn !== en.reviewedOn) throw new GuideInvalide(en.fichier, `« reviewedOn » diffère de la version fr`);
     if (fr.theme !== en.theme) throw new GuideInvalide(en.fichier, `« theme » diffère de la version fr`);
     index.set(slug, { fr, en });
   }
@@ -391,3 +405,6 @@ export async function guidesDeLaLangue(langue: LangueDeGuide): Promise<readonly 
     .map((v) => v[langue])
     .sort((a, b) => b.updated.localeCompare(a.updated) || a.title.localeCompare(b.title, langue));
 }
+
+/** « Relus et signés », dit de l'ensemble, n'est vrai que si CHAQUE guide porte sa date de relecture (TCK-3466). */
+export const tousRelus = (guides: readonly Guide[]): boolean => guides.length > 0 && guides.every((g) => g.reviewedOn !== null);

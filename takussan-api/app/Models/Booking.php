@@ -115,7 +115,8 @@ class Booking extends AbstractModel
     /**
      * TCK-1914 (P170.01, décision du porteur) — les statuts où le client paie sa réservation, à la
      * création de la ligne comme à l'initiation en ligne (`PaymentGatewayService::isPayable`). Une
-     * réservation annulée appelle un remboursement, pas un paiement (`docs/features.md` § 1.3).
+     * réservation annulée appelle un remboursement, pas un paiement (`docs/features.md` § 1.3). Un SÉJOUR `pending`
+     * en est exclu depuis TCK-3468 ({@see self::sejourAAccepter()}).
      *
      * @var list<BookingStatus>
      */
@@ -326,9 +327,15 @@ class Booking extends AbstractModel
         return in_array($this->status, self::STAFF_PAYABLE_STATUSES, true);
     }
 
-    /** TCK-1914 (P170.01) — le client peut-il encore payer cette réservation ? */
+    /** TCK-1914 (P170.01), TCK-3468 (P280.04) — le client peut-il payer cette réservation maintenant ? */
     public function isPayableByCustomer(): bool
     {
-        return in_array($this->status, self::CUSTOMER_PAYABLE_STATUSES, true);
+        return in_array($this->status, self::CUSTOMER_PAYABLE_STATUSES, true) && ! $this->sejourAAccepter();
+    }
+
+    /** TCK-3468 (P280.04, décision du porteur) — un séjour que personne n'a encore accepté : son acompte se paie après. */
+    public function sejourAAccepter(): bool
+    {
+        return $this->kind === BookingKind::Stay && $this->status === BookingStatus::Pending;
     }
 }

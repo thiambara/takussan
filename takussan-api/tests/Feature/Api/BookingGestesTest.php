@@ -281,13 +281,15 @@ class BookingGestesTest extends TestCase
 
     /* ─────────────────────────────────────── Payer (client) ─────────────────────────────────────── */
 
-    public function test_payer_un_sejour_ouvert_au_seul_client_tant_qu_il_reste_du(): void
+    public function test_payer_un_sejour_accepte_au_seul_client_tant_qu_il_reste_du(): void
     {
-        $booking = $this->bookingOfClient(['total_amount' => 20_000, 'deposit_amount' => 10_000]);
+        $booking = $this->bookingOfClient(['status' => BookingStatus::Confirmed, 'total_amount' => 20_000, 'deposit_amount' => 10_000]);
 
         $this->assertTrue($this->geste($this->client, $booking, 'pay'));
         $this->assertFalse($this->geste($this->agent, $booking, 'pay'));
         $this->assertFalse($this->geste($this->client, $this->bookingOfClient(['status' => BookingStatus::Cancelled]), 'pay'));
+        // TCK-3468 — pas avant l'acceptation.
+        $this->assertFalse($this->geste($this->client, $this->bookingOfClient(['status' => BookingStatus::Pending]), 'pay'));
         // Une candidature ne se règle pas sur la réservation (son montant est un loyer).
         $this->assertFalse($this->geste($this->client, $this->bookingOfClient(['kind' => BookingKind::Application]), 'pay'));
 
@@ -349,8 +351,8 @@ class BookingGestesTest extends TestCase
         }
         $this->assertDatabaseCount('booking_payments', 0);
 
-        // Second chemin : le séjour, lui, se paie.
-        $sejour = $this->bookingOfClient(['total_amount' => 20_000, 'deposit_amount' => 10_000]);
+        // Second chemin : le séjour accepté, lui, se paie.
+        $sejour = $this->bookingOfClient(['status' => BookingStatus::Confirmed, 'total_amount' => 20_000, 'deposit_amount' => 10_000]);
         $this->postJson("/api/bookings/{$sejour->id}/payments", [])->assertCreated();
     }
 

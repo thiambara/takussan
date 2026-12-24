@@ -11,7 +11,8 @@ import type { LangueDeGuide } from './langues';
  * ⚠ **`reviewedBy` n'est pas une propriété d'`Article`** dans schema.org : son domaine est
  * `WebPage` (avec `lastReviewed`). L'écrire sur l'`Article` produirait un avertissement de chaque
  * validateur, et un moteur l'ignorerait. Le relecteur est donc porté par la page qui publie
- * l'article (`mainEntityOfPage`), et l'`Article` garde `author` et `dateModified`.
+ * l'article (`mainEntityOfPage`), et l'`Article` garde `author` et `dateModified`. Il n'y est que si la
+ * relecture a eu lieu (`reviewedOn`, TCK-3466).
  *
  * `author` est la rédaction (une `Organization`) : le texte est rédigé par l'IA pour Takussan, et
  * c'est la RELECTURE qu'une personne signe. Aucune `datePublished` : le dépôt ne la connaît pas, et
@@ -33,8 +34,10 @@ export function jsonLdDuGuide(guide: EnTeteDeGuide, langue: LangueDeGuide): Noeu
     mainEntityOfPage: {
       '@type': 'WebPage',
       '@id': url,
-      reviewedBy: { '@type': 'Person', name: guide.reviewedBy },
-      lastReviewed: guide.updated,
+      ...(guide.reviewedOn !== null && {
+        reviewedBy: { '@type': 'Person', name: guide.reviewedBy },
+        lastReviewed: guide.reviewedOn,
+      }),
     },
   };
 }

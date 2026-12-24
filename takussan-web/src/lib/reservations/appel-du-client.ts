@@ -9,7 +9,8 @@
  *   d'une offre le prix proposé (`montantDansLaNature`) : rien que le client règle sur la réservation.
  *   L'acompte et le solde se comptent comme `BookingPaymentService::dueFromCustomer` : sur `amount_paid`
  *   (servi par la liste), l'acompte tant que rien n'est réglé, le reste ensuite. Sans `amount_paid` lu,
- *   aucun geste de paiement (mieux vaut se taire qu'inventer un dû).
+ *   aucun geste de paiement (mieux vaut se taire qu'inventer un dû). Rien avant que le séjour soit accepté
+ *   (`confirmed`, TCK-3468) : la règle d'`abilities.pay`.
  * - **Dossier : une candidature seulement**, comme la section Dossier de la fiche (TCK-2875) : la
  *   première pièce manquante, dans l'ordre de l'API.
  * - **L'échéance de l'acompte** : l'API n'en connaît aucune pour un séjour confirmé (`response_deadline`
@@ -54,7 +55,7 @@ export function appelDuClient(b: Booking): AppelDuClient {
   // TCK-3245 — ni acompte, ni solde, ni dossier à compléter pour un bien qui n'existe plus.
   if (demandeSansBien(b)) return { geste: null, bienSupprime: true };
 
-  const sejour = b.kind === 'stay';
+  const sejour = b.kind === 'stay' && b.status === 'confirmed';
   const total = Number(b.total_amount ?? 0);
   const paye = b.amount_paid;
   const reste = paye === undefined ? 0 : Math.max(total - paye, 0);

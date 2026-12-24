@@ -9,6 +9,7 @@ use App\Events\Payments\LeasePaymentRefunded;
 use App\Events\Payments\LeasePaymentSettledOnline;
 use App\Exceptions\ApiError;
 use App\Models\Agency;
+use App\Models\Booking;
 use App\Models\BookingPayment;
 use App\Models\Enums\Currency;
 use App\Models\Enums\InvoiceStatus;
@@ -261,6 +262,12 @@ class PaymentGatewayService
         // TCK-3245 — l'acompte d'une demande dont le bien est supprimé ne s'ouvre plus, checkout déjà ouvert compris ; payé
         // chez l'opérateur, celui-ci s'encaisse comme avant : ni la vérification ni le webhook ne passent ici.
         abort_code_if($this->demandeSansBien($payment), 422, GestesDeLaReservation::BIEN_SUPPRIME);
+        // TCK-3468 — dit avant le 409, dont le message (« déjà réglé ») serait faux.
+        abort_code_if(
+            $payment instanceof BookingPayment && GestesDeLaReservation::attendLAcceptation($payment),
+            422,
+            GestesDeLaReservation::PAS_ENCORE_ACCEPTEE,
+        );
         abort_code_unless($this->isPayable($payment), 409, 'payment.not_payable');
 
         // V2 — un checkout encore ouvert est RENDU, pas doublé. Chez un autre fournisseur, il est
@@ -1975,7 +1982,9 @@ class PaymentGatewayService
 
         // TCK-1914 (P170.01, décision du porteur) — l'acompte ou le solde d'une réservation hors
         // `pending`/`confirmed` ne se paie plus en ligne : la ligne seule ne le disait pas.
-        if ($payment instanceof BookingPayment && ! ($payment->booking?->isPayableByCustomer() ?? false)) {
+        // TCK-3468 — un séjour pas encore accepté non plus, sauf paiement ouvert avant cette règle.
+        if ($payment instanceof BookingPayment
+            && (! in_array($payment->booking?->status, Booking::CUSTOMER_PAYABLE_STATUSES, true) || GestesDeLaReservation::attendLAcceptation($payment))) {
             return false;
         }
 
