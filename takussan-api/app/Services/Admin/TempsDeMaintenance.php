@@ -10,7 +10,8 @@ use Illuminate\Support\Collection;
  * TCK-3482 (P294.02, ADR-0147) — ce qu'une fenêtre de maintenance doit aux personnes à qui elle refuse un geste. LE seul
  * endroit où ce temps se calcule :
  *  · {@see self::fenetreOuverte()} : une tâche qui pénalise, relance, efface ou fait expirer ne passe pas ;
- *  · {@see self::echeanceRendue()} : une échéance tombée pendant une fenêtre est repoussée de la durée de celle-ci.
+ *  · {@see self::echeanceRendue()} : une échéance tombée pendant une fenêtre est repoussée de la durée de celle-ci ;
+ *  · {@see self::graceProlongee()} : un délai de grâce gagne un jour quand une fenêtre en a couvert le dernier soir.
  *
  * Une fenêtre compte si elle refuse des écritures : `read_only` ou `down`, jamais `banner`. Elle finit à `ends_at`, ou à
  * `cancelled_at` si elle a été levée plus tôt ; annulée avant son début, elle n'a pas eu lieu.
@@ -18,6 +19,9 @@ use Illuminate\Support\Collection;
 class TempsDeMaintenance
 {
     private const MODES = ['read_only', 'down'];
+
+    /** Le soir d'un jour : ses six dernières heures. */
+    private const SOIR_HEURES = 6;
 
     public function fenetreOuverte(?CarbonInterface $now = null): bool
     {
@@ -50,6 +54,26 @@ class TempsDeMaintenance
         }
 
         return $echeance;
+    }
+
+    /**
+     * TCK-3488 (P294.05) — la fin d'un délai de grâce compté en jours (`$fin`, minuit), plus un jour par dernier soir qu'une
+     * fenêtre a couvert, même en partie. Le jour gagné a son propre dernier soir : une fenêtre de deux soirs en rend deux.
+     */
+    public function graceProlongee(CarbonInterface $fin, ?CarbonInterface $now = null): CarbonInterface
+    {
+        $now ??= now();
+        if ($fin > $now) {
+            return $fin;
+        }
+
+        foreach ($this->fenetresDepuis($fin->copy()->subHours(self::SOIR_HEURES), $now) as [$debut, $finDeFenetre]) {
+            while ($debut < $fin && $finDeFenetre > $fin->copy()->subHours(self::SOIR_HEURES)) {
+                $fin = $fin->copy()->addDay();
+            }
+        }
+
+        return $fin;
     }
 
     /**
