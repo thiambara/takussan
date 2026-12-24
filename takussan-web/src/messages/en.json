@@ -24632,6 +24632,8 @@
     "lockedDescription": "Too many incorrect passwords were entered for this document. Open this link again from {heure}.",
     "goneTitle": "This link is no longer valid",
     "goneDescription": "It has expired, been revoked, or reached its maximum number of downloads. Ask the sender for a new link.",
+    "fileMissingTitle": "File unavailable",
+    "fileMissingDescription": "This document's file is no longer available. Ask the sender to send it to you again.",
     "notFoundTitle": "Link not found",
     "notFoundDescription": "Check the address you received, or ask the sender for a new link.",
     "error": "The document could not be loaded. Please try again in a moment.",

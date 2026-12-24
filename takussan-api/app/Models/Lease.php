@@ -17,6 +17,7 @@ use App\Services\Lease\LeaseAttention;
 use App\Services\Lease\LeaseRenewalService;
 use App\Services\Lease\LeaseSearch;
 use App\Services\Lecture\BauxLisibles;
+use App\Services\Media\PrivateMediaAccess;
 use App\Services\Property\Occupation;
 use App\Sorts\LeaseAttentionSort;
 use App\Sorts\LeaseStatusRankSort;
@@ -33,11 +34,13 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use RuntimeException;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\QueryBuilder\AllowedFilter;
 use Spatie\QueryBuilder\AllowedInclude;
 use Spatie\QueryBuilder\AllowedSort;
+use Throwable;
 
 class Lease extends AbstractModel implements HasMedia
 {
@@ -443,22 +446,42 @@ class Lease extends AbstractModel implements HasMedia
     /**
      * TCK-596 (ADR-0042 §1) — les octets du contrat figé, SEULEMENT s'ils ont l'empreinte
      * enregistrée ; `null` si le média manque ou ne correspond plus. Les lecteurs ferment à l'échec.
+     *
+     * TCK-3431 (P289.06) — un stockage qui ne répond pas n'est pas un contrat introuvable : il lève un 503
+     * `lease_signature.contract_unavailable`, qui ferme aussi. Tout échec est rapporté.
      */
     public function frozenContractBytes(): ?string
     {
-        $media = $this->contract_sha256 !== null ? $this->getFirstMedia('signed_contract') : null;
+        if ($this->contract_sha256 === null) {
+            return null;
+        }
+        $media = $this->getFirstMedia('signed_contract');
         if ($media === null) {
+            report(new RuntimeException("Bail #{$this->id} : le contrat figé n'a plus de média."));
+
             return null;
         }
 
+        $fichiers = app(PrivateMediaAccess::class);
         try {
-            $stream = $media->stream();
-        } catch (\Throwable) {
+            $stream = $fichiers->readStream($media);
+            $bytes = stream_get_contents($stream);
+            fclose($stream);
+            throw_if($bytes === false, RuntimeException::class, "Bail #{$this->id} : la lecture du contrat figé a échoué.");
+        } catch (Throwable $e) {
+            report($e);
+            abort_code_if(rescue(fn () => $fichiers->fichierPresent($media), true, false), 503, 'lease_signature.contract_unavailable');
+
             return null;
         }
-        $bytes = is_resource($stream) ? (string) stream_get_contents($stream) : null;
 
-        return $bytes !== null && hash_equals((string) $this->contract_sha256, hash('sha256', $bytes)) ? $bytes : null;
+        if (! hash_equals((string) $this->contract_sha256, hash('sha256', $bytes))) {
+            report(new RuntimeException("Bail #{$this->id} : le contrat figé (média #{$media->id}) n'a plus l'empreinte enregistrée."));
+
+            return null;
+        }
+
+        return $bytes;
     }
 
     /**

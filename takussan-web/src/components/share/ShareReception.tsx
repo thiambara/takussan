@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
-import { CalendarClock, Download, FileText, Hourglass, Loader2, Lock, SearchX } from 'lucide-react';
+import { CalendarClock, Download, FileText, FileX, Hourglass, Loader2, Lock, SearchX } from 'lucide-react';
 
 import { ErrorState } from '@/components/feedback';
 import { BasDeLien } from '@/components/lien-public/BasDeLien';
@@ -29,6 +29,7 @@ type Etat =
   | { readonly kind: 'password'; readonly wrong: boolean }
   | { readonly kind: 'locked'; readonly rouvreA: Date }
   | { readonly kind: 'gone' }
+  | { readonly kind: 'fileMissing' }
   | { readonly kind: 'notFound' }
   | { readonly kind: 'error' };
 
@@ -41,6 +42,8 @@ function etatDeLErreur(err: unknown, motDePasseEnvoye: boolean): Etat | null {
     return { kind: 'locked', rouvreA: new Date(Math.ceil((Date.now() + err.retryAfter * 1000) / 60_000) * 60_000) };
   }
   if (err.status === 410) return { kind: 'gone' };
+  // TCK-3425 (P289.03) — le lien vaut toujours, son fichier est perdu : lu au code, avant tout autre 404.
+  if (err.codeMetier === 'document.file_missing') return { kind: 'fileMissing' };
   if (err.status === 404) return { kind: 'notFound' };
   return null;
 }
@@ -175,6 +178,17 @@ export function ShareReception({ token }: ShareReceptionProps) {
         {enTete}
         <LienMort data-testid="share-gone" titre={t('goneTitle')}>
           {t('goneDescription')}
+        </LienMort>
+      </>
+    );
+  }
+
+  if (etat.kind === 'fileMissing') {
+    return (
+      <>
+        {enTete}
+        <LienMort data-testid="share-file-missing" icone={<FileX />} titre={t('fileMissingTitle')}>
+          {t('fileMissingDescription')}
         </LienMort>
       </>
     );

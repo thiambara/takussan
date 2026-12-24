@@ -12,6 +12,7 @@ use App\Services\Model\DocumentShareLinkService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 class DocumentShareLinkController extends Controller
 {
@@ -96,15 +97,27 @@ class DocumentShareLinkController extends Controller
         $media = $link->document->currentFile();
         abort_code_unless($media !== null, 404, 'document.file_missing');
 
+        // TCK-539 — EN FLUX, jamais par redirection présignée : chaque téléchargement doit
+        // repasser par `recordDownload`, sinon l'URL présignée se rejouerait 5 minutes hors du
+        // plafond `max_downloads`.
+        // TCK-3425 (P289.03) — préparée AVANT de prendre la place : la taille se lit ici, et un fichier perdu ou
+        // un disque en panne ne coûte rien au lien. Une panne lève toujours, seule l'absence se dit.
+        try {
+            $reponse = $access->stream($media, 'attachment');
+        } catch (Throwable $e) {
+            if ($access->fichierPresent($media)) {
+                throw $e;
+            }
+            report($e);
+            abort_code(404, 'document.file_missing');
+        }
+
         // TCK-3186 (P264.06) — `HEAD` ne reçoit pas le fichier : il ne prend pas de place.
         if (! $request->isMethod('HEAD')) {
             $this->shareLinks->recordDownload($link);
         }
 
-        // TCK-539 — EN FLUX, jamais par redirection présignée : chaque téléchargement doit
-        // repasser par `recordDownload`, sinon l'URL présignée se rejouerait 5 minutes hors du
-        // plafond `max_downloads`.
-        return $access->stream($media, 'attachment');
+        return $reponse;
     }
 
     public function destroy(Request $request, Document $document, DocumentShareLink $link): JsonResponse

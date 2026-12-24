@@ -6,6 +6,8 @@ return [
         'signed_on_behalf_of' => 'Xaatim na ko :signer ci turu :landlord',
         // TCK-2646 (ADR-0098 §5) — le locataire a signé sur l'appareil du personnel, avec le code reçu.
         'signed_onsite' => 'Signé sur place, code envoyé au :destination',
+        // TCK-3423 (P289.01) — intervalles explicites : Laravel n'a pas de règle de pluriel pour `wo`.
+        'photos_missing' => '{1} Une photo de cette pièce n\'a pas pu être jointe à ce document.|[2,*] :count photos de cette pièce n\'ont pas pu être jointes à ce document.',
         // P192.04 — libellés des enums imprimés par l'acte, repris mot pour mot du front
         // (`inventory.conditions.*`, `inventory.status.*`). Texte français tel quel :
         // le wolof est en pause depuis le 2026-10-16.

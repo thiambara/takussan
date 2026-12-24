@@ -285,6 +285,8 @@ return [
         'pdf_uploader_missing' => 'Le document ne peut pas être généré sans auteur.',
         'unsupported_type' => 'Ce type d\'objet ne peut pas porter de document.',
         'verify_forbidden' => 'Seuls les administrateurs peuvent vérifier les documents.',
+        // TCK-3429 (P289.05)
+        'version_file_missing' => 'Le fichier de cette version est introuvable : elle ne peut pas être restaurée.',
         'version_mismatch' => 'Cette version n\'appartient pas à ce document.',
         'version_not_found' => 'Version introuvable.',
     ],
@@ -488,6 +490,8 @@ return [
         'already_signed' => 'Vous avez déjà signé ce contrat.',
         'code_locked' => 'Trop de codes faux : la signature est bloquée pendant 15 minutes.',
         'contract_missing' => 'Le contrat figé de ce bail est introuvable : la signature est suspendue. Contactez le support.',
+        // TCK-3431 (P289.06)
+        'contract_unavailable' => 'Le contrat ne peut pas être lu pour le moment. Réessayez dans quelques minutes.',
         'invalid_code' => 'Code invalide ou expiré.',
         'not_requestable' => 'Seul un bail en brouillon ou en attente de signature peut être soumis à signature.',
         'not_requested' => 'Aucun contrat n\'attend de signature : la demande doit d\'abord être lancée.',
