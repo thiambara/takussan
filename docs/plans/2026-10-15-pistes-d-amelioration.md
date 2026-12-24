@@ -375,7 +375,7 @@ voie d'écriture (angle 13, puis 47).
 | 296 | Connexion et rattachement par Google, Facebook et Apple de bout en bout (`OAuthController`, `AbstractOAuthController`, `OAuthProvisioningService`, `OAuthSessionOpener`, page `takussan-web/src/app/(auth)/auth/oauth/[provider]/callback`), hors du `state` et du retour d'Apple de l'angle 277 et de la casse de l'e-mail déjà corrigée : compte existant rattaché sur la foi d'un e-mail non vérifié d'un côté ou de l'autre, fournisseur qui ne rend pas d'e-mail, conditions acceptées sans être montrées, compte bloqué ou en suppression, voie sociale qu'on ne peut plus détacher — né de P277.03 et P277.05 | fait |
 | 297 | Phrases qui promettent par quel canal un avis arrivera (« par SMS », « sur WhatsApp », « par e-mail », « vous serez prévenu » dans `takussan-web/src/messages/fr.json` et `takussan-api/lang/fr`, hors des demandes de contact de P278.03 et de la politique de P278.04) face à `NotificationCode::mobile()`, `CodedNotification::via()` et `PreferenceResolver::defaultFor()` : canal que le code n'ouvre jamais, compte sans e-mail ou sans numéro vérifié à qui l'écran promet un message, invité ou tiers dit prévenu sans l'être — né de P278.03 | fait |
 | 298 | Composants montés sous une page rendue au serveur dont le geste n'invalide que des clés de React Query que personne ne lit sur la page (`invalidateQueries` sans `router.refresh()` sous `takussan-web/src/components`, fiches de `takussan-web/src/app/(dashboard)`), hors du bandeau de modération de P279.06 et de `/api/auth/me` de l'angle 202 : geste réussi que l'écran ne montre pas, bouton resté offert, second appui en erreur — né de P279.06 | fait |
-| 299 | Balayages et listes de nouveautés qui retiennent une ligne sur une date posée avant qu'elle ne devienne visible ou éligible (`published_at`, `created_at`, `submitted_at` face à une approbation, une vérification, une levée de suspension ou de verrou, sous `takussan-api/app/Jobs`, `takussan-api/app/Console/Commands` et `takussan-api/app/Services/Crm`), hors des alertes de recherche de P279.05 : élément validé tard jamais annoncé, rapprochement ou relance sautés — né de P279.05 | à faire |
+| 299 | Balayages et listes de nouveautés qui retiennent une ligne sur une date posée avant qu'elle ne devienne visible ou éligible (`published_at`, `created_at`, `submitted_at` face à une approbation, une vérification, une levée de suspension ou de verrou, sous `takussan-api/app/Jobs`, `takussan-api/app/Console/Commands` et `takussan-api/app/Services/Crm`), hors des alertes de recherche de P279.05 : élément validé tard jamais annoncé, rapprochement ou relance sautés — né de P279.05 | fait |
 | 300 | Bien occupé par un bail `active` mais resté `available` ou en ligne (fiche et recherche publiques, demandes de réservation et de visite, alertes de recherche, compteurs, `takussan-api/app/Services/Property`, `takussan-api/app/Observers`, `takussan-web/src/app/[locale]/(public)`), hors du second bail de P281.02 et de la phrase « remis en ligne » de l'angle 279 : annonce d'un logement déjà loué, candidature qui ne peut plus être acceptée, statut que personne ne rappelle de changer à la signature ni à la fin du bail — né de P281.02 | à faire |
 | 301 | Texte venu de l'extérieur qui porte un octet nul, un caractère de contrôle ou de l'UTF-8 invalide avant une colonne PostgreSQL ou une réponse JSON (corps des webhooks et accusés, relevés bancaires CSV, pages du Radar, saisies des formulaires publics, sous `takussan-api/app/Http/Requests`, `takussan-api/app/Services` et `takussan-api/app/Support`), hors de l'UID iCal de P282.01 et des longueurs des angles 91 et 124 : valeur tronquée en silence, doublon jugé neuf, 500 au lieu d'un refus, ligne qui casse chaque reprise — né de P282.01 | à faire |
 | 302 | Réponses fabriquées dans les tests du front que l'API ne rend jamais (fonctions de fabrique et `fetch` bouchonné sous `takussan-web/src/**/__tests__`, écrans à plusieurs états : liens publics, paiement, reversement, signature, face aux ressources de `takussan-api/app/Http/Resources` et aux contrôleurs publics), hors du lien de pénalité de P283.01 : état d'écran inatteignable gardé par un test vert, état réel jamais joué, champs qui se contredisent — né de P283.01 | à faire |
@@ -400,6 +400,8 @@ voie d'écriture (angle 13, puis 47).
 | 321 | Gestes dont le seul avis est un événement écrit dans le fil de l'objet (`FilDeLObjet::parler`, `CodesDuFil`, type `event` écarté du compte des non-lus par `NonLus`), hors de l'état des lieux de P297.05 : destinataire qui n'est pas participant, fil absent ou fermé, geste attendu que ni la cloche ni l'e-mail ne signalent — né de P297.05 | à faire |
 | 322 | Page de `/app` rendue au serveur puis restaurée par « Précédent » après une écriture faite sur la page suivante par `apiRequest` ou une mutation React Query, qui n'appellent ni `revalidatePath` ni `router.refresh()` (listes et fiches bien, client et bailleur, « Saisir une demande » qui mène à la réservation, `takussan-web/src/app/(dashboard)`, `useFermeAuRetour`), hors du cache d'historique vers un autre site de l'angle 319 : statut ou compte d'avant le geste au retour — né de P298.02 | à faire |
 | 323 | Gestes suivis du seul `router.refresh()` ou d'un `revalidatePath` alors que la même page lit aussi au navigateur, par React Query, une donnée que le geste change (`takussan-web/src/components`, `takussan-web/src/app/actions`), hors des correspondances de P298.04, du fil de P298.03 et de `/api/auth/me` de l'angle 202 : la moitié serveur à jour, la moitié navigateur périmée jusqu'à cinq minutes — né de P298.04 | à faire |
+| 324 | Bail enregistré ou signé après son début, vu par tout ce qui lit ses loyers déjà échus (impayés et balance âgée, ponctualité du locataire, relevés du bailleur, commissions, départ, `takussan-api/app/Services/Lease`, `takussan-api/app/Services/Payments`, `takussan-api/app/Services/Owners`, écrans de `takussan-web/src/components/leases`), hors des pénalités de P299.01 et de l'échéancier de P299.03 : locataire à jour dit en retard de plusieurs mois, loyers d'avant Takussan réclamés, aucun geste pour les déclarer réglés en une fois — né de P299.01 | à faire |
+| 325 | Deux échéances posées sur le même objet par deux règles, dont la plus courte défait la plus longue (demande de réservation et pièces demandées de son dossier, visite proposée, bail en attente de signature et validité du code ou du lien, invitation et lien de paiement, sous `takussan-api/app/Services`), hors de la contre-offre de P299.02 : date promise à la personne dans un avis ou un écran, refus avant cette date — né de P299.02 | à faire |
 
 
 ---
@@ -9668,3 +9670,143 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : garder la ligne et la marquer « Contacté à l'instant », puis la retirer à la lecture suivante ; ou relire la liste au retour sur l'onglet. Test : contact enregistré → la ligne ne dit plus « sans contact ».
 - Mesure (2026-12-24, f5fa17b02, mesureur) : relu `ListeDesClients.tsx:109-112`, `customer-gestures.ts:14-20`, `ContactGestureService` et `CustomerFollowUpQuery` ; test Vitest temporaire (retiré ; API simulée au niveau de `fetch`, routeur doublé, vrais hooks), appui sur « Appeler » → `POST /api/customers/8/contacts` parti, la ligne dit toujours « Relance en retard · 9 j sans contact », `refresh` 0 fois. Le pipeline, lu et non joué, a le même hook sans relecture. Une relance due à une tâche échue ou à un compte rendu manquant ne tombe pas avec un appel : la ligne ne doit changer que pour le motif `no_contact`. Classement : V7, la piste laisse le choix entre garder la ligne avec un texte neuf et relire la liste, d'où la ligne sort. Recommandation : garder la ligne à sa place et y écrire « Contacté à l'instant » pour ce seul motif, une fois l'envoi réussi, jusqu'à la lecture suivante ; l'agent voit où il en est et peut encore rappeler ou écrire.
 - Mesure (2026-12-24, 694abe4ee, delegue) : relu `ListeDesClients.tsx`, `liste/pieces.tsx` (`useLecteurDuClient`), `customer-gestures.ts`, `PageDuPipeline.tsx`, `RelancesDuTelephone.tsx`, `pipeline/lecture.ts`, `ContactGestureService`, `CustomerFollowUpQuery`, ADR-0103, TCK-2590, TCK-2890 et `docs/features.md:325` ; aucun test lancé → le constat tient. ADR-0103 § 2 fixe déjà le mot : le geste mesuré est l'ouverture de l'application, et l'écran dit « contacté », jamais « joint ». Le pipeline a déjà la phrase, « Contacté {quand} » et « aujourd’hui » (`crm.pipeline.dernier.contacte`, `crm.pipeline.quand.aujourdhui`) : la reprendre évite le texte neuf « Contacté à l'instant », qui vieillirait à l'écran. Piège lu : le bandeau de la semaine se place avant la première ligne qui n'est pas `enRetard` (`ListeDesClients.tsx:123`) ; une ligne marquée qui perd `enRetard` le ferait remonter, d'où son calcul sur la lecture d'origine. Non vérifié : ce que montre un retour par « Précédent » depuis la fiche. Délégation : V7, choix mineur : une phrase devenue fausse remplacée par des mots déjà affichés, d'après un ADR accepté ; la ligne garde sa place et ses gestes, et cela se défait en un commit. Le pipeline n'est pas validé : sa ligne n'a pas été jouée, et ce que devient sa tuile de retard est un choix de dessin.
+
+## Angle 299 — Balayages qui jugent une ligne sur une date posée trop tôt
+
+*Exploré le 2026-12-24 sur `pre-dev` f6a93ed87, par l'explorateur, sans sous-agent. Relu par l'explorateur lui-même : `SendProspectMatchDigest`, `ProspectMatcher`, `ApplyLateFeesJob`, `LateFeeCalculator`, `SendLeasePaymentReminders`, `LeaseService::scheduleUnderLock`, `ResumeDuLundi`, `SendOwnerStatements`, `RemindTenantOnboarding`, `SendTaskDueReminders`, `SendPropertyVisitReminders`, `SignalDesEngagements`, `BookingExpirationService`, `BookingCounterOfferService::propose`, `OverdueReminderService`, `EscalateUrgentMaintenanceJob`, `AutoCloseMaintenanceRequests`, `DocumentExpiryReminder`, `SendFavoriteChangeAlerts`. Mesures par un test temporaire (retiré), base de test, horloge simulée, gestes par HTTP sauf mention, charge 6 à 12 sur 8 cœurs. Trouvés justes par lecture : l'escalade des urgences (elle part du passage en urgent), la clôture automatique des interventions, les pièces à échéance, le rappel d'invitation (il part du dernier envoi), les engagements, les favoris (état comparé, pas de date). Le résumé des notifications par e-mail a une fenêtre de même forme, mais il reste injoignable (P11.08, refusé). Non lus : les tâches du Radar, des boosts et des abonnements.*
+
+### Un bail signé après son début reçoit dès la nuit suivante une pénalité par loyer déjà échu
+- Réf : P299.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Jobs/Lease/ApplyLateFeesJob.php:89-121`, `takussan-api/app/Services/Lease/LateFeeCalculator.php:80-140`, `takussan-api/app/Services/Model/LeaseService.php:590-650`, `takussan-api/app/Http/Requests/Api/StoreLeaseRequest.php:74`
+- Constat :
+  - L'activation écrit l'échéancier depuis `start_date`, loyers passés compris, tous `pending` (lu, `scheduleUnderLock`). `start_date` n'a pas de borne basse (lu).
+  - La pénalité ne regarde que `due_date` et le délai de grâce, jamais `signed_at` ni la date de création de l'échéance (lu).
+  - mesuré, bail du 1er juin 2026 saisi et signé sur papier le 10 décembre, loyer 200 000, pénalité 10 %, 5 jours de grâce → au passage de 02:00, 7 loyers pénalisés, 140 000 F, et 7 avis de pénalité au locataire.
+  - mesuré, cas plus courant : bail du 1er décembre signé le 15, loyer dû le 5 → pénalité de 20 000 F onze heures après la signature.
+  - mesuré, l'agence enregistre ensuite le loyer de juin comme payé le 5 juin : l'échéance passe `paid`, la pénalité de 20 000 F reste due.
+  - Aucune route ne retire une pénalité (mesuré : `php artisan route:list` ne montre que `late-fee/mark-paid`).
+  - Établi comment : lecture, puis test temporaire.
+- Piste : ne pas pénaliser une échéance née déjà échue ; faire courir la grâce depuis le plus tardif de l'échéance et de la signature ; ou demander à l'activation ce qui est déjà réglé. Tests : bail commencé il y a six mois et signé hier → aucune pénalité la nuit suivante ; échéance née avant son terme → pénalité inchangée.
+
+### La contre-offre promet trois jours au client, mais l'offre expire 48 h après son dépôt
+- Réf : P299.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Booking/BookingExpirationService.php:134-140,252-261`, `takussan-api/app/Services/Booking/BookingCounterOfferService.php:46,62-105`, `takussan-api/lang/fr/notifications.php:516-520`
+- Constat :
+  - L'expiration automatique prend toute demande `pending` créée avant le seuil de l'agence, 48 h par défaut, sans regarder si une contre-offre attend le client (lu).
+  - La contre-offre vaut trois jours par défaut, et ne touche pas à la réservation (lu). L'avis dit au client « l'agence vous propose …, jusqu'au … » (lu).
+  - mesuré, offre d'achat du 7 décembre à 10 h, contre-offre le 8 à 17 h, valable jusqu'au 11 → le 9 à 10 h 15, l'offre est `expired` (motif `auto`), la contre-offre reste `pending`. Le client qui accepte à 11 h reçoit un 422 `booking.counter_offer_not_open`.
+  - Avec les réglages par défaut, toute contre-offre est donc coupée avant son terme (déduit des deux durées).
+  - L'ADR-0110 § 5 fait expirer la contre-offre à `valid_until`, et le seuil ne sert qu'à une demande restée sans réponse (lu, `responseDeadline`). Ici, l'agence a répondu.
+  - L'offre du test est posée par une fabrique ; la contre-offre et l'acceptation passent par HTTP.
+  - Établi comment : lecture, puis test temporaire.
+- Piste : écarter de l'expiration automatique une demande dont une contre-offre est ouverte, et rendre cette même date par `responseDeadline` ; décider aussi du délai laissé à l'agence après un refus du client. Test : contre-offre à 31 h, valable trois jours → l'offre est encore ouverte à 49 h et s'accepte.
+
+### Un bail sans date de fin commencé il y a plus d'un an n'a aucun loyer à venir
+- Réf : P299.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Model/LeaseService.php:572-660`
+- Constat :
+  - Sans date de fin, l'échéancier s'arrête à douze loyers comptés depuis `start_date` (lu). L'ADR-0039 cite ce plafond sans dire ce qui suit (lu).
+  - mesuré, bail sans fin du 1er juin 2025 signé le 10 décembre 2026 → 12 loyers, le dernier dû le 5 mai 2026 : rien pour le mois en cours ni les suivants. Les 12 sont pénalisés la nuit même (P299.01).
+  - Un bail signé à temps tombe dans le même trou à son treizième mois : rien ne prolonge l'échéancier (lu, aucune tâche de `routes/console.php`), et le générer de nouveau est refusé, `lease.schedule_exists` (lu ; non joué à treize mois).
+  - Sans échéance, ni relance, ni lien de paiement, ni impayé : le loyer cesse d'être demandé sans que rien ne le dise (déduit, à vérifier sur les écrans).
+  - Établi comment : lecture, puis test temporaire.
+- Piste : prolonger chaque mois l'échéancier d'un bail actif sans date de fin, sous le verrou du bail, pour garder des loyers à venir. Tests : bail sans fin à son onzième mois → le treizième loyer existe ; deux passages → une seule échéance par mois.
+
+### Un bien qui redevient disponible n'est jamais annoncé aux agents dont un prospect le cherche
+- Réf : P299.04
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Jobs/Crm/SendProspectMatchDigest.php:27-31,110-120`, `takussan-api/app/Services/Crm/ProspectMatcher.php:42-52`
+- Constat :
+  - Le récapitulatif quotidien retient les biens créés, publiés ou dont le prix a changé depuis 24 h (lu). Il écarte les statuts non proposables : loué, brouillon, en travaux, en attente d'approbation (lu).
+  - Aucun de ces trois repères ne bouge quand le bien redevient proposable par son statut (lu, `updateStatus`). L'approbation ne date que la première mise en ligne d'un bien public (lu, `premiereMiseEnLigne`, TCK-3359).
+  - mesuré, bien privé vieux de 40 jours, un prospect qui lui correspond : loué → disponible, brouillon → disponible, en travaux → disponible (`PUT /status`, 200), et approuvé (par le service) → 0 avis dans les quatre cas. Témoin, le même bien créé le jour même → 1 avis.
+  - Le bien n'est pas rattrapé le lendemain : la fenêtre ne s'éloigne que davantage (lu).
+  - Le docblock vise les biens « arrivés sur le marché », et cite le portefeuille privé comme raison d'être du rapprochement (lu). Un logement libéré est l'occasion la plus ordinaire de rappeler un prospect.
+  - Suite de P279.05, qui n'a traité que les alertes du public et `published_at`.
+  - Établi comment : lecture, puis test temporaire.
+- Piste : dater l'entrée d'un bien parmi les biens proposables, ou garder les couples bien et prospect déjà annoncés et annoncer les neufs. Test : bien loué rendu disponible → l'agent du prospect reçoit le récapitulatif suivant, une seule fois.
+
+### Un loyer enregistré après le lundi, à sa vraie date, n'entre dans aucun résumé du bailleur
+- Réf : P299.05
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Owners/ResumeDuLundi.php:187-194`, `takussan-api/app/Services/Model/LeasePaymentService.php:110-113`, `takussan-web/src/components/leases/LeasePaymentDialog.tsx:73`
+- Constat :
+  - Le résumé compte les loyers dont `paid_at` tombe dans la semaine écoulée (lu). « Enregistrer un paiement reçu » accepte une date passée (lu) ; l'heure de la saisie est gardée à part, dans `marked_paid_at` (lu).
+  - mesuré, loyer de 300 000 dû le vendredi 20, reçu le samedi 21, saisi le lundi 23 à 14 h → résumé du 23 : « 0 encaissé, 1 en retard, 300 000 » ; résumé du 30 : 0 encaissé, 0 en retard.
+  - Le bailleur lit donc un retard, puis plus rien : la somme n'est jamais dite reçue par le résumé. L'avis immédiat « Loyer reçu » part, lui (mesuré dans le parcours de P299.09).
+  - Établi comment : lecture, puis test temporaire.
+- Piste : compter dans la semaine ce qui y a été enregistré (`marked_paid_at`, à défaut `paid_at`), ou ajouter au résumé les loyers saisis depuis le précédent pour une semaine antérieure. Test : loyer du samedi saisi le lundi → présent dans un résumé, et un seul.
+
+### Une tâche confiée pour le lendemain ne prévient jamais celui qui doit la faire
+- Réf : P299.06
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Jobs/SendTaskDueReminders.php:26-37,50-64`, `takussan-api/app/Http/Controllers/Api/TaskController.php:79-110,165-175`, `takussan-api/app/Models/Task.php:51-63`
+- Constat :
+  - Le rappel ne vise que les tâches dues dans 23 à 25 heures (lu). Une tâche créée ou réassignée plus près de son échéance a déjà passé la fenêtre.
+  - Confier une tâche n'envoie rien (lu, aucun code de tâche dans `NotificationCode`).
+  - mesuré, tâche créée à 15 h pour le lendemain 9 h et confiée à un agent, balayage joué chaque heure → 0 rappel, 0 avis de tout type.
+  - mesuré, tâche réassignée 16 h avant l'échéance → l'ancien assigné a reçu le rappel, le nouveau n'a rien reçu.
+  - Le docblock dit pourtant qu'une tâche réassignée « is reminded again, to whoever holds it » (lu, TCK-1529) : c'est faux à moins de 23 heures.
+  - Une panne du planificateur de plus de deux heures perd aussi les rappels de ces heures-là (lu).
+  - Établi comment : lecture, puis test temporaire.
+- Piste : rappeler toute tâche ouverte due dans moins de 25 heures et sans marque ; choisir si une tâche créée pour soi le jour même en est exemptée, comme le font les engagements (`created_at` à plus de 24 h de l'échéance). Tests : tâche réassignée 16 h avant → le nouvel assigné est prévenu ; second passage → rien.
+
+### Le rappel d'état des lieux part sept jours après la signature, même si l'entrée est dans cinq semaines
+- Réf : P299.07
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Console/Commands/RemindTenantOnboarding.php:42-50`, `takussan-api/app/Http/Controllers/Api/Agency/TenantOnboardingPendingController.php`, `takussan-api/lang/fr/notifications.php:202-217`
+- Constat :
+  - Le délai part de la création de la liste d'entrée, donc de l'activation du bail ; `start_date` n'est pas lu (lu).
+  - mesuré, bail signé le 1er décembre pour une entrée le 15 janvier → rappel au locataire le 8 décembre. Au 30 janvier, état des lieux toujours pas signé : aucun second rappel.
+  - Le message dit au locataire que son état des lieux d'entrée « n'a pas encore été signé », et à l'agence « Locataire en retard sur son EDL » (lu). L'unique rappel est dépensé avant l'entrée, et manque après.
+  - La liste des retards de l'agence se borne sur la même date (lu, docblock du contrôleur ; non joué).
+  - 🟠 et non 🔴 : le ticket TCK-266 écrit « J+7 de la signature ».
+  - Établi comment : lecture, puis test temporaire.
+- Piste : compter les sept jours depuis le plus tardif de la signature et de l'entrée, dans le rappel comme dans la liste. Tests : entrée dans cinq semaines → rien ; sept jours après l'entrée → un rappel.
+
+### Une facture émise après son échéance est relancée le lendemain matin
+- Réf : P299.08
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Model/InvoiceService.php:144-160`, `takussan-api/app/Services/Invoice/OverdueReminderService.php:131-160`
+- Constat :
+  - L'échéance se saisit sur le brouillon. L'envoi ne la relit pas : ni refus, ni avertissement, ni date d'émission remise au jour (lu).
+  - La relance compte les jours depuis `due_date` (lu).
+  - mesuré, brouillon du 1er décembre à échéance du 10, envoyé le 14 à 17 h → 200, `issue_date` toujours au 1er ; le 15 à 9 h, le client reçoit une relance et la facture passe `overdue`, seize heures après son émission.
+  - Établi comment : lecture, puis test temporaire.
+- Piste : à l'envoi, dire que l'échéance est passée et demander une nouvelle date ; à défaut, ne pas relancer avant le premier palier compté depuis l'émission. Test : facture envoyée après son échéance → aucune relance le lendemain.
+
+### Un loyer daté du mois clos mais saisi après le 1er ne produit ni avis de relevé ni relevé figé
+- Réf : P299.09
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Console/Commands/Payouts/SendOwnerStatements.php:41-101`, `takussan-api/routes/console.php` (`payouts:send-owner-statements`, le 1er à 08:00)
+- Constat :
+  - La commande retient les bailleurs qui ont un encaissement dans le mois précédent, et ne passe qu'une fois sur ce mois (lu).
+  - mesuré, seul loyer de novembre reçu le 30 et saisi le 2 décembre, commande jouée le 1er décembre et le 1er janvier → aucun avis de relevé, seulement « Loyer reçu ».
+  - L'instantané du relevé s'écrit avec l'avis (lu) : sans avis, le relevé de novembre n'est pas figé et suivra toute écriture ultérieure.
+  - Le relevé reste lisible à la demande (lu). P280.01 et les entrées voisines disent ce que promet le guide ; ici, le loyer est bien payé dans le mois.
+  - Établi comment : lecture, puis test temporaire.
+- Piste : au passage suivant, reprendre les bailleurs qui ont un encaissement d'un mois clos et aucun instantané de ce mois ; choisir s'ils reçoivent l'avis en retard. Test : loyer de novembre saisi le 2 décembre → un instantané de novembre et un seul avis.
+
+### Petites améliorations
+- Réf : P299.10
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/app/Jobs/Crm/SendProspectMatchDigest.php:51-58`
+- Constat :
+  - La fenêtre du récapitulatif des prospects est de 24 h comptées depuis l'heure réelle du passage, sans mémoire du passage précédent (lu).
+  - mesuré, passage le 10 à 08:30:05, bien publié à 08:35, passage du 11 retardé à 08:40, passage du 12 à l'heure → 0 avis : cinq minutes de file en plus suffisent à perdre le bien.
+  - Un jour sans passage perd de même les biens de la veille (lu).
+  - Établi comment : lecture, puis test temporaire.
+- Piste : borner la fenêtre au début du dernier passage réussi. Se règle avec P299.04 si les couples déjà annoncés sont mémorisés. Test : passage retardé de dix minutes → le bien est annoncé une fois.
