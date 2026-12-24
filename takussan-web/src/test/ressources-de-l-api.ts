@@ -137,10 +137,12 @@ const baux: DescriptionDeRessource = {
     documentsCount: ['documents_count'],
     historyCount: ['history_count'],
   },
+  // `terms`, `special_conditions` (TCK-3552) : au détail seul, quoi que dise `fields[leases]`.
   // `signatures` : la fiche les charge quoi qu'on demande, la liste ne sait pas les inclure (`Lease::$requestLoadable`).
   calculees: [
     'signatures', 'early_termination_penalty_months', 'can_sign_as', 'can_request_signature', 'can_activate_on_paper', 'abilities',
     'origin_booking', 'has_inventory', 'rent_review_cap_pct', 'next_revision_date',
+    'terms', 'special_conditions',
   ],
   idToujours: false,
   // `LeaseController::show` : `load(['property.address', 'signatures.signer', …])`.

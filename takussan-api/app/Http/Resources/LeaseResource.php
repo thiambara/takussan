@@ -117,6 +117,10 @@ class LeaseResource extends BaseResource
             // reprend du bail d'origine : le dialogue de renouvellement les pré-remplit et les montre.
             'late_fee_percent' => $this->late_fee_percent !== null ? (float) $this->late_fee_percent : null,
             'late_fee_grace_days' => $this->late_fee_grace_days,
+            // P302.01 (TCK-3552) — les clauses générales et particulières que la fiche déplie et que le
+            // renouvellement reprend. Sur le détail seul, à qui lit déjà le contrat PDF (même règle, `view`).
+            'terms' => $this->when($this->viewer !== null, fn (): ?string => $this->terms),
+            'special_conditions' => $this->when($this->viewer !== null, fn (): ?string => $this->special_conditions),
             'signed_at' => $this->iso($this->signed_at),
             'terminated_at' => $this->iso($this->terminated_at),
             // TCK-090 — early termination workflow exposed for the dashboard
