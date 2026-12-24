@@ -7175,7 +7175,7 @@ d'`invitations:expire`, `commitments:signal`, `payouts:send-owner-statements`, l
 
 ### Un seul calendrier importé défectueux arrête chaque heure la synchronisation des calendriers suivants, toutes agences confondues
 - Réf : P282.01
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Jobs/SyncPropertyCalendarFeedsJob.php:33-43`, `takussan-api/app/Services/Booking/PropertyCalendarSyncService.php:73-150`, `takussan-api/app/Support/Ical/IcalReader.php`
 - Constat :
@@ -7186,10 +7186,11 @@ d'`invitations:expire`, `commitments:signal`, `payouts:send-owner-statements`, l
   - Avec la cause 1, l'arrêt se répète à chaque passage, donc les flux d'identifiant supérieur ne sont plus lus tant que le flux fautif existe (déduit de l'ordre et des deux échecs consécutifs) : une nuit vendue ailleurs reste réservable ici.
   - Établi comment : lecture, puis test temporaire, tâche jouée trois fois sur deux flux, HTTP simulé.
 - Piste : isoler chaque flux dans la tâche (échec signalé, boucle poursuivie) et compter toute exception comme un échec du flux par `recordFailure()` ; ne rien écrire si le flux a disparu, relu sous le verrou ; retirer les caractères de contrôle de l'UID dans `IcalReader`. Gardes : un flux qui lève entre deux autres → les deux autres sont importés et lui passe en échec ; un UID à octet nul synchronisé deux fois.
+- Mesure (2026-12-24, 11e37d834, mesureur) : relu `SyncPropertyCalendarFeedsJob::handle()` (aucun `try`), `PropertyCalendarSyncService::sync()` (ne rattrape qu'`UnsafeOutboundUrl`) et `IcalReader` ; test temporaire (retiré, base de test, charge 4,3 sur 8 cœurs), deux flux d'agences différentes, HTTP simulé, tâche jouée → UID à octet nul, trois passages : le premier réussit et garde l'UID tronqué à l'octet nul (`x` pour `x\0y@a`, relu en base, ce que l'explorateur laissait à vérifier), les deux suivants lèvent `UniqueConstraintViolationException` ; le flux fautif reste `ok` avec 0 échec et le second flux n'est plus relu ; flux supprimé pendant son téléchargement : violation de clé étrangère, second flux resté `pending` ; `url` indéchiffrable, joué cette fois : `DecryptException`, second flux resté `pending`. Le constat tient en entier. Classement : A1, l'en-tête de la tâche et le docblock de `sync()` écrivent qu'un échec est compté et jamais levé, et ADR-0041 § 5 prévient le bailleur au troisième échec consécutif ; aucun choix de produit.
 
 ### Une relance de loyer qui échoue supprime le récapitulatif des agents déjà traités, et le nouvel essai ne le rattrape pas
 - Réf : P282.02
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Jobs/SendLeasePaymentReminders.php:79-151,191-235,323-377`, `takussan-api/app/Services/Payments/PaymentGatewayService.php` (`availableProviders()`)
 - Constat :
@@ -7200,10 +7201,11 @@ d'`invitations:expire`, `commitments:signal`, `payouts:send-owner-statements`, l
   - Le mode « loyer bientôt dû » passe en premier : un échec y retarde aussi tous les retards (lu).
   - Établi comment : lecture, puis test temporaire avec une ligne `integrations.credentials` abîmée en base.
 - Piste : isoler chaque groupe d'échéances (échec signalé avec l'échéance, boucle poursuivie, tâche en échec à la fin pour garder l'alerte de TCK-772), en comptant l'échéance au récapitulatif avant l'envoi au locataire ; une intégration illisible vaut « pas de lien de paiement », et la relance part sans lien. Garde : échec au milieu → récapitulatifs des autres partis, locataire relancé sans lien.
+- Mesure (2026-12-24, 11e37d834, mesureur) : relu `SendLeasePaymentReminders::handle()`, `claim()`, `notifyTenant()` et `PaymentGatewayService::availableProviders()` / `hasCredentials()` ; test temporaire (retiré, base de test, charge 4,3 sur 8 cœurs), trois agences, celle du milieu avec `integrations.credentials` abîmé et un locataire sans compte, tâche jouée trois fois → essai 1 : `DecryptException`, locataire et bailleur de A servis, C non traitée ; essai 2 : terminé, C servie avec son récapitulatif ; essai 3 : rien ; l'agent de A n'a aucun récapitulatif, et l'échéance fautive est marquée sans aucun envoi. Le constat tient ; « un essai sur trois par élément fautif » reste lu. Une nuance pour la Piste : le nouvel essai ne retrouve pas l'échéance marquée et réussit, donc l'alerte de TCK-772, posée sur `failed()`, ne part pas aujourd'hui non plus dans ce cas, et relancer l'exception à la fin ne la donnerait pas ; l'ajouter serait hors de ce classement. Classement : A1, l'en-tête écrit un récapitulatif par jour et par agence et le bailleur prévenu, et `availableProviders()` ne doit rendre que les fournisseurs qu'`initiate()` acceptera, ce qui exclut une intégration illisible ; le « au plus une fois » de TCK-740 ne change pas, et aucun montant n'est touché.
 
 ### Une pénalité, un bail échu ou une demande expirée qui lève bloque tous les suivants à chaque passage
 - Réf : P282.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : le balayage écrit des pénalités de retard et des périodes d'abonnement
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Jobs/Lease/ApplyLateFeesJob.php:43-64`, `takussan-api/app/Jobs/Lease/ExpireEndedLeasesJob.php:31-48`, `takussan-api/app/Jobs/ExpireBookings.php:28-48`, `takussan-api/app/Jobs/Booking/CompleteEndedBookingsJob.php:37-54`, `takussan-api/app/Jobs/Lease/ConfirmEarlyTerminationsJob.php:43-60`, `takussan-api/app/Services/Billing/AgencySubscriptionService.php:210-240,249-290`
 - Constat :
@@ -7215,10 +7217,11 @@ d'`invitations:expire`, `commitments:signal`, `payouts:send-owner-statements`, l
   - Aucune cause réelle d'échec n'a été trouvée pour ces écritures.
   - Établi comment : lecture, puis test temporaire.
 - Piste : une seule façon de parcourir un balayage, partagée par ces tâches : chaque élément isolé, échec signalé par `report()` avec son identifiant, boucle poursuivie, tâche en échec à la fin s'il y en a eu. Garde : un test d'architecture qui refuse une boucle de tâche planifiée hors de ce parcours, avec sa liste d'exceptions motivées.
+- Mesure (2026-12-24, 11e37d834, mesureur) : relu les cinq tâches et `AgencySubscriptionService::renewPeriods()` / `processTrialExpirations()` : aucune boucle n'isole son élément, sauf les refus connus de `ConfirmEarlyTerminationsJob` ; test temporaire (retiré, base de test, charge 4,3 sur 8 cœurs), échec provoqué à l'écriture du premier élément → `ApplyLateFeesJob` joué trois fois : aucune pénalité dans les trois agences ; `ExpireEndedLeasesJob` joué trois fois : trois baux toujours `active` ; `ExpireBookings` joué deux fois : les deux demandes toujours `pending`. `CompleteEndedBookingsJob`, les abonnements et `ConfirmEarlyTerminationsJob` sont lus, non joués ; aucune cause réelle d'échec n'a été cherchée au-delà du constat. Le constat tient. Classement : V1, le correctif décide quelles pénalités et quelles périodes facturées s'écrivent quand un élément échoue, et la Piste demande un parcours commun avec une garde d'architecture ; les baux, les demandes et les séjours seuls relèveraient de A1.
 
 ### Un rappel de visite qui échoue prive de rappel toutes les visites suivantes du même créneau, sans rattrapage possible
 - Réf : P282.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : jusqu'à quand un rappel de visite manqué se rattrape
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Jobs/SendPropertyVisitReminders.php:51-78,80-165`, `takussan-api/app/Jobs/SendTaskDueReminders.php:50-104`
 - Constat :
@@ -7228,10 +7231,11 @@ d'`invitations:expire`, `commitments:signal`, `payouts:send-owner-statements`, l
   - `SendTaskDueReminders` a la même forme, avec deux heures de fenêtre et un passage par heure (lu, non joué).
   - Établi comment : lecture, puis test temporaire, tâche jouée quatre fois sous une horloge figée.
 - Piste : isoler chaque visite et chaque fenêtre ; juger la borne basse sur « pas encore rappelée et visite à venir » plutôt que sur cinq minutes de tolérance, pour qu'un passage manqué se rattrape. Garde : première visite en échec → la seconde est rappelée au même passage.
+- Mesure (2026-12-24, 11e37d834, mesureur) : relu `SendPropertyVisitReminders` (fenêtres de ± 5 minutes, envoi et marque dans la même transaction, aucun `try`) et `SendTaskDueReminders` (même forme, fenêtre de deux heures, non jouée) ; test temporaire (retiré, base de test, charge 4,3 sur 8 cœurs), horloge figée, deux visites à la même heure, échec provoqué pour le visiteur de la première → passages à -5, 0 et +5 minutes en échec, passage à +10 terminé, second visiteur : 0 rappel. Le constat tient. Classement : V7, isoler chaque visite et chaque fenêtre relèverait de A1 (`docs/features.md` promet le rappel 24 h et 1 h avant), mais la Piste élargit aussi la fenêtre à toute visite à venir : une visite confirmée quelques heures avant recevrait un rappel « 24 h » qu'elle ne reçoit pas aujourd'hui, et la borne du rattrapage est à choisir.
 
 ### Un rappel avant suppression de compte qui échoue empêche aussi d'exécuter les suppressions échues
 - Réf : P282.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V3 : le correctif fait exécuter des effacements de comptes
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Console/Commands/ExecuteScheduledAccountDeletions.php:37-95`
 - Constat :
@@ -7241,10 +7245,11 @@ d'`invitations:expire`, `commitments:signal`, `payouts:send-owner-statements`, l
   - L'envoi est mis en file : seul un échec avant la file (dépôt en base, choix du canal) y mène (lu).
   - Établi comment : lecture, puis test temporaire.
 - Piste : traiter un rappel en échec comme une suppression en échec (journal sûr, compteur, boucle poursuivie, sortie en échec). Garde : rappel qui lève → la demande échue est exécutée au même passage.
+- Mesure (2026-12-24, 11e37d834, mesureur) : relu `ExecuteScheduledAccountDeletions::handle()` (le `catch` du rappel remet `reminder_sent_at` à nul puis relance, avant la boucle des suppressions) ; test temporaire (retiré, base de test, charge 4,3 sur 8 cœurs), échec provoqué sur le rappel d'une demande à J+5, autre demande échue la veille → la commande lève à deux passages de suite et `executed_at` reste nul ; témoin, envoi réparé : la demande échue est exécutée au passage suivant. Le constat tient. Classement : V3, le correctif change quand des données personnelles sont supprimées, comme P05.04 (V3, faite par TCK-741), dont il étend la règle déjà écrite aux rappels ; une seule option, sans texte ni donnée nouvelle.
 
 ### Quand un seul destinataire échoue, les rappels d'état des lieux et de dossier d'agence repartent à chaque passage vers ceux qui les ont déjà reçus
 - Réf : P282.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : sort du rappel du destinataire en échec quand un autre l'a reçu
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Console/Commands/RemindTenantOnboarding.php:42-88`, `takussan-api/app/Services/Kyc/KycExpiryService.php:38-80,132-166`, `takussan-api/app/Services/Documents/DocumentExpiryReminder.php:45-62`
 - Constat :
@@ -7255,10 +7260,11 @@ d'`invitations:expire`, `commitments:signal`, `payouts:send-owner-statements`, l
   - `DocumentExpiryReminder` parcourt aussi les documents sans isoler (lu, non joué) ; il n'a qu'un destinataire, donc pas de doublon.
   - Établi comment : lecture, puis tests temporaires.
 - Piste : isoler chaque destinataire, et poser la marque dès qu'un envoi a abouti ; traiter les échéances avant les rappels. Garde : second destinataire en échec → un seul avis au premier après deux passages, et le dossier échu d'une autre agence expire.
+- Mesure (2026-12-24, 11e37d834, mesureur) : relu `RemindTenantOnboarding`, `KycExpiryService::run()` / `remind()` et `DocumentExpiryReminder::run()` (un seul destinataire, non joué) ; test temporaire (retiré, base de test, charge 4,3 sur 8 cœurs), échec provoqué sur l'administrateur → `tenant-onboarding:remind`, trois passages : 1, 2 puis 3 rappels au premier locataire, 0 au second ; `kyc:expire-dossiers`, échec provoqué sur le second administrateur : 1, 2 puis 3 avis au premier, et l'autre agence, échue la veille, garde `is_verified` et un dossier `verified` ; en plus du constat, le second administrateur accumule aussi une notification dans la cloche par passage (1, 2, 3), écrite avant l'envoi en échec. Le constat tient. Classement : V7, poser la marque dès le premier envoi abouti fait perdre le rappel à celui dont l'envoi a échoué, alors qu'une marque par destinataire le lui rendrait : choix visible ; isoler les dossiers et traiter les échéances d'abord relèverait de A1 (ADR-0044 § 5).
 
 ### Un avis marqué avant l'envoi est perdu si l'envoi échoue, et la trace le dit parti
 - Réf : P282.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : avis perdu ou avis possiblement doublé, un choix déjà écrit pour deux des quatre
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Jobs/EscalateUrgentMaintenanceJob.php:30-75`, `takussan-api/app/Console/Commands/Payouts/RemindDuePayouts.php:33-55`, `takussan-api/app/Services/Invoice/OverdueReminderService.php:92-105,121-232`, `takussan-api/app/Services/Owners/ResumeDuLundi.php:67-101`
 - Constat :
@@ -7270,10 +7276,11 @@ d'`invitations:expire`, `commitments:signal`, `payouts:send-owner-statements`, l
   - P142.02 traite l'échec après la mise en file ; ici, l'échec est avant.
   - Établi comment : lecture, puis tests temporaires.
 - Piste : isoler chaque élément, et rendre la marque quand l'envoi lève avant la file, comme `payouts:send-owner-statements` depuis TCK-3230 ; pour l'escalade, qui signale une urgence, ne jamais garder `escalated_at` sans avis mis en file. Garde par tâche : envoi en échec puis réparé → l'avis part au passage suivant, une seule fois.
+- Mesure (2026-12-24, 11e37d834, mesureur) : relu les quatre chemins ; test temporaire (retiré, base de test, charge 4,3 sur 8 cœurs), échec provoqué sur le premier envoi puis envoi réparé → escalade : `escalated_at` posé sur la première demande, 1 avis reçu sur 2 après réparation ; reversement : premier émetteur 0 avis, second servi au passage suivant ; facture : compteur à 1, une activité `invoice_reminder_sent`, 0 avis au client ; résumé du lundi : premier bailleur réservé avec `sent_at` nul et jamais servi, second servi par la relance. Le constat tient. Classement : V7, rendre la marque passe d'« au plus une fois » à « au moins une fois » ; `RemindDuePayouts` écrit la perte comme voulue et l'en-tête de `ResumeDuLundi` écrit la réservation avant l'envoi (son envoi par WhatsApp peut avoir abouti quand la suite lève), et la relance de facture touche une trace de recouvrement (V1 en bordure, comme P142.02).
 
 ### Petites améliorations
 - Réf : P282.08
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : `boosts:tick` expire des crédits ; V7 : alertes neuves au premier échec
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Jobs/Permissions/ProcessRoleDelegationsJob.php:17-28`, `takussan-api/app/Console/Commands/BoostsTick.php:24-35`, `takussan-api/app/Services/Boost/BoostLifecycle.php:74-115`, `takussan-api/app/Jobs/Concerns/AlertsOnFirstFailure.php`
 - Constat :
@@ -7282,3 +7289,4 @@ d'`invitations:expire`, `commitments:signal`, `payouts:send-owner-statements`, l
   - **Alerte** : `AlertsOnFirstFailure` ne couvre que trois tâches, pénalités, relances de loyer et relances de facture (mesuré, `grep`). `ExpireEndedLeasesJob`, `ConfirmEarlyTerminationsJob`, `CompleteEndedBookingsJob`, `ExpireBookings`, `SyncPropertyCalendarFeedsJob` et `SendPropertyVisitReminders` ne le portent pas (lu) : bloquées chaque jour, elles restent sous le seuil de 20 échecs par heure.
   - Établi comment : lecture ; délégations mesurées par test temporaire.
 - Piste : isoler chaque délégation et traiter les expirations d'abord ; isoler chaque étape de `boosts:tick` ; étendre l'alerte au premier échec aux tâches de bail, de réservation et de calendrier.
+- Mesure (2026-12-24, 11e37d834, mesureur) : relu `ProcessRoleDelegationsJob`, `BoostsTick`, `BoostLifecycle::endExpired()` et `CreditLedger::expireDue()` ; `grep -rl AlertsOnFirstFailure app/Jobs` → trois tâches, plus le trait ; test temporaire (retiré, base de test, charge 4,3 sur 8 cœurs), échec provoqué sur la première activation, deux passages → l'autre délégation reste `scheduled`, l'échue reste `active`, et `hasActiveAgencyDelegation()` rend faux pour l'échue : aucun droit ne survit. Boosts lus, non joués. Les trois points tiennent. Classement : V1, isoler les étapes du tick change quand des lots de crédits s'expirent, et étendre l'alerte à d'autres tâches est un comportement visible neuf (V7, comme P14.04) ; l'isolement des délégations seul relèverait de A1.
