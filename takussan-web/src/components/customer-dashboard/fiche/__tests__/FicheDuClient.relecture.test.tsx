@@ -157,3 +157,17 @@ describe('le fil se relit après chaque geste de la fiche (TCK-3516, P298.03)', 
     expect(lectures()).toBe(1);
   });
 });
+
+describe('les biens correspondants après une recherche modifiée (TCK-3518, P298.04)', () => {
+  it('« Modifier » enregistré : le compte est celui de la nouvelle recherche', async () => {
+    let total = 12;
+    api.sur('GET', '/api/customers/7/matching-properties', () => page([{ id: 1, title: 'Studio' }], total));
+    await monter();
+    const compte = () => document.querySelector('[data-slot="biens-correspondants"]');
+    expect(compte()).toHaveTextContent('12 biens correspondent');
+    total = 1;
+    await userEvent.click(screen.getAllByRole('button', { name: 'Modifier' })[0]!);
+    await userEvent.click(await screen.findByRole('button', { name: 'formulaire enregistré' }));
+    await waitFor(() => expect(compte()).toHaveTextContent('1 bien correspond'));
+  });
+});

@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { PanneauDroit } from '@/components/ui/panneau-droit';
 import { nomAffichable } from '@/lib/identite';
+import { AGENT_CRM_QUERY_KEY } from '@/lib/queries/agent-crm';
 import { FIL_QUERY_KEY } from '@/lib/queries/customer-timeline';
 import type { CustomerDetail } from '@/types/customer';
 
@@ -89,8 +90,9 @@ export function ModifierLaFiche({ customer, open, onOpenChange, peutReveler }: M
             onSuccess={() => {
               fermer();
               router.refresh();
-              // Lu au navigateur, le fil n'est pas de la page : il se relit à part (TCK-3516).
+              // Lus au navigateur, le fil et les biens correspondants ne sont pas de la page : ils se relisent à part.
               void queryClient.invalidateQueries({ queryKey: FIL_QUERY_KEY.tout(customer.id) });
+              void queryClient.invalidateQueries({ queryKey: AGENT_CRM_QUERY_KEY.matchingProperties(customer.id) });
             }}
           />
         ) : null}
