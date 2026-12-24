@@ -84,7 +84,8 @@ describe('contact réussi', () => {
       expect(ligne).toHaveTextContent('Awa Ndiaye');
       expect(ligne).toHaveTextContent(CONTACTE);
       expect(ligne).not.toHaveTextContent('sans contact');
-      expect(ligne.querySelector('.bg-destructive, .text-destructive')).toBeNull();
+      expect(ligne.querySelector('.text-destructive')).toBeNull();
+      expect(ligne.querySelector('.bg-destructive')).toBeNull();
     }
     expect(dite).toBeInTheDocument();
     // Binta, non contactée, garde la sienne.
