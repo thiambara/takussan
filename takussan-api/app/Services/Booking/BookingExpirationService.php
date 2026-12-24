@@ -11,6 +11,7 @@ use App\Models\Enums\CounterOfferStatus;
 use App\Models\User;
 use App\Notifications\BookingExpiredNotification;
 use App\Services\Membership\AdminsDeLAgence;
+use App\Support\Jobs\EchecsIsoles;
 use App\Support\Logging\SafeExceptionContext;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -219,11 +220,11 @@ class BookingExpirationService
      * (`valid_until`, un jour inclus jusqu'à la fin de la journée de Dakar) est passée, une à une par
      * {@see BookingCounterOfferService::expire()} (relue sous verrou, journalisée sur la réservation).
      * L'offre elle-même n'est pas touchée : elle reste en attente, à son montant d'origine. Appelée
-     * par `ExpireBookings`, la tâche des échéances propres.
+     * par `ExpireBookings`, la tâche des échéances propres, qui se met en échec par `$echecs` (TCK-3492).
      *
      * @return int le nombre de contre-offres expirées
      */
-    public function expireCounterOffers(): int
+    public function expireCounterOffers(EchecsIsoles $echecs): int
     {
         $count = 0;
         $service = app(BookingCounterOfferService::class);
@@ -232,11 +233,13 @@ class BookingExpirationService
             ->where('status', CounterOfferStatus::Pending->value)
             ->where('valid_until', '<', BookingCounterOfferService::today()->toDateString())
             ->select('id')
-            ->chunkById(self::BATCH_SIZE, function ($rows) use ($service, &$count): void {
+            ->chunkById(self::BATCH_SIZE, function ($rows) use ($service, $echecs, &$count): void {
                 foreach (BookingCounterOffer::query()->whereKey($rows->pluck('id'))->get() as $counterOffer) {
-                    if ($service->expire($counterOffer)) {
-                        $count++;
-                    }
+                    $echecs->isoler(['booking_counter_offer_id' => $counterOffer->id], function () use ($service, $counterOffer, &$count): void {
+                        if ($service->expire($counterOffer)) {
+                            $count++;
+                        }
+                    });
                 }
             });
 

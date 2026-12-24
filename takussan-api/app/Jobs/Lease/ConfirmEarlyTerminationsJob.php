@@ -6,6 +6,7 @@ use App\Exceptions\ApiError;
 use App\Models\Enums\LeaseStatus;
 use App\Models\Lease;
 use App\Services\Lease\EarlyTerminationService;
+use App\Support\Jobs\EchecsIsoles;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -19,6 +20,9 @@ use Illuminate\Validation\ValidationException;
  * confirm() rejects unpaid penalties with 422 — we swallow that here so
  * the job stays idempotent and unpaid leases simply linger until paid.
  *
+ * TCK-3492 (P282.03) — any other failure is reported with its lease, the sweep
+ * goes on, and the job fails at the end.
+ *
  * Bound queries via the dedicated index `leases_status_early_termination_idx`.
  */
 class ConfirmEarlyTerminationsJob implements ShouldQueue
@@ -29,6 +33,7 @@ class ConfirmEarlyTerminationsJob implements ShouldQueue
     {
         $today = now()->startOfDay()->toDateString();
         $confirmed = 0;
+        $echecs = new EchecsIsoles;
 
         // `early_termination_effective_date` is a DATE column — comparing
         // it directly against the date string keeps the planner on
@@ -40,27 +45,39 @@ class ConfirmEarlyTerminationsJob implements ShouldQueue
             ->whereNotNull('early_termination_effective_date')
             ->where('early_termination_effective_date', '<=', $today)
             ->orderBy('id')
-            ->chunkById(100, function ($chunk) use ($service, &$confirmed) {
+            ->chunkById(100, function ($chunk) use ($service, $echecs, &$confirmed) {
                 foreach ($chunk as $lease) {
-                    try {
-                        $service->confirm($lease);
-                        $confirmed++;
-                    } catch (ValidationException $e) {
-                        // Penalty unpaid or window not yet open — leave the
-                        // lease in `terminating` for the next sweep.
-                        continue;
-                    } catch (ApiError $e) {
-                        // TCK-1151 — un loyer postérieur à la date d'effet est déjà réglé ou en
-                        // cours de paiement : le bail reste en préavis jusqu'au remboursement.
-                        if ($e->errorCode !== 'lease.termination_overlaps_paid_schedule') {
-                            throw $e;
+                    $echecs->isoler(['lease_id' => $lease->id], function () use ($service, $lease, &$confirmed): void {
+                        if ($this->confirm($service, $lease)) {
+                            $confirmed++;
                         }
-
-                        continue;
-                    }
+                    });
                 }
             });
+        $echecs->relancerLePremier();
 
         return $confirmed;
+    }
+
+    /** Faux quand le bail doit rester en préavis : un refus attendu, pas un échec. */
+    private function confirm(EarlyTerminationService $service, Lease $lease): bool
+    {
+        try {
+            $service->confirm($lease);
+        } catch (ValidationException) {
+            // Penalty unpaid or window not yet open — leave the
+            // lease in `terminating` for the next sweep.
+            return false;
+        } catch (ApiError $e) {
+            // TCK-1151 — un loyer postérieur à la date d'effet est déjà réglé ou en
+            // cours de paiement : le bail reste en préavis jusqu'au remboursement.
+            if ($e->errorCode !== 'lease.termination_overlaps_paid_schedule') {
+                throw $e;
+            }
+
+            return false;
+        }
+
+        return true;
     }
 }

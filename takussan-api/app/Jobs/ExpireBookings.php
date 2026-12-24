@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Models\Booking;
 use App\Models\Enums\BookingStatus;
 use App\Services\Booking\BookingExpirationService;
+use App\Support\Jobs\EchecsIsoles;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -18,6 +19,9 @@ use Illuminate\Queue\SerializesModels;
  * fois : le `update` de masse du seul statut ne posait ni `expired_at` ni `expiry_reason`, ne
  * journalisait rien et ne prévenait personne. Les identifiants sont lus par paquets, et chaque
  * réservation est relue sous verrou par le service.
+ *
+ * TCK-3492 (P282.03) — une demande qui lève est rapportée et ne retient ni les suivantes, ni les
+ * contre-offres échues ; la tâche finit en échec.
  */
 class ExpireBookings implements ShouldQueue
 {
@@ -28,6 +32,7 @@ class ExpireBookings implements ShouldQueue
     public function handle(?BookingExpirationService $expirations = null): void
     {
         $expirations ??= app(BookingExpirationService::class);
+        $echecs = new EchecsIsoles;
 
         Booking::query()
             ->where('status', BookingStatus::Pending)
@@ -35,13 +40,18 @@ class ExpireBookings implements ShouldQueue
             ->whereNotNull('expires_at')
             ->where('expires_at', '<', now())
             ->select('id')
-            ->chunkById(self::CHUNK, function ($rows) use ($expirations): void {
+            ->chunkById(self::CHUNK, function ($rows) use ($expirations, $echecs): void {
                 foreach (Booking::query()->whereKey($rows->pluck('id'))->get() as $booking) {
-                    $expirations->expire($booking, BookingExpirationService::REASON_DEADLINE);
+                    $echecs->isoler(
+                        ['booking_id' => $booking->id],
+                        fn () => $expirations->expire($booking, BookingExpirationService::REASON_DEADLINE),
+                    );
                 }
             });
 
         // TCK-2873 (ADR-0110 § 5) — et les contre-offres échues, sans toucher à leur offre.
-        $expirations->expireCounterOffers();
+        $expirations->expireCounterOffers($echecs);
+
+        $echecs->relancerLePremier();
     }
 }

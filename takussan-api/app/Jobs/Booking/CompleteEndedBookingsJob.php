@@ -5,6 +5,7 @@ namespace App\Jobs\Booking;
 use App\Models\Booking;
 use App\Models\Enums\BookingKind;
 use App\Models\Enums\BookingStatus;
+use App\Support\Jobs\EchecsIsoles;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Builder;
@@ -28,7 +29,8 @@ use Illuminate\Support\Facades\DB;
  * bail) : elle reste `confirmed` après sa `end_date`.
  *
  * Idempotente : la sélection ne lit que des séjours `confirmed`, et chacun est rejugé sous son
- * verrou avant d'être écrit.
+ * verrou avant d'être écrit. TCK-3492 (P282.03) — un séjour qui lève est rapporté et n'arrête pas
+ * les suivants ; la tâche finit en échec.
  */
 class CompleteEndedBookingsJob implements ShouldQueue
 {
@@ -38,16 +40,20 @@ class CompleteEndedBookingsJob implements ShouldQueue
     {
         $today = now()->toDateString();
         $completed = 0;
+        $echecs = new EchecsIsoles;
 
         $this->candidates($today)
             ->select('id')
-            ->chunkById(100, function ($chunk) use ($today, &$completed) {
+            ->chunkById(100, function ($chunk) use ($today, $echecs, &$completed) {
                 foreach ($chunk as $booking) {
-                    if ($this->complete($booking->id, $today)) {
-                        $completed++;
-                    }
+                    $echecs->isoler(['booking_id' => $booking->id], function () use ($booking, $today, &$completed): void {
+                        if ($this->complete($booking->id, $today)) {
+                            $completed++;
+                        }
+                    });
                 }
             });
+        $echecs->relancerLePremier();
 
         return $completed;
     }
