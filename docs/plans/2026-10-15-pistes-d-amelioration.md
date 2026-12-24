@@ -10026,7 +10026,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un numéro de téléphone collé avec une marque invisible est refusé, et le champ transforme un numéro étranger en faux numéro sénégalais
 - Réf : P301.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3547
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Support/TelephoneSaisi.php:54`, `takussan-api/app/Services/Pont/InvitationsDuPont.php:160`, `takussan-web/src/lib/phone.ts:29-34,73-80`, `takussan-web/src/components/owners/InviteOwnerSheet.tsx:257`, `takussan-web/src/components/service-providers/InviteServiceProviderSheet.tsx:318`
 - Constat :
@@ -10039,6 +10039,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test temporaire par HTTP et test Vitest de `phone.ts`.
 - Piste : retirer les caractères de format (`\p{Cf}`) et tous les tirets (`\p{Pd}`) dans `TelephoneSaisi::normaliser()`, et la même chose en tête de `composerTelephone()` et `normalizePhoneInput()` ; faire passer `InvitationsDuPont::normaliser()` par le normaliseur commun. Tests : les formes ci-dessus, des deux côtés, rendent le même E.164.
 - Mesure (2026-12-24, 52de4175e, mesureur) : relu `TelephoneSaisi::normaliser()`, `InvitationsDuPont::normaliser()`, `phone.ts` et les deux feuilles d'invitation ; demande de contact publique par HTTP (test temporaire retiré, base de test, charge 16 à 53 sur 8 cœurs) → U+202A…U+202C, U+202D national, U+2066…U+2069, tirets U+2011 et U+200B au milieu : 422 `phone_e164` ; numéro sans marque, ou U+200E en tête : 201 ; création d'un client avec U+202A : 422. Vitest : `composerTelephone` de `U+202A +33 6 12 34 56 78 U+202C` sous `+221` → `+22133612345678`, que `isE164` accepte ; sans marque → `+33612345678` ; `normalizePhoneInput` garde les marques. Non joués : l'écran, et la copie depuis une vraie fiche de contact. Classement : A1, `TelephoneSaisi` (TCK-590, TCK-2025) promet de retirer les séparateurs de saisie et de rendre l'E.164, et `composerTelephone` promet d'honorer un `+` tapé en tête ; correctif attendu : retirer `\p{Cf}` et replier `\p{Pd}` des deux côtés avant toute autre règle. Borne : dans `InvitationsDuPont::normaliser()`, ne retirer que ces caractères, sans passer par le normaliseur commun, qui devinerait l'indicatif alors que ce code dit que « le pont ne le devine pas ».
+- Mesure (2026-12-24, 903fefe0b, implementeur) : reproduit avant correctif, en unitaire et par HTTP : U+202A…U+202C, U+202D, U+2066…U+2069, tirets U+2011 et U+2013, U+200B au milieu → non ramenés à E.164 ; `composerTelephone` de `U+202A +33 6 12 34 56 78 U+202C` → `+22133612345678` → `TelephoneSaisi::sansMarques()` et `sansMarquesInvisibles()` ; demande de contact publique : 201, E.164 en base ; pont : marques retirées, indicatif toujours pas deviné ; vu en plus, `PhoneInput` gardait « +221 » affiché devant le numéro étranger collé, corrigé. Ablation : API neutralisée, 8 rouges sur 35 et le cas HTTP rouge ; front neutralisé, 9 rouges sur 51 ; correctif remis, tout est vert.
 
 ### Un webhook signé dont le JSON est illisible est acquitté 200 : le paiement ou les messages sont perdus, et la ligne ne se rejoue pas
 - Réf : P301.02
@@ -10058,7 +10059,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un octet nul dans un champ gardé au journal fait échouer le webhook, et sa ligne reste « reçue » pour toujours
 - Réf : P301.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3549
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Webhooks/WebhookJournal.php:134-155,184-215`, `takussan-api/app/Services/Webhooks/WebhookPayloadRedactor.php:115-155`
 - Constat :
@@ -10070,6 +10071,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test temporaire par HTTP.
 - Piste : nettoyer les chaînes dans `WebhookPayloadRedactor::scrub()` (octet nul et UTF-8 invalide), et faire que `close()` abandonne la vue si elle ne s'écrit pas. Test : l'appel mesuré est traité, et une vue qui ne s'écrit pas laisse une ligne `failed`.
 - Mesure (2026-12-24, 52de4175e, mesureur) : relu `WebhookJournal::authenticated()` et `close()`, `WebhookPayloadRedactor::scrub()` et ADR-0051 § 4 ; joué par HTTP hors de toute transaction (test temporaire retiré, base de test, charge 16 à 53 sur 8 cœurs) → accusé Mtarget `m\u00001` : 500 deux fois, deux lignes `received` sans `http_status`, corps ni `authenticated_at`, non rejouables ; sans octet nul, numéro inconnu : 404, ligne `processed`, `matched_count = 0`, rejouable ; Wave avec un octet nul dans `client_reference` : 500, ligne `received`. Classement : A1, ADR-0051 § 4 écrit que le middleware ferme toujours la ligne, et qu'une erreur après authentification est `failed` et rejouable ; correctif attendu : `scrub()` retire l'octet nul et l'UTF-8 invalide de la seule vue expurgée, et une vue qui ne s'écrit pas est abandonnée sans empêcher la fermeture. Le corps brut et le traitement du paiement ne changent pas.
+- Mesure (2026-12-24, 903fefe0b, implementeur) : reproduit par HTTP avant correctif, accusé Mtarget `m\u00001` → 500, puis fermeture en échec → la vue expurgée perd l'octet nul et rend `?` pour un octet hors UTF-8, clés comprises ; même accusé : 404, ligne `processed`, rejouable, corps intact ; Wave avec octet nul dans `client_reference` : 200 ; une vue que PostgreSQL refuse est abandonnée, la ligne se ferme `failed` avec son corps et l'alerte part ; `external_id` et `event_type`, que la piste ne citait pas, avaient le même défaut et sont nettoyés. Ablation, un mécanisme à la fois : nettoyage 3 rouges ; repli, point de sauvegarde, annotations 1 rouge chacun.
 
 ### Un octet nul coupe un texte en silence : la réponse montre le texte entier, la base n'en garde que le début
 - Réf : P301.04
@@ -10089,7 +10091,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Une recherche en UTF-8 invalide rend 500 sur douze lectures, dont une publique
 - Réf : P301.05
-- Statut : retenu · autonome
+- Statut : fait · TCK-3551
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Models/Concerns/HasQueryBuilder.php:282`, `takussan-api/app/Services/Search/SuggestService.php`, `takussan-api/app/Services/Search/MessageSearchService.php:33`, `takussan-api/app/Services/Search/DocumentSearchService.php:29`, `takussan-api/app/Http/Controllers/Api/MessagingContactController.php:168`
 - Constat :
@@ -10100,6 +10102,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : test temporaire, toutes les lectures sans paramètre de route, sous un administrateur d'agence.
 - Piste : juger l'encodage une fois, dans le filtre `search` commun et dans les services de recherche, avec la règle existante : une saisie hors UTF-8 ne trouve rien. Test : le balayage ci-dessus ne rend aucun 500.
 - Mesure (2026-12-24, 52de4175e, mesureur) : relu le filtre `search` de `HasQueryBuilder`, `BookingSearch`, `LeaseSearch` et `ListConversationsRequest` ; `%FF%FE` joué par HTTP sous un administrateur d'agence (test temporaire retiré, base de test, charge 16 à 53 sur 8 cœurs) → 500 `JsonEncodingException` sur les douze lectures citées, `search/suggest` comprise ; pour `conversations/contacts`, c'est `filter[search]` qui échoue ; `bookings` et `public/properties` : 200. L'exception naît à l'encodage, avant le moteur. Routes `admin/` non balayées. Classement : A1, `BookingSearch` et `LeaseSearch` portent déjà la règle, une saisie hors UTF-8 ne trouve rien ; correctif attendu : la même règle dans le filtre `search` commun et dans les services de recherche cités, réponse 200 vide. Le 422 de la liste des conversations reste tel quel.
+- Mesure (2026-12-24, 903fefe0b, implementeur) : reproduit par HTTP avant correctif, sous un administrateur d'agence : `%FF%FE` → 500 sur les douze lectures citées, `search/suggest` comprise (`conversations/contacts` seulement si l'appelant a un contact) → la règle de `BookingSearch` est posée dans le filtre `search` commun et dans les chemins qui n'y passent pas ; les douze rendent 200 et rien, `meta.total` et comptes à 0. Ablation : chacun des sept fichiers, remis seul à son état d'avant, fait rougir les cas de son chemin. Non balayé : les routes `admin/`.
 
 ### Un « STOP » entouré d'une marque invisible ou suivi d'un sélecteur d'émoji n'est pas entendu
 - Réf : P301.06

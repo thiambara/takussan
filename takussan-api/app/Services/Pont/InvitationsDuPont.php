@@ -11,6 +11,7 @@ use App\Models\MessageRelay;
 use App\Models\User;
 use App\Services\Messaging\EquipeDuFil;
 use App\Services\Messaging\SystemMessageFactory;
+use App\Support\TelephoneSaisi;
 
 /**
  * TCK-2981 (ADR-0132 § 3) — « Joindre par WhatsApp » un participant du fil.
@@ -154,10 +155,10 @@ final class InvitationsDuPont
         };
     }
 
-    /** Un numéro saisi, ramené à E.164 s'il en a déjà la forme (séparateurs retirés) ; sinon `null`. */
+    /** Un numéro saisi, ramené à E.164 s'il en a déjà la forme (séparateurs et marques invisibles retirés) ; sinon `null`. */
     public static function normaliser(string $saisi): ?string
     {
-        $telephone = preg_replace('/[\s.\-]/', '', $saisi);
+        $telephone = preg_replace('/[\s.\-]/', '', TelephoneSaisi::sansMarques($saisi));
 
         return preg_match('/^\+[1-9]\d{6,14}$/', (string) $telephone) === 1 ? (string) $telephone : null;
     }
