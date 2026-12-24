@@ -54,7 +54,7 @@ export function PropertyRowActions({ property, layout = 'row' }: PropertyRowActi
   const router = useRouter();
   // P257.03 (ADR-0139) — les gestes que l'API accorde sur CE bien, jamais déduits du rôle.
   const offerts = gestesDuBien(property);
-  // TCK-633 lot F — « Booster » : capacité `boost.spend`, bien EN LIGNE (TCK-3365 : public mais en file, l'achat est
+  // TCK-633 lot F — « Booster » : capacité `boost.spend`, bien EN LIGNE (TCK-3371 : public mais en file, l'achat est
   // refusé) ; le dialogue vit HORS du menu.
   const { can: canBoost } = useCan('boost.spend');
   const [boostOpen, setBoostOpen] = useState(false);

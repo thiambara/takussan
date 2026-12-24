@@ -1,5 +1,5 @@
 ---
-id: TCK-3365
+id: TCK-3371
 title: "« Booster » ne s'offre que sur un bien en ligne, et l'aide de la modération dit tous ses cas"
 status: done
 phase: P1

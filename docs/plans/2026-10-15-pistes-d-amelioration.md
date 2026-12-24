@@ -6880,7 +6880,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Petites améliorations : « Booster » offert sur un bien en file, « Publier » offert sous verrou, l'admin seul renvoyé à lui-même, un réglage qui ne parle que des agents
 - Réf : P279.09
-- Statut : fait · TCK-3365 — reste : `abilities.publish` et `make_available` faux sous le verrou de la plateforme, avec la phrase qui le dit, et le message qui mène à la file l'admin qui publie
+- Statut : fait · TCK-3371 — reste : `abilities.publish` et `make_available` faux sous le verrou de la plateforme, avec la phrase qui le dit, et le message qui mène à la file l'admin qui publie
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/components/property-dashboard/PropertyRowActions.tsx:69-70`, `takussan-api/app/Services/Boost/BoostPurchaseService.php:141`, `takussan-api/app/Services/Property/GestesDuBien.php:66-73`, `takussan-api/app/Services/Property/PropertyModerationNotifier.php:32-34`, `takussan-web/src/messages/fr.json:28266` et `admin.agencyConfig.moderation.hint`
 - Constat :

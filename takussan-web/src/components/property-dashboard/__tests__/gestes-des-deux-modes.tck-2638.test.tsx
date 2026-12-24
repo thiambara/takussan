@@ -164,7 +164,7 @@ describe.each(DISPOSITIONS)('AC5 — $nom : le menu « ⋯ » d’une ligne', ({
     expect(menu.getByRole('menuitem', { name: 'Vendu' })).toBeInTheDocument();
   });
 
-  // TCK-3365 (P279.09) — l'achat est refusé hors ligne (`boost.property_not_public`), visibilité publique ou non.
+  // TCK-3371 (P279.09) — l'achat est refusé hors ligne (`boost.property_not_public`), visibilité publique ou non.
   it.each([
     ['public mais en file', { status: 'pending_review', visibility: 'public', is_online: false }],
     ['dont l’API ne dit pas s’il est en ligne', { is_online: undefined }],
