@@ -82,8 +82,9 @@ function tousLesReglages(groupes: PlatformSettingsGrouped): PlatformSetting[] {
   return categoryOrder.flatMap((c) => groupes[c] ?? []);
 }
 
-function brouillonDe(groupes: PlatformSettingsGrouped): Draft {
-  return Object.fromEntries(tousLesReglages(groupes).map((s) => [s.key, s.value]));
+/** Les valeurs affichées : la dernière lecture, sauf les champs que la personne a changés. */
+function brouillonDe(reglages: PlatformSetting[], saisies: Draft): Draft {
+  return Object.fromEntries(reglages.map((s) => [s.key, s.key in saisies ? saisies[s.key] : s.value]));
 }
 
 /** L'écran de la page (`/super-admin/settings`), monté par la page serveur après `garderPageDeConsole`. */
@@ -168,14 +169,32 @@ function ReglagesDeLaPlateforme({ groupes }: { readonly groupes: PlatformSetting
   const queryClient = useQueryClient();
   const lisible = useValeurLisible();
   const reglages = tousLesReglages(groupes);
-  const [draft, setDraft] = useState<Draft>(() => brouillonDe(groupes));
+  // TCK-3567 (P303.01) — l'état ne porte que les champs touchés : les autres suivent chaque relecture, sinon le
+  // réglage changé par un collègue passerait pour une modification de la personne, et repartirait à l'ancienne valeur.
+  const [saisies, setSaisies] = useState<Draft>({});
+  const [reference, setReference] = useState(groupes);
+  if (reference !== groupes) {
+    // Un champ remis à la valeur qu'il avait n'est plus une saisie. Jugé à la relecture, pas à la frappe : retirer
+    // « 5.0 » dès qu'il vaut 5 empêcherait de taper « 5.05 ».
+    const avant = new Map(tousLesReglages(reference).map((s) => [s.key, s]));
+    setReference(groupes);
+    setSaisies((courantes) =>
+      Object.fromEntries(
+        Object.entries(courantes).filter(([cle, valeur]) => {
+          const lu = avant.get(cle);
+          return lu === undefined || !memeValeur(lu, valeur, lu.value);
+        }),
+      ),
+    );
+  }
+  const draft = brouillonDe(reglages, saisies);
   const [recapOuvert, setRecapOuvert] = useState(false);
   const [enregistre, setEnregistre] = useState(false);
 
   const modifies = reglages.filter((s) => !memeValeur(s, draft[s.key], s.value));
   const n = modifies.length;
   const erreurClient = validerLeBrouillon(reglages, draft, t);
-  const annuler = () => setDraft(brouillonDe(groupes));
+  const annuler = () => setSaisies({});
   const garde = useGardeDeSortie(n > 0, annuler);
 
   const changements: ChangementDuGeste[] = modifies.map((s) => {
@@ -238,7 +257,7 @@ function ReglagesDeLaPlateforme({ groupes }: { readonly groupes: PlatformSetting
                       modifie={modifies.includes(setting)}
                       onChange={(value) => {
                         setEnregistre(false);
-                        setDraft((courant) => ({ ...courant, [setting.key]: value }));
+                        setSaisies((courantes) => ({ ...courantes, [setting.key]: value }));
                       }}
                     />
                   ))}
@@ -296,7 +315,7 @@ function ReglagesDeLaPlateforme({ groupes }: { readonly groupes: PlatformSetting
         surConfirmer={() => patchPlatformSettings(Object.fromEntries(modifies.map((s) => [s.key, valeurNormalisee(s, draft[s.key])])))}
         surSucces={async (reponse) => {
           queryClient.setQueryData(['super-admin', 'platform-settings'], reponse);
-          setDraft(brouillonDe(reponse.data));
+          setSaisies({});
           setEnregistre(true);
         }}
       />

@@ -5,7 +5,7 @@
  *
  * Remplace `TemplateEditor.test.tsx` (ADR-0140) : l'éditeur et son dialogue de prévisualisation n'existent plus.
  */
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -66,8 +66,10 @@ function servir({ meta = { editable: 3, total: 139 }, modeles: depart = MODELES 
   api.sur('PATCH', /^\/api\/admin\/notification-templates\/[a-z_]+\/(email|sms)$/, (appel: AppelSimule) => {
     const [, , , , event, channel] = appel.chemin.split('/');
     const i = modeles.findIndex((m) => m.event === event && m.channel === channel);
-    const corps = appel.corps as { is_active: boolean; templates: NotificationTemplateDetail['templates'] };
-    modeles[i] = { ...modeles[i], is_active: corps.is_active, customized: corps.is_active, templates: corps.templates };
+    // Comme l'API : une langue absente du corps garde son texte, un `is_active` absent garde l'état (TCK-748, TCK-2114).
+    const corps = appel.corps as { is_active?: boolean; templates: Partial<NotificationTemplateDetail['templates']> };
+    const actif = corps.is_active ?? modeles[i].is_active;
+    modeles[i] = { ...modeles[i], is_active: actif, customized: actif, templates: { ...modeles[i].templates, ...corps.templates } };
     return { data: modeles[i] };
   });
   api.sur('POST', /\/preview$/, (appel: AppelSimule) => {
@@ -192,7 +194,7 @@ describe('Modèles de notification — TCK-3058', () => {
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
     expect(await screen.findByText(/^Enregistré à \d{2}:\d{2}$/)).toBeInTheDocument();
-    expect(api.appels(`${LISTE}/payment_received/email`)[0]?.corps).toMatchObject({ is_active: true, templates: { fr: { body: 'Paiement reçu merci' } } });
+    expect(api.appels(`${LISTE}/payment_received/email`)[0]?.corps).toEqual({ templates: { fr: { subject: 'Réservation {{ booking.code }}', body: 'Paiement reçu merci' } } });
     expect(within(nav).getByRole('button', { name: /Paiement reçu.*Texte personnalisé/ })).toBeInTheDocument();
     expect(screen.getByTestId('etat-du-modele')).toHaveTextContent('Texte personnalisé');
     await api.auRepos();
@@ -214,6 +216,70 @@ describe('Modèles de notification — TCK-3058', () => {
     expect(api.appels(`${LISTE}/booking_confirmed/email`)[0]?.corps).toEqual({ is_active: false, templates: reservation.templates });
     expect(screen.queryByRole('button', { name: 'Revenir au texte par défaut' })).toBeNull();
     await api.auRepos();
+  });
+
+  describe('TCK-3573 (P303.07) — le modèle changé par un autre pendant la saisie', () => {
+    const D = MODELES[0];
+    const CHEMIN = `${LISTE}/booking_confirmed/email`;
+    type Partiel = Partial<Omit<NotificationTemplateDetail, 'templates'>> & { templates?: Partial<NotificationTemplateDetail['templates']> };
+
+    /** Monte la page, joue la saisie, puis relit la liste changée par un autre. */
+    async function saisirPuisRelire(saisir: (user: ReturnType<typeof userEvent.setup>) => Promise<void>, change: Partiel, depart = D) {
+      const modeles = [depart, ...MODELES.slice(1)];
+      servir({ modeles });
+      const user = userEvent.setup();
+      const { client } = rendre(<ModelesDeNotification />, { compte: COMPTE, gestes: SUPER_ADMIN });
+      await screen.findByText('Bonjuor Awa');
+      await saisir(user);
+      servir({ modeles: [{ ...depart, ...change, templates: { ...depart.templates, ...change.templates } }, ...MODELES.slice(1)] });
+      await act(() => client.refetchQueries({ queryKey: ['super-admin', 'notification-templates'], exact: true }));
+      return user;
+    }
+    const enregistrer = async (user: ReturnType<typeof userEvent.setup>) => {
+      await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+      await screen.findByText(/^Enregistré à /);
+      await api.auRepos();
+      return api.appels(CHEMIN)[0]?.corps;
+    };
+
+    it('français corrigé, anglais changé par un autre : seul le français part', async () => {
+      const user = await saisirPuisRelire((u) => u.type(corpsDe(), ' !'), { templates: { en: { subject: 'New', body: 'Dear {{ user.first_name }}' } } });
+      expect(await enregistrer(user)).toEqual({ templates: { fr: { subject: D.templates.fr.subject, body: 'Bonjuor {{ user.first_name }} !' } } });
+    });
+
+    it('anglais corrigé, français changé par un autre : le français part tel que relu, que l’API exige', async () => {
+      const relu = { subject: 'Sujet relu', body: 'Bonjour {{ user.first_name }}' };
+      const user = await saisirPuisRelire(async (u) => {
+        await u.click(screen.getByRole('button', { name: 'Anglais' }));
+        await u.type(corpsDe(), ' !');
+      }, { templates: { fr: relu } });
+      expect(await enregistrer(user)).toEqual({ templates: { fr: relu, en: { subject: D.templates.en.subject, body: 'Hello {{ user.first_name }} !' } } });
+    });
+
+    it('corps corrigé, objet de la même langue changé par un autre : l’objet relu part', async () => {
+      const user = await saisirPuisRelire((u) => u.type(corpsDe(), ' !'), { templates: { fr: { subject: 'Objet relu', body: D.templates.fr.body } } });
+      expect(await enregistrer(user)).toEqual({ templates: { fr: { subject: 'Objet relu', body: 'Bonjuor {{ user.first_name }} !' } } });
+    });
+
+    it('une saisie effacée n’en est plus une : le champ suit la relecture', async () => {
+      await saisirPuisRelire(async (u) => {
+        await u.type(corpsDe(), '!');
+        await u.type(corpsDe(), '{Backspace}');
+      }, { templates: { fr: { subject: null, body: 'Relu' } } });
+      await waitFor(() => expect(corpsDe()).toHaveValue('Relu'));
+      expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
+      await api.auRepos();
+    });
+
+    it('la bascule seule : `is_active` et le français, rien d’autre', async () => {
+      const user = await saisirPuisRelire((u) => u.click(screen.getByRole('switch')), {});
+      expect(await enregistrer(user)).toEqual({ is_active: false, templates: { fr: D.templates.fr } });
+    });
+
+    it('écrire dans un modèle mis de côté le rallume : `is_active` part', async () => {
+      const user = await saisirPuisRelire((u) => u.type(corpsDe(), ' !'), {}, { ...D, is_active: false, customized: false });
+      expect(await enregistrer(user)).toMatchObject({ is_active: true, templates: { fr: { body: 'Bonjuor {{ user.first_name }} !' } } });
+    });
   });
 
   it("AC4 — le SMS au-delà d’un segment nomme « ’ », et « Remplacer par « ' » » le ramène à un segment", async () => {

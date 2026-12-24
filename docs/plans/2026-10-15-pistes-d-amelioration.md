@@ -10277,7 +10277,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un réglage de la plateforme changé par un collègue est annoncé comme « 1 modification » à soi, puis remis à son ancienne valeur
 - Réf : P303.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3567
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/admin/super/platform-settings.tsx:97,171,175,296`
 - Constat :
@@ -10288,10 +10288,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test temporaire.
 - Piste : garder la valeur de départ de chaque champ, et faire suivre la nouvelle lecture aux champs non touchés, comme `rebaserLaSaisie` (`lib/agence/fiche.ts:299`) le fait pour l'agence. Garde : relecture changée sans saisie → aucune barre ; avec une saisie sur un autre champ → une seule clé dans le `PATCH`.
 - Mesure (2026-12-24, 426559a81, mesureur) : test Vitest temporaire (retiré ; vrai composant, API simulée au niveau de `fetch`, relecture par `refetchQueries`, non par un retour sur l'onglet ; charge 5 à 7 sur 8 cœurs) → pénalité passée de 5 à 7 par un autre, sans saisie : barre « 1 modification · Pénalité de retard d'un bail neuf », champ à 5 ; durée changée à 600 puis enregistrée : `PATCH {"platform.session_max_minutes":600,"lease.late_fee_percent":5}`. Témoin, relecture identique : aucune barre. Le constat tient en entier. Classement : A1, TCK-3075 écrit que « le front n'envoie que les clés modifiées » ; le correctif n'écrit aucun montant ni ne change de calcul (pas V1) : il cesse d'envoyer un réglage que la personne n'a pas touché, comme TCK-593 l'a fait pour les réglages d'agence. Correctif attendu : les champs non touchés suivent la nouvelle lecture, un champ touché garde la saisie, sans texte neuf.
+- Mesure (2026-12-24, 208648443, implementeur) : pénalité passée de 5 à 7 par un autre, relecture par `refetchQueries` → champ resté à 5, 3 des 4 tests neufs rouges. L'état ne porte plus que les champs touchés → `parametres.test.tsx` 18 verts ; `PATCH` réduit à la durée changée ; ablation du tri des saisies revenues à leur valeur : 1 rouge.
 
 ### Renommer un rôle peut rendre à ses membres une capacité qu'un autre admin vient de retirer
 - Réf : P303.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3569 — reste : deux admins qui changent en même temps les capacités d'un même rôle : la seconde liste remplace la première en entier
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/admin/roles/AgencyRoleEditor.tsx:68-73,87-94,100-123`, `takussan-api/app/Services/Membership/AgencyRoleService.php:129-147`
 - Constat :
@@ -10303,6 +10304,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test temporaire (les hooks d'écriture doublés, le rôle passé en prop).
 - Piste : faire suivre au brouillon les champs non touchés, et n'envoyer les capacités que si la personne en a changé une. Garde : rôle relu avec une capacité de moins, nom changé → aucun envoi de capacités.
 - Mesure (2026-12-24, 426559a81, mesureur) : relu l'éditeur et `replaceCapabilities` ; test Vitest temporaire (retiré ; vrai composant et vrais hooks d'écriture, API simulée au niveau de `fetch`, rôle relu passé en prop ; charge 5 à 7 sur 8 cœurs) → rôle relu sans `team.invite` : case encore cochée, « Enregistrer » actif sans saisie ; nom seul changé : `PATCH` du nom, puis `PUT …/capabilities {"capabilities":["properties.create","team.invite"]}`. Le constat tient en entier ; le délai de 5 minutes est bien celui par défaut. Classement : A1, le docblock de l'éditeur écrit la règle : il « n'envoie que ce qui a changé : éditer un nom ne rejoue pas le sync des capacités » ; aucune règle d'autorisation de l'API ne change et aucun appelant légitime ne perd un geste (pas V2). Correctif attendu : nom, description et capacités non touchés suivent le rôle relu, et les capacités ne partent que si la personne en a changé une. Fusionner case par case deux changements simultanés de capacités reste hors du correctif.
+- Mesure (2026-12-24, 208648443, implementeur) : rôle relu sans `team.invite` → case encore cochée, « Enregistrer » actif ; 4 tests neufs rouges. Les champs non touchés suivent le rôle relu → `AgencyRoleEditor.test.tsx` 14 verts, aucun `PUT …/capabilities` sur un renommage ; console et rejet rattrapé verts (19 en tout).
 
 ### Un plan changé par un collègue pendant qu'on le lit se présente comme « modifié », avec l'ancien prix prêt à partir
 - Réf : P303.03
@@ -10350,7 +10352,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Joindre le mandat signé pendant qu'on modifie le mandat d'un bailleur efface ce qu'on vient de taper
 - Réf : P303.06
-- Statut : retenu · autonome
+- Statut : fait · TCK-3571
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/owners/fiche/FicheDuBailleur.tsx:246-259,288-300,656-662`, `takussan-web/src/components/layout/RelireAuRefus.tsx:10-12,42`
 - Constat :
@@ -10361,10 +10363,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test temporaire (dépôt doublé, relecture jouée en rendant la fiche de nouveau).
 - Piste : reposer le formulaire à l'ouverture de l'édition seulement, pas à chaque nouvel objet. Garde : saisie, puis fiche rendue avec les mêmes données → la saisie reste ; annuler puis rouvrir → les valeurs de la fiche.
 - Mesure (2026-12-24, 426559a81, mesureur) : relu l'effet, `changementsDuMandat` et `RelireAuRefus` ; test Vitest temporaire (retiré ; vraie fiche, ajout au coffre doublé, relecture jouée en rendant la fiche avec un objet neuf aux mêmes données ; charge 5 à 7 sur 8 cœurs) → plafond tapé à 300 000 et jour à 20 : la fin du dépôt appelle `router.refresh()`, formulaire ouvert ; après l'objet neuf, 150 000 et 10. Témoin, même objet rendu de nouveau : la saisie reste. Le constat tient en entier. Classement : A1, le commentaire de l'effet le réserve à « chaque ouverture » et `RelireAuRefus` (TCK-3166) écrit que la relecture « garde l'état des composants, donc la saisie » ; aucun montant n'est calculé ni changé. Correctif attendu : poser les valeurs à l'ouverture seulement, et comparer à l'envoi avec ces valeurs d'ouverture, non avec `owner` relu : sinon un champ non touché, changé entre-temps par un autre, repartirait à son ancienne valeur (la forme de P303.01).
+- Mesure (2026-12-24, 208648443, implementeur) : jour tapé, fiche rendue avec un objet neuf aux mêmes données → saisie effacée ; 2 tests neufs rouges. Formulaire monté à l'ouverture, envoi comparé aux valeurs d'ouverture → trois classes de la fiche, 46 verts ; ablation de la comparaison : 1 rouge.
 
 ### Corriger le texte français d'un modèle de notification remet l'anglais à sa version d'avant
 - Réf : P303.07
-- Statut : retenu · autonome
+- Statut : fait · TCK-3573 — reste : corriger l'anglais ou le wolof renvoie encore le français de la dernière lecture, que l'API exige : un français changé depuis cette lecture serait écrasé
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/admin/super/notification-templates.tsx:80,157,386`, `takussan-api/app/Services/Admin/NotificationTemplateService.php:73-99`
 - Constat :
@@ -10375,10 +10378,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test temporaire.
 - Piste : n'envoyer que les langues dont le texte a été changé, et `is_active` seulement s'il l'a été. Garde : français modifié → aucune clé `en` ni `wo` dans le corps.
 - Mesure (2026-12-24, 426559a81, mesureur) : test Vitest temporaire (retiré ; vrai composant, API simulée au niveau de `fetch`, relecture par `refetchQueries`, non par un retour sur l'onglet ; charge 5 à 7 sur 8 cœurs) → français touché, anglais changé par un autre puis relu : le `PATCH` porte l'ancien « Hello », le wolof et `is_active`, sans alerte. Test PHPUnit temporaire (retiré, base de test) : `templates` avec `fr` seul → 200, anglais et état inactif gardés ; avec `en` seul → 422 `templates.fr.body`. Le constat tient, sauf un point : n'envoyer que la langue modifiée ne suffit pas quand ce n'est pas le français, que l'API exige toujours. Classement : A1, TCK-748 écrit côté API que « seules les langues modifiées sont persistées » et TCK-2114 qu'un `is_active` absent garde l'état. Correctif attendu, au front seul : envoyer les langues dont le texte a changé, plus le français de la dernière lecture s'il n'a pas été touché, et `is_active` seulement s'il a changé ; aucun texte wolof écrit.
+- Mesure (2026-12-24, 208648443, implementeur) : français touché, anglais changé par un autre puis relu → l'ancien anglais, le wolof et `is_active` dans le `PATCH` ; 5 des 6 tests neufs rouges. La saisie ne garde que les champs changés → `notification-templates.test.tsx` 17 verts, corps réduit au français ; ablation du retrait d'un champ revenu au texte lu : 1 rouge. Aucun texte wolof écrit.
 
 ### Les dérogations d'un abonnement en cours de saisie repartent de zéro si l'abonnement change entre-temps
 - Réf : P303.08
-- Statut : retenu · autonome
+- Statut : fait · TCK-3575
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/billing/AdminAgencySubscriptionPanel.tsx:130,475-493`
 - Constat :
@@ -10389,6 +10393,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test temporaire.
 - Piste : tirer la clé des seules dérogations, comme P284.02 l'a fait pour l'import CSV. Garde : état changé, dérogations identiques → la saisie reste.
 - Mesure (2026-12-24, 426559a81, mesureur) : test Vitest temporaire (retiré ; vrai composant, API simulée au niveau de `fetch`, relecture par `refetchQueries`, non par un retour sur l'onglet ; charge 5 à 7 sur 8 cœurs) → commission tapée à 2,5, abonnement relu en `active` avec une autre date et les mêmes dérogations : le champ revient à 1, sans alerte. Témoin, relecture identique : 2,5 reste. Les deux tâches planifiées n'ont pas été rejouées. Le constat tient. Classement : A1, TCK-3160 veut que la personne garde ce qu'elle a saisi quand l'écran se relit, et P284.02 (TCK-3368) a réglé la même forme par une clé tirée du contenu ; le corps envoyé (les quatre dérogations, telles qu'affichées) ne change pas, donc pas V1. Correctif attendu : clé du formulaire tirée de l'identifiant et des quatre dérogations, sans `updated_at` ; des dérogations changées par un autre remplacent toujours le formulaire.
+- Mesure (2026-12-24, 208648443, implementeur) : commission tapée à 2,5, abonnement relu avec un autre état et une autre date → champ revenu à 1, 1 test neuf rouge. Clé tirée de l'identifiant et des quatre dérogations → 15 verts sur les deux classes du panneau ; clé réduite à l'identifiant : 2 rouges.
 
 ### Chaque formulaire règle à sa façon ce qu'il fait d'une version relue, et rien ne le garde
 - Réf : P303.09

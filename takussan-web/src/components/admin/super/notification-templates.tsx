@@ -56,17 +56,30 @@ interface Selection {
   readonly locale: NotificationTemplateLocale;
 }
 
-/** La saisie non enregistrée d'un couple événement × canal. */
+type ChampsSaisis = Partial<Record<NotificationTemplateLocale, Partial<Record<Champ, string>>>>;
+
+/**
+ * La saisie non enregistrée d'un couple événement × canal : les SEULS champs changés (TCK-3573, P303.07). Le reste se
+ * lit dans la dernière liste reçue : une copie des trois langues renverrait l'ancien anglais d'un modèle qu'un autre
+ * opérateur vient de corriger.
+ */
 interface Saisie {
   readonly cle: string;
-  readonly templates: Textes;
-  readonly isActive: boolean;
+  readonly textes: ChampsSaisis;
+  /** `undefined` : l'état n'a pas été changé. */
+  readonly isActive?: boolean;
 }
 
 const cleDe = (event: string, channel: string) => `${event}:${channel}`;
 
-function memesTextes(a: Textes, b: Textes): boolean {
-  return LOCALES.every((l) => (a[l]?.subject ?? '') === (b[l]?.subject ?? '') && (a[l]?.body ?? '') === (b[l]?.body ?? ''));
+/** Les langues dont le texte saisi diffère de la dernière lecture. */
+function languesModifiees(detail: NotificationTemplateDetail, textes: ChampsSaisis): NotificationTemplateLocale[] {
+  return LOCALES.filter((l) => Object.entries(textes[l] ?? {}).some(([champ, valeur]) => valeur !== (detail.templates[l]?.[champ as Champ] ?? '')));
+}
+
+/** Les textes affichés : la dernière lecture, sous les champs saisis. */
+function textesAffiches(detail: NotificationTemplateDetail, textes: ChampsSaisis): Textes {
+  return Object.fromEntries(LOCALES.map((l) => [l, { ...detail.templates[l], ...textes[l] }])) as Textes;
 }
 
 /** Le composant client de la page : la garde de page (serveur) a déjà écarté tout autre niveau que `super_admin`. */
@@ -96,7 +109,8 @@ export function ModelesDeNotification() {
   const cle = detail ? cleDe(detail.event, detail.channel) : '';
   const saisieCourante = saisie && saisie.cle === cle ? saisie : null;
   const modifie = Boolean(
-    detail && saisieCourante && (!memesTextes(saisieCourante.templates, detail.templates) || saisieCourante.isActive !== detail.is_active),
+    detail && saisieCourante
+      && (languesModifiees(detail, saisieCourante.textes).length > 0 || (saisieCourante.isActive ?? detail.is_active) !== detail.is_active),
   );
 
   function appliquer(suivante: Selection) {
@@ -154,7 +168,7 @@ export function ModelesDeNotification() {
             modifie={modifie}
             enregistreA={enregistreA}
             channels={items.filter((i) => i.event === detail.event).map((i) => i.channel)}
-            onSaisie={(templates, isActive) => setSaisie({ cle, templates, isActive })}
+            onSaisie={(textes, isActive) => setSaisie({ cle, textes, isActive })}
             onSelect={demander}
             onEnregistre={(nouveau, quand) => {
               remplacerDansLaListe(nouveau);
@@ -320,7 +334,7 @@ export function Editeur({
   readonly enregistreA: Date | null;
   /** Les canaux que l'API sert pour l'événement : ceux qu'un envoi lit (TCK-1124). */
   readonly channels: NotificationTemplateChannel[];
-  readonly onSaisie: (templates: Textes, isActive: boolean) => void;
+  readonly onSaisie: (textes: ChampsSaisis, isActive: boolean | undefined) => void;
   readonly onSelect: (s: Selection) => void;
   readonly onEnregistre: (detail: NotificationTemplateDetail, quand: Date) => void;
 }) {
@@ -335,14 +349,18 @@ export function Editeur({
   const dernierChamp = useRef<Champ>('body');
 
   const { locale } = selection;
-  const templates = saisie?.templates ?? detail.templates;
+  const textes = saisie?.textes ?? {};
+  const templates = textesAffiches(detail, textes);
   const isActive = saisie?.isActive ?? detail.is_active;
   const courant = templates[locale];
   const email = detail.channel === 'email';
 
   function ecrire(champ: Champ, valeur: string) {
     // Écrire un texte, c'est vouloir l'utiliser : la bascule se rallume (AC7 — « Enregistrer » le rend personnalisé).
-    onSaisie({ ...templates, [locale]: { ...templates[locale], [champ]: valeur } }, true);
+    const { [champ]: _, ...autres } = textes[locale] ?? {};
+    // Revenu au texte lu, le champ n'est plus une saisie : il suit de nouveau les relectures.
+    const deLaLangue = valeur === (detail.templates[locale][champ] ?? '') ? autres : { ...autres, [champ]: valeur };
+    onSaisie({ ...textes, [locale]: deLaLangue }, isActive ? saisie?.isActive : true);
   }
 
   function inserer(variable: string) {
@@ -383,7 +401,11 @@ export function Editeur({
   const mesure = detail.channel === 'sms' ? mesurerSms(rendu?.body ?? courant.body) : null;
 
   const enregistrer = useMutation({
-    mutationFn: () => patchNotificationTemplate(detail.event, detail.channel, { templates, is_active: isActive }),
+    // Les langues changées seules, plus le français de la dernière lecture : l'API l'exige toujours (TCK-748).
+    mutationFn: () => patchNotificationTemplate(detail.event, detail.channel, {
+      templates: Object.fromEntries([...new Set<NotificationTemplateLocale>(['fr', ...languesModifiees(detail, textes)])].map((l) => [l, templates[l]])),
+      ...(isActive !== detail.is_active ? { is_active: isActive } : {}),
+    }),
     onSuccess: (reponse) => {
       setErreur(null);
       onEnregistre(reponse.data, new Date());
@@ -503,7 +525,7 @@ export function Editeur({
           {detail.customized || !detail.is_active ? (
             <Geste geste={GESTE_SUPER_ADMIN}>
               <label className="flex cursor-pointer items-center gap-3 text-sm">
-                <Switch checked={isActive} onCheckedChange={(v) => onSaisie(templates, v)} />
+                <Switch checked={isActive} onCheckedChange={(v) => onSaisie(textes, v === detail.is_active ? undefined : v)} />
                 <span>{t('utiliser')}</span>
               </label>
             </Geste>
