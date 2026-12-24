@@ -7674,7 +7674,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### « Oui, passer en Qualifié » fait reculer un client déjà en négociation si la relecture de contrôle échoue
 - Réf : P285.04
-- Statut : retenu · autonome
+- Statut : fait · TCK-3383 — reste : envoyer l'étape de départ et laisser l'API refuser si elle a changé
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/visits/compte-rendu/EtMaintenant.tsx:233-250`, `takussan-api/app/Http/Controllers/Api/CustomerController.php:346-365`
 - Constat :
@@ -7686,6 +7686,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test temporaire avec témoin.
 - Piste : ne rien écrire si la relecture n'a pas réussi, et le dire ; retirer le test doublé. Plus sûr : envoyer l'étape de départ et laisser l'API refuser si elle a changé. Garde : relecture en 500 → aucun `PATCH`.
 - Mesure (2026-12-24, c65a7b5df, mesureur) : relu `appliquerEtape()` et `updatePipelineStage()` (aucune étape de départ vérifiée) ; test Vitest temporaire (retiré, vrais composants, API simulée au niveau de `fetch`, sans nouvel essai, charge 5 à 8 sur 8 cœurs), visite rendue entière, client passé à `negotiation` avant « Oui » → relecture en 200 : aucun `PATCH` ; en 500 : `PATCH {pipeline_stage: "qualified"}` et « Mouhamed passe en « Qualifié » » ; témoin resté Prospect : un `PATCH`. Une précision : quand l'étape a avancé et se relit, « Oui » a un effet visible, la question disparaît, mais sans un mot ; le test doublé et sa branche morte sont bien là. Le constat tient, à ce point près. Classement : A1, le commentaire du geste et le commit cff9b63c1 (vérification de TCK-2581) posent qu'une étape avancée entre-temps n'est jamais écrasée ; ne rien écrire si la relecture échoue et dire l'erreur par `messageErreur`, déjà employé là. L'envoi de l'étape de départ à l'API n'est pas compris.
+- Mesure (2026-12-24, d50b0a440, implementeur) : reproduit avant correctif sur l'écran entier : client passé à `negotiation`, relecture en 500, « Oui » → un `PATCH` part ; relecture en 200 → aucun. Corrigé : la relecture doit avoir réussi, sinon rien ne s'écrit et l'erreur se dit ; le test doublé est retiré. Sans le correctif, le cas en 500 rougit sur le `PATCH` ; avec lui, 45 tests verts dans les deux suites du compte rendu.
 
 ### Un fil en sourdine ne peut plus être rétabli depuis sa feuille quand la conversation ne se lit pas
 - Réf : P285.05
