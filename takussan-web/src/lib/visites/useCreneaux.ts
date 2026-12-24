@@ -26,9 +26,13 @@ export type EtatDesCreneaux =
  * Les créneaux d'un jour, tirés de l'API. La grille, le délai de 30 minutes et les visites
  * confirmées qui occupent un créneau sont jugés par le SERVEUR : la boîte les recalculait seule,
  * dans le fuseau du navigateur, et proposait des heures que l'agent avait déjà prises.
+ *
+ * `relire` redemande le même jour (P287.05) : un créneau refusé n'est plus libre. La grille repasse par `attente`,
+ * pour ne pas offrir l'ancienne pendant la lecture.
  */
-export function useCreneaux(slug: string, jour: string | null): EtatDesCreneaux {
-  const [etat, setEtat] = useState<{ jour: string; valeur: EtatDesCreneaux } | null>(null);
+export function useCreneaux(slug: string, jour: string | null): EtatDesCreneaux & { readonly relire: () => void } {
+  const [lecture, setLecture] = useState(0);
+  const [etat, setEtat] = useState<{ jour: string; lecture: number; valeur: EtatDesCreneaux } | null>(null);
 
   useEffect(() => {
     if (!jour) return;
@@ -37,15 +41,16 @@ export function useCreneaux(slug: string, jour: string | null): EtatDesCreneaux 
       cheminApi`/public/properties/${slug}/visit-slots?date=${jour}`,
     )
       .then((res) => {
-        if (actif) setEtat({ jour, valeur: { etat: 'charge', creneaux: res.data.slots } });
+        if (actif) setEtat({ jour, lecture, valeur: { etat: 'charge', creneaux: res.data.slots } });
       })
       .catch(() => {
-        if (actif) setEtat({ jour, valeur: { etat: 'erreur' } });
+        if (actif) setEtat({ jour, lecture, valeur: { etat: 'erreur' } });
       });
     return () => {
       actif = false;
     };
-  }, [slug, jour]);
+  }, [slug, jour, lecture]);
 
-  return etat && etat.jour === jour ? etat.valeur : { etat: 'attente' };
+  const valeur: EtatDesCreneaux = etat && etat.jour === jour && etat.lecture === lecture ? etat.valeur : { etat: 'attente' };
+  return { ...valeur, relire: () => setLecture((n) => n + 1) };
 }

@@ -351,7 +351,7 @@ describe('<ContactLeadsInbox> — TCK-590, TCK-2584', () => {
 
     it('vérification adverse de TCK-2584 (B12) — « Attribuer » en échec garde le dialogue et le dit', async () => {
       etat.roles = ['agency_admin'];
-      assign.mutateAsync.mockRejectedValueOnce(new Error('refus'));
+      assign.mutateAsync.mockRejectedValueOnce(new ApiError(409, {}));
       const user = userEvent.setup();
       rendre();
 
@@ -360,9 +360,10 @@ describe('<ContactLeadsInbox> — TCK-590, TCK-2584', () => {
       await user.click(await screen.findByRole('option', { name: 'Moussa Fall' }));
       await user.click(screen.getAllByRole('button', { name: 'Attribuer' }).at(-1)!);
 
-      await waitFor(() => expect(toastAdd).toHaveBeenCalledWith({ title: 'L’action n’a pas abouti.', type: 'error' }));
-      expect(screen.getByRole('dialog', { name: 'Attribuer la demande' })).toBeInTheDocument();
-      expect(toastAdd).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'success' }));
+      // TCK-3403 (ADR-0133 § 14) — dans le dialogue, et non plus dans un toast.
+      const dialogue = screen.getByRole('dialog', { name: 'Attribuer la demande' });
+      expect(await within(dialogue).findByRole('alert')).toHaveTextContent('L’action n’a pas abouti.');
+      expect(toastAdd).not.toHaveBeenCalled();
     });
 
     it('TCK-2584 — la liste des collègues est celle de l’agence de la demande, pas celle de l’utilisateur', async () => {
