@@ -5,6 +5,7 @@ import { getTranslations } from 'next-intl/server';
 import { getMyProfilesAction } from '@/app/actions/profiles';
 import { OwnerOnboardingWizard } from '@/components/onboarding/OwnerOnboardingWizard';
 import { OnboardingShell } from '@/components/onboarding/OnboardingShell';
+import { profilsIllisibles } from '@/components/onboarding/profils-illisibles';
 import { apiRequest } from '@/lib/api';
 import { getToken } from '@/lib/session';
 import { profilAReprendre } from '@/lib/onboarding-reprise';
@@ -19,7 +20,7 @@ import type { MesPiecesResponse } from '@/lib/pieces/pieces';
  *  - Auth gate redirects to login with `?redirect=/onboarding/owner`.
  *  - Pulls the user's profiles, picks the one named by `?owner=` (lien de reprise), else the
  *    first owner profile still to complete (TCK-589, `profilAReprendre`).
- *  - Falls back to `/app` when there is none.
+ *  - Falls back to `/app` when there is none — jamais sur une panne : la page reste et le dit (TCK-3380).
  *
  * The wizard itself (status flip, KYC, OTP, recap) lives in
  * `<OwnerOnboardingWizard>`.
@@ -43,7 +44,7 @@ export default async function OwnerOnboardingPage({
 
   const profilesRes = await getMyProfilesAction();
   if (!profilesRes.ok) {
-    redirect('/app');
+    return profilsIllisibles((await getTranslations('owners.onboarding'))('metaTitle'), profilesRes);
   }
 
   const owner = profilAReprendre(profilesRes.data.data, 'owner', (await searchParams).owner);
