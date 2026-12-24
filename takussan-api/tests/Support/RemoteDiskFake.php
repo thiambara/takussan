@@ -6,8 +6,14 @@ use Illuminate\Filesystem\Filesystem;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Facades\ParallelTesting;
 use Illuminate\Support\Facades\Storage;
+use League\Flysystem\Config;
+use League\Flysystem\FileAttributes;
 use League\Flysystem\Filesystem as Flysystem;
 use League\Flysystem\Local\LocalFilesystemAdapter;
+use League\Flysystem\UnableToCheckExistence;
+use League\Flysystem\UnableToReadFile;
+use League\Flysystem\UnableToRetrieveMetadata;
+use League\Flysystem\UnableToWriteFile;
 
 /**
  * TCK-539 — un disque DISTANT simulé, nommé comme en production (`r2-private`, `r2-media`).
@@ -35,7 +41,8 @@ use League\Flysystem\Local\LocalFilesystemAdapter;
  *     (`ResponseContentType`, `ResponseContentDisposition`) sont recopiées, pas interprétées par R2,
  *     et R2 peut en ignorer certaines ;
  *   · **le réseau** : ni latence, ni coupure, ni `503`, ni lecture partielle. Un `readStream()` sur
- *     un gros fichier est une lecture de disque, pas un flux HTTP qui peut casser en route ;
+ *     un gros fichier est une lecture de disque, pas un flux HTTP qui peut casser en route. Une panne
+ *     se joue par {@see self::pendantUnePanne()} ;
  *   · **la cohérence et les métadonnées** : `mimeType()`, `size()`, `lastModified()` viennent du
  *     système de fichiers local, pas des en-têtes d'objet ; pas de répertoires en S3, alors
  *     qu'ici `deleteDirectory()` et `files()` se comportent comme sur un disque ;
@@ -56,12 +63,7 @@ final class RemoteDiskFake
      */
     public static function install(string $disk = 'r2-private', bool $presigns = true): FilesystemAdapter
     {
-        $root = storage_path("framework/testing/disks/{$disk}-remote");
-
-        if ($token = ParallelTesting::token()) {
-            // Même suffixe que `Storage::fake()` : la purge de TestFilesystemIsolation le ramasse.
-            $root = "{$root}_test_{$token}";
-        }
+        $root = self::racine($disk);
 
         (new Filesystem)->ensureDirectoryExists($root);
         (new Filesystem)->cleanDirectory($root);
@@ -86,5 +88,65 @@ final class RemoteDiskFake
         config([$disk === 'r2-media' ? 'media-library.public_disk_name' : 'media-library.disk_name' => $disk]);
 
         return $fake;
+    }
+
+    /**
+     * TCK-3425 — joue `$geste` pendant que le disque ne répond plus, puis remet le disque sain : ses fichiers
+     * n'ont pas bougé. Lire, mesurer et écrire lèvent ; la présence aussi, sauf `$presenceLisible` (la lecture
+     * échoue, mais le disque dit encore que le fichier existe).
+     */
+    public static function pendantUnePanne(callable $geste, string $disk = 'r2-private', bool $presenceLisible = false): mixed
+    {
+        $sain = Storage::disk($disk);
+        $adapter = new class(self::racine($disk)) extends LocalFilesystemAdapter
+        {
+            public bool $presenceLisible = false;
+
+            public function fileExists(string $location): bool
+            {
+                return $this->presenceLisible ? parent::fileExists($location) : throw UnableToCheckExistence::forLocation($location);
+            }
+
+            public function read(string $path): string
+            {
+                throw UnableToReadFile::fromLocation($path, 'timed out');
+            }
+
+            public function readStream(string $path)
+            {
+                throw UnableToReadFile::fromLocation($path, 'timed out');
+            }
+
+            public function fileSize(string $path): FileAttributes
+            {
+                throw UnableToRetrieveMetadata::fileSize($path, 'timed out');
+            }
+
+            public function write(string $path, string $contents, Config $config): void
+            {
+                throw UnableToWriteFile::atLocation($path, 'timed out');
+            }
+
+            public function writeStream(string $path, $contents, Config $config): void
+            {
+                throw UnableToWriteFile::atLocation($path, 'timed out');
+            }
+        };
+        $adapter->presenceLisible = $presenceLisible;
+        Storage::set($disk, new FilesystemAdapter(new Flysystem($adapter), $adapter, ['throw' => true]));
+
+        try {
+            return $geste();
+        } finally {
+            Storage::set($disk, $sain);
+        }
+    }
+
+    private static function racine(string $disk): string
+    {
+        $root = storage_path("framework/testing/disks/{$disk}-remote");
+
+        // Même suffixe que `Storage::fake()` : la purge de TestFilesystemIsolation le ramasse.
+        return ($token = ParallelTesting::token()) ? "{$root}_test_{$token}" : $root;
     }
 }

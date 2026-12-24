@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Storage;
 use Tests\ApiTestCase;
 use Tests\Support\RemoteDiskFake;
@@ -169,6 +170,52 @@ class DocumentShareLinkDownloadTest extends ApiTestCase
 
             $this->assertSame(2, $link->refresh()->downloads_count);
         }
+    }
+
+    // ─── Le fichier qui ne se lit pas (TCK-3425, P289.03) ─────────
+
+    /**
+     * La place se prenait avant d'ouvrir le fichier : perdu ou illisible, il rendait 500 et épuisait le lien
+     * d'une seule ouverture. Un fichier perdu se dit désormais par son code, et ne coûte rien.
+     */
+    public function test_a_lost_file_is_named_reported_and_takes_no_slot(): void
+    {
+        Exceptions::fake();
+        $link = $this->link(['max_downloads' => 1]);
+        $media = $link->document->currentFile();
+        $path = $media->getPathRelativeToRoot();
+        $url = "/api/share/{$link->token}/download";
+        $bytes = Storage::disk('r2-private')->get($path);
+        Storage::disk('r2-private')->delete($path);
+
+        $this->getJson($url)->assertNotFound()->assertJsonPath('code', 'document.file_missing');
+        Exceptions::assertReportedCount(1);
+        $this->call('HEAD', $url)->assertNotFound();
+        $this->assertSame(0, $link->refresh()->downloads_count);
+        $this->assertNull($link->last_accessed_at);
+
+        Storage::disk('r2-private')->put($path, $bytes);
+        $this->assertSame('contenu-du-bail', $this->get($url)->assertOk()->streamedContent());
+        $this->assertSame(1, $link->refresh()->downloads_count);
+    }
+
+    /** Une panne n'est pas une absence : l'erreur d'avant, sans place prise, et le lien sert une fois le disque revenu. */
+    public function test_a_disk_outage_takes_no_slot_and_the_link_still_works_afterwards(): void
+    {
+        $link = $this->link(['max_downloads' => 1]);
+        $url = "/api/share/{$link->token}/download";
+
+        foreach ([false, true] as $presenceLisible) {
+            RemoteDiskFake::pendantUnePanne(
+                fn () => $this->getJson($url)->assertStatus(500),
+                presenceLisible: $presenceLisible,
+            );
+            $this->assertSame(0, $link->refresh()->downloads_count);
+        }
+
+        $this->get($url)->assertOk();
+        $this->assertSame(1, $link->refresh()->downloads_count);
+        $this->get($url)->assertStatus(410);
     }
 
     public function test_a_link_already_at_its_ceiling_is_closed(): void

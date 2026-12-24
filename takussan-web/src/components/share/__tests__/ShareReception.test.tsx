@@ -211,6 +211,22 @@ describe('<ShareReception> (TCK-587, AC15)', () => {
     expect(screen.getByRole('button', { name: T.download })).toBeEnabled();
   });
 
+  // TCK-3425 (P289.03) — le lien existe, c'est le fichier qui manque : « Lien introuvable » était faux.
+  it('un fichier perdu se dit par son code, pas « Lien introuvable »', async () => {
+    bouchonner(reponse(200, DOCUMENT), reponse(404, { code: 'document.file_missing' }));
+    const user = userEvent.setup();
+    render(withIntl(<ShareReception token="jeton-abc" />));
+
+    await user.click(await screen.findByRole('button', { name: T.download }));
+
+    const ecran = await screen.findByTestId('share-file-missing');
+    expect(within(ecran).getByRole('heading', { level: 1 })).toHaveTextContent('Fichier indisponible');
+    expect(ecran).toHaveTextContent(
+      "Le fichier de ce document n'est plus disponible. Écrivez à l'expéditeur pour qu'il vous l'envoie à nouveau.",
+    );
+    expect(screen.queryByText(T.notFoundTitle)).toBeNull();
+  });
+
   it('le mot de passe faux est relié au champ (aria-describedby → ErrorState)', async () => {
     bouchonner(reponse(401, {}), reponse(401, {}));
     const user = userEvent.setup();
