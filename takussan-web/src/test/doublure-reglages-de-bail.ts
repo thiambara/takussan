@@ -23,7 +23,6 @@ export function reglagesDeBailLus(bien: number | null | undefined): { readonly d
         deposit_amount: null,
         advance_months: null,
         agency_fee_months: null,
-        entry_cost: null,
         payment_day: { value: 1, source: 'platform' },
         late_fee_percent: { value: 0, source: 'platform' },
         late_fee_grace_days: { value: 5, source: 'platform' },
