@@ -24,7 +24,12 @@ const designation = vi.hoisted(() => ({ mutate: vi.fn(), isPending: false }));
 const routeur = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock('@/lib/queries/customer-gestures', () => ({ useEnregistrerContactClient: () => geste, useDesignerReferent: () => designation }));
 vi.mock('@/components/visits/PlanifierUneVisite', () => ({
-  PlanifierDialog: ({ customer }: { customer?: { libelle: string } }) => <div role="dialog">planifier {customer?.libelle}</div>,
+  PlanifierDialog: ({ customer, onPlanifiee }: { customer?: { libelle: string }; onPlanifiee?: () => void }) => (
+    <div role="dialog">
+      planifier {customer?.libelle}
+      <button type="button" onClick={onPlanifiee}>visite planifiée</button>
+    </div>
+  ),
 }));
 
 import { ListeDesClients, type ListeDesClientsProps } from '../ListeDesClients';
@@ -232,6 +237,11 @@ describe('le tableau', () => {
     monter(<ListeDesClients {...AGENT} />);
     fireEvent.click(within(table()).getByRole('button', { name: 'Planifier une visite avec Mariama Fall' }));
     expect(screen.getByRole('dialog')).toHaveTextContent('planifier Mariama Fall');
+    // TCK-3514 (P298.02) — la prochaine action de la ligne vient de la page : elle se relit, la feuille reste ouverte.
+    expect(routeur.refresh).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'visite planifiée' }));
+    expect(routeur.refresh).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 });
 

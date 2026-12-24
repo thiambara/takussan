@@ -280,6 +280,7 @@ function TeteDeLaFiche({
   const t = useTranslations('crm.fiche');
   const tListe = useTranslations('dashboard.pages.customers');
   const tConsole = useTranslations('console.pageHeader');
+  const router = useRouter();
   const f = useFormatteurs();
   const depuis = customer.created_at ? f.date(customer.created_at, { day: 'numeric', month: 'short', timeZone: 'Africa/Dakar' }) : null;
   const sousTitre = [customer.phone ? formaterTelephone(customer.phone) : null, customer.email, depuis ? t('depuis', { date: depuis }) : null]
@@ -324,6 +325,8 @@ function TeteDeLaFiche({
             customer={{ id: customer.id, libelle: nom, telephone: customer.phone ?? null, etape: customer.pipeline_stage ?? null }}
             // TCK-2586 (AC3) — son bien d'intérêt, posé : jour, heure, Confirmer.
             property={customer.interested_property ? { id: customer.interested_property.id, libelle: customer.interested_property.title } : undefined}
+            // TCK-3514 — « Prochaine action » vient de la page : elle se relit.
+            onPlanifiee={() => router.refresh()}
           />
           <ActionsDuBureau customerId={customer.id} personnel={personnel} onOuvrir={onOuvrir} />
         </div>

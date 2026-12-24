@@ -5,6 +5,7 @@
 // au profil invité par le second argument d'`onInvited`. Ce formulaire est celui de l'ÉDITION : il
 // ne change jamais le titulaire (ADR-0036, amendement du 2026-10-19), et n'a pas de choix du bailleur.
 
+import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useId, useState } from 'react';
 import { useTranslations } from 'next-intl';
@@ -31,6 +32,7 @@ import { useApiForm } from '@/hooks/useApiForm';
 import { useAvertissementDepart } from '@/hooks/useAvertissementDepart';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { ApiError } from '@/lib/api';
+import { AGENT_CRM_QUERY_KEY } from '@/lib/queries/agent-crm';
 import {
   conditionValues,
   propertyFormSchema,
@@ -207,6 +209,7 @@ export function PropertyForm({ property, tags = [] }: PropertyFormProps) {
   const tTitleType = useTranslations(PROPERTY_ENUM_NAMESPACES.titleType);
   const tCondition = useTranslations(PROPERTY_ENUM_NAMESPACES.condition);
   const router = useRouter();
+  const queryClient = useQueryClient();
   const toast = useToast();
   const propertyTypeOptions = fabriquePropertyTypeOptions(tType);
   const contractTypeOptions = fabriqueContractTypeOptions(tContractType);
@@ -266,6 +269,9 @@ export function PropertyForm({ property, tags = [] }: PropertyFormProps) {
         }
         const pid = result.id;
         const values = form.getValues() as unknown as PropertyFormPayload;
+        // TCK-3518 — prix, type ou lieu : les clients rapprochés de ce bien ont pu changer. Avant les équipements, dont
+        // l'échec n'annule pas l'enregistrement du bien.
+        void queryClient.invalidateQueries({ queryKey: AGENT_CRM_QUERY_KEY.matchingCustomers(pid) });
 
         // TCK-488 — les équipements, quand la matrice leur reconnaît un objet pour ce type.
         //

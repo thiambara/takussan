@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { useForm, type UseFormReturn } from 'react-hook-form';
 
 import { withIntl } from '@/test/intl';
+import { rendre } from '@/test/rendu';
 import {
   FIELD_DENSITY_HEIGHT,
   FIELD_DENSITY_HEIGHT_SIZED,
@@ -173,7 +174,7 @@ describe('la portée de densité est ouverte par les deux écrans', () => {
   });
 
   it('édition — `PropertyForm` la pose sur son `<form>`', () => {
-    const { container } = render(withIntl(<PropertyForm mode="edit" property={maison()} />));
+    const { container } = rendre(<PropertyForm mode="edit" property={maison()} />);
     expect(container.querySelector('form')).toHaveAttribute('data-field-density', 'comfortable');
   });
 });
@@ -237,7 +238,7 @@ describe('AC1 — publication : tous les champs sont à 44 px, et les pastilles 
 
 describe('AC1 — édition : le même régime, des deux côtés', () => {
   it('les champs sont à 44 px', () => {
-    const { container } = render(withIntl(<PropertyForm mode="edit" property={maison()} />));
+    const { container } = rendre(<PropertyForm mode="edit" property={maison()} />);
     exigeCiblesConfortables(container, 'PropertyForm');
   });
 
@@ -245,9 +246,7 @@ describe('AC1 — édition : le même régime, des deux côtés', () => {
     // TCK-633 — l'équipement retenu est une PUCE de la liste à puces : il en faut un pour qu'il y
     // ait une pastille à mesurer, et sa croix « Retirer » est la cible.
     const piscine = { id: 1, name: 'Piscine', slug: 'piscine', type: 'amenity' } as never;
-    const { container } = render(
-      withIntl(<PropertyForm mode="edit" property={maison({ tags: [piscine] })} tags={[piscine]} />),
-    );
+    const { container } = rendre(<PropertyForm mode="edit" property={maison({ tags: [piscine] })} tags={[piscine]} />);
     exigePastilles44(container, 'PropertyForm');
   });
 });
