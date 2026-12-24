@@ -41,7 +41,7 @@ function jourCourt(f: Formatteurs, at: string): string {
 export function BandeauDOrigine({ booking, prenom }: { readonly booking: Booking; readonly prenom: string }) {
   const t = useTranslations('bookings.fiche.origine');
   const f = useFormatteurs();
-  const depot = booking.created_at ?? booking.booking_date;
+  const depot = booking.created_at;
   if (booking.kind !== 'application' || booking.status !== 'pending' || booking.source === 'staff' || !depot) return null;
   const quand = [jourCourt(f, depot), f.heure(depot), booking.source === 'invitation' ? t('parLeLien') : null].filter(Boolean).join(' · ');
   return (
@@ -60,7 +60,7 @@ export function useDepotEnClair(): (booking: Booking) => string | null {
   const t = useTranslations('bookings.fiche.origine');
   const f = useFormatteurs();
   return (booking) => {
-    const depot = booking.created_at ?? booking.booking_date;
+    const depot = booking.created_at;
     if (booking.kind !== 'application' || booking.status !== 'pending' || booking.source === 'staff' || !depot) return null;
     return t('deposee', { jour: jourCourt(f, depot), heure: f.heure(depot), invitation: booking.source === 'invitation' ? 'oui' : 'non' });
   };
@@ -74,7 +74,7 @@ export function useDepotEnClair(): (booking: Booking) => string | null {
 export function BandeauAcceptee({ booking, prenom }: { readonly booking: Booking; readonly prenom: string }) {
   const t = useTranslations('bookings.fiche.acceptee');
   const f = useFormatteurs();
-  const le = booking.confirmed_at ?? booking.confirmation_date;
+  const le = booking.confirmed_at;
   const prevenu = typeof booking.customer?.user_id === 'number';
   const detail = [le ? jourCourt(f, le) : null, le ? f.heure(le) : null, prevenu ? t('prevenu', { prenom }) : null].filter(Boolean).join(' · ');
   return (
@@ -185,7 +185,7 @@ export function FilDeLaCandidature({
   const entrees = fil.data ? entreesDuChemin(fil.data.data) : [];
   const entier = (fil.data?.meta?.last_page ?? 1) <= 1;
   const acceptee = booking.status === 'confirmed' || booking.status === 'completed';
-  const jours = acceptee ? joursDeLaDemandeAuBail(entrees, booking.confirmed_at ?? booking.confirmation_date, entier) : null;
+  const jours = acceptee ? joursDeLaDemandeAuBail(entrees, booking.confirmed_at, entier) : null;
   const montrees = entrees.slice(0, LIGNES_DU_FIL);
   const liste =
     montrees.length > 0 ? (

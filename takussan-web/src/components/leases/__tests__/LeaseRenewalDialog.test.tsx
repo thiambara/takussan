@@ -66,12 +66,9 @@ const parent: Lease = {
   payment_day: 5,
   terms: 'Original terms',
   special_conditions: null,
-  guarantor_id: null,
   signed_at: '2025-01-01T00:00:00Z',
   terminated_at: null,
-  termination_reason: null,
   created_at: '2025-01-01T00:00:00Z',
-  updated_at: '2025-01-01T00:00:00Z',
 };
 
 function withProviders(node: React.ReactNode) {

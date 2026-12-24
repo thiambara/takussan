@@ -187,7 +187,7 @@ function BandeauDeLaReservation({ id, onDossier }: { readonly id: number; readon
   if (isError || !resa) return null;
 
   const statut = t.has(`reservation.statut.${resa.status}`) ? t(`reservation.statut.${resa.status}`) : resa.status;
-  const montant = resa.total_amount ?? resa.price_at_booking;
+  const montant = resa.total_amount;
   return (
     <Cadre
       statut={<StatusBadge label={statut} tone={tonDeLaReservation(resa.status)} />}

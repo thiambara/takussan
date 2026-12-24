@@ -436,7 +436,7 @@ function EncartDuBail({ retour, enregistre }: { readonly retour: RetourAuBail; r
 function VenuDuBailDe({ locataireId }: { readonly locataireId: number }) {
   const t = useTranslations('agency.reglagesDeBail.bail');
   const client = useLeaseCustomer(locataireId).data?.data;
-  const nom = client ? client.full_name || nomAffichable({ id: client.id, first_name: client.first_name, last_name: client.last_name }, '') : '';
+  const nom = client ? nomAffichable({ id: client.id, first_name: client.first_name, last_name: client.last_name }, '') : '';
   if (nom === '') return <>{t('venuSansNom')}</>;
   return <>{t.rich('venu', { locataire: nom, nom: (morceau) => <span className="font-medium text-foreground">{morceau}</span> })}</>;
 }

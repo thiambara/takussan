@@ -25,7 +25,6 @@ export interface CustomerListItem {
   id: number;
   first_name: string;
   last_name: string;
-  full_name?: string;
   email: string | null;
   phone: string | null;
   status: CustomerStatus;
@@ -80,7 +79,6 @@ export interface CustomerReferent {
 }
 
 export interface CustomerDetail extends CustomerListItem {
-  birth_date: string | null;
   id_type: IdType | null;
   /** TCK-953 (ADR-0070) — le numéro de pièce masqué (`•••• 8877`) ; la valeur ne sort plus. */
   id_number_masked: string | null;

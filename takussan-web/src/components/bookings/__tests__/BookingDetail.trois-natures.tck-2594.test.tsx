@@ -82,7 +82,6 @@ const SEJOUR = {
   reference_number: 'SEJ-2611-0118',
   total_amount: 165_000,
   deposit_amount: 49_500,
-  price_at_booking: 55_000,
   list_price_at_booking: null,
   start_date: '2026-11-12',
   end_date: '2026-11-15',

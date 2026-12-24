@@ -30,7 +30,6 @@ const fiche = {
   pipeline_stage: 'lead',
   occupation: null,
   created_at: '2026-10-18T10:00:00Z',
-  birth_date: null,
   id_type: 'id_card',
   id_number_masked: '•••• 8877',
   emergency_contact_name: null,

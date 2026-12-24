@@ -39,7 +39,6 @@ export type BookingPaymentMethod =
 export type BookingPayment = {
   id: number;
   booking_id: number;
-  user_id: number;
   amount: number;
   currency: 'XOF' | 'XAF' | 'EUR' | 'USD';
   payment_method: BookingPaymentMethod;
@@ -51,7 +50,6 @@ export type BookingPayment = {
   receipt_number: string | null;
   notes: string | null;
   created_at: string;
-  updated_at: string;
   /**
    * TCK-2153 (P205.02) — le reversement au bailleur `completed` qui a porté cet acompte, rendu à qui
    * peut lire ce reversement. Le rembourser crée une reprise sur le reversement suivant (TCK-2151).
@@ -89,16 +87,12 @@ export type Booking = {
   visits_on_property?: number;
   property_id: number;
   customer_id: number;
-  created_by_id: number;
   agency_id?: number | null;
   currency?: 'XOF' | 'XAF' | 'EUR' | 'USD' | null;
   reference_number: string | null;
   status: BookingStatus;
-  booking_date: string;
   start_date: string | null;
   end_date: string | null;
-  confirmation_date: string | null;
-  cancellation_date: string | null;
   /** Backend canonical timestamps (BookingResource). */
   confirmed_at?: string | null;
   cancelled_at?: string | null;
@@ -111,14 +105,10 @@ export type Booking = {
   /** TCK-3556 — le jour où la demande a expiré, jamais son échéance (`expires_at`) ; `null` sur une demande ancienne. */
   expired_at?: string | null;
   cancellation_reason?: string | null;
-  price_at_booking: number | null;
   total_amount: number | null;
   deposit_amount: number | null;
   notes: string | null;
-  reason_for_rejection: string | null;
-  reason_for_cancellation: string | null;
   created_at: string;
-  updated_at: string;
   property?: {
     id: number;
     title: string;

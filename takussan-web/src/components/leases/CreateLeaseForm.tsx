@@ -1612,10 +1612,7 @@ function nomDuClient(
   customer: CustomerListItem | LocataireRetenu,
   fallback: (id: number) => string,
 ): string {
-  return (
-    customer.full_name ||
-    nomAffichable({ id: customer.id, first_name: customer.first_name, last_name: customer.last_name }, fallback(customer.id))
-  );
+  return nomAffichable({ id: customer.id, first_name: customer.first_name, last_name: customer.last_name }, fallback(customer.id));
 }
 
 /**
