@@ -7977,7 +7977,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### « Attribuer » une demande remplace la raison du refus par « L'action n'a pas abouti », et une liste de collègues illisible paraît vide
 - Réf : P287.04
-- Statut : retenu · autonome
+- Statut : fait · TCK-3403
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/leads/boite/AttribuerDialog.tsx:33-51`, `takussan-api/app/Rules/PersonnelDeLAgence.php:118-129`
 - Constat :
@@ -7988,6 +7988,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test temporaire.
 - Piste : dire la raison de l'API sous le champ, et l'échec de la liste avec « Réessayer ». Garde : un cas par refus.
 - Mesure (2026-12-24, 9c2fd463b, mesureur) : relu le dialogue, `useAssignLead` et `PersonnelDeLAgence` ; test Vitest temporaire (retiré, vrais composants, API simulée au niveau de `fetch`, charge 3 à 6 sur 8 cœurs) → 422 dont la raison est sous `user_id` : dialogue ouvert, aucune alerte, toast « L’action n’a pas abouti. », la raison perdue ; liste des membres en 500 : ni alerte, ni toast, la liste ne garde que son invite. `lectures-chemin-d-erreur.test.ts` ne voit pas ce cas, faute d'état vide dans le composant (lu). Le constat tient. Classement : A1, ADR-0032 fait dire par l'écran le message que l'API a localisé, ADR-0133 § 14 le place dans la surface, et TCK-3287 veut qu'une lecture en échec ne se rende pas comme un vide. Correctif : la raison de l'API dans le dialogue, au-dessus des boutons, avec « L’action n’a pas abouti. » en repli et sans toast d'erreur ; `EchecDeLecture` et son nouvel essai quand la liste ne se lit pas.
+- Mesure (2026-12-24, 4c0212a99, implementeur) : 422 sous `user_id` et 409 sans corps : aucune alerte dans le dialogue ; liste des collègues en 500 : aucun « Réessayer » (3 tests rouges avant correctif, témoin du succès vert) → la raison de l'API au-dessus des boutons, sans toast d'erreur, et l'échec de la liste avec sa relecture ; ablation : la raison remplacée par le repli, 1 rouge ; l'échec de la liste non lu, 1 rouge.
 
 ### « Proposer un autre créneau » laisse offert le créneau que l'API vient de refuser
 - Réf : P287.05
