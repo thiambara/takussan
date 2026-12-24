@@ -188,7 +188,7 @@ describe('AC2 — « Prochain reversement »', () => {
   });
 
   it('un reversement encore sans date : « Prochain reversement », sans « · »', async () => {
-    etat.reversements = [{ id: 5, status: 'pending_approval', net_amount: 300_000, currency: 'XOF', scheduled_at: null }];
+    etat.reversements = [{ id: 5, status: 'awaiting_approval', net_amount: 300_000, currency: 'XOF', scheduled_at: null }];
     monter(<EnCoursSurVosBiens landlordId={21} />);
     expect(await screen.findByRole('link', { name: 'Prochain reversement' })).toBeTruthy();
   });
