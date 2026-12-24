@@ -233,6 +233,40 @@ class EditablePlatformSettings
     }
 
     /**
+     * P292.08 (TCK-3502) — ce que rend une valeur globale lue en base : elle-même si le catalogue l'admet encore ; un
+     * nombre hors borne est ramené par {@see self::clamp()}, dans le type où il était écrit (un montant en dollars reste
+     * une chaîne, ADR-0086) ; sous un plancher exclu (`gt:`), ou pour une option inconnue, le défaut.
+     */
+    public static function ramener(string $key, mixed $value): mixed
+    {
+        $definition = self::get($key);
+
+        if ($definition['type'] === 'select') {
+            return in_array($value, $definition['options'], true) ? $value : $definition['default'];
+        }
+        if ($definition['type'] === 'multi_select') {
+            return is_array($value) && array_all($value, fn (mixed $v): bool => in_array($v, $definition['options'], true)) ? $value : $definition['default'];
+        }
+        if (! in_array($definition['type'], ['integer', 'decimal'], true) || ! is_numeric($value)) {
+            return $value;
+        }
+
+        $borne = self::clamp($key, (float) $value);
+        if (! self::atteintLePlancher($key, $borne)) {
+            return $definition['default'];
+        }
+        if ($borne === (float) $value) {
+            return $value;
+        }
+
+        return match (true) {
+            is_string($value) => (string) $borne,
+            $definition['type'] === 'integer' => (int) $borne,
+            default => $borne,
+        };
+    }
+
+    /**
      * r6 (r1 de la vérification de 65d3142b6) — la valeur atteint-elle le PLANCHER des règles de la clé
      * (`min:x` : au moins x ; `gt:x` : plus que x) ? Une ligne d'agence sous le plancher n'est pas un
      * réglage ({@see ScopedSetting::numericAgencyValue()}) : `{"value": 0}` sur une clé
