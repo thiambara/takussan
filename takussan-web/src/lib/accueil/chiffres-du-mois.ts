@@ -24,9 +24,12 @@ export type FormeDuChiffre = 'nombre' | 'montant' | 'pourcent';
 
 /** Le contexte sous la valeur : une clé de `accueil.ceMois.contextes`, et ce qu'elle cite. */
 export interface ContexteDuChiffre {
-  readonly cle: 'echeances' | 'biensLoues' | 'louesLibres' | 'surAttendus' | 'leJour';
+  readonly cle: 'echeances' | 'loues' | 'louesLibres' | 'surAttendus' | 'leJour';
   readonly n?: number;
   readonly libres?: number;
+  /** TCK-3528 — la base du taux d'occupation : biens occupés, sur biens en location. */
+  readonly occupes?: number;
+  readonly eligibles?: number;
   readonly montant?: number;
   /** TCK-3246 (P268.09) — `montant` par devise, quand l'API dit la sienne. */
   readonly montants?: readonly MontantEnDevise[];
@@ -99,6 +102,16 @@ export const LISTES = {
   rapport: '/app/reports',
 } as const;
 
+/**
+ * TCK-3528 (P300.05) — la base du taux, comme au rapport. Jamais `properties_rented` : il compte le statut
+ * « Loué », et un bien « Disponible » sous bail se lisait « 100 % · aucun bien loué ».
+ */
+function baseDeLOccupation(m: Record<string, unknown>): { readonly contexte?: ContexteDuChiffre } {
+  const occupes = nombre(m.occupancy_occupied_count);
+  const eligibles = nombre(m.occupancy_eligible_count);
+  return occupes === null || eligibles === null ? {} : { contexte: { cle: 'loues', occupes, eligibles } };
+}
+
 function chiffresDeLAgence(m: Record<string, unknown>, standard: boolean): ChiffreDuMois[] {
   const liste: ChiffreDuMois[] = [];
   // TCK-595 (verif-595 M1) — les chiffres consolidés n'arrivent que sous `reports.view_agency` : sans
@@ -122,7 +135,7 @@ function chiffresDeLAgence(m: Record<string, unknown>, standard: boolean): Chiff
     cle: 'occupation',
     valeur: nombre(m.occupancy_rate_percent),
     forme: 'pourcent',
-    contexte: { cle: 'biensLoues', n: nombre(m.properties_rented) ?? 0 },
+    ...baseDeLOccupation(m),
     href: LISTES.biensOccupes,
   });
   liste.push({ cle: 'bauxActifs', valeur: nombre(m.leases_active), forme: 'nombre', href: LISTES.bauxActifs });

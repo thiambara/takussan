@@ -24,7 +24,7 @@ vi.mock('@/app/actions/property', () => ({
   submitVisitRequest: (...args: unknown[]) => submitVisitRequest(...args),
 }));
 
-type UtilisateurDeTest = { id: number; full_name: string; first_name: string; last_name: string; phone: string | null };
+type UtilisateurDeTest = { id: number; full_name: string; first_name: string; last_name: string; phone: string | null; email: string | null };
 let authUser: UtilisateurDeTest | null = null;
 vi.mock('@/context/AuthContext', () => ({
   useAuth: () => ({ user: authUser, token: null, isLoading: false }),
@@ -186,7 +186,7 @@ describe('<PropertyVisitDialog> — TCK-2503', () => {
   });
 
   it('connecté : nom et téléphone préremplis depuis le compte, et envoyés', async () => {
-    authUser = { id: 5, full_name: 'Moussa Fall', first_name: 'Moussa', last_name: 'Fall', phone: '+221781112233' };
+    authUser = { id: 5, full_name: 'Moussa Fall', first_name: 'Moussa', last_name: 'Fall', phone: '+221781112233', email: 'moussa@example.sn' };
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     rendre();
     await choisirJeudiApresMidi(user);
@@ -200,6 +200,17 @@ describe('<PropertyVisitDialog> — TCK-2503', () => {
     expect(await screen.findByText(/dans votre espace et par e-mail/)).toBeInTheDocument();
     // Le compte n'écrit rien sur l'appareil.
     expect(window.localStorage.getItem('takussan.coordonnees')).toBeNull();
+  });
+
+  it('connecté sans e-mail : l’heure s’annonce dans son espace, jamais par e-mail (TCK-3529)', async () => {
+    authUser = { id: 5, full_name: 'Moussa Fall', first_name: 'Moussa', last_name: 'Fall', phone: '+221781112233', email: null };
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    rendre();
+    await choisirJeudiApresMidi(user);
+    await user.click(screen.getByRole('button', { name: 'Envoyer la demande' }));
+
+    expect(await screen.findByText('Vous recevrez l’heure de la visite dans votre espace.')).toBeInTheDocument();
+    expect(screen.queryByText(/e-mail/i)).not.toBeInTheDocument();
   });
 
   it('sans téléphone, rien ne part ; l’erreur décrit le champ et s’annonce (TCK-868)', async () => {
@@ -504,7 +515,7 @@ describe('<PropertyVisitDialog> — TCK-2503', () => {
   });
 
   it('connecté sans téléphone : le numéro est facultatif, la demande part sans lui', async () => {
-    authUser = { id: 6, full_name: 'Moussa Fall', first_name: 'Moussa', last_name: 'Fall', phone: null };
+    authUser = { id: 6, full_name: 'Moussa Fall', first_name: 'Moussa', last_name: 'Fall', phone: null, email: 'moussa@example.sn' };
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     rendre();
     await choisirJeudiApresMidi(user);
@@ -519,7 +530,7 @@ describe('<PropertyVisitDialog> — TCK-2503', () => {
   });
 
   it('connecté, un numéro saisi doit rester valide', async () => {
-    authUser = { id: 6, full_name: 'Moussa Fall', first_name: 'Moussa', last_name: 'Fall', phone: null };
+    authUser = { id: 6, full_name: 'Moussa Fall', first_name: 'Moussa', last_name: 'Fall', phone: null, email: 'moussa@example.sn' };
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     rendre();
     await choisirJeudiApresMidi(user);

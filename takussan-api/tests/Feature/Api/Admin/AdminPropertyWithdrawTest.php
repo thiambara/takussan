@@ -9,6 +9,7 @@ use App\Models\Enums\PlatformProfileLevel;
 use App\Models\Enums\PropertyStatus;
 use App\Models\Enums\PropertyVisibility;
 use App\Models\ModerationClaim;
+use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Property;
 use App\Models\PropertyReport;
 use App\Models\User;
@@ -16,6 +17,7 @@ use App\Notifications\CodedNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Activitylog\Models\Activity;
 use Tests\ApiTestCase;
 use Tests\Support\OperateursPlateforme;
@@ -135,5 +137,66 @@ class AdminPropertyWithdrawTest extends ApiTestCase
         $this->agirEnOperateur(PlatformProfileLevel::Support);
         $this->withdraw(['decision' => 'hide', 'reason_code' => 'fraud'])->assertForbidden();
         $this->assertNull($this->property->refresh()->platform_hold_at);
+    }
+
+    /**
+     * TCK-3531 (P297.04) — la console promet « l'agence sera prévenue » : ses administrateurs actifs reçoivent le motif,
+     * même quand le titulaire du bien est le bailleur, par chacune des trois voies du retrait.
+     */
+    #[DataProvider('voiesDuRetrait')]
+    public function test_l_agence_est_prevenue_quand_le_titulaire_est_le_bailleur(string $voie, string $decision, NotificationCode $code): void
+    {
+        $bailleur = User::factory()->withOwnerProfile($this->agency)->create();
+        $this->property->forceFill(['user_id' => $bailleur->id])->save();
+        $parti = User::factory()->create();
+        $this->materializeRoleProfile($parti, 'agency_admin', $this->agency);
+        AgencyAdminProfile::query()->where('user_id', $parti->id)->update(['status' => 'suspended']);
+        Notification::fake();
+        $this->agirEnOperateur(PlatformProfileLevel::SuperAdmin);
+
+        $corps = ['decision' => $decision, 'reason_code' => 'fraud', 'reason' => 'Avance demandée.'];
+        if ($voie === 'retrait') {
+            $this->withdraw($corps)->assertOk();
+        } else {
+            $cle = $voie === 'signalement'
+                ? 'property_report:'.PropertyReport::create(['property_id' => $this->property->id, 'reporter_fingerprint' => str_repeat('a', 64), 'reason' => 'fraud'])->id
+                : 'suspected_duplicate:'.DuplicateSuspicion::create([
+                    'property_id' => $this->property->id,
+                    'matched_property_id' => Property::factory()->create()->id,
+                    'signal' => DuplicateSuspicion::SIGNAL_PHOTO,
+                    'distance' => 1,
+                ])->id;
+            $this->postJson("/api/admin/moderation/{$cle}/decide", $corps)->assertOk();
+        }
+
+        foreach ([$bailleur, $this->adminA] as $destinataire) {
+            Notification::assertSentToTimes($destinataire, CodedNotification::class, 1);
+            Notification::assertSentTo($destinataire, CodedNotification::class,
+                fn (CodedNotification $n) => $n->code === $code && $n->params['reason_code'] === 'fraud' && $n->params['reason'] === 'Avance demandée.');
+        }
+        Notification::assertNotSentTo([$this->owner, $parti], CodedNotification::class);
+    }
+
+    /** @return array<string, array{string, string, NotificationCode}> */
+    public static function voiesDuRetrait(): array
+    {
+        return [
+            'retrait du site, masqué' => ['retrait', 'hide', NotificationCode::ModerationPropertyHidden],
+            'retrait du site, supprimé' => ['retrait', 'remove', NotificationCode::ModerationPropertyRemoved],
+            'signalement' => ['signalement', 'hide', NotificationCode::ModerationPropertyHidden],
+            'doublon' => ['doublon', 'hide', NotificationCode::ModerationPropertyHidden],
+        ];
+    }
+
+    public function test_l_administrateur_titulaire_du_bien_n_est_prevenu_qu_une_fois(): void
+    {
+        $this->property->forceFill(['user_id' => $this->adminA->id])->save();
+        Notification::fake();
+        $this->agirEnOperateur(PlatformProfileLevel::SuperAdmin);
+
+        $this->withdraw(['decision' => 'hide', 'reason_code' => 'fraud'])->assertOk();
+
+        Notification::assertSentToTimes($this->adminA, CodedNotification::class, 1);
+        Notification::assertCount(1);
     }
 }

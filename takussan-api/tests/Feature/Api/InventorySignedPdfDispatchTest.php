@@ -9,6 +9,8 @@ use App\Models\AppNotification;
 use App\Models\Customer;
 use App\Models\Inventory;
 use App\Models\Lease;
+use App\Models\Profiles\AgencyAdminProfile;
+use App\Models\Profiles\AgentProfile;
 use App\Models\Property;
 use App\Models\User;
 use App\Notifications\CodedNotification;
@@ -25,6 +27,9 @@ use Tests\TestCase;
  * TCK-2913 (ADR-0098, amendement B) — à la seconde signature, une tâche en file avise le locataire et
  * le bailleur que le PDF signé se télécharge depuis la fiche ; une seule fois par état des lieux ; la
  * ressource rend `pdf_sent_at` et les destinataires ; le journal porte l'envoi.
+ *
+ * TCK-3533 (P297.05, ADR-0098, amendement du 2026-12-24) — le même avis à l'agence : l'auteur de l'état des lieux, à
+ * défaut ses administrateurs actifs. Il n'entre ni dans `pdf_sent_to`, ni dans le journal de l'envoi aux parties.
  */
 class InventorySignedPdfDispatchTest extends TestCase
 {
@@ -38,6 +43,10 @@ class InventorySignedPdfDispatchTest extends TestCase
     private User $tenantUser;
 
     private Inventory $inventory;
+
+    private User $author;
+
+    private User $admin;
 
     private Lease $lease;
 
@@ -56,11 +65,13 @@ class InventorySignedPdfDispatchTest extends TestCase
             'tenant_id' => $tenant->id,
             'agency_id' => $agency->id,
         ]);
+        $this->author = $this->agencyAgent($agency);
+        $this->admin = $this->agencyAdmin($agency);
         $this->inventory = Inventory::factory()->create([
             'lease_id' => $this->lease->id,
             'property_id' => $property->id,
             'tenant_id' => $tenant->id,
-            'conducted_by' => $this->agencyAgent($agency)->id,
+            'conducted_by' => $this->author->id,
         ]);
     }
 
@@ -106,8 +117,7 @@ class InventorySignedPdfDispatchTest extends TestCase
         $this->sign($this->tenantUser, 'tenant')->assertOk();
 
         $ids = [$this->owner->id, $this->tenantUser->id];
-        sort($ids);
-        $this->assertSame($ids, $this->codes());
+        $this->assertEqualsCanonicalizing([...$ids, $this->author->id], $this->codes());
         foreach ([$this->owner, $this->tenantUser] as $user) {
             Notification::assertSentTo($user, CodedNotification::class, function (CodedNotification $n, array $channels) use ($user) {
                 $mail = $n->toMail($user);
@@ -142,12 +152,12 @@ class InventorySignedPdfDispatchTest extends TestCase
 
         $this->sign($this->owner, 'landlord')->assertOk();
         $this->sign($this->tenantUser, 'tenant')->assertOk();
-        $this->assertCount(2, $this->codes());
+        $this->assertCount(3, $this->codes());
 
         (new SendSignedInventoryPdf($this->inventory->id))->handle(app(NotificationService::class));
         dispatch(new SendSignedInventoryPdf($this->inventory->id));
 
-        $this->assertCount(2, $this->codes());
+        $this->assertCount(3, $this->codes());
         Notification::assertSentToTimes($this->owner, CodedNotification::class, 1);
         $this->assertSame(1, Activity::query()->where('event', SendSignedInventoryPdf::EVENT)->count());
     }
@@ -170,7 +180,52 @@ class InventorySignedPdfDispatchTest extends TestCase
         Customer::query()->whereKey($this->lease->tenant_id)->update(['user_id' => null]);
         $this->sign($this->owner, 'landlord')->assertOk();
 
-        $this->assertSame([$this->owner->id], $this->codes());
+        $this->assertEqualsCanonicalizing([$this->owner->id, $this->author->id], $this->codes());
         $this->assertSame([$this->owner->id], $this->inventory->refresh()->pdf_sent_to);
+    }
+
+    public function test_la_derniere_signature_previent_l_auteur_une_fois_sans_sms_et_hors_de_l_envoi_aux_parties(): void
+    {
+        Notification::fake();
+
+        $this->sign($this->tenantUser, 'tenant')->assertOk();
+        // Une première signature n'est pas un état des lieux signé : l'agence n'est pas prévenue.
+        Notification::assertNotSentTo([$this->author, $this->admin], CodedNotification::class);
+
+        $this->sign($this->owner, 'landlord')->assertOk();
+        (new SendSignedInventoryPdf($this->inventory->id))->handle(app(NotificationService::class));
+
+        Notification::assertSentToTimes($this->author, CodedNotification::class, 1);
+        Notification::assertSentTo($this->author, CodedNotification::class, fn (CodedNotification $n, array $channels) => $n->code->value === 'inventory.signed_pdf_available'
+            && $n->target['path'] === "/app/inventories/{$this->inventory->id}"
+            && $channels === ['mail']);
+        Notification::assertNotSentTo($this->admin, CodedNotification::class);
+        $this->assertEqualsCanonicalizing([$this->owner->id, $this->tenantUser->id], $this->inventory->refresh()->pdf_sent_to);
+    }
+
+    public function test_l_auteur_parti_de_l_agence_laisse_l_avis_aux_administrateurs_actifs(): void
+    {
+        Notification::fake();
+        AgentProfile::query()->where('user_id', $this->author->id)->update(['status' => 'suspended']);
+        $suspendu = $this->agencyAdmin($this->lease->agency);
+        AgencyAdminProfile::query()->where('user_id', $suspendu->id)->update(['status' => 'suspended']);
+
+        $this->sign($this->tenantUser, 'tenant')->assertOk();
+        $this->sign($this->owner, 'landlord')->assertOk();
+
+        $this->assertEqualsCanonicalizing([$this->owner->id, $this->tenantUser->id, $this->admin->id], $this->codes());
+        Notification::assertNotSentTo([$this->author, $suspendu], CodedNotification::class);
+    }
+
+    public function test_l_auteur_qui_est_le_bailleur_de_sa_propre_agence_n_est_avise_qu_une_fois(): void
+    {
+        Notification::fake();
+        $this->materializeRoleProfile($this->owner, 'agency_admin', $this->lease->agency);
+        $this->inventory->forceFill(['conducted_by' => $this->owner->id])->save();
+
+        $this->sign($this->tenantUser, 'tenant')->assertOk();
+        $this->sign($this->owner, 'landlord')->assertOk();
+
+        $this->assertEqualsCanonicalizing([$this->owner->id, $this->tenantUser->id], $this->codes());
     }
 }

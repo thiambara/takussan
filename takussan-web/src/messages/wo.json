@@ -4139,8 +4139,8 @@
       "verification": "Vérification du paiement…",
       "attente": {
         "titre": "Paiement en cours de confirmation",
-        "texte": "Nous attendons la confirmation de votre paiement. Vous recevrez un SMS dès que c’est fait. Vous pouvez fermer cette page.",
-        "texteNomme": "{fournisseur} nous confirme votre paiement de {montant}. Vous recevrez un SMS dès que c’est fait. Vous pouvez fermer cette page.",
+        "texte": "Nous attendons la confirmation de votre paiement. {loyer, select, oui {Vous serez prévenu dès que c’est fait.} other {Il apparaîtra dans vos paiements dès que l’opérateur le confirme.}} Vous pouvez fermer cette page.",
+        "texteNomme": "{fournisseur} nous confirme votre paiement de {montant}. {loyer, select, oui {Vous serez prévenu dès que c’est fait.} other {Il apparaîtra dans vos paiements dès que l’opérateur le confirme.}} Vous pouvez fermer cette page.",
         "texteEpuise": "La confirmation tarde. Votre paiement apparaîtra dans vos paiements dès que l’opérateur le confirme.",
         "auto": "Vérification automatique toutes les 15 secondes"
       },
@@ -6651,7 +6651,7 @@
       "neighbourhoods": "Quartiers populaires · {city}",
       "types": "Type de bien",
       "noneTitle": "Aucun bien ne correspond aujourd’hui.",
-      "alertHint": "Votre recherche est prête : nous vous prévenons dès qu’une annonce correspond.",
+      "alertHint": "Recevez chaque jour les nouvelles annonces qui correspondent.",
       "alert": "M’alerter",
       "newSince": "{count, plural, one {# nouveau bien} other {# nouveaux biens}} depuis votre dernière visite",
       "aroundMe": {
@@ -6859,31 +6859,6 @@
       "pageTitle": "Dalal jamm ci sa espace borom kër",
       "pageSubtitle": "Ñeenti etap ngir verifier sa identité, yónni sa kayit yi te xam sa biens.",
       "steps": {
-        "phone": {
-          "title": "Verifie sa téléphone",
-          "subtitle": "Soxla la ngir notifications paiement ak lokaasion.",
-          "fields": {
-            "phone": "Numéro téléphone",
-            "code": "Kod ki ngeen jot ci SMS"
-          },
-          "sendCta": "Yónni kod bi",
-          "sending": "Yónnee na…",
-          "verifyCta": "Verifie",
-          "verifying": "Verifie na…",
-          "sent": {
-            "title": "Kod yónni nañu ko",
-            "body": "Kod bi dina dox 5 simili."
-          },
-          "verified": {
-            "title": "Téléphone verifie nañu ko",
-            "body": "Mën nga jàll ci etap bi ci topp.",
-            "banner": "Numéro verifie — dinga jot sa alarm yi ci SMS."
-          },
-          "errors": {
-            "sendTitle": "Yónni kod bi mënul",
-            "verifyTitle": "Kod bi baaxul"
-          }
-        },
         "tour": {
           "title": "Xamal sa espace",
           "subtitle": "Ñetti tool yu am solo ngir toppatoo sa alal.",
@@ -7194,31 +7169,6 @@
       "pageTitle": "Dalal jamm ci sa espace agent",
       "pageSubtitle": "Ñeenti étape ngir vérifier sa identité, yónn sa pieces, te taxoo sa zones.",
       "steps": {
-        "phone": {
-          "title": "Vérifie sa téléphone",
-          "subtitle": "Soxla na ngir notifications sa client ak sa ajance.",
-          "fields": {
-            "phone": "Numero téléphone",
-            "code": "Code SMS"
-          },
-          "sendCta": "Yónn code bi",
-          "sending": "Yónn naa…",
-          "verifyCta": "Vérifie",
-          "verifying": "Vérifie naa…",
-          "sent": {
-            "title": "Code yónn na",
-            "body": "Kod bi dina dox 5 simili."
-          },
-          "verified": {
-            "title": "Téléphone vérifie na",
-            "body": "Mën nga jëm étape bi ci kanam.",
-            "banner": "Numero vérifie na — dinga am sa SMS yi."
-          },
-          "errors": {
-            "sendTitle": "Yónn code du mën",
-            "verifyTitle": "Code dafa baaxul"
-          }
-        },
         "specialization": {
           "title": "Sa spécialisation ak sa zones",
           "subtitle": "Aide na sa ajance jox la mandats yu jaadu ak client yu jaadu.",
@@ -7545,31 +7495,6 @@
         }
       },
       "steps": {
-        "phone": {
-          "title": "Vérifier sa telefoŋ",
-          "subtitle": "Ngir nga jot ay xibaar yu intervention.",
-          "fields": {
-            "phone": "Numero telefoŋ",
-            "code": "Code SMS"
-          },
-          "sendCta": "Yónnee code bi",
-          "sending": "Yónnee…",
-          "verifyCta": "Vérifier",
-          "verifying": "Vérification…",
-          "sent": {
-            "title": "Code yónnee nañu",
-            "body": "Kod bi dina dox 5 simili."
-          },
-          "verified": {
-            "title": "Telefoŋ vérifier nañu",
-            "body": "Mën nga dem ci étape bu ñëw.",
-            "banner": "Numero vérifier nañu — dinga jot ay demande bu intervention ci SMS."
-          },
-          "errors": {
-            "sendTitle": "Yónneewul code bi",
-            "verifyTitle": "Code baaxul"
-          }
-        },
         "trades": {
           "title": "Liggéey ak prix",
           "subtitle": "Liggéey yi, bérébi liggéey ak prix yi.",
@@ -24736,6 +24661,10 @@
         "late_fee_refunded_landlord": {
           "title": "Pénalité remboursée : {property}",
           "body": "{amount} de la pénalité de retard payée par {tenant} pour {property} ont été remboursés par le moyen de paiement en ligne."
+        },
+        "schedule_issued": {
+          "title": "Votre échéancier est disponible",
+          "body": "L’échéancier de votre bail pour {property} est émis. Premier paiement : {amount}, dû le {due_date}."
         }
       },
       "payment": {
@@ -26573,7 +26502,8 @@
           "surtitre": "État des lieux",
           "titre": "Signez l’état des lieux",
           "bouton": "Signer l’état des lieux",
-          "fait": "L’état des lieux est signé : l’agence est prévenue."
+          "fait": "L’état des lieux est signé : l’agence est prévenue.",
+          "premiereSignature": "Votre signature est enregistrée."
         }
       },
       "signature": {
@@ -27362,7 +27292,7 @@
       },
       "contextes": {
         "echeances": "{n, plural, =0 {aucune échéance} one {# échéance} other {# échéances}}",
-        "biensLoues": "{n, plural, =0 {aucun bien loué} one {# bien loué} other {# biens loués}}",
+        "loues": "{occupes, plural, one {# bien loué} other {# biens loués}} sur {eligibles} en location",
         "louesLibres": "{n, plural, one {# loué} other {# loués}} · {libres, plural, one {# libre} other {# libres}}",
         "surAttendus": "sur {montant} attendus",
         "leJour": "le {jour}"
@@ -28933,6 +28863,7 @@
     "done": {
       "subtitleSms": "Vous recevrez l’heure de la visite par SMS au {phone}.",
       "subtitleAccount": "Vous recevrez l’heure de la visite dans votre espace et par e-mail.",
+      "subtitleAccountNoEmail": "Vous recevrez l’heure de la visite dans votre espace.",
       "received": "{name} reçoit votre demande",
       "receivedGeneric": "L’annonceur reçoit votre demande",
       "now": "Maintenant",

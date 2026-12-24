@@ -5415,8 +5415,8 @@
       "verification": "Checking your payment…",
       "attente": {
         "titre": "Payment being confirmed",
-        "texte": "We are waiting for your payment to be confirmed. You will receive a text message as soon as it is. You can close this page.",
-        "texteNomme": "{fournisseur} is confirming your payment of {montant}. You will receive a text message as soon as it is. You can close this page.",
+        "texte": "We are waiting for your payment to be confirmed. {loyer, select, oui {You will be notified as soon as it is.} other {It will appear in your payments as soon as the operator confirms it.}} You can close this page.",
+        "texteNomme": "{fournisseur} is confirming your payment of {montant}. {loyer, select, oui {You will be notified as soon as it is.} other {It will appear in your payments as soon as the operator confirms it.}} You can close this page.",
         "texteEpuise": "Confirmation is taking longer than usual. Your payment will appear in your payments as soon as the operator confirms it.",
         "auto": "Checking automatically every 15 seconds"
       },
@@ -7927,7 +7927,7 @@
       "neighbourhoods": "Popular neighbourhoods · {city}",
       "types": "Property type",
       "noneTitle": "No property matches today.",
-      "alertHint": "Your search is ready: we will let you know as soon as a listing matches.",
+      "alertHint": "Get new matching listings every day.",
       "alert": "Alert me",
       "newSince": "{count, plural, one {# new property} other {# new properties}} since your last visit",
       "aroundMe": {
@@ -8135,31 +8135,6 @@
       "pageTitle": "Welcome to your owner space",
       "pageSubtitle": "Four guided steps to verify your identity, upload your documents and discover your properties.",
       "steps": {
-        "phone": {
-          "title": "Verify your phone",
-          "subtitle": "Required for payment and rental notifications.",
-          "fields": {
-            "phone": "Phone number",
-            "code": "SMS code"
-          },
-          "sendCta": "Send code",
-          "sending": "Sending…",
-          "verifyCta": "Verify",
-          "verifying": "Verifying…",
-          "sent": {
-            "title": "Code sent",
-            "body": "The code is valid for 5 minutes."
-          },
-          "verified": {
-            "title": "Phone verified",
-            "body": "You can move on to the next step.",
-            "banner": "Number verified — you'll receive your alerts by SMS."
-          },
-          "errors": {
-            "sendTitle": "Could not send code",
-            "verifyTitle": "Invalid code"
-          }
-        },
         "tour": {
           "title": "Discover your space",
           "subtitle": "Three key features to manage your portfolio.",
@@ -8470,31 +8445,6 @@
       "pageTitle": "Welcome to your agent space",
       "pageSubtitle": "Four guided steps to verify your identity, upload your documents and configure your scope of activity.",
       "steps": {
-        "phone": {
-          "title": "Verify your phone",
-          "subtitle": "Required for client and agency notifications.",
-          "fields": {
-            "phone": "Phone number",
-            "code": "SMS code"
-          },
-          "sendCta": "Send code",
-          "sending": "Sending…",
-          "verifyCta": "Verify",
-          "verifying": "Verifying…",
-          "sent": {
-            "title": "Code sent",
-            "body": "The code is valid for 5 minutes."
-          },
-          "verified": {
-            "title": "Phone verified",
-            "body": "You can move on to the next step.",
-            "banner": "Number verified — you'll receive your alerts by SMS."
-          },
-          "errors": {
-            "sendTitle": "Could not send code",
-            "verifyTitle": "Invalid code"
-          }
-        },
         "specialization": {
           "title": "Your specialization and zones",
           "subtitle": "Helps your agency assign you the right mandates and clients.",
@@ -8821,31 +8771,6 @@
         }
       },
       "steps": {
-        "phone": {
-          "title": "Verify your phone",
-          "subtitle": "Required to receive intervention notifications.",
-          "fields": {
-            "phone": "Phone number",
-            "code": "SMS code"
-          },
-          "sendCta": "Send code",
-          "sending": "Sending…",
-          "verifyCta": "Verify",
-          "verifying": "Verifying…",
-          "sent": {
-            "title": "Code sent",
-            "body": "The code is valid for 5 minutes."
-          },
-          "verified": {
-            "title": "Phone verified",
-            "body": "You can move on to the next step.",
-            "banner": "Number verified — you'll receive intervention requests by SMS."
-          },
-          "errors": {
-            "sendTitle": "Could not send the code",
-            "verifyTitle": "Invalid code"
-          }
-        },
         "trades": {
           "title": "Trades & rates",
           "subtitle": "Your trades, intervention zones and rough rates.",
@@ -24736,6 +24661,10 @@
         "late_fee_refunded_landlord": {
           "title": "Late fee refunded: {property}",
           "body": "{amount} of the late fee paid by {tenant} for {property} was refunded through the online payment method."
+        },
+        "schedule_issued": {
+          "title": "Your payment schedule is available",
+          "body": "The payment schedule for your lease of {property} has been issued. First payment: {amount}, due on {due_date}."
         }
       },
       "payment": {
@@ -26573,7 +26502,8 @@
           "surtitre": "Inventory",
           "titre": "Sign the inventory",
           "bouton": "Sign the inventory",
-          "fait": "The inventory is signed: the agency has been notified."
+          "fait": "The inventory is signed: the agency has been notified.",
+          "premiereSignature": "Your signature has been recorded."
         }
       },
       "signature": {
@@ -27362,7 +27292,7 @@
       },
       "contextes": {
         "echeances": "{n, plural, =0 {no payments} one {# payment} other {# payments}}",
-        "biensLoues": "{n, plural, =0 {no property rented} one {# property rented} other {# properties rented}}",
+        "loues": "{occupes, plural, one {# property let} other {# properties let}} out of {eligibles} for rent",
         "louesLibres": "{n} rented · {libres} vacant",
         "surAttendus": "of {montant} expected",
         "leJour": "on {jour}"
@@ -28933,6 +28863,7 @@
     "done": {
       "subtitleSms": "You will receive the visit time by text message at {phone}.",
       "subtitleAccount": "You will receive the visit time in your account and by email.",
+      "subtitleAccountNoEmail": "You will receive the visit time in your account.",
       "received": "{name} receives your request",
       "receivedGeneric": "The advertiser receives your request",
       "now": "Now",
