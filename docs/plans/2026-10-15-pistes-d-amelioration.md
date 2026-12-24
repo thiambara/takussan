@@ -7518,7 +7518,7 @@ une prop de rendu, ou une même clé lue par deux hooks différents, peut lui é
 
 ### Quand les profils ne se lisent pas, le personnel d'une agence voit un coffre personnel vide à la place des documents de l'agence
 - Réf : P284.06
-- Statut : retenu · autonome
+- Statut : fait · TCK-3374
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/documents/EspaceDesDocuments.tsx:29-43`, `takussan-web/src/hooks/usePersonnelActif.ts:34-36`
 - Constat :
@@ -7529,6 +7529,7 @@ une prop de rendu, ou une même clé lue par deux hooks différents, peut lui é
   - Établi comment : lecture, puis test temporaire.
 - Piste : dire l'échec avec « Réessayer » quand les profils manquent (`lectureManquante`), avant de choisir. Garde : profils en 500 → ni coffre personnel, ni « Aucun document ».
 - Mesure (2026-12-24, efe484c26, mesureur) : relu `EspaceDesDocuments` et `useAgenceDuPersonnelActif` ; test Vitest temporaire (retiré, vrais composants, API simulée au niveau de `fetch`, relecture provoquée par `refetchQueries` et non par le retour sur l'onglet, charge 4 à 7 sur 8 cœurs), compte d'agent, profils en 500 → seul `GET /api/me/document-vault` part, l'écran dit « Aucun document pour l’instant » et « Vos pièces, votre contrat et vos quittances », sans alerte ni « Réessayer » ; témoin en 200 : `GET /api/agency/document-vault`. À la relecture, toujours en échec, le squelette de la page revient. La perte d'un dépôt à ce moment n'a pas été jouée. Classement : A1, le composant écrit que, tant que les profils ne sont pas lus, il ne montre « ni l'un ni l'autre », et TCK-3265 donne la forme de l'échec (`lectureManquante`, « Réessayer »).
+- Mesure (2026-12-24, be1fa136f, implementeur) : test joué avant correctif, profils en 500 : aucune alerte, l'écran ouvre le coffre personnel → l'échec et « Réessayer » avant le choix (`lectureManquante`), aucun coffre demandé, et la reprise mène à `GET /api/agency/document-vault` ; une relecture en 503 ne change rien. Les 2 tests neufs étaient rouges sans le correctif.
 
 ### L'agent perd les langues et les quartiers cochés de sa fiche publique, dès 30 secondes
 - Réf : P284.07
