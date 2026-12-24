@@ -4,7 +4,7 @@ import { useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
 
-import { EchecDeLecture } from '@/components/feedback';
+import { EchecDeLecture, EchecDuRendu } from '@/components/feedback';
 import { InviteOwnerSheet } from '@/components/owners/InviteOwnerSheet';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -160,6 +160,23 @@ export function ChoixDuBailleur({
           />
         </>
       ) : null}
+    </div>
+  );
+}
+
+/**
+ * P286.08 (TCK-3394) — à la place du choix quand la page n'a pas pu lire l'agence : sans ce mot, le bien
+ * naissait au nom de l'auteur sans qu'il sache qu'un choix manquait. « Réessayer » relit la page.
+ */
+export function ChoixDuBailleurIllisible() {
+  const t = useTranslations('property.wizard.owner');
+  const id = useId();
+  return (
+    <div role="group" aria-labelledby={id} className="space-y-2">
+      <p id={id} className="text-sm font-medium text-foreground">
+        {t('label')}
+      </p>
+      <EchecDuRendu />
     </div>
   );
 }

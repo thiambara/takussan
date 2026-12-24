@@ -111,11 +111,15 @@ export default async function Page({
   // `properties.update_any` : le bien désigné n'est plus le sien, et les écritures qui suivent la
   // création (équipements, photos, contacts) exigent `update` sur lui. Sans elle, l'agent du rôle
   // système verrait son parcours échouer après la création ; le choix ne lui est pas offert.
-  const capacites = !proposition && agence?.kind === 'standard' ? await capacitesDuProfilActif() : null;
-  const agenceDuChoixDuBailleur =
-    agencyId && capacites?.includes('properties.create') && capacites.includes('properties.update_any')
-      ? agencyId
-      : null;
+  // P286.08 (TCK-3394) — agence illisible : on ne sait pas si le choix s'offre. L'assistant le dit à sa place, à qui
+  // tient les deux droits, sans bloquer la saisie.
+  const agenceIllisible = Boolean(agencyId) && agence === null;
+  const capacites =
+    !proposition && (agence?.kind === 'standard' || agenceIllisible) ? await capacitesDuProfilActif() : null;
+  const peutDesignerUnBailleur = Boolean(
+    capacites?.includes('properties.create') && capacites.includes('properties.update_any'),
+  );
+  const agenceDuChoixDuBailleur = agencyId && !agenceIllisible && peutDesignerUnBailleur ? agencyId : null;
   // TCK-1000 (P15.06, Q2) — « Inviter un nouveau bailleur » depuis ce choix : la règle de
   // `/app/owners` (l'admin, ou `team.invite`) ; l'API rejuge à l'invitation.
   const peutInviterUnBailleur =
@@ -170,6 +174,7 @@ export default async function Page({
         espaceParticulier={agence?.kind === 'individual'}
         fraisDAgence={fraisDAgence}
         agenceDuChoixDuBailleur={agenceDuChoixDuBailleur}
+        choixDuBailleurIllisible={agenceIllisible && peutDesignerUnBailleur}
         peutInviterUnBailleur={peutInviterUnBailleur}
         quotaNote={
           quota && quota.limit !== null
