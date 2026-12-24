@@ -9796,7 +9796,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un loyer daté du mois clos mais saisi après le 1er ne produit ni avis de relevé ni relevé figé
 - Réf : P299.09
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : aviser en retard d'un mois clos, et figer un mois que l'ADR-0039 laisse au calcul du jour
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Console/Commands/Payouts/SendOwnerStatements.php:41-101`, `takussan-api/routes/console.php` (`payouts:send-owner-statements`, le 1er à 08:00)
 - Constat :
@@ -9806,10 +9806,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le relevé reste lisible à la demande (lu). P280.01 et les entrées voisines disent ce que promet le guide ; ici, le loyer est bien payé dans le mois.
   - Établi comment : lecture, puis test temporaire.
 - Piste : au passage suivant, reprendre les bailleurs qui ont un encaissement d'un mois clos et aucun instantané de ce mois ; choisir s'ils reçoivent l'avis en retard. Test : loyer de novembre saisi le 2 décembre → un instantané de novembre et un seul avis.
+- Mesure (2026-12-24, 7613d0408, mesureur) : relu `SendOwnerStatements::handle()` (une seule période, le mois précédent, bailleurs lus sur `paid_at`), `OwnerStatementSnapshots::record()`, sa planification et l'ADR-0039 (amendement du 2026-10-25, points 1 et 4) ; test temporaire (retiré, base de test, charge 6 à 10 sur 8 cœurs), seul loyer de novembre marqué payé par HTTP le 2 décembre au 30 novembre, commande jouée le 1er décembre et le 1er janvier → aucun avis de relevé, aucun instantané, seulement « Loyer reçu » ; `GET /api/owner-statements?period=2026-11` rend 200, brut 200 000, `snapshot` nul. Témoin, le même loyer saisi le 30 novembre : 1 avis et 1 instantané. Joué en plus : `--period=2026-11` lancé à la main rattrape le cas, 1 avis et 1 instantané, mais rien ne le planifie. Précision : un bailleur qui a un autre encaissement saisi à temps dans le mois a son relevé figé, et la saisie tardive s'y lit en rectificatif (lu). Classement : V7, l'ADR-0039 écrit qu'un mois jamais envoyé reste le calcul du jour et qu'aucun instantané ne s'écrit sans avis ; il faut donc choisir d'envoyer un avis en retard. Recommandation : le 1er, reprendre aussi l'avant-dernier mois pour les seuls bailleurs sans instantané de ce mois, avec l'avis d'aujourd'hui et son instantané, sans remonter plus loin, et l'écrire en amendement de l'ADR-0039.
 
 ### Petites améliorations
 - Réf : P299.10
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : la fenêtre de 24 h est la règle écrite par TCK-591 ; l'étendre demande de dire jusqu'où rattraper
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Jobs/Crm/SendProspectMatchDigest.php:51-58`
 - Constat :
@@ -9818,3 +9819,4 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Un jour sans passage perd de même les biens de la veille (lu).
   - Établi comment : lecture, puis test temporaire.
 - Piste : borner la fenêtre au début du dernier passage réussi. Se règle avec P299.04 si les couples déjà annoncés sont mémorisés. Test : passage retardé de dix minutes → le bien est annoncé une fois.
+- Mesure (2026-12-24, 7613d0408, mesureur) : relu `SendProspectMatchDigest::handle()` et `freshProperties()` (`now()->subHours(24)`), sa planification à 08:30, TCK-591 § 5 et `ScheduledRunRecorder` ; test temporaire (retiré, base de test, charge 6 à 10 sur 8 cœurs), dates de janvier 2027, bien publié à 08:35 après le passage du 10 → passage du 11 à 08:40 puis du 12 à 08:30:05 : 0 avis ; témoin, passage du 11 à 08:30:05 : 1 avis. Joué en plus : passage du 11 absent, bien publié le 10 à 09:00 → 0 avis le 12 et le 13. Précision : un passage plus rapproché que 24 h du précédent ferait l'inverse, un même bien annoncé deux jours de suite (déduit, non joué). `scheduled_task_runs` ne peut pas servir de repère : il date la mise en file, pas la réussite du job (lu, `AlertsOnFirstFailure`). Classement : V7, le code fait ce que TCK-591 écrit (« depuis 24 h ») ; c'est la règle qu'il faut changer, et la mémoire à garder dépend du choix en attente sur P299.04. Recommandation : garder en cache le début du dernier passage réussi et ouvrir la fenêtre à cette heure, 24 h à défaut de repère, sept jours au plus ; sans migration, et sans attendre P299.04.
