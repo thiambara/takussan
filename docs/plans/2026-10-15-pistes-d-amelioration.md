@@ -376,7 +376,7 @@ voie d'écriture (angle 13, puis 47).
 | 297 | Phrases qui promettent par quel canal un avis arrivera (« par SMS », « sur WhatsApp », « par e-mail », « vous serez prévenu » dans `takussan-web/src/messages/fr.json` et `takussan-api/lang/fr`, hors des demandes de contact de P278.03 et de la politique de P278.04) face à `NotificationCode::mobile()`, `CodedNotification::via()` et `PreferenceResolver::defaultFor()` : canal que le code n'ouvre jamais, compte sans e-mail ou sans numéro vérifié à qui l'écran promet un message, invité ou tiers dit prévenu sans l'être — né de P278.03 | fait |
 | 298 | Composants montés sous une page rendue au serveur dont le geste n'invalide que des clés de React Query que personne ne lit sur la page (`invalidateQueries` sans `router.refresh()` sous `takussan-web/src/components`, fiches de `takussan-web/src/app/(dashboard)`), hors du bandeau de modération de P279.06 et de `/api/auth/me` de l'angle 202 : geste réussi que l'écran ne montre pas, bouton resté offert, second appui en erreur — né de P279.06 | fait |
 | 299 | Balayages et listes de nouveautés qui retiennent une ligne sur une date posée avant qu'elle ne devienne visible ou éligible (`published_at`, `created_at`, `submitted_at` face à une approbation, une vérification, une levée de suspension ou de verrou, sous `takussan-api/app/Jobs`, `takussan-api/app/Console/Commands` et `takussan-api/app/Services/Crm`), hors des alertes de recherche de P279.05 : élément validé tard jamais annoncé, rapprochement ou relance sautés — né de P279.05 | fait |
-| 300 | Bien occupé par un bail `active` mais resté `available` ou en ligne (fiche et recherche publiques, demandes de réservation et de visite, alertes de recherche, compteurs, `takussan-api/app/Services/Property`, `takussan-api/app/Observers`, `takussan-web/src/app/[locale]/(public)`), hors du second bail de P281.02 et de la phrase « remis en ligne » de l'angle 279 : annonce d'un logement déjà loué, candidature qui ne peut plus être acceptée, statut que personne ne rappelle de changer à la signature ni à la fin du bail — né de P281.02 | à faire |
+| 300 | Bien occupé par un bail `active` mais resté `available` ou en ligne (fiche et recherche publiques, demandes de réservation et de visite, alertes de recherche, compteurs, `takussan-api/app/Services/Property`, `takussan-api/app/Observers`, `takussan-web/src/app/[locale]/(public)`), hors du second bail de P281.02 et de la phrase « remis en ligne » de l'angle 279 : annonce d'un logement déjà loué, candidature qui ne peut plus être acceptée, statut que personne ne rappelle de changer à la signature ni à la fin du bail — né de P281.02 | fait |
 | 301 | Texte venu de l'extérieur qui porte un octet nul, un caractère de contrôle ou de l'UTF-8 invalide avant une colonne PostgreSQL ou une réponse JSON (corps des webhooks et accusés, relevés bancaires CSV, pages du Radar, saisies des formulaires publics, sous `takussan-api/app/Http/Requests`, `takussan-api/app/Services` et `takussan-api/app/Support`), hors de l'UID iCal de P282.01 et des longueurs des angles 91 et 124 : valeur tronquée en silence, doublon jugé neuf, 500 au lieu d'un refus, ligne qui casse chaque reprise — né de P282.01 | à faire |
 | 302 | Réponses fabriquées dans les tests du front que l'API ne rend jamais (fonctions de fabrique et `fetch` bouchonné sous `takussan-web/src/**/__tests__`, écrans à plusieurs états : liens publics, paiement, reversement, signature, face aux ressources de `takussan-api/app/Http/Resources` et aux contrôleurs publics), hors du lien de pénalité de P283.01 : état d'écran inatteignable gardé par un test vert, état réel jamais joué, champs qui se contredisent — né de P283.01 | à faire |
 | 303 | Formulaires recopiés d'une lecture, quand cette lecture se relit avec SUCCÈS pendant la saisie (`useEffect` ou ajustement au rendu qui repose l'état sur `data`, `key` tirée d'une date de lecture ou de modification, `form.reset` sur la réponse, sous `takussan-web/src/components`), hors du paramétrage CSV de P284.02 et des relectures en panne de l'angle 284 : saisie effacée au retour sur l'onglet, valeur d'un autre auteur mêlée à la sienne, version relue jamais annoncée — né de P284.02 | à faire |
@@ -402,6 +402,8 @@ voie d'écriture (angle 13, puis 47).
 | 323 | Gestes suivis du seul `router.refresh()` ou d'un `revalidatePath` alors que la même page lit aussi au navigateur, par React Query, une donnée que le geste change (`takussan-web/src/components`, `takussan-web/src/app/actions`), hors des correspondances de P298.04, du fil de P298.03 et de `/api/auth/me` de l'angle 202 : la moitié serveur à jour, la moitié navigateur périmée jusqu'à cinq minutes — né de P298.04 | à faire |
 | 324 | Bail enregistré ou signé après son début, vu par tout ce qui lit ses loyers déjà échus (impayés et balance âgée, ponctualité du locataire, relevés du bailleur, commissions, départ, `takussan-api/app/Services/Lease`, `takussan-api/app/Services/Payments`, `takussan-api/app/Services/Owners`, écrans de `takussan-web/src/components/leases`), hors des pénalités de P299.01 et de l'échéancier de P299.03 : locataire à jour dit en retard de plusieurs mois, loyers d'avant Takussan réclamés, aucun geste pour les déclarer réglés en une fois — né de P299.01 | à faire |
 | 325 | Deux échéances posées sur le même objet par deux règles, dont la plus courte défait la plus longue (demande de réservation et pièces demandées de son dossier, visite proposée, bail en attente de signature et validité du code ou du lien, invitation et lien de paiement, sous `takussan-api/app/Services`), hors de la contre-offre de P299.02 : date promise à la personne dans un avis ou un écran, refus avant cette date — né de P299.02 | à faire |
+| 326 | Contrats de vente (`LeaseType::Sale`) lus comme des baux de location (`Lease::ONGOING_STATUSES` et `active` dans `takussan-api/app/Services`, `takussan-api/app/Jobs/Lease`, `takussan-api/app/Listeners` : baux actifs, accueil du locataire, état des lieux, échéancier, préavis, expiration, audience « locataires »), hors du bien resté en ligne et de la seconde vente de P300.09 : acheteur traité en locataire, compte de baux gonflé, geste de location offert sur une vente — né de P300.09 | à faire |
+| 327 | Bien passé `unavailable`, `under_maintenance`, `sold` ou `archived`, à la main ou en lot, alors que des demandes, visites, séjours confirmés ou baux y sont ouverts (`takussan-api/app/Services/Property/PropertyPublication.php`, `PropertyBulkArchiveService`, `AnnuleLesEngagementsDeSonObjet`, `takussan-web/src/components/property-dashboard`), hors du statut `rented` de P300.08 et de la suppression de P130.04 : personne prévenue de rien, demande encore acceptable, geste qui ne dit pas ce qu'il laisse ouvert — né de P300.08 | à faire |
 
 
 ---
@@ -9827,3 +9829,136 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Un jour sans passage perd de même les biens de la veille (lu).
   - Établi comment : lecture, puis test temporaire.
 - Piste : borner la fenêtre au début du dernier passage réussi. Se règle avec P299.04 si les couples déjà annoncés sont mémorisés. Test : passage retardé de dix minutes → le bien est annoncé une fois.
+
+## Angle 300 — Un bien loué par un bail en vigueur reste « Disponible » et en ligne
+
+*Exploré le 2026-12-24 sur `pre-dev` 59623d2c2, par l'explorateur, sans sous-agent. Relu par l'explorateur lui-même : `LeaseService::completeActivation` et `cloreLesCandidaturesDuBien`, `BauxEnCours`, `Occupation`, `PropertyOccupancy`, `BookingService`, `GestesDeLaReservation::conflitALaConfirmation`, `PropertyAvailabilityService`, `GestesDeLaVisite`, `PublicPropertyController`, `PublishReadiness`, `GestesDuBien`, `BoostLifecycle`, `BoostPurchaseService`, `ProspectMatcher`, `Favorite::availabilityOf`, `SendFavoriteChangeAlerts`, `SendSavedSearchAlerts`, `ExpireEndedLeasesJob`, les tableaux de bord d'agence et de bailleur ; au front, `CreateLeaseForm`, `useLeasePropertyOptions`, `BarreDuBien`, `etat-locatif`, `chiffres-du-mois`, `chiffres`. Mesures par un test temporaire (retiré), base de test, horloge simulée au 2026-12-01, baux activés par `POST /api/leases/{id}/activate` avec le contrat papier, charge 6 à 7 sur 8 cœurs. Aucun écran joué au navigateur ; la recherche Meilisearch est lue, pas jouée. Trouvés justes : l'acceptation d'une candidature sur un logement loué (409) et la fermeture des candidatures ouvertes à l'envoi du bail. Déjà connus et non repris : le second bail (P281.02) et le bien « Loué » que rien ne propose de remettre en ligne à la fin du bail (reste de P279.04).*
+
+### Un logement dont le bail vient d'être signé reste en ligne : on continue d'y demander des visites et d'y déposer des candidatures que l'agence ne peut plus accepter
+- Réf : P300.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Model/LeaseService.php:515-552`, `takussan-api/app/Models/Property.php:826-844`, `takussan-api/app/Http/Controllers/Public/PublicPropertyController.php:929,1028`, `takussan-web/src/messages/fr.json:13750`
+- Constat :
+  - L'activation n'écrit que le bail. Aucune écriture de l'API ne passe un bien à `rented` depuis un bail : ce statut se pose à la main, ou par la réponse du titulaire à la question du Radar (lu, `grep` de `PropertyStatus::Rented` sous `takussan-api/app`).
+  - mesuré, bien mensuel publié, bail activé du 2026-12-01 au 2027-11-30 → `status = available`, `is_online = true`, `occupancy.state = occupied`, `abilities.publish = true`. Huit jours après : fiche publique 200, `/status` → `available`.
+  - mesuré, le même jour : demande de visite 201, que l'agence confirme (200) ; candidature du 5 janvier 2027 → 201, puis `abilities.confirm = false` et `confirm` → 409 `booking.property_already_leased`.
+  - La fiche publique ne porte rien sur le bail : `available_from` reste nul (mesuré).
+  - Aucun écran de `/app` ne rapproche `occupied` de `is_online` : le seul croisement est l'inverse, « vacant et hors ligne » (`publicationProposee`, lu ; `grep` d'`occupancy` sous `takussan-web/src`).
+  - L'écran qui tire un bail d'une candidature promet pourtant : « Une fois le bail signé, le bien est loué dès le début du bail » (lu).
+  - Établi comment : lecture, puis test temporaire par HTTP.
+- Piste : choisir entre retirer l'annonce à l'activation, et proposer « Retirer l'annonce » au moment de la signature, avec un rappel sur tout bien occupé et en ligne. Laisser un cas ouvert : l'agence qui reloue pendant un préavis, avec une date de disponibilité. Test : bail activé → l'annonce est retirée, ou le geste est offert et l'état signalé.
+
+### « Créer un bail » mène à un formulaire où le bien « Loué » n'existe pas, même quand il est vide
+- Réf : P300.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/lib/queries/leases.ts:78-92`, `takussan-web/src/components/leases/CreateLeaseForm.tsx:219-231,972`, `takussan-web/src/components/property-dashboard/fiche/BarreDuBien.tsx:37-51`, `takussan-web/src/components/property-dashboard/fiche/OngletLocation.tsx:195`, `takussan-web/src/components/property-dashboard/fiche/CarteOccupation.tsx:138`
+- Constat :
+  - Le sélecteur demande huit statuts, sans `rented`. La barre de la fiche offre « Créer un bail » selon l'occupation, sans lire le statut (lu).
+  - Le bien demandé par `?property=` n'est retenu que s'il est dans cette liste ; sinon le formulaire s'ouvre sans bien choisi et sans le dire (lu, `propose ? propertyId : undefined`).
+  - mesuré, bien `rented`, bail échu, après `ExpireEndedLeasesJob` : bail `expired`, `occupancy.state = vacant`, `vacant_since` rendu, et le bien est absent de la liste que demande le sélecteur. `POST /api/leases` sur ce même bien → 201 : seul l'écran l'empêche.
+  - Le cas est double : le logement à relouer, et celui que l'agent a marqué « Loué » avant de saisir le bail.
+  - L'exclusion est une décision (P15.09, TCK-776). Depuis, TCK-2639 a posé le bouton sur la fiche, et l'occupation se lit du bail : les deux règles se contredisent.
+  - Établi comment : lecture, puis test temporaire pour l'API. L'écran n'a pas été joué.
+- Piste : proposer aussi un bien `rented` vacant, ou au moins celui que `?property=` nomme ; sinon dire pourquoi il n'est pas retenu et offrir de le repasser « Disponible ». Test : bien `rented` au bail échu, `?property=` → le bien est choisi.
+
+### Un séjour se réserve et se confirme sur un logement occupé par un bail en cours
+- Réf : P300.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Booking/PropertyAvailabilityService.php:44-64,81-100`, `takussan-api/app/Services/Booking/GestesDeLaReservation.php:373-399`
+- Constat :
+  - La disponibilité lit les séjours confirmés et les indisponibilités, jamais les baux. La règle « bien déjà loué » ne juge que les candidatures (lu).
+  - mesuré, bien à la journée, bail actif du 2026-12-01 au 2027-11-30 : calendrier public de janvier 2027 sans aucune nuit prise ; séjour du 5 au 10 janvier demandé → 201, confirmé par l'agence → 200 `confirmed`.
+  - Le client tient donc une réservation confirmée sur un logement habité, et rien n'en prévient l'agence.
+  - TCK-2747 écrit que les séjours ne sont pas concernés : il décidait des candidatures, et ne dit rien d'un bien courte durée mis en bail.
+  - Établi comment : lecture, puis test temporaire par HTTP.
+- Piste : compter la période d'un bail en vigueur comme occupée, dans `refus()` et dans `occupiedRanges()` ensemble, fin effective du préavis comprise (`BauxEnCours::finEffective`). Trancher l'inverse : un bail activé sur des séjours déjà confirmés. Test : bail actif → nuits prises et demande refusée ; après sa fin → libres.
+
+### La Vedette d'un logement loué continue de se consommer, et l'on peut en acheter une autre
+- Réf : P300.04
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Boost/BoostLifecycle.php:52-56`, `takussan-api/app/Services/Boost/BoostPurchaseService.php:138-142`
+- Constat :
+  - L'ADR-0061 § 8 écrit : « Le bien est loué […] : le boost est `refunded` ; les jours pleins restants sont rendus ». Le code ne lit que le statut `rented` (lu).
+  - mesuré, Vedette de 15 jours achetée le 2026-12-01, bail activé le même jour → boost toujours `active` jusqu'au 16, rien de rendu. Une Remontée achetée ensuite → 201.
+  - Le remboursement se calcule au jour où le statut change (lu, `refundableCredits`) : chaque jour d'oubli est perdu pour l'agence.
+  - L'annonce d'un logement loué occupe aussi une place payée en tête des résultats (déduit de `is_sponsored`, à vérifier).
+  - Établi comment : lecture, puis test temporaire.
+- Piste : dépend de P300.01 : si l'activation retire l'annonce comme louée, le remboursement suit. Sinon, juger aussi le bail en vigueur dans `reconcile()`, et prévenir ou refuser à l'achat. Test : bail activé sur un bien en Vedette → jours pleins rendus.
+
+### L'accueil dit « 100 % d'occupation » et « aucun bien loué » côte à côte
+- Réf : P300.05
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Dashboard/DashboardAgencyService.php:77-78`, `takussan-api/app/Services/Dashboard/DashboardOwnerService.php:78-79`, `takussan-web/src/lib/accueil/chiffres-du-mois.ts:123-125,191`, `takussan-web/src/lib/rapports/chiffres.ts:429-432`
+- Constat :
+  - Le taux vient des baux en cours ; le nombre de biens loués, sous ce taux, vient du statut `rented` (lu).
+  - mesuré, un bien, un bail actif : agence → `occupancy` 100 %, 1 occupé sur 1, et `properties.rented = 0`, `available = 1` ; bailleur → même écart, `portfolio.rented = 0`, `available = 1`.
+  - Le bailleur lit donc « 0 loué · 1 libre » pour un logement dont il touche le loyer (lu, `louesLibres` ; et « Portefeuille » des rapports). L'écran n'a pas été joué.
+  - La page des biens, elle, compte juste : `occupied = 1`, `vacant = 0` (mesuré, `portfolio-summary`).
+  - Établi comment : lecture, puis test temporaire.
+- Piste : lire « loués » et « libres » dans l'occupation (`Occupation`), comme la page des biens, ou sortir ces nombres de `occupancy`. Régler avec le KPI `properties_rented`. Test : un bail actif sur un bien `available` → un loué, aucun libre.
+
+### Un logement dont le bail est signé mais commence dans six semaines se dit « vacant depuis N jours »
+- Réf : P300.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Property/Occupation.php:57-65,141`, `takussan-api/app/Models/Property.php:1090-1128`, `takussan-web/src/lib/biens/etat-locatif.ts:43-66,111-113`, `takussan-web/src/components/property-dashboard/fiche/BarreDuBien.tsx:49-50`
+- Constat :
+  - L'occupation ne retient qu'un bail déjà commencé, comme l'écrit TCK-2637. Aucun des trois états ne dit « loué à partir du » (lu).
+  - mesuré, dernier bail fini le 2026-10-31, nouveau bail activé le 2026-12-01 pour le 2027-01-15 → `state = vacant`, `vacant_since = 2026-10-31`. Au 5 janvier, le bien entre dans `vacant_over_60_days`.
+  - La barre de la fiche offre alors « Planifier une visite » et « Créer un bail » ; et si l'annonce a été retirée, la liste propose « Publier l'annonce » (lu).
+  - Établi comment : lecture, puis test temporaire ; les écrans sont lus.
+- Piste : rendre le bail signé à venir dans le bloc `occupancy` (début, locataire sous la même confidentialité), et l'afficher à la place de « vacant depuis » ; le taux d'occupation du jour ne bouge pas. Test : bail signé à venir → le bien n'est plus compté parmi les vacances de plus de 60 jours.
+
+### La signature du bail ferme les candidatures, mais laisse les visites confirmées et leurs rappels
+- Réf : P300.07
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Lease/LeaseSignatureService.php:98,249`, `takussan-api/app/Services/Model/LeaseService.php:299-330`, `takussan-api/app/Jobs/SendPropertyVisitReminders.php:79-93`
+- Constat :
+  - L'envoi du bail en signature referme les autres candidatures, avec un avis à chaque client. Il ne lit pas les visites (lu).
+  - mesuré, visite confirmée pour le 2026-12-10, bail activé le 1er → visite toujours `confirmed` ; le 9, le rappel « 24 h avant » part au visiteur et à l'agent.
+  - L'agence qui a oublié ce rendez-vous fait déplacer quelqu'un pour un logement habité. Rien ne lui liste ces visites à la signature (lu).
+  - Établi comment : lecture, puis test temporaire.
+- Piste : à la signature, montrer les visites à venir du bien et proposer de les annuler en prévenant les visiteurs ; ne pas annuler seul, une visite peut préparer la relocation. Test : bail activé avec une visite à venir → l'agence la voit.
+
+### Un bien passé « Loué » à la main laisse accepter ses candidatures et confirmer ses visites
+- Réf : P300.08
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Model/BookingService.php:50-57,94-98,302-340`, `takussan-api/app/Services/Booking/GestesDeLaReservation.php:373-399`, `takussan-api/app/Services/Visit/GestesDeLaVisite.php:305-345`
+- Constat :
+  - Le statut `rented` refuse une demande neuve. La confirmation, elle, ne relit pas le statut du bien (lu).
+  - mesuré, une candidature et une visite en attente, puis `PUT …/status` à `rented` → 200 ; confirmation de la candidature → 200, de la visite → 200.
+  - C'est l'inverse de P300.01 : avec le bail et sans le statut, la candidature est refusée ; avec le statut et sans le bail, elle passe.
+  - Établi comment : lecture, puis test temporaire par HTTP. Les autres statuts (`sold`, `unavailable`, `under_maintenance`) n'ont pas été joués.
+- Piste : choisir ce que « Loué » fait des demandes ouvertes : les montrer au moment du geste et proposer de les refuser, ou refuser leur acceptation. Test : bien `rented` → la candidature ouverte ne se confirme pas sans un mot.
+
+### Un bien vendu par un contrat signé reste en ligne et reçoit encore des offres que l'agence peut accepter
+- Réf : P300.09
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Model/LeaseService.php:515-552`, `takussan-api/app/Services/Lease/BauxEnCours.php:44-51`, `takussan-api/app/Services/Booking/GestesDeLaReservation.php:384-386`
+- Constat :
+  - mesuré, bien à vendre publié, contrat de type `sale` activé → bien toujours `available` et en ligne ; offre d'achat neuve → 201, acceptée → 200.
+  - mesuré, un second contrat de vente du même bien, à un autre client, s'active aussi → 200.
+  - L'ADR-0148 traite des baux : `BauxEnCours` écarte la vente parce qu'elle « n'occupe pas le logement » (lu). Rien n'y dit que deux ventes signées sont voulues.
+  - 🟠 et non 🔴 : TCK-2747 laisse les offres d'achat hors de sa règle, et aucune spec ne dit ce que la vente signée fait du bien.
+  - Établi comment : lecture, puis test temporaire par HTTP.
+- Piste : décider avec P300.01 : à l'activation d'une vente, proposer ou poser « Vendu », et refuser une seconde vente en vigueur sur le même bien. Test : vente signée → offre neuve refusée, second contrat refusé.
+
+### Petites améliorations : propositions, favoris et alertes qui tiennent un logement loué pour libre
+- Réf : P300.10
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/app/Services/Crm/ProspectMatcher.php:40-49,87,168`, `takussan-api/app/Models/Favorite.php:54-75`, `takussan-api/app/Jobs/SendFavoriteChangeAlerts.php:98-140`, `takussan-api/app/Jobs/SendSavedSearchAlerts.php`
+- Constat :
+  - Le rapprochement propose à un prospect un logement occupé : seul le statut est jugé (mesuré, bien sous bail actif rendu par `propertiesFor`).
+  - Le favori d'un logement loué se lit `available` (mesuré, `GET /api/favorites`), donc l'avis « ce bien a été loué » ne part pas (lu).
+  - Une alerte de recherche peut annoncer un bien publié puis loué avant le passage quotidien : elle lit le même filtre de statut (lu ; Meilisearch non joué).
+  - Établi comment : lecture, puis test temporaire pour les deux premiers.
+- Piste : les trois se règlent si P300.01 retire l'annonce. Si le bien peut rester en ligne pendant un bail, écarter les biens occupés du rapprochement. Test : bien sous bail actif → absent des propositions au prospect.
