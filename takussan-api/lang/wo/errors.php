@@ -285,6 +285,8 @@ return [
         'pdf_uploader_missing' => 'Document bi mënuñu ko defar te amul ki ko def.',
         'unsupported_type' => 'Xeetu mbir mii mënul am document.',
         'verify_forbidden' => 'Administrateur yi rekk ñoo mën a dëggal document yi.',
+        // TCK-3429 (P289.05)
+        'version_file_missing' => 'Le fichier de cette version est introuvable : elle ne peut pas être restaurée.',
         'version_mismatch' => 'Version bii bokkul ci document bii.',
         'version_not_found' => 'Version bi gisuñu ko.',
     ],

@@ -155,6 +155,51 @@ class DocumentVersionTest extends TestCase
         $this->assertEquals($v1->id, $active->id);
     }
 
+    /**
+     * TCK-3429 (P289.05) — une version au fichier perdu se restaurait en 200 et devenait le fichier servi : un
+     * document lisible cessait de l'être. Refusée ; sur un disque en panne, l'échec n'écrit rien non plus.
+     */
+    public function test_une_version_au_fichier_perdu_ne_se_restaure_pas(): void
+    {
+        RemoteDiskFake::install('r2-private');
+        $user = User::factory()->create();
+        $document = $this->makeDocument($user);
+        $v1 = $this->service->uploadVersion($document, UploadedFile::fake()->create('v1.pdf', 100, 'application/pdf'), $user);
+        $v2 = $this->service->uploadVersion($document, UploadedFile::fake()->create('v2.pdf', 100, 'application/pdf'), $user);
+        $echeance = now()->addMonth()->toDateString();
+        $document->forceFill(['is_verified' => true, 'expiry_date' => $echeance])->save();
+        $url = "/api/documents/{$document->id}/versions/{$v1->id}/restore";
+        $inchange = function () use ($document, $v2, $echeance): void {
+            $this->assertSame($v2->id, $this->service->activeVersion($document)?->id);
+            $this->assertTrue($document->refresh()->is_verified);
+            $this->assertSame($echeance, $document->expiry_date?->toDateString());
+            $this->assertSame(0, Activity::where('event', 'document.version.restored')->count());
+        };
+
+        RemoteDiskFake::pendantUnePanne(fn () => $this->actingAs($user)->postJson($url)->assertStatus(500));
+        $inchange();
+
+        $chemin = $v1->getPathRelativeToRoot();
+        $octets = Storage::disk('r2-private')->get($chemin);
+        Storage::disk('r2-private')->delete($chemin);
+        $messages = [
+            'fr' => 'Le fichier de cette version est introuvable : elle ne peut pas être restaurée.',
+            'en' => "This version's file cannot be found: it cannot be restored.",
+            'wo' => 'Le fichier de cette version est introuvable : elle ne peut pas être restaurée.',
+        ];
+        foreach ($messages as $langue => $message) {
+            $this->actingAs($user)->postJson($url, [], ['Accept-Language' => $langue])
+                ->assertUnprocessable()
+                ->assertJsonPath('code', 'document.version_file_missing')
+                ->assertJsonPath('message', $message);
+        }
+        $inchange();
+
+        Storage::disk('r2-private')->put($chemin, $octets);
+        $this->actingAs($user)->postJson($url)->assertOk();
+        $this->assertSame($v1->id, $this->service->activeVersion($document)?->id);
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     // AC5 — ActivityLog entries for upload and restore
     // ─────────────────────────────────────────────────────────────────────────

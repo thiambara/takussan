@@ -139,6 +139,10 @@ class DocumentVersionService
                 return $media;
             }
 
+            // TCK-3429 (P289.05) — avant toute écriture : restaurer un fichier perdu rendrait illisible un document
+            // qui se lit. Un disque qui ne répond pas lève.
+            abort_code_unless($this->media->fichierPresent($media), 422, 'document.version_file_missing');
+
             $sortante = $this->replaceServedFile($document, $actor, $media->getCustomProperty(self::EXPIRY_PROPERTY));
 
             // Deactivate all, then reactivate the target.

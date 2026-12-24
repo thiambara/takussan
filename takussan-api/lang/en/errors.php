@@ -285,6 +285,8 @@ return [
         'pdf_uploader_missing' => 'The document cannot be generated without an author.',
         'unsupported_type' => 'This kind of item cannot hold documents.',
         'verify_forbidden' => 'Only administrators can verify documents.',
+        // TCK-3429 (P289.05)
+        'version_file_missing' => 'This version\'s file cannot be found: it cannot be restored.',
         'version_mismatch' => 'This version does not belong to this document.',
         'version_not_found' => 'Version not found.',
     ],
