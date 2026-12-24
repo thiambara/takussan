@@ -12,6 +12,8 @@ use App\Models\User;
 use App\Services\Model\NotificationService;
 use App\Services\Model\PayoutService;
 use App\Services\Payout\PayoutApprovers;
+use App\Support\Jobs\EchecsIsoles;
+use Closure;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -41,41 +43,111 @@ class RemindDuePayouts extends Command
 
     public function handle(NotificationService $notifications, PayoutApprovers $approvers): int
     {
+        $echecs = new EchecsIsoles;
         $sent = 0;
 
         self::due(Payout::query())
             ->orderBy('id')
-            ->chunkById(200, function ($payouts) use (&$sent, $notifications, $approvers): void {
+            ->chunkById(200, function ($payouts) use (&$sent, $echecs, $notifications, $approvers): void {
                 foreach ($payouts as $loaded) {
-                    // Marqué AVANT l'envoi : une relance rejouée ne double jamais l'avis, au prix
-                    // d'un avis perdu si l'envoi échoue — c'est un rappel, pas l'argent.
-                    $payout = $this->claim($loaded);
-                    if ($payout === null) {
-                        continue;
-                    }
-
-                    foreach ($this->recipientsFor($payout, $approvers) as $recipient) {
-                        $notifications->send($recipient, NotificationCode::PayoutDue, PayoutService::notificationParams($payout), self::targetFor($recipient, $payout));
-                        $sent++;
-                    }
+                    $echecs->isoler(['payout_id' => (int) $loaded->id], function () use ($loaded, &$sent, $echecs, $notifications, $approvers): void {
+                        $sent += $this->remindDue($loaded, $echecs, $notifications, $approvers);
+                    });
                 }
             });
 
         self::toApprove(Payout::query())
             ->orderBy('id')
-            ->chunkById(200, function ($payouts) use (&$sent, $notifications, $approvers): void {
+            ->chunkById(200, function ($payouts) use (&$sent, $echecs, $notifications, $approvers): void {
                 foreach ($payouts as $loaded) {
-                    [$payout, $recipients] = $this->claimApproval($loaded, $approvers);
-                    foreach ($recipients as $recipient) {
-                        $notifications->send($recipient, NotificationCode::PayoutAwaitingApproval, PayoutService::notificationParams($payout), NotificationTarget::of('payout_approvals')->forAgency($payout->agency_id));
-                        $sent++;
-                    }
+                    $echecs->isoler(['payout_id' => (int) $loaded->id], function () use ($loaded, &$sent, $echecs, $notifications, $approvers): void {
+                        $sent += $this->remindApproval($loaded, $echecs, $notifications, $approvers);
+                    });
                 }
             });
 
-        $this->info("{$sent} rappel(s) envoyé(s).");
+        $this->info("{$sent} rappel(s) envoyé(s), {$echecs->nombre()} en échec.");
 
-        return self::SUCCESS;
+        return $echecs->nombre() === 0 ? self::SUCCESS : self::FAILURE;
+    }
+
+    /**
+     * Marqué AVANT l'envoi : une relance rejouée ne double jamais l'avis. P282.07 (TCK-3494) — quand aucun avis n'est
+     * parti parce que l'envoi a levé, la marque se rend et le passage suivant reprend le reversement.
+     *
+     * @return int les avis partis
+     */
+    private function remindDue(Payout $loaded, EchecsIsoles $echecs, NotificationService $notifications, PayoutApprovers $approvers): int
+    {
+        $payout = $this->claim($loaded);
+        if ($payout === null) {
+            return 0;
+        }
+
+        $sent = 0;
+        $release = true;
+        try {
+            $recipients = collect($this->recipientsFor($payout, $approvers));
+            $release = $recipients->isNotEmpty();
+            foreach ($recipients as $recipient) {
+                $sent += (int) $echecs->isoler(
+                    ['payout_id' => (int) $payout->id, 'user_id' => (int) $recipient->id],
+                    fn () => $notifications->send($recipient, NotificationCode::PayoutDue, PayoutService::notificationParams($payout), self::targetFor($recipient, $payout)),
+                );
+            }
+        } finally {
+            if ($release && $sent === 0) {
+                $this->rewriteMetadata($payout, function (array $metadata) use ($payout): array {
+                    if (($metadata['due_reminded_at'] ?? null) === $payout->metadata['due_reminded_at']) {
+                        unset($metadata['due_reminded_at']);
+                    }
+
+                    return $metadata;
+                });
+            }
+        }
+
+        return $sent;
+    }
+
+    /** @return int les avis partis ; la marque, par personne, se rend à celle dont l'envoi a levé (P282.07) */
+    private function remindApproval(Payout $loaded, EchecsIsoles $echecs, NotificationService $notifications, PayoutApprovers $approvers): int
+    {
+        [$payout, $recipients] = $this->claimApproval($loaded, $approvers);
+        $failed = [];
+        foreach ($recipients as $recipient) {
+            $sent = $echecs->isoler(
+                ['payout_id' => (int) $payout->id, 'user_id' => (int) $recipient->id],
+                fn () => $notifications->send($recipient, NotificationCode::PayoutAwaitingApproval, PayoutService::notificationParams($payout), NotificationTarget::of('payout_approvals')->forAgency($payout->agency_id)),
+            );
+            if (! $sent) {
+                $failed[] = (int) $recipient->id;
+            }
+        }
+
+        if ($failed !== []) {
+            $this->rewriteMetadata($payout, function (array $metadata) use ($failed): array {
+                $metadata[self::RAPPELES_A_APPROUVER] = array_values(array_diff($metadata[self::RAPPELES_A_APPROUVER] ?? [], $failed));
+
+                return $metadata;
+            });
+        }
+
+        return $recipients->count() - count($failed);
+    }
+
+    /**
+     * Rend une marque sur la ligne relue sous verrou : ce qu'un autre geste a écrit entre-temps reste.
+     *
+     * @param  Closure(array<string, mixed>): array<string, mixed>  $rewrite
+     */
+    private function rewriteMetadata(Payout $payout, Closure $rewrite): void
+    {
+        DB::transaction(function () use ($payout, $rewrite): void {
+            /** @var Payout|null $locked */
+            $locked = Payout::query()->whereKey($payout->getKey())->lockForUpdate()->first();
+            $locked?->forceFill(['metadata' => $rewrite($locked->metadata ?? [])])->saveQuietly();
+        });
     }
 
     /**

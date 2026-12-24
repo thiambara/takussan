@@ -4,6 +4,7 @@ namespace App\Jobs\Invoice;
 
 use App\Jobs\Concerns\AlertsOnFirstFailure;
 use App\Services\Invoice\OverdueReminderService;
+use App\Support\Jobs\EchecsIsoles;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -18,6 +19,8 @@ use Illuminate\Queue\SerializesModels;
  * the chunk-based queries stay tenant-scoped and cannot leak invoices
  * across agencies. The `null` bucket covers platform-issued invoices
  * with no agency.
+ *
+ * P282.07 (TCK-3494) — an invoice whose reminder fails does not stop the others; the run then fails.
  */
 class SendOverdueRemindersJob implements ShouldQueue
 {
@@ -27,12 +30,16 @@ class SendOverdueRemindersJob implements ShouldQueue
     {
         $now = now();
         $sent = 0;
+        $echecs = new EchecsIsoles;
 
         $agencies = $service->agenciesWithRemindableInvoices($now);
 
         foreach ($agencies as $agencyId) {
-            $sent += $service->sendForAgency($agencyId, $now);
+            $echecs->isoler(['agency_id' => (int) $agencyId], function () use ($service, $agencyId, $now, $echecs, &$sent): void {
+                $sent += $service->sendForAgency($agencyId, $now, $echecs);
+            });
         }
+        $echecs->relancerLePremier();
 
         return $sent;
     }

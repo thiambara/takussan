@@ -67,13 +67,8 @@ class BalayagesPlanifiesIsolesTest extends TestCase
             'Services\Radar\Observatory\RadarNatureCounter::record',
             'Services\Search\Suggestions\SuggestionIndexBuilder::build',
         ],
-        'P282.07 et P282.08 : à isoler par leur ticket' => [
-            'Console\Commands\Payouts\RemindDuePayouts::handle',
-            'Jobs\EscalateUrgentMaintenanceJob::handle',
-            'Jobs\Invoice\SendOverdueRemindersJob::handle',
+        'P282.08 : à isoler par son ticket' => [
             'Jobs\Permissions\ProcessRoleDelegationsJob::handle',
-            'Services\Invoice\OverdueReminderService::sendForAgency',
-            'Services\Owners\ResumeDuLundi::envoyer',
         ],
         'défaut connu : un élément qui lève arrête les suivants ; hors du périmètre de P282.03' => [
             'Console\Commands\AutoCloseMaintenanceRequests::handle',
@@ -107,7 +102,7 @@ class BalayagesPlanifiesIsolesTest extends TestCase
     ];
 
     /** Le nombre d'exceptions. Il baisse, il ne monte pas. */
-    private const PLAFOND = 68;
+    private const PLAFOND = 63;
 
     public function test_toute_boucle_de_tache_planifiee_passe_par_le_parcours_commun(): void
     {
