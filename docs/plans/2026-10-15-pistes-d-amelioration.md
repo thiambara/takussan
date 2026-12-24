@@ -10084,7 +10084,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Une recherche en UTF-8 invalide rend 500 sur douze lectures, dont une publique
 - Réf : P301.05
-- Statut : retenu · autonome
+- Statut : fait · TCK-3551
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Models/Concerns/HasQueryBuilder.php:282`, `takussan-api/app/Services/Search/SuggestService.php`, `takussan-api/app/Services/Search/MessageSearchService.php:33`, `takussan-api/app/Services/Search/DocumentSearchService.php:29`, `takussan-api/app/Http/Controllers/Api/MessagingContactController.php:168`
 - Constat :
@@ -10095,6 +10095,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : test temporaire, toutes les lectures sans paramètre de route, sous un administrateur d'agence.
 - Piste : juger l'encodage une fois, dans le filtre `search` commun et dans les services de recherche, avec la règle existante : une saisie hors UTF-8 ne trouve rien. Test : le balayage ci-dessus ne rend aucun 500.
 - Mesure (2026-12-24, 52de4175e, mesureur) : relu le filtre `search` de `HasQueryBuilder`, `BookingSearch`, `LeaseSearch` et `ListConversationsRequest` ; `%FF%FE` joué par HTTP sous un administrateur d'agence (test temporaire retiré, base de test, charge 16 à 53 sur 8 cœurs) → 500 `JsonEncodingException` sur les douze lectures citées, `search/suggest` comprise ; pour `conversations/contacts`, c'est `filter[search]` qui échoue ; `bookings` et `public/properties` : 200. L'exception naît à l'encodage, avant le moteur. Routes `admin/` non balayées. Classement : A1, `BookingSearch` et `LeaseSearch` portent déjà la règle, une saisie hors UTF-8 ne trouve rien ; correctif attendu : la même règle dans le filtre `search` commun et dans les services de recherche cités, réponse 200 vide. Le 422 de la liste des conversations reste tel quel.
+- Mesure (2026-12-24, 903fefe0b, implementeur) : reproduit par HTTP avant correctif, sous un administrateur d'agence : `%FF%FE` → 500 sur les douze lectures citées, `search/suggest` comprise (`conversations/contacts` seulement si l'appelant a un contact) → la règle de `BookingSearch` est posée dans le filtre `search` commun et dans les chemins qui n'y passent pas ; les douze rendent 200 et rien, `meta.total` et comptes à 0. Ablation : chacun des sept fichiers, remis seul à son état d'avant, fait rougir les cas de son chemin. Non balayé : les routes `admin/`.
 
 ### Un « STOP » entouré d'une marque invisible ou suivi d'un sélecteur d'émoji n'est pas entendu
 - Réf : P301.06
