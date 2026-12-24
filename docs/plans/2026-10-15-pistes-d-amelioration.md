@@ -8882,7 +8882,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Petites améliorations : l'opérateur membre suspendu de l'agence payée, et le refus qui donne deux motifs à la fois
 - Réf : P293.09
-- Statut : à mesurer
+- Statut : retenu · à valider — V2, V7 : refuser un super-admin suspendu dans l'agence payée, et le texte de ce refus
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Billing/PlatformPayoutService.php:201-216`, `takussan-api/app/Services/Membership/MembershipCapabilityResolver.php:543-566`, `takussan-api/lang/fr/errors.php:831-834`
 - Constat :
@@ -8890,3 +8890,4 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le refus `segregation.approve` dit « vous avez préparé ce reversement, ou en êtes le bénéficiaire » (mesuré, version anglaise). Le super-admin refusé parce qu'il est membre de l'agence lit donc deux motifs qui ne sont pas le sien.
   - Établi comment : lecture, puis test temporaire.
 - Piste : juger l'appartenance sans filtre de statut pour ce contrôle, et nommer ce motif. Test : profil suspendu → 403 ; aucun profil → 200.
+- Mesure (2026-12-24, ba6a20071, mesureur) : relu `PlatformPayoutService::mayHold`, `approve`, `markPaid` et `summary`, `isStaffAt`, `PanneauDuReversement.tsx`, l'ADR-0031 § 3 et l'ADR-0039 § 4 ; test temporaire (retiré ; base de test, charge 5 à 6 sur 8 cœurs), super-admin sans profil, ou administrateur ou agent de l'agence payée → profil `active` : `approve` 403 `segregation.approve` et `mark-paid` 403 `segregation.pay`, avec les textes français « Vous avez préparé ce reversement, ou en êtes le bénéficiaire… » et « Vous avez approuvé ce reversement, ou en êtes le bénéficiaire… » ; profil `suspended` : 200 aux deux gestes, comme sans profil, et `actionable_by_me` le compte. Le constat tient, et il vaut aussi pour l'agent et pour le paiement. Le panneau ne masque le bouton qu'à qui a clôturé ou approuvé (lu) : le membre actif l'apprend donc par le refus. Les textes sont partagés avec la chaîne agence → bailleur : le motif « membre de l'agence » demande son propre code. Classement : V2, un super-admin admis aujourd'hui serait refusé, et V7, texte neuf ; l'ADR-0031 § 3 permet de tester une appartenance sans filtre de statut, mais ne range pas ce contrôle parmi ces cas, et l'ADR-0039 ne parle que du « bénéficiaire ». Recommandation : refuser aussi le profil suspendu, d'agent ou d'administrateur, pour les deux gestes et le résumé, sans toucher à `isStaffAt`, qui sert ailleurs ; et un motif à part, « vous êtes membre de cette agence ».
