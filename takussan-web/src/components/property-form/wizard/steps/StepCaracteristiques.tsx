@@ -44,7 +44,7 @@ export function StepCaracteristiques({
   tags,
 }: {
   readonly form: UseFormReturn<PropertyFormValues>;
-  readonly tags: readonly Tag[];
+  readonly tags: readonly Tag[] | null;
 }) {
   const t = useTranslations('property.wizard');
   const tTitre = useTranslations(PROPERTY_ENUM_NAMESPACES.titleType);

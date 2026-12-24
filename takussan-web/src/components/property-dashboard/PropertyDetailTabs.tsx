@@ -83,7 +83,8 @@ export function positionDeLUrl(tab: string | null, section: string | null, parDe
 
 interface Props {
   readonly property: PropertyDetail;
-  readonly tags: Tag[];
+  /** Le catalogue d'équipements ; `null` : il n'a pas pu être lu (TCK-3382). */
+  readonly tags: Tag[] | null;
   /** Le personnel de l'agence : « Encaisser », « Relancer » et les gestes réservés lui reviennent. */
   readonly personnel?: boolean;
   /** L'admin de l'agence : le nom du bailleur mène à sa fiche (`/app/owners/{id}`, TCK-2641). */
