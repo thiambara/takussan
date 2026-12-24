@@ -46,10 +46,11 @@ use Illuminate\Support\Facades\Log;
  * ## Le destinataire (contrainte 1)
  *
  * {@see PrimaryPropertyContact::for()} reste la seule règle. À défaut, les **admins de l'agence du
- * bien**, puis son personnel qui lit toute la boîte (`crm.view_all`, passe 2 n3) ; à défaut — pas d'agence, ou une agence sans admin actif ni contact joignable —, la
+ * bien** qui peuvent la lire, puis ses agents qui le peuvent ({@see self::leadRecipientsFor()}, TCK-3439) ; à défaut — pas d'agence, ou personne qui la lise —, la
  * demande est refusée — **409 `lead.contact_unavailable`, avant toute écriture** : une piste que
  * personne ne lira n'est pas une piste, c'est une promesse non tenue au visiteur (décision de la
- * session après la vérification adverse, m3 : jamais de 201 pour une demande que personne ne lira). La même règle sert la demande de visite (`VisitNotifier`).
+ * session après la vérification adverse, m3 : jamais de 201 pour une demande que personne ne lira). La demande de visite suit
+ * {@see self::recipientsFor()} : tout le personnel la traite, sans capacité `crm.*`.
  */
 class ContactLeadService
 {
@@ -62,8 +63,9 @@ class ContactLeadService
     ) {}
 
     /**
-     * Qui reçoit une demande portant sur ce bien : le contact principal, sinon les lecteurs de
-     * l'agence ({@see self::agencyReaders()}). Vide si personne ne la lirait.
+     * Qui reçoit une demande de VISITE de ce bien : le contact principal, sinon
+     * {@see self::agencyReaders()}. Vide si personne ne la lirait. Une demande de contact suit
+     * {@see self::leadRecipientsFor()}.
      *
      * ⚠️ Suppose {@see PrimaryPropertyContact::eagerLoads()} chargés.
      *
@@ -80,7 +82,7 @@ class ContactLeadService
     }
 
     /**
-     * Qui lit la boîte d'une agence quand le bien n'a pas de contact : ses admins actifs ; à
+     * Qui reçoit les visites d'une agence quand le bien n'a pas de contact : ses admins actifs ; à
      * défaut, son personnel actif titulaire de `crm.view_all`, qui lit toute la boîte
      * (`PropertyContactLeadPolicy`).
      *
@@ -96,15 +98,57 @@ class ContactLeadService
         // Passe 3 (n3′) — la même résolution que `MembershipCapabilityResolver::isStaffAt` : une
         // délégation ACTIVE du rôle compte comme le profil. L'agence dont le seul admin était
         // délégué refusait en 409 une demande que ce délégué lit.
-        $admins = $this->agencyAdmins($agencyId)
-            ->merge($this->delegues($agencyId, AgencyRoleBaseType::AgencyAdmin))
-            ->unique('id')
-            ->values();
+        $admins = $this->adminsEtDelegues($agencyId);
         $agency = $agencyId !== null ? Agency::query()->find($agencyId) : null;
         if ($admins->isNotEmpty() || $agency === null) {
             return $admins;
         }
 
+        return $this->agentsEtDelegues($agency->id)
+            ->filter(fn (User $u) => $u->canActAt(Capability::CrmViewAll, $agency))
+            ->values();
+    }
+
+    /**
+     * TCK-3439 (P291.03) — qui reçoit une demande de CONTACT sur ce bien : le contact principal,
+     * sinon ceux de l'agence qui peuvent la LIRE. Sans contact principal, la demande n'a pas de
+     * destinataire : la règle est celle de `PropertyContactLeadPolicy::view` pour ce cas, `crm.view_all`
+     * ou `crm.assign`, admin compris. Les admins d'abord ; si aucun ne la lit, les agents.
+     *
+     * ⚠️ Suppose {@see PrimaryPropertyContact::eagerLoads()} chargés.
+     *
+     * @return Collection<int,User>
+     */
+    public function leadRecipientsFor(Property $property): Collection
+    {
+        $primary = PrimaryPropertyContact::for($property);
+        if ($primary !== null) {
+            return collect([$primary]);
+        }
+
+        $agency = $property->agency_id !== null ? Agency::query()->find($property->agency_id) : null;
+        if ($agency === null) {
+            return collect();
+        }
+
+        $lit = static fn (User $u): bool => $u->canActAt(Capability::CrmViewAll, $agency) || $u->canActAt(Capability::CrmAssign, $agency);
+        $admins = $this->adminsEtDelegues($agency->id)->filter($lit)->values();
+
+        return $admins->isNotEmpty() ? $admins : $this->agentsEtDelegues($agency->id)->filter($lit)->values();
+    }
+
+    /** @return Collection<int,User> les admins actifs et joignables, délégués du rôle compris */
+    private function adminsEtDelegues(?int $agencyId): Collection
+    {
+        return $this->agencyAdmins($agencyId)
+            ->merge($this->delegues($agencyId, AgencyRoleBaseType::AgencyAdmin))
+            ->unique('id')
+            ->values();
+    }
+
+    /** @return Collection<int,User> les agents actifs et joignables, délégués du rôle compris */
+    private function agentsEtDelegues(int $agencyId): Collection
+    {
         return AgentProfile::query()
             ->where('agency_id', $agencyId)
             ->where('status', AgentProfileStatus::Active->value)
@@ -112,7 +156,7 @@ class ContactLeadService
             ->get()
             ->pluck('user')
             ->merge($this->delegues($agencyId, AgencyRoleBaseType::Agent))
-            ->filter(fn (?User $u) => PrimaryPropertyContact::joignable($u) && $u->canActAt(Capability::CrmViewAll, $agency))
+            ->filter(fn (?User $u) => PrimaryPropertyContact::joignable($u))
             ->unique('id')
             ->values();
     }
@@ -165,7 +209,7 @@ class ContactLeadService
     {
         [$lead, $recipients] = DB::transaction(function () use ($property, $data, $request): array {
             $property = self::relireSousVerrou($property);
-            $recipients = $this->recipientsFor($property);
+            $recipients = $this->leadRecipientsFor($property);
             if ($recipients->isEmpty()) {
                 $this->refuseUnavailable();
             }

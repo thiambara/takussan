@@ -8504,7 +8504,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### L'éditeur laisse le dernier administrateur se retirer la gestion des rôles, ce que la réaffectation refuse
 - Réf : P291.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3437
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Membership/AgencyRoleService.php:117-133`, `takussan-api/app/Services/Membership/AgencyRoleService.php:268,304-327`, `takussan-web/src/components/admin/roles/AgencyRoleEditor.tsx:109-121`
 - Constat :
@@ -8518,10 +8518,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis requêtes HTTP de test.
 - Piste : appliquer la même règle au remplacement des capacités : refuser si plus aucun admin de l'agence ne tient `team.assign_role` après l'écriture, compté sous verrou. Test : les deux voies rendent le même 422 ; avec un second admin qui garde la capacité, 200.
 - Mesure (2026-12-24, 1f93bcac6, mesureur) : relu `replaceCapabilities`, `assertNotLastAdminLosingControl`, `AgencyRoleEditor` et TCK-279 ; test temporaire (retiré ; requêtes HTTP, base de test, charge 2 à 4 sur 8 cœurs) → seul admin au rôle personnalisé : réaffectation à un rôle sans `team.assign_role` 422 `last_administrator`, retrait de `team.assign_role` et `roles.edit_custom` de son propre rôle 200, puis lecture des rôles 403, remise des capacités 403, reprise du rôle système 404, promotion d'un agent 403 ; administrateur principal : mêmes réponses, promotion 200. Le constat tient en entier. Hors du constat : un second admin SUSPENDU compte comme survivant, la réaffectation passe alors à 200. Classement : A1, TCK-279 interdit au dernier admin de perdre `team.assign_role`, et le message existe ; le correctif attendu refuse en 422 `last_administrator`, dans `replaceCapabilities` et sous verrou, l'écriture qui retire `team.assign_role` au rôle quand aucun admin de l'agence ne la tiendrait plus après elle, avec la même définition du survivant que la réaffectation ; un rôle que personne ne porte, ou qui n'avait pas la capacité, reste modifiable.
+- Mesure (2026-12-24, 4ac10269d, implementeur) : tests écrits avant le correctif, rouges : seul administrateur, puis deux administrateurs au même rôle, `team.assign_role` retirée du rôle qu'ils portent → 200 → `replaceCapabilities` refuse en 422 `last_administrator`, agence verrouillée avant le compte, capacités inchangées ; 200 si un administrateur la tient par un autre rôle, si le rôle ne l'avait pas ou si personne ne le porte. Ablation : garde retirée, 3 rouges ; porteurs du même rôle comptés, 2 ; verrou, rôle non porté et état d'avant, 1 chacun. `LastAdminGuardTest` 9 verts.
 
 ### Une demande de contact part au seul administrateur qui ne peut pas la lire, et l'agent qui le peut n'est pas prévenu
 - Réf : P291.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3439
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Lead/ContactLeadService.php:94-120`, `takussan-api/app/Policies/PropertyContactLeadPolicy.php:33-43`
 - Constat :
@@ -8534,6 +8535,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis requêtes HTTP de test.
 - Piste : filtrer admins et délégués par la règle de lecture, puis chercher les agents si la liste est vide. Test : les trois agences ci-dessus → avis à l'agent, 409, 409.
 - Mesure (2026-12-24, 1f93bcac6, mesureur) : relu `recipientsFor`, `agencyReaders`, `forProperty`, `PropertyContactLeadPolicy`, `VisitNotifier`, `PropertyVisitPolicy::agitPourLeBien` et `PublicPropertyController::visitRequest` ; test temporaire (retiré ; requêtes HTTP, base de test, charge 2 à 4 sur 8 cœurs) → admin sans `crm.view_all` ni `crm.assign` et agent système : 201, avis à l'admin seul, sa liste 0 et sa fiche 403, l'agent lit la demande (1 et 200) sans avis ; même admin sans agent : 201 ; agent sans ces capacités et aucun admin : 409 ; admin qui garde `crm.assign` seule : avis, liste 1 et fiche 200. Le constat tient en entier. Visites, point non mesuré du constat : tout le personnel actif agit sur une visite sans capacité `crm.*` (lu), donc l'avis de visite à l'admin est juste, et filtrer `agencyReaders` ou `recipientsFor` pour tous refuserait à tort des demandes de visite. Classement : A1, TCK-590 écrit « jamais de 201 pour une demande que personne ne lira » et un 409 seulement si personne dans l'agence ne peut la lire ; le correctif attendu filtre, pour la seule demande de contact, les admins et délégués par la règle de lecture d'une demande sans destinataire (`crm.view_all` ou `crm.assign`), cherche les agents par la même règle si la liste est vide, et laisse les visites inchangées, avec un test qui le garde.
+- Mesure (2026-12-24, 4ac10269d, implementeur) : tests écrits avant le correctif, rouges : administrateur sans `crm.view_all` ni `crm.assign` et agent système → l'agent sans avis ; même administrateur et agent qui ne lit pas → 201 ; agent à `crm.assign` seule, sans administrateur → 409 → `leadRecipientsFor()` filtre administrateurs puis agents par la règle de lecture : avis à l'agent, 409, 201 ; les visites passent toujours et leur avis va à l'administrateur. Ablation : ancienne règle, 3 rouges ; sans `crm.assign`, 1 ; agents non filtrés, 3 ; sans repli, 3 ; visites filtrées aussi, 1. `PropertyContactLeadTest` 24 verts.
 
 ### Un agent à qui l'on donne `owners.update` n'a aucun écran pour s'en servir, et l'API lui rend la fiche qu'elle lui refuse
 - Réf : P291.04

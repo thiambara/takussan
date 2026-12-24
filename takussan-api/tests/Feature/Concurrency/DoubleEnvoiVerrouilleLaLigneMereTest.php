@@ -5,12 +5,14 @@ namespace Tests\Feature\Concurrency;
 use App\Models\Agency;
 use App\Models\AgencyRole;
 use App\Models\Enums\AgencyKind;
+use App\Models\Enums\AgencyRoleBaseType;
 use App\Models\Enums\Capability;
 use App\Models\Enums\CollaborationStatus;
 use App\Models\Enums\CollaboratorRole;
 use App\Models\Enums\Currency;
 use App\Models\Enums\ServiceProviderProfileStatus;
 use App\Models\Invitation;
+use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\Profiles\ServiceProviderAgencyCollaboration;
@@ -132,6 +134,30 @@ class DoubleEnvoiVerrouilleLaLigneMereTest extends ApiTestCase
             $requetes,
             '/from "agency_roles" .*for update/',
             '/"agency_role_capabilities"/',
+            '/insert into "agency_role_capabilities"/',
+        );
+    }
+
+    /**
+     * TCK-3437 (P291.02) — deux admins qui retirent chacun la gestion des rôles à LEUR rôle ne
+     * partagent pas la ligne du rôle : c'est l'agence, verrouillée avant de compter ceux qui restent,
+     * qui les met en file.
+     */
+    public function test_retirer_la_gestion_des_roles_verrouille_l_agence_avant_de_compter_les_admins(): void
+    {
+        $agency = Agency::factory()->create();
+        AgencyAdminProfile::factory()->create(['agency_id' => $agency->id]);
+        $role = AgencyRole::factory()->ofType(AgencyRoleBaseType::AgencyAdmin)
+            ->withCapabilities([Capability::TeamAssignRole])->create(['agency_id' => $agency->id]);
+        AgencyAdminProfile::factory()->create(['agency_id' => $agency->id, 'agency_role_id' => $role->id]);
+        $service = app(AgencyRoleService::class);
+
+        $requetes = $this->requetesDe(fn () => $service->replaceCapabilities($role, [Capability::AgencyUpdate]));
+
+        $this->assertVerrouAvant(
+            $requetes,
+            '/from "agencies" .*for update/',
+            '/from "agency_admin_profiles"/',
             '/insert into "agency_role_capabilities"/',
         );
     }
