@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { ApiError, apiRequest } from '@/lib/api';
 import { jetonEspaceApplicatif } from '@/lib/impersonation';
 import { reponseSegmentInvalide, segmentAmont } from '@/lib/segments-amont';
+import { refusDEcritureDAutreSite } from '@/lib/requete-d-un-autre-site';
 
 /**
  * TCK-250 — Per-key wizard-draft proxy.
@@ -46,6 +47,8 @@ export async function GET(_req: NextRequest, ctx: { params: Params }): Promise<N
 }
 
 export async function PUT(req: NextRequest, ctx: { params: Params }): Promise<NextResponse> {
+  const refus = refusDEcritureDAutreSite(req);
+  if (refus) return refus;
   const token = await readToken();
   if (!token) return NextResponse.json(null, { status: 401 });
   const key = segmentAmont((await ctx.params).key);
@@ -74,7 +77,9 @@ export async function PUT(req: NextRequest, ctx: { params: Params }): Promise<Ne
   }
 }
 
-export async function DELETE(_req: NextRequest, ctx: { params: Params }): Promise<NextResponse> {
+export async function DELETE(req: NextRequest, ctx: { params: Params }): Promise<NextResponse> {
+  const refus = refusDEcritureDAutreSite(req);
+  if (refus) return refus;
   const token = await readToken();
   if (!token) return NextResponse.json(null, { status: 401 });
   const key = segmentAmont((await ctx.params).key);

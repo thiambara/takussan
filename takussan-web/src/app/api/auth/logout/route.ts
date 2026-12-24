@@ -6,9 +6,12 @@ import { IMPERSONATION_COOKIE } from '@/lib/impersonation';
 import { effacerLaSession } from '@/lib/impersonation-serveur';
 import { ACTIVE_PROFILE_COOKIE } from '@/lib/profiles';
 import { cookies } from 'next/headers';
-import { NextResponse } from 'next/server';
+import { type NextRequest, NextResponse } from 'next/server';
+import { refusDEcritureDAutreSite } from '@/lib/requete-d-un-autre-site';
 
-export async function POST(): Promise<NextResponse> {
+export async function POST(request: NextRequest): Promise<NextResponse> {
+  const refus = refusDEcritureDAutreSite(request);
+  if (refus) return refus;
   const cookieStore = await cookies();
   const token = cookieStore.get(AUTH_COOKIE_NAME)?.value;
 

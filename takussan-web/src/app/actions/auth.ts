@@ -4,7 +4,8 @@ import { cache } from 'react';
 import { revalidatePath } from 'next/cache';
 import { ApiError, refusDAction, type RefusDAction } from '@/lib/api';
 import { getMe, resendVerification, updateProfile, UpdateProfilePayload } from '@/lib/auth';
-import { getOperatorActiveProfileId, getOperatorToken, getToken } from '@/lib/session';
+import { IMPERSONATION_REPRISE } from '@/lib/impersonation';
+import { getOperatorActiveProfileId, getOperatorToken, getToken, impersonationSansJeton } from '@/lib/session';
 import { utilisateurDuRendu } from '@/lib/utilisateur-du-rendu';
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
@@ -120,7 +121,12 @@ const cachedGetMe = cache(async () => {
     }
     throw err;
   }
-  if (!user) redirect('/auth/login');
+  if (!user) {
+    // TCK-3345 — le proxy fait ce détour pour tout document ; ici, le filet d'une navigation douce sous un témoin
+    // périmé, que `/auth/login` renverrait vers `/app` sans fin.
+    if (await impersonationSansJeton()) redirect(IMPERSONATION_REPRISE);
+    redirect('/auth/login');
+  }
   return user;
 });
 

@@ -1,6 +1,7 @@
 import { AUTH_COOKIE_NAME } from '@/lib/constants';
 import { ACTIVE_PROFILE_COOKIE } from '@/lib/profiles';
 import { NextRequest, NextResponse } from 'next/server';
+import { refusDEcritureDAutreSite } from '@/lib/requete-d-un-autre-site';
 
 /** Repli quand l'API ne dit pas quand le jeton expire (jeton d'avant TCK-589). */
 const COOKIE_MAX_AGE_REPLI = 60 * 60 * 24 * 7; // 7 days
@@ -18,7 +19,15 @@ export function maxAgeDepuis(expiresAt: unknown, maintenant: number = Date.now()
 }
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
-  const { token, expires_at: expiresAt } = await request.json();
+  const refus = refusDEcritureDAutreSite(request);
+  if (refus) return refus;
+  // Un formulaire HTML ne sait pas annoncer du JSON : `text/plain` en porte pourtant, sans préflight.
+  const annonceDuJson = /^application\/json\b/i.test(request.headers.get('content-type') ?? '');
+  const corps: unknown = annonceDuJson ? await request.json().catch(() => null) : null;
+  if (typeof corps !== 'object' || corps === null || Array.isArray(corps)) {
+    return NextResponse.json({ code: 'invalid_json_body' }, { status: 400 });
+  }
+  const { token, expires_at: expiresAt } = corps as { token?: string; expires_at?: unknown };
   const response = NextResponse.json({ ok: true });
 
   // The active-profile cookie is bound to a specific user session. A fresh

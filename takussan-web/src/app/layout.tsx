@@ -5,9 +5,8 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { DELAI_ME_RACINE_MS } from '@/lib/auth';
 import { origineSite } from '@/lib/alternates';
 import { scriptDeConfigPublique } from '@/lib/config-publique';
-import { AUTH_COOKIE_NAME } from '@/lib/constants';
 import { utilisateurDuRendu } from '@/lib/utilisateur-du-rendu';
-import { IMPERSONATION_COOKIE, profilActifEspaceApplicatif } from '@/lib/impersonation';
+import { enImpersonation, jetonEspaceApplicatif, profilActifEspaceApplicatif } from '@/lib/impersonation';
 import { AuthProvider } from '@/context/AuthContext';
 import { QueryProvider } from '@/components/providers/QueryProvider';
 import { FeatureFlagProvider } from '@/components/providers/FeatureFlagProvider';
@@ -120,14 +119,16 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const cookieStore = await cookies();
   // TCK-600 (ADR-0055 §6) — pendant une session d'impersonation, la page se lit en tant que la
   // cible, et `AuthContext` ne reçoit AUCUN jeton : les appels du navigateur passent par le relais.
-  const impersonation = cookieStore.get(IMPERSONATION_COOKIE)?.value;
-  const token = impersonation ? undefined : cookieStore.get(AUTH_COOKIE_NAME)?.value;
+  // TCK-3345 — session ouverte mais jeton absent (navigation partie d'un autre site) : ni jeton ni compte.
+  const impersonation = enImpersonation(cookieStore);
+  const jetonDuRendu = jetonEspaceApplicatif(cookieStore);
+  const token = impersonation ? undefined : jetonDuRendu;
   // TCK-2050 (P174.01) — le profil actif, que le navigateur pose en indice sur ses appels à l'API
   // (le cookie `httpOnly` ne la rejoint pas). Rien pendant une impersonation (invariant 11).
   const activeProfileId = token ? profilActifEspaceApplicatif(cookieStore) : undefined;
 
   let initialUser = null;
-  if (impersonation ?? token) {
+  if (jetonDuRendu) {
     // TCK-1374 (P138.02, P138.03) — la même promesse que `getMeAction` : un seul `/api/auth/me`
     // par document, lu sous le profil actif (sans lui, un compte de plusieurs agences recevait
     // `agency_id: null`). TCK-1217 (P79.02) — borné : au-delà, le repli anonyme, au lieu d'une
@@ -168,13 +169,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="font-sans antialiased">
         <IntlProviderRacine locale={locale} messages={messages}>
           <QueryProvider>
-            {/* TCK-2816 — l'impersonation part en BOOLÉEN : `impersonation` porte ici la valeur du
-                cookie, c'est-à-dire le jeton de la cible, qui ne rejoint jamais la page. */}
+            {/* TCK-2816 — l'impersonation part en BOOLÉEN : le jeton de la cible ne rejoint jamais
+                la page. */}
             <AuthProvider
               initialUser={initialUser}
               initialToken={token ?? null}
               initialActiveProfileId={activeProfileId ?? null}
-              impersonation={Boolean(impersonation)}
+              impersonation={impersonation}
             >
               <FeatureFlagProvider>
                 <UserLocationProvider>

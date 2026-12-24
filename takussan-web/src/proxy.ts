@@ -1,6 +1,7 @@
 import { ipDuVisiteur, sautsDeConfiance, urlApiServeur } from '@/lib/api';
 import { ORIGINE_PRODUCTION, origineSite } from '@/lib/config-publique';
 import { AUTH_COOKIE_NAME } from '@/lib/constants';
+import { IMPERSONATION_REPRISE, sessionSansJeton } from '@/lib/impersonation';
 import { segmentDeSlug } from '@/lib/slug-de-bien';
 import { destinationInterne } from '@/lib/redirection-interne';
 import type { LieuDto } from '@/lib/places/lieux';
@@ -214,6 +215,15 @@ async function redirectionDeLieu(request: NextRequest, locale: string): Promise<
 async function router(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
   const token = request.cookies.get(AUTH_COOKIE_NAME)?.value;
+
+  // TCK-3345 (P277.01, ADR-0055 § 6) — une impersonation ouverte dont le jeton n'est pas venu (navigation partie d'un
+  // autre site) : aucune page ne se rend, elle se rappelle depuis la même origine. AVANT toute autre règle : sans
+  // jeton, `/app` mènerait à `/auth/login`, qui ramène à `/app`.
+  if (estUnDocument(request) && sessionSansJeton(request.cookies)) {
+    const reprise = new URL(IMPERSONATION_REPRISE, request.url);
+    reprise.searchParams.set('vers', `${pathname}${request.nextUrl.search}`);
+    return NextResponse.redirect(reprise);
+  }
 
   // ⚠️ **ANCRÉ SUR UNE FRONTIÈRE DE SEGMENT, et ça n'a pas toujours été le cas.**
   //

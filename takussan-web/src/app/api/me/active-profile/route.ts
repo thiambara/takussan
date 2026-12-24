@@ -2,6 +2,7 @@ import { ACTIVE_PROFILE_COOKIE, patchActiveProfile } from '@/lib/profiles';
 import { ApiError } from '@/lib/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { jetonEspaceApplicatif } from '@/lib/impersonation';
+import { refusDEcritureDAutreSite } from '@/lib/requete-d-un-autre-site';
 
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 30;
 
@@ -9,13 +10,17 @@ const COOKIE_MAX_AGE = 60 * 60 * 24 * 30;
  * TCK-3210 — la personne quitte un espace qu'elle a perdu : le cookie tombe, l'API n'a rien à écrire. Sans cela, chaque
  * page et chaque écriture porteraient l'indice d'un profil qui n'est plus le sien.
  */
-export async function DELETE(): Promise<NextResponse> {
+export async function DELETE(request: NextRequest): Promise<NextResponse> {
+  const refus = refusDEcritureDAutreSite(request);
+  if (refus) return refus;
   const response = new NextResponse(null, { status: 204 });
   response.cookies.delete(ACTIVE_PROFILE_COOKIE);
   return response;
 }
 
 export async function PATCH(request: NextRequest): Promise<NextResponse> {
+  const refus = refusDEcritureDAutreSite(request);
+  if (refus) return refus;
   const token = jetonEspaceApplicatif(request.cookies);
   if (!token) return NextResponse.json(null, { status: 401 });
 

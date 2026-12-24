@@ -69,7 +69,7 @@ describe('TCK-2678 — la fiche dit pourquoi le bien est hors ligne', () => {
     const [pastille] = pastilles();
     expect(pastille.tagName).toBe('BUTTON');
     expect(pastille).toHaveTextContent('Hors ligne');
-    expect(pastille).toHaveTextContent('Loué — remis en ligne à la fin du bail.');
+    expect(pastille).toHaveTextContent('Loué — à repasser « Disponible » quand il se libère.');
     expect(document.body.textContent).not.toMatch(/Publié/);
   });
 
@@ -81,7 +81,7 @@ describe('TCK-2678 — la fiche dit pourquoi le bien est hors ligne', () => {
     for (let i = 0; i < 30 && document.activeElement !== pastille; i++) await user.tab();
     expect(pastille).toHaveFocus();
     await waitFor(() =>
-      expect(document.querySelector('[data-slot="tooltip-content"]')).toHaveTextContent('Loué — remis en ligne à la fin du bail.'),
+      expect(document.querySelector('[data-slot="tooltip-content"]')).toHaveTextContent('Loué — à repasser « Disponible » quand il se libère.'),
     );
   });
 

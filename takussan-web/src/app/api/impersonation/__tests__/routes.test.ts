@@ -80,6 +80,8 @@ describe('POST /api/impersonation/start', () => {
     const temoin = cookiePose(res, 'impersonation_active');
     expect(temoin).toMatch(/^impersonation_active=1;/);
     expect(temoin).not.toMatch(/HttpOnly/i);
+    // TCK-3345 (P277.01) — `Lax` : une navigation partie d'un autre site porte le témoin, et le serveur sait.
+    expect(temoin).toMatch(/SameSite=lax/i);
   });
 
   it('relaie un refus de l\'API sans poser de cookie', async () => {
@@ -214,6 +216,23 @@ describe('relais /api/impersonation/proxy/*', () => {
     expect(res.status).toBe(401);
     expect(fetchMock).not.toHaveBeenCalled();
     expect(efface(res, 'impersonation_active')).toBe(true);
+  });
+
+  // TCK-3349 (P277.06) — sans jeton (`Strict`), le relais effaçait les cookies : une adresse fermait la session à l'écran.
+  it('venu d\'un autre site : 403, cookies intacts, sans appeler l\'API', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    const res = await relaiGet(
+      requete('/api/impersonation/proxy/me', { auth_token: 'jeton-operateur', impersonation_active: '1' }, {
+        headers: { 'sec-fetch-site': 'cross-site' },
+      }),
+      ctx(['me']),
+    );
+
+    expect(res.status).toBe(403);
+    expect(res.headers.getSetCookie()).toEqual([]);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 

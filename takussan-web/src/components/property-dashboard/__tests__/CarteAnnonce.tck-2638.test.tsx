@@ -258,7 +258,7 @@ describe('CarteAnnonce — le motif d’une annonce hors ligne (TCK-2678)', () =
   it('hors ligne, la carte dit le premier motif ; les suivants restent lisibles par les lecteurs d’écran', () => {
     rendre([bien({ is_online: false, status: 'rented', offline_reasons: ['status_rented', 'private'] })]);
     const ligne = motif(cartes()[0]!);
-    expect(ligne?.textContent).toContain('Loué — remis en ligne à la fin du bail.');
+    expect(ligne?.textContent).toContain('Loué — à repasser « Disponible » quand il se libère.');
     expect(ligne?.className.split(/\s+/)).toContain('truncate');
     expect(cartes()[0]).toHaveTextContent('Privé — rendez-le public pour le mettre en ligne.');
   });
