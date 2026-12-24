@@ -7,6 +7,7 @@ use App\Models\Enums\MaintenanceStatus;
 use App\Models\MaintenanceRequest;
 use App\Notifications\UrgentMaintenanceCreatedNotification;
 use App\Services\Membership\AdminsDeLAgence;
+use App\Support\Jobs\EchecsIsoles;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Queue\Queueable;
@@ -15,6 +16,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 
+/**
+ * P282.07 (TCK-3494) — chaque demande est isolée, et chaque destinataire dans la demande. Quand aucun avis n'est parti,
+ * `escalated_at` se rend et le passage suivant reprend la demande ; un seul avis parti garde la marque.
+ */
 class EscalateUrgentMaintenanceJob implements ShouldQueue
 {
     use Queueable;
@@ -27,34 +32,45 @@ class EscalateUrgentMaintenanceJob implements ShouldQueue
             ->get()
             ->filter(fn (MaintenanceRequest $mr): bool => $this->urgenteDepuisTrenteMinutes($mr));
 
+        $echecs = new EchecsIsoles;
         foreach ($requests as $candidate) {
-            // P229.03 (TCK-2225) — la demande est relue sous verrou et la sélection rejugée : une
-            // demande annulée ou remise en priorité normale pendant le passage n'est pas escaladée,
-            // et `escalated_at` s'écrit sur la `metadata` relue, sans écraser ce qui a été écrit
-            // entre-temps. L'avis part après le commit.
-            $mr = DB::transaction(function () use ($candidate): ?MaintenanceRequest {
-                /** @var MaintenanceRequest|null $fraiche */
-                $fraiche = $this->selection()
-                    ->whereKey($candidate->getKey())
-                    ->lockForUpdate()
-                    ->first();
+            $echecs->isoler(['maintenance_request_id' => (int) $candidate->id], fn () => $this->escalader($candidate, $echecs));
+        }
+        $echecs->relancerLePremier();
+    }
 
-                if ($fraiche === null || ! $this->urgenteDepuisTrenteMinutes($fraiche)) {
-                    return null;
-                }
+    private function escalader(MaintenanceRequest $candidate, EchecsIsoles $echecs): void
+    {
+        // P229.03 (TCK-2225) — la demande est relue sous verrou et la sélection rejugée : une
+        // demande annulée ou remise en priorité normale pendant le passage n'est pas escaladée,
+        // et `escalated_at` s'écrit sur la `metadata` relue, sans écraser ce qui a été écrit
+        // entre-temps. L'avis part après le commit.
+        $mr = DB::transaction(function () use ($candidate): ?MaintenanceRequest {
+            /** @var MaintenanceRequest|null $fraiche */
+            $fraiche = $this->selection()
+                ->whereKey($candidate->getKey())
+                ->lockForUpdate()
+                ->first();
 
-                $metadata = $fraiche->metadata ?? [];
-                $metadata[MaintenanceRequest::ESCALATED_AT] = now()->toIso8601String();
-                $fraiche->metadata = $metadata;
-                $fraiche->saveQuietly();
-
-                return $fraiche;
-            });
-
-            if ($mr === null) {
-                continue;
+            if ($fraiche === null || ! $this->urgenteDepuisTrenteMinutes($fraiche)) {
+                return null;
             }
 
+            $metadata = $fraiche->metadata ?? [];
+            $metadata[MaintenanceRequest::ESCALATED_AT] = now()->toIso8601String();
+            $fraiche->metadata = $metadata;
+            $fraiche->saveQuietly();
+
+            return $fraiche;
+        });
+
+        if ($mr === null) {
+            return;
+        }
+
+        $marque = $mr->metadata[MaintenanceRequest::ESCALATED_AT];
+        $aRendre = true;
+        try {
             $mr->load('property.agency.primaryAdmin');
 
             // TCK-2185 (P225.01) — l'administrateur principal s'il est joignable, sinon les
@@ -62,15 +78,42 @@ class EscalateUrgentMaintenanceJob implements ShouldQueue
             $agency = $mr->property?->agency;
             $destinataires = AdminsDeLAgence::principalSinonDestinataires($agency);
 
-            if ($destinataires->isNotEmpty()) {
-                Notification::send($destinataires, new UrgentMaintenanceCreatedNotification($mr, isEscalation: true));
-            } else {
+            if ($destinataires->isEmpty()) {
+                $aRendre = false;
                 Log::warning('Escalade d\'intervention urgente sans destinataire joignable', [
                     'maintenance_request_id' => $mr->id,
                     'agency_id' => $agency?->id,
                 ]);
             }
+
+            foreach ($destinataires as $destinataire) {
+                $parti = $echecs->isoler(
+                    ['maintenance_request_id' => (int) $mr->id, 'user_id' => (int) $destinataire->id],
+                    fn () => Notification::send($destinataire, new UrgentMaintenanceCreatedNotification($mr, isEscalation: true)),
+                );
+                $aRendre = $aRendre && ! $parti;
+            }
+        } finally {
+            if ($aRendre) {
+                $this->rendreLaMarque($mr, $marque);
+            }
         }
+    }
+
+    /** Sur la ligne relue sous verrou, et seulement la marque de ce passage : le reste de `metadata` ne bouge pas. */
+    private function rendreLaMarque(MaintenanceRequest $mr, string $marque): void
+    {
+        DB::transaction(function () use ($mr, $marque): void {
+            /** @var MaintenanceRequest|null $fraiche */
+            $fraiche = MaintenanceRequest::query()->whereKey($mr->getKey())->lockForUpdate()->first();
+            $metadata = $fraiche?->metadata ?? [];
+            if ($fraiche === null || ($metadata[MaintenanceRequest::ESCALATED_AT] ?? null) !== $marque) {
+                return;
+            }
+            unset($metadata[MaintenanceRequest::ESCALATED_AT]);
+            $fraiche->metadata = $metadata;
+            $fraiche->saveQuietly();
+        });
     }
 
     /**

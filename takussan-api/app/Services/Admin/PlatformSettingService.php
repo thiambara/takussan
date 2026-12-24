@@ -61,9 +61,51 @@ class PlatformSettingService
 
     public function getValue(string $key): mixed
     {
-        $definition = EditablePlatformSettings::get($key);
+        $stored = $this->cachedValues()[$key] ?? null;
+        $lue = self::valeurOuDefaut(EditablePlatformSettings::get($key), $stored);
+        if (($stored['value'] ?? null) === null) {
+            return $lue;
+        }
 
-        return $this->cachedValues()[$key]['value'] ?? $definition['default'];
+        $admise = EditablePlatformSettings::ramener($key, $lue);
+        if ($admise !== $lue) {
+            self::avertirHorsCatalogue($key, $lue, $admise);
+        }
+
+        return $admise;
+    }
+
+    /**
+     * P292.08 (TCK-3502) — un avertissement par clé et par écart, pas un par lecture : certaines clés se lisent à chaque
+     * appel IA. Sans cache pour s'en souvenir, rien ne s'écrit ici ; `cachedValues()` a déjà dit la panne.
+     */
+    private static function avertirHorsCatalogue(string $key, mixed $lue, mixed $admise): void
+    {
+        try {
+            $premiere = Cache::add('platform_settings.hors_catalogue:'.$key.':'.md5((string) json_encode([$lue, $admise])), true);
+        } catch (Throwable) {
+            return;
+        }
+
+        if ($premiere) {
+            Log::warning('platform_settings.hors_catalogue', ['key' => $key, 'stored' => $lue, 'used' => $admise]);
+        }
+    }
+
+    /**
+     * P292.02 (TCK-3496) — sur une clé `nullable`, une ligne vide est un réglage (« aucun plafond ») : seule l'absence
+     * de ligne rend le défaut. Sur les autres, une ligne vide ne dit rien.
+     *
+     * @param  array<string,mixed>  $definition
+     * @param  array<string,mixed>|null  $stored
+     */
+    private static function valeurOuDefaut(array $definition, ?array $stored): mixed
+    {
+        if ($stored !== null && ($definition['nullable'] ?? false)) {
+            return $stored['value'];
+        }
+
+        return $stored['value'] ?? $definition['default'];
     }
 
     /**
@@ -149,7 +191,7 @@ class PlatformSettingService
             'key' => $key,
             'category' => $definition['category'],
             'type' => $definition['type'],
-            'value' => $stored['value'] ?? $definition['default'],
+            'value' => self::valeurOuDefaut($definition, $stored),
             'default_value' => $definition['default'],
             'options' => $definition['options'] ?? null,
             'nullable' => (bool) ($definition['nullable'] ?? false),

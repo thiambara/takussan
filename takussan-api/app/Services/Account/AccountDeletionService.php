@@ -48,6 +48,7 @@ use App\Services\Property\BailleurDuBien;
 use App\Services\Property\TitulaireALaSaisie;
 use App\Services\Visit\VisitReportService;
 use App\Support\CaseInsensitive;
+use App\Support\Jobs\EchecsIsoles;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
@@ -805,23 +806,33 @@ class AccountDeletionService
     /**
      * TCK-3482 (P294.02, ADR-0147) — écrit le terme repoussé des demandes échues pendant une fenêtre de maintenance
      * finie. Conditionnel à l'ancien terme : une demande annulée ou déjà repoussée ne prend aucune ligne.
+     *
+     * Une demande en échec n'arrête pas les suivantes ; elle ne s'efface pas avant son terme pour autant, que
+     * {@see dueForExecution()} relit par `terme()`.
+     *
+     * @return int le nombre de demandes en échec
      */
-    public function rendreLeTempsDeMaintenance(): void
+    public function rendreLeTempsDeMaintenance(): int
     {
+        $echecs = new EchecsIsoles;
         AccountDeletionRequest::query()
             ->whereNull('executed_at')
             ->where('scheduled_for', '<=', now())
             ->get()
-            ->each(function (AccountDeletionRequest $request): void {
-                $terme = $request->terme();
-                if ($terme != $request->scheduled_for) {
-                    AccountDeletionRequest::query()
-                        ->whereKey($request->getKey())
-                        ->whereNull('executed_at')
-                        ->where('scheduled_for', $request->scheduled_for)
-                        ->update(['scheduled_for' => $terme, 'updated_at' => now()]);
-                }
+            ->each(function (AccountDeletionRequest $request) use ($echecs): void {
+                $echecs->isoler(['account_deletion_request_id' => $request->id], function () use ($request): void {
+                    $terme = $request->terme();
+                    if ($terme != $request->scheduled_for) {
+                        AccountDeletionRequest::query()
+                            ->whereKey($request->getKey())
+                            ->whereNull('executed_at')
+                            ->where('scheduled_for', $request->scheduled_for)
+                            ->update(['scheduled_for' => $terme, 'updated_at' => now()]);
+                    }
+                });
             });
+
+        return $echecs->nombre();
     }
 
     /**

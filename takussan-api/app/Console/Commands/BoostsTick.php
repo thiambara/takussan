@@ -7,6 +7,7 @@ use App\Services\Boost\BoostStatsRecorder;
 use App\Services\Boost\SpotlightPurchaseService;
 use App\Services\Credits\CreditExpiryNotifier;
 use App\Services\Credits\CreditLedger;
+use App\Support\Jobs\EchecsIsoles;
 use Illuminate\Console\Command;
 
 /**
@@ -14,6 +15,9 @@ use Illuminate\Console\Command;
  * construction (transitions réclamées par `UPDATE … WHERE`, lots expirés soldés à zéro, préavis
  * marqué) : un tick rejoué, ou deux ticks qui se chevauchent malgré `withoutOverlapping()`, ne
  * produisent rien de plus.
+ *
+ * P282.08 (TCK-3500) — chaque étape est isolée : celle qui lève est rapportée, les suivantes se jouent, et la commande
+ * sort en échec.
  */
 class BoostsTick extends Command
 {
@@ -23,16 +27,27 @@ class BoostsTick extends Command
 
     public function handle(BoostLifecycle $lifecycle, CreditLedger $ledger, CreditExpiryNotifier $notifier, BoostStatsRecorder $stats, SpotlightPurchaseService $spotlights): int
     {
-        $ended = $lifecycle->endExpired();
-        $reconciled = $lifecycle->reconcileAll();
-        $expired = $ledger->expireDue();
-        $notices = $notifier->sendNotices();
-        $flushed = $stats->flush();
-        // TCK-2525 — les places achetées d'une agence passée hors du site par une écriture de masse.
-        $released = $spotlights->releaseForInactiveAgencies();
+        $echecs = new EchecsIsoles;
+        $counts = [];
+        foreach ([
+            'ended' => fn (): int => $lifecycle->endExpired(),
+            'reconciled' => fn (): int => $lifecycle->reconcileAll(),
+            'expired_lots' => fn (): int => $ledger->expireDue(),
+            'notices' => fn (): int => $notifier->sendNotices(),
+            'stats_rows' => fn (): int => $stats->flush(),
+            // TCK-2525 — les places achetées d'une agence passée hors du site par une écriture de masse.
+            'released_spotlights' => fn (): int => $spotlights->releaseForInactiveAgencies(),
+        ] as $step => $run) {
+            $done = $echecs->isoler(['boosts_step' => $step], function () use ($step, $run, &$counts): void {
+                $counts[] = "{$step}={$run()}";
+            });
+            if (! $done) {
+                $counts[] = "{$step}=failed";
+            }
+        }
 
-        $this->info("boosts:tick ended={$ended} reconciled={$reconciled} expired_lots={$expired} notices={$notices} stats_rows={$flushed} released_spotlights={$released}");
+        $this->info('boosts:tick '.implode(' ', $counts));
 
-        return self::SUCCESS;
+        return $echecs->nombre() === 0 ? self::SUCCESS : self::FAILURE;
     }
 }

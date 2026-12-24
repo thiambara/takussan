@@ -7279,7 +7279,7 @@ d'`invitations:expire`, `commitments:signal`, `payouts:send-owner-statements`, l
 
 ### Une pénalité, un bail échu ou une demande expirée qui lève bloque tous les suivants à chaque passage
 - Réf : P282.03
-- Statut : validé — un seul parcours de balayage, partagé par ces tâches et par les abonnements : chaque élément isolé dans sa transaction, échec signalé par `report()` avec son identifiant, boucle poursuivie, tâche en échec à la fin s'il y en a eu ; ce qui est dû ne change pas ; garde : un test d'architecture (sous `tests/`) refuse une boucle de tâche planifiée hors de ce parcours, avec une liste d'exceptions motivées qui ne fait que rétrécir ; tests : premier élément en échec → les suivants traités, une seule fois
+- Statut : fait · TCK-3492 — reste : les boucles de tâches planifiées que la garde `BalayagesPlanifiesIsolesTest` range sous « défaut connu » (purges, boosts, Radar, invitations, impersonations, alertes de seuil) restent à isoler
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Jobs/Lease/ApplyLateFeesJob.php:43-64`, `takussan-api/app/Jobs/Lease/ExpireEndedLeasesJob.php:31-48`, `takussan-api/app/Jobs/ExpireBookings.php:28-48`, `takussan-api/app/Jobs/Booking/CompleteEndedBookingsJob.php:37-54`, `takussan-api/app/Jobs/Lease/ConfirmEarlyTerminationsJob.php:43-60`, `takussan-api/app/Services/Billing/AgencySubscriptionService.php:210-240,249-290`
 - Constat :
@@ -7293,6 +7293,7 @@ d'`invitations:expire`, `commitments:signal`, `payouts:send-owner-statements`, l
 - Piste : une seule façon de parcourir un balayage, partagée par ces tâches : chaque élément isolé, échec signalé par `report()` avec son identifiant, boucle poursuivie, tâche en échec à la fin s'il y en a eu. Garde : un test d'architecture qui refuse une boucle de tâche planifiée hors de ce parcours, avec sa liste d'exceptions motivées.
 - Mesure (2026-12-24, 11e37d834, mesureur) : relu les cinq tâches et `AgencySubscriptionService::renewPeriods()` / `processTrialExpirations()` : aucune boucle n'isole son élément, sauf les refus connus de `ConfirmEarlyTerminationsJob` ; test temporaire (retiré, base de test, charge 4,3 sur 8 cœurs), échec provoqué à l'écriture du premier élément → `ApplyLateFeesJob` joué trois fois : aucune pénalité dans les trois agences ; `ExpireEndedLeasesJob` joué trois fois : trois baux toujours `active` ; `ExpireBookings` joué deux fois : les deux demandes toujours `pending`. `CompleteEndedBookingsJob`, les abonnements et `ConfirmEarlyTerminationsJob` sont lus, non joués ; aucune cause réelle d'échec n'a été cherchée au-delà du constat. Le constat tient. Classement : V1, le correctif décide quelles pénalités et quelles périodes facturées s'écrivent quand un élément échoue, et la Piste demande un parcours commun avec une garde d'architecture ; les baux, les demandes et les séjours seuls relèveraient de A1.
 - Mesure (2026-12-24, 7f3ebd3a5, humain) : validé par le porteur le 2026-12-24 (« ok »), décision 112 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : le balayage écrit des pénalités de retard et des périodes d'abonnement ».
+- Mesure (2026-12-24, 0f009ff7b, implementeur) : reproduit avant correctif, premier de trois éléments en échec → le deuxième et le troisième intacts, pour les pénalités (même agence, puis trois agences), les baux échus, les départs anticipés, les demandes, les séjours, les périodes et les fins d'essai ; les contre-offres échues attendaient aussi → chaque élément isolé par `EchecsIsoles`, tâche en échec à la fin ; `BalayagesIsolesTest` (9 cas) vert, rouge sans l'isolement ou sans la relance ; garde `BalayagesPlanifiesIsolesTest`, 68 exceptions motivées sous plafond.
 
 ### Un rappel de visite qui échoue prive de rappel toutes les visites suivantes du même créneau, sans rattrapage possible
 - Réf : P282.04
@@ -7345,7 +7346,7 @@ d'`invitations:expire`, `commitments:signal`, `payouts:send-owner-statements`, l
 
 ### Un avis marqué avant l'envoi est perdu si l'envoi échoue, et la trace le dit parti
 - Réf : P282.07
-- Statut : validé — chaque élément est isolé, et la marque se rend quand l'envoi lève avant la file, comme `payouts:send-owner-statements` depuis TCK-3230 : escalade d'urgence, reversement échu, facture en retard (compteur et activité compris) ; résumé du lundi : la marque ne se rend pas si l'envoi WhatsApp a pu partir ; tests, par tâche : envoi en échec puis réparé → l'avis part au passage suivant, une seule fois ; résumé dont WhatsApp a pu partir → aucun second envoi
+- Statut : fait · TCK-3494
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Jobs/EscalateUrgentMaintenanceJob.php:30-75`, `takussan-api/app/Console/Commands/Payouts/RemindDuePayouts.php:33-55`, `takussan-api/app/Services/Invoice/OverdueReminderService.php:92-105,121-232`, `takussan-api/app/Services/Owners/ResumeDuLundi.php:67-101`
 - Constat :
@@ -7359,10 +7360,11 @@ d'`invitations:expire`, `commitments:signal`, `payouts:send-owner-statements`, l
 - Piste : isoler chaque élément, et rendre la marque quand l'envoi lève avant la file, comme `payouts:send-owner-statements` depuis TCK-3230 ; pour l'escalade, qui signale une urgence, ne jamais garder `escalated_at` sans avis mis en file. Garde par tâche : envoi en échec puis réparé → l'avis part au passage suivant, une seule fois.
 - Mesure (2026-12-24, 11e37d834, mesureur) : relu les quatre chemins ; test temporaire (retiré, base de test, charge 4,3 sur 8 cœurs), échec provoqué sur le premier envoi puis envoi réparé → escalade : `escalated_at` posé sur la première demande, 1 avis reçu sur 2 après réparation ; reversement : premier émetteur 0 avis, second servi au passage suivant ; facture : compteur à 1, une activité `invoice_reminder_sent`, 0 avis au client ; résumé du lundi : premier bailleur réservé avec `sent_at` nul et jamais servi, second servi par la relance. Le constat tient. Classement : V7, rendre la marque passe d'« au plus une fois » à « au moins une fois » ; `RemindDuePayouts` écrit la perte comme voulue et l'en-tête de `ResumeDuLundi` écrit la réservation avant l'envoi (son envoi par WhatsApp peut avoir abouti quand la suite lève), et la relance de facture touche une trace de recouvrement (V1 en bordure, comme P142.02).
 - Mesure (2026-12-24, 7f3ebd3a5, humain) : validé par le porteur le 2026-12-24 (« ok »), décision 114 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : avis perdu ou avis possiblement doublé, un choix déjà écrit pour deux des quatre ».
+- Mesure (2026-12-24, 0f009ff7b, implementeur) : panne d'envoi provoquée sur le premier destinataire, puis réparée → avant correctif, 7 cas rouges : `escalated_at` gardé sans avis, compteur de relance à 1 sans avis, second bailleur jamais servi ; après, l'avis part au passage suivant une seule fois et les autres au premier passage (`MarqueRendueAvantLaFileTest`, 94 tests ciblés verts avec les voisins) ; un résumé dont WhatsApp a pu partir ne repart pas ; quatre ablations, un rouge chacune. Limite connue, comme `payouts:send-owner-statements` : la ligne de la cloche s'écrit avant l'envoi, la relance en écrit une seconde.
 
 ### Petites améliorations
 - Réf : P282.08
-- Statut : validé — les délégations s'isolent une à une et les expirations passent d'abord ; chaque étape de `boosts:tick` s'isole, expiration des crédits comprise, par le parcours de P282.03 ; `AlertsOnFirstFailure` s'étend aux tâches de bail, de réservation et de calendrier ; les règles d'expiration ne changent pas ; tests : première activation en échec → l'échue expire ; une étape du tick en échec → les autres jouées
+- Statut : fait · TCK-3500 — reste : les boucles à l'intérieur des étapes de `boosts:tick`, où un élément en échec arrête encore les suivants de la même étape
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Jobs/Permissions/ProcessRoleDelegationsJob.php:17-28`, `takussan-api/app/Console/Commands/BoostsTick.php:24-35`, `takussan-api/app/Services/Boost/BoostLifecycle.php:74-115`, `takussan-api/app/Jobs/Concerns/AlertsOnFirstFailure.php`
 - Constat :
@@ -7373,6 +7375,7 @@ d'`invitations:expire`, `commitments:signal`, `payouts:send-owner-statements`, l
 - Piste : isoler chaque délégation et traiter les expirations d'abord ; isoler chaque étape de `boosts:tick` ; étendre l'alerte au premier échec aux tâches de bail, de réservation et de calendrier.
 - Mesure (2026-12-24, 11e37d834, mesureur) : relu `ProcessRoleDelegationsJob`, `BoostsTick`, `BoostLifecycle::endExpired()` et `CreditLedger::expireDue()` ; `grep -rl AlertsOnFirstFailure app/Jobs` → trois tâches, plus le trait ; test temporaire (retiré, base de test, charge 4,3 sur 8 cœurs), échec provoqué sur la première activation, deux passages → l'autre délégation reste `scheduled`, l'échue reste `active`, et `hasActiveAgencyDelegation()` rend faux pour l'échue : aucun droit ne survit. Boosts lus, non joués. Les trois points tiennent. Classement : V1, isoler les étapes du tick change quand des lots de crédits s'expirent, et étendre l'alerte à d'autres tâches est un comportement visible neuf (V7, comme P14.04) ; l'isolement des délégations seul relèverait de A1.
 - Mesure (2026-12-24, 7f3ebd3a5, humain) : validé par le porteur le 2026-12-24 (« ok »), décision 115 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : `boosts:tick` expire des crédits ; V7 : alertes neuves au premier échec ».
+- Mesure (2026-12-24, 0f009ff7b, implementeur) : échec provoqué → avant correctif, la première activation arrêtait les autres et les expirations, la clôture d'un boost arrêtait l'expiration des crédits ; après, tout le reste se joue et la tâche finit en échec (`ProcessRoleDelegationsJobTest`, `BoostsTickIdempotenceTest`) ; alerte au premier échec sur sept tâches de plus (`CriticalJobFailureAlertTest`) ; 148 tests ciblés verts ; trois ablations, un rouge chacune.
 
 ## Angle 283 — Réglage d'argent d'une agence changé alors que des pièces sont ouvertes
 
@@ -8732,7 +8735,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Vider le plafond IA par agence dans la console remet celui de l'environnement, alors que l'écran promet « aucun plafond »
 - Réf : P292.02
-- Statut : validé — valeur vide enregistrée = aucun plafond par agence ; aucune ligne = la clé d'environnement ; le plafond global et ceux par usage restent ; la distinction vaut pour toute clé `nullable`, dans `getValue()` et `toPayload()` ; tests : clé d'environnement à 1 $, valeur vidée → aucun plafond, aucune ligne → 1 $, plafond global toujours tenu ; l'action de déploiement est corrigée par la session ; spec : ADR-0131 § 8, écrite ou amendée par la session
+- Statut : fait · TCK-3496
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Admin/PlatformSettingService.php:62-67,152`, `takussan-api/app/Domain/Settings/EditablePlatformSettings.php:207-214`, `takussan-api/app/Services/Ai/AiBudget.php:40-45`, `takussan-web/src/messages/fr.json:19115-19118`
 - Constat :
@@ -8746,6 +8749,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Mesure (2026-12-24, 6a166b514, mesureur) : relu `PlatformSettingService::getValue` et `toPayload`, `AiBudget::plafondParAgence`, le catalogue, TCK-2979, ADR-0131 § 8 et l'action de déploiement ; test temporaire (retiré ; base de test, charge 10 sur 8 cœurs), agence à 1,50 $ dépensés, réglage passé à 5 $ puis vidé → clé d'environnement à 1,00 $ : 200, base `{"value": null}`, valeur lue « 1.00 », agence bloquée ; sans la clé : aucun plafond. Le comportement tient. Mais l'attendu n'est pas univoque, ce que le constat ne dit pas : l'écran et TCK-2979 disent « vide : aucun plafond », tandis que `docs/deploiement/actions/2026-11-19-plafond-ia-par-agence.md` écrit « Vider le champ rend la main à la clé », ce que fait le code. Classement : V7, choisir entre ces deux sens, et l'un d'eux lève un plafond de dépense. Recommandation : vide = aucun plafond, comme le dit l'écran que lit l'opérateur, et corriger la phrase de l'action de déploiement ; à savoir : la console n'aurait alors plus de geste pour revenir à la clé d'environnement.
 - Mesure (2026-12-24, 6b8e1354a, delegue) : relu `PlatformSettingService::getValue`, `AiBudget`, `EditablePlatformSettings`, le libellé de l'écran, TCK-2979, ADR-0131 § 8 et l'action de déploiement ; aucun test lancé → le constat tient. TCK-2979 écrit « Un champ vide signifie sans plafond », comme l'écran et le commentaire du catalogue ; seule l'action de déploiement dit « Vider le champ rend la main à la clé ». Recommandation : vide enregistré = aucun plafond par agence, « aucune ligne » = la clé d'environnement, et corriger la phrase de l'action ; le plafond global et ceux par usage restent. Pas sûr : V7, le geste lèverait une limite de dépense là où il rend aujourd'hui celle de l'environnement, et la console perdrait son seul retour à cette clé ; manque l'accord du porteur sur ce point, sans urgence puisque la clé n'est pas posée en préproduction.
 - Mesure (2026-12-24, 7f3ebd3a5, humain) : validé par le porteur le 2026-12-24 (« ok »), décision 138 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : ce que fait un plafond vidé, deux textes se contredisent ».
+- Mesure (2026-12-24, 0f009ff7b, implementeur) : clé d'environnement à 1 $, 1,50 $ dépensés, réglage passé à 5 $ puis vidé → avant correctif, agence bloquée ; après, aucun plafond par agence et `value: null` à l'écran, 1 $ sans ligne, plafond global toujours tenu (`ReglagesDuCopiloteBrancheTest`, 68 tests ciblés verts) ; ablation de `toPayload()` : rouge. L'action de déploiement et l'ADR-0131 § 8 restent à la session, selon la décision.
 
 ### Un usage IA retiré du code garde son modèle forcé, et empêche pour toujours de retirer ce modèle
 - Réf : P292.03
@@ -8832,7 +8836,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Petites améliorations : valeur hors catalogue rendue telle quelle, tarif d'un fournisseur IA retiré qu'aucun écran ne montre
 - Réf : P292.08
-- Statut : validé — `getValue()` ramène un nombre dans sa borne et rend le défaut pour une option inconnue, avec un avertissement au journal, une fois par clé et non à chaque lecture ; la base n'est pas réécrite ; les tarifs orphelins restent hors de la liste ; tests : 500 jours pour 90 → 90, « moitie » et « GBP » → les défauts, valeurs admises intactes
+- Statut : fait · TCK-3502
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Admin/PlatformSettingService.php:62-67,122-143`, `takussan-api/app/Services/Boost/SpotlightPurchaseService.php:171-176,264`, `takussan-api/app/Services/Ai/AiModelCatalogue.php:77-99`
 - Constat :
@@ -8843,6 +8847,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : à la lecture, ramener un nombre dans sa borne et rendre le défaut pour une option inconnue, dans `getValue()` et non chez chaque lecteur. Lister les tarifs orphelins, en lecture seule. Test : valeur hors catalogue → valeur valable.
 - Mesure (2026-12-24, 6a166b514, mesureur) : relu `PlatformSettingService::getValue`, `EditablePlatformSettings::clamp` et ses appelants, `SpotlightPurchaseService`, `AiModelCatalogue::entries` et TCK-2448 ; test temporaire (retiré ; base de test, charge 10 sur 8 cœurs) → `getValue()` rend 500 pour `credits.expiry_notice_days` (la même valeur est refusée en 422 à l'écriture), « moitie » pour le remboursement, « GBP » pour la devise ; la ligne d'un fournisseur non déclaré est absente de `GET /api/admin/ai/models`. Les deux faits tiennent. Une phrase est inexacte : le lecteur de l'indemnité de départ n'est pas seul à ramener sa valeur, ceux des pénalités de retard, de la révision du loyer et de la relance client appellent aussi `clamp`. Pour les tarifs orphelins, l'absence est voulue et testée (`AiModelCatalogueTest::test_a_row_of_an_undeclared_provider_is_not_assignable_nor_listed`). Classement : V1, le repli dans `getValue()` toucherait prix, remboursements, pénalités et devise. Recommandation : borner les nombres et rendre le défaut d'une option inconnue dans `getValue()`, avec un avertissement au journal ; laisser les tarifs orphelins hors de la liste.
 - Mesure (2026-12-24, 7f3ebd3a5, humain) : validé par le porteur le 2026-12-24 (« ok »), décision 139 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : ramener à la lecture des réglages d'argent hors catalogue ».
+- Mesure (2026-12-24, 0f009ff7b, implementeur) : valeurs écrites en base hors catalogue → avant correctif, `getValue()` rendait 500, « moitie » et « GBP » ; après, 90 et les défauts, un seul avertissement pour trois lectures, base inchangée, valeurs admises intactes (`ReglageHorsCatalogueTest`, 234 tests ciblés verts) ; deux ablations rouges. `toPayload()` montre toujours la valeur en base ; tarifs orphelins laissés hors de la liste, selon la décision.
 
 ## Angle 293 — Contrôles à deux personnes quand l'une des deux n'est plus là
 
@@ -9097,7 +9102,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Se déconnecter pendant une fenêtre efface le cookie, mais laisse la session ouverte côté serveur
 - Réf : P294.07
-- Statut : validé — `POST auth/logout` et `DELETE auth/sessions/{id}` passent en `read_only` et en `down` ; rien d'autre de la famille ; tests, par mode : déconnexion → 200 et jeton refusé ensuite, session fermée → 204, voisins toujours 503 ; spec : ADR-0147, écrite ou amendée par la session
+- Statut : fait · TCK-3498
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Admin/MaintenanceService.php:148`, `takussan-web/src/app/api/auth/logout/route.ts:43-55`
 - Constat :
@@ -9109,6 +9114,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : ajouter à `AUTH_EXEMPT` la déconnexion, et à trancher la fermeture d'une autre session. Test, par mode : déconnexion pendant la fenêtre → 200, jeton refusé ensuite.
 - Mesure (2026-12-24, a263bb5a8, mesureur) : relu `AUTH_EXEMPT`, `AuthController::logout` et `api/auth/logout/route.ts` ; test temporaire (retiré ; base de test, charge 5 sur 8 cœurs) → en `read_only` et en `down`, `POST /api/auth/logout` 503 et `DELETE /api/auth/sessions/{id}` 503 ; fenêtre levée, le même jeton lit `GET /api/auth/me` en 200. Sans fenêtre : 200, 204, puis 401. Le relais avale le refus, efface les cookies et rend `{ ok: true }` (lu). Le constat tient, dans les deux modes. TCK-1174 l'avait laissé hors périmètre en le disant : « Une déconnexion en `read_only` rend toujours 503 » (lu). Classement : V2, session. Recommandation : exempter les deux gestes dans les deux modes ; ils ne font que retirer un accès, et la connexion, qui en crée un, passe déjà.
 - Mesure (2026-12-24, 7f3ebd3a5, humain) : validé par le porteur le 2026-12-24 (« ok »), décision 147 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V2 : déconnexion et fermeture d'une session pendant une fenêtre ».
+- Mesure (2026-12-24, 0f009ff7b, implementeur) : en `read_only` et en `down` → avant correctif, 503 aux deux gestes ; après, session fermée 204, déconnexion 200, et les deux jetons en 401 une fois la fenêtre levée ; voisins toujours 503 (`MaintenanceModeTest`, 22 tests ciblés verts, et le relevé du front `console-pendant-une-maintenance`) ; ablation de la fermeture de session : rouge dans les deux modes. L'ADR-0147 reste à la session, selon la décision.
 
 ### En lecture seule, qui se connecte par téléphone ne peut plus entrer consulter, alors que l'e-mail passe
 - Réf : P294.08
@@ -9330,7 +9336,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un compte ouvert par Google ou Facebook naît en français, quelle que soit la langue du visiteur
 - Réf : P296.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3490
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Auth/OAuthProvisioningService.php:74-83`, `takussan-api/app/Http/Controllers/Api/Auth/AuthController.php:47-50`, `takussan-api/app/Services/Auth/PhoneLoginService.php:346`
 - Constat :
@@ -9340,6 +9346,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test temporaire.
 - Piste : écrire `app()->getLocale()` à la création, comme `register`. Test : retour en `en` → `preferred_language = en`. Garde : chaque voie publique qui crée un compte écrit sa langue.
 - Mesure (2026-12-24, 14ddaf304, mesureur) : relu `OAuthProvisioningService::provision` (aucune langue dans les attributs), `AuthController::register` et `PhoneLoginService::createAccount` (les deux l'écrivent) ; test temporaire (retiré ; base de test, charge 4 sur 8 cœurs, vrai pilote Socialite, réseau du fournisseur doublé), retour avec `Accept-Language: en` → requête en `en`, mais `preferred_language` = `fr` et `preferredLocale()` = `fr`, pour Google comme pour Facebook ; témoin, inscription par e-mail avec le même en-tête → `en`. Pour Facebook, le courriel de confirmation est bien envoyé à ce compte ; sa langue est lue par `preferredLocale()`, son texte n'a pas été relu. TCK-689 avait laissé cette voie hors périmètre, « non mesurée ». Le constat tient. Classement : A1, la règle est écrite (TCK-017, TCK-689 : le compte porte la langue dans laquelle il s'est ouvert) et déjà suivie par les deux autres inscriptions ; le correctif ajoute `preferred_language => app()->getLocale()` à la création, ne change ni qui entre ni un compte existant, et n'écrit aucun texte.
+- Mesure (2026-12-24, 0f009ff7b, implementeur) : reproduit avant correctif, retour de Google et de Facebook avec `Accept-Language: en` → `preferred_language = fr` → `preferred_language` écrit à la création ; `LangueDuCompteOAuthTest` (4 cas) et la garde `LangueDuCompteCreeTest` rouges sans le correctif, verts avec ; un compte déjà lié garde sa langue.
 
 ### Un compte Facebook sans e-mail ne peut pas recevoir le code qui supprime le compte, et l'API dit l'avoir envoyé
 - Réf : P296.04

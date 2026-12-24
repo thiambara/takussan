@@ -21,9 +21,11 @@ use App\Services\Pont\PersonneDuPont;
 use App\Services\Pont\RegistreDesCanaux;
 use App\Services\Pont\RoutageEntrant;
 use App\Services\Property\PrimaryPropertyContact;
+use App\Support\Jobs\EchecsIsoles;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 /**
  * TCK-2985 (ADR-0132 § 6) — le résumé du lundi du bailleur.
@@ -35,7 +37,8 @@ use Illuminate\Support\Facades\DB;
  *   Un compte bloqué ou supprimé est écarté avant la réservation de la semaine, sans trace (TCK-3169).
  * - **La semaine** : la semaine ISO écoulée, lundi 00:00 → lundi suivant 00:00 exclu, heure de Dakar.
  * - **Le contenu** : des nombres et des totaux sur les SEULS biens du couple, rien de nominatif d'un locataire.
- * - **Idempotence** : `owner_weekly_digests` (unique par bailleur, agence, semaine), réservé AVANT l'envoi.
+ * - **Idempotence** : `owner_weekly_digests` (unique par bailleur, agence, semaine), réservé AVANT l'envoi. L'envoi qui lève
+ *   rend la réservation, sauf si un gabarit a pu partir (P282.07, TCK-3494).
  * - **Canal** : le gabarit par le pilote du pont ({@see self::parLePont()}), sinon l'e-mail
  *   ({@see OwnerWeeklyDigestNotification}, canal `mail` seul) ; jamais de SMS, jamais la cloche.
  */
@@ -63,40 +66,63 @@ final class ResumeDuLundi
         return ($maintenant ?? CarbonImmutable::now())->setTimezone(self::TIMEZONE)->startOfWeek(CarbonImmutable::MONDAY)->subWeek();
     }
 
-    /** @return int combien de résumés sont partis */
-    public function envoyer(?CarbonImmutable $maintenant = null): int
+    /**
+     * P282.07 (TCK-3494) — chaque couple est isolé : l'échec de l'un n'arrête pas les autres, et l'appelant lit `$echecs`.
+     *
+     * @return int combien de résumés sont partis
+     */
+    public function envoyer(EchecsIsoles $echecs, ?CarbonImmutable $maintenant = null): int
     {
         $debut = self::debutDeLaSemaineEcoulee($maintenant);
-        $fin = $debut->addWeek();
-        $semaine = $debut->format('o-\WW');
 
         $envoyes = 0;
         foreach ($this->destinataires() as [$userId, $agencyId, $biens]) {
-            $user = User::query()->find($userId);
-            $agence = Agency::query()->find($agencyId);
-            // TCK-3169 (P263.03) — un compte non joignable s'écarte AVANT la réservation : le gabarit du pont ne passe pas
-            // par `NotificationSending`, et l'e-mail coupé par l'écouteur se noterait « envoyé ».
-            if (! PrimaryPropertyContact::joignable($user) || $agence === null) {
-                continue;
-            }
-
-            // La réservation de la semaine : une seconde exécution n'envoie rien de plus. `insertOrIgnore`, jamais un
-            // `try/catch` : sous PostgreSQL, une violation abandonne la transaction entière.
-            $reserve = DB::table('owner_weekly_digests')->insertOrIgnore([
-                'user_id' => $userId, 'agency_id' => $agencyId, 'week' => $semaine, 'created_at' => now(), 'updated_at' => now(),
-            ]);
-            if ($reserve === 0) {
-                continue;
-            }
-            $trace = OwnerWeeklyDigest::query()->where(['user_id' => $userId, 'agency_id' => $agencyId, 'week' => $semaine])->firstOrFail();
-
-            $params = $this->contenu($biens, $debut, $fin, PayoutCalculator::agencyCurrency($agence)->value) + ['agency' => (string) $agence->name];
-            $canal = $this->parLePont($user, $agence, $params) ?? $this->parEmail($user, $params);
-            $trace->forceFill(['channel' => $canal, 'sent_at' => $canal === null ? null : now()])->save();
-            $envoyes += $canal === null ? 0 : 1;
+            $echecs->isoler(['user_id' => $userId, 'agency_id' => $agencyId], function () use ($userId, $agencyId, $biens, $debut, &$envoyes): void {
+                $envoyes += (int) $this->envoyerAuCouple($userId, $agencyId, $biens, $debut);
+            });
         }
 
         return $envoyes;
+    }
+
+    /** @param  list<int>  $biens */
+    private function envoyerAuCouple(int $userId, int $agencyId, array $biens, CarbonImmutable $debut): bool
+    {
+        $semaine = $debut->format('o-\WW');
+        $user = User::query()->find($userId);
+        $agence = Agency::query()->find($agencyId);
+        // TCK-3169 (P263.03) — un compte non joignable s'écarte AVANT la réservation : le gabarit du pont ne passe pas
+        // par `NotificationSending`, et l'e-mail coupé par l'écouteur se noterait « envoyé ».
+        if (! PrimaryPropertyContact::joignable($user) || $agence === null) {
+            return false;
+        }
+
+        // La réservation de la semaine : une seconde exécution n'envoie rien de plus. `insertOrIgnore`, jamais un
+        // `try/catch` : sous PostgreSQL, une violation abandonne la transaction entière.
+        $reserve = DB::table('owner_weekly_digests')->insertOrIgnore([
+            'user_id' => $userId, 'agency_id' => $agencyId, 'week' => $semaine, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        if ($reserve === 0) {
+            return false;
+        }
+
+        // Vrai dès qu'un envoi a pu partir : la réservation reste alors, quoi qu'il arrive ensuite.
+        $aPuPartir = false;
+        try {
+            $params = $this->contenu($biens, $debut, $debut->addWeek(), PayoutCalculator::agencyCurrency($agence)->value) + ['agency' => (string) $agence->name];
+            $canal = $this->parLePont($user, $agence, $params, $aPuPartir) ?? $this->parEmail($user, $params);
+            $aPuPartir = true;
+            OwnerWeeklyDigest::query()->where(['user_id' => $userId, 'agency_id' => $agencyId, 'week' => $semaine])->firstOrFail()
+                ->forceFill(['channel' => $canal, 'sent_at' => $canal === null ? null : now()])->save();
+        } catch (Throwable $e) {
+            if (! $aPuPartir) {
+                OwnerWeeklyDigest::query()->where(['user_id' => $userId, 'agency_id' => $agencyId, 'week' => $semaine])->delete();
+            }
+
+            throw $e;
+        }
+
+        return $canal !== null;
     }
 
     /**
@@ -216,9 +242,10 @@ final class ResumeDuLundi
      * Ambigu : le canal, et pas d'e-mail (règle de TCK-766).
      *
      * @param  array<string, mixed>  $params
+     * @param  bool  $aPuPartir  mis à vrai avant d'appeler un pilote, rendu à faux sur un échec sûr
      * @return string|null le canal effectif, ou `null` : à l'e-mail
      */
-    private function parLePont(User $user, Agency $agence, array $params): ?string
+    private function parLePont(User $user, Agency $agence, array $params, bool &$aPuPartir): ?string
     {
         $code = NotificationCode::OwnerWeeklyDigest;
         $event = (string) $code->preferenceEvent();
@@ -245,8 +272,11 @@ final class ResumeDuLundi
                 continue;
             }
 
+            $aPuPartir = true;
             $resultat = $canal->envoyerGabarit($telephone, self::GABARIT, $locale, $variables, ['agency_id' => null]);
             if (! $resultat->envoye() && ! $resultat->ambigu) {
+                $aPuPartir = false;
+
                 continue;
             }
 

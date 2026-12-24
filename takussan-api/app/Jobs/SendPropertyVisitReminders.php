@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Domain\Notifications\NotificationCode;
 use App\Domain\Notifications\NotificationTarget;
+use App\Jobs\Concerns\AlertsOnFirstFailure;
 use App\Models\Enums\VisitStatus;
 use App\Models\PropertyVisit;
 use App\Models\User;
@@ -43,7 +44,7 @@ use Illuminate\Support\Facades\DB;
  */
 class SendPropertyVisitReminders implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use AlertsOnFirstFailure, Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     /** @var list<array{window:string,meta_key:string,minutes:int,tolerance:int}> */
     private const WINDOWS = [

@@ -202,6 +202,34 @@ class ReglagesDuCopiloteBrancheTest extends TestCase
         $this->assertFalse(app(AiBudget::class)->exhausted(new UsageDEssai, null, $this->agence->id));
     }
 
+    /** P292.02 (TCK-3496) — vide enregistré : aucun plafond par agence ; seule l'absence de ligne rend la main à la clé d'environnement. */
+    public function test_un_plafond_par_agence_vide_ne_reprend_pas_la_cle_d_environnement(): void
+    {
+        config(['ai.budgets.daily_per_agency_usd' => '1.00', 'ai.budgets.daily_global_usd' => '8.33']);
+        AiCall::query()->create(['usage_key' => 'essai.autre', 'outcome' => 'success', 'cost_estimate_usd' => '1.50', 'agency_id' => $this->agence->id]);
+        $epuise = fn (): bool => app(AiBudget::class)->exhausted(new UsageDEssai, null, $this->agence->id);
+        $this->actingAsRole('super_admin');
+
+        $this->assertTrue($epuise(), 'aucune ligne : la clé d\'environnement, 1 $');
+        $this->assertSame('1.00', $this->plafondAffiche());
+
+        $this->patchJson('/api/admin/settings', ['ai.daily_budget_per_agency_usd' => '5'])->assertOk();
+        $this->assertFalse($epuise());
+        $this->patchJson('/api/admin/settings', ['ai.daily_budget_per_agency_usd' => null])->assertOk();
+
+        $this->assertFalse($epuise(), 'vidé : aucun plafond par agence');
+        $this->assertNull($this->plafondAffiche());
+
+        config(['ai.budgets.daily_global_usd' => '1.20']);
+        $this->assertTrue($epuise(), 'le plafond global tient toujours');
+    }
+
+    private function plafondAffiche(): mixed
+    {
+        return collect($this->getJson('/api/admin/settings')->assertOk()->json('data'))
+            ->flatten(1)->firstWhere('key', 'ai.daily_budget_per_agency_usd')['value'];
+    }
+
     public function test_le_plafond_par_agence_prend_son_defaut_dans_la_configuration_et_refuse_zero(): void
     {
         config(['ai.budgets.daily_per_agency_usd' => '0.10']);
