@@ -28433,7 +28433,8 @@
         "preavisSansDate": "Préavis",
         "vacantDepuis": "Vacant depuis {jours} j",
         "vacant": "Vacant",
-        "rembourse": "Reçu puis remboursé"
+        "rembourse": "Reçu puis remboursé",
+        "loueAPartirDu": "Loué à partir du {date}"
       },
       "etatCourt": {
         "paye": "Payé",
@@ -28445,7 +28446,8 @@
         "preavisSansDate": "Préavis",
         "vacantDepuis": "Vacant {jours} j",
         "vacant": "Vacant",
-        "rembourse": "Remboursé"
+        "rembourse": "Remboursé",
+        "loueAPartirDu": "Loué dès le {date}"
       },
       "loyer": {
         "parPeriode": "{montant} / {periode}",
@@ -28542,7 +28544,9 @@
         "ouvrir": "Ouvrir l’annonce"
       },
       "vacant": {
-        "detail": "Aucun bail ne court sur ce bien."
+        "detail": "Aucun bail ne court sur ce bien.",
+        "bailSigne": "Un bail signé va commencer.",
+        "bailSigneAvec": "Bail signé avec {nom}."
       },
       "loyers": {
         "titre": "Loyers",

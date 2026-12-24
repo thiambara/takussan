@@ -28433,7 +28433,8 @@
         "preavisSansDate": "Notice",
         "vacantDepuis": "Vacant for {jours} days",
         "vacant": "Vacant",
-        "rembourse": "Received, then refunded"
+        "rembourse": "Received, then refunded",
+        "loueAPartirDu": "Rented from {date}"
       },
       "etatCourt": {
         "paye": "Paid",
@@ -28445,7 +28446,8 @@
         "preavisSansDate": "Notice",
         "vacantDepuis": "Vacant {jours} d",
         "vacant": "Vacant",
-        "rembourse": "Refunded"
+        "rembourse": "Refunded",
+        "loueAPartirDu": "From {date}"
       },
       "loyer": {
         "parPeriode": "{montant} / {periode}",
@@ -28542,7 +28544,9 @@
         "ouvrir": "Open the listing"
       },
       "vacant": {
-        "detail": "No lease is running on this property."
+        "detail": "No lease is running on this property.",
+        "bailSigne": "A signed lease is about to start.",
+        "bailSigneAvec": "Lease signed with {nom}."
       },
       "loyers": {
         "titre": "Rent",

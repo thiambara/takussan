@@ -413,6 +413,9 @@ class PropertyResource extends BaseResource
     private function buildOccupancy(array $block): array
     {
         $block['vacant_since'] = $this->calendarDate($block['vacant_since']);
+        if (is_array($block['next_lease'] ?? null)) {
+            $block['next_lease']['start_date'] = $this->calendarDate($block['next_lease']['start_date']);
+        }
         if (is_array($block['lease'] ?? null)) {
             $block['lease']['start_date'] = $this->calendarDate($block['lease']['start_date']);
             $block['lease']['end_date'] = $this->calendarDate($block['lease']['end_date']);

@@ -23,6 +23,7 @@ export type EtatDuMois =
   | { readonly ton: 'neutre'; readonly cle: 'rembourse' }
   | { readonly ton: 'neutre'; readonly cle: 'aEcheance'; readonly date: string | null }
   | { readonly ton: 'info'; readonly cle: 'preavis'; readonly date: string | null }
+  | { readonly ton: 'info'; readonly cle: 'loueAPartirDu'; readonly date: string }
   | { readonly ton: 'avertissement'; readonly cle: 'vacantDepuis'; readonly jours: number }
   | { readonly ton: 'avertissement'; readonly cle: 'vacant' };
 
@@ -61,6 +62,8 @@ export function etatDuMois(p: PropertyListItem, aujourdhui: Date): EtatDuMois | 
   const occupation = p.occupancy;
   if (!occupation) return null;
   if (occupation.state === 'vacant') {
+    // TCK-3538 — le prochain bail est signé : le bien n'est plus à relouer.
+    if (occupation.next_lease) return { ton: 'info', cle: 'loueAPartirDu', date: occupation.next_lease.start_date };
     return occupation.vacant_since
       ? { ton: 'avertissement', cle: 'vacantDepuis', jours: joursDepuis(occupation.vacant_since, aujourdhui) }
       : { ton: 'avertissement', cle: 'vacant' };
@@ -107,7 +110,7 @@ export function loyerDuBien(p: PropertyListItem): {
   return { montant: p.price, devise: p.currency ?? 'XOF', periode: p.rent_period ?? 'monthly' };
 }
 
-/** « Publier l'annonce » : un bien à louer, vacant, qui n'est pas en ligne. */
+/** « Publier l'annonce » : un bien à louer, vacant, qui n'est pas en ligne, et dont aucun bail signé ne va commencer. */
 export function publicationProposee(p: PropertyListItem): boolean {
-  return !estAVendre(p) && p.occupancy?.state === 'vacant' && p.is_online === false;
+  return !estAVendre(p) && p.occupancy?.state === 'vacant' && !p.occupancy.next_lease && p.is_online === false;
 }

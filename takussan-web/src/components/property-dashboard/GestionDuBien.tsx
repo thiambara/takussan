@@ -73,6 +73,9 @@ export function PuceEtatDuMois({
     case 'vacantDepuis':
       libelle = t(etat.cle, { jours: etat.jours });
       break;
+    case 'loueAPartirDu':
+      libelle = t(etat.cle, { date: fmt.jourMois(etat.date, aujourdhui) });
+      break;
     case 'aEcheance':
     case 'preavis':
       libelle = etat.date

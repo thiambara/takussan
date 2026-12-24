@@ -22,11 +22,12 @@ import {
   BlocAVenir,
   BlocBailleur,
   BlocCeMois,
-  BlocResponsable,
   BlocOccupant,
+  BlocResponsable,
   Carte,
   Cle,
   LigneLien,
+  nomDuLocataire,
   TitreBloc,
   useMoisDeLEcheance,
 } from './PiecesDeLaLocation';
@@ -179,22 +180,36 @@ function LocationVacante({
 }) {
   const t = useTranslations('propertyDashboard.fiche');
   const tGestion = useTranslations('propertyDashboard.gestion');
+  const f = useFormatteurs();
   const etat = etatDuMois(property, aujourdhui);
   const titre =
-    etat?.cle === 'vacantDepuis' ? tGestion('etat.vacantDepuis', { jours: etat.jours }) : tGestion('ligne.sansLocataire');
+    etat?.cle === 'loueAPartirDu'
+      ? tGestion('etat.loueAPartirDu', { date: f.jourMois(etat.date, aujourdhui) })
+      : etat?.cle === 'vacantDepuis'
+        ? tGestion('etat.vacantDepuis', { jours: etat.jours })
+        : tGestion('ligne.sansLocataire');
+  // TCK-3538 — le prochain bail est signé : son locataire si le lecteur y a droit, et rien n'est mis en avant pour relouer.
+  const prochain = property.occupancy?.next_lease ?? null;
   return (
     <div className="space-y-3">
       <Carte className="p-5">
         <h2 className="text-lg font-semibold" data-testid="etat-vacant">
           {titre}
         </h2>
-        <p className="mt-1 text-sm text-muted-foreground">{t('vacant.detail')}</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {prochain?.tenant ? t('vacant.bailSigneAvec', { nom: nomDuLocataire(prochain) ?? '—' }) : t(prochain ? 'vacant.bailSigne' : 'vacant.detail')}
+        </p>
         <div className="mt-4 flex flex-wrap gap-2">
-          <Link href={`/app/leases/new?property=${property.id}`} className={cn(buttonVariants())}>
+          {prochain?.id !== undefined ? (
+            <Link href={`/app/leases/${prochain.id}`} className={cn(buttonVariants())}>
+              {t('gestes.voirLeBail')}
+            </Link>
+          ) : null}
+          <Link href={`/app/leases/new?property=${property.id}`} className={cn(buttonVariants({ variant: prochain ? 'outline' : 'default' }))}>
             <FilePlus2 className="size-4" strokeWidth={1.75} aria-hidden="true" />
             {t('gestes.creerUnBail')}
           </Link>
-          {property.is_online === false ? (
+          {property.is_online === false && !prochain ? (
             <Button type="button" variant="outline" onClick={onOuvrirLAnnonce}>
               <Globe className="size-4" strokeWidth={1.75} aria-hidden="true" />
               {tGestion('publier')}

@@ -1114,7 +1114,8 @@ class Property extends AbstractModel implements HasMedia
     /**
      * TCK-2637 — vacant depuis `$days` jours au moins : vacant, et le dernier bail a pris fin
      * ({@see Occupation::lastEnd()}) il y a `$days` jours ou plus. Un bien jamais loué n'a pas de
-     * date de vacance (`vacant_since` nul) : il n'y entre pas.
+     * date de vacance (`vacant_since` nul) : il n'y entre pas. TCK-3538 — un bien dont le prochain bail est signé non
+     * plus ({@see Occupation::upcoming()}) : il n'est plus à relouer.
      *
      * @param  Builder<Property>  $query
      * @return Builder<Property>
@@ -1124,6 +1125,8 @@ class Property extends AbstractModel implements HasMedia
         $lastEnd = Occupation::lastEnd($query->qualifyColumn('id'));
 
         return $query->occupancyState('vacant')
+            ->whereNotExists(fn ($leases) => Occupation::upcoming($leases->selectRaw('1')->from('leases'))
+                ->whereColumn('leases.property_id', $query->qualifyColumn('id')))
             ->whereRaw('('.$lastEnd->toSql().') <= ?::date', [...$lastEnd->getBindings(), now()->subDays($days)->toDateString()]);
     }
 
