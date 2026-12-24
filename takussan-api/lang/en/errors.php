@@ -439,6 +439,7 @@ return [
         'unsupported_target' => 'This kind of item cannot be invoiced.',
     ],
     'kyc' => [
+        'document_file_missing' => 'This document\'s file cannot be found.',
         'documents_missing' => 'Missing KYC documents: :missing.',
         'locked' => 'A verified KYC file is locked.',
         'not_transitionable' => 'Only a submitted KYC file can be reviewed.',

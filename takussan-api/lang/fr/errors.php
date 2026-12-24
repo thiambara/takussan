@@ -439,6 +439,7 @@ return [
         'unsupported_target' => 'Ce type d\'objet ne peut pas être facturé.',
     ],
     'kyc' => [
+        'document_file_missing' => 'Le fichier de cette pièce est introuvable.',
         'documents_missing' => 'Pièces KYC manquantes : :missing.',
         'locked' => 'Un dossier KYC vérifié est verrouillé.',
         'not_transitionable' => 'Seul un dossier KYC soumis peut être instruit.',

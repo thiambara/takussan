@@ -10,6 +10,7 @@ use App\Services\Media\PrivateMediaAccess;
 use App\Services\Privacy\PersonalDataAccessLogger;
 use Illuminate\Http\Request;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
+use Throwable;
 
 class KycDocumentController extends Controller
 {
@@ -27,7 +28,16 @@ class KycDocumentController extends Controller
         // TCK-539 — EN FLUX, pas par redirection présignée : c'est une pièce d'identité, et une
         // URL présignée est un droit au porteur que la déconnexion ne révoque pas. Le fichier
         // est petit ; il ne sort qu'après les trois gardes, à chaque lecture.
-        return $access->stream($media, 'inline');
+        // TCK-3433 (P289.07) — un fichier perdu se dit ; un disque qui ne répond pas lève toujours.
+        try {
+            return $access->stream($media, 'inline');
+        } catch (Throwable $e) {
+            if ($access->fichierPresent($media)) {
+                throw $e;
+            }
+            report($e);
+            abort_code(404, 'kyc.document_file_missing');
+        }
     }
 
     /**

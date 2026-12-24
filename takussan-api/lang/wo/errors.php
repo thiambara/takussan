@@ -439,6 +439,7 @@ return [
         'unsupported_target' => 'Xeetu mbir mii mënuñu ko facturer.',
     ],
     'kyc' => [
+        'document_file_missing' => 'Le fichier de cette pièce est introuvable.',
         'documents_missing' => 'Kayitu KYC yu des: :missing.',
         'locked' => 'Dossier KYC bu ñu dëggal, dañu koy tëj.',
         'not_transitionable' => 'Dossier KYC bu ñu yónni rekk lañu mën a saytu.',

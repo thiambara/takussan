@@ -15831,6 +15831,7 @@
         "expireLe": "expires on {date}",
         "ouvrirLaPiece": "Enlarge the document: {piece}",
         "pieceAlt": "Document: {piece}",
+        "pieceIllisible": "This document cannot be displayed.",
         "coteACote": "Side by side: RCCM and manager's ID",
         "comparezLeGerant": "compare the manager's name",
         "agrandir": "Enlarge",
