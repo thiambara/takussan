@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { CalendarPlus, Plus } from 'lucide-react';
@@ -31,6 +32,7 @@ export function BarreDeLaFiche({
   const t = useTranslations('crm.fiche.fil.barre');
   const personnel = usePersonnelActif();
   const [planifier, setPlanifier] = useState(false);
+  const router = useRouter();
   return (
     <>
       <BarreDAction>
@@ -54,6 +56,8 @@ export function BarreDeLaFiche({
           customer={{ id: customer.id, libelle: nom, telephone: customer.phone ?? null, etape: customer.pipeline_stage ?? null }}
           property={customer.interested_property ? { id: customer.interested_property.id, libelle: customer.interested_property.title } : undefined}
           onClose={() => setPlanifier(false)}
+          // TCK-3514 — « Prochaine action » vient de la page : elle se relit.
+          onPlanifiee={() => router.refresh()}
         />
       ) : null}
     </>

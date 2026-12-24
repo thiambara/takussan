@@ -98,6 +98,7 @@ export function ListeDesClients(props: ListeDesClientsProps) {
   const t = useTranslations('crm.list');
   const tPage = useTranslations('dashboard.pages.customers');
   const { remplacer } = useVueDansLUrl();
+  const router = useRouter();
   const maintenant = useMinuteCourante();
   const lire = useLecteurDuClient(maintenant);
   const [planifier, setPlanifier] = useState<{ readonly client: CustomerListItem; readonly lecture: LectureDuClient } | null>(null);
@@ -269,6 +270,8 @@ export function ListeDesClients(props: ListeDesClientsProps) {
         <PlanifierDialog
           customer={{ id: planifier.client.id, libelle: planifier.lecture.nom, telephone: planifier.client.phone, etape: planifier.client.pipeline_stage }}
           onClose={() => setPlanifier(null)}
+          // TCK-3514 — la prochaine action de la ligne vient de la page : elle se relit.
+          onPlanifiee={() => router.refresh()}
         />
       ) : null}
     </PagePleineLargeur>
