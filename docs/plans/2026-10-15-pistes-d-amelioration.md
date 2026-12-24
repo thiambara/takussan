@@ -10132,7 +10132,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Les conditions générales et particulières d'un bail ne s'affichent jamais sur sa fiche
 - Réf : P302.01
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Resources/LeaseResource.php:79-218`, `takussan-web/src/components/leases/LeaseDetail.tsx:913,974-1000`, `takussan-web/src/types/lease.ts:86`
 - Constat :
@@ -10143,10 +10143,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Aucun test de la fiche ne pose ces clés ; ceux des dialogues les fabriquent (`terms: 'Original terms'`, lu).
   - Établi comment : lecture, puis test temporaire par HTTP.
 - Piste : émettre `terms` et `special_conditions` au détail du bail, à ceux qui lisent déjà le contrat PDF. Garde : un test d'API qui exige les deux clés au `show`, et un test de la fiche qui part de cette réponse.
+- Mesure (2026-12-24, cc288c5b6, mesureur) : relu `LeaseResource::toArray`, `LeaseDetail.tsx:913,974-1000`, `LeasePolicy::view()`, `LeasePolicy::downloadContract()` et `DocumentPdfController::leaseContract()` ; joué par HTTP (tests temporaires retirés, base de test, charge 7 à 8 sur 8 cœurs), bail aux deux textes remplis, lu par son bailleur → `GET /api/leases/{id}` : 50 clés, ni `terms` ni `special_conditions` ; avec `fields[leases]=id,terms,special_conditions` : 200, aucun des deux textes ; contrat PDF : 200 pour le même lecteur. La ligne « Conditions » de la fiche ne peut donc pas s'afficher. Classement : A1, le ticket TCK-2645 (l. 102) demande ces conditions dans la fiche, l'écran et ses libellés existent déjà, et aucun lecteur neuf n'est servi, puisque la fiche et le contrat PDF se jugent par la même règle (`view`). Correctif attendu : émettre les deux clés au détail seul (`viewer` posé), les ranger dans `ressources-de-l-api.ts`, sans rien changer à la liste.
 
 ### Le récapitulatif d'un renouvellement affiche « — » pour les conditions générales, alors que le nouveau bail reprend celles de l'ancien
 - Réf : P302.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : montrer les conditions particulières reprises, en permettre le retrait, et ce que dit un champ vidé
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/leases/LeaseRenewalDialog.tsx:108,131,166,363-368`, `takussan-api/app/Services/Lease/LeaseRenewalService.php:151-152`, `takussan-web/src/components/leases/__tests__/LeaseRenewalDialog.test.tsx:69`
 - Constat :
@@ -10158,10 +10159,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Les tests du dialogue passent parce qu'ils donnent `terms: 'Original terms'` au bail (lu).
   - Établi comment : lecture, test temporaire par HTTP, test de rendu temporaire.
 - Piste : servir les deux textes (P302.01) suffit à préremplir le champ. Montrer aussi les conditions particulières reprises, et permettre d'en retirer. Garde : le test du dialogue part d'un bail tel que l'API le rend, et une ligne inchangée n'est pas surlignée.
+- Mesure (2026-12-24, cc288c5b6, mesureur) : relu `LeaseRenewalDialog.tsx` et `LeaseRenewalService.php:151-152` ; dialogue rendu et renouvellement joué par HTTP (tests temporaires retirés, base de test, charge 7 à 8 sur 8 cœurs) → sans `terms` : champ vide, récapitulatif « Conditions générales — → — » barré et surligné ; avec `terms: 'Original terms'` : champ prérempli, ligne non surlignée ; conditions particulières jamais nommées, même remplies ; renouvellement avec les deux champs à `null` : le nouveau bail porte les deux textes de l'ancien. P302.01 suffit donc pour le champ vide et la ligne surlignée. Il reste qu'un champ vidé par l'agent annonce « — » alors que l'API reprend l'ancien texte (lu), et que les conditions particulières ne se voient pas. Classement : V7, ce reste demande un affichage neuf et de décider si un texte repris peut se retirer. Recommandation : après P302.01, ajouter les conditions particulières au dialogue, préremplies et modifiables comme les générales ; un champ vidé retire le texte, que l'API distingue d'un champ absent ; parce que l'agent confirme ce qu'il lit, et que le bail doit dire la même chose.
 
 ### Une demande de réservation expirée par le délai de l'agence est datée « Expirée » d'un jour futur
 - Réf : P302.03
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/bookings/BookingDetail.tsx:1116-1117`, `takussan-api/app/Http/Resources/BookingResource.php:177`, `takussan-api/app/Services/Booking/BookingExpirationService.php:206-210`
 - Constat :
@@ -10172,10 +10174,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - `docs/models-spec.md:1256` dit que les deux dates ne disent pas la même chose. Le repli sur `expires_at` avait été vu en mesurant P100.02, sans que son effet soit relevé.
   - Établi comment : lecture, test temporaire de la tâche et de l'API, test de rendu temporaire.
 - Piste : émettre `expired_at` dans `BookingResource` ; au front, ne jamais dater l'expiration de l'échéance. Garde : une demande expirée par le délai de l'agence, avec une échéance propre plus tardive → la fiche donne le jour réel.
+- Mesure (2026-12-24, cc288c5b6, mesureur) : relu `BookingDetail.tsx:1116-1117`, `BookingResource::toArray`, `BookingExpirationService::expire()` et `docs/models-spec.md` (« `expires_at` et `expired_at` ne disent pas la même chose ») ; demande de 50 h, délai d'agence de 48 h, échéance propre à 5 jours, tâche jouée (tests temporaires retirés, base de test, charge 7 à 8 sur 8 cœurs) → en base `expired_at` = maintenant ; l'API rend `status: expired`, `expires_at` cinq jours plus tard, sans clé `expired_at`. Fiche rendue le 10 novembre avec `expires_at` au 15 : « Expirée · Dim. 15 nov. · 08:00 » ; sans échéance propre, aucun événement. Classement : A1, la spec écrit le sens des deux dates, et l'écran lit déjà `expired_at` en premier. Correctif attendu : émettre `expired_at` (omis sous un `fields[bookings]` qui ne le lit pas), l'ajouter au contrat de clés et à `ressources-de-l-api.ts`, et retirer le repli sur `expires_at` ; une demande ancienne sans `expired_at` n'a alors pas d'événement daté, comme aujourd'hui sans échéance propre.
 
 ### La liste des paiements d'une réservation donne la date de création de la ligne au lieu de celle du paiement
 - Réf : P302.04
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/bookings/BookingDetail.tsx:515`, `takussan-web/src/types/booking.ts:49-52`, `takussan-api/app/Http/Resources/BookingPaymentResource.php:29-32`, `takussan-web/src/components/bookings/__tests__/BookingDetail.sejour.tck-2877.test.tsx:67`
 - Constat :
@@ -10185,10 +10188,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Quatre fichiers de test au moins donnent `payment_date` à leur réservation, dont un avec `paid_at` à la même heure : aucun ne peut voir l'écart (lu).
   - Établi comment : lecture, test temporaire par HTTP, test de rendu temporaire.
 - Piste : lire `paid_at`, et `created_at` pour une ligne non réglée ; retirer `payment_date` et `confirmed_date` du type et des tests. Garde : `paid_at` et `created_at` à des jours différents.
+- Mesure (2026-12-24, cc288c5b6, mesureur) : relu `BookingDetail.tsx:515`, `types/booking.ts:49-52` et `BookingPaymentResource` ; joué par HTTP et rendu (tests temporaires retirés, base de test, charge 7 à 8 sur 8 cœurs) → `GET /api/bookings/{id}` : le paiement porte `paid_at` et `created_at`, ni `payment_date` ni `confirmed_date`. Fiche rendue avec un acompte créé le 3 novembre et payé le 9 : « Wave · 3 nov. 08:40 » dans la liste, « Acompte payé · Lun. 9 nov. · 18:42 » dans l'historique de la même page. `payment_date` est posé par quatre fichiers de test de la fiche (`grep`). Classement : A1, `paid_at` est la date du règlement que l'API émet (TCK-1180) et que l'historique lit déjà ; aucun montant ni paiement n'est écrit ou recalculé. Correctif attendu : la ligne lit `paid_at`, à défaut `created_at` ; `payment_date` et `confirmed_date` quittent le type, l'historique et les tests.
 
 ### Sur le lien de paiement, changer de fournisseur après un essai abandonné échoue pendant 30 minutes, et la page dit de réessayer « dans un instant »
 - Réf : P302.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : ce que la page publique dit et propose quand un paiement est déjà ouvert
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/pay/PayLinkReception.tsx:717-733`, `takussan-api/app/Services/Payments/PaymentGatewayService.php:273-288,1458-1472`, `takussan-web/src/components/payments/checkout-en-cours.ts`
 - Constat :
@@ -10199,10 +10203,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Aucun test de la page ne joue un refus de `initiate` : l'état réel n'est gardé nulle part (lu).
   - Établi comment : lecture, test temporaire par HTTP, test de rendu temporaire.
 - Piste : réutiliser `checkoutEnCours` sur la page publique : dire quel paiement est ouvert, proposer de le reprendre, donner l'heure où un autre s'ouvrira. Garde : le 409 mesuré, rendu par la page.
+- Mesure (2026-12-24, cc288c5b6, mesureur) : relu `PayLinkReception.tsx:717-733`, `PaymentGatewayService.php:273-288,1458-1472` et `checkout-en-cours.ts` ; joué par HTTP et rendu (tests temporaires retirés, base de test, charge 7 à 8 sur 8 cœurs) → `initiate` par Wave : 200 ; puis par Orange Money : 409 `payment.checkout_in_progress`, avec `provider: wave`, 150 000 XOF et `retry_after` 30 minutes plus tard ; de nouveau par Wave : 200, la même adresse de paiement. Page rendue sur ce 409 après une annulation : « Le paiement a été annulé. Vous pouvez réessayer. », puis « Le paiement n'a pas pu être ouvert. Réessayez dans un instant. » `/app` a déjà un texte pour ce cas dans les trois langues (`payments.gateway.error.checkoutInProgress` : « Un paiement en ligne de {amount} est déjà en cours sur cette échéance. Terminez-le, ou réessayez après {time}. »). Classement : V7, la `Piste` ajoute une proposition de reprise et le nom du fournisseur, donc un texte neuf. Recommandation : lire le 409 par `checkoutEnCours`, dire « Un paiement de {montant} par {fournisseur} est déjà ouvert. Terminez-le, ou choisissez un autre moyen après {heure}. », et laisser le bouton de ce fournisseur pour le reprendre, sans toucher à la règle des 30 minutes ; parce que le bouton Wave rouvre déjà le bon paiement et que rien ne le dit.
 
 ### Au retour d'un paiement que le fournisseur n'a pas encore confirmé, le lien de paiement redemande la somme sans un mot
 - Réf : P302.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : un état neuf « confirmation attendue » sur la page publique, et le sort des boutons de paiement
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/pay/PayLinkReception.tsx:82-100,318-345`, `takussan-web/src/components/payments/retour/issue-du-retour.ts`, `takussan-web/src/components/pay/__tests__/PayLinkReception.test.tsx` (« au retour du fournisseur… »)
 - Constat :
@@ -10213,10 +10218,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le seul test du retour rend un paiement déjà `paid` (lu).
   - Établi comment : lecture, test temporaire par HTTP, test de rendu temporaire.
 - Piste : au retour `success` non confirmé, dire que la confirmation est attendue, relire quelques fois, et ne pas mettre les boutons de paiement en avant. Garde : retour avec `verify` à `pending`, puis `paid`.
+- Mesure (2026-12-24, cc288c5b6, mesureur) : relu `PayLinkReception.tsx:82-100,318-345`, `issue-du-retour.ts` et `PublicPaymentLinkController::verify()` ; joué par HTTP et rendu (tests temporaires retirés, base de test, charge 7 à 8 sur 8 cœurs) → `verify`, Wave en cours : 200, avec le statut de l'échéance tel qu'il était (`late` dans ce jeu, `pending` pour une échéance non échue) ; la garde devra donc couvrir les deux. Page rendue au retour `success` avec `pending` : « À payer 150 000 F CFA » et les deux boutons, aucun mot sur le paiement, et toujours deux requêtes après 4 s : la page ne relit pas. Le second paiement, que le constat n'avait pas joué : 31 minutes après le premier, `initiate` par Wave rend une autre adresse de paiement ; si le premier reste payable chez le fournisseur n'a pas été vérifié. Classement : V7, un état et un texte neufs, et le choix de retirer ou non les boutons. Recommandation : au retour `success` non confirmé, dire « Nous attendons la confirmation de votre paiement. Vous pouvez fermer cette page. », relire l'état quelques fois en respectant la limite de 6 vérifications par minute, et remplacer les boutons par un lien « Le paiement n'a pas abouti ? Réessayer » ; parce que montrer la même somme à payer invite à la payer deux fois.
 
 ### Rien n'empêche un type du front, ni la réponse d'un test, de porter une clé que l'API n'émet pas
 - Réf : P302.07
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/types/booking.ts:49-50,99-120`, `takussan-web/src/types/customer.ts:83`, `takussan-web/src/types/lease.ts`, `takussan-web/src/test/ressources-de-l-api.ts`, `takussan-api/tests/Feature/Api/BookingResourceContractTest.php`
 - Constat :
@@ -10227,10 +10233,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - La doublure commune (`doublerLApi`) ne décrit que trois ressources. Sur 2 121 fichiers de test, 492 remplacent un module de `lib/queries` et lui font rendre ce qu'ils veulent (mesuré par `grep`).
   - Établi comment : scripts temporaires, `grep`, test temporaire par HTTP.
 - Piste : retirer les clés sans source des types, puis une garde qui compare les types de `Booking`, `BookingPayment`, `Lease` et `CustomerDetail` aux clés de leur ressource, avec une liste d'exceptions motivées. L'étendre ressource par ressource. Garde de la garde : remettre `payment_date` dans le type la fait rougir.
+- Mesure (2026-12-24, cc288c5b6, mesureur) : comparé par script les types aux clés écrites dans leur ressource, puis aux clés rendues par `GET /api/bookings/{id}` (tests temporaires retirés, base de test, charge 7 à 8 sur 8 cœurs) → `Booking` déclare neuf clés jamais rendues : `booking_date`, `confirmation_date`, `cancellation_date`, `expired_at`, `price_at_booking`, `reason_for_rejection`, `reason_for_cancellation`, `created_by_id`, `updated_at` ; `BookingPayment`, quatre : `user_id`, `payment_date`, `confirmed_date`, `updated_at` ; `Lease`, cinq absentes de `LeaseResource` : `terms`, `special_conditions`, `guarantor_id`, `termination_reason`, `updated_at` ; `CustomerDetail`, une : `birth_date`, sans trace dans `app` ni `database`, posée par sept fichiers de test. `LeasePayment` : aucun écart. Comptes : 2 121 fichiers de test, 490 qui remplacent un module de `lib/queries` (le constat disait 492). Classement : A5, une garde neuve sans seuil, avec A3 pour des clés que rien ne remplit ; les replis retirés n'ont jamais servi, donc aucun écran ne change. Correctif attendu : retirer ces clés et leurs replis, sauf celles que P302.01 et P302.03 font émettre ; puis un test Vitest qui lit la ressource PHP, comme le fait déjà `api-simulee.test.tsx`, pour ces quatre types, avec une liste d'exceptions motivées pour les clés ajoutées hors de `toArray`. Aucun workflow à modifier.
 
 ### Petites améliorations des réponses de test
 - Réf : P302.08
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/components/accueil/bailleur/__tests__/accueil-bailleur.tck-2850.test.tsx:191`, `takussan-web/src/components/leases/__tests__/LeaseDetail.dossier.tck-2912.test.tsx:208`, `takussan-web/src/components/lien-d-action/__tests__/PageDuLienDAction.tck-2983.test.tsx:166`, `takussan-web/src/components/visits/__tests__/ProposerUnCreneau.test.tsx:83`, `takussan-web/src/hooks/__tests__/useInitiatePayment.relire-409.tck-2650.test.tsx:25`
 - Constat :
@@ -10240,3 +10247,4 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Aucun de ces écarts ne cache de défaut aujourd'hui : l'écran n'y lit pas la valeur, ou affiche le message reçu (lu). Un écran qui se mettrait à les lire serait gardé par un état qui n'arrive pas.
   - Établi comment : script temporaire, puis lecture de chaque test.
 - Piste : remplacer ces valeurs par celles de l'API. Une garde pourrait refuser, dans les tests, un code de refus que `takussan-api/lang/fr/errors.php` ne connaît pas, sauf ceux nommés exprès comme inconnus.
+- Mesure (2026-12-24, cc288c5b6, mesureur) : relu les cinq lignes, `PayoutStatus`, `MaintenanceStatus`, `GestesDeLaVisite` et `lang/fr/errors.php` : `pending_approval`, `quote_pending`, `visit.not_confirmable`, `visit.not_reschedulable` et `payment.already_paid` n'existent pas dans l'API. Remplacées, le temps de la mesure, par `awaiting_approval`, `quote_submitted`, `visit.not_scheduled_confirm`, `visit.reschedule_inactive` et `payment.not_payable`, puis joué les cinq fichiers (charge 8 sur 8 cœurs) → 50 tests sur 50 verts : ces écarts ne cachent aucun défaut aujourd'hui. Classement : A5, des tests seuls, sans code ni texte touché. Correctif attendu : ces cinq remplacements ; la garde sur les codes de refus reste facultative, sans seuil.
