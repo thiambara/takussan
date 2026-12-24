@@ -12,13 +12,17 @@ use App\Models\Enums\PayoutStatus;
 use App\Models\Lease;
 use App\Models\MaintenanceRequest;
 use App\Models\Payout;
+use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Property;
 use App\Models\ServiceProviderBill;
 use App\Models\User;
+use App\Services\Agency\AgencyMemberRemovalService;
+use App\Services\Membership\TeamMemberSuspensionService;
 use App\Services\Payout\PayoutApprovalRule;
 use App\Services\Payout\PayoutApprovers;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Activitylog\Models\Activity;
 use Tests\Concerns\BuildsMoneyOut;
 use Tests\Concerns\CreatesAgencyMembers;
@@ -159,6 +163,52 @@ class PayoutApprovalThresholdTest extends TestCase
 
         $this->confirmedBy($second, $agency->id, null);
         $this->assertNull($agency->fresh()->payout_approval_threshold);
+    }
+
+    /**
+     * P275.05 (TCK-3331 ; ADR-0039 § 4, amendement du 2026-12-23) — la demande de relâchement tombe avec son
+     * demandeur : le dernier approbateur ne la confirme plus seul.
+     *
+     * @param  ?string  $depart  ce qui arrive au demandeur avant la confirmation ; `null` : rien
+     */
+    #[DataProvider('departsDuDemandeur')]
+    public function test_a_relaxation_falls_with_its_requester(?string $depart): void
+    {
+        $agency = $this->moneyAgency();
+        $a = $this->agencyAdmin($agency);
+        $b = $this->agencyAdmin($agency);
+        $agency->forceFill(['payout_approval_threshold' => 100_000])->save();
+        Sanctum::actingAs($a);
+        $this->patchJson("/api/agencies/{$agency->id}", ['payout_approval_threshold' => null])->assertStatus(202);
+
+        match ($depart) {
+            'suspendu' => app(TeamMemberSuspensionService::class)->suspend($agency, $a, $b),
+            'retiré' => app(AgencyMemberRemovalService::class)->remove($agency, $a, $b, leaveUnassigned: true),
+            'privé de payouts.create' => AgencyAdminProfile::query()->where('user_id', $a->id)->update([
+                'agency_role_id' => $this->adminWithout($agency, Capability::PayoutsCreate)->agencyAdminProfiles()->value('agency_role_id'),
+            ]),
+            null => null,
+        };
+
+        Sanctum::actingAs($b);
+        $confirmation = $this->postJson("/api/agencies/{$agency->id}/payout-threshold/confirm", ['expected_threshold' => null]);
+
+        if ($depart === null) {
+            $confirmation->assertOk();
+            $this->assertNull($agency->fresh()->payout_approval_threshold);
+
+            return;
+        }
+        $confirmation->assertStatus(422)->assertJsonPath('code', 'payout.threshold_request_expired');
+        $this->assertEquals(100000, (float) $agency->fresh()->payout_approval_threshold);
+        $this->assertNull($agency->fresh()->pending_payout_threshold_requested_at, 'la demande est effacée');
+        $this->assertSame(1, Activity::query()->where('description', 'agency_payout_threshold_relax_expired')->where('subject_id', $agency->id)->count());
+    }
+
+    /** @return array<string, array{0: ?string}> */
+    public static function departsDuDemandeur(): array
+    {
+        return ['toujours là' => [null], 'suspendu' => ['suspendu'], 'retiré' => ['retiré'], 'privé de payouts.create' => ['privé de payouts.create']];
     }
 
     public function test_the_threshold_is_not_mass_assignable(): void

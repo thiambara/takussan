@@ -130,7 +130,11 @@ final class PayoutApprovalThreshold
 
             // N-4 — expirée, la demande est effacée (et l'effacement tracé) AVANT le refus : un
             // refus levé dans la transaction annulerait l'effacement.
-            if (self::isExpired($locked->pending_payout_threshold_requested_at)) {
+            // P275.05 (TCK-3331) — une demande dont l'auteur n'est plus approbateur tombe de même : le
+            // dernier approbateur relâcherait seul, au nom de quelqu'un qui n'en décide plus.
+            $holders = $this->approvers->holders($locked);
+            if (self::isExpired($locked->pending_payout_threshold_requested_at)
+                || ! $this->isAmong($holders, $locked->pending_payout_threshold_requested_by_id)) {
                 activity()
                     ->causedBy($actor)
                     ->performedOn($locked)
@@ -151,7 +155,7 @@ final class PayoutApprovalThreshold
                 SegregationOfDuties::STEP_APPROVE,
             );
 
-            abort_code_unless($this->isAmong($this->approvers->holders($locked), $actor->id), 403, 'http.forbidden');
+            abort_code_unless($this->isAmong($holders, $actor->id), 403, 'http.forbidden');
 
             $old = $locked->payout_approval_threshold === null ? null : (float) $locked->payout_approval_threshold;
             $new = $locked->pending_payout_threshold === null ? null : (float) $locked->pending_payout_threshold;
