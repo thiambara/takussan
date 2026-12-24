@@ -6995,7 +6995,7 @@ d'un paiement suit les règles de la confirmation (lu). Non mesuré : la course 
 
 ### La préparation d'un reversement annonce un net sans la reprise due par le bailleur : 180 000 lus, 72 000 enregistrés
 - Réf : P281.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : net annoncé et jugement d'approbation d'un reversement
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Payout/PayoutPreparationService.php:59-77`, `takussan-api/app/Services/Model/PayoutService.php:484-489,525`, `takussan-api/app/Http/Resources/PayoutResource.php`, `takussan-web/src/components/payments/CreatePayoutDialog.tsx:422`
 - Constat :
@@ -7006,10 +7006,11 @@ d'un paiement suit les règles de la confirmation (lu). Non mesuré : la course 
   - L'affichage des reprises est un reste écrit de P205.01 (TCK-2151). Le fait neuf est l'annonce d'approbation fausse, et l'écart chiffré entre l'écran et l'écriture.
   - Établi comment : lecture, puis test temporaire par HTTP ; la reprise a été insérée en base de test.
 - Piste : la préparation rend la reprise imputée et le net après reprise, par `PayoutClawbacks::outstanding()` et `plan()`, et juge l'approbation sur ce net ; l'écran en montre la ligne, et le reversement créé la rend. Test : préparation et création donnent le même net et le même besoin d'approbation, reprise partielle puis totale.
+- Mesure (2026-12-24, 4c1088b8d, mesureur) : relu `PayoutPreparationService::prepare()` (aucune lecture de `PayoutClawbacks`), `PayoutService::createLocked()` (`plan()` puis `initialStatus()` sur le net après reprise) et `CreatePayoutDialog.tsx` ; test PHPUnit temporaire (retiré, base de test, charge 3 à 5 sur 8 cœurs), par HTTP, loyer de 200 000 à 10 %, seuil de 100 000 → sans reprise : préparation 180 000, création 201 à 180 000, `awaiting_approval` ; reprise due de 108 000 : préparation 180 000 et `requires_approval` vrai, création 201 à 72 000, `pending` ; reprise de 500 000 : préparation 180 000, création 201 à 0, `pending`. Aucune clé de la préparation ni de `PayoutResource` ne nomme la reprise, alors que `payouts.clawback_amount` la porte (108 000, puis 180 000). Le constat tient ; les reprises ont été insérées en base de test. Classement : V1, le correctif change le net annoncé et ce qui décide de l'annonce d'approbation d'un reversement.
 
 ### Deux baux signés sur le même logement aux mêmes dates sont actifs ensemble, et ni le préremplissage ni le sélecteur ne disent qu'il est occupé
 - Réf : P281.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : prévenir ou refuser un second bail, et le cas du bien loué à plusieurs
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Model/LeaseService.php:126-205,504-528`, `takussan-api/app/Services/Lease/LeaseDefaults.php:64-158`, `takussan-web/src/lib/queries/leases.ts:83-121`, `takussan-web/src/components/leases/CreateLeaseForm.tsx:495,903,1517-1524`
 - Constat :
@@ -7019,10 +7020,11 @@ d'un paiement suit les règles de la confirmation (lu). Non mesuré : la course 
   - Le sélecteur écarte les biens `rented`, mais le bien occupé reste `available`. L'API rend `occupancy.state = occupied` (mesuré) ; l'écran ne s'en sert que pour trier, et l'étiquette ne dit que référence, titre et prix (lu).
   - Établi comment : lecture, puis test temporaire. L'écran n'a pas été joué.
 - Piste : décider entre prévenir et refuser. Au moins, `leases/defaults` rend le bail qui occupe le bien et sa fin, et le formulaire le dit avant l'envoi. Si l'on refuse, que ce soit à l'activation, sous le verrou du bien, par la règle de `bauxQuiOccupent`, hors renouvellement et avec une exception à trancher pour un bien loué à plusieurs. Test : deux baux aux dates communes, puis deux baux qui se suivent.
+- Mesure (2026-12-24, 4c1088b8d, mesureur) : relu `LeaseService::prepare()` et `completeActivation()`, `LeaseSignatureService::signOnPaper()`, `BookingService::bauxQuiOccupent()`, `LeaseDefaults::for()` et `CreateLeaseForm.tsx:492-496` ; test PHPUnit temporaire (retiré, base de test, charge 3 à 5 sur 8 cœurs), par HTTP, un bien `available`, deux baux du 2026-10-01 au 2027-09-30 à deux locataires → 201 et 201, puis `POST /api/leases/{id}/activate` avec le contrat papier → 200 et 200 : les deux `active`, 12 échéances chacun, bien toujours `available` ; `leases/defaults` rend 200 sans clé sur un bail en cours. Précision : `occupancy.state` vaut `vacant` tant que les baux n'ont pas commencé (lu au 2026-09-20) et `occupied` ensuite (lu au 2026-10-15) ; avant le début, le tri du sélecteur ne distingue donc même pas ce bien. Aucune règle sur deux baux simultanés trouvée dans les ADR ni les specs (`grep`) ; TCK-2747 ne juge que la candidature. Classement : V7, la Piste laisse à choisir entre prévenir et refuser, et l'exception d'un bien loué à plusieurs.
 
 ### Un prestataire au compte bloqué est suggéré et reste au carnet actif, puis son choix est refusé
 - Réf : P281.03
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/SuggestedProvidersController.php:59-70`, `takussan-api/app/Rules/AssignableProvider.php`, `takussan-api/app/Http/Controllers/Api/Admin/UserLifecycleController.php:56`, `takussan-web/src/lib/queries/maintenance-files.ts:144-148`
 - Constat :
@@ -7032,10 +7034,11 @@ d'un paiement suit les règles de la confirmation (lu). Non mesuré : la course 
   - Il occupe l'une des trois places de suggestion, et le message ne dit pas que son compte est bloqué.
   - Établi comment : lecture, puis test temporaire par HTTP.
 - Piste : écrire une seule fois en SQL le prédicat d'un prestataire assignable, compte joignable compris, et le lire dans la suggestion et dans le carnet proposé au choix. Test : tout prestataire suggéré est accepté par `PATCH`, compte bloqué compris dans le jeu.
+- Mesure (2026-12-24, 4c1088b8d, mesureur) : relu `SuggestedProvidersController` (`active()` et collaboration active, rien sur `users.status`), `AssignableProvider` (`PrimaryPropertyContact::joignable()` : ni `blocked` ni `deleted`) et `useCarnetActif` ; test PHPUnit temporaire (retiré, base de test, charge 3 à 5 sur 8 cœurs), par HTTP, prestataire seul du carnet, compte `active`, `blocked` puis `deleted` → suggéré (200) et présent dans `service-providers?filter[status]=active` les trois fois ; `PATCH` avec `assigned_to` → 200, 422 et 422 « This account cannot receive the request… ». Le constat tient, et vaut aussi pour un compte `deleted`. Classement : A1, le contrat est écrit : la suggestion annonce « les assignables » (en-tête du contrôleur, TCK-2652) et la règle du compte joignable est posée par TCK-1786 (P120.03) ; correctif : le même prédicat en SQL dans la suggestion et dans la seule liste proposée au choix, sans changer la page du carnet, le téléphone du prestataire à relancer, ni la règle d'assignation.
 
 ### Bien supprimé : l'intervention rouverte se réassigne, mais la suggestion de prestataires rend 403 et l'écran dit que personne n'exerce ce métier
 - Réf : P281.04
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/SuggestedProvidersController.php:45-47`, `takussan-api/app/Models/MaintenanceRequest.php:390-399`, `takussan-web/src/components/maintenance/fiche/ChoixDuPrestataire.tsx:112,125`, `takussan-web/src/messages/fr.json:7191`
 - Constat :
@@ -7044,10 +7047,11 @@ d'un paiement suit les règles de la confirmation (lu). Non mesuré : la course 
   - L'écran traite toute erreur comme une liste vide : « Aucun prestataire du carnet ne déclare ce métier » (lu). La phrase est fausse ici, et pour toute panne de cette lecture. Le carnet entier s'ouvre dessous, ce qui laisse un moyen d'agir. Hors du dispatch, « Réassigner » n'est offert qu'en retard (lu).
   - Établi comment : lecture, puis test temporaire ; l'état a été posé en base de test, l'écran n'a pas été joué.
 - Piste : lire `bienSuivi()` dans la suggestion ; à l'écran, distinguer l'échec de lecture de la liste vide. Test : bien supprimé, la suggestion répond comme la fiche ; front, une lecture en 500 ne dit pas « aucun prestataire ».
+- Mesure (2026-12-24, 4c1088b8d, mesureur) : relu `SuggestedProvidersController` (`property()`, sans corbeille), `MaintenanceRequest::bienSuivi()`, `ChoixDuPrestataire.tsx` (`isError` traité comme une liste vide) et `lib/maintenance/fiche.ts` ; test PHPUnit temporaire (retiré, base de test, charge 3 à 5 sur 8 cœurs), intervention rendue, bien supprimé par `DELETE /api/properties/{id}` (204, le bail passé `terminated` en base au préalable), résolution contestée par l'admin (200, `in_progress`) → pour l'admin : fiche 200, `suggested-providers` 403, `PATCH assigned_to` vers un autre prestataire 200 ; témoin, bien en place : 200, 200, 200. Précision : une intervention déjà `in_progress` à la suppression ne montre pas l'écart, elle rend 403 partout, fiche comprise. L'écran est lu, pas joué. Classement : A1, ADR-0138 (point 4 et amendement du 2026-12-23) dit que supprimer un bien ne change pas qui agit sur ses lignes ; correctif : `bienSuivi()` dans la suggestion, sous les mêmes droits, et à l'écran l'échec de lecture dit par un texte existant (`maintenance.files.erreurCourte`) au lieu de « aucun prestataire », le carnet restant ouvert.
 
 ### Dans une agence individuelle, « préparer un reversement » est offert à l'hôte alors qu'aucun bénéficiaire ne peut aboutir
 - Réf : P281.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : retirer le bouton à l'hôte, et ce que lit l'admin aussi bailleur
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Model/PayoutService.php:102-111`, `takussan-api/app/Services/Payout/PayoutPreparationService.php:36-44`, `takussan-api/app/Http/Controllers/Api/OwnerProfileController.php:67`, `takussan-web/src/components/payments/PaymentsTabs.tsx:55,101-106`, `takussan-web/src/components/payments/CreatePayoutDialog.tsx`
 - Constat :
@@ -7058,10 +7062,11 @@ d'un paiement suit les règles de la confirmation (lu). Non mesuré : la course 
   - ADR-0039 § 2 dit que le `Payout` y trace « ce que la plateforme rend à l'hôte » ; aucune voie trouvée ne l'écrit (à vérifier).
   - Établi comment : lecture, puis test temporaire par HTTP ; l'écran n'a pas été joué.
 - Piste : la préparation lit les mêmes refus que la création, écrits une fois ; le bouton ne s'offre pas dans une agence `individual`, où l'argent sort par la plateforme ; dans une agence standard, l'écran dit d'emblée qu'un collègue doit préparer ce reversement. Test : tout refus de personne à la création l'est aussi à la préparation.
+- Mesure (2026-12-24, 4c1088b8d, mesureur) : relu `PayoutService::create()` (`payout.individual_third_party`, puis `assertDistinct`), `PayoutPreparationService::prepare()` (aucun des deux refus), `OwnerProfileController::index` (`ensureStandardForNonGlobal`), `PaymentsTabs.tsx`, `CreatePayoutDialog.tsx` (`owners.isError` jamais lu) et ADR-0039 § 2 ; test PHPUnit temporaire (retiré, base de test, charge 3 à 5 sur 8 cœurs), par HTTP, agence `individual`, hôte admin et bailleur : pour lui-même, préparation 200 (180 000) puis création 403 `segregation.prepare` ; pour un tiers, 200 (90 000) puis 422 ; `GET /api/owners` → 403 `agency.standard_only` ; ses capacités portent `payouts.create`. Agence `standard`, admin aussi bailleur : 200 puis 403 pour lui-même, 200 puis 201 pour un tiers. Précision : « aucun bénéficiaire » vaut pour l'hôte seul admin ; `PayoutBypassTest::test_m1` attend 201 (lu) quand un second admin de l'agence `individual` prépare le reversement de l'hôte. L'écran est lu, pas joué. Classement : V7, retirer un bouton visible et écrire un texte neuf pour l'admin aussi bailleur sont des choix de produit, et le cas du second admin est à trancher.
 
 ### Une facture annulée reste suggérée à sa ligne de relevé, et « Valider » rend 422
 - Réf : P281.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : étendre à l'annulation d'une facture la règle décidée pour P157.06
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Model/InvoiceService.php:180-201`, `takussan-api/app/Services/Accounting/ReconciliationManager.php:112-121`, `takussan-web/src/components/admin/reconciliation/StatementDetail.tsx:249-268`
 - Constat :
@@ -7071,10 +7076,11 @@ d'un paiement suit les règles de la confirmation (lu). Non mesuré : la course 
   - Le « Confirmer les N » de l'écran part des paiements en attente, pas des lignes : l'effet sur le lot depuis l'écran n'est pas établi.
   - Établi comment : lecture, puis test temporaire par HTTP.
 - Piste : à l'annulation, remettre `unmatched` les lignes suggérées sur la facture, dans la même transaction. Test : facture annulée → plus aucune ligne `suggested` ne la vise.
+- Mesure (2026-12-24, 4c1088b8d, mesureur) : relu `InvoiceService::cancel()` (aucune lecture des lignes de relevé), `ReconciliationManager::confirmMatch()`, `MatchBankStatementLinesJob` (lignes `unmatched` seules) et `StatementDetail.tsx` ; test PHPUnit temporaire (retiré, base de test, charge 3 à 5 sur 8 cœurs), facture `sent` de 70 000, ligne suggérée à 95 par le job → `POST /api/invoices/{id}/cancel` 200, facture `cancelled`, ligne toujours `suggested` sur elle ; `match` → 422 « Only a sent, overdue or paid invoice… » ; `confirm-batch` → 422 ; le job rejoué laisse la ligne `suggested`. Le constat tient ; « Chercher » reste offert sur la ligne (lu), ce qui laisse un moyen d'agir. Classement : V7, la décision du porteur sur P157.06 (TCK-1919) ne porte que sur la confirmation d'une autre ligne ; l'étendre à l'annulation change le rapprochement, et le doute classe à valider.
 
 ### Un paiement saisi après l'import du relevé n'est jamais suggéré, même quand la ligne porte sa référence exacte
 - Réf : P281.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : relance automatique ou geste à l'écran
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Jobs/Accounting/ParseBankStatementJob.php:158`, `takussan-api/app/Jobs/Accounting/MatchBankStatementJob.php:55`, `takussan-api/app/Jobs/Accounting/MatchBankStatementLinesJob.php`
 - Constat :
@@ -7083,10 +7089,11 @@ d'un paiement suit les règles de la confirmation (lu). Non mesuré : la course 
   - Une agence qui découvre un virement sur son relevé, puis saisit le paiement, doit donc le chercher à la main. De même, une ligne libérée par une autre confirmation n'est pas rejugée (lu).
   - Établi comment : lecture, puis test temporaire ; le paiement a été créé par factory, pas par l'écran de saisie.
 - Piste : rejouer le rapprochement des lignes `unmatched` des relevés ouverts, à l'enregistrement d'un paiement de l'agence ou par un geste « Relancer les suggestions ». Le job est déjà idempotent. Test : paiement saisi après l'import → ligne suggérée à 95.
+- Mesure (2026-12-24, 4c1088b8d, mesureur) : relu `ParseBankStatementJob` (seul appelant de `MatchBankStatementJob`, `grep` sur `app` et `routes`), `routes/api/accounting.php` (aucune relance) et `ReconciliationMatcher` ; test PHPUnit temporaire (retiré, base de test, charge 3 à 5 sur 8 cœurs), ligne de 88 000 de référence `LP-88` importée quand l'échéance est `pending` → `unmatched` ; `POST /api/lease-payments/{id}/mark-paid` (virement, 2026-11-11) → 200, échéance `paid`, ligne toujours `unmatched`, et `pending-payments` rend l'échéance avec `suggested_line` nul ; le job rejoué à la main → `suggested` à 95. Le constat tient, cette fois par la vraie route de règlement. Classement : V7, la Piste laisse le choix entre une relance à chaque paiement et un geste « Relancer les suggestions ».
 
 ### Un prestataire qui vient de refuser l'intervention est de nouveau suggéré, sans mention de son refus
 - Réf : P281.08
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : rang et mention neufs sur la carte de suggestion
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/SuggestedProvidersController.php:59-113`, `takussan-api/app/Services/Model/MaintenanceRequestService.php:295-330`, `takussan-web/src/components/maintenance/fiche/ChoixDuPrestataire.tsx`
 - Constat :
@@ -7095,6 +7102,7 @@ d'un paiement suit les règles de la confirmation (lu). Non mesuré : la course 
   - Rien n'interdit de le réassigner, et ce n'est pas forcément à interdire : un nouveau créneau peut lui convenir.
   - Établi comment : lecture, puis test temporaire par HTTP.
 - Piste : rendre le refus de cette demande avec la suggestion (date, motif), le classer après les autres, et le dire sur la carte. Test : après un refus, un autre prestataire du métier passe devant.
+- Mesure (2026-12-24, 4c1088b8d, mesureur) : relu `SuggestedProvidersController` (tri par zone, note, interventions, puis id), `MaintenanceRequestService::decline()` (motif au journal d'activité et dans l'événement) et `ChoixDuPrestataire.tsx` ; test PHPUnit temporaire (retiré, base de test, charge 3 à 5 sur 8 cœurs), par HTTP, deux prestataires du métier à égalité : `POST …/decline` avec motif → 200, puis `suggested-providers` → 200, celui qui vient de refuser en premier, l'autre en second, aucune clé ne dit le refus ; le réassigner → 200. Le constat tient. Classement : V7, classer après un refus et l'écrire sur la carte (date, motif) sont un comportement et un texte neufs que la règle de TCK-2652 ne prévoit pas.
 
 ### Le bail accepte une candidature annulée, refusée ou expirée, et en reprend le loyer et le terme
 - Réf : P281.09
