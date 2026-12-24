@@ -50,6 +50,7 @@ class ExecuteScheduledAccountDeletions extends Command
         }
 
         $remindersSent = 0;
+        $failures = 0;
         foreach ($this->service->dueForReminder() as $request) {
             /** @var AccountDeletionRequest $request */
             // P193.04 (TCK-2051) — sans e-mail ni numéro vérifié, aucun canal : le rappel n'est ni
@@ -77,17 +78,23 @@ class ExecuteScheduledAccountDeletions extends Command
                 try {
                     $user->notify(new AccountDeletionReminderNotification($request));
                 } catch (Throwable $e) {
-                    // Comme avant la réclamation : un envoi qui lève ne compte pas pour posé.
+                    // Un envoi qui lève ne compte pas pour posé : il repart au passage suivant.
                     $request->forceFill(['reminder_sent_at' => null])->save();
 
-                    throw $e;
+                    // TCK-3484 (P282.05) — la règle des suppressions (TCK-741) : l'échec est journalisé et compté, il
+                    // n'arrête ni les autres rappels ni les suppressions échues.
+                    $failures++;
+                    Log::error('[account-deletion] rappel en échec', [
+                        'account_deletion_request_id' => $request->id,
+                    ] + SafeExceptionContext::of($e));
+
+                    continue;
                 }
             }
             $remindersSent++;
         }
 
         $executions = 0;
-        $failures = 0;
         foreach ($this->service->dueForExecution() as $request) {
             /** @var AccountDeletionRequest $request */
             if (! $dryRun) {
@@ -116,7 +123,7 @@ class ExecuteScheduledAccountDeletions extends Command
             $dryRun ? ' (dry-run)' : '',
         ));
 
-        // Un échec au moins : la commande sort en échec, après avoir traité toutes les autres,
+        // Un échec au moins, rappel ou suppression : la commande sort en échec, après avoir traité tout le reste,
         // pour que `scheduled_task_runs` le dise.
         return $failures > 0 ? self::FAILURE : self::SUCCESS;
     }
