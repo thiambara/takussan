@@ -8445,7 +8445,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### La file des accueils de locataires en attente reste ouverte à un administrateur suspendu
 - Réf : P290.06
-- Statut : retenu · autonome
+- Statut : fait · TCK-3434
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/Agency/TenantOnboardingPendingController.php:47-50`, `takussan-api/app/Models/Concerns/HasProfiles.php:195-201`
 - Constat :
@@ -8456,6 +8456,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis requêtes HTTP de test.
 - Piste : juger par `staffAgencyId()`, qui lit l'espace ouvert. Test : administrateur suspendu → 403 ; espace d'une autre agence → 403.
 - Mesure (2026-12-24, e6a910aef, mesureur) : relu le contrôleur et `HasProfiles` ; test temporaire (retiré ; requêtes HTTP, base de test, charge 2 à 4 sur 8 cœurs) → administrateur suspendu : fiche du bail 403, file 200 ; admin de A sous l'espace B : 403 et 200 ; agent actif de A sous l'espace B, non joué par l'explorateur : 403 et 200 aussi, la branche `isAgentAt` ne lisant pas l'espace ouvert ; agent et admin sous l'espace A : 200 et 200 ; bailleur : file 403. Le constat tient, sauf sa portée : avec `include=user,lease`, l'administrateur suspendu reçoit le nom, l'e-mail et le téléphone du locataire, et le bail. Classement : A1, ADR-0031 § 1 veut que toute clause de périmètre d'agence lise `staffAgencyId()`, et § 3 qu'un profil suspendu ne confère rien ; le correctif attendu remplace les deux tests de profil par `staffAgencyId() === agence de la route`, ce qui garde le personnel actif, admet une délégation en vigueur comme le § 1 l'écrit, et laisse le bailleur dehors.
+- Mesure (2026-12-24, d6251f8c2, implementeur) : tests écrits avant le correctif, rouges : administrateur suspendu, administrateur et agent de A sous l'espace B → file 200 → `staffAgencyId()` comparé à l'agence de la route : 403 dans les trois cas, 200 sous l'espace A, bailleur toujours 403. Ablation : `isStaffAt` sans espace ouvert, 2 rouges ; `agency_id` à la place, 1 rouge (bailleur). `TenantOnboardingChecklistTest` 28 verts.
 
 ### Petites améliorations : quittance lue par un collaborateur et avis sur une visite d'un bien supprimé
 - Réf : P290.07
