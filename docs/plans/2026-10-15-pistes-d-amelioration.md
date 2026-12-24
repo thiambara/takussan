@@ -6557,7 +6557,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Petites améliorations : export lancé par un lien, témoin d'impersonation effacé par une adresse, corps illisible
 - Réf : P277.06
-- Statut : validé — l'export et le relais d'impersonation refusent en 403 une requête `Sec-Fetch-Site: cross-site`, sans appel à l'API, sans journal et sans effacer de cookie ; le lien du courriel vers `activity-logs/export/download` reste ouvert ; `set-token` rend 400 `invalid_json_body` sur un corps illisible ; tests : un par cas ; spec : ADR-0010, amendée par la session
+- Statut : fait · TCK-3349
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/app/api/export/[entity]/route.ts:44-86`, `takussan-api/app/Http/Controllers/Api/ExportController.php:39-79`, `takussan-web/src/app/api/impersonation/proxy/[...path]/route.ts:20-25`, `takussan-web/src/app/api/auth/set-token/route.ts:21`
 - Constat :
@@ -6568,6 +6568,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : refuser l'export et le relais d'impersonation quand `Sec-Fetch-Site` vaut `cross-site`, sans effacer de cookie (le lien du courriel vers `activity-logs/export/download` doit rester ouvert) ; rendre 400 sur un corps illisible. Tests : un par cas.
 - Mesure (2026-12-23, a4ea6036e, mesureur) : relu les gestionnaires et `ExportController::show` (journal `data_exported` et fichier gardé à chaque `GET`) ; test Vitest temporaire (retiré), requêtes marquées `Sec-Fetch-Site: cross-site` → `export/customers` 200 et appel à l'API avec le jeton de la personne ; `impersonation/proxy/me` sans jeton 401, les deux cookies d'impersonation effacés, sans appel à l'API ; `set-token` avec `a=b` lève une `SyntaxError`, avec `null` une `TypeError`, au lieu d'un 400. Les trois points tiennent ; la navigation au navigateur n'a pas été rejouée. Classement : V2, le deuxième point change ce qui efface les cookies d'une session d'impersonation et le premier refuse une lecture servie aujourd'hui ; le troisième seul (400 `invalid_json_body`, comme `me/active-profile`) relèverait de A1, mais une entrée n'a qu'un statut.
 - Mesure (2026-12-23, d6eaf3248, humain) : validé par le porteur le 2026-12-23 (« 1: ok »), décision 92 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; statut précédent : « retenu · à valider — V2 : le relais d'impersonation ferme une session ».
+- Mesure (2026-12-24, 3572d4477, implementeur) : tests écrits d'abord → 7 rouges (export relayé à l'API, cookies d'impersonation effacés, corps illisible levé en exception ou accepté) ; après, 36 verts. Ablations rouges : export 1, relais 1, corps 2 ; et le lien du courriel, s'il était refusé, 1. Navigation non rejouée au navigateur.
 
 ## Angle 278 — Ce que les écrans promettent d'un numéro de téléphone
 
