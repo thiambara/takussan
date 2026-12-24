@@ -3,7 +3,7 @@ id: TCK-3535
 title: "L'échéancier émis après l'activation est annoncé au locataire"
 status: done
 phase: P1
-family: fullstack
+family: full
 estimate: S
 wave: null
 created: 2026-12-24

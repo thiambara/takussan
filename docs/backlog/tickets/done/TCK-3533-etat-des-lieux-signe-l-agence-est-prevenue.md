@@ -3,7 +3,7 @@ id: TCK-3533
 title: "L'agence est prévenue quand l'état des lieux est signé par tous"
 status: done
 phase: P1
-family: fullstack
+family: full
 estimate: S
 wave: null
 created: 2026-12-24
