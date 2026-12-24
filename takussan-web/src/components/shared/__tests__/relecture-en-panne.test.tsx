@@ -4,7 +4,7 @@
  * remplace. La règle s'écrit une fois, dans `erreurRemplaceLEcran` (`lib/nature-de-l-erreur.ts`).
  *
  * Angle 284 (TCK-3370) — les écrans qui portent un formulaire suivent la même règle : signalement, dépôt de document,
- * fiche publique, préférences, avis.
+ * fiche publique, préférences, avis ; puis rôle de l'agence et garant d'un bail (P284.11, TCK-3504).
  *
  * Vrais composants, vraies requêtes, réseau simulé.
  */
@@ -13,12 +13,14 @@ import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { AgencyRolesConsole } from '@/components/admin/roles/AgencyRolesConsole';
 import { BookingDetail } from '@/components/bookings/BookingDetail';
 import { DocumentsDeLAgence } from '@/components/documents/agence/DocumentsDeLAgence';
 import { CoffreDeDocuments } from '@/components/documents/coffre/CoffreDeDocuments';
 import { InventoryDetail } from '@/components/inventory/InventoryDetail';
 import { VerificationDeLAgence } from '@/components/kyc/VerificationDeLAgence';
 import { CreateLeaseForm } from '@/components/leases/CreateLeaseForm';
+import { FeuilleDesGarants } from '@/components/leases/fiche/FeuilleDesGarants';
 import { LeaseDetail } from '@/components/leases/LeaseDetail';
 import { MesDemandesDuLocataire } from '@/components/maintenance/acteurs/MesDemandesDuLocataire';
 import { SignalementDuLocataire } from '@/components/maintenance/acteurs/SignalementDuLocataire';
@@ -259,7 +261,7 @@ describe('le bail tiré d’une réservation (P262.09, TCK-3168)', () => {
 });
 
 /** Angle 284 : l'écran porte un formulaire, et la lecture dont il dépend se relit pendant qu'on le remplit. */
-describe('les écrans où une saisie est en cours (P284.03, P284.05, P284.07, P284.08)', () => {
+describe('les écrans où une saisie est en cours (P284.03, P284.05, P284.07, P284.08, P284.11)', () => {
   const HIER = new Date(Date.now() - 86_400_000).toISOString();
   const IL_Y_A_3H = new Date(Date.now() - 3 * 3_600_000).toISOString();
   const page = { current_page: 1, last_page: 1, per_page: 15, total: 1 };
@@ -285,6 +287,12 @@ describe('les écrans où une saisie est en cours (P284.03, P284.05, P284.07, P2
   const VISITE_A_NOTER = {
     id: 901, property_id: 51, status: 'completed', type: 'in_person', scheduled_at: IL_Y_A_3H, completed_at: IL_Y_A_3H, duration_minutes: 30, agent_id: 3,
     agent: { id: 3, first_name: 'Sokhna', last_name: 'Sène' }, rating: null, property: { id: 51, title: 'Appartement neuf', slug: 'appartement-neuf', cover_url: null },
+  };
+
+  const ROLE = { id: 3, agency_id: 1, name: 'Comptable', base_profile_type: 'agent', description: null, is_system: false, is_clonable: true, capabilities: [], profiles_count: 0 };
+  const GARANT = {
+    id: 2, first_name: 'Modou', last_name: 'Seck', full_name: 'Modou Seck', phone: '+221770000002', email: 'modou@exemple.sn', id_type: 'id_card',
+    id_number_masked: '•••• 0123', occupation: 'Comptable', employer: null, monthly_income_masked: '••••', relationship_to_tenant: 'Oncle', notes: null, created_at: HIER, updated_at: HIER,
   };
 
   interface Ecran {
@@ -394,6 +402,38 @@ describe('les écrans où une saisie est en cours (P284.03, P284.05, P284.07, P2
       ui: <ProfileReviewsList roles={['customer']} />,
       saisir: async () => userEvent.type(await screen.findByLabelText(/Votre commentaire/), 'Très bien'),
       gardee: () => expect(screen.getByLabelText(/Votre commentaire/)).toHaveValue('Très bien'),
+    },
+    'le rôle de l’agence': {
+      chemin: '/api/agencies/1/roles',
+      donnee: [ROLE],
+      servir: () => {
+        api.sur('GET', '/api/me/capabilities', { data: { agency_id: 1, capabilities: ['roles.edit_custom'] } });
+        api.sur('GET', '/api/capabilities', { data: { domains: [], total: 0, platform_reserved: [] } });
+      },
+      ui: <AgencyRolesConsole agencyId={1} />,
+      saisir: async () => {
+        await waitFor(() => expect(screen.getByLabelText('Nom du rôle')).toBeEnabled());
+        await userEvent.type(screen.getByLabelText('Nom du rôle'), ' chef');
+      },
+      gardee: () => expect(screen.getByLabelText('Nom du rôle')).toHaveValue('Comptable chef'),
+    },
+    'le garant d’un bail': {
+      chemin: '/api/guarantors/2',
+      donnee: GARANT,
+      ui: (
+        <FeuilleDesGarants
+          leaseId={5}
+          garants={[{ id: 2, first_name: 'Modou', last_name: 'Seck', phone: '+221770000002', email: 'modou@exemple.sn', role: null, can_edit: true }]}
+          peutGerer
+          ouverte
+          onFermer={() => {}}
+        />
+      ),
+      saisir: async () => {
+        await userEvent.click(await screen.findByRole('button', { name: 'Modifier Modou Seck' }));
+        await userEvent.type(await screen.findByLabelText(/^Prénom/), 'X');
+      },
+      gardee: () => expect(screen.getByLabelText(/^Prénom/)).toHaveValue('ModouX'),
     },
   };
 
