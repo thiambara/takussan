@@ -1258,6 +1258,7 @@
       "missingIdError": "Le bien a été créé, mais l'identifiant serveur est absent.",
       "created": "Bien créé. Ouverture de la fiche…",
       "updated": "Modifications enregistrées.",
+      "updatedOffline": "Modifications enregistrées. L'annonce est retirée du site jusqu'à sa validation par l'administrateur de l'agence.",
       "close": "Fermer",
       "general": {
         "title": "Informations générales",
@@ -1630,6 +1631,7 @@
         "proposal": "Proposition envoyée à votre agence."
       },
       "publishFailed": "Le bien est enregistré en brouillon, mais n’a pas pu être publié : {message} Réessayez, ou ouvrez le brouillon.",
+      "publishDraftKept": "Le bien est enregistré en brouillon. {message}",
       "publishFailedOpen": "Ouvrir le brouillon",
       "partPosition": "Partie {current} sur {total} · {label}",
       "parts": {
@@ -11565,6 +11567,7 @@
         },
         "publier": "Publier",
         "publie": "Bien publié : il est en ligne.",
+        "approuveHorsLigne": "Bien approuvé. Il n’est pas encore en ligne : il reste à le publier.",
         "publierEchec": "Le bien n’a pas été publié. Vérifiez votre connexion, puis réessayez.",
         "rappel": "Tant qu’il n’est pas publié, ce bien n’est pas en ligne. « Demander une correction » renvoie le bien à son auteur avec un motif et vos mots ({min} caractères au moins).",
         "detailIllisible": "Le détail de ce bien n’a pas pu être lu.",
@@ -11637,7 +11640,7 @@
       },
       "moderation": {
         "label": "Modération obligatoire avant publication",
-        "hint": "Quand cette option est activée, tout nouveau bien soumis par un agent sera en statut « En attente de validation » jusqu'à l'approbation d'un administrateur, avant d'être visible publiquement.",
+        "hint": "Quand cette option est activée, une annonce doit être approuvée par un administrateur de l'agence avant d'être mise en ligne, même quand c'est un administrateur qui la publie : d'ici là, elle est « En attente de validation ». Une annonce en ligne dont le contenu affiché est modifié par un membre qui n'est pas administrateur est retirée du site jusqu'à une nouvelle approbation.",
         "notSaved": "Modifications enregistrées, sauf la modération obligatoire : l'API ne l'a pas prise en compte. La case affiche la valeur réellement enregistrée."
       },
       "security": {
@@ -25072,6 +25075,10 @@
           "title": "Bien approuvé : {property}",
           "body": "Votre bien « {property} » a été approuvé et est maintenant visible sur la plateforme."
         },
+        "approved_offline": {
+          "title": "Bien approuvé : {property}",
+          "body": "Votre bien « {property} » a été approuvé. Il n'est pas encore en ligne : il reste à le publier depuis sa fiche."
+        },
         "rejected": {
           "title": "Bien refusé : {property}",
           "body": "Votre bien « {property} » a été refusé. Motif : {reason}. Vous pouvez corriger l'annonce et la resoumettre depuis votre espace."
@@ -28298,6 +28305,7 @@
       "deleteBodyDetail": "Le bien <b>{title}</b> sera supprimé de votre portefeuille et retiré du site. Cette action est irréversible.",
       "cancel": "Annuler",
       "sentForReview": "Envoyé pour validation à l'administrateur de l'agence : le bien sera en ligne une fois approuvé.",
+      "sentForReviewStatus": "Envoyé pour validation à l'administrateur de l'agence.",
       "deletePending": "{count, plural, one {# demande en attente porte sur ce bien. Elle ne pourra plus être acceptée : refusez-la pour prévenir le client.} other {# demandes en attente portent sur ce bien. Elles ne pourront plus être acceptées : refusez-les pour prévenir les clients.}}",
       "deletePendingUnread": "Le nombre de demandes en attente sur ce bien n’a pas pu être lu."
     },
@@ -29065,12 +29073,14 @@
   "propertyModeration": {
     "pendingTitle": "En attente de validation",
     "pendingBody": "Votre bien est en cours de vérification. Il sera en ligne dès qu’il sera approuvé.",
+    "pendingBodyOffline": "Votre bien est en cours de vérification.",
     "rejectedTitle": "Publication refusée",
     "resubmit": "Renvoyer pour validation",
     "resubmitted": "Renvoyé pour validation.",
     "resubmitError": "Erreur lors de la resoumission. Veuillez réessayer.",
     "approvedTitle": "Bien approuvé et publié",
-    "approvedOn": "Approuvé le {date}"
+    "approvedOn": "Approuvé le {date}",
+    "approvedOfflineTitle": "Bien approuvé, pas encore en ligne"
   },
   "dictee": {
     "erreurs": {

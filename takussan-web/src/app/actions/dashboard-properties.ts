@@ -273,12 +273,11 @@ export async function setPropertyTagsAction(
   propertyId: number,
   tagIds: number[],
   tagNames: string[] = [],
-): Promise<ActionResult> {
+): Promise<ActionResult<{ status: string | null }>> {
   const auth = await requireToken();
   if (!auth.ok) return auth.result;
   try {
-    await setPropertyTags(auth.token, propertyId, tagIds, tagNames);
-    return { ok: true };
+    return { ok: true, data: await setPropertyTags(auth.token, propertyId, tagIds, tagNames) };
   } catch (e) {
     return { ok: false, ...(await mapError(e)) };
   }

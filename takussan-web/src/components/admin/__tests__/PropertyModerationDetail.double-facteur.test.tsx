@@ -68,7 +68,7 @@ describe('<PropertyModerationDetail> — second facteur', () => {
   });
 
   it('l’approbation refusée passe par la garde, puis est rejouée', async () => {
-    vi.mocked(approveProperty).mockRejectedValueOnce(refus()).mockResolvedValueOnce({} as never);
+    vi.mocked(approveProperty).mockRejectedValueOnce(refus()).mockResolvedValueOnce({ data: { id: 352, is_online: true } } as never);
     const garde = vi.fn<GardeDoubleFacteurFn>(async () => true);
     const onModerated = monter(garde);
 

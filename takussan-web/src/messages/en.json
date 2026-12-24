@@ -1301,6 +1301,7 @@
       "missingIdError": "The property was created, but the server identifier is missing.",
       "created": "Property created. Opening the record…",
       "updated": "Changes saved.",
+      "updatedOffline": "Changes saved. The listing is off the site until the agency administrator approves it.",
       "close": "Close",
       "general": {
         "title": "General information",
@@ -1673,6 +1674,7 @@
         "proposal": "Proposal sent to your agency."
       },
       "publishFailed": "The property is saved as a draft but could not be published: {message} Retry, or open the draft.",
+      "publishDraftKept": "The property is saved as a draft. {message}",
       "publishFailedOpen": "Open the draft",
       "partPosition": "Part {current} of {total} · {label}",
       "parts": {
@@ -11565,6 +11567,7 @@
         },
         "publier": "Publish",
         "publie": "Property published: it is online.",
+        "approuveHorsLigne": "Property approved. It is not online yet: it still has to be published.",
         "publierEchec": "The property was not published. Check your connection, then try again.",
         "rappel": "Until it is published, this property is not online. “Request a correction” sends it back to its author with a reason and your words (at least {min} characters).",
         "detailIllisible": "The details of this property could not be read.",
@@ -11637,7 +11640,7 @@
       },
       "moderation": {
         "label": "Moderation required before publishing",
-        "hint": "When this option is enabled, every new property submitted by an agent is set to “Pending validation” until an administrator approves it, before it becomes publicly visible.",
+        "hint": "When this option is enabled, a listing must be approved by an agency administrator before it goes online, even when an administrator publishes it: until then, it is “Pending validation”. An online listing whose displayed content is changed by a member who is not an administrator is taken off the site until it is approved again.",
         "notSaved": "Changes saved, except mandatory moderation: the API did not apply it. The checkbox shows the value actually saved."
       },
       "security": {
@@ -25072,6 +25075,10 @@
           "title": "Property approved: {property}",
           "body": "Your property \"{property}\" was approved and is now visible on the platform."
         },
+        "approved_offline": {
+          "title": "Property approved: {property}",
+          "body": "Your property \"{property}\" was approved. It is not online yet: it still has to be published from its page."
+        },
         "rejected": {
           "title": "Property rejected: {property}",
           "body": "Your property \"{property}\" was rejected. Reason: {reason}. You can fix the listing and resubmit it from your workspace."
@@ -28298,6 +28305,7 @@
       "deleteBodyDetail": "The property <b>{title}</b> will be removed from your portfolio and taken off the site. This action cannot be undone.",
       "cancel": "Cancel",
       "sentForReview": "Sent for approval to the agency administrator: the listing goes online once approved.",
+      "sentForReviewStatus": "Sent for approval to the agency administrator.",
       "deletePending": "{count, plural, one {# pending request concerns this property. It can no longer be accepted: decline it to let the client know.} other {# pending requests concern this property. They can no longer be accepted: decline them to let the clients know.}}",
       "deletePendingUnread": "The number of pending requests for this property could not be read."
     },
@@ -29065,12 +29073,14 @@
   "propertyModeration": {
     "pendingTitle": "Awaiting approval",
     "pendingBody": "Your property is being reviewed. It will go live as soon as it is approved.",
+    "pendingBodyOffline": "Your property is being reviewed.",
     "rejectedTitle": "Publication rejected",
     "resubmit": "Send back for approval",
     "resubmitted": "Sent back for approval.",
     "resubmitError": "Resubmission failed. Please try again.",
     "approvedTitle": "Property approved and published",
-    "approvedOn": "Approved on {date}"
+    "approvedOn": "Approved on {date}",
+    "approvedOfflineTitle": "Property approved, not online yet"
   },
   "dictee": {
     "erreurs": {

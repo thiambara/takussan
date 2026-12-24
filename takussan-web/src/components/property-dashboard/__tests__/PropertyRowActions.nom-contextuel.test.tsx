@@ -30,7 +30,7 @@ vi.mock('@/components/documents/AddDocumentButton', () => ({ AddDocumentButton: 
 vi.mock('@/hooks/useCan', () => ({ useCan: () => ({ can: true, isLoading: false }) }));
 
 const bien = (id: number, title: string) =>
-  ({ id, title, slug: `bien-${id}`, status: 'available', visibility: 'public' }) as unknown as PropertyListItem;
+  ({ id, title, slug: `bien-${id}`, status: 'available', visibility: 'public', is_online: true }) as unknown as PropertyListItem;
 
 describe('<PropertyRowActions> — nom du menu de ligne', () => {
   it.each([

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -150,14 +150,6 @@ describe('<PropertyModerationDetail> — TCK-2673', () => {
     await vi.waitFor(() => expect(onModerated).toHaveBeenCalledWith('Correction demandée : le bien est renvoyé à son auteur.'));
   });
 
-  it('« Publier » publie le bien et le dit', async () => {
-    vi.mocked(approveProperty).mockResolvedValue({} as never);
-    const { onModerated } = monter();
-    await userEvent.click(await screen.findByRole('button', { name: 'Publier' }));
-    expect(approveProperty).toHaveBeenCalledWith(352, 'jeton');
-    await vi.waitFor(() => expect(onModerated).toHaveBeenCalledWith('Bien publié : il est en ligne.'));
-  });
-
   it('téléphone — carrousel « 1 / 4 », et la correction s’écrit dans une feuille', async () => {
     vi.mocked(rejectProperty).mockResolvedValue({} as never);
     monter(DEMO, true);
@@ -176,5 +168,18 @@ describe('<PropertyModerationDetail> — TCK-2673', () => {
     await user.type(within(feuille).getByRole('textbox'), 'Ajoutez une photo de la cuisine, svp.');
     await user.click(envoyer);
     expect(rejectProperty).toHaveBeenCalledWith(352, { reasonCode: 'photos', rejectionReason: 'Ajoutez une photo de la cuisine, svp.' }, 'jeton');
+  });
+
+  it.each([
+    [false, 'Bien approuvé. Il n’est pas encore en ligne : il reste à le publier.'],
+    [true, 'Bien publié : il est en ligne.'],
+  ])('TCK-3357 (P279.01) — « Publier » dit l’état rendu par l’API : `is_online` %s', async (is_online, message) => {
+    vi.mocked(approveProperty).mockResolvedValue({ data: { id: 352, status: 'available', is_online } } as never);
+    const { onModerated } = monter();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Publier' }));
+
+    await waitFor(() => expect(onModerated).toHaveBeenCalledWith(message));
+    expect(approveProperty).toHaveBeenCalledWith(352, 'jeton');
   });
 });

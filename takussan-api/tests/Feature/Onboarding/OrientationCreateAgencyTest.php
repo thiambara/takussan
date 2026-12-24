@@ -27,6 +27,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Activitylog\Models\Activity;
 use Tests\TestCase;
 
@@ -307,6 +308,65 @@ class OrientationCreateAgencyTest extends TestCase
             ->assertUnprocessable()
             ->assertJsonPath('code', 'agency.unverified_publication');
         $this->assertFalse($bien->fresh()->isOnline());
+    }
+
+    /**
+     * TCK-3363 (P279.08) — le refus que la personne ne peut pas lever passe avant celui qu'elle peut lever : pas de
+     * numéro à vérifier pour rien, et pas de bien mis en file que l'approbation refuserait.
+     *
+     * @param  array{0: string, 1: string, 2: array<string, mixed>}  $geste
+     */
+    #[DataProvider('gestesQuiPublient')]
+    public function test_publier_refuse_avant_les_coordonnees_et_la_file(array $geste): void
+    {
+        $user = $this->pro(['first_name' => 'Awa', 'two_factor_enabled' => true, 'two_factor_secret' => self::TEST_TWO_FACTOR_SECRET]);
+        $reponse = $this->ouvrir()->assertCreated();
+        $agence = $this->ouverte();
+        $bien = Property::factory()->draft()->create(['agency_id' => $agence->id, 'user_id' => $user->id, 'visibility' => PropertyVisibility::Private]);
+        $this->actingAsWithStepUp($user->fresh());
+        $this->withUnencryptedCookie('active_profile_id', $reponse->json('data.active_profile_id'));
+        [$methode, $chemin, $corps] = $geste;
+        $publier = fn (): TestResponse => $this->json($methode, "/api/properties/{$bien->id}{$chemin}", $corps + ['accept_terms' => true]);
+
+        $user->forceFill(['phone_verified_at' => null])->save();
+        $publier()->assertUnprocessable()->assertJsonPath('code', 'agency.unverified_publication');
+
+        $user->forceFill(['phone_verified_at' => now()])->save();
+        $agence->update(['moderation_required' => true]);
+        $publier()->assertUnprocessable()->assertJsonPath('code', 'agency.unverified_publication');
+        $bien->refresh();
+        $this->assertSame(PropertyStatus::Draft, $bien->status);
+        $this->assertSame(PropertyVisibility::Private, $bien->visibility);
+        $this->assertNull($bien->submitted_at);
+
+        // Vérifiée, elle publie comme les autres : ici, vers la file de l'agence.
+        $agence->update(['is_verified' => true, 'verified_at' => now()]);
+        $publier()->assertOk()->assertJsonPath('data.status', 'pending_review');
+    }
+
+    /** TCK-3363 — un bien déjà en ligne garde l'exemption de l'observateur. */
+    public function test_un_bien_deja_en_ligne_se_republie(): void
+    {
+        $user = $this->pro(['first_name' => 'Awa', 'two_factor_enabled' => true, 'two_factor_secret' => self::TEST_TWO_FACTOR_SECRET]);
+        $reponse = $this->ouvrir()->assertCreated();
+        $bien = Property::factory()->draft()->create(['agency_id' => $this->ouverte()->id, 'user_id' => $user->id]);
+        Property::query()->whereKey($bien->id)->toBase()
+            ->update(['status' => 'available', 'visibility' => 'public', 'published_at' => now()->subDay()]);
+
+        $this->actingAsWithStepUp($user->fresh());
+        $this->withUnencryptedCookie('active_profile_id', $reponse->json('data.active_profile_id'))
+            ->postJson("/api/properties/{$bien->id}/publish")->assertOk();
+        $this->assertTrue($bien->fresh()->isOnline());
+    }
+
+    /** @return array<string, array{0: array{0: string, 1: string, 2: array<string, mixed>}}> */
+    public static function gestesQuiPublient(): array
+    {
+        return [
+            'publish' => [['POST', '/publish', []]],
+            'passage à « public »' => [['PUT', '/visibility', ['visibility' => 'public']]],
+            'public par le corps du bien' => [['PATCH', '', ['visibility' => 'public']]],
+        ];
     }
 
     /** ADR-0125 § 5 — un bien en ligne déplacé vers l'agence se juge comme une mise en ligne. */

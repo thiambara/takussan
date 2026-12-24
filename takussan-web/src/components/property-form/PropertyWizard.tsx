@@ -577,7 +577,8 @@ export function AssistantDePublication({
               ? r.contactIsSelf
                 ? t('feuille.incomplet')
                 : tPublication('otherContact')
-              : t('publishFailed', { message: r.message }),
+              : // TCK-3363 (P279.08) — l'agence doit d'abord être vérifiée : réessayer échouerait de même.
+                t(r.code === 'agency.unverified_publication' ? 'publishDraftKept' : 'publishFailed', { message: r.message }),
           );
           setEchecPublication(true);
           // TCK-2601 — ce que l'API dit manquer se complète dans la feuille, rouverte : le contexte

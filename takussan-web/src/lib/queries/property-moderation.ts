@@ -24,6 +24,8 @@ export interface ModerationProperty {
   title: string;
   slug: string;
   status: string;
+  /** Rendu par l'approbation seule (TCK-3357) : le bien approuvé est-il en ligne ? */
+  is_online?: boolean;
   main_photo_url: string | null;
   price: number;
   currency: string | null;

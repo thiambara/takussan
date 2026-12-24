@@ -110,6 +110,16 @@ describe.each(Object.entries(MENUS))('publier depuis « %s » (TCK-633)', (_nom,
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('« Publier » qui part en validation promet la mise en ligne une fois approuvé (TCK-3357)', async () => {
+    m.publier.mockResolvedValue({ ok: true, data: { id: 47, status: 'pending_review' } });
+    const user = userEvent.setup();
+    render(withIntl(menu.rendre()));
+
+    await cliquerPublier(user);
+
+    await menu.dit('success', /le bien sera en ligne une fois approuvé\.$/);
+  });
+
   it('CGU jamais acceptées : la boîte s’ouvre sur la phrase, et son « Publier » les accepte', async () => {
     m.user = { ...PRET, terms_accepted_at: null };
     m.publier

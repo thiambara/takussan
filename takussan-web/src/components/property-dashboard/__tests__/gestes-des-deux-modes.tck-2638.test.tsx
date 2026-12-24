@@ -164,6 +164,17 @@ describe.each(DISPOSITIONS)('AC5 — $nom : le menu « ⋯ » d’une ligne', ({
     expect(menu.getByRole('menuitem', { name: 'Vendu' })).toBeInTheDocument();
   });
 
+  // TCK-3371 (P279.09) — l'achat est refusé hors ligne (`boost.property_not_public`), visibilité publique ou non.
+  it.each([
+    ['public mais en file', { status: 'pending_review', visibility: 'public', is_online: false }],
+    ['dont l’API ne dit pas s’il est en ligne', { is_online: undefined }],
+  ])('un bien %s : pas de « Booster »', async (_cas, extra) => {
+    rendre(mode, [bien(1, extra), bien(6)]);
+    const menu = await ouvrirLeMenu(portee());
+    expect(menu.getByRole('menuitem', { name: 'Modifier' })).toBeInTheDocument();
+    expect(menu.queryByRole('menuitem', { name: /Booster/ })).toBeNull();
+  });
+
   it('un bien privé : « Publier » remplace « Dépublier », et part en un geste', async () => {
     rendre(mode, [bien(1, { visibility: 'private', is_online: false }), bien(6)]);
     const menu = await ouvrirLeMenu(portee());

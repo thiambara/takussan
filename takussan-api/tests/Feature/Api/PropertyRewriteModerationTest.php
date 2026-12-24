@@ -366,11 +366,15 @@ class PropertyRewriteModerationTest extends ApiTestCase
         $synced = $this->approvedOnline();
         $detached = $this->approvedOnline();
         $this->actingAsApi($this->admin);
-        $this->postJson("/api/properties/{$detached->id}/tags", ['tag_ids' => [$piscine->id]])->assertOk();
+        $this->postJson("/api/properties/{$detached->id}/tags", ['tag_ids' => [$piscine->id]])->assertOk()
+            ->assertJsonPath('property.status', 'available');
         $this->assertSame(PropertyStatus::Available, $detached->refresh()->status);
 
         $this->actingAsApi($this->agent);
-        $this->postJson("/api/properties/{$synced->id}/tags", ['tag_ids' => [$piscine->id]])->assertOk();
+        // TCK-3361 (P279.07) — la réponse dit le statut du bien : l'écran sait qu'il vient de quitter le site.
+        $this->postJson("/api/properties/{$synced->id}/tags", ['tag_ids' => [$piscine->id]])->assertOk()
+            ->assertJsonPath('data.0.id', $piscine->id)
+            ->assertJsonPath('property.status', 'pending_review');
         $this->assertQueuedNotPublic($synced);
 
         $this->actingAsApi($this->agent);
