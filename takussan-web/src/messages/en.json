@@ -3825,6 +3825,17 @@
       "confirm": "Transfer and remove",
       "removeOnly": "Remove from agency",
       "failed": "The removal did not go through.",
+      "emptyPortfolioTraces": "Their portfolio is empty.",
+      "traces": {
+        "shareLinks": "{count, plural, one {# share link created by {name} is still open on an agency document.} other {# share links created by {name} are still open on agency documents.}}",
+        "revokeShareLinks": "Revoke these links",
+        "invitations": "{count, plural, one {# team invitation sent by {name} is still open.} other {# team invitations sent by {name} are still open.}}",
+        "invitationsChoice": {
+          "none": "Decide nothing: the link stays blocked, and can be taken over later from the invitations.",
+          "take_over": "Take over in my name",
+          "revoke": "Revoke"
+        }
+      },
       "leases": {
         "title": "Leases of the transferred properties",
         "moved": "{count, plural, one {# draft lease was handed to {successor}.} other {# draft leases were handed to {successor}.}}",
@@ -10787,6 +10798,8 @@
         "data_export_redownloaded": "Export downloaded again",
         "owner_mandate_terms_updated": "Landlord mandate updated",
         "inventory_pdf_sent": "Inventory PDF sent to the parties",
+        "share_link_revoked": "Share link revoked",
+        "invitation_taken_over": "Invitation taken over",
         "invitation_share_link_issued": "Invitation link renewed for sharing",
         "review_removed": "Review deleted",
         "review_reports_ignored": "Review reports dismissed",
@@ -11087,7 +11100,8 @@
           "submitting": "Revoking…"
         },
         "absence_hint": "For a leave, <lien>cover the absence from the Team page</lien>: the replacement and this right to act start and stop together.",
-        "covers_absence": "covers {name}’s absence"
+        "covers_absence": "covers {name}’s absence",
+        "author_suspended": "No effect: the person who granted it is suspended."
       }
     },
     "pages": {

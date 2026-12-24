@@ -61,7 +61,7 @@ class RoleDelegationNotificationRoleTest extends TestCase
 
     public function test_la_ligne_ecrite_garde_le_code_brut_et_rend_le_libelle(): void
     {
-        $delegation = RoleDelegation::factory()->create([
+        $delegation = RoleDelegation::factory()->parUnAdmin()->create([
             'role' => 'agency_admin',
             'user_id' => User::factory()->create(['preferred_language' => 'en'])->id,
         ]);

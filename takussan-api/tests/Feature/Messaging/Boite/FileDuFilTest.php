@@ -477,7 +477,7 @@ class FileDuFilTest extends ApiTestCase
         // Une délégation n'est en vigueur que pour qui tient un profil actif dans l'agence (`enVigueur`).
         $delegue = User::factory()->create();
         OwnerProfile::query()->create(['user_id' => $delegue->id, 'agency_id' => $agence->id]);
-        RoleDelegation::factory()->create(['user_id' => $delegue->id, 'agency_id' => $agence->id, 'role' => 'agent']);
+        RoleDelegation::factory()->create(['user_id' => $delegue->id, 'delegator_id' => $admin->id, 'agency_id' => $agence->id, 'role' => 'agent']);
 
         $liste = FileDuFil::personnelDe($agence->id);
         $cas = [$this->auteur, $this->collegue, $admin, $suspendu, $bloque, $delegue, $this->bailleur, $this->locataire, $this->agentAilleurs];

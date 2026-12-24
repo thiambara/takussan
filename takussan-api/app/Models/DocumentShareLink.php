@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Bases\AbstractModel;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -44,6 +45,14 @@ class DocumentShareLink extends AbstractModel
     public static function hashToken(string $token): string
     {
         return hash('sha256', $token);
+    }
+
+    /** Ni révoqué, ni échu, ni au bout de ses téléchargements : ce que `DocumentShareLinkService::validate()` lit du lien. */
+    public function scopeOuvert(Builder $query): Builder
+    {
+        return $query->whereNull('revoked_at')
+            ->where(fn (Builder $q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+            ->where(fn (Builder $q) => $q->whereNull('max_downloads')->orWhereColumn('downloads_count', '<', 'max_downloads'));
     }
 
     public function document(): BelongsTo

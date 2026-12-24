@@ -37,7 +37,7 @@ class RoleDelegationNotificationTargetTest extends TestCase
     #[DataProvider('gestes')]
     public function test_le_delegant_est_mene_aux_delegations(string $listener, string $event, string $code): void
     {
-        $delegation = RoleDelegation::factory()->create(['role' => 'agency_admin']);
+        $delegation = RoleDelegation::factory()->parUnAdmin()->create(['role' => 'agency_admin']);
 
         app($listener)->handle(new $event($delegation));
 

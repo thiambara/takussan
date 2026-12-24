@@ -39,14 +39,7 @@ class DocumentShareLinkController extends Controller
 
         $links = $document->shareLinks()
             ->when(! $tousLesLiens, fn ($q) => $q->where('created_by_id', $request->user()->id))
-            ->whereNull('revoked_at')
-            ->where(function ($q): void {
-                $q->whereNull('expires_at')->orWhere('expires_at', '>', now());
-            })
-            ->where(function ($q): void {
-                $q->whereNull('max_downloads')
-                    ->orWhereColumn('downloads_count', '<', 'max_downloads');
-            })
+            ->ouvert()
             ->orderByDesc('created_at')
             ->get();
         $juge = AuteurDuDocument::pour($document, $request->user());

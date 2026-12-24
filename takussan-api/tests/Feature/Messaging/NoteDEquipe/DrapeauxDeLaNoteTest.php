@@ -102,7 +102,7 @@ class DrapeauxDeLaNoteTest extends ApiTestCase
     {
         $delegue = User::factory()->create();
         OwnerProfile::query()->create(['user_id' => $delegue->id, 'agency_id' => $this->agence->id]);
-        RoleDelegation::factory()->create(['user_id' => $delegue->id, 'agency_id' => $this->agence->id, 'role' => 'agent']);
+        RoleDelegation::factory()->create(['user_id' => $delegue->id, 'delegator_id' => $this->collegue->id, 'agency_id' => $this->agence->id, 'role' => 'agent']);
         $this->fil->participants()->attach($delegue->id, ['role' => 'member', 'joined_at' => now()]);
 
         Sanctum::actingAs($this->auteur);

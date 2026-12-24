@@ -7,6 +7,7 @@ use App\Jobs\Permissions\ProcessRoleDelegationsJob;
 use App\Models\Agency;
 use App\Models\AppNotification;
 use App\Models\Enums\RoleDelegationStatus;
+use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\RoleDelegation;
 use App\Models\User;
 use App\Services\Permissions\RoleDelegationService;
@@ -38,9 +39,10 @@ class RoleDelegationFinInclusiveTest extends ApiTestCase
         $this->travelTo(Carbon::parse('2026-10-20 10:00:00', 'UTC'));
 
         // Patron de `RoleDelegationTest` : l'administrateur principal, et un membre de l'agence.
-        $this->admin = User::factory()->create();
+        $this->admin = User::factory()->create(['two_factor_enabled' => true, 'two_factor_secret' => ApiTestCase::TEST_TWO_FACTOR_SECRET]);
         $this->agency = Agency::factory()->create(['primary_admin_id' => $this->admin->id]);
         $this->admin->update(['agency_id' => $this->agency->id]);
+        AgencyAdminProfile::factory()->create(['user_id' => $this->admin->id, 'agency_id' => $this->agency->id]);
 
         $this->beneficiary = User::factory()->create(['agency_id' => $this->agency->id]);
     }

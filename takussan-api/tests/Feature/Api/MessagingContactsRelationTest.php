@@ -12,6 +12,7 @@ use App\Models\Enums\ConversationType;
 use App\Models\Enums\OwnerProfileStatus;
 use App\Models\Enums\RelationshipType;
 use App\Models\Enums\RoleDelegationStatus;
+use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\Profiles\ServiceProviderAgencyCollaboration;
 use App\Models\Profiles\ServiceProviderProfile;
@@ -312,7 +313,7 @@ class MessagingContactsRelationTest extends ApiTestCase
         $this->materializeRoleProfile($moi, 'owner', $this->agence);
         RoleDelegation::create([
             'user_id' => $moi->id,
-            'delegator_id' => User::factory()->create()->id,
+            'delegator_id' => AgencyAdminProfile::factory()->create(['agency_id' => $this->agence->id])->user_id,
             'agency_id' => $this->agence->id,
             'role' => 'agent',
             'status' => RoleDelegationStatus::Active,

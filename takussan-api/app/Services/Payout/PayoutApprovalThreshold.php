@@ -127,7 +127,11 @@ final class PayoutApprovalThreshold
 
             // N-4 — expirée, la demande est effacée (et l'effacement tracé) AVANT le refus : un
             // refus levé dans la transaction annulerait l'effacement.
-            if (self::isExpired($locked->pending_payout_threshold_requested_at)) {
+            // P275.05 (TCK-3331) — une demande dont l'auteur n'est plus approbateur tombe de même : le
+            // dernier approbateur relâcherait seul, au nom de quelqu'un qui n'en décide plus.
+            $requesterStillApproves = $this->approvers->holders($locked)
+                ->contains(fn (User $holder): bool => (int) $holder->id === (int) $locked->pending_payout_threshold_requested_by_id);
+            if (self::isExpired($locked->pending_payout_threshold_requested_at) || ! $requesterStillApproves) {
                 activity()
                     ->causedBy($actor)
                     ->performedOn($locked)
