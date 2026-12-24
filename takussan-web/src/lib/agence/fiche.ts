@@ -290,26 +290,6 @@ export function champsModifies(corps: CorpsDeLaFiche): Set<string> {
   return new Set(clesModifiees(corps).map((c) => (c.startsWith('settings.') ? c.slice('settings.'.length) : c)));
 }
 
-/**
- * Une nouvelle agence enregistrée arrive sans que l'admin l'ait envoyée (le logo déposé, puis
- * `router.refresh()`) : la saisie suit la nouvelle référence, SAUF les champs que l'admin a modifiés,
- * qui gardent sa saisie. Recaler la seule référence laisserait les champs non touchés sur l'ancienne
- * valeur — que l'envoi suivant jugerait modifiée et renverrait.
- */
-export function rebaserLaSaisie(
-  valeurs: ValeursDeLaFiche,
-  ancienne: Agency,
-  nouvelle: Agency,
-  options: { readonly vitrine: boolean },
-): ValeursDeLaFiche {
-  const modifies = champsModifies(corpsDeLaFiche(valeurs, ancienne, options).corps);
-  const suivantes = valeursDeLAgence(nouvelle) as Record<string, unknown>;
-  for (const champ of modifies) {
-    if (champ in valeurs) suivantes[champ] = (valeurs as Record<string, unknown>)[champ];
-  }
-  return suivantes as ValeursDeLaFiche;
-}
-
 /** Les sections que touche le corps, dans l'ordre du sommaire. */
 export function sectionsModifiees(corps: CorpsDeLaFiche): SectionDeLaFiche[] {
   return sectionsEnErreur(Object.fromEntries(clesModifiees(corps).map((c) => [c, true])));

@@ -60,6 +60,11 @@
       "pause": "Mettre le message vocal en pause",
       "micRefuse": "Le micro n'est pas accessible. Autorisez-le dans votre navigateur.",
       "lectureImpossible": "Ce message vocal ne peut pas être lu."
+    },
+    "relecture": {
+      "changee": "La valeur enregistrée a changé entre-temps : {valeur}",
+      "reprendre": "Reprendre cette valeur",
+      "vide": "vide"
     }
   },
   "console": {

@@ -3,13 +3,13 @@
 import type * as React from 'react';
 import { useFormContext } from 'react-hook-form';
 
-import { FormInput, FormTextarea } from '@/components/forms';
+import { FormInput, FormTextarea, ValeurChangeeAilleurs } from '@/components/forms';
 import type { ProfilDeChamp } from '@/components/ui/input';
 import type { ProfilDeZone } from '@/components/ui/textarea';
-import type { ValeursDeLaFiche } from '@/lib/agence/fiche';
+import { idDuChamp, type ValeursDeLaFiche } from '@/lib/agence/fiche';
 import { cn } from '@/lib/utils';
 
-import { useEtatDuChamp } from './contexte';
+import { useEtatDuChamp, useFiche } from './contexte';
 import { EtiquetteDuChamp, classesDuChamp } from './pieces';
 
 type NomDuChamp = Extract<keyof ValeursDeLaFiche, string>;
@@ -21,6 +21,27 @@ interface ChampProps {
   readonly className?: string;
 }
 
+/**
+ * TCK-3579 (P303.09) — sous un champ touché, la valeur que l'agence a prise entre-temps, et le geste qui la reprend ;
+ * rien sinon. `lisible` : la valeur telle que ce champ la dirait (un montant, des noms de biens).
+ *
+ * Un interrupteur n'en a pas besoin : touché, il ne peut changer ailleurs que pour la valeur même de la saisie.
+ */
+export function ConflitDuChamp<C extends NomDuChamp>({
+  name,
+  champId = idDuChamp(name),
+  lisible,
+}: {
+  readonly name: C;
+  readonly champId?: string;
+  readonly lisible?: (valeur: ValeursDeLaFiche[C]) => string;
+}) {
+  const { changees, valeursEnregistrees, reprendre } = useFiche();
+  if (!changees.has(name)) return null;
+  const valeur = valeursEnregistrees[name];
+  return <ValeurChangeeAilleurs valeur={lisible ? lisible(valeur) : String(valeur)} champId={champId} onReprendre={() => reprendre(name)} />;
+}
+
 /** Un champ texte de la fiche : son libellé, son étiquette « modifié » / « à remplir », son aide. */
 export function ChampDeLaFiche({
   name,
@@ -29,8 +50,9 @@ export function ChampDeLaFiche({
   className,
   profil,
   placeholder,
+  lisible,
   ...attributs
-}: ChampProps & { readonly profil?: ProfilDeChamp } & Omit<
+}: ChampProps & { readonly profil?: ProfilDeChamp; readonly lisible?: (valeur: string) => string } & Omit<
     React.ComponentProps<'input'>,
     'name' | 'defaultValue' | 'value' | 'onChange' | 'onBlur' | 'ref' | 'className'
   >) {
@@ -50,6 +72,7 @@ export function ChampDeLaFiche({
         placeholder={placeholder}
         {...attributs}
       />
+      <ConflitDuChamp name={name} lisible={lisible ? (valeur) => lisible(String(valeur)) : undefined} />
       {aide ? <p className="mt-1 text-pretty text-xs text-muted-foreground">{aide}</p> : null}
     </div>
   );
@@ -82,6 +105,7 @@ export function ZoneDeLaFiche({
         placeholder={placeholder}
         {...attributs}
       />
+      <ConflitDuChamp name={name} />
       {aide || compteur ? (
         <div className="mt-1 flex items-start gap-3">
           {aide ? <p className="min-w-0 flex-1 text-pretty text-xs text-muted-foreground">{aide}</p> : <span className="flex-1" />}

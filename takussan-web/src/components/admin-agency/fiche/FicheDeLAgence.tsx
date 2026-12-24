@@ -48,7 +48,6 @@ import {
   numerosDuDossier,
   OU_SE_REMPLIT,
   ouSeRemplitLEntree,
-  rebaserLaSaisie,
   referenceApresEnregistrement,
   repriseDesNumeros,
   sectionDeLaCle,
@@ -62,6 +61,7 @@ import {
   type SectionDeLaFiche,
   type ValeursDeLaFiche,
 } from '@/lib/agence/fiche';
+import { changeesAilleurs, sansLaCle, suivreLaRelecture } from '@/lib/saisie-relue';
 import { avecGardeDoubleFacteurAction } from '@/lib/double-facteur';
 import { fetchAgencyKyc } from '@/lib/queries/kyc';
 import { agencyKycKey } from '@/lib/queries/agency-queues';
@@ -197,7 +197,11 @@ export function FicheDeLAgence({ agency, vitrine, filigranes, origineSite }: Fic
   const montrees = sectionsMontrees({ individuelle, vitrine });
 
   // LA référence : la dernière agence ENREGISTRÉE (réponse de l'API, ou relue par `router.refresh()`).
-  const [enregistree, setEnregistree] = useState<Agency>(agency);
+  // `departs` (TCK-3579) : d'où est partie la saisie de chaque champ touché quand l'agence s'est relue.
+  const [{ agence: enregistree, departs }, setReference] = useState<{
+    readonly agence: Agency;
+    readonly departs: Partial<ValeursDeLaFiche>;
+  }>({ agence: agency, departs: {} });
   const [succes, setSucces] = useState<string | null>(null);
   // Le champ à focaliser une fois sa section montée : `n` change à chaque demande, même champ compris.
   const [focus, setFocus] = useState<{
@@ -224,7 +228,7 @@ export function FicheDeLAgence({ agency, vitrine, filigranes, origineSite }: Fic
     },
     onSuccess: (lue, valeurs) => {
       const nouvelle = referenceApresEnregistrement(enregistree, lue);
-      setEnregistree(nouvelle);
+      setReference({ agence: nouvelle, departs: {} });
       // La réponse fait foi pour l'écran : un numéro rendu en E.164, une modération refusée (TCK-597).
       form.reset(valeursDeLAgence(nouvelle));
       const enAttente =
@@ -243,6 +247,23 @@ export function FicheDeLAgence({ agency, vitrine, filigranes, origineSite }: Fic
     },
   });
 
+  function relire(lue: Agency) {
+    setReference((avant) => {
+      const agence = referenceApresEnregistrement(avant.agence, lue);
+      const valeurs = form.getValues();
+      const suivie = suivreLaRelecture({
+        valeurs,
+        departs: avant.departs,
+        avant: valeursDeLAgence(avant.agence),
+        apres: valeursDeLAgence(agence),
+        modifiesAvant: champsModifies(corpsDeLaFiche(valeurs, avant.agence, { vitrine }).corps),
+        modifiesApres: champsModifies(corpsDeLaFiche(valeurs, agence, { vitrine }).corps),
+      });
+      form.reset(suivie.valeurs);
+      return { agence, departs: suivie.departs };
+    });
+  }
+
   // Une agence relue sans avoir été envoyée (logo déposé, seuil confirmé, puis `router.refresh()`) :
   // les champs non touchés suivent, la saisie en cours reste.
   const derniereProp = useRef(agency);
@@ -253,20 +274,21 @@ export function FicheDeLAgence({ agency, vitrine, filigranes, origineSite }: Fic
     // eslint-disable-next-line react-hooks/exhaustive-deps -- seule l'arrivée d'une nouvelle agence compte.
   }, [agency]);
 
-  function relire(lue: Agency) {
-    setEnregistree((avant) => {
-      const nouvelle = referenceApresEnregistrement(avant, lue);
-      form.reset(rebaserLaSaisie(form.getValues(), avant, nouvelle, { vitrine }));
-      return nouvelle;
-    });
-  }
-
   // La saisie entière, lue par `useWatch` (jamais `form.watch()` pendant le rendu : TCK-571).
   const valeurs = useWatch({ control: form.control }) as ValeursDeLaFiche;
   const corps = corpsDeLaFiche({ ...valeursDeLAgence(enregistree), ...valeurs }, enregistree, { vitrine }).corps;
   const modifiees = clesModifiees(corps);
   const modifies = champsModifies(corps);
   const nombre = modifiees.length;
+  const valeursEnregistrees = valeursDeLAgence(enregistree);
+  const changees = changeesAilleurs(departs, valeursEnregistrees, modifies);
+
+  /** TCK-3579 — « Reprendre cette valeur » : le champ revient à la valeur enregistrée, et ne compte plus. */
+  function reprendre(champ: keyof ValeursDeLaFiche) {
+    form.setValue(champ, valeursEnregistrees[champ], { shouldDirty: true });
+    form.clearErrors(champ);
+    setReference((avant) => ({ ...avant, departs: sansLaCle(avant.departs, champ) }));
+  }
 
   const { errors } = useFormState({ control: form.control });
   const clesEnErreur = Object.keys(errors).filter((c) => c !== 'root');
@@ -330,7 +352,8 @@ export function FicheDeLAgence({ agency, vitrine, filigranes, origineSite }: Fic
   }
 
   function annuler() {
-    form.reset(valeursDeLAgence(enregistree));
+    form.reset(valeursEnregistrees);
+    setReference((avant) => ({ ...avant, departs: {} }));
     clearGlobalError();
   }
 
@@ -366,6 +389,9 @@ export function FicheDeLAgence({ agency, vitrine, filigranes, origineSite }: Fic
     adressePublique: `${origineSite.replace(/^https?:\/\//, '')}/agencies/${enregistree.slug}`,
     cheminPublic: `/agencies/${enregistree.slug}`,
     modifies,
+    changees,
+    valeursEnregistrees,
+    reprendre,
     manquants: completude?.manquants ?? [],
     completude,
     numerosDuDossier: numeros,
