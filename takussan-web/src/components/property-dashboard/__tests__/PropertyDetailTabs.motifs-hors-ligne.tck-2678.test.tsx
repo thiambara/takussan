@@ -33,7 +33,7 @@ describe('TCK-2678 — l’onglet Annonce dit pourquoi le bien est hors ligne', 
     const section = bloc();
     expect(section).not.toBeNull();
     const liste = section!.querySelector('[data-slot="motifs-hors-ligne"]');
-    expect(liste).toHaveTextContent('Loué — remis en ligne à la fin du bail.');
+    expect(liste).toHaveTextContent('Loué — à repasser « Disponible » quand il se libère.');
     expect(liste?.previousElementSibling?.textContent ?? '').toContain('Hors ligne');
     expect(document.body.textContent).not.toMatch(/Publié/);
   });
