@@ -319,6 +319,7 @@ export function useAssignableProviders(agencyId: number | null, specialty?: stri
         filter: {
           collaboration_status: 'active',
           status: 'active',
+          assignable: 1, // TCK-3367 — ni compte bloqué, ni supprimé : l'assignation les refuse.
           ...(specialty ? { specialty } : {}),
         },
         sort: '-created_at',

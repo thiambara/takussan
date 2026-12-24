@@ -12,11 +12,12 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/context/AuthContext';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { nomAffichable } from '@/lib/identite';
+import { lectureManquante } from '@/lib/nature-de-l-erreur';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { corpsDAssignation, creneauxProposes, type CleDeCreneau } from '@/lib/maintenance/fiche';
 import type { InterventionEnFile } from '@/lib/maintenance/files';
 import { useAssignableStaff, useUpdateMaintenanceRequest } from '@/lib/queries/maintenance';
-import { nomDuCarnet, useCarnetActif, useSuggestionsDePrestataires, type PrestataireSuggere } from '@/lib/queries/maintenance-files';
+import { nomDuCarnet, useCarnetAssignable, useSuggestionsDePrestataires, type PrestataireSuggere } from '@/lib/queries/maintenance-files';
 import { cn } from '@/lib/utils';
 
 /**
@@ -104,12 +105,15 @@ export function ChoixDuPrestataire({
 }) {
   const t = useTranslations('maintenance.fiche.choix');
   const tMetier = useTranslations('maintenance.category');
+  const tFiles = useTranslations('maintenance.files');
   const messageErreur = useMessageErreurApi();
   const { user } = useAuth();
   const agencyId = request.property?.agency?.id ?? user?.agency_id ?? null;
   const suggestions = useSuggestionsDePrestataires(request.id, true);
   const liste = suggestions.data?.data ?? [];
-  const sansSuggestion = suggestions.isError || (suggestions.isSuccess && liste.length === 0);
+  // P281.04 (TCK-3369) — une lecture en échec n'est pas une liste vide : elle se dit et se relance, le carnet restant ouvert.
+  const nonLues = lectureManquante(suggestions);
+  const sansSuggestion = nonLues || (!suggestions.isPending && liste.length === 0);
   const [carnetOuvert, setCarnetOuvert] = useState(false);
   const [invitation, setInvitation] = useState(false);
   const voirLeCarnet = carnetOuvert || sansSuggestion;
@@ -120,9 +124,15 @@ export function ChoixDuPrestataire({
         <span className="md:hidden">{titreTelephone}</span>
         <span className="max-md:hidden">{titre}</span>
       </h2>
-      <p className="mt-0.5 text-ui text-muted-foreground">
-        {suggestions.isPending ? ' ' : sansSuggestion ? t('aucuneSuggestion', { metier: tMetier(request.category) }) : t('suggestions', { n: liste.length, metier: tMetier(request.category) })}
-      </p>
+      {nonLues ? (
+        <button type="button" onClick={() => void suggestions.refetch()} className="mt-2 min-h-11 w-full rounded-lg border border-dashed border-border px-2 py-2 text-center text-xs text-destructive outline-none focus-visible:ring-3 focus-visible:ring-ring">
+          {tFiles('erreurCourte')}
+        </button>
+      ) : (
+        <p className="mt-0.5 text-ui text-muted-foreground">
+          {suggestions.isPending ? ' ' : sansSuggestion ? t('aucuneSuggestion', { metier: tMetier(request.category) }) : t('suggestions', { n: liste.length, metier: tMetier(request.category) })}
+        </p>
+      )}
 
       <div className="mt-4 space-y-2">
         {suggestions.isPending ? (
@@ -205,6 +215,7 @@ function Note({ note, interventions }: { readonly note: number | null; readonly 
 function Suggestion({ p, choisi, onChoisir }: { readonly p: PrestataireSuggere; readonly choisi: boolean; readonly onChoisir: () => void }) {
   const t = useTranslations('maintenance.fiche.choix');
   const tMetier = useTranslations('maintenance.category');
+  const f = useFormatteurs();
   const nom = p.name ?? '';
   // TCK-2918 (e1) — « Plomberie · Hann, Patte d'Oie · 1 créneau dépassé » : les créneaux passés sans
   // clôture chez cette agence (ADR-0118 § 4), dits seulement quand il y en a.
@@ -213,6 +224,7 @@ function Suggestion({ p, choisi, onChoisir }: { readonly p: PrestataireSuggere; 
     tMetier.has(p.matching_trade as never) ? tMetier(p.matching_trade as never) : p.matching_trade,
     p.matching_zone ? t('couvre', { zone: p.matching_zone }) : null,
     depasses > 0 ? t('creneauxDepasses', { count: depasses }) : null,
+    p.declined_at ? t('aRefuse', { date: f.jourMois(p.declined_at) }) : null,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -224,7 +236,8 @@ function Suggestion({ p, choisi, onChoisir }: { readonly p: PrestataireSuggere; 
       <span className="min-w-0 flex-1 leading-tight">
         <span className="block truncate text-base font-semibold">{nom}</span>
         <Note note={p.average_rating} interventions={p.completed_interventions_count} />
-        <span className="mt-0.5 block truncate text-xs text-muted-foreground">{raison}</span>
+        {/* TCK-3375 — le refus vient en dernier : la ligne passe à la suivante plutôt que de le couper. */}
+        <span className={cn('mt-0.5 block text-xs text-muted-foreground', !p.declined_at && 'truncate')}>{raison}</span>
       </span>
       <Button type="button" variant={choisi ? 'default' : 'outline'} aria-pressed={choisi} disabled={p.user_id === null} onClick={onChoisir} className="h-11 flex-none px-3">
         {choisi ? <Check className="size-4" aria-hidden="true" /> : null}
@@ -238,7 +251,7 @@ function Suggestion({ p, choisi, onChoisir }: { readonly p: PrestataireSuggere; 
 /** Le carnet actif entier, puis l'équipe : un choix par ligne. Les suggestions n'y sont pas doublées. */
 function CarnetComplet({ agencyId, etat, exclus }: { readonly agencyId: number | null; readonly etat: EtatDuChoix; readonly exclus: readonly (number | null)[] }) {
   const t = useTranslations('maintenance.fiche.choix');
-  const carnet = useCarnetActif(agencyId);
+  const carnet = useCarnetAssignable(agencyId);
   const equipe = useAssignableStaff(agencyId);
   const lignes = (carnet.data?.data ?? []).filter((l) => l.user_id !== null && !exclus.includes(l.user_id));
   const membres = (equipe.data?.data ?? []).filter((m) => !exclus.includes(m.id) && !lignes.some((l) => l.user_id === m.id));

@@ -482,6 +482,7 @@ return [
         'terms_locked' => 'Les conditions d\'un bail signé ne se modifient plus : établissez un avenant ou un nouveau bail.',
         // P48.03 (TCK-2352) — le bail tiré d'une réservation.
         'tenant_not_booking_customer' => "Le locataire d'un bail tiré d'une réservation est le client de cette réservation.",
+        'booking_closed' => 'Cette candidature est close (annulée, refusée ou expirée) : le bail peut se créer sans elle.',
     ],
     'lease_signature' => [
         'already_signed' => 'Vous avez déjà signé ce contrat.',

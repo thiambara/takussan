@@ -147,6 +147,14 @@ export function termesDuBailRepris(
 }
 
 /**
+ * TCK-3373 (P281.09) — une candidature close : `POST /api/leases` refuse son `booking_id` (422). La même
+ * liste que `LeaseService::prepare()` : ni une candidature `completed`, ni un séjour, qui mènent au bail.
+ */
+export function candidatureClose(b: Pick<Booking, 'kind' | 'status'>): boolean {
+  return b.kind === 'application' && (b.status === 'cancelled' || b.status === 'rejected' || b.status === 'expired');
+}
+
+/**
  * TCK-2878 — « reçue il y a 13 h · réponse attendue sous 35 h » : le temps qui reste avant l'échéance
  * réelle (`response_deadline`), en heures entamées ; `null` hors d'une demande en attente ou sans
  * échéance ; `0` une fois l'échéance passée.

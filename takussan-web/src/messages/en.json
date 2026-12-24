@@ -5975,6 +5975,10 @@
       "fromBooking": "Lease drawn from booking {reference}",
       "fromBookingHint": "The property and the tenant are those of the booking. When the lease is created, the booking becomes “completed” and frees its dates.",
       "fromBookingError": "The booking could not be loaded.",
+      "candidatureClose": {
+        "message": "Application {reference} is closed (cancelled, rejected or expired): the lease can be created without it.",
+        "sansElle": "Create a lease without an application"
+      },
       "titre": "New lease",
       "etapes": {
         "bien": "Property",
@@ -7270,7 +7274,8 @@
         "choisir": "Choose",
         "choisie": "Chosen",
         "titreTelephone": "Suggested provider",
-        "creneauxDepasses": "{count, plural, one {# missed time slot} other {# missed time slots}}"
+        "creneauxDepasses": "{count, plural, one {# missed time slot} other {# missed time slots}}",
+        "aRefuse": "Declined on {date}"
       },
       "geste": {
         "retard": {

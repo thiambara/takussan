@@ -482,6 +482,7 @@ return [
         'terms_locked' => 'The terms of a signed lease can no longer be changed: draw up an amendment or a new lease.',
         // P48.03 (TCK-2352) — le bail tiré d'une réservation.
         'tenant_not_booking_customer' => 'The tenant of a lease created from a booking is the customer of that booking.',
+        'booking_closed' => 'This application is closed (cancelled, rejected or expired): the lease can be created without it.',
     ],
     'lease_signature' => [
         'already_signed' => 'You have already signed this contract.',

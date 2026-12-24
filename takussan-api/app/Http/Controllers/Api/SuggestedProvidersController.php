@@ -3,14 +3,17 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Base\Controller;
-use App\Models\Enums\CollaborationStatus;
+use App\Models\Activity;
 use App\Models\Enums\MaintenanceCategory;
 use App\Models\MaintenanceRequest;
 use App\Models\Profiles\ServiceProviderProfile;
+use App\Models\User;
+use App\Services\Model\MaintenanceRequestService;
 use App\Support\CaseInsensitive;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 /**
@@ -28,8 +31,12 @@ use Illuminate\Support\Str;
  *  3. puis `average_rating` décroissante (avis approuvés ; sans avis, après) ;
  *  4. puis les interventions réalisées pour l'agence, décroissantes ; puis l'id, pour départager.
  *
- * Seulement les prestataires ACTIFS, en collaboration ACTIVE avec cette agence — les assignables
- * (`ProviderEligibility`). Lisible par qui lit le carnet de l'agence (`viewAny` du profil prestataire,
+ * TCK-3375 (P281.08) — avant tout cela, un prestataire qui a refusé CETTE demande passe après tous ceux qui
+ * ne l'ont pas refusée. Il reste proposé (un autre créneau peut lui convenir) : `declined_at` date son
+ * dernier refus. Un refus d'une autre demande ne compte pas.
+ *
+ * Seulement les prestataires assignables au bien : actifs, en collaboration active avec cette agence, au
+ * compte joignable ({@see ServiceProviderProfile::scopeAssignableAt()}, TCK-3367). Lisible par qui lit le carnet de l'agence (`viewAny` du profil prestataire,
  * qui suit `maintenance.assign`) et voit la demande : ni un prestataire ni un locataire n'énumère le
  * carnet par cette route.
  */
@@ -42,7 +49,9 @@ class SuggestedProvidersController extends Controller
         $user = $request->user();
         $this->authorize('view', $maintenanceRequest);
 
-        $property = $maintenanceRequest->property()->with('address')->first();
+        // TCK-3369 (P281.04) — le bien suivi, corbeille comprise tant que l'intervention vit : la policy de la
+        // fiche et l'assignation le lisent aussi. `property()`, nul en corbeille, rendait 403 ici seulement.
+        $property = $maintenanceRequest->bienSuivi()?->loadMissing('address');
         $agency = $property?->agency;
         abort_if($agency === null || ! $user->can('viewAny', [ServiceProviderProfile::class, $agency]), 403);
 
@@ -57,10 +66,7 @@ class SuggestedProvidersController extends Controller
         ]));
 
         $candidates = ServiceProviderProfile::query()
-            ->active()
-            ->whereHas('agencyCollaborations', fn (Builder $q) => $q
-                ->where('agency_id', $agency->id)
-                ->where('status', CollaborationStatus::Active->value))
+            ->assignableAt((int) $agency->id)
             ->where(function (Builder $q) use ($trades): void {
                 foreach ($trades as $trade) {
                     $q->orWhereJsonContains('specialties', $trade);
@@ -76,6 +82,8 @@ class SuggestedProvidersController extends Controller
             ])
             ->get();
 
+        $refusals = $this->refusals($maintenanceRequest);
+
         $ranked = $candidates
             ->map(function (ServiceProviderProfile $profile) use ($places): array {
                 $zone = collect($profile->service_areas ?? [])
@@ -83,12 +91,13 @@ class SuggestedProvidersController extends Controller
 
                 return [$profile, is_string($zone) ? $zone : null];
             })
-            ->sort(function (array $a, array $b): int {
+            ->sort(function (array $a, array $b) use ($refusals): int {
                 [$pa, $za] = $a;
                 [$pb, $zb] = $b;
 
-                return [$zb !== null, $pb->average_rating !== null, (float) $pb->average_rating, (int) $pb->completed_interventions_count, $pa->id]
-                    <=> [$za !== null, $pa->average_rating !== null, (float) $pa->average_rating, (int) $pa->completed_interventions_count, $pb->id];
+                // Croissant pour le refus (absent d'abord), décroissant pour la suite : d'où les côtés croisés.
+                return [isset($refusals[$pa->user_id]), $zb !== null, $pb->average_rating !== null, (float) $pb->average_rating, (int) $pb->completed_interventions_count, $pa->id]
+                    <=> [isset($refusals[$pb->user_id]), $za !== null, $pa->average_rating !== null, (float) $pa->average_rating, (int) $pa->completed_interventions_count, $pb->id];
             })
             ->take(self::LIMIT)
             ->values();
@@ -97,11 +106,31 @@ class SuggestedProvidersController extends Controller
             $row[0],
             $row[1],
             collect($trades)->first(fn (string $trade): bool => in_array($trade, $row[0]->specialties ?? [], true)) ?? $trades[0],
+            $refusals[$row[0]->user_id] ?? null,
         ))->all()]);
     }
 
+    /**
+     * TCK-3375 — le dernier refus de cette demande par compte, lu à l'entrée d'audit que
+     * {@see MaintenanceRequestService::decline()} écrit. Le motif n'est pas servi : il reste à l'historique.
+     *
+     * @return array<int, Carbon>
+     */
+    private function refusals(MaintenanceRequest $maintenanceRequest): array
+    {
+        return Activity::query()
+            ->where('subject_type', $maintenanceRequest->getMorphClass())
+            ->where('subject_id', $maintenanceRequest->getKey())
+            ->where('event', 'maintenance.declined')
+            ->where('causer_type', (new User)->getMorphClass())
+            ->orderBy('created_at')
+            ->get(['id', 'causer_id', 'created_at'])
+            ->mapWithKeys(fn (Activity $refusal): array => [(int) $refusal->causer_id => $refusal->created_at])
+            ->all();
+    }
+
     /** @return array<string, mixed> */
-    private function present(ServiceProviderProfile $profile, ?string $zone, string $trade): array
+    private function present(ServiceProviderProfile $profile, ?string $zone, string $trade, ?Carbon $declinedAt): array
     {
         $phone = $profile->user?->phone;
 
@@ -117,6 +146,7 @@ class SuggestedProvidersController extends Controller
             'reviews_count' => (int) $profile->reviews_count,
             'completed_interventions_count' => (int) $profile->completed_interventions_count,
             'overdue_slots_count' => (int) $profile->overdue_slots_count,
+            'declined_at' => $this->instant($declinedAt),
         ];
     }
 

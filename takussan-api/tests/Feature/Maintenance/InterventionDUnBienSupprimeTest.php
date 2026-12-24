@@ -4,6 +4,7 @@ namespace Tests\Feature\Maintenance;
 
 use App\Models\AppNotification;
 use App\Models\Enums\AgencyStatus;
+use App\Models\Enums\MaintenanceCategory;
 use App\Models\Enums\MaintenanceStatus;
 use App\Models\MaintenanceRequest;
 use App\Models\Profiles\OwnerProfile;
@@ -118,6 +119,26 @@ class InterventionDUnBienSupprimeTest extends ApiTestCase
             $this->assertLit(false, $this->scene[$lecteur]);
         }
         $this->assertLit(true, $this->scene['tenant']);
+    }
+
+    /** P281.04 (TCK-3369) — la suggestion suit la fiche : ouverte à l'équipe tant que l'intervention vit, fermée ensuite. */
+    public function test_la_suggestion_de_prestataires_repond_comme_la_fiche(): void
+    {
+        $this->mr->update(['category' => MaintenanceCategory::Plumbing]);
+        $autre = $this->providerFor($this->scene['agency']);
+        $this->supprimer();
+        $this->contester();
+        $url = "/api/maintenance-requests/{$this->mr->id}/suggested-providers";
+
+        $data = $this->actingAsApi($this->scene['agent'])->getJson($url)->assertOk()->json('data');
+        $this->assertContains($autre->id, array_column($data, 'user_id'));
+        $this->patchJson("/api/maintenance-requests/{$this->mr->id}", ['assigned_to' => $autre->id])->assertOk();
+
+        foreach (['tenant', 'provider'] as $acteur) {
+            $this->actingAsApi($this->scene[$acteur])->getJson($url)->assertForbidden();
+        }
+        $this->mr->refresh()->update(['status' => MaintenanceStatus::Closed]);
+        $this->actingAsApi($this->scene['agent'])->getJson($url)->assertForbidden();
     }
 
     public function test_agent_parti_autre_prestataire_et_autre_bailleur_restent_refuses(): void

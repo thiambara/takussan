@@ -107,6 +107,8 @@ export interface PrestataireSuggere {
   readonly completed_interventions_count: number;
   /** TCK-2917 (ADR-0118 § 4) — « 1 créneau dépassé ». */
   readonly overdue_slots_count?: number;
+  /** TCK-3375 — son dernier refus de CETTE demande : classé après les autres, toujours au choix. */
+  readonly declined_at?: string | null;
 }
 
 export function useSuggestionsDePrestataires(id: number, enabled: boolean) {
@@ -137,13 +139,23 @@ export interface LigneDuCarnet {
 export const CHAMPS_DU_CARNET = ['id', 'user_id', 'status', 'specialties', 'service_areas', 'metadata', 'created_at'] as const;
 
 /**
- * Le carnet ACTIF de l'agence, sans filtre de métier : « Voir tout le carnet » et le téléphone du
- * prestataire à relancer. Le métier ne filtre pas ici : la plupart des fiches de la démo n'en
+ * Le carnet ACTIF de l'agence, sans filtre de métier : le téléphone du prestataire à relancer. Le métier ne filtre pas ici : la plupart des fiches de la démo n'en
  * déclarent aucun (`specialties: null`), et un carnet filtré les cacherait toutes.
  */
 export function useCarnetActif(agencyId: number | null) {
   return useApiQuery<{ readonly data: LigneDuCarnet[] }>(['service-providers', 'carnet-actif', agencyId ?? 0], cheminApi`/api/agencies/${agencyId ?? 0}/service-providers`, {
     params: { fields: { service_provider_profiles: [...CHAMPS_DU_CARNET] }, include: ['user'], filter: { status: 'active' }, per_page: 100, sort: '-created_at' },
+    enabled: agencyId !== null && agencyId > 0,
+  });
+}
+
+/**
+ * TCK-3367 (P281.03) — « Voir tout le carnet » : le même, borné par `filter[assignable]=1` aux prestataires
+ * que l'assignation accepte. Un compte bloqué s'y choisissait, puis l'envoi rendait 422.
+ */
+export function useCarnetAssignable(agencyId: number | null) {
+  return useApiQuery<{ readonly data: LigneDuCarnet[] }>(['service-providers', 'carnet-assignable', agencyId ?? 0], cheminApi`/api/agencies/${agencyId ?? 0}/service-providers`, {
+    params: { fields: { service_provider_profiles: [...CHAMPS_DU_CARNET] }, include: ['user'], filter: { status: 'active', assignable: 1 }, per_page: 100, sort: '-created_at' },
     enabled: agencyId !== null && agencyId > 0,
   });
 }

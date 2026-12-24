@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
@@ -50,6 +50,7 @@ vi.mock('@/lib/queries/leases', () => ({
 }));
 vi.mock('@/lib/queries/bookings', () => ({ useBooking: () => RESERVATION }));
 
+import { ApiError } from '@/lib/api';
 import { CreateLeaseForm } from '../CreateLeaseForm';
 
 describe('CreateLeaseForm — depuis une réservation (P48.03)', () => {
@@ -85,5 +86,64 @@ describe('CreateLeaseForm — depuis une réservation (P48.03)', () => {
       end_date: '2099-12-31',
       monthly_rent: 250_000,
     });
+  });
+});
+
+/** P281.09 (TCK-3373) — un lien gardé ou un brouillon rouvert après l'annulation : l'API refuserait l'envoi. */
+describe('CreateLeaseForm — depuis une candidature close (P281.09)', () => {
+  const initiale = RESERVATION.data;
+  const candidature = (status: string, kind = 'application') => {
+    RESERVATION.data = { data: { ...initiale.data, kind, status } } as typeof initiale;
+  };
+  const avis = () => document.querySelector('[data-slot="candidature-close"]');
+  afterEach(() => {
+    RESERVATION.data = initiale;
+  });
+
+  it.each(['cancelled', 'rejected', 'expired'])('%s : le dit dès l’ouverture et mène au formulaire vierge', (status) => {
+    candidature(status);
+    render(withIntl(<CreateLeaseForm bookingId={7} />));
+
+    expect(avis()).toHaveTextContent('La candidature BK-7 est close');
+    expect(screen.getByRole('link', { name: 'Créer un bail sans candidature' })).toHaveAttribute('href', '/app/leases/new');
+    expect(screen.queryByRole('button', { name: 'Créer le brouillon' })).toBeNull();
+  });
+
+  it.each([
+    ['application', 'confirmed'],
+    ['application', 'pending'],
+    ['application', 'completed'],
+    ['stay', 'cancelled'],
+  ])('%s %s : le formulaire, sans avis', (kind, status) => {
+    candidature(status, kind);
+    render(withIntl(<CreateLeaseForm bookingId={7} />));
+
+    expect(avis()).toBeNull();
+    expect(screen.getByRole('button', { name: 'Créer le brouillon' })).toBeInTheDocument();
+  });
+
+  it('close pendant la saisie : l’avis s’ajoute, le formulaire et la saisie restent', async () => {
+    const user = userEvent.setup();
+    candidature('confirmed');
+    const { rerender } = render(withIntl(<CreateLeaseForm bookingId={7} />));
+    const clauses = document.getElementById('field-terms') as HTMLTextAreaElement;
+    await user.type(clauses, 'Sans animaux');
+
+    candidature('cancelled');
+    rerender(withIntl(<CreateLeaseForm bookingId={7} />));
+
+    expect(avis()).not.toBeNull();
+    expect(document.getElementById('field-terms')).toBe(clauses);
+    expect(clauses).toHaveValue('Sans animaux');
+  });
+
+  it('le refus de l’API sur `booking_id` se lit au formulaire, qui n’a pas de champ à ce nom', async () => {
+    const user = userEvent.setup();
+    MUTATION.mutateAsync.mockRejectedValueOnce(new ApiError(422, { message: 'x', errors: { booking_id: ['Cette candidature est close.'] } }));
+    render(withIntl(<CreateLeaseForm bookingId={7} />));
+
+    await user.click(screen.getByRole('button', { name: 'Créer le brouillon' }));
+
+    expect(await screen.findByText('Cette candidature est close.')).toBeInTheDocument();
   });
 });

@@ -51,7 +51,7 @@ import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { nomAffichable } from '@/lib/identite';
 import type { Booking } from '@/types/booking';
 // TCK-2878 — ce que le bail reprend d'une candidature (loyer, caution, terme).
-import { termesDuBailRepris } from '@/lib/reservations/candidature';
+import { candidatureClose, termesDuBailRepris } from '@/lib/reservations/candidature';
 import type { CustomerListItem } from '@/types/customer';
 import type { LeaseDefaults, SourceDuDefaut } from '@/types/lease';
 import type { PropertyListItem } from '@/types/property';
@@ -241,7 +241,32 @@ function CreateLeaseFormDepuisReservation({ bookingId, ...commun }: { readonly b
       />
     );
   }
-  return <FormulaireDuBail reservation={reservation} {...commun} />;
+  return <BailDeLaReservation reservation={reservation} {...commun} />;
+}
+
+/**
+ * TCK-3373 (P281.09) — un lien gardé ou un brouillon rouvert mène ici après la clôture de la candidature, et
+ * l'API refuserait l'envoi : l'écran le dit dès l'ouverture, à la place du formulaire. Close PENDANT la
+ * saisie (relecture), l'avis s'ajoute au-dessus : le formulaire porte la saisie, il ne se démonte pas.
+ */
+function BailDeLaReservation({ reservation, ...commun }: { readonly reservation: Booking } & Commun) {
+  const t = useTranslations('lease.form');
+  const close = candidatureClose(reservation);
+  const [closeALOuverture] = useState(close);
+  const sansFormulaire = close && closeALOuverture;
+  return (
+    <>
+      {close ? (
+        <div role="alert" data-slot="candidature-close" className="space-y-2 rounded-xl border border-border bg-card p-4 text-sm max-md:mx-4 max-md:mt-4">
+          <p className="text-foreground">{t('candidatureClose.message', { reference: reservation.reference_number ?? `#${reservation.id}` })}</p>
+          <Link href="/app/leases/new" className="inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline">
+            {t('candidatureClose.sansElle')}
+          </Link>
+        </div>
+      ) : null}
+      {sansFormulaire ? <DeclarerEnTete forme="plein-ecran" titre={t('titre')} repli={commun.retour} /> : <FormulaireDuBail reservation={reservation} {...commun} />}
+    </>
+  );
 }
 
 function valeursDeLaReservation(reservation: Booking): Partial<CreateLeaseFormValues> {
@@ -406,7 +431,7 @@ function FormulaireDuBail({
   // P08.06 (TCK-755) — avertir avant de quitter la page, seulement quand le formulaire est modifié.
   // `useFormState` et non `form.formState` lu au rendu : compilé, la lecture resterait figée (TCK-571).
   // Le brouillon créé (signature en échec), il n'y a plus rien à perdre.
-  const { isDirty, dirtyFields } = useFormState({ control: form.control });
+  const { isDirty, dirtyFields, errors } = useFormState({ control: form.control });
   useAvertissementDepart(isDirty && bailCree === null);
 
   const enregistreLe = brouillon.draft?.updated_at ?? null;
@@ -865,7 +890,8 @@ function FormulaireDuBail({
         <div className="min-w-0 space-y-4">
           <ReperesDEtapes etapes={nomsDesEtapes} courante={etape} libelle={t('etapes.libelle')} className="md:hidden" />
 
-          <FormGlobalError>{globalError}</FormGlobalError>
+          {/* TCK-3373 — `booking_id` part avec le bail sans champ à l'écran : son refus se dit ici. */}
+          <FormGlobalError>{globalError ?? errors.booking_id?.message}</FormGlobalError>
 
           {bailCree ? (
             <div role="alert" className="space-y-2 rounded-xl border border-border bg-card p-4 text-sm">

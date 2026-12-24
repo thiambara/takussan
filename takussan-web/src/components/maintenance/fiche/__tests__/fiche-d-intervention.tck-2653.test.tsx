@@ -21,7 +21,7 @@ const ANNULATION = fr.maintenance.annulation;
 const reseau = vi.hoisted(() => ({
   appels: [] as { chemin: string; methode: string; corps: unknown }[],
   demande: null as unknown as InterventionEnFile,
-  suggestions: [] as unknown[],
+  suggestions: [] as unknown[] | null, // `null` : leur lecture échoue.
   carnet: [] as unknown[] | null, // `null` : sa lecture échoue.
 }));
 
@@ -62,6 +62,7 @@ vi.mock('@/lib/api', async (importOriginal) => {
         return { data: reseau.demande };
       }
       if (url.pathname === `/api/maintenance-requests/${d.id}/status` && methode === 'PUT') return { data: d };
+      if (url.pathname === `/api/maintenance-requests/${d.id}/suggested-providers` && reseau.suggestions === null) throw new reel.ApiError(500, {});
       if (url.pathname === `/api/maintenance-requests/${d.id}/suggested-providers`) return { data: reseau.suggestions };
       if (url.pathname === '/api/agencies/1/service-providers' && reseau.carnet === null) throw new reel.ApiError(500, {});
       if (url.pathname === '/api/agencies/1/service-providers' && reseau.carnet) return { data: reseau.carnet, meta: { current_page: 1, last_page: 1, per_page: 100, total: reseau.carnet.length } };
@@ -305,6 +306,44 @@ describe('Fiche — envoyer au prestataire (AC4)', () => {
   });
 });
 
+// P281.04 (TCK-3369) — une lecture en échec n'est pas une liste vide.
+describe('Fiche — suggestions non lues (TCK-3369)', () => {
+  it('dit l’échec, jamais « aucun prestataire », laisse le carnet ouvert, et se relit', async () => {
+    reseau.suggestions = null;
+    reseau.carnet = [{ id: 3, user_id: 103, status: 'active', specialties: null, service_areas: null, metadata: null, phone: null, user: { id: 103, first_name: 'Fatou', last_name: 'Sarr' } }];
+    const u = rendre();
+    const relire = await waitFor(() => within(geste()).getByRole('button', { name: fr.maintenance.files.erreurCourte }));
+    expect(geste().textContent).not.toMatch(/Aucun prestataire/);
+    expect(await within(geste()).findByRole('button', { name: /Fatou Sarr/ })).toBeInTheDocument();
+    reseau.suggestions = [SUGGESTION];
+    await u.click(relire);
+    expect(await suggestion()).toHaveTextContent('Cheikh Gueye');
+    expect(within(geste()).queryByRole('button', { name: fr.maintenance.files.erreurCourte })).toBeNull();
+  });
+});
+
+// P281.03 (TCK-3367) — le choix ne propose que ce que l'assignation accepte ; la relance, elle, lit le carnet entier.
+describe('Fiche — le carnet où l’on choisit (TCK-3367)', () => {
+  const carnetsLus = () =>
+    reseau.appels
+      .map((a) => new URL(a.chemin, 'http://api.test'))
+      .filter((u) => u.pathname === '/api/agencies/1/service-providers')
+      .map((u) => u.searchParams.get('filter[assignable]'));
+
+  it('« Voir tout le carnet » demande les seuls prestataires assignables', async () => {
+    const u = rendre();
+    await suggestion();
+    await u.click(within(geste()).getByRole('button', { name: FI.choix.voirLeCarnet }));
+    await waitFor(() => expect(carnetsLus()).toEqual(['1']));
+  });
+
+  it('« Relancer » lit le carnet entier : un compte bloqué garde son numéro', async () => {
+    reseau.demande = demande({ status: 'assigned', file: 'en_retard', assigned_to: 20, assignee: { id: 20, name: 'Oumy Samb' }, slot_overdue_days: 3 });
+    rendre();
+    await waitFor(() => expect(carnetsLus()).toEqual([null]));
+  });
+});
+
 describe('Fiche — en retard : relancer', () => {
   const enRetard = (extra: Partial<InterventionEnFile> = {}) =>
     demande({
@@ -399,6 +438,26 @@ describe('Fiche — créneaux dépassés d’une suggestion (TCK-2918)', () => {
     });
     expect(suggestions[0].textContent).toMatch(/· 1 créneau dépassé/);
     expect(suggestions[1].textContent).not.toMatch(/dépassé/);
+  });
+});
+
+// P281.08 (TCK-3375) — la même ligne dit que le prestataire a refusé CETTE demande, et quand ; il reste au choix.
+describe('Fiche — un refus dit sur la suggestion (TCK-3375)', () => {
+  it('« A refusé le … » après les créneaux dépassés ; rien sans refus ; il se choisit encore', async () => {
+    reseau.suggestions = [
+      { ...SUGGESTION, id: 8, user_id: 182, name: 'Moussa Ba', declined_at: null },
+      { ...SUGGESTION, overdue_slots_count: 1, declined_at: '2026-11-12T09:00:00+00:00' },
+    ];
+    const u = rendre();
+    const refuse = await waitFor(() => {
+      const s = geste().querySelector<HTMLElement>('[data-slot="suggestion"][data-user="181"]');
+      if (!s) throw new Error('pas encore de suggestion');
+      return s;
+    });
+    expect(refuse.textContent).toMatch(/1 créneau dépassé · A refusé le 12 nov\./);
+    expect(geste().querySelector('[data-user="182"]')!.textContent).not.toMatch(/refusé/);
+    await u.click(within(refuse).getByRole('button', { name: /Cheikh Gueye/ }));
+    expect(within(geste()).getByRole('button', { name: 'Envoyer à Cheikh Gueye' })).toBeEnabled();
   });
 });
 
