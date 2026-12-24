@@ -8073,7 +8073,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Police du navigateur agrandie : au bureau, la messagerie n'a plus ni liste des conversations ni bouton de retour
 - Réf : P288.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3414
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/messages/MessagesPage.tsx:62-64,143,149,179,211-212,400-403`, `takussan-web/src/hooks/useMatchesMedia.ts:27-30`
 - Constat :
@@ -8084,6 +8084,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis banc avec la police par défaut réglée à 20 et 24 px.
 - Piste : écrire ces seuils en `rem`, comme `REQUETE_BARRE_PUBLIQUE` (`(width < 64rem)`), dans la page et ses voisins (`ChatView`, `EnTeteDuFil`, `BrouillonDirect`). Garde : un test qui refuse `useMatchesMaxWidth(<px>)` et `min-width: <px>` dans `useMatchesMedia` hors d'une liste tenue ; la même forme existe dans une vingtaine de fichiers, console comprise.
 - Mesure (2026-12-24, d3a80f5ba, mesureur) : relu les lignes citées, exactes ; banc temporaire (retiré : vraies pages par `next dev`, API factice, Chrome sans fenêtre, charge 4 à 8 sur 8 cœurs), police par défaut du profil réglée. À 24 px, 1366 × 768 et 1440 × 900 : liste de 0 px de haut, 0 des 5 conversations cliquable, aucun retour ; à 20 px, 1180 × 820 : de même. Témoins à 16 px (1366), 20 px (1366) et 24 px (1536) : liste en place, 5 cliquables. Essai sans toucher au dépôt : les requêtes `matchMedia` en px réécrites en `rem` dans la page → à 24 px et 1366, la liste occupe l'écran. Seuils en px confirmés aussi dans `ChatView:262`, `EnTeteDuFil:130` et `BrouillonDirect:36` ; `(min-width: 1024px)` se trouve encore dans `FilterSidebar:619`, `BookingTunnel:96` et `RechercheDuPortefeuille:77` → le constat tient en entier. Classement : A1, le commentaire de `MessagesPage` et celui de `useMatchesMedia` exigent déjà que le CSS et le JS basculent au même pixel ; correctif : les seuils `lg` et `xl` de la messagerie en `rem`, sans changement à 16 px, et le test de garde (A5) avec la liste nommée des fichiers restants.
+- Mesure (2026-12-24, 5ba42b884, implementeur) : fenêtre et police simulées (1366 et 1440 px à 24 px, 1180 à 20 px) : la liste et le fil montés ensemble, sans retour, 3 tests rouges avant correctif → les seuils `lg` et `xl` de la page, du fil, de son en-tête et du brouillon en `rem` (`src/lib/seuils-d-ecran.ts`) : un seul panneau et son retour, les deux panneaux à 1536 px, rien de changé à 16 px ; garde neuve, dette de 25 fichiers nommée ; ablation : les seuils rendus en px, 3 rouges ; aucun navigateur rejoué.
 
 ### Police du navigateur agrandie : en vue carte, la recherche publique n'offre plus de retour à la liste ni de filtres
 - Réf : P288.02
