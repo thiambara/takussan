@@ -8909,7 +8909,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un loyer payé dans le délai prend une pénalité quand la confirmation tombe pendant un arrêt complet
 - Réf : P294.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : pénalité posée pendant un arrêt complet, et sort de celle déjà posée
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/routes/console.php:50`, `takussan-api/app/Jobs/Lease/ApplyLateFeesJob.php`, `takussan-api/app/Services/Lease/LateFeeCalculator.php` (`isApplicable`, `apply`), `takussan-api/app/Services/Payments/PaymentGatewayService.php:860-862`
 - Constat :
@@ -8919,10 +8919,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Aucun geste n'abandonne une pénalité : `grep` de `waive` et d'annulation de `late_fee` sous `app` et `routes` → un seul résultat, un commentaire de `LateFeeSettlement.php:15` qui distingue la remise du règlement.
   - Établi comment : lecture, puis test temporaire.
 - Piste : ne pas appliquer de pénalité tant qu'une fenêtre `down` est ouverte, ni tant qu'un webhook de paiement refusé pour maintenance attend son rejeu ; la tâche est idempotente et rattrape au passage suivant. À trancher : retirer au rejeu une pénalité posée après l'heure de l'appel refusé. Test : la séquence ci-dessus → loyer `paid`, aucune pénalité.
+- Mesure (2026-12-24, a263bb5a8, mesureur) : relu `ApplyLateFeesJob`, `LateFeeCalculator::isApplicable` et `apply`, `LateFeeSettlement`, `PaymentGatewayService` et `routes/console.php:50` ; test temporaire (retiré ; base de test, charge 5 sur 8 cœurs), checkout Wave ouvert le 5 à 21 h 55, fenêtre `down`, webhook signé à 22 h 15 → 503 ; tâche jouée à 02:00 le 6 : `late`, pénalité 7 500 ; rejeu à 08 h 30 : 200, loyer `paid`, `paid_at` à l'heure du rejeu, `late_fee_paid_at` nul, 7 500 encore dus. Le constat tient. Le nouvel essai de Wave, qui peut solder avant le rejeu, n'est pas mesuré. Classement : V1, le correctif décide si une pénalité est due. Recommandation : ne pas passer les pénalités tant qu'une fenêtre `down` est ouverte ou qu'un webhook de paiement refusé pour maintenance attend son rejeu ; le retrait d'une pénalité déjà posée est un choix à part.
 
 ### Un compte est effacé pendant la fenêtre alors que son titulaire se voit refuser l'annulation
 - Réf : P294.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V3 : effacement définitif d'un compte dont l'annulation est refusée
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Console/Commands/ExecuteScheduledAccountDeletions.php`, `takussan-api/app/Services/Account/AccountDeletionService.php:177-190,809-820`, `takussan-api/app/Services/Admin/MaintenanceService.php:148-175`, `takussan-api/routes/console.php:128`
 - Constat :
@@ -8932,10 +8933,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - L'effacement ne se défait pas. Après la fenêtre, l'annulation serait refusée de toute façon : le délai est passé (lu, 410 `account_deletion.grace_expired`).
   - Établi comment : lecture, puis test temporaire.
 - Piste : ne rien exécuter pendant une fenêtre `read_only` ou `down`, et laisser après elle un délai pour annuler, au moins égal à sa durée ; ou laisser passer l'annulation. En `down`, où le site est fermé, seul le report protège. Test, par mode : demande échue pendant la fenêtre → compte intact, annulation possible à la réouverture.
+- Mesure (2026-12-24, a263bb5a8, mesureur) : relu `ExecuteScheduledAccountDeletions`, `AccountDeletionService::cancelDeletion` et `dueForExecution`, et `MaintenanceService::shouldBlock` ; test temporaire (retiré ; base de test, charge 5 sur 8 cœurs), demande échue à 22 h 50, fenêtre ouverte à 22 h 10, en `read_only` puis en `down` → annulation à 22 h 15 : 503 `maintenance.in_progress` ; commande à 23 h : adresse remplacée par `deleted-…@takussan.local`, `deleted_at` posé. Le constat tient dans les deux modes. Après l'échéance, l'annulation rend 410 `account_deletion.grace_expired` (lu) : reporter la seule exécution ne rendrait pas le droit d'annuler, il faut aussi décaler l'échéance. Classement : V3, suppression de données personnelles et délai laissé au titulaire. Recommandation : ne rien exécuter pendant une fenêtre `read_only` ou `down`, et repousser `scheduled_for` de la durée de la fenêtre pour les demandes échues pendant elle.
 
 ### L'écran de maintenance ne se referme jamais : la fenêtre finie, il dit toujours « Service temporairement indisponible »
 - Réf : P294.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : retour à la page d'origine et texte de réouverture
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/app/maintenance/EcranDeMaintenance.tsx:17-52`, `takussan-web/src/components/maintenance/MaintenanceBanner.tsx:72-78`
 - Constat :
@@ -8946,10 +8948,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Recharger la page ne sert à rien : l'URL est `/maintenance` (lu).
   - Établi comment : lecture, puis test vitest temporaire.
 - Piste : garder l'adresse d'origine, chemin interne seulement, et y revenir quand `active` devient faux ; à défaut d'origine, dire « Takussan est rouvert » avec un lien. Test : statut actif puis inactif → retour à la page d'origine ; ouverture directe hors fenêtre → pas de message de panne.
+- Mesure (2026-12-24, a263bb5a8, mesureur) : relu `EcranDeMaintenance.tsx`, `MaintenanceBanner.tsx:72-78` et `BarreDeMarque.tsx` ; test vitest temporaire (retiré ; charge 5 sur 8 cœurs), bandeau et écran montés ensemble, statut `down` actif, puis sans fenêtre pendant 125 s → le titre « Service temporairement indisponible » reste, le message de l'opérateur laisse place à « Takussan est temporairement en maintenance. », l'heure de retour disparaît ; aucun appel à `replace`, un seul lien (`/`, le logo), aucun bouton. Le constat tient. TCK-218 demande la redirection vers l'écran et ne dit rien du retour (lu). Classement : V7, le retour à la page d'origine et la phrase de réouverture sont un comportement et un texte neufs, qu'aucune spec lue n'écrit. Recommandation : garder l'adresse d'origine, chemin interne seulement, y revenir quand `active` devient faux ; sans origine, « Takussan est rouvert » et un lien vers l'accueil.
 
 ### Le passage hors ligne emporte la page en cours de saisie, sans avertir et sans la garder
 - Réf : P294.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : ne plus quitter une page en cours de saisie, l'avis la recouvrant
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/maintenance/MaintenanceBanner.tsx:72-76`, `takussan-web/src/hooks/useAvertissementDepart.ts`, `takussan-web/src/components/property-form/PropertyForm.tsx:313`, `takussan-web/src/components/customer-form/CustomerForm.tsx:291`, `takussan-web/src/components/customer-form/creation/CreationDuClient.tsx:133`
 - Constat :
@@ -8958,10 +8961,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Les écrans à brouillon, création d'un bien et bail, écrivent par `PUT /api/me/wizard-drafts/{key}`, que la fenêtre refuse aussi (lu) : ce qui est tapé entre le début de la fenêtre et la redirection n'est pas enregistré (déduit, à vérifier).
   - Établi comment : lecture ; la redirection seule est mesurée.
 - Piste : si la page est modifiée et non enregistrée, ne pas naviguer : couvrir l'écran par l'avis de maintenance, la page restant montée dessous, et la rendre à la fin. Test : formulaire modifié, passage en `down` puis retour → la saisie est là.
+- Mesure (2026-12-24, a263bb5a8, mesureur) : relu `MaintenanceBanner.tsx:72-76`, `useAvertissementDepart.ts`, `useWizardDraft.ts` et leurs appelants ; test vitest temporaire (retiré ; charge 5 sur 8 cœurs), adresse `/app/customers/12/edit`, un champ sous `useAvertissementDepart(true)`, fenêtre inactive puis `down` → `replace('/maintenance')` à la relecture suivante, aucun événement `beforeunload`. Le constat tient pour la redirection sans avertissement. `PropertyForm`, `CustomerForm` et `CreationDuClient` n'appellent ni brouillon ni stockage local (`grep`) ; un brouillon enregistré passe par un `PUT` hors des exemptions de la fenêtre, donc refusé (lu). La perte de la saisie à l'écran reste déduite : aucun essai au navigateur. Classement : V7, laisser la page montée sous un avis change ce que l'écran fait pendant un arrêt. Recommandation : recouvrir la page au lieu de naviguer, partout et non aux seuls formulaires modifiés, ce qui règle aussi le retour de P294.03.
 
 ### La pénalité tombe et la relance part pendant que le paiement en ligne est refusé au locataire
 - Réf : P294.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : pénalités et relances pendant une fenêtre, et délai de grâce
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/routes/console.php:50,66`, `takussan-api/app/Services/Lease/LateFeeCalculator.php`, `takussan-api/app/Jobs/SendLeasePaymentReminders.php`, `takussan-api/lang/fr/errors.php:535`
 - Constat :
@@ -8971,10 +8975,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Distinct de P294.01 : ici le locataire n'a pas pu payer ; là, il a payé.
   - Établi comment : lecture, puis test temporaire.
 - Piste : sauter ces deux tâches tant qu'une fenêtre `read_only` ou `down` est ouverte, par un `skip()` du planificateur commun aux tâches qui pénalisent ou relancent, avec une reprise à la fin. À trancher : prolonger ou non la grâce de la durée de la fenêtre. Test : fenêtre ouverte au passage → ni pénalité ni relance ; passage suivant → les deux.
+- Mesure (2026-12-24, a263bb5a8, mesureur) : relu `routes/console.php:50,66`, `LateFeeCalculator`, `SendLeasePaymentReminders` (`CATCH_UP_DAYS` = 3) et `shouldBlock` ; test temporaire (retiré ; base de test, charge 5 sur 8 cœurs), dernier soir de la grâce → `initiate` rend 503 en `read_only` et en `down`, 200 sans fenêtre ; à 02:00, `late` et pénalité de 7 500 dans les deux modes ; à 08:00, avis « Votre loyer de 150 000 F CFA […] est en retard de 1 jour » dans la cloche, dans les deux modes aussi, alors que `initiate` rend encore 503. Le constat tient, et la relance part en `down` comme en `read_only`. L'envoi par e-mail n'est pas re-mesuré. Sauter le passage ne fait que reporter la pénalité au lendemain : à qui n'a pas pu payer, seul un délai de grâce prolongé l'évite. Classement : V1, quand une pénalité est due. Recommandation : sauter les deux tâches pendant une fenêtre `read_only` ou `down`, et prolonger la grâce d'un jour quand la fenêtre a couvert son dernier soir ; à décider avec P294.01.
 
 ### Une demande de réservation et une invitation expirent pendant que personne ne peut y répondre
 - Réf : P294.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : délai rendu après une fenêtre aux demandes et aux invitations
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/routes/console.php:46-47,165`, `takussan-api/app/Services/Booking/BookingExpirationService.php`, `takussan-api/app/Console/Commands/ExpireInvitations.php`
 - Constat :
@@ -8983,10 +8988,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - mesuré : invitation à 30 minutes de sa fin, demande de code → 503 ; `invitations:expire` ensuite → `expired`. L'invité doit redemander un lien.
   - Établi comment : lecture, puis test temporaire.
 - Piste : même règle que P294.05 pour les tâches d'expiration, avec un délai rendu à la réouverture ; sinon le premier passage après la fenêtre expire tout d'un coup. Test : échéance passée pendant la fenêtre → la demande se confirme encore juste après.
+- Mesure (2026-12-24, a263bb5a8, mesureur) : relu `BookingExpirationService`, `ExpireInvitations` et `routes/console.php:46-47,165` ; test temporaire (retiré ; base de test, charge 5 sur 8 cœurs), demande de 47 h sous un délai de 48 h et invitation à 30 minutes de sa fin → en `read_only` et en `down`, confirmer rend 503 et la demande de code 503 (202 sans fenêtre) ; après les deux tâches jouées à 23 h 30, réservation `expired`, motif `auto`, et invitation `expired` ; le lendemain, confirmer rend 422 `booking.not_pending_confirm`. Le constat tient, et vaut aussi en `down`. L'expiration annule les paiements en attente (lu, `cancelPendingPayments`). Sauter la tâche ne suffit pas : son premier passage après la fenêtre expire tout. Classement : V7, le délai de réponse rendu à la réouverture est une règle de produit, qu'aucune spec lue n'écrit. Recommandation : ne pas expirer pendant la fenêtre, et ajouter la durée de celle-ci au délai des demandes et invitations échues pendant elle.
 
 ### Se déconnecter pendant une fenêtre efface le cookie, mais laisse la session ouverte côté serveur
 - Réf : P294.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : déconnexion et fermeture d'une session pendant une fenêtre
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Admin/MaintenanceService.php:148`, `takussan-web/src/app/api/auth/logout/route.ts:43-55`
 - Constat :
@@ -8996,10 +9002,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - La fenêtre laisse passer la connexion, qui écrit un jeton (lu) ; elle refuse le geste qui en retire un.
   - Établi comment : lecture, puis test temporaire.
 - Piste : ajouter à `AUTH_EXEMPT` la déconnexion, et à trancher la fermeture d'une autre session. Test, par mode : déconnexion pendant la fenêtre → 200, jeton refusé ensuite.
+- Mesure (2026-12-24, a263bb5a8, mesureur) : relu `AUTH_EXEMPT`, `AuthController::logout` et `api/auth/logout/route.ts` ; test temporaire (retiré ; base de test, charge 5 sur 8 cœurs) → en `read_only` et en `down`, `POST /api/auth/logout` 503 et `DELETE /api/auth/sessions/{id}` 503 ; fenêtre levée, le même jeton lit `GET /api/auth/me` en 200. Sans fenêtre : 200, 204, puis 401. Le relais avale le refus, efface les cookies et rend `{ ok: true }` (lu). Le constat tient, dans les deux modes. TCK-1174 l'avait laissé hors périmètre en le disant : « Une déconnexion en `read_only` rend toujours 503 » (lu). Classement : V2, session. Recommandation : exempter les deux gestes dans les deux modes ; ils ne font que retirer un accès, et la connexion, qui en crée un, passe déjà.
 
 ### En lecture seule, qui se connecte par téléphone ne peut plus entrer consulter, alors que l'e-mail passe
 - Réf : P294.08
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : entrée par téléphone et second facteur du compte social en lecture seule
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Admin/MaintenanceService.php:148-175`, `takussan-api/routes/api/auth.php`, `takussan-web/src/components/auth/useEntreeParTelephone.ts:71-90`, `takussan-web/src/messages/fr.json:18824`
 - Constat :
@@ -9009,6 +9016,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Des lectures passent aussi par `POST` : mesuré, `POST /api/share/{token}` (document partagé) et `POST /api/broadcasting/auth` (temps réel) → 503.
   - Établi comment : lecture, puis test temporaire (statuts seuls, sans parcours complet).
 - Piste : en `read_only` seulement, laisser passer l'entrée d'un compte existant par téléphone et par compte social, et les lectures en `POST`, nommées route par route plutôt que par préfixe. Test : chaque route nommée passe en `read_only` et reste fermée en `down`.
+- Mesure (2026-12-24, a263bb5a8, mesureur) : relu `shouldBlock`, `routes/api/auth.php`, `OAuthController::callback` et `useEntreeParTelephone.ts:71-90` ; test temporaire (retiré ; base de test, charge 5 sur 8 cœurs), routes appelées sans corps → en `read_only`, `phone/request-code`, `phone/verify-code`, `oauth/2fa`, `forgot-password`, `share/{token}` et `broadcasting/auth` rendent 503 (sans fenêtre : 422, 401 ou 404, donc la route est atteinte) ; `login` 200. Le constat tient, sauf une phrase : le retour de Google et de Facebook est un `GET`, que `read_only` laisse passer (lu, non joué), donc un compte sans mot de passe lié à l'un d'eux, sans second facteur, entrerait encore ; c'est le compte connu par son seul numéro qui n'a aucune voie. L'écran du téléphone affiche « Une erreur est survenue. Réessayez dans un instant. » pour ce refus (lu). Classement : V2, ouvrir des voies de connexion pendant une fenêtre. Recommandation : en `read_only` seulement, exempter `phone/request-code`, `phone/verify-code` et `oauth/2fa` pour un compte existant, puis `POST share/{token}` et `broadcasting/auth` ; `forgot-password` reste fermé.
 
 ### En lecture seule, les écrans offrent encore tous les gestes, puis répondent « dans quelques instants »
 - Réf : P294.09
