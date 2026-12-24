@@ -7794,7 +7794,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Le bailleur lit « Aucun reversement programmé pour l'instant » quand la lecture de ses reversements a échoué
 - Réf : P286.05
-- Statut : retenu · autonome
+- Statut : fait · TCK-3388
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/lib/rapports/reversements-a-venir.ts:40-48`, `takussan-web/src/components/rapports/ensemble/ProchainsReversements.tsx:23-40`, `takussan-web/src/components/rapports/vues/OngletReversements.tsx:14-36`
 - Constat :
@@ -7805,6 +7805,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test temporaire avec témoin.
 - Piste : distinguer l'échec de la liste vide, et le dire dans les deux blocs. Garde : 500 → jamais `noPayouts`.
 - Mesure (2026-12-24, e0d92a2c4, mesureur) : relu `fetchUpcomingOwnerPayouts` et ses deux lecteurs ; test Vitest temporaire (retiré, API simulée au niveau de `fetch`, charge 5 à 7 sur 8 cœurs), vrais composants → `GET /api/payouts` en 200 : « 100 000 F CFA, REV-1 » ; en 500 : « Aucun reversement programmé pour l'instant. », dans la vue d'ensemble et dans l'onglet. Le constat tient. Classement : A1, même défaut et même règle que P269.10 (TCK-3283 : `ErrorState` pour une erreur, textes existants) ; rien n'est calculé ni écrit autrement, V1 n'est pas touché.
+- Mesure (2026-12-24, 202c9bee9, implementeur) : test d'abord, vraie lecture et vrais composants → lecture en échec : `[]`, et « Aucun reversement programmé » dans les deux blocs. Après correctif : `null`, l'échec et « Réessayer » dans la vue d'ensemble et dans l'onglet ; vide et lu, l'état vide reste. Ablation : 3 cas rouges sur 9.
 
 ### Le tunnel de réservation annonce que le bien « n'existe plus » pour toute panne de l'API
 - Réf : P286.06
