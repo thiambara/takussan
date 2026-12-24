@@ -18,6 +18,7 @@ use App\Models\Property;
 use App\Models\User;
 use App\Models\UserCustomerRelationship;
 use App\Services\Crm\ProspectMatcher;
+use App\Services\Model\NotificationService;
 use App\Services\Property\PropertyModerationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\Events\NotificationSending;
@@ -214,7 +215,7 @@ class SendProspectMatchDigestTest extends ApiTestCase
 
     private function assertAnnonceUneSeuleFois(string $cas): void
     {
-        $this->travel(1)->hours();
+        $this->travel(1)->days();
         dispatch_sync(new SendProspectMatchDigest);
         $this->assertSame(1, AppNotification::query()->where('user_id', $this->referent->id)->where('code', 'prospect_match.digest')->count(), $cas);
         $this->travel(1)->days();
@@ -320,5 +321,104 @@ class SendProspectMatchDigestTest extends ApiTestCase
         $property->update(['status' => PropertyStatus::Available]);
 
         $this->assertTrue($publie->equalTo($property->fresh()->published_at));
+    }
+
+    private function passage(string $quand): void
+    {
+        $this->travelTo($quand);
+        dispatch_sync(new SendProspectMatchDigest);
+    }
+
+    /** @return list<string> les jours où le référent a reçu un récapitulatif citant ce bien */
+    private function joursAnnonces(Property $property): array
+    {
+        return AppNotification::query()->where('user_id', $this->referent->id)->orderBy('id')->get()
+            ->filter(fn (AppNotification $n) => in_array($property->id, array_column($n->data['matches'], 'property_id'), true))
+            ->map(fn (AppNotification $n) => $n->data['digest_date'])->values()->all();
+    }
+
+    /** P299.10 (TCK-3541) — la fenêtre s'ouvre au passage précédent, pas 24 h avant celui-ci. */
+    public function test_a_late_run_does_not_lose_a_property(): void
+    {
+        $this->passage('2027-01-10 08:30:05');
+        $this->travelTo('2027-01-10 08:35:00');
+        $bien = $this->property();
+
+        $this->passage('2027-01-11 08:40:00');
+        $this->passage('2027-01-12 08:30:05');
+
+        $this->assertSame(['2027-01-11'], $this->joursAnnonces($bien));
+    }
+
+    public function test_a_missed_day_is_caught_up_once_and_three_days_at_most(): void
+    {
+        $this->passage('2027-01-10 08:30:05');
+        $this->travelTo('2027-01-10 09:00:00');
+        $bien = $this->property();
+        $this->passage('2027-01-12 08:30:05');
+        $this->passage('2027-01-13 08:30:05');
+        $this->assertSame(['2027-01-12'], $this->joursAnnonces($bien));
+
+        $this->travelTo('2027-01-14 08:00:00');
+        $tropVieux = $this->property();
+        $this->travelTo('2027-01-14 09:00:00');
+        $rattrape = $this->property();
+        $this->passage('2027-01-17 08:30:05');
+        $this->assertSame([], $this->joursAnnonces($tropVieux));
+        $this->assertSame(['2027-01-17'], $this->joursAnnonces($rattrape));
+    }
+
+    /** Un second passage du jour ne déplace pas le repère : ce qui est arrivé entre les deux s'annonce le lendemain, une fois. */
+    public function test_a_second_run_the_same_day_leaves_the_window_where_it_was(): void
+    {
+        $this->travelTo('2027-01-10 08:00:00');
+        $premier = $this->property();
+        $this->passage('2027-01-10 08:30:05');
+        $this->travelTo('2027-01-10 10:00:00');
+        Customer::factory()->create(['agency_id' => $this->agency->id, 'added_by_id' => $this->creator->id,
+            'pipeline_stage' => CustomerPipelineStage::Prospect, 'seeking_contract_type' => 'rent', 'seeking_cities' => ['Dakar']]);
+        $entreDeux = $this->property();
+        $this->passage('2027-01-10 12:00:00');
+        $this->passage('2027-01-11 08:30:05');
+
+        $this->assertSame(['2027-01-10'], $this->joursAnnonces($premier));
+        $this->assertSame(['2027-01-11'], $this->joursAnnonces($entreDeux));
+        // Un agent que le premier passage n'avait pas servi ne le reçoit pas deux fois non plus.
+        $this->assertSame(1, AppNotification::query()->where('user_id', $this->creator->id)->count());
+    }
+
+    public function test_a_failed_run_leaves_the_window_where_it_was(): void
+    {
+        $this->passage('2027-01-10 08:30:05');
+        $this->travelTo('2027-01-10 09:00:00');
+        $bien = $this->property();
+        $matcher = $this->app->make(ProspectMatcher::class);
+        $panne = $this->mock(NotificationService::class, fn ($m) => $m->shouldReceive('send')->andThrow(new RuntimeException('base en panne')));
+
+        $this->travelTo('2027-01-11 08:30:05');
+        try {
+            (new SendProspectMatchDigest)->handle($matcher, $panne);
+            $this->fail('le passage devait échouer');
+        } catch (RuntimeException $e) {
+            $this->assertSame('base en panne', $e->getMessage());
+        }
+        $this->app->forgetInstance(NotificationService::class);
+        $this->app->offsetUnset(NotificationService::class);
+        $this->passage('2027-01-12 08:30:05');
+
+        $this->assertSame(['2027-01-12'], $this->joursAnnonces($bien));
+    }
+
+    public function test_without_a_previous_run_the_window_is_24_hours(): void
+    {
+        $this->travelTo('2027-01-09 08:00:00');
+        $avant = $this->property();
+        $this->travelTo('2027-01-09 09:00:00');
+        $dedans = $this->property();
+
+        $this->passage('2027-01-10 08:30:05');
+
+        $this->assertSame([], $this->joursAnnonces($avant));
+        $this->assertSame(['2027-01-10'], $this->joursAnnonces($dedans));
     }
 }
