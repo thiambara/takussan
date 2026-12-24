@@ -2459,6 +2459,7 @@
         "title": "Bienvenue sur Takussan, {firstName}",
         "titleNoName": "Bienvenue sur Takussan",
         "body": "L’espace de {agencyName} est prêt. Encore une étape rapide avant d’y entrer.",
+        "bodyNoName": "Votre espace est prêt. Encore une étape rapide avant d’y entrer.",
         "cta": "Continuer"
       },
       "sortie": {

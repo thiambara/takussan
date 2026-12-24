@@ -364,14 +364,24 @@ describe('la carte « Passer en agence » (TCK-267 ; décision 1 du porteur de T
   const LIEN = '/app/settings/agency/upgrade';
 
   it('admin individual : une carte, hors du menu', () => {
-    monterLaBarre(ADMIN_INDIVIDUEL);
+    monterLaBarre(ADMIN_INDIVIDUEL, false);
     // TCK-2490 (ADR-0090 §6) — une ligne de statut : son nom est son texte visible, titre d'abord.
     expect(screen.getByRole('link', { name: /^Passer en agence/ })).toHaveAttribute('href', LIEN);
     expect(document.querySelector(`nav a[href="${LIEN}"]`)).toBeNull();
   });
 
+  it('une demande en attente : « Demande en cours »', () => {
+    monterLaBarre(ADMIN_INDIVIDUEL, true);
+    expect(document.querySelector(`a[href="${LIEN}"]`)).toHaveTextContent(/Demande en cours/i);
+  });
+
+  it('TCK-3510 (P286.12) — la demande est inconnue (lecture en échec) : aucune ligne', () => {
+    monterLaBarre(ADMIN_INDIVIDUEL, undefined);
+    expect(document.querySelectorAll(`a[href="${LIEN}"]`)).toHaveLength(0);
+  });
+
   it('admin standard : aucune carte', () => {
-    monterLaBarre(ADMIN_STANDARD);
+    monterLaBarre(ADMIN_STANDARD, false);
     expect(document.querySelectorAll(`a[href="${LIEN}"]`)).toHaveLength(0);
   });
 });

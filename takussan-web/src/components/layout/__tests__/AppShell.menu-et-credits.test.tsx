@@ -214,8 +214,8 @@ describe('TCK-642, repris par TCK-2491 — le solde dans la colonne et le menu d
     monter(['agency_admin']);
     const entree = within(colonne()).getByRole('link', { name: nomNormalise('Crédits : 1 250 crédits') });
     expect(entree).toHaveAttribute('href', '/app/credits');
-    // TCK-2742 — l'entrée du menu prend la carte des maquettes ; la ligne du compte garde ses pièces (AC3).
-    expect(entree.querySelector('svg.lucide-credit-card')).not.toBeNull();
+    // P288.06 (TCK-3506) — l'entrée du menu porte les pièces, comme la ligne du compte : la carte est à « Paiements ».
+    expect(entree.querySelector('svg.lucide-coins')).not.toBeNull();
     const menu = await ouvrirLeMenuDuCompte();
     const ligne = menu.querySelector('[data-slot="solde-du-compte"]')!;
     expect(ligne.textContent?.replace(/\s/g, ' ')).toBe('Crédits1 250');
@@ -268,7 +268,7 @@ describe('TCK-642, repris par TCK-2491 — le solde dans la colonne et le menu d
     const entree = within(tiroir).getByRole('link', { name: 'Crédits : 12 crédits' });
     expect(entree).toHaveAttribute('href', '/app/credits');
     expect(entree).toHaveTextContent('12');
-    expect(entree.querySelector('svg.lucide-credit-card')).not.toBeNull(); // TCK-2742
+    expect(entree.querySelector('svg.lucide-coins')).not.toBeNull(); // P288.06 (TCK-3506)
   });
 });
 

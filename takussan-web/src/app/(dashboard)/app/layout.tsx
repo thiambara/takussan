@@ -5,7 +5,7 @@ import { estEnImpersonation, getActiveProfileId, getModeIconesDuMenu, getToken }
 import { profilLieDeLaCoque, typeDuProfilActif } from '@/lib/navigation/personas';
 import { espacesAChoisir } from '@/lib/espaces-serveur';
 import { ChoixDEspace } from '@/components/profile/ChoixDEspace';
-import { modulesMasquesDe, type CodeDeModule } from '@/lib/navigation/modules';
+import { CODES_DE_MODULE, modulesMasquesDe, type CodeDeModule } from '@/lib/navigation/modules';
 import { resolveAgencyOrNull } from '@/lib/access/server-guards';
 import { fetchAgencyUpgradeRequests } from '@/lib/queries/agency-upgrade';
 import { IntlProvider } from '@/i18n/IntlProvider';
@@ -50,12 +50,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   let agencyIsStandard: boolean | undefined;
   let hasPendingUpgrade: boolean | undefined;
-  let agencySuspended = false;
+  let agencySuspended: boolean | undefined = false;
   // TCK-1766 (P136.03) — le marqueur d'accueil de l'agence, pris sur la lecture déjà faite.
   let agencyStandardWelcome: { agencyId: number; unlockedAt: string | null } | undefined;
   // TCK-2483 (ADR-0089, amendement « modules par agence ») — les modules que l'agence du profil actif
   // retire du menu de son personnel, lus sur l'agence que ce layout lit déjà : aucune requête de plus.
-  // `composerMenu` décide à quel persona ils s'appliquent ; `[]` quand l'agence n'est pas lue.
+  // `composerMenu` décide à quel persona ils s'appliquent ; `[]` quand aucune agence n'est à lire.
+  // TCK-3510 (P286.12) — agence ILLISIBLE : on ne sait pas lesquels elle retire, donc aucun module masquable ne
+  // s'affiche (la page reste ouverte par son adresse) ; et la coque ne la dit ni suspendue ni active (`undefined`).
   let modulesMasques: CodeDeModule[] = [];
 
   if (user.roles.includes('agency_admin') && typeof user.agency_id === 'number') {
@@ -77,10 +79,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       // *Écraser « je ne sais pas » en « non » ne change pas la décision ; cela change ce qu'on
       // raconte à l'utilisateur, et c'est là que ça se voit.*
       agencyIsStandard = agency ? agency.kind === 'standard' : undefined;
-      hasPendingUpgrade =
-        listing?.data.some((request) => request.status === 'pending') ?? false;
-      agencySuspended = agency?.status === 'suspended';
-      modulesMasques = modulesMasquesDe(agency?.settings);
+      // TCK-3510 — même règle : liste illisible, `undefined`, et la barre ne propose ni n'annonce rien.
+      hasPendingUpgrade = listing?.data.some((request) => request.status === 'pending');
+      agencySuspended = agency ? agency.status === 'suspended' : undefined;
+      modulesMasques = agency ? modulesMasquesDe(agency.settings) : [...CODES_DE_MODULE];
       agencyStandardWelcome = agency
         ? {
             agencyId: user.agency_id,
@@ -102,8 +104,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     const token = await getToken();
     if (token) {
       const agency = await resolveAgencyOrNull(token, user.agency_id, 'app/layout (suspension)');
-      agencySuspended = agency?.status === 'suspended';
-      modulesMasques = modulesMasquesDe(agency?.settings);
+      agencySuspended = agency ? agency.status === 'suspended' : undefined;
+      modulesMasques = agency ? modulesMasquesDe(agency.settings) : [...CODES_DE_MODULE];
     }
   }
 

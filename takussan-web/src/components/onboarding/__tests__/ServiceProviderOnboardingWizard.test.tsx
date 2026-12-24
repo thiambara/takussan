@@ -293,8 +293,11 @@ describe('<ServiceProviderOnboardingWizard> — deux écrans (TCK-2613)', () => 
     monter({ intervention: null, reglages: null, pieces: null });
     expect(await screen.findByRole('heading', { level: 1, name: 'Bienvenue chez Dakar Immo' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: P.accepter })).toBeNull();
-    // Réglages illisibles : rien n'est coché, rien n'est inventé.
-    expect(screen.getByTestId('profil-a-completer')).toHaveTextContent('0 sur 5');
+    // TCK-3510 (P286.12) — réglages illisibles : rien n'est coché, et aucun compte n'est donné.
+    const liste = screen.getByTestId('profil-a-completer');
+    expect(liste.querySelectorAll('[data-ligne-du-profil]')).toHaveLength(5);
+    expect(within(liste).queryByText(P.profil.fait)).toBeNull();
+    expect(liste).not.toHaveTextContent(/\d sur 5/);
     fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${P.allerAMonEspace}`) }));
     await waitFor(() => expect(routerPush).toHaveBeenCalledWith('/app'));
   });

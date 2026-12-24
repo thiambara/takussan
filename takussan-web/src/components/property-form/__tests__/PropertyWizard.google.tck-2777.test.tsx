@@ -380,6 +380,20 @@ describe('AC3 — revenue après un échec : /publish, l’annonce intacte, la f
     expect(page.surRepriseLue).toHaveBeenCalledTimes(1);
   });
 
+  // P296.02 (TCK-3508) — la cause, avec le texte que la même feuille donne à l'entrée par numéro (TCK-2601).
+  it.each([
+    ['oauth_blocked', 'Ce compte est suspendu. Contactez le support pour en savoir plus.'],
+    ['oauth_maintenance', 'Takussan est temporairement en maintenance.'],
+    ['oauth_throttled', 'Trop de demandes en peu de temps. Patientez un instant avant de réessayer.'],
+  ] as const)('%s : la feuille au numéro, l’annonce intacte, la cause dite', async (reprise, texte) => {
+    monter({ etape: 3, reprise });
+    const feuille = await screen.findByRole('dialog', { name: 'Dernière étape : votre numéro' });
+    expect(within(feuille).getByRole('alert')).toHaveTextContent(texte);
+    expect(within(feuille).getByLabelText('Votre numéro')).toBeInTheDocument();
+    expect(brouillon.etat.clear).not.toHaveBeenCalled();
+    expect(page.surRepriseLue).toHaveBeenCalledTimes(1);
+  });
+
   it('sans reprise dans l’URL, rien ne s’ouvre seul', async () => {
     monter();
     await screen.findByRole('progressbar', { value: { text: 'Étape 6 sur 6' } });

@@ -39,6 +39,8 @@ const SANS_DANGER: readonly (readonly [motif: string, lectures: readonly string[
       "(dashboard)/app/properties/[id]/page.tsx › tagsResult",
       "(dashboard)/app/properties/new/page.tsx › tagsResult",
       "(dashboard)/app/settings/agency/upgrade/page.tsx › fetchAgencyUpgradeRequests",
+      "onboarding/service-provider/page.tsx › fetchReglagesDuPrestataire",
+      "onboarding/agency-admin/page.tsx › agencyResult",
       "onboarding/intention/page.tsx › profils",
     ],
   ],
@@ -56,6 +58,7 @@ const SANS_DANGER: readonly (readonly [motif: string, lectures: readonly string[
       "(dashboard)/app/agency/billing/page.tsx › fetchQuotaDeLAgence",
       "(dashboard)/app/agency/finances/reconciliation/page.tsx › integrations",
       "(dashboard)/app/crm/pipeline/page.tsx › resolveAgencyOrNull",
+      "(dashboard)/app/layout.tsx › fetchAgencyUpgradeRequests",
       "(dashboard)/app/leases/(liste)/layout.tsx › leSeulBail",
       "(dashboard)/app/properties/(liste)/page.tsx › nomDeLOffre",
       "(dashboard)/app/settings/agency/upgrade/page.tsx › fetchQuotaDeLAgence",
@@ -79,14 +82,10 @@ const SANS_DANGER: readonly (readonly [motif: string, lectures: readonly string[
 ];
 
 /**
- * La dette du 2026-12-24 : ce que l'écran laisse croire quand la lecture échoue. P286.12 l'a mesuré pour les cinq
- * qu'elle nomme ; le reste est lu dans le code. Cette liste ne peut que baisser : `OUVERTES_AU_PLUS` avec elle.
+ * La dette du 2026-12-24 : ce que l'écran laisse croire quand la lecture échoue. P286.12 l'a mesuré pour cinq
+ * d'entre elles, dont quatre sont corrigées par TCK-3510 ; le reste est lu dans le code. Cette liste ne peut que baisser : `OUVERTES_AU_PLUS` avec elle.
  */
 const OUVERTES: Readonly<Record<string, string>> = {
-  "(auth)/auth/verify-email/page.tsx › VerifyEmailPage": "P286.12 : une personne connectée est renvoyée à la connexion",
-  "(dashboard)/app/agency/billing/page.tsx › fetchAbonnement": "P286.12 : le bloc du prix et des jauges disparaît",
-  "(dashboard)/app/layout.tsx › fetchAgencyUpgradeRequests": "P286.12 : « Passer en agence » au lieu de « Demande en cours »",
-  "onboarding/service-provider/page.tsx › fetchReglagesDuPrestataire": "P286.12 : « Complétez votre profil, 0 sur 5 »",
   "onboarding/service-provider/page.tsx › apiRequest": "P286.12 : l'assurance envoyée se lit comme à envoyer",
   "(dashboard)/app/crm/pipeline/page.tsx › capacitesDuProfilActif": "la portée de l'agence n'est plus proposée",
   "(dashboard)/app/customers/[id]/page.tsx › fetchCrmTags": "aucune étiquette suggérée",
@@ -96,7 +95,7 @@ const OUVERTES: Readonly<Record<string, string>> = {
   "onboarding/service-provider/page.tsx › fetchInterventionDOrigine": "l'intervention jointe à l'invitation n'est pas montrée",
 };
 
-const OUVERTES_AU_PLUS = 11;
+const OUVERTES_AU_PLUS = 7;
 
 /** Corrigée par TCK-3390, fusionné pendant ce ticket : présente ou absente selon l'arbre, donc admise. À retirer. */
 const CORRIGEES_AILLEURS: readonly string[] = ["[locale]/(public)/bookings/page.tsx › BookingPage"];

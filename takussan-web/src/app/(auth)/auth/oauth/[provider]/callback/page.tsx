@@ -15,6 +15,7 @@ import {
 import { DefiSecondFacteur } from '@/components/auth/DefiSecondFacteur';
 import { ApiError } from '@/lib/api';
 import { destinationInterne } from '@/lib/redirection-interne';
+import { refusOAuthDe, type RefusOAuth } from '@/lib/refus-oauth';
 import { useAuth } from '@/context/AuthContext';
 import { intentionOAuthMemorisee, oublierIntentionOAuth } from '@/components/auth/intention-oauth';
 import { retourApresEchecOAuth } from '@/lib/publication/reprise-oauth';
@@ -63,11 +64,11 @@ function CallbackInner({ provider }: { provider: OAuthProvider }) {
    * TCK-2777 — un aller-retour annulé ou refusé (le fournisseur rappelle avec `error=` et sans `code`)
    * ramène l'annonce de `/publish` sur `/publish`, la feuille rouverte au numéro. ⚠ Par la LISTE
    * BLANCHE de `retourApresEchecOAuth`, jamais par la chaîne mémorisée : aucune session ne s'ouvre
-   * ici, et tout autre départ garde la connexion, comme avant.
+   * ici, et tout autre départ garde la connexion, comme avant. `refus` (P296.02) : la cause que l'API a dite.
    */
   const sortirEnEchec = useCallback(
-    (repli: string) => {
-      const retour = retourApresEchecOAuth(intentionOAuthMemorisee());
+    (repli: string, refus: RefusOAuth | null = null) => {
+      const retour = retourApresEchecOAuth(intentionOAuthMemorisee(), refus);
       if (retour) oublierIntentionOAuth();
       router.replace(retour ?? repli);
     },
@@ -97,9 +98,10 @@ function CallbackInner({ provider }: { provider: OAuthProvider }) {
         }
         await ouvrir(reponse);
       } catch (err) {
+        const refus = refusOAuthDe(err);
         const msg =
-          err instanceof RetourOAuthInconnu ? 'oauth_invalid' : err instanceof ApiError ? 'oauth_failed' : 'oauth_unknown';
-        sortirEnEchec(`/auth/login?error=${msg}`);
+          refus ?? (err instanceof RetourOAuthInconnu ? 'oauth_invalid' : err instanceof ApiError ? 'oauth_failed' : 'oauth_unknown');
+        sortirEnEchec(`/auth/login?error=${msg}`, refus);
       }
     })();
   }, [provider, code, state, router, ouvrir, sortirEnEchec]);

@@ -41,6 +41,10 @@ describe('la reprise demandée par l’URL de /publish', () => {
   it.each([
     ['?reprise=compte', 'compte'],
     ['?reprise=echec', 'echec'],
+    ['?reprise=oauth_blocked', 'oauth_blocked'],
+    ['?reprise=oauth_maintenance', 'oauth_maintenance'],
+    ['?reprise=oauth_throttled', 'oauth_throttled'],
+    ['?reprise=oauth_failed', null],
     ['?reprise=autre', null],
     ['', null],
   ])('%s → %s', (recherche, attendu) => {

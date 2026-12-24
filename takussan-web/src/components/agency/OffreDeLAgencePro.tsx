@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { BadgeCheck, ChevronRight, ListChecks, ShieldCheck, Users, type LucideIcon } from 'lucide-react';
 
+import { AbonnementIllisible } from '@/components/billing/AbonnementIllisible';
 import { BlocDeLOffre } from '@/components/billing/BlocDeLOffre';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import type { QuotaDeLAgence } from '@/lib/queries/offre';
@@ -28,7 +29,6 @@ interface OffreDeLAgenceProProps {
 export function OffreDeLAgencePro({ abonnement, quota, approuveeLe }: OffreDeLAgenceProProps) {
   const t = useTranslations('agency.upgrade.page');
   const tAbo = useTranslations('billing.subscription');
-  const tOffre = useTranslations('billing.offre');
   const fmt = useFormatteurs();
 
   return (
@@ -45,10 +45,7 @@ export function OffreDeLAgencePro({ abonnement, quota, approuveeLe }: OffreDeLAg
       </div>
       <div className="grid items-start gap-5 lg:grid-cols-2">
         {abonnement === 'illisible' ? (
-          <section role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-4">
-            <p className="text-sm font-medium text-foreground">{tAbo('loadFailed')}</p>
-            <p className="mt-1 text-sm text-muted-foreground">{tOffre('rechargez')}</p>
-          </section>
+          <AbonnementIllisible />
         ) : abonnement ? (
           <BlocDeLOffre abonnement={abonnement} quota={quota} lienFactures />
         ) : (

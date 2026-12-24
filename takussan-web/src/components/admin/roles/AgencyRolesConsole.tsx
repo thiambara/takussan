@@ -11,6 +11,7 @@ import { AgencyRoleEditor } from './AgencyRoleEditor';
 import { AgencyRolesList } from './AgencyRolesList';
 import { CreateRoleDialog } from './CreateRoleDialog';
 import { DeleteRoleDialog } from './DeleteRoleDialog';
+import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
 import { useAgencyRoles } from '@/lib/queries/agency-roles';
 import { useCanAll, useMyCapabilities } from '@/hooks/useCan';
 import type { AgencyRole } from '@/types/agency-role';
@@ -92,7 +93,8 @@ export function AgencyRolesConsole({ agencyId }: AgencyRolesConsoleProps) {
     );
   }
 
-  if (rolesQuery.isError) {
+  // P284.11 (TCK-3504) — l'éditeur porte la saisie : une relecture en panne la garde.
+  if (erreurRemplaceLEcran(rolesQuery)) {
     return (
       <ErrorState
         message={messageErreur(rolesQuery.error, t('errors.load'))}

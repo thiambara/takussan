@@ -2502,6 +2502,7 @@
         "title": "Welcome to Takussan, {firstName}",
         "titleNoName": "Welcome to Takussan",
         "body": "{agencyName}’s workspace is ready. One quick step before you head into it.",
+        "bodyNoName": "Your workspace is ready. One quick step before you head into it.",
         "cta": "Continue"
       },
       "sortie": {

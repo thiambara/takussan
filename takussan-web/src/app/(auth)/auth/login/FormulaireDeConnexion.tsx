@@ -9,7 +9,9 @@ import type { IntentionAffichee } from '@/components/auth/IntentionDEntree';
 import { VoieEmail, type OngletEmail } from '@/components/auth/VoieEmail';
 import { intentionDeLUrl } from '@/components/auth/liens-de-l-entree';
 import { useConnexionParTelephone } from '@/components/auth/useConnexionParTelephone';
+import { useTexteDuRefusOAuth } from '@/components/auth/useTexteDuRefusOAuth';
 import { avecRedirection } from '@/lib/redirection-interne';
+import { refusOAuthLu } from '@/lib/refus-oauth';
 
 const OAUTH_ERRORS = ['oauth_invalid', 'oauth_failed', 'oauth_unknown'] as const;
 
@@ -27,6 +29,7 @@ const OAUTH_ERRORS = ['oauth_invalid', 'oauth_failed', 'oauth_unknown'] as const
 export function FormulaireDeConnexion({ intention = null }: { readonly intention?: IntentionAffichee | null }) {
   const tPorte = useTranslations('auth.porte');
   const tLogin = useTranslations('auth.login');
+  const texteDuRefus = useTexteDuRefusOAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
   const origine = intentionDeLUrl(searchParams);
@@ -36,6 +39,13 @@ export function FormulaireDeConnexion({ intention = null }: { readonly intention
   const motDePasseModifie = searchParams.get('reset') === '1';
   // Le callback OAuth renvoie ici sur `?error=…` : un échec Google ne ramène plus sur un formulaire muet.
   const oauthError = OAUTH_ERRORS.find((code) => code === searchParams.get('error')) ?? null;
+  // P296.02 (TCK-3508) — la cause, quand l'API l'a dite : le même texte aux deux voies.
+  const refus = refusOAuthLu(searchParams.get('error'));
+  const erreurDuFournisseur = (auNumero: boolean): string | null => {
+    if (refus) return texteDuRefus(refus);
+    if (!oauthError) return null;
+    return auNumero ? tPorte(`oauthError.${oauthError}`) : tLogin(`oauthError.${oauthError}`);
+  };
   const voie = searchParams.get('voie');
   const ongletInitial: OngletEmail = voie === 'inscription' ? 'creation' : 'connexion';
   const telephoneActif = useConnexionParTelephone();
@@ -51,7 +61,7 @@ export function FormulaireDeConnexion({ intention = null }: { readonly intention
         intention={intention}
         redirect={origine.redirect}
         // TCK-2604 — après un échec Google, le message propose la voie affichée : le numéro.
-        erreurOAuth={oauthError ? tPorte(`oauthError.${oauthError}`) : null}
+        erreurOAuth={erreurDuFournisseur(true)}
       />
     );
   }
@@ -64,7 +74,7 @@ export function FormulaireDeConnexion({ intention = null }: { readonly intention
       ongletInitial={ongletInitial}
       onTelephone={telephoneActif ? () => setVoieEmail(false) : undefined}
       // Numéro fermé : le message propose l'e-mail, la voie affichée.
-      erreurOAuth={oauthError ? (telephoneActif ? tPorte(`oauthError.${oauthError}`) : tLogin(`oauthError.${oauthError}`)) : null}
+      erreurOAuth={erreurDuFournisseur(telephoneActif)}
       motDePasseModifie={motDePasseModifie}
     />
   );

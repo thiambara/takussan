@@ -14,6 +14,7 @@ import { PhoneInput } from '@/components/ui/phone-input';
 import { useApiForm } from '@/hooks/useApiForm';
 import { useCreateGuarantor, useGuarantor, useUpdateGuarantor, type CreateGuarantorPayload, type LeaseGuarantor } from '@/lib/queries/leases';
 import { nomCompletDe } from '@/lib/identite';
+import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
 import { guarantorSchema, type GuarantorFormValues } from '@/lib/schemas/lease';
 import type { Guarantor } from '@/types/lease';
 
@@ -237,7 +238,8 @@ function Modification({
   const lecture = useGuarantor(garant.id);
   const fiche = lecture.data?.data;
 
-  if (lecture.isError) {
+  // P284.11 (TCK-3504) — une relecture en panne garde la saisie en cours.
+  if (erreurRemplaceLEcran(lecture)) {
     return (
       <ErreurDeLecture erreur={lecture.error} message={t('lectureEchouee')} onRetry={() => void lecture.refetch()} retryLabel={tRacine('common.actions.retry')} />
     );
