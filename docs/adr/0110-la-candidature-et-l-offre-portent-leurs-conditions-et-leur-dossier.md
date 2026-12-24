@@ -158,4 +158,6 @@ expirait 48 h après son dépôt, avant les trois jours promis au client.
 2. Après un refus du client ou l'échéance de la contre-offre, le seuil de l'agence repart de cet instant.
    La date choisie par le client (`offer_expires_at`) reste un plafond. Une échéance par défaut, que
    personne n'a choisie, ne coupe pas avant ce délai (48 h si le seuil de l'agence est à 0).
+   Depuis P304.08 (même jour), une demande saisie pour une agence au seuil 0 ne reçoit plus d'échéance par
+   défaut : ces 48 h ne valent que pour une demande qui en portait déjà une.
 3. L'expiration demandée à la main (`expire-now`) ne change pas.
