@@ -368,7 +368,7 @@ voie d'écriture (angle 13, puis 47).
 | 289 | Lecteurs d'un fichier absent ou illisible sur le disque (`PrivateMediaAccess`, `PdfImageEmbedder::reducedOriginal`, `DocumentVersionService` à la copie de l'original, `KycDocumentController`, pages de partage public, relais de `takussan-web/src/app/api`), hors de l'archive du coffre de P272.04 : 500 nu, PDF entier refusé pour une photo, URL présignée rendue vers un objet qui n'existe pas, écran qui ne dit pas quoi redéposer — né de P272.04 et P272.09 | fait |
 | 290 | Règles d'accès écrites hors des policies (`authorize()` des `takussan-api/app/Http/Requests` qui ne délègue pas, `abort_code_unless` des contrôleurs et des services de gestes) face à `view` du même objet, hors des policies de l'angle 273 : geste accepté dont la réponse rend la ressource à qui la fiche est refusée, règle plus étroite que la policy et bouton offert pour rien — né de P273.01 et P273.08 | fait |
 | 291 | Rôles personnalisés aux capacités dépareillées (agir sans lire, lire sans agir : `payouts.*`, `crm.*`, `roles.*`, `payments.*`, `reports.*` de `Capability`) face à l'éditeur de rôles (`takussan-web/src/components/admin/roles`) et aux écrans qui les lisent par `useCan` : onglet ouvert sur une liste vide, avis reçu sans accès à l'objet, capacité accordée qu'aucun écran ne permet d'exercer, éditeur qui ne prévient pas — né de P273.02 et P273.06 | fait |
-| 292 | Réglages gardés en base qui nomment une entrée de configuration ou de code qu'un déploiement a retirée ou renommée (paramètres plateforme, réglages d'agence, intégrations et canaux, consignes de collecte et cibles du Radar, tâches du planificateur, face à `takussan-api/config` et aux enums), hors du modèle IA sans tarif de P274.06 et des règles de modification de l'angle 209 : valeur morte encore lue, repli silencieux, écran qui affiche un réglage sans effet — né de P274.06 | à faire |
+| 292 | Réglages gardés en base qui nomment une entrée de configuration ou de code qu'un déploiement a retirée ou renommée (paramètres plateforme, réglages d'agence, intégrations et canaux, consignes de collecte et cibles du Radar, tâches du planificateur, face à `takussan-api/config` et aux enums), hors du modèle IA sans tarif de P274.06 et des règles de modification de l'angle 209 : valeur morte encore lue, repli silencieux, écran qui affiche un réglage sans effet — né de P274.06 | fait |
 | 293 | Contrôles à deux personnes (`SegregationOfDuties`, `PayoutService`, `PayoutMethodService`, `PlatformPayoutService`, factures de prestataire) quand le premier des deux est suspendu, retiré, effacé, change de rôle, ou agit par une délégation, hors du seuil de P275.05 : second geste accepté sur une demande que plus personne ne porte, geste que plus aucun second ne peut faire, même personne sous deux comptes ou deux profils — né de P275.05 | à faire |
 | 294 | Ce qui continue pendant une fenêtre de maintenance alors que les écritures sont refusées (tâches de `takussan-api/routes/console.php`, files de jobs, relances et pénalités, échéance des codes et des liens, écrans de `takussan-web` qui reçoivent un 503 `maintenance.in_progress` en pleine saisie), hors des webhooks de P276.05 et du second facteur de P276.01 : pénalité ou expiration courue pendant que la personne ne pouvait pas agir, courriel qui invite à un geste refusé, saisie perdue — né de P276.05 | à faire |
 | 295 | Agence suspendue vue par ceux qu'elle sert : locataires, bailleurs et candidats d'une agence `suspended` (relances, pénalités, expirations et rappels automatiques sous `takussan-api/app/Jobs` et `takussan-api/app/Console/Commands`, invitations, liens d'action et de paiement, demandes sans réponse), hors des gestes personnels du personnel de P276.02 : message qui renvoie vers une agence qui ne peut plus répondre, délai qui court contre un tiers, tâche automatique qui écrit encore — né de P276.02 | à faire |
@@ -388,6 +388,7 @@ voie d'écriture (angle 13, puis 47).
 | 309 | Champs d'un corps d'écriture qui nomment un objet de la même agence que l'auteur ne lit pas (`customer_id`, `lease_id`, `property_id`, `agent_id`, `assigned_to` et leurs pareils dans `takussan-api/app/Http/Requests`, jugés par `exists` ou par la seule agence), hors du client d'une visite et d'une facture de P290.01 et P290.02 et de l'agence des cibles de l'angle 226 : réponse, PDF, courriel ou compteur qui rend l'objet refusé, avis envoyé à son titulaire — né de P290.01 et P290.02 | à faire |
 | 310 | Un même geste servi par deux routes ou plus de `takussan-api/routes/api` (rôle d'un membre par `users/{user}/role`, `agencies/{agency}/members/{user}` et `profiles/{profile}/agency-role`, retrait d'un membre, affectations, statuts, routes sans appelant sous `takussan-web/src`), hors des invitations de l'angle 208 et de la suspension par `/api/profiles` de P290.03 : règle, refus, avis ou trace qui diffèrent d'une porte à l'autre, porte ancienne que plus aucun écran n'emprunte — né de P290.03 | à faire |
 | 311 | Rôle personnalisé de base `owner` ou `service_provider` qui porte des capacités du personnel (`AgencyRoleBaseType`, `AgencyRoleService::assign`, policies qui jugent `canActAt` sans exiger d'être du personnel : `AgencyRolePolicy`, `RoleDelegationPolicy`, `InvitationPolicy`, `AgencyPolicy::removeMember` et `updateKyc`, `CreditLotPolicy`), hors des rôles d'agent et d'admin de l'angle 291 : bailleur ou prestataire qui gère l'équipe, lit le dossier ou dépense les crédits de l'agence, case cochée sans aucun effet pour ce profil — né de P291.08 | à faire |
+| 312 | Nom de lieu saisi ou collecté en texte puis rattaché au référentiel après un renommage ou une fusion (`GeoNeighborhoodResolver::trouver`, `RadarNeighborhoodMatcher`, `GeoAddressCanonicalizer`, imports CSV de biens, `takussan-web/src/components/property-form/ChampsLieu.tsx`), hors des critères de recherche des angles 67 et 99 et des cibles et variantes de P292.01 : ancien nom qui recrée une proposition en double, annonce du Radar laissée sans quartier — né de P292.01 | à faire |
 
 
 ---
@@ -8624,3 +8625,117 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : dire « vos lignes seulement » quand la lecture de l'agence manque, ou n'offrir la carte qu'avec elle. Test d'`exportsPermis` avec l'export sans la lecture.
 - Mesure (2026-12-24, 3757a3631, mesureur) : relu `ShowExportRequest::judge`, `ExportDataService::scopeToActor`, `ReversementsLisibles`, `ClientsLisibles`, `exports.ts`, `ExportsDuRapport.tsx`, `ExportForm.tsx`, `useExports.ts` et TCK-3006 ; test temporaire (retiré ; requêtes HTTP, base de test, charge 6 sur 8 cœurs), 1 reversement et 1 client saisis par un tiers → admin au rôle système : compte 1, fichier CSV 1 ligne, pour les deux types ; admin qui garde les exports sans `payouts.create` ni `crm.view_all` : compte 0, fichier rendu en 200 avec 0 ligne, liste à 0 aussi ; le même genre d'admin, auteur d'un reversement et d'un client : 1 et 1, les siens seulement ; agent au rôle système : 403 aux deux exports. Écran relu, non joué : la carte « reversements » s'offre sur `reports.export` seule, sans compte ni mot après un fichier vide. Le constat tient pour les reversements ; pour les clients, sa portée est moindre : aucune carte prête ne les propose, seul le formulaire le fait, et il annonce le nombre de lignes avant l'envoi. Classement : V7, la Piste propose deux options, un texte neuf ou une carte retirée, et TCK-3006 a borné l'export à la liste sans dire ce que l'écran doit annoncer. Recommandation : garder la carte, que l'émetteur utilise pour ses propres reversements, et y écrire « vos reversements seulement » quand `payouts.create` manque ; même mention au formulaire pour les reversements et les clients.
 - Mesure (2026-12-24, dd3550d86, delegue) : relu `ExportsDuRapport.tsx`, `ExportForm.tsx`, `useExports.ts`, `exports.ts`, `ShowExportRequest::judge`, `ExportDataService::scopeToActor`, `ReversementsLisibles`, `ClientsLisibles`, `PaymentsTabs.tsx` et TCK-3006 ; aucun test lancé → le constat tient : la carte ne dit que sa période, et le formulaire dit seulement « Les exports respectent votre rôle (agence, bailleur ou agent). » (`scopeNotice`), sans nommer ce qui manque. Délégation : V7, trois mentions courtes, sans geste ouvert ni retiré, réversibles en un commit. TCK-3006 a fixé ce que rend le fichier (jamais plus que la liste), la mention ne fait que le dire. P273.02, validée par le porteur, retire un onglet qui se lirait toujours vide ; ici le fichier ne l'est pas toujours, l'émetteur y trouve ses reversements (1 ligne mesurée), donc retirer la carte lui ôterait un usage. Aucune donnée ni aucun montant exposé ne change. Dans une agence suspendue, `payouts.create` est verrouillée et le fichier se borne de même : la mention y reste juste, jusqu'à ce que P291.01 soit tranchée.
+
+## Angle 292 — Réglages gardés en base face à une entrée de configuration ou de code retirée ou renommée
+
+*Exploré le 2026-12-24 sur `pre-dev` 2c9118fcd, par l'explorateur, sans sous-agent. Lu : les cas d'enum et les clés retirés d'après `git log -p` sur `takussan-api/app` et `takussan-api/config`, le catalogue des paramètres plateforme et son service, `AgencySettings`, `BusinessEnumService`, le registre des intégrations, le planificateur de la console, les règles d'alerte, le socle IA, les drapeaux, les sources et cibles du Radar, les variantes de recherche, les préférences d'avis et les gabarits. Mesuré : un test temporaire sur la base de test PostgreSQL (requêtes HTTP et services, charge 3 à 4 sur 8 cœurs), retiré ensuite ; « mesuré » renvoie à lui. Limites : aucun écran n'a été joué, les constats du front sont lus ; en base de dev, lue en `SELECT`, aucune des lignes mortes décrites n'existe, et la préproduction n'a pas été lue. Rien à redire sur les modules de menu masqués, les drapeaux, les capacités de rôle et les sites de collecte : une valeur retirée y est ignorée à la lecture (lu).*
+
+### Une cible du Radar ou une variante de recherche posée sur un quartier renommé cesse de le reconnaître, et la console la montre toujours active
+- Réf : P292.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Radar/Targets/RadarTargetMatcher.php:135-210,270-280`, `takussan-api/app/Services/Search/Query/DatabasePlaceLexicon.php:98-122`, `takussan-api/app/Services/Geo/GeoNeighborhoodModeration.php:79-80`, `takussan-api/app/Services/Geo/GeoReferentialLoader.php:151,210`
+- Constat :
+  - La cible et la variante rangent le lieu par son nom. Leurs lecteurs ne le comparent qu'au nom courant, jamais à `former_names` (lu).
+  - Quartier « Point E » renommé « Cite des Arts », ancien nom gardé dans `former_names` comme le font la console et le chargeur du référentiel. Annonce rattachée à ce quartier et qui porte le nouveau nom : 1 cible avant, 0 après. Celle qui écrit encore l'ancien nom reste reconnue (mesuré).
+  - Variante « pointeu » → « Point E » : 1 entrée au lexique avant, 0 après, et `GET /api/admin/search/aliases` la rend toujours `active` (mesuré).
+  - Sur une source « ciblée », une carte qui porte le nouveau nom serait écartée avant toute saisie : `locationMayMatch` y lit un autre quartier connu (lu, non mesuré).
+  - Une ville se compare de la même façon (lu, non mesuré). Un quartier fusionné aussi : l'annonce prend le nom de la cible de fusion (lu, non mesuré).
+  - Les lecteurs voisins suivent l'ancien nom : `QuartierDuFiltre`, `VilleDuFiltre`, `RadarDemandSignals`, `ClaimDemand` (lu). C'est le défaut des alertes de recherche, corrigé aux angles 67 et 99, resté ici.
+  - Établi comment : lecture, puis test temporaire ; le renommage y est écrit directement en base.
+- Piste : résoudre le lieu d'une cible et d'une variante par nom, ancien nom et fusion, comme `QuartierDuFiltre`. Test : quartier renommé puis fusionné, la cible et la variante le reconnaissent encore ; même cas pour une ville.
+
+### Vider le plafond IA par agence dans la console remet celui de l'environnement, alors que l'écran promet « aucun plafond »
+- Réf : P292.02
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Admin/PlatformSettingService.php:62-67,152`, `takussan-api/app/Domain/Settings/EditablePlatformSettings.php:207-214`, `takussan-api/app/Services/Ai/AiBudget.php:40-45`, `takussan-web/src/messages/fr.json:19115-19118`
+- Constat :
+  - `getValue()` et `toPayload()` lisent `valeur ?? défaut` : une valeur vide enregistrée se confond avec « jamais réglé » (lu).
+  - Clé d'environnement à 1,00 $, réglage passé à 5 $, puis vidé : 200, la base garde `{"value": null}`, l'API rend « 1.00 », et l'agence qui a dépensé 1,50 $ est de nouveau bloquée. Sans la clé d'environnement, elle ne l'est pas (mesuré).
+  - Le texte de l'écran dit : « Vide : aucun plafond par agence. » (lu). Le docblock du catalogue dit pareil.
+  - Le test existant de la valeur vidée tourne sans défaut d'environnement : il ne voit pas le cas (lu, `ReglagesDuCopiloteBrancheTest`).
+  - Aucun effet connu aujourd'hui : la clé n'est pas posée en préproduction, selon `docs/deploiement/actions/2026-11-19-plafond-ia-par-agence.md` (lu). D'où 🟠. L'autre clé qui admet le vide, `late_fees.cap_percent`, a `null` pour défaut : pas d'écart (lu).
+  - Établi comment : lecture, puis requêtes HTTP de test.
+- Piste : distinguer « ligne présente, valeur vide » de « aucune ligne » pour une clé `nullable`, dans les deux méthodes. Test : défaut non nul, valeur vidée, aucun plafond.
+
+### Un usage IA retiré du code garde son modèle forcé, et empêche pour toujours de retirer ce modèle
+- Réf : P292.03
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Ai/AiModelCatalogue.php:143-157`, `takussan-api/app/Http/Controllers/Api/Admin/AiModelController.php:111-119`, `takussan-api/app/Http/Controllers/Api/Admin/AiUsageController.php:35-67`
+- Constat :
+  - `usesOf()` lit toutes les lignes d'`ai_usage_settings`, sans demander au registre si l'usage existe encore (lu).
+  - Ligne `ancien.usage` hors registre, forcée sur `modele-neuf` : retirer ce modèle → 409 `ai.model_in_use`, « Forced models: ancien.usage » (mesuré).
+  - L'usage n'apparaît pas dans `GET /api/admin/ai/usages`, et son `PATCH` rend 404 `ai.usage_unknown` : rien dans la console ne lève le blocage (mesuré).
+  - Aucun usage forcé en base de dev (lu en `SELECT`). Le cas attend le premier retrait d'un usage forcé.
+  - Établi comment : lecture, puis requêtes HTTP de test.
+- Piste : ne compter que les usages du registre dans `usesOf()`. Test : ligne d'un usage inconnu → le modèle se retire ; ligne d'un usage connu → 409.
+
+### Une tâche planifiée retirée ou renommée reste au planificateur de la console, et y compte « en échec » sans fin si son dernier passage a échoué
+- Réf : P292.04
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Admin/ScheduledTaskInspector.php:106-131,152-160`, `takussan-web/src/components/admin/super/scheduler.tsx`
+- Constat :
+  - Une ligne sans événement planifié est rendue exprès, `enabled: null`. Or `meta` n'écarte que `enabled: false` (lu).
+  - Trois tâches absentes du planificateur, dernier passage il y a près de quatre mois : `failed`, `on_time` et `running`. `meta` compte 1 en échec et 1 en cours (mesuré).
+  - Rien ne la distingue à l'écran : la tâche morte s'affiche « à l'heure », en échec ou en cours, avec un tiret pour cadence et prochaine échéance. Un échec ouvre la page sur « À regarder » à chaque visite (lu).
+  - Rien ne purge ces lignes (lu : aucune purge de `scheduled_task_runs` dans `routes/console.php`). P19.05 a traité le volume et les noms changés par le binaire PHP, pas ce cas.
+  - `PlanificateurEtatDesTachesTest` fige `on_time` pour une tâche retirée, sans juger l'échec (lu).
+  - En base de dev : 79 tâches planifiées, 75 dans la table, aucune orpheline (mesuré : comparaison des noms par `tinker`, en lecture).
+  - Établi comment : lecture, puis `GET /api/admin/scheduler` en test.
+- Piste : quand l'instantané est frais, rendre un état propre « retirée », hors des comptes et de « À regarder ». Test : tâche orpheline en échec → `meta.failed` à 0. Garder le comportement actuel quand l'instantané manque.
+
+### Une règle d'alerte sur un événement retiré ou renommé reste « active », son test passe, et elle ne sonnera jamais
+- Réf : P292.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Admin/AlertRuleService.php:104-121`, `takussan-api/app/Http/Controllers/Api/Admin/AlertRuleController.php:18-29`, `takussan-api/app/Console/Commands/EnsureOperationalAlertRules.php:38-49`, `takussan-web/src/components/admin/super/alertes/ReglesDesAlertes.tsx:162-170`
+- Constat :
+  - Règle active sur `ops_ancien_evenement`, hors catalogue : rendue `is_active: true`, sans famille ; « Tester » → 200 ; l'événement écrit au journal → 0 déclenchement (mesuré).
+  - L'écran retombe sur la clé brute pour le nom et range la règle sous « sécurité » (lu). Rien ne dit qu'elle est morte.
+  - Un événement d'exploitation renommé reçoit au déploiement une règle neuve, par courriel aux super-admins : les canaux et destinataires choisis pour l'ancien nom ne suivent pas (lu).
+  - Aucun événement n'a encore quitté le catalogue (lu, `git log -p`), et les six règles de la base de dev visent des événements connus (lu en `SELECT`).
+  - Établi comment : lecture, puis requêtes HTTP de test.
+- Piste : signaler dans la liste une règle hors catalogue et refuser son test. Garde : un événement retiré d'`AlertableEvents` exige une migration de ses règles. Test : règle hors catalogue → marquée.
+
+### Une intégration « SMS » ou « Mail », deux fournisseurs retirés du code, se teste avec succès et s'affiche saine alors que rien ne la lit
+- Réf : P292.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Domain/Integrations/Providers/IntegrationProviderRegistry.php:26-43`, `takussan-api/app/Domain/Integrations/Providers/AbstractProvider.php:27-36`, `takussan-api/app/Services/Admin/IntegrationService.php:103-160`, `takussan-api/app/Http/Controllers/Api/IntegrationController.php:228-272`
+- Constat :
+  - P98.07 (TCK-1170) a retiré `mail` et `sms` du registre parce qu'aucun pilote ne lit leur ligne. Les lignes déjà enregistrées n'ont pas été touchées, et `get()` leur rend un schéma générique (lu).
+  - Ligne `sms` active avec un `api_key` : test de la console → `success: true`, liste → `healthy` ; même chose pour `mail`. Remplacer l'identifiant → 200 (mesuré).
+  - Une ligne `sms_orange` au même contenu échoue, elle, sur `missing_required_credentials` (mesuré).
+  - Côté agence, « Tester » rend `ok: true` dès qu'un identifiant existe, et date la « dernière utilisation » (lu).
+  - Aucune ligne de ce genre en base de dev : `wave` et `orange_money` seulement (lu en `SELECT`).
+  - Établi comment : lecture, puis requêtes HTTP de test.
+- Piste : pour une clé hors registre, rendre un état « fournisseur retiré », refuser le test et l'écriture, garder la suppression. Test : ligne `sms` → jamais `healthy`.
+
+### Une liste de valeurs métier enregistrée du temps où la console l'éditait masque encore les valeurs du code, et plus aucune route ne la corrige
+- Réf : P292.07
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Admin/BusinessEnumService.php:66-99`, `takussan-api/routes/api/enums.php`, `takussan-web/src/components/admin/super/business-enums.tsx`
+- Constat :
+  - P66.01 et P66.02 ont retiré l'édition. P66.05 (la liste enregistrée masque les cas du code) a été close « sans objet ». Mais `storedValues()` lit toujours la ligne `enum.<clé>.values` en premier (lu).
+  - Ligne ancienne à trois valeurs, `apartment` désactivée et `lodge` inventée : `GET /api/enums/property_type` rend `villa` et `lodge`, alors que l'enum compte 16 cas. La console montre ces trois valeurs (mesuré).
+  - Aucun geste ne la corrige : `PATCH /api/admin/settings` → 422, `PATCH` et `DELETE /api/settings/{id}` → 403, en super-admin (mesuré).
+  - Portée : formulaires et validation lisent l'enum, et la lecture publique n'a aucun appelant dans `takussan-web/src` (lu). La console, elle, annonce des valeurs fausses.
+  - Aucune ligne `enum.*` en base de dev (lu en `SELECT`) ; la préproduction est à vérifier.
+  - Établi comment : lecture, puis requêtes HTTP de test.
+- Piste : ne plus lire la ligne, servir `cases()` seuls (ADR-0007), et dire que faire des lignes restantes. Test : ligne enregistrée → la liste rendue est celle de l'enum.
+
+### Petites améliorations : valeur hors catalogue rendue telle quelle, tarif d'un fournisseur IA retiré qu'aucun écran ne montre
+- Réf : P292.08
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/app/Services/Admin/PlatformSettingService.php:62-67,122-143`, `takussan-api/app/Services/Boost/SpotlightPurchaseService.php:171-176,264`, `takussan-api/app/Services/Ai/AiModelCatalogue.php:77-99`
+- Constat :
+  - Un paramètre plateforme n'est jugé qu'à l'écriture. Si un déploiement resserre une borne ou retire une option, l'ancienne valeur est rendue telle quelle : délai d'avis de 500 jours pour un maximum de 90, remboursement « moitie », devise « GBP » (mesuré, `getValue()`). Pour le remboursement, une option inconnue vaut « prorata » en silence (lu).
+  - Le cas s'est produit une fois : l'indemnité de départ anticipé est passée de 24 à 12 mois. Son lecteur ramène la valeur dans la borne ; il est seul à avoir dû y penser (lu, TCK-2842).
+  - Une ligne `ai_models` d'un fournisseur sorti de `config/ai.php` n'apparaît pas dans `GET /api/admin/ai/models` (mesuré). Elle reste en base, sans écran pour la voir.
+  - Établi comment : lecture, puis test temporaire.
+- Piste : à la lecture, ramener un nombre dans sa borne et rendre le défaut pour une option inconnue, dans `getValue()` et non chez chaque lecteur. Lister les tarifs orphelins, en lecture seule. Test : valeur hors catalogue → valeur valable.
