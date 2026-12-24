@@ -7809,7 +7809,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Le tunnel de réservation annonce que le bien « n'existe plus » pour toute panne de l'API
 - Réf : P286.06
-- Statut : retenu · autonome
+- Statut : fait · TCK-3390
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/app/[locale]/(public)/bookings/page.tsx:112-150`, `takussan-web/src/lib/queries/public-property.ts:28-52`
 - Constat :
@@ -7820,6 +7820,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test temporaire de la page.
 - Piste : lire le bien avec la même distinction que la fiche, et rendre une erreur qui garde l'URL et propose de réessayer. Garde : 503 → jamais « Bien introuvable ».
 - Mesure (2026-12-24, e0d92a2c4, mesureur) : relu la page, `getProperty`, et la frontière `[locale]/(public)/error.tsx` ; test Vitest temporaire (retiré, API simulée au niveau de `fetch`, charge 5 à 7 sur 8 cœurs), vraie page, tunnel remplacé par une étiquette, dates dans l'URL → 200 : le tunnel ; 404, 429 et 503 : le même « Bien introuvable. Le bien demandé n'existe plus ou n'est plus disponible. », avec le seul « Parcourir les biens ». Le constat tient, limite de débit comprise. Classement : A1, TCK-335 interdit de confondre « introuvable » et « indisponible » pour ce même bien ; garder l'écran actuel pour le seul 404 (et le slug mal formé), et laisser toute autre erreur à la frontière publique, qui a déjà ses textes et « Réessayer » et ne change pas l'URL.
+- Mesure (2026-12-24, 202c9bee9, implementeur) : test d'abord, vraie page rendue au serveur, tunnel remplacé par une étiquette → 429, 500, 503 et API muette : « introuvable ». Après correctif : seul le 404 le dit, le reste montre l'échec et « Réessayer » dans la page. Écart avec la piste : l'erreur n'est pas laissée à `(public)/error.tsx`, dont le bouton (`reset`) ne relit pas le serveur (lu dans Next 16.4.6). Ablation : 4 cas rouges sur 16.
 
 ### Liste des clients : le filtre par étiquette dit « Aucune étiquette » et cache le filtre en cours quand les étiquettes ne se lisent pas
 - Réf : P286.07
