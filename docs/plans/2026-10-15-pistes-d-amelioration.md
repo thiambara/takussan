@@ -8430,7 +8430,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un agent parti de l'agence efface encore ses notes du suivi client, et l'administrateur ne peut en effacer aucune
 - Réf : P290.05
-- Statut : retenu · autonome
+- Statut : fait · TCK-3432 — reste : dire si l'administrateur de l'agence peut effacer la note d'un agent
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/CustomerNoteController.php:53-62`, `takussan-api/routes/api/customers.php:50`
 - Constat :
@@ -8441,6 +8441,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis requêtes HTTP de test.
 - Piste : exiger `view` sur le client avant la règle d'auteur. Le droit de l'administrateur est une décision à part. Test : auteur parti → 403, note gardée ; auteur en poste → 204.
 - Mesure (2026-12-24, e6a910aef, mesureur) : relu `CustomerNoteController` ; test temporaire (retiré ; requêtes HTTP, base de test, charge 2 à 4 sur 8 cœurs) → auteur au profil retiré : fiche 403, notes 403, suppression de sa note 204, note disparue ; auteur suspendu, que l'explorateur n'avait que lu : mêmes réponses ; auteur en poste : 200, 200 et 204 ; administrateur en poste : 403 sur la note d'un agent, dans les trois cas. Le constat tient ; la suppression est réversible en base (`SoftDeletes`, lu). Retenu pour sa première moitié, la seconde (droit de l'administrateur) étant un choix que la piste met déjà à part. Classement : A1, ADR-0031 § 3 (un profil non actif ne confère rien) et son amendement du 2026-10-24, B.1 (l'auteur ne garde que ce que son appartenance lui laisse) écrivent la règle, et lire comme écrire une note exigent déjà `view` ; le correctif attendu ajoute `authorize('view', $customer)` à `destroy`, avant la règle d'auteur inchangée, sans ouvrir de droit à l'administrateur.
+- Mesure (2026-12-24, d6251f8c2, implementeur) : test écrit avant le correctif, rouge : auteur au profil retiré, puis suspendu, fiche 403 et suppression de sa note 204 → `destroy` juge `view` sur la fiche avant la règle d'auteur : 403 et note gardée dans les deux cas, auteur en poste 204, collègue lecteur 403. Ablation : `authorize` retiré, 2 rouges ; règle d'auteur retirée, 1 rouge. `CustomerNoteTest` 13 verts.
 
 ### La file des accueils de locataires en attente reste ouverte à un administrateur suspendu
 - Réf : P290.06
