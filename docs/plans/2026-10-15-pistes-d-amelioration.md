@@ -7453,7 +7453,7 @@ une prop de rendu, ou une même clé lue par deux hooks différents, peut lui é
 
 ### Le paramétrage CSV de l'import perd ce qu'on y tape à chaque relecture, même réussie
 - Réf : P284.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3368
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/admin/reconciliation/reste/ResteARapprocher.tsx:184-194`, `takussan-web/src/components/admin/reconciliation/CsvMappingForm.tsx`
 - Constat :
@@ -7464,6 +7464,7 @@ une prop de rendu, ou une même clé lue par deux hooks différents, peut lui é
   - Établi comment : lecture, puis test temporaire.
 - Piste : ne remonter le formulaire qu'après un enregistrement réussi, ou sur une clé tirée du contenu. Garde : relecture identique → la saisie reste.
 - Mesure (2026-12-24, efe484c26, mesureur) : relu `ReglagesDeLImport` (`key={mapping.dataUpdatedAt}`) ; test Vitest temporaire (retiré, vrais composants, API simulée au niveau de `fetch`, relecture provoquée par `refetchQueries` et non par le retour sur l'onglet, charge 4 à 7 sur 8 cœurs), « Date op » tapé → relecture en 200 et réponse identique : champ vide, autre nœud ; en 503 : formulaire remplacé par l'erreur, vide après « Réessayer ». Le constat tient en entier, panne comprise. Aucun commentaire ni ticket ne demande de repartir de zéro à chaque lecture. Classement : A1, TCK-3160 veut que la personne garde ce qu'elle a saisi quand l'écran se relit, et la correction (clé posée sur l'enregistrement réussi, `erreurRemplaceLEcran` pour la panne) ne change rien d'autre à l'écran.
+- Mesure (2026-12-24, be1fa136f, implementeur) : même fichier de test, « Date op » tapé puis relecture en 200 identique, 503 et 429, avant correctif → champ remis à « Date », ou formulaire disparu → clé tirée du contenu du paramétrage et `erreurRemplaceLEcran` ; la saisie reste dans les trois cas, un paramétrage changé entre-temps remplace le formulaire, un 403 aussi. Sans le correctif : 3 rouges sur 5.
 
 ### Le locataire qui signale un problème perd ses photos et son texte si ses baux se relisent mal
 - Réf : P284.03
