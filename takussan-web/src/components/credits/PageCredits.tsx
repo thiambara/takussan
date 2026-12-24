@@ -20,6 +20,7 @@ import { useMyProfiles } from '@/hooks/useProfiles';
 import { natureDeLEspaceActif } from '@/components/messages/espaceActif';
 import { ApiError } from '@/lib/api';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
 import { useBiensAPousser, useCreditsJournal, useMisesEnAvant, type BienAPousser, type MiseEnAvant } from '@/lib/queries/credits';
 
 import { grilleDesOffres, prochaineExpiration } from './lecture';
@@ -160,7 +161,8 @@ export function PageCredits() {
   // Réservée : 403 (le personnel sans `boost.spend`, le bailleur) ET 422 `credits.no_space` (le
   // prestataire, le client : aucun espace) — mesuré sur la démo. Ni l'un ni l'autre n'est une panne.
   const reserve = estReservee(credits.error);
-  const accessible = credits.isSuccess;
+  // P284.09 (TCK-3376) — une relecture en panne garde le solde lu : la page porte le dialogue d'achat ouvert.
+  const accessible = credits.data !== undefined && !reserve && !erreurRemplaceLEcran(credits);
 
   const produits = useBoostProducts(accessible);
   const [pageBoosts, setPageBoosts] = useState(1);
@@ -173,8 +175,10 @@ export function PageCredits() {
   const [maintenant] = useState(() => Date.now());
 
   if (reserve) return <EtatReserve />;
-  if (credits.isLoading || profils.isLoading) return <RouteSkeleton variant="list" />;
-  if (credits.isError || !credits.data) {
+  // Les profils ne choisissent qu'un libellé : la page attend leur PREMIER verdict, échec compris. En erreur sans donnée,
+  // chaque relecture repasse par `isLoading` et démontait la page (P284.09).
+  if (credits.isLoading || (profils.isLoading && !profils.isFetched)) return <RouteSkeleton variant="list" />;
+  if (erreurRemplaceLEcran(credits) || !credits.data) {
     return <ErrorState className="m-4" message={t('loadError')} onRetry={() => void credits.refetch()} retryLabel={t('retry')} />;
   }
 
