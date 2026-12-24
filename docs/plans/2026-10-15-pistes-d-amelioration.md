@@ -8996,7 +8996,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un compte est effacé pendant la fenêtre alors que son titulaire se voit refuser l'annulation
 - Réf : P294.02
-- Statut : validé — aucun effacement pendant une fenêtre `read_only` ou `down` ; toute demande échue pendant elle voit `scheduled_for` repoussé de sa durée réelle, et l'annulation redevient possible jusque-là ; tests, par mode : demande échue pendant la fenêtre → compte intact, annulation 200 à la réouverture, exécution au nouveau terme ; livré avec P282.05 ; spec : ADR-0147, écrite ou amendée par la session
+- Statut : fait · TCK-3482
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Console/Commands/ExecuteScheduledAccountDeletions.php`, `takussan-api/app/Services/Account/AccountDeletionService.php:177-190,809-820`, `takussan-api/app/Services/Admin/MaintenanceService.php:148-175`, `takussan-api/routes/console.php:128`
 - Constat :
@@ -9008,6 +9008,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : ne rien exécuter pendant une fenêtre `read_only` ou `down`, et laisser après elle un délai pour annuler, au moins égal à sa durée ; ou laisser passer l'annulation. En `down`, où le site est fermé, seul le report protège. Test, par mode : demande échue pendant la fenêtre → compte intact, annulation possible à la réouverture.
 - Mesure (2026-12-24, a263bb5a8, mesureur) : relu `ExecuteScheduledAccountDeletions`, `AccountDeletionService::cancelDeletion` et `dueForExecution`, et `MaintenanceService::shouldBlock` ; test temporaire (retiré ; base de test, charge 5 sur 8 cœurs), demande échue à 22 h 50, fenêtre ouverte à 22 h 10, en `read_only` puis en `down` → annulation à 22 h 15 : 503 `maintenance.in_progress` ; commande à 23 h : adresse remplacée par `deleted-…@takussan.local`, `deleted_at` posé. Le constat tient dans les deux modes. Après l'échéance, l'annulation rend 410 `account_deletion.grace_expired` (lu) : reporter la seule exécution ne rendrait pas le droit d'annuler, il faut aussi décaler l'échéance. Classement : V3, suppression de données personnelles et délai laissé au titulaire. Recommandation : ne rien exécuter pendant une fenêtre `read_only` ou `down`, et repousser `scheduled_for` de la durée de la fenêtre pour les demandes échues pendant elle.
 - Mesure (2026-12-24, 7f3ebd3a5, humain) : validé par le porteur le 2026-12-24 (« ok »), décision 145 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V3 : effacement définitif d'un compte dont l'annulation est refusée ».
+- Mesure (2026-12-24, d4c6d4d90, implementeur) : test par mode, demande échue à 22 h 50, fenêtre de 22 h 10 à 02 h 10 : avant correctif, les 7 cas du test neuf sont rouges (compte effacé à 23 h, rappel envoyé pendant la fenêtre). → `TempsDeMaintenance` calcule le temps rendu, `AccountDeletionRequest::terme()` le sert à l'annulation, aux écrans et à l'exécution ; compte intact, annulation admise à la réouverture (204), effacement au nouveau terme. `SuppressionPendantUneMaintenanceTest`, 7 verts ; classes voisines, 177 verts. Ablations : 2, 2, 5, 2 et 3 rouges.
 
 ### L'écran de maintenance ne se referme jamais : la fenêtre finie, il dit toujours « Service temporairement indisponible »
 - Réf : P294.03
