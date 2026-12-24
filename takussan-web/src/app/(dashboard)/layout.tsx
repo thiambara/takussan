@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { getMeAction } from '@/app/actions/auth';
 import { getAccountDeletionRequestAction } from '@/app/actions/account-deletion';
 import { AccountDeletionBanner } from '@/components/profile/security/AccountDeletionBanner';
+import { BandeauDeSuppressionRelu } from '@/components/profile/security/BandeauDeSuppressionRelu';
 import { ToastProvider, Toaster } from '@/components/ui/toast';
 import { IntlProvider } from '@/i18n/IntlProvider';
 import { messagesPour } from '@/i18n/messages';
@@ -28,6 +29,7 @@ import { estEnImpersonation } from '@/lib/session';
  * TCK-080 — also fetches the user's pending RGPD deletion request and
  * surfaces a global red banner with the day-precise countdown when one
  * is active. Cancel button on the banner revokes the request inline.
+ * P286.09 (TCK-3396) — lecture en échec : le navigateur la refait (`BandeauDeSuppressionRelu`).
  *
  * i18n (TCK-337) : frontière de dictionnaire. `(dashboard)` ne porte que sa propre chrome — le
  * sous-arbre `/app` a sa frontière, plus riche, et la section d'agence `/app/agency` la sienne
@@ -67,7 +69,6 @@ export default async function DashboardGroupLayout({
   }
 
   const deletion = await getAccountDeletionRequestAction();
-  const pending = deletion.ok ? deletion.data : null;
 
   return (
     <IntlProvider messages={await messagesPour('(dashboard)')}>
@@ -80,8 +81,10 @@ export default async function DashboardGroupLayout({
         {/* TCK-589 — un refus « second facteur requis / à confirmer » se résout sur place. */}
         <GardeDoubleFacteur>
           <SessionOuverte>
-            {pending && !pending.executed_at ? (
-              <AccountDeletionBanner daysRemaining={pending.days_remaining} />
+            {!deletion.ok ? (
+              <BandeauDeSuppressionRelu />
+            ) : deletion.data && !deletion.data.executed_at ? (
+              <AccountDeletionBanner daysRemaining={deletion.data.days_remaining} />
             ) : null}
             {children}
           </SessionOuverte>
