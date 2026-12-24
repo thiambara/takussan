@@ -183,6 +183,75 @@ describe('<TextesDuLieu /> — TCK-3027', () => {
     expect(screen.queryByLabelText('Chapeau')).toBeNull();
   });
 
+  describe('TCK-3577 (P303.05) — la saisie en cours et l’état de publication', () => {
+    const PUBLIE = texte({ status: 'published', reviewed_by: { id: 7, name: 'Awa Ndiaye' }, published_at: '2026-11-28T11:00:00+00:00' });
+    const DEPUBLIE = texte({ updated_at: '2026-11-28T13:00:00+00:00' });
+    const chapeau = () => screen.getByLabelText('Chapeau');
+
+    async function reecrire() {
+      const user = userEvent.setup();
+      await user.clear(await screen.findByLabelText('Chapeau'));
+      await user.type(chapeau(), 'Nouveau chapeau');
+      return user;
+    }
+
+    it('« Dépublier » garde la saisie, et « Publier » attend l’enregistrement', async () => {
+      api.sur('POST', `${BASE}/fr/unpublish`, lu(DEPUBLIE));
+      monter(PUBLIE);
+      const user = await reecrire();
+
+      await user.click(screen.getByRole('button', { name: 'Dépublier' }));
+
+      expect(await screen.findByText('Texte dépublié : il n\'est plus affiché sur le site.')).toBeInTheDocument();
+      expect(await screen.findByText('Brouillon')).toBeInTheDocument();
+      expect(chapeau()).toHaveValue('Nouveau chapeau');
+      expect(screen.getByRole('button', { name: 'Publier' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Enregistrer le brouillon' })).toBeEnabled();
+    });
+
+    it('une relecture où seul l’état de publication a changé garde la saisie', async () => {
+      const { client } = monter(PUBLIE);
+      await reecrire();
+
+      api.sur('GET', `${BASE}/fr`, lu(DEPUBLIE));
+      await act(async () => {
+        await client.refetchQueries({ type: 'active' });
+        await api.auRepos();
+      });
+
+      expect(await screen.findByText('Brouillon')).toBeInTheDocument();
+      expect(chapeau()).toHaveValue('Nouveau chapeau');
+    });
+
+    it('un enregistrement que l’API ramène au texte d’avant ne laisse rien de modifié', async () => {
+      // L'API rogne les espaces : le texte rendu est celui d'avant, l'éditeur repart quand même de la réponse.
+      api.sur('PUT', `${BASE}/fr`, lu(DEPUBLIE));
+      monter(texte());
+      const user = userEvent.setup();
+      await user.type(await screen.findByLabelText('Chapeau'), '  ');
+
+      await user.click(screen.getByRole('button', { name: 'Enregistrer le brouillon' }));
+
+      expect(await screen.findByText('Brouillon enregistré.')).toBeInTheDocument();
+      expect(chapeau()).toHaveValue('Mermoz, quartier de Dakar.');
+      expect(screen.getByRole('button', { name: 'Enregistrer le brouillon' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Publier' })).toBeEnabled();
+    });
+
+    it('un brouillon de l’IA remplace la saisie, même s’il redit le texte d’avant', async () => {
+      api.sur('POST', `${BASE}/fr/draft`, lu(DEPUBLIE));
+      monter(texte());
+      const user = await reecrire();
+
+      await user.click(screen.getByRole('button', { name: 'Rédiger un brouillon' }));
+      const confirmation = screen.getByRole('group', { name: 'Remplacer par un brouillon de l\'IA' });
+      await user.click(within(confirmation).getAllByRole('button')[0]);
+
+      expect(await screen.findByText('Brouillon rédigé : relisez-le avant de publier.')).toBeInTheDocument();
+      expect(chapeau()).toHaveValue('Mermoz, quartier de Dakar.');
+    });
+  });
+
   it('TCK-3057 — sans le geste du super_admin, aucune écriture n’est rendue (le texte se lit)', async () => {
     monter(texte(), SUPPORT);
 
