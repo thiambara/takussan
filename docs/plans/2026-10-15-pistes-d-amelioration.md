@@ -8471,7 +8471,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Depuis l'espace d'une autre agence, on encaisse et on rembourse une réservation dont la fiche est refusée
 - Réf : P290.04
-- Statut : validé — encaisser, confirmer et rembourser une réservation exigent l'espace ouvert de son agence, dans la seule branche du personnel (`BasePolicy::dansLEspaceDe`) ; bailleur direct, client payeur et console inchangés ; tests : espace B → 403 et aucun paiement, espace A → 201 et 200, bailleur, client et console → comme aujourd'hui ; spec : ADR-0031 § 1, écrite ou amendée par la session
+- Statut : fait · TCK-3478
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Booking/BookingMoneyAccess.php:47-52,59-90`, `takussan-api/app/Http/Requests/Api/RefundBookingPaymentRequest.php`, `takussan-api/app/Http/Requests/Concerns/AuthorizesTransitionally.php:98-104`
 - Constat :
@@ -8486,6 +8486,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : juger l'espace ouvert, comme `ReservationsLisibles`, en gardant le bailleur direct et la console. Confirmer d'abord que l'amendement remplace le choix de TCK-596. Test : espace B → 403 et aucun paiement ; espace A → 201.
 - Mesure (2026-12-24, e6a910aef, mesureur) : relu `BookingMoneyAccess`, ses deux requêtes et l'amendement d'ADR-0031 du 2026-12-23 ; test temporaire (retiré ; requêtes HTTP, base de test, charge 2 à 4 sur 8 cœurs), admin de A et agent de B, réservation de A → sous l'espace B : fiche et liste des paiements 403, confirmation 403, mais encaissement 201 (20 000 XOF, `paid`) et remboursement 200 (10 000 XOF) ; loyer d'un bail de A 403. Sous l'espace A, fiche, encaissement et remboursement passent. Le constat tient. Les textes ne s'accordent pas : TCK-596 choisit `isStaffAt` « dans cette agence » et l'écrit dans la classe, l'amendement du 2026-12-23, point 2, exige l'espace ouvert pour un geste d'agence sans citer l'argent d'une réservation. Classement : V1 et V2, écriture de paiements, et refus neuf à un compte qui détient ce droit dans A. Recommandation : exiger l'espace ouvert dans la seule branche du personnel (`BasePolicy::dansLEspaceDe`), bailleur direct, client payeur et console inchangés.
 - Mesure (2026-12-24, 7f3ebd3a5, humain) : validé par le porteur le 2026-12-24 (« ok »), décision 133 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V1, V2 : encaisser et rembourser une réservation depuis l'espace d'une autre agence ».
+- Mesure (2026-12-24, d4c6d4d90, implementeur) : test écrit avant le correctif, rouge : administrateur de A et agent de B, espace B ouvert, fiche et confirmation d'une réservation de A 403, encaissement 201 → `BookingMoneyAccess::isStaff` juge le personnel sous l'espace ouvert, comme la fiche : 403 à l'encaissement et au remboursement depuis B, aucun paiement créé ni changé, 201 et 200 depuis A ; bailleur direct depuis l'espace d'une autre agence 201 et 200. Ablation : ancien prédicat rendu, 1 rouge ; branche du bailleur retirée, 5 rouges. `BookingPaymentRefundAuthorizationTest` 22 verts, six classes de paiement voisines vertes.
 
 ### Un agent parti de l'agence efface encore ses notes du suivi client, et l'administrateur ne peut en effacer aucune
 - Réf : P290.05
