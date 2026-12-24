@@ -10424,7 +10424,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Le bail créé depuis une candidature acceptée naît sans pénalité de retard ni charges, alors que l'agence et l'annonce les prévoient
 - Réf : P304.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : les charges et la pénalité que le bail réclamera au locataire
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/bookings/feuilles/PanneauDuBailRepris.tsx:64,109-124`, `takussan-web/src/lib/queries/candidature-et-bail.ts:41-60`, `takussan-api/app/Services/Model/LeaseService.php:230-257`, `takussan-web/src/components/bookings/__tests__/BookingDetail.bail-repris.tck-2878.test.tsx:51`
 - Constat :
@@ -10444,10 +10444,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le test du panneau double la lecture des réglages par `{ property_id, type }` seuls : il ne peut pas voir le manque (lu).
   - Établi comment : lecture des deux côtés ; test temporaire avec le corps que le panneau construit, puis les services d'échéancier et de pénalité.
 - Piste : montrer dans le panneau les termes venus de l'annonce et de l'agence, et les envoyer comme le formulaire ; ou les faire reprendre par l'API (P304.02), ce qui couvre aussi ce panneau. Garde : le corps du panneau porte charges, pénalité et délai de grâce, avec une doublure de réglages complète.
+- Mesure (2026-12-24, 4a7270a96, mesureur) : relus le panneau, `LeaseService::reprendreLaCandidature()` et `LeaseDefaults` ; test PHP temporaire (retiré ; routes réelles, base de test, charge 9 à 10 sur 8 cœurs), agence à 5 % après 5 jours, bien à 670 000 F et 25 000 F de charges → constat confirmé. Avec le corps du panneau sur une candidature acceptée, le contrat dit « Aucune » pénalité et « — » au jour de paiement, 12 loyers et aucune charge sont appelés, et la pénalité d'un loyer en retard de 70 jours vaut 0 ; avec les termes du formulaire, « 5 % […] après un délai de grâce de 5 jour(s) », 12 charges pour 300 000 F et 33 500 F de pénalité. La doublure du test du panneau ne rend toujours que `property_id` et `type`. Une précision : l'indemnité manquante n'est pas perdue, la ressource la rend résolue à 4 mois, le réglage de l'agence. Classement : V1, le correctif change ce qui est réclamé au locataire, et la `Piste` laisse le choix entre le panneau et l'API (P304.02).
 
 ### Un terme de bail absent de la demande n'est pas repris de l'agence, et chaque terme a son propre repli
 - Réf : P304.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : pénalité, charges et caution posées sur un bail dont la demande se tait
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Model/LeaseService.php:127-217`, `takussan-api/app/Http/Requests/Api/StoreLeaseRequest.php:61-105`, `takussan-api/app/Services/Lease/LateFeeCalculator.php:53`, `takussan-api/app/Services/Lease/EarlyTerminationService.php:283-307`, `takussan-api/app/Services/Lease/LeaseRenewalService.php:131-150`
 - Constat :
@@ -10458,10 +10459,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - L'aperçu du contrat partage ces contrôles (lu) : il imprime le même contrat sans pénalité.
   - Établi comment : lecture, puis test temporaire.
 - Piste : à la création et à l'aperçu, remplir chaque clé ABSENTE par `LeaseDefaults`, et laisser gagner une valeur envoyée, `0` ou `null` compris, comme `reprendreLaCandidature` le fait déjà pour le loyer. Garde : un test qui compare, terme par terme, `GET /api/leases/defaults` au bail créé sans ces clés.
+- Mesure (2026-12-24, 4a7270a96, mesureur) : relus `StoreLeaseRequest`, `LeaseService::prepare()`, `resolveNoticeDays()`, `penaltyMonthsFor()` et `LeaseRenewalService` ; test PHP temporaire (retiré ; routes réelles, base de test, charge 9 à 10 sur 8 cœurs) → constat confirmé : bail créé avec le seul loyer, 201, et charges, caution, jour, pénalité, délai, indemnité, révision et préavis tous nuls en base, alors que l'agence règle 5 %, 5 jours et 4 mois. Le renouvellement recopie bien les colonnes du parent (lu). `docs/features.md:223` appelle le réglage d'agence « la valeur qu'un bail neuf reprend », mais la ligne 222 et l'en-tête de `LeaseDefaults` parlent d'un préremplissage (« Préremplir n'est pas imposer ») : que l'API les impose à une demande muette n'est écrit nulle part. Classement : V1, remplir une clé absente fait naître des charges, une caution et une pénalité dues.
 
 ### Aucun écran ne corrige les termes d'un bail en brouillon
 - Réf : P304.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : un écran de modification des termes, neuf
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Requests/UpdateLeaseRequest.php:36-58`, `takussan-web/src/lib/queries/leases.ts:484,816`, `takussan-web/src/components/leases/fiche/CartesDuBail.tsx:183-205`
 - Constat :
@@ -10471,10 +10473,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le seul recours à l'écran est d'abandonner le brouillon et de recommencer (lu).
   - Établi comment : lecture et `grep` ; aucun écran joué.
 - Piste : « Modifier les termes » sur un brouillon, et une ligne « Pénalité de retard » sur la fiche. Garde : un test de la fiche d'un brouillon sans pénalité, qui la dit et offre de la changer.
+- Mesure (2026-12-24, 4a7270a96, mesureur) : `grep` des chemins `api/leases/` dans `takussan-web/src` : aucun `PATCH` du bail, la seule modification de terme est `/rent` ; `late_fee_percent` n'est affiché que par le dossier du fil, la création et le renouvellement. Test PHP temporaire (retiré ; routes réelles, base de test, charge 9 à 10 sur 8 cœurs) → le `PATCH` d'un brouillon change bien pénalité, charges et préavis (200). Le constat tient, et l'API aussi est en deçà d'ADR-0110 § 10 : le `PATCH` de `payment_day`, `deposit_amount` et `end_date` répond 200 sans rien changer, ces clés n'étant pas dans `UpdateLeaseRequest`. L'écran devra donc se limiter aux termes admis, ou l'API les admettre. Classement : V7, geste, écran et textes neufs ; élargir le `PATCH` à la caution toucherait aussi V1.
 
 ### Une vente créée depuis l'écran n'enregistre aucune commission, même si l'agence a réglé son taux
 - Réf : P304.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : la commission d'une vente ou d'une location à l'écran
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/leases/CreateLeaseForm.tsx:119-124,749,1288-1296`, `takussan-web/src/lib/queries/leases.ts:365-387`, `takussan-api/app/Services/Model/LeaseService.php:204-215`, `takussan-api/app/Services/Commission/CommissionLedgerService.php:47-58`
 - Constat :
@@ -10485,10 +10488,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le montant se fige à l'activation (lu, 422 `lease.commission_locked`) : l'oubli ne se rattrape plus ensuite.
   - Établi comment : lecture et `grep` ; test temporaire, création par la route, puis `CommissionLedgerService::generateFor()` appelé directement.
 - Piste : à décider. Un champ « Commission » pour le personnel, prérempli sur une vente par prix × taux de l'agence, laissé vide et demandé sur une location. Le taux de l'agence ne se recopie pas sur un bail de location : il figerait celui des reversements (`LeaseDefaults`, en-tête). Garde : une vente créée par le corps du formulaire porte une commission.
+- Mesure (2026-12-24, 4a7270a96, mesureur) : relus ADR-0049 § 2, `corpsDuBail()`, `CreateLeasePayload` et `LeaseService::prepare()` ; `grep` : aucun écran n'envoie `commission_amount` ni `commission_rate` sur un bail ; test PHP temporaire (retiré ; routes réelles, base de test, charge 9 à 10 sur 8 cœurs), agence à 8 %, négociateur à 30 %, vente à 50 000 000 F → corps du formulaire : commission nulle, 0 ligne ; avec `commission_rate: 8` : 4 000 000 F et 1 ligne de 1 200 000 F. Constat confirmé ; `GET /api/leases/defaults` rend bien le taux de 8 %, source agence, pour cette vente, et le formulaire l'affiche sans condition de type (lu, `CreateLeaseForm.tsx:1288-1296`). Classement : V1, le correctif écrit un montant de commission ; le champ demandé sur une location est aussi un choix de produit.
 
 ### Pour un bien sans agence, le bail entre dans l'agence du bailleur mais reprend les réglages de la plateforme
 - Réf : P304.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : quelle agence règle la pénalité et l'indemnité d'un bien sans agence
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Lease/LeaseDefaults.php:73-78,113-126`, `takussan-api/app/Services/Model/LeaseService.php:116-122`
 - Constat :
@@ -10498,10 +10502,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le cas demande un bailleur rattaché à une agence qui garde un bien hors d'elle ; sa fréquence n'est pas mesurée.
   - Établi comment : lecture, puis test temporaire sur les deux routes.
 - Piste : lire tous les réglages sur `LeaseService::agenceDuBail()`, comme la devise ; ou décider qu'un bien sans agence donne un bail sans agence. Garde : bien sans agence → l'agence lue est celle du bail créé.
+- Mesure (2026-12-24, 4a7270a96, mesureur) : relus `LeaseDefaults::for()` et `agenceDuBail()` ; test PHP temporaire (retiré ; routes réelles, base de test, charge 9 à 10 sur 8 cœurs), bailleur d'une agence à 5 % et 4 mois, bien à lui sans agence → `GET /api/leases/defaults` rend 0 % et 2 mois, source plateforme, et le bail créé par la même personne porte l'agence du bailleur. Constat confirmé ; la fréquence du cas reste non mesurée. Classement : V1, le choix entre les deux options de la `Piste` décide de la pénalité et de l'indemnité dues, et la seconde (un bail sans agence) change aussi le rattachement du bail.
 
 ### Le contrat et la fiche taisent un jour de paiement et un préavis que l'échéancier et le départ appliquent
 - Réf : P304.06
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/resources/views/pdf/leases/contract.blade.php:128`, `takussan-api/app/Services/Model/LeaseService.php:602`, `takussan-web/src/components/leases/fiche/CartesDuBail.tsx:171-177,199`, `takussan-api/app/Http/Resources/LeaseResource.php:115,134`
 - Constat :
@@ -10510,10 +10515,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le bail de P304.01 est dans ce cas.
   - Établi comment : lecture ; test temporaire qui rend la vue du contrat et génère l'échéancier.
 - Piste : une seule fonction rend le jour et le préavis exécutés, lue par le contrat, la ressource et l'échéancier. Garde : bail aux colonnes vides → contrat et fiche disent 1 et 30.
+- Mesure (2026-12-24, 4a7270a96, mesureur) : relus `contract.blade.php`, `LeaseResource`, `CartesDuBail`, `scheduleUnderLock()` et `resolveNoticeDays()` ; test PHP temporaire (retiré ; routes réelles, base de test, charge 9 à 10 sur 8 cœurs), bail aux colonnes vides → contrat « Jour de paiement — » et « 30 jour(s) (1 mois) » de préavis, première échéance au 2026-12-01, et la ressource du détail rend `payment_day` et `notice_period_days` nuls quand l'indemnité y est résolue (4). `CarteDuree` ne dit alors aucun préavis (lu). Constat confirmé. Correctif : une fonction rend le jour exécuté (`payment_day ?? LeaseDefaults::PAYMENT_DAY`), lue par l'échéancier, le contrat et la ressource du détail, qui rend aussi `resolveNoticeDays()` ; sans écrire en base, sans changer une échéance, et sans préavis neuf sur la fiche d'une vente, qui n'en a pas. Classement : A1, ADR-0042 § 1 écrit « Le contrat imprime tout ce que le bail exécute », `payment_day` est dans `Lease::CONTRACT_PRINTED_TERMS`, et aucun montant ni date ne change.
 
 ### L'API accepte un bail d'habitation sans loyer, et l'échéancier réclame 0 F chaque mois
 - Réf : P304.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : refuser un bail sans loyer ou sans prix
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Requests/Api/StoreLeaseRequest.php:73,90`, `takussan-api/app/Services/Model/LeaseService.php:600`, `takussan-web/src/lib/schemas/lease.ts:96-111`, `takussan-web/src/lib/reservations/candidature.ts:133-147`
 - Constat :
@@ -10522,10 +10528,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le panneau de P304.01 omet le loyer quand la candidature n'a pas de montant (lu) ; l'existence de telles candidatures n'est pas mesurée.
   - Établi comment : lecture, puis test temporaire ; l'activation par la route n'a pas été jouée jusqu'au bout.
 - Piste : exiger à la création un loyer positif pour une location et un prix pour une vente, après la reprise de la candidature. Garde : les deux refus en 422, et la candidature sans montant.
+- Mesure (2026-12-24, 4a7270a96, mesureur) : relus `StoreLeaseRequest`, le schéma du formulaire et `termesDuBailRepris()` ; test PHP temporaire (retiré ; routes réelles, base de test, charge 9 à 10 sur 8 cœurs) → bail d'habitation sans loyer : 201, loyer nul, contrat « Loyer mensuel » vide, 12 échéances de loyer à 0,00 en attente ; vente sans prix : 201, prix nul. L'activation, que l'explorateur n'avait pas jouée jusqu'au bout, passe : `POST /api/leases/{id}/activate` avec un contrat numérisé rend 200, bail actif, 12 loyers à 0,00. Constat confirmé. Classement : V1, la règle décide de ce qui peut être réclamé ; le refus est neuf dans l'API, et reste à dire si un loyer à 0 voulu (logement prêté) et un brouillon incomplet sont admis.
 
 ### Une agence qui désactive l'expiration des demandes voit quand même expirer à 7 jours celles qu'elle saisit
 - Réf : P304.08
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : ce que « désactivé » promet pour une demande sans échéance choisie
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Model/BookingService.php:196`, `takussan-api/app/Services/Booking/BookingExpirationService.php:55-72`, `takussan-api/app/Jobs/ExpireBookings.php:37-60`, `takussan-api/app/Http/Controllers/Public/PublicPropertyController.php:1133-1155`
 - Constat :
@@ -10536,3 +10543,4 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Aucun écran n'écrit ce réglage aujourd'hui (mesuré : `grep` dans `takussan-web/src`, hors tests) : il faut l'avoir posé par l'API.
   - Établi comment : lecture, puis test temporaire. Le conflit général de deux échéances reste à l'angle 325.
 - Piste : ne poser d'échéance par défaut que si l'agence n'a pas désactivé l'expiration, ou ne plus en poser et laisser le seuil de l'agence décider, comme sur le site public. Garde : réglage à 0, saisie sans échéance → `response_deadline` nul et demande encore en attente à J+8.
+- Mesure (2026-12-24, 4a7270a96, mesureur) : relus `BookingService::create()`, les deux tâches et le tunnel public ; test PHP temporaire (retiré ; routes réelles, base de test, charge 9 à 10 sur 8 cœurs), réglage à 0 → demande saisie par l'agent : échéance à J+7, puis `expired`, raison `deadline`, à J+8 ; demande de `POST /api/public/properties/{slug}/booking-request` : aucune échéance, encore en attente à J+8. Le constat tient, mais il est plus large que son titre : une demande déposée par un client connecté via `POST /api/bookings` (`useCreateBooking`, le tunnel) reçoit aussi J+7 et expire de même ; le partage suit la route, pas la personne qui saisit. Et l'expiration est voulue par un test : `BookingResponseDeadlineTest::test_expiration_de_l_agence_desactivee_reste_l_echeance_de_la_demande` fige J+7 avec le réglage à 0 (TCK-575). Classement : V7, le correctif renverse un comportement écrit et testé, et la `Piste` propose deux options.
