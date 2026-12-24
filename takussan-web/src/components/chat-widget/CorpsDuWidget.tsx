@@ -10,10 +10,11 @@ import { ConversationList } from '@/components/messages/ConversationList';
 import { ChatView } from '@/components/messages/ChatView';
 import { PropertyDraftChatView } from '@/components/messages/PropertyDraftChatView';
 import { useChatDraft } from '@/context/ChatDraftContext';
-import { useFloatingDockSlot } from '@/components/floating-dock';
+import { useBasLibreDuDock, useFloatingDockSlot } from '@/components/floating-dock';
 import { estDansLaConsole, estPleinEcran, porteLaBarreDOnglets } from '@/components/layout/plein-ecran';
 import { estSurLeSitePublic } from '@/lib/navigation/barre-publique';
-import { useMatchesMaxWidth } from '@/hooks/useMatchesMedia';
+import { useMatchesMaxWidth, useMatchesMedia } from '@/hooks/useMatchesMedia';
+import { REQUETE_ECRAN_NON_BAS } from '@/lib/seuils-d-ecran';
 import { cn } from '@/lib/utils';
 import { CHAT_FAB_MOBILE_HEIGHT_PX, CHAT_LAUNCHER_DESKTOP_HEIGHT_PX } from './reserve';
 import { useUnreadCount } from './useUnreadCount';
@@ -192,6 +193,13 @@ export function CorpsDuWidget() {
     enabled: isVisible && isMobile && !sansBoutonMobile,
   });
 
+  // TCK-3428 — sans lanceur, aucun créneau : le panneau ouvert par une fiche se posait sur sa barre basse, sur
+  // « Réserver ». Il se pose au-dessus, et sa hauteur se réduit d'autant pour que sa croix reste à l'écran. Pas sur un
+  // écran bas (téléphone couché) : il n'y resterait presque rien à lire, et la voie y reste à décider.
+  const basLibre = useBasLibreDuDock();
+  const ecranNonBas = useMatchesMedia(REQUETE_ECRAN_NON_BAS);
+  const auDessusDeLaBarre = lanceurDeBureauMasque && ecranNonBas;
+
   // Bail out late — after every hook has run.
   if (!isVisible) return null;
 
@@ -203,7 +211,7 @@ export function CorpsDuWidget() {
     <>
       {/* Desktop launcher + panel */}
       <div
-        style={{ bottom: desktopSlot.bottom }}
+        style={{ bottom: auDessusDeLaBarre ? basLibre : desktopSlot.bottom }}
         className={cn(
           // `md:flex … items-end` : le lanceur reste au BORD DROIT quand le panneau s'ouvre. En
           // bloc, il s'alignait à gauche du panneau (mesuré à 1366 : x = 991 au lieu de 1294) —
@@ -223,6 +231,8 @@ export function CorpsDuWidget() {
           <div
             role="dialog"
             aria-label={t('panelAriaLabel')}
+            // `* 7` : la marge basse du panneau (`mb-3`) et 16 px sous le haut de l'écran.
+            style={auDessusDeLaBarre ? { maxHeight: `calc(100dvh - ${basLibre} - var(--spacing) * 7)` } : undefined}
             className="pointer-events-auto mb-3 flex h-[min(520px,calc(100dvh-var(--spacing)*28))] w-[360px] flex-col overflow-hidden rounded-2xl bg-background shadow-xl ring-1 ring-foreground/10"
             data-testid="chat-widget-panel"
           >

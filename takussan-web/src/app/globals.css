@@ -45,6 +45,12 @@
 @custom-variant tactile (@media (hover: none));
 
 /*
+ * TCK-3424 — un écran bas : le téléphone couché, qui fait plus de `md` de large et reçoit donc les barres de la
+ * tablette. Le seuil est celui de `WelcomeModal`. Son contraire s'écrit `not-ecran-bas:`.
+ */
+@custom-variant ecran-bas (@media (max-height: 30rem));
+
+/*
  * ADR-0133 (TCK-2988) — le mode saisie : un champ a le focus au toucher, ou un clavier est mesuré. Publié sur
  * `<html>` par la mesure unique de la fenêtre (`src/lib/fenetre.ts`), qui pose aussi `--vue-h` et `--vue-top`
  * (la fenêtre visible). Un écran y répond en CSS, sans re-rendu : `max-lg:saisie:hidden`.
