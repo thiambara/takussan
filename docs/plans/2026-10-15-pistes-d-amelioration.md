@@ -7690,7 +7690,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un fil en sourdine ne peut plus être rétabli depuis sa feuille quand la conversation ne se lit pas
 - Réf : P285.05
-- Statut : retenu · autonome
+- Statut : fait · TCK-3385
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/messages/FeuilleDuFil.tsx:92,236-251`, `takussan-web/src/components/messages/ChatView.tsx:292,717`
 - Constat :
@@ -7700,6 +7700,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test temporaire de la feuille.
 - Piste : ne montrer la bascule qu'une fois l'état connu. Garde : lecture en 500 → pas de bascule.
 - Mesure (2026-12-24, c65a7b5df, mesureur) : relu `FeuilleDuFil`, `ChatView` et `EnTeteDuFil` ; test Vitest temporaire (retiré, vrais composants, API simulée au niveau de `fetch`, sans nouvel essai, charge 5 à 8 sur 8 cœurs), fil en sourdine → lu en 200 : « Réactiver les notifications », envoi `{is_muted: false}` ; en 500 : « Couper les notifications », aucune alerte, envoi `{is_muted: true}`. L'en-tête reçoit la même valeur de `ChatView` et écrit lui aussi `!sourdine`, au menu et au bouton des groupes (`EnTeteDuFil.tsx:167,378,425`) : lu, non joué. Le constat tient en entier. Classement : A1, le libellé doit dire l'état du fil et le geste l'inverser (TCK-2632), et l'option est unique : pas de bascule tant que l'état n'est pas lu, dans la feuille comme dans l'en-tête ; c'est retirer un bouton proposé à tort, comme P269.07.
+- Mesure (2026-12-24, d50b0a440, implementeur) : reproduit avant correctif : conversation non lue → « Couper les notifications » dans la feuille, et aussi dans l'en-tête, au menu et au bouton des groupes (jusque-là lu, non joué) ; trois tests rouges. Corrigé : pas de bascule tant que la conversation n'est pas lue, dans la feuille, l'en-tête et `ChatView`. 123 tests verts dans les sept suites des fils touchées.
 
 ### Aucune garde ne voit une lecture en échec dont la valeur part dans une écriture
 - Réf : P285.06
