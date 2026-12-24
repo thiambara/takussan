@@ -7417,7 +7417,7 @@ ouvert garde la part de pénalité figée à son ouverture. Non mesuré : les é
 
 ### Activer ou abaisser le seuil d'approbation laisse partir sans second regard les reversements déjà préparés
 - Réf : P283.04
-- Statut : validé — au paiement, un reversement jamais approuvé est rejugé contre le seuil du moment : au-dessus, il passe `awaiting_approval`, le paiement est refusé avec son code existant et les approbateurs sont avertis ; un reversement déjà approuvé ne se rejuge pas ; tests : préparé sans seuil puis seuil activé ou abaissé → en attente, sous le seuil → payé, déjà approuvé → payé ; spec : ADR-0039 § 4, écrite ou amendée par la session
+- Statut : fait · TCK-3465
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Model/PayoutService.php:280-300,913-924`, `takussan-api/app/Services/Payout/PayoutApprovalThreshold.php:48-75`, `takussan-web/src/messages/fr.json:11691`
 - Constat :
@@ -7430,6 +7430,7 @@ ouvert garde la part de pénalité figée à son ouverture. Non mesuré : les é
 - Piste : choix du porteur : rejuger le seuil au paiement d'un reversement jamais approuvé, ou passer en attente ceux qui le dépassent quand il se resserre, ou l'écrire à l'écran avec leur nombre. Garde : reversement préparé, seuil activé, paiement par le préparateur → l'issue retenue.
 - Mesure (2026-12-24, b66ccbda3, mesureur) : relu `PayoutService::initialStatus()` et `markProcessed()`, `PayoutApprovalThreshold::change()` et ADR-0039 § 4 ; test temporaire (retiré, base de test, charge 7 à 10 sur 8 cœurs), reversement de 900 000 préparé sans seuil, seuil posé à 100 000 par `PATCH`, payé par son préparateur → 200, `completed`, `approved_by_id` nul ; témoin créé après → `awaiting_approval` ; seuil ensuite retiré en base → son paiement rend 422 `payout.awaiting_approval`. Le constat tient. Classement : V1, la piste change la règle d'une sortie d'argent et propose trois issues ; ADR-0039 § 4 dit le resserrement « immédiat » sans dire le sort des reversements déjà créés, et serait à amender (V6).
 - Mesure (2026-12-24, 7f3ebd3a5, humain) : validé par le porteur le 2026-12-24 (« ok »), décision 119 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : ce que devient un reversement déjà préparé quand le seuil se resserre ».
+- Mesure (2026-12-24, efe6182e4, implementeur) : reproduit par test : reversement de 900 000 préparé sans seuil puis seuil activé, ou préparé sous un seuil ensuite abaissé → payé (200) par son préparateur → corrigé : rejugé au paiement, 422 `payout.awaiting_approval`, statut `awaiting_approval`, approbateurs avertis ; déjà approuvé ou sous le seuil → payé ; `PayoutApprovalTest` 13 verts ; ablation du rejugement → 3 rouges
 
 ### Raccourcir la liste des relances de facture prive de leur dernière relance les factures déjà relancées
 - Réf : P283.05
