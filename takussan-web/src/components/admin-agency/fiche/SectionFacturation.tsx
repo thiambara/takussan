@@ -81,7 +81,7 @@ export function SectionFacturation() {
           <GroupeDeChamps titre={tFiche('groupeFacturation')} texte={tFiche('groupeFacturationTexte')}>
             <div className="grid gap-4 md:grid-cols-2 md:items-start">
               <ChampDeLaFiche name="default_tax_rate" libelle={t('moneyOut.taxRate')} profil="decimal" placeholder={tExemple('taux')} aide={t('fields.emptyRateIsZero')} />
-              <ChampDeLaFiche name="commission_rate" libelle={t('fields.commission')} profil="decimal" placeholder={tExemple('commission')} aide={t('fields.emptyRateIsZero')} />
+              <ChampDeLaFiche name="commission_rate" libelle={t('fields.commission')} profil="decimal" placeholder={tExemple('commission')} aide={<>{t('fields.commissionPourLaSuite')}<br />{t('fields.emptyRateIsZero')}</>} />
             </div>
             {/* P268.04 — la devise se lit et ne se choisit plus (`agency.currency_locked`). */}
             <div>

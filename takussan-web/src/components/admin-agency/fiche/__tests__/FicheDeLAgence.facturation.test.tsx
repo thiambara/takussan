@@ -72,7 +72,13 @@ describe('taux laissés vides (TCK-1729)', () => {
     ouvrir({ ...AGENCE, commission_rate: null } as unknown as Agency);
     expect(champ('commission_rate')).not.toHaveAttribute('placeholder', '5');
     expect(champ('default_tax_rate')).not.toHaveAttribute('placeholder', '18');
-    expect(screen.getAllByText(fr.admin.agencyConfig.fields.emptyRateIsZero)).toHaveLength(2);
+    expect(screen.getAllByText(fr.admin.agencyConfig.fields.emptyRateIsZero, { exact: false })).toHaveLength(2);
+  });
+
+  it('le taux de commission dit une fois qu’il ne touche pas les loyers déjà encaissés (P283.02)', () => {
+    ouvrir(AGENCE);
+    expect(screen.getAllByText(/S’applique aux loyers encaissés à partir de maintenant ; ceux déjà encaissés gardent leur taux\./)).toHaveLength(1);
+    expect(screen.queryByText(/nouveaux biens/)).toBeNull();
   });
 });
 
