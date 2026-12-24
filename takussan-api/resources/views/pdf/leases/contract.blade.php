@@ -24,6 +24,10 @@
     $frequencyValue = $lease->payment_frequency?->value ?? $lease->payment_frequency ?? 'monthly';
     $earlyTermination = app(\App\Services\Lease\EarlyTerminationService::class);
     $noticeDays = $earlyTermination->resolveNoticeDays($lease);
+    // TCK-3568 — le jour que l'échéancier appliquera, y compris quand la colonne est vide ; une vente garde la sienne.
+    $paymentDay = $typeValue === \App\Models\Enums\LeaseType::Sale->value
+        ? $lease->payment_day
+        : \App\Services\Lease\LeaseDefaults::jourDePaiement($lease);
     // VERIF-596 passe 2 (N1) — les valeurs FIGÉES sur le bail avec le contrat, celles que
     // `computePenalty` et `RentReviewService` exécuteront ; le réglage seulement si elles manquent.
     $penaltyMonths = $earlyTermination->penaltyMonthsFor($lease);
@@ -125,7 +129,7 @@
         </tr>
         <tr>
             <th>Jour de paiement</th>
-            <td>{{ $lease->payment_day ?? '—' }}</td>
+            <td>{{ $paymentDay ?? '—' }}</td>
         </tr>
         <tr>
             <th>Pénalité de retard</th>
