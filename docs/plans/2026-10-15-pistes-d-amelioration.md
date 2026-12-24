@@ -7749,7 +7749,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Reprendre un brouillon d'annonce quand le catalogue d'équipements ne se lit pas cache les équipements choisis, et retirer une étiquette les efface tous
 - Réf : P286.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3382
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/app/(dashboard)/app/properties/new/page.tsx:87-88`, `takussan-web/src/components/property-form/ChampEquipements.tsx:55-83`
 - Constat :
@@ -7761,6 +7761,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test temporaire du champ et de la page.
 - Piste : passer « illisible » plutôt que `[]`, le dire dans le champ, et conserver à l'écriture les identifiants que le catalogue ne connaît pas. Garde : catalogue vide et `tag_ids: [1, 2]`, retirer un nom proposé → `tag_ids` inchangé.
 - Mesure (2026-12-24, e0d92a2c4, mesureur) : relu la page, `StepCaracteristiques`, `ChampEquipements` et la règle `tag_ids.*` de l'API ; test Vitest temporaire (retiré, API simulée au niveau de `fetch`, charge 5 à 7 sur 8 cœurs) → page, étiquettes en 500 : l'assistant reçoit 0 équipement, sans autre signal. Champ réel, `tag_ids: [1, 2]` et « Hammam » proposé : catalogue lu, retirer « Hammam » laisse `[1, 2]` ; catalogue vide, Ascenseur et Balcon ne s'affichent pas et le même retrait laisse `[]`. L'écran de modification passe bien `attaches` (lu) ; le cas « Piscine » n'a pas été rejoué. Le constat tient. Classement : A1, TCK-250 promet la reprise « sans perdre la saisie » et le guide de design prescrit `ErrorState` ; dire l'échec avec les textes communs, et garder à l'écriture les identifiants inconnus tant que le catalogue n'est pas lu, dans ce seul cas : catalogue lu, un équipement refusé depuis doit continuer de tomber, l'API le rejetterait.
+- Mesure (2026-12-24, 202c9bee9, implementeur) : test d'abord, vrai champ et vraie page → étiquettes en échec : l'assistant recevait 0 équipement, et retirer « Hammam » vidait `tag_ids`. Après correctif : la page passe `null`, le champ dit l'échec et garde `[1, 2]` ; catalogue lu, un identifiant inconnu tombe toujours. Ablation du champ et de la page : 4 cas rouges sur 7 ; de la seule conservation : 2 sur 4. L'écran de modification passe `null` aussi.
 
 ### Un membre d'agence qui se connecte pendant une panne des profils est pris pour un compte neuf, et peut se créer une seconde agence
 - Réf : P286.03
