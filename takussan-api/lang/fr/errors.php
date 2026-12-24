@@ -490,6 +490,8 @@ return [
         'already_signed' => 'Vous avez déjà signé ce contrat.',
         'code_locked' => 'Trop de codes faux : la signature est bloquée pendant 15 minutes.',
         'contract_missing' => 'Le contrat figé de ce bail est introuvable : la signature est suspendue. Contactez le support.',
+        // TCK-3431 (P289.06)
+        'contract_unavailable' => 'Le contrat ne peut pas être lu pour le moment. Réessayez dans quelques minutes.',
         'invalid_code' => 'Code invalide ou expiré.',
         'not_requestable' => 'Seul un bail en brouillon ou en attente de signature peut être soumis à signature.',
         'not_requested' => 'Aucun contrat n\'attend de signature : la demande doit d\'abord être lancée.',

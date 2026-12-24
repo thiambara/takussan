@@ -28,6 +28,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\ChannelManager;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
@@ -38,6 +39,7 @@ use Symfony\Component\Mailer\Exception\TransportException;
 use Symfony\Component\Mailer\SentMessage;
 use Symfony\Component\Mailer\Transport\AbstractTransport;
 use Tests\Concerns\CreatesAgencyMembers;
+use Tests\Support\RemoteDiskFake;
 use Tests\TestCase;
 
 /**
@@ -620,6 +622,69 @@ class LeaseSignatureTest extends TestCase
         $this->get("/api/leases/{$this->lease->id}/contract/pdf", ['Accept' => 'application/json'])
             ->assertStatus(409)->assertJsonPath('code', 'lease_signature.contract_missing');
         $this->sign($this->tenantUser, 'tenant', $code)->assertStatus(409)->assertJsonPath('code', 'lease_signature.contract_missing');
+        $this->assertSame(0, LeaseSignature::query()->count());
+    }
+
+    /**
+     * TCK-3431 (P289.06) — un stockage qui ne répond pas se disait « introuvable, contactez le support », en 409 et
+     * sans trace. Il se dit indisponible (503), se rapporte, et ne coûte ni le contrat ni le code reçu.
+     */
+    public function test_a_storage_outage_is_unavailable_not_missing(): void
+    {
+        Exceptions::fake();
+        RemoteDiskFake::install('r2-private');
+        $this->requestSignature()->assertOk();
+        $this->sendCode($this->tenantUser, 'tenant')->assertStatus(202);
+        $code = $this->lastCode($this->tenantUser);
+        $url = "/api/leases/{$this->lease->id}/contract/pdf";
+        $messages = [
+            'fr' => 'Le contrat ne peut pas être lu pour le moment. Réessayez dans quelques minutes.',
+            'en' => 'The contract cannot be read right now. Please try again in a few minutes.',
+            'wo' => 'Le contrat ne peut pas être lu pour le moment. Réessayez dans quelques minutes.',
+        ];
+
+        $rapportees = 0;
+        // Lecture qui lève et fichier présent, puis présence impossible à vérifier.
+        foreach ([true, false] as $presenceLisible) {
+            RemoteDiskFake::pendantUnePanne(function () use ($url, $code, $messages, &$rapportees): void {
+                foreach ($messages as $langue => $message) {
+                    $this->getJson($url, ['Accept-Language' => $langue])->assertStatus(503)
+                        ->assertJsonPath('code', 'lease_signature.contract_unavailable')
+                        ->assertJsonPath('message', $message);
+                    Exceptions::assertReportedCount(++$rapportees);
+                }
+                $this->sign($this->tenantUser, 'tenant', $code)->assertStatus(503)
+                    ->assertJsonPath('code', 'lease_signature.contract_unavailable');
+                Exceptions::assertReportedCount(++$rapportees);
+            }, presenceLisible: $presenceLisible);
+        }
+        $this->assertSame(0, LeaseSignature::query()->count());
+
+        $this->get($url)->assertOk();
+        $this->sign($this->tenantUser, 'tenant', $code)->assertOk();
+    }
+
+    /** TCK-3431 — le fichier perdu reste un 409, et ne se tait plus ; de même une empreinte fausse. */
+    public function test_a_lost_or_altered_contract_file_stays_409_and_is_reported(): void
+    {
+        Exceptions::fake();
+        RemoteDiskFake::install('r2-private');
+        $this->requestSignature()->assertOk();
+        $this->sendCode($this->tenantUser, 'tenant')->assertStatus(202);
+        $code = $this->lastCode($this->tenantUser);
+        $path = $this->lease->fresh()->getFirstMedia('signed_contract')->getPathRelativeToRoot();
+        $rapportees = 0;
+
+        foreach (['altéré' => fn () => Storage::disk('r2-private')->put($path, 'un autre contrat'), 'perdu' => fn () => Storage::disk('r2-private')->delete($path)] as $geste) {
+            $geste();
+            Sanctum::actingAs($this->tenantUser);
+            $this->getJson("/api/leases/{$this->lease->id}/contract/pdf")
+                ->assertStatus(409)->assertJsonPath('code', 'lease_signature.contract_missing');
+            Exceptions::assertReportedCount(++$rapportees);
+            $this->sign($this->tenantUser, 'tenant', $code)
+                ->assertStatus(409)->assertJsonPath('code', 'lease_signature.contract_missing');
+            Exceptions::assertReportedCount(++$rapportees);
+        }
         $this->assertSame(0, LeaseSignature::query()->count());
     }
 
