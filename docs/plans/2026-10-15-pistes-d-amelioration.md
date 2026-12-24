@@ -8667,7 +8667,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un usage IA retiré du code garde son modèle forcé, et empêche pour toujours de retirer ce modèle
 - Réf : P292.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3442
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Ai/AiModelCatalogue.php:143-157`, `takussan-api/app/Http/Controllers/Api/Admin/AiModelController.php:111-119`, `takussan-api/app/Http/Controllers/Api/Admin/AiUsageController.php:35-67`
 - Constat :
@@ -8678,6 +8678,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis requêtes HTTP de test.
 - Piste : ne compter que les usages du registre dans `usesOf()`. Test : ligne d'un usage inconnu → le modèle se retire ; ligne d'un usage connu → 409.
 - Mesure (2026-12-24, 6a166b514, mesureur) : relu `AiModelCatalogue::usesOf`, `AiModelController` (`refuseIfInUse`, `stillUsing`), `AiUsageController::update`, `AiUsageRegistry` et ADR-0085 ; test temporaire (retiré ; base de test, charge 10 sur 8 cœurs), ligne `ancien.usage` hors registre forcée sur `modele-neuf` → passer le modèle inactif : 409 `ai.model_in_use`, « Forced models: ancien.usage » ; l'usage est absent de la liste et son `PATCH` rend 404 `ai.usage_unknown` ; la ligne ôtée, le même geste rend 200. Base de dev, `SELECT` : aucun usage forcé. Le constat tient. Classement : A1, le registre est le catalogue fermé des usages (« un usage absent d'ici n'existe pas », ADR-0076 § 4), et ADR-0085 ne refuse le retrait que d'un modèle qu'un usage emploie. Correctif attendu : `usesOf()` ne compte que les usages du registre, sans toucher aux lignes. À savoir : `AiModelCatalogueTest` et `AdminAiModelsTest` forcent un modèle sur `essai.usage`, clé hors du registre d'essai ; ils doivent viser `essai.extraction`, et continuer d'exiger le 409.
+- Mesure (2026-12-24, 6b8e1354a, implementeur) : reproduit avant correctif : ligne `ancien.usage` forcée sur `modele-neuf`, retrait du modèle → 409 → `usesOf()` ne compte que les usages du registre : 200, ligne gardée ; un usage du registre rend toujours 409, 38 tests verts. Ablations : sans le filtre, 1 rouge ; aucun usage compté, 2 rouges. Les deux tests qui forçaient `essai.usage` visent `essai.extraction`.
 
 ### Une tâche planifiée retirée ou renommée reste au planificateur de la console, et y compte « en échec » sans fin si son dernier passage a échoué
 - Réf : P292.04
