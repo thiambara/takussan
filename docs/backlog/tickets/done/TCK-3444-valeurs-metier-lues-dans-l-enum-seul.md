@@ -12,7 +12,7 @@ depends_on: [TCK-1055, TCK-1056, TCK-1057]
 blocks: []
 spec_refs:
   features:
-    - "docs/features.md#21-administration-plateforme-super-admin"
+    - "docs/features.md#29-administration--configuration"
   models:
     - "docs/models-spec.md#30-setting-"
   pistes:
