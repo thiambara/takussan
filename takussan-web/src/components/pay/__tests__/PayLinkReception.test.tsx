@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
@@ -477,5 +477,130 @@ describe('<PayLinkReception> — un paiement en ligne déjà ouvert (P302.05)', 
     ['une panne', () => reponse(500, { message: 'Server Error' })],
   ])('%s : le message général', async (_cas, refusServi) => {
     expect(await payerParOrangeMoney(lien(), refusServi())).toContain(T.erreurPaiement);
+  });
+});
+
+/**
+ * P302.06 (TCK-3564) — au retour `success`, un paiement que le fournisseur n'a pas encore confirmé laisse l'échéance
+ * `pending` ou `late` : la page attend, comme le retour de `/app` (TCK-2650), au lieu de redemander la somme.
+ */
+describe('<PayLinkReception> — la confirmation attendue (P302.06)', () => {
+  const A = T.attente;
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  /** Une API à état : `verify` et le lien rendent le statut courant de l'échéance. */
+  function serveur(statut: string) {
+    const etat = { statut, panne: 0 };
+    appels = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        appels.push({ url: String(url), method: init?.method ?? 'GET', body: null });
+        const payee = etat.statut === 'paid';
+        if (String(url).endsWith('/verify')) {
+          return etat.panne ? reponse(etat.panne, { message: 'Too Many Attempts.' }) : reponse(200, { data: { status: etat.statut, amount_due: payee ? 0 : 150000, receipt_available: payee } });
+        }
+        return reponse(200, lien(payee ? { status: 'paid', amount_due: 0, late_fee_outstanding: 0, providers: [], receipt_available: true, paid_at: '2026-11-10T10:00:00+00:00' } : { status: etat.statut }));
+      }),
+    );
+    return etat;
+  }
+  const verifications = () => appels.filter((a) => a.url.endsWith('/verify')).length;
+  const avancer = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+  async function auRetour(retour: 'success' | 'cancelled' | null) {
+    render(withIntl(<PayLinkReception token={JETON} retour={retour} />));
+    await avancer(0);
+  }
+  const boutonsDePaiement = () => screen.queryAllByRole('button', { name: /Payer avec/ });
+
+  it.each(['pending', 'late'])('échéance `%s` : l’attente, sans bouton de paiement ni somme à payer ; puis `paid` : payé', async (statut) => {
+    const api = serveur(statut);
+    await auRetour('success');
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Paiement en cours de confirmation' })).toBeInTheDocument();
+    expect(corpsDeLaPage()).toContain('Nous attendons la confirmation de votre paiement. Vous pouvez fermer cette page.');
+    expect(corpsDeLaPage()).not.toMatch(/prévenu/);
+    expect(boutonsDePaiement()).toHaveLength(0);
+    expect(screen.queryByTestId('pay-amount')).toBeNull();
+    expect(screen.queryByRole('button', { name: A.verifierANouveau })).toBeNull();
+    expect(verifications()).toBe(1);
+
+    await avancer(15_000);
+    expect(verifications()).toBe(2);
+    expect(boutonsDePaiement()).toHaveLength(0);
+
+    api.statut = 'paid';
+    await avancer(15_000);
+    expect(screen.getByRole('heading', { level: 1, name: T.merci })).toBeInTheDocument();
+    await avancer(60_000);
+    expect(verifications()).toBe(3);
+  });
+
+  it('toujours en attente après 2 min : la page ne relit plus et offre « Vérifier à nouveau », qui relit et relance 2 min', async () => {
+    const api = serveur('pending');
+    await auRetour('success');
+    await avancer(120_000);
+
+    const apres = verifications();
+    expect(apres).toBeLessThanOrEqual(9);
+    await avancer(60_000);
+    expect(verifications()).toBe(apres);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Vérifier à nouveau' }));
+    await avancer(0);
+    expect(verifications()).toBe(apres + 1);
+    expect(screen.queryByRole('button', { name: 'Vérifier à nouveau' })).toBeNull();
+
+    api.statut = 'paid';
+    await avancer(15_000);
+    expect(screen.getByRole('heading', { level: 1, name: T.merci })).toBeInTheDocument();
+  });
+
+  it('jamais plus de 6 vérifications par minute', async () => {
+    serveur('pending');
+    await auRetour('success');
+    await avancer(59_000);
+    expect(verifications()).toBeLessThanOrEqual(6);
+  });
+
+  it('une vérification refusée (429) ne rend pas les boutons : la page attend encore', async () => {
+    const api = serveur('pending');
+    await auRetour('success');
+    api.panne = 429;
+    await avancer(15_000);
+    expect(screen.getByRole('heading', { level: 1, name: A.titre })).toBeInTheDocument();
+    api.panne = 0;
+    api.statut = 'paid';
+    await avancer(15_000);
+    expect(screen.getByRole('heading', { level: 1, name: T.merci })).toBeInTheDocument();
+  });
+
+  it('« Le paiement n’a pas abouti ? Réessayer » rend la somme et les boutons, et la page ne relit plus', async () => {
+    serveur('pending');
+    await auRetour('success');
+    fireEvent.click(screen.getByRole('button', { name: 'Le paiement n’a pas abouti ? Réessayer' }));
+
+    expect(boutonsDePaiement()).toHaveLength(2);
+    expect(texte(screen.getByTestId('pay-amount'))).toBe('150 000 F CFA');
+    expect(screen.queryByText(A.titre)).toBeNull();
+    const avant = verifications();
+    await avancer(60_000);
+    expect(verifications()).toBe(avant);
+  });
+
+  it.each(['cancelled', null] as const)('retour `%s` : la page d’avant, sans attente ni vérification', async (retour) => {
+    serveur('pending');
+    await auRetour(retour);
+
+    expect(boutonsDePaiement()).toHaveLength(2);
+    expect(screen.queryByText(A.titre)).toBeNull();
+    await avancer(60_000);
+    expect(verifications()).toBe(0);
   });
 });
