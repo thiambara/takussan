@@ -102,10 +102,13 @@ class LeaseDefaultsTest extends ApiTestCase
             ->assertJsonPath('data.currency', 'XOF');
     }
 
-    public function test_le_total_a_l_entree_est_celui_du_cout_d_entree_du_bien(): void
+    /**
+     * P281.10 (TCK-3477) — le total à l'entrée se calcule sur les valeurs SAISIES du bail (TCK-2643) : `entry_cost`,
+     * lu sur le bien et dans sa devise, contredisait les montants tus d'un bien affiché dans une autre devise.
+     */
+    public function test_le_cout_d_entree_du_bien_n_est_pas_un_defaut_du_bail(): void
     {
-        // (670 000 + 25 000) × 1 + 670 000 × 2 = 2 035 000 — le chiffre de la maquette.
-        $this->defaults()->assertOk()->assertJsonPath('data.entry_cost.total', 2035000);
+        $this->assertArrayNotHasKey('entry_cost', $this->defaults()->assertOk()->json('data'));
     }
 
     public function test_la_penalite_de_retard_vient_de_l_agence_puis_du_catalogue(): void
@@ -259,8 +262,7 @@ class LeaseDefaultsTest extends ApiTestCase
         $this->defaults()->assertOk()
             ->assertJsonPath('data.monthly_rent', null)
             ->assertJsonPath('data.deposit_amount', null)
-            ->assertJsonPath('data.property_price', ['amount' => 6000000, 'period' => 'yearly', 'contract_type' => 'rent'])
-            ->assertJsonPath('data.entry_cost', null);
+            ->assertJsonPath('data.property_price', ['amount' => 6000000, 'period' => 'yearly', 'contract_type' => 'rent']);
     }
 
     public function test_un_bien_a_vendre_preremplit_une_vente(): void

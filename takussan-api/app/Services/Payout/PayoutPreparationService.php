@@ -23,6 +23,7 @@ final class PayoutPreparationService
     public function __construct(
         private readonly PayoutCalculator $calculator,
         private readonly PayoutApprovalRule $approvalRule,
+        private readonly PayoutClawbacks $clawbacks,
     ) {}
 
     /**
@@ -36,12 +37,8 @@ final class PayoutPreparationService
         abort_code_if($agencyId === null, 403, 'payout.agency_required');
         $agency = Agency::query()->findOrFail($agencyId);
 
-        // TCK-997 (P232.07) — la règle de `PayoutService::create`, écrite une fois.
-        abort_code_unless(
-            BeneficiaireDuReversement::est($landlord, (int) $agency->id),
-            403,
-            'payout.landlord_not_in_agency',
-        );
+        // P281.05 (TCK-3475) — les refus de personne de la création, rendus dès la lecture du calcul.
+        BeneficiaireDuReversement::verifierPour($issuer, $landlord, $agency);
 
         // TCK-2064 (P178.01) — une pièce encaissée par la plateforme attend son `PlatformPayout` payé.
         $leasePayments = $this->calculator->exceptAwaitingPlatform($this->calculator->leasePayments((int) $agency->id, (int) $landlord->id, $start, $end), $agency)->get();
@@ -66,6 +63,12 @@ final class PayoutPreparationService
         );
         $computation = $this->withPlatformFee($computations[$own], $leasePayments, $bookingPayments);
 
+        // P281.01 (TCK-3473 ; ADR-0039, amendement du 2026-12-24) — la reprise due s'impute ici comme à la création :
+        // `net` est celui qui sera enregistré, et c'est sur lui que se juge l'approbation.
+        $afterClawback = $this->clawbacks->applyTo($this->clawbacks->outstanding((int) $agency->id, (int) $landlord->id), (float) $computation['totals']['net'], $own);
+        $computation['totals']['clawback'] = $afterClawback['clawback'];
+        $computation['totals']['net'] = $afterClawback['net'];
+
         $threshold = $agency->payout_approval_threshold;
 
         return array_merge($computation, AmountsByCurrency::others(array_column($computations, 'totals', 'currency'), $own, ['gross', 'commission', 'fees', 'net']), [
@@ -77,6 +80,7 @@ final class PayoutPreparationService
             'requires_approval' => $this->approvalRule->requiresApproval($agency, (float) $computation['totals']['net'], $own, PayeeRole::Landlord, (int) $landlord->id),
             'approval_threshold' => $threshold !== null ? (float) $threshold : null,
             'approval_window_days' => PayoutApprovalRule::WINDOW_DAYS,
+            'awaiting_platform' => $this->awaitingPlatform($agency, $landlord, $start, $end, $leasePayments, $bookingPayments, $lateFees),
             // TCK-2154 (P200.02) — les acomptes d'une réservation close dont le remboursement est à
             // traiter : écartés du calcul, et dits ici pour que l'agence sache pourquoi.
             'held_for_refund' => $this->calculator->bookingPaymentsHeldForRefund((int) $agency->id, (int) $landlord->id, $start, $end)
@@ -109,6 +113,48 @@ final class PayoutPreparationService
                 ->values()
                 ->all(),
         ]);
+    }
+
+    /**
+     * P281.10 (TCK-3477) — les pièces de la période que `exceptAwaitingPlatform()` a écartées : la plateforme les a
+     * encaissées et ne les a pas encore versées à l'agence. Dites à part, hors des lignes et des totaux.
+     *
+     * @param  Collection<int, LeasePayment>  $leasePayments  les loyers gardés
+     * @param  Collection<int, BookingPayment>  $bookingPayments  les acomptes gardés
+     * @param  Collection<int, LeasePayment>  $lateFees  les pénalités gardées
+     * @return list<array{kind: string, id: int, reference: ?string, amount: float, currency: string, paid_at: ?string}>
+     */
+    private function awaitingPlatform(Agency $agency, User $landlord, CarbonInterface $start, CarbonInterface $end, Collection $leasePayments, Collection $bookingPayments, Collection $lateFees): array
+    {
+        $scope = [(int) $agency->id, (int) $landlord->id, $start, $end];
+
+        // Le calcul lui-même donne les montants (nets des remboursements), par devise : jamais une seconde règle.
+        $computations = $this->calculator->computeByCurrency(
+            $agency,
+            $this->calculator->leasePayments(...$scope)->whereKeyNot($leasePayments->modelKeys())->get(),
+            $this->calculator->bookingPayments(...$scope)->whereKeyNot($bookingPayments->modelKeys())->get(),
+            collect(),
+            [],
+            $this->calculator->lateFees(...$scope)->whereKeyNot($lateFees->modelKeys())->get(),
+        );
+
+        $waiting = [];
+        foreach (['lease_payments' => 'lease_payment', 'booking_payments' => 'booking_payment', 'late_fees' => 'late_fee'] as $lines => $kind) {
+            foreach ($computations as $currency => $computation) {
+                foreach ($computation['lines'][$lines] as $line) {
+                    $waiting[] = [
+                        'kind' => $kind,
+                        'id' => (int) $line['id'],
+                        'reference' => $line['lease_reference'] ?? $line['booking_reference'] ?? null,
+                        'amount' => (float) $line['amount'],
+                        'currency' => $currency,
+                        'paid_at' => $line['paid_at'],
+                    ];
+                }
+            }
+        }
+
+        return $waiting;
     }
 
     /**

@@ -26,6 +26,7 @@ use App\Services\Booking\BookingQuote;
 use App\Services\Booking\GestesDeLaReservation;
 use App\Services\Booking\PropertyAvailabilityService;
 use App\Services\Crm\AcceptanceStageChange;
+use App\Services\Lease\BauxEnCours;
 use App\Services\Lecture\ReservationsLisibles;
 use App\Services\Messaging\FilDeLObjet;
 use App\Services\Property\BailleurDuBien;
@@ -420,8 +421,7 @@ class BookingService
     public static function bauxQuiOccupent(Booking $booking): Builder
     {
         $debut = $booking->start_date?->toDateString();
-        $fin = 'CASE WHEN status = ? AND early_termination_effective_date IS NOT NULL'
-            .' THEN early_termination_effective_date ELSE end_date END';
+        $fin = BauxEnCours::FIN_EFFECTIVE_SQL;
 
         return Lease::query()
             ->where('property_id', $booking->property_id)
@@ -433,8 +433,8 @@ class BookingService
             ])
             ->where(fn ($q) => $q->whereNull('tenant_id')->orWhere('tenant_id', '!=', $booking->customer_id))
             ->when($debut !== null, fn ($q) => $q->where(fn ($q) => $q
-                ->whereRaw("({$fin}) IS NULL", [LeaseStatus::Terminating->value])
-                ->orWhereRaw("({$fin}) >= ?", [LeaseStatus::Terminating->value, $debut])));
+                ->whereRaw("({$fin}) IS NULL")
+                ->orWhereRaw("({$fin}) >= ?", [$debut])));
     }
 
     public function cancel(Booking $booking, User $user, ?string $reason = null): Booking

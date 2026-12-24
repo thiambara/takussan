@@ -58,6 +58,12 @@ class LeasePayment extends AbstractModel implements HasAuditAgency
         'platform_fee_pct_at_payment', 'platform_payout_id',
     ];
 
+    /**
+     * P283.02 — la commission de l'agence ne sort jamais avec la pièce brute (export du droit d'accès) :
+     * le locataire ne lit pas non plus celle de son bail. Écrits par `PaymentPlatformFeeObserver` seul.
+     */
+    protected $hidden = ['agency_commission_rate_at_payment', 'late_fee_commission_rate_at_payment'];
+
     protected $casts = [
         'payment_type' => LeasePaymentType::class,
         'period_start' => 'date',
@@ -81,6 +87,8 @@ class LeasePayment extends AbstractModel implements HasAuditAgency
         // payée seule, à côté de celui du loyer. Écrit par `ReconciliationManager` seul.
         'late_fee_bank_reconciled_at' => 'datetime',
         'platform_fee_pct_at_payment' => 'decimal:2',
+        'agency_commission_rate_at_payment' => 'decimal:2',
+        'late_fee_commission_rate_at_payment' => 'decimal:2',
     ];
 
     /** TCK-2793 — la part d'une échéance qu'une ligne de relevé désigne : la pénalité payée seule. */

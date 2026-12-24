@@ -242,7 +242,7 @@ class OwnerStatementTest extends TestCase
     /**
      * P177.02 (TCK-2017) — la commission d'une pièce reversée est celle que le reversement a
      * retenue : copiée ligne par ligne dans le pivot à sa création, elle ne suit plus le taux
-     * d'agence du jour. Une pièce de la même période pas encore reversée, elle, le suit.
+     * d'agence du jour. Une pièce de la même période encaissée après le changement, elle, prend le nouveau.
      */
     public function test_p177_02_a_paid_out_month_keeps_the_commission_its_payout_retained_after_the_agency_rate_changes(): void
     {
@@ -271,9 +271,9 @@ class OwnerStatementTest extends TestCase
             'payout_id' => $id, 'booking_payment_id' => $advance->id, 'amount' => 50000, 'commission_rate' => 8, 'commission_amount' => 4000,
         ]);
 
-        // Une pièce de septembre encaissée après le reversement, pas encore reversée.
-        $this->leasePayment($lease, 10_000, LeasePaymentType::Charges, '2026-09-28 10:00:00');
+        // Une pièce de septembre encaissée après le changement de taux, pas encore reversée (P283.02).
         $agency->update(['commission_rate' => 12]);
+        $this->leasePayment($lease, 10_000, LeasePaymentType::Charges, '2026-09-28 10:00:00');
         Sanctum::actingAs($landlord);
 
         $data = $this->getJson('/api/owner-statements?period=2026-09')->assertOk()->json('data');

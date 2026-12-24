@@ -15,6 +15,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AdminFinancesClient } from '@/app/(dashboard)/app/agency/finances/AdminFinancesClient';
 import { useCan } from '@/hooks/useCan';
+import { AccesAdminProvider } from '@/lib/access/acces-admin-contexte';
 import fr from '@/messages/fr.json';
 import { withIntl } from '@/test/intl';
 
@@ -139,5 +140,18 @@ describe('Argent — boutons de création gardés par capacité (TCK-528)', () =
     rendre();
 
     expect(screen.queryByTestId('finances-actions-loading')).not.toBeInTheDocument();
+  });
+
+  // P281.05 (TCK-3475) — aucun bénéficiaire ne peut aboutir dans une agence individuelle.
+  it.each([
+    [true, 'n’offre pas « Créer un reversement » à l’hôte, qui garde les factures et ses prestataires'],
+    [false, 'l’offre à l’admin d’une agence standard'],
+  ])('espace individuel %s : %s', (espaceIndividuel) => {
+    accorder(['invoices.create', 'payouts.create']);
+    render(withIntl(<AccesAdminProvider acces={{ chemins: [], espaceIndividuel }}><AdminFinancesClient canViewFinances canEmitFinances agencyId={1} /></AccesAdminProvider>));
+
+    expect(screen.queryAllByRole('button', { name: REVERSER })).toHaveLength(espaceIndividuel ? 0 : 1);
+    expect(screen.getByRole('button', { name: FACTURER })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: fr.admin.finances.tabs.interventions })).toBeInTheDocument();
   });
 });

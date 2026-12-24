@@ -570,7 +570,8 @@ class CommissionLedgerTest extends ApiTestCase
         $this->assertSame('30000.00', (string) CommissionEntry::query()->where('lease_id', $xof->id)->sole()->amount);
 
         $this->agency->update(['currency' => 'EUR']);
-        $eur = $this->createLease(['commission_amount' => 100001, 'agent_id' => $a->id, 'currency' => 'EUR']);
+        // ADR-0148 (TCK-3479) — un seul bail en cours par bien : le second suit le premier.
+        $eur = $this->createLease(['commission_amount' => 100001, 'agent_id' => $a->id, 'currency' => 'EUR', 'start_date' => '2027-07-15', 'end_date' => '2028-07-14']);
         $this->activate($eur);
         $this->assertSame('30000.30', (string) CommissionEntry::query()->where('lease_id', $eur->id)->sole()->amount);
     }
