@@ -125,7 +125,10 @@ class PropertyReportDecisionTest extends ApiTestCase
             fn (CodedNotification $n) => $n->code === NotificationCode::ModerationPropertyHidden);
         Notification::assertSentTo($reporter, CodedNotification::class,
             fn (CodedNotification $n) => $n->code === NotificationCode::ModerationReportUpheld);
-        Notification::assertCount(2);
+        // TCK-3531 — l'administrateur de l'agence aussi.
+        Notification::assertSentTo($this->adminA, CodedNotification::class,
+            fn (CodedNotification $n) => $n->code === NotificationCode::ModerationPropertyHidden);
+        Notification::assertCount(3);
     }
 
     /**
