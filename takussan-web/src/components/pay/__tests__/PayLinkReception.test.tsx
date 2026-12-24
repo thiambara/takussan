@@ -402,14 +402,19 @@ describe('<PayLinkReception> — la pénalité seule (TCK-2778)', () => {
     expect(screen.queryByRole('button', { name: T.quittance })).toBeNull();
   });
 
+  // TCK-3377 (P283.01) — la réponse RÉELLE de l'API quand rien n'encaisse la pénalité (réglage de l'agence
+  // coupé, ou intégration désactivée) : `amount_due` 0, `late_fee_outstanding` inchangé. Elle est figée côté API
+  // par `LienDePaiementPenaliteSeuleTest::test_la_penalite_que_rien_n_encaisse_reste_due_sur_le_lien`.
   it('aucun fournisseur : la pénalité à régler à l’agence, ses moyens, sans bouton de paiement', async () => {
-    bouchonner(reponse(200, penalite({ providers: [], late_fee_payable_online: false, offline_payment: { wave_number: '+221771234567' } })));
+    bouchonner(reponse(200, penalite({ amount_due: 0, providers: [], late_fee_payable_online: false, offline_payment: { wave_number: '+221771234567' } })));
     render(withIntl(<PayLinkReception token={JETON} />));
 
     expect(await screen.findByRole('heading', { level: 1, name: P.titre })).toBeInTheDocument();
     expect(screen.getByText(P.aReglerALAgence)).toBeInTheDocument();
     expect(texte(screen.getByTestId('pay-amount'))).toBe('7 500 F CFA');
     expect(corpsDeLaPage()).toContain('Vous pouvez la régler directement à votre agence, Agence Teranga');
+    expect(corpsDeLaPage()).not.toContain(P.regleeTitre);
+    expect(corpsDeLaPage()).not.toContain(P.regleeSansDate);
     expect(screen.queryByRole('button', { name: /Payer avec/ })).toBeNull();
   });
 

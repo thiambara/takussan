@@ -362,7 +362,7 @@ voie d'écriture (angle 13, puis 47).
 | 283 | Réglage d'argent d'une agence changé alors que des pièces sont ouvertes (`commission_rate`, `default_tax_rate`, `payout_approval_threshold`, jour de versement, pénalités, sous `takussan-api/app/Services/Payout`, `Lease` et `Model`), hors de la devise de P268.04 et des PDF de l'angle 140 : loyer déjà encaissé, relevé d'un mois passé ou reversement en attente jugés au réglage du jour, face à ce que promet l'écran de réglage — né de P268.04 | fait |
 | 284 | Composants qui montrent un squelette tant qu'une lecture est `isLoading` et dont l'enfant, monté ensuite, relit la même clé (parents d'aiguillage et de préchoix sous `takussan-web/src/components`, fiches ouvertes depuis une liste), hors du bail de P269.01 : lecture en échec relancée à chaque montage, enfant démonté puis remonté, requêtes sans fin et saisie perdue — né de P269.01 | fait |
 | 285 | Écritures dont le corps dépend d'une lecture en échec (formulaires de réglages et de fiche montés sur leurs valeurs par défaut quand la lecture manque, `?? 0`, `length === 0` ou `?? false` envoyés à l'API, sous `takussan-web/src/components`), hors des écrans de l'angle 269 : réglage écrasé, drapeau posé à tort, liste remplacée par une liste vide — né de P269.02 et P269.08 | fait |
-| 286 | Pages et mises en page serveur qui avalent une lecture en échec (`.catch(() => null)`, `.catch(() => [])` sous `takussan-web/src/app`, dont `agency/billing`, `settings/agency/upgrade`, `owners/[id]`, `onboarding`), hors des lectures du navigateur de l'angle 269 : absence affirmée, choix ou geste caché, donnée initiale vide tenue pour fraîche par React Query — né de P269.12 | à faire |
+| 286 | Pages et mises en page serveur qui avalent une lecture en échec (`.catch(() => null)`, `.catch(() => [])` sous `takussan-web/src/app`, dont `agency/billing`, `settings/agency/upgrade`, `owners/[id]`, `onboarding`), hors des lectures du navigateur de l'angle 269 : absence affirmée, choix ou geste caché, donnée initiale vide tenue pour fraîche par React Query — né de P269.12 | fait |
 | 287 | Échecs dits par un toast seul pendant qu'un dialogue, une feuille ou un panneau reste ouvert (`toast.add` de type `error` sous `takussan-web/src/components`, hors du contact sans compte de P270.03 et des erreurs non rattrapées de l'angle 210) : raison du refus partie avant d'être lue, toast annoncé ou atteint ou non quand le reste de la page est inerte, champ fautif jamais désigné — né de P270.03 | à faire |
 | 288 | Téléphone couché et tablette, de 768 à 1024 px de large ou 390 px de haut (`/app`, site public, `takussan-web/src/app/globals.css`, seuils `md` et `lg` lus par `useMatchesMedia`), hors du clavier de P270.06 : barres et en-têtes collés qui mangent la hauteur, panneau ou assistant sans place pour son contenu, seuil CSS et seuil JavaScript qui se contredisent — né de P270.06 | à faire |
 | 289 | Lecteurs d'un fichier absent ou illisible sur le disque (`PrivateMediaAccess`, `PdfImageEmbedder::reducedOriginal`, `DocumentVersionService` à la copie de l'original, `KycDocumentController`, pages de partage public, relais de `takussan-web/src/app/api`), hors de l'archive du coffre de P272.04 : 500 nu, PDF entier refusé pour une photo, URL présignée rendue vers un objet qui n'existe pas, écran qui ne dit pas quoi redéposer — né de P272.04 et P272.09 | à faire |
@@ -381,6 +381,7 @@ voie d'écriture (angle 13, puis 47).
 | 302 | Réponses fabriquées dans les tests du front que l'API ne rend jamais (fonctions de fabrique et `fetch` bouchonné sous `takussan-web/src/**/__tests__`, écrans à plusieurs états : liens publics, paiement, reversement, signature, face aux ressources de `takussan-api/app/Http/Resources` et aux contrôleurs publics), hors du lien de pénalité de P283.01 : état d'écran inatteignable gardé par un test vert, état réel jamais joué, champs qui se contredisent — né de P283.01 | à faire |
 | 303 | Formulaires recopiés d'une lecture, quand cette lecture se relit avec SUCCÈS pendant la saisie (`useEffect` ou ajustement au rendu qui repose l'état sur `data`, `key` tirée d'une date de lecture ou de modification, `form.reset` sur la réponse, sous `takussan-web/src/components`), hors du paramétrage CSV de P284.02 et des relectures en panne de l'angle 284 : saisie effacée au retour sur l'onglet, valeur d'un autre auteur mêlée à la sienne, version relue jamais annoncée — né de P284.02 | à faire |
 | 304 | Réglages d'agence que seul l'écran applique à la création (`takussan-api/app/Services/Model`, `ReglagesDeBailDeLAgence`, `LeaseDefaults`, `StoreLeaseRequest` et leurs pareils pour les biens, factures, reversements et réservations) : champ omis enregistré vide ou à zéro sans que l'API reprenne le réglage ni le dise, pour tout appelant qui ne passe pas par le formulaire, hors des lectures en échec de l'angle 285 et du réglage changé après coup de l'angle 283 — né de P285.03 | à faire |
+| 305 | Invité qui accepte puis quitte l'assistant d'entrée avant la fin (`InvitationService`, `ServiceProviderOnboardingService`, `OwnerOnboardingService`, assistants de `takussan-web/src/app/onboarding`, brouillons d'assistant, « Démarrer »), hors de la panne de lecture de P286.01 : profil déjà actif sans numéro vérifié, intervention jointe jamais assignée sans que l'agence le sache, assistant qu'aucun écran ne rouvre — né de P286.01 | à faire |
 
 
 ---
@@ -7335,7 +7336,7 @@ ouvert garde la part de pénalité figée à son ouverture. Non mesuré : les é
 
 ### Le lien de paiement d'une pénalité dit au locataire « La pénalité de retard est réglée » dès que l'agence cesse de l'encaisser en ligne, alors qu'elle est due
 - Réf : P283.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3377
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/pay/PayLinkReception.tsx:453`, `takussan-api/app/Services/Payments/LateFeeAloneCheckout.php:56-83`, `takussan-api/app/Http/Controllers/Api/PublicPaymentLinkController.php:104-150`, `takussan-web/src/components/pay/__tests__/PayLinkReception.test.tsx:405-414`
 - Constat :
@@ -7347,6 +7348,7 @@ ouvert garde la part de pénalité figée à son ouverture. Non mesuré : les é
   - Établi comment : lecture, puis deux tests temporaires, un de l'API et un de la page.
 - Piste : juger « réglée » sur `late_fee_paid_at`, ou sur `late_fee_outstanding` à 0, et afficher `late_fee_outstanding` quand rien ne s'encaisse en ligne. Garde : le test de la page part de la réponse réelle de l'API, réglage coupé puis intégration coupée.
 - Mesure (2026-12-24, b66ccbda3, mesureur) : relu `LateFeeAloneCheckout`, `PublicPaymentLinkController::present()`, `LeasePayment::lateFeeOutstanding()` et `PayLinkReception.tsx:453` ; test temporaire (retiré, base de test, charge 7 à 10 sur 8 cœurs), pénalité de 5 000 due et lien émis → `amount_due` 5 000 et `providers` `[wave]`, puis, réglage coupé ou intégration désactivée, `amount_due` 0, `late_fee_outstanding` 5 000, `late_fee_paid_at` nul, `providers` vide ; pénalité ensuite réglée → `late_fee_outstanding` 0 et `late_fee_paid_at` daté. Page rendue avec la deuxième réponse (test temporaire, retiré) → « La pénalité de retard est réglée. Vous n'avez rien à payer sur ce lien. », aucun montant. Le constat tient. Classement : A1, TCK-2778 écrit les trois états de cette page, dont « à régler à l'agence (aucun fournisseur) », et ses textes existent. Correctif attendu, dans la page seule : « réglée » quand `late_fee_paid_at` est posé ou que `late_fee_outstanding` vaut 0, et `late_fee_outstanding` affiché quand aucun fournisseur n'encaisse ; aucun montant n'est recalculé et l'API ne change pas.
+- Mesure (2026-12-24, 184f17ddb, implementeur) : API relue par test, lien émis puis réglage coupé, ou intégration désactivée → `amount_due` 0, `late_fee_outstanding` 5 000, `late_fee_paid_at` nul, aucun fournisseur ; page rendue avec cette réponse → « réglée », rouge. → `PayLinkReception` juge « réglée » sur `late_fee_paid_at` ou `late_fee_outstanding` à 0, et affiche `late_fee_outstanding` hors ligne ; 27 tests de la page et 18 de l'API verts ; ablations : le jugement remis sur `amount_due` → 1 rouge, le montant remis sur `amount_due` → 1 rouge.
 
 ### Changer la commission de l'agence s'applique aux loyers déjà encaissés et déjà annoncés au bailleur
 - Réf : P283.02
@@ -7410,7 +7412,7 @@ ouvert garde la part de pénalité figée à son ouverture. Non mesuré : les é
 
 ### Les réglages d'agence rangés dans la table `settings` changent sans trace au journal, pénalité de retard comprise
 - Réf : P283.06
-- Statut : validé (délégué) — journaliser les lignes de portée agence écrites par la route brute `/api/settings`, pour ce qui change à partir de la livraison : création, modification et suppression écrivent chacune une activité `agency_setting_updated`, sujet l'agence visée, journal `Agency`, auteur la personne qui agit, avec la clé, l'ancienne et la nouvelle valeur déballées (ancienne nulle à la création, nouvelle nulle à la suppression) ; l'écriture et son activité sont dans la même transaction, et une valeur identique n'écrit rien ; l'événement est rangé dans la famille « settings » d'`AuditFamilies` et porte un libellé, « Réglage de l'agence modifié », dans le journal de l'agence et dans celui de la console (`fr` et `en`, `wo` en français) ; aucune règle d'écriture, aucun droit et aucun calcul ne change ; garde : les trois gestes par HTTP → trois activités lues par l'administrateur de l'agence, aucune par celui d'une autre ; reste : `docs/models-spec.md` § 30 (« sans journal, `updated_by_id` pour seule trace »), à aligner en session après livraison
+- Statut : fait · TCK-3379 — reste : `docs/models-spec.md` § 30 (« sans journal, `updated_by_id` pour seule trace »), à aligner en session après livraison
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Models/Setting.php:11-15`, `takussan-api/app/Http/Controllers/Api/SettingController.php:36-100`, `takussan-api/app/Models/Agency.php:41-56`, `takussan-web/src/components/admin-agency/reglages-de-bail/ReglagesDeBail.tsx`
 - Constat :
@@ -7422,6 +7424,7 @@ ouvert garde la part de pénalité figée à son ouverture. Non mesuré : les é
 - Piste : journaliser création, modification et suppression d'une ligne de portée agence, avec la clé, l'ancienne et la nouvelle valeur, dans le journal de l'agence. Garde : les trois gestes → trois activités lisibles par l'agence.
 - Mesure (2026-12-24, b66ccbda3, mesureur) : relu `Setting` (pas d'`Auditable`), `SettingController` et `Agency::AUDIT_ONLY` ; test temporaire (retiré, base de test, charge 7 à 10 sur 8 cœurs), par HTTP en administrateur d'agence : trois créations (201), une modification (200), une suppression (204) → 0 activité ; témoin, `payout_day` par `PATCH /api/agencies/{id}` → 1 activité. Le constat tient, mais il est écrit : `docs/models-spec.md` § 30 dit de cette route « sans journal, `updated_by_id` pour seule trace », ce que l'entrée ne cite pas. Classement : V7, la piste change un comportement décrit par la spec et ajoute au journal de l'agence des lignes et des libellés neufs.
 - Mesure (2026-12-24, ec87442e5, delegue) : relu l'entrée, `SettingController` (trois écritures, aucune activité), `Setting`, `Agency::AUDIT_ONLY` (TCK-2504 : les réglages de l'agence y sont pour que leur changement se voie), `PlatformSettingService::persist()` (la même clé, écrite par la plateforme, est déjà journalisée avec l'ancienne et la nouvelle valeur), `PayoutApprovalThreshold::trace()`, `AuditAgencyResolver`, `AuditFamilies`, `PruneActivityLog` et `docs/models-spec.md` § 30 ; `grep` des décisions du porteur → aucune sur ce journal ; aucun test lancé → le constat tient ; la phrase « sans journal » de la spec décrit l'état de la route, sans en donner de raison. Délégation : V7, la décision étend aux lignes d'agence une trace qui existe déjà pour les mêmes clés côté plateforme et pour les autres réglages de l'agence, avec un seul libellé neuf ; aucun montant n'est calculé autrement, les clés admises sont celles du catalogue `rentals`, sans donnée personnelle, la conservation est celle du journal `Agency` (12 mois), sans migration, et tout se défait en un commit.
+- Mesure (2026-12-24, 184f17ddb, implementeur) : par HTTP en administrateur d'agence, création, modification et suppression → 0 ligne `agency_setting_updated` au journal, réglage écrit même quand la trace échoue (9 tests rouges). → `AgencySettingWriter` écrit les trois gestes et leur activité dans une transaction, avec l'ancienne et la nouvelle valeur ; lues par l'administrateur de l'agence, aucune par celui d'une autre ; valeur identique, aucune ligne ; libellé lu par les deux journaux ; 13 tests de `SettingTest` verts, six ablations rouges.
 
 ### Petites améliorations
 - Réf : P283.07
@@ -7728,3 +7731,175 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Mesure (2026-12-24, c65a7b5df, mesureur) : joué ce qui n'était que lu, par test Vitest temporaire (retiré, vrais composants, API simulée au niveau de `fetch`, sans nouvel essai, charge 5 à 8 sur 8 cœurs) → quittances, archive trop grosse et relecture en 500 : un `POST` d'une préparation neuve part ; relue prête, elle se télécharge sans `POST`. Côté API (lu, `DocumentVaultArchiveController::store()`), ce `POST` efface l'archive déjà prête et la refait ; une préparation en cours, elle, est rendue telle quelle. Radar, relecture des rapprochements en 500 : l'annonce est validée et la suivante s'ouvre aussitôt ; témoin avec un rapprochement neuf : validation retenue et message. Le panneau dit bien « Les rapprochements n’ont pas pu être calculés », mais l'écran change dans la foulée. Les deux points tiennent. Classement : V7, laisser passer est un choix écrit dans le code de Radar, et l'avertir demande un texte neuf. Le point des quittances, seul, relèverait de A1 : le commentaire du geste veut relire avant d'en demander une autre.
 - Mesure (2026-12-24, ae0dd96da, delegue) : relu l'entrée et la `Mesure` du mesureur, `useGestesFiche.ts` (`.catch(() => null)`, puis la fiche suivante s'ouvre), `RadarReviewActions.test.tsx:331` (« la validation part », choix figé par un test), `gestes.ts:8` (une annonce `reviewed` se marque encore doublon ou s'écarte), `RadarListingReview::review()` (l'API recalcule et fige les rapprochements), `ToutTelechargerLesQuittances.tsx:75-86` et `DocumentVaultArchiveController::store()` (une demande efface l'archive prête) ; cherché dans les ADR 0077 et 0080, TCK-2387, TCK-3066 et les décisions du porteur → rien d'écrit sur cet avertissement dans Radar, mais TCK-2785 (porteur, 2026-11-13, liste du soir n° 29) tranche le même cas pour les clients : une vérification de doublons impossible se dit par une ligne neutre, sans bloquer, jamais comme « aucun doublon » (`sondeImpossible`). Les deux points tiennent. Délégation : V7, un message de console repris de la règle de TCK-2785, qui garde la validation non bloquante de Radar et se défait en un commit ; l'annonce validée reste corrigeable depuis sa fiche ; la part des quittances relève de A1 et réemploie un texte existant.
 - Mesure (2026-12-24, d50b0a440, implementeur) : reproduit avant correctif : quittances, archive trop grosse et relecture en 500 → un `POST` part ; Radar, rapprochements en 500 → la validation part, sans un mot. Corrigé selon la décision : aucun `POST` et `errors.demande` pour les quittances ; pour le Radar, la validation part, puis un toast neutre nomme l'annonce et y mène, absent si la relecture réussit ou si la validation est refusée. Tests verts ; sans l'avis, avec un avis inconditionnel, avec un avis avant l'envoi, ou sans le contrôle des quittances, un test rougit à chaque fois.
+
+## Angle 286 — Pages serveur qui avalent une lecture en échec
+
+*Exploré le 2026-12-24 sur `pre-dev` d50b0a440, par l'explorateur, sans sous-agent. Relevé par `grep` des `.catch(`, des `catch {` et des `.ok` sous `takussan-web/src/app`, puis lecture des pages, des composants serveur qu'elles montent et de leurs fonctions de lecture. « Mesuré » veut dire : rendu par des tests Vitest temporaires (retirés), vraies pages et API simulée au niveau de `fetch`, chaque cas joué avec un témoin en 200, charge 2,3 à 2,8 sur 8 cœurs. Certains enfants étaient remplacés par une étiquette, l'entrée le dit. Aucun écran n'a été joué dans un navigateur, et la fréquence de ces pannes n'a pas été mesurée. Écartés, parce que l'échec y est dit ou relu par le navigateur : `settings/agency/upgrade`, l'accueil de `/app`, la modération d'un bien, la réconciliation, les deux pages amorcées de `/super-admin`.*
+
+### Un invité dont la liste de profils ne se lit pas est envoyé sur `/app` sans un mot, et son assistant d'entrée est perdu
+- Réf : P286.01
+- Statut : retenu · autonome
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/app/onboarding/service-provider/page.tsx:53-56`, `takussan-web/src/app/onboarding/agent/page.tsx:43-46`, `takussan-web/src/app/onboarding/owner/page.tsx:44-47`, `takussan-api/app/Services/Onboarding/ServiceProviderOnboardingService.php:172-200`
+- Constat :
+  - Les trois pages font `if (!profilesRes.ok) redirect('/app')` : une panne reçoit la même réponse que « ce compte n'a rien à compléter » (lu).
+  - mesuré, page de l'agent ouverte par `?agent=4` : profils en 200 → l'assistant du profil 4 ; en 500 → redirection vers `/app`. Les deux autres pages ont la même forme (lu, non jouées).
+  - C'est la page où mène l'acceptation d'une invitation (lu, `lib/invitation-destination.ts`).
+  - Pour le prestataire, la fin de cet assistant assigne l'intervention jointe à l'invitation (lu, `assignDeepLinkedRequest`). Son profil est déjà `active` après l'acceptation : sans `?sp=`, la page ne rouvre pas l'assistant (lu, l. 58-101). L'intervention reste donc sans prestataire tant qu'il ne retrouve pas ce lien.
+  - À vérifier : si un autre écran de `/app` le ramène à l'assistant.
+  - Établi comment : lecture des trois pages et du service, test temporaire avec témoin.
+- Piste : sur un échec de lecture, rester sur la page et le dire, avec un « Réessayer » qui garde le paramètre du lien ; ne rediriger que sur une réponse lue. Garde : profils en 500 → aucune redirection, pour les trois pages.
+- Mesure (2026-12-24, e0d92a2c4, mesureur) : relu les trois pages, `profilAReprendre`, `destinationDInvitation` et `ServiceProviderOnboardingService` ; test Vitest temporaire (retiré, API simulée au niveau de `fetch`, charge 5 à 7 sur 8 cœurs), les trois pages jouées, assistants remplacés par une étiquette → lien de reprise et profils en 200 : l'assistant du profil 4 ; en 500 : redirection vers `/app`, pour l'agent, le bailleur et le prestataire. Prestataire déjà `active` sans `?sp=` : `/app` même en 200. L'intervention jointe n'est assignée que par la fin de l'assistant (`complete()` → `assignDeepLinkedRequest()`, lu). Le point « à vérifier » : le bandeau de reprise de l'accueil part des brouillons enregistrés (`WizardDraftsBanner`, lu), donc ne rend rien à qui n'a pas encore ouvert l'assistant ; aucun autre lien vers ces pages trouvé par `grep` dans `takussan-web/src`, hors destination d'invitation. Le constat tient. Classement : A1, le commentaire des pages de l'agent et du bailleur réserve `/app` au cas où aucun profil n'est à compléter et le guide de design prescrit `ErrorState` ; le correctif reste sur la page, avec les textes communs et un « Réessayer » qui garde l'URL.
+
+### Reprendre un brouillon d'annonce quand le catalogue d'équipements ne se lit pas cache les équipements choisis, et retirer une étiquette les efface tous
+- Réf : P286.02
+- Statut : retenu · autonome
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/app/(dashboard)/app/properties/new/page.tsx:87-88`, `takussan-web/src/components/property-form/ChampEquipements.tsx:55-83`
+- Constat :
+  - La page remplace un échec de `fetchTagsAction` par une liste vide, sans le dire (lu). Mesuré : lecture en 500 → l'assistant reçoit 0 équipement.
+  - Le champ n'affiche que les identifiants qu'il retrouve dans le catalogue, et réécrit `tag_ids` depuis ce qu'il affiche (lu).
+  - mesuré, champ réel avec `tag_ids: [1, 2]` et un nom proposé « Hammam » : catalogue vide → Ascenseur et Balcon ne s'affichent pas ; retirer « Hammam » laisse `tag_ids: []`.
+  - mesuré, « Piscine » tapé : catalogue lu → l'équipement 3 est rattaché ; catalogue vide → « Ajouter « Piscine » » et `tag_names: ["Piscine"]`. L'API retombe sur l'équipement existant si le nom est le nom français (lu, `TagProposals`) ; un nom tapé en anglais y devient une proposition neuve (lu, non joué).
+  - La modification d'un bien reçoit la même liste vide, mais ses équipements déjà rattachés sont passés à part et restent affichés (lu, `attaches`).
+  - Établi comment : lecture, puis test temporaire du champ et de la page.
+- Piste : passer « illisible » plutôt que `[]`, le dire dans le champ, et conserver à l'écriture les identifiants que le catalogue ne connaît pas. Garde : catalogue vide et `tag_ids: [1, 2]`, retirer un nom proposé → `tag_ids` inchangé.
+- Mesure (2026-12-24, e0d92a2c4, mesureur) : relu la page, `StepCaracteristiques`, `ChampEquipements` et la règle `tag_ids.*` de l'API ; test Vitest temporaire (retiré, API simulée au niveau de `fetch`, charge 5 à 7 sur 8 cœurs) → page, étiquettes en 500 : l'assistant reçoit 0 équipement, sans autre signal. Champ réel, `tag_ids: [1, 2]` et « Hammam » proposé : catalogue lu, retirer « Hammam » laisse `[1, 2]` ; catalogue vide, Ascenseur et Balcon ne s'affichent pas et le même retrait laisse `[]`. L'écran de modification passe bien `attaches` (lu) ; le cas « Piscine » n'a pas été rejoué. Le constat tient. Classement : A1, TCK-250 promet la reprise « sans perdre la saisie » et le guide de design prescrit `ErrorState` ; dire l'échec avec les textes communs, et garder à l'écriture les identifiants inconnus tant que le catalogue n'est pas lu, dans ce seul cas : catalogue lu, un équipement refusé depuis doit continuer de tomber, l'API le rejetterait.
+
+### Un membre d'agence qui se connecte pendant une panne des profils est pris pour un compte neuf, et peut se créer une seconde agence
+- Réf : P286.03
+- Statut : retenu · autonome
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/app/onboarding/intention/page.tsx:124-139`, `takussan-web/src/app/onboarding/host/page.tsx:56-66`, `takussan-api/app/Services/Onboarding/HostIndividualOnboardingService.php:235-245`
+- Constat :
+  - `/onboarding/intention` est la sortie de la connexion (lu, `FormulaireDeConnexion.tsx:35`). Une lecture des profils en échec y vaut « aucun profil » (lu, l. 128).
+  - mesuré, agent d'une agence, sans réponse d'orientation enregistrée : profils en 200 → `/app` ; en 500 → l'écran des trois portes, celui d'un compte neuf.
+  - `/onboarding/host` se garde de même. Mesuré : en 200 → `/app/properties/new` ; en 500 → l'assistant qui crée une agence personnelle. Le commentaire de la page dit pourtant que cette garde existe pour ne pas dupliquer l'agence (lu).
+  - L'API ne refuse que l'administrateur principal d'une agence ou le bailleur d'un espace individuel (lu) : un agent ou un bailleur d'une agence professionnelle peut aller au bout. Création non jouée.
+  - Établi comment : lecture des deux côtés, test temporaire des deux pages (assistant et portes remplacés par une étiquette).
+- Piste : sur un échec, aller à la destination demandée au lieu de poser la question ; dans l'assistant hôte, dire que les espaces n'ont pas pu être vérifiés et proposer de réessayer. Garde : profils en 500 → ni portes, ni assistant.
+- Mesure (2026-12-24, e0d92a2c4, mesureur) : relu les deux pages, `doitPoserLaQuestionDIntention` et `HostIndividualOnboardingService` ; test Vitest temporaire (retiré, API simulée au niveau de `fetch`, charge 5 à 7 sur 8 cœurs), portes et assistant remplacés par une étiquette, agent d'une agence sans réponse enregistrée → intention : 200 → `/app`, 500 → les trois portes ; avec `?redirect=/app/leases`, la destination dans les deux cas ; hôte : 200 → `/app/properties/new`, 500 → l'assistant. Création jouée, par test PHPUnit temporaire (retiré) : un agent, puis un bailleur, actifs dans une agence `standard`, numéro vérifié, reçoivent 201 de `POST /api/host/individual/onboard`, et une agence `individual` de plus naît à leur nom. Le constat tient, pour une connexion sans destination explicite. Classement : A1, TCK-493 (AC5) écrit qu'un compte portant un profil d'agence ne voit jamais la question, et la page hôte que l'assistant ne doit pas dupliquer l'agence ; sur un échec, l'intention mène à la destination sans rien enregistrer (la question reviendra), et l'hôte montre `ErrorState` avec « Réessayer », en textes communs. La règle de l'API n'est pas touchée.
+
+### La fiche d'un bailleur écrit « Aucun bien confié pour l'instant » sous le titre « Ses biens (7) » quand la lecture des biens échoue
+- Réf : P286.04
+- Statut : retenu · autonome
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/app/(dashboard)/app/owners/[id]/page.tsx:80-87`, `takussan-web/src/components/owners/fiche/FicheDuBailleur.tsx:843-857`
+- Constat :
+  - La lecture des biens finit par `.catch(() => [])` ; la carte rend « aucun » dès que la liste est vide (lu).
+  - mesuré, vraie page et vraie fiche, bailleur de 7 biens : biens en 200 → la liste ; en 500 → « Ses biens (7) … Aucun bien confié pour l'instant. »
+  - Le bailleur sans compte (`user_id` nul) n'est pas lu non plus : il passe par le même texte même si son compte de biens n'est pas nul (lu ; à vérifier si ce cas existe).
+  - Établi comment : lecture, puis test temporaire avec témoin.
+- Piste : rendre `null` en cas d'échec et dire que les biens n'ont pas pu être lus, en gardant « Voir dans Biens ». Garde : biens en 500 → jamais « Aucun bien confié ».
+- Mesure (2026-12-24, e0d92a2c4, mesureur) : relu la page, `BiensDuBailleur`, `OwnerDirectory::addListColumns()` et le filtre `owner_profile_id` de `Property` ; test Vitest temporaire (retiré, API simulée au niveau de `fetch`, charge 5 à 7 sur 8 cœurs), vraie page et vraie fiche, bailleur de 7 biens → biens en 200 : la liste ; en 500 : « Ses biens (7) … Aucun bien confié pour l'instant. » Le cas « à vérifier » existe : depuis TCK-2906, `properties_count` compte les biens saisis pour un bailleur invité sans compte ; joué avec `user_id` nul et 7 biens comptés, la page ne lit aucun bien et affiche la même phrase, sans panne. Le constat tient, et ce second défaut est permanent. Classement : A1, le guide de design prescrit `ErrorState` et réserve le vide au vide, comme P269.10 ; pour le bailleur sans compte, lire par `filter[owner_profile_id]` (TCK-2905), écrit pour ce cas et déjà employé par la liste des biens.
+
+### Le bailleur lit « Aucun reversement programmé pour l'instant » quand la lecture de ses reversements a échoué
+- Réf : P286.05
+- Statut : retenu · autonome
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/lib/rapports/reversements-a-venir.ts:40-48`, `takussan-web/src/components/rapports/ensemble/ProchainsReversements.tsx:23-40`, `takussan-web/src/components/rapports/vues/OngletReversements.tsx:14-36`
+- Constat :
+  - `fetchUpcomingOwnerPayouts` rend `[]` sur toute erreur ; ses deux lecteurs affichent alors l'état vide (lu).
+  - mesuré, vrais composants, `GET /api/payouts` : en 200 → « 100 000 F CFA, REV-1 » ; en 500 → « Aucun reversement programmé pour l'instant. », dans la vue d'ensemble comme dans l'onglet.
+  - L'accueil du bailleur lit les mêmes reversements depuis le navigateur, par une autre fonction (lu, `accueil-bailleur.ts:87`) ; il n'est pas concerné.
+  - Voir P269.10, qui relève ce motif pour des listes lues par le navigateur.
+  - Établi comment : lecture, puis test temporaire avec témoin.
+- Piste : distinguer l'échec de la liste vide, et le dire dans les deux blocs. Garde : 500 → jamais `noPayouts`.
+- Mesure (2026-12-24, e0d92a2c4, mesureur) : relu `fetchUpcomingOwnerPayouts` et ses deux lecteurs ; test Vitest temporaire (retiré, API simulée au niveau de `fetch`, charge 5 à 7 sur 8 cœurs), vrais composants → `GET /api/payouts` en 200 : « 100 000 F CFA, REV-1 » ; en 500 : « Aucun reversement programmé pour l'instant. », dans la vue d'ensemble et dans l'onglet. Le constat tient. Classement : A1, même défaut et même règle que P269.10 (TCK-3283 : `ErrorState` pour une erreur, textes existants) ; rien n'est calculé ni écrit autrement, V1 n'est pas touché.
+
+### Le tunnel de réservation annonce que le bien « n'existe plus » pour toute panne de l'API
+- Réf : P286.06
+- Statut : retenu · autonome
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/app/[locale]/(public)/bookings/page.tsx:112-150`, `takussan-web/src/lib/queries/public-property.ts:28-52`
+- Constat :
+  - Le `catch` met `property = null`, et la page rend l'écran « introuvable » (lu).
+  - mesuré, dates et bien dans l'URL : 404 et 503 rendent le même texte, « Bien introuvable. Le bien demandé n'existe plus ou n'est plus disponible. », avec pour seule issue « Parcourir les biens ».
+  - La fiche publique du même bien sépare « introuvable » et « indisponible », et son commentaire interdit de les confondre à nouveau (lu, TCK-335). Les fiches d'agence et d'agent font de même (lu).
+  - Le bien peut donc être réservable alors que l'écran dit au visiteur qu'il a disparu.
+  - Établi comment : lecture, puis test temporaire de la page.
+- Piste : lire le bien avec la même distinction que la fiche, et rendre une erreur qui garde l'URL et propose de réessayer. Garde : 503 → jamais « Bien introuvable ».
+- Mesure (2026-12-24, e0d92a2c4, mesureur) : relu la page, `getProperty`, et la frontière `[locale]/(public)/error.tsx` ; test Vitest temporaire (retiré, API simulée au niveau de `fetch`, charge 5 à 7 sur 8 cœurs), vraie page, tunnel remplacé par une étiquette, dates dans l'URL → 200 : le tunnel ; 404, 429 et 503 : le même « Bien introuvable. Le bien demandé n'existe plus ou n'est plus disponible. », avec le seul « Parcourir les biens ». Le constat tient, limite de débit comprise. Classement : A1, TCK-335 interdit de confondre « introuvable » et « indisponible » pour ce même bien ; garder l'écran actuel pour le seul 404 (et le slug mal formé), et laisser toute autre erreur à la frontière publique, qui a déjà ses textes et « Réessayer » et ne change pas l'URL.
+
+### Liste des clients : le filtre par étiquette dit « Aucune étiquette » et cache le filtre en cours quand les étiquettes ne se lisent pas
+- Réf : P286.07
+- Statut : retenu · autonome
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/app/(dashboard)/app/customers/(liste)/page.tsx:63`, `takussan-web/src/components/customer-dashboard/CustomerListFilters.tsx:138-170`, `takussan-web/src/app/(dashboard)/app/crm/pipeline/page.tsx:37`
+- Constat :
+  - `fetchCrmTags(token).catch(() => [])` : une panne vaut « l'agence n'a aucune étiquette » (lu).
+  - mesuré, vrai composant sous `?tags=VIP` : étiquettes lues → « Étiquettes · 1 », VIP et « Tout effacer » ; liste vide → bouton inactif, « Aucune étiquette. Ajoutez-en une depuis la fiche d'un client », sans moyen d'effacer.
+  - La liste, elle, reste filtrée par `tags` (lu, `lib/crm/liste-des-clients.ts:152`) : l'écran montre une partie des clients et l'annonce comme non filtrée à cet endroit.
+  - Sur le pipeline, le filtre garde sa valeur et « Toutes » ; seules les étiquettes manquent, sans le dire (lu, `BarreDuPipeline.tsx:105-118`).
+  - La fiche d'un client avale la même lecture : ses suggestions d'étiquettes disparaissent (lu, `customers/[id]/page.tsx:76`).
+  - Établi comment : lecture, puis test temporaire du filtre.
+- Piste : distinguer l'échec d'une liste vide, et garder le compte et « Tout effacer » tant que l'URL porte un filtre. Garde : `?tags=VIP` et liste vide → filtre actif et effaçable.
+- Mesure (2026-12-24, e0d92a2c4, mesureur) : relu la page, `CustomerListFilters`, le pipeline et la fiche client ; test Vitest temporaire (retiré, API simulée au niveau de `fetch`, charge 5 à 7 sur 8 cœurs), vraie page et vrai filtre sous `?tags=VIP`, le reste de la liste remplacé → étiquettes en 200 : « Étiquettes · 1 », VIP et « Tout effacer » ; en 500 : « Étiquettes » sans compte, « Aucune étiquette », pas de « Tout effacer », alors que la lecture des clients part toujours avec le filtre VIP. Une agence qui n'a plus aucune étiquette mais garde `?tags=` dans l'URL rend le même écran (lu : même branche `crmTags.length === 0`). Pipeline et fiche relus, non joués : le `.catch(() => [])` y est. Le constat tient. Classement : A1, TCK-2890 (AC8) réserve « Aucune étiquette » à l'agence qui n'en a pas et TCK-2590 veut chaque filtre posé visible et effaçable ; garder le compte et « Tout effacer » tant que l'URL filtre, et dire l'échec par un texte commun.
+
+### Publier un bien pendant une panne de l'agence ou des droits retire le choix du bailleur sans le dire : le bien naît au nom de l'agent
+- Réf : P286.08
+- Statut : validé (délégué) — dire l'échec sans bloquer : quand l'agence n'a pas pu être lue et que le profil actif publie avec `properties.create` et `properties.update_any`, l'assistant montre, à la place du choix du bailleur, le libellé existant du champ (« Au nom de qui saisissez-vous ce bien ? ») suivi de l'erreur commune et de « Réessayer », qui relit la page sans perdre la saisie ; aucun texte neuf, la publication reste possible, et rien ne change pour une proposition, un profil sans ces deux droits ou une agence lue
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/app/(dashboard)/app/properties/new/page.tsx:101-122`, `takussan-web/src/components/property-form/PropertyWizard.tsx:875-885`, `takussan-api/app/Services/Property/TitulaireALaSaisie.php:45-51`
+- Constat :
+  - Le choix du bailleur n'est rendu que si l'agence ET les capacités ont été lues (lu).
+  - mesuré, page réelle, administrateur qui tient les deux droits : tout en 200 → choix offert ; agence en 500 → pas de choix ; capacités seules en 500 → pas de choix. L'assistant ne reçoit aucun signal de l'échec.
+  - Sans bailleur désigné, l'API prend l'auteur comme titulaire (lu). Un administrateur peut changer le titulaire ensuite (lu, `abilities.transfer_owner`), s'il s'en aperçoit.
+  - Un test pose « une agence illisible : pas de choix (rien à affirmer) » (lu, `page.choix-du-bailleur.tck-997.test.tsx`) : l'absence du choix est voulue, son silence n'est pas tranché.
+  - Établi comment : lecture des deux côtés, test temporaire de la page (assistant remplacé par une étiquette). Création non jouée.
+- Piste : quand la lecture a échoué, dire à la place du choix que le bailleur n'a pas pu être proposé, avec « Réessayer ». Garde : capacités en 500 → l'écran le dit.
+- Mesure (2026-12-24, e0d92a2c4, mesureur) : relu la page, son layout, `modeDeCreationDeBien` et `TitulaireALaSaisie` ; test Vitest temporaire (retiré, API simulée au niveau de `fetch`, charge 5 à 7 sur 8 cœurs), assistant remplacé par une étiquette → tout en 200 : choix offert (agence 7) ; agence en 500 : pas de choix, aucun signal passé. Pour les capacités, le constat est inexact : le layout du segment lit la même réponse mémoïsée et, capacités en 500, renvoie l'agent et l'admin vers `/verification-indisponible` (joué) ; la page ne s'ouvre que pour un membre du personnel aussi bailleur, et alors en mode proposition (joué). Sans bailleur désigné, l'API prend l'auteur, ou le bailleur du bien parent (lu). Tient donc la part de l'agence illisible. Classement : V7, un test existant veut l'absence du choix et rien n'écrit s'il faut la dire, ni si la publication doit attendre ; il y faut un texte neuf. Recommandation : à la place du choix, dire que le bailleur n'a pas pu être proposé, avec « Réessayer », sans bloquer la saisie.
+- Mesure (2026-12-24, 202c9bee9, delegue) : relu la page, son layout, `modeDeCreationDeBien`, `resolveAgencyOrNull`, `ChoixDuBailleur`, `EchecDeLecture`, `TitulaireALaSaisie`, le test de TCK-997 et les décisions du porteur sur le bailleur (lecture seule, aucun test lancé) → le constat tient dans la limite dite par le mesureur : agence illisible, la page rend `agenceDuChoixDuBailleur` nul sans autre signal, et ne lit pas les capacités pour ce choix. Le même champ dit déjà son échec quand c'est la liste des bailleurs qui manque (P269.11, TCK-3285). Limite acceptée : agence illisible, on ne sait pas si elle est individuelle ; un hôte peut donc voir cette erreur le temps de la panne. Délégation : V7, la décision étend au même champ le comportement livré par TCK-3285 et la règle des erreurs inline de `docs/design-guidelines.md`, avec les seuls textes existants ; le choix du bailleur est facultatif (Q1 a de TCK-997), donc rien ne bloque ; le test « une agence illisible : pas de choix » reste vrai ; ni l'API ni le titulaire écrit ne changent, et tout se défait en un commit.
+
+### Le bandeau « Suppression programmée » disparaît de tout l'espace quand sa lecture échoue
+- Réf : P286.09
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/app/(dashboard)/layout.tsx:69-90`, `takussan-web/src/components/profile/security/AccountDeletionSection.tsx:38-56`
+- Constat :
+  - `deletion.ok ? deletion.data : null` : un échec vaut « aucune suppression demandée » (lu).
+  - mesuré, layout réel, suppression dans 3 jours : 200 → « Votre compte sera supprimé dans 3 jours. Annuler la suppression » ; 500 → le contenu seul.
+  - Ce bandeau porte le compte à rebours et l'annulation, refusée une fois le délai passé (lu, `cancelDeletion`, 410 `account_deletion.grace_expired`).
+  - La section Sécurité du profil, elle, dit l'échec de la même lecture (lu, TCK-1994). Une navigation suivante relit le layout seulement si la page entière est rechargée (à vérifier).
+  - Établi comment : lecture, puis test temporaire avec témoin.
+- Piste : sur un échec, faire relire l'état par le navigateur, ou afficher un bandeau neutre qui mène à la section Sécurité. Garde : 500 → l'état inconnu se dit.
+
+### « Créer sa fiche » depuis une visite ouvre une fiche vierge, sans lien avec la visite, quand la visite ne se relit pas
+- Réf : P286.10
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/app/(dashboard)/app/customers/new/page.tsx:36-51`, `takussan-web/src/components/customer-form/creation/CreationDuClient.tsx:93`, `takussan-web/src/components/visits/compte-rendu/EtMaintenant.tsx:512-523`
+- Constat :
+  - mesuré, `?visite=12` : visite en 200 → prénom, nom, téléphone et visite d'origine 12 ; en 500 → rien, ni valeur, ni visite d'origine, ni message.
+  - `property_visit_id` ne part que si la visite d'origine est connue (lu) : la fiche créée n'est pas rattachée, et la visite reste « sans fiche ».
+  - Le commentaire assume « une visite illisible ne préremplit rien, sans erreur » (lu) ; il ne parle pas du rattachement perdu.
+  - « Nouvelle tâche » depuis une fiche perd son rattachement de la même façon (lu, `lib/taches/rattachement-de-la-fiche.ts:24-26`, non joué).
+  - Établi comment : lecture, puis test temporaire de la page (formulaire remplacé par une étiquette).
+- Piste : séparer le refus (403, 404 : fiche vierge) de la panne, et dire dans ce cas que la visite n'a pas pu être lue, avec « Réessayer ». Garde : 500 → message, et non une fiche vierge muette.
+
+### Aucune garde ne voit une page serveur qui avale une lecture
+- Réf : P286.11
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/lib/__tests__/lectures-chemin-d-erreur.test.ts`, `takussan-web/src/app`
+- Constat :
+  - Le test de P269.12 ne reconnaît que les hooks qui rendent une lecture React Query (lu dans la mesure de P285.06) ; une page serveur n'en appelle aucun.
+  - Trois formes échappent : `.catch(() => null | [])`, `resultat.ok ? … : []` après une server action, et la fonction de lecture qui avale elle-même (`fetchUpcomingOwnerPayouts`) (lu).
+  - Des contre-exemples justes existent : `'illisible'` dans `settings/agency/upgrade/page.tsx:95,117`, `'echec'` dans l'accueil de `/app` (lu).
+  - Établi comment : `grep` et lecture.
+- Piste : après les corrections, un test qui relève ces formes sous `src/app` et exige une valeur nommée ou une excuse écrite, avec la liste des cas acceptés.
+
+### Petites améliorations
+- Réf : P286.12
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-web/src/app/(dashboard)/app/layout.tsx:80-82,105`, `takussan-web/src/app/(dashboard)/app/agency/billing/page.tsx:42-50`, `takussan-web/src/components/onboarding/invite/InterventionDuPrestataire.tsx:450-505`, `takussan-web/src/app/(auth)/auth/verify-email/page.tsx:28-34`, `takussan-web/src/app/onboarding/agency-admin/page.tsx:29-31`
+- Constat :
+  - Barre latérale : demandes de passage en 500 → « Passer en agence » au lieu de « Demande en cours » (mesuré). Le commentaire voisin demande `undefined` quand on n'a pas pu savoir, et la ligne écrit `false` (lu). P68.01 l'avait vu ; seule la cause de la panne a été corrigée.
+  - Même layout, agence en 500 : une agence suspendue est passée comme non suspendue, et les modules masqués redeviennent visibles (mesuré sur les propriétés transmises à la coque).
+  - Abonnement : lecture en 500 → le bloc prix et jauges disparaît sans un mot (mesuré), alors que l'écran « Offre » dit l'échec de la même lecture (lu).
+  - Entrée du prestataire : réglages et pièces illisibles → « Complétez votre profil, 0 sur 5 » pour un profil à 4 sur 5 (mesuré). L'interface documente « sans rien cocher » (lu).
+  - Vérification de l'e-mail : `/me` en panne → renvoi vers la connexion, pour une personne déjà connectée (mesuré).
+  - Entrée de l'administrateur d'agence : l'agence illisible s'appelle « — » (lu).
+  - Établi comment : tests temporaires avec témoin, sauf le dernier point.
+- Piste : reprendre dans chacun la valeur « illisible » : ne rien affirmer, ou le dire. Garde : un cas 500 par écran.

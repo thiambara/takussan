@@ -82,7 +82,7 @@ final class AuditFamilies
             'super_admin_subscription_overrides_updated',
         ],
         'settings' => [
-            'search_alias_settings_updated', 'search_alias_updated', 'super_admin_ai_model_created',
+            'agency_setting_updated', 'search_alias_settings_updated', 'search_alias_updated', 'super_admin_ai_model_created',
             'super_admin_ai_model_reverted', 'super_admin_ai_model_updated', 'super_admin_ai_role_reset',
             'super_admin_ai_role_updated', 'super_admin_ai_usage_updated', 'super_admin_alert_rule_created',
             'super_admin_alert_rule_deleted', 'super_admin_alert_rule_updated', 'super_admin_announcement_created',

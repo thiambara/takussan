@@ -9480,6 +9480,7 @@
         "agency_payout_threshold_changed": "Seuil de reversement modifié",
         "agency_payout_threshold_relax_requested": "Assouplissement du seuil de reversement demandé",
         "agency_payout_threshold_relax_expired": "Assouplissement du seuil de reversement expiré",
+        "agency_setting_updated": "Réglage de l'agence modifié",
         "agency_admin_erased": "Compte d'un administrateur supprimé",
         "account_deletion_requested": "Suppression de compte demandée",
         "account_deletion_executed": "Compte supprimé",

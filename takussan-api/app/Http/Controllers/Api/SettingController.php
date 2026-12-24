@@ -9,11 +9,14 @@ use App\Http\Resources\SettingResource;
 use App\Models\Agency;
 use App\Models\Enums\SettingScope;
 use App\Models\Setting;
+use App\Services\Settings\AgencySettingWriter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class SettingController extends Controller
 {
+    public function __construct(private readonly AgencySettingWriter $writer) {}
+
     public function index(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -48,17 +51,12 @@ class SettingController extends Controller
         }
         $data['scope_id'] = $data['scope_id'] ?? $user->agency_id;
 
-        $setting = Setting::updateOrCreate(
-            [
-                'key' => $data['key'],
-                'scope' => $data['scope'],
-                'scope_id' => $data['scope_id'] ?? null,
-            ],
-            [
-                // TCK-1999 (P181.04) — la forme canonique : la valeur jugée, sans les clés reçues autour.
-                'value' => StoreSettingRequest::formeCanonique($data['key'], $data['value']),
-                'updated_by_id' => $user->id,
-            ]
+        $setting = $this->writer->put(
+            $data['key'],
+            $data['scope_id'] === null ? null : (int) $data['scope_id'],
+            // TCK-1999 (P181.04) — la forme canonique : la valeur jugée, sans les clés reçues autour.
+            StoreSettingRequest::formeCanonique($data['key'], $data['value']),
+            $user,
         );
 
         return $this->json(['data' => SettingResource::make($setting)->resolve($request)], $setting->wasRecentlyCreated ? 201 : 200);
@@ -73,10 +71,7 @@ class SettingController extends Controller
 
         // TCK-1999 (P181.04) — la ligne (d'agence : la portée globale a rendu 422) sous sa forme
         // canonique.
-        $setting->update([
-            'value' => UpdateSettingRequest::formeCanonique((string) $setting->key, $data['value']),
-            'updated_by_id' => $user->id,
-        ]);
+        $setting = $this->writer->update($setting, UpdateSettingRequest::formeCanonique((string) $setting->key, $data['value']), $user);
 
         return $this->json(['data' => SettingResource::make($setting->refresh())->resolve($request)]);
     }
@@ -93,7 +88,7 @@ class SettingController extends Controller
             403
         );
 
-        $setting->delete();
+        $this->writer->delete($setting, $user);
 
         return $this->json(null, 204);
     }
