@@ -333,7 +333,8 @@ export function InviteOwnerSheet({
             >
               {t('cta.cancel')}
             </Button>
-            <Button type="submit" disabled={mutation.isPending}>
+            {/* P287.09 — `disabled` seul ferait perdre le focus au navigateur : il reste sur le bouton pendant l'envoi. */}
+            <Button type="submit" disabled={mutation.isPending} focusableWhenDisabled={mutation.isPending}>
               {mutation.isPending ? t('cta.submitting') : t('cta.submit')}
             </Button>
           </div>

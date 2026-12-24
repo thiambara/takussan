@@ -23170,7 +23170,6 @@
         "assigned": "Subscription updated",
         "assignFailed": "Assignment failed",
         "closed": "Subscription closed",
-        "closeFailed": "Closing failed",
         "overridesSaved": "Overrides saved",
         "overridesFailed": "Could not save overrides"
       },

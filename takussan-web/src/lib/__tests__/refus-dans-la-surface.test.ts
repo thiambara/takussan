@@ -33,10 +33,8 @@ const SANS_DANGER: Readonly<Record<string, string>> = {
 };
 
 /** Ceux qui contreviennent à la règle. Cette liste ne peut que baisser. */
-const OUVERTES: Readonly<Record<string, string>> = {
-  'components/billing/AdminAgencySubscriptionPanel.tsx ×1': 'P287.09 : la clôture, déjà dite dans son dialogue',
-};
-const OUVERTES_AU_PLUS = 1;
+const OUVERTES: Readonly<Record<string, string>> = {};
+const OUVERTES_AU_PLUS = 0;
 
 const SURFACE = /<(?:Dialog|Sheet|FeuilleDuBas|PanneauDroit|Popover)\b/;
 const CHAMP =

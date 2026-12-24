@@ -14,6 +14,8 @@ import {
   updateAdminAgencySubscriptionOverrides,
 } from '@/lib/queries/super-admin';
 import { lireNombre } from '@/lib/clavier';
+import { erreursSansChamp } from '@/lib/erreurs-sans-champ';
+import { ApiError } from '@/lib/api';
 import { lectureManquante } from '@/lib/nature-de-l-erreur';
 import { cn } from '@/lib/utils';
 import { EchecDeLecture } from '@/components/feedback';
@@ -367,8 +369,6 @@ export function DialogueChangerDePlan({ agencyId, agencyName, ouvert, surChangem
 export function DialogueClore({ agencyId, agencyName, ouvert, surChangementOuvert }: DialogueDAbonnementProps) {
   const t = useTranslations('superAdmin.ficheAgence.abonnement.clore');
   const tToast = useTranslations('billing.agencySubscription.toast');
-  const tBilling = useTranslations('billing');
-  const messageErreur = useMessageErreurApi();
   const toast = useToast();
   const fmt = useFormatteurs();
   const queryClient = useQueryClient();
@@ -386,8 +386,6 @@ export function DialogueClore({ agencyId, agencyName, ouvert, surChangementOuver
         queryClient.invalidateQueries({ queryKey: ['super-admin', 'agency', agencyId], exact: true }),
       ]);
     },
-    // TCK-3070 — une preuve annulée n'est pas un échec à annoncer.
-    onError: (error) => codeDoubleFacteur(error) === null && toast.add({ title: tToast('closeFailed'), description: messageErreur(error, tBilling('retryLater')), type: 'error' }),
   });
 
   const plan = courant?.plan?.label ?? '';
@@ -418,6 +416,7 @@ export function DialogueClore({ agencyId, agencyName, ouvert, surChangementOuver
       destructive
       pending={mutation.isPending}
       reason={{ label: t('motif'), maxLength: 500, minLength: 5 }}
+      // TCK-3070 — une preuve annulée n'est pas un échec à annoncer.
       error={codeDoubleFacteur(mutation.error) === null ? mutation.error : null}
       onConfirm={(reason) => mutation.mutate(reason)}
     />
@@ -431,6 +430,9 @@ const LIBELLE_LIMITE: Record<Limite, 'listings' | 'agents' | 'branches'> = {
   max_agents: 'agents',
   max_branches: 'branches',
 };
+
+/** Les clés de l'API qui ont leur champ ici : leur erreur se dit dessous, celle de toute autre au-dessus du bouton. */
+const CHAMPS_DES_DEROGATIONS = ['platform_fee_pct', ...LIMITES.map((cle) => `limits.${cle}`)];
 
 function enChamp(value: number | null | undefined): string {
   return value === null || value === undefined ? '' : String(value);
@@ -477,6 +479,8 @@ function OverridesCard({
     max_branches: enChamp(subscription.limits_override?.max_branches),
   });
 
+  const [erreurs, setErreurs] = useState<Record<string, string[]>>({});
+
   const mutation = useMutation({
     mutationKey: cleDesDerogations(agencyId),
     mutationFn: () => avecGardeDoubleFacteur(() => updateAdminAgencySubscriptionOverrides(agencyId, {
@@ -492,9 +496,27 @@ function OverridesCard({
       await queryClient.invalidateQueries({ queryKey: cleAbonnement(agencyId) });
       onSaved?.();
     },
+    onMutate: () => setErreurs({}),
+    onError: (error) => setErreurs((error instanceof ApiError && error.validationErrors) || {}),
   });
-  // P287.03 — le refus se dit au-dessus du bouton ; une preuve annulée n'est pas un échec à annoncer.
-  const refus = mutation.error && codeDoubleFacteur(mutation.error) === null ? mutation.error : null;
+  // P287.03, P287.09 — un refus se dit sous son champ, sinon au-dessus du bouton ; une preuve annulée n'est pas un échec.
+  const deValidation = mutation.error instanceof ApiError && mutation.error.messagesDeValidation().length > 0;
+  const raisons = deValidation
+    ? erreursSansChamp(erreurs, CHAMPS_DES_DEROGATIONS)
+    : mutation.error && codeDoubleFacteur(mutation.error) === null
+      ? [messageErreur(mutation.error, tBilling('retryLater'))]
+      : [];
+  const corriger = (cle: string) => setErreurs((courantes) => ({ ...courantes, [cle]: [] }));
+  const reliure = (cle: string, id: string) => ({
+    'aria-invalid': Boolean(erreurs[cle]?.[0]),
+    'aria-describedby': erreurs[cle]?.[0] ? `${id}-erreur` : undefined,
+  });
+  const erreurDe = (cle: string, id: string) =>
+    erreurs[cle]?.[0] ? (
+      <p id={`${id}-erreur`} role="alert" className="text-xs text-destructive">
+        {erreurs[cle][0]}
+      </p>
+    ) : null;
 
   return (
     <Card role="region" aria-labelledby={idTitre} className="shadow-none ring-0">
@@ -509,8 +531,13 @@ function OverridesCard({
             profil="decimal"
             placeholder={t('overrides.planValue')}
             value={fee}
-            onChange={(event) => setFee(event.target.value)}
+            onChange={(event) => {
+              setFee(event.target.value);
+              corriger('platform_fee_pct');
+            }}
+            {...reliure('platform_fee_pct', `${idChamp}-fee`)}
           />
+          {erreurDe('platform_fee_pct', `${idChamp}-fee`)}
         </div>
         {LIMITES.map((cle) => (
           <div key={cle} className="space-y-1.5">
@@ -520,16 +547,22 @@ function OverridesCard({
               profil="entier"
               placeholder={t('overrides.planValue')}
               value={limits[cle]}
-              onChange={(event) => setLimits((courant) => ({ ...courant, [cle]: event.target.value }))}
+              onChange={(event) => {
+                setLimits((courant) => ({ ...courant, [cle]: event.target.value }));
+                corriger(`limits.${cle}`);
+              }}
+              {...reliure(`limits.${cle}`, `${idChamp}-${cle}`)}
             />
+            {erreurDe(`limits.${cle}`, `${idChamp}-${cle}`)}
           </div>
         ))}
-        <RefusDansLaSurface titre={t('toast.overridesFailed')} raisons={refus ? [messageErreur(refus, tBilling('retryLater'))] : []} />
+        <RefusDansLaSurface titre={t('toast.overridesFailed')} raisons={raisons} />
         <div className="flex justify-end">
           <Button
             type="button"
             variant="outline"
             disabled={mutation.isPending || !lisible(fee) || LIMITES.some((cle) => !lisible(limits[cle]))}
+            focusableWhenDisabled={mutation.isPending}
             onClick={() => mutation.mutate()}
           >
             <SlidersHorizontal className="mr-2 size-4 stroke-2" aria-hidden="true" />

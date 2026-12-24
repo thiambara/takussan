@@ -140,8 +140,9 @@ export function RetirerLeBailleur({
           <Button type="button" variant="ghost" onClick={() => changerOuverture(false)} disabled={retrait.isPending}>
             {inventaire && !inventaire.can_depart ? t('fermer') : t('annuler')}
           </Button>
+          {/* P287.09 — `disabled` seul ferait perdre le focus au navigateur : il reste sur le bouton pendant l'envoi. */}
           {inventaire?.can_depart ? (
-            <Button type="button" variant="destructive" onClick={() => retrait.mutate()} disabled={retrait.isPending}>
+            <Button type="button" variant="destructive" onClick={() => retrait.mutate()} disabled={retrait.isPending} focusableWhenDisabled={retrait.isPending}>
               {retrait.isPending ? t('enCours') : t('confirmer')}
             </Button>
           ) : null}
