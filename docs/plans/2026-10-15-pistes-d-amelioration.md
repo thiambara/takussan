@@ -7928,7 +7928,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Inviter un prestataire depuis une intervention close entre-temps ne répond rien : ni message, ni toast
 - Réf : P287.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3401
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/service-providers/InviteServiceProviderSheet.tsx:155-169`, `takussan-web/src/components/maintenance/fiche/ChoixDuPrestataire.tsx:184-191`, `takussan-web/src/components/maintenance/MaintenanceAssignmentBlock.tsx:142-149`, `takussan-api/app/Http/Requests/Invitation/InviteServiceProviderRequest.php:66`
 - Constat :
@@ -7940,6 +7940,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture des deux côtés, puis test temporaire avec témoin. Le refus de l'API n'a pas été rejoué.
 - Piste : dire dans la feuille, au-dessus du bouton, toute erreur dont la clé n'a pas de champ affiché. Garde : un 422 sur une clé inconnue rend une alerte dans la feuille.
 - Mesure (2026-12-24, 9c2fd463b, mesureur) : relu la feuille, ses deux appelants, `InviteOwnerSheet` et `InviteServiceProviderRequest` ; test Vitest temporaire (retiré, vrais composants, API simulée au niveau de `fetch`, charge 3 à 6 sur 8 cœurs) → 422 sous `metadata.from_maintenance_request_id` et sous `intervention_zones.0` : feuille ouverte, aucune alerte, aucun toast ; témoin, 422 sous `email` : la raison sous le champ. Le refus de l'API est rejoué cette fois : `ServiceProviderInvitationDeepLinkTest`, les deux cas de refus (autre agence, demande close) passent, 422 sous cette clé. Le constat tient. Classement : A1, ADR-0133 § 14 (accepté) veut qu'un refus se dise dans la surface où l'on tape, au-dessus de son bouton ; le texte est celui que l'API rend déjà. Correctif : dans les deux feuilles d'invitation, toute erreur de validation dont la clé n'a pas de champ affiché se dit au-dessus des boutons, et s'efface au nouvel essai et à la fermeture.
+- Mesure (2026-12-24, 4c0212a99, implementeur) : 422 sous `metadata.from_maintenance_request_id`, sous une zone, et sous `owner_type` pour le bailleur : 8 tests rouges avant correctif, aucune alerte dans la feuille ; témoin, une erreur sous `email`, vert → la raison se lit au-dessus des boutons, s'efface au nouvel essai et à la fermeture ; ablation : le bloc retiré, 4 rouges et 3 rouges ; les effacements retirés, 2 rouges.
 
 ### Au bureau, le toast d'un échec se pose sur les boutons du panneau de droite et cache le geste à refaire
 - Réf : P287.02
