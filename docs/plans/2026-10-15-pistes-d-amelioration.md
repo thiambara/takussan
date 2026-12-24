@@ -7560,7 +7560,7 @@ une prop de rendu, ou une même clé lue par deux hooks différents, peut lui é
 
 ### Le dialogue « Mettre en avant » se ferme ou se vide quand les profils ou les crédits ne se relisent pas
 - Réf : P284.09
-- Statut : retenu · autonome
+- Statut : fait · TCK-3376
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/credits/PageCredits.tsx:175-179,197`
 - Constat :
@@ -7571,6 +7571,7 @@ une prop de rendu, ou une même clé lue par deux hooks différents, peut lui é
   - Établi comment : lecture, puis tests temporaires.
 - Piste : ne pas faire attendre la page sur `profils`, et juger `credits` par `erreurRemplaceLEcran`. Garde : profils en 500, dialogue ouvert → il survit au retour sur l'onglet.
 - Mesure (2026-12-24, ad4553f20, mesureur) : relu `PageCredits` (squelette sur `credits.isLoading || profils.isLoading`, erreur sur `credits.isError || !credits.data`, dialogue rendu après les deux) ; test Vitest temporaire (retiré, vrais composants, vrai `createQueryClient()`, API simulée au niveau de `fetch`, réponses en 50 ms, lectures périmées à la main puis `focusManager` caché et visible, charge 3 sur 8 cœurs), dialogue ouvert, « Kaolack » tapé → profils en 500 : le dialogue disparaît, puis revient sur un champ vide ; solde relu en 503 : « Impossible de charger les crédits. » remplace la page, dialogue compris ; témoin en 200 : même champ, texte gardé. Joué au bureau seulement ; l'achat déjà parti n'a pas été joué. Classement : A1, la règle écrite de TCK-3160 (« une panne garde la dernière réponse ; un refus ou une absence la remplace ») vaut pour le solde, et n'attendre les profils que jusqu'à leur premier verdict ne change ni texte, ni montant, ni achat ; l'écran « réservé » (403, 422 `credits.no_space`) reste tel quel.
+- Mesure (2026-12-24, f72b7eb47, implementeur) : test Vitest (vrais composants, API simulée au niveau de `fetch`, réponses en 20 ms, charge 3 à 8 sur 8 cœurs), « Kaolack » tapé dans la recherche → profils en 500, solde relu en 503, offres relues en 503 : le champ disparaît, au bureau comme au téléphone. Le corps du dialogue effaçait lui aussi la recherche (`useAchatDeBoost`), ce que l'entrée ne disait pas. Correctif : profils attendus jusqu'à leur premier verdict, solde et offres jugés par `erreurRemplaceLEcran` → `PageCredits.relectures.test.tsx`, 8 verts ; ablation des quatre morceaux un par un : 2, 3, 1 et 4 rouges.
 
 ### « Nouveau bail » avec un locataire refusé démonte le formulaire à chaque retour sur l'onglet
 - Réf : P284.10
