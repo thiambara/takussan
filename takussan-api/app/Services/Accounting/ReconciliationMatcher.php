@@ -26,6 +26,9 @@ use Illuminate\Support\Collection;
  */
 class ReconciliationMatcher
 {
+    /** Jours, de part et d'autre de la date de la ligne, où un paiement peut l'expliquer. */
+    public const WINDOW_DAYS = 7;
+
     private const PAYMENT_MODELS = [
         BookingPayment::class,
         LeasePayment::class,
@@ -46,8 +49,8 @@ class ReconciliationMatcher
         $currency = $line->currency;
         $postedAt = $line->posted_at;
 
-        $windowStart = $postedAt->copy()->subDays(7);
-        $windowEnd = $postedAt->copy()->addDays(7);
+        $windowStart = $postedAt->copy()->subDays(self::WINDOW_DAYS);
+        $windowEnd = $postedAt->copy()->addDays(self::WINDOW_DAYS);
 
         $candidates = $line->direction === BankStatementLineDirection::Debit
             ? $this->fetchPayoutCandidates($agencyId, $amount, $currency, $windowStart, $windowEnd)
