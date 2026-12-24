@@ -21136,6 +21136,7 @@
           "failed": "Failed",
           "running": "Running",
           "never_run": "Never run",
+          "retired": "Retired",
           "enRetardDe": "Late by {duree}",
           "desactivee": "Disabled"
         },

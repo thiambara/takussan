@@ -1141,8 +1141,11 @@ export type ScheduledTaskCadence =
   | { kind: 'monthly'; at: string; day: number }
   | { kind: 'cron' };
 
-/** TCK-3071 — `late` : l'échéance précédente est passée de plus que la grâce sans exécution depuis. */
-export type ScheduledTaskState = 'on_time' | 'late' | 'failed' | 'running' | 'never_run';
+/**
+ * TCK-3071 — `late` : l'échéance précédente est passée de plus que la grâce sans exécution depuis.
+ * TCK-3446 — `retired` : absente du planificateur (instantané frais, relevé après son dernier passage) ; hors des comptes.
+ */
+export type ScheduledTaskState = 'on_time' | 'late' | 'failed' | 'running' | 'never_run' | 'retired';
 
 export type ScheduledTask = {
   task: string;

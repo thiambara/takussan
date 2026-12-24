@@ -21136,6 +21136,7 @@
           "failed": "Échouée",
           "running": "En cours",
           "never_run": "Jamais lancée",
+          "retired": "Retirée",
           "enRetardDe": "En retard de {duree}",
           "desactivee": "Désactivée"
         },
