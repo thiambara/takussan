@@ -8482,7 +8482,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Dans une agence suspendue, l'administrateur ne lit plus ses reversements, ses rôles, son dossier ni ses relevés, alors que l'ADR laisse passer les lectures
 - Réf : P291.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V6 : ce que le verrou de suspension laisse lire, et l'amendement d'ADR-0048 § 4 qu'il demande
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Membership/MembershipCapabilityResolver.php:214-227`, `takussan-api/app/Services/Lecture/ReversementsLisibles.php:47,61`, `takussan-api/app/Policies/AgencyRolePolicy.php:29-39`, `takussan-api/app/Policies/AgencyPolicy.php:132-136`
 - Constat :
@@ -8496,10 +8496,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - `AgencySuspendedWriteLockTest` ne lit que les biens et l'export des clients (lu par `grep`).
   - Établi comment : lecture, puis requêtes HTTP de test.
 - Piste : juger la lecture hors du verrou, soit par une demande de capacité « en lecture » que le résolveur ne verrouille pas, soit en ajoutant `reports.view_agency` à la liste et en séparant la lecture des quatre autres. Garder les écritures fermées : `EnsureAgencyWritable` les refuse déjà en 423. Test : les lectures d'un admin, comparées avant et après suspension.
+- Mesure (2026-12-24, 1f93bcac6, mesureur) : relu `lockedBySuspension`, `KEPT_WHEN_SUSPENDED`, `ReversementsLisibles`, `AgencyRolePolicy`, `AgencyPolicy::updateKyc` et `viewReports`, `BankStatementPolicy`, ADR-0048 ; test temporaire (retiré ; requêtes HTTP, base de test, charge 2 à 4 sur 8 cœurs) → admin au rôle système, avant puis après suspension : reversements 1 ligne puis 0 (200), compte d'export 1 puis 0, rôles, dossier, relevés, tableau de bord et crédits 200 puis 403 ; baux, factures et membres restent à 200. Deux points que le constat ne disait pas : l'administrateur PRINCIPAL garde le dossier et les relevés (200), par sa branche propre, et perd le reste ; l'agent perd aussi ses reversements (1 puis 0). Le constat tient, sauf cette exception. Classement : V6, ADR-0048 dit que les membres « lisent tout » (§ 3 et Conséquences), mais son § 4 énumère les capacités gardées, et la Piste propose deux formes du résolveur : le choix amende l'ADR et élargit une autorisation. Recommandation : une demande « en lecture » que le verrou ne ferme pas, employée par les seules lectures citées, les gestes restant sous la capacité verrouillée.
 
 ### L'éditeur laisse le dernier administrateur se retirer la gestion des rôles, ce que la réaffectation refuse
 - Réf : P291.02
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Membership/AgencyRoleService.php:117-133`, `takussan-api/app/Services/Membership/AgencyRoleService.php:268,304-327`, `takussan-web/src/components/admin/roles/AgencyRoleEditor.tsx:109-121`
 - Constat :
@@ -8512,10 +8513,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - L'éditeur ne prévient de rien avant l'envoi (lu).
   - Établi comment : lecture, puis requêtes HTTP de test.
 - Piste : appliquer la même règle au remplacement des capacités : refuser si plus aucun admin de l'agence ne tient `team.assign_role` après l'écriture, compté sous verrou. Test : les deux voies rendent le même 422 ; avec un second admin qui garde la capacité, 200.
+- Mesure (2026-12-24, 1f93bcac6, mesureur) : relu `replaceCapabilities`, `assertNotLastAdminLosingControl`, `AgencyRoleEditor` et TCK-279 ; test temporaire (retiré ; requêtes HTTP, base de test, charge 2 à 4 sur 8 cœurs) → seul admin au rôle personnalisé : réaffectation à un rôle sans `team.assign_role` 422 `last_administrator`, retrait de `team.assign_role` et `roles.edit_custom` de son propre rôle 200, puis lecture des rôles 403, remise des capacités 403, reprise du rôle système 404, promotion d'un agent 403 ; administrateur principal : mêmes réponses, promotion 200. Le constat tient en entier. Hors du constat : un second admin SUSPENDU compte comme survivant, la réaffectation passe alors à 200. Classement : A1, TCK-279 interdit au dernier admin de perdre `team.assign_role`, et le message existe ; le correctif attendu refuse en 422 `last_administrator`, dans `replaceCapabilities` et sous verrou, l'écriture qui retire `team.assign_role` au rôle quand aucun admin de l'agence ne la tiendrait plus après elle, avec la même définition du survivant que la réaffectation ; un rôle que personne ne porte, ou qui n'avait pas la capacité, reste modifiable.
 
 ### Une demande de contact part au seul administrateur qui ne peut pas la lire, et l'agent qui le peut n'est pas prévenu
 - Réf : P291.03
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Lead/ContactLeadService.php:94-120`, `takussan-api/app/Policies/PropertyContactLeadPolicy.php:33-43`
 - Constat :
@@ -8527,10 +8529,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - `VisitNotifier` choisit ses destinataires par la même méthode (lu, l. 202) ; l'effet sur les visites n'est pas mesuré.
   - Établi comment : lecture, puis requêtes HTTP de test.
 - Piste : filtrer admins et délégués par la règle de lecture, puis chercher les agents si la liste est vide. Test : les trois agences ci-dessus → avis à l'agent, 409, 409.
+- Mesure (2026-12-24, 1f93bcac6, mesureur) : relu `recipientsFor`, `agencyReaders`, `forProperty`, `PropertyContactLeadPolicy`, `VisitNotifier`, `PropertyVisitPolicy::agitPourLeBien` et `PublicPropertyController::visitRequest` ; test temporaire (retiré ; requêtes HTTP, base de test, charge 2 à 4 sur 8 cœurs) → admin sans `crm.view_all` ni `crm.assign` et agent système : 201, avis à l'admin seul, sa liste 0 et sa fiche 403, l'agent lit la demande (1 et 200) sans avis ; même admin sans agent : 201 ; agent sans ces capacités et aucun admin : 409 ; admin qui garde `crm.assign` seule : avis, liste 1 et fiche 200. Le constat tient en entier. Visites, point non mesuré du constat : tout le personnel actif agit sur une visite sans capacité `crm.*` (lu), donc l'avis de visite à l'admin est juste, et filtrer `agencyReaders` ou `recipientsFor` pour tous refuserait à tort des demandes de visite. Classement : A1, TCK-590 écrit « jamais de 201 pour une demande que personne ne lira » et un 409 seulement si personne dans l'agence ne peut la lire ; le correctif attendu filtre, pour la seule demande de contact, les admins et délégués par la règle de lecture d'une demande sans destinataire (`crm.view_all` ou `crm.assign`), cherche les agents par la même règle si la liste est vide, et laisse les visites inchangées, avec un test qui le garde.
 
 ### Un agent à qui l'on donne `owners.update` n'a aucun écran pour s'en servir, et l'API lui rend la fiche qu'elle lui refuse
 - Réf : P291.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V2, V3 : ouvrir la fiche du bailleur à qui tient `owners.update`, ou retirer le geste à l'agent
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Policies/OwnerProfilePolicy.php:91-95,114-122`, `takussan-api/app/Http/Controllers/Api/OwnerProfileController.php:102`, `takussan-web/src/lib/owners/fiche-accessible.ts:10-12`, `takussan-web/src/components/owners/fiche/FicheDuBailleur.tsx:630`
 - Constat :
@@ -8541,10 +8544,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Même famille que P290.01 et P290.02 : la réponse d'un geste rend ce que la lecture refuse.
   - Établi comment : lecture, puis requêtes HTTP de test.
 - Piste : choisir. Soit la fiche s'ouvre à qui tient `owners.update`, écran et API ensemble ; soit le geste exige aussi la lecture, et la capacité ne se propose plus à un rôle d'agent. Test : lecture et geste s'accordent pour cet acteur ; `GesteEtFicheParityTest` gagne un acteur qui reçoit une capacité de plus que son rôle système.
+- Mesure (2026-12-24, 1f93bcac6, mesureur) : relu `OwnerProfilePolicy`, `OwnerProfileController::update`, `fiche-accessible.ts` et ses lecteurs ; test temporaire (retiré ; requêtes HTTP, base de test, charge 2 à 4 sur 8 cœurs) → agent avec `owners.update` : fiche 403, `PATCH` du plafond 200 avec la fiche entière en réponse ; agent au rôle système : 403 et 403. Le constat tient, avec une portée moindre : le carnet `GET /api/owners` rend déjà à cet agent le téléphone, l'e-mail, le RIB masqué, le reste à verser et l'encaissé du mois ; la réponse du geste y ajoute surtout l'adresse, le détail des chiffres du mois et le taux de commission de l'agence. Classement : V2 et V3, la Piste propose deux options contraires, et le docblock de `viewDetail` laisse l'accès de l'agent « à trancher ». Recommandation : ouvrir la fiche, écran et API, à qui tient `owners.update`, puisque `docs/models-spec.md` écrit qu'un rôle personnalisé peut la donner à l'agent ; RIB en clair et départ du bailleur restent à l'admin.
 
 ### Qui peut modifier ou attribuer les rôles s'accorde à lui-même tout le reste, approbation des reversements comprise
 - Réf : P291.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : borner ce qu'un membre s'accorde par `roles.edit_custom` ou `team.assign_role`
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Policies/AgencyRolePolicy.php:50-59,77-88`, `takussan-api/app/Http/Requests/Agency/SyncCapabilitiesRequest.php:30-49`, `takussan-api/app/Http/Controllers/Api/Profile/AgencyRoleController.php:29-56`
 - Constat :
@@ -8556,10 +8560,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Atténuation : le changement de capacités est journalisé et déclenche une alerte de gouvernance (lu, `GovernanceAlertService.php:31`).
   - Établi comment : lecture, puis requêtes HTTP de test. Aucune règle écrite trouvée qui l'interdise : d'où 🟠.
 - Piste : à trancher. Soit borner : on n'accorde que ce qu'on tient, et on ne touche ni à son rôle ni à son affectation, l'administrateur principal excepté. Soit le dire dans l'éditeur, à côté des deux cases. Test : les deux requêtes ci-dessus.
+- Mesure (2026-12-24, 1f93bcac6, mesureur) : relu `AgencyRolePolicy`, `SyncCapabilitiesRequest`, `AgencyRoleController`, `AgencyRoleService::assign`, `UserRoleController::assertRoleChangeable` et `GovernanceAlertService` ; test temporaire (retiré ; requêtes HTTP, base de test, charge 2 à 4 sur 8 cœurs) → agent avec `roles.edit_custom`, toutes les capacités d'agence sur son propre rôle : 200, il tient ensuite `payouts.approve` et `team.remove` ; admin sans `payouts.approve` ni `roles.edit_custom`, sur son propre profil vers le rôle système : 200, il tient ensuite `payouts.approve`. Le constat tient en entier. Alerte de gouvernance : `role_capabilities_changed` est dans sa liste, `role_assigned` n'y est pas (lu) ; la seconde voie est journalisée sans alerter. Classement : V2, borner retire à des comptes un geste qu'ils ont aujourd'hui, et aucune règle écrite ne l'interdit. Recommandation : n'accorder que ce qu'on tient soi-même et ne toucher ni à son rôle ni à son affectation, administrateur principal excepté ; ajouter `role_assigned` aux alertes.
 
 ### Les crédits : l'administrateur sans `boost.spend` reçoit l'avis et le menu d'une page fermée, l'agent qui la tient n'a ni l'un ni l'autre
 - Réf : P291.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : la page « Crédits » au menu de l'agent qui tient `boost.spend`, et la phrase de la page réservée
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Credits/CreditExpiryNotifier.php:41-43`, `takussan-api/app/Policies/CreditLotPolicy.php:12-15`, `takussan-web/src/lib/navigation/acces-app.ts:29-31`, `takussan-web/src/lib/navigation/catalogue.ts:230`, `takussan-web/src/components/layout/MenuDuCompte.tsx:88`
 - Constat :
@@ -8568,10 +8573,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Au menu, « Crédits » et le solde suivent le rôle d'admin (`voitLePortefeuille`), pas la capacité (lu). L'admin ouvre donc une page « réservée aux administrateurs de l'espace » alors qu'il en est un ; l'agent, qui peut dépenser depuis un bien, ne trouve pas la page (lu, écran non joué).
   - Établi comment : lecture, puis test temporaire sur l'avis et l'API.
 - Piste : juger l'avis, l'entrée de menu et le solde par `boost.spend`, et corriger la phrase de la page réservée. Test : les deux membres ci-dessus, côté API et catalogue de navigation.
+- Mesure (2026-12-24, 1f93bcac6, mesureur) : relu `CreditExpiryNotifier`, `CreditLotPolicy`, `acces-app.ts`, `catalogue.ts`, `MenuDuCompte.tsx`, `Navbar.tsx` et ADR-0061 § 1 et § 4 ; test temporaire (retiré ; requêtes HTTP, base de test, charge 2 à 4 sur 8 cœurs) → lot qui expire demain : admin sans `boost.spend`, 1 avis, `/api/credits` et `/api/credits/balance` 403 ; agent qui la tient, 0 avis, 200 et 200. Écran relu, non joué : l'entrée du menu et le solde suivent `isAdmin`, y compris dans la barre du site public, et la page refusée titre « Cette page est réservée aux administrateurs de l'espace ». Le constat tient en entier. Classement : V7, une entrée de menu neuve pour l'agent et un texte à réécrire ; ADR-0061 dit seulement que la tâche « prévient l'espace », sans nommer qui. Recommandation : avis, menu et solde jugés par `boost.spend`, l'avis revenant aux admins si personne ne la tient ; titre proposé : « Cette page est réservée aux membres qui peuvent dépenser les crédits de l'espace ».
 
 ### « Créer un rôle » sans « Modifier un rôle » produit un rôle vide que son auteur ne peut ni remplir ni supprimer
 - Réf : P291.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : ce que l'écran propose et dit à qui crée un rôle sans pouvoir le modifier
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Requests/Agency/StoreAgencyRoleRequest.php:33-62`, `takussan-web/src/components/admin/roles/AgencyRolesConsole.tsx:56-58`, `takussan-web/src/components/admin/roles/CreateRoleDialog.tsx`
 - Constat :
@@ -8580,10 +8586,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le dialogue lui promet pourtant : « Vous pourrez ensuite cocher ses capacités. » (lu, `admin.roles.create.description`). L'éditeur s'ouvre ensuite en lecture seule, sans dire pourquoi : la note n'existe que pour un rôle système (lu).
   - Établi comment : lecture, puis requêtes HTTP de test.
 - Piste : dire dans l'éditeur que la première case demande la seconde (voir P291.08), ou n'offrir à cet auteur que le clone. Expliquer la lecture seule dans tous les cas. Test du dialogue avec `roles.create_custom` seule.
+- Mesure (2026-12-24, 1f93bcac6, mesureur) : relu `StoreAgencyRoleRequest`, `AgencyRolesConsole.tsx`, `CreateRoleDialog.tsx`, `AgencyRoleEditor.tsx` et `admin.roles.create.description` ; test temporaire (retiré ; requêtes HTTP, base de test, charge 2 à 4 sur 8 cœurs) → admin avec `roles.create_custom` sans `roles.edit_custom` ni `roles.delete_custom` : création 201 sans capacité, puis remplir 403, renommer 403, supprimer 403 ; la création par copie d'un rôle rend 201 avec ses 22 capacités : cette voie-là lui sert. Écran relu, non joué : la lecture seule n'est expliquée que pour un rôle système. Le constat tient en entier. Classement : V7, la Piste propose deux options et un texte neuf. Recommandation : sans `roles.edit_custom`, le dialogue exige un rôle à copier et ne promet plus de cocher ensuite ; l'éditeur en lecture seule dit que modifier un rôle demande la capacité « Modifier un rôle personnalisé ».
 
 ### L'éditeur de rôles ne dit pas qu'une capacité en demande une autre, ou n'agit pas pour le type de profil choisi
 - Réf : P291.08
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : dire dans l'éditeur les capacités qui en demandent une autre ou n'agissent pas pour ce rôle
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/admin/roles/CapabilityMatrix.tsx`, `takussan-api/app/Services/Membership/CapabilityEnforcementInventory.php:28-37`, `takussan-api/app/Policies/PayoutPolicy.php:77-91`, `takussan-api/app/Policies/BankStatementPolicy.php:21-34`
 - Constat :
@@ -8596,6 +8603,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - P148.02 a ouvert la page Équipe à ses capacités, sans rien changer à la matrice (lu).
   - Établi comment : lecture, et une requête HTTP de test pour `payments.reconcile`.
 - Piste : servir avec `GET /api/capabilities` les prérequis et les types de profil où chaque capacité agit, et afficher la raison à côté de la case, comme pour « sans effet ». Garde : un test qui compare ce catalogue aux policies pour les cas ci-dessus.
+- Mesure (2026-12-24, 1f93bcac6, mesureur) : relu `CapabilityMatrix.tsx` (props : catalogue, valeur, lecture seule, sans le type de profil), `CapabilityEnforcementInventory`, `PayoutPolicy::approve`, `LeasePolicy::reviewRent`, `RentReviewService`, `BankStatementPolicy`, `pages-admin.ts` et l'amendement d'ADR-0003 du 2026-10-24 ; test temporaire (retiré ; requêtes HTTP, base de test, charge 2 à 4 sur 8 cœurs) → agent dont le rôle porte `payments.reconcile` : relevés 403. Lu, non joué : `payouts.approve` exige `payouts.create` ; pour le personnel, `leases.rent_review_force` n'est jugée qu'après `leases.rent_review` ; la page des rôles exige `team.assign_role`. Le constat tient en entier, et le manque est déjà inscrit dans ADR-0003 (« l'éditeur ne le dit pas »), sans décision de le combler. Classement : V7, un affichage et des textes neufs, avec un ajout au contrat de `GET /api/capabilities`. Recommandation : servir pour chaque capacité ses prérequis et les types de profil où elle agit, afficher la raison sous la case sans la désactiver ; la même mention couvrirait P291.07.
 
 ### L'export des reversements et des clients rend un fichier vide, sans explication, à qui peut exporter mais pas lire
 - Réf : P291.09
