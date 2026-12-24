@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\Payments\Drivers\OrangeMoneyDriver;
 use App\Services\Payments\Drivers\WaveDriver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Tests\Support\LeaseDueFixture;
 use Tests\TestCase;
@@ -80,6 +81,26 @@ class PaymentProvidersEndpointTest extends TestCase
         $this->actingAs($ctx['tenant'], 'sanctum');
         $this->providers($ctx['payment']->id)->assertOk()->assertJsonPath('data.providers', []);
         $this->assertContains('webhook_secret', WaveDriver::CREDENTIAL_KEYS);
+    }
+
+    /**
+     * TCK-3344 (P282.02) — des identifiants indéchiffrables rendaient 500. L'intégration n'est pas
+     * proposée, l'initiation la refuse, et la globale ne prend pas sa place : le loyer de l'agence
+     * n'est pas encaissé par la plateforme parce qu'une clé est abîmée.
+     */
+    public function test_an_integration_with_unreadable_credentials_is_neither_offered_nor_replaced(): void
+    {
+        $ctx = $this->leaseDue();
+        DB::table('integrations')->where('agency_id', $ctx['agency']->id)->update(['credentials' => 'illisible']);
+        Integration::factory()->create(['agency_id' => null, 'provider' => 'wave', 'is_active' => true,
+            'credentials' => $this->credentials(WaveDriver::CREDENTIAL_KEYS)]);
+
+        $this->actingAs($ctx['tenant'], 'sanctum');
+        $this->providers($ctx['payment']->id)->assertOk()->assertJsonPath('data.providers', []);
+        $this->postJson("/api/lease-payments/{$ctx['payment']->id}/initiate", ['provider' => 'wave'])
+            ->assertStatus(422)->assertJsonPath('code', 'payment.provider_not_available');
+
+        Http::assertNothingSent();
     }
 
     /**

@@ -39,6 +39,7 @@ use App\Services\Payout\ObservedRefundPayout;
 use App\Services\Payout\PayoutClawbacks;
 use App\Services\Webhooks\WebhookJournal;
 use Carbon\Carbon;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -141,7 +142,17 @@ class PaymentGatewayService
     /** @param  list<string>  $keys */
     private function hasCredentials(Integration $integration, array $keys): bool
     {
-        $credentials = is_array($integration->credentials) ? $integration->credentials : [];
+        try {
+            $credentials = is_array($integration->credentials) ? $integration->credentials : [];
+        } catch (DecryptException) {
+            // TCK-3344 (P282.02) — illisible vaut non rempli : ni 500 au payeur, ni relance perdue.
+            Log::error('[payments] identifiants indéchiffrables, fournisseur non proposé', [
+                'integration_id' => $integration->id,
+                'provider' => $integration->provider,
+            ]);
+
+            return false;
+        }
         foreach ($keys as $key) {
             if (! is_scalar($credentials[$key] ?? null) || trim((string) $credentials[$key]) === '') {
                 return false;
