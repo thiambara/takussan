@@ -252,6 +252,13 @@ trait HasQueryBuilder
                 if (trim($value) === '') {
                     return;
                 }
+                // TCK-3551 (P301.05) — hors UTF-8, rien n'est trouvé (la règle de `BookingSearch`) : le client du
+                // moteur ne sait pas l'encoder en JSON, et rendait 500.
+                if (! mb_check_encoding($value, 'UTF-8')) {
+                    $q->whereRaw('1 = 0');
+
+                    return;
+                }
 
                 $model = $q->getModel();
 

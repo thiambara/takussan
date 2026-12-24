@@ -66,6 +66,7 @@ import { LeaseChainTimeline } from './LeaseChainTimeline';
 import { LeasePaymentDialog } from './LeasePaymentDialog';
 import { LeaseRenewalDialog } from './LeaseRenewalDialog';
 import { LeaseSchedule, ordreDeLEcheancier } from './LeaseSchedule';
+import { BienDuBailALouer } from './BienDuBailALouer';
 import { LeaseSignaturePanel } from './LeaseSignaturePanel';
 import { AbandonnerLeBrouillon } from './fiche/AbandonnerLeBrouillon';
 import { CarteCaution, CarteDuree, CarteLoyer, totalDuDeLEcheance } from './fiche/CartesDuBail';
@@ -235,6 +236,8 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
   const [gesteOuvert, setGesteOuvert] = useState<GesteSecondaire | null>(null);
   const [encaisser, setEncaisser] = useState<{ readonly paiement: number | null } | null>(null);
   const [feuilleGestes, setFeuilleGestes] = useState(false);
+  // TCK-3536 — vrai dès l'activation d'ici : le dialogue s'ouvre quand le bail relu porte le geste.
+  const [passerLeBien, setPasserLeBien] = useState(false);
   const [erreurEcheancier, setErreurEcheancier] = useState<string | null>(null);
   // TCK-2645 (lot 3) — « Les n échéances » est l'action de la carte (maquette a-1) : la fiche tient l'état.
   const [toutesLesEcheances, setToutesLesEcheances] = useState(echeancierDeLUrl);
@@ -485,13 +488,16 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
               {/* Le panneau ne se rend qu'avant l'activation : vide, son ancre empêcherait `empty:hidden` (maquette a-1 : +13,5 px). */}
               {lease.status === 'draft' || lease.status === 'pending_signature' ? (
                 <div id="signature" className="scroll-mt-20">
-                  <LeaseSignaturePanel lease={lease} />
+                  <LeaseSignaturePanel lease={lease} onActive={() => setPasserLeBien(true)} />
                 </div>
               ) : null}
               {principal?.type === 'envoyer-signature' && principal.bloque ? (
                 <p className="text-sm text-muted-foreground" data-testid="signature-bloquee">
                   {t(`gestes.bloque.${principal.bloque}`)}
                 </p>
+              ) : null}
+              {a?.mark_property_rented === true && lease.property ? (
+                <BienDuBailALouer leaseId={lease.id} property={lease.property} ouvert={passerLeBien} onOuvrir={setPasserLeBien} />
               ) : null}
               <EarlyTerminationBanner lease={lease} canCancel={a?.cancel_early_termination === true} locataire={locataire} />
               <DepositRefundBanner

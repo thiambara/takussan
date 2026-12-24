@@ -3,6 +3,7 @@
 namespace App\Services\Property;
 
 use App\Models\Enums\LeaseStatus;
+use App\Models\Enums\LeaseType;
 use App\Models\Lease;
 use App\Services\Dashboard\PortfolioMetrics;
 use Illuminate\Contracts\Database\Query\Builder as QueryContract;
@@ -79,6 +80,23 @@ final class Occupation
             ->whereNotExists(fn (Builder $newer) => self::occupying($newer->selectRaw('1')->from('leases as newer'), 'newer')
                 ->whereColumn('newer.property_id', "{$table}.property_id")
                 ->whereRaw("(newer.start_date, newer.id) > ({$table}.start_date, {$table}.id)"));
+    }
+
+    /**
+     * TCK-3538 (P300.06) — les locations signées qui n'ont pas commencé : `active`, début après aujourd'hui. Elles
+     * n'occupent rien encore ; le bien reste `vacant` au filtre et au taux du jour, mais il n'est plus à relouer.
+     *
+     * @template TBuilder of QueryContract
+     *
+     * @param  TBuilder  $leases
+     * @return TBuilder
+     */
+    public static function upcoming(QueryContract $leases, string $table = 'leases'): QueryContract
+    {
+        return $leases->whereNull("{$table}.deleted_at")
+            ->where("{$table}.status", LeaseStatus::Active->value)
+            ->where("{$table}.type", '!=', LeaseType::Sale->value)
+            ->whereDate("{$table}.start_date", '>', now()->toDateString());
     }
 
     /**

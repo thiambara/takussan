@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Services\Admin\PlatformSettingService;
 use App\Services\Model\LeaseService;
 use App\Services\Property\CoutDEntree;
+use App\Services\Property\DemandesOuvertes;
 use App\Support\ScopedSetting;
 
 /**
@@ -62,12 +63,14 @@ final class LeaseDefaults
         private readonly PlatformSettingService $platform,
         private readonly RentReviewService $rentReview,
         private readonly EarlyTerminationService $earlyTermination,
+        private readonly DemandesOuvertes $demandes,
     ) {}
 
     /**
+     * @param  Lease|null  $bail  le brouillon à faire signer, quand il existe déjà
      * @return array<string, mixed>
      */
-    public function for(Property $property, User $user): array
+    public function for(Property $property, User $user, ?Lease $bail = null): array
     {
         $agencyId = $property->agency_id !== null ? (int) $property->agency_id : null;
         // TCK-3238 (P268.03) — la devise que la création écrira ; un prix affiché dans une autre ne s'y relit pas.
@@ -137,6 +140,11 @@ final class LeaseDefaults
                 ->get(['id', 'customer_id'])
                 ->map(fn (Booking $b) => ['id' => (int) $b->id, 'customer_id' => (int) $b->customer_id])
                 ->all(),
+            // TCK-3540 (P300.07) — les visites à venir que l'appelant peut annuler : l'écran les montre avant la signature,
+            // aucune n'est annulée seule. Le locataire d'un renouvellement est déjà dans les lieux ; une vente ne loue rien.
+            'upcoming_visits' => ($bail->type ?? $this->leaseType($property)) === LeaseType::Sale || $bail?->renewed_from_lease_id !== null
+                ? []
+                : $this->demandes->visites($property, $user),
             // ADR-0148 (TCK-3479) — les baux en cours du bien, leur fin effective comprise : le formulaire prévient quand
             // les dates saisies en croisent un, sans bloquer le brouillon ; l'activation, elle, refusera.
             'ongoing_leases' => BauxEnCours::duBien((int) $property->id)

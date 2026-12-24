@@ -33,6 +33,7 @@ type Geste = 'signaler' | 'contacter' | 'voirLeBail' | 'planifier' | 'creerUnBai
  *  · vacant, hors personnel (le bailleur) : « Publier l'annonce » (s'il n'est pas en ligne et que l'API la lui
  *    accorde) remplace « Planifier une visite », réservée au personnel actif de l'agence du bien ;
  *  · à vendre (sans bail) : « Planifier une visite » (personnel) + « Modifier l'annonce » (si l'API l'accorde).
+ *  · vacant, prochain bail signé (TCK-3538) : ni « Publier », ni geste mis en avant — « Créer un bail » reste possible.
  * P257.04 (ADR-0139) — les deux derniers gestes se lisent dans `abilities`.
  */
 export function gestesDeLaBarre(property: PropertyDetail, personnelActif: boolean): readonly Geste[] {
@@ -47,6 +48,7 @@ export function gestesDeLaBarre(property: PropertyDetail, personnelActif: boolea
     return [...(personnelActif ? (['planifier'] as const) : []), ...(property.abilities?.update === true ? (['modifierLAnnonce'] as const) : [])];
   }
   if (personnelActif) return ['planifier', 'creerUnBail'];
+  if (occupation.next_lease) return ['creerUnBail'];
   return property.is_online === false && property.abilities?.publish === true ? ['publier', 'creerUnBail'] : ['creerUnBail'];
 }
 
@@ -72,6 +74,7 @@ export function BarreDuBien({
   const [planifier, setPlanifier] = useState(false);
   const gestes = gestesDeLaBarre(property, personnelActif);
   const occupation = property.occupancy ?? null;
+  const dejaReloue = occupation?.state === 'vacant' && Boolean(occupation.next_lease);
   if (gestes.length === 0) return null;
   const nom = nomDuLocataire(occupation);
   const telephone = occupation?.tenant?.phone ?? null;
@@ -129,7 +132,7 @@ export function BarreDuBien({
   return (
     <>
       {aEnregistrer ? null : (
-        <BarreDAction data-testid="barre-du-bien">{gestes.map((geste, i) => rendre(geste, i === gestes.length - 1))}</BarreDAction>
+        <BarreDAction data-testid="barre-du-bien">{gestes.map((geste, i) => rendre(geste, !dejaReloue && i === gestes.length - 1))}</BarreDAction>
       )}
       {gestes.includes('contacter') && nom && isReachable(telephone) ? (
         <FeuilleDuBas open={contacter} onOpenChange={setContacter} titre={t('contacter.titre', { nom })}>

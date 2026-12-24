@@ -234,6 +234,25 @@ describe('TCK-2639 — l’onglet Location', () => {
     expect(screen.getByRole('button', { name: /Publier l’annonce/ })).toBeInTheDocument();
   });
 
+  it('TCK-3538 — prochain bail signé : « Loué à partir du … », le bail en avant, « Créer un bail » possible, « Publier » absent', () => {
+    const reloue = (next_lease: OccupationDuBien['next_lease']) =>
+      bien({ state: 'vacant', vacant_since: ilYA(12), lease: null, tenant: null, rent: null, current_month: null, next_lease });
+    const signe = { start_date: '2099-01-15', id: 12, tenant: { id: 3, first_name: 'Mariama', last_name: 'Sow', phone: null } };
+    const { unmount } = location(reloue(signe), true);
+    expect(screen.getByTestId('etat-vacant')).toHaveTextContent('Loué à partir du 15 janv. 2099');
+    expect(screen.getByText('Bail signé avec Mariama Sow.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Voir le bail' })).toHaveAttribute('href', '/app/leases/12');
+    expect(screen.getByRole('link', { name: /Créer un bail/ })).toHaveClass('bg-fond-contour');
+    expect(screen.queryByRole('button', { name: /Publier l’annonce/ })).toBeNull();
+    unmount();
+
+    // Sans droit sur ce bail : la date, sans le nom ni le lien.
+    render(withIntl(<CarteOccupation property={reloue({ start_date: '2099-01-15' })} personnel lienVersLeBailleur />));
+    expect(screen.getByText('Loué à partir du 15 janv. 2099')).toBeInTheDocument();
+    expect(screen.queryByText('Locataire')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Voir le bail' })).toBeNull();
+  });
+
   it('jamais loué : « Sans locataire », et pas de « Publier » pour un bien déjà en ligne', () => {
     location(bien({ state: 'vacant', vacant_since: null, lease: null, tenant: null, rent: null, current_month: null }, { is_online: true }), true);
     expect(screen.getByTestId('etat-vacant')).toHaveTextContent('Sans locataire');
@@ -366,6 +385,7 @@ describe('TCK-2639 — la barre du téléphone (AC5)', () => {
     expect(gestesDeLaBarre(bien(occupe({})), true)).toEqual(['signaler', 'contacter']);
     expect(gestesDeLaBarre(bien(vacant), true)).toEqual(['planifier', 'creerUnBail']);
     expect(gestesDeLaBarre(bien(vacant), false)).toEqual(['publier', 'creerUnBail']);
+    expect(gestesDeLaBarre(bien({ ...vacant, next_lease: { start_date: '2099-01-15' } }), false)).toEqual(['creerUnBail']);
     expect(gestesDeLaBarre(bien(injoignable), true)).toEqual(['signaler', 'voirLeBail']);
     expect(gestesDeLaBarre(bien(masque), false)).toEqual(['signaler', 'voirLeBail']);
     expect(gestesDeLaBarre(bien(vente, { contract_type: 'sale' }), true)).toEqual(['planifier', 'modifierLAnnonce']);

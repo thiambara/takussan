@@ -9,6 +9,7 @@ use App\Models\Enums\BookingKind;
 use App\Models\Enums\BookingStatus;
 use App\Models\Enums\ContractType;
 use App\Models\Enums\LeaseStatus;
+use App\Models\Enums\PropertyStatus;
 use App\Models\Enums\PropertyVisibility;
 use App\Models\Enums\RentPeriod;
 use App\Models\Lease;
@@ -259,5 +260,40 @@ class CandidatureSurUnBienDejaLoueTest extends ApiTestCase
         app()->call([app(ClotureDesCandidaturesSeeder::class), 'run']);
 
         $this->assertSame(BookingStatus::Rejected, $couverte->refresh()->status);
+    }
+
+    /**
+     * TCK-3542 (P300.08, validé sur délégation) — le statut du bien, relu à la confirmation : une offre d'achat ne
+     * s'accepte plus sur un bien vendu, ni par l'API ni à l'écran ; aucun autre statut ne refuse.
+     */
+    public function test_une_offre_ne_s_accepte_plus_sur_un_bien_vendu(): void
+    {
+        $aVendre = Property::factory()->published()->create(['agency_id' => $this->agence->id, 'contract_type' => ContractType::Sale, 'price' => 60_000_000]);
+        $offre = $this->demande(BookingKind::Offer, null, null, $aVendre);
+        $acceptable = fn (): bool => $this->actingAsApi($this->agent)->getJson("/api/bookings/{$offre->id}")->assertOk()->json('data.abilities.confirm');
+        $this->assertTrue($acceptable());
+
+        $aVendre->update(['status' => PropertyStatus::Sold]);
+        $this->assertFalse($acceptable());
+        $this->confirmer($offre)->assertStatus(422)->assertJsonPath('code', 'booking.property_unavailable');
+        $this->assertSame(BookingStatus::Pending, $offre->refresh()->status);
+
+        foreach ([PropertyStatus::Rented, PropertyStatus::Unavailable, PropertyStatus::UnderMaintenance] as $statut) {
+            $aVendre->update(['status' => $statut]);
+            $this->assertTrue($acceptable(), $statut->value);
+        }
+        $this->confirmer($offre)->assertOk();
+    }
+
+    /** TCK-3542 — un bien `rented` prévient à l'écran (la fiche lit son statut) et ne refuse pas (décision 6). */
+    public function test_une_candidature_sur_un_bien_marque_loue_s_accepte_et_son_statut_se_lit(): void
+    {
+        $this->location->update(['status' => PropertyStatus::Rented]);
+        $candidature = $this->demande();
+
+        $this->actingAsApi($this->agent)->getJson("/api/bookings/{$candidature->id}")->assertOk()
+            ->assertJsonPath('data.abilities.confirm', true)
+            ->assertJsonPath('data.property.status', 'rented');
+        $this->confirmer($candidature)->assertOk();
     }
 }

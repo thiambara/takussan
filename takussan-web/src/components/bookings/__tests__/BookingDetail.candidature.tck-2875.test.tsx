@@ -291,6 +291,24 @@ describe('BookingDetail — candidature, conditions et dossier (TCK-2875)', () =
     for (const b of within(pieces).queryAllByRole('button')) expect(b.getAttribute('aria-label')).toMatch(/^(Prendre une photo|Déposer un fichier) : /);
   });
 
+  it('TCK-3542 (P300.08) — accepter sur un bien « Loué » prévient et laisse le geste ; pas sur un bien libre', async () => {
+    const ouvrir = (status: string) => {
+      const vue = rendre({ ...OUSMANE, property: { ...OUSMANE.property, status } });
+      const carte = document.querySelector<HTMLElement>('[data-slot="decision-de-la-candidature"]')!;
+      fireEvent.click(within(carte).getByRole('button', { name: 'Accepter' }));
+      return vue;
+    };
+    const avis = fr.bookings.detail.decision.bienLoue;
+    const loue = ouvrir('rented');
+    const feuille = await screen.findByRole('dialog');
+    expect(within(feuille).getByText(avis)).toBeInTheDocument();
+    expect(within(feuille).getByRole('button', { name: 'Accepter' })).toBeEnabled();
+    loue.unmount();
+    ouvrir('published');
+    await screen.findByRole('dialog');
+    expect(screen.queryByText(avis)).toBeNull();
+  });
+
   it('une offre (TCK-2876) n’a ni section Dossier ni pastille Garant', () => {
     rendre({ ...OUSMANE, kind: 'offer', property: { ...OUSMANE.property, contract_type: 'sale' }, dossier: { received: 1, required: 2, missing: ['proof_of_funds'] }, has_guarantor: false });
     expect(document.querySelector('[data-slot="pieces-du-dossier"]')).toBeNull();

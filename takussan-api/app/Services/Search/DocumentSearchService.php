@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Policies\DocumentPolicy;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
+use Illuminate\Pagination\LengthAwarePaginator as Paginator;
 use Illuminate\Support\Carbon;
 use Laravel\Scout\Builder as ScoutBuilder;
 use Meilisearch\Endpoints\Indexes;
@@ -20,6 +21,11 @@ class DocumentSearchService
      */
     public function search(User $user, array $params): LengthAwarePaginator
     {
+        // TCK-3551 (P301.05) — hors UTF-8, rien n'est trouvé : le client du moteur ne sait pas l'encoder en JSON.
+        if (! mb_check_encoding($params['q'], 'UTF-8')) {
+            return new Paginator([], 0, (int) ($params['per_page'] ?? 20));
+        }
+
         // TCK-2759 (r4), puis TCK-2781 — la recherche suit la lecture (ADR-0099 § 1) : un téléversement
         // que `view()` refuse n'y passe pas — celui du personnel parti (règle d'auteur, TCK-2295), et un
         // document interne hors de son lecteur (le téléverseur suspendu, le sujet de la fiche, même

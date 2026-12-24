@@ -291,12 +291,12 @@ describe('/app/properties — le titre (TCK-2638)', () => {
 });
 
 describe('/app/properties — mode Annonces (TCK-2638, lot B)', () => {
-  it('AC3 : la liste porte `is_online` (pas l’occupation), les comptes viennent d’UN résumé, aucun per_page=1', async () => {
+  it('AC3 : la liste porte `is_online`, et l’occupation pour « loué et encore en ligne » (TCK-3536), les comptes viennent d’UN résumé, aucun per_page=1', async () => {
     await rendre({ mode: 'annonces' });
 
     expect(listes()).toHaveLength(1);
-    expect(listes()[0]).toContain('include=address,owner,collaborators,online');
-    expect(listes()[0]).not.toContain('occupancy');
+    expect(listes()[0]).toContain('include=address,owner,collaborators,online,offlineReasons,stats30d,occupancy,abilities');
+    expect(listes()[0]).not.toContain('filter[occupancy]');
     expect(resumes()).toHaveLength(1);
     expect(comptes()).toHaveLength(0);
     expect(apiRequest).toHaveBeenCalledTimes(2);
@@ -370,8 +370,8 @@ describe('/app/properties — le sélecteur et un compte sans bien à louer (TCK
 
     expect(screen.queryByTestId('mode')).toBeNull();
     expect(recus.liste.at(-1)).toMatchObject({ presentation: 'annonces' });
-    // La liste servie est celle des annonces : relue sans l'occupation ni « Retards d'abord ».
-    expect(listes().at(-1)).not.toContain('occupancy');
+    // La liste servie est celle des annonces : relue avec leurs chiffres, sans « Retards d'abord ».
+    expect(listes().at(-1)).toContain('stats30d');
     expect(listes().at(-1)).not.toContain('sort=retard');
     expect(recus.liste.at(-1)).toMatchObject({ page: { data: [{ id: 1 }] } });
   });

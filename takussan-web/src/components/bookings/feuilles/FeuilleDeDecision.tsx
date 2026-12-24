@@ -54,6 +54,8 @@ interface FeuilleDeDecisionProps {
   /** Le prénom du client : « Refuser et prévenir Ousmane ». */
   readonly prenom: string;
   readonly pending: boolean;
+  /** TCK-3542 — ce qu'il faut savoir avant d'accepter ; il prévient, il ne ferme pas le geste. */
+  readonly avertissement?: string | null;
   readonly onOpenChange: (open: boolean) => void;
   readonly onSubmit: (saisie: SaisieDeDecision) => Promise<void>;
 }
@@ -73,7 +75,7 @@ interface Saisie {
  *
  * P182.01 — l'erreur de l'API se dit dans la feuille, qui reste ouverte (ADR-0019).
  */
-export function FeuilleDeDecision({ action, nature, prenom, pending, onOpenChange, onSubmit }: FeuilleDeDecisionProps) {
+export function FeuilleDeDecision({ action, nature, prenom, pending, avertissement, onOpenChange, onSubmit }: FeuilleDeDecisionProps) {
   const t = useTranslations('bookings.detail');
   const tF = useTranslations('bookings.feuilles.decision');
   const messageErreur = useMessageErreurApi();
@@ -133,6 +135,11 @@ export function FeuilleDeDecision({ action, nature, prenom, pending, onOpenChang
           className="space-y-4 pt-1"
         >
           {refus ? null : <p className="text-sm text-muted-foreground">{t(`decision.${action}.description`)}</p>}
+          {action === 'confirm' && avertissement ? (
+            <p role="status" className="rounded-lg bg-warning/15 px-3 py-2 text-sm leading-snug text-foreground">
+              {avertissement}
+            </p>
+          ) : null}
           {enPastilles ? (
             <PastillesDeChoix
               libelle={tF('refuser.motif')}

@@ -417,12 +417,12 @@ export function useActivateLease(id: number) {
 
 /**
  * TCK-2643 — ce qu'un bail neuf reprend du bien, de l'agence et de la plateforme, avec la source de
- * chaque valeur. Lu dès qu'un bien est choisi ; rien n'est écrit.
+ * chaque valeur. Lu dès qu'un bien est choisi ; rien n'est écrit. `leaseId` : le brouillon à faire signer (TCK-3540).
  */
-export function useLeaseDefaults(propertyId: number | null | undefined) {
+export function useLeaseDefaults(propertyId: number | null | undefined, leaseId?: number) {
   return useApiQuery<ApiResponse<LeaseDefaults>>(
-    ['leases', 'defaults', propertyId ?? 0],
-    cheminApi`/api/leases/defaults${requete(new URLSearchParams({ property_id: String(propertyId ?? 0) }))}`,
+    ['leases', 'defaults', propertyId ?? 0, ...(leaseId === undefined ? [] : [leaseId])],
+    cheminApi`/api/leases/defaults${requete(new URLSearchParams({ property_id: String(propertyId ?? 0), ...(leaseId === undefined ? {} : { lease_id: String(leaseId) }) }))}`,
     // TCK-2832 — relus au retour sur l'onglet : « Modifier » ouvre les réglages de l'agence dans un
     // autre onglet, et le réglage changé là préremplit ici les champs que l'agent n'a pas touchés.
     { enabled: Boolean(propertyId && propertyId > 0), staleTime: 0 },

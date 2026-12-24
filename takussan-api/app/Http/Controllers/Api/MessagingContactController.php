@@ -153,6 +153,12 @@ class MessagingContactController extends Controller
                     if ($terms === '') {
                         return;
                     }
+                    // TCK-3551 (P301.05) — hors UTF-8, personne n'est trouvé.
+                    if (! mb_check_encoding($terms, 'UTF-8')) {
+                        $q->whereRaw('1 = 0');
+
+                        return;
+                    }
 
                     // P51.04 — le périmètre d'abord, en SQL, puis passé à Meilisearch en filtre sur
                     // `id` (filtrable dans `config/scout.php`) : le plafond se prend sur les seules

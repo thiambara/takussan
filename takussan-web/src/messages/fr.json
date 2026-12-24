@@ -3674,7 +3674,9 @@
       "private": "non public",
       "shareIntro": "Bonjour {firstName}, voici des biens qui correspondent à votre recherche :",
       "share": "{count, plural, =0 {Choisissez des biens à envoyer} one {Envoyer # bien sur WhatsApp} other {Envoyer # biens sur WhatsApp}}",
-      "noWhatsapp": "Sans numéro joignable, la sélection ne peut pas être envoyée par WhatsApp."
+      "noWhatsapp": "Sans numéro joignable, la sélection ne peut pas être envoyée par WhatsApp.",
+      "occupiedUntil": "Occupé jusqu’au {jour}",
+      "occupied": "Occupé"
     },
     "referent": {
       "title": "Référent",
@@ -13074,7 +13076,8 @@
           "label": "Motif d’annulation",
           "placeholder": "Ex. Indisponibilité exceptionnelle du logement.",
           "submit": "Annuler la réservation"
-        }
+        },
+        "bienLoue": "Ce bien est marqué « Loué ». Vérifiez que la date d’entrée demandée vient après le départ du locataire en place."
       },
       "forbidden": "Cette réservation relève d'une autre agence : vous n'y avez pas accès.",
       "refund": {
@@ -28444,7 +28447,8 @@
         "preavisSansDate": "Préavis",
         "vacantDepuis": "Vacant depuis {jours} j",
         "vacant": "Vacant",
-        "rembourse": "Reçu puis remboursé"
+        "rembourse": "Reçu puis remboursé",
+        "loueAPartirDu": "Loué à partir du {date}"
       },
       "etatCourt": {
         "paye": "Payé",
@@ -28456,7 +28460,8 @@
         "preavisSansDate": "Préavis",
         "vacantDepuis": "Vacant {jours} j",
         "vacant": "Vacant",
-        "rembourse": "Remboursé"
+        "rembourse": "Remboursé",
+        "loueAPartirDu": "Loué dès le {date}"
       },
       "loyer": {
         "parPeriode": "{montant} / {periode}",
@@ -28553,7 +28558,9 @@
         "ouvrir": "Ouvrir l’annonce"
       },
       "vacant": {
-        "detail": "Aucun bail ne court sur ce bien."
+        "detail": "Aucun bail ne court sur ce bien.",
+        "bailSigne": "Un bail signé va commencer.",
+        "bailSigneAvec": "Bail signé avec {nom}."
       },
       "loyers": {
         "titre": "Loyers",
@@ -29542,5 +29549,59 @@
     "partager": "Lien",
     "lienCopie": "Lien copié",
     "lienAide": "Copier un lien qui applique ces réglages à qui l’ouvre (préproduction)"
+  },
+  "bienLoue": {
+    "signalement": "Loué, mais encore en ligne",
+    "explication": "Un bail court sur ce bien et son annonce est toujours visible sur le site.",
+    "passer": "Passer le bien en « Loué »",
+    "passerPour": "Passer « {title} » en « Loué »",
+    "plusTard": "Plus tard",
+    "echec": "Le statut du bien n’a pas pu être changé.",
+    "rented": {
+      "titre": "Passer ce bien en « Loué » ?",
+      "corps": "Le bien <b>{title}</b> ne sera plus visible sur le site. Les personnes qui l’ont en favori seront prévenues. S’il est en Vedette, les jours pleins restants vous sont rendus en crédits.",
+      "passer": "Passer le bien en « Loué »",
+      "fait": "Le bien est passé en « Loué »."
+    },
+    "sold": {
+      "titre": "Passer ce bien en « Vendu » ?",
+      "corps": "Le bien <b>{title}</b> ne sera plus visible sur le site. Les personnes qui l’ont en favori seront prévenues. S’il est en Vedette, les jours pleins restants vous sont rendus en crédits.",
+      "passer": "Passer le bien en « Vendu »",
+      "fait": "Le bien est passé en « Vendu »."
+    },
+    "demandes": {
+      "titre": "Encore ouvert sur ce bien",
+      "aide": "Rien n’est refusé ni annulé d’office. Cochez ce que vous voulez clore : chaque personne est prévenue.",
+      "echec": "Une demande n’a pas pu être close. Le statut du bien n’a pas changé."
+    }
+  },
+  "demandesOuvertes": {
+    "visites": {
+      "titre": "{count, plural, one {Une visite est encore prévue sur ce bien} other {# visites sont encore prévues sur ce bien}}",
+      "aide": "Rien n’est annulé d’office. Cochez les visites à annuler : chaque visiteur est prévenu.",
+      "annuler": "Annuler les visites cochées",
+      "annulerN": "{count, plural, one {Annuler la visite cochée} other {Annuler les # visites cochées}}",
+      "fait": "{count, plural, one {Visite annulée.} other {# visites annulées.}}"
+    },
+    "ligne": {
+      "visite": "Visite de {nom}",
+      "application": "Candidature de {nom}",
+      "offer": "Offre de {nom}"
+    },
+    "sansNom": "une personne sans nom",
+    "statut": {
+      "scheduled": "À confirmer",
+      "confirmed": "Confirmée",
+      "pending": "En attente",
+      "accepted": "Acceptée"
+    },
+    "quandHeure": "{jour} à {heure}",
+    "quandTranche": "{jour}, {tranche}",
+    "tranches": {
+      "morning": "le matin",
+      "afternoon": "l’après-midi",
+      "evening": "en fin de journée"
+    },
+    "echec": "Cette demande n’a pas pu être close."
   }
 }
