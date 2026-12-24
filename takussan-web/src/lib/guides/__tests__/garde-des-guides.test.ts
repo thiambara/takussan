@@ -4,6 +4,8 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
+import { isFieldRelevant, type PropertyTypeValue } from '@/components/property-form/field-matrix';
+
 import { LANGUES_DES_GUIDES } from '../langues';
 import { GuideInvalide, RACINE_DES_GUIDES, lireLeGuide, lireLesGuides } from '../contenu';
 
@@ -102,6 +104,63 @@ describe('les guides du dépôt', async () => {
     expect(routeExiste('/places/dakar/point-e', routes)).toBe(true);
     expect(routeExiste('/places/dakar/point-e/rent/apartment/x', routes)).toBe(false);
     expect(routeExiste('/n-existe-pas', routes)).toBe(false);
+  });
+});
+
+// ── Ce que les guides disent du produit ───────────────────────────────────────────────────────────
+
+/**
+ * TCK-3462 (P280.01, P280.05, P280.06, P280.07) — « une promesse sur le produit ne dit que ce que le code
+ * fait » (TCK-3030). Les phrases que le code démentait, et celles que le porteur a retenues à leur place.
+ * Relevés à l'appui : `SendOwnerStatements`, `Agency::awaitsFirstVerification`, `LandlordSignatory`,
+ * `PaymentGatewayService::availableProviders`.
+ */
+const PROMESSES: readonly (readonly [string, 'fr' | 'en', string, string])[] = [
+  ['gestion-locative', 'fr', 'un avis vous prévient si un loyer a été encaissé le mois précédent', 'vous est envoyé le premier de chaque mois'],
+  ['gestion-locative', 'en', 'a notice tells you if rent was collected the month before', 'is sent to you on the first of each month'],
+  ['gestion-locative', 'fr', 'par le locataire et par vous, ou par l’agence en votre nom, au titre du mandat', 'se signe par les deux parties'],
+  ['gestion-locative', 'en', 'by the tenant and by you, or by the agency on your behalf under the mandate', 'signed by both parties'],
+  ['gestion-locative', 'fr', 'sont réglés par l’agence', 'sont réglés sur votre fiche'],
+  ['gestion-locative', 'en', 'are set by the agency', 'are set on your record'],
+  ['gestion-locative', 'fr', 'si votre agence l’a activé', 'peut payer en ligne par Wave'],
+  ['gestion-locative', 'en', 'if your agency has enabled it', 'can pay online with Wave'],
+  ['verifier-une-agence', 'fr', 'une agence peut ne pas avoir encore été vérifiée, ou avoir perdu la mention', 'et une agence peut perdre la mention'],
+  ['verifier-une-agence', 'en', 'an agency may not have been verified yet, or may have lost the label', 'and an agency can lose the label'],
+  ['verifier-une-agence', 'fr', 'sur ses annonces, une icône « Agence vérifiée »', 'Sur sa fiche publique et sur ses annonces'],
+  ['verifier-une-agence', 'en', 'on its listings, a “Verified agency” icon', 'On its public page and its listings'],
+];
+
+describe('ce que les guides disent du produit', async () => {
+  const guides = await lireLesGuides();
+  const source = (langue: string, slug: string) => readFileSync(join(RACINE_DES_GUIDES, langue, `${slug}.mdx`), 'utf8');
+
+  it.each(PROMESSES)('%s (%s) : « %s »', (slug, langue, vraie, fausse) => {
+    expect(source(langue, slug)).toContain(vraie);
+    expect(source(langue, slug)).not.toContain(fausse);
+  });
+
+  it('un lien filtré par titre foncier vise un type de bien qui en porte un', () => {
+    const liens = [...guides.values()].flatMap((v) => Object.values(v)).flatMap((g) => g.liens.map((l) => [g.fichier, l] as const));
+    const filtres = liens.filter(([, l]) => l.includes('title_type='));
+    expect(filtres.length).toBeGreaterThan(0);
+    for (const [fichier, lien] of filtres) {
+      const type = new URLSearchParams(lien.split('?')[1]).get('type');
+      expect(type, `${fichier} → ${lien}`).not.toBeNull();
+      expect(isFieldRelevant('title_type', { type: type as PropertyTypeValue, contract: 'sale' }), `${fichier} → ${lien}`).toBe(true);
+    }
+  });
+
+  it('un séjour ne renvoie pas à l’indice des prix, qui ne porte que des loyers au mois', () => {
+    for (const g of Object.values(guides.get('location-meublee-et-courte-duree')!)) {
+      expect(g.liens, g.fichier).not.toContain('/price-index');
+    }
+  });
+
+  it('« louer à Dakar » mène aux locations de Dakar, sans les ventes', () => {
+    for (const g of Object.values(guides.get('louer-a-dakar')!)) {
+      expect(g.liens, g.fichier).toContain('/places/dakar/rent');
+      expect(g.liens, g.fichier).not.toContain('/places/dakar');
+    }
   });
 });
 

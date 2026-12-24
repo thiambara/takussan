@@ -133,7 +133,7 @@ describe('AC1 — le guide rendu serveur, signé et daté, et son JSON-LD', () =
     const texte = doc.body.textContent ?? '';
     expect(texte).toContain(`Relu par ${guide.reviewedBy}`);
     expect(texte).toContain(`Rédigé par ${guide.author}`);
-    expect(texte).toContain('Mis à jour le 1 décembre 2026');
+    expect(texte).toContain('Mis à jour le 24 décembre 2026');
     expect(doc.querySelector('time')?.getAttribute('datetime')).toBe(guide.updated);
     // Les parties portent les ancres du sommaire.
     expect(doc.getElementById('partie-1')?.tagName).toBe('H2');
@@ -141,7 +141,7 @@ describe('AC1 — le guide rendu serveur, signé et daté, et son JSON-LD', () =
     expect(doc.querySelector('aside[aria-label="À vérifier"] li')).not.toBeNull();
     expect(doc.querySelector('section[aria-label="L’essentiel"] li')).not.toBeNull();
     // Un lien interne du corps reçoit la langue du guide.
-    expect(doc.querySelector('article a[href="/fr/places/dakar"]')).not.toBeNull();
+    expect(doc.querySelector('article a[href="/fr/places/dakar/rent"]')).not.toBeNull();
 
     const blocs = [...doc.querySelectorAll('script[type="application/ld+json"]')].map((s) => JSON.parse(s.textContent ?? ''));
     expect(blocs.map((b) => b['@type']).sort()).toEqual(['Article', 'BreadcrumbList']);
