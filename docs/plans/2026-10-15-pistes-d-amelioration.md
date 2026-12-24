@@ -9082,7 +9082,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Se déconnecter pendant une fenêtre efface le cookie, mais laisse la session ouverte côté serveur
 - Réf : P294.07
-- Statut : validé — `POST auth/logout` et `DELETE auth/sessions/{id}` passent en `read_only` et en `down` ; rien d'autre de la famille ; tests, par mode : déconnexion → 200 et jeton refusé ensuite, session fermée → 204, voisins toujours 503 ; spec : ADR-0147, écrite ou amendée par la session
+- Statut : fait · TCK-3498
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Admin/MaintenanceService.php:148`, `takussan-web/src/app/api/auth/logout/route.ts:43-55`
 - Constat :
@@ -9094,6 +9094,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : ajouter à `AUTH_EXEMPT` la déconnexion, et à trancher la fermeture d'une autre session. Test, par mode : déconnexion pendant la fenêtre → 200, jeton refusé ensuite.
 - Mesure (2026-12-24, a263bb5a8, mesureur) : relu `AUTH_EXEMPT`, `AuthController::logout` et `api/auth/logout/route.ts` ; test temporaire (retiré ; base de test, charge 5 sur 8 cœurs) → en `read_only` et en `down`, `POST /api/auth/logout` 503 et `DELETE /api/auth/sessions/{id}` 503 ; fenêtre levée, le même jeton lit `GET /api/auth/me` en 200. Sans fenêtre : 200, 204, puis 401. Le relais avale le refus, efface les cookies et rend `{ ok: true }` (lu). Le constat tient, dans les deux modes. TCK-1174 l'avait laissé hors périmètre en le disant : « Une déconnexion en `read_only` rend toujours 503 » (lu). Classement : V2, session. Recommandation : exempter les deux gestes dans les deux modes ; ils ne font que retirer un accès, et la connexion, qui en crée un, passe déjà.
 - Mesure (2026-12-24, 7f3ebd3a5, humain) : validé par le porteur le 2026-12-24 (« ok »), décision 147 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V2 : déconnexion et fermeture d'une session pendant une fenêtre ».
+- Mesure (2026-12-24, 0f009ff7b, implementeur) : en `read_only` et en `down` → avant correctif, 503 aux deux gestes ; après, session fermée 204, déconnexion 200, et les deux jetons en 401 une fois la fenêtre levée ; voisins toujours 503 (`MaintenanceModeTest`, 22 tests ciblés verts, et le relevé du front `console-pendant-une-maintenance`) ; ablation de la fermeture de session : rouge dans les deux modes. L'ADR-0147 reste à la session, selon la décision.
 
 ### En lecture seule, qui se connecte par téléphone ne peut plus entrer consulter, alors que l'e-mail passe
 - Réf : P294.08
