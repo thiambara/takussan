@@ -32,7 +32,7 @@ Réf : **P282.06** du fichier de pistes. La marque ne se posait qu'après tous l
 
 ## Décision du porteur (déléguée)
 
-> un rappel par jalon, jamais répété à qui l'a reçu : dans `RemindTenantOnboarding` et `KycExpiryService::remind()`, chaque destinataire est servi à part, un envoi qui lève est signalé par `report()` avec l'identifiant de la liste ou du dossier, et la marque se pose dès qu'au moins un envoi a abouti ; si aucun n'aboutit, elle reste libre et le passage suivant réessaie ; `KycExpiryService::run()` traite toutes les échéances avant les rappels ; chaque liste, dossier et document (`DocumentExpiryReminder`) est isolé des suivants, et la commande sort en échec à la fin s'il y a eu un échec ; garde : second destinataire en échec → un seul avis au premier après deux passages, et le dossier échu d'une autre agence expire
+> un rappel par jalon, jamais répété à qui l'a reçu : dans `RemindTenantOnboarding` et `KycExpiryService::remind()`, chaque destinataire est servi à part, un envoi qui lève est signalé par `report()` avec l'identifiant de la liste ou du dossier, et la marque se pose dès qu'au moins un envoi a abouti ; si aucun n'aboutit, elle reste libre et le passage suivant réessaie ; `KycExpiryService::run()` traite toutes les échéances avant les rappels ; chaque liste, dossier et document (`DocumentExpiryReminder`) est isolé des suivants, et la commande sort en échec à la fin s'il y a eu un échec ; garde : second destinataire en échec → un seul avis au premier après deux passages, et le dossier échu d'une autre agence expire ; reste : le renvoi au seul destinataire en échec, par une marque par destinataire
 
 ## Reste à faire
 

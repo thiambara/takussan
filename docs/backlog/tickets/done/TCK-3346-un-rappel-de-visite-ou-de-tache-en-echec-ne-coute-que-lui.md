@@ -31,7 +31,7 @@ Réf : **P282.04** du fichier de pistes. Un envoi qui lève sortait de la boucle
 
 ## Décision du porteur (déléguée)
 
-> isoler, sans toucher aux fenêtres : dans `SendPropertyVisitReminders`, chaque visite et chaque fenêtre (24 h, 1 h) est traitée à part ; un envoi qui lève est signalé par `report()` avec l'identifiant de la visite, sa marque reste non posée comme aujourd'hui, la boucle continue et le job finit en échec s'il y en a eu un ; même chose par tâche dans `SendTaskDueReminders` ; les bornes (± 5 minutes, 23 à 25 heures) et les textes ne changent pas ; garde : première visite en échec → la seconde est rappelée au même passage, et un échec dans la fenêtre de 24 h n'empêche pas celle de 1 h
+> isoler, sans toucher aux fenêtres : dans `SendPropertyVisitReminders`, chaque visite et chaque fenêtre (24 h, 1 h) est traitée à part ; un envoi qui lève est signalé par `report()` avec l'identifiant de la visite, sa marque reste non posée comme aujourd'hui, la boucle continue et le job finit en échec s'il y en a eu un ; même chose par tâche dans `SendTaskDueReminders` ; les bornes (± 5 minutes, 23 à 25 heures) et les textes ne changent pas ; garde : première visite en échec → la seconde est rappelée au même passage, et un échec dans la fenêtre de 24 h n'empêche pas celle de 1 h ; reste : le rattrapage d'un rappel de visite dont la fenêtre est passée, et sa borne
 
 ## Reste à faire
 
