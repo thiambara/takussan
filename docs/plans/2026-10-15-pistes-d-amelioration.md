@@ -7408,7 +7408,7 @@ ouvert garde la part de pénalité figée à son ouverture. Non mesuré : les é
 
 ### La création d'un reversement ne vérifie pas que le net est encore celui que l'agent a lu
 - Réf : P283.03
-- Statut : validé — le dialogue envoie le net lu ; s'il diffère du net recalculé sous verrou, 409 codé, aucun reversement créé, et le dialogue relit la préparation en disant que le montant a changé ; l'enregistrement du taux de l'agence invalide aussi la préparation en cache ; tests : taux changé entre les deux appels → 409, net identique → 201 ; spec : ADR-0039 § 4, écrite ou amendée par la session
+- Statut : fait · TCK-3481
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Requests/Api/StorePayoutRequest.php:44-73`, `takussan-api/app/Services/Model/PayoutService.php:475-520`, `takussan-web/src/components/payments/CreatePayoutDialog.tsx:191-215`, `takussan-web/src/lib/queries/payments.ts:368-384`, `takussan-web/src/lib/query-client.ts:36`
 - Constat :
@@ -7421,6 +7421,7 @@ ouvert garde la part de pénalité figée à son ouverture. Non mesuré : les é
 - Piste : le dialogue envoie le net lu ; s'il diffère du net recalculé sous verrou, 409, et le dialogue relit la préparation. Garde : taux changé entre les deux appels → 409, aucun reversement créé.
 - Mesure (2026-12-24, b66ccbda3, mesureur) : relu `StorePayoutRequest::rules()` (aucun champ de montant attendu ; `gross_amount`, `commission_amount` et `fees_amount` interdits), `PayoutService` (net recalculé sous verrou), `CreatePayoutDialog.tsx` (n'envoie que les pièces) ; test temporaire (retiré, base de test, charge 7 à 10 sur 8 cœurs), préparation à 276 000, taux changé, `POST /api/payouts` avec la même pièce → 201 à 264 000, sans signal. Lu aussi : `staleTime` de cinq minutes, et l'enregistrement de la fiche de l'agence n'invalide pas la préparation (`router.refresh()` seul) ; le dialogue rouvert sur l'ancien net n'a pas été joué. Le constat tient. Classement : V1, la piste ajoute un refus à l'écriture d'un reversement, qu'aucun texte ne prévoit : ADR-0039 § 4 n'a ce contrôle que pour le seuil.
 - Mesure (2026-12-24, 7f3ebd3a5, humain) : validé par le porteur le 2026-12-24 (« ok »), décision 118 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : refuser la création d'un reversement dont le net a changé ».
+- Mesure (2026-12-24, d4c6d4d90, implementeur) : test par HTTP, préparation à 276 000, taux passé à 12 %, création avec les mêmes pièces → 201 avant correctif → `expected_net` comparé sous verrou, 409 `payout.net_changed`, aucun reversement, puis 201 au net relu ; le dialogue relit le calcul, la fiche de l'agence périme celui en cache. Ablation : comparaison retirée → 1 rouge, relecture → 1, invalidation → 1.
 
 ### Activer ou abaisser le seuil d'approbation laisse partir sans second regard les reversements déjà préparés
 - Réf : P283.04
