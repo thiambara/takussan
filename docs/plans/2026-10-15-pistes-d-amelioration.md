@@ -7071,7 +7071,7 @@ d'un paiement suit les règles de la confirmation (lu). Non mesuré : la course 
 
 ### Bien supprimé : l'intervention rouverte se réassigne, mais la suggestion de prestataires rend 403 et l'écran dit que personne n'exerce ce métier
 - Réf : P281.04
-- Statut : retenu · autonome
+- Statut : fait · TCK-3369
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/SuggestedProvidersController.php:45-47`, `takussan-api/app/Models/MaintenanceRequest.php:390-399`, `takussan-web/src/components/maintenance/fiche/ChoixDuPrestataire.tsx:112,125`, `takussan-web/src/messages/fr.json:7191`
 - Constat :
@@ -7081,6 +7081,7 @@ d'un paiement suit les règles de la confirmation (lu). Non mesuré : la course 
   - Établi comment : lecture, puis test temporaire ; l'état a été posé en base de test, l'écran n'a pas été joué.
 - Piste : lire `bienSuivi()` dans la suggestion ; à l'écran, distinguer l'échec de lecture de la liste vide. Test : bien supprimé, la suggestion répond comme la fiche ; front, une lecture en 500 ne dit pas « aucun prestataire ».
 - Mesure (2026-12-24, 4c1088b8d, mesureur) : relu `SuggestedProvidersController` (`property()`, sans corbeille), `MaintenanceRequest::bienSuivi()`, `ChoixDuPrestataire.tsx` (`isError` traité comme une liste vide) et `lib/maintenance/fiche.ts` ; test PHPUnit temporaire (retiré, base de test, charge 3 à 5 sur 8 cœurs), intervention rendue, bien supprimé par `DELETE /api/properties/{id}` (204, le bail passé `terminated` en base au préalable), résolution contestée par l'admin (200, `in_progress`) → pour l'admin : fiche 200, `suggested-providers` 403, `PATCH assigned_to` vers un autre prestataire 200 ; témoin, bien en place : 200, 200, 200. Précision : une intervention déjà `in_progress` à la suppression ne montre pas l'écart, elle rend 403 partout, fiche comprise. L'écran est lu, pas joué. Classement : A1, ADR-0138 (point 4 et amendement du 2026-12-23) dit que supprimer un bien ne change pas qui agit sur ses lignes ; correctif : `bienSuivi()` dans la suggestion, sous les mêmes droits, et à l'écran l'échec de lecture dit par un texte existant (`maintenance.files.erreurCourte`) au lieu de « aucun prestataire », le carnet restant ouvert.
+- Mesure (2026-12-24, ad4553f20, implementeur) : test par HTTP, intervention rendue, bien supprimé, résolution contestée → suggestion 403 pour l'agent, fiche et `PATCH` 200 ; écran, suggestions en 500 → « Aucun prestataire du carnet… » → la suggestion lit `bienSuivi()`, l'écran dit `maintenance.files.erreurCourte` et relit au clic ; `InterventionDUnBienSupprimeTest` et le test de la fiche. Ablation : `property()->first()` remis → 1 rouge sur 11 ; `isError` lu comme une liste vide → 1 rouge.
 
 ### Dans une agence individuelle, « préparer un reversement » est offert à l'hôte alors qu'aucun bénéficiaire ne peut aboutir
 - Réf : P281.05
