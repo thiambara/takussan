@@ -5,10 +5,15 @@ namespace Tests\Feature\Dashboard;
 use App\Models\Agency;
 use App\Models\Customer;
 use App\Models\Enums\ContractType;
+use App\Models\Enums\LeaseStatus;
+use App\Models\Enums\PropertyStatus;
 use App\Models\Enums\RentPeriod;
+use App\Models\KpiConfig;
 use App\Models\Lease;
 use App\Models\Property;
+use App\Models\ThresholdAlert;
 use App\Models\User;
+use App\Services\Dashboard\KpiResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\ApiTestCase;
 
@@ -79,6 +84,45 @@ class DashboardMeTest extends ApiTestCase
 
         $this->assertSame('agency_admin', $data['role']);
         $this->assertSame(3, $data['metrics']['properties_total']);
+    }
+
+    /**
+     * TCK-3528 (P300.05) — le taux de l'accueil vient avec sa base : un bien « Disponible » sous bail actif
+     * est occupé, alors que `properties_rented`, qui compte le statut « Loué », reste à zéro.
+     */
+    public function test_agency_occupancy_comes_with_its_base_and_properties_rented_keeps_its_meaning(): void
+    {
+        $agency = Agency::factory()->create();
+        $this->apiActingAsRole('agency_admin', ['agency' => $agency]);
+        $property = Property::factory()->create([
+            'agency_id' => $agency->id, 'contract_type' => ContractType::Rent, 'rent_period' => RentPeriod::Monthly,
+            'status' => PropertyStatus::Available, 'created_at' => now()->subYear(),
+        ]);
+        Lease::factory()->create([
+            'property_id' => $property->id, 'landlord_id' => $property->user_id, 'agency_id' => $agency->id,
+            'status' => LeaseStatus::Active, 'start_date' => now()->subMonth()->toDateString(),
+            'end_date' => null, 'terminated_at' => null,
+        ]);
+
+        $metrics = $this->apiGet('/api/dashboard/me')->assertOk()->json('data.metrics');
+
+        $this->assertEquals(100, $metrics['occupancy_rate_percent']);
+        $this->assertSame(1, $metrics['occupancy_occupied_count'] ?? null);
+        $this->assertSame(1, $metrics['occupancy_eligible_count'] ?? null);
+        $this->assertSame(0, $metrics['properties_rented']);
+        $this->assertSame(1, $metrics['properties_available']);
+    }
+
+    /** TCK-3528 (P300.05) — la base n'est ni un indicateur réglable, ni une mesure d'alerte de seuil. */
+    public function test_the_occupancy_base_is_neither_a_configurable_indicator_nor_an_alert_metric(): void
+    {
+        $agency = Agency::factory()->create();
+
+        foreach (['occupancy_occupied_count', 'occupancy_eligible_count'] as $key) {
+            $this->assertNotContains($key, KpiConfig::allowedMetrics());
+            $this->assertNotContains($key, ThresholdAlert::allowedMetrics());
+            $this->assertArrayNotHasKey($key, app(KpiResolver::class)->forAgency($agency));
+        }
     }
 
     public function test_agent_with_agency_resolves_to_agent(): void
