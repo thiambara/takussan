@@ -7704,7 +7704,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Aucune garde ne voit une lecture en échec dont la valeur part dans une écriture
 - Réf : P285.06
-- Statut : retenu · autonome
+- Statut : fait · TCK-3389 — reste : la garde de `useAgencyInvoiceDefaults`, après P285.02
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/lib/__tests__/lectures-chemin-d-erreur.test.ts`, `takussan-web/src/hooks/useWizardDraft.ts`, `takussan-web/src/hooks/useAgencyInvoiceDefaults.ts`
 - Constat :
@@ -7713,6 +7713,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture du test et de sa liste.
 - Piste : après les corrections, refuser `(await x.refetch()).data` sans lecture du succès, et tout appel de `useWizardDraft` ou `useAgencyInvoiceDefaults` qui ne lit pas l'échec.
 - Mesure (2026-12-24, c65a7b5df, mesureur) : relu `lectures-chemin-d-erreur.test.ts` : il ne juge qu'une lecture voisine d'un état vide, et ne reconnaît comme crochet que ce qui rend directement une lecture React Query ; ni `useWizardDraft` ni `useAgencyInvoiceDefaults` n'y entrent, et `leases/CreateLeaseForm.tsx › defaultsQuery` y est bien une dette d'affichage. Relevé par `grep` des `refetch()` attendus dans `src/`, hors tests → quatre : deux de la forme `(await x.refetch()).data` (`EtMaintenant.tsx:239`, `ToutTelechargerLesQuittances.tsx:78`), aucun ne lisant l'échec ; `ChatView.tsx:207` lit `isError` ; `VosVisites.tsx:161` lit `.data` sur une ligne à part et n'écrit rien. Le constat tient. Classement : A5, une garde neuve, sans seuil existant resserré, à poser après P285.01 et P285.04 ; la part de `useAgencyInvoiceDefaults` attend P285.02, et celle de `refetch()` attend aussi la correction des quittances de P285.07.
+- Mesure (2026-12-24, d50b0a440, implementeur) : aucun test ne relevait ces deux formes → garde neuve `ecritures-apres-une-lecture-en-echec.test.ts` (5 relectures employées, 4 appelants du brouillon, une exception motivée : `VosVisites`). Ablation : ancienne forme remise dans `EtMaintenant`, dans `ToutTelechargerLesQuittances`, et `lectureEnEchec` retiré de `WizardReprenable`, 1 rouge à chaque fois.
 
 ### Petites améliorations
 - Réf : P285.07
