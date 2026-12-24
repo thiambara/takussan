@@ -14893,7 +14893,8 @@
         "healthy": "Sain",
         "failed": "En échec",
         "disabled": "Désactivée",
-        "jamais": "Jamais testée"
+        "jamais": "Jamais testée",
+        "provider_retired": "Fournisseur retiré"
       },
       "categories": {
         "payments": "Paiements",
@@ -21611,6 +21612,7 @@
       "add": "Yokk benn integration",
       "statusActive": "Mu ngi dox",
       "statusInactive": "Dañu ko fey",
+      "statusProviderRetired": "Fournisseur retiré",
       "lastTest": " • test bu mujj : {date}",
       "deactivate": "Fey ko",
       "activate": "Taal ko",

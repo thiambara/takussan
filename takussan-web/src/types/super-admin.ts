@@ -692,8 +692,9 @@ export type PlatformSettingsResponse = { data: PlatformSettingsGrouped };
 /**
  * TCK-1834 (P146.04) — les états de santé qu'`IntegrationService` pose sur une intégration. Ce ne
  * sont pas les cas d'un enum de l'API : `check-status-unions` ne les garde pas.
+ * TCK-3450 — `provider_retired` : la clé du fournisseur a quitté le registre ; ni test, ni identifiants neufs.
  */
-export type IntegrationStatus = 'unknown' | 'healthy' | 'failed' | 'disabled';
+export type IntegrationStatus = 'unknown' | 'healthy' | 'failed' | 'disabled' | 'provider_retired';
 
 export type AdminIntegration = {
   id: number;

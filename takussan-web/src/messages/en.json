@@ -15483,7 +15483,8 @@
         "healthy": "Healthy",
         "failed": "Failing",
         "disabled": "Disabled",
-        "jamais": "Never tested"
+        "jamais": "Never tested",
+        "provider_retired": "Provider removed"
       },
       "categories": {
         "payments": "Payments",
@@ -22201,6 +22202,7 @@
       "add": "Add an integration",
       "statusActive": "Active",
       "statusInactive": "Disabled",
+      "statusProviderRetired": "Provider removed",
       "lastTest": " • last test: {date}",
       "deactivate": "Disable",
       "activate": "Enable",
