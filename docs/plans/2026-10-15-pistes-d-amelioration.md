@@ -9047,7 +9047,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### La pénalité tombe et la relance part pendant que le paiement en ligne est refusé au locataire
 - Réf : P294.05
-- Statut : validé — les deux tâches sautent une fenêtre `read_only` ou `down`, et le délai de grâce gagne un jour quand la fenêtre a couvert son dernier soir ; tests, par mode : fenêtre au passage → ni pénalité ni relance, passage suivant dans la grâce prolongée → rien, au-delà → les deux ; sans fenêtre, inchangé ; spec : ADR-0147, écrite ou amendée par la session
+- Statut : fait · TCK-3488
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/routes/console.php:50,66`, `takussan-api/app/Services/Lease/LateFeeCalculator.php`, `takussan-api/app/Jobs/SendLeasePaymentReminders.php`, `takussan-api/lang/fr/errors.php:535`
 - Constat :
@@ -9059,6 +9059,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : sauter ces deux tâches tant qu'une fenêtre `read_only` ou `down` est ouverte, par un `skip()` du planificateur commun aux tâches qui pénalisent ou relancent, avec une reprise à la fin. À trancher : prolonger ou non la grâce de la durée de la fenêtre. Test : fenêtre ouverte au passage → ni pénalité ni relance ; passage suivant → les deux.
 - Mesure (2026-12-24, a263bb5a8, mesureur) : relu `routes/console.php:50,66`, `LateFeeCalculator`, `SendLeasePaymentReminders` (`CATCH_UP_DAYS` = 3) et `shouldBlock` ; test temporaire (retiré ; base de test, charge 5 sur 8 cœurs), dernier soir de la grâce → `initiate` rend 503 en `read_only` et en `down`, 200 sans fenêtre ; à 02:00, `late` et pénalité de 7 500 dans les deux modes ; à 08:00, avis « Votre loyer de 150 000 F CFA […] est en retard de 1 jour » dans la cloche, dans les deux modes aussi, alors que `initiate` rend encore 503. Le constat tient, et la relance part en `down` comme en `read_only`. L'envoi par e-mail n'est pas re-mesuré. Sauter le passage ne fait que reporter la pénalité au lendemain : à qui n'a pas pu payer, seul un délai de grâce prolongé l'évite. Classement : V1, quand une pénalité est due. Recommandation : sauter les deux tâches pendant une fenêtre `read_only` ou `down`, et prolonger la grâce d'un jour quand la fenêtre a couvert son dernier soir ; à décider avec P294.01.
 - Mesure (2026-12-24, 7f3ebd3a5, humain) : validé par le porteur le 2026-12-24 (« ok »), décision 144 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : pénalités et relances pendant une fenêtre, et délai de grâce ».
+- Mesure (2026-12-24, d4c6d4d90, implementeur) : loyer dû le 5, un jour de grâce, fenêtre du 5 à 22 h 10 au 6 à 09 h : avant correctif, pénalité et relance le 6 à 10 h (4 cas rouges sur 10 du test neuf). → la grâce gagne un jour par dernier soir couvert (18 h à minuit), et la relance de retard attend la fin de ce jour ; les deux partent le 7. `GraceApresUneMaintenanceTest`, 10 verts, dont 6 témoins inchangés. Ablations : 4, 4, 1, 1, 2 et 1 rouges.
 
 ### Une demande de réservation et une invitation expirent pendant que personne ne peut y répondre
 - Réf : P294.06
