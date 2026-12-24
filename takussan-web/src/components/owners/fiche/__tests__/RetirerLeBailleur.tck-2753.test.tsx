@@ -152,7 +152,9 @@ describe('« Retirer de l’agence » (TCK-2753)', () => {
     expect(lectures).toBe(2);
     expect(within(dialogue).queryByRole('button', { name: 'Retirer de l’agence' })).not.toBeInTheDocument();
     expect(refresh).not.toHaveBeenCalled();
-    expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ type: 'error' }));
+    // P287.03 — le refus se lit dans le dialogue, au-dessus des boutons, et non dans un toast.
+    expect(within(dialogue).getByRole('alert')).toHaveTextContent('Refusé.');
+    expect(toastAdd).not.toHaveBeenCalled();
   });
 
   it('parti : la fiche dit « Parti le … » et ne rend plus aucun geste', () => {

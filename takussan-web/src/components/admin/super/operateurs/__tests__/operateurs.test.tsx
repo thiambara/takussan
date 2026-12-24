@@ -352,6 +352,40 @@ describe('AC7 — non-régression de l’inventaire de l’audit', () => {
     expect(api.appels('/api/admin/super-admins/invitations/7/revoke')).toHaveLength(2);
   });
 
+  it('annuler l’invitation, refusé : la raison dans le dialogue resté ouvert ; nouvel essai et fermeture l’effacent (P287.06)', async () => {
+    const CHEMIN = '/api/admin/super-admins/invitations/7/revoke';
+    const RAISON = 'Cette invitation vient d’être acceptée.';
+    api.refuser('POST', CHEMIN, 409, { message: RAISON });
+    const u = userEvent.setup();
+    monter();
+    const ouvrir = async () => {
+      await u.click(within(await screen.findByTestId('invitation-7')).getByRole('button', { name: 'Annuler l’invitation' }));
+      return screen.findByRole('dialog');
+    };
+    const dialogue = await ouvrir();
+    await u.click(within(dialogue).getByRole('button', { name: 'Annuler l’invitation' }));
+
+    const alerte = await within(dialogue).findByRole('alert');
+    expect(alerte).toHaveTextContent('L’annulation a échoué.');
+    expect(alerte).toHaveTextContent(RAISON);
+    const bouton = within(dialogue).getByRole('button', { name: 'Annuler l’invitation' });
+    expect(alerte.compareDocumentPosition(bouton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getAllByText(RAISON)).toHaveLength(1);
+
+    const { promise, reject } = Promise.withResolvers<object>();
+    api.sur('POST', CHEMIN, () => promise);
+    await u.click(bouton);
+    await waitFor(() => expect(within(dialogue).queryByRole('alert')).toBeNull());
+    await waitFor(() => expect(api.appels(CHEMIN)).toHaveLength(2));
+    await u.keyboard('{Escape}');
+    reject(new ApiError(409, { message: RAISON }));
+    expect(await within(dialogue).findByText(RAISON)).toBeInTheDocument();
+
+    await u.click(within(dialogue).getByRole('button', { name: 'Conserver' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(within(await ouvrir()).queryByRole('alert')).toBeNull();
+  });
+
   it('« Conserver » renonce sans rien envoyer', async () => {
     const u = userEvent.setup();
     monter();

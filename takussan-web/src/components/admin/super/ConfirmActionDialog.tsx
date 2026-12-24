@@ -87,6 +87,8 @@ export function ConfirmActionDialog({
     <Dialog
       open={open}
       onOpenChange={(o) => {
+        // P287.09 — fermé pendant l'envoi, le dialogue emporterait le refus et la saisie : « Annuler » y est déjà inerte.
+        if (pending) return;
         onOpenChange(o);
         if (!o) {
           setTyped('');
@@ -160,6 +162,8 @@ export function ConfirmActionDialog({
             type="button"
             data-testid="confirm-action-submit"
             disabled={!enabled || pending}
+            // P287.09 — `disabled` seul ferait perdre le focus au navigateur : il reste sur le bouton pendant l'envoi.
+            focusableWhenDisabled={pending}
             variant={destructive ? 'destructive' : 'default'}
             onClick={() => onConfirm(reason ? motif.trim() : '')}
           >

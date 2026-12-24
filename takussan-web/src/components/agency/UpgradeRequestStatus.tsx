@@ -16,6 +16,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
 import { StatusBadge, type StatusTone } from '@/components/console';
+import { RefusDansLaSurface } from '@/components/feedback/RefusDansLaSurface';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/toast';
@@ -55,12 +56,15 @@ export function UpgradeRequestStatus({ agencyId, request }: UpgradeRequestStatus
   const router = useRouter();
   const [confirmer, setConfirmer] = useState(false);
   const [revoking, setRevoking] = useState(false);
+  // P287.03 (ADR-0133 § 14) — le refus se dit dans le dialogue, pas dans un toast.
+  const [refus, setRefus] = useState<string | null>(null);
 
   const soumise = request.submitted_at ? fmt.jourMois(request.submitted_at) : null;
   const decidee = request.reviewed_at ? fmt.jourMois(request.reviewed_at) : null;
 
   async function handleRevoke() {
     if (!token || revoking) return;
+    setRefus(null);
     setRevoking(true);
     try {
       await revokeAgencyUpgradeRequest(token, agencyId, request.id);
@@ -68,7 +72,7 @@ export function UpgradeRequestStatus({ agencyId, request }: UpgradeRequestStatus
       toast.add({ title: t('toasts.revoked'), type: 'success' });
       router.refresh();
     } catch (error) {
-      toast.add({ title: t('toasts.echecRevocation'), description: messageErreur(error, t('toasts.echecRevocationRepli')), type: 'error' });
+      setRefus(messageErreur(error, t('toasts.echecRevocationRepli')));
     } finally {
       setRevoking(false);
     }
@@ -108,12 +112,20 @@ export function UpgradeRequestStatus({ agencyId, request }: UpgradeRequestStatus
           <Button type="button" variant="outline" className="mt-3 max-md:w-full" onClick={() => setConfirmer(true)}>
             {t('cta.revoke')}
           </Button>
-          <Dialog open={confirmer} onOpenChange={(ouvert) => !revoking && setConfirmer(ouvert)}>
+          <Dialog
+            open={confirmer}
+            onOpenChange={(ouvert) => {
+              if (revoking) return;
+              setRefus(null);
+              setConfirmer(ouvert);
+            }}
+          >
             <DialogContent>
               <DialogHeader>
                 <DialogTitle>{t('confirmation.titre')}</DialogTitle>
                 <DialogDescription>{t('confirmation.texte')}</DialogDescription>
               </DialogHeader>
+              <RefusDansLaSurface titre={t('toasts.echecRevocation')} raisons={refus === null ? [] : [refus]} />
               <DialogFooter>
                 <DialogClose render={<Button variant="outline" />}>{t('confirmation.garder')}</DialogClose>
                 <Button type="button" variant="destructive" aria-busy={revoking || undefined} onClick={handleRevoke}>

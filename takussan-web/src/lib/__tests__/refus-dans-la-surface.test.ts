@@ -15,9 +15,10 @@ import { estIgnoreParGit } from '@/test/ignores-git.mjs';
  *
  * Il ne voit pas :
  * - un toast levé par le PARENT du dialogue, ou un formulaire écrit dans un autre fichier que sa surface
- *   (`LeaseSchedule.tsx` et son `PasserOutreDialog`, P287.03) ;
+ *   (`LeaseSchedule.tsx` et son `PasserOutreDialog`, éprouvés par leur propre test) ;
  * - une surface écrite sans les primitives de `components/ui` ;
- * - une simple confirmation, sans champ : la règle ne la nomme pas, et le porteur ne l'a pas tranchée (P287.03, P287.06).
+ * - une simple confirmation, sans champ : la même conduite y vaut (P287.03, P287.06), gardée geste par geste dans
+ *   `components/feedback/__tests__/refus-dans-la-surface.p287-03.test.tsx`.
  */
 
 const SRC = path.resolve(__dirname, '../..');
@@ -31,13 +32,9 @@ const SANS_DANGER: Readonly<Record<string, string>> = {
   'app/[locale]/(public)/playground/vitrine/VitrineClient.tsx ×1': 'la vitrine montre un toast d’erreur',
 };
 
-/** Ceux qui contreviennent à la règle : P287.03 attend le porteur. Cette liste ne peut que baisser. */
-const OUVERTES: Readonly<Record<string, string>> = {
-  'components/billing/AdminAgencySubscriptionPanel.tsx ×2': 'P287.03 : les dérogations ; P287.09 : la clôture, déjà dite dans son dialogue',
-  'components/owners/InviteOwnerSheet.tsx ×1': 'P287.03 : tout refus sauf une erreur de validation',
-  'components/service-providers/InviteServiceProviderSheet.tsx ×1': 'P287.03 : tout refus sauf une erreur de validation',
-};
-const OUVERTES_AU_PLUS = 3;
+/** Ceux qui contreviennent à la règle. Cette liste ne peut que baisser. */
+const OUVERTES: Readonly<Record<string, string>> = {};
+const OUVERTES_AU_PLUS = 0;
 
 const SURFACE = /<(?:Dialog|Sheet|FeuilleDuBas|PanneauDroit|Popover)\b/;
 const CHAMP =

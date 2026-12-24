@@ -71,7 +71,8 @@ describe('<InviteOwnerSheet> — second facteur', () => {
 
     await inviter();
 
-    await waitFor(() => expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ type: 'error' })));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(toastAdd).not.toHaveBeenCalled();
     expect(garde).toHaveBeenCalledTimes(1);
     expect(inviteOwner).toHaveBeenCalledTimes(1);
     expect(onOpenChange).not.toHaveBeenCalled();

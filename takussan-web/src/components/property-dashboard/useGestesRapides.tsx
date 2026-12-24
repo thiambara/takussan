@@ -12,6 +12,7 @@ import {
   updatePropertyVisibilityAction,
 } from '@/app/actions/dashboard-properties';
 import { usePublicationAvecCoordonnees } from '@/components/contact/PublicationAvecCoordonnees';
+import { RefusDansLaSurface } from '@/components/feedback/RefusDansLaSurface';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -49,8 +50,8 @@ interface Options {
  *   réseau : `TypeError: Failed to fetch`) n'était rattrapée nulle part : depuis la transition, elle
  *   atteignait la frontière `(dashboard)/error.tsx`, et la PAGE ENTIÈRE passait à l'écran d'erreur
  *   (relevé au navigateur sur « Dupliquer », non-GET bloqués). Le message posé à côté du menu ne se
- *   voyait pas non plus au téléphone. Seule exception : l'échec de la suppression se dit dans SON
- *   dialogue, ouvert au moment de l'échec.
+ *   voyait pas non plus au téléphone. Exception : un geste qui a SON dialogue (supprimer, archiver,
+ *   dépublier — P287.06) y dit son échec, et ne le ferme qu'au succès.
  * - (b) **Archiver et Dépublier se confirment** dans un dialogue qui nomme le bien et l'effet
  *   (« ne sera plus visible sur le site ») ; Dupliquer et les statuts restent en un geste, confirmé
  *   par un toast.
@@ -86,26 +87,28 @@ export function useGestesRapides(
   // Le geste reste posé pendant que le dialogue se referme : son titre ne bascule pas à la sortie.
   const [aConfirmer, setAConfirmer] = useState<GesteAConfirmer>('unpublish');
   const [confirmationOuverte, setConfirmationOuverte] = useState(false);
+  const [erreurDeConfirmation, setErreurDeConfirmation] = useState<string | null>(null);
 
   const signalerEchec = (message: string) => toast.add({ title: message, type: 'error' });
   const signalerSucces = (message: string) => toast.add({ title: message, type: 'success' });
 
-  const lancer = (fn: () => Promise<ResultatDAction>, succes: string, apres: () => void) => {
+  /** Archiver ou dépublier, depuis son dialogue : il se ferme au succès, et dit l'échec sur place (P287.06). */
+  const lancer = (fn: () => Promise<ResultatDAction>, succes: string) => {
+    setErreurDeConfirmation(null);
     startTransition(async () => {
       try {
         const result = await pendantLeGeste(property.id, fn);
         if (!result.ok) {
-          signalerEchec(result.message ?? t('error'));
+          setErreurDeConfirmation(result.message ?? t('error'));
           return;
         }
+        setConfirmationOuverte(false);
         // TCK-597 (§8) — une mise en ligne qui revient `pending_review` n'est PAS publiée : l'agence
         // modère, et l'écran le dit au lieu d'annoncer un succès qui n'a pas eu lieu.
         signalerSucces(result.data?.status === 'pending_review' ? t('sentForReviewStatus') : succes);
         router.refresh();
       } catch (erreur) {
-        signalerEchec(messageErreur(erreur, t('error')));
-      } finally {
-        apres();
+        setErreurDeConfirmation(messageErreur(erreur, t('error')));
       }
     });
   };
@@ -134,11 +137,10 @@ export function useGestesRapides(
   const enVol = pending || publication.enCours || enVolAilleurs;
 
   const confirmer = () => {
-    const fermer = () => setConfirmationOuverte(false);
     if (aConfirmer === 'unpublish') {
-      lancer(() => updatePropertyVisibilityAction(property.id, 'private'), t('unpublished'), fermer);
+      lancer(() => updatePropertyVisibilityAction(property.id, 'private'), t('unpublished'));
     } else {
-      lancer(() => updatePropertyStatusAction(property.id, 'archived'), t('archived'), fermer);
+      lancer(() => updatePropertyStatusAction(property.id, 'archived'), t('archived'));
     }
   };
 
@@ -180,10 +182,17 @@ export function useGestesRapides(
     });
   };
 
+  // Fermé pendant l'envoi, le dialogue emporterait l'échec : « Annuler » y est déjà inerte.
+  const changerLaConfirmation = (ouverte: boolean) => {
+    if (pending) return;
+    setErreurDeConfirmation(null);
+    setConfirmationOuverte(ouverte);
+  };
+
   const dialogues = (
     <>
       {publication.dialogue}
-      <Dialog open={confirmationOuverte} onOpenChange={setConfirmationOuverte}>
+      <Dialog open={confirmationOuverte} onOpenChange={changerLaConfirmation}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{aConfirmer === 'archive' ? t('archiveTitle') : t('unpublishTitle')}</DialogTitle>
@@ -194,8 +203,9 @@ export function useGestesRapides(
               })}
             </DialogDescription>
           </DialogHeader>
+          <RefusDansLaSurface raisons={erreurDeConfirmation === null ? [] : [erreurDeConfirmation]} />
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setConfirmationOuverte(false)} disabled={enVol}>
+            <Button variant="ghost" onClick={() => changerLaConfirmation(false)} disabled={enVol}>
               {t('cancel')}
             </Button>
             <Button onClick={confirmer} disabled={enVol}>

@@ -97,12 +97,17 @@ function Button({
   className,
   variant = "default",
   size = "default",
+  disabled,
+  focusableWhenDisabled,
   ...props
 }: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
   return (
     <ButtonPrimitive
       data-slot="button"
-      className={cn(buttonVariants({ variant, size, className }))}
+      disabled={disabled}
+      focusableWhenDisabled={focusableWhenDisabled}
+      // P287.09 — base-ui pose alors `aria-disabled` à la place de `disabled` : les `disabled:` de la base ne jouent plus.
+      className={cn(buttonVariants({ variant, size, className }), disabled && focusableWhenDisabled && "pointer-events-none opacity-50")}
       {...props}
     />
   )
