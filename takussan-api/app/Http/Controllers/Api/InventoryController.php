@@ -139,6 +139,17 @@ class InventoryController extends Controller
         ]);
     }
 
+    /** TCK-3553 (ADR-0098, amendement du 2026-12-24 § 2) — le personnel reprend un état des lieux à moitié signé. */
+    public function returnToDraft(Request $request, Inventory $inventory): JsonResponse
+    {
+        $this->authorize('returnToDraft', $inventory);
+        $inventory = $this->inventories->returnToDraft($inventory, $request->user());
+
+        return $this->json([
+            'data' => InventoryResource::make($inventory)->resolve($request),
+        ]);
+    }
+
     /**
      * TCK-596 — toujours avec un tracé : `role` et `signature` sont requis (422 sinon). La branche
      * sans charge utile, qui marquait signé sans tracé ni empreinte et, pour un super-admin, les deux

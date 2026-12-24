@@ -22,6 +22,9 @@ const objet = (type: string) => ({ type, id: 4 });
 
 describe('useTexteMessageSysteme — TCK-2967', () => {
   it('nomme la partie qui a signé l’état des lieux, par son code', () => {
+    // TCK-3553 — le retour en brouillon.
+    expect(dire({ object: objet('inventory'), code: 'inventory.returned_to_draft', data: { type: 'move_in' } }))
+      .toBe('L’état des lieux est revenu en brouillon : il devra être signé de nouveau.');
     expect(dire({ object: objet('inventory'), code: 'inventory.signed_by_party', data: { type: 'move_in', party: 'tenant' } }))
       .toBe('Le locataire a signé l’état des lieux.');
     expect(dire({ object: objet('inventory'), code: 'inventory.signed_by_party', data: { type: 'move_in', party: 'landlord' } }))

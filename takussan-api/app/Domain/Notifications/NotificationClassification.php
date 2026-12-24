@@ -225,6 +225,8 @@ final class NotificationClassification
         'lease.rent_reviewed_landlord' => [self::P, false],
         // TCK-2913 — l'état des lieux signé, son PDF prêt : une information, comme le bail signé.
         'inventory.signed_pdf_available' => [self::S, false],
+        // TCK-3553 — sa signature est effacée : le geste attendu reviendra avec la soumission.
+        'inventory.signature_withdrawn' => [self::S, false],
 
         // ─── Reversements, commissions, relevés du bailleur ───────────────────────────────
         'payout.awaiting_approval' => [self::P, true],

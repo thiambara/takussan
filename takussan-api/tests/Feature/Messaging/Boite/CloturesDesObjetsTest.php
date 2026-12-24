@@ -94,6 +94,30 @@ class CloturesDesObjetsTest extends ApiTestCase
         $this->assertNotSame('vous', $this->file($s['landlord'], $salle));
     }
 
+    /** TCK-3553 (P289.02) — revenu en brouillon, l'état des lieux n'attend plus personne, jusqu'à la soumission suivante. */
+    public function test_l_etat_des_lieux_remis_en_brouillon_n_attend_plus_de_signature(): void
+    {
+        $s = $this->sceneDuBail();
+        $salle = app(SallesDuFil::class)->salleDe($s['lease']);
+        $inventaire = Inventory::factory()->create([
+            'lease_id' => $s['lease']->id,
+            'property_id' => $s['property']->id,
+            'tenant_id' => $s['customer']->id,
+            'conducted_by' => $s['agent']->id,
+        ]);
+        app(InventoryService::class)->submit($inventaire);
+        $this->travel(1)->seconds();
+        app(InventorySignatureService::class)->sign($inventaire->refresh(), $s['tenant'], 'tenant', self::SIGNATURE);
+        $this->assertSame('vous', $this->file($s['landlord'], $salle));
+        $this->travel(1)->seconds();
+
+        app(InventoryService::class)->returnToDraft($inventaire->refresh(), $s['agent']);
+
+        $this->assertSame(['type' => 'move_in'], $this->dernier($salle, 'inventory.returned_to_draft')->metadata['data']);
+        $this->assertNotContains(true, $this->attendus($s['landlord'], $salle, $inventaire));
+        $this->assertNotSame('vous', $this->file($s['landlord'], $salle));
+    }
+
     public function test_la_visite_annulee_clot_l_autre_moment_propose(): void
     {
         $proprietaire = User::factory()->create();

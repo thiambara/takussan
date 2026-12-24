@@ -236,6 +236,9 @@ enum NotificationCode: string
      */
     case InventorySignedPdfAvailable = 'inventory.signed_pdf_available';
 
+    /** TCK-3553 (ADR-0098) — à qui avait signé : l'état des lieux est revenu en brouillon, sa signature est effacée. */
+    case InventorySignatureWithdrawn = 'inventory.signature_withdrawn';
+
     // ─── Sorties d'argent (TCK-594, ADR-0039) ───────────────────────────────────────────
     case PayoutAwaitingApproval = 'payout.awaiting_approval';
     case PayoutDue = 'payout.due';
@@ -439,7 +442,7 @@ enum NotificationCode: string
             self::LeaseSignatureRequested, self::LeaseSignedByParty,
             self::LeaseSignatureCompleted => NotificationType::Lease,
             self::LeaseRentReviewedLandlord /* TCK-2642 */ => NotificationType::Lease,
-            self::InventorySignedPdfAvailable /* TCK-2913 */ => NotificationType::Lease,
+            self::InventorySignatureWithdrawn, self::InventorySignedPdfAvailable /* TCK-2913 */ => NotificationType::Lease,
             self::PayoutAwaitingApproval, self::PayoutDue, self::PayoutProcessed, self::PayoutFailed,
             self::PayoutMethodAdded, self::PayoutMethodUpdated, self::PayoutMethodRemoved,
             self::PayoutThresholdRelaxRequested, self::OwnerStatementAvailable,
@@ -509,7 +512,7 @@ enum NotificationCode: string
             self::PropertyCalendarConflict, self::PropertyCalendarFeedFailing,
             self::LeaseSignatureRequested, self::LeaseSignedByParty, self::LeaseSignatureCompleted,
             // TCK-2913 — comme la signature du bail : un acte contractuel, sans interrupteur.
-            self::InventorySignedPdfAvailable,
+            self::InventorySignedPdfAvailable, self::InventorySignatureWithdrawn,
             // TCK-597 — le retrait d'une annonce et l'issue d'un signalement : non désactivables.
             self::ModerationPropertyHidden, self::ModerationPropertyRemoved,
             self::ModerationReportUpheld, self::ModerationReportDismissed,
@@ -665,7 +668,7 @@ enum NotificationCode: string
             self::LeaseSignatureRequested, self::LeaseSignatureCompleted => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT],
             self::LeaseSignedByParty => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'signer' => self::PARAM_TEXT],
             // TCK-2913
-            self::InventorySignedPdfAvailable => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT],
+            self::InventorySignatureWithdrawn, self::InventorySignedPdfAvailable => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT],
             // TCK-2642
             self::LeaseRentReviewedLandlord => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'old' => self::PARAM_MONEY, 'new' => self::PARAM_MONEY, 'effective_date' => self::PARAM_DATE],
             self::PayoutAwaitingApproval, self::PayoutDue => ['reference' => self::PARAM_TEXT, 'amount' => self::PARAM_MONEY],

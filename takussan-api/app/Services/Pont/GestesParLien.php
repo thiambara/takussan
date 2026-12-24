@@ -267,11 +267,15 @@ final class GestesParLien
         abort_code_if(! is_string($code) || $code === '', 422, 'action_link.code_required');
         $otp = app(SignatureOtpService::class);
         abort_code_if($otp->isLocked($inventaire, $acteur, self::PORTEE_DU_CODE.$role), 423, 'action_link.code_locked');
-        $preuve = $otp->attempt($inventaire, $acteur, self::PORTEE_DU_CODE.$role, $code);
-        abort_code_if($preuve === null, 422, 'action_link.code_invalid');
 
         // La preuve du code (canal, numéro masqué) est tracée dans les colonnes `*_otp_*`, méthode `link_otp`.
-        return $service->sign($inventaire, $acteur, $role, $signature, null, request(), $preuve);
+        // TCK-3553 — le service essaie le code lui-même, une fois les photos lues.
+        return $service->sign($inventaire, $acteur, $role, $signature, null, request(), function () use ($otp, $inventaire, $acteur, $role, $code): array {
+            $preuve = $otp->attempt($inventaire, $acteur, self::PORTEE_DU_CODE.$role, $code);
+            abort_code_if($preuve === null, 422, 'action_link.code_invalid');
+
+            return $preuve;
+        });
     }
 
     /**

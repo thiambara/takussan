@@ -39,6 +39,7 @@ import {
 } from './InventoryBadges';
 import { InventorySignatures } from './InventorySignatures';
 import { InventoryPdfButton } from './InventoryPdfButton';
+import { RemettreEnBrouillon } from './RemettreEnBrouillon';
 import { gestesDeLEtatDesLieux } from './gestes';
 import { ParcoursDeTerrain } from './terrain/ParcoursDeTerrain';
 import { RecapEtSignatures } from './terrain/RecapEtSignatures';
@@ -409,13 +410,14 @@ function ActionBar({ inventory }: { readonly inventory: Inventory }) {
   const canSubmit = gestes.envoyer;
   const canDispute = gestes.contester;
   const surPlace = gestes.signerSurPlace;
+  const canReturnToDraft = gestes.remettreEnBrouillon;
   // L'action principale quand rien n'est à soumettre ; secondaire à côté de « Soumettre ».
   const varianteSurPlace = canSubmit ? 'outline' : 'default';
   // PDF download is surfaced here (always visible when signed) so it sits
   // next to the other actions. Signing itself happens in <SignatureSection>.
   const showPdfAction = inventory.signed_at !== undefined && inventory.signed_at !== null;
 
-  if (!canSubmit && !canDispute && !showPdfAction && !surPlace) {
+  if (!canSubmit && !canDispute && !showPdfAction && !surPlace && !canReturnToDraft) {
     return (
       <div className="rounded-xl bg-card p-4 text-sm text-muted-foreground sm:p-5">
         {t('terminalState', { status: tStatus(inventory.status) })}
@@ -450,6 +452,7 @@ function ActionBar({ inventory }: { readonly inventory: Inventory }) {
             {submit.isPending ? t('submitting') : t('submitForSignature')}
           </Button>
         ) : null}
+        {canReturnToDraft ? <RemettreEnBrouillon inventory={inventory} /> : null}
         {canDispute ? (
           <Button
             type="button"

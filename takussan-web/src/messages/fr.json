@@ -4434,6 +4434,7 @@
       },
       "inventory": {
         "awaiting_signature": "L’état des lieux attend les signatures.",
+        "returned_to_draft": "L’état des lieux est revenu en brouillon : il devra être signé de nouveau.",
         "signed_by_party": "{partie, select, tenant {Le locataire a signé l’état des lieux.} landlord {Le bailleur a signé l’état des lieux.} other {Une partie a signé l’état des lieux.}}",
         "signed": "L’état des lieux est signé par toutes les parties."
       },
@@ -9581,6 +9582,11 @@
       "terminalState": "Cet état des lieux est dans un état terminal ({status}).",
       "submitting": "Envoi…",
       "submitForSignature": "Soumettre pour signature",
+      "remettreEnBrouillon": "Remettre en brouillon",
+      "remettreTitre": "Remettre cet état des lieux en brouillon ?",
+      "remettreAvecSignature": "La signature déjà posée sera effacée et son signataire en sera averti. Les deux parties devront signer de nouveau.",
+      "remettreSansSignature": "Vous pourrez de nouveau modifier les pièces et les photos, puis le soumettre pour signature.",
+      "remettreAnnuler": "Annuler",
       "cancelDispute": "Annuler le litige",
       "dispute": "Contester",
       "disputeReason": "Motif du litige",
@@ -10755,6 +10761,7 @@
         "data_export_redownloaded": "Export retéléchargé",
         "owner_mandate_terms_updated": "Mandat d'un bailleur modifié",
         "inventory_pdf_sent": "PDF de l’état des lieux envoyé aux parties",
+        "inventory_returned_to_draft": "État des lieux remis en brouillon",
         "share_link_revoked": "Lien de partage révoqué",
         "invitation_taken_over": "Invitation reprise",
         "invitation_share_link_issued": "Lien d'invitation renouvelé pour partage",
@@ -25256,6 +25263,10 @@
         }
       },
       "inventory": {
+        "signature_withdrawn": {
+          "title": "Signature effacée : état des lieux du bail {reference}",
+          "body": "L’état des lieux du bail {reference} pour {property} est revenu en brouillon : votre signature est effacée. Il vous sera proposé de le signer de nouveau."
+        },
         "signed_pdf_available": {
           "title": "État des lieux signé : bail {reference}",
           "body": "Le locataire et le bailleur ont signé l’état des lieux du bail {reference} pour {property}. Téléchargez son PDF depuis la fiche de l’état des lieux."
