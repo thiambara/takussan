@@ -8419,7 +8419,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Planifier une visite rend le nom, le téléphone et l'e-mail d'un client dont la fiche est refusée à l'agent
 - Réf : P290.01
-- Statut : validé — planifier une visite exige `view` sur la fiche client choisie, sauf si c'est celle que la demande de contact citée porte déjà et que l'agent lit cette demande ; le refus a la forme de celui d'un identifiant inconnu ; aucune visite, aucun avis ; tests : fiche d'un collègue → refus, sa fiche → 201, fiche liée à sa demande → 201 ; spec : ADR-0031, écrite ou amendée par la session
+- Statut : fait · TCK-3472
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Requests/Api/StorePropertyVisitRequest.php:170`, `takussan-api/app/Rules/ClientDeLAgence.php:22-35`, `takussan-api/app/Http/Controllers/Api/PropertyVisitController.php:477-506`, `takussan-api/app/Http/Resources/PropertyVisitResource.php:155,729`
 - Constat :
@@ -8432,6 +8432,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : juger `view` sur la fiche choisie, comme la conversion d'une demande. Test : agent sans `crm.view_all`, fiche d'un collègue → refus, aucune visite créée ; témoin avec sa propre fiche → 201.
 - Mesure (2026-12-24, e6a910aef, mesureur) : relu la règle, la requête et `planForCustomer` ; test temporaire (retiré ; requêtes HTTP, base de test, charge 2 à 4 sur 8 cœurs), agent sans `crm.view_all`, fiche d'un collègue → fiche 403, visite 201 avec nom, téléphone et e-mail du client, et la réponse dit la visite confirmée et un SMS parti au client ; sa propre fiche 201 ; identifiant inconnu 422. Le constat tient. « L'écran ne propose que les clients lisibles » est inexact : la boîte des demandes envoie `customer_id` = la fiche déjà liée à la demande (lu, `ContactLeadsInbox.tsx`, `PlanifierUneVisite.tsx`), et ce cas, joué avec une fiche illisible, rend 201 aujourd'hui. La visite porte alors les coordonnées de la demande, que l'agent lit déjà. Classement : V3 et V2, le correctif change qui atteint des données personnelles et, écrit sans exception, refuserait à un agent de planifier depuis une demande qu'il a le droit de lire. Recommandation : exiger `view` sur la fiche choisie, sauf si c'est celle que la demande citée porte déjà.
 - Mesure (2026-12-24, 7f3ebd3a5, humain) : validé par le porteur le 2026-12-24 (« ok »), décision 130 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V3, V2 : coordonnées d'un client, et sort d'une demande déjà liée à une fiche illisible ».
+- Mesure (2026-12-24, d4c6d4d90, implementeur) : test écrit avant le correctif, rouge : agent sans `crm.view_all`, fiche d'un collègue 403 et visite 201 ; de même en citant une demande qui porte une autre fiche → `ClientDeLAgence` juge `view` pour l'appelant, sauf la fiche que porte la demande citée : 422, corps identique à celui d'un identifiant inconnu, aucune visite ni avis ; sa fiche 201 ; fiche liée à sa demande 201. Ablation : lecture retirée, 2 rouges ; exception retirée, 1 rouge. `VisiteDUneFicheIllisibleTest` 4 verts, huit classes de visites voisines vertes.
 
 ### Créer une facture pour un client illisible suffit pour lire ses coordonnées dans le PDF
 - Réf : P290.02
