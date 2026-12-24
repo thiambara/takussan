@@ -29,7 +29,7 @@ import { Radio, RadioGroup } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsCount, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/context/AuthContext';
-import { useCan } from '@/hooks/useCan';
+import { useCan, useCanRead } from '@/hooks/useCan';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { ApiError } from '@/lib/api';
@@ -96,7 +96,7 @@ export function ConsoleDeLEquipe({ agencyId, currentUserId, agencyKind = null, p
   const telephone = useMatchesMedia(REQUETE_DE_LA_BARRE);
   const etat = lireLEtat(searchParams);
 
-  const { can: peutVoirLaPerformance } = useCan('reports.view_agency', agencyId);
+  const { can: peutVoirLaPerformance } = useCanRead('reports.view_agency', agencyId);
   const { can: peutAttribuerLeRole } = useCan('team.assign_role', agencyId);
   const { can: peutGererLesInvitations } = useCan('team.invite', agencyId);
   const { can: peutSuspendre } = useCan('team.suspend', agencyId);

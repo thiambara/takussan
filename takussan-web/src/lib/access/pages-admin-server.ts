@@ -47,21 +47,30 @@ const capacitesDuRendu = cache(
   async (
     token: string,
     activeProfileId?: string,
-  ): Promise<{ readonly capacites: readonly string[]; readonly lecture: LectureDesCapacites | null } | null> => {
+  ): Promise<{
+    readonly capacites: readonly string[];
+    /** TCK-3503 — les mêmes, demandées en lecture : la suspension de l'agence ne les ferme pas. */
+    readonly enLecture: readonly string[];
+    readonly lecture: LectureDesCapacites | null;
+  } | null> => {
     try {
-      const reponse = await apiRequest<{ data: { agency_id?: number | null; capabilities?: readonly string[] } }>(
-        '/api/me/capabilities',
-        { token, activeProfileId },
-      );
+      const reponse = await apiRequest<{
+        data: { agency_id?: number | null; capabilities?: readonly string[]; reading_capabilities?: readonly string[] };
+      }>('/api/me/capabilities', { token, activeProfileId });
       const capacites = reponse.data.capabilities ?? [];
+      const enLecture = reponse.data.reading_capabilities ?? capacites;
       // TCK-1278 (P136.02) — la réponse entière, et son heure, pour amorcer le cache du navigateur.
       return {
         capacites,
-        lecture: { reponse: { agency_id: reponse.data.agency_id ?? null, capabilities: capacites }, lueA: Date.now() },
+        enLecture,
+        lecture: {
+          reponse: { agency_id: reponse.data.agency_id ?? null, capabilities: capacites, reading_capabilities: enLecture },
+          lueA: Date.now(),
+        },
       };
     } catch (e: unknown) {
       if (e instanceof ApiError && (e.status === 401 || e.status === 403 || e.status === 404)) {
-        return { capacites: [], lecture: null };
+        return { capacites: [], enLecture: [], lecture: null };
       }
       // Journal serveur, jamais affiché : même forme que `resolveAgencyOrNull` (`[access] ${ou} : …`).
       console.error(`[access] ${OU} : /api/me/capabilities illisible`, e instanceof Error ? e.message : e);
@@ -101,11 +110,10 @@ async function contexteAdmin(
     }
   }
 
-  let capacites: readonly string[] | null = null;
-  if (besoins.capacites) {
-    capacites = token ? ((await capacitesDuRendu(token, await getActiveProfileId()))?.capacites ?? null) : [];
-  }
-  return { roles, agence, capacites };
+  if (!besoins.capacites) return { roles, agence, capacites: null };
+  if (!token) return { roles, agence, capacites: [] };
+  const lues = await capacitesDuRendu(token, await getActiveProfileId());
+  return { roles, agence, capacites: lues?.capacites ?? null, capacitesDeLecture: lues?.enLecture ?? null };
 }
 
 /**
@@ -131,6 +139,16 @@ export async function capacitesDuProfilActif(): Promise<readonly string[] | null
   const token = await getToken();
   if (!token) return [];
   return (await capacitesDuRendu(token, await getActiveProfileId()))?.capacites ?? null;
+}
+
+/**
+ * TCK-3503 (P291.01 ; ADR-0048, amendement du 2026-12-24) — les mêmes, demandées EN LECTURE : une agence suspendue lit
+ * encore son tableau de bord. Un geste se juge par {@link capacitesDuProfilActif}.
+ */
+export async function capacitesDeLectureDuProfilActif(): Promise<readonly string[] | null> {
+  const token = await getToken();
+  if (!token) return [];
+  return (await capacitesDuRendu(token, await getActiveProfileId()))?.enLecture ?? null;
 }
 
 /** Les pages d'administration accessibles au profil actif — pour PEINDRE (section d'agence du menu, liens, carte du profil). */

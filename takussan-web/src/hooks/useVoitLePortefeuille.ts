@@ -11,5 +11,5 @@ import type { User } from '@/types/user';
  */
 export function useVoitLePortefeuille(user: User): boolean {
   const { data } = useMyCapabilities(undefined, lireLePortefeuille(user.roles));
-  return voitLePortefeuille(user.roles, data?.data.capabilities ?? null);
+  return voitLePortefeuille(user.roles, data?.data.reading_capabilities ?? data?.data.capabilities ?? null);
 }

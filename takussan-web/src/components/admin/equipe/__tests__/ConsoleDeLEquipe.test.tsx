@@ -68,7 +68,10 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/app/agency/team',
 }));
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ user: null, token: 'jeton-de-test', isLoading: false }) }));
-vi.mock('@/hooks/useCan', () => ({ useCan: (c: string) => ({ can: capacites.includes(c), isLoading: false }) }));
+vi.mock('@/hooks/useCan', () => {
+  const useCan = (c: string) => ({ can: capacites.includes(c), isLoading: false });
+  return { useCan, useCanRead: useCan };
+});
 vi.mock('@/hooks/useMatchesMedia', () => ({ useMatchesMedia: (q: string) => (q.includes('<') ? telephone : !telephone) }));
 vi.mock('@/lib/queries/admin-users', () => ({
   fetchAdminUsers: vi.fn(async (): Promise<AdminAgencyUsersResponse> => ({

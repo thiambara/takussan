@@ -11,8 +11,9 @@ import { NAVIGATION_VIDE, type PreferencesDeNavigation } from '@/lib/navigation/
 import { useMenuDeLEspace } from '../useMenuDeLEspace';
 
 vi.mock('@/hooks/useCan', () => ({
-  useMyCapabilities: () => ({ data: { data: { agency_id: 1, capabilities: [] } } }),
+  useMyCapabilities: () => ({ data: { data: { agency_id: 1, capabilities: [], reading_capabilities: lisibles.courantes } } }),
 }));
+const lisibles = vi.hoisted(() => ({ courantes: [] as string[] }));
 const navigation = vi.hoisted(() => ({ courante: null as PreferencesDeNavigation | null }));
 vi.mock('../contexte-preferences-du-menu', () => ({
   usePreferencesDuMenu: () => ({ navigation: navigation.courante ?? { v: 1, personas: {} } }),
@@ -97,5 +98,22 @@ describe('TCK-2483 — useMenuDeLEspace pose les modules masqués par l’agence
     );
     expect(result.current.persona).toBe('bailleur');
     expect(hrefs(result.current.groupes)).toContain('/app/inventories');
+  });
+});
+
+// TCK-3503 (P291.01 ; ADR-0048) — l'API ne garde aucune capacité de geste à un membre d'une agence suspendue, mais lui dit
+// ce qu'il lit encore.
+describe('TCK-3503 — une agence suspendue garde l’entrée « Crédits »', () => {
+  it.each([
+    [['boost.spend'], true],
+    [[], false],
+  ])('lisibles %j → %s', (courantes, attendu) => {
+    navigation.courante = NAVIGATION_VIDE;
+    lisibles.courantes = courantes;
+    const { result } = renderHook(() =>
+      useMenuDeLEspace({ modulesMasques: [], user: utilisateur(['customer', 'agency_admin'], 7), agencyIsStandard: true, agencySuspended: true }),
+    );
+    lisibles.courantes = [];
+    expect(hrefs(result.current.groupes).includes('/app/credits')).toBe(attendu);
   });
 });

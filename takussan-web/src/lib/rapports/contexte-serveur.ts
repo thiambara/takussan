@@ -1,7 +1,7 @@
 import { cache } from 'react';
 
 import { getMeAction } from '@/app/actions/auth';
-import { accesAdmin, capacitesDuProfilActif } from '@/lib/access/pages-admin-server';
+import { accesAdmin, capacitesDeLectureDuProfilActif } from '@/lib/access/pages-admin-server';
 import { resolveAgencyOrNull } from '@/lib/access/server-guards';
 import { modulesMasquesDe, type CodeDeModule } from '@/lib/navigation/modules';
 import type { ContexteDesRapports } from '@/lib/navigation/rapports';
@@ -28,6 +28,8 @@ export interface ContexteServeurDesRapports extends ContexteDesRapports {
  * d'Équipe et d'Impayés (`PAGE_D_ORIGINE_DE_L_ONGLET`), en usage d'AFFICHAGE : la barre ne fait que les
  * montrer ; le layout de chaque onglet rejuge sa page d'origine en `'decision'` (`garderPageAdmin`).
  *
+ * TCK-3503 — les capacités sont celles de LECTURE : une agence suspendue lit encore ses chiffres (ADR-0048).
+ *
  * Aucune requête de plus que la coque : `getMeAction`, `accesAdmin`, les capacités et
  * `resolveAgencyOrNull` sont les promesses `cache()`ées du rendu. L'agence se lit en usage d'affichage, comme dans la coque : elle
  * ne fait que CHOISIR des onglets ; là où le `kind` garde un accès (la vue d'agence), la garde de la
@@ -44,7 +46,7 @@ export const lireLeContexteDesRapports = cache(async (): Promise<ContexteServeur
     modulesMasques = modulesMasquesDe(agence?.settings);
     if (user.roles.includes('agency_admin') && agence) agencyIsStandard = agence.kind === 'standard';
   }
-  const [acces, capacites] = await Promise.all([accesAdmin(user), capacitesDuProfilActif()]);
+  const [acces, capacites] = await Promise.all([accesAdmin(user), capacitesDeLectureDuProfilActif()]);
   const persona = personaDeLaCoque({
     roles: user.roles,
     typeProfilActif: typeDuProfilActif(profilLieDeLaCoque(await getActiveProfileId(), user)),

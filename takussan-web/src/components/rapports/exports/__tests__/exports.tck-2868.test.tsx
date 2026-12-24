@@ -17,7 +17,10 @@ import { withIntl } from '@/test/intl';
 
 import type { ExportJournalise } from '../useExports';
 
-vi.mock('@/hooks/useCan', () => ({ useCan: () => ({ can: true, isLoading: false }) }));
+vi.mock('@/hooks/useCan', () => ({
+  useCan: () => ({ can: true, isLoading: false }),
+  useCanRead: () => ({ can: true, isLoading: false }),
+}));
 vi.mock('@/hooks/useApiQuery', () => ({ useApiQuery: vi.fn() }));
 
 const { ExportsDuRapport } = await import('../ExportsDuRapport');
