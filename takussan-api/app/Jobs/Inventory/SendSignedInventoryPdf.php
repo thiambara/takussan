@@ -9,7 +9,10 @@ use App\Models\Inventory;
 use App\Models\Property;
 use App\Models\User;
 use App\Services\Inventory\InventorySignatureService;
+use App\Services\Membership\AdminsDeLAgence;
+use App\Services\Membership\MembershipCapabilityResolver;
 use App\Services\Model\NotificationService;
+use App\Services\Property\PrimaryPropertyContact;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
@@ -28,6 +31,9 @@ use Illuminate\Foundation\Queue\Queueable;
  * (cloche + e-mail) ouvre la fiche de l'état des lieux, où le PDF — celui de l'empreinte figée à la
  * seconde signature — se télécharge sous la session. Aucun octet du PDF dans la charge de la file,
  * aucune donnée personnelle dans l'URL.
+ *
+ * **L'agence reçoit le même avis** (TCK-3533, amendement du 2026-12-24) : {@see agencyRecipients()}. Elle n'entre pas
+ * dans `pdf_sent_to` ni dans le journal, qui tracent l'envoi aux deux parties.
  */
 final class SendSignedInventoryPdf implements ShouldQueue
 {
@@ -63,7 +69,7 @@ final class SendSignedInventoryPdf implements ShouldQueue
         ];
         $target = NotificationTarget::of('inventory', (int) $inventory->id);
 
-        foreach ($recipients as $user) {
+        foreach ([...$recipients, ...$this->agencyRecipients($inventory, $ids)] as $user) {
             $notifications->send($user, NotificationCode::InventorySignedPdfAvailable, $params, $target);
         }
 
@@ -84,6 +90,32 @@ final class SendSignedInventoryPdf implements ShouldQueue
         return collect([$tenant, $lease?->landlord])
             ->filter()
             ->unique('id')
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Qui l'apprend dans l'agence du bail : l'auteur de l'état des lieux s'il en est encore le personnel et joignable,
+     * sinon ses administrateurs actifs. Une partie déjà avisée ne l'est pas deux fois.
+     *
+     * @param  list<int>  $partyIds
+     * @return list<User>
+     */
+    private function agencyRecipients(Inventory $inventory, array $partyIds): array
+    {
+        $agencyId = $inventory->lease?->agency_id;
+        if ($agencyId === null) {
+            return [];
+        }
+
+        $author = $inventory->conductor;
+        $recipients = PrimaryPropertyContact::joignable($author)
+            && app(MembershipCapabilityResolver::class)->isStaffAt($author, (int) $agencyId)
+                ? collect([$author])
+                : AdminsDeLAgence::destinataires((int) $agencyId);
+
+        return $recipients
+            ->reject(fn (User $user): bool => in_array((int) $user->id, $partyIds, true))
             ->values()
             ->all();
     }

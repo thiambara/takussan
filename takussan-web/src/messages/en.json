@@ -26492,7 +26492,8 @@
           "surtitre": "Inventory",
           "titre": "Sign the inventory",
           "bouton": "Sign the inventory",
-          "fait": "The inventory is signed: the agency has been notified."
+          "fait": "The inventory is signed: the agency has been notified.",
+          "premiereSignature": "Your signature has been recorded."
         }
       },
       "signature": {

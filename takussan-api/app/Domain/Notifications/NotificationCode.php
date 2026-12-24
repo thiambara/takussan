@@ -229,7 +229,7 @@ enum NotificationCode: string
 
     /**
      * TCK-2913 (ADR-0098, amendement B) — l'état des lieux est signé par les deux parties : son PDF
-     * (empreinte figée) se télécharge depuis sa fiche. Au locataire et au bailleur du bail.
+     * (empreinte figée) se télécharge depuis sa fiche. Au locataire, au bailleur du bail et à l'agence (TCK-3533).
      */
     case InventorySignedPdfAvailable = 'inventory.signed_pdf_available';
 

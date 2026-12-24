@@ -26492,7 +26492,8 @@
           "surtitre": "État des lieux",
           "titre": "Signez l’état des lieux",
           "bouton": "Signer l’état des lieux",
-          "fait": "L’état des lieux est signé : l’agence est prévenue."
+          "fait": "L’état des lieux est signé : l’agence est prévenue.",
+          "premiereSignature": "Votre signature est enregistrée."
         }
       },
       "signature": {
