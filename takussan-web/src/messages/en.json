@@ -2421,7 +2421,9 @@
       "eyebrow": "Maintenance",
       "title": "Service temporarily unavailable",
       "defaultMessage": "Takussan is temporarily down for maintenance.",
-      "backAt": "Expected back on {date}."
+      "backAt": "Expected back on {date}.",
+      "openTitle": "Takussan is open",
+      "goHome": "Go to the home page"
     },
     "noAgency": {
       "title": "No agency linked to your account",

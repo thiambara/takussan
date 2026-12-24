@@ -1143,7 +1143,9 @@
       "eyebrow": "Defar",
       "title": "Sarwiis bi jàppul ci ab saa",
       "defaultMessage": "Takussan mi ngi ci defar ci ab saa.",
-      "backAt": "Dina dellu ci {date}."
+      "backAt": "Dina dellu ci {date}.",
+      "openTitle": "Takussan est ouvert",
+      "goHome": "Aller à l’accueil"
     },
     "noAgency": {
       "title": "Amoo benn ajaas bu ñu boole ak sa kont",
