@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 
+import { RefusDansLaSurface } from '@/components/feedback/RefusDansLaSurface';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -27,11 +28,14 @@ import type { CheckoutEnCours } from '@/components/payments/checkout-en-cours';
 export function PasserOutreDialog({
   checkout,
   occupe,
+  refus,
   onAnnuler,
   onConfirmer,
 }: {
   readonly checkout: CheckoutEnCours | null;
   readonly occupe: boolean;
+  /** P287.03 — la raison du refus, dite au-dessus des boutons. */
+  readonly refus: string | null;
   readonly onAnnuler: () => void;
   readonly onConfirmer: (motif: string) => void;
 }) {
@@ -41,6 +45,8 @@ export function PasserOutreDialog({
   const [motif, setMotif] = useState('');
 
   const fermer = () => {
+    // Fermé pendant l'envoi, le dialogue emporterait le refus : « Annuler » y est déjà inerte.
+    if (occupe) return;
     setConfirme(false);
     setMotif('');
     onAnnuler();
@@ -93,6 +99,8 @@ export function PasserOutreDialog({
             />
           </div>
         </div>
+
+        <RefusDansLaSurface raisons={refus === null ? [] : [refus]} />
 
         <DialogFooter>
           <Button

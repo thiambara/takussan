@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -53,10 +53,8 @@ describe('<InviteOwnerSheet> — bailleur parti (TCK-2753)', () => {
 
     await inviter();
 
-    await waitFor(() => expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({
-      type: 'error',
-      description: 'Ce propriétaire a quitté votre agence : il ne peut pas y être invité de nouveau.',
-    })));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ce propriétaire a quitté votre agence : il ne peut pas y être invité de nouveau.');
+    expect(toastAdd).not.toHaveBeenCalled();
   });
 
   it('témoin : un autre 409 reste « déjà propriétaire »', async () => {
@@ -65,9 +63,6 @@ describe('<InviteOwnerSheet> — bailleur parti (TCK-2753)', () => {
 
     await inviter();
 
-    await waitFor(() => expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({
-      type: 'error',
-      description: 'Cette personne est déjà propriétaire dans votre agence.',
-    })));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Cette personne est déjà propriétaire dans votre agence.');
   });
 });

@@ -329,6 +329,39 @@ describe('LeaseSchedule — gestes par échéance (TCK-593 Partie 2)', () => {
     refusSansPassageOutre = null;
   });
 
+  it('le passage outre refusé se dit dans son dialogue, sans toast ; un nouvel essai et la fermeture l’effacent (P287.03)', async () => {
+    avecEcheances([enRetard()]);
+    refusSansPassageOutre = refusCheckoutEnCours();
+    const REFUS = 'Cette pénalité est déjà réglée.';
+    let refuser: (raison: unknown) => void = () => {};
+    markLateFeePaid.mockImplementation(() => new Promise((_, reject) => (refuser = reject)));
+    rendre(true);
+
+    await marquerLaPenalite();
+    const dialogue = await screen.findByRole('dialog');
+    const o = fr.lease.schedule.lateFee.override;
+    fireEvent.click(within(dialogue).getByRole('checkbox', { name: o.confirm }));
+    fireEvent.change(within(dialogue).getByLabelText(o.reason), { target: { value: 'Espèces au guichet' } });
+    const enregistrer = within(dialogue).getByRole('button', { name: o.submit });
+    for (let essai = 1; essai <= 2; essai++) {
+      fireEvent.click(enregistrer);
+      await waitFor(() => expect(markLateFeePaid).toHaveBeenCalledTimes(essai));
+      await waitFor(() => expect(within(dialogue).queryByRole('alert')).toBeNull());
+      refuser(new ApiError(422, { message: REFUS }));
+      const alerte = await within(dialogue).findByRole('alert');
+      expect(alerte).toHaveTextContent(REFUS);
+      expect(alerte.compareDocumentPosition(enregistrer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    expect(within(dialogue).getByLabelText(o.reason)).toHaveValue('Espèces au guichet');
+    expect(toastAdd).not.toHaveBeenCalled();
+
+    fireEvent.click(within(dialogue).getByRole('button', { name: o.cancel }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await marquerLaPenalite();
+    expect(within(await screen.findByRole('dialog')).queryByRole('alert')).toBeNull();
+    refusSansPassageOutre = null;
+  });
+
   it('qui ne peut pas passer outre lit le 409, sans offre de passer outre (passe 3, m3)', async () => {
     const lecteurs: [string, typeof profils][] = [
       ['le bailleur du bail d’agence', [{ type: 'owner', agency_id: 1, status: 'active' }]],

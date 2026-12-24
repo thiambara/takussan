@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState, type ReactNode } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { SlidersHorizontal } from 'lucide-react';
 
@@ -17,6 +17,7 @@ import { lireNombre } from '@/lib/clavier';
 import { lectureManquante } from '@/lib/nature-de-l-erreur';
 import { cn } from '@/lib/utils';
 import { EchecDeLecture } from '@/components/feedback';
+import { RefusDansLaSurface } from '@/components/feedback/RefusDansLaSurface';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -38,6 +39,7 @@ import { avecGardeDoubleFacteur, codeDoubleFacteur } from '@/lib/double-facteur'
 
 /** La clé de l'abonnement d'une agence : le panneau, les deux dialogues et le menu « ⋯ » de la fiche la partagent. */
 export const cleAbonnement = (agencyId: number) => ['super-admin', 'agency', agencyId, 'subscription'] as const;
+const cleDesDerogations = (agencyId: number) => [...cleAbonnement(agencyId), 'overrides'] as const;
 
 /**
  * TCK-3084 (audit 09, chantier E) — sous `md`, aucun des trois gestes d'abonnement n'est rendu (ni ici, ni dans le
@@ -73,6 +75,8 @@ export function AdminAgencySubscriptionPanel({ agencyId, agencyName }: { agencyI
   // résumé en lecture, et `admin/plans` n'est pas lu.
   const peutEcrire = usePeutAgir('super_admin');
   const gestesRendus = useGestesDAbonnementRendus();
+  // P287.03 — fermé pendant l'envoi, le dialogue emporterait le refus : il se dit sur place.
+  const derogationsEnVol = useIsMutating({ mutationKey: cleDesDerogations(agencyId) }) > 0;
   const [ouvert, setOuvert] = useState<'derogations' | 'plan' | 'clore' | null>(null);
 
   if (subscriptionQuery.isLoading) return <Skeleton className="h-72 rounded-xl" />;
@@ -114,7 +118,7 @@ export function AdminAgencySubscriptionPanel({ agencyId, agencyName }: { agencyI
       {gestesRendus ? (
         <>
           {subscription ? (
-            <Dialog open={ouvert === 'derogations'} onOpenChange={(o) => setOuvert(o ? 'derogations' : null)}>
+            <Dialog open={ouvert === 'derogations'} onOpenChange={(o) => !derogationsEnVol && setOuvert(o ? 'derogations' : null)}>
               <DialogContent>
                 <DialogHeader>
                   <DialogTitle>{t('overrides.title')}</DialogTitle>
@@ -474,6 +478,7 @@ function OverridesCard({
   });
 
   const mutation = useMutation({
+    mutationKey: cleDesDerogations(agencyId),
     mutationFn: () => avecGardeDoubleFacteur(() => updateAdminAgencySubscriptionOverrides(agencyId, {
       platform_fee_pct: enValeur(fee, false),
       limits: {
@@ -487,8 +492,9 @@ function OverridesCard({
       await queryClient.invalidateQueries({ queryKey: cleAbonnement(agencyId) });
       onSaved?.();
     },
-    onError: (error) => codeDoubleFacteur(error) === null && toast.add({ title: t('toast.overridesFailed'), description: messageErreur(error, tBilling('retryLater')), type: 'error' }),
   });
+  // P287.03 — le refus se dit au-dessus du bouton ; une preuve annulée n'est pas un échec à annoncer.
+  const refus = mutation.error && codeDoubleFacteur(mutation.error) === null ? mutation.error : null;
 
   return (
     <Card role="region" aria-labelledby={idTitre} className="shadow-none ring-0">
@@ -518,6 +524,7 @@ function OverridesCard({
             />
           </div>
         ))}
+        <RefusDansLaSurface titre={t('toast.overridesFailed')} raisons={refus ? [messageErreur(refus, tBilling('retryLater'))] : []} />
         <div className="flex justify-end">
           <Button
             type="button"

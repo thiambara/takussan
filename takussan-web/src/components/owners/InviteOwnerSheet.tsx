@@ -98,6 +98,8 @@ export function InviteOwnerSheet({
   const garde = useGardeDoubleFacteur();
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
+  // P287.03 (ADR-0133 § 14) — tout autre refus se dit dans la feuille, pas dans un toast.
+  const [refus, setRefus] = useState<string | null>(null);
 
   const mutation = useMutation<ApiResponse<InvitationSummary>, ApiError, InviteOwnerPayload>({
     mutationFn: (payload) => {
@@ -129,7 +131,7 @@ export function InviteOwnerSheet({
           : error.status === 403
             ? t('errors.forbidden')
             : messageErreur(error);
-      toast.add({ title: t('toasts.error_title'), description, type: 'error' });
+      setRefus(description);
     },
   });
 
@@ -148,6 +150,7 @@ export function InviteOwnerSheet({
     event.preventDefault();
     if (mutation.isPending) return;
     setFieldErrors({});
+    setRefus(null);
 
     const payload: InviteOwnerPayload = {
       email: form.email.trim(),
@@ -166,8 +169,13 @@ export function InviteOwnerSheet({
   }
 
   // P287.01 — « Annuler » ne passe pas par l'`onOpenChange` de la feuille : l'effacement vit ici pour les deux.
+  // Pendant l'envoi, la feuille reste ouverte (« Annuler » y est déjà inerte) : fermée, son refus ne se lirait nulle part.
   function changerOuverture(suivant: boolean) {
-    if (!suivant) setFieldErrors({});
+    if (mutation.isPending) return;
+    if (!suivant) {
+      setFieldErrors({});
+      setRefus(null);
+    }
     onOpenChange(suivant);
   }
 
@@ -311,7 +319,10 @@ export function InviteOwnerSheet({
             </div>
           ) : null}
 
-          <RefusDansLaSurface raisons={erreursSansChamp(fieldErrors, form.owner_type === 'company' ? [...CHAMPS_AFFICHES, 'company_name'] : CHAMPS_AFFICHES)} />
+          <RefusDansLaSurface
+            titre={refus === null ? undefined : t('toasts.error_title')}
+            raisons={refus === null ? erreursSansChamp(fieldErrors, form.owner_type === 'company' ? [...CHAMPS_AFFICHES, 'company_name'] : CHAMPS_AFFICHES) : [refus]}
+          />
 
           <div className="flex justify-end gap-2 pt-2">
             <Button

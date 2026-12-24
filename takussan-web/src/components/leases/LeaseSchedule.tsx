@@ -193,6 +193,8 @@ export function LeaseSchedule({
     paymentId: number;
     checkout: CheckoutEnCours;
   } | null>(null);
+  // P287.03 (ADR-0133 § 14) — le refus du passage outre se dit dans son dialogue ; sans dialogue, un toast.
+  const [refusDuPassageOutre, setRefusDuPassageOutre] = useState<string | null>(null);
   const [toutesInterne, setToutes] = useState(false);
   const toutes = toutesImpose ?? toutesInterne;
   const aujourdhui = aujourdhuiImpose ?? aujourdhuiADakar();
@@ -262,6 +264,7 @@ export function LeaseSchedule({
   }
 
   async function constaterPenaliteReglee(paymentId: number, motifPassageOutre?: string) {
+    setRefusDuPassageOutre(null);
     try {
       await markLateFeePaid.mutateAsync(
         motifPassageOutre === undefined
@@ -276,6 +279,10 @@ export function LeaseSchedule({
       const enCours = motifPassageOutre === undefined ? checkoutEnCours(err) : null;
       if (enCours && peutPasserOutre) {
         setBloquee({ paymentId, checkout: enCours });
+        return;
+      }
+      if (motifPassageOutre !== undefined) {
+        setRefusDuPassageOutre(messageErreur(err, t('lateFee.markFailed')));
         return;
       }
       toast.add({
@@ -488,6 +495,7 @@ export function LeaseSchedule({
       <PasserOutreDialog
         checkout={bloquee?.checkout ?? null}
         occupe={markLateFeePaid.isPending}
+        refus={refusDuPassageOutre}
         onAnnuler={() => setBloquee(null)}
         onConfirmer={(motif) => {
           if (bloquee) void constaterPenaliteReglee(bloquee.paymentId, motif);

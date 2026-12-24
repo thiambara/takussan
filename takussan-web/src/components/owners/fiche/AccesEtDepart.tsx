@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 
 import { ConfirmSuspendDialog } from '@/components/admin/ConfirmSuspendDialog';
 import { useGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-contexte';
+import { RefusDansLaSurface } from '@/components/feedback/RefusDansLaSurface';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/context/AuthContext';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
@@ -78,9 +79,6 @@ export function AccesEtDepart({ owner, agencyId, peutSuspendre, peutRetirer, dev
       // Le statut affiché est celui de la fiche, relue par la page serveur.
       router.refresh();
     },
-    onError: (error) => {
-      toast.add({ title: t('echec'), description: messageErreur(error), type: 'error' });
-    },
   });
 
   if (userId === null || owner.status === 'draft') return null;
@@ -136,9 +134,15 @@ export function AccesEtDepart({ owner, agencyId, peutSuspendre, peutRetirer, dev
       ) : null}
       <ConfirmSuspendDialog
         target={cible ? { member: membre, action: cible } : null}
-        onCancel={() => setCible(null)}
+        // P287.03 — fermé pendant l'envoi, le dialogue emporterait le refus : « Annuler » y est déjà inerte.
+        onCancel={() => {
+          if (suspension.isPending) return;
+          suspension.reset();
+          setCible(null);
+        }}
         onConfirm={(_m, action) => suspension.mutate(action)}
         isPending={suspension.isPending}
+        refus={<RefusDansLaSurface titre={t('echec')} raisons={suspension.error ? [messageErreur(suspension.error)] : []} />}
       />
     </section>
   );

@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 
 import { useGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-contexte';
 import { ErrorState } from '@/components/feedback';
+import { RefusDansLaSurface } from '@/components/feedback/RefusDansLaSurface';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -37,7 +38,7 @@ import {
  *    authentification de l'agence (TCK-1203, `avecGardeDoubleFacteur`).
  *
  * Un refus du `DELETE` (l'inventaire a changé entre la lecture et le geste) relit l'inventaire : le
- * dialogue passe alors de lui-même à la liste de ce qui bloque.
+ * dialogue passe alors de lui-même à la liste de ce qui bloque. Le refus se dit au-dessus des boutons (P287.03).
  */
 export function RetirerLeBailleur({
   ownerProfileId,
@@ -78,7 +79,6 @@ export function RetirerLeBailleur({
       router.refresh();
     },
     onError: (error) => {
-      toast.add({ title: t('echec'), description: messageErreur(error), type: 'error' });
       if (error.status === 422) void queryClient.invalidateQueries({ queryKey: cle });
     },
   });
@@ -94,14 +94,14 @@ export function RetirerLeBailleur({
       )
     : [];
 
+  const changerOuverture = (suivant: boolean) => {
+    if (retrait.isPending) return;
+    if (!suivant) retrait.reset();
+    onOpenChange(suivant);
+  };
+
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(suivant) => {
-        if (retrait.isPending) return;
-        onOpenChange(suivant);
-      }}
-    >
+    <Dialog open={open} onOpenChange={changerOuverture}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{t('titre', { nom })}</DialogTitle>
@@ -134,8 +134,10 @@ export function RetirerLeBailleur({
           </div>
         )}
 
+        <RefusDansLaSurface titre={t('echec')} raisons={retrait.error ? [messageErreur(retrait.error)] : []} />
+
         <div className="mt-5 flex justify-between gap-2">
-          <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={retrait.isPending}>
+          <Button type="button" variant="ghost" onClick={() => changerOuverture(false)} disabled={retrait.isPending}>
             {inventaire && !inventaire.can_depart ? t('fermer') : t('annuler')}
           </Button>
           {inventaire?.can_depart ? (
