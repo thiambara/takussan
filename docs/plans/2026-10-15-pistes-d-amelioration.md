@@ -7526,7 +7526,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Bail : la seconde signature consomme le code, puis est refusée parce que le bien est déjà loué
 - Réf : P308.02
-- Statut : validé — ce qui empêcherait l'activation (bien déjà loué, bail d'origine qui ne se renouvelle plus, échéance déjà réglée) est jugé sous le verrou avant d'essayer le code, puis rejugé à l'activation ; et avant d'envoyer le code quand l'autre partie a déjà signé, avec le même refus codé et sans SMS ; un seul endroit juge, lu par les deux ; tests : refus 409, l'obstacle levé, le même code signe ; obstacle présent à l'envoi → 409, aucun SMS, aucun délai de renvoi posé ; spec : ADR-0042, amendée par la session
+- Statut : fait · TCK-3636
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Lease/LeaseSignatureService.php:117-163,166-208`, `takussan-api/app/Services/Model/LeaseService.php:517-535`, `takussan-api/app/Services/Lease/BauxEnCours.php` (`refuserUnSecond`), `takussan-api/app/Services/Lease/LeaseRenewalService.php:250-269`
 - Constat :
@@ -7537,6 +7537,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : juger ce qui refuserait l'activation avant d'essayer le code, comme l'état des lieux lit ses photos d'abord, et avant de l'envoyer quand l'autre partie a déjà signé. Ou séparer « vérifier » et « consommer » dans `SignatureOtpService`, et consommer après le commit. Test : refus 409, l'obstacle levé, le même code signe.
 - Mesure (2026-12-25, cac94b035, mesureur) : relu les lignes citées, exactes ; test PHP temporaire (retiré ; requêtes HTTP, base de test, SMS simulés, limiteurs de route éteints, charge 6 à 8 sur 8 cœurs), locataire signé, puis autre bail en cours sur le bien → envoi du code au bailleur 202, l'obstacle étant déjà là ; signature 409 `lease.property_already_leased` ; obstacle levé, même code 422 `lease_signature.invalid_code` ; renvoi 429 `lease_signature.resend_too_soon`. Le constat tient ; les deux autres refus de l'activation (bail d'origine, échéance réglée) sont lus, non joués, et passent dans la même transaction. Classement : V2, il touche l'ordre dans lequel une preuve de signature est vérifiée et consommée (ADR-0042 : « un code juste est consommé »), et refuser dès l'envoi serait un comportement neuf. Recommandation : juger l'obstacle sous le verrou, avant d'essayer le code, comme l'état des lieux depuis P289.02, et le rejuger à l'activation ; le refus avant l'envoi en second.
 - Mesure (2026-12-25, a40ff7baf, humain) : décision 186 du porteur du 2026-12-25 (« je valide tout »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V2 : ordre entre la vérification et la consommation d'un code de signature ».
+- Mesure (2026-12-25, d81d040c4, implementeur) : reproduit pour les trois refus (bien déjà loué, bail d'origine résilié, échéance réglée) : 409, puis 422 `lease_signature.invalid_code` avec le même code, et envoi accepté (202) malgré l'obstacle → `UnSeulBailEnCoursTest`, six cas et un témoin sur la première signature ; ablations : service d'avant → 6 rouges, jugement retiré de `sign()` → 3.
 
 ### Réclamation d'annonces : une annonce partie entre-temps fait perdre le code, et l'écran dit ensuite que le code est faux
 - Réf : P308.03
