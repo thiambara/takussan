@@ -285,7 +285,7 @@ describe('seuil des reversements (TCK-594, VERIF-594 M-2)', () => {
     ouvrir(EN_ATTENTE);
     expect(screen.getByText(M.thresholdPendingOff)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: M.thresholdConfirm }));
-    expect(ACTIONS.confirmPayoutThresholdAction).toHaveBeenCalledWith(7, null);
+    expect(ACTIONS.confirmPayoutThresholdAction).toHaveBeenCalledWith(7, null, null);
     expect(ACTIONS.updateAgencyAction).not.toHaveBeenCalled();
   });
 
@@ -295,7 +295,7 @@ describe('seuil des reversements (TCK-594, VERIF-594 M-2)', () => {
     const user = userEvent.setup();
     ouvrir({ ...EN_ATTENTE, pending_payout_threshold_change: { threshold: 150000, requested_by_id: 9, requested_at: '2026-10-08T09:00:00Z' } });
     await user.click(screen.getByRole('button', { name: M.thresholdConfirm }));
-    expect(ACTIONS.confirmPayoutThresholdAction).toHaveBeenCalledWith(7, 150000);
+    expect(ACTIONS.confirmPayoutThresholdAction).toHaveBeenCalledWith(7, 150000, null);
   });
 
   it('sans payouts.create, montre la demande en attente sans bouton : l’API refuserait la confirmation (P273.02)', () => {

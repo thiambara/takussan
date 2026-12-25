@@ -262,8 +262,11 @@ export type RequestOptions = {
    * without relying on a browser-bound cookie. Soft signal: an invalid /
    * stale value is silently ignored by the backend (cookie-style). Set by
    * SSR fetchers — see TCK-141 / TCK-143.
+   *
+   * TCK-3724 — `null` n'est pas une absence : l'appelant DIT n'avoir aucun espace, et rien ne le
+   * remplace, ni le cookie ni celui de l'onglet. Omis, le repli de TCK-1996 joue.
    */
-  activeProfileId?: string;
+  activeProfileId?: string | null;
 };
 
 /**
@@ -939,11 +942,13 @@ export async function apiRequest<T>(
   // TCK-1996 — un appel authentifié du serveur qui ne nomme aucun profil prend celui du cookie ;
   // l'appelant qui passe le sien, un indice ou un `X-Profile-Id` l'emporte. TCK-2050 (P174.01) —
   // dans le navigateur, celui que tient `AuthProvider` : le cookie n'y atteint pas l'API.
+  // TCK-3724 (P316.01) — `null` : l'appelant dit n'avoir aucun espace, aucun repli.
   const profilActif =
-    activeProfileId ??
-    (token && !requestHeaders['X-Active-Profile-Hint'] && !requestHeaders['X-Profile-Id']
-      ? (profilActifNavigateur() ?? (await resolveServerActiveProfile()))
-      : undefined);
+    activeProfileId !== undefined
+      ? activeProfileId
+      : token && !requestHeaders['X-Active-Profile-Hint'] && !requestHeaders['X-Profile-Id']
+        ? (profilActifNavigateur() ?? (await resolveServerActiveProfile()))
+        : undefined;
   if (profilActif && !requestHeaders['X-Active-Profile-Hint']) {
     requestHeaders['X-Active-Profile-Hint'] = profilActif;
   }

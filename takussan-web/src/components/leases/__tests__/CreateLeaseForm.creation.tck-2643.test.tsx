@@ -52,7 +52,7 @@ const { BIENS, CLIENTS, AUTH, ROUTEUR, CREATION, SIGNATURE, DEFAUTS, LOCATAIRES,
       ],
     },
     CLIENTS: { data: [] },
-    CREER_CLIENT: vi.fn(async (_corps: Record<string, unknown>): Promise<Record<string, unknown>> => ({ ok: true })),
+    CREER_CLIENT: vi.fn(async (_corps: Record<string, unknown>, _espace: string | null): Promise<Record<string, unknown>> => ({ ok: true })),
     AUTH: { user: { id: 4, full_name: 'Moussa Fall' } },
     ROUTEUR: { push: vi.fn(), back: () => {} },
     CREATION: { mutateAsync: vi.fn(async (_valeurs: unknown) => ({ data: { id: 1 } })) },
@@ -116,7 +116,7 @@ vi.mock('@/lib/queries/leases', () => ({
   useLeaseCustomer: (id: number | null | undefined) => ({ data: id ? LOCATAIRES.get(id) : undefined }),
 }));
 vi.mock('@/lib/queries/bookings', () => ({ useBooking: () => RESERVATION }));
-vi.mock('@/app/actions/dashboard-customers', () => ({ createCustomerAction: (corps: Record<string, unknown>) => CREER_CLIENT(corps) }));
+vi.mock('@/app/actions/dashboard-customers', () => ({ createCustomerAction: (corps: Record<string, unknown>, espace: string | null) => CREER_CLIENT(corps, espace) }));
 vi.mock('@/components/forms/FormDatePicker', () => ({
   FormDatePicker: ({ control, name, label }: { control: Control<FieldValues>; name: string; label: string }) => (
     <Controller
@@ -473,7 +473,7 @@ describe('CreateLeaseForm — création rapide du locataire (TCK-2643, décision
     // Retenu pour le bail : il se montre en une ligne, la liste se referme.
     await waitFor(() => expect(screen.getByRole('button', { name: 'Changer le locataire' })).toBeInTheDocument());
     expect(screen.getAllByText('Awa Diop').length).toBeGreaterThan(0);
-    expect(CREER_CLIENT).toHaveBeenCalledWith({ first_name: 'Awa', last_name: 'Diop', phone: null });
+    expect(CREER_CLIENT).toHaveBeenCalledWith({ first_name: 'Awa', last_name: 'Diop', phone: null }, null);
     // Sans compte : le brouillon, pas la signature.
     expect(screen.getByRole('button', { name: 'Envoyer à la signature' })).toBeDisabled();
   });

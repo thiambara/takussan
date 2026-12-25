@@ -170,7 +170,7 @@ beforeEach(async () => {
   serveur.profil.mockImplementation(async (p: Record<string, unknown>) => ({ ok: true, user: { ...NEUF, ...p } }));
   serveur.autoOnboard.mockImplementation(async () => {
     serveur.espaceCree = true;
-    return { ok: true, created: true };
+    return { ok: true, created: true, activeProfileId: 'agent:7' };
   });
   serveur.creer.mockResolvedValue({ ok: true, data: { id: 593 } });
   serveur.publier.mockResolvedValue({ ok: true, data: { id: 593, status: 'available' } });
@@ -214,7 +214,7 @@ describe('/publish — du code à l’écran de sortie, sans détour (TCK-2601, 
     // Le chemin a bien traversé la session et la création de l'espace…
     expect(tel.verifier).toHaveBeenCalledTimes(1);
     expect(serveur.profil).toHaveBeenCalledWith({ first_name: 'Awa', last_name: 'Diop', phone_whatsapp: false });
-    expect(serveur.publier).toHaveBeenCalledWith(593, { acceptTerms: true });
+    expect(serveur.publier).toHaveBeenCalledWith(593, { acceptTerms: true }, 'agent:7');
     // Aucun dialogue que la feuille elle-même ; aucune page de transit, à aucun instant.
     expect(new Set(releve.dialogues)).toEqual(new Set(['Dernière étape : votre numéro']));
     expect(releve.textes).toEqual([]);

@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { withIntl } from '@/test/intl';
 import type { CustomerDetail } from '@/types/customer';
 import { CustomerForm } from '../CustomerForm';
+import { poserProfilActifNavigateur } from '@/lib/profil-actif-navigateur';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), back: vi.fn() }) }));
 
@@ -59,6 +60,17 @@ describe('CustomerForm — doublon et critères', () => {
 
     await waitFor(() => expect(createCustomerAction).toHaveBeenCalledTimes(2));
     expect(createCustomerAction.mock.calls[1][0]).toMatchObject({ allow_duplicate: true, phone: '+221771234567' });
+  });
+
+  it('TCK-3724 — le client se crée dans l’espace que tient l’onglet', async () => {
+    poserProfilActifNavigateur('agent:1');
+    createCustomerAction.mockResolvedValueOnce({ ok: true, data: { id: 9 } });
+    const user = await remplir();
+    await user.click(screen.getByRole('button', { name: 'Créer le client' }));
+
+    await waitFor(() => expect(createCustomerAction).toHaveBeenCalledTimes(1));
+    expect(createCustomerAction.mock.calls[0][1]).toBe('agent:1');
+    poserProfilActifNavigateur(null);
   });
 
   it('envoie les critères saisis, et null pour ceux laissés vides', async () => {

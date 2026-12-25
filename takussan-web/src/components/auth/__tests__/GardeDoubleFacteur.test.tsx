@@ -17,9 +17,9 @@ vi.mock('@/lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api')>()),
   apiRequest: (...args: unknown[]) => apiRequestMock(...args),
 }));
-const logoutMock = vi.fn();
+const fermerLaSessionMock = vi.fn();
 vi.mock('@/context/AuthContext', () => ({
-  useAuth: () => ({ token: 'jeton', refreshUser: vi.fn(), logout: logoutMock }),
+  useAuth: () => ({ token: 'jeton', refreshUser: vi.fn(), fermerLaSession: fermerLaSessionMock }),
 }));
 vi.mock('@/app/actions/security', () => ({
   twoFactorEnableAction: vi.fn(),
@@ -52,11 +52,11 @@ function Bouton() {
 beforeEach(() => {
   action.mockReset();
   apiRequestMock.mockReset();
-  logoutMock.mockReset();
+  fermerLaSessionMock.mockReset();
 });
 
 describe('GardeDoubleFacteur', () => {
-  it('step-up : un jeton révoqué après trop d’échecs ferme la session sans rejouer', async () => {
+  it('step-up : un jeton révoqué après trop d’échecs ferme la session sans rejouer, et la boîte se retire', async () => {
     const user = userEvent.setup();
     action.mockRejectedValueOnce(new ApiError(403, { code: 'two_factor_step_up_required' }));
     apiRequestMock.mockRejectedValue(new ApiError(401, { code: 'two_factor_step_up_revoked' }));
@@ -66,10 +66,10 @@ describe('GardeDoubleFacteur', () => {
     await user.type(await screen.findByLabelText('Code à 6 chiffres'), '000000');
     await user.click(screen.getByRole('button', { name: 'Confirmer' }));
 
-    expect(
-      await screen.findByText('Trop de codes invalides : cette session est fermée. Reconnectez-vous.'),
-    ).toBeInTheDocument();
-    expect(logoutMock).toHaveBeenCalledTimes(1);
+    // P316.04 (TCK-3720) — la suite est l'écran de session fermée (`SessionOuverte.test.tsx`), pas la boîte.
+    await waitFor(() => expect(fermerLaSessionMock.mock.calls).toEqual([['codes-refuses']]));
+    await waitFor(() => expect(screen.queryByLabelText('Code à 6 chiffres')).toBeNull());
+    expect(screen.getByRole('status')).toHaveTextContent('refusé');
     expect(action).toHaveBeenCalledTimes(1);
   });
 

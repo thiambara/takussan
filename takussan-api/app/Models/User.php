@@ -961,7 +961,16 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
     public function canOpenSession(): bool
     {
         return ! $this->trashed()
-            && ! in_array($this->status, [UserStatus::Blocked, UserStatus::Deleted], true);
+            && ! in_array($this->status, self::STATUTS_SANS_SESSION, true);
+    }
+
+    /** @var list<UserStatus> */
+    private const STATUTS_SANS_SESSION = [UserStatus::Blocked, UserStatus::Deleted];
+
+    /** TCK-3719 — la même règle en SQL ; la portée de `SoftDeletes` écarte déjà les comptes supprimés. */
+    public function scopeQuiPeutOuvrirUneSession(Builder $query): void
+    {
+        $query->whereNotIn($query->qualifyColumn('status'), self::STATUTS_SANS_SESSION);
     }
 
     /**

@@ -88,6 +88,46 @@ describe('BoostDialog (TCK-633 lot F)', () => {
     expect(mutate).toHaveBeenCalledWith({ product_id: 2 }, expect.anything());
   });
 
+  // TCK-3715 (P311.10) — le bailleur met en avant son bien sans lire le portefeuille de l'agence.
+  describe('le portefeuille réservé au personnel (403)', () => {
+    function reserve(refus: ApiError | null = null) {
+      etat(0);
+      vi.mocked(useCredits).mockReturnValue({ data: undefined, isLoading: false, isError: true, error: new ApiError(403, {}), refetch: vi.fn() } as never);
+      vi.mocked(useBuyBoost).mockReturnValue({ mutate, isPending: false, error: refus, reset: vi.fn() } as never);
+    }
+
+    it('l’achat reste ouvert, sans solde affiché', async () => {
+      reserve();
+      const user = userEvent.setup();
+      ouvrir();
+
+      expect(screen.queryByText(/Solde de l’espace/)).toBeNull();
+      await user.click(screen.getByRole('button', { name: /Vedette 7 jours/ }));
+      await user.click(screen.getByRole('button', { name: 'Confirmer' }));
+
+      expect(mutate).toHaveBeenCalledWith({ product_id: 2 }, expect.anything());
+    });
+
+    it('le refus du serveur dit ce qui manque', async () => {
+      reserve(new ApiError(422, { code: 'credits.insufficient', params: { missing: 8, balance: 12 } }));
+      const user = userEvent.setup();
+      ouvrir();
+
+      await user.click(screen.getByRole('button', { name: /Vedette 7 jours/ }));
+
+      expect(screen.getByText('Il vous manque 8 crédits pour cette offre.')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Confirmer' })).toBeDisabled();
+    });
+
+    it('une autre panne du portefeuille garde l’écran d’erreur', () => {
+      reserve();
+      vi.mocked(useCredits).mockReturnValue({ data: undefined, isLoading: false, isError: true, error: new ApiError(500, {}), refetch: vi.fn() } as never);
+      ouvrir();
+
+      expect(screen.queryByRole('button', { name: /Vedette 7 jours/ })).toBeNull();
+    });
+  });
+
   it('fermé, il ne demande rien au réseau', () => {
     etat(100);
     render(withIntl(<BoostDialog propertyId={47} propertyTitle="Studio" open={false} onOpenChange={vi.fn()} />));
@@ -210,7 +250,7 @@ describe('BoostDialog (TCK-633 lot F)', () => {
       const confirmation = await screen.findByRole('dialog', { name: 'Passer ce bien en « Loué » ?' });
       await vi.waitFor(() => expect(within(confirmation).getByRole('button', { name: PASSER })).toBeEnabled());
       await user.click(within(confirmation).getByRole('button', { name: PASSER }));
-      await vi.waitFor(() => expect(updatePropertyStatusAction).toHaveBeenCalledWith(47, 'rented'));
+      await vi.waitFor(() => expect(updatePropertyStatusAction).toHaveBeenCalledWith(47, 'rented', null));
       await vi.waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     });
 

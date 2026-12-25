@@ -104,7 +104,7 @@ describe('<IntegrationsManager />', () => {
     renderWithIntl(<IntegrationsManager initialIntegrations={initial} />);
 
     await user.click(screen.getByRole('button', { name: /Tester la connexion/ }));
-    expect(testMock).toHaveBeenCalledWith(42);
+    expect(testMock).toHaveBeenCalledWith(42, null);
     expect(await screen.findByText('Connexion vérifiée.')).toBeInTheDocument();
   });
 
@@ -119,7 +119,7 @@ describe('<IntegrationsManager />', () => {
     expect(screen.queryByRole('button', { name: 'Configurer' })).toBeNull();
     expect(screen.getByRole('button', { name: /^Supprimer/ })).toBeEnabled();
     await user.click(screen.getByRole('button', { name: 'Désactiver' }));
-    expect(updateMock).toHaveBeenCalledWith(45, { is_active: false });
+    expect(updateMock).toHaveBeenCalledWith(45, { is_active: false }, null);
     expect(await screen.findByRole('button', { name: 'Activer' })).toBeInTheDocument();
   });
 

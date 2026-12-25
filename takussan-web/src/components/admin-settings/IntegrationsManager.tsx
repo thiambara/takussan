@@ -4,6 +4,7 @@ import { useCallback, useState, useTransition } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { CheckCircle2, Loader2, Plug, Plus, Trash2, XCircle } from 'lucide-react';
 import { EmptyState } from '@/components/feedback';
+import { espaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import { formatDateTime } from '@/lib/format';
 import type { Locale } from '@/i18n/config';
 
@@ -132,7 +133,7 @@ export function IntegrationsManager({
   const handleTest = useCallback((integration: Integration) => {
     setTestResults((prev) => ({ ...prev, [integration.id]: 'loading' }));
     startTransition(async () => {
-      const result = await avecGardeDoubleFacteurAction(() => testIntegrationAction(integration.id), garde);
+      const result = await avecGardeDoubleFacteurAction(() => testIntegrationAction(integration.id, espaceDeLOnglet()), garde);
       if (!result.ok) {
         setTestResults((prev) => ({
           ...prev,
@@ -161,7 +162,7 @@ export function IntegrationsManager({
   const handleToggle = useCallback((integration: Integration) => {
     startTransition(async () => {
       const result = await avecGardeDoubleFacteurAction(
-        () => updateIntegrationAction(integration.id, { is_active: !integration.is_active }),
+        () => updateIntegrationAction(integration.id, { is_active: !integration.is_active }, espaceDeLOnglet()),
         garde,
       );
       if (!result.ok) {
@@ -180,7 +181,7 @@ export function IntegrationsManager({
     const ok = window.confirm(t('confirmDelete', { provider: nomDuFournisseur(integration.provider) }));
     if (!ok) return;
     startTransition(async () => {
-      const result = await avecGardeDoubleFacteurAction(() => deleteIntegrationAction(integration.id), garde);
+      const result = await avecGardeDoubleFacteurAction(() => deleteIntegrationAction(integration.id, espaceDeLOnglet()), garde);
       if (!result.ok) {
         setRowError({ id: integration.id, message: result.message });
         return;
@@ -204,7 +205,7 @@ export function IntegrationsManager({
         };
       }
       const payload = normaliseIntegrationForm(parsed.data, 'create');
-      const result = await avecGardeDoubleFacteurAction(() => createIntegrationAction(payload), garde);
+      const result = await avecGardeDoubleFacteurAction(() => createIntegrationAction(payload, espaceDeLOnglet()), garde);
       if (!result.ok) {
         return {
           ok: false as const,
@@ -233,7 +234,7 @@ export function IntegrationsManager({
       }
       const payload = normaliseIntegrationForm(parsed.data, 'edit');
       const result = await avecGardeDoubleFacteurAction(
-        () => updateIntegrationAction(integration.id, payload),
+        () => updateIntegrationAction(integration.id, payload, espaceDeLOnglet()),
         garde,
       );
       if (!result.ok) {

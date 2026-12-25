@@ -44,6 +44,7 @@ import {
   setPropertyTagsAction,
   updatePropertyAction,
 } from '@/app/actions/dashboard-properties';
+import { poserProfilActifNavigateur } from '@/lib/profil-actif-navigateur';
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -138,6 +139,7 @@ describe('PropertyForm — edit mode', () => {
       const [id, payload] = vi.mocked(updatePropertyAction).mock.calls[0] as [
         number,
         Record<string, unknown>,
+        string | null,
       ];
       expect(id).toBe(7);
       expect(payload.title).toBe('Villa Almadies II');
@@ -158,7 +160,7 @@ describe('PropertyForm — edit mode', () => {
 
     await user.click(screen.getByRole('button', { name: /enregistrer les modifications/i }));
     await waitFor(() => expect(updatePropertyAction).toHaveBeenCalledOnce());
-    const [, payload] = vi.mocked(updatePropertyAction).mock.calls[0] as [number, Record<string, unknown>];
+    const [, payload] = vi.mocked(updatePropertyAction).mock.calls[0] as [number, Record<string, unknown>, string | null];
     expect(payload.price).toBe(90_000_000);
   });
 
@@ -243,6 +245,7 @@ describe('adresse — champ vidé exprès contre champ jamais touché (TCK-464)'
       expect(updatePropertyAction).toHaveBeenCalledWith(
         7,
         expect.objectContaining({ address: expect.objectContaining({ street: null }) }),
+        null,
       );
     });
   });
@@ -262,6 +265,7 @@ describe('adresse — champ vidé exprès contre champ jamais touché (TCK-464)'
     const [, payload] = vi.mocked(updatePropertyAction).mock.calls[0] as [
       number,
       { address?: Record<string, unknown> },
+      string | null,
     ];
     // TCK-3633 — rien de l'adresse n'est touché : rien n'en part, ni valeur ni `null`.
     expect(payload.address).toBeUndefined();
@@ -282,6 +286,7 @@ describe('adresse — champ vidé exprès contre champ jamais touché (TCK-464)'
     const [, payload] = vi.mocked(updatePropertyAction).mock.calls[0] as [
       number,
       { address?: Record<string, unknown> },
+      string | null,
     ];
     expect(payload.address).toEqual({ city: 'Dakar Plateau' });
   });
@@ -334,6 +339,7 @@ describe('conditionnalité en édition (TCK-464)', () => {
     await waitFor(() => {
       expect(updatePropertyAction).toHaveBeenCalledWith(
         7, expect.objectContaining({ address: expect.objectContaining({ city: 'Thiès' }) }),
+        null,
       );
     });
   });
@@ -388,8 +394,27 @@ describe('la matrice, lue jusqu’au bout par l’édition (TCK-488)', () => {
     await user.click(screen.getByRole('button', { name: /enregistrer les modifications/i }));
 
     await waitFor(() => {
-      expect(setPropertyTagsAction).toHaveBeenCalledWith(7, [], []);
+      expect(setPropertyTagsAction).toHaveBeenCalledWith(7, [], [], null);
     });
+  });
+
+  it('TCK-3724 — les équipements partent sous l’espace du bien, même si l’onglet en change entre les deux', async () => {
+    vi.mocked(updatePropertyAction).mockImplementationOnce(async () => {
+      poserProfilActifNavigateur('agent:2');
+      return { ok: true, data: { id: 7 } } as never;
+    });
+    const user = userEvent.setup();
+    renderForm(maison({ tags: [{ id: 1, name: 'Piscine', slug: 'piscine', type: 'amenity' }] }), AMENITES);
+
+    // Après le montage : la vraie `AuthProvider` du banc pose l'espace de la page, ici aucun.
+    poserProfilActifNavigateur('agent:1');
+
+    await user.click(screen.getByRole('button', { name: 'Retirer Piscine' }));
+    await user.click(screen.getByRole('button', { name: /enregistrer les modifications/i }));
+
+    await waitFor(() => expect(setPropertyTagsAction).toHaveBeenCalledWith(7, [], [], 'agent:1'));
+    expect(vi.mocked(updatePropertyAction).mock.calls.at(-1)![2]).toBe('agent:1');
+    poserProfilActifNavigateur(null);
   });
 
   it('TCK-633 — un équipement PROPOSÉ à l’édition part en nom, à côté des autres', async () => {
@@ -401,7 +426,7 @@ describe('la matrice, lue jusqu’au bout par l’édition (TCK-488)', () => {
     await user.click(screen.getByRole('button', { name: /enregistrer les modifications/i }));
 
     await waitFor(() => {
-      expect(setPropertyTagsAction).toHaveBeenCalledWith(7, [1], ['Forage']);
+      expect(setPropertyTagsAction).toHaveBeenCalledWith(7, [1], ['Forage'], null);
     });
   });
 
@@ -432,7 +457,7 @@ describe('la matrice, lue jusqu’au bout par l’édition (TCK-488)', () => {
     await user.click(screen.getByRole('button', { name: /enregistrer les modifications/i }));
 
     await waitFor(() => {
-      expect(setPropertyTagsAction).toHaveBeenCalledWith(7, [1], ['Forage']);
+      expect(setPropertyTagsAction).toHaveBeenCalledWith(7, [1], ['Forage'], null);
     });
   });
 

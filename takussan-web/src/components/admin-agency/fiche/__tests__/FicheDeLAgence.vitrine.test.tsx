@@ -183,7 +183,7 @@ describe('Fiche de l’agence — la vitrine de la fiche publique (TCK-2524)', (
     await user.clear(raison(1));
     await user.click(screen.getByRole('button', { name: 'Retirer « Bien 10 » de la sélection' }));
     expect(await enregistrer(user)).toEqual({ tagline: null, highlights: null, showcase_property_ids: null });
-    expect(ACTIONS.updateAgencyAction).toHaveBeenCalledWith(1, { tagline: null, highlights: null, showcase_property_ids: null });
+    expect(ACTIONS.updateAgencyAction).toHaveBeenCalledWith(1, { tagline: null, highlights: null, showcase_property_ids: null }, null);
     expect(await screen.findByText(fr.admin.agencyConfig.successSaved)).toBeInTheDocument();
   });
 

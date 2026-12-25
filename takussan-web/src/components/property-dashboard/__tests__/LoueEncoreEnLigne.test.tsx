@@ -82,7 +82,7 @@ describe('le geste', () => {
     expect(updatePropertyStatusAction).not.toHaveBeenCalled();
 
     await user.click(within(dialogue).getByRole('button', { name: T.passer }));
-    await waitFor(() => expect(updatePropertyStatusAction).toHaveBeenCalledWith(47, 'rented'));
+    await waitFor(() => expect(updatePropertyStatusAction).toHaveBeenCalledWith(47, 'rented', null));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
@@ -127,7 +127,7 @@ describe('les demandes encore ouvertes', () => {
       return { ok: true } as never;
     });
     await user.click(within(dialogue).getByRole('button', { name: T.sold.passer }));
-    await waitFor(() => expect(updatePropertyStatusAction).toHaveBeenCalledWith(47, 'sold'));
+    await waitFor(() => expect(updatePropertyStatusAction).toHaveBeenCalledWith(47, 'sold', null));
     await api.auRepos();
     expect(closesAvantLeStatut).toBe(2);
     expect(clotures()).toEqual(['/api/bookings/31/reject', '/api/property-visits/11/cancel']);
@@ -136,7 +136,7 @@ describe('les demandes encore ouvertes', () => {
   it('sans rien cocher, seul le statut change', async () => {
     const { user, dialogue } = await ouvrirVendu();
     await user.click(within(dialogue).getByRole('button', { name: T.sold.passer }));
-    await waitFor(() => expect(updatePropertyStatusAction).toHaveBeenCalledWith(47, 'sold'));
+    await waitFor(() => expect(updatePropertyStatusAction).toHaveBeenCalledWith(47, 'sold', null));
     await api.auRepos();
     expect(clotures()).toEqual([]);
   });

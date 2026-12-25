@@ -113,7 +113,7 @@ describe.each(NOMS)('les gestes du bien depuis « %s » : rattrapés, dits par u
     await choisir(user, 'Dupliquer');
 
     await toastAttendu('error', INJOIGNABLE);
-    expect(duplicatePropertyAction).toHaveBeenCalledWith(47);
+    expect(duplicatePropertyAction).toHaveBeenCalledWith(47, null);
     expect(m.push).not.toHaveBeenCalled();
     // Le toast part DANS la transition : le menu ne se rend qu'au rendu qui la clôt, un temps plus
     // tard. L'attendre, sans quoi l'assertion lit l'état en attente quand la machine est chargée
@@ -139,7 +139,7 @@ describe.each(NOMS)('les gestes du bien depuis « %s » : rattrapés, dits par u
     await choisir(user, 'En maintenance');
 
     await toastAttendu('error', INJOIGNABLE);
-    expect(changePropertyStatusAction).toHaveBeenCalledWith(47, 'under_maintenance', { acceptTerms: false });
+    expect(changePropertyStatusAction).toHaveBeenCalledWith(47, 'under_maintenance', { acceptTerms: false }, null);
   });
 
   it('un statut réussi : un geste, sans dialogue, confirmé par un toast', async () => {
@@ -170,7 +170,7 @@ describe.each(NOMS)('les gestes du bien depuis « %s » : rattrapés, dits par u
     await user.click(within(dialogue).getByRole('button', { name: 'Supprimer' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(deletePropertyAction).toHaveBeenCalledWith(47);
+    expect(deletePropertyAction).toHaveBeenCalledWith(47, null);
     // Contre-vérification de 5a5e7dff9 — sans `router.refresh()`, la ligne supprimée restait dans
     // la liste jusqu'au prochain rechargement, et rien ne le voyait.
     if (menu === 'ligne de la liste') {
@@ -248,7 +248,7 @@ describe.each(
     const dialogue = await screen.findByRole('dialog', { name: titre });
     await user.click(within(dialogue).getByRole('button', { name: geste }));
 
-    expect(action()).toHaveBeenCalledWith(...appel);
+    expect(action()).toHaveBeenCalledWith(...appel, null);
     await toastAttendu('success', succes);
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });

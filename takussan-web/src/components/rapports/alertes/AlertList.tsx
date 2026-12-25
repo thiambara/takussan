@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { createThresholdAlertAction, deleteThresholdAlertAction, recipientCandidatesAction, updateThresholdAlertAction } from '@/app/actions/alerts';
 import { StatusBadge, type StatusTone } from '@/components/console';
 import { EmptyState } from '@/components/feedback';
+import { espaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import { lireNombre } from '@/lib/clavier';
 import { useActionDOnglet } from '@/components/rapports/ActionDeLOnglet';
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
@@ -155,7 +156,7 @@ export function AlertList({ initialAlerts, apercus }: AlertListProps) {
   function removeAlert(id: number) {
     setErreurSuppression(false);
     startTransition(async () => {
-      const res = await deleteThresholdAlertAction(id);
+      const res = await deleteThresholdAlertAction(id, espaceDeLOnglet());
       if (res.ok) setAlerts((prev) => prev.filter((a) => a.id !== id));
       else setErreurSuppression(true);
     });
@@ -436,7 +437,7 @@ function FormulaireDAlerte({
       channel,
     };
     startTransition(async () => {
-      const res = alerte ? await updateThresholdAlertAction(alerte.id, input) : await createThresholdAlertAction(input);
+      const res = alerte ? await updateThresholdAlertAction(alerte.id, input, espaceDeLOnglet()) : await createThresholdAlertAction(input, espaceDeLOnglet());
       if (!res.ok) {
         setError(res.message || (alerte ? t('modificationEchec') : tA('createError')));
         return;

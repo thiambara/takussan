@@ -5,8 +5,10 @@ namespace Tests\Feature\Api\Agency;
 use App\Models\Agency;
 use App\Models\AgencyRole;
 use App\Models\AgencyRoleCapability;
+use App\Models\Enums\AgencyAdminProfileStatus;
 use App\Models\Enums\AgencyRoleBaseType;
 use App\Models\Enums\Capability;
+use App\Models\Enums\UserStatus;
 use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\AgentProfile;
 use App\Models\User;
@@ -14,6 +16,7 @@ use App\Services\Membership\AgencyRoleCapabilityCache;
 use App\Services\Membership\AgencyRoleService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\ApiTestCase;
 
 /**
@@ -255,6 +258,39 @@ class LastAdminGuardTest extends ApiTestCase
         $this->putCapabilities($role, [Capability::AgencyUpdate])->assertOk();
 
         $this->assertSame([Capability::AgencyUpdate], $role->fresh()->capabilityEnums()->all());
+    }
+
+    /** @return array<string, array{string}> */
+    public static function autresAdminsNonJoignables(): array
+    {
+        return ['suspendu dans l’agence' => ['suspendu'], 'bloqué par la plateforme' => ['bloque']];
+    }
+
+    /**
+     * P313.07 (TCK-3721 ; ADR-0031, amendement du 2026-12-25, point 6) — un admin suspendu ou bloqué porte la capacité
+     * sans pouvoir l'exercer : il ne garde pas la main, sur aucune des deux voies.
+     */
+    #[DataProvider('autresAdminsNonJoignables')]
+    public function test_tck3721_a_second_admin_who_cannot_act_does_not_unblock_it(string $etat): void
+    {
+        $autre = AgencyAdminProfile::factory()->create([
+            'user_id' => User::factory()->create()->id,
+            'agency_id' => $this->agency->id,
+        ]);
+        $etat === 'suspendu'
+            ? $autre->update(['status' => AgencyAdminProfileStatus::Suspended])
+            : $autre->user->forceFill(['status' => UserStatus::Blocked])->save();
+        $role = $this->customRoleOfTheAdmin();
+
+        $this->putCapabilities($role, [Capability::AgencyUpdate])
+            ->assertStatus(422)->assertJsonValidationErrors('capabilities');
+        $this->apiPatch("/api/profiles/{$this->adminProfile->id}/agency-role", [
+            'profile_type' => AgencyRoleBaseType::AgencyAdmin->value,
+            'agency_role_id' => $this->toothlessAdminRole()->id,
+        ])->assertStatus(422)->assertJsonValidationErrors('agency_role_id');
+
+        $this->assertSame($role->id, $this->adminProfile->fresh()->agency_role_id);
+        $this->assertTrue($role->fresh()->capabilityEnums()->contains(Capability::TeamAssignRole));
     }
 
     /** TCK-3437 AC4 — la règle ne ferme que ce geste-là : le reste des capacités se modifie librement. */

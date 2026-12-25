@@ -398,8 +398,8 @@
   --haut-colle: 0px;
   --reserve-des-onglets: 0px;
 }
-/* TCK-3460 — la page recouverte par l'avis de maintenance ne défile pas dessous. */
-:root:has(dialog[data-avis-de-maintenance][open]) {
+/* TCK-3460, TCK-3722 — la page recouverte (`CouvertureDePage`) ne défile pas dessous. */
+:root:has(dialog[data-couverture-de-page][open]) {
   overflow: hidden;
 }
 @media (width < 48rem) {

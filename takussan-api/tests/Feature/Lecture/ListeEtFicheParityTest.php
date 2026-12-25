@@ -5,6 +5,7 @@ namespace Tests\Feature\Lecture;
 use App\Models\Agency;
 use App\Models\Booking;
 use App\Models\Customer;
+use App\Models\Enums\Capability;
 use App\Models\Enums\PropertyStatus;
 use App\Models\Guarantor;
 use App\Models\Inventory;
@@ -483,6 +484,7 @@ class ListeEtFicheParityTest extends ApiTestCase
     /** L'invitation sans agence porte l'adresse d'un tiers que nulle agence ne tient : son émetteur seul la lit. */
     public function test_invitations(): void
     {
+        $this->acteurs['bailleur de A avec `team.invite`'] = $this->ownerWith($this->a, Capability::TeamInvite);
         $lignes = collect();
         foreach ($this->auteurs() as $emetteur) {
             foreach ($this->agences() as $agence) {

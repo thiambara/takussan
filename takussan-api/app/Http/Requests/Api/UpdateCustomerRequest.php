@@ -56,7 +56,7 @@ class UpdateCustomerRequest extends BaseFormRequest
      */
     public function authorize(): bool
     {
-        return $this->user()?->can('view', $this->route('customer')) === true;
+        return $this->user()?->can('update', $this->route('customer')) === true;
     }
 
     /**

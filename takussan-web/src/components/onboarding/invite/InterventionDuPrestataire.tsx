@@ -51,8 +51,8 @@ interface InterventionDuPrestataireProps {
   /** `null` : la lecture a échoué — la liste s'affiche sans rien cocher ni compter. */
   readonly reglages: ReglagesDuPrestataire | null;
   readonly pieces: readonly PieceDuProfil[] | null;
-  /** Finalise l'onboarding sans quitter l'écran ; `false` si elle a échoué (l'échec est déjà dit). */
-  readonly finaliser: () => Promise<boolean>;
+  /** Finalise l'onboarding sans quitter l'écran et rend l'espace ouvert (TCK-3724) ; `null` si elle a échoué (déjà dit). */
+  readonly finaliser: () => Promise<string | null>;
   /** Finalise si besoin, puis va à `href`. */
   readonly onAller: (href: string) => void;
   readonly enCours: boolean;
@@ -103,9 +103,10 @@ export function InterventionDuPrestataire({
     setErreur(null);
     setErreurDuCreneau(null);
     try {
-      if (!(await finaliser())) return;
+      const espace = await finaliser();
+      if (espace === null) return;
       const scheduledAt = avecCreneau ? instantADakar(creneau.slice(0, 10), creneau.slice(11, 16)) : null;
-      const res = await spAccepterInterventionAction(intervention.id, scheduledAt);
+      const res = await spAccepterInterventionAction(intervention.id, scheduledAt, espace);
       if (!res.ok) {
         // Un créneau refusé s'écrit SOUS le champ, et l'intervention reste à accepter.
         const surLeCreneau = res.errors?.scheduled_at?.[0];

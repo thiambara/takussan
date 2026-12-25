@@ -38,20 +38,20 @@ describe('le résultat d’échec d’une server action porte le code du refus (
     createCustomerMock.mockRejectedValue(
       new ApiError(422, { code: 'customer.limit_reached', message: 'Limite atteinte.', params: { max: 500 } }),
     );
-    const result = await createCustomerAction({ first_name: 'Awa' } as never);
+    const result = await createCustomerAction({ first_name: 'Awa' } as never, null);
     expect(result).toMatchObject({ ok: false, status: 422, message: 'Limite atteinte.', code: 'customer.limit_reached', params: { max: 500 } });
   });
 
   it('un refus sans code n’en invente pas', async () => {
     createCustomerMock.mockRejectedValue(new ApiError(500, { message: 'Panne serveur' }));
-    const result = await createCustomerAction({ first_name: 'Awa' } as never);
+    const result = await createCustomerAction({ first_name: 'Awa' } as never, null);
     expect(result).not.toHaveProperty('code');
     expect(result).not.toHaveProperty('params');
   });
 
   it('createKpiConfigAction ne relaie plus « API error 422 » : le message de l’API et son code', async () => {
     apiRequestMock.mockRejectedValue(new ApiError(422, { code: 'kpi.duplicate', message: 'Cet indicateur existe déjà.' }));
-    const result = await createKpiConfigAction({} as never);
+    const result = await createKpiConfigAction({} as never, null);
     expect(result).toEqual({ ok: false, message: 'Cet indicateur existe déjà.', code: 'kpi.duplicate' });
   });
 });

@@ -78,6 +78,7 @@ vi.mock('@/context/AuthContext', () => ({
 }));
 
 import { createPropertyAction, setPropertyTagsAction, uploadPropertyPhotosAction } from '@/app/actions/dashboard-properties';
+import { poserProfilActifNavigateur } from '@/lib/profil-actif-navigateur';
 import { PropertyWizard } from '../PropertyWizard';
 import { LienBoosterApresPublication } from '@/components/boost/BoosterApresPublication';
 
@@ -96,6 +97,7 @@ async function allerAuBout() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  poserProfilActifNavigateur(null);
   brouillon.etat.isLoading = false;
   brouillon.etat.error = null;
   brouillon.etat.flush.mockResolvedValue({ ok: true, ecrit: true });
@@ -117,7 +119,30 @@ describe('PropertyWizard — publier avec un contact (TCK-633)', () => {
     await user.click(screen.getByRole('button', { name: /publier/i }));
 
     await waitFor(() => expect(routeur.push).toHaveBeenCalledWith('/app/properties/42'));
-    expect(pub.publier).toHaveBeenCalledWith(42, { acceptTerms: true });
+    expect(pub.publier).toHaveBeenCalledWith(42, { acceptTerms: true }, null);
+  });
+
+  /**
+   * TCK-3724 (P316.01) — la création re-rend la mise en page, qui relit le cookie : un autre onglet y a mis
+   * `agent:2`, et celui-ci y passe entre deux écritures. Le bien né sous `agent:1` y est aussi publié.
+   */
+  it('toutes les écritures partent sous l’espace où le bien est né, reprise comprise', async () => {
+    poserProfilActifNavigateur('agent:1');
+    vi.mocked(createPropertyAction).mockImplementation(async () => {
+      poserProfilActifNavigateur('agent:2');
+      return { ok: true, data: { id: 42 } } as never;
+    });
+    pub.publier.mockResolvedValueOnce({ ok: false, status: 500, message: 'x', missing: null, contactIsSelf: true });
+    const user = await allerAuBout();
+
+    await user.click(screen.getByRole('button', { name: /publier/i }));
+    await waitFor(() => expect(pub.publier).toHaveBeenCalledTimes(1));
+    await user.click(await screen.findByRole('button', { name: /publier/i }));
+    await waitFor(() => expect(pub.publier).toHaveBeenCalledTimes(2));
+
+    expect(createPropertyAction).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(createPropertyAction).mock.calls[0]![1]).toBe('agent:1');
+    expect(pub.publier.mock.calls.map((c) => c[2])).toEqual(['agent:1', 'agent:1']);
   });
 
   // TCK-2601 — le bloc est devenu la feuille de compte, rouverte sur le refus de l'API.
@@ -165,7 +190,7 @@ describe('PropertyWizard — publier avec un contact (TCK-633)', () => {
     await user.click(screen.getByRole('button', { name: /publier/i }));
 
     await waitFor(() => expect(pub.publier).toHaveBeenCalled());
-    expect(pub.contacts).toHaveBeenCalledWith(42, [{ label: 'Gardien', phone: '+221770000803', has_whatsapp: false }]);
+    expect(pub.contacts).toHaveBeenCalledWith(42, [{ label: 'Gardien', phone: '+221770000803', has_whatsapp: false }], null);
     expect(pub.contacts.mock.invocationCallOrder[0]).toBeLessThan(pub.publier.mock.invocationCallOrder[0]);
   });
 
@@ -232,7 +257,7 @@ describe('PropertyWizard — numéros vérifiés à la dernière étape (TCK-643
 
     if (accepte) {
       await waitFor(() => expect(pub.publier).toHaveBeenCalledTimes(1));
-      expect(pub.publier).toHaveBeenCalledWith(42, { acceptTerms: true });
+      expect(pub.publier).toHaveBeenCalledWith(42, { acceptTerms: true }, null);
       await waitFor(() => expect(routeur.push).toHaveBeenCalledWith('/app/properties/42'));
     } else {
       const feuille = await screen.findByRole('dialog', { name: 'Dernière étape' });
@@ -262,7 +287,7 @@ describe('PropertyWizard — numéros vérifiés à la dernière étape (TCK-643
 
     await user.click(screen.getByRole('button', { name: /publier/i }));
 
-    await waitFor(() => expect(pub.publier).toHaveBeenCalledWith(42, { acceptTerms: true }));
+    await waitFor(() => expect(pub.publier).toHaveBeenCalledWith(42, { acceptTerms: true }, null));
     expect(screen.queryByRole('dialog', { name: 'Dernière étape' })).not.toBeInTheDocument();
     await waitFor(() => expect(routeur.push).toHaveBeenCalledWith('/app/properties/42'));
   });

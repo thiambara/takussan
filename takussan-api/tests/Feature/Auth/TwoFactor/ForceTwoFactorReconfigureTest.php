@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Auth\TwoFactor;
 
+use App\Models\Property;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
@@ -57,6 +58,26 @@ class ForceTwoFactorReconfigureTest extends TestCase
         $this->assertArrayNotHasKey('force_2fa_reconfigure', $cible->fresh()->metadata ?? []);
         $this->avec($token)->getJson('/api/me/profiles')->assertOk();
         $this->avec($token)->getJson('/api/auth/me')->assertJsonPath('force_2fa_reconfigure', false);
+    }
+
+    /**
+     * P317.04 (TCK-3733 ; ADR-0033, amendement du 2026-12-25, point 3) — ce qu'un anonyme lit reste lisible au compte
+     * dont le second facteur est à refaire ; toute écriture et toute lecture privée restent refusées.
+     */
+    public function test_le_compte_a_refaire_lit_ce_qu_un_anonyme_lit_et_rien_d_autre(): void
+    {
+        $bien = Property::factory()->published()->create();
+        $token = User::factory()->create(['metadata' => ['force_2fa_reconfigure' => true]])->createToken('web')->plainTextToken;
+
+        foreach (['public/properties/cities', "public/properties/{$bien->slug}", 'public/amenities', 'maintenance/status'] as $lecture) {
+            $this->avec($token)->getJson("/api/{$lecture}")->assertOk();
+        }
+        foreach (["/api/public/properties/{$bien->slug}/visit-request", "/api/public/properties/{$bien->slug}/view"] as $ecriture) {
+            $this->avec($token)->postJson($ecriture)->assertForbidden()->assertJsonPath('code', 'two_factor_required');
+        }
+        foreach (['me/profiles', 'maintenance-requests', 'properties'] as $prive) {
+            $this->avec($token)->getJson("/api/{$prive}")->assertForbidden()->assertJsonPath('code', 'two_factor_required');
+        }
     }
 
     private function avec(string $token): self

@@ -21,6 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { espaceDeLOnglet, type EspaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import { parametresSansFiltre } from '@/lib/biens/mode-de-liste';
 import { cn } from '@/lib/utils';
 import type { PaginatedResponse } from '@/types/api';
@@ -134,7 +135,7 @@ export function PropertyList({
    * changé. Un bien déjà suivi par l'agent est compté à part (`unchanged`), pas refusé.
    */
   const runBatch = (
-    action: (ids: number[]) => Promise<{ ok: boolean; message?: string; data?: BulkResult }>,
+    action: (ids: number[], espace: EspaceDeLOnglet) => Promise<{ ok: boolean; message?: string; data?: BulkResult }>,
     kind: 'archive' | 'unpublish' | 'assign',
   ) => {
     if (selectedIds.length === 0) return;
@@ -142,7 +143,7 @@ export function PropertyList({
     setBulkMessage(null);
     setBulkFailures([]);
     startTransition(async () => {
-      const result = await action(selectedIds);
+      const result = await action(selectedIds, espaceDeLOnglet());
       if (!result.ok || !result.data) {
         setBulkError(result.message ?? t('bulkError'));
         return;
@@ -211,7 +212,7 @@ export function PropertyList({
         onArchive={() => runBatch(bulkArchivePropertiesAction, 'archive')}
         onUnpublish={() => runBatch(bulkUnpublishPropertiesAction, 'unpublish')}
         onAssign={() =>
-          runBatch((ids) => bulkAssignPropertiesAction(ids, Number(bulkAgentId)), 'assign')
+          runBatch((ids, espace) => bulkAssignPropertiesAction(ids, Number(bulkAgentId), espace), 'assign')
         }
         onClear={() => {
           setSelectedIds([]);

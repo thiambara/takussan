@@ -100,9 +100,9 @@ interface PreuveRecenteProps {
  * L'envoi du code récent (`POST /api/auth/two-factor/step-up`) et ses issues — partagé par la boîte de la garde et
  * l'entrée de la console (TCK-1203 ; TCK-3040 : l'entrée a sa propre présentation, la même logique).
  */
-export function useEnvoiDePreuveRecente(onValide: () => void) {
+export function useEnvoiDePreuveRecente(onValide: () => void, onSessionFermee?: () => void) {
   const t = useTranslations('auth.twoFactorGate');
-  const { token, logout } = useAuth();
+  const { token, fermerLaSession } = useAuth();
   const [code, setCode] = useState('');
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -121,9 +121,12 @@ export function useEnvoiDePreuveRecente(onValide: () => void) {
     } catch (err) {
       // Trop d'échecs : l'API a révoqué CE jeton (vérification adverse m2). La session est
       // morte, on la ferme ici plutôt que de laisser l'écran rejouer un jeton refusé.
+      // P316.04 (TCK-3720) — par l'état de session fermée, qui offre de se reconnecter et ramène à la page ;
+      // `logout()` laissait un écran sans session ni chemin. `SessionOuverte` dit la raison.
       if (err instanceof ApiError && err.status === 401) {
-        setErreur(t('sessionClosed'));
-        void logout();
+        setCode('');
+        fermerLaSession('codes-refuses');
+        onSessionFermee?.();
         return;
       }
       setErreur(err instanceof ApiError && err.status === 422 ? t('invalidCode') : t('failed'));
@@ -138,7 +141,7 @@ export function useEnvoiDePreuveRecente(onValide: () => void) {
 /** La saisie du code récent, dans la boîte de la garde. */
 export function PreuveRecente({ onValide, onAnnuler }: PreuveRecenteProps) {
   const t = useTranslations('auth.twoFactorGate');
-  const { code, setCode, envoi, erreur, valider } = useEnvoiDePreuveRecente(onValide);
+  const { code, setCode, envoi, erreur, valider } = useEnvoiDePreuveRecente(onValide, onAnnuler);
 
   return (
     <form onSubmit={valider} className="space-y-4">

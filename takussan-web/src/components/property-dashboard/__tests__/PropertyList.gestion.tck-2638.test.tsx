@@ -160,7 +160,7 @@ describe('PropertyList — carte du mode Gestion (téléphone)', () => {
     expect(carte.getByText('Sans locataire · Mouhamed Sène')).toBeInTheDocument();
     expect(carte.getByTestId('etat-du-mois').textContent).toBe('Vacant');
     await userEvent.click(carte.getByRole('button', { name: 'Publier l’annonce — Studio' }));
-    await waitFor(() => expect(m.publier).toHaveBeenCalledWith(2, { acceptTerms: false }));
+    await waitFor(() => expect(m.publier).toHaveBeenCalledWith(2, { acceptTerms: false }, null));
   });
 
   it('« Publier l’annonce » ne se propose ni pour un bien en ligne, ni pour un bien occupé', () => {
@@ -201,7 +201,7 @@ describe('PropertyList — carte du mode Gestion (téléphone)', () => {
     const barre = within(screen.getByRole('region', { name: /actions groupées/i }));
     expect(barre.getByText(/2/)).toBeInTheDocument();
     await userEvent.click(barre.getByRole('button', { name: /Archiver/ }));
-    await waitFor(() => expect(m.bulkArchive).toHaveBeenCalledWith([1, 6]));
+    await waitFor(() => expect(m.bulkArchive).toHaveBeenCalledWith([1, 6], null));
   });
 });
 

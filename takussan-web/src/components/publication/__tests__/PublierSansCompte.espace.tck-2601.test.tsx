@@ -100,9 +100,9 @@ async function monter(espaces: readonly unknown[], actif: string | null = null, 
 
 describe('TCK-2601 — l’espace où publier l’annonce sans compte', () => {
   it('aucun espace : créé sans question, publié d’ici, rien de versé', async () => {
-    doublures.autoOnboard.mockResolvedValue({ ok: true, created: true });
+    doublures.autoOnboard.mockResolvedValue({ ok: true, created: true, activeProfileId: 'agent:7' });
     const anonyme = await monter([]);
-    await expect(anonyme.preparerLEspace(VALEURS, 5)).resolves.toBe('pret');
+    await expect(anonyme.preparerLEspace(VALEURS, 5)).resolves.toEqual({ pret: 'agent:7' });
     expect(doublures.refreshUser).toHaveBeenCalled();
     expect(versements).toEqual([]);
     expect(routeur.push).not.toHaveBeenCalled();
@@ -118,7 +118,7 @@ describe('TCK-2601 — l’espace où publier l’annonce sans compte', () => {
 
   it('un espace particulier d’une autre agence que l’actif : basculé, publié d’ici', async () => {
     const anonyme = await monter([PERSONNEL], 'p-ailleurs');
-    await expect(anonyme.preparerLEspace(VALEURS, 5)).resolves.toBe('pret');
+    await expect(anonyme.preparerLEspace(VALEURS, 5)).resolves.toEqual({ pret: 'p-perso' });
     expect(doublures.basculer).toHaveBeenCalledWith('p-perso');
     expect(versements).toEqual([]);
   });

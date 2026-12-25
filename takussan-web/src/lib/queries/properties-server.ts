@@ -225,11 +225,13 @@ export async function fetchDashboardProperty(
 export async function createProperty(
   token: string,
   payload: PropertyCreatePayload,
+  activeProfileId?: string | null,
 ): Promise<PropertyDetail> {
   const res = await apiRequest<ApiResponse<PropertyDetail>>('/api/properties', {
     method: 'POST',
     body: payload,
     token,
+    activeProfileId,
   });
   return res.data;
 }
@@ -238,6 +240,7 @@ export async function updateProperty(
   token: string,
   propertyId: number,
   payload: PropertyUpdatePayload,
+  activeProfileId?: string | null,
 ): Promise<PropertyDetail> {
   const res = await apiRequest<ApiResponse<PropertyDetail>>(
     cheminApi`/api/properties/${propertyId}`,
@@ -245,6 +248,7 @@ export async function updateProperty(
       method: 'PUT',
       body: payload,
       token,
+      activeProfileId,
     },
   );
   return res.data;
@@ -253,16 +257,19 @@ export async function updateProperty(
 export async function deleteProperty(
   token: string,
   propertyId: number,
+  activeProfileId?: string | null,
 ): Promise<void> {
   await apiRequest<void>(cheminApi`/api/properties/${propertyId}`, {
     method: 'DELETE',
     token,
+    activeProfileId,
   });
 }
 
 export async function duplicateProperty(
   token: string,
   propertyId: number,
+  activeProfileId?: string | null,
 ): Promise<PropertyDetail> {
   const res = await apiRequest<ApiResponse<PropertyDetail>>(
     cheminApi`/api/properties/${propertyId}/duplicate`,
@@ -270,6 +277,7 @@ export async function duplicateProperty(
       method: 'POST',
       body: {},
       token,
+      activeProfileId,
     },
   );
   return res.data;
@@ -279,6 +287,7 @@ export async function updatePropertyStatus(
   token: string,
   propertyId: number,
   status: string,
+  activeProfileId?: string | null,
 ): Promise<PropertyDetail> {
   const res = await apiRequest<ApiResponse<PropertyDetail>>(
     cheminApi`/api/properties/${propertyId}/status`,
@@ -286,6 +295,7 @@ export async function updatePropertyStatus(
       method: 'PUT',
       body: { status },
       token,
+      activeProfileId,
     },
   );
   return res.data;
@@ -295,6 +305,7 @@ export async function updatePropertyVisibility(
   token: string,
   propertyId: number,
   visibility: 'public' | 'private',
+  activeProfileId?: string | null,
 ): Promise<PropertyDetail> {
   const res = await apiRequest<ApiResponse<PropertyDetail>>(
     cheminApi`/api/properties/${propertyId}/visibility`,
@@ -302,6 +313,7 @@ export async function updatePropertyVisibility(
       method: 'PUT',
       body: { visibility },
       token,
+      activeProfileId,
     },
   );
   return res.data;
@@ -335,6 +347,7 @@ export async function uploadPropertyPhotos(
   token: string,
   propertyId: number,
   files: File[],
+  activeProfileId?: string | null,
 ): Promise<PropertyMediaUploaded[]> {
   const form = new FormData();
   for (const file of files) {
@@ -346,6 +359,7 @@ export async function uploadPropertyPhotos(
       method: 'POST',
       body: form,
       token,
+      activeProfileId,
       formData: true,
     },
   );
@@ -390,10 +404,12 @@ export async function deletePropertyMedia(
   token: string,
   propertyId: number,
   mediaId: number,
+  activeProfileId?: string | null,
 ): Promise<void> {
   await apiRequest<void>(cheminApi`/api/properties/${propertyId}/media/${mediaId}`, {
     method: 'DELETE',
     token,
+    activeProfileId,
   });
 }
 
@@ -407,11 +423,13 @@ export async function reorderPropertyMedia(
   token: string,
   propertyId: number,
   mediaIds: number[],
+  activeProfileId?: string | null,
 ): Promise<void> {
   await apiRequest<void>(cheminApi`/api/properties/${propertyId}/media/reorder`, {
     method: 'PUT',
     body: { order: mediaIds },
     token,
+    activeProfileId,
   });
 }
 
@@ -421,12 +439,14 @@ export async function setPropertyTags(
   tagIds: number[],
   /** TCK-633 — les noms proposés hors catalogue ; omis du corps quand il n'y en a pas. */
   tagNames: string[] = [],
+  activeProfileId?: string | null,
 ): Promise<{ status: string | null }> {
   // TCK-3361 — changer les équipements d'une annonce en ligne peut la renvoyer en file : l'API rend le statut du bien.
   const reponse = await apiRequest<{ property?: { status?: string | null } } | undefined>(cheminApi`/api/properties/${propertyId}/tags`, {
     method: 'POST',
     body: tagNames.length > 0 ? { tag_ids: tagIds, tag_names: tagNames } : { tag_ids: tagIds },
     token,
+    activeProfileId,
   });
   return { status: reponse?.property?.status ?? null };
 }

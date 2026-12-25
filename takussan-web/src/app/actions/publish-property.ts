@@ -5,6 +5,8 @@ import { getTranslations } from 'next-intl/server';
 
 import { ApiError, apiRequest, refusDAction, type RefusDAction } from '@/lib/api';
 import { cheminApi } from '@/lib/chemin-api';
+import { espaceDEcriture } from '@/lib/espace-d-ecriture';
+import type { EspaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import { getToken } from '@/lib/session';
 import type { PropertyDetail } from '@/types/property';
 import { journaliserErreurInattendue } from '@/lib/journal-erreur-action';
@@ -21,8 +23,9 @@ export type ResultatPublication =
 export async function publishPropertyAction(
   propertyId: number,
   { acceptTerms }: { acceptTerms: boolean },
+  espace: EspaceDeLOnglet,
 ): Promise<ResultatPublication> {
-  return envoyer(propertyId, cheminApi`/api/properties/${propertyId}/publish`, 'POST', { accept_terms: acceptTerms });
+  return envoyer(espace, propertyId, cheminApi`/api/properties/${propertyId}/publish`, 'POST', { accept_terms: acceptTerms });
 }
 
 /**
@@ -36,14 +39,16 @@ export async function changePropertyStatusAction(
   propertyId: number,
   status: string,
   { acceptTerms }: { acceptTerms: boolean },
+  espace: EspaceDeLOnglet,
 ): Promise<ResultatPublication> {
-  return envoyer(propertyId, cheminApi`/api/properties/${propertyId}/status`, 'PUT', {
+  return envoyer(espace, propertyId, cheminApi`/api/properties/${propertyId}/status`, 'PUT', {
     status,
     accept_terms: acceptTerms,
   });
 }
 
 async function envoyer(
+  espace: EspaceDeLOnglet,
   propertyId: number,
   chemin: string,
   method: 'POST' | 'PUT',
@@ -60,7 +65,12 @@ async function envoyer(
     };
   }
   try {
-    const res = await apiRequest<{ data: PropertyDetail }>(chemin, { method, token, body });
+    const res = await apiRequest<{ data: PropertyDetail }>(chemin, {
+      method,
+      token,
+      activeProfileId: await espaceDEcriture(espace),
+      body,
+    });
     revalidatePath('/app/properties');
     revalidatePath(`/app/properties/${propertyId}`);
     return { ok: true, data: res.data };

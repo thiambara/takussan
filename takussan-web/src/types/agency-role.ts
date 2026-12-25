@@ -9,15 +9,24 @@
 export type AgencyRoleBaseType = 'agent' | 'agency_admin' | 'owner' | 'service_provider';
 
 /**
- * Les types qu'un profil peut réellement porter.
+ * Les types dont le PROFIL porte un rôle, et que `PATCH /profiles/{p}/agency-role` accepte.
  *
- * ⚠️ `service_provider` en est ABSENT, et ce n'est pas un oubli :
- * `service_provider_profiles` ne porte pas d'`agency_role_id` — le profil est
- * user-scopé et collabore avec N agences. `PATCH /profiles/{p}/agency-role`
- * refuse ce type en 422. Où vivra son rôle est une question ouverte (TCK-315).
+ * `service_provider` en est absent : son rôle est porté par la collaboration avec l'agence, pas par le
+ * profil (ADR-0016, TCK-315).
  */
 export const ASSIGNABLE_BASE_TYPES = ['agent', 'agency_admin', 'owner'] as const;
 export type AssignableBaseType = (typeof ASSIGNABLE_BASE_TYPES)[number];
+
+/**
+ * TCK-3707 (P311.03) — les types que l'éditeur laisse créer ou cloner : ceux qu'un écran attribue (la
+ * fiche d'un membre de l'équipe). Aucun écran n'attribue un rôle de bailleur ou de prestataire ; les
+ * rôles existants de ces deux types restent lisibles, modifiables et supprimables.
+ */
+export const CREATABLE_BASE_TYPES: readonly AgencyRoleBaseType[] = ['agent', 'agency_admin'];
+
+export function isCreatableBaseType(type: AgencyRoleBaseType): boolean {
+  return CREATABLE_BASE_TYPES.includes(type);
+}
 
 /** Valeur d'une capacité, de la forme `<domaine>.<verbe>`. */
 export type CapabilityValue = string;

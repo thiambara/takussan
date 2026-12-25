@@ -13,6 +13,7 @@ import { useGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-co
 import { confirmPayoutThresholdAction } from '@/app/actions/admin-agency';
 import { useAuth } from '@/context/AuthContext';
 import { useCan } from '@/hooks/useCan';
+import { espaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import type { ValeursDeLaFiche } from '@/lib/agence/fiche';
 import { avecGardeDoubleFacteurAction } from '@/lib/double-facteur';
 import { formatMontant, type CurrencyCode } from '@/lib/format/currency';
@@ -238,7 +239,7 @@ function Seuil() {
     demarrer(async () => {
       // VERIF-594 passe 2, N-5 — on confirme la valeur AFFICHÉE ; remplacée entre-temps, le serveur rend 409.
       const resultat = await avecGardeDoubleFacteurAction(
-        () => confirmPayoutThresholdAction(agence.id, enAttente?.threshold ?? null),
+        () => confirmPayoutThresholdAction(agence.id, enAttente?.threshold ?? null, espaceDeLOnglet()),
         garde,
       );
       if (!resultat.ok) {

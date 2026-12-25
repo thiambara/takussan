@@ -53,7 +53,7 @@ describe('CustomerTagPicker — forme « ligne »', () => {
     render(withIntl(<CustomerTagPicker customerId={7} initialTags={[MEUBLE]} forme="ligne" />));
     await userEvent.click(screen.getByRole('button', { name: 'Ajouter une étiquette' }));
     await userEvent.type(screen.getByRole('combobox'), 'vue mer{Enter}');
-    await waitFor(() => expect(actions.attach).toHaveBeenCalledWith(7, ['vue mer']));
+    await waitFor(() => expect(actions.attach).toHaveBeenCalledWith(7, ['vue mer'], null));
     await screen.findByText('vue mer');
 
     await userEvent.click(screen.getByRole('button', { name: 'Terminé' }));
@@ -156,7 +156,7 @@ describe.each(['ligne', 'champ'] as const)('CustomerTagPicker au clavier — for
 
     await userEvent.keyboard('{Enter}');
     await waitFor(() => expect(actions.attach).toHaveBeenCalledTimes(1));
-    expect(actions.attach).toHaveBeenCalledWith(7, ['vue dégagée']);
+    expect(actions.attach).toHaveBeenCalledWith(7, ['vue dégagée'], null);
     // Le champ est désactivé pendant l'envoi : le navigateur lui retire le focus, ce que jsdom ne fait
     // pas — un leurre le prend à sa place. L'envoi fini, le curseur revient dans le champ.
     await waitFor(() => expect(screen.getByRole('combobox')).toBeDisabled());
@@ -181,6 +181,6 @@ describe.each(['ligne', 'champ'] as const)('CustomerTagPicker au clavier — for
     await userEvent.keyboard('{Backspace}');
     expect(saisie).not.toHaveAttribute('aria-activedescendant');
     await userEvent.keyboard('{Enter}');
-    await waitFor(() => expect(actions.attach).toHaveBeenCalledWith(7, ['vu']));
+    await waitFor(() => expect(actions.attach).toHaveBeenCalledWith(7, ['vu'], null));
   });
 });

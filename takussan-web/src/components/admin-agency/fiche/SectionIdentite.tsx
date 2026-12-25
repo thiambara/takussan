@@ -8,6 +8,7 @@ import { ImagePlus, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { uploadAgencyLogoAction } from '@/app/actions/admin-agency';
 import { useTraducteurValidation } from '@/hooks/useApiForm';
+import { espaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import { idDuChamp } from '@/lib/agence/fiche';
 import { reduirePhotoSousPlafond } from '@/lib/reduire-photo';
 import { AGENCY_LOGO_ACCEPT, AGENCY_LOGO_MAX_BYTES, validateAgencyLogoFile } from '@/lib/schemas/agency';
@@ -162,7 +163,7 @@ function BlocDuLogo() {
     demarrer(async () => {
       const donnees = new FormData();
       donnees.append('file', reduit);
-      const resultat = await uploadAgencyLogoAction(agence.id, donnees);
+      const resultat = await uploadAgencyLogoAction(agence.id, donnees, espaceDeLOnglet());
       if (!resultat.ok) {
         setErreur(resultat.message);
         setApercu(agence.logo_url);

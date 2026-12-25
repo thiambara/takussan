@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 
+import { codeDoubleFacteur } from '@/lib/double-facteur';
 import { natureDeLErreur } from '@/lib/nature-de-l-erreur';
 
 /**
@@ -16,6 +17,9 @@ import { natureDeLErreur } from '@/lib/nature-de-l-erreur';
  * Ce qui compte est la lecture, pas l'erreur : `enCours` tient celles qui sont parties d'un bloc déjà lu. La
  * relecture le vide, parce qu'elle juge aussi celles qui étaient en vol — plusieurs blocs refusés ensemble n'en
  * font partir qu'une.
+ *
+ * P316.06 (TCK-3716) — un 403 de second facteur ne dit rien de la fiche : la page relue partait vers l'enrôlement, et
+ * la saisie avec elle. L'écriture suivante l'ouvre sur place (`GardeDoubleFacteur`).
  */
 export function RelireAuRefus() {
   const router = useRouter();
@@ -38,6 +42,7 @@ export function RelireAuRefus() {
         enCours.delete(query.queryHash);
       } else if (action.type === 'error') {
         if (!enCours.delete(query.queryHash) || natureDeLErreur(action.error) !== 'refus') return;
+        if (codeDoubleFacteur(action.error) !== null) return;
         enCours.clear();
         router.refresh();
       }

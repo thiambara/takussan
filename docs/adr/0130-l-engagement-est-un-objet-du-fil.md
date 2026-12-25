@@ -14,6 +14,7 @@
   - la cadence : rappel à 24 h, retard signalé toutes les 5 minutes, 3 relances à 3 jours (§ 4) ;
   - la préséance `retard` > `vous`, et « Traité » sans effet sur `retard` (§ 5).
 - **Amendé le 2026-12-25** : une agence suspendue ne reçoit plus de signal d'engagement (§ 4) (cf. le dernier amendement)
+- **Amendé aussi le 2026-12-25** : une promesse reportée ou annulée se dit au bénéficiaire (§ 4) (cf. le dernier amendement)
 - **Date** : 2026-11-19
 - **Tickets** : lot 3 du [plan « Le Fil »](../plans/2026-11-17-le-fil.md), TCK-2969 à TCK-2973 et TCK-2987 (vague 96)
 - **Va avec** : [ADR-0128](0128-le-fil-est-l-interface-des-objets.md) (le fil est l'interface des objets, § 7 la boîte), [ADR-0129](0129-le-socle-temps-reel-signale-et-l-api-sert.md) (le socle temps réel)
@@ -354,3 +355,11 @@ rouvert ou restauré ne rouvre rien.
 Tant que l'agence est suspendue, `commitments:signal` n'écrit ni rappel, ni retard, ni relance, ni « Tenu ? », promesse de paiement
 comprise : la réponse serait refusée. Aucune marque n'est posée. L'échéance est repoussée de la durée de la suspension
 ([ADR-0048](0048-effet-d-une-suspension-d-agence.md)). À la levée, au plus un « en retard » et une question partent.
+
+## Amendement du 2026-12-25 — une promesse reportée ou annulée se dit au bénéficiaire (§ 4)
+
+*Décisions du porteur du 2026-12-25 (« je valide tes recommandations sur les piste »), piste P321.08.*
+
+Quand une personne reporte ou annule une promesse, le bénéficiaire reçoit un avis par cloche et e-mail, avec la nouvelle date s'il y en a
+une. L'auteur du geste n'en reçoit pas. Aucun non-lu : l'ADR-0128 § 5 le réserve à qui doit agir. Une promesse annulée par la clôture de son
+objet (§ 7) reste sans avis : un même geste peut en annuler plusieurs.

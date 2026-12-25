@@ -2406,6 +2406,7 @@
     },
     "session": {
       "titre": "Votre session a expiré",
+      "pageGardee": "Votre page est gardée, avec ce que vous y avez saisi. Reconnectez-vous dans l’onglet qui s’ouvre, puis revenez ici.",
       "reconnecter": "Se reconnecter"
     },
     "missingToken": "Votre session a expiré. Reconnectez-vous.",
@@ -10983,6 +10984,7 @@
         "saved": "Modifications enregistrées.",
         "reset": "Annuler les modifications",
         "system_notice": "Ce rôle est fourni par la plateforme. Ses capacités sont affichées en lecture seule — clonez-le pour créer une variante modifiable.",
+        "system_notice_not_clonable": "Ce rôle est fourni par la plateforme. Ses capacités sont affichées en lecture seule.",
         "lecture_seule": "Ce rôle est en lecture seule pour vous : le changer demande la capacité « Modifier un rôle personnalisé ».",
         "own_role": "C'est votre propre rôle : seul l'administrateur principal peut changer le sien."
       },

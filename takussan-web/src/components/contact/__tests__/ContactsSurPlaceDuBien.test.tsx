@@ -66,7 +66,7 @@ describe('<ContactsSurPlaceDuBien> — TCK-633', () => {
     await waitFor(() => expect(replacePropertyContactsAction).toHaveBeenCalledWith(7, [
       { ...gardien, label: 'Gardien de nuit' },
       voisine,
-    ]));
+    ], null));
     expect(await screen.findByText('Contacts sur place enregistrés.')).toBeInTheDocument();
   });
 
@@ -115,7 +115,7 @@ describe('<ContactsSurPlaceDuBien> — TCK-633', () => {
     expect(screen.queryByDisplayValue('Gardien')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les contacts' }));
 
-    await waitFor(() => expect(replacePropertyContactsAction).toHaveBeenCalledWith(7, [voisine]));
+    await waitFor(() => expect(replacePropertyContactsAction).toHaveBeenCalledWith(7, [voisine], null));
   });
 
   it('ajoute un contact à une annonce qui n’en a aucun', async () => {
@@ -130,7 +130,7 @@ describe('<ContactsSurPlaceDuBien> — TCK-633', () => {
 
     await waitFor(() => expect(replacePropertyContactsAction).toHaveBeenCalledWith(7, [
       { label: 'Gardien', phone: '+221770000803', has_whatsapp: false },
-    ]));
+    ], null));
   });
 
   it('dit le refus du serveur et garde la saisie', async () => {

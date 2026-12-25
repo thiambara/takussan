@@ -33,6 +33,7 @@ import { useGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-co
 import { updateAgencyAction } from '@/app/actions/admin-agency';
 import { CLE_REGLAGES_DE_FACTURE } from '@/hooks/useAgencyInvoiceDefaults';
 import { useApiForm } from '@/hooks/useApiForm';
+import { espaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import { ApiError } from '@/lib/api';
 import {
   clesModifiees,
@@ -217,7 +218,7 @@ export function FicheDeLAgence({ agency, vitrine, filigranes, origineSite }: Fic
       const envoi = corpsDeLaFiche(valeurs, enregistree, { vitrine });
       indexDesPoints.current = envoi.indexDesPoints;
       if (Object.keys(envoi.corps).length === 0) return enregistree;
-      const resultat = await avecGardeDoubleFacteurAction(() => updateAgencyAction(enregistree.id, envoi.corps), garde);
+      const resultat = await avecGardeDoubleFacteurAction(() => updateAgencyAction(enregistree.id, envoi.corps, espaceDeLOnglet()), garde);
       if (!resultat.ok) {
         throw new ApiError(resultat.status ?? 500, {
           message: resultat.message,

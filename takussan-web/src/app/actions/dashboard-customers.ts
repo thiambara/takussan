@@ -3,6 +3,8 @@
 import { revalidatePath } from 'next/cache';
 import { getTranslations } from 'next-intl/server';
 import { ApiError, refusDAction } from '@/lib/api';
+import { espaceDEcriture } from '@/lib/espace-d-ecriture';
+import type { EspaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import { getToken } from '@/lib/session';
 import {
   attachCustomerTags,
@@ -92,11 +94,12 @@ async function requireToken(): Promise<
 
 export async function createCustomerAction(
   payload: CustomerFormPayload,
+  espace: EspaceDeLOnglet,
 ): Promise<ActionResult<CustomerDetail>> {
   const auth = await requireToken();
   if (!auth.ok) return auth.result;
   try {
-    const data = await createCustomer(auth.token, payload);
+    const data = await createCustomer(auth.token, payload, await espaceDEcriture(espace));
     revalidatePath('/app/customers');
     return { ok: true, data };
   } catch (e) {
@@ -107,11 +110,12 @@ export async function createCustomerAction(
 export async function updateCustomerAction(
   customerId: number,
   payload: Partial<CustomerFormPayload>,
+  espace: EspaceDeLOnglet,
 ): Promise<ActionResult<CustomerDetail>> {
   const auth = await requireToken();
   if (!auth.ok) return auth.result;
   try {
-    const data = await updateCustomer(auth.token, customerId, payload);
+    const data = await updateCustomer(auth.token, customerId, payload, await espaceDEcriture(espace));
     revalidatePath('/app/customers');
     revalidatePath(`/app/customers/${customerId}`);
     return { ok: true, data };
@@ -123,6 +127,7 @@ export async function updateCustomerAction(
 export async function createCustomerNoteAction(
   customerId: number,
   body: string,
+  espace: EspaceDeLOnglet,
 ): Promise<ActionResult<CustomerNote>> {
   const auth = await requireToken();
   if (!auth.ok) return auth.result;
@@ -132,7 +137,7 @@ export async function createCustomerNoteAction(
     return { ok: false, message: t('emptyNote') };
   }
   try {
-    const data = await createCustomerNote(auth.token, customerId, trimmed);
+    const data = await createCustomerNote(auth.token, customerId, trimmed, false, await espaceDEcriture(espace));
     revalidatePath(`/app/customers/${customerId}`);
     return { ok: true, data };
   } catch (e) {
@@ -143,11 +148,12 @@ export async function createCustomerNoteAction(
 export async function attachCustomerTagsAction(
   customerId: number,
   tags: string[],
+  espace: EspaceDeLOnglet,
 ): Promise<ActionResult<Pick<Tag, 'id' | 'name' | 'slug' | 'color'>[]>> {
   const auth = await requireToken();
   if (!auth.ok) return auth.result;
   try {
-    const data = await attachCustomerTags(auth.token, customerId, tags);
+    const data = await attachCustomerTags(auth.token, customerId, tags, await espaceDEcriture(espace));
     revalidatePath(`/app/customers/${customerId}`);
     revalidatePath('/app/customers');
     return { ok: true, data };
@@ -159,11 +165,12 @@ export async function attachCustomerTagsAction(
 export async function detachCustomerTagAction(
   customerId: number,
   tagId: number,
+  espace: EspaceDeLOnglet,
 ): Promise<ActionResult> {
   const auth = await requireToken();
   if (!auth.ok) return auth.result;
   try {
-    await detachCustomerTag(auth.token, customerId, tagId);
+    await detachCustomerTag(auth.token, customerId, tagId, await espaceDEcriture(espace));
     revalidatePath(`/app/customers/${customerId}`);
     revalidatePath('/app/customers');
     return { ok: true };

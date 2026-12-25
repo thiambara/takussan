@@ -139,6 +139,23 @@ describe('<AgencyRoleEditor>', () => {
     expect(save).toBeDisabled();
   });
 
+  // TCK-3707 (P311.03) — ces deux types ne se créent plus, mais un rôle existant se modifie toujours.
+  it.each(['owner', 'service_provider'] as const)('un rôle existant de type %s reste modifiable', async (base_profile_type) => {
+    const user = userEvent.setup();
+    render(withIntl(<AgencyRoleEditor agencyId={1} role={{ ...CUSTOM_ROLE, base_profile_type }} canEdit />));
+
+    await user.click(box('properties.publish'));
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+    await waitFor(() => expect(syncMutate).toHaveBeenCalledTimes(1));
+  });
+
+  it("n'invite pas à cloner un rôle système que l'éditeur ne clone pas", () => {
+    render(withIntl(<AgencyRoleEditor agencyId={1} role={{ ...CUSTOM_ROLE, base_profile_type: 'owner', is_system: true }} canEdit />));
+
+    expect(screen.getByTestId('agency-role-system-notice')).not.toHaveTextContent(/clone/i);
+  });
+
   it('affiche un rôle système en lecture seule, sans bouton d’enregistrement', () => {
     render(
       withIntl(

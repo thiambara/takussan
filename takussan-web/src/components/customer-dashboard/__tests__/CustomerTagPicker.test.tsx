@@ -75,7 +75,7 @@ describe('CustomerTagPicker', () => {
     fireEvent.change(input, { target: { value: 'new' } });
     fireEvent.keyDown(input, { key: 'Enter' });
 
-    await waitFor(() => expect(mockAttach).toHaveBeenCalledWith(1, ['new']));
+    await waitFor(() => expect(mockAttach).toHaveBeenCalledWith(1, ['new'], null));
     await waitFor(() => expect(screen.getByText('new')).toBeTruthy());
   });
 
@@ -88,7 +88,7 @@ describe('CustomerTagPicker', () => {
     fireEvent.change(input, { target: { value: 'tagname' } });
     fireEvent.keyDown(input, { key: ',' });
 
-    await waitFor(() => expect(mockAttach).toHaveBeenCalledWith(1, ['tagname']));
+    await waitFor(() => expect(mockAttach).toHaveBeenCalledWith(1, ['tagname'], null));
   });
 
   it('detaches a tag when X is clicked', async () => {
@@ -100,7 +100,7 @@ describe('CustomerTagPicker', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Retirer l’étiquette vip' }));
 
-    await waitFor(() => expect(mockDetach).toHaveBeenCalledWith(1, 42));
+    await waitFor(() => expect(mockDetach).toHaveBeenCalledWith(1, 42, null));
     await waitFor(() => expect(screen.queryByText('vip')).toBeNull());
   });
 

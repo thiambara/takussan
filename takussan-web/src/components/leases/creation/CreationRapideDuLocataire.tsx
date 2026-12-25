@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PhoneInput } from '@/components/ui/phone-input';
 import type { CustomerListItem } from '@/types/customer';
+import { espaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 
 /** Ce que la création rapide rend au formulaire du bail : assez pour le nommer et juger la signature. */
 export type LocataireRetenu = Pick<CustomerListItem, 'id' | 'first_name' | 'last_name'> & Partial<Pick<CustomerListItem, 'phone' | 'email'>> & {
@@ -69,7 +70,7 @@ export function CreationRapideDuLocataire({
       last_name: nom.trim(),
       phone: telephone || null,
       ...(malgreLeDoublon ? { allow_duplicate: true } : {}),
-    });
+    }, espaceDeLOnglet());
     setEnCours(false);
 
     if (resultat.ok && resultat.data) {

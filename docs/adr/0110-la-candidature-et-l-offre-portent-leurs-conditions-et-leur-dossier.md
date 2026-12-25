@@ -4,6 +4,7 @@
 - **Amendé le 2026-12-24** : une contre-offre ouverte suspend l'expiration de l'offre (cf. l'amendement)
 - **Amendé aussi le 2026-12-25** : la caution, le jour de paiement et la date de fin d'un brouillon se modifient (point 10) (cf. l'amendement)
 - **Amendé enfin le 2026-12-25** : une pièce demandée tient la demande trois jours (cf. le dernier amendement)
+- **Amendé encore le 2026-12-25** : la date choisie par l'acheteur l'emporte sur le seuil de l'agence (cf. le dernier amendement)
 - **Date** : 2026-11-15
 - **Tickets** : TCK-2870 (conditions de la candidature et de l'offre), TCK-2892 (séjour : voyageurs, heures, types de paiement), TCK-2872 (dossier : pièces), TCK-2893 (garants, revenus), TCK-2873 (contre-offre), TCK-2874 (origine, refus transmis, acceptation et étape), TCK-2894 (fil, bail repris) ; les lisent : TCK-2875, TCK-2876, TCK-2877, TCK-2878, TCK-2879
 - **Complète** : [ADR-0102](0102-une-reservation-porte-sa-nature.md) § Conséquences (« ce qui reste hors modèle : la contre-offre, les pièces du dossier et le garant […] se décidera par un nouvel ADR ») — **sans remettre en cause la colonne `kind`** ni l'option « une page, un sélecteur de nature »
@@ -181,3 +182,12 @@ l'échéance : la demande expirait pendant que l'agence attendait le client, et 
 2. Au dépôt de la dernière pièce demandée, ou à la fin des trois jours, le seuil de l'agence repart de cet instant. La date
    choisie par le client (`offer_expires_at`) reste un plafond.
 3. `response_deadline` et les tâches d'expiration suivent cette même règle. L'expiration demandée à la main ne change pas.
+
+## Amendement du 2026-12-25 — la date choisie par l'acheteur l'emporte
+
+*Décisions du porteur du 2026-12-25 (« je valide tes recommandations sur les piste »), piste P325.01.*
+
+L'écran disait l'offre valable jusqu'à la date choisie, et le seuil de l'agence la fermait avant. La date de validité de l'offre
+(`offer_expires_at`) est désormais sa seule échéance, sans durée maximale, y compris après une contre-offre refusée ou échue. Une offre sans
+date garde le seuil de l'agence. L'agence peut toujours refuser à la main. L'amendement sur la pièce demandée ne change pas : la date
+choisie y reste un plafond.

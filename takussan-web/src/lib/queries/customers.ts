@@ -218,11 +218,13 @@ export async function fetchFicheDuClient(token: string, customerId: number): Pro
 export async function createCustomer(
   token: string,
   payload: CustomerFormPayload,
+  activeProfileId?: string | null,
 ): Promise<CustomerDetail> {
   const res = await apiRequest<ApiResponse<CustomerDetail>>('/api/customers', {
     method: 'POST',
     body: payload,
     token,
+    activeProfileId,
   });
   return res.data;
 }
@@ -231,6 +233,7 @@ export async function updateCustomer(
   token: string,
   customerId: number,
   payload: Partial<CustomerFormPayload>,
+  activeProfileId?: string | null,
 ): Promise<CustomerDetail> {
   const res = await apiRequest<ApiResponse<CustomerDetail>>(
     cheminApi`/api/customers/${customerId}`,
@@ -238,6 +241,7 @@ export async function updateCustomer(
       method: 'PUT',
       body: payload,
       token,
+      activeProfileId,
     },
   );
   return res.data;
@@ -257,6 +261,7 @@ export async function createCustomerNote(
   body: string,
   /** TCK-2589 — épinglée dès sa création (« Épingler » de la saisie du fil). */
   pinned = false,
+  activeProfileId?: string | null,
 ): Promise<CustomerNote> {
   const res = await apiRequest<ApiResponse<CustomerNote>>(
     cheminApi`/api/customers/${customerId}/notes`,
@@ -264,6 +269,7 @@ export async function createCustomerNote(
       method: 'POST',
       body: pinned ? { body, pinned: true } : { body },
       token,
+      activeProfileId,
     },
   );
   return res.data;
@@ -304,10 +310,11 @@ export async function attachCustomerTags(
   token: string,
   customerId: number,
   tags: string[],
+  activeProfileId?: string | null,
 ): Promise<Pick<Tag, 'id' | 'name' | 'slug' | 'color'>[]> {
   const res = await apiRequest<ApiResponse<Pick<Tag, 'id' | 'name' | 'slug' | 'color'>[]>>(
     cheminApi`/api/customers/${customerId}/tags`,
-    { method: 'POST', body: { tags }, token },
+    { method: 'POST', body: { tags }, token, activeProfileId },
   );
   return res.data;
 }
@@ -316,10 +323,12 @@ export async function detachCustomerTag(
   token: string,
   customerId: number,
   tagId: number,
+  activeProfileId?: string | null,
 ): Promise<void> {
   await apiRequest<void>(cheminApi`/api/customers/${customerId}/tags/${tagId}`, {
     method: 'DELETE',
     token,
+    activeProfileId,
   });
 }
 

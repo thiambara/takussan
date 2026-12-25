@@ -1,6 +1,6 @@
 import { ipDuVisiteur, sautsDeConfiance, urlApiServeur } from '@/lib/api';
 import { ORIGINE_PRODUCTION, origineSite } from '@/lib/config-publique';
-import { AUTH_COOKIE_NAME } from '@/lib/constants';
+import { AUTH_COOKIE_NAME, ENTETE_ADRESSE_DEMANDEE } from '@/lib/constants';
 import { IMPERSONATION_REPRISE, sessionSansJeton } from '@/lib/impersonation';
 import { segmentDeSlug } from '@/lib/slug-de-bien';
 import { destinationInterne } from '@/lib/redirection-interne';
@@ -97,6 +97,13 @@ export function oublierLesDeparts(): void {
 function estUnDocument(request: NextRequest): boolean {
   if (request.method !== 'GET' && request.method !== 'HEAD') return false;
   return !request.headers.has('rsc') && !request.headers.has('next-router-prefetch');
+}
+
+/** Les en-têtes remis au rendu : ceux de la requête, et l'adresse demandée, qui écrase ce que le client en dirait. */
+function entetesDuRendu(request: NextRequest): Headers {
+  const entetes = new Headers(request.headers);
+  entetes.set(ENTETE_ADRESSE_DEMANDEE, `${request.nextUrl.pathname}${request.nextUrl.search}`);
+  return entetes;
 }
 
 async function bienParti(brut: string, request: NextRequest): Promise<boolean> {
@@ -280,7 +287,7 @@ async function router(request: NextRequest): Promise<NextResponse> {
   // Ne concerne QUE la surface publique. La console et le BFF gardent leurs URL : ADR-0026 §2 le
   // dit explicitement plutôt que de le laisser déduire, parce qu'une surface « oubliée » et une
   // surface « délibérément exclue » ont exactement la même tête dans un diff.
-  if (!estCheminLocalisable(pathname)) return NextResponse.next();
+  if (!estCheminLocalisable(pathname)) return NextResponse.next({ request: { headers: entetesDuRendu(request) } });
 
   const { locale, chemin: cheminSansLangue } = decouperLocale(pathname);
 
@@ -311,7 +318,7 @@ async function router(request: NextRequest): Promise<NextResponse> {
     // ⚠ Il double délibérément le `setRequestLocale` du layout : `generateMetadata` d'une page peut
     // s'exécuter AVANT le corps du layout, et n'aurait alors aucune langue à lire. Le
     // `<title>`, le JSON-LD et le `hreflang` d'une fiche sortiraient en français sur `/en/…`.
-    const entetes = new Headers(request.headers);
+    const entetes = entetesDuRendu(request);
     entetes.set(ENTETE_LOCALE_NEXT_INTL, locale);
     // TCK-3028 — l'ancienne URL d'un lieu et un quartier fusionné : 301, pour un DOCUMENT seulement.
     if (estUnDocument(request)) {

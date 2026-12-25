@@ -9,12 +9,15 @@ use App\Models\ConversationParticipant;
 use App\Models\Enums\ConversationType;
 use App\Models\Enums\RoleDelegationStatus;
 use App\Models\Lease;
-use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Property;
 use App\Models\PropertyCollaborator;
 use App\Models\RoleDelegation;
 use App\Models\User;
 use App\Services\Calendar\CalendarFeedService;
+use App\Services\Membership\AdministrateurReserve;
+use App\Services\Membership\AgencyRoleService;
+use App\Services\Membership\ChangementDeRole;
+use App\Services\Membership\MembresJoignables;
 use App\Services\Messaging\RelaisDAdministrateur;
 use App\Services\Permissions\RoleDelegationService;
 use Illuminate\Database\Eloquent\Builder;
@@ -29,7 +32,9 @@ use Illuminate\Support\Facades\DB;
  *
  * Ce que le retrait garde et ajoute :
  *  - les deux gardes historiques : l'administrateur principal (`primary_admin_id`) et le dernier
- *    administrateur, compté SOUS VERROU ;
+ *    administrateur joignable ({@see MembresJoignables}), compté SOUS VERROU ;
+ *  - TCK-3727 — le dernier membre qui gère les rôles, sauf administrateur principal joignable ;
+ *  - TCK-3705 — un administrateur ne se retire que par {@see AdministrateurReserve} ;
  *  - un membre du personnel seulement — `AgentProfile` OU `AgencyAdminProfile` dans l'agence. Un
  *    bailleur seul n'est pas « retiré de l'équipe » : 422 `agency_member.not_staff` ;
  *  - un portefeuille non vide exige une passation, ou `leave_unassigned` ASSUMÉ (422
@@ -60,6 +65,7 @@ class AgencyMemberRemovalService
             abort_code(422, 'agency_member.not_in_agency');
         }
         abort_code_if($member->id === $agency->primary_admin_id, 422, 'agency_member.cannot_remove_primary_admin');
+        AdministrateurReserve::exiger($agency, $member, $actor);
 
         if (! $leaveUnassigned && ! $this->portfolio->isEmpty($agency, $member)) {
             throw (new ApiError(422, 'agency_member.portfolio_not_empty'))->with([
@@ -67,7 +73,7 @@ class AgencyMemberRemovalService
             ]);
         }
 
-        return DB::transaction(function () use ($agencyId, $member, $actor, $hasAgent, $hasAdmin, $leaveUnassigned) {
+        return DB::transaction(function () use ($agency, $agencyId, $member, $actor, $hasAgent, $hasAdmin, $leaveUnassigned) {
             // TCK-2744 (d2) — l'ordre global des verrous est bien → visite → utilisateur (celui des
             // écrivains de visites, `VisitSchedulingService::verrouillerBienPuisVisite`) : les biens
             // dont il est l'agent principal AVANT le membre. Pris dans l'autre sens, le retrait et la
@@ -76,19 +82,14 @@ class AgencyMemberRemovalService
             // P252.03 (TCK-3100) — puis ses groupes, eux aussi avant sa ligne `users`.
             $this->relais->verrouillerLesGroupes($member, $agencyId);
             $locked = User::query()->whereKey($member->id)->lockForUpdate()->first();
+            // L'agence après le bien et le membre : ce qui reste se compte sous le verrou que prennent aussi
+            // {@see ChangementDeRole} et {@see AgencyRoleService}. Pas un `for update`, qui heurterait la clé
+            // étrangère du journal.
+            Agency::query()->whereKey($agencyId)->lock('for no key update')->first(['id']);
             if ($hasAdmin && $locked !== null) {
-                $remainingAdmins = AgencyAdminProfile::query()
-                    ->where('agency_id', $agencyId)
-                    ->whereNull('deleted_at')
-                    ->where('user_id', '!=', $member->id)
-                    // `->get()->count()` et non `->count()` : PostgreSQL refuse `FOR UPDATE` sur un
-                    // agrégat ; ce sont les lignes verrouillées qui comptent (cf. l'historique de
-                    // `AgencyController::removeAgent`).
-                    ->lockForUpdate()
-                    ->get(['id'])
-                    ->count();
-                abort_code_if($remainingAdmins === 0, 422, 'agency_member.cannot_remove_last_admin');
+                abort_code_unless(MembresJoignables::unAutreAdministrateur($agencyId, $member), 422, 'agency_member.cannot_remove_last_admin');
             }
+            MembresJoignables::refuserLeDernierGestionnaire($agency, $member);
 
             $removed = [];
             if ($hasAgent) {

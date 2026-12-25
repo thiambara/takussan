@@ -87,6 +87,10 @@ use Tests\Concerns\CreatesAgencyMembers;
  * capacité sont ses lecteurs (`scripts/check-capability-readers.mjs`), jouées sur les objets d'un
  * tiers et sur ceux du membre lui-même — un bailleur n'écrit que sur les siens.
  *
+ * TCK-3717 (P311.08) — la sonde joue le GESTE que le nom de la capacité désigne, lecture ou écriture. Ouvrir une autre
+ * page (la liste de l'équipe, pour `team.suspend`) ou entrer dans un lot qui n'écrit rien (`bulkUpdate`, pour
+ * `properties.update_any`) n'est pas un effet : ces lecteurs-là n'ont pas de sonde.
+ *
  * ⚠ Une sonde qu'on oublie peut faire dire « sans effet » à tort : le geste qui lit une capacité
  * depuis un nouveau site ajoute sa sonde ici.
  */
@@ -138,6 +142,20 @@ class CapabilityEffectsTest extends ApiTestCase
             static fn (array $ligne): bool => in_array($type->value, $ligne['effective_for'], true),
         ), 'capability');
         $this->assertEqualsCanonicalizing($attendu, $agissent);
+    }
+
+    /** TCK-3717 (P311.08) — les cinq cas tranchés par le porteur pour un bailleur. */
+    public function test_pour_un_bailleur_seul_le_geste_que_la_capacite_nomme_compte(): void
+    {
+        $agissent = array_column(array_filter(
+            CapabilityEffects::catalogue(),
+            static fn (array $ligne): bool => in_array('owner', $ligne['effective_for'], true),
+        ), 'capability');
+
+        $this->assertEqualsCanonicalizing(
+            ['leases.rent_review_force', 'crm.assign', 'invoices.create'],
+            array_values(array_intersect($agissent, ['team.suspend', 'properties.update_any', 'leases.rent_review_force', 'crm.assign', 'invoices.create'])),
+        );
     }
 
     /** Une capacité jugée quelque part a sa sonde : sans elle, le test ci-dessus la dirait sans effet. */
@@ -343,7 +361,6 @@ class CapabilityEffectsTest extends ApiTestCase
         $client = app(CustomerPolicy::class);
         $contact = app(PropertyContactLeadPolicy::class);
         $intervention = app(MaintenanceRequestPolicy::class);
-        $equipe = fn (User $u): bool => $this->actingAsApi($u)->getJson('/api/users')->isOk();
         $exporte = $this->exporte(...);
         $seuil = function (User $u, object $o): bool {
             $requete = Request::create('/');
@@ -363,13 +380,11 @@ class CapabilityEffectsTest extends ApiTestCase
                 fn (User $u, object $o) => app(InvitationPolicy::class)->invitesAt($u, $o->agence->id),
                 fn (User $u, object $o) => app(OwnerProfilePolicy::class)->invite($u, $o->agence),
                 fn (User $u, object $o) => app(AgentProfilePolicy::class)->invite($u, $o->agence),
-                $equipe,
             ],
             'team.assign_role' => [
                 fn (User $u, object $o) => $agence->changeMemberRole($u, $o->agence),
                 fn (User $u, object $o) => $roles->viewAny($u, $o->agence),
                 fn (User $u, object $o) => app(AgentProfilePolicy::class)->setCommissionRate($u, $o->agent),
-                $equipe,
             ],
             'team.remove' => [
                 fn (User $u, object $o) => $agence->removeMember($u, $o->agence),
@@ -378,7 +393,6 @@ class CapabilityEffectsTest extends ApiTestCase
             'team.suspend' => [
                 fn (User $u, object $o) => app(AgentProfilePolicy::class)->suspend($u, $o->agent),
                 fn (User $u, object $o) => $this->requete(new SuspendTeamMemberRequest, $u, 'agency', $o->agence),
-                $equipe,
             ],
             'team.delegate_role' => [fn (User $u, object $o) => app(RoleDelegationPolicy::class)->create($u, $o->agence)],
             'properties.create' => [
@@ -387,7 +401,6 @@ class CapabilityEffectsTest extends ApiTestCase
             ],
             'properties.update_any' => [
                 fn (User $u, object $o) => $bien->update($u, $o->bien),
-                fn (User $u) => $bien->bulkUpdate($u),
             ],
             'properties.update_own' => [
                 fn (User $u, object $o) => $bien->update($u, $o->bien),
@@ -464,7 +477,6 @@ class CapabilityEffectsTest extends ApiTestCase
             ],
             'crm.export' => [fn (User $u) => $exporte($u, 'customers')],
             'crm.assign' => [
-                fn (User $u, object $o) => $agence->listAssignableStaff($u, $o->agence),
                 fn (User $u, object $o) => $contact->assign($u, $o->contact),
                 fn (User $u, object $o) => $this->requete(new SetPrimaryContactCustomerRequest, $u, 'customer', $o->client),
                 fn (User $u) => $this->requete(new BulkAssignPropertyVisitsRequest, $u),

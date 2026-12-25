@@ -146,7 +146,7 @@ describe('<ServiceProviderOnboardingWizard> — deux écrans (TCK-2613)', () => 
     monter();
     fireEvent.click(await screen.findByRole('button', { name: P.accepter }));
 
-    await waitFor(() => expect(spAccepterInterventionAction).toHaveBeenCalledWith(501, null));
+    await waitFor(() => expect(spAccepterInterventionAction).toHaveBeenCalledWith(501, null, 'service_provider:31'));
     expect(spOnboardCompleteAction).toHaveBeenCalledWith(31, 501);
     // L'ordre est imposé par l'API : la demande n'est au prestataire qu'après la fin d'onboarding.
     expect(spOnboardCompleteAction.mock.invocationCallOrder[0]).toBeLessThan(spAccepterInterventionAction.mock.invocationCallOrder[0]);
@@ -179,7 +179,7 @@ describe('<ServiceProviderOnboardingWizard> — deux écrans (TCK-2613)', () => 
   it('la page re-rendue apporte l’intervention suivante : l’écran garde celle qu’il a montrée, et son agence', async () => {
     const { rerender } = monter({ autresAgences: ['Saly Gestion'] });
     fireEvent.click(await screen.findByRole('button', { name: P.accepter }));
-    await waitFor(() => expect(spAccepterInterventionAction).toHaveBeenCalledWith(501, null));
+    await waitFor(() => expect(spAccepterInterventionAction).toHaveBeenCalledWith(501, null, 'service_provider:31'));
     rerender(
       withIntl(
         <ServiceProviderOnboardingWizard
@@ -248,7 +248,7 @@ describe('<ServiceProviderOnboardingWizard> — deux écrans (TCK-2613)', () => 
 
     fireEvent.change(champ, { target: { value: '2027-01-15T10:00' } });
     fireEvent.click(screen.getByRole('button', { name: P.creneau.envoyer }));
-    await waitFor(() => expect(spAccepterInterventionAction).toHaveBeenCalledWith(501, '2027-01-15T10:00:00Z'));
+    await waitFor(() => expect(spAccepterInterventionAction).toHaveBeenCalledWith(501, '2027-01-15T10:00:00Z', 'service_provider:31'));
     expect(await within(screen.getByTestId('intervention-501')).findByRole('status')).toHaveTextContent(
       'Passage prévu le vendredi 15 janvier 2027',
     );

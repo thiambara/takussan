@@ -95,7 +95,7 @@ describe('PropertyList — actions en masse (AC28)', () => {
     const barre = screen.getByRole('region', { name: 'Actions groupées' });
     await user.click(within(barre).getByRole('button', { name: /Dépublier/ }));
 
-    await waitFor(() => expect(bulkUnpublish).toHaveBeenCalledWith([1, 2, 3, 4, 5]));
+    await waitFor(() => expect(bulkUnpublish).toHaveBeenCalledWith([1, 2, 3, 4, 5], null));
     const bilan = await within(barre).findByRole('status');
     expect(bilan).toHaveTextContent('3 biens dépubliés — 2 refusés :');
     expect(bilan).toHaveTextContent('Bien 4 : déjà dans cet état');
