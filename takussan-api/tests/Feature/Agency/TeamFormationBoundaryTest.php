@@ -117,6 +117,10 @@ class TeamFormationBoundaryTest extends TestCase
         // Invitation d'un administrateur — le rôle qui remplace le rattachement direct.
         $this->inviter($agency, $cible, 'agency_admin')->assertStatus(403);
 
+        // TCK-3644 (P310.04) — changement de rôle par la route du compte : elle rendait 200 et un second admin.
+        $this->putJson("/api/users/{$membre->id}/role", ['role' => 'agency_admin'])
+            ->assertStatus(403)->assertJsonPath('code', 'agency.individual_no_team');
+
         // Changement de rôle — les deux routes de la même méthode.
         $this->putJson("/api/agencies/{$agency->id}/members/{$membre->id}/role", ['role' => 'agency_admin'])
             ->assertStatus(403);
