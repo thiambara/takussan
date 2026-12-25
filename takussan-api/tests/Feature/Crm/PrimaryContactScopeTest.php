@@ -215,4 +215,16 @@ class PrimaryContactScopeTest extends ApiTestCase
 
         $this->assertSame($une, $cout());
     }
+
+    /** TCK-3703 (P309.06) — un compte absent rendait deux messages, un compte étranger un seul. */
+    public function test_un_compte_absent_recoit_la_reponse_d_un_compte_etranger(): void
+    {
+        $etranger = $this->member('agent', Agency::factory()->create());
+        $absent = User::factory()->make()->forceFill(['id' => 999_999_999]);
+
+        $deLEtranger = $this->designate($this->agent, $etranger)->assertUnprocessable();
+        $deLAbsent = $this->designate($this->agent, $absent)->assertUnprocessable();
+
+        $this->assertSame($deLEtranger->json(), $deLAbsent->json());
+    }
 }
