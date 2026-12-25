@@ -39,6 +39,9 @@ class PropertyVisit extends AbstractModel
      */
     public const REMINDER_MARKERS = ['reminder_24h_sent_at', 'reminder_1h_sent_at'];
 
+    /** TCK-3603 (P295.07) — l'avis « l'agence est suspendue », parti une fois à la place des rappels de ce créneau. */
+    public const AGENCY_SUSPENDED_MARKER = 'agency_suspended_sent_at';
+
     protected static function booted(): void
     {
         static::updating(function (PropertyVisit $visit) {
@@ -52,7 +55,7 @@ class PropertyVisit extends AbstractModel
                 $visit->preferred_window = null;
             }
             $metadata = $visit->metadata ?? [];
-            $sansMarques = array_diff_key($metadata, array_flip(self::REMINDER_MARKERS));
+            $sansMarques = array_diff_key($metadata, array_flip([...self::REMINDER_MARKERS, self::AGENCY_SUSPENDED_MARKER]));
             if ($sansMarques !== $metadata) {
                 $visit->metadata = $sansMarques;
             }

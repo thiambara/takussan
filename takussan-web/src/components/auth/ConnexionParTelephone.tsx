@@ -19,6 +19,7 @@ import { BOUTON_D_ENTREE, BoutonCollant } from './BoutonCollant';
 import { CasesDuCode, LONGUEUR_DU_CODE } from './CasesDuCode';
 import { EnTeteDAccueil, PanneauDAccueil } from './AccueilDeLaPorte';
 import { BarreDuBien, EnTeteDuBien, PanneauDeReprise, PanneauDuBien, avecBien, type IntentionAffichee } from './IntentionDEntree';
+import { MentionDesConditions } from './MentionDesConditions';
 import { RetourAuth } from './RetourAuth';
 import { useEntreeParTelephone } from './useEntreeParTelephone';
 
@@ -227,20 +228,7 @@ export function ConnexionParTelephone({ onConnecte, onEmail, intention = null, r
           </div>
           {/* TCK-624 — la connexion par téléphone ouvre un compte au premier code d'un numéro
               inconnu : la mention des conditions est montrée avant. */}
-          <p className="mt-3 text-xs leading-relaxed text-muted-foreground text-pretty max-lg:order-2 lg:mt-4">
-            {t.rich('termsNotice', {
-              terms: (chunks) => (
-                <LienLocalise href={ROUTES_LEGALES.terms} target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-foreground">
-                  {chunks}
-                </LienLocalise>
-              ),
-              privacy: (chunks) => (
-                <LienLocalise href={ROUTES_LEGALES.privacy} target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-foreground">
-                  {chunks}
-                </LienLocalise>
-              ),
-            })}
-          </p>
+          <MentionDesConditions className="mt-3 max-lg:order-2 lg:mt-4" />
           <BoutonCollant decalage={decalage} className="max-lg:order-3 max-lg:mt-4 lg:mt-6">
             <Button
               type="submit"

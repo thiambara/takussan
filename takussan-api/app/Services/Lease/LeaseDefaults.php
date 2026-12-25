@@ -19,6 +19,7 @@ use App\Services\Model\LeaseService;
 use App\Services\Property\CoutDEntree;
 use App\Services\Property\DemandesOuvertes;
 use App\Support\ScopedSetting;
+use App\Support\Security\DroitsSousSuspension;
 
 /**
  * TCK-2643 — ce qu'un bail NEUF reprend du bien, de l'agence et de la plateforme
@@ -188,7 +189,7 @@ final class LeaseDefaults
                 ->all(),
             // TCK-2832 — l'encart « Réglages de l'agence appliqués » ne montre « Modifier » qu'à qui
             // écrira ces réglages : la règle des routes d'écriture, jamais une déduction du rôle au front.
-            'can_edit_agency_settings' => ReglagesDeBailDeLAgence::peutModifier($user, $agencyId),
+            'can_edit_agency_settings' => app(DroitsSousSuspension::class)->renduDansLAgence($agencyId, ReglagesDeBailDeLAgence::peutModifier($user, $agencyId)),
         ];
 
         // Décision 3 — une information pour le personnel, jamais un terme prérempli du bail.

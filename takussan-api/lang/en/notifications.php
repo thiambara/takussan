@@ -156,6 +156,15 @@ return [
         'ignore' => 'If you did not initiate this request, ignore this e-mail: without this code, nothing will be deleted.',
     ],
 
+    // TCK-3602 (P296.06)
+    'linked_account_step_up' => [
+        'subject' => 'Your code to change your connected accounts',
+        'greeting' => 'Hello,',
+        'intro' => 'Here is the code to enter to link or remove a Google or Facebook account:',
+        'expires' => 'This code is valid for :minutes minutes and can only be used once.',
+        'ignore' => 'If you did not make this request, ignore this e-mail: without this code, nothing changes.',
+    ],
+
     'account_deletion_reminder' => [
         'subject' => 'Reminder: account deletion in :days days',
         'greeting' => 'Hello,',
@@ -255,6 +264,8 @@ return [
         'greeting' => 'Hello,',
         'intro' => 'Your booking request #:reference for :property has expired.',
         'expired_reason' => 'The reservation request was not responded to within the agency\'s specified timeframe.',
+        // TCK-3605 — a suspended agency was not late: it could not answer.
+        'agency_suspended_reason' => 'The agency managing this property is suspended: it could not answer your request.',
         'next_steps' => 'You may submit a new booking request if the property is still available.',
         'unknown_property' => 'Unknown property',
     ],
@@ -312,6 +323,12 @@ return [
                 'title' => 'Agency suspended: :agency',
                 'body' => 'The agency :agency has been suspended by the platform. Reason: :reason. Its listings are no longer published and its workspace is read-only.',
                 'sms' => 'Takussan: the agency :agency is suspended. Its listings are removed from the site.',
+            ],
+            // TCK-3617 (P295.05) — au tiers : ce qui lui reste possible, jamais le motif.
+            'suspended_for_client' => [
+                'title' => 'Agency suspended: :agency',
+                'body' => 'The agency :agency, which handles your file, is suspended on Takussan. You can still view it, pay online what is due, cancel your visit or booking, and give your notice.',
+                'sms' => 'Takussan: the agency :agency is suspended. Your file can still be viewed.',
             ],
             'reinstated' => [
                 'title' => 'Suspension lifted: :agency',
@@ -554,6 +571,18 @@ return [
                 'body' => 'The verified phone number on your account was replaced. If this was not you, contact support.',
                 'sms' => 'Takussan: this number is no longer the one on your account. If you did not make this change, contact support.',
             ],
+            // TCK-3594 — par SMS et dans la cloche. L'adresse n'est pas dans le texte : elle appartient à un autre.
+            'email_released' => [
+                'title' => 'Email address removed from your account',
+                'body' => 'The email address on your account, never verified, was confirmed by its owner: it was removed from your account. You can still sign in with your number, and you can add another address from your profile.',
+                'sms' => 'Takussan: the unverified email address on your account was removed: its owner confirmed it. You can still sign in with this number.',
+            ],
+            // TCK-3602 — dans la cloche et par e-mail, à la réinitialisation du mot de passe.
+            'social_unlinked' => [
+                'title' => 'Google or Facebook sign-in removed',
+                'body' => 'Your password was reset, and your account\'s email address had never been verified: Google or Facebook sign-in was removed. Sign in with your email and your new password.',
+                'sms' => 'Takussan: your password was reset, and Google or Facebook sign-in was removed from your account.',
+            ],
             // TCK-2926 (ADR-0124 § 6) — l'admin rappelle au membre d'activer la double authentification.
             'two_factor_reminder' => [
                 'title' => 'Turn on two-factor authentication',
@@ -616,6 +645,13 @@ return [
                 'body' => 'The visitor has cancelled the visit requested for :date, :window (time not set).',
                 'mail_body' => "The visitor has cancelled their visit request for :property.\nIt was requested for :date, :window; the time had not been set.",
                 'sms' => 'Takussan: the visitor cancelled the visit of :property requested for :date, :window.',
+            ],
+            // TCK-3603 (P295.07) — in place of the reminder: the property's agency is suspended.
+            'agency_suspended' => [
+                'title' => 'Visit not guaranteed: :property',
+                'body' => 'The agency managing this property is suspended: the visit on :scheduled_at is not guaranteed. You can cancel it from your visits.',
+                'mail_body' => "The agency managing :property is suspended on Takussan.\nThe visit planned on :scheduled_at is not guaranteed: check with the agency before you travel.",
+                'sms' => 'Takussan: the agency is suspended, your visit on :scheduled_at is not guaranteed.',
             ],
             // TCK-2871 — the agency marked the visitor "No-show": the day (no time), and the property's
             // public link while it is still public (`_link` variants).

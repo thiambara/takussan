@@ -15,6 +15,7 @@ return [
         'already_executed' => 'Suufeel bi ëpp na, jaarewul.',
         'grace_expired' => 'Waxtu wu nga manon a baña la, jeexna.',
         'has_obligations' => 'Kont bii am na ay liggéey yu des (bay, fey, faktiir walla resërwaasiyon) : war nañu leen jeexal balaa ñu koy far.',
+        'no_channel' => 'Ajoutez d\'abord une adresse e-mail ou un numéro à votre profil : nous y enverrons le code.',
     ],
     'activity_log' => [
         'export_too_large' => 'Bari na lool ngir génne ko : wàññil seetu yi.',
@@ -44,6 +45,8 @@ return [
         'staff_only' => 'Xibaar yii, liggéeykati ajaans bi rekk ñoo ko moom.',
         'standard_only' => 'Fonctionnalité bii, agence standard yi rekk ñoo ko am.',
         'suspended' => 'Ajaans bii dañu ko taxawal : sa bataaxal yi mën nañu leen jàng ak génne, waaye dara mënul soppiku.',
+        // TCK-3617 (P295.05) — le même refus, dit à qui n'est pas de l'agence.
+        'suspended_tiers' => "L'agence qui gère ce dossier est suspendue : ce geste n'est pas possible tant que la suspension dure. Vous pouvez toujours consulter le dossier, payer en ligne ce qui est dû, annuler votre visite ou votre réservation et donner votre préavis.",
     ],
     'agency_member' => [
         'already_in_other_agency' => 'Jàngalekat bi nekk na ci beneen agence.',
@@ -122,7 +125,7 @@ return [
     'auth' => [
         'account_blocked' => 'Kont bii dañu ko tëj.',
         'insufficient_privileges' => 'Sañ-sañ yi doyuñu.',
-        'oauth_email_taken' => 'Am na compte bu am adrees e-mail bii ba noppi. Duggal ak sa baatu jàll, te nga takk sa compte ci sa paramètre yi.',
+        'oauth_email_taken' => 'Un compte existe déjà avec cette adresse e-mail. Entrez avec votre e-mail, ou réinitialisez votre mot de passe.',
         'oauth_not_configured' => 'Connexion bii configurerouñu ko.',
         'oauth_state_invalid' => 'Connexion bi jeex na walla baaxul. Tàmbaliwaatal.',
         'super_admin_required' => 'Super-administrateur yi rekk ñoo mën a dugg fii.',
@@ -688,6 +691,16 @@ return [
         'status_transition_invalid' => 'Soppi statut reversement bii nangouñu ko.',
         'threshold_needs_two_approvers' => 'Seuil d\'approbation bi dafay laaj ñaari membre yu am sañ-sañ nangu.',
         'unverified_destination' => 'Bii reversement mën na dem rekk ci destination bu ñu vérifier bu ki ñuy fey.',
+    ],
+    // TCK-3602 (P296.06) — « Comptes connectés ».
+    'linked_accounts' => [
+        'proof_invalid' => 'Mot de passe ou code incorrect. Rien n\'a changé.',
+        'two_factor_invalid' => 'Saisissez le code de votre application de double authentification.',
+        'password_expected' => 'Confirmez avec votre mot de passe.',
+        'no_channel' => 'Ajoutez d\'abord une adresse e-mail ou un numéro à votre profil : nous y enverrons le code.',
+        'taken' => 'Ce compte est déjà lié à un autre compte Takussan.',
+        'already_linked' => 'Un compte de ce fournisseur est déjà lié. Détachez-le d\'abord.',
+        'last_way_in' => 'C\'est votre seule façon d\'entrer. Vérifiez d\'abord un numéro, ou choisissez un mot de passe.',
     ],
     'phone' => [
         'taken' => 'Nimero bii, beneen kont la ko wóor.',

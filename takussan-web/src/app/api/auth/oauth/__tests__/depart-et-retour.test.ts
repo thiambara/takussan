@@ -68,3 +68,20 @@ describe('retour', () => {
     expect(await (await revenir(requete({ provider: 'facebook', state: STATE }, cookie))).json()).toEqual({ reconnu: false });
   });
 });
+
+describe('P296.06 (TCK-3602) — partir lier un compte', () => {
+  const liaison = (cookies: string[]) => cookies.find((c) => c.startsWith('oauth_liaison='));
+
+  it('se note au départ, s’efface au retour', async () => {
+    const depart = await partir(requete({ provider: 'google', state: STATE, liaison: true }));
+    expect(liaison(depart.headers.getSetCookie())).toMatch(/^oauth_liaison=1;.*HttpOnly/i);
+
+    const retour = await revenir(requete({ provider: 'google', state: STATE }, 'oauth_liaison=1'));
+    expect(liaison(retour.headers.getSetCookie())).toMatch(/^oauth_liaison=;/);
+  });
+
+  it('un départ de connexion efface une liaison abandonnée', async () => {
+    const depart = await partir(requete({ provider: 'google', state: STATE }));
+    expect(liaison(depart.headers.getSetCookie())).toMatch(/^oauth_liaison=;/);
+  });
+});

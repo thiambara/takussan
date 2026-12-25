@@ -1,5 +1,6 @@
 'use client';
 
+import { AvisDAgenceSuspendue } from '@/components/agency/AvisDAgenceSuspendue';
 import { Fragment, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { QueryClientContext } from '@tanstack/react-query';
 import Image from 'next/image';
@@ -1089,6 +1090,8 @@ function FilOuvert({ conversationId, variant = 'page', onBack, contexte, onPlusD
             }}
           />
         </ChatComposerShell>
+      ) : conversation?.agency_suspension ? (
+        <AvisDAgenceSuspendue suspension={conversation.agency_suspension} className="rounded-none border-t border-border" />
       ) : estSalle && salle ? (
         // TCK-2963 — la salle dit POURQUOI (bail fini, réservation close, fil fermé), en code composé ici.
         salle.lectureSeule

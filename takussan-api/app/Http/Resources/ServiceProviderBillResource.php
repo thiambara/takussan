@@ -63,7 +63,7 @@ class ServiceProviderBillResource extends BaseResource
                 'id' => $this->property->id,
                 'title' => $this->property->title,
             ]),
-            'abilities' => $this->when($this->gestes !== null, fn (): ?array => $this->gestes),
+            'abilities' => $this->when($this->gestes !== null, fn (): array => $this->droits($this->gestes)),
         ];
     }
 

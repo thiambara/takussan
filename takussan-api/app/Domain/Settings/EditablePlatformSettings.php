@@ -212,6 +212,17 @@ class EditablePlatformSettings
                 'default' => config('ai.budgets.daily_per_agency_usd'), 'public' => false,
                 'rules' => ['present', 'nullable', 'numeric', 'gt:0', 'max:10000'],
             ],
+            // TCK-3617 (ADR-0048, amendement du 2026-12-25) — l'assistance Takussan, donnée au tiers d'une agence suspendue
+            // pour une panne urgente. Lu par `App\Support\Security\DroitsSousSuspension`. Vide : rien ne s'affiche.
+            'support.phone' => [
+                'category' => 'support', 'type' => 'text', 'nullable' => true, 'default' => null, 'public' => false,
+                // Pas `PhoneRule` : une assistance peut avoir un fixe, que cette règle refuse.
+                'rules' => ['present', 'nullable', 'string', 'regex:/^\+?[0-9][0-9 ]{6,19}$/'],
+            ],
+            'support.email' => [
+                'category' => 'support', 'type' => 'text', 'nullable' => true, 'default' => null, 'public' => false,
+                'rules' => ['present', 'nullable', 'string', 'email', 'max:255'],
+            ],
         ];
     }
 

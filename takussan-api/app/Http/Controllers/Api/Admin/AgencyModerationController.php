@@ -8,6 +8,7 @@ use App\Http\Filters\DateBoundaryFilter;
 use App\Http\Requests\Admin\ReinstateAgencyRequest;
 use App\Http\Requests\Admin\SuspendAgencyRequest;
 use App\Http\Resources\Api\Admin\AgencyResource;
+use App\Jobs\Notifications\PrevenirLesTiersDeLaSuspension;
 use App\Models\Address;
 use App\Models\Agency;
 use App\Models\Enums\AgencyStatus;
@@ -428,6 +429,8 @@ class AgencyModerationController extends Controller
         $reason = (string) $request->validated('reason');
         $response = $this->transition($request, $agency, AgencyStatus::Suspended, 'super_admin_agency_suspended', [], $reason);
         $this->notifyAdmins($agency, NotificationCode::AgencySuspended, $reason);
+        // TCK-3617 (P295.05) — et ses locataires et clients, en file, sans le motif.
+        PrevenirLesTiersDeLaSuspension::dispatch((int) $agency->id);
 
         return $response;
     }

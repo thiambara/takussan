@@ -1,5 +1,6 @@
 'use client';
 
+import { AvisDAgenceSuspendue } from '@/components/agency/AvisDAgenceSuspendue';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
@@ -307,10 +308,12 @@ export function VisitDetail({ id }: { id: number }) {
 
   // Au bureau, l'en-tête de la fiche couvre toute la largeur, au-dessus de la grille du compte rendu.
   const enTete = telephone ? null : <EnTeteDeLaFiche {...fiche} />;
+  const avisDeSuspension = <AvisDAgenceSuspendue suspension={visit.agency_suspension} className="max-md:mx-4 max-md:mt-4" />;
   if (lisible) {
     return (
       <>
         {enTete}
+        {avisDeSuspension}
         <SuiteDeLaVisite visite={visit} principal={principal} reste={reste} masquee={suiteMasquee} />
       </>
     );
@@ -318,6 +321,7 @@ export function VisitDetail({ id }: { id: number }) {
   return (
     <div className="space-y-6">
       {enTete}
+      {avisDeSuspension}
       {principal}
       {reste}
     </div>

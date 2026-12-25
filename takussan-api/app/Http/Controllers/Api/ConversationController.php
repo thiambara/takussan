@@ -33,6 +33,7 @@ use App\Services\Messaging\LectureDuFil;
 use App\Services\Messaging\NonLus;
 use App\Services\Messaging\ObjetsDesMessages;
 use App\Support\CaseInsensitive;
+use App\Support\Security\DroitsSousSuspension;
 use App\Support\TempsReel\CodeDeSignal;
 use App\Support\TempsReel\TempsReel;
 use Closure;
@@ -411,8 +412,10 @@ class ConversationController extends Controller
                 // P248.01 (TCK-2374) — le front cache la saisie quand l'API refuserait l'envoi : le
                 // demandeur au bail fini lit le fil d'une intervention sans y écrire.
                 'abilities' => [
-                    'can_send_message' => app(ConversationAccess::class)->allowsWriting($request->user(), $conversation),
+                    'can_send_message' => app(DroitsSousSuspension::class)->rendu(
+                        $conversation, app(ConversationAccess::class)->allowsWriting($request->user(), $conversation)),
                 ],
+                'agency_suspension' => app(DroitsSousSuspension::class)->avis($request->user(), $conversation),
             ],
         ]);
     }

@@ -35,6 +35,7 @@ use App\Services\Model\MaintenanceRequestService;
 use App\Services\Model\NotificationService;
 use App\Services\Property\PrimaryPropertyContact;
 use App\Support\Http\ParametreUnique;
+use App\Support\Security\DroitsSousSuspension;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -79,10 +80,16 @@ class MaintenanceRequestController extends Controller
             $paginator->getCollection()->loadMissing(['property.address', 'property.agency:id,name']);
         }
 
+        // TCK-3617 — et le locataire dont l'agence est suspendue lit pourquoi, et qui joindre pour une urgence.
+        $signalement = app(DroitsSousSuspension::class)->signalement($user, $user->can('openRequests', MaintenanceRequest::class));
+
         return $this->paginated(
             $paginator,
             MaintenanceRequestResource::collection($paginator)->toArray($request),
-            ['abilities' => ['can_create' => $user->can('openRequests', MaintenanceRequest::class)]],
+            [
+                'abilities' => ['can_create' => $signalement['can_create']],
+                'agency_suspension' => $signalement['agency_suspension'],
+            ],
         );
     }
 

@@ -115,6 +115,8 @@ enum NotificationCode: string
     case VisitCancelledWindow = 'visit.cancelled_window';
     /** TCK-2871 — l'agence a marqué le visiteur « Absent » : il est prévenu, avec le lien du bien pour en reprendre une. */
     case VisitNoShow = 'visit.no_show';
+    /** TCK-3603 (P295.07) — au visiteur, à la place du rappel : l'agence est suspendue, la visite n'est pas assurée. */
+    case VisitAgencySuspended = 'visit.agency_suspended';
     // Vers le visiteur qui a laissé un e-mail : l'accusé de réception de sa demande.
     case LeadAcknowledged = 'lead.acknowledged';
 
@@ -282,6 +284,10 @@ enum NotificationCode: string
     case AccountPhoneChanged = 'account.phone_changed';
     /** TCK-2926 (ADR-0124 § 6) — au membre de l'équipe : l'admin lui rappelle d'activer la double authentification. */
     case AccountTwoFactorReminder = 'account.two_factor_reminder';
+    /** P296.06 (TCK-3602, ADR-0033) — Google et Facebook détachés par la réinitialisation du mot de passe : l'adresse n'était pas vérifiée. Cloche et e-mail. */
+    case AccountSocialUnlinked = 'account.social_unlinked';
+    /** TCK-3594 (P296.07, ADR-0033) — l'adresse jamais vérifiée du compte est passée à son titulaire, que Google atteste. */
+    case AccountEmailReleased = 'account.email_released';
 
     // ─── Console plateforme (TCK-600) ───────────────────────────────────────────────────
     /** À la cible, à la fermeture d'une session d'impersonation, quelle qu'en soit la cause (ADR-0055). */
@@ -289,6 +295,8 @@ enum NotificationCode: string
     /** Aux admins de l'agence (ADR-0048). */
     case AgencySuspended = 'agency.suspended';
     case AgencyReinstated = 'agency.reinstated';
+    /** TCK-3617 (P295.05) — au locataire, au demandeur ou au visiteur : l'agence qui gère son dossier est suspendue. Sans motif. */
+    case AgencySuspendedForClient = 'agency.suspended_for_client';
     /** TCK-2164 (P204.01) — aux admins de l'agence : un membre du personnel a demandé l'effacement de son compte. */
     case AgencyMemberDeletionRequested = 'agency.member_deletion_requested';
     /** Au compte bloqué ou réactivé depuis la console. */
@@ -411,6 +419,7 @@ enum NotificationCode: string
             self::VisitCancelledByVisitor, self::VisitConfirmed, self::VisitRescheduled,
             self::VisitCancelled, self::VisitCancelledWindow, self::VisitCancelledByVisitorWindow,
             self::VisitConfirmedByOwner /* TCK-2849 */,
+            self::VisitAgencySuspended /* TCK-3603 */,
             self::VisitNoShow /* TCK-2871 */ => NotificationType::Visit,
             self::MessageReceived, self::MessageGroupInvite, self::LeadReceived, self::LeadAcknowledged => NotificationType::Message,
             self::MessageMention /* TCK-2966 */ => NotificationType::Message,
@@ -435,9 +444,11 @@ enum NotificationCode: string
             self::InvitationReceived, self::InvitationReminder,
             self::AccountPhoneChanged => NotificationType::System,
             self::AccountTwoFactorReminder /* TCK-2926 */ => NotificationType::System,
+            self::AccountSocialUnlinked => NotificationType::System,
+            self::AccountEmailReleased => NotificationType::System,
             // TCK-2609
             self::InvitationRenewalRequested => NotificationType::System,
-            self::ImpersonationEnded, self::AgencySuspended, self::AgencyReinstated,
+            self::ImpersonationEnded, self::AgencySuspended, self::AgencyReinstated, self::AgencySuspendedForClient /* TCK-3617 */,
             self::AccountBlocked, self::AccountReactivated, self::PropertyUnpublishedContactErased,
             self::PlatformOperatorRevoked, self::PlatformOperatorLevelChanged, self::AgencyMemberDeletionRequested => NotificationType::System,
             self::ProspectMatchDigest => NotificationType::System,
@@ -486,6 +497,7 @@ enum NotificationCode: string
             self::VisitCancelledByVisitor, self::VisitConfirmed, self::VisitRescheduled,
             self::VisitCancelled, self::VisitCancelledWindow, self::VisitCancelledByVisitorWindow,
             self::VisitConfirmedByOwner /* TCK-2849 */,
+            self::VisitAgencySuspended /* TCK-3603 */,
             self::VisitNoShow /* TCK-2871 */ => 'visit_reminder',
             self::ReviewToModerate, self::ReviewReceived => 'review_received',
             self::MessageReceived, self::MessageGroupInvite, self::LeadReceived => 'message_received',
@@ -547,8 +559,12 @@ enum NotificationCode: string
             self::AccountPhoneChanged => null,
             // TCK-2926 — un avis de sécurité, borné à un par 24 h et par membre : non désactivable.
             self::AccountTwoFactorReminder => null,
+            // TCK-3602 — un avis de sécurité : on ne s'en désabonne pas.
+            self::AccountSocialUnlinked => null,
+            // TCK-3594 — un avis de sécurité : on ne s'en désabonne pas.
+            self::AccountEmailReleased => null,
             // TCK-600 — avis de la plateforme sur le compte ou l'agence : non désactivables.
-            self::ImpersonationEnded, self::AgencySuspended, self::AgencyReinstated,
+            self::ImpersonationEnded, self::AgencySuspended, self::AgencyReinstated, self::AgencySuspendedForClient /* TCK-3617 */,
             self::AccountBlocked, self::AccountReactivated, self::PropertyUnpublishedContactErased,
             self::PlatformOperatorRevoked => null,
             self::PlatformOperatorLevelChanged => null,
@@ -621,6 +637,7 @@ enum NotificationCode: string
             self::VisitConfirmedByOwner => ['property' => self::PARAM_TEXT, 'scheduled_at' => self::PARAM_DATETIME, 'timezone' => self::PARAM_TEXT, 'owner' => self::PARAM_PERSON],
             // TCK-2871 — le JOUR de la visite manquée, à Dakar (une visite à tranche n'a pas d'heure) ;
             // le lien public du bien en paramètre facultatif ({@see optionalParams()}).
+            self::VisitAgencySuspended => ['property' => self::PARAM_TEXT, 'scheduled_at' => self::PARAM_DATETIME],
             self::VisitNoShow => ['property' => self::PARAM_TEXT, 'date' => self::PARAM_DATE],
             self::KycSubmitted => ['agency' => self::PARAM_TEXT],
             self::KycVerified => [],
@@ -697,10 +714,13 @@ enum NotificationCode: string
             self::AccountPhoneChanged => [],
             // TCK-2926 — l'agence qui le demande.
             self::AccountTwoFactorReminder => ['agency' => self::PARAM_TEXT],
+            self::AccountSocialUnlinked => [],
+            self::AccountEmailReleased => [],
             self::ProspectMatchDigest => ['properties' => self::PARAM_COUNT, 'prospects' => self::PARAM_COUNT],
             // TCK-600 — le motif est la saisie d'un opérateur, jamais une phrase de l'API.
             self::ImpersonationEnded => ['operator' => self::PARAM_TEXT, 'reason' => self::PARAM_TEXT, 'started_at' => self::PARAM_DATETIME, 'ended_at' => self::PARAM_DATETIME],
             self::AgencySuspended, self::AgencyReinstated => ['agency' => self::PARAM_TEXT, 'reason' => self::PARAM_TEXT],
+            self::AgencySuspendedForClient => ['agency' => self::PARAM_TEXT],
             self::AccountBlocked, self::AccountReactivated => ['reason' => self::PARAM_TEXT],
             self::PropertyUnpublishedContactErased => ['property' => self::PARAM_TEXT, 'reference' => self::PARAM_TEXT, 'url' => self::PARAM_URL],
             self::AgencyMemberDeletionRequested => [
@@ -872,11 +892,13 @@ enum NotificationCode: string
             self::VisitConfirmed, self::VisitRescheduled, self::VisitCancelled, self::VisitCancelledWindow,
             // TCK-2871 — « Absent » est un geste humain de l'agence, borné au point d'envoi comme les autres.
             self::VisitNoShow,
+            // TCK-3603 — il prend la place du rappel, par les mêmes canaux.
+            self::VisitAgencySuspended,
             // TCK-589 — le lien d'une invitation adressée à un NUMÉRO (geste humain de l'agence,
             // borné par numéro au point d'envoi) et l'avis à l'ancien numéro remplacé : leur
             // destinataire est un contact sans compte qu'on ne joint que par là. Sans préférence
             // (`preferenceEvent()` null), ils n'ouvrent aucun canal mobile vers un compte.
-            self::InvitationReceived, self::InvitationReminder, self::AccountPhoneChanged,
+            self::InvitationReceived, self::InvitationReminder, self::AccountPhoneChanged, self::AccountEmailReleased,
             self::BookingConfirmed, self::BookingRejected, self::BookingCancelled => true,
             // TCK-2734 — comme le refus : la fin de sa demande, conséquence d'un geste de l'agence.
             self::BookingApplicationNotSelected => true,
@@ -921,8 +943,10 @@ enum NotificationCode: string
             // TCK-2793 — et celui de sa pénalité payée seule.
             self::LeasePaymentLateFeeRefunded,
             self::InvitationReceived, self::InvitationReminder,
-            self::AccountPhoneChanged,
+            self::AccountPhoneChanged, self::AccountEmailReleased,
             self::VisitConfirmed, self::VisitRescheduled, self::VisitCancelled, self::VisitCancelledWindow,
+            self::VisitAgencySuspended /* TCK-3603 : transactionnel, sa visite n'est pas assurée */,
+            self::AgencySuspendedForClient /* TCK-3617 : transactionnel, son dossier est figé */,
             self::VisitNoShow /* TCK-2871 : transactionnel, la suite de sa visite */,
             self::LeadAcknowledged => true,
             // TCK-2579 — transactionnel : une demande enregistrée en son nom, qu'il peut annuler.

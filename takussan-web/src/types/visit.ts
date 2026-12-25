@@ -1,3 +1,4 @@
+import type { AgencySuspension } from '@/types/agency-suspension';
 import type { CompteRendu } from '@/lib/visites/compte-rendu';
 
 export type VisitType = 'in_person' | 'virtual' | 'self_guided' | 'hybrid';
@@ -121,6 +122,8 @@ export interface PropertyVisit {
    * visite au nom de ceux qui gèrent le bien (`PropertyVisitPolicy::gere`) — qui la fiche sert, jamais
    * un geste (TCK-3005 : chaque geste a sa clé). Absent, rien n'est offert.
    */
+  /** TCK-3617 — l'agence du bien est suspendue, dit au visiteur. Détail seulement. */
+  readonly agency_suspension?: AgencySuspension | null;
   /**
    * `feedback_customer` (TCK-2581, AC6 ; API 627ecd6e6) : le lecteur est le DEMANDEUR de la visite (le
    * visiteur, ou le client de la fiche) — celui dont l'API accepte l'avis visiteur et un autre créneau.

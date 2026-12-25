@@ -102,6 +102,8 @@ class DateInventoryByValueTest extends TestCase
             .'de refus ou null, jamais une date (TCK-3081).',
         'App\Http\Resources\BookingResource::abilities' => '`when()` sur un lecteur passé par `avecGestes()` (TCK-2958) : '
             .'`confirm`, `reject`, `cancel`, trois booléens, jamais une date.',
+        'App\Http\Resources\BookingResource::agency_suspension' => '`when()` sur le même lecteur que `abilities` (TCK-3617) : `null` '
+            .'ou deux textes, le contact de l\'assistance, jamais une date.',
         // TCK-2879
         'App\Http\Resources\BookingResource::amount_paid' => '`when()` sur une somme que seul le `withSum` de '
             .'`BookingController::index` pose (TCK-2879) : un MONTANT (float), jamais une date.',
@@ -258,6 +260,8 @@ class DateInventoryByValueTest extends TestCase
         'App\Http\Resources\KycDossierResource::shared_identifiers' => '`when(super-admin)` — même forme, même absence de date (TCK-601).',
         'App\Http\Resources\LeaseResource::abilities' => '`when()` sur le lecteur de `forViewer()` (P152.02) : '
             .'quatre booléens, jamais une date.',
+        'App\Http\Resources\LeaseResource::agency_suspension' => '`when()` sur le même lecteur que `abilities` (TCK-3617) : `null` '
+            .'ou deux textes, le contact de l\'assistance, jamais une date.',
         'App\Http\Resources\LeaseResource::can_activate_on_paper' => '`when()` sur le même lecteur (VERIF-596 M1) : '
             .'un booléen, jamais une date.',
         'App\Http\Resources\LeaseResource::can_request_signature' => '`when()` sur un lecteur posé par `forViewer()`, '
@@ -323,6 +327,8 @@ class DateInventoryByValueTest extends TestCase
             .'`2026-11-18T23:59:59+00:00` de `Tests\Feature\Property\BoostEnCoursDansLaListeTest`.',
         'App\Http\Resources\PropertyVisitResource::abilities' => '`when()` sur la seule visite de la route (P152.04) : '
             .'un booléen, jamais une date.',
+        'App\Http\Resources\PropertyVisitResource::agency_suspension' => '`when()` sur le même lecteur que `abilities` (TCK-3617) : `null` '
+            .'ou deux textes, le contact de l\'assistance, jamais une date.',
         // TCK-2849 — sur la visite de la route, ou nommée dans `fields[property_visits]` : un `bool`.
         'App\Http\Resources\PropertyVisitResource::can_confirm' => '`when()` sur la visite de la route ou sur demande '
             .'(`fields[property_visits]=…,can_confirm`, TCK-2849) : un booléen (`peutConfirmer`), jamais une date.',

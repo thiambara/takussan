@@ -4,6 +4,7 @@ import { AUTH_COOKIE_NAME } from '@/lib/constants';
 import { IMPERSONATION_REPRISE, sessionSansJeton } from '@/lib/impersonation';
 import { segmentDeSlug } from '@/lib/slug-de-bien';
 import { destinationInterne } from '@/lib/redirection-interne';
+import { COOKIE_DE_LIAISON, pageDeLiaison } from '@/lib/retour-de-liaison';
 import type { LieuDto } from '@/lib/places/lieux';
 import { type LectureDeLieu, cibleDeLAncienneUrl, cibleDuQuartierFusionne } from '@/lib/places/redirections';
 import { LOCALE_COOKIE_MAX_AGE, LOCALE_COOKIE_NAME, type Locale } from '@/i18n/config';
@@ -265,6 +266,9 @@ async function router(request: NextRequest): Promise<NextResponse> {
   // l'intention (`redirect`) — mesuré au navigateur, invisible aux tests de la page.
   const isPageDeCompteConnecte = /^\/auth\/verify-email(?:\/|$)/.test(pathname);
   if (isAuthPath && token && !isPageDeCompteConnecte) {
+    // P296.06 (TCK-3602) — parti lier Google ou Facebook depuis son profil : le retour finit ce geste.
+    const liaison = request.cookies.has(COOKIE_DE_LIAISON) ? pageDeLiaison(pathname, request.nextUrl.searchParams) : null;
+    if (liaison) return NextResponse.redirect(new URL(liaison, request.url));
     // TCK-624 — la destination demandée survit : `/auth/login?redirect=/publish` ouvert avec une
     // session déjà là menait à `/app`, et le clic sur « Publier » ne publiait rien.
     const demandee = destinationInterne(request.nextUrl.searchParams.get('redirect'));

@@ -50,6 +50,7 @@ use App\Notifications\LeasePaymentLateFeeNotification;
 use App\Notifications\LeaseRenewedNotification;
 use App\Notifications\LeaseRentReviewedNotification;
 use App\Notifications\LeaseSignatureCodeNotification;
+use App\Notifications\LinkedAccountCodeNotification;
 use App\Notifications\OwnerWeeklyDigestNotification;
 use App\Notifications\PropertyApprovedNotification;
 use App\Notifications\PropertyRejectedNotification;
@@ -195,6 +196,10 @@ class RenduDesCourrielsTest extends TestCase
             ],
             AccountDeletionStepUpCodeNotification::class => fn (string $l) => [
                 new AccountDeletionStepUpCodeNotification('123456', 10),
+                $destinataire($l),
+            ],
+            LinkedAccountCodeNotification::class => fn (string $l) => [
+                new LinkedAccountCodeNotification('123456', 5),
                 $destinataire($l),
             ],
             ActivityLogExportReadyNotification::class => fn (string $l) => [

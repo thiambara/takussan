@@ -34,6 +34,7 @@ use App\Jobs\Media\ConvertPhotoConversionsToWebpJob;
 use App\Jobs\Media\RegenerateAgencyWatermarksJob;
 use App\Jobs\Media\RegeneratePhotoConversionsJob;
 use App\Jobs\Notifications\BuildUserDigestJob;
+use App\Jobs\Notifications\PrevenirLesTiersDeLaSuspension;
 use App\Jobs\Notifications\SendNotificationDigestJob;
 use App\Jobs\NotifyNewMessageJob;
 use App\Jobs\Permissions\ProcessRoleDelegationsJob;
@@ -104,6 +105,7 @@ use App\Notifications\LeaseEarlyTerminationNotification;
 use App\Notifications\LeasePaymentLateFeeNotification;
 use App\Notifications\LeaseRenewedNotification;
 use App\Notifications\LeaseRentReviewedNotification;
+use App\Notifications\LinkedAccountCodeNotification;
 use App\Notifications\PropertyApprovedNotification;
 use App\Notifications\PropertyProposedNotification;
 use App\Notifications\PropertyRejectedNotification;
@@ -274,6 +276,7 @@ final class CatalogueDesTaches
         AccountDeletionReminderNotification::class => ['notification_account_deletion_reminder', 'compliance', self::UNSAFE],
         AccountDeletionRequestedNotification::class => ['notification_account_deletion_requested', 'compliance', self::UNSAFE],
         AccountDeletionStepUpCodeNotification::class => ['notification_account_deletion_code', 'compliance', self::UNSAFE],
+        LinkedAccountCodeNotification::class => ['notification_linked_account_code', 'compliance', self::UNSAFE],
         // Relance puis expire des dossiers KYC : envoie.
         'kyc:expire-dossiers' => ['kyc_expirations', 'compliance', self::UNSAFE],
         AgencyUpgradeKycReminderNotification::class => ['notification_kyc_reminder', 'compliance', self::UNSAFE],
@@ -306,6 +309,8 @@ final class CatalogueDesTaches
         RecordPublicSearchAlert::class => ['public_search_alert', 'notifications', self::UNSAFE],
         // Accusés WhatsApp : le statut est idempotent, mais un échec met en file le SMS de repli — un envoi : unsafe.
         UpdateWhatsappDeliveryStatusJob::class => ['whatsapp_delivery_status', 'notifications', self::UNSAFE],
+        // Rejoué, il ne reprend que ceux qui n'ont rien reçu ; mais ce sont des envois.
+        PrevenirLesTiersDeLaSuspension::class => ['agency_suspension_client_notice', 'notifications', self::UNSAFE],
         // Notifications de compte, d'agence, de bien, d'administration : des envois.
         AgencyAdminActivationNotification::class => ['notification_agency_admin_activation', 'notifications', self::UNSAFE],
         AgencyUpgradeApprovedNotification::class => ['notification_agency_upgrade_approved', 'notifications', self::UNSAFE],

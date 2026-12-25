@@ -14,6 +14,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
+use Tests\Support\FakeSmsRouter;
+use Tests\Support\RetourDuFournisseur;
 use Tests\TestCase;
 
 /**
@@ -24,6 +26,7 @@ use Tests\TestCase;
 class ConsentProofTest extends TestCase
 {
     use RefreshDatabase;
+    use RetourDuFournisseur;
 
     private function inscrire(array $corps): TestResponse
     {
@@ -57,6 +60,25 @@ class ConsentProofTest extends TestCase
             $this->assertSame('196.207.1.20', $preuve->ip_address);
             $this->assertTrue($preuve->accepted_at->equalTo(now()));
         }
+    }
+
+    /**
+     * P296.09 (TCK-3600) — Google et le code par SMS ouvrent un compte sans case : la mention est à l'écran, et aucune
+     * preuve n'est écrite (ADR-0044, « jamais présumée ailleurs »).
+     */
+    public function test_un_compte_ne_sans_case_n_a_aucune_preuve(): void
+    {
+        $this->retourAvecProfil('google', $this->profilGoogle('g-1', 'awa@example.com'))->assertOk();
+
+        config(['auth.phone_login.enabled' => true]);
+        $sms = FakeSmsRouter::install();
+        $this->postJson('/api/auth/phone/request-code', ['phone' => '+221770000124'])->assertSuccessful();
+        $this->postJson('/api/auth/phone/verify-code', ['phone' => '+221770000124', 'code' => $sms->lastCodeFor('+221770000124')])
+            ->assertOk()
+            ->assertJsonPath('is_new_account', true);
+
+        $this->assertSame(2, User::query()->count());
+        $this->assertSame(0, ConsentProof::query()->count());
     }
 
     public function test_l_offre_d_achat_prouve_les_conditions_cochees(): void

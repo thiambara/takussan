@@ -247,14 +247,14 @@ class PropertyVisitResource extends BaseResource
             // bailleur n'offre le geste que là.
             'can_confirm' => $this->when(
                 $this->gestesRendus($request) || in_array('can_confirm', self::requestedFields($request) ?? [], true),
-                $peutConfirmer,
+                fn (): bool => $this->droits(['confirm' => $peutConfirmer()])['confirm'],
             ),
             // TCK-3005 (ADR-0139) — une clé par geste : « ce geste est possible maintenant pour ce
             // lecteur », policy ET état, par la garde du module qui l'écrit ({@see GestesDeLaVisite}).
             // La fiche n'en recalcule rien : ni rôle, ni capacité, ni statut.
             // P257.12 (TCK-3135, ADR-0139 § 5) — en liste, sur demande (`fields[property_visits]=…,abilities`),
             // les deux gestes de « Mes visites » seulement ({@see gestesDeLaListe}).
-            'abilities' => $this->when($this->gestesRendus($request) || $this->gestesDemandes($request), fn (): array => ! $this->gestesRendus($request) ? $this->gestesDeLaListe($request) : [
+            'abilities' => $this->when($this->gestesRendus($request) || $this->gestesDemandes($request), fn (): array => $this->droits(! $this->gestesRendus($request) ? $this->gestesDeLaListe($request) : [
                 // P152.04 — ceux qui gèrent la visite, quel que soit son état : la fiche y lit qui elle
                 // sert (messages au visiteur, fiche du client), jamais un geste.
                 'manage' => PropertyVisitPolicy::gere($request->user(), $this->resource),
@@ -282,7 +282,8 @@ class PropertyVisitResource extends BaseResource
                 // `property_visit_id` réussirait pour ce lecteur (le même prédicat). Le front ne
                 // préremplit et n'offre le geste que sur lui, jamais sur `visitor_display`.
                 'create_customer' => PropertyVisitPolicy::refusDeLaFicheDepuisLaVisite($request->user(), $this->resource) === null,
-            ]),
+            ])),
+            'agency_suspension' => $this->when($this->gestesRendus($request), fn (): ?array => $this->agenceSuspendue()),
         ];
     }
 

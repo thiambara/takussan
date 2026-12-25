@@ -64,6 +64,9 @@ const REGISTRE: Readonly<Record<string, string>> = {
   'auth.oubli.envoye.sousTitre': "takussan-api/config/auth.php:99 — `passwords.users.expire` = 60 (minutes)",
   'account.deletion.dialog.codeSentHint':
     'takussan-api/app/Services/Account/DeletionStepUpService.php:38 — CODE_TTL_SECONDS = 300, usage unique',
+  // TCK-3602 — le code qui lie ou détache un compte Google ou Facebook.
+  'profile.security.linkedAccounts.codeSent':
+    'takussan-api/app/Services/Account/CodeDeConfirmation.php:19 — CODE_TTL_SECONDS = 300, posé à :82, via LinkedAccountStepUpService',
   // TCK-596 §4B (ADR-0042 §2) — le code de signature d'un bail.
   'lease.signature.codeSentSms':
     'takussan-api/app/Services/Lease/LeaseSignatureOtpService.php:24 — CODE_TTL_SECONDS = 600, usage unique',
@@ -104,10 +107,6 @@ const REGISTRE: Readonly<Record<string, string>> = {
   // l'API applique aussi à `open_over_24h_count` de `response-stats`.
   'contactLeads.inbox.lateCount':
     'takussan-web/src/lib/demandes/boite.ts:8 — DELAI_DE_RETARD_MS = 24 h, borne de `borneDuRetard` (:47) ; API : ContactLeadResponseStatsService.php:98, `open_over_24h_count`',
-  // TCK-592 — la clôture contradictoire : `completed_at <= subDays(7)` (:38), passe quotidienne à
-  // 04:00 (routes/console.php:79, sans `--days`) — close au premier passage après le septième jour.
-  'maintenance.intervention.resolution.body':
-    'takussan-api/app/Console/Commands/AutoCloseMaintenanceRequests.php:21 — `--days=7` par défaut',
   // TCK-602 (ADR-0051, décision 4) — la rétention par canal : 90 jours pour les paiements, 30 pour
   // la messagerie. La purge d'IntegrationService (subDays(30) pour tous) a disparu avec ce ticket.
   'superAdmin.integrations.webhooks.retention':
@@ -260,13 +259,13 @@ const CHIFFRE_TENU: Readonly<Record<string, number | readonly number[]>> = {
   'superAdmin.webVitals.vide_description': 90,
   'publishRedirect.sansCompte.brouillon.purge': 30,
   'account.deletion.dialog.codeSentHint': 5,
+  'profile.security.linkedAccounts.codeSent': 5,
   'profile.sommaire.aides.suppression': 30,
   'onboarding.host.steps.identity.otp.sentBody': 5,
   'profile.contact.otpSent': 5,
   'profile.contact.changeProofCodeSent': 5,
   'lease.liste.regle': [3, 4, 7],
   'lease.liste.vide.en_attenteTexte': 7,
-  'maintenance.intervention.resolution.body': 7,
   'superAdmin.integrations.webhooks.retention': [90, 30],
   'superAdmin.personnes.consulter.effet': 15, // TCK-3087
   'superAdmin.operateurs.invitation.texte': 7, // TCK-3088

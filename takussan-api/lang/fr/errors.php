@@ -15,6 +15,7 @@ return [
         'already_executed' => 'La suppression a déjà été exécutée.',
         'grace_expired' => 'Le délai d\'annulation a expiré.',
         'has_obligations' => 'Ce compte a encore des engagements en cours (baux, échéances, factures ou réservations) : ils doivent être soldés avant l\'effacement.',
+        'no_channel' => 'Ajoutez d\'abord une adresse e-mail ou un numéro à votre profil : nous y enverrons le code.',
     ],
     'activity_log' => [
         'export_too_large' => 'Trop de lignes pour un export : resserrez les filtres.',
@@ -44,6 +45,8 @@ return [
         'staff_only' => 'Cette donnée est réservée au personnel de l\'agence.',
         'standard_only' => 'Cette fonctionnalité est réservée aux agences standard.',
         'suspended' => 'Cette agence est suspendue : ses données restent consultables et exportables, mais aucune modification n\'est possible.',
+        // TCK-3617 (P295.05) — le même refus, dit à qui n'est pas de l'agence.
+        'suspended_tiers' => "L'agence qui gère ce dossier est suspendue : ce geste n'est pas possible tant que la suspension dure. Vous pouvez toujours consulter le dossier, payer en ligne ce qui est dû, annuler votre visite ou votre réservation et donner votre préavis.",
     ],
     'agency_member' => [
         'already_in_other_agency' => 'Cet utilisateur appartient déjà à une autre agence.',
@@ -122,7 +125,7 @@ return [
     'auth' => [
         'account_blocked' => 'Ce compte est bloqué.',
         'insufficient_privileges' => 'Droits insuffisants.',
-        'oauth_email_taken' => 'Un compte existe déjà avec cette adresse e-mail. Connectez-vous avec votre mot de passe puis liez votre compte depuis vos paramètres.',
+        'oauth_email_taken' => 'Un compte existe déjà avec cette adresse e-mail. Entrez avec votre e-mail, ou réinitialisez votre mot de passe.',
         'oauth_not_configured' => 'Cette connexion externe n\'est pas configurée.',
         'oauth_state_invalid' => 'La connexion a expiré ou est invalide. Recommencez.',
         'super_admin_required' => 'Accès réservé aux super-administrateurs.',
@@ -688,6 +691,16 @@ return [
         'status_transition_invalid' => 'Ce changement de statut du reversement n\'est pas autorisé.',
         'threshold_needs_two_approvers' => 'Le seuil d\'approbation exige au moins deux membres actifs habilités à approuver.',
         'unverified_destination' => 'Ce reversement ne part que vers une destination vérifiée du bénéficiaire, du moyen choisi.',
+    ],
+    // TCK-3602 (P296.06) — « Comptes connectés ».
+    'linked_accounts' => [
+        'proof_invalid' => 'Mot de passe ou code incorrect. Rien n\'a changé.',
+        'two_factor_invalid' => 'Saisissez le code de votre application de double authentification.',
+        'password_expected' => 'Confirmez avec votre mot de passe.',
+        'no_channel' => 'Ajoutez d\'abord une adresse e-mail ou un numéro à votre profil : nous y enverrons le code.',
+        'taken' => 'Ce compte est déjà lié à un autre compte Takussan.',
+        'already_linked' => 'Un compte de ce fournisseur est déjà lié. Détachez-le d\'abord.',
+        'last_way_in' => 'C\'est votre seule façon d\'entrer. Vérifiez d\'abord un numéro, ou choisissez un mot de passe.',
     ],
     'phone' => [
         'taken' => 'Ce numéro est déjà vérifié sur un autre compte.',

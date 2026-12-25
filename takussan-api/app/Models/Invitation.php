@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Http\Filters\TypedExactFilter;
 use App\Models\Bases\AbstractModel;
+use App\Models\Enums\AgencyStatus;
 use App\Models\Enums\InvitationStatus;
 use App\Models\Enums\UserStatus;
 use App\Models\Profiles\AgencyAdminProfile;
@@ -255,6 +256,8 @@ class Invitation extends AbstractModel
      * P275.06 (TCK-3339) — une invitation d'ÉQUIPE l'est aussi quand son émetteur, membre du personnel de l'agence, y
      * est suspendu (levée à la réactivation) ou en a été retiré (l'agence la reprend, {@see self::emetteurParti()}).
      * Un émetteur qui n'en a jamais été membre (la plateforme) ne la suspend pas.
+     *
+     * TCK-3609 (P295.08 ; ADR-0048, amendement du 2026-12-25) — et celle d'une agence suspendue, jusqu'à la levée.
      */
     public function estSuspendue(): bool
     {
@@ -266,6 +269,7 @@ class Invitation extends AbstractModel
     {
         return $query->where(fn (Builder $q) => $q
             ->whereHas('inviter', fn (Builder $inviter) => $inviter->where('status', UserStatus::Blocked->value))
+            ->orWhereHas('agency', fn (Builder $agence) => $agence->where('agencies.status', AgencyStatus::Suspended))
             ->orWhere(fn (Builder $equipe) => $equipe
                 ->dEquipe()
                 ->where(fn (Builder $membre) => $membre

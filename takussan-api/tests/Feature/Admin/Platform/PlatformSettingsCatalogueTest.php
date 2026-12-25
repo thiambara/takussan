@@ -14,7 +14,7 @@ class PlatformSettingsCatalogueTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_le_catalogue_se_reduit_aux_vingt_six_cles_lues(): void
+    public function test_le_catalogue_se_reduit_aux_cles_lues(): void
     {
         $this->assertSame(
             [
@@ -37,6 +37,7 @@ class PlatformSettingsCatalogueTest extends TestCase
                 'crm.follow_up_days',
                 // TCK-2979 (ADR-0131 § 8) — le plafond IA du jour par agence.
                 'ai.daily_budget_per_agency_usd',
+                'support.phone', 'support.email', // TCK-3617
             ],
             array_keys(EditablePlatformSettings::all()),
         );
@@ -79,6 +80,7 @@ class PlatformSettingsCatalogueTest extends TestCase
                 'crm.follow_up_days',
                 // TCK-2979 (ADR-0131 § 8) — le plafond IA du jour par agence.
                 'ai.daily_budget_per_agency_usd',
+                'support.phone', 'support.email', // TCK-3617
             ],
             $entrees->pluck('key')->all(),
         );

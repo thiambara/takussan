@@ -75,6 +75,11 @@ export function lienMortDe(erreur: unknown): CauseDuLienMort | null {
   return CODES_DU_410[erreur.codeMetier ?? ''] ?? 'expired';
 }
 
+/** TCK-3607 — l'agence de l'objet est suspendue : le geste est refusé, le lien reste valable. */
+export function agenceSuspendueDe(erreur: unknown): boolean {
+  return erreur instanceof ApiError && erreur.status === 423 && erreur.codeMetier === 'agency.suspended';
+}
+
 function deballer<T>(corps: T | { readonly data: T }): T {
   return corps && typeof corps === 'object' && 'data' in corps ? (corps as { data: T }).data : (corps as T);
 }

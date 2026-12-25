@@ -20,6 +20,7 @@ use App\Services\Lecture\TachesLisibles;
 use App\Services\Media\PublicPhotoUrl;
 use App\Services\Media\WatermarkRequirement;
 use App\Support\Http\ParametreUnique;
+use App\Support\Security\DroitsSousSuspension;
 use App\Support\TelephoneSaisi;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -55,7 +56,7 @@ class TaskController extends Controller
             : null;
 
         return $this->paginated($paginator, $paginator->getCollection()
-            ->map(fn (Task $t) => $this->format($t, $user) + ($gestes === null ? [] : ['abilities' => $gestes[(int) $t->id]]))->values());
+            ->map(fn (Task $t) => $this->format($t, $user) + ($gestes === null ? [] : ['abilities' => app(DroitsSousSuspension::class)->rendus($user, $t, $gestes[(int) $t->id])]))->values());
     }
 
     /**
@@ -200,7 +201,7 @@ class TaskController extends Controller
     private function fiche(Task $task, User $viewer): array
     {
         return $this->format($task->load(['assignee', 'creator', 'taskable']), $viewer)
-            + ['abilities' => app(GestesDeLaTache::class)->pour($viewer, $task)];
+            + ['abilities' => app(DroitsSousSuspension::class)->rendus($viewer, $task, app(GestesDeLaTache::class)->pour($viewer, $task))];
     }
 
     private function format(Task $task, User $viewer): array

@@ -115,6 +115,7 @@ final class NotificationClassification
         'visit.confirmed_by_owner' => [self::V, false],
         // TCK-2871 — une information au visiteur absent ; en reprendre une est facultatif.
         'visit.no_show' => [self::V, false],
+        'visit.agency_suspended' => [self::V, false],
 
         // ─── Messages et demandes de contact ──────────────────────────────────────────────
         // Un message se traite dans la messagerie, qui a ses propres non-lus.
@@ -264,9 +265,15 @@ final class NotificationClassification
         'account.phone_changed' => [self::S, false],
         // TCK-2926 — activer la double authentification : un geste attendu du membre.
         'account.two_factor_reminder' => [self::S, true],
+        // TCK-3602
+        'account.social_unlinked' => [self::S, false],
+        // TCK-3594
+        'account.email_released' => [self::S, false],
         'impersonation.ended' => [self::S, false],
         'agency.suspended' => [self::S, false],
         'agency.reinstated' => [self::S, false],
+        // TCK-3617 — une information au tiers : rien ne lui est demandé.
+        'agency.suspended_for_client' => [self::S, false],
         // Le portefeuille du partant est à réattribuer.
         'agency.member_deletion_requested' => [self::S, true],
         'account.blocked' => [self::S, false],

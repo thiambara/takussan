@@ -155,6 +155,15 @@ return [
         'ignore' => 'Bu yaa ko sàppal-li, bàyyil e-mail bii : su amul kod bii, dara du suufeel.',
     ],
 
+    // TCK-3602 (P296.06)
+    'linked_account_step_up' => [
+        'subject' => 'Votre code pour modifier vos comptes connectés',
+        'greeting' => 'Bonjour,',
+        'intro' => 'Voici le code à saisir pour lier ou détacher un compte Google ou Facebook :',
+        'expires' => 'Ce code est valable :minutes minutes et ne peut servir qu\'une seule fois.',
+        'ignore' => 'Si vous n\'êtes pas à l\'origine de cette demande, ignorez cet e-mail : sans ce code, rien ne change.',
+    ],
+
     'account_deletion_reminder' => [
         'subject' => 'Faalewu : suufeel kont ci :days fan',
         'greeting' => 'Salaam,',
@@ -254,6 +263,8 @@ return [
         'greeting' => 'Salaam,',
         'intro' => 'Sa laaj reservation #:reference ci :property dafa faat.',
         'expired_reason' => 'Laaj bi dafa baña am xalu lu ko jàpp ci diiwaan bi agence bi teg.',
+        // TCK-3605 — l'agence suspendue n'a pas « tardé » : elle ne pouvait pas répondre.
+        'agency_suspended_reason' => "L'agence qui gère ce bien est suspendue : elle ne pouvait pas répondre à votre demande.",
         'next_steps' => 'Moo man laa laaj waat bu bees su dëkku bi dafa am.',
         'unknown_property' => 'Dëkku bu xamul',
     ],
@@ -311,6 +322,12 @@ return [
                 'title' => 'Ajans bi taxawal nañu ko : :agency',
                 'body' => 'Platform bi taxawal na ajans :agency. Lu ko waral : :reason. Ay yéenekaayam feeñatul te mënuñu soppi dara ci béréb bi.',
                 'sms' => 'Takussan : ajans :agency taxawal nañu ko. Ay yéenekaayam dindi nañu leen ci site bi.',
+            ],
+            // TCK-3617 (P295.05) — au tiers : ce qui lui reste possible, jamais le motif.
+            'suspended_for_client' => [
+                'title' => 'Agence suspendue : :agency',
+                'body' => "L'agence :agency, qui gère votre dossier, est suspendue sur Takussan. Vous pouvez toujours le consulter, payer en ligne ce qui est dû, annuler votre visite ou votre réservation et donner votre préavis.",
+                'sms' => "Takussan : l'agence :agency est suspendue. Votre dossier reste consultable.",
             ],
             'reinstated' => [
                 'title' => 'Taxawal gi dindi nañu ko : :agency',
@@ -554,6 +571,18 @@ return [
                 'body' => 'Nimero telefon bu ñu dëggal ci sa kont, soppi nañu ko. Su dul yow, jokkoo ak support bi.',
                 'sms' => 'Takussan : nimero bii du nimero sa kont kenn. Su dul yow moo ko soppi, jokkoo ak support bi.',
             ],
+            // TCK-3594 — par SMS et dans la cloche. L'adresse n'est pas dans le texte : elle appartient à un autre.
+            'email_released' => [
+                'title' => 'Adresse e-mail retirée de votre compte',
+                'body' => 'L\'adresse e-mail de votre compte, jamais vérifiée, a été confirmée par son titulaire : elle a été retirée de votre compte. Vous entrez toujours avec votre numéro, et vous pouvez ajouter une autre adresse depuis votre profil.',
+                'sms' => 'Takussan : l\'adresse e-mail non vérifiée de votre compte a été retirée : son titulaire l\'a confirmée. Vous entrez avec ce numéro.',
+            ],
+            // TCK-3602 — dans la cloche et par e-mail, à la réinitialisation du mot de passe.
+            'social_unlinked' => [
+                'title' => 'Connexion par Google ou Facebook retirée',
+                'body' => 'Votre mot de passe a été réinitialisé, et l\'adresse e-mail de votre compte n\'avait jamais été vérifiée : la connexion par Google ou Facebook a été retirée. Entrez avec votre e-mail et votre nouveau mot de passe.',
+                'sms' => 'Takussan : votre mot de passe a été réinitialisé, et la connexion par Google ou Facebook a été retirée de votre compte.',
+            ],
             // TCK-2926 (ADR-0124 § 6) — l'admin rappelle au membre d'activer la double authentification.
             'two_factor_reminder' => [
                 'title' => 'Activez la double authentification',
@@ -616,6 +645,13 @@ return [
                 'body' => 'Le visiteur a annulé la visite demandée le :date, :window (heure non fixée).',
                 'mail_body' => "Le visiteur a annulé sa demande de visite de :property.\nElle était demandée le :date, :window ; l'heure n'avait pas été fixée.",
                 'sms' => 'Takussan : le visiteur a annulé la visite de :property demandée le :date, :window.',
+            ],
+            // TCK-3603 (P295.07) — à la place du rappel : l'agence du bien est suspendue.
+            'agency_suspended' => [
+                'title' => 'Visite non assurée : :property',
+                'body' => "L'agence qui gère ce bien est suspendue : la visite du :scheduled_at n'est pas assurée. Vous pouvez l'annuler depuis vos visites.",
+                'mail_body' => "L'agence qui gère :property est suspendue sur Takussan.\nLa visite prévue le :scheduled_at n'est pas assurée : ne vous déplacez pas sans l'avoir vérifié auprès de l'agence.",
+                'sms' => "Takussan : l'agence est suspendue, votre visite du :scheduled_at n'est pas assurée.",
             ],
             // TCK-2871 — l'agence a marqué le visiteur « Absent » : le jour (pas d'heure), et le lien public
             // du bien quand il l'est encore (variantes `_link`).

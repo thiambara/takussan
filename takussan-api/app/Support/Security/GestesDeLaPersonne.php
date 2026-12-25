@@ -10,9 +10,11 @@ use App\Models\Conversation;
 use App\Models\Invoice;
 use App\Models\Lease;
 use App\Models\LeasePayment;
+use App\Models\PropertyVisit;
 use App\Models\User;
 use App\Services\Agency\AgenceDeLObjet;
 use App\Services\Booking\GestesDeLaReservation;
+use App\Services\Visit\GestesDeLaVisite;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Str;
@@ -99,7 +101,43 @@ final class GestesDeLaPersonne
         };
     }
 
-    /** Payer ou vérifier son paiement : la seule écriture ouverte dans une agence suspendue (ADR-0048 § 5). */
+    /**
+     * TCK-3601, TCK-3603, TCK-3605 (P295.06, P295.07, P295.04 ; ADR-0048, amendement du 2026-12-25, points 2 et 3) — ce qui reste ouvert DANS une agence
+     * suspendue, et rien de plus : payer ce qui est dû — pas le premier paiement d'une demande que l'agence ne peut plus
+     * accepter —, et se désengager.
+     */
+    public static function resteOuvertSousSuspension(Request $request, User $user): bool
+    {
+        return (self::paieCommePayeur($request, $user) && ! self::engageUneDemande($request)) || self::seDesengage($request, $user);
+    }
+
+    private static function engageUneDemande(Request $request): bool
+    {
+        $objet = $request->route('booking') ?? AgenceDeLObjet::paiementVise($request);
+
+        return match (true) {
+            $objet instanceof Booking => GestesDeLaReservation::engageUneDemande($objet),
+            $objet instanceof BookingPayment => $objet->booking !== null && GestesDeLaReservation::engageUneDemande($objet->booking, $objet),
+            default => false,
+        };
+    }
+
+    /** Le locataire donne ou retire son préavis, le demandeur annule sa visite, le client sa réservation : la sanction de l'agence ne les retient pas. */
+    private static function seDesengage(Request $request, User $user): bool
+    {
+        $route = $request->route();
+
+        return $route instanceof Route && match (true) {
+            in_array($route->getName(), self::PREAVIS, true) => self::estLocataire($user, $route->parameter('lease')),
+            $route->getName() === 'property-visits.cancel' => $route->parameter('visit') instanceof PropertyVisit
+                && GestesDeLaVisite::estLeDemandeur($user, $route->parameter('visit')),
+            $route->getName() === 'bookings.cancel' => $route->parameter('booking') instanceof Booking
+                && GestesDeLaReservation::estLeClient($user, $route->parameter('booking')),
+            default => false,
+        };
+    }
+
+    /** Payer ou vérifier son paiement, en payeur. */
     public static function paieCommePayeur(Request $request, User $user): bool
     {
         $route = $request->route();

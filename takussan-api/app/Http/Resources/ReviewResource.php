@@ -74,12 +74,14 @@ class ReviewResource extends BaseResource
             'context_kind' => ReviewEligibility::contextKindOf($this->resource->context_type),
             // verif-597 m1 — les gestes que l'API ACCEPTERA, jugés par la policy : le front ne les
             // devine plus (il offrait « Répondre » ou « Approuver » que l'API refusait en 403).
-            'can_reply' => $canReply,
-            'can_moderate' => $canModerate,
+            // TCK-3617 — et faux sous une agence suspendue, comme tout droit rendu.
+            ...$this->droits(['can_reply' => $canReply, 'can_moderate' => $canModerate]),
             // TCK-2930 (ADR-0043, amendement du 2026-11-15) — supprimer et ignorer les signalements
             // ont leur propre capacité : l'admin d'agence les tient aussi sur un avis publié.
-            'can_delete' => $viewer !== null && $viewer->can('delete', $this->resource),
-            'can_dismiss_reports' => $viewer !== null && $viewer->can('dismissReports', $this->resource),
+            ...$this->droits([
+                'can_delete' => $viewer !== null && $viewer->can('delete', $this->resource),
+                'can_dismiss_reports' => $viewer !== null && $viewer->can('dismissReports', $this->resource),
+            ]),
             // TCK-2672 — le risque ({@see ReviewRiskClassifier}), pour qui modère dans le périmètre
             // de l'avis (la règle de `GET …/reports`) : absent pour l'auteur et le public.
             'risk' => $this->when(

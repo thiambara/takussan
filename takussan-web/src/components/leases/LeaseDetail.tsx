@@ -1,5 +1,6 @@
 'use client';
 
+import { AvisDAgenceSuspendue } from '@/components/agency/AvisDAgenceSuspendue';
 import Link from 'next/link';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
@@ -487,6 +488,7 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
         <div className="flex flex-col gap-3 px-4 pt-4 md:px-0 md:pt-6 xl:grid xl:grid-cols-[minmax(0,1fr)_calc(var(--spacing)*94.44)] xl:items-start xl:gap-6">
           <div className="contents xl:block xl:space-y-5">
             <div className="order-1 space-y-3 empty:hidden">
+              <AvisDAgenceSuspendue suspension={lease.agency_suspension} />
               <LeaseChainTimeline leaseId={lease.id} currentId={lease.id} />
               {/* TCK-596 §4B (ADR-0042) — la signature par code remplace l'« Activer » sans preuve. */}
               {/* Le panneau ne se rend qu'avant l'activation : vide, son ancre empêcherait `empty:hidden` (maquette a-1 : +13,5 px). */}

@@ -21,6 +21,7 @@ use App\Models\AppNotification;
 use App\Models\BankStatement;
 use App\Models\Customer;
 use App\Models\Document;
+use App\Models\Enums\AgencyStatus;
 use App\Models\Enums\BookingKind;
 use App\Models\Enums\BookingStatus;
 use App\Models\Enums\KycDossierStatus;
@@ -113,6 +114,8 @@ class FormeDesDatesDeNotificationTest extends TestCase
         NotificationCode::VisitConfirmedByOwner,
         // TCK-2871 — l'avis « Absent » au visiteur (un JOUR, pas d'heure).
         NotificationCode::VisitNoShow,
+        // TCK-3603 — l'avis de l'agence suspendue, à la place du rappel.
+        NotificationCode::VisitAgencySuspended,
         // TCK-2873 — la contre-offre au client (`valid_until`, un JOUR).
         NotificationCode::BookingCounterOfferReceived,
         // TCK-3535 — l'échéancier émis après l'activation, au locataire.
@@ -195,11 +198,14 @@ class FormeDesDatesDeNotificationTest extends TestCase
         $notifier->confirmedByOwner($visit, $this->client); // TCK-2849
         $notifier->noShow($visit); // TCK-2871
         app()->call([new SendPropertyVisitReminders, 'handle']);
+        $this->property->agency->forceFill(['status' => AgencyStatus::Suspended])->save(); // TCK-3603
+        app()->call([new SendPropertyVisitReminders, 'handle']);
 
         foreach ([NotificationCode::VisitRequested, NotificationCode::VisitConfirmed, NotificationCode::VisitRescheduled,
             NotificationCode::VisitCancelled, NotificationCode::VisitReminder,
             NotificationCode::VisitRescheduledByVisitor, NotificationCode::VisitCancelledByVisitor,
-            NotificationCode::VisitConfirmedByOwner /* TCK-2849 */, NotificationCode::VisitNoShow /* TCK-2871 */] as $code) {
+            NotificationCode::VisitConfirmedByOwner /* TCK-2849 */, NotificationCode::VisitNoShow /* TCK-2871 */,
+            NotificationCode::VisitAgencySuspended /* TCK-3603 */] as $code) {
             $this->assertFormes($code);
         }
     }

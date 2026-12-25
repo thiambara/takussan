@@ -385,6 +385,8 @@ describe('AC3 — revenue après un échec : /publish, l’annonce intacte, la f
     ['oauth_blocked', 'Ce compte est suspendu. Contactez le support pour en savoir plus.'],
     ['oauth_maintenance', 'Takussan est temporairement en maintenance.'],
     ['oauth_throttled', 'Trop de demandes en peu de temps. Patientez un instant avant de réessayer.'],
+    ['oauth_expired', 'La connexion a expiré ou est invalide. Recommencez.'],
+    ['oauth_unavailable', 'Un service partenaire n’a pas répondu correctement.'],
   ] as const)('%s : la feuille au numéro, l’annonce intacte, la cause dite', async (reprise, texte) => {
     monter({ etape: 3, reprise });
     const feuille = await screen.findByRole('dialog', { name: 'Dernière étape : votre numéro' });
@@ -392,6 +394,27 @@ describe('AC3 — revenue après un échec : /publish, l’annonce intacte, la f
     expect(within(feuille).getByLabelText('Votre numéro')).toBeInTheDocument();
     expect(brouillon.etat.clear).not.toHaveBeenCalled();
     expect(page.surRepriseLue).toHaveBeenCalledTimes(1);
+  });
+
+  // P296.01 (TCK-3596) — et de quoi entrer dans ce compte, en revenant sur l'annonce.
+  it('oauth_email_taken : le message, l’entrée par e-mail et « Mot de passe oublié »', async () => {
+    monter({ etape: 3, reprise: 'oauth_email_taken' });
+    const feuille = await screen.findByRole('dialog', { name: 'Dernière étape : votre numéro' });
+    expect(within(feuille).getByRole('alert')).toHaveTextContent(/^Un compte existe déjà avec cette adresse\./);
+    const retour = encodeURIComponent('/publish?reprise=compte');
+    expect(within(feuille).getByRole('link', { name: 'Utiliser un e-mail et un mot de passe' })).toHaveAttribute(
+      'href',
+      `/auth/login?redirect=${retour}&voie=email`,
+    );
+    expect(within(feuille).getByRole('link', { name: /Mot de passe oublié/ })).toHaveAttribute('href', `/auth/forgot-password?redirect=${retour}`);
+    expect(within(feuille).getByLabelText('Votre numéro')).toBeInTheDocument();
+    expect(brouillon.etat.clear).not.toHaveBeenCalled();
+  });
+
+  it('un autre refus ne propose pas ces liens', async () => {
+    monter({ etape: 3, reprise: 'echec' });
+    const feuille = await screen.findByRole('dialog', { name: 'Dernière étape : votre numéro' });
+    expect(within(feuille).queryByRole('link', { name: /Mot de passe oublié/ })).toBeNull();
   });
 
   it('sans reprise dans l’URL, rien ne s’ouvre seul', async () => {

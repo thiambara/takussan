@@ -81,6 +81,7 @@ class SaisieDansTousLesEmailsTest extends TestCase
         'LeasePaymentLateFeeNotification' => 'aucune saisie : référence, montants, taux générés',
         'LeaseRenewedNotification' => 'aucune saisie : référence et dates générées',
         'LeaseSignatureCodeNotification' => 'aucune saisie : référence et code générés',
+        'LinkedAccountCodeNotification' => 'aucune saisie : un code à usage unique généré',
         'RegistrationConfirmationNotification' => 'aucune saisie : libellés et lien signé',
         'ReportExportReadyNotification' => 'aucune saisie : le rapport est validé contre une liste fermée (ReportingController::export)',
         'ResetPasswordNotification' => 'aucune saisie : libellés et lien signé',

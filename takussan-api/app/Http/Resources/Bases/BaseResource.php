@@ -2,14 +2,38 @@
 
 namespace App\Http\Resources\Bases;
 
+use App\Models\User;
+use App\Support\Security\DroitsSousSuspension;
 use BackedEnum;
 use Carbon\Carbon;
 use DateTimeInterface;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Lang;
 
 abstract class BaseResource extends JsonResource
 {
+    /**
+     * TCK-3617 (ADR-0048) — les droits de l'appelant, faux là où la suspension de l'agence refuserait le geste
+     * ({@see DroitsSousSuspension}). Tout bloc de droits rendu passe par ici.
+     *
+     * @param  array<string, mixed>  $droits
+     * @return array<string, mixed>
+     */
+    protected function droits(array $droits, ?Model $objet = null, ?User $lecteur = null): array
+    {
+        $objet ??= $this->resource instanceof Model ? $this->resource : null;
+
+        return app(DroitsSousSuspension::class)->rendus($lecteur ?? request()->user(), $objet, $droits);
+    }
+
+    /** @return array{phone: ?string, email: ?string}|null {@see DroitsSousSuspension::avis()} */
+    protected function agenceSuspendue(?User $lecteur = null): ?array
+    {
+        return $this->resource instanceof Model
+            ? app(DroitsSousSuspension::class)->avis($lecteur ?? request()->user(), $this->resource) : null;
+    }
+
     /**
      * Un INSTANT sur le fil : `2026-08-17T12:34:56+00:00` (ADR-0018).
      *

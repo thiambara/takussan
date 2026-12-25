@@ -15,6 +15,7 @@ use App\Notifications\AgencyAdminActivationNotification;
 use App\Notifications\DataExportReadyNotification;
 use App\Notifications\InvitationAcceptedNotification;
 use App\Notifications\InvitationExpiredNotification;
+use App\Notifications\LinkedAccountCodeNotification;
 use App\Notifications\RegistrationConfirmationNotification;
 use App\Notifications\ReportExportReadyNotification;
 use App\Notifications\ResetPasswordNotification;
@@ -53,6 +54,7 @@ class AvisSansEmailTest extends ApiTestCase
         RegistrationConfirmationNotification::class => 'vérification d\'une adresse : n\'a de sens qu\'avec elle',
         AgencyAdminActivationNotification::class => 'gérant provisionné par un super-admin à partir de son adresse',
         AccountDeletionStepUpCodeNotification::class => 'DeletionStepUpService envoie le code par SMS au compte sans e-mail (TCK-589) et ne notifie que les autres',
+        LinkedAccountCodeNotification::class => 'même mécanisme (CodeDeConfirmation) : le code part par SMS au compte sans e-mail (TCK-3602)',
         DataExportReadyNotification::class => 'le fichier s\'atteint aussi par la liste des exports et son relais de téléchargement (TCK-1519)',
         ReportExportReadyNotification::class => 'export de la console : un opérateur a toujours un e-mail (InviteSuperAdminRequest l\'exige)',
         ActivityLogExportReadyNotification::class => 'l\'export asynchrone est refusé en amont pour un compte sans e-mail',

@@ -175,7 +175,7 @@ class DocumentResource extends BaseResource
             // P189.01 (TCK-1867) — les gestes que `DocumentPolicy` accorde à l'appelant : la fiche et
             // la bibliothèque n'ouvrent plus « Nouvelle version », « Restaurer », « Partager » et
             // « Supprimer » par la seule identité du téléverseur (le bailleur suspendu les perd, TCK-587).
-            'abilities' => $this->when($request->user() !== null, fn (): array => [
+            'abilities' => $this->when($request->user() !== null, fn (): array => $this->droits([
                 'update' => $request->user()->can('update', $this->resource),
                 'share' => $partage = $request->user()->can('share', $this->resource),
                 'delete' => $request->user()->can('delete', $this->resource),
@@ -191,7 +191,7 @@ class DocumentResource extends BaseResource
                     && $request->user()->can('setVisibility', $this->resource)
                     && $this->porteur() instanceof Customer
                     && DocumentVisibility::basculeOfferte($this->resource, $this->porteur()),
-            ]),
+            ])),
         ];
     }
 }

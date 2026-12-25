@@ -55,7 +55,7 @@ class InvoiceResource extends BaseResource
             'notes' => $this->notes,
             'created_at' => $this->iso($this->created_at),
             // TCK-3011 (ADR-0139) — chaque geste que l'API accepterait maintenant, policy et état compris.
-            'abilities' => $this->when($this->viewer !== null, fn (): array => app(GestesDeLaFacture::class)->pour($this->viewer, $this->resource)),
+            'abilities' => $this->when($this->viewer !== null, fn (): array => $this->droits(app(GestesDeLaFacture::class)->pour($this->viewer, $this->resource), lecteur: $this->viewer)),
         ];
     }
 }

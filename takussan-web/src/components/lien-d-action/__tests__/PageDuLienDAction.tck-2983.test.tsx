@@ -207,6 +207,22 @@ describe('<PageDuLienDAction> (TCK-2983)', () => {
     expect(texte()).not.toContain('Sacré-Cœur');
   });
 
+  it('TCK-3607 — agence suspendue (423 agency.suspended) : dit à la lecture comme au geste, sans plus aucun bouton', async () => {
+    const refus = () => reponse(423, { code: 'agency.suspended', message: 'server text' });
+    bouchonner(refus());
+    const { unmount } = render(withIntl(<PageDuLienDAction jeton={JETON} />));
+    await screen.findByTestId('lien-agence-suspendue');
+    expect(texte()).toContain('Votre lien reste valable');
+    expect(texte()).not.toContain('server text');
+    unmount();
+
+    bouchonner(reponse(200, lien('property_visit.confirm')), refus());
+    render(withIntl(<PageDuLienDAction jeton={JETON} />));
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirmer la visite' }));
+    await screen.findByTestId('lien-agence-suspendue');
+    expect(screen.queryByRole('button', { name: 'Confirmer la visite' })).toBeNull();
+  });
+
   it('404 : introuvable ; 429 : trop de tentatives, puis « Réessayer » relit le lien', async () => {
     bouchonner(reponse(404, { message: 'Not found' }));
     const { unmount } = render(withIntl(<PageDuLienDAction jeton={JETON} />));

@@ -20,6 +20,7 @@ use App\Models\Profiles\ServiceProviderProfile;
 use App\Models\User;
 use App\Notifications\InvitationAcceptedNotification;
 use App\Notifications\InvitationExpiredNotification;
+use App\Services\Agency\TempsDeSuspension;
 use App\Services\Auth\PhoneLoginService;
 use App\Services\Auth\PhoneVerificationService;
 use App\Services\Auth\SuperAdminCooptationService;
@@ -875,7 +876,8 @@ class InvitationService
             // docblock de `resend`. `created_at` faisait partir le rappel dans l'heure de la relance.
             ->where('expires_at', '<=', $threshold->copy()->addDays(self::DEFAULT_TTL_DAYS))
             ->where('expires_at', '>', $now)
-            // TCK-3225, TCK-3339 — ni celle d'un émetteur bloqué, ni celle, d'équipe, d'un membre suspendu ou parti.
+            // TCK-3225, TCK-3339, TCK-3609 — ni celle d'un émetteur bloqué, ni celle, d'équipe, d'un membre suspendu ou parti, ni
+            // celle d'une agence suspendue.
             ->whereNotIn('id', Invitation::query()->suspendue()->select('invitations.id'))
             // TCK-2927 (ADR-0123 § 5) — la plateforme n'envoie rien d'une invitation partagée.
             ->where(fn ($q) => $q->whereNull('metadata->delivery')->orWhere('metadata->delivery', '!=', Invitation::DELIVERY_SHARE))
@@ -944,6 +946,15 @@ class InvitationService
         if ($invitation === null) {
             abort_code(404, 'invitation.token_not_found');
         }
+
+        // TCK-3609 (P295.08) — avant l'échéance : un lien échu n'invite pas à en demander un autre à une agence qui ne peut
+        // pas répondre, et la borne de 24 h de cette demande n'est pas consommée.
+        abort_code_if(
+            in_array($invitation->status, [InvitationStatus::Sent, InvitationStatus::Expired], true)
+                && app(TempsDeSuspension::class)->estSuspendue($invitation->agency_id),
+            410,
+            'invitation.token_suspended',
+        );
 
         if ($invitation->status !== InvitationStatus::Sent) {
             match ($invitation->status) {
