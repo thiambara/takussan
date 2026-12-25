@@ -8377,7 +8377,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Une facture de prestataire rejetée par erreur ne se reprend pas : le prestataire n'est pas prévenu et ne peut pas la renvoyer
 - Réf : P314.01
-- Statut : validé — le prestataire reçoit l'avis du rejet avec son motif, corrige sa facture et la renvoie (`rejected` → `pending_validation`) ; l'agence garde seule la validation ; journal ; tests : rejet → avis avec motif ; renvoi par son auteur → à valider ; par un autre → 403 ; facture payée ou imputée → 409 ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-3706
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/ServiceProviderBillController.php:67-105,127-139,155-167`, `takussan-api/app/Observers/MaintenanceRequestObserver.php:64-103`, `takussan-api/app/Services/Maintenance/MaintenanceStateMachine.php` (`TRANSITIONS`), `takussan-web/src/components/payments/ServiceProviderBillsTable.tsx`
 - Constat :
@@ -8390,6 +8390,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : laisser le prestataire corriger et renvoyer une facture rejetée (`rejected` → `pending_validation`), ou laisser l'agence rouvrir son rejet tant que rien n'est payé ; prévenir le prestataire avec le motif. Test : rejet, intervention close, renvoi, validation, paiement.
 - Mesure (2026-12-25, c345135fe, mesureur) : relu le contrôleur, l'observateur, `ReopenedRequestBills` et la table des transitions ; test PHP temporaire (retiré ; requêtes HTTP, base de test, charge 4 à 6 sur 8 cœurs) → facture envoyée puis rejetée : `validate` 422 `not_pending`, `pay` 422 `not_payable`, `submit` par le prestataire 422 `not_draft`, 0 avis au prestataire. Intervention `closed` : `status` vers `in_progress` et `completed` 422, `contest-resolution` par l'administrateur 403. Issue avant la clôture, jouée cette fois en entier par les routes : le locataire conteste 200, le prestataire termine 200, un brouillon neuf naît à côté de la facture rejetée. Le constat tient en entier. Classement : V1, rouvrir une facture rejetée remet une dépense dans ce qui se valide, se paie et se retient au bailleur ; l'avis au prestataire est un texte neuf (V7). Recommandation : renvoi par le prestataire (`rejected` → `pending_validation`), avec l'avis du rejet et son motif ; l'agence garde la validation.
 - Mesure (2026-12-25, 432879f25, humain) : décision 215 du porteur du 2026-12-25 (« Je valide les pistes »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : remettre une facture rejetée dans le circuit la rend payable ».
+- Mesure (2026-12-25, 093f584fa, implementeur) : test écrit avant le correctif, rouge : renvoi d'une facture rejetée 422 `not_draft`, aucun avis au prestataire → `ServiceProviderBillDraftSubmitTest` (12 cas) vert : rejet → avis avec motif ; renvoi par son prestataire → `pending_validation`, motif vidé et gardé au journal ; par un autre 403 ; payée ou imputée 409 ; remplacée par une autre facture 409. Écran « À corriger » sur « Mes interventions ». Quatre ablations côté API et une à l'écran, chacune rouge.
 
 ### Une facture refacturée au bailleur lui est retenue, mais aucun écran ne permet de payer le prestataire
 - Réf : P314.02
