@@ -9,7 +9,7 @@ use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\User;
-use App\Services\Calendar\CalendarFeedService;
+use App\Services\Agency\AgencyMemberRemovalService;
 use App\Support\AgencyKindGuard;
 use Illuminate\Support\Facades\DB;
 
@@ -19,15 +19,16 @@ use Illuminate\Support\Facades\DB;
  * chacune avait oublié des refus de l'autre : l'administrateur principal et le membre suspendu d'un côté, l'agence
  * individuelle de l'autre.
  *
- * Le rôle est la présence d'un profil polymorphe (règle 5 du models-spec) : on retire les profils concurrents de
- * l'agence et on matérialise celui demandé. L'appelant garde l'autorisation et l'appartenance de la cible, dont les
+ * Le rôle est la présence d'un profil polymorphe (règle 5 du models-spec) : on retire le profil du personnel que le
+ * rôle demandé remplace, et on matérialise celui demandé. TCK-3692 (P310.01 ; ADR-0031, amendement du 2026-12-25,
+ * point 3) — le profil de bailleur n'est jamais retiré ici : seul son départ (ADR-0108) y met fin. L'appelant garde l'autorisation et l'appartenance de la cible, dont les
  * réponses diffèrent selon la route.
  */
 class ChangementDeRole
 {
     public function __construct(
         private readonly OctroiDeRole $octroi,
-        private readonly CalendarFeedService $calendrier,
+        private readonly AgencyMemberRemovalService $retrait,
     ) {}
 
     /** @param  'agency_admin'|'agent'|'owner'  $role */
@@ -41,7 +42,7 @@ class ChangementDeRole
         // TCK-3507 (P291.05) — affecter un rôle n'accorde que ce que l'auteur tient.
         $this->octroi->exigerPourLeRoleSysteme($auteur, $agence, $membre, $role);
 
-        DB::transaction(function () use ($membre, $agencyId, $role): void {
+        DB::transaction(function () use ($auteur, $agence, $membre, $agencyId, $role): void {
             if ($this->retireUnAdmin($membre, $role, $agencyId)) {
                 // TCK-664 — le dernier admin, compté SOUS VERROU de la ligne parent : verrouiller
                 // les profils existants ne sérialiserait pas deux rétrogradations croisées.
@@ -55,14 +56,15 @@ class ChangementDeRole
             match ($role) {
                 'agency_admin' => $this->rendreAdmin($membre, $agencyId),
                 'agent' => $this->rendreAgent($membre, $agencyId),
-                'owner' => $this->rendreBailleur($membre, $agencyId),
+                'owner' => $this->rendreBailleur($auteur, $agence, $membre),
             };
         });
     }
 
     /**
      * TCK-664 (P03.01) — les gardes des voies sœurs (AgencyMemberRemovalService,
-     * TeamMemberSuspensionService) : on ne change pas son propre rôle, on ne retire pas le profil
+     * TeamMemberSuspensionService). Vers `owner`, l'administrateur principal et le dernier admin se jugent par le
+     * retrait ({@see self::rendreBailleur()}, TCK-3694). Ici : on ne change pas son propre rôle, on ne retire pas le profil
      * admin de l'administrateur principal, et un membre dont un profil dans l'agence n'est pas
      * actif (suspendu, inactif, en attente, archivé, bloqué) ne change pas de rôle — sans quoi la
      * promotion lui rendrait un profil actif neuf. Le dernier admin se juge sous verrou, plus haut.
@@ -87,17 +89,16 @@ class ChangementDeRole
         abort_code_if($inactif, 422, 'user.role_member_not_active');
     }
 
-    /** Seuls `agent` et `owner` suppriment un profil `agency_admin`. */
+    /** Vers `agent` seulement : vers `owner`, c'est le retrait qui supprime le profil d'administrateur et le garde. */
     private function retireUnAdmin(User $membre, string $role, int $agencyId): bool
     {
-        return in_array($role, ['agent', 'owner'], true)
+        return $role === 'agent'
             && $membre->agencyAdminProfiles()->where('agency_id', $agencyId)->exists();
     }
 
     private function rendreAdmin(User $membre, int $agencyId): void
     {
         $membre->agentProfiles()->where('agency_id', $agencyId)->delete();
-        $membre->ownerProfiles()->where('agency_id', $agencyId)->delete();
         ProfileMaterializer::materializeOrRestore(
             AgencyAdminProfile::class,
             ['user_id' => $membre->id, 'agency_id' => $agencyId],
@@ -108,7 +109,6 @@ class ChangementDeRole
     private function rendreAgent(User $membre, int $agencyId): void
     {
         $membre->agencyAdminProfiles()->where('agency_id', $agencyId)->delete();
-        $membre->ownerProfiles()->where('agency_id', $agencyId)->delete();
         ProfileMaterializer::materializeOrRestore(
             AgentProfile::class,
             ['user_id' => $membre->id, 'agency_id' => $agencyId],
@@ -116,16 +116,20 @@ class ChangementDeRole
         );
     }
 
-    private function rendreBailleur(User $membre, int $agencyId): void
+    /**
+     * TCK-3694 (P310.02) — passer bailleur, c'est sortir de l'équipe : par le retrait, avec ses refus (administrateur
+     * principal, dernier administrateur, portefeuille non transmis), son journal et ce qu'il éteint. Un membre qui n'est
+     * que bailleur n'a rien à quitter.
+     */
+    private function rendreBailleur(User $auteur, Agency $agence, User $membre): void
     {
-        $membre->agencyAdminProfiles()->where('agency_id', $agencyId)->delete();
-        $membre->agentProfiles()->where('agency_id', $agencyId)->delete();
+        $agencyId = (int) $agence->id;
+        if ($membre->hasProfileAt($agencyId, AgentProfile::class) || $membre->hasProfileAt($agencyId, AgencyAdminProfile::class)) {
+            $this->retrait->remove($agence, $membre, $auteur);
+        }
         ProfileMaterializer::materializeOrRestore(
             OwnerProfile::class,
             ['user_id' => $membre->id, 'agency_id' => $agencyId],
         );
-        // TCK-617 — passé bailleur, il n'est plus personnel de l'agence : son lien d'agenda tombe. Jugé
-        // après le profil de bailleur, qui porte une délégation encore en vigueur (`enVigueur()`).
-        $this->calendrier->revokeUnlessStaff($membre, $agencyId);
     }
 }

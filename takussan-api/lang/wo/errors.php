@@ -477,7 +477,6 @@ return [
         'without_agency' => 'Laaj bii amul benn ajaans : du mën a nekk fiche kiliyaan.',
     ],
     'lease' => [
-        'cannot_terminate' => 'Luwé yi jàpp walla yi ñu baaxal rekk la ñu mën tas.',
         'commission_forbidden' => 'Personelu ajaans bi rekk ñoo mën a tëral komisioŋ bi ak ki ko jëflante, su ñu leen may ubbi ay kontaraa.',
         'commission_locked' => 'Komisioŋ bi ak ki ko jëflante dañuy tëru ci kontaraa bu nekkagul ci jëfandikoo : bu ñu ko taalee, komisioŋ bi séddalees na ko ba noppi.',
         'currency_mismatch' => 'Le bail doit être dans la devise de l\'agence.',
@@ -578,7 +577,6 @@ return [
         'owner_unavailable' => 'Le bailleur de ce bien est parti, suspendu ou injoignable : il ne peut pas être relancé.',
     ],
     'media' => [
-        'evidence_locked' => 'Fichier bii seede la : kenn mënu koo far.',
         'file_rejected' => 'Ce fichier ne peut pas être ajouté : vérifiez sa taille et son format.',
         'photo_storage_failed' => 'Cette photo n\'a pas pu être enregistrée. Réessayez dans un moment.',
         'photo_unprocessable' => 'Nataal bii mënuñu ko liggéeyal. Seetal fichier bi te jéemaat.',

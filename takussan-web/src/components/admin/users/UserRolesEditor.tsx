@@ -51,9 +51,9 @@ interface UserRolesEditorProps {
  *
  * TCK-278 — the endpoint no longer syncs spatie roles (the package is
  * uninstalled): it creates/archives the matching polymorphic profile in a
- * transaction, wiping the competing agency-scoped profiles. The wording
- * "one effective role per agency context" still holds — it is now an
- * invariant of the profile mutation, not of a role table.
+ * transaction. TCK-3692, TCK-3694 — the landlord profile is never wiped, and
+ * going back to `owner` leaves the team through the removal guards (an
+ * untransferred portfolio is refused, 422).
  */
 export function UserRolesEditor({ user, roleCourant, disposition = 'bloc', ligne }: UserRolesEditorProps) {
   const t = useTranslations('admin.users');

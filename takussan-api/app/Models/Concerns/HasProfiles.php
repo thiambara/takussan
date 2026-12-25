@@ -89,7 +89,8 @@ trait HasProfiles
      * TCK-495 a retiré le courtier de cette liste (ADR-0027), et ADR-0030 l'a
      * retiré du code et de la base : les profils polymorphes sont cinq.
      *
-     * ⚠ L'ORDRE est un contrat (TCK-2479) : bailleurs, agents, admins, prestataire.
+     * ⚠ L'ORDRE est un contrat (TCK-2479) : agents, admins, bailleurs, prestataire — le personnel
+     * d'abord depuis TCK-3692 (ADR-0031, amendement du 2026-12-25, point 3).
      * L'auto-bascule de `ResolveActiveProfile` lie le PREMIER profil actif, et le menu
      * de `/app` retient le même type sans profil actif lisible —
      * `takussan-web/src/lib/navigation/personas.ts`, `TYPE_DOMINANT`. Changer l'un
@@ -115,7 +116,7 @@ trait HasProfiles
         // keyed by primary key would otherwise drop sibling profiles that
         // share an id across different concrete classes.
         $collection = new Collection;
-        $collection = $collection->concat($owners)->concat($agents)->concat($admins);
+        $collection = $collection->concat($agents)->concat($admins)->concat($owners);
         if ($sp) {
             $collection->push($sp);
         }

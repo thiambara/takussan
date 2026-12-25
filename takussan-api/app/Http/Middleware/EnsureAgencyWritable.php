@@ -32,8 +32,8 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * verif-600 O2 — le prestataire assigné n'a pas de profil d'agence : l'agence de l'intervention, ou du fil où il écrit,
  * le juge comme les autres. L'ajout d'une pièce par `POST /api/media` (cible dans le corps) est jugé par
- * `MediaController::authorizeAttach()` ; retirer une pièce d'intervention ne lui est ouvert dans aucun état
- * (`MediaPolicy::delete`).
+ * `MediaController::authorizeAttach()` ; aucune route ne retire une pièce d'intervention
+ * (TCK-3696).
  */
 class EnsureAgencyWritable
 {

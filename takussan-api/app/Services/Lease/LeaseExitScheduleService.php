@@ -13,8 +13,8 @@ use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
 /**
- * TCK-1151 (P81.01) — à la sortie du locataire (résiliation immédiate, confirmation de la
- * résiliation anticipée), les échéances de loyer dont la période commence APRÈS la date de sortie
+ * TCK-1151 (P81.01) — à la sortie du locataire (confirmation de la résiliation
+ * anticipée), les échéances de loyer dont la période commence APRÈS la date de sortie
  * ne sont plus dues : elles passent `cancelled`, tracées dans `activity_log`
  * (`lease_termination_schedule_cancelled`). Avant, elles restaient `pending` : pénalité de retard,
  * relance et paiement en ligne continuaient après le départ (`docs/models-spec.md` § 14 : le loyer

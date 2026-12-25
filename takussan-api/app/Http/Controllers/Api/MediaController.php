@@ -5,9 +5,6 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Base\Controller;
 use App\Http\Requests\MediaUploadRequest;
 use App\Http\Resources\MediaResource;
-use App\Models\Enums\InventoryStatus;
-use App\Models\Inventory;
-use App\Models\Lease;
 use App\Models\MaintenanceRequest;
 use App\Models\Property;
 use App\Models\User;
@@ -71,24 +68,8 @@ class MediaController extends Controller
         ], Response::HTTP_CREATED);
     }
 
-    public function destroy(Media $media): JsonResponse
-    {
-        // TCK-596 (ADR-0042 §1) — une pièce de preuve ne se supprime par AUCUNE route
-        // générique, super-admin compris : jugé AVANT la policy, que `Gate::before` court-circuite.
-        abort_code_if(self::isLockedEvidence($media), 403, 'media.evidence_locked');
-
-        Gate::authorize('delete', $media);
-
-        $cible = $media->model;
-        $media->delete();
-
-        $this->signalerPhotoDeBien($cible, $media);
-
-        return $this->json(null, Response::HTTP_NO_CONTENT);
-    }
-
     /**
-     * TCK-3646 (P310.05 ; ADR-0043, amendement du 2026-11-16) — une photo de bien ajoutée ou retirée ici est la même
+     * TCK-3646 (P310.05 ; ADR-0043, amendement du 2026-11-16) — une photo de bien ajoutée ici est la même
      * réécriture que par `properties/{p}/media` : elle repasse par la file de l'agence.
      */
     private function signalerPhotoDeBien(?Model $cible, Media $media): void
@@ -96,28 +77,6 @@ class MediaController extends Controller
         if ($cible instanceof Property && $media->collection_name === 'photos') {
             app(PropertyRewriteModeration::class)->afterOffColumnRewrite($cible);
         }
-    }
-
-    /**
-     * TCK-596 — les médias qui sont des PREUVES : le contrat de bail figé que les parties signent
-     * (`signed_contract`, son empreinte est dans `leases.contract_sha256`), et les photos d'un état
-     * des lieux sorti du brouillon (elles entrent dans son empreinte figée). Leur route de retrait
-     * propre, quand elle existe, porte ses gardes ; la route générique n'en a aucune.
-     */
-    private static function isLockedEvidence(Media $media): bool
-    {
-        if ($media->collection_name === 'signed_contract' && $media->model_type === (new Lease)->getMorphClass()) {
-            return true;
-        }
-
-        if ($media->collection_name === 'room_photos' && $media->model_type === (new Inventory)->getMorphClass()) {
-            // `value()` d'Eloquent applique le cast : c'est l'enum qui revient, pas la chaîne.
-            $status = Inventory::query()->whereKey($media->model_id)->value('status');
-
-            return $status !== null && $status !== InventoryStatus::Draft;
-        }
-
-        return false;
     }
 
     /**

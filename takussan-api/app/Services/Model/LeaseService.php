@@ -29,11 +29,9 @@ use App\Services\Booking\BookingNotificationParams;
 use App\Services\Lease\AvisDEcheancierTardif;
 use App\Services\Lease\BauxEnCours;
 use App\Services\Lease\DeviseDuBail;
-use App\Services\Lease\EarlyTerminationService;
 use App\Services\Lease\EcheanceDuMois;
 use App\Services\Lease\GestesDuBail;
 use App\Services\Lease\LeaseDefaults;
-use App\Services\Lease\LeaseExitScheduleService;
 use App\Services\Lease\LeaseRenewalService;
 use App\Services\Lease\SejoursSousBail;
 use App\Services\Lecture\ClientCite;
@@ -789,62 +787,6 @@ class LeaseService
                 ->log('lease_draft_abandoned');
 
             return $locked;
-        });
-    }
-
-    public function terminate(Lease $lease, User $user, ?string $reason = null): Lease
-    {
-        // The status flip and the penalty charge must commit together: if the
-        // penalty insert failed after the status update, the lease would be
-        // Terminated with no penalty and the charge could never be re-applied
-        // (it's no longer Active).
-        return DB::transaction(function () use ($lease, $user, $reason): Lease {
-            // VERIF-596 passe 4 (m-c) — statut et indemnité se jugent sur la ligne VERROUILLÉE : sur
-            // l'instance liée, une activation validée entre-temps laissait résilier un bail actif
-            // sans indemnité.
-            /** @var Lease $locked */
-            $locked = Lease::query()->whereKey($lease->getKey())->lockForUpdate()->firstOrFail();
-            abort_code_unless(
-                in_array($locked->status, [LeaseStatus::Active, LeaseStatus::PendingSignature], true),
-                422,
-                'lease.cannot_terminate'
-            );
-
-            // VERIF-596 passe 4 (M-T, ADR-0042 §1) — l'indemnité est celle que le contrat imprime :
-            // même règle que la voie formelle (`computePenalty`), le terme figé borné aux mois
-            // restants. Avant : `min(mois restants, 3)` loyers en dur, quel que soit le contrat
-            // signé. Un bail en attente de signature n'est pas en vigueur : aucune indemnité.
-            $penaltyAmount = $locked->status === LeaseStatus::Active
-                ? app(EarlyTerminationService::class)->computePenalty($locked, now())
-                : 0.0;
-
-            // TCK-1151 (P81.01) — les loyers dont la période commence après aujourd'hui ne sont plus
-            // dus ; un loyer postérieur déjà engagé fait refuser la résiliation (409).
-            app(LeaseExitScheduleService::class)->cancelAfterExit($locked, now()->startOfDay(), $user);
-
-            $locked->update([
-                'status' => LeaseStatus::Terminated,
-                'terminated_at' => now(),
-                'terminated_by_id' => $user->id,
-                'termination_reason' => $reason,
-            ]);
-
-            if ($penaltyAmount > 0) {
-                LeasePayment::create([
-                    'lease_id' => $locked->id,
-                    'reference_number' => ReferenceNumberGenerator::leasePayment(),
-                    'payer_id' => $locked->tenant_id,
-                    'payment_type' => LeasePaymentType::Penalty->value,
-                    'amount' => $penaltyAmount,
-                    'currency' => $locked->currency?->value ?? 'XOF',
-                    'status' => PaymentStatus::Pending,
-                    'due_date' => now()->addDays(30)->toDateString(),
-                    'period_start' => now()->toDateString(),
-                    'period_end' => now()->addDays(30)->toDateString(),
-                ]);
-            }
-
-            return $locked->refresh();
         });
     }
 }

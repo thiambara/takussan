@@ -558,14 +558,14 @@ describe('TCK-2478 — le complément « Aussi … » (AC2)', () => {
   });
 
   // TCK-2479 — même compte, SANS profil actif lisible (la connexion ne pose pas le cookie) : l'API
-  // lie `owner:N` (auto-bascule, `ProfilesEndpointTest`), le menu suit — celui du bailleur, l'admin
-  // sous « Aussi administrateur ». L'ancien repli (admin d'abord) montait le menu de l'admin.
-  it('sans profil actif lisible : le menu du profil que l’API retient, le bailleur', () => {
+  // lie `agency_admin:N` (auto-bascule, `ProfilesEndpointTest` ; le personnel d'abord, TCK-3692), le menu suit :
+  // celui de l'admin, le bailleur sous « Aussi bailleur ».
+  it('sans profil actif lisible : le menu du profil que l’API retient, l’administrateur', () => {
     pathname = '/app';
     const { container } = render(barre({ ...ADMIN_AUSSI_BAILLEUR, typeProfilActif: undefined }));
-    expect(screen.getByRole('button', { name: 'Aussi administrateur' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Aussi bailleur' })).toBeNull();
-    expect(groupesRendus(container).slice(0, -1)).not.toEqual(MENU_ATTENDU['admin-agence'].groupes);
+    expect(screen.getByRole('button', { name: 'Aussi bailleur' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Aussi administrateur' })).toBeNull();
+    expect(groupesRendus(container).slice(0, -1)).toEqual(MENU_ATTENDU['admin-agence'].groupes);
   });
 
   it('un compte sans autre profil n’a pas de complément', () => {

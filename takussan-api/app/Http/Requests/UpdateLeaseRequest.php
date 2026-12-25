@@ -20,8 +20,8 @@ use Illuminate\Validation\ValidationException;
  * with the contract (VERIF-596 N1), the deposit, payment day and end date of a draft (TCK-3624),
  * and, since TCK-595 (ADR-0049), the negotiator (`agent_id`) and the agency commission
  * (`commission_amount`); lifecycle changes (status, start date, monthly_rent…) flow through their
- * dedicated actions on `LeaseController` (activate, terminate, renew) or
- * dedicated endpoints (`PATCH /leases/{lease}/rent` for rent reviews —
+ * dedicated actions on `LeaseController` (activate) or
+ * dedicated endpoints (`POST /leases/{lease}/renew` and `/early-termination`, `PATCH /leases/{lease}/rent` for rent reviews —
  * TCK-091).
  */
 class UpdateLeaseRequest extends BaseFormRequest

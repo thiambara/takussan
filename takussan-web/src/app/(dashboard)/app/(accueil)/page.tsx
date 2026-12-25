@@ -174,7 +174,7 @@ export default async function DashboardPage() {
   // sa décision, et son équipe du jour. Les lectures sont bornées à l'agence active par l'API.
   // TCK-2854 — son accueil ne lit `/dashboard/me` que pour « Ce mois » : la page ne l'attend pas, le bloc
   // se dessine (squelette) pendant que « À faire » rend. Le persona `admin-agence` vient du profil actif
-  // ou, sans profil actif, de `TYPE_DOMINANT` (owner, agent, agency_admin…) : un compte qui a aussi le rôle
+  // ou, sans profil actif, de `TYPE_DOMINANT` (agent, agency_admin, owner…) : un compte qui a aussi le rôle
   // `agent` y est donc l'agent. Côté API, `DashboardRoleResolver::resolve` juge `isAgencyAdminAt` AVANT
   // `isAgentAt` : l'admin de l'agence active reçoit la vue `agency_admin`, jamais `agent` — la journée de
   // l'agent ne se décide pas sur ce chemin.

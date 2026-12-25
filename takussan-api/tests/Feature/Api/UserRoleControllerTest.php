@@ -183,11 +183,11 @@ class UserRoleControllerTest extends ApiTestCase
         $soleAdmin = User::factory()->create();
         AgencyAdminProfile::factory()->create(['user_id' => $soleAdmin->id, 'agency_id' => $agency->id]);
 
-        $this->apiPut("/api/users/{$soleAdmin->id}/role", ['role' => 'owner'])
+        $this->apiPut("/api/users/{$soleAdmin->id}/role", ['role' => 'agent'])
             ->assertStatus(422)->assertJsonPath('code', 'user.role_last_admin');
 
         $this->assertTrue($soleAdmin->fresh()->isAgencyAdminAt($agency->id));
-        $this->assertFalse($soleAdmin->fresh()->isOwnerAt($agency->id));
+        $this->assertFalse($soleAdmin->fresh()->isAgentAt($agency->id));
     }
 
     public function test_non_active_member_cannot_change_role(): void

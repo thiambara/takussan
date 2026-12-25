@@ -94,7 +94,10 @@ class UneSeuleVenteParBienTest extends TestCase
         $this->assertSame(LeaseStatus::Draft, $seconde->fresh()->status);
         $this->assertNull($seconde->fresh()->getFirstMedia('signed_contract'));
 
-        $this->postJson("/api/leases/{$premiere->id}/terminate", ['reason' => 'Financement refusé'])->assertOk();
+        $annulation = now()->addDays(30);
+        $this->postJson("/api/leases/{$premiere->id}/early-termination", ['effective_date' => $annulation->toDateString(), 'reason' => 'Financement refusé'])->assertCreated();
+        $this->travelTo($annulation);
+        $this->postJson("/api/leases/{$premiere->id}/early-termination/confirm")->assertOk();
 
         $this->assertSame(LeaseStatus::Terminated, $premiere->fresh()->status);
         $this->assertSame(0, $premiere->payments()->where('payment_type', LeasePaymentType::Penalty->value)->count());

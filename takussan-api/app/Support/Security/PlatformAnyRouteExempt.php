@@ -338,7 +338,6 @@ final class PlatformAnyRouteExempt
         ServiceProviderProfileController::class.'@updateTrades' => self::NON_GARDE,
         ServiceProviderProfileController::class.'@uploadKyc' => self::NON_GARDE,
         TenantOnboardingChecklistController::class.'@complete' => self::NON_GARDE,
-        MediaController::class.'@destroy' => self::NON_GARDE,
         MediaController::class.'@store' => self::NON_GARDE,
         NotificationController::class.'@markAllRead' => self::SOI,
         NotificationController::class.'@markAsRead' => self::NON_GARDE,
