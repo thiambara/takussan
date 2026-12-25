@@ -3,7 +3,8 @@
 - **Statut** : Accepté, **amendé deux fois le 2026-10-25** (cf. § *Amendement du 2026-10-25 —
   `commission_rate` est un terme de commission* et § *Amendement du 2026-10-25, bis — qui écrit la
   ventilation*)
-- **Amendé aussi le 2026-12-25** : l'écran saisit la commission (§ 2) (cf. le dernier amendement)
+- **Amendé aussi le 2026-12-25** : l'écran saisit la commission (§ 2) (cf. l'amendement daté de ce jour)
+- **Amendé aussi le 2026-12-25** : les gestes d'une commission et les rapports reviennent au personnel (cf. le dernier amendement)
 - **Date** : 2026-10-08
 - **Tickets** : [TCK-595](../backlog/tickets/done/TCK-595-tableaux-de-bord-justes-et-pilotage.md)
 - **Précise** : le principe non négociable n° 3 (montant décimal en base),
@@ -318,3 +319,12 @@ Aucun écran n'écrivait le montant du § 2 : un bail créé dans l'application 
 un champ « Commission », pour le personnel seulement. Il est prérempli sur une vente par le prix multiplié par le taux de l'agence.
 Il est vide et demandé sur une location, où 0 se saisit. Le taux de l'agence ne se recopie pas sur une location : il figerait celui
 des reversements.
+
+## Amendement du 2026-12-25 — les gestes d'une commission et les rapports reviennent au personnel
+
+*Décisions du porteur du 2026-12-25 (« Je valide les pistes »), pistes P311.04, P311.05 et P314.08.*
+
+1. **Solder et annuler une commission exigent d'être du personnel de l'agence** de la ligne, en plus de `payouts.approve` (§ 3).
+   Les chiffres consolidés du § 4 aussi, en plus de `reports.view_agency`.
+2. **« Remettre à payer » rend une ligne soldée ou annulée à l'état `due`**, sans changer son montant. Le geste revient à qui peut
+   payer, jamais au bénéficiaire, sous la même 2FA, avec motif, journal et avis. Il remplace le « geste hors de ce ticket » du § 3.

@@ -2,7 +2,8 @@
 
 - **Statut** : Accepté
 - **Amendé le 2026-12-23** : une session par opérateur, dans tous les onglets (cf. l'amendement en fin de document)
-- **Amendé aussi le 2026-12-23** : pièces, exports de rapport, et ce que sert le serveur du front (§ 3 et § 6) (cf. le dernier amendement)
+- **Amendé aussi le 2026-12-23** : pièces, exports de rapport, et ce que sert le serveur du front (§ 3 et § 6) (cf. l'amendement daté de ce jour)
+- **Amendé aussi le 2026-12-25** : aucun droit d'écriture n'est servi pendant la session (cf. le dernier amendement)
 - **Date** : 2026-10-08
 - **Tickets** : [TCK-600](../backlog/tickets/done/TCK-600-console-plateforme-gouvernance-et-exploitation.md)
 - **Précise** : [ADR-0010](0010-auth-token-sanctum-en-cookie.md) (le jeton porté par cookie httpOnly)
@@ -185,3 +186,11 @@ Décision du porteur du 2026-12-23 (« ok, valide tout selon tes recommandations
 3. **Le serveur du front ne sert jamais le compte de l'opérateur dans l'espace applicatif pendant la session** (§ 6). Le
    témoin, sans secret, passe en `SameSite=Lax` ; le jeton reste en `Strict`. Témoin présent sans jeton : la page ne rend ni
    jeton ni compte et se recharge depuis la même origine, et les relais refusent.
+
+## Amendement du 2026-12-25 — aucun droit d'écriture n'est servi pendant la session
+
+*Décisions du porteur du 2026-12-25 (« Je valide les pistes »), piste P317.06.*
+
+**Pendant la session, l'API rend faux tout droit d'écriture**, au point commun où passe la suspension d'agence. Une liste propre garde
+les lectures (`download_contract`, `can_view_quote_pdf`, `can_view_journal`, `manage`, `feedback_customer`). Les boutons ne
+s'affichent donc plus : l'opérateur ne voit pas quels gestes la personne a sous les yeux, et c'est accepté.

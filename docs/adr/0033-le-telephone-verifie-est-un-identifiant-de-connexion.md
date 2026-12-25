@@ -1,9 +1,10 @@
 # ADR-0033 — Le numéro de téléphone vérifié est un identifiant de connexion, à côté de l'e-mail
 
 - **Statut** : Accepté
-- **Amendé aussi le 2026-12-23** : l'indemnité de départ anticipé exige aussi le second facteur (§ 8) (cf. le dernier amendement)
-- **Amendé aussi le 2026-12-25** : une adresse n'est vérifiée que si le fournisseur l'atteste, et les comptes Google et Facebook se détachent (cf. le dernier amendement)
-- **Amendé aussi le 2026-12-25** : un code n'est consommé qu'une fois son geste réussi (§ 5) (cf. le dernier amendement)
+- **Amendé aussi le 2026-12-23** : l'indemnité de départ anticipé exige aussi le second facteur (§ 8) (cf. l'amendement daté de ce jour)
+- **Amendé aussi le 2026-12-25** : une adresse n'est vérifiée que si le fournisseur l'atteste, et les comptes Google et Facebook se détachent (cf. l'amendement daté de ce jour)
+- **Amendé aussi le 2026-12-25** : un code n'est consommé qu'une fois son geste réussi (§ 5) (cf. l'amendement daté de ce jour)
+- **Amendé aussi le 2026-12-25** : à qui et où le second facteur s'impose (cf. le dernier amendement)
 - **Date** : 2026-10-07
 - **Tickets** : [TCK-589](../backlog/tickets/done/TCK-589-entree-telephone-2fa-sessions-onboarding.md)
 - **Amendé** : §6 par [TCK-622](../backlog/tickets/done/TCK-622-borne-sms-compte-les-envois.md) (2026-10-10) — la
@@ -416,3 +417,15 @@ Le § 3 dit qu'un numéro non vérifié ne prouve rien. La même règle vaut pou
    délai, le quota et l'adresse se jugent avant de consommer la preuve.
 5. **Le plafond global du § 6 compte les tentatives**, pas les SMS partis. C'est voulu : il protège des abus.
 6. **Le plafond de SMS d'une agence** ne compte une relance d'invitation qu'une fois celle-ci acceptée.
+
+## Amendement du 2026-12-25 — à qui et où le second facteur s'impose
+
+*Décisions du porteur du 2026-12-25 (« Je valide les pistes »), pistes P317.02, P317.03 et P317.04.*
+
+Précise le § 8.
+
+1. **Le bailleur du bail, hors personnel de l'agence de ce bail, résilie et restitue le dépôt sans second facteur**, même s'il est
+   administrateur d'une autre agence.
+2. **Seuls les profils actifs imposent le second facteur.** L'obligation revient à la réactivation.
+3. **Un second facteur à refaire ne ferme pas ce qu'un anonyme lit** : les lectures (GET) de `api/public/*` et l'état de la
+   maintenance passent. Toute écriture reste refusée.
