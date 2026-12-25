@@ -7075,7 +7075,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### L'API accepte un bail d'habitation sans loyer, et l'échéancier réclame 0 F chaque mois
 - Réf : P304.07
-- Statut : validé — à la création, un loyer strictement positif est exigé pour une location et un prix strictement positif pour une vente, après la reprise de la candidature ; les baux existants ne changent pas ; tests : les deux refus en 422, candidature sans montant → refus qui nomme le champ, candidature avec montant → 201
+- Statut : fait · TCK-3622
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Requests/Api/StoreLeaseRequest.php:73,90`, `takussan-api/app/Services/Model/LeaseService.php:600`, `takussan-web/src/lib/schemas/lease.ts:96-111`, `takussan-web/src/lib/reservations/candidature.ts:133-147`
 - Constat :
@@ -7086,6 +7086,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : exiger à la création un loyer positif pour une location et un prix pour une vente, après la reprise de la candidature. Garde : les deux refus en 422, et la candidature sans montant.
 - Mesure (2026-12-24, 4a7270a96, mesureur) : relus `StoreLeaseRequest`, le schéma du formulaire et `termesDuBailRepris()` ; test PHP temporaire (retiré ; routes réelles, base de test, charge 9 à 10 sur 8 cœurs) → bail d'habitation sans loyer : 201, loyer nul, contrat « Loyer mensuel » vide, 12 échéances de loyer à 0,00 en attente ; vente sans prix : 201, prix nul. L'activation, que l'explorateur n'avait pas jouée jusqu'au bout, passe : `POST /api/leases/{id}/activate` avec un contrat numérisé rend 200, bail actif, 12 loyers à 0,00. Constat confirmé. Classement : V1, la règle décide de ce qui peut être réclamé ; le refus est neuf dans l'API, et reste à dire si un loyer à 0 voulu (logement prêté) et un brouillon incomplet sont admis.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 183 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : refuser un bail sans loyer ou sans prix ».
+- Mesure (2026-12-25, 6814b54bb, implementeur) : avant correctif, loyer ou prix vide ou nul → 201 (huit cas rouges) → `LeaseService::assertUnPrixPositif()`, jugé après la reprise de la candidature et du bien ; 422 sur `monthly_rent` ou `sale_price`, candidature sans montant refusée et avec montant créée ; `<= 0` changé en `< 0`, huit rouges ; 24 classes voisines, 355 verts. L'aperçu du contrat refuse de même.
 
 ### Une agence qui désactive l'expiration des demandes voit quand même expirer à 7 jours celles qu'elle saisit
 - Réf : P304.08
