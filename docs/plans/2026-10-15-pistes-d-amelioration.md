@@ -8114,7 +8114,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Une annonce du Radar qui porte l'ancien nom d'un quartier reste sans quartier et sans suggestion
 - Réf : P312.05
-- Statut : retenu · autonome
+- Statut : fait · TCK-3660
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Radar/RadarNeighborhoodMatcher.php:44-118`, `takussan-api/app/Services/Radar/ExtractionNormalizer.php:130-132`, `takussan-api/app/Services/Radar/RadarReviewFields.php:33`
 - Constat :
@@ -8126,10 +8126,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; appels de service de test.
 - Piste : rapprocher aussi par ancien nom de quartier et de ville, comme `RadarPlaceNames` ; un ancien nom qui désigne plusieurs quartiers donne des suggestions, jamais un choix. Test : quartier renommé, l'annonce à l'ancien nom est rattachée.
 - Mesure (2026-12-25, 1412f110b, mesureur) : relu `RadarNeighborhoodMatcher` (`exact`, `approximate` et `cityIds` lisent `name` seul), `ExtractionNormalizer`, `RadarReviewFields`, `RadarPlaceNames` et TCK-3440 ; test PHP temporaire (retiré ; base de test, renommage et fusion par le service de la console, charge 4 à 5 sur 8 cœurs) → « Point E » à Dakar : rattaché avant le renommage en « Cité des Arts » ; après, `neighborhood_id` nul et aucune suggestion, avec ou sans ville, alors que `RadarPlaceNames` désigne toujours ce quartier ; ancien nom de ville : quartier unique trouvé, homonyme dans deux villes : deux suggestions, aucun rattachement (non mesuré par l'explorateur). Le constat tient. Reste à vérifier, sans effet sur le correctif : la durée pendant laquelle les sites gardent l'ancien nom. Classement : A1, le porteur a décidé qu'un ancien nom désigne toujours le lieu, et TCK-3440 l'a déjà appliqué au Radar. Correctif attendu : rapprocher par nom courant puis par ancien nom, pour le quartier comme pour la ville ; un seul quartier désigné est rattaché, plusieurs donnent des suggestions, jamais un choix.
+- Mesure (2026-12-25, 5a9763034, implementeur) : reproduit avant correctif : « POINT-E » après renommage en « Cité des Arts » → aucun quartier, aucune suggestion ; ancien nom de ville → recherche non bornée → nom courant puis `former_names`, pour le quartier comme pour la ville, plusieurs porteurs → suggestions ; `RadarNeighborhoodMatcherTest` vert (3 cas neufs), trois ablations rouges.
 
 ### L'observatoire du Radar compte un quartier fusionné à part et montre un manque d'offre qui n'existe pas
 - Réf : P312.06
-- Statut : retenu · autonome
+- Statut : fait · TCK-3662
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Radar/Observatory/RadarObservatory.php:75-96,139-235`, `takussan-api/app/Services/Radar/Observatory/RadarAdvertiserRanking.php:60-104`, `takussan-api/app/Services/Radar/RadarMatcher.php:344-348`
 - Constat :
@@ -8143,6 +8144,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; requêtes HTTP de test sur `GET /api/admin/radar/observatory`.
 - Piste : ramener l'identifiant à sa cible dans la requête `market()` et dans le classement (`coalesce(merged_into_id, id)`, une étape suffit), filtre compris. Test : fusionner après la collecte → une seule ligne, au bon compte.
 - Mesure (2026-12-25, 1412f110b, mesureur) : relu `RadarObservatory` (`market`, `supplyGap`, `pricePerM2`, `timeOnMarket`), `RadarAdvertiserRanking`, `RadarMatcher::neighborhoodFamily()` et `GeoNeighborhoodModeration::fusionner()` ; test PHP temporaire (retiré ; base de test, renommage et fusion par le service de la console, charge 4 à 5 sur 8 cœurs), deux annonces à « Point E », une à « Fann », un bien public à « Point E » → avant la fusion dans « Fann » : « Point E » 2 contre 1, « Fann » 1 contre 0 ; après : « Point E » 2 contre 0, « Fann » 1 contre 1, donc un manque de 0 au lieu de 2 ; prix au m² et temps de mise sur le marché gardent deux lignes ; le filtre sur « Fann » compte une annonce sur trois ; le classement des annonceurs compte deux quartiers (non mesuré par l'explorateur). Le constat tient en entier. Classement : A1, l'écart d'offre est écrit comme la comparaison des annonces et des biens « du même quartier », et le porteur a décidé qu'un quartier fusionné désigne sa cible (TCK-1052). Correctif attendu : ramener l'identifiant à sa cible à la lecture, dans `market()` et dans le classement, filtre compris ; les instantanés ne sont pas réécrits. Une étape suffit, une fusion repointe déjà les quartiers fusionnés dans sa source.
+- Mesure (2026-12-25, 5a9763034, implementeur) : reproduit avant correctif : fusion après la collecte → l'écart d'offre garde deux lignes, le classement compte deux quartiers → identifiant ramené à sa cible à la lecture, filtre compris : une ligne, 3 annonces contre 1 bien, manque de 2 ; classement : un quartier ; tests dans `RadarObservatoryTest` et `RadarAdvertiserRankingTest`, trois ablations rouges.
 
 ### La fiche publique d'un agent affiche encore un quartier fusionné ou refusé
 - Réf : P312.07
