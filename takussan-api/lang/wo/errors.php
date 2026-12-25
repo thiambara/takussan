@@ -948,6 +948,7 @@ return [
         // TCK-2926 (ADR-0124 § 6) — le rappel de la double authentification.
         'two_factor_already_enabled' => 'Ce membre a déjà activé la double authentification : il n\'y a rien à rappeler.',
         'two_factor_reminder_throttled' => 'Un rappel a déjà été envoyé à ce membre il y a moins de 24 heures.',
+        'last_role_manager' => 'Ce membre est le dernier à pouvoir gérer les rôles de l\'agence. Confiez d\'abord cette gestion à un autre membre.',
         'member_not_found' => 'Cette personne n\'est pas membre de l\'équipe de cette agence.',
         'admin_departure_reserved' => 'Seul un administrateur actif de l\'agence peut retirer un administrateur ou changer son rôle.',
         'admin_suspension_reserved' => 'Administraateur bu dox ci ajaas bi rekk mën a taxawal walla delloo administraateur.',

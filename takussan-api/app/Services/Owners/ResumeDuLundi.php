@@ -54,8 +54,8 @@ final class ResumeDuLundi
     public const GABARIT = 'resume_hebdo_bailleur';
 
     /**
-     * TCK-3623 (P299.05) — la semaine d'un loyer reçu : celle de son enregistrement, à défaut (paiement en ligne) celle du
-     * paiement. Saisi après le lundi à sa vraie date, il n'entrait dans aucun résumé. Les rapports de l'agence comptent,
+     * TCK-3623 (P299.05) — la semaine d'un loyer reçu : celle de son enregistrement (saisie ou traitement en ligne), à défaut celle
+     * du paiement. Saisi après le lundi à sa vraie date, il n'entrait dans aucun résumé. Les rapports de l'agence comptent,
      * eux, par `paid_at` : les totaux d'une même semaine peuvent différer.
      */
     private const RECU_LE_SQL = 'COALESCE(lease_payments.marked_paid_at, lease_payments.paid_at)';

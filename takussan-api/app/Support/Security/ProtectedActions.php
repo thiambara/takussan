@@ -224,6 +224,7 @@ final class ProtectedActions
 
         // Vérification adverse M4 — de l'argent qui sort.
         BookingPaymentController::class.'@refund',
+        // Sauf le bailleur du bail : {@see self::engageCommePartieAuBail()}.
         LeaseDepositRefundController::class.'@store',
         // TCK-608 — constater le remboursement d'un doublon éteint « l'agence vous remboursera ».
         LeasePaymentDuplicateRefundController::class.'@store',
@@ -510,7 +511,9 @@ final class ProtectedActions
     {
         $action = self::normalize($action);
         $engager = LeaseEarlyTerminationController::class.'@store';
-        if (! in_array($action, [$engager, LeaseEarlyTerminationController::class.'@confirm'], true)) {
+        // TCK-3731 (P317.02) — la restitution du dépôt, par le bailleur, comme la confirmation.
+        $duBailleur = [LeaseEarlyTerminationController::class.'@confirm', LeaseDepositRefundController::class.'@store'];
+        if (! in_array($action, [$engager, ...$duBailleur], true)) {
             return false;
         }
         if (! $lease instanceof Lease) {

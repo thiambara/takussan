@@ -129,7 +129,8 @@ class LeasePaymentLinkService
     /**
      * L'échéance effective du lien : ramenée à 30 jours après le paiement une fois l'échéance
      * payée. TCK-1342 (P132.01) — « après le paiement », c'est le plus tardif de `paid_at` (date
-     * effective, que l'agence peut saisir dans le passé) et de `marked_paid_at` (l'enregistrement).
+     * effective, que l'agence peut saisir dans le passé) et de `marked_paid_at` (l'enregistrement, ou le
+     * traitement d'un paiement en ligne, P315.01).
      *
      * TCK-2504 (revue) — une échéance REMBOURSÉE, lisible depuis TCK-2504, tombe de même 30 jours
      * après le remboursement (la réception de l'événement `refunded` du fournisseur), ou après le
@@ -144,9 +145,7 @@ class LeasePaymentLinkService
             // TCK-2778 — un lien de pénalité naît sur un loyer DÉJÀ payé : sa lecture se compte depuis
             // le règlement de la pénalité, jamais depuis celui du loyer (il serait caduc à sa
             // naissance, le loyer payé depuis plus de 30 jours).
-            $payment->status === PaymentStatus::Paid && $link->isForLateFee() => $payment->late_fee_paid_at !== null
-                ? CarbonImmutable::parse($payment->late_fee_paid_at)
-                : null,
+            $payment->status === PaymentStatus::Paid && $link->isForLateFee() => $this->lateFeePaidAt($payment),
             $payment->status === PaymentStatus::Paid => $this->paidAt($payment),
             $this->isRefundedInstalment($payment) => $this->refundedAt($payment) ?? $this->paidAt($payment),
             default => null,
@@ -173,6 +172,18 @@ class LeasePaymentLinkService
         }
 
         return $paidAt;
+    }
+
+    /** De même pour la pénalité : le plus tardif de `late_fee_paid_at` et de son traitement en ligne (P315.01). */
+    private function lateFeePaidAt(LeasePayment $payment): ?CarbonImmutable
+    {
+        if ($payment->late_fee_paid_at === null) {
+            return null;
+        }
+        $paidAt = CarbonImmutable::parse($payment->late_fee_paid_at);
+        $processed = $payment->metadata['gateway']['late_fee_processed_at'] ?? null;
+
+        return is_string($processed) ? $paidAt->max(CarbonImmutable::parse($processed)) : $paidAt;
     }
 
     /** La réception du dernier événement `refunded` du fournisseur (`metadata.gateway_events`). */

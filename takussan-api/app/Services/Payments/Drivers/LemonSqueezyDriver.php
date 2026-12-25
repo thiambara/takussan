@@ -8,6 +8,7 @@ use App\Models\Integration;
 use App\Services\Payments\Dto\CheckoutSession;
 use App\Services\Payments\Dto\PaymentEvent;
 use App\Services\Payments\Dto\PaymentStatus;
+use App\Services\Payments\PaymentDates;
 use App\Services\Webhooks\CorpsDeWebhook;
 use App\Support\Logging\SafeExceptionContext;
 use Illuminate\Database\Eloquent\Model;
@@ -146,7 +147,21 @@ class LemonSqueezyDriver implements PaymentDriverContract
         // chez ce fournisseur par une intégration du propriétaire de l'autorité.
         return new PaymentEvent(self::PROVIDER, $type, $transactionId, array_merge($this->extractFees($attributes), [
             'custom_data' => self::customData($payload),
-        ]));
+        ], PaymentDates::reported(self::providerAt($type, $attributes))));
+    }
+
+    /**
+     * P315.01, P315.06 — l'heure de la commande (`created_at`), ou celle de son remboursement (`refunded_at`).
+     *
+     * @param  array<string,mixed>  $attributes
+     */
+    public static function providerAt(string $type, array $attributes): ?string
+    {
+        return PaymentDates::providerInstant(match ($type) {
+            PaymentEvent::TYPE_PAID => $attributes['created_at'] ?? null,
+            PaymentEvent::TYPE_REFUNDED => $attributes['refunded_at'] ?? null,
+            default => null,
+        });
     }
 
     /**

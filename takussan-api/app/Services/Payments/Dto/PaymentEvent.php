@@ -2,6 +2,8 @@
 
 namespace App\Services\Payments\Dto;
 
+use App\Services\Payments\PaymentDates;
+
 /**
  * Normalised webhook event extracted from a provider's payload.
  *
@@ -23,7 +25,7 @@ final class PaymentEvent
     public const TYPE_IGNORED = 'ignored';
 
     /**
-     * @param  array<string,mixed>  $metadata
+     * @param  array<string,mixed>  $metadata  dont `provider_at`, l'heure du fournisseur ({@see PaymentDates::providerInstant()})
      */
     public function __construct(
         public readonly string $provider,

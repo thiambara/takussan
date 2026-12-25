@@ -103,7 +103,7 @@ class AccountDeletionService
      * a machine value and who could not delete their account at all before).
      *
      * TCK-600 — un OPÉRATEUR (`super_admin`) peut la demander pour le compte : même service, mêmes
-     * obligations, même délai de grâce — `$operator` devient le causeur de l'activité et le step-up
+     * obligations sauf la succession (TCK-3725), même délai de grâce — `$operator` devient le causeur de l'activité et le step-up
      * est le sien (`operator`). L'effacement opérateur n'a pas d'autre chemin.
      *
      * @param  string  $stepUp  mode de step-up déjà vérifié par l'appelant
@@ -118,7 +118,7 @@ class AccountDeletionService
         string $stepUp = 'password',
         ?User $operator = null,
     ): AccountDeletionRequest {
-        $obligations = $this->collectOpenObligations($user);
+        $obligations = $this->collectOpenObligations($user, parLaPlateforme: $operator !== null);
         if ($obligations !== []) {
             throw ValidationException::withMessages([
                 'obligations' => [__('account.deletion.errors.has_obligations')],
@@ -602,13 +602,13 @@ class AccountDeletionService
 
     /**
      * TCK-3081 — les obligations qui retiennent l'effacement, comptées pour le registre des demandes de droits :
-     * la MÊME liste que le refus ({@see self::collectOpenObligations()}), une seule fonction.
+     * la MÊME liste que le refus de la plateforme ({@see self::collectOpenObligations()}), une seule fonction.
      *
      * @return array{open_leases: int, pending_payments: int}
      */
     public function obligationCounts(User $user): array
     {
-        $types = collect($this->collectOpenObligations($user))->countBy('type');
+        $types = collect($this->collectOpenObligations($user, parLaPlateforme: true))->countBy('type');
 
         return [
             'open_leases' => (int) ($types['lease'] ?? 0),
@@ -620,9 +620,12 @@ class AccountDeletionService
      * Anti-escalade: list outstanding obligations preventing deletion.
      * Returned shape is consumable by the FormRequest as a 422 payload.
      *
+     * @param  bool  $parLaPlateforme  TCK-3725 (P313.02 ; ADR-0048, amendement du 2026-12-25, point 1) — l'effacement
+     *                                 vient de la console : la succession n'est pas opposée, un compte bloqué ne
+     *                                 pouvant nommer personne. L'agence passe `inactive` à l'exécution.
      * @return array<int,array{type:string,id:int,reference:?string,label:string}>
      */
-    public function collectOpenObligations(User $user): array
+    public function collectOpenObligations(User $user, bool $parLaPlateforme = false): array
     {
         $obligations = [];
 
@@ -743,7 +746,7 @@ class AccountDeletionService
 
         // TCK-2166 (P204.02) — une agence qui garde du personnel sans autre administrateur : le
         // compte nomme d'abord un autre administrateur (décision du porteur, 2026-10-24).
-        foreach (app(ErasedAgencyAdmin::class)->successionsDue($user) as $agency) {
+        foreach ($parLaPlateforme ? [] : app(ErasedAgencyAdmin::class)->successionsDue($user) as $agency) {
             $obligations[] = [
                 'type' => 'agency_admin_succession',
                 'id' => $agency->id,

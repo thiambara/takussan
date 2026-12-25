@@ -18,12 +18,14 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\TestWith;
+use RuntimeException;
 use Tests\Support\LeaseDueFixture;
 use Tests\TestCase;
 
 /**
  * TCK-3486 (P294.01, ADR-0147) — un loyer payé dans le délai, dont la confirmation est refusée par un arrêt complet, ne
- * prend ni pénalité ni relance tant que l'appel refusé attend son rejeu.
+ * prend ni pénalité ni relance tant que l'appel refusé attend son rejeu. TCK-3737 (P315.03) — tombée sur une erreur, elle le
+ * protège sept jours.
  */
 class LoyerPayeAvantLaPenaliteTest extends TestCase
 {
@@ -32,6 +34,8 @@ class LoyerPayeAvantLaPenaliteTest extends TestCase
 
     /** @var array{agency: Agency, lease: Lease, payment: LeasePayment, tenant: User, agent: User} */
     private array $bail;
+
+    private static bool $panne = false;
 
     protected function setUp(): void
     {
@@ -148,19 +152,96 @@ class LoyerPayeAvantLaPenaliteTest extends TestCase
         $this->assertTrue($this->relance($echeance));
     }
 
-    /** Un échec refusé n'est pas un paiement reçu, et un appel tombé pour une autre raison n'attend pas la fin d'une fenêtre. */
+    /** Un échec refusé n'est pas un paiement reçu ; et le refus pour maintenance protège jusqu'au rejeu, au-delà de sept jours. */
     public function test_seul_un_paiement_en_attente_de_rejeu_protege(): void
     {
         $refusee = $this->payerPuisRecevoirLeRefus();
+        $this->penalitesLe('2026-12-20 02:00:00');
+        $this->assertNull($this->bail['payment']->fresh()->late_fee_applied_at);
 
         $refusee->forceFill(['event_type' => 'failed'])->save();
-        $this->penalitesLe('2026-12-08 02:00:00');
+        $this->penalitesLe('2026-12-21 02:00:00');
         $this->assertNotNull($this->bail['payment']->fresh()->late_fee_applied_at);
+    }
 
-        $this->bail['payment']->fresh()->forceFill(['late_fee_applied_at' => null, 'late_fee_amount' => null])->save();
-        $refusee->forceFill(['event_type' => 'paid', 'error_code' => 'exception'])->save();
-        $this->penalitesLe('2026-12-09 02:00:00');
+    /** Le `paid` du loyer, authentifié, tombe en erreur 500 : l'écriture de l'échéance échoue. */
+    private function payerPuisTomberEnErreur(): void
+    {
+        $this->fakeWave();
+        Sanctum::actingAs($this->bail['tenant']);
+        $this->postJson("/api/lease-payments/{$this->bail['payment']->id}/initiate", ['provider' => 'wave'])->assertOk();
+        $this->app['auth']->forgetGuards();
+        $this->travelTo(Carbon::parse('2026-12-05 22:00:00'));
+        $this->recevoirEnErreur();
+    }
+
+    private function recevoirEnErreur(): void
+    {
+        self::$panne = true;
+        LeasePayment::updating(fn () => self::$panne ? throw new RuntimeException('panne') : null);
+        $this->waveWebhook('spy_txn_1', 150_000)->assertStatus(500);
+        self::$panne = false;
+    }
+
+    /**
+     * TCK-3737 (P315.03) — quel que soit le motif de l'échec, sept jours après la réception. Loyer dû le 4, deux jours de
+     * grâce : au huitième jour, le jalon J+7 est encore dans son rattrapage (TCK-739), et la relance reprend.
+     */
+    public function test_un_paiement_tombe_en_erreur_protege_son_echeance_sept_jours(): void
+    {
+        $this->bail['payment']->update(['due_date' => '2026-12-04']);
+        $this->bail['lease']->update(['late_fee_grace_days' => 2]);
+        $this->payerPuisTomberEnErreur();
+        $echeance = $this->bail['payment'];
+        $this->assertSame(['status' => 'failed', 'error_code' => 'exception'], IntegrationWebhookLog::query()->sole()->only(['status', 'error_code']));
+
+        foreach (['2026-12-06', '2026-12-08', '2026-12-12'] as $jour) {
+            $this->penalitesLe("{$jour} 02:00:00");
+            $this->relancesLe("{$jour} 08:00:00");
+            $this->assertNull($echeance->fresh()->late_fee_applied_at, $jour);
+            $this->assertFalse($this->relance($echeance), $jour);
+        }
+
+        $this->penalitesLe('2026-12-13 02:00:00');
+        $this->relancesLe('2026-12-13 08:00:00');
+        $this->assertSame('7500.00', (string) $echeance->fresh()->late_fee_amount);
+        $this->assertTrue($this->relance($echeance));
+    }
+
+    /** Les nouveaux essais du fournisseur ne prolongent rien : c'est la première réception qui compte. */
+    public function test_un_nouvel_essai_en_erreur_ne_prolonge_pas_les_sept_jours(): void
+    {
+        $this->payerPuisTomberEnErreur();
+        $this->travelTo(Carbon::parse('2026-12-08 21:00:00'));
+        $this->recevoirEnErreur();
+
+        $this->penalitesLe('2026-12-13 02:00:00');
         $this->assertNotNull($this->bail['payment']->fresh()->late_fee_applied_at);
+    }
+
+    public function test_un_paiement_non_authentifie_ne_protege_rien(): void
+    {
+        $this->payerPuisTomberEnErreur();
+        IntegrationWebhookLog::query()->sole()->forceFill(['authenticated_at' => null])->save();
+
+        $this->penalitesLe('2026-12-08 02:00:00');
+        $this->relancesLe('2026-12-08 08:00:00');
+
+        $this->assertNotNull($this->bail['payment']->fresh()->late_fee_applied_at);
+        $this->assertTrue($this->relance($this->bail['payment']));
+    }
+
+    /** Une pénalité déjà posée ne se retire pas d'office : réglé ensuite, le loyer la laisse due. */
+    public function test_une_penalite_deja_posee_reste_apres_la_confirmation(): void
+    {
+        $this->payerPuisTomberEnErreur();
+        $this->penalitesLe('2026-12-13 02:00:00');
+        $this->travelTo(Carbon::parse('2026-12-14 08:00:00'));
+        $this->waveWebhook('spy_txn_1', 150_000)->assertOk();
+
+        $echeance = $this->bail['payment']->fresh();
+        $this->assertSame([PaymentStatus::Paid, '7500.00', null], [$echeance->status, (string) $echeance->late_fee_amount, $echeance->late_fee_paid_at]);
+        $this->assertSame('2026-12-05 22:00:00', $echeance->paid_at->toDateTimeString());
     }
 
     /** Lemon Squeezy annonce le numéro de sa commande, pas celui du checkout : c'est `custom_data` qui désigne l'échéance. */

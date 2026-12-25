@@ -172,6 +172,8 @@ elles étaient déjà **contredites par la documentation censée les décrire**.
 | [0148](0148-un-bien-n-a-qu-un-bail-en-cours-une-chambre-est-un-bien.md) | Un bien n'a qu'un bail en cours à la fois, refusé à l'activation ; en colocation, chaque chambre est un bien rattaché à son parent | Accepté le 2026-12-24 par le porteur |
 | [0149](0149-une-page-de-l-app-se-relit-au-retour-qui-suit-une-ecriture.md) | Une page de `/app` se relit au retour qui suit une écriture réussie : un seul `router.refresh()` par la coque, l'écriture marquée au succès dans le cache des mutations ; fermer une feuille ne relit rien | Accepté le 2026-12-25 par la session, sur délégation du porteur |
 | [0150](0150-une-ecriture-perime-ses-lectures-par-une-table-des-cles.md) | Une écriture périme ses lectures par une seule table des clés, par famille d'objet, lue par un seul hook qui enveloppe l'action serveur | Accepté le 2026-12-25 par la session, sur délégation du porteur |
+| [0151](0151-une-vente-n-est-pas-une-location.md) | Une vente n'est pas une location : aucun loyer, aucune fin, aucun renouvellement, conclue quand le bien passe « Vendu », et l'acheteur n'est pas un locataire | Accepté le 2026-12-25 par le porteur |
+| [0152](0152-un-bail-deja-commence-declare-ce-qui-est-regle.md) | Un bail déjà commencé à son activation déclare ce qui était réglé avant Takussan : ces mois n'ont ni échéance, ni avis, ni reversement | Accepté le 2026-12-25 par le porteur |
 
 ## Décisions recensées, pas encore rédigées
 

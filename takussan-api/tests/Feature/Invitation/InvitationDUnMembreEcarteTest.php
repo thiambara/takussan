@@ -210,6 +210,7 @@ class InvitationDUnMembreEcarteTest extends ApiTestCase
             ->create(['agency_id' => $this->agence->id]);
         AgencyAdminProfile::query()->where('user_id', $this->admin->id)->update(['agency_role_id' => $role->id]);
         $sansLeDroit = $this->admin->fresh();
+        $this->agencyAdmin($this->agence); // un autre gère encore les rôles : sans lui, l'émetteur ne se retire pas (TCK-3727)
 
         $this->actingAsApi($sansLeDroit)
             ->getJson("/api/agencies/{$this->agence->id}/members/{$this->emetteur->id}/portfolio")->assertOk()

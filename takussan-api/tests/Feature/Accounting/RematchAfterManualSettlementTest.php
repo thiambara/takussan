@@ -12,21 +12,25 @@ use App\Models\Enums\BankStatementLineMatchStatus;
 use App\Models\Enums\BankStatementStatus;
 use App\Models\Enums\BookingStatus;
 use App\Models\Enums\PaymentStatus;
+use App\Models\Integration;
 use App\Models\LeasePayment;
 use App\Services\Accounting\ReconciliationMatcher;
+use App\Services\Payments\PaymentGatewayService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Tests\ApiTestCase;
+use Tests\Support\LeaseDueFixture;
 use Tests\Support\RapprochementFixture;
 
 /**
  * TCK-3463 (P281.07) — un encaissement saisi à la main après l'import du relevé rejoue le rapprochement des lignes
  * qu'il peut expliquer ({@see RematchAfterManualSettlementJob}). Avant, sa ligne restait `unmatched` pour toujours.
+ * TCK-3739 (P315.04) — un paiement en ligne qui se solde aussi.
  */
 class RematchAfterManualSettlementTest extends ApiTestCase
 {
-    use RapprochementFixture, RefreshDatabase;
+    use LeaseDueFixture, RapprochementFixture, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -151,6 +155,77 @@ class RematchAfterManualSettlementTest extends ApiTestCase
         $line->refresh();
         $this->assertSame(BankStatementLineMatchStatus::Ignored, $line->match_status);
         $this->assertNull($line->matched_payment_id);
+    }
+
+    /** Une intégration Wave de l'agence, et le checkout `$transaction` ouvert le 1er novembre. */
+    private function checkout(string $transaction, float $montant, array $entree = []): array
+    {
+        $this->waveSecret = 'secret-wave';
+        $integration = Integration::query()->where('agency_id', $this->agency->id)->first() ?? Integration::factory()->create([
+            'agency_id' => $this->agency->id, 'provider' => 'wave', 'is_active' => true, 'credentials' => ['api_key' => 'k', 'webhook_secret' => $this->waveSecret],
+        ]);
+        $ouvert = ['transaction_id' => $transaction, 'provider' => 'wave', 'integration_id' => $integration->id, 'initiated_at' => '2026-11-01T09:00:00+00:00'];
+
+        return ['gateway' => $ouvert + ['transactions' => [$ouvert + $entree + ['amount' => $montant]]]];
+    }
+
+    /** TCK-3739 (P315.04) — confirmé dix jours plus tard, le paiement en ligne est proposé à son crédit, sans rien confirmer. */
+    public function test_un_loyer_paye_en_ligne_et_confirme_tard_est_propose_a_sa_ligne(): void
+    {
+        $line = $this->ligne(['posted_at' => '2026-11-11', 'reference' => null]);
+        $payment = $this->echeance(['transaction_id' => 'wave_1', 'metadata' => $this->checkout('wave_1', 88_000)]);
+
+        $this->waveWebhook('wave_1', 88_000, whenCompleted: '2026-11-10T10:00:00Z')->assertOk();
+
+        $line->refresh();
+        $this->assertSame(BankStatementLineMatchStatus::Suggested, $line->match_status);
+        $this->assertSame([LeasePayment::class, $payment->id], [$line->matched_payment_type, (int) $line->matched_payment_id]);
+        $this->assertNull($line->confirmed_at);
+        $this->assertNull($payment->fresh()->bank_reconciled_at);
+    }
+
+    public function test_un_acompte_paye_en_ligne_est_propose_a_sa_ligne(): void
+    {
+        $line = $this->ligne(['amount' => 45_000, 'reference' => null]);
+        $acompte = BookingPayment::factory()->create([
+            'booking_id' => $this->booking()->id, 'payer_id' => $this->payer->id, 'amount' => 45_000, 'currency' => 'XOF', 'paid_at' => null,
+            'status' => PaymentStatus::Pending, 'transaction_id' => 'wave_2', 'metadata' => $this->checkout('wave_2', 45_000),
+        ]);
+
+        $this->waveWebhook('wave_2', 45_000, whenCompleted: '2026-11-10T10:00:00Z')->assertOk();
+
+        $this->assertSame(PaymentStatus::Paid, $acompte->fresh()->status);
+        $line->refresh();
+        $this->assertSame([BankStatementLineMatchStatus::Suggested, BookingPayment::class], [$line->match_status, $line->matched_payment_type]);
+    }
+
+    /** La pénalité payée seule arrive par son propre versement (TCK-2793) : à son montant, autour de sa propre date. */
+    public function test_la_penalite_payee_seule_en_ligne_est_proposee_a_sa_ligne(): void
+    {
+        $line = $this->ligne(['amount' => 5_000, 'reference' => null, 'posted_at' => '2026-11-16']);
+        $payment = $this->leasePayment([
+            'amount' => 88_000, 'paid_at' => '2026-11-02 09:00:00', 'late_fee_amount' => 5_000, 'late_fee_applied_at' => '2026-11-01 00:00:00',
+            'metadata' => $this->checkout('wave_3', 5_000, ['subject' => 'late_fee', 'late_fee_included' => true, 'late_fee_amount' => 5_000]),
+        ]);
+
+        $this->waveWebhook('wave_3', 5_000, whenCompleted: '2026-11-15T10:00:00Z')->assertOk();
+
+        $line->refresh();
+        $this->assertSame(BankStatementLineMatchStatus::Suggested, $line->match_status);
+        $this->assertSame([$payment->id, LeasePayment::PART_LATE_FEE], [(int) $line->matched_payment_id, $line->matched_part]);
+    }
+
+    /** Déjà soldé, une vérification forcée ne relance rien. */
+    public function test_un_paiement_en_ligne_deja_solde_ne_rejoue_rien(): void
+    {
+        $payment = $this->echeance(['transaction_id' => 'wave_1', 'metadata' => $this->checkout('wave_1', 88_000)]);
+        Queue::fake([RematchAfterManualSettlementJob::class]);
+
+        $this->waveWebhook('wave_1', 88_000)->assertOk();
+        $this->fakeWave()->reglerALaVerification();
+        $this->assertSame('success', app(PaymentGatewayService::class)->verify($payment->fresh())?->status);
+
+        Queue::assertPushedTimes(RematchAfterManualSettlementJob::class, 1);
     }
 
     public function test_un_paiement_en_attente_ne_rejoue_rien(): void
