@@ -4,6 +4,7 @@ namespace Tests\Feature\Boost;
 
 use App\Models\Agency;
 use App\Models\BoostProduct;
+use App\Models\Enums\AgencyStatus;
 use App\Models\Enums\BoostStatus;
 use App\Models\Enums\CreditLotOrigin;
 use App\Models\Enums\LeaseStatus;
@@ -80,6 +81,16 @@ class BoostSousBailTest extends ApiTestCase
 
         $this->assertSame(['ends_on' => '2027-11-30', 'can_mark_rented' => true], $this->bailAnnonce());
         $this->assertSame(BoostStatus::Active, $this->vedette()->status);
+    }
+
+    public function test_agence_suspendue_l_ecran_n_offre_pas_le_geste_que_le_verrou_refuse(): void
+    {
+        $this->bailDuBien();
+        $this->agency->forceFill(['status' => AgencyStatus::Suspended])->save();
+
+        // Le bien n'est plus public : le bail n'est plus annoncé, et le geste avec lui.
+        $this->assertNull($this->bailAnnonce());
+        $this->putJson("/api/properties/{$this->bien->id}/status", ['status' => PropertyStatus::Rented->value])->assertStatus(423);
     }
 
     public function test_un_preavis_annonce_le_jour_du_depart_un_bail_sans_fin_aucun_jour(): void

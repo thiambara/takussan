@@ -12,6 +12,7 @@ use App\Services\Boost\BoostPurchaseService;
 use App\Services\Credits\CreditLedger;
 use App\Services\Lease\BauxEnCours;
 use App\Services\Property\LoueEncoreEnLigne;
+use App\Support\Security\DroitsSousSuspension;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
 
@@ -39,7 +40,8 @@ class PropertyBoostController extends Controller
 
     /**
      * TCK-3608 (P300.04, ADR-0061 § 8) — le bail qui tient un bien encore en ligne : l'écran d'achat le dit et propose de
-     * passer le bien « Loué », sans rien refuser. `can_mark_rented` est le droit que juge le changement de statut.
+     * passer le bien « Loué », sans rien refuser. `can_mark_rented` est le droit que juge le changement de statut,
+     * fermé sous une suspension de l'agence (TCK-3617).
      *
      * @return array{ends_on: ?string, can_mark_rented: bool}|null
      */
@@ -52,7 +54,7 @@ class PropertyBoostController extends Controller
 
         return $bail === null ? null : [
             'ends_on' => BauxEnCours::finEffective($bail)?->toDateString(),
-            'can_mark_rented' => Gate::allows('update', $property),
+            'can_mark_rented' => app(DroitsSousSuspension::class)->rendu($property, Gate::allows('update', $property)),
         ];
     }
 
