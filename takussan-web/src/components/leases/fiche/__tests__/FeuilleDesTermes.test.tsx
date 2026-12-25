@@ -188,6 +188,26 @@ describe('FeuilleDesTermes (TCK-3578)', () => {
       expect(enregistrer()).toBeDisabled();
     });
 
+    it('taux non lu : la panne se dit, et « Réessayer » rend le champ', async () => {
+      api.sur('GET', REGLAGES, { message: 'Panne.' }, 500);
+      rendre(<FeuilleDesTermes lease={BROUILLON} onFermer={onFermer} />);
+      const reessayer = await screen.findByRole('button', { name: fr.common.actions.retry });
+      expect(screen.queryByLabelText(fr.lease.form.commission.titre)).toBeNull();
+      auPersonnel(8);
+      fireEvent.click(reessayer);
+      expect(await commission()).toHaveValue('');
+      expect(screen.queryByRole('button', { name: fr.common.actions.retry })).toBeNull();
+    });
+
+    it('taux refusé : ni champ, ni panne', async () => {
+      api.refuser('GET', REGLAGES, 403, { code: 'http.forbidden', message: 'Refus.' });
+      rendre(<FeuilleDesTermes lease={BROUILLON} onFermer={onFermer} />);
+      await api.auRepos();
+      expect(screen.queryByLabelText(fr.lease.form.commission.titre)).toBeNull();
+      expect(screen.queryByText(fr.common.status.forbidden)).toBeNull();
+      expect(screen.queryByRole('button', { name: fr.common.actions.retry })).toBeNull();
+    });
+
     it('au bailleur : le champ est absent', async () => {
       rendre(<FeuilleDesTermes lease={BROUILLON} onFermer={onFermer} />);
       await api.auRepos();

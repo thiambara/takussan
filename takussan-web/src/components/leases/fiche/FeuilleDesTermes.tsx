@@ -3,6 +3,7 @@
 import { useEffect, useId, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
+import { EchecDeLecture } from '@/components/feedback/EchecDeLecture';
 import { FormAmountInput } from '@/components/forms/FormAmountInput';
 import { FormDatePicker } from '@/components/forms/FormDatePicker';
 import { FormInput } from '@/components/forms/FormInput';
@@ -12,6 +13,7 @@ import { useToast } from '@/components/ui/toast';
 import { useApiForm } from '@/hooks/useApiForm';
 import { useLeaseDefaults, useModifierLesTermes, type LeaseWithRelations } from '@/lib/queries/leases';
 import { commissionDeVente } from '@/lib/commission-de-vente';
+import { natureDeLErreur } from '@/lib/nature-de-l-erreur';
 import { schemaDesTermes, TERMES_MODIFIABLES, type TermesDuBail } from '@/lib/schemas/lease';
 
 import { ChampsDesTermesDeLocation, symboleDuTerme, UniteDuTerme } from './ChampsDesTermesDeLocation';
@@ -47,7 +49,8 @@ interface FeuilleDesTermesProps {
  * `PATCH /api/leases/{id}` admet, caution, jour de paiement et date de fin compris (TCK-3624, décision 184). Une vente n'a que ces trois-là.
  *
  * TCK-3626 — la commission s'y ajoute pour qui la fixe : l'API ne rend le taux de l'agence qu'à celui-là. Sur une vente
- * qui n'en porte aucune, elle se propose à prix × taux ; sur une location, aucun taux ne la dit.
+ * qui n'en porte aucune, elle se propose à prix × taux ; sur une location, aucun taux ne la dit. Taux non lu : la panne se
+ * dit à la place du champ, qui s'effacerait sans un mot ; un refus (403) ne dit rien, la commission n'est pas à cette personne.
  *
  * ⚠ Montée à l'ouverture : les valeurs de départ sont celles lues à cet instant.
  */
@@ -77,7 +80,8 @@ export function FeuilleDesTermes({ lease, onFermer }: FeuilleDesTermesProps) {
 
   const estUneVente = lease.type === 'sale';
   const devise = lease.currency;
-  const defauts = useLeaseDefaults(lease.property_id).data?.data;
+  const lectureDuTaux = useLeaseDefaults(lease.property_id);
+  const defauts = lectureDuTaux.data?.data;
   const fixeLaCommission = defauts !== undefined && 'agency_commission_rate' in defauts;
   const proposee = estUneVente && depart.commission_amount === null ? commissionDeVente(lease.sale_price, defauts?.agency_commission_rate?.value, devise) : null;
   useEffect(() => {
@@ -127,6 +131,7 @@ export function FeuilleDesTermes({ lease, onFermer }: FeuilleDesTermesProps) {
         {fixeLaCommission ? (
           <FormAmountInput<TermesDuBail> control={form.control} name="commission_amount" label={tForm('commission.titre')} currency={devise} unite={symbole} />
         ) : null}
+        {natureDeLErreur(lectureDuTaux.error) === 'refus' ? null : <EchecDeLecture lectures={[lectureDuTaux]} />}
         {globalError ? (
           <p role="alert" className="text-sm text-destructive">
             {globalError}
