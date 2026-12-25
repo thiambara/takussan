@@ -8262,7 +8262,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### L'administrateur d'une agence qui n'a plus que des bailleurs ne peut pas effacer son compte sans donner l'agence à l'un d'eux
 - Réf : P313.06
-- Statut : retenu · autonome
+- Statut : fait · TCK-3661
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Account/ErasedAgencyAdmin.php:53-63,99-109`, `docs/adr/0048-effet-d-une-suspension-d-agence.md` (amendement du 2026-10-24, points 1 et 3)
 - Constat :
@@ -8272,6 +8272,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; requête HTTP et appels de service de test.
 - Piste : l'obligation seulement s'il reste du personnel actif, agent ou administrateur ; sinon `inactive`. Test : agence standard avec un seul bailleur.
 - Mesure (2026-12-25, 8cd35b557, mesureur) : relu `plan()`, `hasOtherMember()` (le bailleur y compte), TCK-2166 et l'ADR-0048 (amendement du 2026-10-24, points 1 et 3) ; test PHP temporaire (retiré ; base de test, avis simulés, charge 5 à 7 sur 8 cœurs), agence `standard`, P seul administrateur et un bailleur → obligation `agency_admin_succession` ; le bailleur promu administrateur par `members/{u}/role` : 200, plus aucun profil de bailleur, obligation tombée, et le titre lui passe à l'exécution. Le constat tient en entier. Classement : A1, l'ADR range ce cas dans ceux où l'agence passe `inactive`, et ne pose l'obligation que s'il reste du personnel actif. Correctif attendu : l'obligation seulement s'il reste un agent ou un administrateur actif ; s'il ne reste que des bailleurs, aucune obligation et agence `inactive` à l'exécution, depuis `active` seulement (P313.05). Les obligations de baux, de loyers et de reversements ne changent pas.
+- Mesure (2026-12-25, a1defaf9c, implementeur) : tests avant correctif, agence `standard`, seul administrateur, un bailleur et un agent suspendu → obligation `agency_admin_succession` et demande refusée, 2 rouges. L'obligation ne compte plus que les administrateurs et les agents actifs → aucune obligation, agence `inactive` à l'exécution (`suspended` si elle l'était), 14 verts dans `EffacementAdminDAgenceTest`. Ablation : bailleurs de nouveau comptés, 2 rouges.
 
 ### Le dernier administrateur qui tient la gestion des rôles peut la perdre quand l'autre est suspendu
 - Réf : P313.07
