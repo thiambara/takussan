@@ -10,12 +10,17 @@ use App\Models\Enums\AgencyStatus;
 use App\Models\Enums\BookingPaymentType;
 use App\Models\Enums\BookingStatus;
 use App\Models\Enums\LeaseStatus;
+use App\Models\Enums\PayeeRole;
 use App\Models\Enums\PaymentStatus;
+use App\Models\Enums\PayoutStatus;
+use App\Models\LeasePayment;
+use App\Models\Payout;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\User;
 use App\Services\Account\AccountDeletionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\ApiTestCase;
 use Tests\Concerns\BuildsMoneyOut;
@@ -120,5 +125,93 @@ class EffacementEtArgentDeLAgenceTest extends ApiTestCase
         $this->loyerEncaisse($agence, $admin);
 
         $this->assertSame(['payout_due'], array_column($this->obligations($admin), 'type'));
+    }
+
+    private function demander(User $user): TestResponse
+    {
+        $user->forceFill(['password' => 'correct-horse'])->save();
+
+        return $this->actingAsApi($user->fresh())
+            ->postJson('/api/auth/me/deletion-request', ['password' => 'correct-horse', 'reason_code' => 'privacy']);
+    }
+
+    /** P318.02 — le bailleur dont le loyer attend est nommé ; reversé, la demande passe. */
+    #[DataProvider('pieces')]
+    public function test_l_argent_du_a_un_bailleur_retient_la_demande_et_le_nomme(string $piece): void
+    {
+        [$agence, $admin] = $this->agenceDUnSeul();
+        $bailleur = $this->bailleur($agence, ['first_name' => 'Awa', 'last_name' => 'Ndoye']);
+        $this->bailleur($agence, ['first_name' => 'Sans', 'last_name' => 'Créance']);
+        $this->{$piece}($agence, $bailleur);
+
+        $attendue = ['type' => 'third_party_payout_due', 'id' => $bailleur->id, 'reference' => null,
+            'label' => __('account.deletion.obligations.third_party_payout_due', ['agency' => $agence->name, 'name' => 'Awa Ndoye'])];
+        $this->assertStringContainsString('Awa Ndoye', $attendue['label']);
+        $this->demander($admin)->assertStatus(422)->assertJsonPath('obligations', [$attendue]);
+
+        // Préparé, l'argent n'est pas encore parti ; versé, il ne retient plus rien.
+        $reversement = Payout::factory()->create(['agency_id' => $agence->id, 'landlord_id' => $bailleur->id, 'status' => PayoutStatus::Pending, 'lease_id' => null, 'booking_id' => null]);
+        $reversement->leasePayments()->attach(LeasePayment::query()->where('status', PaymentStatus::Paid)->pluck('id'));
+        $reversement->bookingPayments()->attach(BookingPayment::query()->pluck('id'));
+        $enCours = $this->obligations($admin);
+        $this->assertSame([['third_party_payout', $reversement->id]], array_map(fn (array $o) => [$o['type'], $o['id']], $enCours));
+        $this->assertStringContainsString('Awa Ndoye', $enCours[0]['label']);
+
+        $reversement->forceFill(['status' => PayoutStatus::Completed])->save();
+        $this->demander($admin)->assertStatus(202);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function pieces(): iterable
+    {
+        yield 'loyer' => ['loyerEncaisse'];
+        yield 'séjour' => ['sejourEncaisse'];
+    }
+
+    public function test_une_caution_a_rendre_nomme_le_locataire(): void
+    {
+        [$agence, $admin] = $this->agenceDUnSeul();
+        $bail = $this->leaseOf($agence, $this->bailleur($agence));
+        $bail->forceFill(['status' => LeaseStatus::Terminated])->save();
+        $bail->tenant->forceFill(['first_name' => 'Modou', 'last_name' => 'Fall'])->save();
+        Payout::factory()->create(['agency_id' => $agence->id, 'landlord_id' => $bail->landlord_id, 'lease_id' => $bail->id,
+            'booking_id' => null, 'payee_role' => PayeeRole::Tenant, 'status' => PayoutStatus::Pending]);
+
+        $this->assertStringContainsString('Modou Fall', $this->obligations($admin)[0]['label']);
+    }
+
+    public function test_une_agence_qui_ne_ferme_pas_ne_retient_pas_son_administrateur(): void
+    {
+        [$agence, $admin] = $this->agenceDUnSeul();
+        $this->loyerEncaisse($agence, $this->bailleur($agence));
+
+        $collegue = $this->personnel($agence, 'agency_admin');
+        $this->assertSame([], $this->obligations($admin));
+
+        $collegue->agencyAdminProfiles()->delete();
+        $agence->forceFill(['status' => AgencyStatus::Suspended])->save();
+        $this->assertSame([], $this->obligations($admin));
+    }
+
+    /** Un espace individuel ne reverse à aucun tiers (`payout.individual_third_party`) : l'obligation ne pourrait pas se lever. */
+    public function test_l_hote_d_un_espace_individuel_n_est_pas_retenu_par_un_reversement_impossible(): void
+    {
+        [$agence, $admin] = $this->agenceDUnSeul(AgencyKind::Individual);
+        $this->loyerEncaisse($agence, $this->bailleur($agence));
+
+        $this->assertSame([], $this->obligations($admin));
+    }
+
+    /** Jugé à la demande : une somme encaissée pendant le délai ne retarde pas l'exécution. */
+    public function test_l_execution_n_est_pas_retardee(): void
+    {
+        [$agence, $admin] = $this->agenceDUnSeul();
+        $demande = app(AccountDeletionService::class)->requestDeletion($admin);
+        $this->loyerEncaisse($agence, $this->bailleur($agence));
+
+        app(AccountDeletionService::class)->executeDeletion($demande);
+
+        $this->assertSoftDeleted('users', ['id' => $admin->id]);
+        $this->assertSame(AgencyStatus::Inactive, $agence->fresh()->status);
     }
 }

@@ -15,6 +15,7 @@ use App\Models\Enums\BookingStatus;
 use App\Models\Enums\DataExportStatus;
 use App\Models\Enums\InvitationStatus;
 use App\Models\Enums\InvoiceStatus;
+use App\Models\Enums\PayeeRole;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Enums\PayoutStatus;
 use App\Models\Enums\UserStatus;
@@ -742,6 +743,8 @@ class AccountDeletionService
             ];
         }
 
+        array_push($obligations, ...$this->argentDuAuxTiers($user));
+
         // TCK-2166 (P204.02) — une agence qui garde du personnel sans autre administrateur : le
         // compte nomme d'abord un autre administrateur (décision du porteur, 2026-10-24).
         foreach (app(ErasedAgencyAdmin::class)->successionsDue($user) as $agency) {
@@ -751,6 +754,59 @@ class AccountDeletionService
                 'reference' => null,
                 'label' => __('account.deletion.obligations.agency_admin_succession', ['agency' => $agency->name]),
             ];
+        }
+
+        return $obligations;
+    }
+
+    /**
+     * TCK-3728 (P318.02 ; ADR-0048, amendement du 2026-12-25, point 3) — ce que l'agence qui fermerait avec le compte doit à
+     * un tiers, nommé : une pièce que rien ne porte encore, ou un reversement préparé et pas encore versé. Fermée, plus
+     * personne n'y préparerait ni n'y enverrait rien. Jugé à la demande : l'exécution ne le rejuge pas.
+     *
+     * Une agence `individual` ne reverse qu'à son hôte ({@see BeneficiaireDuReversement::verifierPour()}) : une pièce au nom
+     * d'un tiers n'y retient rien, l'hôte n'ayant aucun geste pour la solder.
+     *
+     * @return list<array{type: string, id: int, reference: ?string, label: string}>
+     */
+    private function argentDuAuxTiers(User $user): array
+    {
+        $obligations = [];
+        foreach (app(ErasedAgencyAdmin::class)->closing($user) as $agency) {
+            $creanciers = $agency->kind?->isIndividual() ? collect() : app(PiecesNonReversees::class)->creanciers((int) $agency->id, (int) $user->id);
+            foreach ($creanciers as $tiers) {
+                $obligations[] = [
+                    'type' => 'third_party_payout_due',
+                    'id' => $tiers->id,
+                    'reference' => null,
+                    'label' => __('account.deletion.obligations.third_party_payout_due', [
+                        'agency' => $agency->name,
+                        'name' => $tiers->nameWithoutContact(),
+                    ]),
+                ];
+            }
+
+            $reversements = Payout::query()
+                ->where('agency_id', $agency->id)
+                ->where('landlord_id', '!=', $user->id)
+                ->whereIn('status', array_map(fn (PayoutStatus $s) => $s->value, PayoutStatus::upcoming()))
+                ->with(['landlord', 'lease.tenant'])
+                ->orderBy('id')
+                ->get();
+            foreach ($reversements as $payout) {
+                $nom = $payout->payee_role === PayeeRole::Tenant
+                    ? trim((string) $payout->lease?->tenant?->full_name)
+                    : (string) $payout->landlord?->nameWithoutContact();
+                $obligations[] = [
+                    'type' => 'third_party_payout',
+                    'id' => $payout->id,
+                    'reference' => $payout->reference_number,
+                    'label' => __('account.deletion.obligations.third_party_payout', [
+                        'reference' => $payout->reference_number ?? '#'.$payout->id,
+                        'name' => $nom !== '' ? $nom : '—',
+                    ]),
+                ];
+            }
         }
 
         return $obligations;

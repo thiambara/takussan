@@ -147,7 +147,7 @@ export function ConfirmActionDialog({
             {obligationsDe(error).length > 0 ? (
               <ul className="mt-2 list-disc space-y-1 ps-5">
                 {obligationsDe(error).map((o) => (
-                  <li key={`${o.type}-${o.id}`}>{o.label}</li>
+                  <li key={`${o.type}-${o.id}-${o.label}`}>{o.label}</li>
                 ))}
               </ul>
             ) : null}
