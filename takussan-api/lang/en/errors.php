@@ -446,6 +446,7 @@ return [
         'amount_too_large' => 'The invoice total exceeds the largest amount that can be recorded.',
         'cannot_cancel' => 'This invoice cannot be cancelled in its current state.',
         'cannot_mark_paid' => 'This invoice cannot be marked paid in its current state.',
+        'due_date_passed' => 'The invoice due date has passed. Choose a new one to send it.',
         'foreign_target' => 'This lease or booking does not belong to the invoice\'s agency.',
         'not_draft_send' => 'Only a draft invoice can be sent.',
         'recipient_mismatch' => 'The invoice recipient must be the booking\'s customer or the lease\'s tenant.',

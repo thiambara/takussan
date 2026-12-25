@@ -333,6 +333,35 @@ class ResumeDuLundiTest extends ApiTestCase
         $this->assertSame('6000.00', $a['paid_total']['amount']);
     }
 
+    /**
+     * TCK-3623 (P299.05) — un loyer dû le vendredi 20, reçu le samedi 21, saisi le lundi 23 après le résumé : dit en retard
+     * ce lundi-là, reçu dans le résumé du 30, et plus jamais ensuite.
+     */
+    public function test_un_loyer_saisi_apres_le_lundi_est_dit_recu_une_fois_et_une_seule(): void
+    {
+        $this->activer($this->bailleur);
+        $this->bienB->delete();
+        $bail = Lease::factory()->create([
+            'property_id' => $this->bienA->id, 'agency_id' => $this->agenceA->id, 'landlord_id' => $this->bailleur->id, 'status' => LeaseStatus::Active,
+        ]);
+        $loyer = LeasePayment::factory()->create([
+            'lease_id' => $bail->id, 'amount' => 300_000, 'status' => PaymentStatus::Pending, 'due_date' => '2026-11-20', 'paid_at' => null,
+        ]);
+        $this->artisan('owners:weekly-digest')->assertSuccessful();
+
+        Carbon::setTestNow(Carbon::parse('2026-11-23 14:00:00', 'Africa/Dakar'));
+        $this->actingAs(User::factory()->withAgentProfile($this->agenceA)->create(), 'sanctum')
+            ->postJson("/api/lease-payments/{$loyer->id}/mark-paid", ['payment_method' => 'cash', 'paid_at' => '2026-11-21'])
+            ->assertOk();
+        foreach (['2026-11-30', '2026-12-07'] as $lundi) {
+            Carbon::setTestNow(Carbon::parse("{$lundi} 09:00:00", 'Africa/Dakar'));
+            $this->artisan('owners:weekly-digest')->assertSuccessful();
+        }
+
+        $this->assertSame([[0, 1], [1, 0], [0, 0]], array_map(fn (array $p): array => [$p['paid_count'], $p['late_count']], $this->resumes()));
+        $this->assertSame('300000.00', $this->resumes()[1]['paid_total']['amount']);
+    }
+
     /** Une semaine sans rien : le résumé part quand même (« rien à signaler »). */
     public function test_semaine_sans_rien_part_quand_meme(): void
     {

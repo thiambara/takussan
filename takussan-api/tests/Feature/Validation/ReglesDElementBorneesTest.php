@@ -6,6 +6,7 @@ use App\Domain\Settings\EditablePlatformSettings;
 use App\Http\Requests\Api\Admin\UpdateFeatureFlagRequest;
 use App\Http\Requests\Api\Me\UpdateNotificationPreferencesRequest;
 use App\Http\Requests\Api\ReorderPropertyMediaRequest;
+use App\Http\Requests\Api\SendInvoiceRequest;
 use App\Http\Requests\Api\StorePropertyCollaboratorRequest;
 use App\Http\Requests\Api\UpdateKpiConfigRequest;
 use App\Http\Requests\BaseFormRequest;
@@ -70,6 +71,7 @@ class ReglesDElementBorneesTest extends TestCase
      * @var array<class-string<FormRequest>, string>
      */
     private const SANS_CONTEXTE = [
+        SendInvoiceRequest::class => 'la facture de la route',
         StorePropertyCollaboratorRequest::class => 'le bien de la route',
         UpdateKpiConfigRequest::class => 'l\'agence du compte',
         BookingRequestPublicPropertyRequest::class => 'le bien publié de la route',

@@ -28,6 +28,7 @@ use App\Jobs\Invoice\SendOverdueRemindersJob;
 use App\Jobs\Lease\ApplyLateFeesJob;
 use App\Jobs\Lease\ConfirmEarlyTerminationsJob;
 use App\Jobs\Lease\ExpireEndedLeasesJob;
+use App\Jobs\Lease\ExtendOpenEndedSchedulesJob;
 use App\Jobs\Media\ApplyWatermarkJob;
 use App\Jobs\Media\ComputePhotoFingerprintJob;
 use App\Jobs\Media\ConvertPhotoConversionsToWebpJob;
@@ -157,6 +158,8 @@ final class CatalogueDesTaches
         ConfirmEarlyTerminationsJob::class => ['lease_early_terminations', 'leases', self::SAFE],
         // Ne relit que des baux `active` échus.
         ExpireEndedLeasesJob::class => ['lease_expirations', 'leases', self::SAFE],
+        // Crée des loyers : reprend au dernier mois couvert, mais un doublon se lirait comme un loyer dû de plus.
+        ExtendOpenEndedSchedulesJob::class => ['lease_schedule_extensions', 'leases', self::UNSAFE],
         // Crée des échéances d'argent : un doublon se lirait comme un loyer dû de plus.
         GenerateLeasePaymentSchedule::class => ['lease_payment_schedule', 'leases', self::UNSAFE],
         // Envoi : un rappel de loyer à un locataire.

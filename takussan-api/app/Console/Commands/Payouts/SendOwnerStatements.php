@@ -29,18 +29,36 @@ use Throwable;
  * L'idempotence d'une relance tient au cache (`Cache::add`, 40 jours) : un cache vidé entre deux
  * exécutions du même mois renverrait l'avis — c'est un avis, pas l'argent — mais pas l'instantané.
  *
+ * TCK-3629 (P299.09 ; ADR-0039, amendement du 2026-12-25) — sans `--period`, l'avant-dernier mois est repris ensuite, une
+ * fois, pour un loyer daté de ce mois mais saisi après son passage. Un bailleur déjà avisé garde son rectificatif.
+ *
  * TCK-3230 (P268.02) — la commande est mensuelle et passe sur toutes les agences : un bailleur dont le relevé
  * échoue n'arrête pas les autres. Sa marque est rendue, donc une relance le reprend, et la commande sort en échec.
  */
 class SendOwnerStatements extends Command
 {
-    protected $signature = 'payouts:send-owner-statements {--period= : YYYY-MM, le mois précédent par défaut}';
+    protected $signature = 'payouts:send-owner-statements {--period= : YYYY-MM, le mois précédent par défaut et le rattrapage de celui qui le précède}';
 
     protected $description = 'Avise les bailleurs que leur relevé de gérance du mois est disponible.';
 
     public function handle(NotificationService $notifications, OwnerStatementSnapshots $snapshots): int
     {
-        $period = $this->option('period') ?: now()->subMonthNoOverflow()->format('Y-m');
+        if ($this->option('period')) {
+            return $this->aviser($this->option('period'), false, $notifications, $snapshots) ? self::SUCCESS : self::FAILURE;
+        }
+
+        $precedent = $this->aviser(now()->subMonthNoOverflow()->format('Y-m'), false, $notifications, $snapshots);
+        $rattrape = $this->aviser(now()->subMonthsNoOverflow(2)->format('Y-m'), true, $notifications, $snapshots);
+
+        return $precedent && $rattrape ? self::SUCCESS : self::FAILURE;
+    }
+
+    /**
+     * @param  bool  $rattrapage  vrai : seulement les bailleurs qui n'ont ni instantané ni marque d'envoi de ce mois
+     * @return bool faux si un relevé a échoué
+     */
+    private function aviser(string $period, bool $rattrapage, NotificationService $notifications, OwnerStatementSnapshots $snapshots): bool
+    {
         [$start, $end] = OwnerStatementService::period($period);
         $sent = 0;
         $failures = 0;
@@ -75,6 +93,9 @@ class SendOwnerStatements extends Command
             if ($landlord === null || $agency === null || ! BeneficiaireDuReversement::est($landlord, (int) $agency->id)) {
                 continue;
             }
+            if ($rattrapage && $snapshots->exists($agency, $landlord, $period)) {
+                continue;
+            }
 
             $marque = "owner-statement-notified:{$period}:{$agency->id}:{$landlord->id}";
             if (! Cache::add($marque, true, now()->addDays(40))) {
@@ -98,6 +119,6 @@ class SendOwnerStatements extends Command
 
         $this->info("{$sent} avis envoyé(s) pour {$period}, {$failures} en échec.");
 
-        return $failures === 0 ? self::SUCCESS : self::FAILURE;
+        return $failures === 0;
     }
 }

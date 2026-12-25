@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
  * depuis lui ({@see served()}), et ce qui a été écrit depuis se montre en rectificatif : le calcul
  * du jour, l'écart des totaux, et les lignes apparues ou disparues. Un mois sans instantané (envoyé
  * avant cette table, ou jamais envoyé) et l'attestation annuelle restent le calcul du jour, comme
- * avant : aucun instantané n'est fabriqué après coup.
+ * avant : aucun instantané n'est fabriqué après coup, sauf le rattrapage d'un mois, une fois, avec son avis (TCK-3629).
  *
  * L'instantané ne garde pas le nom du bailleur : l'identité se lit au jour (un compte effacé est
  * anonymisé, TCK-2015), seuls les chiffres sont figés. Même règle pour le titre du bien et le nom
@@ -75,6 +75,16 @@ final class OwnerStatementSnapshots
             'created_at' => now(),
             'updated_at' => now(),
         ]) === 1;
+    }
+
+    /** Le relevé de ce mois a déjà été envoyé et figé. */
+    public function exists(Agency $agency, User $landlord, string $period): bool
+    {
+        return DB::table(self::TABLE)
+            ->where('agency_id', $agency->id)
+            ->where('landlord_id', $landlord->id)
+            ->where('period', $period)
+            ->exists();
     }
 
     /**

@@ -5187,6 +5187,8 @@
       "tax": "TVA",
       "taxValue": "{rate}% ({amount})",
       "ecartDeTva": "TVA de cette facture : {facture} %. Taux de votre agence : {agence} %.",
+      "echeancePassee": "L'échéance du {date} est passée. Choisissez-en une nouvelle pour envoyer la facture.",
+      "nouvelleEcheance": "Nouvelle échéance",
       "sending": "Envoi…",
       "send": "Envoyer",
       "working": "…",
@@ -6438,6 +6440,7 @@
           "deleted": "Bail supprimé",
           "lease_rent_reviewed": "Loyer révisé",
           "lease_expired": "Bail arrivé à son terme",
+          "lease_schedule_gap": "Mois sans loyer signalés",
           "tenant_welcomed": "Locataire accueilli",
           "deposit_refunded": "Caution restituée",
           "deposit_refund_reversed": "Restitution de caution annulée",
@@ -10716,6 +10719,7 @@
         "lease_created": "Bail créé",
         "lease_renewed": "Bail renouvelé",
         "lease_expired": "Bail arrivé à échéance",
+        "lease_schedule_gap": "Mois sans loyer signalés",
         "lease_rent_reviewed": "Loyer révisé",
         "lease_renewal_schedule_cancelled": "Renouvellement programmé annulé",
         "lease_termination_schedule_cancelled": "Fin de bail programmée annulée",
@@ -21213,6 +21217,7 @@
         "lease_late_fees": "Frais de retard sur les baux",
         "lease_early_terminations": "Résiliations anticipées confirmées",
         "lease_expirations": "Baux échus clôturés",
+        "lease_schedule_extensions": "Échéanciers prolongés",
         "lease_payment_schedule": "Échéancier des loyers",
         "lease_payment_reminders": "Rappels de loyer",
         "lease_commission_entries": "Écritures de commission",
@@ -25255,6 +25260,10 @@
           "title": "Bail {reference} signé",
           "body": "Les deux parties ont signé le bail {reference} pour {property}. Il est désormais actif."
         },
+        "schedule_gap": {
+          "title": "{count, plural, one {Un mois sans loyer : bail {reference}} other {# mois sans loyer : bail {reference}}}",
+          "body": "{count, plural, one {Aucun loyer n’a été émis en {from} pour le bail {reference} ({property}). Il n’est pas créé d’office : saisissez-le s’il est dû.} other {Aucun loyer n’a été émis pour # mois du bail {reference} ({property}), entre {from} et {to}. Ils ne sont pas créés d’office : saisissez ceux qui sont dus.}}"
+        },
         "rent_reviewed_landlord": {
           "title": "Loyer révisé : {reference}",
           "body": "Le loyer du bail {reference} pour {property} passe de {old} à {new} à partir du {effective_date}."
@@ -25542,6 +25551,7 @@
       },
       "lease": {
         "signature_requested": "Signer",
+        "schedule_gap": "Vérifier",
         "overlaps_confirmed_stays": "Résoudre"
       },
       "payout": {

@@ -14,11 +14,12 @@ use App\Services\Lease\LateFeeCalculator;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\SuspensionDAgence;
 use Tests\TestCase;
 
 class ApplyLateFeesJobTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, SuspensionDAgence;
 
     public function test_applies_fee_once_per_payment(): void
     {
@@ -177,5 +178,68 @@ class ApplyLateFeesJobTest extends TestCase
         $this->assertSame(0, $applied);
         $this->assertNull($payment->fresh()->late_fee_amount);
         $this->assertNull($payment->fresh()->late_fee_applied_at);
+    }
+
+    /**
+     * TCK-3621 (P299.01 ; ADR-0039, amendement du 2026-12-25) — un bail commencé le 1er juin et signé le 10 décembre à 14 h :
+     * la grâce de cinq jours de ses loyers déjà échus court depuis la signature, comptée en jours comme depuis l'échéance.
+     */
+    public function test_un_bail_signe_apres_son_debut_a_sa_grace_depuis_la_signature(): void
+    {
+        $this->travelTo('2026-12-10 14:00:00');
+        $bail = Lease::factory()->active()->create([
+            'start_date' => '2026-06-01', 'end_date' => '2027-05-31', 'late_fee_percent' => 10, 'late_fee_grace_days' => 5,
+        ]);
+        foreach (['2026-06-05', '2026-12-05'] as $echeance) {
+            $this->loyerDu($bail, $echeance);
+        }
+
+        $this->assertSame(0, $this->passage('2026-12-11 02:00:00'), 'pénalisé la nuit de la signature');
+        $this->assertSame(0, $this->passage('2026-12-14 23:59:00'));
+        $this->assertSame(2, $this->passage('2026-12-15 02:00:00'), 'un loyer toujours impayé reste pénalisable');
+    }
+
+    /** TCK-3621 — une échéance née avant son terme garde sa grâce, signée le jour même ou des mois plus tôt. */
+    public function test_une_echeance_nee_avant_son_terme_garde_sa_grace(): void
+    {
+        $this->travelTo('2026-12-01 14:00:00');
+        $bail = Lease::factory()->active()->create(['start_date' => '2026-12-01', 'late_fee_percent' => 10, 'late_fee_grace_days' => 5]);
+        $this->loyerDu($bail, '2026-12-05');
+
+        $this->assertSame(0, $this->passage('2026-12-09 23:59:00'));
+        $this->assertSame(1, $this->passage('2026-12-10 02:00:00'));
+    }
+
+    /** TCK-3621 — une suspension levée avant la signature n'a rien pris à une grâce qui n'avait pas commencé. */
+    public function test_une_suspension_levee_avant_la_signature_ne_repousse_pas_la_grace(): void
+    {
+        $agence = Agency::factory()->create();
+        $this->travelTo('2026-11-01 09:00:00');
+        $this->suspendreParLaConsole($agence);
+        $this->travelTo('2026-11-21 09:00:00');
+        $this->leverParLaConsole($agence);
+
+        $this->travelTo('2026-12-10 14:00:00');
+        $bail = Lease::factory()->active()->create([
+            'agency_id' => $agence->id, 'start_date' => '2026-06-01', 'late_fee_percent' => 10, 'late_fee_grace_days' => 5,
+        ]);
+        $this->loyerDu($bail, '2026-06-05');
+
+        $this->assertSame(1, $this->passage('2026-12-15 02:00:00'));
+    }
+
+    private function loyerDu(Lease $bail, string $echeance): LeasePayment
+    {
+        return LeasePayment::factory()->create([
+            'lease_id' => $bail->id, 'payment_type' => LeasePaymentType::Rent, 'amount' => 200_000, 'due_date' => $echeance,
+            'status' => PaymentStatus::Pending, 'late_fee_amount' => null, 'late_fee_applied_at' => null,
+        ]);
+    }
+
+    private function passage(string $quand): int
+    {
+        $this->travelTo($quand);
+
+        return app()->call([new ApplyLateFeesJob, 'handle']);
     }
 }
