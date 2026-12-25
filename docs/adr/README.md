@@ -170,6 +170,7 @@ elles étaient déjà **contredites par la documentation censée les décrire**.
 | [0146](0146-les-outils-de-preproduction-se-montrent-par-l-hote-jamais-en-production.md) | Les outils de préproduction (le labo de palettes d'abord) ne se montrent qu'en local et sur la préproduction : liste blanche de l'hôte de `SITE_URL` décidée par le layout racine, sans clé neuve ; rien n'est rendu ni servi en production, libellés compris | Accepté le 2026-12-17 par le porteur |
 | [0147](0147-une-fenetre-de-maintenance-ne-fait-perdre-ni-delai-ni-argent.md) | Une fenêtre de maintenance ne fait perdre ni délai ni argent : les tâches qui pénalisent, relancent, effacent ou font expirer l'attendent, et le temps perdu est rendu ; se déconnecter passe toujours | Accepté le 2026-12-24 par le porteur — amendé le 2026-12-25 : un paiement en échec protège son échéance sept jours |
 | [0148](0148-un-bien-n-a-qu-un-bail-en-cours-une-chambre-est-un-bien.md) | Un bien n'a qu'un bail en cours à la fois, refusé à l'activation ; en colocation, chaque chambre est un bien rattaché à son parent | Accepté le 2026-12-24 par le porteur |
+| [0149](0149-une-page-de-l-app-se-relit-au-retour-qui-suit-une-ecriture.md) | Une page de `/app` se relit au retour qui suit une écriture réussie : un seul `router.refresh()` par la coque, l'écriture marquée au succès dans le cache des mutations ; fermer une feuille ne relit rien | Accepté le 2026-12-25 par la session, sur délégation du porteur |
 
 ## Décisions recensées, pas encore rédigées
 
