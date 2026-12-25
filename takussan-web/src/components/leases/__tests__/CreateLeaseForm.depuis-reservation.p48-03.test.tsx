@@ -104,7 +104,7 @@ describe('CreateLeaseForm — le locataire lu sur la réservation (P309.01)', ()
     RESERVATION.data = { data: { ...initiale.data, customer: { ...initiale.data.customer, user_id: compte } } } as typeof initiale;
     render(withIntl(<CreateLeaseForm bookingId={7} />));
 
-    expect(screen.getAllByText(/Locataire Awa Diop/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/^Awa Diop · bailleur/).length).toBeGreaterThan(0);
     for (const bouton of screen.getAllByRole('button', { name: /Envoyer à la signature/ })) {
       expect((bouton as HTMLButtonElement).disabled).toBe(fermee);
     }
