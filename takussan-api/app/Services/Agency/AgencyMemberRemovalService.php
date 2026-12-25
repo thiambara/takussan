@@ -32,6 +32,7 @@ use Illuminate\Support\Facades\DB;
  * Ce que le retrait garde et ajoute :
  *  - les deux gardes historiques : l'administrateur principal (`primary_admin_id`) et le dernier
  *    administrateur joignable ({@see MembresJoignables}), compté SOUS VERROU ;
+ *  - TCK-3727 — le dernier membre qui gère les rôles, sauf administrateur principal joignable ;
  *  - un membre du personnel seulement — `AgentProfile` OU `AgencyAdminProfile` dans l'agence. Un
  *    bailleur seul n'est pas « retiré de l'équipe » : 422 `agency_member.not_staff` ;
  *  - un portefeuille non vide exige une passation, ou `leave_unassigned` ASSUMÉ (422
@@ -69,7 +70,7 @@ class AgencyMemberRemovalService
             ]);
         }
 
-        return DB::transaction(function () use ($agencyId, $member, $actor, $hasAgent, $hasAdmin, $leaveUnassigned) {
+        return DB::transaction(function () use ($agency, $agencyId, $member, $actor, $hasAgent, $hasAdmin, $leaveUnassigned) {
             // TCK-2744 (d2) — l'ordre global des verrous est bien → visite → utilisateur (celui des
             // écrivains de visites, `VisitSchedulingService::verrouillerBienPuisVisite`) : les biens
             // dont il est l'agent principal AVANT le membre. Pris dans l'autre sens, le retrait et la
@@ -85,6 +86,7 @@ class AgencyMemberRemovalService
             if ($hasAdmin && $locked !== null) {
                 abort_code_unless(MembresJoignables::unAutreAdministrateur($agencyId, $member), 422, 'agency_member.cannot_remove_last_admin');
             }
+            MembresJoignables::refuserLeDernierGestionnaire($agency, $member);
 
             $removed = [];
             if ($hasAgent) {

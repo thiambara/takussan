@@ -32,6 +32,7 @@ use Illuminate\Support\Facades\DB;
  *    réactiver que ceux qu'une suspension a posés (`suspended`, `blocked`). Une invitation `draft`,
  *    un profil `inactive` ou `archived` restent tels quels : « réactiver » faisait d'une invitation
  *    non acceptée du personnel actif, sans le consentement de l'invité. Rien à changer → 422 ;
+ *  - TCK-3727 — le dernier membre qui gère les rôles ne se suspend pas ({@see MembresJoignables}) ;
  *  - M3 — un profil `agency_admin` ne se suspend (ni ne se réactive) que par un admin actif de
  *    l'agence : `team.suspend` délégué à un rôle d'agent ne permet pas d'écarter les admins
  *    (ADR-0031 §2).
@@ -82,6 +83,13 @@ class TeamMemberSuspensionService
         abort_code_if($profiles === [], 422, $suspend ? 'team.nothing_to_suspend' : 'team.nothing_to_reactivate');
 
         $result = DB::transaction(function () use ($profiles, $target, $actor, $agency, $suspend): array {
+            if ($suspend) {
+                // Le verrou du retrait et du changement de rôle : deux gestionnaires des rôles qui se suspendent l'un
+                // l'autre se compteraient chacun comme restant.
+                Agency::query()->whereKey($agency->id)->lock('for no key update')->first(['id']);
+                MembresJoignables::refuserLeDernierGestionnaire($agency, $target);
+            }
+
             $rows = [];
             foreach ($profiles as $profile) {
                 $profile = $this->setStatus($profile, $actor, $suspend);

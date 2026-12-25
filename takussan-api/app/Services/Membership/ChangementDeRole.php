@@ -48,6 +48,7 @@ class ChangementDeRole
                 // les profils existants ne sérialiserait pas deux rétrogradations croisées.
                 Agency::query()->whereKey($agencyId)->lockForUpdate()->first();
                 abort_code_unless(MembresJoignables::unAutreAdministrateur($agencyId, $membre), 422, 'user.role_last_admin');
+                MembresJoignables::refuserLeDernierGestionnaire($agence, $membre);
             }
 
             match ($role) {
