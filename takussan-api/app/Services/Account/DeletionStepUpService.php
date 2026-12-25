@@ -56,6 +56,12 @@ class DeletionStepUpService
         return ! $this->cache->has($this->cooldownKey($user));
     }
 
+    /** P296.04 (TCK-3598) — une adresse, ou un numéro vérifié ; un compte Facebook sans adresse n'a ni l'une ni l'autre. */
+    public function peutRecevoirUnCode(User $user): bool
+    {
+        return $user->email !== null || ($user->phone !== null && $user->phone_verified_at !== null);
+    }
+
     /**
      * Génère + stocke un code frais, applique le cooldown, et notifie.
      * Rend `true` si un code est émis, `false` si le cooldown court encore ou si

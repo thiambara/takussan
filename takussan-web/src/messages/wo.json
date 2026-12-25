@@ -2664,7 +2664,9 @@
         "passwordInvalid": "Baatu jubaale dañ a doy.",
         "twoFactorInvalid": "Kod 2FA dañ a doy.",
         "obligations": "Am nga obligation yu nekk ci ñu te dañu mënul suufeel.",
-        "stepUpCodeInvalid": "Kod bu dëggal bi baaxul walla jeex na."
+        "stepUpCodeInvalid": "Kod bu dëggal bi baaxul walla jeex na.",
+        "noChannel": "Ajoutez d'abord une adresse ou un numéro à votre profil : nous y enverrons le code.",
+        "noChannelCta": "Compléter mon profil"
       }
     }
   },

@@ -3897,7 +3897,9 @@
         "passwordInvalid": "Mot de passe incorrect.",
         "twoFactorInvalid": "Code de double authentification invalide.",
         "obligations": "Vous avez des obligations en cours qui empêchent la suppression.",
-        "stepUpCodeInvalid": "Code de confirmation invalide ou expiré."
+        "stepUpCodeInvalid": "Code de confirmation invalide ou expiré.",
+        "noChannel": "Ajoutez d'abord une adresse ou un numéro à votre profil : nous y enverrons le code.",
+        "noChannelCta": "Compléter mon profil"
       }
     }
   },

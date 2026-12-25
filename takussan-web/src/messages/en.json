@@ -3940,7 +3940,9 @@
         "passwordInvalid": "Incorrect password.",
         "twoFactorInvalid": "Invalid two-factor authentication code.",
         "obligations": "You have outstanding obligations preventing deletion.",
-        "stepUpCodeInvalid": "Confirmation code is invalid or has expired."
+        "stepUpCodeInvalid": "Confirmation code is invalid or has expired.",
+        "noChannel": "First add an email address or a phone number to your profile: we will send the code there.",
+        "noChannelCta": "Complete my profile"
       }
     }
   },
