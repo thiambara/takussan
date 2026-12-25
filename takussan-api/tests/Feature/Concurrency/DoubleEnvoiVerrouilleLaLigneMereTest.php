@@ -162,6 +162,32 @@ class DoubleEnvoiVerrouilleLaLigneMereTest extends ApiTestCase
         );
     }
 
+    /**
+     * TCK-3669 (P313.09) — la même règle par l'affectation : deux admins qui s'affectent l'un l'autre à un
+     * rôle sans la gestion des rôles se comptaient chacun comme restant.
+     */
+    public function test_affecter_un_role_a_un_admin_verrouille_l_agence_avant_de_compter_les_admins(): void
+    {
+        $agency = Agency::factory()->create();
+        AgencyAdminProfile::factory()->create(['agency_id' => $agency->id]);
+        $profil = AgencyAdminProfile::factory()->create(['agency_id' => $agency->id]);
+        $role = AgencyRole::factory()->ofType(AgencyRoleBaseType::AgencyAdmin)
+            ->withCapabilities([Capability::AgencyUpdate])->create(['agency_id' => $agency->id]);
+        $service = app(AgencyRoleService::class);
+
+        $requetes = $this->requetesDe(fn () => $service->assign($profil, $role));
+
+        // Ce que le rôle visé accorde se lit aussi sous le verrou : `replaceCapabilities` le prend pour le retirer.
+        foreach (['/from "agency_role_capabilities"/', '/select exists\(select \* from "agency_admin_profiles"/'] as $controle) {
+            $this->assertVerrouAvant(
+                $requetes,
+                '/from "agencies" .*for update/',
+                $controle,
+                '/update "agency_admin_profiles"/',
+            );
+        }
+    }
+
     public function test_demander_le_passage_en_agence_verrouille_l_agence_avant_de_chercher_une_demande_en_cours(): void
     {
         Notification::fake();
