@@ -10508,7 +10508,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### État des lieux fait à deux : la pièce enregistrée par l'un efface les pièces, les notes et les états saisis par l'autre
 - Réf : P330.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : deux options, n'envoyer que les pièces touchées ou refuser une version périmée
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/inventory/terrain/ParcoursDeTerrain.tsx:78-114,141-160`, `takussan-web/src/components/inventory/terrain/parcours.ts:104-116`, `takussan-api/app/Services/Model/InventoryService.php:90-109`, `takussan-api/app/Policies/InventoryPolicy.php:35-51`
 - Constat :
@@ -10520,10 +10520,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le même compte sur un téléphone et un ordinateur suit le même chemin (déduit, à vérifier).
   - Établi comment : lecture ; test HTTP à deux agents ; rendu du vrai parcours.
 - Piste : n'envoyer que les pièces touchées, chacune avec un identifiant stable, ou joindre la version lue et refuser en 409 si elle a changé ; à l'écran, faire suivre les pièces non touchées. Garde : deux lecteurs, deux pièces différentes → les deux restent.
+- Mesure (2026-12-25, 6c8c0193c, mesureur) : relu `enregistrer()`, `piecesPourLeServeur()`, `InventoryService::update()` et la policy ; test temporaire par HTTP (retiré ; base de test, charge 6 sur 8 cœurs), deux agents de la même agence partis de la même lecture : B note l'évier « usé », « Fêlure », ajoute « Terrasse » et sa photo, puis A enregistre sa liste → 200 ; en base, deux pièces, évier « bon », ni note ni terrasse ; soumission à signature : 200 ; aucune ligne au journal ; la photo de la terrasse reste rattachée à l'état des lieux, mais la vue du PDF n'en montre aucune. rendu temporaire sous Vitest (retiré ; charge 7 sur 8 cœurs), vrai parcours, écriture doublée : la fiche relue avec la cuisine terminée et une terrasse ne change rien au texte de l'écran, et « Pièce suivante » envoie trois pièces, la cuisine sans état ni note. Le constat tient. Le cas d'un même compte sur deux appareils n'a pas été joué, mais rien dans l'écriture ne regarde qui a lu quoi (lu). Classement : V7, la `Piste` laisse deux options, et dire à l'agent que son constat a bougé est un comportement neuf ; aucune règle écrite trouvée pour deux personnes sur le même brouillon. Recommandation : un identifiant stable par pièce, le parcours n'envoie que les pièces touchées, ajoutées ou retirées, et les autres suivent la relecture ; refuser en 409 arrêterait l'agent au milieu d'une visite. À traiter avec P330.02, qui demande le même identifiant.
 
 ### Renommer ou retirer une pièce de l'état des lieux fait disparaître ses photos du PDF signé
 - Réf : P330.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : dire ce que devient la photo d'une pièce retirée, et des états des lieux déjà signés
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/inventory/terrain/EcranDUnePiece.tsx:815-885`, `takussan-api/app/Services/Model/InventoryService.php:90-109,304`, `takussan-api/app/Http/Controllers/Api/InventoryController.php:299-316`, `takussan-api/resources/views/pdf/inventories/report.blade.php:123-130`, `takussan-api/app/Services/Inventory/PhotosDeLEtatDesLieux.php:29-46`
 - Constat :
@@ -10535,10 +10536,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - `element_label` a la même forme : un élément renommé perd le lien avec sa photo (lu, non joué).
   - Établi comment : lecture ; test HTTP, puis rendu de la vue du PDF avec les photos que groupe le contrôleur.
 - Piste : un identifiant par pièce et par élément, porté par la photo ; à défaut, faire suivre le nom dans la même transaction, et imprimer à part les photos sans pièce. Tests : photo, renommage → une image dans le PDF ; pièce retirée → la photo est supprimée ou imprimée, jamais tue. Les états des lieux déjà signés restent à compter.
+- Mesure (2026-12-25, 6c8c0193c, mesureur) : relu `FeuilleDeLaPiece`, `addRoomPhotos()`, `groupRoomPhotos()`, la vue du PDF, `PhotosDeLEtatDesLieux` et `RecapEtSignatures` ; test temporaire par HTTP (retiré ; base de test, charge 6 sur 8 cœurs), un seul agent, photo du mur « usé » de « Chambre », vue du PDF rendue avec les données du contrôleur → 1 image ; pièce renommée « Chambre parentale » : 200, soumission 200, 0 image, la photo porte toujours `room_name` « Chambre » ; la fiche rend « Chambre parentale », aucune photo, puis « Chambre », une photo. Le constat tient. Le cas de l'élément, « non joué », l'est maintenant : « Murs » renommé « Mur nord » → 200, la photo garde `element_label` « Murs » ; elle reste au PDF, qui ne range que par pièce, et n'est perdue que pour l'élément, à l'écran et au récapitulatif (lu). Les états des lieux déjà signés n'ont pas été comptés. Classement : V7, que la photo suive un renommage n'est pas un choix, mais supprimer ou imprimer à part celle d'une pièce retirée en est un, sur un document signé, et la supprimer toucherait aussi V4. Recommandation : identifiant par pièce et par élément, porté par la photo, le nom restant le repli des anciens brouillons ; une photo sans pièce s'imprime à part, elle ne se supprime jamais seule ; ne pas réécrire un état des lieux signé, seulement compter ceux dont une photo n'a plus de pièce.
 
 ### Enregistrer les contacts d'une annonce remet en ligne un numéro qui venait d'être changé
 - Réf : P330.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V3 : ce qui est servi au public d'un numéro de téléphone que son titulaire a quitté
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/PropertyContactController.php` (`replace`), `takussan-api/app/Services/Property/FormerAccountPhoneContacts.php:35-56`, `takussan-web/src/components/contact/ContactsSurPlaceDuBien.tsx:60-83`
 - Constat :
@@ -10549,10 +10551,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Aucune trace au journal d'activité (mesuré, 0 ligne).
   - Établi comment : lecture ; deux tests HTTP ; rendu du vrai composant.
 - Piste : envoyer les lignes avec leur `id` et ne changer que celles qui ont été touchées, ou refuser en 409 une liste partie d'une autre version ; à l'écran, la brique de P303.09. Tests : les deux cas ci-dessus.
+- Mesure (2026-12-25, 6c8c0193c, mesureur) : relu `replace()`, `FormerAccountPhoneContacts` et `ContactsSurPlaceDuBien` ; test temporaire par HTTP (retiré ; base de test, charge 6 sur 8 cœurs), deux administrateurs : B remplace le numéro du gardien, A enregistre l'ancienne liste avec un voisin de plus → 200, la route publique sert l'ancien numéro et celui du voisin, plus le nouveau ; journal du bien : sa seule création. Annonce née du Radar : route publique, l'ancien numéro, puis le nouveau seul une fois vérifié ; enregistrement parti de l'ancienne liste → 200, le nouveau et l'ancien sont servis, et le contact recréé n'a aucune marque. rendu temporaire sous Vitest (retiré ; charge 7 sur 8 cœurs), vrai composant, action doublée : libellé retouché, liste relue avec un autre numéro et une voisine → écran inchangé, et l'ancien numéro part seul. Le constat tient. Classement : V3, un numéro abandonné redevient public ; TCK-3328 écrit la règle pour un changement de numéro, pas pour une liste périmée, et la `Piste` laisse deux options (V7). Recommandation : envoyer les lignes avec leur `id` et n'écrire que celles touchées, ajoutées ou retirées ; la ligne touchée dont le numéro a changé ailleurs se signale par la brique de P303.09, dont le texte existe.
 
 ### Règle d'alerte de la console : le second enregistrement retire le destinataire ajouté par un collègue
 - Réf : P330.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : étendre à deux formulaires l'avertissement de P303.10 ; V3 : des adresses au journal
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/admin/super/alertes/DialogueDeRegle.tsx:111-139`, `takussan-web/src/components/admin/super/alertes/ReglesDesAlertes.tsx:336-349`, `takussan-api/app/Services/Admin/AlertRuleService.php:76-88,308-316`, `takussan-web/src/components/rapports/alertes/AlertList.tsx:141,382-440`, `takussan-api/app/Http/Controllers/Api/ThresholdAlertController.php:108-131`
 - Constat :
@@ -10564,10 +10567,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Les alertes de seuil d'une agence ont la même forme : `recipient_ids` et les six autres champs partent toujours, d'une liste reçue au chargement de la page (lu, non joué) ; leur modification n'est pas journalisée (lu).
   - Établi comment : lecture ; test HTTP ; rendu du vrai écran.
 - Piste : reprendre pour ces deux formulaires ce que P303.10 a fait des deux autres dialogues, et n'envoyer que les champs changés ; journaliser les destinataires ajoutés et retirés. Test : règle relue avec une adresse de plus → elle survit à l'ajout d'un canal.
+- Mesure (2026-12-25, 6c8c0193c, mesureur) : relu `DialogueDeRegle`, `ReglesDesAlertes`, `AlertRuleService`, `AlertList.tsx` et `ThresholdAlertController::update()` ; test temporaire par HTTP (retiré ; base de test, charge 6 sur 8 cœurs), deux ajouts partis de la même liste → 200 et 200, seule la seconde adresse reste ; deux lignes au journal, chacune avec le seul événement ; un `PATCH` sans `recipients` les laisse intacts. Alerte de seuil, jouée cette fois côté API : destinataire ajouté par l'un, puis seuil changé par un autre avec l'ancienne liste → 200 et 200, le destinataire ajouté a disparu, aucune ligne au journal ; le formulaire, lui, reste lu. rendu temporaire sous Vitest (retiré ; charge 7 sur 8 cœurs), vrai écran des règles, API simulée : adresse d'astreinte ajoutée après la lecture de la liste → à l'ouverture, aucune relecture, l'adresse n'est pas montrée ; Slack ajouté, le `PATCH` part sans elle. Le constat tient. N'envoyer que les champs changés ne suffit pas ici : adresses et webhooks voyagent dans la même clé, `recipients`. Classement : V7, le porteur a validé cet avertissement pour deux dialogues nommés (TCK-3635), pas pour ceux-ci ; journaliser qui entre et sort y écrirait des adresses (V3). Recommandation : relire à l'ouverture, `VersionChangeeAilleurs` si la version a changé, textes déjà en place, et n'envoyer que les champs changés ; au journal, le nombre d'adresses ajoutées et retirées, sans les adresses.
 
 ### Cocher un équipement sur une fiche ouverte depuis un moment retire ceux qu'un collègue vient d'ajouter
 - Réf : P330.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V6 : le contrat d'écriture d'une liste, à trancher avec P330.08
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/PropertyTagController.php:31-74`, `takussan-web/src/components/property-form/PropertyForm.tsx:306-311`, `takussan-web/src/app/actions/dashboard-properties.ts:284-297`
 - Constat :
@@ -10578,10 +10582,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - L'API sait déjà retirer un équipement à la fois, `DELETE …/tags/{tag}` (lu). L'ajout seul n'existe pas.
   - Établi comment : lecture, puis test HTTP à deux administrateurs.
 - Piste : envoyer les équipements ajoutés et retirés plutôt que la liste finale, dans une transaction. Test : deux ajouts partis de la même lecture → les deux restent.
+- Mesure (2026-12-25, 6c8c0193c, mesureur) : relu `sync()`, `destroy()` et l'envoi de `PropertyForm` ; test temporaire par HTTP (retiré ; base de test, charge 6 sur 8 cœurs), deux administrateurs partis de la même lecture, climatisation au départ : B ajoute la piscine, A le garage → 200 et 200, le bien garde la climatisation et le garage, sans la piscine ; journal du bien : sa seule création. Le constat tient ; la recherche « avec piscine » n'a pas été jouée. Le remplacement de toute la liste est le contrat voulu et testé de cette route (`test_sync_replaces_existing_tags`), et le formulaire écrit déjà le danger (« la liste entière remplace celle d'un collègue », TCK-3633). Classement : V6, passer des listes aux ajouts et retraits change ce contrat, et c'est la règle que P330.08 demande de poser une fois ; le prendre seul la déciderait sans ADR. Recommandation : la `Piste` telle quelle, sans texte neuf : la route admet les équipements ajoutés et retirés, la forme actuelle restant pour les autres appelants ; elle peut se valider avant P330.08.
 
 ### Textes de lieu : « Enregistrer » et le brouillon de l'IA écrasent le texte d'un collègue, alors que « Publier » le refuse
 - Réf : P330.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : le message d'un enregistrement refusé, et le sort de la saisie, sont à écrire
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/Admin/AdminPlaceTextController.php` (`update`, `draft`, `publish`, `ecrireLeContenu`), `takussan-web/src/components/admin/super/TextesDuLieu.tsx:156-168`
 - Constat :
@@ -10591,10 +10596,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Aucune trace : seul le retour en brouillon d'un texte publié se journalise (mesuré, 0 ligne). Le corps peut être long, et rien ne le rend.
   - Établi comment : lecture, puis test HTTP ; l'enregistrement concurrent est joué pendant l'appel au modèle doublé.
 - Piste : joindre `updated_at` à `PUT` et à `draft`, et rendre le même 409 ; pour le brouillon, comparer la version d'avant l'appel à celle sous verrou. Le message à l'écran est à écrire. Tests : les deux cas ci-dessus.
+- Mesure (2026-12-25, 6c8c0193c, mesureur) : relu `update()`, `draft()`, `publish()`, `ecrireLeContenu()` et `TextesDuLieu` ; test temporaire par HTTP (retiré ; base de test, charge 6 sur 8 cœurs), texte réécrit par un collègue après ma lecture : `publish` → 409 `place_text.changed`, `PUT` → 200, sa réécriture est remplacée ; texte enregistré pendant l'appel au modèle doublé, puis `draft` → 200, chapeau de l'IA sous la signature du collègue ; aucune ligne au journal. Le constat tient en entier. Classement : V7, ADR-0141 n'exige la version lue que pour publier, et le texte affiché aujourd'hui pour ce refus dit « rechargez-le, relisez-le, puis publiez » : un enregistrement refusé demande sa phrase et une règle pour la saisie, ce que le reste de P303.05 laisse au porteur. Recommandation : joindre `updated_at` à `PUT` et à `draft`, même 409 ; garder la saisie, dire que le texte a changé et offrir de voir la version enregistrée ; pour le brouillon, comparer la version d'avant l'appel à celle sous verrou et ne rien écrire si elle a changé.
 
 ### Capacités d'un rôle : le dernier enregistré gagne, et une capacité retirée revient au nom d'un autre administrateur
 - Réf : P330.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : qui reçoit quelles capacités, et un enregistrement aujourd'hui admis serait refusé ou lu autrement
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Membership/AgencyRoleService.php:129-245`, `takussan-web/src/components/admin/roles/AgencyRoleEditor.tsx:112-128`
 - Constat :
@@ -10605,10 +10611,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - L'éditeur signale le changement si la liste est relue, au plus tôt après 5 minutes (lu, délai par défaut).
   - Établi comment : lecture, puis test HTTP à deux administrateurs.
 - Piste : envoyer les capacités ajoutées et retirées, ou la liste lue avec la liste voulue, et refuser en 409 si celle en base a changé. Test : une capacité retirée ne revient pas par l'ajout d'une autre.
+- Mesure (2026-12-25, 6c8c0193c, mesureur) : relu `replaceCapabilities()`, `syncCapabilities()` et `AgencyRoleEditor` ; test temporaire par HTTP (retiré ; base de test, charge 6 sur 8 cœurs), rôle avec `properties.create` et `team.invite` : Y retire la seconde ; X enregistre l'ancienne liste plus `properties.publish` → 200, le rôle porte de nouveau `team.invite`, et le journal écrit, au nom de X, `added: properties.publish, team.invite`. Le constat tient. Le contrôle d'octroi ne l'arrête pas : il exige seulement que X tienne ce qu'il ajoute (lu). L'écran n'a pas été rejoué. TCK-3569 a laissé cette fusion hors périmètre, et TCK-1492 a écrit « le dernier enregistré gagne ». Classement : V2, la règle porte sur des droits, et la `Piste` laisse deux options. Recommandation : envoyer les capacités ajoutées et retirées, jugées sous le verrou déjà pris ; une capacité retirée par un autre ne revient que si la personne la coche elle-même ; ni refus ni texte neuf.
 
 ### L'API sait refuser une version périmée, mais geste par geste : aucune règle ne dit quand une liste doit l'être
 - Réf : P330.08
-- Statut : à mesurer
+- Statut : retenu · à valider — V6 : la règle demande un ADR
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/Admin/AdminPlaceTextController.php:88`, `takussan-api/app/Http/Controllers/Api/CustomerController.php:442`, `takussan-api/app/Services/Model/PayoutService.php:490`, `takussan-api/app/Services/Payout/PayoutApprovalThreshold.php:165`, `takussan-api/app/Services/Billing/PlatformPayoutService.php:71`, `takussan-web/src/hooks/useSaisieRelue.ts`
 - Constat :
@@ -10618,6 +10625,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - ADR-0141 l'écrit pour la seule publication d'un texte de lieu ; aucun ADR trouvé ne la pose pour le reste (cherché par `grep` dans `docs/adr`).
   - Établi comment : lecture, et les mesures des entrées citées.
 - Piste : un ADR court qui choisit, par famille : envoyer ce qui change (listes), ou joindre la version lue et refuser (textes). Puis une brique d'API et un code commun, que le front lit une fois. Garde : un recensement des routes qui remplacent une liste, avec un test à deux lecteurs pour chacune.
+- Mesure (2026-12-25, 6c8c0193c, mesureur) : relu les cinq gestes cités et cherché `409` avec `changed` ou `stale` dans `takussan-api/app` ; les écritures de P330.01 à P330.07 ont été rejouées à ce passage : toutes rendent 200 sur une lecture périmée. Le constat tient, avec trois précisions. ADR-0141 n'est pas seul : ADR-0039 l'écrit aussi pour le net d'un reversement (« la création porte le net lu ») et pour la confirmation d'un seuil. Un sixième refus proche existe, `lease_signature.terms_changed` (ADR-0042), mais il compare le bail imprimé à la ligne sous verrou, pas ce que la personne a lu. Enfin, l'absence de règle est en partie choisie : TCK-2486, TCK-3579 et TCK-3635 mettent le refus d'une version périmée hors de leur périmètre. Le nombre de routes concernées n'est pas mesuré. Classement : V6, choisir la règle est une décision structurelle, qui engage le contrat de toutes ces routes. Recommandation : un ADR court ; une liste s'écrit par ajouts et retraits, sans refus ; un texte long porte la version lue et se refuse en 409 ; un champ simple garde « le dernier enregistré gagne », avec la ligne de P303.09. Les recommandations de P330.01 à P330.07 suivent cette règle, sauf P330.04, qui reprend l'avertissement déjà validé pour deux dialogues.
 
 ### Petites améliorations : ordre des photos, console, brouillons
 - Réf : P330.09
