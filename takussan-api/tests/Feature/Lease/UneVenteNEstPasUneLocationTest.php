@@ -13,18 +13,23 @@ use App\Models\Enums\LeasePaymentType;
 use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\LeaseType;
 use App\Models\Enums\PaymentStatus;
+use App\Models\Enums\PropertyStatus;
 use App\Models\Lease;
 use App\Models\LeasePayment;
+use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Property;
 use App\Models\TenantOnboardingChecklist;
 use App\Models\User;
 use App\Notifications\LeaseEarlyTerminationNotification;
 use App\Notifications\TenantInventoryReminderNotification;
 use App\Notifications\TenantWelcomeNotification;
+use App\Services\Account\AccountDeletionService;
 use App\Services\Lease\BauxEnCours;
 use App\Services\Lease\LeaseAttention;
 use App\Services\Model\LeaseService;
+use App\Services\Owners\OwnerDeparture;
 use App\Services\Pdf\DocumentPdfService;
+use App\Services\Property\GestesDuBien;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
@@ -368,5 +373,46 @@ class UneVenteNEstPasUneLocationTest extends TestCase
                 $this->assertMatchesRegularExpression($motsDeLocation, $textes($location));
             }
         }
+    }
+
+    /* ─────────────── § 6 — la vente conclue (P326.07) ─────────────── */
+
+    /** Un bien passé « Vendu » conclut sa vente : plus rien ne retient les comptes, la fiche ni le bien. Il ne se revend pas. */
+    public function test_une_vente_conclue_ne_retient_plus_ni_les_comptes_ni_la_fiche_ni_le_bien(): void
+    {
+        $agent = User::factory()->create();
+        AgencyAdminProfile::factory()->create(['user_id' => $agent->id, 'agency_id' => $this->agence->id]);
+        $retient = fn (Lease $contrat): array => [
+            'acheteur' => app(AccountDeletionService::class)->collectOpenObligations($this->client) !== [],
+            'vendeur' => app(AccountDeletionService::class)->collectOpenObligations($this->bailleur) !== [],
+            'depart' => app(OwnerDeparture::class)->inventory($this->bailleur->ownerProfiles()->firstOrFail())['blocking']['leases'] > 0,
+            'bien' => GestesDuBien::refusDeLaSuppression($contrat->property) === 'property.has_open_lease',
+        ];
+        $tout = ['acheteur' => true, 'vendeur' => true, 'depart' => true, 'bien' => true];
+        $rien = array_map(fn () => false, $tout);
+
+        $vente = $this->vente(['status' => LeaseStatus::Active]);
+        $this->assertSame($tout, $retient($vente), 'signée, bien encore à vendre');
+        Sanctum::actingAs($agent);
+        $this->deleteJson("/api/customers/{$vente->tenant_id}")->assertStatus(422)->assertJsonPath('code', 'customer.attached_to_open_lease');
+
+        $vente->property->update(['status' => PropertyStatus::Sold]);
+        $this->assertSame($rien, $retient($vente), 'conclue');
+        $this->activer($this->vente(['property_id' => $vente->property_id]))->assertStatus(409)->assertJsonPath('code', 'lease.property_already_sold');
+        // Annulée en cours de route, elle n'est pas conclue.
+        $vente->update(['status' => LeaseStatus::Terminating]);
+        $this->assertSame($tout, $retient($vente));
+        $vente->update(['status' => LeaseStatus::Active]);
+        Lease::query()->whereKeyNot($vente->id)->forceDelete();
+
+        // Une location garde ses effets, même sur un bien « Vendu ».
+        $location = $this->location(['status' => LeaseStatus::Active]);
+        $location->property->update(['status' => PropertyStatus::Sold]);
+        $this->assertSame($tout, $retient($location));
+        $location->forceDelete();
+
+        $this->deleteJson("/api/properties/{$vente->property_id}")->assertSuccessful();
+        $this->assertSame($rien, $retient($vente), 'le bien supprimé ne rouvre pas la vente');
+        $this->deleteJson("/api/customers/{$vente->tenant_id}")->assertNoContent();
     }
 }

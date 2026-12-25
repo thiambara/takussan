@@ -24,7 +24,8 @@ use App\Services\Payout\PiecesNonReversees;
  *    `BailleurDuBien`), de TOUT statut, archivé et vendu compris (§ 1) ;
  *  - `leases` : ses baux de l'agence (`leases.landlord_id`) en brouillon, en attente de signature, en
  *    cours ou en préavis, MÊME sur un bien supprimé : la suppression d'un bien ne regarde pas ses baux
- *    (§ 2). Un brouillon abandonné (supprimé, TCK-2764) ne compte plus ;
+ *    (§ 2). Un brouillon abandonné (supprimé, TCK-2764) ne compte plus, ni une vente conclue
+ *    (TCK-3782) ;
  *  - `positive_balance` : 1 si le SOLDE cumulé au jour lui est dû (`OwnerStatementService::balance()`,
  *    TCK-2760), jamais le reste d'une période (§ 3), dans l'une ou l'autre devise (P268.01) ;
  *  - `upcoming_payouts` : ses reversements de l'agence en cours (`PayoutStatus::upcoming()`) ;
@@ -71,6 +72,7 @@ final class OwnerDeparture
                     ->where('agency_id', $agencyId)
                     ->where('landlord_id', $landlord->id)
                     ->whereIn('status', array_map(fn (LeaseStatus $s): string => $s->value, self::BAUX_EN_COURS))
+                    ->saufVentesConclues()
                     ->count(),
                 'positive_balance' => OwnerStatementService::owes($balance) ? 1 : 0,
                 'upcoming_payouts' => Payout::query()

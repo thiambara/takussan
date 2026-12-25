@@ -13,6 +13,7 @@ use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\LeaseType;
 use App\Models\Enums\PayeeRole;
 use App\Models\Enums\PaymentFrequency;
+use App\Models\Enums\PropertyStatus;
 use App\Services\Lease\LeaseAttention;
 use App\Services\Lease\LeaseRenewalService;
 use App\Services\Lease\LeaseSearch;
@@ -284,6 +285,22 @@ class Lease extends AbstractModel implements HasMedia
     public function dueSummary(): ?array
     {
         return $this->dueSummary;
+    }
+
+    /**
+     * TCK-3782 (P326.07, ADR-0151 § 6) — hors ventes CONCLUES : une vente `active` dont le bien est passé « Vendu », supprimé
+     * depuis ou non. Elle ne retient plus ni un compte, ni une fiche, ni le bien, et reste `active` : le bien ne se revend
+     * pas (`BauxEnCours::ventesActives()`). La seule définition, à ajouter à une lecture d'{@see self::OPEN_STATUSES}.
+     *
+     * @param  Builder<Lease>  $query
+     * @return Builder<Lease>
+     */
+    public function scopeSaufVentesConclues(Builder $query): Builder
+    {
+        return $query->whereNot(fn (Builder $q) => $q
+            ->where($q->qualifyColumn('type'), LeaseType::Sale->value)
+            ->where($q->qualifyColumn('status'), LeaseStatus::Active->value)
+            ->whereIn($q->qualifyColumn('property_id'), Property::withTrashed()->where('status', PropertyStatus::Sold->value)->select('id')));
     }
 
     /**
