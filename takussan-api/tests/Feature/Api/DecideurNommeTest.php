@@ -141,6 +141,12 @@ class DecideurNommeTest extends ApiTestCase
         $ligne = Activity::query()->where('event', 'review.published')->where('subject_id', $publie->id)->sole();
         $this->assertSame([$this->admin->id, 'approve', 'pending'], [(int) $ligne->causer_id, $ligne->properties['decision'], $ligne->properties['status_before']]);
 
+        // Le personnel d'une autre agence lit l'avis publié, pas qui l'a publié.
+        $voisin = User::factory()->create();
+        $this->materializeRoleProfile($voisin, 'agency_admin', Agency::factory()->create());
+        $this->actingAsApi($voisin);
+        $this->assertArrayNotHasKey('decided_by', $this->getJson("/api/properties/{$this->bien->id}/reviews")->assertOk()->json('data.0'));
+
         // L'auteur de l'avis et le bailleur du bien : aucun nom.
         $this->actingAsApi($publie->author);
         foreach ($this->getJson('/api/reviews?filter[author_id]=me')->assertOk()->json('data') as $ligne) {
