@@ -785,7 +785,8 @@ gestes du fil autres qu'écrire (sourdine, archivage, lecture, quitter le groupe
 1. **Le client d'un objet que l'auteur lit se cite dans la suite de cet objet**, sans ouvrir la fiche : visite, candidature, et bail
    que le bailleur crée depuis une réservation de son bien. Étend le point 1 de l'amendement du 2026-12-24. Le bailleur choisit
    parmi les clients de ses réservations et de ses baux, sans accès au CRM.
-2. **Le référent en titre lit la fiche de son client**, tant qu'il est du personnel actif. Une tâche confiée ne l'ouvre pas.
+2. **Le référent en titre lit et modifie la fiche de son client**, tant qu'il est du personnel actif. Une tâche confiée ne l'ouvre pas.
+   *(La modification : décision du porteur du 2026-12-25, « Référent d'un client ».)*
 3. **Un bailleur peut être aussi du personnel** (§ 1) : lui donner un rôle d'agent ou d'administrateur garde son profil de
    bailleur. Seul le départ du bailleur y met fin. Sans espace retenu, celui du personnel s'ouvre.
 4. **Retirer, rétrograder ou suspendre un administrateur** revient à un administrateur actif, à l'administrateur principal ou à la
