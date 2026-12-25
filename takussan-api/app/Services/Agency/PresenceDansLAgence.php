@@ -7,6 +7,7 @@ use App\Models\Enums\AgencyStatus;
 use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * TCK-3726 (ADR-0048, amendement du 2026-12-25, « l'agence qui ferme avec un compte ») — l'agence a-t-elle encore du
@@ -34,9 +35,23 @@ final class PresenceDansLAgence
      */
     public static function fermeeSansPersonnel(?int $agence): bool
     {
-        return $agence !== null
-            && Agency::query()->whereKey($agence)->where('status', AgencyStatus::Inactive)->exists()
-            && ! self::reste($agence);
+        return $agence !== null && self::fermeesSansPersonnel(Agency::query()->whereKey($agence))->exists();
+    }
+
+    /**
+     * TCK-3736 — la même règle sur une requête d'agences, pour un balayage.
+     *
+     * @param  Builder<Agency>  $agences
+     * @return Builder<Agency>
+     */
+    public static function fermeesSansPersonnel(Builder $agences): Builder
+    {
+        $agences->where('agencies.status', AgencyStatus::Inactive);
+        foreach ([AgencyAdminProfile::class, AgentProfile::class] as $classe) {
+            $agences->whereNotExists($classe::query()->whereColumn((new $classe)->qualifyColumn('agency_id'), 'agencies.id')->active());
+        }
+
+        return $agences;
     }
 
     /**
