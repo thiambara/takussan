@@ -8393,7 +8393,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Une facture refacturée au bailleur lui est retenue, mais aucun écran ne permet de payer le prestataire
 - Réf : P314.02
-- Statut : validé — « Payer le prestataire » s'affiche dès que `abilities.pay` est vrai, facture refacturée comprise ; la fiche ne dit « imputée » que si `imputed_payout_id` est posé, et « à retenir » sinon ; aucune règle de paiement ne change dans l'API ; tests : refacturée non imputée → bouton et « à retenir » ; imputée → « imputée » ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-3702
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/payments/ServiceProviderBillsTable.tsx:158-180`, `takussan-web/src/lib/queries/payments.ts:634-636`, `takussan-api/app/Services/Model/PayoutService.php:132-190,543`, `docs/backlog/tickets/done/TCK-3135-quatre-listes-lisent-leurs-gestes-sur-l-api.md` (« Hors périmètre »)
 - Constat :
@@ -8406,6 +8406,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : montrer « Payer le prestataire » dès que `abilities.pay` est vrai, et dire à côté que le montant est, ou sera, retenu au bailleur. Test : facture refacturée puis imputée, bouton présent.
 - Mesure (2026-12-25, c345135fe, mesureur) : relu `ServiceProviderBillsTable`, les appelants de `POST …/pay` (un seul composant) et `createForBill` ; test PHP temporaire (retiré ; requêtes HTTP, base de test, charge 4 à 6 sur 8 cœurs) → loyer de 200 000 à 10 %, facture de 50 000 refacturée : reversement au bailleur 201, net 130 000, frais 50 000, versé 200 `completed` ; la facture reste `validated` et imputée, `abilities.pay` vaut `true`, `POST …/pay` 201. Écran : `ServiceProviderBillsTable.test.tsx` lancé, 8 verts ; un de ses cas fige l'absence du bouton sur une facture refacturable non imputée. En plus du constat : cette ligne affiche « Imputée sur le reversement du bailleur » dès que la facture est validée et refacturable, même quand aucun reversement ne l'a imputée (`imputed_payout_id` nul, dans ce même test). Le constat tient en entier. Classement : V1, l'écran ouvrirait un paiement, et TCK-3135 écrit que ce choix revient au porteur. Recommandation : montrer le bouton dès que `abilities.pay` est vrai, et ne dire « imputée » que si `imputed_payout_id` est posé, « à retenir » sinon.
 - Mesure (2026-12-25, 432879f25, humain) : décision 216 du porteur du 2026-12-25 (« Je valide les pistes »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : ouvrir un geste de paiement, laissé au porteur par TCK-3135 ».
+- Mesure (2026-12-25, 093f584fa, implementeur) : test écrit d'abord, rouge : facture validée refacturée, `abilities.pay` vrai → aucun bouton « Payer le prestataire », et « Imputée » affichée sans reversement → le bouton suit `abilities.pay` seul, la mention dit « à retenir » tant que `imputed_payout_id` est nul, y compris une fois la facture payée ; `ServiceProviderBillsTable.test.tsx` 11 verts. Deux ablations, 2 rouges chacune.
 
 ### « Refacturer au bailleur » se fige à la validation : oubliée, l'agence garde la dépense ; cochée à tort, le bailleur la paie
 - Réf : P314.03
