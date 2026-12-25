@@ -8797,7 +8797,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un admin suspendu et un opérateur retiré gardent pour toujours l'obligation de second facteur
 - Réf : P317.03
-- Statut : validé — l'obligation de second facteur ne compte que les profils actifs ; elle revient à la réactivation ; tests : admin suspendu, opérateur retiré → plus d'obligation ; réactivé → obligation ; spec : ADR-0033 § 8, amendée par la session
+- Statut : fait · TCK-3729
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Support/Security/TwoFactorRequirement.php:22-37`, `takussan-api/app/Models/Concerns/HasProfiles.php:516-523`, `takussan-api/app/Services/Auth/SuperAdminCooptationService.php:251-279`, `takussan-api/app/Services/Membership/TeamMemberSuspensionService.php:174`
 - Constat :
@@ -8812,6 +8812,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : ne compter que les profils actifs, comme pour l'agent. À trancher : garder ou non l'obligation d'un admin suspendu, qui peut être réactivé. Test : les trois cas ci-dessus, et le retour de l'obligation à la réactivation.
 - Mesure (2026-12-25, c4abe6997, mesureur) : relu `TwoFactorRequirement` et `HasProfiles::holdsPlatformProfile` ; test temporaire (retiré, base de test, vrais jetons, charge 5 à 8 sur 8 cœurs), agent d'une agence qui n'impose rien → avec un profil d'admin suspendu, d'admin archivé ou d'opérateur retiré : désactiver 422 `two_factor_mandatory`, puis sans second facteur résilier un bail 403 `two_factor_required` ; témoin sans ancien profil : 200 et 200. Le constat tient. Classement : V2, le correctif allège une exigence de second facteur. Recommandation : ne compter que les profils actifs, l'obligation revenant à la réactivation ; l'agent suspendu est déjà jugé ainsi (`AgencyStaffTwoFactorTest`).
 - Mesure (2026-12-25, 432879f25, humain) : décision 235 du porteur du 2026-12-25 (« Je valide les pistes »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V2 : à qui le second facteur reste imposé après une suspension ou un retrait ».
+- Mesure (2026-12-25, 1b873e00d, implementeur) : tests avant correctif, agent avec un profil d'administrateur suspendu, archivé, ou d'opérateur retiré → action protégée refusée `two_factor_required`, 3 rouges. L'obligation ne compte que les profils actifs, et revient à la réactivation → `AgencyStaffTwoFactorTest` 19 verts. Quatre ablations, 1 à 2 rouges chacune.
 
 ### Second facteur réinitialisé par le support : la personne connectée est refusée sur les pages publiques qu'un anonyme lit
 - Réf : P317.04
