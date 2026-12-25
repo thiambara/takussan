@@ -38,6 +38,11 @@ interface Options {
    * sauf sur une invitation partagée (`code_only`, 422 côté API). Faux : `modifierNumero` ne fait rien.
    */
   readonly numeroModifiable?: boolean;
+  /**
+   * TCK-3789 (P329.05) — un indicatif non servi renvoie au mot de passe : invitation par e-mail seulement, dont le compte
+   * naît avec une adresse. Par SMS ou partagée, il ouvrirait un compte sans voie de connexion (P329.02).
+   */
+  readonly motDePasseEnIssue?: boolean;
   /** Prénom et nom confirmés par l'invité ; l'API ne les écrit que sur un compte sans nom. */
   readonly noms: () => { readonly prenom: string; readonly nom: string };
   /** Drapeau éteint entre l'affichage et l'envoi (404) : la voie mot de passe reste la seule. */
@@ -64,7 +69,7 @@ function essaisRestants(err: ApiError): number | null {
   return typeof n === 'number' && Number.isInteger(n) && n >= 0 ? n : null;
 }
 
-export function useEntreeParInvitation({ jeton, parSms, numeroModifiable = false, noms, onMotDePasse }: Options) {
+export function useEntreeParInvitation({ jeton, parSms, numeroModifiable = false, motDePasseEnIssue = false, noms, onMotDePasse }: Options) {
   const t = useTranslations('invitationAccept.errors');
   const tRacine = useTranslations();
   const router = useRouter();
@@ -106,6 +111,7 @@ export function useEntreeParInvitation({ jeton, parSms, numeroModifiable = false
     if (refusDitQuandReessayer(err)) return messageErreurApi(err, tRacine, t('echec'));
     if (err instanceof ApiError) {
       if (err.status === 429) return t('tropDeDemandes');
+      if (err.codeMetier === 'phone_country_not_allowed') return t(motDePasseEnIssue ? 'indicatifNonServiMotDePasse' : 'indicatifNonServi');
       if (err.status === 422) return t('numeroInvalide');
     }
     return t('echec');

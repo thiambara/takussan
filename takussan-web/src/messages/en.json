@@ -933,7 +933,8 @@
       "termsTitle": "Accept the terms of use",
       "termsIntro": "Before entering your space, read the Takussan terms of use and accept them.",
       "termsAccept": "I accept the Takussan <terms>terms of use</terms>.",
-      "termsContinue": "Accept and continue"
+      "termsContinue": "Accept and continue",
+      "countryNotServed": "Text message codes are not sent to this country code. Use an email address instead."
     },
     "otpPreview": {
       "title": "Test environment",
@@ -26419,7 +26420,9 @@
       "bloque": "This account is suspended.",
       "codeInvalide": "That is not the right code. Check it, or ask for another one.",
       "appelIndisponible": "Calls are not available right now. Resend the code by text message.",
-      "codeInvalideEssais": "{n, plural, =0 {That’s not the right code. You have no attempts left: request a new code.} one {That’s not the right code. You have # attempt left before requesting another one.} other {That’s not the right code. You have # attempts left before requesting another one.}}"
+      "codeInvalideEssais": "{n, plural, =0 {That’s not the right code. You have no attempts left: request a new code.} one {That’s not the right code. You have # attempt left before requesting another one.} other {That’s not the right code. You have # attempts left before requesting another one.}}",
+      "indicatifNonServi": "Text message codes are not sent to this country code.",
+      "indicatifNonServiMotDePasse": "Text message codes are not sent to this country code. Use a password instead."
     },
     "rejoindre": "Join {agence}",
     "meConnecter": "Sign in",

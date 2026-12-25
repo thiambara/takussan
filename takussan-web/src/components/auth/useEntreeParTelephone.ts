@@ -75,6 +75,8 @@ export function useEntreeParTelephone({ onConnecte, onEmail, auSixiemeChiffre = 
     if (refusDitQuandReessayer(err)) return messageErreurApi(err, tRacine, t('failed'));
     if (err instanceof ApiError) {
       if (err.status === 429) return t('tooMany');
+      // TCK-3789 — un numéro juste dont l'indicatif n'est pas servi : le dire, et l'autre voie des deux écrans.
+      if (err.codeMetier === 'phone_country_not_allowed') return t('countryNotServed');
       if (err.status === 422) return t('invalidPhone');
     }
     return t('failed');
