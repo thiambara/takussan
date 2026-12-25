@@ -106,6 +106,8 @@ const PERMIS: Readonly<Record<string, Categorie>> = {
   'src/components/admin/super/moderation/conversations/DossierDuFil.tsx': 'hors-app',
   'src/components/admin/super/moderation/ListeDeModeration.tsx': 'pagination',
   'src/components/admin/super/moderation/conversations/FileDesConversations.tsx': 'pagination',
+  // TCK-3710 — « Remettre à payer » une commission notée payée par erreur (Undo2) : défaire un geste, pas un retour.
+  'src/components/commissions/gestes.tsx': 'annuler',
   // TCK-3075 — « Revenir à la valeur par défaut » d'un paramètre (Undo2) : défaire une saisie, pas un retour.
   'src/components/admin/super/platform-settings.tsx': 'annuler',
   // TCK-3062 — « ← Annonceurs » de la tête d'état de la fiche annonceur : la console, hors de la coque.

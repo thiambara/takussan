@@ -64,6 +64,7 @@ final class GestesParLien
     public const SANS_LIEN = [
         'maintenance.quote_submitted' => 'approuver un devis : hors des liens (ADR-0132, « Ce que ça ne règle pas »)',
         'maintenance.quote_awaiting_owner' => 'approuver un devis : hors des liens (ADR-0132, « Ce que ça ne règle pas »)',
+        'maintenance.quote_reopened' => 'approuver un devis : hors des liens (ADR-0132, « Ce que ça ne règle pas »)',
         'maintenance.slot_requested' => 'choisir un créneau parmi plusieurs : un formulaire, pas un geste unique',
         'commitment.due_soon' => "tenir un engagement se déclare dans l'application (TCK-2970)",
         'commitment.overdue' => "tenir un engagement se déclare dans l'application (TCK-2970)",

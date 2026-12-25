@@ -129,6 +129,7 @@ describe('InterventionsDuBailleur — TCK-2654', () => {
     expect(within(c).getByText('Devis de Ibrahima Fall')).toBeTruthy();
 
     fireEvent.click(within(c).getByRole('button', { name: /^Approuver .*485.000/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Confirmer : / }));
     await waitFor(() =>
       expect(reseau.appels).toContainEqual({ path: '/api/maintenance-requests/42/quote/approve', method: 'POST' }),
     );
@@ -141,6 +142,7 @@ describe('InterventionsDuBailleur — TCK-2654', () => {
     // L'API a décidé : le devis quitte `awaiting_owner`, la liste relue ne le rend plus.
     reseau.devis = [];
     fireEvent.click(await within(c).findByRole('button', { name: /^Approuver/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Confirmer : / }));
     await waitFor(() => expect(document.querySelector('[data-slot="devis-a-decider"]')).toBeNull());
     const lecturesApres = reseau.appels.filter((a) => a.method === 'GET' && a.path.includes('filter[status]=awaiting_owner')).length;
     expect(lecturesApres).toBeGreaterThan(lecturesAvant);

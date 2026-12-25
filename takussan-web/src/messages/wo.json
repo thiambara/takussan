@@ -3164,7 +3164,13 @@
         "sansTitre": "intervention",
         "titrePreparation": "L’agence prépare les travaux",
         "titreValides": "Les travaux sont validés",
-        "valides": "Validés"
+        "valides": "Validés",
+        "confirmer": {
+          "titre": "Approuver ce devis ?",
+          "action": "Confirmer : {montant}",
+          "texte": "{nom} pourra commencer les travaux. Tant qu’ils n’ont pas commencé, la décision se reprend.",
+          "texteSansNom": "Le prestataire pourra commencer les travaux. Tant qu’ils n’ont pas commencé, la décision se reprend."
+        }
       },
       "parAuteur": "{auteur} · {heure}",
       "refusDuDevis": {
@@ -3172,7 +3178,8 @@
         "envoyer": "Refuser le devis",
         "motif": "Le motif du refus",
         "titre": "Refuser le devis",
-        "motifPlaceholder": "Ex. : Le montant dépasse le budget prévu pour cette réparation"
+        "motifPlaceholder": "Ex. : Le montant dépasse le budget prévu pour cette réparation",
+        "montant": "Devis de {montant}"
       },
       "refusDuGeste": "Ce geste ne vous est plus permis. La carte a été mise à jour.",
       "reservation": {
@@ -4159,7 +4166,13 @@
         "cancelled": "Neenal nañu ko",
         "draft": "À facturer"
       },
-      "rejectionReasonExemple": "Ex. : Montant différent du devis accepté"
+      "rejectionReasonExemple": "Ex. : Montant différent du devis accepté",
+      "toRecoverFromLandlord": "À retenir sur un reversement du bailleur",
+      "stopRecharging": "Ne plus refacturer au bailleur",
+      "decidePar": {
+        "validated": "Validée par {nom}",
+        "rejected": "Rejetée par {nom}"
+      }
     },
     "retour": {
       "titre": "Paiement",
@@ -5606,7 +5619,8 @@
         "reason_label": "Lu tax ñu ko bañ",
         "reason_placeholder": "Leeralal lu tax nga bañ dewi bii...",
         "reason_min_length": "Le motif doit contenir au moins 10 caractères",
-        "confirm": "Dëgglu bañ bi"
+        "confirm": "Dëgglu bañ bi",
+        "amount": "Devis de {montant}"
       }
     },
     "intervention": {
@@ -5692,7 +5706,13 @@
         "duration": "{days, plural, =1 {Diir bi : # fan} other {Diir bi : # fan}}",
         "line_label_placeholder": "Ex. : Remplacement du chauffe-eau",
         "line_quantity_placeholder": "Ex. : 1,5",
-        "line_unit_price_placeholder": "Ex. : 25 000"
+        "line_unit_price_placeholder": "Ex. : 25 000",
+        "approve_title": "Approuver ce devis ?",
+        "approve_confirm": "Confirmer : {montant}",
+        "approve_text": "Le prestataire pourra commencer les travaux. Tant qu’ils n’ont pas commencé, la décision se reprend.",
+        "reopen": "Reprendre la décision",
+        "reopen_title": "Reprendre la décision ?",
+        "reopen_text": "Le devis attendra de nouveau une décision, et le prestataire en sera averti."
       },
       "quote_form": {
         "title": "Yónne devi",
@@ -5960,7 +5980,13 @@
         "motif": "Un refus demande un motif ; un nouveau devis pourra vous être soumis.",
         "echec": "Le devis n’a pas pu être approuvé.",
         "concurrents": "{agence} a consulté {n, plural, one {un autre artisan} =2 {deux autres artisans} =3 {trois autres artisans} other {# autres artisans}} ({montants}) et recommande ce devis.",
-        "concurrentsSansAgence": "L’agence a consulté {n, plural, one {un autre artisan} =2 {deux autres artisans} =3 {trois autres artisans} other {# autres artisans}} ({montants}) et recommande ce devis."
+        "concurrentsSansAgence": "L’agence a consulté {n, plural, one {un autre artisan} =2 {deux autres artisans} =3 {trois autres artisans} other {# autres artisans}} ({montants}) et recommande ce devis.",
+        "confirmer": {
+          "titre": "Approuver ce devis ?",
+          "action": "Confirmer : {montant}",
+          "texte": "{nom} pourra commencer les travaux. Tant qu’ils n’ont pas commencé, la décision se reprend.",
+          "texteSansNom": "Le prestataire pourra commencer les travaux. Tant qu’ils n’ont pas commencé, la décision se reprend."
+        }
       },
       "enCours": {
         "titre": "En cours sur vos biens",
@@ -6055,6 +6081,12 @@
           "indisponible": "Ce relevé n’est pas disponible pour cette période.",
           "echec": "Le relevé n’a pas pu être téléchargé. Réessayez."
         }
+      },
+      "aCorriger": {
+        "titre": "À corriger · {n}",
+        "motif": "Motif : {motif}",
+        "corriger": "Corriger",
+        "corrigerObjet": "Corriger la facture « {objet} »"
       }
     },
     "fiche": {
@@ -6237,7 +6269,8 @@
         "owner_reminded": "Bailleur relancé",
         "owner_unavailable": "Relance impossible : bailleur parti, suspendu ou injoignable",
         "journal_before": "Avant le journal",
-        "autre": "Étape"
+        "autre": "Étape",
+        "status_quote_reopened": "Décision sur le devis reprise"
       },
       "signaleePar": "Signalée par {nom}",
       "pieces": "{photos, plural, =0 {{vocal, select, oui {un message vocal} other {}}} one {# photo{vocal, select, oui {, un message vocal} other {}}} other {# photos{vocal, select, oui {, un message vocal} other {}}}}"
@@ -8895,6 +8928,10 @@
             "service_provider": "Autres avis sur ce prestataire",
             "inconnu": "Autres avis sur ce sujet"
           }
+        },
+        "decidePar": {
+          "approved": "Publié par {nom}",
+          "rejected": "Masqué par {nom}"
         }
       }
     },
@@ -9372,7 +9409,8 @@
         "agentAbsence": "Absence d'un agent",
         "dataExport": "Export de données",
         "reportExport": "Export de rapport",
-        "alertSubscriber": "Abonné aux alertes"
+        "alertSubscriber": "Abonné aux alertes",
+        "serviceProviderBill": "Facture d'intervention"
       },
       "filters": {
         "anyAction": "Jëf yépp",
@@ -9593,7 +9631,15 @@
         "leases": "Baux brouillons transmis à un autre agent",
         "property_withdrawn": "Bien retiré du site",
         "privacy_request_due_soon": "Demande de droits proche de l’échéance",
-        "conversation_reports_handled": "Signalements d’une conversation traités"
+        "conversation_reports_handled": "Signalements d’une conversation traités",
+        "service_provider_bill_recharge_changed": "Refacturation au bailleur modifiée",
+        "service_provider_bill_resubmitted": "Facture d’intervention renvoyée après un rejet",
+        "service_provider_bill_validated": "Facture d’intervention validée",
+        "service_provider_bill_rejected": "Facture d’intervention rejetée",
+        "review_published": "Avis publié",
+        "commission_reopened": "Commission remise à payer",
+        "quote_reopened": "Décision sur le devis reprise",
+        "kyc_reopened": "Dossier KYC rouvert"
       },
       "subjectWithId": "{label} n° {id}",
       "otherAction": "Autre action",
@@ -15371,7 +15417,18 @@
         "expirentLien": "{n, plural, one {# dossier expire} other {# dossiers expirent}} sous 30 jours",
         "formatPdf": "PDF",
         "consequenceNeutre": "<b>{nom} deviendra vérifiée.</b>",
-        "introuvable": "Ce dossier est introuvable."
+        "introuvable": "Ce dossier est introuvable.",
+        "decidePar": "Décidé par {nom}",
+        "rouvrir": {
+          "ouvrir": "Rouvrir le dossier…",
+          "titre": "Rouvrir le dossier",
+          "consequence": "{nom} perdra sa vérification et ses reversements seront bloqués jusqu’à une nouvelle décision KYC. Son statut et ses biens en ligne ne changent pas.",
+          "motif": "Motif ({min} caractères au moins)",
+          "aide": "L’agence recevra ce motif et pourra corriger ses pièces, puis soumettre de nouveau.",
+          "envoyer": "Retirer la vérification",
+          "echec": "Le dossier n’a pas pu être rouvert.",
+          "motifPlaceholder": "Ex. : le RCCM appartient à une autre société"
+        }
       },
       "users": {
         "title": "Jëfandikukat yi",
@@ -19536,7 +19593,8 @@
         "super_admin_announcement_created": "a créé une annonce",
         "super_admin_announcement_stopped": "a arrêté une annonce",
         "super_admin_integration_updated": "a modifié une intégration",
-        "super_admin_alert_acknowledged": "a marqué une alerte vue"
+        "super_admin_alert_acknowledged": "a marqué une alerte vue",
+        "kyc_reopened": "a rouvert le KYC {deObjet}"
       },
       "fiches": {
         "user": "la fiche {deObjet}",
@@ -20299,7 +20357,8 @@
           "super_admin_subscription_assigned": "Plan affecté",
           "agency_upgrade_subscription_assigned": "Plan affecté au passage en agence",
           "super_admin_subscription_cancelled": "Abonnement clos",
-          "autre": "Événement"
+          "autre": "Événement",
+          "kyc_reopened": "KYC rouvert"
         }
       },
       "equipe": {
@@ -25080,6 +25139,10 @@
         "rejected": {
           "title": "KYC agence bi gàntu nañu ko",
           "body": "Sa dossier KYC gàntu nañu ko : {reason}"
+        },
+        "reopened": {
+          "title": "KYC d'agence à corriger",
+          "body": "La vérification de votre agence est retirée. Corrigez votre dossier KYC, puis soumettez-le de nouveau. Motif : {reason}"
         }
       },
       "role_delegation": {
@@ -25245,6 +25308,10 @@
         "awaiting_owner": {
           "title": "Sa ndigal la ñuy xaar : {request}",
           "body": "Benn devis bu {amount} ngir « {request} » ëpp na plafond bi nga déggoo ak sa agence. Nangu ko walla bañ ko."
+        },
+        "reopened": {
+          "title": "Décision reprise : {request}",
+          "body": "La décision sur votre devis pour l'intervention « {request} » est reprise : il attend une nouvelle décision. Ne commencez pas les travaux."
         }
       },
       "prospect_match": {
@@ -25395,6 +25462,10 @@
         "kept_on_reopen": {
           "title": "Facture d'intervention maintenue : {reference}",
           "body": "L'intervention « {request} » a été contestée ou annulée, mais sa facture {reference} de {amount} est déjà payée, refacturée au bailleur ou en cours de paiement : elle n'est pas annulée. Vérifiez-la et régularisez-la à la main."
+        },
+        "rejected": {
+          "title": "Facture rejetée : {reference}",
+          "body": "Votre facture {reference} de {amount} pour l'intervention « {request} » a été rejetée. Motif : {reason}. Corrigez-la et renvoyez-la depuis vos interventions."
         }
       },
       "owner_statement": {
@@ -25441,6 +25512,10 @@
         "paid": {
           "title": "{count, plural, one {Commission payée} other {# commissions payées}}",
           "body": "{count, plural, one {Votre commission de {amount} vous a été payée.} other {# de vos commissions vous ont été payées, pour un total de {amount}.}}"
+        },
+        "reopened": {
+          "title": "Commission remise à payer",
+          "body": "Votre commission de {amount} est remise à payer par l'agence. Motif : {reason}."
         }
       },
       "boost": {
@@ -25569,7 +25644,8 @@
       "kyc": {
         "submitted": "Examiner",
         "rejected": "Corriger",
-        "expiring_soon": "Renouveler"
+        "expiring_soon": "Renouveler",
+        "reopened": "Corriger"
       },
       "bank_statement": {
         "imported": "Rapprocher"
@@ -25624,6 +25700,9 @@
       },
       "document": {
         "expiring_soon": "Renouveler"
+      },
+      "service_provider_bill": {
+        "rejected": "Corriger"
       }
     }
   },
@@ -26067,7 +26146,10 @@
       "marquerPayeeDetail": "Date, moyen, référence",
       "voirBail": "Voir le bail",
       "annuler": "Annuler la commission…",
-      "annulerDetail": "Motif obligatoire, puis confirmation"
+      "annulerDetail": "Motif obligatoire, puis confirmation",
+      "actionsClose": "Remettre à payer",
+      "remettre": "Remettre à payer…",
+      "remettreDetail": "Motif obligatoire, puis confirmation"
     },
     "payer": {
       "titreSolde": "Solder {nom}",
@@ -26094,8 +26176,8 @@
     "annuler": {
       "titre": "Annuler cette commission ?",
       "sousTitre": "{bien} — {montant} dus à {nom}",
-      "consequence": "La ligne passera « Annulée » : elle ne pourra plus être payée, et {nom} verra le motif sur son relevé.",
-      "consequenceTelephone": "La ligne passera « Annulée » ; elle ne pourra plus être payée et {nom} verra le motif.",
+      "consequence": "La ligne passera « Annulée » : elle ne se paiera plus, sauf si vous la remettez à payer, et {nom} verra le motif sur son relevé.",
+      "consequenceTelephone": "La ligne passera « Annulée » ; elle ne se paiera plus, sauf si vous la remettez à payer, et {nom} verra le motif.",
       "motif": "Motif",
       "motifAide": "· obligatoire, noté au journal d'audit",
       "motifAideCourte": "· obligatoire, noté au journal",
@@ -26109,7 +26191,18 @@
     "tableAgents": "Commissions par agent",
     "pied": "{debut} à {fin} sur {total}",
     "annule": "Annulé : {montant}",
-    "annulePlancher": "Annulé : au moins {montant}"
+    "annulePlancher": "Annulé : au moins {montant}",
+    "remettre": {
+      "titre": "Remettre cette commission à payer ?",
+      "sousTitre": "{bien} — {montant}, {nom}",
+      "consequencePayee": "La ligne redevient « Due » : la date, le moyen et la référence du paiement en sont retirés et restent au journal. {nom} reçoit un avis avec le motif.",
+      "consequenceAnnulee": "La ligne redevient « Due » : son motif d'annulation en est retiré et reste au journal. {nom} reçoit un avis avec le motif.",
+      "motif": "Motif",
+      "motifAide": "· obligatoire, envoyé au bénéficiaire",
+      "motifExemple": "Ex. : payée au mauvais agent",
+      "fermer": "Fermer",
+      "confirmer": "Remettre {montant} à payer"
+    }
   },
   "payLink": {
     "metaTitle": "Fey sama luwaasu kër",

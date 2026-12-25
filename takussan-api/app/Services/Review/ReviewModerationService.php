@@ -53,16 +53,12 @@ class ReviewModerationService
     {
         $this->assertTransition($review, ReviewStatus::Rejected);
 
-        $attributes = [
+        // TCK-3708 — motivé ou non, le masquage garde son auteur : c'est là que `Review::decideurId()` le lit.
+        $review->update([
             'status' => ReviewStatus::Rejected,
             'is_approved' => false,
-        ];
-
-        if (($reason !== null && $reason !== '') || $this->reasonCode !== null) {
-            $attributes['metadata'] = $this->moderationMetadata($review, $actor, $reason);
-        }
-
-        $review->update($attributes);
+            'metadata' => $this->moderationMetadata($review, $actor, $reason),
+        ]);
 
         return $review->refresh();
     }
@@ -123,7 +119,7 @@ class ReviewModerationService
 
             try {
                 return match ($decision) {
-                    'approve' => ['review' => $this->approve($locked, $actor), 'deleted' => false],
+                    'approve' => ['review' => $this->approveOne($locked, $actor), 'deleted' => false],
                     'reject', 'hide' => ['review' => $this->hide($locked, $actor, $reason), 'deleted' => false],
                     'republish' => ['review' => $this->republish($locked, $actor, $reason), 'deleted' => false],
                     'delete', 'remove' => $this->remove($locked, $actor, $reason),
@@ -134,6 +130,16 @@ class ReviewModerationService
                 $this->reasonCode = null;
             }
         });
+    }
+
+    /** TCK-3708 (P314.09) — publier un seul avis laisse sa ligne au journal, comme le publier par lot. */
+    private function approveOne(Review $review, User $actor): Review
+    {
+        $before = $review->status;
+        $published = $this->approve($review, $actor);
+        $this->journal($published, $actor, 'approve', $before, null, 'review.published', 'Avis publié');
+
+        return $published;
     }
 
     /** TCK-3674 (P314.05) — masquer laisse sa ligne au journal, comme supprimer : c'est elle que la plateforme relit. */

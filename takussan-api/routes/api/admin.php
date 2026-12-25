@@ -117,7 +117,7 @@ Route::middleware(['auth:sanctum', 'super-admin'])->prefix('admin')->group(funct
             ->name('admin.agencies.suspend');
         Route::post('{agency}/reinstate', [AgencyModerationController::class, 'reinstate'])
             ->name('admin.agencies.reinstate');
-        // TCK-3080 — `unverify` retirée : retirer la vérification hors échéance passe par `suspend` (motif, ADR-0048).
+        // TCK-3080 — `unverify` retirée : retirer la vérification hors échéance passe par `admin/kyc/{dossier}/reopen` (TCK-3714).
     });
 
     // TCK-268 — Agency upgrade request review console (cross-tenant).
@@ -288,6 +288,8 @@ Route::middleware(['auth:sanctum', 'super-admin'])->prefix('admin')->group(funct
     Route::get('kyc/{dossier}', [KycController::class, 'show'])->name('admin.kyc.show');
     Route::post('kyc/{dossier}/verify', [KycController::class, 'verify'])->name('admin.kyc.verify');
     Route::post('kyc/{dossier}/reject', [KycController::class, 'reject'])->name('admin.kyc.reject');
+    // TCK-3714 — rouvrir un dossier vérifié : retire la vérification (`super_admin`, refus par défaut).
+    Route::post('kyc/{dossier}/reopen', [KycController::class, 'reopen'])->name('admin.kyc.reopen');
     // TCK-3080 — « Prévenir l'agence » d'une échéance KYC (`super_admin`, refus par défaut ; hors `STEP_UP` : prévenir n'engage ni argent ni accès).
     Route::post('kyc/{dossier}/remind', [KycController::class, 'remind'])->name('admin.kyc.remind');
 

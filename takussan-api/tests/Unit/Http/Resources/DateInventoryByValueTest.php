@@ -260,6 +260,8 @@ class DateInventoryByValueTest extends TestCase
             .'`revoke`), jamais une date.',
         'App\Http\Resources\InvoiceResource::abilities' => '`when()` sur le lecteur de `forViewer()` (TCK-3011, ADR-0139) : '
             .'`send`, `mark_paid`, `cancel`, `pay`, quatre booléens, jamais une date.',
+        'App\Http\Resources\KycDossierResource::reviewer' => '`when(console)` (TCK-3708) : '
+            .'un identifiant ENTIER et un nom (`Decideur::nom()`), jamais une date.',
         'App\Http\Resources\KycDossierResource::shared_identifiers' => '`when(super-admin)` — même forme, même absence de date (TCK-601).',
         'App\Http\Resources\LeaseResource::abilities' => '`when()` sur le lecteur de `forViewer()` (P152.02) : '
             .'quatre booléens, jamais une date.',
@@ -335,12 +337,16 @@ class DateInventoryByValueTest extends TestCase
         // TCK-2849 — sur la visite de la route, ou nommée dans `fields[property_visits]` : un `bool`.
         'App\Http\Resources\PropertyVisitResource::can_confirm' => '`when()` sur la visite de la route ou sur demande '
             .'(`fields[property_visits]=…,can_confirm`, TCK-2849) : un booléen (`peutConfirmer`), jamais une date.',
+        'App\Http\Resources\ReviewResource::decided_by' => '`when()` sur le personnel de l\'agence de l\'avis (TCK-3708) : '
+            .'un identifiant ENTIER et un nom (`Decideur::nom()`), jamais une date.',
         'App\Http\Resources\ReviewResource::reported_count' => '`when(viewReports)` (TCK-2722) : même lecteur que '
             .'`risk`, que le parcours n\'atteint pas. Un compteur ENTIER (`(int)`), jamais une date.',
         'App\Http\Resources\ReviewResource::risk' => '`when(viewReports)` (TCK-2672) : le parcours ne lit pas en '
             .'modérateur de l\'avis. `{level, reasons}`, deux vocabulaires fermés (`high|low`, codes), jamais une date.',
         'App\Http\Resources\ServiceProviderBillResource::abilities' => '`when()` sur les gestes posés par `avecGestes()` '
-            .'(TCK-3135) : `validate`, `reject`, `pay`, trois booléens, jamais une date.',
+            .'(TCK-3135) : `validate`, `reject`, `pay`, `recharge`, `submit`, des booléens, jamais une date.',
+        'App\Http\Resources\ServiceProviderBillResource::decided_by' => '`when()` sur le personnel de l\'agence de la facture (TCK-3708) : '
+            .'un identifiant ENTIER et un nom (`Decideur::nom()`), jamais une date.',
     ];
 
     /** Profondeur maximale du parcours — un garde-fou contre un graphe cyclique, pas une limite métier. */

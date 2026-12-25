@@ -134,6 +134,8 @@ export interface MaintenanceAbilities {
   readonly can_manage_quotes: boolean;
   readonly can_request_quote: boolean;
   readonly can_decide_quote: boolean;
+  /** TCK-3712 — la décision du devis se reprend : travaux non commencés, par qui pouvait la prendre. */
+  readonly can_reopen_quote?: boolean;
   readonly can_view_quote_pdf: boolean;
   readonly can_submit_quote: boolean;
   readonly can_accept: boolean;

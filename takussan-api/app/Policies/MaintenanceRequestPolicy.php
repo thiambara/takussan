@@ -12,6 +12,7 @@ use App\Models\Property;
 use App\Models\User;
 use App\Services\Lecture\InterventionsLisibles;
 use App\Services\Maintenance\MaintenanceStateMachine;
+use App\Services\Maintenance\OwnerApprovalThreshold;
 use App\Services\Maintenance\ProviderEligibility;
 use App\Services\Membership\MembershipCapabilityResolver;
 use App\Services\Messaging\ConversationAccess;
@@ -193,13 +194,34 @@ class MaintenanceRequestPolicy extends BasePolicy
     public function decideQuote(User $user, MaintenanceRequest $request): bool
     {
         if ($request->status === MaintenanceStatus::AwaitingOwner) {
-            return $user->agitEnConsole()
-                || ($request->bienSuivi() !== null
-                    && BailleurDuBien::est($user, $request->bienSuivi()->user_id, $request->bienSuivi()->agency_id)
-                    && $this->landlordWrites($user, $request->bienSuivi()->user_id, $request->bienSuivi()->agency_id));
+            return $this->decidesAsLandlord($user, $request);
         }
 
         return $this->manageQuotes($user, $request);
+    }
+
+    /**
+     * TCK-3712 (P314.07) — reprendre la décision du devis : qui pouvait la prendre. Au-delà du plafond de
+     * travaux (ADR-0037), un devis approuvé, ou refusé par le bailleur, est la décision du bailleur : lui
+     * seul la reprend. Le statut n'est pas jugé ici : travaux commencés, c'est un 409.
+     */
+    public function reopenQuote(User $user, MaintenanceRequest $request): bool
+    {
+        $threshold = app(OwnerApprovalThreshold::class);
+        $approved = $request->quote_decision_at !== null && $request->quote_rejection_reason === null;
+        $byLandlord = $request->quote_decision_by_id !== null && $threshold->isLandlord($request, (int) $request->quote_decision_by_id);
+
+        return ($approved || $byLandlord) && $threshold->exceeds($request, $request->quote_amount)
+            ? $this->decidesAsLandlord($user, $request)
+            : $this->manageQuotes($user, $request);
+    }
+
+    private function decidesAsLandlord(User $user, MaintenanceRequest $request): bool
+    {
+        return $user->agitEnConsole()
+            || ($request->bienSuivi() !== null
+                && BailleurDuBien::est($user, $request->bienSuivi()->user_id, $request->bienSuivi()->agency_id)
+                && $this->landlordWrites($user, $request->bienSuivi()->user_id, $request->bienSuivi()->agency_id));
     }
 
     /**

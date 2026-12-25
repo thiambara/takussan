@@ -110,6 +110,7 @@ agence POST api/broadcasting/auth
 agence POST api/commissions/settle
 agence POST api/commissions/{commissionEntry}/cancel
 agence POST api/commissions/{commissionEntry}/mark-paid
+agence POST api/commissions/{commissionEntry}/reopen
 agence POST api/commitments/{commitment}/cancel
 agence POST api/commitments/{commitment}/confirm
 agence POST api/commitments/{commitment}/kept
@@ -192,6 +193,7 @@ agence POST api/maintenance-requests/{maintenanceRequest}/photos
 agence POST api/maintenance-requests/{maintenanceRequest}/quote-alternatives
 agence POST api/maintenance-requests/{maintenanceRequest}/quote/approve
 agence POST api/maintenance-requests/{maintenanceRequest}/quote/reject
+agence POST api/maintenance-requests/{maintenanceRequest}/quote/reopen
 agence POST api/maintenance-requests/{maintenanceRequest}/quote/request
 agence POST api/maintenance-requests/{maintenanceRequest}/quote/submit
 agence POST api/maintenance-requests/{maintenanceRequest}/reschedule-requests
@@ -239,6 +241,7 @@ agence POST api/reviews/moderate-batch
 agence POST api/reviews/{review}/reply
 agence POST api/reviews/{review}/report
 agence POST api/service-provider-bills/{serviceProviderBill}/pay
+agence POST api/service-provider-bills/{serviceProviderBill}/recharge
 agence POST api/service-provider-bills/{serviceProviderBill}/reject
 agence POST api/service-provider-bills/{serviceProviderBill}/submit
 agence POST api/service-provider-bills/{serviceProviderBill}/validate

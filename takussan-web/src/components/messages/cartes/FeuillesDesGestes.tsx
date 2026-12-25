@@ -30,7 +30,7 @@ interface FeuilleProps {
 }
 
 /** « Refuser » un devis : `POST /api/maintenance-requests/{id}/quote/reject` avec le motif. */
-export function RefuserLeDevis({ conversationId, interventionId, open, onOpenChange }: FeuilleProps & { readonly interventionId: number }) {
+export function RefuserLeDevis({ conversationId, interventionId, montant, open, onOpenChange }: FeuilleProps & { readonly interventionId: number; readonly montant: string }) {
   const t = useTranslations('messaging.cartes.refusDuDevis');
   const erreurDuGeste = useErreurDuGeste();
   const envoi = useGesteDeLaCarte(conversationId, clesDeLObjet.intervention());
@@ -69,6 +69,7 @@ export function RefuserLeDevis({ conversationId, interventionId, open, onOpenCha
           );
         }}
       >
+        <p className="text-sm text-muted-foreground">{t('montant', { montant })}</p>
         <label htmlFor={`${formulaire}-motif`} className="block text-sm font-medium">
           {t('motif')}
         </label>

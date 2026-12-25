@@ -6,20 +6,24 @@ import { useTranslations } from 'next-intl';
 import { RappelDuSeuil } from '@/components/maintenance/acteurs/RappelDuSeuil';
 import { Button } from '@/components/ui/button';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import type { FicheDuBailleur } from '@/lib/maintenance/devis-du-bailleur';
 import {
   useApproveMaintenanceQuote,
+  useReopenMaintenanceQuote,
   useRequestMaintenanceQuote,
 } from '@/lib/queries/maintenance';
 import type { MaintenanceRequest } from '@/types/maintenance';
 
+import { ConfirmerLeDevis } from './ConfirmerLeDevis';
 import { QuotePdfButton } from './QuotePdfButton';
 import { QuoteRejectionModal } from './QuoteRejectionModal';
 
 /**
  * TCK-592 — les gestes du devis, chacun derrière son drapeau : le donneur d'ordre DEMANDE
  * (`can_request_quote`) ; qui peut TRANCHER (`can_decide_quote` — en `awaiting_owner`, le seul
- * bailleur du bien) approuve ou refuse ; qui peut LIRE le devis en télécharge le PDF (`QuotePdfButton`).
+ * bailleur du bien) approuve ou refuse, montant redit avant l'envoi ;
+ * qui pouvait trancher REPREND sa décision avant les travaux (`can_reopen_quote`, TCK-3712) ; qui peut LIRE le devis en télécharge le PDF (`QuotePdfButton`).
  */
 export function QuoteActions({
   request,
@@ -33,15 +37,25 @@ export function QuoteActions({
   const messageErreur = useMessageErreurApi();
   const requestQuote = useRequestMaintenanceQuote(request.id);
   const approve = useApproveMaintenanceQuote(request.id);
+  const reopen = useReopenMaintenanceQuote(request.id);
+  const f = useFormatteurs();
+  const [aConfirmer, setAConfirmer] = useState<'approve' | 'reopen' | null>(null);
   const [rejectOpen, setRejectOpen] = useState(false);
   const abilities = request.abilities;
 
   if (!abilities) return null;
   const { can_decide_quote, can_view_quote_pdf } = abilities;
   const can_request_quote = abilities.can_request_quote && !sansDemande;
-  if (!can_request_quote && !can_decide_quote && !can_view_quote_pdf) return null;
+  const can_reopen_quote = abilities.can_reopen_quote === true;
+  if (!can_request_quote && !can_decide_quote && !can_reopen_quote && !can_view_quote_pdf) return null;
 
-  const error = requestQuote.error ?? approve.error;
+  const error = requestQuote.error;
+  const montant = f.montant(request.quote_amount, request.quote_currency ?? undefined);
+  const geste = aConfirmer === 'reopen' ? reopen : approve;
+  const confirmer = (quoi: 'approve' | 'reopen') => {
+    (quoi === 'reopen' ? reopen : approve).reset();
+    setAConfirmer(quoi);
+  };
 
   return (
     <section className="rounded-xl bg-card p-4 sm:p-5">
@@ -72,8 +86,7 @@ export function QuoteActions({
             <Button
               type="button"
               className="h-11 sm:h-9"
-              disabled={approve.isPending}
-              onClick={() => approve.mutate()}
+              onClick={() => confirmer('approve')}
             >
               {t('approve')}
             </Button>
@@ -87,6 +100,11 @@ export function QuoteActions({
             </Button>
           </>
         ) : null}
+        {can_reopen_quote ? (
+          <Button type="button" variant="outline" className="h-11 sm:h-9" onClick={() => confirmer('reopen')}>
+            {t('reopen')}
+          </Button>
+        ) : null}
         {can_view_quote_pdf ? <QuotePdfButton id={request.id} /> : null}
       </div>
       {error ? (
@@ -95,7 +113,19 @@ export function QuoteActions({
         </p>
       ) : null}
 
-      <QuoteRejectionModal id={request.id} open={rejectOpen} onClose={() => setRejectOpen(false)} />
+      <ConfirmerLeDevis
+        open={aConfirmer !== null}
+        onOpenChange={(o) => (o ? undefined : setAConfirmer(null))}
+        titre={aConfirmer === 'reopen' ? t('reopen_title') : t('approve_title')}
+        montant={montant}
+        action={aConfirmer === 'reopen' ? t('reopen') : t('approve_confirm', { montant })}
+        enCours={geste.isPending}
+        erreur={geste.error ? messageErreur(geste.error, t('failed')) : null}
+        onConfirmer={() => geste.mutate(undefined, { onSuccess: () => setAConfirmer(null) })}
+      >
+        {aConfirmer === 'reopen' ? t('reopen_text') : t('approve_text')}
+      </ConfirmerLeDevis>
+      <QuoteRejectionModal montant={montant} id={request.id} open={rejectOpen} onClose={() => setRejectOpen(false)} />
     </section>
   );
 }

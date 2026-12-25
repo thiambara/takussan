@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
 
 import { RappelDuSeuil } from '@/components/maintenance/acteurs/RappelDuSeuil';
+import { ConfirmerLeDevis } from '@/components/maintenance/ConfirmerLeDevis';
 import { QuotePdfButton } from '@/components/maintenance/QuotePdfButton';
 import { VignettePrivee } from '@/components/shared/VignettePrivee';
 import { Button } from '@/components/ui/button';
@@ -57,6 +58,8 @@ export function DecisionDuDevis({ ligne, avecPhotos = false, onApprouve, onRefus
   const messageErreur = useMessageErreurApi();
   const approuver = useApproveMaintenanceQuote(ligne.id);
   const [refus, setRefus] = useState(false);
+  // TCK-3712 — « Approuver » ouvre la confirmation, qui redit le montant.
+  const [accord, setAccord] = useState(false);
 
   const fiche = useFicheDUneCarte(ligne.id) as FicheDuBailleur | undefined;
   const demande = { ...ligne, ...(fiche ?? {}) } as FicheDuBailleur & InterventionEnFile;
@@ -66,10 +69,16 @@ export function DecisionDuDevis({ ligne, avecPhotos = false, onApprouve, onRefus
   const lignesDuDevis = demande.quote_lines ?? [];
   const photos = avecPhotos ? (demande.media?.photos ?? []).slice(0, PHOTOS_MONTREES) : [];
 
+  const montant = f.montant(demande.quote_amount, devise);
+
   const envoyer = () =>
     approuver.mutate(undefined, {
-      onSuccess: () => onApprouve?.(),
+      onSuccess: () => {
+        setAccord(false);
+        onApprouve?.();
+      },
       onError: (e) => {
+        setAccord(false);
         if (e instanceof ApiError && e.status === 403) onRefuse?.();
       },
     });
@@ -98,7 +107,7 @@ export function DecisionDuDevis({ ligne, avecPhotos = false, onApprouve, onRefus
             <div className="flex items-baseline justify-between gap-4 py-2">
               <dt className="text-corps font-semibold">{t('total')}</dt>
               <dd className="flex-none whitespace-nowrap text-corps font-semibold tabular-nums" data-slot="total-du-devis">
-                {f.montant(demande.quote_amount, devise)}
+                {montant}
               </dd>
             </div>
           </dl>
@@ -116,8 +125,8 @@ export function DecisionDuDevis({ ligne, avecPhotos = false, onApprouve, onRefus
       {peutDecider ? (
         <>
           <div className="mt-3 flex gap-2">
-            <Button type="button" size="lg" className="min-w-0 flex-[2]" disabled={approuver.isPending} onClick={envoyer}>
-              {t('approuver', { montant: f.montant(demande.quote_amount, devise) })}
+            <Button type="button" size="lg" className="min-w-0 flex-[2]" disabled={approuver.isPending} onClick={() => setAccord(true)}>
+              {t('approuver', { montant })}
             </Button>
             <Button type="button" size="lg" variant="outline" className="min-w-0 flex-1" onClick={() => setRefus(true)}>
               {t('refuser')}
@@ -129,7 +138,18 @@ export function DecisionDuDevis({ ligne, avecPhotos = false, onApprouve, onRefus
               {messageErreur(approuver.error, t('echec'))}
             </p>
           ) : null}
-          {refus ? <QuoteRejectionModal id={ligne.id} open onClose={() => setRefus(false)} onRejected={onRejete} /> : null}
+          <ConfirmerLeDevis
+            open={accord}
+            onOpenChange={setAccord}
+            titre={t('confirmer.titre')}
+            montant={montant}
+            action={t('confirmer.action', { montant })}
+            enCours={approuver.isPending}
+            onConfirmer={envoyer}
+          >
+            {artisan ? t('confirmer.texte', { nom: artisan }) : t('confirmer.texteSansNom')}
+          </ConfirmerLeDevis>
+          {refus ? <QuoteRejectionModal montant={montant} id={ligne.id} open onClose={() => setRefus(false)} onRejected={onRejete} /> : null}
         </>
       ) : null}
     </div>

@@ -307,6 +307,8 @@ class MaintenanceRequestResource extends BaseResource
             // ADR-0037 — en `awaiting_owner`, seul le bailleur du bien tranche : `decideQuote` le dit.
             'can_decide_quote' => $user->can('decideQuote', $mr)
                 && in_array($status, MaintenanceStateMachine::AWAITING_QUOTE_DECISION, true),
+            // TCK-3712 — la décision se reprend tant que les travaux n'ont pas commencé.
+            'can_reopen_quote' => in_array($status, MaintenanceStateMachine::REOPENABLE_QUOTE, true) && $user->can('reopenQuote', $mr),
             'can_view_quote_pdf' => $mr->quote_submitted_at !== null && $user->can('viewQuote', $mr),
             'can_submit_quote' => $isProvider
                 && in_array($status, [MaintenanceStatus::QuoteRequested, MaintenanceStatus::Rejected], true),

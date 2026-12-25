@@ -116,6 +116,13 @@ class MaintenanceQuoteWorkflow
     public function submitQuote(MaintenanceRequest $mr, array $data, array $attachments = [], ?User $actor = null): MaintenanceRequest
     {
         $mr = $this->underLock($mr, $actor, function (MaintenanceRequest $fresh) use ($data, $attachments, $actor): array {
+            // TCK-3712 — `approved → quote_submitted` est la reprise de la décision, par qui décide : le
+            // prestataire ne remplace pas un devis approuvé.
+            abort_code_if(
+                $fresh->status === MaintenanceStatus::Approved,
+                422,
+                'maintenance.status_transition_invalid', ['from' => 'approved', 'to' => 'quote_submitted'],
+            );
             $from = $this->assertTransition($fresh, MaintenanceStatus::QuoteSubmitted);
 
             $currency = $this->resolveCurrency($fresh);
@@ -294,6 +301,52 @@ class MaintenanceQuoteWorkflow
             ->event('quote.rejected')
             ->withProperties(['reason' => $reason])
             ->log('Quote rejected');
+
+        return $mr;
+    }
+
+    /**
+     * TCK-3712 (P314.07) — la décision se reprend tant que les travaux n'ont pas commencé : le devis attend de
+     * nouveau, sans la décision ni son motif, que le journal garde. Travaux commencés → 409.
+     */
+    public function reopenQuote(MaintenanceRequest $mr, User $actor): MaintenanceRequest
+    {
+        $before = [];
+        $mr = $this->underLock($mr, $actor, function (MaintenanceRequest $fresh) use (&$before): array {
+            abort_code_if(
+                in_array($fresh->status, [MaintenanceStatus::InProgress, MaintenanceStatus::Completed, MaintenanceStatus::Closed], true),
+                409,
+                'maintenance.works_started',
+            );
+            abort_code_unless(
+                in_array($fresh->status, MaintenanceStateMachine::REOPENABLE_QUOTE, true),
+                422,
+                'maintenance.status_transition_invalid', ['from' => ($fresh->status ?? MaintenanceStatus::Open)->value, 'to' => 'quote_submitted'],
+            );
+            $from = $this->assertTransition($fresh, MaintenanceStatus::QuoteSubmitted);
+
+            $before = [
+                'decision_before' => $from->value,
+                'decided_by_id' => $fresh->quote_decision_by_id,
+                'decided_at' => $fresh->quote_decision_at?->toIso8601String(),
+                'rejection_reason' => $fresh->quote_rejection_reason,
+            ];
+
+            $fresh->status = MaintenanceStatus::QuoteSubmitted;
+            $fresh->quote_decision_at = null;
+            $fresh->quote_decision_by_id = null;
+            $fresh->quote_rejection_reason = null;
+            $fresh->save();
+
+            return [$from, MaintenanceStatus::QuoteSubmitted, MaintenanceStatusChanged::CAUSE_QUOTE_REOPENED];
+        });
+
+        activity()
+            ->performedOn($mr)
+            ->causedBy($actor)
+            ->event('quote.reopened')
+            ->withProperties($before)
+            ->log('Quote decision reopened');
 
         return $mr;
     }
