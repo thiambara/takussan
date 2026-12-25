@@ -36,7 +36,7 @@ it('P306.04 — garant retiré : le focus va à « Ajouter un garant », la phra
 });
 
 it('P306.04 — retrait refusé : le focus reste sur la croix, aucune phrase', async () => {
-  api.refuser('DELETE', RETRAIT, 409);
+  api.refuser('DELETE', RETRAIT, 409, { message: 'non' });
   rendre(<GarantsDeLaCandidature booking={booking} />);
   const user = userEvent.setup();
   retirer().focus();

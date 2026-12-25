@@ -204,7 +204,7 @@ describe('P306.04 — une tâche cochée depuis la liste : le focus et la phrase
   it('un refus : rien n’est annoncé, le focus reste sur la case', async () => {
     const user = monterLaListe();
     await screen.findByText('Tâche 2');
-    api.refuser('PATCH', '/api/tasks/2', 403);
+    api.refuser('PATCH', '/api/tasks/2', 403, { message: 'non' });
     caseDe(2).focus();
     await user.keyboard(' ');
     await screen.findByRole('alert');
@@ -264,7 +264,7 @@ describe('P306.05 — la fiche : où va le focus quand une édition se ferme', (
 
   it('titre refusé : le champ reste ouvert, le focus dedans', async () => {
     const { user, bouton, champ } = await ouvrirLaFiche();
-    api.refuser('PATCH', '/api/tasks/2', 403);
+    api.refuser('PATCH', '/api/tasks/2', 403, { message: 'non' });
     await user.click(bouton('Modifier le titre'));
     await user.type(champ(), ' bis');
     bouton('Enregistrer').focus();
@@ -285,7 +285,7 @@ describe('P306.05 — la fiche : où va le focus quand une édition se ferme', (
 
   it('suppression refusée : « Confirmer la suppression » garde le focus', async () => {
     const { user, bouton } = await ouvrirLaFiche();
-    api.refuser('DELETE', '/api/tasks/2', 403);
+    api.refuser('DELETE', '/api/tasks/2', 403, { message: 'non' });
     await user.click(bouton('Supprimer la tâche'));
     bouton('Confirmer la suppression').focus();
     await user.keyboard('{Enter}');

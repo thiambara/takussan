@@ -418,7 +418,7 @@ describe('délégations — la chaîne complète (TCK-369)', () => {
 
 /** P306.02 — la ligne révoquée reste affichée, sans contrôle : elle se saute. */
 describe('délégations — le focus après une révocation', () => {
-  const personne = (id: number, nom: string) => ({ user_id: id, user: { id, first_name: nom, last_name: 'Sy', email: null } }) as Partial<RoleDelegation>;
+  const personne = (id: number, nom: string) => ({ user_id: id, user: { id, first_name: nom, last_name: 'Sy', email: null } }) as unknown as Partial<RoleDelegation>;
   const bouton = (nom: string) => screen.getByRole('button', { name: `Révoquer la délégation de ${nom} Sy` });
 
   async function revoquer(nom: string, geste: 'Révoquer' | 'Annuler') {
