@@ -8817,7 +8817,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Second facteur réinitialisé par le support : la personne connectée est refusée sur les pages publiques qu'un anonyme lit
 - Réf : P317.04
-- Statut : validé — un compte dont le second facteur est à refaire passe pour les seules lectures (GET) de `api/public/*` et pour l'état de la maintenance ; toute écriture reste refusée ; tests : GET public → 200 ; POST public et lecture privée → refus inchangé ; spec : ADR-0033 § 8, amendée par la session
+- Statut : fait · TCK-3733
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Middleware/RequireTwoFactor.php:40-49`, `takussan-web/src/app/actions/property.ts:122-230`, `takussan-web/src/lib/queries/favorites.ts:182-240`, `takussan-web/src/components/home/accueil/ChangerDeVille.tsx:40`, `takussan-web/src/lib/double-facteur.ts:47-52`
 - Constat :
@@ -8831,6 +8831,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : laisser passer les lectures sous `api/public/*` et l'état de la maintenance, que l'anonyme lit déjà ; pour les demandes, mener à `/onboarding/securite` avec l'adresse de retour. Test : compte marqué, catalogue public → 200, écriture de `/app` → 403.
 - Mesure (2026-12-25, c4abe6997, mesureur) : relu `RequireTwoFactor`, `takussan-web/src/app/actions/property.ts`, `ChangerDeVille` et les montages de `GardeDoubleFacteur` ; test temporaire (retiré, base de test, vrais jetons, charge 5 à 8 sur 8 cœurs), bien publié → compte marqué `force_2fa_reconfigure` : catalogue, fiche, villes, état de la maintenance et demande de visite rendent 403 `two_factor_required` ; anonyme et autre compte : 200, et 422 de validation pour la visite. `/amenities` n'a pas été rejoué. La garde qui enrôle sur place n'est montée que dans les mises en page de `/app` et de la console (`grep`). Le message affiché sur le site public n'a pas été joué. Le constat tient. Classement : V2, la règle « toute route hors `api/auth` » vient de TCK-589 et le correctif l'assouplit. Recommandation : laisser passer les seules lectures (GET) de `api/public/*` et l'état de la maintenance, que l'anonyme lit déjà ; garder le refus des écritures.
 - Mesure (2026-12-25, 432879f25, humain) : décision 236 du porteur du 2026-12-25 (« Je valide les pistes »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V2 : ce qu'un compte au second facteur réinitialisé peut encore lire et faire ».
+- Mesure (2026-12-25, 1b873e00d, implementeur) : test avant correctif, compte marqué `force_2fa_reconfigure` → `GET /api/public/properties/cities` 403. Lectures de `api/public/*` et état de la maintenance ouverts → 200 ; demande de visite, vue et lectures privées toujours 403 ; `ForceTwoFactorReconfigureTest` 2 verts. Deux ablations, 1 et 2 rouges.
 
 ### « Désactiver » la double authentification est offert à ceux à qui elle est imposée, puis refusé après le mot de passe
 - Réf : P317.05
