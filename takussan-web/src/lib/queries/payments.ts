@@ -239,9 +239,14 @@ export function useCreateInvoice() {
   );
 }
 
+/** TCK-3625 (P299.08) — un brouillon dont l'échéance est passée ne s'envoie qu'avec une nouvelle (`due_date`). */
 export function useInvoiceSend(invoiceId: number) {
-  return useApiMutation<ApiResponse<Invoice>, void>(
-    { path: cheminApi`/api/invoices/${invoiceId}/send`, method: 'POST', body: () => undefined },
+  return useApiMutation<ApiResponse<Invoice>, { readonly due_date: string } | void>(
+    {
+      path: cheminApi`/api/invoices/${invoiceId}/send`,
+      method: 'POST',
+      body: (envoi) => envoi ?? undefined,
+    },
     { relireSurErreur: true, invalidate: [['invoices'], agencyReportingKeys.finance] },
   );
 }

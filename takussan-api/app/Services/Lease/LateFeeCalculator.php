@@ -26,7 +26,8 @@ use Illuminate\Support\Facades\DB;
  * Per-lease config drives the rate and grace window:
  *   - `Lease.late_fee_percent`     null/0  → no penalty
  *   - `Lease.late_fee_grace_days`  null    → 0 days grace ; prolongé par une maintenance (TCK-3488)
- *     ou par une suspension de l'agence, si l'échéance ne se paie pas en ligne (TCK-3613)
+ *     ou par une suspension de l'agence, si l'échéance ne se paie pas en ligne (TCK-3613) ; il court depuis la plus
+ *     tardive de l'échéance et de la signature du bail (TCK-3621)
  *
  * The basis is the **remaining amount** (`amount - paid_amount`) — partial
  * payments only attract a penalty on what is still owed.
@@ -75,7 +76,7 @@ class LateFeeCalculator
     }
 
     /**
-     * True when the payment is past `due_date + grace_days`, has a
+     * True when the payment is past its grace window ({@see self::finDeGrace()}), has a
      * non-zero `late_fee_percent` on its lease, hasn't already been
      * penalised, and is in an open status (`pending` / `partially_paid`
      * / `late`).
@@ -140,7 +141,7 @@ class LateFeeCalculator
         if ($suspension->estSuspendue((int) $agence)) {
             return true;
         }
-        $rendue = $suspension->echeanceRendue((int) $agence, Carbon::parse($payment->due_date), $fin);
+        $rendue = $suspension->echeanceRendue((int) $agence, $this->debutDeGrace($payment), $fin);
 
         return $now <= app(TempsDeMaintenance::class)->graceProlongee($rendue, $now);
     }
@@ -168,7 +169,19 @@ class LateFeeCalculator
 
     private function finDeGrace(LeasePayment $payment): Carbon
     {
-        return Carbon::parse($payment->due_date)->copy()->addDays((int) ($payment->lease?->late_fee_grace_days ?? 0));
+        return $this->debutDeGrace($payment)->addDays((int) ($payment->lease?->late_fee_grace_days ?? 0));
+    }
+
+    /**
+     * TCK-3621 (P299.01 ; ADR-0039, amendement du 2026-12-25) — la plus tardive de l'échéance et du jour de la signature :
+     * un loyer échu avant la signature ne pouvait pas se payer à temps.
+     */
+    private function debutDeGrace(LeasePayment $payment): Carbon
+    {
+        $echeance = Carbon::parse($payment->due_date)->copy();
+        $signature = $payment->lease?->signed_at;
+
+        return $signature === null ? $echeance : $echeance->max($signature->copy()->startOfDay());
     }
 
     /**

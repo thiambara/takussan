@@ -388,7 +388,7 @@ voie d'écriture (angle 13, puis 47).
 | 309 | Champs d'un corps d'écriture qui nomment un objet de la même agence que l'auteur ne lit pas (`customer_id`, `lease_id`, `property_id`, `agent_id`, `assigned_to` et leurs pareils dans `takussan-api/app/Http/Requests`, jugés par `exists` ou par la seule agence), hors du client d'une visite et d'une facture de P290.01 et P290.02 et de l'agence des cibles de l'angle 226 : réponse, PDF, courriel ou compteur qui rend l'objet refusé, avis envoyé à son titulaire — né de P290.01 et P290.02 | fait |
 | 310 | Un même geste servi par deux routes ou plus de `takussan-api/routes/api` (rôle d'un membre par `users/{user}/role`, `agencies/{agency}/members/{user}` et `profiles/{profile}/agency-role`, retrait d'un membre, affectations, statuts, routes sans appelant sous `takussan-web/src`), hors des invitations de l'angle 208 et de la suspension par `/api/profiles` de P290.03 : règle, refus, avis ou trace qui diffèrent d'une porte à l'autre, porte ancienne que plus aucun écran n'emprunte — né de P290.03 | fait |
 | 311 | Rôle personnalisé de base `owner` ou `service_provider` qui porte des capacités du personnel (`AgencyRoleBaseType`, `AgencyRoleService::assign`, policies qui jugent `canActAt` sans exiger d'être du personnel : `AgencyRolePolicy`, `RoleDelegationPolicy`, `InvitationPolicy`, `AgencyPolicy::removeMember` et `updateKyc`, `CreditLotPolicy`), hors des rôles d'agent et d'admin de l'angle 291 : bailleur ou prestataire qui gère l'équipe, lit le dossier ou dépense les crédits de l'agence, case cochée sans aucun effet pour ce profil — né de P291.08 | fait |
-| 312 | Nom de lieu saisi ou collecté en texte puis rattaché au référentiel après un renommage ou une fusion (`GeoNeighborhoodResolver::trouver`, `RadarNeighborhoodMatcher`, `GeoAddressCanonicalizer`, imports CSV de biens, `takussan-web/src/components/property-form/ChampsLieu.tsx`), hors des critères de recherche des angles 67 et 99 et des cibles et variantes de P292.01 : ancien nom qui recrée une proposition en double, annonce du Radar laissée sans quartier — né de P292.01 | à faire |
+| 312 | Nom de lieu saisi ou collecté en texte puis rattaché au référentiel après un renommage ou une fusion (`GeoNeighborhoodResolver::trouver`, `RadarNeighborhoodMatcher`, `GeoAddressCanonicalizer`, imports CSV de biens, `takussan-web/src/components/property-form/ChampsLieu.tsx`), hors des critères de recherche des angles 67 et 99 et des cibles et variantes de P292.01 : ancien nom qui recrée une proposition en double, annonce du Radar laissée sans quartier — né de P292.01 | fait |
 | 313 | Gardes du dernier administrateur d'une agence (`AgencyMemberRemovalService`, `AgencyMemberRoleController`, `TeamMemberSuspensionService`, `AgencyRoleService`) qui comptent des profils sans lire leur statut ni `users.status`, hors du titre d'administrateur principal de l'angle 225 et des approbateurs de P293.01 : dernier administrateur en état d'agir retiré ou rétrogradé parce qu'il en reste un suspendu ou bloqué, agence que plus personne n'administre — né de P293.01 | à faire |
 | 314 | Décisions du personnel que rien ne permet de reprendre (vérification, validation, approbation, rejet : factures de prestataire, pièces et dossiers KYC, devis, avis, demandes de contact, sous `takussan-api/routes/api` et `takussan-api/app/Services`), hors des destinations de paiement de P293.07 : geste fait par erreur sans retour, contournement par une suppression ou une seconde ligne, auteur de la décision jamais affiché — né de P293.07 | à faire |
 | 315 | Date d'un paiement en ligne prise à l'heure où Takussan traite l'appel et non à celle du paiement (`paid_at ??= now()` de `PaymentGatewayService`, rejeu d'un webhook, nouvel essai tardif du fournisseur, « Vérifier » manuel), face à ce qui lit `paid_at` : quittance, historique du locataire, clôture et relevés du mois, ponctualité, hors de la pénalité de P294.01 : loyer payé à temps dit en retard, encaissement rangé au mois suivant — né de P294.01 | à faire |
@@ -419,6 +419,8 @@ voie d'écriture (angle 13, puis 47).
 | 340 | Étapes d'un parcours en plusieurs temps dont la preuve ou la réponse de l'étape d'avant n'est plus valable (code expiré, défi périmé, lien fermé, brouillon effacé, sous `takussan-web/src/components/auth`, `takussan-web/src/components/onboarding`, `takussan-web/src/components/bookings` et `takussan-web/src/app/invitations`), hors du second facteur de l'entrée par téléphone de P308.01 : écran sans retour ni renvoi, seule issue le rechargement, saisie perdue — né de P308.01 | à faire |
 | 341 | Tests de `takussan-api/tests/Feature` qui posent par fabrique un état qu'aucune route ne donne à l'acteur (client ajouté par le bailleur, auteur ou agence qu'aucun écrivain ne pose), hors du locataire du bailleur de P309.01 : parcours vert en test et refusé à toute personne réelle, geste offert dont l'étape d'avant est fermée à ce rôle — né de P309.01 et P309.02 | à faire |
 | 342 | Personne qui tient deux profils dans la même agence (agent ou administrateur, et bailleur) face à ce qui n'en suppose qu'un (`memberProfileTypesAt`, `X-Profile-Id` et le sélecteur d'espace, `AgentPortfolio::held_properties`, suspension qui bloque les deux d'un coup, `takussan-web/src/components/admin/equipe`, `takussan-web/src/lib/profil`), hors du changement de rôle de P310.01 et P310.02 : biens à soi mêlés à ceux de l'agence, droit ou refus du mauvais profil, contrôle à deux personnes tenu par une seule — né de P310.01 | à faire |
+| 343 | Formulaires d'édition qui renvoient tout l'objet, face aux règles qui jugent chaque valeur selon l'auteur ou l'état du jour, même quand elle n'a pas changé (`Rule::exists(…)->where`, `Rule::in`, listes bornées aux objets actifs, sous `takussan-api/app/Http/Requests`, et les corps composés par `takussan-web/src/components`), hors du quartier de P312.02 et P312.03 et des champs omis de l'angle 185 : objet qu'un collègue ne peut plus enregistrer, refus sur un champ que personne n'a touché — né de P312.02 | à faire |
+| 344 | Brouillons gardés longtemps qui portent des identifiants devenus invalides (`wizard_drafts`, 90 jours ; brouillon du navigateur de `takussan-web/src/lib/publication/brouillon-local.ts`, 30 jours : équipements, bailleur, client, type), hors du quartier de P312.03 et des étapes expirées de l'angle 340 : reprise qui affiche un choix disparu, refus au dernier geste sans champ désigné — né de P312.03 | à faire |
 
 
 ---
@@ -6222,7 +6224,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un bail signé après son début reçoit dès la nuit suivante une pénalité par loyer déjà échu
 - Réf : P299.01
-- Statut : validé — le délai de grâce court depuis la plus tardive de l'échéance et de la signature du bail ; les pénalités déjà posées ne se retirent pas d'office ; tests : bail commencé il y a six mois et signé hier → aucune pénalité avant la fin de la grâce comptée d'hier, une ensuite ; échéance née avant son terme → inchangée ; spec : ADR-0039, écrite ou amendée par la session
+- Statut : fait · TCK-3621
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Jobs/Lease/ApplyLateFeesJob.php:89-121`, `takussan-api/app/Services/Lease/LateFeeCalculator.php:80-140`, `takussan-api/app/Services/Model/LeaseService.php:590-650`, `takussan-api/app/Http/Requests/Api/StoreLeaseRequest.php:74`
 - Constat :
@@ -6236,6 +6238,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : ne pas pénaliser une échéance née déjà échue ; faire courir la grâce depuis le plus tardif de l'échéance et de la signature ; ou demander à l'activation ce qui est déjà réglé. Tests : bail commencé il y a six mois et signé hier → aucune pénalité la nuit suivante ; échéance née avant son terme → pénalité inchangée.
 - Mesure (2026-12-24, ab92a8e52, mesureur) : relu `ApplyLateFeesJob`, `LateFeeCalculator::isApplicable()`, `LeaseService::scheduleUnderLock()` et `StoreLeaseRequest` ; test temporaire (retiré, base de test, charge 3,6 à 5,9 sur 8 cœurs), activation papier par HTTP, loyer 200 000, 10 %, 5 jours de grâce → bail du 1er juin activé le 10 décembre : 7 loyers pénalisés à 02:00, 140 000 F, 7 avis de pénalité au locataire ; bail du 1er décembre activé le 15 : 20 000 F la nuit suivante ; loyer enregistré ensuite comme payé au premier jour du bail → `paid`, pénalité de 20 000 F toujours due. Aucune route ne retire une pénalité (`route:list` : `late-fee/mark-paid` seule). Classement : V1, la correction change quand une pénalité est due, et TCK-087 ne connaît que l'échéance et la grâce. Recommandation : faire courir la grâce depuis le plus tardif de l'échéance et de la signature ; un loyer réellement impayé reste pénalisable, et l'agence a le temps de saisir ce qui est déjà réglé.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 164 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : à partir de quand une échéance née déjà échue porte une pénalité ».
+- Mesure (2026-12-25, 041a15e5d, implementeur) : avant correctif, bail du 1er juin signé le 10 décembre à 14 h, 10 %, cinq jours de grâce : 2 loyers sur 2 pénalisés au passage du 11 à 02:00 → aucun jusqu'au 14 compris, 2 le 15 ; une échéance née avant son terme garde sa grâce (`ApplyLateFeesJobTest`). Deux ablations, un rouge chacune ; remis, 30 verts avec les tests de maintenance et de suspension.
 
 ### La contre-offre promet trois jours au client, mais l'offre expire 48 h après son dépôt
 - Réf : P299.02
@@ -6258,7 +6261,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un bail sans date de fin commencé il y a plus d'un an n'a aucun loyer à venir
 - Réf : P299.03
-- Statut : validé — une tâche garde douze mois de loyers à venir pour tout bail actif sans date de fin, sous le verrou du bail, aux termes en vigueur (révision et charges comprises) ; bail déjà à court : reprise au mois courant, et les mois manquants sont signalés à l'agence sans être créés ; préavis en cours → rien au-delà de la fin effective ; tests : onzième mois → le treizième loyer existe, deux passages → une échéance par mois, bail à court → mois courant créé, trou signalé une fois ; spec : ADR-0039, écrite ou amendée par la session
+- Statut : fait · TCK-3627
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Model/LeaseService.php:572-660`
 - Constat :
@@ -6270,6 +6273,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : prolonger chaque mois l'échéancier d'un bail actif sans date de fin, sous le verrou du bail, pour garder des loyers à venir. Tests : bail sans fin à son onzième mois → le treizième loyer existe ; deux passages → une seule échéance par mois.
 - Mesure (2026-12-24, ab92a8e52, mesureur) : relu `LeaseService::scheduleUnderLock()`, `routes/console.php` et TCK-667, qui laisse ce plafond hors périmètre ; test temporaire (retiré, base de test, charge 3,6 à 5,9 sur 8 cœurs) → bail sans fin du 1er juin 2025 activé le 10 décembre 2026 : 12 loyers, le dernier dû le 5 mai 2026. Joué en plus, le cas que l'explorateur n'avait que lu : même bail activé à temps, 12 loyers payés, relu le 10 juillet 2026 → toujours `active`, `generate-schedule` rend 422 `lease.schedule_exists`, et la fiche lue par le locataire dit `next_due` nul et `overdue_count` 0 : rien n'y dit que des loyers manquent. Classement : V1, la correction écrit des échéances de loyer, et il faut dire combien de mois d'avance et que faire des mois passés d'un bail déjà dans le trou. Recommandation : chaque jour, garder douze mois de loyers à venir par bail actif sans fin, sous le verrou du bail ; pour les baux déjà à court, reprendre au mois courant et signaler les mois manquants à l'agence plutôt que les écrire.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 165 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : prolonger l'échéancier écrit des loyers dus ».
+- Mesure (2026-12-25, 041a15e5d, implementeur) : bail sans fin du 1er juin 2025, tâche vide → aucun loyer après mai 2026 (9 tests rouges sur 10, dont 2 par leur montage, corrigé) → une tâche nocturne garde douze mois de loyers à venir, reprend au mois courant et signale une fois les mois manquants ; 11 tests dans `ExtendOpenEndedSchedulesJobTest`, six ablations rouges.
 
 ### Un bien qui redevient disponible n'est jamais annoncé aux agents dont un prospect le cherche
 - Réf : P299.04
@@ -6292,7 +6296,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un loyer enregistré après le lundi, à sa vraie date, n'entre dans aucun résumé du bailleur
 - Réf : P299.05
-- Statut : validé — le résumé du bailleur compte un loyer dans la semaine de `marked_paid_at`, à défaut `paid_at` ; sans texte neuf ; le total peut différer des rapports de l'agence, qui comptent par `paid_at` ; test : loyer du samedi saisi le lundi → présent dans un résumé, et un seul
+- Statut : fait · TCK-3623
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Owners/ResumeDuLundi.php:187-194`, `takussan-api/app/Services/Model/LeasePaymentService.php:110-113`, `takussan-web/src/components/leases/LeasePaymentDialog.tsx:73`
 - Constat :
@@ -6304,6 +6308,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Mesure (2026-12-24, ab92a8e52, mesureur) : relu `ResumeDuLundi::contenu()`, `LeasePaymentService::markPaid()` et ADR-0132 § 6 ; test temporaire (retiré, base de test, charge 3,6 à 5,9 sur 8 cœurs), contenu du résumé lu par le service, paiement enregistré par HTTP → loyer de 300 000 dû le 20 novembre, reçu le 21, saisi le lundi 23 à 14 h : le résumé du 23 dit 0 encaissé et 1 en retard, ceux du 30 et du 7 décembre disent 0 et 0. `marked_paid_at` porte bien le 23 ; `markPaid()` est seul à l'écrire (`grep`), un paiement en ligne n'a donc que `paid_at`. Classement : V7, l'ADR dit « les loyers encaissés » de la semaine écoulée : compter à la saisie ou ajouter une ligne pour les semaines d'avant change ce que lit le bailleur, face au registre de l'agence, qui compte par `paid_at`. Recommandation : compter dans le résumé `marked_paid_at`, à défaut `paid_at` ; chaque loyer y est dit reçu une fois et une seule, sans texte neuf.
 - Mesure (2026-12-24, 7613d0408, delegue) : relu `ResumeDuLundi::contenu()`, `LeasePaymentService::markPaid()`, `LeasePaymentLinkService::paidAt()`, ADR-0132 § 6, `docs/models-spec.md` (`marked_paid_at`) et les textes `weekly_digest` ; aucun test lancé → le constat tient par lecture. V1 s'ajoute à V7 : la correction change quels loyers entrent dans `paid_total`, le montant annoncé au bailleur, et P268.08, sur les montants de ce même résumé, a été classée V1 et V7 et tranchée par le porteur. Recommandation : retenir la semaine de `marked_paid_at`, à défaut `paid_at`, sans texte neuf ; chaque loyer est dit reçu une fois et une seule, et l'enregistrement sert déjà de repère à la quittance du lien (TCK-1342). Conséquence à accepter : le total d'une semaine peut différer du registre et des rapports de l'agence, qui comptent par `paid_at`.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 166 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : quelle semaine compte un loyer saisi après coup ».
+- Mesure (2026-12-25, 041a15e5d, implementeur) : avant correctif, loyer de 300 000 dû le 20, saisi par HTTP le lundi 23 à 14 h au 21 : résumés du 23, du 30 et du 7 décembre → 0 reçu dans les trois → 1 en retard le 23, 1 reçu (300 000) le 30, rien le 7 (`ResumeDuLundiTest`). Repli sur `paid_at` retiré : 3 rouges ; remis, 16 verts.
 
 ### Une tâche confiée pour le lendemain ne prévient jamais celui qui doit la faire
 - Réf : P299.06
@@ -6343,7 +6348,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Une facture émise après son échéance est relancée le lendemain matin
 - Réf : P299.08
-- Statut : validé — l'envoi d'une facture dont l'échéance est passée est refusé (422, code propre), et l'écran demande une nouvelle échéance avant d'envoyer ; les factures déjà émises ne changent pas ; tests : échéance passée → refus et aucun avis, nouvelle date → envoyée, échéance du jour → acceptée
+- Statut : fait · TCK-3625
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Model/InvoiceService.php:144-160`, `takussan-api/app/Services/Invoice/OverdueReminderService.php:131-160`
 - Constat :
@@ -6354,10 +6359,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : à l'envoi, dire que l'échéance est passée et demander une nouvelle date ; à défaut, ne pas relancer avant le premier palier compté depuis l'émission. Test : facture envoyée après son échéance → aucune relance le lendemain.
 - Mesure (2026-12-24, ab92a8e52, mesureur) : relu `InvoiceService::send()`, `OverdueReminderService::processOne()` et `StoreInvoiceRequest` (échéance bornée par la date d'émission saisie, jamais par le jour de l'envoi) ; test temporaire (retiré, base de test, charge 3,6 à 5,9 sur 8 cœurs), envoi par HTTP → brouillon du 1er décembre à échéance du 10, envoyé le 14 à 17 h : 200, `issue_date` toujours au 1er ; le 15 à 9 h, 1 relance au client et facture `overdue`. Précision : la relance part le lendemain parce que l'échéance est passée de 3 à 6 jours (jalon 3 et rattrapage) ; passée d'un jour, elle attend le jalon. Classement : V1, refuser l'envoi, redater la facture ou décaler ses relances touche l'échéance d'une facture. Recommandation : refuser l'envoi d'un brouillon à échéance passée par un code neuf, l'écran demandant une nouvelle échéance ; rien ne part en retard, et la règle des relances ne bouge pas.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 167 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : l'échéance d'une facture émise après elle, et le départ de ses relances ».
+- Mesure (2026-12-25, 041a15e5d, implementeur) : brouillon du 1er décembre à échéance du 10 envoyé le 14 → 200 (3 tests d'API rouges, 4 à l'écran) → 422 `invoice.due_date_passed` sans nouvelle échéance, et l'écran la demande ; tests dans `InvoiceGestesTest` et `InvoiceDetailDialog.echeance-passee`, quatre ablations rouges, 228 tests d'API ciblés verts.
 
 ### Un loyer daté du mois clos mais saisi après le 1er ne produit ni avis de relevé ni relevé figé
 - Réf : P299.09
-- Statut : validé — le 1er, après le mois précédent, la commande reprend l'avant-dernier mois pour les seuls bailleurs qui y ont un encaissement et n'ont ni instantané ni marque d'envoi, avec l'avis d'aujourd'hui et son instantané, sans remonter plus loin ; tests : loyer de novembre saisi le 2 décembre → le 1er janvier, un avis et un instantané de novembre, un seul au rejeu ; bailleur déjà avisé → aucun second avis ; spec : ADR-0039, écrite ou amendée par la session
+- Statut : fait · TCK-3629
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Console/Commands/Payouts/SendOwnerStatements.php:41-101`, `takussan-api/routes/console.php` (`payouts:send-owner-statements`, le 1er à 08:00)
 - Constat :
@@ -6370,6 +6376,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Mesure (2026-12-24, 7613d0408, mesureur) : relu `SendOwnerStatements::handle()` (une seule période, le mois précédent, bailleurs lus sur `paid_at`), `OwnerStatementSnapshots::record()`, sa planification et l'ADR-0039 (amendement du 2026-10-25, points 1 et 4) ; test temporaire (retiré, base de test, charge 6 à 10 sur 8 cœurs), seul loyer de novembre marqué payé par HTTP le 2 décembre au 30 novembre, commande jouée le 1er décembre et le 1er janvier → aucun avis de relevé, aucun instantané, seulement « Loyer reçu » ; `GET /api/owner-statements?period=2026-11` rend 200, brut 200 000, `snapshot` nul. Témoin, le même loyer saisi le 30 novembre : 1 avis et 1 instantané. Joué en plus : `--period=2026-11` lancé à la main rattrape le cas, 1 avis et 1 instantané, mais rien ne le planifie. Précision : un bailleur qui a un autre encaissement saisi à temps dans le mois a son relevé figé, et la saisie tardive s'y lit en rectificatif (lu). Classement : V7, l'ADR-0039 écrit qu'un mois jamais envoyé reste le calcul du jour et qu'aucun instantané ne s'écrit sans avis ; il faut donc choisir d'envoyer un avis en retard. Recommandation : le 1er, reprendre aussi l'avant-dernier mois pour les seuls bailleurs sans instantané de ce mois, avec l'avis d'aujourd'hui et son instantané, sans remonter plus loin, et l'écrire en amendement de l'ADR-0039.
 - Mesure (2026-12-24, 2c3bf8af1, delegue) : relu `SendOwnerStatements::handle()`, `OwnerStatementSnapshots::record()`, l'ADR-0039 (amendement du 2026-10-25, points 1 et 4, et « Ce qui n'est pas gardé »), P05.02 (TCK-739), P266.03 (TCK-3220) ; aucun test lancé, code inchangé depuis 7613d0408 (`git diff --stat` vide) → le constat tient par lecture. V6 s'ajoute à V7 : le changement demande d'amender l'ADR-0039. P05.02 citait déjà l'avis du relevé parmi les passages sans rattrapage, et la décision ne l'a pas retenu. Recommandation : le 1er, après le mois précédent, reprendre l'avant-dernier mois pour les seuls bailleurs qui y ont un encaissement et n'ont ni instantané ni marque d'envoi de ce mois, avec l'avis d'aujourd'hui et son instantané, sans remonter plus loin. La marque `owner-statement-notified` dure 40 jours et se lit donc encore : elle évite un second avis à un bailleur avisé avant la table d'instantanés. Un bailleur qui a déjà un instantané garde son rectificatif, sans nouvel avis, comme l'écrit l'ADR. Pourquoi : le bailleur payé dans le mois a son relevé, un mois plus tard au plus, et ses chiffres cessent de bouger. Tests : loyer de novembre saisi le 2 décembre → le 1er janvier, un avis et un instantané de novembre, un seul au rejeu ; bailleur déjà avisé de novembre → aucun second avis. Il manque l'accord du porteur : cet avis tardif va à un client, et l'instantané écrit ne se défait pas en annulant le commit.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 168 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : aviser en retard d'un mois clos, et figer un mois que l'ADR-0039 laisse au calcul du jour ».
+- Mesure (2026-12-25, 041a15e5d, implementeur) : loyer du 30 novembre saisi le 2 décembre → aucun avis ni instantané, ni au passage de décembre ni à celui de janvier (2 tests rouges) → le passage sans `--period` reprend l'avant-dernier mois, une fois, pour qui n'a pas d'instantané ; tests dans `OwnerStatementSnapshotTest`, trois ablations rouges, 28 tests ciblés verts.
 
 ### Petites améliorations
 - Réf : P299.10
@@ -6979,7 +6986,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Le bail créé depuis une candidature acceptée naît sans pénalité de retard ni charges, alors que l'agence et l'annonce les prévoient
 - Réf : P304.01
-- Statut : validé — après P304.02, le panneau « Nouveau bail » montre, avant la création, les charges, le jour de paiement, la pénalité, le délai de grâce, l'indemnité et le préavis repris du bien et de l'agence, et laisse les corriger ; test : panneau envoyé sans rien changer → bail aux termes de l'agence et du bien, pénalité et charges comprises
+- Statut : fait · TCK-3628
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/bookings/feuilles/PanneauDuBailRepris.tsx:64,109-124`, `takussan-web/src/lib/queries/candidature-et-bail.ts:41-60`, `takussan-api/app/Services/Model/LeaseService.php:230-257`, `takussan-web/src/components/bookings/__tests__/BookingDetail.bail-repris.tck-2878.test.tsx:51`
 - Constat :
@@ -7001,10 +7008,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture des deux côtés ; test temporaire avec le corps que le panneau construit, puis les services d'échéancier et de pénalité.
 - Piste : montrer dans le panneau les termes venus de l'annonce et de l'agence, et les envoyer comme le formulaire ; ou les faire reprendre par l'API (P304.02), ce qui couvre aussi ce panneau. Garde : le corps du panneau porte charges, pénalité et délai de grâce, avec une doublure de réglages complète.
 - Mesure (2026-12-24, 4a7270a96, mesureur) : relus le panneau, `LeaseService::reprendreLaCandidature()` et `LeaseDefaults` ; test PHP temporaire (retiré ; routes réelles, base de test, charge 9 à 10 sur 8 cœurs), agence à 5 % après 5 jours, bien à 670 000 F et 25 000 F de charges → constat confirmé. Avec le corps du panneau sur une candidature acceptée, le contrat dit « Aucune » pénalité et « — » au jour de paiement, 12 loyers et aucune charge sont appelés, et la pénalité d'un loyer en retard de 70 jours vaut 0 ; avec les termes du formulaire, « 5 % […] après un délai de grâce de 5 jour(s) », 12 charges pour 300 000 F et 33 500 F de pénalité. La doublure du test du panneau ne rend toujours que `property_id` et `type`. Une précision : l'indemnité manquante n'est pas perdue, la ressource la rend résolue à 4 mois, le réglage de l'agence. Classement : V1, le correctif change ce qui est réclamé au locataire, et la `Piste` laisse le choix entre le panneau et l'API (P304.02).
+- Mesure (2026-12-25, 6814b54bb, implementeur) : le panneau n'a aucun champ de charges ni de pénalité (3 cas rouges) → les six termes, préremplis par `GET /api/leases/defaults`, se lisent, se corrigent et partent ; envoyé sans rien changer, le bail naît à 25 000 F de charges, 5 % après 6 jours, 4 mois d'indemnité et 30 jours de préavis (`LeaseFromBookingTest`) ; hors des bornes, rien ne part. Deux ablations, toutes rouges. La commission n'y est pas demandée. Écran non ouvert dans un navigateur.
 
 ### Un terme de bail absent de la demande n'est pas repris de l'agence, et chaque terme a son propre repli
 - Réf : P304.02
-- Statut : validé — à la création et à l'aperçu, chaque clé absente de la demande est remplie par `LeaseDefaults` ; une valeur envoyée gagne, `0` et `null` compris ; les termes de la candidature gardent leur priorité ; les baux existants ne changent pas ; test : terme par terme, `GET /api/leases/defaults` est égal au bail créé sans ces clés
+- Statut : fait · TCK-3620
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Model/LeaseService.php:127-217`, `takussan-api/app/Http/Requests/Api/StoreLeaseRequest.php:61-105`, `takussan-api/app/Services/Lease/LateFeeCalculator.php:53`, `takussan-api/app/Services/Lease/EarlyTerminationService.php:283-307`, `takussan-api/app/Services/Lease/LeaseRenewalService.php:131-150`
 - Constat :
@@ -7017,6 +7025,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : à la création et à l'aperçu, remplir chaque clé ABSENTE par `LeaseDefaults`, et laisser gagner une valeur envoyée, `0` ou `null` compris, comme `reprendreLaCandidature` le fait déjà pour le loyer. Garde : un test qui compare, terme par terme, `GET /api/leases/defaults` au bail créé sans ces clés.
 - Mesure (2026-12-24, 4a7270a96, mesureur) : relus `StoreLeaseRequest`, `LeaseService::prepare()`, `resolveNoticeDays()`, `penaltyMonthsFor()` et `LeaseRenewalService` ; test PHP temporaire (retiré ; routes réelles, base de test, charge 9 à 10 sur 8 cœurs) → constat confirmé : bail créé avec le seul loyer, 201, et charges, caution, jour, pénalité, délai, indemnité, révision et préavis tous nuls en base, alors que l'agence règle 5 %, 5 jours et 4 mois. Le renouvellement recopie bien les colonnes du parent (lu). `docs/features.md:223` appelle le réglage d'agence « la valeur qu'un bail neuf reprend », mais la ligne 222 et l'en-tête de `LeaseDefaults` parlent d'un préremplissage (« Préremplir n'est pas imposer ») : que l'API les impose à une demande muette n'est écrit nulle part. Classement : V1, remplir une clé absente fait naître des charges, une caution et une pénalité dues.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 180 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : pénalité, charges et caution posées sur un bail dont la demande se tait ».
+- Mesure (2026-12-25, 6814b54bb, implementeur) : tests écrits avant le correctif, bail créé sans aucun terme dans une agence à 5 % → loyer, charges, caution et pénalité nuls (5 rouges) → `LeaseDefaults::remplir()`, appelée par `LeaseService::prepare()` (création et aperçu) ; terme par terme, la lecture égale le bail créé ; `0` et `null` envoyés gagnent ; loyer et caution d'une candidature l'emportent, et ne se devinent pas sur le bien quand elle les tait. Quatre ablations, toutes rouges. Une vente ne reprend que son prix et le jour de paiement.
 
 ### Aucun écran ne corrige les termes d'un bail en brouillon
 - Réf : P304.03
@@ -7037,7 +7046,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Une vente créée depuis l'écran n'enregistre aucune commission, même si l'agence a réglé son taux
 - Réf : P304.04
-- Statut : validé — un champ « Commission » pour le personnel, à la création et sur un brouillon : prérempli sur une vente par prix × taux de l'agence, vide et demandé sur une location, où 0 se saisit ; le taux de l'agence ne se recopie pas sur une location ; la mention « Commission 8 % » ne reste que là où elle est vraie ; tests : vente créée par le corps du formulaire → commission et ligne au grand livre, location sans montant → demandé, bailleur → champ absent ; texte français en `wo` ; spec : ADR-0049 § 2, écrite ou amendée par la session
+- Statut : fait · TCK-3626
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/leases/CreateLeaseForm.tsx:119-124,749,1288-1296`, `takussan-web/src/lib/queries/leases.ts:365-387`, `takussan-api/app/Services/Model/LeaseService.php:204-215`, `takussan-api/app/Services/Commission/CommissionLedgerService.php:47-58`
 - Constat :
@@ -7050,10 +7059,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : à décider. Un champ « Commission » pour le personnel, prérempli sur une vente par prix × taux de l'agence, laissé vide et demandé sur une location. Le taux de l'agence ne se recopie pas sur un bail de location : il figerait celui des reversements (`LeaseDefaults`, en-tête). Garde : une vente créée par le corps du formulaire porte une commission.
 - Mesure (2026-12-24, 4a7270a96, mesureur) : relus ADR-0049 § 2, `corpsDuBail()`, `CreateLeasePayload` et `LeaseService::prepare()` ; `grep` : aucun écran n'envoie `commission_amount` ni `commission_rate` sur un bail ; test PHP temporaire (retiré ; routes réelles, base de test, charge 9 à 10 sur 8 cœurs), agence à 8 %, négociateur à 30 %, vente à 50 000 000 F → corps du formulaire : commission nulle, 0 ligne ; avec `commission_rate: 8` : 4 000 000 F et 1 ligne de 1 200 000 F. Constat confirmé ; `GET /api/leases/defaults` rend bien le taux de 8 %, source agence, pour cette vente, et le formulaire l'affiche sans condition de type (lu, `CreateLeaseForm.tsx:1288-1296`). Classement : V1, le correctif écrit un montant de commission ; le champ demandé sur une location est aussi un choix de produit.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 181 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : la commission d'une vente ou d'une location à l'écran ».
+- Mesure (2026-12-25, 6814b54bb, implementeur) : aucun champ ni clé de commission à l'écran (4 cas de création et 3 cas de brouillon rouges) → champ « Commission » pour qui l'API laisse la fixer : 8 % de 50 000 000 F préremplis et envoyés sur une vente, vide et demandé sur une location, absent au bailleur, repris dans « Modifier les termes » ; corps du formulaire → 4 000 000 F et 1 200 000 F au grand livre du négociateur à 30 %. Sept ablations, toutes rouges. Le taux de gestion ne se montre plus sur une vente. Restent hors de portée de l'agent : ADR-0049 § 2, à écrire par la session. Écran non ouvert dans un navigateur.
 
 ### Pour un bien sans agence, le bail entre dans l'agence du bailleur mais reprend les réglages de la plateforme
 - Réf : P304.05
-- Statut : validé — `LeaseDefaults` lit tous ses réglages sur `LeaseService::agenceDuBail()`, comme la devise ; les baux existants ne changent pas ; test : bien sans agence → les réglages lus sont ceux de l'agence du bail créé
+- Statut : fait · TCK-3618
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Lease/LeaseDefaults.php:73-78,113-126`, `takussan-api/app/Services/Model/LeaseService.php:116-122`
 - Constat :
@@ -7065,6 +7075,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : lire tous les réglages sur `LeaseService::agenceDuBail()`, comme la devise ; ou décider qu'un bien sans agence donne un bail sans agence. Garde : bien sans agence → l'agence lue est celle du bail créé.
 - Mesure (2026-12-24, 4a7270a96, mesureur) : relus `LeaseDefaults::for()` et `agenceDuBail()` ; test PHP temporaire (retiré ; routes réelles, base de test, charge 9 à 10 sur 8 cœurs), bailleur d'une agence à 5 % et 4 mois, bien à lui sans agence → `GET /api/leases/defaults` rend 0 % et 2 mois, source plateforme, et le bail créé par la même personne porte l'agence du bailleur. Constat confirmé ; la fréquence du cas reste non mesurée. Classement : V1, le choix entre les deux options de la `Piste` décide de la pénalité et de l'indemnité dues, et la seconde (un bail sans agence) change aussi le rattachement du bail.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 182 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : quelle agence règle la pénalité et l'indemnité d'un bien sans agence ».
+- Mesure (2026-12-25, 6814b54bb, implementeur) : test écrit avant le correctif, bien sans agence et agence du bailleur à 5 %, 6 jours, 4 mois et 8 % → `GET /api/leases/defaults` rend 0 %, source plateforme (rouge) → `LeaseDefaults::for()` lit l'agence du bail ; `LeaseDefaultsTest` 20 verts, le bail créé ensuite par la même personne porte bien cette agence. Le taux de commission reste jugé sur l'agence du bien, comme la création, qui refuserait la commission.
 
 ### Le contrat et la fiche taisent un jour de paiement et un préavis que l'échéancier et le départ appliquent
 - Réf : P304.06
@@ -7082,7 +7093,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### L'API accepte un bail d'habitation sans loyer, et l'échéancier réclame 0 F chaque mois
 - Réf : P304.07
-- Statut : validé — à la création, un loyer strictement positif est exigé pour une location et un prix strictement positif pour une vente, après la reprise de la candidature ; les baux existants ne changent pas ; tests : les deux refus en 422, candidature sans montant → refus qui nomme le champ, candidature avec montant → 201
+- Statut : fait · TCK-3622
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Requests/Api/StoreLeaseRequest.php:73,90`, `takussan-api/app/Services/Model/LeaseService.php:600`, `takussan-web/src/lib/schemas/lease.ts:96-111`, `takussan-web/src/lib/reservations/candidature.ts:133-147`
 - Constat :
@@ -7093,6 +7104,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : exiger à la création un loyer positif pour une location et un prix pour une vente, après la reprise de la candidature. Garde : les deux refus en 422, et la candidature sans montant.
 - Mesure (2026-12-24, 4a7270a96, mesureur) : relus `StoreLeaseRequest`, le schéma du formulaire et `termesDuBailRepris()` ; test PHP temporaire (retiré ; routes réelles, base de test, charge 9 à 10 sur 8 cœurs) → bail d'habitation sans loyer : 201, loyer nul, contrat « Loyer mensuel » vide, 12 échéances de loyer à 0,00 en attente ; vente sans prix : 201, prix nul. L'activation, que l'explorateur n'avait pas jouée jusqu'au bout, passe : `POST /api/leases/{id}/activate` avec un contrat numérisé rend 200, bail actif, 12 loyers à 0,00. Constat confirmé. Classement : V1, la règle décide de ce qui peut être réclamé ; le refus est neuf dans l'API, et reste à dire si un loyer à 0 voulu (logement prêté) et un brouillon incomplet sont admis.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 183 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : refuser un bail sans loyer ou sans prix ».
+- Mesure (2026-12-25, 6814b54bb, implementeur) : avant correctif, loyer ou prix vide ou nul → 201 (huit cas rouges) → `LeaseService::assertUnPrixPositif()`, jugé après la reprise de la candidature et du bien ; 422 sur `monthly_rent` ou `sale_price`, candidature sans montant refusée et avec montant créée ; `<= 0` changé en `< 0`, huit rouges ; 24 classes voisines, 355 verts. L'aperçu du contrat refuse de même.
 
 ### Une agence qui désactive l'expiration des demandes voit quand même expirer à 7 jours celles qu'elle saisit
 - Réf : P304.08
@@ -7114,7 +7126,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### La caution, le jour de paiement et la date de fin d'un brouillon ne se modifient pas
 - Réf : P304.09
-- Statut : validé — `payment_day`, `deposit_amount` et `end_date` s'écrivent par le `PATCH` et par « Modifier les termes » tant que le bail est un brouillon, sous les bornes de la création ; refus codé dès l'envoi en signature ; tests : chaque clé écrite et lue au contrat, bail envoyé → `lease.terms_locked`, date de fin avant le début → 422
+- Statut : fait · TCK-3624
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Requests/UpdateLeaseRequest.php`, `takussan-web/src/components/leases/fiche/FeuilleDesTermes.tsx`
 - Constat :
@@ -7122,6 +7134,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - ADR-0110 § 10 dit que « tout reste modifiable avant l'envoi en signature » (lu).
 - Piste : admettre ces trois clés tant que le bail est en brouillon, et les ajouter à la feuille des termes. Garde : brouillon → écrit ; envoyé en signature → refusé.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 184 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé.
+- Mesure (2026-12-25, 6814b54bb, implementeur) : avant correctif, les trois clés → 200 sans écriture et champs absents de la feuille (12 cas PHP et 4 cas front rouges) → le `PATCH` les écrit sur un brouillon et le contrat les imprime ; bail envoyé → 422 `lease.terms_locked` ; fin au début ou avant → 422 ; « Modifier les termes » les montre, sur une vente aussi. Cinq ablations, toutes rouges. Écran non ouvert dans un navigateur.
 
 ## Angle 305 — L'invité qui accepte puis quitte son assistant d'entrée avant la fin
 
@@ -7878,7 +7891,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un bailleur peut supprimer ou dépublier le bien d'un autre bailleur, qu'il n'a le droit ni de lire ni de modifier
 - Réf : P311.01
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Policies/PropertyPolicy.php:172-228`, `takussan-api/app/Policies/PropertyPolicy.php:243-260`
 - Constat :
@@ -7890,10 +7903,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - ADR-0031 § 2 écrit qu'un bailleur « ne voit et ne touche que ce qui le désigne ». Le docblock de `delete` dit avoir été écrit parce qu'un bailleur supprimait le bien d'un autre (lu).
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : pour le bien d'un autre, exiger le personnel de l'agence (`isStaffOf`), comme `update` ; pour le sien, garder la capacité. Test : un bailleur qui tient chaque capacité `properties.*`, sur le bien d'un autre, refusé à l'unité comme en lot.
+- Mesure (2026-12-25, d81d040c4, mesureur) : relu `PropertyPolicy` (`agencyGesture` et `publishAt` : capacité plus `isMemberOf`, qui compte le profil de bailleur ; `update` : `isStaffOf` pour le bien d'un autre) et l'ADR-0031 § 2 ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis simulés, charge 4 à 7 sur 8 cœurs), un bailleur au rôle personnalisé → bien d'un autre bailleur : fiche 403 et modification 403, mais `DELETE` 204 et bien supprimé avec `properties.delete`, `unpublish` 200 (brouillon) et `bulk-visibility` 200 (1 mis à jour) avec `properties.publish` ; sur son propre bien, les mêmes gestes passent ; au rôle système, 403 partout. Le constat tient en entier. Classement : A1, l'ADR-0031 § 2 écrit que les biens d'un autre bailleur lui sont étrangers, et `update` l'applique déjà. Correctif attendu : dans `delete` et `publish`, le bien dont l'appelant n'est pas le bailleur (`BailleurDuBien::est`, comme `update`) exige `isStaffOf` en plus de la capacité ; son propre bien, la création jugée par `publishAt` et la console ne changent pas.
 
 ### Qui n'est pas administrateur ne peut pas suspendre un administrateur, mais peut le retirer de l'agence ou le rétrograder
 - Réf : P311.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : réserver à un administrateur le retrait et la rétrogradation d'un administrateur
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Policies/AgencyPolicy.php:156-198`, `takussan-api/app/Services/Agency/AgencyMemberRemovalService.php`, `takussan-api/app/Http/Controllers/Api/UserRoleController.php`, `takussan-api/app/Services/Membership/OctroiDeRole.php`, `takussan-api/app/Services/Membership/TeamMemberSuspensionService.php:66-72`, `takussan-web/src/components/admin/equipe/FicheDuMembre.tsx:525`
 - Constat :
@@ -7907,10 +7921,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le cas de l'agent s'atteint depuis l'écran : la fiche du membre offre « Retirer » sur la seule capacité, sans regarder si la cible est administrateur (lu).
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : la même règle que la suspension, écrite une fois et lue par le retrait et les routes de rôle, et le bouton caché dans ce cas. Se lie à la règle commune de P310.03. Test : les trois gestes, contre un administrateur, par un agent puis par un bailleur.
+- Mesure (2026-12-25, d81d040c4, mesureur) : relu `AgencyPolicy::removeMember` et `::changeMemberRole`, `AgencyMemberRemovalService`, `UserRoleController`, `OctroiDeRole`, `TeamMemberSuspensionService::assertSuspendable` et l'ADR-0031 § 2 ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis simulés, charge 4 à 7 sur 8 cœurs), cible administrateur non principal → agent avec `team.suspend` : 403 `team.admin_suspension_reserved` ; agent ou bailleur avec `team.remove` : 200, profil d'administrateur supprimé ; agent ou bailleur avec `team.assign_role`, vers `owner` ou `agent` : 200, profil supprimé ; agent au rôle système : 403. Lu : `FicheDuMembre` montre « Retirer » à qui tient la capacité, sans regarder la cible. Le constat tient en entier. Classement : V2, l'ADR ne réserve que la suspension, et l'étendre retire à qui tient `team.remove` ou `team.assign_role` un droit que ces capacités lui donnent. Recommandation : la même règle pour les trois gestes (administrateur actif de l'agence, administrateur principal ou console), écrite une fois, et le bouton caché dans ce cas.
 
 ### L'éditeur propose de créer un rôle de bailleur ou de copier celui de prestataire, et aucun écran ne permet ensuite de l'attribuer
 - Réf : P311.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : retirer ces deux types de l'éditeur, ou donner un écran pour les attribuer
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/types/agency-role.ts:19`, `takussan-web/src/components/admin/roles/CreateRoleDialog.tsx`, `takussan-web/src/components/admin/roles/AgencyRolesList.tsx:121`, `takussan-web/src/components/admin/equipe/FicheDuMembre.tsx:196,321`, `takussan-api/app/Http/Requests/Agency/AssignAgencyRoleRequest.php`, `takussan-api/app/Http/Controllers/Api/ServiceProviderCollaborationController.php:23-40`
 - Constat :
@@ -7920,10 +7935,12 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - ADR-0016 et `docs/features.md` (rôles personnalisés, TCK-279 et TCK-315) présentent pourtant ce rôle comme attribuable (lu).
   - Établi comment : lecture ; requêtes HTTP de test ; écrans non joués.
 - Piste : à trancher. Soit retirer de l'éditeur la création et la copie pour ces deux types, ce qui ferme aussi P311.01 et P311.04 à P311.08 côté écran ; soit donner le sélecteur à la fiche du bailleur et à celle du prestataire, avec sa route. Test : tout type que l'éditeur laisse créer a un écran qui l'attribue.
+- Mesure (2026-12-25, d81d040c4, mesureur) : relu `ASSIGNABLE_BASE_TYPES`, `CreateRoleDialog`, `AgencyRolesList` (« Cloner » sur tout rôle `is_clonable`), `FicheDuMembre` (seul emploi de `MemberAgencyRoleSelect`, affectations d'agent et d'administrateur), `etat-de-l-equipe.ts` (la liste ne montre que le personnel), l'ADR-0016 et `docs/features.md:723` ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis simulés, charge 4 à 7 sur 8 cœurs), par un administrateur → les quatre rôles système sont clonables ; copie de celui de prestataire : 201 ; l'affecter : 422 par `profiles/{p}/agency-role`, et 200 sans changement de rôle par la route de collaboration ; affecter un rôle de bailleur : 200 par l'API. Écrans non joués. Le constat tient en entier. Classement : V7, les deux voies changent ce que l'écran offre, et la spec présente ces rôles comme attribuables. Recommandation : ne plus proposer ni la création ni la copie pour ces deux types tant qu'aucun écran ne les attribue ; les rôles existants restent lisibles.
+- Mesure (2026-12-25, 0685b9ff8, delegue) : relu l'entrée, la `Mesure` du mesureur, `ASSIGNABLE_BASE_TYPES`, `CreateRoleDialog`, `AgencyRolesList`, `FicheDuMembre`, `docs/features.md` § 2.2 (éditeur de rôles), l'ADR-0016, TCK-279 et TCK-315 ; aucun test lancé → le constat tient par lecture. Les deux types n'ont pas le même appui écrit : pour le prestataire, le docblock de `CreateRoleDialog` et TCK-279 écartent déjà la création (« une promesse vide »), et « Cloner » la rouvre ; pour le bailleur, TCK-279 et `docs/features.md` le comptent parmi les profils qui désignent un rôle, et l'API sait l'affecter. Recommandation : ne plus proposer ni la création ni « Cloner » pour ces deux types tant qu'aucun écran ne les attribue, les rôles existants restant lisibles, modifiables et supprimables, et l'API inchangée, parce que cela retire une promesse que l'écran ne tient pas et se défait en un commit ; corriger avec elle le commentaire d'`ASSIGNABLE_BASE_TYPES` (il dit encore ouverte la question que TCK-315 a tranchée) et la ligne de `docs/features.md`. Non validé : c'est retirer une fonction visible que la spec décrit, donc un V7 non mineur, et aucune décision écrite ne choisit entre retirer et donner l'écran. Il manque : le porteur veut-il, à terme, des rôles de bailleur personnalisés ? Si oui, la seconde voie (un sélecteur sur la fiche du bailleur) passe après P311.01 et P311.04 à P311.07, puisqu'elle rendrait ces défauts atteignables depuis l'écran.
 
 ### `reports.view_agency` et `payouts.create` donnent à un bailleur les impayés et les loyers des autres bailleurs de l'agence
 - Réf : P311.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : fermer à un bailleur la préparation et la création d'un reversement, et les rapports de l'agence
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Policies/AgencyPolicy.php:133-137`, `takussan-api/app/Policies/PayoutPolicy.php`, `takussan-api/app/Services/Model/PayoutService.php`
 - Constat :
@@ -7932,10 +7949,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - ADR-0031 § 2 dit que les ressources d'un autre bailleur lui sont étrangères « au même titre que celles d'une autre agence » (lu). 🟠 et non 🔴 : il faut qu'un administrateur ait accordé la capacité, et aucun écran ne l'attribue à un bailleur (P311.03).
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : exiger `staffAgencyId()` dans `viewReports` et dans la création et la préparation d'un reversement, et ranger ces deux capacités parmi celles sans effet pour un bailleur. Test : balance âgée et préparation refusées à un bailleur qui les tient.
+- Mesure (2026-12-25, d81d040c4, mesureur) : relu `AgencyPolicy::viewReports` (profil actif de l'agence, sans exiger le personnel), `PayoutPolicy` (`create` : la capacité seule ; `update` et `approve` : `isStaffOf`), `PreparePayoutRequest`, l'ADR-0031 § 2 et l'ADR-0049 § 4 ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis simulés, charge 4 à 7 sur 8 cœurs) → bailleur avec `reports.view_agency` : balance âgée 200 avec le nom du locataire d'un autre bailleur, tableau de bord, résumé financier, performance et statistiques 200 ; bailleur avec `payouts.create`, pour un autre bailleur : préparation 200 avec ses loyers, le taux et la commission, création 201 ; au rôle système, 403 partout. Le constat tient en entier. Classement : V1, la moitié de la piste décide qui crée un reversement ; pour les rapports, l'ADR-0049 § 4 ne demande que la capacité, et un compte y perdrait une lecture (V2). Recommandation : exiger le personnel de l'agence des deux côtés, comme l'ADR-0031 § 2 le veut déjà, et ranger ces deux capacités parmi celles sans effet pour un bailleur.
 
 ### Un bailleur annule la commission d'un agent sans pouvoir ouvrir la liste des commissions
 - Réf : P311.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : réserver au personnel l'annulation et le solde d'une commission
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Policies/CommissionEntryPolicy.php:40-77`, `takussan-api/app/Http/Controllers/Api/CommissionEntryController.php`
 - Constat :
@@ -7944,10 +7962,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Il ne peut pas approuver de reversement : `PayoutPolicy::approve` exige le personnel (lu). La capacité ne lui sert donc qu'à ce que son nom n'annonce pas.
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : `markPaid`, `cancel` et `settle` exigent `staffAgencyId()`, comme la lecture. Test : la même personne refusée partout.
+- Mesure (2026-12-25, d81d040c4, mesureur) : relu `CommissionEntryPolicy` (`viewAny` : personnel ; `markPaid`, `cancel`, `settle` : profil actif et `payouts.approve`), `PayoutPolicy::approve` et l'ADR-0049 § 3 (« interne à l'agence ») ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis simulés, charge 4 à 7 sur 8 cœurs), bailleur avec `payouts.approve` → liste 403, annulation 200 et ligne `cancelled` ; marquer payée et solder s'arrêtent à la demande du second facteur (`two_factor_step_up_required`), suite non jouée ; au rôle système, annulation 403. Le constat tient en entier. Précision : l'annulation demande un `reason_code`. Classement : V1, c'est la règle de qui annule ou solde une somme due, et l'ADR-0049 § 3 n'exige que la capacité. Recommandation : les trois gestes exigent le personnel de l'agence de la ligne, comme la lecture et comme l'approbation d'un reversement.
 
 ### Un bailleur qui tient « déléguer un rôle » crée des délégations qui ne donnent rien au délégué
 - Réf : P311.06
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Policies/RoleDelegationPolicy.php:56-86`, `takussan-api/app/Services/Permissions/RoleDelegationService.php`, `takussan-api/app/Models/RoleDelegation.php`
 - Constat :
@@ -7956,10 +7975,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - La ligne naît `active` et émet les événements d'activation et de création (lu). Le docblock de la policy raconte avoir voulu fermer ce cas exact : une délégation affichée active « et n'accorde rien nulle part » (lu).
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : juger à la création la condition que juge la mise en vigueur, par le même prédicat. Test : tout auteur admis par la policy produit une délégation en vigueur.
+- Mesure (2026-12-25, d81d040c4, mesureur) : relu `RoleDelegationPolicy` (`create` rend `viewAny` : agence active et capacité en propre), `RoleDelegation::scopeEnVigueur` et `scopeAuteurEnPoste` (l'auteur a un profil actif d'agent ou d'administrateur) et l'ADR-0031, amendement du 2026-12-23, point 1 ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis simulés, charge 4 à 7 sur 8 cœurs) → bailleur avec `team.delegate_role` et `properties.publish`, délégation de `agent` puis de `owner` : 201, statut `active`, hors de `enVigueur()`, et le délégué ne tient pas `properties.publish` ; témoin, un agent qui tient les mêmes capacités : 201, en vigueur, et le délégué d'`agent` la tient. Même résultat inerte pour un administrateur principal qui n'a qu'un profil de bailleur. Le constat tient en entier. Classement : A1, l'ADR dit de qui une délégation peut venir, « administrateur principal compris », et refuser une délégation sans effet ne retire rien à personne. Correctif attendu : `create`, et le droit d'agir du remplaçant dans `updateAbsence`, exigent en plus de l'auteur la condition de `scopeAuteurEnPoste`, écrite une fois ; lire et révoquer restent sur `viewAny` ; `team.delegate_role` rejoint les capacités sans effet pour `owner` dans `CapabilityEffects`. Dans `RoleDelegationTest`, l'administrateur principal n'a qu'un profil de bailleur : lui donner celui d'administrateur.
 
 ### Un bailleur qui tient « modifier l'agence » crée et supprime des alertes et des indicateurs qu'il ne peut pas lire
 - Réf : P311.07
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Policies/AgencyIndicatorPolicy.php:28-77`, `takussan-api/app/Http/Controllers/Api/KpiConfigController.php`, `takussan-api/app/Http/Controllers/Api/ThresholdAlertController.php`
 - Constat :
@@ -7968,10 +7988,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le geste que la capacité nomme lui est refusé : `PATCH /api/agencies/{a}` 403 (mesuré).
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : le personnel exigé aussi à l'écriture ; `agency.update` rangée sans effet pour un bailleur. Test : lecture et écriture s'accordent pour cet acteur.
+- Mesure (2026-12-25, d81d040c4, mesureur) : relu `AgencyIndicatorPolicy` (`view` : personnel ; écriture : profil actif et `agency.update`), `AgencyPolicy::configure` et l'ADR-0031 § 1 et § 2 ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis simulés, charge 4 à 7 sur 8 cœurs), bailleur avec `agency.update` → alerte et indicateur créés (201, 201), alerte de l'agence modifiée 200 et supprimée 200, mais les deux listes 403 et la fiche de l'alerte 403 ; `PATCH` de l'agence 403 ; au rôle système, 403 partout ; témoin, un agent avec `agency.update` : 201, 200 et listes 200. Le constat tient en entier. Précision : le `PATCH` de l'agence est refusé à cet agent aussi, `configure` exige un administrateur ; ce point n'est pas propre au bailleur. Classement : A1, l'ADR-0031 donne le périmètre de l'agence à son personnel et au bailleur ce qui le désigne, et la lecture l'applique déjà. Correctif attendu : `managesIndicatorsOf` exige `staffAgencyId()` égal à l'agence, en plus de la capacité, l'administrateur principal et la console restant exceptés ; `agency.update` rejoint les capacités sans effet pour `owner` dans `CapabilityEffects`, ce que `CapabilityEffectsTest` exigera.
 
 ### L'éditeur laisse cocher à un bailleur des capacités dont le geste lui est toujours refusé
 - Réf : P311.08
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : dire ce qu'est une capacité « sans effet » quand elle n'ouvre qu'une liste
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Membership/CapabilityEffects.php:33-62`, `takussan-api/tests/Feature/Authorization/CapabilityEffectsTest.php`, `takussan-web/src/components/admin/roles/CapabilityMatrix.tsx:92-97`
 - Constat :
@@ -7984,10 +8005,12 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Cause (lu) : le test de référence interroge une méthode de policy à la fois. Une seule qui change de réponse suffit à déclarer la capacité effective, même si le contrôleur ou le service refuse ensuite.
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : juger l'effet sur le geste que la capacité nomme, joué jusqu'à l'écriture, et propager « sans effet » d'un prérequis à ce qui l'exige. Si P311.01 à P311.07 sont corrigées, la liste s'allonge : la refaire après elles. Test : pour chaque capacité dite effective, une requête HTTP qui réussit.
+- Mesure (2026-12-25, d81d040c4, mesureur) : relu `CapabilityEffects`, `CapabilityEffectsTest` et ses sondes, `CapabilityMatrix`, `LeasePolicy::reviewRent`, `RentReviewService`, `InvoiceService::create`, `SetPrimaryContactCustomerRequest` et l'ADR-0003 (amendement du 2026-12-24) ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis simulés, charge 4 à 7 sur 8 cœurs), un bailleur par capacité, toutes dites effectives par le catalogue → le constat ne tient que pour deux des cinq. Tient : `team.suspend`, suspendre 403, seule la liste de l'équipe s'ouvre (200) ; `properties.update_any`, bien d'un autre 403, archivage en lot 200 avec 0 archivé sur le bien d'un autre et, sans `update_own`, sur le sien. Inexact : `leases.rent_review_force` agit, car le bailleur révise le loyer de son bail sans `leases.rent_review` ; sur un bail sans plafond propre, +100 % avec `force` rend 200 avec elle, 422 sans elle ; `crm.assign` désigne le référent d'un client qu'il a ajouté (200, 403 sans elle), même si attribuer une demande ou une visite est refusé ; `invoices.create` facture un client sans agence qu'il a ajouté (201, 403 sans elle), mais pas celui de l'agence, avec ou sans son bail. Classement : V7, ouvrir une liste compte aujourd'hui comme un effet, et dire le contraire change ce que l'éditeur laisse cocher. Recommandation : une capacité agit si un geste d'écriture en dépend ; `team.suspend` et `properties.update_any` deviennent alors sans effet pour un bailleur, les trois autres restent ; à faire après P311.03, qui peut fermer ce type dans l'éditeur.
+- Mesure (2026-12-25, 0685b9ff8, delegue) : relu l'entrée, la `Mesure` du mesureur, `CapabilityEffects`, les sondes de `CapabilityEffectsTest`, `UserAdminController::tientUneCapaciteDEquipe`, `PropertyPolicy::bulkUpdate`, l'ADR-0003 (amendement du 2026-12-24) et TCK-3445 ; aucun test lancé → le constat tient, par lecture, pour `team.suspend` et `properties.update_any`. Deux points s'opposent à une validation : TCK-3445 note exprès que `team.suspend` ouvre au bailleur la liste de l'équipe, et la compte donc comme agissante ; et la règle recommandée par le mesureur (« agit si un geste d'écriture en dépend ») dirait sans effet, pour tous les types de rôle, des capacités dont le geste est une lecture, comme `reports.view_agency`, `reports.export` ou `payments.export`. Recommandation : une capacité agit pour un type de rôle si le geste que son nom désigne, lecture ou écriture, peut y réussir ; ouvrir une autre page ou entrer dans un lot qui n'écrit rien ne compte pas ; `team.suspend` et `properties.update_any` deviennent alors sans effet pour un bailleur, `leases.rent_review_force`, `crm.assign` et `invoices.create` restent, les cases déjà accordées sont gardées et aucun droit ne change. Non validé : aucun texte ne définit « agir », et la règle revient sur un relevé livré la veille ; elle précise aussi l'ADR-0003. Il manque : l'accord du porteur sur cette définition, et sa réponse sur P311.03, car si l'éditeur ne crée plus de rôle de bailleur, seuls les rôles existants sont concernés ; à faire après P311.03 et après les corrections de P311.01 et P311.04 à P311.07, qui changent la même liste.
 
 ### Un bailleur qui peut inviter révoque l'invitation envoyée par un administrateur, sans pouvoir la lire
 - Réf : P311.09
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : dire si un bailleur peut inviter dans l'équipe, et réserver ce droit au personnel sinon
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Policies/InvitationPolicy.php:43-150`, `takussan-api/app/Http/Controllers/Api/InvitationController.php`, `takussan-api/app/Http/Controllers/Api/UserAdminController.php`
 - Constat :
@@ -7997,10 +8020,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Avec `team.assign_role` en plus, il invite un administrateur : 201 (mesuré). Que l'invitation d'un administrateur échappe à la borne de P291.05 est déjà noté dans cette entrée.
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : trancher si un bailleur peut inviter dans l'équipe. Si non, `invitesAt` exige le personnel. Si oui, liste, fiche et révocation suivent la même règle, et l'annuaire ne lui rend pas les autres bailleurs. Test : `ListeEtFicheParityTest` et `GesteEtFicheParityTest` gagnent un bailleur qui tient `team.invite`.
+- Mesure (2026-12-25, 0685b9ff8, mesureur) : relu `InvitationPolicy` (`viewAny` et `view` jugent `staffAgencyId()`, `revoke` et `resend` l'agence de l'invitation), `InvitationController::visibleScope`, `AgentProfilePolicy::canManageTeamIn`, `UserAdminController::index`, `TeamController` et l'ADR-0031 § 2 ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis simulés, charge 5 sur 8 cœurs) → bailleur avec `team.invite`, invitation d'agent émise par un administrateur : absente de sa liste (200, vide), fiche 403, révocation 200 et relance 200 ; la sienne : créée 201, listée, lue, relancée et révoquée 200 ; `GET /api/users` 200 avec l'e-mail et le téléphone d'un autre bailleur ; inviter un administrateur : 403 sans `team.assign_role`, 201 avec ; au rôle système, tout est refusé sauf sa liste, vide ; témoin, un agent avec `team.invite` : liste, fiche, relance et révocation 200. Le constat tient en entier. Précisions : la relance passe aussi, et sa réponse porte l'adresse de l'invité que la fiche lui refuse ; `GET …/team` ne rend que les profils d'agent, avec l'adresse des invités en attente, et le téléphone et l'e-mail des agents par `include=user` ; les autres bailleurs ne sortent que de `GET /api/users`. Classement : V2, la policy ne dit pas si un bailleur peut inviter, et trancher non retire un geste que la capacité lui donne aujourd'hui ; l'annuaire touche aussi V3. Recommandation : réserver au personnel l'invitation, la relance, la révocation et la lecture de l'annuaire, comme l'ADR-0031 § 2 cloisonne le bailleur, l'administrateur principal restant excepté, et ranger `team.invite` parmi les capacités sans effet pour un bailleur.
 
 ### Petites améliorations sur les rôles de bailleur et de prestataire
 - Réf : P311.10
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : dire si un bailleur lit le portefeuille de l'agence, et si un rôle de prestataire porte des capacités d'équipe
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Policies/CreditLotPolicy.php:15-18`, `takussan-web/src/lib/navigation/acces-app.ts:36-43`, `takussan-api/app/Http/Controllers/Api/Me/MeCapabilityController.php`, `takussan-api/app/Services/Membership/CapabilityEffects.php:63-101`
 - Constat :
@@ -8008,3 +8032,129 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Un prestataire agit par l'API avec un rôle personnalisé : `team.invite` invite un agent (201), `team.assign_role` et `roles.edit_custom` lisent les rôles de l'agence (200) (mesuré). `GET /api/me/capabilities` sans agence lui rend pourtant une liste vide (mesuré), donc aucune page ne s'ouvre. Aucune route ne lui attribue un tel rôle (P311.03) : l'effet est latent.
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : trancher avec P311.03. Si le rôle de prestataire reste sans attribution, le résolveur et le catalogue peuvent dire d'une seule voix qu'il ne porte aucune capacité d'équipe ; et le portefeuille se juge par la même règle des deux côtés.
+- Mesure (2026-12-25, 0685b9ff8, mesureur) : relu `CreditLotPolicy`, `PropertyBoostPolicy`, `acces-app.ts`, `useMenuDeLEspace.ts`, `MeCapabilityController::resolveAgency`, `CapabilityEffects`, l'ADR-0016, l'ADR-0061 § 1 et TCK-3441 ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis simulés, charge 5 sur 8 cœurs) → bailleur avec `boost.spend` : solde, lots, mises en avant, rapport, places et suggestions 200, 403 au rôle système ; avec `properties.update_own` en plus, la policy lui accorde de mettre en avant son propre bien public (l'achat s'arrête à la validation, 422 sans produit), pas celui d'un autre (403). Prestataire : `team.invite` invite un agent (201), `team.assign_role` ou `roles.edit_custom` lit les rôles (200), `boost.spend` n'ouvre rien (422 `credits.no_space`) ; `GET /api/me/capabilities` lui rend une liste vide sans agence, et ses capacités avec `?agency_id=` ; au rôle système, 403. Écrans non joués. Le constat tient en entier. Précision : le menu réservé au personnel n'est pas un oubli, TCK-3441 l'a écrit ainsi en laissant l'API inchangée. Classement : V2, fermer l'un ou l'autre côté retire un accès que la capacité donne aujourd'hui, et l'ADR-0016 veut qu'un rôle de prestataire produise un effet. Recommandation : trancher après P311.03 ; si aucun écran n'attribue ces rôles, réserver au personnel la lecture du portefeuille et garder au bailleur la mise en avant de son propre bien, puis rendre `team.invite`, `team.assign_role` et `roles.edit_custom` sans effet pour un prestataire, dans les policies comme dans le catalogue.
+
+## Angle 312 — Nom de lieu saisi ou collecté, rattaché après un renommage ou une fusion
+
+*Exploré le 2026-12-25 sur `pre-dev` c66a5c179, par l'explorateur, sans sous-agent. Relu par l'explorateur lui-même : `GeoNeighborhoodResolver`, `GeoAddressCanonicalizer`, `GeoAddressAttacher`, `GeoAddressRules`, `GeoNeighborhoodModeration`, `GeoReferentialLoader`, `QuartiersProches`, `QuartierDuFiltre`, `VilleDuFiltre`, `RadarNeighborhoodMatcher`, `RadarObservatory`, `RadarPublisher` (lieu), `PropertyRewriteModeration`, `AgentDirectoryFacts`, `ChampsLieu.tsx`, `payload.ts`, `PropertyForm.tsx`, `useApiForm.ts`, l'ADR-0062, TCK-1080 et TCK-3440. Comportements établis par un test PHP temporaire, retiré : base de test, renommage et fusion par le service de la console, charge 8 à 11 sur 8 cœurs, 13 cas. Les écrans sont lus, pas joués. Le nombre de cas réels n'est pas connu. Aucun import CSV de biens n'existe dans l'API (`find app -iname '*import*'` ne rend que les relevés bancaires et les photos de quartier).*
+
+### Taper l'ancien nom d'un quartier renommé crée une proposition en double au lieu de désigner ce quartier
+- Réf : P312.01
+- Statut : retenu · autonome
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Geo/GeoNeighborhoodResolver.php:49-108`, `takussan-api/app/Services/Geo/QuartiersProches.php:24-50`, `takussan-api/app/Http/Controllers/Public/GeoReferentialController.php`, `takussan-web/src/components/property-form/ChampsLieu.tsx:15-21`
+- Constat :
+  - `trouver()` compare la saisie au seul nom courant, jamais à `former_names` (lu). Un nom fusionné, lui, mène bien à sa cible (mesuré).
+  - « Point E » renommé « Cité des Arts », puis bien créé avec le quartier « Point E » : 201, quartier neuf « Point E » `pending`, et l'adresse y pointe (mesuré).
+  - Le filtre « Cité des Arts » désigne alors le seul quartier d'origine : ce bien n'en fait pas partie. Le même bien saisi « Cité des Arts » y est rattaché (mesuré).
+  - La file de la console ne signale aucun quartier proche pour ce double (`QuartiersProches` rend une liste vide, mesuré). Le super-admin peut l'approuver sans voir qu'il défait son renommage.
+  - Le champ du formulaire ne reconnaît pas l'ancien nom non plus : l'API publique ne rend pas `former_names` et `?q=` ne lit que `name` (lu).
+  - Même cause au chargement du référentiel : une adresse libre « Ngor Plage » n'est pas rattachée au quartier « Ngor » dont c'est un ancien nom (mesuré).
+  - Même cause pour un quartier en attente renommé puis refusé : son premier nom, retapé, recrée une proposition (mesuré). Or l'ADR-0062 § 4 et le résolveur veulent qu'un nom refusé ne revienne pas.
+  - TCK-1080, décision du porteur : l'ancien nom désigne toujours le quartier. Recherche, alertes, cibles du Radar et variantes le suivent déjà (P67.02, P99.02, P292.01).
+  - Établi comment : lecture ; requêtes HTTP et appels de service de test.
+- Piste : lire `former_names` dans `trouver()`, après le nom courant, pour qu'un quartier qui porte vraiment ce nom l'emporte ; dire que faire d'un ancien nom commun à deux quartiers. Même clé dans `QuartiersProches`. Test : renommer puis créer un bien à l'ancien nom → aucun quartier neuf ; même cas pour le rattacheur et pour un quartier refusé.
+- Mesure (2026-12-25, 1412f110b, mesureur) : relu `GeoNeighborhoodResolver::trouver()` (compare `name` seul), `QuartiersProches`, `GeoAddressAttacher`, `GeoReferentialController`, `ChampsLieu.tsx`, l'ADR-0062 § 4 et § 5 et TCK-1080 ; test PHP temporaire (retiré ; base de test, renommage et fusion par le service de la console, charge 4 à 5 sur 8 cœurs) → « Point E » renommé « Cité des Arts » : bien créé à « Point E », 201 et quartier neuf `pending` ; à « Cité des Arts », quartier d'origine ; aucun quartier proche signalé pour le double ; filtre « Cité des Arts », le seul quartier d'origine, filtre « Point E », les deux ; proposition renommée puis refusée, premier nom retapé : nouvelle proposition ; adresse libre « Ngor Plage », ancien nom de « Ngor » : ville rattachée, quartier nul. Le constat tient en entier. Classement : A1, le porteur a décidé qu'un ancien nom désigne toujours le quartier (TCK-1052, TCK-1080), et l'ADR-0062 § 5 veut qu'une saisie qui désigne un quartier existant soit ce quartier. Correctif attendu : `trouver()` cherche le nom courant, puis `former_names` ; un ancien nom porté par un seul quartier le désigne, refusé compris (il rend alors `null`) ; porté par plusieurs quartiers, rien ne change, la saisie reste une proposition ; `QuartiersProches` lit les mêmes noms et signale alors ces quartiers.
+
+### Un collègue ne peut plus enregistrer un bien dont le quartier est une proposition en attente d'un autre
+- Réf : P312.02
+- Statut : retenu · autonome
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Geo/GeoAddressRules.php:18-43`, `takussan-api/app/Http/Requests/UpdatePropertyRequest.php:100`, `takussan-web/src/components/property-form/payload.ts:118-133`, `takussan-web/src/components/property-form/PropertyForm.tsx:107,232-250`
+- Constat :
+  - La règle n'admet un quartier en attente que de son auteur, sans regarder si l'identifiant est déjà celui de l'adresse (lu).
+  - Le formulaire d'édition renvoie toujours l'adresse entière, `geo_neighborhood_id` compris, même si seul le prix change (lu).
+  - Agent qui crée un bien à « Cité Neuve » (proposition), puis administrateur de la même agence qui change le prix avec l'adresse relue (mesuré) : l'API lui rend l'identifiant 6 en lecture, puis refuse la modification en 422. Le prix reste l'ancien. L'agent, lui, obtient 200.
+  - Le même corps sans `geo_neighborhood_id` passe en 200 et garde le rattachement (mesuré).
+  - La clé `address.geo_neighborhood_id` n'est pas un champ du formulaire : le refus s'affiche en bandeau, « La valeur sélectionnée pour address.geo neighborhood id est invalide. » (texte mesuré côté API, affichage lu).
+  - Le blocage dure tant que la console n'a pas tranché la proposition.
+  - Établi comment : lecture ; requêtes HTTP de test.
+- Piste : admettre l'identifiant que l'adresse porte déjà ; la règle garde le refus d'une proposition d'un autre sur une adresse qui ne l'a pas. Test : l'administrateur change le prix d'un tel bien → 200, quartier inchangé ; il désigne la même proposition sur un autre bien → 422.
+- Mesure (2026-12-25, 1412f110b, mesureur) : relu `GeoAddressRules::regles()`, ses deux appelants, `PropertyForm.tsx` (`toDefaults`), `payload.ts` (`blocAdresse`), `useApiForm.ts` et l'ADR-0062 § 5 ; test PHP temporaire (retiré ; base de test, renommage et fusion par le service de la console, charge 4 à 5 sur 8 cœurs) → proposition d'un agent, bien relu par l'administrateur de l'agence : l'identifiant lui est rendu, puis `PATCH` du prix avec l'adresse relue : 422 sur `address.geo_neighborhood_id`, prix inchangé ; sans l'identifiant : 200, rattachement gardé ; par l'auteur : 200. Écran non joué. Le constat tient en entier. Classement : A1, l'ADR-0062 § 5 veut que la proposition serve aussitôt son adresse, et l'API refuse la valeur qu'elle vient de rendre à un appelant autorisé à modifier le bien. Correctif attendu : à la modification, la règle admet aussi l'identifiant que l'adresse du bien porte déjà ; toute autre proposition d'un tiers reste refusée, à la création comme sur un autre bien.
+
+### Un quartier fusionné pendant qu'un brouillon ou une édition est ouverte fait refuser tout l'enregistrement
+- Réf : P312.03
+- Statut : retenu · autonome
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Geo/GeoAddressRules.php:28-30`, `takussan-api/app/Services/Geo/GeoAddressCanonicalizer.php:61-72`, `takussan-web/src/components/property-form/ChampsLieu.tsx:107-111`, `takussan-web/src/lib/publication/brouillon-local.ts:22-60`, `takussan-api/app/Console/Commands/PurgeOldWizardDrafts.php:19`
+- Constat :
+  - La règle exige `merged_into_id` nul, alors que le canoniseur, juste après, saurait suivre la fusion vers la cible (lu).
+  - « Point E » fusionné dans « Fann », puis envoi avec l'ancien identifiant (mesuré) : création 422, modification 422, sur `address.geo_neighborhood_id`. Le même texte sans identifiant passe et donne « Fann ».
+  - Un brouillon garde cet identifiant : 30 jours dans le navigateur, 90 jours sur le serveur (lu).
+  - `ChampsLieu` ne rapproche le texte que si l'identifiant est vide. Un identifiant absent de la liste chargée reste donc en place, et rien ne désigne le champ (lu, non joué). La personne doit deviner qu'il faut retaper le quartier.
+  - Même refus pour une proposition refusée entre-temps : la règle exige `approved` ou `pending` (lu, non mesuré).
+  - Établi comment : lecture ; requêtes HTTP de test.
+- Piste : admettre un quartier fusionné et laisser le canoniseur le remplacer par sa cible, si celle-ci est approuvée ou à l'auteur ; côté front, oublier un identifiant absent de la liste une fois chargée et rapprocher de nouveau le texte. Test : fusion entre l'ouverture et l'envoi → 201 et 200, adresse sur la cible.
+- Mesure (2026-12-25, 1412f110b, mesureur) : relu `GeoAddressRules` (`merged_into_id` nul exigé), `GeoAddressCanonicalizer` (règle 3, « fusion suivie »), `ChampsLieu.tsx` (rapprochement seulement si l'identifiant est vide), `brouillon-local.ts` et `PurgeOldWizardDrafts` ; test PHP temporaire (retiré ; base de test, renommage et fusion par le service de la console, charge 4 à 5 sur 8 cœurs) → « Point E » fusionné dans « Fann », ancien identifiant envoyé : création 422, modification 422 ; même texte sans identifiant : 201, adresse sur « Fann ». Non mesuré par l'explorateur : une proposition refusée entre-temps, renvoyée par son auteur, rend aussi 422. Écran non joué. Le constat tient en entier. Classement : A1, le canoniseur est écrit pour suivre une fusion et la règle de validation l'en empêche. Correctif attendu : la règle juge la cible du quartier fusionné, dans la ville fournie, comme elle juge un quartier désigné directement ; un quartier refusé reste refusé côté API ; le formulaire, une fois la liste chargée, oublie un identifiant qui n'y figure pas et rapproche de nouveau le texte, sans marquer le champ comme modifié ; la proposition d'un collègue (P312.02) est absente de cette liste aussi, et son rattachement doit survivre.
+
+### Enregistrer un bien ouvert avant le renommage de son quartier l'en détache et peut le retirer du site
+- Réf : P312.04
+- Statut : retenu · autonome
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Geo/GeoAddressCanonicalizer.php:40-58,74-88`, `takussan-api/app/Http/Controllers/Api/PropertyController.php:364-377`, `takussan-api/app/Services/Property/PropertyRewriteModeration.php:77-98`
+- Constat :
+  - À l'envoi, l'identifiant est le même qu'en base, donc jugé « non modifié » ; seul le texte diffère. La règle 2 y voit une saisie, compare au nom courant seul et lâche l'identifiant ; la règle 4 crée une proposition (lu).
+  - Bien à « Point E », quartier renommé « Cité des Arts », puis prix changé depuis l'écran ouvert avant (mesuré) : 200, l'adresse passe de « Cité des Arts » à une proposition neuve « Point E ». À la création, le même corps garde le bon quartier (mesuré).
+  - Agence qui modère, bien en ligne, agent qui renvoie la même adresse (mesuré) : `available` sans renommage, `pending_review` après. L'annonce quitte le site alors que l'agent n'a rien changé au lieu.
+  - Même mécanisme pour une ville renommée par le jeu : 200, et l'adresse perd sa ville et son quartier du référentiel (mesuré).
+  - Établi comment : lecture ; requêtes HTTP de test. Le nom d'avant est écrit directement en base pour la ville.
+- Piste : quand la requête envoie l'identifiant, il fait foi, même inchangé ; à défaut, la règle 2 lit aussi `former_names`, et la règle 1 ceux de la ville. Corriger P312.01 rattache le quartier de nouveau, mais pas la ville. Test : renommer entre la lecture et l'envoi → même quartier, aucune proposition, annonce toujours en ligne.
+- Mesure (2026-12-25, 1412f110b, mesureur) : relu `GeoAddressCanonicalizer` (règles 1, 2 et 4), `PropertyController::update`, `PropertyRewriteModeration` et l'ADR-0043 (amendement du 2026-11-16) ; test PHP temporaire (retiré ; base de test, renommage et fusion par le service de la console, charge 4 à 5 sur 8 cœurs), adresse relue avant le renommage puis renvoyée telle quelle → sans renommage : 200, même quartier, `available` ; après renommage : 200, adresse passée à une proposition neuve à l'ancien nom ; en agence qui modère, `available` devient `pending_review` ; à la création, le même corps garde le bon quartier ; ville renommée en base : 200, ville et quartier du référentiel perdus. Le constat tient en entier. Classement : A1, le contrat écrit en tête du canoniseur réserve les règles 1 et 2 au texte modifié « sans identifiant fourni », et le code juge à sa place « identifiant non modifié » ; l'ADR-0043 ne vise qu'une adresse réellement changée. Correctif attendu : un identifiant présent dans la requête fait foi, même égal à celui de la base ; un texte retapé sans identifiant suit les règles d'aujourd'hui, anciens noms compris (P312.01 et P312.08) ; le bien reste en ligne quand l'adresse ne change pas.
+
+### Une annonce du Radar qui porte l'ancien nom d'un quartier reste sans quartier et sans suggestion
+- Réf : P312.05
+- Statut : retenu · autonome
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Radar/RadarNeighborhoodMatcher.php:44-118`, `takussan-api/app/Services/Radar/ExtractionNormalizer.php:130-132`, `takussan-api/app/Services/Radar/RadarReviewFields.php:33`
+- Constat :
+  - Le rapprochement exact et les suggestions ne lisent que `name` (lu).
+  - « Point E » à Dakar : rattaché avant le renommage en « Cité des Arts » ; après, `neighborhood_id` nul et aucune suggestion, avec ou sans la ville (mesuré).
+  - Les annonces des sites gardent l'ancien nom longtemps après un renommage de la console (à vérifier). Chacune arrive « à rattacher », et le quartier est exigé pour la relecture (lu).
+  - Depuis TCK-3440, la cible du Radar reconnaît ce même ancien nom : l'annonce est retenue par la cible, puis laissée sans quartier (lu).
+  - Une ville inconnue ne borne rien : avec l'ancien nom d'une ville, un quartier unique dans le pays reste trouvé (mesuré) ; un homonyme dans deux villes ne donne que des suggestions (lu).
+  - Établi comment : lecture ; appels de service de test.
+- Piste : rapprocher aussi par ancien nom de quartier et de ville, comme `RadarPlaceNames` ; un ancien nom qui désigne plusieurs quartiers donne des suggestions, jamais un choix. Test : quartier renommé, l'annonce à l'ancien nom est rattachée.
+- Mesure (2026-12-25, 1412f110b, mesureur) : relu `RadarNeighborhoodMatcher` (`exact`, `approximate` et `cityIds` lisent `name` seul), `ExtractionNormalizer`, `RadarReviewFields`, `RadarPlaceNames` et TCK-3440 ; test PHP temporaire (retiré ; base de test, renommage et fusion par le service de la console, charge 4 à 5 sur 8 cœurs) → « Point E » à Dakar : rattaché avant le renommage en « Cité des Arts » ; après, `neighborhood_id` nul et aucune suggestion, avec ou sans ville, alors que `RadarPlaceNames` désigne toujours ce quartier ; ancien nom de ville : quartier unique trouvé, homonyme dans deux villes : deux suggestions, aucun rattachement (non mesuré par l'explorateur). Le constat tient. Reste à vérifier, sans effet sur le correctif : la durée pendant laquelle les sites gardent l'ancien nom. Classement : A1, le porteur a décidé qu'un ancien nom désigne toujours le lieu, et TCK-3440 l'a déjà appliqué au Radar. Correctif attendu : rapprocher par nom courant puis par ancien nom, pour le quartier comme pour la ville ; un seul quartier désigné est rattaché, plusieurs donnent des suggestions, jamais un choix.
+
+### L'observatoire du Radar compte un quartier fusionné à part et montre un manque d'offre qui n'existe pas
+- Réf : P312.06
+- Statut : retenu · autonome
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Radar/Observatory/RadarObservatory.php:75-96,139-235`, `takussan-api/app/Services/Radar/Observatory/RadarAdvertiserRanking.php:60-104`, `takussan-api/app/Services/Radar/RadarMatcher.php:344-348`
+- Constat :
+  - Les instantanés gardent l'identifiant lu le jour de la collecte. L'observatoire groupe sur lui sans suivre `merged_into_id` ; la fusion, elle, déplace les adresses des biens (lu).
+  - Deux annonces à « Point E », une à « Fann », un bien public à « Point E » (mesuré) :
+    - avant la fusion dans « Fann » : manque de 1 à « Point E » (2 contre 1) ;
+    - après : « Point E » figure toujours, avec un manque de 2 (2 contre 0), et « Fann » tombe à 0 (1 contre 1). Le vrai manque de « Fann » est de 2 (3 contre 1).
+  - Le prix au m² garde deux lignes, et le filtre sur « Fann » ne compte qu'une annonce sur trois (mesuré).
+  - Le classement des annonceurs compte aussi deux quartiers au lieu d'un (lu, non mesuré).
+  - `RadarMatcher` suit déjà la fusion dans le même module, par `neighborhoodFamily()` (lu).
+  - Établi comment : lecture ; requêtes HTTP de test sur `GET /api/admin/radar/observatory`.
+- Piste : ramener l'identifiant à sa cible dans la requête `market()` et dans le classement (`coalesce(merged_into_id, id)`, une étape suffit), filtre compris. Test : fusionner après la collecte → une seule ligne, au bon compte.
+- Mesure (2026-12-25, 1412f110b, mesureur) : relu `RadarObservatory` (`market`, `supplyGap`, `pricePerM2`, `timeOnMarket`), `RadarAdvertiserRanking`, `RadarMatcher::neighborhoodFamily()` et `GeoNeighborhoodModeration::fusionner()` ; test PHP temporaire (retiré ; base de test, renommage et fusion par le service de la console, charge 4 à 5 sur 8 cœurs), deux annonces à « Point E », une à « Fann », un bien public à « Point E » → avant la fusion dans « Fann » : « Point E » 2 contre 1, « Fann » 1 contre 0 ; après : « Point E » 2 contre 0, « Fann » 1 contre 1, donc un manque de 0 au lieu de 2 ; prix au m² et temps de mise sur le marché gardent deux lignes ; le filtre sur « Fann » compte une annonce sur trois ; le classement des annonceurs compte deux quartiers (non mesuré par l'explorateur). Le constat tient en entier. Classement : A1, l'écart d'offre est écrit comme la comparaison des annonces et des biens « du même quartier », et le porteur a décidé qu'un quartier fusionné désigne sa cible (TCK-1052). Correctif attendu : ramener l'identifiant à sa cible à la lecture, dans `market()` et dans le classement, filtre compris ; les instantanés ne sont pas réécrits. Une étape suffit, une fusion repointe déjà les quartiers fusionnés dans sa source.
+
+### La fiche publique d'un agent affiche encore un quartier fusionné ou refusé
+- Réf : P312.07
+- Statut : retenu · autonome
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Public/AgentDirectoryFacts.php:25-62`, `takussan-api/app/Http/Resources/Api/Me/ProfileResource.php:121-134`, `takussan-api/app/Http/Requests/Api/Me/UpdateDirectoryAgentProfileRequest.php:40`
+- Constat :
+  - Les quartiers couverts sont des identifiants rangés dans `agent_profiles.neighborhood_ids`. Leur nom se lit sans regarder la fusion ni le statut (lu).
+  - Agent qui couvre « Point E » et « Fann », fusionnés ensuite : le service qui sert la fiche rend toujours les deux (mesuré). Un quartier refusé sort aussi (mesuré).
+  - La règle d'écriture n'exige que l'existence : la proposition en attente d'un autre serait acceptée puis servie (lu, non mesuré), alors que l'ADR-0062 § 5 la réserve à son auteur.
+  - Un quartier fusionné occupe une des cinq places (lu).
+  - Établi comment : lecture ; appels de service de test.
+- Piste : rendre la forme canonique des quartiers, dédoublonnée, approuvés seulement ; à l'écriture, la règle de `GeoAddressRules`. Test : fusion puis refus, la fiche montre la cible une fois et tait le refusé.
+- Mesure (2026-12-25, 1412f110b, mesureur) : relu `AgentDirectoryFacts`, `UpdateDirectoryAgentProfileRequest`, `ProfileResource::quartiersNommes()`, `ProfileAgentDirectorySection.tsx` et l'ADR-0062 § 5 ; test PHP temporaire (retiré ; base de test, renommage et fusion par le service de la console, charge 4 à 5 sur 8 cœurs) → un agent enregistre quatre quartiers, dont la proposition en attente d'un tiers et un quartier refusé : 200 (non mesuré par l'explorateur) ; après fusion de « Point E » dans « Fann », `GET /api/public/agents` rend les quatre noms, proposition et refusé compris. Le constat tient en entier. Classement : A1, l'ADR-0062 § 5 réserve les listes publiques aux quartiers approuvés, et l'en-tête du service dit qu'un quartier retiré n'est jamais émis. Correctif attendu : la fiche publique et l'annuaire rendent la cible d'un quartier fusionné, une fois, et les seuls approuvés ; l'écriture refuse la proposition d'un tiers et un quartier refusé. Attention : la section du profil renvoie toute la liste relue, donc `ProfileResource` doit rendre la même forme canonique, sans quoi un ancien quartier bloquerait l'enregistrement des langues.
+
+### Petites améliorations sur le renommage d'un quartier
+- Réf : P312.08
+- Statut : retenu · autonome
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/app/Services/Geo/GeoNeighborhoodModeration.php:62-88`, `takussan-api/app/Services/Geo/GeoAddressCanonicalizer.php:96-126`
+- Constat :
+  - La console accepte de renommer « Fann » en « Grand-Yoff » alors que « Grand Yoff » existe dans la ville (mesuré). La garde `geo.name_taken` ne replie que la casse, le résolveur replie aussi tirets et apostrophes (TCK-788). Deux quartiers approuvés répondent alors à la même saisie.
+  - `villeParNom()` ne lit pas les anciens noms de la ville : bien créé avec « Dakar » en texte seul, ville renommée « Dakar Ville » → adresse sans ville ni quartier du référentiel (mesuré, nom changé directement en base). Seul le jeu renomme une ville, le cas est donc rare.
+  - Établi comment : lecture ; requêtes HTTP et appels de service de test.
+- Piste : comparer par `GeoNeighborhoodResolver::cle()` dans la garde du renommage ; lire `geo_cities.former_names` dans `villeParNom()`, après le nom courant. Un test par point.
+- Mesure (2026-12-25, 1412f110b, mesureur) : relu `GeoNeighborhoodModeration::renommer()` (garde au repli de casse seul), `GeoNeighborhoodResolver::cle()`, `GeoAddressCanonicalizer::villeParNom()`, TCK-788 et TCK-1169 ; test PHP temporaire (retiré ; base de test, renommage et fusion par le service de la console, charge 4 à 5 sur 8 cœurs) → « Fann » renommé « Grand-Yoff » par `PATCH /api/admin/geo/neighborhoods/{id}` alors que « Grand Yoff » existe : 200 ; « grand yoff » : 409 `geo.name_taken` ; le résolveur rend ensuite l'un ou l'autre quartier selon le séparateur tapé ; ville renommée en base, bien créé avec l'ancien nom en texte seul : 201, ni ville ni quartier du référentiel. Les deux points tiennent. Classement : A1, TCK-788 fixe la clé d'identité d'un nom de quartier et TCK-1169 veut que l'ancien nom d'une ville la désigne encore. Correctif attendu : la garde compare par `GeoNeighborhoodResolver::cle()` ; `villeParNom()` lit `former_names` quand aucun nom courant ne répond, une ville seule ou départagée par la région, rien sinon.

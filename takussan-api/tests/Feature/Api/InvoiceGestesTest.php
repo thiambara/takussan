@@ -8,8 +8,10 @@ use App\Models\Enums\InvoiceStatus;
 use App\Models\Invoice;
 use App\Models\User;
 use App\Services\Invoice\GestesDeLaFacture;
+use App\Services\Invoice\OverdueReminderService;
 use App\Services\Model\InvoiceService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
 use Tests\Feature\Payments\QuiOuvreLePaiementEnLigneTest;
 use Tests\TestCase;
@@ -136,5 +138,78 @@ class InvoiceGestesTest extends TestCase
             $this->assertSame('invoice.not_draft_send', $e->errorCode);
         }
         $this->assertSame(InvoiceStatus::Paid, Invoice::query()->findOrFail($facture->id)->status);
+    }
+
+    /** Un brouillon du 1er décembre à échéance donnée, lu le 14 à 17 h par son émetteur. */
+    private function brouillonDuPremierDecembre(?string $echeance): Invoice
+    {
+        $this->travelTo('2026-12-14 17:00:00');
+        $emetteur = $this->emetteur();
+        Sanctum::actingAs($emetteur);
+
+        return Invoice::factory()->create([
+            'issued_by_id' => $emetteur->id,
+            'customer_id' => Customer::factory()->create(['user_id' => User::factory()->create()->id])->id,
+            'issue_date' => '2026-12-01',
+            'due_date' => $echeance,
+        ]);
+    }
+
+    /** P299.08 (TCK-3625) — envoyée telle quelle, elle était relancée le lendemain matin. */
+    public function test_un_brouillon_a_echeance_passee_ne_s_envoie_pas_et_personne_n_est_relance(): void
+    {
+        Notification::fake();
+        $facture = $this->brouillonDuPremierDecembre('2026-12-10');
+
+        $this->postJson("/api/invoices/{$facture->id}/send")
+            ->assertStatus(422)->assertJsonPath('code', 'invoice.due_date_passed');
+
+        $this->travelTo('2026-12-15 09:00:00');
+        app(OverdueReminderService::class)->sendForAgency(null);
+        Notification::assertNothingSent();
+        $facture->refresh();
+        $this->assertSame(InvoiceStatus::Draft, $facture->status);
+    }
+
+    public function test_une_nouvelle_echeance_permet_l_envoi(): void
+    {
+        Notification::fake();
+        $facture = $this->brouillonDuPremierDecembre('2026-12-10');
+
+        $this->postJson("/api/invoices/{$facture->id}/send", ['due_date' => '2026-12-31'])
+            ->assertOk()->assertJsonPath('data.status', 'sent')->assertJsonPath('data.due_date', '2026-12-31');
+
+        $this->travelTo('2026-12-15 09:00:00');
+        app(OverdueReminderService::class)->sendForAgency(null);
+        Notification::assertNothingSent();
+        $this->assertSame(InvoiceStatus::Sent, $facture->refresh()->status);
+    }
+
+    public function test_une_echeance_du_jour_ou_absente_s_envoie_sans_nouvelle_date(): void
+    {
+        foreach (['2026-12-14', null] as $echeance) {
+            $facture = $this->brouillonDuPremierDecembre($echeance);
+            $this->postJson("/api/invoices/{$facture->id}/send")
+                ->assertOk()->assertJsonPath('data.due_date', $echeance);
+        }
+    }
+
+    public function test_la_nouvelle_echeance_ne_peut_pas_etre_passee_ni_preceder_l_emission(): void
+    {
+        $facture = $this->brouillonDuPremierDecembre('2026-12-10');
+        $this->postJson("/api/invoices/{$facture->id}/send", ['due_date' => '2026-12-13'])->assertJsonValidationErrorFor('due_date');
+
+        $facture->update(['issue_date' => '2026-12-20', 'due_date' => '2026-12-25']);
+        $this->postJson("/api/invoices/{$facture->id}/send", ['due_date' => '2026-12-18'])->assertJsonValidationErrorFor('due_date');
+        $this->assertSame(InvoiceStatus::Draft, $facture->refresh()->status);
+    }
+
+    /** Le refus d'accès précède la validation : un tiers ne lit pas les règles du champ. */
+    public function test_un_tiers_recoit_403_meme_avec_une_date_mal_formee(): void
+    {
+        $facture = $this->brouillonDuPremierDecembre('2026-12-10');
+        Sanctum::actingAs(User::factory()->create());
+
+        $this->postJson("/api/invoices/{$facture->id}/send", ['due_date' => 'demain'])->assertForbidden();
     }
 }

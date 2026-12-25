@@ -53,6 +53,13 @@ final class ResumeDuLundi
      */
     public const GABARIT = 'resume_hebdo_bailleur';
 
+    /**
+     * TCK-3623 (P299.05) — la semaine d'un loyer reçu : celle de son enregistrement, à défaut (paiement en ligne) celle du
+     * paiement. Saisi après le lundi à sa vraie date, il n'entrait dans aucun résumé. Les rapports de l'agence comptent,
+     * eux, par `paid_at` : les totaux d'une même semaine peuvent différer.
+     */
+    private const RECU_LE_SQL = 'COALESCE(lease_payments.marked_paid_at, lease_payments.paid_at)';
+
     public function __construct(
         private readonly PreferenceResolver $preferences,
         private readonly RegistreDesCanaux $registre,
@@ -187,8 +194,8 @@ final class ResumeDuLundi
 
         $encaisses = $paiements()
             ->where('lease_payments.status', PaymentStatus::Paid->value)
-            ->where('lease_payments.paid_at', '>=', $debut->utc())
-            ->where('lease_payments.paid_at', '<', $fin->utc())
+            ->whereRaw(self::RECU_LE_SQL.' >= ?', [$debut->utc()])
+            ->whereRaw(self::RECU_LE_SQL.' < ?', [$fin->utc()])
             ->groupBy('lease_payments.currency')
             ->selectRaw('lease_payments.currency, count(*) as n, coalesce(sum(lease_payments.amount), 0) as total')
             ->get();

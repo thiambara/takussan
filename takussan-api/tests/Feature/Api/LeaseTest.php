@@ -11,6 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 class LeaseTest extends TestCase
@@ -72,6 +73,34 @@ class LeaseTest extends TestCase
         $this->postJson('/api/leases', $payload + [
             'special_conditions' => str_repeat('a', 5001),
         ])->assertUnprocessable()->assertJsonValidationErrors('special_conditions');
+    }
+
+    /** P304.07 (TCK-3622) — un bail sans loyer réclamait 0 F chaque mois ; l'aperçu refuse comme la création. */
+    #[TestWith(['residential_rent', 'monthly_rent', 0])]
+    #[TestWith(['commercial_rent', 'monthly_rent', null])]
+    #[TestWith(['sale', 'sale_price', 0])]
+    #[TestWith(['sale', 'sale_price', null])]
+    public function test_a_lease_without_a_positive_rent_or_price_is_refused(string $type, string $field, ?int $amount): void
+    {
+        [$landlord, $payload] = $this->leaseCreationPayload();
+        Sanctum::actingAs($landlord);
+        $body = ['type' => $type, $field => $amount] + $payload;
+
+        foreach (['/api/leases', '/api/leases/contract-preview'] as $route) {
+            $this->postJson($route, $body)->assertUnprocessable()->assertJsonValidationErrors($field)->assertJsonCount(1, 'errors');
+        }
+        $this->assertDatabaseCount('leases', 0);
+    }
+
+    /** Un bien loué à l'année n'a pas de loyer mensuel à reprendre : le loyer se saisit. */
+    public function test_a_rent_the_property_cannot_supply_must_be_sent(): void
+    {
+        [$landlord, $payload] = $this->leaseCreationPayload();
+        Property::query()->whereKey($payload['property_id'])->update(['contract_type' => 'rent', 'rent_period' => 'yearly', 'price' => 6_000_000]);
+        Sanctum::actingAs($landlord);
+
+        $this->postJson('/api/leases', array_diff_key($payload, ['monthly_rent' => 0]))->assertUnprocessable()->assertJsonValidationErrors('monthly_rent');
+        $this->postJson('/api/leases', $payload)->assertCreated();
     }
 
     /** @return array{0: User, 1: array<string, mixed>} */

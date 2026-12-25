@@ -221,6 +221,13 @@ class LeaseController extends Controller
                 422,
                 'lease.terms_locked'
             );
+            // TCK-3624 (P304.09) — ceux-là se figent dès l'envoi : le locataire a reçu le contrat qui les porte.
+            abort_code_if(
+                $locked->status !== LeaseStatus::Draft
+                    && array_intersect(array_keys($data), Lease::DRAFT_ONLY_TERMS) !== [],
+                422,
+                'lease.terms_locked'
+            );
             abort_code_if(
                 $locked->status !== LeaseStatus::Draft
                     && array_intersect(array_keys($data), LeaseService::COMMISSION_TERMS) !== [],

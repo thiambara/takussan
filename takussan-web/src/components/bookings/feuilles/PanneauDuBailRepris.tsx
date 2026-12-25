@@ -2,7 +2,7 @@
 
 // TCK-2878 — le nom d'un garant, par la règle du nom affichable.
 import { nomAffichable } from '@/lib/identite';
-import { useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -12,12 +12,13 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { formaterTelephone } from '@/lib/phone';
-import { useCreerLeBailRepris } from '@/lib/queries/candidature-et-bail';
+import { useCreerLeBailRepris, type TermesReprisDuBien } from '@/lib/queries/candidature-et-bail';
 import { useLeaseDefaults } from '@/lib/queries/leases';
 import { termesDuBailRepris } from '@/lib/reservations/candidature';
 import type { Booking } from '@/types/booking';
 
 import { FeuilleOuPanneau } from './pieces-des-feuilles';
+import { TermesDuBailRepris } from './TermesDuBailRepris';
 
 interface PanneauDuBailReprisProps {
   readonly booking: Booking;
@@ -46,12 +47,14 @@ function ChampRepris({ libelle, valeur, aide, large }: { readonly libelle: strin
  *  · Le loyer est celui de la CANDIDATURE (le prix du bien à sa création, ADR-0102 § 3), jamais le
  *    prix courant du bien ; la caution, la sienne ; la fin, celle de son terme (TCK-2894).
  *  · `guarantor_id` n'est jamais envoyé : l'API rattache au bail les garants de la candidature.
+ *  · Les charges, le jour de paiement, la pénalité, l'indemnité et le préavis viennent du bien et de
+ *    l'agence, se lisent avant la création et s'y corrigent (TCK-3628).
  *  · « Ouvrir le formulaire complet » mène au formulaire prérempli des mêmes valeurs.
  *  · Signé, le bail occupe le bien dès son début (`Occupation::occupying`) ; la fiche du client se
  *    voit PROPOSER l'étape Gagné (`CustomerSuggestedStageQuery::LEASE_SIGNED`), elle n'y passe pas
  *    seule : la phrase le dit.
  *
- * Monté ouvert seulement (il porte sa mutation et lit les défauts du bien : le type du bail).
+ * Monté ouvert seulement (il porte sa mutation et lit les défauts du bien : le type du bail et ses termes).
  */
 export function PanneauDuBailRepris({ booking, nom, prenom, bien, onOpenChange }: PanneauDuBailReprisProps) {
   const t = useTranslations('bookings.fiche.bailRepris');
@@ -67,7 +70,9 @@ export function PanneauDuBailRepris({ booking, nom, prenom, bien, onOpenChange }
   const garants = booking.guarantors ?? [];
   const pieceDuGarantManquante = booking.dossier?.missing.includes('guarantor_identity') ?? false;
   const telephone = booking.customer?.phone ? formaterTelephone(booking.customer.phone) : null;
-  const type = defauts.data?.data?.property_id === booking.property_id ? defauts.data.data.type : null;
+  const idDesTermes = useId();
+  const reglages = defauts.data?.data?.property_id === booking.property_id ? defauts.data.data : null;
+  const type = reglages?.type ?? null;
 
   const champs: { readonly cle: string; readonly libelle: string; readonly valeur: ReactNode; readonly aide?: string | null }[] = [
     { cle: 'locataire', libelle: t('locataire'), valeur: [nom, telephone].filter(Boolean).join(' · '), aide: t('locataireAide') },
@@ -102,7 +107,7 @@ export function PanneauDuBailRepris({ booking, nom, prenom, bien, onOpenChange }
       : null;
   const repris = champs.length + (garant ? 1 : 0);
 
-  const surCreer = async () => {
+  const surCreer = async (termesDuBien: TermesReprisDuBien) => {
     setErreur(null);
     if (!type || !termes.start_date) return;
     try {
@@ -115,6 +120,7 @@ export function PanneauDuBailRepris({ booking, nom, prenom, bien, onOpenChange }
         ...(termes.end_date ? { end_date: termes.end_date } : {}),
         ...(termes.monthly_rent !== undefined ? { monthly_rent: termes.monthly_rent } : {}),
         ...(termes.deposit_amount !== undefined ? { deposit_amount: termes.deposit_amount } : {}),
+        ...termesDuBien,
         currency: devise,
       });
       router.push(`/app/leases/${cree.data.id}`);
@@ -131,7 +137,7 @@ export function PanneauDuBailRepris({ booking, nom, prenom, bien, onOpenChange }
       <Link href={`/app/leases/new?booking_id=${booking.id}`} className={buttonVariants({ variant: 'outline' })}>
         {t('formulaire')}
       </Link>
-      <Button type="button" onClick={() => void surCreer()} disabled={creer.isPending || !type || !termes.start_date}>
+      <Button type="submit" form={idDesTermes} disabled={creer.isPending || !type || !termes.start_date}>
         {t('creer')}
       </Button>
     </div>
@@ -147,6 +153,9 @@ export function PanneauDuBailRepris({ booking, nom, prenom, bien, onOpenChange }
           ))}
           {garant ? <ChampRepris libelle={garant.libelle} valeur={garant.valeur} aide={garant.aide} large /> : null}
         </dl>
+        {reglages && termes.start_date ? (
+          <TermesDuBailRepris id={idDesTermes} defauts={reglages} debut={termes.start_date} devise={devise} onValide={surCreer} />
+        ) : null}
         <p className="flex items-start gap-2 rounded-xl bg-muted/60 p-3 text-ui leading-snug text-muted-foreground">
           <CheckCircle2 className="mt-0.5 size-4 flex-none text-success" aria-hidden="true" />
           {t('repris', { n: repris, prenom })}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { StatusBadge } from '@/components/console';
@@ -13,10 +13,13 @@ import {
 } from '@/components/ui/dialog';
 import { EchecDeLecture } from '@/components/feedback';
 import { Button } from '@/components/ui/button';
+import { DatePicker } from '@/components/ui/date-picker';
+import { Label } from '@/components/ui/label';
 import { BoutonTelechargement } from '@/components/documents/BoutonTelechargement';
 
 import { formatCurrency, formatDate } from '@/lib/format';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { jourDeLApi } from '@/lib/jour-de-l-api';
 import {
   useInvoice,
   useInvoiceCancel,
@@ -62,6 +65,23 @@ function EcartDeTva({ taux, agence }: { readonly taux: number | null; readonly a
   return <p className="text-sm text-foreground">{t('ecartDeTva', { facture: nombre(deLaFacture), agence: nombre(deLAgence) })}</p>;
 }
 
+/**
+ * P299.08 (TCK-3625) — l'échéance d'un brouillon est passée : l'API refuse l'envoi tel quel
+ * (`invoice.due_date_passed`), la facture serait relancée le lendemain. La nouvelle part avec l'envoi.
+ */
+function NouvelleEcheance({ passee, valeur, onChange }: { readonly passee: string; readonly valeur: string; readonly onChange: (jour: string) => void }) {
+  const t = useTranslations('payments.invoiceDetail');
+  const locale = useLocale() as Locale;
+  const id = useId();
+  return (
+    <div className="space-y-2">
+      <p id={`${id}-raison`} className="text-sm text-foreground">{t('echeancePassee', { date: formatDate(passee, locale) })}</p>
+      <Label htmlFor={id}>{t('nouvelleEcheance')}</Label>
+      <DatePicker id={id} value={valeur} min={jourDeLApi()} onValueChange={onChange} aria-describedby={`${id}-raison`} />
+    </div>
+  );
+}
+
 export function InvoiceDetailDialog({ invoiceId, onClose, sansIdentifiants = false, description }: InvoiceDetailDialogProps) {
   const locale = useLocale() as Locale;
   const t = useTranslations('payments.invoiceDetail');
@@ -73,6 +93,9 @@ export function InvoiceDetailDialog({ invoiceId, onClose, sansIdentifiants = fal
   const cancel = useInvoiceCancel(invoiceId ?? 0);
 
   const [actionError, setActionError] = useState<string | null>(null);
+  // Le dialogue reste monté d'une facture à l'autre : la date choisie ne vaut que pour la sienne.
+  const [saisie, setSaisie] = useState<{ readonly facture: number | null; readonly jour: string } | null>(null);
+  const nouvelleEcheance = saisie !== null && saisie.facture === invoiceId ? saisie.jour : '';
   const handleAction = async (fn: () => Promise<unknown>) => {
     setActionError(null);
     try {
@@ -89,6 +112,8 @@ export function InvoiceDetailDialog({ invoiceId, onClose, sansIdentifiants = fal
   // TCK-3011 (ADR-0139) — les gestes suivent `abilities` (policy ET état), jamais le statut : le client
   // voyait les gestes de gestion (403), et « Payer en ligne » s'offrait sur un brouillon (409).
   const gestes = gestesDeLaFacture(invoice);
+  const echeancePassee =
+    gestes.envoyer && !isCreditNote && invoice?.due_date && invoice.due_date < jourDeLApi() ? invoice.due_date : null;
   // TCK-3205 — le payeur seul : l'API refuse les fournisseurs à qui n'ouvre pas ce paiement.
   const { providers } = usePaymentProviders('invoices', gestes.payerEnLigne ? invoiceId : null);
 
@@ -199,6 +224,10 @@ export function InvoiceDetailDialog({ invoiceId, onClose, sansIdentifiants = fal
 
             {gestes.envoyer && !isCreditNote ? <EcartDeTva taux={invoice.tax_rate} agence={invoice.agency_id} /> : null}
 
+            {echeancePassee ? (
+              <NouvelleEcheance passee={echeancePassee} valeur={nouvelleEcheance} onChange={(jour) => setSaisie({ facture: invoiceId, jour })} />
+            ) : null}
+
             {actionError ? (
               <p role="alert" className="text-sm text-destructive">
                 {actionError}
@@ -210,8 +239,8 @@ export function InvoiceDetailDialog({ invoiceId, onClose, sansIdentifiants = fal
                 <Button
                   type="button"
                   variant="outline"
-                  disabled={send.isPending}
-                  onClick={() => void handleAction(() => send.mutateAsync())}
+                  disabled={send.isPending || (echeancePassee !== null && nouvelleEcheance === '')}
+                  onClick={() => void handleAction(() => send.mutateAsync(echeancePassee ? { due_date: nouvelleEcheance } : undefined))}
                 >
                   {send.isPending ? t('sending') : t('send')}
                 </Button>

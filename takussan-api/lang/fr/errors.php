@@ -446,6 +446,7 @@ return [
         'amount_too_large' => 'Le montant total de la facture dépasse le maximum enregistrable.',
         'cannot_cancel' => 'Cette facture ne peut pas être annulée dans son état actuel.',
         'cannot_mark_paid' => 'Cette facture ne peut pas être marquée payée dans son état actuel.',
+        'due_date_passed' => 'L\'échéance de la facture est passée. Choisissez-en une nouvelle pour l\'envoyer.',
         'foreign_target' => 'Ce bail ou cette réservation ne relève pas de l\'agence de la facture.',
         'not_draft_send' => 'Seule une facture en brouillon peut être envoyée.',
         'recipient_mismatch' => 'Le destinataire de la facture doit être le client de la réservation ou le locataire du bail.',
@@ -502,7 +503,10 @@ return [
         'renewal_property_deleted' => 'Le bien de ce bail a été supprimé : le bail ne se renouvelle plus. Créez un nouveau bail sur un bien de l\'agence.',
         'renewal_owner_departed' => 'Le propriétaire de ce bail a quitté l\'agence, ou son accès est suspendu : le bail ne se renouvelle plus à son nom.',
         'schedule_exists' => 'L\'échéancier a déjà été généré.',
-        'terms_locked' => 'Les conditions d\'un bail signé ne se modifient plus : établissez un avenant ou un nouveau bail.',
+        'terms_locked' => 'Ces conditions ne se modifient plus une fois le bail envoyé à la signature ou signé : établissez un avenant ou un nouveau bail.',
+        // TCK-3622 (P304.07)
+        'rent_required' => 'Indiquez un loyer mensuel supérieur à 0.',
+        'sale_price_required' => 'Indiquez un prix de vente supérieur à 0.',
         // P48.03 (TCK-2352) — le bail tiré d'une réservation.
         'tenant_not_booking_customer' => "Le locataire d'un bail tiré d'une réservation est le client de cette réservation.",
         'booking_closed' => 'Cette candidature est close (annulée, refusée ou expirée) : le bail peut se créer sans elle.',

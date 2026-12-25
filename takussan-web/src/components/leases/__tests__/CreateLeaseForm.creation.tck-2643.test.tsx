@@ -135,6 +135,8 @@ vi.mock('@/components/forms/FormDatePicker', () => ({
 import { CreateLeaseForm } from '../CreateLeaseForm';
 
 const valeur = (libelle: RegExp | string) => (screen.getByLabelText(libelle) as HTMLInputElement).value;
+/** Le personnel dit la commission d'une location (TCK-3626) : sans elle, rien ne part. */
+const sansCommission = (user: ReturnType<typeof userEvent.setup>) => user.type(screen.getByLabelText(/^Commission/), '0');
 const espaces = (texte: string) => texte.replace(/[  ]/g, ' ');
 
 beforeEach(() => {
@@ -199,6 +201,7 @@ describe('CreateLeaseForm — préremplissage depuis le bien (TCK-2643)', () => 
     await waitFor(() => expect(espaces(valeur(/^Caution/))).toBe('1 340 000'));
 
     await user.type(screen.getByLabelText('Début'), '2026-12-01');
+    await sansCommission(user);
     await user.click(screen.getByRole('button', { name: 'Créer le brouillon' }));
 
     await waitFor(() => expect(CREATION.mutateAsync).toHaveBeenCalledTimes(1));
@@ -230,6 +233,7 @@ describe('CreateLeaseForm — préremplissage depuis le bien (TCK-2643)', () => 
     expect(screen.getAllByText('Les garants pourront être ajoutés sur la fiche du bail une fois le brouillon créé.').length).toBeGreaterThan(0);
 
     await user.type(screen.getByLabelText('Début'), '2026-12-01');
+    await sansCommission(user);
     await user.type(screen.getByLabelText('Conditions générales'), 'Usage d’habitation');
     await user.type(screen.getByLabelText('Conditions particulières'), 'Peinture à la charge du bailleur');
     await user.click(screen.getByRole('button', { name: 'Créer le brouillon' }));
@@ -255,6 +259,7 @@ describe('CreateLeaseForm — préremplissage depuis le bien (TCK-2643)', () => 
       expect(document.body).not.toHaveTextContent(/670.000.F/);
 
       await user.type(screen.getByLabelText('Début'), '2026-12-01');
+    await sansCommission(user);
       await user.click(screen.getByRole('button', { name: 'Créer le brouillon' }));
       await waitFor(() => expect(CREATION.mutateAsync).toHaveBeenCalledTimes(1));
       expect(CREATION.mutateAsync.mock.calls[0]![0]).not.toHaveProperty('currency');
@@ -282,6 +287,7 @@ describe('CreateLeaseForm — « Envoyer à la signature » (TCK-2643, AC4)', ()
     await waitFor(() => expect(espaces(valeur(/^Caution/))).toBe('1 340 000'));
 
     await user.type(screen.getByLabelText('Début'), '2026-12-01');
+    await sansCommission(user);
     await user.click(screen.getByRole('button', { name: 'Envoyer à la signature' }));
 
     await waitFor(() => expect(SIGNATURE.mutateAsync).toHaveBeenCalledWith({ leaseId: 1 }));
@@ -301,6 +307,7 @@ describe('CreateLeaseForm — « Envoyer à la signature » (TCK-2643, AC4)', ()
     expect(screen.getByText(avis)).toBeInTheDocument();
 
     await user.type(screen.getByLabelText('Début'), '2026-12-01');
+    await sansCommission(user);
     await user.click(screen.getByRole('button', { name: 'Envoyer à la signature' }));
 
     const alerte = await screen.findByText(/Le brouillon du bail est créé, mais l’envoi à la signature a échoué/);
@@ -355,6 +362,96 @@ describe('CreateLeaseForm — vente et réservation (TCK-2643)', () => {
     await waitFor(() => expect(valeur('Taux de la pénalité de retard, en pourcentage')).toBe('5'));
     // … mais le loyer reste celui de la réservation.
     expect(espaces(valeur(/^Loyer/))).toBe('250 000');
+  });
+});
+
+describe('CreateLeaseForm — la commission de l’agence (TCK-3626, P304.04)', () => {
+  const envoyerLeBrouillon = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.type(screen.getByLabelText('Début'), '2026-12-01');
+    await user.click(screen.getByRole('button', { name: 'Créer le brouillon' }));
+  };
+
+  it('une vente : prix × taux de l’agence, qui suit le prix tant qu’on ne la saisit pas, et part avec le bail', async () => {
+    const user = userEvent.setup();
+    render(withIntl(<CreateLeaseForm propertyId={12} customerId={7} />));
+    await waitFor(() => expect(espaces(valeur(/^Commission/))).toBe('3 600 000'));
+    // Le taux « appliqué aux reversements » ne concerne aucune vente.
+    expect(screen.queryByText('Taux de l’agence, appliqué aux reversements')).toBeNull();
+
+    await user.clear(screen.getByLabelText(/^Prix de vente/));
+    await user.type(screen.getByLabelText(/^Prix de vente/), '50000000');
+    await waitFor(() => expect(espaces(valeur(/^Commission/))).toBe('4 000 000'));
+
+    await envoyerLeBrouillon(user);
+    await waitFor(() => expect(CREATION.mutateAsync).toHaveBeenCalledTimes(1));
+    const corps = CREATION.mutateAsync.mock.calls[0]![0] as Record<string, unknown>;
+    expect(corps).toMatchObject({ sale_price: 50_000_000, commission_amount: 4_000_000 });
+    expect(corps).not.toHaveProperty('commission_rate');
+  });
+
+  it('une commission saisie sur une vente ne suit plus le prix', async () => {
+    const user = userEvent.setup();
+    render(withIntl(<CreateLeaseForm propertyId={12} customerId={7} />));
+    await waitFor(() => expect(espaces(valeur(/^Commission/))).toBe('3 600 000'));
+    await user.clear(screen.getByLabelText(/^Commission/));
+    await user.type(screen.getByLabelText(/^Commission/), '1000000');
+    await user.clear(screen.getByLabelText(/^Prix de vente/));
+    await user.type(screen.getByLabelText(/^Prix de vente/), '50000000');
+    expect(espaces(valeur(/^Commission/))).toBe('1 000 000');
+  });
+
+  it('une location : vide et demandée, 0 se saisit ; le taux des reversements ne s’y recopie pas', async () => {
+    const user = userEvent.setup();
+    render(withIntl(<CreateLeaseForm propertyId={11} customerId={7} />));
+    await waitFor(() => expect(espaces(valeur(/^Caution/))).toBe('1 340 000'));
+    expect(valeur(/^Commission/)).toBe('');
+    expect(screen.getByText('Commission de gestion')).toBeInTheDocument();
+
+    await envoyerLeBrouillon(user);
+    expect(await screen.findByText('Saisissez la commission de l’agence, ou 0.')).toBeInTheDocument();
+    expect(CREATION.mutateAsync).not.toHaveBeenCalled();
+
+    await user.type(screen.getByLabelText(/^Commission/), '0');
+    await user.click(screen.getByRole('button', { name: 'Créer le brouillon' }));
+    await waitFor(() => expect(CREATION.mutateAsync).toHaveBeenCalledTimes(1));
+    expect(CREATION.mutateAsync.mock.calls[0]![0]).toMatchObject({ commission_amount: 0 });
+  });
+
+  it('un autre bien choisi ne garde pas la commission saisie pour le premier', async () => {
+    const user = userEvent.setup();
+    render(withIntl(<CreateLeaseForm propertyId={11} customerId={7} />));
+    await waitFor(() => expect(espaces(valeur(/^Caution/))).toBe('1 340 000'));
+    await user.type(screen.getByLabelText(/^Commission/), '670000');
+    await user.click(screen.getByRole('button', { name: 'Changer le bien' }));
+    await user.click(screen.getByRole('combobox', { name: /^Bien/ }));
+    await user.click(await screen.findByRole('option', { name: /Villa à vendre/ }));
+    await waitFor(() => expect(espaces(valeur(/^Commission/))).toBe('3 600 000'));
+  });
+
+  it('une vente passée en location ne garde pas la commission préremplie', async () => {
+    const user = userEvent.setup();
+    render(withIntl(<CreateLeaseForm propertyId={12} customerId={7} />));
+    await waitFor(() => expect(espaces(valeur(/^Commission/))).toBe('3 600 000'));
+    await user.click(screen.getByRole('combobox', { name: /^Type de bail/ }));
+    await user.click(await screen.findByRole('option', { name: 'Location résidentielle' }));
+    await waitFor(() => expect(valeur(/^Commission/)).toBe(''));
+  });
+
+  it('au bailleur, qui ne la fixe pas : ni champ, ni taux, et rien n’est demandé', async () => {
+    const duPersonnel = DEFAUTS.get(11)!;
+    const { agency_commission_rate: _taux, ...duBailleur } = duPersonnel.data as Record<string, unknown>;
+    DEFAUTS.set(11, { data: duBailleur });
+    try {
+      const user = userEvent.setup();
+      render(withIntl(<CreateLeaseForm propertyId={11} customerId={7} />));
+      await waitFor(() => expect(espaces(valeur(/^Caution/))).toBe('1 340 000'));
+      expect(screen.queryByText(/Commission/)).toBeNull();
+      await envoyerLeBrouillon(user);
+      await waitFor(() => expect(CREATION.mutateAsync).toHaveBeenCalledTimes(1));
+      expect((CREATION.mutateAsync.mock.calls[0]![0] as Record<string, unknown>).commission_amount).toBeUndefined();
+    } finally {
+      DEFAUTS.set(11, duPersonnel);
+    }
   });
 });
 

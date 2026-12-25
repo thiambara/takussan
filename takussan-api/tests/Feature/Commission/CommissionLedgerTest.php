@@ -109,6 +109,36 @@ class CommissionLedgerTest extends ApiTestCase
             ]])->all();
     }
 
+    /**
+     * TCK-3626 (P304.04) — une vente créée par le corps du formulaire : il envoie la commission, prix × taux de l'agence,
+     * et jamais `commission_rate`. Avant, il n'envoyait ni l'un ni l'autre, et le grand livre restait vide.
+     */
+    public function test_a_sale_created_with_the_form_body_reaches_the_ledger(): void
+    {
+        $this->agency->update(['commission_rate' => 8]);
+        $negociateur = $this->agentAtRate(30);
+        $this->actingAsApi($negociateur);
+        $this->getJson("/api/leases/defaults?property_id={$this->property->id}")->assertOk()
+            ->assertJsonPath('data.agency_commission_rate.value', 8);
+
+        $id = $this->postJson('/api/leases', [
+            'property_id' => $this->property->id,
+            'tenant_id' => $this->tenant->id,
+            'type' => 'sale',
+            'start_date' => '2026-07-15',
+            'sale_price' => 50_000_000,
+            'deposit_amount' => 0,
+            'payment_frequency' => 'monthly',
+            'payment_day' => 1,
+            'commission_amount' => 4_000_000,
+        ])->assertCreated()->json('data.id');
+        $lease = Lease::query()->findOrFail($id);
+
+        $this->assertEquals(4_000_000, $lease->commission_amount);
+        $this->activate($lease);
+        $this->assertEquals(1_200_000, $this->entries($lease)[$negociateur->id]['amount']);
+    }
+
     /** @return array{0: User, 1: User, 2: User, 3: Lease} */
     private function scenarioAc9(): array
     {

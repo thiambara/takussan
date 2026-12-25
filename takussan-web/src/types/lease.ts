@@ -192,7 +192,7 @@ export interface LeaseAbilities {
   readonly mark_property_rented?: boolean;
   /** TCK-3610 (P300.09) — la vente est signée, son bien n'est pas encore « Vendu », et le lecteur peut l'y passer. */
   readonly mark_property_sold?: boolean;
-  /** TCK-3578 (P304.03) — modifier les termes : un brouillon de location, par qui gère le bail. */
+  /** TCK-3578 (P304.03) — modifier les termes : un brouillon, par qui gère le bail. */
   readonly edit_terms?: boolean;
   /** TCK-3011 — poser une ligne (charges, régularisation, pénalité) sur un bail qui court. */
   readonly add_payment?: boolean;
@@ -398,7 +398,7 @@ export type LeaseDefaults = {
    * pour une vente. Absent d'une API antérieure.
    */
   readonly confirmed_stays?: readonly SejourConfirme[];
-  /** Au personnel seul, en INFORMATION : jamais un terme du bail (le bail suit le taux de l'agence). */
+  /** À qui fixe la commission seul, et jamais un terme du bail ; il préremplit la commission d'une vente (TCK-3626). */
   readonly agency_commission_rate?: DefautDuBail | null;
   /** TCK-2832 — l'appelant écrit les réglages de bail de l'agence du bien : l'encart montre « Modifier ». */
   readonly can_edit_agency_settings?: boolean;

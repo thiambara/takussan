@@ -3956,6 +3956,8 @@
       "tax": "TVA",
       "taxValue": "{rate}% ({amount})",
       "ecartDeTva": "TVA de cette facture : {facture} %. Taux de votre agence : {agence} %.",
+      "echeancePassee": "L'échéance du {date} est passée. Choisissez-en une nouvelle pour envoyer la facture.",
+      "nouvelleEcheance": "Nouvelle échéance",
       "sending": "Yónnee…",
       "send": "Yónnee",
       "working": "…",
@@ -4812,7 +4814,10 @@
       },
       "commission": {
         "titre": "Commission",
-        "aide": "Taux de l’agence, appliqué aux reversements"
+        "aide": "Taux de l’agence, appliqué aux reversements",
+        "gestion": "Commission de gestion",
+        "aideVente": "Prix × taux de l’agence ({taux})",
+        "aideLocation": "Ce que l’agence perçoit pour ce bail, ou 0"
       },
       "indemnite": {
         "titre": "Indemnité de départ",
@@ -4844,6 +4849,7 @@
         "echeance": "Échéance",
         "penalite": "Pénalité",
         "commission": "Commission",
+        "gestion": "Commission de gestion",
         "indemnite": "Indemnité de départ",
         "preavis": "Préavis"
       },
@@ -5203,6 +5209,7 @@
           "deleted": "Bail supprimé",
           "lease_rent_reviewed": "Loyer révisé",
           "lease_expired": "Bail arrivé à son terme",
+          "lease_schedule_gap": "Mois sans loyer signalés",
           "tenant_welcomed": "Locataire accueilli",
           "deposit_refunded": "Caution restituée",
           "deposit_refund_reversed": "Restitution de caution annulée",
@@ -9438,6 +9445,7 @@
         "lease_created": "Bail créé",
         "lease_renewed": "Bail renouvelé",
         "lease_expired": "Bail arrivé à échéance",
+        "lease_schedule_gap": "Mois sans loyer signalés",
         "lease_rent_reviewed": "Loyer révisé",
         "lease_renewal_schedule_cancelled": "Renouvellement programmé annulé",
         "lease_termination_schedule_cancelled": "Fin de bail programmée annulée",
@@ -13154,6 +13162,8 @@
         "duree": "Durée",
         "loyer": "Loyer mensuel",
         "caution": "Caution",
+        "termes": "Termes du bail",
+        "termesAide": "Repris du bien et des réglages de l’agence. Corrigez-les si ce bail en diffère ; 0 pour ce que vous n’appliquez pas.",
         "garant": "Garant",
         "garantAide": "Pièce d’identité à recevoir avant la signature.",
         "repris": "{n, plural, one {Un champ repris de la candidature.} other {# champs repris de la candidature.}} Une fois le bail signé, le bien est loué dès le début du bail et la fiche de {prenom} vous propose l’étape Gagné.",
@@ -20615,6 +20625,7 @@
         "lease_late_fees": "Frais de retard sur les baux",
         "lease_early_terminations": "Résiliations anticipées confirmées",
         "lease_expirations": "Baux échus clôturés",
+        "lease_schedule_extensions": "Échéanciers prolongés",
         "lease_payment_schedule": "Échéancier des loyers",
         "lease_payment_reminders": "Rappels de loyer",
         "lease_commission_entries": "Écritures de commission",
@@ -23559,7 +23570,9 @@
       "graceDaysInvalid": "Nombre de jours de grâce invalide (de 0 à 30).",
       "earlyTerminationInvalid": "Indemnité invalide (0 à 12 mois).",
       "noticePeriodInvalid": "Préavis invalide (1 à 365 jours).",
-      "rentReviewCapInvalid": "Plafond de révision invalide (0 à 100 %)."
+      "rentReviewCapInvalid": "Plafond de révision invalide (0 à 100 %).",
+      "commissionRequired": "Saisissez la commission de l’agence, ou 0.",
+      "commissionNonNegative": "La commission doit être ≥ 0."
     },
     "maintenance": {
       "propertyRequired": "Tànnal benn kër.",
@@ -25249,6 +25262,10 @@
           "title": "Bayle {reference} xaatimu na",
           "body": "Ñaari wàll yi xaatim nañu bayle {reference} bu {property}. Leegi mu ngi dox."
         },
+        "schedule_gap": {
+          "title": "{count, plural, one {Un mois sans loyer : bail {reference}} other {# mois sans loyer : bail {reference}}}",
+          "body": "{count, plural, one {Aucun loyer n’a été émis en {from} pour le bail {reference} ({property}). Il n’est pas créé d’office : saisissez-le s’il est dû.} other {Aucun loyer n’a été émis pour # mois du bail {reference} ({property}), entre {from} et {to}. Ils ne sont pas créés d’office : saisissez ceux qui sont dus.}}"
+        },
         "rent_reviewed_landlord": {
           "title": "Loyer révisé : {reference}",
           "body": "Le loyer du bail {reference} pour {property} passe de {old} à {new} à partir du {effective_date}."
@@ -25536,6 +25553,7 @@
       },
       "lease": {
         "signature_requested": "Signer",
+        "schedule_gap": "Vérifier",
         "overlaps_confirmed_stays": "Résoudre"
       },
       "payout": {
