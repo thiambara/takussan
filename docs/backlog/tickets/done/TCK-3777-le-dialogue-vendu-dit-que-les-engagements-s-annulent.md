@@ -4,7 +4,7 @@ title: "Le dialogue « Vendu » dit que les engagements s'annulent"
 status: done
 phase: P1
 family: front
-estimate: XS
+estimate: S
 wave: null
 created: 2026-12-25
 updated: 2026-12-25
