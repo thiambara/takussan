@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Enums\Currency;
+use App\Models\Enums\LeaseType;
 use App\Models\Invoice;
 use App\Models\Lease;
 use App\Notifications\Concerns\RetriesWithBackoff;
@@ -68,8 +69,8 @@ class LeaseEarlyTerminationNotification extends Notification implements ShouldQu
             ? (float) $this->lease->early_termination_penalty_amount
             : null;
 
-        $subjectKey = "notifications.lease_early_termination.{$this->transition}.subject";
-        $introKey = "notifications.lease_early_termination.{$this->transition}.intro";
+        $subjectKey = $this->key('subject');
+        $introKey = $this->key('intro');
 
         $message = (new MailMessage)
             ->subject(__($subjectKey, ['reference' => $reference]))
@@ -83,6 +84,14 @@ class LeaseEarlyTerminationNotification extends Notification implements ShouldQu
         }
 
         return $message->salutation(__('notifications.salutation'));
+    }
+
+    /** TCK-3780 (P326.06) — a sale is « cancelled », never « terminated »: its own texts. */
+    private function key(string $part): string
+    {
+        $group = $this->lease->type === LeaseType::Sale ? 'sale_cancellation' : 'lease_early_termination';
+
+        return "notifications.{$group}.{$this->transition}.{$part}";
     }
 
     /**
@@ -100,7 +109,7 @@ class LeaseEarlyTerminationNotification extends Notification implements ShouldQu
                 : null,
             'invoice_id' => $this->invoice?->id ?? $this->lease->early_termination_invoice_id,
             'reason' => $this->lease->early_termination_reason,
-            'title' => __("notifications.lease_early_termination.{$this->transition}.subject", [
+            'title' => __($this->key('subject'), [
                 'reference' => $this->lease->reference_number ?? '#'.$this->lease->id,
             ]),
         ];

@@ -42,6 +42,7 @@ import { detailMontantDu } from '@/components/payments/montant-du';
 import { LeaveReviewCta } from '@/components/reviews/LeaveReviewCta';
 import { canLeaseLeaveReview } from '@/components/reviews/reviewEligibility';
 import { BarreDAction } from '@/components/ui/barre-d-action';
+import { EcrireA } from '@/components/messages/EcrireA';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { FeuilleDuBas } from '@/components/ui/feuille-du-bas';
 import { IconeDeLigne, LigneDeListe } from '@/components/ui/ligne-de-liste';
@@ -80,6 +81,7 @@ import { OngletDocumentsDuBail, OngletHistoriqueDuBail } from './fiche/OngletsDu
 import { Carte, Partie, TitreBloc, type PartieDuBail } from './fiche/PiecesDuBail';
 import {
   echeanceAPayer,
+  estLAcheteur,
   estLeLocataireDuBail,
   gestePrincipal,
   gestesSecondaires,
@@ -292,6 +294,7 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
   };
   const choisirOnglet = (o: Onglet) => remplacer({ onglet: o === 'dossier' ? null : o });
 
+  const nomDeLAgent = lease.agent ? (lease.agent.full_name ?? nomCompletDe(lease.agent) ?? '—') : '';
   const parties: PartieDuBail[] = [
     !locataire && lease.tenant
       ? { qualite: 'locataire' as const, nom: nomLocataire ?? reference, initiales: initialesDe(lease.tenant), telephone: lease.tenant.phone ?? null }
@@ -300,7 +303,7 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
       ? { qualite: 'bailleur' as const, nom: lease.landlord.full_name ?? nomCompletDe(lease.landlord) ?? '—', initiales: initialesDe(lease.landlord), telephone: lease.landlord.phone ?? null }
       : null,
     lease.agent
-      ? { qualite: 'agent' as const, nom: lease.agent.full_name ?? nomCompletDe(lease.agent) ?? '—', initiales: initialesDe(lease.agent), telephone: lease.agent.phone ?? null }
+      ? { qualite: 'agent' as const, nom: nomDeLAgent, initiales: initialesDe(lease.agent), telephone: lease.agent.phone ?? null }
       : null,
   ].filter((p): p is PartieDuBail => p !== null);
 
@@ -506,6 +509,20 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
                 <BienDuBailALouer leaseId={lease.id} property={lease.property} statut={statutAProposer} ouvert={passerLeBien} onOuvrir={setPasserLeBien} />
               ) : null}
               <EarlyTerminationBanner lease={lease} canCancel={a?.cancel_early_termination === true} locataire={locataire} />
+              {lease.status === 'active' && estLAcheteur(lease) ? (
+                // TCK-3780 (P326.06) — l'acheteur n'annule pas la vente : il le demande à l'agence, à son agent s'il en a un.
+                <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground" data-testid="annuler-l-achat">
+                  <p>{t('gestes.annulerLAchat')}</p>
+                  {lease.agent ? (
+                    <EcrireA
+                      personne={{ id: lease.agent.id, nom: nomDeLAgent }}
+                      libelle={t('gestes.ecrire')}
+                      titre={t('gestes.messageA', { nom: nomDeLAgent })}
+                      className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                    />
+                  ) : null}
+                </div>
+              ) : null}
               <DepositRefundBanner
                 lease={lease}
                 canRefund={a?.refund_deposit === true}
@@ -652,7 +669,7 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
       {a?.renew ? <LeaseRenewalDialog open={ouvert === 'renouveler'} onOpenChange={(o) => (o ? setGesteOuvert('renouveler') : fermerLeGeste())} parent={lease} /> : null}
       {a?.request_early_termination ? (
         <EarlyTerminationDialog
-          open={ouvert === 'preavis' || ouvert === 'resilier'}
+          open={ouvert === 'preavis' || ouvert === 'resilier' || ouvert === 'annulerLaVente'}
           onOpenChange={(o) => (o ? undefined : fermerLeGeste())}
           lease={lease}
         />
@@ -785,6 +802,7 @@ const ICONES: Record<GesteSecondaire, typeof Wallet> = {
   generer: CalendarPlus,
   preavis: Send,
   resilier: LogOut,
+  annulerLaVente: LogOut,
   abandonner: Trash2,
 };
 
@@ -811,7 +829,7 @@ function ListeDesGestes({
 }) {
   const t = useTranslations('lease.fiche.gestes');
   const libelle = (g: GesteSecondaire) => (g === 'generer' && enCours ? t('generation') : t(g));
-  const estDeFin = (g: GesteSecondaire) => g === 'preavis' || g === 'resilier' || g === 'abandonner';
+  const estDeFin = (g: GesteSecondaire) => g === 'preavis' || g === 'resilier' || g === 'annulerLaVente' || g === 'abandonner';
   const courants = gestes.filter((g) => !estDeFin(g));
   const fin = gestes.find(estDeFin) ?? null;
   const raison = abandonEmpeche ? (

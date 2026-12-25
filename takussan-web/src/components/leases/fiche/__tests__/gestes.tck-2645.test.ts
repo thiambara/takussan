@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { LeaseWithRelations } from '@/lib/queries/leases';
 import type { LeaseAbilities, LeasePayment } from '@/types/lease';
-import { echeancierExiste, gestePrincipal, gestesSecondaires } from '../gestes';
+import { echeancierExiste, estLeLocataireDuBail, gestePrincipal, gestesSecondaires } from '../gestes';
 
 const GESTION: LeaseAbilities = {
   renew: true,
@@ -180,5 +180,24 @@ describe('gestesSecondaires — « Modifier les termes » (TCK-3578, P304.03)', 
     expect(gestesSecondaires(bail({ status: 'draft', abilities: { ...GESTION, edit_terms: true } }))[0]).toBe('termes');
     expect(gestesSecondaires(bail({ status: 'draft', abilities: { ...GESTION, edit_terms: false } }))).not.toContain('termes');
     expect(gestesSecondaires(bail({ status: 'draft' }))).not.toContain('termes');
+  });
+});
+
+describe('une vente signée (TCK-3780, ADR-0151)', () => {
+  it('l’agence et le vendeur l’annulent ; l’acheteur garde ses gestes de client, sans préavis ni annulation', () => {
+    expect(gestesSecondaires(bail({ type: 'sale' }))).toContain('annulerLaVente');
+    expect(gestesSecondaires(bail({ type: 'sale' }))).not.toContain('resilier');
+    expect(gestesSecondaires(bail())).toContain('resilier');
+
+    // L'API ne sert plus ni `give_notice` ni `request_early_termination` à l'acheteur ; il signe comme `tenant`.
+    const achat = bail({ type: 'sale', can_sign_as: ['tenant'], abilities: { ...LOCATAIRE, give_notice: false, request_early_termination: false } });
+    expect(estLeLocataireDuBail(achat)).toBe(true);
+    expect(estLeLocataireDuBail({ ...achat, abilities: undefined })).toBe(false);
+    expect(gestesSecondaires(achat)).toEqual(['document']);
+    expect(gestePrincipal(achat, ctx([echeance({ payment_type: 'deposit', amount_due: 5_000_000 })]))?.type).toBe('payer');
+    expect(gestePrincipal(achat, ctx([]))).toEqual({ type: 'contrat' });
+
+    // Sur une location, le rôle de signataire ne suffit pas : `give_notice` décide seul.
+    expect(estLeLocataireDuBail(bail({ can_sign_as: ['tenant'] }))).toBe(false);
   });
 });

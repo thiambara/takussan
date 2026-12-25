@@ -243,6 +243,22 @@ return [
         ],
     ],
 
+    // TCK-3780 (P326.06, ADR-0151 § 5) — la rupture d'une vente signée.
+    'sale_cancellation' => [
+        'requested' => [
+            'subject' => 'Sale cancellation requested — contract :reference',
+            'intro' => 'The cancellation of the sale has been requested on contract :reference. Effective date: :date.',
+        ],
+        'cancelled' => [
+            'subject' => 'Sale cancellation withdrawn — contract :reference',
+            'intro' => 'The cancellation request on contract :reference has been withdrawn. The sale remains active.',
+        ],
+        'confirmed' => [
+            'subject' => 'Sale cancelled — contract :reference',
+            'intro' => 'The sale under contract :reference is cancelled as of :date.',
+        ],
+    ],
+
     'lease_rent_reviewed' => [
         'subject' => 'Rent review — lease :reference',
         'greeting' => 'Hello,',

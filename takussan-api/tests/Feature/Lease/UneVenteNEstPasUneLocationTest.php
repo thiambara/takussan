@@ -18,6 +18,7 @@ use App\Models\LeasePayment;
 use App\Models\Property;
 use App\Models\TenantOnboardingChecklist;
 use App\Models\User;
+use App\Notifications\LeaseEarlyTerminationNotification;
 use App\Notifications\TenantInventoryReminderNotification;
 use App\Notifications\TenantWelcomeNotification;
 use App\Services\Lease\BauxEnCours;
@@ -314,5 +315,58 @@ class UneVenteNEstPasUneLocationTest extends TestCase
         $this->assertSame(LeaseStatus::PendingSignature, $enfant->fresh()->status);
         $this->assertSame(LeaseStatus::Active, $vente->fresh()->status);
         $this->assertTrue(BauxEnCours::placePrise($enfant), 'plus d\'exception pour la vente que renouvelle le contrat');
+    }
+
+    /* ─────────────── § 5 — l'annulation (P326.06) ─────────────── */
+
+    public function test_l_acheteur_ne_rompt_pas_une_vente_signee_l_agence_et_le_vendeur_si(): void
+    {
+        $agent = User::factory()->withAgentProfile($this->agence)->create();
+        $droits = fn (Lease $contrat, User $qui) => array_intersect_key($this->gestes($contrat, $qui), array_flip(['request_early_termination', 'cancel_early_termination', 'give_notice']));
+        $date = ['effective_date' => now()->addDays(31)->toDateString()];
+
+        foreach ([$this->bailleur, $agent] as $auteur) {
+            $vente = $this->vente(['status' => LeaseStatus::Active]);
+            $this->assertSame(['request_early_termination' => false, 'cancel_early_termination' => false, 'give_notice' => false], $droits($vente, $this->client));
+            Sanctum::actingAs($this->client);
+            $this->postJson("/api/leases/{$vente->id}/early-termination", $date)->assertForbidden();
+
+            $this->assertTrue($droits($vente, $auteur)['request_early_termination']);
+            Sanctum::actingAs($auteur);
+            $this->postJson("/api/leases/{$vente->id}/early-termination", $date)->assertCreated();
+
+            // Ni revenir sur l'annulation demandée par l'agence.
+            $this->assertFalse($droits($vente, $this->client)['cancel_early_termination']);
+            Sanctum::actingAs($this->client);
+            $this->deleteJson("/api/leases/{$vente->id}/early-termination")->assertForbidden();
+        }
+
+        $location = $this->location(['status' => LeaseStatus::Active]);
+        $this->assertSame(['request_early_termination' => true, 'cancel_early_termination' => false, 'give_notice' => true], $droits($location, $this->client));
+        Sanctum::actingAs($this->client);
+        $this->postJson("/api/leases/{$location->id}/early-termination", $date)->assertCreated();
+        $this->deleteJson("/api/leases/{$location->id}/early-termination")->assertOk();
+    }
+
+    public function test_l_avis_d_annulation_d_une_vente_ne_parle_ni_de_bail_ni_de_resiliation(): void
+    {
+        $vente = $this->vente(['status' => LeaseStatus::Terminating, 'early_termination_effective_date' => now()->addDays(31)]);
+        $location = $this->location(['status' => LeaseStatus::Terminating, 'early_termination_effective_date' => now()->addDays(31)]);
+
+        foreach (['requested', 'cancelled', 'confirmed'] as $etape) {
+            foreach (['fr' => '/\bbail\b|résili|locat/iu', 'en' => '/\blease|terminat|tenan/iu'] as $langue => $motsDeLocation) {
+                app()->setLocale($langue);
+                $textes = function (Lease $contrat) use ($etape): string {
+                    $avis = new LeaseEarlyTerminationNotification($contrat, $etape);
+                    $courriel = $avis->toMail($this->client);
+
+                    return implode(' ', [$courriel->subject, ...$courriel->introLines, $avis->toArray($this->client)['title']]);
+                };
+                $this->assertDoesNotMatchRegularExpression($motsDeLocation, $textes($vente));
+                $this->assertStringContainsString($vente->reference_number, $textes($vente));
+                $this->assertStringNotContainsString('notifications.', $textes($vente));
+                $this->assertMatchesRegularExpression($motsDeLocation, $textes($location));
+            }
+        }
     }
 }

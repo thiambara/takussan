@@ -881,3 +881,29 @@ describe('TCK-3578 (P304.03) — les termes d’un brouillon', () => {
     }
   });
 });
+
+describe('TCK-3780 — l’annulation d’une vente signée (ADR-0151)', () => {
+  const vente = { type: 'sale', monthly_rent: null, sale_price: 45_000_000, end_date: null };
+
+  it('l’agence et le vendeur lisent « Annuler la vente », sans préavis ni indemnité', () => {
+    etat.lease = bail(GESTION, vente);
+    monter();
+    ouvrirLesGestes();
+    expect(within(screen.getByTestId('feuille-gestes')).getByRole('button', { name: fr.lease.fiche.gestes.annulerLaVente })).toBeInTheDocument();
+    expect(screen.queryByText(fr.lease.fiche.gestes.resilier)).toBeNull();
+    expect(screen.queryByTestId('annuler-l-achat')).toBeNull();
+  });
+
+  it('l’acheteur est invité à écrire à l’agence, sur une vente active seulement', () => {
+    const acheteur = { ...LOCATAIRE, request_early_termination: false, give_notice: false };
+    etat.lease = bail(acheteur, { ...vente, can_sign_as: ['tenant'] });
+    const { unmount } = monter();
+    expect(screen.getByTestId('annuler-l-achat')).toHaveTextContent(fr.lease.fiche.gestes.annulerLAchat);
+    expect(screen.queryByText(fr.lease.fiche.gestes.preavis)).toBeNull();
+    unmount();
+
+    etat.lease = bail(LOCATAIRE, { can_sign_as: ['tenant'] });
+    monter();
+    expect(screen.queryByTestId('annuler-l-achat')).toBeNull();
+  });
+});

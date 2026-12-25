@@ -51,6 +51,7 @@ function daysFromTodayTo(iso: string): number {
  */
 export function EarlyTerminationBanner({ lease, canCancel = true, locataire = false }: EarlyTerminationBannerProps) {
   const t = useTranslations('lease.early_termination');
+  const vente = lease.type === 'sale'; // TCK-3780 — une vente s'annule, et se maintient.
   const fmt = useFormatteurs();
   const messageErreur = useMessageErreurApi();
   const cancel = useCancelEarlyTermination(lease.id);
@@ -75,13 +76,13 @@ export function EarlyTerminationBanner({ lease, canCancel = true, locataire = fa
     try {
       await cancel.mutateAsync();
       toast.add({
-        title: t('cancelled_toast_title'),
-        description: t('cancelled_toast_body'),
+        title: t(vente ? 'sale.cancelled_toast_title' : 'cancelled_toast_title'),
+        description: t(vente ? 'sale.cancelled_toast_body' : 'cancelled_toast_body'),
         type: 'success',
       });
     } catch (err) {
       toast.add({
-        title: t('cancel_failed_title'),
+        title: t(vente ? 'sale.cancel_failed_title' : 'cancel_failed_title'),
         description: messageErreur(err, t('error_generic')),
         type: 'error',
       });
@@ -98,7 +99,7 @@ export function EarlyTerminationBanner({ lease, canCancel = true, locataire = fa
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <p className="text-xs font-semibold uppercase tracking-wide text-warning">
-            {t('banner_eyebrow')}
+            {t(vente ? 'sale.banner_eyebrow' : 'banner_eyebrow')}
           </p>
           <h3 className="text-base font-semibold">
             {remaining !== null && remaining > 0
@@ -132,7 +133,7 @@ export function EarlyTerminationBanner({ lease, canCancel = true, locataire = fa
                   }}
                   disabled={cancel.isPending}
                 >
-                  {cancel.isPending ? t('submitting') : t('confirm_cancel')}
+                  {cancel.isPending ? t('submitting') : t(vente ? 'sale.confirm_cancel' : 'confirm_cancel')}
                 </Button>
               </>
             ) : (
@@ -142,7 +143,7 @@ export function EarlyTerminationBanner({ lease, canCancel = true, locataire = fa
                 type="button"
                 onClick={() => setConfirmingCancel(true)}
               >
-                {t('banner_cancel_request')}
+                {t(vente ? 'sale.banner_cancel_request' : 'banner_cancel_request')}
               </Button>
             )}
           </div>
