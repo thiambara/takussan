@@ -9722,7 +9722,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un locataire déjà dans les lieux est accueilli et relancé pour signer un état des lieux d'entrée
 - Réf : P324.09
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : à partir de quand un bail déjà commencé n'a plus d'entrée à faire
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Tenant/TenantOnboardingService.php:31-75`, `takussan-api/app/Listeners/Lease/SendTenantWelcomeNotification.php:39`, `takussan-api/app/Console/Commands/RemindTenantOnboarding.php`
 - Constat :
@@ -9732,10 +9732,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - P299.07 compte les sept jours depuis la création de la liste pour un bail signé après son début, sans distinguer quelques jours de six mois.
   - Établi comment : lecture, puis test temporaire (`tenant-onboarding:remind` joué le 18).
 - Piste : à décider (V7). Pas de liste d'entrée ni de bienvenue quand le bail est déclaré repris (P324.01), ou commencé depuis plus d'un délai choisi. Test : bail de six mois → aucun rappel ; bail signé trois jours après l'entrée → rappel inchangé.
+- Mesure (2026-12-25, 403d6723a, mesureur) : relu `TenantOnboardingService::create()`, `SendTenantWelcomeNotification`, `RemindTenantOnboarding`, `TenantOnboardingChecklist::scopePending()`, `LeaseAttention::onboarding()`, `EntreeDansLesLieux.tsx`, TCK-2368 et TCK-3545 ; test temporaire (retiré ; activation papier par HTTP par l'administrateur, base de test, avis simulés, charge 9 à 11 sur 8 cœurs), bail du 1er juin activé le 10 décembre → bienvenue envoyée et liste créée ; aucun rappel le 11 ni le 16 ; le 18 à 11 h, un rappel au locataire et un à l'administrateur, et le motif `onboarding_incomplete` sur le bail dans la liste de l'agence, ce que l'explorateur n'avait que lu ; pas de second rappel le 19. Témoin, bail du 7 décembre activé le même jour → exactement la même suite : rien ne distingue trois jours de six mois. L'effet est borné à un rappel par personne, mais le motif et le bloc « Votre entrée dans les lieux » de l'accueil du locataire restent tant que la liste est ouverte (lu). Seuls un renouvellement, un locataire sans compte ou le réglage `tenant_onboarding_enabled` de toute l'agence évitent la liste (lu). Le constat tient. Classement : V7, le délai au-delà duquel un locataire est réputé en place est un choix de produit, et TCK-3545 a gardé exprès le rappel pour un bail signé après son début. Recommandation : ni liste d'entrée ni bienvenue quand le bail a commencé plus de trente jours avant sa signature, ou quand il est déclaré repris si P324.01 retient cette déclaration ; en deçà, rien ne change ; les listes déjà créées restent telles quelles.
 
 ### Petites améliorations
 - Réf : P324.10
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : ce que le formulaire dit d'un bail déjà commencé
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/components/leases/creation/TotalALEntreeDuBail.tsx`, `takussan-api/app/Services/Lease/LeaseAttention.php:260-275`
 - Constat :
@@ -9743,3 +9744,4 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le motif « loyer en retard » de la file compte sa grâce depuis l'échéance, la pénalité depuis la signature (lu ; laissé exprès par TCK-3621). Son docblock dit encore « la règle de `LateFeeCalculator` », ce qui n'est plus vrai.
   - Établi comment : lecture seule.
 - Piste : dire au formulaire combien de loyers seront déjà échus à la signature ; corriger le docblock.
+- Mesure (2026-12-25, 403d6723a, mesureur) : relu `TotalALEntreeDuBail.tsx`, `totalALEntreeDuBail()`, `CreateLeaseForm.tsx`, `LeaseAttention::latePayments()`, `LateFeeCalculator::debutDeGrace()` et TCK-3621. Le total ne dépend que du loyer, des charges, de la caution, des mois d'avance et des frais : ni le composant ni son calcul ne reçoivent la date de début, et le champ « début » n'a aucun texte propre à une date passée (lu, non joué à l'écran). Test temporaire (retiré ; activation papier par HTTP, base de test, charge 9 à 11 sur 8 cœurs), bail du 1er juin activé le 10 décembre, cinq jours de grâce, relu le 11 → motif `rent_late` présent, pénalité non applicable ; le 16, les deux valent : le docblock de `latePayments()`, « la règle de `LateFeeCalculator` », est donc faux, alors que l'écart de comportement est voulu (TCK-3621, hors périmètre). Les deux points du constat tiennent. Classement : V7, la phrase du formulaire est un texte métier neuf ; le docblock seul relèverait de A6, mais l'entrée n'a qu'un statut. Recommandation : corriger le docblock sans attendre (grâce comptée depuis l'échéance seule, à la différence de la pénalité) ; pour le formulaire, attendre P324.01, qui décide si ces loyers sont écrits, puis dire sous la date de début combien de loyers seront déjà échus.
