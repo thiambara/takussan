@@ -19,7 +19,7 @@ interface VersionChangeeAilleursProps {
 export function VersionChangeeAilleurs({ version, onRepartir, champId }: VersionChangeeAilleursProps) {
   const t = useTranslations('common.relecture');
   return (
-    <div role="status" className="rounded-lg border border-warning/40 bg-warning/[0.07] px-3 py-2 text-pretty text-ui" data-slot="version-changee-ailleurs">
+    <div role="status" className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-pretty text-ui" data-slot="version-changee-ailleurs">
       <p className="break-words">{t('versionChangee', { version: version.trim() === '' ? t('vide') : version })}</p>
       <button
         type="button"

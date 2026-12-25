@@ -59,10 +59,10 @@ interface DirectoryResponse {
 }
 
 /** L'API garde une clé absente telle quelle, et vide la liste d'une clé à `[]`. */
-type DirectoryPayload = Partial<DirectoryResponse['data']>;
+type DirectoryPayload = { readonly languages?: readonly string[]; readonly neighborhood_ids?: readonly number[] };
 
 interface SaisieDeLAnnuaire {
-  readonly langues: string[];
+  readonly langues: readonly string[];
   readonly quartiers: readonly QuartierChoisi[];
 }
 
