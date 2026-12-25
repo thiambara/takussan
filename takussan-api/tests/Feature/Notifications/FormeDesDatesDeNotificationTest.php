@@ -36,6 +36,8 @@ use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\MaintenanceRequest;
 use App\Models\Profiles\AgencyAdminProfile;
+use App\Models\Profiles\AgentProfile;
+use App\Models\Profiles\OwnerProfile;
 use App\Models\PropertyCalendarFeed;
 use App\Models\PropertyVisit;
 use App\Models\RoleDelegation;
@@ -116,6 +118,8 @@ class FormeDesDatesDeNotificationTest extends TestCase
         NotificationCode::VisitNoShow,
         // TCK-3603 — l'avis de l'agence suspendue, à la place du rappel.
         NotificationCode::VisitAgencySuspended,
+        // TCK-3732 — celui de l'agence fermée, sans personnel ni bailleur.
+        NotificationCode::VisitAgencyClosed,
         // TCK-2873 — la contre-offre au client (`valid_until`, un JOUR).
         NotificationCode::BookingCounterOfferReceived,
         // TCK-3535 — l'échéancier émis après l'activation, au locataire.
@@ -201,12 +205,20 @@ class FormeDesDatesDeNotificationTest extends TestCase
         app()->call([new SendPropertyVisitReminders, 'handle']);
         $this->property->agency->forceFill(['status' => AgencyStatus::Suspended])->save(); // TCK-3603
         app()->call([new SendPropertyVisitReminders, 'handle']);
+        // TCK-3732 — fermée, sans personnel ni bailleur ; un seul de ces deux avis part par créneau.
+        $visit->fresh()->forceFill(['metadata' => []])->save();
+        $agence = $this->property->agency;
+        foreach ([AgencyAdminProfile::class, AgentProfile::class, OwnerProfile::class] as $profil) {
+            $profil::query()->where('agency_id', $agence->id)->delete();
+        }
+        $agence->forceFill(['status' => AgencyStatus::Inactive])->save();
+        app()->call([new SendPropertyVisitReminders, 'handle']);
 
         foreach ([NotificationCode::VisitRequested, NotificationCode::VisitConfirmed, NotificationCode::VisitRescheduled,
             NotificationCode::VisitCancelled, NotificationCode::VisitReminder,
             NotificationCode::VisitRescheduledByVisitor, NotificationCode::VisitCancelledByVisitor,
             NotificationCode::VisitConfirmedByOwner /* TCK-2849 */, NotificationCode::VisitNoShow /* TCK-2871 */,
-            NotificationCode::VisitAgencySuspended /* TCK-3603 */] as $code) {
+            NotificationCode::VisitAgencySuspended /* TCK-3603 */, NotificationCode::VisitAgencyClosed /* TCK-3732 */] as $code) {
             $this->assertFormes($code);
         }
     }

@@ -6,6 +6,7 @@ use App\Models\Agency;
 use App\Models\Enums\AgencyStatus;
 use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\AgentProfile;
+use App\Models\Profiles\OwnerProfile;
 
 /**
  * TCK-3726 (ADR-0048, amendement du 2026-12-25, « l'agence qui ferme avec un compte ») — l'agence a-t-elle encore du
@@ -36,5 +37,16 @@ final class PresenceDansLAgence
         return $agence !== null
             && Agency::query()->whereKey($agence)->where('status', AgencyStatus::Inactive)->exists()
             && ! self::reste($agence);
+    }
+
+    /**
+     * TCK-3732 — la même, sans bailleur actif non plus : personne n'accueillera un séjour ni n'assurera une visite. Un
+     * bailleur actif, lui, tient encore ses dossiers.
+     */
+    public static function fermeeSansPersonne(?Agency $agence): bool
+    {
+        return $agence?->status === AgencyStatus::Inactive
+            && ! self::reste((int) $agence->id)
+            && ! OwnerProfile::query()->where('agency_id', $agence->id)->active()->exists();
     }
 }

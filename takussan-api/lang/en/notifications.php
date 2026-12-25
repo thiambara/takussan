@@ -655,6 +655,13 @@ return [
                 'mail_body' => "The agency managing :property is suspended on Takussan.\nThe visit planned on :scheduled_at is not guaranteed: check with the agency before you travel.",
                 'sms' => 'Takussan: the agency is suspended, your visit on :scheduled_at is not guaranteed.',
             ],
+            // TCK-3732 (P318.04) — in place of the reminder: the agency has closed, with no staff or landlord left.
+            'agency_closed' => [
+                'title' => 'Visit not guaranteed: :property',
+                'body' => 'The agency managing this property has closed: the visit on :scheduled_at is not guaranteed. You can cancel it from your visits.',
+                'mail_body' => "The agency managing :property has closed on Takussan.\nThe visit planned on :scheduled_at is not guaranteed: please do not travel.",
+                'sms' => 'Takussan: the agency has closed, your visit on :scheduled_at is not guaranteed.',
+            ],
             // TCK-2871 — the agency marked the visitor "No-show": the day (no time), and the property's
             // public link while it is still public (`_link` variants).
             'no_show' => [

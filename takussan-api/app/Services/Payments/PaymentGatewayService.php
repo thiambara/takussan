@@ -269,6 +269,8 @@ class PaymentGatewayService
             422,
             GestesDeLaReservation::PAS_ENCORE_ACCEPTEE,
         );
+        // TCK-3732 (P318.04) — de même pour un séjour que plus personne n'accueillera, checkout déjà ouvert compris.
+        abort_code_if($this->sejourSansPersonne($payment), 422, GestesDeLaReservation::AGENCE_FERMEE);
         abort_code_unless($this->isPayable($payment), 409, 'payment.not_payable');
 
         // V2 — un checkout encore ouvert est RENDU, pas doublé. Chez un autre fournisseur, il est
@@ -2003,7 +2005,14 @@ class PaymentGatewayService
         $status = $this->currentPaymentStatus($payment);
 
         // VERIF-596 passe 5 (M-E) — une échéance annulée par un renouvellement n'est plus due.
-        return ! in_array($status, [PaymentStatus::Paid, PaymentStatus::Refunded, PaymentStatus::Cancelled], true);
+        return ! in_array($status, [PaymentStatus::Paid, PaymentStatus::Refunded, PaymentStatus::Cancelled], true)
+            && ! $this->sejourSansPersonne($payment);
+    }
+
+    /** TCK-3732 — le paiement d'un séjour dont l'agence est fermée, sans personnel ni bailleur. */
+    private function sejourSansPersonne(Model $payment): bool
+    {
+        return $payment instanceof BookingPayment && $payment->booking !== null && GestesDeLaReservation::sejourSansPersonne($payment->booking);
     }
 
     /** TCK-3245 — le paiement d'une réservation en attente dont le bien est supprimé. */

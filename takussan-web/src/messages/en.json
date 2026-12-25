@@ -25066,6 +25066,10 @@
           "title": "Visit not guaranteed: {property}",
           "body": "The agency managing this property is suspended: the visit on {scheduled_at} is not guaranteed. You can cancel it from your visits."
         },
+        "agency_closed": {
+          "title": "Visit not guaranteed: {property}",
+          "body": "The agency managing this property has closed: the visit on {scheduled_at} is not guaranteed. You can cancel it from your visits."
+        },
         "no_show": {
           "title": "Missed visit: {property}",
           "body": "The visit planned on {date} did not take place. You can request another one."

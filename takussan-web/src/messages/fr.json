@@ -25066,6 +25066,10 @@
           "title": "Visite non assurée : {property}",
           "body": "L'agence qui gère ce bien est suspendue : la visite du {scheduled_at} n'est pas assurée. Vous pouvez l'annuler depuis vos visites."
         },
+        "agency_closed": {
+          "title": "Visite non assurée : {property}",
+          "body": "L'agence qui gère ce bien a fermé : la visite du {scheduled_at} n'est pas assurée. Vous pouvez l'annuler depuis vos visites."
+        },
         "no_show": {
           "title": "Visite manquée : {property}",
           "body": "La visite prévue le {date} n'a pas eu lieu. Vous pouvez en demander une autre."

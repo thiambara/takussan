@@ -116,6 +116,7 @@ final class NotificationClassification
         // TCK-2871 — une information au visiteur absent ; en reprendre une est facultatif.
         'visit.no_show' => [self::V, false],
         'visit.agency_suspended' => [self::V, false],
+        'visit.agency_closed' => [self::V, false],
 
         // ─── Messages et demandes de contact ──────────────────────────────────────────────
         // Un message se traite dans la messagerie, qui a ses propres non-lus.

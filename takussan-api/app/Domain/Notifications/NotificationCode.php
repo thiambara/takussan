@@ -117,6 +117,9 @@ enum NotificationCode: string
     case VisitNoShow = 'visit.no_show';
     /** TCK-3603 (P295.07) — au visiteur, à la place du rappel : l'agence est suspendue, la visite n'est pas assurée. */
     case VisitAgencySuspended = 'visit.agency_suspended';
+
+    /** TCK-3732 (P318.04) — la même place, quand l'agence est fermée et n'a plus ni personnel ni bailleur. */
+    case VisitAgencyClosed = 'visit.agency_closed';
     // Vers le visiteur qui a laissé un e-mail : l'accusé de réception de sa demande.
     case LeadAcknowledged = 'lead.acknowledged';
 
@@ -434,7 +437,7 @@ enum NotificationCode: string
             self::VisitCancelledByVisitor, self::VisitConfirmed, self::VisitRescheduled,
             self::VisitCancelled, self::VisitCancelledWindow, self::VisitCancelledByVisitorWindow,
             self::VisitConfirmedByOwner /* TCK-2849 */,
-            self::VisitAgencySuspended /* TCK-3603 */,
+            self::VisitAgencySuspended /* TCK-3603 */, self::VisitAgencyClosed /* TCK-3732 */,
             self::VisitNoShow /* TCK-2871 */ => NotificationType::Visit,
             self::MessageReceived, self::MessageGroupInvite, self::LeadReceived, self::LeadAcknowledged => NotificationType::Message,
             self::MessageMention /* TCK-2966 */ => NotificationType::Message,
@@ -512,7 +515,7 @@ enum NotificationCode: string
             self::VisitCancelledByVisitor, self::VisitConfirmed, self::VisitRescheduled,
             self::VisitCancelled, self::VisitCancelledWindow, self::VisitCancelledByVisitorWindow,
             self::VisitConfirmedByOwner /* TCK-2849 */,
-            self::VisitAgencySuspended /* TCK-3603 */,
+            self::VisitAgencySuspended /* TCK-3603 */, self::VisitAgencyClosed /* TCK-3732 */,
             self::VisitNoShow /* TCK-2871 */ => 'visit_reminder',
             self::ReviewToModerate, self::ReviewReceived => 'review_received',
             self::MessageReceived, self::MessageGroupInvite, self::LeadReceived => 'message_received',
@@ -654,7 +657,7 @@ enum NotificationCode: string
             self::VisitConfirmedByOwner => ['property' => self::PARAM_TEXT, 'scheduled_at' => self::PARAM_DATETIME, 'timezone' => self::PARAM_TEXT, 'owner' => self::PARAM_PERSON],
             // TCK-2871 — le JOUR de la visite manquée, à Dakar (une visite à tranche n'a pas d'heure) ;
             // le lien public du bien en paramètre facultatif ({@see optionalParams()}).
-            self::VisitAgencySuspended => ['property' => self::PARAM_TEXT, 'scheduled_at' => self::PARAM_DATETIME],
+            self::VisitAgencySuspended, self::VisitAgencyClosed => ['property' => self::PARAM_TEXT, 'scheduled_at' => self::PARAM_DATETIME],
             self::VisitNoShow => ['property' => self::PARAM_TEXT, 'date' => self::PARAM_DATE],
             self::KycSubmitted => ['agency' => self::PARAM_TEXT],
             self::KycVerified => [],
@@ -923,7 +926,7 @@ enum NotificationCode: string
             // TCK-2871 — « Absent » est un geste humain de l'agence, borné au point d'envoi comme les autres.
             self::VisitNoShow,
             // TCK-3603 — il prend la place du rappel, par les mêmes canaux.
-            self::VisitAgencySuspended,
+            self::VisitAgencySuspended, self::VisitAgencyClosed,
             // TCK-589 — le lien d'une invitation adressée à un NUMÉRO (geste humain de l'agence,
             // borné par numéro au point d'envoi) et l'avis à l'ancien numéro remplacé : leur
             // destinataire est un contact sans compte qu'on ne joint que par là. Sans préférence
@@ -976,6 +979,7 @@ enum NotificationCode: string
             self::AccountPhoneChanged, self::AccountEmailReleased,
             self::VisitConfirmed, self::VisitRescheduled, self::VisitCancelled, self::VisitCancelledWindow,
             self::VisitAgencySuspended /* TCK-3603 : transactionnel, sa visite n'est pas assurée */,
+            self::VisitAgencyClosed /* TCK-3732 : de même */,
             self::AgencySuspendedForClient /* TCK-3617 : transactionnel, son dossier est figé */,
             self::VisitNoShow /* TCK-2871 : transactionnel, la suite de sa visite */,
             self::LeadAcknowledged => true,
