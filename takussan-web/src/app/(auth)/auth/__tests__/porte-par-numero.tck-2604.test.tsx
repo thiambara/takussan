@@ -550,6 +550,8 @@ describe('les autres voies', () => {
     ['oauth_blocked', 'Ce compte est suspendu. Contactez le support pour en savoir plus.'],
     ['oauth_maintenance', 'Takussan est temporairement en maintenance.'],
     ['oauth_throttled', 'Trop de demandes en peu de temps. Patientez un instant avant de réessayer.'],
+    ['oauth_expired', 'La connexion a expiré ou est invalide. Recommencez.'],
+    ['oauth_unavailable', 'Un service partenaire n’a pas répondu correctement.'],
   ])('%s : la cause se dit, au numéro comme à l’e-mail', async (error, texte) => {
     await ouvrir({ error });
     expect(await screen.findByText(texte)).toBeInTheDocument();

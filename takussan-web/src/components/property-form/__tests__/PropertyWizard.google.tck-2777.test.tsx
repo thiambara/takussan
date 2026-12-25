@@ -385,6 +385,8 @@ describe('AC3 — revenue après un échec : /publish, l’annonce intacte, la f
     ['oauth_blocked', 'Ce compte est suspendu. Contactez le support pour en savoir plus.'],
     ['oauth_maintenance', 'Takussan est temporairement en maintenance.'],
     ['oauth_throttled', 'Trop de demandes en peu de temps. Patientez un instant avant de réessayer.'],
+    ['oauth_expired', 'La connexion a expiré ou est invalide. Recommencez.'],
+    ['oauth_unavailable', 'Un service partenaire n’a pas répondu correctement.'],
   ] as const)('%s : la feuille au numéro, l’annonce intacte, la cause dite', async (reprise, texte) => {
     monter({ etape: 3, reprise });
     const feuille = await screen.findByRole('dialog', { name: 'Dernière étape : votre numéro' });

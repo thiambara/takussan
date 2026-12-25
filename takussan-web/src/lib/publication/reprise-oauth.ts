@@ -32,6 +32,8 @@ const RETOURS_D_ECHEC: Readonly<Record<string, Readonly<Record<'echec' | RefusOA
     oauth_blocked: `/publish?${PARAMETRE_DE_REPRISE}=oauth_blocked`,
     oauth_maintenance: `/publish?${PARAMETRE_DE_REPRISE}=oauth_maintenance`,
     oauth_throttled: `/publish?${PARAMETRE_DE_REPRISE}=oauth_throttled`,
+    oauth_expired: `/publish?${PARAMETRE_DE_REPRISE}=oauth_expired`,
+    oauth_unavailable: `/publish?${PARAMETRE_DE_REPRISE}=oauth_unavailable`,
   },
 };
 

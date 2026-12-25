@@ -35,16 +35,19 @@ return [
         ],
     ],
 
+    // P296.08 (TCK-3588) — `guzzle` : les délais de chaque appel au fournisseur, que Socialite passe à son client.
     'google' => [
         'client_id' => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),
         'redirect' => env('GOOGLE_REDIRECT_URI'),
+        'guzzle' => ['connect_timeout' => 5, 'timeout' => 10],
     ],
 
     'facebook' => [
         'client_id' => env('FACEBOOK_CLIENT_ID'),
         'client_secret' => env('FACEBOOK_CLIENT_SECRET'),
         'redirect' => env('FACEBOOK_REDIRECT_URI'),
+        'guzzle' => ['connect_timeout' => 5, 'timeout' => 10],
     ],
 
     /*

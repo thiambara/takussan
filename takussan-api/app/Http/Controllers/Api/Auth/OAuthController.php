@@ -4,13 +4,13 @@ namespace App\Http\Controllers\Api\Auth;
 
 use App\Http\Controllers\Base\Controller;
 use App\Http\Requests\Auth\CallbackOAuthRequest;
+use App\Services\Auth\EchangeAvecLeFournisseur;
 use App\Services\Auth\OAuthProviderConfiguration;
 use App\Services\Auth\OAuthProvisioningService;
 use App\Services\Auth\OAuthSessionOpener;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
-use Laravel\Socialite\Contracts\User as SocialiteUser;
 use Laravel\Socialite\Facades\Socialite;
 
 /**
@@ -30,6 +30,7 @@ class OAuthController extends Controller
     public function __construct(
         private readonly OAuthProvisioningService $provisioning,
         private readonly OAuthProviderConfiguration $configuration,
+        private readonly EchangeAvecLeFournisseur $echange,
     ) {}
 
     public function redirect(string $provider): JsonResponse
@@ -57,8 +58,7 @@ class OAuthController extends Controller
         $cached = Cache::pull('oauth_state:'.$request->input('state'));
         abort_code_unless($cached && $cached['provider'] === $provider, 422, 'auth.oauth_state_invalid');
 
-        /** @var SocialiteUser $socialUser */
-        $socialUser = Socialite::driver($provider)->stateless()->user();
+        $socialUser = $this->echange->profil($provider);
 
         // Google asserts email verification via its OIDC contract; mark verified.
         $user = $this->provisioning->provision($provider, $socialUser, markEmailVerified: true);

@@ -1124,6 +1124,10 @@
         "reservation": "<b>Votre compte est ouvert.</b> Vous reprenez votre réservation dès que vous continuez.",
         "candidature": "<b>Votre compte est ouvert.</b> Vous reprenez votre dossier dès que vous continuez."
       }
+    },
+    "oauthRefus": {
+      "expire": "La connexion a expiré ou est invalide. Recommencez.",
+      "indisponible": "Un service partenaire n’a pas répondu correctement."
     }
   },
   "errors": {

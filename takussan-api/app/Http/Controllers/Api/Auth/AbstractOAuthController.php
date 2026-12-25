@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Auth;
 
 use App\Http\Controllers\Base\Controller;
 use App\Http\Requests\Api\Auth\OAuthCallbackRequest;
+use App\Services\Auth\EchangeAvecLeFournisseur;
 use App\Services\Auth\OAuthProviderConfiguration;
 use App\Services\Auth\OAuthProvisioningService;
 use App\Services\Auth\OAuthSessionOpener;
@@ -22,6 +23,7 @@ abstract class AbstractOAuthController extends Controller
     public function __construct(
         protected readonly OAuthProvisioningService $provisioning,
         protected readonly OAuthProviderConfiguration $configuration,
+        protected readonly EchangeAvecLeFournisseur $echange,
     ) {}
 
     /**
@@ -67,7 +69,7 @@ abstract class AbstractOAuthController extends Controller
             'auth.oauth_state_invalid',
         );
 
-        $socialUser = Socialite::driver($this->provider())->stateless()->user();
+        $socialUser = $this->echange->profil($this->provider());
 
         $user = $this->provisioning->provision(
             $this->provider(),
