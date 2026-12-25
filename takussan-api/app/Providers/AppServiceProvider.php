@@ -100,6 +100,7 @@ use App\Policies\PropertyVisitPolicy;
 use App\Policies\ReviewPolicy;
 use App\Policies\RoleDelegationPolicy;
 use App\Policies\TaskPolicy;
+use App\Rules\MotDePasseSansOctetNul;
 use App\Services\Admin\ScheduledRunRecorder;
 use App\Services\Auth\AccessTokenGate;
 use App\Services\Auth\OtpPreview;
@@ -272,7 +273,7 @@ class AppServiceProvider extends ServiceProvider
         // caractères, une lettre, un chiffre. L'API n'exigeait que `min:8` : un client qui
         // contournait le formulaire posait « aaaaaaaa ». Inscription, réinitialisation et
         // acceptation d'invitation passent toutes par `Password::defaults()`.
-        Password::defaults(fn () => Password::min(8)->max(72)->letters()->numbers());
+        Password::defaults(fn () => Password::min(8)->max(72)->letters()->numbers()->rules([new MotDePasseSansOctetNul]));
         // TCK-589 — le rappel UNIQUE de Sanctum (statut du compte + bornes de session).
         // Un second `authenticateAccessTokensUsing` écraserait celui-ci : TCK-600 ajoute
         // sa clause DANS `AccessTokenGate`, pas ici.

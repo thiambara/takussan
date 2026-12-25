@@ -180,6 +180,8 @@ return [
         'currency' => 'Xaalisu waxe bi war na bokk ci : :allowed.',
         'date_range' => 'Bés bi war na doon walla ëpp :start.',
         'strong_password' => 'Baatu-jubluwaay war na am 8 araf walla lu ko ëpp, ànd ak araf bu mag, araf bu ndaw, limam, ak araf bu jëm.',
+        // TCK-3651 (P301.04) — App\Rules\MotDePasseSansOctetNul.
+        'password_null_byte' => 'Le mot de passe contient un caractère invisible qui n’est pas accepté. Saisissez-le au clavier, sans le coller.',
         // TCK-598 — l'hôte d'une visite virtuelle hors de la liste d'autorisation (`config/catalogue.php`).
         'virtual_tour_host' => 'Lien bii du ñu ko nangu : YouTube, Vimeo, Matterport ak Kuula rekk lañuy nangu, ci https.',
         // TCK-2752 — la forme d'une date-heure reçue (App\Rules\InstantIso).

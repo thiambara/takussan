@@ -16,6 +16,7 @@ use App\Http\Middleware\RequireRecentTwoFactor;
 use App\Http\Middleware\RequireTwoFactor;
 use App\Http\Middleware\ResolveActiveProfile;
 use App\Http\Middleware\RestrictIpMiddleware;
+use App\Http\Middleware\RetirerLOctetNul;
 use App\Http\Middleware\SetLocaleMiddleware;
 use App\Http\Middleware\ShareRequestLogContext;
 use App\Http\Requests\Accounting\UpdateBankCsvMappingRequest;
@@ -63,6 +64,9 @@ return Application::configure(basePath: dirname(__DIR__))
             at: TrustedProxyList::fromEnvironment(),
             headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO | Request::HEADER_X_FORWARDED_PORT,
         );
+
+        // TCK-3651 (P301.04) — l'octet nul, que PostgreSQL ne garde pas, retiré AVANT le trim et `''` → `null`.
+        $middleware->prepend(RetirerLOctetNul::class);
 
         // TCK-574 — l'écriture d'un brouillon d'assistant échappe au trim et à la conversion
         // `''` → `null` : son `data` est opaque, et la reprise doit rendre la saisie telle

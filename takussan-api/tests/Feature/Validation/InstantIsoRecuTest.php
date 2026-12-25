@@ -25,9 +25,8 @@ use Tests\Support\MaintenanceActors;
  * passer les trois formes ci-dessous, et chacune s'écrivait (201/200) à une autre date que celle
  * envoyée.
  *
- * Un octet nul FINAL n'est pas ici : `TrimStrings` le retire avant la validation, et la valeur restante
- * est juste. L'octet nul INTÉRIEUR, lui, traverse le middleware : `2026-12-01T10:00\0+05:00` était
- * relu 05:00 UTC.
+ * L'octet nul n'arrive plus à la règle : `RetirerLOctetNul` (TCK-3651) le retire où qu'il soit, et la valeur
+ * restante est juste. `2026-12-01T10:00\0+05:00`, relu 05:00 UTC faute de décalage lu à l'octet, l'est aussi.
  *
  * La forme est posée sur CHAQUE champ que la garde de TCK-2743 relève : c'est
  * `InstantRecuConvertiTest::test_toute_date_heure_recue_porte_la_forme_iso` qui le tient, et
@@ -47,8 +46,6 @@ class InstantIsoRecuTest extends ApiTestCase
         return [
             'année à cinq chiffres (relue 2009-01-01)' => ['99999-01-01'],
             'année à zéros de tête (relue l’an 99)' => ['0099-01-01'],
-            // Dans l'horizon d'un passage (un an, TCK-2715) : sinon `DansLHorizonDuPassage` le refuse seul.
-            'octet nul intérieur (relu 05:00 UTC)' => ["2026-12-01T10:00\0+05:00"],
         ];
     }
 
@@ -86,7 +83,7 @@ class InstantIsoRecuTest extends ApiTestCase
         $this->assertNull(MaintenanceRequest::query()->findOrFail($mr->id)->getRawOriginal('scheduled_at'));
     }
 
-    public function test_ac1_l_agence_qui_planifie_une_visite_avec_un_octet_nul_est_refusee(): void
+    public function test_ac1_l_agence_qui_planifie_une_visite_a_une_date_mal_formee_est_refusee(): void
     {
         Notification::fake();
         $agence = $this->agence();
@@ -95,7 +92,7 @@ class InstantIsoRecuTest extends ApiTestCase
 
         $this->postJson('/api/property-visits', [
             'property_id' => $bien->id,
-            'scheduled_at' => substr($this->creneau(3, 10), 0, 16)."\0+05:00",
+            'scheduled_at' => substr($this->creneau(3, 10), 0, 16).' +05:00',
             'visitor_name' => 'Awa Diop',
             'visitor_phone' => '+221771234567',
         ])->assertUnprocessable()->assertJsonValidationErrors(['scheduled_at']);
@@ -115,7 +112,8 @@ class InstantIsoRecuTest extends ApiTestCase
             'espace (fin d’absence du front)' => ['2030-11-20 10:00:00', '2030-11-20 10:00:00'],
             'minutes seules' => ['2030-11-20T10:00', '2030-11-20 10:00:00'],
             'date seule' => ['2030-11-20', '2030-11-20 00:00:00'],
-            'octet nul final (retiré par TrimStrings)' => ["2030-11-20T10:00:00Z\0", '2030-11-20 10:00:00'],
+            'octet nul final (retiré)' => ["2030-11-20T10:00:00Z\0", '2030-11-20 10:00:00'],
+            'octet nul intérieur (retiré, TCK-3651)' => ["2030-11-20T10:00\0+05:00", '2030-11-20 05:00:00'],
         ];
     }
 

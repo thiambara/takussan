@@ -453,39 +453,38 @@ class AdminAiModelsTest extends TestCase
         $this->assertSame(['1', true], [$ligne->properties['after']['input'], $ligne->properties['after']['active']]);
     }
 
-    /** Un octet NUL mourait en 500 dans PostgreSQL ; un caractère invisible désignerait un modèle qui n'existe pas. */
-    public function test_an_identifier_with_a_nul_byte_or_an_invisible_character_is_refused(): void
+    /** Un caractère invisible désignerait un modèle qui n'existe pas. L'octet NUL, lui, est retiré à l'entrée (TCK-3651). */
+    public function test_an_identifier_with_an_invisible_character_is_refused(): void
     {
         $this->actingAsRole('super_admin');
 
-        foreach (["nul\0byte", "a\u{00A0}b", "a\u{200B}b", "a\tb", "a\u{FEFF}b"] as $identifiant) {
+        foreach (["a\u{00A0}b", "a\u{200B}b", "a\tb", "a\u{FEFF}b"] as $identifiant) {
             $this->postJson('/api/admin/ai/models', ['provider' => 'anthropic', 'model' => $identifiant] + self::TARIFS)->assertStatus(422)->assertJsonValidationErrors('model');
         }
         $this->assertSame(0, AiModel::query()->count());
     }
 
-    public function test_a_nul_byte_in_a_provider_is_a_validation_error(): void
+    public function test_a_provider_that_is_not_a_string_is_a_validation_error(): void
     {
         $this->actingAsRole('super_admin');
 
-        $this->postJson('/api/admin/ai/models', ['provider' => "anthro\0pic", 'model' => 'modele-x'] + self::TARIFS)->assertStatus(422)->assertJsonValidationErrors('provider');
         $this->postJson('/api/admin/ai/models', ['provider' => ['anthropic'], 'model' => 'modele-x'] + self::TARIFS)->assertStatus(422)->assertJsonValidationErrors('provider');
     }
 
     /**
      * Les mêmes identifiants, là où un modèle s'affecte. PDO coupe le paramètre au NUL : `neuf\0junk` trouvait la ligne
-     * `neuf`, passait pour tarifé, et mourait en 500 à l'écriture. D'où un modèle qui existe, et pas seulement un absent.
+     * `neuf`. Retiré à l'entrée (TCK-3651), l'octet laisse `neufjunk`, qui n'existe pas : ce n'est jamais `neuf`.
      */
-    public function test_a_nul_byte_is_refused_where_a_model_is_assigned(): void
+    public function test_a_nul_byte_never_assigns_the_model_named_before_it(): void
     {
         $this->avecUnJeuDeCas();
         $this->actingAsRole('super_admin');
         AiModel::factory()->create(['model' => 'neuf']);
 
         foreach (["neuf\0junk", "absent\0junk"] as $nul) {
-            $this->putJson('/api/admin/ai/roles/redaction', ['chain' => [['provider' => 'anthropic', 'model' => $nul]]])->assertStatus(422)->assertJsonValidationErrors('chain.0.model');
-            $this->patchJson('/api/admin/ai/usages/'.UsageDEssai::KEY, ['forced_provider' => 'anthropic', 'forced_model' => $nul])->assertStatus(422)->assertJsonValidationErrors('forced_model');
-            $this->postJson('/api/admin/ai/evaluations', ['role' => 'extraction', 'provider' => 'anthropic', 'model' => $nul])->assertStatus(422)->assertJsonValidationErrors('model');
+            $this->putJson('/api/admin/ai/roles/redaction', ['chain' => [['provider' => 'anthropic', 'model' => $nul]]])->assertStatus(422)->assertJsonPath('code', 'ai.model_unpriced');
+            $this->patchJson('/api/admin/ai/usages/'.UsageDEssai::KEY, ['forced_provider' => 'anthropic', 'forced_model' => $nul])->assertStatus(422)->assertJsonPath('code', 'ai.model_unpriced');
+            $this->postJson('/api/admin/ai/evaluations', ['role' => 'extraction', 'provider' => 'anthropic', 'model' => $nul])->assertStatus(422)->assertJsonPath('code', 'ai.model_unpriced');
         }
     }
 

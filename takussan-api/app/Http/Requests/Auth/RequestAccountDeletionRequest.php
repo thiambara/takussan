@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Auth;
 
 use App\Http\Requests\BaseFormRequest;
+use App\Rules\MotDePasseSansOctetNul;
 use App\Services\Account\AccountDeletionService;
 use App\Services\Account\DeletionStepUpService;
 use App\Services\Auth\TwoFactorService;
@@ -72,7 +73,7 @@ class RequestAccountDeletionRequest extends BaseFormRequest
             // à la fois, et un `password` envoyé sur un compte sans mot de
             // passe utilisable doit produire un message qui ORIENTE, pas
             // « Mot de passe incorrect. ».
-            'password' => $withPassword ? ['required', 'string'] : ['prohibited'],
+            'password' => $withPassword ? ['required', 'string', new MotDePasseSansOctetNul] : ['prohibited'],
             'step_up_code' => $withPassword
                 ? ['prohibited']
                 : ['required', 'string', 'size:6'],

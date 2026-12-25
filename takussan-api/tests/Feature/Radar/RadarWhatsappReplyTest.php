@@ -204,6 +204,14 @@ class RadarWhatsappReplyTest extends TestCase
         $this->assertSame('Annonceur : OUI', RadarConsent::query()->sole()->transcript);
     }
 
+    /** TCK-3651 (P301.04) — le corps signé passe tel quel ; la réponse rangée est entière. */
+    public function test_une_reponse_a_octet_nul_est_gardee_entiere(): void
+    {
+        $this->recevoir($this->corps([$this->texte("OUI\0 merci")]))->assertOk();
+
+        $this->assertSame('Annonceur : OUI merci', RadarConsent::query()->sole()->transcript);
+    }
+
     public function test_ac2_sans_contexte_la_reponse_va_au_dernier_message_envoye_par_l_api_a_ce_numero_et_jamais_a_un_message_manuel(): void
     {
         Bus::fake([VerifyRadarConsentReply::class]);

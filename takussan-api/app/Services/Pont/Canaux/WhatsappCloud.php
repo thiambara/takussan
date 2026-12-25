@@ -22,6 +22,7 @@ use App\Services\Pont\EtatDuNumero;
 use App\Services\Pont\LectureDuWebhook;
 use App\Services\Pont\MessageEntrant;
 use App\Services\Pont\ResultatDEnvoi;
+use App\Support\OctetNul;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
@@ -241,7 +242,8 @@ final class WhatsappCloud implements CanalDuPont
 
     public function lireWebhook(Request $request): LectureDuWebhook
     {
-        $entrees = (array) $request->input('entry', []);
+        // TCK-3651 (P301.04) — le corps signé passe tel quel ; ce qui s'en écrit est nettoyé ici.
+        $entrees = (array) OctetNul::retirer($request->input('entry', []));
 
         return new LectureDuWebhook($this->lireEntrants($entrees), $this->lireAccuses($entrees));
     }

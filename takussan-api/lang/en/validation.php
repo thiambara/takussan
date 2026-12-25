@@ -24,6 +24,8 @@ return [
         'currency' => 'The currency must be one of: :allowed.',
         'date_range' => 'The date must be on or after :start.',
         'strong_password' => 'The password must contain at least 8 characters, including one uppercase letter, one lowercase letter, one digit and one special character.',
+        // TCK-3651 (P301.04) — App\Rules\MotDePasseSansOctetNul.
+        'password_null_byte' => 'The password contains an invisible character that is not accepted. Type it on the keyboard instead of pasting it.',
         // TCK-598 — l'hôte d'une visite virtuelle hors de la liste d'autorisation (`config/catalogue.php`).
         'virtual_tour_host' => 'This virtual tour link is not accepted: only YouTube, Vimeo, Matterport and Kuula links are, over https.',
         // TCK-2752 — the shape of a received date-time (App\Rules\InstantIso).
