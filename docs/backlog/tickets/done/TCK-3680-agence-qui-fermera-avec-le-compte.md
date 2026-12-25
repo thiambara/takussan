@@ -33,7 +33,7 @@ Réf : **P318.05** du fichier de pistes. `ErasedAgencyAdmin` décide déjà quel
 
 ## Décision du porteur (déléguée)
 
-> dans le dialogue de suppression du compte, avant la confirmation, une phrase par agence active que l'effacement fermerait, selon la règle même de l'exécution (`ErasedAgencyAdmin`) rendue par l'API : « Votre agence {agence} fermera avec votre compte. », et « Votre espace {agence} fermera avec votre compte. » pour un espace individuel ; rien quand aucune agence ne fermerait ; le parcours, les obligations et l'effacement ne changent pas ; textes en `fr` et `en`, texte français en `wo` ; tests : seul administrateur sans autre personnel → la phrase, autre administrateur actif → aucune, espace individuel → sa phrase
+> dans le dialogue de suppression du compte, avant la confirmation, une phrase par agence active que l'effacement fermerait, selon la règle même de l'exécution (`ErasedAgencyAdmin`) rendue par l'API : « Votre agence {agence} fermera avec votre compte. », et « Votre espace {agence} fermera avec votre compte. » pour un espace individuel ; rien quand aucune agence ne fermerait ; le parcours, les obligations et l'effacement ne changent pas ; textes en `fr` et `en`, texte français en `wo` ; tests : seul administrateur sans autre personnel → la phrase, autre administrateur actif → aucune, espace individuel → sa phrase ; reste : le nombre de baux, séjours et visites en cours, la mention dans le courriel de confirmation, et les avis au personnel restant, aux bailleurs, aux locataires et aux clients à l'exécution
 
 ## Reste à faire
 
