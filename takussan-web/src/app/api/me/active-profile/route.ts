@@ -17,6 +17,14 @@ function poserLEspace(response: NextResponse, profil: string): NextResponse {
   return response;
 }
 
+function refusDeLApi(err: unknown): NextResponse {
+  if (err instanceof ApiError) {
+    return NextResponse.json(err.data, { status: err.status });
+  }
+  console.error('[BFF] Failed to switch profile.', err);
+  return NextResponse.json({ code: 'server_error' }, { status: 500 });
+}
+
 /**
  * TCK-3210 — la personne quitte un espace qu'elle a perdu : le cookie tombe, l'API n'a rien à écrire. Sans cela, chaque
  * page et chaque écriture porteraient l'indice d'un profil qui n'est plus le sien.
@@ -56,11 +64,7 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
     const result = await patchActiveProfile(token, payload.profile_id, payload.remember);
     return poserLEspace(NextResponse.json(result), result.data.id);
   } catch (err) {
-    if (err instanceof ApiError) {
-      return NextResponse.json(err.data, { status: err.status });
-    }
-    console.error('[BFF] Failed to switch profile.', err);
-    return NextResponse.json({ code: 'server_error' }, { status: 500 });
+    return refusDeLApi(err);
   }
 }
 
@@ -89,10 +93,6 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     if (!profil) return NextResponse.json({ code: 'profile_not_found' }, { status: 404 });
     return poserLEspace(NextResponse.json({ data: { id: profil.id } }), profil.id);
   } catch (err) {
-    if (err instanceof ApiError) {
-      return NextResponse.json(err.data, { status: err.status });
-    }
-    console.error('[BFF] Failed to activate the joined profile.', err);
-    return NextResponse.json({ code: 'server_error' }, { status: 500 });
+    return refusDeLApi(err);
   }
 }
