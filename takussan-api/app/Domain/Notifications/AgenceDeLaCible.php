@@ -91,6 +91,8 @@ final class AgenceDeLaCible
     public const HORS_AGENCE = [
         'conversation', 'reviews', 'saved_searches', 'favorites', 'kyc_review', 'agency_upgrade_request',
         'platform_payouts',
+        // TCK-3706 — les factures du prestataire : son espace n'est d'aucune agence.
+        'provider_bills',
         // TCK-2783 — une pièce du coffre : `documents` n'a pas de colonne d'agence (son porteur la
         // porte, quand il en a une), et la fiche juge elle-même son lecteur (`DocumentPolicy::view`).
         'document',

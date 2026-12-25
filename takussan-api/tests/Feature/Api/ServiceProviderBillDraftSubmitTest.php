@@ -2,7 +2,9 @@
 
 namespace Tests\Feature\Api;
 
+use App\Models\Activity;
 use App\Models\Agency;
+use App\Models\AppNotification;
 use App\Models\Enums\MaintenanceStatus;
 use App\Models\Enums\ServiceProviderBillStatus;
 use App\Models\MaintenanceRequest;
@@ -243,5 +245,101 @@ class ServiceProviderBillDraftSubmitTest extends TestCase
         // Versant autorisé : envoyé puis validé, il devient imputable.
         $bill->forceFill(['status' => ServiceProviderBillStatus::Validated])->save();
         $this->assertSame(1, $calculator->rechargeableBills((int) $agency->id, (int) $landlord->id)->count());
+    }
+
+    /** Une facture envoyée par son prestataire, puis rejetée par l'agence. */
+    private function rejected(Agency $agency, User $provider): ServiceProviderBill
+    {
+        $bill = ServiceProviderBill::query()->where('maintenance_request_id', $this->completed($agency, $provider)->id)->sole();
+        Sanctum::actingAs($provider);
+        $this->postJson("/api/service-provider-bills/{$bill->id}/submit")->assertOk();
+        $this->actingWithStepUp($this->agencyAdmin($agency));
+        $this->postJson("/api/service-provider-bills/{$bill->id}/reject", ['rejection_reason' => 'Le joint n\'est pas compté.'])->assertOk();
+
+        return $bill->fresh();
+    }
+
+    /**
+     * TCK-3706 (P314.01) — le rejet prévient le prestataire avec son motif ; il corrige, renvoie, et l'agence valide puis
+     * paie, même l'intervention close entre-temps.
+     */
+    public function test_une_facture_rejetee_se_corrige_et_se_renvoie(): void
+    {
+        $agency = $this->moneyAgency();
+        $provider = $this->provider($agency);
+        $bill = $this->rejected($agency, $provider);
+
+        $avis = AppNotification::query()->where('user_id', $provider->id)->where('code', 'service_provider_bill.rejected')->sole();
+        $this->assertSame('Le joint n\'est pas compté.', $avis->params['reason']);
+        $this->assertSame($bill->reference_number, $avis->params['reference']);
+        $this->assertSame('/app/maintenance', $avis->target['path']);
+
+        MaintenanceRequest::query()->whereKey($bill->maintenance_request_id)->sole()->update(['status' => MaintenanceStatus::Closed]);
+        Sanctum::actingAs($provider);
+        $this->getJson("/api/service-provider-bills/{$bill->id}")->assertOk()->assertJsonPath('data.abilities.submit', true);
+        $this->postJson("/api/service-provider-bills/{$bill->id}/submit", ['amount' => 62_000, 'provider_reference' => 'FAC-2'])->assertOk()
+            ->assertJsonPath('data.status', 'pending_validation')
+            ->assertJsonPath('data.amount', 62000)
+            ->assertJsonPath('data.exceeds_quote', true)
+            ->assertJsonPath('data.rejection_reason', null)
+            ->assertJsonPath('data.validated_at', null)
+            ->assertJsonPath('data.abilities.submit', false);
+        $this->assertNull($bill->fresh()->validated_by_id);
+
+        $ligne = Activity::query()->where('event', 'service_provider_bill.resubmitted')->sole();
+        $this->assertSame((int) $provider->id, (int) $ligne->causer_id);
+        $this->assertSame('Le joint n\'est pas compté.', $ligne->properties['rejection_reason']);
+
+        $this->actingWithStepUp($this->agencyAdmin($agency));
+        $this->postJson("/api/service-provider-bills/{$bill->id}/validate")->assertOk();
+        $this->postJson("/api/service-provider-bills/{$bill->id}/pay")->assertCreated();
+    }
+
+    public function test_seul_son_prestataire_renvoie_une_facture_rejetee(): void
+    {
+        $agency = $this->moneyAgency();
+        $bill = $this->rejected($agency, $this->provider($agency));
+
+        foreach (['autre prestataire' => $this->provider($agency), 'admin' => $this->agencyAdmin($agency)] as $qui => $intrus) {
+            $this->actingWithStepUp($intrus);
+            $this->postJson("/api/service-provider-bills/{$bill->id}/submit")->assertForbidden();
+            $this->assertSame(ServiceProviderBillStatus::Rejected, $bill->fresh()->status, $qui);
+        }
+    }
+
+    public function test_une_facture_payee_ou_imputee_ne_se_renvoie_pas(): void
+    {
+        $agency = $this->moneyAgency();
+        $provider = $this->provider($agency);
+        $payout = Payout::factory()->create(['agency_id' => $agency->id]);
+
+        foreach (['payée' => ['status' => 'paid'], 'imputée' => ['status' => 'validated', 'imputed_payout_id' => $payout->id]] as $cas => $etat) {
+            $bill = $this->rejected($agency, $provider);
+            $bill->forceFill($etat)->save();
+            Sanctum::actingAs($provider);
+            $this->postJson("/api/service-provider-bills/{$bill->id}/submit")->assertStatus(409)
+                ->assertJsonPath('code', 'service_provider_bill.already_settled');
+            $this->assertSame($etat['status'], $bill->fresh()->status->value, $cas);
+        }
+    }
+
+    /** Une demande n'a qu'une facture ouverte : contestée puis terminée de nouveau, elle en a une neuve, et la rejetée reste close. */
+    public function test_une_facture_rejetee_remplacee_ne_se_renvoie_pas(): void
+    {
+        $agency = $this->moneyAgency();
+        $provider = $this->provider($agency);
+        $bill = $this->rejected($agency, $provider);
+        $mr = MaintenanceRequest::query()->whereKey($bill->maintenance_request_id)->sole();
+        $mr->update(['status' => MaintenanceStatus::InProgress]);
+        Sanctum::actingAs($provider);
+        $this->postJson("/api/service-provider-bills/{$bill->id}/submit")->assertStatus(422)
+            ->assertJsonPath('code', 'service_provider_bill.request_not_completed');
+
+        $mr->update(['status' => MaintenanceStatus::Completed]);
+        $this->getJson("/api/service-provider-bills/{$bill->id}")->assertOk()->assertJsonPath('data.abilities.submit', false);
+        $this->postJson("/api/service-provider-bills/{$bill->id}/submit")->assertStatus(409)
+            ->assertJsonPath('code', 'service_provider_bill.replaced');
+        $neuve = ServiceProviderBill::query()->where('maintenance_request_id', $mr->id)->where('status', 'draft')->sole();
+        $this->getJson("/api/service-provider-bills/{$neuve->id}")->assertOk()->assertJsonPath('data.abilities.submit', true);
     }
 }

@@ -5,6 +5,7 @@ namespace Tests\Feature\Lecture;
 use App\Models\Agency;
 use App\Models\Booking;
 use App\Models\Customer;
+use App\Models\Enums\Capability;
 use App\Models\Enums\PropertyStatus;
 use App\Models\Guarantor;
 use App\Models\Inventory;
@@ -19,6 +20,7 @@ use App\Models\PropertyContactLead;
 use App\Models\PropertyVisit;
 use App\Models\Task;
 use App\Models\User;
+use App\Models\UserCustomerRelationship;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
@@ -293,6 +295,17 @@ class ListeEtFicheParityTest extends ApiTestCase
             // TCK-2757 — l'auteur qui est aussi le sujet de la fiche.
             $lignes->push(Customer::factory()->create(['added_by_id' => $auteur->id, 'user_id' => $auteur->id, 'agency_id' => $this->a->id]));
         }
+        // TCK-3701 — le référent en titre, sa relation close, et le référent sujet de la fiche.
+        $bailleur = $this->acteur('bailleur de A');
+        foreach ($this->auteurs() as $referent) {
+            foreach ([['active', null], ['ended', null], ['active', $referent->id]] as [$statut, $sujet]) {
+                $fiche = Customer::factory()->create(['added_by_id' => $bailleur->id, 'user_id' => $sujet, 'agency_id' => $this->a->id]);
+                UserCustomerRelationship::query()->create([
+                    'customer_id' => $fiche->id, 'user_id' => $referent->id, 'relationship_type' => 'agent_client', 'is_primary' => true, 'status' => $statut,
+                ]);
+                $lignes->push($fiche);
+            }
+        }
 
         $this->assertParite('/api/customers', $lignes);
     }
@@ -471,6 +484,7 @@ class ListeEtFicheParityTest extends ApiTestCase
     /** L'invitation sans agence porte l'adresse d'un tiers que nulle agence ne tient : son émetteur seul la lit. */
     public function test_invitations(): void
     {
+        $this->acteurs['bailleur de A avec `team.invite`'] = $this->ownerWith($this->a, Capability::TeamInvite);
         $lignes = collect();
         foreach ($this->auteurs() as $emetteur) {
             foreach ($this->agences() as $agence) {

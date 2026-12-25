@@ -460,6 +460,8 @@ export type ServiceProviderBill = {
   exceeds_quote: boolean;
   status: ServiceProviderBillStatus;
   validated_at: string | null;
+  /** TCK-3708 — qui a validé ou rejeté : servi au personnel de l'agence seul. */
+  decided_by?: { readonly id: number; readonly name: string } | null;
   rejection_reason: string | null;
   rechargeable_to_landlord: boolean;
   imputed_payout_id: number | null;
@@ -475,7 +477,7 @@ export type ServiceProviderBill = {
    * TCK-3135 (ADR-0139) — les gestes de CE lecteur, policy ET état compris (`GestesDeLaFactureDIntervention`) :
    * au détail, et en liste sur `include=abilities`. Absent, aucun geste.
    */
-  abilities?: { readonly validate: boolean; readonly reject: boolean; readonly pay: boolean };
+  abilities?: { readonly validate: boolean; readonly reject: boolean; readonly pay: boolean; readonly recharge: boolean; readonly submit: boolean };
 };
 
 

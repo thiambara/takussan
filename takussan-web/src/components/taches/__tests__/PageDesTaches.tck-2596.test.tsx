@@ -4,7 +4,7 @@
  * les corps envoyés.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import userEvent from '@testing-library/user-event';
 
@@ -20,6 +20,7 @@ const etat = vi.hoisted(() => ({
   dernierePage: 1,
   panne: false,
   membresRefuses: false,
+  serigneLitLaFiche: true,
 }));
 
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ user: { id: 7, first_name: 'Sokhna', last_name: 'Sene', roles: ['agent'], agency_id: 3 }, token: 'jeton' }) }));
@@ -69,7 +70,7 @@ vi.mock('@/lib/api', async (original) => {
       }
       if (route.startsWith('/api/agencies/3/members')) {
         if (etat.membresRefuses) throw new vrai.ApiError(403, { message: 'non' });
-        return page([{ id: 6, first_name: 'Serigne', last_name: 'Ndoye' }]);
+        return page([{ id: 6, first_name: 'Serigne', last_name: 'Ndoye', ...(p.get('reads_customer') === '4' ? { reads_customer: etat.serigneLitLaFiche } : {}) }]);
       }
       if (route === '/api/customers') return page([{ id: 4, first_name: 'Mariama', last_name: 'Fall' }]);
       return page([]);
@@ -94,7 +95,7 @@ const ecritures = (methode: string) => etat.appels.filter((a) => a.methode === m
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(MAINTENANT);
-  Object.assign(etat, { appels: [], taches: [EN_RETARD, DU_JOUR], dernierePage: 1, panne: false, membresRefuses: false });
+  Object.assign(etat, { appels: [], taches: [EN_RETARD, DU_JOUR], dernierePage: 1, panne: false, membresRefuses: false, serigneLitLaFiche: true });
   replace.mockReset();
 });
 afterEach(() => vi.useRealTimers());
@@ -204,6 +205,45 @@ describe('Tâches — gestes', () => {
     fireEvent.click(within(feuille).getByRole('button', { name: 'Confirmer la suppression' }));
     await waitFor(() => expect(ecritures('DELETE')).toHaveLength(1));
     expect(ecritures('DELETE')[0]!.chemin).toBe('/api/tasks/3');
+  });
+
+  /** TCK-3701 — une tâche n'ouvre pas la fiche : la personne qui ne la lit pas se voit au moment de choisir. */
+  it('sur la tâche d’un client, l’assigné qui ne lit pas sa fiche est signalé dans la liste, et une fois assigné', async () => {
+    etat.serigneLitLaFiche = false;
+    monter();
+    fireEvent.click(await screen.findByText('Relancer Yacine (offre villa)'));
+    let feuille = await screen.findByRole('dialog');
+    await waitFor(() => expect(etat.appels.some((a) => a.chemin.includes('reads_customer=4'))).toBe(true));
+    await userEvent.click(await within(feuille).findByRole('combobox', { name: 'Assignée à' }));
+    expect(await screen.findByRole('option', { name: 'Serigne Ndoye · ne lit pas la fiche' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Moi' })).toBeInTheDocument();
+    expect(within(feuille).queryByText(/ne peut pas ouvrir la fiche/)).toBeNull();
+    cleanup();
+
+    etat.taches = [{ ...DU_JOUR, assignee: SERIGNE }];
+    monter();
+    fireEvent.click(await screen.findByText('Relancer Yacine (offre villa)'));
+    feuille = await screen.findByRole('dialog');
+    expect(await within(feuille).findByText(/ne peut pas ouvrir la fiche de ce client/)).toBeInTheDocument();
+  });
+
+  it('sur la tâche d’un bien, aucune fiche client n’est jugée', async () => {
+    monter();
+    fireEvent.click(await screen.findByText('Faire signer l’état des lieux d’entrée'));
+    await screen.findByRole('dialog');
+    await waitFor(() => expect(etat.appels.some((a) => a.chemin.startsWith('/api/agencies/3/members'))).toBe(true));
+    expect(etat.appels.some((a) => a.chemin.includes('reads_customer'))).toBe(false);
+  });
+
+  it('« Nouvelle tâche » : l’assigné choisi qui ne lit pas la fiche est signalé', async () => {
+    etat.serigneLitLaFiche = false;
+    monter({}, { ouvrirNouvelle: true });
+    const feuille = await screen.findByRole('dialog');
+    fireEvent.change(within(feuille).getByRole('searchbox', { name: /Chercher un client/ }), { target: { value: 'Ma' } });
+    fireEvent.click(await within(feuille).findByRole('button', { name: 'Mariama Fall' }, { timeout: 2000 }));
+    await userEvent.click(await within(feuille).findByRole('combobox', { name: 'Assignée à' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Serigne Ndoye · ne lit pas la fiche' }));
+    expect(await within(feuille).findByText(/ne peut pas ouvrir la fiche de ce client/)).toBeInTheDocument();
   });
 
   it('sans la liste du personnel (403), « Moi » reste seul : aucun choix d’assigné', async () => {

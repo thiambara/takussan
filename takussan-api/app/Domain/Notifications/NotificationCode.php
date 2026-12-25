@@ -124,6 +124,9 @@ enum NotificationCode: string
     case KycSubmitted = 'kyc.submitted';
     case KycVerified = 'kyc.verified';
     case KycRejected = 'kyc.rejected';
+
+    /** TCK-3714 — à l'agence : sa vérification est retirée, son dossier est à corriger. */
+    case KycReopened = 'kyc.reopened';
     // TCK-601 — la pièce du dirigeant arrive à échéance (J-30, J-7).
     case KycExpiringSoon = 'kyc.expiring_soon';
 
@@ -161,6 +164,9 @@ enum NotificationCode: string
     case MaintenanceQuoteSubmitted = 'maintenance_quote.submitted';
     case MaintenanceQuoteApproved = 'maintenance_quote.approved';
     case MaintenanceQuoteRejected = 'maintenance_quote.rejected';
+
+    /** TCK-3712 — au prestataire : la décision de son devis est reprise. */
+    case MaintenanceQuoteReopened = 'maintenance_quote.reopened';
 
     // TCK-592 — le cycle de l'intervention, chacun à qui il regarde (NotifyMaintenanceParticipants).
     case MaintenanceAssigned = 'maintenance.assigned';
@@ -256,6 +262,9 @@ enum NotificationCode: string
      * lignes, lui a été payé. Une notification par geste, pour le total (`count`, `amount`).
      */
     case CommissionPaid = 'commission.paid';
+
+    /** TCK-3710 (P314.08) — au bénéficiaire : sa commission payée ou annulée est remise à payer, avec le motif. */
+    case CommissionReopened = 'commission.reopened';
     case PayoutFailed = 'payout.failed';
     case PayoutMethodAdded = 'payout_method.added';
     case PayoutMethodUpdated = 'payout_method.updated';
@@ -267,6 +276,9 @@ enum NotificationCode: string
      * payée, imputée ou en cours de paiement, n'est pas annulée.
      */
     case ServiceProviderBillKeptOnReopen = 'service_provider_bill.kept_on_reopen';
+
+    /** TCK-3706 (P314.01) — au prestataire : sa facture est rejetée, avec le motif ; il la corrige et la renvoie. */
+    case ServiceProviderBillRejected = 'service_provider_bill.rejected';
     case OwnerStatementAvailable = 'owner_statement.available';
 
     // ─── Avis et signalements (TCK-597, ADR-0043) ───────────────────────────────────────
@@ -432,9 +444,9 @@ enum NotificationCode: string
             self::BankStatementImported => NotificationType::BankStatementImported,
             self::BankStatementFinalized => NotificationType::BankStatementFinalized,
             self::MaintenanceCreated, self::MaintenanceQuoteRequested, self::MaintenanceQuoteSubmitted,
-            self::MaintenanceQuoteApproved, self::MaintenanceQuoteRejected => NotificationType::Maintenance,
+            self::MaintenanceQuoteApproved, self::MaintenanceQuoteRejected, self::MaintenanceQuoteReopened => NotificationType::Maintenance,
             self::MaintenanceAssigned, self::MaintenanceUnassigned, self::MaintenanceAccepted, self::MaintenanceDeclined, self::MaintenanceCompleted, self::MaintenanceConfirmed, self::MaintenanceContested, self::MaintenanceAutoClosed, self::MaintenanceCancelled, self::MaintenanceStepAcknowledged, self::MaintenanceStepAssigned, self::MaintenanceStepInProgress, self::MaintenanceStepCompleted, self::MaintenanceStepClosed, self::MaintenanceStepCancelled, self::MaintenanceStepAcknowledgedScheduled, self::MaintenanceStepAssignedScheduled, self::MaintenanceStepInProgressScheduled, self::MaintenanceQuoteAwaitingOwner, self::MaintenanceScheduleChanged, self::MaintenanceOwnerReminder, self::MaintenanceCancelledWithReason, self::MaintenanceStepCancelledWithReason, self::MaintenanceRescheduleRequested => NotificationType::Maintenance,
-            self::KycSubmitted, self::KycVerified, self::KycRejected, self::KycExpiringSoon,
+            self::KycSubmitted, self::KycVerified, self::KycRejected, self::KycReopened, self::KycExpiringSoon,
             self::DocumentExpiringSoon /* TCK-2783 */,
             self::DocumentArchiveReady, self::DocumentArchiveFailed /* TCK-2812 */,
             self::GovernanceRoleCapabilitiesChanged, self::GovernanceRoleAssigned, self::GovernanceAdminAdded, self::GovernanceDataExported,
@@ -463,7 +475,7 @@ enum NotificationCode: string
             self::PayoutAwaitingApproval, self::PayoutDue, self::PayoutProcessed, self::PayoutFailed,
             self::PayoutMethodAdded, self::PayoutMethodUpdated, self::PayoutMethodRemoved,
             self::PayoutThresholdRelaxRequested, self::OwnerStatementAvailable,
-            self::ServiceProviderBillKeptOnReopen, self::CommissionPaid => NotificationType::Payment,
+            self::ServiceProviderBillKeptOnReopen, self::ServiceProviderBillRejected, self::CommissionPaid, self::CommissionReopened => NotificationType::Payment,
             self::PropertySourceListingGone => NotificationType::System,
             // TCK-2704 — le type que la classe écrivait déjà.
             self::BoostEnded, self::PropertyProposed, self::AgencyUpgradeRequested => NotificationType::System,
@@ -509,7 +521,7 @@ enum NotificationCode: string
             self::MessageMention => 'message_received',
             // Un accusé de réception à un contact sans compte : ni compte, ni préférence.
             self::LeadAcknowledged => null,
-            self::KycSubmitted, self::KycVerified, self::KycRejected, self::KycExpiringSoon => 'kyc_status_changed',
+            self::KycSubmitted, self::KycVerified, self::KycRejected, self::KycReopened, self::KycExpiringSoon => 'kyc_status_changed',
             // TCK-2783 — son propre interrupteur : le rappel d'une pièce n'est pas un verdict KYC.
             self::DocumentExpiringSoon => 'document_expiring',
             // TCK-2812 — la réponse au geste de la personne (« Tout télécharger ») : sans interrupteur.
@@ -518,7 +530,7 @@ enum NotificationCode: string
             self::GovernanceRoleCapabilitiesChanged, self::GovernanceRoleAssigned, self::GovernanceAdminAdded, self::GovernanceDataExported,
             self::GovernanceIntegrationChanged, self::GovernanceApprovalThresholdChanged => null,
             self::MaintenanceCreated, self::MaintenanceQuoteRequested, self::MaintenanceQuoteSubmitted,
-            self::MaintenanceQuoteApproved, self::MaintenanceQuoteRejected => 'maintenance_status_changed',
+            self::MaintenanceQuoteApproved, self::MaintenanceQuoteRejected, self::MaintenanceQuoteReopened => 'maintenance_status_changed',
             self::MaintenanceAssigned, self::MaintenanceUnassigned, self::MaintenanceAccepted, self::MaintenanceDeclined, self::MaintenanceCompleted, self::MaintenanceConfirmed, self::MaintenanceContested, self::MaintenanceAutoClosed, self::MaintenanceCancelled, self::MaintenanceStepAcknowledged, self::MaintenanceStepAssigned, self::MaintenanceStepInProgress, self::MaintenanceStepCompleted, self::MaintenanceStepClosed, self::MaintenanceStepCancelled, self::MaintenanceStepAcknowledgedScheduled, self::MaintenanceStepAssignedScheduled, self::MaintenanceStepInProgressScheduled, self::MaintenanceQuoteAwaitingOwner, self::MaintenanceScheduleChanged, self::MaintenanceOwnerReminder, self::MaintenanceCancelledWithReason, self::MaintenanceStepCancelledWithReason, self::MaintenanceRescheduleRequested => 'maintenance_status_changed',
             self::RoleDelegationActivated, self::RoleDelegationActivatedDelegator,
             self::RoleDelegationExpired, self::RoleDelegationExpiredDelegator,
@@ -551,9 +563,9 @@ enum NotificationCode: string
             self::PayoutAwaitingApproval, self::PayoutDue, self::PayoutProcessed, self::PayoutFailed,
             self::PayoutMethodAdded, self::PayoutMethodUpdated, self::PayoutMethodRemoved,
             self::PayoutThresholdRelaxRequested, self::OwnerStatementAvailable,
-            self::ServiceProviderBillKeptOnReopen, self::PlatformPayoutAwaitingApproval => null,
+            self::ServiceProviderBillKeptOnReopen, self::ServiceProviderBillRejected, self::PlatformPayoutAwaitingApproval => null,
             // TCK-2661 — comme le reversement effectué : le bénéficiaire en est toujours avisé.
-            self::CommissionPaid => null,
+            self::CommissionPaid, self::CommissionReopened => null,
             // TCK-997 — comme le relevé de gérance : le bien décide à qui vont des loyers.
             self::PropertyAssignedToOwner => null,
             self::InvitationReceived, self::InvitationReminder => null,
@@ -646,7 +658,7 @@ enum NotificationCode: string
             self::VisitNoShow => ['property' => self::PARAM_TEXT, 'date' => self::PARAM_DATE],
             self::KycSubmitted => ['agency' => self::PARAM_TEXT],
             self::KycVerified => [],
-            self::KycRejected => ['reason' => self::PARAM_TEXT],
+            self::KycRejected, self::KycReopened => ['reason' => self::PARAM_TEXT],
             self::KycExpiringSoon => ['expires_at' => self::PARAM_DATE],
             // TCK-2783 — `days_left` : les jours qui restent au jour de Dakar (60, 7, ou moins au rattrapage).
             self::DocumentExpiringSoon => ['document_name' => self::PARAM_TEXT, 'expires_at' => self::PARAM_DATE, 'days_left' => self::PARAM_COUNT],
@@ -673,6 +685,7 @@ enum NotificationCode: string
             self::MaintenanceCancelled, self::MaintenanceStepAcknowledged, self::MaintenanceStepAssigned,
             self::MaintenanceStepInProgress, self::MaintenanceStepCompleted, self::MaintenanceStepClosed,
             self::MaintenanceStepCancelled => ['request' => self::PARAM_TEXT],
+            self::MaintenanceQuoteReopened => ['request' => self::PARAM_TEXT],
             self::MaintenanceQuoteRejected => ['request' => self::PARAM_TEXT, 'reason' => self::PARAM_TEXT],
             // TCK-2917 — le motif est la saisie de qui annule ; `slots`, le nombre de créneaux proposés.
             self::MaintenanceCancelledWithReason, self::MaintenanceStepCancelledWithReason => ['request' => self::PARAM_TEXT, 'reason' => self::PARAM_TEXT],
@@ -704,12 +717,14 @@ enum NotificationCode: string
             self::PayoutAwaitingApproval, self::PayoutDue => ['reference' => self::PARAM_TEXT, 'amount' => self::PARAM_MONEY],
             // `transaction` et `destination` (forme masquée) valent « — » pour un paiement en espèces.
             self::PayoutProcessed => ['reference' => self::PARAM_TEXT, 'amount' => self::PARAM_MONEY, 'transaction' => self::PARAM_TEXT, 'destination' => self::PARAM_TEXT],
+            self::CommissionReopened => ['amount' => self::PARAM_MONEY, 'reason' => self::PARAM_TEXT],
             self::CommissionPaid => ['count' => self::PARAM_COUNT, 'amount' => self::PARAM_MONEY],
             self::PayoutFailed => ['reference' => self::PARAM_TEXT, 'amount' => self::PARAM_MONEY, 'reason' => self::PARAM_TEXT],
             self::PayoutMethodAdded, self::PayoutMethodUpdated, self::PayoutMethodRemoved => ['destination' => self::PARAM_TEXT],
             self::PayoutThresholdRelaxRequested => ['agency' => self::PARAM_TEXT],
             self::OwnerStatementAvailable => ['period' => self::PARAM_MONTH],
             self::ServiceProviderBillKeptOnReopen => ['reference' => self::PARAM_TEXT, 'amount' => self::PARAM_MONEY, 'request' => self::PARAM_TEXT],
+            self::ServiceProviderBillRejected => ['reference' => self::PARAM_TEXT, 'amount' => self::PARAM_MONEY, 'request' => self::PARAM_TEXT, 'reason' => self::PARAM_TEXT],
             self::ReviewToModerate, self::ReviewReceived => ['subject' => self::PARAM_TEXT, 'rating' => self::PARAM_COUNT],
             self::ModerationPropertyHidden, self::ModerationPropertyRemoved => ['property' => self::PARAM_TEXT, 'reason_code' => self::PARAM_REASON_CODE, 'reason' => self::PARAM_TEXT],
             self::ModerationReportUpheld, self::ModerationReportDismissed => ['property' => self::PARAM_TEXT],

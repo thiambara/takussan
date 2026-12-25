@@ -37,6 +37,7 @@ export const AGENT_CRM_QUERY_KEY = {
   absences: (agencyId: number) => ['agent-crm', 'agency', agencyId, 'absences'] as const,
   linked: (customerId: number, kind: LinkedKind) => ['agent-crm', 'customer', customerId, 'linked', kind] as const,
   staff: (agencyId: number) => ['agent-crm', 'agency', agencyId, 'staff'] as const,
+  lecteursDeLaFiche: (agencyId: number, customerId: number) => ['agent-crm', 'agency', agencyId, 'lecteurs', customerId] as const,
 };
 
 export type LinkedKind = 'visits' | 'bookings' | 'leases';
@@ -110,20 +111,21 @@ export async function fetchCustomerLinked(
 /**
  * Les agents de l'agence (liste réservée à l'administration : un 403 laisse « me désigner » seul).
  * `assignable` ne garde que les cibles que l'API accepte : ni compte bloqué, ni profil suspendu, ni
- * bailleur agent dans une autre agence (P88.03, TCK-1096).
+ * bailleur agent dans une autre agence (P88.03, TCK-1096). TCK-3701 — `customerId` : chacun dit s'il lit cette fiche.
  */
-export async function fetchAgencyAgents(token: string, agencyId: number): Promise<AgencyStaffMember[]> {
+export async function fetchAgencyAgents(token: string, agencyId: number, customerId?: number): Promise<AgencyStaffMember[]> {
   const qs = buildQueryString({
     filter: { role: 'agent', assignable: 1 },
     fields: { users: ['id', 'first_name', 'last_name'] },
     per_page: 100,
+    extra: customerId === undefined ? undefined : { reads_customer: customerId },
   });
-  const res = await apiRequest<PaginatedResponse<{ id: number; first_name: string | null; last_name: string | null }>>(
+  const res = await apiRequest<PaginatedResponse<{ id: number; first_name: string | null; last_name: string | null; reads_customer?: boolean }>>(
     cheminApi`/api/agencies/${agencyId}/members?${qs}`,
     { token },
   );
   // P220.05 — ni e-mail ni numéro demandés ici : un agent sans nom retombe sur `#<id>`.
-  return res.data.map((u) => ({ id: u.id, name: nomAffichable(u) }));
+  return res.data.map((u) => ({ id: u.id, name: nomAffichable(u), ...(u.reads_customer === undefined ? {} : { readsCustomer: u.reads_customer }) }));
 }
 
 export async function setCustomerPrimaryContact(token: string, customerId: number, userId: number): Promise<void> {

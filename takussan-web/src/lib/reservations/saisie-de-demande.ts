@@ -40,6 +40,8 @@ export interface ValeursDeLaDemande {
   readonly nature: NatureSaisie;
   readonly propertyId: number;
   readonly customerId: number;
+  /** La visite qui porte ce client (TCK-3697), quand la saisie en vient. */
+  readonly visiteSource?: number;
   /** Le loyer proposé (candidature) ou le montant offert (offre) : un nombre, jamais un texte groupé. */
   readonly montant: number | null;
   /** Candidature : la date d'entrée, `YYYY-MM-DD`. */
@@ -54,6 +56,7 @@ export interface CorpsDeLaDemande {
   readonly kind: NatureSaisie;
   readonly property_id: number;
   readonly customer_id: number;
+  readonly from_visit_id?: number;
   readonly total_amount?: number;
   readonly start_date?: string;
   readonly offer_expires_at?: string;
@@ -71,6 +74,7 @@ export function corpsDeLaDemande(v: ValeursDeLaDemande): CorpsDeLaDemande {
     kind: v.nature,
     property_id: v.propertyId,
     customer_id: v.customerId,
+    ...(v.visiteSource === undefined ? {} : { from_visit_id: v.visiteSource }),
     ...(v.montant !== null && v.montant !== undefined ? { total_amount: v.montant } : {}),
     ...(message ? { notes: message } : {}),
   };

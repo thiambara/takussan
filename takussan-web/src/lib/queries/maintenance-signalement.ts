@@ -255,6 +255,31 @@ export function useFacturesAFacturer(moi: number | undefined) {
   );
 }
 
+/**
+ * TCK-3706 (P314.01) — « À corriger » : SES factures rejetées, avec leur motif. `abilities.submit` écarte celles
+ * qu'une autre facture a remplacées, qui ne se renvoient plus.
+ */
+export function useFacturesRejetees(moi: number | undefined) {
+  return useApiQuery<PaginatedResponse<ServiceProviderBill>>(
+    [...CLE_DES_FACTURES, 'prestataire', moi ?? 0, 'a-corriger'],
+    '/api/service-provider-bills',
+    {
+      params: {
+        fields: {
+          service_provider_bills: [...CHAMPS_D_UNE_FACTURE, 'provider_id', 'provider_reference', 'rejection_reason'],
+          maintenance_requests: ['id', 'title'],
+          properties: ['id', 'title'],
+        },
+        filter: { provider_id: moi ?? 0, status: 'rejected' },
+        include: ['maintenanceRequest', 'property', 'abilities'],
+        sort: '-created_at',
+        per_page: FACTURES_LUES_POUR_LE_TOTAL,
+      },
+      enabled: moi !== undefined,
+    },
+  );
+}
+
 export interface FacturerVariables {
   readonly id: number;
   /** Le montant final : à défaut, l'API garde celui du brouillon. */

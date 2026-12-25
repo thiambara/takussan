@@ -53,7 +53,7 @@ final class AuditFamilies
             'data_export_redownloaded', 'data_exported', 'email_released', 'host_individual_onboarded', 'invitation_accepted',
             'invitation_expired', 'invitation_phone_corrected', 'invitation_resent', 'invitation_revoked',
             'invitation_sent', 'invitation_share_link_issued', 'invitation_taken_over', 'invitations_expired_purged', 'share_link_revoked', 'kyc_expired',
-            'kyc_rejected', 'kyc_submitted', 'kyc_verified', 'owner_departed', 'owner_designated', 'owner_invited',
+            'kyc_rejected', 'kyc_reopened', 'kyc_submitted', 'kyc_verified', 'owner_departed', 'owner_designated', 'owner_invited',
             'owner_kyc_submitted', 'owner_onboarding_completed', 'owner_phone_verified', 'owner_tax_id_set',
             'owner_transferred', 'privacy_register_exported', 'privacy_request_due_soon', 'role_assigned',
             'role_capabilities_changed', 'role_created', 'service_provider_invited', 'social_linked', 'social_unlinked', 'sp_collaboration_added',
@@ -70,10 +70,13 @@ final class AuditFamilies
         'money' => [
             'agency_payout_threshold_changed', 'agency_payout_threshold_relax_expired',
             'agency_payout_threshold_relax_requested', 'agency_spotlight_offer_yielded', 'agency_spotlight_purchased',
-            'agency_upgrade_subscription_assigned', 'deposit_refund_reversed', 'deposit_refunded',
+            'agency_upgrade_subscription_assigned', 'commission.reopened', 'deposit_refund_reversed', 'deposit_refunded',
             'duplicate_refunded', 'invoice_reminder_sent', 'late_fee_applied', 'late_fee_paid',
             'lease_payment_link_issued', 'lease_payment_link_revoked', 'open_checkout_overridden', 'payment_ignored',
-            'payment_unignored', 'payout_method_unverified', 'super_admin_agency_spotlight_granted', 'super_admin_agency_spotlight_revoked',
+            'payment_unignored', 'payout_method_unverified',
+            'service_provider_bill.recharge_changed', 'service_provider_bill.resubmitted', // TCK-3704, TCK-3706
+            'service_provider_bill.rejected', 'service_provider_bill.validated', // TCK-3708
+            'super_admin_agency_spotlight_granted', 'super_admin_agency_spotlight_revoked',
             'super_admin_boost_cancelled', 'super_admin_boost_offered', 'super_admin_boost_product_created',
             'super_admin_boost_product_updated', 'super_admin_credits_adjusted', 'super_admin_payout_approved',
             'super_admin_payout_cancelled', 'super_admin_payout_marked_paid', 'super_admin_payout_period_closed',
@@ -99,7 +102,7 @@ final class AuditFamilies
             'conversation_reports_handled', 'document_verification_reset', 'property.approved',
             'property.archived_bulk', 'property.duplicate_resolved', 'property.duplicated', 'property.rejected',
             'property.report_resolved', 'property.resubmitted', 'property.unpublished_on_account_erasure', 'property.withdrawn', // TCK-3053
-            'property.visibility_bulk', 'review.moderated', 'super_admin_moderation_decision',
+            'property.visibility_bulk', 'review.moderated', 'review.published', 'super_admin_moderation_decision',
             'super_admin_tag_created', 'super_admin_tag_disabled', 'super_admin_tag_updated', 'tag.attached',
             'tag.detached',
         ],
@@ -129,7 +132,7 @@ final class AuditFamilies
             'maintenance.declined', 'maintenance.started', 'ops_critical_job_failed', 'ops_failed_jobs_spike',
             'ops_health_degraded', 'ops_queue_stalled', 'owner_mandate_terms_updated',
             'owner_works_threshold_updated', 'property.owner_restored', 'property.primary_agent_designated',
-            'quote.approved', 'quote.awaiting_owner', 'quote.rejected', 'quote.requested', 'quote.submitted',
+            'quote.approved', 'quote.awaiting_owner', 'quote.rejected', 'quote.reopened', 'quote.requested', 'quote.submitted',
             'responsible_agent_changed', 'suggested_stage_dismissed', 'super_admin_ai_evaluation_requested',
             'super_admin_ai_evaluation_suite_requested', 'super_admin_alert_acknowledged',
             'super_admin_job_bulk_retried', 'super_admin_job_deleted', 'super_admin_job_retried',
@@ -153,7 +156,7 @@ final class AuditFamilies
         'money' => [
             'Billing', 'LeasePayment', 'LeasePaymentReminder', 'BankStatementLine', 'BankStatement', 'Invoice', 'Credits',
             'Boost', 'AgencySpotlight', 'BookingPayment', 'Payout', 'PayoutMethod', 'PlatformPayout', 'AgencySubscription',
-            'Plan', 'CommissionEntry',
+            'Plan', 'CommissionEntry', 'ServiceProviderBill',
         ],
         'settings' => ['Integration', 'Announcement', 'Setting', 'FeatureFlag'],
         'moderation' => ['Review'],

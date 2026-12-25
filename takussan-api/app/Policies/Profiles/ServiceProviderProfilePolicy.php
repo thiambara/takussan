@@ -9,6 +9,7 @@ use App\Models\Profiles\ServiceProviderAgencyCollaboration;
 use App\Models\Profiles\ServiceProviderProfile;
 use App\Models\RoleDelegation;
 use App\Models\User;
+use App\Policies\BasePolicy;
 use App\Providers\AppServiceProvider;
 
 /**
@@ -140,6 +141,6 @@ class ServiceProviderProfilePolicy
         // capacités propres du délégant. Le geste reste le même ; ce qui
         // change est qu'il passe enfin par le pivot `agency_role_capabilities`,
         // comme tout le reste depuis TCK-315.
-        return $user->canActAt(Capability::TeamInvite, $agency);
+        return $user->canActAt(Capability::TeamInvite, $agency) && BasePolicy::gereLEquipeDe($user, $agency);
     }
 }

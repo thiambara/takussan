@@ -159,17 +159,11 @@ class GesteEtFicheParityTest extends ApiTestCase
         // Hors d'une fiche client, le personnel passe la policy et reçoit 422 `document.internal_customer_only`.
         'Document.setVisibility / demande de passage en agence' => [[self::AGENT], 'TCK-2759 § 4 : le contrôleur refuse'],
         'Document.setVisibility / carte d\'identité du bailleur' => [[self::ADMIN, self::AGENT, self::SANS_LECTURE], 'TCK-2759 § 4 : le contrôleur refuse'],
-        'Document.readsInternalOf / A' => [[self::SANS_LECTURE], 'ADR-0099, amendement du 2026-11-12, § 3 : tout le personnel actif de l\'agence'],
-        'Document.keepsInternalOn@Customer / A' => [[self::SANS_LECTURE], 'ADR-0099, amendement du 2026-11-12, § 3'],
-        'Document.readsInternalOf / fiche du locataire' => [[self::SANS_LECTURE], 'ADR-0099, amendement du 2026-11-12, § 3'],
-        'Document.keepsInternalOn@Customer / fiche du locataire' => [[self::SANS_LECTURE], 'ADR-0099, amendement du 2026-11-12, § 3'],
-        'Document.readsTarget@Customer / A' => [[self::SANS_LECTURE], 'les pièces d\'une fiche client sont au personnel actif de l\'agence'],
-        'Document.attachTo@Customer / A' => [[self::SANS_LECTURE], 'les pièces d\'une fiche client sont au personnel actif de l\'agence'],
         // La personne lit et joint ses pièces ; la fiche que l'agence écrit sur elle lui reste fermée (TCK-2757).
-        'Document.readsTarget@Customer / fiche du locataire' => [[self::LOCATAIRE, self::SANS_LECTURE], 'TCK-2757, et le personnel actif'],
-        'Document.readsTarget@Customer / sa propre fiche' => [[self::SANS_LECTURE], 'TCK-2757'],
-        'Document.attachTo@Customer / fiche du locataire' => [[self::LOCATAIRE, self::SANS_LECTURE], 'TCK-2757, et le personnel actif'],
-        'Document.attachTo@Customer / sa propre fiche' => [[self::SANS_LECTURE], 'TCK-2757'],
+        'Document.readsTarget@Customer / fiche du locataire' => [[self::LOCATAIRE], 'TCK-2757'],
+        'Document.readsTarget@Customer / sa propre fiche' => [[self::SANS_LECTURE], 'TCK-2757 : le sujet, membre du personnel'],
+        'Document.attachTo@Customer / fiche du locataire' => [[self::LOCATAIRE], 'TCK-2757'],
+        'Document.attachTo@Customer / sa propre fiche' => [[self::SANS_LECTURE], 'TCK-2757 : le sujet, membre du personnel'],
 
         'AgencyUpgradeRequest.revoke / A' => [[self::AGENT, self::BAILLEUR, self::DOUBLE], 'ADR-0031, amendement du 2026-10-25, D2 : le déposant encore membre, même s\'il n\'est plus admin'],
         'AgencyUpgradeRequest.revoke / B' => [[self::ETRANGER], 'ADR-0031, amendement du 2026-10-25, D2'],
@@ -240,6 +234,10 @@ class GesteEtFicheParityTest extends ApiTestCase
     {
         if (isset(self::CAPACITE_EN_PLUS[$modele])) {
             $this->acteurs[self::AGENT_ETENDU] = $this->agentWith($this->a, self::CAPACITE_EN_PLUS[$modele]);
+        }
+        // TCK-3713 (P311.09) — le bailleur qui la tient n'agit pas sur ce que sa fiche lui ferme.
+        if ($modele === Invitation::class) {
+            $this->acteurs['bailleur de A avec `team.invite`'] = $this->ownerWith($this->a, Capability::TeamInvite);
         }
     }
 

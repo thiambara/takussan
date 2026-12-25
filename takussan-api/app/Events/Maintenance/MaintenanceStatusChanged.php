@@ -48,6 +48,9 @@ class MaintenanceStatusChanged implements ShouldDispatchAfterCommit
 
     public const CAUSE_QUOTE_REJECTED = 'quote_rejected';
 
+    /** TCK-3712 — la décision du devis est reprise : il attend de nouveau. */
+    public const CAUSE_QUOTE_REOPENED = 'quote_reopened';
+
     public const CAUSE_COMPLETED = 'completed';
 
     public const CAUSE_CONFIRMED = 'confirmed';

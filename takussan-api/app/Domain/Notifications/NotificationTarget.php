@@ -44,6 +44,8 @@ final class NotificationTarget
         'payout_approvals' => '/app/payments?tab=approvals',
         // TCK-2270 (P224.01) — l'onglet des factures d'intervention, où se trouve la facture gardée.
         'service_provider_bills' => '/app/payments?tab=bills',
+        // TCK-3706 (P314.01) — la semaine du prestataire, où sa facture rejetée se corrige et se renvoie.
+        'provider_bills' => '/app/maintenance',
         // TCK-2661 — le relevé des commissions, où le bénéficiaire lit sa ligne payée.
         'commissions' => '/app/commissions',
         'booking' => '/app/bookings/{id}',

@@ -4441,7 +4441,13 @@
         "sansTitre": "repair",
         "titrePreparation": "The agency is preparing the work",
         "titreValides": "The work has been approved",
-        "valides": "Approved"
+        "valides": "Approved",
+        "confirmer": {
+          "titre": "Approve this quote?",
+          "action": "Confirm: {montant}",
+          "texte": "{nom} can start the works. Until they start, the decision can be reopened.",
+          "texteSansNom": "The provider can start the works. Until they start, the decision can be reopened."
+        }
       },
       "parAuteur": "{auteur} · {heure}",
       "refusDuDevis": {
@@ -4449,7 +4455,8 @@
         "envoyer": "Decline the quote",
         "motif": "Reason for declining",
         "titre": "Decline the quote",
-        "motifPlaceholder": "e.g. The amount exceeds the budget planned for this repair"
+        "motifPlaceholder": "e.g. The amount exceeds the budget planned for this repair",
+        "montant": "Quote of {montant}"
       },
       "refusDuGeste": "This action is no longer allowed. The card has been updated.",
       "reservation": {
@@ -5436,7 +5443,13 @@
         "cancelled": "Cancelled",
         "draft": "To invoice"
       },
-      "rejectionReasonExemple": "e.g. Amount differs from the accepted quote"
+      "rejectionReasonExemple": "e.g. Amount differs from the accepted quote",
+      "toRecoverFromLandlord": "To be deducted from a landlord payout",
+      "stopRecharging": "Stop recharging to the landlord",
+      "decidePar": {
+        "validated": "Approved by {nom}",
+        "rejected": "Rejected by {nom}"
+      }
     },
     "retour": {
       "titre": "Payment",
@@ -5999,7 +6012,9 @@
       "emptyProperties": "No property can take a lease yet: sold, rented or archived properties are not offered.",
       "createProperty": "Create a property",
       "emptyTenants": "No matching tenant.",
-      "addTenant": "Add a tenant",
+      "ownerTenantSearch": "Search by name",
+      "ownerTenantsAfterProperty": "Choose the property first: the tenants you can pick depend on it.",
+      "ownerNoTenants": "No tenant to suggest: you choose among the customers of your bookings and leases. If an agency manages this property, ask it to create the lease.",
       "tenant": "Tenant",
       "tenantSearchPlaceholder": "Search by name, email or phone",
       "searching": "Searching…",
@@ -6881,7 +6896,8 @@
         "reason_label": "Rejection reason",
         "reason_placeholder": "Please explain why this quote is refused...",
         "reason_min_length": "The reason must be at least 10 characters long",
-        "confirm": "Confirm the rejection"
+        "confirm": "Confirm the rejection",
+        "amount": "Quote of {montant}"
       }
     },
     "intervention": {
@@ -6967,7 +6983,13 @@
         "duration": "{days, plural, =1 {Estimated duration: # day} other {Estimated duration: # days}}",
         "line_label_placeholder": "e.g. Water heater replacement",
         "line_quantity_placeholder": "e.g. 1.5",
-        "line_unit_price_placeholder": "e.g. 25,000"
+        "line_unit_price_placeholder": "e.g. 25,000",
+        "approve_title": "Approve this quote?",
+        "approve_confirm": "Confirm: {montant}",
+        "approve_text": "The provider can start the works. Until they start, the decision can be reopened.",
+        "reopen": "Reopen the decision",
+        "reopen_title": "Reopen the decision?",
+        "reopen_text": "The quote will await a decision again, and the provider will be notified."
       },
       "quote_form": {
         "title": "Submit a quote",
@@ -7235,7 +7257,13 @@
         "motif": "Declining requires a reason; a new quote may then be submitted to you.",
         "echec": "The quote could not be approved.",
         "concurrents": "{agence} consulted {n, plural, one {another tradesperson} =2 {two other tradespeople} =3 {three other tradespeople} other {# other tradespeople}} ({montants}) and recommends this quote.",
-        "concurrentsSansAgence": "The agency consulted {n, plural, one {another tradesperson} =2 {two other tradespeople} =3 {three other tradespeople} other {# other tradespeople}} ({montants}) and recommends this quote."
+        "concurrentsSansAgence": "The agency consulted {n, plural, one {another tradesperson} =2 {two other tradespeople} =3 {three other tradespeople} other {# other tradespeople}} ({montants}) and recommends this quote.",
+        "confirmer": {
+          "titre": "Approve this quote?",
+          "action": "Confirm: {montant}",
+          "texte": "{nom} can start the works. Until they start, the decision can be reopened.",
+          "texteSansNom": "The provider can start the works. Until they start, the decision can be reopened."
+        }
       },
       "enCours": {
         "titre": "In progress on your properties",
@@ -7330,6 +7358,12 @@
           "indisponible": "This statement is not available for this period.",
           "echec": "The statement could not be downloaded. Please try again."
         }
+      },
+      "aCorriger": {
+        "titre": "To correct · {n}",
+        "motif": "Reason: {motif}",
+        "corriger": "Correct",
+        "corrigerObjet": "Correct the invoice \"{objet}\""
       }
     },
     "fiche": {
@@ -7512,7 +7546,8 @@
         "owner_reminded": "Owner reminded",
         "owner_unavailable": "Reminder impossible: owner left, suspended or unreachable",
         "journal_before": "Before the log",
-        "autre": "Step"
+        "autre": "Step",
+        "status_quote_reopened": "Quote decision reopened"
       },
       "signaleePar": "Reported by {nom}",
       "pieces": "{photos, plural, =0 {{vocal, select, oui {a voice message} other {}}} one {# photo{vocal, select, oui {, a voice message} other {}}} other {# photos{vocal, select, oui {, a voice message} other {}}}}"
@@ -10170,6 +10205,10 @@
             "service_provider": "Other reviews of this provider",
             "inconnu": "Other reviews of this subject"
           }
+        },
+        "decidePar": {
+          "approved": "Published by {nom}",
+          "rejected": "Hidden by {nom}"
         }
       }
     },
@@ -10647,7 +10686,8 @@
         "agentAbsence": "Agent absence",
         "dataExport": "Data export",
         "reportExport": "Report export",
-        "alertSubscriber": "Alert subscriber"
+        "alertSubscriber": "Alert subscriber",
+        "serviceProviderBill": "Repair invoice"
       },
       "filters": {
         "anyAction": "All actions",
@@ -10868,7 +10908,15 @@
         "leases": "Draft leases handed over to another agent",
         "property_withdrawn": "Property withdrawn from the site",
         "privacy_request_due_soon": "Rights request nearing its deadline",
-        "conversation_reports_handled": "Conversation reports handled"
+        "conversation_reports_handled": "Conversation reports handled",
+        "service_provider_bill_recharge_changed": "Recharge to the landlord changed",
+        "service_provider_bill_resubmitted": "Job invoice sent again after a rejection",
+        "service_provider_bill_validated": "Job invoice approved",
+        "service_provider_bill_rejected": "Job invoice rejected",
+        "review_published": "Review published",
+        "commission_reopened": "Commission marked as owed again",
+        "quote_reopened": "Quote decision reopened",
+        "kyc_reopened": "KYC file reopened"
       },
       "subjectWithId": "{label} #{id}",
       "otherAction": "Other action",
@@ -10936,6 +10984,7 @@
         "saved": "Changes saved.",
         "reset": "Discard changes",
         "system_notice": "This role ships with the platform. Its capabilities are read-only — clone it to create an editable variant.",
+        "system_notice_not_clonable": "This role ships with the platform. Its capabilities are read-only.",
         "lecture_seule": "This role is read-only for you: changing it requires the “Edit a custom role” capability.",
         "own_role": "This is your own role: only the primary administrator can change theirs."
       },
@@ -15964,7 +16013,18 @@
         "expirentLien": "{n, plural, one {# file expires} other {# files expire}} within 30 days",
         "formatPdf": "PDF",
         "consequenceNeutre": "<b>{nom} will become verified.</b>",
-        "introuvable": "This file cannot be found."
+        "introuvable": "This file cannot be found.",
+        "decidePar": "Decided by {nom}",
+        "rouvrir": {
+          "ouvrir": "Reopen the file…",
+          "titre": "Reopen the file",
+          "consequence": "{nom} will lose its verification and its payouts will be blocked until a new KYC decision. Its status and its online listings do not change.",
+          "motif": "Reason (at least {min} characters)",
+          "aide": "The agency will receive this reason and can correct its documents, then submit again.",
+          "envoyer": "Withdraw the verification",
+          "echec": "The file could not be reopened.",
+          "motifPlaceholder": "E.g. the trade register extract belongs to another company"
+        }
       },
       "users": {
         "title": "Users",
@@ -20129,7 +20189,8 @@
         "super_admin_announcement_created": "created an announcement",
         "super_admin_announcement_stopped": "stopped an announcement",
         "super_admin_integration_updated": "updated an integration",
-        "super_admin_alert_acknowledged": "marked an alert as seen"
+        "super_admin_alert_acknowledged": "marked an alert as seen",
+        "kyc_reopened": "reopened the KYC {deObjet}"
       },
       "fiches": {
         "user": "the record {deObjet}",
@@ -20892,7 +20953,8 @@
           "super_admin_subscription_assigned": "Plan assigned",
           "agency_upgrade_subscription_assigned": "Plan assigned with the agency upgrade",
           "super_admin_subscription_cancelled": "Subscription closed",
-          "autre": "Event"
+          "autre": "Event",
+          "kyc_reopened": "KYC reopened"
         }
       },
       "equipe": {
@@ -25079,6 +25141,10 @@
         "rejected": {
           "title": "Agency KYC rejected",
           "body": "Your KYC file was rejected: {reason}"
+        },
+        "reopened": {
+          "title": "Agency KYC to correct",
+          "body": "Your agency's verification has been withdrawn. Correct your KYC file, then submit it again. Reason: {reason}"
         }
       },
       "role_delegation": {
@@ -25244,6 +25310,10 @@
         "awaiting_owner": {
           "title": "Your approval is required: {request}",
           "body": "A quote of {amount} for \"{request}\" exceeds the works ceiling agreed with your agency. Approve or reject it."
+        },
+        "reopened": {
+          "title": "Decision reopened: {request}",
+          "body": "The decision on your quote for the job \"{request}\" has been reopened: it awaits a new decision. Do not start the works."
         }
       },
       "prospect_match": {
@@ -25394,6 +25464,10 @@
         "kept_on_reopen": {
           "title": "Maintenance bill kept: {reference}",
           "body": "The maintenance request “{request}” was contested or cancelled, but its bill {reference} for {amount} is already paid, recharged to the landlord or being paid: it is not cancelled. Check it and settle it manually."
+        },
+        "rejected": {
+          "title": "Invoice rejected: {reference}",
+          "body": "Your invoice {reference} of {amount} for the job \"{request}\" was rejected. Reason: {reason}. Correct it and send it again from your jobs."
         }
       },
       "owner_statement": {
@@ -25440,6 +25514,10 @@
         "paid": {
           "title": "{count, plural, one {Commission paid} other {# commissions paid}}",
           "body": "{count, plural, one {Your commission of {amount} has been paid.} other {# of your commissions have been paid, totalling {amount}.}}"
+        },
+        "reopened": {
+          "title": "Commission to be paid again",
+          "body": "The agency has marked your commission of {amount} as owed again. Reason: {reason}."
         }
       },
       "boost": {
@@ -25568,7 +25646,8 @@
       "kyc": {
         "submitted": "Review",
         "rejected": "Fix",
-        "expiring_soon": "Renew"
+        "expiring_soon": "Renew",
+        "reopened": "Fix"
       },
       "bank_statement": {
         "imported": "Reconcile"
@@ -25623,6 +25702,9 @@
       },
       "document": {
         "expiring_soon": "Renew"
+      },
+      "service_provider_bill": {
+        "rejected": "Correct"
       }
     }
   },
@@ -26066,7 +26148,10 @@
       "marquerPayeeDetail": "Date, method, reference",
       "voirBail": "View lease",
       "annuler": "Cancel the commission…",
-      "annulerDetail": "Reason required, then confirmation"
+      "annulerDetail": "Reason required, then confirmation",
+      "actionsClose": "Mark as owed again",
+      "remettre": "Mark as owed again…",
+      "remettreDetail": "Reason required, then confirmation"
     },
     "payer": {
       "titreSolde": "Settle {nom}",
@@ -26093,8 +26178,8 @@
     "annuler": {
       "titre": "Cancel this commission?",
       "sousTitre": "{bien} — {montant} owed to {nom}",
-      "consequence": "The line will become “Cancelled”: it can no longer be paid, and {nom} will see the reason on their statement.",
-      "consequenceTelephone": "The line will become “Cancelled”; it can no longer be paid and {nom} will see the reason.",
+      "consequence": "The line will become “Cancelled”: it will not be paid unless you mark it as owed again, and {nom} will see the reason on their statement.",
+      "consequenceTelephone": "The line will become “Cancelled”; it will not be paid unless you mark it as owed again, and {nom} will see the reason.",
       "motif": "Reason",
       "motifAide": "· required, recorded in the audit log",
       "motifAideCourte": "· required, recorded in the log",
@@ -26108,7 +26193,18 @@
     "tableAgents": "Commissions by agent",
     "pied": "{debut}–{fin} of {total}",
     "annule": "Cancelled: {montant}",
-    "annulePlancher": "Cancelled: at least {montant}"
+    "annulePlancher": "Cancelled: at least {montant}",
+    "remettre": {
+      "titre": "Mark this commission as owed again?",
+      "sousTitre": "{bien} — {montant}, {nom}",
+      "consequencePayee": "The line becomes “Due” again: the payment date, method and reference are removed from it and kept in the log. {nom} is notified with the reason.",
+      "consequenceAnnulee": "The line becomes “Due” again: its cancellation reason is removed from it and kept in the log. {nom} is notified with the reason.",
+      "motif": "Reason",
+      "motifAide": "· required, sent to the beneficiary",
+      "motifExemple": "E.g. paid to the wrong agent",
+      "fermer": "Close",
+      "confirmer": "Mark {montant} as owed again"
+    }
   },
   "payLink": {
     "metaTitle": "Pay my rent",
@@ -27298,6 +27394,10 @@
     }
   },
   "taches": {
+    "lecture": {
+      "option": "{nom} · cannot read the record",
+      "note": "This person cannot open this customer’s record: the task gives them neither the name nor the number."
+    },
     "titre": "Tasks",
     "echecCoche": "The task could not be updated.",
     "resume": {

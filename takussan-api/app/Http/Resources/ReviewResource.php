@@ -7,9 +7,11 @@ use App\Models\Agency;
 use App\Models\Profiles\ServiceProviderProfile;
 use App\Models\Property;
 use App\Models\User;
+use App\Services\Lecture\Decideur;
 use App\Services\Media\PublicPhotoUrl;
 use App\Services\Property\PrimaryPropertyContact;
 use App\Services\Review\ReviewEligibility;
+use App\Services\Review\ReviewModerationScope;
 use App\Services\Review\ReviewRiskClassifier;
 use App\Support\NomPublic;
 use Illuminate\Http\Request;
@@ -62,6 +64,12 @@ class ReviewResource extends BaseResource
             'content' => $this->content,
             'is_approved' => (bool) $this->is_approved,
             'status' => $this->status?->value,
+            // TCK-3708 (P314.09) — qui a publié ou masqué : au personnel de l'agence, jamais à l'auteur de l'avis.
+            'decided_by' => $this->when(
+                $viewer !== null && ! $request->routeIs('public.*')
+                    && Decideur::lisiblePar($viewer, app(ReviewModerationScope::class)->staffAgencyId($viewer), $this->agency_id, $this->author_id),
+                fn (): ?array => Decideur::nom($this->resource->decideur()),
+            ),
             // TCK-2722 (décision du porteur du 2026-11-11) — clé absente pour l'auteur et le public :
             // le compte, et sa trace après ré-approbation, ne se lisent que par qui modère.
             'reported_count' => $this->when($readsReports, fn (): int => (int) ($this->reported_count ?? 0)),

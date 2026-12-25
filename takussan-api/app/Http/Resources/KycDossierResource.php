@@ -7,6 +7,7 @@ use App\Models\Agency;
 use App\Models\KycDossier;
 use App\Services\Kyc\KycWorkflowService;
 use App\Services\Kyc\SharedLegalIdentifierDetector;
+use App\Services\Lecture\Decideur;
 use App\Support\RelativeSignedUrl;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -62,6 +63,8 @@ class KycDossierResource extends BaseResource
             'submitted_at' => $this->iso($dossier->submitted_at),
             'reviewed_at' => $this->iso($dossier->reviewed_at),
             'reviewed_by' => $dossier->reviewed_by,
+            // TCK-3708 (P314.09) — l'opérateur qui a décidé n'est nommé qu'à la console.
+            'reviewer' => $this->when($console, fn (): ?array => Decideur::nom($dossier->reviewer)),
             'rejection_reason' => $dossier->rejection_reason,
             'expires_at' => $this->iso($dossier->expires_at),
             /*

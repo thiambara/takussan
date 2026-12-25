@@ -42,8 +42,6 @@ class ExistsSurTableASuppressionDouceTest extends TestCase
         'Api/Admin/ClosePlatformPayoutPeriodRequest.php#agencies' => 'P96.03 (lu au constat, hors de ses sept requêtes)',
         // L'appelant rend déjà 422 sur le champ pour une ligne supprimée (P96.02, constat).
         'Agency/StoreAgentHandoverRequest.php#users' => 'déjà 422 : `find()` puis erreur sur le champ',
-        'Api/SetPrimaryContactCustomerRequest.php#users' => 'déjà 422 : règle de l\'appelant',
-        'Api/UpdateTaskRequest.php#users' => 'déjà 422 : `TaskController::authorizeAssignee`',
     ];
 
     public function test_aucune_regle_exists_neuve_n_accepte_une_ligne_supprimee(): void

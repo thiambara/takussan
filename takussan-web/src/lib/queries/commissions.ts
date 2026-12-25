@@ -242,3 +242,11 @@ export function useCancelCommission() {
     { relireSurErreur: true, invalidate: [commissionKeys.all] },
   );
 }
+
+/** TCK-3710 — « Remettre à payer » une ligne payée ou annulée : elle redevient `due`. Même famille protégée que payer. */
+export function useReopenCommission() {
+  return useApiMutation<ApiResponse<CommissionEntry>, { id: number; reason: string }>(
+    { path: ({ id }) => cheminApi`/api/commissions/${id}/reopen`, method: 'POST', body: ({ reason }) => ({ reason }) },
+    { relireSurErreur: true, invalidate: [commissionKeys.all] },
+  );
+}

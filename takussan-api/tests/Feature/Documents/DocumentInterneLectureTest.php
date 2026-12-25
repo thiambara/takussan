@@ -6,6 +6,7 @@ use App\Models\Agency;
 use App\Models\Customer;
 use App\Models\Document;
 use App\Models\Enums\AgentProfileStatus;
+use App\Models\Enums\Capability;
 use App\Models\Enums\DocumentType;
 use App\Models\Profiles\AgentProfile;
 use App\Models\User;
@@ -15,6 +16,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\TestResponse;
+use Tests\Concerns\CreatesAgencyMembers;
 use Tests\Support\CoffreDeDocuments;
 use Tests\TestCase;
 
@@ -30,6 +32,7 @@ use Tests\TestCase;
 class DocumentInterneLectureTest extends TestCase
 {
     use CoffreDeDocuments;
+    use CreatesAgencyMembers;
     use RefreshDatabase;
 
     private Customer $fiche;
@@ -323,6 +326,65 @@ class DocumentInterneLectureTest extends TestCase
             $this->assertEqualsCanonicalizing($lisibles, $listes, "parité liste ⇔ lecture pour l'utilisateur {$qui->id}");
             $this->assertEqualsCanonicalizing($attendu, $listes, "liste attendue pour l'utilisateur {$qui->id}");
         }
+    }
+
+    /**
+     * TCK-3693 (P309.03, ADR-0099, amendement du 2026-12-25) — l'agent d'A à qui la fiche est refusée n'en lit,
+     * n'en liste, n'en partage ni n'en dépose aucune pièce, interne ou visible ; le dépôt répond comme pour une
+     * fiche inconnue. Le même agent, une fois auteur de la fiche, a tous ces gestes.
+     */
+    public function test_the_staff_reads_the_pieces_only_with_the_fiche(): void
+    {
+        $visible = $this->televerser($this->fiche, ['is_internal' => '0'])->assertCreated()->json('data.id');
+        $restreint = $this->agentWithout($this->agency, Capability::CrmViewAll);
+
+        $this->connecter($restreint);
+        $this->getJson("/api/customers/{$this->fiche->id}")->assertForbidden();
+        $this->assertSame([], $this->listeDeLaFiche($this->fiche));
+        foreach ([$this->interne->id, $visible] as $id) {
+            $this->getJson("/api/documents/{$id}")->assertForbidden();
+            $this->getJson("/api/documents/{$id}/share-links")->assertForbidden();
+            $this->postJson("/api/documents/{$id}/share", [])->assertForbidden();
+            $this->patchJson("/api/documents/{$id}/visibility", ['is_internal' => false])->assertForbidden();
+        }
+        $refusee = $this->televerser($this->fiche)->assertNotFound();
+        $inconnue = new Customer;
+        $inconnue->id = 999999;
+        $this->assertSame($this->televerser($inconnue)->assertNotFound()->json(), $refusee->json());
+
+        $this->fiche->forceFill(['added_by_id' => $restreint->id])->save();
+        $this->connecter($restreint);
+        $this->getJson("/api/customers/{$this->fiche->id}")->assertOk();
+        $this->assertEqualsCanonicalizing([$this->interne->id, $visible], $this->listeDeLaFiche($this->fiche));
+        foreach ([$this->interne->id, $visible] as $id) {
+            $this->getJson("/api/documents/{$id}")->assertOk()->assertJsonPath('data.abilities.set_visibility', true);
+            $this->postJson("/api/documents/{$id}/share", [])->assertCreated();
+        }
+        $this->televerser($this->fiche)->assertCreated();
+    }
+
+    /**
+     * TCK-3693 — le téléverseur garde ses propres pièces tant qu'il est du personnel actif (ADR-0099, amendement du
+     * 2026-11-12, § 3), en liste comme à l'unité, même s'il ne lit plus la fiche ; celles des collègues, non.
+     */
+    public function test_the_uploader_keeps_its_own_pieces_without_the_fiche(): void
+    {
+        $restreint = $this->agentWithout($this->agency, Capability::CrmViewAll);
+        $this->fiche->forceFill(['added_by_id' => $restreint->id])->save();
+        $this->connecter($restreint);
+        $sienne = $this->televerser($this->fiche)->assertCreated()->json('data.id');
+        $this->fiche->forceFill(['added_by_id' => $this->agent->id])->save();
+
+        $this->connecter($restreint);
+        $this->getJson("/api/documents/{$sienne}")->assertOk()->assertJsonPath('data.abilities.set_visibility', false);
+        $this->assertSame([$sienne], $this->listeDeLaFiche($this->fiche));
+        $this->assertContains($sienne, $this->getJson('/api/documents')->assertOk()->json('data.*.id'));
+        $this->getJson("/api/documents/{$this->interne->id}")->assertForbidden();
+
+        AgentProfile::query()->where('user_id', $restreint->id)->update(['status' => AgentProfileStatus::Suspended->value]);
+        $this->connecter($restreint);
+        $this->getJson("/api/documents/{$sienne}")->assertForbidden();
+        $this->assertSame([], $this->listeDeLaFiche($this->fiche));
     }
 
     /** AC9 — une ligne insérée sans la colonne vaut `false`, et le sujet la lit ; `down()` puis `up()` passent. */

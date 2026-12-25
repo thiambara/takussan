@@ -166,6 +166,8 @@ return [
         'not_in_active_agency' => 'This booking does not belong to your active agency.',
         'not_pending_confirm' => 'Only a pending booking can be confirmed.',
         'not_pending_reject' => 'Only a pending booking can be rejected.',
+        // TCK-3697 (P309.04)
+        'customer_unavailable' => 'This customer record does not belong to the property\'s agency, or you do not have access to it.',
         'own_property' => 'You cannot book your own property.',
         // TCK-2747 (décision 6 du porteur, 2026-11-12)
         'property_already_leased' => 'This property is let, or a lease is being prepared, for the requested move-in date: the application can only be accepted for a move-in after the lease ends.',
@@ -211,6 +213,8 @@ return [
         'unsafe_url' => 'This calendar link cannot be imported: it must use HTTPS and point to a public service.',
     ],
     'commission' => [
+        // TCK-3710 (P314.08) — remettre à payer une ligne déjà due.
+        'already_due' => 'This commission is already owed.',
         'not_due' => 'Only a commission that is due can be marked paid or cancelled.',
         // TCK-2661 — le solde groupé et la date du paiement.
         'settle_mismatch' => 'These commissions cannot be settled together: they must all belong to the same beneficiary, in your agency.',
@@ -460,6 +464,7 @@ return [
         'document_file_missing' => 'This document\'s file cannot be found.',
         'documents_missing' => 'Missing KYC documents: :missing.',
         'locked' => 'A verified KYC file is locked.',
+        'not_reopenable' => 'Only a verified KYC file can be reopened.',
         'not_transitionable' => 'Only a submitted KYC file can be reviewed.',
         'unknown_document_type' => 'Unknown KYC document type.',
         // TCK-3080 — « Prévenir l'agence » d'une échéance KYC, à la main.
@@ -508,6 +513,8 @@ return [
         'rent_required' => 'Enter a monthly rent above 0.',
         'sale_price_required' => 'Enter a sale price above 0.',
         // P48.03 (TCK-2352) — le bail tiré d'une réservation.
+        // TCK-3697 (P309.04)
+        'tenant_unavailable' => 'This customer record does not belong to the property\'s agency, or you do not have access to it.',
         'tenant_not_booking_customer' => 'The tenant of a lease created from a booking is the customer of that booking.',
         'booking_closed' => 'This application is closed (cancelled, rejected or expired): the lease can be created without it.',
     ],
@@ -571,6 +578,7 @@ return [
         'not_awaiting_owner' => 'This maintenance request is not awaiting the owner\'s decision: there is nothing to remind them of.',
         'owner_reminder_too_soon' => 'The owner was reminded less than 24 hours ago. You can remind them again from :available_at.',
         'owner_unavailable' => 'The owner of this property has left, is suspended or cannot be reached: they cannot be reminded.',
+        'works_started' => 'The works have started: the quote decision can no longer be reopened.',
     ],
     'media' => [
         'file_rejected' => 'This file cannot be added: check its size and format.',
@@ -876,11 +884,17 @@ return [
         'prepare' => 'The payee of a payout cannot prepare it.',
     ],
     'service_provider_bill' => [
+        // TCK-3704 (P314.03).
+        'already_imputed' => 'This invoice is already deducted from a landlord payout: its recharge can no longer change.',
         'already_in_payout' => 'This maintenance bill is already in an ongoing payout.',
+        // TCK-3706 (P314.01) — renvoyer une facture rejetée.
+        'already_settled' => 'This invoice is already paid or deducted from a landlord payout: it cannot be sent again.',
         // TCK-2911 (ADR-0120 § 1) — « Facturer » depuis le brouillon seulement.
         'not_draft' => 'This maintenance bill has already been sent.',
         'not_payable' => 'Only a validated maintenance bill can be paid.',
         'not_pending' => 'This maintenance bill is no longer awaiting validation.',
+        'recharge_not_validated' => 'Recharging to the landlord is chosen at validation, then corrected on a validated or paid invoice.',
+        'replaced' => 'Another invoice was created for this job: this one can no longer be sent again.',
         'request_not_completed' => 'The work on this maintenance request is not delivered (contested, resumed or cancelled): its bill cannot be validated, paid or recharged.',
     ],
     'session' => [
@@ -927,12 +941,15 @@ return [
     'task' => [
         'assignee_not_staff' => 'The assignee must be yourself or a staff member of the agency.',
         'assignee_other_agency' => 'The assignee must belong to your agency.',
+        // TCK-3697 (P309.04)
+        'parent_unavailable' => 'This property or customer record does not exist, or you do not have access to it.',
     ],
     'team' => [
         // TCK-2926 (ADR-0124 § 6) — le rappel de la double authentification.
         'two_factor_already_enabled' => 'This member has already turned on two-factor authentication: there is nothing to remind.',
         'two_factor_reminder_throttled' => 'A reminder was already sent to this member less than 24 hours ago.',
         'member_not_found' => 'This person is not a member of this agency\'s team.',
+        'admin_departure_reserved' => 'Only an active administrator of the agency can remove an administrator or change their role.',
         'admin_suspension_reserved' => 'Only an active administrator of the agency can suspend or reactivate an administrator.',
         'nothing_to_reactivate' => 'This member has no suspended profile to reactivate in this agency. A pending invitation is accepted, not reactivated.',
         'nothing_to_suspend' => 'This member has no active profile to suspend in this agency.',

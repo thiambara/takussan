@@ -4,15 +4,18 @@ namespace Tests\Feature\Boost;
 
 use App\Models\Agency;
 use App\Models\BoostProduct;
+use App\Models\Enums\Capability;
 use App\Models\Enums\CreditLotOrigin;
 use App\Models\Property;
 use App\Services\Credits\CreditLedger;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\ApiTestCase;
+use Tests\Concerns\CreatesAgencyMembers;
 
 /** TCK-633 lot F (ADR-0061 §5, AC14) — booster un bien depuis l'espace annonceur. */
 class PropertyBoostApiTest extends ApiTestCase
 {
+    use CreatesAgencyMembers;
     use RefreshDatabase;
 
     private Agency $agency;
@@ -82,5 +85,32 @@ class PropertyBoostApiTest extends ApiTestCase
 
         $this->apiPost("/api/properties/{$this->property->id}/boosts", ['product_id' => 999999])
             ->assertStatus(422)->assertJsonValidationErrors('product_id');
+    }
+
+    /**
+     * TCK-3715 (P311.10) — le portefeuille est au personnel de l'agence ; un bailleur dont le rôle porte `boost.spend` garde
+     * la mise en avant de son propre bien, sans y lire le solde.
+     */
+    public function test_un_bailleur_booste_son_bien_sans_lire_le_portefeuille(): void
+    {
+        app(CreditLedger::class)->grant($this->agency, CreditLotOrigin::Welcome, 100, now()->addDays(30));
+        $bailleur = $this->ownerWith($this->agency, Capability::BoostSpend, Capability::PropertiesUpdateOwn);
+        $this->property->update(['user_id' => $bailleur->id]);
+        $this->actingAsApi($bailleur);
+        $offre = BoostProduct::query()->where('kind', 'featured')->where('duration_days', 15)->sole();
+
+        foreach (['credits', 'credits/balance', 'credits/lots', 'credits/boosts', 'credits/boosts/report', 'credits/suggestions', 'credits/spotlights'] as $route) {
+            $this->getJson("/api/{$route}")->assertForbidden();
+        }
+        $this->postJson("/api/properties/{$this->property->id}/boosts", ['product_id' => $offre->id])
+            ->assertCreated()
+            ->assertJsonPath('data.status', 'active')
+            ->assertJsonPath('balance', null);
+        $this->assertSame(65, app(CreditLedger::class)->balance($this->agency));
+    }
+
+    public function test_un_agent_qui_tient_la_capacite_lit_le_portefeuille(): void
+    {
+        $this->actingAsApi($this->agentWith($this->agency, Capability::BoostSpend))->getJson('/api/credits/balance')->assertOk();
     }
 }

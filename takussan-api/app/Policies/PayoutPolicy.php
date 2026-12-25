@@ -25,6 +25,15 @@ class PayoutPolicy extends BasePolicy
     }
 
     /**
+     * Préparer ou créer un reversement : la capacité, et être du personnel de l'agence du profil actif (ADR-0031 § 2,
+     * TCK-3709) — un bailleur dont le rôle porte `payouts.create` lisait les loyers encaissés des autres bailleurs.
+     */
+    public function create(User $user): bool
+    {
+        return ($user->agitEnConsole() || $user->staffAgencyId() !== null) && parent::create($user);
+    }
+
+    /**
      * Lire un versement : la règle de {@see ReversementsLisibles}, que la liste applique aussi
      * (TCK-3006, ADR-0138).
      */

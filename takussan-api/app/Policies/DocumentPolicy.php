@@ -17,6 +17,7 @@ use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
 use App\Models\User;
+use App\Services\Lecture\ClientsLisibles;
 use App\Services\Lecture\InventairesLisibles;
 use App\Services\Membership\MembershipCapabilityResolver;
 use App\Services\Model\DocumentShareLinkService;
@@ -60,10 +61,9 @@ class DocumentPolicy extends BasePolicy
         // TCK-2759 (ADR-0099, amendement du 2026-11-12, § 3) — un document INTERNE ne se lit que par le
         // lecteur des documents internes de sa fiche : ni la branche du téléverseur ni celle du porteur
         // ne valent pour lui (la seconde ouvrirait au sujet, la première au téléverseur parti).
+        // TCK-3693 (P309.03) — son téléverseur le garde tant qu'il est du personnel actif de l'agence.
         if ($model->is_internal) {
-            $porteur = $model->porteur();
-
-            return $porteur instanceof Customer && $this->readsInternalOf($user, $porteur);
+            return $this->litLInterne($user, $model);
         }
 
         // P218.06 (TCK-2295) — le téléverseur, selon la règle d'auteur (ADR-0031, amendement du
@@ -177,7 +177,7 @@ class DocumentPolicy extends BasePolicy
         // TCK-2759 (ADR-0099, amendement du 2026-11-12, § 7) — un document interne : la branche du
         // titulaire du porteur (le sujet de la fiche) ne vaut pas ; son lecteur seul publie un lien.
         if ($model->is_internal) {
-            return $porteur instanceof Customer && $this->readsInternalOf($user, $porteur);
+            return $this->litLInterne($user, $model);
         }
 
         return $user->agitEnConsole()
@@ -186,7 +186,9 @@ class DocumentPolicy extends BasePolicy
             || ($porteur && isset($porteur->user_id) && $this->titulairePartage($user, $porteur, $agencyId))
             // TCK-2909 — jamais une pièce KYC de profil (CNI, RIB, NINEA) par la branche du personnel :
             // elle publiait un lien public vers la pièce d'identité d'un bailleur, que `view` lui refuse.
-            || (! $model->isProfilePiece() && $porteur && isset($porteur->agency_id) && $this->isStaffOf($user, $porteur->agency_id));
+            || (! $model->isProfilePiece() && $porteur && isset($porteur->agency_id) && ($porteur instanceof Customer
+                ? $this->personnelLitLaFiche($user, $porteur)
+                : $this->isStaffOf($user, $porteur->agency_id)));
     }
 
     /**
@@ -240,8 +242,8 @@ class DocumentPolicy extends BasePolicy
 
     /**
      * TCK-2759 (ADR-0099, amendement du 2026-11-12, § 3) — LE lecteur des documents internes d'une
-     * fiche client, écrit une fois : le super-admin et le personnel ACTIF de l'agence de la fiche
-     * (`isStaffOf`, le téléverseur compris tant qu'il en est), et JAMAIS le sujet de la fiche
+     * fiche client, écrit une fois : le super-admin et le personnel ACTIF de l'agence de la fiche qui lit
+     * cette fiche (TCK-3693, {@see self::personnelLitLaFiche()}), et JAMAIS le sujet de la fiche
      * (`customers.user_id`), même auteur de la fiche (`added_by_id`) ou membre du personnel. La
      * règle est positive : elle énumère qui lit, au lieu de retirer la branche du client de
      * `reaches()` — dont la branche « auteur encore membre » laisserait passer le bailleur auteur de
@@ -256,14 +258,42 @@ class DocumentPolicy extends BasePolicy
             return false;
         }
 
-        return $user->agitEnConsole() || $this->isStaffOf($user, $customer->agency_id);
+        return $user->agitEnConsole() || $this->personnelLitLaFiche($user, $customer);
     }
 
     /**
-     * TCK-2759 — la forme SQL de {@see self::readsInternalOf()} pour une requête de documents : un
+     * TCK-3693 (P309.03, ADR-0099, amendement du 2026-12-25) — la branche du PERSONNEL sur les pièces d'une fiche
+     * client : actif dans l'agence de la fiche ET lecteur de cette fiche (`CustomerPolicy::view`). `isStaffOf` seul
+     * servait et partageait la pièce d'identité d'un client à l'agent à qui sa fiche est refusée.
+     */
+    private function personnelLitLaFiche(User $user, Customer $customer): bool
+    {
+        return $this->isStaffOf($user, $customer->agency_id) && ClientsLisibles::peut($user, $customer);
+    }
+
+    /**
+     * Lire CE document interne : {@see self::readsInternalOf()}, ou l'avoir téléversé et être encore du personnel
+     * actif de l'agence de la fiche sans en être le sujet (ADR-0099, amendement du 2026-11-12, § 3). La recherche
+     * (`DocumentSearchService::filtreDeLecture`), bornée aux téléversements de l'appelant, ne lit que cette branche.
+     */
+    private function litLInterne(User $user, Document $document): bool
+    {
+        $fiche = $document->porteur();
+        if (! $fiche instanceof Customer) {
+            return false;
+        }
+
+        return $this->readsInternalOf($user, $fiche)
+            || ($document->uploaded_by !== null && (int) $document->uploaded_by === (int) $user->id
+                && ! ($fiche->user_id !== null && (int) $fiche->user_id === (int) $user->id)
+                && $this->isStaffOf($user, $fiche->agency_id));
+    }
+
+    /**
+     * TCK-2759 — la forme SQL de {@see self::litLInterne()} pour une requête de documents : un
      * document non interne passe ; un document interne ne passe que si sa fiche (corbeille comprise) est
-     * d'une agence dont l'appelant est le personnel actif — toute agence pour le super-admin — et que
-     * l'appelant n'en est pas le sujet. Le coffre, l'accueil du locataire et la liste de ses
+     * d'une agence dont l'appelant est le personnel actif — toute agence pour le super-admin —, que
+     * l'appelant n'en est pas le sujet, et qu'il lit la fiche ou a téléversé le document (TCK-3693). Le coffre, l'accueil du locataire et la liste de ses
      * téléversements la posent.
      *
      * @param  Builder<Document>  $query
@@ -276,13 +306,16 @@ class DocumentPolicy extends BasePolicy
         $superAdmin = $user->agitEnConsole();
         $agencyId = $superAdmin ? null : $user->staffAgencyId();
         $colonne = $query->getModel()->qualifyColumn('is_internal');
+        $televerseur = $query->getModel()->qualifyColumn('uploaded_by');
 
         return $query->where(fn (Builder $q) => $q->where($colonne, false)
             ->when($superAdmin || $agencyId !== null, fn (Builder $q) => $q->orWhereHasMorph(
                 'documentable',
                 [Customer::class],
                 fn (Builder $c) => $c->withoutGlobalScope(SoftDeletingScope::class)
-                    ->when(! $superAdmin, fn (Builder $c) => $c->where('agency_id', $agencyId))
+                    ->when(! $superAdmin, fn (Builder $c) => $c->where('agency_id', $agencyId)
+                        ->where(fn (Builder $l) => $l->where($televerseur, $user->id)
+                            ->orWhere(fn (Builder $f) => ClientsLisibles::restreindre($f, $user))))
                     ->where(fn (Builder $c) => $c->whereNull('user_id')->orWhere('user_id', '!=', $user->id)),
             )));
     }
@@ -299,8 +332,8 @@ class DocumentPolicy extends BasePolicy
 
     /**
      * TCK-2759 (§ 4) — basculer la visibilité d'un document (`PATCH /api/documents/{id}/visibility`) :
-     * sur une fiche client, le lecteur de ses documents internes — tout le personnel actif de
-     * l'agence, pas seulement le téléverseur ; jamais le sujet, un bailleur ni une autre agence.
+     * sur une fiche client, le lecteur de ses documents internes — tout le personnel actif qui lit la
+     * fiche, pas seulement le téléverseur ; jamais le sujet, un bailleur ni une autre agence.
      * `update` (le téléverseur seul) garde le fichier et ses versions. Sur un autre porteur, le
      * personnel de son agence passe, et reçoit 422 `document.internal_customer_only` : le drapeau n'y
      * vaut pas.
@@ -520,9 +553,9 @@ class DocumentPolicy extends BasePolicy
         self::sansPiecesSousSession($query)->where('documentable_type', $target::class)->where('documentable_id', $target->getKey());
 
         // TCK-2759 (ADR-0099, amendement du 2026-11-12, « Ce que le § 1 devient ») — sur une fiche
-        // client, la ligne compte aussi : qui n'en lit pas les documents internes n'en liste aucun.
-        if ($target instanceof Customer && ! app(self::class)->readsInternalOf($user, $target)) {
-            $query->where('is_internal', false);
+        // client, la ligne compte aussi : qui n'en lit pas les documents internes n'en liste aucun, hors les siens.
+        if ($target instanceof Customer) {
+            self::restreindreAuxLecteursDInternes($query, $user);
         }
 
         if (! $user->agitEnConsole() && app(self::class)->readsTarget($user, $target)) {
@@ -713,7 +746,7 @@ class DocumentPolicy extends BasePolicy
             // P218.06 (TCK-2295) — l'auteur de la fiche encore membre, comme `CustomerPolicy`.
             return self::auteurEncoreMembre($user, $documentable->added_by_id, $documentable->agency_id)
                 || $documentable->user_id === $user->id
-                || $this->isStaffOf($user, $documentable->agency_id);
+                || $this->personnelLitLaFiche($user, $documentable);
         }
 
         if ($documentable instanceof User) {

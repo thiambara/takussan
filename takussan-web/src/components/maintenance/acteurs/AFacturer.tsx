@@ -47,6 +47,43 @@ export function AFacturer({ factures, total }: { readonly factures: readonly Ser
   );
 }
 
+/**
+ * TCK-3706 (P314.01) — « À corriger · n » : ses factures rejetées qu'il peut renvoyer, chacune avec le motif du rejet.
+ * « Corriger » ouvre la même saisie que « Facturer », préremplie de la facture rejetée ; l'agence valide de nouveau.
+ */
+export function ACorriger({ factures }: { readonly factures: readonly ServiceProviderBill[] }) {
+  const t = useTranslations('maintenance.prestataire.aCorriger');
+  const [ouverte, setOuverte] = useState<ServiceProviderBill | null>(null);
+
+  if (factures.length === 0) return null;
+  return (
+    <section aria-labelledby="prestataire-a-corriger" className="space-y-3" data-slot="a-corriger">
+      <h2 id="prestataire-a-corriger" className="font-display text-lg font-semibold tracking-titre">
+        {t('titre', { n: factures.length })}
+      </h2>
+      <ul className="divide-y divide-border rounded-xl border border-border bg-card">
+        {factures.map((b) => {
+          const objet = b.maintenance_request?.title ?? b.reference_number ?? '';
+          return (
+            <li key={b.id} className="flex items-center gap-3 px-4 py-2.5" data-slot="ligne-a-corriger">
+              <span className="min-w-0 flex-1 leading-tight">
+                <span className="block truncate text-corps font-medium">{objet}</span>
+                {b.property?.title ? <span className="block text-ui text-muted-foreground">{b.property.title}</span> : null}
+                {b.rejection_reason ? <span className="block text-ui break-words">{t('motif', { motif: b.rejection_reason })}</span> : null}
+              </span>
+              <Button type="button" variant="outline" size="lg" className="flex-none" onClick={() => setOuverte(b)} aria-label={t('corrigerObjet', { objet })}>
+                <FileText data-icon="inline-start" className="text-muted-foreground" aria-hidden="true" />
+                {t('corriger')}
+              </Button>
+            </li>
+          );
+        })}
+      </ul>
+      {ouverte ? <SaisieDeLaFacture key={ouverte.id} facture={ouverte} onFermer={() => setOuverte(null)} /> : null}
+    </section>
+  );
+}
+
 function LigneAFacturer({ facture, onFacturer }: { readonly facture: ServiceProviderBill; readonly onFacturer: () => void }) {
   const t = useTranslations('maintenance.prestataire.aFacturer');
   const f = useFormatteurs();
@@ -75,7 +112,7 @@ function SaisieDeLaFacture({ facture, onFermer }: { readonly facture: ServicePro
   const messageErreur = useMessageErreurApi();
   const facturer = useFacturer();
   const [montant, setMontant] = useState(() => montantAFacturer(facture));
-  const [reference, setReference] = useState('');
+  const [reference, setReference] = useState(facture.provider_reference ?? '');
   const [piece, setPiece] = useState<File | null>(null);
   const valide = montantSaisiValide(montant);
   const objet = facture.maintenance_request?.title ?? facture.reference_number ?? '';

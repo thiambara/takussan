@@ -352,6 +352,7 @@ function useRelanceDuLendemain(visite: PropertyVisit) {
         due_at: echeanceDeRelance(new Date(), 1),
         taskable_id: client.id,
         taskable_type: 'App\\Models\\Customer',
+        from_visit_id: visite.id,
       });
       // Le choix tracé empêche un second « Passer » de reposer la tâche ; s'il échoue, la tâche reste
       // posée et « Annuler » la retire quand même.

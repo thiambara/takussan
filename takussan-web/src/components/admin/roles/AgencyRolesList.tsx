@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cibleDeLigne, repliDeLaListe } from '@/lib/focus-de-ligne';
 import { cn } from '@/lib/utils';
+import { isCreatableBaseType } from '@/types/agency-role';
 import type { AgencyRole, AgencyRoleBaseType } from '@/types/agency-role';
 
 import { useNomDuRole } from './nomDuRole';
@@ -123,7 +124,7 @@ export function AgencyRolesList({
                     </button>
 
                     <div className="flex gap-1 border-t border-border/60 px-2 py-1.5">
-                      {canCreate && role.is_clonable ? (
+                      {canCreate && role.is_clonable && isCreatableBaseType(role.base_profile_type) ? (
                         <Button
                           variant="ghost"
                           size="sm"

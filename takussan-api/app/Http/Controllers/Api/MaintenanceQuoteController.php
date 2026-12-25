@@ -77,6 +77,18 @@ class MaintenanceQuoteController extends Controller
         ]);
     }
 
+    /** TCK-3712 — la décision reprise avant les travaux : le devis attend de nouveau. */
+    public function reopenQuote(Request $request, MaintenanceRequest $maintenanceRequest): JsonResponse
+    {
+        $this->authorize('reopenQuote', $maintenanceRequest);
+
+        $mr = $this->workflow->reopenQuote($maintenanceRequest, $request->user());
+
+        return $this->json([
+            'data' => MaintenanceRequestResource::make($mr)->resolve($request),
+        ]);
+    }
+
     /**
      * TCK-592 (P12) — le devis en PDF, par le service PDF commun (`DocumentPdfService`), dans la
      * langue de qui le lit.

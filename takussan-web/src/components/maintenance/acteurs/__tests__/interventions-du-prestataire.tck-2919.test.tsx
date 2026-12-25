@@ -13,6 +13,7 @@ import { InterventionsDuPrestataire } from '../InterventionsDuPrestataire';
 const reseau = vi.hoisted(() => ({
   appels: [] as { path: string; method: string; body?: unknown }[],
   brouillons: [] as Record<string, unknown>[],
+  rejetees: [] as Record<string, unknown>[],
 }));
 
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ user: { id: 18, roles: ['service_provider'] }, token: 'jeton' }) }));
@@ -30,6 +31,7 @@ vi.mock('@/lib/api', async (importOriginal) => {
       if (method === 'POST' && soumise) {
         // L'API fait passer la facture `pending_validation` : elle quitte les brouillons.
         reseau.brouillons = reseau.brouillons.filter((b) => b.id !== Number(soumise[1]));
+        reseau.rejetees = reseau.rejetees.filter((b) => b.id !== Number(soumise[1]));
         return { data: { id: Number(soumise[1]), status: 'pending_validation' } };
       }
       if (lu.startsWith('/api/maintenance-requests?')) {
@@ -39,6 +41,7 @@ vi.mock('@/lib/api', async (importOriginal) => {
       if (/^\/api\/maintenance-requests\/\d+/.test(lu)) return { data: { id: 52, abilities: {} } };
       if (lu.startsWith('/api/service-provider-bills?')) {
         if (lu.includes('filter[status]=draft')) return page(reseau.brouillons);
+        if (lu.includes('filter[status]=rejected')) return page(reseau.rejetees);
         return page([]);
       }
       throw new Error(`requête inattendue : ${method} ${lu}`);
@@ -75,6 +78,26 @@ describe('InterventionsDuPrestataire — TCK-2919', () => {
     vi.setSystemTime(new Date('2026-11-10T08:00:00Z'));
     reseau.appels = [];
     reseau.brouillons = [...BROUILLONS];
+    reseau.rejetees = [];
+  });
+
+  it('TCK-3706 — une facture rejetée se lit avec son motif, se corrige et se renvoie ; remplacée, elle ne se propose pas', async () => {
+    const rejetee = { ...BROUILLONS[0], id: 81, status: 'rejected', provider_reference: 'F-31', rejection_reason: 'Montant supérieur au devis', abilities: { submit: true } };
+    reseau.rejetees = [rejetee, { ...BROUILLONS[1], id: 82, status: 'rejected', rejection_reason: 'Doublon', abilities: { submit: false } }];
+    monter();
+    const titre = await screen.findByRole('heading', { name: 'À corriger · 1' });
+    const s = titre.closest('section') as HTMLElement;
+    expect(s.textContent).toContain('Motif : Montant supérieur au devis');
+    expect(s.textContent).not.toContain('Doublon');
+    expect(reseau.appels.find((a) => a.path.includes('filter[status]=rejected'))?.path).toMatch(/include=[^&]*abilities/);
+
+    fireEvent.click(within(s).getByRole('button', { name: 'Corriger la facture « Chasse d’eau qui fuit »' }));
+    expect(((await screen.findByLabelText('Votre numéro de facture (facultatif)')) as HTMLInputElement).value).toBe('F-31');
+    fireEvent.change(screen.getByLabelText('Montant final (XOF)'), { target: { value: '450000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Envoyer la facture' }));
+
+    await waitFor(() => expect(reseau.appels.find((a) => a.method === 'POST')?.path).toBe('/api/service-provider-bills/81/submit'));
+    await waitFor(() => expect(screen.queryByRole('heading', { name: /À corriger/ })).toBeNull());
   });
 
   it('AC3 — deux brouillons : « À facturer · 2 », FILTRÉS par l’API ; chaque ligne nomme le bien et le jour de fin', async () => {

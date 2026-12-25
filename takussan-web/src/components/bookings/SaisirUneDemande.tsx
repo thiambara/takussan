@@ -59,6 +59,8 @@ export interface SaisirUneDemandeProps {
   readonly onOpenChange: (open: boolean) => void;
   readonly client?: ClientDeLaDemande;
   readonly bien?: BienDeLaDemande;
+  /** TCK-3697 — la visite d'où vient la saisie : l'API y lit le client quand sa fiche est fermée à l'agent. */
+  readonly visiteSource?: number;
   /**
    * Après l'enregistrement. Défaut : la réservation créée s'ouvre. La suite d'une visite
    * (TCK-2581) le remplace pour revenir à « Et maintenant ? » avec la ligne cochée.
@@ -108,7 +110,7 @@ export function SaisirUneDemande({ open, ...props }: SaisirUneDemandeProps) {
   return <Session key={session} open={open} {...props} />;
 }
 
-function Session({ open, onOpenChange, client: clientDonne, bien: bienDonne, onSuccess }: SaisirUneDemandeProps) {
+function Session({ open, onOpenChange, client: clientDonne, bien: bienDonne, visiteSource, onSuccess }: SaisirUneDemandeProps) {
   const t = useTranslations('saisieDemande');
   const router = useRouter();
   const toast = useToast();
@@ -180,6 +182,7 @@ function Session({ open, onOpenChange, client: clientDonne, bien: bienDonne, onS
           nature,
           propertyId: bien.id,
           customerId: client.id,
+          visiteSource: client.id === clientDonne?.id ? visiteSource : undefined,
           montant: valeurs.montant,
           dateEntree: valeurs.dateEntree,
           validite: valeurs.validite,

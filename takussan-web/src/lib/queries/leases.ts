@@ -182,7 +182,14 @@ export function useAllOngoingLeases() {
   });
 }
 
-export function useLeaseCustomerOptions(search?: string) {
+/** Un locataire proposé : le bailleur n'en reçoit ni le téléphone ni l'e-mail. */
+type LocataireProposable = Pick<CustomerListItem, 'id' | 'first_name' | 'last_name' | 'user_id'> & Partial<Pick<CustomerListItem, 'phone' | 'email'>>;
+
+/**
+ * Les locataires à proposer. Le personnel cherche dans les fiches de l'agence ; le bailleur (`bienDuBailleur`, TCK-3699),
+ * parmi les clients de ses réservations et de ses baux pour ce bien : l'API lui ferme les fiches. `0` : aucun bien choisi.
+ */
+export function useLeaseCustomerOptions(search?: string, bienDuBailleur?: number) {
   const spatieParams: SpatieQueryParams = {
     fields: {
       customers: [
@@ -203,10 +210,14 @@ export function useLeaseCustomerOptions(search?: string) {
     per_page: 50,
   };
 
-  return useApiQuery<PaginatedResponse<CustomerListItem>>(
-    ['leases', 'customer-options', search ?? ''],
-    '/api/customers',
-    { params: spatieParams },
+  const duBailleur = bienDuBailleur !== undefined;
+
+  return useApiQuery<{ readonly data: readonly LocataireProposable[] }>(
+    duBailleur ? ['leases', 'tenant-options', bienDuBailleur, search ?? ''] : ['leases', 'customer-options', search ?? ''],
+    duBailleur ? '/api/leases/tenant-options' : '/api/customers',
+    duBailleur
+      ? { params: { extra: { property_id: bienDuBailleur, ...(search ? { search } : {}) } }, enabled: bienDuBailleur > 0 }
+      : { params: spatieParams },
   );
 }
 
