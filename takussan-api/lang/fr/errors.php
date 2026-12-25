@@ -445,6 +445,7 @@ return [
         'amount_too_large' => 'Le montant total de la facture dépasse le maximum enregistrable.',
         'cannot_cancel' => 'Cette facture ne peut pas être annulée dans son état actuel.',
         'cannot_mark_paid' => 'Cette facture ne peut pas être marquée payée dans son état actuel.',
+        'due_date_passed' => 'L\'échéance de la facture est passée. Choisissez-en une nouvelle pour l\'envoyer.',
         'foreign_target' => 'Ce bail ou cette réservation ne relève pas de l\'agence de la facture.',
         'not_draft_send' => 'Seule une facture en brouillon peut être envoyée.',
         'recipient_mismatch' => 'Le destinataire de la facture doit être le client de la réservation ou le locataire du bail.',

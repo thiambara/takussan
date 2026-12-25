@@ -5187,6 +5187,8 @@
       "tax": "TVA",
       "taxValue": "{rate}% ({amount})",
       "ecartDeTva": "TVA de cette facture : {facture} %. Taux de votre agence : {agence} %.",
+      "echeancePassee": "L'échéance du {date} est passée. Choisissez-en une nouvelle pour envoyer la facture.",
+      "nouvelleEcheance": "Nouvelle échéance",
       "sending": "Envoi…",
       "send": "Envoyer",
       "working": "…",

@@ -5230,6 +5230,8 @@
       "tax": "VAT",
       "taxValue": "{rate}% ({amount})",
       "ecartDeTva": "VAT on this invoice: {facture}%. Your agency's rate: {agence}%.",
+      "echeancePassee": "The due date of {date} has passed. Choose a new one to send the invoice.",
+      "nouvelleEcheance": "New due date",
       "sending": "Sending…",
       "send": "Send",
       "working": "…",

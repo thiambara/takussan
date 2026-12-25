@@ -141,16 +141,24 @@ class InvoiceService
         return ['lines' => $lines, 'subtotal' => $subtotal];
     }
 
-    public function send(Invoice $invoice): Invoice
+    /**
+     * TCK-3625 (P299.08) — une échéance passée refuse l'envoi : la relance compte les jours depuis elle, et partait le
+     * lendemain de l'émission. `$dueDate`, une nouvelle échéance, remplace celle du brouillon.
+     */
+    public function send(Invoice $invoice, ?string $dueDate = null): Invoice
     {
         // TCK-594 (ADR-0039 §7) — l'émission attribue le numéro, dans la même transaction.
-        DB::transaction(function () use ($invoice): void {
+        DB::transaction(function () use ($invoice, $dueDate): void {
             $locked = $this->locked($invoice);
             abort_code_unless(
                 GestesDeLaFacture::envoyable($locked),
                 422,
                 'invoice.not_draft_send'
             );
+            if ($dueDate !== null) {
+                $locked->due_date = $dueDate;
+            }
+            abort_code_if($locked->due_date !== null && $locked->due_date->lt(today()), 422, 'invoice.due_date_passed');
 
             $locked->update(['status' => InvoiceStatus::Sent]);
             $this->numbers->allocate($locked);

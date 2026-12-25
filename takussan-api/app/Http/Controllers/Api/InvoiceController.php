@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Base\Controller;
+use App\Http\Requests\Api\SendInvoiceRequest;
 use App\Http\Requests\Api\StoreInvoiceRequest;
 use App\Http\Resources\InvoiceResource;
 use App\Models\Customer;
@@ -47,11 +48,11 @@ class InvoiceController extends Controller
         return $this->json(['data' => $this->presenter($request, $invoice)]);
     }
 
-    public function send(Request $request, Invoice $invoice): JsonResponse
+    public function send(SendInvoiceRequest $request, Invoice $invoice): JsonResponse
     {
         // TCK-587 — une ability par geste, chacune adossée à sa capacité (`InvoicePolicy`).
         $this->authorize('send', $invoice);
-        $invoice = $this->invoices->send($invoice);
+        $invoice = $this->invoices->send($invoice, $request->validated('due_date'));
 
         return $this->json(['data' => $this->presenter($request, $invoice)]);
     }
