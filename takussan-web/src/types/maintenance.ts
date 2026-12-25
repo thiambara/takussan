@@ -233,6 +233,8 @@ export interface MaintenanceRequest {
   readonly scheduled_at: string | null;
   readonly started_at: string | null;
   readonly completed_at: string | null;
+  /** Le jour de la clôture d'office ; nul hors de `completed`, et tant que l'agence est suspendue (TCK-3611). */
+  readonly auto_close_at?: string | null;
   readonly resolution_notes: string | null;
   readonly property?: MaintenancePropertySummary | null;
   readonly requester?: MaintenanceUserSummary | null;

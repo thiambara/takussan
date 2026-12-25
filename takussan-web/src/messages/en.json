@@ -6886,7 +6886,7 @@
       },
       "resolution": {
         "title": "The work is done",
-        "body": "Is the problem fixed? Without an answer from you, the request will be closed in 7 days.",
+        "body": "Is the problem fixed?",
         "confirm": "It's fixed",
         "contest": "The problem persists",
         "comment_label": "What is wrong?",

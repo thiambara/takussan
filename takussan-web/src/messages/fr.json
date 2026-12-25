@@ -6843,7 +6843,7 @@
       },
       "resolution": {
         "title": "L'intervention est terminée",
-        "body": "Le problème est-il réglé ? Sans réponse de votre part, la demande sera close dans 7 jours.",
+        "body": "Le problème est-il réglé ?",
         "confirm": "C'est réparé",
         "contest": "Le problème persiste",
         "comment_label": "Qu'est-ce qui ne va pas ?",
