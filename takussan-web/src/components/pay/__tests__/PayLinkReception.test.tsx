@@ -11,7 +11,9 @@ import en from '@/messages/en.json';
 import fr from '@/messages/fr.json';
 import wo from '@/messages/wo.json';
 import { CoqueDeLien } from '@/components/lien-public/CoqueDeLien';
+import { doublerLApi } from '@/test/api-simulee';
 import { withIntl, type LocaleDeTest } from '@/test/intl';
+import { rendre } from '@/test/rendu';
 import { PayLinkReception } from '../PayLinkReception';
 
 /**
@@ -602,5 +604,83 @@ describe('<PayLinkReception> — la confirmation attendue (P302.06)', () => {
     expect(screen.queryByText(A.titre)).toBeNull();
     await avancer(60_000);
     expect(verifications()).toBe(0);
+  });
+});
+
+/**
+ * P319.01, P319.02 (TCK-3681) — revenu de la caisse par « Précédent », le navigateur peut rendre la page telle qu'elle
+ * était au départ (`pageshow`, `persisted`) : boutons en attente, somme d'avant le règlement. Elle relit l'échéance.
+ */
+describe('<PayLinkReception> — la page rendue par le cache d’historique (TCK-3681)', () => {
+  const api = doublerLApi();
+  const CHEMIN = `/api/pay/${JETON}`;
+  const REGLEE = { status: 'paid', amount_due: 0, late_fee_outstanding: 0, providers: [], receipt_available: true, paid_at: '2026-11-02T10:15:00+00:00' };
+  const PENALITE = { subject: 'late_fee', status: 'paid', amount_due: 7500, late_fee_payable_online: true, late_fee_paid_at: null };
+  const assign = vi.fn();
+
+  beforeEach(() => {
+    assign.mockReset();
+    vi.stubGlobal('location', { ...window.location, assign });
+    api.sur('POST', `${CHEMIN}/initiate`, { data: { checkout_url: 'https://pay.wave.example/c/1' } });
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const lectures = () => api.appels(CHEMIN).filter((a) => a.methode === 'GET' && a.chemin === CHEMIN).length;
+  const boutonsDePaiement = () => screen.queryAllByRole('button', { name: /Payer avec/ });
+  const revenir = (persisted: boolean) =>
+    act(() => {
+      window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted }));
+    });
+
+  async function partirALaCaisse(over: Record<string, unknown> = {}) {
+    api.sur('GET', CHEMIN, lien(over));
+    rendre(<PayLinkReception token={JETON} />, { compte: null });
+    fireEvent.click(await screen.findByRole('button', { name: 'Payer avec Wave' }));
+    await vi.waitFor(() => expect(assign).toHaveBeenCalledWith('https://pay.wave.example/c/1'));
+    for (const bouton of boutonsDePaiement()) expect(bouton).toBeDisabled();
+  }
+
+  it.each([
+    ['l’échéance', {}],
+    ['la pénalité seule', PENALITE],
+  ])('%s, toujours due : relue, et les deux boutons sont actifs', async (_cas, over) => {
+    await partirALaCaisse(over);
+    revenir(true);
+    await api.auRepos();
+
+    expect(lectures()).toBe(2);
+    expect(boutonsDePaiement()).toHaveLength(2);
+    for (const bouton of boutonsDePaiement()) expect(bouton).toBeEnabled();
+  });
+
+  it('réglée entre-temps : « réglée », ni somme ni bouton de paiement', async () => {
+    await partirALaCaisse();
+    api.sur('GET', CHEMIN, lien(REGLEE));
+    revenir(true);
+
+    expect(await screen.findByRole('heading', { level: 1, name: T.reglee })).toBeInTheDocument();
+    expect(screen.queryByTestId('pay-amount')).toBeNull();
+    expect(boutonsDePaiement()).toHaveLength(0);
+  });
+
+  it('aucun bouton avant la réponse ; une relecture en panne offre « Réessayer »', async () => {
+    await partirALaCaisse();
+    api.refuser('GET', CHEMIN, 500, { message: 'Server Error' });
+    revenir(true);
+    expect(boutonsDePaiement()).toHaveLength(0);
+
+    expect(await screen.findByRole('button', { name: fr.lienPublic.coque.reessayer })).toBeInTheDocument();
+    expect(boutonsDePaiement()).toHaveLength(0);
+  });
+
+  it('un `pageshow` ordinaire ne relit rien', async () => {
+    await partirALaCaisse();
+    revenir(false);
+    await api.auRepos();
+
+    expect(lectures()).toBe(1);
+    expect(screen.getByTestId('pay-amount')).toBeInTheDocument();
   });
 });
