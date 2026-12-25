@@ -386,16 +386,15 @@ class AgencyRoleService
     }
 
     /**
-     * Les admins de l'agence dont le rôle porte `team.assign_role` : LA définition de qui « garde la
-     * main », pour les deux voies. Lue en base et non dans le cache, qu'un autre enregistrement ne
-     * purge qu'après son commit.
+     * Les admins joignables de l'agence ({@see MembresJoignables}, TCK-3721) dont le rôle porte
+     * `team.assign_role` : LA définition de qui « garde la main », pour les deux voies. Lue en base et
+     * non dans le cache, qu'un autre enregistrement ne purge qu'après son commit.
      *
      * @return Builder<AgencyAdminProfile>
      */
     private function adminsInControl(int $agencyId): Builder
     {
-        return AgencyAdminProfile::query()
-            ->where('agency_id', $agencyId)
+        return MembresJoignables::profils(AgencyRoleBaseType::AgencyAdmin, $agencyId)
             ->whereHas('agencyRole.capabilities', static fn (Builder $q) => $q->where('capability', Capability::TeamAssignRole->value));
     }
 }
