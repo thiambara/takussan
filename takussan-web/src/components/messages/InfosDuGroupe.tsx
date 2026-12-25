@@ -333,8 +333,8 @@ function LigneDeParticipant({
         <DropdownMenu>
           <DropdownMenuTrigger
             aria-label={t('gerer', { nom })}
-            disabled={occupe}
-            className="inline-flex size-8 flex-none items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring disabled:opacity-60"
+            enAttente={occupe}
+            className="inline-flex size-8 flex-none items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring aria-disabled:opacity-60"
           >
             <MoreHorizontal className="size-4" aria-hidden="true" />
           </DropdownMenuTrigger>

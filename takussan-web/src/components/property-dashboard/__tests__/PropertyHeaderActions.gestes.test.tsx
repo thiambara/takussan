@@ -118,7 +118,7 @@ describe.each(NOMS)('les gestes du bien depuis « %s » : rattrapés, dits par u
     // Le toast part DANS la transition : le menu ne se rend qu'au rendu qui la clôt, un temps plus
     // tard. L'attendre, sans quoi l'assertion lit l'état en attente quand la machine est chargée
     // (rouge intermittent sous charge, reproduit en retardant la fin de la transition de 300 ms).
-    await waitFor(() => expect(screen.getByRole('button', { name: MENU_DU_BIEN })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole('button', { name: MENU_DU_BIEN })).not.toHaveAttribute('aria-disabled', 'true'));
   });
 
   it('« Dupliquer » réussi : un geste, sans dialogue, confirmé par un toast', async () => {
@@ -275,7 +275,7 @@ describe.each(
     // Le nouvel essai l'efface ; pendant l'envoi, Échap ne ferme pas le dialogue, qui emporterait le second refus.
     let refuser: (erreur: unknown) => void = () => {};
     action().mockReturnValue(new Promise((_, reject) => (refuser = reject)) as never);
-    await waitFor(() => expect(confirmer).toBeEnabled());
+    await waitFor(() => expect(confirmer).not.toHaveAttribute('aria-disabled', 'true'));
     await user.click(confirmer);
     await waitFor(() => expect(within(dialogue).queryByRole('alert')).not.toBeInTheDocument());
     await user.keyboard('{Escape}');
@@ -283,7 +283,7 @@ describe.each(
     expect(await within(dialogue).findByRole('alert')).toHaveTextContent(INJOIGNABLE);
 
     // La fermeture aussi.
-    await waitFor(() => expect(confirmer).toBeEnabled());
+    await waitFor(() => expect(confirmer).not.toHaveAttribute('aria-disabled', 'true'));
     await user.click(within(dialogue).getByRole('button', { name: 'Annuler' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     await choisir(user, geste);
@@ -316,7 +316,9 @@ describe.each(NOMS)('un geste en vol depuis « %s » : un seul part', (menu) => 
     await choisir(user, 'En maintenance');
 
     const declencheur = screen.getByRole('button', { name: MENU_DU_BIEN });
-    await waitFor(() => expect(declencheur).toBeDisabled());
+    await waitFor(() => expect(declencheur).toHaveAttribute('aria-disabled', 'true'));
+    // P306.01 — `disabled` ferait perdre le focus au navigateur (jsdom, lui, le garderait).
+    expect(declencheur).not.toHaveAttribute('disabled');
     // Le second appui : le menu ne se rouvre pas, rien ne part.
     await user.click(declencheur);
     expect(screen.queryByRole('menuitem', { name: 'Dupliquer' })).not.toBeInTheDocument();
@@ -325,7 +327,7 @@ describe.each(NOMS)('un geste en vol depuis « %s » : un seul part', (menu) => 
 
     vol.liberer({ ok: true, data: { id: 47, status: 'under_maintenance' } });
     await toastAttendu('success', 'Statut mis à jour.');
-    await waitFor(() => expect(declencheur).toBeEnabled());
+    await waitFor(() => expect(declencheur).not.toHaveAttribute('aria-disabled', 'true'));
   });
 
   it.each([
@@ -340,7 +342,9 @@ describe.each(NOMS)('un geste en vol depuis « %s » : un seul part', (menu) => 
     const dialogue = await screen.findByRole('dialog');
     const confirmer = within(dialogue).getByRole('button', { name: geste });
     await user.click(confirmer);
-    await waitFor(() => expect(confirmer).toBeDisabled());
+    await waitFor(() => expect(confirmer).toHaveAttribute('aria-disabled', 'true'));
+    // P306.07 — `disabled` ferait perdre le focus au navigateur, et le refus se réessaie depuis ce bouton.
+    expect(confirmer).not.toHaveAttribute('disabled');
     expect(within(dialogue).getByRole('button', { name: 'Annuler' })).toBeDisabled();
     await user.click(confirmer);
 
@@ -362,20 +366,20 @@ describe.each(NOMS)('« %s » démonté puis remonté pendant un geste en vol', 
     vi.mocked(changePropertyStatusAction).mockReturnValue(new Promise((resolve) => (liberer = resolve)) as never);
     const premier = rendre(menu);
     await choisir(premier, 'En maintenance');
-    await waitFor(() => expect(screen.getByRole('button', { name: MENU_DU_BIEN })).toBeDisabled());
+    await waitFor(() => expect(screen.getByRole('button', { name: MENU_DU_BIEN })).toHaveAttribute('aria-disabled', 'true'));
 
     // La feuille se ferme : son contenu est démonté. Elle se rouvre : il est remonté, neuf.
     cleanup();
     const second = rendre(menu);
     const declencheur = screen.getByRole('button', { name: MENU_DU_BIEN });
-    expect(declencheur).toBeDisabled();
+    expect(declencheur).toHaveAttribute('aria-disabled', 'true');
     await second.click(declencheur);
     expect(screen.queryByRole('menuitem', { name: 'Dupliquer' })).not.toBeInTheDocument();
     expect(duplicatePropertyAction).not.toHaveBeenCalled();
 
     // Le statut aboutit, le menu remonté se réactive.
     liberer({ ok: true, data: { id: 47, status: 'under_maintenance' } });
-    await waitFor(() => expect(declencheur).toBeEnabled());
+    await waitFor(() => expect(declencheur).not.toHaveAttribute('aria-disabled', 'true'));
   });
 
   it('un « Dupliquer » en vol aussi : le menu remonté reste désactivé jusqu’à son issue', async () => {
@@ -387,10 +391,10 @@ describe.each(NOMS)('« %s » démonté puis remonté pendant un geste en vol', 
     cleanup();
     rendre(menu);
     const declencheur = screen.getByRole('button', { name: MENU_DU_BIEN });
-    expect(declencheur).toBeDisabled();
+    expect(declencheur).toHaveAttribute('aria-disabled', 'true');
 
     liberer({ ok: false, message: 'Échec.' });
-    await waitFor(() => expect(declencheur).toBeEnabled());
+    await waitFor(() => expect(declencheur).not.toHaveAttribute('aria-disabled', 'true'));
   });
 });
 
@@ -405,12 +409,16 @@ describe.each(NOMS)('« Supprimer » depuis « %s », rappuyé pendant l’envoi
     const dialogue = await screen.findByRole('dialog', { name: 'Supprimer ce bien ?' });
     const supprimer = within(dialogue).getByRole('button', { name: 'Supprimer' });
     await user.click(supprimer);
-    await waitFor(() => expect(supprimer).toBeDisabled());
+    await waitFor(() => expect(supprimer).toHaveAttribute('aria-disabled', 'true'));
+    // P306.07 — `disabled` ferait perdre le focus au navigateur, et le refus se réessaie depuis ce bouton.
+    expect(supprimer).not.toHaveAttribute('disabled');
     await user.click(supprimer);
 
     expect(deletePropertyAction).toHaveBeenCalledTimes(1);
     liberer({ ok: false, message: 'Refusé.' });
     expect(await within(dialogue).findByRole('alert')).toHaveTextContent('Refusé.');
+    await waitFor(() => expect(supprimer).not.toHaveAttribute('aria-disabled', 'true'));
+    expect(supprimer).toHaveFocus();
   });
 });
 

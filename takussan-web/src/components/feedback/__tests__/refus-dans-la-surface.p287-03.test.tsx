@@ -4,6 +4,7 @@
  * elle s'efface au nouvel essai et à la fermeture ; la surface ne se ferme pas pendant l'envoi (son refus serait perdu).
  *
  * P287.09 (TCK-3413) — la clôture d'un abonnement suit la règle, et cinq surfaces gardent le focus sur leur bouton d'envoi.
+ * P306.07 (TCK-3586) — la suppression d'un document aussi ; celle d'un bien et les invitations ont leurs propres tests.
  *
  * Le passage outre d'un paiement en ligne est éprouvé avec son échéancier (`LeaseSchedule.test.tsx`).
  */
@@ -15,6 +16,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { FeuilleDuBien } from '@/components/accueil/admin/FeuilleDuBien';
 import { UpgradeRequestStatus } from '@/components/agency/UpgradeRequestStatus';
 import { AdminAgencySubscriptionPanel } from '@/components/billing/AdminAgencySubscriptionPanel';
+import { SuppressionDuDocument } from '@/components/documents/fiche/SuppressionDuDocument';
 import { AccesEtDepart } from '@/components/owners/fiche/AccesEtDepart';
 import { InviteOwnerSheet } from '@/components/owners/InviteOwnerSheet';
 import { InviteServiceProviderSheet } from '@/components/service-providers/InviteServiceProviderSheet';
@@ -139,6 +141,18 @@ const SURFACES: readonly Surface[] = [
     titre: 'Le bailleur n’a pas été retiré',
     envoyer: 'Retirer de l’agence',
     fermer: 'Annuler',
+    gardeLeFocus: true,
+  },
+  {
+    nom: 'supprimer un document',
+    ui: () => <Rouvrable>{(o, changer) => <SuppressionDuDocument document={{ id: 7, name: 'Bail.pdf' }} open={o} onOpenChange={changer} />}</Rouvrable>,
+    ouvrir: ouvrirPar('Ouvrir'),
+    methode: 'DELETE',
+    chemin: '/api/documents/7',
+    refus: refusDeLApi(500),
+    raison: 'Suppression impossible.',
+    envoyer: 'Supprimer',
+    // Par Échap : « Annuler » de ce dialogue garde l'échec (défaut à part, hors de P306.07).
     gardeLeFocus: true,
   },
   {

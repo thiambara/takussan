@@ -62,7 +62,7 @@ export function SuppressionDuDocument({
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={suppression.isPending}>
             {tCommon('actions.cancel')}
           </Button>
-          <Button type="button" variant="destructive" disabled={suppression.isPending} onClick={() => void supprimer()}>
+          <Button type="button" variant="destructive" enAttente={suppression.isPending} onClick={() => void supprimer()}>
             {suppression.isPending ? t('deleting') : tCommon('actions.delete')}
           </Button>
         </DialogFooter>
