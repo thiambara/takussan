@@ -403,7 +403,7 @@ voie d'écriture (angle 13, puis 47).
 | 324 | Bail enregistré ou signé après son début, vu par tout ce qui lit ses loyers déjà échus (impayés et balance âgée, ponctualité du locataire, relevés du bailleur, commissions, départ, `takussan-api/app/Services/Lease`, `takussan-api/app/Services/Payments`, `takussan-api/app/Services/Owners`, écrans de `takussan-web/src/components/leases`), hors des pénalités de P299.01 et de l'échéancier de P299.03 : locataire à jour dit en retard de plusieurs mois, loyers d'avant Takussan réclamés, aucun geste pour les déclarer réglés en une fois — né de P299.01 | fait |
 | 325 | Deux échéances posées sur le même objet par deux règles, dont la plus courte défait la plus longue (demande de réservation et pièces demandées de son dossier, visite proposée, bail en attente de signature et validité du code ou du lien, invitation et lien de paiement, sous `takussan-api/app/Services`), hors de la contre-offre de P299.02 : date promise à la personne dans un avis ou un écran, refus avant cette date — né de P299.02 | fait |
 | 326 | Contrats de vente (`LeaseType::Sale`) lus comme des baux de location (`Lease::ONGOING_STATUSES` et `active` dans `takussan-api/app/Services`, `takussan-api/app/Jobs/Lease`, `takussan-api/app/Listeners` : baux actifs, accueil du locataire, état des lieux, échéancier, préavis, expiration, audience « locataires »), hors du bien resté en ligne et de la seconde vente de P300.09 : acheteur traité en locataire, compte de baux gonflé, geste de location offert sur une vente — né de P300.09 | fait |
-| 327 | Bien passé `unavailable`, `under_maintenance`, `sold` ou `archived`, à la main ou en lot, alors que des demandes, visites, séjours confirmés ou baux y sont ouverts (`takussan-api/app/Services/Property/PropertyPublication.php`, `PropertyBulkArchiveService`, `AnnuleLesEngagementsDeSonObjet`, `takussan-web/src/components/property-dashboard`), hors du statut `rented` de P300.08 et de la suppression de P130.04 : personne prévenue de rien, demande encore acceptable, geste qui ne dit pas ce qu'il laisse ouvert — né de P300.08 | à faire |
+| 327 | Bien passé `unavailable`, `under_maintenance`, `sold` ou `archived`, à la main ou en lot, alors que des demandes, visites, séjours confirmés ou baux y sont ouverts (`takussan-api/app/Services/Property/PropertyPublication.php`, `PropertyBulkArchiveService`, `AnnuleLesEngagementsDeSonObjet`, `takussan-web/src/components/property-dashboard`), hors du statut `rented` de P300.08 et de la suppression de P130.04 : personne prévenue de rien, demande encore acceptable, geste qui ne dit pas ce qu'il laisse ouvert — né de P300.08 | fait |
 | 328 | Clés des types du front absentes de LEUR ressource alors que leur nom existe ailleurs dans l'API (`takussan-web/src/types`, `takussan-web/src/lib/queries`, face à `takussan-api/app/Http/Resources` et aux tableaux rendus par les contrôleurs et les services : reversements, interventions, agences de la console, Radar), hors des réservations, des clients et des clauses du bail de P302.01 à P302.07 : ligne d'écran jamais rendue, repli `??` qui affiche une autre donnée — né de P302.01 et P302.03 | à faire |
 | 329 | Refus à code de l'API ramenés à une phrase générique sur les pages sans session (`takussan-web/src/components/share`, `radar-claim`, `lien-d-action`, `publication`, `contact`, alertes de recherche, `takussan-web/src/app/invitations`), hors du paiement par lien de P302.05 : consigne fausse (« réessayez » quand rien ne changera ou qu'il faut attendre), délai, plafond ou issue connus de l'API et tus — né de P302.05 | à faire |
 | 330 | Écritures d'API qui remplacent une liste ou un objet entier sans juger la version que l'auteur a lue (capacités d'un rôle, équipements d'un bien, chaîne de modèles IA, portée d'une fonction, membres d'une liste, sous `takussan-api/app/Http/Controllers/Api` et `takussan-api/app/Services`), hors des transitions de statut de l'angle 211, des colonnes JSON montrées en partie de l'angle 214 et des formulaires de P303.01 à P303.08 : ajout ou retrait d'un collègue défait par un second enregistrement, sans refus ni avis, alors que la publication d'un texte de lieu refuse déjà en 409 `place_text.changed` — né de P303.02 et P303.07 | à faire |
@@ -439,6 +439,8 @@ voie d'écriture (angle 13, puis 47).
 | 360 | Dates brutes d'une ligne affichées par le front alors que l'API sert, ou calcule sans la servir, l'échéance qui s'applique (`expires_at`, `due_date`, `end_date`, `trial_ends_at`, `valid_until` lus par `takussan-web/src/components`, face aux délais calculés de `takussan-api/app/Services` : maintenance, suspension, grâce, préavis), hors de la réservation de P325.01 et P325.02 : deux écrans, ou l'écran et la tâche, qui donnent deux dates pour la même fin — né de P325.01 et P325.02 | à faire |
 | 361 | Vente signée puis annulée (`EarlyTerminationService::confirm` sur `LeaseType::Sale`) : ce qui reste derrière elle — lignes de commission nées à l'activation (`takussan-api/app/Services/Commission`), acompte encaissé, bien passé « Vendu », offres et visites closes, avis envoyés —, hors des gestes de location de P326.03 et P326.06 : négociateur payé pour une vente défaite, acompte que rien ne propose de rendre, bien qui ne revient pas en ligne — né de P326.06 | à faire |
 | 362 | Argent d'une vente (`leases.sale_price`, `LeasePaymentType` sans type pour un prix ou un solde, `POST /api/leases/{id}/payments`, `takussan-api/app/Services/Payout`, `takussan-api/app/Services/Dashboard`, `takussan-web/src/components/payments`), hors des loyers à 0 F de P326.01 et de la commission de P304.04 : prix que rien ne permet d'encaisser ni de suivre, acompte rangé en caution détenue, relevé du bailleur muet sur la vente — né de P326.01 et P326.02 | à faire |
+| 363 | Bien rouvert après une archive, une maintenance ou une indisponibilité (`PropertyPublication::statusAttributes`, `PropertyObserver`, `BoostLifecycle::reconcile`, `takussan-web/src/components/property-dashboard`) : ce que le retrait a coupé et ce que le retour rend ou non — visibilité, date de publication, Vedette en pause, flux de calendrier, engagements annulés, favoris —, hors de la mise en file de modération déjà relevée et du retrait lui-même de l'angle 327 : bien « Disponible » mais hors ligne sans que l'écran le dise, reprise partielle — né de P327.03 et P327.08 | à faire |
+| 364 | Liens vers la page publique d'un bien posés dans les écrans, avis et e-mails de qui a déjà un dossier (client, visiteur, locataire, auteur d'un avis : `/properties/${slug}` sous `takussan-web/src/components`, cibles de `takussan-api/app/Domain/Notifications`), quand le bien est privé, archivé ou retiré, hors de la fiche de visite et de la fiche de réservation de P327.07 : page introuvable depuis son propre dossier, photos et adresse perdues pour qui occupe le logement — né de P327.07 | à faire |
 
 
 ---
@@ -10078,3 +10080,140 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Mesure (2026-12-25, e82e2314d, mesureur) : relu les sept lieux cités : aucun ne lit le type ; test temporaire (retiré ; contrat en brouillon posé par fabrique puis activé par le contrat papier, base de test, avis simulés, charge 5 sur 8 cœurs), une vente et une location témoin, chacune dans son agence, fin à deux mois → pour la vente comme pour la location : `agencies.active_leases_count` = 1, `leases.active` = 1 aux tableaux de l'agence et du bailleur, `active_leases_count` = 1 aux statistiques d'agence, `leases_active` de l'instantané plateforme augmenté de 1, `active` = 1 et `ending_soon` = 1 au résumé des baux, et un événement `end` à l'agenda ; l'occupation du bailleur ne compte, elle, que la location (`eligible_count` = 0 pour la vente). Les comptes que le constat donnait pour lus sont donc mesurés. Le constat tient en entier. Classement : V7, le correctif change des chiffres affichés et la file « À traiter », et `docs/features.md` comme `docs/models-spec.md` parlent de baux actifs sans dire si une vente en est un. Recommandation : ces comptes, le motif `ending_soon` et l'agenda ne prennent que les locations, l'onglet « En cours » garde les ventes ; `active_leases_count` est un compteur stocké, à recalculer une fois (V4), et la série `leases_active` de la plateforme change à compter du correctif, sans rattrapage.
 - Mesure (2026-12-25, b7bd51d81, delegue) : relu l'entrée et la `Mesure` du mesureur, les sept lieux cités, `LeaseSummaryController`, `StoreLeaseRequest::rules()`, `ExpireEndedLeasesJob` par P326.02, `chiffres-du-mois.ts:89`, `rapports/chiffres.ts:103`, `ListeDesBauxDeLAgence.tsx:89-95`, `docs/features.md:233`, P162.02 et TCK-1714, P167.07 ; cherché « baux actifs », `ending_soon` et « vente » dans les specs, le glossaire, les ADR et les décisions sur les pistes, archive comprise → aucune ne dit si une vente est un bail actif ; aucun test lancé, code cité inchangé depuis e82e2314d (`git log` vide), le constat tient par lecture. Quatre faits que l'entrée ne dit pas. La tuile « Baux actifs » ouvre `/app/leases?status=active` : si le compte écarte les ventes et que la liste les garde, la tuile et sa liste se contredisent, le désaccord qui a renvoyé P167.07 au porteur ; or la liste ne lit qu'un seul `type` à la fois, aucun lien ne dit « toutes les locations ». Au tableau du bailleur, la requête qui compte les baux additionne aussi `expected_monthly` : la création accepte un `monthly_rent` sur une vente, l'écarter peut donc changer un montant (V1 par effet, le critère donné à P162.02 pour cette même requête). Tant qu'une vente datée expire et rend son acompte à restituer (P326.02), `ending_soon` est le seul motif de la file « À traiter » qui l'annonce avant : le retirer d'abord cacherait ce défaut. Enfin `active_leases_count` n'est lu par aucun écran trouvé et se recalcule au prochain changement de statut d'un bail de l'agence : la reprise en masse (V4, réécriture) n'est pas nécessaire, TCK-1714 l'a déjà écartée. Recommandation : suivre le mesureur, une portée « locations en cours » lue par ces comptes, par `ending_soon` et par l'agenda, l'onglet « En cours » gardant les ventes ; y ajouter un filtre « locations » que la liste sait lire et que la tuile ouvre, ne pas recompter `active_leases_count`, noter la rupture de la série `leases_active` dans `docs/models-spec.md`, et ne toucher à `ending_soon` et à l'agenda qu'avec ou après P326.02. Il manque au porteur de confirmer qu'une vente n'est pas un « bail actif », la rupture de la série de la plateforme et le changement possible du loyer attendu du bailleur.
 - Mesure (2026-12-25, 8369b7f14, humain) : décision 273 du porteur du 2026-12-25 (« je valide tes recommandations sur les piste »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : ce que comptent « baux actifs » et « fin de bail » quand le contrat est une vente ».
+
+## Angle 327 — Bien vendu, archivé ou indisponible avec des engagements ouverts
+
+*Exploré le 2026-12-25 sur `pre-dev` b7bd51d81, par l'explorateur, sans sous-agent. Lus de près : `PropertyPublication`, `PropertyBulkArchiveService`, `PropertyObserver`, `AnnuleLesEngagementsDeSonObjet`, `GestesDuBien`, `DemandesOuvertes`, `GestesDeLaReservation`, `BookingCounterOfferService`, `GestesDeLaVisite`, l'export iCal, les dialogues de statut, d'archivage et le lot de la liste des biens. Mesures par un fichier de test temporaire (retiré), par HTTP, base de test, charge 6 à 8 sur 8 cœurs ; les réservations, visites, baux et interventions de départ sont posés par fabrique. Limite : les écrans sont lus, pas joués.*
+
+*Déjà tranché, et laissé de côté : P300.08 (TCK-3542) refuse à la confirmation la seule offre sur un bien `sold`, et ne change rien aux candidatures pour `unavailable` et `under_maintenance` ; un bien archivé ou vendu sort du « portefeuille » (P127.04). Sans constat : la suppression refuse déjà un bail ouvert, un séjour confirmé et une visite à venir.*
+
+### Une contre-offre part sur un bien déjà vendu, et le client qui l'accepte est refusé
+- Réf : P327.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Booking/GestesDeLaReservation.php:141-154,367-376,403-405,430-433`, `takussan-api/app/Services/Booking/BookingCounterOfferService.php:63-111,113-135`
+- Constat :
+  - TCK-3542 refuse la confirmation d'une offre sur un bien `sold`. `contreProposable()` ne lit que la nature et le statut de l'offre, `refusDeLaContreOffre()` que l'échéance et le statut (lu) : aucun des deux ne lit le bien.
+  - mesuré, offre en attente, bien passé `sold` → pour l'agence `abilities.confirm = false`, `abilities.counter_offer = true` ; `POST …/counter-offers` → 201, et le client reçoit un avis.
+  - mesuré, côté client : `abilities.answer_counter_offer = true`, puis `POST …/accept` → 422 `booking.property_unavailable`. L'offre reste en attente.
+  - Même issue pour une contre-offre partie avant la vente : `accept()` passe par le même `confirm()` (lu).
+  - Établi comment : lecture, puis test temporaire par HTTP.
+- Piste : faire lire à `contreProposable()` et à `refusDeLaContreOffre()` la règle du bien vendu que porte `conflitALaConfirmation()`, droits compris. Test : bien `sold` → contre-offre refusée, `counter_offer` et `answer_counter_offer` à faux ; décliner reste possible.
+
+### Archiver un bien sous bail réussit sans un mot, et son loyer en retard quitte les tuiles
+- Réf : P327.02
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Property/GestesDuBien.php:88-108,146`, `takussan-api/app/Services/Property/PropertyListScope.php:46-54`, `takussan-api/app/Http/Controllers/Api/PropertyPortfolioController.php:61-98`, `takussan-web/src/components/property-dashboard/useGestesRapides.tsx:201-215`
+- Constat :
+  - mesuré, bien `rented`, bail `active`, un loyer de 300 000 F en retard : `DELETE` → 422 `property.has_open_lease` ; `PUT …/status` à `archived` → 200, aucun avis, bail toujours `active`.
+  - mesuré, `GET /api/properties/portfolio-summary` avant puis après l'archivage : `total` 1 → 0, `occupied` 1 → 0, `rent_late` 1 → 0, `rent_late_amount` 300 000 → 0. Les mêmes gestes vers `sold` ou `unavailable` ne changent pas ces quatre chiffres.
+  - Le dialogue dit seulement : « Le bien sera archivé et ne sera plus visible sur le site » (lu). Ni le bail, ni la sortie des comptes.
+  - L'exclusion des biens archivés du portefeuille est une décision (P127.04) ; elle n'avait pas envisagé un bail encore en cours. La page des baux et des impayés n'a pas été relue : à vérifier.
+  - Établi comment : lecture, puis test temporaire par HTTP.
+- Piste : soit refuser l'archivage sous bail ouvert, avec le code de la suppression, soit le laisser et le dire dans le dialogue, en gardant le bien dans les comptes tant que son bail court. Test : bien archivé sous bail en retard → refus, ou `rent_late` inchangé.
+
+### « Archiver » en lot retire des biens au premier clic, sans confirmation ni liste de ce qui y est ouvert
+- Réf : P327.03
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/property-dashboard/PropertyList.tsx:137-159,207-216,465-480`, `takussan-api/app/Services/Property/PropertyBulkArchiveService.php:55-105`
+- Constat :
+  - À l'unité, archiver et dépublier « se confirment dans un dialogue » (décision du 2026-11-12, en tête de `useGestesRapides.tsx`). Dans la barre de lot, `onArchive` et `onUnpublish` appellent directement `runBatch` (lu).
+  - mesuré, `POST /api/properties/bulk-archive` sur un bien au séjour confirmé et un bien sous bail actif → `archived: 2`, `failed: []`.
+  - Le bilan dit combien de biens sont archivés, rien de leurs engagements (lu). L'annulation est à faire bien par bien : aucun geste de lot ne sort d'archive, et le bien revient sans `published_at` ni visibilité publique (lu, `archivedAttributes()`).
+  - La console `/super-admin`, elle, confirme son lot et demande un motif (lu, textes `superAdmin.biens.archivage`).
+  - Établi comment : lecture, puis test temporaire par HTTP pour l'API.
+- Piste : confirmer les deux gestes de lot comme à l'unité, avec le nombre de biens et ceux qui portent un bail, un séjour ou une visite à venir. Test : clic sur « Archiver » → aucune requête avant la confirmation.
+
+### Passer un bien à la nuit « Loué », « Vendu », « En maintenance » ou « Archivé » ne montre aucun de ses séjours confirmés
+- Réf : P327.04
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Property/DemandesOuvertes.php:52-66`, `takussan-web/src/components/property-dashboard/PasserLeBienDialog.tsx`, `takussan-web/src/components/property-dashboard/useGestesRapides.tsx:240-262`
+- Constat :
+  - `DemandesOuvertes::reservations()` ne rend que les candidatures et les offres ; TCK-3542 a laissé les séjours de côté parce que la décision ne les nommait pas (lu, « Hypothèses »).
+  - mesuré, bien loué à la nuit avec un séjour confirmé dans dix jours et une demande en attente : `GET …/open-requests` → `bookings: []`, `visits: []`. Le dialogue « Vendu » s'ouvre donc sans rien signaler (lu : la section ne paraît que si la liste n'est pas vide).
+  - `unavailable` et `under_maintenance` partent en un clic, avec le seul message « Statut mis à jour. » (lu).
+  - mesuré, pour `archived`, `sold`, `unavailable` et `under_maintenance` : 200, aucun avis à personne, séjour toujours `confirmed`, et `abilities.pay = true` pour le client : il peut encore verser son acompte.
+  - Un séjour confirmé interdit pourtant la suppression (`property.has_confirmed_booking`).
+  - Établi comment : lecture, puis test temporaire par HTTP.
+- Piste : ajouter les séjours à venir à `open-requests`, et montrer cette liste avant tout statut qui retire le bien, sans rien annuler d'office. Test : séjour confirmé à venir → servi ; séjour terminé → absent.
+
+### Une demande restée en attente s'accepte encore sur un bien vendu ou archivé, alors qu'une demande neuve y est refusée
+- Réf : P327.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Model/BookingService.php:55-62,99-103,311-345`, `takussan-api/app/Services/Booking/GestesDeLaReservation.php:397-427`, `takussan-web/src/components/bookings/BookingDetail.tsx:695`
+- Constat :
+  - Créer une demande sur l'un des six statuts d'`UNBOOKABLE_STATUSES` rend 422 `booking.property_unavailable` ; la confirmation ne juge que l'offre sur un bien `sold` (lu).
+  - mesuré : séjour en attente, bien `sold` ou `archived` → `abilities.confirm = true`, confirmation 200, et l'acompte s'ouvre au client. Candidature en attente, bien `archived` → 200. Contre-offre acceptée sur un bien `archived` → 200, offre confirmée.
+  - L'écran n'avertit que pour une candidature sur un bien `rented` (lu) : devant un bien vendu ou archivé, l'agent accepte sans le savoir.
+  - P300.08 a mesuré la candidature sur `sold`, `unavailable` et `under_maintenance`, et tranché de ne rien changer pour ces deux derniers. Le statut `archived` et la nature `séjour` n'y ont pas été jugés.
+  - Établi comment : lecture, puis test temporaire par HTTP.
+- Piste : pour `archived`, refuser toute confirmation ; pour `sold`, refuser aussi le séjour et la candidature, ou avertir comme pour « Loué ». À trancher avec la règle de P300.08. Test : un cas par nature et par statut, droits compris.
+
+### « Proposer un autre créneau » est offert au visiteur d'un bien retiré, et le dialogue rend toujours « L'action n'a pas abouti. »
+- Réf : P327.06
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Visit/GestesDeLaVisite.php:136-140,404-430`, `takussan-web/src/lib/visites/useCreneaux.ts:33-52`, `takussan-web/src/components/visits/dialogues-de-la-visite.tsx:58,127-131`, `takussan-web/src/components/visits/fiche/gestes.ts:57`
+- Constat :
+  - Le droit de proposer se juge sur la visite seule (lu). Le dialogue lit ses créneaux sur la route publique `GET /public/properties/{slug}/visit-slots`, fermée dès que le bien n'est plus public.
+  - mesuré, visite confirmée, bien passé `archived`, `sold`, `unavailable` ou `under_maintenance` (et `rented`) → `abilities.propose = true` ; créneaux → 404.
+  - Le dialogue affiche alors « L'action n'a pas abouti. » pour chaque jour choisi, et son bouton reste éteint faute d'heure (lu). Rien ne dit que le bien a été retiré.
+  - mesuré, `POST …/reschedule` appelé directement → 200 dans les cinq cas : l'API accepte ce que l'écran ne peut pas envoyer. Un bien en maintenance quelques jours perd ainsi ses reports de visite.
+  - Établi comment : lecture, puis test temporaire par HTTP ; le dialogue n'a pas été joué au navigateur.
+- Piste : servir au demandeur les créneaux de SA visite par une route authentifiée, ou fermer `propose` sur un bien vendu ou archivé et le dire. Test : `propose = true` implique des créneaux lisibles par le même lecteur.
+
+### Le visiteur et le client n'apprennent pas que le bien est retiré : le rappel de visite part quand même, et « Voir le bien » mène à une page introuvable
+- Réf : P327.07
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Jobs/SendPropertyVisitReminders.php:75-150`, `takussan-api/app/Services/Property/EtatPublicDuBien.php:67-100`, `takussan-web/src/components/visits/fiche/pieces.tsx:157-165`, `takussan-web/src/components/bookings/BookingDetail.tsx:296-304`
+- Constat :
+  - mesuré, visite confirmée dans 40 minutes, bien passé `archived`, `sold`, `unavailable` ou `under_maintenance` → aucun avis au moment du geste, puis le rappel `visit.reminder` part au visiteur. La tâche s'arrête pour une agence suspendue (P295.07), jamais pour l'état du bien (lu).
+  - La fiche de la visite et celle de la réservation lient la page publique dès que le bien a un `slug` (lu). mesuré, `GET /api/public/properties/{slug}/status` → 404 pour un bien archivé, que l'archivage rend privé ; `withdrawn` ou `sold` pour les autres.
+  - Aucun composant des visites ne lit le statut du bien, et celui des réservations ne le lit que pour `rented` (mesuré : `grep "property?*\.status"` dans `components/bookings`, `components/visits`, `components/payments` → une seule ligne).
+  - Une visite peut rester voulue sur un bien indisponible : le rappel n'est pas toujours faux, son silence sur l'état du bien l'est.
+  - Établi comment : lecture, puis test temporaire (HTTP et tâche jouée).
+- Piste : au moment du geste, montrer les visites à venir pour tous les statuts qui retirent le bien ; côté client, ne plus lier une page fermée, et dire l'état du bien. Décider si le rappel part encore pour un bien vendu ou archivé.
+
+### Archiver ou vendre coupe l'export du calendrier : un séjour confirmé ici disparaît du flux lu par Airbnb ou Booking
+- Réf : P327.08
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Controllers/Public/IcalExportController.php:36-57`, `takussan-api/app/Models/Property.php:1232-1246`, `docs/adr/0041-indisponibilites-et-echange-ical.md:67-73`
+- Constat :
+  - mesuré, bien loué à la nuit, un séjour confirmé : l'export rend 200 et un événement « Réservé » ; bien passé `archived` ou `sold` → 404. Pour `unavailable` et `under_maintenance`, l'export reste à 200.
+  - Le 404 est voulu par ADR-0041 § 5 (un bien archivé exportait indéfiniment). L'ADR ne parle pas d'un séjour confirmé encore à venir.
+  - Ce que l'autre plateforme fait d'un flux en 404 (garder les nuits ou les rouvrir) est à vérifier : si elle les rouvre, la nuit se vend deux fois.
+  - L'import s'arrête en même temps (lu, `SyncPropertyCalendarFeedsJob.php:43`), et ni l'un ni l'autre n'est dit à l'archivage.
+  - Établi comment : lecture, puis test temporaire par HTTP.
+- Piste : garder l'export ouvert jusqu'à la fin du dernier séjour confirmé, par un amendement d'ADR-0041, ou refuser l'archivage tant qu'il en reste un (voir P327.04). Test : séjour confirmé à venir, bien archivé → export 200.
+
+### Le formulaire refuse un bail sur un bien archivé, l'API l'accepte et l'active
+- Réf : P327.09
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Model/LeaseService.php:49-74,130-140`, `takussan-api/app/Http/Requests/Api/StoreLeaseRequest.php:53-59`, `takussan-web/src/components/leases/CreateLeaseForm.tsx:249-259`
+- Constat :
+  - Le formulaire écarte un bien `sold` ou `archived` : « il ne peut pas recevoir de bail » (lu). Côté API, ni la requête, ni la policy de création, ni le service ne lisent ce statut (lu).
+  - mesuré, bien `archived` : `POST /api/leases` → 201 ; la fiche du brouillon rend `request_signature = true` ; `POST …/activate` avec un contrat → 200, bail `active`, bien toujours `archived`.
+  - Le cas atteignable par l'écran est le brouillon préparé AVANT l'archivage : sa fiche garde « Envoyer en signature » et l'activation, et rien n'y dit que le bien est archivé (droits mesurés, écran à vérifier). Le bail né ainsi sort aussitôt des comptes (P327.02).
+  - Un bien vendu n'a pas été joué ; la lecture ne montre aucune différence.
+  - Établi comment : lecture, puis test temporaire par HTTP.
+- Piste : porter la règle du formulaire dans `LeaseService::prepare()` et la relire à l'envoi en signature et à l'activation, en laissant passer la vente qui rend le bien `sold` et le renouvellement. Test : location sur un bien archivé → 422 aux trois gestes.
+
+### Petites améliorations autour d'un bien retiré
+- Réf : P327.10
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/app/Observers/PropertyObserver.php:314-350`, `takussan-api/app/Observers/AnnuleLesEngagementsDeSonObjet.php:44-49`, `takussan-api/app/Services/Radar/Observatory/RadarAvailabilityCheck.php:99-125`, `takussan-web/src/components/property-dashboard/QuestionDeDisponibilite.tsx`
+- Constat :
+  - Supprimer un bien annule ses interventions ouvertes et prévient (P130.03). mesuré, intervention `assigned`, bien passé `sold` ou `archived` → elle reste `assigned`, aucun avis, et rien ne la montre au moment du geste.
+  - Le dialogue « Vendu » dit « Rien n'est refusé ni annulé d'office » (texte `bienLoue.demandes.aide`), alors que `sold` et `archived` annulent les engagements pris dans les conversations du bien (`object_closed`) (lu).
+  - Répondre « Loué » ou « Vendu » à la question de disponibilité change le statut sans montrer les demandes ouvertes (lu) ; TCK-3542 l'a mis hors périmètre.
+  - Quand l'agence archive ou vend le bien d'un bailleur, celui-ci ne reçoit aucun avis (mesuré : aucune ligne `app_notifications` ajoutée par le geste, dans tous les cas joués).
+  - Établi comment : lecture, puis test temporaire pour les interventions et les avis.
+- Piste : ajouter les interventions ouvertes à la liste montrée au moment du geste ; dire dans le dialogue que les engagements de conversation s'annulent ; ouvrir le même dialogue depuis la question de disponibilité ; décider si le bailleur est prévenu.
