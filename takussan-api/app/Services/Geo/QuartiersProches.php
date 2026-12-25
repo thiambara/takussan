@@ -14,6 +14,9 @@ use Illuminate\Support\Collection;
  *
  * TCK-3056 — extrait de `GeoNeighborhoodAdminController` : la file unique des Référentiels
  * (`ReferentialProposals`) le lit aussi.
+ *
+ * TCK-3654 (P312.01) — les anciens noms des quartiers approuvés comptent aussi : la proposition au premier nom d'un
+ * quartier renommé est son double.
  */
 final class QuartiersProches
 {
@@ -34,8 +37,11 @@ final class QuartiersProches
             ->whereNull('merged_into_id')
             // TCK-1119 (P87.03) — l'ordre ICU du référentiel public.
             ->orderByRaw('name COLLATE "und-x-icu"')
-            ->get(['id', 'geo_city_id', 'name'])
-            ->groupBy(fn (GeoNeighborhood $q) => $q->geo_city_id.'|'.GeoNeighborhoodResolver::cleSansAccents($q->name));
+            ->get(['id', 'geo_city_id', 'name', 'former_names'])
+            ->groupBy(fn (GeoNeighborhood $q) => array_values(array_unique(array_map(
+                static fn (string $nom) => $q->geo_city_id.'|'.GeoNeighborhoodResolver::cleSansAccents($nom),
+                array_filter([$q->name, ...($q->former_names ?? [])], is_string(...)),
+            ))));
 
         $proches = [];
         foreach ($propositions as $q) {

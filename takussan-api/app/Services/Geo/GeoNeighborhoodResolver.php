@@ -21,6 +21,9 @@ use Illuminate\Support\Facades\DB;
  * « Grand Yoff ». Les accents restent distincts (ADR-0062 § 1). Le nom exact l'emporte sur un nom
  * seulement replié, pour qu'un doublon déjà en base ne change pas de cible. L'expression repliée
  * n'emprunte pas l'index du nom : la recherche est bornée aux quartiers d'une ville.
+ *
+ * TCK-3654 (P312.01) — à défaut de nom courant, un ancien nom (`former_names`) désigne le quartier qui l'a porté
+ * (TCK-1080, décision du porteur). Porté par plusieurs quartiers, il n'en désigne aucun.
  */
 final class GeoNeighborhoodResolver
 {
@@ -31,6 +34,28 @@ final class GeoNeighborhoodResolver
     public static function cle(string $texte): string
     {
         return trim((string) preg_replace('/'.self::SEPARATEURS.'/u', ' ', CaseInsensitive::fold($texte)));
+    }
+
+    /** La même clé en SQL, pour une colonne texte : un paramètre lié, {@see self::SEPARATEURS}. */
+    public static function sqlCle(string $colonne): string
+    {
+        return 'btrim(regexp_replace('.CaseInsensitive::sql($colonne).", ?, ' ', 'g'))";
+    }
+
+    /**
+     * Un des anciens noms a cette clé.
+     *
+     * @param  array<array-key, mixed>|null  $anciens  `former_names` d'un quartier ou d'une ville
+     */
+    public static function aPorte(?array $anciens, string $cle): bool
+    {
+        foreach ($anciens ?? [] as $nom) {
+            if (is_string($nom) && self::cle($nom) === $cle) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** La même clé, accents retirés : ce qui rapproche « Medina » de « Médina » en modération. */
@@ -57,11 +82,26 @@ final class GeoNeighborhoodResolver
 
         return GeoNeighborhood::query()
             ->where('geo_city_id', $ville->getKey())
-            ->whereRaw("btrim(regexp_replace({$exact}, ?, ' ', 'g')) = ?", [self::SEPARATEURS, self::cle($nom)])
+            ->whereRaw(self::sqlCle('name').' = ?', [self::SEPARATEURS, self::cle($nom)])
             ->orderByRaw("CASE WHEN merged_into_id IS NULL AND status <> 'rejected' THEN 0 WHEN merged_into_id IS NOT NULL THEN 1 ELSE 2 END")
             ->orderByRaw("CASE WHEN {$exact} = ? THEN 0 ELSE 1 END", [CaseInsensitive::fold($nom)])
             ->orderBy('id')
-            ->first();
+            ->first()
+            ?? $this->parAncienNom($ville, self::cle($nom));
+    }
+
+    /** Le seul quartier de la ville qui a porté ce nom, un quartier fusionné comptant pour sa cible ; `null` sinon. */
+    private function parAncienNom(GeoCity $ville, string $cle): ?GeoNeighborhood
+    {
+        $porteurs = GeoNeighborhood::query()
+            ->where('geo_city_id', $ville->getKey())
+            ->whereNotNull('former_names')
+            ->orderBy('id')
+            ->get()
+            ->filter(static fn (GeoNeighborhood $q): bool => self::aPorte($q->former_names, $cle))
+            ->unique(static fn (GeoNeighborhood $q): int => (int) ($q->merged_into_id ?? $q->getKey()));
+
+        return $porteurs->count() === 1 ? $porteurs->first() : null;
     }
 
     /**

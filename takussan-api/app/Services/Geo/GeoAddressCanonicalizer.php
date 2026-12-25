@@ -92,7 +92,10 @@ final class GeoAddressCanonicalizer
         }
     }
 
-    /** La ville de ce nom : unique dans le pays, sinon départagée par la région ; `null` sinon. */
+    /**
+     * La ville de ce nom : unique dans le pays, sinon départagée par la région ; `null` sinon. TCK-3654 (P312.08) — quand
+     * aucune ville ne le porte, celle qui l'a porté (`former_names`, TCK-1169).
+     */
     public function villeParNom(?string $ville, ?string $region): ?GeoCity
     {
         $nom = trim((string) $ville);
@@ -105,6 +108,12 @@ final class GeoAddressCanonicalizer
             ->whereRaw(CaseInsensitive::sql('name').' = ?', [CaseInsensitive::fold($nom)])
             ->limit(10)
             ->get();
+
+        if ($candidates->isEmpty()) {
+            $candidates = GeoCity::query()->with('region')->whereNotNull('former_names')->orderBy('id')->get()
+                ->filter(static fn (GeoCity $c): bool => GeoNeighborhoodResolver::aPorte($c->former_names, GeoNeighborhoodResolver::cle($nom)))
+                ->values();
+        }
 
         if ($candidates->count() === 1) {
             return $candidates->first();
