@@ -30,6 +30,7 @@ use App\Services\Lease\AvisDEcheancierTardif;
 use App\Services\Lease\BauxEnCours;
 use App\Services\Lease\DeviseDuBail;
 use App\Services\Lease\EarlyTerminationService;
+use App\Services\Lease\EcheanceDuMois;
 use App\Services\Lease\GestesDuBail;
 use App\Services\Lease\LeaseDefaults;
 use App\Services\Lease\LeaseExitScheduleService;
@@ -192,10 +193,16 @@ class LeaseService
             $garantsRepris = self::garantsRepris($reservation, $user, $property, $data);
         }
 
+        // TCK-3620 (P304.02) — les autres termes que la requête tait viennent du bien et de l'agence, comme le formulaire
+        // les préremplit : un écran qui en oublie un ne fait plus naître un bail sans pénalité ni charges.
+        $data = app(LeaseDefaults::class)->remplir($data, $property, $user, $devise, $reservation?->kind);
+
         // TCK-595 (verif-595 B1, ADR-0049 §1-§2) — la base de commission et le négociateur sont des
         // termes du mandat de l'agence : seul son personnel les pose, sous `leases.create`. Le
         // bailleur, débiteur de la commission, ne les écrit jamais.
         $this->assertMaySetCommissionTerms($user, $property->agency_id, $data);
+
+        self::assertUnPrixPositif($data);
 
         // TCK-595 (ADR-0049 §1) — sans négociateur saisi, le créateur s'il est personnel de l'agence du
         // bien. Un bailleur qui crée son propre bail ne se désigne pas.
@@ -216,6 +223,23 @@ class LeaseService
         $data['commission_amount'] = self::roundCommission($data['commission_amount'] ?? null, $devise);
 
         return [$data, $garantsRepris];
+    }
+
+    /**
+     * TCK-3622 (P304.07) — une location a un loyer, une vente un prix, strictement positifs : sans loyer, l'échéancier
+     * réclamait 0 F chaque mois. Jugé après toute reprise (candidature, bien) et après les refus d'autorisation.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private static function assertUnPrixPositif(array $data): void
+    {
+        [$champ, $code] = ($data['type'] ?? null) === LeaseType::Sale->value
+            ? ['sale_price', 'errors.lease.sale_price_required']
+            : ['monthly_rent', 'errors.lease.rent_required'];
+
+        if ((float) ($data[$champ] ?? 0) <= 0) {
+            throw ValidationException::withMessages([$champ => [__($code)]]);
+        }
     }
 
     /**
@@ -603,7 +627,6 @@ class LeaseService
             $end = $lease->end_date ? Carbon::parse($lease->end_date) : null;
             $frequency = $lease->payment_frequency ?? PaymentFrequency::Monthly;
             $amount = (float) ($lease->monthly_rent ?? 0);
-            $charges = (float) ($lease->monthly_charges ?? 0);
             $paymentDay = LeaseDefaults::jourDePaiement($lease);
 
             $current = $start->copy()->day(min($paymentDay, $start->daysInMonth));
@@ -620,43 +643,16 @@ class LeaseService
                 // P04.01 (TCK-667) — une échéance couvre tous les mois de sa période et les facture
                 // chacun : loyer mensuel × mois. La dernière s'arrête au mois de fin du bail.
                 $periodStart = $current->copy()->startOfMonth();
-                $months = $this->monthsPerPeriod($frequency);
+                $months = EcheanceDuMois::moisParPeriode($lease);
                 if ($end !== null) {
                     $months = min($months, (int) $periodStart->diffInMonths($end->copy()->startOfMonth()) + 1);
                 }
 
-                $due = [
-                    'lease_id' => $lease->id,
-                    'payer_id' => $lease->tenant_id,
-                    'currency' => $lease->currency?->value ?? 'XOF',
-                    'status' => PaymentStatus::Pending,
-                    'due_date' => $current->toDateString(),
-                    'period_start' => $periodStart->toDateString(),
-                    'period_end' => $periodStart->copy()->addMonthsNoOverflow($months - 1)->endOfMonth()->toDateString(),
-                ];
-
-                LeasePayment::create($due + [
-                    'reference_number' => ReferenceNumberGenerator::leasePayment(),
-                    'payment_type' => LeasePaymentType::Rent->value,
-                    'amount' => $amount * $months,
-                ]);
-
-                // TCK-2679 (ADR-0100 § 6) — les charges du contrat, appelées à côté du loyer : même
-                // échéance, même période, charges mensuelles × mois. Aucune sans charges posées, ni
-                // sur une période dont les charges sont déjà appelées.
-                if ($charges > 0 && ! $this->chargesAlreadyCalled($lease, $due['period_start'])) {
-                    LeasePayment::create($due + [
-                        'reference_number' => ReferenceNumberGenerator::leasePayment(),
-                        'payment_type' => LeasePaymentType::Charges->value,
-                        'amount' => $charges * $months,
-                    ]);
-                    $chargeCount++;
-                }
-
+                $chargeCount += EcheanceDuMois::ecrire($lease, $current, $periodStart, $months, $amount);
                 $count++;
                 $current = $this->advancePeriod($current, $frequency);
 
-                // Safety cap to avoid infinite loop when end_date is null
+                // Sans date de fin, douze loyers : la tâche nocturne garde la suite (`ProlongationDeLEcheancier`, TCK-3627).
                 if ($end === null && $count >= 12) {
                     break;
                 }
@@ -664,20 +660,6 @@ class LeaseService
 
             return $count + $chargeCount + $deposits;
         });
-    }
-
-    /**
-     * TCK-2679 — une échéance de charges encore vivante (non annulée) commence déjà à cette période :
-     * l'échéancier ne l'appelle pas une seconde fois (régénération après des loyers annulés un à un,
-     * charges saisies à la main pour ce mois).
-     */
-    private function chargesAlreadyCalled(Lease $lease, string $periodStart): bool
-    {
-        return $lease->payments()
-            ->where('payment_type', LeasePaymentType::Charges->value)
-            ->where('status', '!=', PaymentStatus::Cancelled->value)
-            ->whereDate('period_start', $periodStart)
-            ->exists();
     }
 
     /**
@@ -717,15 +699,6 @@ class LeaseService
         ]);
 
         return 1;
-    }
-
-    private function monthsPerPeriod(PaymentFrequency $frequency): int
-    {
-        return match ($frequency) {
-            PaymentFrequency::Monthly => 1,
-            PaymentFrequency::Quarterly => 3,
-            PaymentFrequency::Yearly => 12,
-        };
     }
 
     private function advancePeriod(Carbon $date, PaymentFrequency $frequency): Carbon

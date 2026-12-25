@@ -29,7 +29,6 @@ export function reglagesDeBailLus(bien: number | null | undefined): { readonly d
         early_termination_penalty_months: { value: 0, source: 'platform' },
         rent_review_max_pct: { value: 10, source: 'platform' },
         open_applications: [],
-        agency_commission_rate: null,
       } satisfies LeaseDefaults,
     },
   };

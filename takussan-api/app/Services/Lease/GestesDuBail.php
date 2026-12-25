@@ -178,12 +178,13 @@ final class GestesDuBail
     }
 
     /**
-     * TCK-3578 (P304.03) — modifier les termes d'une location encore en brouillon. Plus étroit que le `PATCH`, qui les
-     * accepte aussi pendant la signature en défigeant le contrat : l'écran ne propose pas de reprendre un contrat envoyé.
+     * TCK-3578 (P304.03) — modifier les termes d'un bail en brouillon, vente comprise depuis TCK-3624 (caution, jour
+     * de paiement, fin). Plus étroit que le `PATCH`, qui accepte encore la plupart pendant la signature en défigeant le
+     * contrat : l'écran ne propose pas de reprendre un contrat envoyé.
      */
     public function peutModifierLesTermes(User $lecteur, Lease $bail): bool
     {
-        return self::brouillon($bail) && $bail->type !== LeaseType::Sale && $lecteur->can('update', $bail);
+        return self::brouillon($bail) && $lecteur->can('update', $bail);
     }
 
     /** Envoyer (ou renvoyer) en signature (`LeaseSignatureService::request`) : un brouillon ou un bail qui l'attend. */

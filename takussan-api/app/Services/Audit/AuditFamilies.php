@@ -124,7 +124,7 @@ final class AuditFamilies
             'document.version.uploaded', 'document_visibility_changed', 'inventory_pdf_sent', 'inventory_returned_to_draft', 'lead_unhandled',
             'lease_created', 'lease_draft_abandoned', 'lease_early_termination_cancelled',
             'lease_early_termination_confirmed', 'lease_early_termination_requested', 'lease_expired',
-            'lease_renewal_schedule_cancelled', 'lease_renewed', 'lease_rent_reviewed',
+            'lease_renewal_schedule_cancelled', 'lease_renewed', 'lease_rent_reviewed', 'lease_schedule_gap',
             'lease_termination_schedule_cancelled', 'maintenance.cancelled_property_deleted', 'maintenance.contested',
             'maintenance.declined', 'maintenance.started', 'ops_critical_job_failed', 'ops_failed_jobs_spike',
             'ops_health_degraded', 'ops_queue_stalled', 'owner_mandate_terms_updated',

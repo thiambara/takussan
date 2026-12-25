@@ -31,7 +31,7 @@ class BalayagesPlanifiesIsolesTest extends TestCase
         'isole déjà chaque élément, par son propre `try` : à ramener au parcours commun quand un ticket y passe' => [
             'Console\Commands\AiEval::handle',
             'Console\Commands\ExecuteScheduledAccountDeletions::handle',
-            'Console\Commands\Payouts\SendOwnerStatements::handle',
+            'Console\Commands\Payouts\SendOwnerStatements::aviser',
             'Jobs\SendFavoriteChangeAlerts::handle',
             'Jobs\SendLeasePaymentReminders::claim',
             'Jobs\SendLeasePaymentReminders::handle',

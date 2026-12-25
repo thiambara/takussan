@@ -446,6 +446,7 @@ return [
         'amount_too_large' => 'The invoice total exceeds the largest amount that can be recorded.',
         'cannot_cancel' => 'This invoice cannot be cancelled in its current state.',
         'cannot_mark_paid' => 'This invoice cannot be marked paid in its current state.',
+        'due_date_passed' => 'The invoice due date has passed. Choose a new one to send it.',
         'foreign_target' => 'This lease or booking does not belong to the invoice\'s agency.',
         'not_draft_send' => 'Only a draft invoice can be sent.',
         'recipient_mismatch' => 'The invoice recipient must be the booking\'s customer or the lease\'s tenant.',
@@ -502,7 +503,10 @@ return [
         'renewal_property_deleted' => 'This lease\'s property has been deleted: the lease can no longer be renewed. Create a new lease on one of the agency\'s properties.',
         'renewal_owner_departed' => 'This lease\'s owner has left the agency, or their access is suspended: the lease can no longer be renewed in their name.',
         'schedule_exists' => 'The payment schedule has already been generated.',
-        'terms_locked' => 'The terms of a signed lease can no longer be changed: draw up an amendment or a new lease.',
+        'terms_locked' => 'These terms can no longer be changed once the lease has been sent for signature or signed: draw up an amendment or a new lease.',
+        // TCK-3622 (P304.07)
+        'rent_required' => 'Enter a monthly rent above 0.',
+        'sale_price_required' => 'Enter a sale price above 0.',
         // P48.03 (TCK-2352) — le bail tiré d'une réservation.
         'tenant_not_booking_customer' => 'The tenant of a lease created from a booking is the customer of that booking.',
         'booking_closed' => 'This application is closed (cancelled, rejected or expired): the lease can be created without it.',

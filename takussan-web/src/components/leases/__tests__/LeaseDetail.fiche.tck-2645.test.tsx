@@ -51,6 +51,7 @@ vi.mock('@/lib/queries/leases', () => ({
   useGenerateSchedule: () => generer,
   useReviewLeaseRent: () => revision,
   useModifierLesTermes: () => ({ mutateAsync: vi.fn() }),
+  useLeaseDefaults: () => ({ data: undefined }),
   useLeaseGuarantors: () => lecture('garants', { data: etat.garants }),
 }));
 vi.mock('@/lib/queries/documents', () => ({ useDocumentsGeneres: () => lecture('documents', { data: [] }) }));

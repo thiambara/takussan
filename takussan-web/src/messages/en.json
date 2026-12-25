@@ -5230,6 +5230,8 @@
       "tax": "VAT",
       "taxValue": "{rate}% ({amount})",
       "ecartDeTva": "VAT on this invoice: {facture}%. Your agency's rate: {agence}%.",
+      "echeancePassee": "The due date of {date} has passed. Choose a new one to send the invoice.",
+      "nouvelleEcheance": "New due date",
       "sending": "Sending…",
       "send": "Send",
       "working": "…",
@@ -6086,7 +6088,10 @@
       },
       "commission": {
         "titre": "Commission",
-        "aide": "Agency rate, applied to payouts"
+        "aide": "Agency rate, applied to payouts",
+        "gestion": "Management fee",
+        "aideVente": "Price × agency rate ({taux})",
+        "aideLocation": "What the agency earns on this lease, or 0"
       },
       "indemnite": {
         "titre": "Early termination fee",
@@ -6118,6 +6123,7 @@
         "echeance": "Due day",
         "penalite": "Late fee",
         "commission": "Commission",
+        "gestion": "Management fee",
         "indemnite": "Early termination fee",
         "preavis": "Notice period"
       },
@@ -6477,6 +6483,7 @@
           "deleted": "Lease deleted",
           "lease_rent_reviewed": "Rent reviewed",
           "lease_expired": "Lease expired",
+          "lease_schedule_gap": "Months without rent reported",
           "tenant_welcomed": "Tenant welcomed",
           "deposit_refunded": "Deposit returned",
           "deposit_refund_reversed": "Deposit return reversed",
@@ -10712,6 +10719,7 @@
         "lease_created": "Lease created",
         "lease_renewed": "Lease renewed",
         "lease_expired": "Lease expired",
+        "lease_schedule_gap": "Months without rent reported",
         "lease_rent_reviewed": "Rent reviewed",
         "lease_renewal_schedule_cancelled": "Scheduled renewal cancelled",
         "lease_termination_schedule_cancelled": "Scheduled termination cancelled",
@@ -13746,6 +13754,8 @@
         "duree": "Term",
         "loyer": "Monthly rent",
         "caution": "Security deposit",
+        "termes": "Lease terms",
+        "termesAide": "Taken from the property and the agency settings. Change them if this lease differs; 0 for anything you do not apply.",
         "garant": "Guarantor",
         "garantAide": "ID document to receive before signing.",
         "repris": "{n, plural, one {One field taken from the application.} other {# fields taken from the application.}} Once the lease is signed, the property is let from the lease start and {prenom}’s record suggests the Won stage.",
@@ -21207,6 +21217,7 @@
         "lease_late_fees": "Late fees on leases",
         "lease_early_terminations": "Confirmed early terminations",
         "lease_expirations": "Ended leases closed",
+        "lease_schedule_extensions": "Rent schedules extended",
         "lease_payment_schedule": "Rent payment schedule",
         "lease_payment_reminders": "Rent reminders",
         "lease_commission_entries": "Commission entries",
@@ -23557,7 +23568,9 @@
       "graceDaysInvalid": "Invalid number of grace days (0 to 30).",
       "earlyTerminationInvalid": "Invalid penalty (0 to 12 months).",
       "noticePeriodInvalid": "Invalid notice period (1 to 365 days).",
-      "rentReviewCapInvalid": "Invalid review cap (0 to 100%)."
+      "rentReviewCapInvalid": "Invalid review cap (0 to 100%).",
+      "commissionRequired": "Enter the agency commission, or 0.",
+      "commissionNonNegative": "The commission must be ≥ 0."
     },
     "maintenance": {
       "propertyRequired": "Select a property.",
@@ -25247,6 +25260,10 @@
           "title": "Lease {reference} signed",
           "body": "Both parties signed lease {reference} for {property}. It is now active."
         },
+        "schedule_gap": {
+          "title": "{count, plural, one {One month without rent: lease {reference}} other {# months without rent: lease {reference}}}",
+          "body": "{count, plural, one {No rent was issued in {from} for lease {reference} ({property}). It is not created automatically: record it if it is due.} other {No rent was issued for # months of lease {reference} ({property}), between {from} and {to}. They are not created automatically: record those that are due.}}"
+        },
         "rent_reviewed_landlord": {
           "title": "Rent reviewed: {reference}",
           "body": "The rent of lease {reference} for {property} changes from {old} to {new} from {effective_date}."
@@ -25534,6 +25551,7 @@
       },
       "lease": {
         "signature_requested": "Sign",
+        "schedule_gap": "Check",
         "overlaps_confirmed_stays": "Resolve"
       },
       "payout": {

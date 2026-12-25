@@ -3,9 +3,11 @@
 namespace Tests\Feature\Api;
 
 use App\Models\Agency;
+use App\Models\Enums\LeasePaymentType;
 use App\Models\Enums\PaymentStatus;
 use App\Models\LeasePayment;
 use App\Models\User;
+use App\Notifications\CodedNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -124,5 +126,81 @@ class OwnerStatementSnapshotTest extends TestCase
         $row = DB::table('owner_statement_snapshots')->sole();
         $this->assertEquals(220000, json_decode($row->payload, true)['totals']['gross']);
         $this->assertSame('2026-10-01 08:00:00', (string) $row->sent_at);
+    }
+
+    /**
+     * TCK-3629 (P299.09 ; ADR-0039, amendement du 2026-12-25) — le seul loyer de novembre, reçu le 30 et saisi le 2 décembre :
+     * la commande du 1er janvier avise de novembre et le fige, une fois.
+     */
+    public function test_un_loyer_saisi_apres_le_1er_a_son_avis_et_son_instantane_le_mois_suivant(): void
+    {
+        $this->travelTo('2026-12-01 08:00:00');
+        $this->artisan('payouts:send-owner-statements')->assertSuccessful();
+        $this->assertSame([], $this->avisEtInstantanes($this->landlord));
+
+        $this->loyerPayeLe($this->landlord, '2026-11-30 10:00:00');
+        foreach (['2027-01-01', '2027-01-01', '2027-02-01'] as $jour) {
+            $this->travelTo("{$jour} 08:00:00");
+            $this->artisan('payouts:send-owner-statements')->assertSuccessful();
+        }
+
+        $this->assertSame(['2026-11'], $this->avisEtInstantanes($this->landlord));
+        $this->assertSame('2027-01-01 08:00:00', (string) DB::table('owner_statement_snapshots')->sole()->sent_at);
+    }
+
+    /** TCK-3629 — un bailleur déjà avisé de novembre, par l'instantané ou par la seule marque d'envoi, ne l'est pas deux fois. */
+    public function test_un_bailleur_deja_avise_ne_recoit_pas_de_second_avis(): void
+    {
+        $marque = $this->landlordOf($this->agency);
+        foreach ([$this->landlord, $marque] as $bailleur) {
+            $this->loyerPayeLe($bailleur, '2026-11-10 10:00:00');
+        }
+        $this->travelTo('2026-12-01 08:00:00');
+        $this->artisan('payouts:send-owner-statements')->assertSuccessful();
+        // L'un n'a plus que son instantané (cache vidé), l'autre que sa marque (avisé avant la table).
+        Cache::forget("owner-statement-notified:2026-11:{$this->agency->id}:{$this->landlord->id}");
+        DB::table('owner_statement_snapshots')->where('landlord_id', $marque->id)->delete();
+
+        $this->loyerPayeLe($this->landlord, '2026-11-30 10:00:00');
+        $this->loyerPayeLe($marque, '2026-11-30 10:00:00');
+        $this->travelTo('2027-01-01 08:00:00');
+        $this->artisan('payouts:send-owner-statements')->assertSuccessful();
+
+        Notification::assertSentToTimes($this->landlord, CodedNotification::class, 1);
+        Notification::assertSentToTimes($marque, CodedNotification::class, 1);
+        $this->assertSame(1, DB::table('owner_statement_snapshots')->count(), 'aucun instantané réécrit pour la marque');
+    }
+
+    /** TCK-3629 — un mois plus ancien ne se reprend pas, et `--period` ne traite que le mois nommé. */
+    public function test_le_rattrapage_ne_remonte_pas_plus_loin_et_ne_suit_pas_period(): void
+    {
+        $this->loyerPayeLe($this->landlord, '2026-10-30 10:00:00');
+        $autre = $this->landlordOf($this->agency);
+        $this->loyerPayeLe($autre, '2026-11-30 10:00:00');
+        $this->travelTo('2027-01-01 08:00:00');
+
+        $this->artisan('payouts:send-owner-statements', ['--period' => '2026-12'])->assertSuccessful();
+        $this->assertSame([], $this->avisEtInstantanes($autre));
+
+        $this->artisan('payouts:send-owner-statements')->assertSuccessful();
+        $this->assertSame([], $this->avisEtInstantanes($this->landlord));
+        $this->assertSame(['2026-11'], $this->avisEtInstantanes($autre));
+    }
+
+    private function loyerPayeLe(User $bailleur, string $quand): void
+    {
+        LeasePayment::factory()->create([
+            'lease_id' => $this->leaseOf($this->agency, $bailleur, 10)->id, 'payment_type' => LeasePaymentType::Rent,
+            'status' => PaymentStatus::Paid, 'paid_at' => $quand,
+        ]);
+    }
+
+    /** @return list<string> les mois avisés, qui doivent être exactement les mois figés */
+    private function avisEtInstantanes(User $bailleur): array
+    {
+        $avises = Notification::sent($bailleur, CodedNotification::class)->map(fn (CodedNotification $n): string => $n->params['period'])->values()->all();
+        $this->assertSame($avises, DB::table('owner_statement_snapshots')->where('landlord_id', $bailleur->id)->orderBy('id')->pluck('period')->all());
+
+        return $avises;
     }
 }

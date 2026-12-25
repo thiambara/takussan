@@ -6224,7 +6224,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un bail signé après son début reçoit dès la nuit suivante une pénalité par loyer déjà échu
 - Réf : P299.01
-- Statut : validé — le délai de grâce court depuis la plus tardive de l'échéance et de la signature du bail ; les pénalités déjà posées ne se retirent pas d'office ; tests : bail commencé il y a six mois et signé hier → aucune pénalité avant la fin de la grâce comptée d'hier, une ensuite ; échéance née avant son terme → inchangée ; spec : ADR-0039, écrite ou amendée par la session
+- Statut : fait · TCK-3621
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Jobs/Lease/ApplyLateFeesJob.php:89-121`, `takussan-api/app/Services/Lease/LateFeeCalculator.php:80-140`, `takussan-api/app/Services/Model/LeaseService.php:590-650`, `takussan-api/app/Http/Requests/Api/StoreLeaseRequest.php:74`
 - Constat :
@@ -6238,6 +6238,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : ne pas pénaliser une échéance née déjà échue ; faire courir la grâce depuis le plus tardif de l'échéance et de la signature ; ou demander à l'activation ce qui est déjà réglé. Tests : bail commencé il y a six mois et signé hier → aucune pénalité la nuit suivante ; échéance née avant son terme → pénalité inchangée.
 - Mesure (2026-12-24, ab92a8e52, mesureur) : relu `ApplyLateFeesJob`, `LateFeeCalculator::isApplicable()`, `LeaseService::scheduleUnderLock()` et `StoreLeaseRequest` ; test temporaire (retiré, base de test, charge 3,6 à 5,9 sur 8 cœurs), activation papier par HTTP, loyer 200 000, 10 %, 5 jours de grâce → bail du 1er juin activé le 10 décembre : 7 loyers pénalisés à 02:00, 140 000 F, 7 avis de pénalité au locataire ; bail du 1er décembre activé le 15 : 20 000 F la nuit suivante ; loyer enregistré ensuite comme payé au premier jour du bail → `paid`, pénalité de 20 000 F toujours due. Aucune route ne retire une pénalité (`route:list` : `late-fee/mark-paid` seule). Classement : V1, la correction change quand une pénalité est due, et TCK-087 ne connaît que l'échéance et la grâce. Recommandation : faire courir la grâce depuis le plus tardif de l'échéance et de la signature ; un loyer réellement impayé reste pénalisable, et l'agence a le temps de saisir ce qui est déjà réglé.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 164 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : à partir de quand une échéance née déjà échue porte une pénalité ».
+- Mesure (2026-12-25, 041a15e5d, implementeur) : avant correctif, bail du 1er juin signé le 10 décembre à 14 h, 10 %, cinq jours de grâce : 2 loyers sur 2 pénalisés au passage du 11 à 02:00 → aucun jusqu'au 14 compris, 2 le 15 ; une échéance née avant son terme garde sa grâce (`ApplyLateFeesJobTest`). Deux ablations, un rouge chacune ; remis, 30 verts avec les tests de maintenance et de suspension.
 
 ### La contre-offre promet trois jours au client, mais l'offre expire 48 h après son dépôt
 - Réf : P299.02
@@ -6260,7 +6261,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un bail sans date de fin commencé il y a plus d'un an n'a aucun loyer à venir
 - Réf : P299.03
-- Statut : validé — une tâche garde douze mois de loyers à venir pour tout bail actif sans date de fin, sous le verrou du bail, aux termes en vigueur (révision et charges comprises) ; bail déjà à court : reprise au mois courant, et les mois manquants sont signalés à l'agence sans être créés ; préavis en cours → rien au-delà de la fin effective ; tests : onzième mois → le treizième loyer existe, deux passages → une échéance par mois, bail à court → mois courant créé, trou signalé une fois ; spec : ADR-0039, écrite ou amendée par la session
+- Statut : fait · TCK-3627
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Model/LeaseService.php:572-660`
 - Constat :
@@ -6272,6 +6273,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : prolonger chaque mois l'échéancier d'un bail actif sans date de fin, sous le verrou du bail, pour garder des loyers à venir. Tests : bail sans fin à son onzième mois → le treizième loyer existe ; deux passages → une seule échéance par mois.
 - Mesure (2026-12-24, ab92a8e52, mesureur) : relu `LeaseService::scheduleUnderLock()`, `routes/console.php` et TCK-667, qui laisse ce plafond hors périmètre ; test temporaire (retiré, base de test, charge 3,6 à 5,9 sur 8 cœurs) → bail sans fin du 1er juin 2025 activé le 10 décembre 2026 : 12 loyers, le dernier dû le 5 mai 2026. Joué en plus, le cas que l'explorateur n'avait que lu : même bail activé à temps, 12 loyers payés, relu le 10 juillet 2026 → toujours `active`, `generate-schedule` rend 422 `lease.schedule_exists`, et la fiche lue par le locataire dit `next_due` nul et `overdue_count` 0 : rien n'y dit que des loyers manquent. Classement : V1, la correction écrit des échéances de loyer, et il faut dire combien de mois d'avance et que faire des mois passés d'un bail déjà dans le trou. Recommandation : chaque jour, garder douze mois de loyers à venir par bail actif sans fin, sous le verrou du bail ; pour les baux déjà à court, reprendre au mois courant et signaler les mois manquants à l'agence plutôt que les écrire.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 165 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : prolonger l'échéancier écrit des loyers dus ».
+- Mesure (2026-12-25, 041a15e5d, implementeur) : bail sans fin du 1er juin 2025, tâche vide → aucun loyer après mai 2026 (9 tests rouges sur 10, dont 2 par leur montage, corrigé) → une tâche nocturne garde douze mois de loyers à venir, reprend au mois courant et signale une fois les mois manquants ; 11 tests dans `ExtendOpenEndedSchedulesJobTest`, six ablations rouges.
 
 ### Un bien qui redevient disponible n'est jamais annoncé aux agents dont un prospect le cherche
 - Réf : P299.04
@@ -6294,7 +6296,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un loyer enregistré après le lundi, à sa vraie date, n'entre dans aucun résumé du bailleur
 - Réf : P299.05
-- Statut : validé — le résumé du bailleur compte un loyer dans la semaine de `marked_paid_at`, à défaut `paid_at` ; sans texte neuf ; le total peut différer des rapports de l'agence, qui comptent par `paid_at` ; test : loyer du samedi saisi le lundi → présent dans un résumé, et un seul
+- Statut : fait · TCK-3623
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Owners/ResumeDuLundi.php:187-194`, `takussan-api/app/Services/Model/LeasePaymentService.php:110-113`, `takussan-web/src/components/leases/LeasePaymentDialog.tsx:73`
 - Constat :
@@ -6306,6 +6308,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Mesure (2026-12-24, ab92a8e52, mesureur) : relu `ResumeDuLundi::contenu()`, `LeasePaymentService::markPaid()` et ADR-0132 § 6 ; test temporaire (retiré, base de test, charge 3,6 à 5,9 sur 8 cœurs), contenu du résumé lu par le service, paiement enregistré par HTTP → loyer de 300 000 dû le 20 novembre, reçu le 21, saisi le lundi 23 à 14 h : le résumé du 23 dit 0 encaissé et 1 en retard, ceux du 30 et du 7 décembre disent 0 et 0. `marked_paid_at` porte bien le 23 ; `markPaid()` est seul à l'écrire (`grep`), un paiement en ligne n'a donc que `paid_at`. Classement : V7, l'ADR dit « les loyers encaissés » de la semaine écoulée : compter à la saisie ou ajouter une ligne pour les semaines d'avant change ce que lit le bailleur, face au registre de l'agence, qui compte par `paid_at`. Recommandation : compter dans le résumé `marked_paid_at`, à défaut `paid_at` ; chaque loyer y est dit reçu une fois et une seule, sans texte neuf.
 - Mesure (2026-12-24, 7613d0408, delegue) : relu `ResumeDuLundi::contenu()`, `LeasePaymentService::markPaid()`, `LeasePaymentLinkService::paidAt()`, ADR-0132 § 6, `docs/models-spec.md` (`marked_paid_at`) et les textes `weekly_digest` ; aucun test lancé → le constat tient par lecture. V1 s'ajoute à V7 : la correction change quels loyers entrent dans `paid_total`, le montant annoncé au bailleur, et P268.08, sur les montants de ce même résumé, a été classée V1 et V7 et tranchée par le porteur. Recommandation : retenir la semaine de `marked_paid_at`, à défaut `paid_at`, sans texte neuf ; chaque loyer est dit reçu une fois et une seule, et l'enregistrement sert déjà de repère à la quittance du lien (TCK-1342). Conséquence à accepter : le total d'une semaine peut différer du registre et des rapports de l'agence, qui comptent par `paid_at`.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 166 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : quelle semaine compte un loyer saisi après coup ».
+- Mesure (2026-12-25, 041a15e5d, implementeur) : avant correctif, loyer de 300 000 dû le 20, saisi par HTTP le lundi 23 à 14 h au 21 : résumés du 23, du 30 et du 7 décembre → 0 reçu dans les trois → 1 en retard le 23, 1 reçu (300 000) le 30, rien le 7 (`ResumeDuLundiTest`). Repli sur `paid_at` retiré : 3 rouges ; remis, 16 verts.
 
 ### Une tâche confiée pour le lendemain ne prévient jamais celui qui doit la faire
 - Réf : P299.06
@@ -6345,7 +6348,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Une facture émise après son échéance est relancée le lendemain matin
 - Réf : P299.08
-- Statut : validé — l'envoi d'une facture dont l'échéance est passée est refusé (422, code propre), et l'écran demande une nouvelle échéance avant d'envoyer ; les factures déjà émises ne changent pas ; tests : échéance passée → refus et aucun avis, nouvelle date → envoyée, échéance du jour → acceptée
+- Statut : fait · TCK-3625
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Model/InvoiceService.php:144-160`, `takussan-api/app/Services/Invoice/OverdueReminderService.php:131-160`
 - Constat :
@@ -6356,10 +6359,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : à l'envoi, dire que l'échéance est passée et demander une nouvelle date ; à défaut, ne pas relancer avant le premier palier compté depuis l'émission. Test : facture envoyée après son échéance → aucune relance le lendemain.
 - Mesure (2026-12-24, ab92a8e52, mesureur) : relu `InvoiceService::send()`, `OverdueReminderService::processOne()` et `StoreInvoiceRequest` (échéance bornée par la date d'émission saisie, jamais par le jour de l'envoi) ; test temporaire (retiré, base de test, charge 3,6 à 5,9 sur 8 cœurs), envoi par HTTP → brouillon du 1er décembre à échéance du 10, envoyé le 14 à 17 h : 200, `issue_date` toujours au 1er ; le 15 à 9 h, 1 relance au client et facture `overdue`. Précision : la relance part le lendemain parce que l'échéance est passée de 3 à 6 jours (jalon 3 et rattrapage) ; passée d'un jour, elle attend le jalon. Classement : V1, refuser l'envoi, redater la facture ou décaler ses relances touche l'échéance d'une facture. Recommandation : refuser l'envoi d'un brouillon à échéance passée par un code neuf, l'écran demandant une nouvelle échéance ; rien ne part en retard, et la règle des relances ne bouge pas.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 167 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : l'échéance d'une facture émise après elle, et le départ de ses relances ».
+- Mesure (2026-12-25, 041a15e5d, implementeur) : brouillon du 1er décembre à échéance du 10 envoyé le 14 → 200 (3 tests d'API rouges, 4 à l'écran) → 422 `invoice.due_date_passed` sans nouvelle échéance, et l'écran la demande ; tests dans `InvoiceGestesTest` et `InvoiceDetailDialog.echeance-passee`, quatre ablations rouges, 228 tests d'API ciblés verts.
 
 ### Un loyer daté du mois clos mais saisi après le 1er ne produit ni avis de relevé ni relevé figé
 - Réf : P299.09
-- Statut : validé — le 1er, après le mois précédent, la commande reprend l'avant-dernier mois pour les seuls bailleurs qui y ont un encaissement et n'ont ni instantané ni marque d'envoi, avec l'avis d'aujourd'hui et son instantané, sans remonter plus loin ; tests : loyer de novembre saisi le 2 décembre → le 1er janvier, un avis et un instantané de novembre, un seul au rejeu ; bailleur déjà avisé → aucun second avis ; spec : ADR-0039, écrite ou amendée par la session
+- Statut : fait · TCK-3629
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Console/Commands/Payouts/SendOwnerStatements.php:41-101`, `takussan-api/routes/console.php` (`payouts:send-owner-statements`, le 1er à 08:00)
 - Constat :
@@ -6372,6 +6376,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Mesure (2026-12-24, 7613d0408, mesureur) : relu `SendOwnerStatements::handle()` (une seule période, le mois précédent, bailleurs lus sur `paid_at`), `OwnerStatementSnapshots::record()`, sa planification et l'ADR-0039 (amendement du 2026-10-25, points 1 et 4) ; test temporaire (retiré, base de test, charge 6 à 10 sur 8 cœurs), seul loyer de novembre marqué payé par HTTP le 2 décembre au 30 novembre, commande jouée le 1er décembre et le 1er janvier → aucun avis de relevé, aucun instantané, seulement « Loyer reçu » ; `GET /api/owner-statements?period=2026-11` rend 200, brut 200 000, `snapshot` nul. Témoin, le même loyer saisi le 30 novembre : 1 avis et 1 instantané. Joué en plus : `--period=2026-11` lancé à la main rattrape le cas, 1 avis et 1 instantané, mais rien ne le planifie. Précision : un bailleur qui a un autre encaissement saisi à temps dans le mois a son relevé figé, et la saisie tardive s'y lit en rectificatif (lu). Classement : V7, l'ADR-0039 écrit qu'un mois jamais envoyé reste le calcul du jour et qu'aucun instantané ne s'écrit sans avis ; il faut donc choisir d'envoyer un avis en retard. Recommandation : le 1er, reprendre aussi l'avant-dernier mois pour les seuls bailleurs sans instantané de ce mois, avec l'avis d'aujourd'hui et son instantané, sans remonter plus loin, et l'écrire en amendement de l'ADR-0039.
 - Mesure (2026-12-24, 2c3bf8af1, delegue) : relu `SendOwnerStatements::handle()`, `OwnerStatementSnapshots::record()`, l'ADR-0039 (amendement du 2026-10-25, points 1 et 4, et « Ce qui n'est pas gardé »), P05.02 (TCK-739), P266.03 (TCK-3220) ; aucun test lancé, code inchangé depuis 7613d0408 (`git diff --stat` vide) → le constat tient par lecture. V6 s'ajoute à V7 : le changement demande d'amender l'ADR-0039. P05.02 citait déjà l'avis du relevé parmi les passages sans rattrapage, et la décision ne l'a pas retenu. Recommandation : le 1er, après le mois précédent, reprendre l'avant-dernier mois pour les seuls bailleurs qui y ont un encaissement et n'ont ni instantané ni marque d'envoi de ce mois, avec l'avis d'aujourd'hui et son instantané, sans remonter plus loin. La marque `owner-statement-notified` dure 40 jours et se lit donc encore : elle évite un second avis à un bailleur avisé avant la table d'instantanés. Un bailleur qui a déjà un instantané garde son rectificatif, sans nouvel avis, comme l'écrit l'ADR. Pourquoi : le bailleur payé dans le mois a son relevé, un mois plus tard au plus, et ses chiffres cessent de bouger. Tests : loyer de novembre saisi le 2 décembre → le 1er janvier, un avis et un instantané de novembre, un seul au rejeu ; bailleur déjà avisé de novembre → aucun second avis. Il manque l'accord du porteur : cet avis tardif va à un client, et l'instantané écrit ne se défait pas en annulant le commit.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 168 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : aviser en retard d'un mois clos, et figer un mois que l'ADR-0039 laisse au calcul du jour ».
+- Mesure (2026-12-25, 041a15e5d, implementeur) : loyer du 30 novembre saisi le 2 décembre → aucun avis ni instantané, ni au passage de décembre ni à celui de janvier (2 tests rouges) → le passage sans `--period` reprend l'avant-dernier mois, une fois, pour qui n'a pas d'instantané ; tests dans `OwnerStatementSnapshotTest`, trois ablations rouges, 28 tests ciblés verts.
 
 ### Petites améliorations
 - Réf : P299.10
@@ -6978,7 +6983,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Le bail créé depuis une candidature acceptée naît sans pénalité de retard ni charges, alors que l'agence et l'annonce les prévoient
 - Réf : P304.01
-- Statut : validé — après P304.02, le panneau « Nouveau bail » montre, avant la création, les charges, le jour de paiement, la pénalité, le délai de grâce, l'indemnité et le préavis repris du bien et de l'agence, et laisse les corriger ; test : panneau envoyé sans rien changer → bail aux termes de l'agence et du bien, pénalité et charges comprises
+- Statut : fait · TCK-3628
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/bookings/feuilles/PanneauDuBailRepris.tsx:64,109-124`, `takussan-web/src/lib/queries/candidature-et-bail.ts:41-60`, `takussan-api/app/Services/Model/LeaseService.php:230-257`, `takussan-web/src/components/bookings/__tests__/BookingDetail.bail-repris.tck-2878.test.tsx:51`
 - Constat :
@@ -7000,10 +7005,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture des deux côtés ; test temporaire avec le corps que le panneau construit, puis les services d'échéancier et de pénalité.
 - Piste : montrer dans le panneau les termes venus de l'annonce et de l'agence, et les envoyer comme le formulaire ; ou les faire reprendre par l'API (P304.02), ce qui couvre aussi ce panneau. Garde : le corps du panneau porte charges, pénalité et délai de grâce, avec une doublure de réglages complète.
 - Mesure (2026-12-24, 4a7270a96, mesureur) : relus le panneau, `LeaseService::reprendreLaCandidature()` et `LeaseDefaults` ; test PHP temporaire (retiré ; routes réelles, base de test, charge 9 à 10 sur 8 cœurs), agence à 5 % après 5 jours, bien à 670 000 F et 25 000 F de charges → constat confirmé. Avec le corps du panneau sur une candidature acceptée, le contrat dit « Aucune » pénalité et « — » au jour de paiement, 12 loyers et aucune charge sont appelés, et la pénalité d'un loyer en retard de 70 jours vaut 0 ; avec les termes du formulaire, « 5 % […] après un délai de grâce de 5 jour(s) », 12 charges pour 300 000 F et 33 500 F de pénalité. La doublure du test du panneau ne rend toujours que `property_id` et `type`. Une précision : l'indemnité manquante n'est pas perdue, la ressource la rend résolue à 4 mois, le réglage de l'agence. Classement : V1, le correctif change ce qui est réclamé au locataire, et la `Piste` laisse le choix entre le panneau et l'API (P304.02).
+- Mesure (2026-12-25, 6814b54bb, implementeur) : le panneau n'a aucun champ de charges ni de pénalité (3 cas rouges) → les six termes, préremplis par `GET /api/leases/defaults`, se lisent, se corrigent et partent ; envoyé sans rien changer, le bail naît à 25 000 F de charges, 5 % après 6 jours, 4 mois d'indemnité et 30 jours de préavis (`LeaseFromBookingTest`) ; hors des bornes, rien ne part. Deux ablations, toutes rouges. La commission n'y est pas demandée. Écran non ouvert dans un navigateur.
 
 ### Un terme de bail absent de la demande n'est pas repris de l'agence, et chaque terme a son propre repli
 - Réf : P304.02
-- Statut : validé — à la création et à l'aperçu, chaque clé absente de la demande est remplie par `LeaseDefaults` ; une valeur envoyée gagne, `0` et `null` compris ; les termes de la candidature gardent leur priorité ; les baux existants ne changent pas ; test : terme par terme, `GET /api/leases/defaults` est égal au bail créé sans ces clés
+- Statut : fait · TCK-3620
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Model/LeaseService.php:127-217`, `takussan-api/app/Http/Requests/Api/StoreLeaseRequest.php:61-105`, `takussan-api/app/Services/Lease/LateFeeCalculator.php:53`, `takussan-api/app/Services/Lease/EarlyTerminationService.php:283-307`, `takussan-api/app/Services/Lease/LeaseRenewalService.php:131-150`
 - Constat :
@@ -7016,6 +7022,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : à la création et à l'aperçu, remplir chaque clé ABSENTE par `LeaseDefaults`, et laisser gagner une valeur envoyée, `0` ou `null` compris, comme `reprendreLaCandidature` le fait déjà pour le loyer. Garde : un test qui compare, terme par terme, `GET /api/leases/defaults` au bail créé sans ces clés.
 - Mesure (2026-12-24, 4a7270a96, mesureur) : relus `StoreLeaseRequest`, `LeaseService::prepare()`, `resolveNoticeDays()`, `penaltyMonthsFor()` et `LeaseRenewalService` ; test PHP temporaire (retiré ; routes réelles, base de test, charge 9 à 10 sur 8 cœurs) → constat confirmé : bail créé avec le seul loyer, 201, et charges, caution, jour, pénalité, délai, indemnité, révision et préavis tous nuls en base, alors que l'agence règle 5 %, 5 jours et 4 mois. Le renouvellement recopie bien les colonnes du parent (lu). `docs/features.md:223` appelle le réglage d'agence « la valeur qu'un bail neuf reprend », mais la ligne 222 et l'en-tête de `LeaseDefaults` parlent d'un préremplissage (« Préremplir n'est pas imposer ») : que l'API les impose à une demande muette n'est écrit nulle part. Classement : V1, remplir une clé absente fait naître des charges, une caution et une pénalité dues.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 180 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : pénalité, charges et caution posées sur un bail dont la demande se tait ».
+- Mesure (2026-12-25, 6814b54bb, implementeur) : tests écrits avant le correctif, bail créé sans aucun terme dans une agence à 5 % → loyer, charges, caution et pénalité nuls (5 rouges) → `LeaseDefaults::remplir()`, appelée par `LeaseService::prepare()` (création et aperçu) ; terme par terme, la lecture égale le bail créé ; `0` et `null` envoyés gagnent ; loyer et caution d'une candidature l'emportent, et ne se devinent pas sur le bien quand elle les tait. Quatre ablations, toutes rouges. Une vente ne reprend que son prix et le jour de paiement.
 
 ### Aucun écran ne corrige les termes d'un bail en brouillon
 - Réf : P304.03
@@ -7036,7 +7043,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Une vente créée depuis l'écran n'enregistre aucune commission, même si l'agence a réglé son taux
 - Réf : P304.04
-- Statut : validé — un champ « Commission » pour le personnel, à la création et sur un brouillon : prérempli sur une vente par prix × taux de l'agence, vide et demandé sur une location, où 0 se saisit ; le taux de l'agence ne se recopie pas sur une location ; la mention « Commission 8 % » ne reste que là où elle est vraie ; tests : vente créée par le corps du formulaire → commission et ligne au grand livre, location sans montant → demandé, bailleur → champ absent ; texte français en `wo` ; spec : ADR-0049 § 2, écrite ou amendée par la session
+- Statut : fait · TCK-3626
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/leases/CreateLeaseForm.tsx:119-124,749,1288-1296`, `takussan-web/src/lib/queries/leases.ts:365-387`, `takussan-api/app/Services/Model/LeaseService.php:204-215`, `takussan-api/app/Services/Commission/CommissionLedgerService.php:47-58`
 - Constat :
@@ -7049,10 +7056,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : à décider. Un champ « Commission » pour le personnel, prérempli sur une vente par prix × taux de l'agence, laissé vide et demandé sur une location. Le taux de l'agence ne se recopie pas sur un bail de location : il figerait celui des reversements (`LeaseDefaults`, en-tête). Garde : une vente créée par le corps du formulaire porte une commission.
 - Mesure (2026-12-24, 4a7270a96, mesureur) : relus ADR-0049 § 2, `corpsDuBail()`, `CreateLeasePayload` et `LeaseService::prepare()` ; `grep` : aucun écran n'envoie `commission_amount` ni `commission_rate` sur un bail ; test PHP temporaire (retiré ; routes réelles, base de test, charge 9 à 10 sur 8 cœurs), agence à 8 %, négociateur à 30 %, vente à 50 000 000 F → corps du formulaire : commission nulle, 0 ligne ; avec `commission_rate: 8` : 4 000 000 F et 1 ligne de 1 200 000 F. Constat confirmé ; `GET /api/leases/defaults` rend bien le taux de 8 %, source agence, pour cette vente, et le formulaire l'affiche sans condition de type (lu, `CreateLeaseForm.tsx:1288-1296`). Classement : V1, le correctif écrit un montant de commission ; le champ demandé sur une location est aussi un choix de produit.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 181 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : la commission d'une vente ou d'une location à l'écran ».
+- Mesure (2026-12-25, 6814b54bb, implementeur) : aucun champ ni clé de commission à l'écran (4 cas de création et 3 cas de brouillon rouges) → champ « Commission » pour qui l'API laisse la fixer : 8 % de 50 000 000 F préremplis et envoyés sur une vente, vide et demandé sur une location, absent au bailleur, repris dans « Modifier les termes » ; corps du formulaire → 4 000 000 F et 1 200 000 F au grand livre du négociateur à 30 %. Sept ablations, toutes rouges. Le taux de gestion ne se montre plus sur une vente. Restent hors de portée de l'agent : ADR-0049 § 2, à écrire par la session. Écran non ouvert dans un navigateur.
 
 ### Pour un bien sans agence, le bail entre dans l'agence du bailleur mais reprend les réglages de la plateforme
 - Réf : P304.05
-- Statut : validé — `LeaseDefaults` lit tous ses réglages sur `LeaseService::agenceDuBail()`, comme la devise ; les baux existants ne changent pas ; test : bien sans agence → les réglages lus sont ceux de l'agence du bail créé
+- Statut : fait · TCK-3618
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Lease/LeaseDefaults.php:73-78,113-126`, `takussan-api/app/Services/Model/LeaseService.php:116-122`
 - Constat :
@@ -7064,6 +7072,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : lire tous les réglages sur `LeaseService::agenceDuBail()`, comme la devise ; ou décider qu'un bien sans agence donne un bail sans agence. Garde : bien sans agence → l'agence lue est celle du bail créé.
 - Mesure (2026-12-24, 4a7270a96, mesureur) : relus `LeaseDefaults::for()` et `agenceDuBail()` ; test PHP temporaire (retiré ; routes réelles, base de test, charge 9 à 10 sur 8 cœurs), bailleur d'une agence à 5 % et 4 mois, bien à lui sans agence → `GET /api/leases/defaults` rend 0 % et 2 mois, source plateforme, et le bail créé par la même personne porte l'agence du bailleur. Constat confirmé ; la fréquence du cas reste non mesurée. Classement : V1, le choix entre les deux options de la `Piste` décide de la pénalité et de l'indemnité dues, et la seconde (un bail sans agence) change aussi le rattachement du bail.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 182 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : quelle agence règle la pénalité et l'indemnité d'un bien sans agence ».
+- Mesure (2026-12-25, 6814b54bb, implementeur) : test écrit avant le correctif, bien sans agence et agence du bailleur à 5 %, 6 jours, 4 mois et 8 % → `GET /api/leases/defaults` rend 0 %, source plateforme (rouge) → `LeaseDefaults::for()` lit l'agence du bail ; `LeaseDefaultsTest` 20 verts, le bail créé ensuite par la même personne porte bien cette agence. Le taux de commission reste jugé sur l'agence du bien, comme la création, qui refuserait la commission.
 
 ### Le contrat et la fiche taisent un jour de paiement et un préavis que l'échéancier et le départ appliquent
 - Réf : P304.06
@@ -7081,7 +7090,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### L'API accepte un bail d'habitation sans loyer, et l'échéancier réclame 0 F chaque mois
 - Réf : P304.07
-- Statut : validé — à la création, un loyer strictement positif est exigé pour une location et un prix strictement positif pour une vente, après la reprise de la candidature ; les baux existants ne changent pas ; tests : les deux refus en 422, candidature sans montant → refus qui nomme le champ, candidature avec montant → 201
+- Statut : fait · TCK-3622
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Requests/Api/StoreLeaseRequest.php:73,90`, `takussan-api/app/Services/Model/LeaseService.php:600`, `takussan-web/src/lib/schemas/lease.ts:96-111`, `takussan-web/src/lib/reservations/candidature.ts:133-147`
 - Constat :
@@ -7092,6 +7101,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : exiger à la création un loyer positif pour une location et un prix pour une vente, après la reprise de la candidature. Garde : les deux refus en 422, et la candidature sans montant.
 - Mesure (2026-12-24, 4a7270a96, mesureur) : relus `StoreLeaseRequest`, le schéma du formulaire et `termesDuBailRepris()` ; test PHP temporaire (retiré ; routes réelles, base de test, charge 9 à 10 sur 8 cœurs) → bail d'habitation sans loyer : 201, loyer nul, contrat « Loyer mensuel » vide, 12 échéances de loyer à 0,00 en attente ; vente sans prix : 201, prix nul. L'activation, que l'explorateur n'avait pas jouée jusqu'au bout, passe : `POST /api/leases/{id}/activate` avec un contrat numérisé rend 200, bail actif, 12 loyers à 0,00. Constat confirmé. Classement : V1, la règle décide de ce qui peut être réclamé ; le refus est neuf dans l'API, et reste à dire si un loyer à 0 voulu (logement prêté) et un brouillon incomplet sont admis.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 183 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : refuser un bail sans loyer ou sans prix ».
+- Mesure (2026-12-25, 6814b54bb, implementeur) : avant correctif, loyer ou prix vide ou nul → 201 (huit cas rouges) → `LeaseService::assertUnPrixPositif()`, jugé après la reprise de la candidature et du bien ; 422 sur `monthly_rent` ou `sale_price`, candidature sans montant refusée et avec montant créée ; `<= 0` changé en `< 0`, huit rouges ; 24 classes voisines, 355 verts. L'aperçu du contrat refuse de même.
 
 ### Une agence qui désactive l'expiration des demandes voit quand même expirer à 7 jours celles qu'elle saisit
 - Réf : P304.08
@@ -7113,7 +7123,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### La caution, le jour de paiement et la date de fin d'un brouillon ne se modifient pas
 - Réf : P304.09
-- Statut : validé — `payment_day`, `deposit_amount` et `end_date` s'écrivent par le `PATCH` et par « Modifier les termes » tant que le bail est un brouillon, sous les bornes de la création ; refus codé dès l'envoi en signature ; tests : chaque clé écrite et lue au contrat, bail envoyé → `lease.terms_locked`, date de fin avant le début → 422
+- Statut : fait · TCK-3624
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Requests/UpdateLeaseRequest.php`, `takussan-web/src/components/leases/fiche/FeuilleDesTermes.tsx`
 - Constat :
@@ -7121,6 +7131,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - ADR-0110 § 10 dit que « tout reste modifiable avant l'envoi en signature » (lu).
 - Piste : admettre ces trois clés tant que le bail est en brouillon, et les ajouter à la feuille des termes. Garde : brouillon → écrit ; envoyé en signature → refusé.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 184 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé.
+- Mesure (2026-12-25, 6814b54bb, implementeur) : avant correctif, les trois clés → 200 sans écriture et champs absents de la feuille (12 cas PHP et 4 cas front rouges) → le `PATCH` les écrit sur un brouillon et le contrat les imprime ; bail envoyé → 422 `lease.terms_locked` ; fin au début ou avant → 422 ; « Modifier les termes » les montre, sur une vente aussi. Cinq ablations, toutes rouges. Écran non ouvert dans un navigateur.
 
 ## Angle 305 — L'invité qui accepte puis quitte son assistant d'entrée avant la fin
 
@@ -7991,7 +8002,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un bailleur qui peut inviter révoque l'invitation envoyée par un administrateur, sans pouvoir la lire
 - Réf : P311.09
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : dire si un bailleur peut inviter dans l'équipe, et réserver ce droit au personnel sinon
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Policies/InvitationPolicy.php:43-150`, `takussan-api/app/Http/Controllers/Api/InvitationController.php`, `takussan-api/app/Http/Controllers/Api/UserAdminController.php`
 - Constat :
@@ -8001,10 +8012,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Avec `team.assign_role` en plus, il invite un administrateur : 201 (mesuré). Que l'invitation d'un administrateur échappe à la borne de P291.05 est déjà noté dans cette entrée.
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : trancher si un bailleur peut inviter dans l'équipe. Si non, `invitesAt` exige le personnel. Si oui, liste, fiche et révocation suivent la même règle, et l'annuaire ne lui rend pas les autres bailleurs. Test : `ListeEtFicheParityTest` et `GesteEtFicheParityTest` gagnent un bailleur qui tient `team.invite`.
+- Mesure (2026-12-25, 0685b9ff8, mesureur) : relu `InvitationPolicy` (`viewAny` et `view` jugent `staffAgencyId()`, `revoke` et `resend` l'agence de l'invitation), `InvitationController::visibleScope`, `AgentProfilePolicy::canManageTeamIn`, `UserAdminController::index`, `TeamController` et l'ADR-0031 § 2 ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis simulés, charge 5 sur 8 cœurs) → bailleur avec `team.invite`, invitation d'agent émise par un administrateur : absente de sa liste (200, vide), fiche 403, révocation 200 et relance 200 ; la sienne : créée 201, listée, lue, relancée et révoquée 200 ; `GET /api/users` 200 avec l'e-mail et le téléphone d'un autre bailleur ; inviter un administrateur : 403 sans `team.assign_role`, 201 avec ; au rôle système, tout est refusé sauf sa liste, vide ; témoin, un agent avec `team.invite` : liste, fiche, relance et révocation 200. Le constat tient en entier. Précisions : la relance passe aussi, et sa réponse porte l'adresse de l'invité que la fiche lui refuse ; `GET …/team` ne rend que les profils d'agent, avec l'adresse des invités en attente, et le téléphone et l'e-mail des agents par `include=user` ; les autres bailleurs ne sortent que de `GET /api/users`. Classement : V2, la policy ne dit pas si un bailleur peut inviter, et trancher non retire un geste que la capacité lui donne aujourd'hui ; l'annuaire touche aussi V3. Recommandation : réserver au personnel l'invitation, la relance, la révocation et la lecture de l'annuaire, comme l'ADR-0031 § 2 cloisonne le bailleur, l'administrateur principal restant excepté, et ranger `team.invite` parmi les capacités sans effet pour un bailleur.
 
 ### Petites améliorations sur les rôles de bailleur et de prestataire
 - Réf : P311.10
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : dire si un bailleur lit le portefeuille de l'agence, et si un rôle de prestataire porte des capacités d'équipe
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Policies/CreditLotPolicy.php:15-18`, `takussan-web/src/lib/navigation/acces-app.ts:36-43`, `takussan-api/app/Http/Controllers/Api/Me/MeCapabilityController.php`, `takussan-api/app/Services/Membership/CapabilityEffects.php:63-101`
 - Constat :
@@ -8012,6 +8024,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Un prestataire agit par l'API avec un rôle personnalisé : `team.invite` invite un agent (201), `team.assign_role` et `roles.edit_custom` lisent les rôles de l'agence (200) (mesuré). `GET /api/me/capabilities` sans agence lui rend pourtant une liste vide (mesuré), donc aucune page ne s'ouvre. Aucune route ne lui attribue un tel rôle (P311.03) : l'effet est latent.
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : trancher avec P311.03. Si le rôle de prestataire reste sans attribution, le résolveur et le catalogue peuvent dire d'une seule voix qu'il ne porte aucune capacité d'équipe ; et le portefeuille se juge par la même règle des deux côtés.
+- Mesure (2026-12-25, 0685b9ff8, mesureur) : relu `CreditLotPolicy`, `PropertyBoostPolicy`, `acces-app.ts`, `useMenuDeLEspace.ts`, `MeCapabilityController::resolveAgency`, `CapabilityEffects`, l'ADR-0016, l'ADR-0061 § 1 et TCK-3441 ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis simulés, charge 5 sur 8 cœurs) → bailleur avec `boost.spend` : solde, lots, mises en avant, rapport, places et suggestions 200, 403 au rôle système ; avec `properties.update_own` en plus, la policy lui accorde de mettre en avant son propre bien public (l'achat s'arrête à la validation, 422 sans produit), pas celui d'un autre (403). Prestataire : `team.invite` invite un agent (201), `team.assign_role` ou `roles.edit_custom` lit les rôles (200), `boost.spend` n'ouvre rien (422 `credits.no_space`) ; `GET /api/me/capabilities` lui rend une liste vide sans agence, et ses capacités avec `?agency_id=` ; au rôle système, 403. Écrans non joués. Le constat tient en entier. Précision : le menu réservé au personnel n'est pas un oubli, TCK-3441 l'a écrit ainsi en laissant l'API inchangée. Classement : V2, fermer l'un ou l'autre côté retire un accès que la capacité donne aujourd'hui, et l'ADR-0016 veut qu'un rôle de prestataire produise un effet. Recommandation : trancher après P311.03 ; si aucun écran n'attribue ces rôles, réserver au personnel la lecture du portefeuille et garder au bailleur la mise en avant de son propre bien, puis rendre `team.invite`, `team.assign_role` et `roles.edit_custom` sans effet pour un prestataire, dans les policies comme dans le catalogue.
 
 ## Angle 312 — Nom de lieu saisi ou collecté, rattaché après un renommage ou une fusion
 
