@@ -8148,7 +8148,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### La fiche publique d'un agent affiche encore un quartier fusionné ou refusé
 - Réf : P312.07
-- Statut : retenu · autonome
+- Statut : fait · TCK-3664
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Public/AgentDirectoryFacts.php:25-62`, `takussan-api/app/Http/Resources/Api/Me/ProfileResource.php:121-134`, `takussan-api/app/Http/Requests/Api/Me/UpdateDirectoryAgentProfileRequest.php:40`
 - Constat :
@@ -8159,6 +8159,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; appels de service de test.
 - Piste : rendre la forme canonique des quartiers, dédoublonnée, approuvés seulement ; à l'écriture, la règle de `GeoAddressRules`. Test : fusion puis refus, la fiche montre la cible une fois et tait le refusé.
 - Mesure (2026-12-25, 1412f110b, mesureur) : relu `AgentDirectoryFacts`, `UpdateDirectoryAgentProfileRequest`, `ProfileResource::quartiersNommes()`, `ProfileAgentDirectorySection.tsx` et l'ADR-0062 § 5 ; test PHP temporaire (retiré ; base de test, renommage et fusion par le service de la console, charge 4 à 5 sur 8 cœurs) → un agent enregistre quatre quartiers, dont la proposition en attente d'un tiers et un quartier refusé : 200 (non mesuré par l'explorateur) ; après fusion de « Point E » dans « Fann », `GET /api/public/agents` rend les quatre noms, proposition et refusé compris. Le constat tient en entier. Classement : A1, l'ADR-0062 § 5 réserve les listes publiques aux quartiers approuvés, et l'en-tête du service dit qu'un quartier retiré n'est jamais émis. Correctif attendu : la fiche publique et l'annuaire rendent la cible d'un quartier fusionné, une fois, et les seuls approuvés ; l'écriture refuse la proposition d'un tiers et un quartier refusé. Attention : la section du profil renvoie toute la liste relue, donc `ProfileResource` doit rendre la même forme canonique, sans quoi un ancien quartier bloquerait l'enregistrement des langues.
+- Mesure (2026-12-25, 5a9763034, implementeur) : reproduit avant correctif : `GET /api/public/agents/{slug}` rend la source d'une fusion, un refusé et une proposition ; l'écriture accepte la proposition d'un tiers (200) → forme canonique en une requête (`QuartiersCanoniques`), approuvés seuls au public, plus les propositions de l'agent à son écran, 422 à l'écriture ; `QuartiersCouvertsCanoniquesTest` vert, cinq ablations rouges.
 
 ### Petites améliorations sur le renommage d'un quartier
 - Réf : P312.08
