@@ -158,6 +158,16 @@ class AgenceRouverteParLaConsoleTest extends TestCase
             ->assertStatus(422)->assertJsonValidationErrors('email');
     }
 
+    /** P96.02 — un compte supprimé suit le chemin de l'identifiant absent. */
+    public function test_un_compte_supprime_est_refuse_sur_le_champ(): void
+    {
+        $supprime = User::factory()->create();
+        $supprime->delete();
+        $this->actingAsRole('super_admin');
+
+        $this->nommer(['user_id' => $supprime->id])->assertStatus(422)->assertJsonValidationErrors(['user_id']);
+    }
+
     private function fermerParUnEffacement(): void
     {
         $demande = AccountDeletionRequest::factory()->due()->create(['user_id' => $this->principal->id]);

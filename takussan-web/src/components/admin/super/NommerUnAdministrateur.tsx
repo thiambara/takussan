@@ -7,6 +7,8 @@ import { useTranslations } from 'next-intl';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/components/ui/toast';
+import { usePeutAgir } from '@/components/admin/super/briques/Geste';
+import { GESTE_SUPER_ADMIN } from '@/lib/navigation/inventaire-console';
 import { fetchAdminAgencyTeam, postAgencyAdministrator } from '@/lib/queries/super-admin';
 import { ConfirmActionDialog } from './ConfirmActionDialog';
 
@@ -24,12 +26,14 @@ export function NommerUnAdministrateur({ agencyId, surFermeture }: { readonly ag
   const toast = useToast();
   const queryClient = useQueryClient();
   const ids = useId();
+  const peut = usePeutAgir(GESTE_SUPER_ADMIN);
   const [choix, setChoix] = useState<string | null>(null);
   const [personne, setPersonne] = useState({ first_name: '', last_name: '', email: '' });
 
   const equipe = useQuery({
     queryKey: ['super-admin', 'agency', agencyId, 'team', 'nommer'],
     queryFn: () => fetchAdminAgencyTeam(agencyId, MEMBRES_LUS),
+    enabled: peut,
   });
   const options = [
     ...(equipe.data?.data ?? []).map((m) => ({ value: String(m.id), label: m.full_name || m.email })),
@@ -53,6 +57,7 @@ export function NommerUnAdministrateur({ agencyId, surFermeture }: { readonly ag
 
   const complet = choix === DEHORS ? Object.values(personne).every((v) => v.trim() !== '') : choix !== null;
 
+  if (!peut) return null;
   return (
     <ConfirmActionDialog
       open
