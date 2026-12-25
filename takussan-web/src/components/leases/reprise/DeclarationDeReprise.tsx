@@ -92,7 +92,11 @@ export function DeclarationDeReprise({
                 <RadioGroup aria-labelledby={`${id}-caution`} value={field.value} onValueChange={(v) => field.onChange(v)} className="gap-2">
                   {(['oui', 'non'] as const).map((choix) => (
                     <label key={choix} className="flex min-h-10 cursor-pointer items-center gap-2.5 text-sm">
-                      <Radio value={choix} aria-invalid={fieldState.error ? true : undefined} />
+                      <Radio
+                        value={choix}
+                        aria-invalid={fieldState.error ? true : undefined}
+                        aria-describedby={fieldState.error ? `${id}-caution-erreur` : undefined}
+                      />
                       {choix === 'oui' ? t('cautionOui') : t('cautionNon')}
                     </label>
                   ))}
