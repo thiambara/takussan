@@ -7607,7 +7607,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Petites améliorations : code d'accueil consommé avant la transaction, plafonds comptés pour des SMS non partis
 - Réf : P308.07
-- Statut : validé — (1) les quatre assistants d'accueil ne consomment le code qu'une fois leur transaction réussie, l'usage unique restant tenu ; (2) la relance d'une invitation ne prend sa place dans le plafond de l'agence qu'une fois acceptée sous le verrou ; (3) le plafond global de 2 000 codes par jour ne change pas : il compte les tentatives, et l'ADR le dit ; tests : panne pendant l'assistant → le même code passe au second essai, pour chacun des quatre ; relance refusée → compteur inchangé ; spec : ADR-0033 § 6, amendée par la session
+- Statut : fait · TCK-3642
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Onboarding/OwnerOnboardingService.php:54`, `takussan-api/app/Services/Onboarding/AgentOnboardingService.php:52`, `takussan-api/app/Services/Onboarding/ServiceProviderOnboardingService.php:84`, `takussan-api/app/Services/Onboarding/HostIndividualOnboardingService.php:84`, `takussan-api/app/Services/Invitation/InvitationService.php:248,708,773-790`, `takussan-api/app/Services/Auth/PhoneVerificationService.php:499-517`
 - Constat :
@@ -7618,6 +7618,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : consommer le code après la transaction de l'assistant ; réserver la place de l'invitation une fois la relance acceptée ; pour le plafond global, rendre la place sur un refus franc, ou écrire qu'il compte les tentatives.
 - Mesure (2026-12-25, cac94b035, mesureur) : relu les lignes citées, exactes, la fin des quatre assistants comprise ; test PHP temporaire (retiré ; requêtes HTTP, base de test, SMS simulés, limiteurs de route éteints, charge 6 à 8 sur 8 cœurs) → assistant de l'hôte particulier, panne provoquée une fois à la création de l'agence : 500, puis 422 sur `phone_otp.code` avec le même code (les trois autres : lus, même ordre) ; relance d'une invitation révoquée entre la lecture et le verrou : 422, compteur de l'agence passé de 1 à 2 sans SMS parti ; code refusé par le fournisseur : plafond global passé de 0 à 1. Les trois points tiennent, et les deux « non joués » le sont. Classement : V2, le premier déplace la consommation d'un code de vérification du numéro et le troisième touche une borne anti-abus d'ADR-0033 ; le deuxième, seul, serait sans choix. Recommandation : prendre les deux premiers ; pour le plafond global, écrire qu'il compte les tentatives plutôt que le relâcher.
 - Mesure (2026-12-25, a40ff7baf, humain) : décision 191 du porteur du 2026-12-25 (« je valide tout »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V2 : moment où le code d'accueil est consommé, et plafond anti-abus ».
+- Mesure (2026-12-25, d81d040c4, implementeur) : reproduit : panne à la dernière écriture de chacun des quatre assistants → 500, puis 422 avec le même code ; relance révoquée avant le verrou → 422 et compteur passé de 1 à 2 → `CodeDeLAssistantTest` (quatre assistants, code mort après la réussite) et `InvitationSmsLimitsTest` ; ablations : consommé avant le geste → 4 rouges, jamais consommé → 4, ancienne place du plafond → 1.
 
 ## Angle 309 — Champs d'écriture qui nomment un objet que l'auteur ne lit pas
 
