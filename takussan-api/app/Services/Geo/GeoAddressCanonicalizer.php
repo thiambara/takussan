@@ -21,6 +21,9 @@ use App\Support\CaseInsensitive;
  *      l'utilisateur connecté (`GeoNeighborhoodResolver`) ;
  *   5. ville référencée → noms officiels de la ville et de la région, pays `SN`.
  *
+ * « Fourni » veut dire posé par l'écriture, même égal à celui de la base (TCK-3658, `Address::identifiantFourni()`) : une
+ * adresse relue avant un renommage puis renvoyée garde son lieu.
+ *
  * Le texte reste la vérité affichée et indexée : la règle 5 l'ALIGNE, elle ne le remplace pas.
  * Une adresse hors référentiel (ville inconnue, étranger) traverse sans changement.
  */
@@ -33,20 +36,26 @@ final class GeoAddressCanonicalizer
 
     public function canoniser(Address $adresse): void
     {
+        $this->appliquer($adresse);
+        $adresse->oublierLesIdentifiantsFournis();
+    }
+
+    private function appliquer(Address $adresse): void
+    {
         if (! $adresse->isDirty(self::CHAMPS)) {
             return;
         }
 
         // 1.
-        if ($adresse->isDirty('city') && ($adresse->geo_city_id === null || ! $adresse->isDirty('geo_city_id'))) {
+        if ($adresse->isDirty('city') && ($adresse->geo_city_id === null || ! $adresse->identifiantFourni('geo_city_id'))) {
             $adresse->geo_city_id = $this->villeParNom($adresse->city, $adresse->region)?->getKey();
-            if (! $adresse->isDirty('geo_neighborhood_id')) {
+            if (! $adresse->identifiantFourni('geo_neighborhood_id')) {
                 $adresse->geo_neighborhood_id = null;
             }
         }
 
         // 2.
-        if ($adresse->isDirty('neighborhood') && ! $adresse->isDirty('geo_neighborhood_id') && $adresse->geo_neighborhood_id !== null) {
+        if ($adresse->isDirty('neighborhood') && ! $adresse->identifiantFourni('geo_neighborhood_id') && $adresse->geo_neighborhood_id !== null) {
             $actuel = GeoNeighborhood::query()->find($adresse->geo_neighborhood_id);
             if ($actuel === null || CaseInsensitive::fold($actuel->name) !== CaseInsensitive::fold((string) $adresse->neighborhood)) {
                 $adresse->geo_neighborhood_id = null;
