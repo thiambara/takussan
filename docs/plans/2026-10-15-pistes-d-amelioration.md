@@ -6344,7 +6344,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Une facture émise après son échéance est relancée le lendemain matin
 - Réf : P299.08
-- Statut : validé — l'envoi d'une facture dont l'échéance est passée est refusé (422, code propre), et l'écran demande une nouvelle échéance avant d'envoyer ; les factures déjà émises ne changent pas ; tests : échéance passée → refus et aucun avis, nouvelle date → envoyée, échéance du jour → acceptée
+- Statut : fait · TCK-3625
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Model/InvoiceService.php:144-160`, `takussan-api/app/Services/Invoice/OverdueReminderService.php:131-160`
 - Constat :
@@ -6355,6 +6355,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : à l'envoi, dire que l'échéance est passée et demander une nouvelle date ; à défaut, ne pas relancer avant le premier palier compté depuis l'émission. Test : facture envoyée après son échéance → aucune relance le lendemain.
 - Mesure (2026-12-24, ab92a8e52, mesureur) : relu `InvoiceService::send()`, `OverdueReminderService::processOne()` et `StoreInvoiceRequest` (échéance bornée par la date d'émission saisie, jamais par le jour de l'envoi) ; test temporaire (retiré, base de test, charge 3,6 à 5,9 sur 8 cœurs), envoi par HTTP → brouillon du 1er décembre à échéance du 10, envoyé le 14 à 17 h : 200, `issue_date` toujours au 1er ; le 15 à 9 h, 1 relance au client et facture `overdue`. Précision : la relance part le lendemain parce que l'échéance est passée de 3 à 6 jours (jalon 3 et rattrapage) ; passée d'un jour, elle attend le jalon. Classement : V1, refuser l'envoi, redater la facture ou décaler ses relances touche l'échéance d'une facture. Recommandation : refuser l'envoi d'un brouillon à échéance passée par un code neuf, l'écran demandant une nouvelle échéance ; rien ne part en retard, et la règle des relances ne bouge pas.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 167 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : l'échéance d'une facture émise après elle, et le départ de ses relances ».
+- Mesure (2026-12-25, 041a15e5d, implementeur) : brouillon du 1er décembre à échéance du 10 envoyé le 14 → 200 (3 tests d'API rouges, 4 à l'écran) → 422 `invoice.due_date_passed` sans nouvelle échéance, et l'écran la demande ; tests dans `InvoiceGestesTest` et `InvoiceDetailDialog.echeance-passee`, quatre ablations rouges, 228 tests d'API ciblés verts.
 
 ### Un loyer daté du mois clos mais saisi après le 1er ne produit ni avis de relevé ni relevé figé
 - Réf : P299.09
