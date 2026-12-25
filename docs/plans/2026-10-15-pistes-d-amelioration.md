@@ -6654,7 +6654,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un « STOP » entouré d'une marque invisible ou suivi d'un sélecteur d'émoji n'est pas entendu
 - Réf : P301.06
-- Statut : validé — les marques invisibles (`\p{Cf}`, `\p{Cc}`, sélecteurs de variante) sont retirées avant de comparer STOP, ARRÊT et START, dans une seule fonction pour le pont et le Radar ; tout autre texte reste un message ordinaire, « STOP 🛑 » compris ; tests : les formes mesurées coupent ou rouvrent l'accord, « stop svp » non ; spec : ADR-0132 § 3, écrite ou amendée par la session
+- Statut : fait · TCK-3653
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Pont/MotsDuConsentement.php:24`, `takussan-api/app/Services/Radar/Whatsapp/RadarWhatsappInbox.php:101-104`
 - Constat :
@@ -6667,6 +6667,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : retirer `\p{Cf}`, `\p{Cc}` et les sélecteurs de variante avant de comparer, dans une seule fonction pour le pont et le Radar. Test : les formes mesurées coupent l'accord.
 - Mesure (2026-12-24, 52de4175e, mesureur) : relu `MotsDuConsentement::effet()`, `RadarWhatsappInbox::isStop()` et ADR-0132 § 3 ; webhook signé du pont (test temporaire retiré, base de test, charge 16 à 53 sur 8 cœurs) → `STOP`, et `STOP` avec U+200E ou U+200B au bord : `opted_out` ; `STOP` suivi de U+FE0F, ou entre U+2068 et U+2069, et `ARRÊT` suivi de U+FE0F : contact `pending`, une demande créée ; `START` entre U+2068 et U+2069 : pas entendu non plus. `isStop()` appelée seule rend faux sur toutes ces formes, U+200E et U+200B compris. Quel clavier ajoute ces marques n'est pas établi. Classement : V3, l'ADR limite l'écart aux espaces, à la casse et à la ponctuation finale, et le même code rend aussi l'accord (`START`). Recommandation : retirer `\p{Cf}`, `\p{Cc}` et les sélecteurs de variante avant de comparer, pour STOP, ARRET et START, dans une fonction commune au pont et au Radar, et l'écrire dans l'ADR ; parce que la personne voit le mot seul, et qu'un refus manqué lui coûte plus qu'un mot de trop entendu.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 176 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V3 : élargit ce qui coupe ou redonne un accord WhatsApp, au-delà de la lettre d'ADR-0132 ».
+- Mesure (2026-12-25, 1412f110b, implementeur) : reproduit par le webhook signé → six formes à marque invisible sans effet au pont, trois au Radar ; après correctif, elles coupent ou rouvrent l'accord sans créer de message ni de prospect, « STOP 🛑 » et « stop svp » restent des messages. Ablations : nettoyage 7 rouges, exclusion des retours à la ligne 2.
 
 ### Petites améliorations : refus trompeurs et erreurs 500 sur des octets inattendus
 - Réf : P301.07
