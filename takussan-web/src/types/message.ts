@@ -168,7 +168,7 @@ export type TraceDuLienDAction = {
   user_id: number;
   /** Le statut de son relais (un code, comme `RelaisDuMessage.status`). */
   status?: string | null;
-  /** Il n'est pas arrivé, et rien ne l'a remplacé : l'agence peut le renvoyer. */
+  /** Il n'est pas arrivé, ou il a expiré sans servir (TCK-3765), et rien ne l'a remplacé : l'agence peut le renvoyer. */
   resendable?: boolean;
   sent_at?: string | null;
   opened_at?: string | null;

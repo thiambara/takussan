@@ -182,6 +182,25 @@ describe('<PageDuLienDAction> (TCK-2983)', () => {
     expect(appels).toHaveLength(1);
   });
 
+  it('TCK-3763 — l’heure de la visite passée : dite à la lecture comme au geste, sans bouton', async () => {
+    const attendre = async () => {
+      await screen.findByTestId('visite-heure-passee');
+      expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('L’heure de la visite est passée');
+      expect(texte()).toContain('Écrivez à l’agence sur WhatsApp');
+      expect(texte()).toContain('F3 Sacré-Cœur');
+      expect(screen.queryAllByRole('button')).toHaveLength(0);
+    };
+    bouchonner(reponse(200, { data: { ...lien('property_visit.confirm').data, state: 'time_passed' } }));
+    const { unmount } = render(withIntl(<PageDuLienDAction jeton={JETON} />));
+    await attendre();
+    unmount();
+
+    bouchonner(reponse(200, lien('property_visit.confirm')), reponse(422, { code: 'visit.time_passed', message: 'server text' }));
+    render(withIntl(<PageDuLienDAction jeton={JETON} />));
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirmer la visite' }));
+    await attendre();
+  });
+
   const MORTS = [
     ['action_link.expired', 'expired', 'Ce lien a expiré', 'Demandez un nouveau lien en répondant à l’agence sur WhatsApp.'],
     ['action_link.used', 'used', 'Ce lien a déjà servi', 'Si ce n’était pas vous, prévenez l’agence.'],

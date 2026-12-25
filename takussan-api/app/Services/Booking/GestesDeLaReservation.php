@@ -403,6 +403,8 @@ final class GestesDeLaReservation
      * - TCK-3245 — le bien supprimé ({@see self::demandeSansBien()}) ;
      * - TCK-3542 (P300.08, validé sur délégation) — une offre d'achat sur un bien `sold`. Un bien `rented` ne refuse pas une
      *   candidature : elle peut commencer après la fin du bail (décision 6), et l'écran prévient ;
+     * - TCK-3761 (P325.04, décision du porteur) — un séjour dont le jour du départ est atteint, heure de Dakar : l'accepter
+     *   prévenait le client après coup et ouvrait le paiement ;
      * - les nuits (TCK-596, ADR-0041) : un séjour confirmé ou une indisponibilité qui chevauche
      *   `[début, fin)` (`PropertyAvailabilityService::refus`) ;
      * - TCK-2734 (décision du porteur du 2026-11-11) — une seule candidature confirmée par bien : deux
@@ -422,6 +424,10 @@ final class GestesDeLaReservation
 
         if ($booking->kind === BookingKind::Offer && ReservationsLisibles::bien($booking)?->status === PropertyStatus::Sold) {
             return [422, 'booking.property_unavailable'];
+        }
+
+        if (self::sejourTermine($booking)) {
+            return [422, 'booking.stay_ended'];
         }
 
         $nuits = app(PropertyAvailabilityService::class)->refus($booking->property_id, $booking->start_date, $booking->end_date, $booking);
@@ -444,6 +450,13 @@ final class GestesDeLaReservation
         }
 
         return BookingService::bauxQuiOccupent($booking)->exists() ? [409, 'booking.property_already_leased'] : null;
+    }
+
+    private static function sejourTermine(Booking $booking): bool
+    {
+        return $booking->kind === BookingKind::Stay
+            && $booking->end_date !== null
+            && $booking->end_date->toDateString() <= now('Africa/Dakar')->toDateString();
     }
 
     /** Contre-proposer : une offre d'achat en attente (`booking.counter_offer_not_allowed`). */

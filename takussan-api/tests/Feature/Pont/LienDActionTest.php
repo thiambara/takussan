@@ -329,6 +329,27 @@ class LienDActionTest extends ApiTestCase
         ];
     }
 
+    /**
+     * P325.05 (TCK-3763, décision du porteur) — l'heure de la visite est passée : le lien le dit et ne confirme plus, sans
+     * être consommé ; une heure neuve le rouvre.
+     */
+    public function test_une_visite_dont_l_heure_est_passee_ne_se_confirme_plus_par_le_lien(): void
+    {
+        $visite = $this->visiteAConfirmer();
+        [$jeton, $lien] = $this->lien($this->bailleur, 'property_visit.confirm', $visite);
+        $visite->forceFill(['scheduled_at' => now()->subDay()])->save();
+
+        $this->getJson("/api/a/{$jeton}")->assertOk()->assertJsonPath('data.state', 'time_passed');
+        $this->postJson("/api/a/{$jeton}")->assertStatus(422)->assertJsonPath('code', 'visit.time_passed');
+        $this->assertSame(VisitStatus::Scheduled, $visite->fresh()->status);
+        $this->assertNull($lien->fresh()->used_at);
+        Notification::assertNothingSent();
+
+        $visite->forceFill(['scheduled_at' => $this->creneau()])->save();
+        $this->getJson("/api/a/{$jeton}")->assertOk()->assertJsonPath('data.state', 'open');
+        $this->postJson("/api/a/{$jeton}")->assertOk();
+    }
+
     #[DataProvider('interventionsQuiNAttendentPlus')]
     public function test_une_intervention_qui_n_attend_plus_d_acceptation_le_dit_a_la_lecture(MaintenanceStatus $statut, bool $acceptee): void
     {

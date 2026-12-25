@@ -110,11 +110,30 @@ class LiensDAction
             ->update(['revoked_at' => now()]);
     }
 
-    /** TCK-3175 — l'agence peut renvoyer un lien qui n'est pas arrivé, et que rien n'a remplacé ni consommé. */
+    /**
+     * TCK-3175 — l'agence peut renvoyer un lien qui n'est pas arrivé, et que rien n'a remplacé ni consommé.
+     * TCK-3765 (P325.06, décision du porteur) — ou qui est arrivé, puis a expiré sans servir. Que le geste soit encore
+     * attendu se juge à part ({@see self::renvoyer()}, {@see self::expireSansObjet()}).
+     */
     public static function renvoyable(ActionLink $lien, ?string $statutDuRelais): bool
     {
         return $lien->used_at === null && $lien->revoked_at === null
-            && in_array($statutDuRelais, [MessageRelay::STATUS_ECHEC, MessageRelay::STATUS_NON_ENVOYE], true);
+            && ($lien->mort() === ActionLink::ETAT_EXPIRE
+                || in_array($statutDuRelais, [MessageRelay::STATUS_ECHEC, MessageRelay::STATUS_NON_ENVOYE], true));
+    }
+
+    /**
+     * TCK-3765 — ce lien a expiré et son geste n'est plus attendu de ce compte (fait, annulé, heure de la visite passée) :
+     * l'écran n'offre pas un renvoi que {@see self::renvoyer()} refuserait.
+     */
+    public static function expireSansObjet(ActionLink $lien): bool
+    {
+        if ($lien->mort() !== ActionLink::ETAT_EXPIRE) {
+            return false;
+        }
+        $objet = SujetsDuFil::resoudre($lien->subject_type, (int) $lien->subject_id);
+
+        return $objet === null || $lien->user === null || ! GestesParLien::attendEncore($lien->gesture, $objet, $lien->user);
     }
 
     /**

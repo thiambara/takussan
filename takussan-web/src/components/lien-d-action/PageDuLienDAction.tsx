@@ -48,6 +48,7 @@ type Etat =
   | { readonly kind: 'geste'; readonly lien: LienDAction }
   | { readonly kind: 'fait'; readonly geste: GesteDuLien; readonly objet: ObjetDuLien; readonly voie: VoieDeConnexion | null }
   | { readonly kind: 'plusAttendu'; readonly objet: ObjetDuLien }
+  | { readonly kind: 'heurePassee'; readonly objet: ObjetDuLien }
   | { readonly kind: 'mort'; readonly cause: CauseDuLienMort }
   | { readonly kind: 'suspendue' }
   | { readonly kind: 'tropDeTentatives' }
@@ -109,6 +110,7 @@ export function PageDuLienDAction({ jeton }: { readonly jeton: string }) {
         if (annule) return;
         if (!estUnGeste(lien.gesture)) return setEtat({ kind: 'erreur' });
         if (lien.state === 'not_expected') return setEtat({ kind: 'plusAttendu', objet: lien.object ?? {} });
+        if (lien.state === 'time_passed') return setEtat({ kind: 'heurePassee', objet: lien.object ?? {} });
         setEtat(lien.state === 'done' ? { kind: 'fait', geste: lien.gesture, objet: lien.object ?? {}, voie: null } : { kind: 'geste', lien });
       })
       .catch((err: unknown) => {
@@ -164,6 +166,21 @@ export function PageDuLienDAction({ jeton }: { readonly jeton: string }) {
         <EnTeteDeLien mention={mention} />
         <div className="px-5 pb-10" data-testid="geste-plus-attendu">
           <CarteDeLien icone={<CircleSlash />} titre={t('plusAttendu')} className="px-0" />
+          <Recapitulatif objet={etat.objet} />
+        </div>
+      </>
+    );
+  }
+
+  if (etat.kind === 'heurePassee') {
+    // TCK-3763 — ce lien ne sait pas fixer une autre heure : l'agence le fait, et le lien se rouvre alors.
+    return (
+      <>
+        <EnTeteDeLien mention={mention} />
+        <div className="px-5 pb-10" data-testid="visite-heure-passee">
+          <CarteDeLien icone={<Clock3 />} titre={t('heurePassee.titre')} className="px-0">
+            {t('heurePassee.texte')}
+          </CarteDeLien>
           <Recapitulatif objet={etat.objet} />
         </div>
       </>
@@ -232,6 +249,7 @@ export function PageDuLienDAction({ jeton }: { readonly jeton: string }) {
         onFait={(objet, voie) => setEtat({ kind: 'fait', geste: etat.lien.gesture, objet, voie })}
         onMort={(cause) => setEtat({ kind: 'mort', cause })}
         onSuspendue={() => setEtat({ kind: 'suspendue' })}
+        onHeurePassee={() => setEtat({ kind: 'heurePassee', objet: etat.lien.object ?? {} })}
       />
     </>
   );
@@ -299,12 +317,14 @@ function Geste({
   onFait,
   onMort,
   onSuspendue,
+  onHeurePassee,
 }: {
   readonly jeton: string;
   readonly lien: LienDAction;
   readonly onFait: (objet: ObjetDuLien, voie: VoieDeConnexion | null) => void;
   readonly onMort: (cause: CauseDuLienMort) => void;
   readonly onSuspendue: () => void;
+  readonly onHeurePassee: () => void;
 }) {
   const t = useTranslations('lienPublic.action');
   const messageErreur = useMessageErreurApi();
@@ -327,6 +347,8 @@ function Geste({
       const cause = lienMortDe(err);
       if (cause) return onMort(cause);
       if (agenceSuspendueDe(err)) return onSuspendue();
+      // La page restée ouverte pendant que l'heure passait.
+      if (codeMetierDe(err) === 'visit.time_passed') return onHeurePassee();
       // Un refus (politique, machine d'état, validation) ne consomme pas le lien : le geste reste possible.
       const cle = cleDuRefus(err);
       setErreur(cle ? t(`codes.${cle}`) : messageErreur(err, t('refus')));

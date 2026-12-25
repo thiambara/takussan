@@ -23,6 +23,9 @@ class ActionLink extends AbstractModel
     /** TCK-3289 — le lien vit, mais son geste n'est plus attendu : fait ailleurs, annulé, ou plus rien à signer. */
     public const ETAT_PLUS_ATTENDU = 'not_expected';
 
+    /** TCK-3763 — la visite est toujours à confirmer, mais son heure est passée : le lien vit, sans geste à faire. */
+    public const ETAT_HEURE_PASSEE = 'time_passed';
+
     public const ETAT_FAIT = 'done';
 
     public const ETAT_EXPIRE = 'expired';
