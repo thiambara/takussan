@@ -12,8 +12,8 @@ use Illuminate\Validation\ValidationException;
 /**
  * TCK-259 — orchestrates the post-acceptance Agent onboarding wizard.
  *
- *  1. Validate phone OTP (mirror Owner / SP wizard — verified **before**
- *     the transaction so a wrong code never touches the DB).
+ *  1. Validate phone OTP — verified **before** the transaction so a wrong code never touches the DB,
+ *     consumed only once it succeeds ({@see PhoneVerificationService::withAccountCode()}).
  *  2. Activate (or assert active) the AgentProfile.
  *  3. Caller sets the `active_profile_id` cookie pointing at the Agent.
  *  4. Activity log : `agent_phone_verified`, `agent_onboarding_completed`.
@@ -45,18 +45,11 @@ class AgentOnboardingService
             'invitation.profile_unavailable',
         );
 
-        // OTP gate. Bypass when the user is already phone-verified — the
-        // wizard pre-verifies in step 1 and may re-submit on retries.
+        // Le code du téléphone, sauf numéro déjà vérifié : l'assistant le vérifie d'ordinaire à son premier pas, et se
+        // rejoue. TCK-3642 (P308.07) — consommé une fois la transaction réussie : une panne laisse le même code servir.
         $code = (string) data_get($payload, 'phone_otp.code');
-        if ($user->phone_verified_at === null) {
-            if (! $this->verifyOtp($user, $code)) {
-                throw ValidationException::withMessages([
-                    'phone_otp.code' => [__('team.onboarding.errors.invalid_otp')],
-                ])->status(422);
-            }
-        }
 
-        return DB::transaction(function () use ($agent, $user): array {
+        return $this->phoneVerification->withAccountCode($user, $code, __('team.onboarding.errors.invalid_otp'), fn (): array => DB::transaction(function () use ($agent, $user): array {
             // Defensive ownership check inside the transaction — the
             // caller (controller) already gates, but routing changes
             // could leak past the gate later.
@@ -86,22 +79,7 @@ class AgentOnboardingService
                 'agent_profile' => $agent->refresh(),
                 'first_lead' => $firstLead,
             ];
-        });
-    }
-
-    /**
-     * Wrap PhoneVerificationService so tests can stub via the container.
-     * TCK-589 — aucun code fixe, dans aucun environnement : le code fixe
-     * d'autrefois valait hors `production`, donc pour toute préproduction.
-     * Les tests lisent le vrai code par `Tests\Support\FakeSmsRouter`.
-     */
-    protected function verifyOtp(User $user, string $code): bool
-    {
-        if ($code === '' || $user->phone === null) {
-            return false;
-        }
-
-        return $this->phoneVerification->verifyOtp($user, $code);
+        }));
     }
 
     protected function markPhoneVerified(User $user): void

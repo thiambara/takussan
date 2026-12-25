@@ -91,8 +91,8 @@ export function ConnexionParTelephone({ onConnecte, onEmail, intention = null, r
   } = useEntreeParTelephone({ onConnecte: (nouveauCompte) => onConnecte(nouveauCompte), onEmail });
   const decalage = useDecalageDuClavier();
 
-  // Le renvoi du code et le changement de numéro : à l'étape du code, et à celle des conditions (TCK-2404, I2), où un
-  // code peut expirer pendant la lecture.
+  // Le renvoi du code et le changement de numéro : à l'étape du code, à celle des conditions (TCK-2404, I2), où un code
+  // peut expirer pendant la lecture, et à celle du second facteur (TCK-3630), où cinq essais faux l'invalident.
   const liensDuCode = (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <button
@@ -407,6 +407,7 @@ export function ConnexionParTelephone({ onConnecte, onEmail, intention = null, r
           >
             {codeDeSecours ? t2fa('useApp') : t2fa('useRecovery')}
           </button>
+          {liensDuCode}
         </form>
       ) : null}
 

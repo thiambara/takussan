@@ -26090,7 +26090,7 @@
       "tropDeDemandes": "Too many requests. Wait a moment before trying again.",
       "numeroInvalide": "This number is not valid.",
       "echec": "Something went wrong. Try again.",
-      "secondFacteurInvalide": "This code is not valid.",
+      "secondFacteurInvalide": "Invalid code.",
       "autreCompte": "This invitation was sent to another account ({email}). Sign in with that one to accept it.",
       "autreCompteSans": "This invitation was sent to another account. Sign in with that one to accept it.",
       "fermee": "This invitation can no longer be accepted.",

@@ -666,6 +666,7 @@ function EcranDesConditions({ entree }: { readonly entree: EntreeParInvitation }
 
 function EcranDuSecondFacteur({ entree }: { readonly entree: EntreeParInvitation }) {
   const t = useTranslations('invitationAccept.secondFacteur');
+  const tCode = useTranslations('invitationAccept.code');
   const secours = entree.codeDeSecours;
   return (
     <form
@@ -707,6 +708,19 @@ function EcranDuSecondFacteur({ entree }: { readonly entree: EntreeParInvitation
       <button type="button" onClick={entree.basculerCodeDeSecours} className={cn(LIEN_PRIMAIRE, 'w-fit')}>
         {secours ? t('utiliserApp') : t('utiliserSecours')}
       </button>
+      {/* TCK-3630 — cinq facteurs faux invalident le code SMS : son renvoi et le retour au numéro sont offerts ici aussi. */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {entree.attente > 0 ? (
+          <span className="text-sm tabular-nums text-muted-foreground">{tCode('renvoyerDans', { temps: minutes(entree.attente) })}</span>
+        ) : (
+          <button type="button" disabled={entree.envoi} onClick={() => void entree.envoyerCode()} className={LIEN_PRIMAIRE}>
+            {tCode('renvoyer')}
+          </button>
+        )}
+        <button type="button" onClick={entree.revenirAuNumero} className={LIEN_PRIMAIRE}>
+          {tCode('retour')}
+        </button>
+      </div>
     </form>
   );
 }

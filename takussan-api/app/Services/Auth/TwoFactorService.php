@@ -8,6 +8,7 @@ use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
 use BaconQrCode\Writer;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use PragmaRX\Google2FA\Google2FA;
 
@@ -148,22 +149,36 @@ class TwoFactorService
         );
     }
 
+    /**
+     * TCK-3634 (ADR-0033, amendement du 2026-12-25) — le code est-il l'un de ceux du compte ? Sans le retirer : un geste
+     * qui peut encore être refusé le vérifie ici, et ne le retire ({@see self::verifyRecoveryCode()}) qu'en dernier.
+     */
+    public function recoveryCodeHolds(User $user, string $code): bool
+    {
+        return in_array(strtoupper(trim($code)), $this->recoveryCodes($user), true);
+    }
+
+    /**
+     * Vérifie ET retire. Sur la ligne relue sous verrou : un code qu'une autre demande vient de prendre est refusé. Le
+     * verrou est celui de l'écriture qui suit (`FOR NO KEY UPDATE`), il ne change pas l'ordre des verrous.
+     */
     public function verifyRecoveryCode(User $user, string $code): bool
     {
-        $codes = $this->recoveryCodes($user);
-        $code = strtoupper(trim($code));
+        return DB::transaction(function () use ($user, $code): bool {
+            $locked = User::query()->whereKey($user->getKey())->lock('for no key update')->first();
+            $codes = $locked === null ? [] : $this->recoveryCodes($locked);
+            $index = array_search(strtoupper(trim($code)), $codes, true);
+            if ($index === false) {
+                return false;
+            }
 
-        $index = array_search($code, $codes, true);
-        if ($index === false) {
-            return false;
-        }
+            unset($codes[$index]);
+            $user->forceFill([
+                'two_factor_recovery_codes' => json_encode(array_values($codes)),
+            ])->save();
 
-        unset($codes[$index]);
-        $user->forceFill([
-            'two_factor_recovery_codes' => json_encode(array_values($codes)),
-        ])->save();
-
-        return true;
+            return true;
+        });
     }
 
     /** @return array<int,string> */

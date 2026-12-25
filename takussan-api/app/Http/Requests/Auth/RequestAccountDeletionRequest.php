@@ -149,9 +149,10 @@ class RequestAccountDeletionRequest extends BaseFormRequest
             // Le 2FA reste obligatoire sur LES DEUX voies. Il est exécuté
             // après la preuve de possession dans les deux branches — ne pas
             // laisser un chemin où la branche alternative réussit sans lui.
+            /** @var TwoFactorService $tfa */
+            $tfa = app(TwoFactorService::class);
+            $parCodeDeSecours = false;
             if ($user->two_factor_enabled) {
-                /** @var TwoFactorService $tfa */
-                $tfa = app(TwoFactorService::class);
                 $code = $this->input('two_factor_code');
                 $recovery = $this->input('recovery_code');
 
@@ -160,7 +161,9 @@ class RequestAccountDeletionRequest extends BaseFormRequest
                     $authorized = $tfa->verifyCodeForUser($user, (string) $user->two_factor_secret, (string) $code);
                 }
                 if (! $authorized && $recovery) {
-                    $authorized = $tfa->verifyRecoveryCode($user, (string) $recovery);
+                    // TCK-3634 (ADR-0033, amendement du 2026-12-25) — vérifié ici, retiré tout à la fin : un code
+                    // de secours ne se renvoie pas, un bail en cours ne doit pas le brûler.
+                    $authorized = $parCodeDeSecours = $tfa->recoveryCodeHolds($user, (string) $recovery);
                 }
 
                 if (! $authorized) {
@@ -176,6 +179,13 @@ class RequestAccountDeletionRequest extends BaseFormRequest
             if ($obligations !== []) {
                 $validator->errors()->add('obligations', __('account.deletion.errors.has_obligations'));
                 $this->merge(['_obligations' => $obligations]);
+
+                return;
+            }
+
+            // TCK-3634 — pris entre-temps par une autre demande : la preuve ne tient plus.
+            if ($parCodeDeSecours && ! $tfa->verifyRecoveryCode($user, (string) $this->input('recovery_code'))) {
+                $validator->errors()->add('two_factor_code', __('account.deletion.errors.two_factor_required'));
 
                 return;
             }

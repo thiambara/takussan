@@ -705,10 +705,6 @@ class InvitationService
         $reprise = $this->jugerLaReprise($invitation, $actor);
         $this->assertRecipientReachable($this->recipientAccount($invitation->email, $this->smsRecipient($invitation)));
 
-        if ($this->smsRecipient($invitation) !== null) {
-            $this->reserveAgencySms($invitation->agency_id);
-        }
-
         $fraiche = DB::transaction(function () use ($invitation, $actor, $reprise): Invitation {
             // Relire SOUS le verrou : le modèle vient du route-model binding,
             // donc d'avant la transaction. Le verrou ne ferme la course qu'avec
@@ -728,6 +724,11 @@ class InvitationService
                 throw ValidationException::withMessages([
                     'status' => [__('invitations.errors.cannot_resend')],
                 ])->status(422);
+            }
+
+            // TCK-3642 (P308.07) — la place du plafond de l'agence se prend une fois la relance acceptée sous le verrou.
+            if ($this->smsRecipient($fraiche) !== null) {
+                $this->reserveAgencySms($fraiche->agency_id);
             }
 
             $fraiche->forceFill([

@@ -313,6 +313,8 @@ class InventorySignatureService
         $role = $party;
         abort_code_if($this->otp->isLocked($inventory, $signer, $role), 423, 'inventory_signature.code_locked');
         abort_code_unless($this->otp->canResend($inventory, $signer, $role), 429, 'inventory_signature.resend_too_soon');
+        // TCK-3638 (P308.05) — la borne horaire atteinte se dit, avec son délai, avant d'émettre un code.
+        LeaseSignatureService::refuserAuDelaDeLaBorneSms($signer, 'inventory_signature.sms_limit_reached');
 
         $channel = LeaseSignatureCodeNotification::CHANNEL_SMS;
         $destination = LeaseSignatureService::maskPhone((string) $signer->phone);
@@ -340,6 +342,7 @@ class InventorySignatureService
         // TCK-799 (P11.05) — un code qui n'est pas parti ne se dit pas envoyé.
         if ($notification->smsLeft() === false) {
             $this->otp->releaseResend($inventory, $signer, $role);
+            LeaseSignatureService::refuserAuDelaDeLaBorneSms($signer, 'inventory_signature.sms_limit_reached');
             abort_code(503, 'inventory_signature.sms_not_sent');
         }
 

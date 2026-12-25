@@ -4,11 +4,13 @@ namespace App\Services\Lease;
 
 use App\Domain\Notifications\NotificationCode;
 use App\Domain\Notifications\NotificationTarget;
+use App\Exceptions\ApiError;
 use App\Models\Enums\LeaseStatus;
 use App\Models\Lease;
 use App\Models\LeaseSignature;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\User;
+use App\Notifications\Channels\SmsChannel;
 use App\Notifications\LeaseSignatureCodeNotification;
 use App\Services\Auth\OtpPreview;
 use App\Services\Model\LeaseService;
@@ -129,6 +131,13 @@ class LeaseSignatureService
         // un envoi par e-mail (`•••@`) qui n'avait pas lieu.
         abort_code_if(! $sms && (! is_string($user->email) || $user->email === ''), 422, 'lease_signature.no_destination');
         abort_code_unless($this->otp->canResend($lease, $user, $role), 429, 'lease_signature.resend_too_soon');
+        // TCK-3636 (P308.02) — la dernière signature active : ce qui l'empêcherait se dit avant l'envoi, sans SMS ni délai posé.
+        if ($this->autrePartieASigne($lease, $role)) {
+            $this->leases->jugerLActivation($lease);
+        }
+        if ($sms) {
+            self::refuserAuDelaDeLaBorneSms($user, 'lease_signature.sms_limit_reached');
+        }
 
         $channel = $sms ? LeaseSignatureCodeNotification::CHANNEL_SMS : LeaseSignatureCodeNotification::CHANNEL_MAIL;
         $destination = $sms ? self::maskPhone((string) $user->phone) : self::maskEmail((string) $user->email);
@@ -157,6 +166,7 @@ class LeaseSignatureService
         // TCK-799 (P11.05) — un code qui n'est pas parti ne se dit pas envoyé.
         if ($notification->smsLeft() === false) {
             $this->otp->releaseResend($lease, $user, $role);
+            self::refuserAuDelaDeLaBorneSms($user, 'lease_signature.sms_limit_reached');
             abort_code(503, 'lease_signature.sms_not_sent');
         }
 
@@ -172,6 +182,12 @@ class LeaseSignatureService
             $locked = LeaseService::verrouillerLeBienPuisLeBail($lease);
             $this->assertAwaiting($locked, $role);
             abort_code_if($this->otp->isLocked($locked, $user, $role), 423, 'lease_signature.code_locked');
+
+            // TCK-3636 (P308.02, ADR-0042) — jugé avant d'essayer le code, que le ROLLBACK ne rendrait pas ; rejugé à l'activation.
+            $complete = $this->autrePartieASigne($locked, $role);
+            if ($complete) {
+                $this->leases->jugerLActivation($locked);
+            }
 
             $proof = $this->otp->attempt($locked, $user, $role, $code);
             // Le faux qui pose le verrou le dit tout de suite.
@@ -191,12 +207,6 @@ class LeaseSignatureService
                 'otp_channel' => $proof['channel'],
                 'otp_destination' => $proof['destination'],
             ]);
-
-            $other = $role === LeaseSignature::ROLE_TENANT ? LeaseSignature::ROLE_LANDLORD : LeaseSignature::ROLE_TENANT;
-            $complete = $locked->signatures()
-                ->where('document_sha256', $locked->contract_sha256)
-                ->where('role', $other)
-                ->exists();
 
             // ADR-0042 §8 — sous le verrou de la ligne, le statut vient d'être relu : une seule
             // activation, quel que soit l'ordre ou la concurrence des deux signatures.
@@ -382,6 +392,12 @@ class LeaseSignatureService
         abort_code_if(in_array($role, GestesDuBail::rolesSignes($lease), true), 409, 'lease_signature.already_signed');
     }
 
+    /** L'autre rôle a signé l'empreinte courante : la signature de `$role` activera le bail. */
+    private function autrePartieASigne(Lease $lease, string $role): bool
+    {
+        return array_diff(GestesDuBail::rolesSignes($lease), [$role]) !== [];
+    }
+
     /** Les parties qui ont un compte : l'utilisateur du locataire, et le bailleur. @return list<User> */
     private function parties(Lease $lease): array
     {
@@ -402,6 +418,20 @@ class LeaseSignatureService
             'reference' => (string) ($lease->reference_number ?? $lease->id),
             'property' => (string) ($lease->property?->title ?? ''),
         ] + $extra, NotificationTarget::of('lease', $lease->id));
+    }
+
+    /**
+     * TCK-3638 (P308.05, ADR-0042, amendement du 2026-12-25) — la borne horaire des SMS critiques du compte, dite avec son
+     * délai réel : avant d'émettre un code, et après un envoi que la borne a arrêté entre-temps. Lu aussi par l'état des
+     * lieux signé sur place.
+     */
+    public static function refuserAuDelaDeLaBorneSms(User $user, string $refus): void
+    {
+        $seconds = app(SmsChannel::class)->secondsBeforeCriticalSms($user);
+        if ($seconds > 0) {
+            throw (new ApiError(429, $refus, ['minutes' => (int) ceil($seconds / 60)], ['Retry-After' => (string) $seconds]))
+                ->with(['retry_after' => $seconds]);
+        }
     }
 
     public static function maskPhone(string $phone): string

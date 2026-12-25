@@ -534,6 +534,21 @@ class LeaseService
     }
 
     /**
+     * TCK-3636 (P308.02, ADR-0042, amendement du 2026-12-25) — tout ce qui refuse l'entrée en vigueur d'un bail (409) :
+     * bail d'origine qui ne se renouvelle plus, échéance déjà réglée, bien déjà loué ou vendu. Lu par l'activation et,
+     * avant elle, par la dernière signature : un code juste ne se perd pas sur un refus prévisible.
+     *
+     * @return Lease|null le bail d'origine que l'activation relèvera
+     */
+    public function jugerLActivation(Lease $lease): ?Lease
+    {
+        $parent = app(LeaseRenewalService::class)->parentARelever($lease);
+        BauxEnCours::refuserUnSecond($lease);
+
+        return $parent;
+    }
+
+    /**
      * TCK-596 §4B (ADR-0042 §6, §8) — ce que fait toute activation, quelle qu'en soit la voie
      * (service interne, seconde signature par code, signature papier) : `active`, `signed_at`,
      * échéancier, `LeaseActivated`. L'appelant a jugé l'état de départ ; sous transaction, il tient
@@ -546,10 +561,12 @@ class LeaseService
         // `renewed`. Une échéance réglée entre-temps refuse l'activation (409), transaction annulée.
         $fresh = DB::transaction(function () use ($lease) {
             // ADR-0148 (TCK-3479) — un seul bail en cours par bien : jugé sous le verrou du bien, déjà tenu par les
-            // voies de signature, pris ici pour `activate()`. Après la relève : le parent d'un renouvellement n'est plus en cours.
+            // voies de signature, pris ici pour `activate()`.
             Property::query()->whereKey($lease->property_id)->lockForUpdate()->first();
-            app(LeaseRenewalService::class)->completeHandOver($lease);
-            BauxEnCours::refuserUnSecond($lease);
+            $parent = $this->jugerLActivation($lease);
+            if ($parent !== null) {
+                app(LeaseRenewalService::class)->completeHandOver($parent, $lease);
+            }
 
             $lease->update([
                 'status' => LeaseStatus::Active,

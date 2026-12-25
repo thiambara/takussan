@@ -6,6 +6,7 @@ use App\Domain\Notifications\NotificationCode;
 use App\Models\User;
 use App\Services\Model\NotificationService;
 use App\Services\Notifications\ContactSansCompte;
+use Closure;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -64,10 +65,21 @@ class PhoneChangeGuard
             && $user->phone !== $nouveau;
     }
 
-    /** 403 `phone.change_requires_proof` sans preuve ; ne rend la main qu'avec une preuve. */
-    public function authorize(Request $request, User $user): void
+    /**
+     * 403 `phone.change_requires_proof` sans preuve. `$geste` porte ce qui peut encore refuser le remplacement (délai,
+     * quota, adresse), puis son écriture : il ne court qu'une fois la preuve jugée juste, pour ne rien révéler à qui n'en a
+     * pas, et un refus rend le code, qui sert encore (TCK-3640, ADR-0033, amendement du 2026-12-25).
+     */
+    public function authorize(Request $request, User $user, ?Closure $geste = null): void
     {
-        abort_code_unless($this->proofHolds($request, $user), 403, 'phone.change_requires_proof');
+        $geste ??= static fn () => null;
+        $code = null;
+        if (! $this->standingProofHolds($request, $user)) {
+            $code = $this->reserveCode($request, $user);
+            abort_code_if($code === null, 403, 'phone.change_requires_proof');
+        }
+
+        $code === null ? $geste() : $code->pendant($geste);
     }
 
     /**
@@ -90,7 +102,8 @@ class PhoneChangeGuard
             && $this->codes->sendCodeTo(self::SCOPE, (string) $user->phone, $user->preferred_language);
     }
 
-    private function proofHolds(Request $request, User $user): bool
+    /** Les preuves que rien ne consomme : (c), puis (b). */
+    private function standingProofHolds(Request $request, User $user): bool
     {
         // (c) — un TOTP saisi il y a moins de 10 min sur CE jeton.
         if (SessionTokenIssuer::stepUpValidUntil($user->currentAccessToken()) !== null) {
@@ -99,8 +112,8 @@ class PhoneChangeGuard
 
         // (b) — le mot de passe. Les échecs sont bornés : sans borne, la route deviendrait un
         // oracle du mot de passe à la cadence du limiteur de groupe, pour tout porteur du jeton.
-        $password = $request->input('current_password');
-        if (is_string($password) && $password !== '' && $user->hasUsablePassword()) {
+        if ($this->provesByPassword($request, $user)) {
+            $password = (string) $request->input('current_password');
             if ($this->passwordLocked($user)) {
                 return false;
             }
@@ -108,15 +121,27 @@ class PhoneChangeGuard
                 return true;
             }
             $this->recordPasswordFailure($user);
-
-            return false;
         }
 
-        // (a) — le code reçu sur l'ancien numéro : usage unique, 5 essais par code (le service).
+        return false;
+    }
+
+    /** Un mot de passe saisi est LA preuve proposée : faux, le code joint n'est pas regardé. */
+    private function provesByPassword(Request $request, User $user): bool
+    {
+        $password = $request->input('current_password');
+
+        return is_string($password) && $password !== '' && $user->hasUsablePassword();
+    }
+
+    /** (a) — le code reçu sur l'ancien numéro : usage unique, 5 essais par code (le service). */
+    private function reserveCode(Request $request, User $user): ?CodeReserve
+    {
         $code = $request->input('phone_change_code');
 
-        return is_string($code) && $code !== ''
-            && $this->codes->verifyCodeFor(self::SCOPE, (string) $user->phone, $code);
+        return is_string($code) && $code !== '' && ! $this->provesByPassword($request, $user)
+            ? $this->codes->reserveCodeFor(self::SCOPE, (string) $user->phone, $code)
+            : null;
     }
 
     private function passwordLocked(User $user): bool

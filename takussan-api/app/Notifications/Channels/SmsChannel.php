@@ -30,7 +30,9 @@ use Illuminate\Support\Facades\RateLimiter;
  *      destinataire non-`User` est l'exception écrite d'`isOptedIn()`.
  *   4. Rate limit: 5 SMS / hour / user (configurable). Counted before
  *      any provider is touched (AC13). Critical SMS count in a bucket of
- *      their own, same bound (TCK-799).
+ *      their own, same bound (TCK-799). TCK-3638 (P308.05) : a critical SMS
+ *      that every provider plainly refused gives its slot back; an ambiguous
+ *      failure keeps it.
  *
  * TCK-588 — un destinataire ROUTÉ (`Notification::route('sms', …)`, un contact sans compte)
  * n'a pas de clé : sa limite se compte par numéro, `sms-channel:phone:{e164}`. Sans elle, il
@@ -38,6 +40,8 @@ use Illuminate\Support\Facades\RateLimiter;
  */
 class SmsChannel
 {
+    private const RATE_LIMIT_SECONDS = 3600;
+
     public function __construct(
         private readonly SmsRouterDriver $router,
         private readonly PreferenceResolver $preferences,
@@ -101,6 +105,9 @@ class SmsChannel
         }
 
         $results = $this->router->send($phone, $message, $context);
+        if ($isCritical && ! $dejaBorne && self::refusePartout($results)) {
+            RateLimiter::decrement(self::rateLimitKey($notifiable, true, $phone), self::RATE_LIMIT_SECONDS);
+        }
         // P179.01 (TCK-2155) — un envoi hors file relit le sort du SMS.
         if ($notification instanceof CodedNotification) {
             $notification->smsOutcome?->record($results);
@@ -108,6 +115,23 @@ class SmsChannel
         }
 
         return $results;
+    }
+
+    /**
+     * TCK-3638 (P308.05, ADR-0042, amendement du 2026-12-25) — les secondes avant que la borne horaire laisse partir un
+     * SMS critique vers ce compte ; 0 quand elle n'est pas atteinte.
+     */
+    public function secondsBeforeCriticalSms(User $user): int
+    {
+        $key = self::rateLimitKey($user, true, (string) $user->phone);
+
+        return RateLimiter::tooManyAttempts($key, $this->maxPerHour()) ? max(1, RateLimiter::availableIn($key)) : 0;
+    }
+
+    /** @param  array<string, mixed>  $results */
+    private static function refusePartout(array $results): bool
+    {
+        return $results !== [] && array_all($results, fn (mixed $r): bool => $r instanceof SmsResult && $r->isPlainRefusal());
     }
 
     /**
@@ -213,23 +237,35 @@ class SmsChannel
 
     private function withinRateLimit(object $notifiable, bool $isCritical, string $phone): bool
     {
-        $userId = method_exists($notifiable, 'getKey') ? $notifiable->getKey() : null;
-        // TCK-799 (P11.05) — un SMS critique (code de signature, alerte de sécurité) a son propre
-        // seau, à la même borne : les rappels ne l'épuisent plus, ni lui les rappels.
-        $key = ($isCritical ? 'sms-channel:critical:' : 'sms-channel:').($userId
-            ? "user:{$userId}"
-            : 'phone:'.PhoneNumber::normalize($phone));
-        $maxAttempts = (int) $this->config->get('sms.rate_limit.per_user_per_hour', 5);
-        if (RateLimiter::tooManyAttempts($key, $maxAttempts)) {
+        $key = self::rateLimitKey($notifiable, $isCritical, $phone);
+        if (RateLimiter::tooManyAttempts($key, $this->maxPerHour())) {
             Log::info('[sms-channel] rate limit hit — skipping', [
-                'user_id' => $userId,
+                'user_id' => method_exists($notifiable, 'getKey') ? $notifiable->getKey() : null,
                 'is_critical' => $isCritical,
             ]);
 
             return false;
         }
-        RateLimiter::hit($key, 3600);
+        RateLimiter::hit($key, self::RATE_LIMIT_SECONDS);
 
         return true;
+    }
+
+    private function maxPerHour(): int
+    {
+        return (int) $this->config->get('sms.rate_limit.per_user_per_hour', 5);
+    }
+
+    /**
+     * TCK-799 (P11.05) — un SMS critique (code de signature, alerte de sécurité) a son propre seau, à la même borne :
+     * les rappels ne l'épuisent plus, ni lui les rappels.
+     */
+    private static function rateLimitKey(object $notifiable, bool $isCritical, string $phone): string
+    {
+        $userId = method_exists($notifiable, 'getKey') ? $notifiable->getKey() : null;
+
+        return ($isCritical ? 'sms-channel:critical:' : 'sms-channel:').($userId
+            ? "user:{$userId}"
+            : 'phone:'.PhoneNumber::normalize($phone));
     }
 }

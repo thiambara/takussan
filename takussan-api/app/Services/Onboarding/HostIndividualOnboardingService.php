@@ -70,25 +70,11 @@ class HostIndividualOnboardingService
             ])->status(Response::HTTP_CONFLICT);
         }
 
-        // OTP gate — verified BEFORE the transaction so a wrong code never
-        // touches the DB. The service silently consumes the cached OTP on
-        // success, mirroring the existing PhoneVerificationController flow.
-        //
-        // Bypass when the user is already phone-verified — the wizard
-        // pre-verifies through PhoneVerificationController (which consumes
-        // the cache and sets `phone_verified_at`), and users who verified
-        // in a prior flow (registration, owner/agent onboarding, profile)
-        // shouldn't have to re-verify. Mirrors OwnerOnboardingService.
+        // Le code du téléphone, sauf numéro déjà vérifié : l'assistant le vérifie d'ordinaire à son premier pas, et se
+        // rejoue. TCK-3642 (P308.07) — consommé une fois la transaction réussie : une panne laisse le même code servir.
         $code = (string) data_get($payload, 'phone_otp.code');
-        if ($user->phone_verified_at === null) {
-            if (! $this->verifyOtp($user, $code)) {
-                throw ValidationException::withMessages([
-                    'phone_otp.code' => [__('onboarding.host_individual.errors.invalid_otp')],
-                ])->status(422);
-            }
-        }
 
-        return DB::transaction(function () use ($user, $payload): array {
+        return $this->phoneVerification->withAccountCode($user, $code, __('onboarding.host_individual.errors.invalid_otp'), fn (): array => DB::transaction(function () use ($user, $payload): array {
             $agency = $this->createAgency($user, $payload);
             // TCK-278 — Plus d'attachement spatie : les profils créés ci-dessous
             // (AgencyAdminProfile + OwnerProfile) sont la source de vérité.
@@ -126,7 +112,7 @@ class HostIndividualOnboardingService
                 // spatie role attachment to go through (ADR-0002).
                 'active_profile' => $agencyAdminProfile,
             ];
-        });
+        }));
     }
 
     /**
@@ -210,21 +196,6 @@ class HostIndividualOnboardingService
         return $prenom !== ''
             ? (string) __('onboarding.auto_space.name_with_first_name', ['first_name' => $prenom], self::AUTO_SPACE_LOCALE)
             : (string) __('onboarding.auto_space.name_default', [], self::AUTO_SPACE_LOCALE);
-    }
-
-    /**
-     * Wrap PhoneVerificationService so tests can stub via the container.
-     * TCK-589 — aucun code fixe, dans aucun environnement : le code fixe
-     * d'autrefois valait hors `production`, donc pour toute préproduction.
-     * Les tests lisent le vrai code par `Tests\Support\FakeSmsRouter`.
-     */
-    protected function verifyOtp(User $user, string $code): bool
-    {
-        if ($code === '' || $user->phone === null) {
-            return false;
-        }
-
-        return $this->phoneVerification->verifyOtp($user, $code);
     }
 
     /**

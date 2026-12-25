@@ -414,6 +414,7 @@ return [
         'invalid_code' => 'Invalid or expired code.',
         'resend_too_soon' => 'A code was just sent: wait a minute before asking for another one.',
         'sms_not_sent' => 'The code could not be sent by SMS: try again in a minute, or have the tenant sign from their account.',
+        'sms_limit_reached' => 'Too many codes requested by SMS within an hour: request a new one in :minutes min, or have the person sign from their own account.',
         'tenant_without_phone' => 'The tenant has no account with a verified phone number: they sign from their account.',
         // TCK-2913 (ADR-0098, amendement A) — le code du bailleur part au numéro vérifié de son compte.
         'landlord_without_phone' => 'The landlord has no account with a verified phone number: they sign from their account, or you sign on their behalf.',
@@ -525,6 +526,7 @@ return [
         'resend_too_soon' => 'A code was just sent: wait a minute before asking for another one.',
         'terms_changed' => 'The lease changed while the contract was being prepared: nothing was frozen. Request the signature again.',
         'sms_not_sent' => 'The code could not be sent by SMS: try again in a minute, or contact support.',
+        'sms_limit_reached' => 'Too many codes requested by SMS within an hour: request a new one in :minutes min.',
         'no_destination' => 'There is no way to send you the code: verify your phone number from your profile, then try again.',
         'tenant_without_account' => 'The tenant of this lease has no account: sign on paper and attach the scanned contract.',
         'tenant_without_name' => 'The tenant of this lease has no name: complete their record (first and last name), then request the signature again.',
