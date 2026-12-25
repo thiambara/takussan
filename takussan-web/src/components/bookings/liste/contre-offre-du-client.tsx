@@ -29,7 +29,7 @@ export function ReponseALaContreOffre({
   readonly bookingId: number;
   readonly co: BookingCounterOffer;
   readonly devise: string | null | undefined;
-  /** TCK-3245 — le bien n'existe plus : la contre-offre se décline, elle ne s'accepte plus. */
+  /** TCK-3245, TCK-3769 — le bien n'existe plus, ou il est vendu ou archivé : la contre-offre se décline, elle ne s'accepte plus. */
   readonly bienSupprime?: boolean;
   readonly className?: string;
 }) {

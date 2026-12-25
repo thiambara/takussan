@@ -90,7 +90,8 @@ export function useBookings(params: UseBookingsParams = {}) {
       bookings: LIST_FIELDS,
       // `main_photo_url` is computed (Spatie media library), not a DB column —
       // omit from sparse fieldset; PropertyResource emits it anyway.
-      properties: ['id', 'title', 'slug', 'price', 'currency', 'contract_type', 'rent_period'],
+      // `status` (TCK-3769) : une contre-offre ne s'accepte plus sur un bien vendu ou archivé.
+      properties: ['id', 'title', 'slug', 'status', 'price', 'currency', 'contract_type', 'rent_period'],
       ...(params.avecClient ? { customers: LIST_CUSTOMER_FIELDS } : {}),
     },
     filter: {

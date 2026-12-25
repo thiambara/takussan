@@ -41,7 +41,7 @@ import { BookingPaymentDialog } from './BookingPaymentDialog';
 import { BookingRefundDialog, BookingRefundPanel } from './BookingRefundPanel';
 // TCK-3007 (ADR-0139) — les gestes de la fiche, lus dans `abilities` par une fonction pure.
 import { gestesDeLaReservation, paiementsRemboursables } from './detail/gestes';
-import { REFUS_DITS_AU_CLIENT, demandeSansBien } from '@/lib/reservations/appel-du-client';
+import { REFUS_DITS_AU_CLIENT, contreOffreSansBien, demandeSansBien } from '@/lib/reservations/appel-du-client';
 // TCK-2877 — les nuits du bien autour du séjour, au bureau.
 import { NuitsDuBien } from './detail/nuits-du-bien';
 import { FeuilleDeDecision } from './feuilles/FeuilleDeDecision';
@@ -591,7 +591,7 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
   const avisEtPaiementDuClient = (
     <div id={ancreSurLesPaiements ? undefined : 'paiement'} className="scroll-mt-20 space-y-5 empty:hidden">
       {contreOffreDuClient ? (
-        <ReponseALaContreOffre bookingId={booking.id} co={contreOffreDuClient} devise={devise} bienSupprime={sansBien} className="rounded-xl border border-border bg-card p-4 max-md:mx-4 max-md:my-4" />
+        <ReponseALaContreOffre bookingId={booking.id} co={contreOffreDuClient} devise={devise} bienSupprime={contreOffreSansBien(booking)} className="rounded-xl border border-border bg-card p-4 max-md:mx-4 max-md:my-4" />
       ) : null}
       {g.laisserUnAvis && booking.property?.slug && (
         <LeaveReviewCta slug={booking.property.slug} context={t('reviewContext')} propertyTitle={booking.property.title} />

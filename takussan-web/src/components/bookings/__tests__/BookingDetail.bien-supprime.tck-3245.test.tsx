@@ -119,6 +119,24 @@ describe('BookingDetail — le bien de la demande est supprimé (TCK-3245)', () 
     expect(screen.getByRole('button', { name: T.client.actions.decliner })).toBeInTheDocument();
   });
 
+  it.each([
+    ['sold', 0],
+    ['archived', 0],
+    ['available', 1],
+  ])('bien %s (TCK-3769) : « Accepter » la contre-offre présent %i fois, « Décliner » toujours', (status, accepter) => {
+    rendre({ ...OFFRE, ...EN_PLACE, property: { ...EN_PLACE.property, status } }, CLIENT);
+    expect(screen.queryAllByRole('button', { name: T.client.actions.accepter })).toHaveLength(accepter);
+    expect(screen.queryAllByText(T.client.bienSupprime)).toHaveLength(1 - accepter);
+    expect(screen.getByRole('button', { name: T.client.actions.decliner })).toBeInTheDocument();
+  });
+
+  it('le bien est vendu entre la lecture et l’acceptation : le client lit la même phrase (TCK-3769)', async () => {
+    geste.repondre.mockRejectedValue(new ApiError(422, { code: 'booking.property_unavailable', message: 'x' }));
+    rendre({ ...OFFRE, ...EN_PLACE }, CLIENT);
+    fireEvent.click(screen.getByRole('button', { name: T.client.actions.accepter }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(T.client.bienSupprime);
+  });
+
   it('le bien part entre la lecture et le geste : le client ne lit jamais la consigne donnée à l’agence', async () => {
     geste.payer.mockRejectedValue(refus());
     rendre({ ...SEJOUR, ...EN_PLACE, abilities: permis('pay', 'cancel') }, CLIENT);

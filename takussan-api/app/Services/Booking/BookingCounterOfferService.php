@@ -65,6 +65,8 @@ class BookingCounterOfferService
     public function propose(Booking $booking, array $data, User $by): BookingCounterOffer
     {
         $counterOffer = DB::transaction(function () use ($booking, $data, $by): BookingCounterOffer {
+            // L'ordre de `accept()` : le bien, puis la réservation.
+            Property::query()->whereKey($booking->property_id)->lockForUpdate()->first();
             /** @var Booking $locked */
             $locked = Booking::query()->whereKey($booking->getKey())->lockForUpdate()->firstOrFail();
             // TCK-3007 — l'état que `abilities.counter_offer` juge, relu sous le verrou.
@@ -73,6 +75,7 @@ class BookingCounterOfferService
                 422,
                 'booking.counter_offer_not_allowed',
             );
+            abort_code_if(GestesDeLaReservation::bienRetire($locked), 422, GestesDeLaReservation::BIEN_RETIRE);
             abort_code_unless(
                 GestesDeLaReservation::clientPeutRepondre($locked),
                 422,

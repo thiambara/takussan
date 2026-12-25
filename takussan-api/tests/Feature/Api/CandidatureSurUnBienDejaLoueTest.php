@@ -21,6 +21,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\ApiTestCase;
 use Tests\Concerns\CreatesAgencyMembers;
 
@@ -295,5 +296,44 @@ class CandidatureSurUnBienDejaLoueTest extends ApiTestCase
             ->assertJsonPath('data.abilities.confirm', true)
             ->assertJsonPath('data.property.status', 'rented');
         $this->confirmer($candidature)->assertOk();
+    }
+
+    /**
+     * TCK-3769 (P327.05) — un bien vendu ou archivé n'accepte plus aucune demande en attente, quelle que soit sa
+     * nature : le droit et l'écriture le disent ensemble, refuser et annuler restent, et le bien remis en ligne
+     * rend l'acceptation.
+     */
+    #[DataProvider('naturesEtStatutsRetires')]
+    public function test_aucune_demande_ne_s_accepte_sur_un_bien_vendu_ou_archive(BookingKind $nature, PropertyStatus $statut): void
+    {
+        $bien = match ($nature) {
+            BookingKind::Offer => Property::factory()->published()->create(['agency_id' => $this->agence->id, 'contract_type' => ContractType::Sale, 'price' => 60_000_000]),
+            BookingKind::Stay => Property::factory()->published()->create(['agency_id' => $this->agence->id, 'contract_type' => ContractType::Rent, 'rent_period' => RentPeriod::Daily, 'price' => 30_000]),
+            BookingKind::Application => $this->location,
+        };
+        $demande = $this->demande($nature, $nature === BookingKind::Offer ? null : 10, null, $bien);
+        $droits = fn (): array => $this->actingAsApi($this->agent)->getJson("/api/bookings/{$demande->id}")->assertOk()->json('data.abilities');
+        $this->assertTrue($droits()['confirm']);
+
+        $bien->update(['status' => $statut]);
+        $this->assertFalse($droits()['confirm']);
+        $this->assertTrue($droits()['reject']);
+        $this->assertTrue($droits()['cancel']);
+        $this->confirmer($demande)->assertStatus(422)->assertJsonPath('code', 'booking.property_unavailable');
+        $this->assertSame(BookingStatus::Pending, $demande->refresh()->status);
+
+        $bien->update(['status' => PropertyStatus::Available]);
+        $this->assertTrue($droits()['confirm']);
+        $this->confirmer($demande)->assertOk();
+    }
+
+    /** @return iterable<string, array{BookingKind, PropertyStatus}> */
+    public static function naturesEtStatutsRetires(): iterable
+    {
+        foreach (BookingKind::cases() as $nature) {
+            foreach ([PropertyStatus::Sold, PropertyStatus::Archived] as $statut) {
+                yield "{$nature->value}, {$statut->value}" => [$nature, $statut];
+            }
+        }
     }
 }

@@ -98,6 +98,21 @@ describe('MesReservations — gestes du client (TCK-2879)', () => {
     expect(within(c).queryByRole('link', { name: fr.bookings.client.actions.voir })).toBeNull();
   });
 
+  it.each(['sold', 'archived'])('bien %s (TCK-3769) : la contre-offre se décline et ne s’accepte plus', (status) => {
+    etat.reservations = [{ ...appartement, property: { ...appartement.property!, status } }];
+    rendre();
+    const a = fr.bookings.client.actions;
+    expect(screen.getByText(fr.bookings.client.bienSupprime)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: a.accepter })).toBeNull();
+    expect(screen.getByRole('button', { name: a.decliner })).toBeInTheDocument();
+  });
+
+  it('bien toujours en vente (TCK-3769) : la contre-offre s’accepte', () => {
+    etat.reservations = [{ ...appartement, property: { ...appartement.property!, status: 'available' } }];
+    rendre();
+    expect(screen.getByRole('button', { name: fr.bookings.client.actions.accepter })).toBeInTheDocument();
+  });
+
   it('bien supprimé (TCK-3245) : la carte le dit, sans paiement, dossier ni acceptation', () => {
     const supprime = { property: null as unknown as undefined, property_deleted: true, status: 'pending' as const };
     etat.reservations = [{ ...duplex, ...supprime }, { ...deuxPieces, ...supprime }, { ...appartement, ...supprime }];

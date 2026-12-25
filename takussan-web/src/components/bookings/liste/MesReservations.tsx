@@ -18,7 +18,7 @@ import { useMinuteCourante } from '@/hooks/useMinuteCourante';
 import { useVueDansLUrl } from '@/hooks/useVueDansLUrl';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { useBookingCounts, useBookings, useCancelBooking } from '@/lib/queries/bookings';
-import { acomptesDus, appelDuClient, demandeSansBien, formeDeLEcheance, type AppelDuClient } from '@/lib/reservations/appel-du-client';
+import { acomptesDus, appelDuClient, contreOffreSansBien, formeDeLEcheance, type AppelDuClient } from '@/lib/reservations/appel-du-client';
 import { compteDuGroupe, groupeDeLUrl, GROUPES_DU_CLIENT, type GroupeDuClient, montantDansLaNature, STATUTS_DU_GROUPE } from '@/lib/reservations/liste-des-reservations';
 import { cn } from '@/lib/utils';
 import type { Booking } from '@/types/booking';
@@ -217,7 +217,7 @@ function CarteDeReservation({ b, onAnnuler }: { readonly b: Booking; readonly on
       </div>
       {appel.geste === 'contre_offre' ? (
         // La contre-offre porte ses deux gestes ; « Annuler » reste dans la fiche (trois gestes ne tiennent pas à 390).
-        <ReponseALaContreOffre bookingId={b.id} co={appel.contreOffre} devise={b.currency} bienSupprime={demandeSansBien(b)} className="mt-3" />
+        <ReponseALaContreOffre bookingId={b.id} co={appel.contreOffre} devise={b.currency} bienSupprime={contreOffreSansBien(b)} className="mt-3" />
       ) : (
         <>
           <EncartDAppel appel={appel} devise={b.currency} />
