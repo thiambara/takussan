@@ -8494,7 +8494,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Une commission annulée ou marquée payée par erreur ne se corrige plus, et aucune autre ligne ne peut la remplacer
 - Réf : P314.08
-- Statut : validé — « Remettre à payer » sur une commission soldée ou annulée, pour qui peut la payer et jamais son bénéficiaire, sous la même vérification 2FA que le paiement, avec motif, journal et avis au bénéficiaire ; la ligne redevient `due`, son montant ne change pas ; tests : payée puis remise → `due`, second paiement possible ; sans 2FA ou par le bénéficiaire → refus ; textes en `fr` et `en`, texte français en `wo` ; spec : ADR-0049 § 3, amendée par la session
+- Statut : fait · TCK-3710
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Commission/CommissionLedgerService.php:39-41,114,129-167`, `takussan-api/database/migrations/2026_10_08_150100_create_commission_entries_table.php:38`, `takussan-api/routes/api/commissions.php:9-17`, `docs/adr/0049-attribution-des-transactions-et-grand-livre-des-commissions.md:207-208`
 - Constat :
@@ -8507,6 +8507,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : un geste « Remettre à payer » sur une ligne annulée ou payée, réservé à qui paie, motivé, journalisé, et dit au bénéficiaire. Test : payée, remise à payer, payée de nouveau avec la bonne date.
 - Mesure (2026-12-25, c345135fe, mesureur) : relu `CommissionLedgerService`, la contrainte `(lease_id, beneficiary_id)`, les routes et l'ADR-0049 ; test PHP temporaire (retiré ; requêtes HTTP, base de test, charge 4 à 6 sur 8 cœurs) → ligne annulée puis `mark-paid` 422 `commission.not_due` ; ligne payée puis `cancel` 422, même code, et `mark-paid` une seconde fois 422 : ni la date ni le moyen ne se corrigent ; relancer la naissance des lignes : 0 ligne dans les deux cas ; l'agent a reçu l'avis `commission.paid`. Le constat tient en entier. Classement : V1, remettre une ligne à payer défait une écriture de paiement, et l'ADR-0049 laisse ce geste « hors de ce ticket » sans le décrire. Recommandation : « Remettre à payer », pour qui peut payer, sous la même vérification 2FA que le paiement, avec motif, journal et avis au bénéficiaire.
 - Mesure (2026-12-25, 432879f25, humain) : décision 220 du porteur du 2026-12-25 (« Je valide les pistes »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : annuler l'écriture d'un paiement de commission ».
+- Mesure (2026-12-25, 093f584fa, implementeur) : test écrit avant le correctif, rouge : aucune route (404) → `CommissionReopenTest` (4 cas) vert : payée puis remise → `due`, montant inchangé, second paiement 200 ; annulée puis remise → `due` ; motif exigé, au journal et dans l'avis au bénéficiaire ; sans 2FA, par le bénéficiaire, un agent ou une autre agence → 403. Écran : 3 cas rouges puis verts, au bureau et au téléphone. Cinq ablations côté API et une à l'écran, chacune rouge.
 
 ### Petites améliorations : l'auteur d'une décision n'est nommé nulle part, un rejet KYC ne se corrige que par l'agence
 - Réf : P314.09
