@@ -9010,7 +9010,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Petites améliorations des départs vers un autre site
 - Réf : P319.04
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/components/profile/security/ComptesConnectesSection.tsx:177-202`, `takussan-web/src/components/layout/EspaceAccessible.tsx:87-98`
 - Constat :
@@ -9019,6 +9019,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - « Choisir un espace » (`EspacePerdu`) garde aussi `enCours` après son départ vers `/app` (lu) ; le retour n'a pas été joué.
   - Trois composants écrivent chacun leur écoute de `pageshow` (lu) ; P319.01 en ajouterait une quatrième.
 - Piste : un crochet partagé (`useRetourDuCache`) pour ces départs, qui vide aussi le mot de passe. Garde : un test qui exige ce crochet dans tout composant qui part par `window.location.assign` avec un état d'attente.
+- Mesure (2026-12-25, 66e80fc33, mesureur) : relu `Preuve` (`ComptesConnectesSection.tsx`) et `EspacePerdu` : après un départ réussi, `enCours` n'est jamais rendu, ni le mot de passe vidé. Deux tests Vitest temporaires (retirés), départ simulé puis `pageshow` avec `persisted` vrai → mot de passe toujours dans le champ, « Continuer avec Facebook » et « Annuler » désactivés ; « Choisir un autre espace » désactivé. Le constat tient, avec deux précisions : quatre fichiers écoutent `pageshow`, pas trois (`AutresVoies`, `ContinuerAvecGoogle`, `IndicateurDeNavigation`, `useVerrouDeDefilement`), dont les deux premiers seuls rendent un bouton d'attente ; `AutreEspaceDeLIntrouvable` garde de même `lancee` après son départ (lu, non joué). Aucun navigateur rejoué : que Safari ou Firefox restaurent ces pages reste à vérifier, et Chrome ne le fait pas selon l'explorateur. Classement : A1, la règle est déjà écrite et gardée pour le même geste (TCK-2777, TCK-3592), et ni la preuve demandée ni la session ne changent ; la garde proposée relève de A5. À faire avec P319.01, qui a besoin du même crochet.
 
 ## Angle 320 — Facture ou acompte de réservation payé en ligne, sans avis ni reçu
 
@@ -9107,7 +9108,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Le reçu de l'acompte existe, mais ni la page de retour ni « Paiements » n'y mènent
 - Réf : P320.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : un bouton et un lien neufs sur deux écrans du client, contre ce que TCK-2650 avait écrit
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/components/payments/locataire/HistoriqueDuLocataire.tsx:70-82`, `takussan-web/src/components/payments/retour/CarteDuRetour.tsx:155-158,222-231`, `takussan-api/app/Http/Controllers/Api/BookingPaymentController.php:78-96`
 - Constat :
@@ -9116,10 +9117,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Dans l'historique, la ligne s'appelle « Réservation », sans le bien ni lien vers la fiche, seul écran qui porte le reçu (lu). L'historique rend pourtant `booking_id` (mesuré).
   - Établi comment : lecture ; test temporaire pour l'API.
 - Piste : le bouton du reçu sur la ligne payée et sur la page de retour, et un lien vers la réservation. Test : ligne de réservation payée → téléchargement de `/api/booking-payments/{id}/receipt`.
+- Mesure (2026-12-25, 66e80fc33, mesureur) : relu `HistoriqueDuLocataire` (`quittance` exige `source === 'lease'`), `CarteDuRetour` (`quittance` exige une échéance de loyer), `paiementVerifie` (`PaymentGatewayController`) et `GesteDuPaiement` (`BookingDetail.tsx`, seul appelant du reçu au front). Test PHP temporaire (retiré ; base de test) → le client reçoit le PDF, 200, et l'historique rend `source` `booking` et `booking_id`. Test Vitest temporaire (retiré) → ligne de réservation payée : « Réservation », aucun bouton ni lien, quand celle du loyer porte « Quittance » ; retour d'un acompte payé : « Retour aux paiements » seul. Le constat tient ; précision : `verify` ne rend pas `booking_id` (lu), le lien vers la réservation depuis la page de retour demande donc de l'ajouter à l'API, le reçu non. Classement : V7, geste et texte neufs ; TCK-2650 écrivait « la réservation n'a pas de justificatif », ce que `docs/features.md` (« Télécharger le reçu PDF d'un acompte ou d'un solde de réservation payé », TCK-593) dément. Recommandation : « Reçu » sur la ligne payée (libellés déjà là pour la caution), « Télécharger le reçu » au retour, et la ligne qui mène à la réservation.
 
 ### Petites améliorations du reçu et des mots de l'acompte
 - Réf : P320.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : le texte d'un document remis au client et des phrases de retour neuves
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/resources/views/pdf/receipts/booking.blade.php:51-52,69-74`, `takussan-web/src/messages/fr.json:5422-5428`, `takussan-web/src/components/payments/retour/CarteDuRetour.tsx`
 - Constat :
@@ -9129,3 +9131,4 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Un acompte déjà remboursé se lit au retour « Ce paiement était déjà réglé : nous vous remboursons », alors que l'argent est rendu (lu, `issueDuRetour` range `refunded` avec les doublons).
   - Établi comment : lecture.
 - Piste : « Payé par », le libellé du moyen, et des phrases de retour propres à la réservation et au remboursement déjà fait.
+- Mesure (2026-12-25, 66e80fc33, mesureur) : relu `PaymentReceiptPdf` (`payment_method?->value`), le gabarit, `issueDuRetour` (`refunded` rangé avec `refund_pending`) et `CarteDuRetour`. Test PHP temporaire (retiré ; base de test), gabarit rendu avec les données du service → « Méthode orange_money », « Bénéficiaire Awa Sonde » pour la cliente qui a payé ; « Type » est, lui, déjà libellé (« Acompte », TCK-2892). Test Vitest temporaire (retiré) → acompte `cancelled` avec `refund_pending` : « Cette échéance a été annulée : nous vous remboursons » ; acompte `refunded` : « Ce paiement était déjà réglé : nous vous remboursons », « L'agence vous le rendra ». Les quatre parties tiennent ; la dernière vaut aussi pour un loyer `refunded` (« Ce loyer était déjà réglé : nous vous remboursons », même test). Classement : V7, textes à choisir, et les libellés du moyen sont le reste de P26.06 laissé au porteur (TCK-836). Recommandation : « Payé par » ; le moyen lu dans `money_out.notice.methods`, qui a déjà les huit libellés, pour la quittance de loyer aussi (même valeur brute, lue) ; « Cette réservation a été annulée » ; et pour `refunded`, loyer compris, « Ce paiement vous a été remboursé », sans promesse de remboursement.
