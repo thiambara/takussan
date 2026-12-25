@@ -72,6 +72,9 @@ class RoutesEnDoubleRetireesTest extends TestCase
         // TCK-3696 (P310.06 ; ADR-0042, amendement du 2026-12-25) — effaçait un relevé bancaire, une facture payée, un
         // justificatif de restitution de caution : tout média hors de deux preuves verrouillées.
         'DELETE api/media/{media}' => 'une pièce ne se retire que par la route de son objet',
+        // TCK-3698 (P310.07 ; ADR-0042, amendement du 2026-12-25) — résiliait sur-le-champ, sans préavis ni avis, un bail que
+        // l'agent privé de `leases.terminate` ne pouvait pas mettre en préavis.
+        'POST api/leases/{lease}/terminate' => 'un bail se résilie par api/leases/{lease}/early-termination',
     ];
 
     /** Les routes que chaque retrait devait épargner : la route gardée d'un doublon, les voisines d'un chemin. */
@@ -101,6 +104,9 @@ class RoutesEnDoubleRetireesTest extends TestCase
         'GET api/media/{media}/file',
         'DELETE api/properties/{property}/media/{mediaId}',
         'DELETE api/inventories/{inventory}/room-photos/{media}',
+        'POST api/leases/{lease}/early-termination',
+        'DELETE api/leases/{lease}/early-termination',
+        'POST api/leases/{lease}/early-termination/confirm',
         'PATCH api/reviews/{review}/moderate',
         'POST api/reviews/moderate-batch',
         'POST api/reviews/{review}/reply',

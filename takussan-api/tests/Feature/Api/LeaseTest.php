@@ -120,7 +120,7 @@ class LeaseTest extends TestCase
         ]];
     }
 
-    public function test_activate_and_terminate_lease(): void
+    public function test_activate_lease(): void
     {
         $landlord = User::factory()->create();
         $lease = Lease::factory()->create(['landlord_id' => $landlord->id]);
@@ -132,10 +132,6 @@ class LeaseTest extends TestCase
         $this->post("/api/leases/{$lease->id}/activate", ['contract' => UploadedFile::fake()->create('bail.pdf', 120, 'application/pdf')], ['Accept' => 'application/json'])
             ->assertOk()
             ->assertJsonPath('data.status', 'active');
-
-        $this->postJson("/api/leases/{$lease->id}/terminate", ['reason' => 'mutual agreement'])
-            ->assertOk()
-            ->assertJsonPath('data.status', 'terminated');
     }
 
     public function test_create_lease_payment_and_mark_paid(): void
@@ -273,27 +269,5 @@ class LeaseTest extends TestCase
             'period_start' => '2026-01-01',
             'period_end' => '2026-01-31',
         ])->assertCreated();
-    }
-
-    /** TCK-3017 — ex-LeaseRefundTest : résilier avant le terme écrit la ligne de pénalité. */
-    public function test_early_termination_creates_penalty_payment(): void
-    {
-        $landlord = User::factory()->create();
-        $lease = Lease::factory()->active()->withCollectedDeposit()->create([
-            'landlord_id' => $landlord->id,
-            'end_date' => now()->addMonths(6)->toDateString(),
-            'monthly_rent' => 300000,
-        ]);
-
-        Sanctum::actingAs($landlord);
-
-        $this->postJson("/api/leases/{$lease->id}/terminate", ['reason' => 'early exit'])
-            ->assertOk()
-            ->assertJsonPath('data.status', 'terminated');
-
-        $this->assertDatabaseHas('lease_payments', [
-            'lease_id' => $lease->id,
-            'payment_type' => 'penalty',
-        ]);
     }
 }

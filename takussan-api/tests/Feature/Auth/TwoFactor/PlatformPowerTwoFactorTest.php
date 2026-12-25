@@ -26,7 +26,7 @@ use Tests\ApiTestCase;
  *
  * Avant (verif-597 passe 4 n5, verif-596 passe 4 Q4a) : `Gate::before` ouvrait au super-admin, sans
  * second facteur, la réécriture ou l'effacement de la réponse d'une agence à un avis, la résiliation
- * d'un bail, le loyer forcé et l'envoi en signature. La famille d'agence reçoit `terminate` et
+ * d'un bail, le loyer forcé et l'envoi en signature. La famille d'agence reçoit `early-termination` et
  * `rent` (`force`) ; `signature-request` reste hors de la famille (plateforme seule).
  *
  * ADR-0144 — ces pouvoirs de la plateforme hors console n'existent plus : le second facteur refuse
@@ -149,7 +149,7 @@ class PlatformPowerTwoFactorTest extends ApiTestCase
         [$headers] = $this->platformToken($hasTwoFactor);
 
         $lease = $this->lease();
-        $this->assertRefused($this->postJson("/api/leases/{$lease->id}/terminate", ['reason' => 'mutual agreement'], $headers), $code);
+        $this->assertRefused($this->postJson("/api/leases/{$lease->id}/early-termination", ['effective_date' => now()->addDays(45)->toDateString()], $headers), $code);
         // Lu comme le service le lit : `"1"` vaut `true`.
         $this->assertRefused($this->patchJson("/api/leases/{$lease->id}/rent", ['new_rent' => 260_000, 'reason' => 'Big bump', 'force' => '1'], $headers), $code);
         $this->assertSame('active', $lease->refresh()->status->value);
@@ -180,7 +180,7 @@ class PlatformPowerTwoFactorTest extends ApiTestCase
             $this->deleteJson("/api/reviews/{$review->id}/reply", [], $headers),
             $this->patchJson("/api/leases/{$lease->id}/rent", ['new_rent' => 260_000, 'reason' => 'Big bump', 'force' => true], $headers),
             $this->patchJson("/api/leases/{$lease->id}/rent", ['new_rent' => 210_000, 'reason' => 'Annual review', 'force' => false], $headers),
-            $this->postJson("/api/leases/{$lease->id}/terminate", ['reason' => 'mutual agreement'], $headers),
+            $this->postJson("/api/leases/{$lease->id}/early-termination", ['effective_date' => now()->addDays(45)->toDateString()], $headers),
             $this->postJson("/api/leases/{$draft->id}/signature-request", [], $headers),
         ] as $i => $response) {
             $response->assertForbidden();
@@ -204,13 +204,13 @@ class PlatformPowerTwoFactorTest extends ApiTestCase
         $this->deleteJson("/api/reviews/{$review->id}/reply", [], $headers)->assertOk();
     }
 
-    /** Décision de famille : `terminate` et `rent` (`force`) oui, `signature-request` et `rent` ordinaire non. */
+    /** Décision de famille : `early-termination` et `rent` (`force`) oui, `signature-request` et `rent` ordinaire non. */
     public function test_an_agency_admin_needs_its_second_factor_to_terminate_or_force_but_not_to_send(): void
     {
         [$headers, $token] = $this->platformToken(false, 'agency_admin');
         $lease = $this->lease();
 
-        $this->assertRefused($this->postJson("/api/leases/{$lease->id}/terminate", ['reason' => 'mutual agreement'], $headers), 'two_factor_required');
+        $this->assertRefused($this->postJson("/api/leases/{$lease->id}/early-termination", ['effective_date' => now()->addDays(45)->toDateString()], $headers), 'two_factor_required');
         $this->assertRefused($this->patchJson("/api/leases/{$lease->id}/rent", ['new_rent' => 260_000, 'reason' => 'Big bump', 'force' => true], $headers), 'two_factor_required');
         $this->assertSame('active', $lease->refresh()->status->value);
 
@@ -220,8 +220,8 @@ class PlatformPowerTwoFactorTest extends ApiTestCase
         // L'autre sens : la même agence, un admin à deux facteurs sur ce jeton, résilie.
         $token->tokenable->forceFill(['two_factor_enabled' => true, 'two_factor_secret' => self::TEST_TWO_FACTOR_SECRET])->save();
         $this->verify($token);
-        $this->postJson("/api/leases/{$lease->id}/terminate", ['reason' => 'mutual agreement'], $headers)
-            ->assertOk()->assertJsonPath('data.status', 'terminated');
+        $this->postJson("/api/leases/{$lease->id}/early-termination", ['effective_date' => now()->addDays(45)->toDateString()], $headers)
+            ->assertCreated()->assertJsonPath('data.status', 'terminating');
     }
 
     // ─── AC4 — le bailleur, le client ─────────────────────────────────────────────────────
@@ -234,12 +234,12 @@ class PlatformPowerTwoFactorTest extends ApiTestCase
         // `force` ne refuse le bailleur que par le service (422), jamais par le second facteur.
         $forced = $this->patchJson("/api/leases/{$lease->id}/rent", ['new_rent' => 260_000, 'reason' => 'Big bump', 'force' => true]);
         $this->assertNotSame(403, $forced->status(), (string) $forced->getContent());
-        $this->postJson("/api/leases/{$lease->id}/terminate", ['reason' => 'mutual agreement'])
-            ->assertOk()->assertJsonPath('data.status', 'terminated');
+        $this->postJson("/api/leases/{$lease->id}/early-termination", ['effective_date' => now()->addDays(45)->toDateString()])
+            ->assertCreated()->assertJsonPath('data.status', 'terminating');
 
         $tenant = $lease->tenant->user;
         $this->actingAsApi($tenant);
-        $refus = $this->postJson("/api/leases/{$this->lease()->id}/terminate", ['reason' => 'je pars']);
+        $refus = $this->postJson("/api/leases/{$this->lease()->id}/early-termination", ['effective_date' => now()->addDays(45)->toDateString()]);
         $this->assertNotContains($refus->json('code') ?? $refus->json('error_code'), ['two_factor_required', 'two_factor_step_up_required']);
     }
 }

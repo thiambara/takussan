@@ -10,7 +10,6 @@ use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\SettingScope;
 use App\Models\Guarantor;
 use App\Models\Lease;
-use App\Models\LeasePayment;
 use App\Models\Property;
 use App\Models\Setting;
 use App\Models\User;
@@ -26,6 +25,7 @@ use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -620,7 +620,7 @@ class LeaseContractTermsTest extends TestCase
         $this->assertEquals(130_000, (float) $lease->fresh()->monthly_rent);
     }
 
-    // ── VERIF-596 passe 4 (M-T) — la résiliation immédiate facture l'indemnité figée ─────────────
+    // ── VERIF-596 passe 4 (M-T) — la résiliation facture l'indemnité figée ─────────────
 
     /** Une activation validée à la LIAISON de route : l'instance liée reste `pending_signature`. */
     private function slipActivationAtBinding(int $id): void
@@ -634,26 +634,19 @@ class LeaseContractTermsTest extends TestCase
         });
     }
 
-    private function terminationPenalty(Lease $lease): ?float
+    private function depart(Lease $lease): TestResponse
     {
-        $rows = LeasePayment::query()->where('lease_id', $lease->id)->where('payment_type', LeasePaymentType::Penalty->value)->get();
-
-        return $rows->isEmpty() ? null : (float) $rows->sum('amount');
+        return $this->postJson("/api/leases/{$lease->id}/early-termination", ['effective_date' => now()->addDays(45)->toDateString()]);
     }
 
-    /**
-     * Avant : `LeaseService::terminate` facturait `min(mois restants, 3)` loyers en dur — 300 000
-     * pour un contrat qui imprime « 1 mois » ou « 0 mois », 300 000 pour « 6 mois ».
-     */
-    public function test_an_immediate_termination_bills_the_frozen_penalty(): void
+    public function test_a_termination_bills_the_frozen_penalty(): void
     {
         $this->setting(EarlyTerminationService::SETTING_KEY, 2);
         $billed = [];
-        foreach ([1 => 100_000.0, 0 => null, 6 => 600_000.0] as $months => $expected) {
+        foreach ([1 => 100_000.0, 0 => 0.0, 6 => 600_000.0] as $months => $expected) {
             $lease = $this->signedParent(['early_termination_penalty_months' => $months], ['end_date' => now()->addMonths(10)->toDateString()]);
-            $this->postJson("/api/leases/{$lease->id}/terminate", ['reason' => 'force majeure'])
-                ->assertOk()->assertJsonPath('data.status', 'terminated');
-            $billed[$months] = [$this->terminationPenalty($lease), $expected];
+            $this->depart($lease)->assertCreated()->assertJsonPath('data.status', 'terminating');
+            $billed[$months] = [(float) $lease->fresh()->early_termination_penalty_amount, $expected];
         }
 
         foreach ($billed as $months => [$actual, $expected]) {
@@ -661,23 +654,20 @@ class LeaseContractTermsTest extends TestCase
         }
     }
 
-    /** Un bail antérieur (colonne nulle) suit le réglage, exactement comme `computePenalty`. */
-    public function test_an_immediate_termination_of_a_legacy_lease_follows_the_setting(): void
+    /** Un bail antérieur (colonne nulle) suit le réglage. */
+    public function test_a_termination_of_a_legacy_lease_follows_the_setting(): void
     {
         $this->setting(EarlyTerminationService::SETTING_KEY, 4);
         $lease = $this->lease(['status' => LeaseStatus::Active, 'monthly_rent' => 100_000, 'end_date' => now()->addMonths(10)->toDateString()]);
         Sanctum::actingAs($lease->landlord);
 
-        $this->postJson("/api/leases/{$lease->id}/terminate", [])->assertOk();
+        $this->depart($lease)->assertCreated();
 
-        $this->assertSame(400_000.0, $this->terminationPenalty($lease));
+        $this->assertSame(400_000.0, (float) $lease->fresh()->early_termination_penalty_amount);
     }
 
-    /**
-     * m-c, volet `terminate` : une activation glissée à la liaison de route. Avant : le statut se
-     * jugeait sur l'instance liée (`pending_signature`) et le bail actif était résilié sans indemnité.
-     */
-    public function test_an_immediate_termination_is_judged_on_the_locked_row(): void
+    /** m-c — une activation glissée à la liaison de route : le statut se juge sur la ligne verrouillée. */
+    public function test_a_termination_is_judged_on_the_locked_row(): void
     {
         $this->setting(EarlyTerminationService::SETTING_KEY, 2);
         $lease = $this->signableLease(['end_date' => now()->addMonths(10)->toDateString()]);
@@ -685,10 +675,10 @@ class LeaseContractTermsTest extends TestCase
         $this->slipActivationAtBinding($lease->id);
         Sanctum::actingAs($lease->landlord);
 
-        $this->postJson("/api/leases/{$lease->id}/terminate", [])->assertOk();
+        $this->depart($lease)->assertCreated();
 
-        $this->assertSame(LeaseStatus::Terminated, $lease->fresh()->status);
-        $this->assertSame(200_000.0, $this->terminationPenalty($lease));
+        $this->assertSame(LeaseStatus::Terminating, $lease->fresh()->status);
+        $this->assertSame(200_000.0, (float) $lease->fresh()->early_termination_penalty_amount);
     }
 
     // ── VERIF-596 passe 4 (M-R) — la demande ne fige pas un rendu que le bail ne porte plus ──────
@@ -938,7 +928,7 @@ class LeaseContractTermsTest extends TestCase
      * SOUS verrou. Sans `FOR UPDATE`, la course réelle gagnait (3/7, 1/7, 2/7) : bail activé résilié
      * sans indemnité, bail actif défigé.
      */
-    public function test_terminate_and_guarantor_routes_read_the_lease_for_update(): void
+    public function test_termination_and_guarantor_routes_read_the_lease_for_update(): void
     {
         $lease = $this->lease(['status' => LeaseStatus::Active, 'monthly_rent' => 100_000, 'end_date' => now()->addMonths(10)->toDateString()]);
         $guarantor = Guarantor::factory()->create(['added_by_id' => $lease->landlord_id]);
@@ -962,8 +952,8 @@ class LeaseContractTermsTest extends TestCase
         $seen['DELETE guarantors'] = count($locks) - $before;
         $before = count($locks);
 
-        $this->postJson("/api/leases/{$lease->id}/terminate", [])->assertOk();
-        $seen['POST terminate'] = count($locks) - $before;
+        $this->depart($lease)->assertCreated();
+        $seen['POST early-termination'] = count($locks) - $before;
 
         foreach ($seen as $route => $count) {
             $this->assertGreaterThan(0, $count, "aucun select … from \"leases\" … for update pendant {$route}");
@@ -992,14 +982,13 @@ class LeaseContractTermsTest extends TestCase
         });
         Sanctum::actingAs($lease->landlord);
 
-        $this->postJson("/api/leases/{$lease->id}/terminate", ['reason' => 'seconde'])
-            ->assertStatus(422)->assertJsonPath('code', 'lease.cannot_terminate');
+        $this->depart($lease)->assertStatus(422)->assertJsonValidationErrors(['status']);
 
         $this->assertTrue($slipped);
         $fresh = $lease->fresh();
         $this->assertSame('première résiliation', $fresh->termination_reason);
         $this->assertSame($terminatedAt->toIso8601String(), $fresh->terminated_at->toIso8601String());
-        $this->assertNull($this->terminationPenalty($lease));
+        $this->assertNull($fresh->early_termination_invoice_id);
     }
 
     /**

@@ -83,7 +83,7 @@ class BailLocataireDeLaListeEtDesGestesTest extends TestCase
     }
 
     /**
-     * Les portes des onze gestes qui rendent `LeaseResource`, telles que leurs requêtes et contrôleurs
+     * Les portes des gestes qui rendent `LeaseResource`, telles que leurs requêtes et contrôleurs
      * les jugent. `createOn` juge la création ; le bail créé porte le bailleur et l'agence du bien
      * (`LeaseService::create`), ceux du bail de référence.
      *
@@ -97,7 +97,6 @@ class BailLocataireDeLaListeEtDesGestesTest extends TestCase
             'POST leases (store)' => fn (User $u, Lease $l): bool => Gate::forUser($u)->allows('createOn', [Lease::class, $l->property]),
             'PATCH leases/{id} (update)' => $gate('update'),
             'POST activate' => fn (User $u, Lease $l): bool => Gate::forUser($u)->allows('update', $l) && LandlordSignatory::allows($u, $l),
-            'POST terminate' => $gate('update'),
             'POST early-termination' => $gate('requestEarlyTermination'),
             'DELETE early-termination' => $gate('cancelEarlyTermination'),
             'POST early-termination/confirm' => $gate('confirmEarlyTermination'),
@@ -443,13 +442,13 @@ class BailLocataireDeLaListeEtDesGestesTest extends TestCase
             'tenant_id' => $this->tenant->id, 'status' => LeaseStatus::Active, 'deposit_amount' => 200_000,
             'start_date' => now()->subMonths(6)->toDateString(), 'end_date' => now()->addMonths(6)->toDateString(),
         ]);
-        $gestes['POST terminate'] = $this->en($bailleur)->postJson("/api/leases/{$caution->id}/terminate", ['reason' => 'Fin'])->assertOk();
+        $caution->forceFill(['status' => LeaseStatus::Terminated, 'terminated_at' => now()])->save();
         $gestes['POST deposit-refund'] = $this->en($bailleur)->postJson("/api/leases/{$caution->id}/deposit-refund", ['amount' => 200_000])->assertCreated();
 
         $this->travel(46)->days();
         $gestes['POST early-termination/confirm'] = $this->en($bailleur)->postJson("/api/leases/{$confirme->id}/early-termination/confirm")->assertOk();
 
-        $this->assertCount(12, $gestes);
+        $this->assertCount(11, $gestes);
         // Toutes les fuites à la fois, geste par geste : une ablation les nomme toutes.
         $fuites = [];
         foreach ($gestes as $geste => $reponse) {

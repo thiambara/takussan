@@ -27,8 +27,7 @@ use Tests\TestCase;
 /**
  * TCK-1151 (P81.01) — à la sortie du locataire, les échéances de loyer dont la période commence
  * après la date de sortie passent `cancelled` : ni pénalité, ni relance, ni paiement. Avant, la
- * résiliation immédiate et la confirmation de la résiliation anticipée ne touchaient à aucune
- * échéance, et `ApplyLateFeesJob` pénalisait des loyers postérieurs au départ.
+ * confirmation de la résiliation anticipée ne touchait à aucune échéance, et `ApplyLateFeesJob` pénalisait des loyers postérieurs au départ.
  *
  * L'échéance à cheval sur la date de sortie reste due en entier (aucun prorata) ; une échéance
  * postérieure déjà engagée (réglée, en partie réglée, checkout ouvert) fait refuser la sortie,
@@ -51,52 +50,20 @@ class LeaseExitScheduleTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_la_resiliation_immediate_annule_les_loyers_posterieurs_a_la_sortie(): void
-    {
-        [$lease, $landlord] = $this->leaseWithSchedule();
-
-        app(LeaseService::class)->terminate($lease, $landlord, 'départ');
-
-        $rents = $this->rents($lease);
-        // Juillet à octobre (période commencée au plus tard le jour de la sortie) restent dus.
-        foreach (['2026-07-01', '2026-08-01', '2026-09-01', '2026-10-01'] as $start) {
-            $this->assertSame(PaymentStatus::Pending, $rents[$start]->status, $start);
-        }
-        // Novembre 2026 à juin 2027 : postérieurs à la sortie.
-        foreach (['2026-11-01', '2027-01-01', '2027-06-01'] as $start) {
-            $this->assertSame(PaymentStatus::Cancelled, $rents[$start]->status, $start);
-        }
-        $this->assertSame(8, collect($rents)->where('status', PaymentStatus::Cancelled)->count());
-
-        $log = Activity::query()->where('event', 'lease_termination_schedule_cancelled')->sole();
-        $this->assertSame($lease->id, $log->subject_id);
-        $this->assertCount(8, $log->properties['cancelled']);
-
-        // Deux mois plus tard, la tâche des pénalités ne touche aucun loyer postérieur.
-        Carbon::setTestNow('2027-01-15 10:00:00');
-        (new ApplyLateFeesJob)->handle(app(LateFeeCalculator::class));
-        $after = $this->rents($lease);
-        foreach (['2026-11-01', '2026-12-01', '2027-01-01'] as $start) {
-            $this->assertSame(PaymentStatus::Cancelled, $after[$start]->status, $start);
-            $this->assertNull($after[$start]->late_fee_applied_at, $start);
-        }
-    }
-
     public function test_une_echeance_posterieure_deja_reglee_fait_refuser_la_resiliation(): void
     {
         [$lease, $landlord] = $this->leaseWithSchedule();
-        $december = $this->rents($lease)['2026-12-01'];
-        $december->forceFill(['status' => PaymentStatus::Paid])->save();
+        $this->rents($lease)['2027-01-01']->forceFill(['status' => PaymentStatus::Paid])->save();
 
         try {
-            app(LeaseService::class)->terminate($lease, $landlord);
+            $this->sortirLe($lease, $landlord, '2026-12-05');
             $this->fail('la résiliation devait être refusée');
         } catch (ApiError $e) {
             $this->assertSame(409, $e->getStatusCode());
             $this->assertSame('lease.termination_overlaps_paid_schedule', $e->errorCode);
         }
 
-        $this->assertSame(LeaseStatus::Active, $lease->fresh()->status);
+        $this->assertSame(LeaseStatus::Terminating, $lease->fresh()->status);
         $this->assertSame(0, LeasePayment::query()->where('status', PaymentStatus::Cancelled->value)->count());
     }
 
@@ -119,6 +86,9 @@ class LeaseExitScheduleTest extends TestCase
             $this->assertSame(PaymentStatus::Cancelled, $rents[$start]->status, $start);
         }
         $this->assertSame(6, collect($rents)->where('status', PaymentStatus::Cancelled)->count());
+        $log = Activity::query()->where('event', 'lease_termination_schedule_cancelled')->sole();
+        $this->assertSame($lease->id, $log->subject_id);
+        $this->assertCount(6, $log->properties['cancelled']);
 
         Carbon::setTestNow('2027-03-15 10:00:00');
         (new ApplyLateFeesJob)->handle(app(LateFeeCalculator::class));
@@ -151,20 +121,6 @@ class LeaseExitScheduleTest extends TestCase
      * locataire parti restait relancé et payait en ligne une caution qu'on lui rendrait aussitôt.
      * Tracée à part dans le même journal (`cancelled_deposits`).
      */
-    public function test_la_resiliation_immediate_annule_la_caution_encore_due(): void
-    {
-        [$lease, $landlord] = $this->leaseWithSchedule();
-        $deposit = $this->deposit($lease);
-        $this->assertSame(PaymentStatus::Pending, $deposit->status);
-
-        app(LeaseService::class)->terminate($lease, $landlord, 'départ');
-
-        $this->assertSame(PaymentStatus::Cancelled, $deposit->fresh()->status);
-        $log = Activity::query()->where('event', 'lease_termination_schedule_cancelled')->sole();
-        $this->assertSame([$deposit->reference_number], $log->properties['cancelled_deposits']);
-        $this->assertCount(8, $log->properties['cancelled'], 'Les loyers annulés restent listés seuls.');
-    }
-
     public function test_la_confirmation_de_la_resiliation_anticipee_annule_la_caution_encore_due(): void
     {
         [$lease, $landlord] = $this->leaseWithSchedule();
@@ -179,6 +135,9 @@ class LeaseExitScheduleTest extends TestCase
         $service->confirm($lease->fresh(), $landlord);
 
         $this->assertSame(PaymentStatus::Cancelled, $deposit->fresh()->status);
+        $log = Activity::query()->where('event', 'lease_termination_schedule_cancelled')->sole();
+        $this->assertSame([$deposit->reference_number], $log->properties['cancelled_deposits']);
+        $this->assertCount(6, $log->properties['cancelled'], 'Les loyers annulés restent listés seuls.');
     }
 
     /** Une caution réglée, en partie réglée ou en cours de paiement n'est pas annulée, et ne fait pas refuser la sortie. */
@@ -188,7 +147,7 @@ class LeaseExitScheduleTest extends TestCase
         $deposit = $this->deposit($lease);
         $deposit->forceFill(['status' => PaymentStatus::PartiallyPaid, 'metadata' => ['paid_amount' => 10_000]])->save();
 
-        app(LeaseService::class)->terminate($lease, $landlord, 'départ');
+        $this->sortirLe($lease, $landlord, '2026-12-05');
 
         $this->assertSame(LeaseStatus::Terminated, $lease->fresh()->status);
         $this->assertSame(PaymentStatus::PartiallyPaid, $deposit->fresh()->status);
@@ -197,7 +156,7 @@ class LeaseExitScheduleTest extends TestCase
         $paid = $this->deposit($paidLease);
         $paid->forceFill(['status' => PaymentStatus::Paid, 'paid_at' => now()])->save();
 
-        app(LeaseService::class)->terminate($paidLease, $paidLandlord, 'départ');
+        $this->sortirLe($paidLease, $paidLandlord, '2026-12-05');
 
         $this->assertSame(PaymentStatus::Paid, $paid->fresh()->status);
 
@@ -205,14 +164,30 @@ class LeaseExitScheduleTest extends TestCase
         [$openLease, $openLandlord] = $this->leaseWithSchedule();
         $open = $this->deposit($openLease);
         $open->forceFill(['metadata' => ['gateway' => [
-            'initiated_at' => now()->toIso8601String(),
+            'initiated_at' => Carbon::parse('2026-12-05 09:50:00')->toIso8601String(),
             'checkout_url' => 'https://pay.example/c/1',
             'transaction_id' => 'txn_1',
         ]]])->save();
 
-        app(LeaseService::class)->terminate($openLease, $openLandlord, 'départ');
+        $this->sortirLe($openLease, $openLandlord, '2026-12-05');
 
         $this->assertSame(PaymentStatus::Pending, $open->fresh()->status);
+    }
+
+    /** Départ demandé aujourd'hui, indemnité réglée, confirmé le jour dit ; l'horloge revient ensuite. */
+    private function sortirLe(Lease $lease, User $landlord, string $date): void
+    {
+        $avant = now()->toDateTimeString();
+        $service = app(EarlyTerminationService::class);
+        $service->request($lease, $landlord, ['effective_date' => $date]);
+        Invoice::query()->findOrFail($lease->fresh()->early_termination_invoice_id)
+            ->forceFill(['status' => InvoiceStatus::Paid])->save();
+        Carbon::setTestNow($date.' 10:00:00');
+        try {
+            $service->confirm($lease->fresh(), $landlord);
+        } finally {
+            Carbon::setTestNow($avant);
+        }
     }
 
     private function deposit(Lease $lease): LeasePayment

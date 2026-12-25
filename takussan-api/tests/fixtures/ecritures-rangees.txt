@@ -182,7 +182,6 @@ agence POST api/leases/{lease}/renew
 agence POST api/leases/{lease}/signature
 agence POST api/leases/{lease}/signature-request
 agence POST api/leases/{lease}/signature/otp
-agence POST api/leases/{lease}/terminate
 agence POST api/maintenance-requests
 agence POST api/maintenance-requests/{maintenanceRequest}/accept
 agence POST api/maintenance-requests/{maintenanceRequest}/confirm-resolution

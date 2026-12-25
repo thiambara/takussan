@@ -475,7 +475,6 @@ return [
         'without_agency' => 'Cette demande n\'est rattachée à aucune agence : elle ne peut pas devenir une fiche client.',
     ],
     'lease' => [
-        'cannot_terminate' => 'Seuls les baux actifs ou en attente de signature peuvent être résiliés.',
         'commission_forbidden' => 'Seul le personnel de l\'agence autorisé à ouvrir des baux fixe la commission et le négociateur.',
         'commission_locked' => 'La commission et le négociateur se fixent sur un bail en brouillon : une fois activé, sa commission est déjà répartie.',
         'currency_mismatch' => 'Le bail doit être dans la devise de l\'agence.',

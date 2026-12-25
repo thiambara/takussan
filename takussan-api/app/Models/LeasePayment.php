@@ -420,8 +420,8 @@ class LeasePayment extends AbstractModel implements HasAuditAgency
     /**
      * TCK-607 (E11, contrainte 3) — sans les loyers et charges d'un bail sorti dont la période commence
      * APRÈS sa sortie : bail `terminated` (date d'effet du préavis, à défaut le jour de
-     * `terminated_at` — la date que passent `LeaseService::terminate` et
-     * `EarlyTerminationService::confirm` à `LeaseExitScheduleService::cancelAfterExit`) ou `renewed`
+     * `terminated_at` — la date que passe `EarlyTerminationService::confirm` à
+     * `LeaseExitScheduleService::cancelAfterExit`) ou `renewed`
      * (sa `end_date`, coupée la veille de l'enfant par `LeaseRenewalService::handOver`).
      *
      * Les voies vivantes annulent déjà ces échéances ; ce filtre ferme ce qu'elles n'ont pas repris
