@@ -56,7 +56,7 @@ class PersonWho
         Lease::query()
             ->join('customers', 'customers.id', '=', 'leases.tenant_id')
             ->whereIn('customers.user_id', $ids)
-            ->whereIn('leases.status', User::ACTIVE_TENANT_LEASE_STATUSES)
+            ->locationsEnCours()
             ->orderBy('leases.id')
             ->get(['customers.user_id as person_id', 'leases.agency_id as agency_id'])
             ->each(fn ($row) => $rows->push([self::TENANT, (int) $row->person_id, $row->agency_id]));

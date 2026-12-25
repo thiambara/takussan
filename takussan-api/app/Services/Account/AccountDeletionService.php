@@ -592,7 +592,7 @@ class AccountDeletionService
 
     /**
      * TCK-1147 (P81.04) — les baux en cours qui bloquent l'effacement : ceux que
-     * `User::ACTIVE_TENANT_LEASE_STATUSES` juge en cours (préavis compris), et ceux qui attendent
+     * `Lease::ONGOING_STATUSES` juge en cours (préavis compris), et ceux qui attendent
      * leur signature. Une vente conclue n'en est plus un (TCK-3782, `Lease::scopeSaufVentesConclues()`).
      *
      * @return list<string>

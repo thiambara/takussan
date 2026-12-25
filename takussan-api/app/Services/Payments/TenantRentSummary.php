@@ -4,6 +4,7 @@ namespace App\Services\Payments;
 
 use App\Models\Customer;
 use App\Models\Enums\LeasePaymentType;
+use App\Models\Enums\LeaseType;
 use App\Models\Enums\PaymentProvider;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Lease;
@@ -55,12 +56,14 @@ final class TenantRentSummary
 
         $leases = $customerIds === [] ? collect() : Lease::query()
             ->whereIn('tenant_id', $customerIds)
+            // TCK-3786 — « Mon logement » et le loyer sont ceux d'une location : une vente n'a ni l'un ni l'autre.
+            ->where('type', '!=', LeaseType::Sale->value)
             // TCK-2851 — la carte « Mon logement » : la photo (`media`), le lieu (`address`), l'agent.
             ->with(['agency', 'property:id,title,agency_id', 'property.media', 'property.address', 'agent'])
             ->orderByDesc('start_date')
             ->orderByDesc('id')
             ->get();
-        $ongoing = $leases->filter(fn (Lease $l) => in_array($l->status?->value, Lease::ONGOING_STATUSES, true))->values();
+        $ongoing = $leases->filter(fn (Lease $l) => $l->estUneLocationEnCours())->values();
 
         $dues = $this->owedDues($customerIds, $today);
         $fees = $this->outstandingFees($customerIds);

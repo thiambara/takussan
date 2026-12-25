@@ -4,8 +4,10 @@ namespace Tests\Feature\Lease;
 
 use App\Jobs\Lease\ExpireEndedLeasesJob;
 use App\Models\Agency;
+use App\Models\Announcement;
 use App\Models\Booking;
 use App\Models\Customer;
+use App\Models\Enums\AnnouncementSeverity;
 use App\Models\Enums\BookingKind;
 use App\Models\Enums\BookingStatus;
 use App\Models\Enums\ContractType;
@@ -16,6 +18,7 @@ use App\Models\Enums\PaymentStatus;
 use App\Models\Enums\PropertyStatus;
 use App\Models\Lease;
 use App\Models\LeasePayment;
+use App\Models\MaintenanceRequest;
 use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Property;
 use App\Models\TenantOnboardingChecklist;
@@ -24,8 +27,12 @@ use App\Notifications\LeaseEarlyTerminationNotification;
 use App\Notifications\TenantInventoryReminderNotification;
 use App\Notifications\TenantWelcomeNotification;
 use App\Services\Account\AccountDeletionService;
+use App\Services\Admin\PersonWho;
+use App\Services\Announcements\AnnouncementResolver;
+use App\Services\Dashboard\DashboardTenantService;
 use App\Services\Lease\BauxEnCours;
 use App\Services\Lease\LeaseAttention;
+use App\Services\Messaging\MessagingReach;
 use App\Services\Model\LeaseService;
 use App\Services\Owners\OwnerDeparture;
 use App\Services\Pdf\DocumentPdfService;
@@ -414,5 +421,60 @@ class UneVenteNEstPasUneLocationTest extends TestCase
         $this->deleteJson("/api/properties/{$vente->property_id}")->assertSuccessful();
         $this->assertSame($rien, $retient($vente), 'le bien supprimé ne rouvre pas la vente');
         $this->deleteJson("/api/customers/{$vente->tenant_id}")->assertNoContent();
+    }
+
+    /* ─────────────── § 7 — l'espace de l'acheteur (P326.09) ─────────────── */
+
+    /** @return array<string, mixed> ce que le compte du client reçoit au titre d'une location en cours */
+    private function droitsDuLocataire(Property $bien): array
+    {
+        $client = User::query()->findOrFail($this->client->id);
+        $annonce = Announcement::query()->create([
+            'title' => ['fr' => 'Panne'], 'body' => ['fr' => 'Panne'], 'severity' => AnnouncementSeverity::Warning,
+            'segment' => ['audiences' => ['tenants']], 'starts_at' => now()->subMinute(), 'ends_at' => now()->addDay(), 'is_active' => true,
+        ]);
+        Sanctum::actingAs($client);
+        $droits = [
+            'role' => in_array('tenant', $client->profileTypes()->all(), true),
+            'role_precharge' => $client->load('tenantLeases')->hasActiveTenantLease(),
+            'signaler' => $client->can('openRequests', MaintenanceRequest::class),
+            'demande' => $this->postJson('/api/maintenance-requests', ['property_id' => $bien->id, 'title' => 'Fuite', 'category' => 'plumbing'])->status() === 201,
+            'annonce' => app(AnnouncementResolver::class)->matches($annonce, $client),
+            'cartes' => $this->getJson('/api/me/rent-summary')->assertOk()->json('data.lease') !== null,
+            'accueil' => app(DashboardTenantService::class)->summary($client)['leases']['active'] > 0,
+            'console' => in_array(PersonWho::TENANT, array_column(app(PersonWho::class)->forUserIds([$client->id])[$client->id] ?? [], 'kind'), true),
+        ];
+        Sanctum::actingAs($this->bailleur);
+
+        return $droits;
+    }
+
+    public function test_l_acheteur_n_est_pas_un_locataire_et_garde_son_contrat_et_l_agence(): void
+    {
+        $agent = User::factory()->withAgentProfile($this->agence)->create();
+        $vente = $this->vente(['status' => LeaseStatus::Active, 'agent_id' => $agent->id]);
+        $this->assertSame([], array_filter($this->droitsDuLocataire($vente->property)));
+
+        Sanctum::actingAs($this->client);
+        $this->assertNull($this->getJson('/api/me/rent-summary')->json('data.schedule_state'));
+        $this->getJson('/api/leases')->assertOk()->assertJsonPath('data.0.id', $vente->id);
+        $this->getJson("/api/leases/{$vente->id}")->assertOk();
+        $this->mock(DocumentPdfService::class, fn ($mock) => $mock->shouldReceive('stream')->once()->andReturn(response('contrat')));
+        $this->get("/api/leases/{$vente->id}/contract/pdf")->assertOk();
+        $this->assertSame([], app(MessagingReach::class)->outOfReach($this->client, [$agent->id]), "l'agent de la vente reste joignable");
+    }
+
+    public function test_un_locataire_garde_ses_droits_meme_s_il_achete(): void
+    {
+        $location = $this->location(['status' => LeaseStatus::Terminating]);
+        $tous = $this->droitsDuLocataire($location->property);
+        $this->assertSame($tous, array_filter($tous), 'locataire en préavis');
+
+        // La vente, plus récente, ne prend pas la place du logement.
+        $vente = $this->vente(['status' => LeaseStatus::Active, 'start_date' => now()->addDay()->toDateString()]);
+        $this->assertSame($tous, $this->droitsDuLocataire($location->property));
+        Sanctum::actingAs($this->client);
+        $this->getJson('/api/me/rent-summary')->assertJsonPath('data.lease.id', $location->id);
+        $this->postJson('/api/maintenance-requests', ['property_id' => $vente->property_id, 'title' => 'Fuite', 'category' => 'plumbing'])->assertForbidden();
     }
 }

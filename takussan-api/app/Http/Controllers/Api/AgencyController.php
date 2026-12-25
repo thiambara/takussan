@@ -173,7 +173,7 @@ class AgencyController extends Controller
             'agencyAdminProfiles',
             'serviceProviderProfile',
             'platformProfile',
-            'tenantLeases' => fn ($q) => $q->whereIn('leases.status', User::ACTIVE_TENANT_LEASE_STATUSES),
+            'tenantLeases' => fn ($q) => $q->locationsEnCours(),
             'media',
         ]);
 

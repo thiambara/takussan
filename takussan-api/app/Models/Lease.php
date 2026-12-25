@@ -50,7 +50,7 @@ class Lease extends AbstractModel implements HasMedia
     /**
      * P162.02 (TCK-1714) — les baux EN COURS : `active`, et `terminating`, dont le loyer reste dû
      * jusqu'à la date d'effet du préavis (`LeaseStatus`). Une seule définition, que lisent le
-     * locataire (`HasProfiles::ACTIVE_TENANT_LEASE_STATUSES`), le bailleur, l'agence, ses
+     * bailleur, l'agence, ses
      * statistiques, son compteur `active_leases_count` et l'instantané plateforme.
      */
     public const ONGOING_STATUSES = [LeaseStatus::Active->value, LeaseStatus::Terminating->value];
@@ -285,6 +285,26 @@ class Lease extends AbstractModel implements HasMedia
     public function dueSummary(): ?array
     {
         return $this->dueSummary;
+    }
+
+    /**
+     * TCK-3786 (P326.09, ADR-0151 § 7) — les LOCATIONS en cours, préavis compris : la seule définition de « locataire »
+     * (rôle `tenant`, demande d'intervention, annonces, cartes du logement et du loyer). L'acheteur d'une vente n'en est
+     * pas un. Colonnes qualifiées : elle se lit aussi à travers une jointure de `customers`, qui porte un `status`.
+     *
+     * @param  Builder<Lease>  $query
+     * @return Builder<Lease>
+     */
+    public function scopeLocationsEnCours(Builder $query): Builder
+    {
+        return $query->whereIn($query->qualifyColumn('status'), self::ONGOING_STATUSES)
+            ->where($query->qualifyColumn('type'), '!=', LeaseType::Sale->value);
+    }
+
+    /** {@see self::scopeLocationsEnCours()}, sur une ligne déjà lue (`status` et `type` chargés). */
+    public function estUneLocationEnCours(): bool
+    {
+        return in_array($this->status?->value, self::ONGOING_STATUSES, true) && $this->type !== LeaseType::Sale;
     }
 
     /**

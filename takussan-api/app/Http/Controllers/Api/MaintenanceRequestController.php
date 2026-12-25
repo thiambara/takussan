@@ -150,7 +150,7 @@ class MaintenanceRequestController extends Controller
         // TCK-1001 — un locataire en préavis (`terminating`) habite encore le logement : le
         // bail « en cours » se juge par la même liste que le rôle `tenant`.
         $isActiveTenant = $property->leases()
-            ->whereIn('status', User::ACTIVE_TENANT_LEASE_STATUSES)
+            ->locationsEnCours()
             ->whereHas('tenant', fn ($q) => $q->where('user_id', $user->id))
             ->exists();
         abort_unless($isStaff || $isActiveTenant, 403);

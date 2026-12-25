@@ -64,7 +64,7 @@ class DashboardTenantService
             $activeLeases = Lease::query()
                 ->whereIn('tenant_id', $customerIds)
                 // TCK-1001 — un bail en préavis est encore en cours pour le locataire.
-                ->whereIn('status', User::ACTIVE_TENANT_LEASE_STATUSES)
+                ->locationsEnCours()
                 ->count();
 
             $pendingBookings = Booking::query()

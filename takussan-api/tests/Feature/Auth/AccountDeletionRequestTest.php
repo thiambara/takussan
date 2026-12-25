@@ -190,7 +190,7 @@ class AccountDeletionRequestTest extends TestCase
 
     /**
      * TCK-1147 (P81.04) — un bail en préavis (`terminating`) est encore en cours, comme le juge
-     * `User::ACTIVE_TENANT_LEASE_STATUSES` : il bloque l'effacement, côté locataire comme côté
+     * `Lease::ONGOING_STATUSES` : il bloque l'effacement, côté locataire comme côté
      * bailleur, même sans échéance due.
      */
     public function test_blocked_by_a_terminating_lease_as_tenant_and_as_landlord(): void

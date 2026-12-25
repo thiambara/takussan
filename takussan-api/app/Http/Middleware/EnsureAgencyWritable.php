@@ -96,7 +96,7 @@ class EnsureAgencyWritable
 
         $agence = Property::query()->whereKey((int) $bien)
             ->whereHas('leases', fn ($bail) => $bail
-                ->whereIn('status', User::ACTIVE_TENANT_LEASE_STATUSES)
+                ->locationsEnCours()
                 ->whereHas('tenant', fn ($locataire) => $locataire->where('user_id', $user->id)))
             ->value('agency_id');
 
