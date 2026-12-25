@@ -206,12 +206,26 @@ class TableauxDeBordEnPlusieursDevisesTest extends ApiTestCase
         $this->assertSame([['currency' => 'EUR', 'collected' => '1000.00', 'commissions' => '50.00']], $mois['other_currencies']);
 
         $ligne = collect($this->getJson('/api/admin/agencies?sort=-revenue_30d')->assertOk()->json('data'))->firstWhere('id', $this->agency->id);
-        $this->assertSame('100000.00', $ligne['revenue_30d']);
+        // P328.01 — la liste dit la devise de `revenue_30d` : sans elle, l'écran taisait les autres.
+        $this->assertSame(['100000.00', 'XOF'], [$ligne['revenue_30d'], $ligne['currency']]);
         $this->assertSame([['currency' => 'EUR', 'revenue_30d' => '1000.00']], $ligne['other_currencies']);
 
         $sante = $this->getJson("/api/admin/agencies/{$this->agency->id}/health")->assertOk()->json('data');
         $this->assertEquals([100_000, 'XOF'], [$sante['revenue_30d'], $sante['currency']]);
         $argent = $this->getJson("/api/admin/agencies/{$this->agency->id}/money")->assertOk()->json('data');
         $this->assertSame(['100000.00', [['currency' => 'EUR', 'amount' => '1000.00']]], [$argent['payments_30d']['amount'], $argent['payments_30d']['other_currencies']]);
+    }
+
+    /** P328.01 (TCK-3794) — `GET /api/admin/agencies` : la devise de la ligne est celle de l'agence. */
+    public function test_la_liste_des_agences_dit_la_devise_d_une_agence_en_euros(): void
+    {
+        $this->apiActingAsRole('super_admin');
+        $this->agency->forceFill(['currency' => 'EUR'])->save();
+        $this->enEuros();
+
+        $ligne = collect($this->getJson('/api/admin/agencies')->assertOk()->json('data'))->firstWhere('id', $this->agency->id);
+
+        $this->assertSame(['1000.00', 'EUR'], [$ligne['revenue_30d'], $ligne['currency']]);
+        $this->assertSame([['currency' => 'XOF', 'revenue_30d' => '100000.00']], $ligne['other_currencies']);
     }
 }

@@ -25,6 +25,7 @@ use App\Services\Dashboard\AgencyRevenue;
 use App\Services\Kyc\AgencyKycState;
 use App\Services\Lead\ContactLeadService;
 use App\Services\Model\NotificationService;
+use App\Services\Payout\PayoutCalculator;
 use App\Sorts\CollatedNameSort;
 use App\Support\CaseInsensitive;
 use App\Support\Http\ParametreUnique;
@@ -214,7 +215,7 @@ class AgencyModerationController extends Controller
     }
 
     /**
-     * TCK-3080 — chaque ligne : la ressource d'admin, plus `kyc` (complet ou réduit), `plan`, `revenue_30d`, `city`,
+     * TCK-3080 — chaque ligne : la ressource d'admin, plus `kyc` (complet ou réduit), `plan`, `revenue_30d` et sa `currency`, `city`,
      * et `pending_upgrade` au seul `super_admin` (clé ABSENTE sinon). Abonnements et passages chargés par lot.
      *
      * @param  Collection<int, Agency>  $agencies
@@ -235,6 +236,8 @@ class AgencyModerationController extends Controller
                     : AgencyKycState::reduced((bool) $agency->is_verified, $agency->kyc_expires_at),
                 'plan' => AgencyAttention::plan($abonnements->get($agency->id)),
                 'revenue_30d' => AgencyRevenue::decimal($agency->revenue_30d),
+                // P328.01 — la devise de `revenue_30d` : sans elle, l'écran lit des francs et tait les autres devises.
+                'currency' => PayoutCalculator::agencyCurrency($agency)->value,
                 ...($autresDevises[$agency->id] ?? []),
                 'city' => $agency->city,
             ];
