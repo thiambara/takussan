@@ -2,7 +2,7 @@
  * TCK-594 (ADR-0039 §8) — les factures d'intervention, des deux côtés.
  *
  * Le prestataire lit SES factures et leur état, sans aucun geste. L'agence valide (refacturable ou
- * non), rejette avec un motif, ou fait payer une facture validée non refacturable — et le
+ * non), rejette avec un motif, ou fait payer une facture validée — et le
  * reversement créé s'ouvre pour suivre son approbation. Le dépassement du devis se lit avant le
  * geste. Le serveur juge tout ; ces tests gardent l'accord entre l'écran et lui.
  */
@@ -116,22 +116,40 @@ describe('ServiceProviderBillsTable — factures d’intervention (TCK-594)', ()
     await waitFor(() => expect(REJECT.mutateAsync).toHaveBeenCalledWith({ id: 501, rejection_reason: 'Travaux non conformes' }));
   });
 
-  it('paie une facture validée non refacturable, et ouvre le reversement créé', async () => {
-    avec(
-      { ...FACTURE, status: 'validated', exceeds_quote: false, abilities: PAYABLE },
-      { ...FACTURE, id: 503, reference_number: 'SPB-2026-0003', status: 'validated', rechargeable_to_landlord: true, abilities: PAYABLE },
-    );
+  it('paie une facture validée, et ouvre le reversement créé', async () => {
+    avec({ ...FACTURE, status: 'validated', exceeds_quote: false, abilities: PAYABLE });
     PAY.mutateAsync.mockResolvedValue({ data: { id: 31 } });
     const onPaid = vi.fn();
     render(withIntl(<ServiceProviderBillsTable mode="agency" onPaid={onPaid} />));
 
-    const payer = screen.getAllByRole('button', { name: 'Payer le prestataire' });
-    expect(payer).toHaveLength(1);
-    expect(screen.getByText('Imputée sur le reversement du bailleur')).toBeInTheDocument();
-    fireEvent.click(payer[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Payer le prestataire' }));
 
     await waitFor(() => expect(onPaid).toHaveBeenCalledWith(31));
     expect(PAY.mutateAsync).toHaveBeenCalledWith({ id: 501 });
+    expect(screen.queryByText(/reversement du bailleur/)).toBeNull();
+  });
+
+  // TCK-3702 (P314.02) — retenir la somme au bailleur ne paie pas le prestataire : le geste reste offert, et la
+  // ligne ne dit « imputée » que si un reversement l'a prise.
+  it.each([
+    ['à retenir', null, 'À retenir sur un reversement du bailleur', 'Imputée sur le reversement du bailleur'],
+    ['imputée', 88, 'Imputée sur le reversement du bailleur', 'À retenir sur un reversement du bailleur'],
+  ])('une facture refacturée se paie, et se dit « %s »', async (_etat, imputed_payout_id, dit, tait) => {
+    avec({ ...FACTURE, status: 'validated', rechargeable_to_landlord: true, imputed_payout_id, abilities: PAYABLE });
+    PAY.mutateAsync.mockResolvedValue({ data: { id: 32 } });
+    render(withIntl(<ServiceProviderBillsTable mode="agency" />));
+
+    expect(screen.getByText(dit)).toBeInTheDocument();
+    expect(screen.queryByText(tait)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Payer le prestataire' }));
+    await waitFor(() => expect(PAY.mutateAsync).toHaveBeenCalledWith({ id: 501 }));
+  });
+
+  it('TCK-3702 — payée, une facture refacturée dit encore ce que le bailleur doit supporter', () => {
+    avec({ ...FACTURE, status: 'paid', rechargeable_to_landlord: true, abilities: { ...PAYABLE, pay: false } });
+    render(withIntl(<ServiceProviderBillsTable mode="agency" />));
+    expect(screen.getByText('À retenir sur un reversement du bailleur')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Payer le prestataire' })).toBeNull();
   });
 
   it('TCK-3135 — chaque geste suit `abilities`, jamais le statut : rien pour qui n’a pas `payouts.create`, ni sur sa propre facture', () => {

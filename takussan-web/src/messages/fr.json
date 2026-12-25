@@ -5392,7 +5392,8 @@
         "cancelled": "Annulée",
         "draft": "À facturer"
       },
-      "rejectionReasonExemple": "Ex. : Montant différent du devis accepté"
+      "rejectionReasonExemple": "Ex. : Montant différent du devis accepté",
+      "toRecoverFromLandlord": "À retenir sur un reversement du bailleur"
     },
     "retour": {
       "titre": "Paiement",

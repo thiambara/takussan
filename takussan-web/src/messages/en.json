@@ -5435,7 +5435,8 @@
         "cancelled": "Cancelled",
         "draft": "To invoice"
       },
-      "rejectionReasonExemple": "e.g. Amount differs from the accepted quote"
+      "rejectionReasonExemple": "e.g. Amount differs from the accepted quote",
+      "toRecoverFromLandlord": "To be deducted from a landlord payout"
     },
     "retour": {
       "titre": "Payment",
