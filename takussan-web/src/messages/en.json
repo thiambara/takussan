@@ -274,6 +274,7 @@
         "masquer": "Hide “Get started”",
         "aFaire": "To do",
         "etapes": {
+          "numero": "Verify your number",
           "espace": {
             "premier_bien": "Publish a first property",
             "kyc": "Get the agency verified",
@@ -27572,6 +27573,7 @@
         "continuer": "Continue",
         "lien": "Get started, {fait} of {total}: {etape}",
         "etapes": {
+          "numero": "Verify your number",
           "premier_bien": "Propose a first property",
           "pieces": {
             "cni": "Send your ID document",
@@ -27580,6 +27582,7 @@
           }
         },
         "enPhrase": {
+          "numero": "Verify your number under “Security”.",
           "premier_bien": "Propose a first property to your agency.",
           "pieces": {
             "cni": "Send your ID document from “Your documents”.",

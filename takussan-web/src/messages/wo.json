@@ -264,6 +264,7 @@
         "masquer": "Masquer « Démarrer »",
         "aFaire": "À faire",
         "etapes": {
+          "numero": "Vérifier votre numéro",
           "espace": {
             "premier_bien": "Publier un premier bien",
             "kyc": "Faire vérifier l’agence",
@@ -27572,6 +27573,7 @@
         "continuer": "Continuer",
         "lien": "Démarrer, {fait} sur {total} : {etape}",
         "etapes": {
+          "numero": "Vérifiez votre numéro",
           "premier_bien": "Proposez un premier bien",
           "pieces": {
             "cni": "Envoyez votre pièce d’identité",
@@ -27580,6 +27582,7 @@
           }
         },
         "enPhrase": {
+          "numero": "Vérifiez votre numéro dans « Sécurité ».",
           "premier_bien": "Proposez un premier bien à votre agence.",
           "pieces": {
             "cni": "Envoyez votre pièce d’identité depuis « Vos pièces ».",
