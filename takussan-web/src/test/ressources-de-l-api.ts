@@ -62,6 +62,8 @@ const visites: DescriptionDeRessource = {
     'can_confirm', 'abilities',
     // TCK-3617 — l'avis au tiers d'une agence suspendue, servi quand les gestes le sont.
     'agency_suspension',
+    // TCK-3781 — la page publique du bien s'ouvre-t-elle : à la fiche seule.
+    'property_has_public_page',
   ],
   inclusions: { property: ['property'], visitor: ['visitor'], agent: ['agent'], customer: ['customer'] },
   calculees: [],
@@ -102,6 +104,8 @@ const reservations: DescriptionDeRessource = {
     'customer_reach',
     // TCK-3617 — l'avis au tiers d'une agence suspendue : à la fiche seule.
     'agency_suspension',
+    // TCK-3781 — la page publique du bien s'ouvre-t-elle : à la fiche seule.
+    'property_has_public_page',
   ],
   idToujours: false,
   // Ce que `show` charge est déjà dans `calculees`.
