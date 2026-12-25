@@ -2,6 +2,8 @@
 
 namespace App\Services\Agency;
 
+use App\Models\Agency;
+use App\Models\Enums\AgencyStatus;
 use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\AgentProfile;
 
@@ -23,5 +25,16 @@ final class PersonnelDeLAgence
         }
 
         return false;
+    }
+
+    /**
+     * TCK-3730 — l'agence est `inactive` et plus personne n'y est : elle suit la suspension pour la pénalité de loyer, la
+     * panne urgente et les invitations (même amendement, point 4). `inactive` avec du personnel, elle ne change pas.
+     */
+    public static function fermeeSansPersonnel(?int $agence): bool
+    {
+        return $agence !== null
+            && Agency::query()->whereKey($agence)->where('status', AgencyStatus::Inactive)->exists()
+            && ! self::reste($agence);
     }
 }

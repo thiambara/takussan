@@ -1302,6 +1302,8 @@ return [
         'intro_became_urgent' => 'Une demande de maintenance est passée en URGENTE pour le bien.',
         'job' => 'Liggéey : :title',
         'intro_escalation' => 'Laaj defar #:id (:title) dafa GAAW te kenn jàppagul ko ci lu ëpp 30 simili.',
+        // TCK-3730 (P318.03) — la seule adresse d'assistance, quand l'agence fermée n'a plus personne.
+        'assistance' => 'L\'agence :agency est fermée et n\'a plus aucun personnel : cette demande (n° :id, bien « :property ») vous revient.',
         'cta' => 'Jàppal laaj bii léegi.',
         'title' => 'Gaaw : :title',
         'title_escalation' => 'Gaaw lool : :title',

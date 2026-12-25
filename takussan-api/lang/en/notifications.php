@@ -1299,6 +1299,8 @@ return [
         'intro_became_urgent' => 'A maintenance request was raised to URGENT for the property.',
         'job' => 'Job: :title',
         'intro_escalation' => 'Maintenance request #:id (:title) is URGENT and has not been handled for more than 30 minutes.',
+        // TCK-3730 (P318.03) — la seule adresse d'assistance, quand l'agence fermée n'a plus personne.
+        'assistance' => 'The agency :agency is closed and has no staff left: this request (no. :id, property “:property”) comes to you.',
         'cta' => 'Please take charge of this request immediately.',
         'title' => 'Urgent: :title',
         'title_escalation' => 'Urgent escalation: :title',
