@@ -8731,7 +8731,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Le second facteur imposé par une agence à son équipe se contourne en changeant d'espace : le rôle d'un membre se modifie sans lui
 - Réf : P317.01
-- Statut : validé — PRIORITAIRE, faille de sécurité : `AgencyRolePolicy::assign` exige `BasePolicy::dansLEspaceDe`, donc l'espace ouvert de l'agence du rôle ; le refus reste le 404 déjà rendu ; tests : admin de deux agences, depuis l'espace de l'autre → 404 et rôle inchangé ; depuis le bon espace avec second facteur → accepté ; spec : ADR-0031, amendée par la session
+- Statut : fait · TCK-3684
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Middleware/RequireTwoFactor.php:69-111`, `takussan-api/app/Http/Controllers/Api/Profile/AgencyRoleController.php:41-42`, `takussan-api/app/Policies/AgencyRolePolicy.php:94-97`, `takussan-api/routes/api/agency-roles.php:37`
 - Constat :
@@ -8745,6 +8745,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : exiger l'espace de l'agence du profil visé dans la règle d'`assign`, comme TCK-3327 l'a fait ailleurs (`dansLEspaceDe`), ou juger le second facteur à l'agence de l'objet par `AgenceDeLObjet`, que le verrou de suspension lit déjà. Garde : pour chaque action d'`AGENCY_TWO_FACTOR` sans `{agency}`, un agent de deux agences n'aboutit pas depuis l'autre espace.
 - Mesure (2026-12-25, c4abe6997, mesureur) : relu `RequireTwoFactor::requestAgencyId`, `AgencyRoleController::update`, `AgencyRolePolicy::assign` ; test temporaire (retiré, base de test, vrais jetons, charge 5 à 8 sur 8 cœurs), agent sans second facteur, titulaire de toutes les capacités dans deux agences → membre de l'agence stricte : depuis l'espace de celle-ci 403 `two_factor_required`, depuis l'autre espace 200 et rôle changé en base ; en sens inverse, membre de l'agence libre depuis l'espace strict : 403 `two_factor_required`. Les autres gestes cités par l'entrée (invitation, taux, suspension, bail) n'ont pas été rejoués. Le constat tient pour cette route. Classement : V2, le correctif ferme un geste qu'un admin de deux agences peut faire aujourd'hui, et l'amendement d'ADR-0031 du 2026-12-23 (point 2) pose la règle de l'espace ouvert sans nommer l'affectation d'un rôle dans sa liste. Recommandation : ajouter `BasePolicy::dansLEspaceDe` à `assign`, dont ce contrôleur est le seul appelant trouvé ; le refus reste le 404 déjà rendu.
 - Mesure (2026-12-25, 432879f25, humain) : décision 233 du porteur du 2026-12-25 (« Je valide les pistes »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V2 : qui affecte un rôle, sous quel second facteur et depuis quel espace ».
+- Mesure (2026-12-25, a6a787ab0, humain) : implémenté par la session ; avant correctif, agent de deux agences sans second facteur, depuis l'espace de celle qui n'impose rien → 200, rôle changé dans l'autre (2 tests rouges) → `AgencyRolePolicy::assign` exige `dansLEspaceDe`, 404 et rôle inchangé, avec ou sans second facteur ; `AffectationDepuisUnAutreEspaceTest` 4 verts, classes voisines vertes.
 
 ### Un bailleur qui est admin d'une autre agence doit activer le second facteur pour résilier son bail ou restituer un dépôt
 - Réf : P317.02
