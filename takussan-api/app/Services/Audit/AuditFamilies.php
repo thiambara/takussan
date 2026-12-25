@@ -75,6 +75,7 @@ final class AuditFamilies
             'lease_payment_link_issued', 'lease_payment_link_revoked', 'open_checkout_overridden', 'payment_ignored',
             'payment_unignored', 'payout_method_unverified',
             'service_provider_bill.recharge_changed', 'service_provider_bill.resubmitted', // TCK-3704, TCK-3706
+            'service_provider_bill.rejected', 'service_provider_bill.validated', // TCK-3708
             'super_admin_agency_spotlight_granted', 'super_admin_agency_spotlight_revoked',
             'super_admin_boost_cancelled', 'super_admin_boost_offered', 'super_admin_boost_product_created',
             'super_admin_boost_product_updated', 'super_admin_credits_adjusted', 'super_admin_payout_approved',
@@ -101,7 +102,7 @@ final class AuditFamilies
             'conversation_reports_handled', 'document_verification_reset', 'property.approved',
             'property.archived_bulk', 'property.duplicate_resolved', 'property.duplicated', 'property.rejected',
             'property.report_resolved', 'property.resubmitted', 'property.unpublished_on_account_erasure', 'property.withdrawn', // TCK-3053
-            'property.visibility_bulk', 'review.moderated', 'super_admin_moderation_decision',
+            'property.visibility_bulk', 'review.moderated', 'review.published', 'super_admin_moderation_decision',
             'super_admin_tag_created', 'super_admin_tag_disabled', 'super_admin_tag_updated', 'tag.attached',
             'tag.detached',
         ],

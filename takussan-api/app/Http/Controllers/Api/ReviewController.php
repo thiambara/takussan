@@ -192,6 +192,7 @@ class ReviewController extends Controller
 
         $perPage = max(1, min((int) $request->input('per_page', 20), self::MAX_PER_PAGE));
         $paginator = $query->paginate($perPage);
+        Review::chargerLesDecideurs($paginator->getCollection());
 
         // Meta — le compteur de la file, dans le MÊME périmètre que la liste.
         $pendingCount = $isSelfFilter
@@ -340,6 +341,7 @@ class ReviewController extends Controller
             ->latest()
             ->paginate(max(1, min((int) $request->input('per_page', 10), self::MAX_PER_PAGE)));
         $page->getCollection()->each->setRelation('reviewable', $subject);
+        Review::chargerLesDecideurs($page->getCollection());
 
         return $this->json([
             'data' => ReviewResource::collection($page)->toArray($request),
@@ -387,6 +389,7 @@ class ReviewController extends Controller
         }
 
         $paginator = $query->paginate((int) $request->validated('per_page', 20));
+        Review::chargerLesDecideurs($paginator->getCollection());
 
         return $this->json([
             'data' => ReviewResource::collection($paginator->getCollection())->toArray($request),

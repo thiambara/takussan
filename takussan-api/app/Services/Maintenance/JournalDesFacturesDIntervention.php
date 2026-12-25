@@ -2,6 +2,7 @@
 
 namespace App\Services\Maintenance;
 
+use App\Models\Enums\ServiceProviderBillStatus;
 use App\Models\ServiceProviderBill;
 use App\Models\User;
 
@@ -14,6 +15,18 @@ final class JournalDesFacturesDIntervention
     public const RECHARGE_CHANGED_EVENT = 'service_provider_bill.recharge_changed';
 
     public const RESUBMITTED_EVENT = 'service_provider_bill.resubmitted';
+
+    public const VALIDATED_EVENT = 'service_provider_bill.validated';
+
+    public const REJECTED_EVENT = 'service_provider_bill.rejected';
+
+    /** TCK-3708 (P314.09) — valider ou rejeter : qui, et sur quels termes. */
+    public function decidee(ServiceProviderBill $facture, User $acteur): void
+    {
+        $facture->status === ServiceProviderBillStatus::Rejected
+            ? $this->ecrire($facture, $acteur, self::REJECTED_EVENT, 'Facture d\'intervention rejetée', ['rejection_reason' => $facture->rejection_reason])
+            : $this->ecrire($facture, $acteur, self::VALIDATED_EVENT, 'Facture d\'intervention validée', ['rechargeable_to_landlord' => (bool) $facture->rechargeable_to_landlord]);
+    }
 
     public function refacturationModifiee(ServiceProviderBill $facture, User $acteur, bool $avant): void
     {

@@ -13,6 +13,7 @@ use App\Http\Resources\ServiceProviderBillResource;
 use App\Models\Enums\Currency;
 use App\Models\Enums\ServiceProviderBillStatus;
 use App\Models\ServiceProviderBill;
+use App\Services\Lecture\Decideur;
 use App\Services\Maintenance\AvisDeRejetDeFacture;
 use App\Services\Maintenance\GestesDeLaFactureDIntervention;
 use App\Services\Maintenance\JournalDesFacturesDIntervention;
@@ -44,21 +45,29 @@ class ServiceProviderBillController extends Controller
             ->paginate($this->tailleDePage($request, 20));
 
         // P257.12 (ADR-0139 § 5) — une liste ne porte les gestes que demandés, jugés pour toute la page.
-        $lignes = collect($bills->items());
+        $lignes = $bills->getCollection();
+        // TCK-3708 — qui a décidé, lu en une fois pour les seules lignes qui le nomment.
+        $agence = $request->user()->staffAgencyId();
+        $nomme = fn (ServiceProviderBill $b): bool => Decideur::lisiblePar($request->user(), $agence, $b->agency_id, $b->provider_id);
+        $lignes->filter($nomme)->loadMissing('validator');
         $gestes = in_array('abilities', array_map('trim', explode(',', ParametreUnique::chaine($request, 'include') ?? '')), true)
             ? $this->gestes->pourLaPage($request->user(), $lignes->map(fn (ServiceProviderBill $b): int => (int) $b->id)->all())
             : [];
 
         return $this->paginated($bills, $lignes->map(
-            fn (ServiceProviderBill $b): array => ServiceProviderBillResource::make($b)->avecGestes($gestes[(int) $b->id] ?? null)->resolve($request),
+            fn (ServiceProviderBill $b): array => ServiceProviderBillResource::make($b)->avecGestes($gestes[(int) $b->id] ?? null)->avecDecideur($nomme($b))->resolve($request),
         )->all());
     }
 
     /** Une facture seule — la fiche, et la réponse d'un geste — avec les gestes de son lecteur. */
     private function fiche(ServiceProviderBill $bill, Request $request): JsonResponse
     {
+        $lecteur = $request->user();
+
         return $this->json(['data' => ServiceProviderBillResource::make($bill)
-            ->avecGestes($this->gestes->pour($request->user(), $bill))->resolve($request)]);
+            ->avecGestes($this->gestes->pour($lecteur, $bill))
+            ->avecDecideur(Decideur::lisiblePar($lecteur, $lecteur->staffAgencyId(), $bill->agency_id, $bill->provider_id))
+            ->resolve($request)]);
     }
 
     public function show(Request $request, int $bill): JsonResponse
@@ -201,10 +210,11 @@ class ServiceProviderBillController extends Controller
     {
         SegregationOfDuties::assertDistinct($request->user(), [$bill->provider_id], SegregationOfDuties::STEP_APPROVE);
 
-        return DB::transaction(function () use ($bill, $changes): ServiceProviderBill {
+        return DB::transaction(function () use ($bill, $request, $changes): ServiceProviderBill {
             $locked = ServiceProviderBill::query()->whereKey($bill->id)->lockForUpdate()->firstOrFail();
             abort_code_unless($locked->status === ServiceProviderBillStatus::PendingValidation, 422, 'service_provider_bill.not_pending');
             $locked->update($changes($locked));
+            $this->journal->decidee($locked, $request->user());
 
             return $locked->refresh();
         });
