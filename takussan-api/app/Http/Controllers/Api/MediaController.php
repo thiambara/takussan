@@ -9,8 +9,10 @@ use App\Models\Enums\InventoryStatus;
 use App\Models\Inventory;
 use App\Models\Lease;
 use App\Models\MaintenanceRequest;
+use App\Models\Property;
 use App\Models\User;
 use App\Services\Agency\AgenceDeLObjet;
+use App\Services\Property\PropertyRewriteModeration;
 use App\Support\Security\DroitsSousSuspension;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
@@ -62,6 +64,8 @@ class MediaController extends Controller
         // (TCK-1760). fresh() would discard our reference and could (theoretically) return null.
         $media->refresh();
 
+        $this->signalerPhotoDeBien($target, $media);
+
         return $this->json([
             'data' => (new MediaResource($media))->resolve($request),
         ], Response::HTTP_CREATED);
@@ -75,9 +79,23 @@ class MediaController extends Controller
 
         Gate::authorize('delete', $media);
 
+        $cible = $media->model;
         $media->delete();
 
+        $this->signalerPhotoDeBien($cible, $media);
+
         return $this->json(null, Response::HTTP_NO_CONTENT);
+    }
+
+    /**
+     * TCK-3646 (P310.05 ; ADR-0043, amendement du 2026-11-16) — une photo de bien ajoutée ou retirée ici est la même
+     * réécriture que par `properties/{p}/media` : elle repasse par la file de l'agence.
+     */
+    private function signalerPhotoDeBien(?Model $cible, Media $media): void
+    {
+        if ($cible instanceof Property && $media->collection_name === 'photos') {
+            app(PropertyRewriteModeration::class)->afterOffColumnRewrite($cible);
+        }
     }
 
     /**
