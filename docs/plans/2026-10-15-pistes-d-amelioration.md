@@ -10708,7 +10708,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Factures d'intervention : le motif de rejet écrit pour une facture se retrouve sous une autre, prêt à partir
 - Réf : P331.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3797
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/payments/ServiceProviderBillsTable.tsx:71-73,93-124,155`
 - Constat :
@@ -10718,6 +10718,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test sur le tableau en mode agence.
 - Piste : un motif par facture, ou le vider à l'ouverture et à l'annulation. Test : deux factures, le champ de la seconde s'ouvre vide.
 - Mesure (2026-12-25, 0c06dc4c7, mesureur) : relu `ServiceProviderBillsTable.tsx:71-131` ; test vitest temporaire (retiré), deux factures en mode agence → motif tapé sous la 501, « Annuler », « Rejeter » sur la 502 : le champ porte le motif de la 501, « Confirmer le rejet » est actif, l'appel part avec `{id: 502, rejection_reason: "Pièce non posée"}`. Même résultat sans passer par « Annuler ». Seul un rejet réussi vide le motif (lu). Le constat tient. Classement : A1, `rejection_reason` appartient à une facture dans l'appel, et la case « Refacturer » du même tableau est déjà rangée par facture ; correctif : ranger le motif par identifiant de facture, comme `rechargeable`, ce qui ne change rien quand on rouvre la même facture, sans texte neuf ni montant touché.
+- Mesure (2026-12-25, d2bbf8684, implementeur) : reproduit au rendu avant correctif : motif tapé sous la 501, champ de la 502 ouvert avec ce motif, par « Annuler » comme directement → 2 cas ajoutés à `ServiceProviderBillsTable.test.tsx`, rouges sans le correctif, verts avec ; 23 tests verts sur les deux fichiers du tableau.
 
 ### Fiche d'un bien : passer à « Médias », « Aperçu » ou un autre onglet efface toute la modification, sans prévenir
 - Réf : P331.03
