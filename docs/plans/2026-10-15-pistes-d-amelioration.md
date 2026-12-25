@@ -404,7 +404,7 @@ voie d'écriture (angle 13, puis 47).
 | 325 | Deux échéances posées sur le même objet par deux règles, dont la plus courte défait la plus longue (demande de réservation et pièces demandées de son dossier, visite proposée, bail en attente de signature et validité du code ou du lien, invitation et lien de paiement, sous `takussan-api/app/Services`), hors de la contre-offre de P299.02 : date promise à la personne dans un avis ou un écran, refus avant cette date — né de P299.02 | fait |
 | 326 | Contrats de vente (`LeaseType::Sale`) lus comme des baux de location (`Lease::ONGOING_STATUSES` et `active` dans `takussan-api/app/Services`, `takussan-api/app/Jobs/Lease`, `takussan-api/app/Listeners` : baux actifs, accueil du locataire, état des lieux, échéancier, préavis, expiration, audience « locataires »), hors du bien resté en ligne et de la seconde vente de P300.09 : acheteur traité en locataire, compte de baux gonflé, geste de location offert sur une vente — né de P300.09 | fait |
 | 327 | Bien passé `unavailable`, `under_maintenance`, `sold` ou `archived`, à la main ou en lot, alors que des demandes, visites, séjours confirmés ou baux y sont ouverts (`takussan-api/app/Services/Property/PropertyPublication.php`, `PropertyBulkArchiveService`, `AnnuleLesEngagementsDeSonObjet`, `takussan-web/src/components/property-dashboard`), hors du statut `rented` de P300.08 et de la suppression de P130.04 : personne prévenue de rien, demande encore acceptable, geste qui ne dit pas ce qu'il laisse ouvert — né de P300.08 | fait |
-| 328 | Clés des types du front absentes de LEUR ressource alors que leur nom existe ailleurs dans l'API (`takussan-web/src/types`, `takussan-web/src/lib/queries`, face à `takussan-api/app/Http/Resources` et aux tableaux rendus par les contrôleurs et les services : reversements, interventions, agences de la console, Radar), hors des réservations, des clients et des clauses du bail de P302.01 à P302.07 : ligne d'écran jamais rendue, repli `??` qui affiche une autre donnée — né de P302.01 et P302.03 | à faire |
+| 328 | Clés des types du front absentes de LEUR ressource alors que leur nom existe ailleurs dans l'API (`takussan-web/src/types`, `takussan-web/src/lib/queries`, face à `takussan-api/app/Http/Resources` et aux tableaux rendus par les contrôleurs et les services : reversements, interventions, agences de la console, Radar), hors des réservations, des clients et des clauses du bail de P302.01 à P302.07 : ligne d'écran jamais rendue, repli `??` qui affiche une autre donnée — né de P302.01 et P302.03 | fait |
 | 329 | Refus à code de l'API ramenés à une phrase générique sur les pages sans session (`takussan-web/src/components/share`, `radar-claim`, `lien-d-action`, `publication`, `contact`, alertes de recherche, `takussan-web/src/app/invitations`), hors du paiement par lien de P302.05 : consigne fausse (« réessayez » quand rien ne changera ou qu'il faut attendre), délai, plafond ou issue connus de l'API et tus — né de P302.05 | à faire |
 | 330 | Écritures d'API qui remplacent une liste ou un objet entier sans juger la version que l'auteur a lue (capacités d'un rôle, équipements d'un bien, chaîne de modèles IA, portée d'une fonction, membres d'une liste, sous `takussan-api/app/Http/Controllers/Api` et `takussan-api/app/Services`), hors des transitions de statut de l'angle 211, des colonnes JSON montrées en partie de l'angle 214 et des formulaires de P303.01 à P303.08 : ajout ou retrait d'un collègue défait par un second enregistrement, sans refus ni avis, alors que la publication d'un texte de lieu refuse déjà en 409 `place_text.changed` — né de P303.02 et P303.07 | à faire |
 | 331 | Gestes offerts à côté d'un formulaire modifié et non enregistré, sur la même page (publier, dépublier, archiver, dupliquer, changer de statut, joindre une pièce, changer d'onglet ou de section, sous `takussan-web/src/components`), hors des textes de lieu de P303.05, du mandat de P303.06 et des navigations de l'angle 316 : saisie perdue par le démontage du formulaire, annonce mise en ligne avec le texte d'avant alors que la correction est à l'écran — né de P303.05 et P303.06 | à faire |
@@ -441,6 +441,7 @@ voie d'écriture (angle 13, puis 47).
 | 362 | Argent d'une vente (`leases.sale_price`, `LeasePaymentType` sans type pour un prix ou un solde, `POST /api/leases/{id}/payments`, `takussan-api/app/Services/Payout`, `takussan-api/app/Services/Dashboard`, `takussan-web/src/components/payments`), hors des loyers à 0 F de P326.01 et de la commission de P304.04 : prix que rien ne permet d'encaisser ni de suivre, acompte rangé en caution détenue, relevé du bailleur muet sur la vente — né de P326.01 et P326.02 | à faire |
 | 363 | Bien rouvert après une archive, une maintenance ou une indisponibilité (`PropertyPublication::statusAttributes`, `PropertyObserver`, `BoostLifecycle::reconcile`, `takussan-web/src/components/property-dashboard`) : ce que le retrait a coupé et ce que le retour rend ou non — visibilité, date de publication, Vedette en pause, flux de calendrier, engagements annulés, favoris —, hors de la mise en file de modération déjà relevée et du retrait lui-même de l'angle 327 : bien « Disponible » mais hors ligne sans que l'écran le dise, reprise partielle — né de P327.03 et P327.08 | à faire |
 | 364 | Liens vers la page publique d'un bien posés dans les écrans, avis et e-mails de qui a déjà un dossier (client, visiteur, locataire, auteur d'un avis : `/properties/${slug}` sous `takussan-web/src/components`, cibles de `takussan-api/app/Domain/Notifications`), quand le bien est privé, archivé ou retiré, hors de la fiche de visite et de la fiche de réservation de P327.07 : page introuvable depuis son propre dossier, photos et adresse perdues pour qui occupe le logement — né de P327.07 | à faire |
+| 365 | Sommes d'argent encore écrites sans lire `currency` hors des tableaux de bord relevés par l'angle 268 (files de l'accueil de la console, `PaymentHistoryTotals`, `OwnerMaintenanceSummaryController`, `ServiceProviderBillStatementController`, `FinanceSummaryService`, `PayoutApprovalRule`, exports et PDF, sous `takussan-api/app/Services` et `takussan-api/app/Http/Controllers`) : devises mêlées dans un total, un seuil ou un relevé — né de P328.04 | à faire |
 
 
 ---
@@ -10237,3 +10238,121 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : ajouter les interventions ouvertes à la liste montrée au moment du geste ; dire dans le dialogue que les engagements de conversation s'annulent ; ouvrir le même dialogue depuis la question de disponibilité ; décider si le bailleur est prévenu.
 - Mesure (2026-12-25, d56a548e7, mesureur) : relu `cancelOpenMaintenance()`, `AnnuleLesEngagementsDeSonObjet::CLOS`, `DemandesOuvertes`, `PasserLeBienDialog.tsx`, `RadarAvailabilityCheck::answer()`, `QuestionDeDisponibilite.tsx` et TCK-3542 ; test temporaire par HTTP (retiré ; biens, clients et demandes posés par fabrique, base de test, notifications et rendu du contrat simulés, charge 5 à 6 sur 8 cœurs), un bien par statut avec une intervention `assigned` et un engagement de conversation `open` → `archived` et `sold` : intervention toujours `assigned`, engagement `cancelled` (`object_closed`) ; `unavailable` et `under_maintenance` : les deux inchangés ; suppression (témoin) : intervention `cancelled`, un avis. `open-requests` rend `bookings: []`, `visits: []` : ni l'intervention ni l'engagement n'y sont. Aucune ligne `app_notifications` pour les quatre statuts, donc rien au bailleur, le geste étant fait par l'administrateur de l'agence. Question de disponibilité, une candidature en attente : `rented` et `sold` → 200, statut changé, et la réponse ne dit rien de la candidature. Les quatre points tiennent. Une précision : « Rien n'est refusé ni annulé d'office » ne paraît que si une demande ou une visite est ouverte (lu) ; sans elle, le dialogue ne dit rien des engagements. Classement : V7, texte neuf, contenu du dialogue et avis neuf ; TCK-3542 a laissé la question de disponibilité hors de son périmètre. Recommandation : montrer les interventions ouvertes dans la liste, sans les annuler d'office (un bien vendu ou archivé peut avoir des travaux à finir) ; dire dans le dialogue « Vendu » que les engagements pris en conversation s'annulent ; ouvrir le même dialogue depuis la question ; prévenir le bailleur se décide à part. À juger avec P327.04, qui étend la même liste.
 - Mesure (2026-12-25, 433563bc4, delegue) : relu l'entrée et la `Mesure` du mesureur, `AnnuleLesEngagementsDeSonObjet::CLOS`, `PasserLeBienDialog.tsx` et ses cinq points d'appel, les textes `bienLoue`, `RadarAvailabilityCheck::answer()`, `QuestionDeDisponibilite.tsx` et l'ADR-0130 § 7 ; aucun test lancé → les quatre points tiennent par lecture. `sold` annule les engagements, `rented` non : la phrase ne va que dans le dialogue « Vendu ». `demandes.aide` n'a qu'un lecteur, ce dialogue, et le terme « engagement » est celui des écrans de messagerie. Délégation : V7, choix mineur et réversible en un commit : deux libellés qui disent ce que fait déjà le code, appuyés par l'ADR-0130 § 7 (décision 3 du porteur : un objet clos annule ses engagements), écrits sur le modèle de la phrase conditionnelle voisine (« S’il est en Vedette… »). Pour le reste, recommandé : montrer les interventions ouvertes en lecture, avec un lien vers leur fiche, sans les annuler ; ouvrir le même dialogue depuis la question pour « loué » et « vendu », la réponse restant notée ; un avis au bailleur se décide à part, c'est un message neuf.
+
+## Angle 328 — Clés attendues par le front et absentes de leur ressource : la devise, surtout
+
+*Exploré le 2026-12-25 sur `pre-dev` 75098f359, par l'explorateur, sans sous-agent. Relevé de départ : des scripts de lecture (hors dépôt) qui comparent les clés des types de `takussan-web/src/types` et de `takussan-web/src/lib/queries` aux clés écrites dans l'API. Aucune clé lue par un composant n'est absente de toute l'API : les écarts sont des clés servies ailleurs, et la plus fréquente est `currency`. Mesures par des fichiers de test temporaires (retirés), API par HTTP sur la base de test et écrans montés sous Vitest avec la réponse mesurée, charge 5 à 6 sur 8 cœurs.*
+
+*Portée des entrées sur la devise : la base de développement (lue en `SELECT`) n'a que des agences, des biens et des baux en XOF, donc rien ne s'y voit. Le cas reste ouvert : une agence peut naître en EUR, USD ou XAF par la console (`StoreAgencyOnboardingRequest`) et par l'inscription (`HostIndividualOnboardRequest`), puis sa devise est verrouillée (P268.04). Sans constat après lecture, ressource face à son type : reversements, interventions, Radar, biens, fiche et KYC d'une agence de la console, visites, documents, collaborateurs, avis, factures de prestataire, commissions. Non relu : annonces, conversations et messages en détail.*
+
+### La liste des agences de la console écrit 1 000 € « 1 000 F », et tait les autres devises de l'agence
+- Réf : P328.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Controllers/Api/Admin/AgencyModerationController.php:223-233`, `takussan-api/app/Http/Resources/Api/Admin/AgencyResource.php`, `takussan-web/src/types/super-admin.ts:27-30`, `takussan-web/src/components/admin/super/agences/ListeDesAgences.tsx:314-317`, `takussan-web/src/lib/format/par-devise.ts:89-95`
+- Constat :
+  - `lignes()` pose `revenue_30d` et `other_currencies`, sans `currency` ; la ressource ne l'a pas non plus (lu). Le type `AdminAgency` la déclare, facultative.
+  - mesuré, agence en EUR avec un loyer de 1 000 € et un de 50 000 F encaissés : `GET /api/admin/agencies` rend `"revenue_30d":"1000.00","other_currencies":[{"currency":"XOF","revenue_30d":"50000.00"}]`, et aucune `currency`.
+  - mesuré, `ListeDesAgences` montée avec cette ligne : la cellule dit « 1 000 F ». Les 50 000 F n'y sont pas. `montantsLus` rend `undefined` dès que `currency` manque, donc une agence en XOF qui encaisse aussi des euros ne les montre pas davantage (lu).
+  - La fiche de la même agence sert sa devise (`health`, `money`) et la dit juste (lu).
+  - Suite de P268.06 (TCK-3242) et P268.09 (TCK-3246), closes : l'API a gagné `other_currencies` et l'écran son lecteur, mais pas la clé qui les relie. `takussan-api/tests/Feature/Dashboard/TableauxDeBordEnPlusieursDevisesTest.php:208-210` vérifie les deux premières sans demander `currency`.
+  - Établi comment : lecture, test temporaire par HTTP, puis rendu temporaire de la liste.
+- Piste : rendre `currency` dans la ligne ; la rendre obligatoire dans le type ; l'exiger dans le test cité, et un test de la liste avec deux devises.
+
+### L'accueil de la console tait l'argent encaissé dans une autre devise que le franc
+- Réf : P328.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Reporting/PlatformMetricsSnapshotter.php:104-117,181-226`, `takussan-web/src/lib/queries/accueil-console-cles.ts:68-77`, `takussan-web/src/components/admin/super/accueil/CeMois.tsx:60,180-186`
+- Constat :
+  - mesuré, mêmes encaissements : `GET /api/admin/console/home` rend pour `collected` `"value":"50000.00","other_currencies":[{"currency":"EUR","value":"1000.00",…}]`, et de même 50 € pour `platform_fees`.
+  - Le type `ChiffreDuMois` n'a pas `other_currencies`, et aucun des deux dessins (bureau, téléphone) ne la lit (lu).
+  - mesuré, `CeMois` et `CeMoisTelephone` montés avec cette réponse : « Encaissé 50 000 F CFA », « Frais plateforme 2 500 F CFA », « 50 k F encaissés ». Rien ne dit les euros.
+  - Les Rapports de la console, eux, lisent la clé (`takussan-web/src/components/reporting/BandeauDuMois.tsx:87`, lu) : les deux écrans se contredisent pour le même mois.
+  - Établi comment : lecture, test temporaire par HTTP, rendu temporaire.
+- Piste : ajouter la clé au type, dire les montants par devise avec les outils de `par-devise.ts`, et un test des deux dessins avec deux devises.
+
+### Le carnet des bailleurs d'une agence en euros écrit « 900 F » pour 900 €
+- Réf : P328.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Controllers/Api/OwnerProfileController.php:122-126`, `takussan-api/app/Services/Owners/OwnerDirectory.php:318,360-363`, `takussan-web/src/lib/queries/owners.ts:85-88,176-177`, `takussan-web/src/components/owners/OwnersList.tsx:135`, `takussan-web/src/components/owners/carnet/pieces.tsx:158,325`
+- Constat :
+  - mesuré, `GET /api/owners` d'une agence en EUR : la ligne rend `"remaining_to_pay":900,"collected_this_month":1000,"other_currencies":[{"currency":"XOF","remaining_to_pay":45000,…}]`, et `meta.summary` le même couple ; ni l'une ni l'autre ne dit la devise du premier montant.
+  - L'écran passe `null` comme devise à `montantsDe`, aux trois endroits (lu), et `null` se lit « F ».
+  - mesuré, `CarteDuBailleur` montée avec cette ligne : « Reste à verser 900 F + 45 000 F ». Le premier montant est en euros : la phrase invite à additionner deux monnaies.
+  - La fiche du même bailleur reçoit la devise et la dit (lu). `takussan-web/src/components/owners/__tests__/devises-du-bailleur.test.tsx` ne monte la carte que pour une agence en francs.
+  - Établi comment : lecture, test temporaire par HTTP, rendu temporaire de la carte ; la table et la tête du carnet sont lues seulement.
+- Piste : servir `currency` sur la ligne et dans `meta.summary`, la passer à la place de `null`, et ajouter au test une agence en euros.
+
+### Deux files de l'accueil de la console additionnent les devises et disent la somme en francs
+- Réf : P328.04
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Admin/PaymentSupervisionService.php:259-271`, `takussan-api/app/Services/Admin/ConsoleHome/Queues/PaymentsFailedQueue.php:28-36`, `takussan-api/app/Services/Admin/ConsoleHome/Queues/PayoutsToApproveQueue.php:26-37`, `takussan-web/src/components/admin/super/accueil/ATraiter.tsx:87-94`
+- Constat :
+  - mesuré, un loyer de 1 000 € et un de 50 000 F en échec : la file « Paiements en échec » de `GET /api/admin/console/home` rend `"count":2,"amount":"51000.00"`. L'écran l'écrit par `montantCourt` sans devise, donc en francs (lu).
+  - « Reversements à approuver » fait la même somme, `SUM(net_amount)` sans lire `currency` (lu, non joué).
+  - Le même service groupe pourtant par devise pour les chiffres de la page Paiements (`metric`, l. 227-241, lu).
+  - Ces files ne sont pas citées par P268.06, qui visait les tableaux de bord et les instantanés de la plateforme.
+  - Établi comment : lecture et test temporaire par HTTP.
+- Piste : grouper par devise, servir une liste de montants, les dire à la suite ; un test par file avec deux devises.
+
+### La colonne « Membres » de la liste des agences ne compte pas les administrateurs
+- Réf : P328.05
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Controllers/Api/Admin/AgencyModerationController.php:375-401`, `takussan-api/app/Models/User.php:302-310`, `takussan-web/src/components/admin/super/agences/ListeDesAgences.tsx:310-311`
+- Constat :
+  - `memberCountSubquery()` unit bailleurs, agents et prestataires, sans `agency_admin_profiles` (lu).
+  - mesuré, agence qui n'a que son administrateur : `members_count` vaut 0 dans `GET /api/admin/agencies`, et `GET /api/admin/agencies/{id}/team` rend 1 personne. Une agence neuve se lit donc vide, et le tri par membres la classe parmi les agences sans personne.
+  - P119.01 (TCK-1269), close, a fait entrer l'administrateur dans `scopeMembreDe`, que lit l'onglet Équipe ; ce compte écrit en SQL n'a pas suivi. Les deux diffèrent aussi dans l'autre sens : lui compte les prestataires, l'onglet non.
+  - `profileAgencies()` de `takussan-api/app/Http/Resources/Api/Admin/UserListResource.php:36` et de `takussan-api/app/Http/Resources/Api/Admin/UserDetailResource.php:79` oublie de même les agences d'un administrateur ; aucun écran qui la lise n'a été trouvé (lu).
+  - Établi comment : lecture et test temporaire par HTTP.
+- Piste : ajouter les administrateurs à la requête, décider si un prestataire est un « membre », et un test qui compare le compte de la liste à celui de l'onglet.
+
+### Le premier chiffre montré à un bailleur invité est un loyer sans devise
+- Réf : P328.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Controllers/Api/Me/InviteSummaryController.php:92-106`, `takussan-web/src/lib/resume-d-invite.ts:19`, `takussan-web/src/components/onboarding/invite/CeQuiVousAttend.tsx:84-92`
+- Constat :
+  - `lastRent()` ne lit que `id`, `amount` et `paid_at`, et ne rend que le montant et la date (lu) ; la devise est sur la ligne lue.
+  - L'écran l'écrit `montantCourt(loyer.amount)`, sans devise, donc en francs (lu). Un loyer de 1 000 € s'y dirait « 1 000 F » (à vérifier).
+  - Établi comment : lecture seule.
+- Piste : lire et rendre `currency`, la passer au format, un test avec un loyer en euros.
+
+### D'autres écrans écrivent un montant en francs parce que sa devise ne leur est pas servie
+- Réf : P328.07
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Admin/ModerationDossierPresenter.php:196`, `takussan-web/src/components/admin/super/moderation/DossierDeModeration.tsx:710,745`, `takussan-web/src/lib/queries/inventory.ts:308-325`, `takussan-web/src/components/inventory/terrain/ParcoursDeTerrain.tsx:93,185-192`, `takussan-web/src/components/inventory/terrain/EcranDUnePiece.tsx:602,611`, `takussan-web/src/components/maintenance/fiche/FicheDIntervention.tsx:300`, `takussan-web/src/components/owners/fiche/FicheDuBailleur.tsx:691`
+- Constat :
+  - Dossier de modération : l'API sert le prix du bien sans sa devise, et l'écran l'écrit en francs (lu). Un bien neuf est toujours en XOF (`StorePropertyRequest`, P268.04) : seul un bien ancien peut être concerné.
+  - État des lieux de sortie : la caution et les retenues s'écrivent sans devise. `LeaseResource` porte `currency` (l. 105), mais le type `ContexteDuBail` ne la déclare pas (lu). C'est le cas le plus exposé : un bail peut être dans la devise d'une agence en euros.
+  - Coût réel d'une intervention et plafond de travaux d'un bailleur : `montantCourt` sans devise ; `MaintenanceRequestResource` ne rend de devise que pour le devis (`quote_currency`) (lu).
+  - Établi comment : lecture ; aucun de ces écrans n'a été monté avec une autre devise.
+- Piste : servir ou déclarer la devise à chaque endroit, la passer au format, en commençant par l'état des lieux.
+
+### Rien n'oblige une réponse qui porte un montant à dire sa devise, et le front se tait
+- Réf : P328.08
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/lib/format/par-devise.ts:86-95`, `takussan-web/src/components/console/DataTable.tsx:109-125`, `takussan-web/src/types/super-admin.ts:27-30`, `takussan-web/src/types/__tests__/contrat-de-l-api.test.ts`
+- Constat :
+  - Une devise absente vaut XOF au format, et `montantsLus` retombe sur la valeur seule quand `currency` manque, « API d'avant » selon son commentaire (lu). C'est ce qui a laissé passer P328.01 : `other_currencies` est là, et l'écran la jette sans rien dire.
+  - Le contrat des types posé par P302.07 (TCK-3560) ne couvre que la réservation, son paiement, le bail et le client ; son reste dit « étendre la garde ressource par ressource ». `AdminAgency` et `OwnerProfileSummary` n'y sont pas (lu).
+  - Établi comment : lecture.
+- Piste : faire échouer `montantsLus` et `montantsDe` en test quand `other_currencies` existe sans devise principale ; côté API, un test qui refuse une réponse portant `other_currencies` sans `currency` ; étendre le contrat à ces deux types.
+
+### Petites améliorations : clés déclarées que la ressource n'émet pas, et que personne ne lit
+- Réf : P328.09
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/app/Http/Resources/SavedSearchResource.php:23`, `takussan-web/src/lib/queries/saved-searches.ts:39`, `takussan-web/src/types/review.ts:11`, `takussan-web/src/types/super-admin.ts:1408-1413`, `takussan-web/src/lib/queries/super-admin.ts:1141`, `takussan-web/src/lib/owner-onboarding.ts:43`
+- Constat :
+  - `results_count` d'une recherche enregistrée est obligatoire dans le type, mais n'est pas dans `SAVED_SEARCH_FIELDS` : la ressource rend alors `null`, qui se lit comme « aucun compte » (lu).
+  - Jamais émises par leur ressource : `replied_by_id` d'un avis, `location.region`, `location.country` et `agency.slug` d'un bien de la console, `metadata` d'une invitation en attente de la console (deux fixtures d'`operateurs.test.tsx` la posent), `thumbnail_url` d'un bien de l'inscription du bailleur (lu).
+  - Aucun lecteur trouvé pour ces clés, donc aucun défaut visible aujourd'hui.
+  - Établi comment : scripts de comparaison par nom, puis lecture de chaque type et de chaque ressource.
+- Piste : retirer ces clés des types et des fixtures ; demander `results_count` ou l'ôter.
