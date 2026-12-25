@@ -4509,7 +4509,8 @@
       },
       "lease": {
         "notice_given": "Notice was given, effective {date}.",
-        "renewed": "The lease was renewed from {date}."
+        "renewed": "The lease was renewed from {date}.",
+        "notice_withdrawn": "Notice was withdrawn: the lease continues."
       },
       "lease_payment": {
         "due_soon": "Rent is due on {date}.",

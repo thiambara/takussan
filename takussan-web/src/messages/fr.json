@@ -4466,7 +4466,8 @@
       },
       "lease": {
         "notice_given": "Un préavis a été donné, effectif le {date}.",
-        "renewed": "Le bail a été renouvelé à partir du {date}."
+        "renewed": "Le bail a été renouvelé à partir du {date}.",
+        "notice_withdrawn": "Le préavis a été retiré : le bail continue."
       },
       "lease_payment": {
         "due_soon": "Le loyer arrive à échéance le {date}.",

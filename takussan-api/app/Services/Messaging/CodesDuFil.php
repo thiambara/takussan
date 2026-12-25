@@ -102,6 +102,8 @@ final class CodesDuFil
         // TCK-3743 — annulée par la sortie du bail ou son renouvellement : plus rien n'est à payer.
         'lease_payment.cancelled' => ['objet' => 'lease_payment', 'nature' => self::NATURE_EVENEMENT, 'data' => ['due_date'], 'eteint' => self::LOYER_ATTENDU],
         'lease.notice_given' => ['objet' => 'lease', 'nature' => self::NATURE_EVENEMENT, 'data' => ['effective_date']],
+        // TCK-3747 — le préavis repris, sans date : le bail continue.
+        'lease.notice_withdrawn' => ['objet' => 'lease', 'nature' => self::NATURE_EVENEMENT, 'data' => []],
         'lease.renewed' => ['objet' => 'lease', 'nature' => self::NATURE_EVENEMENT, 'data' => ['renewed_lease_id', 'start_date']],
         'inventory.awaiting_signature' => ['objet' => 'inventory', 'nature' => self::NATURE_EVENEMENT, 'data' => ['type'], 'attend' => true],
         // TCK-2967 — une partie a signé (`party` : le CODE du rôle, `tenant` ou `landlord`) : clôt l'attente

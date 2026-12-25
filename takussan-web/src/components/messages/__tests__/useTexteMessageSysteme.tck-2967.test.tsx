@@ -42,6 +42,11 @@ describe('useTexteMessageSysteme — TCK-2967', () => {
       .toBe('L’échéance du 28 décembre 2026 a été annulée : elle n’est plus à payer.');
   });
 
+  it('dit le préavis retiré (TCK-3747)', () => {
+    expect(dire({ object: objet('lease'), code: 'lease.notice_withdrawn', data: {} }))
+      .toBe('Le préavis a été retiré : le bail continue.');
+  });
+
   it('dit l’état des lieux signé par tous et la visite annulée', () => {
     expect(dire({ object: objet('inventory'), code: 'inventory.signed', data: { type: 'move_out' } }))
       .toBe('L’état des lieux est signé par toutes les parties.');
