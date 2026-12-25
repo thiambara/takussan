@@ -21,6 +21,8 @@ const chemin = vi.hoisted(() => ({ courant: '/app' }));
 const routeur = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }));
 const choisirLangue = vi.hoisted(() => vi.fn());
 const deconnecter = vi.hoisted(() => vi.fn(() => Promise.resolve()));
+const charger = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/charger-la-page', () => ({ chargerLaPage: charger }));
 vi.mock('next/navigation', () => ({
   usePathname: () => chemin.courant,
   useRouter: () => routeur,
@@ -219,7 +221,7 @@ describe('TCK-2491 (ADR-0090 §2) — l’en-tête de la colonne et le menu du c
     menu = await screen.findByRole('menu');
     await u.click(within(menu).getByRole('menuitem', { name: 'Déconnexion' }));
     expect(deconnecter).toHaveBeenCalled();
-    await waitFor(() => expect(routeur.replace).toHaveBeenCalledWith('/fr'));
+    await waitFor(() => expect(charger).toHaveBeenCalledWith('/fr'));
   });
 
   // Revue adverse (I2) — dans le tiroir (menu dans un dialogue modal), le voile interne de Base UI n'est

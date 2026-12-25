@@ -22,6 +22,10 @@
  *      `src/app/api/auth/` — c'est la forme qu'avait la server action `logoutAction`, dont le
  *      client n'apprenait jamais l'effet.
  *
+ *   3. (TCK-3690, P319.03) un écran qui prend `logout` au contexte sans être nommé dans `HORS_DES_MENUS` : un menu se
+ *      déconnecte par `useSeDeconnecter`, qui finit par un chargement complet. Une navigation de Next laissait les pages
+ *      du compte dans la mémoire de l'onglet, et « Précédent » les rendait.
+ *
  * ## Ce qu'elle ne voit pas
  *
  * Une URL construite (`fetch(\`/api/auth/${x}\`)`) ou un appel via un utilitaire intermédiaire.
@@ -129,5 +133,35 @@ describe('TCK-509 — un seul chemin pour ouvrir et fermer une session côté cl
       (f) => !f.chemin.startsWith('src/app/api/auth/') && EFFACE_LE_COOKIE.test(f.texte),
     ).map((f) => f.chemin);
     expect(fautifs, 'le client n’apprendrait jamais cet effacement — passer par useAuth().logout').toEqual([]);
+  });
+});
+
+describe('TCK-3690 — la déconnexion voulue finit par un chargement complet', () => {
+  /** Ceux qui ferment une session SANS quitter la page : elle reprend sur place, pour un autre compte ou pour le même. */
+  const HORS_DES_MENUS = [
+    'src/app/invitations/accept/EntreeDInvitation.tsx',
+    'src/components/auth/GardeDoubleFacteur.tsx',
+    'src/components/auth/ReinitialiserSessionClient.tsx',
+    'src/components/favorites/SuiviDesFavoris.tsx',
+    'src/components/radar-claim/RadarClaimReception.tsx',
+  ];
+  const PREND_LOGOUT = /\{[^{}]*\blogout\b[^{}]*\}\s*=\s*useAuth\(\)/;
+
+  it('seul `useSeDeconnecter` prend `logout`, hors des écrans nommés', () => {
+    const preneurs = FICHIERS.filter(({ texte }) => PREND_LOGOUT.test(texte)).map(({ chemin }) => chemin).sort();
+    expect(preneurs).toEqual([...HORS_DES_MENUS, 'src/hooks/useSeDeconnecter.ts'].sort());
+  });
+
+  it('les sept gestes « Se déconnecter » passent par lui', () => {
+    const menus = FICHIERS.filter(({ texte }) => /= useSeDeconnecter\(\)/.test(texte)).map(({ chemin }) => chemin);
+    expect(menus.sort()).toEqual([
+      'src/components/layout/FeuilleDuCompte.tsx',
+      'src/components/layout/MenuDuCompte.tsx',
+      'src/components/layout/UserMenu.tsx',
+      'src/components/layout/console/CompteDeConsole.tsx',
+      'src/components/navigation-publique/EcranDuCompte.tsx',
+      'src/components/navigation-publique/MenuMonEspace.tsx',
+      'src/components/profile/sommaire/pieces.tsx',
+    ]);
   });
 });
