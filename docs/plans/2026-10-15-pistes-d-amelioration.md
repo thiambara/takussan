@@ -406,7 +406,7 @@ voie d'écriture (angle 13, puis 47).
 | 327 | Bien passé `unavailable`, `under_maintenance`, `sold` ou `archived`, à la main ou en lot, alors que des demandes, visites, séjours confirmés ou baux y sont ouverts (`takussan-api/app/Services/Property/PropertyPublication.php`, `PropertyBulkArchiveService`, `AnnuleLesEngagementsDeSonObjet`, `takussan-web/src/components/property-dashboard`), hors du statut `rented` de P300.08 et de la suppression de P130.04 : personne prévenue de rien, demande encore acceptable, geste qui ne dit pas ce qu'il laisse ouvert — né de P300.08 | fait |
 | 328 | Clés des types du front absentes de LEUR ressource alors que leur nom existe ailleurs dans l'API (`takussan-web/src/types`, `takussan-web/src/lib/queries`, face à `takussan-api/app/Http/Resources` et aux tableaux rendus par les contrôleurs et les services : reversements, interventions, agences de la console, Radar), hors des réservations, des clients et des clauses du bail de P302.01 à P302.07 : ligne d'écran jamais rendue, repli `??` qui affiche une autre donnée — né de P302.01 et P302.03 | fait |
 | 329 | Refus à code de l'API ramenés à une phrase générique sur les pages sans session (`takussan-web/src/components/share`, `radar-claim`, `lien-d-action`, `publication`, `contact`, alertes de recherche, `takussan-web/src/app/invitations`), hors du paiement par lien de P302.05 : consigne fausse (« réessayez » quand rien ne changera ou qu'il faut attendre), délai, plafond ou issue connus de l'API et tus — né de P302.05 | fait |
-| 330 | Écritures d'API qui remplacent une liste ou un objet entier sans juger la version que l'auteur a lue (capacités d'un rôle, équipements d'un bien, chaîne de modèles IA, portée d'une fonction, membres d'une liste, sous `takussan-api/app/Http/Controllers/Api` et `takussan-api/app/Services`), hors des transitions de statut de l'angle 211, des colonnes JSON montrées en partie de l'angle 214 et des formulaires de P303.01 à P303.08 : ajout ou retrait d'un collègue défait par un second enregistrement, sans refus ni avis, alors que la publication d'un texte de lieu refuse déjà en 409 `place_text.changed` — né de P303.02 et P303.07 | à faire |
+| 330 | Écritures d'API qui remplacent une liste ou un objet entier sans juger la version que l'auteur a lue (capacités d'un rôle, équipements d'un bien, chaîne de modèles IA, portée d'une fonction, membres d'une liste, sous `takussan-api/app/Http/Controllers/Api` et `takussan-api/app/Services`), hors des transitions de statut de l'angle 211, des colonnes JSON montrées en partie de l'angle 214 et des formulaires de P303.01 à P303.08 : ajout ou retrait d'un collègue défait par un second enregistrement, sans refus ni avis, alors que la publication d'un texte de lieu refuse déjà en 409 `place_text.changed` — né de P303.02 et P303.07 | fait |
 | 331 | Gestes offerts à côté d'un formulaire modifié et non enregistré, sur la même page (publier, dépublier, archiver, dupliquer, changer de statut, joindre une pièce, changer d'onglet ou de section, sous `takussan-web/src/components`), hors des textes de lieu de P303.05, du mandat de P303.06 et des navigations de l'angle 316 : saisie perdue par le démontage du formulaire, annonce mise en ligne avec le texte d'avant alors que la correction est à l'écran — né de P303.05 et P303.06 | à faire |
 | 332 | Deux écrans qui créent le même objet par la même route, dont l'un envoie un corps plus court (panneau, feuille ou geste rapide face au formulaire complet : client, visite, intervention, facture, reversement, demande de réservation, sous `takussan-web/src/components` et `takussan-web/src/lib/queries`), hors du bail repris de P304.01 et des gestes à deux routes de l'angle 310 : champ que le formulaire préremplit et que le raccourci tait, objet né incomplet sans que l'écran le dise, test du raccourci doublé par une réponse réduite — né de P304.01 | à faire |
 | 333 | Valeur de repli affichée ou imprimée (`?? '—'`, `?? 0`, ligne omise, sous `takussan-api/resources/views/pdf`, `takussan-api/app/Http/Resources` et les fiches de `takussan-web/src/components`) face à celle que le service exécute pour la même colonne vide, hors du bail de P304.06 et des PDF figés de l'angle 140 : document ou écran qui dit « aucun » quand une règle par défaut s'applique, ou l'inverse — né de P304.06 | à faire |
@@ -443,6 +443,7 @@ voie d'écriture (angle 13, puis 47).
 | 364 | Liens vers la page publique d'un bien posés dans les écrans, avis et e-mails de qui a déjà un dossier (client, visiteur, locataire, auteur d'un avis : `/properties/${slug}` sous `takussan-web/src/components`, cibles de `takussan-api/app/Domain/Notifications`), quand le bien est privé, archivé ou retiré, hors de la fiche de visite et de la fiche de réservation de P327.07 : page introuvable depuis son propre dossier, photos et adresse perdues pour qui occupe le logement — né de P327.07 | à faire |
 | 365 | Sommes d'argent encore écrites sans lire `currency` hors des tableaux de bord relevés par l'angle 268 (files de l'accueil de la console, `PaymentHistoryTotals`, `OwnerMaintenanceSummaryController`, `ServiceProviderBillStatementController`, `FinanceSummaryService`, `PayoutApprovalRule`, exports et PDF, sous `takussan-api/app/Services` et `takussan-api/app/Http/Controllers`) : devises mêlées dans un total, un seuil ou un relevé — né de P328.04 | à faire |
 | 366 | Numéro hors de `+221` accepté à la saisie par un parcours dont une étape suivante exige un code SMS que l'API n'envoie qu'aux indicatifs de `sms.otp_allowed_country_codes` (`TelephoneJoignable`, `countryAllowed`, sous `takussan-api/app/Http/Requests`, `takussan-api/app/Services/Auth` et `takussan-web/src/components`), hors de l'invitation de P329.01 et P329.02 : numéro du profil, téléphone de contact exigé pour publier, assistants d'accueil, numéro secondaire, demande de réservation, compte à créer pour un locataire ou un bailleur de la diaspora ; étape sans issue, ou compte sans moyen d'entrer — né de P329.01 | à faire |
+| 367 | Gestes d'accord qui ne disent pas quelle version la personne a lue (signer un état des lieux remis en brouillon puis renvoyé, approuver un devis ou une facture de prestataire renvoyés après un refus, `InventorySignatureService::sign`, `MaintenanceQuoteWorkflow::approveQuote`, `ServiceProviderBillController`, et les écrans qui les portent), alors que la clôture de la plateforme et le net d'un reversement refusent en 409, hors des listes remplacées de l'angle 330 et des courses de l'angle 211 : montant ou contenu accepté sans avoir été vu, preuve de signature sur un texte que le signataire n'a pas eu à l'écran — né de P330.08 | à faire |
 
 
 ---
@@ -10488,3 +10489,133 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Portée : ces limites sont par visiteur ou par réseau ; une personne seule les atteint rarement, un réseau partagé davantage (déduit, à vérifier).
   - Établi comment : lecture ; test HTTP des quatre limites ; rendu des pages, sauf la demande d'invitation et le résumé par courriel.
 - Piste : dans chaque état d'erreur, afficher `useMessageErreurApi(err, repli)` au lieu de la phrase fixe ; pour l'aperçu lu au serveur, rendre le délai avec l'état « indisponible ». Garde : un test commun joue un 429 avec délai et un 503 de maintenance sur chaque page de lien.
+
+## Angle 330 — Écritures d'API qui remplacent une liste entière sans juger la version lue
+
+*Exploré le 2026-12-25 sur `pre-dev` 1d74a2ebc, par l'explorateur. Tout a été relu par l'explorateur lui-même, sans sous-agent. Les routes ont été relevées par `grep` (`PUT` et `PATCH` de `routes/api`, règles `array` des requêtes) ; le relevé ne prouve pas que la liste est complète. Mesures par tests temporaires, retirés (charge 5 à 7 sur 8 cœurs) : côté API, deux comptes lisent, puis enregistrent l'un après l'autre par HTTP, sur la base de test ; côté front, vrais composants, réseau ou hook d'écriture doublé, relecture provoquée. Aucun geste joué à deux dans un navigateur ; la fréquence de ces croisements n'est pas mesurée. Les écrans qui signalent déjà une version relue (P303.09, P303.10) ne sont repris que pour ce que l'API accepte encore. Lus sans défaut de ce type : les réglages et la vitrine de l'agence, la fiche d'annuaire et les corrections du Radar (seules les clés touchées partent), les participants d'un groupe, les étiquettes d'un client et les garants (ajout et retrait un par un).*
+
+### État des lieux fait à deux : la pièce enregistrée par l'un efface les pièces, les notes et les états saisis par l'autre
+- Réf : P330.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/inventory/terrain/ParcoursDeTerrain.tsx:78-114,141-160`, `takussan-web/src/components/inventory/terrain/parcours.ts:104-116`, `takussan-api/app/Services/Model/InventoryService.php:90-109`, `takussan-api/app/Policies/InventoryPolicy.php:35-51`
+- Constat :
+  - « Pièce suivante » envoie toutes les pièces, pas la seule pièce en cours (lu). L'API remplace la colonne `rooms` sans rien comparer (lu). Tout le personnel de l'agence et le bailleur peuvent modifier le même brouillon (lu, policy).
+  - mesuré, API : B note « Évier usé, Fêlure », ajoute « Terrasse » et sa photo ; A, qui avait lu avant, enregistre le séjour → 200. L'évier redevient « bon », la note et la terrasse ont disparu. La soumission à signature passe ensuite, 200.
+  - mesuré, écran : le brouillon relu avec la cuisine terminée et une terrasse de plus, le parcours ne montre rien, ne dit rien, et renvoie trois pièces, la cuisine vide.
+  - Chaque photo envoyée relit la fiche (lu, P262.02) : l'écran reçoit donc le travail de l'autre et l'ignore.
+  - Aucune ligne au journal d'activité pour cet état des lieux (mesuré, 0) : ce qui est perdu ne se retrouve pas.
+  - Le même compte sur un téléphone et un ordinateur suit le même chemin (déduit, à vérifier).
+  - Établi comment : lecture ; test HTTP à deux agents ; rendu du vrai parcours.
+- Piste : n'envoyer que les pièces touchées, chacune avec un identifiant stable, ou joindre la version lue et refuser en 409 si elle a changé ; à l'écran, faire suivre les pièces non touchées. Garde : deux lecteurs, deux pièces différentes → les deux restent.
+
+### Renommer ou retirer une pièce de l'état des lieux fait disparaître ses photos du PDF signé
+- Réf : P330.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/inventory/terrain/EcranDUnePiece.tsx:815-885`, `takussan-api/app/Services/Model/InventoryService.php:90-109,304`, `takussan-api/app/Http/Controllers/Api/InventoryController.php:299-316`, `takussan-api/resources/views/pdf/inventories/report.blade.php:123-130`, `takussan-api/app/Services/Inventory/PhotosDeLEtatDesLieux.php:29-46`
+- Constat :
+  - Une photo n'est rattachée à sa pièce que par le nom, copié sur le média à l'envoi (lu). Rien ne le met à jour quand la pièce change de nom. L'écran offre ce renommage, « Modifier la pièce », à tout moment (lu).
+  - mesuré, une personne seule : photo du mur « usé » de « Chambre », puis pièce renommée « Chambre parentale » → 200. Le PDF portait 1 image, il n'en porte plus aucune. La soumission à signature passe, 200.
+  - Le PDF ne parcourt que les pièces présentes (lu). La mention des photos manquantes ne se déclenche pas non plus : elle compte les fichiers illisibles, par le même nom (lu).
+  - Le récapitulatif compte pourtant ces photos, et l'empreinte de la signature les couvre (lu). La réserve « Usé » perd sa photo à l'écran, la fiche les range sous l'ancien nom (lu).
+  - Une pièce retirée par le second enregistrement de P330.01 laisse de même sa photo hors du PDF (mesuré).
+  - `element_label` a la même forme : un élément renommé perd le lien avec sa photo (lu, non joué).
+  - Établi comment : lecture ; test HTTP, puis rendu de la vue du PDF avec les photos que groupe le contrôleur.
+- Piste : un identifiant par pièce et par élément, porté par la photo ; à défaut, faire suivre le nom dans la même transaction, et imprimer à part les photos sans pièce. Tests : photo, renommage → une image dans le PDF ; pièce retirée → la photo est supprimée ou imprimée, jamais tue. Les états des lieux déjà signés restent à compter.
+
+### Enregistrer les contacts d'une annonce remet en ligne un numéro qui venait d'être changé
+- Réf : P330.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Controllers/Api/PropertyContactController.php` (`replace`), `takussan-api/app/Services/Property/FormerAccountPhoneContacts.php:35-56`, `takussan-web/src/components/contact/ContactsSurPlaceDuBien.tsx:60-83`
+- Constat :
+  - `replace` supprime tous les contacts et recrée la liste reçue (lu). Le verrou évite deux listes mêlées, il ne juge pas la version lue.
+  - mesuré, deux administrateurs : B remplace le numéro du gardien ; A, qui avait l'ancien à l'écran, ajoute un voisin → 200. L'ancien numéro est de nouveau servi, le nouveau a disparu.
+  - mesuré, annonce née du Radar : le titulaire change de numéro et vérifie le nouveau, l'annonce ne sert plus que lui. Un enregistrement parti de l'ancienne liste → 200, et la fiche publique sert de nouveau le numéro abandonné, à côté du nouveau. La règle de TCK-3328 veut qu'il cesse d'être servi. La marque qui l'aurait retenu est cherchée sur la liste du jour, où l'ancien numéro n'est plus.
+  - mesuré à l'écran : libellé retouché, puis liste relue avec un autre numéro et une voisine de plus → aucun message, et le `PUT` part avec l'ancien numéro, sans la voisine.
+  - Aucune trace au journal d'activité (mesuré, 0 ligne).
+  - Établi comment : lecture ; deux tests HTTP ; rendu du vrai composant.
+- Piste : envoyer les lignes avec leur `id` et ne changer que celles qui ont été touchées, ou refuser en 409 une liste partie d'une autre version ; à l'écran, la brique de P303.09. Tests : les deux cas ci-dessus.
+
+### Règle d'alerte de la console : le second enregistrement retire le destinataire ajouté par un collègue
+- Réf : P330.04
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/admin/super/alertes/DialogueDeRegle.tsx:111-139`, `takussan-web/src/components/admin/super/alertes/ReglesDesAlertes.tsx:336-349`, `takussan-api/app/Services/Admin/AlertRuleService.php:76-88,308-316`, `takussan-web/src/components/rapports/alertes/AlertList.tsx:141,382-440`, `takussan-api/app/Http/Controllers/Api/ThresholdAlertController.php:108-131`
+- Constat :
+  - Le dialogue copie la règle de la liste et renvoie toujours l'événement, les canaux et tous les destinataires (lu).
+  - mesuré à l'écran : un collègue ajoute l'adresse d'astreinte ; le dialogue ouvert ensuite ne relit rien et ne la montre pas ; ajouter un canal Slack l'efface.
+  - mesuré, API : deux ajouts partis de la même liste → 200 et 200, seul le second reste.
+  - Le journal note « modifiée » avec le seul événement, ni avant ni après (mesuré). Personne ne voit qu'une adresse a quitté la règle : elle cesse seulement de recevoir les alertes.
+  - La chaîne de modèles IA et la portée d'une fonction relisent, elles, à l'ouverture et disent la nouvelle version (lu, P303.10) : ce dialogue n'a pas été repris.
+  - Les alertes de seuil d'une agence ont la même forme : `recipient_ids` et les six autres champs partent toujours, d'une liste reçue au chargement de la page (lu, non joué) ; leur modification n'est pas journalisée (lu).
+  - Établi comment : lecture ; test HTTP ; rendu du vrai écran.
+- Piste : reprendre pour ces deux formulaires ce que P303.10 a fait des deux autres dialogues, et n'envoyer que les champs changés ; journaliser les destinataires ajoutés et retirés. Test : règle relue avec une adresse de plus → elle survit à l'ajout d'un canal.
+
+### Cocher un équipement sur une fiche ouverte depuis un moment retire ceux qu'un collègue vient d'ajouter
+- Réf : P330.05
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Controllers/Api/PropertyTagController.php:31-74`, `takussan-web/src/components/property-form/PropertyForm.tsx:306-311`, `takussan-web/src/app/actions/dashboard-properties.ts:284-297`
+- Constat :
+  - L'écran n'envoie les équipements que si la personne y a touché, mais il envoie alors toute la liste (lu, TCK-3633). L'API détache ce qui n'y est pas (lu, `sync`).
+  - mesuré, API : climatisation au départ ; B ajoute la piscine ; A, qui avait lu avant, ajoute le garage → 200, la piscine n'est plus sur le bien.
+  - Le formulaire signale une liste changée ailleurs quand la page est relue (lu, P303.04). La page vient du serveur : rien ne la relit pendant la saisie (lu), et l'API n'a aucun refus de repli.
+  - Le bien sort des recherches « avec piscine » (lu, réindexation). Le journal du bien ne garde rien du changement (mesuré : la seule ligne est sa création).
+  - L'API sait déjà retirer un équipement à la fois, `DELETE …/tags/{tag}` (lu). L'ajout seul n'existe pas.
+  - Établi comment : lecture, puis test HTTP à deux administrateurs.
+- Piste : envoyer les équipements ajoutés et retirés plutôt que la liste finale, dans une transaction. Test : deux ajouts partis de la même lecture → les deux restent.
+
+### Textes de lieu : « Enregistrer » et le brouillon de l'IA écrasent le texte d'un collègue, alors que « Publier » le refuse
+- Réf : P330.06
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Controllers/Api/Admin/AdminPlaceTextController.php` (`update`, `draft`, `publish`, `ecrireLeContenu`), `takussan-web/src/components/admin/super/TextesDuLieu.tsx:156-168`
+- Constat :
+  - P303.05 a laissé en reste la saisie remplacée à l'écran. Ici, c'est l'écriture : la même route juge la version pour publier, pas pour enregistrer.
+  - mesuré, texte réécrit par un collègue après ma lecture : `publish` → 409 `place_text.changed` ; `PUT` → 200, sa réécriture est remplacée.
+  - mesuré, « Rédiger un brouillon » : le modèle est appelé hors transaction (lu), et un texte enregistré pendant ce temps est remplacé par celui de l'IA → 200. La signature gardée est celle du collègue, sous un texte qu'il n'a pas écrit.
+  - Aucune trace : seul le retour en brouillon d'un texte publié se journalise (mesuré, 0 ligne). Le corps peut être long, et rien ne le rend.
+  - Établi comment : lecture, puis test HTTP ; l'enregistrement concurrent est joué pendant l'appel au modèle doublé.
+- Piste : joindre `updated_at` à `PUT` et à `draft`, et rendre le même 409 ; pour le brouillon, comparer la version d'avant l'appel à celle sous verrou. Le message à l'écran est à écrire. Tests : les deux cas ci-dessus.
+
+### Capacités d'un rôle : le dernier enregistré gagne, et une capacité retirée revient au nom d'un autre administrateur
+- Réf : P330.07
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Membership/AgencyRoleService.php:129-245`, `takussan-web/src/components/admin/roles/AgencyRoleEditor.tsx:112-128`
+- Constat :
+  - C'est le reste de P303.02, mesuré ici côté API.
+  - mesuré : Y retire `team.invite` ; X, dont l'écran l'a encore, ajoute `properties.publish` → 200, et `team.invite` est rendue à tous les porteurs du rôle.
+  - Le journal l'attribue à X, comme un ajout voulu (mesuré : `added: properties.publish, team.invite`).
+  - Un commentaire du service assume que « le dernier enregistré gagne » (lu, TCK-1492, écrit contre une erreur 500). La règle ne dit pas que la personne doit l'apprendre. D'où 🟠.
+  - L'éditeur signale le changement si la liste est relue, au plus tôt après 5 minutes (lu, délai par défaut).
+  - Établi comment : lecture, puis test HTTP à deux administrateurs.
+- Piste : envoyer les capacités ajoutées et retirées, ou la liste lue avec la liste voulue, et refuser en 409 si celle en base a changé. Test : une capacité retirée ne revient pas par l'ajout d'une autre.
+
+### L'API sait refuser une version périmée, mais geste par geste : aucune règle ne dit quand une liste doit l'être
+- Réf : P330.08
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Controllers/Api/Admin/AdminPlaceTextController.php:88`, `takussan-api/app/Http/Controllers/Api/CustomerController.php:442`, `takussan-api/app/Services/Model/PayoutService.php:490`, `takussan-api/app/Services/Payout/PayoutApprovalThreshold.php:165`, `takussan-api/app/Services/Billing/PlatformPayoutService.php:71`, `takussan-web/src/hooks/useSaisieRelue.ts`
+- Constat :
+  - Cinq gestes comparent ce que la personne a lu et rendent un 409, chacun avec sa forme : une date, un motif, un montant net, la valeur d'une demande, une empreinte (lu).
+  - Aucune des écritures de liste de P330.01 à P330.07 ne le fait (mesuré).
+  - Le front a une brique commune depuis P303.09. Elle ne voit un changement que si la lecture a été refaite : entre deux relectures, seule l'API peut le dire.
+  - ADR-0141 l'écrit pour la seule publication d'un texte de lieu ; aucun ADR trouvé ne la pose pour le reste (cherché par `grep` dans `docs/adr`).
+  - Établi comment : lecture, et les mesures des entrées citées.
+- Piste : un ADR court qui choisit, par famille : envoyer ce qui change (listes), ou joindre la version lue et refuser (textes). Puis une brique d'API et un code commun, que le front lit une fois. Garde : un recensement des routes qui remplacent une liste, avec un test à deux lecteurs pour chacune.
+
+### Petites améliorations : ordre des photos, console, brouillons
+- Réf : P330.09
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/app/Http/Controllers/Api/PropertyMediaController.php:182-197`, `takussan-web/src/components/property-dashboard/PropertyMediaPanel.tsx:38-66`, `takussan-api/app/Http/Controllers/Api/Admin/AiRoleController.php:52-94`, `takussan-api/app/Http/Controllers/Api/Admin/FeatureFlagController.php:77-101`, `takussan-web/src/components/admin/super/radar/collecte/LigneDuSite.tsx:149-166`, `takussan-api/app/Http/Controllers/Api/WizardDraftController.php:79-93`
+- Constat :
+  - Ordre des photos : la grille se lit une fois, au montage (lu). mesuré, B ajoute une photo et la met en couverture ; A, qui en voit trois, en déplace une → 200, et deux photos portent le rang 1. La nouvelle passe derrière : la couverture choisie par B est perdue. L'API ne signale pas qu'une photo manque à la liste reçue.
+  - Chaîne de modèles IA et portée d'une fonction : le dialogue dit la nouvelle version (P303.10), l'API accepte toujours l'ancienne (lu).
+  - Collecte du Radar : changer la fréquence renvoie aussi les pages et toutes les adresses de départ (lu).
+  - Brouillon d'assistant : le `PUT` remplace tout ; deux appareils ouverts sur le même brouillon s'effacent l'un l'autre à chaque frappe (lu, non joué).
+  - Établi comment : lecture ; test HTTP pour l'ordre des photos seul.
+- Piste : ordre des photos, ranger à la suite celles que la liste ne nomme pas, sans rang en double, ou refuser une liste incomplète ; collecte, n'envoyer que les champs changés ; le reste suit la règle de P330.08.
