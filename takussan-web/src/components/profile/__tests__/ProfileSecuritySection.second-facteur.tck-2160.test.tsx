@@ -34,6 +34,7 @@ vi.mock('@/app/actions/account-deletion', () => ({
   cancelAccountDeletionAction: vi.fn(),
   requestAccountDeletionAction: vi.fn(),
   sendAccountDeletionStepUpCodeAction: vi.fn(),
+  getAgencesQuiFermentAction: async () => ({ ok: true, data: [] }),
 }));
 
 vi.mock('next/navigation', () => ({
