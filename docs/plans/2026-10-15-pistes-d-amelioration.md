@@ -8228,7 +8228,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Une agence dont l'autre administrateur part pendant les 30 jours de grâce reste active sans aucun administrateur, contre l'ADR-0048
 - Réf : P313.04
-- Statut : retenu · autonome
+- Statut : fait · TCK-3659 — reste : ne plus compter comme « autre administrateur » un compte dont l'effacement est demandé, et refuser à celui qui part de retirer le dernier
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Account/ErasedAgencyAdmin.php:74-98`, `docs/adr/0048-effet-d-une-suspension-d-agence.md` (amendement du 2026-10-24, point 4)
 - Constat :
@@ -8241,6 +8241,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; requête HTTP et appels de service de test.
 - Piste : appliquer le point 4. À voir aussi : ne plus compter comme « autre administrateur » un compte dont l'effacement est demandé, et refuser le retrait du dernier par celui qui part. Test : les trois chemins.
 - Mesure (2026-12-25, 8cd35b557, mesureur) : relu `plan()` et `settle()`, l'ADR-0048 (amendement du 2026-10-24, point 4) et TCK-2166 ; test PHP temporaire (retiré ; base de test, avis simulés, charge 5 à 7 sur 8 cœurs), agence avec un agent → A perd son profil pendant la grâce de P ; P retire A pendant sa propre grâce (200) ; A et P demandent chacun leur effacement (aucune obligation pour A) : après l'exécution, dans les trois cas, agence `active`, aucun profil d'administrateur, titre sur le compte effacé de P. Le constat tient en entier ; l'ADR a bien été commité avant le code, le même jour (relu, `git log`). Classement : A1, le point 4 de l'ADR écrit l'issue mot pour mot, et l'hypothèse contraire de TCK-2166 (« elle est journalisée ») n'est pas une décision du porteur. Correctif attendu : dans `settle()`, l'issue `succession` passe l'agence `inactive`, depuis `active` seulement, et reste journalisée ; l'effacement n'est jamais retardé. Hors de ce classement, car ce sont des choix : ne plus compter un administrateur dont l'effacement est demandé, et refuser à celui qui part de retirer le dernier.
+- Mesure (2026-12-25, a1defaf9c, implementeur) : tests avant correctif, agence avec un agent → l'autre administrateur perd son profil pendant la grâce, ou efface aussi son compte : agence toujours `active` après l'exécution, 2 rouges ; le cas où celui qui part retire l'autre (route du retrait, 200) rougit de même par ablation. L'issue `succession` ferme l'agence depuis `active` seulement, et reste au journal → 12 verts dans `EffacementAdminDAgenceTest`. Ablation : issue de nouveau sans effet, les 3 cas rouges.
 
 ### L'effacement de son administrateur lève la suspension posée par la plateforme
 - Réf : P313.05
