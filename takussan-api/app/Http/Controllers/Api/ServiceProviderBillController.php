@@ -13,6 +13,7 @@ use App\Http\Resources\ServiceProviderBillResource;
 use App\Models\Enums\Currency;
 use App\Models\Enums\ServiceProviderBillStatus;
 use App\Models\ServiceProviderBill;
+use App\Services\Maintenance\AvisDeRejetDeFacture;
 use App\Services\Maintenance\GestesDeLaFactureDIntervention;
 use App\Services\Maintenance\JournalDesFacturesDIntervention;
 use App\Services\Model\PayoutService;
@@ -33,6 +34,7 @@ class ServiceProviderBillController extends Controller
         private readonly PayoutService $payouts,
         private readonly GestesDeLaFactureDIntervention $gestes,
         private readonly JournalDesFacturesDIntervention $journal,
+        private readonly AvisDeRejetDeFacture $rejet,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -72,13 +74,20 @@ class ServiceProviderBillController extends Controller
      * depuis `draft` seulement, et pour un travail encore rendu (TCK-2270). Le montant final s'arrondit
      * à l'unité de la devise, comme à la naissance de la facture (VERIF-594 m-3), et `exceeds_quote`
      * se relit contre le devis approuvé.
+     *
+     * TCK-3706 (P314.01) — depuis `rejected` aussi : il corrige et renvoie, tant qu'aucune autre facture n'est née pour
+     * la même intervention (une demande n'en a qu'une ouverte). L'agence garde seule la validation.
      */
     public function submit(SubmitServiceProviderBillRequest $request, ServiceProviderBill $serviceProviderBill): JsonResponse
     {
         $bill = DB::transaction(function () use ($request, $serviceProviderBill): ServiceProviderBill {
             $locked = ServiceProviderBill::query()->whereKey($serviceProviderBill->id)->lockForUpdate()->firstOrFail();
-            abort_code_unless($locked->status === ServiceProviderBillStatus::Draft, 422, 'service_provider_bill.not_draft');
+            $rejected = $locked->status === ServiceProviderBillStatus::Rejected;
+            abort_code_if($locked->status === ServiceProviderBillStatus::Paid || $locked->imputed_payout_id !== null, 409, 'service_provider_bill.already_settled');
+            abort_code_unless($rejected || $locked->status === ServiceProviderBillStatus::Draft, 422, 'service_provider_bill.not_draft');
             abort_code_unless($locked->requestIsBillable(), 422, 'service_provider_bill.request_not_completed');
+            abort_code_if($rejected && ServiceProviderBill::query()->whereKey($locked->id)->whereReplaced()->exists(), 409, 'service_provider_bill.replaced');
+            $reason = $locked->rejection_reason;
 
             $amount = $request->filled('amount')
                 ? Currency::roundAmount((float) $request->input('amount'), $locked->currency ?? Currency::XOF)
@@ -93,7 +102,13 @@ class ServiceProviderBillController extends Controller
                     : $locked->provider_reference,
                 'status' => ServiceProviderBillStatus::PendingValidation,
                 'submitted_at' => now(),
+                'rejection_reason' => null,
+                'validated_by_id' => null,
+                'validated_at' => null,
             ])->save();
+            if ($rejected) {
+                $this->journal->renvoyee($locked, $request->user(), $reason);
+            }
 
             if ($request->hasFile('file')) {
                 $locked->addMedia($request->file('file'))->toMediaCollection('invoice');
@@ -139,6 +154,7 @@ class ServiceProviderBillController extends Controller
             'validated_by_id' => $request->user()->id,
             'validated_at' => now(),
         ]);
+        $this->rejet->prevenir($bill);
 
         return $this->fiche($bill, $request);
     }

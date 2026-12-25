@@ -1189,6 +1189,12 @@ return [
                 'body' => 'L\'intervention « :request » a été contestée ou annulée, mais sa facture :reference de :amount est déjà payée, refacturée au bailleur ou en cours de paiement : elle n\'est pas annulée. Vérifiez-la et régularisez-la à la main.',
                 'sms' => 'Takussan : facture :reference maintenue, intervention contestée ou annulée. À régulariser.',
             ],
+            // TCK-3706 (P314.01) — au prestataire.
+            'rejected' => [
+                'title' => 'Facture rejetée : :reference',
+                'body' => 'Votre facture :reference de :amount pour l\'intervention « :request » a été rejetée. Motif : :reason. Corrigez-la et renvoyez-la depuis vos interventions.',
+                'sms' => 'Takussan : facture :reference rejetée. Corrigez-la et renvoyez-la.',
+            ],
         ],
         // TCK-2985 (ADR-0132 § 6) — le résumé du lundi du bailleur.
         'owner' => [

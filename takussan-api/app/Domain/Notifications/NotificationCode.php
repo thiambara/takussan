@@ -267,6 +267,9 @@ enum NotificationCode: string
      * payée, imputée ou en cours de paiement, n'est pas annulée.
      */
     case ServiceProviderBillKeptOnReopen = 'service_provider_bill.kept_on_reopen';
+
+    /** TCK-3706 (P314.01) — au prestataire : sa facture est rejetée, avec le motif ; il la corrige et la renvoie. */
+    case ServiceProviderBillRejected = 'service_provider_bill.rejected';
     case OwnerStatementAvailable = 'owner_statement.available';
 
     // ─── Avis et signalements (TCK-597, ADR-0043) ───────────────────────────────────────
@@ -463,7 +466,7 @@ enum NotificationCode: string
             self::PayoutAwaitingApproval, self::PayoutDue, self::PayoutProcessed, self::PayoutFailed,
             self::PayoutMethodAdded, self::PayoutMethodUpdated, self::PayoutMethodRemoved,
             self::PayoutThresholdRelaxRequested, self::OwnerStatementAvailable,
-            self::ServiceProviderBillKeptOnReopen, self::CommissionPaid => NotificationType::Payment,
+            self::ServiceProviderBillKeptOnReopen, self::ServiceProviderBillRejected, self::CommissionPaid => NotificationType::Payment,
             self::PropertySourceListingGone => NotificationType::System,
             // TCK-2704 — le type que la classe écrivait déjà.
             self::BoostEnded, self::PropertyProposed, self::AgencyUpgradeRequested => NotificationType::System,
@@ -551,7 +554,7 @@ enum NotificationCode: string
             self::PayoutAwaitingApproval, self::PayoutDue, self::PayoutProcessed, self::PayoutFailed,
             self::PayoutMethodAdded, self::PayoutMethodUpdated, self::PayoutMethodRemoved,
             self::PayoutThresholdRelaxRequested, self::OwnerStatementAvailable,
-            self::ServiceProviderBillKeptOnReopen, self::PlatformPayoutAwaitingApproval => null,
+            self::ServiceProviderBillKeptOnReopen, self::ServiceProviderBillRejected, self::PlatformPayoutAwaitingApproval => null,
             // TCK-2661 — comme le reversement effectué : le bénéficiaire en est toujours avisé.
             self::CommissionPaid => null,
             // TCK-997 — comme le relevé de gérance : le bien décide à qui vont des loyers.
@@ -710,6 +713,7 @@ enum NotificationCode: string
             self::PayoutThresholdRelaxRequested => ['agency' => self::PARAM_TEXT],
             self::OwnerStatementAvailable => ['period' => self::PARAM_MONTH],
             self::ServiceProviderBillKeptOnReopen => ['reference' => self::PARAM_TEXT, 'amount' => self::PARAM_MONEY, 'request' => self::PARAM_TEXT],
+            self::ServiceProviderBillRejected => ['reference' => self::PARAM_TEXT, 'amount' => self::PARAM_MONEY, 'request' => self::PARAM_TEXT, 'reason' => self::PARAM_TEXT],
             self::ReviewToModerate, self::ReviewReceived => ['subject' => self::PARAM_TEXT, 'rating' => self::PARAM_COUNT],
             self::ModerationPropertyHidden, self::ModerationPropertyRemoved => ['property' => self::PARAM_TEXT, 'reason_code' => self::PARAM_REASON_CODE, 'reason' => self::PARAM_TEXT],
             self::ModerationReportUpheld, self::ModerationReportDismissed => ['property' => self::PARAM_TEXT],

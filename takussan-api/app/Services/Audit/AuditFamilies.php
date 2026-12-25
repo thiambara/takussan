@@ -74,7 +74,7 @@ final class AuditFamilies
             'duplicate_refunded', 'invoice_reminder_sent', 'late_fee_applied', 'late_fee_paid',
             'lease_payment_link_issued', 'lease_payment_link_revoked', 'open_checkout_overridden', 'payment_ignored',
             'payment_unignored', 'payout_method_unverified',
-            'service_provider_bill.recharge_changed', // TCK-3704
+            'service_provider_bill.recharge_changed', 'service_provider_bill.resubmitted', // TCK-3704, TCK-3706
             'super_admin_agency_spotlight_granted', 'super_admin_agency_spotlight_revoked',
             'super_admin_boost_cancelled', 'super_admin_boost_offered', 'super_admin_boost_product_created',
             'super_admin_boost_product_updated', 'super_admin_credits_adjusted', 'super_admin_payout_approved',

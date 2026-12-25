@@ -245,6 +245,8 @@ final class NotificationClassification
         'payout_method.removed' => [self::S, false],
         'payout_threshold.relax_requested' => [self::P, true],
         'service_provider_bill.kept_on_reopen' => [self::P, false],
+        // TCK-3706 — « Corrigez-la et renvoyez-la. »
+        'service_provider_bill.rejected' => [self::P, true],
         'owner_statement.available' => [self::P, false],
         // TCK-2985 — le résumé du lundi : jamais dans la cloche, rien à traiter.
         'owner.weekly_digest' => [self::P, false],
@@ -308,6 +310,7 @@ final class NotificationClassification
         'payouts' => self::P,
         'payout_approvals' => self::P,
         'service_provider_bills' => self::P,
+        'provider_bills' => self::P,
         'commissions' => self::P,
         'finances' => self::P,
         'agency_billing' => self::P,

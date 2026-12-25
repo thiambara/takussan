@@ -128,6 +128,23 @@ class ServiceProviderBill extends AbstractModel implements HasMedia
             ->whereIn('maintenance_requests.status', array_map(fn (MaintenanceStatus $s) => $s->value, self::BILLABLE_REQUEST_STATUSES)));
     }
 
+    /**
+     * TCK-3706 (P314.01) — une autre facture ouverte est née pour la même demande : l'index
+     * `sp_bills_one_open_per_request` n'en admet qu'une, une facture rejetée ne se renvoie donc plus.
+     *
+     * @param  Builder<ServiceProviderBill>  $query
+     * @return Builder<ServiceProviderBill>
+     */
+    public function scopeWhereReplaced(Builder $query): Builder
+    {
+        $table = $this->getTable();
+
+        return $query->whereExists(fn ($q) => $q->selectRaw('1')->from("{$table} as autre")
+            ->whereColumn('autre.maintenance_request_id', "{$table}.maintenance_request_id")
+            ->whereColumn('autre.id', '!=', "{$table}.id")
+            ->whereNotIn('autre.status', [ServiceProviderBillStatus::Rejected->value, ServiceProviderBillStatus::Cancelled->value]));
+    }
+
     public function maintenanceRequest(): BelongsTo
     {
         return $this->belongsTo(MaintenanceRequest::class);

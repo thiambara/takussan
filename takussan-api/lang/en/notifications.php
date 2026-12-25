@@ -1188,6 +1188,12 @@ return [
                 'body' => 'The maintenance request “:request” was contested or cancelled, but its bill :reference for :amount is already paid, recharged to the landlord or being paid: it is not cancelled. Check it and settle it manually.',
                 'sms' => 'Takussan: bill :reference kept, maintenance contested or cancelled. To be settled.',
             ],
+            // TCK-3706 (P314.01) — au prestataire.
+            'rejected' => [
+                'title' => 'Invoice rejected: :reference',
+                'body' => 'Your invoice :reference of :amount for the job ":request" was rejected. Reason: :reason. Correct it and send it again from your jobs.',
+                'sms' => 'Takussan: invoice :reference rejected. Correct it and send it again.',
+            ],
         ],
         // TCK-2985 (ADR-0132 § 6) — le résumé du lundi du bailleur.
         'owner' => [

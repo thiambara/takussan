@@ -110,6 +110,8 @@ class GestesDeLaFactureDInterventionTest extends TestCase
             'validée, reversement annulé' => $reversementAnnule,
             'validée, imputée au bailleur' => $this->facture('validated', ['imputed_payout_id' => $this->reversement($this->facture('paid'), PayoutStatus::Completed)->id]),
             'rejetée' => $this->facture('rejected'),
+            'rejetée, du lecteur admin' => $this->facture('rejected', prestataire: $adminPrestataire),
+            'rejetée, travail contesté, du lecteur admin' => $this->facture('rejected', intervention: 'in_progress', prestataire: $adminPrestataire),
             'payée' => $this->facture('paid'),
             'annulée' => $this->facture('cancelled'),
         ];
@@ -131,7 +133,7 @@ class GestesDeLaFactureDInterventionTest extends TestCase
                 ->pluck('abilities', 'id');
             foreach ($factures as $etat => $facture) {
                 $verdicts = [];
-                foreach (['validate' => [], 'reject' => ['rejection_reason' => 'Non conforme'], 'pay' => [], 'recharge' => ['rechargeable_to_landlord' => true]] as $geste => $corps) {
+                foreach (['validate' => [], 'reject' => ['rejection_reason' => 'Non conforme'], 'pay' => [], 'recharge' => ['rechargeable_to_landlord' => true], 'submit' => []] as $geste => $corps) {
                     DB::beginTransaction();
                     $verdicts[$geste] = $this->postJson("/api/service-provider-bills/{$facture->id}/{$geste}", $corps)->isSuccessful();
                     DB::rollBack();
@@ -153,6 +155,9 @@ class GestesDeLaFactureDInterventionTest extends TestCase
         $this->assertSame(['pay', 'recharge'], $permis['admin']['validée, reversement annulé']);
         $this->assertSame([], $permis['admin prestataire']['à valider, du lecteur admin']);
         $this->assertSame([], $permis['admin prestataire']['validée, du lecteur admin']);
+        $this->assertSame(['submit'], $permis['admin prestataire']['rejetée, du lecteur admin']);
+        $this->assertSame([], $permis['admin prestataire']['rejetée, travail contesté, du lecteur admin']);
+        $this->assertSame([], $permis['admin']['rejetée, du lecteur admin']);
         $this->assertSame([], array_merge(...array_values($permis['sans payouts.create'])));
     }
 
@@ -161,9 +166,9 @@ class GestesDeLaFactureDInterventionTest extends TestCase
         $this->actingWithStepUp($this->agencyAdmin($this->agence));
 
         $this->postJson("/api/service-provider-bills/{$this->facture('pending_validation')->id}/validate")->assertOk()
-            ->assertJsonPath('data.abilities', ['validate' => false, 'reject' => false, 'pay' => true, 'recharge' => true]);
+            ->assertJsonPath('data.abilities', ['validate' => false, 'reject' => false, 'pay' => true, 'recharge' => true, 'submit' => false]);
         $this->postJson("/api/service-provider-bills/{$this->facture('pending_validation')->id}/reject", ['rejection_reason' => 'Non'])->assertOk()
-            ->assertJsonPath('data.abilities', ['validate' => false, 'reject' => false, 'pay' => false, 'recharge' => false]);
+            ->assertJsonPath('data.abilities', ['validate' => false, 'reject' => false, 'pay' => false, 'recharge' => false, 'submit' => false]);
     }
 
     public function test_la_liste_ne_sert_les_aptitudes_que_demandees_et_sans_requete_par_ligne(): void

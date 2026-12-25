@@ -11,7 +11,8 @@ use App\Policies\ServiceProviderBillPolicy;
 
 /**
  * P257.12 (TCK-3135, ADR-0139) — ce que le lecteur peut faire MAINTENANT d'une facture d'intervention : la
- * valider, la rejeter, payer son prestataire, changer sa refacturation au bailleur (`recharge`, TCK-3704). L'écran le refaisait sur le seul statut : il offrait « Payer »
+ * valider, la rejeter, payer son prestataire, changer sa refacturation au bailleur (`recharge`, TCK-3704), et
+ * pour son prestataire l'envoyer ou, rejetée, la renvoyer (`submit`, TCK-3706). L'écran le refaisait sur le seul statut : il offrait « Payer »
  * sur une facture déjà en reversement (409), et « Valider » à l'admin qui en est le prestataire (403).
  *
  * Le verdict est celui de l'écriture (`ServiceProviderBillController::decide`, `PayoutService::createForBill`),
@@ -22,7 +23,7 @@ use App\Policies\ServiceProviderBillPolicy;
  */
 final class GestesDeLaFactureDIntervention
 {
-    /** @return array{validate: bool, reject: bool, pay: bool, recharge: bool} */
+    /** @return array{validate: bool, reject: bool, pay: bool, recharge: bool, submit: bool} */
     public function pour(User $lecteur, ServiceProviderBill $facture): array
     {
         $id = (int) $facture->getKey();
@@ -35,12 +36,20 @@ final class GestesDeLaFactureDIntervention
      * ne porte pas forcément les colonnes dont le verdict dépend.
      *
      * @param  list<int>  $ids
-     * @return array<int, array{validate: bool, reject: bool, pay: bool, recharge: bool}>
+     * @return array<int, array{validate: bool, reject: bool, pay: bool, recharge: bool, submit: bool}>
      */
     public function pourLaPage(User $lecteur, array $ids): array
     {
-        $aucun = ['validate' => false, 'reject' => false, 'pay' => false, 'recharge' => false];
+        $aucun = ['validate' => false, 'reject' => false, 'pay' => false, 'recharge' => false, 'submit' => false];
         $gestes = array_fill_keys($ids, $aucun);
+
+        $aEnvoyer = ServiceProviderBill::query()->whereKey($ids)->where('provider_id', $lecteur->id)->whereRequestBillable()
+            ->where(fn ($q) => $q->where('status', ServiceProviderBillStatus::Draft->value)
+                ->orWhere(fn ($q) => $q->where('status', ServiceProviderBillStatus::Rejected->value)->whereNot(fn ($q) => $q->whereReplaced())))
+            ->pluck('id');
+        foreach ($aEnvoyer as $id) {
+            $gestes[(int) $id]['submit'] = true;
+        }
 
         // La capacité ne dépend que de l'agence : jugée une fois par agence de la page.
         $gerees = [];
@@ -68,6 +77,7 @@ final class GestesDeLaFactureDIntervention
                 'reject' => $enAttente,
                 'pay' => $facture->status === ServiceProviderBillStatus::Validated && $travailRendu->has($id) && ! $enReversement->has($id),
                 'recharge' => ! $enAttente && $facture->imputed_payout_id === null,
+                'submit' => false,
             ];
         }
 

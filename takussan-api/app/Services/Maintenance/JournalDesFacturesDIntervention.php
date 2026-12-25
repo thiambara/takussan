@@ -13,11 +13,21 @@ final class JournalDesFacturesDIntervention
 {
     public const RECHARGE_CHANGED_EVENT = 'service_provider_bill.recharge_changed';
 
+    public const RESUBMITTED_EVENT = 'service_provider_bill.resubmitted';
+
     public function refacturationModifiee(ServiceProviderBill $facture, User $acteur, bool $avant): void
     {
         $this->ecrire($facture, $acteur, self::RECHARGE_CHANGED_EVENT, 'Refacturation au bailleur modifiée', [
             'old_rechargeable_to_landlord' => $avant,
             'new_rechargeable_to_landlord' => (bool) $facture->rechargeable_to_landlord,
+        ]);
+    }
+
+    /** TCK-3706 (P314.01) — le motif du rejet quitte la facture au renvoi : il ne reste qu'ici. */
+    public function renvoyee(ServiceProviderBill $facture, User $acteur, ?string $motifDuRejet): void
+    {
+        $this->ecrire($facture, $acteur, self::RESUBMITTED_EVENT, 'Facture d\'intervention renvoyée après un rejet', [
+            'rejection_reason' => $motifDuRejet,
         ]);
     }
 
