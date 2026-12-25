@@ -6221,7 +6221,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un bail signé après son début reçoit dès la nuit suivante une pénalité par loyer déjà échu
 - Réf : P299.01
-- Statut : validé — le délai de grâce court depuis la plus tardive de l'échéance et de la signature du bail ; les pénalités déjà posées ne se retirent pas d'office ; tests : bail commencé il y a six mois et signé hier → aucune pénalité avant la fin de la grâce comptée d'hier, une ensuite ; échéance née avant son terme → inchangée ; spec : ADR-0039, écrite ou amendée par la session
+- Statut : fait · TCK-3621
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Jobs/Lease/ApplyLateFeesJob.php:89-121`, `takussan-api/app/Services/Lease/LateFeeCalculator.php:80-140`, `takussan-api/app/Services/Model/LeaseService.php:590-650`, `takussan-api/app/Http/Requests/Api/StoreLeaseRequest.php:74`
 - Constat :
@@ -6235,6 +6235,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : ne pas pénaliser une échéance née déjà échue ; faire courir la grâce depuis le plus tardif de l'échéance et de la signature ; ou demander à l'activation ce qui est déjà réglé. Tests : bail commencé il y a six mois et signé hier → aucune pénalité la nuit suivante ; échéance née avant son terme → pénalité inchangée.
 - Mesure (2026-12-24, ab92a8e52, mesureur) : relu `ApplyLateFeesJob`, `LateFeeCalculator::isApplicable()`, `LeaseService::scheduleUnderLock()` et `StoreLeaseRequest` ; test temporaire (retiré, base de test, charge 3,6 à 5,9 sur 8 cœurs), activation papier par HTTP, loyer 200 000, 10 %, 5 jours de grâce → bail du 1er juin activé le 10 décembre : 7 loyers pénalisés à 02:00, 140 000 F, 7 avis de pénalité au locataire ; bail du 1er décembre activé le 15 : 20 000 F la nuit suivante ; loyer enregistré ensuite comme payé au premier jour du bail → `paid`, pénalité de 20 000 F toujours due. Aucune route ne retire une pénalité (`route:list` : `late-fee/mark-paid` seule). Classement : V1, la correction change quand une pénalité est due, et TCK-087 ne connaît que l'échéance et la grâce. Recommandation : faire courir la grâce depuis le plus tardif de l'échéance et de la signature ; un loyer réellement impayé reste pénalisable, et l'agence a le temps de saisir ce qui est déjà réglé.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 164 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : à partir de quand une échéance née déjà échue porte une pénalité ».
+- Mesure (2026-12-25, 041a15e5d, implementeur) : avant correctif, bail du 1er juin signé le 10 décembre à 14 h, 10 %, cinq jours de grâce : 2 loyers sur 2 pénalisés au passage du 11 à 02:00 → aucun jusqu'au 14 compris, 2 le 15 ; une échéance née avant son terme garde sa grâce (`ApplyLateFeesJobTest`). Deux ablations, un rouge chacune ; remis, 30 verts avec les tests de maintenance et de suspension.
 
 ### La contre-offre promet trois jours au client, mais l'offre expire 48 h après son dépôt
 - Réf : P299.02
