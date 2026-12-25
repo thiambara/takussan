@@ -74,7 +74,7 @@
       "chemin": "/api/bookings",
       "parametres": {
         "fields[bookings]": "id,reference_number,status,start_date,end_date,total_amount,deposit_amount,currency,created_at,property_id,customer_id,agency_id,kind,list_price_at_booking,expires_at,expired_at,offer_expires_at,security_deposit_months",
-        "fields[properties]": "id,title,slug,price,currency,contract_type,rent_period",
+        "fields[properties]": "id,title,slug,status,price,currency,contract_type,rent_period",
         "include": "property",
         "sort": "-created_at",
         "page": "1",
@@ -87,7 +87,7 @@
       "chemin": "/api/bookings",
       "parametres": {
         "fields[bookings]": "id,reference_number,status,start_date,end_date,total_amount,deposit_amount,currency,created_at,property_id,customer_id,agency_id,kind,list_price_at_booking,expires_at,expired_at,offer_expires_at,security_deposit_months",
-        "fields[properties]": "id,title,slug,price,currency,contract_type,rent_period",
+        "fields[properties]": "id,title,slug,status,price,currency,contract_type,rent_period",
         "fields[customers]": "id,first_name,last_name,phone",
         "filter[kind]": "offer",
         "filter[status]": "pending",
@@ -107,7 +107,7 @@
       "chemin": "/api/bookings",
       "parametres": {
         "fields[bookings]": "id,reference_number,status,start_date,end_date,total_amount,deposit_amount,currency,created_at,property_id,customer_id,agency_id,kind,list_price_at_booking,expires_at,expired_at,offer_expires_at,security_deposit_months",
-        "fields[properties]": "id,title,slug,price,currency,contract_type,rent_period",
+        "fields[properties]": "id,title,slug,status,price,currency,contract_type,rent_period",
         "filter[status]": "pending,confirmed",
         "include": "property,abilities",
         "sort": "-created_at",
