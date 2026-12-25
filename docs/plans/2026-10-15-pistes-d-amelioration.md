@@ -7997,7 +7997,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### `reports.view_agency` et `payouts.create` donnent à un bailleur les impayés et les loyers des autres bailleurs de l'agence
 - Réf : P311.04
-- Statut : validé — les rapports de l'agence, la préparation et la création d'un reversement exigent d'être du personnel de l'agence, en plus de la capacité ; `reports.view_agency` et `payouts.create` sont rangées sans effet pour un bailleur dans l'éditeur ; tests : bailleur tenant ces capacités → 403 des deux côtés ; personnel → inchangé ; spec : ADR-0031 § 2 et ADR-0049 § 4, amendée par la session
+- Statut : fait · TCK-3709
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Policies/AgencyPolicy.php:133-137`, `takussan-api/app/Policies/PayoutPolicy.php`, `takussan-api/app/Services/Model/PayoutService.php`
 - Constat :
@@ -8008,6 +8008,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : exiger `staffAgencyId()` dans `viewReports` et dans la création et la préparation d'un reversement, et ranger ces deux capacités parmi celles sans effet pour un bailleur. Test : balance âgée et préparation refusées à un bailleur qui les tient.
 - Mesure (2026-12-25, d81d040c4, mesureur) : relu `AgencyPolicy::viewReports` (profil actif de l'agence, sans exiger le personnel), `PayoutPolicy` (`create` : la capacité seule ; `update` et `approve` : `isStaffOf`), `PreparePayoutRequest`, l'ADR-0031 § 2 et l'ADR-0049 § 4 ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis simulés, charge 4 à 7 sur 8 cœurs) → bailleur avec `reports.view_agency` : balance âgée 200 avec le nom du locataire d'un autre bailleur, tableau de bord, résumé financier, performance et statistiques 200 ; bailleur avec `payouts.create`, pour un autre bailleur : préparation 200 avec ses loyers, le taux et la commission, création 201 ; au rôle système, 403 partout. Le constat tient en entier. Classement : V1, la moitié de la piste décide qui crée un reversement ; pour les rapports, l'ADR-0049 § 4 ne demande que la capacité, et un compte y perdrait une lecture (V2). Recommandation : exiger le personnel de l'agence des deux côtés, comme l'ADR-0031 § 2 le veut déjà, et ranger ces deux capacités parmi celles sans effet pour un bailleur.
 - Mesure (2026-12-25, 432879f25, humain) : décision 204 du porteur du 2026-12-25 (« Je valide les pistes »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : fermer à un bailleur la préparation et la création d'un reversement, et les rapports de l'agence ».
+- Mesure (2026-12-25, 8c82031ba, implementeur) : tests HTTP avant correctif, bailleur dont le rôle porte la capacité → balance âgée, tableau de bord, statistiques et résumé 200, préparation d'un reversement 200 → `viewReports` et `PayoutPolicy::create` exigent le personnel de l'agence, le seuil d'approbation aussi ; `DashboardAgencyAccessTest`, `PayoutPreparationTest` et `CapabilityEffectsTest` verts, dix classes voisines : 138 verts ; ablations : 6 rouges, puis 2.
 
 ### Un bailleur annule la commission d'un agent sans pouvoir ouvrir la liste des commissions
 - Réf : P311.05
