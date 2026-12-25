@@ -7883,7 +7883,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un bailleur peut supprimer ou dépublier le bien d'un autre bailleur, qu'il n'a le droit ni de lire ni de modifier
 - Réf : P311.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3643
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Policies/PropertyPolicy.php:172-228`, `takussan-api/app/Policies/PropertyPolicy.php:243-260`
 - Constat :
@@ -7896,6 +7896,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : pour le bien d'un autre, exiger le personnel de l'agence (`isStaffOf`), comme `update` ; pour le sien, garder la capacité. Test : un bailleur qui tient chaque capacité `properties.*`, sur le bien d'un autre, refusé à l'unité comme en lot.
 - Mesure (2026-12-25, d81d040c4, mesureur) : relu `PropertyPolicy` (`agencyGesture` et `publishAt` : capacité plus `isMemberOf`, qui compte le profil de bailleur ; `update` : `isStaffOf` pour le bien d'un autre) et l'ADR-0031 § 2 ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis simulés, charge 4 à 7 sur 8 cœurs), un bailleur au rôle personnalisé → bien d'un autre bailleur : fiche 403 et modification 403, mais `DELETE` 204 et bien supprimé avec `properties.delete`, `unpublish` 200 (brouillon) et `bulk-visibility` 200 (1 mis à jour) avec `properties.publish` ; sur son propre bien, les mêmes gestes passent ; au rôle système, 403 partout. Le constat tient en entier. Classement : A1, l'ADR-0031 § 2 écrit que les biens d'un autre bailleur lui sont étrangers, et `update` l'applique déjà. Correctif attendu : dans `delete` et `publish`, le bien dont l'appelant n'est pas le bailleur (`BailleurDuBien::est`, comme `update`) exige `isStaffOf` en plus de la capacité ; son propre bien, la création jugée par `publishAt` et la console ne changent pas.
+- Mesure (2026-12-25, 1412f110b, implementeur) : test HTTP avant correctif, bailleur dont le rôle personnalisé porte les capacités `properties.*` → `DELETE` du bien d'un autre bailleur : 204 → `delete` et `publish` exigent que le bien soit à l'appelant ou qu'il soit du personnel de l'agence ; `PropertyAuthorizationTest` : 22 verts ; ablation de chacune des deux conditions : 1 rouge.
 
 ### Qui n'est pas administrateur ne peut pas suspendre un administrateur, mais peut le retirer de l'agence ou le rétrograder
 - Réf : P311.02
