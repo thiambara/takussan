@@ -23,6 +23,13 @@
  *   · en CI de push, `HEAD^` — l'état de la branche avant ce push. Comparer `dev` à `pre-dev`
  *     rougirait `dev` à chaque lot résorbé sur `pre-dev` et pas encore promu ;
  *   · sinon `origin/pre-dev`, sinon `origin/dev`.
+ *
+ * Contre une branche (deuxième et dernier cas), la base est l'**ancêtre commun** de `HEAD` et de
+ * cette branche, pas sa tête : une baisse fusionnée après le départ d'une branche se lisait comme
+ * une hausse de cette branche. Le 2026-12-25, le retrait d'une entrée d'`UserMenu.tsx`
+ * (939c578b3) a fait refuser ainsi deux lots d'agents qui ne touchaient pas le fichier. Sur un
+ * arbre fusionné, l'ancêtre commun EST la tête de la branche. Sans ancêtre lisible (clone
+ * superficiel), la garde compare à la tête, comme avant : plus sévère, jamais plus laxiste.
  * Une base qui n'a pas le fichier (avant TCK-2335) passe, en le disant. Aucune base lisible
  * (clone superficiel, ref absente) rougit : une garde qui ne compare rien ne dit pas vert.
  *
@@ -68,6 +75,15 @@ function candidats() {
   return ['origin/pre-dev', 'origin/dev'];
 }
 
+/** L'ancêtre commun de `HEAD` et de `ref` ; `ref` elle-même s'il ne se lit pas. */
+function departDepuis(ref) {
+  try {
+    return git('merge-base', 'HEAD', ref).trim() || ref;
+  } catch {
+    return ref;
+  }
+}
+
 /** `{ "<fichier>": { "<règle>": compte } }`, depuis le format d'ESLint (`{ count }`). */
 function comptes(json) {
   const sortie = {};
@@ -85,6 +101,10 @@ if (!ref) {
   process.exit(1);
 }
 
+const contreUneBranche = !baseDonnee && ref.startsWith('origin/');
+const commitDeBase = contreUneBranche ? departDepuis(ref) : ref;
+const nomBase = commitDeBase === ref ? ref : `${ref}, ancêtre commun ${commitDeBase.slice(0, 9)}`;
+
 const local = join(ROOT, CHEMIN);
 if (!existsSync(local)) {
   console.error(`✗ ${CHEMIN} est introuvable : le cliquet d'ESLint (TCK-2335) a disparu.`);
@@ -94,9 +114,9 @@ const courant = comptes(JSON.parse(readFileSync(local, 'utf8')));
 
 let base;
 try {
-  base = comptes(JSON.parse(git('show', `${ref}:${CHEMIN}`)));
+  base = comptes(JSON.parse(git('show', `${commitDeBase}:${CHEMIN}`)));
 } catch {
-  console.log(`✓ check-eslint-suppressions — ${ref} n'a pas ${CHEMIN} : rien à comparer.`);
+  console.log(`✓ check-eslint-suppressions — ${nomBase} n'a pas ${CHEMIN} : rien à comparer.`);
   process.exit(0);
 }
 
@@ -115,7 +135,7 @@ for (const fichier of [...fichiers].sort()) {
 }
 
 const total = (c) => Object.values(c).reduce((s, r) => s + Object.values(r).reduce((a, b) => a + b, 0), 0);
-const resume = `${total(base)} → ${total(courant)} violation(s) gelée(s), base ${ref}`;
+const resume = `${total(base)} → ${total(courant)} violation(s) gelée(s), base ${nomBase}`;
 
 if (baisses.length && (REPORT || hausses.length)) {
   console.log(`  ${baisses.length} baisse(s) :`);
