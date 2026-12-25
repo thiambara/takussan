@@ -386,7 +386,7 @@ voie d'écriture (angle 13, puis 47).
 | 307 | Site public et `/app` lus avec une police de navigateur agrandie (20 et 24 px par défaut, réglage « Grande » et « Très grande » de Chrome) ou un zoom de 200 %, hors des seuils en pixels de P288.01 et P288.02 : la racine suit ce réglage, alors que des largeurs, hauteurs et réserves sont écrites en pixels (`--floating-dock-base`, hauteurs déclarées à `useFloatingDockSlot`, colonne et rail de `takussan-web/src/components/layout`, `sizes` des images) : barre qui couvre un bouton, libellé coupé, colonne trop étroite — né de P288.01 et P288.02 | fait |
 | 308 | Marques de cache consommées avant un geste qui peut encore échouer (code à usage unique retiré par `SignatureOtpService::attempt`, `PhoneVerificationService`, `DeletionStepUpService`, essais et délais de `RateLimiter::hit`, verrous `Cache::add` sous `takussan-api/app/Services`), quand la transaction qui suit est défaite ou que la requête finit en 500 : code juste redemandé, essai compté à tort, délai de renvoi qui court, geste bloqué jusqu'à l'échéance de la marque — né de P289.02 | fait |
 | 309 | Champs d'un corps d'écriture qui nomment un objet de la même agence que l'auteur ne lit pas (`customer_id`, `lease_id`, `property_id`, `agent_id`, `assigned_to` et leurs pareils dans `takussan-api/app/Http/Requests`, jugés par `exists` ou par la seule agence), hors du client d'une visite et d'une facture de P290.01 et P290.02 et de l'agence des cibles de l'angle 226 : réponse, PDF, courriel ou compteur qui rend l'objet refusé, avis envoyé à son titulaire — né de P290.01 et P290.02 | fait |
-| 310 | Un même geste servi par deux routes ou plus de `takussan-api/routes/api` (rôle d'un membre par `users/{user}/role`, `agencies/{agency}/members/{user}` et `profiles/{profile}/agency-role`, retrait d'un membre, affectations, statuts, routes sans appelant sous `takussan-web/src`), hors des invitations de l'angle 208 et de la suspension par `/api/profiles` de P290.03 : règle, refus, avis ou trace qui diffèrent d'une porte à l'autre, porte ancienne que plus aucun écran n'emprunte — né de P290.03 | à faire |
+| 310 | Un même geste servi par deux routes ou plus de `takussan-api/routes/api` (rôle d'un membre par `users/{user}/role`, `agencies/{agency}/members/{user}` et `profiles/{profile}/agency-role`, retrait d'un membre, affectations, statuts, routes sans appelant sous `takussan-web/src`), hors des invitations de l'angle 208 et de la suspension par `/api/profiles` de P290.03 : règle, refus, avis ou trace qui diffèrent d'une porte à l'autre, porte ancienne que plus aucun écran n'emprunte — né de P290.03 | fait |
 | 311 | Rôle personnalisé de base `owner` ou `service_provider` qui porte des capacités du personnel (`AgencyRoleBaseType`, `AgencyRoleService::assign`, policies qui jugent `canActAt` sans exiger d'être du personnel : `AgencyRolePolicy`, `RoleDelegationPolicy`, `InvitationPolicy`, `AgencyPolicy::removeMember` et `updateKyc`, `CreditLotPolicy`), hors des rôles d'agent et d'admin de l'angle 291 : bailleur ou prestataire qui gère l'équipe, lit le dossier ou dépense les crédits de l'agence, case cochée sans aucun effet pour ce profil — né de P291.08 | à faire |
 | 312 | Nom de lieu saisi ou collecté en texte puis rattaché au référentiel après un renommage ou une fusion (`GeoNeighborhoodResolver::trouver`, `RadarNeighborhoodMatcher`, `GeoAddressCanonicalizer`, imports CSV de biens, `takussan-web/src/components/property-form/ChampsLieu.tsx`), hors des critères de recherche des angles 67 et 99 et des cibles et variantes de P292.01 : ancien nom qui recrée une proposition en double, annonce du Radar laissée sans quartier — né de P292.01 | à faire |
 | 313 | Gardes du dernier administrateur d'une agence (`AgencyMemberRemovalService`, `AgencyMemberRoleController`, `TeamMemberSuspensionService`, `AgencyRoleService`) qui comptent des profils sans lire leur statut ni `users.status`, hors du titre d'administrateur principal de l'angle 225 et des approbateurs de P293.01 : dernier administrateur en état d'agir retiré ou rétrogradé parce qu'il en reste un suspendu ou bloqué, agence que plus personne n'administre — né de P293.01 | à faire |
@@ -418,6 +418,7 @@ voie d'écriture (angle 13, puis 47).
 | 339 | Refus que l'API connaît déjà avant de demander à la personne une étape coûteuse (code SMS envoyé, fichier téléversé, dossier rempli, paiement ouvert, sous `takussan-api/app/Services` et `takussan-api/app/Http/Controllers/Api`), hors de la signature du bail de P308.02 et des consignes d'erreur de l'angle 329 : étape faite pour rien, SMS dépensé, motif appris seulement au dernier geste — né de P308.02 | à faire |
 | 340 | Étapes d'un parcours en plusieurs temps dont la preuve ou la réponse de l'étape d'avant n'est plus valable (code expiré, défi périmé, lien fermé, brouillon effacé, sous `takussan-web/src/components/auth`, `takussan-web/src/components/onboarding`, `takussan-web/src/components/bookings` et `takussan-web/src/app/invitations`), hors du second facteur de l'entrée par téléphone de P308.01 : écran sans retour ni renvoi, seule issue le rechargement, saisie perdue — né de P308.01 | à faire |
 | 341 | Tests de `takussan-api/tests/Feature` qui posent par fabrique un état qu'aucune route ne donne à l'acteur (client ajouté par le bailleur, auteur ou agence qu'aucun écrivain ne pose), hors du locataire du bailleur de P309.01 : parcours vert en test et refusé à toute personne réelle, geste offert dont l'étape d'avant est fermée à ce rôle — né de P309.01 et P309.02 | à faire |
+| 342 | Personne qui tient deux profils dans la même agence (agent ou administrateur, et bailleur) face à ce qui n'en suppose qu'un (`memberProfileTypesAt`, `X-Profile-Id` et le sélecteur d'espace, `AgentPortfolio::held_properties`, suspension qui bloque les deux d'un coup, `takussan-web/src/components/admin/equipe`, `takussan-web/src/lib/profil`), hors du changement de rôle de P310.01 et P310.02 : biens à soi mêlés à ceux de l'agence, droit ou refus du mauvais profil, contrôle à deux personnes tenu par une seule — né de P310.01 | à faire |
 
 
 ---
@@ -7699,3 +7700,150 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; tests HTTP.
 - Piste : retirer les trois `exists`, la règle qui suit refusant déjà un absent, et rendre un seul refus. Test : absent et étranger, corps identiques.
 - Mesure (2026-12-25, 6814b54bb, mesureur) : relu les lignes citées, exactes ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis simulés, charge 4 à 9 sur 8 cœurs) → tâche modifiée : compte absent 422 de validation sur `assigned_to_id`, compte étranger 422 `task.assignee_not_staff`, quand la création rend ce dernier refus aux deux ; référent : absent deux messages, étranger un seul ; facture, agent sans `crm.view_all` : client inconnu 422 sur `customer_id`, client illisible 403. Le constat tient en entier. Classement : V2, comme P62.03, la réponse d'une autorisation change ; et la Piste ne dit pas quel refus garder pour la facture, dont TCK-3474 a fixé le 403. Recommandation : retirer les `exists` de la tâche et du référent en gardant `integer`, et rendre pour la facture le 403 de TCK-3474 à un client inconnu aussi.
+
+## Angle 310 — Un même geste servi par deux routes
+
+*Exploré le 2026-12-25 sur `pre-dev` 1f58e83ed, par l'explorateur. Tout a été lu et mesuré par l'explorateur lui-même, sans sous-agent. Relevé de départ : les routes d'écriture de `php artisan route:list --json` hors console, webhooks et connexion, rapprochées par geste, puis chaque paire lue de la route au service. Mesures : tests PHP temporaires (retirés ; requêtes HTTP, base de test, avis simulés, disques simulés, charge 7 à 9 sur 8 cœurs), chaque geste joué par ses deux portes sur le même état. « Aucun appelant » vient d'une recherche du chemin sous `takussan-web/src` hors tests ; un appelant hors du front n'a pas été cherché. Lues sans écart relevé, parce que les deux portes passent par le même service : publication, dépublication, archivage et statut d'un bien (seul ou en lot), agent responsable (seul, en lot, « principal »), confirmation d'une visite (seule ou en lot), règlement des commissions, acceptation et démarrage d'une intervention, retrait et suspension par `/api/profiles` depuis TCK-3476. `PATCH /api/profiles/{p}/agency-role` ne change que le rôle personnalisé : ce n'est pas le même geste. Hors champ : les routes de la console.*
+
+### Changer un bailleur en agent ou en administrateur supprime son profil de bailleur, ses biens et ses baux en cours, alors que son départ est refusé
+- Réf : P310.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Controllers/Api/UserRoleController.php:150-171`, `takussan-api/app/Http/Controllers/Api/AgencyMemberRoleController.php:78-150`, `takussan-api/app/Services/Owners/OwnerDepartureService.php:47-75`, `takussan-api/app/Services/Maintenance/OwnerApprovalThreshold.php:26-40`
+- Constat :
+  - Le départ d'un bailleur a sa porte, `DELETE /api/owners/{p}` : refusée tant qu'il laisse un bien, un bail ou de l'argent dû, et le profil n'est jamais supprimé, il passe `inactive` (lu ; ADR-0108).
+  - Les deux routes de rôle suppriment le profil de bailleur sans rien compter : `ownerProfiles()->…->delete()` dans `setAgent` et `setAgencyAdmin` (lu).
+  - mesuré, bailleur d'un bien loué, plafond de travaux de 50 000 :
+    - `DELETE /api/owners/{p}` → 422 `owner.departure_not_empty` (1 bien, 1 bail) ;
+    - `PUT /api/users/{u}/role` `{role: agent}` → 200, profil de bailleur en corbeille, alors que le bien et le bail le désignent toujours.
+  - Ensuite (mesuré) : il disparaît de `GET /api/owners`, sa fiche rend 404, et le plafond de travaux de son bien se lit nul : son accord n'est plus demandé au-delà de 50 000. Le journal ne porte que la création du profil d'agent, rien sur le profil supprimé.
+  - À l'écran, la liste de l'équipe ne montre que le personnel (lu) : le cas s'y atteint par un membre qui est aussi bailleur de l'agence, dont « Type de profil » passe d'agent à administrateur (non joué).
+  - Établi comment : lecture ; tests HTTP.
+- Piste : ne plus supprimer le profil de bailleur par un changement de rôle. Une personne peut tenir les deux, comme l'hôte d'une agence individuelle ; ou refuser tant que l'inventaire du départ n'est pas vide, par le même service. Tests : bailleur d'un bien loué passé agent, profil et plafond intacts ; membre à la fois agent et bailleur passé administrateur.
+
+### Passer un agent « bailleur » le sort de l'équipe sans aucune des gardes du retrait
+- Réf : P310.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Controllers/Api/UserRoleController.php:172-190`, `takussan-api/app/Http/Controllers/Api/AgencyMemberRoleController.php:145-160`, `takussan-api/app/Services/Agency/AgencyMemberRemovalService.php:52-120`, `takussan-web/src/components/admin/users/UserRolesEditor.tsx:37`, `takussan-web/src/components/admin/equipe/FicheDuMembre.tsx:357`
+- Constat :
+  - `AgencyMemberRemovalService` se dit « LE chemin de retrait » : portefeuille vide ou passation, délégations révoquées, marques d'agent principal retirées, fils de bail quittés, journal `Membership` (lu). `setOwner` supprime les profils d'agent et d'administrateur, et ne coupe que le lien d'agenda (lu).
+  - mesuré, agent principal d'un bien, une tâche ouverte, une délégation active :
+    - retrait → 422 `agency_member.portfolio_not_empty` ;
+    - `PUT /api/users/{u}/role` `{role: owner}` → 200. La marque d'agent principal, la tâche et la délégation restent, et cette délégation le fait encore compter comme personnel (`isStaffAt` vrai).
+  - Le journal ne porte que la création du profil de bailleur, rien sur la sortie de l'équipe (mesuré).
+  - Après coup, le retrait répond 422 `agency_member.not_staff` (mesuré). La passation marche encore par l'API (200, mesuré), mais il n'est plus dans la liste de l'équipe, d'où elle s'ouvre (lu).
+  - C'est le choix « bailleur » de « Type de profil » sur la fiche d'un membre ; aucun texte ne prévient (lu).
+  - Établi comment : lecture ; tests HTTP ; l'écran n'a pas été joué.
+- Piste : faire passer la sortie de l'équipe par `AgencyMemberRemovalService`, portefeuille compris, avant de créer le profil de bailleur ; ou retirer « bailleur » de ce sélecteur, l'invitation d'un bailleur existant déjà. Test : le même agent, par les deux portes, reçoit le même refus et laisse le même état.
+
+### La seconde route de rôle rétrograde l'administrateur principal et rend un profil actif à un membre suspendu
+- Réf : P310.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Controllers/Api/AgencyMemberRoleController.php:31-121`, `takussan-api/app/Http/Controllers/Api/UserRoleController.php:101-125`, `takussan-api/routes/api/agencies.php:55,58`
+- Constat :
+  - TCK-664 (P03.01) a posé trois refus sur `PUT /api/users/{u}/role` : soi-même, l'administrateur principal, un membre non actif. `PUT /api/agencies/{a}/members/{u}/role` et `PATCH /api/agencies/{a}/members/{u}`, une même méthode, n'ont que le premier, venu de TCK-3507 (lu).
+  - mesuré, par un second administrateur :
+    - administrateur principal → `agent` : 422 `user.role_primary_admin` d'un côté, 200 de l'autre. Il n'a plus de profil d'administrateur, et `primary_admin_id` le désigne toujours ;
+    - agent suspendu → `agency_admin` : 422 `user.role_member_not_active` d'un côté, 200 et profil d'administrateur `active` de l'autre.
+  - Le principal rétrogradé garde les droits que des règles lisent sur `primary_admin_id`, dont changer un rôle et retirer un membre (lu, `AgencyPolicy::changeMemberRole`, `::removeMember`).
+  - Aucun écran n'appelle ces deux routes (cherché). Les tests qui les visent ne jouent pas ces cas (lu : `MemberRoleChangeCapabilityTest`, `TeamFormationBoundaryTest`).
+  - Établi comment : lecture ; tests HTTP.
+- Piste : une seule règle dans un service, appelée par les deux contrôleurs ; ou retirer les deux routes sans appelant. Garde : un test qui joue les mêmes cas par chaque porte et compare les verdicts, comme `DeuxPortesDuRetraitTest`.
+
+### `PUT /api/users/{u}/role` donne un second administrateur à une agence individuelle, ce que l'autre route refuse
+- Réf : P310.04
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Controllers/Api/UserRoleController.php:39-65`, `takussan-api/app/Http/Controllers/Api/AgencyMemberRoleController.php:36-60`, `takussan-api/app/Support/AgencyKindGuard.php`
+- Constat :
+  - Une agence `individual` n'a qu'un administrateur et pas d'équipe : `AgencyKindGuard::ensureCanFormTeam` le garde à l'invitation et sur `members/{u}/role` (lu ; TCK-392, TCK-449). `UserRoleController` ne l'appelle pas (lu).
+  - mesuré, bailleur d'une agence individuelle promu par l'hôte : `members/{u}/role` → 403 `agency.individual_no_team` ; `users/{u}/role` → 200, profil d'administrateur `active`.
+  - `TeamFormationBoundaryTest` prouve l'unicité de la règle sur l'invitation et `members/{u}/role`, jamais sur `users/{u}/role` (lu).
+  - Portée : l'écran de l'équipe est fermé à une agence individuelle (`ensureStandardAgencyOrRedirect`, lu) ; reste l'appel direct.
+  - Établi comment : lecture ; tests HTTP.
+- Piste : le même garde dans la règle commune de P310.03, et ce cas ajouté à `TeamFormationBoundaryTest`.
+
+### Une photo ajoutée ou retirée par `/api/media` évite la file de modération de l'agence
+- Réf : P310.05
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Controllers/Api/MediaController.php:25-83`, `takussan-api/app/Http/Controllers/Api/PropertyMediaController.php:62-66,167-180`, `takussan-api/app/Services/Property/PropertyRewriteModeration.php`
+- Constat :
+  - Dans une agence `moderation_required`, une photo ajoutée ou supprimée par qui ne modère pas annule l'approbation et remet le bien en file (ADR-0043, amendement du 2026-11-16). Seul `PropertyMediaController` l'applique (lu).
+  - `POST /api/media` accepte un bien et la collection `photos`, et `DELETE /api/media/{m}` suit `PropertyPolicy::update` : tous deux écrivent les mêmes photos sans passer par la file (lu).
+  - mesuré, agent de l'agence, bien en ligne et approuvé :
+    - par `properties/{p}/media` : ajout 201 et retrait 204, bien `pending_review`, approbation effacée ;
+    - par `/api/media` : ajout 201 et retrait 204, bien toujours `available`, toujours approuvé.
+  - Le front n'utilise `POST /api/media` que pour le logo d'une agence ; aucun appelant de `DELETE /api/media/{m}` (cherché).
+  - Établi comment : lecture ; tests HTTP.
+- Piste : refuser un bien à la route générique, qui a sa route propre ; ou appliquer la réécriture là où le média s'écrit, pour les deux portes. Test : les deux gestes par les deux portes, même statut du bien.
+
+### `DELETE /api/media/{m}`, sans appelant, efface des justificatifs qu'aucun écran ne permet de retirer
+- Réf : P310.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Controllers/Api/MediaController.php:70-107`, `takussan-api/app/Policies/MediaPolicy.php:108-150`, `takussan-api/app/Models/Lease.php:421`, `takussan-api/app/Models/ServiceProviderBill.php:95`, `takussan-api/app/Models/BankStatement.php:55`, `takussan-api/app/Models/PayoutMethod.php:72`
+- Constat :
+  - Deux preuves seulement y sont verrouillées : le contrat signé et les photos d'un état des lieux sorti du brouillon (lu, `isLockedEvidence`, TCK-596). Tout autre média suit une règle générale : le compte de `user_id`, ou tout administrateur de l'agence de l'objet (lu).
+  - mesuré, 204 et fichier retiré, pour :
+    - le justificatif d'une restitution de caution, par l'administrateur ;
+    - la facture d'un prestataire déjà payée, par l'administrateur ;
+    - le relevé bancaire importé, par l'administrateur ;
+    - le RIB d'une destination de paiement, par son titulaire : `bank_statement_submitted_at` reste posé, donc la destination dit encore un RIB envoyé.
+  - Aucune route propre à ces objets ne retire leur fichier (lu, `route:list`).
+  - Établi comment : lecture ; tests HTTP.
+- Piste : retirer la route, qui n'a pas d'appelant ; ou en faire une liste blanche des collections supprimables, plutôt qu'une liste des verrouillées. Garde : un test qui parcourt les collections de médias et exige un verdict écrit pour chacune.
+
+### `POST /api/leases/{l}/terminate` résilie un bail sans la capacité de résilier, sans préavis et sans prévenir personne
+- Réf : P310.07
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Requests/Api/TerminateLeaseRequest.php:31-34`, `takussan-api/app/Policies/LeasePolicy.php:99-114,226-245`, `takussan-api/app/Services/Model/LeaseService.php:795-855`, `takussan-api/app/Services/Lease/EarlyTerminationService.php`, `takussan-api/routes/api/leases.php:39,52-59`
+- Constat :
+  - Le reste de P13.08 nomme cette route comme sans appelant. Ce qui s'y ajoute : elle ne juge pas la même règle que la porte de l'écran.
+  - Le départ anticipé exige `leases.terminate` du personnel ; `terminate` ne demande que `update` du bail, que tout le personnel tient (lu).
+  - mesuré, agent dont le rôle retire `leases.terminate`, bail actif au préavis de 60 jours : `early-termination` → 403, bail inchangé ; `terminate` → 200, bail `terminated` sur-le-champ, pénalité de 200 000 créée.
+  - mesuré, locataire et bailleur tous deux avec un compte : `early-termination` par l'administrateur prévient deux personnes ; `terminate` n'envoie aucun avis. Le journal ne porte que les lignes génériques `updated` et `created`.
+  - Le commentaire de la route la garde pour un cas de force majeure (lu) ; aucun écran n'y mène (cherché).
+  - Établi comment : lecture ; tests HTTP.
+- Piste : la retirer, comme le demandait P13.08 ; ou, si la résiliation immédiate doit exister, exiger `leases.terminate`, un motif, un avis aux deux parties et une ligne de journal. Test : le même agent refusé par les deux portes.
+
+### Refuser un avis par `POST /api/reviews/{r}/reject` ne demande aucun motif et ne dit pas qui a refusé
+- Réf : P310.08
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Controllers/Api/ReviewController.php:251-272,520-536`, `takussan-api/app/Services/Review/ReviewModerationService.php:29-47,99-120`, `takussan-api/app/Http/Requests/Api/ModerateReviewRequest.php:41-52`, `takussan-api/routes/api/properties.php:107-108`
+- Constat :
+  - `PATCH …/moderate` exige un code de motif pour masquer un avis (ADR-0043 § 7) et tranche sous verrou. `POST …/reject` et `…/approve` appellent le service directement, sans motif ni verrou (lu).
+  - mesuré, administrateur d'agence, avis en attente : `moderate` `{decision: hide}` sans motif → 422, avis inchangé ; `reject` → 200, avis `rejected`, `metadata` nul, aucune ligne de journal.
+  - Sans `metadata`, rien ne dit plus qui a refusé, ni pourquoi. Deux décisions simultanées se jugent chacune sur une lecture d'avant (lu ; course non jouée).
+  - Aucun écran n'appelle ces deux routes (cherché).
+  - Établi comment : lecture ; tests HTTP.
+- Piste : retirer les deux routes, que `moderate` et `moderate-batch` couvrent. Leurs tests passent sur `moderate`.
+
+### Terminer une intervention par `PUT …/status` saute la relecture du coût au-delà du plafond du bailleur
+- Réf : P310.09
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Controllers/Api/MaintenanceRequestController.php:365-395`, `takussan-api/app/Services/Model/MaintenanceRequestService.php:51-115,376-425`, `takussan-api/app/Services/Maintenance/MaintenanceStateMachine.php` (`GENERIC_TARGETS`)
+- Constat :
+  - `PUT …/complete` rejuge le coût déjà inscrit : au-delà du plafond et sans accord du bailleur, il refuse de le figer (lu ; TCK-592). `completed` est aussi une cible de `PUT …/status`, qui ne lit pas le coût (lu).
+  - mesuré, plafond de 50 000, coût inscrit de 200 000 sans accord, par un agent : `complete` → 422 `maintenance.actual_cost_needs_owner` ; `status` `{completed}` → 200, intervention terminée à 200 000.
+  - Portée : ce coût a été posé en base par le test, comme dans `MaintenanceActualCostTest`, qui dit que les autres chemins de l'API l'empêchent. Un parcours réel qui y mène n'a pas été cherché.
+  - L'écran retire `completed` de cette liste et passe par `complete` (lu, `MaintenanceDetail.tsx:238`).
+  - Établi comment : lecture ; tests HTTP.
+- Piste : sortir `completed` de `GENERIC_TARGETS`, avec le refus `maintenance.dedicated_endpoint` déjà rendu aux devis ; ou faire la même relecture dans `transition`. Test : même intervention, même refus par les deux portes.
+
+### Petites améliorations : routes jumelles et réponses qui diffèrent
+- Réf : P310.10
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/routes/api/agencies.php:51-58`, `takussan-api/app/Http/Controllers/Api/AgentProfileController.php:74-86`, `takussan-api/app/Http/Controllers/Api/AgencyController.php:224-234`
+- Constat :
+  - `DELETE agencies/{a}/agents/{u}` et `DELETE agencies/{a}/members/{u}` sont la même méthode ; la première n'a pas d'appelant (lu, cherché). De même `PATCH members/{u}` et `PUT members/{u}/role`.
+  - `DELETE /api/profiles/{p}` retire par le même service, mais ne lit ni `open_invitations` ni `revoke_share_links` : la demande est ignorée, et la réponse 204 ne rend pas le bilan (lu).
+  - Le même refus porte deux codes : dernier administrateur `user.role_last_admin` ou `agency_member.cannot_remove_last_admin`, soi-même `user.role_change_self` ou `agency_role.own_assignment` (lu pour le premier, mesuré pour le second).
+  - Établi comment : lecture ; `route:list` ; recherche des chemins sous `takussan-web/src`.
+- Piste : retirer les jumelles sans appelant avec celles de P310.03, et un seul code par refus.
