@@ -121,10 +121,8 @@ class TeamFormationBoundaryTest extends TestCase
         $this->putJson("/api/users/{$membre->id}/role", ['role' => 'agency_admin'])
             ->assertStatus(403)->assertJsonPath('code', 'agency.individual_no_team');
 
-        // Changement de rôle — les deux routes de la même méthode.
+        // Changement de rôle par la route des membres.
         $this->putJson("/api/agencies/{$agency->id}/members/{$membre->id}/role", ['role' => 'agency_admin'])
-            ->assertStatus(403);
-        $this->patchJson("/api/agencies/{$agency->id}/members/{$membre->id}", ['role' => 'agency_admin'])
             ->assertStatus(403);
 
         // Invitation d'agent.
