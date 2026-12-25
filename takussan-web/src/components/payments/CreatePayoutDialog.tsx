@@ -22,7 +22,7 @@ import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { codeMetierDe } from '@/lib/api';
 import { formatCurrency, formatDate } from '@/lib/format';
 import { OWNER_PROFILE_FIELDS, raisonSocialeDe, type OwnerProfileSummary } from '@/lib/queries/owners';
-import { useCreatePayout, usePayoutPreparation, useVerifyPayoutMethod } from '@/lib/queries/payments';
+import { useCreatePayout, usePayoutPreparation, useUnverifyPayoutMethod, useVerifyPayoutMethod } from '@/lib/queries/payments';
 import type { PaginatedResponse } from '@/types/api';
 import type { PayoutPreparation } from '@/types/invoice';
 import type { Locale } from '@/i18n/config';
@@ -87,6 +87,9 @@ export function CreatePayoutDialog({ open, onOpenChange, onCreated, bailleurInit
   const [error, setError] = useState<string | null>(null);
   // TCK-1016 (P50.04) — le relevé du mois du bailleur choisi, lu avant de reverser.
   const [statementOpen, setStatementOpen] = useState(false);
+  // TCK-3583 (P293.07) — la destination dont le retrait attend sa confirmation, puis le constat du retrait.
+  const [aRetirer, setARetirer] = useState<number | null>(null);
+  const [verificationRetiree, setVerificationRetiree] = useState(false);
 
   const owners = useApiQuery<PaginatedResponse<OwnerProfileSummary>>(
     ['owners', 'payout-dialog', agencyId],
@@ -112,6 +115,7 @@ export function CreatePayoutDialog({ open, onOpenChange, onCreated, bailleurInit
   });
   const createPayout = useCreatePayout();
   const verifyMethod = useVerifyPayoutMethod();
+  const unverifyMethod = useUnverifyPayoutMethod();
 
   const prep = preparation.data?.data;
   const currency = prep?.currency ?? 'XOF';
@@ -169,6 +173,22 @@ export function CreatePayoutDialog({ open, onOpenChange, onCreated, bailleurInit
     { value: AUCUN, label: tMethod('none') },
     ...PAYMENT_METHOD_VALUES.map((value) => ({ value, label: tMethod(value) })),
   ];
+  const choisirDestination = (id: string | null) => {
+    setPayoutMethodId(id);
+    setARetirer(null);
+    setVerificationRetiree(false);
+  };
+  const retirerLaVerification = async (id: number) => {
+    setError(null);
+    try {
+      await unverifyMethod.mutateAsync({ id });
+      // Elle ne se paie plus : elle ne reste pas choisie pour le reversement qu'on prépare.
+      choisirDestination('');
+      setVerificationRetiree(true);
+    } catch (e) {
+      setError(messageErreur(e, t('unverifyFailed')));
+    }
+  };
   const verifyDestination = async (id: number) => {
     setError(null);
     try {
@@ -191,7 +211,7 @@ export function CreatePayoutDialog({ open, onOpenChange, onCreated, bailleurInit
     setLandlordId(bailleurInitial !== undefined ? String(bailleurInitial) : '');
     setPeriodStart(periodeInitiale?.du ?? '');
     setPeriodEnd(periodeInitiale?.au ?? '');
-    setPayoutMethodId(null);
+    choisirDestination(null);
     setPaymentMethod('');
     setScheduledAt('');
     setNotes('');
@@ -251,7 +271,7 @@ export function CreatePayoutDialog({ open, onOpenChange, onCreated, bailleurInit
                 onValueChange={(next) => {
                   if (next === null) return;
                   setLandlordId(next === AUCUN ? '' : next);
-                  setPayoutMethodId(null);
+                  choisirDestination(null);
                 }}
                 items={optionsBailleur}
               >
@@ -474,7 +494,7 @@ export function CreatePayoutDialog({ open, onOpenChange, onCreated, bailleurInit
                   <Select
                     value={payoutMethodId === '' ? AUCUN : payoutMethodId}
                     onValueChange={(next) => {
-                      if (next !== null) setPayoutMethodId(next === AUCUN ? '' : next);
+                      if (next !== null) choisirDestination(next === AUCUN ? '' : next);
                     }}
                     items={optionsDestination}
                   >
@@ -502,6 +522,41 @@ export function CreatePayoutDialog({ open, onOpenChange, onCreated, bailleurInit
                         {t('verifyDestination')}
                       </Button>
                     </div>
+                  ) : null}
+                  {selectedMethod?.verified ? (
+                    <div className="space-y-1">
+                      {selectedMethod.verified_by ? (
+                        <p className="text-xs text-muted-foreground">{t('verifiedBy', { name: selectedMethod.verified_by.name })}</p>
+                      ) : null}
+                      {aRetirer === selectedMethod.id ? (
+                        <div role="group" aria-label={t('unverifyDestination')} className="space-y-2">
+                          <p className="text-xs text-foreground">{t('unverifyConsequence')}</p>
+                          <div className="flex flex-wrap gap-2">
+                            <Button
+                              type="button"
+                              variant="destructive"
+                              size="sm"
+                              disabled={unverifyMethod.isPending}
+                              onClick={() => void retirerLaVerification(selectedMethod.id)}
+                            >
+                              {t('unverifyConfirm')}
+                            </Button>
+                            <Button type="button" variant="ghost" size="sm" onClick={() => setARetirer(null)}>
+                              {t('unverifyKeep')}
+                            </Button>
+                          </div>
+                        </div>
+                      ) : (
+                        <Button type="button" variant="outline" size="sm" onClick={() => setARetirer(selectedMethod.id)}>
+                          {t('unverifyDestination')}
+                        </Button>
+                      )}
+                    </div>
+                  ) : null}
+                  {verificationRetiree ? (
+                    <p role="status" className="text-xs text-muted-foreground">
+                      {t('unverifyDone')}
+                    </p>
                   ) : null}
                 </div>
                 <div className="space-y-2">

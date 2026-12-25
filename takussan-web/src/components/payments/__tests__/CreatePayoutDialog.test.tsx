@@ -372,3 +372,49 @@ describe("CreatePayoutDialog — la commission de la plateforme, portée par l'a
     expect(screen.getByText('Loyer — bail BAIL-7').closest('td')).not.toHaveTextContent('Encaissé par la plateforme');
   });
 });
+
+// P293.07 (TCK-3583) — l'agence lit qui a vérifié la destination, et peut revenir sur cette vérification.
+describe('CreatePayoutDialog — retirer la vérification d’une destination (P293.07)', () => {
+  const VERIFIEE = { id: 8, kind: 'wave', masked_identifier: '•••• 4567', is_default: true, verified: true, verified_by: { id: 12, name: 'Moussa Fall' } };
+  const retraits = () => api.appels('/api/payout-methods/8/verification').filter((a) => a.methode === 'DELETE');
+  const demander = async () => {
+    const user = userEvent.setup();
+    await monterLeCalcul({ ...CALCUL, payout_methods: [VERIFIEE] });
+    // Choisie à la main : la seule présélection tomberait d'elle-même avec la vérification.
+    await choisir(user, 'Destination', DEST_VERIFIEE);
+    expect(screen.getByText('Vérifiée par Moussa Fall.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Retirer la vérification' }));
+    expect(screen.getByRole('group', { name: 'Retirer la vérification' })).toHaveTextContent('même pour un reversement déjà approuvé');
+    expect(retraits()).toHaveLength(0);
+    return user;
+  };
+
+  it('la retire après confirmation, et ne garde pas la destination choisie', async () => {
+    const user = await demander();
+    api.sur('DELETE', '/api/payout-methods/8/verification', { data: { ...VERIFIEE, verified: false, verified_by: null } });
+    api.sur('GET', '/api/payouts/preparation', { data: { ...CALCUL, payout_methods: [{ ...VERIFIEE, verified: false, verified_by: null }] } });
+    await user.click(screen.getByRole('button', { name: 'Confirmer le retrait' }));
+    await api.auRepos();
+
+    expect(retraits()).toHaveLength(1);
+    expect(screen.getByText(/^Vérification retirée/)).toHaveAttribute('role', 'status');
+    expect(screen.getByRole('combobox', { name: 'Destination' })).toHaveTextContent('Aucune destination enregistrée');
+    expect(await creer(user)).not.toHaveProperty('payout_method_id');
+  });
+
+  it('gardée, rien ne part', async () => {
+    const user = await demander();
+    await user.click(screen.getByRole('button', { name: 'Garder la vérification' }));
+    expect(screen.queryByRole('button', { name: 'Confirmer le retrait' })).not.toBeInTheDocument();
+    expect(retraits()).toHaveLength(0);
+  });
+
+  it('refusée, elle le dit et la destination reste choisie', async () => {
+    const user = await demander();
+    api.refuser('DELETE', '/api/payout-methods/8/verification', 403, { code: 'http.forbidden', message: 'Action non autorisée.' });
+    await user.click(screen.getByRole('button', { name: 'Confirmer le retrait' }));
+    await api.auRepos();
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Destination' })).toHaveTextContent('vérifiée');
+  });
+});

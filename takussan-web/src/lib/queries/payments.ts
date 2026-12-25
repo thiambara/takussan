@@ -415,6 +415,14 @@ export function useVerifyPayoutMethod() {
   );
 }
 
+/** TCK-3583 (P293.07) — revenir sur la vérification de l'agence : la destination ne reçoit plus de paiement d'elle. */
+export function useUnverifyPayoutMethod() {
+  return useApiMutation<ApiResponse<PayoutMethod>, { id: number }>(
+    { path: ({ id }) => cheminApi`/api/payout-methods/${id}/verification`, method: 'DELETE', body: () => undefined },
+    { invalidate: [['payout-methods'], ['payouts', 'preparation']] },
+  );
+}
+
 export function useCreatePayout() {
   return useApiMutation<ApiResponse<Payout>, CreatePayoutPayload>(
     { path: '/api/payouts', method: 'POST' },

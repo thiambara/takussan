@@ -26,4 +26,6 @@ Route::middleware('auth:sanctum')->group(function () {
     // TCK-594 (ADR-0039 §6) — les destinations d'un bénéficiaire, côté agence (masquées).
     Route::get('payout-methods', [PayoutMethodController::class, 'index'])->name('payout-methods.index');
     Route::post('payout-methods/{payoutMethod}/verify', [PayoutMethodController::class, 'verify'])->name('payout-methods.verify');
+    // TCK-3583 (P293.07) — revenir sur la vérification de l'agence, par qui peut vérifier.
+    Route::delete('payout-methods/{payoutMethod}/verification', [PayoutMethodController::class, 'unverify'])->name('payout-methods.unverify');
 });

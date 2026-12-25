@@ -810,6 +810,35 @@ class MembershipCapabilityResolver
      */
     public function agencesDuPersonnelParti(User $user): array
     {
+        $tenues = $this->agencesDuPersonnelTenues($user);
+        if ($tenues->isEmpty()) {
+            return [];
+        }
+
+        return $tenues->diff($this->memberAgencyIds($user))->values()->all();
+    }
+
+    /**
+     * P293.06 (TCK-3581) — a tenu un profil du PERSONNEL de cette agence et n'y agit plus : suspendu, retiré, ou compte
+     * bloqué ({@see User::canOpenSession()}). Resté bailleur, il l'a quitté tout autant ; un auteur qui n'en a jamais
+     * été ne l'a pas quitté, et une délégation finie n'est pas un départ.
+     */
+    public function aQuitteLePersonnel(User $user, int $agencyId): bool
+    {
+        if ($user->canOpenSession() && $this->isStaffAt($user, $agencyId)) {
+            return false;
+        }
+
+        return $this->agencesDuPersonnelTenues($user)->contains($agencyId);
+    }
+
+    /**
+     * Les agences où l'utilisateur a tenu un profil d'agent (hors brouillon) ou d'administrateur, supprimé compris.
+     *
+     * @return Collection<int, int>
+     */
+    private function agencesDuPersonnelTenues(User $user): Collection
+    {
         $tenues = collect();
         foreach ([AgencyRoleBaseType::Agent, AgencyRoleBaseType::AgencyAdmin] as $type) {
             $class = $type->profileClass();
@@ -820,12 +849,7 @@ class MembershipCapabilityResolver
             $tenues = $tenues->merge($query->pluck('agency_id'));
         }
 
-        $tenues = $tenues->filter()->map(fn ($id) => (int) $id)->unique();
-        if ($tenues->isEmpty()) {
-            return [];
-        }
-
-        return $tenues->diff($this->memberAgencyIds($user))->values()->all();
+        return $tenues->filter()->map(fn ($id) => (int) $id)->unique();
     }
 
     /**
