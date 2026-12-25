@@ -6,6 +6,7 @@ use App\Http\Resources\BookingResource;
 use App\Jobs\ExpireBookings;
 use App\Models\Agency;
 use App\Models\Booking;
+use App\Models\Customer;
 use App\Models\Enums\BookingStatus;
 use App\Models\Enums\ContractType;
 use App\Models\Enums\RentPeriod;
@@ -143,6 +144,61 @@ class BookingResponseDeadlineTest extends TestCase
 
         $this->assertNull($data['expires_at']);
         $this->assertSame(now()->addHours(24)->utc()->format(DATE_ATOM), $data['response_deadline']);
+    }
+
+    private function offreSurUnBienAVendre(?string $jusquAu): Booking
+    {
+        $agency = Agency::factory()->create(['settings' => null]);
+        $property = Property::factory()->published()->create([
+            'agency_id' => $agency->id, 'contract_type' => ContractType::Sale, 'rent_period' => null, 'price' => '95000000',
+        ]);
+        if ($jusquAu === null) {
+            Sanctum::actingAs(User::factory()->withAgentProfile($agency)->create());
+            $id = $this->postJson('/api/bookings', [
+                'kind' => 'offer', 'property_id' => $property->id, 'total_amount' => 85000000,
+                'customer_id' => Customer::factory()->create(['agency_id' => $agency->id])->id,
+            ])->assertCreated()->json('data.id');
+        } else {
+            $id = $this->postJson("/api/public/properties/{$property->slug}/booking-request", [
+                'offer_amount' => 85000000, 'offer_expires_at' => $jusquAu, 'terms_accepted' => true,
+            ])->assertCreated()->json('data.id');
+        }
+
+        return Booking::query()->findOrFail($id);
+    }
+
+    private function balayer(string $quand): void
+    {
+        $this->travelTo($quand);
+        app(BookingExpirationService::class)->expirePendingBookings();
+        (new ExpireBookings)->handle();
+    }
+
+    /** P325.01 (TCK-3757, ADR-0110 amendé) — l'écran dit l'offre valable jusqu'au 5 décembre : le seuil de 48 h ne la ferme plus. */
+    public function test_la_date_choisie_par_l_acheteur_tient_lieu_d_echeance(): void
+    {
+        $this->travelTo('2026-11-15 10:00:00');
+        $offre = $this->offreSurUnBienAVendre('2026-12-05');
+        $service = app(BookingExpirationService::class);
+
+        $this->assertSame('2026-12-05 23:59:59', $service->responseDeadline($offre)?->utc()->format('Y-m-d H:i:s'));
+        $this->balayer('2026-11-18 10:00:00');
+        $this->assertSame(BookingStatus::Pending, $offre->fresh()->status);
+        $this->assertFalse($service->expire($offre->fresh(), BookingExpirationService::REASON_AUTO));
+
+        $this->balayer('2026-12-06 00:15:00');
+        $this->assertSame(BookingStatus::Expired, $offre->fresh()->status);
+        $this->assertSame(BookingExpirationService::REASON_DEADLINE, $offre->fresh()->expiry_reason);
+    }
+
+    public function test_une_offre_sans_date_garde_le_seuil_de_l_agence(): void
+    {
+        $this->travelTo('2026-11-15 10:00:00');
+        $offre = $this->offreSurUnBienAVendre(null);
+
+        $this->assertSame('2026-11-17 10:00:00', app(BookingExpirationService::class)->responseDeadline($offre)?->utc()->format('Y-m-d H:i:s'));
+        $this->balayer('2026-11-17 10:15:00');
+        $this->assertSame(BookingExpirationService::REASON_AUTO, $offre->fresh()->expiry_reason);
     }
 
     public function test_sans_agence_ni_expires_at_aucune_echeance(): void

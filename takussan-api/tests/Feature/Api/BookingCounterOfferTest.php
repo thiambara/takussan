@@ -65,12 +65,13 @@ class BookingCounterOfferTest extends TestCase
         ]);
     }
 
-    private function offer(): Booking
+    private function offer(?string $jusquAu = null): Booking
     {
         Sanctum::actingAs($this->agent);
         $id = $this->postJson('/api/bookings', [
             'kind' => 'offer', 'property_id' => $this->sale->id,
             'customer_id' => $this->customer->id, 'total_amount' => 85000000,
+            ...($jusquAu !== null ? ['offer_expires_at' => $jusquAu] : []),
         ])->assertCreated()->json('data.id');
 
         return Booking::query()->findOrFail($id);
@@ -375,6 +376,25 @@ class BookingCounterOfferTest extends TestCase
         $this->assertSame('deadline', $booking->fresh()->expiry_reason);
     }
 
+    /** P325.01 (TCK-3757) — la date de l'acheteur l'emporte aussi sur le seuil qui repart après une contre-offre. */
+    public function test_after_a_closed_counter_offer_the_date_the_customer_chose_replaces_the_threshold(): void
+    {
+        $refusee = $this->offer('2026-12-05');
+        $echue = $this->offer('2026-12-05');
+        $id = $this->propose($refusee)->assertCreated()->json('data.counter_offer.id');
+        $this->propose($echue, ['valid_until' => '2026-11-16'])->assertCreated();
+        $this->answer($refusee, $id, 'decline')->assertOk();
+
+        $this->balayer('2026-11-25 10:00:00');
+
+        foreach ([$refusee, $echue] as $offre) {
+            $this->assertSame(BookingStatus::Pending, $offre->fresh()->status);
+            $this->assertEcheance('2026-12-05T23:59:59+00:00', $offre);
+        }
+        $this->balayer('2026-12-06 00:15:00');
+        $this->assertSame(['deadline', 'deadline'], [$refusee->fresh()->expiry_reason, $echue->fresh()->expiry_reason]);
+    }
+
     public function test_a_default_deadline_does_not_cut_before_the_threshold(): void
     {
         $booking = $this->offer();
@@ -441,6 +461,19 @@ class BookingCounterOfferTest extends TestCase
 
         $this->assertSame(BookingStatus::Expired, $echue->fresh()->status);
         $this->assertSame(BookingExpirationService::BATCH_SIZE, Booking::query()->where('status', BookingStatus::Pending)->count());
+    }
+
+    /** P325.01 (TCK-3757) — ni un paquet plein d'offres dont l'acheteur a choisi la date. */
+    public function test_offers_dated_by_the_customer_do_not_fill_the_sweep(): void
+    {
+        $offre = ['property_id' => $this->sale->id, 'customer_id' => $this->customer->id, 'agency_id' => $this->agency->id,
+            'created_by_id' => $this->agent->id, 'status' => BookingStatus::Pending, 'kind' => BookingKind::Offer];
+        Booking::factory()->count(BookingExpirationService::BATCH_SIZE)->create($offre + ['offer_expires_at' => '2026-12-05', 'expires_at' => '2026-12-05 23:59:59']);
+        $echue = Booking::factory()->create($offre);
+
+        $this->balayer('2026-11-17 11:00:00');
+
+        $this->assertSame(BookingStatus::Expired, $echue->fresh()->status);
     }
 
     /** La liste de l'agence lit l'échéance en sparse fieldset : sans la date du client, `null` plutôt qu'une date fausse. */

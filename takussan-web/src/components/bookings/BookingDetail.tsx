@@ -317,8 +317,12 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
   const totalDu = m.forme === 'nuits' && m.montant !== null ? m.montant : Number(booking.total_amount ?? 0);
   const resteAEncaisser = totalDu > encaisse ? totalDu - encaisse : null;
 
-  /** « Expire le » : une demande EN ATTENTE seulement (l'audit le relevait sur une confirmée). */
-  const expireLe = booking.status === 'pending' ? (nature === 'offer' ? (booking.offer_expires_at ?? booking.expires_at) : booking.expires_at) : null;
+  /**
+   * « Expire le » : une demande EN ATTENTE seulement (l'audit le relevait sur une confirmée).
+   * P325.01 (TCK-3757) — une offre expire à la date de l'acheteur ; sans date, à l'échéance réelle (`response_deadline`).
+   */
+  const expireLe =
+    booking.status === 'pending' ? (nature === 'offer' ? (booking.offer_expires_at ?? booking.response_deadline ?? booking.expires_at) : booking.expires_at) : null;
 
   /* ───────────────────────────────────── Les blocs ───────────────────────────────────── */
 

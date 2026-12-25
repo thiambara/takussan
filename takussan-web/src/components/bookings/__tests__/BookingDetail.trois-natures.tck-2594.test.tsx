@@ -144,6 +144,18 @@ describe('BookingDetail — trois natures (TCK-2594)', () => {
     expect(screen.queryByText(fr.bookings.detail.expiresAt)).toBeNull();
   });
 
+  /** P325.01 (TCK-3757) — la date affichée est celle où l'offre expire : celle de l'acheteur, sinon le délai de l'agence. */
+  it.each([
+    ['datée par l’acheteur', { offer_expires_at: '2026-12-05', response_deadline: '2026-12-05T23:59:59Z' }, '5 déc.'],
+    ['datée, tenue par une contre-offre', { offer_expires_at: '2026-12-05', response_deadline: '2026-11-15T23:59:59Z' }, '5 déc.'],
+    ['sans date', { offer_expires_at: null, response_deadline: '2026-11-13T16:40:00Z' }, '13 nov.'],
+    ['sans date ni échéance servie', { offer_expires_at: null, response_deadline: null }, '18 nov.'],
+  ])('une offre %s dit sa vraie échéance', (_cas, dates, jour) => {
+    rendre({ ...OFFRE, ...dates });
+    expect(texte(screen.getByText(fr.bookings.fiche.quoi.valable).parentElement!)).toContain(jour);
+    expect(texte(document.body)).toMatch(new RegExp(`tient jusqu’au .{0,6}${jour.replace('.', '\\.')}`));
+  });
+
   it('Qui : le nom, le numéro, Appeler / WhatsApp / Fiche ; la visite passée sur ce bien', () => {
     rendre(OFFRE);
     const qui = document.querySelector<HTMLElement>('[data-slot="bloc-qui"]')!;
