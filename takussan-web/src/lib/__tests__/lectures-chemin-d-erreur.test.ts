@@ -109,6 +109,10 @@ const SANS_DANGER: readonly (readonly [motif: string, lectures: readonly string[
     ],
   ],
   [
+    "tri facultatif : sans réponse, la démarche reste proposée (`WizardDraftsBanner.profil.tck-3599.test.tsx`)",
+    ["wizard/WizardDraftsBanner.tsx › WizardDraftsBanner › profils"],
+  ],
+  [
     "échec dit : `!fiche` rend `LectureIndisponible` et sa relance",
     [
       "admin/super/biens/FicheDuBien.tsx › FicheDuBien › lecture",

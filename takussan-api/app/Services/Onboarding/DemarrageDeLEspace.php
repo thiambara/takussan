@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Model;
  * TCK-2479 (ADR-0089 §5) — les étapes du groupe « Démarrer » du menu de `/app`, pour le PROFIL ACTIF.
  *
  * Les codes, que le front libelle et relie (`takussan-web/src/lib/navigation/demarrer.ts`, qui ignore un code qu'il ne
- * connaît pas) : `premier_bien`, `kyc` (l'agence seule), `equipe`, et `piece:<code>` (TCK-2944). Aucune règle n'est réécrite ici :
+ * connaît pas) : `numero` (P305.06), `premier_bien`, `kyc` (l'agence seule), `equipe`, et `piece:<code>` (TCK-2944). Aucune règle n'est réécrite ici :
  *
  *  - L'espace d'une AGENCE — le profil d'admin, ou le profil bailleur de l'hôte (agence `individual`
  *    dont le compte est aussi l'admin, TCK-497) — reprend trois des sept étapes de la mise en service
@@ -37,6 +37,9 @@ use Illuminate\Database\Eloquent\Model;
  *    prestataire, NINEA du bailleur particulier) n'est pas une étape. Les anciennes étapes uniques
  *    `kyc` du bailleur et `pieces` (TCK-2612) disparaissent — et avec elles `metadata.kyc.submitted_at` :
  *    une soumission ne dit pas QUELLE pièce est partie, seul le `Document` vivant le dit.
+ *  - P305.06 (TCK-3595) — les mêmes trois rôles ont `numero` en TÊTE : `faite` quand le numéro du compte est vérifié
+ *    (`users.phone_verified_at`). L'invité entré par mot de passe quitte l'assistant sans l'avoir vérifié, et rien ne le
+ *    lui redemandait. Un rappel : aucun droit ne change.
  *  - Tout autre profil, ou aucun : `[]`. Le groupe ne s'affiche pas ; ce n'est pas une erreur.
  *
  * C'est de l'AFFICHAGE : chaque écran que vise une étape rejuge (cf. `MeCapabilityController`).
@@ -75,12 +78,12 @@ class DemarrageDeLEspace
         }
 
         if ($profilActif instanceof OwnerProfile) {
-            return $this->etapesDuBailleur($profilActif);
+            return [$this->etapeDuNumero($user), ...$this->etapesDuBailleur($profilActif)];
         }
 
         // TCK-2612 — les pièces de l'agent et du prestataire quittent leurs assistants pour « Démarrer » ; TCK-2944 : une à une.
         if ($profilActif instanceof AgentProfile || $profilActif instanceof ServiceProviderProfile) {
-            return $this->etapesDesPieces($profilActif);
+            return [$this->etapeDuNumero($user), ...$this->etapesDesPieces($profilActif)];
         }
 
         return [];
@@ -95,6 +98,12 @@ class DemarrageDeLEspace
         return $profil instanceof OwnerProfile
             && $profil->agency?->kind === AgencyKind::Individual
             && $profil->user?->isAgencyAdminAt((int) $profil->agency_id) === true;
+    }
+
+    /** @return array{code: string, faite: bool} */
+    private function etapeDuNumero(User $user): array
+    {
+        return ['code' => 'numero', 'faite' => $user->phone_verified_at !== null];
     }
 
     /**

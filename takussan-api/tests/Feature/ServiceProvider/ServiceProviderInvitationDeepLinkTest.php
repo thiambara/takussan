@@ -16,6 +16,7 @@ use App\Models\Profiles\ServiceProviderProfile;
 use App\Models\Property;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -81,7 +82,7 @@ class ServiceProviderInvitationDeepLinkTest extends TestCase
         $provider->forceFill(['phone_verified_at' => now()])->save();
 
         Sanctum::actingAs($provider);
-        $this->postJson('/api/service-provider/onboard/complete', ['sp_profile_id' => $sp->id])
+        $this->postJson('/api/service-provider/onboard/complete', ['sp_profile_id' => $sp->id, 'maintenance_request_id' => $mr->id])
             ->assertOk()
             ->assertJsonPath('data.redirect_to_maintenance_request_id', $mr->id);
 
@@ -110,7 +111,7 @@ class ServiceProviderInvitationDeepLinkTest extends TestCase
         $this->putJson("/api/maintenance-requests/{$mr->id}/status", ['status' => 'in_progress'])->assertOk();
 
         Sanctum::actingAs($invited);
-        $this->postJson('/api/service-provider/onboard/complete', ['sp_profile_id' => $sp->id])->assertOk();
+        $this->postJson('/api/service-provider/onboard/complete', ['sp_profile_id' => $sp->id, 'maintenance_request_id' => $mr->id])->assertOk();
 
         $mr->refresh();
         $this->assertSame($other->id, $mr->assigned_to);
@@ -131,7 +132,7 @@ class ServiceProviderInvitationDeepLinkTest extends TestCase
         $this->assertNull($mr->refresh()->assigned_to);
 
         Sanctum::actingAs($invited);
-        $this->postJson('/api/service-provider/onboard/complete', ['sp_profile_id' => $sp->id])->assertOk();
+        $this->postJson('/api/service-provider/onboard/complete', ['sp_profile_id' => $sp->id, 'maintenance_request_id' => $mr->id])->assertOk();
 
         $this->assertNull($mr->refresh()->assigned_to);
     }
@@ -174,7 +175,7 @@ class ServiceProviderInvitationDeepLinkTest extends TestCase
         $this->assertNull($mr->refresh()->assigned_to);
 
         Sanctum::actingAs($invited);
-        $this->postJson('/api/service-provider/onboard/complete', ['sp_profile_id' => $sp->id])->assertOk();
+        $this->postJson('/api/service-provider/onboard/complete', ['sp_profile_id' => $sp->id, 'maintenance_request_id' => $mr->id])->assertOk();
 
         $this->assertNull($mr->refresh()->assigned_to);
     }
@@ -232,6 +233,143 @@ class ServiceProviderInvitationDeepLinkTest extends TestCase
 
         $this->assertNull($second->refresh()->assigned_to);
         $this->assertNotNull($mr->refresh()->assigned_to);
+    }
+
+    /**
+     * P305.08 — deux agences ont invité le même prestataire, chacune avec son intervention : l'écran montre celle de la
+     * plus récente, la fin d'assistant n'assigne qu'elle, et la suivante reste proposée. Un rejeu ne prend rien de plus.
+     */
+    public function test_deux_interventions_jointes_s_atteignent_l_une_apres_l_autre(): void
+    {
+        [$sp, $prestataire, $premiere, $seconde] = $this->inviteParDeuxAgences();
+        Sanctum::actingAs($prestataire);
+
+        $this->getJson($this->origine($sp))->assertOk()
+            ->assertJsonPath('data.id', $seconde->id)
+            ->assertJsonPath('data.agency', ['name' => 'Agence Yoff']);
+        $this->finir($sp, $seconde->id)->assertOk()->assertJsonPath('data.redirect_to_maintenance_request_id', $seconde->id);
+        $this->assertSame($prestataire->id, $seconde->refresh()->assigned_to);
+        $this->assertNull($premiere->refresh()->assigned_to);
+
+        // Rejouée, ou sans identifiant : la suivante, que l'écran n'a pas montrée, ne s'assigne pas.
+        $this->finir($sp, $seconde->id)->assertOk();
+        $this->finir($sp)->assertOk()->assertJsonPath('data.redirect_to_maintenance_request_id', null);
+        $this->assertNull($premiere->refresh()->assigned_to);
+
+        $this->getJson($this->origine($sp))->assertOk()
+            ->assertJsonPath('data.id', $premiere->id)
+            ->assertJsonPath('data.agency', ['name' => 'Agence Mermoz']);
+        $this->finir($sp, $premiere->id)->assertOk();
+        $this->assertSame($prestataire->id, $premiere->refresh()->assigned_to);
+        $this->getJson($this->origine($sp))->assertOk()->assertExactJson(['data' => null]);
+    }
+
+    /** P305.08 — l'invitation la plus récente ne porte pas d'intervention : celle de la première reste montrée, avec SON échéance. */
+    public function test_une_invitation_plus_recente_sans_intervention_ne_cache_pas_la_premiere(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-12 10:00:00', 'UTC'));
+        [$sp, $prestataire, $premiere] = $this->inviteParDeuxAgences(secondeAvecIntervention: false);
+        Sanctum::actingAs($prestataire);
+
+        $this->getJson($this->origine($sp))->assertOk()
+            ->assertJsonPath('data.id', $premiere->id)
+            ->assertJsonPath('data.agency', ['name' => 'Agence Mermoz'])
+            // 48 h depuis la PREMIÈRE invitation ; la seconde est partie un jour plus tard.
+            ->assertJsonPath('data.respond_by', '2026-11-14T10:00:00+00:00');
+        $this->finir($sp, $premiere->id)->assertOk();
+        $this->assertSame($prestataire->id, $premiere->refresh()->assigned_to);
+    }
+
+    /** P305.08 — sans identifiant, la fin d'assistant n'assigne rien et ne consomme aucun lien. */
+    public function test_sans_identifiant_rien_ne_s_assigne_et_le_lien_reste(): void
+    {
+        [$sp, $prestataire, $premiere, $seconde] = $this->inviteParDeuxAgences();
+        Sanctum::actingAs($prestataire);
+
+        $this->finir($sp)->assertOk();
+
+        $this->assertNull($premiere->refresh()->assigned_to);
+        $this->assertNull($seconde->refresh()->assigned_to);
+        $this->getJson($this->origine($sp))->assertOk()->assertJsonPath('data.id', $seconde->id);
+    }
+
+    /** P305.08 — une intervention qu'aucune invitation acceptée de ce profil ne porte : refus, avant toute écriture. */
+    public function test_l_identifiant_d_une_intervention_etrangere_est_refuse(): void
+    {
+        [$sp, $prestataire, $premiere] = $this->inviteParDeuxAgences();
+        $etrangere = $this->requestIn(Agency::query()->findOrFail($premiere->property->agency_id));
+        $sp->forceFill(['status' => ServiceProviderProfileStatus::Draft->value])->save();
+        Sanctum::actingAs($prestataire);
+
+        $this->finir($sp, $etrangere->id)->assertUnprocessable()->assertJsonValidationErrors('maintenance_request_id');
+
+        $this->assertNull($etrangere->refresh()->assigned_to);
+        $this->assertSame(ServiceProviderProfileStatus::Draft, $sp->refresh()->status);
+    }
+
+    /** P305.08 — la plus récente n'est plus à prendre (tenue par un autre, ou collaboration suspendue) : la suivante se montre. */
+    public function test_une_intervention_qui_n_est_plus_assignable_laisse_la_place_a_la_suivante(): void
+    {
+        [$sp, $prestataire, $premiere, $seconde] = $this->inviteParDeuxAgences();
+        Sanctum::actingAs($prestataire);
+
+        $seconde->forceFill(['assigned_to' => User::factory()->create()->id])->save();
+        $this->getJson($this->origine($sp))->assertOk()->assertJsonPath('data.id', $premiere->id);
+
+        $seconde->forceFill(['assigned_to' => null])->save();
+        ServiceProviderAgencyCollaboration::query()->where('agency_id', $seconde->property->agency_id)
+            ->update(['status' => CollaborationStatus::Paused->value, 'metadata' => json_encode(['paused_by' => 1])]);
+        $this->getJson($this->origine($sp))->assertOk()->assertJsonPath('data.id', $premiere->id);
+    }
+
+    private function origine(ServiceProviderProfile $sp): string
+    {
+        return "/api/me/profiles/{$sp->id}/intervention-d-origine";
+    }
+
+    private function finir(ServiceProviderProfile $sp, ?int $intervention = null)
+    {
+        return $this->postJson('/api/service-provider/onboard/complete', array_filter([
+            'sp_profile_id' => $sp->id,
+            'maintenance_request_id' => $intervention,
+        ]));
+    }
+
+    /**
+     * Un prestataire dont deux invitations sont acceptées, la seconde un jour après la première.
+     *
+     * @return array{ServiceProviderProfile, User, MaintenanceRequest, ?MaintenanceRequest}
+     */
+    private function inviteParDeuxAgences(bool $secondeAvecIntervention = true): array
+    {
+        $prestataire = User::factory()->create(['phone_verified_at' => now()]);
+        $sp = ServiceProviderProfile::factory()->create([
+            'user_id' => $prestataire->id,
+            'status' => ServiceProviderProfileStatus::Active->value,
+        ]);
+        $demandes = [];
+        foreach (['Agence Mermoz' => true, 'Agence Yoff' => $secondeAvecIntervention] as $nom => $avecIntervention) {
+            $agence = Agency::factory()->create(['name' => $nom]);
+            ServiceProviderAgencyCollaboration::query()->create([
+                'service_provider_profile_id' => $sp->id,
+                'agency_id' => $agence->id,
+                'status' => CollaborationStatus::Active->value,
+                'started_at' => now()->toDateString(),
+            ]);
+            $demandes[] = $mr = $avecIntervention ? $this->requestIn($agence) : null;
+            Invitation::factory()->accepted()->create([
+                'email' => $prestataire->email,
+                'invited_user_id' => $prestataire->id,
+                'agency_id' => $agence->id,
+                'role' => 'service_provider',
+                'invitable_type' => $sp->getMorphClass(),
+                'invitable_id' => $sp->id,
+                'metadata' => $mr === null ? [] : ['from_maintenance_request_id' => $mr->id],
+            ]);
+            $this->travel(1)->days();
+        }
+
+        return [$sp, $prestataire, ...$demandes];
     }
 
     /** @return array{Agency, User} */
@@ -297,7 +435,7 @@ class ServiceProviderInvitationDeepLinkTest extends TestCase
         }
 
         Sanctum::actingAs($provider);
-        $this->postJson('/api/service-provider/onboard/complete', ['sp_profile_id' => $sp->id])->assertOk();
+        $this->postJson('/api/service-provider/onboard/complete', ['sp_profile_id' => $sp->id, 'maintenance_request_id' => $mr->id])->assertOk();
 
         return [$sp, $provider];
     }

@@ -2,7 +2,6 @@
 
 namespace App\Services\Onboarding;
 
-use App\Models\Agency;
 use App\Models\Enums\CollaborationStatus;
 use App\Models\Enums\InvitationStatus;
 use App\Models\Enums\MaintenanceStatus;
@@ -16,6 +15,7 @@ use App\Services\Auth\PhoneVerificationService;
 use App\Services\Maintenance\ProviderEligibility;
 use App\Services\Model\MaintenanceRequestService;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -60,6 +60,23 @@ class ServiceProviderOnboardingService
             'onboarding.service_provider_suspended',
         );
 
+        // P305.01 (TCK-3585) — la fin d'assistant est rejouable : elle ne relève pas un profil que l'agence a fermé.
+        // Même refus que l'acceptation (TCK-2192), AVANT toute écriture, vérification du code comprise.
+        abort_code_unless(
+            in_array($sp->status, [ServiceProviderProfileStatus::Draft, ServiceProviderProfileStatus::Active], true),
+            409,
+            'invitation.profile_unavailable',
+        );
+
+        // P305.08 (TCK-3591) — l'intervention que l'ÉCRAN a montrée, et elle seule : refusée si aucune invitation acceptée
+        // de ce profil ne la porte, avant toute écriture. Sans identifiant, rien ne s'assigne ni ne se consomme.
+        $maintenanceRequestId = isset($payload['maintenance_request_id']) ? (int) $payload['maintenance_request_id'] : null;
+        if ($maintenanceRequestId !== null && $this->invitationsQuiPortent($sp, $maintenanceRequestId)->isEmpty()) {
+            throw ValidationException::withMessages([
+                'maintenance_request_id' => [__('validation.exists', ['attribute' => 'maintenance_request_id'])],
+            ]);
+        }
+
         // OTP gate. Bypass when the user is already phone-verified — the
         // wizard pre-verifies in step 1 and may re-submit on retries.
         $code = (string) data_get($payload, 'phone_otp.code');
@@ -71,10 +88,7 @@ class ServiceProviderOnboardingService
             }
         }
 
-        $invitation = $this->acceptedInvitation($sp);
-        $redirectMaintenanceRequestId = $this->resolveMaintenanceRequestRedirect($invitation);
-
-        return DB::transaction(function () use ($sp, $user, $invitation, $redirectMaintenanceRequestId): array {
+        return DB::transaction(function () use ($sp, $user, $maintenanceRequestId): array {
             // Defensive ownership check inside the transaction — the
             // caller (controller) already gates, but routing changes
             // could leak past the gate later.
@@ -97,7 +111,7 @@ class ServiceProviderOnboardingService
 
             $this->markPhoneVerified($user);
 
-            $this->assignDeepLinkedRequest($invitation, $redirectMaintenanceRequestId, $user);
+            $this->assignDeepLinkedRequest($sp, $maintenanceRequestId, $user);
 
             activity('Onboarding')
                 ->performedOn($sp)
@@ -105,7 +119,7 @@ class ServiceProviderOnboardingService
                 ->withProperties([
                     'service_provider_profile_id' => $sp->id,
                     'activated_collaborations' => (int) $activated,
-                    'from_maintenance_request_id' => $redirectMaintenanceRequestId,
+                    'from_maintenance_request_id' => $maintenanceRequestId,
                 ])
                 ->event('sp_onboarding_completed')
                 ->log('sp_onboarding_completed');
@@ -113,7 +127,7 @@ class ServiceProviderOnboardingService
             return [
                 'sp_profile' => $sp->refresh(),
                 'activated_collaborations' => (int) $activated,
-                'redirect_to_maintenance_request_id' => $redirectMaintenanceRequestId,
+                'redirect_to_maintenance_request_id' => $maintenanceRequestId,
             ];
         });
     }
@@ -169,20 +183,20 @@ class ServiceProviderOnboardingService
      *  - le prestataire y est assignable (collaboration active avec l'agence du bien) —
      *    l'invitation l'a vérifié à l'émission, l'état a pu changer depuis.
      */
-    protected function assignDeepLinkedRequest(?Invitation $invitation, ?int $maintenanceRequestId, User $user): void
+    protected function assignDeepLinkedRequest(ServiceProviderProfile $sp, ?int $maintenanceRequestId, User $user): void
     {
-        if ($invitation === null || $maintenanceRequestId === null) {
+        if ($maintenanceRequestId === null) {
             return;
         }
 
-        // Sous verrou de l'invitation : deux fins d'onboarding simultanées ne consomment qu'une fois.
-        $invitation = Invitation::query()->lockForUpdate()->find($invitation->getKey());
-        if ($invitation === null || data_get($invitation->metadata, 'deep_link_consumed_at') !== null) {
+        // Sous verrou des invitations : deux fins d'onboarding simultanées ne consomment qu'une fois. P305.08 — plusieurs
+        // invitations acceptées peuvent porter la même intervention : consommées ensemble, un rejeu ne trouve rien.
+        $invitations = $this->invitationsQuiPortent($sp, $maintenanceRequestId, sousVerrou: true)
+            ->filter(fn (Invitation $invitation): bool => $this->lienNonConsomme($invitation));
+        if ($invitations->isEmpty()) {
             return;
         }
-        $invitation->forceFill([
-            'metadata' => array_merge($invitation->metadata ?? [], ['deep_link_consumed_at' => now()->toIso8601String()]),
-        ])->save();
+        $this->marquer($invitations, 'deep_link_consumed_at');
 
         $mr = MaintenanceRequest::query()->with('property')->lockForUpdate()->find($maintenanceRequestId);
         if ($mr === null
@@ -194,9 +208,17 @@ class ServiceProviderOnboardingService
 
         app(MaintenanceRequestService::class)->assign($mr, $user, null);
 
-        $invitation->forceFill([
-            'metadata' => array_merge($invitation->metadata ?? [], ['deep_link_assigned_at' => now()->toIso8601String()]),
-        ])->save();
+        $this->marquer($invitations, 'deep_link_assigned_at');
+    }
+
+    /** @param  Collection<int, Invitation>  $invitations */
+    private function marquer(Collection $invitations, string $cle): void
+    {
+        foreach ($invitations as $invitation) {
+            $invitation->forceFill([
+                'metadata' => array_merge($invitation->metadata ?? [], [$cle => now()->toIso8601String()]),
+            ])->save();
+        }
     }
 
     /**
@@ -209,47 +231,70 @@ class ServiceProviderOnboardingService
      *    l'invitation passe déjà le profil à `active` (`InvitationService`, P208.02), avant tout écran de
      *    l'assistant — mesuré par le parcours réel, `InterventionDOrigineTest`. Ce qui dit « onboarding pas
      *    encore fini », c'est le lien NON CONSOMMÉ : la première fin d'onboarding le consomme ;
-     *  - la demande d'origine de l'invitation ACCEPTÉE, lien non consommé ;
+     *  - la demande d'origine d'une invitation ACCEPTÉE, lien non consommé — P305.08 : la plus récente de celles dont
+     *    l'intervention est encore à prendre, une seule à la fois ; la suivante se montre une fois celle-ci consommée ;
      *  - une demande d'un bien de l'agence de l'invitation (l'émission le vérifie ; une métadonnée réécrite depuis,
      *    non) ;
-     *  - libre et non commencée : celle que la fin d'onboarding pourrait encore lui assigner.
+     *  - libre et non commencée, et le prestataire assignable dans l'agence : celle que la fin d'onboarding pourrait
+     *    encore lui assigner.
+     *
+     * L'échéance annoncée se lit sur l'invitation rendue avec elle ({@see echeanceDeReponse()}).
+     *
+     * @return array{demande: MaintenanceRequest, invitation: Invitation}|null
      */
-    public function demandeDOrigine(ServiceProviderProfile $sp, User $user): ?MaintenanceRequest
+    public function demandeDOrigine(ServiceProviderProfile $sp, User $user): ?array
     {
         if ((int) $sp->user_id !== (int) $user->id
             || ! in_array($sp->status, [ServiceProviderProfileStatus::Draft, ServiceProviderProfileStatus::Active], true)) {
             return null;
         }
 
-        $invitation = $this->acceptedInvitation($sp);
-        $id = $this->resolveMaintenanceRequestRedirect($invitation);
-        if ($invitation === null || $id === null || data_get($invitation->metadata, 'deep_link_consumed_at') !== null) {
-            return null;
+        foreach ($this->invitationsAcceptees($sp) as $invitation) {
+            $id = $this->interventionJointe($invitation);
+            if ($id === null || ! $this->lienNonConsomme($invitation)) {
+                continue;
+            }
+
+            $mr = MaintenanceRequest::query()->with(['property.address'])->find($id);
+            if ($mr?->property !== null
+                && (int) $mr->property->agency_id === (int) $invitation->agency_id
+                && $mr->assigned_to === null
+                && in_array($mr->status, self::DEEP_LINK_ASSIGNABLE, true)
+                && $this->seraAssignable($sp, $user, (int) $invitation->agency_id)) {
+                return ['demande' => $mr, 'invitation' => $invitation];
+            }
         }
 
-        $mr = MaintenanceRequest::query()->with(['property.address'])->find($id);
-        if ($mr === null
-            || $mr->property === null
-            || (int) $mr->property->agency_id !== (int) $invitation->agency_id
-            || $mr->assigned_to !== null
-            || ! in_array($mr->status, self::DEEP_LINK_ASSIGNABLE, true)) {
-            return null;
-        }
+        return null;
+    }
 
-        return $mr;
+    /**
+     * Le prestataire pourra tenir une intervention de cette agence une fois l'assistant fini : une collaboration active,
+     * ou en attente (`paused` sans `paused_by`) que {@see complete()} ouvre — jamais une pause posée par l'agence.
+     */
+    private function seraAssignable(ServiceProviderProfile $sp, User $user, int $agencyId): bool
+    {
+        return app(ProviderEligibility::class)->isStaffAt($user, $agencyId)
+            || $sp->agencyCollaborations()
+                ->where('agency_id', $agencyId)
+                ->where(fn ($q) => $q
+                    ->where('status', CollaborationStatus::Active->value)
+                    ->orWhere(fn ($enAttente) => $enAttente
+                        ->where('status', CollaborationStatus::Paused->value)
+                        ->whereNull('metadata->paused_by')))
+                ->exists();
     }
 
     /**
      * TCK-2943 (ADR-0122 § 6) — l'échéance de réponse annoncée au prestataire sur la demande d'origine : l'instant de
      * l'invitation (quand l'agence a demandé à CE prestataire) plus le réglage `maintenance_provider_response_hours`
-     * de l'agence. `null` quand l'agence n'annonce aucun délai (0) ou sans invitation acceptée. Indicative : rien ne
+     * de l'agence. `null` quand l'agence n'annonce aucun délai (0). Indicative : rien ne
      * se passe à l'échéance ; une échéance passée est rendue telle quelle.
      */
-    public function echeanceDeReponse(ServiceProviderProfile $sp): ?CarbonInterface
+    public function echeanceDeReponse(Invitation $invitation): ?CarbonInterface
     {
-        $invitation = $this->acceptedInvitation($sp);
-        $agence = $invitation?->agency_id === null ? null : Agency::query()->find($invitation->agency_id);
-        if ($invitation === null || $agence === null || $invitation->created_at === null) {
+        $agence = $invitation->agency;
+        if ($agence === null || $invitation->created_at === null) {
             return null;
         }
 
@@ -259,35 +304,38 @@ class ServiceProviderOnboardingService
     }
 
     /**
-     * L'invitation dont l'acceptation a lié ce profil — la plus récente ACCEPTÉE. Une invitation
-     * envoyée, expirée ou révoquée ne porte aucun lien profond à honorer.
+     * Les invitations ACCEPTÉES de ce profil, la plus récente d'abord. Une invitation envoyée, expirée ou révoquée ne
+     * porte aucun lien profond à honorer.
+     *
+     * @return Collection<int, Invitation>
      */
-    protected function acceptedInvitation(ServiceProviderProfile $sp): ?Invitation
+    private function invitationsAcceptees(ServiceProviderProfile $sp, bool $sousVerrou = false): Collection
     {
         return $sp->invitations()
             ->where('status', InvitationStatus::Accepted->value)
             ->orderByDesc('id')
-            ->first();
+            ->when($sousVerrou, fn ($q) => $q->lockForUpdate())
+            ->get();
     }
 
-    /**
-     * The deep-link maintenance request id of the accepted invitation. The
-     * ServiceProviderInvitationService stores it in
-     * `metadata.from_maintenance_request_id` (TCK-260).
-     */
-    protected function resolveMaintenanceRequestRedirect(?Invitation $invitation): ?int
+    /** @return Collection<int, Invitation> */
+    private function invitationsQuiPortent(ServiceProviderProfile $sp, int $maintenanceRequestId, bool $sousVerrou = false): Collection
     {
-        if ($invitation === null) {
-            return null;
-        }
+        return $this->invitationsAcceptees($sp, $sousVerrou)
+            ->filter(fn (Invitation $invitation): bool => $this->interventionJointe($invitation) === $maintenanceRequestId)
+            ->values();
+    }
 
-        $value = data_get($invitation->metadata, 'from_maintenance_request_id');
-        if ($value === null || $value === '') {
-            return null;
-        }
+    private function lienNonConsomme(Invitation $invitation): bool
+    {
+        return data_get($invitation->metadata, 'deep_link_consumed_at') === null;
+    }
 
-        $cast = (int) $value;
+    /** L'intervention jointe à l'invitation (`metadata.from_maintenance_request_id`, TCK-260). */
+    private function interventionJointe(Invitation $invitation): ?int
+    {
+        $id = (int) data_get($invitation->metadata, 'from_maintenance_request_id');
 
-        return $cast > 0 ? $cast : null;
+        return $id > 0 ? $id : null;
     }
 }

@@ -12,6 +12,8 @@ import { exigeConditions, exigeDoubleFacteur } from '@/lib/connexion-telephone';
 import { destinationDInvitation } from '@/lib/invitation-destination';
 import { demanderCodeDInvitation, verifierCodeDInvitation, type CanalDuCode, type ReponseDeVerification } from '@/lib/invitation-code';
 
+import { useRejoindreLEspace } from './useRejoindreLEspace';
+
 /**
  * TCK-2611 (ADR-0094 § 5) — l'automate de l'entrée par code d'une invitation : le numéro (saisi pour
  * une invitation par e-mail, celui de l'invitation par SMS), le code, les conditions d'un compte né
@@ -67,6 +69,7 @@ export function useEntreeParInvitation({ jeton, parSms, numeroModifiable = false
   const router = useRouter();
   const locale = useCurrentLocale();
   const { openSession } = useAuth();
+  const rejoindreLEspace = useRejoindreLEspace();
 
   const [etape, setEtape] = useState<EtapeDInvitation>('numero');
   const [telephone, setTelephone] = useState('');
@@ -190,6 +193,7 @@ export function useEntreeParInvitation({ jeton, parSms, numeroModifiable = false
         return;
       }
       await openSession(reponse.token, reponse.user, reponse.expires_at);
+      await rejoindreLEspace(reponse.invitation.role, reponse.invitation.invitable_id);
       router.push(destinationDInvitation(reponse.invitation.role, reponse.invitation.invitable_id));
     } catch (err) {
       if (!(err instanceof ApiError)) {

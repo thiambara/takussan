@@ -48,6 +48,16 @@ describe('GET /api/auth/session-expired', () => {
     expect(await ouvrir()).toEqual({ vers: '/auth/login', restent: [] });
   });
 
+  // P305.03 — la page quittée survit à la connexion ; une destination hors du site, non.
+  it.each([
+    ['/onboarding/service-provider?sp=31', '?redirect=%2Fonboarding%2Fservice-provider%3Fsp%3D31'],
+    ['//evil.tld', ''],
+  ])('401 depuis %s : la connexion y ramène, dans le site seulement', async (page, requete) => {
+    statuts.set('jeton-A', 401);
+    const reponse = await GET(new NextRequest(`https://front.test/api/auth/session-expired?redirect=${encodeURIComponent(page)}`));
+    expect(reponse.headers.get('location')).toBe(`https://front.test/auth/login${requete}`);
+  });
+
   it.each([
     ['session valide', undefined],
     ['API en panne', 503],

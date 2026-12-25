@@ -274,6 +274,7 @@
         "masquer": "Masquer « Démarrer »",
         "aFaire": "À faire",
         "etapes": {
+          "numero": "Vérifier votre numéro",
           "espace": {
             "premier_bien": "Publier un premier bien",
             "kyc": "Faire vérifier l’agence",
@@ -7262,6 +7263,13 @@
       "statut": "Statut",
       "notesDeResolution": "Notes de résolution",
       "choix": {
+        "invites": {
+          "titre": "Prestataires invités pour cette intervention",
+          "envoyee": "invitation envoyée le {date}",
+          "rejoint": "a rejoint, n’a pas encore répondu",
+          "echeance": "réponse attendue avant le {date}",
+          "sansNom": "Prestataire invité"
+        },
         "titre": "Prestataire et créneau",
         "titreReassigner": "Réassigner",
         "suggestions": "{n, plural, one {Un prestataire du carnet fait ce métier : {metier}.} other {# prestataires du carnet font ce métier : {metier}.}}",
@@ -27637,6 +27645,7 @@
         "continuer": "Continuer",
         "lien": "Démarrer, {fait} sur {total} : {etape}",
         "etapes": {
+          "numero": "Vérifiez votre numéro",
           "premier_bien": "Proposez un premier bien",
           "pieces": {
             "cni": "Envoyez votre pièce d’identité",
@@ -27645,6 +27654,7 @@
           }
         },
         "enPhrase": {
+          "numero": "Vérifiez votre numéro dans « Sécurité ».",
           "premier_bien": "Proposez un premier bien à votre agence.",
           "pieces": {
             "cni": "Envoyez votre pièce d’identité depuis « Vos pièces ».",
@@ -27655,6 +27665,14 @@
       }
     },
     "prestataire": {
+      "enAttente": {
+        "titre": "Une intervention vous attend",
+        "sansTitre": "Intervention",
+        "sous": "À traiter sous {heures} h",
+        "avant": "À traiter avant le {date}",
+        "depassee": "Délai de réponse dépassé",
+        "voir": "Voir l’intervention"
+      },
       "resume": "{jour} · {aujourdhui, plural, =0 {aucune intervention aujourd’hui} one {# intervention aujourd’hui} other {# interventions aujourd’hui}}{aVenir, plural, =0 {} one {, # à venir cette semaine} other {, # à venir cette semaine}}",
       "quoi": "vos interventions",
       "aAccepter": "{n, plural, one {# intervention à accepter} other {# interventions à accepter}}",

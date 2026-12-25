@@ -104,7 +104,7 @@ export function PropertyHeaderActions({ property, ouvrirBoost = false, ajouterUn
                   variant="outline"
                   size="icon"
                   aria-label={t('more')}
-                  disabled={pending}
+                  enAttente={pending}
                 >
                   {pending ? (
                     <Loader2 className="animate-spin" aria-hidden="true" />

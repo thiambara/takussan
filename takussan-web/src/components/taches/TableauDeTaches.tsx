@@ -13,7 +13,7 @@ import { useEcheanceEnClair } from './LigneDeTache';
 
 const REPORTS: readonly Report[] = ['demain', 'lundi', 'semaine'];
 
-const LIEN_D_ACTION = 'inline-flex h-11 items-center gap-1 rounded-md px-1.5 text-ui font-medium text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring disabled:opacity-50';
+const LIEN_D_ACTION = 'inline-flex h-11 items-center gap-1 rounded-md px-1.5 text-ui font-medium text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring aria-disabled:opacity-50';
 
 interface TableauDeTachesProps {
   readonly taches: readonly TacheDeLaPage[];
@@ -75,7 +75,7 @@ export function TableauDeTaches({ taches, maintenant, bloquee, modifiable, onCoc
                       {faite ? null : (
                         <>
                           <DropdownMenu>
-                            <DropdownMenuTrigger aria-label={t('tableau.reporterAria', { titre: tache.title })} disabled={bloquee(tache)} className={LIEN_D_ACTION}>
+                            <DropdownMenuTrigger aria-label={t('tableau.reporterAria', { titre: tache.title })} enAttente={bloquee(tache)} className={LIEN_D_ACTION}>
                               {t('tableau.reporter')}
                               <ChevronDown className="size-3.5" aria-hidden="true" />
                             </DropdownMenuTrigger>

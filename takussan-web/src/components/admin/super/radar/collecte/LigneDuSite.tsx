@@ -380,7 +380,7 @@ export function LigneDuSite({ source, idNoteOperateur }: { readonly source: Rada
                       size="icon-sm"
                       variant="ghost"
                       aria-label={t('menu', { site: nom })}
-                      disabled={occupe}
+                      enAttente={occupe}
                       data-testid={`radar-collecte-menu-${source.site}`}
                     />
                   )}

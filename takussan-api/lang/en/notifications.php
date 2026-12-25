@@ -24,6 +24,7 @@ return [
         'subject' => ':email accepted your invitation',
         'greeting' => 'Hello,',
         'intro' => ':email has just accepted your invitation and joined the platform as :role.',
+        'intervention' => 'You had invited them for the maintenance request “:title” (:reference). Follow their answer on its page.',
     ],
 
     'invitation_expired' => [

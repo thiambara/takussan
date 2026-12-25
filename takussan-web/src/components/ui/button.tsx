@@ -97,17 +97,24 @@ function Button({
   className,
   variant = "default",
   size = "default",
-  disabled,
+  disabled: desactive,
   focusableWhenDisabled,
+  enAttente = false,
   ...props
-}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
+}: ButtonPrimitive.Props &
+  VariantProps<typeof buttonVariants> & {
+    /** P306.01 — l'envoi est en cours : le bouton est inerte et d'aspect désactivé, mais garde le focus. */
+    readonly enAttente?: boolean
+  }) {
+  const disabled = desactive || enAttente
+  const focalisable = focusableWhenDisabled || enAttente
   return (
     <ButtonPrimitive
       data-slot="button"
       disabled={disabled}
-      focusableWhenDisabled={focusableWhenDisabled}
+      focusableWhenDisabled={focalisable}
       // P287.09 — base-ui pose alors `aria-disabled` à la place de `disabled` : les `disabled:` de la base ne jouent plus.
-      className={cn(buttonVariants({ variant, size, className }), disabled && focusableWhenDisabled && "pointer-events-none opacity-50")}
+      className={cn(buttonVariants({ variant, size, className }), disabled && focalisable && "pointer-events-none opacity-50")}
       {...props}
     />
   )

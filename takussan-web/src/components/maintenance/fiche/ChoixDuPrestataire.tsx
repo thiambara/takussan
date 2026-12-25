@@ -19,6 +19,7 @@ import type { InterventionEnFile } from '@/lib/maintenance/files';
 import { useAssignableStaff, useUpdateMaintenanceRequest } from '@/lib/queries/maintenance';
 import { nomDuCarnet, useCarnetAssignable, useSuggestionsDePrestataires, type PrestataireSuggere } from '@/lib/queries/maintenance-files';
 import { cn } from '@/lib/utils';
+import type { InviteDeLaDemande } from '@/types/maintenance';
 
 /**
  * TCK-2653 — « Prestataire et créneau » (maquette « Fiche — à dispatcher ») : le geste principal de
@@ -134,6 +135,8 @@ export function ChoixDuPrestataire({
         </p>
       )}
 
+      <Invites invites={request.invited_providers ?? []} maintenant={maintenant} />
+
       <div className="mt-4 space-y-2">
         {suggestions.isPending ? (
           <Skeleton className="h-16 rounded-xl" />
@@ -191,6 +194,27 @@ export function ChoixDuPrestataire({
         />
       ) : null}
     </section>
+  );
+}
+
+/** P305.05 (TCK-3593) — qui l'agence a invité pour cette demande, et s'il a rejoint sans répondre. L'échéance n'engage rien. */
+function Invites({ invites, maintenant }: { readonly invites: readonly InviteDeLaDemande[]; readonly maintenant: Date }) {
+  const t = useTranslations('maintenance.fiche.choix.invites');
+  const f = useFormatteurs();
+  if (invites.length === 0) return null;
+  return (
+    <ul data-slot="invites" aria-label={t('titre')} className="mt-3 space-y-1 rounded-lg bg-muted px-3 py-2 text-ui leading-snug">
+      {invites.map((i) => {
+        const etat = i.state === 'accepted' ? t('rejoint') : t('envoyee', { date: f.jourMois(i.invited_at, maintenant) });
+        return (
+          <li key={i.id}>
+            <span className="font-semibold">{i.name ?? t('sansNom')}</span>
+            {` · ${etat}`}
+            {i.respond_by ? <span className="text-muted-foreground">{` · ${t('echeance', { date: f.jourMois(i.respond_by, maintenant) })}`}</span> : null}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
