@@ -37,6 +37,7 @@ use App\Services\Model\LeaseService;
 use App\Services\Owners\OwnerDeparture;
 use App\Services\Pdf\DocumentPdfService;
 use App\Services\Property\GestesDuBien;
+use App\Services\Reporting\PlatformMetricsSnapshotter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
@@ -476,5 +477,67 @@ class UneVenteNEstPasUneLocationTest extends TestCase
         Sanctum::actingAs($this->client);
         $this->getJson('/api/me/rent-summary')->assertJsonPath('data.lease.id', $location->id);
         $this->postJson('/api/maintenance-requests', ['property_id' => $vente->property_id, 'title' => 'Fuite', 'category' => 'plumbing'])->assertForbidden();
+    }
+
+    /* ─────────────── § 8 — les comptes de baux (P326.10) ─────────────── */
+
+    /** @return array<string, int> ce que compte chaque lecteur de « baux actifs » et de fins à venir */
+    private function comptes(): array
+    {
+        $admin = User::factory()->create();
+        AgencyAdminProfile::factory()->create(['user_id' => $admin->id, 'agency_id' => $this->agence->id]);
+        Sanctum::actingAs($this->bailleur);
+        $bailleur = $this->getJson('/api/dashboard/owner')->assertOk()->json('data.leases.active');
+        Sanctum::actingAs($admin);
+        $resume = $this->getJson('/api/leases/summary')->assertOk()->json('data');
+        $agenda = '/api/calendar?types[]=lease_event&start_date='.now()->toDateString().'&end_date='.now()->addMonths(3)->toDateString();
+        $comptes = [
+            'compteur' => (int) $this->agence->fresh()->active_leases_count,
+            'bailleur' => $bailleur,
+            'agence' => $this->getJson('/api/dashboard/agency')->assertOk()->json('data.leases.active'),
+            'statistiques' => $this->getJson("/api/agencies/{$this->agence->id}/stats")->assertOk()->json('data.active_leases_count'),
+            'plateforme' => app(PlatformMetricsSnapshotter::class)->stocks(now())['leases_active'],
+            'ending_soon' => $resume['motifs']['ending_soon'],
+            'agenda' => count($this->getJson($agenda)->assertOk()->json('data')),
+            'en_cours' => $resume['active'],
+        ];
+        Sanctum::actingAs($this->bailleur);
+
+        return $comptes;
+    }
+
+    /** L'onglet « En cours » de la liste, lui, garde les ventes. */
+    public function test_une_vente_n_est_ni_un_bail_actif_ni_une_fin_de_bail(): void
+    {
+        $vente = $this->vente();
+        $this->activer($vente)->assertOk();
+        // Une fin posée avant le correctif de la durée (§ 2).
+        $vente->update(['end_date' => now()->addMonths(2)->toDateString()]);
+        $this->assertSame(['en_cours' => 1], array_filter($this->comptes()));
+
+        $location = $this->location(['end_date' => now()->addMonths(2)->toDateString()]);
+        $this->activer($location)->assertOk();
+        $comptes = $this->comptes();
+        $this->assertSame(2, $comptes['en_cours']);
+        unset($comptes['en_cours']);
+        $this->assertSame(array_fill_keys(array_keys($comptes), 1), $comptes, 'la location, elle, compte partout');
+    }
+
+    public function test_la_migration_recompte_les_baux_actifs_de_chaque_agence(): void
+    {
+        $this->vente(['status' => LeaseStatus::Active]);
+        $this->location(['status' => LeaseStatus::Active]);
+        $this->location(['status' => LeaseStatus::Terminating]);
+        $this->location(['status' => LeaseStatus::Terminated]);
+        $this->location(['status' => LeaseStatus::Active])->delete();
+        $this->agence->update(['active_leases_count' => 5]);
+        $sansBail = Agency::factory()->create(['active_leases_count' => 3]);
+
+        $migration = require database_path('migrations/2026_12_25_378800_recount_active_leases_of_agencies.php');
+        $migration->up();
+        $migration->up();
+
+        $this->assertSame(2, (int) $this->agence->fresh()->active_leases_count);
+        $this->assertSame(0, (int) $sansBail->fresh()->active_leases_count);
     }
 }

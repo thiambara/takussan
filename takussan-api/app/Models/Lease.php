@@ -49,9 +49,8 @@ class Lease extends AbstractModel implements HasMedia
 
     /**
      * P162.02 (TCK-1714) — les baux EN COURS : `active`, et `terminating`, dont le loyer reste dû
-     * jusqu'à la date d'effet du préavis (`LeaseStatus`). Une seule définition, que lisent le
-     * bailleur, l'agence, ses
-     * statistiques, son compteur `active_leases_count` et l'instantané plateforme.
+     * jusqu'à la date d'effet du préavis (`LeaseStatus`). Une seule définition, qui comprend les
+     * ventes : « locataire » et « baux actifs » se lisent par {@see self::scopeLocationsEnCours()}.
      */
     public const ONGOING_STATUSES = [LeaseStatus::Active->value, LeaseStatus::Terminating->value];
 
@@ -289,7 +288,7 @@ class Lease extends AbstractModel implements HasMedia
 
     /**
      * TCK-3786 (P326.09, ADR-0151 § 7) — les LOCATIONS en cours, préavis compris : la seule définition de « locataire »
-     * (rôle `tenant`, demande d'intervention, annonces, cartes du logement et du loyer). L'acheteur d'une vente n'en est
+     * (rôle `tenant`, demande d'intervention, annonces, cartes du logement et du loyer) et de « bail actif » dans les comptes (P326.10). L'acheteur d'une vente n'en est
      * pas un. Colonnes qualifiées : elle se lit aussi à travers une jointure de `customers`, qui porte un `status`.
      *
      * @param  Builder<Lease>  $query
@@ -297,8 +296,18 @@ class Lease extends AbstractModel implements HasMedia
      */
     public function scopeLocationsEnCours(Builder $query): Builder
     {
-        return $query->whereIn($query->qualifyColumn('status'), self::ONGOING_STATUSES)
-            ->where($query->qualifyColumn('type'), '!=', LeaseType::Sale->value);
+        return $query->whereIn($query->qualifyColumn('status'), self::ONGOING_STATUSES)->locations();
+    }
+
+    /**
+     * TCK-3788 (P326.10, ADR-0151 § 8) — hors ventes, de tout statut. `$table` : l'alias sous lequel la requête lit les baux.
+     *
+     * @param  Builder<Lease>  $query
+     * @return Builder<Lease>
+     */
+    public function scopeLocations(Builder $query, ?string $table = null): Builder
+    {
+        return $query->where(($table ?? $query->getModel()->getTable()).'.type', '!=', LeaseType::Sale->value);
     }
 
     /** {@see self::scopeLocationsEnCours()}, sur une ligne déjà lue (`status` et `type` chargés). */
