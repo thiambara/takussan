@@ -106,7 +106,7 @@ export async function createCustomerAction(
 
 export async function updateCustomerAction(
   customerId: number,
-  payload: CustomerFormPayload,
+  payload: Partial<CustomerFormPayload>,
 ): Promise<ActionResult<CustomerDetail>> {
   const auth = await requireToken();
   if (!auth.ok) return auth.result;

@@ -183,10 +183,10 @@ export function sansStatut(payload: CustomerFormPayload): CustomerFormPayload {
 }
 
 /** Le corps sans les critères : pour qui ne les a pas lus, les envoyer vides les effacerait. */
-export function sansCriteres(payload: CustomerFormPayload): CustomerFormPayload {
+export function sansCriteres<P extends Partial<CustomerFormPayload>>(payload: P): P {
   const copie: Partial<Record<keyof CustomerFormPayload, unknown>> = { ...payload };
   for (const cle of CRITERIA_KEYS) delete copie[cle];
-  return copie as CustomerFormPayload;
+  return copie as P;
 }
 
 /** « Dakar, Thiès » → `['Dakar', 'Thiès']` ; vide → `null` (le critère est effacé). */
@@ -247,6 +247,18 @@ export function normaliseCustomerForm(
     seeking_neighborhoods: liste(values.seeking_neighborhoods),
     min_bedrooms: blank(values.min_bedrooms) === undefined ? null : Number(values.min_bedrooms),
   };
+}
+
+/**
+ * TCK-3633 (P303.04) — le corps de l'édition, réduit à ce qui diffère de la fiche lue : renvoyé sans avoir été touché, un
+ * budget changé entre-temps par un collègue reprenait son ancienne valeur. Les deux côtés passent par la même mise en
+ * forme : une espace de trop dans la fiche n'est pas une modification.
+ */
+export function champsModifiesDuClient(values: CustomerFormValues, lues: CustomerFormValues): Partial<CustomerFormPayload> {
+  const avant: Readonly<Record<string, unknown>> = { ...normaliseCustomerForm(lues, lues) };
+  return Object.fromEntries(
+    Object.entries(normaliseCustomerForm(values, lues)).filter(([cle, valeur]) => JSON.stringify(valeur) !== JSON.stringify(avant[cle])),
+  );
 }
 
 /**

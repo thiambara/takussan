@@ -62,7 +62,7 @@ describe('CustomerForm — statut du client', () => {
     expect(createCustomerAction.mock.calls[0][0]).not.toHaveProperty('status');
   });
 
-  it('rend le sélecteur en édition, et renvoie le statut de la fiche', async () => {
+  it('rend le sélecteur en édition, et ne renvoie pas le statut inchangé', async () => {
     updateCustomerAction.mockResolvedValueOnce({ ok: true, data: fiche });
     const user = userEvent.setup();
     render(withIntl(<CustomerForm mode="edit" customer={fiche} onSuccess={vi.fn()} />));
@@ -71,11 +71,11 @@ describe('CustomerForm — statut du client', () => {
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
     await waitFor(() => expect(updateCustomerAction).toHaveBeenCalledTimes(1));
-    expect(updateCustomerAction.mock.calls[0][1]).toMatchObject({ status: 'inactive' });
+    expect(updateCustomerAction.mock.calls[0][1]).not.toHaveProperty('status');
   });
 
   // TCK-1753 (P147.06) — l'API ne laisse plus poser `blocked` ni `deleted` par l'édition : le
-  // sélecteur ne les offre plus, sauf le statut que la fiche porte déjà, renvoyé inchangé.
+  // sélecteur ne les offre plus, sauf le statut que la fiche porte déjà.
   it('n’offre que Actif et Inactif à une fiche active', async () => {
     const user = userEvent.setup();
     render(withIntl(<CustomerForm mode="edit" customer={{ ...fiche, status: 'active' }} onSuccess={vi.fn()} />));
@@ -85,7 +85,7 @@ describe('CustomerForm — statut du client', () => {
     expect(options).toEqual(['Actif', 'Inactif']);
   });
 
-  it('garde le statut retiré que la fiche porte déjà, et le renvoie inchangé', async () => {
+  it('garde le statut retiré que la fiche porte déjà, et ne le renvoie pas', async () => {
     updateCustomerAction.mockResolvedValueOnce({ ok: true, data: fiche });
     const user = userEvent.setup();
     render(withIntl(<CustomerForm mode="edit" customer={{ ...fiche, status: 'blocked' }} onSuccess={vi.fn()} />));
@@ -97,6 +97,6 @@ describe('CustomerForm — statut du client', () => {
 
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => expect(updateCustomerAction).toHaveBeenCalledTimes(1));
-    expect(updateCustomerAction.mock.calls[0][1]).toMatchObject({ status: 'blocked' });
+    expect(updateCustomerAction.mock.calls[0][1]).not.toHaveProperty('status');
   });
 });

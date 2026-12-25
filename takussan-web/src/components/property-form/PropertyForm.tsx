@@ -26,9 +26,11 @@ import {
   FormInput,
   FormSelect,
   FormTextarea,
+  RelectureDuFormulaireContext,
 } from '@/components/forms';
 import { FormDatePicker } from '@/components/forms/FormDatePicker';
 import { useApiForm } from '@/hooks/useApiForm';
+import { useFormulaireRelu } from '@/hooks/useFormulaireRelu';
 import { useAvertissementDepart } from '@/hooks/useAvertissementDepart';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { ApiError } from '@/lib/api';
@@ -55,7 +57,7 @@ import {
   rentPeriodOptions as fabriqueRentPeriodOptions,
 } from './options';
 import {
-  toUpdatePayload,
+  corpsDesChampsModifies,
   withClearedFields,
   type PropertyAddressBlock,
   type PropertyUpdatePayload,
@@ -154,7 +156,7 @@ const CHAMPS_ADRESSE_EFFACABLES = [
 }[];
 
 /**
- * `toUpdatePayload` (payload.ts) OMET toute clé d'adresse vide — juste pour un champ jamais
+ * `corpsDesChampsModifies` (payload.ts) OMET toute clé d'adresse vide — juste pour un champ jamais
  * rempli, faux pour un champ qu'on vient de VIDER : la clé omise ne dit rien au backend, qui
  * laisse alors l'ancienne valeur en base (charge héritée de TCK-464, reportée deux fois).
  *
@@ -196,6 +198,14 @@ function equipementsDuBien(property: PropertyDetail): Tag[] {
     }));
 }
 
+/** Un lieu et son identifiant, une position : gardés ou suivis ensemble quand le bien se relit (TCK-3633). */
+const CHAMPS_SOLIDAIRES = [
+  ['region', 'geo_region_id'],
+  ['city', 'geo_city_id'],
+  ['quarter', 'geo_neighborhood_id'],
+  ['latitude', 'longitude'],
+] as const satisfies readonly (readonly (keyof PropertyFormValues)[])[];
+
 /** Hauteur de la barre d'enregistrement (bordure + `pt-4` + bouton `lg` + `pb-4`), mesurée. */
 const SAVE_BAR_HEIGHT_PX = 73;
 
@@ -233,15 +243,16 @@ export function PropertyForm({ property, tags = [] }: PropertyFormProps) {
     safeAreaInset: 'calc(var(--spacing) * 4 + env(safe-area-inset-bottom))',
   });
 
+  const lues = toDefaults(property);
   const { form, isSubmitting, globalError, handleSubmit, clearGlobalError } =
     useApiForm<PropertyFormValues, PropertyDetail>({
       schema: propertyFormSchema,
-      defaultValues: toDefaults(property),
+      defaultValues: lues,
       onSubmit: async (values) => {
         setSuccessMessage(null);
         setTagsWarning(null);
         const payload = values as unknown as PropertyFormPayload;
-        const basePayload = toUpdatePayload(payload);
+        const basePayload = corpsDesChampsModifies(payload, form.formState.dirtyFields);
         const address = withAddressErasures(
           basePayload.address,
           payload,
@@ -288,7 +299,9 @@ export function PropertyForm({ property, tags = [] }: PropertyFormProps) {
           contract: values.contract_type,
         };
         let statutRendu = result.status;
-        if (isFieldRelevant('tag_ids', contexteCourant)) {
+        // TCK-3633 — et seulement si la personne y a touché : la liste entière remplace celle d'un collègue.
+        const equipementsModifies = form.getFieldState('tag_ids').isDirty || form.getFieldState('tag_names').isDirty;
+        if (equipementsModifies && isFieldRelevant('tag_ids', contexteCourant)) {
           const resultatTags = await setPropertyTagsAction(pid, values.tag_ids ?? [], values.tag_names ?? []);
           if (!resultatTags.ok) {
             // Le bien EST enregistré : quitter la page ou parler d'échec enverrait ressaisir des
@@ -312,6 +325,8 @@ export function PropertyForm({ property, tags = [] }: PropertyFormProps) {
     });
 
   const { control, formState } = form;
+  // TCK-3633 (P303.04) — un champ non touché suit le bien relu ; touché et changé ailleurs, il le dit sous lui.
+  const relecture = useFormulaireRelu({ form, lues, identite: property.id, solidaires: CHAMPS_SOLIDAIRES });
   const dirtyCount = Object.keys(formState.dirtyFields).length;
   // P08.06 (TCK-755) — avertir avant de quitter la page, seulement quand le formulaire est modifié.
   // `useFormState` et non `form.formState` lu au rendu : compilé, la lecture resterait figée (TCK-571).
@@ -353,6 +368,7 @@ export function PropertyForm({ property, tags = [] }: PropertyFormProps) {
   return (
     /* TCK-468 — même portée de densité que le parcours de publication : les deux écrans qui
        portent des champs ET des pastilles répondent au même régime (44 px). */
+    <RelectureDuFormulaireContext.Provider value={relecture}>
     <form id={idFormulaire} onSubmit={handleSubmit} className="space-y-8" noValidate {...fieldDensityScope()}>
       <FormGlobalError>
         {globalError ? (
@@ -637,5 +653,6 @@ export function PropertyForm({ property, tags = [] }: PropertyFormProps) {
         </>
       ) : null}
     </form>
+    </RelectureDuFormulaireContext.Provider>
   );
 }

@@ -9,6 +9,8 @@ import { FicheDeLAgence } from '@/components/admin-agency/fiche/FicheDeLAgence';
 import { AgencyRoleEditor } from '@/components/admin/roles/AgencyRoleEditor';
 import { PanneauDuPlan } from '@/components/admin/super/abonnements/PanneauDuPlan';
 import { PageDesParametres } from '@/components/admin/super/platform-settings';
+import { CustomerForm } from '@/components/customer-form';
+import { PropertyForm } from '@/components/property-form/PropertyForm';
 import { ToastProvider } from '@/components/ui/toast';
 import { doublerLApi } from '@/test/api-simulee';
 import { SUPER_ADMIN } from '@/test/habilitations';
@@ -16,11 +18,13 @@ import { estIgnoreParGit } from '@/test/ignores-git.mjs';
 import { enveloppeDeTest, rendre } from '@/test/rendu';
 import type { Agency } from '@/types/agency';
 import type { AgencyRole } from '@/types/agency-role';
+import type { CustomerDetail } from '@/types/customer';
+import type { PropertyDetail } from '@/types/property';
 import type { Plan } from '@/types/super-admin';
 
 /**
  * TCK-3579 (P303.09) — **le test commun des formulaires relus** : chaque formulaire qui prend la brique
- * (`lib/saisie-relue`, `useSaisieRelue`) passe les mêmes cas. Un formulaire neuf qui la prend s'ajoute à
+ * (`lib/saisie-relue`, `useSaisieRelue`, `useFormulaireRelu`) passe les mêmes cas. Un formulaire neuf qui la prend s'ajoute à
  * `FORMULAIRES` ; le recensement du bas rougit tant qu'il n'y est pas.
  */
 vi.mock('next/navigation', async () => (await import('@/test/navigation-url')).moduleNavigation);
@@ -30,6 +34,11 @@ vi.mock('@/app/actions/admin-agency', () => ({
   confirmPayoutThresholdAction: vi.fn(),
   regenerateAgencyWatermarksAction: vi.fn(),
 }));
+
+vi.mock('@/app/actions/dashboard-properties', () => ({ updatePropertyAction: vi.fn(), setPropertyTagsAction: vi.fn() }));
+vi.mock('@/app/actions/dashboard-customers', () => ({ createCustomerAction: vi.fn(), updateCustomerAction: vi.fn() }));
+vi.mock('@/components/property-form/useReferentielGeo', () => import('@/test/doublure-referentiel-geo'));
+vi.mock('@/components/map/LocationPickerMapLoader', () => ({ LocationPickerMapLoader: () => null }));
 
 const api = doublerLApi();
 beforeEach(() => {
@@ -54,6 +63,22 @@ const PLAN = {
   is_active: true, sort_order: 1, agencies_count: 0, trialing_count: 0, past_due_count: 0, fee_override_count: 0,
   monthly_revenue: '0.00', created_at: null, updated_at: null,
 } as Plan;
+
+const BIEN = {
+  id: 7, title: '', type: 'house', contract_type: 'sale', price: 85_000_000, currency: 'XOF', location: { city: 'Dakar' }, tags: [],
+} as unknown as PropertyDetail;
+
+const CLIENT = {
+  id: 7, first_name: 'Awa', last_name: 'Diop', email: null, phone: '+221771234567', status: 'active', pipeline_stage: 'lead',
+  occupation: null, id_type: null, id_number_masked: null, locale: null,
+} as unknown as CustomerDetail;
+
+/** Le formulaire retient-il la page (P08.06) ? C'est ainsi que la fiche client annonce une modification. */
+function retientLaPage(): boolean {
+  const depart = new Event('beforeunload', { cancelable: true });
+  window.dispatchEvent(depart);
+  return depart.defaultPrevented;
+}
 
 const reglages = (value: number) => ({
   data: {
@@ -138,6 +163,26 @@ const FORMULAIRES: readonly Formulaire[] = [
     monter: parProp((label) => <ToastProvider><PanneauDuPlan plan={{ ...PLAN, label }} surFermer={() => {}} /></ToastProvider>, { gestes: SUPER_ADMIN }),
     annonce: () => !(screen.getByRole('button', { name: 'Enregistrer…' }) as HTMLButtonElement).disabled,
   },
+  {
+    nom: 'la fiche d’un bien',
+    fichier: 'components/property-form/PropertyForm.tsx',
+    champ: 'Titre',
+    avant: 'Villa Almadies',
+    apres: 'Villa relue',
+    saisie: 'Villa rénovée',
+    monter: parProp((title) => <ToastProvider><PropertyForm mode="edit" property={{ ...BIEN, title }} /></ToastProvider>),
+    annonce: () => screen.queryByText('Aucune modification.') === null,
+  },
+  {
+    nom: 'la fiche d’un client',
+    fichier: 'components/customer-form/CustomerForm.tsx',
+    champ: 'Profession',
+    avant: 'Comptable',
+    apres: 'Commerçante',
+    saisie: 'Couturière',
+    monter: parProp((occupation) => <CustomerForm mode="edit" customer={{ ...CLIENT, occupation }} />),
+    annonce: retientLaPage,
+  },
 ];
 
 const LIGNE = /La valeur enregistrée a changé entre-temps/;
@@ -206,7 +251,7 @@ it('chaque formulaire qui prend la brique est dans ce test', () => {
   const racine = path.join(process.cwd(), 'src');
   const preneurs = (readdirSync(racine, { recursive: true }) as string[])
     .filter((f) => /\.tsx?$/.test(f) && !f.includes('__tests__') && !estIgnoreParGit(path.join(racine, f)))
-    .filter((f) => !['lib/saisie-relue.ts', 'hooks/useSaisieRelue.ts'].includes(f))
-    .filter((f) => /\b(useSaisieRelue|suivreLaRelecture)[<(]/.test(readFileSync(path.join(racine, f), 'utf8')));
+    .filter((f) => !['lib/saisie-relue.ts', 'hooks/useSaisieRelue.ts', 'hooks/useFormulaireRelu.ts'].includes(f))
+    .filter((f) => /\b(useSaisieRelue|useFormulaireRelu|suivreLaRelecture)[<(]/.test(readFileSync(path.join(racine, f), 'utf8')));
   expect(preneurs.sort()).toEqual(FORMULAIRES.map((f) => f.fichier).sort());
 });

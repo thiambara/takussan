@@ -131,6 +131,7 @@ describe('PropertyForm — edit mode', () => {
   it('submits and calls updatePropertyAction with the property id and no tag_ids in the body', async () => {
     const user = userEvent.setup();
     renderForm(maison());
+    await user.type(screen.getByLabelText(/titre/i), ' II');
     await user.click(screen.getByRole('button', { name: /enregistrer les modifications/i }));
     await waitFor(() => {
       expect(updatePropertyAction).toHaveBeenCalledOnce();
@@ -139,7 +140,7 @@ describe('PropertyForm — edit mode', () => {
         Record<string, unknown>,
       ];
       expect(id).toBe(7);
-      expect(payload.title).toBe('Villa Almadies');
+      expect(payload.title).toBe('Villa Almadies II');
       expect('tag_ids' in payload).toBe(false);
     });
   });
@@ -167,17 +168,6 @@ describe('PropertyForm — edit mode', () => {
 
     expect(screen.queryByRole('combobox', { name: /devise/i })).not.toBeInTheDocument();
     expect(screen.getByLabelText(/^prix/i)).toHaveAttribute('inputmode', 'numeric');
-  });
-
-  it('TCK-633 — l’identifiant du référentiel lu sur le bien repart avec l’adresse', async () => {
-    const user = userEvent.setup();
-    renderForm(maison({ location: { city: 'Dakar', quarter: 'Mermoz', geo_city_id: 10, geo_neighborhood_id: 101 } }));
-
-    await user.click(screen.getByRole('button', { name: /enregistrer les modifications/i }));
-
-    await waitFor(() => expect(updatePropertyAction).toHaveBeenCalledOnce());
-    const [, payload] = vi.mocked(updatePropertyAction).mock.calls[0] as [number, { address?: Record<string, unknown> }];
-    expect(payload.address).toMatchObject({ city: 'Dakar', neighborhood: 'Mermoz', geo_city_id: 10, geo_neighborhood_id: 101 });
   });
 
   it('TCK-633 — latitude et longitude se lisent et se corrigent à l’édition', () => {
@@ -273,16 +263,16 @@ describe('adresse — champ vidé exprès contre champ jamais touché (TCK-464)'
       number,
       { address?: Record<string, unknown> },
     ];
-    // `street` est rempli et jamais touché : il doit traverser tel quel, jamais `null`.
-    expect(payload.address?.street).toBe('12 Rue des Baobabs');
+    // TCK-3633 — rien de l'adresse n'est touché : rien n'en part, ni valeur ni `null`.
+    expect(payload.address).toBeUndefined();
   });
 
   it('un champ jamais rempli ET jamais touché reste ABSENT du bloc address (pas nullifié)', async () => {
     const user = userEvent.setup();
     // `region`/`street`/`postal_code`/`country` n'ont jamais eu de valeur : l'utilisateur ne les
-    // voit jamais remplis, ne les touche pas. `city` reste seule dans le bloc — elle est requise,
-    // donc TOUJOURS présente, ce qui est le témoin qu'`address` lui-même n'est pas vide.
+    // voit jamais remplis, ne les touche pas. La ville, corrigée, est le témoin qu'`address` part.
     renderForm(maison({ location: { city: 'Dakar' } }));
+    await user.type(screen.getByLabelText(/ville/i), ' Plateau');
 
     await user.click(screen.getByRole('button', { name: /enregistrer les modifications/i }));
 
@@ -293,7 +283,7 @@ describe('adresse — champ vidé exprès contre champ jamais touché (TCK-464)'
       number,
       { address?: Record<string, unknown> },
     ];
-    expect(payload.address).toEqual({ city: 'Dakar' });
+    expect(payload.address).toEqual({ city: 'Dakar Plateau' });
   });
 });
 
@@ -437,10 +427,12 @@ describe('la matrice, lue jusqu’au bout par l’édition (TCK-488)', () => {
       AMENITES,
     );
 
+    await user.type(screen.getByLabelText(/équipements/i), 'Forage{Enter}');
+    await user.keyboard('{Escape}');
     await user.click(screen.getByRole('button', { name: /enregistrer les modifications/i }));
 
     await waitFor(() => {
-      expect(setPropertyTagsAction).toHaveBeenCalledWith(7, [1], []);
+      expect(setPropertyTagsAction).toHaveBeenCalledWith(7, [1], ['Forage']);
     });
   });
 
@@ -470,6 +462,7 @@ describe('la matrice, lue jusqu’au bout par l’édition (TCK-488)', () => {
     const cle = AGENT_CRM_QUERY_KEY.matchingCustomers(7);
     renderForm(maison(), AMENITES);
     banc.client.setQueryData(cle, { data: [], meta: { total: 4 } });
+    await userEvent.type(screen.getByLabelText(/équipements/i), 'Forage{Enter}{Escape}');
     await userEvent.click(screen.getByRole('button', { name: /enregistrer les modifications/i }));
     if (relus) await waitFor(() => expect(banc.client.getQueryState(cle)?.isInvalidated).toBe(true));
     else {
@@ -498,6 +491,7 @@ describe('PropertyForm — ce que dit l’enregistrement', () => {
     vi.mocked(updatePropertyAction).mockResolvedValue({ ok: true, data: { id: 7, status: apresLeBien } as never });
     vi.mocked(setPropertyTagsAction).mockResolvedValue({ ok: true, data: { status: apresLesEquipements ?? apresLeBien } });
     renderForm(maison({ status: ouverture }));
+    if (apresLesEquipements) await userEvent.type(screen.getByLabelText(/équipements/i), 'Forage{Enter}{Escape}');
     await userEvent.click(screen.getByRole('button', { name: /enregistrer les modifications/i }));
     await waitFor(() => expect(routerMocks.push).toHaveBeenCalledWith('/app/properties'));
   };
@@ -620,5 +614,105 @@ describe('PropertyForm — « Enregistrer » au téléphone', () => {
     const pied = enregistrer()[0]!.closest('[data-slot="pied-du-formulaire"]')!;
     expect(pied).toHaveClass('md:sticky', 'md:bottom-0');
     expect((pied as HTMLElement).style.paddingBottom).toContain('safe-area-inset-bottom');
+  });
+});
+
+/** TCK-3633 (P303.04) — un champ que la personne n'a pas touché ne repart pas, et suit le bien relu. */
+describe('PropertyForm — un bien changé ailleurs pendant qu’on le corrige', () => {
+  const LIGNE = /La valeur enregistrée a changé entre-temps/;
+  const APPARTEMENT = {
+    type: 'apartment', contract_type: 'rent', rent_period: 'monthly', price: 450_000, area: 80, bedrooms: 3, description: 'Vue mer.',
+    location: { city: 'Dakar', quarter: 'Mermoz', street: 'Rue 10', latitude: 14.7, longitude: -17.4, geo_city_id: 10, geo_neighborhood_id: 101 },
+    entry_cost: { deposit_months: 2, advance_months: 1, agency_fee_months: 1, monthly_charges: 10_000 },
+  };
+  const ouvrir = () => {
+    const user = userEvent.setup();
+    const { rerender } = renderForm(maison(APPARTEMENT));
+    return { user, relire: (patch: Record<string, unknown>) => rerender(<PropertyForm mode="edit" property={maison({ ...APPARTEMENT, ...patch })} tags={[]} />) };
+  };
+  const envoyer = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(screen.getByRole('button', { name: /enregistrer les modifications/i }));
+    await waitFor(() => expect(updatePropertyAction).toHaveBeenCalledOnce());
+    // Comme l'action serveur les envoie : une clé `undefined` n'est pas dans le corps.
+    return JSON.parse(JSON.stringify(vi.mocked(updatePropertyAction).mock.calls[0][1])) as Record<string, unknown>;
+  };
+
+  it('description seule corrigée : elle part seule, sans prix, surface, adresse ni équipements', async () => {
+    const { user } = ouvrir();
+    await user.type(screen.getByLabelText(/^description/i), ' Ascenseur.');
+    expect(await envoyer(user)).toEqual({ description: 'Vue mer. Ascenseur.' });
+    expect(setPropertyTagsAction).not.toHaveBeenCalled();
+  });
+
+  it('prix changé ailleurs : le champ non touché le montre, et il ne repart pas', async () => {
+    const { user, relire } = ouvrir();
+    await user.type(screen.getByLabelText(/^description/i), ' Ascenseur.');
+    relire({ price: 500_000 });
+    await waitFor(() => expect(screen.getByLabelText(/^prix/i)).toHaveValue('500\u00a0000'));
+    expect(screen.queryByText(LIGNE)).toBeNull();
+    expect(screen.getByLabelText(/^description/i)).toHaveValue('Vue mer. Ascenseur.');
+    expect(await envoyer(user)).toEqual({ description: 'Vue mer. Ascenseur.' });
+  });
+
+  it('prix touché et changé ailleurs : la ligne le dit comme le champ l’écrit, et le geste le reprend', async () => {
+    const { user, relire } = ouvrir();
+    const prix = screen.getByLabelText(/^prix/i);
+    await user.clear(prix);
+    await user.type(prix, '475000');
+    relire({ price: 500_000 });
+    expect(await screen.findByText(LIGNE)).toHaveTextContent('500 000');
+    expect(prix).toHaveValue('475\u00a0000');
+    await user.click(screen.getByRole('button', { name: 'Reprendre cette valeur' }));
+    expect(prix).toHaveValue('500\u00a0000');
+    expect(screen.getByText('Aucune modification.')).toBeInTheDocument();
+  });
+
+  it('changement de type : ce que le nouveau type ne justifie plus s’efface encore, le reste ne part pas', async () => {
+    const { user } = ouvrir();
+    await user.click(screen.getByLabelText(/^type\b(?! de contrat)/i));
+    await user.click(await screen.findByRole('option', { name: 'Terrain' }));
+    const corps = await envoyer(user);
+    expect(corps).toMatchObject({ type: 'land', bedrooms: null, bathrooms: null, floor_number: null, furnished: false });
+    for (const cle of ['price', 'title', 'area', 'description', 'address']) expect(corps).not.toHaveProperty(cle);
+  });
+
+  it('une chambre remise à « Non précisé » : la relecture du prix garde ce choix, qui part à `null`', async () => {
+    const { user, relire } = ouvrir();
+    await user.click(screen.getByLabelText(/^chambres/i));
+    await user.click(await screen.findByRole('option', { name: 'Non précisé' }));
+    relire({ price: 500_000 });
+    await waitFor(() => expect(screen.getByLabelText(/^prix/i)).toHaveValue('500\u00a0000'));
+    expect(await envoyer(user)).toEqual({ bedrooms: null });
+  });
+
+  it('quartier retapé, puis changé ailleurs : ni la relecture ni l’envoi ne lui rendent l’identifiant de l’autre', async () => {
+    const { user, relire } = ouvrir();
+    const quartier = screen.getByLabelText(/quartier/i);
+    await user.clear(quartier);
+    await user.type(quartier, 'Ouakam{Escape}');
+    relire({ location: { ...APPARTEMENT.location, quarter: 'Fann', geo_neighborhood_id: 102 } });
+    expect(await screen.findByText(LIGNE)).toHaveTextContent('Fann');
+    expect(await envoyer(user)).toEqual({ address: { neighborhood: 'Ouakam' } });
+  });
+
+  it('latitude corrigée, position déplacée ailleurs : les deux nombres restent un seul point, repris ensemble', async () => {
+    const { user, relire } = ouvrir();
+    const latitude = screen.getByLabelText(/^latitude$/i);
+    await user.clear(latitude);
+    await user.type(latitude, '14.71');
+    relire({ location: { ...APPARTEMENT.location, latitude: 14.8, longitude: -17.5 } });
+    expect(await screen.findByText(LIGNE)).toHaveTextContent('14.8 / -17.5');
+    expect(screen.getByLabelText(/^longitude$/i)).toHaveValue('-17.4');
+    await user.click(screen.getByRole('button', { name: 'Reprendre cette valeur' }));
+    expect(latitude).toHaveValue('14.8');
+    expect(screen.getByLabelText(/^longitude$/i)).toHaveValue('-17.5');
+  });
+
+  it('un autre bien sous le même formulaire : la saisie du premier ne le suit pas', async () => {
+    const { user, relire } = ouvrir();
+    await user.type(screen.getByLabelText(/^description/i), ' Ascenseur.');
+    relire({ id: 8, description: 'Autre bien.' });
+    await waitFor(() => expect(screen.getByLabelText(/^description/i)).toHaveValue('Autre bien.'));
+    expect(screen.getByText('Aucune modification.')).toBeInTheDocument();
   });
 });

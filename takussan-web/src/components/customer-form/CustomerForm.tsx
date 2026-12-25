@@ -11,12 +11,15 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PhoneInput } from '@/components/ui/phone-input';
 import {
+  ConflitDuChampRelu,
   FormError,
   FormGlobalError,
   FormInput,
   FormSelect,
+  RelectureDuFormulaireContext,
 } from '@/components/forms';
 import { useApiForm } from '@/hooks/useApiForm';
+import { useFormulaireRelu } from '@/hooks/useFormulaireRelu';
 import { useAvertissementDepart } from '@/hooks/useAvertissementDepart';
 import { ApiError } from '@/lib/api';
 import { customerSettableStatusValues } from '@/lib/enums/customer';
@@ -26,12 +29,14 @@ import {
   customerLocaleValues,
   customerStatusValues,
   idTypeValues,
+  champsModifiesDuClient,
   normaliseCustomerForm,
   sansCriteres,
   sansStatut,
   pipelineStageValues,
   seekingContractTypeValues,
   seekingPropertyTypeValues,
+  type CustomerFormPayload,
   type CustomerFormValues,
 } from '@/lib/schemas/customer';
 import {
@@ -174,6 +179,7 @@ export function ChampChiffre<T extends FieldValues>({
             name={field.name}
           />
           <FormError id={errorId}>{fieldState.error?.message}</FormError>
+          <ConflitDuChampRelu name={name} champId={id} />
         </div>
       )}
     />
@@ -236,19 +242,18 @@ export function CustomerForm({
     ...customerLocaleValues.map((v) => ({ value: v, label: localeDisplayLabel(v, locale) })),
   ];
 
+  const lues = toDefaults(mode === 'edit' ? customer : undefined);
   const { form, isSubmitting, globalError, handleSubmit, clearGlobalError } =
     useApiForm<CustomerFormValues, CustomerDetail>({
       schema: customerFormSchema,
       defaultValues:
         mode === 'create' && initial
-          ? { ...toDefaults(), ...Object.fromEntries(Object.entries(initial).filter(([, v]) => Boolean(v))) }
-          : toDefaults(customer),
+          ? { ...lues, ...Object.fromEntries(Object.entries(initial).filter(([, v]) => Boolean(v))) }
+          : lues,
       onSubmit: async (values) => {
         // TCK-1347 — en édition, un champ vidé part à `null` (les valeurs de la fiche en référence).
-        const normalise = normaliseCustomerForm(
-          values,
-          mode === 'edit' && customer ? toDefaults(customer) : undefined,
-        );
+        // TCK-3633 (P303.04) — et seuls les champs modifiés partent : les autres ont pu changer entre-temps.
+        const normalise = mode === 'edit' ? champsModifiesDuClient(values, lues) : normaliseCustomerForm(values);
         // 8a — la feuille ne porte pas l'étape : une étape changée dans l'en-tête, feuille ouverte,
         // ne se fait pas écraser par celle que le formulaire a lue à l'ouverture.
         const { pipeline_stage: _etapeLue, ...sansEtape } = normalise;
@@ -263,7 +268,7 @@ export function CustomerForm({
           mode === 'edit' && customer
             ? await updateCustomerAction(customer.id, payload)
             : await createCustomerAction({
-                ...sansStatut(payload),
+                ...sansStatut(payload as CustomerFormPayload),
                 ...(visiteDOrigine !== undefined ? { property_visit_id: visiteDOrigine } : {}),
               });
         if (!result.ok) {
@@ -284,6 +289,8 @@ export function CustomerForm({
         router.refresh();
       },
     });
+
+  const relecture = useFormulaireRelu({ form, lues, identite: customer?.id });
 
   // P08.06 (TCK-755) — avertir avant de quitter la page, seulement quand le formulaire est modifié.
   // `useFormState` et non `form.formState` lu au rendu : compilé, la lecture resterait figée (TCK-571).
@@ -330,6 +337,7 @@ export function CustomerForm({
             aria-describedby={fieldState.error ? 'field-phone-error' : undefined}
           />
           <FormError id="field-phone-error">{fieldState.error?.message}</FormError>
+          <ConflitDuChampRelu name="phone" champId="field-phone" lisible={(l) => (l.phone ? formaterTelephone(String(l.phone)) : '')} />
         </div>
       )}
     />
@@ -359,6 +367,7 @@ export function CustomerForm({
   );
 
   return (
+    <RelectureDuFormulaireContext.Provider value={relecture}>
     <form id={idDuFormulaire} onSubmit={handleSubmit} className={forme === 'feuille' ? 'space-y-4' : 'space-y-6'} noValidate>
       {duplicates ? (
         <div role="status" className="space-y-2 rounded-lg border border-accent/40 bg-accent/10 p-4 text-sm">
@@ -529,11 +538,12 @@ export function CustomerForm({
                   <div>
                     <p id="criteria-types" className="mb-1.5 text-sm font-medium">{tCrm('criteria.propertyTypes')}</p>
                     <div role="group" aria-labelledby="criteria-types" className="flex flex-wrap gap-2">
-                      {seekingPropertyTypeValues.map((type) => {
+                      {seekingPropertyTypeValues.map((type, i) => {
                         const on = selected.includes(type);
                         return (
                           <button
                             key={type}
+                            id={i === 0 ? 'criteria-premier-type' : undefined}
                             type="button"
                             aria-pressed={on}
                             onClick={() => field.onChange(on ? selected.filter((v) => v !== type) : [...selected, type])}
@@ -547,6 +557,11 @@ export function CustomerForm({
                         );
                       })}
                     </div>
+                    <ConflitDuChampRelu
+                      name="seeking_property_types"
+                      champId="criteria-premier-type"
+                      lisible={(l) => (l.seeking_property_types as readonly (typeof seekingPropertyTypeValues)[number][]).map((type) => tPropertyType(type)).join(', ')}
+                    />
                   </div>
                 );
               }}
@@ -604,6 +619,7 @@ export function CustomerForm({
         </div>
       )}
     </form>
+    </RelectureDuFormulaireContext.Provider>
   );
 }
 

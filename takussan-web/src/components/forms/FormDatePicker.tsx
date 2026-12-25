@@ -9,7 +9,9 @@ import {
 } from 'react-hook-form';
 
 import { DatePicker } from '@/components/ui/date-picker';
+import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { cn } from '@/lib/utils';
+import { ConflitDuChampRelu } from './ConflitDuChampRelu';
 import { FormError } from './FormError';
 
 export type FormDatePickerProps<TFieldValues extends FieldValues> = {
@@ -48,6 +50,7 @@ export function FormDatePicker<TFieldValues extends FieldValues>({
 }: FormDatePickerProps<TFieldValues>) {
   const inputId = id ?? `field-${String(name)}`;
   const errorId = `${inputId}-error`;
+  const fmt = useFormatteurs();
 
   return (
     <Controller
@@ -85,6 +88,7 @@ export function FormDatePicker<TFieldValues extends FieldValues>({
               className={className}
             />
             <FormError id={errorId}>{fieldState.error?.message}</FormError>
+            <ConflitDuChampRelu name={name} champId={inputId} lisible={(lues) => (lues[name] ? fmt.date(String(lues[name]), { dateStyle: 'long' }) : '')} />
           </div>
         );
       }}
