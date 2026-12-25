@@ -12,7 +12,7 @@ depends_on: []
 blocks: []
 spec_refs:
   features:
-    - "docs/features.md#15-paiements--facturation"
+    - "docs/features.md#15-transactions--paiements"
   models:
     - "docs/models-spec.md#85-commissionentry-"
   adr:
