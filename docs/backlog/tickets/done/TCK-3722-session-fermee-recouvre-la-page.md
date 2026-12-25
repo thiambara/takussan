@@ -70,7 +70,7 @@ L'écran de TCK-3212, avec une phrase de plus : la page est gardée, la connexio
 
 - **La couverture tait les gestionnaires de React** (écouteurs de `window` en capture) : l'invite est un lien natif, dont l'ouverture n'en dépend pas.
 - **L'espace se repose dans le cookie avant la relecture** : la connexion efface `active_profile_id`, et la mise en page d'un compte de plusieurs agences aurait rendu le choix de l'espace à la place du formulaire.
-- **`location.assign` et non `reload()`** pour un autre compte : un rechargement peut rendre les champs saisis.
+- **`chargerLaPage` (`location.replace`) et non `reload()`** pour un autre compte : un rechargement peut rendre les champs saisis, et l'ancienne page ne reste pas dans l'historique.
 - Le jeton neuf n'arrive que par la mise en page racine (`router.refresh()`, TCK-2158) : `/api/auth/me` ne le rend pas.
 - Ablations, chacune rouge : compte non gardé (3 sur 15), autre compte accepté à la vérification (1) ou à la relecture (1), espace non reposé (1), données non relues (1), question de départ (1), cadence (1). La relecture des données restait verte au premier passage : une donnée sans `staleTime` se relit d'elle-même au retour du réseau.
 - Non joué au navigateur. L'inertie du `<dialog>` modal l'a été par TCK-3460, sur le même composant.

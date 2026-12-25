@@ -5,15 +5,16 @@ import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { useAuth } from '@/context/AuthContext';
+import { chargerLaPage } from '@/lib/charger-la-page';
 
 /** Entre deux relectures tant que l'onglet est visible : la reconnexion s'est faite dans une autre fenêtre. */
 export const CADENCE_DE_REPRISE_MS = 10_000;
 
-/** La page neuve d'un autre compte : sans la question « Quitter la page ? », et sans la saisie que `reload()` rendrait. */
+/** La page neuve d'un autre compte : sans la question « Quitter la page ? », sans la saisie que `reload()` rendrait,
+ *  et sans laisser l'ancienne dans l'historique. */
 function repartirAZero(): void {
   window.addEventListener('beforeunload', (e) => e.stopImmediatePropagation(), { capture: true });
-  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-  window.location.assign(`${window.location.pathname}${window.location.search}`);
+  chargerLaPage(`${window.location.pathname}${window.location.search}`);
 }
 
 /**

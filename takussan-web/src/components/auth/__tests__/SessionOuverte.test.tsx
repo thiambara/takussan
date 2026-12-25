@@ -110,14 +110,15 @@ async function saisirPuisPerdreLaSession(props: MiseEnPage = {}) {
   return rendu;
 }
 
-const assign = vi.fn();
+const chargerLaPage = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/charger-la-page', () => ({ chargerLaPage }));
 
 beforeEach(() => {
   statutDesLectures = 200;
   compteDuCookie = AWA;
   navigationDeTest.reinitialiser();
   refresh.mockClear();
-  assign.mockClear();
+  chargerLaPage.mockClear();
   window.history.replaceState(null, '', PAGE);
   Object.assign(HTMLDialogElement.prototype, {
     showModal(this: HTMLDialogElement) {
@@ -127,7 +128,7 @@ beforeEach(() => {
       this.removeAttribute('open');
     },
   });
-  vi.stubGlobal('location', { ...window.location, href: window.location.href, pathname: '/app/visits', search: '?vue=semaine&page=2', assign });
+  vi.stubGlobal('location', { ...window.location, href: window.location.href, pathname: '/app/visits', search: '?vue=semaine&page=2' });
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -163,7 +164,7 @@ describe('SessionOuverte (TCK-3212, TCK-3722)', () => {
     expect(screen.getByLabelText('Prénom')).toHaveValue('Ndèye');
     expect(api.appels('/api/visites').map((a) => a.entetes.authorization)).toEqual(['Bearer jeton-neuf']);
     expect(api.appels('/api/taches').map((a) => a.entetes.authorization)).toEqual(['Bearer jeton-neuf']);
-    expect(assign).not.toHaveBeenCalled();
+    expect(chargerLaPage).not.toHaveBeenCalled();
   });
 
   it('un onglet sans espace n’en pose aucun', async () => {
@@ -181,7 +182,7 @@ describe('SessionOuverte (TCK-3212, TCK-3722)', () => {
     compteDuCookie = { id: 2 };
     await revenirSurLOnglet();
 
-    expect(assign.mock.calls).toEqual([[PAGE]]);
+    expect(chargerLaPage.mock.calls).toEqual([[PAGE]]);
     expect(refresh).not.toHaveBeenCalled();
     expect(api.appels(ESPACE)).toHaveLength(0);
     expect(screen.getByRole('dialog', { name: EXPIREE })).toBeInTheDocument();
@@ -193,7 +194,7 @@ describe('SessionOuverte (TCK-3212, TCK-3722)', () => {
   it('un autre compte arrivé entre la vérification et la relecture ne reçoit pas la page non plus', async () => {
     const { rerender } = await saisirPuisPerdreLaSession();
     rerender(<Page compte={{ id: 2, roles: ['agent'] }} jeton="jeton-d-un-autre" />);
-    await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(chargerLaPage).toHaveBeenCalledTimes(1));
     expect(screen.getByRole('dialog', { name: EXPIREE })).toBeInTheDocument();
   });
 
@@ -215,7 +216,7 @@ describe('SessionOuverte (TCK-3212, TCK-3722)', () => {
       await revenirSurLOnglet();
     }
     expect(refresh).not.toHaveBeenCalled();
-    expect(assign).not.toHaveBeenCalled();
+    expect(chargerLaPage).not.toHaveBeenCalled();
     expect(screen.getByLabelText('Prénom')).toHaveValue('Ndèye');
   });
 
