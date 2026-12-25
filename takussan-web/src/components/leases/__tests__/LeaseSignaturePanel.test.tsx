@@ -189,8 +189,6 @@ describe('LeaseSignaturePanel (TCK-596 §4B)', () => {
 
   it("affiche le refus de l'API tel qu'elle le dit", async () => {
     appels.sendCode.mockRejectedValueOnce(
-      // 423 et non 429 : sur un 429, le front affiche le générique « trop de tentatives » et perd
-      // la durée du verrou que l'API dit.
       new ApiError(423, {
         message: 'Trop de codes faux : la signature est bloquée pendant 15 minutes.',
         code: 'lease_signature.code_locked',
@@ -207,6 +205,25 @@ describe('LeaseSignaturePanel (TCK-596 §4B)', () => {
         'Trop de codes faux : la signature est bloquée pendant 15 minutes.',
       ),
     );
+  });
+
+  // TCK-3638 (P308.05) — un 429 que l'API code garde sa prose : elle seule sait dans combien de temps un code repart.
+  it('la borne horaire des SMS s’affiche avec son délai', async () => {
+    appels.sendCode.mockRejectedValueOnce(
+      new ApiError(429, {
+        code: 'lease_signature.sms_limit_reached',
+        message: 'Trop de codes demandés par SMS en une heure : redemandez-en un dans 47 min.',
+        params: { minutes: 47 },
+        retry_after: 2790,
+      }),
+    );
+    rendre(bail({ can_sign_as: ['tenant'] }));
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Recevoir mon code' }));
+    });
+
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('redemandez-en un dans 47 min.'));
   });
 
   it('la voie papier exige le fichier, puis l’envoie', async () => {

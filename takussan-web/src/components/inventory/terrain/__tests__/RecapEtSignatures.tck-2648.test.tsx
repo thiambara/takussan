@@ -367,6 +367,19 @@ describe('TCK-2648 — la signature du locataire sur place (AC1)', () => {
     expect(within(blocDuLocataire()).getByRole('alert')).toHaveTextContent('patientez une minute');
   });
 
+  // TCK-3638 (P308.05) — aucun code n'est parti : le délai se dit, les cases restent fermées.
+  it('la borne horaire des SMS (429) s’affiche avec son délai, sans ouvrir les cases', async () => {
+    const user = userEvent.setup();
+    envoyer.mutateAsync.mockRejectedValueOnce(
+      new ApiError(429, { code: 'inventory_signature.sms_limit_reached', message: 'Trop de codes demandés par SMS en une heure : redemandez-en un dans 47 min.', retry_after: 2790 }),
+    );
+    ouvrir();
+    await user.click(within(blocDuLocataire()).getByRole('button', { name: 'Lui envoyer un code par SMS' }));
+
+    expect(await within(blocDuLocataire()).findByRole('alert')).toHaveTextContent('dans 47 min');
+    expect(within(blocDuLocataire()).queryByRole('textbox')).not.toBeInTheDocument();
+  });
+
   it('« Renvoyer le code » attend le délai de l’API', async () => {
     const user = userEvent.setup();
     ouvrir();

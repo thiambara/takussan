@@ -4,11 +4,13 @@ namespace App\Services\Lease;
 
 use App\Domain\Notifications\NotificationCode;
 use App\Domain\Notifications\NotificationTarget;
+use App\Exceptions\ApiError;
 use App\Models\Enums\LeaseStatus;
 use App\Models\Lease;
 use App\Models\LeaseSignature;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\User;
+use App\Notifications\Channels\SmsChannel;
 use App\Notifications\LeaseSignatureCodeNotification;
 use App\Services\Auth\OtpPreview;
 use App\Services\Model\LeaseService;
@@ -133,6 +135,9 @@ class LeaseSignatureService
         if ($this->autrePartieASigne($lease, $role)) {
             $this->leases->jugerLActivation($lease);
         }
+        if ($sms) {
+            self::refuserAuDelaDeLaBorneSms($user, 'lease_signature.sms_limit_reached');
+        }
 
         $channel = $sms ? LeaseSignatureCodeNotification::CHANNEL_SMS : LeaseSignatureCodeNotification::CHANNEL_MAIL;
         $destination = $sms ? self::maskPhone((string) $user->phone) : self::maskEmail((string) $user->email);
@@ -161,6 +166,7 @@ class LeaseSignatureService
         // TCK-799 (P11.05) — un code qui n'est pas parti ne se dit pas envoyé.
         if ($notification->smsLeft() === false) {
             $this->otp->releaseResend($lease, $user, $role);
+            self::refuserAuDelaDeLaBorneSms($user, 'lease_signature.sms_limit_reached');
             abort_code(503, 'lease_signature.sms_not_sent');
         }
 
@@ -412,6 +418,20 @@ class LeaseSignatureService
             'reference' => (string) ($lease->reference_number ?? $lease->id),
             'property' => (string) ($lease->property?->title ?? ''),
         ] + $extra, NotificationTarget::of('lease', $lease->id));
+    }
+
+    /**
+     * TCK-3638 (P308.05, ADR-0042, amendement du 2026-12-25) — la borne horaire des SMS critiques du compte, dite avec son
+     * délai réel : avant d'émettre un code, et après un envoi que la borne a arrêté entre-temps. Lu aussi par l'état des
+     * lieux signé sur place.
+     */
+    public static function refuserAuDelaDeLaBorneSms(User $user, string $refus): void
+    {
+        $seconds = app(SmsChannel::class)->secondsBeforeCriticalSms($user);
+        if ($seconds > 0) {
+            throw (new ApiError(429, $refus, ['minutes' => (int) ceil($seconds / 60)], ['Retry-After' => (string) $seconds]))
+                ->with(['retry_after' => $seconds]);
+        }
     }
 
     public static function maskPhone(string $phone): string

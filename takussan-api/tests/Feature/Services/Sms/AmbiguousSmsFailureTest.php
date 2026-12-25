@@ -13,6 +13,7 @@ use App\Services\Notifications\Sms\SmsResult;
 use App\Services\Notifications\Sms\SmsRouterDriver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Tests\Support\FakeSmsRouter;
 use Tests\TestCase;
@@ -162,6 +163,37 @@ class AmbiguousSmsFailureTest extends TestCase
 
         $this->assertSame('lafricamobile', $result->provider);
         $this->assertSame(SmsResult::STATUS_SENT, $result->status);
+    }
+
+    /**
+     * TCK-3638 (P308.05) — la borne horaire des SMS critiques ne compte pas un envoi que tous les fournisseurs refusent
+     * franchement ; un échec ambigu compte, même suivi du refus franc du repli.
+     */
+    public function test_the_hourly_bound_gives_a_plain_refusal_back_and_keeps_an_ambiguous_failure(): void
+    {
+        config()->set('sms.rate_limit.per_user_per_hour', 1);
+        config()->set('sms.fallback_chains.orange', ['orange', 'lafricamobile']);
+        config()->set('sms.fallback_chains.default', ['orange', 'lafricamobile']);
+        $channel = app(SmsChannel::class);
+        $code = fn (): LeaseSignatureCodeNotification => new LeaseSignatureCodeNotification('123456', 'LS-1', 10, LeaseSignatureCodeNotification::CHANNEL_SMS);
+        $signer = fn (string $phone): User => User::factory()->withAgentProfile($this->agency)->create(['phone' => $phone, 'phone_verified_at' => now()]);
+
+        $this->fake(
+            orange: fn (Request $request) => str_contains($request->body(), '221771234568')
+                ? throw new ConnectionException('cURL error 28: Operation timed out after 10001 milliseconds with 0 bytes received')
+                : Http::response(['error' => 'bad request'], 400),
+            lam: Http::response(['error' => 'refused'], 400),
+        );
+        [$refuse, $ambigu] = [$signer(self::ORANGE), $signer('+221771234568')];
+        $this->assertNotNull($channel->send($refuse, $code()));
+        $this->assertSame(0, $channel->secondsBeforeCriticalSms($refuse));
+        $this->assertNotNull($channel->send($refuse, $code()));
+
+        $resultat = $channel->send($ambigu, $code())['+221771234568'];
+        $this->assertSame('lafricamobile', $resultat->provider);
+        $this->assertFalse($resultat->ambiguous);
+        $this->assertSame(3600, $channel->secondsBeforeCriticalSms($ambigu));
+        $this->assertNull($channel->send($ambigu, $code()));
     }
 
     public function test_the_three_one_time_code_senders_flag_is_otp(): void
