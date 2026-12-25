@@ -3,6 +3,7 @@
 - **Statut** : Accepté
 - **Amendé aussi le 2026-12-23** : l'indemnité de départ anticipé exige aussi le second facteur (§ 8) (cf. le dernier amendement)
 - **Amendé aussi le 2026-12-25** : une adresse n'est vérifiée que si le fournisseur l'atteste, et les comptes Google et Facebook se détachent (cf. le dernier amendement)
+- **Amendé aussi le 2026-12-25** : un code n'est consommé qu'une fois son geste réussi (§ 5) (cf. le dernier amendement)
 - **Date** : 2026-10-07
 - **Tickets** : [TCK-589](../backlog/tickets/done/TCK-589-entree-telephone-2fa-sessions-onboarding.md)
 - **Amendé** : §6 par [TCK-622](../backlog/tickets/done/TCK-622-borne-sms-compte-les-envois.md) (2026-10-10) — la
@@ -400,3 +401,18 @@ Le § 3 dit qu'un numéro non vérifié ne prouve rien. La même règle vaut pou
 3. **La réinitialisation du mot de passe détache Google et Facebook** quand l'adresse n'était pas vérifiée avant elle.
 4. **Un écran « Comptes connectés »** permet ensuite de voir, lier et détacher, sous preuve. La dernière voie d'entrée ne se
    détache pas. Hors de cet écran, aucun compte social ne se rattache par l'adresse.
+
+## Amendement du 2026-12-25 — un code n'est consommé qu'une fois son geste réussi
+
+*Décisions du porteur du 2026-12-25 (« je valide tout »), pistes P308.01, P308.03, P308.04, P308.06 et P308.07.*
+
+1. **Vérifier et consommer sont deux temps.** Un code juste n'est consommé qu'une fois le geste réussi : second facteur accepté,
+   réclamation d'annonces validée, assistant d'accueil terminé. L'usage unique tient toujours : de deux requêtes simultanées avec le
+   même code, une seule réussit.
+2. **Un second facteur faux compte un essai sur le code SMS.** Cinq essais faux l'invalident ; les bornes du § 6 ne changent pas.
+3. **Un code de secours se retire en dernier.** À la suppression du compte, les obligations se jugent après le second facteur et
+   avant ce retrait : elles ne se montrent pas à qui n'a prouvé que le mot de passe.
+4. **Un numéro vérifié remplacé prévient son ancien titulaire dès l'écriture**, une fois, même si le SMS au nouveau numéro échoue. Le
+   délai, le quota et l'adresse se jugent avant de consommer la preuve.
+5. **Le plafond global du § 6 compte les tentatives**, pas les SMS partis. C'est voulu : il protège des abus.
+6. **Le plafond de SMS d'une agence** ne compte une relance d'invitation qu'une fois celle-ci acceptée.
