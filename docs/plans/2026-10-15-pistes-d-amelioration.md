@@ -8032,7 +8032,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Taper l'ancien nom d'un quartier renommé crée une proposition en double au lieu de désigner ce quartier
 - Réf : P312.01
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Geo/GeoNeighborhoodResolver.php:49-108`, `takussan-api/app/Services/Geo/QuartiersProches.php:24-50`, `takussan-api/app/Http/Controllers/Public/GeoReferentialController.php`, `takussan-web/src/components/property-form/ChampsLieu.tsx:15-21`
 - Constat :
@@ -8046,10 +8046,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - TCK-1080, décision du porteur : l'ancien nom désigne toujours le quartier. Recherche, alertes, cibles du Radar et variantes le suivent déjà (P67.02, P99.02, P292.01).
   - Établi comment : lecture ; requêtes HTTP et appels de service de test.
 - Piste : lire `former_names` dans `trouver()`, après le nom courant, pour qu'un quartier qui porte vraiment ce nom l'emporte ; dire que faire d'un ancien nom commun à deux quartiers. Même clé dans `QuartiersProches`. Test : renommer puis créer un bien à l'ancien nom → aucun quartier neuf ; même cas pour le rattacheur et pour un quartier refusé.
+- Mesure (2026-12-25, 1412f110b, mesureur) : relu `GeoNeighborhoodResolver::trouver()` (compare `name` seul), `QuartiersProches`, `GeoAddressAttacher`, `GeoReferentialController`, `ChampsLieu.tsx`, l'ADR-0062 § 4 et § 5 et TCK-1080 ; test PHP temporaire (retiré ; base de test, renommage et fusion par le service de la console, charge 4 à 5 sur 8 cœurs) → « Point E » renommé « Cité des Arts » : bien créé à « Point E », 201 et quartier neuf `pending` ; à « Cité des Arts », quartier d'origine ; aucun quartier proche signalé pour le double ; filtre « Cité des Arts », le seul quartier d'origine, filtre « Point E », les deux ; proposition renommée puis refusée, premier nom retapé : nouvelle proposition ; adresse libre « Ngor Plage », ancien nom de « Ngor » : ville rattachée, quartier nul. Le constat tient en entier. Classement : A1, le porteur a décidé qu'un ancien nom désigne toujours le quartier (TCK-1052, TCK-1080), et l'ADR-0062 § 5 veut qu'une saisie qui désigne un quartier existant soit ce quartier. Correctif attendu : `trouver()` cherche le nom courant, puis `former_names` ; un ancien nom porté par un seul quartier le désigne, refusé compris (il rend alors `null`) ; porté par plusieurs quartiers, rien ne change, la saisie reste une proposition ; `QuartiersProches` lit les mêmes noms et signale alors ces quartiers.
 
 ### Un collègue ne peut plus enregistrer un bien dont le quartier est une proposition en attente d'un autre
 - Réf : P312.02
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Geo/GeoAddressRules.php:18-43`, `takussan-api/app/Http/Requests/UpdatePropertyRequest.php:100`, `takussan-web/src/components/property-form/payload.ts:118-133`, `takussan-web/src/components/property-form/PropertyForm.tsx:107,232-250`
 - Constat :
@@ -8061,10 +8062,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le blocage dure tant que la console n'a pas tranché la proposition.
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : admettre l'identifiant que l'adresse porte déjà ; la règle garde le refus d'une proposition d'un autre sur une adresse qui ne l'a pas. Test : l'administrateur change le prix d'un tel bien → 200, quartier inchangé ; il désigne la même proposition sur un autre bien → 422.
+- Mesure (2026-12-25, 1412f110b, mesureur) : relu `GeoAddressRules::regles()`, ses deux appelants, `PropertyForm.tsx` (`toDefaults`), `payload.ts` (`blocAdresse`), `useApiForm.ts` et l'ADR-0062 § 5 ; test PHP temporaire (retiré ; base de test, renommage et fusion par le service de la console, charge 4 à 5 sur 8 cœurs) → proposition d'un agent, bien relu par l'administrateur de l'agence : l'identifiant lui est rendu, puis `PATCH` du prix avec l'adresse relue : 422 sur `address.geo_neighborhood_id`, prix inchangé ; sans l'identifiant : 200, rattachement gardé ; par l'auteur : 200. Écran non joué. Le constat tient en entier. Classement : A1, l'ADR-0062 § 5 veut que la proposition serve aussitôt son adresse, et l'API refuse la valeur qu'elle vient de rendre à un appelant autorisé à modifier le bien. Correctif attendu : à la modification, la règle admet aussi l'identifiant que l'adresse du bien porte déjà ; toute autre proposition d'un tiers reste refusée, à la création comme sur un autre bien.
 
 ### Un quartier fusionné pendant qu'un brouillon ou une édition est ouverte fait refuser tout l'enregistrement
 - Réf : P312.03
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Geo/GeoAddressRules.php:28-30`, `takussan-api/app/Services/Geo/GeoAddressCanonicalizer.php:61-72`, `takussan-web/src/components/property-form/ChampsLieu.tsx:107-111`, `takussan-web/src/lib/publication/brouillon-local.ts:22-60`, `takussan-api/app/Console/Commands/PurgeOldWizardDrafts.php:19`
 - Constat :
@@ -8075,10 +8077,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Même refus pour une proposition refusée entre-temps : la règle exige `approved` ou `pending` (lu, non mesuré).
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : admettre un quartier fusionné et laisser le canoniseur le remplacer par sa cible, si celle-ci est approuvée ou à l'auteur ; côté front, oublier un identifiant absent de la liste une fois chargée et rapprocher de nouveau le texte. Test : fusion entre l'ouverture et l'envoi → 201 et 200, adresse sur la cible.
+- Mesure (2026-12-25, 1412f110b, mesureur) : relu `GeoAddressRules` (`merged_into_id` nul exigé), `GeoAddressCanonicalizer` (règle 3, « fusion suivie »), `ChampsLieu.tsx` (rapprochement seulement si l'identifiant est vide), `brouillon-local.ts` et `PurgeOldWizardDrafts` ; test PHP temporaire (retiré ; base de test, renommage et fusion par le service de la console, charge 4 à 5 sur 8 cœurs) → « Point E » fusionné dans « Fann », ancien identifiant envoyé : création 422, modification 422 ; même texte sans identifiant : 201, adresse sur « Fann ». Non mesuré par l'explorateur : une proposition refusée entre-temps, renvoyée par son auteur, rend aussi 422. Écran non joué. Le constat tient en entier. Classement : A1, le canoniseur est écrit pour suivre une fusion et la règle de validation l'en empêche. Correctif attendu : la règle juge la cible du quartier fusionné, dans la ville fournie, comme elle juge un quartier désigné directement ; un quartier refusé reste refusé côté API ; le formulaire, une fois la liste chargée, oublie un identifiant qui n'y figure pas et rapproche de nouveau le texte, sans marquer le champ comme modifié ; la proposition d'un collègue (P312.02) est absente de cette liste aussi, et son rattachement doit survivre.
 
 ### Enregistrer un bien ouvert avant le renommage de son quartier l'en détache et peut le retirer du site
 - Réf : P312.04
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Geo/GeoAddressCanonicalizer.php:40-58,74-88`, `takussan-api/app/Http/Controllers/Api/PropertyController.php:364-377`, `takussan-api/app/Services/Property/PropertyRewriteModeration.php:77-98`
 - Constat :
@@ -8088,10 +8091,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Même mécanisme pour une ville renommée par le jeu : 200, et l'adresse perd sa ville et son quartier du référentiel (mesuré).
   - Établi comment : lecture ; requêtes HTTP de test. Le nom d'avant est écrit directement en base pour la ville.
 - Piste : quand la requête envoie l'identifiant, il fait foi, même inchangé ; à défaut, la règle 2 lit aussi `former_names`, et la règle 1 ceux de la ville. Corriger P312.01 rattache le quartier de nouveau, mais pas la ville. Test : renommer entre la lecture et l'envoi → même quartier, aucune proposition, annonce toujours en ligne.
+- Mesure (2026-12-25, 1412f110b, mesureur) : relu `GeoAddressCanonicalizer` (règles 1, 2 et 4), `PropertyController::update`, `PropertyRewriteModeration` et l'ADR-0043 (amendement du 2026-11-16) ; test PHP temporaire (retiré ; base de test, renommage et fusion par le service de la console, charge 4 à 5 sur 8 cœurs), adresse relue avant le renommage puis renvoyée telle quelle → sans renommage : 200, même quartier, `available` ; après renommage : 200, adresse passée à une proposition neuve à l'ancien nom ; en agence qui modère, `available` devient `pending_review` ; à la création, le même corps garde le bon quartier ; ville renommée en base : 200, ville et quartier du référentiel perdus. Le constat tient en entier. Classement : A1, le contrat écrit en tête du canoniseur réserve les règles 1 et 2 au texte modifié « sans identifiant fourni », et le code juge à sa place « identifiant non modifié » ; l'ADR-0043 ne vise qu'une adresse réellement changée. Correctif attendu : un identifiant présent dans la requête fait foi, même égal à celui de la base ; un texte retapé sans identifiant suit les règles d'aujourd'hui, anciens noms compris (P312.01 et P312.08) ; le bien reste en ligne quand l'adresse ne change pas.
 
 ### Une annonce du Radar qui porte l'ancien nom d'un quartier reste sans quartier et sans suggestion
 - Réf : P312.05
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Radar/RadarNeighborhoodMatcher.php:44-118`, `takussan-api/app/Services/Radar/ExtractionNormalizer.php:130-132`, `takussan-api/app/Services/Radar/RadarReviewFields.php:33`
 - Constat :
@@ -8102,10 +8106,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Une ville inconnue ne borne rien : avec l'ancien nom d'une ville, un quartier unique dans le pays reste trouvé (mesuré) ; un homonyme dans deux villes ne donne que des suggestions (lu).
   - Établi comment : lecture ; appels de service de test.
 - Piste : rapprocher aussi par ancien nom de quartier et de ville, comme `RadarPlaceNames` ; un ancien nom qui désigne plusieurs quartiers donne des suggestions, jamais un choix. Test : quartier renommé, l'annonce à l'ancien nom est rattachée.
+- Mesure (2026-12-25, 1412f110b, mesureur) : relu `RadarNeighborhoodMatcher` (`exact`, `approximate` et `cityIds` lisent `name` seul), `ExtractionNormalizer`, `RadarReviewFields`, `RadarPlaceNames` et TCK-3440 ; test PHP temporaire (retiré ; base de test, renommage et fusion par le service de la console, charge 4 à 5 sur 8 cœurs) → « Point E » à Dakar : rattaché avant le renommage en « Cité des Arts » ; après, `neighborhood_id` nul et aucune suggestion, avec ou sans ville, alors que `RadarPlaceNames` désigne toujours ce quartier ; ancien nom de ville : quartier unique trouvé, homonyme dans deux villes : deux suggestions, aucun rattachement (non mesuré par l'explorateur). Le constat tient. Reste à vérifier, sans effet sur le correctif : la durée pendant laquelle les sites gardent l'ancien nom. Classement : A1, le porteur a décidé qu'un ancien nom désigne toujours le lieu, et TCK-3440 l'a déjà appliqué au Radar. Correctif attendu : rapprocher par nom courant puis par ancien nom, pour le quartier comme pour la ville ; un seul quartier désigné est rattaché, plusieurs donnent des suggestions, jamais un choix.
 
 ### L'observatoire du Radar compte un quartier fusionné à part et montre un manque d'offre qui n'existe pas
 - Réf : P312.06
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Radar/Observatory/RadarObservatory.php:75-96,139-235`, `takussan-api/app/Services/Radar/Observatory/RadarAdvertiserRanking.php:60-104`, `takussan-api/app/Services/Radar/RadarMatcher.php:344-348`
 - Constat :
@@ -8118,10 +8123,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - `RadarMatcher` suit déjà la fusion dans le même module, par `neighborhoodFamily()` (lu).
   - Établi comment : lecture ; requêtes HTTP de test sur `GET /api/admin/radar/observatory`.
 - Piste : ramener l'identifiant à sa cible dans la requête `market()` et dans le classement (`coalesce(merged_into_id, id)`, une étape suffit), filtre compris. Test : fusionner après la collecte → une seule ligne, au bon compte.
+- Mesure (2026-12-25, 1412f110b, mesureur) : relu `RadarObservatory` (`market`, `supplyGap`, `pricePerM2`, `timeOnMarket`), `RadarAdvertiserRanking`, `RadarMatcher::neighborhoodFamily()` et `GeoNeighborhoodModeration::fusionner()` ; test PHP temporaire (retiré ; base de test, renommage et fusion par le service de la console, charge 4 à 5 sur 8 cœurs), deux annonces à « Point E », une à « Fann », un bien public à « Point E » → avant la fusion dans « Fann » : « Point E » 2 contre 1, « Fann » 1 contre 0 ; après : « Point E » 2 contre 0, « Fann » 1 contre 1, donc un manque de 0 au lieu de 2 ; prix au m² et temps de mise sur le marché gardent deux lignes ; le filtre sur « Fann » compte une annonce sur trois ; le classement des annonceurs compte deux quartiers (non mesuré par l'explorateur). Le constat tient en entier. Classement : A1, l'écart d'offre est écrit comme la comparaison des annonces et des biens « du même quartier », et le porteur a décidé qu'un quartier fusionné désigne sa cible (TCK-1052). Correctif attendu : ramener l'identifiant à sa cible à la lecture, dans `market()` et dans le classement, filtre compris ; les instantanés ne sont pas réécrits. Une étape suffit, une fusion repointe déjà les quartiers fusionnés dans sa source.
 
 ### La fiche publique d'un agent affiche encore un quartier fusionné ou refusé
 - Réf : P312.07
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Public/AgentDirectoryFacts.php:25-62`, `takussan-api/app/Http/Resources/Api/Me/ProfileResource.php:121-134`, `takussan-api/app/Http/Requests/Api/Me/UpdateDirectoryAgentProfileRequest.php:40`
 - Constat :
@@ -8131,10 +8137,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Un quartier fusionné occupe une des cinq places (lu).
   - Établi comment : lecture ; appels de service de test.
 - Piste : rendre la forme canonique des quartiers, dédoublonnée, approuvés seulement ; à l'écriture, la règle de `GeoAddressRules`. Test : fusion puis refus, la fiche montre la cible une fois et tait le refusé.
+- Mesure (2026-12-25, 1412f110b, mesureur) : relu `AgentDirectoryFacts`, `UpdateDirectoryAgentProfileRequest`, `ProfileResource::quartiersNommes()`, `ProfileAgentDirectorySection.tsx` et l'ADR-0062 § 5 ; test PHP temporaire (retiré ; base de test, renommage et fusion par le service de la console, charge 4 à 5 sur 8 cœurs) → un agent enregistre quatre quartiers, dont la proposition en attente d'un tiers et un quartier refusé : 200 (non mesuré par l'explorateur) ; après fusion de « Point E » dans « Fann », `GET /api/public/agents` rend les quatre noms, proposition et refusé compris. Le constat tient en entier. Classement : A1, l'ADR-0062 § 5 réserve les listes publiques aux quartiers approuvés, et l'en-tête du service dit qu'un quartier retiré n'est jamais émis. Correctif attendu : la fiche publique et l'annuaire rendent la cible d'un quartier fusionné, une fois, et les seuls approuvés ; l'écriture refuse la proposition d'un tiers et un quartier refusé. Attention : la section du profil renvoie toute la liste relue, donc `ProfileResource` doit rendre la même forme canonique, sans quoi un ancien quartier bloquerait l'enregistrement des langues.
 
 ### Petites améliorations sur le renommage d'un quartier
 - Réf : P312.08
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Geo/GeoNeighborhoodModeration.php:62-88`, `takussan-api/app/Services/Geo/GeoAddressCanonicalizer.php:96-126`
 - Constat :
@@ -8142,3 +8149,4 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - `villeParNom()` ne lit pas les anciens noms de la ville : bien créé avec « Dakar » en texte seul, ville renommée « Dakar Ville » → adresse sans ville ni quartier du référentiel (mesuré, nom changé directement en base). Seul le jeu renomme une ville, le cas est donc rare.
   - Établi comment : lecture ; requêtes HTTP et appels de service de test.
 - Piste : comparer par `GeoNeighborhoodResolver::cle()` dans la garde du renommage ; lire `geo_cities.former_names` dans `villeParNom()`, après le nom courant. Un test par point.
+- Mesure (2026-12-25, 1412f110b, mesureur) : relu `GeoNeighborhoodModeration::renommer()` (garde au repli de casse seul), `GeoNeighborhoodResolver::cle()`, `GeoAddressCanonicalizer::villeParNom()`, TCK-788 et TCK-1169 ; test PHP temporaire (retiré ; base de test, renommage et fusion par le service de la console, charge 4 à 5 sur 8 cœurs) → « Fann » renommé « Grand-Yoff » par `PATCH /api/admin/geo/neighborhoods/{id}` alors que « Grand Yoff » existe : 200 ; « grand yoff » : 409 `geo.name_taken` ; le résolveur rend ensuite l'un ou l'autre quartier selon le séparateur tapé ; ville renommée en base, bien créé avec l'ancien nom en texte seul : 201, ni ville ni quartier du référentiel. Les deux points tiennent. Classement : A1, TCK-788 fixe la clé d'identité d'un nom de quartier et TCK-1169 veut que l'ancien nom d'une ville la désigne encore. Correctif attendu : la garde compare par `GeoNeighborhoodResolver::cle()` ; `villeParNom()` lit `former_names` quand aucun nom courant ne répond, une ville seule ou départagée par la région, rien sinon.
