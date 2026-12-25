@@ -125,7 +125,8 @@ class OctetNulRecuTest extends ApiTestCase
     public function test_le_mot_de_passe_d_un_lien_de_partage_est_refuse_a_la_pose_et_a_l_ouverture(): void
     {
         $document = Document::factory()->create(['uploaded_by' => $this->auteur->id, 'documentable_type' => User::class, 'documentable_id' => $this->auteur->id]);
-        $refus = [__('validation.rules.password_null_byte')];
+        $this->withHeader('Accept-Language', 'fr');
+        $refus = [__('validation.rules.password_null_byte', locale: 'fr')];
 
         $this->actingAs($this->auteur)->postJson("/api/documents/{$document->id}/share", ['password' => "sec\0ret", 'expires_at' => now()->addDay()->toIso8601String()])
             ->assertStatus(422)->assertJsonPath('errors.password', $refus);

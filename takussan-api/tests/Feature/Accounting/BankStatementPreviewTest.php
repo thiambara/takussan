@@ -171,7 +171,8 @@ class BankStatementPreviewTest extends ApiTestCase
      */
     public function test_un_releve_a_caracteres_illisibles_le_dit(): void
     {
-        $illisible = [__('reconciliation.validation.file_unreadable_characters')];
+        $this->withHeader('Accept-Language', 'fr');
+        $illisible = [__('reconciliation.validation.file_unreadable_characters', locale: 'fr')];
         $csv = $this->csv();
 
         foreach ([str_replace('Loyer 1,', "Loyer\x001,", $csv), $csv."\x1A", mb_convert_encoding($csv, 'UTF-16LE', 'UTF-8')] as $contenu) {
