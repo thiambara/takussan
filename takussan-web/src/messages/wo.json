@@ -2543,6 +2543,7 @@
         "forbidden": "amoo sañ-sañu soppi ko",
         "unchanged": "noppi na ci nekkin boobu",
         "already_archived": "dencees na ko ba noppi",
+        "has_open_lease": "une location y est en cours ou en signature",
         "invalid_target": "ajaŋ bii manul a topp kër gii (bokkul ci liggéeykati ajaas bi, walla mi ngi bokk kër gi)",
         "invalid_status": "du ci jaay, du ci wone : amul lu ñuy far",
         "other": "gàntu nañu ko"
@@ -20992,6 +20993,7 @@
         "codes": {
           "property": {
             "already_archived": "déjà archivé",
+            "has_open_lease": "une location y est en cours ou en signature",
             "not_found": "introuvable",
             "forbidden": "non autorisé"
           },

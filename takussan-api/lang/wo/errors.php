@@ -802,7 +802,7 @@ return [
         'collaborator_exists' => 'Jàngalekat bi ci mbaar mi nekk na.',
         'commission_share_forbidden' => 'Seul le personnel de l\'agence autorisé à ouvrir des baux fixe la part de commission d\'un collaborateur.',
         'collaborator_not_found' => 'Jàngalekat bii bokkul ci kër gii.',
-        'has_open_lease' => 'Ce bien porte un bail en cours ou en signature : il ne peut pas être supprimé.',
+        'has_open_lease' => 'Ce bien porte un bail en cours ou en signature : il ne peut pas être supprimé, ni archivé s\'il s\'agit d\'une location.',
         'has_confirmed_booking' => 'Ce bien porte une réservation confirmée : annulez-la avant de supprimer le bien.',
         'has_upcoming_visit' => 'Ce bien porte une visite à venir : annulez-la avant de supprimer le bien.',
         'mandate_not_duplicable' => 'Ce bien est publié sous mandat : il ne peut pas être copié.',

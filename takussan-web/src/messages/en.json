@@ -3819,6 +3819,7 @@
         "forbidden": "you are not allowed to change it",
         "unchanged": "already in that state",
         "already_archived": "already archived",
+        "has_open_lease": "it has an active rental lease or one awaiting signature",
         "invalid_target": "this agent cannot be responsible for it (not active staff of the agency, or co-owner of the property)",
         "invalid_status": "it is neither available nor published: nothing to unpublish",
         "other": "refused"
@@ -21586,6 +21587,7 @@
         "codes": {
           "property": {
             "already_archived": "already archived",
+            "has_open_lease": "it has an active rental lease or one awaiting signature",
             "not_found": "not found",
             "forbidden": "not allowed"
           },

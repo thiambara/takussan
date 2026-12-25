@@ -355,7 +355,10 @@ class PropertyController extends Controller
             $data = array_merge($data, app(PropertyPublication::class)->statusAttributes($property, PropertyStatus::from($data['status'])));
         }
 
-        DB::transaction(function () use ($data, $property, $passeAPublic, $request) {
+        DB::transaction(function () use ($data, $property, $passeAPublic, $archive, $request) {
+            if ($archive) {
+                $this->refuserDArchiverSousVerrou($property);
+            }
             $addressData = $data['address'] ?? null;
             unset($data['address']);
 
@@ -485,7 +488,12 @@ class PropertyController extends Controller
 
         // TCK-591 (verif-591 M3) — l'écriture d'archivage partagée avec `bulk-archive` ; P147.02
         // (TCK-1431) — et avec le `PATCH` du bien.
-        $property->update(app(PropertyPublication::class)->statusAttributes($property, $status));
+        DB::transaction(function () use ($property, $status): void {
+            if ($status === PropertyStatus::Archived) {
+                $this->refuserDArchiverSousVerrou($property);
+            }
+            $property->update(app(PropertyPublication::class)->statusAttributes($property, $status));
+        });
         if ($remetEnLigne) {
             $readiness->recordTerms($request->user(), $accepte);
         }
@@ -493,6 +501,13 @@ class PropertyController extends Controller
         return $this->json([
             'data' => PropertyResource::make($property->refresh()->load('address'))->resolve($request),
         ]);
+    }
+
+    /** TCK-3771 (P327.02) — le verrou du bien, que l'activation d'un bail prend aussi, puis le refus. */
+    private function refuserDArchiverSousVerrou(Property $property): void
+    {
+        Property::query()->whereKey($property->getKey())->lockForUpdate()->first();
+        GestesDuBien::refuserDArchiver($property);
     }
 
     public function updateVisibility(UpdateVisibilityPropertyRequest $request, Property $property): JsonResponse

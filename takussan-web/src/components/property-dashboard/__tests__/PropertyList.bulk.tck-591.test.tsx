@@ -13,7 +13,8 @@ import { withIntl } from '@/test/intl';
 import type { PaginatedResponse } from '@/types/api';
 import type { PropertyListItem } from '@/types/property';
 
-const { refresh, bulkUnpublish, canPublish } = vi.hoisted(() => ({
+const { refresh, bulkUnpublish, canPublish, bulkArchive } = vi.hoisted(() => ({
+  bulkArchive: vi.fn(),
   refresh: vi.fn(),
   bulkUnpublish: vi.fn(),
   canPublish: { value: true },
@@ -42,7 +43,7 @@ vi.mock('@/app/actions/dashboard-properties', () => ({
   updatePropertyStatusAction: vi.fn(),
   updatePropertyVisibilityAction: vi.fn(),
   bulkAssignPropertiesAction: vi.fn(),
-  bulkArchivePropertiesAction: vi.fn(),
+  bulkArchivePropertiesAction: bulkArchive,
   bulkUnpublishPropertiesAction: bulkUnpublish,
 }));
 
@@ -122,6 +123,17 @@ describe('PropertyList — actions en masse (AC28)', () => {
 
     const bilan = await within(barre).findByRole('status');
     expect(bilan).toHaveTextContent('Bien 3 : il n’est ni disponible ni publié : rien à dépublier');
+  });
+
+  it('motive le refus d’un bien sous location (TCK-3771, `has_open_lease`)', async () => {
+    bulkArchive.mockResolvedValueOnce({ ok: true, data: { updated: 0, updated_ids: [], failed: [{ id: 3, reason: 'has_open_lease' }] } });
+    const user = userEvent.setup();
+    render(withIntl(<PropertyList page={page} />));
+    await user.click(screen.getAllByRole('checkbox', { name: 'Sélectionner Bien 3' })[0]);
+    const barre = screen.getByRole('region', { name: 'Actions groupées' });
+    await user.click(within(barre).getByRole('button', { name: /Archiver/ }));
+
+    expect(await within(barre).findByRole('status')).toHaveTextContent('Bien 3 : une location y est en cours ou en signature');
   });
 
   it('ne propose pas « Dépublier » sans properties.publish (TCK-587, comme à l’unité)', async () => {

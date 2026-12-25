@@ -91,7 +91,8 @@ export type BulkFailureReason =
   | 'unchanged'
   | 'invalid_target'
   | 'invalid_status'
-  | 'already_archived';
+  | 'already_archived'
+  | 'has_open_lease';
 
 export interface BulkFailure {
   id: number;

@@ -5,6 +5,7 @@ namespace App\Services\Property;
 use App\Http\Requests\Api\UpdateStatusPropertyRequest;
 use App\Models\Booking;
 use App\Models\Enums\BookingStatus;
+use App\Models\Enums\LeaseType;
 use App\Models\Enums\PropertyStatus;
 use App\Models\Enums\VisitStatus;
 use App\Models\Lease;
@@ -29,6 +30,9 @@ final class GestesDuBien
 {
     /** Les clés d'`abilities`, dans leur ordre de service. */
     public const GESTES = ['update', 'duplicate', 'change_status', 'make_available', 'archive', 'publish', 'unpublish', 'delete'];
+
+    /** Le code du refus d'un bien sous bail ouvert : la suppression, et l'archivage s'il s'agit d'une location. */
+    public const SOUS_BAIL = 'property.has_open_lease';
 
     /** Un bien loué ou vendu ne se publie pas : il repasse d'abord « Disponible ». */
     private const NON_PUBLIABLES = [PropertyStatus::Sold, PropertyStatus::Rented];
@@ -77,15 +81,55 @@ final class GestesDuBien
     }
 
     /**
+     * TCK-3771 (P327.02) — ceux de ces biens qui ne s'archivent pas : une LOCATION y est en cours, en préavis ou en
+     * signature. Archivé, le bien quittait les tuiles du portefeuille avec son loyer en retard. Une vente ne le retient
+     * pas : signée, elle reste `active` pour toujours. Le retrait par le radar ne passe pas ici.
+     *
+     * @param  list<int>  $ids
+     * @return list<int>
+     */
+    public static function sousLocation(array $ids): array
+    {
+        return self::locationsParmi(self::bauxOuverts($ids));
+    }
+
+    /** Archiver ce bien est-il refusé ({@see self::sousLocation()}) ? Un bien déjà archivé ne passe pas ici. */
+    public static function refuserDArchiver(Property $bien): void
+    {
+        abort_code_if($bien->status !== PropertyStatus::Archived && self::sousLocation([(int) $bien->getKey()]) !== [], 422, self::SOUS_BAIL);
+    }
+
+    /**
+     * @param  list<int>  $ids
+     * @return Collection<int, Lease>
+     */
+    private static function bauxOuverts(array $ids): Collection
+    {
+        return Lease::query()->whereIn('property_id', $ids)->whereIn('status', Lease::OPEN_STATUSES)
+            ->distinct()->get(['property_id', 'type'])->toBase();
+    }
+
+    /**
+     * @param  Collection<int, Lease>  $baux
+     * @return list<int>
+     */
+    private static function locationsParmi(Collection $baux): array
+    {
+        return $baux->filter(fn (Lease $bail): bool => $bail->type !== LeaseType::Sale)
+            ->map(fn (Lease $bail): int => (int) $bail->property_id)->unique()->values()->all();
+    }
+
+    /**
      * P130.04 (TCK-1708) — un bien qui porte une réservation confirmée ou une visite à venir ne se
      * supprime pas : elles resteraient ouvertes sur un bien que plus personne ne voit, sans que le client ni
      * le visiteur en soient prévenus. TCK-3255 (P267.05) — un bail en cours, en préavis ou en signature le
      * retient aussi ({@see Lease::OPEN_STATUSES}). Trois requêtes, quel que soit le nombre de biens.
      *
      * @param  list<int>  $ids
+     * @param  Collection<int, Lease>|null  $baux  leurs baux ouverts, déjà lus
      * @return array<int, string> le code du refus, par bien retenu
      */
-    private static function refusDeSupprimer(array $ids): array
+    private static function refusDeSupprimer(array $ids, ?Collection $baux = null): array
     {
         $visites = PropertyVisit::query()->whereIn('property_id', $ids)
             ->whereIn('status', [VisitStatus::Scheduled->value, VisitStatus::Confirmed->value])
@@ -94,14 +138,12 @@ final class GestesDuBien
         $reservations = Booking::query()->whereIn('property_id', $ids)
             ->where('status', BookingStatus::Confirmed->value)
             ->distinct()->pluck('property_id');
-        $baux = Lease::query()->whereIn('property_id', $ids)
-            ->whereIn('status', Lease::OPEN_STATUSES)
-            ->distinct()->pluck('property_id');
+        $baux ??= self::bauxOuverts($ids);
 
         // Le premier refus prime : la réservation, puis la visite, puis le bail.
         return $reservations->mapWithKeys(fn ($id): array => [(int) $id => 'property.has_confirmed_booking'])->all()
             + $visites->mapWithKeys(fn ($id): array => [(int) $id => 'property.has_upcoming_visit'])->all()
-            + $baux->mapWithKeys(fn ($id): array => [(int) $id => 'property.has_open_lease'])->all();
+            + $baux->mapWithKeys(fn (Lease $bail): array => [(int) $bail->property_id => self::SOUS_BAIL])->all();
     }
 
     /**
@@ -128,12 +170,16 @@ final class GestesDuBien
         // Une amorce pour toute la page : les profils du lecteur se lisent une fois, pas une fois par policy.
         MembershipCapabilityResolver::primed([$lecteur->id], $biens->pluck('agency_id'), fn () => $biens->each($droitsSur));
 
-        // Seuls les biens que le lecteur a le droit de supprimer valent la lecture de leurs engagements.
+        // Seuls les biens que le lecteur a le droit de supprimer ou d'archiver valent la lecture de leurs engagements.
         $supprimables = $biens->filter(fn (Property $b): bool => $droitsSur($b)['delete'])->map(fn (Property $b): int => (int) $b->getKey())->values()->all();
-        $retenus = $supprimables === [] ? [] : self::refusDeSupprimer($supprimables);
+        $archivables = $biens->filter(fn (Property $b): bool => $droitsSur($b)['update'] && $b->status !== PropertyStatus::Archived)->map(fn (Property $b): int => (int) $b->getKey())->values()->all();
+        $concernes = array_values(array_unique([...$supprimables, ...$archivables]));
+        $baux = $concernes === [] ? collect() : self::bauxOuverts($concernes);
+        $retenus = $supprimables === [] ? [] : self::refusDeSupprimer($supprimables, $baux);
+        $loues = self::locationsParmi($baux);
         $retires = MandatedProperty::optedOut($biens);
 
-        return $biens->mapWithKeys(function (Property $bien) use ($droitsSur, $retenus, $retires): array {
+        return $biens->mapWithKeys(function (Property $bien) use ($droitsSur, $retenus, $loues, $retires): array {
             $droit = $droitsSur($bien);
 
             return [(int) $bien->getKey() => [
@@ -143,7 +189,7 @@ final class GestesDuBien
                 'change_status' => $droit['update'],
                 // {@see UpdateStatusPropertyRequest} : passer au catalogue, c'est modifier ET publier.
                 'make_available' => $droit['update'] && $droit['publish'] && ! in_array((int) $bien->getKey(), $retires, true),
-                'archive' => $droit['update'] && $bien->status !== PropertyStatus::Archived,
+                'archive' => $droit['update'] && $bien->status !== PropertyStatus::Archived && ! in_array((int) $bien->getKey(), $loues, true),
                 'publish' => $droit['publish'] && self::refusDePublier($bien, $retires) === null,
                 'unpublish' => $droit['publish'] && $this->publication->canUnpublish($bien),
                 'delete' => $droit['delete'] && ! isset($retenus[(int) $bien->getKey()]),
