@@ -9,16 +9,22 @@ use App\Models\Customer;
 use App\Models\Enums\LeaseStatus;
 use App\Models\Lease;
 use App\Models\NotificationPreference;
+use App\Models\Setting;
 use App\Models\User;
+use App\Notifications\CodedNotification;
 use App\Notifications\LeaseRenewedNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Notification;
+use Laravel\Sanctum\Sanctum;
+use Tests\Support\ScenesDeSalles;
 use Tests\TestCase;
 
 class LeaseRenewedNotificationTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, ScenesDeSalles;
+
+    private const AU_BAILLEUR = 'lease.renewed_landlord';
 
     public function test_event_triggers_notification_to_tenant_user(): void
     {
@@ -75,6 +81,79 @@ class LeaseRenewedNotificationTest extends TestCase
         $this->assertSame('lease', $target['kind'] ?? null);
         $this->assertSame($child->id, $target['id'] ?? null);
         $this->assertSame("/app/leases/{$child->id}", $target['path'] ?? null);
+    }
+
+    /** TCK-3753 (P321.07) — le bailleur est engagé pour une nouvelle durée et un nouveau loyer : il l'apprend. */
+    public function test_le_renouvellement_par_l_agent_previent_le_bailleur(): void
+    {
+        Notification::fake();
+        $s = $this->bailARenouveler();
+
+        $enfant = $this->renouveler($s['agent'], $s['lease'], ['monthly_rent' => 420_000, 'end_date' => now()->addYear()->toDateString()]);
+
+        $avis = AppNotification::query()->where('user_id', $s['landlord']->id)->sole();
+        $this->assertSame(self::AU_BAILLEUR, $avis->code);
+        $this->assertSame($enfant->id, $avis->target['id']);
+        $this->assertSame([
+            'end_date' => $enfant->end_date->toDateString(),
+            'property' => $s['property']->title,
+            'reference' => $enfant->reference_number,
+            'rent' => ['amount' => '420000.00', 'currency' => 'XOF'],
+            'start_date' => $enfant->start_date->toDateString(),
+        ], collect($avis->params)->sortKeys()->all());
+        Notification::assertSentTo($s['landlord'], CodedNotification::class, fn (CodedNotification $n, array $canaux) => $n->code->value === self::AU_BAILLEUR && $canaux === ['mail']);
+        Notification::assertSentTo($s['tenant'], LeaseRenewedNotification::class);
+    }
+
+    /** Sans date de fin, la phrase s'en passe : jamais « — ». */
+    public function test_l_avis_au_bailleur_sans_date_de_fin(): void
+    {
+        Notification::fake();
+        $s = $this->bailARenouveler();
+
+        $this->renouveler($s['agent'], $s['lease'], []);
+
+        $avis = AppNotification::query()->where('user_id', $s['landlord']->id)->sole();
+        $this->assertNull($avis->params['end_date']);
+        $this->assertStringNotContainsString('—', $avis->body);
+    }
+
+    public function test_le_bailleur_qui_renouvelle_n_est_pas_prevenu_de_son_geste(): void
+    {
+        Notification::fake();
+        $s = $this->bailARenouveler();
+
+        $this->renouveler($s['landlord'], $s['lease'], []);
+
+        $this->assertSame(0, AppNotification::query()->where('user_id', $s['landlord']->id)->count());
+        Notification::assertSentTo($s['tenant'], LeaseRenewedNotification::class);
+    }
+
+    /** Une signature exigée : le bailleur est averti par elle, le bail n'engage encore personne. */
+    public function test_le_renouvellement_a_signer_n_envoie_pas_l_avis_au_bailleur(): void
+    {
+        Notification::fake();
+        Setting::query()->create(['key' => 'lease.require_signature', 'value' => true]);
+        $s = $this->bailARenouveler();
+
+        $enfant = $this->renouveler($s['agent'], $s['lease'], []);
+
+        $this->assertSame(LeaseStatus::PendingSignature, $enfant->status);
+        $this->assertSame(0, AppNotification::query()->where('code', self::AU_BAILLEUR)->count());
+    }
+
+    /** @return array<string, mixed> */
+    private function bailARenouveler(): array
+    {
+        return $this->sceneDuBail(['start_date' => now()->subYear()->toDateString(), 'end_date' => now()->addMonth()->toDateString(), 'monthly_rent' => 400_000]);
+    }
+
+    /** @param array<string, mixed> $data */
+    private function renouveler(User $as, Lease $bail, array $data): Lease
+    {
+        Sanctum::actingAs($as);
+
+        return Lease::query()->findOrFail($this->postJson("/api/leases/{$bail->id}/renew", $data)->assertCreated()->json('data.id'));
     }
 
     /**

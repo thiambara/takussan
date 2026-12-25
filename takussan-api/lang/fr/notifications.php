@@ -871,6 +871,12 @@ return [
             ],
         ],
         'maintenance' => [
+            // TCK-3749 (P321.05) — au demandeur, quand le passage tombe avec le prestataire ; ni motif, ni nom.
+            'schedule_dropped' => [
+                'title' => 'Passage non assuré : « :request »',
+                'body' => 'Le passage prévu le :scheduled_at pour l’intervention « :request » n’est plus assuré. Une nouvelle date vous sera communiquée.',
+                'sms' => 'Takussan : le passage prévu le :scheduled_at pour « :request » n’est plus assuré.',
+            ],
             // TCK-2704 — à l'agence : intervention urgente créée ou passée en urgent (`UrgentMaintenanceCreatedNotification`).
             'urgent_created' => [
                 'title' => 'Urgent : :title',
@@ -1009,6 +1015,18 @@ return [
             ],
         ],
         'maintenance_quote' => [
+            // TCK-3751 (P321.06) — de même, avec le motif du refus.
+            'rejected_by_owner' => [
+                'title' => 'Devis refusé par le bailleur : :request',
+                'body' => 'Le bailleur a refusé le devis pour l’intervention « :request ». Motif : :reason',
+                'sms' => 'Takussan : le bailleur a refusé le devis pour « :request ».',
+            ],
+            // TCK-3751 (P321.06) — à l'agence, qui avait soumis le devis au bailleur ; sans montant.
+            'approved_by_owner' => [
+                'title' => 'Devis approuvé par le bailleur : :request',
+                'body' => 'Le bailleur a approuvé le devis pour l’intervention « :request ».',
+                'sms' => 'Takussan : le bailleur a approuvé le devis pour « :request ».',
+            ],
             'requested' => [
                 'title' => 'Demande de devis : :request',
                 'body' => 'Un devis vous est demandé pour l\'intervention « :request ».',
@@ -1043,6 +1061,13 @@ return [
         ],
         // TCK-596 (ADR-0042 §9) — signature du bail.
         'lease' => [
+            // TCK-3753 (P321.07) — au bailleur, quand l'agence renouvelle sans signature à recueillir.
+            'renewed_landlord' => [
+                'title' => 'Bail renouvelé : :reference',
+                'body' => 'Votre bail pour :property est renouvelé sous la référence :reference, du :start_date au :end_date, pour un loyer de :rent.',
+                'body_unnamed' => 'Votre bail pour :property est renouvelé sous la référence :reference à partir du :start_date, sans date de fin, pour un loyer de :rent.',
+                'sms' => 'Takussan : bail :reference renouvelé à partir du :start_date, loyer de :rent.',
+            ],
             'signature_requested' => [
                 'title' => 'Bail à signer : :reference',
                 'body' => 'Le bail :reference pour :property est prêt. Lisez le contrat, puis signez-le avec le code que vous recevrez.',
@@ -1079,6 +1104,18 @@ return [
         ],
         // TCK-2913 (ADR-0098, amendement B) — l'état des lieux signé par les deux parties : son PDF.
         'inventory' => [
+            // TCK-3745 — à chaque partie dont la signature manque, à la soumission et après la première signature.
+            'signature_requested' => [
+                'title' => 'État des lieux à signer : bail :reference',
+                'body' => 'L’état des lieux du bail :reference pour :property attend votre signature. Ouvrez sa fiche pour le relire, puis signez-le.',
+                'sms' => 'Takussan : l’état des lieux du bail :reference attend votre signature.',
+            ],
+            // TCK-3741 — à l'autre partie et à l'agence, quand une partie conteste ; sans le motif.
+            'disputed' => [
+                'title' => 'État des lieux contesté : bail :reference',
+                'body' => 'L’état des lieux du bail :reference pour :property a été contesté. Ouvrez sa fiche pour lire la contestation.',
+                'sms' => 'Takussan : l’état des lieux du bail :reference a été contesté.',
+            ],
             'signed_pdf_available' => [
                 'title' => 'État des lieux signé : bail :reference',
                 'body' => 'Le locataire et le bailleur ont signé l’état des lieux du bail :reference pour :property. Téléchargez son PDF depuis la fiche de l’état des lieux.',
@@ -1089,6 +1126,20 @@ return [
                 'title' => 'Signature effacée : état des lieux du bail :reference',
                 'body' => 'L’état des lieux du bail :reference pour :property est revenu en brouillon : votre signature est effacée. Il vous sera proposé de le signer de nouveau.',
                 'sms' => 'Takussan : l’état des lieux du bail :reference est revenu en brouillon, votre signature est effacée.',
+            ],
+        ],
+        'commitment' => [
+            // TCK-3755 (P321.08) — au bénéficiaire, quand une personne reporte ou annule l'engagement.
+            'cancelled' => [
+                'title' => 'Engagement annulé : « :title »',
+                'body' => 'L’engagement « :title » est annulé. Il n’est plus attendu.',
+                'sms' => 'Takussan : l’engagement « :title » est annulé.',
+            ],
+            // TCK-3755 (P321.08) — au bénéficiaire, quand une personne reporte ou annule l'engagement.
+            'rescheduled' => [
+                'title' => 'Engagement reporté : « :title »',
+                'body' => 'L’engagement « :title » est reporté au :due_at.',
+                'sms' => 'Takussan : l’engagement « :title » est reporté au :due_at.',
             ],
         ],
         'prospect_match' => [

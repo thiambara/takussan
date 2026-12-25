@@ -74,4 +74,15 @@ describe('NotificationRow — visite demandée sans contact (TCK-2717)', () => {
     renderRow(notification('visit.requested_window', { ...JOUR, contact: 'awa@example.com' }, TYPES_JOUR), 'en');
     expect(corpsDeLaLigne()).toMatch(/To reach the visitor: awa@example\.com\.$/);
   });
+
+  // TCK-3753 — même mécanisme : un bail renouvelé sans date de fin.
+  it.each([
+    [null, /^Votre bail pour Villa Ngor est renouvelé sous la référence LS-9 à partir du 1 janvier 2027, sans date de fin/],
+    ['2027-12-31', /^Votre bail pour Villa Ngor est renouvelé sous la référence LS-9, du 1 janvier 2027 au 31 décembre 2027/],
+  ])('bail renouvelé, fin %s', (end_date, attendu) => {
+    renderRow(notification('lease.renewed_landlord', { reference: 'LS-9', property: 'Villa Ngor', start_date: '2027-01-01', end_date, rent: { amount: '420000.00', currency: 'XOF' } },
+      { reference: 'text', property: 'text', start_date: 'date', end_date: 'date', rent: 'money' }), 'fr');
+
+    expect(screen.getByText(/^Votre bail/).textContent).toMatch(attendu);
+  });
 });

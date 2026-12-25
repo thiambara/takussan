@@ -865,6 +865,12 @@ return [
             ],
         ],
         'maintenance' => [
+            // TCK-3749 (P321.05) — au demandeur, quand le passage tombe avec le prestataire ; ni motif, ni nom.
+            'schedule_dropped' => [
+                'title' => 'Visit called off: ":request"',
+                'body' => 'The visit planned on :scheduled_at for the maintenance request ":request" is no longer going ahead. A new date will be given to you.',
+                'sms' => 'Takussan: the visit planned on :scheduled_at for ":request" is no longer going ahead.',
+            ],
             // TCK-2704 — à l'agence : intervention urgente créée ou passée en urgent (`UrgentMaintenanceCreatedNotification`).
             'urgent_created' => [
                 'title' => 'Urgent: :title',
@@ -1003,6 +1009,18 @@ return [
             ],
         ],
         'maintenance_quote' => [
+            // TCK-3751 (P321.06) — de même, avec le motif du refus.
+            'rejected_by_owner' => [
+                'title' => 'Quote rejected by the landlord: :request',
+                'body' => 'The landlord has rejected the quote for the maintenance request ":request". Reason: :reason',
+                'sms' => 'Takussan: the landlord has rejected the quote for ":request".',
+            ],
+            // TCK-3751 (P321.06) — à l'agence, qui avait soumis le devis au bailleur ; sans montant.
+            'approved_by_owner' => [
+                'title' => 'Quote approved by the landlord: :request',
+                'body' => 'The landlord has approved the quote for the maintenance request ":request".',
+                'sms' => 'Takussan: the landlord has approved the quote for ":request".',
+            ],
             'requested' => [
                 'title' => 'Quote requested: :request',
                 'body' => 'A quote is requested from you for the job ":request".',
@@ -1037,6 +1055,13 @@ return [
         ],
         // TCK-596 (ADR-0042 §9) — signature du bail.
         'lease' => [
+            // TCK-3753 (P321.07) — au bailleur, quand l'agence renouvelle sans signature à recueillir.
+            'renewed_landlord' => [
+                'title' => 'Lease renewed: :reference',
+                'body' => 'Your lease for :property has been renewed under reference :reference, from :start_date to :end_date, at a rent of :rent.',
+                'body_unnamed' => 'Your lease for :property has been renewed under reference :reference from :start_date, with no end date, at a rent of :rent.',
+                'sms' => 'Takussan: lease :reference renewed from :start_date, rent :rent.',
+            ],
             'signature_requested' => [
                 'title' => 'Lease to sign: :reference',
                 'body' => 'Lease :reference for :property is ready. Read the contract, then sign it with the code you will receive.',
@@ -1073,6 +1098,18 @@ return [
         ],
         // TCK-2913 (ADR-0098, amendement B) — l'état des lieux signé par les deux parties : son PDF.
         'inventory' => [
+            // TCK-3745 — à chaque partie dont la signature manque, à la soumission et après la première signature.
+            'signature_requested' => [
+                'title' => 'Inventory to sign: lease :reference',
+                'body' => 'The inventory of lease :reference for :property is waiting for your signature. Open its page to read it, then sign it.',
+                'sms' => 'Takussan: the inventory of lease :reference is waiting for your signature.',
+            ],
+            // TCK-3741 — à l'autre partie et à l'agence, quand une partie conteste ; sans le motif.
+            'disputed' => [
+                'title' => 'Inventory disputed: lease :reference',
+                'body' => 'The inventory of lease :reference for :property has been disputed. Open its page to read the dispute.',
+                'sms' => 'Takussan: the inventory of lease :reference has been disputed.',
+            ],
             'signed_pdf_available' => [
                 'title' => 'Inventory signed: lease :reference',
                 'body' => 'The tenant and the landlord have signed the inventory of lease :reference for :property. Download its PDF from the inventory page.',
@@ -1083,6 +1120,20 @@ return [
                 'title' => 'Signature removed: inventory of lease :reference',
                 'body' => 'The inventory of lease :reference for :property is a draft again: your signature has been removed. You will be asked to sign it again.',
                 'sms' => 'Takussan: the inventory of lease :reference is a draft again, your signature has been removed.',
+            ],
+        ],
+        'commitment' => [
+            // TCK-3755 (P321.08) — au bénéficiaire, quand une personne reporte ou annule l'engagement.
+            'cancelled' => [
+                'title' => 'Commitment cancelled: ":title"',
+                'body' => 'The commitment ":title" has been cancelled. It is no longer expected.',
+                'sms' => 'Takussan: the commitment ":title" has been cancelled.',
+            ],
+            // TCK-3755 (P321.08) — au bénéficiaire, quand une personne reporte ou annule l'engagement.
+            'rescheduled' => [
+                'title' => 'Commitment postponed: ":title"',
+                'body' => 'The commitment ":title" has been postponed to :due_at.',
+                'sms' => 'Takussan: the commitment ":title" has been postponed to :due_at.',
             ],
         ],
         'prospect_match' => [

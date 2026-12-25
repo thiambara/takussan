@@ -35,13 +35,16 @@ const CODES_D_OBJET: Readonly<Record<string, { readonly date?: string; readonly 
   'lease_payment.reminded': { date: 'due_date' },
   'lease_payment.paid': {},
   'lease_payment.receipt_issued': {},
+  'lease_payment.cancelled': { date: 'due_date' }, // TCK-3743
   'lease.notice_given': { date: 'effective_date' },
+  'lease.notice_withdrawn': {}, // TCK-3747
   'lease.renewed': { date: 'start_date' },
   'inventory.awaiting_signature': {},
   // TCK-2967 — la signature d'une partie (`data.party` : `tenant`, `landlord`), puis celle de toutes.
   'inventory.signed_by_party': {},
   'inventory.signed': {},
   'inventory.returned_to_draft': {}, // TCK-3553
+  'inventory.disputed': {}, // TCK-3743
   'maintenance.slot_requested': {},
   'maintenance.slot_set': { instant: 'scheduled_at' },
   'visit.confirmed': { instant: 'scheduled_at' },
