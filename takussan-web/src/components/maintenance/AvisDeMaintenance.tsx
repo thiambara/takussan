@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { onlineManager, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { BarreDeMarque } from '@/components/brand/BarreDeMarque';
+import { CouvertureDePage } from '@/components/layout/CouvertureDePage';
 import { useAuth } from '@/context/AuthContext';
 import type { MaintenanceStatusResponse, MaintenanceWindow } from '@/types/super-admin';
 import { ContenuDeMaintenance } from './ContenuDeMaintenance';
@@ -62,63 +63,13 @@ export function AvisDeMaintenance() {
   return couvre ? <Couverture fenetre={arret} /> : null;
 }
 
-/** Ce qu'un geste sur l'avis dirait à la page : un appui « hors du panneau » le fermerait, `Échap` aussi. */
-const EVENEMENTS_TUS = [
-  'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend',
-  'keydown', 'keyup', 'focusin', 'focusout', 'focus', 'blur',
-] as const;
-
-/**
- * La couverture : un `<dialog>` natif et modal. La couche supérieure du navigateur passe au-dessus de tout z-index et
- * rend inerte le document ENTIER, panneaux et dialogues déjà ouverts compris — ils sont portés hors de `{children}`, un
- * `inert` posé sur la page ne les toucherait pas.
- *
- * Rien ne s'y clique, la marque comprise : un lien quitterait la page qu'on garde.
- */
+/** Rien ne s'y clique, la marque comprise : un lien quitterait la page qu'on garde. */
 function Couverture({ fenetre }: { readonly fenetre: MaintenanceWindow }) {
-  const ref = useRef<HTMLDialogElement>(null);
-
-  // Une lecture refusée en 503 sous l'avis ferait passer la page en erreur, et démonterait sa saisie : les lectures
-  // attendent la fin, comme hors ligne. Un `online` du navigateur reçu entre-temps ne les relance pas.
-  useLayoutEffect(() => {
-    const suspendre = () => {
-      if (onlineManager.isOnline()) onlineManager.setOnline(false);
-    };
-    suspendre();
-    const desabonner = onlineManager.subscribe(suspendre);
-    return () => {
-      desabonner();
-      onlineManager.setOnline(navigator.onLine);
-    };
-  }, []);
-
-  useLayoutEffect(() => {
-    const dialogue = ref.current;
-    if (!dialogue) return;
-    const taire = (evenement: Event) => evenement.stopImmediatePropagation();
-    // Avant l'ouverture et jusqu'après la fermeture : la page ne voit pas partir puis revenir son focus.
-    EVENEMENTS_TUS.forEach((nom) => window.addEventListener(nom, taire, true));
-    const garderOuvert = () => {
-      if (!dialogue.open) dialogue.showModal();
-    };
-    garderOuvert();
-    dialogue.addEventListener('close', garderOuvert);
-    return () => {
-      dialogue.removeEventListener('close', garderOuvert);
-      dialogue.close();
-      EVENEMENTS_TUS.forEach((nom) => window.removeEventListener(nom, taire, true));
-    };
-  }, []);
-
   return (
-    <dialog
-      ref={ref}
+    <CouvertureDePage
       data-avis-de-maintenance=""
-      closedby="none"
-      onCancel={(e) => e.preventDefault()}
       aria-labelledby="avis-de-maintenance-titre"
       aria-describedby="avis-de-maintenance-message"
-      className="m-0 h-dvh max-h-none w-full max-w-none flex-col overflow-y-auto bg-background text-foreground outline-none open:flex"
     >
       <BarreDeMarque largeur="max-w-2xl" lien={false} />
       <div className="flex flex-1 items-center justify-center px-4 py-12 sm:px-6">
@@ -126,6 +77,6 @@ function Couverture({ fenetre }: { readonly fenetre: MaintenanceWindow }) {
           <ContenuDeMaintenance fenetre={fenetre} idDuTitre="avis-de-maintenance-titre" idDuMessage="avis-de-maintenance-message" />
         </section>
       </div>
-    </dialog>
+    </CouvertureDePage>
   );
 }

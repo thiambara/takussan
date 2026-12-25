@@ -2449,6 +2449,7 @@
     },
     "session": {
       "titre": "Your session has expired",
+      "pageGardee": "Your page is kept, along with what you typed. Sign in again in the tab that opens, then come back here.",
       "reconnecter": "Sign in again"
     },
     "missingToken": "Your session has expired. Please sign in again.",
