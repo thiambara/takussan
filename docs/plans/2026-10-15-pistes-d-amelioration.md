@@ -7702,7 +7702,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Les pièces d'un client s'ouvrent, et se partagent par lien public, à l'agent à qui sa fiche est refusée
 - Réf : P309.03
-- Statut : validé — à livrer en premier de l'angle : les pièces d'un client se lisent et se partagent par le personnel selon `CustomerPolicy::view`, en liste comme à l'unité et pour le lien public ; les autres lecteurs de l'ADR-0099 ne changent pas ; tests : agent à qui la fiche est refusée → ni liste, ni pièce, ni partage ; agent qui lit la fiche → inchangé ; spec : ADR-0099, amendée par la session
+- Statut : fait · TCK-3693
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Policies/DocumentPolicy.php:253-260,295-298,308-320,712-717`, `takussan-api/app/Http/Controllers/Api/DocumentController.php` (`index`, `store`, `visibility`)
 - Constat :
@@ -7715,6 +7715,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : juger la branche du personnel par `CustomerPolicy::view`, dans la policy et dans sa forme SQL, en gardant le client et l'auteur ; amender l'ADR-0099. Test : fiche refusée → liste vide, 403 sur le document, 404 au dépôt comme pour un inconnu, aucun lien.
 - Mesure (2026-12-25, 6814b54bb, mesureur) : relu les lignes citées, exactes ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis simulés, charge 4 à 9 sur 8 cœurs), agent sans `crm.view_all`, pièce interne déposée par un collègue → fiche 403 ; liste filtrée 200 avec « CNI de la cliente » ; document 200, `share` et `set_visibility` à `true` ; dépôt sur la fiche 201, sur un identifiant inconnu 404. Joué en plus, que le constat laissait de côté : `POST /api/documents/{id}/share` 201, puis le lien ouvert sans session 200 et son fichier téléchargé 200. La bascule de visibilité n'est pas jouée. L'ADR-0099 nomme bien « le personnel actif de l'agence de la fiche », et ne cite pas `crm.view_all` (cherché). Le constat tient en entier. Classement : V3 et V2, restreindre retire une lecture que l'ADR-0099 accorde à tout le personnel. Recommandation : suivre `CustomerPolicy::view` pour le personnel, en liste comme à l'unité, et amender l'ADR ; à défaut, retirer au moins le partage par lien public.
 - Mesure (2026-12-25, 432879f25, humain) : décision 194 du porteur du 2026-12-25 (« Je valide les pistes »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V3, V2 : qui, dans le personnel, lit et partage les pièces d'un client ».
+- Mesure (2026-12-25, 72f6ff1d5, implementeur) : reproduit : agent sans `crm.view_all`, fiche 403, liste filtrée de la fiche rendue avec ses deux pièces → `DocumentInterneLectureTest` (liste, pièce, liens, partage, bascule, dépôt ; téléverseur gardé, puis suspendu) et huit exceptions de `GesteEtFicheParityTest` retirées ; ablation : policy d'avant → les deux tests neufs rouges.
 
 ### Depuis une visite ou une candidature qu'il lit, l'agent sans `crm.view_all` se voit refuser toutes les suites, avec un motif faux
 - Réf : P309.04
