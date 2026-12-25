@@ -442,12 +442,12 @@ describe('P296.06 (TCK-3602) — le retour d’une liaison Google ou Facebook, s
 
   it('mène à la page qui finit la liaison, avec `code` et `state` seuls', async () => {
     const url = new URL((await location(RETOUR, { [AUTH_COOKIE_NAME]: 'jeton', oauth_liaison: '1' })) ?? '');
-    expect(`${url.pathname}${url.search}`).toBe('/app/profile/security/linked-accounts/google?code=abc&state=xyz');
+    expect(`${url.pathname}${url.search}`).toBe('/app/profile/security/linked-accounts?provider=google&code=abc&state=xyz');
   });
 
   it('un refus du fournisseur (sans `code`) y mène aussi', async () => {
     const url = new URL((await location('/auth/oauth/facebook/callback?error=access_denied', { [AUTH_COOKIE_NAME]: 'jeton', oauth_liaison: '1' })) ?? '');
-    expect(`${url.pathname}${url.search}`).toBe('/app/profile/security/linked-accounts/facebook');
+    expect(`${url.pathname}${url.search}`).toBe('/app/profile/security/linked-accounts?provider=facebook');
   });
 
   it.each([

@@ -11,12 +11,12 @@ const RETOUR = /^\/auth\/oauth\/(google|facebook)\/callback\/?$/;
 export function pageDeLiaison(pathname: string, params: URLSearchParams): string | null {
   const fournisseur = RETOUR.exec(pathname)?.[1];
   if (!fournisseur) return null;
-  const suite = new URLSearchParams();
+  const suite = new URLSearchParams({ provider: fournisseur });
   for (const nom of ['code', 'state']) {
     const valeur = params.get(nom);
     if (valeur) suite.set(nom, valeur);
   }
-  return `/app/profile/security/linked-accounts/${fournisseur}${suite.size > 0 ? `?${suite}` : ''}`;
+  return `/app/profile/security/linked-accounts?${suite}`;
 }
 
 /** L'issue que la page de retour écrit dans `?liaison=`, liste fermée : l'adresse se modifie à la main. */

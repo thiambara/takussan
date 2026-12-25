@@ -9,7 +9,8 @@ import { finirDeLierAction } from '@/app/actions/linked-accounts';
 import { retourOAuthReconnu, type OAuthProvider } from '@/lib/auth';
 import { issueDuRefus, type IssueDeLiaison } from '@/lib/retour-de-liaison';
 
-async function finir(provider: OAuthProvider, code: string | null, state: string | null): Promise<IssueDeLiaison> {
+async function finir(provider: OAuthProvider | null, code: string | null, state: string | null): Promise<IssueDeLiaison> {
+  if (!provider) return 'failed';
   // TCK-3351 — ce navigateur a-t-il demandé ce `state` ? L'empreinte s'efface dans tous les cas, retour annulé compris.
   const reconnu = await retourOAuthReconnu(provider, state ?? '');
   if (!code || !state) return 'cancelled';
@@ -19,7 +20,7 @@ async function finir(provider: OAuthProvider, code: string | null, state: string
 }
 
 /** Finit la liaison, puis revient à « Comptes connectés » avec l'issue. */
-export function RetourDeLiaison({ provider, code, state }: { readonly provider: OAuthProvider; readonly code: string | null; readonly state: string | null }) {
+export function RetourDeLiaison({ provider, code, state }: { readonly provider: OAuthProvider | null; readonly code: string | null; readonly state: string | null }) {
   const t = useTranslations('profile.security.linkedAccounts');
   const router = useRouter();
   // Le `code` ne s'échange qu'une fois, et l'effet repasse sous le Strict Mode.

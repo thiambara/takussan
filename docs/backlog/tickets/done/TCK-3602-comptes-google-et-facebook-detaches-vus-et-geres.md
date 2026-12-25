@@ -53,7 +53,7 @@ Réf : **P296.06** du fichier de pistes. Un compte né de Facebook avec l'adress
 
 - [x] (1) `ComptesSociaux::detacherApresReinitialisation`, appelé par `PasswordResetController`.
 - [x] (2) `LinkedAccountController`, `ComptesSociaux::{detachable,lier,detacherSurDemande}`, `CodeDeConfirmation` tiré de `DeletionStepUpService`, `LinkedAccountCodeNotification`.
-- [x] (2) `ComptesConnectesSection` dans la sécurité du profil ; le proxy mène le retour du fournisseur à `/app/profile/security/linked-accounts/{provider}` quand ce navigateur est parti lier.
+- [x] (2) `ComptesConnectesSection` dans la sécurité du profil ; le proxy mène le retour du fournisseur à `/app/profile/security/linked-accounts` quand ce navigateur est parti lier.
 
 ## Critères d'acceptation
 

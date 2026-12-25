@@ -186,6 +186,14 @@ describe('RetourDeLiaison', () => {
     expect(finir).not.toHaveBeenCalled();
   });
 
+  it('un fournisseur inconnu, écrit à la main : retour à l’écran, sans aucun appel', async () => {
+    render(withIntl(<RetourDeLiaison provider={null} code="abc" state="xyz" />));
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/app/profile/security?liaison=failed'));
+    expect(reconnu).not.toHaveBeenCalled();
+    expect(finir).not.toHaveBeenCalled();
+  });
+
   it('annulé chez le fournisseur : rien ne part à l’API, et l’empreinte s’efface', async () => {
     reconnu.mockResolvedValue(false);
     revenir(null, null);
