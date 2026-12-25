@@ -17,8 +17,11 @@ import { espaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import { pendantLeGeste, useGesteEnVol } from '@/lib/biens/gestes-en-vol';
 import { useDemandesOuvertesDuBien } from '@/lib/queries/demandes-ouvertes';
 
+/** Les deux statuts qui retirent le bien parce qu'il a trouvé preneur. */
+export type StatutPris = 'rented' | 'sold';
+
 /** Les statuts qui retirent le bien, et que ce dialogue confirme. */
-export type StatutQuiRetire = 'rented' | 'sold' | 'archived' | 'unavailable' | 'under_maintenance';
+export type StatutQuiRetire = StatutPris | 'archived' | 'unavailable' | 'under_maintenance';
 
 interface PasserLeBienDialogProps {
   readonly propertyId: number;
