@@ -9,7 +9,7 @@ wave: null
 created: 2026-12-25
 updated: 2026-12-25
 depends_on: []
-blocks: [TCK-3659]
+blocks: [TCK-3659, TCK-3661]
 spec_refs:
   features:
     - "docs/features.md#112-agence--équipe"
