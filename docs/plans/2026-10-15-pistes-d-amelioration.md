@@ -8410,7 +8410,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### « Refacturer au bailleur » se fige à la validation : oubliée, l'agence garde la dépense ; cochée à tort, le bailleur la paie
 - Réf : P314.03
-- Statut : validé — l'écran de validation part de la valeur « Refacturer au bailleur » de la facture ; elle reste modifiable après la validation, par qui peut valider, tant qu'aucun reversement ne l'impute, avec une ligne de journal ; tests : modification avant imputation → le reversement suivant la suit ; après imputation → 409 ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-3704
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/payments/ServiceProviderBillsTable.tsx:120-146`, `takussan-api/app/Http/Requests/Api/ValidateServiceProviderBillRequest.php:16-22`, `takussan-api/app/Observers/MaintenanceRequestObserver.php:97`, `takussan-api/app/Services/Payout/PayoutCalculator.php:335-348`
 - Constat :
@@ -8422,6 +8422,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : partir de la valeur de la facture, et permettre de changer le choix tant que la facture n'est ni imputée ni citée par un reversement, avec une ligne de journal. Test : validée sans refacturer, choix corrigé, facture proposée au bailleur.
 - Mesure (2026-12-25, c345135fe, mesureur) : relu l'écran, le `FormRequest`, l'observateur et `PayoutCalculator::rechargeableBills` ; test PHP temporaire (retiré ; requêtes HTTP, base de test, charge 4 à 6 sur 8 cœurs) → la facture naît refacturable (`true`), l'écran part de `rechargeable[bill.id] ?? false` et envoie donc `false` si on n'y touche pas (lu). Validée avec, puis sans la case : `validate` avec l'autre valeur 422 `not_pending`, `reject` 422, `PUT` 405, dans les deux sens. Préparation du reversement au bailleur : la facture y est pour 50 000 avec la case, absente sans. Précision : avant la clôture, contester l'intervention annule une facture validée non engagée et en fait naître une neuve (lu, `ReopenedRequestBills`) ; c'est le même détour que P314.01. Le constat tient, à cette précision près. Classement : V1, la valeur de départ comme la correction décident de ce qui est retenu au bailleur. Recommandation : partir de la valeur de la facture, et permettre de la changer tant qu'aucun reversement ne l'impute, avec une ligne de journal.
 - Mesure (2026-12-25, 432879f25, humain) : décision 217 du porteur du 2026-12-25 (« Je valide les pistes »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : changer qui supporte une dépense ».
+- Mesure (2026-12-25, 093f584fa, implementeur) : tests écrits d'abord, rouges : `POST …/recharge` 404, et « Valider » sans toucher la case envoie `false` pour une facture refacturable → le choix se corrige après la validation (200, ligne d'audit, facture prise par le reversement suivant), 409 une fois imputée, 403 pour qui ne valide pas ; la case part de la facture. `ServiceProviderBillTest` et `GestesDeLaFactureDInterventionTest` 14 verts, `ServiceProviderBillsTable.test.tsx` 15 verts. Trois ablations, chacune rouge.
 
 ### Une agence vérifiée par erreur reste vérifiée : la suspendre ne retire rien, et la réactiver la rend vérifiée de nouveau
 - Réf : P314.04
