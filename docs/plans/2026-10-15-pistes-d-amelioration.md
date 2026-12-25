@@ -9824,7 +9824,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### La fiche d'un séjour en attente annonce « Expire le » cinq jours après sa vraie expiration
 - Réf : P325.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3759
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/bookings/BookingDetail.tsx:273-283,321,463-465`, `takussan-api/app/Services/Model/BookingService.php:196`, `takussan-api/app/Services/Booking/BookingExpirationService.php:79-84`
 - Constat :
@@ -9835,6 +9835,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test temporaire pour l'API. L'écran n'a pas été joué.
 - Piste : lire `response_deadline` pour toute demande en attente, l'échéance brute seulement à défaut. Garde : test de la fiche, une par nature, avec deux dates différentes.
 - Mesure (2026-12-25, 1b873e00d, mesureur) : relu `BookingDetail.tsx` (`expireLe`, `heuresRestantes`), `BookingService::create()`, `echeanceParDefaut()` et `BookingResource` ; test temporaire (retiré, base de test, charge 6,6 à 8 sur 8 cœurs), séjour demandé par le client par `POST /api/bookings` le 15 novembre à 10 h, agence par défaut → la même réponse porte `expires_at` au 22 et `response_deadline` au 17 à 10 h ; le 17 à 10 h 15 : `expired`. La fiche ne lit `response_deadline` que pour une candidature (lu, écran non joué). Le constat tient ; `BookingDetail.faits-emis.tck-1180.test.tsx` fige la lecture d'`expires_at`, sans `response_deadline` dans ses données, et reste vrai comme repli. Classement : A1, la règle est écrite (« la première échue », `response_deadline` exposée par l'API, `features.md` et TCK-575) et la liste la lit déjà (`expireBientot`). Correctif : « Expire le » lit `response_deadline`, et `expires_at` à défaut, pour un séjour ou une demande sans nature ; même libellé, même format. L'offre reste hors de ce correctif : sa date dépend de P325.01.
+- Mesure (2026-12-25, 991b49de0, implementeur) : avant correctif, test de la fiche : séjour en attente, `response_deadline` au 13 novembre et `expires_at` au 18 → « Expire le mer. 18 nov. » (rouge), de même pour une demande sans nature (rouge) → la fiche lit `response_deadline`, `expires_at` à défaut ; ces deux rouges, relevés avec l'ancienne lecture, valent ablation ; remis : les 16 fichiers de test de la fiche, 131 verts. L'écran est joué par ses tests, pas dans un navigateur.
 
 ### L'agence demande une pièce au client, et la demande expire une heure après : « pas reçu de réponse », dépôt refusé
 - Réf : P325.03
