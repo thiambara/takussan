@@ -208,11 +208,6 @@
       "count": 1
     }
   },
-  "src/components/layout/UserMenu.tsx": {
-    "@typescript-eslint/no-misused-promises": {
-      "count": 1
-    }
-  },
   "src/components/leases/LeaseSignaturePanel.tsx": {
     "@typescript-eslint/no-misused-promises": {
       "count": 3
