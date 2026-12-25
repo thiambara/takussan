@@ -7,6 +7,7 @@ use App\Http\Requests\Conversation\OpenRoomRequest;
 use App\Http\Resources\ConversationResource;
 use App\Services\Messaging\ConversationAccess;
 use App\Services\Messaging\SallesDuFil;
+use App\Support\Security\DroitsSousSuspension;
 use Illuminate\Http\JsonResponse;
 
 /**
@@ -34,8 +35,9 @@ class ConversationRoomController extends Controller
             'data' => [
                 ...ConversationResource::make($salle)->resolve($request),
                 'abilities' => [
-                    'can_send_message' => $access->allowsWriting($request->user(), $salle),
+                    'can_send_message' => app(DroitsSousSuspension::class)->rendu($salle, $access->allowsWriting($request->user(), $salle)),
                 ],
+                'agency_suspension' => app(DroitsSousSuspension::class)->avis($request->user(), $salle),
             ],
         ], $creee ? 201 : 200);
     }

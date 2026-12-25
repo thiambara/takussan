@@ -231,7 +231,7 @@ class CustomerResource extends BaseResource
                     // d'`abilities.confirm` du show de visite, état compris (P257.12, TCK-3135,
                     // ADR-0139). Rien du visiteur ni de la fiche.
                     'preferred_window' => $this->enumValue($v->preferred_window),
-                    'abilities' => ['confirm' => GestesDeLaVisite::peutConfirmer($request->user(), $v)],
+                    'abilities' => $this->droits(['confirm' => GestesDeLaVisite::peutConfirmer($request->user(), $v)], $v),
                     // TCK-2761 — l'adresse du bien (« Rue OU-48 », « Itinéraire ») : demandée
                     // (`fields[customers]=visit_places`, chargée pour la page par
                     // `avecVisitesAmorcees`), et au seul lecteur de l'adresse AU TITRE DU BIEN.
@@ -286,7 +286,7 @@ class CustomerResource extends BaseResource
                             'is_internal' => (bool) $d->is_internal,
                             'created_at' => $this->iso($d->created_at),
                             // TCK-2759 r1 — ni sur une pièce visible du sujet ({@see DocumentVisibility::basculeOfferte()}).
-                            'abilities' => ['set_visibility' => $litLesInternes && DocumentVisibility::basculeOfferte($d, $fiche)],
+                            'abilities' => $this->droits(['set_visibility' => $litLesInternes && DocumentVisibility::basculeOfferte($d, $fiche)], $fiche),
                         ])->values();
                 },
             ),

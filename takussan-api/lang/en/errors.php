@@ -45,6 +45,8 @@ return [
         'staff_only' => 'This data is reserved for the agency\'s staff.',
         'standard_only' => 'This feature is reserved for standard agencies.',
         'suspended' => 'This agency is suspended: its data can still be read and exported, but nothing can be changed.',
+        // TCK-3617 (P295.05) — le même refus, dit à qui n'est pas de l'agence.
+        'suspended_tiers' => 'The agency handling this file is suspended: this action is unavailable while the suspension lasts. You can still view the file, pay online what is due, cancel your visit or booking, and give your notice.',
     ],
     'agency_member' => [
         'already_in_other_agency' => 'This user already belongs to another agency.',

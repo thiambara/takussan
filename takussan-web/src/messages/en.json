@@ -6894,7 +6894,7 @@
       },
       "resolution": {
         "title": "The work is done",
-        "body": "Is the problem fixed? Without an answer from you, the request will be closed in 7 days.",
+        "body": "Is the problem fixed?",
         "confirm": "It's fixed",
         "contest": "The problem persists",
         "comment_label": "What is wrong?",
@@ -18975,6 +18975,7 @@
         "integerList": "Enter at least one whole number of days, separated by commas."
       },
       "categories": {
+        "support": "Support",
         "currency": "Currencies",
         "limits": "Technical limits",
         "boost": "Credits and promotion",
@@ -18984,6 +18985,16 @@
         "ai": "Artificial intelligence"
       },
       "keys": {
+        "support": {
+          "phone": {
+            "label": "Support phone number",
+            "description": "Shown to the tenant or customer of a suspended agency, for an urgent breakdown. Empty: no number is shown."
+          },
+          "email": {
+            "label": "Support email address",
+            "description": "Shown next to the phone number. Empty: no address is shown."
+          }
+        },
         "currency": {
           "default": {
             "label": "Default currency",
@@ -19156,6 +19167,7 @@
         "renoncer": "Back"
       },
       "valeurs": {
+        "nonRenseigne": "Not set",
         "aucunPlafond": "No cap",
         "vide": "—"
       },
@@ -21269,6 +21281,7 @@
         "admin_alert": "Admin alert",
         "task_due_reminders_job": "Due task reminder",
         "notification_task_due": "Notification: task due",
+        "agency_suspension_client_notice": "Agency suspension notice to tenants and customers",
         "public_search_alert": "Public search alert",
         "whatsapp_delivery_status": "WhatsApp delivery receipts",
         "notification_agency_admin_activation": "Notification: agency admin activation",
@@ -24906,6 +24919,10 @@
           "title": "Visit confirmed by the landlord: {property}",
           "body": "{owner} confirmed the visit on {scheduled_at}."
         },
+        "agency_suspended": {
+          "title": "Visit not guaranteed: {property}",
+          "body": "The agency managing this property is suspended: the visit on {scheduled_at} is not guaranteed. You can cancel it from your visits."
+        },
         "no_show": {
           "title": "Missed visit: {property}",
           "body": "The visit planned on {date} did not take place. You can request another one."
@@ -25223,6 +25240,10 @@
           "title": "Agency suspended: {agency}",
           "body": "The agency {agency} has been suspended by the platform. Reason: {reason}. Its listings are no longer published and its workspace is read-only."
         },
+        "suspended_for_client": {
+          "title": "Agency suspended: {agency}",
+          "body": "The agency {agency}, which handles your file, is suspended on Takussan. You can still view it, pay online what is due, cancel your visit or booking, and give your notice."
+        },
         "reinstated": {
           "title": "Suspension lifted: {agency}",
           "body": "The suspension of the agency {agency} has been lifted. Reason: {reason}. Its public listings are visible again."
@@ -25522,6 +25543,11 @@
     }
   },
   "agencySuspension": {
+    "tiers": {
+      "title": "The agency handling this file is suspended.",
+      "body": "Some actions are unavailable while the suspension lasts. You can still view the file, pay online what is due, cancel your visit or booking, and give your notice.",
+      "urgence": "For an urgent breakdown, contact Takussan support:"
+    },
     "banner": {
       "title": "Agency suspended by the platform: read-only.",
       "body": "Your data remains viewable and exportable; no change is possible while the suspension lasts."
@@ -26654,6 +26680,10 @@
           "titre": "This link cannot be found",
           "texte": "Check that it is complete, or reply to the agency on WhatsApp."
         }
+      },
+      "agenceSuspendue": {
+        "titre": "This agency is suspended",
+        "texte": "This action is not possible while the agency is suspended. Your link stays valid until it expires: open it again later."
       },
       "tropDeTentatives": {
         "titre": "Too many attempts",

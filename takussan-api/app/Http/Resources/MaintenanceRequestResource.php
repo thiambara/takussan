@@ -140,7 +140,8 @@ class MaintenanceRequestResource extends BaseResource
         if ($user !== null && $this->isDetailRequest($request)) {
             $data['media'] = $this->mediaBlock($user);
             $data['conversation_id'] = $this->conversationIdFor($user);
-            $data['abilities'] = $this->abilitiesBlock($user);
+            $data['abilities'] = $this->droits($this->abilitiesBlock($user), lecteur: $user);
+            $data['agency_suspension'] = $this->agenceSuspendue($user);
             // TCK-2654 (décision 1a) — le plafond de travaux du bailleur (ADR-0037), pour que l'écran du
             // devis le rappelle : servi au seul donneur d'ordre (le bailleur du bien, le personnel de
             // son agence), jamais au locataire, au prestataire, à un autre bailleur ni à une autre
@@ -170,7 +171,8 @@ class MaintenanceRequestResource extends BaseResource
             $data['maintenance_response_minutes'] = app(AgencyResponseTime::class)->minutesFor($this->resource->bienSuivi()?->agency_id);
         } elseif ($user !== null && $this->gestes) {
             // TCK-2958 — la carte du fil : les gestes de CE lecteur, le même bloc que le détail.
-            $data['abilities'] = $this->abilitiesBlock($user);
+            $data['abilities'] = $this->droits($this->abilitiesBlock($user), lecteur: $user);
+            $data['agency_suspension'] = $this->agenceSuspendue($user);
         }
         // TCK-2982 (ADR-0132 § 5) — la réponse d'un lien d'action (`POST /api/a/{token}`) n'est pas la route de la
         // demande : elle donne quand même au prestataire qui vient d'accepter l'adresse et le contact sur place,

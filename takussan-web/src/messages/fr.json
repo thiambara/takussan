@@ -6851,7 +6851,7 @@
       },
       "resolution": {
         "title": "L'intervention est terminée",
-        "body": "Le problème est-il réglé ? Sans réponse de votre part, la demande sera close dans 7 jours.",
+        "body": "Le problème est-il réglé ?",
         "confirm": "C'est réparé",
         "contest": "Le problème persiste",
         "comment_label": "Qu'est-ce qui ne va pas ?",
@@ -18975,6 +18975,7 @@
         "integerList": "Saisissez au moins un nombre entier de jours, séparés par des virgules."
       },
       "categories": {
+        "support": "Assistance",
         "currency": "Devises",
         "limits": "Limites techniques",
         "boost": "Crédits et mise en avant",
@@ -18984,6 +18985,16 @@
         "ai": "Intelligence artificielle"
       },
       "keys": {
+        "support": {
+          "phone": {
+            "label": "Téléphone de l’assistance",
+            "description": "Affiché au locataire ou au client d’une agence suspendue, pour une panne urgente. Vide : aucun numéro ne s’affiche."
+          },
+          "email": {
+            "label": "Adresse e-mail de l’assistance",
+            "description": "Affichée au même endroit que le téléphone. Vide : aucune adresse ne s’affiche."
+          }
+        },
         "currency": {
           "default": {
             "label": "Devise par défaut",
@@ -19156,6 +19167,7 @@
         "renoncer": "Retour"
       },
       "valeurs": {
+        "nonRenseigne": "Non renseigné",
         "aucunPlafond": "Aucun plafond",
         "vide": "—"
       },
@@ -21269,6 +21281,7 @@
         "admin_alert": "Alerte d’administration",
         "task_due_reminders_job": "Rappel d’une tâche à échéance",
         "notification_task_due": "Notification : tâche à échéance",
+        "agency_suspension_client_notice": "Avis de suspension d’agence aux locataires et clients",
         "public_search_alert": "Alerte de recherche du site public",
         "whatsapp_delivery_status": "Accusés de remise WhatsApp",
         "notification_agency_admin_activation": "Notification : activation d’un administrateur d’agence",
@@ -24906,6 +24919,10 @@
           "title": "Visite confirmée par le bailleur : {property}",
           "body": "{owner} a confirmé la visite du {scheduled_at}."
         },
+        "agency_suspended": {
+          "title": "Visite non assurée : {property}",
+          "body": "L'agence qui gère ce bien est suspendue : la visite du {scheduled_at} n'est pas assurée. Vous pouvez l'annuler depuis vos visites."
+        },
         "no_show": {
           "title": "Visite manquée : {property}",
           "body": "La visite prévue le {date} n'a pas eu lieu. Vous pouvez en demander une autre."
@@ -25223,6 +25240,10 @@
           "title": "Agence suspendue : {agency}",
           "body": "L'agence {agency} est suspendue par la plateforme. Motif : {reason}. Ses annonces ne sont plus publiées et son espace est en lecture seule."
         },
+        "suspended_for_client": {
+          "title": "Agence suspendue : {agency}",
+          "body": "L'agence {agency}, qui gère votre dossier, est suspendue sur Takussan. Vous pouvez toujours le consulter, payer en ligne ce qui est dû, annuler votre visite ou votre réservation et donner votre préavis."
+        },
         "reinstated": {
           "title": "Suspension levée : {agency}",
           "body": "La suspension de l'agence {agency} est levée. Motif : {reason}. Ses annonces publiques sont de nouveau visibles."
@@ -25522,6 +25543,11 @@
     }
   },
   "agencySuspension": {
+    "tiers": {
+      "title": "L’agence qui gère ce dossier est suspendue.",
+      "body": "Certains gestes ne sont plus possibles tant que la suspension dure. Vous pouvez toujours consulter le dossier, payer en ligne ce qui est dû, annuler votre visite ou votre réservation et donner votre préavis.",
+      "urgence": "Pour une panne urgente, joignez l’assistance Takussan :"
+    },
     "banner": {
       "title": "Agence suspendue par la plateforme : lecture seule.",
       "body": "Vos données restent consultables et exportables ; aucune modification n’est possible tant que la suspension dure."
@@ -26654,6 +26680,10 @@
           "titre": "Ce lien est introuvable",
           "texte": "Vérifiez qu’il est complet, ou répondez à l’agence sur WhatsApp."
         }
+      },
+      "agenceSuspendue": {
+        "titre": "Cette agence est suspendue",
+        "texte": "Ce geste n’est pas possible tant que l’agence est suspendue. Votre lien reste valable jusqu’à son échéance : rouvrez-le plus tard."
       },
       "tropDeTentatives": {
         "titre": "Trop de tentatives",

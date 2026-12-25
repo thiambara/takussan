@@ -16,6 +16,7 @@ use App\Models\UserCustomerRelationship;
 use App\Rules\PersonnelDeLAgence;
 use App\Services\Crm\CustomerCommercialAttributes;
 use App\Services\Pont\PontDesParticipants;
+use App\Support\Security\DroitsSousSuspension;
 use Carbon\CarbonInterface;
 
 /**
@@ -165,7 +166,8 @@ final class ConversationThreadContext
             customerReadable: $customerReadable,
             referent: $customerReadable ? self::referentOf($customer) : null,
             participants: $participants,
-            canWriteTeamNote: $agenceDesNotes !== null && PersonnelDeLAgence::personnelActifDe($reader, $agenceDesNotes),
+            canWriteTeamNote: $agenceDesNotes !== null && app(DroitsSousSuspension::class)->renduDansLAgence(
+                $agenceDesNotes, PersonnelDeLAgence::personnelActifDe($reader, $agenceDesNotes)),
             teamNoteReaderIds: $lecteursParmiLesParticipants,
             // TCK-2987 — la fiabilité, au seul personnel actif de l'agence du fil ; une requête pour tous.
             commitmentsRecords: FiabiliteDesEngagements::pour($reader, $conversation, $agenceDesNotes, $conversation->participants),

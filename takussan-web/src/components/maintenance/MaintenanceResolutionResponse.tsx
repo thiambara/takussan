@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import { joursAvant } from '@/lib/maintenance/files';
 import {
   useConfirmMaintenanceResolution,
   useContestMaintenanceResolution,
@@ -20,10 +21,13 @@ const PHOTOS_MAX = 5;
 /**
  * TCK-592 (P10) — la clôture contradictoire, côté demandeur : « C'est réparé » clôt, « Le problème
  * persiste » renvoie l'intervention au prestataire avec un commentaire et des photos. Sans
- * réponse, la demande se clôt d'elle-même au bout de sept jours (`maintenance:auto-close`).
+ * réponse, la demande se clôt d'elle-même (`maintenance:auto-close`), au jour que date `auto_close_at` ; sans date
+ * (l'agence est suspendue, TCK-3611), aucune clôture n'est promise.
  */
 export function MaintenanceResolutionResponse({ request }: { readonly request: MaintenanceRequest }) {
   const t = useTranslations('maintenance.intervention.resolution');
+  const tDemande = useTranslations('maintenance.locataire.demandes.aConfirmer');
+  const jours = joursAvant(request.auto_close_at, new Date());
   const messageErreur = useMessageErreurApi();
   const confirm = useConfirmMaintenanceResolution(request.id);
   const contest = useContestMaintenanceResolution(request.id);
@@ -52,7 +56,10 @@ export function MaintenanceResolutionResponse({ request }: { readonly request: M
   return (
     <section className="rounded-xl border border-success/20 bg-success/5 p-4 sm:p-5">
       <h2 className="font-display text-base font-semibold text-foreground">{t('title')}</h2>
-      <p className="mt-1 text-sm text-muted-foreground">{t('body')}</p>
+      <p className="mt-1 text-sm text-muted-foreground">
+        {t('body')}
+        {jours !== null ? ` ${tDemande('cloture', { jours })}` : null}
+      </p>
 
       {contesting ? (
         <form

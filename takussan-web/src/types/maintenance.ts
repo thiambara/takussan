@@ -7,6 +7,7 @@
  * Column names follow `docs/models-spec.md §21` (spec is source of truth) —
  * `requester_id`, `assigned_to`, `actual_cost`.
  */
+import type { AgencySuspension } from '@/types/agency-suspension';
 import type { AvecAutresDevises } from '@/lib/format/par-devise';
 
 export type MaintenanceStatus =
@@ -233,6 +234,8 @@ export interface MaintenanceRequest {
   readonly scheduled_at: string | null;
   readonly started_at: string | null;
   readonly completed_at: string | null;
+  /** Le jour de la clôture d'office ; nul hors de `completed`, et tant que l'agence est suspendue (TCK-3611). */
+  readonly auto_close_at?: string | null;
   readonly resolution_notes: string | null;
   readonly property?: MaintenancePropertySummary | null;
   readonly requester?: MaintenanceUserSummary | null;
@@ -242,6 +245,8 @@ export interface MaintenanceRequest {
   /** TCK-2900 — la demande porte une note vocale (liste et détail ; le fichier est dans `media`). */
   readonly has_voice_note?: boolean;
   readonly abilities?: MaintenanceAbilities;
+  /** TCK-3617 — l'agence du bien est suspendue, dit au tiers. */
+  readonly agency_suspension?: AgencySuspension | null;
   readonly media?: MaintenanceMedia;
   readonly access?: MaintenanceAccess;
   /** Le fil de l'intervention, si l'utilisateur y participe (« Discuter »). */

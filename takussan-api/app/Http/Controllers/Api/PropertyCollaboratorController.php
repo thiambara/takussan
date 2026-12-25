@@ -16,6 +16,7 @@ use App\Services\Messaging\PropertyConversationResolver;
 use App\Services\Property\PrimaryAgentDesignator;
 use App\Services\Property\PrimaryPropertyContact;
 use App\Services\Property\PropertyContactNumbers;
+use App\Support\Security\DroitsSousSuspension;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -188,7 +189,7 @@ class PropertyCollaboratorController extends Controller
                 },
                 'has_phone' => PropertyContactNumbers::hasPhone($property, $contact),
             ],
-            'can_designate' => $viewer?->can('update', $property) === true,
+            'can_designate' => app(DroitsSousSuspension::class)->rendu($property, $viewer?->can('update', $property) === true),
         ];
     }
 

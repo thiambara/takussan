@@ -1,3 +1,4 @@
+import type { AgencySuspension } from '@/types/agency-suspension';
 /**
  * Conversation + Message types.
  * Aligned with `docs/models-spec.md#18-conversation-`, `#19-conversationparticipant-`, `#20-message-`.
@@ -386,7 +387,10 @@ export type Conversation = {
    */
   abilities?: {
     can_send_message: boolean;
-  };  /**
+  };
+  /** TCK-3617 — l'agence du fil est suspendue, dit au tiers : la saisie a disparu. */
+  agency_suspension?: AgencySuspension | null;
+  /**
    * TCK-2977 (ADR-0131 § 1, TCK-2974) — le lecteur a-t-il le copilote dans ce fil ? Faux ou absent : le front
    * n'émet AUCUNE requête `…/copilote` ni `…/transcription`, et n'affiche rien de l'assistant.
    */
