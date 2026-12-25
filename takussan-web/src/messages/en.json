@@ -4402,8 +4402,11 @@
           "check": "Cheque",
           "mobile_money": "Mobile money"
         },
-        "texte": "The payment will be settled today for {montant}.",
-        "titre": "Record a payment"
+        "texte": "The instalment will be settled for {montant}, on the date below.",
+        "titre": "Record a payment",
+        "date": "Date received",
+        "dateRequise": "Enter the date the money was received.",
+        "dateAncienne": "This instalment is more than a month old: enter the day the money was received."
       },
       "etatDesLieux": {
         "aSigner": "To sign",
@@ -6257,7 +6260,8 @@
         "card": "Bank card"
       },
       "installment": "Instalment",
-      "noInstallment": "No pending instalment on this lease."
+      "noInstallment": "No pending instalment on this lease.",
+      "oldInstallment": "This instalment is more than a month old: enter the day the money was received."
     },
     "guarantor": {
       "title": "Guarantors",

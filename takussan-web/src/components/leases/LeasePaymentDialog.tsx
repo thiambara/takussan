@@ -1,5 +1,7 @@
 'use client';
 
+import { useEffect } from 'react';
+import { useWatch } from 'react-hook-form';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   Dialog,
@@ -16,9 +18,11 @@ import { FormDatePicker } from '@/components/forms/FormDatePicker';
 import { useApiForm } from '@/hooks/useApiForm';
 import { useLeasePayments, useMarkLeasePaymentPaid } from '@/lib/queries/leases';
 import { leasePaymentSchema, type LeasePaymentFormValues } from '@/lib/schemas/lease';
+import { dateEnvoyee, dateProposee, echeanceAncienne } from '@/lib/finances/date-d-encaissement';
 import { lectureManquante } from '@/lib/nature-de-l-erreur';
 import { formatCurrency, formatDate } from '@/lib/format';
 import type { Locale } from '@/i18n/config';
+import { aujourdhuiADakar } from './fiche/CartesDuBail';
 
 interface LeasePaymentDialogProps {
   readonly leaseId: number;
@@ -77,7 +81,7 @@ export function LeasePaymentDialog({ leaseId, open, onOpenChange, paiementInitia
       await markPaid.mutateAsync({
         paymentId: Number(payment_id),
         payment_method,
-        ...(paid_at ? { paid_at } : {}),
+        ...dateEnvoyee(paid_at, aujourdhuiADakar()),
         ...(reference_number ? { transaction_id: reference_number } : {}),
       });
       onEncaisse?.(Number(payment_id));
@@ -88,6 +92,14 @@ export function LeasePaymentDialog({ leaseId, open, onOpenChange, paiementInitia
       onOpenChange(false);
     },
   });
+
+  // P324.05 (TCK-3760) — la date suit l'échéance choisie tant que l'agence ne l'a pas saisie.
+  const choisie = useWatch({ control: form.control, name: 'payment_id' });
+  const dueLe = paymentsData?.data.find((p) => String(p.id) === choisie)?.due_date ?? null;
+  const ancienne = echeanceAncienne(dueLe, aujourdhuiADakar());
+  useEffect(() => {
+    if (!form.getFieldState('paid_at').isDirty) form.resetField('paid_at', { defaultValue: dateProposee(dueLe, aujourdhuiADakar()) });
+  }, [form, dueLe, open]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -127,11 +139,10 @@ export function LeasePaymentDialog({ leaseId, open, onOpenChange, paiementInitia
             label={t('method')}
             options={methodOptions}
           />
-          <FormDatePicker<LeasePaymentFormValues>
-            control={form.control}
-            name="paid_at"
-            label={t('effectiveDate')}
-          />
+          <div>
+            <FormDatePicker<LeasePaymentFormValues> control={form.control} name="paid_at" label={t('effectiveDate')} required />
+            {ancienne ? <p className="mt-1 text-xs text-muted-foreground">{t('oldInstallment')}</p> : null}
+          </div>
           <FormInput<LeasePaymentFormValues>
             control={form.control}
             name="reference_number"

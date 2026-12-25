@@ -27,7 +27,7 @@ interface CarteEcheanceProps {
  *   `POST /api/lease-payments/{id}/initiate` et la page du fournisseur). La feuille `PayerUneEcheance`
  *   n'est pas montée dans le fil : elle lit l'espace `payments`, que la racine (le widget) ne sert pas ;
  * · « Encaisser à la main » sur `abilities.record_payment` : `POST /api/lease-payments/{id}/mark-paid`,
- *   réglée aujourd'hui avec son moyen (`EncaisserALaMain`).
+ *   avec son moyen et sa date (`EncaisserALaMain`).
  *
  * `abilities.remind` n'ouvre RIEN ici : `POST …/reminders` NOTE une relance faite par WhatsApp ou par
  * appel sur le téléphone du locataire, que la projection ne porte pas (aucun téléphone dans une carte).
@@ -67,6 +67,7 @@ export function CarteEcheance({ objet, conversationId }: CarteEcheanceProps) {
             conversationId={conversationId}
             paiementId={objet.id}
             bailId={objet.lease_id}
+            dueLe={objet.due_date}
             montant={f.montantCourt(du ?? objet.amount ?? null, devise)}
             open={encaisser}
             onOpenChange={setEncaisser}

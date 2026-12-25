@@ -4359,8 +4359,11 @@
           "check": "Chèque",
           "mobile_money": "Mobile money"
         },
-        "texte": "L’échéance sera réglée aujourd’hui pour {montant}.",
-        "titre": "Encaisser à la main"
+        "texte": "L’échéance sera réglée pour {montant}, à la date ci-dessous.",
+        "titre": "Encaisser à la main",
+        "date": "Date de l’encaissement",
+        "dateRequise": "Indiquez la date de l’encaissement.",
+        "dateAncienne": "Cette échéance a plus d’un mois : indiquez le jour où l’argent a été reçu."
       },
       "etatDesLieux": {
         "aSigner": "À signer",
@@ -6214,7 +6217,8 @@
         "card": "Carte bancaire"
       },
       "installment": "Échéance",
-      "noInstallment": "Aucune échéance en attente sur ce bail."
+      "noInstallment": "Aucune échéance en attente sur ce bail.",
+      "oldInstallment": "Cette échéance a plus d’un mois : indiquez le jour où l’argent a été reçu."
     },
     "guarantor": {
       "title": "Garants",

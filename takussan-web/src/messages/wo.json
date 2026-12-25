@@ -3126,8 +3126,11 @@
           "check": "Chèque",
           "mobile_money": "Mobile money"
         },
-        "texte": "L’échéance sera réglée aujourd’hui pour {montant}.",
-        "titre": "Encaisser à la main"
+        "texte": "L’échéance sera réglée pour {montant}, à la date ci-dessous.",
+        "titre": "Encaisser à la main",
+        "date": "Date de l’encaissement",
+        "dateRequise": "Indiquez la date de l’encaissement.",
+        "dateAncienne": "Cette échéance a plus d’un mois : indiquez le jour où l’argent a été reçu."
       },
       "etatDesLieux": {
         "aSigner": "À signer",
@@ -4981,7 +4984,8 @@
         "card": "Kart bank"
       },
       "installment": "Bisu fey",
-      "noInstallment": "Amul bes bu ñu feyul ci luwé bii."
+      "noInstallment": "Amul bes bu ñu feyul ci luwé bii.",
+      "oldInstallment": "Cette échéance a plus d’un mois : indiquez le jour où l’argent a été reçu."
     },
     "guarantor": {
       "title": "Garant yi",

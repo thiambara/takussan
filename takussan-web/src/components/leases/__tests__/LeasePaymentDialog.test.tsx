@@ -6,7 +6,7 @@
  * une échéance EN ATTENTE, sans date, à côté de celle qui restait due. La voie gardée
  * (`mark-paid` : verrou, checkout ouvert, caution) n'avait aucun appelant dans le front.
  */
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
@@ -69,6 +69,8 @@ function monter() {
 }
 
 beforeEach(() => {
+  // P324.05 — la date proposée dépend du jour ; seule l'horloge est figée.
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-05-20T10:00:00Z') });
   REGLER.mutateAsync.mockClear();
   PAIEMENTS.isError = false;
   PAIEMENTS.data = { data: [
@@ -79,6 +81,10 @@ beforeEach(() => {
     // TCK-3011 (D2) — une échéance en échec : `mark-paid` la refuse, l'API ne l'annonce pas encaissable.
     echeance({ id: 16, status: 'failed', period_start: '2026-07-01', period_end: '2026-07-31' }),
   ] };
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe('LeasePaymentDialog — règle une échéance existante (TCK-681)', () => {
@@ -179,5 +185,50 @@ describe('LeasePaymentDialog — échéances non lues (P269.09, TCK-3281)', () =
     PAIEMENTS.data = undefined;
     monter();
     expect(screen.queryByText('Aucune échéance en attente sur ce bail.')).toBeNull();
+  });
+});
+
+describe('LeasePaymentDialog — la date de l’encaissement (P324.05, TCK-3760)', () => {
+  const choisir = async (user: ReturnType<typeof userEvent.setup>, echeanceVoulue: RegExp) => {
+    await user.click(screen.getByRole('combobox', { name: /Échéance/ }));
+    await user.click(await screen.findByRole('option', { name: echeanceVoulue }));
+  };
+
+  beforeEach(() => {
+    PAIEMENTS.data = { data: [
+      echeance({ id: 12, status: 'late', period_start: '2026-04-01', period_end: '2026-04-30', due_date: '2026-04-05' }),
+      echeance({ id: 13, status: 'pending' }),
+    ] };
+  });
+
+  it('échéance du mois : la date du jour est visible', async () => {
+    const user = userEvent.setup();
+    monter();
+    await choisir(user, /1 mai 2026/);
+    expect(screen.getByLabelText(/^Date effective/)).toHaveTextContent('20 mai 2026');
+  });
+
+  it('échéance de plus d’un mois, date vide : le dialogue la réclame et n’envoie rien', async () => {
+    const user = userEvent.setup();
+    monter();
+    await choisir(user, /1 avr. 2026/);
+    expect(screen.getByLabelText(/^Date effective/)).not.toHaveTextContent('2026');
+    expect(screen.getByText(/plus d’un mois/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+    expect(await screen.findByText('La date est requise.')).toBeInTheDocument();
+    expect(REGLER.mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it('la date saisie part avec le règlement', async () => {
+    const user = userEvent.setup();
+    monter();
+    await choisir(user, /1 avr. 2026/);
+    await user.click(screen.getByLabelText(/^Date effective/));
+    await user.click(await screen.findByRole('button', { name: /\b8 mai 2026/ }));
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+    await waitFor(() => expect(REGLER.mutateAsync).toHaveBeenCalledWith({ paymentId: 12, payment_method: 'cash', paid_at: '2026-05-08' }));
   });
 });
