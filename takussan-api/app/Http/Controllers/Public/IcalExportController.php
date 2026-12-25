@@ -32,11 +32,15 @@ class IcalExportController extends Controller
         $hash = hash('sha256', $token);
         $property = Property::query()->where('ical_export_token_hash', $hash)->first();
         abort_unless($property !== null && hash_equals((string) $property->ical_export_token_hash, $hash), 404);
-        // VERIF-596 passe 2 (n2) — un bien archivé, vendu ou qui n'est plus loué à la nuit n'exporte
-        // plus rien ; le jeton est gardé, l'export revient si le bien redevient louable.
-        abort_unless($property->hasHostCalendar(), 404);
+        // VERIF-596 passe 2 (n2) — un bien qui n'est plus loué à la nuit n'exporte plus rien ; le jeton est
+        // gardé, l'export revient si le bien redevient louable.
+        abort_unless($property->isLetByTheNight(), 404);
 
-        $since = Carbon::today()->subMonths(3)->toDateString();
+        // TCK-3779 (P327.08, ADR-0041 § 5 amendé) — archivé ou vendu, il n'exporte que les séjours confirmés non
+        // terminés et les baux en cours, puis 404 : sans eux, l'autre plateforme revendrait des nuits prises ici.
+        // Un séjour se sert jusqu'au jour du départ compris, un bail jusqu'à son dernier jour (`end`, lui, est exclu).
+        $ferme = ! $property->hasHostCalendar();
+        $since = ($ferme ? Carbon::yesterday() : Carbon::today()->subMonths(3))->toDateString();
 
         // TCK-2735 (ADR-0102 § 3) — seul un séjour occupe des nuits : une candidature ou une offre
         // restée sur un bien devenu loué à la nuit n'est pas exportée « Réservé ».
@@ -55,7 +59,7 @@ class IcalExportController extends Controller
                 'summary' => 'Réservé',
             ]);
 
-        $blocks = $property->unavailabilities()
+        $blocks = $ferme ? collect() : $property->unavailabilities()
             ->where('source', PropertyUnavailability::SOURCE_MANUAL)
             ->where('ends_on', '>', $since)
             ->orderBy('starts_on')
@@ -78,9 +82,12 @@ class IcalExportController extends Controller
                 'end' => BauxEnCours::finEffective($bail)?->addDay() ?? $horizon->max($bail->start_date->addYears(self::ANNEES_D_UN_BAIL_SANS_FIN)),
                 'summary' => 'Indisponible',
             ])
-            ->filter(fn (array $plage): bool => $plage['end']->toDateString() > $since);
+            ->filter(fn (array $plage): bool => $plage['end']->toDateString() > ($ferme ? Carbon::today()->toDateString() : $since));
 
-        return new Response($writer->write($bookings->concat($blocks)->concat($leases), 'Takussan'), 200, [
+        $plages = $bookings->concat($blocks)->concat($leases);
+        abort_if($ferme && $plages->isEmpty(), 404);
+
+        return new Response($writer->write($plages, 'Takussan'), 200, [
             'Content-Type' => 'text/calendar; charset=utf-8',
             'Cache-Control' => 'private, max-age=300',
         ]);
