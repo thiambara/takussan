@@ -87,7 +87,7 @@ class SendLeasePaymentReminders implements ShouldQueue
     private ?Throwable $premierEchec = null;
 
     /**
-     * Les échéances dont le paiement, refusé pour maintenance, attend son rejeu (TCK-3486).
+     * Les échéances dont le paiement, reçu, n'est pas encore traité (TCK-3486, TCK-3737).
      *
      * @var list<int>
      */
