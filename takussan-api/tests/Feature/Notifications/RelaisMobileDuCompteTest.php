@@ -114,6 +114,7 @@ class RelaisMobileDuCompteTest extends TestCase
 
     public function test_le_rappel_de_visite_d_un_compte_sans_telephone_verifie_part_au_numero_de_la_visite(): void
     {
+        $this->freezeSecond(); // TCK-3652 — confirmée 24 h pile avant : une seconde de moins, et ce rappel n'est pas dû
         $visiteur = $this->client(['phone_verified_at' => null]);
         $this->visiteDe($visiteur, VisitStatus::Confirmed->value, now()->addDay()->toDateTimeString());
 

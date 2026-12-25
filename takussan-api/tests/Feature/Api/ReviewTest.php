@@ -143,7 +143,7 @@ class ReviewTest extends TestCase
         $review = Review::factory()->create(['is_approved' => false]);
         Sanctum::actingAs(User::factory()->create());
 
-        $this->postJson("/api/reviews/{$review->id}/approve")->assertForbidden();
+        $this->patchJson("/api/reviews/{$review->id}/moderate", ['decision' => 'approve'])->assertForbidden();
     }
 
     public function test_admin_can_approve_review(): void
@@ -160,7 +160,7 @@ class ReviewTest extends TestCase
 
         Sanctum::actingAs($admin);
 
-        $this->postJson("/api/reviews/{$review->id}/approve")
+        $this->patchJson("/api/reviews/{$review->id}/moderate", ['decision' => 'approve'])
             ->assertOk()
             ->assertJsonPath('data.is_approved', true);
     }

@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Validator;
 use Spatie\QueryBuilder\AllowedFilter;
 use Spatie\QueryBuilder\QueryBuilder;
@@ -42,6 +43,9 @@ class PropertyVisit extends AbstractModel
     /** TCK-3603 (P295.07) — l'avis « l'agence est suspendue », parti une fois à la place des rappels de ce créneau. */
     public const AGENCY_SUSPENDED_MARKER = 'agency_suspended_sent_at';
 
+    /** TCK-3652 (P282.09) — quand l'heure d'une visite déjà confirmée a été déplacée : lu par {@see self::creneauFixeLe()}. */
+    public const SLOT_MOVED_AT = 'slot_moved_at';
+
     protected static function booted(): void
     {
         static::updating(function (PropertyVisit $visit) {
@@ -56,6 +60,9 @@ class PropertyVisit extends AbstractModel
             }
             $metadata = $visit->metadata ?? [];
             $sansMarques = array_diff_key($metadata, array_flip([...self::REMINDER_MARKERS, self::AGENCY_SUSPENDED_MARKER]));
+            if ($visit->status === VisitStatus::Confirmed) {
+                $sansMarques[self::SLOT_MOVED_AT] = now()->toIso8601String();
+            }
             if ($sansMarques !== $metadata) {
                 $visit->metadata = $sansMarques;
             }
@@ -139,6 +146,17 @@ class PropertyVisit extends AbstractModel
         $this->markConfirmation();
 
         return parent::performUpdate($query);
+    }
+
+    /**
+     * TCK-3652 (P282.09) — depuis quand le visiteur a CE rendez-vous : la confirmation, ou le dernier déplacement d'une
+     * visite déjà confirmée. `null` pour une visite d'avant `confirmed_at` jamais déplacée.
+     */
+    public function creneauFixeLe(): ?Carbon
+    {
+        $deplaceLe = $this->metadata[self::SLOT_MOVED_AT] ?? null;
+
+        return collect([$this->confirmed_at, $deplaceLe !== null ? Carbon::parse($deplaceLe) : null])->filter()->max();
     }
 
     private function markConfirmation(): void

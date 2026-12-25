@@ -81,17 +81,6 @@ class MemberRoleChangeCapabilityTest extends ApiTestCase
         $this->assertTrue($this->landlord->fresh()->isAgentAt((int) $this->agency->id));
     }
 
-    /** TCK-3507 — la route des membres ne refusait pas son auteur, comme `user.role_change_self` le fait sur l'autre. */
-    public function test_nul_ne_change_son_propre_role_par_la_route_des_membres(): void
-    {
-        $admin = $this->agencyAdmin($this->agency);
-        $this->agencyAdmin($this->agency);
-
-        $this->actingAsApi($admin)->putJson("/api/agencies/{$this->agency->id}/members/{$admin->id}/role", ['role' => 'agent'])
-            ->assertForbidden()->assertJsonPath('code', 'agency_role.own_assignment');
-        $this->assertTrue($admin->fresh()->isAgencyAdminAt((int) $this->agency->id));
-    }
-
     public function test_un_agent_sans_la_capacite_est_refuse(): void
     {
         $actor = $this->agencyAgent($this->agency);

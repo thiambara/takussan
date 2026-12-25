@@ -19,7 +19,7 @@ use Tests\ApiTestCase;
  * TCK-2522 (seconde contre-vérification du 2026-11-09) — le contexte d'un avis sur la fiche d'AGENT,
  * pour un avis ÉCRIT PAR LE CHEMIN DE PRODUCTION : `POST /api/agents/{user}/reviews`
  * (`ReviewController::storeForAgent`, qui pose `context_type`/`context_id` depuis la preuve), approuvé par
- * `POST /api/reviews/{review}/approve`, puis lu sur `GET /api/public/agents/{slug}`. Aucun avis fabriqué
+ * `PATCH /api/reviews/{review}/moderate`, puis lu sur `GET /api/public/agents/{slug}`. Aucun avis fabriqué
  * par la factory : `ReviewContextKindTest` prouve ce que la ressource SERT d'une colonne donnée, celui-ci
  * prouve que l'application PRODUIT cette colonne.
  *
@@ -61,7 +61,7 @@ class ReviewContextKindParLaRouteTest extends ApiTestCase
         $admin = User::factory()->create();
         $this->materializeRoleProfile($admin, 'agency_admin', $this->agence);
         $this->actingAsApi($admin);
-        $this->postJson("/api/reviews/{$avis->id}/approve")->assertOk();
+        $this->patchJson("/api/reviews/{$avis->id}/moderate", ['decision' => 'approve'])->assertOk();
 
         $this->app['auth']->forgetGuards();
         $public = $this->getJson('/api/public/agents/awa-diop')->assertOk();

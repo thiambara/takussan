@@ -163,6 +163,7 @@ class PropertyVisitWorkflowTest extends TestCase
     public function test_reminder_job_dispatches_24h_notification(): void
     {
         Notification::fake();
+        $this->freezeSecond(); // TCK-3652 — confirmée 24 h pile avant : une seconde de moins, et ce rappel n'est pas dû
 
         $owner = User::factory()->create();
         $visitor = User::factory()->create();
@@ -213,6 +214,7 @@ class PropertyVisitWorkflowTest extends TestCase
     public function test_reminder_job_is_idempotent_on_same_window(): void
     {
         Notification::fake();
+        $this->freezeSecond(); // TCK-3652 — confirmée 24 h pile avant : une seconde de moins, et ce rappel n'est pas dû
 
         $visitor = User::factory()->create();
         $property = Property::factory()->create();
@@ -369,6 +371,7 @@ class PropertyVisitWorkflowTest extends TestCase
 
     private function confirmedVisitTomorrow(Agency $agency, ?User $agent): User
     {
+        $this->freezeSecond(); // TCK-3652 — confirmée 24 h pile avant : une seconde de moins, et ce rappel n'est pas dû
         $visitor = User::factory()->create();
         $property = Property::factory()->create(['agency_id' => $agency->id]);
         PropertyVisit::factory()->create([

@@ -289,16 +289,12 @@ class AgencyMembersListTest extends TestCase
         [$admin, $agency] = $this->createAdminWithAgency();
 
         // Sole agency_admin of the agency. Attempting to downgrade to `agent`
-        // must fail — the DELETE path already guards this; the PATCH/PUT role
+        // must fail — the DELETE path already guards this; the role
         // endpoint must apply the same invariant.
         $onlyAdmin = User::factory()->create(['agency_id' => $agency->id]);
         $this->materializeRoleProfile($onlyAdmin, 'agency_admin', $agency);
 
         Sanctum::actingAs($admin);
-
-        $this->patchJson("/api/agencies/{$agency->id}/members/{$onlyAdmin->id}", [
-            'role' => 'agent',
-        ])->assertStatus(422);
 
         $this->putJson("/api/agencies/{$agency->id}/members/{$onlyAdmin->id}/role", [
             'role' => 'agent',
@@ -319,7 +315,7 @@ class AgencyMembersListTest extends TestCase
         Sanctum::actingAs($admin);
 
         // With two agency_admins, demoting one is allowed.
-        $this->patchJson("/api/agencies/{$agency->id}/members/{$adminA->id}", [
+        $this->putJson("/api/agencies/{$agency->id}/members/{$adminA->id}/role", [
             'role' => 'agent',
         ])->assertOk();
     }

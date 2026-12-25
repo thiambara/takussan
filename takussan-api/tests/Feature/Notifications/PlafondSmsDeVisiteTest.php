@@ -103,6 +103,7 @@ class PlafondSmsDeVisiteTest extends TestCase
     /** Une visite anonyme CONFIRMÉE au numéro, à 24 h d'ici : le rappel de 588 la prend. */
     private function visiteARappeler(): PropertyVisit
     {
+        $this->freezeSecond(); // TCK-3652 — confirmée 24 h pile avant : une seconde de moins, et ce rappel n'est pas dû
         $x = $this->agence();
 
         return PropertyVisit::factory()->create([
