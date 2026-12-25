@@ -40,7 +40,6 @@ const { BIENS, CLIENTS, AUTH, ROUTEUR, CREATION, SIGNATURE, DEFAUTS, LOCATAIRES,
       { id: 90, customer_id: 7 },
       { id: 91, customer_id: 8 },
     ],
-    agency_commission_rate: { value: 8, source: 'agency' },
     // TCK-2912 — le préavis prérempli (TCK-2906 : la plateforme).
     notice_period_days: { value: 90, source: 'platform' },
     ...surcharge,

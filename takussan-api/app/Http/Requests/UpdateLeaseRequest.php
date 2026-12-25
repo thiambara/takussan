@@ -6,6 +6,7 @@ use App\Domain\Settings\EditablePlatformSettings;
 use App\Http\Requests\Api\StoreLeaseRequest;
 use App\Models\Enums\Currency;
 use App\Models\Lease;
+use App\Rules\JourIso;
 use App\Rules\PersonnelDeLAgence;
 use App\Services\Lease\EarlyTerminationService;
 use Illuminate\Contracts\Validation\Validator;
@@ -16,9 +17,9 @@ use Illuminate\Validation\ValidationException;
  * TCK-087 — `PATCH /api/leases/{lease}` payload validator.
  *
  * Editable here: the late-fee config, the early-termination and rent-review terms frozen
- * with the contract (VERIF-596 N1), and, since TCK-595 (ADR-0049), the negotiator
- * (`agent_id`) and the agency commission (`commission_amount`);
- * lifecycle changes (status, dates, monthly_rent…) flow through their
+ * with the contract (VERIF-596 N1), the deposit, payment day and end date of a draft (TCK-3624),
+ * and, since TCK-595 (ADR-0049), the negotiator (`agent_id`) and the agency commission
+ * (`commission_amount`); lifecycle changes (status, start date, monthly_rent…) flow through their
  * dedicated actions on `LeaseController` (activate, terminate, renew) or
  * dedicated endpoints (`PATCH /leases/{lease}/rent` for rent reviews —
  * TCK-091).
@@ -48,6 +49,10 @@ class UpdateLeaseRequest extends BaseFormRequest
             'notice_period_days' => ['sometimes', 'nullable', 'integer', 'between:'.StoreLeaseRequest::NOTICE_PERIOD_DAYS_MIN.','.StoreLeaseRequest::NOTICE_PERIOD_DAYS_MAX],
             // TCK-2679 — les charges, terme imprimé : même régime (défigent avant signature, 422 après).
             'monthly_charges' => ['sometimes', 'nullable', 'numeric', 'min:0'],
+            // TCK-3624 (P304.09) — aux bornes de `StoreLeaseRequest`, sur un brouillon seulement (`LeaseController::update()`).
+            'payment_day' => ['sometimes', 'nullable', 'integer', 'between:1,28'],
+            'deposit_amount' => ['sometimes', 'nullable', 'numeric', 'min:0'],
+            'end_date' => ['sometimes', 'nullable', 'date', new JourIso, ...$this->apresLeDebut()],
             // TCK-595 (ADR-0049 §1, §2) — modifiables, mais le grand livre est figé à l'activation : une
             // correction après coup ne régénère aucune ligne, l'admin annule la ligne fausse.
             'commission_amount' => ['sometimes', 'nullable', 'numeric', 'min:0'],
@@ -83,6 +88,14 @@ class UpdateLeaseRequest extends BaseFormRequest
     public function messages(): array
     {
         return [];
+    }
+
+    /** @return list<string> le début est celui du bail en base : le `PATCH` ne le change pas. */
+    private function apresLeDebut(): array
+    {
+        $debut = $this->route('lease')?->start_date;
+
+        return $debut === null ? [] : ['after:'.$debut->toDateString()];
     }
 
     /** TCK-595 — l'agence DU BIEN du bail, celle dont le négociateur doit être le personnel. */

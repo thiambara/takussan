@@ -6086,7 +6086,10 @@
       },
       "commission": {
         "titre": "Commission",
-        "aide": "Agency rate, applied to payouts"
+        "aide": "Agency rate, applied to payouts",
+        "gestion": "Management fee",
+        "aideVente": "Price × agency rate ({taux})",
+        "aideLocation": "What the agency earns on this lease, or 0"
       },
       "indemnite": {
         "titre": "Early termination fee",
@@ -6118,6 +6121,7 @@
         "echeance": "Due day",
         "penalite": "Late fee",
         "commission": "Commission",
+        "gestion": "Management fee",
         "indemnite": "Early termination fee",
         "preavis": "Notice period"
       },
@@ -13746,6 +13750,8 @@
         "duree": "Term",
         "loyer": "Monthly rent",
         "caution": "Security deposit",
+        "termes": "Lease terms",
+        "termesAide": "Taken from the property and the agency settings. Change them if this lease differs; 0 for anything you do not apply.",
         "garant": "Guarantor",
         "garantAide": "ID document to receive before signing.",
         "repris": "{n, plural, one {One field taken from the application.} other {# fields taken from the application.}} Once the lease is signed, the property is let from the lease start and {prenom}’s record suggests the Won stage.",
@@ -23557,7 +23563,9 @@
       "graceDaysInvalid": "Invalid number of grace days (0 to 30).",
       "earlyTerminationInvalid": "Invalid penalty (0 to 12 months).",
       "noticePeriodInvalid": "Invalid notice period (1 to 365 days).",
-      "rentReviewCapInvalid": "Invalid review cap (0 to 100%)."
+      "rentReviewCapInvalid": "Invalid review cap (0 to 100%).",
+      "commissionRequired": "Enter the agency commission, or 0.",
+      "commissionNonNegative": "The commission must be ≥ 0."
     },
     "maintenance": {
       "propertyRequired": "Select a property.",

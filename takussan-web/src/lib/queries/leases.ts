@@ -395,6 +395,8 @@ export type CreateLeasePayload = {
   early_termination_penalty_months?: number;
   // TCK-2912 — le préavis, en jours (1 à 365, TCK-2906).
   notice_period_days?: number;
+  // TCK-3626 — le personnel seul, jamais `commission_rate` : sur une location, il figerait le taux des reversements.
+  commission_amount?: number;
 };
 
 export function useCreateLease() {

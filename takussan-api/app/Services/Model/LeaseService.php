@@ -192,10 +192,16 @@ class LeaseService
             $garantsRepris = self::garantsRepris($reservation, $user, $property, $data);
         }
 
+        // TCK-3620 (P304.02) — les autres termes que la requête tait viennent du bien et de l'agence, comme le formulaire
+        // les préremplit : un écran qui en oublie un ne fait plus naître un bail sans pénalité ni charges.
+        $data = app(LeaseDefaults::class)->remplir($data, $property, $user, $devise, $reservation?->kind);
+
         // TCK-595 (verif-595 B1, ADR-0049 §1-§2) — la base de commission et le négociateur sont des
         // termes du mandat de l'agence : seul son personnel les pose, sous `leases.create`. Le
         // bailleur, débiteur de la commission, ne les écrit jamais.
         $this->assertMaySetCommissionTerms($user, $property->agency_id, $data);
+
+        self::assertUnPrixPositif($data);
 
         // TCK-595 (ADR-0049 §1) — sans négociateur saisi, le créateur s'il est personnel de l'agence du
         // bien. Un bailleur qui crée son propre bail ne se désigne pas.
@@ -216,6 +222,23 @@ class LeaseService
         $data['commission_amount'] = self::roundCommission($data['commission_amount'] ?? null, $devise);
 
         return [$data, $garantsRepris];
+    }
+
+    /**
+     * TCK-3622 (P304.07) — une location a un loyer, une vente un prix, strictement positifs : sans loyer, l'échéancier
+     * réclamait 0 F chaque mois. Jugé après toute reprise (candidature, bien) et après les refus d'autorisation.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private static function assertUnPrixPositif(array $data): void
+    {
+        [$champ, $code] = ($data['type'] ?? null) === LeaseType::Sale->value
+            ? ['sale_price', 'errors.lease.sale_price_required']
+            : ['monthly_rent', 'errors.lease.rent_required'];
+
+        if ((float) ($data[$champ] ?? 0) <= 0) {
+            throw ValidationException::withMessages([$champ => [__($code)]]);
+        }
     }
 
     /**

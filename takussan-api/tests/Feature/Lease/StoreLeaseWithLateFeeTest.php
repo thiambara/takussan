@@ -59,18 +59,6 @@ class StoreLeaseWithLateFeeTest extends TestCase
         $this->assertEquals(10.0, (float) $bail->rent_review_max_pct);
     }
 
-    public function test_sans_eux_le_bail_nait_comme_avant(): void
-    {
-        [$bailleur, $corps] = $this->corps();
-        Sanctum::actingAs($bailleur);
-
-        $this->postJson('/api/leases', $corps)->assertCreated();
-
-        $bail = Lease::query()->sole();
-        $this->assertNull($bail->late_fee_percent);
-        $this->assertNull($bail->early_termination_penalty_months);
-    }
-
     /** @return array<string, array{string, mixed}> */
     public static function horsBornes(): array
     {

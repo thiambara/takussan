@@ -42,9 +42,10 @@ import {
   useLeasePropertyOptions,
 } from '@/lib/queries/leases';
 import { useBooking } from '@/lib/queries/bookings';
-import { createLeaseSchema, type CreateLeaseFormValues } from '@/lib/schemas/lease';
+import { createLeaseSchema, createLeaseSchemaDuPersonnel, type CreateLeaseFormValues } from '@/lib/schemas/lease';
 import { messageErreurApi } from '@/lib/api';
 import { lectureManquante, natureDeLErreur } from '@/lib/nature-de-l-erreur';
+import { commissionDeVente } from '@/lib/commission-de-vente';
 import { totalALEntreeDuBail } from '@/lib/cout-d-entree';
 import { formatCurrency } from '@/lib/format';
 import type { FormatDateOptions } from '@/lib/format';
@@ -110,6 +111,7 @@ const CHAMPS_DES_ETAPES: readonly (readonly FieldPath<CreateLeaseFormValues>[])[
     'late_fee_grace_days',
     'early_termination_penalty_months',
     'notice_period_days',
+    'commission_amount',
     'terms',
     'special_conditions',
   ],
@@ -121,8 +123,9 @@ const ETAPE_VERIFIER = 3;
 const TERMES_DE_LOCATION = ['monthly_rent', 'monthly_charges', 'late_fee_percent', 'late_fee_grace_days', 'early_termination_penalty_months', 'notice_period_days'] as const;
 
 /** Le bail tel que la création l'envoie — et que l'aperçu du contrat le reçoit (TCK-2912) : une vente sans terme de location. */
-function corpsDuBail(values: CreateLeaseFormValues): CreateLeaseFormValues {
-  return values.type === 'sale' ? { ...values, ...Object.fromEntries(TERMES_DE_LOCATION.map((nom) => [nom, undefined])) } : values;
+function corpsDuBail(values: CreateLeaseFormValues): CreateLeaseFormValues & { readonly commission_amount?: number } {
+  const corps = { ...values, commission_amount: values.commission_amount ?? undefined };
+  return values.type === 'sale' ? { ...corps, ...Object.fromEntries(TERMES_DE_LOCATION.map((nom) => [nom, undefined])) } : corps;
 }
 
 /** TCK-2912 — ce que le brouillon garde : les seuls champs SAISIS (jamais un préremplissage, TCK-566), et l'étape. */
@@ -437,9 +440,11 @@ function FormulaireDuBail({
   const brouillon = useWizardDraft<BrouillonDuBail>(cleDuBrouillon);
   const brouillonClos = useRef(false);
   const poserLeBrouillon = usePoserLeBrouillon();
+  // TCK-3626 — l'API ne rend le taux qu'à qui fixe la commission du bail (`LeaseService::maySetCommissionTerms`).
+  const [fixeLaCommission, setFixeLaCommission] = useState(false);
 
   const { form, handleSubmit, isSubmitting, globalError } = useApiForm<CreateLeaseFormValues, Envoi>({
-    schema: createLeaseSchema,
+    schema: fixeLaCommission ? createLeaseSchemaDuPersonnel : createLeaseSchema,
     defaultValues: {
       property_id: 0,
       tenant_id: 0,
@@ -549,6 +554,7 @@ function FormulaireDuBail({
     fin,
     prixDeVente,
     preavis,
+    commissionSaisie,
   ] = useWatch({
     control: form.control,
     name: [
@@ -566,6 +572,7 @@ function FormulaireDuBail({
       'end_date',
       'sale_price',
       'notice_period_days',
+      'commission_amount',
     ],
   });
   const isSale = type === 'sale';
@@ -611,8 +618,10 @@ function FormulaireDuBail({
   // rendu n'en dépend, le pas-à-pas relit les mois sur les montants.
   const defaultsQuery = useLeaseDefaults(selectedPropertyId);
   const defauts = defaultsQuery.data?.data?.property_id === selectedPropertyId ? defaultsQuery.data.data : null;
-  // TCK-3491 (P285.03) — sans les réglages du bien choisi, un bail partirait sans pénalité, préavis ni charges, et avec une
-  // caution à 0 : l'API ne les reprend pas à la création. Elle reste donc fermée, lecture en cours comprise.
+  const duPersonnel = defauts !== null && 'agency_commission_rate' in defauts;
+  if (duPersonnel !== fixeLaCommission) setFixeLaCommission(duPersonnel);
+  // TCK-3491 (P285.03) — sans les réglages du bien choisi, un bail partirait avec une caution à 0 et des termes que
+  // l'agent n'a pas vus. Elle reste donc fermée, lecture en cours comprise.
   const reglagesALire = selectedPropertyId > 0 && defauts === null;
   // P268.03 (TCK-3238) — la devise du bail est celle de l'agence : l'API la dit et l'écrit, le formulaire ne
   // la propose ni ne l'envoie.
@@ -658,6 +667,17 @@ function FormulaireDuBail({
   }, [defauts, form, reservation]);
 
   /**
+   * TCK-3626 (P304.04) — la commission d'une vente suit le prix au taux de l'agence tant que l'agent ne l'a pas saisie ;
+   * celle d'une location reste vide : aucun taux ne la dit. `resetField` en fait la valeur PAR DÉFAUT : un simple
+   * `setValue` la laissait passer pour saisie dès qu'un autre champ changeait, et elle ne suivait plus le prix.
+   */
+  const commissionAuTaux = isSale ? commissionDeVente(prixDeVente, defauts?.agency_commission_rate?.value, devise) : null;
+  useEffect(() => {
+    if (!defauts || form.getFieldState('commission_amount').isDirty) return;
+    form.resetField('commission_amount', { defaultValue: commissionAuTaux });
+  }, [defauts, commissionAuTaux, form]);
+
+  /**
    * TCK-2643 (r1) — un AUTRE bien choisi vide tout de suite ses montants : jusqu'à l'arrivée de ses
    * défauts (réseau lent, lecture en échec), le formulaire ne porte plus ceux du bien d'avant.
    */
@@ -669,6 +689,7 @@ function FormulaireDuBail({
     for (const nom of MONTANTS_DU_BIEN) {
       form.setValue(nom, MONTANTS_VIDES[nom] as never, { shouldDirty: true });
     }
+    form.resetField('commission_amount', { defaultValue: null });
     moisDeCautionSuivis.current = null;
   };
 
@@ -791,7 +812,8 @@ function FormulaireDuBail({
         devise,
       });
 
-  const commission = defauts?.agency_commission_rate?.value ?? null;
+  // Le taux des reversements : une information sur les loyers, donc sur une location seulement (TCK-3626).
+  const commission = isSale ? null : (defauts?.agency_commission_rate?.value ?? null);
   const reglagesDeLAgence = [defauts?.late_fee_percent, defauts?.late_fee_grace_days, defauts?.early_termination_penalty_months].some(
     (d) => d?.source === 'agency',
   );
@@ -1352,7 +1374,7 @@ function FormulaireDuBail({
                 )}
                 {commission !== null ? (
                   <div>
-                    <p className="mb-1.5 text-sm font-medium">{t('commission.titre')}</p>
+                    <p className="mb-1.5 text-sm font-medium">{t('commission.gestion')}</p>
                     <p className="flex h-11 items-center rounded-lg border border-border bg-muted/40 px-3 text-corps tabular-nums">
                       {f.pourcentage(commission / 100, { maximumFractionDigits: 2 })}
                     </p>
@@ -1383,6 +1405,23 @@ function FormulaireDuBail({
                   label={t('frequency')}
                   options={paymentFrequencyOptions}
                 />
+                {fixeLaCommission ? (
+                  <div>
+                    <FormAmountInput<CreateLeaseFormValues>
+                      control={form.control}
+                      name="commission_amount"
+                      label={t('commission.titre')}
+                      currency={devise}
+                      unite={symbole}
+                      required
+                    />
+                    <Aide>
+                      {commissionAuTaux !== null && commissionSaisie === commissionAuTaux
+                        ? t('commission.aideVente', { taux: f.pourcentage((defauts?.agency_commission_rate?.value ?? 0) / 100, { maximumFractionDigits: 2 }) })
+                        : t('commission.aideLocation')}
+                    </Aide>
+                  </div>
+                ) : null}
               </div>
             </div>
           </SectionDuBail>
@@ -1445,11 +1484,14 @@ function FormulaireDuBail({
                     ? []
                     : [
                         { cle: t('recap.penalite'), valeur: valeurDePenalite },
-                        ...(commission !== null ? [{ cle: t('recap.commission'), valeur: f.pourcentage(commission / 100, { maximumFractionDigits: 2 }) }] : []),
+                        ...(commission !== null ? [{ cle: t('recap.gestion'), valeur: f.pourcentage(commission / 100, { maximumFractionDigits: 2 }) }] : []),
                         // TCK-2912 — maquette e3 (« Vérifier ») : « Préavis 3 mois ».
                         { cle: t('recap.preavis'), valeur: valeurDuPreavis },
                         { cle: t('recap.indemnite'), valeur: t('valeurs.mois', { count: typeof indemnite === 'number' ? indemnite : 0 }) },
                       ]),
+                  ...(fixeLaCommission && typeof commissionSaisie === 'number'
+                    ? [{ cle: t('recap.commission'), valeur: f.montantCourt(commissionSaisie, devise) }]
+                    : []),
                 ]}
               />
               <div className="px-1">{avisDEnvoi}</div>
