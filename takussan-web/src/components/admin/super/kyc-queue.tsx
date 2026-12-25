@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { AlertTriangle, ArrowRight, ChevronRight, CircleCheckBig, Info, Send, ShieldCheck } from 'lucide-react';
 
+import { RouvrirLeDossier } from '@/components/admin/super/kyc/RouvrirLeDossier';
 import { BarreDeDecision, Geste, usePeutAgir } from '@/components/admin/super/briques';
 import { DOCUMENTS_REQUIS, PiecesDuDossier } from '@/components/admin/super/kyc/PiecesDuDossier';
 import { StatusBadge, type StatusTone } from '@/components/console';
@@ -33,7 +34,7 @@ import { initiales } from '@/lib/fiche-publique';
  * pièces DANS le panneau, et la barre de décision collante. La décision KYC est la seule porte de la vérification
  * d'une agence (1a) : la fiche d'agence y mène.
  *
- * Les trois écritures (`verify`, `reject`, `remind`) passent par `<Geste>` avec le geste de LEUR route : aucune n'en
+ * Les quatre écritures (`verify`, `reject`, `reopen`, `remind`) passent par `<Geste>` avec le geste de LEUR route : aucune n'en
  * déclare (`admin/kyc/*`, refus par défaut), d'où la sentinelle `super_admin`.
  */
 
@@ -727,6 +728,8 @@ export function KycDecisionPanel({
 
         {dossier.rejection_reason && mode !== 'deplier' ? <p className="rounded-lg bg-muted p-3 text-sm text-foreground">{t('previousReason', { reason: dossier.rejection_reason })}</p> : null}
 
+        {/* TCK-3714 — la vérification donnée à tort se retire d'ici, et de nulle part ailleurs. */}
+        {dossier.status === 'verified' && decideAilleurs === null ? <RouvrirLeDossier dossier={dossier} nom={sujet.libelle} onRouvert={onDone} /> : null}
         {!instruisible && !expireBientot ? <p className="text-sm text-muted-foreground">{t('notReviewable')}</p> : null}
         {!barre ? erreur : null}
       </div>

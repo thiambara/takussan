@@ -10912,7 +10912,8 @@
         "service_provider_bill_rejected": "Facture d’intervention rejetée",
         "review_published": "Avis publié",
         "commission_reopened": "Commission remise à payer",
-        "quote_reopened": "Décision sur le devis reprise"
+        "quote_reopened": "Décision sur le devis reprise",
+        "kyc_reopened": "Dossier KYC rouvert"
       },
       "subjectWithId": "{label} n° {id}",
       "otherAction": "Autre action",
@@ -16009,7 +16010,16 @@
         "formatPdf": "PDF",
         "consequenceNeutre": "<b>{nom} deviendra vérifiée.</b>",
         "introuvable": "Ce dossier est introuvable.",
-        "decidePar": "Décidé par {nom}"
+        "decidePar": "Décidé par {nom}",
+        "rouvrir": {
+          "ouvrir": "Rouvrir le dossier…",
+          "titre": "Rouvrir le dossier",
+          "consequence": "{nom} perdra sa vérification et ses reversements seront bloqués jusqu’à une nouvelle décision KYC. Son statut et ses biens en ligne ne changent pas.",
+          "motif": "Motif ({min} caractères au moins)",
+          "aide": "L’agence recevra ce motif et pourra corriger ses pièces, puis soumettre de nouveau.",
+          "envoyer": "Retirer la vérification",
+          "echec": "Le dossier n’a pas pu être rouvert."
+        }
       },
       "users": {
         "title": "Utilisateurs",
@@ -20174,7 +20184,8 @@
         "super_admin_announcement_created": "a créé une annonce",
         "super_admin_announcement_stopped": "a arrêté une annonce",
         "super_admin_integration_updated": "a modifié une intégration",
-        "super_admin_alert_acknowledged": "a marqué une alerte vue"
+        "super_admin_alert_acknowledged": "a marqué une alerte vue",
+        "kyc_reopened": "a rouvert le KYC {deObjet}"
       },
       "fiches": {
         "user": "la fiche {deObjet}",
@@ -20937,7 +20948,8 @@
           "super_admin_subscription_assigned": "Plan affecté",
           "agency_upgrade_subscription_assigned": "Plan affecté au passage en agence",
           "super_admin_subscription_cancelled": "Abonnement clos",
-          "autre": "Événement"
+          "autre": "Événement",
+          "kyc_reopened": "KYC rouvert"
         }
       },
       "equipe": {
@@ -25124,6 +25136,10 @@
         "rejected": {
           "title": "KYC d'agence rejeté",
           "body": "Votre dossier KYC a été rejeté : {reason}"
+        },
+        "reopened": {
+          "title": "KYC d'agence à corriger",
+          "body": "La vérification de votre agence est retirée. Corrigez votre dossier KYC, puis soumettez-le de nouveau. Motif : {reason}"
         }
       },
       "role_delegation": {
@@ -25625,7 +25641,8 @@
       "kyc": {
         "submitted": "Examiner",
         "rejected": "Corriger",
-        "expiring_soon": "Renouveler"
+        "expiring_soon": "Renouveler",
+        "reopened": "Corriger"
       },
       "bank_statement": {
         "imported": "Rapprocher"

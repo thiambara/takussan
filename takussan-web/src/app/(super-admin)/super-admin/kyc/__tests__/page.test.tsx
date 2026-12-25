@@ -399,6 +399,34 @@ describe('KYC — « Expirent sous 30 j » et « Prévenir l’agence » (AC5)',
   });
 });
 
+describe('KYC — « Rouvrir le dossier » (TCK-3714, P314.04)', () => {
+  it('sur un dossier vérifié : la conséquence, un motif obligatoire, puis `reopen` une fois avec le motif', async () => {
+    api.sur('POST', '/api/admin/kyc/50/reopen', { data: { ...THIES, status: 'pending' } });
+    const user = userEvent.setup();
+    monter('file=expirent');
+    await screen.findByTestId('kyc-dossier-50');
+    await user.click(within(panneau()).getByRole('button', { name: 'Rouvrir le dossier…' }));
+    const feuille = await screen.findByRole('dialog', { name: 'Rouvrir le dossier' });
+    expect(feuille).toHaveTextContent('Thiès Properties perdra sa vérification et ses reversements seront bloqués');
+    const envoyer = within(feuille).getByRole('button', { name: 'Retirer la vérification' });
+    expect(envoyer).toBeDisabled();
+
+    await user.type(within(feuille).getByRole('textbox'), 'RCCM d’une autre société');
+    await user.click(envoyer);
+    await waitFor(() => expect(postes('reopen')).toHaveLength(1));
+    expect(postes('reopen')[0]?.corps).toEqual({ reason: 'RCCM d’une autre société' });
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Rouvrir le dossier' })).toBeNull());
+  });
+
+  it('ni sur un dossier soumis, ni sur un dossier rejeté', () => {
+    for (const status of ['submitted', 'rejected', 'pending'] as const) {
+      const { unmount } = rendre(<KycDecisionPanel dossier={dossier({ status })} onDone={() => {}} />, { compte: COMPTE, gestes: SUPER });
+      expect(screen.queryByRole('button', { name: 'Rouvrir le dossier…' })).toBeNull();
+      unmount();
+    }
+  });
+});
+
 describe('KYC — les pièces dans le panneau (AC4, AC8)', () => {
   it('côte à côte : RCCM et pièce du dirigeant, par le relais du front ; aucun lien vers un nouvel onglet', async () => {
     monter();

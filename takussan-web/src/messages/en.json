@@ -10912,7 +10912,8 @@
         "service_provider_bill_rejected": "Job invoice rejected",
         "review_published": "Review published",
         "commission_reopened": "Commission marked as owed again",
-        "quote_reopened": "Quote decision reopened"
+        "quote_reopened": "Quote decision reopened",
+        "kyc_reopened": "KYC file reopened"
       },
       "subjectWithId": "{label} #{id}",
       "otherAction": "Other action",
@@ -16009,7 +16010,16 @@
         "formatPdf": "PDF",
         "consequenceNeutre": "<b>{nom} will become verified.</b>",
         "introuvable": "This file cannot be found.",
-        "decidePar": "Decided by {nom}"
+        "decidePar": "Decided by {nom}",
+        "rouvrir": {
+          "ouvrir": "Reopen the file…",
+          "titre": "Reopen the file",
+          "consequence": "{nom} will lose its verification and its payouts will be blocked until a new KYC decision. Its status and its online listings do not change.",
+          "motif": "Reason (at least {min} characters)",
+          "aide": "The agency will receive this reason and can correct its documents, then submit again.",
+          "envoyer": "Withdraw the verification",
+          "echec": "The file could not be reopened."
+        }
       },
       "users": {
         "title": "Users",
@@ -20174,7 +20184,8 @@
         "super_admin_announcement_created": "created an announcement",
         "super_admin_announcement_stopped": "stopped an announcement",
         "super_admin_integration_updated": "updated an integration",
-        "super_admin_alert_acknowledged": "marked an alert as seen"
+        "super_admin_alert_acknowledged": "marked an alert as seen",
+        "kyc_reopened": "reopened the KYC {deObjet}"
       },
       "fiches": {
         "user": "the record {deObjet}",
@@ -20937,7 +20948,8 @@
           "super_admin_subscription_assigned": "Plan assigned",
           "agency_upgrade_subscription_assigned": "Plan assigned with the agency upgrade",
           "super_admin_subscription_cancelled": "Subscription closed",
-          "autre": "Event"
+          "autre": "Event",
+          "kyc_reopened": "KYC reopened"
         }
       },
       "equipe": {
@@ -25124,6 +25136,10 @@
         "rejected": {
           "title": "Agency KYC rejected",
           "body": "Your KYC file was rejected: {reason}"
+        },
+        "reopened": {
+          "title": "Agency KYC to correct",
+          "body": "Your agency's verification has been withdrawn. Correct your KYC file, then submit it again. Reason: {reason}"
         }
       },
       "role_delegation": {
@@ -25625,7 +25641,8 @@
       "kyc": {
         "submitted": "Review",
         "rejected": "Fix",
-        "expiring_soon": "Renew"
+        "expiring_soon": "Renew",
+        "reopened": "Fix"
       },
       "bank_statement": {
         "imported": "Reconcile"

@@ -87,6 +87,11 @@ export function fetchDossierKyc(id: number): Promise<{ data: DossierKyc }> {
   return appelBff<{ data: DossierKyc }>(cheminApi`/api/super-admin/kyc/${id}`);
 }
 
+/** « Rouvrir le dossier » (TCK-3714) : un dossier vérifié revient « à compléter » ; 422 `kyc.not_reopenable` sinon. */
+export function postReouvertureKyc(id: number, reason: string): Promise<{ data: DossierKyc }> {
+  return appelBff<{ data: DossierKyc }>(cheminApi`/api/super-admin/kyc/${id}/reopen`, { method: 'POST', body: { reason } });
+}
+
 /** « Prévenir l'agence » (TCK-3080) : 422 `kyc.remind_too_soon` sous 24 h du précédent. */
 export function postRappelKyc(id: number): Promise<{ data: { last_reminded_at: string | null } }> {
   return appelBff<{ data: { last_reminded_at: string | null } }>(cheminApi`/api/super-admin/kyc/${id}/remind`, { method: 'POST' });
