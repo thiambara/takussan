@@ -1,7 +1,8 @@
 # ADR-0043 — Un avis a une cible, une preuve et un modérateur ; une annonce masquée par la plateforme tient à un verrou que seule la plateforme lève
 
 - **Statut** : Accepté, **amendé le 2026-10-23** (cf. § *Amendement du 2026-10-23 — qui le locataire peut noter comme agent*) **le 2026-11-15** (cf. § *Amendement du 2026-11-15 — l'admin d'agence supprime et ignore les signalements*) et **le 2026-11-16** (cf. § *Amendement du 2026-11-16 (TCK-611) — une annonce réécrite repasse par la file*)
-- **Amendé aussi le 2026-12-24** : un particulier resoumet une annonce masquée par la plateforme (§ 4) (cf. le dernier amendement)
+- **Amendé aussi le 2026-12-24** : un particulier resoumet une annonce masquée par la plateforme (§ 4) (cf. l'amendement de ce jour)
+- **Amendé aussi le 2026-12-25** : un super-admin republie un avis masqué (§ 1, § 7) (cf. le dernier amendement)
 - **Date** : 2026-10-08
 - **Tickets** : [TCK-597](../backlog/tickets/done/TCK-597-avis-signalements-et-moderation.md)
 - **Précise** : le principe non négociable n° 2 (« l'agence est la frontière d'isolation ») et
@@ -509,3 +510,11 @@ effet), appelé par `PropertyObserver::updating` (colonnes, avant le jugement de
 
 « Son agence le resoumet » vaut pour un espace individuel, et pour un bien sous verrou plateforme seulement. Il n'approuve ni ne
 rejette. Le verrou n'est levé que par l'approbation d'un super-admin.
+
+## Amendement du 2026-12-25 — un avis masqué se republie depuis la console (§ 1, § 7)
+
+*Décision de la session du 2026-12-25, sur la délégation que le porteur lui a donnée le 2026-12-23, piste P314.05.*
+
+`rejected` n'est plus un état final pour un avis : la plateforme seule le remet à `approved`, avec un motif et une ligne de
+journal. L'agence ne reprend pas son propre masquage : elle est juge et partie sur ses biens. Le § 7 reste vrai, deux
+décisions concurrentes sur le même état rendent toujours 409.
