@@ -382,7 +382,7 @@ voie d'écriture (angle 13, puis 47).
 | 303 | Formulaires recopiés d'une lecture, quand cette lecture se relit avec SUCCÈS pendant la saisie (`useEffect` ou ajustement au rendu qui repose l'état sur `data`, `key` tirée d'une date de lecture ou de modification, `form.reset` sur la réponse, sous `takussan-web/src/components`), hors du paramétrage CSV de P284.02 et des relectures en panne de l'angle 284 : saisie effacée au retour sur l'onglet, valeur d'un autre auteur mêlée à la sienne, version relue jamais annoncée — né de P284.02 | fait |
 | 304 | Réglages d'agence que seul l'écran applique à la création (`takussan-api/app/Services/Model`, `ReglagesDeBailDeLAgence`, `LeaseDefaults`, `StoreLeaseRequest` et leurs pareils pour les biens, factures, reversements et réservations) : champ omis enregistré vide ou à zéro sans que l'API reprenne le réglage ni le dise, pour tout appelant qui ne passe pas par le formulaire, hors des lectures en échec de l'angle 285 et du réglage changé après coup de l'angle 283 — né de P285.03 | fait |
 | 305 | Invité qui accepte puis quitte l'assistant d'entrée avant la fin (`InvitationService`, `ServiceProviderOnboardingService`, `OwnerOnboardingService`, assistants de `takussan-web/src/app/onboarding`, brouillons d'assistant, « Démarrer »), hors de la panne de lecture de P286.01 : profil déjà actif sans numéro vérifié, intervention jointe jamais assignée sans que l'agence le sache, assistant qu'aucun écran ne rouvre — né de P286.01 | fait |
-| 306 | Place du focus clavier après un geste de `/app` et de `/super-admin` (bouton d'envoi passé `disabled` pendant la requête, ligne retirée d'une liste, dialogue ou menu refermé sur un élément disparu, `takussan-web/src/components`), hors du clavier tactile d'ADR-0133 et des toasts de l'angle 287 : focus rendu à la page, annonce perdue par un lecteur d'écran, suite du parcours à retrouver depuis le haut — né de P287.09 | à faire |
+| 306 | Place du focus clavier après un geste de `/app` et de `/super-admin` (bouton d'envoi passé `disabled` pendant la requête, ligne retirée d'une liste, dialogue ou menu refermé sur un élément disparu, `takussan-web/src/components`), hors du clavier tactile d'ADR-0133 et des toasts de l'angle 287 : focus rendu à la page, annonce perdue par un lecteur d'écran, suite du parcours à retrouver depuis le haut — né de P287.09 | fait |
 | 307 | Site public et `/app` lus avec une police de navigateur agrandie (20 et 24 px par défaut, réglage « Grande » et « Très grande » de Chrome) ou un zoom de 200 %, hors des seuils en pixels de P288.01 et P288.02 : la racine suit ce réglage, alors que des largeurs, hauteurs et réserves sont écrites en pixels (`--floating-dock-base`, hauteurs déclarées à `useFloatingDockSlot`, colonne et rail de `takussan-web/src/components/layout`, `sizes` des images) : barre qui couvre un bouton, libellé coupé, colonne trop étroite — né de P288.01 et P288.02 | à faire |
 | 308 | Marques de cache consommées avant un geste qui peut encore échouer (code à usage unique retiré par `SignatureOtpService::attempt`, `PhoneVerificationService`, `DeletionStepUpService`, essais et délais de `RateLimiter::hit`, verrous `Cache::add` sous `takussan-api/app/Services`), quand la transaction qui suit est défaite ou que la requête finit en 500 : code juste redemandé, essai compté à tort, délai de renvoi qui court, geste bloqué jusqu'à l'échéance de la marque — né de P289.02 | à faire |
 | 309 | Champs d'un corps d'écriture qui nomment un objet de la même agence que l'auteur ne lit pas (`customer_id`, `lease_id`, `property_id`, `agent_id`, `assigned_to` et leurs pareils dans `takussan-api/app/Http/Requests`, jugés par `exists` ou par la seule agence), hors du client d'une visite et d'une facture de P290.01 et P290.02 et de l'agence des cibles de l'angle 226 : réponse, PDF, courriel ou compteur qui rend l'objet refusé, avis envoyé à son titulaire — né de P290.01 et P290.02 | à faire |
@@ -412,6 +412,8 @@ voie d'écriture (angle 13, puis 47).
 | 333 | Valeur de repli affichée ou imprimée (`?? '—'`, `?? 0`, ligne omise, sous `takussan-api/resources/views/pdf`, `takussan-api/app/Http/Resources` et les fiches de `takussan-web/src/components`) face à celle que le service exécute pour la même colonne vide, hors du bail de P304.06 et des PDF figés de l'angle 140 : document ou écran qui dit « aucun » quand une règle par défaut s'applique, ou l'inverse — né de P304.06 | à faire |
 | 334 | Écritures d'API qui reposent un état `active` ou ouvert sans lire celui qu'elles remplacent (`forceFill(['status' => …Active…])`, `materializeOrRestore`, `restore()`, réouvertures, sous `takussan-api/app/Services` et `takussan-api/app/Http/Controllers`, atteintes par une route que l'intéressé peut rejouer), hors des fins d'assistant de P305.01, de l'acceptation d'invitation de P208.02 et des courses de l'angle 211 : suspension, pause, retrait ou refus posé par un tiers défait sans son accord ni trace — né de P305.01 | à faire |
 | 335 | Écrans communs de `/app` ouverts par un prestataire, dont le profil n'a pas d'agence (`agency_id` et `agency` nuls dans `GET /api/me/profiles`) : sommaire du profil, sélecteur d'espace, réglages, notifications, messagerie, abonnement (`takussan-web/src/components/profile`, `takussan-web/src/components/layout`, `takussan-web/src/lib/profil`, `takussan-web/src/lib/access`), hors du statut tu de P305.02 et des écrans d'intervention : espace dit absent, agence jamais nommée, réglage ou lecture qui suppose une agence — né de P305.02 | à faire |
+| 336 | Gestes dont le succès n'est dit qu'après la relecture de toutes les listes qu'ils touchent (`useApiMutation` de `takussan-web/src/hooks/useApiQuery.ts`, qui attend `invalidateQueries` avant `onSuccess`, et les `await …invalidateQueries` de `takussan-web/src/components`), hors du focus de P306.02 et des relectures en panne de l'angle 284 : sur un réseau lent ou coupé juste après l'écriture, dialogue qui reste en attente alors que l'API a déjà écrit, personne qui recommence ou s'en va — né de P306.02 | à faire |
+| 337 | Passage d'une page à l'autre de `/app` et de `/super-admin` sans rechargement (liens de la colonne et des onglets de section, `router.push` après une création, sous `takussan-web/src/components/layout` et `takussan-web/src/app`), hors du focus après un geste sur la même page de l'angle 306 : place du focus dans la page neuve, titre annoncé à un lecteur d'écran, titre de l'onglet du navigateur — né de P306.01 | à faire |
 
 
 ---
@@ -10577,7 +10579,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un agent ou un bailleur suspendu par son agence lève lui-même la suspension en rejouant la fin de l'assistant d'entrée
 - Réf : P305.01
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Onboarding/AgentOnboardingService.php:59-61`, `takussan-api/app/Services/Onboarding/OwnerOnboardingService.php:61-63`, `takussan-api/app/Services/Onboarding/ServiceProviderOnboardingService.php:57-61`, `takussan-api/routes/api/onboarding.php:46-56`
 - Constat :
@@ -10591,10 +10593,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - P208.02 (TCK-2192) a fermé la même porte à l'acceptation d'une invitation, pas à la fin de l'assistant.
   - Établi comment : lecture, puis test temporaire.
 - Piste : n'accepter que `draft` et `active` dans les deux services, avec un refus à code comme pour le prestataire, jugé avant toute écriture. Garde : profil suspendu, bloqué ou inactif → refus et statut inchangé, pour les trois rôles.
+- Mesure (2026-12-24, 77932777c, mesureur) : relus `complete()` des trois services, `TeamMemberSuspensionService`, `OwnerDepartureService` et l'ADR-0108 ; test PHP temporaire (retiré ; routes réelles, base de test, limites de débit coupées, charge 4 à 5 sur 8 cœurs) → agent suspendu par la route d'équipe : lecture de `/api/customers` sous ce profil 403, puis `agent/onboard/complete` 200 et profil `active` ; seul espace suspendu, jetons révoqués : reconnexion par mot de passe 200, même route 200, `/api/customers` 200 ; bailleur `blocked` : 200 et `active`. Le constat tient, et il est plus large : un profil `inactive` repasse aussi `active`, agent comme bailleur (statut posé en base par le test), alors que `inactive` est le bailleur parti, un état qui ne confère « rien d'actif » (ADR-0108 § 5). Les refus du prestataire suspendu et de l'acceptation sont lus, non rejoués. Classement : A1, la règle est écrite trois fois (TCK-592 pour cette même route, TCK-2192 pour l'acceptation, ADR-0108 § 5 pour le départ) et aucun appelant légitime ne finit l'assistant sous un profil suspendu, bloqué ou parti ; le correctif refuse, avant toute écriture, tout statut autre que `draft` et `active` dans les trois services, par le code existant `invitation.profile_unavailable` (409), le 403 du prestataire suspendu restant tel quel.
 
 ### L'API tait le statut du profil prestataire : le panneau « Bienvenue chez… » et la note « Vous travaillez déjà avec… » ne s'affichent jamais
 - Réf : P305.02
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Resources/Api/Me/ProfileResource.php:136-145`, `takussan-web/src/app/onboarding/service-provider/page.tsx:64-103,127-129`, `takussan-web/src/components/profile/sommaire/details-du-sommaire.ts:45,58-64`
 - Constat :
@@ -10610,10 +10613,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le sommaire du profil compte les espaces `active` : un prestataire lit « Aucun espace professionnel » (lu, non joué).
   - Établi comment : lecture ; test PHP pour la réponse ; test Vitest de la page avec les deux valeurs.
 - Piste : rendre le statut du prestataire comme celui des trois autres profils. Garde : la route rend un statut non nul pour chacun des quatre types, et le test de la page prend sa réponse de cette forme.
+- Mesure (2026-12-24, 77932777c, mesureur) : relus `statusValue()`, la page et `details-du-sommaire.ts` ; test PHP temporaire (retiré ; routes réelles, base de test, limites de débit coupées, charge 4 à 5 sur 8 cœurs) → `GET /api/me/profiles` d'un prestataire invité, profil `active` en base : `"status": null` ; test Vitest temporaire (retiré ; vraie page, API doublée, trois collaborations dont une terminée) → statut `active` : assistant avec la note des autres agences par `?sp=`, panneau multi-agences sans ; statut `null` : assistant sans la note, et renvoi à `/app`. Le constat tient ; la ligne du sommaire est lue, non jouée. Classement : A1, l'enum a un statut, les trois autres profils le rendent, et la page, la note (TCK-2946) et le panneau (TCK-262) l'attendent ; le correctif rend `status?->value` pour le prestataire aussi, la route ne listant déjà que des profils actifs.
 
 ### Le prestataire qui quitte l'assistant ne retrouve plus l'intervention pour laquelle on l'a invité, et rien ne rouvre l'assistant
 - Réf : P305.03
-- Statut : à mesurer
+- Statut : validé — un rappel en tête de l'accueil du prestataire tant que `demandeDOrigine` rend une intervention à son titulaire : son titre, l'agence, l'échéance de réponse quand il y en a une, et un geste « Voir l'intervention » vers `/onboarding/service-provider?sp=…` ; il part dès que le lien est consommé ou que l'intervention n'est plus assignable ; rien n'est assigné à l'acceptation de l'invitation (ADR-0122 inchangé) ; les trois pages d'assistant gardent `?sp=`, `?agent=` ou `?owner=` au passage par la connexion ; le pied de page ne dit « vos réponses sont enregistrées » que si un brouillon l'est ; à livrer avec P305.08 ; tests : invitation acceptée, assistant quitté → l'accueil mène à l'intervention ; lien consommé → plus de rappel ; page ouverte sans session → le paramètre survit à la connexion ; textes en fr et en, le wolof portant le texte français
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/lib/onboarding-reprise.ts:19-33`, `takussan-web/src/hooks/useAutosaveBrouillon.ts:104-132`, `takussan-web/src/app/onboarding/service-provider/page.tsx:51,101-103`, `takussan-web/src/app/onboarding/agent/page.tsx:41`, `takussan-web/src/app/onboarding/owner/page.tsx:41`, `takussan-api/app/Http/Controllers/Api/Me/MeProfilesController.php:58`
 - Constat :
@@ -10626,10 +10630,13 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - `docs/features.md:699` prévoit un « bandeau persistant » de reprise de l'onboarding. P286.01 n'a traité que la panne de lecture.
   - Établi comment : lecture ; test PHP des routes ; tests Vitest des pages et de l'assistant.
 - Piste : montrer l'intervention jointe sur l'accueil du prestataire tant que son lien n'est pas consommé, avec le chemin de l'assistant ; garder la chaîne de requête au passage par la connexion. Ou assigner dès l'acceptation : c'est un choix de produit. Garde : invitation acceptée, assistant quitté → l'accueil mène à l'intervention.
+- Mesure (2026-12-24, 77932777c, mesureur) : test PHP temporaire (retiré ; routes réelles, base de test, limites de débit coupées, charge 4 à 5 sur 8 cœurs) → invitation depuis une intervention, acceptée, assistant quitté : intervention sans prestataire, liste vide, fiche 403, « Démarrer » réduit à `piece:cni`, aucun avis à l'invité (seul le gérant en reçoit un) ; témoin : la fin de l'assistant assigne l'intervention. Relus : `useAutosaveBrouillon` n'écrit rien tant que l'état est vierge ; `profilAReprendre` cherche `draft` ou `pending` quand la route ne rend que des profils actifs ; les trois pages renvoient à la connexion avec un chemin en dur, sans leur paramètre ; `EcranFerme` d'une invitation acceptée mène à `/auth/login`. Le constat tient ; ces quatre derniers points sont lus, non rejoués. Classement : V7, un rappel neuf sur l'accueil ou une assignation dès l'acceptation est un choix de produit, que la `Piste` laisse ouvert ; garder la chaîne de requête au passage par la connexion n'en demande aucun, mais ne suffit pas à retrouver l'intervention.
+- Mesure (2026-12-24, 29646cff3, delegue) : relu l'entrée, `ServiceProviderOnboardingService` (`demandeDOrigine`, `assignDeepLinkedRequest`), `WizardDraftsBanner.tsx`, la page de l'assistant, `docs/features.md:699`, l'ADR-0122 et cherché une décision du porteur sur l'invité et « Démarrer » ; aucun test lancé → le constat tient par lecture, aucune décision trouvée. L'API sait déjà dire si une intervention attend encore : `demandeDOrigine` la rend au titulaire tant que le lien n'est pas consommé. Assigner dès l'acceptation irait contre l'ADR-0122, où le prestataire lit l'intervention avant de l'accepter. Recommandation : première option, un rappel sur l'accueil du prestataire tant que `demandeDOrigine` rend une intervention, menant à `/onboarding/service-provider?sp=…`, et le paramètre `?sp=`, `?agent=` ou `?owner=` gardé au passage par la connexion dans les trois pages ; `docs/features.md:699` prévoit déjà un bandeau persistant de reprise de l'onboarding sur l'accueil. Pas validé : c'est un élément neuf sur l'accueil, donc un V7 qui n'est pas mineur, et valider le seul paramètre laisserait le 🔴 entier. Il manque la place du rappel et son texte, et de le trancher avec P305.08, qui dit laquelle montrer quand il y en a deux.
+- Mesure (2026-12-24, a908b182e, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; recommandation de l'agent délégué reprise ; un rappel qui ne montre que ce que l'assistant sert déjà au même titulaire ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : où et comment le prestataire retrouve l'intervention jointe ».
 
 ### Un brouillon qui dit « numéro non vérifié » bloque l'assistant pour toujours une fois le numéro vérifié ailleurs
 - Réf : P305.04
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/onboarding/ServiceProviderOnboardingWizard.tsx:61-71`, `takussan-web/src/components/onboarding/AgentOnboardingWizard.tsx:82-102`, `takussan-web/src/components/onboarding/OwnerOnboardingWizard.tsx:58-68`, `takussan-web/src/components/onboarding/invite/AssistantDInvite.tsx:23-25`, `takussan-web/src/components/onboarding/invite/EtapeDuNumero.tsx:77-121`, `takussan-api/app/Http/Controllers/Api/Auth/PhoneVerificationController.php:86`
 - Constat :
@@ -10640,10 +10647,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Les assistants de l'agent et du bailleur relisent le brouillon de la même façon (lu, non joués).
   - Établi comment : lecture ; vrai assistant avec brouillon et actions simulés ; réponses de l'API par test PHP.
 - Piste : à la reprise, prendre `verified` du compte et jamais du brouillon ; traiter `phone.already_verified` comme une vérification faite. Garde : les deux brouillons ci-dessus, pour les trois assistants.
+- Mesure (2026-12-24, 77932777c, mesureur) : test Vitest temporaire (retiré ; les trois vrais assistants, brouillon et actions doublés) → compte vérifié et brouillon `verified: false` : l'écran 1 s'ouvre dans les trois, « Recevoir le code » affiche « Ce numéro est déjà vérifié. », l'écran ne bouge pas et n'offre que « Modifier » et « Recevoir le code » ; compte non vérifié et brouillon `verified: true` : l'écran 2 s'ouvre dans les trois en disant le numéro vérifié. test PHP temporaire (retiré ; routes réelles, base de test, limites de débit coupées, charge 4 à 5 sur 8 cœurs) → `send-otp` et `verify-otp` d'un compte vérifié : 422 `phone.already_verified`. Le constat tient, et vaut aussi pour l'agent et le bailleur, que l'explorateur n'avait pas joués ; l'échec final du cas inverse (code invalide) est lu dans `complete()`, non rejoué. Classement : A1, `etapeDInvite` écrit l'attendu (numéro vérifié → écran 2, non vérifié → écran 1, toujours) et le serveur reste seul juge ; le correctif prend `verified` du compte à la relecture (et le numéro du compte quand il est vérifié), relit l'utilisateur après une vérification réussie, et traite le code `phone.already_verified`, déjà rendu par l'action, comme une vérification faite.
 
 ### L'agence ne sait pas que son invité a accepté sans prendre l'intervention
 - Réf : P305.05
-- Statut : à mesurer
+- Statut : validé — dans le bloc « Prestataire et créneau » de la fiche, une ligne par invitation de cette agence jointe à l'intervention, tant que celle-ci est libre et le lien non consommé : « Demba Sow · invitation envoyée le … » puis « Demba Sow · a rejoint, n'a pas encore répondu », avec « réponse attendue avant le … » quand l'agence a réglé un délai (échéance toujours indicative, ADR-0122 § 6) ; l'agence reste libre d'envoyer l'intervention à qui elle veut ; le courriel d'acceptation nomme l'intervention par son titre et sa référence quand il y en a une ; servi seulement à qui gère l'intervention dans l'agence qui a invité, jamais au locataire, au bailleur ni à un autre prestataire ; tests : les deux états, invitation d'une autre agence absente, lien consommé → plus de ligne, clé absente pour le locataire ; textes en fr et en, le wolof portant le texte français
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Notifications/InvitationAcceptedNotification.php:36-50`, `takussan-api/lang/fr/notifications.php:24-28`, `takussan-web/src/components/maintenance/fiche/ChoixDuPrestataire.tsx:30-31,183-192`
 - Constat :
@@ -10653,10 +10661,13 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le délai de réponse annoncé à l'invité (48 h par défaut) n'a aucun effet à son terme : c'est voulu (ADR-0122), mais l'agence ne le voit pas passer.
   - Établi comment : test temporaire ; lecture du texte et du composant. Le journal de l'intervention n'a pas été ouvert.
 - Piste : dire sur la fiche « Demba Sow, invité le… · a rejoint, n'a pas encore répondu », et nommer l'intervention dans l'avis d'acceptation. Garde : la fiche rend l'invitation jointe et son état.
+- Mesure (2026-12-24, 77932777c, mesureur) : test PHP temporaire (retiré ; routes réelles, base de test, limites de débit coupées, charge 4 à 5 sur 8 cœurs) → invitation acceptée, assistant quitté : le gérant reçoit `InvitationAcceptedNotification` seule ; la fiche d'intervention lue par lui (200) n'a aucune clé d'invitation, et ni « invit » ni le prénom de l'invité n'y figurent ; le prestataire est dans `suggested-providers`. Relus : le courriel donne le contact et le rôle, pas l'intervention ; `ChoixDuPrestataire` n'affiche aucune invitation en cours. Le constat tient ; le journal de l'intervention n'a pas été ouvert. Classement : V7, l'état de l'invité sur la fiche et l'intervention nommée dans le courriel sont un affichage et des textes neufs.
+- Mesure (2026-12-24, 29646cff3, delegue) : relu l'entrée, `InvitationAcceptedNotification`, son texte français, `ChoixDuPrestataire.tsx`, l'ADR-0122 § 6 et TCK-2829 (l'invitation en attente se voit au carnet) ; aucun test lancé → ni le courriel ni la fiche ne lisent `metadata.from_maintenance_request_id`, que l'invitation porte ; aucune décision du porteur trouvée. Recommandation : les deux parties de la `Piste`. Dans le bloc « Prestataire et créneau » de la fiche, une ligne par invitation de cette agence jointe à l'intervention, tant que celle-ci est libre et le lien non consommé, avec deux états, « invitation envoyée » et « a rejoint, n'a pas encore répondu », l'agence gardant la main pour l'envoyer à qui elle veut ; et l'intervention nommée par son titre et sa référence dans le courriel d'acceptation, quand il y en a une. Pas validé : c'est une information neuve sur la fiche et un texte neuf qu'aucune spec n'écrit. Il manque les mots, et de dire si l'échéance indicative de l'ADR-0122 s'affiche aussi à l'agence.
+- Mesure (2026-12-24, a908b182e, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; recommandation de l'agent délégué reprise ; l'agence relit sa propre invitation, déjà visible dans son carnet ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : ce que l'agence lit de l'invité entré sans répondre ».
 
 ### L'invité entré par mot de passe reste sans numéro : la vérification dite obligatoire se saute en quittant la page, et rien ne la redemande
 - Réf : P305.06
-- Statut : à mesurer
+- Statut : validé — une étape `numero`, « Vérifier votre numéro », en tête de « Démarrer » pour l'agent, le bailleur et le prestataire, faite dès que `phone_verified_at` est posé, menant à la vérification qui existe dans la section Sécurité du profil ; elle rappelle et ne bloque pas l'espace : aucun droit ne change ; tests : profil actif sans numéro vérifié → l'étape est là, pour les trois rôles ; vérifié → elle part ; textes en fr et en, le wolof portant le texte français
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Invitation/InvitationService.php:1117`, `takussan-api/app/Services/Onboarding/DemarrageDeLEspace.php:77-84`, `takussan-api/app/Http/Resources/ServiceProviderDirectoryResource.php:35`, `takussan-api/app/Services/Property/PublishReadiness.php:71-79`
 - Constat :
@@ -10667,10 +10678,13 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - L'entrée par code SMS vérifie le numéro : elle n'est pas concernée (lu).
   - Établi comment : lecture ; test temporaire pour le prestataire seul.
 - Piste : une étape « Vérifier votre numéro » dans « Démarrer », pour l'agent, le bailleur et le prestataire, tant que le numéro du compte n'est pas vérifié. Garde : profil actif sans numéro vérifié → l'étape est là ; vérifié → elle part.
+- Mesure (2026-12-24, 77932777c, mesureur) : test PHP temporaire (retiré ; routes réelles, base de test, limites de débit coupées, charge 4 à 5 sur 8 cœurs) → prestataire invité avec un numéro, entré par mot de passe : profil `active`, `phone` et `phone_verified_at` du compte vides, « Démarrer » réduit à `piece:cni` ; `suggested-providers` rend le numéro de l'invitation sans aucun champ qui le dise non vérifié. Relus : `DemarrageDeLEspace` n'a aucune étape du numéro pour l'agent, le bailleur ni le prestataire ; `PublishReadiness` réclame un numéro vérifié au contact du bien. Le constat tient, mesuré pour le prestataire et lu pour les deux autres ; l'absence de SMS et de WhatsApp n'a pas été rejouée. Classement : V7, l'étape proposée est un comportement et un texte neufs, et la spec dit la vérification obligatoire sans dire ce qui arrive à qui quitte l'assistant.
+- Mesure (2026-12-24, 29646cff3, delegue) : relu l'entrée, `DemarrageDeLEspace`, `demarrer.ts`, `PhoneVerificationSection.tsx` et `docs/features.md:675,696` ; aucun test lancé → le constat tient par lecture : hors des étapes de l'agence, « Démarrer » n'a que `premier_bien` (bailleur) et les pièces requises, et le front ignore un code inconnu ; l'écran qui vérifie le numéro existe déjà dans la section Sécurité du profil ; aucune décision du porteur trouvée. Recommandation : l'option de la `Piste`, une étape `numero` en tête de « Démarrer » pour l'agent, le bailleur et le prestataire, faite dès que `phone_verified_at` est posé, menant à cette section, sans bloquer l'espace. Pas validé : `docs/features.md:675` liste les étapes du groupe sans celle-ci, et la ligne 696 dit la vérification « obligatoire » sans dire ce qui arrive à qui la saute. Il manque la décision du porteur entre rappeler et bloquer, et le libellé ; bloquer l'accès toucherait V2.
+- Mesure (2026-12-24, a908b182e, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; recommandation de l'agent délégué reprise ; un rappel vers un écran existant ; bloquer l'accès toucherait V2 et n'est pas retenu ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : une étape « Vérifier votre numéro » dans « Démarrer » ».
 
 ### L'espace qu'on vient de rejoindre ne devient l'espace actif qu'à la fin de l'assistant
 - Réf : P305.07
-- Statut : à mesurer
+- Statut : validé (délégué) — le profil rejoint devient le profil actif dès l'acceptation, comme l'écrit `docs/features.md:691`, par les deux voies (compte connecté, et code par SMS ou appel, après l'ouverture de la session), pour les rôles bailleur, agent, administrateur d'agence et prestataire : le cookie `active_profile_id` prend le profil que la fin de l'assistant y pose déjà ; l'espace retenu sur le compte (`last_active_profile`) n'est pas écrit, l'ADR-0004 le réservant à un choix de la personne ; la cooptation d'un super-admin ne change pas ; tests : compte à deux espaces, par chaque voie → l'espace rejoint est actif après l'acceptation, assistant quitté, et `last_active_profile` est inchangé
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Public/InvitationAcceptController.php:33-63`, `takussan-web/src/app/invitations/accept/AccepterInvitation.tsx:115-123`, `takussan-web/src/app/actions/service-provider-onboarding.ts:105-114`
 - Constat :
@@ -10680,10 +10694,12 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - L'espace retenu sur le compte reste A même après la fin (mesuré) : à la prochaine connexion, sans cookie, il revient dans A (lu, `ResolveActiveProfile`).
   - Établi comment : lecture ; test temporaire sur les routes.
 - Piste : rendre le profil actif dès l'acceptation, par les deux voies (mot de passe et code), ou corriger la spec si l'ancien espace doit rester. Garde : compte à deux espaces → l'espace rejoint est actif après l'acceptation.
+- Mesure (2026-12-24, 77932777c, mesureur) : test PHP temporaire (retiré ; routes réelles, base de test, limites de débit coupées, charge 4 à 5 sur 8 cœurs) → agent de A (espace retenu) qui accepte, connecté, d'être bailleur de B : 200, aucun cookie, `active_profile_id` reste celui de A, deux profils dans la liste ; `owner/onboard/complete` rend le profil de B comme actif, et `last_active_profile` reste A. Relus : l'action de fin d'assistant du prestataire pose le cookie, l'acceptation non. Le constat tient pour la voie connectée ; la voie par code SMS n'a pas été jouée. Classement : V7, la spec dit que le profil « devient le profil actif » mais l'ADR-0004 (amendement du 2026-11-10) réserve l'espace retenu à un choix de la personne, et la `Piste` propose deux options : changer l'espace, ou corriger la spec.
+- Mesure (2026-12-24, 29646cff3, delegue) : relu l'entrée, `docs/features.md:691`, l'ADR-0004 (amendement du 2026-11-10, § 1 à 4), `DernierEspaceRetenu`, `MeProfilesController::updateActive`, les trois actions de fin d'assistant, `AccepterInvitation.tsx`, `useEntreeParInvitation.ts`, `set-token/route.ts` et `AuthContext::openSession` ; aucun test lancé → le constat tient, et vaut par lecture pour la voie du code : `openSession` y efface le cookie, puis l'écran part vers l'assistant sans le reposer. Les deux écrits ne se contredisent pas : la spec parle du profil actif (le cookie, niveau 3), l'ADR de l'espace retenu (niveau 4), écrit par `PATCH me/active-profile` seul ; la fin des trois assistants pose déjà l'un sans toucher l'autre. Délégation : V7, l'option est celle que la spec écrit et que la fin d'assistant applique déjà, seulement plus tôt ; elle n'ajoute ni écran, ni texte, ni droit (le profil est déjà actif et au compte), ne touche pas l'ADR-0004 et se défait en un commit.
 
 ### Une seconde invitation acceptée fait perdre l'intervention jointe à la première
 - Réf : P305.08
-- Statut : à mesurer
+- Statut : validé — une intervention à la fois : montrer celle de la plus récente invitation acceptée du profil dont le lien n'est pas consommé et dont l'intervention est encore assignable, avec l'agence et l'échéance de cette invitation ; la fin d'assistant reçoit l'identifiant de l'intervention affichée, vérifie qu'elle vient d'une invitation acceptée de ce profil et n'assigne qu'elle ; sans identifiant, ou rejouée, elle n'en assigne aucune autre ; la suivante reste proposée par le rappel de P305.03, avec lequel elle se livre ; tests : deux invitations acceptées, avec et sans intervention pour la seconde → les deux interventions atteintes l'une après l'autre ; rejeu → rien de plus ; identifiant d'une intervention étrangère → refus
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Onboarding/ServiceProviderOnboardingService.php:74-75,265-271`
 - Constat :
@@ -10693,10 +10709,13 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le cas demande deux invitations rapprochées ; sa fréquence n'est pas mesurée.
   - Établi comment : lecture ; test temporaire sur les routes réelles.
 - Piste : parcourir toutes les invitations acceptées dont le lien n'est pas consommé, ou lire celle que nomme le lien. Garde : deux invitations acceptées → les deux interventions atteintes.
+- Mesure (2026-12-24, 77932777c, mesureur) : test PHP temporaire (retiré ; routes réelles, base de test, limites de débit coupées, charge 4 à 5 sur 8 cœurs) → invité par A avec une intervention, assistant quitté, puis invité par B, même profil : avec une intervention de B, celle de B seule est montrée et assignée ; sans, rien n'est montré ni assigné ; dans les deux cas, celle de A reste sans prestataire après deux fins d'assistant. Relu : `acceptedInvitation()` prend la dernière invitation acceptée. Le constat tient. Classement : V7, la `Piste` propose deux options, et assigner toutes les interventions en attente en donnerait au prestataire une que l'écran, qui n'en montre qu'une, ne lui a pas fait lire.
+- Mesure (2026-12-24, 29646cff3, delegue) : relu l'entrée et `ServiceProviderOnboardingService` (`complete`, `demandeDOrigine`, `assignDeepLinkedRequest`, `echeanceDeReponse`, `acceptedInvitation`) ; aucun test lancé → le constat tient par lecture, aucune décision du porteur trouvée. Relevé en plus : la fin d'assistant est rejouable et choisit elle-même l'invitation ; si elle passait à la suivante, un simple rejeu assignerait une intervention que l'écran n'a pas montrée. Et `?sp=` nomme le profil, pas l'invitation : « lire celle que nomme le lien » demande un paramètre de plus. Recommandation : une intervention à la fois, jamais toutes d'un coup ; montrer celle de la plus récente invitation acceptée dont le lien n'est pas consommé et dont l'intervention est encore assignable, avec l'agence et l'échéance de cette invitation-là ; la fin d'assistant reçoit l'intervention affichée et n'assigne qu'elle ; la suivante reste proposée par le rappel de P305.03. Pas validé : sans ce rappel, la seconde intervention resterait hors d'atteinte après la première fin. Il manque la décision sur P305.03, dont celle-ci dépend.
+- Mesure (2026-12-24, a908b182e, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; recommandation de l'agent délégué reprise ; le prestataire n'est chargé que de l'intervention qu'il a lue ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : ce que voit et reçoit un prestataire qui a deux interventions jointes ».
 
 ### Petites améliorations : l'indicatif d'un numéro étranger et la démarche qui ne mène nulle part
 - Réf : P305.09
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/components/onboarding/invite/EtapeDuNumero.tsx:174-177`, `takussan-web/src/components/wizard/WizardDraftsBanner.tsx:54-63`, `takussan-web/src/app/onboarding/agent/page.tsx:49-52`
 - Constat :
@@ -10704,3 +10723,104 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Un agent retiré ou suspendu dont l'assistant avait un brouillon garde « 1 démarche en cours » sur son accueil. Son profil n'est plus dans la liste : le lien le renvoie à `/app` (lu). Le brouillon n'est purgé qu'à 90 jours (lu, `PurgeOldWizardDrafts`). Parcours entier à vérifier.
   - Établi comment : test Vitest temporaire pour le premier point, lecture pour le second.
 - Piste : n'afficher l'indicatif sénégalais que pour un numéro sénégalais ; ne pas proposer un brouillon dont le profil n'est plus actif. Garde : numéro étranger, et brouillon d'un profil absent de la liste.
+- Mesure (2026-12-24, 29646cff3, mesureur) : test Vitest temporaire (retiré) → `EtapeDuNumero` avec `+33612345678` affiche « +221 » puis « +33612345678 », alors que `PhoneInput`, avec la même valeur, n'affiche aucun préfixe ; test PHP temporaire (retiré ; routes réelles, base de test, appelant posé par Sanctum, charge 5,9 sur 8 cœurs) → agent avec un brouillon `agent-onboarding-{id}`, puis suspendu, ou retiré, par l'administrateur : `GET /api/me/profiles` rend une liste vide, `GET /api/me/wizard-drafts` rend toujours le brouillon, et `dashboard/me` passe au rôle `tenant` ; avec ce brouillon, `WizardDraftsBanner` affiche « Vous avez 1 démarche en cours. » et le lien `/onboarding/agent?agent=…`, et `profilAReprendre` sur une liste vide rend `null`. Relu : la page renvoie alors à `/app`, dont l'accueil commun monte le bandeau ; les pages du bailleur et du prestataire font de même. Les deux points tiennent ; le parcours n'a pas été joué dans un navigateur. Classement : A1, le contrat de `decomposerTelephone` (`lib/phone.ts` : autre indicatif, « aucun préfixe n'est affiché ») et celui du bandeau (TCK-250 : les brouillons que l'on peut reprendre) disent déjà l'attendu ; ne pas proposer le brouillon suffit, sans le supprimer, pour qu'un agent réactivé le retrouve.
+
+## Angle 306 — Le focus clavier après un geste
+
+*Exploré le 2026-12-24 sur `pre-dev` 82a337630, par l'explorateur, sans sous-agent. « Mesuré (banc) » : vrais composants et styles servis par Vite, API doublée au niveau de `fetch` et des actions serveur, Chrome sans fenêtre à 1440 × 900 piloté au clavier (Tab, Entrée, Échap), charge 6 à 12 sur 8 cœurs ; banc retiré. Limites : hors de la coque de `/app` et de `/super-admin`, un seul navigateur, aucun lecteur d'écran réel, ni Safari ni Firefox. Nuance sur l'intitulé de l'angle : quand l'élément focalisé disparaît ou se désactive, Chrome met le focus sur la page, mais garde la place ; Tab repart alors d'à côté, pas du haut. Le retour en haut de page ne vient que des menus et des dialogues (P306.01 à P306.03). Sains au banc : menu « ⋯ » d'un bien puis dialogue fermé par Échap, bien archivé, interrupteur d'une règle d'alerte, Échap dans la fiche d'une tâche, Échap après un refus dans un dialogue (le focus revient au déclencheur). Non joués : messagerie, kanbans, KYC, modération, assistants. Déjà relevé ailleurs : le focus à porter sur le champ refusé (reste de P287.09).*
+
+### Un geste choisi dans un menu renvoie le clavier en haut de la page, parce que le bouton du menu se désactive pendant l'envoi
+- Réf : P306.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/taches/TableauDeTaches.tsx:78`, `takussan-web/src/components/property-dashboard/PropertyRowActions.tsx:113`, `takussan-web/src/components/property-dashboard/PropertyHeaderActions.tsx:107`, `takussan-web/src/components/journee/ARegler.tsx:61`, `takussan-web/src/components/messages/InfosDuGroupe.tsx:336`, `takussan-web/src/components/rapports/alertes/AlertList.tsx:182`, `takussan-web/src/components/admin/reconciliation/reste/pieces.tsx:275`, `takussan-web/src/components/admin/super/radar/collecte/LigneDuSite.tsx:383`
+- Constat :
+  - Le bouton qui ouvre le menu porte `disabled` tant que le geste est en cours (lu, les huit lignes). Le menu se ferme au même moment et ne peut pas lui rendre le focus.
+  - mesuré (banc), page des tâches, « Reporter » puis « Demain » sur la 2e ligne, réponses de l'API en 120, 250 et 700 ms : le focus tombe sur la page, et Tab repart du premier élément du document, trois fois sur trois.
+  - mesuré (banc), liste des biens, « ⋯ » puis « Dupliquer » : même retour en haut.
+  - mesuré (banc), ablation : `disabled` retiré du bouton « Reporter », Tab repart de la ligne suivante.
+  - Pour les six autres menus, l'effet est déduit du même code (à vérifier).
+  - Établi comment : lecture ; banc ; ablation sur le tableau des tâches, à 120 ms.
+- Piste : garder le bouton focalisable pendant l'envoi (`aria-disabled`, ou `focusableWhenDisabled` déjà porté par `ui/button.tsx` depuis P287.09), au mieux dans `DropdownMenuTrigger`, pour tous les menus à la fois. Garde : un test de la primitive qui choisit une entrée, puis exige `aria-disabled` et non `disabled` sur le déclencheur ; jsdom ne perd pas le focus comme un navigateur.
+
+### Supprimer une règle d'alerte, un rôle ou une tâche renvoie le clavier en haut de la page : la liste est relue avant que le dialogue se ferme
+- Réf : P306.02
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/admin/super/alertes/ReglesDesAlertes.tsx:270-271`, `takussan-web/src/hooks/useApiQuery.ts:211-221`, `takussan-web/src/components/admin/roles/AgencyRolesConsole.tsx:180-181`, `takussan-web/src/components/taches/PageDesTaches.tsx:403`, `takussan-web/src/components/admin/roles/RevokeDelegationDialog.tsx:83-84`
+- Constat :
+  - À la fermeture, base-ui rend le focus au bouton qui a ouvert le dialogue, s'il est encore dans la page (lu, `FloatingFocusManager`). Ici la liste est relue d'abord : la ligne et son bouton n'y sont plus.
+  - `useApiMutation` attend toutes ses relectures avant d'appeler `onSuccess` (lu). Tout dialogue qui se ferme dans ce rappel est donc exposé.
+  - mesuré (banc), règle d'alerte, rôle d'agence, tâche supprimée depuis sa fiche : le focus tombe sur la page et Tab repart du premier élément du document.
+  - mesuré (banc), témoins où le dialogue se ferme avant la relecture (invitation annulée, bien supprimé) : Tab repart de la ligne suivante.
+  - mesuré (banc), ablation : relecture non attendue dans `ReglesDesAlertes`, Tab repart de la règle suivante.
+  - La révocation d'une délégation suit le même chemin (lu ; effet à vérifier).
+  - Établi comment : lecture ; banc ; ablation.
+- Piste : fermer le dialogue dès la réponse de l'écriture et relire ensuite, ou nommer où va le focus à la fermeture (`finalFocus` : la ligne voisine, sinon le titre de la liste). Le second choix met aussi le focus sur un élément réel, là où le premier le laisse sur la page. Garde : test de `ReglesDesAlertes` où la relecture ne répond pas : le dialogue est déjà fermé.
+
+### Tâche marquée faite depuis sa fiche : à la fermeture, le clavier repart du haut de la page
+- Réf : P306.03
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/taches/PageDesTaches.tsx:383-408`, `takussan-web/src/components/taches/FicheDeTache.tsx:276-308`, `takussan-web/src/components/ui/panneau-droit.tsx:100`
+- Constat :
+  - La tâche quitte la liste « En retard » pendant que la fiche reste ouverte (lu). La ligne d'où l'on venait n'existe plus à la fermeture.
+  - mesuré (banc) : « Marquer faite », puis « Fermer » : le focus tombe sur la page, Tab repart du premier élément du document. Sans changement de statut, Échap rend bien le focus à la ligne.
+  - Différence avec P306.02 : la fiche reste ouverte par choix, changer l'ordre de la relecture n'y ferait rien.
+  - `docs/design-guidelines.md:696` dit que le focus revient au déclencheur ; rien n'est écrit pour un déclencheur parti (lu).
+  - Établi comment : lecture ; banc.
+- Piste : à la fermeture, focus sur la ligne d'origine si elle existe, sinon sur la voisine, sinon sur le titre du groupe ; la règle vaudrait pour toute fiche ouverte depuis une liste. Garde : test qui ferme la fiche d'une tâche partie et lit la cible demandée.
+
+### Retirer une ligne ou cocher une tâche ne dit rien à un lecteur d'écran, et laisse le focus sur la page
+- Réf : P306.04
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/taches/PageDesTaches.tsx:114-124`, `takussan-web/src/components/favorites/suivi/OngletRecherches.tsx:193-240`, `takussan-web/src/components/admin-tags/TagsManager.tsx:149-159`, `takussan-web/src/components/media/MediaManager.tsx:263`, `takussan-web/src/components/bookings/detail/garants.tsx:64-88`
+- Constat :
+  - mesuré (banc), tâche cochée, recherche enregistrée supprimée, étiquette supprimée, photo supprimée : la ligne part, le focus passe sur la page. Tab reprend à la ligne suivante.
+  - mesuré (banc) : pendant ces gestes, aucune zone `aria-live`, `status` ou `alert` ne change. Témoin : un retrait de garant refusé écrit bien « Refusé » dans une zone d'alerte.
+  - Garant retiré : le focus se perd aussi, et rien n'est annoncé (mesuré, la ligne restant affichée au banc).
+  - La personne voyante voit la ligne partir. Celle qui écoute l'écran n'a ni phrase ni élément focalisé : l'effet exact dépend du lecteur d'écran (à vérifier).
+  - Établi comment : banc, avec un observateur des zones annoncées ; lecture.
+- Piste : après un retrait, focus sur la ligne voisine, comme le font déjà les étiquettes d'un client (`CustomerTagPicker.tsx:116-122`), sinon sur le titre de la liste ; une phrase d'état lue seulement (« Tâche marquée faite »). Le texte est à décider. Garde : un test par liste, focus sur la voisine et phrase présente.
+
+### Enregistrer ou annuler une modification en place fait perdre le focus au lieu de le rendre au bouton « Modifier »
+- Réf : P306.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/taches/FicheDeTache.tsx:107-133,240-271`, `takussan-web/src/components/admin-tags/TagsManager.tsx:126-146`, `takussan-web/src/components/admin/roles/AgentCommissionRateField.tsx:80,87-90`, `takussan-web/src/components/profile/ProfileReviewsList.tsx:732,805`
+- Constat :
+  - À l'ouverture, le champ prend bien le focus (mesuré). À la fermeture, rien n'est prévu : le champ et ses boutons sont démontés (lu).
+  - mesuré (banc), titre d'une tâche enregistré, étiquette renommée par Entrée, renommage abandonné par Échap, taux de commission enregistré ou annulé : focus sur la page dans les cinq cas.
+  - Tâche et étiquette : Tab reprend sur « Modifier » ou « Renommer ». Taux de commission : Tab saute le bouton « Modifier le taux », qui est au-dessus, et part plus loin (mesuré).
+  - « Supprimer la tâche » remplace son bouton par « Confirmer » et « Annuler » : focus sur la page, Tab va sur « Confirmer la suppression » (mesuré).
+  - La réponse à un avis suit la même forme (lu, non jouée).
+  - Établi comment : lecture ; banc.
+- Piste : rendre le focus au bouton qui a ouvert l'édition, et le poser sur « Annuler » quand une confirmation remplace un bouton. Garde : un test par composant, focus sur le bouton après Entrée et après Échap.
+
+### Page suivante et « Voir plus » : le bouton se désactive sous le focus, et appuyer une seconde fois ne fait rien
+- Réf : P306.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/notifications/NotificationsHistory.tsx:274,283`, `takussan-web/src/components/console/Pagination.tsx:82,94`, `takussan-web/src/components/taches/PageDesTaches.tsx:363`, `takussan-web/src/components/customer-dashboard/fiche/FilDuClient.tsx:515`, `takussan-web/src/components/admin/ModerationWorkspace.tsx:399`
+- Constat :
+  - Historique des notifications : « Suivante » est désactivé pendant chaque lecture (lu). mesuré (banc), de la page 1 à la page 2 sur 4 : le focus passe sur la page et y reste, alors que le bouton est de nouveau actif. Tab part après lui : il faut revenir en arrière (Maj+Tab) pour chaque page.
+  - Aucune zone annoncée ne change au passage à la page 2 (mesuré).
+  - Pagination commune de la console : le focus n'est perdu qu'en arrivant à la dernière page (mesuré), ou à la première (lu).
+  - « Voir plus » des tâches, dernière page : le bouton disparaît, Tab part après la liste, donc après les lignes qui viennent d'arriver (mesuré).
+  - Le fil d'un client et la modération désactivent aussi leur bouton pendant la lecture (lu, non joués).
+  - Établi comment : lecture ; banc.
+- Piste : garder ces boutons focalisables (`focusableWhenDisabled`) pendant la lecture et au bord ; après un « Voir plus » qui épuise la liste, focus sur la première ligne ajoutée. Garde : test de `Pagination` à la dernière page et de `NotificationsHistory` pendant la lecture.
+
+### Un refus dans un dialogue de suppression fait perdre le focus : la correction de P287.09 n'a touché que quelques dialogues
+- Réf : P306.07
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-web/src/components/documents/fiche/SuppressionDuDocument.tsx:65`, `takussan-web/src/components/property-dashboard/useGestesRapides.tsx:217,245`, `takussan-web/src/components/admin/equipe/LesInvitations.tsx:351-372`, `takussan-web/src/components/ui/button.tsx:97-115`
+- Constat :
+  - P287.09 (TCK-3413) a gardé le focus sur le bouton d'envoi pendant la requête. mesuré : `grep -rl focusableWhenDisabled takussan-web/src` hors tests → cinq composants et la primitive.
+  - mesuré : `grep` des `disabled={…}` liés à une attente (`isPending`, `enCours`, `loading`…) sous `src/components` et `src/app` → 740 lignes dans 342 fichiers. Toutes ne perdent pas le focus : un bouton que l'on n'a pas activé n'est pas concerné.
+  - mesuré (banc), suppression d'un document refusée : focus sur la page, Tab repart de « Fermer », et non du bouton pour réessayer. Échap ferme encore et rend le focus au déclencheur.
+  - Le refus, lui, est annoncé (`role="alert"`, lu).
+  - Établi comment : lecture ; comptes ; banc.
+- Piste : porter la règle dans la primitive plutôt que dialogue par dialogue : un attribut d'attente de `Button` (par exemple `enAttente`) qui pose `aria-disabled` et garde le focus. Garde : test de la primitive, et relevé des boutons d'envoi des dialogues qui portent encore `disabled` seul.
