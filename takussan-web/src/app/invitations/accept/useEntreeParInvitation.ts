@@ -49,7 +49,7 @@ interface Options {
   readonly onMotDePasse: () => void;
 }
 
-/** Le refus qui demande de se connecter à un AUTRE compte : son adresse masquée, s'il y en a une. */
+/** Le refus dont l'issue est de se connecter : l'adresse masquée du compte, si l'API la donne. */
 export interface ConnexionDemandee {
   readonly emailMasque: string | null;
 }
@@ -230,8 +230,15 @@ export function useEntreeParInvitation({ jeton, parSms, numeroModifiable = false
         revenirSurUnRefus(t('fermee'));
         return;
       }
+      if (codeErreur === 'invitation.email_mismatch' || codeErreur === 'invitation.phone_mismatch') {
+        // TCK-3791 — personne n'est connecté ici : le compte en cause est celui du numéro.
+        revenirSurUnRefus(t('numeroDUnAutreCompte'));
+        return;
+      }
       if (err.status === 403 || err.status === 409) {
-        revenirSurUnRefus(err.status === 403 ? t('mauvaisCompte') : t('fermee'));
+        // TCK-3791 (P329.06) — la phrase de l'API dit la raison, comme par le mot de passe ; un membre n'a qu'à se connecter.
+        if (codeErreur === 'invitation.already_member') setConnexionDemandee({ emailMasque: null });
+        revenirSurUnRefus(messageErreurApi(err, tRacine, t('fermee')));
         return;
       }
       if (err.status === 423 || codeErreur === 'account_locked') setErreur(t('verrouille'));

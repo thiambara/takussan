@@ -26422,7 +26422,8 @@
       "appelIndisponible": "L’appel n’est pas disponible pour le moment. Renvoyez le code par SMS.",
       "codeInvalideEssais": "{n, plural, =0 {Ce n’est pas le bon code. Il ne vous reste plus d’essai : demandez un nouveau code.} one {Ce n’est pas le bon code. Il vous reste # essai avant d’en demander un autre.} other {Ce n’est pas le bon code. Il vous reste # essais avant d’en demander un autre.}}",
       "indicatifNonServi": "Les codes par SMS ne sont pas envoyés vers cet indicatif.",
-      "indicatifNonServiMotDePasse": "Les codes par SMS ne sont pas envoyés vers cet indicatif. Utilisez plutôt un mot de passe."
+      "indicatifNonServiMotDePasse": "Les codes par SMS ne sont pas envoyés vers cet indicatif. Utilisez plutôt un mot de passe.",
+      "numeroDUnAutreCompte": "Le compte de ce numéro n’est pas celui que cette invitation attend. Utilisez un autre numéro."
     },
     "rejoindre": "Rejoindre {agence}",
     "meConnecter": "Me connecter",

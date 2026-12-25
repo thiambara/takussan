@@ -26422,7 +26422,8 @@
       "appelIndisponible": "Calls are not available right now. Resend the code by text message.",
       "codeInvalideEssais": "{n, plural, =0 {That’s not the right code. You have no attempts left: request a new code.} one {That’s not the right code. You have # attempt left before requesting another one.} other {That’s not the right code. You have # attempts left before requesting another one.}}",
       "indicatifNonServi": "Text message codes are not sent to this country code.",
-      "indicatifNonServiMotDePasse": "Text message codes are not sent to this country code. Use a password instead."
+      "indicatifNonServiMotDePasse": "Text message codes are not sent to this country code. Use a password instead.",
+      "numeroDUnAutreCompte": "The account for this number is not the one this invitation expects. Use another number."
     },
     "rejoindre": "Join {agence}",
     "meConnecter": "Sign in",
