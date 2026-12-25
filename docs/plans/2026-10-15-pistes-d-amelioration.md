@@ -7590,7 +7590,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Numéro vérifié remplacé par l'API : si le SMS au nouveau numéro ne part pas, l'ancien titulaire n'est jamais prévenu
 - Réf : P308.06
-- Statut : validé — le numéro reste écrit quand le SMS échoue (TCK-2197 inchangé), et l'ancien titulaire est prévenu une fois, dès l'écriture : un SMS à l'ancien numéro et l'avis au compte, même si le SMS au nouveau numéro ne part pas ; le délai, le quota et l'adresse se jugent avant de consommer la preuve, sans rien révéler à qui n'a pas de preuve juste ; tests : 503 puis réussite → un seul SMS et un seul avis ; 429 → la même preuve sert encore ; spec : ADR-0033, amendée par la session
+- Statut : fait · TCK-3640
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/Auth/PhoneVerificationController.php:64-119`, `takussan-api/app/Services/Auth/PhoneChangeGuard.php:67-83,113-120`
 - Constat :
@@ -7603,6 +7603,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : prévenir dès que le numéro est écrit, ou ne l'écrire que si l'envoi a réussi ; juger délai, quota et adresse avant la preuve, qui reste la dernière vérification, sans rien révéler de plus à qui ne l'a pas. Tests : 503 puis réussite → un avis à l'ancien numéro, un seul ; 429 → la preuve sert encore.
 - Mesure (2026-12-25, cac94b035, mesureur) : relu les lignes citées, exactes ; test PHP temporaire (retiré ; requêtes HTTP, base de test, SMS simulés, limiteurs de route éteints, charge 6 à 8 sur 8 cœurs) → plafond du jour atteint : 503 `sms_capacity_reached`, numéro déjà remplacé et non vérifié ; second essai, sans preuve : 200, ni SMS à l'ancien numéro ni avis au compte. Même suite avec un fournisseur en panne au lieu du plafond (503 `phone.sms_undelivered`, puis 200, ni SMS ni avis), cas que le constat ne jouait pas. Quota du nouveau numéro épuisé avec un code à l'ancien : 429 `phone.send_limit_day`, puis le même code avec un autre numéro : 403 `phone.change_requires_proof`. Le cas de `PUT /api/auth/profile` et la portée à l'écran sont lus, non joués. Le constat tient pour ce qui est joué. Classement : V2, preuve et avis d'un identifiant de connexion ; TCK-2197 a gardé exprès le numéro écrit sur ce 503, le changer revient au porteur. Recommandation : garder l'écriture et prévenir une fois, dès qu'elle a lieu, même si le SMS échoue.
 - Mesure (2026-12-25, a40ff7baf, humain) : décision 190 du porteur du 2026-12-25 (« je valide tout »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V2 : remplacement d'un numéro vérifié, sa preuve et son avis ».
+- Mesure (2026-12-25, d81d040c4, implementeur) : reproduit : 503 (plafond du jour, puis fournisseur en panne) sans aucun avis, et second essai muet ; délai, quota ou adresse refusés, puis 403 avec le même code → `PhoneResendAvantEcritureTest` (deux pannes, un seul SMS et un seul avis), `PhoneChangeProofTest` (trois obstacles, même code accepté ensuite, obstacle tu sans preuve) ; ablations : avis retiré → 4 rouges, code consommé avant le geste → 3.
 
 ### Petites améliorations : code d'accueil consommé avant la transaction, plafonds comptés pour des SMS non partis
 - Réf : P308.07
