@@ -10089,7 +10089,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Une contre-offre part sur un bien déjà vendu, et le client qui l'accepte est refusé
 - Réf : P327.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : ce que devient la contre-offre d'un bien vendu, chez l'agence et chez le client
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Booking/GestesDeLaReservation.php:141-154,367-376,403-405,430-433`, `takussan-api/app/Services/Booking/BookingCounterOfferService.php:63-111,113-135`
 - Constat :
@@ -10099,10 +10099,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Même issue pour une contre-offre partie avant la vente : `accept()` passe par le même `confirm()` (lu).
   - Établi comment : lecture, puis test temporaire par HTTP.
 - Piste : faire lire à `contreProposable()` et à `refusDeLaContreOffre()` la règle du bien vendu que porte `conflitALaConfirmation()`, droits compris. Test : bien `sold` → contre-offre refusée, `counter_offer` et `answer_counter_offer` à faux ; décliner reste possible.
+- Mesure (2026-12-25, 75098f359, mesureur) : relu `contreProposable()`, `refusDeLaContreOffre()`, `conflitALaConfirmation()`, `propose()`, `accept()` et `lockOpen()` ; test temporaire par HTTP (retiré ; départs posés par fabrique, base de test, avis simulés, horloge au 2026-11-11, charge 5 à 6 sur 8 cœurs), une offre en attente, bien `available` (témoin) puis `sold` → témoin : contre-offre 201, acceptée 200 ; bien vendu avant la contre-offre : `confirm = false`, `counter_offer = true`, `POST …/counter-offers` 201 et un avis au client, `answer_counter_offer = true`, `accept` 422 `booking.property_unavailable`, offre toujours `pending` ; bien vendu après la contre-offre : même refus, ce que le constat donnait pour lu. Décliner rend 200 dans les deux cas. Le constat tient en entier. La piste se contredit sur un point : `gestes.ts:106` ne montre « Accepter » et « Décliner » que si `answer_counter_offer` est vrai, donc le passer à faux ferait aussi disparaître « Décliner ». Classement : V7, la décision de P300.08 ne juge que la confirmation ; refuser la contre-offre retire un geste permis, et l'écran du client doit dire autre chose. Recommandation : refuser `propose()` sur un bien `sold` (`booking.property_unavailable`, `counter_offer` à faux) ; pour le client, reprendre ce que TCK-3245 fait d'un bien supprimé (`bienSupprime` de `ReponseALaContreOffre` : « Ce bien n’est plus disponible. », « Décliner » seul), `answer_counter_offer` restant vrai. Aucun texte neuf.
 
 ### Archiver un bien sous bail réussit sans un mot, et son loyer en retard quitte les tuiles
 - Réf : P327.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : refuser l'archivage sous bail, ou le dire et garder le bien dans les comptes
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Property/GestesDuBien.php:88-108,146`, `takussan-api/app/Services/Property/PropertyListScope.php:46-54`, `takussan-api/app/Http/Controllers/Api/PropertyPortfolioController.php:61-98`, `takussan-web/src/components/property-dashboard/useGestesRapides.tsx:201-215`
 - Constat :
@@ -10112,10 +10113,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - L'exclusion des biens archivés du portefeuille est une décision (P127.04) ; elle n'avait pas envisagé un bail encore en cours. La page des baux et des impayés n'a pas été relue : à vérifier.
   - Établi comment : lecture, puis test temporaire par HTTP.
 - Piste : soit refuser l'archivage sous bail ouvert, avec le code de la suppression, soit le laisser et le dire dans le dialogue, en gardant le bien dans les comptes tant que son bail court. Test : bien archivé sous bail en retard → refus, ou `rent_late` inchangé.
+- Mesure (2026-12-25, 75098f359, mesureur) : relu `GestesDuBien::refusDeSupprimer()`, `PropertyListScope`, `PropertyPortfolioController::summary()` et le dialogue d'archivage ; test temporaire par HTTP (retiré ; départs posés par fabrique, base de test, avis simulés, horloge au 2026-11-11, charge 5 à 6 sur 8 cœurs), un bien par statut, sous bail `active`, un loyer de 300 000 F en retard → suppression 422 `property.has_open_lease` ; `PUT …/status` à `archived` 200, aucun avis, bail toujours `active` ; `total`, `occupied` et `rent_late` 1 → 0, `rent_late_amount` 300 000 → 0 ; vers `sold` et `unavailable`, les quatre chiffres ne bougent pas. Ce que le constat laissait à vérifier : le bail reste dans `GET /api/leases`, son retard reste au résumé des baux (`rent_late` = 1) et au tableau de l'agence (`overdue_count` = 1, `overdue_amount` = 300 000). Le constat tient, sa portée est donc les seules tuiles de la page des biens : le retard ne disparaît pas, deux écrans se contredisent. Le départ de l'entrée était un bien `rented` ; ici il était `available`. Classement : V7, deux options, et le refus retire un geste permis. Recommandation : refuser l'archivage tant qu'un bail est ouvert (`Lease::OPEN_STATUSES`), avec le code `property.has_open_lease`, à l'unité comme en lot (motif par bien), `abilities.archive` compris ; à juger avec P327.03 et P327.04.
 
 ### « Archiver » en lot retire des biens au premier clic, sans confirmation ni liste de ce qui y est ouvert
 - Réf : P327.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : la confirmation du lot, son texte et ce qu'elle montre
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/property-dashboard/PropertyList.tsx:137-159,207-216,465-480`, `takussan-api/app/Services/Property/PropertyBulkArchiveService.php:55-105`
 - Constat :
@@ -10125,10 +10127,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - La console `/super-admin`, elle, confirme son lot et demande un motif (lu, textes `superAdmin.biens.archivage`).
   - Établi comment : lecture, puis test temporaire par HTTP pour l'API.
 - Piste : confirmer les deux gestes de lot comme à l'unité, avec le nombre de biens et ceux qui portent un bail, un séjour ou une visite à venir. Test : clic sur « Archiver » → aucune requête avant la confirmation.
+- Mesure (2026-12-25, 75098f359, mesureur) : relu `PropertyList.tsx` (`onArchive` et `onUnpublish` appellent `runBatch`, qui part au clic), l'en-tête de `useGestesRapides.tsx` (« Archiver et Dépublier se confirment », décision du 2026-11-12, pour le menu d'un bien) et `PropertyBulkArchiveService::archive()`, qui ne juge que le droit et « déjà archivé » ; test temporaire par HTTP (retiré ; départs posés par fabrique, base de test, avis simulés, horloge au 2026-11-11, charge 5 à 6 sur 8 cœurs), `POST /api/properties/bulk-archive` sur un bien au séjour confirmé et un bien sous bail actif → 200, `archived: 2`, `failed: []` ; le bien relu est `archived`, `private`, sans `published_at`. Le clic lui-même est lu, pas joué. Le constat tient en entier. Classement : V7, la décision du 2026-11-12 vise le geste à l'unité, et la confirmation du lot demande un texte neuf et le choix de ce qu'elle liste. Recommandation : le même dialogue que l'unité, avec le nombre de biens, pour « Archiver » et « Dépublier » ; pour les engagements, compter les biens au bail, au séjour ou à la visite ouverts, ou laisser l'API les refuser un par un si P327.02 est tranchée ainsi.
 
 ### Passer un bien à la nuit « Loué », « Vendu », « En maintenance » ou « Archivé » ne montre aucun de ses séjours confirmés
 - Réf : P327.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : montrer les séjours à venir avant tout statut qui retire le bien
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Property/DemandesOuvertes.php:52-66`, `takussan-web/src/components/property-dashboard/PasserLeBienDialog.tsx`, `takussan-web/src/components/property-dashboard/useGestesRapides.tsx:240-262`
 - Constat :
@@ -10139,10 +10142,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Un séjour confirmé interdit pourtant la suppression (`property.has_confirmed_booking`).
   - Établi comment : lecture, puis test temporaire par HTTP.
 - Piste : ajouter les séjours à venir à `open-requests`, et montrer cette liste avant tout statut qui retire le bien, sans rien annuler d'office. Test : séjour confirmé à venir → servi ; séjour terminé → absent.
+- Mesure (2026-12-25, 75098f359, mesureur) : relu `DemandesOuvertes::reservations()` (`application` et `offer` seulement), `PasserLeBienDialog.tsx` et `changerStatut` de `useGestesRapides.tsx` (dialogue pour `rented` et `sold`, geste direct pour les autres) ; test temporaire par HTTP (retiré ; départs posés par fabrique, base de test, avis simulés, horloge au 2026-11-11, charge 5 à 6 sur 8 cœurs), bien à la nuit, un séjour confirmé dans dix jours et une demande en attente → `open-requests` rend `bookings: []`, `visits: []` ; `PUT …/status` à `rented`, `archived`, `sold`, `unavailable` et `under_maintenance` 200, aucun avis, séjour toujours `confirmed`, `abilities.pay = true` pour le client, et suppression refusée 422 `property.has_confirmed_booking`. Le constat tient en entier ; `rented`, que son titre cite sans l'avoir joué, se comporte de même. Classement : V7, TCK-3542 a laissé les séjours hors de la liste parce que la décision ne les nommait pas, et étendre le dialogue à trois statuts change des gestes directs. Recommandation : ajouter à `open-requests` les séjours confirmés ou en attente non terminés, et ouvrir ce dialogue pour les cinq statuts, rien n'étant coché ni annulé d'office.
 
 ### Une demande restée en attente s'accepte encore sur un bien vendu ou archivé, alors qu'une demande neuve y est refusée
 - Réf : P327.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : quelles demandes en attente s'acceptent encore sur un bien vendu ou archivé
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Model/BookingService.php:55-62,99-103,311-345`, `takussan-api/app/Services/Booking/GestesDeLaReservation.php:397-427`, `takussan-web/src/components/bookings/BookingDetail.tsx:695`
 - Constat :
@@ -10152,10 +10156,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - P300.08 a mesuré la candidature sur `sold`, `unavailable` et `under_maintenance`, et tranché de ne rien changer pour ces deux derniers. Le statut `archived` et la nature `séjour` n'y ont pas été jugés.
   - Établi comment : lecture, puis test temporaire par HTTP.
 - Piste : pour `archived`, refuser toute confirmation ; pour `sold`, refuser aussi le séjour et la candidature, ou avertir comme pour « Loué ». À trancher avec la règle de P300.08. Test : un cas par nature et par statut, droits compris.
+- Mesure (2026-12-25, 75098f359, mesureur) : relu `UNBOOKABLE_STATUSES`, `BookingService::confirm()`, `conflitALaConfirmation()` et `BookingDetail.tsx:695` ; test temporaire par HTTP (retiré ; départs posés par fabrique, base de test, avis simulés, horloge au 2026-11-11, charge 5 à 6 sur 8 cœurs), une demande en attente par nature et par statut → séjour : `abilities.confirm = true` et confirmation 200 sur `archived`, `sold`, `unavailable` et `under_maintenance`, puis `pay = true` pour le client, alors qu'un séjour neuf y rend 422 `booking.property_unavailable` ; candidature : 200 sur les quatre ; offre : 200 sur `archived`, `unavailable` et `under_maintenance`, 422 sur `sold` seulement. L'acceptation d'une contre-offre sur un bien `archived` n'a pas été rejouée ; elle passe par le même `confirm()` (lu). Le constat tient ; en plus, la candidature sur un bien `sold` s'accepte aussi. Classement : V7, P300.08 a voulu que la seule offre sur un bien `sold` soit refusée ; en refuser d'autres retire un geste permis. Recommandation : refuser toute confirmation sur un bien `archived`, et le séjour et la candidature sur un bien `sold`, par `booking.property_unavailable`, `abilities.confirm` compris ; laisser `rented`, `unavailable` et `under_maintenance` comme décidé. Un séjour vendu avec le bien peut se vouloir : c'est le point à trancher.
 
 ### « Proposer un autre créneau » est offert au visiteur d'un bien retiré, et le dialogue rend toujours « L'action n'a pas abouti. »
 - Réf : P327.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : servir des créneaux au visiteur d'un bien retiré, ou fermer « proposer »
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Visit/GestesDeLaVisite.php:136-140,404-430`, `takussan-web/src/lib/visites/useCreneaux.ts:33-52`, `takussan-web/src/components/visits/dialogues-de-la-visite.tsx:58,127-131`, `takussan-web/src/components/visits/fiche/gestes.ts:57`
 - Constat :
@@ -10165,10 +10170,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - mesuré, `POST …/reschedule` appelé directement → 200 dans les cinq cas : l'API accepte ce que l'écran ne peut pas envoyer. Un bien en maintenance quelques jours perd ainsi ses reports de visite.
   - Établi comment : lecture, puis test temporaire par HTTP ; le dialogue n'a pas été joué au navigateur.
 - Piste : servir au demandeur les créneaux de SA visite par une route authentifiée, ou fermer `propose` sur un bien vendu ou archivé et le dire. Test : `propose = true` implique des créneaux lisibles par le même lecteur.
+- Mesure (2026-12-25, 75098f359, mesureur) : relu `peutProposerUnCreneau()`, `proposerUnCreneau()`, `useCreneaux.ts`, le dialogue et `PublicPropertySlugRequest::property()`, dont la portée `public()` rend le 404 ; test temporaire par HTTP (retiré ; départs posés par fabrique, base de test, avis simulés, horloge au 2026-11-11, charge 5 à 6 sur 8 cœurs), visite confirmée, lue par son visiteur → bien `available` (témoin) : créneaux 200 ; bien `archived`, `sold`, `unavailable`, `under_maintenance` ou `rented` : `abilities.propose = true`, `property.slug` servi (donc bouton montré, `gestes.ts`), créneaux 404, et `POST …/reschedule` 200. Le dialogue affiche alors `visitPlanning.actionError` et garde son bouton éteint faute d'heure (lu, pas joué au navigateur). Le constat tient en entier. Classement : V7, la piste a deux issues et aucune n'est écrite. Recommandation : les deux, selon le statut : pour `unavailable`, `under_maintenance` et `rented`, une route de créneaux authentifiée, rattachée à la visite et jugée par `PropertyVisitPolicy::reschedule` ; pour `sold` et `archived`, `propose` à faux, et la même règle dans `proposerUnCreneau()`.
 
 ### Le visiteur et le client n'apprennent pas que le bien est retiré : le rappel de visite part quand même, et « Voir le bien » mène à une page introuvable
 - Réf : P327.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : ce que le visiteur et le client apprennent d'un bien retiré, et le sort du rappel
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Jobs/SendPropertyVisitReminders.php:75-150`, `takussan-api/app/Services/Property/EtatPublicDuBien.php:67-100`, `takussan-web/src/components/visits/fiche/pieces.tsx:157-165`, `takussan-web/src/components/bookings/BookingDetail.tsx:296-304`
 - Constat :
@@ -10178,10 +10184,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Une visite peut rester voulue sur un bien indisponible : le rappel n'est pas toujours faux, son silence sur l'état du bien l'est.
   - Établi comment : lecture, puis test temporaire (HTTP et tâche jouée).
 - Piste : au moment du geste, montrer les visites à venir pour tous les statuts qui retirent le bien ; côté client, ne plus lier une page fermée, et dire l'état du bien. Décider si le rappel part encore pour un bien vendu ou archivé.
+- Mesure (2026-12-25, 75098f359, mesureur) : relu `SendPropertyVisitReminders::notifyFor()` (seule l'agence suspendue change l'avis), `pieces.tsx` (`CarteLieu`), `BookingDetail.tsx` (`lienDuBien`) et `PropertyVisitResource`, dont le bloc `property` ne sert pas le statut ; test temporaire par HTTP (retiré ; départs posés par fabrique, base de test, avis simulés, horloge au 2026-11-11, charge 5 à 6 sur 8 cœurs), visite confirmée dans 40 minutes → pour `archived`, `sold`, `unavailable`, `under_maintenance` et `rented` : aucun avis au changement de statut, puis `visit.reminder` au visiteur, comme pour le témoin `available` ; `GET /api/public/properties/{slug}/status` → 404 pour `archived`, `sold`, `withdrawn` (deux fois) et `rented` pour les autres. Le grep du constat rend toujours la seule ligne `BookingDetail.tsx:695`. Le constat tient ; une nuance sur le titre : la page n'est introuvable que pour un bien `archived`, les autres ont un état public. Classement : V7, l'avis, le texte et le sort du rappel sont des choix. Recommandation : ne plus lier la page d'un bien archivé et dire l'état du bien sur les deux fiches ; garder le rappel pour `rented`, `unavailable` et `under_maintenance` ; pour `sold` et `archived`, demander à l'agence, au moment du geste, d'annuler ou de garder les visites (la liste de P327.04), sans couper le rappel d'office.
 
 ### Archiver ou vendre coupe l'export du calendrier : un séjour confirmé ici disparaît du flux lu par Airbnb ou Booking
 - Réf : P327.08
-- Statut : à mesurer
+- Statut : retenu · à valider — V6 : ADR-0041 § 5 ferme l'export d'un bien archivé ou vendu
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Public/IcalExportController.php:36-57`, `takussan-api/app/Models/Property.php:1232-1246`, `docs/adr/0041-indisponibilites-et-echange-ical.md:67-73`
 - Constat :
@@ -10191,6 +10198,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - L'import s'arrête en même temps (lu, `SyncPropertyCalendarFeedsJob.php:43`), et ni l'un ni l'autre n'est dit à l'archivage.
   - Établi comment : lecture, puis test temporaire par HTTP.
 - Piste : garder l'export ouvert jusqu'à la fin du dernier séjour confirmé, par un amendement d'ADR-0041, ou refuser l'archivage tant qu'il en reste un (voir P327.04). Test : séjour confirmé à venir, bien archivé → export 200.
+- Mesure (2026-12-25, 75098f359, mesureur) : relu `IcalExportController`, `Property::hasHostCalendar()`, `SyncPropertyCalendarFeedsJob` et ADR-0041 § 5 ; test temporaire par HTTP (retiré ; départs posés par fabrique, base de test, avis simulés, horloge au 2026-11-11, charge 5 à 6 sur 8 cœurs), bien à la nuit, un séjour confirmé dans dix jours, jeton d'export généré → `available`, `rented`, `unavailable` et `under_maintenance` : export 200 avec un « Réservé » ; `archived` et `sold` : 404, séjour toujours `confirmed`. L'effet chez l'autre plateforme n'est pas établi : une recherche web ne trouve pas de texte officiel d'Airbnb, seulement des témoignages d'hôtes qui se contredisent (nuits rouvertes après un import en échec, ou restées bloquées). La nuit vendue deux fois reste donc un risque, non un fait. Le constat tient pour ce qu'il mesure. Classement : V6, le 404 est la règle écrite de l'ADR ; la changer demande un amendement. Recommandation : garder l'export ouvert, en lecture, tant qu'un séjour confirmé n'est pas terminé, l'import restant fermé ; sans objet pour l'archivage si P327.04 finit par le refuser sous séjour confirmé.
 
 ### Le formulaire refuse un bail sur un bien archivé, l'API l'accepte et l'active
 - Réf : P327.09
