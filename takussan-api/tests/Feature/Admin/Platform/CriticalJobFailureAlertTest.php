@@ -10,6 +10,7 @@ use App\Jobs\Invoice\SendOverdueRemindersJob;
 use App\Jobs\Lease\ApplyLateFeesJob;
 use App\Jobs\Lease\ConfirmEarlyTerminationsJob;
 use App\Jobs\Lease\ExpireEndedLeasesJob;
+use App\Jobs\Lease\ExtendOpenEndedSchedulesJob;
 use App\Jobs\SendAdminAlert;
 use App\Jobs\SendLeasePaymentReminders;
 use App\Jobs\SendPropertyVisitReminders;
@@ -39,6 +40,7 @@ class CriticalJobFailureAlertTest extends TestCase
             'relances de factures' => [SendOverdueRemindersJob::class],
             // P282.08 (TCK-3500) — bail, réservation, calendrier.
             'baux échus' => [ExpireEndedLeasesJob::class],
+            'échéanciers prolongés' => [ExtendOpenEndedSchedulesJob::class],
             'résiliations anticipées' => [ConfirmEarlyTerminationsJob::class],
             'séjours menés' => [CompleteEndedBookingsJob::class],
             'demandes à échéance propre' => [ExpireBookings::class],

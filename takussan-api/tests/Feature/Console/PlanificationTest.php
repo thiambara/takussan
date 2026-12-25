@@ -15,6 +15,7 @@ use App\Jobs\Invoice\SendOverdueRemindersJob;
 use App\Jobs\Lease\ApplyLateFeesJob;
 use App\Jobs\Lease\ConfirmEarlyTerminationsJob;
 use App\Jobs\Lease\ExpireEndedLeasesJob;
+use App\Jobs\Lease\ExtendOpenEndedSchedulesJob;
 use App\Jobs\Notifications\SendNotificationDigestJob;
 use App\Jobs\Permissions\ProcessRoleDelegationsJob;
 use App\Jobs\Privacy\PurgeExpiredDataExports;
@@ -76,6 +77,7 @@ class PlanificationTest extends TestCase
         [RenewAgencySubscriptionPeriods::class, '20 2 * * *', self::UTC, true],
         [ConfirmEarlyTerminationsJob::class, '0 3 * * *', self::UTC, true],
         [ExpireEndedLeasesJob::class, '15 3 * * *', self::UTC, true],
+        [ExtendOpenEndedSchedulesJob::class, '20 3 * * *', self::UTC, true],
         [CompleteEndedBookingsJob::class, '30 3 * * *', self::UTC, true],
         [SendLeasePaymentReminders::class, '0 8 * * *', self::UTC, false],
         [SendSavedSearchAlerts::class, '0 9 * * *', self::UTC, true],

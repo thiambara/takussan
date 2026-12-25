@@ -132,6 +132,7 @@ const EVENEMENTS_CONNUS = new Set([
   'deleted',
   'lease_rent_reviewed',
   'lease_expired',
+  'lease_schedule_gap',
   'tenant_welcomed',
   'deposit_refunded',
   'deposit_refund_reversed',

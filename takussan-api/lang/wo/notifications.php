@@ -1038,6 +1038,12 @@ return [
                 'body' => 'Le loyer du bail :reference pour :property passe de :old à :new à partir du :effective_date.',
                 'sms' => 'Takussan : loyer du bail :reference révisé (:old -> :new) au :effective_date.',
             ],
+            // TCK-3627 (P299.03) — à l'agence, une fois par mois manquant.
+            'schedule_gap' => [
+                'title' => '{1} Un mois sans loyer : bail :reference|[0,*] :count mois sans loyer : bail :reference',
+                'body' => '{1} Aucun loyer n\'a été émis en :from pour le bail :reference (:property). Il n\'est pas créé d\'office : saisissez-le s\'il est dû.|[0,*] Aucun loyer n\'a été émis pour :count mois du bail :reference (:property), entre :from et :to. Ils ne sont pas créés d\'office : saisissez ceux qui sont dus.',
+                'sms' => '{1} Takussan : aucun loyer émis en :from pour le bail :reference.|[0,*] Takussan : :count mois sans loyer émis pour le bail :reference, entre :from et :to.',
+            ],
         ],
         // TCK-2913 (ADR-0098, amendement B) — l'état des lieux signé par les deux parties : son PDF.
         'inventory' => [

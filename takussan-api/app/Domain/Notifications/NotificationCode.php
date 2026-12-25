@@ -232,6 +232,9 @@ enum NotificationCode: string
     /** TCK-2642 — le loyer d'un bail a été révisé : le bailleur en est prévenu, comme le locataire. */
     case LeaseRentReviewedLandlord = 'lease.rent_reviewed_landlord';
 
+    /** TCK-3627 (P299.03) — des mois passés d'un bail sans fin n'ont aucun loyer : à l'agence, une fois. */
+    case LeaseScheduleGap = 'lease.schedule_gap';
+
     /**
      * TCK-2913 (ADR-0098, amendement B) — l'état des lieux est signé par les deux parties : son PDF
      * (empreinte figée) se télécharge depuis sa fiche. Au locataire, au bailleur du bail et à l'agence (TCK-3533).
@@ -452,7 +455,7 @@ enum NotificationCode: string
             self::PropertyCalendarConflict, self::PropertyCalendarFeedFailing => NotificationType::System,
             self::LeaseSignatureRequested, self::LeaseSignedByParty,
             self::LeaseSignatureCompleted => NotificationType::Lease,
-            self::LeaseRentReviewedLandlord /* TCK-2642 */ => NotificationType::Lease,
+            self::LeaseRentReviewedLandlord /* TCK-2642 */, self::LeaseScheduleGap /* TCK-3627 */ => NotificationType::Lease,
             self::InventorySignatureWithdrawn, self::InventorySignedPdfAvailable /* TCK-2913 */ => NotificationType::Lease,
             self::PayoutAwaitingApproval, self::PayoutDue, self::PayoutProcessed, self::PayoutFailed,
             self::PayoutMethodAdded, self::PayoutMethodUpdated, self::PayoutMethodRemoved,
@@ -535,6 +538,8 @@ enum NotificationCode: string
             self::LeasePaymentLateFeeRefunded, self::LeasePaymentLateFeeRefundedLandlord => null,
             // TCK-3535 — l'écran de paiements promet cet avis : aucun interrupteur ne le démentirait.
             self::LeasePaymentScheduleIssued => null,
+            // TCK-3627 — dit une seule fois : un interrupteur coupé perdrait les loyers manquants.
+            self::LeaseScheduleGap => null,
             // TCK-594 — une sortie d'argent n'a pas d'interrupteur : l'approbateur, le payeur et le
             // bénéficiaire en sont toujours avisés, et un changement de destination est le signal
             // d'un détournement (ADR-0039 §6).
@@ -688,6 +693,8 @@ enum NotificationCode: string
             self::InventorySignatureWithdrawn, self::InventorySignedPdfAvailable => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT],
             // TCK-2642
             self::LeaseRentReviewedLandlord => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'old' => self::PARAM_MONEY, 'new' => self::PARAM_MONEY, 'effective_date' => self::PARAM_DATE],
+            // TCK-3627 — `from` et `to` : le premier et le dernier mois sans loyer.
+            self::LeaseScheduleGap => ['count' => self::PARAM_COUNT, 'reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'from' => self::PARAM_MONTH, 'to' => self::PARAM_MONTH],
             self::PayoutAwaitingApproval, self::PayoutDue => ['reference' => self::PARAM_TEXT, 'amount' => self::PARAM_MONEY],
             // `transaction` et `destination` (forme masquée) valent « — » pour un paiement en espèces.
             self::PayoutProcessed => ['reference' => self::PARAM_TEXT, 'amount' => self::PARAM_MONEY, 'transaction' => self::PARAM_TEXT, 'destination' => self::PARAM_TEXT],
@@ -858,7 +865,7 @@ enum NotificationCode: string
     {
         return match ($this) {
             self::LeasePaymentOverdue, self::LeasePaymentOverdueLandlord => 'days',
-            self::LeasePaymentOverdueDigest => 'count',
+            self::LeasePaymentOverdueDigest, self::LeaseScheduleGap => 'count',
             self::CommissionPaid => 'count',
             self::BankStatementImported => 'lines',
             default => null,

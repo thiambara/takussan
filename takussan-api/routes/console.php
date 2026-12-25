@@ -13,6 +13,7 @@ use App\Jobs\Invoice\SendOverdueRemindersJob;
 use App\Jobs\Lease\ApplyLateFeesJob;
 use App\Jobs\Lease\ConfirmEarlyTerminationsJob;
 use App\Jobs\Lease\ExpireEndedLeasesJob;
+use App\Jobs\Lease\ExtendOpenEndedSchedulesJob;
 use App\Jobs\Notifications\SendNotificationDigestJob;
 use App\Jobs\Permissions\ProcessRoleDelegationsJob;
 use App\Jobs\Privacy\PurgeExpiredDataExports;
@@ -59,6 +60,9 @@ Schedule::job(new ConfirmEarlyTerminationsJob)->dailyAt('03:00')->withoutOverlap
 // TCK-1153 (P81.02) — un bail `active` dont la fin est passée, sans renouvellement en vigueur,
 // passe `expired` : sa caution se restitue. Idempotente (ne lit que des baux `active`).
 Schedule::job(new ExpireEndedLeasesJob)->dailyAt('03:15')->withoutOverlapping();
+// TCK-3627 (P299.03) — un bail en cours sans date de fin garde douze mois de loyers à venir. Idempotente : la suite part
+// du dernier mois déjà couvert, relu sous le verrou du bail.
+Schedule::job(new ExtendOpenEndedSchedulesJob)->dailyAt('03:20')->withoutOverlapping();
 // TCK-1301 (P115.01) — un séjour `confirmed` dont la fin est passée passe `completed` : le séjour
 // mené ne s'annule plus. TCK-2735 — un séjour seulement : candidature et offre ont pour issue le bail
 // ou la vente. Idempotente (ne lit que des séjours `confirmed`).
