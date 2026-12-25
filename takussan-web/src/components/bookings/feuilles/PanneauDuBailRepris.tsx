@@ -4,11 +4,11 @@
 import { nomAffichable } from '@/lib/identite';
 import { useId, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { CheckCircle2 } from 'lucide-react';
 
 import { Button, buttonVariants } from '@/components/ui/button';
+import { useFinDEnvoi } from '@/hooks/useFinDEnvoi';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { formaterTelephone } from '@/lib/phone';
@@ -60,7 +60,7 @@ export function PanneauDuBailRepris({ booking, nom, prenom, bien, onOpenChange }
   const t = useTranslations('bookings.fiche.bailRepris');
   const tFiche = useTranslations('bookings.fiche');
   const f = useFormatteurs();
-  const router = useRouter();
+  const finDEnvoi = useFinDEnvoi();
   const messageErreur = useMessageErreurApi();
   const creer = useCreerLeBailRepris(booking.id);
   const defauts = useLeaseDefaults(booking.property_id);
@@ -123,7 +123,7 @@ export function PanneauDuBailRepris({ booking, nom, prenom, bien, onOpenChange }
         ...termesDuBien,
         currency: devise,
       });
-      router.push(`/app/leases/${cree.data.id}`);
+      finDEnvoi(`/app/leases/${cree.data.id}`);
     } catch (e) {
       setErreur(messageErreur(e, t('echec')));
     }

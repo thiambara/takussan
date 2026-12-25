@@ -2,7 +2,6 @@
 
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type ComponentType, type ReactNode } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Bug, Camera, Check, Clock, DoorOpen, Droplets, Home, Plus, TriangleAlert, WashingMachine, Wrench, X, Zap } from 'lucide-react';
 
@@ -15,6 +14,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
+import { useFinDEnvoi } from '@/hooks/useFinDEnvoi';
 import { messageErreurApi } from '@/lib/api';
 import { PHOTOS_PAR_SELECTION_MAX } from '@/lib/borne-du-corps';
 import {
@@ -185,7 +185,7 @@ function FormulaireDuLocataire({ logement, onChanger }: { readonly logement: Log
   const tForm = useTranslations('maintenance.form');
   const tCommon = useTranslations('common');
   const tRacine = useTranslations();
-  const router = useRouter();
+  const finDEnvoi = useFinDEnvoi();
   const toast = useToast();
   const signaler = useSignalerUnProbleme();
   const signalerAvecNote = useSignalerUnProblemeAvecNote();
@@ -262,7 +262,7 @@ function FormulaireDuLocataire({ logement, onChanger }: { readonly logement: Log
           toast.add({ title: tForm('photos_failed_title'), description: tForm('photos_failed_body'), type: 'warning', timeout: 0 });
         }
       }
-      router.push(`/app/maintenance/${demande}/envoyee`);
+      finDEnvoi(`/app/maintenance/${demande}/envoyee`);
     } catch (err) {
       setErreur(messageErreurApi(err, tRacine, t('erreur')));
       setEnCours(false);

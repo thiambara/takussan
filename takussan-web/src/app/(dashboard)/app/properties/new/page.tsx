@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { fetchTagsAction } from '@/app/actions/admin-tags';
 import { fetchListingQuotaAction } from '@/app/actions/dashboard-properties';
 import { buttonVariants } from '@/components/ui/button';
+import { AssistantOuRefus } from '@/components/property-form/AssistantOuRefus';
 import { PropertyWizard } from '@/components/property-form/PropertyWizard';
 import { EnTetePublication } from '@/components/property-form/wizard/EnTetePublication';
 import { getTranslations } from 'next-intl/server';
@@ -125,8 +126,8 @@ export default async function Page({
   const peutInviterUnBailleur =
     agenceDuChoixDuBailleur !== null && (isAdmin(roles) || (capacites ?? []).includes('team.invite'));
 
-  if (quota && !quota.can_create) {
-    return (
+  const refus =
+    quota && !quota.can_create ? (
       <div className="absolute inset-0 flex flex-col overflow-y-auto">
         {/* TCK-2638 — la route est plein écran : sans parcours, l'en-tête n'avait que le logo, et la seule
             issue était « Gérer mes annonces ». La flèche de la coque ramène à la liste. */}
@@ -161,27 +162,28 @@ export default async function Page({
           </section>
         </div>
       </div>
-    );
-  }
+    ) : null;
 
   return (
-    <div className="absolute inset-0">
-      <PropertyWizard
-        depuisPublication={depuisPublication}
-        tags={tags}
-        proposition={proposition}
-        // TCK-2602 — un espace particulier lu avec certitude : la publication mène à « en ligne ».
-        espaceParticulier={agence?.kind === 'individual'}
-        fraisDAgence={fraisDAgence}
-        agenceDuChoixDuBailleur={agenceDuChoixDuBailleur}
-        choixDuBailleurIllisible={agenceIllisible && peutDesignerUnBailleur}
-        peutInviterUnBailleur={peutInviterUnBailleur}
-        quotaNote={
-          quota && quota.limit !== null
-            ? t('quota.note', { used: quota.used, limit: quota.limit })
-            : undefined
-        }
-      />
-    </div>
+    <AssistantOuRefus refus={refus}>
+      <div className="absolute inset-0">
+        <PropertyWizard
+          depuisPublication={depuisPublication}
+          tags={tags}
+          proposition={proposition}
+          // TCK-2602 — un espace particulier lu avec certitude : la publication mène à « en ligne ».
+          espaceParticulier={agence?.kind === 'individual'}
+          fraisDAgence={fraisDAgence}
+          agenceDuChoixDuBailleur={agenceDuChoixDuBailleur}
+          choixDuBailleurIllisible={agenceIllisible && peutDesignerUnBailleur}
+          peutInviterUnBailleur={peutInviterUnBailleur}
+          quotaNote={
+            quota && quota.limit !== null
+              ? t('quota.note', { used: quota.used, limit: quota.limit })
+              : undefined
+          }
+        />
+      </div>
+    </AssistantOuRefus>
   );
 }

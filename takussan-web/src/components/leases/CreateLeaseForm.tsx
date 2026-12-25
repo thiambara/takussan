@@ -8,6 +8,7 @@ import { Controller, useFormState, useWatch, type Control, type FieldPath } from
 import { FileSignature, Info } from 'lucide-react';
 import { useApiForm } from '@/hooks/useApiForm';
 import { useAvertissementDepart } from '@/hooks/useAvertissementDepart';
+import { useFinDEnvoi } from '@/hooks/useFinDEnvoi';
 import { useWizardDraft } from '@/hooks/useWizardDraft';
 import { EchecDuBrouillon } from '@/components/wizard/EchecDuBrouillon';
 import { serialiserEtatBrouillon } from '@/hooks/useAutosaveBrouillon';
@@ -415,6 +416,7 @@ function FormulaireDuBail({
   const tRacine = useTranslations();
   const f = useFormatteurs();
   const router = useRouter();
+  const finDEnvoi = useFinDEnvoi();
   const idFormulaire = `nouveau-bail-${useId().replace(/:/g, '')}`;
   const createLease = useCreateLease();
   const demanderLaSignature = useDemanderLaSignature();
@@ -485,7 +487,7 @@ function FormulaireDuBail({
         setBailCree({ id: envoi.id, message: envoi.echec });
         return;
       }
-      router.push(`/app/leases/${envoi.id}`);
+      finDEnvoi(`/app/leases/${envoi.id}`);
     },
   });
 

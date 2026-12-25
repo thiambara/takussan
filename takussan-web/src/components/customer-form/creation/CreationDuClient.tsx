@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { useRouter } from 'next/navigation';
 import { ArrowRight, ChevronDown, ChevronRight, ChevronUp, CircleAlert, Loader2, UserRoundCheck } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Controller, useFormState, useWatch, type Control } from 'react-hook-form';
@@ -15,6 +14,7 @@ import { PanneauDroit } from '@/components/ui/panneau-droit';
 import { PhoneInput } from '@/components/ui/phone-input';
 import { useApiForm } from '@/hooks/useApiForm';
 import { useAvertissementDepart } from '@/hooks/useAvertissementDepart';
+import { useFinDEnvoi } from '@/hooks/useFinDEnvoi';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { localeDisplayLabel, type Locale } from '@/i18n/config';
 import { ApiError } from '@/lib/api';
@@ -73,7 +73,7 @@ const cleDuContact = (phone: string | undefined, email: string | undefined) => `
 export function CreationDuClient({ open, onClose, initial, visiteDOrigine, echecDeLaVisite }: CreationDuClientProps) {
   const t = useTranslations('crm.creation');
   const tCrm = useTranslations('agentCrm.form');
-  const router = useRouter();
+  const finDEnvoi = useFinDEnvoi();
   const large = useMatchesMedia('(width >= 80rem)');
   const [etape, setEtape] = useState<1 | 2>(1);
   const [aLaFin, setALaFin] = useState<CustomerDuplicateMatch[] | null>(null);
@@ -108,8 +108,7 @@ export function CreationDuClient({ open, onClose, initial, visiteDOrigine, echec
       return result.data as CustomerDetail;
     },
     onSuccess: async (cree) => {
-      router.push(`/app/customers/${cree.id}`);
-      router.refresh();
+      finDEnvoi(`/app/customers/${cree.id}`, { rafraichir: true });
     },
   });
   const { control } = form;
