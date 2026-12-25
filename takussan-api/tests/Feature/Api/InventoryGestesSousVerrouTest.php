@@ -85,7 +85,7 @@ class InventoryGestesSousVerrouTest extends TestCase
         $perime = Inventory::query()->findOrFail($inventory->id);
         Inventory::query()->whereKey($inventory->id)->update(['status' => InventoryStatus::Signed->value]);
 
-        $this->assertRefus(fn () => app(InventoryService::class)->submit($perime), 422, 'inventory.not_draft_submit');
+        $this->assertRefus(fn () => app(InventoryService::class)->submit($perime, User::factory()->create()), 422, 'inventory.not_draft_submit');
 
         $this->assertSame(InventoryStatus::Signed, Inventory::query()->findOrFail($inventory->id)->status);
     }

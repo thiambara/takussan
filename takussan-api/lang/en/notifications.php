@@ -1066,6 +1066,12 @@ return [
         ],
         // TCK-2913 (ADR-0098, amendement B) — l'état des lieux signé par les deux parties : son PDF.
         'inventory' => [
+            // TCK-3745 — à chaque partie dont la signature manque, à la soumission et après la première signature.
+            'signature_requested' => [
+                'title' => 'Inventory to sign: lease :reference',
+                'body' => 'The inventory of lease :reference for :property is waiting for your signature. Open its page to read it, then sign it.',
+                'sms' => 'Takussan: the inventory of lease :reference is waiting for your signature.',
+            ],
             // TCK-3741 — à l'autre partie et à l'agence, quand une partie conteste ; sans le motif.
             'disputed' => [
                 'title' => 'Inventory disputed: lease :reference',

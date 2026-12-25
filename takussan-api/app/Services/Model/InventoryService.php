@@ -108,9 +108,10 @@ class InventoryService
         });
     }
 
-    public function submit(Inventory $inventory): Inventory
+    /** TCK-3745 (P321.03) — chaque partie qui doit signer l'apprend aussi hors du fil, sauf `$acteur`. */
+    public function submit(Inventory $inventory, User $acteur): Inventory
     {
-        return $this->underLock($inventory, function (Inventory $locked): Inventory {
+        $soumis = $this->underLock($inventory, function (Inventory $locked): Inventory {
             abort_code_unless(
                 GestesDeLEtatDesLieux::brouillon($locked),
                 422,
@@ -140,6 +141,10 @@ class InventoryService
 
             return $locked->refresh();
         });
+
+        app(InventorySignatureService::class)->demanderLesSignatures($soumis, $acteur);
+
+        return $soumis;
     }
 
     /**

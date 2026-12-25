@@ -25554,6 +25554,10 @@
         "disputed": {
           "title": "Inventory disputed: lease {reference}",
           "body": "The inventory of lease {reference} for {property} has been disputed. Open its page to read the dispute."
+        },
+        "signature_requested": {
+          "title": "Inventory to sign: lease {reference}",
+          "body": "The inventory of lease {reference} for {property} is waiting for your signature. Open its page to read it, then sign it."
         }
       },
       "owner": {

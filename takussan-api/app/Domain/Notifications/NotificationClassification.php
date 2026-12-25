@@ -234,6 +234,8 @@ final class NotificationClassification
         'inventory.signed_pdf_available' => [self::S, false],
         // TCK-3553 — sa signature est effacée : le geste attendu reviendra avec la soumission.
         'inventory.signature_withdrawn' => [self::S, false],
+        // TCK-3745 — « Signez-le. »
+        'inventory.signature_requested' => [self::S, true],
         // TCK-3741 — contesté : une information, la suite se convient entre les parties et l'agence.
         'inventory.disputed' => [self::S, false],
 

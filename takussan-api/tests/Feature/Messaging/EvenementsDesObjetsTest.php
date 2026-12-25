@@ -256,7 +256,7 @@ class EvenementsDesObjetsTest extends TestCase
             'conducted_by' => $s['agent']->id,
         ]);
 
-        app(InventoryService::class)->submit($inventaire);
+        app(InventoryService::class)->submit($inventaire, $s['agent']);
 
         $attendus = $this->seulEvenement('inventory.awaiting_signature', $inventaire)->metadata['action_for'];
         $this->assertContains($s['tenant']->id, $attendus);
@@ -275,7 +275,7 @@ class EvenementsDesObjetsTest extends TestCase
             'tenant_signed' => true,
         ]);
 
-        app(InventoryService::class)->submit($inventaire);
+        app(InventoryService::class)->submit($inventaire, $s['agent']);
 
         $evenement = $this->seulEvenement('inventory.awaiting_signature', $inventaire);
         $this->assertSame($this->salle($s['lease'])->id, $evenement->conversation_id);

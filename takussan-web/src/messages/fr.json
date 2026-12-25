@@ -25554,6 +25554,10 @@
         "disputed": {
           "title": "État des lieux contesté : bail {reference}",
           "body": "L’état des lieux du bail {reference} pour {property} a été contesté. Ouvrez sa fiche pour lire la contestation."
+        },
+        "signature_requested": {
+          "title": "État des lieux à signer : bail {reference}",
+          "body": "L’état des lieux du bail {reference} pour {property} attend votre signature. Ouvrez sa fiche pour le relire, puis signez-le."
         }
       },
       "owner": {

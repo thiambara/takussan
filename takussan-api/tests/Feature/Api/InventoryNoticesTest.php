@@ -22,6 +22,9 @@ use Tests\TestCase;
  *
  * TCK-3741 (P321.01) — contesté : l'autre partie et l'auteur de l'état des lieux l'apprennent, à défaut de lui les
  * administrateurs actifs de l'agence ; jamais qui conteste, et jamais le motif.
+ *
+ * TCK-3745 (P321.03) — à signer : à la soumission, chaque partie dont la signature manque ; après la première signature,
+ * celle qui doit encore signer ; jamais l'auteur du geste.
  */
 class InventoryNoticesTest extends TestCase
 {
@@ -31,6 +34,8 @@ class InventoryNoticesTest extends TestCase
     private const SIGNATURE = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAvMBAOeufn4AAAAASUVORK5CYII=';
 
     private const DISPUTED = 'inventory.disputed';
+
+    private const TO_SIGN = 'inventory.signature_requested';
 
     private Agency $agency;
 
@@ -151,6 +156,60 @@ class InventoryNoticesTest extends TestCase
 
         $this->contesterDepuisLaSignature($this->tenantUser);
         $this->assertAvises([$this->owner], self::DISPUTED);
+    }
+
+    public function test_la_soumission_demande_leur_signature_aux_deux_parties(): void
+    {
+        $this->geste($this->author, 'submit');
+
+        $this->assertAvises([$this->owner, $this->tenantUser], self::TO_SIGN);
+        foreach ([$this->owner, $this->tenantUser] as $user) {
+            Notification::assertSentTo($user, CodedNotification::class, fn (CodedNotification $n, array $channels) => $n->code->value === self::TO_SIGN
+                && $n->target['path'] === "/app/inventories/{$this->inventory->id}"
+                && $channels === ['mail']);
+        }
+    }
+
+    public function test_le_bailleur_qui_soumet_lui_meme_n_est_pas_avise(): void
+    {
+        $this->materializeRoleProfile($this->owner, 'agency_admin', $this->agency);
+        $this->inventory->forceFill(['conducted_by' => $this->owner->id])->save();
+
+        $this->geste($this->owner, 'submit');
+
+        $this->assertAvises([$this->tenantUser], self::TO_SIGN);
+    }
+
+    public function test_la_premiere_signature_demande_l_autre_et_la_derniere_ne_demande_rien(): void
+    {
+        $this->geste($this->author, 'submit');
+        AppNotification::query()->delete();
+
+        $this->signer($this->tenantUser, 'tenant');
+        $this->assertAvises([$this->owner], self::TO_SIGN);
+
+        $this->signer($this->owner, 'landlord');
+        $this->assertAvises([$this->owner], self::TO_SIGN);
+    }
+
+    /** Signé d'abord depuis le brouillon, sans soumission : l'autre partie l'apprend aussi. */
+    public function test_la_premiere_signature_d_un_brouillon_demande_l_autre(): void
+    {
+        $this->signer($this->owner, 'landlord');
+
+        $this->assertAvises([$this->tenantUser], self::TO_SIGN);
+    }
+
+    public function test_une_nouvelle_soumission_apres_un_retour_en_brouillon_avise_de_nouveau(): void
+    {
+        $this->geste($this->author, 'submit');
+        $this->signer($this->tenantUser, 'tenant');
+        $this->geste($this->author, 'return-to-draft');
+        AppNotification::query()->delete();
+
+        $this->geste($this->author, 'submit');
+
+        $this->assertAvises([$this->owner, $this->tenantUser], self::TO_SIGN);
     }
 
     private function contesterDepuisLaSignature(User $as): void

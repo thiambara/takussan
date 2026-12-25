@@ -82,7 +82,7 @@ class CloturesDesObjetsTest extends ApiTestCase
             'tenant_id' => $s['customer']->id,
             'conducted_by' => $s['agent']->id,
         ]);
-        app(InventoryService::class)->submit($inventaire);
+        app(InventoryService::class)->submit($inventaire, $s['agent']);
         $this->assertSame('vous', $this->file($s['tenant'], $salle));
         $this->travel(1)->seconds();
 
@@ -116,7 +116,7 @@ class CloturesDesObjetsTest extends ApiTestCase
             'tenant_id' => $s['customer']->id,
             'conducted_by' => $s['agent']->id,
         ]);
-        app(InventoryService::class)->submit($inventaire);
+        app(InventoryService::class)->submit($inventaire, $s['agent']);
         $this->travel(1)->seconds();
         app(InventorySignatureService::class)->sign($inventaire->refresh(), $s['tenant'], 'tenant', self::SIGNATURE);
         $this->assertSame('vous', $this->file($s['landlord'], $salle));
@@ -141,7 +141,7 @@ class CloturesDesObjetsTest extends ApiTestCase
             'tenant_id' => $s['customer']->id,
             'conducted_by' => $s['agent']->id,
         ]);
-        app(InventoryService::class)->submit($inventaire);
+        app(InventoryService::class)->submit($inventaire, $s['agent']);
         if ($locataireASigne) {
             app(InventorySignatureService::class)->sign($inventaire->refresh(), $s['tenant'], 'tenant', self::SIGNATURE);
         }
