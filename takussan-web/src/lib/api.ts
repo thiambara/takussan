@@ -653,6 +653,17 @@ export function estRefusDeMaintenance(erreur: unknown): boolean {
 }
 
 /**
+ * TCK-3787 (P329.04) — le refus sait QUAND réessayer : une fenêtre de maintenance, un 429 qui porte ses secondes, ou un
+ * 429 que l'API a codé et rédigé (`phone.send_limit_day`). Un écran qui a sa propre phrase pour les autres échecs passe
+ * alors par {@link messageErreurApi}, au lieu d'un « patientez un instant » qui peut valoir 24 h.
+ */
+export function refusDitQuandReessayer(erreur: unknown): boolean {
+  if (estRefusDeMaintenance(erreur)) return true;
+  if (!(erreur instanceof ApiError) || erreur.status !== 429) return false;
+  return erreur.retryAfter !== undefined || erreur.codeErreur !== 'too_many_requests';
+}
+
+/**
  * TCK-3456 (P294.09) — la fin de la fenêtre de maintenance qui a refusé l'appel, si le corps en porte une lisible et
  * à venir. Le corps et non `Retry-After` : `cors.php` n'expose aucun en-tête au navigateur.
  */

@@ -890,7 +890,8 @@
       "termsTitle": "Acceptez les conditions d’utilisation",
       "termsIntro": "Avant d’entrer dans votre espace, prenez connaissance des conditions d’utilisation de Takussan et acceptez-les.",
       "termsAccept": "J’accepte les <terms>conditions d’utilisation</terms> de Takussan.",
-      "termsContinue": "Accepter et continuer"
+      "termsContinue": "Accepter et continuer",
+      "countryNotServed": "Les codes par SMS ne sont pas envoyés vers cet indicatif. Utilisez plutôt un e-mail."
     },
     "otpPreview": {
       "title": "Environnement de test",
@@ -26442,7 +26443,10 @@
       "bloque": "Ce compte est suspendu.",
       "codeInvalide": "Ce n’est pas le bon code. Vérifiez-le, ou demandez-en un autre.",
       "appelIndisponible": "L’appel n’est pas disponible pour le moment. Renvoyez le code par SMS.",
-      "codeInvalideEssais": "{n, plural, =0 {Ce n’est pas le bon code. Il ne vous reste plus d’essai : demandez un nouveau code.} one {Ce n’est pas le bon code. Il vous reste # essai avant d’en demander un autre.} other {Ce n’est pas le bon code. Il vous reste # essais avant d’en demander un autre.}}"
+      "codeInvalideEssais": "{n, plural, =0 {Ce n’est pas le bon code. Il ne vous reste plus d’essai : demandez un nouveau code.} one {Ce n’est pas le bon code. Il vous reste # essai avant d’en demander un autre.} other {Ce n’est pas le bon code. Il vous reste # essais avant d’en demander un autre.}}",
+      "indicatifNonServi": "Les codes par SMS ne sont pas envoyés vers cet indicatif.",
+      "indicatifNonServiMotDePasse": "Les codes par SMS ne sont pas envoyés vers cet indicatif. Utilisez plutôt un mot de passe.",
+      "numeroDUnAutreCompte": "Le compte de ce numéro n’est pas celui que cette invitation attend. Utilisez un autre numéro."
     },
     "rejoindre": "Rejoindre {agence}",
     "meConnecter": "Me connecter",
@@ -27044,7 +27048,10 @@
         "traceTitre": "Votre signature",
         "traceAide": "Signez du doigt dans le cadre, puis validez.",
         "signer": "Signer l’état des lieux",
-        "effacer": "Effacer"
+        "effacer": "Effacer",
+        "renvoyer": "Renvoyer le code",
+        "renvoyerDans": "Renvoyer le code dans {temps}",
+        "verrouille": "Trop de codes erronés. Demandez un autre code dans {minutes} min."
       },
       "fait": {
         "titre": "C’est fait",
@@ -27084,7 +27091,7 @@
       },
       "codes": {
         "codeRequis": "Saisissez le code à 6 chiffres reçu par SMS.",
-        "codeFaux": "Ce code n’est pas le bon. Vérifiez-le, puis réessayez.",
+        "codeFaux": "Ce code est incorrect ou a expiré. Demandez-en un autre.",
         "codeVerrouille": "Trop de codes erronés : la signature est bloquée pour le moment. Réessayez plus tard.",
         "renvoiTropTot": "Un code vient de partir. Patientez un peu avant d’en demander un autre.",
         "rienASigner": "Il ne reste rien à signer de votre côté.",

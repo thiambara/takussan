@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Exceptions\ApiError;
 use App\Http\Controllers\Base\Controller;
 use App\Http\Requests\Pont\GesteParLienRequest;
 use App\Http\Resources\InventoryResource;
@@ -132,7 +133,7 @@ class ActionLinkController extends Controller
      * `POST /api/a/{token}/code` — le code de signature, envoyé par SMS au numéro du lien (ADR-0098 : une
      * signature hors de la session du signataire). Seulement pour un lien `inventory.sign` vivant, à une
      * partie qui doit encore signer. 423 sous verrou, 429 avant le délai de renvoi, 503 si le SMS n'est
-     * pas parti.
+     * pas parti. Le succès, le 423 et le 429 portent `retry_after`, les secondes à attendre (TCK-3785).
      */
     public function sendCode(Request $request, string $token): JsonResponse
     {
@@ -145,8 +146,11 @@ class ActionLinkController extends Controller
         $role = GestesParLien::roleASigner($inventaire, $signataire);
         abort_code_if($role === null, 409, 'action_link.nothing_to_sign');
         $portee = GestesParLien::PORTEE_DU_CODE.$role;
-        abort_code_if($this->otp->isLocked($inventaire, $signataire, $portee), 423, 'action_link.code_locked');
-        abort_code_unless($this->otp->canResend($inventaire, $signataire, $portee), 429, 'action_link.resend_too_soon');
+        GestesParLien::refuserSousVerrou($this->otp, $inventaire, $signataire, $portee);
+        $attente = $this->otp->resendableIn($inventaire, $signataire, $portee);
+        if ($attente > 0) {
+            throw (new ApiError(429, 'action_link.resend_too_soon', [], ['Retry-After' => (string) $attente]))->with(['retry_after' => $attente]);
+        }
 
         $numero = is_string($lien->phone) && $lien->phone !== '' ? $lien->phone : null;
         abort_code_if($numero === null && ($signataire->phone_verified_at === null || ! is_string($signataire->phone) || $signataire->phone === ''), 422, 'action_link.no_phone');
@@ -176,7 +180,11 @@ class ActionLinkController extends Controller
             abort_code(503, 'action_link.sms_not_sent');
         }
 
-        return $this->json(['data' => ['channel' => LeaseSignatureCodeNotification::CHANNEL_SMS, 'destination' => $destination]]);
+        return $this->json(['data' => [
+            'channel' => LeaseSignatureCodeNotification::CHANNEL_SMS,
+            'destination' => $destination,
+            'retry_after' => SignatureOtpService::RESEND_COOLDOWN_SECONDS,
+        ]]);
     }
 
     /** Le lien vivant, ou 404 (inconnu) / 410 avec son seul code (mort). */

@@ -11,6 +11,7 @@ import { EnTeteDeLien } from '@/components/lien-public/EnTeteDeLien';
 import { IssuesDuLien, LienMort } from '@/components/lien-public/LienMort';
 import { LienLocalise } from '@/components/shared/LienLocalise';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { usePhraseOuDelai } from '@/hooks/usePhraseOuDelai';
 import { ApiError } from '@/lib/api';
 import { requeteDesCriteres } from '@/lib/favoris-suivi';
 import {
@@ -77,9 +78,11 @@ export function SearchAlertLinkAction(props: SearchAlertLinkActionProps) {
   const tL = useTranslations('lienPublic.alerte');
   const tCoque = useTranslations('lienPublic.coque');
   const pucesDe = usePucesDAlerte();
+  const phraseOuDelai = usePhraseOuDelai();
   const action = actionDuLien(props);
   const avecLecture = action !== null && action.kind !== 'account';
   const [etat, setEtat] = useState<Etat>(action ? (avecLecture ? 'lecture' : 'idle') : 'invalid');
+  const [refus, setRefus] = useState<unknown>(null);
   const [geste, setGeste] = useState<Geste>('principal');
   const [alerte, setAlerte] = useState<AlerteDuLien | null>(null);
 
@@ -228,6 +231,7 @@ export function SearchAlertLinkAction(props: SearchAlertLinkActionProps) {
       // 422 : jeton inconnu, servi ou expiré ; 403 : signature fausse ou expirée ; 404 : la
       // recherche n'existe plus. Tous disent la même chose à la personne : ce lien ne sert plus.
       const status = err instanceof ApiError ? err.status : 0;
+      setRefus(err);
       setEtat(status === 422 || status === 403 || status === 404 ? 'invalid' : 'error');
     }
   }
@@ -260,7 +264,7 @@ export function SearchAlertLinkAction(props: SearchAlertLinkActionProps) {
       {criteres}
       <div className="h-8" aria-hidden="true" />
       <BasDeLien>
-        {etat === 'error' ? <ErrorState message={t('error')} /> : null}
+        {etat === 'error' ? <ErrorState message={phraseOuDelai(refus, t('error'))} /> : null}
         {proposerLaSemaine ? (
           <Button
             type="button"
