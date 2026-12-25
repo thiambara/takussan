@@ -27583,6 +27583,14 @@
       }
     },
     "prestataire": {
+      "enAttente": {
+        "titre": "Une intervention vous attend",
+        "sansTitre": "Intervention",
+        "sous": "À traiter sous {heures} h",
+        "avant": "À traiter avant le {date}",
+        "depassee": "Délai de réponse dépassé",
+        "voir": "Voir l’intervention"
+      },
       "resume": "{jour} · {aujourdhui, plural, =0 {aucune intervention aujourd’hui} one {# intervention aujourd’hui} other {# interventions aujourd’hui}}{aVenir, plural, =0 {} one {, # à venir cette semaine} other {, # à venir cette semaine}}",
       "quoi": "vos interventions",
       "aAccepter": "{n, plural, one {# intervention à accepter} other {# interventions à accepter}}",

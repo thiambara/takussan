@@ -77,10 +77,12 @@ export function ServiceProviderOnboardingWizard({
   const finalise = useRef(false);
   // ⚠ La fin d'onboarding RE-REND la page : l'action serveur pose le cookie du profil actif, et Next re-rend la
   // route courante (docs `cookies`, « Server Functions »). Le lien est alors consommé et la page relit une
-  // intervention `null` — l'écran perdait sa carte, et « Intervention acceptée » avec elle. Il garde donc
-  // l'intervention qu'il a montrée en premier.
+  // intervention `null`, ou la SUIVANTE (P305.08) — l'écran perdait sa carte, et « Intervention acceptée » avec elle.
+  // Il garde donc l'intervention qu'il a montrée en premier, et ses agences.
   const [interventionMontree] = useState(intervention);
   const [categorieMontree] = useState(categorie);
+  const [agenceMontree] = useState(agence);
+  const [autresAgencesMontrees] = useState(autresAgences);
 
   const initialData: WizardData = useMemo(
     () => ({
@@ -105,7 +107,7 @@ export function ServiceProviderOnboardingWizard({
 
   const handleComplete = useCallback(async () => {
     // Le code a été vérifié à l'écran 1 : l'API ne le redemande pas quand `phone_verified_at` est posé.
-    const completeRes = await spOnboardCompleteAction(spProfileId, undefined);
+    const completeRes = await spOnboardCompleteAction(spProfileId, interventionMontree?.id);
     if (!completeRes.ok) {
       toast.add({ title: t('errors.completeTitle'), description: completeRes.message, type: 'error' });
       return;
@@ -116,7 +118,7 @@ export function ServiceProviderOnboardingWizard({
       toast.add({ title: t('success.title'), description: t('success.body'), type: 'success' });
       aller(destination.current);
     }
-  }, [aller, refreshUser, spProfileId, t, toast]);
+  }, [aller, interventionMontree, refreshUser, spProfileId, t, toast]);
 
   const steps: WizardStep<WizardData>[] = useMemo(
     () => [
@@ -135,13 +137,13 @@ export function ServiceProviderOnboardingWizard({
       steps={steps}
       onComplete={handleComplete}
       presentation={(api) => (
-        <AssistantDInvite etape={api.etape} agence={agence} pret={api.pret}>
+        <AssistantDInvite etape={api.etape} agence={agenceMontree} pret={api.pret} brouillon={api.brouillonEnregistre}>
           {api.etape === 0 ? (
             <EtapeDuNumero
               numero={api.data.phone.number}
               onNumero={(number) => api.setData({ ...api.data, phone: { ...api.data.phone, number, verified: false } })}
-              agence={agence}
-              panneau={<CeQuiVousAttend qui="prestataire" agence={agence} intervention={interventionMontree?.title ?? null} resume={resume} pieces={pieces} />}
+              agence={agenceMontree}
+              panneau={<CeQuiVousAttend qui="prestataire" agence={agenceMontree} intervention={interventionMontree?.title ?? null} resume={resume} pieces={pieces} />}
               onVerifie={() => {
                 api.setData({ ...api.data, phone: { ...api.data.phone, code: '', verified: true } });
                 api.allerA(1);
@@ -151,13 +153,13 @@ export function ServiceProviderOnboardingWizard({
             />
           ) : (
             <InterventionDuPrestataire
-              agence={agence}
+              agence={agenceMontree}
               telephone={api.data.phone.number || user?.phone || null}
               intervention={interventionMontree}
               categorie={categorieMontree}
               reglages={reglages}
               pieces={pieces}
-              autresAgences={autresAgences}
+              autresAgences={autresAgencesMontrees}
               enCours={api.enCours}
               finaliser={async () => {
                 if (finalise.current) return true;

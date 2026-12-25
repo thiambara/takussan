@@ -19,7 +19,8 @@ const refresh = vi.fn();
 
 vi.mock('next/navigation', () => ({ redirect: (url: string) => redirect(url), useRouter: () => ({ refresh }) }));
 vi.mock('next-intl/server', () => ({ getTranslations: async () => (cle: string) => cle }));
-vi.mock('@/lib/session', () => ({ getToken: async () => 'jeton' }));
+const session = vi.hoisted(() => ({ jeton: 'jeton' as string | undefined }));
+vi.mock('@/lib/session', () => ({ getToken: async () => session.jeton }));
 vi.mock('@/app/actions/profiles', () => ({ getMyProfilesAction: () => getMyProfilesAction() }));
 vi.mock('@/app/actions/service-provider-onboarding', () => ({
   getSpAgenciesAction: () => getSpAgenciesAction(),
@@ -69,6 +70,12 @@ const CAS: ReadonlyArray<readonly [string, ProfileType, string, Page]> = [
   ['prestataire', 'service_provider', 'sp', SpPage as unknown as Page],
 ];
 
+const CHEMINS: Readonly<Record<string, string>> = {
+  owner: '/onboarding/owner',
+  agent: '/onboarding/agent',
+  sp: '/onboarding/service-provider',
+};
+
 async function monter(page: Page, params: Record<string, string>): Promise<string> {
   try {
     render(await page({ searchParams: Promise.resolve(params) }));
@@ -79,6 +86,7 @@ async function monter(page: Page, params: Record<string, string>): Promise<strin
 }
 
 beforeEach(() => {
+  session.jeton = 'jeton';
   redirect.mockClear();
   refresh.mockClear();
   getSpAgenciesAction.mockResolvedValue({ ok: true, data: { data: [] } });
@@ -126,7 +134,19 @@ describe.each(CAS)('reprise de l’onboarding %s (AC12)', (_nom, type, param, pa
 
   it('session refusée (401) : la sortie de session, pas un « Réessayer » sans effet', async () => {
     getMyProfilesAction.mockResolvedValue({ ok: false, message: 'expirée', status: 401 });
-    expect(await monter(page, { [param]: '22' })).toBe('NEXT_REDIRECT:/api/auth/session-expired');
+    expect(await monter(page, { [param]: '22' })).toBe(
+      `NEXT_REDIRECT:/api/auth/session-expired?redirect=${encodeURIComponent(`${CHEMINS[param]}?${param}=22`)}`,
+    );
+  });
+
+  // P305.03 — le lien de l'invitation, ouvert sans session, perdait le profil qu'il nomme.
+  it('sans session : la connexion ramène à la page AVEC le profil du lien', async () => {
+    session.jeton = undefined;
+    const connexion = (retour: string) => `NEXT_REDIRECT:/auth/login?redirect=${encodeURIComponent(retour)}`;
+    expect(await monter(page, { [param]: '22' })).toBe(connexion(`${CHEMINS[param]}?${param}=22`));
+    expect(await monter(page, {})).toBe(connexion(CHEMINS[param]!));
+    // Le paramètre vient de l'adresse : seul un identifiant passe.
+    expect(await monter(page, { [param]: '22&redirect=//evil.tld' })).toBe(connexion(CHEMINS[param]!));
   });
 });
 

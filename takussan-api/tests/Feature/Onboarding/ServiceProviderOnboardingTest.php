@@ -271,6 +271,7 @@ class ServiceProviderOnboardingTest extends TestCase
 
         $response = $this->postJson('/api/service-provider/onboard/complete', [
             'sp_profile_id' => $sp->id,
+            'maintenance_request_id' => 4242,
             'phone_otp' => ['code' => $code],
         ]);
 

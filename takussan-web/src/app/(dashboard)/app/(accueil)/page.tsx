@@ -30,6 +30,7 @@ import { CeQuiMAttend, DocumentsRecents } from '@/components/accueil/locataire/M
 import { MonLogement } from '@/components/accueil/locataire/MonLogement';
 import { ResumeDuLocataire } from '@/components/accueil/locataire/ResumeDuLocataire';
 import { AChiffrer, JourneeDuPrestataire, ResumeDuPrestataire } from '@/components/accueil/prestataire/AccueilDuPrestataire';
+import { InterventionQuiAttend } from '@/components/accueil/prestataire/InterventionQuiAttend';
 import { SocleDeLAccueil } from '@/components/accueil/SocleDeLAccueil';
 import { BrandingBanner } from '@/components/agency/BrandingBanner';
 import { DashboardEmpty } from '@/components/dashboard/DashboardEmpty';
@@ -38,6 +39,7 @@ import { TenantOnboardingChecklistWidget } from '@/components/tenant/TenantOnboa
 import { WizardDraftsBanner } from '@/components/wizard/WizardDraftsBanner';
 import { localeDeLaRequete } from '@/i18n/locale-serveur';
 import { chiffresDuMois, rapportDuMois, type ChiffreDuMois } from '@/lib/accueil/chiffres-du-mois';
+import { lireInterventionQuiAttend } from '@/lib/accueil/intervention-qui-attend';
 import { lireLoyersDuMois } from '@/lib/accueil/loyers-du-mois';
 import { vueBailleurOuverte } from '@/lib/access/tableau-du-bailleur';
 import { fetchOwnerDashboard } from '@/lib/queries/dashboard';
@@ -161,9 +163,10 @@ export default async function DashboardPage() {
 
   // TCK-2622 — les blocs se choisissent par PERSONA (ADR-0089), celui de la coque : le profil actif,
   // jamais l'union des rôles (la cause des raccourcis faux du client).
+  const profilActif = profilLieDeLaCoque(await getActiveProfileId(), user);
   const persona = resoudrePersona({
     roles: user.roles,
-    typeProfilActif: typeDuProfilActif(profilLieDeLaCoque(await getActiveProfileId(), user)),
+    typeProfilActif: typeDuProfilActif(profilActif),
     agenceIndividuelle: kind === 'individual',
   });
 
@@ -211,6 +214,8 @@ export default async function DashboardPage() {
   const accueilLocataire = persona === 'locataire';
   const accueilClient = persona === 'client';
   const accueilPrestataire = persona === 'prestataire';
+  // P305.03 — l'intervention de l'invitation, tant qu'elle attend : l'assistant quitté, rien d'autre n'y menait.
+  const interventionQuiAttend = accueilPrestataire ? await lireInterventionQuiAttend(profilActif) : null;
   const situation = (accueilLocataire || accueilClient) && payload?.data.role === 'tenant' ? lireLaSituation(payload.data.metrics) : null;
   const invitation = accueilClient ? await lireInvitationARechercher(user.preferences, locale) : null;
   // TCK-2853 — « Chercher un bien » (tête du bureau, pleine largeur au téléphone).
@@ -247,6 +252,7 @@ export default async function DashboardPage() {
       actions={rechercheDuClient ? <ChercherUnBien href={rechercheDuClient} pleineLargeur={false} /> : undefined}
       bandeaux={
         <>
+          {interventionQuiAttend ? <InterventionQuiAttend {...interventionQuiAttend} /> : null}
           {showBrandingBanner ? <BrandingBanner /> : null}
           {/* TCK-250 — Resumable wizard drafts banner. Renders nothing when no drafts. */}
           <WizardDraftsBanner />

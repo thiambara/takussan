@@ -27583,6 +27583,14 @@
       }
     },
     "prestataire": {
+      "enAttente": {
+        "titre": "A job is waiting for you",
+        "sansTitre": "Job",
+        "sous": "To handle within {heures} h",
+        "avant": "To handle by {date}",
+        "depassee": "Response time has passed",
+        "voir": "View the job"
+      },
       "resume": "{jour} · {aujourdhui, plural, =0 {no job today} one {# job today} other {# jobs today}}{aVenir, plural, =0 {} one {, # more this week} other {, # more this week}}",
       "quoi": "your jobs",
       "aAccepter": "{n, plural, one {# job to accept} other {# jobs to accept}}",

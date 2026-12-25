@@ -123,7 +123,7 @@ export function AgentOnboardingWizard({ agentProfileId, agence = null, specialit
       steps={steps}
       onComplete={handleComplete}
       presentation={(api) => (
-        <AssistantDInvite etape={api.etape} agence={agence} pret={api.pret}>
+        <AssistantDInvite etape={api.etape} agence={agence} pret={api.pret} brouillon={api.brouillonEnregistre}>
           {api.etape === 0 ? (
             <EtapeDuNumero
               numero={api.data.phone.number}
