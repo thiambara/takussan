@@ -98,7 +98,8 @@ export interface PropertyBoostsResponse {
 
 export interface BuyBoostResponse {
   readonly data: PropertyBoost;
-  readonly balance: number;
+  /** `null` pour qui ne lit pas le portefeuille (TCK-3715). */
+  readonly balance: number | null;
 }
 
 /** Le corps d'un refus `credits.insufficient` (ADR-0032 : code + paramètres bruts). */

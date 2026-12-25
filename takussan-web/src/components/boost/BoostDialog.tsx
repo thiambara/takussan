@@ -105,7 +105,9 @@ export function BoostDialog({ propertyId, propertyTitle, open, onOpenChange }: B
             />
           ) : (
             <div className="space-y-4">
-              <p className="text-sm font-medium text-foreground tabular-nums">{t('dialog.balance', { count: solde })}</p>
+              {a.soldeReserve ? null : (
+                <p className="text-sm font-medium text-foreground tabular-nums">{t('dialog.balance', { count: solde })}</p>
+              )}
               <BienSousBail bail={a.bail} onPasser={() => setPasser(true)} />
               <ul className="space-y-2">
                 {liste.map((p) => (
