@@ -8898,7 +8898,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### L'hôte seul dans son espace ne peut plus effacer son compte dès qu'il a encaissé une somme : il se doit un reversement qu'il n'a pas le droit de préparer
 - Réf : P318.01
-- Statut : validé — `payout_due` ne retient pas l'effacement quand le compte est administrateur de l'agence qui doit et que celle-ci n'a aucun autre personnel actif ; un bailleur sans rôle d'administrateur reste retenu ; tests : hôte seul ayant encaissé → effacement accepté ; bailleur créancier → retenu ; spec : ADR-0048, amendée par la session
+- Statut : fait · TCK-3726
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Account/AccountDeletionService.php:731-785`, `takussan-api/app/Services/Payout/PiecesNonReversees.php`, `takussan-api/app/Services/Payout/BeneficiaireDuReversement.php`, `takussan-api/lang/fr/account.php:37`
 - Constat :
@@ -8915,6 +8915,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : ne pas compter `payout_due` quand le compte est lui-même le seul à tenir l'agence qui doit : espace `individual`, ou aucun autre personnel actif. Test : les trois cas, effacement accepté ; témoin, un bailleur inscrit reste retenu.
 - Mesure (2026-12-25, 04a117d2d, mesureur) : relu `collectOpenObligations`, `agenciesOwingPayout`, `PiecesNonReversees`, `BeneficiaireDuReversement` et l'ADR-0048 ; test PHP temporaire (retiré ; base de test, avis simulés, charge 4 sur 8 cœurs), bail résilié au nom du seul administrateur, dans trois agences (`individual` avec puis sans profil de bailleur, `standard`) → aucune obligation avant encaissement, `payout_due` après un loyer payé ; `POST /api/payouts` pour lui-même, second facteur actif : 403 `segregation.prepare` ; le même geste par un super-admin : 403 (non mesuré par l'explorateur) ; demande d'effacement refusée. Le constat tient. Limites : le cas du séjour payé et celui d'une somme déjà versée par la plateforme n'ont pas été joués. Classement : V3, le correctif change ce qui retient un effacement, et V1, il écarte une somme encaissée du décompte. Recommandation : ne pas compter `payout_due` quand le compte est administrateur de l'agence qui doit et qu'elle n'a aucun autre personnel actif ; un bailleur sans rôle d'administrateur reste retenu.
 - Mesure (2026-12-25, 432879f25, humain) : décision 239 du porteur du 2026-12-25 (« Je valide les pistes »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V3 : ce qui retient l'effacement d'un compte, avec une somme encaissée (V1) ».
+- Mesure (2026-12-25, f6a86356b, implementeur) : reproduit avant correctif, `payout_due` retient les six cas (espace individuel avec et sans profil de bailleur, agence standard ; loyer et séjour encaissés, ce dernier non joué jusque-là) → `EffacementEtArgentDeLAgenceTest` vert, demande acceptée ; un bailleur sans rôle d'administrateur et un administrateur qui a un autre membre actif restent retenus. Ablations : écart retiré → six rouges ; condition sur le personnel retirée → rouge.
 
 ### Le seul administrateur efface son compte alors que son agence doit de l'argent à un bailleur, qui ne peut plus ni le recevoir ni fermer son propre compte
 - Réf : P318.02
