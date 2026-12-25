@@ -17,6 +17,7 @@ use App\Services\Booking\BookingExpirationService;
 use App\Services\Booking\BookingGuarantorFacts;
 use App\Services\Booking\GestesDeLaReservation;
 use App\Services\Crm\AcceptanceStageChange;
+use App\Services\Payments\DuplicatePayments;
 use Illuminate\Http\Request;
 
 class BookingResource extends BaseResource
@@ -71,7 +72,7 @@ class BookingResource extends BaseResource
             fn (array $servi, BookingPayment $paiement): array => [
                 ...$servi,
                 'refundable' => $gestes->seRembourseALaMain($paiement),
-                'abilities' => $this->droits(['pay' => $gestes->peutPayerEnLigne($this->lecteurDesGestes, $this->resource, $paiement)], $paiement, $this->lecteurDesGestes),
+                'abilities' => $this->droits(['pay' => $gestes->peutPayerEnLigne($this->lecteurDesGestes, $this->resource, $paiement), 'refund_duplicate' => $gestes->peutConstaterUnDoublonRendu($this->lecteurDesGestes, $this->resource, $paiement)], $paiement, $this->lecteurDesGestes),
             ],
             $servis,
             $this->payments->values()->all(),
@@ -276,7 +277,7 @@ class BookingResource extends BaseResource
      *
      * @var list<string>
      */
-    public const CHAMPS_DE_L_ECHEANCE = ['status', 'agency_id', 'created_at', 'expires_at', 'expired_at', 'kind', 'offer_expires_at'];
+    public const CHAMPS_DE_L_ECHEANCE = ['status', 'agency_id', 'created_at', 'expires_at', 'expired_at', 'kind', 'offer_expires_at', 'start_date'];
 
     /**
      * Calculée seulement quand le modèle porte les colonnes dont elle dépend : sous un sparse
@@ -291,18 +292,19 @@ class BookingResource extends BaseResource
     /**
      * TCK-596 — `pending` : réservation fermée sans avoir eu lieu, au moins un paiement encore
      * `paid` ; `refunded` : plus aucun `paid`, au moins un `refunded` ; `null` sinon.
+     * TCK-3742 (P320.02) — un encaissement arrivé après la fermeture (doublon) compte de même : à rendre, puis rendu.
      */
     private function refundStatus(): ?string
     {
-        if (! in_array($this->status, [BookingStatus::Cancelled, BookingStatus::Rejected, BookingStatus::Expired], true)) {
+        if (! $this->resource->closeSansAvoirEuLieu()) {
             return null;
         }
 
         $statuses = $this->payments->map(static fn ($p) => $p->status);
 
         return match (true) {
-            $statuses->contains(PaymentStatus::Paid) => 'pending',
-            $statuses->contains(PaymentStatus::Refunded) => 'refunded',
+            $statuses->contains(PaymentStatus::Paid) || $this->payments->contains(static fn ($p): bool => DuplicatePayments::anyRefundPending($p->metadata)) => 'pending',
+            $statuses->contains(PaymentStatus::Refunded) || $this->payments->contains(static fn ($p): bool => DuplicatePayments::rembourse($p->metadata)) => 'refunded',
             default => null,
         };
     }

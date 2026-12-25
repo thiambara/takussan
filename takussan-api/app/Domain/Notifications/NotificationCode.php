@@ -66,6 +66,33 @@ enum NotificationCode: string
      */
     case PlatformPayoutAwaitingApproval = 'platform_payout.awaiting_approval';
 
+    /** TCK-3740 (P320.01) — au client : l'acompte ou le solde de sa réservation, payé en ligne, est encaissé. */
+    case BookingPaymentReceived = 'booking_payment.received';
+
+    /** TCK-3740 — aux personnes de `BookingStakeholders`, à défaut de personnel aux administrateurs de l'agence. */
+    case BookingPaymentReceivedStaff = 'booking_payment.received_staff';
+
+    /** TCK-3740 — au client : sa facture, payée en ligne, est encaissée. */
+    case InvoicePaidOnline = 'invoice.paid_online';
+
+    /** TCK-3740 — à l'émetteur de la facture, à défaut aux administrateurs de l'agence. */
+    case InvoicePaidOnlineStaff = 'invoice.paid_online_staff';
+
+    /** TCK-3742 (P320.02) — aux admins de l'agence : encaissement en ligne sur une réservation close, à rembourser. */
+    case PaymentDuplicateBookingClosed = 'payment.duplicate_booking_closed';
+
+    /** TCK-3742 — aux admins de l'agence : encaissement en ligne sur une facture annulée, à rembourser. */
+    case PaymentDuplicateInvoiceCancelled = 'payment.duplicate_invoice_cancelled';
+
+    /** TCK-3744 (P320.03) — au client : une somme de son acompte ou de son solde lui est rendue. */
+    case BookingPaymentRefunded = 'booking_payment.refunded';
+
+    /** TCK-3744 — au bailleur du bien : une somme de l'acompte ou du solde a été rendue au client. */
+    case BookingPaymentRefundedLandlord = 'booking_payment.refunded_landlord';
+
+    /** TCK-3746 (P320.04) — à l'émetteur et aux administrateurs : le fournisseur a remboursé la facture. */
+    case InvoiceRefunded = 'invoice.refunded';
+
     // ─── Réservations ───────────────────────────────────────────────────────────────────
     case BookingCreated = 'booking.created';
 
@@ -455,6 +482,15 @@ enum NotificationCode: string
             self::LeasePaymentReceivedLandlord, self::LeaseDepositReceivedLandlord, self::LeasePaymentSettledOnline, self::PaymentDuplicate,
             self::PaymentDuplicateLateFee, self::LeasePaymentRefunded, self::LeasePaymentRefundedLandlord,
             self::LeasePaymentLateFeeRefunded, self::LeasePaymentLateFeeRefundedLandlord, self::LeasePaymentScheduleIssued,
+            self::BookingPaymentReceived,
+            self::BookingPaymentReceivedStaff,
+            self::InvoicePaidOnline,
+            self::InvoicePaidOnlineStaff,
+            self::PaymentDuplicateBookingClosed,
+            self::PaymentDuplicateInvoiceCancelled,
+            self::BookingPaymentRefunded,
+            self::BookingPaymentRefundedLandlord,
+            self::InvoiceRefunded,
             self::PlatformPayoutRefundedSincePaid, self::PlatformPayoutAwaitingApproval => NotificationType::Payment,
             self::BookingCreated, self::BookingRequestedUndated, self::BookingConfirmed, self::BookingRejected,
             self::BookingCancelled,
@@ -589,6 +625,16 @@ enum NotificationCode: string
             self::ModerationReportUpheld, self::ModerationReportDismissed,
             // TCK-593 — une somme à rembourser : l'admin ne peut pas s'en désabonner.
             self::PaymentDuplicate, self::PaymentDuplicateLateFee => null,
+            // Angle 320 — de l'argent reçu ou rendu : aucun interrupteur ne porte ce mot.
+            self::InvoiceRefunded => null,
+            self::BookingPaymentRefundedLandlord => null,
+            self::BookingPaymentRefunded => null,
+            self::PaymentDuplicateInvoiceCancelled => null,
+            self::PaymentDuplicateBookingClosed => null,
+            self::InvoicePaidOnlineStaff => null,
+            self::InvoicePaidOnline => null,
+            self::BookingPaymentReceivedStaff => null,
+            self::BookingPaymentReceived => null,
             // TCK-2320 — de l'argent rendu après coup : on ne s'en désabonne pas.
             self::LeasePaymentRefunded, self::LeasePaymentRefundedLandlord, self::PlatformPayoutRefundedSincePaid => null,
             self::LeasePaymentLateFeeRefunded, self::LeasePaymentLateFeeRefundedLandlord => null,
@@ -661,6 +707,15 @@ enum NotificationCode: string
             self::LeasePaymentLateFeeRefundedLandlord => ['amount' => self::PARAM_MONEY, 'property' => self::PARAM_TEXT, 'tenant' => self::PARAM_PERSON],
             self::PlatformPayoutRefundedSincePaid => ['period' => self::PARAM_MONTH, 'reference' => self::PARAM_TEXT],
             self::PlatformPayoutAwaitingApproval => ['count' => self::PARAM_COUNT],
+            self::InvoiceRefunded => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT, 'customer' => self::PARAM_PERSON],
+            self::BookingPaymentRefundedLandlord => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'customer' => self::PARAM_PERSON],
+            self::BookingPaymentRefunded => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT],
+            self::PaymentDuplicateInvoiceCancelled => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT],
+            self::PaymentDuplicateBookingClosed => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT],
+            self::InvoicePaidOnlineStaff => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT, 'customer' => self::PARAM_PERSON],
+            self::InvoicePaidOnline => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT],
+            self::BookingPaymentReceivedStaff => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'customer' => self::PARAM_PERSON],
+            self::BookingPaymentReceived => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT],
             self::BookingCreated, self::BookingConfirmed, self::BookingRejected,
             self::BookingCancelled => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'start_date' => self::PARAM_DATE, 'end_date' => self::PARAM_DATE],
             self::BookingRequestedUndated => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT],

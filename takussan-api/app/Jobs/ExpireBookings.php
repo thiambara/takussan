@@ -10,6 +10,7 @@ use App\Services\Booking\BookingExpirationService;
 use App\Support\Jobs\EchecsIsoles;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
@@ -42,7 +43,13 @@ class ExpireBookings implements ShouldQueue
         $expirations ??= app(BookingExpirationService::class);
         $echecs = new EchecsIsoles;
 
-        $maintenance->whereEchue(Booking::query(), 'expires_at')
+        Booking::query()
+            ->where(fn (Builder $q) => $q
+                ->where(fn (Builder $propre) => $maintenance->whereEchue($propre, 'expires_at'))
+                // TCK-3761 (P325.04) — sans agence, cette tâche est la seule à borner un séjour à son jour d'arrivée.
+                ->orWhere(fn (Builder $sejour) => $expirations->whereArriveePassee(
+                    $sejour->whereNull('agency_id')->whereNotNull('expires_at'),
+                )))
             ->where('status', BookingStatus::Pending)
             ->whereNull('expired_at')
             ->select('id')

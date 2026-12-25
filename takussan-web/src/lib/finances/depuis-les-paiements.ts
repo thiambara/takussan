@@ -15,6 +15,9 @@ import type { OngletArgent } from './vue-argent';
  * | `tab=approvals`               | `tab=a-approuver`       |
  * | `tab=bills`                   | `tab=interventions`     |
  *
+ * TCK-3740 — `invoice=12` (la cible d'une notification) ouvre la fiche de la facture : il passe tel quel, et
+ * vaut « Factures » sans `tab`.
+ *
  * Un `tab` inconnu valait l'historique dans `PaymentsTabs` : il vaut ici « Encaissements ».
  *
  * Les filtres de l'historique (`PaymentsHistoryFilters`) passent avec leur valeur, et seulement vers
@@ -56,7 +59,8 @@ function premiere(valeur: string | string[] | undefined): string | undefined {
 }
 
 export function adresseDeLArgent(params: ParametresDeLaPage): string {
-  const tab = premiere(params.tab);
+  const facture = premiere(params.invoice);
+  const tab = premiere(params.tab) ?? (facture !== undefined ? 'invoices' : undefined);
   const onglet: OngletArgent = tab !== undefined && Object.hasOwn(ONGLETS, tab) ? ONGLETS[tab] : 'encaissements';
   const sortie = new URLSearchParams({ tab: onglet });
   if (onglet === 'encaissements') {
@@ -65,5 +69,6 @@ export function adresseDeLArgent(params: ParametresDeLaPage): string {
       if (valeur !== undefined && valeurConnue(cle, valeur, params)) sortie.set(cle, valeur);
     }
   }
+  if (facture !== undefined && /^[1-9]\d*$/.test(facture)) sortie.set('invoice', facture);
   return `/app/agency/finances?${sortie.toString()}`;
 }

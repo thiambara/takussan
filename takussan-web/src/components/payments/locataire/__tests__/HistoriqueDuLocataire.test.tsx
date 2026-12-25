@@ -68,8 +68,19 @@ describe('HistoriqueDuLocataire — un paiement de réservation (TCK-3682)', () 
     expect(api.appels('/api/booking-payments/31/receipt')).toHaveLength(1);
   });
 
-  it.each(['pending', 'cancelled', 'refunded', 'failed'])('%s : aucun reçu', (status) => {
+  it.each(['pending', 'cancelled', 'failed'])('%s : aucun reçu', (status) => {
     rendre(<HistoriqueDuLocataire lignes={[reservation({ status })]} />);
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  // TCK-3744 (P320.03) — le reçu porte la somme rendue : il reste servi une fois tout remboursé.
+  it('remboursé : le reçu reste là', () => {
+    rendre(<HistoriqueDuLocataire lignes={[reservation({ status: 'refunded' })]} />);
+    expect(telephone().getByRole('button', { name: 'Reçu' })).toBeInTheDocument();
+  });
+
+  it('un loyer remboursé n’a toujours pas de quittance', () => {
+    rendre(<HistoriqueDuLocataire lignes={[reservation({ source: 'lease', payment_type: 'rent', booking_id: null, lease_id: 9, status: 'refunded' })]} />);
     expect(screen.queryByRole('button')).toBeNull();
   });
 

@@ -4,7 +4,7 @@
  *
  * jsdom n'a pas de géométrie : ce fichier garde l'abonnement à la mesure et le réglage que le CSS lit.
  */
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { rendre } from '@/test/rendu';
@@ -62,7 +62,8 @@ describe('TCK-3254 — le tunnel de réservation au-dessus du clavier', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Recevoir le code' }).at(-1)!);
 
     const code = await screen.findByLabelText('Code reçu par SMS');
-    expect(code).toHaveFocus();
+    // Le focus vient d'un effet, après l'affichage du champ : on l'attend.
+    await waitFor(() => expect(code).toHaveFocus());
     expect(racine.dataset.saisie).toBe('ouvert');
     expect(barreDe('Confirmer et envoyer la demande')).toHaveClass(...EN_SAISIE);
   });

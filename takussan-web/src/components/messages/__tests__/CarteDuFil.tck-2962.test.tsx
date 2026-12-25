@@ -10,7 +10,7 @@
  */
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api';
 import { withIntl } from '@/test/intl';
 import type { Message } from '@/types/message';
@@ -80,7 +80,11 @@ const DEVIS = {
 beforeEach(() => {
   apiRequest.mockReset();
   apiRequest.mockResolvedValue({ data: {} });
+  // Les visites de ce fichier sont à venir : passées, elles ne se confirment plus (TCK-3763).
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-11-18T09:00:00Z'));
 });
+afterEach(() => vi.useRealTimers());
 
 function cheminsAppeles(): string[] {
   return apiRequest.mock.calls.map(([chemin]) => String(chemin));
@@ -170,6 +174,13 @@ describe('AC2 — un geste n’existe que par son `ability`, et appelle la route
     monter(evenement('property_visit', 'visit.rescheduled', { ...visite, abilities: { confirm: true } }));
     fireEvent.click(screen.getByRole('button', { name: 'Confirmer ce moment' }));
     await waitFor(() => expect(cheminsAppeles()).toEqual(['/api/property-visits/9/confirm']));
+  });
+
+  it('TCK-3763 — l’heure passée, la carte mène au choix d’une autre heure au lieu de confirmer', () => {
+    vi.setSystemTime(new Date('2026-11-22T09:00:00Z'));
+    monter(evenement('property_visit', 'visit.requested', { id: 9, status: 'scheduled', scheduled_at: '2026-11-21T10:00:00Z', abilities: { confirm: true } }));
+    expect(screen.queryByRole('button', { name: 'Confirmer ce moment' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Autre créneau' })).toHaveAttribute('href', '/app/visits/9?heure=autre');
   });
 
   it('un 403 de la route se dit comme un refus, et le fil se relit', async () => {

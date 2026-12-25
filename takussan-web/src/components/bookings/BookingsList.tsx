@@ -44,6 +44,7 @@ import { expireBientot } from '@/lib/reservations/candidature';
 import { EntreeSaisieDemande } from './EntreeSaisieDemande';
 import { Completude } from './detail/dossier';
 import {
+  AcomptePaye,
   InitialesDuClient,
   SegmenteDesNatures,
   StatutDeLaDemande,
@@ -351,6 +352,7 @@ function LigneDeLaDemande({ b }: { readonly b: Booking }) {
         <p className="truncate text-sm text-muted-foreground">{bienEtQuartier(b)}</p>
         <div className="mt-1 flex items-center gap-2">
           <p className="min-w-0 flex-1 truncate text-sm font-medium tabular-nums">{mots.montant(b)}</p>
+          <AcomptePaye b={b} />
           <StatutDeLaDemande statut={b.status} />
         </div>
       </div>
@@ -427,6 +429,7 @@ function TableDesDemandes({ reservations, nature }: { readonly reservations: rea
                 ) : null}
                 <td className="px-3">
                   <StatutDeLaDemande statut={b.status} />
+                  <AcomptePaye b={b} className="mt-1 block" />
                 </td>
                 <td className="px-3">
                   {expireBientot(b, maintenant) ? (

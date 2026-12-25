@@ -1,10 +1,13 @@
 'use client';
 
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { cheminApi } from '@/lib/chemin-api';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { cn } from '@/lib/utils';
+import { heureDeVisitePassee, lienAutreHeure } from '@/lib/visites/heure-passee';
 import type { ProjectionVisite } from '@/types/message';
 
 import { CadreDeCarte, CLASSE_DU_GESTE, TexteDeCarte, useErreurDuGeste, type TonDeLaCarte } from './CadreDeCarte';
@@ -21,7 +24,7 @@ const ETATS: Readonly<Record<string, string>> = {
  * TCK-2962 — la carte d'une visite (elle vit dans la conversation du client). « Confirmer ce moment » sur
  * `abilities.confirm`, pour une visite encore à confirmer (`POST /api/property-visits/{id}/confirm`) ; une
  * demande par tranche sans heure est refusée par l'API (422 `visit.time_required`), et le refus se dit
- * sous le geste. « Proposer un autre moment » n'a pas d'`ability` dans la projection : il ne s'affiche pas.
+ * sous le geste. L'heure passée (TCK-3763), la carte mène au choix d'une autre heure. « Proposer un autre moment » n'a pas d'`ability` dans la projection : il ne s'affiche pas.
  */
 export function CarteVisite({ objet, conversationId }: { readonly objet: ProjectionVisite; readonly conversationId: number }) {
   const t = useTranslations('messaging.cartes.visite');
@@ -80,15 +83,21 @@ function VisiteAConfirmer({
       ton={ton}
       erreur={erreurDuGeste(geste.error)}
       geste={
-        <Button
-          type="button"
-          className={CLASSE_DU_GESTE}
-          disabled={geste.isPending}
-          aria-busy={geste.isPending || undefined}
-          onClick={() => geste.mutate({ chemin: cheminApi`/api/property-visits/${objet.id}/confirm` })}
-        >
-          {t('confirmer')}
-        </Button>
+        heureDeVisitePassee(objet) ? (
+          <Link href={lienAutreHeure(objet.id)} className={cn(buttonVariants(), CLASSE_DU_GESTE)}>
+            {t('autreCreneau')}
+          </Link>
+        ) : (
+          <Button
+            type="button"
+            className={CLASSE_DU_GESTE}
+            disabled={geste.isPending}
+            aria-busy={geste.isPending || undefined}
+            onClick={() => geste.mutate({ chemin: cheminApi`/api/property-visits/${objet.id}/confirm` })}
+          >
+            {t('confirmer')}
+          </Button>
+        )
       }
     >
       {children}

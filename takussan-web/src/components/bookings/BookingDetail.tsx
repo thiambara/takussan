@@ -317,8 +317,13 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
   const totalDu = m.forme === 'nuits' && m.montant !== null ? m.montant : Number(booking.total_amount ?? 0);
   const resteAEncaisser = totalDu > encaisse ? totalDu - encaisse : null;
 
-  /** « Expire le » : une demande EN ATTENTE seulement (l'audit le relevait sur une confirmée). */
-  const expireLe = booking.status === 'pending' ? (nature === 'offer' ? (booking.offer_expires_at ?? booking.expires_at) : booking.expires_at) : null;
+  /**
+   * « Expire le » : une demande EN ATTENTE seulement (l'audit le relevait sur une confirmée).
+   * L'échéance réelle (`response_deadline`, P325.02) devance les 7 jours d'`expires_at`, lue seulement à défaut ; une offre
+   * datée par l'acheteur expire à sa date (P325.01), même quand une contre-offre l'attend.
+   */
+  const expireLe =
+    booking.status === 'pending' ? ((nature === 'offer' ? booking.offer_expires_at : null) ?? booking.response_deadline ?? booking.expires_at) : null;
 
   /* ───────────────────────────────────── Les blocs ───────────────────────────────────── */
 
@@ -1093,7 +1098,7 @@ function GesteDuPaiement({ p, providers }: { readonly p: BookingPayment; readonl
       {sePaieEnLigneIci(p) && (
         <PayOnlineButton paymentType="booking-payments" paymentId={p.id} currency={p.currency} availableProviders={providers} />
       )}
-      {p.status === 'paid' && (
+      {(p.status === 'paid' || p.status === 'refunded') && (
         <BoutonTelechargement chemin={`/api/booking-payments/${p.id}/receipt`} nomFichier={`recu-acompte-${p.id}.pdf`} variant="outline">
           {t('detail.receipt')}
         </BoutonTelechargement>

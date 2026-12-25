@@ -88,6 +88,12 @@ class InvoicePolicy extends BasePolicy
         return $this->staffHolding($user, $invoice, Capability::InvoicesWriteOff);
     }
 
+    /** TCK-3742 (P320.02) — constater un doublon remboursé : personnel de l'agence tenant `payments.refund`, comme pour un loyer. */
+    public function refundDuplicate(User $user, Invoice $invoice): bool
+    {
+        return $this->staffHolding($user, $invoice, Capability::PaymentsRefund);
+    }
+
     private function staffHolding(User $user, Invoice $invoice, Capability $capability): bool
     {
         if ($user->agitEnConsole()) {

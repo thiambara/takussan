@@ -50,6 +50,8 @@ final class AgenceDeLaCible
     public const OBJETS = [
         'lease' => ['leases', 'agency_id', true],
         'booking' => ['bookings', 'agency_id', true],
+        // TCK-3740 — la fiche d'une facture.
+        'invoice' => ['invoices', 'agency_id', true],
         'property' => ['properties', 'agency_id', true],
         'lead' => ['property_contact_leads', 'agency_id', false],
         'visit' => ['property_visits', null, false],

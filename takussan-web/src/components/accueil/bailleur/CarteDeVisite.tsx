@@ -14,6 +14,7 @@ import { ApiError } from '@/lib/api';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { nomAffichable } from '@/lib/identite';
 import { useConfirmerDepuisLAccueil } from '@/lib/queries/accueil';
+import { heureDeVisitePassee } from '@/lib/visites/heure-passee';
 import type { PropertyVisit } from '@/types/visit';
 
 /**
@@ -71,7 +72,8 @@ export function CarteDeVisite({ v, geste, onRefus }: { readonly v: PropertyVisit
   let primaire = null;
   if (geste && tranche) {
     primaire = <ConfirmerALHeure v={v} proposees={proposees.heures} etat={proposees.etat} enCours={confirmer.isPending} onConfirmer={onConfirmer} />;
-  } else if (geste) {
+  } else if (geste && !heureDeVisitePassee(v)) {
+    // TCK-3763 — l'heure fixée passée, il ne reste qu'« Autre créneau ».
     primaire = (
       <Button size="lg" className="font-semibold" disabled={confirmer.isPending || !v.scheduled_at} onClick={() => onConfirmer(v, { start: null, label: f.heure(v.scheduled_at) })}>
         {tAdmin('confirmer')}

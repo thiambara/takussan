@@ -179,6 +179,8 @@ return [
         // TCK-3245 (P267.06, décision du porteur)
         'property_deleted' => 'This property has been deleted: the request can no longer be accepted. Decline it to let the client know.',
         'property_unavailable' => 'This property is not available for booking.',
+        // TCK-3761 (P325.04, décision du porteur)
+        'stay_ended' => 'This stay is over: the request can no longer be accepted. Reject it to let the customer know.',
     ],
     'booking_payment' => [
         // TCK-3732 (P318.04)
@@ -186,6 +188,7 @@ return [
         'booking_not_confirmed' => 'This request has not been accepted yet: the deposit is paid once the booking is confirmed.',
         'booking_not_payable' => 'This booking is no longer pending or confirmed: it can no longer be paid.',
         'exceeds_remaining' => 'This amount exceeds what is left to pay on the booking (:remaining).',
+        'no_duplicate_to_refund' => 'No duplicate payment is left to refund on this payment.',
         'not_a_stay' => 'Only a stay is paid on the booking: an application or an offer is not settled here.',
         'nothing_due' => 'This booking is fully paid: nothing is left to pay.',
         'receipt_unpaid' => 'The receipt is only available for a settled payment.',
@@ -457,9 +460,11 @@ return [
     'invoice' => [
         'amount_too_large' => 'The invoice total exceeds the largest amount that can be recorded.',
         'cannot_cancel' => 'This invoice cannot be cancelled in its current state.',
+        'cannot_credit' => 'Only a paid invoice that was fully refunded, and has no credit note, can receive one.',
         'cannot_mark_paid' => 'This invoice cannot be marked paid in its current state.',
         'due_date_passed' => 'The invoice due date has passed. Choose a new one to send it.',
         'foreign_target' => 'This lease or booking does not belong to the invoice\'s agency.',
+        'no_duplicate_to_refund' => 'No duplicate payment is left to refund on this invoice.',
         'not_draft_send' => 'Only a draft invoice can be sent.',
         'recipient_mismatch' => 'The invoice recipient must be the booking\'s customer or the lease\'s tenant.',
         'status_transition_invalid' => 'This invoice status change is not allowed.',
@@ -1019,6 +1024,8 @@ return [
         'reschedule_inactive' => 'Only a pending or confirmed visit can change slot.',
         'slot_overlap' => 'Another confirmed visit already covers this slot on this property.',
         'staff_only' => 'Only the staff of the property\'s agency can confirm, complete, cancel or move this visit.',
+        // TCK-3763 (P325.05) — l'heure fixée est passée, la visite n'a pas été confirmée.
+        'time_passed' => 'This visit was not confirmed and its time has passed: set a new time to confirm it.',
         // TCK-2502 — confirmer une visite demandée par tranche, c'est en fixer l'heure.
         'time_required' => 'This visit was requested for a time of day: set the time to confirm it.',
     ],

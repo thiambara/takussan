@@ -13,6 +13,7 @@ import type { Invoice, InvoiceStatus } from '@/types/invoice';
 
 import { INVOICE_STATUS_TONE } from '../constants';
 import { InvoiceDetailDialog } from '../InvoiceDetailDialog';
+import { useFactureOuverte } from '../useFactureOuverte';
 
 /**
  * TCK-3205 (P257.07, décision du porteur) — « Mes factures » du client : la liste, la fiche en lecture, et
@@ -33,7 +34,7 @@ export function FacturesDuClient() {
   const tCommon = useTranslations('common');
   const f = useFormatteurs();
   const [page, setPage] = useState(1);
-  const [ouverte, setOuverte] = useState<number | null>(null);
+  const { factureOuverte: ouverte, ouvrir: setOuverte, fermer } = useFactureOuverte();
   const factures = useInvoices({ status: STATUTS_EMIS, page, per_page: PAR_PAGE });
 
   const lignes = factures.data?.data ?? [];
@@ -87,7 +88,7 @@ export function FacturesDuClient() {
           </Button>
         </div>
       ) : null}
-      <InvoiceDetailDialog invoiceId={ouverte} onClose={() => setOuverte(null)} description={t('description')} sansIdentifiants />
+      <InvoiceDetailDialog invoiceId={ouverte} onClose={fermer} description={t('description')} sansIdentifiants />
     </section>
   );
 }

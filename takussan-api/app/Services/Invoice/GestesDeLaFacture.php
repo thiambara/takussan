@@ -2,10 +2,13 @@
 
 namespace App\Services\Invoice;
 
+use App\Models\Enums\InvoiceKind;
 use App\Models\Enums\InvoiceStatus;
 use App\Models\Invoice;
 use App\Models\User;
 use App\Services\Model\InvoiceService;
+use App\Services\Payments\DuplicatePayments;
+use App\Services\Payments\InvoiceRefundNote;
 use App\Services\Payments\PaymentGatewayService;
 
 /**
@@ -26,7 +29,7 @@ use App\Services\Payments\PaymentGatewayService;
 final class GestesDeLaFacture
 {
     /** Les clés d'`abilities`, dans leur ordre de service. */
-    public const GESTES = ['send', 'mark_paid', 'cancel', 'pay'];
+    public const GESTES = ['send', 'mark_paid', 'cancel', 'pay', 'refund_duplicate', 'credit'];
 
     /** @return array<string, bool> une clé par {@see self::GESTES} */
     public function pour(User $lecteur, Invoice $facture): array
@@ -36,6 +39,10 @@ final class GestesDeLaFacture
             'mark_paid' => self::encaissable($facture) && $lecteur->can('markPaid', $facture),
             'cancel' => self::annulable($facture) && $lecteur->can('cancel', $facture),
             'pay' => app(PaymentGatewayService::class)->isPayable($facture) && $lecteur->can('pay', $facture),
+            // TCK-3742 (P320.02) — « Doublon remboursé ».
+            'refund_duplicate' => DuplicatePayments::anyRefundPending($facture->metadata) && $lecteur->can('refundDuplicate', $facture),
+            // TCK-3748 (P320.04) — « Émettre un avoir », le droit d'annuler une facture émise, qui passe aussi par un avoir.
+            'credit' => self::creditable($facture) && $lecteur->can('cancel', $facture),
         ];
     }
 
@@ -58,5 +65,19 @@ final class GestesDeLaFacture
     public static function annulable(Invoice $facture): bool
     {
         return ! in_array($facture->status, [InvoiceStatus::Paid, InvoiceStatus::Cancelled, InvoiceStatus::Void], true);
+    }
+
+    /**
+     * Émettre un avoir (`invoice.cannot_credit`) : une facture payée que le fournisseur a ENTIÈREMENT
+     * remboursée et qui n'a pas d'avoir ; il reprend tout son montant (ADR-0039 § 7).
+     */
+    public static function creditable(Invoice $facture): bool
+    {
+        $rendu = InvoiceRefundNote::of($facture->metadata)['amount'] ?? 0.0;
+
+        return $facture->status === InvoiceStatus::Paid
+            && $facture->kind !== InvoiceKind::CreditNote
+            && $rendu > 0 && $rendu >= (float) $facture->total_amount
+            && ! $facture->creditNotes()->exists();
     }
 }

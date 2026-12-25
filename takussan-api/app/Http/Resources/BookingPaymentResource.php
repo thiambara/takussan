@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Http\Resources\Bases\BaseResource;
+use App\Services\Payments\DuplicatePayments;
 use App\Services\Payout\PayoutClawbacks;
 use Illuminate\Http\Request;
 
@@ -24,6 +25,8 @@ class BookingPaymentResource extends BaseResource
             'status' => is_object($this->status) ? $this->status->value : $this->status,
             'refund_amount' => $this->refund_amount !== null ? (float) $this->refund_amount : null,
             'refund_reason' => $this->refund_reason,
+            // TCK-3742 (P320.02) — un encaissement de cette ligne n'a rien soldé et attend d'être rendu.
+            'duplicate_refund_pending' => DuplicatePayments::anyRefundPending($this->metadata),
             'paid_amount' => (float) $this->paid_amount,
             'remaining_amount' => (float) $this->remaining_amount,
             'paid_at' => $this->iso($this->paid_at),

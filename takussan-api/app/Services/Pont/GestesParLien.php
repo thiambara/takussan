@@ -118,13 +118,15 @@ final class GestesParLien
 
     /**
      * Le geste est-il encore attendu de `$compte` sur `$objet` ? Une visite que ce compte peut encore confirmer
-     * (TCK-3005 : la garde du module, policy et état, que sert aussi `abilities.confirm`) ; une intervention
+     * (TCK-3005 : la garde du module, policy et état, que sert aussi `abilities.confirm`), à une heure qui n'est pas
+     * passée, le lien n'en fixant pas d'autre (TCK-3763) ; une intervention
      * qui attend l'acceptation de SON prestataire ; un état des lieux où il lui reste un rôle à signer.
      */
     public static function attendEncore(string $geste, Model $objet, User $compte): bool
     {
         return match (true) {
-            $geste === 'property_visit.confirm' && $objet instanceof PropertyVisit => GestesDeLaVisite::peutConfirmer($compte, $objet),
+            $geste === 'property_visit.confirm' && $objet instanceof PropertyVisit => GestesDeLaVisite::peutConfirmer($compte, $objet)
+                && ! self::heurePassee($geste, $objet),
             $geste === 'maintenance_request.accept' && $objet instanceof MaintenanceRequest => self::attendLAcceptation($objet) && (int) $objet->assigned_to === $compte->id,
             $geste === 'inventory.sign' && $objet instanceof Inventory => self::roleASigner($objet, $compte) !== null,
             default => false,
@@ -163,6 +165,12 @@ final class GestesParLien
                 || self::roleASigner($objet, $compte) === null,
             default => false,
         };
+    }
+
+    /** TCK-3763 (P325.05) — la visite attend toujours sa confirmation, mais son heure est passée. */
+    public static function heurePassee(string $geste, Model $objet): bool
+    {
+        return $geste === 'property_visit.confirm' && $objet instanceof PropertyVisit && GestesDeLaVisite::heurePassee($objet);
     }
 
     private static function estPartie(Inventory $inventaire, User $compte): bool

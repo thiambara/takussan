@@ -287,7 +287,7 @@ class MessageResource extends BaseResource
             ->leftJoin('message_relays', 'message_relays.id', '=', 'action_links.message_relay_id')
             ->whereIn('action_links.message_id', $porteurs->map(fn (Message $m) => (int) $m->getKey())->values()->all())
             ->orderBy('action_links.id')
-            ->get(['action_links.message_id', 'action_links.user_id', 'action_links.opened_at', 'action_links.used_at', 'action_links.revoked_at', 'action_links.expires_at', 'message_relays.sent_at as relais_envoye_le', 'message_relays.status as relais_statut'])
+            ->get(['action_links.message_id', 'action_links.user_id', 'action_links.gesture', 'action_links.subject_type', 'action_links.subject_id', 'action_links.opened_at', 'action_links.used_at', 'action_links.revoked_at', 'action_links.expires_at', 'message_relays.sent_at as relais_envoye_le', 'message_relays.status as relais_statut'])
             ->each(function (ActionLink $lien) use (&$liens): void {
                 // Le dernier lien du destinataire ; un ancien resté vivant et utilisé l'emporte : le geste est fait.
                 if (isset($liens[(int) $lien->message_id][(int) $lien->user_id]['used_at'])) {
@@ -297,7 +297,7 @@ class MessageResource extends BaseResource
                 $statut = $lien->getAttribute('relais_statut');
                 $liens[(int) $lien->message_id][(int) $lien->user_id] = $lien->only(['user_id', 'opened_at', 'used_at', 'expires_at']) + [
                     'status' => $statut,
-                    'resendable' => LiensDAction::renvoyable($lien, $statut),
+                    'resendable' => LiensDAction::renvoyable($lien, $statut) && ! LiensDAction::expireSansObjet($lien),
                     'envoye_le' => $envoye === null ? null : Carbon::parse($envoye),
                 ];
             });

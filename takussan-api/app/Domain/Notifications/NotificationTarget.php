@@ -36,6 +36,8 @@ final class NotificationTarget
     public const PATHS = [
         'lease' => '/app/leases/{id}',
         'payments' => '/app/payments',
+        // TCK-3740 (P320.01) — la fiche d'UNE facture, ouverte sur la page des paiements de son lecteur.
+        'invoice' => '/app/payments?invoice={id}',
         // TCK-1467 (P161.01) — l'onglet des reversements, où leur émetteur non admin les a programmés :
         // `finances` est fermée à qui n'est pas admin de l'agence.
         'payouts' => '/app/payments?tab=payouts',

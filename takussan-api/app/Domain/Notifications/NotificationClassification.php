@@ -82,6 +82,15 @@ final class NotificationClassification
         // « Remboursez le payeur ou affectez la somme » : un geste de l'agence.
         'payment.duplicate' => [self::P, true],
         'payment.duplicate_late_fee' => [self::P, true],
+        'invoice.refunded' => [self::P, false],
+        'booking_payment.refunded_landlord' => [self::P, false],
+        'booking_payment.refunded' => [self::P, false],
+        'payment.duplicate_invoice_cancelled' => [self::P, true],
+        'payment.duplicate_booking_closed' => [self::P, true],
+        'invoice.paid_online_staff' => [self::P, false],
+        'invoice.paid_online' => [self::P, false],
+        'booking_payment.received_staff' => [self::P, false],
+        'booking_payment.received' => [self::P, false],
         'platform_payout.refunded_since_paid' => [self::P, false],
         'platform_payout.awaiting_approval' => [self::P, true],
 
@@ -326,6 +335,7 @@ final class NotificationClassification
         // Un bail porte aussi ses échéances et leurs pénalités (`payment`) : le type tranche.
         'lease' => null,
         'payments' => self::P,
+        'invoice' => self::P,
         'payouts' => self::P,
         'payout_approvals' => self::P,
         'service_provider_bills' => self::P,
