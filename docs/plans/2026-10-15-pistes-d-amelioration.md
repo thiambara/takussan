@@ -398,7 +398,7 @@ voie d'écriture (angle 13, puis 47).
 | 319 | Écrans rendus par le cache d'historique du navigateur après un départ vers un autre site (paiement par lien `PayLinkReception.tsx` et `useLancerLePaiement.ts`, WhatsApp dans le même onglet, déconnexion puis « Précédent », sous `takussan-web/src/components`), hors du bouton Google de P296.10 : bouton resté en attente qui empêche de payer, statut ou montant périmé, page d'un compte fermé encore lisible — né de P296.10 | fait |
 | 320 | Facture ou acompte de réservation payé en ligne (`PaymentGatewayService::applyStatusToPayment`, qui n'émet d'événement que pour une échéance de loyer), hors de la phrase de P297.02 et de la date de l'angle 315 : ni reçu ni avis au payeur, à l'émetteur de la facture, à l'agent de la réservation ou au bailleur, réservation que personne ne sait payée — né de P297.02 | fait |
 | 321 | Gestes dont le seul avis est un événement écrit dans le fil de l'objet (`FilDeLObjet::parler`, `CodesDuFil`, type `event` écarté du compte des non-lus par `NonLus`), hors de l'état des lieux de P297.05 : destinataire qui n'est pas participant, fil absent ou fermé, geste attendu que ni la cloche ni l'e-mail ne signalent — né de P297.05 | fait |
-| 322 | Page de `/app` rendue au serveur puis restaurée par « Précédent » après une écriture faite sur la page suivante par `apiRequest` ou une mutation React Query, qui n'appellent ni `revalidatePath` ni `router.refresh()` (listes et fiches bien, client et bailleur, « Saisir une demande » qui mène à la réservation, `takussan-web/src/app/(dashboard)`, `useFermeAuRetour`), hors du cache d'historique vers un autre site de l'angle 319 : statut ou compte d'avant le geste au retour — né de P298.02 | à faire |
+| 322 | Page de `/app` rendue au serveur puis restaurée par « Précédent » après une écriture faite sur la page suivante par `apiRequest` ou une mutation React Query, qui n'appellent ni `revalidatePath` ni `router.refresh()` (listes et fiches bien, client et bailleur, « Saisir une demande » qui mène à la réservation, `takussan-web/src/app/(dashboard)`, `useFermeAuRetour`), hors du cache d'historique vers un autre site de l'angle 319 : statut ou compte d'avant le geste au retour — né de P298.02 | fait |
 | 323 | Gestes suivis du seul `router.refresh()` ou d'un `revalidatePath` alors que la même page lit aussi au navigateur, par React Query, une donnée que le geste change (`takussan-web/src/components`, `takussan-web/src/app/actions`), hors des correspondances de P298.04, du fil de P298.03 et de `/api/auth/me` de l'angle 202 : la moitié serveur à jour, la moitié navigateur périmée jusqu'à cinq minutes — né de P298.04 | à faire |
 | 324 | Bail enregistré ou signé après son début, vu par tout ce qui lit ses loyers déjà échus (impayés et balance âgée, ponctualité du locataire, relevés du bailleur, commissions, départ, `takussan-api/app/Services/Lease`, `takussan-api/app/Services/Payments`, `takussan-api/app/Services/Owners`, écrans de `takussan-web/src/components/leases`), hors des pénalités de P299.01 et de l'échéancier de P299.03 : locataire à jour dit en retard de plusieurs mois, loyers d'avant Takussan réclamés, aucun geste pour les déclarer réglés en une fois — né de P299.01 | à faire |
 | 325 | Deux échéances posées sur le même objet par deux règles, dont la plus courte défait la plus longue (demande de réservation et pièces demandées de son dossier, visite proposée, bail en attente de signature et validité du code ou du lien, invitation et lien de paiement, sous `takussan-api/app/Services`), hors de la contre-offre de P299.02 : date promise à la personne dans un avis ou un écran, refus avant cette date — né de P299.02 | à faire |
@@ -432,6 +432,7 @@ voie d'écriture (angle 13, puis 47).
 | 353 | Échec ou expiration d'un paiement en ligne d'acompte de réservation (branche `FAILED` de `PaymentGatewayService::applyStatusToPayment`, qui n'épargne que le loyer), quand un second paiement est ouvert ou que le personnel encaisse entre-temps (`takussan-web/src/components/bookings/BookingDetail.tsx`, page de retour) : ligne passée `failed` par l'échec d'un ancien essai, geste de payer perdu ou offert deux fois — né de P320.01 | à faire |
 | 354 | Créneau d'une intervention (`maintenance_requests.scheduled_at`) gardé quand le prestataire qui l'avait refuse, est retiré ou remplacé (`MaintenanceRequestService::assign`, `decline`, fin de collaboration), face à ce qui le relit : agenda, tournée, rappels, message de relance, avis daté au demandeur, acceptation par le suivant (`takussan-api/app/Services/Maintenance`, `takussan-web/src/components/maintenance`), hors de l'avis au demandeur de P321.05 : date promise au locataire que personne ne tient, ou imposée au prestataire suivant sans qu'il l'ait choisie — né de P321.05 | à faire |
 | 355 | Actes faits par l'agence sur le bail au nom du bailleur, dont seul le locataire est averti (`NotifyTenantOf*` de `takussan-api/app/Listeners/Lease` : caution restituée, pénalité, et leurs pareils pour la modification du bail et la remise d'une dette), hors du renouvellement de P321.07, de la résiliation par `terminate`, déjà relevée, et des gestes inverses de l'angle 351 : bailleur engagé ou privé d'une somme sans l'apprendre — né de P321.07 | à faire |
+| 356 | Dialogues et feuilles montés en permanence (`open={…}`) dont la valeur de départ n'arrive qu'au clic, par une propriété que `useApiForm` ou `useState` ne lisent qu'au premier rendu (`takussan-web/src/components`, `takussan-web/src/hooks/useApiForm.ts`), hors de l'encaissement du bail de P322.06 : choix de la ligne cliquée perdu, valeur de la ligne précédente gardée, dialogue doublé dans chaque test qui l'ouvre — né de P322.06 | à faire |
 
 
 ---
@@ -9339,3 +9340,122 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : à trancher : un avis au bénéficiaire, ou un non-lu. Le non-lu demande de revoir ADR-0128 § 5, qui le réserve à qui doit agir. Test : report et annulation par le porteur → le bénéficiaire en a un signal ; l'auteur, non.
 - Mesure (2026-12-25, 40205dc12, mesureur) : relu `confirm`, `cancel` et `update` de `CommitmentController` et `AnnuleLesEngagementsDeSonObjet`, qui n'appellent que `EvenementsDuFil::ecrire`, sans geste attendu. Test PHP temporaire (retiré ; base de test, charge 10 sur 8 cœurs), promesse notée par l'agent au bénéfice du locataire → `message.received` et 1 non-lu ; fil lu, puis report de quatre jours et annulation par HTTP → 200 et 200, aucun avis, 0 non-lu pour le locataire ; le fil porte `commitment.rescheduled` et `commitment.cancelled`. Le constat tient. L'annulation par clôture de l'objet et la confirmation sont lues, non rejouées. ADR-0130 § 4 n'écarte la notification poussée que pour le rappel, le retard et les relances (relu). Classement : V7, la `Piste` laisse le choix entre un avis et un non-lu, et V6, le non-lu demande d'amender ADR-0128 § 5. Recommandation : un avis au bénéficiaire, sauf à l'auteur du geste, qui laisse l'ADR-0128 tel quel ; le dire dans ADR-0130 § 4.
 - Mesure (2026-12-25, b351c7b61, delegue) : relu l'entrée et la `Mesure` du mesureur, `CommitmentController::confirm`, `cancel` et `update`, `AnnuleLesEngagementsDeSonObjet`, `CodesDuFil`, ADR-0128 § 5, ADR-0130 § 3, § 4 et § 7, TCK-2970 et `docs/features.md:362` ; aucun test lancé → le constat tient par lecture. ADR-0130 § 3 dit que `commitment.rescheduled` « le dit à tous » : c'est la ligne du fil, sans avis ni non-lu ; son § 4 et TCK-2970 n'écartent la notification poussée que pour le rappel et les relances. Recommandation : V7 et V6, un avis au bénéficiaire par cloche et e-mail, jamais à l'auteur du geste, quand une promesse est reportée (avec la nouvelle date) ou annulée par une personne ; aucun non-lu, donc ADR-0128 § 5 reste tel quel ; rien de neuf sans bénéficiaire, ni pour l'annulation par clôture de l'objet, où un même geste peut annuler plusieurs promesses d'un coup ; amender ADR-0130 § 4 pour l'écrire. Ce qui manque pour trancher : l'amendement d'un ADR sort de la délégation, les engagements ont été voulus sans notification poussée, et le porteur doit dire si la clôture de l'objet, qui laisse elle aussi le bénéficiaire attendre, reste muette ; la confirmation à une autre date, que celui qui a noté la promesse n'apprend pas, est à trancher à part.
+
+## Angle 322 — Page de l'espace restaurée par « Précédent » après un geste fait sur la page suivante
+
+*Exploré le 2026-12-25 sur `pre-dev` b351c7b61, par l'explorateur, sans sous-agent. Relu par l'explorateur lui-même : la mémoire de retour de Next 16.4.6 (`restore-reducer.js`, `segment-cache/bfcache.js`, `refresh-reducer.js`), les pages de `/app` qui lisent des données au serveur, chaque `router.refresh()` et `revalidatePath` du front, `useApiMutation` et les mutations de visite, de réservation, de bail et de reversement. Mesures dans Chrome sans fenêtre : le vrai front par `next dev`, une API simulée dont l'état change avec le geste, les gestes faits à l'écran sauf mention. Limites : ni Safari, ni téléphone réel, ni build de production, ni API réelle ; charge de 8 sur 8 cœurs.*
+
+*Le mécanisme, commun à P322.01 à P322.04 et P322.07 : au retour, Next rend la page gardée en mémoire sans regarder son âge (lu, `readFromBFCache` lit avec `-1`). Seul un `router.refresh()`, d'où qu'il parte, ou une action serveur qui revalide la périme (lu pour le premier : `refreshDynamicData` appelle `invalidateBfCache`). Au téléphone, la flèche de l'en-tête de `/app` fait elle-même `history.back()` (lu, `FlecheDeRetour.tsx:52-60`, monté par `EnTeteMobile.tsx:102`) : ce n'est pas le seul bouton du navigateur, c'est le chemin normal.*
+
+*Trouvés justes : revenir par un lien du menu relit la page (mesuré, « Réservations à traiter » disparaît) ; les gestes des fiches bien, client et bailleur eux-mêmes appellent `router.refresh()`, ce qui périme aussi la liste d'où l'on vient (lu) ; la création d'un client ou d'un bien demande une relecture (lu, `rafraichir: true`) ; les coordonnées du profil passent par une action qui revalide (lu).*
+
+### Le loyer encaissé sur le bail : revenue en arrière, la fiche du bien le dit toujours en retard et offre de l'encaisser encore
+- Réf : P322.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/property-dashboard/fiche/CarteOccupation.tsx:78-118`, `takussan-web/src/components/property-dashboard/fiche/useLocationDuBien.ts:113-150`, `takussan-web/src/lib/queries/leases.ts:549-565`, `takussan-web/src/components/leases/LeaseDetail.tsx:644-651`
+- Constat :
+  - L'état du mois vient de `property.occupancy`, rendu par la page serveur (lu). Sur la fiche du bien, « Encaisser » relit la page (lu, `OngletLocation.tsx:164`) ; sur la fiche du bail, le même dialogue ne reçoit pas `onEncaisse` et rien ne la relit (lu).
+  - mesuré, fiche du bien « Loyer de décembre · En retard de 20 j · Montant dû 150 000 F », « Voir le bail », loyer encaissé (le bail dit « payé le 25 déc. »), puis retour → la fiche dit toujours « En retard de 20 j », « Montant dû 150 000 F » et offre « Encaisser ». Rechargée, elle dit « Payé », sans le bouton.
+  - mesuré, « Encaisser » alors rouvert → le champ « Échéance » affiche « 71 », l'identifiant brut de l'échéance, qui n'est plus parmi les choix.
+  - L'API refuserait le second encaissement, en 422 `lease_payment.cannot_mark_paid` (lu, `LeasePaymentService.php:81`) : l'argent n'est pas compté deux fois, mais l'agent peut réclamer un loyer reçu.
+  - Établi comment : lecture ; parcours joué dans Chrome, API simulée.
+- Piste : relire la page après l'encaissement fait sur le bail, ou la règle commune de P322.08 ; à faire avec P322.05, sans quoi le tableau « Loyers » de la même fiche reste en retard. Test : encaissement depuis la fiche du bail → `refresh` appelé.
+
+### La visite confirmée sur sa page : la fiche du client garde l'ancienne heure et demande encore de la fixer
+- Réf : P322.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/customer-dashboard/fiche/ResumeDuClient.tsx:88-120,221-275`, `takussan-web/src/lib/queries/visits.ts:176-196`, `takussan-web/src/components/visits/VisitDetail.tsx:154-163`
+- Constat :
+  - Pour une demande par tranche, la fiche envoie elle-même l'agent confirmer sur la page de la visite, par « Fixer l'heure » (lu). La confirmation faite sur la fiche relit la page (lu, `:109`) ; celle faite sur la visite ne périme que des lectures du navigateur (lu).
+  - mesuré, largeur de téléphone : « Visite demain · 09:00 · À confirmer · Fixer l'heure », 10:00 confirmé sur la visite, puis la flèche « Retour » de l'en-tête → la fiche dit toujours « 09:00 · À confirmer · Fixer l'heure ». Rechargée : « 10:00 · Confirmée · Rappeler la visite ».
+  - La fiche donne donc à l'agent une heure que le client n'a pas reçue.
+  - « Absent », « Annuler », « Terminer » et « Replanifier » ne relisent pas davantage la page (lu, non joués). La liste des clients prend la même prochaine action au serveur (lu, non joué).
+  - Établi comment : lecture ; parcours joué dans Chrome, API simulée.
+- Piste : périmer les pages gardées après chaque geste de `VisitDetail`, ou la règle commune de P322.08. Test : visite confirmée depuis sa page → `refresh` appelé. Suite de P298.02, qui n'a traité que la planification faite sur la fiche.
+
+### Le client annule sa visite : de retour à l'accueil, elle est toujours « Confirmée »
+- Réf : P322.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/app/(dashboard)/app/(accueil)/page.tsx:129-138,219,295,336-357`, `takussan-web/src/components/accueil/client/VosVisites.tsx:75-150`, `takussan-web/src/components/accueil/locataire/MaSituation.tsx:28-75`, `takussan-web/src/lib/queries/visits.ts:236-249`
+- Constat :
+  - « Vos démarches » et « Ce qui m'attend » viennent de `/api/dashboard/me`, lu au serveur (lu). « Déplacer », sur l'accueil, relit la page ; l'annulation et le nouveau créneau proposé, sur la page de la visite, non (lu).
+  - mesuré, largeur de téléphone : « Visite sam. 26 déc. · 10:00 · Confirmée », « Voir la visite », annulée avec un motif, puis retour → l'accueil affiche la même carte « Confirmée » et « Prochaine visite 26 déc., 10:00 ». Rechargé : plus de carte, « Aucune visite prévue ».
+  - Quand le bien a des coordonnées, la carte offre aussi « Itinéraire » vers une visite annulée (lu, `lienItineraireDeLaVisite`).
+  - Le client peut croire que son annulation n'est pas partie.
+  - Établi comment : lecture ; parcours joué dans Chrome, API simulée.
+- Piste : la même que P322.02 : un seul geste d'annulation sert le personnel et le client. Test : visite annulée par le client → l'accueil gardé est périmé.
+
+### L'hôte répond à une réservation : l'accueil lui annonce toujours une réservation à traiter
+- Réf : P322.04
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/app/(dashboard)/app/(accueil)/page.tsx:112-122,208`, `takussan-web/src/components/accueil/bailleur/AFaireBailleur.tsx:279-300,389-405`, `takussan-web/src/lib/queries/bookings.ts:193-240`
+- Constat :
+  - « Réservations à traiter » et « Avis sans réponse » sont comptés au serveur (`lireLesFilesDeLHote`), et leurs boutons mènent aux pages où l'on répond (lu).
+  - Confirmer, refuser ou annuler une réservation ne périme que des lectures du navigateur (lu) ; aucun fichier de `components/bookings` n'appelle `router.refresh()` (lu, `grep`).
+  - mesuré : « 1 réservation à traiter · En attente de votre réponse », page des réservations ouverte, réservation confirmée, puis retour → la même carte. Par le lien « Accueil » du menu, elle a disparu. La confirmation a été envoyée par un appel direct à l'API simulée, non par la fiche.
+  - Les compteurs voisins ont la même source : « Loyers du mois » du bailleur, « Réservations en attente » du client, les chiffres de la journée de l'agent (lu, non joués).
+  - Établi comment : lecture ; parcours joué dans Chrome, API simulée, écriture directe.
+- Piste : la règle commune de P322.08, ou lire ces deux files au navigateur, comme les visites, les devis et les loyers du même bloc. Test : réservation confirmée → l'accueil gardé est périmé.
+
+### Un loyer encaissé depuis la fiche du bail reste « en retard » jusqu'à cinq minutes sur l'accueil, la fiche du bien et l'historique, même par le menu
+- Réf : P322.05
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/lib/queries/leases.ts:549-565,583-600`, `takussan-web/src/lib/queries/payments.ts:92-95,144-159`, `takussan-web/src/lib/queries/accueil-bailleur.ts:39`, `takussan-web/src/lib/queries/accueil.ts:131`
+- Constat :
+  - `useMarkLeasePaymentPaid` invalide le bail, ses échéances, la liste des baux et les chiffres d'argent de l'agence, pas `['payments', 'history']` (lu). Les chiffres d'argent y ont été ajoutés par TCK-3140 (P258.04) ; l'historique manque toujours.
+  - Seul l'écran « Impayés » relit cet historique, de lui-même, après le même dialogue (lu, `Impayes.tsx:413,904`).
+  - mesuré, accueil du bailleur : « Loyers en retard · 150 000 F · échu le 5 déc. · 20 jours », « Voir », loyer encaissé sur le bail, puis accueil rouvert par le menu → la même ligne à 150 000 F. Rechargée : 0 F, sans retard (l'API simulée ne filtrait pas les échéances payées).
+  - mesuré, fiche du bien au retour du bail → « Décembre 2026 · 150 000 F · En retard de 20 j », sans nouvelle lecture de l'historique.
+  - Ce défaut-ci ne vient pas du retour : c'est une lecture du navigateur tenue pour fraîche cinq minutes. Une relecture de la page ne le corrige donc pas.
+  - Régler une pénalité et générer l'échéancier taisent la même clé (lu, non joués). Une quinzaine de fichiers lisent cet historique (lu, `grep`).
+  - Établi comment : lecture ; parcours joué dans Chrome, API simulée.
+- Piste : ajouter `['payments', 'history']` aux clés de ces mutations, une fois, et retirer les relectures à la main d'`Impayes.tsx`. Garde : étendre `agency-reporting.relecture.test.tsx`, qui recense déjà ces gestes, à l'historique.
+
+### « Encaisser » sur une échéance du bail ouvre un dialogue qui a oublié laquelle
+- Réf : P322.06
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/leases/LeaseDetail.tsx:644-651`, `takussan-web/src/components/leases/LeasePaymentDialog.tsx:27-28,70-75`, `takussan-web/src/hooks/useApiForm.ts:241-254`, `takussan-web/src/components/leases/LeaseSchedule.tsx:417-418`
+- Constat :
+  - Trouvé en jouant P322.01 ; sans lien avec le retour.
+  - `paiementInitial` est « l'échéance présélectionnée » (lu, TCK-2660). Le dialogue ne la lit que dans ses valeurs de départ, au premier rendu ; or la fiche du bail le monte d'emblée, fermé et sans échéance (lu).
+  - mesuré, « Encaisser » de la ligne de décembre, et « Encaisser 150 000 F » de la carte « Actions » → champ « Échéance » vide (« — ») dans les deux cas. « Enregistrer » répond « Sélectionnez une échéance. »
+  - L'agent doit rechoisir dans la liste la ligne qu'il vient de cliquer, au risque de régler le mauvais mois.
+  - « Impayés » et la fiche du bien ne montent le dialogue qu'avec son échéance : ils ne sont pas touchés (lu ; présélection mesurée sur la fiche du bien).
+  - Aucun test ne le voit : les deux tests de la fiche du bail qui ouvrent ce dialogue le remplacent par un faux, qui affiche la propriété reçue (lu, `LeaseDetail.fiche.tck-2645.test.tsx:92`, `LeaseDetail.dossier.tck-2912.test.tsx:80`).
+  - Établi comment : lecture ; parcours joué dans Chrome, API simulée.
+- Piste : ne monter le dialogue que pour l'échéance ouverte (`key` sur l'échéance, ou montage conditionnel comme dans `Impayes.tsx`). Test : vrai dialogue, « Encaisser » sur une ligne → cette échéance est choisie ; puis une autre ligne → l'autre.
+
+### Bien vacant, interventions, solde du bailleur, documents et pièces : cinq autres blocs lus au serveur que la page suivante périme sans le dire
+- Réf : P322.07
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/property-dashboard/fiche/OngletLocation.tsx:170-226`, `takussan-web/src/components/property-dashboard/fiche/CarteInterventionsEnCours.tsx:17-36`, `takussan-web/src/components/owners/fiche/FicheDuBailleur.tsx:487-530,951`, `takussan-web/src/components/customer-dashboard/CustomerDocumentsPanel.tsx:34-103`, `takussan-web/src/components/profile/sommaire/AReglerDuProfil.tsx`, `takussan-web/src/lib/profil/faits-du-sommaire.ts:36-45`
+- Constat :
+  - Même mécanisme que P322.01, lu et non joué ; l'effet à l'écran de chaque cas reste à vérifier.
+  - Fiche d'un bien vacant → « Créer un bail » → bail créé puis activé : l'activation ne relit pas la page (lu, `useActivateLease`). Le retour dirait encore « Vacant depuis N j », avec « Créer un bail ».
+  - Fiche du bien → « 1 intervention en cours » → intervention close : aucun geste sur une intervention ne relit la page ; le seul `router.refresh()` de `components/maintenance` suit la fin d'une fenêtre de maintenance du site (lu, `AvisDeMaintenance.tsx:58`).
+  - Fiche du bailleur → « Historique » des reversements → reversement versé ou annulé : `components/payments` n'appelle jamais `router.refresh()` (lu). Le reste à verser serait celui d'avant.
+  - Fiche du client → un document → supprimé : la ligne resterait, et mènerait à un introuvable (lu, `SuppressionDuDocument`).
+  - Profil du bailleur → « À régler », pièces → pièces envoyées : l'envoi ne périme que deux clés du navigateur (lu, `VosPieces.tsx:187-190`). L'encart réclamerait des pièces déjà reçues.
+  - Établi comment : lecture seule.
+- Piste : la règle commune de P322.08 les couvre tous ; à défaut, une relecture par geste. Tests : un par paire de pages, sur l'appel à `refresh`.
+
+### Rien n'oblige un geste à périmer les pages gardées : chaque écran doit y penser, et les fiches ouvertes par un lien n'y pensent jamais
+- Réf : P322.08
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/hooks/useApiQuery.ts:170-235`, `takussan-web/src/components/layout/AppShell.tsx`, `takussan-web/CLAUDE.md`
+- Constat :
+  - `useApiMutation` ne connaît que les clés de React Query (lu). Aucun fichier de `components/visits`, `bookings`, `payments` ou `inventory` n'appelle `router.refresh()` (lu, `grep`) : leurs pages lisent au navigateur, et ne voient pas qu'une page serveur est gardée derrière elles.
+  - Aucune écoute de `popstate` de `/app` ne relit la page : celles du dépôt ferment des feuilles et des tiroirs, ou suivent la navigation (lu).
+  - `takussan-web/CLAUDE.md` ne parle pas de cette mémoire (lu).
+  - mesuré, fiche du client restaurée dans son ancien état, puis `router.refresh()` → « 10:00 · Confirmée », sans rechargement du document.
+  - L'angle 298 a corrigé ses gestes un par un ; P322.01 à P322.04 et P322.07 ont la même cause.
+  - Établi comment : lecture ; relecture jouée dans Chrome, API simulée.
+- Piste : à choisir. (a) Dans la coque de `/app`, relire la page au retour quand une écriture a réussi depuis qu'elle a été rendue : une marque posée par le cache des mutations (`query-client.ts`), lue au `popstate` ; les écritures par `apiRequest` nu seraient à marquer aussi. (b) `router.refresh()` au succès de toute mutation : plus simple, mais une lecture serveur de plus par geste. Vérifier que le défilement et une saisie en cours survivent. Garde : écriture réussie puis retour → une relecture ; retour sans écriture → aucune.
