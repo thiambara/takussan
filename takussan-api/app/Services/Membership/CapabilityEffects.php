@@ -75,6 +75,7 @@ final class CapabilityEffects
             Capability::AgencyUpdate,
             Capability::AgencyUpdateKyc,
             Capability::TeamInvite,
+            Capability::TeamAssignRole,
             Capability::TeamRemove,
             Capability::TeamSuspend,
             Capability::TeamDelegateRole,
@@ -110,6 +111,8 @@ final class CapabilityEffects
             Capability::PayoutsApprove,
             Capability::ReportsViewAgency,
             Capability::ReportsExport,
+            Capability::RolesEditCustom,
+            Capability::BoostSpend,
         ],
     ];
 
