@@ -7908,7 +7908,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Terminer une intervention par `PUT …/status` saute la relecture du coût au-delà du plafond du bailleur
 - Réf : P310.09
-- Statut : validé — `transition` vers `completed` relit le coût contre le plafond du bailleur et rend le refus que `complete` rend déjà ; la route reste ; tests : coût au-delà du plafond → même refus par les deux chemins, aucune facture née ; en deçà → inchangé
+- Statut : fait · TCK-3700
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/MaintenanceRequestController.php:365-395`, `takussan-api/app/Services/Model/MaintenanceRequestService.php:51-115,376-425`, `takussan-api/app/Services/Maintenance/MaintenanceStateMachine.php` (`GENERIC_TARGETS`)
 - Constat :
@@ -7920,6 +7920,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : sortir `completed` de `GENERIC_TARGETS`, avec le refus `maintenance.dedicated_endpoint` déjà rendu aux devis ; ou faire la même relecture dans `transition`. Test : même intervention, même refus par les deux portes.
 - Mesure (2026-12-25, f06b543ee, mesureur) : relu `updateStatus`, `transition`, `complete`, `MaintenanceStateMachine`, `OwnerApprovalThreshold` et `MaintenanceRequestObserver` (le passage à `completed` crée la facture du prestataire au coût réel) ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis simulés, charge 9 à 11 sur 8 cœurs), par un parcours réel, sans écriture directe du coût : l'agent inscrit 200 000 quand le bailleur n'a pas de plafond, l'administrateur pose ensuite un plafond de 50 000 par `PATCH /api/owners/{p}` → `complete` : 422 `maintenance.actual_cost_needs_owner`, intervention `in_progress`, aucune facture ; `status` `{completed}` : 200, intervention `completed`, facture `draft` de 200 000 ; même résultat pour l'agent et pour le prestataire. Le constat tient, et le parcours réel qu'il n'avait pas cherché existe. L'écran passe bien par `complete` (lu, `MaintenanceDetail.tsx:238`). `MaintenanceStatusBypassTest::test_provider_starts_and_completes` termine par `status` : retirer la cible le casse, relire le coût dans `transition` non (lu). Classement : V1, le correctif empêche ou laisse naître une facture, et la piste laisse deux options. Recommandation : la même relecture du coût dans `transition` quand la cible est `completed`, qui garde la route et rend le refus déjà écrit de `complete`.
 - Mesure (2026-12-25, 432879f25, humain) : décision 202 du porteur du 2026-12-25 (« Je valide les pistes »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : ce refus décide de la naissance d'une facture de prestataire ».
+- Mesure (2026-12-25, 72f6ff1d5, implementeur) : parcours réel (200 000 inscrits sans plafond, plafond de 50 000 posé ensuite) : `status` {completed} rendait 200 → 422 `maintenance.actual_cost_needs_owner` comme `complete`, pour l'agent et le prestataire, aucune facture ; au plafond, l'intervention se termine et la facture naît ; sans la relecture, `MaintenanceActualCostTest` rouge ; 12 classes ciblées, 115 tests verts
 
 ### Petites améliorations : routes jumelles et réponses qui diffèrent
 - Réf : P310.10
