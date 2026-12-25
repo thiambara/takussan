@@ -6,7 +6,6 @@ import { toCreatePayload, toUpdatePayload } from '../payload';
 /**
  * TCK-470 — la garde du TYPAGE des deux server actions, et non de leur comportement.
  *
- * Elle ne s'exécute pas : `@ts-expect-error` est vérifié par `npx tsc --noEmit`, qui ÉCHOUE si
  * l'erreur attendue ne se produit PAS. C'est ce qui la rend auto-vérifiante — un jour où le type
  * des actions redeviendrait plat (ou reprendrait une signature d'index `Record<string, unknown>`),
  * ces directives deviendraient inutilisées et le typecheck rougirait. Un test d'exécution, lui,
@@ -26,17 +25,17 @@ declare const platComme_le_formulaire: PropertyFormPayload;
 export function refusDuPayloadPlat() {
   return [
     // @ts-expect-error — un payload PLAT ne doit pas compiler (AC2) : `city` au premier niveau.
-    updatePropertyAction(1, platComme_le_formulaire),
+    updatePropertyAction(1, platComme_le_formulaire, null),
     // @ts-expect-error — idem à la création.
-    createPropertyAction(platComme_le_formulaire),
+    createPropertyAction(platComme_le_formulaire, null),
   ];
 }
 
 /** Ce qui doit continuer de compiler : la sortie de `payload.ts`, imbriquée. */
 export function acceptationDuPayloadImbrique() {
   return [
-    updatePropertyAction(1, toUpdatePayload(platComme_le_formulaire)),
-    createPropertyAction(toCreatePayload(platComme_le_formulaire)),
+    updatePropertyAction(1, toUpdatePayload(platComme_le_formulaire), null),
+    createPropertyAction(toCreatePayload(platComme_le_formulaire), null),
   ];
 }
 
