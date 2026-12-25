@@ -7,6 +7,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Laravel\Socialite\Contracts\User as SocialiteUser;
 use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\User as ProfilGoogle;
 use Mockery;
 use Tests\TestCase;
 
@@ -145,10 +146,10 @@ class OAuthCallbackTest extends TestCase
     {
         Cache::put('oauth_state:valid', ['provider' => 'google'], now()->addMinutes(5));
 
-        $socialUser = Mockery::mock(SocialiteUser::class);
-        $socialUser->shouldReceive('getId')->andReturn('google-verify');
-        $socialUser->shouldReceive('getEmail')->andReturn('verify@example.com');
-        $socialUser->shouldReceive('getName')->andReturn('Verify Me');
+        // P296.05 (TCK-3590) — Google l'atteste (`email_verified`) : c'est cela qui la vérifie.
+        $socialUser = (new ProfilGoogle)
+            ->setRaw(['email_verified' => true])
+            ->map(['id' => 'google-verify', 'email' => 'verify@example.com', 'name' => 'Verify Me']);
 
         Socialite::shouldReceive('driver->stateless->user')->andReturn($socialUser);
 

@@ -15,16 +15,14 @@ use Laravel\Socialite\Facades\Socialite;
 
 /**
  * Generic Google OAuth controller (TCK-060). Facebook is served by a
- * dedicated controller in App\Http\Controllers\Api\Auth (TCK-081) to isolate
- * its "email_verified" unreliability.
+ * dedicated controller in App\Http\Controllers\Api\Auth (TCK-081).
  */
 class OAuthController extends Controller
 {
     // TCK-081 — Facebook moved to a dedicated controller in
     // App\Http\Controllers\Api\Auth. This controller now serves Google only;
     // keep the guard tight so a route-file mistake can't route an unsupported
-    // provider here (callback hardcodes `markEmailVerified: true`, which is
-    // incorrect for Facebook's unreliable `email_verified` claim).
+    // provider here.
     private const ALLOWED_PROVIDERS = ['google'];
 
     public function __construct(
@@ -60,8 +58,7 @@ class OAuthController extends Controller
 
         $socialUser = $this->echange->profil($provider);
 
-        // Google asserts email verification via its OIDC contract; mark verified.
-        $user = $this->provisioning->provision($provider, $socialUser, markEmailVerified: true);
+        $user = $this->provisioning->provision($provider, $socialUser);
 
         // TCK-589 — B2 : un compte à 2FA reçoit un défi, pas un jeton.
         return app(OAuthSessionOpener::class)->open($user, $provider.'-oauth', $request);

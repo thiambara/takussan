@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Support\CaseInsensitive;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Support\Str;
+use Laravel\Socialite\AbstractUser as ProfilSocialite;
 use Laravel\Socialite\Contracts\User as SocialiteUser;
 
 /**
@@ -13,8 +14,7 @@ use Laravel\Socialite\Contracts\User as SocialiteUser;
  * {provider}_id, refuses to auto-link when only the email collides, and
  * otherwise creates a new User with an appropriate email-verified state.
  *
- * Used by Google (TCK-060) and Facebook (TCK-081). Extended per provider via
- * the $markEmailVerified flag. Apple was withdrawn (TCK-3365): `users.apple_id`
+ * Used by Google (TCK-060) and Facebook (TCK-081). Apple was withdrawn (TCK-3365): `users.apple_id`
  * stays, no longer read or written here.
  */
 class OAuthProvisioningService
@@ -29,15 +29,9 @@ class OAuthProvisioningService
 
     /**
      * @param  string  $provider  One of {@see self::SUPPORTED_PROVIDERS}.
-     * @param  bool  $markEmailVerified  When false, a freshly-created user
-     *                                   is left unverified and the `Registered` event is dispatched to
-     *                                   trigger the standard verification email (Facebook flow).
      */
-    public function provision(
-        string $provider,
-        SocialiteUser $socialUser,
-        bool $markEmailVerified = true,
-    ): User {
+    public function provision(string $provider, SocialiteUser $socialUser): User
+    {
         if (! in_array($provider, self::SUPPORTED_PROVIDERS, true)) {
             throw new \InvalidArgumentException("Unsupported OAuth provider: {$provider}");
         }
@@ -83,15 +77,25 @@ class OAuthProvisioningService
 
         $user = User::create($attributes);
 
-        if ($markEmailVerified) {
+        if ($this->adresseAttestee($provider, $socialUser)) {
             $user->forceFill(['email_verified_at' => now()])->save();
         } else {
-            // Unverified flow (e.g. Facebook): dispatch Registered so the
-            // existing verification listener sends the email.
+            // L'adresse reste à prouver : `Registered` envoie le courriel de vérification.
             event(new Registered($user));
         }
 
         return $user;
+    }
+
+    /**
+     * P296.05 (TCK-3590, ADR-0033) — le fournisseur atteste-t-il l'adresse ? Google le dit par `email_verified`, et seul un
+     * `true` strict vaut ; ce que rend Facebook n'est pas fiable (TCK-081), il n'atteste jamais.
+     */
+    private function adresseAttestee(string $provider, SocialiteUser $socialUser): bool
+    {
+        return $provider === 'google'
+            && $socialUser instanceof ProfilSocialite
+            && ($socialUser->getRaw()['email_verified'] ?? null) === true;
     }
 
     /**
