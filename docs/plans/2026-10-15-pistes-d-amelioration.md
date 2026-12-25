@@ -7738,7 +7738,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### On peut faire d'un agent le référent d'un client, ou lui confier sa relance, sans qu'il puisse ouvrir la fiche
 - Réf : P309.05
-- Statut : validé — le référent en titre d'un client, tant qu'il est du personnel actif de l'agence, lit la fiche de ce client ; une tâche confiée n'ouvre pas la fiche : l'écran signale, au moment de choisir, la personne qui ne la lit pas ; tests : référent actif → fiche lue ; référent suspendu ou remplacé → refus ; assigné seul → refus, et mention à l'écran ; textes en `fr` et `en`, texte français en `wo` ; spec : ADR-0031, amendée par la session
+- Statut : fait · TCK-3701
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Requests/Api/SetPrimaryContactCustomerRequest.php:46-64`, `takussan-api/app/Http/Controllers/Api/CustomerController.php:290-314`, `takussan-api/app/Http/Controllers/Api/TaskController.php:120-139`, `takussan-api/app/Services/Agency/AgentHandoverService.php:393-405`, `takussan-api/app/Services/Lecture/ClientsLisibles.php:54-67`
 - Constat :
@@ -7751,6 +7751,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : décider si être référent, ou assigné d'une tâche ouverte, donne la lecture de la fiche. Sinon, refuser ou signaler la cible qui ne lit pas l'objet, dans les trois gestes. Test : chaque geste avec une cible sans `crm.view_all`.
 - Mesure (2026-12-25, 6814b54bb, mesureur) : relu les lignes citées, exactes ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis simulés, charge 4 à 9 sur 8 cœurs), agent sans `crm.view_all` → désigné référent par l'administrateur 200, `is_primary` à `true` ; tâche « Rappeler » confiée 201 ; l'agent reçoit ensuite 403 sur la fiche et 0 client en liste ; il lit la tâche, 200, avec `label`, `phone` et `subtitle` nuls. Joué en plus, que le constat n'avait que lu : la passation du portefeuille d'un collègue référent, 200, fait de cet agent le référent, et la fiche transmise lui rend 403. L'absence d'avertissement à l'écran n'est pas rejouée. Le constat tient. Classement : V2 et V3, ouvrir la fiche ou refuser la cible est un choix d'accès que rien n'écrit. Recommandation : le référent en titre, encore du personnel actif, lit la fiche de son client ; pour une tâche seule, signaler la cible qui ne lit pas la fiche.
 - Mesure (2026-12-25, 432879f25, humain) : décision 196 du porteur du 2026-12-25 (« Je valide les pistes »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V2, V3 : être référent ou assigné ouvre-t-il la fiche du client ».
+- Mesure (2026-12-25, 72f6ff1d5, implementeur) : reproduit : référent désigné 200, fiche 403, liste vide → `PrimaryContactScopeTest` (référent en titre, remplacé, suspendu, parti, sujet ; assigné seul ; page mêlée ; coût de la liste), `ListeEtFicheParityTest` et `PageDesTaches` ; ablations : branche du référent → 3 rouges en PHP, 2 en SQL, clé du verdict → 1, lecture par page → 1, signalement à l'écran → 2.
 
 ### Petites améliorations : refus qui disent encore si un compte ou une fiche existe
 - Réf : P309.06
