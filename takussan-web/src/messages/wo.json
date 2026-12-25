@@ -13138,6 +13138,8 @@
         "duree": "Durée",
         "loyer": "Loyer mensuel",
         "caution": "Caution",
+        "termes": "Termes du bail",
+        "termesAide": "Repris du bien et des réglages de l’agence. Corrigez-les si ce bail en diffère ; 0 pour ce que vous n’appliquez pas.",
         "garant": "Garant",
         "garantAide": "Pièce d’identité à recevoir avant la signature.",
         "repris": "{n, plural, one {Un champ repris de la candidature.} other {# champs repris de la candidature.}} Une fois le bail signé, le bien est loué dès le début du bail et la fiche de {prenom} vous propose l’étape Gagné.",

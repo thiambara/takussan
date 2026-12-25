@@ -10,9 +10,11 @@ use App\Models\Enums\BookingStatus;
 use App\Models\Enums\ContractType;
 use App\Models\Enums\Currency;
 use App\Models\Enums\RentPeriod;
+use App\Models\Enums\SettingScope;
 use App\Models\Guarantor;
 use App\Models\Lease;
 use App\Models\Property;
+use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
@@ -110,6 +112,31 @@ class LeaseFromBookingTest extends TestCase
         $this->assertSame('600000.00', (string) $lease->deposit_amount);
         $this->assertSame('2028-11-30', $lease->end_date->toDateString());
         $this->assertSame([$garant->id], $lease->guarantors->pluck('id')->all());
+    }
+
+    /**
+     * TCK-3628 (P304.01) — le panneau « Nouveau bail » de la candidature, envoyé sans rien changer : il renvoie les termes
+     * que `GET /api/leases/defaults` propose, et le bail naît avec eux. Avant, il les taisait, et le bail n'en avait aucun.
+     */
+    public function test_le_panneau_envoye_sans_rien_changer_donne_les_termes_du_bien_et_de_l_agence(): void
+    {
+        $this->bien->update(['monthly_charges' => 25_000]);
+        foreach (['lease.late_fee_percent' => 5, 'lease.late_fee_grace_days' => 6, 'lease.early_termination_penalty_months' => 4] as $cle => $valeur) {
+            Setting::query()->create(['key' => $cle, 'value' => ['value' => $valeur], 'scope' => SettingScope::Agency, 'scope_id' => $this->agency->id]);
+        }
+        $booking = $this->candidatureAvecGarant();
+
+        Sanctum::actingAs($this->agent);
+        $defauts = $this->getJson("/api/leases/defaults?property_id={$this->bien->id}")->assertOk()->json('data');
+        $termes = collect(['monthly_charges', 'payment_day', 'late_fee_percent', 'late_fee_grace_days', 'early_termination_penalty_months', 'notice_period_days'])
+            ->mapWithKeys(fn (string $cle) => [$cle => $defauts[$cle]['value']])->all();
+        $lease = $this->bail($booking, $termes + ['end_date' => '2028-11-30', 'monthly_rent' => 300_000, 'deposit_amount' => 600_000, 'currency' => 'XOF']);
+
+        $this->assertEquals([25_000, 1, 5, 6, 4, 30], [
+            $lease->monthly_charges, $lease->payment_day, $lease->late_fee_percent, $lease->late_fee_grace_days,
+            $lease->early_termination_penalty_months, $lease->notice_period_days,
+        ]);
+        $this->assertSame('300000.00', (string) $lease->monthly_rent);
     }
 
     public function test_ce_que_la_requete_envoie_l_emporte_sur_la_reprise(): void

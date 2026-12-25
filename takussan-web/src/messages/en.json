@@ -13732,6 +13732,8 @@
         "duree": "Term",
         "loyer": "Monthly rent",
         "caution": "Security deposit",
+        "termes": "Lease terms",
+        "termesAide": "Taken from the property and the agency settings. Change them if this lease differs; 0 for anything you do not apply.",
         "garant": "Guarantor",
         "garantAide": "ID document to receive before signing.",
         "repris": "{n, plural, one {One field taken from the application.} other {# fields taken from the application.}} Once the lease is signed, the property is let from the lease start and {prenom}’s record suggests the Won stage.",

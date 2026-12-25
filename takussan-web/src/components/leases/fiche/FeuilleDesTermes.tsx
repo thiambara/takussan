@@ -14,6 +14,8 @@ import { useLeaseDefaults, useModifierLesTermes, type LeaseWithRelations } from 
 import { commissionDeVente } from '@/lib/commission-de-vente';
 import { schemaDesTermes, TERMES_MODIFIABLES, type TermesDuBail } from '@/lib/schemas/lease';
 
+import { ChampsDesTermesDeLocation, symboleDuTerme, UniteDuTerme } from './ChampsDesTermesDeLocation';
+
 /** Les termes tels que la fiche les lit ; l'indemnité et le plafond y sont ceux que le bail exécutera (figés, sinon le réglage). */
 export function termesDuBail(lease: LeaseWithRelations): TermesDuBail {
   return {
@@ -82,12 +84,7 @@ export function FeuilleDesTermes({ lease, onFermer }: FeuilleDesTermesProps) {
     if (proposee === null || form.getFieldState('commission_amount').isDirty) return;
     form.setValue('commission_amount', proposee, { shouldDirty: true });
   }, [proposee, form]);
-  const symbole = ['XOF', 'XAF'].includes(devise.toUpperCase()) ? 'F' : devise;
-  const unite = (texte: string) => (
-    <span aria-hidden="true" className="text-sm">
-      {texte}
-    </span>
-  );
+  const symbole = symboleDuTerme(devise);
 
   return (
     <FeuilleDuBas
@@ -123,28 +120,9 @@ export function FeuilleDesTermes({ lease, onFermer }: FeuilleDesTermesProps) {
           <FormDatePicker<TermesDuBail> control={form.control} name="end_date" label={tForm('fin')} min={lease.start_date} formatAffiche="d MMM yyyy" />
         </div>
         {estUneVente ? null : (
-          <>
-            <FormAmountInput<TermesDuBail>
-              control={form.control}
-              name="monthly_charges"
-              label={tForm('charges')}
-              currency={devise}
-              unite={tForm('unites.parMois', { symbole })}
-            />
-            <div className="grid grid-cols-2 items-end gap-4">
-              <FormInput<TermesDuBail> control={form.control} name="late_fee_percent" profil="decimal" label={t('penalite')} trailing={unite('%')} />
-              <FormInput<TermesDuBail> control={form.control} name="late_fee_grace_days" profil="entier" label={t('delai')} trailing={unite(tForm('unites.jours'))} />
-              <FormInput<TermesDuBail> control={form.control} name="notice_period_days" profil="entier" label={tForm('preavis.titre')} trailing={unite(tForm('unites.jours'))} />
-              <FormInput<TermesDuBail>
-                control={form.control}
-                name="early_termination_penalty_months"
-                profil="entier"
-                label={tForm('indemnite.titre')}
-                trailing={unite(tForm('unites.mois'))}
-              />
-              <FormInput<TermesDuBail> control={form.control} name="rent_review_max_pct" profil="decimal" label={t('plafond')} trailing={unite('%')} />
-            </div>
-          </>
+          <ChampsDesTermesDeLocation control={form.control} devise={devise}>
+            <FormInput<TermesDuBail> control={form.control} name="rent_review_max_pct" profil="decimal" label={t('plafond')} trailing={<UniteDuTerme>%</UniteDuTerme>} />
+          </ChampsDesTermesDeLocation>
         )}
         {fixeLaCommission ? (
           <FormAmountInput<TermesDuBail> control={form.control} name="commission_amount" label={tForm('commission.titre')} currency={devise} unite={symbole} />

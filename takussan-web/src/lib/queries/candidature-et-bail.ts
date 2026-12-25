@@ -31,6 +31,16 @@ export function useAnnulerLePassageDEtape(customerId: number, bookingId: number)
   );
 }
 
+/** TCK-3628 (P304.01) — ce que la candidature ne dit pas, repris du bien et de l'agence, et montré avant d'être envoyé. */
+export type TermesReprisDuBien = {
+  readonly monthly_charges?: number;
+  readonly payment_day?: number;
+  readonly late_fee_percent?: number;
+  readonly late_fee_grace_days?: number;
+  readonly early_termination_penalty_months?: number;
+  readonly notice_period_days?: number;
+};
+
 /**
  * Le corps du bail repris : le loyer et la caution AFFICHÉS (ceux de la candidature) ; la fin, absente,
  * est reprise du terme par l'API ; `guarantor_id` n'est jamais envoyé, les garants de la candidature
@@ -46,7 +56,7 @@ export type BailReprisPayload = {
   readonly monthly_rent?: number;
   readonly deposit_amount?: number;
   readonly currency?: string;
-};
+} & TermesReprisDuBien;
 
 /** `POST /api/leases` avec `booking_id` : la réservation passe à `completed`, elle se relit. */
 export function useCreerLeBailRepris(bookingId: number) {
