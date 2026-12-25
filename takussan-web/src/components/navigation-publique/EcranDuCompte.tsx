@@ -1,7 +1,7 @@
 'use client';
 
 import { Suspense, type ComponentType, type ReactNode } from 'react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import {
   Bell,
   Building2,
@@ -18,9 +18,10 @@ import {
   UserRound,
   Users,
 } from 'lucide-react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { useAuth } from '@/context/AuthContext';
+import { useSeDeconnecter } from '@/hooks/useSeDeconnecter';
 import { destinationPublique, hrefConnexion } from '@/components/auth/lien-connexion';
 import { LienLocalise } from '@/components/shared/LienLocalise';
 import { ChoixDeLangue } from '@/components/shared/ChoixDeLangue';
@@ -29,8 +30,6 @@ import { buttonVariants } from '@/components/ui/button';
 import { useCompteursDuMenu } from '@/components/layout/useCompteursDuMenu';
 import type { EntreeRendue } from '@/components/layout/useMenuDeLEspace';
 import { useMyProfiles, useSwitchActiveProfile } from '@/hooks/useProfiles';
-import { hrefLocalise } from '@/i18n/navigation';
-import type { Locale } from '@/i18n/config';
 import { espacesAProposer } from '@/lib/espaces';
 import { useFavorites } from '@/lib/favoritesStore';
 import { initialesDe, prenomDe } from '@/lib/identite';
@@ -217,9 +216,7 @@ function EcranMoi({ user }: { readonly user: User }) {
   const tNav = useTranslations('nav');
   const tSidebar = useTranslations('nav.sidebar');
   const tAdmin = useTranslations('nav.admin');
-  const router = useRouter();
-  const locale = useLocale() as Locale;
-  const { logout } = useAuth();
+  const seDeconnecter = useSeDeconnecter();
   const espace = useEspacePublic(user);
   // TCK-642 — « Crédits » porte le solde, et ne paraît que quand il est connu.
   const solde = useSoldeDuPortefeuille(user);
@@ -333,11 +330,7 @@ function EcranMoi({ user }: { readonly user: User }) {
             <li>
               <button
                 type="button"
-                onClick={() => {
-                  // TCK-509 — par le contexte : le cookie ET le jeton du client tombent ensemble ; une
-                  // déconnexion volontaire ramène à l'accueil.
-                  void logout().then(() => router.replace(hrefLocalise('/', locale)));
-                }}
+                onClick={() => void seDeconnecter()}
                 className="flex min-h-14 w-full items-center gap-3.5 py-2 text-left outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
               >
                 <span className="inline-flex size-10 flex-none items-center justify-center rounded-xl bg-muted text-primary-deep" aria-hidden>
