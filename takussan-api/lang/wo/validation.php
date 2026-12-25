@@ -198,6 +198,10 @@ return [
     'custom' => [],
 
     'attributes' => [
+        // Bail déjà commencé (ADR-0152)
+        'rent_settled_until' => 'dernier mois de loyer réglé',
+        'deposit_settled' => 'caution déjà versée',
+        'arrears_rent' => 'loyer des mois en retard',
         // Réservations
         'start_date' => 'bisu tàmbali',
         'end_date' => 'bisu mujj',

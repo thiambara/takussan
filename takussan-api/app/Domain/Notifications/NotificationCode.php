@@ -3,6 +3,7 @@
 namespace App\Domain\Notifications;
 
 use App\Domain\Integrations\Providers\IntegrationProvider;
+use App\Models\Enums\LeasePaymentType;
 use App\Models\Enums\NotificationType;
 use App\Services\Model\NotificationService;
 use App\Services\Notifications\NotificationRenderer;
@@ -37,6 +38,8 @@ enum NotificationCode: string
     case LeasePaymentOverdueDigest = 'lease_payment.overdue_digest';
     case LeasePaymentRecorded = 'lease_payment.recorded';
     case LeasePaymentReceivedLandlord = 'lease_payment.received_landlord';
+    /** P324.07 (TCK-3762) — une caution encaissée : détenue, elle n'est ni un loyer ni à reverser (ADR-0057). */
+    case LeaseDepositReceivedLandlord = 'lease_payment.deposit_received_landlord';
     // TCK-602 (ADR-0051 §2) — la quittance d'un paiement en ligne, au locataire même sans compte.
     case LeasePaymentSettledOnline = 'lease_payment.settled_online';
     // TCK-2320 (P39.07) — un remboursement du fournisseur sur un loyer encaissé en ligne : le
@@ -465,12 +468,18 @@ enum NotificationCode: string
      */
     public const PARAM_BOOKING_REJECTION_REASON = 'booking_rejection_reason';
 
+    /** P324.07 (TCK-3762) — l'avis au bailleur d'une échéance encaissée, à la main ou en ligne : la caution a le sien. */
+    public static function encaissementDuBailleur(?LeasePaymentType $type): self
+    {
+        return $type === LeasePaymentType::Deposit ? self::LeaseDepositReceivedLandlord : self::LeasePaymentReceivedLandlord;
+    }
+
     public function type(): NotificationType
     {
         return match ($this) {
             self::LeasePaymentDueSoon, self::LeasePaymentOverdue, self::LeasePaymentOverdueLandlord,
             self::LeasePaymentOverdueDigest, self::LeasePaymentRecorded,
-            self::LeasePaymentReceivedLandlord, self::LeasePaymentSettledOnline, self::PaymentDuplicate,
+            self::LeasePaymentReceivedLandlord, self::LeaseDepositReceivedLandlord, self::LeasePaymentSettledOnline, self::PaymentDuplicate,
             self::PaymentDuplicateLateFee, self::LeasePaymentRefunded, self::LeasePaymentRefundedLandlord,
             self::LeasePaymentLateFeeRefunded, self::LeasePaymentLateFeeRefundedLandlord, self::LeasePaymentScheduleIssued,
             self::BookingPaymentReceived,
@@ -556,7 +565,7 @@ enum NotificationCode: string
             self::LeasePaymentDueSoon => 'lease_payment_due',
             self::LeasePaymentOverdue, self::LeasePaymentOverdueLandlord,
             self::LeasePaymentOverdueDigest => 'lease_payment_overdue',
-            self::LeasePaymentRecorded, self::LeasePaymentReceivedLandlord,
+            self::LeasePaymentRecorded, self::LeasePaymentReceivedLandlord, self::LeaseDepositReceivedLandlord,
             self::LeasePaymentSettledOnline => 'lease_payment_received',
             // TCK-2642 — l'interrupteur de l'avis du locataire (`LeaseRentReviewedNotification`).
             self::LeaseRentReviewedLandlord => 'lease_rent_reviewed',
@@ -689,7 +698,7 @@ enum NotificationCode: string
             self::LeasePaymentOverdueLandlord => ['amount' => self::PARAM_MONEY, 'days' => self::PARAM_COUNT, 'property' => self::PARAM_TEXT, 'tenant' => self::PARAM_PERSON],
             self::LeasePaymentOverdueDigest => ['count' => self::PARAM_COUNT, 'total' => self::PARAM_MONEY],
             self::LeasePaymentRecorded => ['amount' => self::PARAM_MONEY, 'property' => self::PARAM_TEXT],
-            self::LeasePaymentReceivedLandlord => ['amount' => self::PARAM_MONEY, 'property' => self::PARAM_TEXT, 'tenant' => self::PARAM_PERSON],
+            self::LeasePaymentReceivedLandlord, self::LeaseDepositReceivedLandlord => ['amount' => self::PARAM_MONEY, 'property' => self::PARAM_TEXT, 'tenant' => self::PARAM_PERSON],
             self::LeasePaymentSettledOnline => ['amount' => self::PARAM_MONEY, 'property' => self::PARAM_TEXT],
             self::PaymentDuplicate, self::PaymentDuplicateLateFee => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT],
             self::LeasePaymentRefunded => ['amount' => self::PARAM_MONEY, 'property' => self::PARAM_TEXT],

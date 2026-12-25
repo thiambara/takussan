@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Base\Controller;
 use App\Http\Requests\Api\SignLeaseRequest;
+use App\Http\Requests\RequestLeaseSignatureRequest;
 use App\Http\Resources\LeaseResource;
 use App\Models\Lease;
 use App\Services\Lease\LeaseSignatureService;
@@ -18,11 +19,11 @@ class LeaseSignatureController extends Controller
 {
     public function __construct(private readonly LeaseSignatureService $signatures) {}
 
-    public function request(Request $request, Lease $lease): JsonResponse
+    public function request(RequestLeaseSignatureRequest $request, Lease $lease): JsonResponse
     {
         $this->authorize('requestSignature', $lease);
 
-        $lease = $this->signatures->request($lease, $request->user());
+        $lease = $this->signatures->request($lease, $request->user(), $request->reprise());
 
         return $this->json(['data' => $this->detail($lease, $request)]);
     }

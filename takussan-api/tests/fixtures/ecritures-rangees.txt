@@ -180,6 +180,7 @@ agence POST api/leases/{lease}/activate
 agence POST api/leases/{lease}/deposit-refund
 agence POST api/leases/{lease}/early-termination/confirm
 agence POST api/leases/{lease}/guarantors
+agence POST api/leases/{lease}/missing-rents
 agence POST api/leases/{lease}/payments
 agence POST api/leases/{lease}/payments/generate-schedule
 agence POST api/leases/{lease}/renew

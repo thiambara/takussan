@@ -296,6 +296,7 @@ final class PlatformAnyRouteExempt
         LeaseController::class.'@destroy' => self::NON_GARDE,
         LeaseController::class.'@detachGuarantor' => self::NON_GARDE,
         LeaseController::class.'@generateSchedule' => self::NON_GARDE,
+        LeaseController::class.'@issueMissingRents' => self::NON_GARDE,
         LeaseController::class.'@store' => self::NON_GARDE,
         LeaseController::class.'@update' => self::NON_GARDE,
         LeaseEarlyTerminationController::class.'@destroy' => self::NON_GARDE,

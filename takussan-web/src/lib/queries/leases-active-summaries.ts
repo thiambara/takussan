@@ -9,7 +9,10 @@ import type { Lease } from '@/types/lease';
  * locataire est montée par la coque de `/app`, et importer `leases.ts` y faisait entrer ses
  * 42 exports, que le bundler n'élague pas (mesuré sur le JS de `/app/overview`).
  */
-export type ActiveLeaseSummary = Pick<Lease, 'id' | 'reference_number'>;
+export type ActiveLeaseSummary = Pick<Lease, 'id' | 'reference_number'> & {
+  /** TCK-3766 — le locataire occupait déjà les lieux à la signature : pas de fenêtre de bienvenue. */
+  readonly tenant_already_housed?: boolean | null;
+};
 
 /**
  * TCK-968 (P48.01) — les baux actifs du compte, pour la modale de bienvenue et la check-list
@@ -27,7 +30,8 @@ export function useActiveLeaseSummaries(enabled = true) {
     '/api/leases',
     {
       params: {
-        fields: { leases: ['id', 'reference_number'] },
+        // Les trois dates servent à l'API pour `tenant_already_housed` (TCK-3766).
+        fields: { leases: ['id', 'reference_number', 'start_date', 'signed_at', 'rent_settled_until'] },
         filter: { status: 'active' },
         per_page: 50,
       },

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Validation;
 
 use App\Domain\Settings\EditablePlatformSettings;
+use App\Http\Requests\ActivateLeaseRequest;
 use App\Http\Requests\Api\Admin\UpdateFeatureFlagRequest;
 use App\Http\Requests\Api\Me\UpdateNotificationPreferencesRequest;
 use App\Http\Requests\Api\ReorderPropertyMediaRequest;
@@ -15,6 +16,7 @@ use App\Http\Requests\Public\ContactClickPublicRequest;
 use App\Http\Requests\Public\IndexPublicProfilesRequest;
 use App\Http\Requests\Public\VisitRequestPublicPropertyRequest;
 use App\Http\Requests\Public\VisitSlotsPublicPropertyRequest;
+use App\Http\Requests\RequestLeaseSignatureRequest;
 use App\Models\Agency;
 use App\Models\Enums\SettingScope;
 use App\Models\Property;
@@ -71,6 +73,8 @@ class ReglesDElementBorneesTest extends TestCase
      * @var array<class-string<FormRequest>, string>
      */
     private const SANS_CONTEXTE = [
+        ActivateLeaseRequest::class => 'le bail de la route',
+        RequestLeaseSignatureRequest::class => 'le bail de la route',
         SendInvoiceRequest::class => 'la facture de la route',
         StorePropertyCollaboratorRequest::class => 'le bien de la route',
         UpdateKpiConfigRequest::class => 'l\'agence du compte',

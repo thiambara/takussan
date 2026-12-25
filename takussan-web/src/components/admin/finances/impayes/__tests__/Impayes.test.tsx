@@ -4,7 +4,7 @@
  */
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { doublerLApi } from '@/test/api-simulee';
 import { rendre } from '@/test/rendu';
@@ -50,8 +50,11 @@ api.sur('POST', '/api/lease-payments/1/mark-paid', () => {
 });
 
 beforeEach(() => {
+  // P324.05 — la date demandée dépend du jour ; seule l'horloge est figée.
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-16T10:00:00Z') });
   dues = [1, 2];
 });
+afterEach(() => vi.useRealTimers());
 
 it('« Encaisser un paiement » : l’échéance quitte la liste et le total dû suit, sans recharger', async () => {
   const utilisateur = userEvent.setup();
@@ -61,8 +64,15 @@ it('« Encaisser un paiement » : l’échéance quitte la liste et le total dû
 
   await utilisateur.click(await screen.findByRole('button', { name: 'Ouvrir le dossier de Locataire 1' }));
   await utilisateur.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Encaisser un paiement' }));
+  // P324.05 (TCK-3760) — échéance due depuis plus d'un mois : sans le jour où l'argent a été reçu, rien ne part.
   await utilisateur.click(await screen.findByRole('button', { name: 'Enregistrer' }));
+  expect(await screen.findByText('La date est requise.')).toBeInTheDocument();
+  expect(api.appels('/api/lease-payments/1/mark-paid')).toHaveLength(0);
+  await utilisateur.click(screen.getByLabelText(/^Date effective/));
+  await utilisateur.click(await screen.findByRole('button', { name: /\b9 novembre 2026/ }));
+  await utilisateur.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
   await waitFor(() => expect(api.appels('/api/lease-payments/1/mark-paid')).toHaveLength(1));
+  expect(api.appels('/api/lease-payments/1/mark-paid')[0].corps).toMatchObject({ paid_at: '2026-11-09' });
   await waitFor(() => expect(resume()).toHaveTextContent(/250\s000\sF/));
 });

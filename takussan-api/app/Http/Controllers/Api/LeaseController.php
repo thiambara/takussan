@@ -7,6 +7,7 @@ use App\Http\Requests\ActivateLeaseRequest;
 use App\Http\Requests\Api\AbandonLeaseDraftRequest;
 use App\Http\Requests\Api\AttachGuarantorLeaseRequest;
 use App\Http\Requests\Api\StoreLeaseRequest;
+use App\Http\Requests\IssueMissingRentsRequest;
 use App\Http\Requests\UpdateLeaseRequest;
 use App\Http\Resources\CustomerResource;
 use App\Http\Resources\LeaseResource;
@@ -27,6 +28,7 @@ use App\Services\Lease\DeviseDuBail;
 use App\Services\Lease\LeaseAttention;
 use App\Services\Lease\LeaseDueSummary;
 use App\Services\Lease\LeaseSignatureService;
+use App\Services\Lease\LoyersManquants;
 use App\Services\Maintenance\MaintenanceSummary;
 use App\Services\Model\LeaseService;
 use App\Services\Property\ContactDeLAgenceDuBien;
@@ -256,7 +258,7 @@ class LeaseController extends Controller
     public function activate(ActivateLeaseRequest $request, Lease $lease, LeaseSignatureService $signatures): JsonResponse
     {
         $this->authorize('update', $lease);
-        $lease = $signatures->signOnPaper($lease, $request->file('contract'), $request->user());
+        $lease = $signatures->signOnPaper($lease, $request->file('contract'), $request->user(), $request->reprise());
 
         return $this->json([
             'data' => LeaseResource::make($lease)->forViewer($request->user())->resolve($request),
@@ -295,6 +297,12 @@ class LeaseController extends Controller
         $count = $this->leases->generateSchedule($lease);
 
         return $this->json(['data' => ['payments_created' => $count]]);
+    }
+
+    /** ADR-0152 § 5 (P324.02, TCK-3758) — les loyers des mois signalés que l'agence choisit ; `store` reste fermé aux loyers. */
+    public function issueMissingRents(IssueMissingRentsRequest $request, Lease $lease, LoyersManquants $loyers): JsonResponse
+    {
+        return $this->json(['data' => ['payments_created' => $loyers->emettre($lease, $request->validated('months'))]]);
     }
 
     /**

@@ -260,7 +260,11 @@ final class LeaseAttention
     /**
      * Les échéances de loyer en retard du bail `$table` : dues et non soldées (la règle *Impayé*,
      * {@see CollectedPayments::leaseOwed()}), de LOYER, échues depuis plus que le délai de grâce du
-     * bail (`late_fee_grace_days`, 0 s'il est nul — la règle de `LateFeeCalculator`).
+     * bail (`late_fee_grace_days`, 0 s'il est nul).
+     *
+     * TCK-3768 — la grâce court ici depuis l'échéance seule. {@see LateFeeCalculator} la compte depuis la plus tardive de
+     * l'échéance et du jour de la signature (TCK-3621). L'écart est voulu : ce motif signale un loyer à encaisser, il ne
+     * pénalise personne.
      *
      * @return Builder<LeasePayment>
      */

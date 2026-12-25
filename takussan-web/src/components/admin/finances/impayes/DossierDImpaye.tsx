@@ -173,11 +173,12 @@ function IconeDeRelance({ relance }: { readonly relance: RelanceDUneEcheance }) 
   return <MessageSquareText className="size-3.5" aria-hidden="true" />;
 }
 
-/** `due_soon` → « avant l'échéance » ; `overdue_7` → « 7 j après l'échéance ». */
+/** `due_soon` → « avant l'échéance » ; `overdue_7` → « 7 j après l'échéance » ; `signed_7` → « 7 j après la signature du bail » (TCK-3764). */
 function jalon(t: ReturnType<typeof useTranslations<'admin.finances.impayes.dossier'>>, milestone: string | null): string {
   if (milestone === 'due_soon') return t('jalon.avant');
-  const jours = Number(/^overdue_(\d+)$/.exec(milestone ?? '')?.[1] ?? Number.NaN);
-  return Number.isFinite(jours) ? t('jalon.apres', { count: jours }) : t('jalon.inconnu');
+  const [, depuis, jours] = /^(overdue|signed)_(\d+)$/.exec(milestone ?? '') ?? [];
+  if (jours === undefined) return t('jalon.inconnu');
+  return t(depuis === 'signed' ? 'jalon.apresSignature' : 'jalon.apres', { count: Number(jours) });
 }
 
 /**

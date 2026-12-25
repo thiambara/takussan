@@ -336,6 +336,7 @@ class AvisDeSectionPortentLeurAgenceTest extends TestCase
         $bail = Lease::factory()->active()->create([
             'property_id' => $bien->id,
             'agency_id' => $bailSansAgence ? null : $agence->id,
+            'signed_at' => now()->subYear(),
             'tenant_id' => Customer::factory()->create(['user_id' => User::factory()->create(['preferred_language' => 'fr'])->id])->id,
         ]);
 

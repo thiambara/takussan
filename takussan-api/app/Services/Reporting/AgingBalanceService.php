@@ -6,6 +6,7 @@ use App\Models\Agency;
 use App\Models\Customer;
 use App\Models\Enums\Currency;
 use App\Models\Enums\LeasePaymentType;
+use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\User;
 use App\Services\Dashboard\CollectedPayments;
@@ -159,7 +160,16 @@ class AgingBalanceService
             ->toBase()
             ->selectRaw('leases.landlord_id AS landlord_id, lease_payments.currency AS currency, SUM(CASE WHEN lease_payments.payment_type = ? THEN lease_payments.amount ELSE -lease_payments.amount END) AS held', [LeasePaymentType::Deposit->value])
             ->groupBy('leases.landlord_id', 'lease_payments.currency')
-            ->get();
+            ->get()
+            // ADR-0152 (TCK-3756) — la caution déclarée versée avant Takussan est détenue sans échéance.
+            ->concat(Lease::query()
+                ->where('agency_id', $agency->id)
+                ->when($landlordId !== null, fn ($q) => $q->where('landlord_id', $landlordId))
+                ->cautionReprise()
+                ->toBase()
+                ->selectRaw('landlord_id, currency, SUM(deposit_amount) AS held')
+                ->groupBy('landlord_id', 'currency')
+                ->get());
 
         $names = $this->names(self::GROUP_LANDLORD, $held->pluck('landlord_id')->filter()->unique()->values()->all());
         $amounts = function (Collection $rows, string $key) use ($currency): array {

@@ -126,6 +126,11 @@ class Lease extends AbstractModel implements HasMedia
         'metadata' => 'array',
         // TCK-596 §4B (ADR-0042).
         'signature_requested_at' => 'datetime',
+        // ADR-0152 (TCK-3756) — ce que l'agence a déclaré réglé avant Takussan ; écrites par `RepriseDuBail` seul.
+        'rent_settled_until' => 'date',
+        'deposit_settled' => 'boolean',
+        'arrears_rent' => 'decimal:2',
+        'settlement_declared_at' => 'datetime',
     ];
 
     // TCK-1067 (P60.03) — `id` : la lecture légère d'un bail passe par la liste filtrée par id, avec ses
@@ -157,6 +162,8 @@ class Lease extends AbstractModel implements HasMedia
         'early_termination_penalty_months', 'rent_review_max_pct',
         'terms', 'special_conditions',
         'signed_at', 'terminated_at', 'termination_reason',
+        // TCK-3766 — la modale de bienvenue du locataire se tait pour un bail repris.
+        'rent_settled_until',
         'created_at', 'updated_at',
         // TCK-090 — exposed so the frontend banner can read the workflow
         // state without a second round-trip (effective_date countdown,
@@ -581,6 +588,8 @@ class Lease extends AbstractModel implements HasMedia
     public const CONTRACT_NEUTRAL_COLUMNS = [
         'status', 'signed_at', 'contract_sha256', 'signature_requested_at', 'updated_at',
         'metadata', 'tenant_welcomed_at',
+        // ADR-0152 — ce qui était réglé avant n'est pas un terme du contrat.
+        'rent_settled_until', 'deposit_settled', 'arrears_rent', 'settlement_declared_by_id', 'settlement_declared_at',
     ];
 
     protected static function booted(): void
@@ -634,6 +643,8 @@ class Lease extends AbstractModel implements HasMedia
      * l'activation, jamais pour un renouvellement (`LeaseService::writeDepositInstalment`) : celle du
      * bail d'origine reste la sienne. Une caution reçue hors plateforme y entre par le `mark-paid` de
      * son échéance (TCK-681).
+     *
+     * ADR-0152 — la caution déclarée versée avant Takussan est détenue sans échéance ({@see self::scopeCautionReprise()}).
      */
     public function collectedDeposit(): float
     {
@@ -643,11 +654,25 @@ class Lease extends AbstractModel implements HasMedia
 
         $leaseIds = [$this->getKey(), ...array_map(fn (self $ancestor) => $ancestor->getKey(), $this->renewalAncestors())];
 
-        return round((float) LeasePayment::query()
+        $encaissee = (float) LeasePayment::query()
             ->whereIn('lease_id', $leaseIds)
             ->paidDepositMovements()
             ->where('payment_type', LeasePaymentType::Deposit->value)
-            ->sum('amount'), 2);
+            ->sum('amount');
+
+        return round($encaissee + (float) self::query()->whereIn('id', $leaseIds)->cautionReprise()->sum('deposit_amount'), 2);
+    }
+
+    /**
+     * ADR-0152 (TCK-3756) — les baux ACTIVÉS dont la caution (`deposit_amount`) a été déclarée versée avant Takussan : elle est
+     * détenue et se restitue, sans être un encaissement. Toute somme des cautions détenues l'ajoute aux mouvements payés.
+     *
+     * @param  Builder<Lease>  $query
+     * @return Builder<Lease>
+     */
+    public function scopeCautionReprise(Builder $query): Builder
+    {
+        return $query->where($query->qualifyColumn('deposit_settled'), true)->whereNotNull($query->qualifyColumn('signed_at'));
     }
 
     /**

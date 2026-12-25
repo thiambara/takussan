@@ -66,6 +66,7 @@ export function CarteLoyer({
   readonly className?: string;
 }) {
   const t = useTranslations('lease.fiche.loyer');
+  const tReprise = useTranslations('lease.reprise');
   const f = useFormatteurs();
   const moisDe = useMoisDe();
   const vente = lease.type === 'sale';
@@ -105,6 +106,12 @@ export function CarteLoyer({
           retards={retards}
           geste={relance?.relancable(mois) ? <RelancerLeLoyer relance={relance} echeance={mois} /> : null}
         />
+      ) : null}
+      {/* TCK-3756 — les mois réglés avant Takussan n'ont pas d'échéance : la carte le dit. */}
+      {lease.settlement?.rent_settled_until ? (
+        <p className="mt-2 text-ui text-muted-foreground" data-testid="loyers-regles-avant">
+          {tReprise('regleJusquA', { mois: f.date(lease.settlement.rent_settled_until, { month: 'long', year: 'numeric' }) })}
+        </p>
       ) : null}
       {aRegler ? <p className="mt-2 text-ui text-muted-foreground">{t('aRegler')}</p> : null}
     </Carte>
@@ -249,6 +256,8 @@ export function CarteCaution({
   if (lease.deposit_refunded_at) etat = { texte: t('restituee', { date: f.jourMois(lease.deposit_refunded_at) }), ton: 'neutre' };
   else if (ligne?.status === 'paid' && ligne.paid_at) etat = { texte: t('encaissee', { date: f.jourMois(ligne.paid_at) }), ton: 'succes' };
   else if (ligne) etat = { texte: t('aEncaisser'), ton: 'neutre' };
+  // TCK-3756 (ADR-0152) — déclarée versée avant Takussan : elle est détenue, sans échéance.
+  else if (lease.settlement?.deposit_settled && lease.signed_at) etat = { texte: t('verseeAvant'), ton: 'succes' };
   // Décision 7 (b) : un bail renouvelé n'a pas d'échéance de caution, sa caution vit sur le parent.
   else if (paiements && lease.renewed_from_lease_id) etat = { texte: t('reprise'), ton: 'neutre' };
 

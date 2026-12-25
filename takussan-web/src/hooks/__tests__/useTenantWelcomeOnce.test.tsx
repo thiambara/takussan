@@ -13,9 +13,9 @@ import * as Api from '@/lib/api';
  * n'a aucun relais `/api/leases` : le faux `fetch` y rend 404, comme lui. Le faux d'avant servait
  * `/api/leases` par `fetch`, et gardait vert un hook qui n'ouvrait jamais la modale.
  */
-function mockLeases(ids: number[]) {
+function mockLeases(ids: number[], dejaEnPlace: number[] = []) {
   return vi.spyOn(Api, 'apiRequest').mockImplementation((async (chemin: string) => {
-    if (chemin.startsWith('/api/leases')) return { data: ids.map((id) => ({ id })) };
+    if (chemin.startsWith('/api/leases')) return { data: ids.map((id) => ({ id, tenant_already_housed: dejaEnPlace.includes(id) })) };
     throw new Error(`apiRequest inattendu : ${chemin}`);
   }) as never);
 }
@@ -128,6 +128,16 @@ describe('useTenantWelcomeOnce', () => {
 
     expect(result.current.open).toBe(false);
     expect(result.current.currentLeaseId).toBeNull();
+  });
+
+  it('TCK-3766 — un bail repris, locataire déjà dans les lieux, n’ouvre pas la bienvenue ; le bail neuf l’ouvre', async () => {
+    mockAuth(true);
+    mockLeases([3, 4], [3]);
+    setupFetchMap({ '/api/me/welcome-seen': { body: { data: [] } } });
+
+    const { result } = renderHook(() => useTenantWelcomeOnce(), { wrapper });
+
+    await waitFor(() => expect(result.current.currentLeaseId).toBe(4));
   });
 
   it('queues multiple unseen leases and serialises them', async () => {

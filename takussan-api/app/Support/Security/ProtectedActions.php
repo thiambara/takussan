@@ -281,6 +281,7 @@ final class ProtectedActions
         LeaseController::class.'@attachGuarantor' => 'rattacher une caution au bail',
         LeaseController::class.'@detachGuarantor' => 'détacher une caution du bail',
         LeaseController::class.'@generateSchedule' => 'générer les échéances que le bail fixe déjà',
+        LeaseController::class.'@issueMissingRents' => 'émettre un loyer que le bail fixe déjà, pour un mois signalé sans loyer',
         LeaseEarlyTerminationController::class.'@destroy' => 'annuler une résiliation anticipée : le bail reprend, l\'indemnité tombe',
     ];
 
