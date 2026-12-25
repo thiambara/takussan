@@ -7331,6 +7331,12 @@
           "indisponible": "This statement is not available for this period.",
           "echec": "The statement could not be downloaded. Please try again."
         }
+      },
+      "aCorriger": {
+        "titre": "To correct · {n}",
+        "motif": "Reason: {motif}",
+        "corriger": "Correct",
+        "corrigerObjet": "Correct the invoice \"{objet}\""
       }
     },
     "fiche": {
@@ -10871,7 +10877,8 @@
         "property_withdrawn": "Property withdrawn from the site",
         "privacy_request_due_soon": "Rights request nearing its deadline",
         "conversation_reports_handled": "Conversation reports handled",
-        "service_provider_bill_recharge_changed": "Recharge to the landlord changed"
+        "service_provider_bill_recharge_changed": "Recharge to the landlord changed",
+        "service_provider_bill_resubmitted": "Job invoice sent again after a rejection"
       },
       "subjectWithId": "{label} #{id}",
       "otherAction": "Other action",
@@ -25397,6 +25404,10 @@
         "kept_on_reopen": {
           "title": "Maintenance bill kept: {reference}",
           "body": "The maintenance request “{request}” was contested or cancelled, but its bill {reference} for {amount} is already paid, recharged to the landlord or being paid: it is not cancelled. Check it and settle it manually."
+        },
+        "rejected": {
+          "title": "Invoice rejected: {reference}",
+          "body": "Your invoice {reference} of {amount} for the job \"{request}\" was rejected. Reason: {reason}. Correct it and send it again from your jobs."
         }
       },
       "owner_statement": {
@@ -25626,6 +25637,9 @@
       },
       "document": {
         "expiring_soon": "Renew"
+      },
+      "service_provider_bill": {
+        "rejected": "Correct"
       }
     }
   },

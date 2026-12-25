@@ -9,7 +9,7 @@ import { PageHeader, StatusBadge } from '@/components/console';
 import { EmptyState, ErrorState } from '@/components/feedback';
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { PagePleineLargeur } from '@/components/layout/PagePleineLargeur';
-import { AFacturer } from '@/components/maintenance/acteurs/AFacturer';
+import { ACorriger, AFacturer } from '@/components/maintenance/acteurs/AFacturer';
 import { ReleveDesFactures } from '@/components/maintenance/acteurs/ReleveDesFactures';
 import { directionsUrl } from '@/components/maintenance/MaintenanceAccessKit';
 import { SERVICE_PROVIDER_BILL_STATUS_TONE } from '@/components/payments/constants';
@@ -37,6 +37,7 @@ import {
   useFacturesAFacturer,
   useFacturesAPercevoir,
   useFacturesDuPrestataire,
+  useFacturesRejetees,
   useInterventionsAAccepter,
   useSemaineDuPrestataire,
 } from '@/lib/queries/maintenance-signalement';
@@ -68,6 +69,7 @@ const midi = (jour: string) => new Date(`${jour}T12:00:00Z`);
  *    demande terminée (AC4), quoi que dise la liste.
  *  · « Cette semaine » : les passages acceptés, par jour ; l'adresse, « Itinéraire » et « Kit d'accès »
  *    viennent du bloc `access` de la fiche, que l'API n'ouvre qu'après acceptation.
+ *  · TCK-3706 — « À corriger · n » : ses factures rejetées qu'il peut renvoyer, avec leur motif.
  *  · « Mes factures » en cartes (les factures ÉMISES, sans le brouillon), et « À percevoir » : la
  *    somme des factures à valider ou validées, filtrées par l'API (AC5) — aucun total quand l'API en
  *    compte plus qu'elle n'en a rendu.
@@ -89,6 +91,7 @@ export function InterventionsDuPrestataire() {
   const aAccepter = useInterventionsAAccepter();
   const laSemaine = useSemaineDuPrestataire(moi, semaine);
   const aFacturer = useFacturesAFacturer(moi);
+  const rejetees = useFacturesRejetees(moi);
 
   const cartes = aAccepter.data?.data ?? [];
   const nbAAccepter = aAccepter.data?.meta?.total ?? cartes.length;
@@ -99,8 +102,8 @@ export function InterventionsDuPrestataire() {
   const brouillons = aFacturer.data?.data ?? [];
   const nbAFacturer = aFacturer.data?.meta?.total ?? brouillons.length;
   // Sans compte lu, la semaine n'est pas demandée (`enabled`) : elle ne retient pas le rendu.
-  const charge = aAccepter.isPending || (moi !== undefined && (laSemaine.isPending || aFacturer.isPending));
-  const erreur = aAccepter.isError || laSemaine.isError || aFacturer.isError;
+  const charge = aAccepter.isPending || (moi !== undefined && (laSemaine.isPending || aFacturer.isPending || rejetees.isPending));
+  const erreur = aAccepter.isError || laSemaine.isError || aFacturer.isError || rejetees.isError;
   const borne = (jour: string) => f.date(midi(jour), { dateStyle: undefined, day: 'numeric', month: 'long' });
   // « du 9 au 14 novembre » : le mois ne se dit qu'une fois quand la semaine n'en change pas.
   const debut =
@@ -136,6 +139,7 @@ export function InterventionsDuPrestataire() {
               void aAccepter.refetch();
               void laSemaine.refetch();
               void aFacturer.refetch();
+              void rejetees.refetch();
             }}
             retryLabel={tCommon('actions.retry')}
           />
@@ -179,6 +183,7 @@ export function InterventionsDuPrestataire() {
                   <Tournee jours={tournee.jours.slice(0, 1)} sansRien={tournee.jours.length === 1 ? tournee.sansRien : []} />
                 </section>
               ) : null}
+              <ACorriger factures={(rejetees.data?.data ?? []).filter((b) => b.abilities?.submit === true)} />
               <AFacturer factures={brouillons} total={nbAFacturer} />
             </div>
           </div>

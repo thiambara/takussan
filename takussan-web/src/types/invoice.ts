@@ -475,7 +475,7 @@ export type ServiceProviderBill = {
    * TCK-3135 (ADR-0139) — les gestes de CE lecteur, policy ET état compris (`GestesDeLaFactureDIntervention`) :
    * au détail, et en liste sur `include=abilities`. Absent, aucun geste.
    */
-  abilities?: { readonly validate: boolean; readonly reject: boolean; readonly pay: boolean; readonly recharge: boolean };
+  abilities?: { readonly validate: boolean; readonly reject: boolean; readonly pay: boolean; readonly recharge: boolean; readonly submit: boolean };
 };
 
 

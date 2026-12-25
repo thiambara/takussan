@@ -7288,6 +7288,12 @@
           "indisponible": "Ce relevé n’est pas disponible pour cette période.",
           "echec": "Le relevé n’a pas pu être téléchargé. Réessayez."
         }
+      },
+      "aCorriger": {
+        "titre": "À corriger · {n}",
+        "motif": "Motif : {motif}",
+        "corriger": "Corriger",
+        "corrigerObjet": "Corriger la facture « {objet} »"
       }
     },
     "fiche": {
@@ -10871,7 +10877,8 @@
         "property_withdrawn": "Bien retiré du site",
         "privacy_request_due_soon": "Demande de droits proche de l’échéance",
         "conversation_reports_handled": "Signalements d’une conversation traités",
-        "service_provider_bill_recharge_changed": "Refacturation au bailleur modifiée"
+        "service_provider_bill_recharge_changed": "Refacturation au bailleur modifiée",
+        "service_provider_bill_resubmitted": "Facture d’intervention renvoyée après un rejet"
       },
       "subjectWithId": "{label} n° {id}",
       "otherAction": "Autre action",
@@ -25397,6 +25404,10 @@
         "kept_on_reopen": {
           "title": "Facture d'intervention maintenue : {reference}",
           "body": "L'intervention « {request} » a été contestée ou annulée, mais sa facture {reference} de {amount} est déjà payée, refacturée au bailleur ou en cours de paiement : elle n'est pas annulée. Vérifiez-la et régularisez-la à la main."
+        },
+        "rejected": {
+          "title": "Facture rejetée : {reference}",
+          "body": "Votre facture {reference} de {amount} pour l'intervention « {request} » a été rejetée. Motif : {reason}. Corrigez-la et renvoyez-la depuis vos interventions."
         }
       },
       "owner_statement": {
@@ -25626,6 +25637,9 @@
       },
       "document": {
         "expiring_soon": "Renouveler"
+      },
+      "service_provider_bill": {
+        "rejected": "Corriger"
       }
     }
   },
