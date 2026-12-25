@@ -27,6 +27,7 @@ use App\Models\RadarListing;
 use App\Models\RadarOutreach;
 use App\Models\User;
 use App\Services\Auth\PhoneLoginService;
+use App\Services\Auth\PhoneVerificationService;
 use App\Services\Property\PublishReadiness;
 use App\Services\Radar\ClaimLinks;
 use Illuminate\Database\Events\TransactionBeginning;
@@ -879,6 +880,61 @@ class RadarClaimTest extends TestCase
         $this->assertNull($this->annonceur->fresh()->user_id);
         $this->assertSame(0, Agency::query()->count());
         $this->assertSame(0, RadarConsent::query()->where('proof', 'otp')->count());
+    }
+
+    /** @return array<string, array{bool}> */
+    public static function anonymeOuConnecte(): array
+    {
+        return ['compte neuf' => [false], 'titulaire connecté' => [true]];
+    }
+
+    /** TCK-3632 (P308.03, ADR-0033, amendement du 2026-12-25) — une confirmation refusée sous verrou rend le code : il sert au second essai. */
+    #[DataProvider('anonymeOuConnecte')]
+    public function test_une_annonce_partie_entre_temps_laisse_servir_le_code(bool $connecte): void
+    {
+        $partie = $this->annonce();
+        $restante = $this->annonce();
+        if ($connecte) {
+            Sanctum::actingAs(User::factory()->create(['phone' => self::NUMERO, 'phone_verified_at' => now()]));
+        }
+        $this->demanderLeCode()->assertStatus(202);
+        $code = $this->sms->lastCodeFor(self::NUMERO);
+
+        // Au début de la transaction : la page a déjà jugé l'annonce offerte, le verrou la relit partie.
+        $fait = false;
+        Event::listen(TransactionBeginning::class, function () use (&$fait, $partie): void {
+            if (! $fait) {
+                $fait = true;
+                RadarListing::query()->whereKey($partie->id)->update(['stage' => RadarListingStage::Published]);
+            }
+        });
+        $this->confirmer([['id' => $partie->id], ['id' => $restante->id]], code: $code)
+            ->assertStatus(409)
+            ->assertJsonPath('code', 'radar.claim.listing_unavailable');
+
+        $this->confirmer([['id' => $restante->id]], code: $code)->assertOk()->assertJsonPath('claim.listing_ids', [$restante->id]);
+        // Réussie, la réclamation a consommé le code.
+        $this->assertFalse(app(PhoneVerificationService::class)->hasCodeFor(PhoneLoginService::SCOPE, self::NUMERO));
+    }
+
+    /** TCK-3632 — deux confirmations simultanées avec le même code : une seule réussit. */
+    #[DataProvider('anonymeOuConnecte')]
+    public function test_deux_confirmations_simultanees_ne_partagent_pas_le_code(bool $connecte): void
+    {
+        $annonce = $this->annonce();
+        if ($connecte) {
+            Sanctum::actingAs(User::factory()->create(['phone' => self::NUMERO, 'phone_verified_at' => now()]));
+        }
+        $this->demanderLeCode()->assertStatus(202);
+        $code = $this->sms->lastCodeFor(self::NUMERO);
+        $seconde = null;
+        $this->auVerrou('radar_advertisers', function () use (&$seconde, $code): void {
+            $seconde = app(PhoneLoginService::class)->checkCode(self::NUMERO, $code);
+        });
+
+        $this->confirmer([['id' => $annonce->id]], code: $code)->assertOk();
+
+        $this->assertSame(422, $seconde?->getStatusCode());
     }
 
     // --- Les portes de la publication pour lui ----------------------------------------------------------------------------

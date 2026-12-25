@@ -285,9 +285,10 @@ class PhoneLoginService
     }
 
     /**
-     * TCK-2390 — le code saisi pour ce numéro, jugé et CONSOMMÉ comme à la connexion (verrou du numéro lu d'abord, 422 sans
-     * code en cours et sans écriture, un échec compté contre le numéro), sans ouvrir de session : pour un compte déjà
-     * connecté qui doit encore prouver le numéro. `null` : le code est bon.
+     * TCK-2390 — le code saisi pour ce numéro, jugé comme à la connexion (verrou du numéro lu d'abord, 422 sans code en
+     * cours et sans écriture, un échec compté contre le numéro), sans ouvrir de session : pour un compte déjà connecté qui
+     * doit encore prouver le numéro. `null` : le code est bon. TCK-3632 — il n'est consommé qu'à la validation de la
+     * transaction de l'appelant : une réclamation défaite le laisse servir.
      */
     public function checkCode(string $phone, string $code): ?JsonResponse
     {
@@ -297,12 +298,14 @@ class PhoneLoginService
         if (! $this->codes->hasCodeFor(self::SCOPE, $phone)) {
             return AuthRefusal::response(422, 'phone_code_invalid', 'auth.phone.code_invalid');
         }
-        if (! $this->codes->verifyCodeFor(self::SCOPE, $phone, $code)) {
+        $reserve = $this->codes->reserveCodeFor(self::SCOPE, $phone, $code);
+        if ($reserve === null) {
             $this->lock->recordNumberFailure($phone);
 
             return AuthRefusal::response(422, 'phone_code_invalid', 'auth.phone.code_invalid');
         }
         $this->lock->clearNumber($phone);
+        $reserve->consommerAuSucces();
 
         return null;
     }
