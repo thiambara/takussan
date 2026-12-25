@@ -7670,7 +7670,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Le bailleur accepte une candidature, la fiche lui offre « Créer le bail », et l'API le refuse toujours
 - Réf : P309.01
-- Statut : validé — à la création du bail comme à l'aperçu, le bailleur peut citer le client de la réservation citée, s'il lit cette réservation et qu'elle porte sur le bien du bail ; ce client seul, sa fiche restant fermée ; tests : candidat accepté → bail créé par le bailleur ; client d'une réservation d'un autre bien, ou non lue → refus ; spec : ADR-0031, amendée par la session
+- Statut : fait · TCK-3695
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Model/LeaseService.php:146-148`, `takussan-api/app/Services/Booking/GestesDeLaReservation.php:184-193`, `takussan-api/app/Services/Lecture/ClientsLisibles.php:54-67`, `takussan-api/app/Services/Model/CustomerService.php:85-88`, `takussan-web/src/components/bookings/BookingDetail.tsx:641-647`
 - Constat :
@@ -7684,6 +7684,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : comme la facture depuis TCK-3474, admettre le locataire que porte déjà la réservation citée, si l'auteur la lit et si elle est du bien ; garder `view` pour toute autre fiche. L'aperçu du contrat passe par la même méthode. Test : candidature acceptée par le bailleur, avec et sans agence → 201 ; autre fiche → 403 ; un `create_lease` vrai mène à un 201.
 - Mesure (2026-12-25, 6814b54bb, mesureur) : relu les lignes citées, exactes ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis simulés, charge 4 à 9 sur 8 cœurs), fiche créée par `CustomerService::findOrCreateFromUser()`, candidature posée en base, bailleur avec puis sans agence → acceptation 200, `create_lease` à `true` avec le client et son téléphone, `GET /api/leases/defaults` 200, `POST /api/leases` 403 `http.forbidden`, aperçu du contrat 403 aussi ; témoin : la même requête, une fois la fiche rendue lisible au bailleur, 201. C'est donc bien la lecture de la fiche qui refuse. Écran lu, non joué. Le constat tient en entier. Classement : V2 et V3, la Piste desserre un refus posé exprès par TCK-587, et l'exception d'ADR-0031 (amendement du 2026-12-24, point 1) ne nomme que la visite et la facture. Recommandation : admettre le seul client de la réservation citée, lue par l'auteur et du bien, à la création comme à l'aperçu, et l'écrire dans l'ADR ; la même règle lève le refus du bail de P309.04.
 - Mesure (2026-12-25, 432879f25, humain) : décision 192 du porteur du 2026-12-25 (« Je valide les pistes »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V2, V3 : admettre au bail le client de la candidature que le bailleur lit, exception à TCK-587 ».
+- Mesure (2026-12-25, 72f6ff1d5, implementeur) : reproduit : candidature acceptée 200, `create_lease` à `true`, aperçu et bail 403, avec et sans agence → `ClientCiteTest` (201 pour le candidat accepté, 403 pour tout autre client ou réservation) et `CreateLeaseForm.depuis-reservation` ; ablations : exception retirée → 2 rouges ; locataire non repris de la réservation → 2 rouges.
 
 ### « Nouveau bail » est offert au bailleur, qui ne peut avoir aucun locataire à y mettre
 - Réf : P309.02
