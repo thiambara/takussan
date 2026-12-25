@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -39,7 +39,8 @@ vi.mock('@/hooks/useProfiles', () => ({
   useSwitchActiveProfile: () => ({ mutateAsync, isPending: false }),
 }));
 
-const MAINTENANT = new Date();
+// Horloge fixée à midi : entre 0 h et 0 h 05, « il y a 5 min » tombait la veille et la ligne disait « hier ».
+const MAINTENANT = new Date(2026, 11, 24, 12, 0);
 const ilYA = (minutes: number) => new Date(MAINTENANT.getTime() - minutes * 60_000).toISOString();
 
 let suivant = 100;
@@ -109,7 +110,10 @@ async function ouvrir(emplacement: 'colonne' | 'en-tete' = 'colonne') {
 }
 
 describe('TCK-2634 — la cloche par familles', () => {
+  afterEach(() => vi.useRealTimers());
+
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: MAINTENANT });
     suivant = 100;
     getNotificationsMock.mockReset();
     markReadMock.mockReset();
