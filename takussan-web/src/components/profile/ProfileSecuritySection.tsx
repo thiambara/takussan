@@ -33,7 +33,7 @@ export function ProfileSecuritySection() {
   return (
     <section aria-label={t('title')} className="grid gap-5">
       <ListeDeSecurite>
-        <TwoFactorSection enabled={Boolean(user?.two_factor_enabled)} />
+        <TwoFactorSection enabled={Boolean(user?.two_factor_enabled)} imposee={user?.two_factor_mandatory === true} />
         <PhoneVerificationSection phone={user?.phone ?? null} phoneVerified={Boolean(user?.phone_verified_at)} />
         <RangeeDeSecurite
           icone={sansAdresse || !emailVerified ? Mail : Check}

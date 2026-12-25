@@ -22673,6 +22673,7 @@
         "disable": "Turn off two-factor authentication",
         "passwordPlaceholder": "Password",
         "confirmDisable": "Confirm deactivation",
+        "imposee": "Two-factor authentication is mandatory for your account: it can be renewed, not turned off.",
         "enableShort": "Turn on",
         "explication": "A code from your app at each sign-in, and backup codes to keep.",
         "remplacer": {

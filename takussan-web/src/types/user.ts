@@ -112,6 +112,11 @@ export type User = {
    * un nouveau avant de retrouver son espace (`configurationDoubleFacteurExigee`).
    */
   force_2fa_reconfigure?: boolean;
+  /**
+   * TCK-3677 — le second facteur est imposé à ce compte : l'API en refuse la coupure
+   * (`TwoFactorRequirement::isMandatory`). Pour SOI seulement.
+   */
+  two_factor_mandatory?: boolean;
   agency_id?: number | null;
   /**
    * TCK-2620 / TCK-2621 — le profil que l'API a LIÉ à la requête (`type:id`), `null` sans profil lié :

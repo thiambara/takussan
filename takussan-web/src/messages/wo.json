@@ -22079,6 +22079,7 @@
         "disable": "Tëj 2FA bi",
         "passwordPlaceholder": "Baatu jàll",
         "confirmDisable": "Dëgëral tëj bi",
+        "imposee": "La double authentification est obligatoire pour votre compte : elle se renouvelle, elle ne se désactive pas.",
         "enableShort": "Activer",
         "explication": "Un code de votre application à chaque connexion, et des codes de secours à garder.",
         "remplacer": {

@@ -22673,6 +22673,7 @@
         "disable": "Désactiver la double authentification",
         "passwordPlaceholder": "Mot de passe",
         "confirmDisable": "Confirmer la désactivation",
+        "imposee": "La double authentification est obligatoire pour votre compte : elle se renouvelle, elle ne se désactive pas.",
         "enableShort": "Activer",
         "explication": "Un code de votre application à chaque connexion, et des codes de secours à garder.",
         "remplacer": {
