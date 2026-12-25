@@ -55,6 +55,7 @@ const SANS_ATTENTE: Readonly<Record<string, string>> = {
   'components/admin/super/user-detail.tsx': 'le dialogue est refermé avant le départ',
   'components/admin/super/ImpersonationBanner.tsx': 'l’attente est celle de la requête, finie avant le départ',
   'components/admin/equipe/partage-whatsapp.ts': 'une fonction, sans état',
+  'lib/charger-la-page.ts': 'l’entrée d’historique est remplacée : « Précédent » ne rend pas la page quittée',
 };
 
 describe('les départs par `window.location`', () => {

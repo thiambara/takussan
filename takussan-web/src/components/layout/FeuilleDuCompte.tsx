@@ -8,7 +8,7 @@ import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { FeuilleDuBas } from '@/components/ui/feuille-du-bas';
 import { EspacesDeLaFeuille } from '@/components/profile/EspacesDuMenu';
-import { useAuth } from '@/context/AuthContext';
+import { useSeDeconnecter } from '@/hooks/useSeDeconnecter';
 import { useChangementDeLangue } from '@/hooks/useChangementDeLangue';
 import { LOCALES, LOCALE_LABELS, LOCALE_SHORT, type Locale } from '@/i18n/config';
 import { hrefLocalise } from '@/i18n/navigation';
@@ -56,7 +56,7 @@ export function FeuilleDuCompte({
   onNavigate,
 }: FeuilleDuCompteProps) {
   const router = useRouter();
-  const { logout } = useAuth();
+  const seDeconnecter = useSeDeconnecter();
   const t = useTranslations('nav');
   const tCompte = useTranslations('nav.sidebar.compte');
   const fmt = useFormatteurs();
@@ -140,8 +140,7 @@ export function FeuilleDuCompte({
             libelle={t('logout')}
             onClick={() => {
               setOuverte(false);
-              // TCK-509 / TCK-633 (AC3) — comme le menu : cookie ET jeton tombent ensemble, puis l'accueil.
-              void logout().then(() => router.replace(hrefLocalise('/', locale)));
+              void seDeconnecter();
             }}
           />
         </div>

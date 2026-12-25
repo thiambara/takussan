@@ -94,7 +94,7 @@
         @endif
         <tr>
             <th>Méthode</th>
-            <td>{{ $payment->payment_method?->value ?? $payment->payment_method ?? 'n/a' }}</td>
+            <td>{{ $payment->payment_method ? __('money_out.notice.methods.'.$payment->payment_method->value) : 'n/a' }}</td>
         </tr>
         <tr>
             <th>Date</th>

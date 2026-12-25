@@ -14,7 +14,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { EspacesDuMenu } from '@/components/profile/EspacesDuMenu';
-import { useAuth } from '@/context/AuthContext';
+import { useSeDeconnecter } from '@/hooks/useSeDeconnecter';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useChangementDeLangue } from '@/hooks/useChangementDeLangue';
 import { useMyProfiles } from '@/hooks/useProfiles';
@@ -70,7 +70,7 @@ interface MenuDuCompteProps {
  */
 export function MenuDuCompte({ user, libelleRole, onNavigate, variante = 'pied' }: MenuDuCompteProps) {
   const router = useRouter();
-  const { logout } = useAuth();
+  const seDeconnecter = useSeDeconnecter();
   const t = useTranslations('nav');
   const tCompte = useTranslations('nav.sidebar.compte');
   const tAdmin = useTranslations('nav.admin');
@@ -236,11 +236,7 @@ export function MenuDuCompte({ user, libelleRole, onNavigate, variante = 'pied' 
         </MenuPrimitive.Group>
         <DropdownMenuSeparator />
         <DropdownMenuItem
-          onClick={() => {
-            // TCK-509 — par le contexte : le cookie ET le jeton du client tombent ensemble. TCK-633
-            // (AC3) — une déconnexion VOLONTAIRE ramène à l'accueil, comme depuis `UserMenu`.
-            void logout().then(() => router.replace(hrefLocalise('/', locale)));
-          }}
+          onClick={() => void seDeconnecter()}
         >
           <LogOut className="size-4" aria-hidden="true" />
           <span>{t('logout')}</span>

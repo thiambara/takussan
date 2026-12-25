@@ -74,7 +74,7 @@ function PaymentReturnInner() {
 
   // Le téléphone de l'agence, pour « Contacter l'agence » au remboursement (locataire seulement).
   const resume = useResumeDuLoyer({
-    enabled: (decision.issue === 'rembourse' || decision.issue === 'annulee') && lien?.type === 'lease-payments',
+    enabled: (decision.issue === 'rembourse' || decision.issue === 'dejaRembourse' || decision.issue === 'annulee') && lien?.type === 'lease-payments',
   });
 
   const enVerification = chargementMinimal || (lien !== null && serveur === null && erreur === null);
