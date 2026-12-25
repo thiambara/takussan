@@ -21967,12 +21967,16 @@
           "amenity": "Équipements",
           "neighborhood": "Quartiers"
         },
+        "refusees": "Refusées",
         "aide": "Les mots que les agences ont saisis hors des listes",
         "done": "Décision enregistrée.",
         "failed": "La décision n’a pas pu être enregistrée.",
+        "nomPris": "Un quartier actif de cette ville porte déjà ce nom.",
         "videTitre": "Aucune proposition en attente.",
         "videFiltreTitre": "Aucune proposition de ce genre en attente.",
         "videDetail": "Les mots saisis hors des listes arriveront ici.",
+        "videRefuseesTitre": "Aucune proposition refusée.",
+        "videRefuseesDetail": "Un mot refusé par erreur s’approuve ici.",
         "carte": "Voir « {name} » sur la carte",
         "carteTitre": "« {name} » · {ville}",
         "carteDetail": "La position d’une annonce qui le nomme.",
@@ -21989,6 +21993,11 @@
         "merge": "Fusionner dans…",
         "rename": "Renommer",
         "reject": "Refuser",
+        "refus": {
+          "titre": "Refuser « {name} » ?",
+          "neighborhood": "{count, plural, =0 {Aucune annonce ne porte ce quartier. Vous pourrez l’approuver plus tard depuis « Refusées ».} =1 {# annonce sera détachée de ce quartier et gardera le texte saisi. Vous pourrez l’approuver plus tard depuis « Refusées », mais cette annonce ne lui sera pas rattachée.} other {# annonces seront détachées de ce quartier et garderont le texte saisi. Vous pourrez l’approuver plus tard depuis « Refusées », mais ces annonces ne lui seront pas rattachées.}}",
+          "amenity": "{count, plural, =0 {Aucune annonce ne porte cet équipement. Vous pourrez l’approuver plus tard depuis « Refusées ».} =1 {# annonce perdra cet équipement. Vous pourrez l’approuver plus tard depuis « Refusées », mais cette annonce ne le retrouvera pas.} other {# annonces perdront cet équipement. Vous pourrez l’approuver plus tard depuis « Refusées », mais ces annonces ne le retrouveront pas.}}"
+        },
         "newName": "Nouveau nom",
         "newNamePlaceholderGeo": "Ex. : Sacré-Cœur 3",
         "newNamePlaceholderTags": "Ex. : Vue sur mer",

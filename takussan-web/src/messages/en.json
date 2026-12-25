@@ -21967,12 +21967,16 @@
           "amenity": "Amenities",
           "neighborhood": "Neighbourhoods"
         },
+        "refusees": "Rejected",
         "aide": "Words agencies typed outside the lists",
         "done": "Decision saved.",
         "failed": "The decision could not be saved.",
+        "nomPris": "An active neighbourhood of this city already has this name.",
         "videTitre": "No pending proposal.",
         "videFiltreTitre": "No pending proposal of this kind.",
         "videDetail": "Words typed outside the lists will arrive here.",
+        "videRefuseesTitre": "No rejected proposal.",
+        "videRefuseesDetail": "A word rejected by mistake is approved here.",
         "carte": "Show “{name}” on the map",
         "carteTitre": "“{name}” · {ville}",
         "carteDetail": "The position of a listing that names it.",
@@ -21989,6 +21993,11 @@
         "merge": "Merge into…",
         "rename": "Rename",
         "reject": "Reject",
+        "refus": {
+          "titre": "Reject “{name}”?",
+          "neighborhood": "{count, plural, =0 {No listing uses this neighbourhood. You can approve it later from “Rejected”.} =1 {# listing will be detached from this neighbourhood and keep the text typed. You can approve it later from “Rejected”, but that listing will not be attached to it again.} other {# listings will be detached from this neighbourhood and keep the text typed. You can approve it later from “Rejected”, but those listings will not be attached to it again.}}",
+          "amenity": "{count, plural, =0 {No listing uses this amenity. You can approve it later from “Rejected”.} =1 {# listing will lose this amenity. You can approve it later from “Rejected”, but that listing will not get it back.} other {# listings will lose this amenity. You can approve it later from “Rejected”, but those listings will not get it back.}}"
+        },
         "newName": "New name",
         "newNamePlaceholderGeo": "E.g. Sacré-Cœur 3",
         "newNamePlaceholderTags": "E.g. Sea view",
