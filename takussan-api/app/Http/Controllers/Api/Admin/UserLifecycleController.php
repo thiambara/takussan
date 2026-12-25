@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\DB;
  * garde du retrait. Le refus par requête d'un jeton de compte bloqué est la clause de statut
  * d'`AccessTokenGate` (TCK-589) ; ici, les jetons du moment sont supprimés en plus.
  *
- * L'effacement n'a qu'un chemin, `AccountDeletionService` : obligations, délai de grâce,
+ * L'effacement n'a qu'un chemin, `AccountDeletionService` : obligations (sauf la succession, TCK-3725), délai de grâce,
  * notification — l'opérateur en est le causeur.
  */
 class UserLifecycleController extends Controller
@@ -107,7 +107,7 @@ class UserLifecycleController extends Controller
         $this->refuserSoiEtOperateur($operateur, $user, 'user.cannot_erase_self');
         $reason = (string) $request->validated('reason');
 
-        $obligations = $this->deletion->collectOpenObligations($user);
+        $obligations = $this->deletion->collectOpenObligations($user, parLaPlateforme: true);
         if ($obligations !== []) {
             throw (new ApiError(422, 'account_deletion.has_obligations'))->with(['obligations' => $obligations]);
         }

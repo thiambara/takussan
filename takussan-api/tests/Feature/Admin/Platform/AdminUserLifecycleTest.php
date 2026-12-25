@@ -4,10 +4,14 @@ namespace Tests\Feature\Admin\Platform;
 
 use App\Domain\Notifications\NotificationCode;
 use App\Models\AccountDeletionRequest;
+use App\Models\Agency;
+use App\Models\Enums\AgencyKind;
+use App\Models\Enums\AgencyStatus;
 use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\PlatformProfileLevel;
 use App\Models\Enums\UserStatus;
 use App\Models\Lease;
+use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\User;
 use App\Notifications\AccountDeletionRequestedNotification;
 use App\Notifications\CodedNotification;
@@ -141,6 +145,36 @@ class AdminUserLifecycleTest extends TestCase
         $this->assertSame(UserStatus::Deleted, $efface->status);
         $this->assertNull($efface->username);
         $this->assertNull($efface->two_factor_secret);
+    }
+
+    /**
+     * P313.02 (TCK-3725 ; ADR-0048, amendement du 2026-12-25, point 1) — bloqué, il ne pourrait pas nommer de successeur :
+     * la plateforme l'efface sans cette obligation, et l'agence ferme avec lui.
+     */
+    public function test_effacer_le_seul_administrateur_bloque_ferme_son_agence(): void
+    {
+        Notification::fake();
+        $agence = Agency::factory()->create(['kind' => AgencyKind::Standard, 'status' => AgencyStatus::Active]);
+        $admin = User::factory()->create();
+        AgencyAdminProfile::factory()->create(['user_id' => $admin->id, 'agency_id' => $agence->id]);
+        User::factory()->withAgentProfile($agence)->create();
+        $agence->forceFill(['primary_admin_id' => $admin->id])->save();
+        $suppressions = app(AccountDeletionService::class);
+
+        // Qui efface son propre compte garde l'obligation.
+        $this->assertSame(['agency_admin_succession'], array_column($suppressions->collectOpenObligations($admin), 'type'));
+
+        $this->agirEnOperateur(PlatformProfileLevel::SuperAdmin);
+        $this->postJson("/api/admin/users/{$admin->id}/block", ['reason' => self::MOTIF])->assertOk();
+        $this->postJson("/api/admin/users/{$admin->id}/erase", ['reason' => self::MOTIF])->assertStatus(202);
+
+        $this->assertSame(['open_leases' => 0, 'pending_payments' => 0], $suppressions->obligationCounts($admin->fresh()), 'le registre de la console suit le refus');
+        $this->assertSame(AgencyStatus::Active, $agence->fresh()->status);
+
+        $suppressions->executeDeletion(AccountDeletionRequest::query()->where('user_id', $admin->id)->sole());
+
+        $this->assertSame(UserStatus::Deleted, User::withTrashed()->findOrFail($admin->id)->status);
+        $this->assertSame(AgencyStatus::Inactive, $agence->fresh()->status);
     }
 
     public function test_seul_le_super_admin_efface_et_jamais_un_operateur(): void
