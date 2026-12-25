@@ -574,6 +574,7 @@ return [
         'not_awaiting_owner' => 'This maintenance request is not awaiting the owner\'s decision: there is nothing to remind them of.',
         'owner_reminder_too_soon' => 'The owner was reminded less than 24 hours ago. You can remind them again from :available_at.',
         'owner_unavailable' => 'The owner of this property has left, is suspended or cannot be reached: they cannot be reminded.',
+        'works_started' => 'The works have started: the quote decision can no longer be reopened.',
     ],
     'media' => [
         'evidence_locked' => 'This file is evidence: it cannot be deleted.',

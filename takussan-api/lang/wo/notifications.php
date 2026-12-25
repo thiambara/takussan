@@ -1011,6 +1011,12 @@ return [
                 'body' => 'Sa devis ngir liggéey bi « :request » gàntu nañu ko. Lu tax : :reason',
                 'sms' => 'Takussan : devis ngir « :request » gàntu nañu ko.',
             ],
+            // TCK-3712 — au prestataire : la décision est reprise.
+            'reopened' => [
+                'title' => 'Décision reprise : :request',
+                'body' => 'La décision sur votre devis pour l\'intervention « :request » est reprise : il attend une nouvelle décision. Ne commencez pas les travaux.',
+                'sms' => 'Takussan : décision reprise sur le devis de « :request ».',
+            ],
             'awaiting_owner' => [
                 'title' => 'Sa ndigal la ñuy xaar : :request',
                 'body' => 'Benn devis bu :amount ngir « :request » ëpp na plafond bi nga déggoo ak sa agence. Nangu ko walla bañ ko.',

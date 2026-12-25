@@ -167,6 +167,7 @@ final class NotificationClassification
         'maintenance_quote.submitted' => [self::D, true],
         'maintenance_quote.approved' => [self::D, false],
         'maintenance_quote.rejected' => [self::D, false],
+        'maintenance_quote.reopened' => [self::D, false],
         // Au prestataire : accepter ou refuser.
         'maintenance.assigned' => [self::D, true],
         'maintenance.unassigned' => [self::D, false],

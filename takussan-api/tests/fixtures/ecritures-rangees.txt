@@ -195,6 +195,7 @@ agence POST api/maintenance-requests/{maintenanceRequest}/photos
 agence POST api/maintenance-requests/{maintenanceRequest}/quote-alternatives
 agence POST api/maintenance-requests/{maintenanceRequest}/quote/approve
 agence POST api/maintenance-requests/{maintenanceRequest}/quote/reject
+agence POST api/maintenance-requests/{maintenanceRequest}/quote/reopen
 agence POST api/maintenance-requests/{maintenanceRequest}/quote/request
 agence POST api/maintenance-requests/{maintenanceRequest}/quote/submit
 agence POST api/maintenance-requests/{maintenanceRequest}/reschedule-requests

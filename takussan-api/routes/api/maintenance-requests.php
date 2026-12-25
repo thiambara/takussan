@@ -44,6 +44,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('maintenance-requests/{maintenanceRequest}/quote/submit', [MaintenanceQuoteController::class, 'submitQuote'])->name('maintenance-requests.quote.submit');
     Route::post('maintenance-requests/{maintenanceRequest}/quote/approve', [MaintenanceQuoteController::class, 'approveQuote'])->name('maintenance-requests.quote.approve');
     Route::post('maintenance-requests/{maintenanceRequest}/quote/reject', [MaintenanceQuoteController::class, 'rejectQuote'])->name('maintenance-requests.quote.reject');
+    // TCK-3712 — reprendre la décision tant que les travaux n'ont pas commencé.
+    Route::post('maintenance-requests/{maintenanceRequest}/quote/reopen', [MaintenanceQuoteController::class, 'reopenQuote'])->name('maintenance-requests.quote.reopen');
     Route::get('maintenance-requests/{maintenanceRequest}/quote/pdf', [MaintenanceQuoteController::class, 'pdf'])->name('maintenance-requests.quote.pdf');
     // TCK-2897 (ADR-0099, amendement du 2026-11-15) — le rapport de fin d'intervention, généré depuis la demande.
     Route::get('maintenance-requests/{maintenanceRequest}/completion-report/pdf', MaintenanceCompletionReportController::class)->name('maintenance-requests.completion-report.pdf');

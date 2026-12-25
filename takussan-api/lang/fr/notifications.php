@@ -1016,6 +1016,12 @@ return [
                 'body' => 'Votre devis pour l\'intervention « :request » a été rejeté. Motif : :reason',
                 'sms' => 'Takussan : devis rejeté pour « :request ».',
             ],
+            // TCK-3712 — au prestataire : la décision est reprise.
+            'reopened' => [
+                'title' => 'Décision reprise : :request',
+                'body' => 'La décision sur votre devis pour l\'intervention « :request » est reprise : il attend une nouvelle décision. Ne commencez pas les travaux.',
+                'sms' => 'Takussan : décision reprise sur le devis de « :request ».',
+            ],
             'awaiting_owner' => [
                 'title' => 'Votre accord est requis : :request',
                 'body' => 'Un devis de :amount pour « :request » dépasse le plafond de travaux convenu avec votre agence. Approuvez-le ou refusez-le.',

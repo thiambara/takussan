@@ -132,7 +132,7 @@ final class AuditFamilies
             'maintenance.declined', 'maintenance.started', 'ops_critical_job_failed', 'ops_failed_jobs_spike',
             'ops_health_degraded', 'ops_queue_stalled', 'owner_mandate_terms_updated',
             'owner_works_threshold_updated', 'property.owner_restored', 'property.primary_agent_designated',
-            'quote.approved', 'quote.awaiting_owner', 'quote.rejected', 'quote.requested', 'quote.submitted',
+            'quote.approved', 'quote.awaiting_owner', 'quote.rejected', 'quote.reopened', 'quote.requested', 'quote.submitted',
             'responsible_agent_changed', 'suggested_stage_dismissed', 'super_admin_ai_evaluation_requested',
             'super_admin_ai_evaluation_suite_requested', 'super_admin_alert_acknowledged',
             'super_admin_job_bulk_retried', 'super_admin_job_deleted', 'super_admin_job_retried',

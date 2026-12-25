@@ -574,6 +574,7 @@ return [
         'not_awaiting_owner' => 'Cette intervention n\'attend pas la décision du bailleur : il n\'y a rien à lui rappeler.',
         'owner_reminder_too_soon' => 'Le bailleur a été relancé il y a moins de 24 heures. Vous pourrez le relancer à partir de :available_at.',
         'owner_unavailable' => 'Le bailleur de ce bien est parti, suspendu ou injoignable : il ne peut pas être relancé.',
+        'works_started' => 'Les travaux ont commencé : la décision sur le devis ne se reprend plus.',
     ],
     'media' => [
         'evidence_locked' => 'Ce fichier est une pièce de preuve : il ne se supprime pas.',

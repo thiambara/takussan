@@ -1010,6 +1010,12 @@ return [
                 'body' => 'Your quote for the job ":request" was rejected. Reason: :reason',
                 'sms' => 'Takussan: quote rejected for ":request".',
             ],
+            // TCK-3712 — au prestataire : la décision est reprise.
+            'reopened' => [
+                'title' => 'Decision reopened: :request',
+                'body' => 'The decision on your quote for the job ":request" has been reopened: it awaits a new decision. Do not start the works.',
+                'sms' => 'Takussan: quote decision reopened for ":request".',
+            ],
             'awaiting_owner' => [
                 'title' => 'Your approval is required: :request',
                 'body' => 'A quote of :amount for ":request" exceeds the works ceiling agreed with your agency. Approve or reject it.',
