@@ -7376,7 +7376,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Police agrandie, fenêtre moyenne : « Écrire » sur la fiche d'un bien n'ouvre rien
 - Réf : P307.01
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/context/ChatDraftContext.tsx:49-66`, `takussan-web/src/components/chat-widget/CorpsDuWidget.tsx:180-226`, `takussan-web/src/app/[locale]/(public)/properties/[slug]/PropertyDetailContent.tsx:151`
 - Constat :
@@ -7387,10 +7387,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Les deux fichiers sont dans la dette nommée de `seuils-en-rem.test.ts` (TCK-3414, P288.01), sans que cet effet y soit écrit.
   - Établi comment : lecture ; banc.
 - Piste : le seuil `md` en `rem` dans `src/lib/seuils-d-ecran.ts`, lu par les deux fichiers, qui sortent de la dette. Garde : fenêtre de 1000 px et police de 24 px simulées, « Écrire » mène à la messagerie.
+- Mesure (2026-12-25, d89f2360d, mesureur) : relu les lignes citées, exactes ; banc temporaire (retiré : vrais composants, styles et polices servis par Vite, hors de leurs pages, API et navigation doublées, Chrome sans fenêtre à la police du profil réglée à 16, 20 et 24 px, charge 10 à 16 sur 8 cœurs), « Écrire » appelé par `ouvrirChatBien` → à 900 px (police de 20 et de 24) et à 1000 px (24) : aucune navigation, panneau dans la page à 0 × 0. Témoins à 16 px, 900 et 1000 : panneau visible, « Envoyer » atteint. Essai, le seuil en `(width < 48rem)` dans les deux fichiers : ces trois cas mènent à `/app/messages?property=…`, et rien ne bouge à 16 px. Le constat tient en entier. Classement : A1, le commentaire de `ChatDraftContext` écrit que ce seuil est « le même » que le `md` de Tailwind, et que sous lui on navigue ; correctif : ce seuil en `rem` dans `seuils-d-ecran.ts`, lu par les deux fichiers, ceux qui n'ont plus de seuil en pixels sortant de la dette de `seuils-en-rem.test.ts`.
 
 ### Police à 24 px sur un portable : le bouton « Envoyer » du premier message est sous le bord du panneau
 - Réf : P307.02
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/chat-widget/CorpsDuWidget.tsx:24,171-172,191-200,226-238`, `takussan-web/src/components/messages/PropertyDraftChatView.tsx:150-183`
 - Constat :
@@ -7401,10 +7402,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - À 1600 à 24 px, le bouton est bien là (mesuré).
   - Établi comment : lecture ; banc et capture.
 - Piste : dimensions du panneau en `rem`, bornées par la fenêtre, et zone du milieu qui défile ; seuil `lg` en `rem`. Attention : passer le seul seuil en `rem` remonte le panneau et réduit sa hauteur, donc cache davantage le bouton. Garde : test du seuil, et relevé au navigateur à 1366 × 768 et 24 px.
+- Mesure (2026-12-25, d89f2360d, mesureur) : relu les lignes citées, exactes ; banc temporaire (retiré : vrais composants, styles et polices servis par Vite, hors de leurs pages, API et navigation doublées, Chrome sans fenêtre à la police du profil réglée à 16, 20 et 24 px, charge 10 à 16 sur 8 cœurs) → 1366 × 768 à 24 px : panneau de 206 à 726, « Envoyer » de 763 à 817, hors du panneau et non cliquable, « Visiter » couvert ; Tab le fait remonter de 654 à 708. De même à 1180 × 800 et 24 px ; à 20 px, seul « Visiter » est couvert. À 1600 × 900 et 24 px, le bouton est là. Entrée pour envoyer : lu, non joué. Essai : panneau en `22.5rem` sur `32.5rem`, bornés par la fenêtre, zone du milieu qui rétrécit et défile, seuils `md` et `lg` en `rem` ici et dans `PropertyMobileBottomBar`, dock en `rem` (P307.07) → « Envoyer » et « Visiter » atteints à 1180 et 1366, à 20 comme à 24 px, et positions inchangées à 16 px. Le constat tient en entier. Classement : A1, TCK-3428 a déjà fixé que le panneau se pose au-dessus de la barre basse et se réduit d'autant ; correctif : celui de l'essai, à faire avec P307.01 et P307.07, dont il dépend.
 
 ### Police à 24 px : dans `/app`, le bouton « Réduire la barre » sort de la colonne et passe sous la page
 - Réf : P307.03
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/layout/AppSidebar.tsx:1058,1070-1104`
 - Constat :
@@ -7415,10 +7417,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - À 24 px, « Recherches sauvegardées » (228 px pour 196) et le nom de l'agence sont coupés ; dans le rail, la pastille du compte (48 px) dépasse son bouton (35 px) (mesuré).
   - Établi comment : lecture ; banc et captures.
 - Piste : les deux largeurs en `rem`, à valeur égale à 16 px de chaque côté de `lg`, ou un plancher par `max()`. Garde : aucune largeur en `px` sur la colonne ; relevé au navigateur à 1366 à 20 px et 1600 à 24 px.
+- Mesure (2026-12-25, d89f2360d, mesureur) : relu les lignes citées, exactes ; banc temporaire (retiré : vrais composants, styles et polices servis par Vite, hors de leurs pages, API et navigation doublées, Chrome sans fenêtre à la police du profil réglée à 16, 20 et 24 px, charge 10 à 16 sur 8 cœurs), colonne montée à côté d'un `<main>` comme dans la coque → 1600 et 1920 à 24 px : colonne finie à 272, bascule de 288 à 331, et c'est la page qui reçoit le clic en son centre ; cloche jusqu'à 277 ; « Recherches sauvegardées » 228 px pour 196. 1366 et 1440 à 20 px : bascule de 245 à 281, encore cliquable en son centre. Nom de l'agence coupé et pastille du compte dans le rail : non relevés. Essai, `17rem` et `3.75rem` : à 24 px, colonne de 408 et rail de 90, bascule atteinte, plus rien de coupé dans le menu ; à 16 px, 272 et 60, mêmes positions. Le constat tient, moins ces deux détails. Classement : A1, ADR-0090 § 2 place la bascule dans l'en-tête de la colonne, et ADR-0107 § 4 écrit les tailles fixes de la maquette en `rem` calculés, ce que la colonne de la console fait déjà ; correctif : les deux largeurs en `rem` plutôt que `max()`, sans changement à 16 px, avec un test qui refuse une largeur en px sur la colonne.
 
 ### Police agrandie : ce qui colle sous l'en-tête du site ou sous les onglets d'une agence se superpose
 - Réf : P307.04
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/legal/SuiviDeLecture.tsx:140`, `takussan-web/src/components/public/fiche/RechercheDuPortefeuille.tsx:54`, `takussan-web/src/components/home/NavbarSpacer.tsx:38,45`, `takussan-web/src/components/public/index/IndexDeProfils.tsx:174`, `takussan-web/src/components/search/ActualisationDesResultats.tsx:32`, `takussan-web/src/components/compare/CompareColonnes.tsx:65`
 - Constat :
@@ -7429,10 +7432,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Index des professionnels, pastille d'actualisation et comparatif : même forme (lu, non joués).
   - Établi comment : lecture ; banc.
 - Piste : une hauteur d'en-tête en `rem` dans `globals.css`, comme `--barre-publique-hauteur`, lue par tous ces fichiers. Garde : un test qui refuse `top-[Npx]` sur un élément collant ou fixe.
+- Mesure (2026-12-25, d89f2360d, mesureur) : relu les lignes citées, exactes ; banc temporaire (retiré : vrais composants, styles et polices servis par Vite, hors de leurs pages, API et navigation doublées, Chrome sans fenêtre à la police du profil réglée à 16, 20 et 24 px, charge 10 à 16 sur 8 cœurs) → en-tête sous `lg` : 69, 86 et 103 px à 16, 20 et 24 px de police. Barre de lecture, 1366 à 24 px : de 69 à 141 sous cet en-tête, soit 34 px cachés. Fiche d'agence, 1366 à 24 px : onglets finis à 73, recherche collée à 49 ; 61 contre 49 à 1180 à 20 px. À 1366 à 20 px, la recherche ne colle pas : `lg` y est atteint. Cale trop courte de 34 px sous `lg`, de 18 px sur la recherche et de 10 px ailleurs à 1600 à 24 px. Inexact pour `ActualisationDesResultats` : à 1600 à 24 px, la pastille est à 164 sous un en-tête fini à 154, sans recouvrement. Index des professionnels et comparatif : lus, non joués ; par calcul, 34 et 10 px d'écart à 24 px. Essai, `calc(4.25rem+1px)` et `calc(3rem+1px)` : barre et cale à 103, recherche à 73, inchangées à 16 px. Le constat tient, sauf la pastille. Classement : A1, `NavbarSpacer` se dit à la hauteur « RÉELLE à chaque palier » et `RechercheDuPortefeuille` à celle « de ce qui colle au-dessus » ; correctif : ces hauteurs en `rem`, en un seul endroit, valeurs égales à 16 px ; dès `lg`, l'en-tête ne grandit pas en proportion (75, 80, 95), sa formule est à relever au navigateur, pas à convertir.
 
 ### Police à 24 px : dans les filtres de la recherche, plus de la moitié des types de biens sont coupés, deux deviennent identiques
 - Réf : P307.05
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/search/FilterSidebar.tsx:778,978`
 - Constat :
@@ -7442,10 +7446,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - L'invite du champ quartier est coupée aussi à 24 px (capture).
   - Établi comment : lecture ; relevé des largeurs et capture.
 - Piste : largeur du rail en `rem`, ou une seule colonne quand la tuile est trop étroite (`auto-fit` et `minmax` en `rem`). Garde : relevé au navigateur ; un test statique ne voit pas un libellé coupé.
+- Mesure (2026-12-25, d89f2360d, mesureur) : relu les lignes citées, exactes ; banc temporaire (retiré : vrais composants, styles et polices servis par Vite, hors de leurs pages, API et navigation doublées, Chrome sans fenêtre à la police du profil réglée à 16, 20 et 24 px, charge 10 à 16 sur 8 cœurs), largeur du texte comparée à celle de sa case → 1600 à 24 px : neuf types coupés sur seize, les huit du constat et « Bureau » (1,4 px de trop) ; « Terrain » tombe juste ; « Commerce » et « Complexe » ont 62,8 px pour 102 et 92. 1366 à 20 px : « Appartement », « Commerce » et « Complexe ». À 16 px : aucun. Invite du quartier : non relevée. Essai, rail en `17.5rem` : aucun type coupé à 20 ni à 24 px, 280 px inchangés à 16. Le constat tient. Classement : A1, ADR-0107 § 4 écrit les tailles fixes en `rem` calculés pour qu'elles suivent la police choisie, et son § 3 ne laisse les gabarits en px qu'à l'égard de la densité ×0,9 ; correctif : la largeur du rail en `rem`, plutôt que la colonne unique, qui changerait le dessin ; le seuil `lg` étant en `rem`, la part de l'écran prise par le rail ne dépasse jamais celle d'aujourd'hui à 1024 px.
 
 ### Police agrandie : les textes en pixels de la connexion et de l'accueil de la console ne grandissent pas
 - Réf : P307.06
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/auth/VoieEmail.tsx:320,433,457`, `takussan-web/src/components/auth/ConnexionParTelephone.tsx:150-168`, `takussan-web/src/components/auth/IntentionDEntree.tsx:104-222`, `takussan-web/src/components/auth/PiecesDuCourriel.tsx:29-140`, `takussan-web/src/components/admin/super/accueil`, `takussan-web/src/app/globals.css:1866-1873,1916`
 - Constat :
@@ -7455,10 +7460,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Les prix et les groupes de la carte sont aussi en pixels, 12 et 14 (lu, `globals.css`).
   - Établi comment : `grep` ; tailles calculées par le navigateur ; lecture.
 - Piste : ces tailles en `rem` à valeur égale à 16 px, rien ne change pour les autres. Garde : un test qui refuse `text-[Npx]`, avec les cas motivés.
+- Mesure (2026-12-25, d89f2360d, mesureur) : relu les lignes citées, exactes ; `grep` de `text-[Npx]` sous `src`, hors tests → 65 occurrences dans 12 fichiers, dont une dans un commentaire (`NavigationDeConsole`) : 64 à reprendre dans 11 fichiers ; banc temporaire (retiré : vrais composants, styles et polices servis par Vite, hors de leurs pages, API et navigation doublées, Chrome sans fenêtre à la police du profil réglée à 16, 20 et 24 px, charge 10 à 16 sur 8 cœurs), voie e-mail à 1366 → « Mot de passe oublié ? » à 13 px aux trois polices, quand « Mot de passe » passe de 12,6 à 15,75 puis 21 ; titre à 36 px à 16 et 20 px de police, à 28 à 24. Console et voie téléphone : lues, non jouées. Le constat tient. Classement : A1, ADR-0107 § 4 l'écrit : « le texte du produit écrit en px (`text-[Npx]`) passe en `rem` calculé, au même rendu » ; correctif : ces 64 tailles en `rem`, valeurs égales à 16 px, et la garde qui refuse `text-[Npx]` (A5). Les étiquettes de la carte n'en sont pas : leur texte est lié à des gabarits et à un calcul de regroupement en pixels (`PropertyMap`, `regroupement.ts`), elles restent à part.
 
 ### Police à 24 px : « Messagerie » se pose sur le bas du comparateur, parce que le dock compte en pixels
 - Réf : P307.07
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/components/floating-dock/useFloatingDockSlot.ts:84-136`, `takussan-web/src/components/chat-widget/reserve.ts:10-13`, `takussan-web/src/components/compare/CompareFloatingBar.tsx:36-48`, `takussan-web/src/components/search/OutilsFlottantsDeListe.tsx:16`, `takussan-web/src/app/[locale]/(public)/properties/[slug]/components/PropertyMobileBottomBar.tsx:19,62-75`
 - Constat :
@@ -7468,3 +7474,4 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Barre basse de la fiche : 73 px déclarés, 91 mesurés à 20 px, 109 à 24. Sa place n'est réservée que sous 1024 pixels, alors qu'elle s'affiche plus large (lu et mesuré).
   - Établi comment : lecture ; banc et capture.
 - Piste : déclarer les hauteurs en `rem` et composer le `calc()` en `rem`, sans rien mesurer : la décision du dock tient. Garde : test pur de `computeBottom`.
+- Mesure (2026-12-25, d89f2360d, mesureur) : relu les lignes citées, exactes ; banc temporaire (retiré : vrais composants, styles et polices servis par Vite, hors de leurs pages, API et navigation doublées, Chrome sans fenêtre à la police du profil réglée à 16, 20 et 24 px, charge 10 à 16 sur 8 cœurs), deux biens au comparateur → 1600 × 900 à 24 px : lanceur de 800 à 876, comparateur fini à 809, 9 px de chevauchement, « Comparer (2) » entier ; à 1366 à 20 px, 677 contre 681, sans contact. Barre basse de la fiche : 73, 91 et 109 px mesurés à 16, 20 et 24 px pour 73 déclarés ; à 1366 à 24 px elle s'affiche, alors que sa place n'est réservée que sous 1024 pixels (lu). Essai, le total des hauteurs rendu en `rem` (÷ 16) dans `computeBottom` : comparateur fini à 781 à 24 px et à 795 à 20 px, inchangé à 16 px. `OutilsFlottantsDeListe` : lu, non joué. Le constat tient en entier. Classement : A1, `CorpsDuWidget` et `PropertyMobileBottomBar` écrivent que ces éléments s'empilent sans se couvrir, et que la place réservée suit le `lg:hidden` de la barre ; correctif : celui de l'essai, plus le seuil `lg` de la barre basse en `rem`, sans rien mesurer dans la page.
