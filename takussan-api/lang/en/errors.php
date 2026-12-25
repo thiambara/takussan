@@ -533,6 +533,8 @@ return [
         'tenant_unavailable' => 'This customer record does not belong to the property\'s agency, or you do not have access to it.',
         'tenant_not_booking_customer' => 'The tenant of a lease created from a booking is the customer of that booking.',
         'booking_closed' => 'This application is closed (cancelled, rejected or expired): the lease can be created without it.',
+        // TCK-3783 (P327.09)
+        'property_closed' => 'This property is archived or sold: this contract cannot be concluded. Put the property back online first.',
     ],
     'lease_signature' => [
         'already_signed' => 'You have already signed this contract.',
@@ -808,7 +810,7 @@ return [
         'collaborator_exists' => 'This collaborator is already added to this property.',
         'commission_share_forbidden' => 'Only agency staff allowed to open leases can set a collaborator\'s commission share.',
         'collaborator_not_found' => 'This collaborator is not part of this property.',
-        'has_open_lease' => 'This property has an active lease or one awaiting signature: it cannot be deleted.',
+        'has_open_lease' => 'This property has an active lease or one awaiting signature: it cannot be deleted, nor archived if it is a rental.',
         'has_confirmed_booking' => 'This property has a confirmed booking: cancel it before deleting the property.',
         'has_upcoming_visit' => 'This property has an upcoming visit: cancel it before deleting the property.',
         'mandate_not_duplicable' => 'This property is published under mandate: it cannot be duplicated.',

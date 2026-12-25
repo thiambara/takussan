@@ -533,6 +533,8 @@ return [
         'tenant_unavailable' => 'Cette fiche client n\'appartient pas à l\'agence du bien, ou vous n\'y avez pas accès.',
         'tenant_not_booking_customer' => "Le locataire d'un bail tiré d'une réservation est le client de cette réservation.",
         'booking_closed' => 'Cette candidature est close (annulée, refusée ou expirée) : le bail peut se créer sans elle.',
+        // TCK-3783 (P327.09)
+        'property_closed' => 'Ce bien est archivé ou vendu : ce contrat ne peut pas être conclu. Remettez d\'abord le bien en ligne.',
     ],
     'lease_signature' => [
         'already_signed' => 'Vous avez déjà signé ce contrat.',
@@ -808,7 +810,7 @@ return [
         'collaborator_exists' => 'Ce collaborateur est déjà ajouté à ce bien.',
         'commission_share_forbidden' => 'Seul le personnel de l\'agence autorisé à ouvrir des baux fixe la part de commission d\'un collaborateur.',
         'collaborator_not_found' => 'Ce collaborateur ne fait pas partie de ce bien.',
-        'has_open_lease' => 'Ce bien porte un bail en cours ou en signature : il ne peut pas être supprimé.',
+        'has_open_lease' => 'Ce bien porte un bail en cours ou en signature : il ne peut pas être supprimé, ni archivé s\'il s\'agit d\'une location.',
         'has_confirmed_booking' => 'Ce bien porte une réservation confirmée : annulez-la avant de supprimer le bien.',
         'has_upcoming_visit' => 'Ce bien porte une visite à venir : annulez-la avant de supprimer le bien.',
         'mandate_not_duplicable' => 'Ce bien est publié sous mandat : il ne peut pas être copié.',

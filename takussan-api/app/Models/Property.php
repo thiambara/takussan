@@ -1233,9 +1233,14 @@ class Property extends AbstractModel implements HasMedia
 
     public function hasHostCalendar(): bool
     {
+        return $this->isLetByTheNight() && ! in_array($this->status, self::HOST_CALENDAR_CLOSED_STATUSES, true);
+    }
+
+    /** À la nuit ou à la semaine, quel que soit le statut : l'export survit à l'archivage (ADR-0041 § 5, amendement du 2026-12-25). */
+    public function isLetByTheNight(): bool
+    {
         return $this->contract_type === ContractType::Rent
-            && in_array($this->rent_period, [RentPeriod::Daily, RentPeriod::Weekly], true)
-            && ! in_array($this->status, self::HOST_CALENDAR_CLOSED_STATUSES, true);
+            && in_array($this->rent_period, [RentPeriod::Daily, RentPeriod::Weekly], true);
     }
 
     public function scopeWithHostCalendar(Builder $query): Builder

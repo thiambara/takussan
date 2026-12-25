@@ -56,6 +56,7 @@ class LeaseSignatureService
         abort_code_unless(GestesDuBail::signatureDemandable($lease), 422, 'lease_signature.not_requestable');
         // TCK-3255 — avant le rendu, qui imprime le bien ; rejugé sous le verrou du bien plus bas.
         abort_code_unless(GestesDuBail::bienEnPlace($lease), 422, 'lease_signature.property_deleted');
+        self::refuserUnBienFerme($lease);
 
         $lease->loadMissing(['property.address', 'tenant.user', 'landlord', 'agency', 'guarantors']);
         // ADR-0042 §5 — la v1 exige un compte au locataire ; sinon, la voie papier.
@@ -84,6 +85,7 @@ class LeaseSignatureService
             $locked = LeaseService::verrouillerLeBienPuisLeBail($lease);
             abort_code_unless(GestesDuBail::signatureDemandable($locked), 422, 'lease_signature.not_requestable');
             abort_code_unless(GestesDuBail::bienEnPlace($locked), 422, 'lease_signature.property_deleted');
+            self::refuserUnBienFerme($locked);
             // VERIF-596 passe 4 (M-R, ADR-0042 §1) — le PDF est rendu HORS verrou (en production, un
             // aller-retour réseau) : une écriture validée pendant le rendu (`PATCH` d'un terme, garant)
             // ferait figer un contrat qui n'imprime plus ce que le bail exécute. Sous le verrou, la
@@ -384,6 +386,12 @@ class LeaseSignatureService
 
         return $rendered->guarantors->pluck('id')->sort()->values()->all()
             === $locked->guarantors()->pluck('guarantors.id')->sort()->values()->all();
+    }
+
+    /** TCK-3783 (P327.09) — un brouillon sur un bien archivé, ou une location sur un bien vendu ({@see GestesDuBail::refusDeConclure()}). */
+    private static function refuserUnBienFerme(Lease $lease): void
+    {
+        abort_code_if(GestesDuBail::refusDeConclure($lease) !== null, 422, GestesDuBail::BIEN_FERME);
     }
 
     private function assertAwaiting(Lease $lease, string $role): void

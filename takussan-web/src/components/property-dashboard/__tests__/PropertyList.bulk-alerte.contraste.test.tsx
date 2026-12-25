@@ -31,7 +31,7 @@ import { withIntl } from '@/test/intl';
 import type { PaginatedResponse } from '@/types/api';
 import type { PropertyListItem } from '@/types/property';
 
-const { bulkUnpublish } = vi.hoisted(() => ({ bulkUnpublish: vi.fn() }));
+const { bulkAssign } = vi.hoisted(() => ({ bulkAssign: vi.fn() }));
 
 // Réserve de verif-patrimoine (2026-11-12) — les gestes de la ligne disent leur issue par un toast
 // (`useGestesRapides`) ; le `ToastProvider` vit dans la coque, pas dans ce rendu (Base UI #73).
@@ -51,9 +51,9 @@ vi.mock('@/app/actions/dashboard-properties', () => ({
   duplicatePropertyAction: vi.fn(),
   updatePropertyStatusAction: vi.fn(),
   updatePropertyVisibilityAction: vi.fn(),
-  bulkAssignPropertiesAction: vi.fn(),
+  bulkAssignPropertiesAction: bulkAssign,
   bulkArchivePropertiesAction: vi.fn(),
-  bulkUnpublishPropertiesAction: bulkUnpublish,
+  bulkUnpublishPropertiesAction: vi.fn(),
 }));
 
 const bien = (id: number): PropertyListItem => ({
@@ -94,13 +94,16 @@ const THEMES = [
 
 describe('PropertyList — l’erreur de la barre d’actions groupées (P07.03)', () => {
   it('tient 4,5:1 sur chacun de ses fonds, dans les deux thèmes', async () => {
-    bulkUnpublish.mockResolvedValueOnce({ ok: false, message: 'Lot refusé' });
+    // TCK-3773 — archiver et dépublier disent leur échec dans leur dialogue ; la barre garde celui du changement d'agent.
+    bulkAssign.mockResolvedValueOnce({ ok: false, message: 'Lot refusé' });
     const user = userEvent.setup();
-    render(withIntl(<PropertyList page={page} />));
+    render(withIntl(<PropertyList page={page} agentOptions={[{ id: 9, name: 'Sokhna Sène' }]} />));
 
     await user.click(screen.getByRole('checkbox', { name: 'Sélectionner tous les biens' }));
     const barre = screen.getByRole('region', { name: 'Actions groupées' });
-    await user.click(within(barre).getByRole('button', { name: /Dépublier/ }));
+    await user.click(within(barre).getByRole('combobox', { name: 'Agent responsable…' }));
+    await user.click(await screen.findByRole('option', { name: /Sokhna Sène/ }));
+    await user.click(within(barre).getByRole('button', { name: "Changer l'agent responsable" }));
     const alerte = await within(barre).findByRole('alert');
     expect(alerte).toHaveTextContent('Lot refusé');
 

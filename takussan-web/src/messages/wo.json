@@ -2543,6 +2543,7 @@
         "forbidden": "amoo sañ-sañu soppi ko",
         "unchanged": "noppi na ci nekkin boobu",
         "already_archived": "dencees na ko ba noppi",
+        "has_open_lease": "une location y est en cours ou en signature",
         "invalid_target": "ajaŋ bii manul a topp kër gii (bokkul ci liggéeykati ajaas bi, walla mi ngi bokk kër gi)",
         "invalid_status": "du ci jaay, du ci wone : amul lu ñuy far",
         "other": "gàntu nañu ko"
@@ -5049,6 +5050,7 @@
     "signature": {
       "title": "Xaatim bayle bi",
       "notFrozenDescription": "Kontraa bi taxawagul. Laajal xaatim bi : kontraa bi dina taxaw, te ku nekk ci wàll yi dina ko xaatim ak kood bu mu jot ci SMS walla ci e-mail.",
+      "bienFerme": "Ce bien est archivé ou vendu : le contrat ne peut ni partir en signature, ni être activé. Remettez d’abord le bien en ligne.",
       "frozenDescription": "Kontraa bi taxaw na. Ku nekk ci wàll yi dina ko jàng, te xaatim ko ak kood am. Xaatim bu ñaareel bi mooy taal bayle bi. Bu ñu soppee bayle bi, xaatim yi ñuy xaar dañuy neen.",
       "readContract": "Jàngal kontraa bi ñuy xaatim",
       "roles": {
@@ -21026,6 +21028,7 @@
         "codes": {
           "property": {
             "already_archived": "déjà archivé",
+            "has_open_lease": "une location y est en cours ou en signature",
             "not_found": "introuvable",
             "forbidden": "non autorisé"
           },
@@ -28696,7 +28699,11 @@
       "bulkAria": "Aksioŋ yu booloo",
       "bulkSelected": "{count, plural, other {# kër yu tànn}}",
       "bulkArchive": "Denc",
+      "bulkArchiveTitle": "{count, plural, one {Archiver ce bien ?} other {Archiver ces biens ?}}",
+      "bulkArchiveBody": "{count, plural, one {# bien sera archivé et ne sera plus visible sur le site.} other {# biens seront archivés et ne seront plus visibles sur le site.}}",
       "bulkUnpublish": "Dindi ci génn gi",
+      "bulkUnpublishTitle": "{count, plural, one {Dépublier ce bien ?} other {Dépublier ces biens ?}}",
+      "bulkUnpublishBody": "{count, plural, one {# bien ne sera plus visible sur le site.} other {# biens ne seront plus visibles sur le site.}}",
       "bulkReassignPlaceholder": "Ajaŋ bi ko topp…",
       "bulkAssign": "Soppi ajaŋ bi ko topp",
       "bulkClear": "Dindi tànneef yépp",
@@ -28793,8 +28800,6 @@
       "archived": "Denc nañu kër gi.",
       "duplicateFailed": "Mënunu ko defaraat.",
       "duplicated": "Bien dupliqué.",
-      "archiveTitle": "Archiver ce bien ?",
-      "archiveBody": "Le bien <b>{title}</b> sera archivé et ne sera plus visible sur le site.",
       "unpublishTitle": "Dépublier ce bien ?",
       "unpublishBody": "Le bien <b>{title}</b> ne sera plus visible sur le site. Vous pourrez le republier depuis ce menu.",
       "deleteFailed": "Mënunu ko far.",
@@ -30066,6 +30071,7 @@
     "passer": "Passer le bien en « Loué »",
     "passerPour": "Passer « {title} » en « Loué »",
     "plusTard": "Plus tard",
+    "annuler": "Annuler",
     "echec": "Le statut du bien n’a pas pu être changé.",
     "rented": {
       "titre": "Passer ce bien en « Loué » ?",
@@ -30075,13 +30081,32 @@
     },
     "sold": {
       "titre": "Passer ce bien en « Vendu » ?",
-      "corps": "Le bien <b>{title}</b> ne sera plus visible sur le site. Les personnes qui l’ont en favori seront prévenues. S’il est en Vedette, les jours pleins restants vous sont rendus en crédits.",
+      "corps": "Le bien <b>{title}</b> ne sera plus visible sur le site. Les personnes qui l’ont en favori seront prévenues. S’il est en Vedette, les jours pleins restants vous sont rendus en crédits. S’il reste des engagements en cours sur ce bien dans vos conversations, ils seront annulés.",
       "passer": "Passer le bien en « Vendu »",
       "fait": "Le bien est passé en « Vendu »."
     },
+    "archived": {
+      "titre": "Archiver ce bien ?",
+      "corps": "Le bien <b>{title}</b> sera archivé et ne sera plus visible sur le site.",
+      "passer": "Archiver",
+      "fait": "Bien archivé."
+    },
+    "unavailable": {
+      "titre": "Passer ce bien en « Indisponible » ?",
+      "corps": "Le bien <b>{title}</b> ne sera plus visible sur le site.",
+      "passer": "Passer le bien en « Indisponible »",
+      "fait": "Le bien est passé en « Indisponible »."
+    },
+    "under_maintenance": {
+      "titre": "Passer ce bien en « En maintenance » ?",
+      "corps": "Le bien <b>{title}</b> ne sera plus visible sur le site.",
+      "passer": "Passer le bien en « En maintenance »",
+      "fait": "Le bien est passé en « En maintenance »."
+    },
     "demandes": {
       "titre": "Encore ouvert sur ce bien",
-      "aide": "Rien n’est refusé ni annulé d’office. Cochez ce que vous voulez clore : chaque personne est prévenue.",
+      "aide": "Rien de cette liste n’est refusé ni annulé d’office. Cochez ce que vous voulez clore : chaque personne est prévenue.",
+      "aideSejours": "Un séjour confirmé s’annule depuis sa fiche.",
       "echec": "Une demande n’a pas pu être close. Le statut du bien n’a pas changé."
     },
     "miseEnAvant": {
@@ -30105,9 +30130,11 @@
     "ligne": {
       "visite": "Visite de {nom}",
       "application": "Candidature de {nom}",
-      "offer": "Offre de {nom}"
+      "offer": "Offre de {nom}",
+      "stay": "Séjour de {nom}"
     },
     "sansNom": "une personne sans nom",
+    "voir": "Voir la réservation",
     "statut": {
       "scheduled": "À confirmer",
       "confirmed": "Confirmée",
@@ -30116,6 +30143,7 @@
     },
     "quandHeure": "{jour} à {heure}",
     "quandTranche": "{jour}, {tranche}",
+    "quandSejour": "du {debut} au {fin}",
     "tranches": {
       "morning": "le matin",
       "afternoon": "l’après-midi",

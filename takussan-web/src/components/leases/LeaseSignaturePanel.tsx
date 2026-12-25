@@ -90,7 +90,7 @@ export function LeaseSignaturePanel({ lease, onActive }: LeaseSignaturePanelProp
             {t('title')}
           </h2>
           <p className="max-w-prose text-pretty text-sm text-muted-foreground">
-            {frozen ? t('frozenDescription') : t('notFrozenDescription')}
+            {frozen ? t('frozenDescription') : t(lease.conclusion_refusal ? 'bienFerme' : 'notFrozenDescription')}
           </p>
         </div>
         {frozen && (

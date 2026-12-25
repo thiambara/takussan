@@ -39,6 +39,11 @@ const m = vi.hoisted(() => ({
 }));
 
 // TCK-3245 — les demandes en attente se lisent à l'ouverture du dialogue : leur propre fichier les éprouve.
+// TCK-3775 — ce qui reste ouvert sur le bien : rien ici ; `LoueEncoreEnLigne.test` éprouve la liste.
+vi.mock('@/lib/queries/demandes-ouvertes', () => ({
+  useDemandesOuvertesDuBien: () => ({ data: { data: { bookings: [], visits: [] } }, isLoading: false, isFetching: false, isError: false }),
+  useCloreUneDemande: () => ({ mutateAsync: vi.fn() }),
+}));
 vi.mock('../DemandesEnAttenteDuBien', () => ({ DemandesEnAttenteDuBien: () => null }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: m.push, replace: vi.fn(), refresh: m.refresh }),

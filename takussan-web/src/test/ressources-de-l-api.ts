@@ -62,6 +62,8 @@ const visites: DescriptionDeRessource = {
     'can_confirm', 'abilities',
     // TCK-3617 — l'avis au tiers d'une agence suspendue, servi quand les gestes le sont.
     'agency_suspension',
+    // TCK-3781 — la page publique du bien s'ouvre-t-elle : à la fiche seule.
+    'property_has_public_page',
   ],
   inclusions: { property: ['property'], visitor: ['visitor'], agent: ['agent'], customer: ['customer'] },
   calculees: [],
@@ -102,6 +104,8 @@ const reservations: DescriptionDeRessource = {
     'customer_reach',
     // TCK-3617 — l'avis au tiers d'une agence suspendue : à la fiche seule.
     'agency_suspension',
+    // TCK-3781 — la page publique du bien s'ouvre-t-elle : à la fiche seule.
+    'property_has_public_page',
   ],
   idToujours: false,
   // Ce que `show` charge est déjà dans `calculees`.
@@ -146,7 +150,7 @@ const baux: DescriptionDeRessource = {
   // `terms`, `special_conditions` (TCK-3552) : au détail seul, quoi que dise `fields[leases]`.
   // `signatures` : la fiche les charge quoi qu'on demande, la liste ne sait pas les inclure (`Lease::$requestLoadable`).
   calculees: [
-    'signatures', 'early_termination_penalty_months', 'can_sign_as', 'can_request_signature', 'can_activate_on_paper', 'abilities',
+    'signatures', 'early_termination_penalty_months', 'can_sign_as', 'can_request_signature', 'can_activate_on_paper', 'conclusion_refusal', 'abilities',
     'origin_booking', 'has_inventory', 'rent_review_cap_pct', 'next_revision_date',
     'terms', 'special_conditions',
     // TCK-3617 — l'avis au tiers d'une agence suspendue : servi au lecteur, comme `abilities`.

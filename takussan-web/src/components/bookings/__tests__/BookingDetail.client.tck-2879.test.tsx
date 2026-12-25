@@ -103,6 +103,15 @@ describe('BookingDetail — le client au bout des gestes de sa carte (TCK-2879)'
     window.history.replaceState(null, '', '/');
   });
 
+  // TCK-3781 (P327.07) — la page publique d'un bien archivé ou privé rend 404 : la fiche ne la lie pas.
+  it.each([[true, true], [undefined, true], [false, false]] as const)('« Voir le bien », page publique ouverte : %s → lien : %s', (ouverte, lie) => {
+    rendre({ ...SEJOUR, property_has_public_page: ouverte });
+    expect(screen.getAllByText(/Duplex vue mer/).length).toBeGreaterThan(0);
+    const liens = screen.queryAllByRole('link', { name: fr.bookings.fiche.voirLeBien });
+    expect(liens.length > 0).toBe(lie);
+    for (const lien of liens) expect(lien.getAttribute('href')).toMatch(/\/properties\/duplex$/);
+  });
+
   it('séjour : « Payer l’acompte » sous `#paiement`', () => {
     rendre(SEJOUR);
     const paiement = document.getElementById('paiement')!;

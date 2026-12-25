@@ -180,12 +180,15 @@ class LeaseResource extends BaseResource
                 ])
                 ->all()),
             'can_sign_as' => $this->when($this->viewer !== null, fn (): array => $this->droits(['roles' => LeaseSignatureService::rolesFor($this->viewer, $this->resource)], lecteur: $this->viewer)['roles']),
-            'can_request_signature' => $this->when($this->viewer !== null, fn (): bool => $this->droits(['oui' => GestesDuBail::bienEnPlace($this->resource)
+            'can_request_signature' => $this->when($this->viewer !== null, fn (): bool => $this->droits(['oui' => GestesDuBail::bienEnPlace($this->resource) && GestesDuBail::refusDeConclure($this->resource) === null
                 && $this->viewer->can('requestSignature', $this->resource)])['oui']),
             // VERIF-596 M1 — la voie papier : gestionnaire ET signataire possible pour le bailleur.
-            'can_activate_on_paper' => $this->when($this->viewer !== null, fn (): bool => $this->droits(['oui' => GestesDuBail::signableSurPapier($this->resource)
+            'can_activate_on_paper' => $this->when($this->viewer !== null, fn (): bool => $this->droits(['oui' => GestesDuBail::signableSurPapier($this->resource) && GestesDuBail::refusDeConclure($this->resource) === null
                 && $this->viewer->can('update', $this->resource)
                 && LandlordSignatory::allows($this->viewer, $this->resource)])['oui']),
+            // TCK-3783 (P327.09) — ce qui empêche de conclure ce brouillon (`lease.property_closed`), dit à qui le gère.
+            'conclusion_refusal' => $this->when($this->viewer !== null && $this->viewer->can('update', $this->resource),
+                fn (): ?string => GestesDuBail::refusDeConclure($this->resource)),
             // P152.02, TCK-3011 (ADR-0139) — chaque geste que l'API accepterait maintenant pour ce lecteur,
             // policy ET état compris ({@see GestesDuBail}) : la fiche n'y ajoute plus le statut.
             'abilities' => $this->when($this->viewer !== null, fn (): array => $this->droits(app(GestesDuBail::class)->pour($this->viewer, $this->resource), lecteur: $this->viewer)),

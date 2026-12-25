@@ -57,7 +57,8 @@ class LeaseService
             // confirmation de candidature voit le brouillon né ici, ou le précède.
             // TCK-2734 (décision 7 du porteur, 2026-11-12) — le brouillon ne ferme plus rien : les
             // candidatures du bien se closent à l'ENVOI en signature ({@see self::cloreLesCandidaturesDuBien()}).
-            Property::query()->whereKey($property->getKey())->lockForUpdate()->first();
+            $verrouille = Property::query()->whereKey($property->getKey())->lockForUpdate()->first();
+            self::refuserUnBienFerme($verrouille ?? $property, $data); // TCK-3783 — rejugé : le bien a pu être archivé entre-temps.
 
             $lease = Lease::create(array_merge($data, [
                 'reference_number' => ReferenceNumberGenerator::lease(),
@@ -113,6 +114,17 @@ class LeaseService
         ];
     }
 
+    /**
+     * TCK-3783 (P327.09) — pas de contrat sur un bien archivé, ni de location sur un bien vendu.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private static function refuserUnBienFerme(Property $property, array $data): void
+    {
+        $type = $data['type'] ?? null;
+        abort_code_if(GestesDuBail::bienFerme($property, $type instanceof LeaseType ? $type : LeaseType::tryFrom((string) $type)), 422, GestesDuBail::BIEN_FERME);
+    }
+
     /** L'agence que le bail reçoit : celle du bien, sinon celle de l'appelant. */
     public static function agenceDuBail(Property $property, User $user): ?int
     {
@@ -134,6 +146,8 @@ class LeaseService
         // `leases.create`. TCK-2643 — la règle vit dans `LeasePolicy::createOn()`, que lit aussi
         // `GET /api/leases/defaults` : le préremplissage juge comme la création.
         abort_unless($user->can('createOn', [Lease::class, $property]), 403);
+
+        self::refuserUnBienFerme($property, $data);
 
         // TCK-3238 (P268.03) — la devise de l'agence, et aucune autre.
         $devise = DeviseDuBail::aLaCreation($data['currency'] ?? null, self::agenceDuBail($property, $user), $property);
@@ -534,6 +548,7 @@ class LeaseService
             422,
             'lease.not_draft_activate'
         );
+        $lease->unsetRelation('property'); // TCK-3783 — relu sous le verrou du bien.
 
         return $this->completeActivation($lease);
     }
@@ -568,6 +583,8 @@ class LeaseService
             // ADR-0148 (TCK-3479) — un seul bail en cours par bien : jugé sous le verrou du bien, déjà tenu par les
             // voies de signature, pris ici pour `activate()`.
             Property::query()->whereKey($lease->property_id)->lockForUpdate()->first();
+            // TCK-3783 (P327.09) — un brouillon seulement : un contrat déjà en signature va à son terme.
+            abort_code_if(GestesDuBail::refusDeConclure($lease) !== null, 422, GestesDuBail::BIEN_FERME);
             $parent = $this->jugerLActivation($lease);
             if ($parent !== null) {
                 app(LeaseRenewalService::class)->completeHandOver($parent, $lease);

@@ -31,7 +31,7 @@ use Illuminate\Support\Collection;
  * n'en recalcule aucun ; les services relisent les mêmes prédicats d'état sous leur verrou avant
  * d'écrire ({@see self::decidable()}, {@see self::annulable()}, {@see self::contreProposable()},
  * {@see self::dossierOuvert()}, {@see self::refusDuPaiementDuClient()}, {@see self::refusDeLaContreOffre()},
- * {@see self::conflitALaConfirmation()}) : une règle d'état n'a qu'une définition.
+ * {@see self::conflitALaConfirmation()}, {@see self::bienRetire()}) : une règle d'état n'a qu'une définition.
  *
  * Coût : `abilities` n'est servi en entier que par le `show` et la carte du fil (un objet distinct par carte) ; une
  * liste n'en reçoit que « Annuler », et sur demande ({@see self::pourLaPage()}, ADR-0139 § 5). Les jugements qui
@@ -46,6 +46,9 @@ final class GestesDeLaReservation
 {
     /** Le code du refus d'une demande dont le bien est supprimé ({@see self::demandeSansBien()}). */
     public const BIEN_SUPPRIME = 'booking.property_deleted';
+
+    /** Le code du refus d'accepter ou de contre-proposer sur un bien vendu ou archivé ({@see self::bienRetire()}). */
+    public const BIEN_RETIRE = 'booking.property_unavailable';
 
     /** Le code du refus d'un acompte sur un séjour pas encore accepté ({@see self::refusDuPaiementDuClient()}). */
     public const PAS_ENCORE_ACCEPTEE = 'booking_payment.booking_not_confirmed';
@@ -145,7 +148,7 @@ final class GestesDeLaReservation
     /** Une offre d'achat en attente d'un client avec compte, au personnel sous `bookings.validate` (`proposeCounterOffer`). */
     public function peutContreProposer(User $lecteur, Booking $booking): bool
     {
-        return self::contreProposable($booking) && $lecteur->can('proposeCounterOffer', $booking) && self::clientPeutRepondre($booking);
+        return self::contreProposable($booking) && ! self::bienRetire($booking) && $lecteur->can('proposeCounterOffer', $booking) && self::clientPeutRepondre($booking);
     }
 
     /** Le client, tant que la dernière contre-offre attend sa réponse (`pending`, non échue). */
@@ -191,7 +194,8 @@ final class GestesDeLaReservation
 
     /**
      * La candidature ACCEPTÉE d'un bien à louer mène au bail (P48.03, TCK-2594) : qui crée un bail sur ce
-     * bien (`LeasePolicy::createOn` — le bailleur, ou le personnel sous `leases.create`).
+     * bien (`LeasePolicy::createOn` — le bailleur, ou le personnel sous `leases.create`). TCK-3783 — pas sur un bien archivé ou
+     * vendu, que la création refuse (`lease.property_closed`).
      */
     public function peutCreerLeBail(User $lecteur, Booking $booking): bool
     {
@@ -201,6 +205,7 @@ final class GestesDeLaReservation
             && $booking->status === BookingStatus::Confirmed
             && $bien !== null
             && $bien->contract_type === ContractType::Rent
+            && ! self::bienRetire($booking)
             && $lecteur->can('createOn', [Lease::class, $bien]);
     }
 
@@ -371,6 +376,15 @@ final class GestesDeLaReservation
     }
 
     /**
+     * TCK-3769 (P327.01, P327.05) — le bien est vendu ou archivé : une demande en attente ne s'y accepte plus et une offre
+     * ne s'y contre-propose plus ; refuser, annuler et décliner restent. L'agence qui veut l'honorer remet d'abord le bien en ligne.
+     */
+    public static function bienRetire(Booking $booking): bool
+    {
+        return in_array(ReservationsLisibles::bien($booking)?->status, [PropertyStatus::Sold, PropertyStatus::Archived], true);
+    }
+
+    /**
      * TCK-3732 (P318.04 ; ADR-0048, amendement du 2026-12-25, point 4) — un séjour que plus personne n'accueillera : son
      * agence est fermée, sans personnel ni bailleur. Il ne se paie plus ; le client peut encore l'annuler.
      */
@@ -401,8 +415,9 @@ final class GestesDeLaReservation
      * parent), la fiche en tire `abilities.confirm`. Dans l'ordre de l'écriture :
      *
      * - TCK-3245 — le bien supprimé ({@see self::demandeSansBien()}) ;
-     * - TCK-3542 (P300.08, validé sur délégation) — une offre d'achat sur un bien `sold`. Un bien `rented` ne refuse pas une
-     *   candidature : elle peut commencer après la fin du bail (décision 6), et l'écran prévient ;
+     * - TCK-3769 (P327.05, qui étend TCK-3542) — le bien vendu ou archivé, quelle que soit la nature
+     *   ({@see self::bienRetire()}). Un bien `rented` ne refuse pas une candidature : elle peut commencer après la fin
+     *   du bail (décision 6), et l'écran prévient ;
      * - TCK-3761 (P325.04, décision du porteur) — un séjour dont le jour du départ est atteint, heure de Dakar : l'accepter
      *   prévenait le client après coup et ouvrait le paiement ;
      * - les nuits (TCK-596, ADR-0041) : un séjour confirmé ou une indisponibilité qui chevauche
@@ -422,8 +437,8 @@ final class GestesDeLaReservation
             return [422, self::BIEN_SUPPRIME];
         }
 
-        if ($booking->kind === BookingKind::Offer && ReservationsLisibles::bien($booking)?->status === PropertyStatus::Sold) {
-            return [422, 'booking.property_unavailable'];
+        if (self::bienRetire($booking)) {
+            return [422, self::BIEN_RETIRE];
         }
 
         if (self::sejourTermine($booking)) {
