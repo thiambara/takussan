@@ -24,7 +24,10 @@ use App\Support\Security\DroitsSousSuspension;
 /**
  * TCK-2643 — ce qu'un bail NEUF reprend du bien, de l'agence et de la plateforme
  * (`GET /api/leases/defaults`), avec la SOURCE de chaque valeur : `property` (l'annonce), `agency`
- * (une ligne de réglage de l'agence du bien), `platform` (le catalogue, qui porte le défaut).
+ * (une ligne de réglage de l'agence du BAIL), `platform` (le catalogue, qui porte le défaut).
+ *
+ * TCK-3618 (P304.05) — l'agence lue est celle que le bail recevra ({@see LeaseService::agenceDuBail()}) : un bien
+ * sans agence donne un bail à l'agence de l'appelant, dont les réglages valent, et non ceux de la plateforme.
  *
  * Préremplir n'est pas imposer : rien n'est écrit ici, le formulaire envoie ce que l'agent a gardé.
  * Décisions de la session du 2026-11-12 (scratchpad `impl/lot2/decisions-2643.md`) :
@@ -82,9 +85,9 @@ final class LeaseDefaults
      */
     public function for(Property $property, User $user, ?Lease $bail = null): array
     {
-        $agencyId = $property->agency_id !== null ? (int) $property->agency_id : null;
+        $agencyId = LeaseService::agenceDuBail($property, $user);
         // TCK-3238 (P268.03) — la devise que la création écrira ; un prix affiché dans une autre ne s'y relit pas.
-        $devise = DeviseDuBail::attendue(LeaseService::agenceDuBail($property, $user), $property);
+        $devise = DeviseDuBail::attendue($agencyId, $property);
         $currency = $devise->value;
         $memeDevise = ($property->currency ?? $devise) === $devise;
         $prix = $memeDevise && $property->price !== null ? (float) $property->price : null;
@@ -171,9 +174,10 @@ final class LeaseDefaults
             'can_edit_agency_settings' => app(DroitsSousSuspension::class)->renduDansLAgence($agencyId, ReglagesDeBailDeLAgence::peutModifier($user, $agencyId)),
         ];
 
-        // Décision 3 — une information pour le personnel, jamais un terme prérempli du bail.
-        if (LeaseService::maySetCommissionTerms($user, $agencyId)) {
-            $taux = Agency::query()->whereKey($agencyId)->value('commission_rate');
+        // Décision 3 — une information pour le personnel, jamais un terme prérempli du bail. Jugée sur l'agence DU BIEN,
+        // comme la création (`LeaseService::prepare()`), qui refuse une commission sur un bien sans agence.
+        if (LeaseService::maySetCommissionTerms($user, $property->agency_id)) {
+            $taux = Agency::query()->whereKey($property->agency_id)->value('commission_rate');
             $defaults['agency_commission_rate'] = $taux === null ? null
                 : ['value' => $this->number((float) $taux), 'source' => self::SOURCE_AGENCY];
         }
