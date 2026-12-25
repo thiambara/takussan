@@ -8966,7 +8966,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Revenu de la caisse par « Précédent », le payeur sans compte trouve tous les boutons de paiement bloqués
 - Réf : P319.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3681
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/pay/PayLinkReception.tsx:825-865` (rendu par `:358` et `:621`), `takussan-web/src/components/auth/AutresVoies.tsx:65-77` (le rattrapage en place ailleurs)
 - Constat :
@@ -8978,10 +8978,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; parcours joué dans Chrome, API et caisse simulées.
 - Piste : dans `Fournisseurs`, le `pageshow` déjà écrit dans `AutresVoies` (TCK-3592), qui remet `envoi` à `null`. À faire avec P319.02. Test : départ, puis `pageshow` avec `persisted` → les boutons sont actifs.
 - Mesure (2026-12-25, 2fa71f93d, mesureur) : relu `Fournisseurs` (`PayLinkReception.tsx`) : `envoi` ne revient à `null` que dans le `catch`, aucun `pageshow` dans le fichier ; `PenaliteSeule` monte le même composant. Test Vitest temporaire (retiré), API simulée : « Payer avec Wave », départ appelé une fois, puis `pageshow` avec `persisted` vrai → « Payer avec Wave » et « Payer avec Orange Money » tous deux désactivés, aucun nouvel appel. Le constat tient ; le retour réel par Chrome n'a pas été rejoué. Classement : A1, la règle est déjà écrite et gardée par un test pour le même geste (TCK-2777, TCK-3592 : un bouton d'attente se rend au retour du cache), et aucun montant n'est calculé ni écrit. À faire avec P319.02, pour que les boutons ne reviennent pas sur une échéance réglée.
+- Mesure (2026-12-25, 66e80fc33, implementeur) : reproduit par test Vitest avant correctif, « Payer avec Wave » puis `pageshow` avec `persisted` → les deux boutons restent en attente, une seule lecture, pour l'échéance comme pour la pénalité seule → après TCK-3681, la page restaurée repasse par le chargement et relit : deux boutons actifs, et aucun avant la réponse. Ablation : sans le retour au chargement, 3 rouges. Le retour réel dans un navigateur n'a pas été rejoué.
 
 ### Une échéance déjà payée se relit « à payer » en remontant l'historique
 - Réf : P319.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3681
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/pay/PayLinkReception.tsx:82-100`, `takussan-api/app/Services/Payments/PaymentGatewayService.php:273`
 - Constat :
@@ -8992,6 +8993,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; parcours joué dans Chrome, API et caisse simulées.
 - Piste : sur `pageshow` avec `persisted`, relire l'échéance (`tentative`), dans le même geste que P319.01. Test : page restaurée après un règlement → « réglée », sans bouton de paiement.
 - Mesure (2026-12-25, 2fa71f93d, mesureur) : relu l'effet de `PayLinkReception` (dépendances `token`, `retour`, `tentative` ; aucune relecture au `pageshow`). Même test Vitest temporaire que P319.01 (retiré) : page montée à 150 000 F CFA, échéance rendue `paid` par l'API simulée, `pageshow` avec `persisted` vrai → « 150 000 F CFA » toujours à payer, aucune relecture. Le constat tient quand le navigateur a gardé la page ; sa fréquence (une fois sur deux pour l'explorateur) n'a pas été remesurée. Classement : A1, l'état « réglée » de la page est déjà écrit (TCK-2505), il suffit de relire l'échéance au retour ; l'API reste seule juge du paiement.
+- Mesure (2026-12-25, 66e80fc33, implementeur) : reproduit par test Vitest avant correctif, échéance réglée pendant le départ puis `pageshow` avec `persisted` → toujours « à payer », aucune relecture → après TCK-3681, « réglée », sans somme ni bouton de paiement ; une relecture en panne offre « Réessayer ». Ablation : sans la relecture, 4 rouges. Un `pageshow` ordinaire ne relit rien. Le retour réel dans un navigateur n'a pas été rejoué.
 
 ### Après « Déconnexion », « Précédent » réaffiche la page du compte fermé, avec ses coordonnées
 - Réf : P319.03
