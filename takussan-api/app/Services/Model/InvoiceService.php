@@ -181,7 +181,8 @@ class InvoiceService
             // TCK-593 (passe 2, N4) — un règlement manuel le dit : un checkout payé ensuite reste un
             // double encaissement, pas le règlement de la facture.
             app(PaymentGatewayService::class)->markManualSettlement($locked);
-            $locked->update(['status' => InvoiceStatus::Paid]);
+            // TCK-3750 (P320.05) — la date du règlement, celle du geste, posée une seule fois.
+            $locked->update(['status' => InvoiceStatus::Paid, 'paid_at' => $locked->paid_at ?? now()]);
             $this->numbers->allocate($locked);
         });
 

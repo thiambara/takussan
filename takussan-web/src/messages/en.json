@@ -5259,6 +5259,7 @@
       "remboursementEnCours": "Refund in progress: an extra online payment was received on this invoice.",
       "remboursementATraiter": "Refund to process: an extra online payment was received on this invoice. Refund the customer, then record it here.",
       "doublonRembourse": "Duplicate refunded",
+      "payeeLe": "Paid on {date}{moyen, select, wave { by Wave} orange_money { by Orange Money} card { by card} other {}}.",
       "rembourseeLe": "Refunded by the payment provider: {montant}, on {date}.",
       "avoirPropose": "The invoice stays paid. A credit note for the same amount cancels it in your books.",
       "emettreUnAvoir": "Issue a credit note"

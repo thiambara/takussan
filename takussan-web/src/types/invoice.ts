@@ -33,6 +33,10 @@ export type Invoice = {
   created_at: string | null;
   /** TCK-3742 (P320.02) — un encaissement en ligne n'a rien soldé et attend d'être rendu au client. */
   duplicate_refund_pending?: boolean;
+  /** TCK-3750 (P320.05) — quand elle a été réglée ; `null` avant, ou réglée avant que la date soit gardée. */
+  paid_at?: string | null;
+  /** Le moyen du règlement EN LIGNE ; `null` pour un règlement enregistré à la main. */
+  paid_online_by?: string | null;
   /** TCK-3746 (P320.04) — ce que le fournisseur a rendu du règlement ; la facture reste `paid`. */
   refund?: { readonly amount: number; readonly at: string } | null;
   /** TCK-594 (ADR-0039 §5) — une facture ou un avoir ; l'avoir porte la facture qu'il annule. */

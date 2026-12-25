@@ -3983,6 +3983,7 @@
       "remboursementEnCours": "Remboursement en cours : un paiement en ligne a été reçu en trop sur cette facture.",
       "remboursementATraiter": "Remboursement à traiter : un paiement en ligne a été reçu en trop sur cette facture. Rendez-le au client, puis constatez-le ici.",
       "doublonRembourse": "Doublon remboursé",
+      "payeeLe": "Payée le {date}{moyen, select, wave { par Wave} orange_money { par Orange Money} card { par carte bancaire} other {}}.",
       "rembourseeLe": "Remboursé par le fournisseur de paiement : {montant}, le {date}.",
       "avoirPropose": "La facture reste payée. Un avoir de même montant l'annule dans vos comptes.",
       "emettreUnAvoir": "Émettre un avoir"

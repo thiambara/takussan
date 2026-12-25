@@ -49,6 +49,9 @@ class InvoiceResource extends BaseResource
             ])->values()->all()),
             'issue_date' => $this->calendarDate($this->issue_date),
             'due_date' => $this->calendarDate($this->due_date),
+            // TCK-3750 (P320.05) — quand elle a été réglée, et par quel moyen EN LIGNE ; `null` pour un règlement à la main.
+            'paid_at' => $this->iso($this->paid_at),
+            'paid_online_by' => $this->whenHas('metadata', fn (): ?string => $this->resource->paidOnlineBy()?->value),
             'subtotal' => $this->whenHas('subtotal', fn () => (float) $this->subtotal),
             'tax_rate' => $this->tax_rate !== null ? (float) $this->tax_rate : null,
             'tax_amount' => $this->tax_amount !== null ? (float) $this->tax_amount : null,

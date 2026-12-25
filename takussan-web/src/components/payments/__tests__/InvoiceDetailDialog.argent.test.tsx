@@ -1,6 +1,6 @@
 /**
  * Angle 320 — ce que la fiche d'une facture dit de l'argent reçu et rendu : l'encaissement en trop (TCK-3742), le
- * remboursement et son avoir (TCK-3746, TCK-3748).
+ * remboursement et son avoir (TCK-3746, TCK-3748), la date et le moyen du règlement (TCK-3750).
  */
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
@@ -69,5 +69,24 @@ describe('InvoiceDetailDialog — un remboursement du fournisseur (P320.04)', ()
     ouvrir({ refund: null });
     expect(await screen.findByText('Facture FAC-2026-0012')).toBeInTheDocument();
     expect(screen.queryByTestId('remboursement-de-la-facture')).toBeNull();
+  });
+});
+
+describe('InvoiceDetailDialog — la date et le moyen du règlement (TCK-3750)', () => {
+  const paid_at = '2026-12-20T10:00:00+00:00';
+
+  it.each([
+    ['en ligne', 'wave', /^Payée le 20.*2026 par Wave\.$/],
+    ['par carte', 'card', /^Payée le 20.*2026 par carte bancaire\.$/],
+    ['à la main', null, /^Payée le 20(?!.* par ).*2026\.$/],
+  ])('réglée %s', async (_cas, paid_online_by, texte) => {
+    ouvrir({ paid_at, paid_online_by });
+    expect(await screen.findByText(texte)).toBeInTheDocument();
+  });
+
+  it('payée avant que la date soit gardée : aucune date', async () => {
+    ouvrir({ paid_at: null, paid_online_by: null });
+    expect(await screen.findByText('Facture FAC-2026-0012')).toBeInTheDocument();
+    expect(screen.queryByText(/^Payée le/)).toBeNull();
   });
 });

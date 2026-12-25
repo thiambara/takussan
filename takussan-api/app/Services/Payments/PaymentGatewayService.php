@@ -894,15 +894,8 @@ class PaymentGatewayService
                         ['settled_by' => $transactionId],
                     );
                 }
-                // `invoices` n'a pas de colonne `paid_at` : l'écrire y ajouterait un attribut
-                // inconnu et ferait échouer le `save()` — `SQLSTATE[42703] column … does not
-                // exist` sur PostgreSQL. (Ce commentaire opposait « MySQL lève / SQLite
-                // accepte » : c'est l'écart qui a coûté D-51, et il n'existe PLUS depuis
-                // ADR-0020 — la suite tourne sur le moteur de la production. La garde reste
-                // nécessaire, c'est sa JUSTIFICATION qui a changé.)
-                if ($this->hasColumn($payment, 'paid_at')) {
-                    $payment->paid_at ??= $at;
-                }
+                // Les trois payables portent `paid_at` (la facture depuis TCK-3750) : posée une seule fois.
+                $payment->paid_at ??= $at;
                 // La quittance du lien et le résumé du lundi courent depuis l'enregistrement (TCK-1342, TCK-3623) : une date
                 // vraie mais ancienne fermerait le premier trop tôt et sortirait le loyer du second.
                 if ($payment instanceof LeasePayment) {

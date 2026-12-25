@@ -148,6 +148,12 @@ export function InvoiceDetailDialog({ invoiceId, onClose, sansIdentifiants = fal
               </span>
             </div>
 
+            {invoice.paid_at ? (
+              <p className="text-sm text-foreground">
+                {t('payeeLe', { date: formatDate(invoice.paid_at, locale), moyen: invoice.paid_online_by ?? 'aucun' })}
+              </p>
+            ) : null}
+
             <dl className="grid gap-3 text-sm sm:grid-cols-2">
               {sansIdentifiants ? null : (
                 <div>
