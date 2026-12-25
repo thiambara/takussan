@@ -10367,7 +10367,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Petites améliorations : clés déclarées que la ressource n'émet pas, et que personne ne lit
 - Réf : P328.09
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Http/Resources/SavedSearchResource.php:23`, `takussan-web/src/lib/queries/saved-searches.ts:39`, `takussan-web/src/types/review.ts:11`, `takussan-web/src/types/super-admin.ts:1408-1413`, `takussan-web/src/lib/queries/super-admin.ts:1141`, `takussan-web/src/lib/owner-onboarding.ts:43`
 - Constat :
@@ -10376,3 +10376,4 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Aucun lecteur trouvé pour ces clés, donc aucun défaut visible aujourd'hui.
   - Établi comment : scripts de comparaison par nom, puis lecture de chaque type et de chaque ressource.
 - Piste : retirer ces clés des types et des fixtures ; demander `results_count` ou l'ôter.
+- Mesure (2026-12-25, 067c836ce, mesureur) : relu les cinq types et ce que sert chaque route ; test temporaire par HTTP (retiré ; pièces posées par fabrique, base de test, charge 10 sur 8 cœurs), avec les `fields` que le front envoie → `GET /api/saved-searches` rend `results_count` 7, la valeur en base, et `GET /api/admin/agencies/{id}/properties` rend `location.region`, `location.country` et `agency.slug`, mais pas `thumbnail_url` ; clés de l'entrée retirées des types le temps d'un `tsc --noEmit` → une seule erreur, la fixture de `SearchPreferencesForm.test.tsx` qui pose `results_count` : aucun écran ne les lit. Le constat tient pour trois clés : `replied_by_id` (absente de `ReviewResource`, lu), `metadata` d'une invitation (retirée d'`InvitationResource` par TCK-2221, lu) et `thumbnail_url` d'un bien du bailleur (l'écran lit `main_photo_url`). Il est inexact pour les autres : `SavedSearchController::index()` ne lit pas `fields`, donc `results_count` n'est `null` qu'à la réponse de création, avant le premier compte ; et `AdminPropertyRow` est servi par `PropertyResource`, qui émet la région, le pays et le slug, non par `PropertyCatalogResource`. Classement : A3, des déclarations mortes, sans émetteur ni lecteur, dont le retrait ne change aucun écran. Correctif : retirer `replied_by_id` de `PropertyReview`, `metadata` de `SuperAdminPendingInvitation` et des deux fixtures d'`operateurs.test.tsx`, `thumbnail_url` d'`OwnerPropertyEntry` ; ne pas toucher à `results_count`, `location` ni `agency.slug`.
