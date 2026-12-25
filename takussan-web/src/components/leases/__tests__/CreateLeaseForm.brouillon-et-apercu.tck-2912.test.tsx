@@ -256,7 +256,7 @@ describe('AC6 — le brouillon enregistré', () => {
     const user = userEvent.setup();
     render(withIntl(<CreateLeaseForm propertyId={11} customerId={7} />));
     await waitFor(() => expect(espaces(valeur(/^Caution/))).toBe('1 340 000'));
-    await user.type(screen.getByLabelText('Début'), '2026-12-01');
+    await user.type(screen.getByLabelText('Début'), '2098-12-01');
     await user.click(screen.getByRole('button', { name: 'Créer le brouillon' }));
 
     await waitFor(() => expect(CREATION.mutateAsync).toHaveBeenCalledTimes(1));
@@ -291,10 +291,10 @@ describe('TCK-3381 (P285.01) — le brouillon ne se lit pas', () => {
     attendreLaLecture = new Promise((r) => (liberer = r));
     render(withIntl(<CreateLeaseForm propertyId={11} customerId={7} />));
     await waitFor(() => expect(espaces(valeur(/^Caution/))).toBe('1 340 000'));
-    await user.type(screen.getByLabelText('Début'), '2026-12-01');
+    await user.type(screen.getByLabelText('Début'), '2098-12-01');
     liberer();
     expect(await screen.findByText('Une erreur est survenue')).toBeInTheDocument();
-    expect(screen.getByLabelText('Début')).toHaveValue('2026-12-01');
+    expect(screen.getByLabelText('Début')).toHaveValue('2098-12-01');
     await new Promise((r) => setTimeout(r, 1000));
     expect(ecritures()).toHaveLength(0);
 
@@ -317,9 +317,9 @@ describe('AC7 — l’aperçu du contrat, au bureau', () => {
     // Sans début, le bail ne passe pas le schéma : rien n'est demandé.
     expect(apercus()).toHaveLength(0);
 
-    await user.type(screen.getByLabelText('Début'), '2026-12-01');
+    await user.type(screen.getByLabelText('Début'), '2098-12-01');
     await waitFor(() => expect(apercus()).toHaveLength(1), { timeout: 3000 });
-    expect(apercus()[0]!.corps).toMatchObject({ property_id: 11, tenant_id: 7, monthly_rent: 670_000, start_date: '2026-12-01' });
+    expect(apercus()[0]!.corps).toMatchObject({ property_id: 11, tenant_id: 7, monthly_rent: 670_000, start_date: '2098-12-01' });
     await waitFor(() => expect(within(carte).getByTitle('Aperçu du contrat de bail')).toHaveAttribute('src', expect.stringMatching(/^blob:apercu-1#/)));
 
     await user.clear(screen.getByLabelText(/^Loyer/));
@@ -336,7 +336,7 @@ describe('AC7 — l’aperçu du contrat, au bureau', () => {
     const user = userEvent.setup();
     render(withIntl(<CreateLeaseForm propertyId={11} customerId={7} />));
     await waitFor(() => expect(espaces(valeur(/^Caution/))).toBe('1 340 000'));
-    await user.type(screen.getByLabelText('Début'), '2026-12-01');
+    await user.type(screen.getByLabelText('Début'), '2098-12-01');
     await new Promise((r) => setTimeout(r, 1300));
     expect(apercus()).toHaveLength(0);
   });
@@ -353,7 +353,7 @@ describe('AC8 — le préavis', () => {
     await user.clear(screen.getByLabelText(/^Préavis/));
     await user.type(screen.getByLabelText(/^Préavis/), '60');
     expect(within(champ).getByText('2 mois')).toBeInTheDocument();
-    await user.type(screen.getByLabelText('Début'), '2026-12-01');
+    await user.type(screen.getByLabelText('Début'), '2098-12-01');
     await user.click(screen.getByRole('button', { name: 'Créer le brouillon' }));
 
     await waitFor(() => expect(CREATION.mutateAsync).toHaveBeenCalledTimes(1));

@@ -201,6 +201,7 @@ return [
     // TCK-265 — one-shot welcome notification fired on Lease.activated.
     'tenant_welcome' => [
         'subject' => 'Dalal jàmm ci sa kër — luwé :reference',
+        'subject_deja_en_place' => 'Votre bail :reference est actif',
         'greeting' => 'Salaam,',
         'intro' => 'Sa luwé :reference jàppal na léegi.',
         'body' => 'Xool sa fey yi di ñëw, laaj nañu maintenance ak feeg sa documents ci sa espas waa-kër.',
@@ -422,6 +423,11 @@ return [
                 'title' => 'Pey kër bi agsi na : :property',
                 'body' => ':tenant fey na :amount ngir :property.',
                 'sms' => 'Takussan : :tenant fey na :amount (:property).',
+            ],
+            'deposit_received_landlord' => [
+                'title' => 'Caution reçue : :property',
+                'body' => ':tenant a versé la caution de :amount pour :property. Elle est détenue jusqu\'à la fin du bail : elle n\'est pas un loyer et ne vous est pas reversée.',
+                'sms' => 'Takussan : caution de :amount reçue de :tenant (:property), détenue jusqu\'à la fin du bail.',
             ],
             'settled_online' => [
                 'title' => 'Fey bi agsi na : :property',
@@ -1142,7 +1148,7 @@ return [
             // TCK-3627 (P299.03) — à l'agence, une fois par mois manquant.
             'schedule_gap' => [
                 'title' => '{1} Un mois sans loyer : bail :reference|[0,*] :count mois sans loyer : bail :reference',
-                'body' => '{1} Aucun loyer n\'a été émis en :from pour le bail :reference (:property). Il n\'est pas créé d\'office : saisissez-le s\'il est dû.|[0,*] Aucun loyer n\'a été émis pour :count mois du bail :reference (:property), entre :from et :to. Ils ne sont pas créés d\'office : saisissez ceux qui sont dus.',
+                'body' => '{1} Aucun loyer n\'a été émis en :from pour le bail :reference (:property). Il n\'est pas créé d\'office : émettez-le depuis la fiche du bail s\'il est dû.|[0,*] Aucun loyer n\'a été émis pour :count mois du bail :reference (:property), entre :from et :to. Ils ne sont pas créés d\'office : émettez ceux qui sont dus depuis la fiche du bail.',
                 'sms' => '{1} Takussan : aucun loyer émis en :from pour le bail :reference.|[0,*] Takussan : :count mois sans loyer émis pour le bail :reference, entre :from et :to.',
             ],
         ],

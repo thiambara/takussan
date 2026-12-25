@@ -23,7 +23,8 @@ use Illuminate\Support\Facades\DB;
  * paiement, ni impayé.
  *
  * Un bail déjà à court reprend au mois courant. Les mois passés sans loyer ne sont jamais créés d'office : ils sont
- * signalés une fois à l'agence, et tracés sur le bail (`lease_schedule_gap`), trace qui empêche un second avis.
+ * signalés une fois à l'agence, et tracés sur le bail (`lease_schedule_gap`), trace qui empêche un second avis. L'agence émet
+ * ceux qui sont dus ({@see LoyersManquants}, TCK-3758).
  */
 class ProlongationDeLEcheancier
 {
@@ -65,7 +66,7 @@ class ProlongationDeLEcheancier
             if ($bail === null) {
                 return [0, null, []];
             }
-            $couverts = $this->moisCouverts($bail);
+            $couverts = self::moisCouverts($bail);
             $ecrits = $this->ecrireLaSuite($bail, $couverts);
 
             return [$ecrits, $bail, $this->tracerLeTrou($bail, $couverts)];
@@ -110,7 +111,7 @@ class ProlongationDeLEcheancier
                 $jour->max(CarbonImmutable::today()),
                 $premierMois,
                 (int) $premierMois->diffInMonths($dernierMois) + 1,
-                $this->loyerEnVigueurLe($bail, $premierMois),
+                self::loyerEnVigueurLe($bail, $premierMois),
             );
             $ecrits++;
         }
@@ -121,7 +122,7 @@ class ProlongationDeLEcheancier
      *
      * @return list<string> premiers jours de mois, du plus ancien au plus récent
      */
-    private function moisCouverts(Lease $bail): array
+    public static function moisCouverts(Lease $bail): array
     {
         $mois = [];
         $loyers = $bail->payments()->withTrashed()
@@ -142,7 +143,7 @@ class ProlongationDeLEcheancier
      * Le loyer du bail, sauf pour une période antérieure à la date d'effet d'une révision déjà enregistrée : la règle de
      * `RentReviewService::rewriteUpcomingRentPayments`, relue dans la trace de la révision.
      */
-    private function loyerEnVigueurLe(Lease $bail, CarbonImmutable $debutDePeriode): float
+    public static function loyerEnVigueurLe(Lease $bail, CarbonImmutable $debutDePeriode): float
     {
         $loyer = (float) $bail->monthly_rent;
         $revisions = Activity::query()->forSubject($bail)->where('event', 'lease_rent_reviewed')->orderByDesc('id')->get(['id', 'properties']);
@@ -169,6 +170,9 @@ class ProlongationDeLEcheancier
         for ($m = CarbonImmutable::parse($couverts[0]); $m->lt($moisCourant); $m = $m->addMonth()) {
             $passes[] = $m->toDateString();
         }
+        // ADR-0152 — un mois déclaré réglé avant Takussan n'est pas un mois sans loyer.
+        $regleJusquA = RepriseDuBail::dernierMoisRegle($bail);
+        $passes = array_values(array_filter($passes, fn (string $jour): bool => $regleJusquA === null || $jour > $regleJusquA->toDateString()));
         $manquants = array_map(fn (string $jour): string => substr($jour, 0, 7), array_values(array_diff($passes, $couverts)));
         $dejaDits = Activity::query()->forSubject($bail)->where('event', self::TRACE_DU_TROU)->get(['id', 'properties'])
             ->flatMap(fn (Activity $trace): array => $trace->properties['months'] ?? [])->all();

@@ -155,6 +155,8 @@ const baux: DescriptionDeRessource = {
     'terms', 'special_conditions',
     // TCK-3617 — l'avis au tiers d'une agence suspendue : servi au lecteur, comme `abilities`.
     'agency_suspension',
+    // ADR-0152 (TCK-3756, TCK-3758, TCK-3766) — le bail repris : déclaration, question à poser, bienvenue, mois sans loyer.
+    'settlement', 'settlement_question', 'tenant_already_housed', 'missing_rent_months',
   ],
   idToujours: false,
   // `LeaseController::show` : `load(['property.address', 'signatures.signer', …])`.

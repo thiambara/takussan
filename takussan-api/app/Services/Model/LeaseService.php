@@ -33,6 +33,7 @@ use App\Services\Lease\EcheanceDuMois;
 use App\Services\Lease\GestesDuBail;
 use App\Services\Lease\LeaseDefaults;
 use App\Services\Lease\LeaseRenewalService;
+use App\Services\Lease\RepriseDuBail;
 use App\Services\Lease\SejoursSousBail;
 use App\Services\Lecture\ClientCite;
 use App\Services\Property\ContactDeLAgenceDuBien;
@@ -673,6 +674,7 @@ class LeaseService
                 $current = $this->advancePeriod($current, $frequency);
             }
 
+            $regleJusquA = RepriseDuBail::dernierMoisRegle($lease);
             $deposits = $this->writeDepositInstalment($lease, $start);
             $count = 0;
             $chargeCount = 0;
@@ -686,7 +688,22 @@ class LeaseService
                     $months = min($months, (int) $periodStart->diffInMonths($end->copy()->startOfMonth()) + 1);
                 }
 
-                $chargeCount += EcheanceDuMois::ecrire($lease, $current, $periodStart, $months, $amount);
+                // ADR-0152 (TCK-3756) — un mois déclaré réglé avant Takussan n'a pas d'échéance ; une période entamée ne doit
+                // que ses mois restants, au jour de paiement du premier d'entre eux.
+                $dueLe = $current;
+                if ($regleJusquA !== null && $periodStart->lte($regleJusquA)) {
+                    $reste = $months - ((int) $periodStart->diffInMonths($regleJusquA) + 1);
+                    if ($reste <= 0) {
+                        $current = $this->advancePeriod($current, $frequency);
+
+                        continue;
+                    }
+                    $periodStart = Carbon::parse($regleJusquA)->addMonth();
+                    $months = $reste;
+                    $dueLe = $periodStart->copy()->day(min($paymentDay, $periodStart->daysInMonth));
+                }
+
+                $chargeCount += EcheanceDuMois::ecrire($lease, $dueLe, $periodStart, $months, RepriseDuBail::loyerDAlors($lease, $periodStart) ?? $amount);
                 $count++;
                 $current = $this->advancePeriod($current, $frequency);
 
@@ -706,12 +723,13 @@ class LeaseService
      * n'écrivait de caution (la saisie la refuse depuis TCK-1920), et la restitution, bornée à la
      * caution encaissée, ne rendait rien. Aucune pour un bail sans caution ; aucune pour un renouvellement, dont la caution
      * reste celle du bail d'origine (`Lease::collectedDeposit` lit la chaîne) ; aucune seconde quand
-     * le bail en porte déjà une (régénération, ligne antérieure à TCK-1920). Rend 1 si elle est écrite.
+     * le bail en porte déjà une (régénération, ligne antérieure à TCK-1920). Aucune non plus pour une caution déclarée versée
+     * avant Takussan (ADR-0152). Rend 1 si elle est écrite.
      */
     private function writeDepositInstalment(Lease $lease, Carbon $start): int
     {
         $deposit = (float) ($lease->deposit_amount ?? 0);
-        if ($deposit <= 0 || $lease->renewed_from_lease_id !== null) {
+        if ($deposit <= 0 || $lease->renewed_from_lease_id !== null || $lease->deposit_settled) {
             return 0;
         }
 

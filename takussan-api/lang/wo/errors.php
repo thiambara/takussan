@@ -519,7 +519,11 @@ return [
         // TCK-2753 (r0) — un bail échu ne se renouvelle ni sur un bien supprimé, ni au nom d'un bailleur parti.
         'renewal_property_deleted' => 'Le bien de ce bail a été supprimé : le bail ne se renouvelle plus. Créez un nouveau bail sur un bien de l\'agence.',
         'renewal_owner_departed' => 'Le propriétaire de ce bail a quitté l\'agence, ou son accès est suspendu : le bail ne se renouvelle plus à son nom.',
+        // ADR-0152 § 5 (TCK-3758)
+        'month_not_missing' => 'L\'un de ces mois n\'est pas signalé sans loyer, ou son loyer vient d\'être émis : relisez le bail.',
         'schedule_exists' => 'Échéancier bi defar nañu ko ba noppi.',
+        // ADR-0152 (TCK-3756)
+        'settled_month_out_of_range' => 'Le dernier mois réglé doit être compris entre :from et :to, au format AAAA-MM, ou « none » si aucun ne l\'est.',
         'terms_locked' => 'Sarti bayle bu ñu xaatim mënuñu leen soppi : defal ab yokk walla bayle bu bees.',
         // TCK-3622 (P304.07)
         'rent_required' => 'Indiquez un loyer mensuel supérieur à 0.',

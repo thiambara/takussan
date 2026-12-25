@@ -143,8 +143,13 @@ describe('leasePaymentSchema', () => {
     const r = leasePaymentSchema.safeParse({
       payment_id: '',
       payment_method: 'cash',
+      paid_at: '2026-05-03',
     });
     expect(r.success).toBe(false);
+  });
+
+  it('exige la date de l’encaissement (P324.05)', () => {
+    expect(leasePaymentSchema.safeParse({ payment_id: '13', payment_method: 'cash', paid_at: '' }).success).toBe(false);
   });
 });
 

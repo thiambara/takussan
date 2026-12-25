@@ -4,6 +4,7 @@ namespace Tests\Feature\Owners;
 
 use App\Domain\Notifications\NotificationCode;
 use App\Models\Agency;
+use App\Models\Enums\LeasePaymentType;
 use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Enums\UserStatus;
@@ -402,5 +403,23 @@ class ResumeDuLundiTest extends ApiTestCase
             ? $this->assertCount(2, FauxCanal::$envois)
             : $this->assertCount(2, $this->resumes());
         $this->assertSame(2, OwnerWeeklyDigest::query()->whereNotNull('sent_at')->count());
+    }
+
+    /** P324.07 (TCK-3762) — une caution est détenue : ni « encaissée », ni « en retard » au résumé des loyers. */
+    public function test_la_caution_ne_compte_ni_encaissee_ni_en_retard(): void
+    {
+        $this->activer($this->bailleur);
+        $this->encaisse($this->bienA, 100000, '2026-11-18 10:00:00');
+        $bail = Lease::query()->where('property_id', $this->bienA->id)->sole();
+        $caution = ['lease_id' => $bail->id, 'payment_type' => LeasePaymentType::Deposit, 'amount' => 400000, 'currency' => 'XOF'];
+        LeasePayment::factory()->create($caution + ['status' => PaymentStatus::Paid, 'paid_at' => Carbon::parse('2026-11-18 11:00:00', 'Africa/Dakar')]);
+        LeasePayment::factory()->create($caution + ['status' => PaymentStatus::Pending, 'due_date' => '2026-11-17']);
+
+        $this->artisan('owners:weekly-digest')->assertSuccessful();
+
+        $resume = collect($this->resumes())->keyBy('agency')['Agence Almadies'];
+        $this->assertSame([1, '100000.00', 0, '0.00'], [
+            $resume['paid_count'], $resume['paid_total']['amount'], $resume['late_count'], $resume['late_total']['amount'],
+        ]);
     }
 }

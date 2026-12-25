@@ -35,6 +35,9 @@ class UneSeuleVenteParBienTest extends TestCase
     use RefreshDatabase;
     use ReleveSqlParTransaction;
 
+    /** ADR-0152 — la réponse qu'un bail déjà commencé exige, sans mois réglé ni caution versée. */
+    private const RIEN_DE_REGLE = ['rent_settled_until' => 'none', 'deposit_settled' => '0'];
+
     private Agency $agence;
 
     private User $bailleur;
@@ -74,7 +77,7 @@ class UneSeuleVenteParBienTest extends TestCase
 
     private function activer(Lease $vente): TestResponse
     {
-        return $this->post("/api/leases/{$vente->id}/activate", ['contract' => UploadedFile::fake()->create('vente.pdf', 20, 'application/pdf')], ['Accept' => 'application/json']);
+        return $this->post("/api/leases/{$vente->id}/activate", ['contract' => UploadedFile::fake()->create('vente.pdf', 20, 'application/pdf'), ...self::RIEN_DE_REGLE], ['Accept' => 'application/json']);
     }
 
     private function geste(Lease $vente): bool
@@ -131,7 +134,7 @@ class UneSeuleVenteParBienTest extends TestCase
     {
         $vente = $this->vente();
         $acheteur = $vente->tenant->user;
-        $this->postJson("/api/leases/{$vente->id}/signature-request")->assertOk();
+        $this->postJson("/api/leases/{$vente->id}/signature-request", self::RIEN_DE_REGLE)->assertOk();
         $signer = function (User $qui, string $role) use ($vente): TestResponse {
             Sanctum::actingAs($qui);
             $code = app(LeaseSignatureOtpService::class)->issue($vente->fresh(), $qui, $role, 'mail', 'x');

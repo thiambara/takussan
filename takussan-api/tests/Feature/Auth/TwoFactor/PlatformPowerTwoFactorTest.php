@@ -72,7 +72,8 @@ class PlatformPowerTwoFactorTest extends ApiTestCase
 
     private function draftLease(): Lease
     {
-        return $this->lease(['status' => 'draft']);
+        // Début du jour : un bail commencé avant demande ce qui était réglé (TCK-3756), ce que cette classe n'éprouve pas.
+        return $this->lease(['status' => 'draft', 'start_date' => now()->toDateString()]);
     }
 
     private function repliedReview(): Review

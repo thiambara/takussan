@@ -149,7 +149,36 @@ export type Lease = {
   documents_count?: number;
   /** TCK-2906 — `include=historyCount` : les entrées de l'onglet « Historique » ; absent pour qui ne le lit pas. */
   history_count?: number;
+  /** TCK-3756 (ADR-0152) — ce qui était réglé avant Takussan ; `rent_settled_until` est le premier jour du dernier mois réglé. Détail seul. */
+  settlement?: SettlementDuBail | null;
+  /** La question que l'envoi en signature et l'activation attendent ; `null` quand le bail ne commence pas dans le passé. */
+  settlement_question?: QuestionDeReprise | null;
+  /** TCK-3758 (ADR-0152) — les mois signalés sans loyer (`AAAA-MM`), à qui peut les émettre. Détail seul. */
+  missing_rent_months?: readonly string[];
   created_at: string;
+};
+
+export type SettlementDuBail = {
+  readonly rent_settled_until: string | null;
+  readonly deposit_settled: boolean;
+  readonly arrears_rent: number | null;
+  readonly declared_at: string | null;
+};
+
+export type QuestionDeReprise = {
+  /** Du mois de début au dernier mois payable d'avance (`AAAA-MM`). */
+  readonly months: { readonly from: string; readonly to: string };
+  /** Faux sans caution, et sur un renouvellement : la caution vit sur le bail d'origine. */
+  readonly deposit: boolean;
+  /** Déjà répondu à un envoi précédent. */
+  readonly declared: boolean;
+};
+
+/** Le corps envoyé : `none`, ou le dernier mois réglé (`AAAA-MM`). */
+export type DeclarationDeReprise = {
+  readonly rent_settled_until: string;
+  readonly deposit_settled?: boolean;
+  readonly arrears_rent?: number;
 };
 
 /** TCK-2906 — `maintenance_summary` du bail et du bien : total, ouvertes, la dernière ouverte (`status` : la valeur de l'enum). */
@@ -200,6 +229,8 @@ export interface LeaseAbilities {
   readonly add_payment?: boolean;
   /** TCK-3011 — générer l'échéancier d'un bail actif dont aucun loyer n'est émis. */
   readonly generate_schedule?: boolean;
+  /** TCK-3758 (ADR-0152) — des mois sont signalés sans loyer (`missing_rent_months`), et le lecteur peut les émettre. */
+  readonly issue_missing_rents?: boolean;
   /** TCK-3011 — envoyer, ou renvoyer, en signature : un brouillon ou un bail qui l'attend. */
   readonly request_signature?: boolean;
   /** TCK-3011 — signer le contrat figé, pour un rôle que le lecteur tient et n'a pas encore signé. */

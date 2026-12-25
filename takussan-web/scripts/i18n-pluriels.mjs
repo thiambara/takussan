@@ -38,6 +38,7 @@ export const INVARIABLES = {
     'admin.finances.impayes.carte.retard': 'abréviation « j », invariable',
     'admin.finances.impayes.retardCourt': 'abréviation « j », invariable',
     'admin.finances.impayes.dossier.jalon.apres': 'abréviation « j », invariable',
+    'admin.finances.impayes.dossier.jalon.apresSignature': 'abréviation « j », invariable',
     'search.saveSearch.bedroomsShort': 'abréviation « ch », invariable',
     'propertyDetail.reviewsCount': '« avis » est invariable',
     'propertyReviews.countSuffix': '« avis » est invariable',
@@ -65,6 +66,7 @@ export const INVARIABLES = {
     'admin.finances.impayes.carte.retard': 'abbreviation “d”, invariable',
     'admin.finances.impayes.retardCourt': 'abbreviation “d”, invariable',
     'admin.finances.impayes.dossier.jalon.apres': 'abbreviation “d”, invariable',
+    'admin.finances.impayes.dossier.jalon.apresSignature': 'abbreviation “d”, invariable',
     // TCK-2682 — “4 selected”, “including 2 not shown”: English participles don't agree with the count.
     'admin.finances.impayes.lot.selection': '“selected” is invariable',
     'admin.finances.impayes.lot.nonAffiches': '“not shown” is invariable',

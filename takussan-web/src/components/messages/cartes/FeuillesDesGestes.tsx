@@ -1,12 +1,14 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
+import { DatePicker } from '@/components/ui/date-picker';
 import { FeuilleDuBas } from '@/components/ui/feuille-du-bas';
 import { Textarea } from '@/components/ui/textarea';
 import { cheminApi } from '@/lib/chemin-api';
+import { dateEnvoyee, dateProposee, echeanceAncienne } from '@/lib/finances/date-d-encaissement';
 import { cn } from '@/lib/utils';
 
 import { useErreurDuGeste } from './CadreDeCarte';
@@ -89,23 +91,40 @@ export function RefuserLeDevis({ conversationId, interventionId, montant, open, 
 export const MOYENS_D_ENCAISSEMENT = ['cash', 'bank_transfer', 'mobile_money', 'check', 'card'] as const;
 type Moyen = (typeof MOYENS_D_ENCAISSEMENT)[number];
 
-/** « Encaisser à la main » : `POST /api/lease-payments/{id}/mark-paid`, réglée aujourd'hui, avec son moyen. */
+/** « Encaisser à la main » : `POST /api/lease-payments/{id}/mark-paid`, avec son moyen et sa date : le jour même, à saisir pour une échéance ancienne (P324.05, TCK-3760). */
 export function EncaisserALaMain({
   conversationId,
   paiementId,
   bailId,
+  dueLe,
   montant,
   open,
   onOpenChange,
-}: FeuilleProps & { readonly paiementId: number; readonly bailId: number | null | undefined; readonly montant: string }) {
+}: FeuilleProps & { readonly paiementId: number; readonly bailId: number | null | undefined; readonly dueLe: string | null | undefined; readonly montant: string }) {
   const t = useTranslations('messaging.cartes.encaissement');
   const erreurDuGeste = useErreurDuGeste();
   const envoi = useGesteDeLaCarte(conversationId, clesDeLObjet.echeance(bailId));
   const [moyen, setMoyen] = useState<Moyen>('cash');
+  // Dakar vit en UTC toute l'année.
+  const [aujourdhui] = useState(() => new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(() => dateProposee(dueLe, aujourdhui));
+  const [dateManquante, setDateManquante] = useState(false);
+  const idDate = useId();
 
   const fermer = (o: boolean) => {
     if (!o) envoi.reset();
     onOpenChange(o);
+  };
+
+  const envoyer = () => {
+    if (date === '') {
+      setDateManquante(true);
+      return;
+    }
+    envoi.mutate(
+      { chemin: cheminApi`/api/lease-payments/${paiementId}/mark-paid`, corps: { payment_method: moyen, ...dateEnvoyee(date, aujourdhui) } },
+      { onSuccess: () => fermer(false) },
+    );
   };
 
   return (
@@ -119,9 +138,7 @@ export function EncaisserALaMain({
           size="lg"
           className="w-full"
           disabled={envoi.isPending}
-          onClick={() =>
-            envoi.mutate({ chemin: cheminApi`/api/lease-payments/${paiementId}/mark-paid`, corps: { payment_method: moyen } }, { onSuccess: () => fermer(false) })
-          }
+          onClick={envoyer}
         >
           {t('envoyer')}
         </Button>
@@ -145,6 +162,29 @@ export function EncaisserALaMain({
           ))}
         </div>
       </fieldset>
+      <div className="mt-4">
+        <label htmlFor={idDate} className="mb-2 block text-sm font-medium">
+          {t('date')}
+        </label>
+        <DatePicker
+          id={idDate}
+          value={date}
+          onValueChange={(v) => {
+            setDate(v);
+            setDateManquante(false);
+          }}
+          required
+          aria-invalid={dateManquante || undefined}
+          aria-describedby={dateManquante ? `${idDate}-erreur` : undefined}
+        />
+        {dateManquante ? (
+          <p id={`${idDate}-erreur`} role="alert" className="mt-1 text-xs text-destructive">
+            {t('dateRequise')}
+          </p>
+        ) : echeanceAncienne(dueLe, aujourdhui) ? (
+          <p className="mt-1 text-xs text-muted-foreground">{t('dateAncienne')}</p>
+        ) : null}
+      </div>
       {envoi.error ? (
         <p role="alert" className="mt-3 text-xs text-destructive">
           {erreurDuGeste(envoi.error)}

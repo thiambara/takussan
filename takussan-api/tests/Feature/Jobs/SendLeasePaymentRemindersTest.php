@@ -22,6 +22,7 @@ use App\Models\User;
 use App\Notifications\CodedNotification;
 use App\Services\Formatting\CurrencyFormatter;
 use App\Services\Payments\LeasePaymentLinkService;
+use App\Services\Payments\LeasePaymentReminderReader;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\AnonymousNotifiable;
@@ -62,7 +63,8 @@ class SendLeasePaymentRemindersTest extends TestCase
         $tenant ??= Customer::factory()->create([
             'user_id' => User::factory()->create(['preferred_language' => 'fr'])->id,
         ]);
-        $leaseModel = Lease::factory()->active()->create($lease + ['tenant_id' => $tenant->id]);
+        // Signé avant ses échéances : la fabrique signe « maintenant », et un loyer d'avant la signature suit une autre règle (TCK-3764).
+        $leaseModel = Lease::factory()->active()->create($lease + ['tenant_id' => $tenant->id, 'signed_at' => now()->subYear()]);
 
         return LeasePayment::factory()->create($payment + [
             'lease_id' => $leaseModel->id,
@@ -568,5 +570,64 @@ class SendLeasePaymentRemindersTest extends TestCase
         $this->assertStringNotContainsString('/pay/', (string) $row->body);
         Notification::assertSentTo($tenant, CodedNotification::class, fn (CodedNotification $n): bool => ! array_key_exists('payment_url', $n->params));
         $this->assertSame(0, LeasePaymentLink::query()->count());
+    }
+
+    // ─── P324.08 (ADR-0152 § 6, TCK-3764) — un loyer échu avant la signature ─────────────
+
+    /** @return list<string> « jour → échéance relancée », pour le locataire, du premier au dernier jour joué */
+    private function relancesJourParJour(Lease $bail, string $du, string $au): array
+    {
+        $relances = [];
+        for ($jour = Carbon::parse($du.' 08:00:00'); $jour->toDateString() <= $au; $jour = $jour->copy()->addDay()) {
+            Carbon::setTestNow($jour);
+            $avant = $this->rows($bail->tenant->user, NotificationCode::LeasePaymentOverdue)->pluck('id');
+            $this->run_();
+            foreach ($this->rows($bail->tenant->user, NotificationCode::LeasePaymentOverdue)->whereNotIn('id', $avant) as $avis) {
+                $relances[] = $jour->toDateString().' → '.$avis->params['due_date'];
+            }
+        }
+
+        return $relances;
+    }
+
+    public function test_un_bail_signe_trois_jours_apres_l_echeance_se_relance_une_fois_a_sept_jours(): void
+    {
+        Carbon::setTestNow('2026-12-08 17:00:00');
+        $loyer = $this->payment(['due_date' => '2026-12-05', 'status' => PaymentStatus::Pending], lease: ['signed_at' => '2026-12-08 17:00:00']);
+
+        $this->assertSame(['2026-12-15 → 2026-12-05'], $this->relancesJourParJour($loyer->lease, '2026-12-08', '2026-12-31'));
+
+        $this->assertCount(1, $this->rows($loyer->lease->landlord, NotificationCode::LeasePaymentOverdueLandlord));
+        // Les jours annoncés restent comptés depuis l'échéance ; le dossier d'impayé sait de quoi la relance compte.
+        $this->assertSame(10, $this->rows($loyer->lease->tenant->user, NotificationCode::LeasePaymentOverdue)->sole()->params['days']);
+        $this->assertSame(['signed_7'], array_column(app(LeasePaymentReminderReader::class)->forPayment($loyer->fresh()), 'milestone'));
+    }
+
+    public function test_un_bail_de_six_mois_n_a_qu_une_relance_celle_de_la_derniere_echeance_d_avant_la_signature(): void
+    {
+        Carbon::setTestNow('2026-12-10 10:00:00');
+        $dernier = $this->payment(['due_date' => '2026-12-05', 'status' => PaymentStatus::Pending], lease: ['signed_at' => '2026-12-10 10:00:00']);
+        foreach (['2026-10-05', '2026-11-05'] as $ancienne) {
+            LeasePayment::factory()->create(['lease_id' => $dernier->lease_id, 'amount' => 150000, 'status' => PaymentStatus::Pending, 'due_date' => $ancienne]);
+        }
+
+        $this->assertSame(['2026-12-17 → 2026-12-05'], $this->relancesJourParJour($dernier->lease, '2026-12-10', '2026-12-31'));
+    }
+
+    public function test_la_derniere_echeance_payee_ne_laisse_pas_sa_place_a_une_plus_ancienne(): void
+    {
+        Carbon::setTestNow('2026-12-10 10:00:00');
+        $ancienne = $this->payment(['due_date' => '2026-11-05', 'status' => PaymentStatus::Pending], lease: ['signed_at' => '2026-12-10 10:00:00']);
+        LeasePayment::factory()->paid()->create(['lease_id' => $ancienne->lease_id, 'due_date' => '2026-12-05']);
+
+        $this->assertSame([], $this->relancesJourParJour($ancienne->lease, '2026-12-10', '2026-12-31'));
+    }
+
+    public function test_une_echeance_du_jour_de_la_signature_ou_apres_garde_ses_jalons(): void
+    {
+        Carbon::setTestNow('2026-12-05 09:00:00');
+        $loyer = $this->payment(['due_date' => '2026-12-05', 'status' => PaymentStatus::Pending], lease: ['signed_at' => '2026-12-05 09:00:00']);
+
+        $this->assertSame(['2026-12-06 → 2026-12-05', '2026-12-12 → 2026-12-05'], $this->relancesJourParJour($loyer->lease, '2026-12-05', '2026-12-31'));
     }
 }

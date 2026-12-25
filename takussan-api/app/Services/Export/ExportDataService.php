@@ -362,7 +362,7 @@ class ExportDataService
     }
 
     /**
-     * TCK-2866 — les cautions détenues par bail (encaissées moins restituées, non nulles), sous le
+     * TCK-2866 — les cautions détenues par bail (encaissées ou déclarées versées, moins restituées, non nulles), sous le
      * cloisonnement de l'acteur : la sélection du fichier des cautions et de son compte.
      *
      * @return Collection<int|string, object>
@@ -382,10 +382,18 @@ class ExportDataService
             )
             ->groupBy('lease_id')
             ->get()
-            ->filter(fn ($row) => round((float) $row->collected - (float) $row->refunded, 2) != 0.0)
             ->keyBy('lease_id');
 
-        return $sums;
+        // ADR-0152 (TCK-3756) — la caution déclarée versée avant Takussan est détenue sans échéance.
+        $reprises = Lease::query()->cautionReprise();
+        $this->scopeToActor($reprises, $actor, 'lease');
+        foreach ($reprises->toBase()->get(['leases.id', 'leases.deposit_amount']) as $bail) {
+            $sum = $sums[$bail->id] ?? (object) ['lease_id' => $bail->id, 'collected' => 0, 'refunded' => 0];
+            $sum->collected = (float) $sum->collected + (float) $bail->deposit_amount;
+            $sums[$bail->id] = $sum;
+        }
+
+        return $sums->filter(fn ($row) => round((float) $row->collected - (float) $row->refunded, 2) != 0.0);
     }
 
     /**

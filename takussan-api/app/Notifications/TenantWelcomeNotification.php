@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\Lease;
 use App\Notifications\Concerns\AlertsWhenMarkedDeliveryFails;
+use App\Services\Lease\RepriseDuBail;
 use App\Support\LienFront;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -54,12 +55,20 @@ class TenantWelcomeNotification extends Notification implements ShouldQueue
         $url = LienFront::base().'/app';
 
         return (new MailMessage)
-            ->subject(__('notifications.tenant_welcome.subject', ['reference' => $reference]))
+            ->subject($this->titre($reference))
             ->greeting(__('notifications.tenant_welcome.greeting'))
             ->line(__('notifications.tenant_welcome.intro', ['reference' => $reference]))
             ->line(__('notifications.tenant_welcome.body'))
             ->action(__('notifications.tenant_welcome.action'), $url)
             ->salutation(__('notifications.salutation'));
+    }
+
+    /** TCK-3766 (P324.09) — un locataire déjà dans les lieux apprend que son bail est actif, sans « Bienvenue chez vous ». */
+    private function titre(string $reference): string
+    {
+        $cle = RepriseDuBail::dejaDansLesLieux($this->lease) ? 'subject_deja_en_place' : 'subject';
+
+        return __('notifications.tenant_welcome.'.$cle, ['reference' => $reference]);
     }
 
     /**
@@ -73,7 +82,7 @@ class TenantWelcomeNotification extends Notification implements ShouldQueue
             'lease_id' => $this->lease->id,
             'kind' => self::KIND,
             'reference_number' => $this->lease->reference_number,
-            'title' => __('notifications.tenant_welcome.subject', ['reference' => $reference]),
+            'title' => $this->titre($reference),
             'body' => __('notifications.tenant_welcome.intro', ['reference' => $reference]),
         ];
     }

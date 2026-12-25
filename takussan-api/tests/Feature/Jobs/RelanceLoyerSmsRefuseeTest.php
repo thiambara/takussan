@@ -107,7 +107,7 @@ class RelanceLoyerSmsRefuseeTest extends TestCase
     private function echeance(): LeasePayment
     {
         $tenant = Customer::factory()->create(['user_id' => null, 'phone' => '+221 77 123 45 67']);
-        $lease = Lease::factory()->active()->create(['tenant_id' => $tenant->id]);
+        $lease = Lease::factory()->active()->create(['tenant_id' => $tenant->id, 'signed_at' => now()->subYear()]);
 
         return LeasePayment::factory()->create([
             'lease_id' => $lease->id,

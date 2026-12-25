@@ -146,6 +146,11 @@ describe('gestePrincipal — un geste par état et par lecteur (TCK-2645)', () =
 });
 
 describe('gestesSecondaires — « ⋯ » et la carte Actions (TCK-2645, TCK-3011)', () => {
+  it('« Émettre des loyers manquants » suit `issue_missing_rents` (TCK-3758)', () => {
+    expect(gestesSecondaires(bail({ abilities: GESTION }))).not.toContain('loyersManquants');
+    expect(gestesSecondaires(bail({ abilities: { ...GESTION, issue_missing_rents: true } }))).toContain('loyersManquants');
+  });
+
   it('« Générer l’échéancier » suit `generate_schedule` : l’API dit s’il existe déjà', () => {
     expect(gestesSecondaires(bail({ abilities: { ...GESTION, generate_schedule: true } }))).toContain('generer');
     expect(gestesSecondaires(bail())).not.toContain('generer');

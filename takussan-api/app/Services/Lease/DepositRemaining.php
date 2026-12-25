@@ -20,7 +20,8 @@ use Illuminate\Support\Facades\DB;
  * - la chaîne : le bail et les baux qu'il renouvelle (`renewed_from_lease_id`), au plus
  *   `MAX_CHAIN_DEPTH × 2` ancêtres, interrompue par un ancêtre supprimé (`find()` le perd aussi) ;
  * - la base : le plus petit du montant écrit au bail et de la caution ENCAISSÉE sur la chaîne
- *   (échéances `deposit` payées, `LeasePayment::scopePaidDepositMovements`) ;
+ *   (échéances `deposit` payées, `LeasePayment::scopePaidDepositMovements`, et caution déclarée versée avant Takussan,
+ *   `Lease::scopeCautionReprise`) ;
  * - moins ce que la chaîne a rendu (`deposit_refunded_amount`) et retenu (factures de retenue
  *   vivantes, liées à un reversement au locataire hors constaté, {@see Lease::liveDepositRetention()}) ;
  * - arrondi au centime, jamais négatif.
@@ -51,7 +52,10 @@ final class DepositRemaining
 
         $collected = "COALESCE((SELECT SUM(dp.amount) FROM lease_payments dp
                 WHERE dp.lease_id IN (SELECT id FROM dep_chain) AND dp.deleted_at IS NULL
-                AND dp.status = {$paid} AND dp.payment_type = {$deposit}), 0)";
+                AND dp.status = {$paid} AND dp.payment_type = {$deposit}), 0)
+                + COALESCE((SELECT SUM(cr.deposit_amount) FROM leases cr
+                WHERE cr.id IN (SELECT id FROM dep_chain) AND cr.deleted_at IS NULL
+                AND cr.deposit_settled AND cr.signed_at IS NOT NULL), 0)";
 
         $refunded = 'COALESCE((SELECT SUM(COALESCE(rl.deposit_refunded_amount, 0)) FROM leases rl
                 WHERE rl.id IN (SELECT id FROM dep_chain)), 0)';

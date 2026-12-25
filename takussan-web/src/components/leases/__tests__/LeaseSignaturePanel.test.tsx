@@ -14,7 +14,7 @@ import type { Lease, LeaseSignature } from '@/types/lease';
 
 const { appels, mutation } = vi.hoisted(() => ({
   appels: {
-    request: vi.fn(async () => ({ data: {} })),
+    request: vi.fn(async (_vars?: unknown) => ({ data: {} })),
     sendCode: vi.fn(async (_vars: unknown) => ({ data: { channel: 'mail', destination: 'a•••@exemple.sn' } })),
     sign: vi.fn(async (_vars: unknown) => ({ data: { status: 'pending_signature' } })),
     activate: vi.fn(async (_vars: unknown) => ({ data: { status: 'active' } })),
@@ -26,7 +26,7 @@ const { appels, mutation } = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/queries/leases', () => ({
-  useRequestLeaseSignature: mutation(() => appels.request()),
+  useRequestLeaseSignature: mutation((v) => appels.request(v)),
   useSendLeaseSignatureCode: mutation((v) => appels.sendCode(v)),
   useSignLease: mutation((v) => appels.sign(v)),
   useActivateLease: mutation((v) => appels.activate(v)),
@@ -301,5 +301,42 @@ describe('LeaseSignaturePanel (TCK-596 §4B)', () => {
     rerender(withIntl(<LeaseSignaturePanel lease={bail({ status: 'draft', conclusion_refusal: null, can_request_signature: true })} />));
     expect(screen.queryByText(/Ce bien est archivé ou vendu/)).toBeNull();
     expect(screen.getByRole('button', { name: 'Demander la signature' })).toBeInTheDocument();
+  });
+});
+
+describe('un bail déjà commencé (ADR-0152, TCK-3756)', () => {
+  const question = { months: { from: '2026-01', to: '2027-01' }, deposit: true, declared: false };
+
+  it('n’envoie rien sans réponse, et le dit sous chaque champ', async () => {
+    render(withIntl(<LeaseSignaturePanel lease={bail({ status: 'draft', contract_sha256: null, can_request_signature: true, settlement_question: question })} />));
+
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Demander la signature' })));
+
+    expect(appels.request).not.toHaveBeenCalled();
+    expect(screen.getAllByText('Choisissez une réponse.')).toHaveLength(2);
+  });
+
+  it('renvoie la réponse déjà donnée à la demande suivante, et avec le contrat papier', async () => {
+    const lease = bail({
+      can_request_signature: true,
+      can_activate_on_paper: true,
+      settlement_question: { ...question, declared: true },
+      settlement: { rent_settled_until: null, deposit_settled: true, arrears_rent: 350_000, declared_at: '2026-10-08T10:00:00Z' },
+    });
+    render(withIntl(<LeaseSignaturePanel lease={lease} />));
+    const attendu = { rent_settled_until: 'none', deposit_settled: true, arrears_rent: 350_000 };
+
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Figer à nouveau le contrat' })));
+    expect(appels.request).toHaveBeenCalledWith(attendu);
+
+    const contrat = new File(['x'], 'bail.pdf', { type: 'application/pdf' });
+    fireEvent.change(screen.getByLabelText(/contrat/i), { target: { files: [contrat] } });
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: /activer/i })));
+    expect(appels.activate).toHaveBeenCalledWith({ contract: contrat, ...attendu });
+  });
+
+  it('ne demande rien quand l’API ne pose pas la question', () => {
+    render(withIntl(<LeaseSignaturePanel lease={bail({ can_request_signature: true, settlement_question: null })} />));
+    expect(screen.queryByTestId('declaration-de-reprise')).toBeNull();
   });
 });

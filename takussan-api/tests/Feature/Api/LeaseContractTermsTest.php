@@ -718,7 +718,7 @@ class LeaseContractTermsTest extends TestCase
         $this->renderingWhile(fn () => Lease::query()->whereKey($lease->id)->update(['late_fee_percent' => 40, 'late_fee_grace_days' => 0]));
         Sanctum::actingAs($lease->landlord);
 
-        $this->postJson("/api/leases/{$lease->id}/signature-request")
+        $this->postJson("/api/leases/{$lease->id}/signature-request", ['rent_settled_until' => 'none', 'deposit_settled' => '0'])
             ->assertStatus(409)->assertJsonPath('code', 'lease_signature.terms_changed');
 
         $this->assertNothingFrozen($lease);
@@ -733,7 +733,7 @@ class LeaseContractTermsTest extends TestCase
         $this->renderingWhile(fn () => Lease::query()->whereKey($lease->id)->update(['early_termination_penalty_months' => 6]));
         Sanctum::actingAs($lease->landlord);
 
-        $this->postJson("/api/leases/{$lease->id}/signature-request")
+        $this->postJson("/api/leases/{$lease->id}/signature-request", ['rent_settled_until' => 'none', 'deposit_settled' => '0'])
             ->assertStatus(409)->assertJsonPath('code', 'lease_signature.terms_changed');
 
         $this->assertNothingFrozen($lease);
@@ -748,7 +748,7 @@ class LeaseContractTermsTest extends TestCase
         $this->renderingWhile(fn () => $lease->guarantors()->attach($guarantor->id));
         Sanctum::actingAs($lease->landlord);
 
-        $this->postJson("/api/leases/{$lease->id}/signature-request")
+        $this->postJson("/api/leases/{$lease->id}/signature-request", ['rent_settled_until' => 'none', 'deposit_settled' => '0'])
             ->assertStatus(409)->assertJsonPath('code', 'lease_signature.terms_changed');
 
         $this->assertNothingFrozen($lease);
@@ -761,7 +761,7 @@ class LeaseContractTermsTest extends TestCase
         $this->renderingWhile(fn () => null);
         Sanctum::actingAs($lease->landlord);
 
-        $this->postJson("/api/leases/{$lease->id}/signature-request")->assertOk();
+        $this->postJson("/api/leases/{$lease->id}/signature-request", ['rent_settled_until' => 'none', 'deposit_settled' => '0'])->assertOk();
 
         $this->assertNotNull($lease->fresh()->contract_sha256);
         $this->assertCount(1, $lease->fresh()->getMedia('signed_contract'));
