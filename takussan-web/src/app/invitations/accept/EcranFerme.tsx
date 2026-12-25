@@ -11,6 +11,7 @@ import { DeclarerEntree } from '@/components/entree/CoqueDEntree';
 import { useDecalageDuClavier } from '@/components/entree/useDecalageDuClavier';
 import { Button } from '@/components/ui/button';
 import { useCurrentLocale } from '@/i18n/hooks';
+import { usePhraseOuDelai } from '@/hooks/usePhraseOuDelai';
 import { ApiError } from '@/lib/api';
 import type { InvitationFermee } from '@/lib/invitation-apercu';
 import { demanderNouvelleInvitation } from '@/lib/invitation-code';
@@ -53,13 +54,23 @@ function telephoneAffiche(telephone: string): string {
   return formaterTelephone(telephone).replace(/^\+221 /, '');
 }
 
-export function EcranFerme({ etat, fermee = null, jeton = null }: { readonly etat: EtatDuLien; readonly fermee?: InvitationFermee | null; readonly jeton?: string | null }) {
+interface EcranFermeProps {
+  readonly etat: EtatDuLien;
+  readonly fermee?: InvitationFermee | null;
+  readonly jeton?: string | null;
+  /** TCK-3793 — la phrase d'un aperçu refusé qui dit quand revenir ; sinon le texte de l'état. */
+  readonly message?: string | null;
+}
+
+export function EcranFerme({ etat, fermee = null, jeton = null, message = null }: EcranFermeProps) {
   const t = useTranslations('invitationAccept.ferme');
   const format = useFormatter();
   const router = useRouter();
+  const phraseOuDelai = usePhraseOuDelai();
   const locale = useCurrentLocale();
   const decalage = useDecalageDuClavier();
   const [demande, setDemande] = useState<'pret' | 'envoi' | 'envoyee' | 'trop' | 'echec'>('pret');
+  const [refus, setRefus] = useState<unknown>(null);
 
   const Icone = ICONES[etat];
   const agence = fermee?.agence ?? null;
@@ -80,6 +91,7 @@ export function EcranFerme({ etat, fermee = null, jeton = null }: { readonly eta
         setDemande('pret');
         return;
       }
+      setRefus(err);
       setDemande(err instanceof ApiError && err.status === 429 ? 'trop' : 'echec');
     }
   }
@@ -103,7 +115,7 @@ export function EcranFerme({ etat, fermee = null, jeton = null }: { readonly eta
           ? agence
             ? t('acceptee.texte', { agence: agence.nom })
             : t('acceptee.texteSans')
-          : t(`${etat}.texte`);
+          : (message ?? t(`${etat}.texte`));
 
   const appeler = telephone ? (
     <p className="flex min-h-11 items-center justify-center gap-1.5 text-sm text-muted-foreground lg:min-h-0">
@@ -182,7 +194,7 @@ export function EcranFerme({ etat, fermee = null, jeton = null }: { readonly eta
       ) : null}
       {demande === 'trop' || demande === 'echec' ? (
         <p role="alert" className="mt-3 text-sm text-destructive">
-          {demande === 'trop' ? t('expiree.trop') : t('expiree.echec')}
+          {phraseOuDelai(refus, demande === 'trop' ? t('expiree.trop') : t('expiree.echec'))}
         </p>
       ) : null}
 

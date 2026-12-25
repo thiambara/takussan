@@ -13,6 +13,7 @@ import { LienMort } from '@/components/lien-public/LienMort';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { usePhraseOuDelai } from '@/hooks/usePhraseOuDelai';
 import { ApiError } from '@/lib/api';
 import { CORPS_SOUS_LA_BARRE } from '@/lib/barre-sur-le-clavier';
 import { SuiviDeLaFenetre } from '@/lib/fenetre';
@@ -31,7 +32,7 @@ type Etat =
   | { readonly kind: 'gone' }
   | { readonly kind: 'fileMissing' }
   | { readonly kind: 'notFound' }
-  | { readonly kind: 'error' };
+  | { readonly kind: 'error'; readonly refus: unknown };
 
 /** L'état que nomme une réponse d'erreur de l'API ; `null` pour une erreur sans état propre. */
 function etatDeLErreur(err: unknown, motDePasseEnvoye: boolean): Etat | null {
@@ -72,12 +73,14 @@ export function ShareReception({ token }: ShareReceptionProps) {
   const tL = useTranslations('lienPublic.document');
   const format = useFormatter();
   const fmt = useFormatteurs();
+  const phraseOuDelai = usePhraseOuDelai();
   const [etat, setEtat] = useState<Etat>({ kind: 'loading' });
   const [motDePasse, setMotDePasse] = useState('');
   const [motDePasseValide, setMotDePasseValide] = useState<string | undefined>(undefined);
   const [envoi, setEnvoi] = useState(false);
   const [telechargement, setTelechargement] = useState(false);
-  const [erreurTelechargement, setErreurTelechargement] = useState(false);
+  /** Le refus du téléchargement, `null` tant qu'aucun n'a échoué. */
+  const [refusTelechargement, setRefusTelechargement] = useState<{ readonly err: unknown } | null>(null);
   const [tentative, setTentative] = useState(0);
 
   useEffect(() => {
@@ -87,7 +90,7 @@ export function ShareReception({ token }: ShareReceptionProps) {
         if (!annule) setEtat({ kind: 'ready', doc });
       })
       .catch((err: unknown) => {
-        if (!annule) setEtat(etatDeLErreur(err, false) ?? { kind: 'error' });
+        if (!annule) setEtat(etatDeLErreur(err, false) ?? { kind: 'error', refus: err });
       });
     return () => {
       annule = true;
@@ -104,7 +107,7 @@ export function ShareReception({ token }: ShareReceptionProps) {
         setMotDePasseValide(motDePasse);
         setEtat({ kind: 'ready', doc });
       } catch (err) {
-        setEtat(etatDeLErreur(err, true) ?? { kind: 'error' });
+        setEtat(etatDeLErreur(err, true) ?? { kind: 'error', refus: err });
       } finally {
         setEnvoi(false);
       }
@@ -115,7 +118,7 @@ export function ShareReception({ token }: ShareReceptionProps) {
   const telecharger = useCallback(
     async (doc: SharedDocument) => {
       setTelechargement(true);
-      setErreurTelechargement(false);
+      setRefusTelechargement(null);
       try {
         const fichier = await downloadSharedDocument(token, motDePasseValide);
         const url = URL.createObjectURL(fichier);
@@ -130,7 +133,7 @@ export function ShareReception({ token }: ShareReceptionProps) {
         // Un lien épuisé ENTRE la lecture et le téléchargement est un état, pas une panne.
         const nomme = etatDeLErreur(err, motDePasseValide !== undefined);
         if (nomme) setEtat(nomme);
-        else setErreurTelechargement(true);
+        else setRefusTelechargement({ err });
       } finally {
         setTelechargement(false);
       }
@@ -211,7 +214,7 @@ export function ShareReception({ token }: ShareReceptionProps) {
         {enTete}
         <div className="px-5 py-10">
           <ErrorState
-            message={t('error')}
+            message={phraseOuDelai(etat.refus, t('error'))}
             onRetry={() => {
               setEtat({ kind: 'loading' });
               setTentative((n) => n + 1);
@@ -327,7 +330,7 @@ export function ShareReception({ token }: ShareReceptionProps) {
         {restants !== null ? <p className="mt-6 text-[0.8125rem] leading-relaxed text-muted-foreground">{tL('compte')}</p> : null}
       </section>
       <BasDeLien>
-        {erreurTelechargement ? <ErrorState message={t('downloadError')} /> : null}
+        {refusTelechargement ? <ErrorState message={phraseOuDelai(refusTelechargement.err, t('downloadError'))} /> : null}
         <Button
           size="lg"
           className="h-12 w-full text-[0.9375rem] font-semibold"

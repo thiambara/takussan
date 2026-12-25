@@ -13,6 +13,7 @@ import { EnTeteDeLien } from '@/components/lien-public/EnTeteDeLien';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import { usePhraseOuDelai } from '@/hooks/usePhraseOuDelai';
 import { ApiError, codeMetierDe } from '@/lib/api';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import {
@@ -52,7 +53,7 @@ type Etat =
   | { readonly kind: 'mort'; readonly cause: CauseDuLienMort }
   | { readonly kind: 'suspendue' }
   | { readonly kind: 'tropDeTentatives' }
-  | { readonly kind: 'erreur' };
+  | { readonly kind: 'erreur'; readonly refus?: unknown };
 
 /** La clé i18n de chaque geste du registre (`lienPublic.action.gestes.*`). */
 const CLE_DU_GESTE: Readonly<Record<GesteDuLien, 'visite' | 'intervention' | 'etatDesLieux'>> = {
@@ -100,6 +101,7 @@ function estUnGeste(g: unknown): g is GesteDuLien {
 export function PageDuLienDAction({ jeton }: { readonly jeton: string }) {
   const t = useTranslations('lienPublic.action');
   const tCoque = useTranslations('lienPublic.coque');
+  const phraseOuDelai = usePhraseOuDelai();
   const [etat, setEtat] = useState<Etat>({ kind: 'chargement' });
   const [tentative, setTentative] = useState(0);
 
@@ -118,7 +120,7 @@ export function PageDuLienDAction({ jeton }: { readonly jeton: string }) {
         const cause = lienMortDe(err);
         if (cause) return setEtat({ kind: 'mort', cause });
         if (agenceSuspendueDe(err)) return setEtat({ kind: 'suspendue' });
-        setEtat(err instanceof ApiError && err.status === 429 ? { kind: 'tropDeTentatives' } : { kind: 'erreur' });
+        setEtat(err instanceof ApiError && err.status === 429 ? { kind: 'tropDeTentatives' } : { kind: 'erreur', refus: err });
       });
     return () => {
       annule = true;
@@ -225,7 +227,7 @@ export function PageDuLienDAction({ jeton }: { readonly jeton: string }) {
       <>
         <EnTeteDeLien mention={mention} />
         <div className="px-5 py-10" data-testid="lien-erreur">
-          <ErrorState message={t('erreur')} onRetry={reessayer} retryLabel={tCoque('reessayer')} />
+          <ErrorState message={phraseOuDelai(etat.refus, t('erreur'))} onRetry={reessayer} retryLabel={tCoque('reessayer')} />
         </div>
       </>
     );
