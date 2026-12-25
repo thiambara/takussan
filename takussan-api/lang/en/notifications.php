@@ -254,6 +254,8 @@ return [
         'greeting' => 'Hello,',
         'intro' => 'Your booking request #:reference for :property has expired.',
         'expired_reason' => 'The reservation request was not responded to within the agency\'s specified timeframe.',
+        // TCK-3605 — a suspended agency was not late: it could not answer.
+        'agency_suspended_reason' => 'The agency managing this property is suspended: it could not answer your request.',
         'next_steps' => 'You may submit a new booking request if the property is still available.',
         'unknown_property' => 'Unknown property',
     ],

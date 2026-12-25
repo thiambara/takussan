@@ -5,6 +5,7 @@ namespace App\Services\Booking;
 use App\Models\Booking;
 use App\Models\BookingCounterOffer;
 use App\Models\BookingPayment;
+use App\Models\Enums\AgencyStatus;
 use App\Models\Enums\BookingKind;
 use App\Models\Enums\BookingStatus;
 use App\Models\Enums\ContractType;
@@ -213,6 +214,10 @@ final class GestesDeLaReservation
     {
         $paiement = (clone $paiement)->setRelation('booking', $booking);
 
+        if ($booking->agency?->status === AgencyStatus::Suspended && self::engageUneDemande($booking, $paiement)) {
+            return false;
+        }
+
         return app(PaymentGatewayService::class)->isPayable($paiement) && $lecteur->can('pay', $paiement);
     }
 
@@ -319,9 +324,25 @@ final class GestesDeLaReservation
             return false;
         }
 
-        $creeeParLeClient = $paiement->collector_id !== null && $paiement->collector_id === $booking->customer?->user_id;
+        return ! self::dejaOuvert($paiement);
+    }
 
-        return ! $creeeParLeClient && empty($paiement->metadata['gateway']['transaction_id']);
+    /** Le client a déjà créé cette ligne, ou un checkout y est émis : ce paiement suit son cours. */
+    private static function dejaOuvert(BookingPayment $paiement): bool
+    {
+        $creeeParLeClient = $paiement->collector_id !== null && $paiement->collector_id === $paiement->booking?->customer?->user_id;
+
+        return $creeeParLeClient || ! empty($paiement->metadata['gateway']['transaction_id']);
+    }
+
+    /**
+     * TCK-3605 (P295.04 ; ADR-0048, amendement du 2026-12-25) — engager le PREMIER paiement d'une demande encore en
+     * attente, quelle que soit sa nature : une agence suspendue ne peut plus l'accepter, l'argent n'y entre donc pas.
+     * Ne dit rien de l'agence : l'appelant la juge.
+     */
+    public static function engageUneDemande(Booking $booking, ?BookingPayment $paiement = null): bool
+    {
+        return self::decidable($booking) && ($paiement === null || ! self::dejaOuvert($paiement));
     }
 
     /**
@@ -418,7 +439,7 @@ final class GestesDeLaReservation
             && in_array($booking->status, self::STATUTS_DU_DOSSIER_OUVERT, true);
     }
 
-    private static function estLeClient(User $user, Booking $booking): bool
+    public static function estLeClient(User $user, Booking $booking): bool
     {
         return $booking->customer?->user_id !== null && (int) $booking->customer->user_id === (int) $user->id;
     }

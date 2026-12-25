@@ -255,6 +255,8 @@ return [
         'greeting' => 'Bonjour,',
         'intro' => 'Votre demande de réservation #:reference pour :property a expiré.',
         'expired_reason' => 'La demande de réservation n\'a pas reçu de réponse dans le délai imparti par l\'agence.',
+        // TCK-3605 — l'agence suspendue n'a pas « tardé » : elle ne pouvait pas répondre.
+        'agency_suspended_reason' => "L'agence qui gère ce bien est suspendue : elle ne pouvait pas répondre à votre demande.",
         'next_steps' => 'Vous pouvez soumettre une nouvelle demande si le bien est toujours disponible.',
         'unknown_property' => 'Bien inconnu',
     ],

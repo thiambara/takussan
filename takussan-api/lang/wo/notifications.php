@@ -253,6 +253,8 @@ return [
         'greeting' => 'Salaam,',
         'intro' => 'Sa laaj reservation #:reference ci :property dafa faat.',
         'expired_reason' => 'Laaj bi dafa baña am xalu lu ko jàpp ci diiwaan bi agence bi teg.',
+        // TCK-3605 — l'agence suspendue n'a pas « tardé » : elle ne pouvait pas répondre.
+        'agency_suspended_reason' => "L'agence qui gère ce bien est suspendue : elle ne pouvait pas répondre à votre demande.",
         'next_steps' => 'Moo man laa laaj waat bu bees su dëkku bi dafa am.',
         'unknown_property' => 'Dëkku bu xamul',
     ],
