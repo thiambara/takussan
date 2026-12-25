@@ -9209,7 +9209,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un état des lieux contesté : ni l'agence, ni l'autre partie, ni le fil ne l'apprennent
 - Réf : P321.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : avis et événement neufs, destinataires à choisir
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Model/InventoryService.php:248-265` (`dispute`), `takussan-api/app/Http/Controllers/Api/InventoryController.php:318-328`, `takussan-api/app/Services/Messaging/CodesDuFil.php:102-108`, `takussan-web/src/messages/fr.json:9662-9666`
 - Constat :
@@ -9220,10 +9220,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - La signature retirée, elle, prévient son signataire depuis TCK-3553 (lu).
   - Établi comment : lecture, puis test temporaire.
 - Piste : un avis à l'autre partie et à l'auteur de l'état des lieux, à défaut aux administrateurs actifs (la règle de TCK-3533), et un événement `inventory.disputed` dans le fil, sans le motif, qui clôt les signatures attendues (voir P321.02). Tests : contesté avant et après signature → un avis à chacun, sauf à l'auteur du geste.
+- Mesure (2026-12-25, 40205dc12, mesureur) : relu `dispute` (l. 248-265), `CodesDuFil` et `InventoryStatus::Disputed`, que seul `dispute` écrit dans `app/` ; aucun ticket ne traite l'avis (`grep` de P321, TCK-3533 et TCK-3553 dans `docs/backlog/tickets`). Test PHP temporaire (retiré ; base de test, charge 10 sur 8 cœurs), contestation du locataire par HTTP, avant signature puis après signature complète → 200, `disputed`, aucune ligne de cloche pour le bailleur, l'auteur (`conducted_by`) ni un administrateur ; le fil finit sur `inventory.awaiting_signature` dans un cas, `inventory.signed` dans l'autre. Témoin : la dernière signature écrit bien une ligne à chacun des trois comptes attendus. Le constat tient en entier. Classement : V7, un avis et un événement neufs, avec leurs textes ; ni `docs/features.md` ni l'ADR-0098 ne disent qui est prévenu d'une contestation. Recommandation : la règle de TCK-3533 (l'auteur, à défaut les administrateurs actifs) plus l'autre partie, sans le motif dans l'avis.
 
 ### Le fil dit encore « À vous » pour un geste devenu impossible : état des lieux contesté, loyer annulé
 - Réf : P321.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : événements neufs du fil, avec leurs textes
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Messaging/NonLus.php:103-125`, `takussan-api/app/Services/Messaging/CodesDuFil.php:95-108`, `takussan-api/app/Services/Lease/LeaseExitScheduleService.php:62`, `takussan-api/app/Services/Lease/LeaseRenewalService.php:285-333`
 - Constat :
@@ -9234,10 +9235,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le bailleur et l'agent restent attendus de même pour l'état des lieux (mesuré, 1 non-lu chacun). Lire le fil efface le non-lu ; « À vous » reste jusqu'à « Traité » (lu, `FileDuFil`).
   - Établi comment : lecture, puis test temporaire ; la résiliation est jouée par `LeaseService::terminate`.
 - Piste : écrire l'événement de clôture à chaque sortie d'état qui rend le geste impossible (`inventory.disputed`, `lease_payment.cancelled`). Garde : un test qui, pour chaque code `attend`, énumère les statuts où le geste est refusé et exige un événement qui l'éteint ; `CloturesDuFilArchitectureTest` ne vérifie que l'existence d'au moins une clôture.
+- Mesure (2026-12-25, 40205dc12, mesureur) : relu `NonLus::gesteAttenduDe`, qui ne lit que des messages et jamais l'état de l'objet, le catalogue, `cancelAfterExit` et `handOver`, qui annulent sans écrire d'événement d'échéance. Test PHP temporaire (retiré ; base de test, charge 10 sur 8 cœurs) → état des lieux contesté avant signature : le fil reste à 1 non-lu et « À vous » pour le locataire, le bailleur et l'agent, et signer rend 409 `inventory.cannot_sign` ; loyer annoncé à J-3 puis `cancelled`, par `LeaseService::terminate` et par `POST …/renew` : 1 non-lu et « À vous » pour le locataire dans les deux cas. Le constat tient ; le renouvellement, lu par l'explorateur, est maintenant mesuré. Précision : contesté après la signature complète, le fil est « à jour », car `inventory.signed` a déjà clos l'attente. Classement : V7, `inventory.disputed` et `lease_payment.cancelled` ajoutent au fil des lignes visibles et leurs textes ; éteindre l'attente en relisant l'état de l'objet, sans texte, changerait la règle de lecture d'ADR-0128. Recommandation : les deux événements de clôture, avec P321.01.
 
 ### Un état des lieux envoyé en signature n'avertit les signataires que dans le fil : ni cloche, ni e-mail
 - Réf : P321.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : avis neuf, à qui et quand
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Model/InventoryService.php:110-148` (`submit`), `takussan-api/app/Services/Inventory/InventorySignatureService.php:192-208`, `takussan-api/app/Services/Pont/LiensDAction.php:158-175`
 - Constat :
@@ -9248,10 +9250,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Seul filet : un rappel au locataire sept jours après l'entrée, pour une entrée seulement (lu, `tenant-onboarding:remind`). Une sortie n'en a aucun, alors qu'elle précède la restitution de la caution.
   - Établi comment : lecture, puis test temporaire.
 - Piste : un avis « état des lieux à signer » par cloche et e-mail à chaque partie dont la signature manque, à la soumission et après la première signature, sans doublon avec le lien du pont. Test : soumis → locataire et bailleur avertis, pas l'auteur ; après la signature de l'un → l'autre seul.
+- Mesure (2026-12-25, 40205dc12, mesureur) : relu `submit` (l. 110-141), qui n'appelle que `FilDeLObjet::parler`. Test PHP temporaire (retiré ; base de test, charge 10 sur 8 cœurs), soumission par l'agent par HTTP → 200, aucune ligne de cloche pour le locataire, le bailleur, l'agent ni l'administrateur ; 1 non-lu et « À vous » pour les trois premiers ; après la signature du locataire, toujours aucune ligne pour le bailleur. La dernière signature, elle, avise (`inventory.signed_pdf_available`). Le constat tient. L'e-mail n'a pas été sondé à part : aucun envoi n'est écrit sur ce chemin (lu). Classement : V7, un avis et un texte neufs sur deux canaux, à articuler avec le lien du pont ; aucune spec ne l'écrit. Recommandation : suivre le bail, un avis à chaque partie qui doit encore signer, jamais à l'auteur du geste.
 
 ### Le locataire donne congé : ni l'agent du bail ni l'administrateur ne reçoivent d'avis
 - Réf : P321.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : destinataires élargis et événement neuf
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Listeners/Lease/NotifyOnEarlyTermination.php:38-60`, `takussan-api/app/Listeners/Lease/EcritLePreavisDansLeFil.php:19-24`, `takussan-api/app/Services/Messaging/CodesDuFil.php:100`
 - Constat :
@@ -9261,10 +9264,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - mesuré, préavis repris par le locataire → 200, bail `active`, mêmes deux destinataires. Aucun événement ne le dit : le fil garde « Un préavis a été donné, effectif le … ».
   - Établi comment : lecture, puis test temporaire.
 - Piste : ajouter l'agent du bail, à défaut les administrateurs actifs, aux trois étapes, sauf l'auteur du geste ; un événement `lease.notice_withdrawn` quand le préavis est repris. Tests : congé donné puis repris par le locataire → l'agent averti deux fois, le fil à jour.
+- Mesure (2026-12-25, 40205dc12, mesureur) : relu `NotifyOnEarlyTermination` (`tenant.user` et `landlord` seuls) et `EcritLePreavisDansLeFil`, qui n'écoute que la demande. Test PHP temporaire (retiré ; base de test, charge 10 sur 8 cœurs), congé donné puis repris par le locataire par HTTP → 201 puis 200, bail revenu `active` ; à chaque étape une ligne de cloche au locataire et une au bailleur, aucune à l'agent du bail ni à l'administrateur ; 0 non-lu pour l'agent ; le fil ne porte que `lease.notice_given`. Le constat tient en entier. `LeaseEarlyTerminationDeliveryTest` (P75.04, TCK-1129) fige les deux destinataires : il devra changer. Classement : V7, élargir les destinataires change qui est prévenu, et `lease.notice_withdrawn` est un texte neuf du fil ; `docs/features.md` ne prévoit que la file « À traiter ». Recommandation : l'agent du bail, à défaut les administrateurs actifs, sauf l'auteur du geste.
 
 ### Le prestataire refuse ou est retiré : le locataire garde une date de passage que personne ne tiendra
 - Réf : P321.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : avis neuf au demandeur, sort de la date à trancher
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Listeners/Maintenance/NotifyMaintenanceParticipants.php:112-116`, `takussan-api/app/Services/Model/MaintenanceRequestService.php:295-328` (`decline`), `:148-181` (`assign`), `takussan-web/src/components/maintenance/fiche/FicheDIntervention.tsx:299`
 - Constat :
@@ -9274,10 +9278,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le retrait du prestataire par l'agence ne prévient que lui (lu, `CAUSE_UNASSIGNED`).
   - Établi comment : lecture, puis test temporaire pour le refus ; le retrait est lu.
 - Piste : quand un créneau était annoncé, dire au demandeur que le passage n'est plus assuré, sans le motif ni le nom ; décider si `scheduled_at` tombe avec le prestataire. Tests : refus et retrait, avec et sans créneau.
+- Mesure (2026-12-25, 40205dc12, mesureur) : relu `plan()` (`CAUSE_DECLINED` : donneurs d'ordre seuls ; `CAUSE_UNASSIGNED` : ancien prestataire seul), `decline` et `assign`, qui ne touchent pas `scheduled_at`. Test PHP temporaire (retiré ; base de test, charge 10 sur 8 cœurs), agent qui assigne avec un passage dans deux jours → deux avis au locataire (`maintenance.step_assigned_scheduled`, `maintenance.schedule_changed`) ; puis refus du prestataire, ou retrait par l'agent → `open`, sans assigné, aucun avis au locataire, 0 non-lu, et `scheduled_at` toujours rendu au locataire par `GET /api/maintenance-requests/{id}`. Le constat tient, et le retrait est maintenant mesuré. Précision (lu, `app/maintenance/[id]/page.tsx`) : `FicheDIntervention`, citée, est l'écran du personnel ; la fiche du locataire est `MaintenanceDetail`, qui affiche la date de même (l. 110). Classement : V7, un avis neuf au demandeur, et la `Piste` laisse à trancher si la date tombe avec le prestataire. Recommandation : effacer `scheduled_at` au refus comme au retrait, et n'avertir que si un passage était annoncé.
 
 ### Le bailleur approuve ou refuse le devis que l'agence lui a soumis, et l'agence n'en est pas avertie
 - Réf : P321.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : avis neuf à l'agence, destinataires à choisir
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Listeners/Maintenance/NotifyMaintenanceParticipants.php:120-123`, `takussan-api/app/Services/Maintenance/MaintenanceQuoteWorkflow.php` (`approveQuote`, `rejectQuote`)
 - Constat :
@@ -9287,10 +9292,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - L'agence peut relancer le bailleur (lu, `docs/features.md:399`), mais rien ne lui dit qu'il a répondu. Après un refus, c'est à elle de demander un autre devis.
   - Établi comment : lecture, puis test temporaire.
 - Piste : avertir l'équipe qui tient `maintenance.assign` quand c'est le bailleur qui tranche, avec le motif en cas de refus, jamais l'auteur du geste. Tests : bailleur qui approuve, bailleur qui refuse, agent qui décide seul (aucun avis neuf).
+- Mesure (2026-12-25, 40205dc12, mesureur) : relu `plan()` (`CAUSE_QUOTE_APPROVED` et `CAUSE_QUOTE_REJECTED` : `$provider` seul), `approveQuote` et `rejectQuote`. Test PHP temporaire (retiré ; base de test, charge 10 sur 8 cœurs), plafond de 50 000, devis de 75 000 approuvé par l'agent (`awaiting_owner`), puis tranché par le bailleur par HTTP → 200 `approved`, et 200 `rejected` : un avis au prestataire seul dans les deux cas ; ni l'agent ni un collègue n'ont d'avis, l'agent a 0 non-lu et le collègue n'a pas le fil dans sa liste. Le constat tient en entier. Classement : V7, un avis neuf dont les destinataires sont à choisir ; ADR-0037 § 7 et `docs/features.md:386` n'écrivent que l'avis au bailleur, pas le retour à l'agence. Recommandation : l'équipe que rend déjà `MaintenanceParticipants::principals`, moins l'auteur, avec le motif en cas de refus, et seulement quand le devis était `awaiting_owner`.
 
 ### Le bail renouvelé par l'agence : le bailleur n'en est averti que par une ligne du fil
 - Réf : P321.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : avis neuf au bailleur
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Listeners/Lease/NotifyTenantOfRenewal.php:17-31`, `takussan-api/app/Services/Lease/LeaseRenewalService.php:319-322`
 - Constat :
@@ -9300,10 +9306,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Quand une signature est exigée, le bailleur est averti par la signature (lu, `LeaseSignatureService`). Le trou ne touche que le renouvellement sans signature.
   - Établi comment : lecture, puis test temporaire.
 - Piste : le même avis au bailleur, dates et loyer compris, sauf s'il est l'auteur du renouvellement. Tests : renouvelé par l'agent → bailleur averti ; par le bailleur → locataire seul.
+- Mesure (2026-12-25, 40205dc12, mesureur) : relu `NotifyTenantOfRenewal` (`tenant.user` seul) ; aucun autre écouteur de `app/Listeners/Lease` ne vise le bailleur au renouvellement. Test PHP temporaire (retiré ; base de test, charge 10 sur 8 cœurs), `POST /api/leases/{id}/renew` par l'agent, sans signature exigée → 201, bail neuf `active` ; une ligne de cloche au locataire, aucune au bailleur, 0 non-lu pour lui, `lease.renewed` seul dans le fil. Le constat tient, et vaut par la route comme par le service. Classement : V7, un avis et un texte neufs pour le bailleur, qu'aucune spec n'écrit ; TCK-2642 a tranché le cas voisin de la révision de loyer, pas celui-ci. Recommandation : le modèle de `NotifyLandlordOfRentReview`, sauf si le bailleur est l'auteur.
 
 ### Une promesse reportée ou annulée ne se signale pas à la personne qui l'attendait
 - Réf : P321.08
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 et V6 : avis ou non-lu, le second revoit ADR-0128 § 5
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/CommitmentController.php:140,165,204`, `takussan-api/app/Services/Messaging/CodesDuFil.php:129-137`, `takussan-api/app/Observers/AnnuleLesEngagementsDeSonObjet.php`
 - Constat :
@@ -9314,3 +9321,4 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - ADR-0130 § 4 écarte la notification poussée pour le rappel, le retard et les relances, qui comptent en non-lu. Il ne dit rien du report ni de l'annulation, qui ne comptent pas (lu).
   - Établi comment : lecture, puis test temporaire.
 - Piste : à trancher : un avis au bénéficiaire, ou un non-lu. Le non-lu demande de revoir ADR-0128 § 5, qui le réserve à qui doit agir. Test : report et annulation par le porteur → le bénéficiaire en a un signal ; l'auteur, non.
+- Mesure (2026-12-25, 40205dc12, mesureur) : relu `confirm`, `cancel` et `update` de `CommitmentController` et `AnnuleLesEngagementsDeSonObjet`, qui n'appellent que `EvenementsDuFil::ecrire`, sans geste attendu. Test PHP temporaire (retiré ; base de test, charge 10 sur 8 cœurs), promesse notée par l'agent au bénéfice du locataire → `message.received` et 1 non-lu ; fil lu, puis report de quatre jours et annulation par HTTP → 200 et 200, aucun avis, 0 non-lu pour le locataire ; le fil porte `commitment.rescheduled` et `commitment.cancelled`. Le constat tient. L'annulation par clôture de l'objet et la confirmation sont lues, non rejouées. ADR-0130 § 4 n'écarte la notification poussée que pour le rappel, le retard et les relances (relu). Classement : V7, la `Piste` laisse le choix entre un avis et un non-lu, et V6, le non-lu demande d'amender ADR-0128 § 5. Recommandation : un avis au bénéficiaire, sauf à l'auteur du geste, qui laisse l'ADR-0128 tel quel ; le dire dans ADR-0130 § 4.
