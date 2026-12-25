@@ -4440,7 +4440,13 @@
         "sansTitre": "repair",
         "titrePreparation": "The agency is preparing the work",
         "titreValides": "The work has been approved",
-        "valides": "Approved"
+        "valides": "Approved",
+        "confirmer": {
+          "titre": "Approve this quote?",
+          "action": "Confirm: {montant}",
+          "texte": "{nom} can start the works. Until they start, the decision can be reopened.",
+          "texteSansNom": "The provider can start the works. Until they start, the decision can be reopened."
+        }
       },
       "parAuteur": "{auteur} · {heure}",
       "refusDuDevis": {
@@ -4448,7 +4454,8 @@
         "envoyer": "Decline the quote",
         "motif": "Reason for declining",
         "titre": "Decline the quote",
-        "motifPlaceholder": "e.g. The amount exceeds the budget planned for this repair"
+        "motifPlaceholder": "e.g. The amount exceeds the budget planned for this repair",
+        "montant": "Quote of {montant}"
       },
       "refusDuGeste": "This action is no longer allowed. The card has been updated.",
       "reservation": {
@@ -6886,7 +6893,8 @@
         "reason_label": "Rejection reason",
         "reason_placeholder": "Please explain why this quote is refused...",
         "reason_min_length": "The reason must be at least 10 characters long",
-        "confirm": "Confirm the rejection"
+        "confirm": "Confirm the rejection",
+        "amount": "Quote of {montant}"
       }
     },
     "intervention": {
@@ -6972,7 +6980,13 @@
         "duration": "{days, plural, =1 {Estimated duration: # day} other {Estimated duration: # days}}",
         "line_label_placeholder": "e.g. Water heater replacement",
         "line_quantity_placeholder": "e.g. 1.5",
-        "line_unit_price_placeholder": "e.g. 25,000"
+        "line_unit_price_placeholder": "e.g. 25,000",
+        "approve_title": "Approve this quote?",
+        "approve_confirm": "Confirm: {montant}",
+        "approve_text": "The provider can start the works. Until they start, the decision can be reopened.",
+        "reopen": "Reopen the decision",
+        "reopen_title": "Reopen the decision?",
+        "reopen_text": "The quote will await a decision again, and the provider will be notified."
       },
       "quote_form": {
         "title": "Submit a quote",
@@ -7240,7 +7254,13 @@
         "motif": "Declining requires a reason; a new quote may then be submitted to you.",
         "echec": "The quote could not be approved.",
         "concurrents": "{agence} consulted {n, plural, one {another tradesperson} =2 {two other tradespeople} =3 {three other tradespeople} other {# other tradespeople}} ({montants}) and recommends this quote.",
-        "concurrentsSansAgence": "The agency consulted {n, plural, one {another tradesperson} =2 {two other tradespeople} =3 {three other tradespeople} other {# other tradespeople}} ({montants}) and recommends this quote."
+        "concurrentsSansAgence": "The agency consulted {n, plural, one {another tradesperson} =2 {two other tradespeople} =3 {three other tradespeople} other {# other tradespeople}} ({montants}) and recommends this quote.",
+        "confirmer": {
+          "titre": "Approve this quote?",
+          "action": "Confirm: {montant}",
+          "texte": "{nom} can start the works. Until they start, the decision can be reopened.",
+          "texteSansNom": "The provider can start the works. Until they start, the decision can be reopened."
+        }
       },
       "enCours": {
         "titre": "In progress on your properties",
@@ -7523,7 +7543,8 @@
         "owner_reminded": "Owner reminded",
         "owner_unavailable": "Reminder impossible: owner left, suspended or unreachable",
         "journal_before": "Before the log",
-        "autre": "Step"
+        "autre": "Step",
+        "status_quote_reopened": "Quote decision reopened"
       },
       "signaleePar": "Reported by {nom}",
       "pieces": "{photos, plural, =0 {{vocal, select, oui {a voice message} other {}}} one {# photo{vocal, select, oui {, a voice message} other {}}} other {# photos{vocal, select, oui {, a voice message} other {}}}}"
@@ -10890,7 +10911,8 @@
         "service_provider_bill_validated": "Job invoice approved",
         "service_provider_bill_rejected": "Job invoice rejected",
         "review_published": "Review published",
-        "commission_reopened": "Commission marked as owed again"
+        "commission_reopened": "Commission marked as owed again",
+        "quote_reopened": "Quote decision reopened"
       },
       "subjectWithId": "{label} #{id}",
       "otherAction": "Other action",
@@ -25267,6 +25289,10 @@
         "awaiting_owner": {
           "title": "Your approval is required: {request}",
           "body": "A quote of {amount} for \"{request}\" exceeds the works ceiling agreed with your agency. Approve or reject it."
+        },
+        "reopened": {
+          "title": "Decision reopened: {request}",
+          "body": "The decision on your quote for the job \"{request}\" has been reopened: it awaits a new decision. Do not start the works."
         }
       },
       "prospect_match": {

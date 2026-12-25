@@ -135,6 +135,7 @@ describe('AC2 — un geste n’existe que par son `ability`, et appelle la route
     const relu = vi.spyOn(client, 'invalidateQueries');
 
     fireEvent.click(screen.getByRole('button', { name: 'Approuver le devis' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Confirmer : / }));
 
     await waitFor(() => expect(apiRequest).toHaveBeenCalledTimes(1));
     expect(cheminsAppeles()).toEqual(['/api/maintenance-requests/4/quote/approve']);

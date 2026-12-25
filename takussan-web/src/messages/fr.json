@@ -4397,7 +4397,13 @@
         "sansTitre": "intervention",
         "titrePreparation": "L’agence prépare les travaux",
         "titreValides": "Les travaux sont validés",
-        "valides": "Validés"
+        "valides": "Validés",
+        "confirmer": {
+          "titre": "Approuver ce devis ?",
+          "action": "Confirmer : {montant}",
+          "texte": "{nom} pourra commencer les travaux. Tant qu’ils n’ont pas commencé, la décision se reprend.",
+          "texteSansNom": "Le prestataire pourra commencer les travaux. Tant qu’ils n’ont pas commencé, la décision se reprend."
+        }
       },
       "parAuteur": "{auteur} · {heure}",
       "refusDuDevis": {
@@ -4405,7 +4411,8 @@
         "envoyer": "Refuser le devis",
         "motif": "Le motif du refus",
         "titre": "Refuser le devis",
-        "motifPlaceholder": "Ex. : Le montant dépasse le budget prévu pour cette réparation"
+        "motifPlaceholder": "Ex. : Le montant dépasse le budget prévu pour cette réparation",
+        "montant": "Devis de {montant}"
       },
       "refusDuGeste": "Ce geste ne vous est plus permis. La carte a été mise à jour.",
       "reservation": {
@@ -6843,7 +6850,8 @@
         "reason_label": "Motif du rejet",
         "reason_placeholder": "Veuillez expliquer pourquoi ce devis est refusé...",
         "reason_min_length": "Le motif doit contenir au moins 10 caractères",
-        "confirm": "Confirmer le rejet"
+        "confirm": "Confirmer le rejet",
+        "amount": "Devis de {montant}"
       }
     },
     "intervention": {
@@ -6929,7 +6937,13 @@
         "duration": "{days, plural, =1 {Durée estimée : # jour} other {Durée estimée : # jours}}",
         "line_label_placeholder": "Ex. : Remplacement du chauffe-eau",
         "line_quantity_placeholder": "Ex. : 1,5",
-        "line_unit_price_placeholder": "Ex. : 25 000"
+        "line_unit_price_placeholder": "Ex. : 25 000",
+        "approve_title": "Approuver ce devis ?",
+        "approve_confirm": "Confirmer : {montant}",
+        "approve_text": "Le prestataire pourra commencer les travaux. Tant qu’ils n’ont pas commencé, la décision se reprend.",
+        "reopen": "Reprendre la décision",
+        "reopen_title": "Reprendre la décision ?",
+        "reopen_text": "Le devis attendra de nouveau une décision, et le prestataire en sera averti."
       },
       "quote_form": {
         "title": "Soumettre un devis",
@@ -7197,7 +7211,13 @@
         "motif": "Un refus demande un motif ; un nouveau devis pourra vous être soumis.",
         "echec": "Le devis n’a pas pu être approuvé.",
         "concurrents": "{agence} a consulté {n, plural, one {un autre artisan} =2 {deux autres artisans} =3 {trois autres artisans} other {# autres artisans}} ({montants}) et recommande ce devis.",
-        "concurrentsSansAgence": "L’agence a consulté {n, plural, one {un autre artisan} =2 {deux autres artisans} =3 {trois autres artisans} other {# autres artisans}} ({montants}) et recommande ce devis."
+        "concurrentsSansAgence": "L’agence a consulté {n, plural, one {un autre artisan} =2 {deux autres artisans} =3 {trois autres artisans} other {# autres artisans}} ({montants}) et recommande ce devis.",
+        "confirmer": {
+          "titre": "Approuver ce devis ?",
+          "action": "Confirmer : {montant}",
+          "texte": "{nom} pourra commencer les travaux. Tant qu’ils n’ont pas commencé, la décision se reprend.",
+          "texteSansNom": "Le prestataire pourra commencer les travaux. Tant qu’ils n’ont pas commencé, la décision se reprend."
+        }
       },
       "enCours": {
         "titre": "En cours sur vos biens",
@@ -7480,7 +7500,8 @@
         "owner_reminded": "Bailleur relancé",
         "owner_unavailable": "Relance impossible : bailleur parti, suspendu ou injoignable",
         "journal_before": "Avant le journal",
-        "autre": "Étape"
+        "autre": "Étape",
+        "status_quote_reopened": "Décision sur le devis reprise"
       },
       "signaleePar": "Signalée par {nom}",
       "pieces": "{photos, plural, =0 {{vocal, select, oui {un message vocal} other {}}} one {# photo{vocal, select, oui {, un message vocal} other {}}} other {# photos{vocal, select, oui {, un message vocal} other {}}}}"
@@ -10890,7 +10911,8 @@
         "service_provider_bill_validated": "Facture d’intervention validée",
         "service_provider_bill_rejected": "Facture d’intervention rejetée",
         "review_published": "Avis publié",
-        "commission_reopened": "Commission remise à payer"
+        "commission_reopened": "Commission remise à payer",
+        "quote_reopened": "Décision sur le devis reprise"
       },
       "subjectWithId": "{label} n° {id}",
       "otherAction": "Autre action",
@@ -25267,6 +25289,10 @@
         "awaiting_owner": {
           "title": "Votre accord est requis : {request}",
           "body": "Un devis de {amount} pour « {request} » dépasse le plafond de travaux convenu avec votre agence. Approuvez-le ou refusez-le."
+        },
+        "reopened": {
+          "title": "Décision reprise : {request}",
+          "body": "La décision sur votre devis pour l'intervention « {request} » est reprise : il attend une nouvelle décision. Ne commencez pas les travaux."
         }
       },
       "prospect_match": {

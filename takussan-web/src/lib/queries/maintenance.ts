@@ -454,6 +454,14 @@ export function useApproveMaintenanceQuote(id: number) {
   );
 }
 
+/** TCK-3712 — la décision se reprend tant que les travaux n'ont pas commencé (`can_reopen_quote`) ; 409 ensuite. */
+export function useReopenMaintenanceQuote(id: number) {
+  return useApiMutation<ApiResponse<MaintenanceRequest>, void>(
+    { path: cheminApi`/api/maintenance-requests/${id}/quote/reopen`, method: 'POST' },
+    { invalidate: [maintenanceKeys.all, maintenanceKeys.detail(id)] },
+  );
+}
+
 export function useRejectMaintenanceQuote(id: number) {
   return useApiMutation<ApiResponse<MaintenanceRequest>, { reason: string }>(
     { path: cheminApi`/api/maintenance-requests/${id}/quote/reject`, method: 'POST' },

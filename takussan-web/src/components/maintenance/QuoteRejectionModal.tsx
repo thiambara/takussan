@@ -33,12 +33,15 @@ export function QuoteRejectionModal({
   open, 
   onClose,
   onRejected,
+  montant,
 }: { 
   readonly id: number;
   readonly open: boolean;
   readonly onClose: () => void;
   /** TCK-2654 — le refus est envoyé (et non la boîte fermée sans rien envoyer). */
   readonly onRejected?: () => void;
+  /** TCK-3712 — le montant du devis refusé, redit avant l'envoi. */
+  readonly montant?: string;
 }) {
   const t = useTranslations('maintenance.quote.reject');
   const tCommon = useTranslations('common');
@@ -65,6 +68,7 @@ export function QuoteRejectionModal({
         <DialogHeader>
           <DialogTitle>{t('title')}</DialogTitle>
         </DialogHeader>
+        {montant ? <p className="text-sm text-muted-foreground">{t('amount', { montant })}</p> : null}
 
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           <FormGlobalError>{globalError}</FormGlobalError>
