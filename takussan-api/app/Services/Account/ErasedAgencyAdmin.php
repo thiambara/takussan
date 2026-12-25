@@ -4,10 +4,12 @@ namespace App\Services\Account;
 
 use App\Models\Agency;
 use App\Models\Enums\AgencyKind;
+use App\Models\Enums\AgencyRoleBaseType;
 use App\Models\Enums\AgencyStatus;
 use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\AgentProfile;
 use App\Models\User;
+use App\Services\Membership\MembresJoignables;
 use Illuminate\Support\Collection;
 
 /**
@@ -18,9 +20,9 @@ use Illuminate\Support\Collection;
  *    ou non des bailleurs : l'agence passe `inactive` à l'exécution, depuis `active` seulement. Promouvoir
  *    un bailleur lui donnerait l'agence entière : le geste ne s'impose pas au compte qui part (P313.06,
  *    TCK-3661 ; ADR-0048, amendement du 2026-10-24, point 1) ;
- *  - un autre administrateur actif : `primary_admin_id` lui passe à l'exécution, si c'était le
- *    compte effacé ;
- *  - du personnel actif, mais aucun autre administrateur : une OBLIGATION, qui retient la demande
+ *  - un autre administrateur joignable ({@see MembresJoignables}, TCK-3723) : `primary_admin_id` passe au
+ *    plus ancien à l'exécution, si c'était le compte effacé ;
+ *  - du personnel actif, mais aucun autre administrateur joignable : une OBLIGATION, qui retient la demande
  *    comme le retrait retient `cannot_remove_last_admin`. Le compte la lève en promouvant un membre.
  */
 class ErasedAgencyAdmin
@@ -44,10 +46,8 @@ class ErasedAgencyAdmin
             ->get()
             ->map(function (Agency $agency) use ($user): ?array {
                 $isPrimary = (int) $agency->primary_admin_id === (int) $user->id;
-                $otherAdmin = AgencyAdminProfile::query()
-                    ->where('agency_id', $agency->id)
+                $otherAdmin = MembresJoignables::profils(AgencyRoleBaseType::AgencyAdmin, (int) $agency->id)
                     ->where('user_id', '!=', $user->id)
-                    ->active()
                     ->orderBy('id')
                     ->value('user_id');
 

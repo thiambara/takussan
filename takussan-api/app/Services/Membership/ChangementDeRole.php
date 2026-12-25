@@ -44,13 +44,11 @@ class ChangementDeRole
 
         DB::transaction(function () use ($auteur, $agence, $membre, $agencyId, $role): void {
             if ($this->retireUnAdmin($membre, $role, $agencyId)) {
-                // TCK-664 — le dernier admin, compté SOUS VERROU de la ligne parent : verrouiller
+                // TCK-664 — le dernier admin joignable, compté SOUS VERROU de la ligne parent : verrouiller
                 // les profils existants ne sérialiserait pas deux rétrogradations croisées.
                 Agency::query()->whereKey($agencyId)->lockForUpdate()->first();
-                abort_code_if(! AgencyAdminProfile::query()
-                    ->where('agency_id', $agencyId)
-                    ->where('user_id', '!=', $membre->id)
-                    ->exists(), 422, 'user.role_last_admin');
+                abort_code_unless(MembresJoignables::unAutreAdministrateur($agencyId, $membre), 422, 'user.role_last_admin');
+                MembresJoignables::refuserLeDernierGestionnaire($agence, $membre);
             }
 
             match ($role) {

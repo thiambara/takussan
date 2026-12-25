@@ -2,15 +2,20 @@
 
 namespace Tests\Feature\Auth\TwoFactor;
 
+use App\Models\Agency;
 use App\Models\Booking;
 use App\Models\BookingPayment;
 use App\Models\Enums\LeaseStatus;
 use App\Models\Lease;
+use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\AgentProfile;
+use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 /**
@@ -57,6 +62,32 @@ class MoneyOutTwoFactorTest extends TestCase
         $admin = $this->actingAsRole('agency_admin');
 
         $this->postJson("/api/leases/{$this->bail($admin)->id}/deposit-refund", ['amount' => 500000])->assertCreated();
+    }
+
+    /**
+     * P317.02 (TCK-3731 ; ADR-0033, amendement du 2026-12-25, point 1) — le bailleur du bail restitue en partie au bail :
+     * administrer une AUTRE agence n'y change rien, être du personnel de celle du bail l'y tient.
+     */
+    public function test_le_bailleur_restitue_sans_2fa_sauf_s_il_est_du_personnel_de_l_agence_du_bail(): void
+    {
+        $agence = Agency::factory()->create();
+        $bailleur = User::factory()->create();
+        OwnerProfile::factory()->create(['user_id' => $bailleur->id, 'agency_id' => $agence->id]);
+        $restituer = function () use ($bailleur, $agence): TestResponse {
+            $bail = Lease::factory()->withCollectedDeposit()->create([
+                'landlord_id' => $bailleur->id, 'agency_id' => $agence->id, 'status' => LeaseStatus::Terminated, 'deposit_amount' => 500000,
+            ]);
+            Sanctum::actingAs($bailleur->fresh());
+
+            return $this->postJson("/api/leases/{$bail->id}/deposit-refund", ['amount' => 500000]);
+        };
+
+        $restituer()->assertCreated();
+        AgencyAdminProfile::factory()->create(['user_id' => $bailleur->id]);
+        $restituer()->assertCreated();
+
+        AgencyAdminProfile::factory()->create(['user_id' => $bailleur->id, 'agency_id' => $agence->id]);
+        $restituer()->assertForbidden()->assertJsonPath('code', 'two_factor_required');
     }
 
     public function test_un_admin_sans_2fa_ne_rembourse_pas_un_paiement(): void

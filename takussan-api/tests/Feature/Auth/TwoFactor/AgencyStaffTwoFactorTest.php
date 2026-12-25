@@ -9,11 +9,13 @@ use App\Models\Integration;
 use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
+use App\Models\Profiles\PlatformProfile;
 use App\Models\RoleDelegation;
 use App\Models\User;
 use App\Support\Security\TwoFactorRequirement;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
+use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -106,6 +108,52 @@ class AgencyStaffTwoFactorTest extends TestCase
             'status' => AgentProfileStatus::Suspended,
         ]);
         $this->assertFalse(TwoFactorRequirement::requiredAtAgency($suspendu, $this->agency->id));
+    }
+
+    /** @return array<string, array{array<string, mixed>, array<string, mixed>}> l'état du profil sans effet, puis en vigueur */
+    public static function profilsQuiNImposentPlusRien(): array
+    {
+        return [
+            'admin suspendu' => [['status' => 'suspended'], ['status' => 'active']],
+            'admin archivé' => [['status' => 'archived'], ['status' => 'active']],
+            'opérateur retiré' => [['revoked_at' => '2026-12-01 00:00:00'], ['revoked_at' => null]],
+        ];
+    }
+
+    /**
+     * P317.03 (TCK-3729 ; ADR-0033, amendement du 2026-12-25, point 2) — seul un profil ACTIF impose le second facteur,
+     * et l'obligation revient avec lui : sur une action protégée comme sur la désactivation, qu'annonce `/auth/me`.
+     *
+     * @param  array<string, mixed>  $sansEffet
+     * @param  array<string, mixed>  $enVigueur
+     */
+    #[DataProvider('profilsQuiNImposentPlusRien')]
+    public function test_un_profil_sans_effet_n_impose_plus_le_second_facteur(array $sansEffet, array $enVigueur): void
+    {
+        $user = $this->actingAsRole('agent', ['agency' => $this->agency, 'password' => 'password123']);
+        $ancien = array_key_exists('revoked_at', $sansEffet)
+            ? PlatformProfile::factory()->create(['user_id' => $user->id])
+            : AgencyAdminProfile::factory()->create(['user_id' => $user->id]);
+
+        $ancien->forceFill($sansEffet)->save();
+        Sanctum::actingAs($user->fresh());
+        $this->assertNotSame('two_factor_required', $this->appeler('payout')->json('code'));
+        // Un geste dont la preuve récente n'est demandée qu'à la plateforme (`STEP_UP_FOR_PLATFORM`).
+        $this->assertNotSame('two_factor_required', $this->putJson("/api/users/{$user->id}/role", ['role' => 'agent'])->json('code'));
+        $this->getJson('/api/auth/me')->assertOk()->assertJsonPath('two_factor_mandatory', false);
+
+        $ancien->forceFill($enVigueur)->save();
+        Sanctum::actingAs($user->fresh());
+        $this->appeler('payout')->assertForbidden()->assertJsonPath('code', 'two_factor_required');
+        $this->getJson('/api/auth/me')->assertOk()->assertJsonPath('two_factor_mandatory', true);
+
+        $user->forceFill(['two_factor_enabled' => true, 'two_factor_secret' => self::TEST_TWO_FACTOR_SECRET])->save();
+        Sanctum::actingAs($user->fresh());
+        $this->postJson('/api/auth/two-factor/disable', ['password' => 'password123'])
+            ->assertStatus(422)->assertJsonPath('code', 'two_factor_mandatory');
+        $ancien->forceFill($sansEffet)->save();
+        Sanctum::actingAs($user->fresh());
+        $this->postJson('/api/auth/two-factor/disable', ['password' => 'password123'])->assertOk();
     }
 
     public function test_l_interrupteur_d_une_autre_agence_ne_concerne_pas_l_agent(): void
