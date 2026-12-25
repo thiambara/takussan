@@ -178,6 +178,46 @@ describe('AC6 — « Régler… » : cases, jetons, part, résumé', () => {
   });
 });
 
+describe('TCK-3635 (P303.10) — une portée changée ailleurs pendant qu’on la règle', () => {
+  const CHANGEE = { ...MANDAT, segments: { ...vide, roles: ['owner'], rollout_percentage: 50 } };
+
+  it('le dialogue relit à l’ouverture, le dit avant l’envoi, et repart de la version relue au geste', async () => {
+    const u = userEvent.setup();
+    api.sur('PATCH', '/api/admin/feature-flags/radar_mandate', { data: [CHANGEE], meta: { profile_types: PROFILS } });
+    monter([MANDAT]);
+    const rangee = await ligne('radar_mandate');
+    lignes = [CHANGEE];
+    await u.click(within(rangee).getByRole('button', { name: 'Régler…' }));
+    const dialogue = await screen.findByTestId('regler-la-fonction');
+    const annonce = await within(dialogue).findByText(/^Ce réglage a changé pendant que la fenêtre était ouverte/);
+    expect(annonce).toHaveTextContent('Les propriétaires · 50 % des autres comptes');
+    expect(within(dialogue).getByRole('slider')).toHaveValue('30');
+
+    await u.click(within(dialogue).getByRole('button', { name: 'Vérifier et enregistrer…' }));
+    const recap = await screen.findByTestId('recapitulatif-du-geste');
+    expect(recap).toHaveTextContent('Ce réglage a changé pendant que la fenêtre était ouverte');
+    await u.click(within(recap).getByRole('button', { name: 'Retour' }));
+
+    await u.click(await screen.findByRole('button', { name: 'Repartir de la version enregistrée' }));
+    expect(screen.queryByText(/^Ce réglage a changé/)).toBeNull();
+    expect(within(screen.getByTestId('regler-la-fonction')).getByRole('slider')).toHaveValue('50');
+    await u.click(screen.getByRole('button', { name: 'Vérifier et enregistrer…' }));
+    await u.click(within(await screen.findByTestId('recapitulatif-du-geste')).getByRole('button', { name: 'Enregistrer le réglage' }));
+    await waitFor(() => expect(patchs()).toHaveLength(1));
+    expect(patchs()[0].corps).toEqual({ enabled: true, segments: { roles: ['owner'], agency_ids: [], rollout_percentage: 50 } });
+  });
+
+  it('relue identique, une bascule de session en plus : rien ne se dit', async () => {
+    const u = userEvent.setup();
+    monter([MANDAT]);
+    const rangee = await ligne('radar_mandate');
+    lignes = [{ ...MANDAT, override: true, enabled_for_me: true }];
+    await u.click(within(rangee).getByRole('button', { name: 'Régler…' }));
+    await waitFor(() => expect(screen.getByTestId('vous-essayez-radar_mandate')).toBeInTheDocument());
+    expect(screen.queryByText(/^Ce réglage a changé/)).toBeNull();
+  });
+});
+
 describe('AC7 — ouvrir à tous passe par le récapitulatif', () => {
   it('fonction éteinte, « Ouverte » cochée : « … à toutes les agences ? » avant tout PATCH ; « Retour » ramène au réglage', async () => {
     const u = userEvent.setup();

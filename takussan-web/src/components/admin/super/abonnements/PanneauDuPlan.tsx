@@ -6,12 +6,14 @@ import { useTranslations } from 'next-intl';
 import { Users, XIcon } from 'lucide-react';
 
 import { Geste, RecapitulatifDuGeste, type ChangementDuGeste } from '@/components/admin/super/briques';
+import { ValeurChangeeAilleurs } from '@/components/forms/ValeurChangeeAilleurs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Radio, RadioGroup } from '@/components/ui/radio-group';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/toast';
+import { useSaisieRelue } from '@/hooks/useSaisieRelue';
 import { useVueDansLUrl } from '@/hooks/useVueDansLUrl';
 import { ApiError } from '@/lib/api';
 import { lireNombre } from '@/lib/clavier';
@@ -41,14 +43,14 @@ import { CLE_DES_PLANS, commissionLue, QUOTAS } from './plans';
 
 type Quotas = Record<(typeof QUOTAS)[number], string>;
 
-interface Brouillon {
+/** Les quotas y sont à plat : chacun suit la relecture pour son compte (TCK-3631). */
+interface Brouillon extends Quotas {
   readonly label: string;
   readonly code: string;
   readonly prix: string;
   readonly commission: string;
-  readonly avecEssai: boolean;
-  readonly essai: string;
-  readonly quotas: Quotas;
+  /** Un seul champ pour les deux contrôles : c'est une seule valeur du plan (`trial_days`). */
+  readonly essai: { readonly avec: boolean; readonly jours: string };
   readonly description: string;
   readonly actif: boolean;
   readonly ordre: string;
@@ -58,7 +60,7 @@ const QUOTAS_VIDES: Quotas = { max_active_listings: '', max_agents: '', max_bran
 
 function brouillonDe(plan: Plan | null): Brouillon {
   if (!plan) {
-    return { label: '', code: '', prix: '', commission: '', avecEssai: false, essai: '', quotas: QUOTAS_VIDES, description: '', actif: true, ordre: '' };
+    return { label: '', code: '', prix: '', commission: '', essai: { avec: false, jours: '' }, ...QUOTAS_VIDES, description: '', actif: true, ordre: '' };
   }
   const quotas = { ...QUOTAS_VIDES };
   for (const cle of QUOTAS) {
@@ -70,9 +72,8 @@ function brouillonDe(plan: Plan | null): Brouillon {
     code: plan.code,
     prix: String(Number(plan.monthly_price_xof)),
     commission: String(Number(plan.platform_fee_pct)),
-    avecEssai: plan.trial_days > 0,
-    essai: plan.trial_days > 0 ? String(plan.trial_days) : '',
-    quotas,
+    essai: { avec: plan.trial_days > 0, jours: plan.trial_days > 0 ? String(plan.trial_days) : '' },
+    ...quotas,
     description: plan.description ?? '',
     actif: plan.is_active,
     ordre: String(plan.sort_order),
@@ -105,11 +106,11 @@ function lecture(b: Brouillon): Lecture {
   return {
     prix: lire(b.prix, { entier: true }),
     commission: lire(b.commission, { milliers: false, max: 100 }),
-    essai: b.avecEssai ? lire(b.essai, { entier: true, max: 365 }) : 0,
+    essai: b.essai.avec ? lire(b.essai.jours, { entier: true, max: 365 }) : 0,
     quotas: {
-      max_active_listings: lire(b.quotas.max_active_listings, { entier: true }),
-      max_agents: lire(b.quotas.max_agents, { entier: true }),
-      max_branches: lire(b.quotas.max_branches, { entier: true }),
+      max_active_listings: lire(b.max_active_listings, { entier: true }),
+      max_agents: lire(b.max_agents, { entier: true }),
+      max_branches: lire(b.max_branches, { entier: true }),
     },
     ordre: lire(b.ordre, { entier: true, max: 65535 }),
   };
@@ -117,11 +118,26 @@ function lecture(b: Brouillon): Lecture {
 
 const nombre = (l: Lu): l is number => typeof l === 'number';
 
+/** Deux saisies d'un champ disent-elles la même valeur ? « 60 000 » et « 60000 » oui ; deux saisies illisibles, non. */
+function memeSaisie(cle: keyof Brouillon, a: Brouillon[keyof Brouillon], b: Brouillon[keyof Brouillon]): boolean {
+  const valeur = (v: Brouillon[keyof Brouillon]) => {
+    if (typeof v === 'boolean') return v;
+    if (typeof v !== 'string') {
+      const lu = v.avec ? lire(v.jours, { entier: true, max: 365 }) : 0;
+      return nombre(lu) ? lu : `avec ${v.jours.trim()}`;
+    }
+    if (cle === 'label' || cle === 'code' || cle === 'description') return v.trim();
+    const lu = lire(v, { milliers: cle !== 'commission' });
+    return nombre(lu) ? lu : v.trim();
+  };
+  return valeur(a) === valeur(b);
+}
+
 /** Le brouillon est-il envoyable ? Nom, code, prix et commission présents ; rien d'illisible ; essai d'au moins 1 jour. */
 function envoyable(b: Brouillon, l: Lecture, nouveau: boolean): boolean {
   if (b.label.trim() === '' || (nouveau && b.code.trim() === '')) return false;
   if (!nombre(l.prix) || !nombre(l.commission)) return false;
-  if (b.avecEssai && !(nombre(l.essai) && l.essai >= 1)) return false;
+  if (b.essai.avec && !(nombre(l.essai) && l.essai >= 1)) return false;
   if (Object.values(l.quotas).some((q) => q === ILLISIBLE)) return false;
   return l.ordre !== ILLISIBLE;
 }
@@ -187,7 +203,10 @@ export function PanneauDuPlan({ plan, surFermer }: PanneauDuPlanProps) {
   const { remplacer } = useVueDansLUrl();
   const titre = useRef<HTMLHeadingElement>(null);
   const id = useId();
-  const [b, setB] = useState<Brouillon>(() => brouillonDe(plan));
+  // TCK-3631 (P303.03) — un champ changé par un collègue suit la relecture s'il n'est pas touché : gardé, il se
+  // présenterait comme « modifié », avec l'ancien prix prêt à partir.
+  const saisie = useSaisieRelue(brouillonDe(plan), memeSaisie);
+  const b = saisie.valeurs;
   const [ouvert, setOuvert] = useState<GesteOuvert>(null);
   const [enUsage, setEnUsage] = useState(false);
 
@@ -212,7 +231,7 @@ export function PanneauDuPlan({ plan, surFermer }: PanneauDuPlanProps) {
     return () => document.removeEventListener('keydown', surTouche);
   }, [surFermer]);
 
-  const changer = <K extends keyof Brouillon>(cle: K, valeur: Brouillon[K]) => setB((v) => ({ ...v, [cle]: valeur }));
+  const changer = saisie.saisir;
   const invalider = () => queryClient.invalidateQueries({ queryKey: CLE_DES_PLANS });
 
   const essaiLu = (jours: number) => (jours > 0 ? tPlans('essaiJours', { count: jours }) : tPlans('sansEssai'));
@@ -253,6 +272,10 @@ export function PanneauDuPlan({ plan, surFermer }: PanneauDuPlanProps) {
   const champ = (cle: string) => `${id}-${cle}`;
   const erreur = (lu: Lu) => (lu === ILLISIBLE ? <p className="mt-1 text-detail text-destructive">{t('champs.illisible')}</p> : null);
 
+  /** Sous un champ touché, la valeur que le plan a prise entre-temps, telle que la table la dit. */
+  const conflit = (cle: keyof Brouillon, champId: string, valeur: string) =>
+    saisie.changees.has(cle) ? <ValeurChangeeAilleurs valeur={valeur} champId={champ(champId)} onReprendre={() => saisie.reprendre(cle)} /> : null;
+
   return (
     <aside
       aria-labelledby={champ('titre')}
@@ -289,6 +312,7 @@ export function PanneauDuPlan({ plan, surFermer }: PanneauDuPlanProps) {
         <div className="grid grid-cols-2 gap-3">
           <Champ id={champ('nom')} libelle={t('champs.nom')}>
             <Input id={champ('nom')} profil="mots" placeholder={t('champs.nomExemple')} value={b.label} onChange={(e) => changer('label', e.target.value)} />
+            {conflit('label', 'nom', plan?.label ?? '')}
           </Champ>
           <Champ id={champ('code')} libelle={t('champs.code')} aide={nouveau ? t('champs.codeAideNouveau') : t('champs.codeAide')}>
             <Input
@@ -306,17 +330,19 @@ export function PanneauDuPlan({ plan, surFermer }: PanneauDuPlanProps) {
           <Champ id={champ('prix')} libelle={t('champs.prix')} suffixe="F">
             <Input id={champ('prix')} profil="montant" placeholder={t('champs.prixExemple')} value={b.prix} onChange={(e) => changer('prix', e.target.value)} />
             {erreur(l.prix)}
+            {conflit('prix', 'prix', Number(plan?.monthly_price_xof) === 0 ? tPlans('gratuit') : fmt.montantCourt(Number(plan?.monthly_price_xof), 'XOF'))}
           </Champ>
           <Champ
             id={champ('commission')}
             libelle={t('champs.commission')}
             suffixe="%"
-            aide={plan && nombre(l.commission) && l.commission !== Number(plan.platform_fee_pct) ? (
+            aide={plan && !saisie.changees.has('commission') && nombre(l.commission) && l.commission !== Number(plan.platform_fee_pct) ? (
               <span className="font-medium text-primary">{t('champs.etait', { valeur: commissionLue(plan.platform_fee_pct, fmt) })}</span>
             ) : undefined}
           >
             <Input id={champ('commission')} profil="decimal" placeholder={t('champs.commissionExemple')} value={b.commission} onChange={(e) => changer('commission', e.target.value)} />
             {erreur(l.commission)}
+            {conflit('commission', 'commission', commissionLue(plan?.platform_fee_pct, fmt))}
           </Champ>
         </div>
 
@@ -324,25 +350,27 @@ export function PanneauDuPlan({ plan, surFermer }: PanneauDuPlanProps) {
           <span className="block text-[0.8125rem] font-medium" id={champ('essai-groupe')}>{t('champs.essai')}</span>
           <RadioGroup
             aria-labelledby={champ('essai-groupe')}
-            value={b.avecEssai ? 'avec' : 'sans'}
-            onValueChange={(v) => changer('avecEssai', v === 'avec')}
+            value={b.essai.avec ? 'avec' : 'sans'}
+            onValueChange={(v) => changer('essai', { ...b.essai, avec: v === 'avec' })}
             className="flex flex-wrap gap-4"
           >
             <label className="flex items-center gap-2 text-[0.8125rem] font-medium">
-              <Radio value="sans" />
+              <Radio id={champ('essai-sans')} value="sans" />
               {t('champs.sansEssai')}
             </label>
             <label className="flex items-center gap-2 text-[0.8125rem] font-medium">
-              <Radio value="avec" />
+              <Radio id={champ('essai-avec')} value="avec" />
               {t('champs.avecEssai')}
             </label>
           </RadioGroup>
-          {b.avecEssai ? (
+          {b.essai.avec ? (
             <Champ id={champ('essai')} libelle={t('champs.essaiJours')}>
-              <Input id={champ('essai')} profil="entier" placeholder={t('champs.essaiExemple')} value={b.essai} onChange={(e) => changer('essai', e.target.value)} className="w-[8rem]" />
+              <Input id={champ('essai')} profil="entier" placeholder={t('champs.essaiExemple')} value={b.essai.jours} onChange={(e) => changer('essai', { ...b.essai, jours: e.target.value })} className="w-[8rem]" />
               {erreur(l.essai)}
             </Champ>
           ) : null}
+          {/* Le focus va au choix relu : le champ des jours n'est pas encore monté quand la reprise rouvre l'essai. */}
+          {conflit('essai', (plan?.trial_days ?? 0) > 0 ? 'essai-avec' : 'essai-sans', essaiLu(plan?.trial_days ?? 0))}
         </div>
 
         <fieldset className="space-y-1.5">
@@ -360,11 +388,12 @@ export function PanneauDuPlan({ plan, surFermer }: PanneauDuPlanProps) {
                   id={champ(cle)}
                   profil="entier"
                   placeholder={t(`champs.${libelle}Exemple`)}
-                  value={b.quotas[cle]}
-                  onChange={(e) => changer('quotas', { ...b.quotas, [cle]: e.target.value })}
+                  value={b[cle]}
+                  onChange={(e) => changer(cle, e.target.value)}
                   data-testid={`plan-quota-${cle}`}
                 />
                 {erreur(l.quotas[cle])}
+                {conflit(cle, cle, typeof plan?.limits?.[cle] === 'number' ? fmt.nombre(plan.limits[cle]) : tPlans('sansLimite'))}
               </Champ>
             ))}
           </div>
@@ -380,6 +409,7 @@ export function PanneauDuPlan({ plan, surFermer }: PanneauDuPlanProps) {
             value={b.description}
             onChange={(e) => changer('description', e.target.value)}
           />
+          {conflit('description', 'description', plan?.description ?? '')}
         </Champ>
 
         <div className="grid grid-cols-[1fr_8rem] items-end gap-3">
@@ -392,6 +422,7 @@ export function PanneauDuPlan({ plan, surFermer }: PanneauDuPlanProps) {
           <Champ id={champ('ordre')} libelle={t('champs.ordre')}>
             <Input id={champ('ordre')} profil="entier" placeholder={t('champs.ordreExemple')} value={b.ordre} onChange={(e) => changer('ordre', e.target.value)} />
             {erreur(l.ordre)}
+            {conflit('ordre', 'ordre', fmt.nombre(plan?.sort_order ?? 0))}
           </Champ>
         </div>
 

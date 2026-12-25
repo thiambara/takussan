@@ -13,7 +13,6 @@ import { RACINE_SRC, sourcesDe } from '@/test/analyse-statique';
  * La liste est la dette restante. Elle ne s'allonge pas ; un fichier corrigé en sort (`src/lib/seuils-d-ecran.ts`).
  */
 const EN_PIXELS: readonly string[] = [
-  'app/[locale]/(public)/properties/[slug]/components/PropertyMobileBottomBar.tsx',
   'components/admin/super/PrivacyRequestsConsole.tsx',
   'components/admin/super/abonnements/Abonnements.tsx',
   'components/admin/super/agences/fiche/OngletsDeLaFiche.tsx',
@@ -30,11 +29,9 @@ const EN_PIXELS: readonly string[] = [
   'components/admin/super/reversements/Reversements.tsx',
   'components/billing/AdminAgencySubscriptionPanel.tsx',
   'components/bookings/BookingTunnel.tsx',
-  'components/chat-widget/CorpsDuWidget.tsx',
   'components/public/fiche/RechercheDuPortefeuille.tsx',
   'components/reporting/ReportingShell.tsx',
   'components/search/FilterSidebar.tsx',
-  'context/ChatDraftContext.tsx',
   'lib/mesure-des-visiteurs/signaux-web.ts',
 ];
 

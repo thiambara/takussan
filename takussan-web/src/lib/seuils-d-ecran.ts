@@ -1,9 +1,10 @@
 /**
- * Les seuils `lg` et `xl` de Tailwind, lus en JavaScript (TCK-3414).
+ * Les seuils `md`, `lg` et `xl` de Tailwind, lus en JavaScript (TCK-3414).
  *
- * En `rem`, comme les classes `lg:` et `xl:` : dans une requête média, `rem` suit la police par défaut du navigateur,
+ * En `rem`, comme les classes `md:`, `lg:` et `xl:` : dans une requête média, `rem` suit la police par défaut du navigateur,
  * un réglage d'accessibilité. Un seuil en pixels décroche du CSS dès qu'elle dépasse 16 px.
  */
+export const REQUETE_SOUS_MD = '(width < 48rem)';
 export const REQUETE_SOUS_LG = '(width < 64rem)';
 /** Le complément exact, lu en positif : `false` au rendu serveur et pendant l'hydratation. */
 export const REQUETE_DES_LG = '(width >= 64rem)';

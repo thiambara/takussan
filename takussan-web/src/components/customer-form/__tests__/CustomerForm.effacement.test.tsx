@@ -39,7 +39,7 @@ const fiche = {
 } satisfies CustomerDetail;
 
 describe('CustomerForm — effacer un champ en édition (TCK-1347)', () => {
-  it('l’e-mail et la profession vidés partent à null ; le téléphone gardé reste', async () => {
+  it('l’e-mail et la profession vidés partent à null ; rien d’autre ne part', async () => {
     updateCustomerAction.mockResolvedValueOnce({ ok: true, data: fiche });
     const user = userEvent.setup();
     render(withIntl(<CustomerForm mode="edit" customer={fiche} onSuccess={vi.fn()} />));
@@ -49,9 +49,6 @@ describe('CustomerForm — effacer un champ en édition (TCK-1347)', () => {
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
     await waitFor(() => expect(updateCustomerAction).toHaveBeenCalledTimes(1));
-    const corps = updateCustomerAction.mock.calls[0][1];
-    expect(corps).toMatchObject({ email: null, occupation: null, phone: '+221771234567' });
-    expect(corps.id_type).toBeUndefined();
-    expect(corps.id_number).toBeUndefined();
+    expect(updateCustomerAction.mock.calls[0][1]).toEqual({ email: null, occupation: null });
   });
 });

@@ -5,6 +5,7 @@ import { Plus, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Controller, useWatch, type Control } from 'react-hook-form';
 
+import { ConflitDuChampRelu } from '@/components/forms';
 import { Input } from '@/components/ui/input';
 import { quartiersProches, villeDesQuartiers } from '@/lib/crm/quartiers-proches';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
@@ -29,6 +30,7 @@ const UNITE = { rent: 1_000, sale: 1_000_000 } as const;
 export function ChampsDeLaRecherche({ control, prefixe = 'creation' }: { readonly control: Control<CustomerFormValues>; readonly prefixe?: string }) {
   const t = useTranslations('crm.creation');
   const tTypes = useTranslations('nav.categories');
+  const { montantCourt } = useFormatteurs();
   const [tousLesTypes, setTousLesTypes] = useState(false);
   const contrat = useWatch({ control, name: 'seeking_contract_type' });
   const villes = useWatch({ control, name: 'seeking_cities' });
@@ -38,10 +40,12 @@ export function ChampsDeLaRecherche({ control, prefixe = 'creation' }: { readonl
         control={control}
         name="seeking_contract_type"
         render={({ field }) => (
+          <div>
           <div role="radiogroup" aria-label={t('contrat')} className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">
             {(['rent', 'sale'] as const).map((c) => (
               <button
                 key={c}
+                id={`${prefixe}-contrat-${c}`}
                 type="button"
                 role="radio"
                 aria-checked={field.value === c}
@@ -54,6 +58,12 @@ export function ChampsDeLaRecherche({ control, prefixe = 'creation' }: { readonl
                 {t(`contrats.${c}`)}
               </button>
             ))}
+          </div>
+          <ConflitDuChampRelu
+            name="seeking_contract_type"
+            champId={`${prefixe}-contrat-rent`}
+            lisible={(lues) => (lues.seeking_contract_type === 'rent' || lues.seeking_contract_type === 'sale' ? t(`contrats.${lues.seeking_contract_type}`) : '')}
+          />
           </div>
         )}
       />
@@ -74,6 +84,7 @@ export function ChampsDeLaRecherche({ control, prefixe = 'creation' }: { readonl
                   return (
                     <button
                       key={type}
+                      id={type === TYPES_COURANTS[0] ? `${prefixe}-premier-type` : undefined}
                       type="button"
                       aria-pressed={on}
                       onClick={() => field.onChange(on ? choisis.filter((v) => v !== type) : [...choisis, type])}
@@ -98,15 +109,26 @@ export function ChampsDeLaRecherche({ control, prefixe = 'creation' }: { readonl
                   </button>
                 )}
               </div>
+              <ConflitDuChampRelu
+                name="seeking_property_types"
+                champId={`${prefixe}-premier-type`}
+                lisible={(lues) => (lues.seeking_property_types as readonly string[]).map((type) => (tTypes.has(type) ? tTypes(type) : type)).join(', ')}
+              />
             </div>
           );
         }}
       />
       <Controller control={control} name="seeking_neighborhoods" render={({ field }) => <Quartiers id={`${prefixe}-quartiers`} valeur={field.value ?? ''} villes={villes ?? ''} onChange={field.onChange} />} />
+      <ConflitDuChampRelu name="seeking_neighborhoods" champId={`${prefixe}-quartiers`} />
       <Controller
         control={control}
         name="budget_max"
         render={({ field }) => <Budget id={`${prefixe}-budget`} contrat={contrat === 'sale' ? 'sale' : 'rent'} valeur={field.value ?? ''} onChange={field.onChange} />}
+      />
+      <ConflitDuChampRelu
+        name="budget_max"
+        champId={`${prefixe}-budget`}
+        lisible={(lues) => (lues.budget_max ? montantCourt(Number(lues.budget_max)) : t('sansPlafond'))}
       />
     </div>
   );

@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Controller, useWatch, type UseFormReturn } from 'react-hook-form';
 import { MapPin } from 'lucide-react';
 
-import { FormError } from '@/components/forms';
+import { ConflitDuChampRelu, FormError } from '@/components/forms';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { LocationPickerMapLoader } from '@/components/map/LocationPickerMapLoader';
@@ -204,6 +204,12 @@ export function ChampsPosition({
           />
         ))}
       </div>
+      {/* Une position est un point : ses deux nombres se gardent et se reprennent ensemble. */}
+      <ConflitDuChampRelu
+        name={['latitude', 'longitude']}
+        champId="champ-latitude"
+        lisible={(lues) => [lues.latitude, lues.longitude].filter((n) => n != null).join(' / ')}
+      />
 
       <LocationPickerMapLoader
         lat={lat}

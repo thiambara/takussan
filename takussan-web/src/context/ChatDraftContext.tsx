@@ -3,7 +3,8 @@
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { useMatchesMaxWidth } from '@/hooks/useMatchesMedia';
+import { useMatchesMedia } from '@/hooks/useMatchesMedia';
+import { REQUETE_SOUS_MD } from '@/lib/seuils-d-ecran';
 import type { PropertyConversationResolution } from '@/types/message';
 
 /**
@@ -46,12 +47,11 @@ type ChatDraftContextValue = {
 
 const ChatDraftContext = createContext<ChatDraftContextValue | null>(null);
 
-/** Point de rupture `md` de Tailwind — le même que `ChatWidget`, qui bascule dessus. */
-const MD_BREAKPOINT_PX = 768;
-
 export function ChatDraftProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const isMobile = useMatchesMaxWidth(MD_BREAKPOINT_PX - 1);
+  // Le seuil du panneau (`hidden md:flex` dans `CorpsDuWidget`), en `rem` comme lui : en pixels, une police agrandie
+  // ouvrait un panneau que le CSS cachait (P307.01, TCK-3637).
+  const isMobile = useMatchesMedia(REQUETE_SOUS_MD);
   const [cible, setCible] = useState<CibleChatBien | null>(null);
 
   const ouvrirChatBien = useCallback(

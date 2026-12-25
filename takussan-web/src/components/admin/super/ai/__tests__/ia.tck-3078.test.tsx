@@ -401,6 +401,44 @@ describe('au téléphone : lecture seule', () => {
   });
 });
 
+describe('une chaîne changée ailleurs pendant qu’on la règle (P303.10, TCK-3635)', () => {
+  const b = { ...a, model: 'modele-b' };
+  const PRET_AB: AiProvider = { ...PRET, models: ['modele-a', 'modele-b'] };
+  const role = (chain: AiRoleRow['chain']): AiRoleRow[] => [{ role: 'extraction', source: 'database', chain, updated_at: null }];
+
+  it('le dialogue relit à l’ouverture, dit la nouvelle version, et en repart au geste', async () => {
+    api.sur('GET', '/api/admin/ai/evaluations/latest', { data: null });
+    api.sur('PUT', '/api/admin/ai/roles/extraction', { data: { roles: role([b, a]), providers: [PRET_AB] } });
+    servir({ fournisseurs: [PRET_AB], roles: role([a]) });
+    pageDesRoles();
+    const ligne = await screen.findByRole('row', { name: /^Extraction/ });
+    servir({ fournisseurs: [PRET_AB], roles: role([b, a]) });
+    await userEvent.click(within(ligne).getByRole('button', { name: 'Changer…' }));
+
+    const dialogue = await screen.findByRole('dialog');
+    expect(await within(dialogue).findByText(/^Ce réglage a changé pendant que la fenêtre était ouverte/)).toHaveTextContent('Anthropic · modele-b → Anthropic · modele-a');
+    expect(within(dialogue).getAllByRole('combobox', { name: 'Modèle' })).toHaveLength(1);
+
+    await userEvent.click(within(dialogue).getByRole('button', { name: 'Repartir de la version enregistrée' }));
+    expect(within(dialogue).queryByText(/^Ce réglage a changé/)).toBeNull();
+    expect(within(dialogue).getAllByRole('combobox', { name: 'Fournisseur' })[0]).toHaveFocus();
+    await userEvent.click(within(dialogue).getByRole('button', { name: 'Appliquer' }));
+    await waitFor(() => expect(api.appels().filter((x) => x.methode === 'PUT').at(-1)?.corps).toMatchObject({ chain: [b, a] }));
+  });
+
+  it('relue identique : rien ne se dit', async () => {
+    api.sur('GET', '/api/admin/ai/evaluations/latest', { data: null });
+    servir({ fournisseurs: [PRET_AB], roles: role([a]) });
+    pageDesRoles();
+    const ligne = await screen.findByRole('row', { name: /^Extraction/ });
+    const avant = api.appels(ROLES).length;
+    await userEvent.click(within(ligne).getByRole('button', { name: 'Changer…' }));
+    await waitFor(() => expect(api.appels(ROLES)).toHaveLength(avant + 1));
+    await api.auRepos();
+    expect(screen.queryByText(/^Ce réglage a changé/)).toBeNull();
+  });
+});
+
 describe('ce que la console dit de faux (P274.10)', () => {
   const VOYAGE_SANS_DECLARATION: AiProvider = { ...VOYAGE, key_present: true, reason: 'training_opt_out_undeclared' };
 

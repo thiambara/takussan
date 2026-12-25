@@ -6854,7 +6854,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un plan changé par un collègue pendant qu'on le lit se présente comme « modifié », avec l'ancien prix prêt à partir
 - Réf : P303.03
-- Statut : validé — plan d'abonnement : un champ non touché suit la version relue, un champ touché garde la saisie avec la ligne « Reprendre cette valeur » de P303.09, et seules les clés modifiées partent ; tests : plan relu avec un autre prix, sans saisie → aucun « modifié » et « Enregistrer… » inactif ; nom seul changé → ni prix ni autre clé dans le corps
+- Statut : fait · TCK-3631
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/admin/super/abonnements/PanneauDuPlan.tsx:150-170,190,197-198,464`, `takussan-web/src/components/admin/super/abonnements/PlansDeLaPlateforme.tsx:102`
 - Constat :
@@ -6865,10 +6865,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : la même que P303.01, avec la même brique. Garde : plan relu avec un autre prix, sans saisie → « Enregistrer… » reste inactif.
 - Mesure (2026-12-24, 426559a81, mesureur) : test Vitest temporaire (retiré ; vrai composant, API simulée au niveau de `fetch`, relecture par `refetchQueries`, non par un retour sur l'onglet ; charge 5 à 7 sur 8 cœurs) → prix passé de 50 000 à 65 000 par un autre, sans saisie : « 65 000 F par mois · modifié », champ à 50 000, « Enregistrer… » actif. L'envoi, non joué par le constat, l'a été : nom seul changé, le récapitulatif montre « avant 65 000, après 50 000 », puis `PATCH {"label":"Pro +","monthly_price_xof":50000}`. Témoin, relecture identique : bouton inactif. Le constat tient en entier. Classement : V1, le correctif décide si un prix d'abonnement et une commission partent dans l'écriture ; la règle est pourtant écrite (TCK-3046 : « `PATCH` = ce qui change seul ») et l'option de la `Piste` est unique, il ne manque que l'accord.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 177 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : le corps envoyé porte le prix d'un abonnement ».
+- Mesure (2026-12-25, d81d040c4, implementeur) : panneau ouvert, prix passé de 50 000 à 65 000 par un autre, relecture par `refetchQueries` → champ resté à 50 000, « modifié », et nom seul changé : le `PATCH` portait aussi le prix et un quota ; 4 tests neufs rouges. Le panneau prend la brique de P303.09 → `abonnements.test.tsx` 30 verts, test commun vert ; ablation de la comparaison par valeur : 1 rouge.
 
 ### Corriger la description d'un bien renvoie aussi son prix d'avant, même si un collègue vient de le changer
 - Réf : P303.04
-- Statut : validé — fiche d'un bien, et fiche client de même : un champ non touché suit la version relue, un champ touché garde la saisie avec la ligne « Reprendre cette valeur » de P303.09, et seules les clés modifiées partent, en gardant les effacements liés au type de bien ; tests : description changée → ni `price` ni `area` dans le corps ; prix changé ailleurs → le champ non touché le montre ; changement de type → effacements conservés ; même garde pour le client
+- Statut : fait · TCK-3633
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/property-form/PropertyForm.tsx:77-83,239-256`, `takussan-web/src/components/property-form/payload.ts:241-248`, `takussan-api/app/Observers/PropertyObserver.php:262-271`, `takussan-web/src/lib/schemas/customer.ts:207-250`
 - Constat :
@@ -6881,6 +6882,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : n'envoyer que les champs modifiés (`dirtyFields`), en gardant les effacements liés au type de bien, et faire suivre au formulaire les champs non touchés d'une page relue. Garde : description changée → ni `price` ni `area` dans le corps.
 - Mesure (2026-12-24, 426559a81, mesureur) : relu le formulaire, `payload.ts`, l'observateur et `UpdatePropertyRequest` ; test Vitest temporaire (retiré ; vrai formulaire, action serveur doublée, page relue rendue de nouveau ; charge 5 à 7 sur 8 cœurs) → prix passé de 450 000 à 500 000, description seule changée : champ à 450 000, et le corps envoyé porte `price: 450000` parmi 24 clés. Chaque champ de la requête est facultatif (`sometimes`, lu) : un corps partiel est admis par l'API. L'historique est lu par `IndiceDesPrix` et `SendProspectMatchDigest` (lu) ; effet non joué. La feuille client envoie de même tous ses champs, étape exceptée (lu, non joué). Le constat tient. Classement : V1, le correctif change quand le prix et les frais d'entrée d'un bien s'écrivent ; il touche aussi l'effacement lié au type (TCK-469), et l'extension à la feuille client reste à décider.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 178 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : le corps envoyé porte le prix du bien ».
+- Mesure (2026-12-25, d81d040c4, implementeur) : anciens formulaires remis sous les tests neufs → 20 rouges, dont « description seule corrigée : elle part seule » (le corps portait tout) et « prix changé ailleurs : le champ non touché le montre ». Relecture suivie, ligne de P303.09 sous les champs touchés, corps réduit aux clés modifiées, effacements liés au type gardés → 82 verts ; 2 autres ablations (`keepFieldsRef`, champs solidaires), 1 et 2 rouges. Fiche client de même.
 
 ### « Dépublier » le texte d'un lieu efface la réécriture en cours, sans avertir
 - Réf : P303.05
@@ -6963,7 +6965,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Petites améliorations des formulaires relus
 - Réf : P303.10
-- Statut : validé — prestataire (tarifs compris), annuaire d'un agent (langues et quartiers séparément) et type de profil d'un membre : un champ non touché suit la version relue, un champ touché garde la saisie avec la ligne « Reprendre cette valeur » de P303.09, et seules les clés modifiées partent ; chaîne de modèles IA et portée d'une fonction : relire à l'ouverture et, si la version a changé sous le dialogue, le dire et proposer de repartir de la version relue avant d'envoyer ; tests : un par écran ; texte français en `wo`
+- Statut : fait · TCK-3635
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/components/profile/ProfileServiceProviderSection.tsx:94-122`, `takussan-web/src/components/profile/ProfileAgentDirectorySection.tsx:197-224`, `takussan-web/src/components/admin/users/UserRolesEditor.tsx:70-78`, `takussan-web/src/components/admin/super/ai/AiChainDialog.tsx:68,126`, `takussan-web/src/components/admin/super/feature-flags.tsx:238,410`
 - Constat :
@@ -6976,6 +6978,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Mesure (2026-12-24, 4b5fbd5b9, mesureur) : test Vitest temporaire (retiré ; vrais composants, API simulée au niveau de `fetch`, relecture par `refetchQueries`, non par un retour sur l'onglet, sauf le type de profil, relu en prop ; charge 5 à 6 sur 8 cœurs) → les cinq cas tiennent. Prestataire : zones relues avec Thiès, sans saisie, « 1 modification non enregistrée » et « Dakar » au champ ; tarif seul changé, le `PATCH` porte aussi `intervention_zones: ["Dakar"]`, Thiès est perdu. Annuaire : anglais ajouté ailleurs, « 1 modification » ; un quartier retiré, le `PATCH` porte `languages: ["fr"]`, alors que l'API laisse inchangée une clé absente (lu). Type de profil : relu `owner`, le sélecteur montre toujours « Agent ». Fonction : rôle ajouté par un autre, la liste derrière le dialogue le montre, le récapitulatif dit « avant : Les agents », et le `PATCH` remet `roles: ["agent"]`. Chaîne IA : maillon de secours ajouté par un autre, le `PUT` repart avec un seul maillon. Témoins (prestataire, annuaire), relecture identique : aucune barre. Classement : V7, pour les deux dialogues la `Piste` demande un avertissement neuf ; les trois premiers cas n'ont pas ce choix (les champs non touchés suivent, seules les clés modifiées partent, la règle de P303.01) et peuvent se valider seuls.
 - Mesure (2026-12-24, 4a7270a96, delegue) : relu l'entrée et la `Mesure` du mesureur, `ProfileServiceProviderSection`, `ProfileAgentDirectorySection`, `UserRolesEditor`, `AiChainDialog` et `ReglerLaFonction` ; cherché une décision écrite comme pour P303.09 ; aucun test lancé → le constat tient à la lecture, et deux critères réservés n'avaient pas été relevés : `UserRolesEditor` décide du profil d'un membre, donc de ses droits, par une écriture sous double facteur (V2), et le formulaire du prestataire porte ses tarifs, envoyés dès qu'ils diffèrent de la dernière lecture (V1, comme le prix du bien en P303.04). Recommandation : valider d'abord les trois premiers cas, sans texte neuf, sur la règle de P303.01 : les champs non touchés suivent la relecture, un champ touché garde la saisie, seules les clés modifiées partent (langues et quartiers séparément pour l'annuaire), et le sélecteur du type de profil suit la relecture tant que la personne n'a rien choisi ; pour la chaîne de modèles et la portée d'une fonction, relire à l'ouverture, puis, si la version a changé sous le dialogue, le dire et proposer de repartir de la version relue avant d'envoyer, avec le même message que P303.09 ; ce qui manque : l'accord du porteur sur le type de profil (V2) et les tarifs (V1), et le message commun de P303.09.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 179 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : dire à l'opérateur que la version a changé sous un dialogue ouvert ».
+- Mesure (2026-12-25, d81d040c4, implementeur) : anciens écrans remis sous les tests neufs → 19 rouges : les champs non touchés gardaient l'ancienne valeur, l'annuaire envoyait langues et quartiers ensemble, les deux dialogues ne relisaient ni ne disaient rien. Prestataire, annuaire et rôle d'un membre prennent la brique de P303.09 et entrent dans son test commun ; chaîne de modèles et portée d'une fonction relisent à l'ouverture, disent la nouvelle version et proposent d'en repartir → verts.
 
 ## Angle 304 — Réglages d'agence que seul l'écran applique à la création
 
@@ -7415,7 +7418,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Police agrandie, fenêtre moyenne : « Écrire » sur la fiche d'un bien n'ouvre rien
 - Réf : P307.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3637
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/context/ChatDraftContext.tsx:49-66`, `takussan-web/src/components/chat-widget/CorpsDuWidget.tsx:180-226`, `takussan-web/src/app/[locale]/(public)/properties/[slug]/PropertyDetailContent.tsx:151`
 - Constat :
@@ -7427,10 +7430,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; banc.
 - Piste : le seuil `md` en `rem` dans `src/lib/seuils-d-ecran.ts`, lu par les deux fichiers, qui sortent de la dette. Garde : fenêtre de 1000 px et police de 24 px simulées, « Écrire » mène à la messagerie.
 - Mesure (2026-12-25, d89f2360d, mesureur) : relu les lignes citées, exactes ; banc temporaire (retiré : vrais composants, styles et polices servis par Vite, hors de leurs pages, API et navigation doublées, Chrome sans fenêtre à la police du profil réglée à 16, 20 et 24 px, charge 10 à 16 sur 8 cœurs), « Écrire » appelé par `ouvrirChatBien` → à 900 px (police de 20 et de 24) et à 1000 px (24) : aucune navigation, panneau dans la page à 0 × 0. Témoins à 16 px, 900 et 1000 : panneau visible, « Envoyer » atteint. Essai, le seuil en `(width < 48rem)` dans les deux fichiers : ces trois cas mènent à `/app/messages?property=…`, et rien ne bouge à 16 px. Le constat tient en entier. Classement : A1, le commentaire de `ChatDraftContext` écrit que ce seuil est « le même » que le `md` de Tailwind, et que sous lui on navigue ; correctif : ce seuil en `rem` dans `seuils-d-ecran.ts`, lu par les deux fichiers, ceux qui n'ont plus de seuil en pixels sortant de la dette de `seuils-en-rem.test.ts`.
+- Mesure (2026-12-25, d81d040c4, implementeur) : fenêtre simulée de 900 px (police de 20 et 24) et 1000 px (24), ancien code → « Écrire » ne navigue pas, 3 rouges ; seuil `md` en `rem` dans le contexte et le panneau → la messagerie s'ouvre, verts ; les deux fichiers sortent de la dette de `seuils-en-rem.test.ts`.
 
 ### Police à 24 px sur un portable : le bouton « Envoyer » du premier message est sous le bord du panneau
 - Réf : P307.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3637
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/chat-widget/CorpsDuWidget.tsx:24,171-172,191-200,226-238`, `takussan-web/src/components/messages/PropertyDraftChatView.tsx:150-183`
 - Constat :
@@ -7442,10 +7446,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; banc et capture.
 - Piste : dimensions du panneau en `rem`, bornées par la fenêtre, et zone du milieu qui défile ; seuil `lg` en `rem`. Attention : passer le seul seuil en `rem` remonte le panneau et réduit sa hauteur, donc cache davantage le bouton. Garde : test du seuil, et relevé au navigateur à 1366 × 768 et 24 px.
 - Mesure (2026-12-25, d89f2360d, mesureur) : relu les lignes citées, exactes ; banc temporaire (retiré : vrais composants, styles et polices servis par Vite, hors de leurs pages, API et navigation doublées, Chrome sans fenêtre à la police du profil réglée à 16, 20 et 24 px, charge 10 à 16 sur 8 cœurs) → 1366 × 768 à 24 px : panneau de 206 à 726, « Envoyer » de 763 à 817, hors du panneau et non cliquable, « Visiter » couvert ; Tab le fait remonter de 654 à 708. De même à 1180 × 800 et 24 px ; à 20 px, seul « Visiter » est couvert. À 1600 × 900 et 24 px, le bouton est là. Entrée pour envoyer : lu, non joué. Essai : panneau en `22.5rem` sur `32.5rem`, bornés par la fenêtre, zone du milieu qui rétrécit et défile, seuils `md` et `lg` en `rem` ici et dans `PropertyMobileBottomBar`, dock en `rem` (P307.07) → « Envoyer » et « Visiter » atteints à 1180 et 1366, à 20 comme à 24 px, et positions inchangées à 16 px. Le constat tient en entier. Classement : A1, TCK-3428 a déjà fixé que le panneau se pose au-dessus de la barre basse et se réduit d'autant ; correctif : celui de l'essai, à faire avec P307.01 et P307.07, dont il dépend.
+- Mesure (2026-12-25, d81d040c4, implementeur) : ancien code, 1366 × 768 et 1180 × 800 à 24 px, 1180 à 20 → le panneau ne se pose pas au-dessus de la barre basse, et ses cotes sont en pixels, 4 rouges ; panneau en `rem`, zone du milieu qui défile, seuils `lg` en `rem` ici et dans `PropertyMobileBottomBar` → verts. Essai au navigateur : celui du mesureur, mêmes valeurs, non rejoué.
 
 ### Police à 24 px : dans `/app`, le bouton « Réduire la barre » sort de la colonne et passe sous la page
 - Réf : P307.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3639
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/layout/AppSidebar.tsx:1058,1070-1104`
 - Constat :
@@ -7457,6 +7462,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; banc et captures.
 - Piste : les deux largeurs en `rem`, à valeur égale à 16 px de chaque côté de `lg`, ou un plancher par `max()`. Garde : aucune largeur en `px` sur la colonne ; relevé au navigateur à 1366 à 20 px et 1600 à 24 px.
 - Mesure (2026-12-25, d89f2360d, mesureur) : relu les lignes citées, exactes ; banc temporaire (retiré : vrais composants, styles et polices servis par Vite, hors de leurs pages, API et navigation doublées, Chrome sans fenêtre à la police du profil réglée à 16, 20 et 24 px, charge 10 à 16 sur 8 cœurs), colonne montée à côté d'un `<main>` comme dans la coque → 1600 et 1920 à 24 px : colonne finie à 272, bascule de 288 à 331, et c'est la page qui reçoit le clic en son centre ; cloche jusqu'à 277 ; « Recherches sauvegardées » 228 px pour 196. 1366 et 1440 à 20 px : bascule de 245 à 281, encore cliquable en son centre. Nom de l'agence coupé et pastille du compte dans le rail : non relevés. Essai, `17rem` et `3.75rem` : à 24 px, colonne de 408 et rail de 90, bascule atteinte, plus rien de coupé dans le menu ; à 16 px, 272 et 60, mêmes positions. Le constat tient, moins ces deux détails. Classement : A1, ADR-0090 § 2 place la bascule dans l'en-tête de la colonne, et ADR-0107 § 4 écrit les tailles fixes de la maquette en `rem` calculés, ce que la colonne de la console fait déjà ; correctif : les deux largeurs en `rem` plutôt que `max()`, sans changement à 16 px, avec un test qui refuse une largeur en px sur la colonne.
+- Mesure (2026-12-25, d81d040c4, implementeur) : test avant correctif → largeurs `w-[272px]` et `w-[60px]` sur la colonne, 3 rouges ; `17rem` et `3.75rem` → 218 verts sur trois fichiers de tests du menu, et un test y refuse une largeur en px. Essai au navigateur : celui du mesureur, mêmes valeurs, non rejoué.
 
 ### Police agrandie : ce qui colle sous l'en-tête du site ou sous les onglets d'une agence se superpose
 - Réf : P307.04
@@ -7475,7 +7481,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Police à 24 px : dans les filtres de la recherche, plus de la moitié des types de biens sont coupés, deux deviennent identiques
 - Réf : P307.05
-- Statut : retenu · autonome
+- Statut : fait · TCK-3639
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/search/FilterSidebar.tsx:778,978`
 - Constat :
@@ -7486,6 +7492,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; relevé des largeurs et capture.
 - Piste : largeur du rail en `rem`, ou une seule colonne quand la tuile est trop étroite (`auto-fit` et `minmax` en `rem`). Garde : relevé au navigateur ; un test statique ne voit pas un libellé coupé.
 - Mesure (2026-12-25, d89f2360d, mesureur) : relu les lignes citées, exactes ; banc temporaire (retiré : vrais composants, styles et polices servis par Vite, hors de leurs pages, API et navigation doublées, Chrome sans fenêtre à la police du profil réglée à 16, 20 et 24 px, charge 10 à 16 sur 8 cœurs), largeur du texte comparée à celle de sa case → 1600 à 24 px : neuf types coupés sur seize, les huit du constat et « Bureau » (1,4 px de trop) ; « Terrain » tombe juste ; « Commerce » et « Complexe » ont 62,8 px pour 102 et 92. 1366 à 20 px : « Appartement », « Commerce » et « Complexe ». À 16 px : aucun. Invite du quartier : non relevée. Essai, rail en `17.5rem` : aucun type coupé à 20 ni à 24 px, 280 px inchangés à 16. Le constat tient. Classement : A1, ADR-0107 § 4 écrit les tailles fixes en `rem` calculés pour qu'elles suivent la police choisie, et son § 3 ne laisse les gabarits en px qu'à l'égard de la densité ×0,9 ; correctif : la largeur du rail en `rem`, plutôt que la colonne unique, qui changerait le dessin ; le seuil `lg` étant en `rem`, la part de l'écran prise par le rail ne dépasse jamais celle d'aujourd'hui à 1024 px.
+- Mesure (2026-12-25, d81d040c4, implementeur) : test avant correctif → rail à `w-[280px]`, 1 rouge ; `17.5rem` pour le rail et pour son squelette de chargement, que le constat ne citait pas → vert. Essai au navigateur : celui du mesureur, même valeur, non rejoué.
 
 ### Police agrandie : les textes en pixels de la connexion et de l'accueil de la console ne grandissent pas
 - Réf : P307.06
@@ -7503,7 +7510,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Police à 24 px : « Messagerie » se pose sur le bas du comparateur, parce que le dock compte en pixels
 - Réf : P307.07
-- Statut : retenu · autonome
+- Statut : fait · TCK-3637
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/components/floating-dock/useFloatingDockSlot.ts:84-136`, `takussan-web/src/components/chat-widget/reserve.ts:10-13`, `takussan-web/src/components/compare/CompareFloatingBar.tsx:36-48`, `takussan-web/src/components/search/OutilsFlottantsDeListe.tsx:16`, `takussan-web/src/app/[locale]/(public)/properties/[slug]/components/PropertyMobileBottomBar.tsx:19,62-75`
 - Constat :
@@ -7514,6 +7521,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; banc et capture.
 - Piste : déclarer les hauteurs en `rem` et composer le `calc()` en `rem`, sans rien mesurer : la décision du dock tient. Garde : test pur de `computeBottom`.
 - Mesure (2026-12-25, d89f2360d, mesureur) : relu les lignes citées, exactes ; banc temporaire (retiré : vrais composants, styles et polices servis par Vite, hors de leurs pages, API et navigation doublées, Chrome sans fenêtre à la police du profil réglée à 16, 20 et 24 px, charge 10 à 16 sur 8 cœurs), deux biens au comparateur → 1600 × 900 à 24 px : lanceur de 800 à 876, comparateur fini à 809, 9 px de chevauchement, « Comparer (2) » entier ; à 1366 à 20 px, 677 contre 681, sans contact. Barre basse de la fiche : 73, 91 et 109 px mesurés à 16, 20 et 24 px pour 73 déclarés ; à 1366 à 24 px elle s'affiche, alors que sa place n'est réservée que sous 1024 pixels (lu). Essai, le total des hauteurs rendu en `rem` (÷ 16) dans `computeBottom` : comparateur fini à 781 à 24 px et à 795 à 20 px, inchangé à 16 px. `OutilsFlottantsDeListe` : lu, non joué. Le constat tient en entier. Classement : A1, `CorpsDuWidget` et `PropertyMobileBottomBar` écrivent que ces éléments s'empilent sans se couvrir, et que la place réservée suit le `lg:hidden` de la barre ; correctif : celui de l'essai, plus le seuil `lg` de la barre basse en `rem`, sans rien mesurer dans la page.
+- Mesure (2026-12-25, d81d040c4, implementeur) : ancien code → `computeBottom` rend des pixels, 9 tests du dock rouges ; hauteurs déclarées rendues en `rem` (÷ 16) et place de la barre basse réservée sous `lg` en `rem` → verts, valeurs égales à 16 px ; le dock ne mesure toujours rien.
 
 ## Angle 308 — Codes et compteurs consommés avant un geste qui échoue
 

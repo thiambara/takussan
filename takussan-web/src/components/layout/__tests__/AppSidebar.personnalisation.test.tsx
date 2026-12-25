@@ -460,10 +460,11 @@ describe('TCK-2480 — AC5 : rendu serveur sans saut (largeur et épingles)', ()
     conteneur.innerHTML = html;
     const barre = conteneur.querySelector('aside')!;
     expect(barre.getAttribute('data-menu')).toBe(attendu);
-    // TCK-2490 (ADR-0090 §1, §7) — 272 px, rail de 60 px : en px, comme la maquette validée (la densité
-    // ×0,9 du bureau, ADR-0107, ne touche pas les px).
-    expect(barre.className).toContain('w-[272px]');
-    expect(barre.className).toContain('icones:w-[60px]');
+    // TCK-2490 (ADR-0090 §1, §7) — 272 px, rail de 60 px, à 16 px de police. TCK-3639 (P307.03, ADR-0107 §4) — en
+    // `rem` : en pixels, une police agrandie poussait « Réduire la barre » hors de la colonne, sous la page.
+    expect(barre.className).toContain('w-[17rem]');
+    expect(barre.className).toContain('icones:w-[3.75rem]');
+    expect(barre.className).not.toMatch(/(?:^|[\s:])(?:min-|max-)?w-\[[^\]]*\dpx/);
     // Les épingles aussi sont au premier octet.
     expect(conteneur.querySelector('[data-groupe="epingles"]')?.textContent).toContain('Commissions');
   });

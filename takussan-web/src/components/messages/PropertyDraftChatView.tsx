@@ -148,10 +148,11 @@ export function PropertyDraftChatView({
       </header>
 
       <div
-        className="flex flex-1 items-center justify-center bg-muted/50 px-6 py-8"
+        // TCK-3637 (P307.02) — la zone rétrécit et défile : à police agrandie, le champ et « Envoyer » restent à l'écran.
+        className="flex min-h-0 flex-1 overflow-y-auto bg-muted/50 px-6 py-8"
         data-testid="chat-draft-empty-thread"
       >
-        <p className="max-w-xs text-center text-sm text-pretty text-muted-foreground">
+        <p className="m-auto max-w-xs text-center text-sm text-pretty text-muted-foreground">
           {recipientName
             ? tBrouillon('newThreadHint', { name: recipientName })
             : tBrouillon('newThreadHintNoName')}

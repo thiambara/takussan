@@ -230,7 +230,7 @@ export async function createCustomer(
 export async function updateCustomer(
   token: string,
   customerId: number,
-  payload: CustomerFormPayload,
+  payload: Partial<CustomerFormPayload>,
 ): Promise<CustomerDetail> {
   const res = await apiRequest<ApiResponse<CustomerDetail>>(
     cheminApi`/api/customers/${customerId}`,

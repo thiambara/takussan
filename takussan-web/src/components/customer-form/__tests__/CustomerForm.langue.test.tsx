@@ -1,6 +1,6 @@
 /**
- * TCK-921 (P29.03) — la langue facultative de la fiche client : relue en édition et renvoyée telle
- * quelle, `null` à la création quand l'agent ne la choisit pas (le repli `fr` de l'API).
+ * TCK-921 (P29.03) — la langue facultative de la fiche client : relue en édition, et pas renvoyée
+ * si elle n'a pas changé (TCK-3633) ; `null` à la création quand l'agent ne la choisit pas (le repli `fr` de l'API).
  */
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -45,7 +45,7 @@ describe('CustomerForm — langue des messages', () => {
     updateCustomerAction.mockReset();
   });
 
-  it('montre la langue de la fiche et la renvoie à l’enregistrement', async () => {
+  it('montre la langue de la fiche, et ne la renvoie pas inchangée', async () => {
     updateCustomerAction.mockResolvedValueOnce({ ok: true, data: fiche });
     const user = userEvent.setup();
     render(withIntl(<CustomerForm mode="edit" customer={fiche} onSuccess={vi.fn()} />));
@@ -54,7 +54,7 @@ describe('CustomerForm — langue des messages', () => {
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
     await waitFor(() => expect(updateCustomerAction).toHaveBeenCalledTimes(1));
-    expect(updateCustomerAction.mock.calls[0][1]).toMatchObject({ locale: 'en' });
+    expect(updateCustomerAction.mock.calls[0][1]).not.toHaveProperty('locale');
   });
 
   it('envoie null à la création quand la langue n’est pas choisie', async () => {

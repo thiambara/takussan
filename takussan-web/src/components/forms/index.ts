@@ -9,3 +9,5 @@ export * from './FormTextarea';
 export * from './FormSelect';
 export * from './FormCheckbox';
 export * from './ValeurChangeeAilleurs';
+export * from './ConflitDuChampRelu';
+// TCK-1200 — `VersionChangeeAilleurs` se prend à son fichier : la console l'affiche sans charger react-hook-form.

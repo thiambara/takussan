@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useWatch, type UseFormReturn } from 'react-hook-form';
 
 import { EchecDuRendu } from '@/components/feedback';
+import { ConflitDuChampRelu } from '@/components/forms';
 import { ComboboxMultiple, replierPourIdentite, replierPourRecherche, type OptionDeListe } from '@/components/ui/combobox';
 import { ESPACE_DU_CATALOGUE, libelleEquipement } from '@/lib/libelle-equipement';
 import type { PropertyFormValues } from '@/lib/schemas/property';
@@ -116,6 +117,18 @@ export function ChampEquipements({
         retirer={(nom) => t('remove', { name: nom })}
         placeholder={t('placeholder')}
         aucunResultat={t('empty')}
+      />
+      <ConflitDuChampRelu
+        name="tag_ids"
+        champId="champ-equipements"
+        lisible={(lues) => 
+          (lues.tag_ids as readonly number[])
+            .flatMap((id) => {
+              const tag = connus.get(id);
+              return tag ? [libelleEquipement(tag, tCatalogue)] : [];
+            })
+            .join(', ')
+        }
       />
       {tags === null ? <EchecDuRendu className="mt-2" /> : null}
     </div>
