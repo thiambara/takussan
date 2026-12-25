@@ -5,8 +5,9 @@
   l'accès suit l'appartenance*, et § *Amendement du 2026-10-25 — le contact d'un bail ou d'une
   réservation est une fiche de l'agence du bien*), puis **le 2026-11-13** (§ 2, les liens de partage
   du bailleur bloqué, TCK-2729)
-- **Amendé aussi le 2026-12-23** : l'auteur d'une délégation, l'espace ouvert, et la lecture qui précède le geste (cf. le dernier amendement)
-- **Amendé aussi le 2026-12-24** : lire avant de citer un client, l'espace ouvert pour l'argent d'une réservation, et ce qu'on peut accorder (cf. le dernier amendement)
+- **Amendé aussi le 2026-12-23** : l'auteur d'une délégation, l'espace ouvert, et la lecture qui précède le geste (cf. l'amendement daté de ce jour)
+- **Amendé aussi le 2026-12-24** : lire avant de citer un client, l'espace ouvert pour l'argent d'une réservation, et ce qu'on peut accorder (cf. l'amendement daté de ce jour)
+- **Amendé aussi le 2026-12-25** : citer un client qu'un objet porte, l'administrateur joignable, et ce qui revient au personnel (cf. le dernier amendement)
 - **Date** : 2026-10-07
 - **Tickets** : [TCK-587](../backlog/tickets/done/TCK-587-cloisonnement-bailleurs-capacites-jamais-lues.md)
 - **Précise** : le principe non négociable n° 2 (« l'agence est la frontière d'isolation »),
@@ -776,3 +777,23 @@ gestes du fil autres qu'écrire (sourdine, archivage, lecture, quitter le groupe
    principal est excepté. Une attribution de rôle alerte la gouvernance.
 5. **La fiche du bailleur s'ouvre à qui tient `owners.update`.** Le RIB en clair et le départ du bailleur restent à
    l'administrateur.
+
+## Amendement du 2026-12-25 — citer un client qu'un objet porte, l'administrateur joignable, et ce qui revient au personnel
+
+*Décisions du porteur du 2026-12-25 (« Je valide les pistes »), pistes P309.01, P309.02, P309.04, P309.05, P310.01, P311.02, P311.04, P311.09, P311.10, P313.01, P313.07, P313.08 et P317.01.*
+
+1. **Le client d'un objet que l'auteur lit se cite dans la suite de cet objet**, sans ouvrir la fiche : visite, candidature, et bail
+   que le bailleur crée depuis une réservation de son bien. Étend le point 1 de l'amendement du 2026-12-24. Le bailleur choisit
+   parmi les clients de ses réservations et de ses baux, sans accès au CRM.
+2. **Le référent en titre lit la fiche de son client**, tant qu'il est du personnel actif. Une tâche confiée ne l'ouvre pas.
+3. **Un bailleur peut être aussi du personnel** (§ 1) : lui donner un rôle d'agent ou d'administrateur garde son profil de
+   bailleur. Seul le départ du bailleur y met fin. Sans espace retenu, celui du personnel s'ouvre.
+4. **Retirer, rétrograder ou suspendre un administrateur** revient à un administrateur actif, à l'administrateur principal ou à la
+   console (§ 2). La capacité seule ne suffit pas.
+5. **Reviennent au personnel, capacité ou non** (§ 2) : les rapports de l'agence, la préparation et la création d'un reversement,
+   les invitations, l'annuaire de l'équipe et le portefeuille de crédits. Le bailleur garde la mise en avant de son propre bien, et
+   l'administrateur principal reste excepté pour les invitations et l'annuaire.
+6. **Un administrateur ne compte que s'il est joignable** (§ 3) : profil actif, et compte qui peut ouvrir une session. Cette
+   définition unique garde le dernier administrateur et le dernier membre qui gère les rôles. Ce dernier ne se retire, ne se suspend
+   et ne se rétrograde pas, sauf si l'administrateur principal est joignable.
+7. **Affecter un rôle exige l'espace ouvert de l'agence** (point 2 de l'amendement du 2026-12-23).

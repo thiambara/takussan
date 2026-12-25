@@ -3,9 +3,10 @@
 - **Statut** : Accepté, **amendé le 2026-10-22, le 2026-10-24 et le 2026-10-25** (cf. § *Amendement
   du 2026-10-24 — l'effacement du dernier administrateur* et § *Amendement du 2026-10-25 — le titre
   d'administrateur principal ne se transmet par aucun geste*)
-- **Amendé aussi le 2026-12-23** : le verrou juge l'agence de l'objet écrit (§ 3 et § 5) (cf. le dernier amendement)
-- **Amendé aussi le 2026-12-24** : les lectures gardées par une capacité de geste passent aussi (§ 4) (cf. le dernier amendement)
-- **Amendé aussi le 2026-12-25** : ce qu'une suspension ne fait plus subir au locataire, au client et au bailleur, et les liens qu'elle ferme (cf. le dernier amendement)
+- **Amendé aussi le 2026-12-23** : le verrou juge l'agence de l'objet écrit (§ 3 et § 5) (cf. l'amendement daté de ce jour)
+- **Amendé aussi le 2026-12-24** : les lectures gardées par une capacité de geste passent aussi (§ 4) (cf. l'amendement daté de ce jour)
+- **Amendé aussi le 2026-12-25** : ce qu'une suspension ne fait plus subir au locataire, au client et au bailleur, et les liens qu'elle ferme (cf. l'amendement daté de ce jour)
+- **Amendé aussi le 2026-12-25** : l'agence qui ferme avec un compte, et comment la rouvrir (cf. le dernier amendement)
 - **Date** : 2026-10-08
 - **Tickets** : [TCK-600](../backlog/tickets/done/TCK-600-console-plateforme-gouvernance-et-exploitation.md)
 
@@ -406,3 +407,24 @@ Ceci remplace, au point 3 de l'amendement du 2026-12-23, « le paiement du locat
 5. **Les invitations sont en pause** : ni rappel, ni acceptation, ni révocation. Leur échéance continue de courir.
 6. **Les tiers sont prévenus** : un avis unique, sans le motif de la suspension, des boutons retirés, et l'assistance Takussan pour
    une panne urgente. Le rappel d'une visite est remplacé par l'avis qu'elle n'est pas assurée.
+
+## Amendement du 2026-12-25 — l'agence qui ferme avec un compte, et comment la rouvrir
+
+*Décisions du porteur du 2026-12-25 (« Je valide les pistes »), pistes P313.02, P313.03, P314.04, P318.01, P318.02, P318.03, P318.04, P318.06, P318.07 et P318.08.*
+
+1. **La plateforme efface sans obligation de succession.** Le point 3 de l'amendement du 2026-10-24 ne vaut que pour la personne qui
+   efface son propre compte. L'agence passe `inactive` à l'exécution.
+2. **Le titre va au plus ancien administrateur joignable** : profil actif, et compte qui peut ouvrir une session. Sans aucun, le
+   point 3 s'applique.
+3. **L'argent dû à un tiers retient la demande**, et ce tiers est nommé. Ce que l'agence doit au compte lui-même ne la retient pas
+   s'il en est l'administrateur et le seul personnel actif. Jugé à la demande : l'exécution ne retarde toujours pas l'effacement.
+4. **Une agence `inactive` sans aucun personnel actif suit la suspension** pour trois effets : aucune pénalité de loyer, une panne
+   urgente qui part à l'assistance Takussan, et des invitations en pause (hors invitations d'équipe). Sans personnel ni bailleur
+   actif, l'acompte d'un séjour ne s'ouvre plus et le rappel d'une visite devient l'avis qu'elle n'est pas assurée. Une agence
+   `inactive` qui garde du personnel ne change pas.
+5. **Pendant le délai de grâce**, une visite ou un séjour posé après la date d'effacement est refusé comme un créneau indisponible.
+   Les biens restent en ligne, la demande pouvant s'annuler.
+6. **La console rouvre une agence `inactive`** au dossier encore vérifié, puis lui nomme un administrateur : deux gestes du
+   `super_admin`, avec motif et journal. Le titre d'administrateur principal ne se transmet toujours pas.
+7. **La console rouvre un dossier de vérification** : motif, journal, `is_verified` à `false` et `verified_at` vidé. Le statut de
+   l'agence et ses biens en ligne ne changent pas ; seule une nouvelle décision vérifie.
