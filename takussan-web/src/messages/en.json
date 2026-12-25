@@ -25548,6 +25548,10 @@
         "signed_pdf_available": {
           "title": "Inventory signed: lease {reference}",
           "body": "The tenant and the landlord have signed the inventory of lease {reference} for {property}. Download its PDF from the inventory page."
+        },
+        "disputed": {
+          "title": "Inventory disputed: lease {reference}",
+          "body": "The inventory of lease {reference} for {property} has been disputed. Open its page to read the dispute."
         }
       },
       "owner": {

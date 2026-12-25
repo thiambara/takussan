@@ -52,7 +52,7 @@ class ListeDEntreeFaceAuxRetoursTest extends TestCase
         $edl->update(['status' => InventoryStatus::Signed, 'signed_at' => now()]);
         $this->assertNotNull($liste->fresh()->inventory_completed_at, 'prémisse : la signature coche la case');
 
-        app(InventoryService::class)->dispute($edl->fresh(), 'Taches non relevées');
+        app(InventoryService::class)->dispute($edl->fresh(), 'Taches non relevées', $liste->user);
 
         $this->assertNull($liste->fresh()->inventory_completed_at);
         $liste->forceFill(['created_at' => now()->subDays(8)])->save();
@@ -68,7 +68,7 @@ class ListeDEntreeFaceAuxRetoursTest extends TestCase
         $edl->update(['status' => InventoryStatus::Signed, 'signed_at' => now()]);
         $this->assertNotNull($liste->fresh()->completed_at, 'prémisse : les deux cases ferment la liste');
 
-        app(InventoryService::class)->dispute($edl->fresh(), 'Compteur faux');
+        app(InventoryService::class)->dispute($edl->fresh(), 'Compteur faux', $liste->user);
 
         $fresh = $liste->fresh();
         $this->assertNull($fresh->completed_at);
@@ -86,7 +86,7 @@ class ListeDEntreeFaceAuxRetoursTest extends TestCase
 
         $edl = $this->edl($liste->lease, InventoryStatus::PendingSignature);
         $edl->update(['status' => InventoryStatus::Signed, 'signed_at' => now()]);
-        app(InventoryService::class)->dispute($edl->fresh(), 'Taches non relevées');
+        app(InventoryService::class)->dispute($edl->fresh(), 'Taches non relevées', $liste->user);
 
         $this->artisan(RemindTenantOnboarding::class)->assertSuccessful();
         Notification::assertSentToTimes($liste->user, TenantInventoryReminderNotification::class, 2);
@@ -105,7 +105,7 @@ class ListeDEntreeFaceAuxRetoursTest extends TestCase
         $coche = $liste->fresh()->inventory_completed_at;
         $this->assertNotNull($coche);
 
-        app(InventoryService::class)->dispute($conteste->fresh(), 'Doublon');
+        app(InventoryService::class)->dispute($conteste->fresh(), 'Doublon', $liste->user);
 
         $this->assertEquals($coche, $liste->fresh()->inventory_completed_at);
     }
@@ -116,7 +116,7 @@ class ListeDEntreeFaceAuxRetoursTest extends TestCase
         $liste->forceFill(['inventory_completed_at' => now()])->save();
         $sortie = $this->edl($liste->lease, InventoryStatus::Signed, InventoryType::MoveOut);
 
-        app(InventoryService::class)->dispute($sortie, 'Dégâts contestés');
+        app(InventoryService::class)->dispute($sortie, 'Dégâts contestés', $liste->user);
 
         $this->assertNotNull($liste->fresh()->inventory_completed_at);
     }

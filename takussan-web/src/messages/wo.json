@@ -25548,6 +25548,10 @@
         "signed_pdf_available": {
           "title": "État des lieux signé : bail {reference}",
           "body": "Le locataire et le bailleur ont signé l’état des lieux du bail {reference} pour {property}. Téléchargez son PDF depuis la fiche de l’état des lieux."
+        },
+        "disputed": {
+          "title": "État des lieux contesté : bail {reference}",
+          "body": "L’état des lieux du bail {reference} pour {property} a été contesté. Ouvrez sa fiche pour lire la contestation."
         }
       },
       "owner": {

@@ -320,7 +320,7 @@ class InventoryController extends Controller
 
         $data = $request->validated();
 
-        $inventory = $this->inventories->dispute($inventory, $data['reason']);
+        $inventory = $this->inventories->dispute($inventory, $data['reason'], $request->user());
 
         return $this->json([
             'data' => InventoryResource::make($inventory)->resolve($request),

@@ -1072,6 +1072,12 @@ return [
         ],
         // TCK-2913 (ADR-0098, amendement B) — l'état des lieux signé par les deux parties : son PDF.
         'inventory' => [
+            // TCK-3741 — à l'autre partie et à l'agence, quand une partie conteste ; sans le motif.
+            'disputed' => [
+                'title' => 'État des lieux contesté : bail :reference',
+                'body' => 'L’état des lieux du bail :reference pour :property a été contesté. Ouvrez sa fiche pour lire la contestation.',
+                'sms' => 'Takussan : l’état des lieux du bail :reference a été contesté.',
+            ],
             'signed_pdf_available' => [
                 'title' => 'État des lieux signé : bail :reference',
                 'body' => 'Le locataire et le bailleur ont signé l’état des lieux du bail :reference pour :property. Téléchargez son PDF depuis la fiche de l’état des lieux.',

@@ -3,16 +3,11 @@
 namespace App\Jobs\Inventory;
 
 use App\Domain\Notifications\NotificationCode;
-use App\Domain\Notifications\NotificationTarget;
 use App\Models\Enums\InventoryStatus;
 use App\Models\Inventory;
-use App\Models\Property;
 use App\Models\User;
+use App\Services\Inventory\DestinatairesDeLEtatDesLieux;
 use App\Services\Inventory\InventorySignatureService;
-use App\Services\Membership\AdminsDeLAgence;
-use App\Services\Membership\MembershipCapabilityResolver;
-use App\Services\Model\NotificationService;
-use App\Services\Property\PrimaryPropertyContact;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
@@ -32,8 +27,8 @@ use Illuminate\Foundation\Queue\Queueable;
  * seconde signature — se télécharge sous la session. Aucun octet du PDF dans la charge de la file,
  * aucune donnée personnelle dans l'URL.
  *
- * **L'agence reçoit le même avis** (TCK-3533, amendement du 2026-12-24) : {@see agencyRecipients()}. Elle n'entre pas
- * dans `pdf_sent_to` ni dans le journal, qui tracent l'envoi aux deux parties.
+ * **L'agence reçoit le même avis** (TCK-3533, amendement du 2026-12-24) : {@see DestinatairesDeLEtatDesLieux::agence()}.
+ * Elle n'entre pas dans `pdf_sent_to` ni dans le journal, qui tracent l'envoi aux deux parties.
  */
 final class SendSignedInventoryPdf implements ShouldQueue
 {
@@ -44,15 +39,15 @@ final class SendSignedInventoryPdf implements ShouldQueue
 
     public function __construct(public readonly int $inventoryId) {}
 
-    public function handle(NotificationService $notifications): void
+    public function handle(): void
     {
         $inventory = Inventory::query()->with(['lease.tenant', 'lease.landlord'])->find($this->inventoryId);
         if ($inventory === null || $inventory->status !== InventoryStatus::Signed || $inventory->pdf_sent_at !== null) {
             return;
         }
 
-        $recipients = $this->recipients($inventory);
-        $ids = array_map(static fn (User $user): int => (int) $user->id, $recipients);
+        $recipients = DestinatairesDeLEtatDesLieux::parties($inventory);
+        $ids = $recipients->map(static fn (User $user): int => (int) $user->id)->all();
 
         $claimed = Inventory::query()
             ->whereKey($inventory->getKey())
@@ -62,61 +57,17 @@ final class SendSignedInventoryPdf implements ShouldQueue
             return;
         }
 
-        $property = Property::withTrashed()->find($inventory->property_id);
-        $params = [
-            'reference' => (string) ($inventory->lease?->reference_number ?? $inventory->lease_id),
-            'property' => (string) ($property?->title ?? ''),
-        ];
-        $target = NotificationTarget::of('inventory', (int) $inventory->id);
-
-        foreach ([...$recipients, ...$this->agencyRecipients($inventory, $ids)] as $user) {
-            $notifications->send($user, NotificationCode::InventorySignedPdfAvailable, $params, $target);
-        }
+        // TCK-3533 — l'agence ensuite ; une partie déjà avisée ne l'est pas deux fois.
+        app(DestinatairesDeLEtatDesLieux::class)->avertir(
+            $inventory,
+            NotificationCode::InventorySignedPdfAvailable,
+            $recipients->concat(DestinatairesDeLEtatDesLieux::agence($inventory))->unique('id'),
+        );
 
         activity()
             ->performedOn($inventory)
             ->withProperties(['recipient_ids' => $ids])
             ->event(self::EVENT)
             ->log(self::EVENT);
-    }
-
-    /** @return list<User> */
-    private function recipients(Inventory $inventory): array
-    {
-        $lease = $inventory->lease;
-        $tenantUserId = $lease?->tenant?->user_id;
-        $tenant = $tenantUserId !== null ? User::query()->find($tenantUserId) : null;
-
-        return collect([$tenant, $lease?->landlord])
-            ->filter()
-            ->unique('id')
-            ->values()
-            ->all();
-    }
-
-    /**
-     * Qui l'apprend dans l'agence du bail : l'auteur de l'état des lieux s'il en est encore le personnel et joignable,
-     * sinon ses administrateurs actifs. Une partie déjà avisée ne l'est pas deux fois.
-     *
-     * @param  list<int>  $partyIds
-     * @return list<User>
-     */
-    private function agencyRecipients(Inventory $inventory, array $partyIds): array
-    {
-        $agencyId = $inventory->lease?->agency_id;
-        if ($agencyId === null) {
-            return [];
-        }
-
-        $author = $inventory->conductor;
-        $recipients = PrimaryPropertyContact::joignable($author)
-            && app(MembershipCapabilityResolver::class)->isStaffAt($author, (int) $agencyId)
-                ? collect([$author])
-                : AdminsDeLAgence::destinataires((int) $agencyId);
-
-        return $recipients
-            ->reject(fn (User $user): bool => in_array((int) $user->id, $partyIds, true))
-            ->values()
-            ->all();
     }
 }

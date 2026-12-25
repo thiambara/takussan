@@ -14,7 +14,6 @@ use App\Models\Profiles\AgentProfile;
 use App\Models\Property;
 use App\Models\User;
 use App\Notifications\CodedNotification;
-use App\Services\Model\NotificationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
@@ -154,7 +153,7 @@ class InventorySignedPdfDispatchTest extends TestCase
         $this->sign($this->tenantUser, 'tenant')->assertOk();
         $this->assertCount(3, $this->codes());
 
-        (new SendSignedInventoryPdf($this->inventory->id))->handle(app(NotificationService::class));
+        (new SendSignedInventoryPdf($this->inventory->id))->handle();
         dispatch(new SendSignedInventoryPdf($this->inventory->id));
 
         $this->assertCount(3, $this->codes());
@@ -166,7 +165,7 @@ class InventorySignedPdfDispatchTest extends TestCase
     {
         Notification::fake();
 
-        (new SendSignedInventoryPdf($this->inventory->id))->handle(app(NotificationService::class));
+        (new SendSignedInventoryPdf($this->inventory->id))->handle();
 
         $this->assertSame([], $this->codes());
         $this->assertNull($this->inventory->refresh()->pdf_sent_at);
@@ -193,7 +192,7 @@ class InventorySignedPdfDispatchTest extends TestCase
         Notification::assertNotSentTo([$this->author, $this->admin], CodedNotification::class);
 
         $this->sign($this->owner, 'landlord')->assertOk();
-        (new SendSignedInventoryPdf($this->inventory->id))->handle(app(NotificationService::class));
+        (new SendSignedInventoryPdf($this->inventory->id))->handle();
 
         Notification::assertSentToTimes($this->author, CodedNotification::class, 1);
         Notification::assertSentTo($this->author, CodedNotification::class, fn (CodedNotification $n, array $channels) => $n->code->value === 'inventory.signed_pdf_available'
