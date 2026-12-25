@@ -400,7 +400,7 @@ voie d'écriture (angle 13, puis 47).
 | 321 | Gestes dont le seul avis est un événement écrit dans le fil de l'objet (`FilDeLObjet::parler`, `CodesDuFil`, type `event` écarté du compte des non-lus par `NonLus`), hors de l'état des lieux de P297.05 : destinataire qui n'est pas participant, fil absent ou fermé, geste attendu que ni la cloche ni l'e-mail ne signalent — né de P297.05 | fait |
 | 322 | Page de `/app` rendue au serveur puis restaurée par « Précédent » après une écriture faite sur la page suivante par `apiRequest` ou une mutation React Query, qui n'appellent ni `revalidatePath` ni `router.refresh()` (listes et fiches bien, client et bailleur, « Saisir une demande » qui mène à la réservation, `takussan-web/src/app/(dashboard)`, `useFermeAuRetour`), hors du cache d'historique vers un autre site de l'angle 319 : statut ou compte d'avant le geste au retour — né de P298.02 | fait |
 | 323 | Gestes suivis du seul `router.refresh()` ou d'un `revalidatePath` alors que la même page lit aussi au navigateur, par React Query, une donnée que le geste change (`takussan-web/src/components`, `takussan-web/src/app/actions`), hors des correspondances de P298.04, du fil de P298.03 et de `/api/auth/me` de l'angle 202 : la moitié serveur à jour, la moitié navigateur périmée jusqu'à cinq minutes — né de P298.04 | fait |
-| 324 | Bail enregistré ou signé après son début, vu par tout ce qui lit ses loyers déjà échus (impayés et balance âgée, ponctualité du locataire, relevés du bailleur, commissions, départ, `takussan-api/app/Services/Lease`, `takussan-api/app/Services/Payments`, `takussan-api/app/Services/Owners`, écrans de `takussan-web/src/components/leases`), hors des pénalités de P299.01 et de l'échéancier de P299.03 : locataire à jour dit en retard de plusieurs mois, loyers d'avant Takussan réclamés, aucun geste pour les déclarer réglés en une fois — né de P299.01 | à faire |
+| 324 | Bail enregistré ou signé après son début, vu par tout ce qui lit ses loyers déjà échus (impayés et balance âgée, ponctualité du locataire, relevés du bailleur, commissions, départ, `takussan-api/app/Services/Lease`, `takussan-api/app/Services/Payments`, `takussan-api/app/Services/Owners`, écrans de `takussan-web/src/components/leases`), hors des pénalités de P299.01 et de l'échéancier de P299.03 : locataire à jour dit en retard de plusieurs mois, loyers d'avant Takussan réclamés, aucun geste pour les déclarer réglés en une fois — né de P299.01 | fait |
 | 325 | Deux échéances posées sur le même objet par deux règles, dont la plus courte défait la plus longue (demande de réservation et pièces demandées de son dossier, visite proposée, bail en attente de signature et validité du code ou du lien, invitation et lien de paiement, sous `takussan-api/app/Services`), hors de la contre-offre de P299.02 : date promise à la personne dans un avis ou un écran, refus avant cette date — né de P299.02 | à faire |
 | 326 | Contrats de vente (`LeaseType::Sale`) lus comme des baux de location (`Lease::ONGOING_STATUSES` et `active` dans `takussan-api/app/Services`, `takussan-api/app/Jobs/Lease`, `takussan-api/app/Listeners` : baux actifs, accueil du locataire, état des lieux, échéancier, préavis, expiration, audience « locataires »), hors du bien resté en ligne et de la seconde vente de P300.09 : acheteur traité en locataire, compte de baux gonflé, geste de location offert sur une vente — né de P300.09 | à faire |
 | 327 | Bien passé `unavailable`, `under_maintenance`, `sold` ou `archived`, à la main ou en lot, alors que des demandes, visites, séjours confirmés ou baux y sont ouverts (`takussan-api/app/Services/Property/PropertyPublication.php`, `PropertyBulkArchiveService`, `AnnuleLesEngagementsDeSonObjet`, `takussan-web/src/components/property-dashboard`), hors du statut `rented` de P300.08 et de la suppression de P130.04 : personne prévenue de rien, demande encore acceptable, geste qui ne dit pas ce qu'il laisse ouvert — né de P300.08 | à faire |
@@ -433,6 +433,8 @@ voie d'écriture (angle 13, puis 47).
 | 354 | Créneau d'une intervention (`maintenance_requests.scheduled_at`) gardé quand le prestataire qui l'avait refuse, est retiré ou remplacé (`MaintenanceRequestService::assign`, `decline`, fin de collaboration), face à ce qui le relit : agenda, tournée, rappels, message de relance, avis daté au demandeur, acceptation par le suivant (`takussan-api/app/Services/Maintenance`, `takussan-web/src/components/maintenance`), hors de l'avis au demandeur de P321.05 : date promise au locataire que personne ne tient, ou imposée au prestataire suivant sans qu'il l'ait choisie — né de P321.05 | à faire |
 | 355 | Actes faits par l'agence sur le bail au nom du bailleur, dont seul le locataire est averti (`NotifyTenantOf*` de `takussan-api/app/Listeners/Lease` : caution restituée, pénalité, et leurs pareils pour la modification du bail et la remise d'une dette), hors du renouvellement de P321.07, de la résiliation par `terminate`, déjà relevée, et des gestes inverses de l'angle 351 : bailleur engagé ou privé d'une somme sans l'apprendre — né de P321.07 | à faire |
 | 356 | Dialogues et feuilles montés en permanence (`open={…}`) dont la valeur de départ n'arrive qu'au clic, par une propriété que `useApiForm` ou `useState` ne lisent qu'au premier rendu (`takussan-web/src/components`, `takussan-web/src/hooks/useApiForm.ts`), hors de l'encaissement du bail de P322.06 : choix de la ligne cliquée perdu, valeur de la ligne précédente gardée, dialogue doublé dans chaque test qui l'ouvre — né de P322.06 | à faire |
+| 357 | Avis, e-mails et refus de l'API qui disent quoi faire (« saisissez », « ajoutez », « corrigez », « demandez à », « vérifiez », dans `takussan-api/lang/fr/notifications.php`, `takussan-api/lang/fr/errors.php` et `takussan-web/src/messages/fr.json`) face aux routes et aux écrans qui portent ce geste, hors des mois sans loyer de P324.02 et des consignes sans session de l'angle 329 : geste qu'aucun écran n'offre, que l'API refuse, ou fermé au rôle qui lit l'avis — né de P324.02 | à faire |
+| 358 | Échéances d'un bail autres que le loyer (`LeasePaymentType::Deposit`, `Charges`, `Penalty`, `Regularization`) passées à un texte, un compte ou une carte écrits pour le loyer (`takussan-api/app/Services/Payments`, `takussan-api/app/Services/Dashboard`, `takussan-api/app/Services/Messaging`, `takussan-api/resources/views/pdf`, `takussan-web/src/components/payments` et `takussan-web/src/components/accueil`), hors de l'avis au bailleur et du résumé du lundi de P324.07 : quittance de loyer pour une caution, charge ou régularisation nommée loyer, compte de « loyers » qui mêle les types — né de P324.07 | à faire |
 
 
 ---
@@ -9589,3 +9591,139 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture seule.
 - Piste : ajouter `['customers']` et la racine du pipeline aux clés de ces gestes, avec P323.04. Test : étape changée sur la fiche → colonnes relues.
 - Mesure (2026-12-25, 162f779f6, mesureur) : relu les fichiers cités ; test Vitest temporaire (retiré ; vrais composants, vrai `createQueryClient`, API et actions doublées), étape changée par `CustomerStageControl` → ni la colonne du pipeline, ni ses statistiques, ni les suggestions, relances et prospects de « Ma journée » ne sont périmés (`isInvalidated` faux pour les cinq clés) ; seuls l'activité et le fil le sont (lu). Les fraîcheurs sont bien de 30 secondes pour une colonne, d'une minute pour ses statistiques et pour la journée (lu). Le retour au tableau n'est pas rejoué à l'écran. Le constat tient. Classement : A1, le contrat est écrit (`journee.ts` : « une fiche modifiée relit les suggestions »), et l'annulation d'étape depuis une réservation périme déjà ces familles (`candidature-et-bail.ts:29`) ; correctif : ajouter `['customers']` et `PIPELINE_QUERY_KEY.root()` au succès du changement d'étape, et `['customers']` à la modification d'une fiche, avec P323.04.
+
+## Angle 324 — Bail enregistré ou signé après son début, vu par ce qui lit ses loyers échus
+
+*Exploré le 2026-12-25 sur `pre-dev` 8c82031ba, par l'explorateur, sans sous-agent. Lus de près : `LeaseService` (activation, échéancier), `ProlongationDeLEcheancier`, `LeasePaymentService::markPaid`, `SendLeasePaymentReminders`, `TenantRentSummary`, `LeaseAttention`, `ResumeDuLundi`, `PayoutCalculator`, `PayoutPreparationService`, l'envoi des relevés et le dialogue d'encaissement ; le formulaire de bail, par extraits. Mesures par un seul fichier de test temporaire (retiré), base de test, gestes par HTTP, avis simulés, charge de 6 à 7 sur 8 cœurs. Le cas type : loyer 200 000 F dû le 5, caution 400 000 F, commission 10 %, bail du 1er juin 2026 activé sur contrat papier le 10 décembre. Limites : aucun écran ouvert au navigateur ; la base de développement n'a aucun bail signé après son début (0 sur 334 signés, `SELECT`), donc rien ne dit combien d'agences seront dans ce cas.*
+
+*Trouvés justes : la pénalité attend la fin de la grâce comptée depuis la signature (P299.01, lu) ; un loyer saisi à sa vraie date tombe dans son mois à la synthèse de l'agence (mesuré) ; l'activation n'envoie au locataire aucun avis de retard (mesuré).*
+
+### Un locataire à jour devient débiteur de sept loyers à l'activation d'un bail déjà commencé, et rien ne demande ce qui est réglé
+- Réf : P324.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Model/LeaseService.php:555-680`, `takussan-api/app/Http/Requests/Api/StoreLeaseRequest.php:74`, `takussan-api/app/Services/Payments/TenantRentSummary.php:208-222`, `takussan-web/src/components/leases/CreateLeaseForm.tsx:1190`
+- Constat :
+  - L'activation écrit tous les loyers depuis `start_date`, et la caution, « en attente » (lu). La création ne demande pas ce qui est déjà réglé, et l'activation sur papier ne prend que le contrat (lu, `StoreLeaseRequest`, `LeaseController::activate`).
+  - mesuré, le lendemain, côté locataire (`GET /api/me/rent-summary`) → 1 400 000 F dus, sept loyers, le plus ancien à 189 jours de retard. Si l'agence a Wave, les 1 400 000 F sont payables en ligne : il peut payer une seconde fois.
+  - mesuré, côté agence → balance âgée et synthèse à 1 800 000 F d'impayés sur 8 échéances, caution comprise, dont 1 200 000 F à plus de 90 jours ; le bail entre dans « À traiter ».
+  - mesuré, côté bailleur → tableau de bord à 8 impayés pour 1 800 000 F ; relevé de juillet « en retard » de 159 jours.
+  - Aucune route ne retire une échéance (mesuré : `DELETE` et `PATCH` sur `/api/lease-payments/{id}` → 404). Seul geste : encaisser ligne par ligne (P324.04).
+  - Établi comment : lecture, puis test temporaire.
+- Piste : à choisir (V1). (a) À l'activation d'un bail déjà commencé, demander jusqu'à quel mois les loyers sont réglés et si la caution est versée, puis écrire ces échéances à part, « réglées avant Takussan », hors impayés, encaissements et reversements. (b) N'écrire l'échéancier qu'à partir d'une date choisie, le mois courant par défaut. Test : bail de juin activé en décembre, réglé jusqu'à novembre → un seul loyer dû.
+
+### L'avis « mois sans loyer » demande à l'agence de saisir les loyers manquants, et l'API refuse cette saisie
+- Réf : P324.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/lang/fr/notifications.php:1055-1059`, `takussan-api/app/Services/Lease/ProlongationDeLEcheancier.php:184-207`, `takussan-api/app/Http/Controllers/Api/LeasePaymentController.php:75-79`, `takussan-api/app/Services/Model/LeaseService.php:623-640`
+- Constat :
+  - mesuré, bail sans fin du 1er juin 2024 activé le 10 décembre 2026 → 12 loyers, de juin 2024 à mai 2025. La nuit suivante, la tâche ajoute décembre 2026 et la suite, et avise l'administrateur : 18 mois sans loyer, de juin 2025 à novembre 2026.
+  - L'avis dit : « Ils ne sont pas créés d'office : saisissez ceux qui sont dus » (lu ; même phrase au front, `lease.schedule_gap.body`).
+  - mesuré, poser le loyer de juin 2025 (`POST /api/leases/{id}/payments`, type `rent`) → 422 `lease_payment.type_from_schedule`. Générer de nouveau → 422 `lease.schedule_exists`. Le module des baux du front n'appelle pas la création d'une ligne (lu, `lib/queries/leases.ts`).
+  - Un loyer réellement dû sur ces mois ne peut donc être ni demandé, ni encaissé, ni reversé.
+  - Le même bail réclame ses douze mois les plus anciens et tait les dix-huit suivants.
+  - Le refus vient de P170.04 (TCK-1920), l'avis de P299.03 (TCK-3627) : les deux règles ne se connaissent pas.
+  - Établi comment : lecture, puis test temporaire (activation, puis `ExtendOpenEndedSchedulesJob`).
+- Piste : un geste qui émet les loyers des seuls mois signalés, aux termes du bail, depuis l'avis ou la fiche ; ou, à défaut, retirer la consigne. Pour un bail repris, voir P324.01. Test : mois signalé → l'agence l'émet, une seule fois.
+
+### Les loyers d'avant Takussan, une fois enregistrés, sont dits à reverser au bailleur, qui a pu déjà les toucher
+- Réf : P324.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Payout/PayoutCalculator.php:70-93`, `takussan-api/app/Services/Payout/PayoutPreparationService.php`, `takussan-api/app/Services/Owners/OwnerDeparture.php:57`, `takussan-api/app/Services/Model/PayoutService.php:261-340`, `takussan-api/app/Http/Requests/Api/MarkProcessedPayoutRequest.php`
+- Constat :
+  - Toute échéance payée qu'aucun reversement ne porte est à reverser ; rien ne dit qu'elle l'a été hors de Takussan (lu).
+  - mesuré, sept loyers enregistrés à leur vraie date → la préparation propose 1 260 000 F nets à verser au bailleur, son solde dit la même somme, et l'inventaire de son départ compte 7 pièces non reversées, en plus de son bien et de son bail.
+  - Pour vider ce solde, il faut créer un reversement et le marquer versé (lu, aucun autre geste trouvé). mesuré, la date passée envoyée est ignorée → `processed_at` au jour de la saisie.
+  - mesuré, le bailleur reçoit alors l'avis `payout.processed` de 1 260 000 F (« vous a été versé »), et son tableau de bord dit 1 260 000 F reversés en décembre.
+  - Risque : l'agence paie deux fois. Sinon, elle déclare un versement qui n'a pas eu lieu ce jour-là.
+  - Établi comment : lecture, puis test temporaire (préparation, création, versement en espèces sous double authentification).
+- Piste : une échéance déclarée réglée avant Takussan (P324.01) n'entre ni dans la préparation, ni dans le solde, ni dans l'inventaire de départ. Test : bail repris réglé jusqu'à novembre → rien à reverser pour ces mois.
+
+### Enregistrer les loyers passés d'un bail repris envoie un avis par échéance au locataire et au bailleur
+- Réf : P324.04
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Model/LeasePaymentService.php:119-170`, `takussan-web/src/components/leases/LeasePaymentDialog.tsx:44-160`, `takussan-api/app/Services/Owners/ResumeDuLundi.php:56,195-202`
+- Constat :
+  - Le dialogue règle une échéance, puis se ferme (lu). La sélection multiple des impayés ne porte que la relance (lu, `Impayes.tsx`).
+  - mesuré, huit lignes réglées une à une → 8 avis au locataire, 8 au bailleur, 16 lignes dans le fil. Sans compte, le locataire reçoit 8 SMS, chacun avec son lien de quittance.
+  - mesuré, le contenu du résumé du lundi du bailleur pour cette semaine : 8 loyers encaissés, 1 800 000 F. Il compte par date d'enregistrement depuis P299.05.
+  - Un bail de trois ans demanderait trente-six fois le même geste.
+  - Établi comment : lecture, puis test temporaire.
+- Piste : un règlement groupé des échéances passées, avec un seul avis ou aucun ; il disparaît si P324.01 est corrigé à l'activation. Test : sept loyers déclarés réglés d'un coup → au plus un avis par personne.
+
+### Encaisser un loyer passé sans remplir la date le range dans les recettes du jour
+- Réf : P324.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/leases/LeasePaymentDialog.tsx:70-82,130-134`, `takussan-api/app/Services/Model/LeasePaymentService.php:105-112`
+- Constat :
+  - « Date effective » est vide à l'ouverture et facultative ; vide, elle n'est pas envoyée, et l'API écrit la date du jour (lu). Rien ne le dit à l'écran (lu, `lease.payment`).
+  - mesuré, sept loyers de juin à décembre réglés sans date le 10 décembre → synthèse de l'agence : 1 400 000 F encaissés en décembre ; relevé de décembre du bailleur : brut 1 400 000 F, commission 140 000 F.
+  - Corriger ensuite une date fausse relève de l'angle 349, pas encore exploré.
+  - Établi comment : lecture, puis test temporaire.
+- Piste : préremplir la date et la montrer ; pour une échéance ancienne, demander la date au lieu de la supposer. Test : échéance vieille de plus d'un mois, date vide → le dialogue la réclame.
+
+### Les loyers passés d'un bail repris sont tous écrits au loyer d'aujourd'hui
+- Réf : P324.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Model/LeaseService.php:640-670`, `takussan-api/app/Http/Requests/Api/MarkPaidLeasePaymentRequest.php:69-80`
+- Constat :
+  - Chaque échéance porte `monthly_rent`, quel que soit son mois (lu). Si le loyer a été révisé avant l'arrivée sur Takussan, les mois d'avant sont faux.
+  - mesuré, règlement envoyé avec `amount` à 150 000 F → 200, échéance payée à 200 000 F : l'API ne lit pas le montant.
+  - La quittance, le relevé et la commission reprendraient donc un montant que le locataire n'a pas payé (déduit, à vérifier).
+  - Établi comment : lecture, puis test temporaire.
+- Piste : ne rien écrire de chiffré pour les mois réglés avant Takussan (P324.01), ou demander le loyer d'alors. Test : loyer révisé avant la reprise → aucune quittance au montant d'aujourd'hui.
+
+### La caution encaissée est annoncée au bailleur comme un loyer reçu
+- Réf : P324.07
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Model/LeasePaymentService.php:135-167`, `takussan-api/lang/fr/notifications.php:426-430`, `takussan-api/app/Services/Owners/ResumeDuLundi.php:187-210`
+- Constat :
+  - `markPaid` envoie `LeasePaymentReceivedLandlord` sans regarder le type de l'échéance. Son titre est « Loyer reçu : … » (lu).
+  - mesuré, caution de 400 000 F réglée le 1er décembre → le bailleur reçoit cet avis pour 400 000 F.
+  - mesuré, le contenu de son résumé du lundi compte 1 loyer encaissé, 400 000 F. Une caution en attente y serait de même « en retard » : aucune des deux requêtes ne filtre le type (lu, non joué).
+  - `CollectedPayments` (ADR-0057) dit la caution « de l'argent détenu, pas un revenu », et l'ADR-0132 § 6 ne met au résumé que des loyers (lu). La caution n'est pas à reverser (lu, `PayoutCalculator`) : le bailleur est fondé à attendre 400 000 F qui ne viendront pas.
+  - Le cas vaut pour tout bail avec caution, repris ou non.
+  - Établi comment : lecture, puis test temporaire.
+- Piste : un texte propre à la caution, ou aucun avis de loyer ; le résumé ne compte que les types de `CollectedPayments::LEASE_INCOME_TYPES`. Test : caution réglée → aucun « Loyer reçu », résumé inchangé.
+
+### Le lendemain de la signature, le locataire est dit en retard d'un loyer échu avant qu'il signe
+- Réf : P324.08
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Jobs/SendLeasePaymentReminders.php:79,126,234-280`, `takussan-api/app/Services/Lease/LateFeeCalculator.php:176-187`
+- Constat :
+  - mesuré, bail du 1er décembre activé le 8 à 17 h, loyer dû le 5, grâce de cinq jours → le 9 à 8 h, le locataire reçoit l'avis de retard, « 4 jours », et le bailleur celui du même loyer.
+  - La pénalité, elle, compte sa grâce depuis la signature (P299.01).
+  - 🟠 et non 🔴 : TCK-3621 a laissé les relances hors de son périmètre, « elles gardent leurs jalons, comptés depuis l'échéance ».
+  - Établi comment : lecture, puis test temporaire.
+- Piste : à décider (V7). Compter les jalons de retard depuis la plus tardive de l'échéance et de la signature, comme la pénalité. Test : bail signé trois jours après l'échéance → pas de relance le lendemain, une relance ensuite.
+
+### Un locataire déjà dans les lieux est accueilli et relancé pour signer un état des lieux d'entrée
+- Réf : P324.09
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Tenant/TenantOnboardingService.php:31-75`, `takussan-api/app/Listeners/Lease/SendTenantWelcomeNotification.php:39`, `takussan-api/app/Console/Commands/RemindTenantOnboarding.php`
+- Constat :
+  - mesuré, bail du 1er juin activé le 10 décembre → l'avis « Bienvenue chez vous » ; le 18, rappel d'état des lieux d'entrée au locataire, et à l'agence « Locataire en retard sur son EDL ».
+  - La liste d'entrée reste ouverte, et le bail peut compter parmi ceux dont l'entrée est incomplète (lu, `LeaseAttention`).
+  - Un renouvellement en est exempté parce que « le locataire est déjà dans les lieux » (lu, P238.02) : la même raison vaut ici.
+  - P299.07 compte les sept jours depuis la création de la liste pour un bail signé après son début, sans distinguer quelques jours de six mois.
+  - Établi comment : lecture, puis test temporaire (`tenant-onboarding:remind` joué le 18).
+- Piste : à décider (V7). Pas de liste d'entrée ni de bienvenue quand le bail est déclaré repris (P324.01), ou commencé depuis plus d'un délai choisi. Test : bail de six mois → aucun rappel ; bail signé trois jours après l'entrée → rappel inchangé.
+
+### Petites améliorations
+- Réf : P324.10
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-web/src/components/leases/creation/TotalALEntreeDuBail.tsx`, `takussan-api/app/Services/Lease/LeaseAttention.php:260-275`
+- Constat :
+  - Le formulaire montre un « Total à l'entrée », somme due à la remise des clés, même quand le début saisi est passé de six mois (lu : le composant ne reçoit pas la date).
+  - Le motif « loyer en retard » de la file compte sa grâce depuis l'échéance, la pénalité depuis la signature (lu ; laissé exprès par TCK-3621). Son docblock dit encore « la règle de `LateFeeCalculator` », ce qui n'est plus vrai.
+  - Établi comment : lecture seule.
+- Piste : dire au formulaire combien de loyers seront déjà échus à la signature ; corriger le docblock.
