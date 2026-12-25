@@ -2,7 +2,10 @@
 
 namespace App\Services\Auth;
 
+use App\Domain\Notifications\NotificationCode;
 use App\Models\User;
+use App\Services\Model\NotificationService;
+use App\Services\Notifications\ContactSansCompte;
 use App\Support\CaseInsensitive;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -29,6 +32,8 @@ class OAuthProvisioningService
      */
     public const SUPPORTED_PROVIDERS = ['google', 'facebook'];
 
+    public function __construct(private readonly NotificationService $notifications) {}
+
     /**
      * @param  string  $provider  One of {@see self::SUPPORTED_PROVIDERS}.
      */
@@ -49,8 +54,9 @@ class OAuthProvisioningService
 
         // P296.10 (TCK-3592) — un retour simultané a pu créer le compte entre-temps : l'index unique refuse le second,
         // qui entre dans le compte du premier. Sans ce compte, c'est l'adresse qu'un autre vient de prendre.
+        $attestee = $this->adresseAttestee($provider, $socialUser);
         try {
-            $user = DB::transaction(fn (): User => $this->creer($providerIdColumn, $providerId, $socialUser));
+            $user = DB::transaction(fn (): User => $this->creer($providerIdColumn, $providerId, $socialUser, $attestee));
         } catch (UniqueConstraintViolationException) {
             return User::where($providerIdColumn, $providerId)->first() ?? abort_code(409, 'auth.oauth_email_taken');
         }
@@ -59,7 +65,7 @@ class OAuthProvisioningService
             return $user;
         }
 
-        if ($this->adresseAttestee($provider, $socialUser)) {
+        if ($attestee) {
             $user->forceFill(['email_verified_at' => now()])->save();
         } else {
             // L'adresse reste à prouver : `Registered` envoie le courriel de vérification.
@@ -69,7 +75,7 @@ class OAuthProvisioningService
         return $user;
     }
 
-    private function creer(string $providerIdColumn, string $providerId, SocialiteUser $socialUser): User
+    private function creer(string $providerIdColumn, string $providerId, SocialiteUser $socialUser, bool $attestee): User
     {
         // 2. Email collision: an account with the same email exists but was
         //    never linked to this provider. We refuse to auto-link to prevent
@@ -78,15 +84,18 @@ class OAuthProvisioningService
         //    TCK-1288 (P92.06) — comparé replié, comme `User::setEmailAttribute` l'écrit : une
         //    casse mixte passait le contrôle puis heurtait l'index unique (500).
         $email = $socialUser->getEmail();
+        //    Sous verrou : deux retours simultanés ne rendent l'adresse qu'une fois.
         $porteur = $email === null ? null : User::query()
             ->whereRaw(CaseInsensitive::sql('email').' = ?', [CaseInsensitive::fold(trim($email))])
+            ->lockForUpdate()
             ->first();
         if ($porteur !== null) {
             // Déjà le sien : l'autre retour l'a créé après la recherche par identifiant.
             if ($porteur->{$providerIdColumn} === $providerId) {
                 return $porteur;
             }
-            abort_code(409, 'auth.oauth_email_taken');
+            abort_code_unless($attestee && $this->peutRendreSonAdresse($porteur), 409, 'auth.oauth_email_taken');
+            $this->rendreLAdresse($porteur, $providerIdColumn);
         }
 
         // 3. Truly new user: create and (optionally) mark email as verified.
@@ -105,6 +114,37 @@ class OAuthProvisioningService
             // P296.03 (TCK-3490) — la langue du visiteur, comme les autres inscriptions (TCK-689).
             'preferred_language' => app()->getLocale(),
         ]);
+    }
+
+    /**
+     * P296.07 (TCK-3594, ADR-0033) — une adresse jamais vérifiée ne prouve rien, comme un numéro. Elle passe à son titulaire
+     * si le compte qui la portait garde une entrée : un numéro vérifié, que la connexion par téléphone accepte.
+     */
+    private function peutRendreSonAdresse(User $porteur): bool
+    {
+        return ! $porteur->hasVerifiedEmail()
+            && $porteur->phone !== null
+            && $porteur->phone_verified_at !== null
+            && (bool) config('auth.phone_login.enabled')
+            // Un compte bloqué ne libère rien : son titulaire en rouvrirait un par Google.
+            && $porteur->canOpenSession();
+    }
+
+    /** Retire l'adresse, le journalise (sans l'adresse) et prévient le compte. */
+    private function rendreLAdresse(User $porteur, string $providerIdColumn): void
+    {
+        $porteur->forceFill(['email' => null])->save();
+        activity('User')
+            ->performedOn($porteur)
+            ->withProperties(['source' => $providerIdColumn])
+            ->event('email_released')
+            ->log('email_released');
+
+        // Le SMS part vers le numéro, comme l'avis d'un numéro remplacé ({@see PhoneChangeGuard}) ; la cloche, vers le
+        // compte. La file ne les envoie qu'une fois la transaction validée (`after_commit`).
+        $locale = $porteur->preferredLocale() ?? ContactSansCompte::DEFAULT_LOCALE;
+        $this->notifications->send(ContactSansCompte::forPhone((string) $porteur->phone, $locale), NotificationCode::AccountEmailReleased, []);
+        $this->notifications->send($porteur, NotificationCode::AccountEmailReleased, []);
     }
 
     /**

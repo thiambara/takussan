@@ -24788,6 +24788,10 @@
         "two_factor_reminder": {
           "title": "Activez la double authentification",
           "body": "{agency} vous demande d'activer la double authentification sur votre compte. Activez-la depuis la sécurité de votre profil."
+        },
+        "email_released": {
+          "title": "Adresse e-mail retirée de votre compte",
+          "body": "L'adresse e-mail de votre compte, jamais vérifiée, a été confirmée par son titulaire : elle a été retirée de votre compte. Vous entrez toujours avec votre numéro, et vous pouvez ajouter une autre adresse depuis votre profil."
         }
       },
       "invitation": {

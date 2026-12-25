@@ -24788,6 +24788,10 @@
         "two_factor_reminder": {
           "title": "Turn on two-factor authentication",
           "body": "{agency} asks you to turn on two-factor authentication for your account. Turn it on from your profile security settings."
+        },
+        "email_released": {
+          "title": "Email address removed from your account",
+          "body": "The email address on your account, never verified, was confirmed by its owner: it was removed from your account. You can still sign in with your number, and you can add another address from your profile."
         }
       },
       "invitation": {

@@ -279,6 +279,8 @@ enum NotificationCode: string
     case AccountPhoneChanged = 'account.phone_changed';
     /** TCK-2926 (ADR-0124 § 6) — au membre de l'équipe : l'admin lui rappelle d'activer la double authentification. */
     case AccountTwoFactorReminder = 'account.two_factor_reminder';
+    /** TCK-3594 (P296.07, ADR-0033) — l'adresse jamais vérifiée du compte est passée à son titulaire, que Google atteste. */
+    case AccountEmailReleased = 'account.email_released';
 
     // ─── Console plateforme (TCK-600) ───────────────────────────────────────────────────
     /** À la cible, à la fermeture d'une session d'impersonation, quelle qu'en soit la cause (ADR-0055). */
@@ -432,6 +434,7 @@ enum NotificationCode: string
             self::InvitationReceived, self::InvitationReminder,
             self::AccountPhoneChanged => NotificationType::System,
             self::AccountTwoFactorReminder /* TCK-2926 */ => NotificationType::System,
+            self::AccountEmailReleased => NotificationType::System,
             // TCK-2609
             self::InvitationRenewalRequested => NotificationType::System,
             self::ImpersonationEnded, self::AgencySuspended, self::AgencyReinstated,
@@ -542,6 +545,8 @@ enum NotificationCode: string
             self::AccountPhoneChanged => null,
             // TCK-2926 — un avis de sécurité, borné à un par 24 h et par membre : non désactivable.
             self::AccountTwoFactorReminder => null,
+            // TCK-3594 — un avis de sécurité : on ne s'en désabonne pas.
+            self::AccountEmailReleased => null,
             // TCK-600 — avis de la plateforme sur le compte ou l'agence : non désactivables.
             self::ImpersonationEnded, self::AgencySuspended, self::AgencyReinstated,
             self::AccountBlocked, self::AccountReactivated, self::PropertyUnpublishedContactErased,
@@ -691,6 +696,7 @@ enum NotificationCode: string
             self::AccountPhoneChanged => [],
             // TCK-2926 — l'agence qui le demande.
             self::AccountTwoFactorReminder => ['agency' => self::PARAM_TEXT],
+            self::AccountEmailReleased => [],
             self::ProspectMatchDigest => ['properties' => self::PARAM_COUNT, 'prospects' => self::PARAM_COUNT],
             // TCK-600 — le motif est la saisie d'un opérateur, jamais une phrase de l'API.
             self::ImpersonationEnded => ['operator' => self::PARAM_TEXT, 'reason' => self::PARAM_TEXT, 'started_at' => self::PARAM_DATETIME, 'ended_at' => self::PARAM_DATETIME],
@@ -870,7 +876,7 @@ enum NotificationCode: string
             // borné par numéro au point d'envoi) et l'avis à l'ancien numéro remplacé : leur
             // destinataire est un contact sans compte qu'on ne joint que par là. Sans préférence
             // (`preferenceEvent()` null), ils n'ouvrent aucun canal mobile vers un compte.
-            self::InvitationReceived, self::InvitationReminder, self::AccountPhoneChanged,
+            self::InvitationReceived, self::InvitationReminder, self::AccountPhoneChanged, self::AccountEmailReleased,
             self::BookingConfirmed, self::BookingRejected, self::BookingCancelled => true,
             // TCK-2734 — comme le refus : la fin de sa demande, conséquence d'un geste de l'agence.
             self::BookingApplicationNotSelected => true,
@@ -915,7 +921,7 @@ enum NotificationCode: string
             // TCK-2793 — et celui de sa pénalité payée seule.
             self::LeasePaymentLateFeeRefunded,
             self::InvitationReceived, self::InvitationReminder,
-            self::AccountPhoneChanged,
+            self::AccountPhoneChanged, self::AccountEmailReleased,
             self::VisitConfirmed, self::VisitRescheduled, self::VisitCancelled, self::VisitCancelledWindow,
             self::VisitNoShow /* TCK-2871 : transactionnel, la suite de sa visite */,
             self::LeadAcknowledged => true,

@@ -558,6 +558,12 @@ return [
                 'body' => 'Le numéro de téléphone vérifié de votre compte a été remplacé. Si ce n\'est pas vous, contactez le support.',
                 'sms' => 'Takussan : ce numéro n\'est plus celui de votre compte. Si vous n\'êtes pas à l\'origine de ce changement, contactez le support.',
             ],
+            // TCK-3594 — par SMS et dans la cloche. L'adresse n'est pas dans le texte : elle appartient à un autre.
+            'email_released' => [
+                'title' => 'Adresse e-mail retirée de votre compte',
+                'body' => 'L\'adresse e-mail de votre compte, jamais vérifiée, a été confirmée par son titulaire : elle a été retirée de votre compte. Vous entrez toujours avec votre numéro, et vous pouvez ajouter une autre adresse depuis votre profil.',
+                'sms' => 'Takussan : l\'adresse e-mail non vérifiée de votre compte a été retirée : son titulaire l\'a confirmée. Vous entrez avec ce numéro.',
+            ],
             // TCK-2926 (ADR-0124 § 6) — l'admin rappelle au membre d'activer la double authentification.
             'two_factor_reminder' => [
                 'title' => 'Activez la double authentification',
