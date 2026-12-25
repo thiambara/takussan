@@ -64,6 +64,9 @@ const REGISTRE: Readonly<Record<string, string>> = {
   'auth.oubli.envoye.sousTitre': "takussan-api/config/auth.php:99 — `passwords.users.expire` = 60 (minutes)",
   'account.deletion.dialog.codeSentHint':
     'takussan-api/app/Services/Account/DeletionStepUpService.php:38 — CODE_TTL_SECONDS = 300, usage unique',
+  // TCK-3602 — le code qui lie ou détache un compte Google ou Facebook.
+  'profile.security.linkedAccounts.codeSent':
+    'takussan-api/app/Services/Account/CodeDeConfirmation.php:19 — CODE_TTL_SECONDS = 300, posé à :82, via LinkedAccountStepUpService',
   // TCK-596 §4B (ADR-0042 §2) — le code de signature d'un bail.
   'lease.signature.codeSentSms':
     'takussan-api/app/Services/Lease/LeaseSignatureOtpService.php:24 — CODE_TTL_SECONDS = 600, usage unique',
@@ -260,6 +263,7 @@ const CHIFFRE_TENU: Readonly<Record<string, number | readonly number[]>> = {
   'superAdmin.webVitals.vide_description': 90,
   'publishRedirect.sansCompte.brouillon.purge': 30,
   'account.deletion.dialog.codeSentHint': 5,
+  'profile.security.linkedAccounts.codeSent': 5,
   'profile.sommaire.aides.suppression': 30,
   'onboarding.host.steps.identity.otp.sentBody': 5,
   'profile.contact.otpSent': 5,
