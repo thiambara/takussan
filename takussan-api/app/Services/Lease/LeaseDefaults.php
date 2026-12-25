@@ -176,6 +176,16 @@ final class LeaseDefaults
                     'end_date' => BauxEnCours::finEffective($bail)?->toDateString(),
                 ])
                 ->all(),
+            // ADR-0148, amendement du 2026-12-25 (TCK-3610) — la vente déjà signée du bien : le formulaire d'une vente prévient,
+            // l'activation refusera.
+            'active_sales' => BauxEnCours::ventesActives((int) $property->id)
+                ->get(['id', 'reference_number', 'start_date'])
+                ->map(fn (Lease $vente) => [
+                    'id' => (int) $vente->id,
+                    'reference_number' => $vente->reference_number,
+                    'start_date' => $vente->start_date?->toDateString(),
+                ])
+                ->all(),
             // TCK-2832 — l'encart « Réglages de l'agence appliqués » ne montre « Modifier » qu'à qui
             // écrira ces réglages : la règle des routes d'écriture, jamais une déduction du rôle au front.
             'can_edit_agency_settings' => ReglagesDeBailDeLAgence::peutModifier($user, $agencyId),
