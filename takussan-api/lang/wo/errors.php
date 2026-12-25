@@ -451,6 +451,7 @@ return [
     'invoice' => [
         'amount_too_large' => 'Le montant total de la facture dépasse le maximum enregistrable.',
         'cannot_cancel' => 'Facture bii mënuñu ko neenal ni mu nekke léegi.',
+        'cannot_credit' => 'Seule une facture payée puis entièrement remboursée, sans avoir, reçoit un avoir.',
         'cannot_mark_paid' => 'Facture bii mënuñu ko màndargaal ni lu ñu fay ni mu nekke léegi.',
         'due_date_passed' => 'L\'échéance de la facture est passée. Choisissez-en une nouvelle pour l\'envoyer.',
         'foreign_target' => 'Bii bail walla bii réservation bokkul ci agence bu facture bi.',

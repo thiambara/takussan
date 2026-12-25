@@ -81,6 +81,7 @@ final class NotificationClassification
         // « Remboursez le payeur ou affectez la somme » : un geste de l'agence.
         'payment.duplicate' => [self::P, true],
         'payment.duplicate_late_fee' => [self::P, true],
+        'invoice.refunded' => [self::P, false],
         'booking_payment.refunded_landlord' => [self::P, false],
         'booking_payment.refunded' => [self::P, false],
         'payment.duplicate_invoice_cancelled' => [self::P, true],

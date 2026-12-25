@@ -33,6 +33,7 @@ import { INVOICE_STATUS_TONE } from './constants';
 import { EncaissementEnTrop } from './EncaissementEnTrop';
 import { gestesDeLaFacture } from './gestes-de-la-facture';
 import { PayOnlineButton } from './PayOnlineButton';
+import { RemboursementDeLaFacture } from './RemboursementDeLaFacture';
 import { useAgencyInvoiceDefaults } from '@/hooks/useAgencyInvoiceDefaults';
 import { usePaymentProviders } from '@/hooks/usePaymentProviders';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
@@ -225,6 +226,16 @@ export function InvoiceDetailDialog({ invoiceId, onClose, sansIdentifiants = fal
 
             {invoice.duplicate_refund_pending && invoiceId ? (
               <EncaissementEnTrop invoiceId={invoiceId} peutConstater={gestes.constaterLeDoublonRendu} agir={handleAction} />
+            ) : null}
+
+            {invoice.refund && invoiceId ? (
+              <RemboursementDeLaFacture
+                invoiceId={invoiceId}
+                remboursement={invoice.refund}
+                devise={invoice.currency || 'XOF'}
+                peutEmettreUnAvoir={gestes.emettreUnAvoir}
+                agir={handleAction}
+              />
             ) : null}
 
             {gestes.envoyer && !isCreditNote ? <EcartDeTva taux={invoice.tax_rate} agence={invoice.agency_id} /> : null}

@@ -519,6 +519,11 @@ return [
                 'body' => ':customer a payé :amount en ligne pour la facture :reference.',
                 'sms' => 'Takussan : facture :reference payée en ligne (:amount).',
             ],
+            'refunded' => [
+                'title' => 'Facture :reference remboursée',
+                'body' => 'Le paiement en ligne de la facture :reference (:customer) a été remboursé : :amount. La facture reste payée ; sa fiche porte la somme rendue.',
+                'sms' => 'Takussan : :amount remboursés sur la facture :reference.',
+            ],
         ],
         // TCK-2320 (P39.07) — aux admins de l'agence : une ligne d'un reversement de la plateforme déjà
         // versé a été remboursée depuis. Aucun montant n'est écrit.

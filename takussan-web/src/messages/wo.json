@@ -3982,7 +3982,10 @@
       "creditNotePdf": "PDF de l'avoir",
       "remboursementEnCours": "Remboursement en cours : un paiement en ligne a été reçu en trop sur cette facture.",
       "remboursementATraiter": "Remboursement à traiter : un paiement en ligne a été reçu en trop sur cette facture. Rendez-le au client, puis constatez-le ici.",
-      "doublonRembourse": "Doublon remboursé"
+      "doublonRembourse": "Doublon remboursé",
+      "rembourseeLe": "Remboursé par le fournisseur de paiement : {montant}, le {date}.",
+      "avoirPropose": "La facture reste payée. Un avoir de même montant l'annule dans vos comptes.",
+      "emettreUnAvoir": "Émettre un avoir"
     },
     "payoutDialog": {
       "viewStatement": "Voir le relevé du mois",
@@ -25597,6 +25600,10 @@
         "paid_online_staff": {
           "title": "Facture {reference} payée en ligne",
           "body": "{customer} a payé {amount} en ligne pour la facture {reference}."
+        },
+        "refunded": {
+          "title": "Facture {reference} remboursée",
+          "body": "Le paiement en ligne de la facture {reference} ({customer}) a été remboursé : {amount}. La facture reste payée ; sa fiche porte la somme rendue."
         }
       }
     },

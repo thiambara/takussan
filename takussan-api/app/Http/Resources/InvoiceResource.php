@@ -6,6 +6,7 @@ use App\Http\Resources\Bases\BaseResource;
 use App\Models\User;
 use App\Services\Invoice\GestesDeLaFacture;
 use App\Services\Payments\DuplicatePayments;
+use App\Services\Payments\InvoiceRefundNote;
 use Illuminate\Http\Request;
 
 class InvoiceResource extends BaseResource
@@ -56,6 +57,8 @@ class InvoiceResource extends BaseResource
             'notes' => $this->notes,
             // TCK-3742 (P320.02) — un encaissement en ligne n'a rien soldé et attend d'être rendu.
             'duplicate_refund_pending' => $this->whenHas('metadata', fn (): bool => DuplicatePayments::anyRefundPending($this->metadata)),
+            // TCK-3746 (P320.04) — ce que le fournisseur a rendu du règlement, statut inchangé.
+            'refund' => $this->whenHas('metadata', fn (): ?array => InvoiceRefundNote::of($this->metadata)),
             'created_at' => $this->iso($this->created_at),
             // TCK-3011 (ADR-0139) — chaque geste que l'API accepterait maintenant, policy et état compris.
             'abilities' => $this->when($this->viewer !== null, fn (): array => $this->droits(app(GestesDeLaFacture::class)->pour($this->viewer, $this->resource), lecteur: $this->viewer)),

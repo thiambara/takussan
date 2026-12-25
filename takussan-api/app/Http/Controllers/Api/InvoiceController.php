@@ -77,6 +77,15 @@ class InvoiceController extends Controller
         return $this->json(['data' => $this->presenter($request, $invoice)]);
     }
 
+    /** TCK-3748 (P320.04) — l'avoir d'une facture payée puis entièrement remboursée. */
+    public function credit(Request $request, Invoice $invoice): JsonResponse
+    {
+        $this->authorize('cancel', $invoice);
+        $invoice = $this->invoices->credit($invoice, $request->user());
+
+        return $this->json(['data' => $this->presenter($request, $invoice)]);
+    }
+
     /**
      * ADR-0071 (TCK-1511, P95.03) — le seul chemin de présentation d'une facture : le `show` et
      * les écritures (`store`, `send`, `markPaid`, `cancel`) rendent la même forme. Chaque auteur

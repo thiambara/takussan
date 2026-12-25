@@ -8,6 +8,7 @@ use App\Domain\Notifications\NotificationTarget;
 use App\Events\Payments\BookingPaymentRefunded;
 use App\Events\Payments\BookingPaymentSettledOnline;
 use App\Events\Payments\DuplicatePaymentReceived;
+use App\Events\Payments\InvoiceRefunded;
 use App\Events\Payments\InvoiceSettledOnline;
 use App\Events\Payments\LeasePaymentRefunded;
 use App\Events\Payments\LeasePaymentSettledOnline;
@@ -953,6 +954,7 @@ class PaymentGatewayService
                     // (`BookingPaymentService::refund`) : sans `refund_amount`, le payable remboursé
                     // comptait son montant entier comme reçu (`paid_amount`).
                     $this->applyRefund($payment, $metadata);
+                    $existingMeta = $this->noteInvoiceRefund($payment, $existingMeta, $metadata, $transactionId, $at->toIso8601String());
                 } elseif (! $this->isMarkedDuplicate($existingMeta, $transactionId)
                     && ! (in_array($current, [PaymentStatus::Paid, PaymentStatus::Refunded], true) && $this->isSettledBy($existingMeta, $transactionId))) {
                     // TCK-889 (P39.04) — un remboursement reçu AVANT le paiement de sa transaction
@@ -1711,7 +1713,7 @@ class PaymentGatewayService
 
     protected function reportedRefundAmount(Model $payment, array $metadata, float $lateFee = 0.0): float
     {
-        $amount = (float) $payment->amount + $lateFee;
+        $amount = (float) ($payment instanceof Invoice ? $payment->total_amount : $payment->amount) + $lateFee;
         $reported = $metadata['amount'] ?? null;
         $reportedCurrency = isset($metadata['currency']) ? strtoupper((string) $metadata['currency']) : null;
 
@@ -1723,6 +1725,31 @@ class PaymentGatewayService
         }
 
         return min((float) $reported, $amount);
+    }
+
+    /**
+     * TCK-3746 (P320.04) — une facture n'a ni colonne de remboursement ni statut `refunded` : la somme
+     * rendue et sa date se notent ici, {@see InvoiceRefundNote} les relit, et son statut ne bouge pas. Un
+     * rejeu du même remboursement n'écrit rien et ne prévient personne.
+     *
+     * @param  array<string,mixed>  $meta
+     * @param  array<string,mixed>  $reported
+     * @return array<string,mixed>
+     */
+    protected function noteInvoiceRefund(Model $payment, array $meta, array $reported, ?string $transactionId, string $at): array
+    {
+        if (! $payment instanceof Invoice) {
+            return $meta;
+        }
+
+        $amount = $this->reportedRefundAmount($payment, $reported);
+        $newPart = $amount - (InvoiceRefundNote::of($meta)['amount'] ?? 0.0);
+        if ($newPart > 0) {
+            $meta['gateway'][InvoiceRefundNote::KEY] = ['transaction_id' => $transactionId, 'amount' => $amount, 'at' => $at];
+            event(new InvoiceRefunded((int) $payment->getKey(), $newPart));
+        }
+
+        return $meta;
     }
 
     /**
@@ -1764,6 +1791,7 @@ class PaymentGatewayService
         if ($this->currentPaymentStatus($payment) === PaymentStatus::Paid && ($gateway['settled_by'] ?? null) === $transactionId) {
             $payment->save();
             $this->applyRefund($payment, $refund);
+            $meta = $this->noteInvoiceRefund($payment, $meta, $refund, $transactionId, is_string($refund['at'] ?? null) ? $refund['at'] : now()->toIso8601String());
         }
 
         return $meta;

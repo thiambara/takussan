@@ -5258,7 +5258,10 @@
       "creditNotePdf": "Credit note PDF",
       "remboursementEnCours": "Refund in progress: an extra online payment was received on this invoice.",
       "remboursementATraiter": "Refund to process: an extra online payment was received on this invoice. Refund the customer, then record it here.",
-      "doublonRembourse": "Duplicate refunded"
+      "doublonRembourse": "Duplicate refunded",
+      "rembourseeLe": "Refunded by the payment provider: {montant}, on {date}.",
+      "avoirPropose": "The invoice stays paid. A credit note for the same amount cancels it in your books.",
+      "emettreUnAvoir": "Issue a credit note"
     },
     "payoutDialog": {
       "viewStatement": "View the month's statement",
@@ -25597,6 +25600,10 @@
         "paid_online_staff": {
           "title": "Invoice {reference} paid online",
           "body": "{customer} paid {amount} online for invoice {reference}."
+        },
+        "refunded": {
+          "title": "Invoice {reference} refunded",
+          "body": "The online payment of invoice {reference} ({customer}) was refunded: {amount}. The invoice stays paid; its page shows the refunded amount."
         }
       }
     },

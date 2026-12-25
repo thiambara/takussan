@@ -274,6 +274,18 @@ export function useInvoiceDuplicateRefunded(invoiceId: number) {
   );
 }
 
+/** TCK-3748 (P320.04) — l'avoir d'une facture payée puis entièrement remboursée ; 422 s'il n'y a pas lieu. */
+export function useInvoiceCreditNote(invoiceId: number) {
+  return useApiMutation<ApiResponse<Invoice>, void>(
+    {
+      path: cheminApi`/api/invoices/${invoiceId}/credit-note`,
+      method: 'POST',
+      body: () => undefined,
+    },
+    { relireSurErreur: true, invalidate: [['invoices']] },
+  );
+}
+
 export function useInvoiceCancel(invoiceId: number) {
   return useApiMutation<ApiResponse<Invoice>, void>(
     {

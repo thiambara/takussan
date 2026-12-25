@@ -1,5 +1,6 @@
 /**
- * Angle 320 — ce que la fiche d'une facture dit de l'argent reçu et rendu : l'encaissement en trop (TCK-3742).
+ * Angle 320 — ce que la fiche d'une facture dit de l'argent reçu et rendu : l'encaissement en trop (TCK-3742), le
+ * remboursement et son avoir (TCK-3746, TCK-3748).
  */
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
@@ -42,5 +43,31 @@ describe('InvoiceDetailDialog — un encaissement en trop (TCK-3742)', () => {
     ouvrir({ duplicate_refund_pending: false });
     expect(await screen.findByText('Facture FAC-2026-0012')).toBeInTheDocument();
     expect(screen.queryByTestId('encaissement-en-trop')).toBeNull();
+  });
+});
+
+describe('InvoiceDetailDialog — un remboursement du fournisseur (P320.04)', () => {
+  const refund = { amount: 50000, at: '2026-12-20T10:00:00+00:00' };
+
+  it('dit la somme et la date, la facture reste payée ; sans droit, aucun avoir proposé', async () => {
+    ouvrir({ refund });
+    expect(await screen.findByTestId('remboursement-de-la-facture')).toHaveTextContent(/50\s000.*20.*2026/);
+    expect(screen.getByText(fr.payments.invoiceStatus.paid)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.emettreUnAvoir })).toBeNull();
+  });
+
+  it('l’avoir part au clic, jamais avant', async () => {
+    api.sur('POST', '/api/invoices/12/credit-note', { data: FACTURE });
+    ouvrir({ refund, abilities: { ...AUCUN, credit: true } });
+    const bouton = await screen.findByRole('button', { name: t.emettreUnAvoir });
+    expect(api.appels('/api/invoices/12/credit-note')).toHaveLength(0);
+    fireEvent.click(bouton);
+    await waitFor(() => expect(api.appels('/api/invoices/12/credit-note')).toHaveLength(1));
+  });
+
+  it('rien sans remboursement', async () => {
+    ouvrir({ refund: null });
+    expect(await screen.findByText('Facture FAC-2026-0012')).toBeInTheDocument();
+    expect(screen.queryByTestId('remboursement-de-la-facture')).toBeNull();
   });
 });

@@ -98,7 +98,7 @@ class InvoiceGestesTest extends TestCase
             'customer_id' => Customer::factory()->create(['user_id' => $client->id])->id,
         ]);
 
-        $this->assertSame(['send' => false, 'mark_paid' => false, 'cancel' => false, 'pay' => true, 'refund_duplicate' => false], $this->gestesDe($client, $facture));
+        $this->assertSame(['send' => false, 'mark_paid' => false, 'cancel' => false, 'pay' => true, 'refund_duplicate' => false, 'credit' => false], $this->gestesDe($client, $facture));
     }
 
     public function test_la_reponse_d_un_geste_porte_les_abilities_a_jour(): void

@@ -47,6 +47,20 @@ final class SuiveursDuPaiement
         return $destinataires->reject(fn (User $user): bool => $user->id === $invoice->customer?->user_id)->values();
     }
 
+    /**
+     * TCK-3746 (P320.04) — l'émetteur ET les administrateurs actifs, le client exclu.
+     *
+     * @return Collection<int, User>
+     */
+    public function emetteurEtAdministrateurs(Invoice $invoice): Collection
+    {
+        return $this->deLaFacture($invoice)
+            ->merge(AdminsDeLAgence::destinataires($invoice->agency_id !== null ? (int) $invoice->agency_id : null))
+            ->reject(fn (User $user): bool => $user->id === $invoice->customer?->user_id)
+            ->unique('id')
+            ->values();
+    }
+
     private function estDuPersonnel(?User $user, ?int $agencyId): bool
     {
         return $user !== null && $agencyId !== null

@@ -514,6 +514,11 @@ return [
                 'body' => ':customer paid :amount online for invoice :reference.',
                 'sms' => 'Takussan: invoice :reference paid online (:amount).',
             ],
+            'refunded' => [
+                'title' => 'Invoice :reference refunded',
+                'body' => 'The online payment of invoice :reference (:customer) was refunded: :amount. The invoice stays paid; its page shows the refunded amount.',
+                'sms' => 'Takussan: :amount refunded on invoice :reference.',
+            ],
         ],
         // TCK-2320 (P39.07) — aux admins de l'agence : une ligne d'un reversement de la plateforme déjà
         // versé a été remboursée depuis. Aucun montant n'est écrit.

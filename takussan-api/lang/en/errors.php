@@ -451,6 +451,7 @@ return [
     'invoice' => [
         'amount_too_large' => 'The invoice total exceeds the largest amount that can be recorded.',
         'cannot_cancel' => 'This invoice cannot be cancelled in its current state.',
+        'cannot_credit' => 'Only a paid invoice that was fully refunded, and has no credit note, can receive one.',
         'cannot_mark_paid' => 'This invoice cannot be marked paid in its current state.',
         'due_date_passed' => 'The invoice due date has passed. Choose a new one to send it.',
         'foreign_target' => 'This lease or booking does not belong to the invoice\'s agency.',

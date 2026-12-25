@@ -214,6 +214,21 @@ class InvoiceService
     }
 
     /**
+     * TCK-3748 (P320.04) — l'avoir d'une facture payée que le fournisseur a entièrement remboursée, par un
+     * geste et jamais d'office. La facture reste `paid` : son règlement a eu lieu, l'avoir l'annule.
+     */
+    public function credit(Invoice $invoice, ?User $actor = null): Invoice
+    {
+        DB::transaction(function () use ($invoice, $actor): void {
+            $locked = $this->locked($invoice);
+            abort_code_unless(GestesDeLaFacture::creditable($locked), 422, 'invoice.cannot_credit');
+            $this->numbers->allocate($this->creditNoteFor($locked, $actor));
+        });
+
+        return $invoice->refresh();
+    }
+
+    /**
      * VERIF-594 m-5 — chaque geste juge le statut sur la ligne VERROUILLÉE, jamais sur le modèle de
      * l'appelant : deux `send` concurrents d'un même brouillon passaient tous deux le contrôle (41
      * émissions pour 40 factures), deux `cancel` d'une facture émise auraient créé deux avoirs. Le
