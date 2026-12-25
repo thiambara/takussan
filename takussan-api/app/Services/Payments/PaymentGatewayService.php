@@ -5,6 +5,8 @@ namespace App\Services\Payments;
 use App\Contracts\Payments\PaymentDriverContract;
 use App\Domain\Notifications\NotificationCode;
 use App\Domain\Notifications\NotificationTarget;
+use App\Events\Payments\BookingPaymentSettledOnline;
+use App\Events\Payments\InvoiceSettledOnline;
 use App\Events\Payments\LeasePaymentRefunded;
 use App\Events\Payments\LeasePaymentSettledOnline;
 use App\Exceptions\ApiError;
@@ -1040,6 +1042,15 @@ class PaymentGatewayService
         // payé ainsi reçoit son numéro comme par `InvoiceService::markPaid`.
         if ($payment instanceof Invoice && $this->currentPaymentStatus($payment) === PaymentStatus::Paid) {
             app(InvoiceNumberAllocator::class)->allocate($payment);
+        }
+
+        // TCK-3740 (P320.01) — l'acompte et la facture préviennent leurs parties, à la même seule transition.
+        if ($current !== PaymentStatus::Paid && $this->currentPaymentStatus($payment) === PaymentStatus::Paid) {
+            match (true) {
+                $payment instanceof BookingPayment => event(new BookingPaymentSettledOnline((int) $payment->getKey())),
+                $payment instanceof Invoice => event(new InvoiceSettledOnline((int) $payment->getKey())),
+                default => null,
+            };
         }
     }
 

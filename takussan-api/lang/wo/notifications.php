@@ -471,6 +471,30 @@ return [
                 'sms' => 'Takussan : pénalité bu :amount agsi na ñaari yoon ngir :reference. Delloo ko walla jox ko beneen.',
             ],
         ],
+        'booking_payment' => [
+            'received' => [
+                'title' => 'Paiement reçu : :property',
+                'body' => 'Votre paiement de :amount pour la réservation :reference (:property) a bien été reçu. Votre reçu est disponible sur la réservation.',
+                'sms' => 'Takussan : paiement de :amount reçu pour la réservation :reference.',
+            ],
+            'received_staff' => [
+                'title' => 'Réservation payée en ligne : :property',
+                'body' => ':customer a payé :amount en ligne pour la réservation :reference (:property).',
+                'sms' => 'Takussan : :amount payés en ligne pour la réservation :reference.',
+            ],
+        ],
+        'invoice' => [
+            'paid_online' => [
+                'title' => 'Facture :reference payée',
+                'body' => 'Votre paiement de :amount pour la facture :reference a bien été reçu.',
+                'sms' => 'Takussan : paiement de :amount reçu pour la facture :reference.',
+            ],
+            'paid_online_staff' => [
+                'title' => 'Facture :reference payée en ligne',
+                'body' => ':customer a payé :amount en ligne pour la facture :reference.',
+                'sms' => 'Takussan : facture :reference payée en ligne (:amount).',
+            ],
+        ],
         // TCK-2320 (P39.07) — aux admins de l'agence : une ligne d'un reversement de la plateforme déjà
         // versé a été remboursée depuis. Aucun montant n'est écrit.
         'platform_payout' => [

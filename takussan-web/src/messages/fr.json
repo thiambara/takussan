@@ -13506,7 +13506,8 @@
       },
       "erreur": "Les réservations n’ont pas pu être chargées.",
       "clientSansNom": "Client #{id}",
-      "expireDemain": "Expire demain"
+      "expireDemain": "Expire demain",
+      "acomptePaye": "Acompte payé"
     },
     "client": {
       "titre": "Mes réservations",
@@ -25554,6 +25555,26 @@
         "weekly_digest": {
           "title": "Votre semaine avec {agency}",
           "body": "{agency} — loyers encaissés : {paid_count} ({paid_total}). En retard : {late_count} ({late_total}). Interventions ouvertes : {maintenance_opened}, closes : {maintenance_closed}. Visites confirmées : {visits}."
+        }
+      },
+      "booking_payment": {
+        "received": {
+          "title": "Paiement reçu : {property}",
+          "body": "Votre paiement de {amount} pour la réservation {reference} ({property}) a bien été reçu. Votre reçu est disponible sur la réservation."
+        },
+        "received_staff": {
+          "title": "Réservation payée en ligne : {property}",
+          "body": "{customer} a payé {amount} en ligne pour la réservation {reference} ({property})."
+        }
+      },
+      "invoice": {
+        "paid_online": {
+          "title": "Facture {reference} payée",
+          "body": "Votre paiement de {amount} pour la facture {reference} a bien été reçu."
+        },
+        "paid_online_staff": {
+          "title": "Facture {reference} payée en ligne",
+          "body": "{customer} a payé {amount} en ligne pour la facture {reference}."
         }
       }
     },

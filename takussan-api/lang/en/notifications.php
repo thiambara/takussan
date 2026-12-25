@@ -471,6 +471,30 @@ return [
                 'sms' => 'Takussan: late fee of :amount collected twice for :reference. Refund or allocate it.',
             ],
         ],
+        'booking_payment' => [
+            'received' => [
+                'title' => 'Payment received: :property',
+                'body' => 'Your payment of :amount for booking :reference (:property) has been received. Your receipt is available on the booking.',
+                'sms' => 'Takussan: payment of :amount received for booking :reference.',
+            ],
+            'received_staff' => [
+                'title' => 'Booking paid online: :property',
+                'body' => ':customer paid :amount online for booking :reference (:property).',
+                'sms' => 'Takussan: :amount paid online for booking :reference.',
+            ],
+        ],
+        'invoice' => [
+            'paid_online' => [
+                'title' => 'Invoice :reference paid',
+                'body' => 'Your payment of :amount for invoice :reference has been received.',
+                'sms' => 'Takussan: payment of :amount received for invoice :reference.',
+            ],
+            'paid_online_staff' => [
+                'title' => 'Invoice :reference paid online',
+                'body' => ':customer paid :amount online for invoice :reference.',
+                'sms' => 'Takussan: invoice :reference paid online (:amount).',
+            ],
+        ],
         // TCK-2320 (P39.07) — aux admins de l'agence : une ligne d'un reversement de la plateforme déjà
         // versé a été remboursée depuis. Aucun montant n'est écrit.
         'platform_payout' => [

@@ -63,6 +63,18 @@ enum NotificationCode: string
      */
     case PlatformPayoutAwaitingApproval = 'platform_payout.awaiting_approval';
 
+    /** TCK-3740 (P320.01) — au client : l'acompte ou le solde de sa réservation, payé en ligne, est encaissé. */
+    case BookingPaymentReceived = 'booking_payment.received';
+
+    /** TCK-3740 — aux personnes de `BookingStakeholders`, à défaut de personnel aux administrateurs de l'agence. */
+    case BookingPaymentReceivedStaff = 'booking_payment.received_staff';
+
+    /** TCK-3740 — au client : sa facture, payée en ligne, est encaissée. */
+    case InvoicePaidOnline = 'invoice.paid_online';
+
+    /** TCK-3740 — à l'émetteur de la facture, à défaut aux administrateurs de l'agence. */
+    case InvoicePaidOnlineStaff = 'invoice.paid_online_staff';
+
     // ─── Réservations ───────────────────────────────────────────────────────────────────
     case BookingCreated = 'booking.created';
 
@@ -423,6 +435,10 @@ enum NotificationCode: string
             self::LeasePaymentReceivedLandlord, self::LeasePaymentSettledOnline, self::PaymentDuplicate,
             self::PaymentDuplicateLateFee, self::LeasePaymentRefunded, self::LeasePaymentRefundedLandlord,
             self::LeasePaymentLateFeeRefunded, self::LeasePaymentLateFeeRefundedLandlord, self::LeasePaymentScheduleIssued,
+            self::BookingPaymentReceived,
+            self::BookingPaymentReceivedStaff,
+            self::InvoicePaidOnline,
+            self::InvoicePaidOnlineStaff,
             self::PlatformPayoutRefundedSincePaid, self::PlatformPayoutAwaitingApproval => NotificationType::Payment,
             self::BookingCreated, self::BookingRequestedUndated, self::BookingConfirmed, self::BookingRejected,
             self::BookingCancelled,
@@ -550,6 +566,11 @@ enum NotificationCode: string
             self::ModerationReportUpheld, self::ModerationReportDismissed,
             // TCK-593 — une somme à rembourser : l'admin ne peut pas s'en désabonner.
             self::PaymentDuplicate, self::PaymentDuplicateLateFee => null,
+            // TCK-3740 — de l'argent reçu ou rendu : aucun interrupteur ne porte ce mot.
+            self::InvoicePaidOnlineStaff => null,
+            self::InvoicePaidOnline => null,
+            self::BookingPaymentReceivedStaff => null,
+            self::BookingPaymentReceived => null,
             // TCK-2320 — de l'argent rendu après coup : on ne s'en désabonne pas.
             self::LeasePaymentRefunded, self::LeasePaymentRefundedLandlord, self::PlatformPayoutRefundedSincePaid => null,
             self::LeasePaymentLateFeeRefunded, self::LeasePaymentLateFeeRefundedLandlord => null,
@@ -622,6 +643,10 @@ enum NotificationCode: string
             self::LeasePaymentLateFeeRefundedLandlord => ['amount' => self::PARAM_MONEY, 'property' => self::PARAM_TEXT, 'tenant' => self::PARAM_PERSON],
             self::PlatformPayoutRefundedSincePaid => ['period' => self::PARAM_MONTH, 'reference' => self::PARAM_TEXT],
             self::PlatformPayoutAwaitingApproval => ['count' => self::PARAM_COUNT],
+            self::InvoicePaidOnlineStaff => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT, 'customer' => self::PARAM_PERSON],
+            self::InvoicePaidOnline => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT],
+            self::BookingPaymentReceivedStaff => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'customer' => self::PARAM_PERSON],
+            self::BookingPaymentReceived => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT],
             self::BookingCreated, self::BookingConfirmed, self::BookingRejected,
             self::BookingCancelled => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'start_date' => self::PARAM_DATE, 'end_date' => self::PARAM_DATE],
             self::BookingRequestedUndated => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT],

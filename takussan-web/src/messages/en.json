@@ -13506,7 +13506,8 @@
       },
       "erreur": "Bookings could not be loaded.",
       "clientSansNom": "Client #{id}",
-      "expireDemain": "Expires tomorrow"
+      "expireDemain": "Expires tomorrow",
+      "acomptePaye": "Deposit paid"
     },
     "client": {
       "titre": "My bookings",
@@ -25554,6 +25555,26 @@
         "weekly_digest": {
           "title": "Your week with {agency}",
           "body": "{agency} — rent collected: {paid_count} ({paid_total}). Overdue: {late_count} ({late_total}). Maintenance opened: {maintenance_opened}, closed: {maintenance_closed}. Visits confirmed: {visits}."
+        }
+      },
+      "booking_payment": {
+        "received": {
+          "title": "Payment received: {property}",
+          "body": "Your payment of {amount} for booking {reference} ({property}) has been received. Your receipt is available on the booking."
+        },
+        "received_staff": {
+          "title": "Booking paid online: {property}",
+          "body": "{customer} paid {amount} online for booking {reference} ({property})."
+        }
+      },
+      "invoice": {
+        "paid_online": {
+          "title": "Invoice {reference} paid",
+          "body": "Your payment of {amount} for invoice {reference} has been received."
+        },
+        "paid_online_staff": {
+          "title": "Invoice {reference} paid online",
+          "body": "{customer} paid {amount} online for invoice {reference}."
         }
       }
     },
