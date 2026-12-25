@@ -7108,7 +7108,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### La caution, le jour de paiement et la date de fin d'un brouillon ne se modifient pas
 - Réf : P304.09
-- Statut : validé — `payment_day`, `deposit_amount` et `end_date` s'écrivent par le `PATCH` et par « Modifier les termes » tant que le bail est un brouillon, sous les bornes de la création ; refus codé dès l'envoi en signature ; tests : chaque clé écrite et lue au contrat, bail envoyé → `lease.terms_locked`, date de fin avant le début → 422
+- Statut : fait · TCK-3624
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Requests/UpdateLeaseRequest.php`, `takussan-web/src/components/leases/fiche/FeuilleDesTermes.tsx`
 - Constat :
@@ -7116,6 +7116,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - ADR-0110 § 10 dit que « tout reste modifiable avant l'envoi en signature » (lu).
 - Piste : admettre ces trois clés tant que le bail est en brouillon, et les ajouter à la feuille des termes. Garde : brouillon → écrit ; envoyé en signature → refusé.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 184 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé.
+- Mesure (2026-12-25, 6814b54bb, implementeur) : avant correctif, les trois clés → 200 sans écriture et champs absents de la feuille (12 cas PHP et 4 cas front rouges) → le `PATCH` les écrit sur un brouillon et le contrat les imprime ; bail envoyé → 422 `lease.terms_locked` ; fin au début ou avant → 422 ; « Modifier les termes » les montre, sur une vente aussi. Cinq ablations, toutes rouges. Écran non ouvert dans un navigateur.
 
 ## Angle 305 — L'invité qui accepte puis quitte son assistant d'entrée avant la fin
 
