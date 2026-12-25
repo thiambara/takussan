@@ -10846,7 +10846,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Une tâche qu'un agent se donne naît sans assigné : ni rappel, ni « Aujourd'hui », ni tableau de bord, ni vue d'équipe
 - Réf : P332.01
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/taches/NouvelleTache.tsx:100,111`, `takussan-web/src/lib/queries/taches.ts:151-178`, `takussan-web/src/components/visits/compte-rendu/EtMaintenant.tsx:283-290`, `takussan-web/src/components/visits/compte-rendu/SuiteDeLaVisite.tsx:310-314,349-356`, `takussan-web/src/components/crm/CustomerTasksPanel.tsx:57-80`, `takussan-web/src/components/customer-dashboard/fiche/FilDuClient.tsx:321-357`, `takussan-api/app/Http/Controllers/Api/TaskController.php:82-116`, `takussan-api/app/Jobs/SendTaskDueReminders.php:74,95`, `takussan-web/src/lib/queries/journee.ts:60-73`
 - Constat :
@@ -10860,10 +10860,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - `filter[assigned_to]=me` vient de P167.04 (TCK-1733), qui a corrigé la lecture sans regarder la création.
   - Établi comment : test PHPUnit temporaire, mêmes étapes avec et sans `assigned_to_id` ; lecture des cinq écrans.
 - Piste : que `TaskController::store` assigne le créateur quand le corps ne nomme personne et que le créateur est du personnel de l'agence ; à décider : les tâches déjà nées sans assigné (reprise par migration, ou non). Garde : un test d'API qui crée la tâche avec le corps réel de l'écran et la cherche dans « Aujourd'hui », le tableau de bord et les rappels.
+- Mesure (2026-12-25, a6e1afff0, mesureur) : relu `NouvelleTache.tsx`, `taches.ts`, `EtMaintenant.tsx`, `SuiteDeLaVisite.tsx`, `CustomerTasksPanel.tsx`, `FilDuClient.tsx`, `TaskController::store`, `SendTaskDueReminders`, `AgentPortfolio` et TCK-083 (l. 87) ; test PHPUnit temporaire (retiré, charge 9,8 sur 8 cœurs) : deux tâches d'agent sur sa fiche, échues ce soir et dans 24 h, sans puis avec `assigned_to_id` → « Aujourd'hui » 0 contre 1, tableau de bord `open` 0 contre 2 et `today` 0 contre 1, vue d'équipe 0 contre 2, rappels 0 contre 1, liste nue 2 et 2. Le point « à vérifier » tient : le portefeuille à transmettre (`AgentPortfolio`) compte 0 contre 2. Tout le constat tient. Classement : A1, TCK-083 écrit « `assigned_to_id = creator par défaut` ». Correctif : dans `TaskController::store`, un corps sans assigné prend le créateur quand il est du personnel actif de l'agence du parent (la règle de `authorizeAssignee`) ; sinon l'assigné reste vide, comme aujourd'hui. Les tâches déjà nées sans assigné ne sont pas reprises : c'est un V4, à laisser en reste.
 
 ### « Nouvelle intervention » est impossible sur un bien sans bail en cours, et l'écran dit à l'agence de contacter son agence
 - Réf : P332.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : choisir parmi les biens et non les baux est un sélecteur neuf, avec des états vides à écrire
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/maintenance/MaintenanceNewLauncher.tsx:14-30,37-75,92-100`, `takussan-api/app/Policies/MaintenanceRequestPolicy.php:91-105`
 - Constat :
@@ -10875,10 +10876,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - P171.01 (TCK-1745) n'a traité que la troncature de la liste des baux ; P284.03, la perte de saisie. Aucune des deux ne traite le bien sans bail.
   - Établi comment : test PHPUnit et test Vitest temporaires.
 - Piste : pour le personnel et le bailleur, choisir parmi les biens (recherche côté serveur) et non parmi les baux ; garder la liste des baux au locataire, et un état vide propre à chacun. Garde : un test du lanceur avec `?property=` d'un bien vacant.
+- Mesure (2026-12-25, a6e1afff0, mesureur) : relu `MaintenanceNewLauncher.tsx`, `maintenance/new/page.tsx`, `MaintenanceForm.tsx` (`leaseId` y est facultatif), `MaintenanceRequestPolicy::openRequests`, TCK-174 et TCK-2654 ; test PHPUnit et test Vitest temporaires (retirés, charge 9,8 et 10,1 sur 8 cœurs) → sur un bien sans bail, `POST /api/maintenance-requests` rend 201 à l'agent, à l'admin et au bailleur, et `can_create` est vrai pour les trois ; à l'écran avec `?property=44`, sans aucun bail : « Vous n'avez aucun bail actif », « Pour signaler un problème, contactez votre agence. », sans formulaire ; avec deux autres biens loués : sélecteur vide, ni formulaire ni explication. Le constat tient. La règle « un bail d'abord » de TCK-174 a été écrite pour le locataire, qui a depuis son propre écran (`SignalementDuLocataire`, TCK-2654) : ce lanceur ne sert plus que les autres personas. La fiche du bien y mène par « Signaler » avec `?property=`. Classement : V7, le sélecteur des biens, sa recherche et ses états vides sont un comportement visible neuf qu'aucune spec ne décrit. Recommandation : ouvrir le formulaire directement sur le bien de `?property=` quand la personne le lit, avec son bail en cours s'il en a un ; sans lui, chercher parmi les biens qu'elle gère, côté serveur ; retirer « contactez votre agence » pour ces personas.
 
 ### Un garant ajouté sans revenu est enregistré avec un revenu de 0, que la fiche présente ensuite comme un revenu connu
 - Réf : P332.03
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/leases/fiche/FeuilleDesGarants.tsx:53,193,282,325,390`, `takussan-web/src/components/bookings/detail/garants.tsx:121-150`
 - Constat :
@@ -10888,10 +10890,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - La feuille des garants d'une réservation crée le même garant sans demander ni revenu, ni pièce, ni adresse, et prend le téléphone dans un champ simple, pas dans `PhoneInput` (lu).
   - Établi comment : test Vitest sur la feuille, test PHPUnit sur la route.
 - Piste : monter l'ajout à vide, comme la modification ; décider des zéros déjà stockés. Garde : un test qui ajoute un garant sans revenu et vérifie que la clé ne part pas.
+- Mesure (2026-12-25, a6e1afff0, mesureur) : relu `FeuilleDesGarants.tsx`, `guarantorSchema`, `AttachGuarantorLeaseRequest` (`monthly_income` `nullable`), `GuarantorController`, `garants.tsx` et TCK-954 ; test Vitest et test PHPUnit temporaires (retirés, charge 10,1 et 9,8 sur 8 cœurs) → ajout avec les seuls prénom et nom : le champ montre « 0 » et le corps porte `monthly_income: 0` ; côté API, 0 → stocké « 0 », `monthly_income_masked` = « •••• » ; clé absente ou `null` → `null` et `null`. La modification dirait alors « Un revenu est enregistré. Laissez vide pour le garder. » (lu). Le constat tient. La feuille d'une réservation demande moins de champs (lu), mais n'envoie aucun revenu : elle n'a pas ce défaut. Classement : A1, le contrat est écrit (revenu facultatif dans la requête, `null` quand il est inconnu selon TCK-954) et la modification de la même feuille le suit déjà. Correctif : monter l'ajout à `''` et lire ce vide comme absent, comme `schemaDeModification` ; un 0 saisi reste un 0. Ni texte neuf, ni API. Hors de ce classement, à laisser en reste : les zéros déjà stockés (V4) et les champs de la feuille d'une réservation (V7).
 
 ### Le locataire créé depuis le bail peut n'avoir ni téléphone ni e-mail, ce que le formulaire client refuse, et l'écran ne le dit pas
 - Réf : P332.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : exiger un contact ou accepter son absence en le disant, deux options
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/leases/creation/CreationRapideDuLocataire.tsx:59-75`, `takussan-web/src/lib/schemas/customer.ts:110-117`, `takussan-api/app/Services/Crm/CustomerInvitationService.php:44`
 - Constat :
@@ -10902,10 +10905,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - TCK-2643 (l. 67) dit « création rapide (nom et téléphone) » ; son test (`CreateLeaseForm.creation.tck-2643.test.tsx:467-478`) fixe pourtant `phone: null` comme un cas normal.
   - Établi comment : test Vitest et test PHPUnit temporaires.
 - Piste : au choix du porteur, exiger un téléphone ou un e-mail comme le formulaire complet, ou accepter et le dire (« sans téléphone, il ne pourra pas être invité »). Garde : un test qui soumet les mêmes valeurs aux deux formulaires.
+- Mesure (2026-12-25, a6e1afff0, mesureur) : relu `CreationRapideDuLocataire.tsx`, `customerFormSchema`, `CustomerInvitationService::invite`, `CreateLeaseForm.tsx` (l. 621-622, 983-986), TCK-2643 et son test ; test PHPUnit temporaire (retiré, charge 9,8 sur 8 cœurs) → `POST /api/customers` avec les seuls noms : 201 ; `…/invite` : 422 `customer.invite_no_contact` ; visite planifiée pour cette fiche : 201 `confirmed`, `channels: []`, `sms: null`. Le corps `phone: null` est fixé par le test de TCK-2643 ; le refus du formulaire complet est lu, non rejoué. Le constat tient, avec une précision : l'écran du bail n'est pas muet, il dit « Créez le brouillon, puis invitez le locataire depuis sa fiche », geste que l'API refuse justement sans contact. Classement : V7, la `Piste` laisse deux options et aucune spec ne tranche (TCK-2643 écrit « nom et téléphone », son test admet l'absence). Recommandation : exiger un téléphone ou un e-mail comme le formulaire complet, avec le message déjà écrit (`customer.emailOrPhone`), ce qui demande un champ e-mail dans la création rapide.
 
 ### Une candidature saisie par l'agence porte « 12 mois, renouvelable » sans que personne l'ait demandé, et le bail en tire sa date de fin
 - Réf : P332.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : trois champs neufs dans la saisie, ou une mention « par défaut » sur la fiche
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/lib/reservations/saisie-de-demande.ts:61-85`, `takussan-web/src/components/bookings/SaisirUneDemande.tsx:181`, `takussan-api/app/Services/Booking/BookingConditions.php:32,41,81-90`, `takussan-web/src/components/bookings/BookingDetail.tsx:432-433`, `takussan-web/src/lib/reservations/candidature.ts:140`, `takussan-api/app/Services/Model/LeaseService.php:289-294`
 - Constat :
@@ -10916,10 +10920,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le revenu déclaré du § 4 n'est donc jamais rempli.
   - Établi comment : test PHPUnit temporaire et `grep`.
 - Piste : demander la durée (12 préremplis), le renouvellement et le revenu dans la saisie de l'agence, ou marquer la durée « par défaut » sur la fiche. Garde : un test qui compare les clés de `APPLICATION_INPUT` à celles que l'écran envoie.
+- Mesure (2026-12-25, a6e1afff0, mesureur) : relu `saisie-de-demande.ts` (`CorpsDeLaDemande` n'a aucun des trois champs), `BookingConditions.php`, `BookingDetail.tsx` (l. 432-433), `candidature.ts` (`termesDuBailRepris`), `LeaseService.php` (l. 289-294) et ADR-0110 (§ 1, 4 et 10) ; `grep` des trois noms sous `takussan-web/src` ; test PHPUnit temporaire (retiré, charge 9,8 sur 8 cœurs) : candidature saisie par l'agent avec le corps de l'écran → 201, `term_months` 12, `renewable` vrai, revenu masqué `null`, `income_to_rent_ratio` `null`. Le bail repris tire sa date de fin de cette durée, à l'écran comme dans l'API (lu). Le constat tient ; le défaut de 12 mois, lui, est une décision (ADR-0110 § 1). Classement : V7, la `Piste` a deux options, et l'ADR décrit les colonnes sans dire ce que l'écran de saisie demande ; le revenu ajoute une donnée personnelle à collecter (V3). Recommandation : demander la durée (12 préremplis) et le renouvellement dans la saisie d'une candidature, et trancher le revenu à part.
 
 ### Une visite proposée depuis un fil de messages ne dit pas qu'aucun avis n'est parti, alors que l'écran de planification le dit
 - Réf : P332.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : message neuf dans la feuille du fil, et sort de la visite créée hors agence
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/messages/poser/PoserDansLeFil.tsx:153,171-215`, `takussan-web/src/components/visits/PlanifierUneVisite.tsx:690-692`, `takussan-web/src/lib/queries/visits.ts:323-330`
 - Constat :
@@ -10930,10 +10935,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - à vérifier : dans le cas « hors agence » (l. 206), l'écran dit que la visite n'est pas proposée, mais la visite vient d'être créée et rien ne l'annule (lu).
   - Établi comment : test Vitest temporaire, réseau simulé.
 - Piste : faire passer la feuille par `usePlanVisit`, et reprendre le message du formulaire complet. Garde : un test de la feuille avec une réponse sans canal.
+- Mesure (2026-12-25, a6e1afff0, mesureur) : relu `PoserDansLeFil.tsx`, `usePlanVisit`, `PlanifierUneVisite.tsx`, `PiecesDeLaPlanification.tsx`, `PropertyVisitController::planForCustomer` et TCK-2964 ; test Vitest et test PHPUnit temporaires (retirés, charge 10,1 et 9,8 sur 8 cœurs) → réponse `channels: []`, `sms: null` : la feuille pose la carte et se ferme sans avertissement, avec un corps `property_id`, `customer_id`, `scheduled_at`, et ne périme que `['visits','list']` et le fil ; l'API rend bien cette réponse pour une fiche sans contact. Le point « à vérifier » tient : sur un bien public d'une autre agence, `POST /api/property-visits` rend 201 et crée une visite `scheduled` au nom de l'agent, sans fiche client, alors que l'écran dit que la visite « n'a pas été proposée » ; elle reste en base. Classement : V7, la feuille se ferme aujourd'hui au succès, et il faut décider où l'avertissement se lit et ce que devient la visite hors agence. Recommandation : passer par `usePlanVisit` ; garder la feuille ouverte sur la phrase déjà écrite « Ni SMS ni e-mail n'est parti… » quand aucun canal n'est remis ; ne proposer que les biens de l'agence du fil, pour qu'aucune visite hors agence ne naisse.
 
 ### L'heure d'une visite proposée depuis un fil est lue au fuseau du navigateur, et les créneaux libres n'y sont pas montrés
 - Réf : P332.07
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/messages/poser/PoserDansLeFil.tsx:14,177,201`, `takussan-web/src/lib/maintenance/mes-demandes.ts:100-101`, `takussan-web/src/components/visits/PlanifierUneVisite.tsx:231-232,275`
 - Constat :
@@ -10943,10 +10949,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - `lireLesCreneaux` sert aussi aux créneaux d'une demande de maintenance (lu) : même lecture de l'heure.
   - Établi comment : lu, non joué.
 - Piste : une seule conversion, `instantADakar`, et la liste des créneaux du bien choisi. Garde : un test de la feuille joué avec `TZ=Europe/Paris`.
+- Mesure (2026-12-25, a6e1afff0, mesureur) : relu `PoserDansLeFil.tsx`, `lireLesCreneaux` et ses trois appelants, `PlanifierUneVisite.tsx`, `heure-de-dakar.ts`, TCK-590 et TCK-2586 (l. 46) ; test Vitest temporaire (retiré, charge 10,1 sur 8 cœurs), « 2027-07-15 15:00 » saisi dans la feuille du fil → sous `TZ=Africa/Dakar`, `scheduled_at` 15:00Z ; sous `TZ=Europe/Paris`, 13:00Z, soit une visite confirmée deux heures trop tôt. Le point « à vérifier » tient. Les créneaux libres ne sont pas montrés dans la feuille (lu). Classement : A1, la règle est écrite : l'heure d'une visite se construit à Dakar, jamais dans le fuseau du navigateur (TCK-590, en tête de `heure-de-dakar.ts`), et les heures se saisissent en heure de Dakar (TCK-2586). Correctif : dans « Proposer un créneau », convertir par `instantADakar` et juger « déjà passé » sur cet instant, avec un test joué sous `TZ=Europe/Paris`. Hors de ce classement, à laisser en reste : la liste des créneaux libres dans la feuille (V7), et l'heure des créneaux d'intervention, que `lireLesCreneaux` lit volontairement à l'heure du poste, comme son commentaire le dit.
 
 ### Une alerte créée depuis le profil ne dit pas si l'on cherche à louer ou à acheter
 - Réf : P332.08
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : champ neuf « Louer / Acheter » dans les préférences du profil
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/profile/SearchPreferencesForm.tsx:103-130,183-199`, `takussan-api/app/Support/SavedSearchCriteria.php:36-40,74`
 - Constat :
@@ -10956,6 +10963,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Les critères déjà posés sur une alerte existante sont conservés (lu, l. 112) : seule la création est en cause, hors de l'entrée d'archive sur ces mêmes critères (`angles-100-199.md`, l. 6506).
   - Établi comment : lu.
 - Piste : ajouter « Louer / Acheter » au formulaire. Garde : un test qui crée une alerte neuve et exige `contract_type`.
+- Mesure (2026-12-25, a6e1afff0, mesureur) : relu `SearchPreferencesForm.tsx`, `SavedSearchCriteria.php`, `PropertySearchService::buildFilter`, TCK-136 et P185.01 (archive) ; test Vitest et test PHPUnit temporaires (retirés, charge 10,1 et 9,8 sur 8 cœurs) : alerte neuve « Appartement, 500 000, Dakar » → `criteria` = `type`, `cities`, `price_max`, sans `contract_type`, et rien à l'écran sur louer ou acheter ; le filtre construit pour l'alerte n'a aucune clause de contrat, il en a une dès que `contract_type` est donné. Le point « à vérifier » est établi pour la recherche, lue sur l'index de développement : appartement à Dakar, 50 000 000 au plus → 2 biens, tous deux en location, et 0 en vente ; un budget d'achat ne rend donc que des loyers. Aucun envoi d'alerte n'a été joué. Classement : V7, TCK-136 borne ce formulaire au type, au budget et aux villes : y ajouter un champ est un choix de produit. Recommandation : « Louer / Acheter / Les deux », sans valeur imposée, écrit en `contract_type` ; une alerte existante garde le sien tant qu'on n'y touche pas.
 
 ### Petites améliorations
 - Réf : P332.09
