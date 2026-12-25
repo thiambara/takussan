@@ -2,7 +2,7 @@
  * ADR-0148 (P281.02, TCK-3479) — « Nouveau bail » sur un bien déjà loué : le formulaire dit le bail en cours et sa fin
  * quand les dates saisies en partagent un jour, et n'empêche pas le brouillon. L'activation, elle, refuse (API).
  */
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -20,7 +20,7 @@ const BIEN = { id: 2, title: 'Appartement Ouakam', reference_number: 'TK-2', pri
 const CLIENT = { id: 21, user_id: null, first_name: 'Awa', last_name: 'Diop', email: null, phone: null };
 const plateforme = (value: number) => ({ value, source: 'platform' });
 
-async function monter({ debut, fin, baux, type = 'residential_rent' }: { debut: string; fin: string | null; baux: unknown[]; type?: string }) {
+async function monter({ debut, fin, baux, sejours = [], type = 'residential_rent' }: { debut: string; fin: string | null; baux: unknown[]; sejours?: unknown[]; type?: string }) {
   api.sur('GET', '/api/bookings/7', {
     data: { id: 7, property_id: 2, customer_id: 21, status: 'confirmed', reference_number: 'BK-7', start_date: debut, end_date: fin, property: { ...BIEN, contract_type: type === 'sale' ? 'sale' : 'rent' }, customer: CLIENT },
   });
@@ -31,7 +31,7 @@ async function monter({ debut, fin, baux, type = 'residential_rent' }: { debut: 
       property_id: 2, type, currency: 'XOF', property_price: null, monthly_rent: { value: 300_000, source: 'property' }, sale_price: null,
       monthly_charges: null, deposit_months: null, deposit_amount: null, advance_months: null, agency_fee_months: null, payment_day: plateforme(1),
       late_fee_percent: plateforme(0), late_fee_grace_days: plateforme(0), early_termination_penalty_months: plateforme(3), rent_review_max_pct: plateforme(10),
-      open_applications: [], ongoing_leases: baux,
+      open_applications: [], ongoing_leases: baux, confirmed_stays: sejours,
     },
   });
   rendre(<CreateLeaseForm bookingId={7} />);
@@ -41,6 +41,21 @@ async function monter({ debut, fin, baux, type = 'residential_rent' }: { debut: 
 
 const EN_COURS = { id: 40, reference_number: 'LS-40', start_date: '2026-10-01', end_date: '2027-09-30' };
 const AVIS = 'Le bail LS-40 occupe déjà ce bien à ces dates, jusqu’au 30 sept. 2027.';
+
+// TCK-3606 (P300.03) — les séjours confirmés du bien, dits sur les dates du bail seulement ; le brouillon reste possible.
+it.each([
+  ['le bail les recouvre', '2027-01-07', '2027-12-31', 'residential_rent', ['BK-1', 'BK-2']],
+  ['il finit le jour où le second arrive', '2027-01-07', '2027-02-01', 'residential_rent', ['BK-1', 'BK-2']],
+  ['il commence le jour du premier départ', '2027-01-10', '2027-01-31', 'residential_rent', []],
+  ['c’est une vente', '2027-01-07', null, 'sale', []],
+])('séjours confirmés : %s', async (_cas, debut, fin, type, attendus) => {
+  const sejour = (id: number, start_date: string, end_date: string) => ({ id, reference_number: `BK-${id}`, start_date, end_date });
+  await monter({ debut, fin, type, baux: [], sejours: [sejour(1, '2027-01-05', '2027-01-10'), sejour(2, '2027-02-01', '2027-02-04')] });
+
+  const avis = screen.queryByTestId('sejours-sous-le-bail');
+  expect(avis ? within(avis).getAllByRole('link').map((l) => l.textContent?.split(',')[0]) : []).toEqual(attendus);
+  expect(screen.getByRole('button', { name: 'Créer le brouillon' })).toBeEnabled();
+});
 
 describe('CreateLeaseForm — un bien déjà loué (ADR-0148)', () => {
   it('dit le bail qui occupe le bien et sa fin, et crée le brouillon quand même', async () => {

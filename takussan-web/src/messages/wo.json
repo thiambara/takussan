@@ -5416,6 +5416,11 @@
       "motifsCourts": {
         "rent_late": "Loyer de {mois} en retard"
       }
+    },
+    "sejoursSousLeBail": {
+      "titre": "{count, plural, one {# séjour confirmé tombe sur les dates de ce bail :} other {# séjours confirmés tombent sur les dates de ce bail :}}",
+      "ligne": "{reference}, du {debut} au {fin}",
+      "aide": "Le bail peut prendre effet : aucun séjour ne sera annulé. À vous de voir avec les voyageurs, ou de changer les dates."
     }
   },
   "maintenance": {
@@ -25165,6 +25170,10 @@
         "rent_reviewed_landlord": {
           "title": "Loyer révisé : {reference}",
           "body": "Le loyer du bail {reference} pour {property} passe de {old} à {new} à partir du {effective_date}."
+        },
+        "overlaps_confirmed_stays": {
+          "title": "Bail sur des séjours confirmés : {property}",
+          "body": "{count, plural, one {Le bail {reference} de {property} est actif, et # séjour confirmé tombe sur ses dates, du {start_date} au {end_date}. Rien n’a été annulé : à vous de voir avec le voyageur.} other {Le bail {reference} de {property} est actif, et # séjours confirmés tombent sur ses dates, le premier du {start_date} au {end_date}. Rien n’a été annulé : à vous de voir avec les voyageurs.}}"
         }
       },
       "impersonation": {
@@ -25440,7 +25449,8 @@
         "proposed": "Examiner"
       },
       "lease": {
-        "signature_requested": "Signer"
+        "signature_requested": "Signer",
+        "overlaps_confirmed_stays": "Résoudre"
       },
       "payout": {
         "awaiting_approval": "Approuver",

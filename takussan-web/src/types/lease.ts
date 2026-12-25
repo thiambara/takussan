@@ -340,6 +340,14 @@ export type SourceDuDefaut = 'property' | 'agency' | 'platform';
 
 export type DefautDuBail<T = number> = { readonly value: T; readonly source: SourceDuDefaut };
 
+/** TCK-3606 — un séjour confirmé, sans son voyageur : `end_date` est le jour du départ. */
+export interface SejourConfirme {
+  readonly id: number;
+  readonly reference_number: string | null;
+  readonly start_date: string;
+  readonly end_date: string;
+}
+
 /**
  * TCK-2643 — `GET /api/leases/defaults?property_id=` (`App\Services\Lease\LeaseDefaults`). Préremplir
  * n'est pas imposer : le formulaire n'écrit que les champs que l'agent n'a pas touchés. `null` : rien
@@ -378,6 +386,11 @@ export type LeaseDefaults = {
     readonly start_date: string;
     readonly end_date: string | null;
   }[];
+  /**
+   * TCK-3606 (P300.03) — les séjours confirmés à venir du bien ; pour un brouillon, ceux que ses dates recouvrent. Vide
+   * pour une vente. Absent d'une API antérieure.
+   */
+  readonly confirmed_stays?: readonly SejourConfirme[];
   /** Au personnel seul, en INFORMATION : jamais un terme du bail (le bail suit le taux de l'agence). */
   readonly agency_commission_rate?: DefautDuBail | null;
   /** TCK-2832 — l'appelant écrit les réglages de bail de l'agence du bien : l'encart montre « Modifier ». */

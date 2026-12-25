@@ -6692,6 +6692,11 @@
       "motifsCourts": {
         "rent_late": "{mois} rent overdue"
       }
+    },
+    "sejoursSousLeBail": {
+      "titre": "{count, plural, one {# confirmed stay falls on this lease’s dates:} other {# confirmed stays fall on this lease’s dates:}}",
+      "ligne": "{reference}, from {debut} to {fin}",
+      "aide": "The lease can still take effect: no stay will be cancelled. Contact the guests, or change the dates."
     }
   },
   "maintenance": {
@@ -25165,6 +25170,10 @@
         "rent_reviewed_landlord": {
           "title": "Rent reviewed: {reference}",
           "body": "The rent of lease {reference} for {property} changes from {old} to {new} from {effective_date}."
+        },
+        "overlaps_confirmed_stays": {
+          "title": "Lease over confirmed stays: {property}",
+          "body": "{count, plural, one {Lease {reference} for {property} is active, and # confirmed stay falls on its dates, from {start_date} to {end_date}. Nothing was cancelled: please contact the guest.} other {Lease {reference} for {property} is active, and # confirmed stays fall on its dates, the first from {start_date} to {end_date}. Nothing was cancelled: please contact the guests.}}"
         }
       },
       "impersonation": {
@@ -25440,7 +25449,8 @@
         "proposed": "Review"
       },
       "lease": {
-        "signature_requested": "Sign"
+        "signature_requested": "Sign",
+        "overlaps_confirmed_stays": "Resolve"
       },
       "payout": {
         "awaiting_approval": "Approve",

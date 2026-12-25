@@ -68,6 +68,7 @@ import { ReperesDEtapes } from './creation/ReperesDEtapes';
 import { SectionDuBail, TitreDeBloc } from './creation/SectionDuBail';
 import { TotalALEntreeDuBail } from './creation/TotalALEntreeDuBail';
 import { ApercuDuContrat } from './creation/ApercuDuContrat';
+import { SejoursSousLeBail } from './SejoursSousLeBail';
 import { cleDuBrouillonDeBail, usePoserLeBrouillon } from './creation/BrouillonDuBail';
 import { lienVersLesReglagesDepuisLeBail, type RetourAuBail } from '@/lib/agence/retour-au-bail';
 
@@ -802,6 +803,10 @@ function FormulaireDuBail({
   const bauxQuiOccupent = isSale || !debutSaisi
     ? []
     : (defauts?.ongoing_leases ?? []).filter((b) => (!finSaisie || b.start_date <= finSaisie) && (b.end_date === null || b.end_date >= debutSaisi));
+  // TCK-3606 (P300.03) — des séjours confirmés sur ces dates : dit, sans bloquer. Le jour du départ n'est pas une nuit.
+  const sejoursSousLeBail = isSale || !debutSaisi
+    ? []
+    : (defauts?.confirmed_stays ?? []).filter((s) => s.end_date > debutSaisi && (!finSaisie || s.start_date <= finSaisie));
 
   const nomDuBailleur = (() => {
     const titulaire = selectedProperty?.owner ?? null;
@@ -1174,6 +1179,7 @@ function FormulaireDuBail({
                   <p className="text-xs text-muted-foreground">{t('dejaLoueAide')}</p>
                 </div>
               ) : null}
+              <SejoursSousLeBail sejours={sejoursSousLeBail} />
 
               <TitreDeBloc className="mt-1 md:sr-only">{t('loyerEtCharges')}</TitreDeBloc>
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
