@@ -482,7 +482,7 @@ class BookingCounterOfferTest extends TestCase
         $booking = $this->offer();
         $this->propose($booking)->assertCreated();
         Sanctum::actingAs($this->agent);
-        $champs = 'id,status,agency_id,created_at,expires_at,expired_at,kind';
+        $champs = 'id,status,agency_id,created_at,expires_at,expired_at,kind,start_date';
 
         $this->getJson("/api/bookings?fields[bookings]={$champs},offer_expires_at")->assertOk()
             ->assertJsonPath('data.0.response_deadline', '2026-11-18T23:59:59+00:00');

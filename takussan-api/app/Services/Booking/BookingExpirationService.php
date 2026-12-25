@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Notifications\BookingExpiredNotification;
 use App\Services\Admin\TempsDeMaintenance;
 use App\Services\Membership\AdminsDeLAgence;
+use App\Support\FinInclusive;
 use App\Support\Jobs\EchecsIsoles;
 use App\Support\Logging\SafeExceptionContext;
 use Carbon\CarbonImmutable;
@@ -104,6 +105,9 @@ class BookingExpirationService
      * TCK-3757 (P325.01, ADR-0110 amendé) — la date de validité choisie par l'acheteur est la SEULE échéance de son offre,
      * contre-offre close comprise : le seuil de l'agence ne la ferme pas.
      *
+     * TCK-3761 (P325.04) — l'échéance d'un séjour ne dépasse pas la fin du jour d'arrivée, heure de Dakar. Une demande sans
+     * échéance (agence au seuil 0, bien sans agence) n'en gagne pas une.
+     *
      * Le front l'affiche à la confirmation d'une demande, au lieu du « sous 48h » écrit en dur qui
      * ignorait le réglage de l'agence. Mesuré le 2026-09-24 : `expires_at` seul rendait 7 jours
      * pour une agence au seuil de 48 h — il ne pouvait pas servir tel quel.
@@ -140,7 +144,23 @@ class BookingExpirationService
             $echeances[] = $depart->addHours($heures);
         }
 
+        // Au seuil 0, l'agence a choisi que rien n'expire : seule l'échéance envoyée avec la demande y vaut.
+        if ($echeances !== [] && ($heures > 0 || $booking->agency_id === null)
+            && $booking->kind === BookingKind::Stay && $booking->start_date !== null) {
+            $echeances[] = CarbonImmutable::instance(FinInclusive::de($booking->start_date->toDateString()));
+        }
+
         return $echeances === [] ? null : min(array_map(fn (CarbonImmutable $e) => $maintenance->echeanceRendue($e), $echeances));
+    }
+
+    /**
+     * TCK-3761 (P325.04) — les séjours dont le jour d'arrivée est fini, la borne de {@see self::responseDeadline()} en requête.
+     *
+     * @param  Builder<Booking>  $query
+     */
+    public function whereArriveePassee(Builder $query): void
+    {
+        app(TempsDeMaintenance::class)->whereEchue($query->where('kind', BookingKind::Stay->value), 'start_date', 24);
     }
 
     /** TCK-3757 — `expires_at` est la fin du jour choisi (`offer_expires_at`) : les deux s'écrivent ensemble, à la création. */
@@ -304,7 +324,7 @@ class BookingExpirationService
     }
 
     /**
-     * Get eligible bookings for expiration (pending, past the agency threshold, not already expired).
+     * Get eligible bookings for expiration (pending, past the agency threshold or the arrival day of a stay, not already expired).
      *
      * TCK-3537 (P299.02) — sans les offres qu'une contre-offre tient encore : elles occuperaient les places du paquet.
      * TCK-3757 (P325.01) — ni celles dont l'acheteur a choisi la date : `ExpireBookings` les ferme à cette date.
@@ -315,7 +335,10 @@ class BookingExpirationService
         $query = Booking::with(['customer.user', 'property.owner', 'agency.primaryAdmin', 'createdBy']);
         $heures = $this->getExpiryThresholdHours($agency);
 
-        return app(TempsDeMaintenance::class)->whereEchue($query, 'created_at', $heures)
+        return $query
+            ->where(fn (Builder $q) => $q
+                ->where(fn (Builder $seuil) => app(TempsDeMaintenance::class)->whereEchue($seuil, 'created_at', $heures))
+                ->orWhere(fn (Builder $sejour) => $this->whereArriveePassee($sejour)))
             ->whereDoesntHave('counterOffers', fn (Builder $q) => $q->closeApres(now()->subHours($heures)))
             ->whereNot(fn (Builder $q) => $q
                 ->where('kind', BookingKind::Offer->value)

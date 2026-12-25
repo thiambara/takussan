@@ -174,6 +174,8 @@ return [
         // TCK-3245 (P267.06, décision du porteur)
         'property_deleted' => 'Ce bien a été supprimé : la demande ne peut plus être acceptée. Refusez-la pour prévenir le client.',
         'property_unavailable' => 'Kër gii nekkul ci woote.',
+        // TCK-3761 (P325.04, décision du porteur)
+        'stay_ended' => 'Ce séjour est terminé : la demande ne peut plus être acceptée. Refusez-la pour prévenir le client.',
     ],
     'booking_payment' => [
         'booking_not_confirmed' => 'Cette demande n\'est pas encore acceptée : l\'acompte se paie une fois la réservation confirmée.',

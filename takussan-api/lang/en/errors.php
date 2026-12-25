@@ -174,6 +174,8 @@ return [
         // TCK-3245 (P267.06, décision du porteur)
         'property_deleted' => 'This property has been deleted: the request can no longer be accepted. Decline it to let the client know.',
         'property_unavailable' => 'This property is not available for booking.',
+        // TCK-3761 (P325.04, décision du porteur)
+        'stay_ended' => 'This stay is over: the request can no longer be accepted. Reject it to let the customer know.',
     ],
     'booking_payment' => [
         'booking_not_confirmed' => 'This request has not been accepted yet: the deposit is paid once the booking is confirmed.',
