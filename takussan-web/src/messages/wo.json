@@ -25579,6 +25579,14 @@
         "received_staff": {
           "title": "Réservation payée en ligne : {property}",
           "body": "{customer} a payé {amount} en ligne pour la réservation {reference} ({property})."
+        },
+        "refunded": {
+          "title": "Remboursement : {property}",
+          "body": "Un remboursement de {amount} a été fait sur votre paiement pour la réservation {reference} ({property}). Votre reçu porte la somme remboursée."
+        },
+        "refunded_landlord": {
+          "title": "Réservation remboursée : {property}",
+          "body": "{amount} du paiement de {customer} pour la réservation {reference} ({property}) ont été remboursés."
         }
       },
       "invoice": {

@@ -5,6 +5,7 @@ namespace App\Services\Payments;
 use App\Contracts\Payments\PaymentDriverContract;
 use App\Domain\Notifications\NotificationCode;
 use App\Domain\Notifications\NotificationTarget;
+use App\Events\Payments\BookingPaymentRefunded;
 use App\Events\Payments\BookingPaymentSettledOnline;
 use App\Events\Payments\DuplicatePaymentReceived;
 use App\Events\Payments\InvoiceSettledOnline;
@@ -1014,9 +1015,10 @@ class PaymentGatewayService
                 // TCK-2320 (P39.07) — une ligne d'un reversement de la plateforme déjà versé est
                 // signalée, sans montant ; le locataire et le bailleur sont avertis du remboursement.
                 app(PlatformPayoutRefundSignal::class)->record($payment, $refundedAt);
-                if ($payment instanceof LeasePayment) {
-                    event(new LeasePaymentRefunded((int) $payment->getKey(), $refundedPart));
-                }
+                // TCK-3744 (P320.03) — l'acompte de même : son client et son bailleur.
+                event($payment instanceof LeasePayment
+                    ? new LeasePaymentRefunded((int) $payment->getKey(), $refundedPart)
+                    : new BookingPaymentRefunded((int) $payment->getKey(), $refundedPart));
             }
         }
 

@@ -25579,6 +25579,14 @@
         "received_staff": {
           "title": "Booking paid online: {property}",
           "body": "{customer} paid {amount} online for booking {reference} ({property})."
+        },
+        "refunded": {
+          "title": "Refund: {property}",
+          "body": "A refund of {amount} was made on your payment for booking {reference} ({property}). Your receipt shows the refunded amount."
+        },
+        "refunded_landlord": {
+          "title": "Booking refunded: {property}",
+          "body": "{amount} of {customer}'s payment for booking {reference} ({property}) have been refunded."
         }
       },
       "invoice": {

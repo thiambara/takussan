@@ -492,6 +492,16 @@ return [
                 'body' => ':customer paid :amount online for booking :reference (:property).',
                 'sms' => 'Takussan: :amount paid online for booking :reference.',
             ],
+            'refunded' => [
+                'title' => 'Refund: :property',
+                'body' => 'A refund of :amount was made on your payment for booking :reference (:property). Your receipt shows the refunded amount.',
+                'sms' => 'Takussan: refund of :amount on booking :reference.',
+            ],
+            'refunded_landlord' => [
+                'title' => 'Booking refunded: :property',
+                'body' => ':amount of :customer\'s payment for booking :reference (:property) have been refunded.',
+                'sms' => 'Takussan: :amount refunded on booking :reference.',
+            ],
         ],
         'invoice' => [
             'paid_online' => [
