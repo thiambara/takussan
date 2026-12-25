@@ -293,3 +293,27 @@ describe('P306.05 — la fiche : où va le focus quand une édition se ferme', (
     expect(bouton('Confirmer la suppression')).toHaveFocus();
   });
 });
+
+it('P306.06 — « Voir plus » garde le focus tant qu’il reste des tâches, puis le donne à la première ajoutée', async () => {
+  const user = monterLaListe([1, 2, 3, 4]);
+  api.sur('GET', '/api/tasks', ({ requete }) => {
+    const n = Number(requete.get('page') ?? 1);
+    // La dernière page porte la tâche la plus en retard : « première » se lit dans l’ordre de l’écran.
+    const ids = [[4], [3], [2, 1]][n - 1];
+    return {
+      data: ids.map((id) => ({ id, title: `Tâche ${id}`, status: 'open', priority: 'medium', due_at: `2020-01-0${id}T09:00:00Z`, taskable: null, assignee: null, creator: null, created_at: '2020-01-01T10:00:00Z', abilities: { update: true, delete: true } })),
+      meta: { total: 4, per_page: 30, current_page: n, last_page: 3 },
+    };
+  });
+  await screen.findByText('Tâche 4');
+  const voirPlus = await screen.findByRole('button', { name: 'Voir plus' });
+  voirPlus.focus();
+  await user.keyboard('{Enter}');
+  await screen.findByText('Tâche 3');
+  await waitFor(() => expect(voirPlus).not.toHaveAttribute('aria-disabled', 'true'));
+  expect(voirPlus).toHaveFocus();
+  await user.keyboard('{Enter}');
+  await screen.findByText('Tâche 1');
+  const neuves = [ouvre(1), ouvre(2)].sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+  await waitFor(() => expect(neuves[0]).toHaveFocus());
+});

@@ -23,7 +23,7 @@ import { useFocusFinal } from '@/hooks/useFocusFinal';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useMinuteCourante } from '@/hooks/useMinuteCourante';
-import { cibleVoisine, controleDeLigne, placeDeLaLigne, repliDeLaListe, type PlaceDansLaListe } from '@/lib/focus-de-ligne';
+import { cibleVoisine, controleDeLigne, lignesAffichees, placeDeLaLigne, premiereAjoutee, repliDeLaListe, type PlaceDansLaListe } from '@/lib/focus-de-ligne';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { nomAffichable } from '@/lib/identite';
 import { echeanceDuReport, type Report } from '@/lib/journee/journee';
@@ -162,6 +162,15 @@ export function PageDesTaches({ etatInitial, ouvrirNouvelle = false, equipeVisib
     focusDeLaFiche.retenir(tache.id);
     setEnEdition(edition);
     setOuverte(tache);
+  };
+
+  // P306.06 — « Voir plus » garde le focus ; quand il épuise la liste, il le donne à la première tâche ajoutée.
+  const voirPlus = (bouton: HTMLElement) => {
+    const avant = lignesAffichees(LISTE_DES_TACHES);
+    const auClavier = document.activeElement === bouton;
+    void liste.fetchNextPage().then((r) => {
+      if (auClavier && !r.hasNextPage) demanderLeFocus(() => premiereAjoutee(LISTE_DES_TACHES, avant), bouton);
+    });
   };
 
   const lignes = liste.data?.pages.flatMap((p) => p.data) ?? [];
@@ -385,7 +394,7 @@ export function PageDesTaches({ etatInitial, ouvrirNouvelle = false, equipeVisib
 
       {liste.hasNextPage ? (
         <div className="flex justify-center px-4 pt-4">
-          <Button type="button" variant="outline" disabled={liste.isFetchingNextPage} onClick={() => void liste.fetchNextPage()}>
+          <Button type="button" variant="outline" enAttente={liste.isFetchingNextPage} onClick={(e) => voirPlus(e.currentTarget)}>
             {t('voirPlus')}
           </Button>
         </div>

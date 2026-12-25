@@ -58,6 +58,12 @@ export function controleDeLigne(liste: string, id: string): HTMLElement | null {
   return trouve ? rendreFocalisable(trouve.element) : null;
 }
 
+/** P306.06 — la première ligne ajoutée à la liste, dans l'ordre de l'écran ; `avant` se relève avant la lecture. */
+export function premiereAjoutee(liste: string, avant: readonly string[]): HTMLElement | null {
+  const ajoutee = lignesAffichees(liste).find((id) => !avant.includes(id));
+  return ajoutee === undefined ? null : controleDeLigne(liste, ajoutee);
+}
+
 /** La voisine, sinon l'élément stable de la liste (ou de `listeDuRepli`), sinon le titre de la page. */
 export function cibleVoisine({ liste, voisines }: Pick<PlaceDansLaListe, 'liste' | 'voisines'>, listeDuRepli = liste): HTMLElement | null {
   for (const id of voisines) {

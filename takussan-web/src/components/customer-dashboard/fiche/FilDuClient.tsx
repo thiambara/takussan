@@ -36,8 +36,10 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/context/AuthContext';
 import { PIPELINE_QUERY_KEY } from '@/hooks/pipelineKeys';
+import { useFocusDemande } from '@/hooks/useFocusDemande';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { cleDeLEntree, entreesDesPages, filtreDeLURL, FILTRES_DU_FIL, PARAMETRE_DU_FILTRE, pageSuivante, requeteAvecFiltre, typesDuFiltre, type CleDeFiltre } from '@/lib/crm/fil-du-client';
+import { rendreFocalisable } from '@/lib/focus-de-ligne';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { AGENT_CRM_QUERY_KEY } from '@/lib/queries/agent-crm';
 import { createCustomerNote } from '@/lib/queries/customers';
@@ -486,6 +488,21 @@ export function FilDuClient({
     enabled: !!token,
   });
   const entrees = entreesDesPages(fil.data?.pages);
+  const liste = useRef<HTMLOListElement>(null);
+  const demanderLeFocus = useFocusDemande();
+  // P306.06 — « Voir plus » garde le focus ; quand il épuise le fil, il le donne à la première entrée ajoutée : son
+  // lien, ou la ligne elle-même, toutes les entrées n'ayant pas de contrôle.
+  const voirPlus = (bouton: HTMLElement) => {
+    const rang = entrees.length;
+    const auClavier = document.activeElement === bouton;
+    void fil.fetchNextPage().then((r) => {
+      if (!auClavier || r.hasNextPage) return;
+      demanderLeFocus(() => {
+        const ajoutee = liste.current?.children[rang] as HTMLElement | undefined;
+        return ajoutee ? (ajoutee.querySelector('a') ?? rendreFocalisable(ajoutee)) : null;
+      }, bouton);
+    });
+  };
 
   let corps: ReactNode;
   if (fil.isPending) {
@@ -506,13 +523,13 @@ export function FilDuClient({
   } else {
     corps = (
       <>
-        <ol data-slot="entrees-du-fil">
+        <ol ref={liste} data-slot="entrees-du-fil">
           {entrees.map((e, i) => (
             <Entree key={cleDeLEntree(e)} entree={e} dernier={i === entrees.length - 1 && !fil.hasNextPage} />
           ))}
         </ol>
         {fil.hasNextPage ? (
-          <Button type="button" variant="outline" className="mt-4 w-full" disabled={fil.isFetchingNextPage} onClick={() => void fil.fetchNextPage()}>
+          <Button type="button" variant="outline" className="mt-4 w-full" enAttente={fil.isFetchingNextPage} onClick={(e) => voirPlus(e.currentTarget)}>
             {fil.isFetchingNextPage ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
             {t('voirPlus')}
           </Button>

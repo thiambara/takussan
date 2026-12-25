@@ -272,6 +272,7 @@ export function NotificationsHistory() {
                 variant="outline"
                 size="sm"
                 disabled={page <= 1 || query.isFetching}
+                focusableWhenDisabled
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
               >
                 {t('previous')}
@@ -281,6 +282,7 @@ export function NotificationsHistory() {
                 variant="outline"
                 size="sm"
                 disabled={page >= lastPage || query.isFetching}
+                focusableWhenDisabled
                 onClick={() => setPage((p) => Math.min(lastPage, p + 1))}
               >
                 {t('next')}

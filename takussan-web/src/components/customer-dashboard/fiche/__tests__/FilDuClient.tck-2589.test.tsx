@@ -138,6 +138,36 @@ describe('TCK-2589 — le fil de la fiche client', () => {
     expect(screen.getByRole('button', { name: 'Appels' })).toHaveAttribute('aria-pressed', 'true');
   });
 
+  it.each([
+    ['le lien de la ligne', { type: 'visit', id: 12, at: '2026-11-01T09:12:00+00:00', milestone: 'created', status: 'scheduled', scheduled_at: null, property: null }],
+    ['la ligne, sans contrôle', { type: 'contact', id: 40, at: '2026-11-01T09:00:00+00:00', channel: 'call', on: 'customer', causer: null }],
+  ] as [string, EntreeDuFil][])('P306.06 — « Voir plus » : le focus y reste, puis va à la première entrée ajoutée (%s)', async (_cas, ajoutee) => {
+    const contact = (id: number): EntreeDuFil => ({ type: 'contact', id, at: '2026-11-02T09:00:00+00:00', channel: 'call', on: 'customer', causer: null });
+    let repondre: () => void = () => {};
+    api.fil.mockImplementation((_jeton: string, _id: number, { page: n }: { page: number }) =>
+      n === 1
+        ? Promise.resolve(page([contact(1)], 1, 3))
+        : n === 2
+          ? new Promise((r) => (repondre = () => r(page([contact(2)], 2, 3))))
+          : Promise.resolve(page([ajoutee, contact(4)], 3, 3)),
+    );
+    rendu();
+    const user = userEvent.setup();
+    const voirPlus = await screen.findByRole('button', { name: 'Voir plus' });
+    voirPlus.focus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(voirPlus).toHaveAttribute('aria-disabled', 'true'));
+    expect(voirPlus).not.toBeDisabled();
+    repondre();
+    await waitFor(() => expect(lignes()).toHaveLength(2));
+    expect(voirPlus).toHaveFocus();
+
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(lignes()).toHaveLength(4));
+    const ligne = lignes()[2] as HTMLElement;
+    await waitFor(() => expect(ajoutee.type === 'visit' ? within(ligne).getByRole('link') : ligne).toHaveFocus());
+  });
+
   it('« Voir plus » lit la page suivante et l’ajoute à la suite', async () => {
     api.fil.mockImplementation(async (_t: string, _id: number, { page: p }: { page: number }) =>
       p === 1 ? page(AC2.slice(0, 2), 1, 2) : page(AC2.slice(2), 2, 2),
