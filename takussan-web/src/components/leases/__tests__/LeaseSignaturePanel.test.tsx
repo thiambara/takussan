@@ -290,4 +290,16 @@ describe('LeaseSignaturePanel (TCK-596 §4B)', () => {
 
     expect(screen.queryByTestId('lease-signature-panel')).not.toBeInTheDocument();
   });
+
+  // TCK-3783 (P327.09)
+  it('un brouillon sur un bien archivé ou vendu dit pourquoi il ne se conclut pas, sans geste', () => {
+    const { rerender } = render(withIntl(<LeaseSignaturePanel lease={bail({ status: 'draft', conclusion_refusal: 'lease.property_closed', can_request_signature: false, can_activate_on_paper: false })} />));
+    expect(screen.getByText(/Ce bien est archivé ou vendu/)).toBeInTheDocument();
+    expect(screen.queryByText(/Demandez la signature/)).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+
+    rerender(withIntl(<LeaseSignaturePanel lease={bail({ status: 'draft', conclusion_refusal: null, can_request_signature: true })} />));
+    expect(screen.queryByText(/Ce bien est archivé ou vendu/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Demander la signature' })).toBeInTheDocument();
+  });
 });

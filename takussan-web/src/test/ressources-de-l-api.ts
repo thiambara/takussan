@@ -146,7 +146,7 @@ const baux: DescriptionDeRessource = {
   // `terms`, `special_conditions` (TCK-3552) : au détail seul, quoi que dise `fields[leases]`.
   // `signatures` : la fiche les charge quoi qu'on demande, la liste ne sait pas les inclure (`Lease::$requestLoadable`).
   calculees: [
-    'signatures', 'early_termination_penalty_months', 'can_sign_as', 'can_request_signature', 'can_activate_on_paper', 'abilities',
+    'signatures', 'early_termination_penalty_months', 'can_sign_as', 'can_request_signature', 'can_activate_on_paper', 'conclusion_refusal', 'abilities',
     'origin_booking', 'has_inventory', 'rent_review_cap_pct', 'next_revision_date',
     'terms', 'special_conditions',
     // TCK-3617 — l'avis au tiers d'une agence suspendue : servi au lecteur, comme `abilities`.

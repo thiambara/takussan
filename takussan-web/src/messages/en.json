@@ -6320,6 +6320,7 @@
     "signature": {
       "title": "Lease signature",
       "notFrozenDescription": "The contract is not frozen yet. Request the signature: the contract is then locked, and each party signs it with a code received by SMS or e-mail.",
+      "bienFerme": "This property is archived or sold: the contract can neither be sent for signature nor activated. Put the property back online first.",
       "frozenDescription": "The contract is frozen. Each party reads it, then signs it with their code. The second signature activates the lease. Any change to the lease cancels pending signatures.",
       "readContract": "Read the contract to sign",
       "roles": {

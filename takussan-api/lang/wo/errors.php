@@ -527,6 +527,8 @@ return [
         'tenant_unavailable' => 'Cette fiche client n\'appartient pas à l\'agence du bien, ou vous n\'y avez pas accès.',
         'tenant_not_booking_customer' => "Le locataire d'un bail tiré d'une réservation est le client de cette réservation.",
         'booking_closed' => 'Cette candidature est close (annulée, refusée ou expirée) : le bail peut se créer sans elle.',
+        // TCK-3783 (P327.09)
+        'property_closed' => 'Ce bien est archivé ou vendu : ce contrat ne peut pas être conclu. Remettez d\'abord le bien en ligne.',
     ],
     'lease_signature' => [
         'already_signed' => 'Xaatim nga kontraa bii ba noppi.',

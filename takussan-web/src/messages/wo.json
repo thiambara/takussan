@@ -5044,6 +5044,7 @@
     "signature": {
       "title": "Xaatim bayle bi",
       "notFrozenDescription": "Kontraa bi taxawagul. Laajal xaatim bi : kontraa bi dina taxaw, te ku nekk ci wàll yi dina ko xaatim ak kood bu mu jot ci SMS walla ci e-mail.",
+      "bienFerme": "Ce bien est archivé ou vendu : le contrat ne peut ni partir en signature, ni être activé. Remettez d’abord le bien en ligne.",
       "frozenDescription": "Kontraa bi taxaw na. Ku nekk ci wàll yi dina ko jàng, te xaatim ko ak kood am. Xaatim bu ñaareel bi mooy taal bayle bi. Bu ñu soppee bayle bi, xaatim yi ñuy xaar dañuy neen.",
       "readContract": "Jàngal kontraa bi ñuy xaatim",
       "roles": {

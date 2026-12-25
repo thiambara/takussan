@@ -110,6 +110,8 @@ export type Lease = {
   can_request_signature?: boolean;
   /** La voie papier : gestionnaire ET signataire possible pour le bailleur (`leases.sign`). */
   can_activate_on_paper?: boolean;
+  /** TCK-3783 (P327.09) — ce qui empêche de conclure ce brouillon (bien archivé ou vendu), à qui le gère ; `null` : rien. */
+  readonly conclusion_refusal?: 'lease.property_closed' | null;
   /**
    * P152.02 — les quatre gestes que `LeasePolicy` juge par capacité, jugés par l'API pour
    * l'utilisateur courant. Rendus par le détail seul ; absents, rien n'est offert.

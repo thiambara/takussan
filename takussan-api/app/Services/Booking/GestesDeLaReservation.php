@@ -194,7 +194,8 @@ final class GestesDeLaReservation
 
     /**
      * La candidature ACCEPTÉE d'un bien à louer mène au bail (P48.03, TCK-2594) : qui crée un bail sur ce
-     * bien (`LeasePolicy::createOn` — le bailleur, ou le personnel sous `leases.create`).
+     * bien (`LeasePolicy::createOn` — le bailleur, ou le personnel sous `leases.create`). TCK-3783 — pas sur un bien archivé ou
+     * vendu, que la création refuse (`lease.property_closed`).
      */
     public function peutCreerLeBail(User $lecteur, Booking $booking): bool
     {
@@ -204,6 +205,7 @@ final class GestesDeLaReservation
             && $booking->status === BookingStatus::Confirmed
             && $bien !== null
             && $bien->contract_type === ContractType::Rent
+            && ! self::bienRetire($booking)
             && $lecteur->can('createOn', [Lease::class, $bien]);
     }
 

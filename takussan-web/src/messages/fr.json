@@ -6277,6 +6277,7 @@
     "signature": {
       "title": "Signature du bail",
       "notFrozenDescription": "Le contrat n’est pas encore figé. Demandez la signature : le contrat est alors arrêté, et chaque partie le signe avec un code reçu par SMS ou par e-mail.",
+      "bienFerme": "Ce bien est archivé ou vendu : le contrat ne peut ni partir en signature, ni être activé. Remettez d’abord le bien en ligne.",
       "frozenDescription": "Le contrat est figé. Chaque partie le lit, puis le signe avec son code. La seconde signature active le bail. Toute modification du bail annule les signatures en attente.",
       "readContract": "Lire le contrat à signer",
       "roles": {
