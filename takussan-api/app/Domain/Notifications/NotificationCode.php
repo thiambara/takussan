@@ -75,6 +75,12 @@ enum NotificationCode: string
     /** TCK-3740 — à l'émetteur de la facture, à défaut aux administrateurs de l'agence. */
     case InvoicePaidOnlineStaff = 'invoice.paid_online_staff';
 
+    /** TCK-3742 (P320.02) — aux admins de l'agence : encaissement en ligne sur une réservation close, à rembourser. */
+    case PaymentDuplicateBookingClosed = 'payment.duplicate_booking_closed';
+
+    /** TCK-3742 — aux admins de l'agence : encaissement en ligne sur une facture annulée, à rembourser. */
+    case PaymentDuplicateInvoiceCancelled = 'payment.duplicate_invoice_cancelled';
+
     // ─── Réservations ───────────────────────────────────────────────────────────────────
     case BookingCreated = 'booking.created';
 
@@ -439,6 +445,8 @@ enum NotificationCode: string
             self::BookingPaymentReceivedStaff,
             self::InvoicePaidOnline,
             self::InvoicePaidOnlineStaff,
+            self::PaymentDuplicateBookingClosed,
+            self::PaymentDuplicateInvoiceCancelled,
             self::PlatformPayoutRefundedSincePaid, self::PlatformPayoutAwaitingApproval => NotificationType::Payment,
             self::BookingCreated, self::BookingRequestedUndated, self::BookingConfirmed, self::BookingRejected,
             self::BookingCancelled,
@@ -566,6 +574,10 @@ enum NotificationCode: string
             self::ModerationReportUpheld, self::ModerationReportDismissed,
             // TCK-593 — une somme à rembourser : l'admin ne peut pas s'en désabonner.
             self::PaymentDuplicate, self::PaymentDuplicateLateFee => null,
+            // TCK-3742 — de l'argent reçu ou rendu : aucun interrupteur ne porte ce mot.
+            self::PaymentDuplicateInvoiceCancelled => null,
+            // TCK-3742 — de l'argent reçu ou rendu : aucun interrupteur ne porte ce mot.
+            self::PaymentDuplicateBookingClosed => null,
             // TCK-3740 — de l'argent reçu ou rendu : aucun interrupteur ne porte ce mot.
             self::InvoicePaidOnlineStaff => null,
             self::InvoicePaidOnline => null,
@@ -643,6 +655,8 @@ enum NotificationCode: string
             self::LeasePaymentLateFeeRefundedLandlord => ['amount' => self::PARAM_MONEY, 'property' => self::PARAM_TEXT, 'tenant' => self::PARAM_PERSON],
             self::PlatformPayoutRefundedSincePaid => ['period' => self::PARAM_MONTH, 'reference' => self::PARAM_TEXT],
             self::PlatformPayoutAwaitingApproval => ['count' => self::PARAM_COUNT],
+            self::PaymentDuplicateInvoiceCancelled => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT],
+            self::PaymentDuplicateBookingClosed => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT],
             self::InvoicePaidOnlineStaff => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT, 'customer' => self::PARAM_PERSON],
             self::InvoicePaidOnline => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT],
             self::BookingPaymentReceivedStaff => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'customer' => self::PARAM_PERSON],

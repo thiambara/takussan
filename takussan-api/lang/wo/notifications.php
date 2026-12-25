@@ -470,6 +470,16 @@ return [
                 'body' => 'Pénalité bu :amount ngir :reference, bu ñu fey ba noppi ci agence bi, ñu jot na ko itam ci internet. Delloo ko ki fey walla jox ko beneen.',
                 'sms' => 'Takussan : pénalité bu :amount agsi na ñaari yoon ngir :reference. Delloo ko walla jox ko beneen.',
             ],
+            'duplicate_booking_closed' => [
+                'title' => 'À rembourser : réservation :reference',
+                'body' => 'Un paiement en ligne de :amount est arrivé pour la réservation :reference (:property), déjà close. Remboursez le client, puis marquez « Doublon remboursé » sur la réservation.',
+                'sms' => 'Takussan : :amount reçus pour la réservation :reference, déjà close. À rembourser.',
+            ],
+            'duplicate_invoice_cancelled' => [
+                'title' => 'À rembourser : facture :reference',
+                'body' => 'Un paiement en ligne de :amount est arrivé pour la facture :reference, déjà annulée. Remboursez le client, puis marquez « Doublon remboursé » sur la facture.',
+                'sms' => 'Takussan : :amount reçus pour la facture :reference, déjà annulée. À rembourser.',
+            ],
         ],
         'booking_payment' => [
             'received' => [

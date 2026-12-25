@@ -5212,7 +5212,10 @@
       "creditNotes": "Avoirs émis sur cette facture",
       "actionFailed": "L'action sur la facture a échoué.",
       "invoicePdf": "PDF de la facture",
-      "creditNotePdf": "PDF de l'avoir"
+      "creditNotePdf": "PDF de l'avoir",
+      "remboursementEnCours": "Remboursement en cours : un paiement en ligne a été reçu en trop sur cette facture.",
+      "remboursementATraiter": "Remboursement à traiter : un paiement en ligne a été reçu en trop sur cette facture. Rendez-le au client, puis constatez-le ici.",
+      "doublonRembourse": "Doublon remboursé"
     },
     "payoutDialog": {
       "viewStatement": "Voir le relevé du mois",
@@ -13235,7 +13238,10 @@
           "reason": "Motif"
         },
         "submit": "Enregistrer le remboursement",
-        "submitting": "Enregistrement…"
+        "submitting": "Enregistrement…",
+        "doublonDescription": "Un paiement en ligne est arrivé après la fermeture de cette réservation. Rendez-le au client, puis constatez-le ici.",
+        "doublonAction": "Doublon remboursé",
+        "doublonEchec": "Le remboursement n'a pas pu être enregistré."
       }
     },
     "public": {
@@ -24924,6 +24930,14 @@
         "duplicate_late_fee": {
           "title": "Pénalité encaissée deux fois",
           "body": "La pénalité de retard de {amount} pour {reference}, déjà réglée à l'agence, a aussi été encaissée en ligne. Remboursez le payeur ou affectez la somme."
+        },
+        "duplicate_booking_closed": {
+          "title": "À rembourser : réservation {reference}",
+          "body": "Un paiement en ligne de {amount} est arrivé pour la réservation {reference} ({property}), déjà close. Remboursez le client, puis marquez « Doublon remboursé » sur la réservation."
+        },
+        "duplicate_invoice_cancelled": {
+          "title": "À rembourser : facture {reference}",
+          "body": "Un paiement en ligne de {amount} est arrivé pour la facture {reference}, déjà annulée. Remboursez le client, puis marquez « Doublon remboursé » sur la facture."
         }
       },
       "platform_payout": {
@@ -25650,7 +25664,9 @@
       },
       "payment": {
         "duplicate": "Régler",
-        "duplicate_late_fee": "Régler"
+        "duplicate_late_fee": "Régler",
+        "duplicate_booking_closed": "Régler",
+        "duplicate_invoice_cancelled": "Régler"
       },
       "booking": {
         "created": "Répondre",

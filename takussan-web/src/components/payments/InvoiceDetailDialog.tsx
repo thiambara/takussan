@@ -30,6 +30,7 @@ import type { Locale } from '@/i18n/config';
 import type { InvoiceStatus } from '@/types/invoice';
 
 import { INVOICE_STATUS_TONE } from './constants';
+import { EncaissementEnTrop } from './EncaissementEnTrop';
 import { gestesDeLaFacture } from './gestes-de-la-facture';
 import { PayOnlineButton } from './PayOnlineButton';
 import { useAgencyInvoiceDefaults } from '@/hooks/useAgencyInvoiceDefaults';
@@ -220,6 +221,10 @@ export function InvoiceDetailDialog({ invoiceId, onClose, sansIdentifiants = fal
               <p className="whitespace-pre-line rounded-lg bg-card p-3 text-sm text-foreground">
                 {invoice.notes}
               </p>
+            ) : null}
+
+            {invoice.duplicate_refund_pending && invoiceId ? (
+              <EncaissementEnTrop invoiceId={invoiceId} peutConstater={gestes.constaterLeDoublonRendu} agir={handleAction} />
             ) : null}
 
             {gestes.envoyer && !isCreditNote ? <EcartDeTva taux={invoice.tax_rate} agence={invoice.agency_id} /> : null}

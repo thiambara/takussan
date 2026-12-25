@@ -31,6 +31,8 @@ export type Invoice = {
   currency: string | null;
   notes: string | null;
   created_at: string | null;
+  /** TCK-3742 (P320.02) — un encaissement en ligne n'a rien soldé et attend d'être rendu au client. */
+  duplicate_refund_pending?: boolean;
   /** TCK-594 (ADR-0039 §5) — une facture ou un avoir ; l'avoir porte la facture qu'il annule. */
   kind?: InvoiceKind;
   credited_invoice_id?: number | null;
@@ -48,6 +50,8 @@ export type InvoiceAbilities = {
   readonly cancel: boolean;
   /** Payer en ligne : une facture émise ou échue (`PaymentGatewayService::isPayable`), au client facturé seul (TCK-3205). */
   readonly pay: boolean;
+  /** TCK-3742 (P320.02) — « Doublon remboursé ». */
+  readonly refund_duplicate?: boolean;
 };
 
 export type InvoiceKind = 'invoice' | 'credit_note';

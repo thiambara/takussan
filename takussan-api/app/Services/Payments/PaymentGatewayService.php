@@ -6,6 +6,7 @@ use App\Contracts\Payments\PaymentDriverContract;
 use App\Domain\Notifications\NotificationCode;
 use App\Domain\Notifications\NotificationTarget;
 use App\Events\Payments\BookingPaymentSettledOnline;
+use App\Events\Payments\DuplicatePaymentReceived;
 use App\Events\Payments\InvoiceSettledOnline;
 use App\Events\Payments\LeasePaymentRefunded;
 use App\Events\Payments\LeasePaymentSettledOnline;
@@ -30,6 +31,7 @@ use App\Services\Billing\PlatformPayoutRefundSignal;
 use App\Services\Booking\BookingRefundTaskService;
 use App\Services\Booking\GestesDeLaReservation;
 use App\Services\Invoice\InvoiceNumberAllocator;
+use App\Services\Invoice\InvoiceRefundTaskService;
 use App\Services\Model\NotificationService;
 use App\Services\Notifications\NotificationRenderer;
 use App\Services\Payments\Drivers\LemonSqueezyDriver;
@@ -785,6 +787,7 @@ class PaymentGatewayService
         }
 
         $current = $this->currentPaymentStatus($payment);
+        $doublon = false;
         // P206.04 — la part de pénalité rendue compte au remboursement : le constaté le porte entier.
         $refundedBefore = (float) ($payment->refund_amount ?? 0)
             + ($payment instanceof LeasePayment ? (float) ($payment->late_fee_refund_amount ?? 0) : 0.0);
@@ -842,6 +845,7 @@ class PaymentGatewayService
                             ]],
                         );
                         $this->notifyDuplicatePayment($payment, $metadata);
+                        $doublon = true;
                     }
                     break;
                 }
@@ -1016,9 +1020,19 @@ class PaymentGatewayService
             }
         }
 
+        // TCK-3742 (P320.02) — l'encaissement à rembourser ouvre la tâche de l'agence, après la validation.
+        if ($doublon && ($payment instanceof BookingPayment || $payment instanceof Invoice)) {
+            event(new DuplicatePaymentReceived($payment));
+        }
+        // Le doublon rendu par le fournisseur l'éteint, comme « Doublon remboursé ».
+        if ($providerStatus === PaymentDriverStatus::REFUNDED && $payment instanceof Invoice) {
+            app(InvoiceRefundTaskService::class)->closeIfSettled($payment);
+        }
+
         // TCK-873 (P39.03) — un acompte remboursé par le fournisseur clôt la tâche de remboursement,
         // comme le geste manuel.
-        if ($payment instanceof BookingPayment && $current !== PaymentStatus::Refunded && $this->currentPaymentStatus($payment) === PaymentStatus::Refunded) {
+        if ($payment instanceof BookingPayment
+            && ($providerStatus === PaymentDriverStatus::REFUNDED || ($current !== PaymentStatus::Refunded && $this->currentPaymentStatus($payment) === PaymentStatus::Refunded))) {
             $payment->loadMissing('booking');
             if ($payment->booking !== null) {
                 app(BookingRefundTaskService::class)->closeIfSettled($payment->booking);
@@ -1814,16 +1828,27 @@ class PaymentGatewayService
             ->filter()
             ->unique();
 
-        $code = $kind === 'late_fee' ? NotificationCode::PaymentDuplicateLateFee : NotificationCode::PaymentDuplicate;
+        // TCK-3742 (P320.02) — sur une réservation close ou une facture annulée, « déjà réglée » était faux.
+        $booking = $payment instanceof BookingPayment && $payment->booking?->closeSansAvoirEuLieu() ? $payment->booking : null;
+        $code = match (true) {
+            $kind === 'late_fee' => NotificationCode::PaymentDuplicateLateFee,
+            $booking !== null => NotificationCode::PaymentDuplicateBookingClosed,
+            $payment instanceof Invoice && $payment->status === InvoiceStatus::Cancelled => NotificationCode::PaymentDuplicateInvoiceCancelled,
+            default => NotificationCode::PaymentDuplicate,
+        };
         $params = [
-            'amount' => NotificationRenderer::money((float) ($metadata['amount'] ?? 0), $this->paymentCurrency($payment)),
-            'reference' => (string) ($payment->getAttribute('reference_number') ?? '#'.$payment->getKey()),
+            'amount' => NotificationRenderer::money((float) ($metadata['amount'] ?? $payment->amount ?? $payment->total_amount ?? 0), $this->paymentCurrency($payment)),
+            'reference' => (string) (($booking ?? $payment)->getAttribute('reference_number') ?? '#'.($booking ?? $payment)->getKey()),
+            ...($booking !== null ? ['property' => $booking->property?->title] : []),
         ];
         // TCK-2806 — sans bail, la section des paiements de l'agence du paiement (TCK-1761) : un
         // administrateur de deux agences l'ouvre dans celle-ci, pas dans celle de son profil actif.
-        $target = $payment instanceof LeasePayment && $payment->lease_id !== null
-            ? NotificationTarget::of('lease', (int) $payment->lease_id)
-            : NotificationTarget::of('payments')->forAgency($agencyId);
+        $target = match (true) {
+            $payment instanceof LeasePayment && $payment->lease_id !== null => NotificationTarget::of('lease', (int) $payment->lease_id),
+            $booking !== null => NotificationTarget::of('booking', (int) $booking->getKey()),
+            $payment instanceof Invoice => NotificationTarget::of('invoice', (int) $payment->getKey()),
+            default => NotificationTarget::of('payments')->forAgency($agencyId),
+        };
 
         $notifications = app(NotificationService::class);
         foreach (User::query()->whereIn('id', $userIds)->get() as $admin) {

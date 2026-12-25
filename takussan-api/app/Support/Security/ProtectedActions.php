@@ -40,11 +40,13 @@ use App\Http\Controllers\Api\Auth\SuperAdminTwoFactorController;
 use App\Http\Controllers\Api\Auth\TwoFactorController;
 use App\Http\Controllers\Api\BookingController;
 use App\Http\Controllers\Api\BookingPaymentController;
+use App\Http\Controllers\Api\BookingPaymentDuplicateRefundController;
 use App\Http\Controllers\Api\CommissionEntryController;
 use App\Http\Controllers\Api\CustomerController;
 use App\Http\Controllers\Api\GuarantorController;
 use App\Http\Controllers\Api\IntegrationController;
 use App\Http\Controllers\Api\InvitationController;
+use App\Http\Controllers\Api\InvoiceDuplicateRefundController;
 use App\Http\Controllers\Api\LeaseController;
 use App\Http\Controllers\Api\LeaseDepositRefundController;
 use App\Http\Controllers\Api\LeaseEarlyTerminationController;
@@ -135,6 +137,9 @@ final class ProtectedActions
         LeaseDepositRefundController::class,
         // TCK-608 — « Doublon remboursé » : l'agence constate avoir rendu un encaissement en double.
         LeasePaymentDuplicateRefundController::class,
+        // TCK-3742 — et d'un acompte ou d'une facture.
+        BookingPaymentDuplicateRefundController::class,
+        InvoiceDuplicateRefundController::class,
         // TCK-591 — gestes d'équipe, rattachés par contrôleur aussi : leurs routes ont
         // chacune leur fichier, et un déplacement ne doit pas les faire sortir de la famille.
         AgentHandoverController::class,
@@ -228,6 +233,8 @@ final class ProtectedActions
         LeaseDepositRefundController::class.'@store',
         // TCK-608 — constater le remboursement d'un doublon éteint « l'agence vous remboursera ».
         LeasePaymentDuplicateRefundController::class.'@store',
+        BookingPaymentDuplicateRefundController::class.'@store',
+        InvoiceDuplicateRefundController::class.'@store',
 
         // TCK-609 (décision du porteur, 2026-11-16) — résilier un bail engage une indemnité. TCK-3318 (P276.04 ;
         // ADR-0033 § 8, amendement du 2026-12-23) — l'engager, qui crée la facture de l'indemnité, puis la confirmer. Le locataire et le bailleur agissent comme partie au bail :

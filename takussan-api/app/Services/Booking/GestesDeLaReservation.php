@@ -19,6 +19,7 @@ use App\Services\Lecture\ReservationsLisibles;
 use App\Services\Model\BookingPaymentService;
 use App\Services\Model\BookingService;
 use App\Services\Model\LeaseService;
+use App\Services\Payments\DuplicatePayments;
 use App\Services\Payments\PaymentGatewayService;
 use App\Services\Review\ReviewEligibility;
 use Illuminate\Support\Collection;
@@ -176,6 +177,12 @@ final class GestesDeLaReservation
         return $paiement->status === PaymentStatus::Paid
             && (float) ($paiement->refund_amount ?? 0) < (float) $paiement->amount
             && ! app(PlatformPayoutService::class)->isSettledByPlatform($paiement);
+    }
+
+    /** TCK-3742 (P320.02) — « Doublon remboursé » : qui rembourse, quand un encaissement en double de CE paiement attend. */
+    public function peutConstaterUnDoublonRendu(User $lecteur, Booking $booking, BookingPayment $paiement): bool
+    {
+        return DuplicatePayments::anyRefundPending($paiement->metadata) && BookingMoneyAccess::canRefund($lecteur, $booking);
     }
 
     /**

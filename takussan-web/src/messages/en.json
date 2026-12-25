@@ -5255,7 +5255,10 @@
       "creditNotes": "Credit notes issued against this invoice",
       "actionFailed": "The invoice action failed.",
       "invoicePdf": "Invoice PDF",
-      "creditNotePdf": "Credit note PDF"
+      "creditNotePdf": "Credit note PDF",
+      "remboursementEnCours": "Refund in progress: an extra online payment was received on this invoice.",
+      "remboursementATraiter": "Refund to process: an extra online payment was received on this invoice. Refund the customer, then record it here.",
+      "doublonRembourse": "Duplicate refunded"
     },
     "payoutDialog": {
       "viewStatement": "View the month's statement",
@@ -13235,7 +13238,10 @@
           "reason": "Reason"
         },
         "submit": "Record the refund",
-        "submitting": "Saving…"
+        "submitting": "Saving…",
+        "doublonDescription": "An online payment arrived after this booking was closed. Refund the customer, then record it here.",
+        "doublonAction": "Duplicate refunded",
+        "doublonEchec": "The refund could not be recorded."
       }
     },
     "public": {
@@ -24924,6 +24930,14 @@
         "duplicate_late_fee": {
           "title": "Late fee collected twice",
           "body": "The late fee of {amount} for {reference}, already settled at the agency, was also collected online. Refund the payer or allocate the amount."
+        },
+        "duplicate_booking_closed": {
+          "title": "To refund: booking {reference}",
+          "body": "An online payment of {amount} arrived for booking {reference} ({property}), which was already closed. Refund the customer, then mark “Duplicate refunded” on the booking."
+        },
+        "duplicate_invoice_cancelled": {
+          "title": "To refund: invoice {reference}",
+          "body": "An online payment of {amount} arrived for invoice {reference}, which was already cancelled. Refund the customer, then mark “Duplicate refunded” on the invoice."
         }
       },
       "platform_payout": {
@@ -25650,7 +25664,9 @@
       },
       "payment": {
         "duplicate": "Resolve",
-        "duplicate_late_fee": "Resolve"
+        "duplicate_late_fee": "Resolve",
+        "duplicate_booking_closed": "Resolve",
+        "duplicate_invoice_cancelled": "Resolve"
       },
       "booking": {
         "created": "Respond",

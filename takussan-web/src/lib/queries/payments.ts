@@ -262,6 +262,18 @@ export function useInvoiceMarkPaid(invoiceId: number) {
   );
 }
 
+/** TCK-3742 (P320.02) — « Doublon remboursé » d'une facture, sous second facteur ; 409 s'il n'y a rien à constater. */
+export function useInvoiceDuplicateRefunded(invoiceId: number) {
+  return useApiMutation<ApiResponse<Invoice>, void>(
+    {
+      path: cheminApi`/api/invoices/${invoiceId}/duplicate-refunded`,
+      method: 'POST',
+      body: () => ({}),
+    },
+    { relireSurErreur: true, invalidate: [['invoices']] },
+  );
+}
+
 export function useInvoiceCancel(invoiceId: number) {
   return useApiMutation<ApiResponse<Invoice>, void>(
     {

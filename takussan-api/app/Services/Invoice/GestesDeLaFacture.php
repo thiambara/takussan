@@ -6,6 +6,7 @@ use App\Models\Enums\InvoiceStatus;
 use App\Models\Invoice;
 use App\Models\User;
 use App\Services\Model\InvoiceService;
+use App\Services\Payments\DuplicatePayments;
 use App\Services\Payments\PaymentGatewayService;
 
 /**
@@ -26,7 +27,7 @@ use App\Services\Payments\PaymentGatewayService;
 final class GestesDeLaFacture
 {
     /** Les clés d'`abilities`, dans leur ordre de service. */
-    public const GESTES = ['send', 'mark_paid', 'cancel', 'pay'];
+    public const GESTES = ['send', 'mark_paid', 'cancel', 'pay', 'refund_duplicate'];
 
     /** @return array<string, bool> une clé par {@see self::GESTES} */
     public function pour(User $lecteur, Invoice $facture): array
@@ -36,6 +37,8 @@ final class GestesDeLaFacture
             'mark_paid' => self::encaissable($facture) && $lecteur->can('markPaid', $facture),
             'cancel' => self::annulable($facture) && $lecteur->can('cancel', $facture),
             'pay' => app(PaymentGatewayService::class)->isPayable($facture) && $lecteur->can('pay', $facture),
+            // TCK-3742 (P320.02) — « Doublon remboursé ».
+            'refund_duplicate' => DuplicatePayments::anyRefundPending($facture->metadata) && $lecteur->can('refundDuplicate', $facture),
         ];
     }
 

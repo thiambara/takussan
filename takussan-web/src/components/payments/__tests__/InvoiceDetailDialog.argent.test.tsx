@@ -1,0 +1,46 @@
+/**
+ * Angle 320 — ce que la fiche d'une facture dit de l'argent reçu et rendu : l'encaissement en trop (TCK-3742).
+ */
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+
+import fr from '@/messages/fr.json';
+import { doublerLApi } from '@/test/api-simulee';
+import { rendre } from '@/test/rendu';
+
+import { InvoiceDetailDialog } from '../InvoiceDetailDialog';
+
+const api = doublerLApi();
+const t = fr.payments.invoiceDetail;
+const AUCUN = { send: false, mark_paid: false, cancel: false, pay: false, refund_duplicate: false };
+const FACTURE = {
+  id: 12, reference_number: 'FAC-2026-0012', status: 'paid', kind: 'invoice', credited_invoice_id: null, agency_id: 3, customer_id: 4,
+  subtotal: 50000, total_amount: 50000, currency: 'XOF', issue_date: '2026-12-01', abilities: AUCUN,
+};
+
+function ouvrir(champs: object) {
+  api.sur('GET', '/api/invoices/12', { data: { ...FACTURE, ...champs } });
+  rendre(<InvoiceDetailDialog invoiceId={12} onClose={() => {}} />);
+}
+
+describe('InvoiceDetailDialog — un encaissement en trop (TCK-3742)', () => {
+  it('qui rembourse constate que le doublon est rendu', async () => {
+    api.sur('POST', '/api/invoices/12/duplicate-refunded', { data: FACTURE });
+    ouvrir({ duplicate_refund_pending: true, abilities: { ...AUCUN, refund_duplicate: true } });
+    expect(await screen.findByText(t.remboursementATraiter)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: t.doublonRembourse }));
+    await waitFor(() => expect(api.appels('/api/invoices/12/duplicate-refunded')).toHaveLength(1));
+  });
+
+  it('le client lit que son remboursement est en cours, sans geste', async () => {
+    ouvrir({ duplicate_refund_pending: true });
+    expect(await screen.findByText(t.remboursementEnCours)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.doublonRembourse })).toBeNull();
+  });
+
+  it('rien sans encaissement en trop', async () => {
+    ouvrir({ duplicate_refund_pending: false });
+    expect(await screen.findByText('Facture FAC-2026-0012')).toBeInTheDocument();
+    expect(screen.queryByTestId('encaissement-en-trop')).toBeNull();
+  });
+});
