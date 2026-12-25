@@ -14,8 +14,31 @@ class ReviewModerationService
 
     public function approve(Review $review, User $actor): Review
     {
+        // TCK-3674 — un avis masqué ne revient que par {@see self::republish()} : une approbation autorisée sur un avis
+        // en attente, puis jouée après un masquage, ne doit pas le republier.
+        $this->refuseTransitionIf($review->status === ReviewStatus::Rejected, $review, ReviewStatus::Approved);
         $this->assertTransition($review, ReviewStatus::Approved);
 
+        return $this->publish($review, $actor);
+    }
+
+    /**
+     * TCK-3674 (P314.05, ADR-0043 amendé le 2026-12-25) — rendre public un avis masqué. La décision n'est offerte que par
+     * la file de la console ; l'agence, juge et partie sur ses biens, ne reprend pas son propre masquage.
+     */
+    private function republish(Review $review, User $actor, ?string $reason): Review
+    {
+        $before = $review->status;
+        $this->refuseTransitionIf($before !== ReviewStatus::Rejected, $review, ReviewStatus::Approved);
+
+        $published = $this->publish($review, $actor);
+        $this->journal($published, $actor, 'republish', $before, $reason, 'review.republished', 'Avis republié');
+
+        return $published;
+    }
+
+    private function publish(Review $review, User $actor): Review
+    {
         $review->update([
             'status' => ReviewStatus::Approved,
             'is_approved' => true,
@@ -101,7 +124,8 @@ class ReviewModerationService
             try {
                 return match ($decision) {
                     'approve' => ['review' => $this->approve($locked, $actor), 'deleted' => false],
-                    'reject', 'hide' => ['review' => $this->reject($locked, $actor, $reason), 'deleted' => false],
+                    'reject', 'hide' => ['review' => $this->hide($locked, $actor, $reason), 'deleted' => false],
+                    'republish' => ['review' => $this->republish($locked, $actor, $reason), 'deleted' => false],
                     'delete', 'remove' => $this->remove($locked, $actor, $reason),
                     'ignore' => ['review' => $this->ignore($locked, $actor, $reason), 'deleted' => false],
                     default => abort_code(422, 'review.moderation_decision_invalid'),
@@ -110,6 +134,16 @@ class ReviewModerationService
                 $this->reasonCode = null;
             }
         });
+    }
+
+    /** TCK-3674 (P314.05) — masquer laisse sa ligne au journal, comme supprimer : c'est elle que la plateforme relit. */
+    private function hide(Review $review, User $actor, ?string $reason): Review
+    {
+        $before = $review->status;
+        $hidden = $this->reject($review, $actor, $reason);
+        $this->journal($hidden, $actor, 'hide', $before, $reason, 'review.hidden', 'Avis masqué');
+
+        return $hidden;
     }
 
     /**
@@ -185,8 +219,14 @@ class ReviewModerationService
     private function assertTransition(Review $review, ReviewStatus $target): void
     {
         $current = $review->status ?? ReviewStatus::Pending;
-        abort_code_unless(
-            $current->canTransitionTo($target),
+        $this->refuseTransitionIf(! $current->canTransitionTo($target), $review, $target);
+    }
+
+    private function refuseTransitionIf(bool $refused, Review $review, ReviewStatus $target): void
+    {
+        $current = $review->status ?? ReviewStatus::Pending;
+        abort_code_if(
+            $refused,
             422,
             'review.status_transition_invalid',
             ['from' => $current->value, 'to' => $target->value]

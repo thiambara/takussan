@@ -497,9 +497,9 @@ class ReviewController extends Controller
     {
         $user = $request->user();
 
-        // Rejected is a terminal state: no public-facing view, no reply.
+        // A rejected review has no public-facing view, hence no reply.
         // Reply is not a ReviewStatus transition so assertTransition() does
-        // not fit — just guard directly on the terminal state.
+        // not fit — just guard directly on that state.
         abort_code_if(
             ($review->status ?? ReviewStatus::Pending) === ReviewStatus::Rejected,
             422,

@@ -132,7 +132,7 @@ class ModerationDossierPresenter
                 'sources' => $own->map(fn (object $s): array => [
                     'queue_id' => "{$s->source_type}:{$s->source_id}",
                     'source_type' => (string) $s->source_type,
-                    'decisions' => UnifiedModerationService::DECISIONS[$s->source_type] ?? [],
+                    'decisions' => UnifiedModerationService::decisionsFor((string) $s->source_type, (string) $s->status),
                     'reason_code' => $s->reason_code !== null ? (string) $s->reason_code : null,
                     'created_at' => $this->wire($s->reported_at !== null ? Carbon::parse($s->reported_at) : null),
                     // Le signalant d'une annonce ; un soupçon est une détection automatique, un avis

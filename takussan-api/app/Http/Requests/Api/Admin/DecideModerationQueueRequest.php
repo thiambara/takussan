@@ -32,10 +32,11 @@ class DecideModerationQueueRequest extends BaseFormRequest
         // TCK-597 (ADR-0043 §8) — le motif est un CODE ; le texte libre n'est exigé que pour
         // `other`. Le couple (type d'élément, décision) se juge dans `UnifiedModerationService`,
         // qui seul connaît le type : 422 `moderation.decision_invalid_for_type`.
+        // TCK-3674 — republier un avis masqué se motive en toutes lettres : les codes nomment des fautes, pas une réparation.
         return [
-            'decision' => ['required', Rule::in(['approve', 'reject', 'hide', 'remove'])],
-            'reason_code' => ['exclude_if:decision,approve', 'required', Rule::enum(ModerationReasonCode::class)],
-            'reason' => ['nullable', 'string', 'max:1000', 'required_if:reason_code,other'],
+            'decision' => ['required', Rule::in(['approve', 'reject', 'hide', 'remove', 'republish'])],
+            'reason_code' => ['exclude_if:decision,approve', 'exclude_if:decision,republish', 'required', Rule::enum(ModerationReasonCode::class)],
+            'reason' => ['nullable', 'string', 'max:1000', 'required_if:reason_code,other', 'required_if:decision,republish'],
         ];
     }
 }

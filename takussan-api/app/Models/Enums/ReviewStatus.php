@@ -9,7 +9,7 @@ namespace App\Models\Enums;
  *   pending  → approved | rejected | reported
  *   reported → approved | rejected
  *   approved → reported | rejected
- *   rejected → (terminal)
+ *   rejected → approved, par la seule plateforme (`ReviewModerationService::republish()`, ADR-0043 amendé le 2026-12-25)
  */
 enum ReviewStatus: string
 {
@@ -29,7 +29,7 @@ enum ReviewStatus: string
             self::Pending => [self::Approved, self::Rejected, self::Reported],
             self::Reported => [self::Approved, self::Rejected],
             self::Approved => [self::Reported, self::Rejected],
-            self::Rejected => [],
+            self::Rejected => [self::Approved],
         };
     }
 
