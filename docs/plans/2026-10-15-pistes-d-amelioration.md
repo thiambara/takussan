@@ -7755,7 +7755,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Petites améliorations : refus qui disent encore si un compte ou une fiche existe
 - Réf : P309.06
-- Statut : validé — la tâche et le référent perdent leurs règles `exists` et gardent `integer`, de sorte qu'un identifiant absent et un identifiant étranger rendent le même refus ; pour la facture, le 403 de TCK-3474 vaut aussi pour un client inconnu ; tests : absent et étranger → même statut et même corps, pour les trois gestes
+- Statut : fait · TCK-3703
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Http/Requests/Api/UpdateTaskRequest.php:47`, `takussan-api/app/Http/Requests/Api/SetPrimaryContactCustomerRequest.php:46-49`, `takussan-api/app/Http/Requests/Api/StoreInvoiceRequest.php:38`
 - Constat :
@@ -7767,6 +7767,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : retirer les trois `exists`, la règle qui suit refusant déjà un absent, et rendre un seul refus. Test : absent et étranger, corps identiques.
 - Mesure (2026-12-25, 6814b54bb, mesureur) : relu les lignes citées, exactes ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis simulés, charge 4 à 9 sur 8 cœurs) → tâche modifiée : compte absent 422 de validation sur `assigned_to_id`, compte étranger 422 `task.assignee_not_staff`, quand la création rend ce dernier refus aux deux ; référent : absent deux messages, étranger un seul ; facture, agent sans `crm.view_all` : client inconnu 422 sur `customer_id`, client illisible 403. Le constat tient en entier. Classement : V2, comme P62.03, la réponse d'une autorisation change ; et la Piste ne dit pas quel refus garder pour la facture, dont TCK-3474 a fixé le 403. Recommandation : retirer les `exists` de la tâche et du référent en gardant `integer`, et rendre pour la facture le 403 de TCK-3474 à un client inconnu aussi.
 - Mesure (2026-12-25, 432879f25, humain) : décision 197 du porteur du 2026-12-25 (« Je valide les pistes »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V2 : forme des refus de trois gestes, dont celle de la facture à choisir ».
+- Mesure (2026-12-25, 72f6ff1d5, implementeur) : reproduit : corps différents entre absent et étranger pour les trois gestes (3 rouges) → `TaskExistenceOracleTest`, `PrimaryContactScopeTest` et `InvoiceUnreadableCustomerTest`, même statut et même corps ; ablations : chaque `exists` remis → 1 rouge.
 
 ## Angle 310 — Un même geste servi par deux routes
 
