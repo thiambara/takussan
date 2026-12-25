@@ -387,7 +387,7 @@ voie d'écriture (angle 13, puis 47).
 | 308 | Marques de cache consommées avant un geste qui peut encore échouer (code à usage unique retiré par `SignatureOtpService::attempt`, `PhoneVerificationService`, `DeletionStepUpService`, essais et délais de `RateLimiter::hit`, verrous `Cache::add` sous `takussan-api/app/Services`), quand la transaction qui suit est défaite ou que la requête finit en 500 : code juste redemandé, essai compté à tort, délai de renvoi qui court, geste bloqué jusqu'à l'échéance de la marque — né de P289.02 | fait |
 | 309 | Champs d'un corps d'écriture qui nomment un objet de la même agence que l'auteur ne lit pas (`customer_id`, `lease_id`, `property_id`, `agent_id`, `assigned_to` et leurs pareils dans `takussan-api/app/Http/Requests`, jugés par `exists` ou par la seule agence), hors du client d'une visite et d'une facture de P290.01 et P290.02 et de l'agence des cibles de l'angle 226 : réponse, PDF, courriel ou compteur qui rend l'objet refusé, avis envoyé à son titulaire — né de P290.01 et P290.02 | fait |
 | 310 | Un même geste servi par deux routes ou plus de `takussan-api/routes/api` (rôle d'un membre par `users/{user}/role`, `agencies/{agency}/members/{user}` et `profiles/{profile}/agency-role`, retrait d'un membre, affectations, statuts, routes sans appelant sous `takussan-web/src`), hors des invitations de l'angle 208 et de la suspension par `/api/profiles` de P290.03 : règle, refus, avis ou trace qui diffèrent d'une porte à l'autre, porte ancienne que plus aucun écran n'emprunte — né de P290.03 | fait |
-| 311 | Rôle personnalisé de base `owner` ou `service_provider` qui porte des capacités du personnel (`AgencyRoleBaseType`, `AgencyRoleService::assign`, policies qui jugent `canActAt` sans exiger d'être du personnel : `AgencyRolePolicy`, `RoleDelegationPolicy`, `InvitationPolicy`, `AgencyPolicy::removeMember` et `updateKyc`, `CreditLotPolicy`), hors des rôles d'agent et d'admin de l'angle 291 : bailleur ou prestataire qui gère l'équipe, lit le dossier ou dépense les crédits de l'agence, case cochée sans aucun effet pour ce profil — né de P291.08 | à faire |
+| 311 | Rôle personnalisé de base `owner` ou `service_provider` qui porte des capacités du personnel (`AgencyRoleBaseType`, `AgencyRoleService::assign`, policies qui jugent `canActAt` sans exiger d'être du personnel : `AgencyRolePolicy`, `RoleDelegationPolicy`, `InvitationPolicy`, `AgencyPolicy::removeMember` et `updateKyc`, `CreditLotPolicy`), hors des rôles d'agent et d'admin de l'angle 291 : bailleur ou prestataire qui gère l'équipe, lit le dossier ou dépense les crédits de l'agence, case cochée sans aucun effet pour ce profil — né de P291.08 | fait |
 | 312 | Nom de lieu saisi ou collecté en texte puis rattaché au référentiel après un renommage ou une fusion (`GeoNeighborhoodResolver::trouver`, `RadarNeighborhoodMatcher`, `GeoAddressCanonicalizer`, imports CSV de biens, `takussan-web/src/components/property-form/ChampsLieu.tsx`), hors des critères de recherche des angles 67 et 99 et des cibles et variantes de P292.01 : ancien nom qui recrée une proposition en double, annonce du Radar laissée sans quartier — né de P292.01 | à faire |
 | 313 | Gardes du dernier administrateur d'une agence (`AgencyMemberRemovalService`, `AgencyMemberRoleController`, `TeamMemberSuspensionService`, `AgencyRoleService`) qui comptent des profils sans lire leur statut ni `users.status`, hors du titre d'administrateur principal de l'angle 225 et des approbateurs de P293.01 : dernier administrateur en état d'agir retiré ou rétrogradé parce qu'il en reste un suspendu ou bloqué, agence que plus personne n'administre — né de P293.01 | à faire |
 | 314 | Décisions du personnel que rien ne permet de reprendre (vérification, validation, approbation, rejet : factures de prestataire, pièces et dossiers KYC, devis, avis, demandes de contact, sous `takussan-api/routes/api` et `takussan-api/app/Services`), hors des destinations de paiement de P293.07 : geste fait par erreur sans retour, contournement par une suppression ou une seconde ligne, auteur de la décision jamais affiché — né de P293.07 | à faire |
@@ -7869,3 +7869,140 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; `route:list` ; recherche des chemins sous `takussan-web/src`.
 - Piste : retirer les jumelles sans appelant avec celles de P310.03, et un seul code par refus.
 - Mesure (2026-12-25, f06b543ee, mesureur) : relu `routes/api/agencies.php`, `AgencyController::removeAgent`, `AgentProfileController::destroy`, `AgentInvitationService::remove`, `UserRoleController` et `AgencyMemberRoleController` ; `grep` sous `takussan-web/src` : le front retire par `DELETE members/{u}` seul (`agent-crm.ts:391`, `agency-members.ts:29`), aucun appelant de `DELETE agents/{u}`, `PATCH members/{u}`, `PUT members/{u}/role` ni `DELETE /api/profiles/{p}` ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis simulés, charge 9 à 11 sur 8 cœurs) → `DELETE members/{u}` et `DELETE agents/{u}` : même 200 avec bilan, même 422 sur un `open_invitations` inconnu ; `DELETE /api/profiles/{p}` : 204 sans corps dans les deux cas, valeur inconnue comprise ; changer son propre rôle : 422 `user.role_change_self` par `users/{u}/role`, 403 `agency_role.own_assignment` par les deux autres ; dernier administrateur : 422 `user.role_last_admin` ou 422 `agency_member.cannot_remove_last_admin`. Le constat tient en entier. Classement : A3, deux alias sans appelant qui servent la même méthode que leur route gardée. Correctif attendu : retirer `DELETE agencies/{a}/agents/{u}` et `PATCH agencies/{a}/members/{u}`, garder `DELETE members/{u}` et `PUT members/{u}/role` (nommée par l'ADR-0031) ; dans `RoutesEnDoubleRetireesTest`, les deux alias entrent dans `RETIREES` et le premier quitte `RESTENT` ; `ecritures-rangees.txt` et les tests qui appellent les alias suivent. Le code unique des refus de rôle relève du correctif de P310.03, dont le test par trois routes en joue alors deux. À écrire en reste : `DELETE /api/profiles/{p}`, qui ignore les options du retrait (il sert aussi une invitation sans compte, et `DeuxPortesDuRetraitTest` le garde).
+
+## Angle 311 — Rôle personnalisé de bailleur ou de prestataire qui porte des capacités du personnel
+
+*Exploré le 2026-12-25 sur `pre-dev` 9b4f0f424, par l'explorateur. Tout a été lu et mesuré par l'explorateur lui-même, sans sous-agent. Lu : les policies qui jugent `canActAt`, le résolveur, `OctroiDeRole`, `CapabilityEffects` et son test, l'éditeur de rôles, la fiche d'équipe, ADR-0003, 0016 et 0031. Mesures : un test PHP temporaire (retiré ; requêtes HTTP, base de test, avis et disques simulés, charge 7 à 10 sur 8 cœurs), où un membre n'a que son profil de bailleur (ou de prestataire) et un rôle personnalisé qui porte la capacité dite ; « mesuré » renvoie à lui. Portée : l'API attribue un tel rôle à un bailleur (mesuré, 200), mais aucun écran ne le fait (P311.03), et la base de développement ne contient aucun rôle personnalisé (mesuré, `SELECT` sur `agency_roles`). Aucun écran n'a été joué : ce qui touche le front est lu. Rien à redire sur la lecture d'un reversement, des clients, des demandes de contact et des interventions d'un tiers, ni sur la création d'un bail sur son bien : l'API refuse ou rend une liste bornée (mesuré).*
+
+### Un bailleur peut supprimer ou dépublier le bien d'un autre bailleur, qu'il n'a le droit ni de lire ni de modifier
+- Réf : P311.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Policies/PropertyPolicy.php:172-228`, `takussan-api/app/Policies/PropertyPolicy.php:243-260`
+- Constat :
+  - `delete` et `publish` demandent la capacité et un profil quelconque dans l'agence : `isMemberOf` compte celui de bailleur (lu). `view` et `update` exigent, pour le bien d'un autre, d'être du personnel (lu).
+  - Bien en ligne d'un autre bailleur de la même agence (mesuré) :
+    - bailleur avec `properties.delete` : fiche 403, modification 403, `DELETE /api/properties/{id}` 204, bien supprimé ;
+    - bailleur avec `properties.publish` : fiche 403, `POST …/unpublish` 200, bien repassé en brouillon ; `POST /api/properties/bulk-visibility` 200, un bien mis à jour ;
+    - bailleur au rôle système : 403 aux deux gestes.
+  - ADR-0031 § 2 écrit qu'un bailleur « ne voit et ne touche que ce qui le désigne ». Le docblock de `delete` dit avoir été écrit parce qu'un bailleur supprimait le bien d'un autre (lu).
+  - Établi comment : lecture ; requêtes HTTP de test.
+- Piste : pour le bien d'un autre, exiger le personnel de l'agence (`isStaffOf`), comme `update` ; pour le sien, garder la capacité. Test : un bailleur qui tient chaque capacité `properties.*`, sur le bien d'un autre, refusé à l'unité comme en lot.
+
+### Qui n'est pas administrateur ne peut pas suspendre un administrateur, mais peut le retirer de l'agence ou le rétrograder
+- Réf : P311.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Policies/AgencyPolicy.php:156-198`, `takussan-api/app/Services/Agency/AgencyMemberRemovalService.php`, `takussan-api/app/Http/Controllers/Api/UserRoleController.php`, `takussan-api/app/Services/Membership/OctroiDeRole.php`, `takussan-api/app/Services/Membership/TeamMemberSuspensionService.php:66-72`, `takussan-web/src/components/admin/equipe/FicheDuMembre.tsx:525`
+- Constat :
+  - ADR-0031 § 2 réserve la suspension d'un administrateur à un administrateur, pour qu'une capacité donnée à un agent ne permette pas « d'écarter les admins non principaux ». Le service de suspension le tient ; le retrait et le changement de rôle ne regardent que la capacité et l'administrateur principal (lu).
+  - Cible : un administrateur actif non principal, dans une agence qui en a d'autres (mesuré) :
+    - agent avec `team.suspend` : 403 `team.admin_suspension_reserved` ;
+    - agent avec `team.remove` : `DELETE …/members/{u}` 200, profil d'administrateur supprimé ;
+    - agent avec `team.assign_role` : `PUT /api/users/{u}/role` vers `owner` 200, il n'est plus que bailleur ;
+    - bailleur avec l'une de ces deux dernières capacités : 200 aussi.
+  - La borne de P291.05 ne l'arrête pas : elle compare ce que le membre gagne, et une rétrogradation ne donne rien (lu).
+  - Le cas de l'agent s'atteint depuis l'écran : la fiche du membre offre « Retirer » sur la seule capacité, sans regarder si la cible est administrateur (lu).
+  - Établi comment : lecture ; requêtes HTTP de test.
+- Piste : la même règle que la suspension, écrite une fois et lue par le retrait et les routes de rôle, et le bouton caché dans ce cas. Se lie à la règle commune de P310.03. Test : les trois gestes, contre un administrateur, par un agent puis par un bailleur.
+
+### L'éditeur propose de créer un rôle de bailleur ou de copier celui de prestataire, et aucun écran ne permet ensuite de l'attribuer
+- Réf : P311.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/types/agency-role.ts:19`, `takussan-web/src/components/admin/roles/CreateRoleDialog.tsx`, `takussan-web/src/components/admin/roles/AgencyRolesList.tsx:121`, `takussan-web/src/components/admin/equipe/FicheDuMembre.tsx:196,321`, `takussan-api/app/Http/Requests/Agency/AssignAgencyRoleRequest.php`, `takussan-api/app/Http/Controllers/Api/ServiceProviderCollaborationController.php:23-40`
+- Constat :
+  - Bailleur : le dialogue de création propose ce type. Le seul sélecteur d'attribution est dans la fiche d'équipe, qui n'affiche que les affectations d'agent et d'administrateur, et la liste d'équipe ne demande que ces deux rôles (lu ; `grep` de `MemberAgencyRoleSelect` : un seul emploi). La page des bailleurs n'en a pas.
+  - Prestataire : le dialogue ne propose pas ce type, justement parce qu'on ne pourrait l'attribuer à personne (lu, son docblock). Mais « Cloner » s'offre sur le rôle système de prestataire et ouvre ce dialogue avec ce type posé (lu).
+  - L'API n'a aucune voie pour le prestataire (mesuré) : `PATCH /api/profiles/{p}/agency-role` 422 ; la route de collaboration rend 200 et laisse le rôle inchangé quand on lui en envoie un.
+  - ADR-0016 et `docs/features.md` (rôles personnalisés, TCK-279 et TCK-315) présentent pourtant ce rôle comme attribuable (lu).
+  - Établi comment : lecture ; requêtes HTTP de test ; écrans non joués.
+- Piste : à trancher. Soit retirer de l'éditeur la création et la copie pour ces deux types, ce qui ferme aussi P311.01 et P311.04 à P311.08 côté écran ; soit donner le sélecteur à la fiche du bailleur et à celle du prestataire, avec sa route. Test : tout type que l'éditeur laisse créer a un écran qui l'attribue.
+
+### `reports.view_agency` et `payouts.create` donnent à un bailleur les impayés et les loyers des autres bailleurs de l'agence
+- Réf : P311.04
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Policies/AgencyPolicy.php:133-137`, `takussan-api/app/Policies/PayoutPolicy.php`, `takussan-api/app/Services/Model/PayoutService.php`
+- Constat :
+  - `viewReports` exige un profil actif dans l'agence, pas d'être du personnel (lu). Bailleur avec `reports.view_agency` (mesuré) : la balance âgée nomme le locataire en retard d'un autre bailleur, et ce bailleur, avec les montants ; le tableau de bord, le résumé financier et la performance de l'équipe rendent 200. Au rôle système, la balance rend 403.
+  - Bailleur avec `payouts.create` (mesuré) : `GET /api/payouts/preparation` sur un autre bailleur 200, avec ses loyers encaissés, le taux de commission et le net ; `POST /api/payouts` au nom de cet autre 201. Un reversement émis par un tiers lui reste fermé (403).
+  - ADR-0031 § 2 dit que les ressources d'un autre bailleur lui sont étrangères « au même titre que celles d'une autre agence » (lu). 🟠 et non 🔴 : il faut qu'un administrateur ait accordé la capacité, et aucun écran ne l'attribue à un bailleur (P311.03).
+  - Établi comment : lecture ; requêtes HTTP de test.
+- Piste : exiger `staffAgencyId()` dans `viewReports` et dans la création et la préparation d'un reversement, et ranger ces deux capacités parmi celles sans effet pour un bailleur. Test : balance âgée et préparation refusées à un bailleur qui les tient.
+
+### Un bailleur annule la commission d'un agent sans pouvoir ouvrir la liste des commissions
+- Réf : P311.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Policies/CommissionEntryPolicy.php:40-77`, `takussan-api/app/Http/Controllers/Api/CommissionEntryController.php`
+- Constat :
+  - La liste et le résumé exigent le personnel ; solder, payer et annuler ne demandent que `payouts.approve` et un profil actif dans l'agence (lu).
+  - Bailleur avec `payouts.approve` (mesuré) : `GET /api/commissions` 403 ; `POST /api/commissions/{id}/cancel` 200, ligne `cancelled`. Marquer payée passe l'autorisation et s'arrête à la demande du second facteur ; la suite n'est pas jouée.
+  - Il ne peut pas approuver de reversement : `PayoutPolicy::approve` exige le personnel (lu). La capacité ne lui sert donc qu'à ce que son nom n'annonce pas.
+  - Établi comment : lecture ; requêtes HTTP de test.
+- Piste : `markPaid`, `cancel` et `settle` exigent `staffAgencyId()`, comme la lecture. Test : la même personne refusée partout.
+
+### Un bailleur qui tient « déléguer un rôle » crée des délégations qui ne donnent rien au délégué
+- Réf : P311.06
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Policies/RoleDelegationPolicy.php:56-86`, `takussan-api/app/Services/Permissions/RoleDelegationService.php`, `takussan-api/app/Models/RoleDelegation.php`
+- Constat :
+  - Une délégation n'est en vigueur que si son auteur est du personnel (ADR-0031, amendement du 2026-12-23, point 1). `RoleDelegationPolicy::create` ne le demande pas : la capacité en propre suffit (lu).
+  - Bailleur avec `team.delegate_role`, `properties.update_own` et `properties.publish` (mesuré) : délégation immédiate du rôle `agent`, puis `owner`, 201 les deux fois. Le délégué, un autre bailleur, garde sa seule capacité `properties.update_own` : `properties.publish`, que le rôle d'agent porte et que l'auteur tient, n'arrive pas.
+  - La ligne naît `active` et émet les événements d'activation et de création (lu). Le docblock de la policy raconte avoir voulu fermer ce cas exact : une délégation affichée active « et n'accorde rien nulle part » (lu).
+  - Établi comment : lecture ; requêtes HTTP de test.
+- Piste : juger à la création la condition que juge la mise en vigueur, par le même prédicat. Test : tout auteur admis par la policy produit une délégation en vigueur.
+
+### Un bailleur qui tient « modifier l'agence » crée et supprime des alertes et des indicateurs qu'il ne peut pas lire
+- Réf : P311.07
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Policies/AgencyIndicatorPolicy.php:28-77`, `takussan-api/app/Http/Controllers/Api/KpiConfigController.php`, `takussan-api/app/Http/Controllers/Api/ThresholdAlertController.php`
+- Constat :
+  - Dans la même policy, `view` exige le personnel ; `create`, `update` et `delete` demandent la capacité et le profil actif (lu).
+  - Bailleur avec `agency.update` (mesuré) : `POST /api/threshold-alerts` 201 et `POST /api/kpi-configs` 201 ; les deux listes 403 `agency.staff_only` ; alerte de l'agence, 403 en lecture et 200 à la suppression.
+  - Le geste que la capacité nomme lui est refusé : `PATCH /api/agencies/{a}` 403 (mesuré).
+  - Établi comment : lecture ; requêtes HTTP de test.
+- Piste : le personnel exigé aussi à l'écriture ; `agency.update` rangée sans effet pour un bailleur. Test : lecture et écriture s'accordent pour cet acteur.
+
+### L'éditeur laisse cocher à un bailleur des capacités dont le geste lui est toujours refusé
+- Réf : P311.08
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Membership/CapabilityEffects.php:33-62`, `takussan-api/tests/Feature/Authorization/CapabilityEffectsTest.php`, `takussan-web/src/components/admin/roles/CapabilityMatrix.tsx:92-97`
+- Constat :
+  - ADR-0003 (amendement du 2026-12-24, point 3, P291.08) veut la case désactivée quand la capacité n'agit pas pour le type de rôle. Le catalogue rend ces cinq-là « effectives » pour un bailleur (mesuré), alors que leur geste échoue (mesuré, sauf mention) :
+    - `team.suspend` : suspendre un agent 403 ; elle n'ouvre que la liste de l'équipe ;
+    - `properties.update_any` : bien d'un autre 403 ; archivage en lot 200 avec 0 archivé, même sur son propre bien ;
+    - `invoices.create` : facture refusée (403) pour son propre client, avec ou sans son propre bail ;
+    - `crm.assign` : demande de contact 403, sur son bien comme sur celui d'un autre ; elle n'ouvre que la liste des membres à qui attribuer ;
+    - `leases.rent_review_force` : elle demande `leases.rent_review`, que le même catalogue dit sans effet pour lui, donc désactivée (lu, non joué).
+  - Cause (lu) : le test de référence interroge une méthode de policy à la fois. Une seule qui change de réponse suffit à déclarer la capacité effective, même si le contrôleur ou le service refuse ensuite.
+  - Établi comment : lecture ; requêtes HTTP de test.
+- Piste : juger l'effet sur le geste que la capacité nomme, joué jusqu'à l'écriture, et propager « sans effet » d'un prérequis à ce qui l'exige. Si P311.01 à P311.07 sont corrigées, la liste s'allonge : la refaire après elles. Test : pour chaque capacité dite effective, une requête HTTP qui réussit.
+
+### Un bailleur qui peut inviter révoque l'invitation envoyée par un administrateur, sans pouvoir la lire
+- Réf : P311.09
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Policies/InvitationPolicy.php:43-150`, `takussan-api/app/Http/Controllers/Api/InvitationController.php`, `takussan-api/app/Http/Controllers/Api/UserAdminController.php`
+- Constat :
+  - La lecture juge `invitesAt` dans `staffAgencyId()` ; relancer et révoquer la jugent dans l'agence de l'invitation, pourvu que son espace soit ouvert (lu).
+  - Bailleur avec `team.invite`, invitation d'agent émise par un administrateur (mesuré) : liste vide en 200, fiche 403, révocation 200. Les siennes se lisent, se relancent et se révoquent.
+  - La même capacité lui ouvre `GET /api/users` et `GET …/team` : nom, e-mail et téléphone de l'équipe et des autres bailleurs (mesuré).
+  - Avec `team.assign_role` en plus, il invite un administrateur : 201 (mesuré). Que l'invitation d'un administrateur échappe à la borne de P291.05 est déjà noté dans cette entrée.
+  - Établi comment : lecture ; requêtes HTTP de test.
+- Piste : trancher si un bailleur peut inviter dans l'équipe. Si non, `invitesAt` exige le personnel. Si oui, liste, fiche et révocation suivent la même règle, et l'annuaire ne lui rend pas les autres bailleurs. Test : `ListeEtFicheParityTest` et `GesteEtFicheParityTest` gagnent un bailleur qui tient `team.invite`.
+
+### Petites améliorations sur les rôles de bailleur et de prestataire
+- Réf : P311.10
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/app/Policies/CreditLotPolicy.php:15-18`, `takussan-web/src/lib/navigation/acces-app.ts:36-43`, `takussan-api/app/Http/Controllers/Api/Me/MeCapabilityController.php`, `takussan-api/app/Services/Membership/CapabilityEffects.php:63-101`
+- Constat :
+  - `boost.spend` ouvre à un bailleur le solde, les lots, les mouvements et les mises en avant de l'agence (mesuré, 200). Le menu, lui, réserve « Crédits » au personnel (lu). L'API et l'écran ne disent pas la même chose.
+  - Un prestataire agit par l'API avec un rôle personnalisé : `team.invite` invite un agent (201), `team.assign_role` et `roles.edit_custom` lisent les rôles de l'agence (200) (mesuré). `GET /api/me/capabilities` sans agence lui rend pourtant une liste vide (mesuré), donc aucune page ne s'ouvre. Aucune route ne lui attribue un tel rôle (P311.03) : l'effet est latent.
+  - Établi comment : lecture ; requêtes HTTP de test.
+- Piste : trancher avec P311.03. Si le rôle de prestataire reste sans attribution, le résolveur et le catalogue peuvent dire d'une seule voix qu'il ne porte aucune capacité d'équipe ; et le portefeuille se juge par la même règle des deux côtés.
