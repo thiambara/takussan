@@ -3,6 +3,7 @@
 - **Statut** : Accepté, **amendé deux fois le 2026-10-25** (cf. § *Amendement du 2026-10-25 —
   `commission_rate` est un terme de commission* et § *Amendement du 2026-10-25, bis — qui écrit la
   ventilation*)
+- **Amendé aussi le 2026-12-25** : l'écran saisit la commission (§ 2) (cf. le dernier amendement)
 - **Date** : 2026-10-08
 - **Tickets** : [TCK-595](../backlog/tickets/done/TCK-595-tableaux-de-bord-justes-et-pilotage.md)
 - **Précise** : le principe non négociable n° 3 (montant décimal en base),
@@ -308,3 +309,12 @@ de la « Ventilation » § 1 et § 2 :
   plafonné, ou reste à l'agence.
 - Aucun profil d'agent existant ne reçoit de taux : sans saisie sur la fiche, le négociateur reste à
   0, comme avant.
+
+## Amendement du 2026-12-25 — la commission se saisit à l'écran (§ 2)
+
+*Décisions du porteur du 2026-12-25 (« Ok, je valide tout »), piste P304.04.*
+
+Aucun écran n'écrivait le montant du § 2 : un bail créé dans l'application n'entrait donc jamais au grand livre. Le formulaire porte
+un champ « Commission », pour le personnel seulement. Il est prérempli sur une vente par le prix multiplié par le taux de l'agence.
+Il est vide et demandé sur une location, où 0 se saisit. Le taux de l'agence ne se recopie pas sur une location : il figerait celui
+des reversements.

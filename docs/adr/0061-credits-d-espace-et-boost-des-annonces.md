@@ -1,6 +1,7 @@
 # ADR-0061 — Les crédits appartiennent à l'espace, se tiennent en lots datés, et paient trois boosts ; la vedette passe par des emplacements tournants et des places réservées en tête de la première page
 
 - **Statut** : Accepté
+- **Amendé le 2026-12-25** : le statut « Loué » rembourse, un bail signé non (§ 8) (cf. le dernier amendement)
 - **Date** : 2026-10-12
 - **Tickets** : [TCK-633](../backlog/tickets/done/TCK-633-lot-retours-porteur-publication-recherche-boost.md),
   [TCK-942](../backlog/tickets/done/TCK-942-remboursement-d-une-vedette-prolongee-par-tranche.md) (amendement du 2026-10-18)
@@ -459,3 +460,10 @@ ablation du filtre `public()`), `RobotImpressionsTest.php` (ablation de l'exclus
 `takussan-web/src/components/property/__tests__/PropertiesDiscoveryPage.impressions.test.tsx`
 (emplacement de tête et doublon retirés : aucune déclaration — rouge si la déclaration part de la
 réponse au lieu de la cellule) et `takussan-web/src/components/property/cards/__tests__/PropertyRow.impressions.test.tsx`.
+
+## Amendement du 2026-12-25 — « loué » se lit du statut du bien (§ 8)
+
+*Décisions du porteur du 2026-12-25 (« Ok, je valide tout »), piste P300.04.*
+
+« Le bien est loué », au § 8, veut dire que son statut est « Loué ». Un bail signé seul ne rembourse rien : l'annonce peut servir à
+relouer. À l'achat d'une mise en avant sur un bien sous bail en cours, l'écran prévient et propose « Loué ».

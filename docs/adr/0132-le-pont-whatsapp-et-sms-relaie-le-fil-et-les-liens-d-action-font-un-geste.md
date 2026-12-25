@@ -7,6 +7,7 @@
   session (§ 8), sur délégation du porteur
 - **Amendé le 2026-12-23** : à quel numéro écrire, et ce que perd un compte bloqué ou effacé (cf. l'amendement en fin de document)
 - **Amendé aussi le 2026-12-23** : un lien dont le droit est perdu ne montre plus rien (§ 5) (cf. le dernier amendement)
+- **Amendé aussi le 2026-12-25** : une marque invisible n'empêche plus STOP, ARRÊT et START (§ 3) (cf. le dernier amendement)
 - **Date** : 2026-11-19
 - **Tickets** : TCK-2980 à TCK-2985 (lot 5 du [plan « Le Fil »](../plans/2026-11-17-le-fil.md), vague 98)
 - **Va avec** : [ADR-0128](0128-le-fil-est-l-interface-des-objets.md) (le fil est l'interface des objets),
@@ -414,3 +415,11 @@ Ce que lit un compte qui a **perdu le droit** sur l'objet reste à trancher par 
 
 Un compte qui n'a plus de droit sur l'objet (bien transféré ou supprimé, intervention réassignée) reçoit 410
 `action_link.revoked` à l'ouverture, sans rien lire de l'objet. Le lien n'est pas consommé : il se rouvre si le droit revient.
+
+## Amendement du 2026-12-25 — les marques invisibles s'ignorent (§ 3)
+
+*Décisions du porteur du 2026-12-25 (« Ok, je valide tout »), piste P301.06.*
+
+La règle du § 3 (« aux espaces, à la casse et à la ponctuation finale près ») ignore aussi les caractères de contrôle, les marques
+invisibles et les sélecteurs de variante, dans une seule fonction pour le pont et le Radar. Un émoji visible (« STOP 🛑 ») reste un
+message ordinaire.

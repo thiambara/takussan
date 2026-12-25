@@ -13,6 +13,7 @@
   - le report par le porteur sans l'accord de l'autre partie (§ 3) ;
   - la cadence : rappel à 24 h, retard signalé toutes les 5 minutes, 3 relances à 3 jours (§ 4) ;
   - la préséance `retard` > `vous`, et « Traité » sans effet sur `retard` (§ 5).
+- **Amendé le 2026-12-25** : une agence suspendue ne reçoit plus de signal d'engagement (§ 4) (cf. le dernier amendement)
 - **Date** : 2026-11-19
 - **Tickets** : lot 3 du [plan « Le Fil »](../plans/2026-11-17-le-fil.md), TCK-2969 à TCK-2973 et TCK-2987 (vague 96)
 - **Va avec** : [ADR-0128](0128-le-fil-est-l-interface-des-objets.md) (le fil est l'interface des objets, § 7 la boîte), [ADR-0129](0129-le-socle-temps-reel-signale-et-l-api-sert.md) (le socle temps réel)
@@ -345,3 +346,11 @@ rouvert ou restauré ne rouvre rien.
   - une matrice de non-fuite de la fiabilité et d'un engagement né d'une note d'équipe, vérifiée par
     ablation ;
   - un test par ligne de la table des clôtures.
+
+## Amendement du 2026-12-25 — aucun signal pendant une suspension (§ 4)
+
+*Décisions du porteur du 2026-12-25 (« Ok, je valide tout »), piste P295.09.*
+
+Tant que l'agence est suspendue, `commitments:signal` n'écrit ni rappel, ni retard, ni relance, ni « Tenu ? », promesse de paiement
+comprise : la réponse serait refusée. Aucune marque n'est posée. L'échéance est repoussée de la durée de la suspension
+([ADR-0048](0048-effet-d-une-suspension-d-agence.md)). À la levée, au plus un « en retard » et une question partent.

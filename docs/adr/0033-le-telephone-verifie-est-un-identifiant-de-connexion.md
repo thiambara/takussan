@@ -2,6 +2,7 @@
 
 - **Statut** : Accepté
 - **Amendé aussi le 2026-12-23** : l'indemnité de départ anticipé exige aussi le second facteur (§ 8) (cf. le dernier amendement)
+- **Amendé aussi le 2026-12-25** : une adresse n'est vérifiée que si le fournisseur l'atteste, et les comptes Google et Facebook se détachent (cf. le dernier amendement)
 - **Date** : 2026-10-07
 - **Tickets** : [TCK-589](../backlog/tickets/done/TCK-589-entree-telephone-2fa-sessions-onboarding.md)
 - **Amendé** : §6 par [TCK-622](../backlog/tickets/done/TCK-622-borne-sms-compte-les-envois.md) (2026-10-10) — la
@@ -385,3 +386,17 @@ de `/api/admin` que TCK-609 a mesurés.
 Le § 8 range `terminate` sous second facteur parce que résilier engage une indemnité. C'est la résiliation anticipée qui
 la facture : le personnel de l'agence l'**engage** et la **confirme** donc sous la même règle. L'annuler, et le préavis du
 locataire ou du bailleur, restent sans second facteur.
+
+## Amendement du 2026-12-25 — l'adresse et les comptes sociaux
+
+*Décisions du porteur du 2026-12-25 (« Ok, je valide tout »), pistes P296.01, P296.05, P296.06 et P296.07.*
+
+Le § 3 dit qu'un numéro non vérifié ne prouve rien. La même règle vaut pour l'adresse et pour les comptes Google et Facebook.
+
+1. **Une adresse n'est vérifiée que si le fournisseur l'atteste.** Sinon, le courriel de vérification part, comme pour Facebook.
+2. **Une adresse jamais vérifiée ne ferme pas la porte à son titulaire.** Quand le fournisseur l'atteste, elle est retirée au
+   compte qui la portait sans l'avoir vérifiée, à condition que ce compte ait un numéro vérifié. La personne est avertie et le
+   geste journalisé. Sans numéro vérifié, l'entrée est refusée (409). On ne rattache jamais au compte d'un autre.
+3. **La réinitialisation du mot de passe détache Google et Facebook** quand l'adresse n'était pas vérifiée avant elle.
+4. **Un écran « Comptes connectés »** permet ensuite de voir, lier et détacher, sous preuve. La dernière voie d'entrée ne se
+   détache pas. Hors de cet écran, aucun compte social ne se rattache par l'adresse.
