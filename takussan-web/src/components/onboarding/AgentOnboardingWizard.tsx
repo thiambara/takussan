@@ -9,13 +9,13 @@ import { marquerArriveeDeParcours } from '@/lib/arrivee-de-parcours';
 import { useAuth } from '@/context/AuthContext';
 import { WizardReprenable, type WizardStep } from '@/components/wizard/WizardReprenable';
 import { agentOnboardCompleteAction } from '@/app/actions/agent-onboarding';
-import { INDICATIF_PAR_DEFAUT, recomposerTelephone, relireTelephoneBrouillon } from '@/lib/phone';
 import type { PieceDuProfil } from '@/lib/pieces/pieces';
 import type { ResumeDInvite } from '@/lib/resume-d-invite';
 
 import { AssistantDInvite, etapeDInvite } from './invite/AssistantDInvite';
 import { CeQuiVousAttend } from './invite/CeQuiVousAttend';
 import { EtapeDuNumero } from './invite/EtapeDuNumero';
+import { numeroDuCompte, reprendreLeNumero, type NumeroDInvite } from './invite/numero-du-compte';
 import { ProspectDeLAgent, SPECIALISATIONS, type Specialisation } from './invite/ProspectDeLAgent';
 
 /**
@@ -49,7 +49,7 @@ export type AgentOnboardingWizardProps = {
  * écrans reprend à l'écran 2 avec les zones qu'il avait ENREGISTRÉES (`saved`). `kyc` reste lisible et ignoré.
  */
 type WizardData = {
-  phone: { number: string; code: string; verified: boolean };
+  phone: NumeroDInvite;
   specialization: { value: Specialisation | ''; zones: string[]; saved: boolean };
 };
 
@@ -68,12 +68,7 @@ export function AgentOnboardingWizard({ agentProfileId, agence = null, specialit
 
   const initialData: WizardData = useMemo(
     () => ({
-      phone: {
-        // TCK-566 — remis en E.164 : le champ affiche l'indicatif en préfixe et ne porte que la suite.
-        number: user?.phone ? recomposerTelephone(user.phone, INDICATIF_PAR_DEFAUT) : '',
-        code: '',
-        verified: Boolean(user?.phone_verified_at),
-      },
+      phone: numeroDuCompte(user),
       specialization: { value: specialisationDuProfil, zones: [], saved: false },
     }),
     [user, specialisationDuProfil],
@@ -82,12 +77,7 @@ export function AgentOnboardingWizard({ agentProfileId, agence = null, specialit
   const relireBrouillon = useCallback(
     (data: WizardData): WizardData => ({
       ...data,
-      phone: {
-        ...data.phone,
-        // TCK-1362 — un code d'un brouillon d'avant ne survit pas à la relecture.
-        code: '',
-        number: relireTelephoneBrouillon(data.phone?.number, INDICATIF_PAR_DEFAUT),
-      },
+      phone: reprendreLeNumero(data.phone, numeroDuCompte(user)),
       // Une saisie jamais enregistrée n'est pas ce que l'agence lit : l'écran montrerait des zones qu'aucune
       // demande ne suit. Seul ce qui a été enregistré revient ; sinon, la spécialisation du profil.
       specialization: data.specialization?.saved
@@ -98,7 +88,7 @@ export function AgentOnboardingWizard({ agentProfileId, agence = null, specialit
           }
         : { value: specialisationDuProfil, zones: [], saved: false },
     }),
-    [specialisationDuProfil],
+    [specialisationDuProfil, user],
   );
 
   const handleComplete = useCallback(async () => {
@@ -143,6 +133,8 @@ export function AgentOnboardingWizard({ agentProfileId, agence = null, specialit
               onVerifie={() => {
                 api.setData({ ...api.data, phone: { ...api.data.phone, code: '', verified: true } });
                 api.allerA(1);
+                // P305.04 — le compte vient de changer : le prochain passage le lit vérifié.
+                void refreshUser();
               }}
             />
           ) : (

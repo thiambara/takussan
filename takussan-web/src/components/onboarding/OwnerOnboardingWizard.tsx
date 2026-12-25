@@ -9,11 +9,6 @@ import { marquerArriveeDeParcours } from '@/lib/arrivee-de-parcours';
 import { useAuth } from '@/context/AuthContext';
 import { WizardReprenable, type WizardStep } from '@/components/wizard/WizardReprenable';
 import { ownerOnboardCompleteAction } from '@/app/actions/owner-onboarding';
-import {
-  INDICATIF_PAR_DEFAUT,
-  recomposerTelephone,
-  relireTelephoneBrouillon,
-} from '@/lib/phone';
 import type { InterlocuteurDuBailleur } from '@/lib/owner-onboarding';
 import type { PieceDuProfil } from '@/lib/pieces/pieces';
 import type { ResumeDInvite } from '@/lib/resume-d-invite';
@@ -22,6 +17,7 @@ import { AssistantDInvite, etapeDInvite } from './invite/AssistantDInvite';
 import { BiensDuBailleur } from './invite/BiensDuBailleur';
 import { CeQuiVousAttend } from './invite/CeQuiVousAttend';
 import { EtapeDuNumero } from './invite/EtapeDuNumero';
+import { numeroDuCompte, reprendreLeNumero, type NumeroDInvite } from './invite/numero-du-compte';
 
 /**
  * TCK-257, refait par TCK-2613 — l'assistant du bailleur invité, en DEUX écrans (maquette
@@ -52,20 +48,8 @@ export type OwnerOnboardingWizardProps = {
  * l'assistant à quatre écrans reprend à l'écran 2 (`etapeDInvite`).
  */
 type WizardData = {
-  phone: { number: string; code: string; verified: boolean };
+  phone: NumeroDInvite;
 };
-
-function relireBrouillon(data: WizardData): WizardData {
-  return {
-    ...data,
-    phone: {
-      ...data.phone,
-      // TCK-1362 — un code d'un brouillon d'avant ne survit pas à la relecture.
-      code: '',
-      number: relireTelephoneBrouillon(data.phone?.number, INDICATIF_PAR_DEFAUT),
-    },
-  };
-}
 
 export function OwnerOnboardingWizard({ ownerProfileId, agence = null, pieces = null, interlocuteur = null, resume = null }: OwnerOnboardingWizardProps) {
   const t = useTranslations('owners.onboarding');
@@ -77,13 +61,13 @@ export function OwnerOnboardingWizard({ ownerProfileId, agence = null, pieces = 
 
   const initialData: WizardData = useMemo(
     () => ({
-      phone: {
-        // TCK-566 — remis en E.164 : le champ affiche l'indicatif en préfixe et ne porte que la suite.
-        number: user?.phone ? recomposerTelephone(user.phone, INDICATIF_PAR_DEFAUT) : '',
-        code: '',
-        verified: Boolean(user?.phone_verified_at),
-      },
+      phone: numeroDuCompte(user),
     }),
+    [user],
+  );
+
+  const relireBrouillon = useCallback(
+    (data: WizardData): WizardData => ({ ...data, phone: reprendreLeNumero(data.phone, numeroDuCompte(user)) }),
     [user],
   );
 
@@ -129,6 +113,8 @@ export function OwnerOnboardingWizard({ ownerProfileId, agence = null, pieces = 
               onVerifie={() => {
                 api.setData({ ...api.data, phone: { ...api.data.phone, code: '', verified: true } });
                 api.allerA(1);
+                // P305.04 — le compte vient de changer : le prochain passage le lit vérifié.
+                void refreshUser();
               }}
             />
           ) : (

@@ -134,4 +134,25 @@ describe('<EtapeDuNumero> (TCK-2613)', () => {
     expect(screen.getByLabelText('Votre numéro')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Recevoir le code' })).toBeDisabled();
   });
+
+  // P305.04 (TCK-3589) — vérifié ailleurs, ou première réponse perdue : l'API le dit, la porte s'ouvre.
+  it('« déjà vérifié » à l’envoi comme à la vérification passe la main, sans erreur', async () => {
+    const deja = { ok: false, code: 'phone.already_verified', message: 'Ce numéro est déjà vérifié.' };
+    phoneSendOtpAction.mockResolvedValueOnce(deja);
+    const { onVerifie } = monter();
+    fireEvent.click(screen.getByRole('button', { name: 'Recevoir le code' }));
+    await vider();
+    expect(onVerifie).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    phoneSendOtpAction.mockResolvedValue({ ok: true, data: { sent: true, codeApercu: null } });
+    phoneVerifyOtpAction.mockResolvedValue(deja);
+    fireEvent.click(screen.getByRole('button', { name: 'Recevoir le code' }));
+    await vider();
+    fireEvent.change(screen.getByLabelText('Code reçu par SMS'), { target: { value: '482913' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continuer' }));
+    await vider();
+    expect(onVerifie).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
 });

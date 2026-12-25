@@ -335,4 +335,26 @@ describe('<ServiceProviderOnboardingWizard> — deux écrans (TCK-2613)', () => 
     expect(phoneSendOtpAction).toHaveBeenCalledWith('+221775305678');
     expect(JSON.stringify(sauverBrouillon.mock.calls)).not.toContain('482913');
   });
+
+  // P305.04 (TCK-3589) — le brouillon ne dit pas si le numéro est vérifié : le compte le dit.
+  it('compte vérifié depuis, brouillon « non vérifié » : l’écran 2 s’ouvre, avec le numéro du compte', async () => {
+    utilisateur = { first_name: 'Ibrahima', phone: '+221775305678', phone_verified_at: '2026-12-24T10:00:00Z' };
+    brouillon = { step: 0, data: { phone: { number: '+221770000001', code: '', verified: false } } };
+    monter();
+    expect(await screen.findByRole('heading', { level: 1, name: P.titre })).toBeInTheDocument();
+    expect(screen.getByText(/Numéro vérifié/)).toHaveTextContent('77 •• •• 56 78');
+  });
+
+  it('compte non vérifié, brouillon « vérifié » : l’écran 1 s’ouvre ; le code accepté relit le compte', async () => {
+    utilisateur = { first_name: 'Ibrahima', phone: '+221775305678', phone_verified_at: null };
+    brouillon = { step: 1, data: { phone: { number: '+221775305678', code: '', verified: true } } };
+    phoneSendOtpAction.mockResolvedValue({ ok: true, data: { sent: true, codeApercu: null } });
+    phoneVerifyOtpAction.mockResolvedValue({ ok: true, data: null });
+    monter();
+    fireEvent.click(await screen.findByRole('button', { name: NUMERO.recevoir }));
+    fireEvent.change(await screen.findByLabelText(NUMERO.codeLibelle), { target: { value: '482913' } });
+    fireEvent.click(screen.getByRole('button', { name: NUMERO.continuer }));
+    expect(await screen.findByRole('heading', { level: 1, name: P.titre })).toBeInTheDocument();
+    expect(refreshUser).toHaveBeenCalledTimes(1);
+  });
 });
