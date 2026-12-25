@@ -6258,7 +6258,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un bail sans date de fin commencé il y a plus d'un an n'a aucun loyer à venir
 - Réf : P299.03
-- Statut : validé — une tâche garde douze mois de loyers à venir pour tout bail actif sans date de fin, sous le verrou du bail, aux termes en vigueur (révision et charges comprises) ; bail déjà à court : reprise au mois courant, et les mois manquants sont signalés à l'agence sans être créés ; préavis en cours → rien au-delà de la fin effective ; tests : onzième mois → le treizième loyer existe, deux passages → une échéance par mois, bail à court → mois courant créé, trou signalé une fois ; spec : ADR-0039, écrite ou amendée par la session
+- Statut : fait · TCK-3627
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Model/LeaseService.php:572-660`
 - Constat :
@@ -6270,6 +6270,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : prolonger chaque mois l'échéancier d'un bail actif sans date de fin, sous le verrou du bail, pour garder des loyers à venir. Tests : bail sans fin à son onzième mois → le treizième loyer existe ; deux passages → une seule échéance par mois.
 - Mesure (2026-12-24, ab92a8e52, mesureur) : relu `LeaseService::scheduleUnderLock()`, `routes/console.php` et TCK-667, qui laisse ce plafond hors périmètre ; test temporaire (retiré, base de test, charge 3,6 à 5,9 sur 8 cœurs) → bail sans fin du 1er juin 2025 activé le 10 décembre 2026 : 12 loyers, le dernier dû le 5 mai 2026. Joué en plus, le cas que l'explorateur n'avait que lu : même bail activé à temps, 12 loyers payés, relu le 10 juillet 2026 → toujours `active`, `generate-schedule` rend 422 `lease.schedule_exists`, et la fiche lue par le locataire dit `next_due` nul et `overdue_count` 0 : rien n'y dit que des loyers manquent. Classement : V1, la correction écrit des échéances de loyer, et il faut dire combien de mois d'avance et que faire des mois passés d'un bail déjà dans le trou. Recommandation : chaque jour, garder douze mois de loyers à venir par bail actif sans fin, sous le verrou du bail ; pour les baux déjà à court, reprendre au mois courant et signaler les mois manquants à l'agence plutôt que les écrire.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 165 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : prolonger l'échéancier écrit des loyers dus ».
+- Mesure (2026-12-25, 041a15e5d, implementeur) : bail sans fin du 1er juin 2025, tâche vide → aucun loyer après mai 2026 (9 tests rouges sur 10, dont 2 par leur montage, corrigé) → une tâche nocturne garde douze mois de loyers à venir, reprend au mois courant et signale une fois les mois manquants ; 11 tests dans `ExtendOpenEndedSchedulesJobTest`, six ablations rouges.
 
 ### Un bien qui redevient disponible n'est jamais annoncé aux agents dont un prospect le cherche
 - Réf : P299.04
