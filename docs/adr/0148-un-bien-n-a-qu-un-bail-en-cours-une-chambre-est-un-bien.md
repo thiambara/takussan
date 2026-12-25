@@ -2,6 +2,7 @@
 
 - **Statut** : Accepté le 2026-12-24 par le porteur (« ok », décision 107 de la liste)
 - **Amendé le 2026-12-25** : une seule vente active par bien, et « Vendu » proposé à sa signature (cf. le dernier amendement)
+- **Amendé aussi le 2026-12-25** : annuler une rupture se juge comme une activation (cf. le dernier amendement) ; ce qu'est une vente s'écrit dans [ADR-0151](0151-une-vente-n-est-pas-une-location.md)
 - **Date** : 2026-12-24
 - **Piste** : P281.02 ; suite de [TCK-2747](../backlog/tickets/done/TCK-2747-candidature-sur-un-bien-deja-loue.md)
 
@@ -33,3 +34,11 @@ Mesuré sur `pre-dev` (4c1088b8d) : deux baux aux mêmes dates, à deux locatair
 2. **À l'activation d'une vente, l'écran propose « Vendu »**, sans changer le statut seul, et montre les offres et visites ouvertes.
 3. **Annuler une vente n'entraîne aucune indemnité automatique** : c'est le seul moyen de libérer le bien.
 4. Rien ne change entre vente et location : une vente n'occupe pas le logement.
+
+## Amendement du 2026-12-25 — annuler une rupture se juge comme une activation
+
+*Décisions du porteur du 2026-12-25 (« je valide tes recommandations sur les piste »), piste P326.03.*
+
+Un contrat en préavis laisse le bien se relouer ou se revendre. Annuler ce préavis est donc refusé (409, sous le verrou du bien) dès qu'un
+autre contrat a pris la place, pour une location comme pour une vente. Le geste ne s'offre plus dans ce cas. Les contrats déjà actifs
+ensemble ne sont pas réécrits.
