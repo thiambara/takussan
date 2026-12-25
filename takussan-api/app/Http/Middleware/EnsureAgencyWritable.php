@@ -24,8 +24,8 @@ use Symfony\Component\HttpFoundation\Response;
  * Passent, dans l'ordre :
  *  1. la console (`api/admin/*`), qui modère des agences suspendues et ne se juge pas sur l'espace actif (ADR-0144) ;
  *  2. les gestes de la personne ({@see GestesDeLaPersonne}), liste partagée avec `ResolveActiveProfile` ;
- *  3. le paiement par son payeur, même dans l'agence suspendue (§ 5) : la seule écriture qu'elle reçoive encore ;
- *  4. le message ou le préavis donné à titre personnel, hors d'une agence suspendue.
+ *  3. même dans l'agence suspendue, payer et se désengager ({@see GestesDeLaPersonne::resteOuvertSousSuspension()}) ;
+ *  4. le message donné à titre personnel, hors d'une agence suspendue.
  *
  * Second chemin : {@see MembershipCapabilityResolver} refuse les capacités d'écriture dans une agence suspendue.
  *
@@ -45,7 +45,7 @@ class EnsureAgencyWritable
         }
 
         $user = $request->user();
-        if ($user instanceof User && GestesDeLaPersonne::paieCommePayeur($request, $user)) {
+        if ($user instanceof User && GestesDeLaPersonne::resteOuvertSousSuspension($request, $user)) {
             return $next($request);
         }
 

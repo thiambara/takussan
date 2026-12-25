@@ -99,7 +99,27 @@ final class GestesDeLaPersonne
         };
     }
 
-    /** Payer ou vérifier son paiement : la seule écriture ouverte dans une agence suspendue (ADR-0048 § 5). */
+    /**
+     * TCK-3601 (P295.06 ; ADR-0048, amendement du 2026-12-25, points 2 et 3) — ce qui reste ouvert DANS une agence
+     * suspendue, et rien de plus : payer, et se désengager.
+     */
+    public static function resteOuvertSousSuspension(Request $request, User $user): bool
+    {
+        return self::paieCommePayeur($request, $user) || self::seDesengage($request, $user);
+    }
+
+    /** Le locataire donne ou retire son préavis : la sanction de l'agence ne retarde pas son départ. */
+    private static function seDesengage(Request $request, User $user): bool
+    {
+        $route = $request->route();
+
+        return $route instanceof Route && match (true) {
+            in_array($route->getName(), self::PREAVIS, true) => self::estLocataire($user, $route->parameter('lease')),
+            default => false,
+        };
+    }
+
+    /** Payer ou vérifier son paiement, en payeur. */
     public static function paieCommePayeur(Request $request, User $user): bool
     {
         $route = $request->route();
