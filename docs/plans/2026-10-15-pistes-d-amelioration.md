@@ -7044,7 +7044,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Pour un bien sans agence, le bail entre dans l'agence du bailleur mais reprend les réglages de la plateforme
 - Réf : P304.05
-- Statut : validé — `LeaseDefaults` lit tous ses réglages sur `LeaseService::agenceDuBail()`, comme la devise ; les baux existants ne changent pas ; test : bien sans agence → les réglages lus sont ceux de l'agence du bail créé
+- Statut : fait · TCK-3618
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Lease/LeaseDefaults.php:73-78,113-126`, `takussan-api/app/Services/Model/LeaseService.php:116-122`
 - Constat :
@@ -7056,6 +7056,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : lire tous les réglages sur `LeaseService::agenceDuBail()`, comme la devise ; ou décider qu'un bien sans agence donne un bail sans agence. Garde : bien sans agence → l'agence lue est celle du bail créé.
 - Mesure (2026-12-24, 4a7270a96, mesureur) : relus `LeaseDefaults::for()` et `agenceDuBail()` ; test PHP temporaire (retiré ; routes réelles, base de test, charge 9 à 10 sur 8 cœurs), bailleur d'une agence à 5 % et 4 mois, bien à lui sans agence → `GET /api/leases/defaults` rend 0 % et 2 mois, source plateforme, et le bail créé par la même personne porte l'agence du bailleur. Constat confirmé ; la fréquence du cas reste non mesurée. Classement : V1, le choix entre les deux options de la `Piste` décide de la pénalité et de l'indemnité dues, et la seconde (un bail sans agence) change aussi le rattachement du bail.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 182 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : quelle agence règle la pénalité et l'indemnité d'un bien sans agence ».
+- Mesure (2026-12-25, 6814b54bb, implementeur) : test écrit avant le correctif, bien sans agence et agence du bailleur à 5 %, 6 jours, 4 mois et 8 % → `GET /api/leases/defaults` rend 0 %, source plateforme (rouge) → `LeaseDefaults::for()` lit l'agence du bail ; `LeaseDefaultsTest` 20 verts, le bail créé ensuite par la même personne porte bien cette agence. Le taux de commission reste jugé sur l'agence du bien, comme la création, qui refuserait la commission.
 
 ### Le contrat et la fiche taisent un jour de paiement et un préavis que l'échéancier et le départ appliquent
 - Réf : P304.06
