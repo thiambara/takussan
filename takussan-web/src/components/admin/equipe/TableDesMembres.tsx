@@ -42,7 +42,8 @@ interface TableDesMembresProps {
   readonly onOuvrir: (membre: AdminAgencyUserRow) => void;
   readonly suspensionDe: (membre: AdminAgencyUserRow) => TeamSuspensionAction | null;
   readonly onSuspension: (membre: AdminAgencyUserRow, action: TeamSuspensionAction) => void;
-  /** Absent : « Retirer » n'est pas offert (ni admin, ni `team.remove`). */
+  /** Qui peut être retiré par le lecteur, jamais l'administrateur principal ; absent : personne. */
+  readonly retraitOffertPour?: (membre: AdminAgencyUserRow) => boolean;
   readonly onRetirer?: (membre: AdminAgencyUserRow) => void;
 }
 
@@ -87,6 +88,7 @@ export function TableDesMembres({
   onOuvrir,
   suspensionDe,
   onSuspension,
+  retraitOffertPour = () => false,
   onRetirer,
 }: TableDesMembresProps) {
   const t = useTranslations('admin.team.equipe');
@@ -205,7 +207,7 @@ export function TableDesMembres({
                           </DropdownMenuItem>
                         </>
                       ) : null}
-                      {onRetirer && personnel && !soi ? (
+                      {onRetirer && retraitOffertPour(m) && personnel && !soi ? (
                         <>
                           <DropdownMenuSeparator />
                           <DropdownMenuItem onClick={() => onRetirer(m)} className="text-destructive">

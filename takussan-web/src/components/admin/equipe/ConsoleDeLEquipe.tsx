@@ -70,7 +70,7 @@ interface ConsoleDeLEquipeProps {
   readonly currentUserId: number;
   /** `standard` : les invitations et la performance existent ; `null` : l'agence n'a pas pu être lue. */
   readonly agencyKind?: string | null;
-  /** L'administrateur principal ne se suspend jamais (422 de l'API) : le geste ne lui est pas offert. */
+  /** L'administrateur principal ne se suspend ni ne se retire jamais (422 de l'API) : ces gestes ne sont pas offerts. */
   readonly primaryAdminId?: number | null;
   /** Sans rôle d'administration, la page s'ouvre par capacité : « Retirer » exige `team.remove`. */
   readonly estAdmin?: boolean;
@@ -108,7 +108,8 @@ export function ConsoleDeLEquipe({ agencyId, currentUserId, agencyKind = null, p
   const performanceOfferte = peutVoirLaPerformance && agenceDEquipe;
   const vue = etat.vue === 'performance' && !performanceOfferte ? 'membres' : etat.vue === 'invitations' && !agenceDEquipe ? 'membres' : etat.vue;
   const inviter = (estAdmin || peutGererLesInvitations) && agenceDEquipe;
-  const retraitOffert = estAdmin || peutRetirer;
+  // L'API refuse toujours de retirer l'administrateur principal (422 `agency_member.cannot_remove_primary_admin`).
+  const retraitOffertPour = (m: AdminAgencyUserRow) => (estAdmin || peutRetirer) && m.id !== primaryAdminId;
 
   // TCK-2668 — « Inviter » mène à l'écran des invitations, dont le formulaire prend le focus.
   const [appelALInvitation, setAppelALInvitation] = useState(0);
@@ -234,7 +235,7 @@ export function ConsoleDeLEquipe({ agencyId, currentUserId, agencyKind = null, p
       affectationVerrouillee={m.id === currentUserId && primaryAdminId !== currentUserId}
       suspension={suspensionDe(m)}
       onSuspension={(member, action) => setSuspension({ member, action })}
-      onRetirer={retraitOffert ? setRetrait : undefined}
+      onRetirer={retraitOffertPour(m) ? setRetrait : undefined}
       peutDeleguer={peutDeleguer}
       onCouvrir={setCouvrir}
     />
@@ -578,7 +579,8 @@ export function ConsoleDeLEquipe({ agencyId, currentUserId, agencyKind = null, p
               onOuvrir={ouvrir}
               suspensionDe={suspensionDe}
               onSuspension={(member, action) => setSuspension({ member, action })}
-              onRetirer={retraitOffert ? setRetrait : undefined}
+              retraitOffertPour={retraitOffertPour}
+              onRetirer={setRetrait}
             />,
           )}
           {pagination}

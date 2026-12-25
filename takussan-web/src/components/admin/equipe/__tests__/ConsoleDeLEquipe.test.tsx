@@ -366,6 +366,32 @@ describe('suspendre dans l’agence (TCK-587, TCK-1203, TCK-1412)', () => {
   });
 });
 
+describe('retirer l’administrateur principal (TCK-3669, P313.09)', () => {
+  // L'API le refuse toujours (422 `agency_member.cannot_remove_primary_admin`) : le geste n'est pas offert.
+  it('la liste n’offre pas « Retirer » pour lui, et l’offre pour un autre administrateur', async () => {
+    lignes = [...lignes, ligne(6, 'Second', { agency_admin_profiles: ADMIN() })];
+    const user = userEvent.setup();
+    monter();
+    expect(await menuDe(user, PRINCIPAL)).toEqual([E.table.ouvrir]);
+    expect(await menuDe(user, 6)).toContain(E.fiche.retirer);
+  });
+
+  it.each([
+    ['au bureau', false],
+    ['au téléphone', true],
+  ])('sa fiche ne l’offre pas non plus, %s ; celle d’un autre membre, oui', async (_ou, auTelephone) => {
+    telephone = auTelephone;
+    params = new URLSearchParams(`membre=${PRINCIPAL}`);
+    const { unmount } = monter();
+    await screen.findByTestId('fiche-du-membre');
+    expect(screen.queryByTestId('remove-user-button')).toBeNull();
+    unmount();
+    params = new URLSearchParams('membre=3');
+    monter();
+    expect(await screen.findByTestId('remove-user-button')).toBeInTheDocument();
+  });
+});
+
 describe('la fiche d’un membre', () => {
   it('AC1 — au téléphone, une ligne par personne ; le toucher pousse la fiche, dont la barre porte « Suspendre »', async () => {
     telephone = true;

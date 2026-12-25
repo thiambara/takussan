@@ -305,26 +305,34 @@ class AgencyRoleService
             $this->octroi->exigerPourLAffectation($auteur, $role, $profile->agencyRole);
         }
 
-        $this->assertNotLastAdminLosingControl($profile, $role);
+        DB::transaction(function () use ($profile, $role): void {
+            // TCK-3669 (P313.09) — l'agence d'abord, comme `replaceCapabilities()` : deux admins qui s'affectent
+            // l'un l'autre à un rôle sans `team.assign_role` se compteraient chacun comme restant.
+            if ($profile instanceof AgencyAdminProfile) {
+                Agency::query()->whereKey($profile->agency_id)->lockForUpdate()->firstOrFail();
+            }
 
-        $previous = $profile->agency_role_id;
-        $profile->agency_role_id = $role->id;
-        // TCK-601 — l'affectation s'écrit `role_assigned`, avec les deux rôles : le `updated` du
-        // profil dirait la même chose, moins bien, et deux fois.
-        // (Une collaboration de prestataire n'est pas journalisée par modèle : `method_exists`.)
-        $audited = method_exists($profile, 'disableLogging');
-        $audited ? $profile->disableLogging()->save() : $profile->save();
-        if ($audited) {
-            $profile->enableLogging();
-        }
+            $this->assertNotLastAdminLosingControl($profile, $role);
 
-        if ((int) $previous !== (int) $role->id) {
-            activity(class_basename($profile))
-                ->performedOn($profile)
-                ->event('role_assigned')
-                ->withProperties(['from_role_id' => $previous, 'to_role_id' => $role->id, 'role' => $role->name])
-                ->log('role_assigned');
-        }
+            $previous = $profile->agency_role_id;
+            $profile->agency_role_id = $role->id;
+            // TCK-601 — l'affectation s'écrit `role_assigned`, avec les deux rôles : le `updated` du
+            // profil dirait la même chose, moins bien, et deux fois.
+            // (Une collaboration de prestataire n'est pas journalisée par modèle : `method_exists`.)
+            $audited = method_exists($profile, 'disableLogging');
+            $audited ? $profile->disableLogging()->save() : $profile->save();
+            if ($audited) {
+                $profile->enableLogging();
+            }
+
+            if ((int) $previous !== (int) $role->id) {
+                activity(class_basename($profile))
+                    ->performedOn($profile)
+                    ->event('role_assigned')
+                    ->withProperties(['from_role_id' => $previous, 'to_role_id' => $role->id, 'role' => $role->name])
+                    ->log('role_assigned');
+            }
+        });
 
         return $profile->fresh(['agencyRole']);
     }
@@ -347,7 +355,8 @@ class AgencyRoleService
             return;
         }
 
-        if ($this->cache->allows((int) $target->id, Capability::TeamAssignRole)) {
+        // En base et non dans le cache, comme `adminsInControl()`.
+        if ($target->capabilities()->where('capability', Capability::TeamAssignRole->value)->exists()) {
             return;
         }
 

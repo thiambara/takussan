@@ -4,11 +4,13 @@ namespace Tests\Feature\Api\Agency;
 
 use App\Models\Agency;
 use App\Models\AgencyRole;
+use App\Models\AgencyRoleCapability;
 use App\Models\Enums\AgencyRoleBaseType;
 use App\Models\Enums\Capability;
 use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\AgentProfile;
 use App\Models\User;
+use App\Services\Membership\AgencyRoleCapabilityCache;
 use App\Services\Membership\AgencyRoleService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
@@ -165,6 +167,27 @@ class LastAdminGuardTest extends ApiTestCase
             'profile_type' => AgencyRoleBaseType::Agent->value,
             'agency_role_id' => $target->id,
         ])->assertOk();
+    }
+
+    /**
+     * TCK-3669 (P313.09) — ce que le rôle visé accorde se lit en base : le cache n'est purgé qu'après le
+     * commit de l'écriture qui vient de lui retirer la gestion des rôles.
+     */
+    public function test_tck3669_a_stale_cache_does_not_let_the_last_admin_out(): void
+    {
+        $target = AgencyRole::factory()
+            ->ofType(AgencyRoleBaseType::AgencyAdmin)
+            ->withCapabilities([Capability::TeamAssignRole])
+            ->create(['agency_id' => $this->agency->id]);
+        $this->assertTrue(app(AgencyRoleCapabilityCache::class)->allows($target->id, Capability::TeamAssignRole));
+        AgencyRoleCapability::query()->where('agency_role_id', $target->id)->delete();
+
+        $this->actingAsApi($this->admin);
+
+        $this->apiPatch("/api/profiles/{$this->adminProfile->id}/agency-role", [
+            'profile_type' => AgencyRoleBaseType::AgencyAdmin->value,
+            'agency_role_id' => $target->id,
+        ])->assertStatus(422)->assertJsonValidationErrors('agency_role_id');
     }
 
     /** Le rôle personnalisé que porte l'admin du test, avec la gestion des rôles. */
