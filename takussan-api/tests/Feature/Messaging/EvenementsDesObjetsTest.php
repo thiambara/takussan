@@ -21,6 +21,7 @@ use App\Models\Property;
 use App\Models\PropertyVisit;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\Lease\EarlyTerminationService;
 use App\Services\Lease\LeaseRenewalService;
 use App\Services\Maintenance\RescheduleRequests;
 use App\Services\Messaging\EvenementsDuFil;
@@ -245,6 +246,22 @@ class EvenementsDesObjetsTest extends TestCase
         $this->assertSame(1, $this->evenements('lease.notice_given')->count());
     }
 
+    /** TCK-3747 (P321.04) — le préavis repris se dit dans le fil, qui gardait « Un préavis a été donné ». */
+    public function test_preavis_repris_par_le_locataire_s_ecrit_dans_le_fil(): void
+    {
+        $s = $this->sceneDuBail(['start_date' => now()->subMonths(6)->toDateString(), 'end_date' => now()->addMonths(6)->toDateString()]);
+        $service = app(EarlyTerminationService::class);
+
+        $service->request($s['lease'], $s['tenant'], ['effective_date' => now()->addDays(45)->toDateString()]);
+        $service->cancel($s['lease']->fresh(), $s['tenant']);
+
+        $repris = $this->seulEvenement('lease.notice_withdrawn', $s['lease']);
+        $this->assertSame($this->salle($s['lease'])->id, $repris->conversation_id);
+        $this->assertSame([], $repris->metadata['data']);
+        $this->assertSame([], $repris->metadata['action_for']);
+        $this->assertGreaterThan($this->seulEvenement('lease.notice_given', $s['lease'])->id, $repris->id);
+    }
+
     /** Cas nominal : personne n'a signé — le locataire ET le bailleur sont attendus. */
     public function test_etat_des_lieux_sans_signature_attend_locataire_et_bailleur(): void
     {
@@ -256,7 +273,7 @@ class EvenementsDesObjetsTest extends TestCase
             'conducted_by' => $s['agent']->id,
         ]);
 
-        app(InventoryService::class)->submit($inventaire);
+        app(InventoryService::class)->submit($inventaire, $s['agent']);
 
         $attendus = $this->seulEvenement('inventory.awaiting_signature', $inventaire)->metadata['action_for'];
         $this->assertContains($s['tenant']->id, $attendus);
@@ -275,7 +292,7 @@ class EvenementsDesObjetsTest extends TestCase
             'tenant_signed' => true,
         ]);
 
-        app(InventoryService::class)->submit($inventaire);
+        app(InventoryService::class)->submit($inventaire, $s['agent']);
 
         $evenement = $this->seulEvenement('inventory.awaiting_signature', $inventaire);
         $this->assertSame($this->salle($s['lease'])->id, $evenement->conversation_id);

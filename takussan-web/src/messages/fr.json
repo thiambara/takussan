@@ -4461,18 +4461,21 @@
         "awaiting_signature": "L’état des lieux attend les signatures.",
         "returned_to_draft": "L’état des lieux est revenu en brouillon : il devra être signé de nouveau.",
         "signed_by_party": "{partie, select, tenant {Le locataire a signé l’état des lieux.} landlord {Le bailleur a signé l’état des lieux.} other {Une partie a signé l’état des lieux.}}",
-        "signed": "L’état des lieux est signé par toutes les parties."
+        "signed": "L’état des lieux est signé par toutes les parties.",
+        "disputed": "L’état des lieux a été contesté."
       },
       "lease": {
         "notice_given": "Un préavis a été donné, effectif le {date}.",
-        "renewed": "Le bail a été renouvelé à partir du {date}."
+        "renewed": "Le bail a été renouvelé à partir du {date}.",
+        "notice_withdrawn": "Le préavis a été retiré : le bail continue."
       },
       "lease_payment": {
         "due_soon": "Le loyer arrive à échéance le {date}.",
         "overdue": "Le loyer du {date} est en retard de {jours, plural, one {# jour} other {# jours}}.",
         "paid": "Le loyer a été payé.",
         "receipt_issued": "La quittance a été émise.",
-        "reminded": "Une relance a été faite pour le loyer du {date}."
+        "reminded": "Une relance a été faite pour le loyer du {date}.",
+        "cancelled": "L’échéance du {date} a été annulée : elle n’est plus à payer."
       },
       "maintenance": {
         "slot_requested": "Un autre moment a été proposé pour le passage.",
@@ -7507,7 +7510,8 @@
         "status_quote_reopened": "Décision sur le devis reprise"
       },
       "signaleePar": "Signalée par {nom}",
-      "pieces": "{photos, plural, =0 {{vocal, select, oui {un message vocal} other {}}} one {# photo{vocal, select, oui {, un message vocal} other {}}} other {# photos{vocal, select, oui {, un message vocal} other {}}}}"
+      "pieces": "{photos, plural, =0 {{vocal, select, oui {un message vocal} other {}}} one {# photo{vocal, select, oui {, un message vocal} other {}}} other {# photos{vocal, select, oui {, un message vocal} other {}}}}",
+      "passageTombe": "Le passage prévu le {date} ne tient plus."
     },
     "annulation": {
       "titre": "Annuler la demande ?",
@@ -25334,6 +25338,10 @@
         "reschedule_requested": {
           "title": "Autre créneau demandé : « {request} »",
           "body": "Le locataire propose {slots, plural, one {# autre créneau} other {# autres créneaux}} pour « {request} ». Le créneau actuel ne change pas tant que vous n'en posez pas un nouveau."
+        },
+        "schedule_dropped": {
+          "title": "Passage non assuré : « {request} »",
+          "body": "Le passage prévu le {scheduled_at} pour l’intervention « {request} » n’est plus assuré. Une nouvelle date vous sera communiquée."
         }
       },
       "maintenance_quote": {
@@ -25360,6 +25368,14 @@
         "reopened": {
           "title": "Décision reprise : {request}",
           "body": "La décision sur votre devis pour l'intervention « {request} » est reprise : il attend une nouvelle décision. Ne commencez pas les travaux."
+        },
+        "approved_by_owner": {
+          "title": "Devis approuvé par le bailleur : {request}",
+          "body": "Le bailleur a approuvé le devis pour l’intervention « {request} »."
+        },
+        "rejected_by_owner": {
+          "title": "Devis refusé par le bailleur : {request}",
+          "body": "Le bailleur a refusé le devis pour l’intervention « {request} ». Motif : {reason}"
         }
       },
       "prospect_match": {
@@ -25434,6 +25450,11 @@
         "overlaps_confirmed_stays": {
           "title": "Bail sur des séjours confirmés : {property}",
           "body": "{count, plural, one {Le bail {reference} de {property} est actif, et # séjour confirmé tombe sur ses dates, du {start_date} au {end_date}. Rien n’a été annulé : à vous de voir avec le voyageur.} other {Le bail {reference} de {property} est actif, et # séjours confirmés tombent sur ses dates, le premier du {start_date} au {end_date}. Rien n’a été annulé : à vous de voir avec les voyageurs.}}"
+        },
+        "renewed_landlord": {
+          "title": "Bail renouvelé : {reference}",
+          "body": "Votre bail pour {property} est renouvelé sous la référence {reference}, du {start_date} au {end_date}, pour un loyer de {rent}.",
+          "body_unnamed": "Votre bail pour {property} est renouvelé sous la référence {reference} à partir du {start_date}, sans date de fin, pour un loyer de {rent}."
         }
       },
       "impersonation": {
@@ -25594,12 +25615,30 @@
         "signed_pdf_available": {
           "title": "État des lieux signé : bail {reference}",
           "body": "Le locataire et le bailleur ont signé l’état des lieux du bail {reference} pour {property}. Téléchargez son PDF depuis la fiche de l’état des lieux."
+        },
+        "disputed": {
+          "title": "État des lieux contesté : bail {reference}",
+          "body": "L’état des lieux du bail {reference} pour {property} a été contesté. Ouvrez sa fiche pour lire la contestation."
+        },
+        "signature_requested": {
+          "title": "État des lieux à signer : bail {reference}",
+          "body": "L’état des lieux du bail {reference} pour {property} attend votre signature. Ouvrez sa fiche pour le relire, puis signez-le."
         }
       },
       "owner": {
         "weekly_digest": {
           "title": "Votre semaine avec {agency}",
           "body": "{agency} — loyers encaissés : {paid_count} ({paid_total}). En retard : {late_count} ({late_total}). Interventions ouvertes : {maintenance_opened}, closes : {maintenance_closed}. Visites confirmées : {visits}."
+        }
+      },
+      "commitment": {
+        "rescheduled": {
+          "title": "Engagement reporté : « {title} »",
+          "body": "L’engagement « {title} » est reporté au {due_at}."
+        },
+        "cancelled": {
+          "title": "Engagement annulé : « {title} »",
+          "body": "L’engagement « {title} » est annulé. Il n’est plus attendu."
         }
       }
     },

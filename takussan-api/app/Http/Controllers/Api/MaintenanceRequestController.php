@@ -326,6 +326,7 @@ class MaintenanceRequestController extends Controller
                     $locked,
                     $assigneeId !== null ? User::query()->findOrFail($assigneeId) : null,
                     $request->user(),
+                    keepSchedule: $scheduleChanged,
                 );
             }
 

@@ -149,8 +149,11 @@ class MaintenanceRequestService
      * `$keepQuote` (TCK-1329, P121.01, décision du porteur) : la passation du portefeuille d'un
      * membre qui quitte l'agence garde le devis du partant — l'agence le reprend, elle ne le
      * redemande pas. Tout le reste du chemin (acceptation remise à nul, événement, fil) s'applique.
+     *
+     * TCK-3749 (P321.05) — sans remplaçant, le passage prévu tombe ({@see self::dropSchedule()}), sauf `$keepSchedule` :
+     * la date vient d'être fixée dans le même envoi. D'un prestataire à l'autre, elle reste.
      */
-    public function assign(MaintenanceRequest $mr, ?User $assignee, ?User $actor, bool $keepQuote = false): MaintenanceRequest
+    public function assign(MaintenanceRequest $mr, ?User $assignee, ?User $actor, bool $keepQuote = false, bool $keepSchedule = false): MaintenanceRequest
     {
         // TCK-592 (verif-592, M2) — assigner une demande annulée ouvrait au nouveau prestataire la
         // fiche, le fil et ses notifications.
@@ -172,6 +175,7 @@ class MaintenanceRequestService
         if ($previous !== null && ! $keepQuote) {
             $this->resetQuoteOfPreviousProvider($mr, $previous);
         }
+        $dropped = $assignee === null && ! $keepSchedule ? self::dropSchedule($mr) : [];
         $mr->save();
 
         $status = $mr->status ?? MaintenanceStatus::Open;
@@ -181,7 +185,7 @@ class MaintenanceRequestService
             $status,
             $actor,
             $assignee !== null ? MaintenanceStatusChanged::CAUSE_ASSIGNED : MaintenanceStatusChanged::CAUSE_UNASSIGNED,
-            ['previous_assignee_id' => $previous],
+            ['previous_assignee_id' => $previous, ...$dropped],
         );
 
         return $mr->refresh();
@@ -239,6 +243,20 @@ class MaintenanceRequestService
         if (in_array($mr->status, self::QUOTE_RESET_FROM, true)) {
             $mr->status = MaintenanceStatus::QuoteRequested;
         }
+    }
+
+    /**
+     * TCK-3749 (P321.05) — plus personne ne tiendra le passage prévu : la date est vidée. L'ancienne part dans le contexte
+     * de l'événement, pour le journal et pour l'avis au demandeur.
+     *
+     * @return array{previous_scheduled_at?: string}
+     */
+    private static function dropSchedule(MaintenanceRequest $mr): array
+    {
+        $previous = $mr->scheduled_at;
+        $mr->scheduled_at = null;
+
+        return $previous === null ? [] : [MaintenanceStatusChanged::PREVIOUS_SCHEDULED_AT => $previous->toIso8601String()];
     }
 
     public function accept(MaintenanceRequest $mr, User $provider, ?CarbonInterface $scheduledAt = null): MaintenanceRequest
@@ -314,6 +332,7 @@ class MaintenanceRequestService
         $mr->assigned_to = null;
         $mr->accepted_at = null;
         $mr->status = MaintenanceStatus::Open;
+        $dropped = self::dropSchedule($mr);
         $mr->save();
 
         activity()
@@ -329,7 +348,7 @@ class MaintenanceRequestService
             MaintenanceStatus::Open,
             $provider,
             MaintenanceStatusChanged::CAUSE_DECLINED,
-            ['reason' => $reason, 'previous_assignee_id' => $provider->id],
+            ['reason' => $reason, 'previous_assignee_id' => $provider->id, ...$dropped],
         );
 
         return $mr->refresh();
@@ -359,6 +378,7 @@ class MaintenanceRequestService
                 $mr->assigned_to = null;
                 $mr->accepted_at = null;
                 $mr->status = MaintenanceStatus::Open;
+                $dropped = self::dropSchedule($mr);
                 $mr->save();
 
                 MaintenanceStatusChanged::dispatch(
@@ -367,7 +387,7 @@ class MaintenanceRequestService
                     MaintenanceStatus::Open,
                     $actor,
                     MaintenanceStatusChanged::CAUSE_UNASSIGNED,
-                    ['previous_assignee_id' => $provider->id],
+                    ['previous_assignee_id' => $provider->id, ...$dropped],
                 );
             });
         }

@@ -60,7 +60,8 @@ class InventorySignatureTest extends TestCase
         $response->assertJsonPath('data.tenant_signed_via_user_id', null);
         $response->assertJsonPath('data.tenant_otp_destination', null);
         $this->assertNull($inventory->refresh()->tenant_signed_ip);
-        Notification::assertNothingSent();
+        // TCK-3745 — aucun code au locataire ; le bailleur, lui, est avisé que sa signature manque.
+        Notification::assertNothingSentTo($tenantUser);
         // The raw payload must NEVER come back in the API response — only
         // the hash is exposed.
         $response->assertJsonMissingPath('data.tenant_signature_data');

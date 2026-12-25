@@ -99,7 +99,11 @@ final class CodesDuFil
         'lease_payment.paid' => ['objet' => 'lease_payment', 'nature' => self::NATURE_EVENEMENT, 'data' => ['method'], 'eteint' => self::LOYER_ATTENDU],
         // Un reçu ne s'émet que pour une échéance réglée.
         'lease_payment.receipt_issued' => ['objet' => 'lease_payment', 'nature' => self::NATURE_EVENEMENT, 'data' => [], 'eteint' => self::LOYER_ATTENDU],
+        // TCK-3743 — annulée par la sortie du bail ou son renouvellement : plus rien n'est à payer.
+        'lease_payment.cancelled' => ['objet' => 'lease_payment', 'nature' => self::NATURE_EVENEMENT, 'data' => ['due_date'], 'eteint' => self::LOYER_ATTENDU],
         'lease.notice_given' => ['objet' => 'lease', 'nature' => self::NATURE_EVENEMENT, 'data' => ['effective_date']],
+        // TCK-3747 — le préavis repris, sans date : le bail continue.
+        'lease.notice_withdrawn' => ['objet' => 'lease', 'nature' => self::NATURE_EVENEMENT, 'data' => []],
         'lease.renewed' => ['objet' => 'lease', 'nature' => self::NATURE_EVENEMENT, 'data' => ['renewed_lease_id', 'start_date']],
         'inventory.awaiting_signature' => ['objet' => 'inventory', 'nature' => self::NATURE_EVENEMENT, 'data' => ['type'], 'attend' => true],
         // TCK-2967 — une partie a signé (`party` : le CODE du rôle, `tenant` ou `landlord`) : clôt l'attente
@@ -108,6 +112,8 @@ final class CodesDuFil
         // TCK-3553 (ADR-0098) — revenu en brouillon : les signatures posées sont effacées, plus personne n'est attendu.
         'inventory.returned_to_draft' => ['objet' => 'inventory', 'nature' => self::NATURE_EVENEMENT, 'data' => ['type'], 'eteint' => ['inventory.awaiting_signature', 'inventory.signed_by_party']],
         'inventory.signed' => ['objet' => 'inventory', 'nature' => self::NATURE_EVENEMENT, 'data' => ['type'], 'eteint' => ['inventory.awaiting_signature', 'inventory.signed_by_party']],
+        // TCK-3743 — contesté : il ne se signe plus. Ni l'auteur ni le motif, un texte libre.
+        'inventory.disputed' => ['objet' => 'inventory', 'nature' => self::NATURE_EVENEMENT, 'data' => ['type'], 'eteint' => ['inventory.awaiting_signature', 'inventory.signed_by_party']],
         // `slots` : le NOMBRE d'instants proposés (une valeur simple ; la liste est dans la demande de report).
         'maintenance.slot_requested' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => ['slots'], 'attend' => true],
         'maintenance.slot_set' => ['objet' => 'maintenance_request', 'nature' => self::NATURE_EVENEMENT, 'data' => ['scheduled_at'], 'eteint' => ['maintenance.slot_requested']],

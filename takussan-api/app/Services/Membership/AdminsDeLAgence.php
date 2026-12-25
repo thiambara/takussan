@@ -39,6 +39,23 @@ final class AdminsDeLAgence
     }
 
     /**
+     * TCK-3533, TCK-3741 — le membre qui tient le dossier s'il est joignable et encore du personnel de l'agence, sinon
+     * la liste ci-dessus : l'avis ne part ni à un compte fermé, ni à qui a quitté l'agence, ni à personne.
+     *
+     * @return Collection<int, User>
+     */
+    public static function membreSinonDestinataires(?User $membre, ?int $agencyId): Collection
+    {
+        if ($agencyId === null) {
+            return collect();
+        }
+
+        return PrimaryPropertyContact::joignable($membre) && app(MembershipCapabilityResolver::class)->isStaffAt($membre, $agencyId)
+            ? collect([$membre])
+            : self::destinataires($agencyId);
+    }
+
+    /**
      * TCK-2185 (P225.01) — l'administrateur principal s'il est joignable, sinon la liste
      * ci-dessus : l'avis qu'on lui adressait ne part plus à un compte fermé, ni à personne quand
      * il a effacé le sien. Un administrateur principal joignable reste seul destinataire.
