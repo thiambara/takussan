@@ -298,6 +298,8 @@ export const CODES_ERREUR_BFF = [
   'remember_must_be_boolean',
   // TCK-3347 (P277.02) — une requête partie d'un autre site (`requete-d-un-autre-site.ts`).
   'cross_site_request',
+  // TCK-3597 (P305.07) — l'espace d'une invitation acceptée, absent des profils actifs du compte.
+  'profile_not_found',
 ] as const;
 
 export type CodeErreurBff = (typeof CODES_ERREUR_BFF)[number];
@@ -306,6 +308,7 @@ export type CodeErreurBff = (typeof CODES_ERREUR_BFF)[number];
 export const CLE_I18N_ERREUR_BFF: Record<CodeErreurBff, string> = {
   unauthenticated: 'errors.api.unauthenticated',
   invalid_profile_id: 'errors.api.invalidProfileId',
+  profile_not_found: 'errors.api.invalidProfileId',
   invalid_json_body: 'errors.api.invalidJsonBody',
   profile_id_required: 'errors.api.profileIdRequired',
   unknown_entity: 'errors.api.unknownEntity',
