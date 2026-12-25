@@ -73,7 +73,9 @@ final class AuditFamilies
             'agency_upgrade_subscription_assigned', 'deposit_refund_reversed', 'deposit_refunded',
             'duplicate_refunded', 'invoice_reminder_sent', 'late_fee_applied', 'late_fee_paid',
             'lease_payment_link_issued', 'lease_payment_link_revoked', 'open_checkout_overridden', 'payment_ignored',
-            'payment_unignored', 'payout_method_unverified', 'super_admin_agency_spotlight_granted', 'super_admin_agency_spotlight_revoked',
+            'payment_unignored', 'payout_method_unverified',
+            'service_provider_bill.recharge_changed', // TCK-3704
+            'super_admin_agency_spotlight_granted', 'super_admin_agency_spotlight_revoked',
             'super_admin_boost_cancelled', 'super_admin_boost_offered', 'super_admin_boost_product_created',
             'super_admin_boost_product_updated', 'super_admin_credits_adjusted', 'super_admin_payout_approved',
             'super_admin_payout_cancelled', 'super_admin_payout_marked_paid', 'super_admin_payout_period_closed',
@@ -153,7 +155,7 @@ final class AuditFamilies
         'money' => [
             'Billing', 'LeasePayment', 'LeasePaymentReminder', 'BankStatementLine', 'BankStatement', 'Invoice', 'Credits',
             'Boost', 'AgencySpotlight', 'BookingPayment', 'Payout', 'PayoutMethod', 'PlatformPayout', 'AgencySubscription',
-            'Plan', 'CommissionEntry',
+            'Plan', 'CommissionEntry', 'ServiceProviderBill',
         ],
         'settings' => ['Integration', 'Announcement', 'Setting', 'FeatureFlag'],
         'moderation' => ['Review'],

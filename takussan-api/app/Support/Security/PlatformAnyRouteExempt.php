@@ -407,6 +407,7 @@ final class PlatformAnyRouteExempt
         SavedSearchController::class.'@unsubscribe' => self::PUBLIC,
         SavedSearchController::class.'@update' => self::NON_GARDE,
         SavedSearchController::class.'@viewed' => self::NON_GARDE,
+        ServiceProviderBillController::class.'@recharge' => self::NON_GARDE,
         ServiceProviderBillController::class.'@reject' => self::NON_GARDE,
         ServiceProviderBillController::class.'@submit' => self::NON_GARDE,
         ServiceProviderBillController::class.'@validateBill' => self::NON_GARDE,

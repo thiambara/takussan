@@ -1,0 +1,34 @@
+<?php
+
+namespace App\Services\Maintenance;
+
+use App\Models\ServiceProviderBill;
+use App\Models\User;
+
+/**
+ * TCK-3704 (P314.03) — les lignes d'audit d'une facture d'intervention : qui a changé quoi. L'agence de la ligne vient
+ * de la facture (`AuditAgencyResolver`).
+ */
+final class JournalDesFacturesDIntervention
+{
+    public const RECHARGE_CHANGED_EVENT = 'service_provider_bill.recharge_changed';
+
+    public function refacturationModifiee(ServiceProviderBill $facture, User $acteur, bool $avant): void
+    {
+        $this->ecrire($facture, $acteur, self::RECHARGE_CHANGED_EVENT, 'Refacturation au bailleur modifiée', [
+            'old_rechargeable_to_landlord' => $avant,
+            'new_rechargeable_to_landlord' => (bool) $facture->rechargeable_to_landlord,
+        ]);
+    }
+
+    /** @param  array<string, mixed>  $proprietes */
+    private function ecrire(ServiceProviderBill $facture, User $acteur, string $evenement, string $texte, array $proprietes): void
+    {
+        activity('ServiceProviderBill')
+            ->performedOn($facture)
+            ->causedBy($acteur)
+            ->event($evenement)
+            ->withProperties(['reference' => $facture->reference_number, ...$proprietes])
+            ->log($texte);
+    }
+}

@@ -241,6 +241,7 @@ agence POST api/reviews/moderate-batch
 agence POST api/reviews/{review}/reply
 agence POST api/reviews/{review}/report
 agence POST api/service-provider-bills/{serviceProviderBill}/pay
+agence POST api/service-provider-bills/{serviceProviderBill}/recharge
 agence POST api/service-provider-bills/{serviceProviderBill}/reject
 agence POST api/service-provider-bills/{serviceProviderBill}/submit
 agence POST api/service-provider-bills/{serviceProviderBill}/validate

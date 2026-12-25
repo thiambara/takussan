@@ -878,11 +878,14 @@ return [
         'prepare' => 'The payee of a payout cannot prepare it.',
     ],
     'service_provider_bill' => [
+        // TCK-3704 (P314.03).
+        'already_imputed' => 'This invoice is already deducted from a landlord payout: its recharge can no longer change.',
         'already_in_payout' => 'This maintenance bill is already in an ongoing payout.',
         // TCK-2911 (ADR-0120 § 1) — « Facturer » depuis le brouillon seulement.
         'not_draft' => 'This maintenance bill has already been sent.',
         'not_payable' => 'Only a validated maintenance bill can be paid.',
         'not_pending' => 'This maintenance bill is no longer awaiting validation.',
+        'recharge_not_validated' => 'Recharging to the landlord is chosen at validation, then corrected on a validated or paid invoice.',
         'request_not_completed' => 'The work on this maintenance request is not delivered (contested, resumed or cancelled): its bill cannot be validated, paid or recharged.',
     ],
     'session' => [

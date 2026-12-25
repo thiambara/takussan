@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Base\Controller;
 use App\Http\Requests\Api\PayServiceProviderBillRequest;
+use App\Http\Requests\Api\RechargeServiceProviderBillRequest;
 use App\Http\Requests\Api\RejectServiceProviderBillRequest;
 use App\Http\Requests\Api\SubmitServiceProviderBillRequest;
 use App\Http\Requests\Api\ValidateServiceProviderBillRequest;
@@ -13,6 +14,7 @@ use App\Models\Enums\Currency;
 use App\Models\Enums\ServiceProviderBillStatus;
 use App\Models\ServiceProviderBill;
 use App\Services\Maintenance\GestesDeLaFactureDIntervention;
+use App\Services\Maintenance\JournalDesFacturesDIntervention;
 use App\Services\Model\PayoutService;
 use App\Support\Http\ParametreUnique;
 use App\Support\SegregationOfDuties;
@@ -30,6 +32,7 @@ class ServiceProviderBillController extends Controller
     public function __construct(
         private readonly PayoutService $payouts,
         private readonly GestesDeLaFactureDIntervention $gestes,
+        private readonly JournalDesFacturesDIntervention $journal,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -136,6 +139,31 @@ class ServiceProviderBillController extends Controller
             'validated_by_id' => $request->user()->id,
             'validated_at' => now(),
         ]);
+
+        return $this->fiche($bill, $request);
+    }
+
+    /**
+     * TCK-3704 (P314.03) — « Refacturer au bailleur » se corrige après la validation, tant qu'aucun reversement au
+     * bailleur ne porte la facture. Sous le verrou que prend aussi la préparation de ce reversement.
+     */
+    public function recharge(RechargeServiceProviderBillRequest $request, ServiceProviderBill $serviceProviderBill): JsonResponse
+    {
+        SegregationOfDuties::assertDistinct($request->user(), [$serviceProviderBill->provider_id], SegregationOfDuties::STEP_APPROVE);
+
+        $bill = DB::transaction(function () use ($request, $serviceProviderBill): ServiceProviderBill {
+            $locked = ServiceProviderBill::query()->whereKey($serviceProviderBill->id)->lockForUpdate()->firstOrFail();
+            abort_code_unless(in_array($locked->status, ServiceProviderBill::CHARGED_TO_LANDLORD_STATUSES, true), 422, 'service_provider_bill.recharge_not_validated');
+            abort_code_if($locked->imputed_payout_id !== null, 409, 'service_provider_bill.already_imputed');
+
+            $before = $locked->rechargeable_to_landlord;
+            $locked->update(['rechargeable_to_landlord' => $request->boolean('rechargeable_to_landlord')]);
+            if ($locked->rechargeable_to_landlord !== $before) {
+                $this->journal->refacturationModifiee($locked, $request->user(), $before);
+            }
+
+            return $locked->refresh();
+        });
 
         return $this->fiche($bill, $request);
     }

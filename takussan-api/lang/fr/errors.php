@@ -878,11 +878,14 @@ return [
         'prepare' => 'Le bénéficiaire d\'un reversement ne peut pas le préparer.',
     ],
     'service_provider_bill' => [
+        // TCK-3704 (P314.03).
+        'already_imputed' => 'Cette facture est déjà retenue sur un reversement au bailleur : sa refacturation ne change plus.',
         'already_in_payout' => 'Cette facture d\'intervention est déjà dans un reversement en cours.',
         // TCK-2911 (ADR-0120 § 1) — « Facturer » depuis le brouillon seulement.
         'not_draft' => 'Cette facture d\'intervention a déjà été envoyée.',
         'not_payable' => 'Seule une facture d\'intervention validée se paie.',
         'not_pending' => 'Cette facture d\'intervention n\'attend plus de validation.',
+        'recharge_not_validated' => 'La refacturation au bailleur se choisit à la validation, puis se corrige sur une facture validée ou payée.',
         'request_not_completed' => 'Le travail de cette intervention n\'est pas rendu (contestée, reprise ou annulée) : sa facture ne se valide, ne se paie ni ne se refacture.',
     ],
     'session' => [

@@ -75,9 +75,9 @@ class GestesDeLaFactureDInterventionTest extends TestCase
         ]);
     }
 
-    private function reversement(ServiceProviderBill $facture, PayoutStatus $statut): void
+    private function reversement(ServiceProviderBill $facture, PayoutStatus $statut): Payout
     {
-        Payout::query()->create([
+        return Payout::query()->create([
             'service_provider_bill_id' => $facture->id,
             'agency_id' => $this->agence->id,
             'landlord_id' => $facture->provider_id,
@@ -108,6 +108,7 @@ class GestesDeLaFactureDInterventionTest extends TestCase
             'validée, du lecteur admin' => $this->facture('validated', prestataire: $adminPrestataire),
             'validée, en reversement' => $enReversement,
             'validée, reversement annulé' => $reversementAnnule,
+            'validée, imputée au bailleur' => $this->facture('validated', ['imputed_payout_id' => $this->reversement($this->facture('paid'), PayoutStatus::Completed)->id]),
             'rejetée' => $this->facture('rejected'),
             'payée' => $this->facture('paid'),
             'annulée' => $this->facture('cancelled'),
@@ -130,7 +131,7 @@ class GestesDeLaFactureDInterventionTest extends TestCase
                 ->pluck('abilities', 'id');
             foreach ($factures as $etat => $facture) {
                 $verdicts = [];
-                foreach (['validate' => [], 'reject' => ['rejection_reason' => 'Non conforme'], 'pay' => []] as $geste => $corps) {
+                foreach (['validate' => [], 'reject' => ['rejection_reason' => 'Non conforme'], 'pay' => [], 'recharge' => ['rechargeable_to_landlord' => true]] as $geste => $corps) {
                     DB::beginTransaction();
                     $verdicts[$geste] = $this->postJson("/api/service-provider-bills/{$facture->id}/{$geste}", $corps)->isSuccessful();
                     DB::rollBack();
@@ -144,9 +145,12 @@ class GestesDeLaFactureDInterventionTest extends TestCase
         // Des verdicts attendus en clair : sans eux, une API qui refuserait tout passerait.
         $this->assertSame(['validate', 'reject'], $permis['admin']['à valider']);
         $this->assertSame(['reject'], $permis['admin']['à valider, travail contesté']);
-        $this->assertSame(['pay'], $permis['admin']['validée']);
-        $this->assertSame([], $permis['admin']['validée, en reversement']);
-        $this->assertSame(['pay'], $permis['admin']['validée, reversement annulé']);
+        $this->assertSame(['pay', 'recharge'], $permis['admin']['validée']);
+        // TCK-3704 — un reversement au PRESTATAIRE ne fige pas la refacturation, un reversement au bailleur si.
+        $this->assertSame(['recharge'], $permis['admin']['validée, en reversement']);
+        $this->assertSame(['recharge'], $permis['admin']['payée']);
+        $this->assertSame(['pay'], $permis['admin']['validée, imputée au bailleur']);
+        $this->assertSame(['pay', 'recharge'], $permis['admin']['validée, reversement annulé']);
         $this->assertSame([], $permis['admin prestataire']['à valider, du lecteur admin']);
         $this->assertSame([], $permis['admin prestataire']['validée, du lecteur admin']);
         $this->assertSame([], array_merge(...array_values($permis['sans payouts.create'])));
@@ -157,9 +161,9 @@ class GestesDeLaFactureDInterventionTest extends TestCase
         $this->actingWithStepUp($this->agencyAdmin($this->agence));
 
         $this->postJson("/api/service-provider-bills/{$this->facture('pending_validation')->id}/validate")->assertOk()
-            ->assertJsonPath('data.abilities', ['validate' => false, 'reject' => false, 'pay' => true]);
+            ->assertJsonPath('data.abilities', ['validate' => false, 'reject' => false, 'pay' => true, 'recharge' => true]);
         $this->postJson("/api/service-provider-bills/{$this->facture('pending_validation')->id}/reject", ['rejection_reason' => 'Non'])->assertOk()
-            ->assertJsonPath('data.abilities', ['validate' => false, 'reject' => false, 'pay' => false]);
+            ->assertJsonPath('data.abilities', ['validate' => false, 'reject' => false, 'pay' => false, 'recharge' => false]);
     }
 
     public function test_la_liste_ne_sert_les_aptitudes_que_demandees_et_sans_requete_par_ligne(): void

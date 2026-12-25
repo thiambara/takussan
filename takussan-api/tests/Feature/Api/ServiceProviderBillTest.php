@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api;
 
+use App\Models\Activity;
 use App\Models\Agency;
 use App\Models\Enums\Capability;
 use App\Models\Enums\MaintenanceStatus;
@@ -13,6 +14,7 @@ use App\Models\Profiles\ServiceProviderProfile;
 use App\Models\Property;
 use App\Models\ServiceProviderBill;
 use App\Models\User;
+use App\Services\Payout\PayoutCalculator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -284,5 +286,71 @@ class ServiceProviderBillTest extends TestCase
             ->assertCreated()->json('data.id');
 
         $this->assertSame('2030-11-20 10:00:00', Payout::query()->findOrFail($id)->getRawOriginal('scheduled_at'));
+    }
+
+    /**
+     * TCK-3704 (P314.03) — le choix « Refacturer au bailleur » se corrige après la validation, tant qu'aucun
+     * reversement au bailleur ne porte la facture : le reversement suivant le suit.
+     */
+    public function test_la_refacturation_se_corrige_tant_qu_aucun_reversement_au_bailleur_ne_l_impute(): void
+    {
+        $agency = $this->moneyAgency();
+        $landlord = $this->landlordOf($agency);
+        $lease = $this->leaseOf($agency, $landlord, 10);
+        $request = $this->request($agency, $this->provider($agency), ['property_id' => $lease->property_id]);
+        $request->update(['status' => MaintenanceStatus::Completed]);
+        $this->envoyee($request);
+        $bill = ServiceProviderBill::query()->sole();
+        $proposees = fn (): int => app(PayoutCalculator::class)->rechargeableBills((int) $agency->id, (int) $landlord->id)->count();
+
+        $admin = $this->agencyAdmin($agency);
+        $this->actingWithStepUp($admin);
+        $url = "/api/service-provider-bills/{$bill->id}/recharge";
+        $this->postJson($url, ['rechargeable_to_landlord' => false])->assertStatus(422)
+            ->assertJsonPath('code', 'service_provider_bill.recharge_not_validated');
+        $this->postJson("/api/service-provider-bills/{$bill->id}/validate", ['rechargeable_to_landlord' => false])->assertOk();
+        $this->assertSame(0, $proposees());
+
+        $this->postJson($url)->assertStatus(422)->assertJsonValidationErrors('rechargeable_to_landlord');
+        $this->postJson($url, ['rechargeable_to_landlord' => true])->assertOk()
+            ->assertJsonPath('data.rechargeable_to_landlord', true)
+            ->assertJsonPath('data.status', 'validated');
+        $this->assertSame(1, $proposees());
+        // Le même choix une seconde fois ne change rien, et n'écrit pas de seconde ligne.
+        $this->postJson($url, ['rechargeable_to_landlord' => true])->assertOk();
+
+        $ligne = Activity::query()->where('event', 'service_provider_bill.recharge_changed')->sole();
+        $this->assertSame((int) $admin->id, (int) $ligne->causer_id);
+        $this->assertSame((int) $agency->id, $ligne->agency_id);
+        $this->assertSame([false, true], [$ligne->properties['old_rechargeable_to_landlord'], $ligne->properties['new_rechargeable_to_landlord']]);
+
+        [$rent] = $this->septemberOf($lease);
+        $payout = $this->postJson('/api/payouts', [
+            'landlord_id' => $landlord->id,
+            'lease_payment_ids' => [$rent->id],
+            'service_provider_bill_ids' => [$bill->id],
+        ])->assertCreated();
+        $this->assertEquals(50000, $payout->json('data.fees_amount'));
+
+        $this->postJson($url, ['rechargeable_to_landlord' => false])->assertStatus(409)
+            ->assertJsonPath('code', 'service_provider_bill.already_imputed');
+        $this->assertTrue($bill->fresh()->rechargeable_to_landlord);
+    }
+
+    /** TCK-3704 — « par qui peut valider » : ni le prestataire, ni le personnel sans `payouts.create`, ni l'agence voisine. */
+    public function test_seul_qui_peut_valider_corrige_la_refacturation(): void
+    {
+        $agency = $this->moneyAgency();
+        $provider = $this->agencyAdmin($agency);
+        $request = $this->request($agency, $provider);
+        $request->update(['status' => MaintenanceStatus::Completed]);
+        $bill = ServiceProviderBill::query()->sole();
+        $bill->forceFill(['status' => 'validated'])->save();
+
+        foreach (['prestataire admin' => $provider, 'sans payouts.create' => $this->agentWithout($agency, Capability::PayoutsCreate), 'voisin' => $this->agencyAdmin($this->moneyAgency())] as $qui => $intrus) {
+            $this->actingWithStepUp($intrus);
+            $this->postJson("/api/service-provider-bills/{$bill->id}/recharge", ['rechargeable_to_landlord' => false])->assertForbidden();
+            $this->assertTrue($bill->fresh()->rechargeable_to_landlord, $qui);
+        }
     }
 }
