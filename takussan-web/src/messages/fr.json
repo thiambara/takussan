@@ -23707,6 +23707,10 @@
       "timeLabel": "Heure",
       "dateAtTime": "{date} à {time}"
     },
+    "finDEnvoi": {
+      "titre": "C’est enregistré",
+      "ouvrir": "Ouvrir"
+    },
     "toast": {
       "close": "Fermer la notification"
     },

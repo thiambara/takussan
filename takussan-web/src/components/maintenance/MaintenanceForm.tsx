@@ -28,6 +28,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
 import { useApiForm } from '@/hooks/useApiForm';
+import { useFinDEnvoi } from '@/hooks/useFinDEnvoi';
 import {
   maintenanceCreateSchema,
   type MaintenanceCreateInput,
@@ -63,6 +64,7 @@ export function MaintenanceForm({
   const tCategory = useTranslations('maintenance.category');
   const tCommon = useTranslations('common');
   const router = useRouter();
+  const finDEnvoi = useFinDEnvoi();
   const create = useCreateMaintenanceRequest();
   const uploadPhotos = useUploadMaintenancePhotos();
   const toast = useToast();
@@ -108,7 +110,7 @@ export function MaintenanceForm({
       return res;
     },
     onSuccess: (res) => {
-      router.push(`/app/maintenance/${res.data.id}`);
+      finDEnvoi(`/app/maintenance/${res.data.id}`);
     },
   });
 
