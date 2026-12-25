@@ -6534,6 +6534,10 @@
         "confirmed": "It will be cancelled, and the applicant notified.",
         "pending": "It will be declined, and the applicant notified."
       },
+      "fermerAideSansAvis": {
+        "confirmed": "It will be cancelled. This customer has no account: please let them know yourself.",
+        "pending": "It will be declined. This customer has no account: please let them know yourself."
+      },
       "annuler": "Cancel",
       "confirmer": "Abandon the draft",
       "enCours": "Abandoning…",
@@ -13679,7 +13683,8 @@
           "expired": "Counter-offer expired"
         },
         "toast": "Counter-offer sent to {prenom}",
-        "gesteCourt": "Edit"
+        "gesteCourt": "Edit",
+        "sansCompte": "No counter-offer possible: this customer has no account and could not answer it."
       },
       "nuitsDuBien": {
         "titre": "Property nights · {mois}",
@@ -13761,7 +13766,8 @@
           "relationship_to_tenant": "e.g. Father, employer"
         }
       },
-      "bienSupprime": "This property has been deleted: the request can no longer be accepted. Decline it to let the client know."
+      "bienSupprime": "This property has been deleted: the request can no longer be accepted. Decline it to let the client know.",
+      "bienSupprimeSansAvis": "This property was deleted: the request can no longer be accepted. This customer has no account: decline it, then let them know yourself."
     },
     "feuilles": {
       "paiement": {
@@ -13805,8 +13811,12 @@
           },
           "aide": "Optional, except for “Other”. The reason is sent along with this message.",
           "envoyer": "Decline and notify {prenom}",
-          "message": "Message to {prenom}"
-        }
+          "message": "Message to {prenom}",
+          "precision": "Note",
+          "aideSms": "Optional, except for “Other”. This customer has no account: they get the reason by SMS, not this message.",
+          "aideSansAvis": "Optional, except for “Other”. The reason and this note stay on the booking."
+        },
+        "clientAPrevenir": "This customer has no account: please let them know yourself."
       },
       "contreOffre": {
         "titre": "{modifier, select, oui {Edit the counter-offer} other {Counter-offer}}",

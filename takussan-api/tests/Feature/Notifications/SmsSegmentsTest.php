@@ -3,6 +3,7 @@
 namespace Tests\Feature\Notifications;
 
 use App\Domain\Notifications\NotificationCode;
+use App\Models\Enums\BookingRejectionReason;
 use App\Services\Notifications\NotificationRenderer;
 use App\Services\Notifications\Sms\SmsSegmentCalculator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -94,6 +95,14 @@ class SmsSegmentsTest extends TestCase
             $jeux[] = [$this->params($code, $withOptional), self::MAX_SEGMENTS];
         }
         if ($code->variantParams() === []) {
+            return $jeux;
+        }
+        // TCK-3619 — le refus annoncé à un client sans compte : chaque motif codé tient dans le plafond commun.
+        if ($code === NotificationCode::BookingRejected) {
+            foreach (BookingRejectionReason::cases() as $motif) {
+                $jeux[] = [$this->params($code, false) + ['contact_reason' => $motif->value], self::MAX_SEGMENTS];
+            }
+
             return $jeux;
         }
         $avecLiens = array_key_exists('payment_url', $code->optionalParams());

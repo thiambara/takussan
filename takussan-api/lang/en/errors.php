@@ -139,6 +139,7 @@ return [
         // TCK-2873 (ADR-0110 § 5)
         'counter_offer_expired' => 'This counter-offer has expired: it can no longer be accepted or declined.',
         'counter_offer_not_allowed' => 'Only a pending purchase offer can receive a counter-offer.',
+        'counter_offer_customer_without_account' => 'This customer has no account and could not answer a counter-offer.',
         'counter_offer_not_open' => 'This counter-offer no longer awaits an answer: it was replaced, already answered, or the offer is no longer pending.',
         // TCK-2579
         'customer_required' => 'A booking recorded by the agency must name a customer.',

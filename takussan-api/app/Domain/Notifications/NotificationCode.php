@@ -773,7 +773,8 @@ enum NotificationCode: string
             self::VisitNoShow => ['url' => self::PARAM_URL],
             // TCK-2874 (ADR-0110 § 7) — le motif codé et la précision du personnel : absents d'un
             // refus d'avant ou sans motif (le texte de base, sans « Motif : »).
-            self::BookingRejected => ['reason_code' => self::PARAM_BOOKING_REJECTION_REASON, 'message' => self::PARAM_TEXT],
+            // TCK-3619 — `contact_reason` : le motif codé seul, vers un client sans compte (variante `contact`).
+            self::BookingRejected => ['reason_code' => self::PARAM_BOOKING_REJECTION_REASON, 'message' => self::PARAM_TEXT, 'contact_reason' => self::PARAM_BOOKING_REJECTION_REASON],
             default => [],
         };
     }
@@ -824,10 +825,16 @@ enum NotificationCode: string
      * WhatsApp hors fenêtre cherche le gabarit de `<code>.<variante>`, qui n'existe pas : il retombe
      * sur le SMS plutôt que d'envoyer le gabarit du loyer seul.
      *
+     * TCK-3619 — `contact` : le refus d'une demande annoncé à un client sans compte, dont le SMS dit le motif
+     * codé ; celui d'un compte ne le dit pas, l'e-mail et la cloche le portent.
+     *
      * @param  array<string, mixed>  $params
      */
     public function variant(array $params): ?string
     {
+        if ($this === self::BookingRejected) {
+            return is_string($params['contact_reason'] ?? null) ? 'contact' : null;
+        }
         if (! in_array($this, [self::LeasePaymentDueSoon, self::LeasePaymentOverdue, self::LeasePaymentOverdueLandlord], true)
             || ! is_array($params['charges'] ?? null)) {
             return null;
@@ -847,6 +854,7 @@ enum NotificationCode: string
         return match ($this) {
             self::LeasePaymentDueSoon, self::LeasePaymentOverdue => ['rent', 'charges', 'charges_url'],
             self::LeasePaymentOverdueLandlord => ['rent', 'charges'],
+            self::BookingRejected => ['contact_reason'],
             default => [],
         };
     }
@@ -944,7 +952,9 @@ enum NotificationCode: string
             self::VisitNoShow /* TCK-2871 : transactionnel, la suite de sa visite */,
             self::LeadAcknowledged => true,
             // TCK-2579 — transactionnel : une demande enregistrée en son nom, qu'il peut annuler.
-            self::BookingRecordedOnBehalf => true,
+            self::BookingRecordedOnBehalf,
+            // TCK-3619 — et ce que cette demande devient.
+            self::BookingConfirmed, self::BookingRejected, self::BookingCancelled => true,
             default => false,
         };
     }

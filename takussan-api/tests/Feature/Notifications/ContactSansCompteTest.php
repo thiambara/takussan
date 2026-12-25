@@ -303,6 +303,7 @@ class ContactSansCompteTest extends TestCase
     {
         $this->expectException(LogicException::class);
 
-        app(NotificationService::class)->send($this->contact(), NotificationCode::BookingConfirmed, []);
+        // TCK-3619 — l'acceptation atteint désormais un contact ; la demande reçue par l'agence, jamais.
+        app(NotificationService::class)->send($this->contact(), NotificationCode::BookingCreated, []);
     }
 }

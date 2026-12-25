@@ -121,6 +121,16 @@ describe('<AbandonnerLeBrouillon>', () => {
     toastAdd.mockReset();
   });
 
+  it.each([
+    ['confirmed', 'none', 'Elle sera annulée. Ce client n\'a pas de compte : prévenez-le vous-même.'],
+    ['pending', 'none', 'Elle sera refusée. Ce client n\'a pas de compte : prévenez-le vous-même.'],
+    ['confirmed', 'sms', 'Elle sera annulée, et le candidat prévenu.'],
+    ['pending', 'account', 'Elle sera refusée, et le candidat prévenu.'],
+  ] as const)('TCK-3619 — candidature %s, client joint par « %s » : %s', (status, customer_reach, aide) => {
+    monter(bail({ origin_booking: { id: 31, status, customer_reach } }));
+    expect(screen.getByText(aide)).toBeInTheDocument();
+  });
+
   it('dit l’effet, nomme la candidature d’origine, et sa case est décochée', () => {
     monter();
 
