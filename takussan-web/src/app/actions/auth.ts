@@ -2,10 +2,13 @@
 
 import { cache } from 'react';
 import { revalidatePath } from 'next/cache';
+import { headers } from 'next/headers';
 import { ApiError, refusDAction, type RefusDAction } from '@/lib/api';
 import { getMe, resendVerification, updateProfile, UpdateProfilePayload } from '@/lib/auth';
+import { ENTETE_ADRESSE_DEMANDEE } from '@/lib/constants';
 import { IMPERSONATION_REPRISE } from '@/lib/impersonation';
 import { getOperatorActiveProfileId, getOperatorToken, getToken, impersonationSansJeton } from '@/lib/session';
+import { avecRedirection } from '@/lib/redirection-interne';
 import { utilisateurDuRendu } from '@/lib/utilisateur-du-rendu';
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
@@ -105,6 +108,11 @@ export async function updateProfileAction(
   }
 }
 
+/** P316.05 (TCK-3718) — `session-expired`, avec la page demandée : la connexion y ramène. */
+async function sortieDeSession(): Promise<string> {
+  return avecRedirection('/api/auth/session-expired', (await headers()).get(ENTETE_ADRESSE_DEMANDEE));
+}
+
 // Memoized per-request so layouts and pages can both call getMeAction()
 // without triggering duplicate HTTP requests to the API. TCK-1374 (P138.02) — la lecture elle-même
 // est `utilisateurDuRendu`, que la mise en page racine partage : un seul `/api/auth/me` par document.
@@ -117,7 +125,7 @@ const cachedGetMe = cache(async () => {
       // getMeAction is called during RSC render from layouts/pages, where
       // cookies() is read-only. Redirect to a Route Handler that clears
       // the stale cookie and bounces to /auth/login.
-      redirect('/api/auth/session-expired');
+      redirect(await sortieDeSession());
     }
     throw err;
   }
@@ -149,7 +157,7 @@ const cachedGetMeOperateur = cache(async () => {
     return await getMe(token, await getOperatorActiveProfileId());
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) {
-      redirect('/api/auth/session-expired');
+      redirect(await sortieDeSession());
     }
     throw err;
   }
