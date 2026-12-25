@@ -21,7 +21,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { FormError, FormGlobalError } from '@/components/forms/FormError';
 import { traduireChampsErreurs } from '@/lib/schemas/messages';
 import { cn } from '@/lib/utils';
-import { cibleDeLigne, cibleVoisine, placeDeLaLigne, repliDeLaListe } from '@/lib/focus-de-ligne';
+import { cibleDeLigne, cibleVoisine, controleDeLigne, placeDeLaLigne, repliDeLaListe } from '@/lib/focus-de-ligne';
 import { useAnnonce } from '@/hooks/useAnnonce';
 import { useFocusDemande } from '@/hooks/useFocusDemande';
 import { useTraducteurValidation } from '@/hooks/useTraducteurValidation';
@@ -131,7 +131,12 @@ export function TagsManager({ initialTags }: TagsManagerProps) {
     setRowError(null);
   };
 
-  const cancelEdit = () => {
+  /** P306.05 — le champ se ferme : le focus revient à « Renommer », ou à un élément stable si la recherche écarte la ligne. */
+  const cancelEdit = (tag: EquipementDeConsole) => {
+    demanderLeFocus(
+      () => controleDeLigne(LISTE_DES_ETIQUETTES, String(tag.id)) ?? cibleVoisine({ liste: LISTE_DES_ETIQUETTES, voisines: [] }),
+      document.activeElement,
+    );
     setEditingId(null);
     setEditingName('');
     setRowError(null);
@@ -140,7 +145,7 @@ export function TagsManager({ initialTags }: TagsManagerProps) {
   const commitEdit = (tag: EquipementDeConsole) => {
     const trimmed = editingName.trim();
     if (trimmed === '' || trimmed === tag.name) {
-      cancelEdit();
+      cancelEdit(tag);
       return;
     }
     startTransition(async () => {
@@ -150,7 +155,7 @@ export function TagsManager({ initialTags }: TagsManagerProps) {
         return;
       }
       setTags((prev) => prev.map((e) => (e.id === tag.id ? fusionnerLigne(e, result.data) : e)));
-      cancelEdit();
+      cancelEdit(tag);
     });
   };
 
@@ -315,7 +320,7 @@ export function TagsManager({ initialTags }: TagsManagerProps) {
                           onChange={(e) => setEditingName(e.target.value)}
                           onKeyDown={(e) => {
                             if (e.key === 'Enter') commitEdit(tag);
-                            if (e.key === 'Escape') cancelEdit();
+                            if (e.key === 'Escape') cancelEdit(tag);
                           }}
                           aria-label={t('actions.renameField', { name: tag.name })}
                         />
@@ -345,10 +350,10 @@ export function TagsManager({ initialTags }: TagsManagerProps) {
                       <Geste geste={GESTE_SUPER_ADMIN}>
                         {isEditing ? (
                           <div className="flex justify-end gap-2">
-                            <Button type="button" size="sm" onClick={() => commitEdit(tag)} disabled={isPending}>
+                            <Button type="button" size="sm" onClick={() => commitEdit(tag)} enAttente={isPending}>
                               {tCommon('save')}
                             </Button>
-                            <Button type="button" size="sm" variant="ghost" onClick={cancelEdit} disabled={isPending}>
+                            <Button type="button" size="sm" variant="ghost" onClick={() => cancelEdit(tag)} enAttente={isPending}>
                               {tCommon('cancel')}
                             </Button>
                           </div>

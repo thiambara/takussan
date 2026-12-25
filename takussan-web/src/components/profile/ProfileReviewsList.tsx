@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { MessageSquareQuote, SlidersHorizontal, Star, UserRound } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { EmptyState, ErrorState } from '@/components/feedback';
@@ -40,6 +40,7 @@ import { isAgencyAdmin, isAgent, isOwner, isServiceProvider } from '@/lib/roles'
 import { formatDate } from '@/lib/format';
 import { REVIEW_CONTENT_MAX, REVIEW_REPLY_MAX } from '@/lib/review-limits';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
+import { useFocusDemande } from '@/hooks/useFocusDemande';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import type { UserRole } from '@/types/user';
 import type { Locale } from '@/i18n/config';
@@ -718,6 +719,9 @@ function ReceivedReviewCard({ review }: { readonly review: Review }) {
   const [draft, setDraft] = useState(review.reply_content ?? '');
   const [error, setError] = useState<string | null>(null);
   const fieldId = useId();
+  // P306.05 — la réponse fermée, le focus revient au bouton qui l'a ouverte.
+  const ouvrir = useRef<HTMLButtonElement>(null);
+  const demanderLeFocus = useFocusDemande();
   const pending = review.status === 'pending';
 
   async function handleReply(e: React.FormEvent) {
@@ -727,9 +731,11 @@ function ReceivedReviewCard({ review }: { readonly review: Review }) {
       setError(t('replyRequired'));
       return;
     }
+    const depuis = document.activeElement;
     try {
       await replyReview.mutateAsync({ reviewId: review.id, reply_content: content });
       setEditing(false);
+      demanderLeFocus(() => ouvrir.current, depuis);
       setError(null);
       toast.add({ title: t('replyToastTitle'), description: t('replyToastDescription'), type: 'success' });
     } catch (err) {
@@ -796,7 +802,7 @@ function ReceivedReviewCard({ review }: { readonly review: Review }) {
           />
           {error ? <p id={`${fieldId}-error`} role="alert" className="text-sm text-destructive">{error}</p> : null}
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" size="sm" disabled={replyReview.isPending}>{t('replySubmit')}</Button>
+            <Button type="submit" size="sm" enAttente={replyReview.isPending}>{t('replySubmit')}</Button>
             <Button
               type="button"
               size="sm"
@@ -805,6 +811,7 @@ function ReceivedReviewCard({ review }: { readonly review: Review }) {
                 setEditing(false);
                 setDraft(review.reply_content ?? '');
                 setError(null);
+                demanderLeFocus(() => ouvrir.current, document.activeElement);
               }}
             >
               {t('replyCancel')}
@@ -817,7 +824,7 @@ function ReceivedReviewCard({ review }: { readonly review: Review }) {
         // autre agence ou le publieur retiré voient l'avis, sans le geste que l'API refuserait.
         pending || !review.can_reply ? null : (
           <div className="mt-4 flex flex-wrap items-center gap-3">
-            <Button type="button" size="sm" onClick={() => setEditing(true)}>
+            <Button ref={ouvrir} type="button" size="sm" onClick={() => setEditing(true)}>
               {review.reply_content ? t('editReply') : t('reply')}
             </Button>
           </div>

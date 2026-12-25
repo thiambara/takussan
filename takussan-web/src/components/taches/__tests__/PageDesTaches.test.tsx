@@ -237,3 +237,59 @@ describe('P306.04 — une tâche cochée depuis la liste : le focus et la phrase
     expect(annonce()).toBeNull();
   });
 });
+
+describe('P306.05 — la fiche : où va le focus quand une édition se ferme', () => {
+  async function ouvrirLaFiche() {
+    auRegime('panneau');
+    const user = monterLaListe();
+    await screen.findByText('Tâche 2');
+    await user.click(ouvre(2));
+    const fiche = await screen.findByRole('dialog');
+    return { user, bouton: (name: string) => within(fiche).getByRole('button', { name }), champ: () => within(fiche).getByRole('textbox', { name: TITRE }) };
+  }
+  const TITRE = 'Titre de la tâche';
+  const envois = () => api.appels().filter((a) => a.methode !== 'GET');
+
+  it.each([
+    ['enregistré par Entrée', ' bis', 1],
+    ['laissé tel quel', '', 0],
+  ])('titre %s : « Modifier le titre »', async (_cas, ajout, envoyes) => {
+    const { user, bouton, champ } = await ouvrirLaFiche();
+    await user.click(bouton('Modifier le titre'));
+    if (ajout) await user.type(champ(), ajout);
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(bouton('Modifier le titre')).toHaveFocus());
+    expect(envois()).toHaveLength(envoyes);
+  });
+
+  it('titre refusé : le champ reste ouvert, le focus dedans', async () => {
+    const { user, bouton, champ } = await ouvrirLaFiche();
+    api.refuser('PATCH', '/api/tasks/2', 403);
+    await user.click(bouton('Modifier le titre'));
+    await user.type(champ(), ' bis');
+    bouton('Enregistrer').focus();
+    await user.keyboard('{Enter}');
+    await screen.findByRole('alert');
+    expect(champ().closest('form')).toContainElement(document.activeElement as HTMLElement);
+  });
+
+  it('« Supprimer la tâche » mène à « Annuler », qui rend le focus ; rien ne part', async () => {
+    const { user, bouton } = await ouvrirLaFiche();
+    bouton('Supprimer la tâche').focus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(bouton('Annuler')).toHaveFocus());
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(bouton('Supprimer la tâche')).toHaveFocus());
+    expect(envois()).toEqual([]);
+  });
+
+  it('suppression refusée : « Confirmer la suppression » garde le focus', async () => {
+    const { user, bouton } = await ouvrirLaFiche();
+    api.refuser('DELETE', '/api/tasks/2', 403);
+    await user.click(bouton('Supprimer la tâche'));
+    bouton('Confirmer la suppression').focus();
+    await user.keyboard('{Enter}');
+    await screen.findByRole('alert');
+    expect(bouton('Confirmer la suppression')).toHaveFocus();
+  });
+});

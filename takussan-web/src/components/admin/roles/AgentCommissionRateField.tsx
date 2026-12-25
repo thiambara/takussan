@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useSetAgentCommissionRate } from '@/lib/queries/agency-roles';
 import type { AgencyRoleAssignment } from '@/types/agency-role';
+import { useFocusDemande } from '@/hooks/useFocusDemande';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 
 interface AgentCommissionRateFieldProps {
@@ -56,6 +57,9 @@ export function AgentCommissionRateField({ assignment, disposition = 'bloc', lig
   }, [edition]);
   const messageErreur = useMessageErreurApi();
   const setRate = useSetAgentCommissionRate(assignment.profile_id);
+  // P306.05 — le champ fermé, le focus revient au bouton qui l'a ouvert ; refusé, il revient au champ.
+  const boutonModifier = useRef<HTMLButtonElement>(null);
+  const demanderLeFocus = useFocusDemande(setRate.isPending);
 
   const enPlace = enTexte(assignment.commission_rate);
   const [valeur, setValeur] = useState(enPlace);
@@ -75,9 +79,19 @@ export function AgentCommissionRateField({ assignment, disposition = 'bloc', lig
   const submit = () => {
     const taux = saisi === '' ? null : typeof lu === 'number' ? lu : undefined;
     if (taux === undefined) return;
+    const depuis = document.activeElement;
     setRate.mutate(
       { commission_rate: taux },
-      { onError: () => setValeur(enPlace), onSuccess: () => setEdition(false) },
+      {
+        onError: () => {
+          setValeur(enPlace);
+          demanderLeFocus(() => champ.current, depuis);
+        },
+        onSuccess: () => {
+          setEdition(false);
+          demanderLeFocus(() => boutonModifier.current, depuis);
+        },
+      },
     );
   };
 
@@ -87,6 +101,7 @@ export function AgentCommissionRateField({ assignment, disposition = 'bloc', lig
     const annuler = () => {
       setValeur(enPlace);
       setEdition(false);
+      demanderLeFocus(() => boutonModifier.current, document.activeElement);
     };
     return (
       <div
@@ -128,6 +143,7 @@ export function AgentCommissionRateField({ assignment, disposition = 'bloc', lig
             </span>
           ) : (
             <Button
+              ref={boutonModifier}
               variant="outline"
               onClick={() => setEdition(true)}
               aria-label={ligne.modifier}
@@ -145,10 +161,10 @@ export function AgentCommissionRateField({ assignment, disposition = 'bloc', lig
         ) : null}
         {edition ? (
           <div className="mt-2 flex justify-end gap-2">
-            <Button size="sm" variant="ghost" disabled={setRate.isPending} onClick={annuler}>
+            <Button size="sm" variant="ghost" enAttente={setRate.isPending} onClick={annuler}>
               {tCommon('cancel')}
             </Button>
-            <Button size="sm" disabled={setRate.isPending || !dirty} onClick={submit}>
+            <Button size="sm" disabled={!dirty} enAttente={setRate.isPending} onClick={submit}>
               {setRate.isPending ? <Loader2 className="mr-1 size-4 animate-spin" aria-hidden="true" /> : null}
               {setRate.isPending ? t('submitting') : t('submit')}
             </Button>

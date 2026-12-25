@@ -214,6 +214,58 @@ describe('Équipements et tags — une action seulement si l’API la dit possib
   });
 });
 
+describe('P306.05 — où va le focus quand le renommage se ferme', () => {
+  const renommer = (nom: string) => within(ligne(CLIM)).getByRole('button', { name: `Renommer ${nom}` });
+  const champ = () => within(ligne(CLIM)).getByLabelText('Nouveau nom de Clim');
+  async function ouvrir() {
+    const user = userEvent.setup();
+    monter();
+    await user.click(renommer('Clim'));
+    return user;
+  }
+
+  it.each([
+    ['Entrée', null],
+    ['« Enregistrer »', 'Enregistrer'],
+  ])('enregistré par %s : « Renommer »', async (_cas, bouton) => {
+    actions.update.mockResolvedValue({ ok: true, data: { id: 2, name: 'Climatiseur', slug: 'clim', type: 'amenity', icon: null, color: null, description: null } });
+    const user = await ouvrir();
+    await user.clear(champ());
+    await user.type(champ(), 'Climatiseur');
+    if (bouton) within(ligne(CLIM)).getByRole('button', { name: bouton }).focus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(renommer('Climatiseur')).toHaveFocus());
+  });
+
+  it.each([
+    ['Échap', null, '{Escape}'],
+    ['« Annuler »', 'Annuler', '{Enter}'],
+    ['Entrée, nom inchangé', null, '{Enter}'],
+  ])('fermé par %s : « Renommer »', async (_cas, bouton, touche) => {
+    const user = await ouvrir();
+    if (bouton) within(ligne(CLIM)).getByRole('button', { name: bouton }).focus();
+    await user.keyboard(touche);
+    await waitFor(() => expect(renommer('Clim')).toHaveFocus());
+    expect(actions.update).not.toHaveBeenCalled();
+  });
+
+  it('refusé : le champ reste ouvert, le focus sur « Enregistrer », inerte pendant l’envoi', async () => {
+    let repondre: () => void = () => {};
+    actions.update.mockImplementationOnce(() => new Promise((r) => (repondre = () => r({ ok: false, status: 422, message: 'Nom déjà pris' }))));
+    const user = await ouvrir();
+    await user.type(champ(), ' neuf');
+    const enregistrer = within(ligne(CLIM)).getByRole('button', { name: 'Enregistrer' });
+    enregistrer.focus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(enregistrer).toHaveAttribute('aria-disabled', 'true'));
+    expect(enregistrer).not.toBeDisabled();
+    repondre();
+    await screen.findByText('Nom déjà pris');
+    expect(enregistrer).toHaveFocus();
+    expect(champ()).toHaveValue('Clim neuf');
+  });
+});
+
 describe('Équipements et tags — la création', () => {
   it('« Nouvel équipement » appelle `createConsoleTagAction`, puis relit la liste', async () => {
     const user = userEvent.setup();
