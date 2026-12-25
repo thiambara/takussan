@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\LeaseRenewalController;
 use App\Http\Controllers\Api\LeaseRentController;
 use App\Http\Controllers\Api\LeaseSignatureController;
 use App\Http\Controllers\Api\LeaseSummaryController;
+use App\Http\Controllers\Api\LeaseTenantOptionsController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth:sanctum')->group(function () {
@@ -21,6 +22,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('leases/summary', LeaseSummaryController::class)->name('leases.summary');
     // TCK-2643 — le préremplissage d'un bail neuf depuis le bien et les réglages ; littérale, donc avant `leases/{lease}`.
     Route::get('leases/defaults', LeaseDefaultsController::class)->name('leases.defaults');
+    // TCK-3699 — les locataires que le bailleur peut nommer au bail d'un bien ; littérale.
+    Route::get('leases/tenant-options', LeaseTenantOptionsController::class)->name('leases.tenant-options');
     // TCK-2906 — l'aperçu du contrat d'un bail neuf, depuis le formulaire, sans rien écrire ; littérale.
     Route::post('leases/contract-preview', [DocumentPdfController::class, 'leaseContractPreview'])->name('leases.contract-preview');
     Route::get('leases/{lease}', [LeaseController::class, 'show'])->name('leases.show');

@@ -82,7 +82,7 @@ describe('CreateLeaseForm — ses deux sélecteurs, non lus (P269.11, TCK-3285)'
 
   it('locataires en échec : l’échec se dit, sans « Aucun locataire ne correspond »', async () => {
     api.sur('GET', '/api/customers', PANNE, 500);
-    rendre(<CreateLeaseForm />);
+    rendre(<CreateLeaseForm personnel />);
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(screen.queryByText(/^Aucun locataire ne correspond/)).toBeNull();
   });

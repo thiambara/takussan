@@ -5,9 +5,15 @@ namespace App\Services\Lecture;
 use App\Models\Booking;
 use App\Models\Customer;
 use App\Models\Enums\BookingKind;
+use App\Models\Lease;
+use App\Models\Property;
 use App\Models\PropertyVisit;
 use App\Models\User;
 use App\Rules\PersonnelDeLAgence;
+use App\Services\Property\BailleurDuBien;
+use App\Services\Property\ContactDeLAgenceDuBien;
+use App\Support\CaseInsensitive;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * P309 (ADR-0031, amendement du 2026-12-25, point 1) — citer un client dans la suite d'un objet qui le porte déjà.
@@ -47,5 +53,34 @@ final class ClientCite
         return $booking !== null
             && (int) $booking->customer_id === (int) $customer->getKey()
             && $user->can('view', $booking);
+    }
+
+    /**
+     * TCK-3699 (P309.02) — les clients que le bailleur de ce bien peut nommer à son bail : ceux de ses réservations et de ses
+     * baux, de l'agence du bien quand il en a une ({@see ContactDeLAgenceDuBien}). Personne d'autre que lui n'en tire rien.
+     *
+     * @return Builder<Customer>
+     */
+    public static function duBailleur(User $user, Property $property, ?string $recherche = null): Builder
+    {
+        $clients = Customer::query()
+            ->where(fn (Builder $q) => $q
+                ->whereIn('id', Booking::query()->select('customer_id')->whereNotNull('customer_id')
+                    ->whereHas('property', fn (Builder $p) => BailleurDuBien::restreindre($p->withTrashed(), $user)))
+                ->orWhereIn('id', BailleurDuBien::restreindre(Lease::query()->select('tenant_id'), $user, 'landlord_id')))
+            ->when($property->agency_id !== null, fn (Builder $q) => $q->where('agency_id', $property->agency_id));
+
+        if (! BailleurDuBien::est($user, $property->user_id, $property->agency_id)) {
+            $clients->whereRaw('false');
+        }
+
+        foreach (preg_split('/\s+/', trim((string) $recherche), -1, PREG_SPLIT_NO_EMPTY) as $mot) {
+            $motif = '%'.addcslashes(CaseInsensitive::fold($mot), '\\%_').'%';
+            $clients->where(fn (Builder $q) => $q
+                ->whereRaw(CaseInsensitive::sql('first_name').' like ?', [$motif])
+                ->orWhereRaw(CaseInsensitive::sql('last_name').' like ?', [$motif]));
+        }
+
+        return $clients;
     }
 }

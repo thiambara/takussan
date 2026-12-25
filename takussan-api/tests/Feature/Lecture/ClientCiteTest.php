@@ -108,7 +108,7 @@ class ClientCiteTest extends ApiTestCase
         $this->getJson("/api/customers/{$candidature->customer_id}")->assertForbidden();
     }
 
-    /** TCK-3695 — ni le client d'une réservation d'un autre bien, ni celui d'une réservation non lue, ni un autre que le sien. */
+    /** TCK-3695 — ni le client d'une réservation non lue, ni un autre que le sien. */
     public function test_une_reservation_n_ouvre_que_son_client_sur_son_bien(): void
     {
         $agence = Agency::factory()->create();
@@ -116,13 +116,11 @@ class ClientCiteTest extends ApiTestCase
         $bien = $this->bienA($bailleur, $agence);
         $candidature = $this->candidature($bien);
         $dUnAutreBailleur = $this->candidature($this->bienA($this->bailleurDe($agence), $agence));
-        $deSonAutreBien = $this->candidature($this->bienA($bailleur, $agence));
         $inconnu = Customer::factory()->create(['agency_id' => $agence->id]);
         Sanctum::actingAs($bailleur);
 
         foreach ([
             'réservation d\'un autre bien, non lue' => [$dUnAutreBailleur->customer_id, $dUnAutreBailleur->id],
-            'réservation lue, d\'un autre de ses biens' => [$deSonAutreBien->customer_id, $deSonAutreBien->id],
             'un autre client que celui de la réservation' => [$inconnu->id, $candidature->id],
             'une réservation inconnue' => [$inconnu->id, 999_999_999],
             'aucune réservation' => [$inconnu->id, null],
@@ -235,5 +233,87 @@ class ClientCiteTest extends ApiTestCase
 
         $this->getJson("/api/property-visits/{$visite}")->assertOk();
         $this->postJson('/api/tasks', $this->suites($bien, $client->id, ['from_visit_id' => $visite])['tâche'][1])->assertNotFound();
+    }
+
+    /** @param  array<string, mixed>  $fiche */
+    private function locataireDe(User $bailleur, Property $bien, array $fiche = []): Customer
+    {
+        $locataire = Customer::factory()->create($fiche + ['agency_id' => $bien->agency_id]);
+        Lease::factory()->create([
+            'property_id' => $bien->id, 'landlord_id' => $bailleur->id, 'agency_id' => $bien->agency_id, 'tenant_id' => $locataire->id,
+        ]);
+
+        return $locataire;
+    }
+
+    /** @return list<int> */
+    private function candidatsAuBail(Property $bien, string $recherche = ''): array
+    {
+        return $this->getJson("/api/leases/tenant-options?property_id={$bien->id}&search={$recherche}")
+            ->assertOk()->collect('data')->pluck('id')->sort()->values()->all();
+    }
+
+    /** TCK-3699 (P309.02) — la liste du bailleur : ses réservations et ses baux, dans l'agence du bien, et rien du CRM. */
+    #[DataProvider('avecEtSansAgence')]
+    public function test_le_bailleur_choisit_parmi_les_clients_de_ses_reservations_et_de_ses_baux(bool $avecAgence): void
+    {
+        $agence = $avecAgence ? Agency::factory()->create() : null;
+        $bailleur = $agence !== null ? $this->bailleurDe($agence) : User::factory()->create();
+        [$bien, $autreBien] = [$this->bienA($bailleur, $agence), $this->bienA($bailleur, $agence)];
+        $autreBailleur = $agence !== null ? $this->bailleurDe($agence) : User::factory()->create();
+        $candidat = Customer::query()->findOrFail($this->candidature($autreBien)->customer_id);
+        $locataire = $this->locataireDe($bailleur, $autreBien, ['first_name' => 'Ndeye', 'last_name' => 'Sarr', 'phone' => '+221771234567']);
+        $etrangers = [
+            'client du CRM' => Customer::factory()->create(['agency_id' => $agence?->id])->id,
+            'candidat d\'un autre bailleur' => $this->candidature($this->bienA($autreBailleur, $agence))->customer_id,
+            'locataire d\'un autre bailleur' => $this->locataireDe($autreBailleur, $this->bienA($autreBailleur, $agence))->id,
+        ];
+        Sanctum::actingAs($bailleur);
+
+        $this->assertSame(collect([$candidat->id, $locataire->id])->sort()->values()->all(), $this->candidatsAuBail($bien));
+        $this->assertSame([$locataire->id], $this->candidatsAuBail($bien, 'sarr'));
+        $this->getJson("/api/leases/tenant-options?property_id={$bien->id}&search=sarr")
+            ->assertExactJsonStructure(['data' => [['id', 'first_name', 'last_name', 'user_id']]]);
+
+        foreach ([$candidat, $locataire] as $client) {
+            $this->postJson('/api/leases', $this->corpsDuBail($bien, $client->id))->assertCreated();
+            $this->getJson("/api/customers/{$client->id}")->assertForbidden();
+        }
+        foreach ($etrangers as $cas => $client) {
+            $this->assertSame(403, $this->postJson('/api/leases', $this->corpsDuBail($bien, $client))->getStatusCode(), $cas);
+        }
+    }
+
+    /** TCK-3699 — le client qu'il a dans une autre agence n'est pas de l'agence du bien : ni proposé, ni admis. */
+    public function test_le_client_d_une_autre_agence_n_est_ni_propose_ni_admis(): void
+    {
+        [$agence, $autre] = Agency::factory()->count(2)->create()->all();
+        $bailleur = $this->bailleurDe($agence);
+        OwnerProfile::factory()->create(['user_id' => $bailleur->id, 'agency_id' => $autre->id]);
+        $bien = $this->bienA($bailleur, $agence);
+        $ailleurs = $this->locataireDe($bailleur, $this->bienA($bailleur, $autre));
+        Sanctum::actingAs($bailleur);
+
+        $this->assertSame([], $this->candidatsAuBail($bien));
+        $this->postJson('/api/leases', $this->corpsDuBail($bien, $ailleurs->id))->assertForbidden();
+    }
+
+    /** TCK-3699 — la liste s'ouvre à qui ouvre un bail sur ce bien ; le personnel n'y lit que les siens, jamais ceux du bailleur. */
+    public function test_la_liste_des_locataires_suit_le_droit_d_ouvrir_un_bail(): void
+    {
+        $agence = Agency::factory()->create();
+        $bailleur = $this->bailleurDe($agence);
+        $bien = $this->bienA($bailleur, $agence);
+        $locataire = $this->locataireDe($bailleur, $bien);
+
+        Sanctum::actingAs($this->bailleurDe($agence));
+        $this->getJson("/api/leases/tenant-options?property_id={$bien->id}")->assertForbidden();
+        $this->getJson('/api/leases/tenant-options?property_id=999999999')->assertForbidden();
+        $this->getJson('/api/leases/tenant-options')->assertForbidden();
+
+        $agent = $this->agentWithout($agence, Capability::CrmViewAll);
+        Sanctum::actingAs($agent);
+        $this->assertSame([], $this->candidatsAuBail($bien));
+        $this->postJson('/api/leases', $this->corpsDuBail($bien, $locataire->id))->assertForbidden();
     }
 }
