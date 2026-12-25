@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { FormAmountInput } from '@/components/forms/FormAmountInput';
@@ -10,7 +10,8 @@ import { Button } from '@/components/ui/button';
 import { FeuilleDuBas } from '@/components/ui/feuille-du-bas';
 import { useToast } from '@/components/ui/toast';
 import { useApiForm } from '@/hooks/useApiForm';
-import { useModifierLesTermes, type LeaseWithRelations } from '@/lib/queries/leases';
+import { useLeaseDefaults, useModifierLesTermes, type LeaseWithRelations } from '@/lib/queries/leases';
+import { commissionDeVente } from '@/lib/commission-de-vente';
 import { schemaDesTermes, TERMES_MODIFIABLES, type TermesDuBail } from '@/lib/schemas/lease';
 
 /** Les termes tels que la fiche les lit ; l'indemnité et le plafond y sont ceux que le bail exécutera (figés, sinon le réglage). */
@@ -25,6 +26,7 @@ export function termesDuBail(lease: LeaseWithRelations): TermesDuBail {
     deposit_amount: lease.deposit_amount ?? null,
     payment_day: lease.payment_day ?? null,
     end_date: lease.end_date ?? null,
+    commission_amount: lease.commission_amount ?? null,
   };
 }
 
@@ -41,6 +43,9 @@ interface FeuilleDesTermesProps {
 /**
  * TCK-3578 (P304.03) — « Modifier les termes » d'un bail en brouillon : les termes imprimés au contrat que
  * `PATCH /api/leases/{id}` admet, caution, jour de paiement et date de fin compris (TCK-3624, décision 184). Une vente n'a que ces trois-là.
+ *
+ * TCK-3626 — la commission s'y ajoute pour qui la fixe : l'API ne rend le taux de l'agence qu'à celui-là. Sur une vente
+ * qui n'en porte aucune, elle se propose à prix × taux ; sur une location, aucun taux ne la dit.
  *
  * ⚠ Montée à l'ouverture : les valeurs de départ sont celles lues à cet instant.
  */
@@ -70,6 +75,13 @@ export function FeuilleDesTermes({ lease, onFermer }: FeuilleDesTermesProps) {
 
   const estUneVente = lease.type === 'sale';
   const devise = lease.currency;
+  const defauts = useLeaseDefaults(lease.property_id).data?.data;
+  const fixeLaCommission = defauts !== undefined && 'agency_commission_rate' in defauts;
+  const proposee = estUneVente && depart.commission_amount === null ? commissionDeVente(lease.sale_price, defauts?.agency_commission_rate?.value, devise) : null;
+  useEffect(() => {
+    if (proposee === null || form.getFieldState('commission_amount').isDirty) return;
+    form.setValue('commission_amount', proposee, { shouldDirty: true });
+  }, [proposee, form]);
   const symbole = ['XOF', 'XAF'].includes(devise.toUpperCase()) ? 'F' : devise;
   const unite = (texte: string) => (
     <span aria-hidden="true" className="text-sm">
@@ -134,6 +146,9 @@ export function FeuilleDesTermes({ lease, onFermer }: FeuilleDesTermesProps) {
             </div>
           </>
         )}
+        {fixeLaCommission ? (
+          <FormAmountInput<TermesDuBail> control={form.control} name="commission_amount" label={tForm('commission.titre')} currency={devise} unite={symbole} />
+        ) : null}
         {globalError ? (
           <p role="alert" className="text-sm text-destructive">
             {globalError}

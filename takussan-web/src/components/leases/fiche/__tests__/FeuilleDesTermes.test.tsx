@@ -17,10 +17,12 @@ vi.mock('@/components/ui/toast', () => ({ useToast: () => ({ add: toastAdd }) })
 
 const api = doublerLApi();
 const onFermer = vi.fn();
+const REGLAGES = '/api/leases/defaults';
 const T = fr.lease.fiche.termes;
 
 const BROUILLON = {
   id: 7,
+  property_id: 3,
   status: 'draft',
   type: 'residential_rent',
   currency: 'XOF',
@@ -52,6 +54,8 @@ const enregistrer = () => screen.getByRole('button', { name: T.enregistrer });
 
 beforeEach(() => {
   onFermer.mockReset();
+  // Au bailleur : l'API ne rend le taux de l'agence qu'à qui fixe la commission.
+  api.sur('GET', REGLAGES, { data: { property_id: 3 } });
   toastAdd.mockReset();
 });
 
@@ -148,5 +152,46 @@ describe('FeuilleDesTermes (TCK-3578)', () => {
     expect(screen.queryByLabelText(fr.lease.form.charges)).toBeNull();
     expect(screen.queryByLabelText(T.penalite)).toBeNull();
     expect(screen.queryByLabelText(fr.lease.form.preavis.titre)).toBeNull();
+  });
+
+  // P304.04 — figée à l'activation, la commission oubliée à la création ne se rattrapait sur aucun écran.
+  describe('la commission, au personnel (TCK-3626)', () => {
+    const commission = () => screen.findByLabelText(fr.lease.form.commission.titre);
+    const auPersonnel = (taux: number | null) =>
+      api.sur('GET', REGLAGES, { data: { property_id: 3, agency_commission_rate: taux === null ? null : { value: taux, source: 'agency' } } });
+    beforeEach(() => api.sur('PATCH', '/api/leases/7', { data: { id: 7 } }));
+
+    it('sur une location, vide : le taux de l’agence ne s’y recopie pas ; saisie, elle part seule', async () => {
+      auPersonnel(8);
+      rendre(<FeuilleDesTermes lease={{ ...BROUILLON, monthly_rent: 300000 }} onFermer={onFermer} />);
+      expect(await commission()).toHaveValue('');
+      saisir(fr.lease.form.commission.titre, '150000');
+      fireEvent.click(enregistrer());
+      await waitFor(() => expect(onFermer).toHaveBeenCalledTimes(1));
+      expect(api.appels('/api/leases/7')[0]!.corps).toEqual({ commission_amount: 150000 });
+    });
+
+    it('sur une vente sans commission : prix × taux, prête à enregistrer', async () => {
+      auPersonnel(8);
+      rendre(<FeuilleDesTermes lease={{ ...BROUILLON, type: 'sale', sale_price: 50000000 } as LeaseWithRelations} onFermer={onFermer} />);
+      await commission();
+      await waitFor(() => expect(enregistrer()).toBeEnabled());
+      fireEvent.click(enregistrer());
+      await waitFor(() => expect(onFermer).toHaveBeenCalledTimes(1));
+      expect(api.appels('/api/leases/7')[0]!.corps).toEqual({ commission_amount: 4000000 });
+    });
+
+    it('déjà dite sur une vente, 0 compris : gardée', async () => {
+      auPersonnel(8);
+      rendre(<FeuilleDesTermes lease={{ ...BROUILLON, type: 'sale', sale_price: 50000000, commission_amount: 0 } as LeaseWithRelations} onFermer={onFermer} />);
+      expect(await commission()).toHaveValue('0');
+      expect(enregistrer()).toBeDisabled();
+    });
+
+    it('au bailleur : le champ est absent', async () => {
+      rendre(<FeuilleDesTermes lease={BROUILLON} onFermer={onFermer} />);
+      await api.auRepos();
+      expect(screen.queryByLabelText(fr.lease.form.commission.titre)).toBeNull();
+    });
   });
 });

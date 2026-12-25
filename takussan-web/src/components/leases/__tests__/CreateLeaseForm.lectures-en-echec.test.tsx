@@ -165,7 +165,6 @@ describe('CreateLeaseForm — réglages du bien non lus (P285.03, TCK-3491)', ()
       notice_period_days: agence(90),
       rent_review_max_pct: agence(10),
       open_applications: [],
-      agency_commission_rate: null,
     },
   };
   const creer = () => screen.getAllByRole('button', { name: 'Créer le brouillon' });

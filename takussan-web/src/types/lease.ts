@@ -381,7 +381,7 @@ export type LeaseDefaults = {
     readonly start_date: string;
     readonly end_date: string | null;
   }[];
-  /** Au personnel seul, en INFORMATION : jamais un terme du bail (le bail suit le taux de l'agence). */
+  /** À qui fixe la commission seul, et jamais un terme du bail ; il préremplit la commission d'une vente (TCK-3626). */
   readonly agency_commission_rate?: DefautDuBail | null;
   /** TCK-2832 — l'appelant écrit les réglages de bail de l'agence du bien : l'encart montre « Modifier ». */
   readonly can_edit_agency_settings?: boolean;

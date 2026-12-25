@@ -40,7 +40,6 @@ const { BIENS, CLIENTS, AUTH, ROUTEUR, CREATION, SIGNATURE, DEFAUTS, LOCATAIRES,
       { id: 90, customer_id: 7 },
       { id: 91, customer_id: 8 },
     ],
-    agency_commission_rate: { value: 8, source: 'agency' },
     ...surcharge,
   });
   return {

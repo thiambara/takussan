@@ -4810,7 +4810,10 @@
       },
       "commission": {
         "titre": "Commission",
-        "aide": "Taux de l’agence, appliqué aux reversements"
+        "aide": "Taux de l’agence, appliqué aux reversements",
+        "gestion": "Commission de gestion",
+        "aideVente": "Prix × taux de l’agence ({taux})",
+        "aideLocation": "Ce que l’agence perçoit pour ce bail, ou 0"
       },
       "indemnite": {
         "titre": "Indemnité de départ",
@@ -4842,6 +4845,7 @@
         "echeance": "Échéance",
         "penalite": "Pénalité",
         "commission": "Commission",
+        "gestion": "Commission de gestion",
         "indemnite": "Indemnité de départ",
         "preavis": "Préavis"
       },
@@ -23534,7 +23538,9 @@
       "graceDaysInvalid": "Nombre de jours de grâce invalide (de 0 à 30).",
       "earlyTerminationInvalid": "Indemnité invalide (0 à 12 mois).",
       "noticePeriodInvalid": "Préavis invalide (1 à 365 jours).",
-      "rentReviewCapInvalid": "Plafond de révision invalide (0 à 100 %)."
+      "rentReviewCapInvalid": "Plafond de révision invalide (0 à 100 %).",
+      "commissionRequired": "Saisissez la commission de l’agence, ou 0.",
+      "commissionNonNegative": "La commission doit être ≥ 0."
     },
     "maintenance": {
       "propertyRequired": "Tànnal benn kër.",

@@ -91,6 +91,11 @@ export const createLeaseSchema = z
       .min(1, msgValidation('lease.noticePeriodInvalid'))
       .max(365, msgValidation('lease.noticePeriodInvalid'))
       .optional(),
+    // TCK-3626 (P304.04) — la commission de l'agence, que seul son personnel écrit ({@link createLeaseSchemaDuPersonnel}).
+    commission_amount: z
+      .number({ error: msgValidation('lease.commissionRequired') })
+      .nonnegative(msgValidation('lease.commissionNonNegative'))
+      .nullish(),
   })
   .superRefine((data, ctx) => {
     if (data.type === 'sale') {
@@ -125,6 +130,16 @@ export const createLeaseSchema = z
 
 export type CreateLeaseFormValues = z.infer<typeof createLeaseSchema>;
 
+/**
+ * TCK-3626 (P304.04) — le personnel de l'agence dit toujours la commission, 0 compris : figée à l'activation, une
+ * commission tue ne se rattrape plus.
+ */
+export const createLeaseSchemaDuPersonnel = createLeaseSchema.superRefine((data, ctx) => {
+  if (data.commission_amount === undefined || data.commission_amount === null) {
+    ctx.addIssue({ code: 'custom', path: ['commission_amount'], message: msgValidation('lease.commissionRequired') });
+  }
+});
+
 /** TCK-3578 — les termes d'un brouillon que `PATCH /api/leases/{id}` admet (`UpdateLeaseRequest`) et que le contrat imprime. */
 export const TERMES_MODIFIABLES = [
   'monthly_charges',
@@ -137,6 +152,8 @@ export const TERMES_MODIFIABLES = [
   'deposit_amount',
   'payment_day',
   'end_date',
+  // TCK-3626 (P304.04) — le personnel seul, et jamais imprimée : la commission lie l'agence et le bailleur.
+  'commission_amount',
 ] as const;
 
 type TermeModifiable = (typeof TERMES_MODIFIABLES)[number];
@@ -162,6 +179,7 @@ export function schemaDesTermes(depart: TermesDuBail, debut: string): z.ZodType<
     rent_review_max_pct: terme('rent_review_max_pct', msgValidation('lease.rentReviewCapInvalid'), 100, { entier: false }),
     deposit_amount: terme('deposit_amount', msgValidation('lease.depositNonNegative'), Number.MAX_SAFE_INTEGER, { entier: false }),
     payment_day: terme('payment_day', msgValidation('lease.paymentDayInvalid'), 28, { min: 1 }),
+    commission_amount: terme('commission_amount', msgValidation('lease.commissionNonNegative'), Number.MAX_SAFE_INTEGER, { entier: false }),
     end_date: z.preprocess(
       (v) => (v === '' || v === undefined ? null : v),
       isoDate.refine((fin) => fin > debut, msgValidation('common.endDateAfterStart')).nullable(),
