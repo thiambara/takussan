@@ -9762,7 +9762,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### La caution encaissée est annoncée au bailleur comme un loyer reçu
 - Réf : P324.07
-- Statut : validé — une caution encaissée envoie au bailleur un avis « Caution reçue », qui la dit détenue et non reversée, sur les deux voies de paiement ; son résumé du lundi ne compte que les types de `CollectedPayments::LEASE_INCOME_TYPES`, pour l'encaissé comme pour le retard ; tests : caution réglée par chaque voie → aucun « Loyer reçu », résumé inchangé ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-3762
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Model/LeasePaymentService.php:135-167`, `takussan-api/lang/fr/notifications.php:426-430`, `takussan-api/app/Services/Owners/ResumeDuLundi.php:187-210`
 - Constat :
@@ -9775,6 +9775,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : un texte propre à la caution, ou aucun avis de loyer ; le résumé ne compte que les types de `CollectedPayments::LEASE_INCOME_TYPES`. Test : caution réglée → aucun « Loyer reçu », résumé inchangé.
 - Mesure (2026-12-25, 5ff0be301, mesureur) : relu `LeasePaymentService::markPaid()`, `ResumeDuLundi::contenu()`, `CollectedPayments` et ADR-0132 § 6 ; test temporaire (retiré ; activation papier et gestes par HTTP, base de test, avis simulés, charge 7 à 10 sur 8 cœurs), bail du 1er décembre, caution de 400 000 F réglée ce jour-là → avis `lease_payment.received_landlord`, « Loyer reçu : … », « … a payé 400 000 F CFA » ; contenu du résumé de la semaine : 1 encaissement, 400 000 F. Le cas que l'explorateur n'avait que lu est joué : avant règlement, le résumé compte la caution en retard (2 échéances, 600 000 F, avec le loyer du 5). Vu en plus : le paiement en ligne envoie le même avis sans regarder le type (`SendRentReceiptAfterOnlinePayment`, lu). Le constat tient. Classement : la partie résumé est déjà écrite (ADR-0132 § 6 : « les loyers encaissés et en retard »), mais elle change un total d'argent annoncé, V1 ; l'avis demande un texte neuf ou un silence, V7. Recommandation : un avis propre à la caution (« Caution reçue », détenue et non reversée), sur les deux voies de paiement, et un résumé borné à `CollectedPayments::LEASE_INCOME_TYPES` pour l'encaissé comme pour le retard.
 - Mesure (2026-12-25, 8369b7f14, humain) : décision 257 du porteur du 2026-12-25 (« je valide tes recommandations sur les piste »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V7 et V1 : ce que le bailleur lit d'une caution, et le total de son résumé ».
+- Mesure (2026-12-25, 98eecbf26, implementeur) : avant correctif, rejoué par ablation : la caution réglée envoie « Loyer reçu » au bailleur (rouge) et entre dans son résumé, encaissée et en retard (rouge) → `RentReceiptAfterOnlinePaymentTest` : « Caution reçue », détenue et non reversée, à la main et en ligne ; `ResumeDuLundiTest` : résumé inchangé.
 
 ### Le lendemain de la signature, le locataire est dit en retard d'un loyer échu avant qu'il signe
 - Réf : P324.08
