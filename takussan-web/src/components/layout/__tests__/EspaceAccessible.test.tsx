@@ -5,7 +5,7 @@
  */
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { InviteOwnerSheet } from '@/components/owners/InviteOwnerSheet';
 import { Toaster, ToastProvider } from '@/components/ui/toast';
@@ -129,6 +129,31 @@ describe('EspaceAccessible — l’espace perdu (TCK-3210)', () => {
     // En panne, l'état reste, le geste redevient possible.
     expect(await screen.findByText('Le changement n’a pas abouti. Réessayez.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: libelle })).toBeEnabled();
+  });
+
+  // P319.04 (TCK-3683) — « Précédent » peut rendre cet écran tel qu'au départ vers `/app` (cache d'historique).
+  describe('après le départ', () => {
+    const adresse = window.location;
+    const assign = vi.fn();
+    beforeEach(() => {
+      assign.mockReset();
+      Object.defineProperty(window, 'location', { configurable: true, value: { href: adresse.href, origin: adresse.origin, pathname: adresse.pathname, search: '', assign } });
+    });
+    afterEach(() => Object.defineProperty(window, 'location', { configurable: true, value: adresse }));
+
+    it('une page restaurée rend le geste', async () => {
+      espaces = ['agent:2'];
+      monter();
+      api.sur('DELETE', ACTIF, {});
+      await userEvent.click(await screen.findByRole('button', { name: 'Choisir un autre espace' }));
+      await waitFor(() => expect(assign).toHaveBeenCalledWith('/app'));
+      expect(screen.getByRole('button', { name: 'Choisir un autre espace' })).toBeDisabled();
+
+      act(() => {
+        window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }));
+      });
+      expect(screen.getByRole('button', { name: 'Choisir un autre espace' })).toBeEnabled();
+    });
   });
 
   it.each([503, 429])('une relecture en panne (%i) ne dit rien', async (statut) => {

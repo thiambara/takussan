@@ -9068,7 +9068,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Petites améliorations des départs vers un autre site
 - Réf : P319.04
-- Statut : retenu · autonome
+- Statut : fait · TCK-3683
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/components/profile/security/ComptesConnectesSection.tsx:177-202`, `takussan-web/src/components/layout/EspaceAccessible.tsx:87-98`
 - Constat :
@@ -9078,6 +9078,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Trois composants écrivent chacun leur écoute de `pageshow` (lu) ; P319.01 en ajouterait une quatrième.
 - Piste : un crochet partagé (`useRetourDuCache`) pour ces départs, qui vide aussi le mot de passe. Garde : un test qui exige ce crochet dans tout composant qui part par `window.location.assign` avec un état d'attente.
 - Mesure (2026-12-25, 66e80fc33, mesureur) : relu `Preuve` (`ComptesConnectesSection.tsx`) et `EspacePerdu` : après un départ réussi, `enCours` n'est jamais rendu, ni le mot de passe vidé. Deux tests Vitest temporaires (retirés), départ simulé puis `pageshow` avec `persisted` vrai → mot de passe toujours dans le champ, « Continuer avec Facebook » et « Annuler » désactivés ; « Choisir un autre espace » désactivé. Le constat tient, avec deux précisions : quatre fichiers écoutent `pageshow`, pas trois (`AutresVoies`, `ContinuerAvecGoogle`, `IndicateurDeNavigation`, `useVerrouDeDefilement`), dont les deux premiers seuls rendent un bouton d'attente ; `AutreEspaceDeLIntrouvable` garde de même `lancee` après son départ (lu, non joué). Aucun navigateur rejoué : que Safari ou Firefox restaurent ces pages reste à vérifier, et Chrome ne le fait pas selon l'explorateur. Classement : A1, la règle est déjà écrite et gardée pour le même geste (TCK-2777, TCK-3592), et ni la preuve demandée ni la session ne changent ; la garde proposée relève de A5. À faire avec P319.01, qui a besoin du même crochet.
+- Mesure (2026-12-25, 89a9afde4, implementeur) : départ simulé puis `pageshow` avec `persisted` vrai → « Comptes connectés » garde le mot de passe, ou le code et le second facteur, et ses boutons désactivés ; « Choisir un autre espace » reste désactivé (3 tests rouges avant correctif). → Crochet `useRetourDuCache`, employé par ces deux écrans et par les trois qui avaient leur propre écoute (`AutresVoies`, `ContinuerAvecGoogle`, `PayLinkReception`) ; garde : tout départ par `window.location` l'emploie, ou est nommé avec sa raison. 109 tests verts sur 6 fichiers ; chaque ablation rougit (filtre `persisted`, retrait de l'écoute, crochet absent, chaque remise à zéro). `AutreEspaceDeLIntrouvable` n'est pas changé : il recharge la même adresse, dont l'entrée d'historique est remplacée selon la norme HTML (non joué dans un navigateur).
 
 ## Angle 320 — Facture ou acompte de réservation payé en ligne, sans avis ni reçu
 
