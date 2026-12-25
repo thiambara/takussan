@@ -7,13 +7,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FicheDeLAgence } from '@/components/admin-agency/fiche/FicheDeLAgence';
 import { AgencyRoleEditor } from '@/components/admin/roles/AgencyRoleEditor';
+import { PanneauDuPlan } from '@/components/admin/super/abonnements/PanneauDuPlan';
 import { PageDesParametres } from '@/components/admin/super/platform-settings';
+import { ToastProvider } from '@/components/ui/toast';
 import { doublerLApi } from '@/test/api-simulee';
 import { SUPER_ADMIN } from '@/test/habilitations';
 import { estIgnoreParGit } from '@/test/ignores-git.mjs';
 import { enveloppeDeTest, rendre } from '@/test/rendu';
 import type { Agency } from '@/types/agency';
 import type { AgencyRole } from '@/types/agency-role';
+import type { Plan } from '@/types/super-admin';
 
 /**
  * TCK-3579 (P303.09) — **le test commun des formulaires relus** : chaque formulaire qui prend la brique
@@ -46,6 +49,12 @@ const ROLE = {
   capabilities: [], profiles_count: 2,
 } as AgencyRole;
 
+const PLAN = {
+  id: 1, code: 'pro', label: 'Pro', description: null, monthly_price_xof: 50_000, platform_fee_pct: 3, trial_days: 0, limits: {},
+  is_active: true, sort_order: 1, agencies_count: 0, trialing_count: 0, past_due_count: 0, fee_override_count: 0,
+  monthly_revenue: '0.00', created_at: null, updated_at: null,
+} as Plan;
+
 const reglages = (value: number) => ({
   data: {
     limits: [{
@@ -70,9 +79,9 @@ interface Formulaire {
 }
 
 /** Un formulaire qui reçoit sa lecture en prop : la relecture est un rendu avec un objet neuf. */
-function parProp(element: (valeur: string) => ReactNode) {
+function parProp(element: (valeur: string) => ReactNode, options: Parameters<typeof enveloppeDeTest>[0] = {}) {
   return (avant: string) => {
-    const { Enveloppe } = enveloppeDeTest({});
+    const { Enveloppe } = enveloppeDeTest(options);
     const { rerender } = render(<Enveloppe>{element(avant)}</Enveloppe>);
     return async (valeur: string) => {
       rerender(<Enveloppe>{element(valeur)}</Enveloppe>);
@@ -118,6 +127,16 @@ const FORMULAIRES: readonly Formulaire[] = [
     saisie: '+221338215555',
     monter: parProp((phone) => <FicheDeLAgence agency={{ ...AGENCE, phone }} vitrine={false} filigranes={false} origineSite="https://www.takussan.com" />),
     annonce: () => document.querySelector('[data-slot="barre-de-la-fiche"]') !== null,
+  },
+  {
+    nom: 'le panneau d’un plan',
+    fichier: 'components/admin/super/abonnements/PanneauDuPlan.tsx',
+    champ: 'Nom',
+    avant: 'Pro',
+    apres: 'Pro relu',
+    saisie: 'Pro confirmé',
+    monter: parProp((label) => <ToastProvider><PanneauDuPlan plan={{ ...PLAN, label }} surFermer={() => {}} /></ToastProvider>, { gestes: SUPER_ADMIN }),
+    annonce: () => !(screen.getByRole('button', { name: 'Enregistrer…' }) as HTMLButtonElement).disabled,
   },
 ];
 
