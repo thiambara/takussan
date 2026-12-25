@@ -5873,7 +5873,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Google dit une adresse non vérifiée, et le compte naît avec cette adresse vérifiée
 - Réf : P296.05
-- Statut : validé — `email_verified_at` n'est posé que si le fournisseur atteste `true` ; `false` ou absent → adresse non vérifiée et courriel de vérification, comme pour Facebook ; les comptes existants ne changent pas ; tests : `true`, `false`, absent ; spec : ADR-0033, écrite ou amendée par la session
+- Statut : fait · TCK-3590
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/Auth/OAuthController.php:63-64`, `takussan-api/app/Services/Auth/OAuthProvisioningService.php:87-89`
 - Constat :
@@ -5885,6 +5885,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : ne poser `email_verified_at` que si le fournisseur rend `true` ; sinon, le courriel de vérification, comme pour Facebook. Tests : `true`, `false`, absent.
 - Mesure (2026-12-24, 14ddaf304, mesureur) : relu `OAuthController::callback` (`markEmailVerified: true` en dur) et `GoogleProvider::mapUserToObject` (`verified_email` rendu dans les données brutes, jamais lu par le code) ; test temporaire (retiré ; base de test, charge 4 sur 8 cœurs, vrai pilote Socialite, réseau du fournisseur doublé), `email_verified` à `true`, `false` et absent → compte créé et `email_verified_at` posé dans les trois cas. Le constat tient. À quelle fréquence Google rend `false` reste non établi. Classement : V2, la règle est écrite (TCK-081 : vérifiée si le fournisseur l'atteste), mais le correctif change la preuve qu'une adresse appartient à la personne, dont dépendent la connexion et le changement d'adresse. Recommandation : ne poser `email_verified_at` que sur un `true` strict ; pour `false` ou absent, compte créé non vérifié et courriel de vérification, comme pour Facebook ; les comptes existants ne changent pas.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 157 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V2 : ce qui rend une adresse vérifiée à l'entrée par Google ».
+- Mesure (2026-12-25, 7ef75d5b3, implementeur) : reproduit avant correctif, vrai pilote Socialite et réseau doublé : `email_verified` à `false`, absent, `"true"` ou `1` → `email_verified_at` posé → jugé sur un `true` strict par `OAuthProvisioningService`, sinon courriel de vérification ; `AdresseAttesteeParGoogleTest` : 4 rouges sur 6 avant, 6 verts après, ablation → les 4 mêmes rouges
 
 ### Changer son mot de passe ne ferme pas la porte du compte social, et aucun écran ne la montre
 - Réf : P296.06
