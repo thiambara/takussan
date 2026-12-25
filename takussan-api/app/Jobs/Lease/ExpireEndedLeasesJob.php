@@ -4,6 +4,7 @@ namespace App\Jobs\Lease;
 
 use App\Jobs\Concerns\AlertsOnFirstFailure;
 use App\Models\Enums\LeaseStatus;
+use App\Models\Enums\LeaseType;
 use App\Models\Lease;
 use App\Support\Jobs\EchecsIsoles;
 use Illuminate\Bus\Queueable;
@@ -18,7 +19,8 @@ use Illuminate\Support\Facades\DB;
  * veille au plus tard) et qu'aucun renouvellement en vigueur ne relève passe `expired`, tracé dans
  * `activity_log` (`lease_expired`, acteur nul). Avant, rien n'écrivait `expired` : le bail allé à
  * son terme restait `active`, et la restitution de sa caution (`DepositRefundService`, qui exige
- * `terminated` ou `expired`) était impossible depuis l'écran.
+ * `terminated` ou `expired`) était impossible depuis l'écran. Une vente n'expire pas, quoi que porte sa ligne
+ * (TCK-3772, ADR-0151 § 2) : son acompte ne se rend pas parce qu'une date passe.
  *
  * Tous les lecteurs d'`expired` l'acceptent déjà : restitution, renouvellement (un enfant signé
  * plus tard relève encore un parent `expired`), résiliation anticipée, avis.
@@ -57,6 +59,7 @@ class ExpireEndedLeasesJob implements ShouldQueue
     {
         return Lease::query()
             ->where('status', LeaseStatus::Active->value)
+            ->where('type', '!=', LeaseType::Sale->value)
             ->whereNotNull('end_date')
             ->where('end_date', '<', $today)
             ->whereDoesntHave('renewals', fn ($q) => $q->where('status', LeaseStatus::Active->value));

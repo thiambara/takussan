@@ -272,7 +272,8 @@ class LeaseService
         if ($memeDevise && ! array_key_exists('deposit_amount', $data) && $reservation->security_deposit_amount !== null) {
             $data['deposit_amount'] = (string) $reservation->security_deposit_amount;
         }
-        if (! array_key_exists('end_date', $data) && $reservation->term_months !== null && ! empty($data['start_date'])) {
+        $vente = ($data['type'] ?? null) === LeaseType::Sale->value; // ADR-0151 § 2 : une vente n'a pas de fin.
+        if (! $vente && ! array_key_exists('end_date', $data) && $reservation->term_months !== null && ! empty($data['start_date'])) {
             $data['end_date'] = Carbon::parse((string) $data['start_date'])
                 ->addMonthsNoOverflow((int) $reservation->term_months)
                 ->subDay()

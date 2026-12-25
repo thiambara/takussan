@@ -286,11 +286,12 @@ final class GestesDuBail
 
     /**
      * `EarlyTerminationService::request` — `after_end_date` : la première date d'effet possible
-     * ({@see EarlyTerminationService::premiereDateDEffet()}) tombe avant la fin du bail, ou il n'en a pas.
+     * ({@see EarlyTerminationService::premiereDateDEffet()}) tombe avant la fin du bail, ou il n'en a pas. Une vente
+     * n'en a jamais (ADR-0151 § 2).
      */
     public static function preavisTientAvantLaFin(Lease $bail): bool
     {
-        return $bail->end_date === null
+        return $bail->end_date === null || $bail->type === LeaseType::Sale
             || app(EarlyTerminationService::class)->premiereDateDEffet($bail)->lt(Carbon::parse($bail->end_date)->startOfDay());
     }
 

@@ -524,6 +524,8 @@ return [
         // TCK-3622 (P304.07)
         'rent_required' => 'Enter a monthly rent above 0.',
         'sale_price_required' => 'Enter a sale price above 0.',
+        // TCK-3772 (P326.02, ADR-0151 § 2)
+        'sale_without_end_date' => 'A sale has no end date.',
         // P48.03 (TCK-2352) — le bail tiré d'une réservation.
         // TCK-3697 (P309.04)
         'tenant_unavailable' => 'This customer record does not belong to the property\'s agency, or you do not have access to it.',

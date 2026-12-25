@@ -120,8 +120,8 @@ const CHAMPS_DES_ETAPES: readonly (readonly FieldPath<CreateLeaseFormValues>[])[
 ];
 const ETAPE_VERIFIER = 3;
 
-/** Les termes qu'une vente n'a pas : ni loyer, ni charges, ni pénalité de loyer, ni indemnité de départ, ni préavis (TCK-2912). */
-const TERMES_DE_LOCATION = ['monthly_rent', 'monthly_charges', 'late_fee_percent', 'late_fee_grace_days', 'early_termination_penalty_months', 'notice_period_days'] as const;
+/** Les termes qu'une vente n'a pas : ni loyer, ni charges, ni pénalité de loyer, ni indemnité de départ, ni préavis (TCK-2912), ni fin (ADR-0151 § 2). */
+const TERMES_DE_LOCATION = ['monthly_rent', 'monthly_charges', 'late_fee_percent', 'late_fee_grace_days', 'early_termination_penalty_months', 'notice_period_days', 'end_date'] as const;
 
 /** Le bail tel que la création l'envoie — et que l'aperçu du contrat le reçoit (TCK-2912) : une vente sans terme de location. */
 function corpsDuBail(values: CreateLeaseFormValues): CreateLeaseFormValues & { readonly commission_amount?: number } {
@@ -1194,10 +1194,12 @@ function FormulaireDuBail({
                   containerClassName="max-lg:col-span-2"
                 />
                 <FormDatePicker<CreateLeaseFormValues> control={form.control} name="start_date" label={t('debut')} formatAffiche="d MMM yyyy" required />
-                <div>
-                  <FormDatePicker<CreateLeaseFormValues> control={form.control} name="end_date" label={t('fin')} formatAffiche="d MMM yyyy" />
-                  <p className="mt-1 text-xs text-muted-foreground">{t('finAide')}</p>
-                </div>
+                {isSale ? null : (
+                  <div>
+                    <FormDatePicker<CreateLeaseFormValues> control={form.control} name="end_date" label={t('fin')} formatAffiche="d MMM yyyy" />
+                    <p className="mt-1 text-xs text-muted-foreground">{t('finAide')}</p>
+                  </div>
+                )}
               </div>
               {bauxQuiOccupent.length > 0 ? (
                 <div role="status" className="space-y-1 rounded-xl border border-border bg-card p-3 text-sm text-foreground">

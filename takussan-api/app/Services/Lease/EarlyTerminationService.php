@@ -83,8 +83,8 @@ class EarlyTerminationService
             }
 
             // Caller hits a normal end-of-contract: the lease expires by itself,
-            // no penalty applies.
-            if ($lease->end_date && $effective->gte(Carbon::parse($lease->end_date))) {
+            // no penalty applies. TCK-3772 (ADR-0151 § 2) — une vente n'a pas de fin : une ancienne date ne la retient pas.
+            if ($lease->type !== LeaseType::Sale && $lease->end_date && $effective->gte(Carbon::parse($lease->end_date))) {
                 throw ValidationException::withMessages([
                     'effective_date' => [__('messages.lease_early_termination_after_end_date')],
                 ])->status(422);

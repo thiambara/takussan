@@ -46,7 +46,8 @@ interface FeuilleDesTermesProps {
 
 /**
  * TCK-3578 (P304.03) — « Modifier les termes » d'un bail en brouillon : les termes imprimés au contrat que
- * `PATCH /api/leases/{id}` admet, caution, jour de paiement et date de fin compris (TCK-3624, décision 184). Une vente n'a que ces trois-là.
+ * `PATCH /api/leases/{id}` admet, caution, jour de paiement et date de fin compris (TCK-3624, décision 184). Une vente n'a que les deux premiers : elle
+ * n'a pas de fin (TCK-3772, ADR-0151 § 2).
  *
  * TCK-3626 — la commission s'y ajoute pour qui la fixe : l'API ne rend le taux de l'agence qu'à celui-là. Sur une vente
  * qui n'en porte aucune, elle se propose à prix × taux ; sur une location, aucun taux ne la dit. Taux non lu : la panne se
@@ -121,7 +122,9 @@ export function FeuilleDesTermes({ lease, onFermer }: FeuilleDesTermesProps) {
             containerClassName="col-span-2"
           />
           <FormInput<TermesDuBail> control={form.control} name="payment_day" profil="entier" label={tForm('paymentDay')} />
-          <FormDatePicker<TermesDuBail> control={form.control} name="end_date" label={tForm('fin')} min={lease.start_date} formatAffiche="d MMM yyyy" />
+          {estUneVente ? null : (
+            <FormDatePicker<TermesDuBail> control={form.control} name="end_date" label={tForm('fin')} min={lease.start_date} formatAffiche="d MMM yyyy" />
+          )}
         </div>
         {estUneVente ? null : (
           <ChampsDesTermesDeLocation control={form.control} devise={devise}>

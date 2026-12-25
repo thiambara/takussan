@@ -2,8 +2,12 @@
 
 namespace Tests\Feature\Lease;
 
+use App\Jobs\Lease\ExpireEndedLeasesJob;
 use App\Models\Agency;
+use App\Models\Booking;
 use App\Models\Customer;
+use App\Models\Enums\BookingKind;
+use App\Models\Enums\BookingStatus;
 use App\Models\Enums\ContractType;
 use App\Models\Enums\LeasePaymentType;
 use App\Models\Enums\LeaseStatus;
@@ -13,6 +17,7 @@ use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\Property;
 use App\Models\User;
+use App\Services\Lease\LeaseAttention;
 use App\Services\Model\LeaseService;
 use App\Services\Pdf\DocumentPdfService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -180,5 +185,61 @@ class UneVenteNEstPasUneLocationTest extends TestCase
         foreach ($intactes as [$due, $statut]) {
             $this->assertSame($statut, $due->fresh()->status);
         }
+    }
+
+    /* ─────────────── § 2 — la durée (P326.02) ─────────────── */
+
+    public function test_une_vente_dont_la_fin_est_passee_reste_active_et_garde_le_bien(): void
+    {
+        $bien = $this->bien();
+        $vente = $this->vente(['property_id' => $bien->id, 'deposit_amount' => 5_000_000, 'end_date' => now()->addMonths(2)->toDateString()]);
+        $this->activer($vente)->assertOk();
+        $vente->payments()->sole()->update(['status' => PaymentStatus::Paid, 'paid_at' => now()]);
+        $location = $this->location(['status' => LeaseStatus::Active, 'end_date' => now()->addMonths(2)->toDateString()]);
+
+        $this->travel(3)->months();
+        app()->call([new ExpireEndedLeasesJob, 'handle']);
+
+        $this->assertSame(LeaseStatus::Active, $vente->fresh()->status);
+        $this->assertSame(LeaseStatus::Expired, $location->fresh()->status);
+        $this->assertFalse($this->gestes($vente)['refund_deposit'], 'aucun acompte à restituer');
+        $this->assertSame(0, Lease::query()->tap(fn ($q) => LeaseAttention::for($this->bailleur)->whereMotif($q, 'deposit_to_refund'))->count());
+        $this->activer($this->vente(['property_id' => $bien->id]))->assertStatus(409)->assertJsonPath('code', 'lease.property_already_sold');
+        // Sa fin passée ne ferme pas l'annulation, seul moyen de libérer le bien (ADR-0148).
+        $this->assertTrue($this->gestes($vente)['request_early_termination']);
+        $this->postJson("/api/leases/{$vente->id}/early-termination", ['effective_date' => now()->addDays(31)->toDateString()])->assertCreated();
+    }
+
+    public function test_une_vente_refuse_une_date_de_fin_a_la_creation_et_a_la_modification(): void
+    {
+        $bien = $this->bien();
+        // Le bailleur ouvre un contrat pour un client de ses réservations ou de ses baux.
+        $this->vente(['property_id' => $bien->id, 'status' => LeaseStatus::Terminated]);
+        $corps = [
+            'property_id' => $bien->id, 'tenant_id' => $this->fiche()->id, 'type' => 'sale', 'sale_price' => 45_000_000, 'start_date' => '2027-01-10',
+        ];
+
+        $refus = $this->postJson('/api/leases', $corps + ['end_date' => '2027-12-31'])->assertStatus(422)->assertJsonValidationErrors('end_date');
+        $this->assertSame([__('errors.lease.sale_without_end_date')], $refus->json('errors.end_date'));
+        $id = $this->postJson('/api/leases', $corps + ['end_date' => null])->assertCreated()->json('data.id');
+
+        $this->patchJson("/api/leases/{$id}", ['end_date' => '2027-12-31'])->assertStatus(422)->assertJsonValidationErrors('end_date');
+        $this->patchJson("/api/leases/{$id}", ['end_date' => null, 'payment_day' => 7])->assertOk();
+
+        $location = $this->location();
+        $this->patchJson("/api/leases/{$location->id}", ['end_date' => '2028-12-31'])->assertOk()->assertJsonPath('data.end_date', '2028-12-31');
+    }
+
+    /** La durée d'une candidature ne donne pas de fin à une vente. */
+    public function test_une_vente_tiree_d_une_candidature_n_en_reprend_pas_la_duree(): void
+    {
+        $bien = $this->bien();
+        $candidature = Booking::factory()->create([
+            'property_id' => $bien->id, 'customer_id' => $this->fiche()->id, 'kind' => BookingKind::Application, 'status' => BookingStatus::Confirmed, 'term_months' => 12,
+        ]);
+
+        $this->postJson('/api/leases', [
+            'property_id' => $bien->id, 'tenant_id' => $this->fiche()->id, 'booking_id' => $candidature->id, 'type' => 'sale', 'sale_price' => 45_000_000, 'start_date' => '2027-01-10',
+        ])->assertCreated()->assertJsonPath('data.end_date', null);
     }
 }

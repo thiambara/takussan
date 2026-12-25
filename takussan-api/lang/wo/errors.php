@@ -524,6 +524,8 @@ return [
         // TCK-3622 (P304.07)
         'rent_required' => 'Indiquez un loyer mensuel supérieur à 0.',
         'sale_price_required' => 'Indiquez un prix de vente supérieur à 0.',
+        // TCK-3772 (P326.02, ADR-0151 § 2)
+        'sale_without_end_date' => 'Une vente n\'a pas de date de fin.',
         // P48.03 (TCK-2352) — le bail tiré d'une réservation.
         // TCK-3697 (P309.04)
         'tenant_unavailable' => 'Cette fiche client n\'appartient pas à l\'agence du bien, ou vous n\'y avez pas accès.',
