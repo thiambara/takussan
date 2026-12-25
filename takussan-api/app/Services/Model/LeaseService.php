@@ -35,6 +35,7 @@ use App\Services\Lease\GestesDuBail;
 use App\Services\Lease\LeaseDefaults;
 use App\Services\Lease\LeaseExitScheduleService;
 use App\Services\Lease\LeaseRenewalService;
+use App\Services\Lease\SejoursSousBail;
 use App\Services\Property\ContactDeLAgenceDuBien;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -544,6 +545,9 @@ class LeaseService
         // wraps activation in a transaction the listener still sees the
         // committed `status = active` row.
         LeaseActivated::dispatch($fresh);
+
+        // TCK-3606 (P300.03) — des séjours déjà confirmés sur ses dates : l'agence est prévenue, rien n'est annulé.
+        DB::afterCommit(fn () => app(SejoursSousBail::class)->prevenir($fresh));
 
         return $fresh;
     }

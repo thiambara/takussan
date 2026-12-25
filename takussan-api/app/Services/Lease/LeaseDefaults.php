@@ -155,6 +155,17 @@ final class LeaseDefaults
             'upcoming_visits' => ($bail->type ?? $this->leaseType($property)) === LeaseType::Sale || $bail?->renewed_from_lease_id !== null
                 ? []
                 : $this->demandes->visites($property, $user),
+            // TCK-3606 (P300.03) — les séjours confirmés à venir, ceux que le brouillon recouvre quand il existe : l'agence
+            // est prévenue avant d'activer, sans refus. Une vente n'occupe aucune nuit.
+            'confirmed_stays' => $bail?->type === LeaseType::Sale ? [] : SejoursSousBail::confirmes($property, $bail)
+                ->get(['id', 'reference_number', 'start_date', 'end_date'])
+                ->map(fn (Booking $sejour) => [
+                    'id' => (int) $sejour->id,
+                    'reference_number' => $sejour->reference_number,
+                    'start_date' => $sejour->start_date->toDateString(),
+                    'end_date' => $sejour->end_date->toDateString(),
+                ])
+                ->all(),
             // ADR-0148 (TCK-3479) — les baux en cours du bien, leur fin effective comprise : le formulaire prévient quand
             // les dates saisies en croisent un, sans bloquer le brouillon ; l'activation, elle, refusera.
             'ongoing_leases' => BauxEnCours::duBien((int) $property->id)
@@ -164,6 +175,16 @@ final class LeaseDefaults
                     'reference_number' => $bail->reference_number,
                     'start_date' => $bail->start_date?->toDateString(),
                     'end_date' => BauxEnCours::finEffective($bail)?->toDateString(),
+                ])
+                ->all(),
+            // ADR-0148, amendement du 2026-12-25 (TCK-3610) — la vente déjà signée du bien : le formulaire d'une vente prévient,
+            // l'activation refusera.
+            'active_sales' => BauxEnCours::ventesActives((int) $property->id)
+                ->get(['id', 'reference_number', 'start_date'])
+                ->map(fn (Lease $vente) => [
+                    'id' => (int) $vente->id,
+                    'reference_number' => $vente->reference_number,
+                    'start_date' => $vente->start_date?->toDateString(),
                 ])
                 ->all(),
             // TCK-2832 — l'encart « Réglages de l'agence appliqués » ne montre « Modifier » qu'à qui

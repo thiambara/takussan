@@ -10,7 +10,11 @@ use App\Models\Property;
 use App\Models\PropertyBoost;
 use App\Services\Boost\BoostPurchaseService;
 use App\Services\Credits\CreditLedger;
+use App\Services\Lease\BauxEnCours;
+use App\Services\Property\LoueEncoreEnLigne;
+use App\Support\Security\DroitsSousSuspension;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Gate;
 
 /** TCK-633 lot F (ADR-0061 §5) — les boosts d'un bien, et l'achat d'un boost. */
 class PropertyBoostController extends Controller
@@ -30,7 +34,28 @@ class PropertyBoostController extends Controller
         return $this->json([
             'data' => PropertyBoostResource::collection($boosts)->resolve(),
             'bump_available_at' => $this->instant($purchases->bumpAvailableAt($property)),
+            'ongoing_lease' => $this->bailEnVigueur($property),
         ]);
+    }
+
+    /**
+     * TCK-3608 (P300.04, ADR-0061 § 8) — le bail qui tient un bien encore en ligne : l'écran d'achat le dit et propose de
+     * passer le bien « Loué », sans rien refuser. `can_mark_rented` est le droit que juge le changement de statut,
+     * fermé sous une suspension de l'agence (TCK-3617).
+     *
+     * @return array{ends_on: ?string, can_mark_rented: bool}|null
+     */
+    private function bailEnVigueur(Property $property): ?array
+    {
+        if (LoueEncoreEnLigne::parmi([(int) $property->getKey()]) === []) {
+            return null;
+        }
+        $bail = BauxEnCours::enVigueur()->where('property_id', $property->getKey())->orderBy('start_date')->orderBy('id')->first();
+
+        return $bail === null ? null : [
+            'ends_on' => BauxEnCours::finEffective($bail)?->toDateString(),
+            'can_mark_rented' => app(DroitsSousSuspension::class)->rendu($property, Gate::allows('update', $property)),
+        ];
     }
 
     public function store(StorePropertyBoostRequest $request, Property $property, BoostPurchaseService $purchases, CreditLedger $ledger): JsonResponse

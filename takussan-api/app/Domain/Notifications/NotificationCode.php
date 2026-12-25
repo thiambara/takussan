@@ -229,6 +229,9 @@ enum NotificationCode: string
     /** TCK-596 (ADR-0042 §9) — la seconde signature a activé le bail. */
     case LeaseSignatureCompleted = 'lease.signature_completed';
 
+    /** TCK-3606 (P300.03, ADR-0041) — le bail vient de s'activer sur des séjours confirmés : à l'agence de trancher. */
+    case LeaseOverlapsConfirmedStays = 'lease.overlaps_confirmed_stays';
+
     /** TCK-2642 — le loyer d'un bail a été révisé : le bailleur en est prévenu, comme le locataire. */
     case LeaseRentReviewedLandlord = 'lease.rent_reviewed_landlord';
 
@@ -454,7 +457,7 @@ enum NotificationCode: string
             self::ProspectMatchDigest => NotificationType::System,
             self::PropertyCalendarConflict, self::PropertyCalendarFeedFailing => NotificationType::System,
             self::LeaseSignatureRequested, self::LeaseSignedByParty,
-            self::LeaseSignatureCompleted => NotificationType::Lease,
+            self::LeaseSignatureCompleted, self::LeaseOverlapsConfirmedStays => NotificationType::Lease,
             self::LeaseRentReviewedLandlord /* TCK-2642 */, self::LeaseScheduleGap /* TCK-3627 */ => NotificationType::Lease,
             self::InventorySignatureWithdrawn, self::InventorySignedPdfAvailable /* TCK-2913 */ => NotificationType::Lease,
             self::PayoutAwaitingApproval, self::PayoutDue, self::PayoutProcessed, self::PayoutFailed,
@@ -526,6 +529,8 @@ enum NotificationCode: string
             self::PropertySubmittedForReview,
             self::PropertyCalendarConflict, self::PropertyCalendarFeedFailing,
             self::LeaseSignatureRequested, self::LeaseSignedByParty, self::LeaseSignatureCompleted,
+            // TCK-3606 — comme le conflit d'un calendrier importé : un geste attendu, sans interrupteur.
+            self::LeaseOverlapsConfirmedStays,
             // TCK-2913 — comme la signature du bail : un acte contractuel, sans interrupteur.
             self::InventorySignedPdfAvailable, self::InventorySignatureWithdrawn,
             // TCK-597 — le retrait d'une annonce et l'issue d'un signalement : non désactivables.
@@ -688,6 +693,7 @@ enum NotificationCode: string
             self::PropertyCalendarConflict => ['property' => self::PARAM_TEXT, 'feed' => self::PARAM_TEXT, 'start_date' => self::PARAM_DATE, 'end_date' => self::PARAM_DATE],
             self::PropertyCalendarFeedFailing => ['property' => self::PARAM_TEXT, 'feed' => self::PARAM_TEXT],
             self::LeaseSignatureRequested, self::LeaseSignatureCompleted => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT],
+            self::LeaseOverlapsConfirmedStays => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'count' => self::PARAM_COUNT, 'start_date' => self::PARAM_DATE, 'end_date' => self::PARAM_DATE],
             self::LeaseSignedByParty => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'signer' => self::PARAM_TEXT],
             // TCK-2913
             self::InventorySignatureWithdrawn, self::InventorySignedPdfAvailable => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT],
@@ -780,7 +786,8 @@ enum NotificationCode: string
             self::VisitNoShow => ['url' => self::PARAM_URL],
             // TCK-2874 (ADR-0110 § 7) — le motif codé et la précision du personnel : absents d'un
             // refus d'avant ou sans motif (le texte de base, sans « Motif : »).
-            self::BookingRejected => ['reason_code' => self::PARAM_BOOKING_REJECTION_REASON, 'message' => self::PARAM_TEXT],
+            // TCK-3619 — `contact_reason` : le motif codé seul, vers un client sans compte (variante `contact`).
+            self::BookingRejected => ['reason_code' => self::PARAM_BOOKING_REJECTION_REASON, 'message' => self::PARAM_TEXT, 'contact_reason' => self::PARAM_BOOKING_REJECTION_REASON],
             default => [],
         };
     }
@@ -831,10 +838,16 @@ enum NotificationCode: string
      * WhatsApp hors fenêtre cherche le gabarit de `<code>.<variante>`, qui n'existe pas : il retombe
      * sur le SMS plutôt que d'envoyer le gabarit du loyer seul.
      *
+     * TCK-3619 — `contact` : le refus d'une demande annoncé à un client sans compte, dont le SMS dit le motif
+     * codé ; celui d'un compte ne le dit pas, l'e-mail et la cloche le portent.
+     *
      * @param  array<string, mixed>  $params
      */
     public function variant(array $params): ?string
     {
+        if ($this === self::BookingRejected) {
+            return is_string($params['contact_reason'] ?? null) ? 'contact' : null;
+        }
         if (! in_array($this, [self::LeasePaymentDueSoon, self::LeasePaymentOverdue, self::LeasePaymentOverdueLandlord], true)
             || ! is_array($params['charges'] ?? null)) {
             return null;
@@ -854,6 +867,7 @@ enum NotificationCode: string
         return match ($this) {
             self::LeasePaymentDueSoon, self::LeasePaymentOverdue => ['rent', 'charges', 'charges_url'],
             self::LeasePaymentOverdueLandlord => ['rent', 'charges'],
+            self::BookingRejected => ['contact_reason'],
             default => [],
         };
     }
@@ -951,7 +965,9 @@ enum NotificationCode: string
             self::VisitNoShow /* TCK-2871 : transactionnel, la suite de sa visite */,
             self::LeadAcknowledged => true,
             // TCK-2579 — transactionnel : une demande enregistrée en son nom, qu'il peut annuler.
-            self::BookingRecordedOnBehalf => true,
+            self::BookingRecordedOnBehalf,
+            // TCK-3619 — et ce que cette demande devient.
+            self::BookingConfirmed, self::BookingRejected, self::BookingCancelled => true,
             default => false,
         };
     }

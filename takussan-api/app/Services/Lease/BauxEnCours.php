@@ -13,7 +13,8 @@ use Illuminate\Database\Eloquent\Builder;
  * (`LeaseDefaults`, `ongoing_leases`), toute activation REFUSE, sous le verrou du bien.
  *
  * La règle juge le bien du bail, ni ses parents ni ses enfants : une colocation à baux séparés se saisit par chambre
- * (`properties.parent_id`). Une vente (`LeaseType::Sale`) n'occupe pas le logement : elle ne refuse rien et n'est pas refusée.
+ * (`properties.parent_id`). Une vente (`LeaseType::Sale`) n'occupe pas le logement : elle ne refuse aucun bail et aucun ne la
+ * refuse ; seule une AUTRE vente `active` du bien la refuse (amendement du 2026-12-25, P300.09).
  */
 final class BauxEnCours
 {
@@ -30,6 +31,36 @@ final class BauxEnCours
             ->where('type', '!=', LeaseType::Sale->value)
             ->orderBy('start_date')
             ->orderBy('id');
+    }
+
+    /**
+     * TCK-3610 (P300.09) — les ventes signées du bien, sans égard à leurs dates : un bien ne se vend qu'une fois.
+     *
+     * @return Builder<Lease>
+     */
+    public static function ventesActives(int $propertyId): Builder
+    {
+        return Lease::query()
+            ->where('property_id', $propertyId)
+            ->where('status', LeaseStatus::Active->value)
+            ->where('type', LeaseType::Sale->value)
+            ->orderBy('start_date')
+            ->orderBy('id');
+    }
+
+    /**
+     * TCK-3606 (P300.03, ADR-0041, amendement du 2026-12-25) — les baux en cours qui prennent une nuit de `[debut, fin)`,
+     * leur fin effective comprise ; sans fin, toutes les nuits à partir de leur début.
+     *
+     * @return Builder<Lease>
+     */
+    public static function surLesNuits(int $propertyId, CarbonInterface $debut, CarbonInterface $fin): Builder
+    {
+        return self::duBien($propertyId)
+            ->whereDate('start_date', '<', $fin->toDateString())
+            ->where(fn (Builder $q) => $q
+                ->whereRaw('('.self::FIN_EFFECTIVE_SQL.') IS NULL')
+                ->orWhereRaw('('.self::FIN_EFFECTIVE_SQL.') >= ?', [$debut->toDateString()]));
     }
 
     /**
@@ -75,11 +106,17 @@ final class BauxEnCours
 
     /**
      * Refuse (409) l'entrée en vigueur de `$bail` si un autre bail en cours du bien partage un jour avec lui, le bail
-     * qu'il renouvelle excepté. L'appelant tient le verrou du BIEN : sans lui, deux activations simultanées passent.
+     * qu'il renouvelle excepté ; une vente, si une autre est déjà signée. L'appelant tient le verrou du BIEN : sans lui, deux activations simultanées passent.
      */
     public static function refuserUnSecond(Lease $bail): void
     {
         if ($bail->type === LeaseType::Sale) {
+            $dejaVendu = self::ventesActives((int) $bail->property_id)
+                ->when($bail->exists, fn (Builder $q) => $q->whereKeyNot($bail->getKey()))
+                ->when($bail->renewed_from_lease_id !== null, fn (Builder $q) => $q->whereKeyNot($bail->renewed_from_lease_id))
+                ->exists();
+            abort_code_if($dejaVendu, 409, 'lease.property_already_sold');
+
             return;
         }
 

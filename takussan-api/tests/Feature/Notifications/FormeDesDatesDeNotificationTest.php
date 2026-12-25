@@ -25,6 +25,7 @@ use App\Models\Enums\AgencyStatus;
 use App\Models\Enums\BookingKind;
 use App\Models\Enums\BookingStatus;
 use App\Models\Enums\KycDossierStatus;
+use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\MaintenanceStatus;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Enums\TaskStatus;
@@ -101,6 +102,8 @@ class FormeDesDatesDeNotificationTest extends TestCase
         NotificationCode::MaintenanceStepInProgressScheduled,
         NotificationCode::MaintenanceScheduleChanged,
         NotificationCode::PropertyCalendarConflict,
+        // TCK-3606 — le bail activé sur des séjours confirmés.
+        NotificationCode::LeaseOverlapsConfirmedStays,
         NotificationCode::ImpersonationEnded,
         NotificationCode::AgencyMemberDeletionRequested,
         // TCK-2642 — l'avis de révision au bailleur.
@@ -347,6 +350,20 @@ class FormeDesDatesDeNotificationTest extends TestCase
         app(PropertyCalendarSyncService::class)->sync($feed);
 
         $this->assertFormes(NotificationCode::PropertyCalendarConflict);
+    }
+
+    public function test_le_bail_active_sur_un_sejour_confirme(): void
+    {
+        $this->bookingOfClient([
+            'status' => BookingStatus::Confirmed, 'kind' => BookingKind::Stay,
+            'start_date' => now()->addDays(12), 'end_date' => now()->addDays(14),
+        ]);
+        app(LeaseService::class)->activate(Lease::factory()->create([
+            'property_id' => $this->property->id, 'agency_id' => $this->agency->id, 'landlord_id' => $this->landlord->id,
+            'status' => LeaseStatus::Draft, 'start_date' => now()->addDays(10), 'end_date' => now()->addYear(),
+        ]));
+
+        $this->assertFormes(NotificationCode::LeaseOverlapsConfirmedStays);
     }
 
     public function test_la_fin_d_une_impersonation(): void

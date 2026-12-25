@@ -139,6 +139,7 @@ return [
         // TCK-2873 (ADR-0110 § 5)
         'counter_offer_expired' => 'This counter-offer has expired: it can no longer be accepted or declined.',
         'counter_offer_not_allowed' => 'Only a pending purchase offer can receive a counter-offer.',
+        'counter_offer_customer_without_account' => 'This customer has no account and could not answer a counter-offer.',
         'counter_offer_not_open' => 'This counter-offer no longer awaits an answer: it was replaced, already answered, or the offer is no longer pending.',
         // TCK-2579
         'customer_required' => 'A booking recorded by the agency must name a customer.',
@@ -492,6 +493,8 @@ return [
         'not_found' => 'Lease not found.',
         // ADR-0148 (TCK-3479)
         'property_already_leased' => 'Another lease is in force on this property for these dates: this one cannot take effect. Change its dates, or wait for the other lease to end.',
+        // ADR-0148, amendement du 2026-12-25 (TCK-3610)
+        'property_already_sold' => 'A sale of this property is already signed: this one cannot take effect. Cancel the other sale first if it falls through.',
         'rent_review_above_contract_cap' => 'The signed contract caps the rent review at :max %: this cap cannot be forced. Use a renewal or a signed amendment.',
         'renewal_overlaps_paid_schedule' => 'A due of the current lease, in the period the renewal takes over, is already paid or being paid: the renewal does not cancel it. Refund it, or start the renewal after it; a renewal already awaiting signature must be terminated, then a new one created.',
         'termination_overlaps_paid_schedule' => 'A rent due after the move-out date is already paid or being paid: the termination does not cancel it. Refund it, then terminate.',

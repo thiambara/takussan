@@ -4,7 +4,7 @@
  */
 
 import type { AgencySuspension } from '@/types/agency-suspension';
-import type { BookingStatus } from '@/types/booking';
+import type { BookingStatus, CustomerReach } from '@/types/booking';
 import type { VisiteAVenir } from '@/types/demande-ouverte';
 
 export type LeaseStatus =
@@ -122,7 +122,7 @@ export type Lease = {
    * (détail) ; `null` quand le bail n'est tiré d'aucune réservation. Le dialogue d'abandon propose de
    * la fermer par son propre geste.
    */
-  origin_booking?: { readonly id: number; readonly status: BookingStatus } | null;
+  origin_booking?: { readonly id: number; readonly status: BookingStatus; readonly customer_reach?: CustomerReach | null } | null;
   /**
    * TCK-2764 r1, puis 4a — un état des lieux ENGAGÉ existe sur le brouillon (envoyé en signature, signé,
    * contesté, ou portant une signature) : l'API refuse l'abandon (`lease.abandon_has_inventory`). Un état
@@ -190,6 +190,8 @@ export interface LeaseAbilities {
   readonly cancel_early_termination?: boolean;
   /** TCK-3536 (P300.01) — le bail court, son bien est encore en ligne, et le lecteur peut le passer « Loué ». */
   readonly mark_property_rented?: boolean;
+  /** TCK-3610 (P300.09) — la vente est signée, son bien n'est pas encore « Vendu », et le lecteur peut l'y passer. */
+  readonly mark_property_sold?: boolean;
   /** TCK-3578 (P304.03) — modifier les termes : un brouillon de location, par qui gère le bail. */
   readonly edit_terms?: boolean;
   /** TCK-3011 — poser une ligne (charges, régularisation, pénalité) sur un bail qui court. */
@@ -343,6 +345,14 @@ export type SourceDuDefaut = 'property' | 'agency' | 'platform';
 
 export type DefautDuBail<T = number> = { readonly value: T; readonly source: SourceDuDefaut };
 
+/** TCK-3606 — un séjour confirmé, sans son voyageur : `end_date` est le jour du départ. */
+export interface SejourConfirme {
+  readonly id: number;
+  readonly reference_number: string | null;
+  readonly start_date: string;
+  readonly end_date: string;
+}
+
 /**
  * TCK-2643 — `GET /api/leases/defaults?property_id=` (`App\Services\Lease\LeaseDefaults`). Préremplir
  * n'est pas imposer : le formulaire n'écrit que les champs que l'agent n'a pas touchés. `null` : rien
@@ -381,6 +391,13 @@ export type LeaseDefaults = {
     readonly start_date: string;
     readonly end_date: string | null;
   }[];
+  /** ADR-0148 (TCK-3610) — la vente déjà signée du bien : une seconde ne prendra pas effet. Absent d'une API antérieure. */
+  readonly active_sales?: readonly { readonly id: number; readonly reference_number: string | null; readonly start_date: string }[];
+  /**
+   * TCK-3606 (P300.03) — les séjours confirmés à venir du bien ; pour un brouillon, ceux que ses dates recouvrent. Vide
+   * pour une vente. Absent d'une API antérieure.
+   */
+  readonly confirmed_stays?: readonly SejourConfirme[];
   /** Au personnel seul, en INFORMATION : jamais un terme du bail (le bail suit le taux de l'agence). */
   readonly agency_commission_rate?: DefautDuBail | null;
   /** TCK-2832 — l'appelant écrit les réglages de bail de l'agence du bien : l'encart montre « Modifier ». */
