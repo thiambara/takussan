@@ -4,6 +4,7 @@ namespace App\Http\Requests\Api\Me;
 
 use App\Http\Requests\BaseFormRequest;
 use App\Http\Requests\Concerns\AuthorizesTransitionally;
+use App\Services\Geo\GeoAddressRules;
 use Illuminate\Validation\Rule;
 
 /**
@@ -37,7 +38,8 @@ class UpdateDirectoryAgentProfileRequest extends BaseFormRequest
             'languages' => ['sometimes', 'nullable', 'array', 'list', 'max:'.count($langues)],
             'languages.*' => ['required', 'string', 'distinct', Rule::in($langues)],
             'neighborhood_ids' => ['sometimes', 'nullable', 'array', 'list', 'max:'.self::MAX_NEIGHBORHOODS],
-            'neighborhood_ids.*' => ['required', 'integer', 'distinct', Rule::exists('geo_neighborhoods', 'id')],
+            // TCK-3664 — la règle d'une adresse : ni la proposition d'un tiers, ni un quartier refusé.
+            'neighborhood_ids.*' => ['required', 'integer', 'distinct', Rule::exists('geo_neighborhoods', 'id')->where(GeoAddressRules::designable($this->user()))],
         ];
     }
 }

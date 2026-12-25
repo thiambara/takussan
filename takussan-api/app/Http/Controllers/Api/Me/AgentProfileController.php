@@ -9,6 +9,7 @@ use App\Http\Requests\Api\Me\UploadKycAgentProfileRequest;
 use App\Models\Document;
 use App\Models\Enums\Capability;
 use App\Models\Profiles\AgentProfile;
+use App\Services\Geo\QuartiersCanoniques;
 use App\Services\Kyc\ProfilePieces;
 use App\Services\Onboarding\AgentFirstLead;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -191,7 +192,11 @@ class AgentProfileController extends Controller
         foreach (['languages', 'neighborhood_ids'] as $cle) {
             if (array_key_exists($cle, $validated)) {
                 $liste = array_values((array) ($validated[$cle] ?? []));
-                $patch[$cle] = $liste === [] ? null : ($cle === 'neighborhood_ids' ? array_map('intval', $liste) : $liste);
+                if ($cle === 'neighborhood_ids') {
+                    // TCK-3664 — un quartier fusionné se range sous sa cible, une fois.
+                    $liste = array_column(QuartiersCanoniques::liste($liste, QuartiersCanoniques::parId($liste, (int) $agent_profile->user_id)), 'id');
+                }
+                $patch[$cle] = $liste === [] ? null : $liste;
             }
         }
         if ($patch !== []) {
