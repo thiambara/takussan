@@ -18,7 +18,8 @@ use Illuminate\Support\Facades\Http;
  * Il répond aux deux appels du pilote, au format de Wave :
  * - `POST /v1/checkout/sessions` → `{id, wave_launch_url}`, identifiants `<préfixe>1`, `<préfixe>2`…
  *   numérotés par appel, réponses en erreur comprises ;
- * - `GET /v1/checkout/sessions/{id}` → `{id, payment_status}`, `payment_status` réglable.
+ * - `GET /v1/checkout/sessions/{id}` → `{id, payment_status, when_completed}`, `payment_status` réglable ;
+ *   `when_completed`, en UTC, quand la session est close (docs.wave.com/checkout) : maintenant par défaut.
  *
  * Un rappel s'exécute PENDANT l'appel (la latence du fournisseur, où un webhook, un renouvellement
  * ou une seconde initiation peuvent arriver) : il reçoit l'identifiant du payable
@@ -44,6 +45,9 @@ final class FakeWave
 
     /** Le `payment_status` que Wave rend à la vérification : en cours par défaut. */
     public string $statutALaVerification = 'processing';
+
+    /** L'heure de paiement que rend une session réglée, ou `null` pour une réponse sans heure. */
+    private string|false|null $payeeLe = false;
 
     /** @var (Closure(int): void)|null */
     private ?Closure $pendantLeCheckout = null;
@@ -90,6 +94,14 @@ final class FakeWave
         return $this;
     }
 
+    /** La session est réglée, et Wave dit quand (`when_completed`) ; `null` : sa réponse ne porte pas d'heure. */
+    public function regleeLe(?string $quand): self
+    {
+        $this->payeeLe = $quand;
+
+        return $this->reglerALaVerification();
+    }
+
     /** Le prochain checkout reçoit une 503 : le pilote la rend en 502 `payment.provider_unavailable`. */
     public function echouerLeProchainCheckout(): self
     {
@@ -130,6 +142,10 @@ final class FakeWave
         }
         $this->verifications[] = $session;
 
-        return Http::response(['id' => $session, 'payment_status' => $this->statutALaVerification], 200);
+        $reglee = $this->statutALaVerification === self::REGLE;
+        $quand = $this->payeeLe === false ? now()->toIso8601ZuluString() : $this->payeeLe;
+
+        return Http::response(['id' => $session, 'payment_status' => $this->statutALaVerification]
+            + ($reglee && $quand !== null ? ['when_completed' => $quand] : []), 200);
     }
 }

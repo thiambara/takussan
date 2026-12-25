@@ -117,6 +117,22 @@ class PrimaryContactScopeTest extends ApiTestCase
         $this->assertLitLaFiche($collegue, true);
     }
 
+    /** ADR-0031, amendement du 2026-12-25, point 2 — décision du porteur : le référent en titre modifie aussi la fiche. */
+    public function test_le_referent_en_titre_modifie_la_fiche_jusqu_a_ce_qu_il_soit_remplace(): void
+    {
+        $collegue = $this->agentWithout($this->agency, Capability::CrmViewAll);
+        $referent = $this->referentSansVue();
+        $modifier = fn (User $user, string $prenom) => $this->actingAsApi($user)->putJson("/api/customers/{$this->customer->id}", ['first_name' => $prenom]);
+
+        $modifier($collegue, 'Coumba')->assertForbidden();
+        $modifier($referent, 'Awa')->assertOk();
+        $this->assertSame('Awa', $this->customer->fresh()->first_name);
+
+        $this->designate($this->agent, $collegue)->assertOk();
+        $modifier($referent, 'Fatou')->assertForbidden();
+        $this->assertSame('Awa', $this->customer->fresh()->first_name);
+    }
+
     public function test_un_referent_suspendu_ou_parti_ne_lit_plus_la_fiche(): void
     {
         $referent = $this->referentSansVue();

@@ -15,7 +15,8 @@ use Illuminate\Foundation\Queue\Queueable;
 
 /**
  * TCK-3463 (P281.07, décision du porteur) — un encaissement saisi à la main APRÈS l'import du relevé : ses lignes
- * n'étaient plus jamais rejugées, puisque seule la lecture du fichier lançait le rapprochement.
+ * n'étaient plus jamais rejugées, puisque seule la lecture du fichier lançait le rapprochement. TCK-3739 (P315.04) — un
+ * paiement en ligne qui se solde aussi, la pénalité payée seule comprise.
  *
  * Rejoue les seules lignes `unmatched` des relevés ouverts de l'agence que ce paiement peut expliquer : même
  * montant, même devise, dans la fenêtre du rapprochement. {@see MatchBankStatementLinesJob} juge ensuite chacune
@@ -34,6 +35,12 @@ class RematchAfterManualSettlementJob implements ShouldQueue
     /** ⚠ Strictement inférieur au `retry_after` de la connexion (90 s, `config/queue.php`). */
     public int $timeout = 75;
 
+    /**
+     * {@see LeasePayment::PART_LATE_FEE} pour la pénalité payée seule, ou rien. Hors du constructeur : une tâche déjà en
+     * file au déploiement se relit sans cette propriété, et garde alors sa valeur par défaut.
+     */
+    public ?string $part = null;
+
     /** @param  class-string<LeasePayment|BookingPayment>  $paymentType */
     public function __construct(public string $paymentType, public int $paymentId)
     {
@@ -46,16 +53,33 @@ class RematchAfterManualSettlementJob implements ShouldQueue
         self::dispatch($payment::class, (int) $payment->getKey());
     }
 
+    /** La pénalité payée seule en ligne : son propre versement, à son montant et à sa date (TCK-2793). */
+    public static function pourLaPenaliteSeule(LeasePayment $payment): void
+    {
+        $job = new self($payment::class, (int) $payment->getKey());
+        $job->part = LeasePayment::PART_LATE_FEE;
+        dispatch($job);
+    }
+
     public function handle(): void
     {
         /** @var LeasePayment|BookingPayment|null $payment */
         $payment = $this->paymentType::query()->find($this->paymentId);
         $agencyId = $payment?->auditAgencyId();
-        if ($payment === null || $agencyId === null || $payment->status !== PaymentStatus::Paid || $payment->paid_at === null) {
+        if ($payment === null || $agencyId === null || $payment->status !== PaymentStatus::Paid) {
             return;
         }
 
-        $amount = $payment instanceof LeasePayment ? $payment->expectedBankAmount() : (float) $payment->amount;
+        $penalite = $this->part === LeasePayment::PART_LATE_FEE && $payment instanceof LeasePayment;
+        $date = $penalite ? $payment->late_fee_paid_at : $payment->paid_at;
+        $amount = match (true) {
+            $penalite => $payment->lateFeeAloneSettlement()['amount'] ?? null,
+            $payment instanceof LeasePayment => $payment->expectedBankAmount(),
+            default => (float) $payment->amount,
+        };
+        if ($date === null || $amount === null) {
+            return;
+        }
         $jours = ReconciliationMatcher::WINDOW_DAYS;
 
         BankStatementLine::query()
@@ -63,7 +87,7 @@ class RematchAfterManualSettlementJob implements ShouldQueue
             ->where('direction', BankStatementLineDirection::Credit)
             ->where('currency', $payment->currency instanceof \BackedEnum ? $payment->currency->value : $payment->currency)
             ->whereRaw('ABS(amount - ?) < 0.01', [$amount])
-            ->whereBetween('posted_at', [$payment->paid_at->copy()->subDays($jours), $payment->paid_at->copy()->addDays($jours)])
+            ->whereBetween('posted_at', [$date->copy()->subDays($jours), $date->copy()->addDays($jours)])
             ->whereHas('statement', fn (Builder $q) => $q->where('agency_id', $agencyId)
                 ->whereIn('status', ReconciliationOverviewService::OPEN_STATEMENT_STATUSES))
             ->orderBy('id')
