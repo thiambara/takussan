@@ -13,6 +13,8 @@ import type { PropertyFormValues } from '@/lib/schemas/property';
  * une proposition en attente) : c'est elle qui fait la différence avec la doublure vide des tests
  * du parcours, où les mêmes champs restent du texte libre.
  */
+const panne = vi.hoisted(() => ({ active: false }));
+
 vi.mock('@/components/property-form/useReferentielGeo', () => {
   const regions = [
     { id: 1, name: 'Dakar', slug: 'dakar' },
@@ -32,8 +34,9 @@ vi.mock('@/components/property-form/useReferentielGeo', () => {
     useReferentielGeo: (regionId: number | null, villeId: number | null) => ({
       regions,
       villes: regionId === null ? villes : villes.filter((v) => v.region_id === regionId),
-      quartiers: villeId === 10 ? quartiers : [],
+      quartiers: villeId === 10 && !panne.active ? quartiers : [],
       chargement: { villes: false, quartiers: false },
+      quartiersCharges: villeId === 10 && !panne.active,
     }),
     useResolutionDeLien: () => ({ mutate: vi.fn(), isPending: false }),
   };
@@ -54,7 +57,7 @@ function harnais(defauts: Partial<PropertyFormValues> = {}) {
     return <ChampsLieu form={form} />;
   }
   render(withIntl(<Harnais />));
-  return () => sortie.form!.getValues();
+  return Object.assign(() => sortie.form!.getValues(), { formulaire: () => sortie.form! });
 }
 
 describe('ChampsLieu — le référentiel', () => {
@@ -152,6 +155,36 @@ describe('ChampsLieu — le référentiel', () => {
     await user.click(await screen.findByRole('option', { name: 'Guédiawaye' }));
 
     expect(valeurs()).toMatchObject({ city: 'Guédiawaye', geo_city_id: 11, quarter: '', geo_neighborhood_id: null });
+  });
+
+  // TCK-3656 (P312.03) — un identifiant que la liste chargée ne porte plus (quartier fusionné, refusé) s'oublie.
+  describe('un identifiant absent de la liste chargée', () => {
+    it('s’oublie, et le texte part seul, sans marquer le champ comme modifié', async () => {
+      const valeurs = harnais({ city: 'Dakar', geo_city_id: 10, quarter: 'Point E', geo_neighborhood_id: 999 });
+
+      await waitFor(() => expect(valeurs().geo_neighborhood_id).toBeNull());
+      expect(valeurs().quarter).toBe('Point E');
+      expect(valeurs.formulaire().getFieldState('geo_neighborhood_id').isDirty).toBe(false);
+      expect(valeurs.formulaire().getFieldState('quarter').isDirty).toBe(false);
+    });
+
+    it('est remplacé par celui que le texte nomme', async () => {
+      const valeurs = harnais({ city: 'Dakar', geo_city_id: 10, quarter: 'mermoz', geo_neighborhood_id: 999 });
+
+      await waitFor(() => expect(valeurs().geo_neighborhood_id).toBe(101));
+    });
+
+    it('reste tant que la liste n’est pas lue', async () => {
+      panne.active = true;
+      try {
+        const valeurs = harnais({ region: 'Dakar', city: 'Dakar', geo_city_id: 10, quarter: 'Mermoz', geo_neighborhood_id: 101 });
+        // La région rapprochée prouve que les effets ont joué.
+        await waitFor(() => expect(valeurs().geo_region_id).toBe(1));
+        expect(valeurs().geo_neighborhood_id).toBe(101);
+      } finally {
+        panne.active = false;
+      }
+    });
   });
 
   // ADR-0062 §3 — la mention ODbL est due LÀ OÙ le référentiel est servi, pas seulement dans les

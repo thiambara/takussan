@@ -26,6 +26,9 @@ use Illuminate\Support\Facades\DB;
  * quartiers et le catalogue public. Jamais le texte brut, l'extraction, l'adresse de la source, le numéro ni le nom —
  * `RadarObservatoryTest` le vérifie sur le SQL émis.
  *
+ * **Le quartier** est ramené à sa cible quand il a été fusionné depuis la collecte (TCK-3662, P312.06) : à la lecture, filtre
+ * compris, sans réécrire les instantanés. Une étape suffit, une fusion repointe celles que la source avait absorbées.
+ *
  * `natures` fait exception, et le dit : la nature présumée vit sur l'annonceur, que la purge vide. `nature_history` lit les
  * compteurs anonymes par nature (`radar_nature_counts`, TCK-2431), figés chaque jour avant la purge : la part par nature d'une
  * période passée y survit. Seule section que `until` borne.
@@ -40,6 +43,9 @@ final class RadarObservatory
     /** TCK-3064 — la présence d'une annonce du marché, en jours (premier → dernier instantané). */
     private const DAYS_ONLINE = 'extract(epoch from (m.last_seen - m.first_seen)) / 86400.0';
 
+    /** Le quartier d'une annonce du marché, sa cible s'il a été fusionné. */
+    private const NEIGHBORHOOD = 'coalesce(n.merged_into_id, c.geo_neighborhood_id)';
+
     /**
      * @param  list<string>  $sections
      * @param  array{since?: CarbonInterface|null, until?: CarbonInterface|null, contract?: string|null, property_type?: string|null, source_site?: string|null, neighborhood_id?: int|null}  $filters
@@ -47,6 +53,8 @@ final class RadarObservatory
      */
     public function compute(array $sections, array $filters): array
     {
+        $filters['neighborhood_id'] = self::mergedInto($filters['neighborhood_id'] ?? null);
+
         $out = [];
         foreach (array_values(array_intersect(self::SECTIONS, $sections)) as $section) {
             $out[$section] = match ($section) {
@@ -61,6 +69,14 @@ final class RadarObservatory
         }
 
         return $out;
+    }
+
+    /** Le quartier dans lequel celui-ci a été fusionné, ou lui-même. */
+    private static function mergedInto(?int $neighborhoodId): ?int
+    {
+        $target = $neighborhoodId === null ? null : DB::table('geo_neighborhoods')->where('id', $neighborhoodId)->value('merged_into_id');
+
+        return $target === null ? $neighborhoodId : (int) $target;
     }
 
     // --- Le marché ---------------------------------------------------------------------------------
@@ -84,15 +100,17 @@ final class RadarObservatory
         return DB::table('radar_listings as l')
             ->joinSub($latest, 'c', 'c.radar_listing_id', '=', 'l.id')
             ->joinSub($presence, 'p', 'p.radar_listing_id', '=', 'l.id')
+            ->leftJoin('geo_neighborhoods as n', 'n.id', '=', 'c.geo_neighborhood_id')
             ->whereNull('l.duplicate_of_listing_id')
             ->selectRaw('l.id as listing_id, l.source_site, l.source_gone_at as gone_at')
             ->selectRaw('(l.property_id is not null or l.duplicate_of_property_id is not null) as in_catalog')
-            ->addSelect(['c.price', 'c.rent_period', 'c.contract', 'c.property_type', 'c.surface_m2', 'c.geo_neighborhood_id', 'p.first_seen', 'p.last_seen'])
+            ->addSelect(['c.price', 'c.rent_period', 'c.contract', 'c.property_type', 'c.surface_m2', 'p.first_seen', 'p.last_seen'])
+            ->selectRaw(self::NEIGHBORHOOD.' as geo_neighborhood_id')
             ->when($filters['since'] ?? null, fn (Builder $q, CarbonInterface $since) => $q->where('p.last_seen', '>=', $since))
             ->when($filters['contract'] ?? null, fn (Builder $q, string $v) => $q->where('c.contract', $v))
             ->when($filters['property_type'] ?? null, fn (Builder $q, string $v) => $q->where('c.property_type', $v))
             ->when($filters['source_site'] ?? null, fn (Builder $q, string $v) => $q->where('l.source_site', $v))
-            ->when($filters['neighborhood_id'] ?? null, fn (Builder $q, int $v) => $q->where('c.geo_neighborhood_id', $v));
+            ->when($filters['neighborhood_id'] ?? null, fn (Builder $q, int $v) => $q->whereRaw(self::NEIGHBORHOOD.' = ?', [$v]));
     }
 
     /** @param  array<string, mixed>  $filters */

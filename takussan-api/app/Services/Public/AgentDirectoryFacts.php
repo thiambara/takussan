@@ -2,8 +2,8 @@
 
 namespace App\Services\Public;
 
-use App\Models\GeoNeighborhood;
 use App\Models\Profiles\AgentProfile;
+use App\Services\Geo\QuartiersCanoniques;
 
 /**
  * TCK-2518 — ce que l'annuaire public dit d'un agent au-delà de son portefeuille : ses langues, ses
@@ -12,34 +12,29 @@ use App\Models\Profiles\AgentProfile;
  * Les langues sortent en CODES (le libellé est celui du front, principe n° 5) ; les quartiers en
  * identifiants ET en noms du référentiel — un nom de quartier est une donnée, pas un texte
  * d'interface, et le front n'a pas à relire le référentiel pour cinq noms. Un code hors de la liste
- * de `directory.languages`, ou un quartier retiré du référentiel, est sauté, jamais émis.
+ * de `directory.languages`, ou un quartier retiré du référentiel, est sauté, jamais émis. TCK-3664 : de même pour un quartier
+ * refusé ou en attente (ADR-0062 § 5) ; un quartier fusionné sort sous sa cible, une fois.
  */
 final class AgentDirectoryFacts
 {
     /**
-     * Les noms des quartiers que ces profils désignent, par identifiant (une requête).
+     * Les quartiers publics que ces profils désignent, par identifiant rangé (une requête).
      *
      * @param  iterable<AgentProfile>  $profils
-     * @return array<int, string>
+     * @return array<int, array{id: int, name: string}>
      */
     public static function quartiers(iterable $profils): array
     {
         $ids = [];
         foreach ($profils as $profil) {
-            foreach ((array) ($profil->neighborhood_ids ?? []) as $id) {
-                if (is_numeric($id)) {
-                    $ids[(int) $id] = true;
-                }
-            }
+            array_push($ids, ...array_values((array) ($profil->neighborhood_ids ?? [])));
         }
 
-        return $ids === []
-            ? []
-            : GeoNeighborhood::query()->whereIn('id', array_keys($ids))->pluck('name', 'id')->map(fn ($nom) => (string) $nom)->all();
+        return QuartiersCanoniques::parId($ids);
     }
 
     /**
-     * @param  array<int, string>  $quartiers  {@see self::quartiers()}
+     * @param  array<int, array{id: int, name: string}>  $quartiers  {@see self::quartiers()}
      * @return array{languages: list<string>, neighborhood_ids: list<int>, neighborhoods: list<array{id: int, name: string}>, median_response_minutes: int|null}
      */
     public static function pour(?AgentProfile $profil, array $quartiers): array
@@ -50,12 +45,7 @@ final class AgentDirectoryFacts
             fn ($code) => is_string($code) && in_array($code, $connues, true),
         ));
 
-        $voisins = [];
-        foreach ((array) ($profil?->neighborhood_ids ?? []) as $id) {
-            if (is_numeric($id) && isset($quartiers[(int) $id])) {
-                $voisins[] = ['id' => (int) $id, 'name' => $quartiers[(int) $id]];
-            }
-        }
+        $voisins = QuartiersCanoniques::liste((array) ($profil?->neighborhood_ids ?? []), $quartiers);
 
         return [
             'languages' => $langues,

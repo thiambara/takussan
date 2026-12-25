@@ -26,6 +26,9 @@ class Address extends AbstractModel
         'metadata' => 'array',
     ];
 
+    /** @var array<string, true> {@see self::identifiantFourni()} */
+    private array $identifiantsFournis = [];
+
     public function addressable(): MorphTo
     {
         return $this->morphTo();
@@ -39,6 +42,33 @@ class Address extends AbstractModel
     protected static function booted(): void
     {
         static::saving(fn (self $adresse) => app(GeoAddressCanonicalizer::class)->canoniser($adresse));
+    }
+
+    /**
+     * TCK-3658 (P312.04) — l'écriture en cours POSE cet identifiant, même égal à celui de la base : il fait alors foi sur le
+     * texte. `isDirty()` ne le dit pas, un identifiant renvoyé tel quel n'étant pas modifié.
+     */
+    public function identifiantFourni(string $colonne): bool
+    {
+        return isset($this->identifiantsFournis[$colonne]) || $this->isDirty($colonne);
+    }
+
+    /** Appelé par la canonisation, qui consomme ce que l'écriture a posé. */
+    public function oublierLesIdentifiantsFournis(): void
+    {
+        $this->identifiantsFournis = [];
+    }
+
+    public function setGeoCityIdAttribute(mixed $id): void
+    {
+        $this->attributes['geo_city_id'] = $id;
+        $this->identifiantsFournis['geo_city_id'] = true;
+    }
+
+    public function setGeoNeighborhoodIdAttribute(mixed $id): void
+    {
+        $this->attributes['geo_neighborhood_id'] = $id;
+        $this->identifiantsFournis['geo_neighborhood_id'] = true;
     }
 
     public function geoCity(): BelongsTo

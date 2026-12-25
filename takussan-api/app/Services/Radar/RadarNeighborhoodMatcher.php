@@ -6,7 +6,6 @@ use App\Models\Enums\ReferentialStatus;
 use App\Models\GeoCity;
 use App\Models\GeoNeighborhood;
 use App\Services\Geo\GeoNeighborhoodResolver;
-use App\Support\CaseInsensitive;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
@@ -27,11 +26,13 @@ use Illuminate\Support\Collection;
  *   - **Ville** : un nom de ville qui se replie sur une ou plusieurs villes du référentiel borne la
  *     recherche à celles-ci ; une ville inconnue ne borne rien.
  *
- * Bornage des requêtes : le rattachement compare la clé en SQL (l'expression de
- * `GeoNeighborhoodResolver::trouver()`) ; les suggestions lisent `id`, `name`, `geo_city_id` des
- * quartiers approuvés et non fusionnés de la ville, ou du référentiel entier sans ville (quelques
- * centaines de lignes, ADR-0062 §3) — la base ne replie pas les accents (ADR-0020 §2), ce repli se
- * fait donc en PHP.
+ * TCK-3660 (P312.05) — un ancien nom (`former_names`) désigne toujours son lieu (TCK-1080, TCK-1169), pour le quartier comme
+ * pour la ville : il se lit quand aucun nom courant ne fait foi, et compte dans les suggestions.
+ *
+ * Bornage des requêtes : le rattachement compare la clé en SQL ({@see GeoNeighborhoodResolver::sqlCle()}) ; les
+ * suggestions lisent les noms des quartiers approuvés et non fusionnés de la ville, ou du référentiel entier sans ville
+ * (quelques centaines de lignes, ADR-0062 §3) — la base ne replie pas les accents (ADR-0020 §2), ce repli se fait donc
+ * en PHP.
  */
 final class RadarNeighborhoodMatcher
 {
@@ -68,15 +69,20 @@ final class RadarNeighborhoodMatcher
             return [];
         }
 
-        return GeoCity::query()
-            ->whereRaw($this->keySql(), [GeoNeighborhoodResolver::SEPARATEURS, $key])
+        $current = GeoCity::query()
+            ->whereRaw(GeoNeighborhoodResolver::sqlCle('name').' = ?', [GeoNeighborhoodResolver::SEPARATEURS, $key])
+            ->pluck('id');
+
+        return ($current->isNotEmpty() ? $current : GeoCity::query()->whereNotNull('former_names')->orderBy('id')->get(['id', 'former_names'])
+            ->filter(static fn (GeoCity $c): bool => GeoNeighborhoodResolver::aPorte($c->former_names, $key))
             ->pluck('id')
+            ->values())
             ->map(static fn (mixed $id): int => (int) $id)
             ->all();
     }
 
     /**
-     * Les quartiers qui font foi pour cette clé : fusionnés remplacés par leur cible, refusés et non
+     * Les quartiers qui font foi pour cette clé, par leur nom, à défaut par un ancien nom : fusionnés remplacés par leur cible, refusés et non
      * approuvés écartés, dédoublonnés.
      *
      * @param  list<int>  $cityIds
@@ -84,10 +90,25 @@ final class RadarNeighborhoodMatcher
      */
     private function exact(string $key, array $cityIds): Collection
     {
-        return $this->inCities(GeoNeighborhood::query(), $cityIds)
-            ->whereRaw($this->keySql(), [GeoNeighborhoodResolver::SEPARATEURS, $key])
+        $current = $this->authoritative($this->inCities(GeoNeighborhood::query(), $cityIds)
+            ->whereRaw(GeoNeighborhoodResolver::sqlCle('name').' = ?', [GeoNeighborhoodResolver::SEPARATEURS, $key])
+            ->orderBy('id')
+            ->get());
+
+        return $current->isNotEmpty() ? $current : $this->authoritative($this->inCities(GeoNeighborhood::query(), $cityIds)
+            ->whereNotNull('former_names')
             ->orderBy('id')
             ->get()
+            ->filter(static fn (GeoNeighborhood $n): bool => GeoNeighborhoodResolver::aPorte($n->former_names, $key)));
+    }
+
+    /**
+     * @param  Collection<int, GeoNeighborhood>  $neighborhoods
+     * @return Collection<int, GeoNeighborhood>
+     */
+    private function authoritative(Collection $neighborhoods): Collection
+    {
+        return $neighborhoods
             ->map(static fn (GeoNeighborhood $n): ?GeoNeighborhood => $n->canonique())
             ->filter(static fn (?GeoNeighborhood $n): bool => $n !== null && $n->status === ReferentialStatus::Approved)
             ->unique(static fn (GeoNeighborhood $n): int => (int) $n->getKey())
@@ -108,14 +129,29 @@ final class RadarNeighborhoodMatcher
         return $this->inCities(GeoNeighborhood::query(), $cityIds)
             ->where('status', ReferentialStatus::Approved->value)
             ->whereNull('merged_into_id')
-            ->get(['id', 'name', 'geo_city_id'])
-            ->map(static fn (GeoNeighborhood $n): array => ['n' => $n, 'rank' => self::rank($key, GeoNeighborhoodResolver::cleSansAccents((string) $n->name))])
+            ->get(['id', 'name', 'former_names', 'geo_city_id'])
+            ->map(static fn (GeoNeighborhood $n): array => ['n' => $n, 'rank' => self::bestRank($key, [$n->name, ...($n->former_names ?? [])])])
             ->filter(static fn (array $c): bool => $c['rank'] !== null)
             ->sort(static fn (array $a, array $b): int => ($a['rank'] <=> $b['rank'])
                 ?: strnatcasecmp((string) $a['n']->name, (string) $b['n']->name)
                 ?: ((int) $a['n']->id <=> (int) $b['n']->id))
             ->map(static fn (array $c): GeoNeighborhood => $c['n'])
             ->values();
+    }
+
+    /**
+     * Le meilleur rang des écritures d'un quartier ; null : aucune n'a de rapport.
+     *
+     * @param  array<array-key, mixed>  $names
+     */
+    private static function bestRank(string $key, array $names): ?int
+    {
+        $ranks = array_filter(
+            array_map(static fn (string $name): ?int => self::rank($key, GeoNeighborhoodResolver::cleSansAccents($name)), array_filter($names, is_string(...))),
+            static fn (?int $rank): bool => $rank !== null,
+        );
+
+        return $ranks === [] ? null : min($ranks);
     }
 
     /** 0 : même nom à l'accent près ; 1 : préfixe ; 2 : inclusion ; 3 : nom contenu dans le texte (ces deux-là dès 3 caractères) ; null : sans rapport. */
@@ -160,11 +196,5 @@ final class RadarNeighborhoodMatcher
     private function inCities(Builder $query, array $cityIds): Builder
     {
         return $cityIds === [] ? $query : $query->whereIn('geo_city_id', $cityIds);
-    }
-
-    /** La clé SQL d'un nom — l'expression de `GeoNeighborhoodResolver::trouver()`, au caractère près. */
-    private function keySql(): string
-    {
-        return 'btrim(regexp_replace('.CaseInsensitive::sql('name').", ?, ' ', 'g')) = ?";
     }
 }

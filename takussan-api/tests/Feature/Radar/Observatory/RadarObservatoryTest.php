@@ -12,6 +12,8 @@ use App\Models\Property;
 use App\Models\RadarAdvertiser;
 use App\Models\RadarListing;
 use App\Models\RadarListingSnapshot;
+use App\Models\User;
+use App\Services\Geo\GeoNeighborhoodModeration;
 use App\Services\Radar\Observatory\RadarObservatory;
 use App\Services\Radar\RadarPurger;
 use App\Support\RadarPhone;
@@ -284,5 +286,31 @@ class RadarObservatoryTest extends TestCase
         $this->assertSame($publiee->id, $sources[0]['listing_id']);
         $this->assertSame('2026-10-29T10:00:00+00:00', $sources[0]['gone_at']);
         $this->assertSame(['id' => $this->bienPublie->id, 'title' => $this->bienPublie->title, 'public' => true], $sources[0]['property']);
+    }
+
+    /** TCK-3662 (P312.06) — les instantanés gardent l'identifiant du jour de la collecte : la lecture le ramène à sa cible. */
+    public function test_un_quartier_fusionne_apres_la_collecte_compte_avec_sa_cible(): void
+    {
+        $pointE = GeoNeighborhood::factory()->create(['name' => 'Point E', 'geo_city_id' => $this->mermoz->geo_city_id]);
+        foreach ([$pointE, $pointE, $this->mermoz] as $quartier) {
+            $annonce = $this->annonceCollectee();
+            $this->instantane($annonce, '2026-10-01 08:00:00', '2026-10-29 08:00:00', ['geo_neighborhood_id' => $quartier->id]);
+        }
+        $this->bienPublicA($pointE);
+        app(GeoNeighborhoodModeration::class)->fusionner($pointE, $this->mermoz, User::factory()->create());
+
+        $sections = $this->observer(['price_per_m2', 'time_on_market', 'supply_gap']);
+
+        $cible = ['id' => $this->mermoz->id, 'name' => 'Mermoz'];
+        $this->assertSame([['neighborhood' => $cible, 'radar_online' => 3, 'catalog_public' => 1, 'gap' => 2]], $sections['supply_gap']);
+        $this->assertSame([[$cible, 3]], array_map(fn (array $l) => [$l['neighborhood'], $l['listings']], $sections['price_per_m2']));
+        $this->assertSame([[$cible, 3]], array_map(fn (array $l) => [$l['neighborhood'], $l['online']], $sections['time_on_market']));
+
+        // Le filtre aussi, par la cible comme par l'ancien identifiant (une adresse gardée en favori).
+        foreach ([$this->mermoz, $pointE] as $filtre) {
+            $filtree = $this->observer(['summary', 'supply_gap'], ['neighborhood_id' => $filtre->id]);
+            $this->assertSame(3, $filtree['summary']['listings']);
+            $this->assertSame(2, $filtree['supply_gap'][0]['gap']);
+        }
     }
 }

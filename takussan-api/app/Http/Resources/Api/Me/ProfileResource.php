@@ -3,12 +3,12 @@
 namespace App\Http\Resources\Api\Me;
 
 use App\Http\Resources\Bases\BaseResource;
-use App\Models\GeoNeighborhood;
 use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\Profiles\ServiceProviderProfile;
 use App\Models\User;
+use App\Services\Geo\QuartiersCanoniques;
 use App\Services\Profiles\ActiveProfileResolver;
 use App\Services\Public\AgentPublic;
 use Illuminate\Http\Request;
@@ -70,8 +70,10 @@ class ProfileResource extends BaseResource
             // TCK-2524 — ce que l'agent a dit à l'annuaire (TCK-2518), relu par l'écran de profil qui
             // l'écrit (`PATCH …/directory`) : sans cette lecture, il s'ouvrait vide et un enregistrement
             // effaçait ce qui était posé. Les quartiers sont nommés (donnée du référentiel) dans l'ordre
-            // choisi ; un quartier disparu n'est émis ni nommé ni en id — renvoyé, `exists` le refuserait.
-            $quartiers = $this->quartiersNommes((array) ($this->resource->neighborhood_ids ?? []));
+            // choisi ; un quartier disparu n'est émis ni nommé ni en id — renvoyé, la règle d'écriture le refuserait.
+            // TCK-3664 — de même pour un quartier refusé ou la proposition d'un tiers ; un fusionné sort sous sa cible.
+            $rangees = (array) ($this->resource->neighborhood_ids ?? []);
+            $quartiers = QuartiersCanoniques::liste($rangees, QuartiersCanoniques::parId($rangees, (int) $this->resource->user_id));
             $data['languages'] = array_values((array) ($this->resource->languages ?? []));
             $data['neighborhood_ids'] = array_column($quartiers, 'id');
             $data['neighborhoods'] = $quartiers;
@@ -112,25 +114,6 @@ class ProfileResource extends BaseResource
         }
 
         return app(AgentPublic::class)->parSlug($slug)?->is($appelant) === true ? $slug : null;
-    }
-
-    /**
-     * @param  array<int, mixed>  $ids
-     * @return list<array{id: int, name: string}>
-     */
-    private function quartiersNommes(array $ids): array
-    {
-        $ids = array_values(array_unique(array_map('intval', $ids)));
-        if ($ids === []) {
-            return [];
-        }
-
-        $noms = GeoNeighborhood::query()->whereKey($ids)->pluck('name', 'id');
-
-        return array_values(array_map(
-            fn (int $id) => ['id' => $id, 'name' => (string) $noms[$id]],
-            array_filter($ids, fn (int $id) => $noms->has($id)),
-        ));
     }
 
     private function statusValue(): ?string

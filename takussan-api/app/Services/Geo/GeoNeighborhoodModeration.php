@@ -10,7 +10,6 @@ use App\Models\PlaceText;
 use App\Models\Property;
 use App\Models\User;
 use App\Services\Places\SlugPublicDeLieu;
-use App\Support\CaseInsensitive;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -71,7 +70,8 @@ final class GeoNeighborhoodModeration
                 ->whereKeyNot($ligne->getKey())
                 ->whereNull('merged_into_id')
                 ->where('status', '<>', ReferentialStatus::Rejected->value)
-                ->whereRaw(CaseInsensitive::sql('name').' = ?', [CaseInsensitive::fold($nom)])
+                // TCK-3654 (P312.08) — la clé du résolveur : deux noms au tiret près répondraient à la même saisie.
+                ->whereRaw(GeoNeighborhoodResolver::sqlCle('name').' = ?', [GeoNeighborhoodResolver::SEPARATEURS, GeoNeighborhoodResolver::cle($nom)])
                 ->exists();
             abort_code_if($pris, 409, 'geo.name_taken');
             // TCK-1080 (P67.02) — l'ancien nom reste un nom du quartier : une recherche

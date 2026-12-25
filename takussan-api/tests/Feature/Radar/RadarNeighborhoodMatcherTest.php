@@ -154,4 +154,48 @@ class RadarNeighborhoodMatcherTest extends TestCase
         $this->assertSame(['neighborhood_id' => null, 'suggestions' => []], $this->matcher->match('  ', 'Dakar'));
         $this->assertSame(['neighborhood_id' => null, 'suggestions' => []], $this->matcher->match('-', null));
     }
+
+    /** TCK-3660 (P312.05) — une annonce garde longtemps l'ancien nom : il désigne toujours le quartier. */
+    public function test_l_ancien_nom_d_un_quartier_le_rattache(): void
+    {
+        $dakar = $this->city('Dakar');
+        $quartier = $this->quartier($dakar, 'Cité des Arts', ['former_names' => ['Point E']]);
+
+        $this->assertSame(['neighborhood_id' => $quartier->id, 'suggestions' => []], $this->matcher->match('POINT-E', 'Dakar'));
+        $this->assertSame($quartier->id, $this->matcher->match('Point E', null)['neighborhood_id']);
+        // À l'accent près, l'ancien nom suggère, comme le nom courant.
+        $this->assertSame([$quartier->id], array_column($this->matcher->match('Point É', 'Dakar')['suggestions'], 'id'));
+
+        // Une proposition au même nom ne fait pas foi ; un quartier approuvé qui le porte vraiment l'emporte.
+        $double = $this->quartier($dakar, 'Point E', ['status' => ReferentialStatus::Pending, 'created_by_id' => User::factory()->create()->id]);
+        $this->assertSame($quartier->id, $this->matcher->match('Point E', 'Dakar')['neighborhood_id']);
+        $double->update(['status' => ReferentialStatus::Approved]);
+        $this->assertSame($double->id, $this->matcher->match('Point E', 'Dakar')['neighborhood_id']);
+    }
+
+    public function test_un_ancien_nom_de_plusieurs_quartiers_donne_des_suggestions(): void
+    {
+        $dakar = $this->city('Dakar');
+        $a = $this->quartier($dakar, 'Cité des Arts', ['former_names' => ['Point E']]);
+        $b = $this->quartier($dakar, 'Fann', ['former_names' => ['Point E']]);
+
+        $result = $this->matcher->match('Point E', 'Dakar');
+
+        $this->assertNull($result['neighborhood_id']);
+        $this->assertEqualsCanonicalizing([$a->id, $b->id], array_column($result['suggestions'], 'id'));
+
+        // Fusionnés l'un dans l'autre, ils ne sont plus qu'un.
+        $a->update(['merged_into_id' => $b->id]);
+        $this->assertSame($b->id, $this->matcher->match('Point E', 'Dakar')['neighborhood_id']);
+    }
+
+    public function test_l_ancien_nom_d_une_ville_borne_la_recherche(): void
+    {
+        $ville = $this->city('Thiès Ville');
+        $ville->update(['former_names' => ['Thiès']]);
+        $a = $this->quartier($ville, 'Grand Standing');
+        $this->quartier($this->city('Mbour'), 'Grand Standing');
+
+        $this->assertSame($a->id, $this->matcher->match('Grand Standing', 'thiès')['neighborhood_id']);
+    }
 }
