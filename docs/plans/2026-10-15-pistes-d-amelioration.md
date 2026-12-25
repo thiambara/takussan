@@ -399,7 +399,7 @@ voie d'écriture (angle 13, puis 47).
 | 320 | Facture ou acompte de réservation payé en ligne (`PaymentGatewayService::applyStatusToPayment`, qui n'émet d'événement que pour une échéance de loyer), hors de la phrase de P297.02 et de la date de l'angle 315 : ni reçu ni avis au payeur, à l'émetteur de la facture, à l'agent de la réservation ou au bailleur, réservation que personne ne sait payée — né de P297.02 | fait |
 | 321 | Gestes dont le seul avis est un événement écrit dans le fil de l'objet (`FilDeLObjet::parler`, `CodesDuFil`, type `event` écarté du compte des non-lus par `NonLus`), hors de l'état des lieux de P297.05 : destinataire qui n'est pas participant, fil absent ou fermé, geste attendu que ni la cloche ni l'e-mail ne signalent — né de P297.05 | fait |
 | 322 | Page de `/app` rendue au serveur puis restaurée par « Précédent » après une écriture faite sur la page suivante par `apiRequest` ou une mutation React Query, qui n'appellent ni `revalidatePath` ni `router.refresh()` (listes et fiches bien, client et bailleur, « Saisir une demande » qui mène à la réservation, `takussan-web/src/app/(dashboard)`, `useFermeAuRetour`), hors du cache d'historique vers un autre site de l'angle 319 : statut ou compte d'avant le geste au retour — né de P298.02 | fait |
-| 323 | Gestes suivis du seul `router.refresh()` ou d'un `revalidatePath` alors que la même page lit aussi au navigateur, par React Query, une donnée que le geste change (`takussan-web/src/components`, `takussan-web/src/app/actions`), hors des correspondances de P298.04, du fil de P298.03 et de `/api/auth/me` de l'angle 202 : la moitié serveur à jour, la moitié navigateur périmée jusqu'à cinq minutes — né de P298.04 | à faire |
+| 323 | Gestes suivis du seul `router.refresh()` ou d'un `revalidatePath` alors que la même page lit aussi au navigateur, par React Query, une donnée que le geste change (`takussan-web/src/components`, `takussan-web/src/app/actions`), hors des correspondances de P298.04, du fil de P298.03 et de `/api/auth/me` de l'angle 202 : la moitié serveur à jour, la moitié navigateur périmée jusqu'à cinq minutes — né de P298.04 | fait |
 | 324 | Bail enregistré ou signé après son début, vu par tout ce qui lit ses loyers déjà échus (impayés et balance âgée, ponctualité du locataire, relevés du bailleur, commissions, départ, `takussan-api/app/Services/Lease`, `takussan-api/app/Services/Payments`, `takussan-api/app/Services/Owners`, écrans de `takussan-web/src/components/leases`), hors des pénalités de P299.01 et de l'échéancier de P299.03 : locataire à jour dit en retard de plusieurs mois, loyers d'avant Takussan réclamés, aucun geste pour les déclarer réglés en une fois — né de P299.01 | à faire |
 | 325 | Deux échéances posées sur le même objet par deux règles, dont la plus courte défait la plus longue (demande de réservation et pièces demandées de son dossier, visite proposée, bail en attente de signature et validité du code ou du lien, invitation et lien de paiement, sous `takussan-api/app/Services`), hors de la contre-offre de P299.02 : date promise à la personne dans un avis ou un écran, refus avant cette date — né de P299.02 | à faire |
 | 326 | Contrats de vente (`LeaseType::Sale`) lus comme des baux de location (`Lease::ONGOING_STATUSES` et `active` dans `takussan-api/app/Services`, `takussan-api/app/Jobs/Lease`, `takussan-api/app/Listeners` : baux actifs, accueil du locataire, état des lieux, échéancier, préavis, expiration, audience « locataires »), hors du bien resté en ligne et de la seconde vente de P300.09 : acheteur traité en locataire, compte de baux gonflé, geste de location offert sur une vente — né de P300.09 | à faire |
@@ -9474,3 +9474,110 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Mesure (2026-12-25, 093f584fa, mesureur) : relu `useApiMutation` (clés de React Query seules), `query-client.ts` (le cache des mutations n'écoute que les erreurs), les écoutes de `popstate` du dépôt (feuilles, tiroirs et publication, aucune ne relit une page) et `takussan-web/CLAUDE.md`, qui dit seulement que Next restaure une page d'`/auth` de son cache client. Test Vitest temporaire (retiré) : 18 gestes réussis de bail, visite, réservation, reversement, intervention et document → `refresh` 0 fois chacun. Mémoire de retour de Next 16.4.6 exécutée hors navigateur (`bfcache.js` chargé seul) : une entrée d'une heure est rendue au retour, `null` par un lien ou après `invalidateBfCache`. Le constat tient ; ni la survie du défilement ni celle d'une saisie n'est mesurée. Classement : V6, la `Piste` laisse le choix entre deux mécanismes qui engagent toute écriture de `/app`. Recommandation : (a), la relecture au seul retour qui suit une écriture réussie, qui ne coûte rien aux gestes sans retour ; P322.01 à P322.04 et P322.07 se corrigent geste par geste sans l'attendre.
 - Mesure (2026-12-25, 91d7c0faf, delegue) : relu l'entrée et la `Mesure` du mesureur, `query-client.ts`, `useApiMutation`, `useFermeAuRetour`, `DepositRefundModal` et, dans Next 16.4.6, `app-router.js`, `restore-reducer.js` et `refresh-reducer.js` ; cherché une décision dans les ADR et les pistes, closes comprises → le constat tient (lu, aucun test lancé), et rien d'écrit ne tranche entre (a) et (b). Trois points que la `Piste` ne dit pas : fermer la feuille des notifications ou celle des impayés émet aussi un `popstate`, à la même adresse (`useFermeAuRetour` fait `history.back()`) ; au `popstate`, l'ordre entre l'écoute de la coque et celle de Next n'est pas établi, et une relecture lancée trop tôt porterait sur la page quittée ; le remboursement de caution écrit par `apiRequest` nu (`DepositRefundModal.tsx:116`), hors du cache des mutations. Recommandation : (a), en marquant l'écriture au succès dans le `MutationCache` et dans les écritures nues d'un écran de `/app`, puis en appelant `router.refresh()` une seule fois quand un retour a changé d'adresse et que la nouvelle page est rendue, la marque s'effaçant alors ; (b) relirait le serveur à chaque geste, y compris ceux qu'aucun retour ne suit. Un court ADR et une ligne dans `takussan-web/CLAUDE.md` l'écriraient, car la règle engage tout écran neuf de `/app`. Ce qui manque pour trancher : l'accord du porteur sur cette règle (V6, avec ADR, donc hors délégation), et un essai dans un navigateur du défilement et d'une saisie en cours après la relecture. P322.01 à P322.04 et P322.07, déjà autonomes, n'attendent pas.
 - Mesure (2026-12-25, 32242205d, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; recommandation de l'agent délégué reprise, ADR-0149 écrit par la session ; `takussan-web/CLAUDE.md` n'est pas modifié ; aucun test lancé ; statut précédent : « retenu · à valider — V6 : une règle commune à tous les gestes de `/app`, deux mécanismes au choix ».
+
+## Angle 323 — Page relue au serveur, bloc du navigateur resté sur l'état d'avant
+
+*Exploré le 2026-12-25 sur `pre-dev` 9b5661f44, par l'explorateur, sans sous-agent. Relevé de départ : par recherche, chaque `router.refresh()` et `revalidatePath` de `takussan-web/src`, puis les lectures React Query des mêmes écrans. Lus de près : les fiches bien, client, bailleur et agence, la planification d'une visite, le formulaire de bail et le profil. Mesures par un seul fichier Vitest temporaire (retiré) : vrais composants, vraie configuration du cache (`createQueryClient`, fraîcheur de cinq minutes), API et actions serveur simulées, `useRouter` doublé ; charge de 4 à 6 sur 8 cœurs. Limites : aucun écran ouvert au navigateur, aucune base touchée ; la vraie page n'est pas relue par le banc, qui compte seulement les lectures du navigateur.*
+
+*Le mécanisme, commun à P323.01 à P323.05 : `router.refresh()` et `revalidatePath` ne relisent que la page serveur. Une requête du navigateur reste tenue pour fraîche cinq minutes (lu, `query-client.ts:36`), même quand son bloc est démonté puis remonté. La relecture au retour d'ADR-0149 appelle aussi `router.refresh()` : elle ne corrige donc aucun de ces cas (déduit de l'ADR, pas encore livrée).*
+
+*Trouvés justes (lu) : la fiche de l'agence périme la préparation d'un reversement et les réglages de facture ; « Modifier » une fiche client périme son fil et ses biens correspondants ; le changement de référent n'entre pas au fil, qui n'a donc rien à relire ; les valeurs par défaut d'un bail sont relues à chaque montage (`staleTime: 0`) ; les documents et l'achat d'un boost périment leurs lectures.*
+
+### Le bien archivé ou dépublié : sa fiche demande encore s'il est disponible, et compte des clients à qui le proposer
+- Réf : P323.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/property-dashboard/useGestesRapides.tsx:114,135`, `takussan-web/src/components/property-dashboard/PasserLeBienDialog.tsx:83`, `takussan-web/src/components/property-dashboard/QuestionDeDisponibilite.tsx:36-50`, `takussan-web/src/components/crm/PropertyMatchingCustomers.tsx:34-39`, `takussan-api/app/Services/Radar/Observatory/RadarAvailabilityCheck.php:140-152`, `takussan-api/app/Services/Crm/ProspectMatcher.php:40-47,168`
+- Constat :
+  - La question se tait à l'API dès que le bien a quitté la vitrine : « il n'y a plus rien à retirer » (lu, `openSince`). L'API ne rapproche plus aucun client d'un bien loué, vendu ou archivé (lu, `UNOFFERABLE_STATUSES`).
+  - Archiver, dépublier, ou passer en loué ou vendu appelle `router.refresh()`, sans périmer ces deux lectures (lu).
+  - mesuré, « Archiver » confirmé dans le menu du bien → `refresh` 1 fois, question et clients lus 1 fois chacun, avant le geste. « Ce bien est-il toujours disponible ? » et « 1 prospect correspond » restent, alors que l'API simulée ne les rend plus.
+  - mesuré, « Dépublier » → la question reste de même. Les clients rapprochés restent aussi, à raison : un bien privé leur correspond encore.
+  - L'agent qui vient d'archiver est donc prié de dire si le bien est disponible. Une réponse donnée alors est enregistrée, sans changer le statut d'un bien déjà sorti (lu, `answer`).
+  - Répondre « Il est loué » à la question périme la question, pas les clients rapprochés (lu, `QuestionDeDisponibilite.tsx:47-51`, non joué).
+  - La question ne se pose que pour un bien venu du Radar dont l'annonce d'origine a disparu ; les clients rapprochés concernent tout bien.
+  - Établi comment : lecture ; composants réels montés ensemble, API simulée. « Loué » et « Vendu » sont lus, non joués.
+- Piste : périmer la question et les clients rapprochés au succès de chaque geste de statut ou de visibilité, en un seul endroit que `useGestesRapides`, `PasserLeBienDialog` et la réponse à la question partagent. Test : bien archivé → ni question ni compte de clients.
+
+### Le titulaire changé : la fiche dit encore qu'aucun numéro ne s'affiche sur l'annonce, ou tait que le nouveau n'en a pas
+- Réf : P323.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/property-dashboard/ChangerLeTitulaire.tsx:95-105`, `takussan-web/src/components/property-dashboard/PropertyCollaboratorsPanel.tsx:52-61,117-128`, `takussan-api/app/Http/Controllers/Api/PropertyCollaboratorController.php:162-194`, `takussan-web/src/components/property-dashboard/PropertyList.tsx:155`
+- Constat :
+  - Sans agent actif sur le bien, c'est le titulaire qui répond aux visiteurs, et `has_phone` se juge sur son numéro (lu, `collaboratorsPayload`, `PropertyContactNumbers::hasPhone`).
+  - Le transfert n'appelle que `router.refresh()` ; le panneau « Agent principal » lit au navigateur (lu).
+  - mesuré, titulaire sans numéro remplacé par un bailleur qui en a un → le panneau dit toujours « Aucun numéro ne s'affiche sur l'annonce », lu 1 fois, alors que l'API simulée rend `has_phone: true`.
+  - Le cas inverse est le plus coûteux : le nouveau titulaire n'a pas de numéro vérifié, plus personne ne peut appeler, et l'avertissement posé pour cela (P278.07) ne paraît pas (déduit du même code, non joué).
+  - Le geste voisin le fait déjà : enregistrer les contacts sur place périme cette même clé (lu, `ContactsSurPlaceDuBien.tsx:78`).
+  - « Changer l'agent responsable » en lot, depuis la liste des biens, ne la périme pas non plus : le panneau d'une fiche vue juste avant garderait l'ancien agent (lu, non joué).
+  - Établi comment : lecture ; composants réels montés ensemble, API simulée.
+- Piste : invalider `PROPERTY_COLLABORATORS_QUERY_KEY` au succès du transfert, et celle des biens touchés après un lot. Test : transfert vers un bailleur sans numéro → l'avertissement paraît.
+
+### Le bailleur suspendu reste « Actif » dans la liste des bailleurs, que la page serveur vient pourtant de relire
+- Réf : P323.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/owners/OwnersList.tsx:101-113`, `takussan-web/src/components/owners/fiche/AccesEtDepart.tsx:69-81`, `takussan-web/src/components/owners/fiche/RetirerLeBailleur.tsx:70-84`, `takussan-web/src/components/owners/fiche/FicheDuBailleur.tsx:308-312,756-764`, `takussan-web/src/components/property-form/ChoixDuBailleur.tsx:54-64`, `takussan-web/src/components/payments/CreatePayoutDialog.tsx:94-109`
+- Constat :
+  - La page de la liste lit les bailleurs au serveur et les passe en `initialData` (lu). React Query n'emploie cette valeur que si sa clé est vide : la liste déjà visitée l'emporte sur la lecture neuve.
+  - Suspendre, réactiver et retirer un bailleur, depuis sa fiche, n'appellent que `router.refresh()` (lu). Inviter, relancer ou révoquer, depuis la liste, périment bien `['owners', agencyId]` (lu).
+  - mesuré, liste ouverte, « Suspendre » confirmé sur la fiche, liste rouverte avec une page serveur qui dit « Suspendu » → la liste affiche « Actif », identique à celle d'avant, sans aucune lecture. Témoin, même page dans un cache neuf : « Suspendu ».
+  - Un reversement créé depuis la fiche périme `['payouts']`, pas la liste : son « Reste à verser » resterait celui d'avant (lu, non joué).
+  - Le choix du bailleur à la saisie d'un bien proposerait encore le suspendu ; l'API le refuserait, en 422 `property.owner_not_in_agency` (lu, `TitulaireALaSaisie.php:61`, non joué).
+  - Ce n'est pas le bouton « Précédent » de l'angle 322 : le lien du menu donne le même écran.
+  - Établi comment : lecture ; liste et section d'accès réelles, montées tour à tour sur le même cache, API simulée.
+- Piste : périmer `['owners']` au succès des gestes de la fiche ; et, pour toute liste amorcée par le serveur, faire gagner la lecture la plus récente (`initialDataUpdatedAt`, que personne n'emploie dans `src`, ou l'hydratation d'`AmorceLectures`). Même montage dans `ServiceProvidersList.tsx:86-94` (lu). Test : page serveur neuve sur un cache ancien → le statut neuf s'affiche.
+
+### Le client qu'on vient de créer reste introuvable pendant cinq minutes quand on planifie sa visite
+- Réf : P323.04
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/visits/planification/PiecesDeLaPlanification.tsx:190-193,349-352`, `takussan-web/src/lib/queries/leases.ts:130-140,206-210`, `takussan-web/src/components/customer-form/creation/CreationDuClient.tsx:110-112`, `takussan-web/src/components/customer-form/CustomerForm.tsx:285-291`, `takussan-web/src/components/property-form/PropertyWizard.tsx:473-629`, `takussan-web/src/components/leases/CreateLeaseForm.tsx:1069-1077,1141-1148`
+- Constat :
+  - Le parcours : l'agent cherche « Astou » dans « Planifier une visite », ne la trouve pas, crée sa fiche, revient et la cherche de nouveau.
+  - mesuré → la seconde recherche ne part pas (2 lectures avant la création, 2 après) et ne montre rien. Aucun message ne dit « aucun client » : le champ reste seul (lu).
+  - Créer ou modifier une fiche passe par une action serveur puis `router.refresh()` : rien ne périme `['customers', …]` ni `['leases', 'customer-options']` (lu, `grep`).
+  - Côté biens, même cause : créer un bien ou changer son statut ne périme ni `['properties', 'planifier', …]` ni `['leases', 'property-options']` (lu, non joué).
+  - Le formulaire de bail mène lui-même à la création d’un bien quand sa liste est vide, et le bailleur à celle d’un locataire (lu) : y revenir par le menu dans les cinq minutes redirait la liste vide (déduit, à vérifier). Le bouton « Créer un bail » de la fiche du bien n'est pas touché : il lit ce bien à part (lu, `useBienNommePourUnBail`).
+  - Effet probable : une fiche créée deux fois, ou une visite saisie « sans fiche ».
+  - Établi comment : lecture ; vrai choix du client et vraie création, montés tour à tour sur le même cache, API et action simulées.
+- Piste : périmer les familles `customers`, `properties` et les choix du bail au succès de toute création ou modification d'un client ou d'un bien (voir P323.06). Test : recherche vide, client créé, même recherche → il est proposé.
+
+### Le logo de l'agence déposé, l'accueil réclame encore de l'ajouter
+- Réf : P323.05
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/accueil/BandeauMiseEnService.tsx:45`, `takussan-web/src/components/dashboard/admin/MiseEnService.tsx:38-43`, `takussan-web/src/lib/queries/mise-en-service.ts:18`, `takussan-web/src/components/admin-agency/fiche/SectionIdentite.tsx:162-174`, `takussan-web/src/components/admin-agency/fiche/FicheDeLAgence.tsx:225-247`, `takussan-api/app/Services/Agency/AgencySetupStatus.php:67-92`
+- Constat :
+  - Le bandeau de l'accueil nomme l'étape suivante de la mise en service et y mène : logo, commission, paiement, membre, premier bien, double authentification (lu).
+  - Aucun geste ne périme sa clé : elle n'est citée que par ses trois lecteurs (lu, `grep cleMiseEnService`).
+  - mesuré, bandeau affiché, étape « logo » faite côté API, bandeau rouvert sur le même cache → toujours « 0/2 · Ajoutez le logo de l'agence », lu 1 fois. Le dépôt du logo lui-même est lu, non joué.
+  - L'administrateur qui suit le bandeau revient donc sur la consigne qu'il vient de remplir, puis sur la même page de réglages. L'étape suivante ne se dit qu'après cinq minutes ou un rechargement.
+  - La vue d'ensemble de « Rapports » n'est pas touchée : le serveur y amorce la lecture (lu, `EnsembleAgence.tsx:213`).
+  - Établi comment : lecture ; bandeau réel démonté puis remonté, API simulée.
+- Piste : périmer la clé au succès des gestes qui font une étape, ou l'amorcer au serveur sur l'accueil comme dans « Rapports ». Test : étape faite, accueil rouvert → l'étape suivante est nommée.
+
+### Une action serveur ne dit pas quelles lectures du navigateur elle périme : chaque écran doit y penser
+- Réf : P323.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/app/actions/dashboard-properties.ts`, `takussan-web/src/app/actions/dashboard-customers.ts`, `takussan-web/src/hooks/useApiQuery.ts:170-235`, `takussan-web/src/components/property-form/PropertyModerationBanner.tsx:32-33`
+- Constat :
+  - `useApiMutation` prend une liste de clés à périmer (`invalidate`). Une action serveur n'a que `revalidatePath`, qui ne connaît pas React Query (lu).
+  - Les écritures d'un bien ou d'un client passent par ces actions, appelées depuis une dizaine de composants (lu, `grep`). Chacun complète, ou non, à la main : P298.03 et P298.04 ont corrigé deux fiches, P323.01 à P323.05 relèvent les autres.
+  - La main se trompe aussi de clé : le bandeau de modération invalide `['dashboard-properties']`, que rien ne lit (lu, `grep`).
+  - La relecture au retour (ADR-0149, P322.08) ne couvre que la page serveur.
+  - Établi comment : lecture seule.
+- Piste : à choisir. (a) Une table, par famille d'objet (bien, client, bailleur, agence), des clés qu'une écriture périme, lue par un seul hook qui enveloppe l'action et `router.refresh()`. (b) Après toute action serveur réussie, marquer périmées les lectures du navigateur de `/app` et ne relire que celles qui sont montées : plus simple, plus de requêtes. Garde : une action d'écriture appelée hors de ce hook est refusée.
+
+### Petites améliorations
+- Réf : P323.07
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-web/src/lib/queries/journee.ts:25-26,92-109`, `takussan-web/src/components/crm/CustomerStageControl.tsx:43-49`, `takussan-web/src/components/pipeline/usePipeline.ts:30,86`
+- Constat :
+  - « Ma journée » : le commentaire dit qu'« une fiche modifiée (relance, critères) relit les suggestions ». Faux : aucune modification de fiche ne périme `['customers']`, seuls des gestes de visite et de réservation le font (lu). Suggestions, relances et prospects ont jusqu'à une minute de retard.
+  - L'étape changée depuis la fiche client ne périme pas le pipeline : revenu au tableau dans les 30 secondes, l'agent y verrait la carte dans l'ancienne colonne (lu, non joué). Le même changement fait depuis une réservation le périme (lu, `candidature-et-bail.ts:29`).
+  - Établi comment : lecture seule.
+- Piste : ajouter `['customers']` et la racine du pipeline aux clés de ces gestes, avec P323.04. Test : étape changée sur la fiche → colonnes relues.
