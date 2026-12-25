@@ -394,7 +394,7 @@ voie d'écriture (angle 13, puis 47).
 | 315 | Date d'un paiement en ligne prise à l'heure où Takussan traite l'appel et non à celle du paiement (`paid_at ??= now()` de `PaymentGatewayService`, rejeu d'un webhook, nouvel essai tardif du fournisseur, « Vérifier » manuel), face à ce qui lit `paid_at` : quittance, historique du locataire, clôture et relevés du mois, ponctualité, hors de la pénalité de P294.01 : loyer payé à temps dit en retard, encaissement rangé au mois suivant — né de P294.01 | fait |
 | 316 | Navigations que l'application décide seule pendant une saisie (`router.replace`, `router.push` et `location` sans geste de la personne sous `takussan-web/src/components`, `takussan-web/src/context` et `takussan-web/src/hooks` : session expirée, second facteur exigé, espace changé dans un autre onglet, accès perdu), hors de la fenêtre de maintenance de P294.04 et des relectures de l'angle 303 : formulaire modifié démonté sans avertissement, page d'origine oubliée au retour — né de P294.04 | fait |
 | 317 | Droits rendus par l'API (`abilities`, `can_*`, `transitions` des ressources de `takussan-api/app/Http/Resources` et des modules `GestesDe…`) face aux refus posés avant la policy, par un middleware ou une garde de route (`takussan-api/bootstrap/app.php`, `takussan-api/app/Http/Middleware`, second facteur exigé, impersonation, module coupé), hors de l'agence suspendue de P295.05 et des fenêtres de maintenance de l'angle 294 : bouton offert puis refusé, geste possible jamais offert — né de P295.05 | fait |
-| 318 | Agence passée `inactive` par l'effacement de son dernier administrateur (`ErasedAgencyAdmin`, ADR-0048, amendement du 2026-10-24) alors que des baux, réservations et interventions y courent encore, hors de la suspension de l'angle 295 et des gardes du dernier administrateur de l'angle 313 : loyer versé que personne n'enregistre, demande sans destinataire, pénalité et relance qui courent, reversement que personne n'approuve, locataire et bailleur jamais prévenus — né de P295.02 | à faire |
+| 318 | Agence passée `inactive` par l'effacement de son dernier administrateur (`ErasedAgencyAdmin`, ADR-0048, amendement du 2026-10-24) alors que des baux, réservations et interventions y courent encore, hors de la suspension de l'angle 295 et des gardes du dernier administrateur de l'angle 313 : loyer versé que personne n'enregistre, demande sans destinataire, pénalité et relance qui courent, reversement que personne n'approuve, locataire et bailleur jamais prévenus — né de P295.02 | fait |
 | 319 | Écrans rendus par le cache d'historique du navigateur après un départ vers un autre site (paiement par lien `PayLinkReception.tsx` et `useLancerLePaiement.ts`, WhatsApp dans le même onglet, déconnexion puis « Précédent », sous `takussan-web/src/components`), hors du bouton Google de P296.10 : bouton resté en attente qui empêche de payer, statut ou montant périmé, page d'un compte fermé encore lisible — né de P296.10 | à faire |
 | 320 | Facture ou acompte de réservation payé en ligne (`PaymentGatewayService::applyStatusToPayment`, qui n'émet d'événement que pour une échéance de loyer), hors de la phrase de P297.02 et de la date de l'angle 315 : ni reçu ni avis au payeur, à l'émetteur de la facture, à l'agent de la réservation ou au bailleur, réservation que personne ne sait payée — né de P297.02 | à faire |
 | 321 | Gestes dont le seul avis est un événement écrit dans le fil de l'objet (`FilDeLObjet::parler`, `CodesDuFil`, type `event` écarté du compte des non-lus par `NonLus`), hors de l'état des lieux de P297.05 : destinataire qui n'est pas participant, fil absent ou fermé, geste attendu que ni la cloche ni l'e-mail ne signalent — né de P297.05 | à faire |
@@ -427,6 +427,7 @@ voie d'écriture (angle 13, puis 47).
 | 348 | Phrases de l'écran qui disent un geste ou un motif « journalisé », « tracé » ou « enregistré » (`takussan-web/src/messages/fr.json`) face aux appels `activity()` et aux modèles `Auditable` de `takussan-api/app`, et à ce que le journal rend à qui le lit, hors du masquage d'un avis de P314.09 et des canaux d'avis de l'angle 297 : trace promise jamais écrite, écrite sans auteur ni motif, ou illisible pour l'agence — né de P314.09 | à faire |
 | 349 | Encaissement saisi par erreur, à la main (mauvaise échéance, mauvais bail, mauvaise date, mauvais moyen, mauvais montant : `mark-paid` d'une échéance, d'une pénalité et d'une facture, acompte de réservation, `takussan-api/app/Services/Model`, `takussan-api/app/Services/Lease/LateFeeSettlement.php`, et les écrans qui les portent), hors de la date des paiements en ligne de P315.05 et des décisions de l'angle 314 : seule issue un remboursement qui n'a pas eu lieu, quittance et avis déjà partis, somme déjà reversée au bailleur — né de P315.05 | à faire |
 | 350 | Gestes faits de plusieurs requêtes envoyées l'une après l'autre par le navigateur (bail créé puis signature demandée, bien puis équipements, contacts et photos, demande d'intervention puis photos, état des lieux puis photos, sous `takussan-web/src/components`), quand la page se ferme, se recharge ou perd le réseau entre deux, hors de la redirection tardive de P316.03 et des brouillons de l'angle 344 : objet resté à moitié fait sans que personne le sache, reprise qui crée un doublon, étape manquante qu'aucun écran ne propose de finir — né de P316.03 | à faire |
+| 351 | Gestes que le bailleur fait à la place de l'agence sur son bien géré (loyer encaissé par lui, `LeasePaymentPolicy`, `BasePolicy::landlordWrites`, réservation confirmée, prestataire assigné, sous `takussan-api/app/Policies` et `takussan-api/app/Services`), face aux comptes qui supposent que l'agence tient l'argent (`PayoutCalculator`, `PiecesNonReversees`, commission, relevé de gérance), hors de l'agence fermée de P318.02 : loyer reçu par le bailleur puis dit dû par l'agence, commission ou reversement sur une somme qu'elle n'a pas eue, agence non prévenue du geste — né de P318.02 | à faire |
 
 
 ---
@@ -8808,3 +8809,133 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : une phrase avant le formulaire, seulement pour un compte sans second facteur. Test : compte sans second facteur → la phrase est là ; avec → absente.
 - Mesure (2026-12-25, c4abe6997, mesureur) : relu `PayoutMethodsSection.tsx`, les textes `profile.payoutMethods` et `ProtectedActions` ; test temporaire (retiré, base de test, vrais jetons, charge 5 à 8 sur 8 cœurs), bailleur sans second facteur, `POST /api/me/payout-methods` → 403 `two_factor_required` ; aucun des textes de la section ne parle d'une application d'authentification. L'écran n'a pas été joué. Le constat tient. Classement : V7, le correctif est un texte neuf. Recommandation : une phrase au-dessus du formulaire, pour le seul compte sans second facteur, par exemple « Pour protéger vos versements, nous vous demanderons d'activer la double authentification. »
 - Mesure (2026-12-25, 4c10b2617, delegue) : relu l'entrée, la `Mesure` du mesureur, `PayoutMethodsSection.tsx`, les textes `profile.payoutMethods`, `ProtectedActions::STEP_UP` (les quatre écritures de `MePayoutMethodController`), `two_factor_enabled` dans `types/user.ts` et TCK-2864 ; aucun test lancé → le constat tient par lecture : le formulaire s'ouvre d'emblée sans aucune destination, et rien n'y annonce l'étape. Délégation : V7, une phrase d'information sur une exigence déjà en vigueur, sans geste, règle ni mise en page neufs, qui se défait en un commit ; le compte connecté porte déjà `two_factor_enabled`, donc l'API ne change pas, et les mots sont ceux du reste du front (« double authentification »).
+
+## Angle 318 — Agence fermée par l'effacement de son dernier administrateur, avec des dossiers en cours
+
+*Exploré le 2026-12-25 sur `pre-dev` a5d47b36e, par l'explorateur, sans sous-agent. Relu par l'explorateur lui-même : `ErasedAgencyAdmin`, `AccountDeletionService`, `ErasedMemberPortfolio`, `ErasedAccountListings`, `TempsDeSuspension`, `DroitsSousSuspension`, `EnsureAgencyWritable`, `LateFeeCalculator`, `EscalateUrgentMaintenanceJob`, `SendPropertyVisitReminders`, `PrevenirLesTiersDeLaSuspension`, `BeneficiaireDuReversement`, `PiecesNonReversees`, `KycWorkflowService`, `AgencyModerationController`, l'ADR-0048 et ses amendements. Mesures : tests PHP temporaires, retirés (base de test, avis simulés, Wave simulé, charge 4 à 6 sur 8 cœurs) ; effacement par `AccountDeletionService`, le reste par les routes et les tâches réelles. Limites : aucun écran joué ; le nombre d'agences concernées n'est pas connu.*
+
+*Décor, sauf mention contraire : agence `standard` active, P seul administrateur et administrateur principal, aucun autre personnel ; un bail actif, son locataire a un compte. P demande son effacement, il s'exécute 30 jours plus tard, l'agence passe `inactive`. Deux cas. **Avec bailleur** : le bien est à un bailleur inscrit. **Sans bailleur** : le bien a été saisi par le personnel, personne n'a de profil de bailleur.*
+
+*Ce qui tient, contre l'intitulé de l'angle. Avec un bailleur inscrit, les dossiers gardent quelqu'un : il enregistre le loyer (200), confirme la réservation (200), reçoit l'avis de panne et peut assigner (mesuré). Le premier paiement d'une demande encore en attente est refusé à tous (422, mesuré).*
+
+### L'hôte seul dans son espace ne peut plus effacer son compte dès qu'il a encaissé une somme : il se doit un reversement qu'il n'a pas le droit de préparer
+- Réf : P318.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Account/AccountDeletionService.php:731-785`, `takussan-api/app/Services/Payout/PiecesNonReversees.php`, `takussan-api/app/Services/Payout/BeneficiaireDuReversement.php`, `takussan-api/lang/fr/account.php:37`
+- Constat :
+  - L'obligation `payout_due` compte toute pièce encaissée sans reversement dont le compte est bénéficiaire. L'administrateur actif l'est pour les biens qu'il a saisis (lu).
+  - mesuré, trois cas : hôte `individual` avec profil de bailleur, hôte `individual` sans, agence `standard` à un seul administrateur.
+    - avant tout encaissement : aucune obligation ;
+    - après un séjour terminé, ou un bail résilié, payé en espèces : obligation `payout_due`, « reversement dû par » sa propre agence ;
+    - `POST /api/payouts` pour lui-même → 403 `segregation.prepare` ;
+    - demande d'effacement → refusée.
+  - Dans une agence `individual`, P281.05 a établi que l'hôte seul administrateur n'aboutit pour aucun bénéficiaire, et lui a retiré le bouton. Il ne peut donc rien faire pour lever l'obligation (déduit des deux).
+  - Le calcul ne lit pas si la plateforme a déjà versé la somme à l'espace (lu, `PayoutCalculator::leasePayments`) ; cas non joué.
+  - L'ADR-0048 (amendement du 2026-10-24) écarte une obligation qui « empêcherait tout hôte d'effacer son compte, alors que c'est un droit » (lu). TCK-2015, qui a créé `payout_due`, visait ce que l'agence doit à un bailleur (lu).
+  - Établi comment : lecture ; requête HTTP et appels de service de test.
+- Piste : ne pas compter `payout_due` quand le compte est lui-même le seul à tenir l'agence qui doit : espace `individual`, ou aucun autre personnel actif. Test : les trois cas, effacement accepté ; témoin, un bailleur inscrit reste retenu.
+
+### Le seul administrateur efface son compte alors que son agence doit de l'argent à un bailleur, qui ne peut plus ni le recevoir ni fermer son propre compte
+- Réf : P318.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Account/AccountDeletionService.php:625-756`, `takussan-api/app/Services/Account/ErasedAgencyAdmin.php:77-102`, `takussan-api/app/Policies/PayoutPolicy.php:20-24`
+- Constat :
+  - Les obligations regardent ce que le compte doit ou attend, jamais ce que doit l'agence qu'il ferme en partant (lu).
+  - mesuré, avec bailleur, un loyer de 150 000 encaissé par l'agence et non reversé :
+    - obligations de P : aucune ; l'effacement s'exécute, l'agence passe `inactive` ;
+    - le bailleur : `POST /api/payouts` → 403 ;
+    - son propre effacement serait refusé : obligations `lease` et `payout_due`, « reversement dû par » l'agence fermée.
+  - Aucun avis ne part au bailleur, ni à la demande ni à l'exécution (mesuré).
+  - Même un loyer que le bailleur encaisse lui-même après la fermeture (200) fait naître `payout_due` à sa charge (mesuré, sans autre loyer encaissé).
+  - Les reversements de la plateforme à l'agence sont gelés pour toute agence non `active` (lu, `PlatformPayoutService`) : un loyer payé en ligne par la plateforme n'arriverait donc plus à l'agence (déduit, à vérifier).
+  - Établi comment : lecture ; requêtes HTTP et appels de service de test.
+- Piste : à trancher (argent, droit à l'effacement). Retenir la demande tant que l'agence qui va fermer garde des pièces à reverser à un tiers, comme elle est déjà retenue pour la succession ; et donner à la plateforme un moyen de solder une agence fermée. Test : la séquence ci-dessus → obligation nommée.
+
+### Une agence ferme avec des baux en cours et plus personne dedans : le loyer remis prend une pénalité, la panne urgente ne part à personne
+- Réf : P318.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Account/ErasedAgencyAdmin.php:49-51,107-114`, `takussan-api/app/Services/Lease/LateFeeCalculator.php:134-149`, `takussan-api/app/Http/Controllers/Api/MaintenanceRequestController.php:354-363`, `takussan-api/app/Jobs/EscalateUrgentMaintenanceJob.php:77-87`
+- Constat :
+  - mesuré, sans bailleur : aucune obligation pour le bail actif. Deux façons d'arriver là : P a saisi le bien et n'a encore rien encaissé ; ou le bien a été saisi par un agent retiré depuis, même avec un loyer encaissé.
+  - mesuré, dans le premier cas, loyer de 150 000 échu après la fermeture, 5 %, sans paiement en ligne :
+    - le locataire ne peut pas l'enregistrer (403), et personne d'autre n'est dans l'agence ;
+    - `ApplyLateFeesJob` → `late`, pénalité de 7 500 ; il reçoit l'avis de pénalité puis la relance de retard.
+  - TCK-3613 a retiré cette pénalité pour une agence `suspended`, au motif qu'elle ne peut pas encaisser ; la règle ne lit que ce statut (lu).
+  - mesuré, panne `urgent` signalée par le locataire : `can_create` vrai, 201, aucun avis ; deux heures après, l'escalade n'a aucun destinataire et se marque faite (`escalated_at`). Seul un avertissement du journal le dit (lu).
+  - mesuré : son préavis est enregistré (201), l'avis ne part qu'à lui-même.
+  - L'ADR-0048 laisse courir les loyers d'une agence `inactive` parce que son back-office reste ouvert (lu). Ici, plus personne ne l'ouvre.
+  - Établi comment : lecture ; requêtes HTTP et tâches jouées en test.
+- Piste : à trancher par le porteur : retenir l'effacement tant que l'agence qui fermerait a des baux ou des séjours en cours sans bailleur inscrit ; ou donner à cet état les effets de la suspension (pas de pénalité hors paiement en ligne, contact de l'assistance, panne urgente remontée à la plateforme). Test : la séquence ci-dessus.
+
+### Le client d'une agence fermée reçoit le rappel d'une visite que personne n'assure, et l'écran le laisse payer l'acompte d'un séjour que personne n'accueille
+- Réf : P318.04
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Jobs/SendPropertyVisitReminders.php:130-155`, `takussan-api/app/Services/Booking/GestesDeLaReservation.php:217`, `takussan-api/app/Notifications/BookingExpiredNotification.php:40`, `takussan-api/lang/fr/notifications.php:267-270`
+- Constat :
+  - mesuré, sans bailleur, visite confirmée le lendemain de la fermeture : `agent_id` vidé, visite toujours `confirmed`, et le client reçoit « Rappel de visite ». Avec bailleur, il le reçoit aussi, seul, et la fiche publique du bien rend 404. TCK-3603 remplace ce rappel pour une agence `suspended` seulement (lu).
+  - mesuré, séjour confirmé :
+    - l'API rend `pay` vrai ; créer l'acompte → 201, ouvrir le paiement Wave → 200 ;
+    - de même dans un espace `individual` dont l'hôte est effacé : séjour toujours `confirmed`, paiement ouvert → 200. Le séjour confirmé, encore impayé, n'a pas retenu l'effacement de l'hôte.
+    - Le client peut encore annuler (200), sans que personne en soit avisé.
+  - mesuré, demande en attente, sans bailleur : expirée après 48 h, avec « n'a pas reçu de réponse dans le délai imparti par l'agence. […] Vous pouvez soumettre une nouvelle demande si le bien est toujours disponible ». Le bien a quitté le site.
+  - Où arrive l'argent dépend du compte Wave de l'agence (non établi).
+  - Établi comment : lecture ; requêtes HTTP et tâches jouées en test.
+- Piste : à trancher (argent). Compter les séjours confirmés à venir parmi ce qui retient l'effacement de l'hôte, ou les annuler avec un avis à l'exécution ; ne plus rappeler une visite que personne n'accompagne, et prévenir le visiteur, comme sous suspension. Test : agence fermée, aucun acompte ouvert, aucun rappel, un avis.
+
+### Personne n'apprend qu'une agence ferme : ni celui qui la ferme, ni le locataire, le bailleur ou l'agent qui y restent
+- Réf : P318.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Account/AccountDeletionService.php:138-170`, `takussan-api/app/Services/Account/ErasedMemberPortfolio.php:54-80`, `takussan-api/app/Services/Account/ErasedAgencyAdmin.php:77-102`, `takussan-web/src/messages/fr.json:3856-3894`, `takussan-api/lang/fr/notifications.php:120-128`, `takussan-web/src/app/(dashboard)/app/layout.tsx:84,107`
+- Constat :
+  - mesuré : de la demande à l'exécution, les seuls avis sont ceux de P sur son propre compte. Rien au locataire, au bailleur, ni à l'agent encore en place quand l'autre administrateur est parti pendant le délai.
+  - L'inventaire du portefeuille n'est envoyé qu'aux autres administrateurs : il n'y en a pas ici (lu).
+  - Le dialogue de suppression et le courriel de confirmation parlent des données personnelles, jamais de l'agence qui fermera (lu).
+  - Après coup, l'API rend `agency_suspension` nul au locataire (mesuré) et le bandeau ne lit que `suspended` (lu). Le bailleur ne lit nulle part pourquoi son bien n'est plus sur le site : la fiche le rend `public` et `available` (mesuré).
+  - Une agence suspendue, elle, prévient ses locataires et ses clients (lu, TCK-3617).
+  - Établi comment : lecture ; relevé de tous les avis émis en test. Les écrans sont lus.
+- Piste : dire à P, avant de confirmer, quelle agence fermera et combien de baux, séjours et visites y courent ; prévenir les tiers et le personnel restant à l'exécution, par le chemin de `PrevenirLesTiersDeLaSuspension`. Textes neufs. Test : agence avec locataire et bailleur → un avis chacun.
+
+### La console n'a aucun chemin direct pour rouvrir une agence fermée ainsi, contre l'ADR-0048
+- Réf : P318.06
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Kyc/KycWorkflowService.php:239,333-338`, `takussan-api/app/Http/Controllers/Api/Admin/AgencyModerationController.php:439-441`, `takussan-web/src/components/admin/super/agency-moderation.ts:13-20`, `docs/adr/0048-effet-d-une-suspension-d-agence.md` (amendement du 2026-10-24, point 4 et « Ce qui ne change pas »)
+- Constat :
+  - L'ADR dit que l'agence « se relève par la console, comme toute agence `inactive` », par `verify` (lu). TCK-3080 a retiré cette route : seule la décision KYC rend `active` (lu).
+  - mesuré, agence fermée au dossier KYC déjà vérifié :
+    - vérifier de nouveau → 422 `kyc.not_transitionable`, seul un dossier soumis se juge ;
+    - soumettre le dossier → 403 pour le super-admin, le bailleur et l'agent resté dans l'agence ;
+    - `reinstate` → 422 `agency.not_suspended`.
+  - La fiche de la console n'offre que « Suspendre » (lu). mesuré : suspendre puis réintégrer rend `active`. Ce détour envoie aux tiers un avis de suspension (lu).
+  - Rouverte, l'agence n'a toujours pas d'administrateur, et aucune route de la console n'en nomme un (voir P313.02). La fiche rend `primary_admin` nul et `is_verified` vrai (mesuré) ; la liste filtre `inactive`, mais ne compte pas ces agences parmi celles à traiter (mesuré, `meta.counts`).
+  - Établi comment : lecture ; requêtes HTTP de test.
+- Piste : à trancher avec P313.02 : un geste de la console qui rouvre une agence `inactive` et lui nomme un administrateur, journalisé ; et l'ADR corrigé pour dire ce que fait le code. Test : agence fermée par effacement → rouverte avec un administrateur, sans avis de suspension.
+
+### Pendant les trente jours du délai, l'agence reste en ligne et prend des visites pour quelqu'un qui s'en va
+- Réf : P318.07
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Account/AccountDeletionService.php:128-170`
+- Constat :
+  - mesuré, deux jours après la demande de P, seul dans l'agence : agence `active`, bien toujours public, visite demandée par un client → 201. Le seul avis part à P, dont tous les jetons sont révoqués.
+  - P peut se reconnecter, et l'avis lui parvient (lu). Rien ne dit au client que son interlocuteur a demandé à partir.
+  - Une visite ou un séjour pris dans ce délai peut tomber après la fermeture (déduit ; voir P318.04).
+  - Établi comment : lecture ; requête HTTP de test.
+- Piste : à trancher : retirer du site les biens d'une agence qui va fermer dès la demande, et les remettre si elle est annulée ; ou refuser les seuls rendez-vous posés après la date d'effacement. Test : visite demandée au-delà du terme → refusée.
+
+### Une invitation de bailleur s'accepte encore dans une agence fermée, présentée comme vérifiée
+- Réf : P318.08
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Models/Invitation.php:262-285`, `takussan-api/app/Services/Invitation/InvitationService.php:984`
+- Constat :
+  - Une invitation est mise en pause si son émetteur est bloqué ou si l'agence est `suspended` ; ni un émetteur effacé ni une agence `inactive` ne comptent, sauf pour une invitation d'équipe (lu).
+  - mesuré, invitation d'un bailleur encore valable, son émetteur effacé et l'agence `inactive` : l'aperçu rend l'agence avec `verified` vrai et `inviter` nul ; accepter → 200, compte créé.
+  - Le nouveau bailleur entre dans une agence où personne ne peut publier son bien : mesuré, `POST /api/properties/{id}/publish` par un bailleur → 403.
+  - Établi comment : lecture ; requêtes HTTP de test.
+- Piste : révoquer à la fermeture les invitations en cours de l'agence, ou les mettre en pause comme sous suspension. Pour une agence `inactive` qui garde un administrateur, ne rien changer. Test : agence fermée → 410 ; agence `inactive` avec administrateur → acceptée.
