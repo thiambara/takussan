@@ -8320,7 +8320,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Une facture de prestataire rejetée par erreur ne se reprend pas : le prestataire n'est pas prévenu et ne peut pas la renvoyer
 - Réf : P314.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : remettre une facture rejetée dans le circuit la rend payable
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/ServiceProviderBillController.php:67-105,127-139,155-167`, `takussan-api/app/Observers/MaintenanceRequestObserver.php:64-103`, `takussan-api/app/Services/Maintenance/MaintenanceStateMachine.php` (`TRANSITIONS`), `takussan-web/src/components/payments/ServiceProviderBillsTable.tsx`
 - Constat :
@@ -8331,10 +8331,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le prestataire ne reçoit aucun avis du rejet (mesuré : 0 ; aucun code d'avis pour ce geste, lu). Il lit le statut et le motif s'il ouvre « Mes factures » (lu).
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : laisser le prestataire corriger et renvoyer une facture rejetée (`rejected` → `pending_validation`), ou laisser l'agence rouvrir son rejet tant que rien n'est payé ; prévenir le prestataire avec le motif. Test : rejet, intervention close, renvoi, validation, paiement.
+- Mesure (2026-12-25, c345135fe, mesureur) : relu le contrôleur, l'observateur, `ReopenedRequestBills` et la table des transitions ; test PHP temporaire (retiré ; requêtes HTTP, base de test, charge 4 à 6 sur 8 cœurs) → facture envoyée puis rejetée : `validate` 422 `not_pending`, `pay` 422 `not_payable`, `submit` par le prestataire 422 `not_draft`, 0 avis au prestataire. Intervention `closed` : `status` vers `in_progress` et `completed` 422, `contest-resolution` par l'administrateur 403. Issue avant la clôture, jouée cette fois en entier par les routes : le locataire conteste 200, le prestataire termine 200, un brouillon neuf naît à côté de la facture rejetée. Le constat tient en entier. Classement : V1, rouvrir une facture rejetée remet une dépense dans ce qui se valide, se paie et se retient au bailleur ; l'avis au prestataire est un texte neuf (V7). Recommandation : renvoi par le prestataire (`rejected` → `pending_validation`), avec l'avis du rejet et son motif ; l'agence garde la validation.
 
 ### Une facture refacturée au bailleur lui est retenue, mais aucun écran ne permet de payer le prestataire
 - Réf : P314.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : ouvrir un geste de paiement, laissé au porteur par TCK-3135
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/payments/ServiceProviderBillsTable.tsx:158-180`, `takussan-web/src/lib/queries/payments.ts:634-636`, `takussan-api/app/Services/Model/PayoutService.php:132-190,543`, `docs/backlog/tickets/done/TCK-3135-quatre-listes-lisent-leurs-gestes-sur-l-api.md` (« Hors périmètre »)
 - Constat :
@@ -8345,10 +8346,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - TCK-3135 a vu l'écart et l'a laissé : « ouvrir un geste d'argent est une décision du porteur » (lu). Aucune piste ne le portait (cherché).
   - Établi comment : lecture ; requêtes HTTP de test ; l'écran n'est pas joué.
 - Piste : montrer « Payer le prestataire » dès que `abilities.pay` est vrai, et dire à côté que le montant est, ou sera, retenu au bailleur. Test : facture refacturée puis imputée, bouton présent.
+- Mesure (2026-12-25, c345135fe, mesureur) : relu `ServiceProviderBillsTable`, les appelants de `POST …/pay` (un seul composant) et `createForBill` ; test PHP temporaire (retiré ; requêtes HTTP, base de test, charge 4 à 6 sur 8 cœurs) → loyer de 200 000 à 10 %, facture de 50 000 refacturée : reversement au bailleur 201, net 130 000, frais 50 000, versé 200 `completed` ; la facture reste `validated` et imputée, `abilities.pay` vaut `true`, `POST …/pay` 201. Écran : `ServiceProviderBillsTable.test.tsx` lancé, 8 verts ; un de ses cas fige l'absence du bouton sur une facture refacturable non imputée. En plus du constat : cette ligne affiche « Imputée sur le reversement du bailleur » dès que la facture est validée et refacturable, même quand aucun reversement ne l'a imputée (`imputed_payout_id` nul, dans ce même test). Le constat tient en entier. Classement : V1, l'écran ouvrirait un paiement, et TCK-3135 écrit que ce choix revient au porteur. Recommandation : montrer le bouton dès que `abilities.pay` est vrai, et ne dire « imputée » que si `imputed_payout_id` est posé, « à retenir » sinon.
 
 ### « Refacturer au bailleur » se fige à la validation : oubliée, l'agence garde la dépense ; cochée à tort, le bailleur la paie
 - Réf : P314.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : changer qui supporte une dépense
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/payments/ServiceProviderBillsTable.tsx:120-146`, `takussan-api/app/Http/Requests/Api/ValidateServiceProviderBillRequest.php:16-22`, `takussan-api/app/Observers/MaintenanceRequestObserver.php:97`, `takussan-api/app/Services/Payout/PayoutCalculator.php:335-348`
 - Constat :
@@ -8358,10 +8360,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le personnel peut ne pas retenir une facture refacturable au moment du reversement (lu, les pièces sont choisies), mais elle reste comptée à la charge du bailleur dans son bilan (lu, `scopeChargedToLandlord`).
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : partir de la valeur de la facture, et permettre de changer le choix tant que la facture n'est ni imputée ni citée par un reversement, avec une ligne de journal. Test : validée sans refacturer, choix corrigé, facture proposée au bailleur.
+- Mesure (2026-12-25, c345135fe, mesureur) : relu l'écran, le `FormRequest`, l'observateur et `PayoutCalculator::rechargeableBills` ; test PHP temporaire (retiré ; requêtes HTTP, base de test, charge 4 à 6 sur 8 cœurs) → la facture naît refacturable (`true`), l'écran part de `rechargeable[bill.id] ?? false` et envoie donc `false` si on n'y touche pas (lu). Validée avec, puis sans la case : `validate` avec l'autre valeur 422 `not_pending`, `reject` 422, `PUT` 405, dans les deux sens. Préparation du reversement au bailleur : la facture y est pour 50 000 avec la case, absente sans. Précision : avant la clôture, contester l'intervention annule une facture validée non engagée et en fait naître une neuve (lu, `ReopenedRequestBills`) ; c'est le même détour que P314.01. Le constat tient, à cette précision près. Classement : V1, la valeur de départ comme la correction décident de ce qui est retenu au bailleur. Recommandation : partir de la valeur de la facture, et permettre de la changer tant qu'aucun reversement ne l'impute, avec une ligne de journal.
 
 ### Une agence vérifiée par erreur reste vérifiée : la suspendre ne retire rien, et la réactiver la rend vérifiée de nouveau
 - Réf : P314.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : geste de console neuf, écarté par TCK-3080
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Kyc/KycWorkflowService.php:237-303,318-338`, `takussan-api/app/Services/Kyc/KycExpiryService.php:200`, `takussan-api/routes/api/admin.php:289-290`, `docs/backlog/tickets/done/TCK-3080-comptes-api-agences-kyc-et-passages.md:38`, `takussan-web/src/components/admin/super/kyc-queue.tsx`
 - Constat :
@@ -8372,10 +8375,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Conséquence : le badge et l'accès aux reversements de la plateforme, qui lit `is_verified` (lu, `PlatformPayoutService`), survivent à une pièce fausse reconnue après coup.
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : un geste de console « Rouvrir le dossier », motivé et journalisé, qui remet le dossier à compléter et retire `is_verified`, sans recréer une seconde porte de vérification. Test : dossier vérifié, rouvert, agence non vérifiée, nouvelle pièce acceptée.
+- Mesure (2026-12-25, c345135fe, mesureur) : relu `KycWorkflowService`, les écrivains de `agencies.is_verified` (`verify` le pose, l'échéance le retire, deux services de création le mettent à `false`), `PlatformPayoutService:441` et TCK-3080 ; test PHP temporaire (retiré ; requêtes HTTP, base de test, charge 4 à 6 sur 8 cœurs) → dossier vérifié : `reject` 422 `kyc.not_transitionable` ; suspension 200, `is_verified` toujours vrai ; réactivation 200, `active` et vrai. L'agence renvoie son RCCM, la pièce du dirigeant (échéance dans cinq ans) ou soumet de nouveau : 422 `kyc.locked` les trois fois. Le constat tient en entier. Classement : V7, geste et textes neufs, et TCK-3080 a écrit « Aucun geste “retirer la vérification” neuf » : le porteur seul revient dessus. Recommandation : « Rouvrir le dossier », motivé et journalisé, qui remet le dossier à compléter et `is_verified` à `false` ; la vérification garde sa seule porte.
 
 ### Un avis masqué par erreur ne peut être republié par personne, et son auteur ne peut pas en redéposer un
 - Réf : P314.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : recours neuf, et qui le tient (ADR-0043)
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Models/Enums/ReviewStatus.php:8-34`, `takussan-api/app/Services/Review/ReviewModerationScope.php:82-91`, `takussan-api/app/Http/Controllers/Api/ReviewController.php:455-460`, `takussan-api/app/Http/Resources/ReviewResource.php`
 - Constat :
@@ -8386,10 +8390,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - L'agence juge ici des avis sur ses propres biens (lu) : un masquage abusif n'a donc pas de recours non plus.
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : ouvrir `rejected` → `approved` au super-admin, et à l'agence pour son propre masquage, avec motif et journal. Test : masqué puis republié, la note du bien le compte de nouveau.
+- Mesure (2026-12-25, c345135fe, mesureur) : relu `ReviewStatus`, `ReviewModerationScope`, `ReviewModerationService`, `storeForProperty` et l'ADR-0043 ; test PHP temporaire (retiré ; requêtes HTTP, base de test, charge 4 à 6 sur 8 cœurs) → avis d'un locataire masqué par l'administrateur de l'agence : 200 `rejected` ; le republier par lui 403, par un super-admin dans la console 409 `moderation.already_decided`, hors console 403 ; nouvel avis du même auteur 422 `review.property_already_reviewed` ; 0 avis à l'auteur, 0 ligne de journal sur l'avis. En plus du constat : l'agence ne peut pas non plus supprimer l'avis masqué (422 `review.status_transition_invalid`). Le constat tient en entier. Classement : V7, `rejected` est écrit terminal dans l'enum, et dire qui le rouvre est un choix, l'agence étant juge de ses propres biens. Recommandation : ouvrir `rejected` → `approved` au seul super-admin d'abord, avec motif et journal.
 
 ### Un quartier refusé par erreur est perdu : il ne s'approuve plus, et le nom retapé ne revient jamais dans la file
 - Réf : P314.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : décision réversible neuve, et confirmation à écrire
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Geo/GeoNeighborhoodModeration.php:48-60,179-186`, `takussan-api/app/Services/Geo/GeoNeighborhoodResolver.php:48-105`, `takussan-api/routes/api/geo.php:42-60`, `takussan-web/src/components/admin/super/FileDePropositions.tsx:284`
 - Constat :
@@ -8400,10 +8405,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Un équipement refusé a une issue, elle aussi muette : `approve` → 409, mais le supprimer (204) puis le recréer (201 `approved`) passe ; les biens qui le portaient ne le retrouvent pas (mesuré : 0 liaison).
   - Établi comment : lecture ; requêtes HTTP et appels de service de test.
 - Piste : permettre d'approuver un quartier ou un équipement refusé, et confirmer le refus en disant combien d'adresses ou de biens il détache. Rattacher de nouveau les adresses demande de garder leur lien d'origine. Test : refusé puis approuvé, le nom retapé rend ce quartier.
+- Mesure (2026-12-25, c345135fe, mesureur) : relu `GeoNeighborhoodModeration`, `GeoNeighborhoodResolver`, les routes et `FileDePropositions` ; test PHP temporaire (retiré ; requêtes HTTP, base de test, charge 4 à 6 sur 8 cœurs) → quartier refusé : l'adresse est détachée, `approve` 409 `geo.neighborhood_not_pending`, `DELETE` et création 405, le nom retapé ne rend aucun quartier et ne crée aucune proposition. Le contournement à vérifier est vérifié : renommer la ligne refusée 200, puis le nom retapé crée une proposition `pending`. Une seconde issue, absente du constat : fusionner la ligne refusée dans un quartier approuvé 200, et le nom retapé rend alors ce quartier. Aucune des deux ne rattache les adresses détachées, et la file de la console ne demande que les propositions en attente (lu, `filter[status]=pending`). « Perdu » vaut donc pour l'écran, pas pour l'API. L'équipement refusé n'a pas été rejoué. Le constat tient, à ces précisions près. La PR ouverte #2132 (P312) touche au résolveur et à la modération : re-mesurer les deux contournements après elle. Classement : V7, geste et textes neufs ; garder le lien d'origine des adresses demanderait en plus une colonne (V4). Recommandation : `rejected` → `approved` permis dans la console, et confirmation du refus avec le nombre d'adresses ; sans rattacher les anciennes.
 
 ### Un devis approuvé ou refusé par erreur ne se reprend pas : il faut annuler l'intervention, ou attendre un nouveau devis
 - Réf : P314.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : retour en arrière neuf sur un devis
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Maintenance/MaintenanceStateMachine.php` (`TRANSITIONS`), `takussan-api/app/Services/Maintenance/MaintenanceQuoteWorkflow.php`, `takussan-web/src/components/maintenance/QuoteActions.tsx:70-80`, `takussan-web/src/components/maintenance/acteurs/DecisionDuDevis.tsx:117-121`, `takussan-web/src/components/messages/cartes/CarteIntervention.tsx:141`
 - Constat :
@@ -8412,10 +8418,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - mesuré, devis refusé : `quote/approve` → 422, `quote/request` → 422. Seul le prestataire peut le débloquer, en renvoyant un devis ; l'agence n'a que l'annulation (lu, table).
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : `approved` → `quote_submitted` tant que les travaux n'ont pas commencé, et `rejected` → `quote_submitted` pour celui qui a refusé, avec avis au prestataire ; à défaut, une confirmation qui redit le montant. Test : approuvé, repris, refusé.
+- Mesure (2026-12-25, c345135fe, mesureur) : relu la table des transitions, `MaintenanceQuoteWorkflow`, `MaintenanceRequestService` et les trois écrans (« Approuver » appelle la mutation au clic, lu) ; test PHP temporaire (retiré ; requêtes HTTP, base de test, charge 4 à 6 sur 8 cœurs) → devis approuvé par le bailleur : `approve`, `reject` et `request` 422 `maintenance.status_transition_invalid`, nouveau devis du prestataire 422. Devis refusé : les trois mêmes 422, nouveau devis du prestataire 200. Le constat est inexact sur les issues : réassigner l'intervention remet le devis à zéro et la ramène à `quote_requested`, depuis `approved` comme depuis `rejected` (200) ; rendue ensuite au premier prestataire (200), il renvoie un devis (200). Ce détour est à l'écran (« Prestataire et créneau », lu), mais il demande un second prestataire et rien ne l'indique. Le reste tient : aucun geste ne reprend la décision, et l'approbation part sans confirmation. Classement : V7, transition, avis et textes neufs ; l'accord engage aussi un montant (V1). Recommandation : commencer par une confirmation qui redit le montant, puis `approved` → `quote_submitted` tant que les travaux n'ont pas commencé.
 
 ### Une commission annulée ou marquée payée par erreur ne se corrige plus, et aucune autre ligne ne peut la remplacer
 - Réf : P314.08
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : annuler l'écriture d'un paiement de commission
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Commission/CommissionLedgerService.php:39-41,114,129-167`, `takussan-api/database/migrations/2026_10_08_150100_create_commission_entries_table.php:38`, `takussan-api/routes/api/commissions.php:9-17`, `docs/adr/0049-attribution-des-transactions-et-grand-livre-des-commissions.md:207-208`
 - Constat :
@@ -8426,6 +8433,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - L'agent reçoit un avis de paiement et lit « payée » pour une somme jamais versée (lu, `CommissionPaid`).
   - Établi comment : lecture ; requêtes HTTP et appel de service de test.
 - Piste : un geste « Remettre à payer » sur une ligne annulée ou payée, réservé à qui paie, motivé, journalisé, et dit au bénéficiaire. Test : payée, remise à payer, payée de nouveau avec la bonne date.
+- Mesure (2026-12-25, c345135fe, mesureur) : relu `CommissionLedgerService`, la contrainte `(lease_id, beneficiary_id)`, les routes et l'ADR-0049 ; test PHP temporaire (retiré ; requêtes HTTP, base de test, charge 4 à 6 sur 8 cœurs) → ligne annulée puis `mark-paid` 422 `commission.not_due` ; ligne payée puis `cancel` 422, même code, et `mark-paid` une seconde fois 422 : ni la date ni le moyen ne se corrigent ; relancer la naissance des lignes : 0 ligne dans les deux cas ; l'agent a reçu l'avis `commission.paid`. Le constat tient en entier. Classement : V1, remettre une ligne à payer défait une écriture de paiement, et l'ADR-0049 laisse ce geste « hors de ce ticket » sans le décrire. Recommandation : « Remettre à payer », pour qui peut payer, sous la même vérification 2FA que le paiement, avec motif, journal et avis au bénéficiaire.
 
 ### Petites améliorations : l'auteur d'une décision n'est nommé nulle part, un rejet KYC ne se corrige que par l'agence
 - Réf : P314.09
