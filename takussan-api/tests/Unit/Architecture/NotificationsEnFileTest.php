@@ -4,6 +4,7 @@ namespace Tests\Unit\Architecture;
 
 use App\Notifications\AccountDeletionStepUpCodeNotification;
 use App\Notifications\CodedNotification;
+use App\Notifications\LinkedAccountCodeNotification;
 use App\Notifications\RegistrationConfirmationNotification;
 use App\Notifications\ResetPasswordNotification;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -28,6 +29,7 @@ class NotificationsEnFileTest extends TestCase
     /** Les codes et liens à courte durée de vie (minutes) : ni la réinitialisation, ni la confirmation, ni le code de suppression ne se livrent périmés. */
     private const COURTE_DUREE = [
         AccountDeletionStepUpCodeNotification::class,
+        LinkedAccountCodeNotification::class,
         RegistrationConfirmationNotification::class,
         ResetPasswordNotification::class,
     ];

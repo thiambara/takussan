@@ -688,6 +688,16 @@ return [
         'threshold_needs_two_approvers' => 'The approval threshold requires at least two active members allowed to approve.',
         'unverified_destination' => 'This payout can only go to a verified destination of the payee, of the chosen method.',
     ],
+    // TCK-3602 (P296.06) — « Comptes connectés ».
+    'linked_accounts' => [
+        'proof_invalid' => 'Wrong password or code. Nothing has changed.',
+        'two_factor_invalid' => 'Enter the code from your authenticator app.',
+        'password_expected' => 'Confirm with your password.',
+        'no_channel' => 'First add an email address or a phone number to your profile: we will send the code there.',
+        'taken' => 'This account is already linked to another Takussan account.',
+        'already_linked' => 'An account from this provider is already linked. Remove it first.',
+        'last_way_in' => 'This is your only way in. First verify a phone number, or choose a password.',
+    ],
     'phone' => [
         'taken' => 'This number is already verified on another account.',
         'already_verified' => 'This phone number is already verified.',

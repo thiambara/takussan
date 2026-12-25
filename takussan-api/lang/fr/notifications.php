@@ -156,6 +156,15 @@ return [
         'ignore' => 'Si vous n\'êtes pas à l\'origine de cette demande, ignorez cet e-mail : sans ce code, rien ne sera supprimé.',
     ],
 
+    // TCK-3602 (P296.06)
+    'linked_account_step_up' => [
+        'subject' => 'Votre code pour modifier vos comptes connectés',
+        'greeting' => 'Bonjour,',
+        'intro' => 'Voici le code à saisir pour lier ou détacher un compte Google ou Facebook :',
+        'expires' => 'Ce code est valable :minutes minutes et ne peut servir qu\'une seule fois.',
+        'ignore' => 'Si vous n\'êtes pas à l\'origine de cette demande, ignorez cet e-mail : sans ce code, rien ne change.',
+    ],
+
     'account_deletion_reminder' => [
         'subject' => 'Rappel : suppression de compte dans :days jours',
         'greeting' => 'Bonjour,',

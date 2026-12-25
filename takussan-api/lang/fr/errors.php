@@ -688,6 +688,16 @@ return [
         'threshold_needs_two_approvers' => 'Le seuil d\'approbation exige au moins deux membres actifs habilités à approuver.',
         'unverified_destination' => 'Ce reversement ne part que vers une destination vérifiée du bénéficiaire, du moyen choisi.',
     ],
+    // TCK-3602 (P296.06) — « Comptes connectés ».
+    'linked_accounts' => [
+        'proof_invalid' => 'Mot de passe ou code incorrect. Rien n\'a changé.',
+        'two_factor_invalid' => 'Saisissez le code de votre application de double authentification.',
+        'password_expected' => 'Confirmez avec votre mot de passe.',
+        'no_channel' => 'Ajoutez d\'abord une adresse e-mail ou un numéro à votre profil : nous y enverrons le code.',
+        'taken' => 'Ce compte est déjà lié à un autre compte Takussan.',
+        'already_linked' => 'Un compte de ce fournisseur est déjà lié. Détachez-le d\'abord.',
+        'last_way_in' => 'C\'est votre seule façon d\'entrer. Vérifiez d\'abord un numéro, ou choisissez un mot de passe.',
+    ],
     'phone' => [
         'taken' => 'Ce numéro est déjà vérifié sur un autre compte.',
         'already_verified' => 'Ce numéro est déjà vérifié.',

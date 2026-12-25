@@ -21236,6 +21236,7 @@
         "notification_account_deletion_reminder": "Notification: account deletion reminder",
         "notification_account_deletion_requested": "Notification: account deletion requested",
         "notification_account_deletion_code": "Notification: account deletion code",
+        "notification_linked_account_code": "Notification: connected accounts code",
         "kyc_expirations": "Expired KYC files",
         "notification_kyc_reminder": "Notification: KYC reminder",
         "documents_expiring_reminders": "Expiring document reminders",
@@ -22627,7 +22628,38 @@
         "ip": "IP: {ip}",
         "compte": "{n, plural, one {# session open on your account.} other {# sessions open on your account.}}"
       },
-      "emailAbsent": "No email address on this account. Add one under “Contact details”."
+      "emailAbsent": "No email address on this account. Add one under “Contact details”.",
+      "linkedAccounts": {
+        "title": "Connected accounts",
+        "description": "Google and Facebook open your account without a password.",
+        "linked": "Linked",
+        "linkedDetail": "You can sign in with this account.",
+        "notLinkedDetail": "Not linked.",
+        "lastWayIn": "This is your only way in. To remove it, first verify a phone number or choose a password.",
+        "link": "Link",
+        "linkNamed": "Link {provider}",
+        "remove": "Remove",
+        "removeNamed": "Remove {provider}",
+        "confirmLink": "Continue with {provider}",
+        "confirmRemove": "Remove {provider}",
+        "removed": "{provider} no longer opens your account.",
+        "password": "Your password",
+        "code": "Code received (6 digits)",
+        "sendCode": "Get a code",
+        "resendCode": "Send another code",
+        "codeSent": "Code sent to your email address or phone number. It is valid for 5 minutes.",
+        "twoFactor": "Two-factor authentication code (6 digits)",
+        "noChannel": "First add an email address or a phone number: we will send the confirmation code there.",
+        "noChannelCta": "Complete my profile",
+        "finishing": "Linking your account…",
+        "outcomes": {
+          "linked": "Account linked. You can sign in with it.",
+          "taken": "This account is already linked to another Takussan account.",
+          "alreadyLinked": "An account from this provider is already linked. Remove it first.",
+          "cancelled": "Nothing was linked.",
+          "failed": "The account could not be linked. Try again."
+        }
+      }
     },
     "types": {
       "agency_admin": "Administrator",
@@ -23363,7 +23395,8 @@
       "sendOtpFailed": "Could not send the code.",
       "invalidOrExpiredCode": "Invalid or expired code.",
       "sessionsFailed": "Could not load active sessions.",
-      "revokeSessionFailed": "Could not revoke this session."
+      "revokeSessionFailed": "Could not revoke this session.",
+      "linkedAccountsFailed": "Connected accounts could not be changed."
     },
     "superAdminCooptation": {
       "enrollFailed": "Could not set up super-admin two-factor authentication.",

@@ -155,6 +155,15 @@ return [
         'ignore' => 'If you did not initiate this request, ignore this e-mail: without this code, nothing will be deleted.',
     ],
 
+    // TCK-3602 (P296.06)
+    'linked_account_step_up' => [
+        'subject' => 'Your code to change your connected accounts',
+        'greeting' => 'Hello,',
+        'intro' => 'Here is the code to enter to link or remove a Google or Facebook account:',
+        'expires' => 'This code is valid for :minutes minutes and can only be used once.',
+        'ignore' => 'If you did not make this request, ignore this e-mail: without this code, nothing changes.',
+    ],
+
     'account_deletion_reminder' => [
         'subject' => 'Reminder: account deletion in :days days',
         'greeting' => 'Hello,',

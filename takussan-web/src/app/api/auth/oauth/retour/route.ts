@@ -13,7 +13,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const retour = await departDemande(request);
   if (!retour) return NextResponse.json({ code: 'invalid_json_body' }, { status: 400 });
 
-  const reponse = NextResponse.json({ reconnu: departReconnu(request, retour.provider, retour.state) });
+  const reponse = NextResponse.json({ reconnu: departReconnu(request, retour) });
   oublierLeDepart(reponse, retour.provider);
   return reponse;
 }

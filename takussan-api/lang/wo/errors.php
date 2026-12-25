@@ -688,6 +688,16 @@ return [
         'threshold_needs_two_approvers' => 'Seuil d\'approbation bi dafay laaj ñaari membre yu am sañ-sañ nangu.',
         'unverified_destination' => 'Bii reversement mën na dem rekk ci destination bu ñu vérifier bu ki ñuy fey.',
     ],
+    // TCK-3602 (P296.06) — « Comptes connectés ».
+    'linked_accounts' => [
+        'proof_invalid' => 'Mot de passe ou code incorrect. Rien n\'a changé.',
+        'two_factor_invalid' => 'Saisissez le code de votre application de double authentification.',
+        'password_expected' => 'Confirmez avec votre mot de passe.',
+        'no_channel' => 'Ajoutez d\'abord une adresse e-mail ou un numéro à votre profil : nous y enverrons le code.',
+        'taken' => 'Ce compte est déjà lié à un autre compte Takussan.',
+        'already_linked' => 'Un compte de ce fournisseur est déjà lié. Détachez-le d\'abord.',
+        'last_way_in' => 'C\'est votre seule façon d\'entrer. Vérifiez d\'abord un numéro, ou choisissez un mot de passe.',
+    ],
     'phone' => [
         'taken' => 'Nimero bii, beneen kont la ko wóor.',
         'already_verified' => 'Nimero bii dëggal nañu ko ba noppi.',

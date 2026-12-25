@@ -8,12 +8,14 @@ import { ListeDeSecurite, RangeeDeSecurite } from './security/RangeeDeSecurite';
 import { TwoFactorSection } from './security/TwoFactorSection';
 import { PhoneVerificationSection } from './security/PhoneVerificationSection';
 import { ActiveSessionsSection } from './security/ActiveSessionsSection';
+import { ComptesConnectesSection } from './security/ComptesConnectesSection';
 
 /**
  * TCK-069 — Sécurité du profil :
  *  - Email vérifié (lecture seule)
  *  - Authentification à deux facteurs (TOTP + recovery codes)
  *  - Vérification du téléphone par OTP SMS
+ *  - Comptes connectés : Google, Facebook (P296.06, TCK-3602)
  *  - Sessions actives (liste + révocation)
  *
  * TCK-080 — Suppression de compte (RGPD) avec délai de grâce.
@@ -45,6 +47,7 @@ export function ProfileSecuritySection() {
         />
       </ListeDeSecurite>
 
+      <ComptesConnectesSection />
       <ActiveSessionsSection />
       {/* TCK-2635 — la suppression du compte a sa page (`/app/profile/delete-account`,
           `SuppressionDuCompte`), en dernier du sommaire, jamais au milieu de la sécurité. */}

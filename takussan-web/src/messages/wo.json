@@ -20642,6 +20642,7 @@
         "notification_account_deletion_reminder": "Notification : rappel d’effacement du compte",
         "notification_account_deletion_requested": "Notification : effacement du compte demandé",
         "notification_account_deletion_code": "Notification : code d’effacement du compte",
+        "notification_linked_account_code": "Notification : code des comptes connectés",
         "kyc_expirations": "Dossiers KYC expirés",
         "notification_kyc_reminder": "Notification : rappel KYC",
         "documents_expiring_reminders": "Rappels de pièces qui expirent",
@@ -22033,7 +22034,38 @@
         "ip": "IP : {ip}",
         "compte": "{n, plural, one {# session ouverte sur votre compte.} other {# sessions ouvertes sur votre compte.}}"
       },
-      "emailAbsent": "Aucune adresse e-mail sur ce compte. Ajoutez-en une dans « Coordonnées »."
+      "emailAbsent": "Aucune adresse e-mail sur ce compte. Ajoutez-en une dans « Coordonnées ».",
+      "linkedAccounts": {
+        "title": "Comptes connectés",
+        "description": "Google et Facebook ouvrent votre compte sans mot de passe.",
+        "linked": "Lié",
+        "linkedDetail": "Vous pouvez entrer avec ce compte.",
+        "notLinkedDetail": "Non lié.",
+        "lastWayIn": "C'est votre seule façon d'entrer. Pour le détacher, vérifiez d'abord un numéro ou choisissez un mot de passe.",
+        "link": "Lier",
+        "linkNamed": "Lier {provider}",
+        "remove": "Détacher",
+        "removeNamed": "Détacher {provider}",
+        "confirmLink": "Continuer avec {provider}",
+        "confirmRemove": "Détacher {provider}",
+        "removed": "{provider} n'ouvre plus votre compte.",
+        "password": "Votre mot de passe",
+        "code": "Code reçu (6 chiffres)",
+        "sendCode": "Recevoir un code",
+        "resendCode": "Renvoyer un code",
+        "codeSent": "Code envoyé à votre adresse ou à votre numéro. Il est valable 5 minutes.",
+        "twoFactor": "Code de double authentification (6 chiffres)",
+        "noChannel": "Ajoutez d'abord une adresse ou un numéro : nous y enverrons le code de confirmation.",
+        "noChannelCta": "Compléter mon profil",
+        "finishing": "Nous finissons de lier votre compte…",
+        "outcomes": {
+          "linked": "Compte lié. Vous pouvez entrer avec lui.",
+          "taken": "Ce compte est déjà lié à un autre compte Takussan.",
+          "alreadyLinked": "Un compte de ce fournisseur est déjà lié. Détachez-le d'abord.",
+          "cancelled": "Rien n'a été lié.",
+          "failed": "Le compte n'a pas pu être lié. Réessayez."
+        }
+      }
     },
     "types": {
       "agency_admin": "Njiit",
@@ -23363,7 +23395,8 @@
       "sendOtpFailed": "Mënunu yónnee kodd bi.",
       "invalidOrExpiredCode": "Kodd bi baaxul walla jeex na.",
       "sessionsFailed": "Mënunu yeb sesioŋ yi ñuy dox.",
-      "revokeSessionFailed": "Mënunu révoque sesioŋ bii."
+      "revokeSessionFailed": "Mënunu révoque sesioŋ bii.",
+      "linkedAccountsFailed": "Les comptes connectés n'ont pas pu être modifiés."
     },
     "superAdminCooptation": {
       "enrollFailed": "Mënunu tambali 2FA bu super-njiit bi.",

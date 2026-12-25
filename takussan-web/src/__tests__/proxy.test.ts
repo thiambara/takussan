@@ -434,3 +434,31 @@ describe('TCK-589 — la vérification d’e-mail reste ouverte à la session qu
     }
   });
 });
+
+describe('P296.06 (TCK-3602) — le retour d’une liaison Google ou Facebook, session ouverte', () => {
+  const RETOUR = '/auth/oauth/google/callback?code=abc&state=xyz&scope=email';
+  const location = async (chemin: string, cookies: Record<string, string>) =>
+    (await proxy(requete(chemin, { cookies }))).headers.get('location');
+
+  it('mène à la page qui finit la liaison, avec `code` et `state` seuls', async () => {
+    const url = new URL((await location(RETOUR, { [AUTH_COOKIE_NAME]: 'jeton', oauth_liaison: '1' })) ?? '');
+    expect(`${url.pathname}${url.search}`).toBe('/app/profile/security/linked-accounts/google?code=abc&state=xyz');
+  });
+
+  it('un refus du fournisseur (sans `code`) y mène aussi', async () => {
+    const url = new URL((await location('/auth/oauth/facebook/callback?error=access_denied', { [AUTH_COOKIE_NAME]: 'jeton', oauth_liaison: '1' })) ?? '');
+    expect(`${url.pathname}${url.search}`).toBe('/app/profile/security/linked-accounts/facebook');
+  });
+
+  it.each([
+    ['sans départ de liaison', RETOUR, { [AUTH_COOKIE_NAME]: 'jeton' }],
+    ['une autre page d’entrée', '/auth/login', { [AUTH_COOKIE_NAME]: 'jeton', oauth_liaison: '1' }],
+    ['un fournisseur inconnu', '/auth/oauth/pirate/callback?code=a&state=b', { [AUTH_COOKIE_NAME]: 'jeton', oauth_liaison: '1' }],
+  ])('%s : vers /app, comme avant', async (_cas, chemin, cookies) => {
+    expect(cheminDe((await location(chemin, cookies)) ?? '')).toBe('/app');
+  });
+
+  it('sans session, le retour reste celui de la connexion', async () => {
+    expect(await location(RETOUR, { oauth_liaison: '1' })).toBeNull();
+  });
+});

@@ -8,6 +8,7 @@ use App\Notifications\AccountDeletionReminderNotification;
 use App\Notifications\AccountDeletionRequestedNotification;
 use App\Notifications\AccountDeletionStepUpCodeNotification;
 use App\Notifications\AgencyAdminActivationNotification;
+use App\Notifications\LinkedAccountCodeNotification;
 use App\Notifications\RegistrationConfirmationNotification;
 use App\Notifications\ResetPasswordNotification;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
@@ -38,6 +39,7 @@ class NotificationsDeCompteEnFileTest extends TestCase
         AccountDeletionRequestedNotification::class,
         AccountDeletionReminderNotification::class,
         AccountDeletionStepUpCodeNotification::class,
+        LinkedAccountCodeNotification::class,
     ];
 
     /** Celles qui portent un secret (jeton, code) : chiffrées dans la table `jobs`. */
@@ -45,6 +47,7 @@ class NotificationsDeCompteEnFileTest extends TestCase
         ResetPasswordNotification::class,
         AgencyAdminActivationNotification::class,
         AccountDeletionStepUpCodeNotification::class,
+        LinkedAccountCodeNotification::class,
     ];
 
     protected function setUp(): void
