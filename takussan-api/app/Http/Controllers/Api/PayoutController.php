@@ -125,7 +125,7 @@ class PayoutController extends Controller
     private function presenter(Payout $payout, Request $request): array
     {
         // TCK-594 — l'approbateur lit qui a préparé avant d'engager l'argent.
-        return PayoutResource::make($payout->load(['issuer', 'payoutMethod:id,masked_identifier']))
+        return PayoutResource::make($payout->load(['issuer', 'approver', 'payoutMethod:id,masked_identifier']))
             ->forViewer($request->user())->resolve($request);
     }
 }

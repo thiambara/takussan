@@ -5286,6 +5286,13 @@
       "createFailed": "The payout could not be created.",
       "unverifiedHint": "This destination has not been verified by the agency yet.",
       "verifyDestination": "Verify this destination",
+      "verifiedBy": "Verified by {name}.",
+      "unverifyDestination": "Withdraw verification",
+      "unverifyConsequence": "The agency will no longer be able to pay to this destination, even for a payout already approved, until a member verifies it again.",
+      "unverifyConfirm": "Confirm withdrawal",
+      "unverifyKeep": "Keep verification",
+      "unverifyDone": "Verification withdrawn: the agency no longer pays to this destination.",
+      "unverifyFailed": "The verification could not be withdrawn.",
       "verifyFailed": "Verification failed.",
       "notesExemple": "e.g. March rent payout, management fees deducted"
     },
@@ -5312,6 +5319,8 @@
       "cancel": "Cancel",
       "close": "Close",
       "preparedBy": "Prepared by",
+      "approvedBy": "Approved by",
+      "noLongerMember": "{name}, no longer a member of the agency",
       "approvedOn": "Approved on",
       "destination": "Destination",
       "reference": "Transaction reference",
@@ -6290,6 +6299,8 @@
         "garant": "Guarantor"
       },
       "loyer": {
+        "penalite": "Late fee · {taux}% {jours, plural, =0 {with no grace period} one {after # day} other {after # days}}",
+        "sansPenalite": "Late fee · None",
         "titre": "Rent",
         "prix": "Sale price",
         "echeance": "Rent · due on day {jour} of the month",
@@ -6322,6 +6333,16 @@
         "encaissee": "Collected on {date}",
         "aEncaisser": "To be collected",
         "reprise": "Carried over from the previous lease"
+      },
+      "termes": {
+        "titre": "Edit the terms",
+        "aide": "The contract will print these terms. Enter 0 for a late fee, charges or a termination fee you do not apply.",
+        "penalite": "Late fee",
+        "delai": "Grace period",
+        "plafond": "Review cap",
+        "annuler": "Cancel",
+        "enregistrer": "Save",
+        "enregistre": "Terms saved"
       },
       "revision": {
         "titre": "Review the rent",
@@ -6370,6 +6391,7 @@
         "quittance": "Download my receipt",
         "contrat": "Download my contract",
         "contratPdf": "Contract PDF",
+        "termes": "Edit the terms",
         "reviser": "Review the rent",
         "renouveler": "Renew the lease",
         "document": "Add a document",
@@ -10783,6 +10805,7 @@
         "agency_self_opened": "Agency opened from onboarding",
         "invitation_phone_corrected": "Phone number corrected by the invitee",
         "payment_ignored": "Payment removed from the payments to reconcile",
+        "payout_method_unverified": "Payout destination verification withdrawn",
         "payment_unignored": "Payment put back into the payments to reconcile",
         "webhook_processing_failed": "Payment webhook processing failed",
         "audit_export_downloaded": "Audit log export downloaded",
@@ -23454,7 +23477,8 @@
       "lateFeePercentInvalid": "Invalid late fee (0 to 50%).",
       "graceDaysInvalid": "Invalid number of grace days (0 to 30).",
       "earlyTerminationInvalid": "Invalid penalty (0 to 12 months).",
-      "noticePeriodInvalid": "Invalid notice period (1 to 365 days)."
+      "noticePeriodInvalid": "Invalid notice period (1 to 365 days).",
+      "rentReviewCapInvalid": "Invalid review cap (0 to 100%)."
     },
     "maintenance": {
       "propertyRequired": "Select a property.",

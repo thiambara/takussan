@@ -174,3 +174,11 @@ describe('gestesSecondaires — « ⋯ » et la carte Actions (TCK-2645, TCK-301
     expect(echeancierExiste([echeance({ payment_type: 'rent' })])).toBe(true);
   });
 });
+
+describe('gestesSecondaires — « Modifier les termes » (TCK-3578, P304.03)', () => {
+  it('offert le premier quand l’API l’offre ; jamais sur le seul statut « brouillon »', () => {
+    expect(gestesSecondaires(bail({ status: 'draft', abilities: { ...GESTION, edit_terms: true } }))[0]).toBe('termes');
+    expect(gestesSecondaires(bail({ status: 'draft', abilities: { ...GESTION, edit_terms: false } }))).not.toContain('termes');
+    expect(gestesSecondaires(bail({ status: 'draft' }))).not.toContain('termes');
+  });
+});

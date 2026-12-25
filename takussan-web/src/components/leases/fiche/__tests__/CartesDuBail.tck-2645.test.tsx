@@ -136,3 +136,21 @@ describe('la carte Loyer dit le compte des retards dès `xl` (TCK-2645, décisio
     expect(screen.queryByTestId('retards-du-loyer')).toBeNull();
   });
 });
+
+describe('la pénalité de retard dans la carte Loyer (TCK-3578, P304.03)', () => {
+  const ligne = (partiel: Partial<LeaseWithRelations>) => {
+    const { unmount } = render(withIntl(<CarteLoyer lease={bail(partiel)} paiements={[]} />));
+    const lue = texte(screen.queryByTestId('penalite-du-bail')?.textContent);
+    unmount();
+    return lue;
+  };
+
+  it('dit « Aucune » sans pénalité, sinon le taux et le délai ; se tait sur une vente et sans la donnée', () => {
+    expect(ligne({ late_fee_percent: null })).toBe('Pénalité de retard · Aucune');
+    expect(ligne({ late_fee_percent: 0, late_fee_grace_days: 5 })).toBe('Pénalité de retard · Aucune');
+    expect(ligne({ late_fee_percent: 2.5, late_fee_grace_days: 5 })).toBe('Pénalité de retard · 2,5 % après 5 jours');
+    expect(ligne({ late_fee_percent: 5, late_fee_grace_days: null })).toBe('Pénalité de retard · 5 % sans délai de grâce');
+    expect(ligne({ type: 'sale', late_fee_percent: null })).toBe('');
+    expect(ligne({})).toBe('');
+  });
+});

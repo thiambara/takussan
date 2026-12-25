@@ -38,6 +38,8 @@ const PAYOUT = vi.hoisted(() => ({
     held_by_segregation: null as Payout['held_by_segregation'],
     no_approver_left: undefined as boolean | undefined,
     other_preparer_available: undefined as boolean | undefined,
+    issuer: undefined as Payout['issuer'],
+    approver: undefined as Payout['approver'],
   },
 }));
 const DESTINATIONS = vi.hoisted(() => ({
@@ -215,6 +217,31 @@ describe('PayoutDetailDialog — plus personne pour approuver (P293.02)', () => 
 
     expect(screen.getByText(fr.payments.payoutDetail.approveSelfRefused)).toBeInTheDocument();
     expect(screen.queryByText(PERSONNE, { exact: false })).not.toBeInTheDocument();
+  });
+});
+
+// P293.06 (TCK-3581) — le personnel lit qui a approuvé, et qui n'est plus membre ; le bailleur ne reçoit ni l'un ni l'autre.
+describe('PayoutDetailDialog — qui a préparé, qui a approuvé (P293.06)', () => {
+  const auteurs = (issuer: Payout['issuer'], approver?: Payout['approver']) => {
+    PAYOUT.current = { ...PAYOUT.current, status: 'pending', approved_by_id: 11, issuer, approver };
+    gestes([]);
+    rendre();
+  };
+  const valeur = (libelle: string) => screen.getByText(libelle).nextElementSibling;
+  afterEach(() => {
+    PAYOUT.current = { ...PAYOUT.current, approved_by_id: null, issuer: undefined, approver: undefined };
+  });
+
+  it('nomme l’approbateur, et dit parti celui des deux qui l’est', () => {
+    auteurs({ id: 9, name: 'Awa Diop', no_longer_member: true }, { id: 11, name: 'Moussa Fall', no_longer_member: false });
+    expect(valeur('Préparé par')).toHaveTextContent(/^Awa Diop, qui n'est plus membre de l'agence$/);
+    expect(valeur('Approuvé par')).toHaveTextContent(/^Moussa Fall$/);
+  });
+
+  it('sans `approver`, ni approbateur ni départ', () => {
+    auteurs({ id: 9, name: 'Awa Diop' });
+    expect(valeur('Préparé par')).toHaveTextContent(/^Awa Diop$/);
+    expect(screen.queryByText('Approuvé par')).not.toBeInTheDocument();
   });
 });
 

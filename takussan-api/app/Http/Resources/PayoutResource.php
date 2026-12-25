@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Http\Resources\Bases\BaseResource;
 use App\Models\User;
+use App\Services\Payout\ActeursDuReversement;
 use App\Services\Payout\GestesDuReversement;
 use Illuminate\Http\Request;
 
@@ -15,12 +16,17 @@ class PayoutResource extends BaseResource
     /** @var array{no_approver_left?: bool, other_preparer_available?: bool} */
     private array $approbateurManquant = [];
 
+    /** @var array{issuer?: ?array<string, mixed>, approver?: ?array<string, mixed>} */
+    private array $acteurs = [];
+
     /** P257.11 (TCK-3209, ADR-0139) — la fiche et les réponses de ses gestes : `abilities` se juge pour ce lecteur. */
     public function forViewer(User $lecteur): static
     {
         $gestes = app(GestesDuReversement::class);
         // P293.02 (TCK-3451) — sur la fiche seule : une liste ne cherche pas les approbateurs de chaque ligne.
         $this->approbateurManquant = $gestes->approbateurManquant($lecteur, $this->resource);
+        // P293.06 (TCK-3581) — de même : l'approbateur nommé et les départs, au personnel, sur la fiche.
+        $this->acteurs = app(ActeursDuReversement::class)->projection($lecteur, $this->resource);
 
         return $this->avecGestes($gestes->projection($lecteur, $this->resource));
     }
@@ -98,6 +104,7 @@ class PayoutResource extends BaseResource
             'abilities' => $this->when($this->gestes !== null, fn (): array => $this->gestes['abilities']),
             'held_by_segregation' => $this->when($this->gestes !== null, fn (): ?string => $this->gestes['held_by_segregation']),
             ...$this->approbateurManquant,
+            ...$this->acteurs,
         ];
     }
 }

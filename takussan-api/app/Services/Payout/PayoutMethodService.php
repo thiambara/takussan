@@ -164,7 +164,40 @@ final class PayoutMethodService
             'updated_at' => $now,
         ]], ['agency_id', 'payout_method_id'], ['verified_by_id', 'verified_at', 'updated_at']);
 
-        return $method->refresh()->load('verifications');
+        return $method->refresh()->load('verifications.verifier');
+    }
+
+    /**
+     * P293.07 (TCK-3583 ; ADR-0039, amendement du 2026-12-24, point 7) — l'agence revient sur SA vérification : la
+     * destination ne reçoit plus de paiement d'elle, reversement déjà approuvé compris. Journalisé, avec celui qui
+     * avait vérifié ; sans vérification à retirer, rien ne change et rien ne s'écrit.
+     */
+    public function unverify(PayoutMethod $method, User $actor): PayoutMethod
+    {
+        $agencyId = $actor->staffAgencyId();
+        abort_code_if($agencyId === null, 403, 'payout.agency_required');
+
+        DB::transaction(function () use ($method, $actor, $agencyId): void {
+            $verification = $method->verifications()->where('agency_id', $agencyId)->lockForUpdate()->first();
+            if ($verification === null) {
+                return;
+            }
+            $verification->delete();
+
+            activity('PayoutMethod')
+                ->causedBy($actor)
+                ->performedOn($method)
+                ->event('payout_method_unverified')
+                ->withProperties([
+                    'agency_id' => $agencyId,
+                    'destination' => $method->masked_identifier,
+                    'verified_by_id' => $verification->verified_by_id,
+                    'verified_at' => $verification->verified_at?->toIso8601String(),
+                ])
+                ->log('payout_method_unverified');
+        });
+
+        return $method->refresh()->load('verifications.verifier');
     }
 
     /**

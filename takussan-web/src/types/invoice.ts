@@ -61,6 +61,9 @@ export type PayoutStatus =
   | 'failed'
   | 'cancelled';
 
+/** TCK-3581 (P293.06) — `no_longer_member` : suspendu, retiré ou bloqué, sans dire lequel ; absent pour le bénéficiaire. */
+type ActeurDuReversement = { readonly id: number; readonly name: string; readonly no_longer_member?: boolean };
+
 export type Payout = {
   id: number;
   reference_number: string | null;
@@ -78,7 +81,9 @@ export type Payout = {
   approved_by_id?: number | null;
   approved_at?: string | null;
   processed_by_id?: number | null;
-  issuer?: { id: number; name: string } | null;
+  issuer?: ActeurDuReversement | null;
+  /** TCK-3581 (P293.06) — au détail, pour le personnel seul : jamais au bénéficiaire. */
+  approver?: ActeurDuReversement | null;
   payout_method_id?: number | null;
   /** La destination n'est jamais rendue en clair (ADR-0039 §6). */
   destination_masked?: string | null;
@@ -226,6 +231,8 @@ export type PayoutMethod = {
   account_holder_name?: string | null;
   is_default: boolean;
   verified: boolean;
+  /** TCK-3583 (P293.07) — qui a vérifié, au personnel de l'agence ; absent pour le titulaire. */
+  verified_by?: { readonly id: number; readonly name: string } | null;
   verified_at?: string | null;
   /**
    * TCK-2863 / TCK-2864 — `in_review` : RIB envoyé, pas encore vérifié (informatif : seul `verified` permet de
@@ -325,7 +332,7 @@ export type PayoutPreparation = {
     currency: string;
     paid_at: string | null;
   }>;
-  payout_methods: Array<Pick<PayoutMethod, 'id' | 'kind' | 'masked_identifier' | 'is_default' | 'verified'>>;
+  payout_methods: Array<Pick<PayoutMethod, 'id' | 'kind' | 'masked_identifier' | 'is_default' | 'verified' | 'verified_by'>>;
 };
 
 /**

@@ -30,7 +30,7 @@ import {
   usePayoutMarkProcessed,
 } from '@/lib/queries/payments';
 import type { Locale } from '@/i18n/config';
-import type { PayoutStatus } from '@/types/invoice';
+import type { Payout, PayoutStatus } from '@/types/invoice';
 
 import { aUnAvis, DESTINATION_KINDS_BY_METHOD, PAYMENT_METHOD_VALUES, PAYOUT_STATUS_TONE } from './constants';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
@@ -91,6 +91,10 @@ export function PayoutDetailDialog({ payoutId, onClose, sansIdentifiants = false
   // TCK-3451 (P293.02, P293.03) — personne d'autre ne peut approuver : le constat et ses sorties remplacent
   // « un autre membre doit l'approuver ».
   const sansApprobateur = payout?.no_approver_left === true;
+
+  // TCK-3581 (P293.06) — l'API ne le dit qu'au personnel ; suspendu, retiré ou bloqué, l'écran ne le distingue pas.
+  const nomDe = (acteur: NonNullable<Payout['issuer']>) =>
+    acteur.no_longer_member ? t('noLongerMember', { name: acteur.name }) : acteur.name;
 
   const method = paymentMethod || payout?.payment_method || '';
   const isCash = method === 'cash';
@@ -206,7 +210,13 @@ export function PayoutDetailDialog({ payoutId, onClose, sansIdentifiants = false
               {payout.issuer ? (
                 <div>
                   <dt className="text-xs uppercase tracking-wide text-muted-foreground">{t('preparedBy')}</dt>
-                  <dd className="mt-0.5 text-foreground">{payout.issuer.name}</dd>
+                  <dd className="mt-0.5 text-foreground">{nomDe(payout.issuer)}</dd>
+                </div>
+              ) : null}
+              {payout.approver ? (
+                <div>
+                  <dt className="text-xs uppercase tracking-wide text-muted-foreground">{t('approvedBy')}</dt>
+                  <dd className="mt-0.5 text-foreground">{nomDe(payout.approver)}</dd>
                 </div>
               ) : null}
               {payout.approved_at ? (

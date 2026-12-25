@@ -2,6 +2,7 @@
 
 - **Statut** : Accepté le 2026-11-15 (décision du porteur sur l'audit des maquettes de `/app` du 2026-11-15 : « écris les tickets pour tous les manques », la candidature comprise — « le porteur veut tout ») — modalités : décisions de la session, à revoir
 - **Amendé le 2026-12-24** : une contre-offre ouverte suspend l'expiration de l'offre (cf. l'amendement)
+- **Amendé aussi le 2026-12-25** : la caution, le jour de paiement et la date de fin d'un brouillon se modifient (point 10) (cf. le dernier amendement)
 - **Date** : 2026-11-15
 - **Tickets** : TCK-2870 (conditions de la candidature et de l'offre), TCK-2892 (séjour : voyageurs, heures, types de paiement), TCK-2872 (dossier : pièces), TCK-2893 (garants, revenus), TCK-2873 (contre-offre), TCK-2874 (origine, refus transmis, acceptation et étape), TCK-2894 (fil, bail repris) ; les lisent : TCK-2875, TCK-2876, TCK-2877, TCK-2878, TCK-2879
 - **Complète** : [ADR-0102](0102-une-reservation-porte-sa-nature.md) § Conséquences (« ce qui reste hors modèle : la contre-offre, les pièces du dossier et le garant […] se décidera par un nouvel ADR ») — **sans remettre en cause la colonne `kind`** ni l'option « une page, un sélecteur de nature »
@@ -161,3 +162,10 @@ expirait 48 h après son dépôt, avant les trois jours promis au client.
    Depuis P304.08 (même jour), une demande saisie pour une agence au seuil 0 ne reçoit plus d'échéance par
    défaut : ces 48 h ne valent que pour une demande qui en portait déjà une.
 3. L'expiration demandée à la main (`expire-now`) ne change pas.
+
+## Amendement du 2026-12-25 — les trois termes qui manquaient au brouillon
+
+*Décisions du porteur du 2026-12-25 (« Ok, je valide tout »), piste P304.09.*
+
+« Tout reste modifiable avant l'envoi en signature » vaut aussi pour la caution, le jour de paiement et la date de fin, que l'API
+ignorait en répondant 200. Dès l'envoi en signature, le refus est codé.

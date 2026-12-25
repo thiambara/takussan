@@ -4010,6 +4010,13 @@
       "createFailed": "Reversement bi mënul woon a sosu.",
       "unverifiedHint": "Agence bi saytuagul fii ñuy fey.",
       "verifyDestination": "Saytu fii ñuy fey",
+      "verifiedBy": "Vérifiée par {name}.",
+      "unverifyDestination": "Retirer la vérification",
+      "unverifyConsequence": "L'agence ne pourra plus payer vers cette destination, même pour un reversement déjà approuvé, tant qu'un membre ne l'aura pas vérifiée de nouveau.",
+      "unverifyConfirm": "Confirmer le retrait",
+      "unverifyKeep": "Garder la vérification",
+      "unverifyDone": "Vérification retirée : l'agence ne paie plus vers cette destination.",
+      "unverifyFailed": "La vérification n'a pas pu être retirée.",
       "verifyFailed": "Saytu bi antuwul.",
       "notesExemple": "Ex. : Reversement des loyers de mars, frais de gestion déduits"
     },
@@ -4036,6 +4043,8 @@
       "cancel": "Neenal",
       "close": "Tëj",
       "preparedBy": "Ki ko waajal",
+      "approvedBy": "Approuvé par",
+      "noLongerMember": "{name}, qui n'est plus membre de l'agence",
       "approvedOn": "Nangu nañu ko ci",
       "destination": "Destination",
       "reference": "Référence bu transaction bi",
@@ -5014,6 +5023,8 @@
         "garant": "Garant"
       },
       "loyer": {
+        "penalite": "Pénalité de retard · {taux} % {jours, plural, =0 {sans délai de grâce} one {après # jour} other {après # jours}}",
+        "sansPenalite": "Pénalité de retard · Aucune",
         "titre": "Loyer",
         "prix": "Prix de vente",
         "echeance": "Loyer · échéance le {jour} du mois",
@@ -5046,6 +5057,16 @@
         "encaissee": "Encaissée le {date}",
         "aEncaisser": "À encaisser",
         "reprise": "Reprise du bail précédent"
+      },
+      "termes": {
+        "titre": "Modifier les termes",
+        "aide": "Le contrat imprimera ces termes. Saisissez 0 pour une pénalité, des charges ou une indemnité que vous n’appliquez pas.",
+        "penalite": "Pénalité de retard",
+        "delai": "Délai de grâce",
+        "plafond": "Plafond de révision",
+        "annuler": "Annuler",
+        "enregistrer": "Enregistrer",
+        "enregistre": "Termes enregistrés"
       },
       "revision": {
         "titre": "Réviser le loyer",
@@ -5094,6 +5115,7 @@
         "quittance": "Télécharger ma quittance",
         "contrat": "Télécharger mon contrat",
         "contratPdf": "Contrat PDF",
+        "termes": "Modifier les termes",
         "reviser": "Réviser le loyer",
         "renouveler": "Renouveler le bail",
         "document": "Ajouter un document",
@@ -9507,6 +9529,7 @@
         "agency_self_opened": "Agence ouverte depuis l'orientation",
         "invitation_phone_corrected": "Numéro corrigé par l'invité",
         "payment_ignored": "Paiement sorti du reste à rapprocher",
+        "payout_method_unverified": "Vérification d'une destination de paiement retirée",
         "payment_unignored": "Paiement remis dans le reste à rapprocher",
         "webhook_processing_failed": "Échec du traitement d’un webhook de paiement",
         "audit_export_downloaded": "Export du journal téléchargé",
@@ -23454,7 +23477,8 @@
       "lateFeePercentInvalid": "Pénalité invalide (0 à 50 %).",
       "graceDaysInvalid": "Nombre de jours de grâce invalide (de 0 à 30).",
       "earlyTerminationInvalid": "Indemnité invalide (0 à 12 mois).",
-      "noticePeriodInvalid": "Préavis invalide (1 à 365 jours)."
+      "noticePeriodInvalid": "Préavis invalide (1 à 365 jours).",
+      "rentReviewCapInvalid": "Plafond de révision invalide (0 à 100 %)."
     },
     "maintenance": {
       "propertyRequired": "Tànnal benn kër.",

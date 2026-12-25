@@ -42,6 +42,8 @@ class PayoutMethodResource extends BaseResource
             'is_default' => (bool) $this->is_default,
             'verified' => $verification !== null,
             'verified_at' => $this->iso($verification?->verified_at),
+            // P293.07 (TCK-3583) — qui a vérifié, au personnel de l'agence ; la clé manque au titulaire.
+            'verified_by' => $this->when(! $holder, fn () => $verification?->verifierForStaff()),
             // TCK-2863 — `verified`, `in_review` (RIB envoyé, pas encore vérifié) ou `to_confirm`.
             // « En revue » est informatif : seul `verified` permet de verser.
             'verification_status' => match (true) {

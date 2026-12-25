@@ -451,6 +451,26 @@ function appelleUnePorteuseDeCle(fichier: Fichier, porteuses: readonly string[])
   return new RegExp(`\\b(?:${porteuses.join('|')})\\s*\\(`).test(fichier.contenu);
 }
 
+/**
+ * Celles qui rendent un SCHÉMA (retour déclaré `z.ZodType<…>`), et non une clé : `schemaDesTermes` (TCK-3578).
+ * Ses clés ne sortent qu'à la validation ; `useApiForm`, qui monte le résolveur traduisant, les traduit donc.
+ * Un retour non déclaré ne compte pas : le sens de l'erreur reste de CRIER.
+ */
+function fabriquesDeSchema(): string[] {
+  return fichiersSources(DOSSIER_DES_SCHEMAS).flatMap((chemin) =>
+    [...sansCommentaires(readFileSync(chemin, 'utf8')).matchAll(/^export\s+function\s+([A-Za-z0-9_$]+)\s*\([^)]*\)\s*:\s*z\.ZodType</gm)].map((m) => m[1]),
+  );
+}
+
+const APPEL_DE_USE_API_FORM = /\buseApiForm\s*(?:<[^()]*>)?\s*\(/;
+
+/** Appelle une porteuse de clé sans que rien ne traduise ; `useApiForm` ne vaut que si TOUTES celles appelées sont des fabriques. */
+function rendUneCleBrute(fichier: Fichier, porteuses: readonly string[], fabriques: readonly string[]): boolean {
+  if (!appelleUnePorteuseDeCle(fichier, porteuses) || traduitSesMessages(fichier)) return false;
+  const horsFabriques = porteuses.filter((nom) => !fabriques.includes(nom));
+  return appelleUnePorteuseDeCle(fichier, horsFabriques) || !APPEL_DE_USE_API_FORM.test(fichier.contenu);
+}
+
 describe('recensement des consommateurs de schémas (le contrôle qui manquait)', () => {
   const sources: Fichier[] = fichiersSources().map((chemin) => ({
     relatif: path.relative(RACINE_SRC, chemin).split(path.sep).join('/'),
@@ -506,7 +526,7 @@ describe('recensement des consommateurs de schémas (le contrôle qui manquait)'
       .filter((f) => appelleUnePorteuseDeCle(f, porteuses));
     expect(appelants.length).toBeGreaterThan(0);
 
-    const fautifs = appelants.filter((f) => !traduitSesMessages(f)).map((f) => f.relatif);
+    const fautifs = appelants.filter((f) => rendUneCleBrute(f, porteuses, fabriquesDeSchema())).map((f) => f.relatif);
     expect(fautifs).toEqual([]);
   });
 });
@@ -629,6 +649,20 @@ describe('la machinerie du recensement, prouvée par mutation', () => {
     );
     expect(importeDesSchemas(f)).toBe(false);
     expect(estConsommateurDeSchema(f)).toBe(false);
+  });
+
+  it('`useApiForm` ne blanchit qu’une FABRIQUE de schéma — ni une clé rendue nue, ni une fabrique validée sans lui', () => {
+    const porteuses = fonctionsPorteusesDeCles();
+    const fabriques = fabriquesDeSchema();
+    expect(fabriques).toContain('schemaDesTermes');
+    expect(fabriques).not.toContain('validateAgencyLogoFile');
+    const brute = (contenu: string) => rendUneCleBrute(mutant('components/leases/Mutant.tsx', contenu), porteuses, fabriques);
+
+    const monte = 'useApiForm<TermesDuBail, boolean>({ schema: schemaDesTermes(depart) });';
+    expect(brute(monte)).toBe(false);
+    expect(brute(`${monte} const e = validateAgencyLogoFile(file);`)).toBe(true);
+    expect(brute('const e = schemaDesTermes(depart);')).toBe(true);
+    expect(brute(`import { useApiForm } from '@/hooks/useApiForm'; const e = schemaDesTermes(depart);`)).toBe(true);
   });
 
   it('VOIT `zodResolver` renommé à l’import — le module, pas le nom', () => {

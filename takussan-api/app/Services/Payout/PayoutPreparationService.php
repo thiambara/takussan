@@ -97,7 +97,7 @@ final class PayoutPreparationService
                 ->all(),
             // La forme masquée seule : l'agence ne lit jamais le numéro en clair (ADR-0039 §6).
             'payout_methods' => PayoutMethod::query()
-                ->with('verifications')
+                ->with('verifications.verifier')
                 ->where('user_id', $landlord->id)
                 ->orderByDesc('is_default')
                 ->orderBy('id')
@@ -109,6 +109,7 @@ final class PayoutPreparationService
                     'is_default' => $m->is_default,
                     // VERIF-594 M-6 — vérifiée par CETTE agence, la seule qui paie.
                     'verified' => $m->isVerifiedFor((int) $agency->id),
+                    'verified_by' => $m->verificationFor((int) $agency->id)?->verifierForStaff(),
                 ])
                 ->values()
                 ->all(),

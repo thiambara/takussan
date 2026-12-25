@@ -120,6 +120,11 @@ class PayoutStepUpTest extends TestCase
         $this->actingWithStepUp($admin);
         $this->postJson("/api/payout-methods/{$method->id}/verify")->assertOk();
         $this->assertSame($admin->id, (int) $method->fresh()->verificationFor($agency->id)?->verified_by_id);
+
+        // P293.07 (TCK-3583) — la retirer demande la même preuve : le droit de retirer est celui de vérifier.
+        $this->travel(1)->hours();
+        $this->stepUpRefused($this->deleteJson("/api/payout-methods/{$method->id}/verification"));
+        $this->assertNotNull($method->fresh()->verificationFor($agency->id));
     }
 
     private function stepUpRefused(TestResponse $response): void

@@ -187,6 +187,8 @@ export interface LeaseAbilities {
   readonly cancel_early_termination?: boolean;
   /** TCK-3536 (P300.01) — le bail court, son bien est encore en ligne, et le lecteur peut le passer « Loué ». */
   readonly mark_property_rented?: boolean;
+  /** TCK-3578 (P304.03) — modifier les termes : un brouillon de location, par qui gère le bail. */
+  readonly edit_terms?: boolean;
   /** TCK-3011 — poser une ligne (charges, régularisation, pénalité) sur un bail qui court. */
   readonly add_payment?: boolean;
   /** TCK-3011 — générer l'échéancier d'un bail actif dont aucun loyer n'est émis. */

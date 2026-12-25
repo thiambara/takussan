@@ -161,6 +161,7 @@ final class ProtectedActions
         // destination : qui la vérifie décide où l'argent part.
         PayoutController::class.'@approve',
         PayoutMethodController::class.'@verify',
+        PayoutMethodController::class.'@unverify', // TCK-3583
         PayoutController::class.'@markProcessed',
         PayoutController::class.'@markFailed',
         PayoutController::class.'@cancel',
@@ -341,6 +342,7 @@ final class ProtectedActions
         // VERIF-594 passe 4, P4-6 (décision de session, réversible) — qui vérifie une destination
         // décide où l'argent part ; un membre sans second facteur, agent compris, ne vérifie plus.
         PayoutMethodController::class.'@verify',
+        PayoutMethodController::class.'@unverify', // TCK-3583
 
         // TCK-602 (ADR-0051 §5) — rejouer un webhook peut solder une échéance : un jeton volé ne
         // le tient plus sans le TOTP.

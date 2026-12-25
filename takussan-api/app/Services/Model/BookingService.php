@@ -20,6 +20,7 @@ use App\Models\Property;
 use App\Models\User;
 use App\Policies\BookingPolicy;
 use App\Services\Booking\BookingConditions;
+use App\Services\Booking\BookingExpirationService;
 use App\Services\Booking\BookingGuarantorService;
 use App\Services\Booking\BookingNotificationParams;
 use App\Services\Booking\BookingQuote;
@@ -44,6 +45,7 @@ class BookingService
         protected BookingQuote $quotes,
         protected CustomerService $customers,
         protected PropertyAvailabilityService $availability,
+        protected BookingExpirationService $expirations,
     ) {}
 
     /** @var array<int,PropertyStatus> */
@@ -193,7 +195,7 @@ class BookingService
                 'created_by_id' => $user->id,
                 'agency_id' => $property->agency_id,
                 'status' => BookingStatus::Pending->value,
-                'expires_at' => $data['expires_at'] ?? now()->addDays(7),
+                'expires_at' => $data['expires_at'] ?? $this->expirations->echeanceParDefaut($property->agency),
             ]));
 
             // TCK-2893 — après tous les refus : un 422 ne laisse ni réservation ni fiche de garant.
@@ -256,7 +258,8 @@ class BookingService
      * - `list_price_at_booking` : le prix ou le loyer affiché à cet instant ;
      * - dates : l'entrée d'une candidature (`start_date`), jamais de départ ; aucune pour une offre ;
      * - échéance : la validité de l'offre, fin de journée de Dakar (`FinInclusive`, comme le tunnel
-     *   public), sinon la règle d'avant (`expires_at` envoyé, ou 7 jours).
+     *   public), sinon la règle d'avant (`expires_at` envoyé, ou
+     *   {@see BookingExpirationService::echeanceParDefaut()}).
      *
      * La devise est celle du bien : une autre est refusée, comme pour un séjour (TCK-530).
      *

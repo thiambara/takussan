@@ -2,6 +2,7 @@
 
 - **Statut** : Accepté
 - **Amendé le 2026-12-23** : § 7 : seul un mot de passe faux compte (cf. l'amendement en fin de document)
+- **Amendé aussi le 2026-12-25** : un webhook signé dont le corps est illisible échoue, il n'est ni réparé ni acquitté (§ 4) (cf. le dernier amendement)
 - **Date** : 2026-10-08
 - **Tickets** : [TCK-602](../backlog/tickets/done/TCK-602-paiement-sans-compte-journal-webhooks.md)
 - **Lit** : [ADR-0046](0046-un-webhook-de-paiement-par-integration.md) (l'intégration qui valide un
@@ -247,3 +248,11 @@ Décision du porteur du 2026-12-23 (« ok, valide tout selon tes recommandations
 La page d'un lien protégé s'ouvre d'abord sans mot de passe, et cette ouverture était comptée comme un essai : à la
 cinquième, le bon mot de passe était refusé. **Seul un mot de passe envoyé et faux compte.** Le verrou ne change pas (5 par
 15 minutes, par lien) ; un lien verrouillé rend 429 à toute ouverture, et l'écran dit quand revenir.
+
+## Amendement du 2026-12-25 — un corps signé illisible échoue (§ 4)
+
+*Décisions du porteur du 2026-12-25 (« Ok, je valide tout »), piste P301.02.*
+
+Un corps signé, annoncé en JSON, qui ne se décode pas était traité comme vide et acquitté 200. Il ferme désormais sa ligne en
+`failed`, avec un code propre, et l'API répond 5xx pour que le fournisseur renvoie. **On ne répare jamais un corps signé** : aucun
+paiement ne s'écrit depuis un contenu deviné. La règle vaut pour tous les webhooks.

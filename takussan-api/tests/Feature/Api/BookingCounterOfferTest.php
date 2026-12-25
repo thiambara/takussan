@@ -390,8 +390,9 @@ class BookingCounterOfferTest extends TestCase
 
     public function test_without_an_agency_threshold_a_default_deadline_leaves_48_hours(): void
     {
-        $this->agency->update(['settings' => ['booking_pending_expiry_hours' => 0]]);
+        // TCK-3576 — l'offre porte ses 7 jours d'avant le réglage à 0 : saisie après, elle n'en recevrait aucun.
         $booking = $this->offer();
+        $this->agency->update(['settings' => ['booking_pending_expiry_hours' => 0]]);
         $id = $this->propose($booking, ['valid_until' => '2026-11-30'])->json('data.counter_offer.id');
         $this->travelTo('2026-11-24 10:00:00');
         $this->answer($booking, $id, 'decline')->assertOk();
