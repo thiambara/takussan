@@ -4992,6 +4992,7 @@
         "piece": "File visible in Takussan only, not sent {canal}"
       },
       "lien": {
+        "expire": "expired",
         "envoye": "Link sent at {heure}",
         "ouvert": "opened at {heure}",
         "fait": "done at {heure}",

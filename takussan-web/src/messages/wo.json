@@ -3716,6 +3716,7 @@
         "piece": "Pièce visible dans Takussan seulement, non envoyée {canal}"
       },
       "lien": {
+        "expire": "expiré",
         "envoye": "Lien envoyé à {heure}",
         "ouvert": "ouvert à {heure}",
         "fait": "fait à {heure}",
