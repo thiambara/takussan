@@ -6149,7 +6149,9 @@
         "vendu": "« {bien} » est vendu : il ne peut pas recevoir de bail. Choisissez un autre bien.",
         "archive": "« {bien} » est archivé : il ne peut pas recevoir de bail. Choisissez un autre bien.",
         "bailEnCours": "« {bien} » est loué et un bail y est en cours : il n’est pas proposé. Choisissez un autre bien, ou attendez la fin de ce bail."
-      }
+      },
+      "dejaVendu": "La vente {reference} de ce bien est déjà signée.",
+      "dejaVenduAide": "Le brouillon peut être créé, mais cette vente ne pourra pas prendre effet tant que l’autre n’est pas annulée."
     },
     "payment": {
       "title": "Enregistrer un paiement",
@@ -29648,6 +29650,10 @@
       "jusquAu": "Un bail court sur ce bien jusqu’au {date}.",
       "sansFin": "Un bail court sur ce bien, sans date de fin.",
       "aide": "Vous pouvez quand même le mettre en avant, par exemple pour trouver le prochain locataire. Le bail ne rend aucun crédit : seul le passage du bien en « Loué » rend les jours restants d’une Vedette."
+    },
+    "venteSignee": {
+      "signalement": "Vendu par contrat signé, mais pas encore passé en « Vendu »",
+      "explication": "La vente de ce bien est signée. Tant qu’il n’est pas « Vendu », les offres déjà reçues peuvent encore être acceptées, et son annonce reste visible si elle est en ligne."
     }
   },
   "demandesOuvertes": {

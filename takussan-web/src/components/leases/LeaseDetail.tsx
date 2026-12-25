@@ -264,6 +264,8 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
   const nomLocataire = nomCompletDe(lease.tenant);
   const titre = locataire ? t('monBail') : nomLocataire ? t('titre', { nom: nomLocataire }) : reference;
   const a = lease.abilities;
+  // L'API en juge : une location propose « Loué », une vente signée « Vendu » (TCK-3610).
+  const statutAProposer = a?.mark_property_sold === true ? 'sold' : a?.mark_property_rented === true ? 'rented' : null;
   // TCK-2764 — une échéance saisie ou un état des lieux empêche l'abandon : il n'est pas offert, sa raison l'est.
   const empeche = raisonDAbandonEmpeche(lease, paiements);
   const peutTelechargerLeContrat = a?.download_contract === true;
@@ -498,8 +500,8 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
                   {t(`gestes.bloque.${principal.bloque}`)}
                 </p>
               ) : null}
-              {a?.mark_property_rented === true && lease.property ? (
-                <BienDuBailALouer leaseId={lease.id} property={lease.property} ouvert={passerLeBien} onOuvrir={setPasserLeBien} />
+              {statutAProposer && lease.property ? (
+                <BienDuBailALouer leaseId={lease.id} property={lease.property} statut={statutAProposer} ouvert={passerLeBien} onOuvrir={setPasserLeBien} />
               ) : null}
               <EarlyTerminationBanner lease={lease} canCancel={a?.cancel_early_termination === true} locataire={locataire} />
               <DepositRefundBanner

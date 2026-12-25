@@ -6192,7 +6192,9 @@
         "vendu": "“{bien}” is sold, so it cannot take a lease. Choose another property.",
         "archive": "“{bien}” is archived, so it cannot take a lease. Choose another property.",
         "bailEnCours": "“{bien}” is rented and has a lease in progress, so it is not offered. Choose another property, or wait until that lease ends."
-      }
+      },
+      "dejaVendu": "Sale {reference} of this property is already signed.",
+      "dejaVenduAide": "The draft can be created, but this sale cannot take effect until the other one is cancelled."
     },
     "payment": {
       "title": "Record a payment",
@@ -29648,6 +29650,10 @@
       "jusquAu": "A lease runs on this property until {date}.",
       "sansFin": "A lease runs on this property, with no end date.",
       "aide": "You can still promote it, for example to find the next tenant. The lease itself refunds no credits: only marking the property as “Rented” refunds the days left on a Featured boost."
+    },
+    "venteSignee": {
+      "signalement": "Sold under a signed contract, but not yet marked as “Sold”",
+      "explication": "The sale of this property is signed. Until it is marked as “Sold”, offers already received can still be accepted, and its listing stays visible if it is online."
     }
   },
   "demandesOuvertes": {

@@ -803,6 +803,8 @@ function FormulaireDuBail({
   const bauxQuiOccupent = isSale || !debutSaisi
     ? []
     : (defauts?.ongoing_leases ?? []).filter((b) => (!finSaisie || b.start_date <= finSaisie) && (b.end_date === null || b.end_date >= debutSaisi));
+  // Amendement du 2026-12-25 (TCK-3610) — et une vente ne prend pas effet tant qu'une autre est signée, quelles que soient les dates.
+  const ventesSignees = isSale ? (defauts?.active_sales ?? []) : [];
   // TCK-3606 (P300.03) — des séjours confirmés sur ces dates : dit, sans bloquer. Le jour du départ n'est pas une nuit.
   const sejoursSousLeBail = isSale || !debutSaisi
     ? []
@@ -1177,6 +1179,14 @@ function FormulaireDuBail({
                     </p>
                   ))}
                   <p className="text-xs text-muted-foreground">{t('dejaLoueAide')}</p>
+                </div>
+              ) : null}
+              {ventesSignees.length > 0 ? (
+                <div role="status" className="space-y-1 rounded-xl border border-border bg-card p-3 text-sm text-foreground">
+                  {ventesSignees.map((v) => (
+                    <p key={v.id}>{t('dejaVendu', { reference: v.reference_number ?? `#${v.id}` })}</p>
+                  ))}
+                  <p className="text-xs text-muted-foreground">{t('dejaVenduAide')}</p>
                 </div>
               ) : null}
               <SejoursSousLeBail sejours={sejoursSousLeBail} />
