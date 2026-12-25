@@ -401,7 +401,7 @@ voie d'écriture (angle 13, puis 47).
 | 322 | Page de `/app` rendue au serveur puis restaurée par « Précédent » après une écriture faite sur la page suivante par `apiRequest` ou une mutation React Query, qui n'appellent ni `revalidatePath` ni `router.refresh()` (listes et fiches bien, client et bailleur, « Saisir une demande » qui mène à la réservation, `takussan-web/src/app/(dashboard)`, `useFermeAuRetour`), hors du cache d'historique vers un autre site de l'angle 319 : statut ou compte d'avant le geste au retour — né de P298.02 | fait |
 | 323 | Gestes suivis du seul `router.refresh()` ou d'un `revalidatePath` alors que la même page lit aussi au navigateur, par React Query, une donnée que le geste change (`takussan-web/src/components`, `takussan-web/src/app/actions`), hors des correspondances de P298.04, du fil de P298.03 et de `/api/auth/me` de l'angle 202 : la moitié serveur à jour, la moitié navigateur périmée jusqu'à cinq minutes — né de P298.04 | fait |
 | 324 | Bail enregistré ou signé après son début, vu par tout ce qui lit ses loyers déjà échus (impayés et balance âgée, ponctualité du locataire, relevés du bailleur, commissions, départ, `takussan-api/app/Services/Lease`, `takussan-api/app/Services/Payments`, `takussan-api/app/Services/Owners`, écrans de `takussan-web/src/components/leases`), hors des pénalités de P299.01 et de l'échéancier de P299.03 : locataire à jour dit en retard de plusieurs mois, loyers d'avant Takussan réclamés, aucun geste pour les déclarer réglés en une fois — né de P299.01 | fait |
-| 325 | Deux échéances posées sur le même objet par deux règles, dont la plus courte défait la plus longue (demande de réservation et pièces demandées de son dossier, visite proposée, bail en attente de signature et validité du code ou du lien, invitation et lien de paiement, sous `takussan-api/app/Services`), hors de la contre-offre de P299.02 : date promise à la personne dans un avis ou un écran, refus avant cette date — né de P299.02 | à faire |
+| 325 | Deux échéances posées sur le même objet par deux règles, dont la plus courte défait la plus longue (demande de réservation et pièces demandées de son dossier, visite proposée, bail en attente de signature et validité du code ou du lien, invitation et lien de paiement, sous `takussan-api/app/Services`), hors de la contre-offre de P299.02 : date promise à la personne dans un avis ou un écran, refus avant cette date — né de P299.02 | fait |
 | 326 | Contrats de vente (`LeaseType::Sale`) lus comme des baux de location (`Lease::ONGOING_STATUSES` et `active` dans `takussan-api/app/Services`, `takussan-api/app/Jobs/Lease`, `takussan-api/app/Listeners` : baux actifs, accueil du locataire, état des lieux, échéancier, préavis, expiration, audience « locataires »), hors du bien resté en ligne et de la seconde vente de P300.09 : acheteur traité en locataire, compte de baux gonflé, geste de location offert sur une vente — né de P300.09 | à faire |
 | 327 | Bien passé `unavailable`, `under_maintenance`, `sold` ou `archived`, à la main ou en lot, alors que des demandes, visites, séjours confirmés ou baux y sont ouverts (`takussan-api/app/Services/Property/PropertyPublication.php`, `PropertyBulkArchiveService`, `AnnuleLesEngagementsDeSonObjet`, `takussan-web/src/components/property-dashboard`), hors du statut `rented` de P300.08 et de la suppression de P130.04 : personne prévenue de rien, demande encore acceptable, geste qui ne dit pas ce qu'il laisse ouvert — né de P300.08 | à faire |
 | 328 | Clés des types du front absentes de LEUR ressource alors que leur nom existe ailleurs dans l'API (`takussan-web/src/types`, `takussan-web/src/lib/queries`, face à `takussan-api/app/Http/Resources` et aux tableaux rendus par les contrôleurs et les services : reversements, interventions, agences de la console, Radar), hors des réservations, des clients et des clauses du bail de P302.01 à P302.07 : ligne d'écran jamais rendue, repli `??` qui affiche une autre donnée — né de P302.01 et P302.03 | à faire |
@@ -435,6 +435,8 @@ voie d'écriture (angle 13, puis 47).
 | 356 | Dialogues et feuilles montés en permanence (`open={…}`) dont la valeur de départ n'arrive qu'au clic, par une propriété que `useApiForm` ou `useState` ne lisent qu'au premier rendu (`takussan-web/src/components`, `takussan-web/src/hooks/useApiForm.ts`), hors de l'encaissement du bail de P322.06 : choix de la ligne cliquée perdu, valeur de la ligne précédente gardée, dialogue doublé dans chaque test qui l'ouvre — né de P322.06 | à faire |
 | 357 | Avis, e-mails et refus de l'API qui disent quoi faire (« saisissez », « ajoutez », « corrigez », « demandez à », « vérifiez », dans `takussan-api/lang/fr/notifications.php`, `takussan-api/lang/fr/errors.php` et `takussan-web/src/messages/fr.json`) face aux routes et aux écrans qui portent ce geste, hors des mois sans loyer de P324.02 et des consignes sans session de l'angle 329 : geste qu'aucun écran n'offre, que l'API refuse, ou fermé au rôle qui lit l'avis — né de P324.02 | à faire |
 | 358 | Échéances d'un bail autres que le loyer (`LeasePaymentType::Deposit`, `Charges`, `Penalty`, `Regularization`) passées à un texte, un compte ou une carte écrits pour le loyer (`takussan-api/app/Services/Payments`, `takussan-api/app/Services/Dashboard`, `takussan-api/app/Services/Messaging`, `takussan-api/resources/views/pdf`, `takussan-web/src/components/payments` et `takussan-web/src/components/accueil`), hors de l'avis au bailleur et du résumé du lundi de P324.07 : quittance de loyer pour une caution, charge ou régularisation nommée loyer, compte de « loyers » qui mêle les types — né de P324.07 | à faire |
+| 359 | Gestes encore offerts et acceptés sur un objet dont la date est passée (intervention acceptée à un créneau passé, invitation, tâche, état des lieux d'entrée ou de sortie, devis, sous `takussan-api/app/Services` et les `abilities` de `takussan-api/app/Http/Resources`), hors du séjour de P325.04, de la visite de P325.05 et des baux repris de l'angle 324 : écriture sans objet, avis « confirmé » pour un jour écoulé, compteur ou note faussés — né de P325.04 et P325.05 | à faire |
+| 360 | Dates brutes d'une ligne affichées par le front alors que l'API sert, ou calcule sans la servir, l'échéance qui s'applique (`expires_at`, `due_date`, `end_date`, `trial_ends_at`, `valid_until` lus par `takussan-web/src/components`, face aux délais calculés de `takussan-api/app/Services` : maintenance, suspension, grâce, préavis), hors de la réservation de P325.01 et P325.02 : deux écrans, ou l'écran et la tâche, qui donnent deux dates pour la même fin — né de P325.01 et P325.02 | à faire |
 
 
 ---
@@ -9754,3 +9756,105 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : dire au formulaire combien de loyers seront déjà échus à la signature ; corriger le docblock.
 - Mesure (2026-12-25, 403d6723a, mesureur) : relu `TotalALEntreeDuBail.tsx`, `totalALEntreeDuBail()`, `CreateLeaseForm.tsx`, `LeaseAttention::latePayments()`, `LateFeeCalculator::debutDeGrace()` et TCK-3621. Le total ne dépend que du loyer, des charges, de la caution, des mois d'avance et des frais : ni le composant ni son calcul ne reçoivent la date de début, et le champ « début » n'a aucun texte propre à une date passée (lu, non joué à l'écran). Test temporaire (retiré ; activation papier par HTTP, base de test, charge 9 à 11 sur 8 cœurs), bail du 1er juin activé le 10 décembre, cinq jours de grâce, relu le 11 → motif `rent_late` présent, pénalité non applicable ; le 16, les deux valent : le docblock de `latePayments()`, « la règle de `LateFeeCalculator` », est donc faux, alors que l'écart de comportement est voulu (TCK-3621, hors périmètre). Les deux points du constat tiennent. Classement : V7, la phrase du formulaire est un texte métier neuf ; le docblock seul relèverait de A6, mais l'entrée n'a qu'un statut. Recommandation : corriger le docblock sans attendre (grâce comptée depuis l'échéance seule, à la différence de la pénalité) ; pour le formulaire, attendre P324.01, qui décide si ces loyers sont écrits, puis dire sous la date de début combien de loyers seront déjà échus.
 - Mesure (2026-12-25, eb75b9b36, delegue) : relu l'entrée et la `Mesure` du mesureur, `LeaseAttention` (docblock de classe, `latePayments()`), `LateFeeCalculator::finDeGrace()` et `debutDeGrace()`, `TotalALEntreeDuBail.tsx` et TCK-3621 ; aucun test lancé → le constat tient par lecture : `latePayments()` compte la grâce depuis `due_date` seule, `LateFeeCalculator` depuis la plus tardive de l'échéance et du jour de la signature. Le tableau du docblock de classe (« échue depuis plus que le délai de grâce du bail ») reste juste. Pour la phrase du formulaire, P324.01 décide si les loyers passés seront écrits : l'annoncer avant dirait peut-être faux ; elle est donc laissée en reste. Délégation : V7, la seule partie confiée est un commentaire mis d'accord avec le code, sans effet à l'exécution ; l'écart qu'il doit décrire est voulu et écrit (TCK-3621, hors périmètre), et il se défait en un commit.
+
+## Angle 325 — Deux échéances sur le même objet, dont la plus courte défait la plus longue
+
+*Exploré le 2026-12-25 sur `pre-dev` 0685fba03, par l'explorateur, sans sous-agent. Lus de près : `BookingExpirationService` et ses deux tâches, `BookingService`, `BookingDossierService`, la demande publique, la fiche de réservation du front, `LeasePaymentLinkService`, `LiensDAction`, `GestesParLien`, la confirmation d'une visite, `LeaseSignatureService`, `InvitationService`, `ExpireEndedLeasesJob`. Mesures par trois fichiers de test temporaires (retirés), base de test, avis simulés sauf pour la pièce demandée, charge de 4 à 8 sur 8 cœurs. Limites : les écrans sont lus, pas joués ; le compte d'agences au seuil par défaut n'est pas relevé.*
+
+*Sans constat, à la lecture : le code de signature du bail (10 minutes, un renvoi possible après 60 secondes), l'invitation (7 jours, rappel et renvoi comptés depuis la dernière émission), le bail échu dont le renouvellement attend sa signature (l'enfant signé plus tard relève un parent `expired`, selon le docblock de la tâche).*
+
+### L'offre d'achat que l'écran dit tenir jusqu'au 5 décembre est close le 17 novembre par le seuil de 48 h de l'agence
+- Réf : P325.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Booking/BookingExpirationService.php:109-143,301-313`, `takussan-api/app/Http/Controllers/Public/PublicPropertyController.php:1075-1080`, `takussan-web/src/components/bookings/BookingDetail.tsx:321,463-465,873`, `takussan-web/src/app/[locale]/(public)/properties/[slug]/components/PropertyReservationDialog.tsx:330-366`
+- Constat :
+  - Le formulaire public exige de l'acheteur la « Validité de l'offre », et dit : « Le propriétaire examinera votre offre avant son expiration » (lu). Rien n'y parle du seuil de l'agence.
+  - mesuré, offre déposée le 15 novembre à 10 h, valable jusqu'au 5 décembre, agence aux réglages par défaut → `offer_expires_at` au 5 décembre, `response_deadline` au 17 novembre à 10 h. Après les deux tâches, le 17 à 10 h 15 : `expired`. L'offre saisie par l'agent avec la même date finit de même, et `confirm` rend `booking.not_pending_confirm`.
+  - La fiche affiche « Valable jusqu'au » et, dans la carte de décision, « Elle tient jusqu'au {date} », avec `offer_expires_at` (lu). Elle ne lit pas `response_deadline` pour une offre. L'agence qui s'y fie perd l'offre.
+  - La liste, elle, dit « Expire demain » d'après `response_deadline` (lu, `expireBientot`) : deux écrans, deux dates.
+  - « La première échue » est la règle écrite (`docs/features.md:185`). L'ADR-0110 amendé traite la contre-offre, et y fait de la date du client un plafond ; il ne dit rien d'une offre sans contre-offre.
+  - Voir P299.02 (contre-offre) et P163.01 (fin du jour choisi), closes : ce cas reste.
+  - Établi comment : lecture, puis test temporaire par HTTP.
+- Piste : à choisir (V7). (a) Une date choisie par l'acheteur remplace le seuil de l'agence pour cette offre. (b) Garder la règle, afficher `response_deadline` sur la fiche, et dire à l'acheteur le délai de l'agence quand il choisit sa date. Test : offre valable vingt jours, seuil de 48 h → la date affichée est celle où elle expire.
+
+### La fiche d'un séjour en attente annonce « Expire le » cinq jours après sa vraie expiration
+- Réf : P325.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/bookings/BookingDetail.tsx:273-283,321,463-465`, `takussan-api/app/Services/Model/BookingService.php:196`, `takussan-api/app/Services/Booking/BookingExpirationService.php:79-84`
+- Constat :
+  - Une demande sans date choisie reçoit `expires_at` à 7 jours, quel que soit le seuil de l'agence s'il n'est pas à 0 (lu, `echeanceParDefaut`).
+  - mesuré, séjour demandé par le client par `POST /api/bookings`, la route du tunnel, le 15 novembre à 10 h, réglages par défaut → `expires_at` au 22 novembre, `response_deadline` au 17 à 10 h. Le 17 à 10 h 15 : `expired`.
+  - La fiche montre `expires_at` sous « Expire le » pour un séjour ; seule la candidature lit `response_deadline` (lu). Client et agence lisent donc le 22.
+  - La page de confirmation du tunnel disait le 17 (lu, `BookingTunnel.tsx:414-430`).
+  - Établi comment : lecture, puis test temporaire pour l'API. L'écran n'a pas été joué.
+- Piste : lire `response_deadline` pour toute demande en attente, l'échéance brute seulement à défaut. Garde : test de la fiche, une par nature, avec deux dates différentes.
+
+### L'agence demande une pièce au client, et la demande expire une heure après : « pas reçu de réponse », dépôt refusé
+- Réf : P325.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Booking/BookingDossierService.php:159-206,273-276`, `takussan-api/app/Services/Booking/BookingExpirationService.php:109-143`, `takussan-api/lang/fr/notifications.php:267,537-541`
+- Constat :
+  - « Demander » date la pièce et prévient le client, sans toucher à l'échéance de la demande ; l'expiration ne lit que les contre-offres (lu).
+  - mesuré, candidature du 15 novembre à 10 h, attestation de travail demandée le 17 à 9 h → 200, client prévenu : « l'agence vous demande : attestation de travail. Déposez-la depuis votre réservation ». Le 17 à 10 h 15 : `expired`. Le dépôt rend 422 `booking.dossier_closed`.
+  - L'avis de pièce ne donne aucune date limite (mesuré). Le courriel d'expiration dit que la demande « n'a pas reçu de réponse dans le délai imparti par l'agence » (lu), alors que l'agence attendait le client.
+  - Le client doit refaire une demande, dont le dossier repart vide (déduit : les pièces sont rattachées à la réservation ; à vérifier).
+  - Établi comment : lecture, puis test temporaire par HTTP.
+- Piste : à choisir (V7), sur le modèle de la contre-offre (ADR-0110 amendé). Une pièce demandée et non reçue tient la demande pendant un délai fixé, annoncé dans l'avis, puis le seuil de l'agence repart ; au dépôt, il repart aussi. À défaut, montrer l'échéance à l'agent au moment de demander et la dire au client. Test : pièce demandée à 47 h → dépôt encore accepté à 49 h.
+
+### Un séjour déjà terminé reste « en attente », et l'agence peut encore le confirmer
+- Réf : P325.04
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Booking/GestesDeLaReservation.php:269-272,397-427`, `takussan-api/app/Services/Model/BookingService.php:311-350`, `takussan-api/app/Services/Booking/BookingExpirationService.php:109-143`
+- Constat :
+  - Le délai de réponse se compte depuis le dépôt, jusqu'à 168 h, sans regarder l'arrivée ni le départ. Confirmer ne juge que le statut et les nuits prises (lu).
+  - mesuré, séjour du 15 au 16 novembre demandé le 15 à 10 h, réglages par défaut. Le 17 à 8 h : `pending`, `response_deadline` au 17 à 10 h, `abilities.confirm` vrai. Confirmer → 200 `confirmed`. Le 18, la tâche de clôture → `completed`.
+  - Un séjour que personne n'a honoré entre donc comme terminé, et le client reçoit l'avis de confirmation après coup (lu, `BookingService::confirm`).
+  - L'arrivée le jour même est admise à la demande (mesuré).
+  - L'effet sur l'avis du client, les statistiques et l'acompte n'est pas mesuré (à vérifier).
+  - Établi comment : lecture, puis test temporaire par HTTP.
+- Piste : borner le délai de réponse d'un séjour à une heure choisie du jour d'arrivée, dans `responseDeadline` et dans les deux tâches ; refuser la confirmation d'un séjour dont le départ est passé. Test : demande pour le jour même → échéance au plus tard ce jour-là ; confirmer après le départ → 422.
+
+### Une visite dont l'heure est passée se confirme encore, et le visiteur en est averti
+- Réf : P325.05
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Visit/GestesDeLaVisite.php:75-78,333-363`, `takussan-api/app/Services/Pont/GestesParLien.php:109-117,145-154`, `takussan-api/app/Services/Pont/LiensDAction.php:50`
+- Constat :
+  - Le lien d'action vaut 7 jours, quelle que soit la date de la visite. Ni le lien ni la confirmation ne lisent l'heure de la visite ; seule une heure NEUVE doit être à venir (lu, `ConfirmPropertyVisitRequest`).
+  - mesuré, visite du 27 décembre à 10 h, lien ouvert par le bailleur le 30 → 200, `state: open`, avec le créneau passé ; confirmer → 200, visite `confirmed` au 27, deux avis envoyés.
+  - `confirmer()` prévient le visiteur de la confirmation (lu, `VisitNotifier::confirmed`). Il lit « confirmée » pour un jour écoulé.
+  - La route de l'application passe par la même méthode (lu) ; elle n'a pas été jouée.
+  - Établi comment : lecture, puis test temporaire (visite posée par fabrique, lien émis par le service, gestes par HTTP).
+- Piste : refuser de confirmer à une heure passée sans heure neuve, avec un code propre, dans `peutConfirmer` et sous le verrou ; le lien dit alors que la visite est passée. Test : visite d'hier → 422 et aucun avis ; visite d'hier avec une heure de demain → 200.
+
+### Le lien d'action expiré dit de demander un nouveau lien à l'agence, qui n'a pas le droit de le renvoyer
+- Réf : P325.06
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Pont/LiensDAction.php:50,114-118,125-157`, `takussan-web/src/messages/fr.json:26760-26764,4952`, `takussan-web/src/components/messages/pont/ElementsDuPont.tsx:149`
+- Constat :
+  - Le lien meurt à 7 jours, alors que le geste reste attendu : visite dans trois semaines, état des lieux à signer, intervention à accepter (lu). C'est la durée de l'ADR-0132 § 5.
+  - La page dit : « Ce lien a expiré. Demandez un nouveau lien en répondant à l'agence sur WhatsApp » (lu).
+  - mesuré, visite à vingt jours, lien parti, huit jours plus tard : la page rend 410 `action_link.expired` ; l'agence lit `resendable: false` ; renvoyer → 422 `pont.link_not_resendable`, « il est arrivé, ou le geste n'est plus attendu ». Le geste est pourtant attendu.
+  - `renvoyable()` n'admet qu'un envoi en échec ou non parti, sans lire `expires_at` (lu). Un lien neuf ne naît que d'un nouvel événement ou d'une nouvelle jonction au fil (lu).
+  - Établi comment : lecture, puis test temporaire (événement et renvoi par les mêmes chemins qu'`EchecEtRenvoiDuLienTest`).
+- Piste : admettre au renvoi un lien expiré et non utilisé dont le geste est encore attendu, et montrer « expiré » à l'agence. Test : lien arrivé puis expiré, geste attendu → renvoi accepté, ancien lien mort ; lien arrivé et vivant → refus inchangé.
+
+### Un loyer payé deux mois après l'échéance : le SMS de quittance porte un lien qui meurt le lendemain
+- Réf : P325.07
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Payments/LeasePaymentLinkService.php:139-170,246-287`, `takussan-api/app/Services/Model/LeasePaymentService.php:145-154`, `takussan-api/app/Listeners/Payments/SendRentReceiptAfterOnlinePayment.php:45-56`
+- Constat :
+  - Avant paiement, le lien vaut 60 jours ; après, 30 jours. Le code garde la plus courte des deux dates, et rend le lien actif tant qu'il lui reste un instant (lu).
+  - mesuré, locataire sans compte, lien émis le 15 novembre, valable jusqu'au 14 janvier ; loyer enregistré le 13 janvier → le SMS porte ce même lien, valable jusqu'au 14. Le 15 : 410 `pay_link.gone`.
+  - Ce locataire n'a pas d'espace : le lien est sa seule voie vers la quittance (lu).
+  - L'ADR-0051 § 1 ne fait que raccourcir le lien au paiement ; ses conséquences parlent d'une lecture « pendant 30 jours après paiement ». Les deux phrases ne disent pas la même chose.
+  - Une relance à la main, la veille de la fin, renvoie de même un lien d'un jour (lu, `tokenFor` ; à vérifier).
+  - Voir P132.01, close : elle réglait la date de paiement saisie dans le passé, pas la fin d'origine du lien.
+  - Établi comment : lecture, puis test temporaire (paiement par le service, lecture du lien par HTTP).
+- Piste : faire courir la lecture de la quittance 30 jours pleins après le règlement, même au-delà de la fin d'origine ; pour une relance, émettre un lien neuf quand il reste moins qu'un délai choisi. Test : payé au 59ᵉ jour → quittance lisible au 29ᵉ jour après, fermée au 31ᵉ.
