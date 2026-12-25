@@ -8686,7 +8686,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Le second facteur imposé par une agence à son équipe se contourne en changeant d'espace : le rôle d'un membre se modifie sans lui
 - Réf : P317.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : qui affecte un rôle, sous quel second facteur et depuis quel espace
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Middleware/RequireTwoFactor.php:69-111`, `takussan-api/app/Http/Controllers/Api/Profile/AgencyRoleController.php:41-42`, `takussan-api/app/Policies/AgencyRolePolicy.php:94-97`, `takussan-api/routes/api/agency-roles.php:37`
 - Constat :
@@ -8698,10 +8698,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Les autres gestes joués de la même façon (révoquer ou partager une invitation, changer un taux, suspendre un agent, résilier un bail) sont refusés ensuite par leur policy, qui exige l'espace de l'objet (mesuré : 403). Seule cette route passe, parmi celles jouées.
   - Établi comment : lecture, puis test temporaire.
 - Piste : exiger l'espace de l'agence du profil visé dans la règle d'`assign`, comme TCK-3327 l'a fait ailleurs (`dansLEspaceDe`), ou juger le second facteur à l'agence de l'objet par `AgenceDeLObjet`, que le verrou de suspension lit déjà. Garde : pour chaque action d'`AGENCY_TWO_FACTOR` sans `{agency}`, un agent de deux agences n'aboutit pas depuis l'autre espace.
+- Mesure (2026-12-25, c4abe6997, mesureur) : relu `RequireTwoFactor::requestAgencyId`, `AgencyRoleController::update`, `AgencyRolePolicy::assign` ; test temporaire (retiré, base de test, vrais jetons, charge 5 à 8 sur 8 cœurs), agent sans second facteur, titulaire de toutes les capacités dans deux agences → membre de l'agence stricte : depuis l'espace de celle-ci 403 `two_factor_required`, depuis l'autre espace 200 et rôle changé en base ; en sens inverse, membre de l'agence libre depuis l'espace strict : 403 `two_factor_required`. Les autres gestes cités par l'entrée (invitation, taux, suspension, bail) n'ont pas été rejoués. Le constat tient pour cette route. Classement : V2, le correctif ferme un geste qu'un admin de deux agences peut faire aujourd'hui, et l'amendement d'ADR-0031 du 2026-12-23 (point 2) pose la règle de l'espace ouvert sans nommer l'affectation d'un rôle dans sa liste. Recommandation : ajouter `BasePolicy::dansLEspaceDe` à `assign`, dont ce contrôleur est le seul appelant trouvé ; le refus reste le 404 déjà rendu.
 
 ### Un bailleur qui est admin d'une autre agence doit activer le second facteur pour résilier son bail ou restituer un dépôt
 - Réf : P317.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : dispenser un bailleur du second facteur sur deux gestes
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Support/Security/ProtectedActions.php:508-526`, `takussan-api/app/Support/Security/TwoFactorRequirement.php:33-37`, `takussan-api/app/Http/Middleware/RequireTwoFactor.php:27,82-94`, `takussan-api/app/Policies/LeasePolicy.php:158-164`
 - Constat :
@@ -8714,10 +8715,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Portée : la restitution a un écran (`DepositRefundModal`), qui ouvre l'enrôlement puis rejoue (lu). Aucun appel du front à `/terminate` n'a été trouvé (`grep`).
   - Établi comment : lecture, puis test temporaire.
 - Piste : étendre `engageCommePartieAuBail()` à la résiliation et à la restitution du dépôt par le bailleur du bail, ou écrire dans l'ADR-0033 que ces deux gestes d'argent font exception. Test : la même personne, avec et sans profil d'admin ailleurs, reçoit la même réponse.
+- Mesure (2026-12-25, c4abe6997, mesureur) : relu `ProtectedActions::engageCommePartieAuBail` et `TwoFactorRequirement::requiredAtAgency` ; test temporaire (retiré, base de test, vrais jetons, charge 5 à 8 sur 8 cœurs), bailleur d'un bail de B sans second facteur → seul : résilier 200, restituer le dépôt 422 `deposit_refund.lease_not_ended` (garde passée, bail en cours dans mon jeu de données), départ anticipé 201 ; le même, admin d'une autre agence : 403 `two_factor_required` pour résilier et pour restituer, départ anticipé 201 ; droits rendus sur le bail identiques. TCK-3318 laissait `terminate` hors de son périmètre, en l'écrivant. Aucun appel du front à `/terminate` trouvé (`grep`), la restitution en a un (`DepositRefundModal`). Le constat tient. Classement : V2, le correctif retire une exigence de second facteur sur un geste d'argent. Recommandation : étendre l'exemption de TCK-3318 au bailleur du bail, hors personnel de son agence, pour ces deux gestes.
 
 ### Un admin suspendu et un opérateur retiré gardent pour toujours l'obligation de second facteur
 - Réf : P317.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : à qui le second facteur reste imposé après une suspension ou un retrait
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Support/Security/TwoFactorRequirement.php:22-37`, `takussan-api/app/Models/Concerns/HasProfiles.php:516-523`, `takussan-api/app/Services/Auth/SuperAdminCooptationService.php:251-279`, `takussan-api/app/Services/Membership/TeamMemberSuspensionService.php:174`
 - Constat :
@@ -8730,10 +8732,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Rien ne dit à la personne d'où vient l'obligation (lu, texte `auth.two_factor.mandatory`).
   - Établi comment : lecture, puis test temporaire.
 - Piste : ne compter que les profils actifs, comme pour l'agent. À trancher : garder ou non l'obligation d'un admin suspendu, qui peut être réactivé. Test : les trois cas ci-dessus, et le retour de l'obligation à la réactivation.
+- Mesure (2026-12-25, c4abe6997, mesureur) : relu `TwoFactorRequirement` et `HasProfiles::holdsPlatformProfile` ; test temporaire (retiré, base de test, vrais jetons, charge 5 à 8 sur 8 cœurs), agent d'une agence qui n'impose rien → avec un profil d'admin suspendu, d'admin archivé ou d'opérateur retiré : désactiver 422 `two_factor_mandatory`, puis sans second facteur résilier un bail 403 `two_factor_required` ; témoin sans ancien profil : 200 et 200. Le constat tient. Classement : V2, le correctif allège une exigence de second facteur. Recommandation : ne compter que les profils actifs, l'obligation revenant à la réactivation ; l'agent suspendu est déjà jugé ainsi (`AgencyStaffTwoFactorTest`).
 
 ### Second facteur réinitialisé par le support : la personne connectée est refusée sur les pages publiques qu'un anonyme lit
 - Réf : P317.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : ce qu'un compte au second facteur réinitialisé peut encore lire et faire
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Middleware/RequireTwoFactor.php:40-49`, `takussan-web/src/app/actions/property.ts:122-230`, `takussan-web/src/lib/queries/favorites.ts:182-240`, `takussan-web/src/components/home/accueil/ChangerDeVille.tsx:40`, `takussan-web/src/lib/double-facteur.ts:47-52`
 - Constat :
@@ -8745,10 +8748,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Cas rare : il faut une réinitialisation par le support. Voir P316.06 pour la même cause dans `/app`.
   - Établi comment : lecture, puis test temporaire côté API.
 - Piste : laisser passer les lectures sous `api/public/*` et l'état de la maintenance, que l'anonyme lit déjà ; pour les demandes, mener à `/onboarding/securite` avec l'adresse de retour. Test : compte marqué, catalogue public → 200, écriture de `/app` → 403.
+- Mesure (2026-12-25, c4abe6997, mesureur) : relu `RequireTwoFactor`, `takussan-web/src/app/actions/property.ts`, `ChangerDeVille` et les montages de `GardeDoubleFacteur` ; test temporaire (retiré, base de test, vrais jetons, charge 5 à 8 sur 8 cœurs), bien publié → compte marqué `force_2fa_reconfigure` : catalogue, fiche, villes, état de la maintenance et demande de visite rendent 403 `two_factor_required` ; anonyme et autre compte : 200, et 422 de validation pour la visite. `/amenities` n'a pas été rejoué. La garde qui enrôle sur place n'est montée que dans les mises en page de `/app` et de la console (`grep`). Le message affiché sur le site public n'a pas été joué. Le constat tient. Classement : V2, la règle « toute route hors `api/auth` » vient de TCK-589 et le correctif l'assouplit. Recommandation : laisser passer les seules lectures (GET) de `api/public/*` et l'état de la maintenance, que l'anonyme lit déjà ; garder le refus des écritures.
 
 ### « Désactiver » la double authentification est offert à ceux à qui elle est imposée, puis refusé après le mot de passe
 - Réf : P317.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : un bouton retiré et une phrase neuve
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/profile/security/TwoFactorSection.tsx:341-376`, `takussan-api/app/Http/Resources/UserResource.php:62-93`, `takussan-api/app/Http/Controllers/Api/Auth/TwoFactorController.php:127-136`
 - Constat :
@@ -8758,10 +8762,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - La personne tape donc son mot de passe avant d'apprendre le refus. Le geste qui lui reste, « Remplacer l'appareil », est à côté (lu).
   - Établi comment : lecture, puis test temporaire côté API.
 - Piste : rendre l'obligation avec le compte, par le même `TwoFactorRequirement::isMandatory()`, puis remplacer le bouton par une phrase qui dit pourquoi. Test : admin d'agence → pas de « Désactiver » ; agent libre → le bouton reste.
+- Mesure (2026-12-25, c4abe6997, mesureur) : relu `TwoFactorSection.tsx`, `UserResource` et `TwoFactorController::disable` ; test temporaire (retiré, base de test, vrais jetons, charge 5 à 8 sur 8 cœurs), admin d'agence actif, bon mot de passe → 422 `two_factor_mandatory` ; `GET /api/auth/me` ne rend que `two_factor_enabled`, `force_2fa_at_first_login` et `force_2fa_reconfigure` sur ce sujet. Le bouton ne dépend que de `enabled` (lu) ; l'écran n'a pas été joué. Le constat tient. Classement : V7, le correctif demande un texte neuf et change l'écran de sécurité. Recommandation : rendre l'obligation pour soi seul dans `auth/me`, par `TwoFactorRequirement::isMandatory()`, et mettre à la place du bouton le texte que l'API rend déjà (`auth.two_factor.mandatory`) ; P317.03 décide de qui est concerné.
 
 ### Sous impersonation, l'API déclare possibles tous les gestes de la cible, et seule la messagerie les retire
 - Réf : P317.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : cacher ou montrer inactifs les gestes pendant une impersonation
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Middleware/EnforceImpersonationReadOnly.php:99-107`, `takussan-api/app/Support/Security/DroitsSousSuspension.php:45-69`, `takussan-web/src/components/messages/engagements/useLectureSeule.ts:9-17`, `takussan-web/src/components/messages/MessagesPage.tsx:251-282`
 - Constat :
@@ -8772,10 +8777,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Des lectures refusées ont aussi leur écran : le compte d'un export et la liste des exports de données rendent 403 (mesuré). Ce que l'écran en dit est à vérifier.
   - Établi comment : lecture, `grep`, puis test temporaire côté API.
 - Piste : à trancher, car l'impersonation sert à voir ce que voit la cible. Soit garder les boutons visibles mais inactifs, avec la raison ; soit rendre faux les droits d'écriture au point commun où passe déjà la suspension. Dans les deux cas, une seule règle pour toute l'application. Test : session ouverte, aucun geste d'écriture actif sur la réservation, le bail et le bien.
+- Mesure (2026-12-25, c4abe6997, mesureur) : relu `EnforceImpersonationReadOnly`, `DroitsSousSuspension`, `useLectureSeule` et ses lecteurs ; test temporaire (retiré, base de test, vrais jetons, charge 5 à 8 sur 8 cœurs), session ouverte sur un admin d'agence → droits vrais : trois sur la réservation (`reject`, `cancel`, `record_payment`), onze sur le bail, huit sur le bien ; annuler la réservation et publier le bien 403 `impersonation.read_only`, liste des exports de données 403. `grep` : côté front, aucun geste du bail, du bien ni de la réservation ne lit le témoin d'impersonation, que lisent les composants de `components/messages`. À corriger dans le constat : la messagerie n'est pas seule, le coffre de documents ne rend aucune cible de rangement pendant la session (`DocumentVault.php:256`, lu), côté API donc. Le compte des droits du bail et du bien dépend du jeu de données. Le constat tient. Classement : V7, ADR-0055 prévoit le message de refus et ne dit rien des boutons ; les deux options de la piste changent ce que voit l'opérateur. Recommandation : rendre faux les droits d'écriture au point commun où passe déjà la suspension, sans toucher aux droits de lecture, sous le bandeau qui dit déjà « lecture seule ».
 
 ### Le revenu déclaré d'un candidat, la pièce et le revenu d'un garant ne se lisent en clair depuis aucun écran
 - Réf : P317.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V3 et V7 : montrer en clair le revenu d'un candidat, la pièce et le revenu d'un garant
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Http/Controllers/Api/BookingController.php:169-186`, `takussan-api/app/Policies/GuarantorPolicy.php:50-56`, `takussan-web/src/components/leases/fiche/FeuilleDesGarants.tsx:324-325`, `takussan-web/src/components/customer-form/RevelationNumeroDePiece.tsx`
 - Constat :
@@ -8785,10 +8791,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Les droits rendus ne nomment pas ce geste : `GestesDuBail::GESTES` n'a pas de clé pour lui (lu).
   - Établi comment : lecture et `grep`.
 - Piste : reprendre « Révéler » de la fiche du client sur le garant et la candidature, sous la même garde de second facteur. À défaut d'un besoin, retirer les deux routes. Test : l'admin révèle, l'agent ne voit pas le bouton.
+- Mesure (2026-12-25, c4abe6997, mesureur) : relu `BookingController::sensitive`, `GuarantorPolicy::viewSensitive`, `FeuilleDesGarants.tsx` et `garants.tsx` ; `route:list` → quatre routes `…/sensitive` ; `grep` de `/sensitive` sous `takussan-web/src` → deux appels seulement, client et bailleur ; `GestesDuBail::GESTES` n'a pas de clé pour ce geste. Aucun test lancé. À préciser : pour le garant, l'absence d'écran est écrite dans ADR-0070 (« il n'y a pas d'interface de révélation à créer, la route sert l'API seule »), parce qu'aucun écran ne lisait alors la fiche d'une caution ; `FeuilleDesGarants` la lit aujourd'hui. Le constat tient. Classement : V3, le correctif expose des données personnelles à un écran de plus, et V7, c'est un geste neuf. Recommandation : ne rien ajouter tant qu'aucune agence ne le demande et garder les deux routes, qu'ADR-0070 et ADR-0110 décrivent.
 
 ### Petite amélioration : ajouter un moyen de versement ne dit pas d'avance qu'il faut une application d'authentification
 - Réf : P317.08
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : une phrase neuve dans la section des versements
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/components/profile/PayoutMethodsSection.tsx:242-291`, `takussan-api/app/Support/Security/ProtectedActions.php` (`STEP_UP`, `MePayoutMethodController`), `takussan-web/src/messages/fr.json` (`profile.payoutMethods`)
 - Constat :
@@ -8797,3 +8804,4 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - La personne l'apprend après avoir rempli le formulaire, quand la boîte d'enrôlement s'ouvre ; l'ajout reprend ensuite (lu).
   - Établi comment : lecture seule.
 - Piste : une phrase avant le formulaire, seulement pour un compte sans second facteur. Test : compte sans second facteur → la phrase est là ; avec → absente.
+- Mesure (2026-12-25, c4abe6997, mesureur) : relu `PayoutMethodsSection.tsx`, les textes `profile.payoutMethods` et `ProtectedActions` ; test temporaire (retiré, base de test, vrais jetons, charge 5 à 8 sur 8 cœurs), bailleur sans second facteur, `POST /api/me/payout-methods` → 403 `two_factor_required` ; aucun des textes de la section ne parle d'une application d'authentification. L'écran n'a pas été joué. Le constat tient. Classement : V7, le correctif est un texte neuf. Recommandation : une phrase au-dessus du formulaire, pour le seul compte sans second facteur, par exemple « Pour protéger vos versements, nous vous demanderons d'activer la double authentification. »
