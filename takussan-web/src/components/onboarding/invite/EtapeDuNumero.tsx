@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { PhoneInput } from '@/components/ui/phone-input';
 import { phoneSendOtpAction, phoneVerifyOtpAction } from '@/app/actions/security';
-import { formaterTelephone, numeroComposable } from '@/lib/phone';
+import { INDICATIF_PAR_DEFAUT, decomposerTelephone, formaterTelephone, numeroComposable } from '@/lib/phone';
 import { cn } from '@/lib/utils';
 
 import { TitreDInvite, numeroMasqueDInvite } from './pieces';
@@ -52,6 +52,15 @@ function delai(secondes: number): string {
   return `${Math.floor(secondes / 60)}:${String(secondes % 60).padStart(2, '0')}`;
 }
 
+/**
+ * P305.04 (TCK-3589) — l'API refuse d'envoyer ou de juger un code pour un numéro DÉJÀ vérifié : vérifié ailleurs entre-temps,
+ * ou par une première demande dont la réponse s'est perdue. Pour cette étape, c'est fait. (Un autre numéro que celui
+ * du compte est refusé autrement : il demande la preuve de l'ancien.)
+ */
+function dejaVerifie(refus: object): boolean {
+  return 'code' in refus && refus.code === 'phone.already_verified';
+}
+
 export function EtapeDuNumero({ numero, onNumero, agence, onVerifie, panneau }: EtapeDuNumeroProps) {
   const t = useTranslations('onboarding.invite.numero');
   const decalage = useDecalageDuClavier();
@@ -81,6 +90,10 @@ export function EtapeDuNumero({ numero, onNumero, agence, onVerifie, panneau }: 
     try {
       const res = await phoneSendOtpAction(numero);
       if (!res.ok) {
+        if (dejaVerifie(res)) {
+          onVerifie();
+          return;
+        }
         // 429 : le délai de l'API, en minutes entières (« Réessayez dans 2 min ») ; sinon, ce que l'API a dit.
         if ('attente' in res) {
           setAttente(res.attente);
@@ -108,7 +121,7 @@ export function EtapeDuNumero({ numero, onNumero, agence, onVerifie, panneau }: 
     setErreurDuCode(null);
     try {
       const res = await phoneVerifyOtpAction(saisi);
-      if (!res.ok) {
+      if (!res.ok && !dejaVerifie(res)) {
         setErreurDuCode(res.message);
         return;
       }
@@ -127,6 +140,7 @@ export function EtapeDuNumero({ numero, onNumero, agence, onVerifie, panneau }: 
     setErreurDuCode(null);
   }
 
+  const etranger = decomposerTelephone(numero, INDICATIF_PAR_DEFAUT).international;
   const idErreur = `${ID}-erreur`;
   const fort = (morceaux: ReactNode) => <span className="font-semibold tabular-nums">{morceaux}</span>;
 
@@ -171,7 +185,10 @@ export function EtapeDuNumero({ numero, onNumero, agence, onVerifie, panneau }: 
                   erreurDEnvoi ? 'border-destructive' : 'border-border',
                 )}
               >
-                <span className="flex h-full items-center border-r border-border px-3 text-muted-foreground tabular-nums">+221</span>
+                {/* P305.09 (TCK-3599) — un numéro étranger se montre entier, sans préfixe, comme dans `PhoneInput`. */}
+                {etranger ? null : (
+                  <span className="flex h-full items-center border-r border-border px-3 text-muted-foreground tabular-nums">{INDICATIF_PAR_DEFAUT}</span>
+                )}
                 <span aria-labelledby={`${ID}-libelle`} className="min-w-0 flex-1 truncate px-3 tabular-nums">
                   {formaterTelephone(numero).replace(/^\+221 /, '')}
                 </span>

@@ -274,6 +274,7 @@
         "masquer": "Hide “Get started”",
         "aFaire": "To do",
         "etapes": {
+          "numero": "Verify your number",
           "espace": {
             "premier_bien": "Publish a first property",
             "kyc": "Get the agency verified",
@@ -7298,6 +7299,13 @@
       "statut": "Status",
       "notesDeResolution": "Resolution notes",
       "choix": {
+        "invites": {
+          "titre": "Providers invited for this job",
+          "envoyee": "invitation sent on {date}",
+          "rejoint": "has joined, has not answered yet",
+          "echeance": "answer expected by {date}",
+          "sansNom": "Invited provider"
+        },
         "titre": "Provider and time slot",
         "titreReassigner": "Reassign",
         "suggestions": "{n, plural, one {One provider in your directory does this trade: {metier}.} other {# providers in your directory do this trade: {metier}.}}",
@@ -27589,6 +27597,7 @@
         "continuer": "Continue",
         "lien": "Get started, {fait} of {total}: {etape}",
         "etapes": {
+          "numero": "Verify your number",
           "premier_bien": "Propose a first property",
           "pieces": {
             "cni": "Send your ID document",
@@ -27597,6 +27606,7 @@
           }
         },
         "enPhrase": {
+          "numero": "Verify your number under “Security”.",
           "premier_bien": "Propose a first property to your agency.",
           "pieces": {
             "cni": "Send your ID document from “Your documents”.",
@@ -27607,6 +27617,14 @@
       }
     },
     "prestataire": {
+      "enAttente": {
+        "titre": "A job is waiting for you",
+        "sansTitre": "Job",
+        "sous": "To handle within {heures} h",
+        "avant": "To handle by {date}",
+        "depassee": "Response time has passed",
+        "voir": "View the job"
+      },
       "resume": "{jour} · {aujourdhui, plural, =0 {no job today} one {# job today} other {# jobs today}}{aVenir, plural, =0 {} one {, # more this week} other {, # more this week}}",
       "quoi": "your jobs",
       "aAccepter": "{n, plural, one {# job to accept} other {# jobs to accept}}",

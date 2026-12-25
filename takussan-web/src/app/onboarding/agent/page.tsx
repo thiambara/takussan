@@ -8,7 +8,7 @@ import { OnboardingShell } from '@/components/onboarding/OnboardingShell';
 import { profilsIllisibles } from '@/components/onboarding/profils-illisibles';
 import { apiRequest } from '@/lib/api';
 import { getToken } from '@/lib/session';
-import { profilAReprendre } from '@/lib/onboarding-reprise';
+import { connexionPuisReprise, profilAReprendre } from '@/lib/onboarding-reprise';
 import type { MesPiecesResponse } from '@/lib/pieces/pieces';
 import { fetchResumeDInvite } from '@/lib/resume-d-invite';
 
@@ -16,7 +16,7 @@ import { fetchResumeDInvite } from '@/lib/resume-d-invite';
  * TCK-259 — Post-acceptance landing page for an invited Agent.
  *
  * Mirror of the Owner onboarding page (TCK-257) :
- *  - Auth gate redirects to login with `?redirect=/onboarding/agent`.
+ *  - Auth gate redirects to login with `?redirect=/onboarding/agent`, `?agent=` kept (P305.03).
  *  - Pulls the user's profiles, picks the one named by `?agent=` (lien de reprise), else the
  *    first agent profile still to complete (TCK-589, `profilAReprendre`).
  *  - Falls back to `/app` when there is none — jamais sur une panne : la page reste et le dit (TCK-3380).
@@ -25,6 +25,8 @@ import { fetchResumeDInvite } from '@/lib/resume-d-invite';
  * TCK-2613.
  */
 export const dynamic = 'force-dynamic';
+
+const PAGE = '/onboarding/agent';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('agents.onboarding');
@@ -36,17 +38,18 @@ export default async function AgentOnboardingPage({
 }: {
   readonly searchParams: Promise<{ agent?: string | string[] }>;
 }) {
+  const { agent: nomme } = await searchParams;
   const token = await getToken();
   if (!token) {
-    redirect('/auth/login?redirect=%2Fonboarding%2Fagent');
+    redirect(connexionPuisReprise('/auth/login', PAGE, 'agent', nomme));
   }
 
   const profilesRes = await getMyProfilesAction();
   if (!profilesRes.ok) {
-    return profilsIllisibles((await getTranslations('agents.onboarding'))('metaTitle'), profilesRes);
+    return profilsIllisibles((await getTranslations('agents.onboarding'))('metaTitle'), profilesRes, connexionPuisReprise('/api/auth/session-expired', PAGE, 'agent', nomme));
   }
 
-  const agent = profilAReprendre(profilesRes.data.data, 'agent', (await searchParams).agent);
+  const agent = profilAReprendre(profilesRes.data.data, 'agent', nomme);
   if (!agent) {
     redirect('/app');
   }
@@ -66,7 +69,7 @@ export default async function AgentOnboardingPage({
 
   // TCK-2613 — deux écrans dans la coque d'entrée : chaque écran porte son titre, la barre dit l'agence et l'étape.
   return (
-    <OnboardingShell brouillon sortie="quitter" largeur="assistant">
+    <OnboardingShell sortie="quitter" largeur="assistant">
       <AgentOnboardingWizard
         agentProfileId={agent.numeric_id}
         agence={agent.agency?.name ?? null}

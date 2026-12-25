@@ -482,7 +482,7 @@ describe('les relais du BFF : la table suit les route handlers', () => {
     '/api/auth/logout': 'par `logout` (`/api/auth/logout`), même chemin ; clôt aussi l’impersonation (`/admin/impersonate/stop`)',
     '/api/auth/oauth/depart': 'garde l’empreinte du `state` dans un cookie (TCK-3351)',
     '/api/auth/oauth/retour': 'compare le `state` à cette empreinte et l’efface (TCK-3351)',
-    '/api/me/active-profile': 'par `patchActiveProfile` (`/api/me/active-profile`), même chemin, puis le cookie',
+    '/api/me/active-profile': 'par `patchActiveProfile` (`/api/me/active-profile`), même chemin, puis le cookie ; le `POST` relit `fetchMyProfiles` et ne pose que le cookie (TCK-3597)',
     '/api/me/profiles': 'par `fetchMyProfiles` (`/api/me/profiles`), même chemin',
     '/api/me/wizard-drafts': 'par `fetchMyWizardDrafts` (`/api/me/wizard-drafts`), même chemin',
     '/api/me/wizard-drafts/*': 'par `buildPath` (`/api/me/wizard-drafts/${key}`), même chemin',

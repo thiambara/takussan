@@ -3,6 +3,7 @@ import { getMe } from '@/lib/auth';
 import { AUTH_COOKIE_NAME } from '@/lib/constants';
 import { IMPERSONATION_COOKIE, IMPERSONATION_MARKER_COOKIE } from '@/lib/impersonation';
 import { ACTIVE_PROFILE_COOKIE } from '@/lib/profiles';
+import { avecRedirection } from '@/lib/redirection-interne';
 import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -34,7 +35,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     cookieStore.delete(IMPERSONATION_MARKER_COOKIE);
     return vers('/super-admin/users');
   }
-  if (!session) return vers('/auth/login');
+  // P305.03 — la page d'où l'on sort (`redirect`, bornée au site) : la connexion y ramène.
+  const connexion = avecRedirection('/auth/login', request.nextUrl.searchParams.get('redirect'));
+  if (!session) return vers(connexion);
   if (!(await sessionMorte(session))) return vers('/app');
 
   cookieStore.delete(AUTH_COOKIE_NAME);
@@ -42,5 +45,5 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   // L'impersonation tient à l'opérateur : son témoin laissé seul ferait passer la connexion par le relais.
   cookieStore.delete(IMPERSONATION_COOKIE);
   cookieStore.delete(IMPERSONATION_MARKER_COOKIE);
-  return vers('/auth/login');
+  return vers(connexion);
 }

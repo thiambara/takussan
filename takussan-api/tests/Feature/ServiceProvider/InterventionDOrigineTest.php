@@ -5,6 +5,7 @@ namespace Tests\Feature\ServiceProvider;
 use App\Models\Address;
 use App\Models\Agency;
 use App\Models\Enums\AgencyKind;
+use App\Models\Enums\CollaborationStatus;
 use App\Models\Enums\InvitationStatus;
 use App\Models\Enums\MaintenanceCategory;
 use App\Models\Enums\MaintenanceStatus;
@@ -12,6 +13,7 @@ use App\Models\Enums\ServiceProviderProfileStatus;
 use App\Models\Invitation;
 use App\Models\MaintenanceRequest;
 use App\Models\Profiles\AgencyAdminProfile;
+use App\Models\Profiles\ServiceProviderAgencyCollaboration;
 use App\Models\Profiles\ServiceProviderProfile;
 use App\Models\Property;
 use App\Models\User;
@@ -42,7 +44,7 @@ class InterventionDOrigineTest extends TestCase
 
     public function test_le_titulaire_lit_la_demande_d_origine_en_projection_minimale(): void
     {
-        [$sp, $prestataire, $mr] = $this->invite();
+        [$sp, $prestataire, $mr, $agence] = $this->invite();
         $mr->addMedia(UploadedFile::fake()->image('fuite.jpg'))->toMediaCollection('photos');
         $mr->addMedia(UploadedFile::fake()->image('siphon.jpg'))->toMediaCollection('photos');
 
@@ -68,6 +70,8 @@ class InterventionDOrigineTest extends TestCase
             'reported_by_role' => 'agency',
             'tenant_quote' => null,
             'detail_url' => "/app/maintenance/{$mr->id}",
+            // P305.03 — l'agence de l'invitation qui la porte, que le rappel de l'accueil nomme.
+            'agency' => ['name' => $agence->name],
         ]]);
         $this->assertNotNull($reponse->json('data.respond_by'));
         $this->assertNotNull($reponse->json('data.reported_at'));
@@ -267,7 +271,7 @@ class InterventionDOrigineTest extends TestCase
         $creneau = now()->addDays(3)->setTime(10, 0)->utc()->toIso8601ZuluString();
         $this->postJson("/api/maintenance-requests/{$mr->id}/accept", ['scheduled_at' => $creneau])->assertForbidden();
 
-        $this->postJson('/api/service-provider/onboard/complete', ['sp_profile_id' => $sp->id])->assertOk();
+        $this->postJson('/api/service-provider/onboard/complete', ['sp_profile_id' => $sp->id, 'maintenance_request_id' => $mr->id])->assertOk();
         $accepte = $this->postJson("/api/maintenance-requests/{$mr->id}/accept", ['scheduled_at' => $creneau])->assertOk();
 
         $this->assertSame($mr->id, $accepte->json('data.id'));
@@ -318,6 +322,12 @@ class InterventionDOrigineTest extends TestCase
         $sp = ServiceProviderProfile::factory()->create([
             'user_id' => $prestataire->id,
             'status' => ServiceProviderProfileStatus::Active->value,
+        ]);
+        ServiceProviderAgencyCollaboration::query()->create([
+            'service_provider_profile_id' => $sp->id,
+            'agency_id' => $agence->id,
+            'status' => CollaborationStatus::Active->value,
+            'started_at' => now()->toDateString(),
         ]);
         $invitation = Invitation::factory()->accepted()->create([
             'email' => $email,

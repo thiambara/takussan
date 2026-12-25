@@ -27,6 +27,8 @@ class CompleteServiceProviderOnboardingRequest extends BaseFormRequest
     {
         return [
             'sp_profile_id' => ['required', 'integer'],
+            // P305.08 — l'intervention affichée ; le service vérifie qu'une invitation acceptée de ce profil la porte.
+            'maintenance_request_id' => ['nullable', 'integer', 'min:1'],
             'phone_otp' => ['nullable', 'array'],
             'phone_otp.code' => ['nullable', 'string', 'size:6'],
         ];

@@ -1,10 +1,29 @@
-import { ACTIVE_PROFILE_COOKIE, patchActiveProfile } from '@/lib/profiles';
+import { ACTIVE_PROFILE_COOKIE, fetchMyProfiles, patchActiveProfile } from '@/lib/profiles';
 import { ApiError } from '@/lib/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { jetonEspaceApplicatif } from '@/lib/impersonation';
 import { refusDEcritureDAutreSite } from '@/lib/requete-d-un-autre-site';
 
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 30;
+
+function poserLEspace(response: NextResponse, profil: string): NextResponse {
+  response.cookies.set(ACTIVE_PROFILE_COOKIE, profil, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/',
+    maxAge: COOKIE_MAX_AGE,
+  });
+  return response;
+}
+
+function refusDeLApi(err: unknown): NextResponse {
+  if (err instanceof ApiError) {
+    return NextResponse.json(err.data, { status: err.status });
+  }
+  console.error('[BFF] Failed to switch profile.', err);
+  return NextResponse.json({ code: 'server_error' }, { status: 500 });
+}
 
 /**
  * TCK-3210 — la personne quitte un espace qu'elle a perdu : le cookie tombe, l'API n'a rien à écrire. Sans cela, chaque
@@ -43,20 +62,37 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
 
   try {
     const result = await patchActiveProfile(token, payload.profile_id, payload.remember);
-    const response = NextResponse.json(result);
-    response.cookies.set(ACTIVE_PROFILE_COOKIE, result.data.id, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/',
-      maxAge: COOKIE_MAX_AGE,
-    });
-    return response;
+    return poserLEspace(NextResponse.json(result), result.data.id);
   } catch (err) {
-    if (err instanceof ApiError) {
-      return NextResponse.json(err.data, { status: err.status });
-    }
-    console.error('[BFF] Failed to switch profile.', err);
-    return NextResponse.json({ code: 'server_error' }, { status: 500 });
+    return refusDeLApi(err);
+  }
+}
+
+/**
+ * P305.07 (TCK-3597) — l'espace d'une invitation acceptée devient l'espace ACTIF : le cookie, et lui seul. `PATCH` retient
+ * aussi l'espace sur le compte (`last_active_profile`), ce que l'ADR-0004 réserve à un choix de la personne.
+ *
+ * Un route handler et non l'action serveur qui accepte : une action qui pose un cookie re-rend la page, et celle de
+ * l'invitation, désormais acceptée, montrerait son écran « déjà acceptée » avant l'assistant.
+ */
+export async function POST(request: NextRequest): Promise<NextResponse> {
+  const refus = refusDEcritureDAutreSite(request);
+  if (refus) return refus;
+  const token = jetonEspaceApplicatif(request.cookies);
+  if (!token) return NextResponse.json(null, { status: 401 });
+
+  const corps = (await request.json().catch(() => null)) as { profile_id?: unknown } | null;
+  const demande = corps?.profile_id;
+  if (typeof demande !== 'string' || demande.length === 0) {
+    return NextResponse.json({ code: 'profile_id_required' }, { status: 422 });
+  }
+
+  try {
+    // Seul un profil que le compte porte : la valeur posée est celle de l'API, jamais celle de la requête.
+    const profil = (await fetchMyProfiles(token)).data.find((p) => p.id === demande);
+    if (!profil) return NextResponse.json({ code: 'profile_not_found' }, { status: 404 });
+    return poserLEspace(NextResponse.json({ data: { id: profil.id } }), profil.id);
+  } catch (err) {
+    return refusDeLApi(err);
   }
 }

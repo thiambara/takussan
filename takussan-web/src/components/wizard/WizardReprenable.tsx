@@ -106,6 +106,8 @@ export type PresentationDEtape<TData> = {
   readonly setData: (next: TData) => void;
   readonly peutAvancer: boolean;
   readonly derniere: boolean;
+  /** Un brouillon existe côté serveur : l'écran peut dire que les réponses sont enregistrées (P305.03). */
+  readonly brouillonEnregistre: boolean;
   /** Une finalisation est en cours. */
   readonly enCours: boolean;
   /** Le geste de l'étape : passer à la suivante, ou finaliser sur la dernière (écriture lue, `onComplete`, effacement). */
@@ -404,6 +406,7 @@ export function WizardReprenable<TData extends Record<string, unknown>>({
           setData,
           peutAvancer: canAdvance && !completing,
           derniere: isLast,
+          brouillonEnregistre: Boolean(draft?.data),
           enCours: completing,
           suivant: handleNext,
           precedent: handlePrevious,

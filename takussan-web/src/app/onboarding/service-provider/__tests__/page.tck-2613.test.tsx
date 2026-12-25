@@ -35,13 +35,13 @@ const AGENCES = [
   { collaboration_id: 5, agency_id: 4, agency: { id: 4, name: 'Saly Gestion' }, status: 'paused' },
 ];
 
-const reponse = vi.hoisted(() => ({ echec: false, profilDesAgences: 31, appels: [] as { path: string; headers?: Record<string, string> }[] }));
+const reponse = vi.hoisted(() => ({ echec: false, agence: null as string | null, profilDesAgences: 31, appels: [] as { path: string; headers?: Record<string, string> }[] }));
 vi.mock('@/lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api')>()),
   apiRequest: vi.fn(async (path: string, options: { headers?: Record<string, string> } = {}) => {
     reponse.appels.push({ path, headers: options.headers });
     if (reponse.echec) throw new Error('réseau');
-    if (path.includes('/intervention-d-origine')) return { data: INTERVENTION };
+    if (path.includes('/intervention-d-origine')) return { data: reponse.agence ? { ...INTERVENTION, agency: { name: reponse.agence } } : INTERVENTION };
     if (path === '/api/me/pieces') return { data: PIECES };
     if (path === '/api/me/service-provider/agencies') return { data: AGENCES, meta: { total: 3, service_provider_profile_id: reponse.profilDesAgences } };
     if (path === '/api/me/profiles/31') return { data: REGLAGES };
@@ -65,6 +65,7 @@ describe('/onboarding/service-provider — ce que l’écran 2 de l’assistant 
   beforeEach(() => {
     reponse.appels = [];
     reponse.echec = false;
+    reponse.agence = null;
     reponse.profilDesAgences = 31;
     profil.statut = 'draft';
     getSpAgenciesAction.mockReset();
@@ -90,6 +91,14 @@ describe('/onboarding/service-provider — ce que l’écran 2 de l’assistant 
     expect(props).not.toHaveProperty('collaborations');
   });
 
+  // P305.08 — l'intervention montrée peut venir d'une invitation plus ancienne que la dernière collaboration.
+  it('l’agence dite est celle de l’INTERVENTION ; les autres, toutes les autres', async () => {
+    profil.statut = 'active';
+    reponse.agence = 'Saly Gestion';
+    getSpAgenciesAction.mockResolvedValue({ ok: true, data: { data: AGENCES, meta: { total: 3, service_provider_profile_id: 31 } } });
+    expect((await rendu({ sp: '31' })).props.children.props).toMatchObject({ agence: 'Saly Gestion', autresAgences: ['Dakar Immo'] });
+  });
+
   it('arrivé sans lien de reprise : le panneau multi-agences reste (TCK-262)', async () => {
     profil.statut = 'active';
     getSpAgenciesAction.mockResolvedValue({ ok: true, data: { data: AGENCES, meta: { total: 3, service_provider_profile_id: 31 } } });
@@ -100,7 +109,7 @@ describe('/onboarding/service-provider — ce que l’écran 2 de l’assistant 
     expect((await rendu()).props.children.props).not.toHaveProperty('intervention');
   });
 
-  it('l’intervention, les réglages, les pièces de CE profil et l’agence de la collaboration la plus récente ; coque « Quitter », brouillon gardé', async () => {
+  it('l’intervention, les réglages, les pièces de CE profil et l’agence de la collaboration la plus récente ; coque « Quitter »', async () => {
     const coque = await rendu();
     expect(coque.props.children.props).toEqual({
       spProfileId: 31,
@@ -113,13 +122,14 @@ describe('/onboarding/service-provider — ce que l’écran 2 de l’assistant 
     });
     expect(coque.props.sortie).toBe('quitter');
     expect(coque.props.largeur).toBe('assistant');
-    expect(coque.props.brouillon).toBe(true);
+    // P305.03 — la note du brouillon est à l'assistant, qui sait s'il en existe un.
+    expect(coque.props.brouillon).toBeUndefined();
 
     const chemins = reponse.appels.map((a) => a.path);
     // Les champs sont NOMMÉS (sparse fieldsets) : titre, catégorie, lieu, photo, devis ; TCK-2946 : + échéance, date et
     // auteur du signalement, référence, mots du locataire, lien de la fiche (TCK-2943).
     expect(chemins).toContain(
-      '/api/me/profiles/31/intervention-d-origine?fields[intervention_d_origine]=title,category,place,photo,quote,respond_by,reported_at,reference,reported_by_role,tenant_quote,detail_url',
+      '/api/me/profiles/31/intervention-d-origine?fields[intervention_d_origine]=title,category,place,photo,quote,respond_by,reported_at,reference,reported_by_role,tenant_quote,detail_url,agency',
     );
     expect(reponse.appels.find((a) => a.path === '/api/me/pieces')?.headers).toEqual({ 'X-Profile-Id': 'service_provider:31' });
     expect(chemins).toContain('/api/me/profiles/service_provider:31/invite-summary');

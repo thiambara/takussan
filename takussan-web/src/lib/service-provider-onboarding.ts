@@ -54,6 +54,8 @@ export type AvailabilityResponse = {
 
 export type OnboardCompletePayload = {
   sp_profile_id: number;
+  /** P305.08 — l'intervention que l'écran a montrée : la seule que la fin d'onboarding assigne. */
+  maintenance_request_id?: number;
   phone_otp?: { code: string };
 };
 
@@ -164,6 +166,8 @@ export type InterventionDOrigine = {
   readonly reported_by_role?: 'tenant' | 'landlord' | 'agency' | null;
   readonly tenant_quote?: string | null;
   readonly detail_url?: string;
+  /** P305.03 — l'agence de l'invitation qui porte cette intervention. */
+  readonly agency?: { readonly name: string } | null;
 };
 
 /**
@@ -171,14 +175,15 @@ export type InterventionDOrigine = {
  * signalement, la référence, les mots du locataire et le lien de la fiche (TCK-2943, ADR-0122).
  */
 export const CHAMPS_DE_L_INTERVENTION_D_ORIGINE =
-  'title,category,place,photo,quote,respond_by,reported_at,reference,reported_by_role,tenant_quote,detail_url';
+  'title,category,place,photo,quote,respond_by,reported_at,reference,reported_by_role,tenant_quote,detail_url,agency';
 
 export async function fetchInterventionDOrigine(
   token: string,
   spProfileId: number,
+  champs: string = CHAMPS_DE_L_INTERVENTION_D_ORIGINE,
 ): Promise<{ data: InterventionDOrigine | null }> {
   return apiRequest<{ data: InterventionDOrigine | null }>(
-    cheminApi`/api/me/profiles/${spProfileId}/intervention-d-origine?fields[intervention_d_origine]=${CHAMPS_DE_L_INTERVENTION_D_ORIGINE}`,
+    cheminApi`/api/me/profiles/${spProfileId}/intervention-d-origine?fields[intervention_d_origine]=${champs}`,
     { token },
   );
 }

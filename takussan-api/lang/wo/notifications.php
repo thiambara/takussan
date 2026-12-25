@@ -24,6 +24,7 @@ return [
         'subject' => ':email nangu na sa invitation',
         'greeting' => 'Asalaa Maalekum,',
         'intro' => ':email nangu na sa invitation mu bokk Takussan ni :role.',
+        'intervention' => 'Vous l\'aviez invité pour l\'intervention « :title » (:reference). Suivez sa réponse sur la fiche de l\'intervention.',
     ],
 
     'invitation_expired' => [

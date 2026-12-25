@@ -114,6 +114,17 @@ describe('AC1 — « Démarrer » du bailleur', () => {
     expect(within(lien).getByText('Continuer')).toBeTruthy();
   });
 
+  it('P305.06 — le numéro à vérifier d’abord, en ligne comme en phrase, vers la section Sécurité', async () => {
+    etat.etapes = [
+      { code: 'numero', faite: false },
+      { code: 'premier_bien', faite: false },
+    ];
+    monter(<DemarrerDuBailleur large />);
+    const lien = await screen.findByRole('link', { name: 'Démarrer, 0 sur 2 : Vérifiez votre numéro' });
+    expect(lien.getAttribute('href')).toBe('/app/profile/security');
+    expect(within(lien).getByText('Vérifiez votre numéro dans « Sécurité ».')).toBeTruthy();
+  });
+
   it('TCK-2947 (AC3) — premier bien et pièce d’identité faits, le RIB reste : l’étape suivante est le RIB', async () => {
     etat.etapes = [
       { code: 'premier_bien', faite: true },

@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Invitation;
+use App\Models\MaintenanceRequest;
 use App\Notifications\Concerns\RetriesWithBackoff;
 use App\Support\MarkdownText;
 use Illuminate\Bus\Queueable;
@@ -35,6 +36,8 @@ class InvitationAcceptedNotification extends Notification implements ShouldQueue
         $email = $this->invitation->inviteeContact();
         $role = __('invitations.roles.'.$this->invitation->role);
 
+        $intervention = $this->intervention();
+
         return (new MailMessage)
             ->subject(__('notifications.invitation_accepted.subject', ['email' => $email]))
             ->greeting(__('notifications.invitation_accepted.greeting'))
@@ -42,6 +45,25 @@ class InvitationAcceptedNotification extends Notification implements ShouldQueue
                 'email' => MarkdownText::escape((string) $email),
                 'role' => $role,
             ]))
+            // P305.05 (TCK-3593) — l'invité entré sans répondre : l'agence apprend POUR quelle intervention il est là.
+            ->lineIf($intervention !== null, __('notifications.invitation_accepted.intervention', [
+                'title' => MarkdownText::escape((string) $intervention?->title),
+                'reference' => $intervention?->reference() ?? '',
+            ]))
             ->salutation(__('notifications.salutation'));
+    }
+
+    /** L'intervention jointe à l'invitation, si elle est bien de l'agence qui invite (comme `PublicInvitationPreviewResource`). */
+    private function intervention(): ?MaintenanceRequest
+    {
+        $id = (int) data_get($this->invitation->metadata, 'from_maintenance_request_id');
+        if ($id <= 0 || $this->invitation->agency_id === null) {
+            return null;
+        }
+
+        return MaintenanceRequest::query()
+            ->whereKey($id)
+            ->whereRelation('property', 'agency_id', $this->invitation->agency_id)
+            ->first();
     }
 }

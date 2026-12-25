@@ -10,7 +10,7 @@ import { OnboardingShell } from '@/components/onboarding/OnboardingShell';
 import { profilsIllisibles } from '@/components/onboarding/profils-illisibles';
 import { apiRequest } from '@/lib/api';
 import { getToken } from '@/lib/session';
-import { profilAReprendre } from '@/lib/onboarding-reprise';
+import { connexionPuisReprise, profilAReprendre } from '@/lib/onboarding-reprise';
 import type { MesPiecesResponse } from '@/lib/pieces/pieces';
 import { fetchResumeDInvite } from '@/lib/resume-d-invite';
 import { fetchInterventionDOrigine, fetchReglagesDuPrestataire, fetchSpAgencies } from '@/lib/service-provider-onboarding';
@@ -35,6 +35,8 @@ import { MAINTENANCE_CATEGORIES } from '@/types/maintenance';
  */
 export const dynamic = 'force-dynamic';
 
+const PAGE = '/onboarding/service-provider';
+
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('serviceProviders.onboarding');
   return { title: t('metaTitle') };
@@ -46,21 +48,22 @@ export default async function ServiceProviderOnboardingPage({
   readonly searchParams: Promise<{ sp?: string | string[] }>;
 }) {
   const t = await getTranslations('serviceProviders.onboarding');
+  const { sp: nomme } = await searchParams;
   const token = await getToken();
   if (!token) {
-    redirect('/auth/login?redirect=%2Fonboarding%2Fservice-provider');
+    redirect(connexionPuisReprise('/auth/login', PAGE, 'sp', nomme));
   }
 
   const profilesRes = await getMyProfilesAction();
   if (!profilesRes.ok) {
     // TCK-3380 — `/app` y perdait le lien de l'invitation, et l'intervention jointe avec lui.
-    return profilsIllisibles(t('pageTitle'), profilesRes);
+    return profilsIllisibles(t('pageTitle'), profilesRes, connexionPuisReprise('/api/auth/session-expired', PAGE, 'sp', nomme));
   }
 
   // TCK-589 — `?sp=` (lien de reprise), sinon le premier profil à compléter. À défaut, le profil
   // actif reste candidat pour le seul panneau multi-agences de TCK-262 ci-dessous.
   const profils = profilesRes.data.data;
-  const aReprendre = profilAReprendre(profils, 'service_provider', (await searchParams).sp);
+  const aReprendre = profilAReprendre(profils, 'service_provider', nomme);
   const sp =
     aReprendre ??
     profils.find((profile) => profile.type === 'service_provider' && profile.status === 'active');
@@ -116,16 +119,16 @@ export default async function ServiceProviderOnboardingPage({
     agenciesRes?.ok ? Promise.resolve(agenciesRes.data) : fetchSpAgencies(token).catch(() => null),
     fetchResumeDInvite(token, 'service_provider', sp.numeric_id),
   ]);
-  // L'agence qui invite : la collaboration la plus récente encore ouverte de CE profil (la liste est celle du
+  // L'agence qui invite : celle de l'intervention montrée (P305.08), sinon la collaboration la plus récente encore ouverte de CE profil (la liste est celle du
   // premier profil prestataire du compte : un autre profil n'y prête pas son agence).
   const collaborations =
     agences && agences.meta?.service_provider_profile_id === sp.numeric_id
       ? agences.data.filter((c) => c.status !== 'ended').sort((a, b) => b.collaboration_id - a.collaboration_id)
       : [];
-  const agence = collaborations[0]?.agency.name ?? null;
+  const agence = intervention?.data?.agency?.name ?? collaborations[0]?.agency.name ?? null;
   // TCK-2946 — les AUTRES agences ouvertes du prestataire (la note multi-agences de l'écran 2).
   const autresAgences = dejaPrestataireAilleurs
-    ? [...new Set(collaborations.slice(1).map((c) => c.agency.name).filter((nom) => nom !== agence))]
+    ? [...new Set(collaborations.map((c) => c.agency.name).filter((nom) => nom !== agence))]
     : [];
   // Le libellé de la catégorie se traduit ICI : l'espace `maintenance` entier n'a pas à suivre l'onboarding
   // (`src/i18n/namespaces.json`) pour un seul mot. Un code inconnu ne s'affiche pas.
@@ -135,7 +138,7 @@ export default async function ServiceProviderOnboardingPage({
 
   // TCK-2613 — deux écrans dans la coque d'entrée : chaque écran porte son titre, la barre dit l'agence et l'étape.
   return (
-    <OnboardingShell brouillon sortie="quitter" largeur="assistant">
+    <OnboardingShell sortie="quitter" largeur="assistant">
       <ServiceProviderOnboardingWizard
         spProfileId={sp.numeric_id}
         agence={agence}

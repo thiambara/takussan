@@ -12,6 +12,7 @@ import { BoutonCollant } from '@/components/auth/BoutonCollant';
 import { DeclarerEntree } from '@/components/entree/CoqueDEntree';
 
 import { BOUTON_D_INVITATION } from './PiecesDeLInvitation';
+import { useRejoindreLEspace } from './useRejoindreLEspace';
 import { useDecalageDuClavier } from '@/components/entree/useDecalageDuClavier';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -82,6 +83,7 @@ export function AccepterInvitation({
   const router = useRouter();
   const locale = useCurrentLocale();
   const { openSession, refreshUser } = useAuth();
+  const rejoindreLEspace = useRejoindreLEspace();
   const queryClient = useQueryClient();
   const [prenom, setPrenom] = useState(prerempli?.prenom ?? '');
   const [nom, setNom] = useState(prerempli?.nom ?? '');
@@ -113,7 +115,9 @@ export function AccepterInvitation({
         return;
       }
       const destination = destinationDInvitation(resultat.invitation.role, resultat.invitation.invitable_id);
+      const rejoindre = () => rejoindreLEspace(resultat.invitation.role, resultat.invitation.invitable_id);
       if (connecte) {
+        await rejoindre();
         // TCK-2042 (P202.04) — l'invitation ajoute un profil au compte : comme les assistants qui en
         // créent un, on relit l'utilisateur (ses `roles`) et la liste des profils avant de partir.
         await refreshUser();
@@ -129,6 +133,7 @@ export function AccepterInvitation({
           const session = await login({ email, password: champs.password }, locale);
           if (!isTwoFactorChallenge(session)) {
             await openSession(session.token, session.user, session.expires_at);
+            await rejoindre();
             router.push(destination);
             return;
           }

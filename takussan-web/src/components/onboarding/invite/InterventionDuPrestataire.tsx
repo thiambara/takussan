@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label';
 import { spAccepterInterventionAction } from '@/app/actions/service-provider-onboarding';
 import type { Locale } from '@/i18n/config';
 import { formatCurrency, formatDate, formatDateTime } from '@/lib/format';
+import { delaiDeReponse } from '@/lib/maintenance/delai-de-reponse';
 import type { PieceDuProfil } from '@/lib/pieces/pieces';
 import type { InterventionDOrigine, ReglagesDuPrestataire } from '@/lib/service-provider-onboarding';
 import { heureMuraleADakar, instantADakar } from '@/lib/visites/heure-de-dakar';
@@ -390,18 +391,17 @@ function CarteIntervention({
  */
 function PastilleDEcheance({ respondBy, maintenant, locale }: { readonly respondBy: string; readonly maintenant: number; readonly locale: Locale }) {
   const t = useTranslations('onboarding.invite.prestataire.carte.echeance');
-  const reste = new Date(respondBy).getTime() - maintenant;
-  if (Number.isNaN(reste)) return null;
-  const heures = Math.ceil(reste / 3_600_000);
+  const delai = delaiDeReponse(respondBy, maintenant);
+  if (delai === null) return null;
   const texte =
-    reste <= 0
+    delai.forme === 'depassee'
       ? t('depassee')
-      : heures <= 72
-        ? t('sous', { heures })
+      : delai.forme === 'sous'
+        ? t('sous', { heures: delai.heures })
         : t('avant', { date: formatDate(respondBy, locale, { dateStyle: undefined, day: 'numeric', month: 'short' }) });
   return (
     <span data-echeance="" className="inline-flex h-7 items-center gap-1.5 rounded-full bg-card px-2.5 text-xs font-semibold text-foreground shadow-xs">
-      <Clock className={cn('size-3.5', reste <= 0 ? 'text-destructive' : 'text-warning')} aria-hidden="true" />
+      <Clock className={cn('size-3.5', delai.forme === 'depassee' ? 'text-destructive' : 'text-warning')} aria-hidden="true" />
       {/* Le délai se compte au montage : le rendu du serveur et celui du navigateur peuvent différer d'une heure. */}
       <span suppressHydrationWarning>{texte}</span>
     </span>

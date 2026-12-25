@@ -493,3 +493,31 @@ describe('Fiche — le message vocal du signalement (TCK-2902)', () => {
     expect(within(laDemande()).getByRole('button', { name: 'Écouter le message vocal' })).toBeInTheDocument();
   });
 });
+
+// P305.05 (TCK-3593) — qui l'agence a invité pour CETTE demande, et s'il a rejoint sans répondre.
+describe('Fiche — les invités de la demande (P305.05)', () => {
+  const invites = () => document.querySelector<HTMLElement>('[data-slot="invites"]');
+
+  it('« invitation envoyée le … », puis « a rejoint, n’a pas encore répondu », et l’échéance quand il y en a une', async () => {
+    reseau.demande = demande({
+      invited_providers: [
+        { id: 5, name: 'Demba Sow', state: 'sent', invited_at: '2026-11-12T09:00:00+00:00', respond_by: '2026-11-14T09:00:00+00:00' },
+        { id: 4, name: 'Awa Fall', state: 'accepted', invited_at: '2026-11-10T09:00:00+00:00', respond_by: null },
+      ],
+    });
+    rendre();
+    await waitFor(() => expect(invites()).not.toBeNull());
+    const [envoyee, rejointe] = within(invites()!).getAllByRole('listitem');
+    expect(envoyee).toHaveTextContent(/^Demba Sow · invitation envoyée le 12 nov\..*réponse attendue avant le 14 nov\./);
+    expect(rejointe).toHaveTextContent(/^Awa Fall · a rejoint, n’a pas encore répondu$/);
+    // L'agence garde la main : le choix d'un autre prestataire reste ouvert.
+    expect(within(geste()).getByRole('button', { name: FI.choix.inviter })).toBeInTheDocument();
+  });
+
+  it('aucun invité, ou une API qui ne sert pas la clé : pas de liste', async () => {
+    reseau.demande = demande({ invited_providers: [] });
+    rendre();
+    await waitFor(() => expect(fiche()).not.toBeNull());
+    expect(invites()).toBeNull();
+  });
+});
