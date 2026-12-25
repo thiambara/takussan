@@ -2,7 +2,8 @@
 
 - **Statut** : Accepté le 2026-11-15 (décision du porteur sur l'audit des maquettes de `/app` du 2026-11-15 : « écris les tickets pour tous les manques », la candidature comprise — « le porteur veut tout ») — modalités : décisions de la session, à revoir
 - **Amendé le 2026-12-24** : une contre-offre ouverte suspend l'expiration de l'offre (cf. l'amendement)
-- **Amendé aussi le 2026-12-25** : la caution, le jour de paiement et la date de fin d'un brouillon se modifient (point 10) (cf. le dernier amendement)
+- **Amendé aussi le 2026-12-25** : la caution, le jour de paiement et la date de fin d'un brouillon se modifient (point 10) (cf. l'amendement)
+- **Amendé enfin le 2026-12-25** : une pièce demandée tient la demande trois jours (cf. le dernier amendement)
 - **Date** : 2026-11-15
 - **Tickets** : TCK-2870 (conditions de la candidature et de l'offre), TCK-2892 (séjour : voyageurs, heures, types de paiement), TCK-2872 (dossier : pièces), TCK-2893 (garants, revenus), TCK-2873 (contre-offre), TCK-2874 (origine, refus transmis, acceptation et étape), TCK-2894 (fil, bail repris) ; les lisent : TCK-2875, TCK-2876, TCK-2877, TCK-2878, TCK-2879
 - **Complète** : [ADR-0102](0102-une-reservation-porte-sa-nature.md) § Conséquences (« ce qui reste hors modèle : la contre-offre, les pièces du dossier et le garant […] se décidera par un nouvel ADR ») — **sans remettre en cause la colonne `kind`** ni l'option « une page, un sélecteur de nature »
@@ -169,3 +170,14 @@ expirait 48 h après son dépôt, avant les trois jours promis au client.
 
 « Tout reste modifiable avant l'envoi en signature » vaut aussi pour la caution, le jour de paiement et la date de fin, que l'API
 ignorait en répondant 200. Dès l'envoi en signature, le refus est codé.
+
+## Amendement du 2026-12-25 — une pièce demandée tient la demande trois jours
+
+Piste P325.03, validée par la session sur la délégation du porteur du 2026-12-23. « Demander » une pièce ne touchait pas
+l'échéance : la demande expirait pendant que l'agence attendait le client, et le dépôt était refusé.
+
+1. La première demande d'une pièce tient la demande trois jours, sans jamais raccourcir une échéance plus lointaine. L'avis au
+   client dit la date limite. Redemander la même pièce ne prolonge pas.
+2. Au dépôt de la dernière pièce demandée, ou à la fin des trois jours, le seuil de l'agence repart de cet instant. La date
+   choisie par le client (`offer_expires_at`) reste un plafond.
+3. `response_deadline` et les tâches d'expiration suivent cette même règle. L'expiration demandée à la main ne change pas.
