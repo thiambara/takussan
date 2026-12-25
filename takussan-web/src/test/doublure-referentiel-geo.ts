@@ -15,6 +15,7 @@ const VIDE: ReferentielGeo = {
   villes: [],
   quartiers: [],
   chargement: { villes: false, quartiers: false },
+  quartiersCharges: false,
 };
 
 export function useReferentielGeo(): ReferentielGeo {
