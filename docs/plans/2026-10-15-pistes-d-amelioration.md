@@ -9200,7 +9200,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Une facture remboursée par le fournisseur reste « Payée », et personne ne l'apprend
 - Réf : P320.04
-- Statut : validé — d'abord : un remboursement constaté par le fournisseur prévient l'émetteur et les administrateurs actifs, et se lit sur la fiche de la facture (somme et date), statut inchangé ; ensuite, dans un second ticket : l'avoir, proposé par un geste et jamais automatique ; tests : facture réglée puis remboursée → un avis et une mention, toujours `paid` ; textes en `fr` et `en`, texte français en `wo`
+- Statut : fait · TCK-3746 — reste : l'avoir d'une facture remboursée en partie seulement, dont la répartition de la TVA est à décider
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Payments/PaymentGatewayService.php:1575-1581` (`applyRefund`), `:1862-1880` (`writeStatus`), `takussan-api/app/Services/Invoice/GestesDeLaFacture.php`
 - Constat :
@@ -9211,6 +9211,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : au minimum, prévenir l'émetteur et les administrateurs, et montrer le remboursement sur la fiche, sans toucher au statut. À trancher : l'avoir, automatique ou proposé. Test : facture réglée puis remboursée → avis et mention, statut inchangé.
 - Mesure (2026-12-25, 2fa71f93d, mesureur) : relu `applyRefund`, `writeStatus` (aucun équivalent de `refunded` pour une facture, laissé comme arbitrage métier) et `GestesDeLaFacture` ; test PHP temporaire (retiré ; base de test, webhook Wave signé, charge 3 à 5,5 sur 8 cœurs) → facture de 50 000 réglée puis remboursée : toujours `paid`, 0 avis, le remboursement seulement dans `metadata.gateway_events`, que `InvoiceResource` ne sert pas ; `send`, `mark_paid`, `cancel` et `pay` faux pour l'administrateur ; annuler → `invoice.cannot_cancel`, donc aucun avoir. Le constat tient. Classement : V7, le code dit lui-même la question métier ouverte ; V1, un avoir est une pièce comptable. Recommandation : d'abord l'avis à l'émetteur et aux administrateurs et la mention sur la fiche, statut inchangé ; l'avoir ensuite, proposé et non automatique.
 - Mesure (2026-12-25, 432879f25, humain) : décision 248 du porteur du 2026-12-25 (« Je valide les pistes »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : ce que devient une facture remboursée, et V1 : l'avoir ».
+- Mesure (2026-12-25, 75098f359, implementeur) : reproduit par `FactureRembourseeTest` avant correctif : 0 avis, aucune somme sur la fiche, aucun geste ; 4 rouges sur 5 → 5 verts après. L'avis et la mention sont TCK-3746, l'avoir proposé est TCK-3748. Ablations : note au remboursement → 2 rouges ; note du remboursement reçu avant le règlement → 1 ; montant plafonné sur `total_amount` → 3 ; administrateurs → 2 ; remboursement total exigé pour l'avoir → 1 ; avoir unique → 1 ; bouton de l'avoir sans droit (front) → 1. Tests voisins : 446 verts, 1 rouge corrigé (la route neuve à ranger dans `PlatformAnyRouteExempt`, comme `cancel`). Aucun écran joué dans un navigateur.
 
 ### Rien ne dit quand ni comment une facture a été payée, et son PDF imprime « paid »
 - Réf : P320.05
