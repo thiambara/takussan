@@ -25,11 +25,13 @@ use App\Models\User;
 use App\Notifications\CodedNotification;
 use App\Services\Admin\PlatformSettingService;
 use App\Services\Lease\EarlyTerminationService;
+use App\Services\Lease\LeaseDefaults;
 use App\Services\Lease\RentReviewService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Spatie\LaravelPdf\Facades\Pdf;
 use Tests\ApiTestCase;
 use Tests\Concerns\CreatesAgencyMembers;
 
@@ -244,6 +246,116 @@ class LeaseDefaultsTest extends ApiTestCase
         $this->bien = $this->bien(['agency_id' => null, 'user_id' => $this->agent->id]);
         $lus = $this->defaults()->assertOk()->assertJsonPath('data.late_fee_percent.value', 5)->json('data');
         $this->assertArrayNotHasKey('agency_commission_rate', $lus);
+    }
+
+    /** Le corps d'une création qui tait tous ses termes. @return array<string, mixed> */
+    private function bailMuet(string $type = 'residential_rent'): array
+    {
+        return [
+            'property_id' => $this->bien->id,
+            'tenant_id' => Customer::factory()->create(['agency_id' => $this->agence->id])->id,
+            'type' => $type,
+            'start_date' => now()->addDays(5)->toDateString(),
+        ];
+    }
+
+    /** @param  array<string, mixed>  $corps */
+    private function creer(array $corps): Lease
+    {
+        return Lease::query()->findOrFail($this->actingAsApi($this->agent)->postJson('/api/leases', $corps)->assertCreated()->json('data.id'));
+    }
+
+    private function reglagesDeLAgence(): void
+    {
+        foreach (['lease.late_fee_percent' => 5, 'lease.late_fee_grace_days' => 6, EarlyTerminationService::SETTING_KEY => 4, RentReviewService::SETTING_KEY => 8] as $cle => $valeur) {
+            $this->reglageDAgence($cle, $valeur);
+        }
+    }
+
+    /** P304.02 (TCK-3620) — terme par terme, ce que la lecture propose est ce que la création écrit quand la demande se tait. */
+    public function test_chaque_terme_tu_par_la_demande_est_celui_que_la_lecture_propose(): void
+    {
+        $this->reglagesDeLAgence();
+        $lus = $this->defaults()->assertOk()->json('data');
+
+        $bail = $this->creer($this->bailMuet());
+
+        foreach (LeaseDefaults::TERMES_D_UNE_LOCATION as $terme) {
+            $this->assertNotNull($lus[$terme]['value'], $terme);
+            $this->assertEquals($lus[$terme]['value'], $bail->{$terme}, $terme);
+        }
+        $this->assertEquals([670_000, 25_000, 1_340_000, 5, 6, 4], [
+            $bail->monthly_rent, $bail->monthly_charges, $bail->deposit_amount, $bail->late_fee_percent, $bail->late_fee_grace_days, $bail->early_termination_penalty_months,
+        ]);
+        $this->assertNull($bail->sale_price);
+    }
+
+    public function test_une_valeur_envoyee_gagne_zero_et_null_compris(): void
+    {
+        $this->reglagesDeLAgence();
+
+        $bail = $this->creer(['monthly_charges' => null, 'deposit_amount' => 0, 'payment_day' => null, 'late_fee_percent' => 0,
+            'late_fee_grace_days' => null, 'early_termination_penalty_months' => 0, 'rent_review_max_pct' => null, 'notice_period_days' => 90] + $this->bailMuet());
+
+        $this->assertSame([null, 0, null, 0, null, 0, null, 90], [
+            $bail->monthly_charges, (int) $bail->deposit_amount, $bail->payment_day, (int) $bail->late_fee_percent,
+            $bail->late_fee_grace_days, $bail->early_termination_penalty_months, $bail->rent_review_max_pct, $bail->notice_period_days,
+        ]);
+    }
+
+    /** La caution se dit en mois de loyer : celle d'un loyer négocié suit ce loyer, comme au formulaire. */
+    public function test_la_caution_tue_vaut_les_mois_du_bien_au_loyer_du_bail(): void
+    {
+        $this->assertEquals(1_200_000, $this->creer(['monthly_rent' => 600_000] + $this->bailMuet())->deposit_amount);
+    }
+
+    public function test_une_vente_ne_reprend_que_son_prix_et_son_jour_de_paiement(): void
+    {
+        $this->reglagesDeLAgence();
+        $this->bien = $this->bien(['contract_type' => ContractType::Sale, 'rent_period' => null, 'price' => 45_000_000]);
+
+        $bail = $this->creer($this->bailMuet('sale'));
+
+        $this->assertEquals(45_000_000, $bail->sale_price);
+        $this->assertSame(1, $bail->payment_day);
+        foreach (array_diff(LeaseDefaults::TERMES_D_UNE_LOCATION, ['payment_day']) as $terme) {
+            $this->assertNull($bail->{$terme}, $terme);
+        }
+    }
+
+    /** ADR-0110 § 10 — loyer et caution viennent de la candidature, jamais du bien ; le reste vient du bien et de l'agence. */
+    public function test_les_termes_de_la_candidature_gardent_leur_priorite(): void
+    {
+        $this->reglagesDeLAgence();
+        $corps = $this->bailMuet();
+        $candidature = Booking::factory()->create([
+            'property_id' => $this->bien->id, 'agency_id' => $this->agence->id, 'customer_id' => $corps['tenant_id'],
+            'kind' => BookingKind::Application, 'status' => BookingStatus::Confirmed, 'currency' => 'XOF',
+            'total_amount' => 600_000, 'security_deposit_amount' => 600_000,
+            'start_date' => now()->addDays(5)->toDateString(), 'end_date' => now()->addYear()->toDateString(),
+        ]);
+
+        $bail = $this->creer(['booking_id' => $candidature->id] + $corps);
+        $this->assertEquals([600_000, 600_000, 25_000, 5, 6], [
+            $bail->monthly_rent, $bail->deposit_amount, $bail->monthly_charges, $bail->late_fee_percent, $bail->late_fee_grace_days,
+        ]);
+
+        // Une caution que la candidature ne dit pas ne se devine pas sur le bien.
+        $candidature->forceFill(['security_deposit_amount' => null])->save();
+        $this->assertNull($this->creer(['booking_id' => $candidature->id] + $corps)->deposit_amount);
+    }
+
+    public function test_l_apercu_du_contrat_imprime_les_termes_que_la_creation_ecrirait(): void
+    {
+        $this->reglagesDeLAgence();
+        $pdf = Pdf::fake();
+
+        $this->actingAsApi($this->agent)->post('/api/leases/contract-preview', $this->bailMuet())->assertOk();
+
+        $html = (string) $pdf->html;
+        $this->assertStringContainsString('après un délai de grâce de 6 jour(s)', $html);
+        $this->assertMatchesRegularExpression('/1\D{1,3}340\D{1,3}000/u', $html, 'la caution');
+        $this->assertSame(0, Lease::query()->count());
     }
 
     public function test_le_taux_de_l_agence_est_dit_au_personnel_et_tu_au_bailleur(): void

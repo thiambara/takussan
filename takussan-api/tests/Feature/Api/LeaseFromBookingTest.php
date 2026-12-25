@@ -151,7 +151,8 @@ class LeaseFromBookingTest extends TestCase
         $this->assertSame([], $lease->guarantors->pluck('id')->all());
     }
 
-    public function test_un_sejour_ne_reprend_rien(): void
+    /** TCK-3620 — ni son montant, ni sa fin : le bail prend le loyer et la caution du bien, comme un bail sans réservation. */
+    public function test_un_sejour_ne_donne_ni_son_montant_ni_sa_fin(): void
     {
         $sejour = Booking::factory()->create([
             'property_id' => $this->bien->id, 'agency_id' => $this->agency->id, 'customer_id' => $this->customer->id,
@@ -161,8 +162,8 @@ class LeaseFromBookingTest extends TestCase
         Sanctum::actingAs($this->agent);
         $lease = $this->bail($sejour);
 
-        $this->assertNull($lease->monthly_rent);
-        $this->assertNull($lease->deposit_amount);
+        $this->assertSame('300000.00', (string) $lease->monthly_rent);
+        $this->assertSame('600000.00', (string) $lease->deposit_amount);
         $this->assertNull($lease->end_date);
     }
 }
