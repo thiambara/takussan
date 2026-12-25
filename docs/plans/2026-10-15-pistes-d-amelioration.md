@@ -5858,7 +5858,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un compte Facebook sans e-mail ne peut pas recevoir le code qui supprime le compte, et l'API dit l'avoir envoyé
 - Réf : P296.04
-- Statut : validé — sans adresse ni numéro vérifié pour recevoir le code, 422 avec un code propre, que l'écran traduit par « Ajoutez d'abord une adresse ou un numéro » avec le chemin du profil ; aucune notification ; tests : compte sans canal → ce refus, compte avec canal → inchangé ; texte français en `wo`
+- Statut : fait · TCK-3598
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Account/DeletionStepUpService.php:81-127`, `takussan-api/app/Http/Controllers/Api/Auth/AccountDeletionController.php:84-101`, `takussan-api/app/Services/Auth/OAuthProvisioningService.php:58-94`
 - Constat :
@@ -5871,6 +5871,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : sans adresse ni numéro vérifié, refuser par un code propre, que l'écran traduit par « ajoutez d'abord une adresse ou un numéro ». Test : compte sans canal → ce refus, aucune notification. Le choix d'offrir ou non Facebook (action de déploiement du 2026-11-19) en décide l'urgence.
 - Mesure (2026-12-24, 14ddaf304, mesureur) : relu `DeletionStepUpService::sendCode`, `AccountDeletionController::sendStepUpCode` et `AccountDeletionDialog` ; test temporaire (retiré ; base de test, charge 4 sur 8 cœurs, vrai pilote Socialite, réseau du fournisseur doublé), profil Facebook sans adresse → 200, `email` et `phone` nuls ; `step-up` → 202 « un code vient d'être envoyé à votre adresse e-mail », la notification vise le seul canal `mail`, et son envoi réel ne produit aucun courriel (témoin, compte avec adresse : un) ; supprimer sans code → 422 `step_up_code`. L'écran passe alors à « code envoyé » (lu). Le constat tient. Sans effet tant que `FACEBOOK_*` est vide (relevé du 2026-11-19, non repris). Classement : V2, le correctif change la réponse d'un step-up, dont le 202 invariant est voulu et écrit dans le contrôleur ; et V7, le refus est un texte neuf. Recommandation : sans adresse ni numéro vérifié, 422 avec un code propre (« Ajoutez d'abord une adresse e-mail ou un numéro à votre profil »), aucun code ni délai de renvoi posé ; le compte est celui de l'appelant, ce refus n'apprend rien sur un autre.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 159 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V2 et V7 : la preuve qui permet de supprimer un compte, et un message neuf ».
+- Mesure (2026-12-25, 7ef75d5b3, implementeur) : compte sans adresse, sans numéro ou à numéro non vérifié → 202 sans aucun envoi (2 cas rouges sur 22 avant ; 1 sur 11 au front) → 422 `account_deletion.no_channel` et chemin du profil ; ablation : les mêmes cas redeviennent rouges.
 
 ### Google dit une adresse non vérifiée, et le compte naît avec cette adresse vérifiée
 - Réf : P296.05
