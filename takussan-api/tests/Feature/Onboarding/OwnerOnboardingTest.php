@@ -15,6 +15,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Activitylog\Models\Activity;
 use Tests\Support\ReadsPhoneCodes;
 use Tests\TestCase;
@@ -294,6 +295,35 @@ class OwnerOnboardingTest extends TestCase
         foreach (['payout_approval_threshold', 'pending_payout_threshold', 'bank_csv_mapping', 'settings', 'metadata'] as $cle) {
             $this->assertArrayNotHasKey($cle, $agenceRendue);
         }
+    }
+
+    /** @return array<string, array{string}> */
+    public static function statutsFermes(): array
+    {
+        return ['bloqué' => ['blocked'], 'parti' => ['inactive']];
+    }
+
+    /**
+     * P305.01 (TCK-3585) — la fin d'assistant est rejouable : elle relevait elle-même le profil que l'agence avait
+     * fermé. Refusée avant toute écriture, code compris : un code juste n'est pas consommé.
+     */
+    #[DataProvider('statutsFermes')]
+    public function test_la_fin_de_l_assistant_ne_releve_pas_un_profil_ferme(string $statut): void
+    {
+        $user = User::factory()->create(['phone' => '+221770000000', 'phone_verified_at' => null]);
+        $owner = OwnerProfile::factory()->create(['user_id' => $user->id, 'status' => $statut]);
+        Sanctum::actingAs($user);
+
+        $this->postJson('/api/owner/onboard/complete', [
+            'owner_profile_id' => $owner->id,
+            'phone_otp' => ['code' => $this->issuePhoneCode($user)],
+        ])->assertStatus(409)
+            ->assertJsonPath('code', 'invitation.profile_unavailable')
+            ->assertCookieMissing('active_profile_id');
+
+        $this->assertSame($statut, $owner->fresh()->status->value);
+        $this->assertNull($user->fresh()->phone_verified_at);
+        $this->assertFalse(Activity::query()->where('event', 'owner_onboarding_completed')->exists());
     }
 
     public function test_endpoints_require_authentication(): void

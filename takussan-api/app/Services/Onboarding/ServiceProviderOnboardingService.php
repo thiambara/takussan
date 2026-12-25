@@ -60,6 +60,14 @@ class ServiceProviderOnboardingService
             'onboarding.service_provider_suspended',
         );
 
+        // P305.01 (TCK-3585) — la fin d'assistant est rejouable : elle ne relève pas un profil que l'agence a fermé.
+        // Même refus que l'acceptation (TCK-2192), AVANT toute écriture, vérification du code comprise.
+        abort_code_unless(
+            in_array($sp->status, [ServiceProviderProfileStatus::Draft, ServiceProviderProfileStatus::Active], true),
+            409,
+            'invitation.profile_unavailable',
+        );
+
         // OTP gate. Bypass when the user is already phone-verified — the
         // wizard pre-verifies in step 1 and may re-submit on retries.
         $code = (string) data_get($payload, 'phone_otp.code');
