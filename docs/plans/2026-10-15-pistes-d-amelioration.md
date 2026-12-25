@@ -7688,7 +7688,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### « Nouveau bail » est offert au bailleur, qui ne peut avoir aucun locataire à y mettre
 - Réf : P309.02
-- Statut : validé — après P309.01 : le bailleur choisit le locataire parmi les clients de ses propres réservations et de ses baux, sans accès au CRM ni création de fiche ; sans aucun client à proposer, l'écran le dit et renvoie vers l'agence ; tests : la liste ne rend que ces clients ; client hors liste → refus ; textes en `fr` et `en`, texte français en `wo` ; spec : ADR-0031, amendée par la session
+- Statut : fait · TCK-3699
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/app/(dashboard)/app/leases/(liste)/page.tsx:27-29,42-47`, `takussan-web/src/components/leases/CreateLeaseForm.tsx:1047-1068`, `takussan-api/app/Policies/CustomerPolicy.php` (`create`), `takussan-api/app/Services/Model/LeaseService.php:146-148`
 - Constat :
@@ -7700,6 +7700,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : décider qui saisit le locataire d'un bailleur. Soit il choisit parmi les clients de ses réservations et de ses baux passés, sans lire le reste du CRM ; soit il crée une fiche pour ce bail seul ; soit le geste ne lui est offert que depuis une candidature (P309.01), et l'écran le dit. Test : le parcours du bailleur joué avec les seules fiches que ses routes lui donnent.
 - Mesure (2026-12-25, 6814b54bb, mesureur) : relu les lignes citées, exactes ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis simulés, charge 4 à 9 sur 8 cœurs), bailleur avec puis sans agence, candidat accepté sur son bien → `GET /api/customers` 200 et 0 fiche, `POST /api/customers` 403. Lus, non joués : le bouton montré à tout bailleur (`page.tsx`), et le lien « Ajouter un locataire » vers `/app/customers/new`, que le formulaire ne montre qu'à qui n'est pas du personnel. Les fiches ajoutées avant TCK-591, ou par un bailleur aussi du personnel, restent à vérifier : `ClientsLisibles` les lui laisse lire (lu). Le constat tient pour ce qui est joué. Classement : V7, la Piste offre trois options et chacune change ce que voit le bailleur ; les deux premières touchent aussi V2 et V3. Recommandation : traiter P309.01 d'abord, puis laisser le bailleur choisir parmi les clients de ses réservations et de ses baux, sans lui ouvrir le CRM.
 - Mesure (2026-12-25, 432879f25, humain) : décision 193 du porteur du 2026-12-25 (« Je valide les pistes »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : qui saisit le locataire d'un bailleur, trois options ».
+- Mesure (2026-12-25, 72f6ff1d5, implementeur) : reproduit : aucune liste ouverte au bailleur (404), client de ses réservations refusé au bail → `ClientCiteTest` (liste, recherche, bail 201 pour les siens, 403 pour tout autre) et `CreateLeaseForm.locataires-du-bailleur` ; ablations : borne de l'agence → 1 rouge, exception de `LeaseService` → 2, formulaire → 1.
 
 ### Les pièces d'un client s'ouvrent, et se partagent par lien public, à l'agent à qui sa fiche est refusée
 - Réf : P309.03
