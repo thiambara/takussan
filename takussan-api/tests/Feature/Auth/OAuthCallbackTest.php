@@ -134,7 +134,7 @@ class OAuthCallbackTest extends TestCase
 
         Socialite::shouldReceive('driver->stateless->user')->andReturn($socialUser);
 
-        $this->getJson('/api/auth/oauth/google/callback?code=abc&state=valid')
+        $this->withHeader('Accept-Language', 'fr')->getJson('/api/auth/oauth/google/callback?code=abc&state=valid')
             ->assertStatus(409)
             ->assertJsonPath('code', 'auth.oauth_email_taken')
             // P296.01 (TCK-3596) — le message ne renvoie qu'à des gestes qui existent.
