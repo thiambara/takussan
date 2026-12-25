@@ -4433,6 +4433,7 @@
         "terminee": "Terminée"
       },
       "visite": {
+        "autreCreneau": "Autre créneau",
         "aConfirmer": "À confirmer",
         "annulee": "Annulée",
         "confirmee": "Confirmée",
@@ -14265,6 +14266,7 @@
         "aFixerBureau": "{tranche} — à fixer"
       },
       "autres": {
+        "autreCreneau": "Autre créneau",
         "titre": "Autres gestes",
         "replanifier": "Replanifier",
         "replanifierPrevenu": "Changer le jour : {prenom} est prévenu",
@@ -26795,6 +26797,10 @@
       "hebdoFaitTexte": "Vous recevrez au plus un message par semaine. Chacun garde son lien de désinscription."
     },
     "action": {
+      "heurePassee": {
+        "titre": "L’heure de la visite est passée",
+        "texte": "Elle n’a pas été confirmée à temps. Écrivez à l’agence sur WhatsApp pour choisir un autre moment."
+      },
       "metaTitre": "Une action vous attend",
       "mention": "Lien personnel",
       "pied": "Ce lien ne sert qu’une fois, et pour un temps limité. Pour tout le reste, répondez à l’agence dans votre conversation WhatsApp.",

@@ -1010,6 +1010,8 @@ return [
         'reschedule_inactive' => 'Seule une visite en attente ou confirmée peut changer de créneau.',
         'slot_overlap' => 'Une autre visite confirmée occupe déjà ce créneau sur ce bien.',
         'staff_only' => 'Seul le personnel de l\'agence du bien peut confirmer, clore, annuler ou déplacer cette visite.',
+        // TCK-3763 (P325.05) — l'heure fixée est passée, la visite n'a pas été confirmée.
+        'time_passed' => 'Cette visite n\'a pas été confirmée et son heure est passée : fixez une nouvelle heure pour la confirmer.',
         // TCK-2502 — confirmer une visite demandée par tranche, c'est en fixer l'heure.
         'time_required' => 'Cette visite a été demandée pour une tranche de la journée : fixez l\'heure pour la confirmer.',
     ],

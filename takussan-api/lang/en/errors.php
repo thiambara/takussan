@@ -1010,6 +1010,8 @@ return [
         'reschedule_inactive' => 'Only a pending or confirmed visit can change slot.',
         'slot_overlap' => 'Another confirmed visit already covers this slot on this property.',
         'staff_only' => 'Only the staff of the property\'s agency can confirm, complete, cancel or move this visit.',
+        // TCK-3763 (P325.05) — l'heure fixée est passée, la visite n'a pas été confirmée.
+        'time_passed' => 'This visit was not confirmed and its time has passed: set a new time to confirm it.',
         // TCK-2502 — confirmer une visite demandée par tranche, c'est en fixer l'heure.
         'time_required' => 'This visit was requested for a time of day: set the time to confirm it.',
     ],

@@ -16,6 +16,7 @@ import { nomAffichable } from '@/lib/identite';
 import { jourADakar } from '@/lib/journee/journee';
 import { useConfirmerDepuisLAccueil } from '@/lib/queries/accueil';
 import { cn } from '@/lib/utils';
+import { heureDeVisitePassee } from '@/lib/visites/heure-passee';
 import { jourEnClair } from '@/lib/visites/planification';
 import type { PropertyVisit } from '@/types/visit';
 
@@ -27,6 +28,8 @@ import type { PropertyVisit } from '@/types/visit';
  * heure ; une TRANCHE se confirme à une heure libre de son agent (`ConfirmerALHeure`), et « Autre
  * créneau » ouvre la fiche sur le choix de l'heure. Un refus de l'API (403) retire le geste : la
  * rangée mène à la visite. Tout autre échec (créneau pris) se dit, la rangée reste.
+ *
+ * TCK-3763 — l'heure fixée passée, il ne reste qu'« Autre créneau ».
  *
  * TCK-2869 — l'accueil du bailleur monte la même rangée (`pour="bailleur"`) : seul le détail change,
  * « Proposée par Sokhna Sène · visiteur : Pape Gueye » (maquette `app-accueil` e2, bureau).
@@ -109,7 +112,7 @@ export function LigneDeVisite({
             {voir(t('autreCreneau'), `/app/visits/${v.id}?heure=autre`)}
             {tranche ? (
               <ConfirmerALHeure v={v} proposees={proposees.heures} etat={proposees.etat} enCours={confirmer.isPending} onConfirmer={onConfirmer} taille="table" />
-            ) : (
+            ) : heureDeVisitePassee(v) ? null : (
               <Button
                 variant="secondary"
                 className="h-8 px-3 text-ui font-semibold"

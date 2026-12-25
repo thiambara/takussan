@@ -36,6 +36,7 @@ import { jourEnClair } from '@/lib/visites/planification';
 import { cn } from '@/lib/utils';
 import type { CustomerDetail } from '@/types/customer';
 import type { Task } from '@/types/pipeline';
+import { heureDeVisitePassee, lienAutreHeure } from '@/lib/visites/heure-passee';
 
 /**
  * TCK-2589 — le RÉSUMÉ de la fiche client (maquette `app-clients-fiche` a, « Résumé + fil ») : la
@@ -91,10 +92,12 @@ function ConfirmerLaVisite({ visite }: { readonly visite: ProchaineVisite }) {
   const messageErreur = useMessageErreurApi();
   const confirmer = useConfirmVisit(visite.id);
   if (!visite.confirmable) return null;
-  if (visite.aTranche) {
+  // TCK-3763 — une heure passée ne se confirme plus : elle se fixe de nouveau.
+  const passee = !visite.aTranche && heureDeVisitePassee({ scheduled_at: visite.at });
+  if (visite.aTranche || passee) {
     return (
       <Link
-        href={`/app/visits/${visite.id}`}
+        href={passee ? lienAutreHeure(visite.id) : `/app/visits/${visite.id}`}
         className="inline-flex h-11 flex-none items-center justify-center rounded-xl bg-primary px-3 text-sm font-semibold text-primary-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring"
       >
         {t('fixerLHeure')}

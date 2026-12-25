@@ -83,6 +83,15 @@ class GestesDeLaVisite
         return Gate::forUser($user)->allows('confirm', $visit);
     }
 
+    /**
+     * TCK-3763 (P325.05, décision du porteur) — l'heure fixée est passée : la confirmer telle quelle est refusé
+     * (`visit.time_passed`), en fixer une à venir reste ouvert. Une tranche n'a pas d'heure ({@see self::ecrireLaConfirmation()}).
+     */
+    public static function heurePassee(PropertyVisit $visit): bool
+    {
+        return $visit->preferred_window === null && $visit->scheduled_at?->isPast() === true;
+    }
+
     /** Clore (« Terminer ») : ceux qui gèrent la visite, sur une visite vivante. */
     public static function peutClore(User $user, PropertyVisit $visit): bool
     {
@@ -326,7 +335,8 @@ class GestesDeLaVisite
 
     /**
      * La confirmation sous verrou : la visite relue (bien, puis visite), son statut rejugé
-     * (`visit.not_scheduled_confirm`), l'heure exigée pour une tranche (`visit.time_required`), le
+     * (`visit.not_scheduled_confirm`), l'heure exigée pour une tranche (`visit.time_required`) ou une heure
+     * passée (`visit.time_passed`), le
      * chevauchement du bien et l'agent libre, puis l'écriture. Deux confirmations simultanées ne
      * passent plus toutes deux (TCK-075 AC2).
      */
@@ -341,6 +351,8 @@ class GestesDeLaVisite
             // la confirmer, c'est la fixer. Sans heure, le début de tranche serait confirmé comme
             // un rendez-vous réel, et les rappels partiraient pour lui.
             abort_code_if($fresh->preferred_window !== null && $scheduledAt === null, 422, 'visit.time_required');
+            // TCK-3763 — le visiteur lisait « confirmée » pour un jour écoulé.
+            abort_code_if($scheduledAt === null && self::heurePassee($fresh), 422, 'visit.time_passed');
 
             $start = $scheduledAt !== null ? Carbon::instance($scheduledAt) : null;
             $this->scheduling->assertNoOverlap($fresh, $start, lockForUpdate: true);
