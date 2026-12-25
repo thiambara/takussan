@@ -7405,7 +7405,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Police agrandie, fenêtre moyenne : « Écrire » sur la fiche d'un bien n'ouvre rien
 - Réf : P307.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3637
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/context/ChatDraftContext.tsx:49-66`, `takussan-web/src/components/chat-widget/CorpsDuWidget.tsx:180-226`, `takussan-web/src/app/[locale]/(public)/properties/[slug]/PropertyDetailContent.tsx:151`
 - Constat :
@@ -7417,10 +7417,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; banc.
 - Piste : le seuil `md` en `rem` dans `src/lib/seuils-d-ecran.ts`, lu par les deux fichiers, qui sortent de la dette. Garde : fenêtre de 1000 px et police de 24 px simulées, « Écrire » mène à la messagerie.
 - Mesure (2026-12-25, d89f2360d, mesureur) : relu les lignes citées, exactes ; banc temporaire (retiré : vrais composants, styles et polices servis par Vite, hors de leurs pages, API et navigation doublées, Chrome sans fenêtre à la police du profil réglée à 16, 20 et 24 px, charge 10 à 16 sur 8 cœurs), « Écrire » appelé par `ouvrirChatBien` → à 900 px (police de 20 et de 24) et à 1000 px (24) : aucune navigation, panneau dans la page à 0 × 0. Témoins à 16 px, 900 et 1000 : panneau visible, « Envoyer » atteint. Essai, le seuil en `(width < 48rem)` dans les deux fichiers : ces trois cas mènent à `/app/messages?property=…`, et rien ne bouge à 16 px. Le constat tient en entier. Classement : A1, le commentaire de `ChatDraftContext` écrit que ce seuil est « le même » que le `md` de Tailwind, et que sous lui on navigue ; correctif : ce seuil en `rem` dans `seuils-d-ecran.ts`, lu par les deux fichiers, ceux qui n'ont plus de seuil en pixels sortant de la dette de `seuils-en-rem.test.ts`.
+- Mesure (2026-12-25, d81d040c4, implementeur) : fenêtre simulée de 900 px (police de 20 et 24) et 1000 px (24), ancien code → « Écrire » ne navigue pas, 3 rouges ; seuil `md` en `rem` dans le contexte et le panneau → la messagerie s'ouvre, verts ; les deux fichiers sortent de la dette de `seuils-en-rem.test.ts`.
 
 ### Police à 24 px sur un portable : le bouton « Envoyer » du premier message est sous le bord du panneau
 - Réf : P307.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3637
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/chat-widget/CorpsDuWidget.tsx:24,171-172,191-200,226-238`, `takussan-web/src/components/messages/PropertyDraftChatView.tsx:150-183`
 - Constat :
@@ -7432,6 +7433,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; banc et capture.
 - Piste : dimensions du panneau en `rem`, bornées par la fenêtre, et zone du milieu qui défile ; seuil `lg` en `rem`. Attention : passer le seul seuil en `rem` remonte le panneau et réduit sa hauteur, donc cache davantage le bouton. Garde : test du seuil, et relevé au navigateur à 1366 × 768 et 24 px.
 - Mesure (2026-12-25, d89f2360d, mesureur) : relu les lignes citées, exactes ; banc temporaire (retiré : vrais composants, styles et polices servis par Vite, hors de leurs pages, API et navigation doublées, Chrome sans fenêtre à la police du profil réglée à 16, 20 et 24 px, charge 10 à 16 sur 8 cœurs) → 1366 × 768 à 24 px : panneau de 206 à 726, « Envoyer » de 763 à 817, hors du panneau et non cliquable, « Visiter » couvert ; Tab le fait remonter de 654 à 708. De même à 1180 × 800 et 24 px ; à 20 px, seul « Visiter » est couvert. À 1600 × 900 et 24 px, le bouton est là. Entrée pour envoyer : lu, non joué. Essai : panneau en `22.5rem` sur `32.5rem`, bornés par la fenêtre, zone du milieu qui rétrécit et défile, seuils `md` et `lg` en `rem` ici et dans `PropertyMobileBottomBar`, dock en `rem` (P307.07) → « Envoyer » et « Visiter » atteints à 1180 et 1366, à 20 comme à 24 px, et positions inchangées à 16 px. Le constat tient en entier. Classement : A1, TCK-3428 a déjà fixé que le panneau se pose au-dessus de la barre basse et se réduit d'autant ; correctif : celui de l'essai, à faire avec P307.01 et P307.07, dont il dépend.
+- Mesure (2026-12-25, d81d040c4, implementeur) : ancien code, 1366 × 768 et 1180 × 800 à 24 px, 1180 à 20 → le panneau ne se pose pas au-dessus de la barre basse, et ses cotes sont en pixels, 4 rouges ; panneau en `rem`, zone du milieu qui défile, seuils `lg` en `rem` ici et dans `PropertyMobileBottomBar` → verts. Essai au navigateur : celui du mesureur, mêmes valeurs, non rejoué.
 
 ### Police à 24 px : dans `/app`, le bouton « Réduire la barre » sort de la colonne et passe sous la page
 - Réf : P307.03
@@ -7493,7 +7495,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Police à 24 px : « Messagerie » se pose sur le bas du comparateur, parce que le dock compte en pixels
 - Réf : P307.07
-- Statut : retenu · autonome
+- Statut : fait · TCK-3637
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/components/floating-dock/useFloatingDockSlot.ts:84-136`, `takussan-web/src/components/chat-widget/reserve.ts:10-13`, `takussan-web/src/components/compare/CompareFloatingBar.tsx:36-48`, `takussan-web/src/components/search/OutilsFlottantsDeListe.tsx:16`, `takussan-web/src/app/[locale]/(public)/properties/[slug]/components/PropertyMobileBottomBar.tsx:19,62-75`
 - Constat :
@@ -7504,6 +7506,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; banc et capture.
 - Piste : déclarer les hauteurs en `rem` et composer le `calc()` en `rem`, sans rien mesurer : la décision du dock tient. Garde : test pur de `computeBottom`.
 - Mesure (2026-12-25, d89f2360d, mesureur) : relu les lignes citées, exactes ; banc temporaire (retiré : vrais composants, styles et polices servis par Vite, hors de leurs pages, API et navigation doublées, Chrome sans fenêtre à la police du profil réglée à 16, 20 et 24 px, charge 10 à 16 sur 8 cœurs), deux biens au comparateur → 1600 × 900 à 24 px : lanceur de 800 à 876, comparateur fini à 809, 9 px de chevauchement, « Comparer (2) » entier ; à 1366 à 20 px, 677 contre 681, sans contact. Barre basse de la fiche : 73, 91 et 109 px mesurés à 16, 20 et 24 px pour 73 déclarés ; à 1366 à 24 px elle s'affiche, alors que sa place n'est réservée que sous 1024 pixels (lu). Essai, le total des hauteurs rendu en `rem` (÷ 16) dans `computeBottom` : comparateur fini à 781 à 24 px et à 795 à 20 px, inchangé à 16 px. `OutilsFlottantsDeListe` : lu, non joué. Le constat tient en entier. Classement : A1, `CorpsDuWidget` et `PropertyMobileBottomBar` écrivent que ces éléments s'empilent sans se couvrir, et que la place réservée suit le `lg:hidden` de la barre ; correctif : celui de l'essai, plus le seuil `lg` de la barre basse en `rem`, sans rien mesurer dans la page.
+- Mesure (2026-12-25, d81d040c4, implementeur) : ancien code → `computeBottom` rend des pixels, 9 tests du dock rouges ; hauteurs déclarées rendues en `rem` (÷ 16) et place de la barre basse réservée sous `lg` en `rem` → verts, valeurs égales à 16 px ; le dock ne mesure toujours rien.
 
 ## Angle 308 — Codes et compteurs consommés avant un geste qui échoue
 
