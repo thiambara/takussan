@@ -29,7 +29,7 @@ Réf : **P316.03** du fichier de pistes. Huit écrans naviguent après la répon
 
 ## Décision du porteur (déléguée)
 
-> validé (délégué) — un seul hook de fin d'envoi, employé par les huit écrans cités : la navigation (`router.push`, et le `router.refresh` qui la suit) ne part que si l'écran est encore monté ; sinon la personne reste où elle est, et un toast de succès dit « C'est enregistré » avec un lien « Ouvrir » vers la page où l'écran l'aurait menée, 10 secondes ; clés neuves en `fr` et `en`, le `wo` portant le texte français ; l'assistant d'un bien qui lève déjà son toast n'en lève pas un second ; le nettoyage des brouillons et les avertissements déjà en place (photos non envoyées) ne changent pas ; tests : démontage pendant l'envoi → aucun `push`, l'avis et son lien se lisent, et sans démontage → `push` comme aujourd'hui, sans avis
+> validé (délégué) — un seul hook de fin d'envoi, employé par les huit écrans cités : la navigation (`router.push`, et le `router.refresh` qui la suit) ne part que si l'écran est encore monté ; sinon la personne reste où elle est, et un toast de succès dit « C'est enregistré » avec un lien « Ouvrir » vers la page où l'écran l'aurait menée, 10 secondes ; clés neuves en `fr` et `en`, le `wo` portant le texte français ; l'assistant d'un bien qui lève déjà son toast n'en lève pas un second ; le nettoyage des brouillons et les avertissements déjà en place (photos non envoyées) ne changent pas ; tests : démontage pendant l'envoi → aucun `push`, l'avis et son lien se lisent, et sans démontage → `push` comme aujourd'hui, sans avis ; reste : les autres écrans qui naviguent après une attente, la garde sur tout le code, et l'échec d'un envoi ou d'une demande de signature appris après le départ
 
 ## Delta à produire
 
