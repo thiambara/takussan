@@ -151,6 +151,8 @@ export type Lease = {
   settlement?: SettlementDuBail | null;
   /** La question que l'envoi en signature et l'activation attendent ; `null` quand le bail ne commence pas dans le passé. */
   settlement_question?: QuestionDeReprise | null;
+  /** TCK-3758 (ADR-0152) — les mois signalés sans loyer (`AAAA-MM`), à qui peut les émettre. Détail seul. */
+  missing_rent_months?: readonly string[];
   created_at: string;
 };
 
@@ -225,6 +227,8 @@ export interface LeaseAbilities {
   readonly add_payment?: boolean;
   /** TCK-3011 — générer l'échéancier d'un bail actif dont aucun loyer n'est émis. */
   readonly generate_schedule?: boolean;
+  /** TCK-3758 (ADR-0152) — des mois sont signalés sans loyer (`missing_rent_months`), et le lecteur peut les émettre. */
+  readonly issue_missing_rents?: boolean;
   /** TCK-3011 — envoyer, ou renvoyer, en signature : un brouillon ou un bail qui l'attend. */
   readonly request_signature?: boolean;
   /** TCK-3011 — signer le contrat figé, pour un rôle que le lecteur tient et n'a pas encore signé. */

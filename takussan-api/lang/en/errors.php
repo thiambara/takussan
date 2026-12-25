@@ -514,6 +514,8 @@ return [
         // TCK-2753 (r0) — un bail échu ne se renouvelle ni sur un bien supprimé, ni au nom d'un bailleur parti.
         'renewal_property_deleted' => 'This lease\'s property has been deleted: the lease can no longer be renewed. Create a new lease on one of the agency\'s properties.',
         'renewal_owner_departed' => 'This lease\'s owner has left the agency, or their access is suspended: the lease can no longer be renewed in their name.',
+        // ADR-0152 § 5 (TCK-3758)
+        'month_not_missing' => 'One of these months is not reported without rent, or its rent has just been issued: reload the lease.',
         'schedule_exists' => 'The payment schedule has already been generated.',
         // ADR-0152 (TCK-3756)
         'settled_month_out_of_range' => 'The last settled month must be between :from and :to, as YYYY-MM, or “none” if there is none.',

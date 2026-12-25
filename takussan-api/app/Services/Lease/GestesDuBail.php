@@ -52,6 +52,7 @@ final class GestesDuBail
         'request_early_termination', 'cancel_early_termination', 'update', 'attach_guarantor', 'abandon',
         'request_signature', 'sign', 'add_document', 'download_contract', 'leave_review', 'give_notice',
         'rent_review_force', 'mark_property_rented', 'mark_property_sold', 'edit_terms',
+        'issue_missing_rents',
     ];
 
     public function __construct(private readonly LeasePolicy $policy) {}
@@ -85,6 +86,7 @@ final class GestesDuBail
             'mark_property_rented' => $this->peutPasserLeBienLoue($lecteur, $bail),
             'mark_property_sold' => $this->peutPasserLeBienVendu($lecteur, $bail),
             'edit_terms' => $this->peutModifierLesTermes($lecteur, $bail),
+            'issue_missing_rents' => $lecteur->can('recordPayment', $bail) && LoyersManquants::mois($bail) !== [],
         ];
     }
 

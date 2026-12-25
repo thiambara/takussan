@@ -6460,7 +6460,8 @@
         "abandonner": "Abandon the draft",
         "abandonEmpeche": "This draft carries a recorded due, such as a deposit: it cannot be abandoned. Cancel or refund it first.",
         "abandonEmpecheEtatDesLieux": "A committed inventory — sent for signature, signed or disputed — has been drawn up on this draft: it cannot be abandoned, as the inventory cannot disappear with it.",
-        "encaisserMontant": "Record {montant}"
+        "encaisserMontant": "Record {montant}",
+        "loyersManquants": "Issue missing rents"
       },
       "dossier": {
         "titre": "The file",
@@ -6567,6 +6568,14 @@
         "commercial_rent": "Commercial",
         "seasonal_rent": "Seasonal",
         "sale": "Sale"
+      },
+      "loyersManquants": {
+        "titre": "Issue missing rents",
+        "aide": "No rent was issued for these months. Tick the ones that are due: each is written at the rent in force that month, payable from today. The tenant is notified.",
+        "mois": "Months without rent",
+        "emettre": "{n, plural, =0 {Issue} one {Issue # rent} other {Issue # rents}}",
+        "enCours": "Issuing…",
+        "emis": "{n, plural, one {# rent issued} other {# rents issued}}"
       }
     },
     "abandon": {
@@ -25458,7 +25467,7 @@
         },
         "schedule_gap": {
           "title": "{count, plural, one {One month without rent: lease {reference}} other {# months without rent: lease {reference}}}",
-          "body": "{count, plural, one {No rent was issued in {from} for lease {reference} ({property}). It is not created automatically: record it if it is due.} other {No rent was issued for # months of lease {reference} ({property}), between {from} and {to}. They are not created automatically: record those that are due.}}"
+          "body": "{count, plural, one {No rent was issued in {from} for lease {reference} ({property}). It is not created automatically: issue it from the lease page if it is due.} other {No rent was issued for # months of lease {reference} ({property}), between {from} and {to}. They are not created automatically: issue those that are due from the lease page.}}"
         },
         "rent_reviewed_landlord": {
           "title": "Rent reviewed: {reference}",

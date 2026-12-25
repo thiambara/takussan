@@ -16,6 +16,7 @@ use App\Services\Lease\GestesDuBail;
 use App\Services\Lease\LandlordSignatory;
 use App\Services\Lease\LeaseDefaults;
 use App\Services\Lease\LeaseSignatureService;
+use App\Services\Lease\LoyersManquants;
 use App\Services\Lease\RentReviewSchedule;
 use App\Services\Lease\RentReviewService;
 use App\Services\Lease\RepriseDuBail;
@@ -224,6 +225,9 @@ class LeaseResource extends BaseResource
                 'deposit' => RepriseDuBail::cautionDemandee($this->resource),
                 'declared' => RepriseDuBail::dejaDeclaree($this->resource),
             ] : null),
+            // ADR-0152 § 5 (TCK-3758) — les mois signalés sans loyer, à qui peut les émettre.
+            'missing_rent_months' => $this->when($this->viewer !== null && $this->viewer->can('recordPayment', $this->resource),
+                fn (): array => LoyersManquants::mois($this->resource)),
             'created_at' => $this->iso($this->created_at),
         ];
 

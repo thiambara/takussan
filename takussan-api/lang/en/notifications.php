@@ -1092,7 +1092,7 @@ return [
             // TCK-3627 (P299.03) — à l'agence, une fois par mois manquant.
             'schedule_gap' => [
                 'title' => '{1} One month without rent: lease :reference|[0,*] :count months without rent: lease :reference',
-                'body' => '{1} No rent was issued in :from for lease :reference (:property). It is not created automatically: record it if it is due.|[0,*] No rent was issued for :count months of lease :reference (:property), between :from and :to. They are not created automatically: record those that are due.',
+                'body' => '{1} No rent was issued in :from for lease :reference (:property). It is not created automatically: issue it from the lease page if it is due.|[0,*] No rent was issued for :count months of lease :reference (:property), between :from and :to. They are not created automatically: issue those that are due from the lease page.',
                 'sms' => '{1} Takussan: no rent issued in :from for lease :reference.|[0,*] Takussan: :count months without rent issued for lease :reference, between :from and :to.',
             ],
         ],

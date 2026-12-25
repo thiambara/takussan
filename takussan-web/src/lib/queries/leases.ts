@@ -668,6 +668,21 @@ export function useGenerateSchedule(leaseId: number) {
   );
 }
 
+/** TCK-3758 (ADR-0152 § 5) — émettre les loyers des mois signalés que l'agence choisit (`AAAA-MM`). */
+export function useIssueMissingRents(leaseId: number) {
+  return useApiMutation<ApiResponse<{ payments_created: number }>, { readonly months: readonly string[] }>(
+    { path: cheminApi`/api/leases/${leaseId}/missing-rents`, method: 'POST' },
+    {
+      relireSurErreur: true,
+      invalidate: [
+        ['leases', 'list'],
+        ['leases', 'detail', leaseId],
+        ['leases', 'payments', leaseId],
+      ],
+    },
+  );
+}
+
 export type CreateGuarantorPayload = {
   first_name: string;
   last_name: string;

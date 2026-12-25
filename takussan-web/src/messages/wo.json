@@ -5184,7 +5184,8 @@
         "abandonner": "Abandonner le brouillon",
         "abandonEmpeche": "Ce brouillon porte une échéance saisie, comme une caution : il ne s'abandonne pas. Annulez ou remboursez-la d'abord.",
         "abandonEmpecheEtatDesLieux": "Un état des lieux engagé — envoyé en signature, signé ou contesté — est établi sur ce brouillon : il ne s'abandonne pas, l'état des lieux ne disparaît pas avec lui.",
-        "encaisserMontant": "Encaisser {montant}"
+        "encaisserMontant": "Encaisser {montant}",
+        "loyersManquants": "Émettre des loyers manquants"
       },
       "dossier": {
         "titre": "Le dossier",
@@ -5291,6 +5292,14 @@
         "commercial_rent": "Commercial",
         "seasonal_rent": "Saisonnier",
         "sale": "Vente"
+      },
+      "loyersManquants": {
+        "titre": "Émettre des loyers manquants",
+        "aide": "Aucun loyer n’a été émis pour ces mois. Cochez ceux qui sont dus : chacun est écrit au loyer en vigueur ce mois-là, à payer à partir d’aujourd’hui. Le locataire est prévenu.",
+        "mois": "Mois sans loyer",
+        "emettre": "{n, plural, =0 {Émettre} one {Émettre # loyer} other {Émettre # loyers}}",
+        "enCours": "Émission…",
+        "emis": "{n, plural, one {# loyer émis} other {# loyers émis}}"
       }
     },
     "abandon": {
@@ -25458,7 +25467,7 @@
         },
         "schedule_gap": {
           "title": "{count, plural, one {Un mois sans loyer : bail {reference}} other {# mois sans loyer : bail {reference}}}",
-          "body": "{count, plural, one {Aucun loyer n’a été émis en {from} pour le bail {reference} ({property}). Il n’est pas créé d’office : saisissez-le s’il est dû.} other {Aucun loyer n’a été émis pour # mois du bail {reference} ({property}), entre {from} et {to}. Ils ne sont pas créés d’office : saisissez ceux qui sont dus.}}"
+          "body": "{count, plural, one {Aucun loyer n’a été émis en {from} pour le bail {reference} ({property}). Il n’est pas créé d’office : émettez-le depuis la fiche du bail s’il est dû.} other {Aucun loyer n’a été émis pour # mois du bail {reference} ({property}), entre {from} et {to}. Ils ne sont pas créés d’office : émettez ceux qui sont dus depuis la fiche du bail.}}"
         },
         "rent_reviewed_landlord": {
           "title": "Loyer révisé : {reference}",

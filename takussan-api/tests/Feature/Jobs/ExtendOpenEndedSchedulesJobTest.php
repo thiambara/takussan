@@ -15,6 +15,7 @@ use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\User;
+use App\Services\Lease\LoyersManquants;
 use App\Services\Lease\RentReviewService;
 use App\Services\Model\LeaseService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -233,5 +234,70 @@ class ExtendOpenEndedSchedulesJobTest extends TestCase
         $this->passer('2026-12-11 03:20:00');
         $this->assertGreaterThan(12, $premier->payments()->count());
         $this->assertCount(2, $this->avis($this->admin));
+    }
+
+    // ── ADR-0152 § 5 (P324.02, TCK-3758) — l'agence émet les mois signalés qu'elle choisit ──────
+
+    public function test_un_mois_signale_s_emet_une_seule_fois_au_loyer_d_alors(): void
+    {
+        $bail = $this->bail();
+        $this->passer('2026-10-10 03:20:00');
+        $this->travelTo('2026-10-12 10:00:00');
+        // Une révision enregistrée depuis, au 1er novembre : juillet et septembre se demandent à l'ancien loyer.
+        app(RentReviewService::class)->review($bail->fresh(), $this->admin, ['new_rent' => 120_000, 'reason' => 'révision annuelle', 'effective_date' => '2026-11-01']);
+        $this->actingAs($this->admin, 'sanctum');
+        $this->getJson("/api/leases/{$bail->id}")->assertOk()
+            ->assertJsonPath('data.abilities.issue_missing_rents', true)
+            ->assertJsonPath('data.missing_rent_months', ['2026-06', '2026-07', '2026-08', '2026-09']);
+
+        $this->postJson("/api/leases/{$bail->id}/missing-rents", ['months' => ['2026-07', '2026-09']])->assertOk()->assertJsonPath('data.payments_created', 2);
+        $this->postJson("/api/leases/{$bail->id}/missing-rents", ['months' => ['2026-07']])->assertStatus(422)->assertJsonPath('code', 'lease.month_not_missing');
+
+        $juillet = LeasePayment::query()->where('lease_id', $bail->id)->whereDate('period_start', '2026-07-01')->sole();
+        $this->assertSame([100_000.0, '2026-07-31', '2026-10-12', PaymentStatus::Pending], [
+            (float) $juillet->amount, $juillet->period_end->toDateString(), $juillet->due_date->toDateString(), $juillet->status,
+        ]);
+        $this->getJson("/api/leases/{$bail->id}")->assertJsonPath('data.missing_rent_months', ['2026-06', '2026-08']);
+        $this->assertSame(0, $this->passer('2026-10-13 03:20:00'), 'la tâche ne remet rien et ne signale rien de neuf');
+        $this->assertCount(1, $this->avis($this->admin));
+    }
+
+    public function test_un_mois_non_signale_ne_s_emet_pas_et_store_reste_ferme_aux_loyers(): void
+    {
+        $bail = $this->bail();
+        $this->passer('2026-10-10 03:20:00');
+        $this->actingAs($this->admin, 'sanctum');
+        $avant = LeasePayment::query()->where('lease_id', $bail->id)->count();
+
+        // Un mois déjà émis, un mois hors du bail, et un lot dont un seul mois est signalé : rien ne s'écrit.
+        foreach ([['2026-05'], ['2025-04'], ['2026-07', '2026-10']] as $mois) {
+            $this->postJson("/api/leases/{$bail->id}/missing-rents", ['months' => $mois])->assertStatus(422)->assertJsonPath('code', 'lease.month_not_missing');
+        }
+        $this->postJson("/api/leases/{$bail->id}/payments", [
+            'payment_type' => 'rent', 'amount' => 100_000, 'due_date' => '2026-07-05', 'period_start' => '2026-07-01', 'period_end' => '2026-07-31',
+        ])->assertStatus(422)->assertJsonPath('code', 'lease_payment.type_from_schedule');
+
+        $this->assertSame($avant, LeasePayment::query()->where('lease_id', $bail->id)->count());
+    }
+
+    public function test_un_mois_declare_regle_n_est_ni_signale_ni_emis(): void
+    {
+        $bail = $this->bail();
+        LeasePayment::query()->where('lease_id', $bail->id)->whereDate('period_start', '>=', '2026-01-01')->forceDelete();
+        $bail->forceFill(['rent_settled_until' => '2026-08-01', 'settlement_declared_at' => now()])->save();
+
+        $this->passer('2026-10-10 03:20:00');
+
+        $this->assertSame(['2026-09'], LoyersManquants::mois($bail->fresh()));
+        $this->assertEquals(['from' => '2026-09', 'to' => '2026-09'], array_intersect_key($this->avis($this->admin)->sole()->params, ['from' => 0, 'to' => 0]));
+    }
+
+    public function test_un_etranger_au_bail_n_emet_rien(): void
+    {
+        $bail = $this->bail();
+        $this->passer('2026-10-10 03:20:00');
+        $this->actingAs(User::factory()->create(), 'sanctum');
+
+        $this->postJson("/api/leases/{$bail->id}/missing-rents", ['months' => ['2026-07']])->assertForbidden();
     }
 }

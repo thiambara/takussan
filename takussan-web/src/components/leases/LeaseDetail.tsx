@@ -73,6 +73,7 @@ import { LeaseSignaturePanel } from './LeaseSignaturePanel';
 import { AbandonnerLeBrouillon } from './fiche/AbandonnerLeBrouillon';
 import { CarteCaution, CarteDuree, CarteLoyer, totalDuDeLEcheance } from './fiche/CartesDuBail';
 import { useRelanceDeLaFiche } from './fiche/RelanceDuLoyer';
+import { LoyersManquants } from './fiche/LoyersManquants';
 import { FeuilleDeRevision } from './fiche/FeuilleDeRevision';
 import { FeuilleDesTermes } from './fiche/FeuilleDesTermes';
 import { FeuilleDesGarants, nomDuGarant, useEtatDeLaPiece } from './fiche/FeuilleDesGarants';
@@ -641,6 +642,7 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
           libelle={[nomLocataire, lease.property?.title].filter(Boolean).join(' · ') || reference}
         />
       ) : null}
+      {ouvert === 'loyersManquants' ? <LoyersManquants leaseId={lease.id} mois={lease.missing_rent_months ?? []} onFermer={fermerLeGeste} /> : null}
       {a?.record_payment ? (
         <LeasePaymentDialog
           leaseId={lease.id}
@@ -783,6 +785,7 @@ const ICONES: Record<GesteSecondaire, typeof Wallet> = {
   document: Plus,
   restituer: Banknote,
   generer: CalendarPlus,
+  loyersManquants: CalendarPlus,
   preavis: Send,
   resilier: LogOut,
   abandonner: Trash2,
