@@ -14,15 +14,15 @@ sans-agence POST api/auth/phone/verify-code — le compte de la personne
 sans-agence POST api/auth/register — le compte de la personne
 sans-agence POST api/auth/reset-password — le compte de la personne
 sans-agence POST api/auth/verify-email/{id}/{hash} — le compte de la personne
-ouverte POST api/invitations/{token}/accept — le sort des invitations d'une agence suspendue est P295.08
+refusee POST api/invitations/{token}/accept — l'invitation attend la levée, 410 (InvitationService::lookupActiveInvitation)
 sans-agence POST api/notifications/digest/unsubscribe/{user} — la préférence de la personne
 ouverte POST api/pay/{token}/initiate — un loyer dû reste dû (ADR-0048 § 5)
 ouverte POST api/pay/{token}/verify — le même paiement, à son retour
 hors-ligne POST api/public/agents/{slug}/contact-lead — la fiche d'agent d'une agence suspendue n'est plus publique
 sans-agence POST api/public/geo/resolve-link — n'écrit rien
-ouverte POST api/public/invitations/{token}/code — le sort des invitations d'une agence suspendue est P295.08
-ouverte POST api/public/invitations/{token}/renewal-request — le sort des invitations d'une agence suspendue est P295.08
-ouverte POST api/public/invitations/{token}/verify — le sort des invitations d'une agence suspendue est P295.08
+refusee POST api/public/invitations/{token}/code — l'invitation attend la levée, 410 (InvitationService::lookupActiveInvitation)
+refusee POST api/public/invitations/{token}/renewal-request — l'invitation attend la levée, 410 (InvitationService::lookupActiveInvitation)
+refusee POST api/public/invitations/{token}/verify — l'invitation attend la levée, 410 (InvitationService::lookupActiveInvitation)
 sans-agence POST api/public/properties/search-journal — la mesure d'audience de la plateforme
 sans-agence POST api/public/properties/sponsored-impressions — la mesure d'audience de la plateforme
 hors-ligne POST api/public/properties/{slug}/contact-click — le bien d'une agence suspendue n'est plus public
