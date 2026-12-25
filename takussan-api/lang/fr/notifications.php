@@ -564,6 +564,12 @@ return [
                 'body' => 'L\'adresse e-mail de votre compte, jamais vérifiée, a été confirmée par son titulaire : elle a été retirée de votre compte. Vous entrez toujours avec votre numéro, et vous pouvez ajouter une autre adresse depuis votre profil.',
                 'sms' => 'Takussan : l\'adresse e-mail non vérifiée de votre compte a été retirée : son titulaire l\'a confirmée. Vous entrez avec ce numéro.',
             ],
+            // TCK-3602 — dans la cloche et par e-mail, à la réinitialisation du mot de passe.
+            'social_unlinked' => [
+                'title' => 'Connexion par Google ou Facebook retirée',
+                'body' => 'Votre mot de passe a été réinitialisé, et l\'adresse e-mail de votre compte n\'avait jamais été vérifiée : la connexion par Google ou Facebook a été retirée. Entrez avec votre e-mail et votre nouveau mot de passe.',
+                'sms' => 'Takussan : votre mot de passe a été réinitialisé, et la connexion par Google ou Facebook a été retirée de votre compte.',
+            ],
             // TCK-2926 (ADR-0124 § 6) — l'admin rappelle au membre d'activer la double authentification.
             'two_factor_reminder' => [
                 'title' => 'Activez la double authentification',

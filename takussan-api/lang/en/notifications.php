@@ -559,6 +559,12 @@ return [
                 'body' => 'The email address on your account, never verified, was confirmed by its owner: it was removed from your account. You can still sign in with your number, and you can add another address from your profile.',
                 'sms' => 'Takussan: the unverified email address on your account was removed: its owner confirmed it. You can still sign in with this number.',
             ],
+            // TCK-3602 — dans la cloche et par e-mail, à la réinitialisation du mot de passe.
+            'social_unlinked' => [
+                'title' => 'Google or Facebook sign-in removed',
+                'body' => 'Your password was reset, and your account\'s email address had never been verified: Google or Facebook sign-in was removed. Sign in with your email and your new password.',
+                'sms' => 'Takussan: your password was reset, and Google or Facebook sign-in was removed from your account.',
+            ],
             // TCK-2926 (ADR-0124 § 6) — l'admin rappelle au membre d'activer la double authentification.
             'two_factor_reminder' => [
                 'title' => 'Turn on two-factor authentication',

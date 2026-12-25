@@ -24795,6 +24795,10 @@
         "email_released": {
           "title": "Adresse e-mail retirée de votre compte",
           "body": "L'adresse e-mail de votre compte, jamais vérifiée, a été confirmée par son titulaire : elle a été retirée de votre compte. Vous entrez toujours avec votre numéro, et vous pouvez ajouter une autre adresse depuis votre profil."
+        },
+        "social_unlinked": {
+          "title": "Connexion par Google ou Facebook retirée",
+          "body": "Votre mot de passe a été réinitialisé, et l'adresse e-mail de votre compte n'avait jamais été vérifiée : la connexion par Google ou Facebook a été retirée. Entrez avec votre e-mail et votre nouveau mot de passe."
         }
       },
       "invitation": {

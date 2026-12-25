@@ -24795,6 +24795,10 @@
         "email_released": {
           "title": "Email address removed from your account",
           "body": "The email address on your account, never verified, was confirmed by its owner: it was removed from your account. You can still sign in with your number, and you can add another address from your profile."
+        },
+        "social_unlinked": {
+          "title": "Google or Facebook sign-in removed",
+          "body": "Your password was reset, and your account's email address had never been verified: Google or Facebook sign-in was removed. Sign in with your email and your new password."
         }
       },
       "invitation": {
