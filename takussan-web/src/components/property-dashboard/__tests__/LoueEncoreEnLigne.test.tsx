@@ -186,6 +186,19 @@ describe('les demandes encore ouvertes', () => {
     expect(within(dialogue).queryByText(T.demandes.aide)).toBeNull();
   });
 
+  // TCK-3777 (P327.10) — « Vendu » annule les engagements des conversations, « Loué » non : seul le premier le dit.
+  it.each([
+    ['sold', true],
+    ['rented', false],
+  ] as const)('dialogue « %s » : la phrase sur les engagements y est (%s)', async (statut, dite) => {
+    ouvertes = { bookings: [{ ...SEJOUR, kind: 'offer' }], visits: [] };
+    rendre(<PasserLeBienDialog propertyId={47} title="Studio à Ouakam" statut={statut} open onOpenChange={() => {}} />);
+    const dialogue = await screen.findByRole('dialog', { name: T[statut].titre });
+    const phrase = within(dialogue).queryByText(/S’il reste des engagements en cours sur ce bien dans vos conversations, ils seront annulés\./);
+    expect(phrase !== null).toBe(dite);
+    expect(await within(dialogue).findByText(/^Rien de cette liste n’est refusé ni annulé d’office\./)).toBeInTheDocument();
+  });
+
   describe.each([
     ['En maintenance', 'under_maintenance'],
     ['Indisponible', 'unavailable'],

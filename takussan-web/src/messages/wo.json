@@ -30037,7 +30037,7 @@
     },
     "sold": {
       "titre": "Passer ce bien en « Vendu » ?",
-      "corps": "Le bien <b>{title}</b> ne sera plus visible sur le site. Les personnes qui l’ont en favori seront prévenues. S’il est en Vedette, les jours pleins restants vous sont rendus en crédits.",
+      "corps": "Le bien <b>{title}</b> ne sera plus visible sur le site. Les personnes qui l’ont en favori seront prévenues. S’il est en Vedette, les jours pleins restants vous sont rendus en crédits. S’il reste des engagements en cours sur ce bien dans vos conversations, ils seront annulés.",
       "passer": "Passer le bien en « Vendu »",
       "fait": "Le bien est passé en « Vendu »."
     },
@@ -30061,7 +30061,7 @@
     },
     "demandes": {
       "titre": "Encore ouvert sur ce bien",
-      "aide": "Rien n’est refusé ni annulé d’office. Cochez ce que vous voulez clore : chaque personne est prévenue.",
+      "aide": "Rien de cette liste n’est refusé ni annulé d’office. Cochez ce que vous voulez clore : chaque personne est prévenue.",
       "aideSejours": "Un séjour confirmé s’annule depuis sa fiche.",
       "echec": "Une demande n’a pas pu être close. Le statut du bien n’a pas changé."
     },

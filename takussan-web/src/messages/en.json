@@ -30037,7 +30037,7 @@
     },
     "sold": {
       "titre": "Mark this property as “Sold”?",
-      "corps": "<b>{title}</b> will no longer be visible on the site. People who saved it as a favorite will be notified. If it is Featured, the remaining full days are returned to you as credits.",
+      "corps": "<b>{title}</b> will no longer be visible on the site. People who saved it as a favorite will be notified. If it is Featured, the remaining full days are returned to you as credits. Any commitments still open on this property in your conversations will be cancelled.",
       "passer": "Mark property as “Sold”",
       "fait": "The property is now marked as “Sold”."
     },
@@ -30061,7 +30061,7 @@
     },
     "demandes": {
       "titre": "Still open on this property",
-      "aide": "Nothing is declined or cancelled automatically. Tick what you want to close: each person is notified.",
+      "aide": "Nothing in this list is declined or cancelled automatically. Tick what you want to close: each person is notified.",
       "aideSejours": "A confirmed stay is cancelled from its own page.",
       "echec": "One request could not be closed. The property status has not changed."
     },
