@@ -233,6 +233,8 @@ final class NotificationClassification
         'lease.overlaps_confirmed_stays' => [self::B, true],
         // TCK-2642 — au bailleur : son loyer a changé, il est informé (le geste est fait).
         'lease.rent_reviewed_landlord' => [self::P, false],
+        // TCK-3753 — de même : une nouvelle durée et un loyer, déjà décidés.
+        'lease.renewed_landlord' => [self::P, false],
         // TCK-3627 — « Saisissez ceux qui sont dus. »
         'lease.schedule_gap' => [self::P, true],
         // TCK-2913 — l'état des lieux signé, son PDF prêt : une information, comme le bail signé.

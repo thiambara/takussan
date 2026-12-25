@@ -198,7 +198,7 @@ class LeaseRenewalService
                 ->event('lease_created')
                 ->log('lease_created');
 
-            LeaseRenewed::dispatch($parent->fresh(), $child->fresh(), $changes);
+            LeaseRenewed::dispatch($parent->fresh(), $child->fresh(), $changes, $actor);
 
             // TCK-596 — un enfant qui naît `active` produit son échéancier, comme une activation,
             // après validation de la transaction : sans lui, ni relance ni pénalité tant que

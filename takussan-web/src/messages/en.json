@@ -25404,6 +25404,11 @@
         "overlaps_confirmed_stays": {
           "title": "Lease over confirmed stays: {property}",
           "body": "{count, plural, one {Lease {reference} for {property} is active, and # confirmed stay falls on its dates, from {start_date} to {end_date}. Nothing was cancelled: please contact the guest.} other {Lease {reference} for {property} is active, and # confirmed stays fall on its dates, the first from {start_date} to {end_date}. Nothing was cancelled: please contact the guests.}}"
+        },
+        "renewed_landlord": {
+          "title": "Lease renewed: {reference}",
+          "body": "Your lease for {property} has been renewed under reference {reference}, from {start_date} to {end_date}, at a rent of {rent}.",
+          "body_unnamed": "Your lease for {property} has been renewed under reference {reference} from {start_date}, with no end date, at a rent of {rent}."
         }
       },
       "impersonation": {

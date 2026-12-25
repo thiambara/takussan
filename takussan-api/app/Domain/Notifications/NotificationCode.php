@@ -248,6 +248,9 @@ enum NotificationCode: string
     /** TCK-2642 — le loyer d'un bail a été révisé : le bailleur en est prévenu, comme le locataire. */
     case LeaseRentReviewedLandlord = 'lease.rent_reviewed_landlord';
 
+    /** TCK-3753 (P321.07) — l'agence a renouvelé le bail sans signature à recueillir : le bailleur en est prévenu. */
+    case LeaseRenewedLandlord = 'lease.renewed_landlord';
+
     /** TCK-3627 (P299.03) — des mois passés d'un bail sans fin n'ont aucun loyer : à l'agence, une fois. */
     case LeaseScheduleGap = 'lease.schedule_gap';
 
@@ -484,7 +487,7 @@ enum NotificationCode: string
             self::PropertyCalendarConflict, self::PropertyCalendarFeedFailing => NotificationType::System,
             self::LeaseSignatureRequested, self::LeaseSignedByParty,
             self::LeaseSignatureCompleted, self::LeaseOverlapsConfirmedStays => NotificationType::Lease,
-            self::LeaseRentReviewedLandlord /* TCK-2642 */, self::LeaseScheduleGap /* TCK-3627 */ => NotificationType::Lease,
+            self::LeaseRenewedLandlord /* TCK-3753 */, self::LeaseRentReviewedLandlord /* TCK-2642 */, self::LeaseScheduleGap /* TCK-3627 */ => NotificationType::Lease,
             self::InventorySignatureRequested, self::InventoryDisputed, self::InventorySignatureWithdrawn, self::InventorySignedPdfAvailable /* TCK-2913 */ => NotificationType::Lease,
             self::PayoutAwaitingApproval, self::PayoutDue, self::PayoutProcessed, self::PayoutFailed,
             self::PayoutMethodAdded, self::PayoutMethodUpdated, self::PayoutMethodRemoved,
@@ -513,6 +516,8 @@ enum NotificationCode: string
             self::LeasePaymentSettledOnline => 'lease_payment_received',
             // TCK-2642 — l'interrupteur de l'avis du locataire (`LeaseRentReviewedNotification`).
             self::LeaseRentReviewedLandlord => 'lease_rent_reviewed',
+            // TCK-3753 — de même : l'interrupteur de `LeaseRenewedNotification`.
+            self::LeaseRenewedLandlord => 'lease_renewed',
             self::BookingCreated, self::BookingRequestedUndated => 'booking_request',
             self::BookingConfirmed, self::BookingRejected, self::BookingCancelled,
             self::BookingRecordedOnBehalf /* TCK-2579 : côté client, comme la suite de sa demande */,
@@ -727,6 +732,8 @@ enum NotificationCode: string
             self::InventorySignatureRequested, self::InventoryDisputed, self::InventorySignatureWithdrawn, self::InventorySignedPdfAvailable => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT],
             // TCK-2642
             self::LeaseRentReviewedLandlord => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'old' => self::PARAM_MONEY, 'new' => self::PARAM_MONEY, 'effective_date' => self::PARAM_DATE],
+            // TCK-3753 — `end_date` nul : un bail sans fin ({@see self::unnamedParams()}).
+            self::LeaseRenewedLandlord => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'start_date' => self::PARAM_DATE, 'end_date' => self::PARAM_DATE, 'rent' => self::PARAM_MONEY],
             // TCK-3627 — `from` et `to` : le premier et le dernier mois sans loyer.
             self::LeaseScheduleGap => ['count' => self::PARAM_COUNT, 'reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'from' => self::PARAM_MONTH, 'to' => self::PARAM_MONTH],
             self::PayoutAwaitingApproval, self::PayoutDue => ['reference' => self::PARAM_TEXT, 'amount' => self::PARAM_MONEY],
@@ -837,6 +844,8 @@ enum NotificationCode: string
             // TCK-2717 — le contact du visiteur, retiré de l'avis au bailleur d'un bien d'agence quand la
             // visite est née avec une fiche (`VisitNotifier::params`) : la phrase sans lui, pas « — ».
             self::VisitRequested, self::VisitRequestedWindow => ['contact'],
+            // TCK-3753 — un bail renouvelé sans date de fin.
+            self::LeaseRenewedLandlord => ['end_date'],
             default => [],
         };
     }

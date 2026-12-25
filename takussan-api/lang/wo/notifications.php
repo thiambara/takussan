@@ -1049,6 +1049,13 @@ return [
         ],
         // TCK-596 (ADR-0042 §9) — signature du bail.
         'lease' => [
+            // TCK-3753 (P321.07) — au bailleur, quand l'agence renouvelle sans signature à recueillir.
+            'renewed_landlord' => [
+                'title' => 'Bail renouvelé : :reference',
+                'body' => 'Votre bail pour :property est renouvelé sous la référence :reference, du :start_date au :end_date, pour un loyer de :rent.',
+                'body_unnamed' => 'Votre bail pour :property est renouvelé sous la référence :reference à partir du :start_date, sans date de fin, pour un loyer de :rent.',
+                'sms' => 'Takussan : bail :reference renouvelé à partir du :start_date, loyer de :rent.',
+            ],
             'signature_requested' => [
                 'title' => 'Bayle bu ñuy xaatimal : :reference',
                 'body' => 'Bayle :reference bu :property pare na. Jàngal kontraa bi, te xaatimal ko ak kood bi ngay jot.',

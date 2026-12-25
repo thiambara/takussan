@@ -25404,6 +25404,11 @@
         "overlaps_confirmed_stays": {
           "title": "Bail sur des séjours confirmés : {property}",
           "body": "{count, plural, one {Le bail {reference} de {property} est actif, et # séjour confirmé tombe sur ses dates, du {start_date} au {end_date}. Rien n’a été annulé : à vous de voir avec le voyageur.} other {Le bail {reference} de {property} est actif, et # séjours confirmés tombent sur ses dates, le premier du {start_date} au {end_date}. Rien n’a été annulé : à vous de voir avec les voyageurs.}}"
+        },
+        "renewed_landlord": {
+          "title": "Bail renouvelé : {reference}",
+          "body": "Votre bail pour {property} est renouvelé sous la référence {reference}, du {start_date} au {end_date}, pour un loyer de {rent}.",
+          "body_unnamed": "Votre bail pour {property} est renouvelé sous la référence {reference} à partir du {start_date}, sans date de fin, pour un loyer de {rent}."
         }
       },
       "impersonation": {

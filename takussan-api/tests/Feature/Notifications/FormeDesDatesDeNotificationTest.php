@@ -46,6 +46,7 @@ use App\Services\Booking\BookingCounterOfferService;
 use App\Services\Booking\PropertyCalendarSyncService;
 use App\Services\Documents\DocumentExpiryReminder;
 use App\Services\Kyc\KycExpiryService;
+use App\Services\Lease\LeaseRenewalService;
 use App\Services\Lease\RentReviewService;
 use App\Services\Model\BookingService;
 use App\Services\Model\LeaseService;
@@ -111,6 +112,8 @@ class FormeDesDatesDeNotificationTest extends TestCase
         NotificationCode::AgencyMemberDeletionRequested,
         // TCK-2642 — l'avis de révision au bailleur.
         NotificationCode::LeaseRentReviewedLandlord,
+        // TCK-3753 — l'avis de renouvellement au bailleur.
+        NotificationCode::LeaseRenewedLandlord,
         // TCK-2783 — le rappel d'expiration d'une pièce.
         NotificationCode::DocumentExpiringSoon,
         // TCK-2849 — la visite confirmée par le bailleur, à l'agent.
@@ -413,6 +416,20 @@ class FormeDesDatesDeNotificationTest extends TestCase
         ]);
 
         $this->assertFormes(NotificationCode::LeaseRentReviewedLandlord);
+    }
+
+    /** TCK-3753 — le renouvellement sans signature : `start_date` et `end_date` en date. */
+    public function test_le_renouvellement_au_bailleur(): void
+    {
+        $lease = Lease::factory()->active()->create([
+            'landlord_id' => User::factory()->create()->id,
+            'start_date' => now()->subYear()->toDateString(),
+            'end_date' => now()->addMonth()->toDateString(),
+        ]);
+
+        app(LeaseRenewalService::class)->renew($lease, ['end_date' => now()->addYear()->toDateString()], User::factory()->create());
+
+        $this->assertFormes(NotificationCode::LeaseRenewedLandlord);
     }
 
     /** TCK-2873 — la contre-offre sur une offre d'achat : `valid_until` est un jour. */
