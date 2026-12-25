@@ -2,6 +2,7 @@
 
 - **Statut** : Accepté ; **amendé le 2026-12-23** (couper le lien d'export, en fin de document)
 - **Amendé aussi le 2026-12-25** : un bail en cours occupe les nuits, à la réservation comme à l'export (cf. le dernier amendement)
+- **Amendé enfin le 2026-12-25** : l'export d'un bien archivé ou vendu reste ouvert tant qu'une nuit y est prise (§ 5) (cf. le dernier amendement)
 - **Date** : 2026-10-08
 - **Tickets** : [TCK-596](../backlog/tickets/done/TCK-596-cycle-locatif-conge-annulation-signature-edl.md) (O12)
 - **Précise** : [ADR-0031](0031-personnel-de-l-agence-et-cloisonnement-des-bailleurs.md) (qui modifie
@@ -141,3 +142,15 @@ Le § 3 ne connaissait que la régénération. S'y ajoutent :
    mêmes nuits.
 3. **Un bail activé sur un séjour déjà confirmé prévient l'agence**, sans refus ni annulation : une personne tranche, comme au
    point 6.
+
+## Amendement du 2026-12-25 — l'export survit au bien archivé ou vendu tant qu'une nuit y est prise (§ 5)
+
+Piste P327.08, validée par la session sur la délégation du porteur du 2026-12-23. Archiver ou vendre un bien coupait son export au même
+instant : un séjour confirmé ici disparaissait du flux que lit l'autre plateforme, qui pouvait revendre ces nuits.
+
+1. **L'export d'un bien archivé ou vendu reste à 200 tant qu'il lui reste un séjour confirmé non terminé ou un bail en cours.** Il ne sert
+   alors que ces plages, pas les blocages manuels. Il rend 404 ensuite.
+2. **L'import, la synchronisation et l'ajout d'un flux restent fermés** dès l'archivage ou la vente, comme avant.
+3. Un lien coupé reste coupé.
+
+Ce que l'autre plateforme fait d'un flux en 404 n'est pas établi : aucun texte officiel trouvé. La règle évite d'en dépendre.
