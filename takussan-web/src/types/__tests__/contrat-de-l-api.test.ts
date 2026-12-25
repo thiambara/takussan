@@ -40,7 +40,7 @@ const CONTRATS: Readonly<Record<string, Contrat>> = {
     ressource: 'app/Http/Resources/BookingPaymentResource.php',
     exceptions: {
       refundable: [RESERVATION, "'refundable' => $gestes", 'ajoutée à chaque paiement par la fiche (`paiementsServis`)'],
-      abilities: [RESERVATION, "'abilities' => ['pay' =>", 'ajoutée à chaque paiement par la fiche (`paiementsServis`)'],
+      abilities: [RESERVATION, "'abilities' => $this->droits(['pay' =>", 'ajoutée à chaque paiement par la fiche (`paiementsServis`)'],
     },
   },
   Lease: {
