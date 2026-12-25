@@ -24989,6 +24989,10 @@
         "schedule_issued": {
           "title": "Your payment schedule is available",
           "body": "The payment schedule for your lease of {property} has been issued. First payment: {amount}, due on {due_date}."
+        },
+        "deposit_received_landlord": {
+          "title": "Deposit received: {property}",
+          "body": "{tenant} paid the {amount} deposit for {property}. It is held until the end of the lease: it is not rent and is not paid out to you."
         }
       },
       "payment": {
@@ -25714,7 +25718,8 @@
         "lease_payment": {
           "overdue_landlord": "Unpaid rents",
           "received_landlord": "Rents received",
-          "settled_online": "Payments received"
+          "settled_online": "Payments received",
+          "deposit_received_landlord": "Deposits received"
         },
         "message": {
           "received": "New messages"

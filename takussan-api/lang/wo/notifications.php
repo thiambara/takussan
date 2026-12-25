@@ -423,6 +423,11 @@ return [
                 'body' => ':tenant fey na :amount ngir :property.',
                 'sms' => 'Takussan : :tenant fey na :amount (:property).',
             ],
+            'deposit_received_landlord' => [
+                'title' => 'Caution reçue : :property',
+                'body' => ':tenant a versé la caution de :amount pour :property. Elle est détenue jusqu\'à la fin du bail : elle n\'est pas un loyer et ne vous est pas reversée.',
+                'sms' => 'Takussan : caution de :amount reçue de :tenant (:property), détenue jusqu\'à la fin du bail.',
+            ],
             'settled_online' => [
                 'title' => 'Fey bi agsi na : :property',
                 'body' => 'Sa fey bu :amount ngir :property agsi na. Sa kitaas mi ngi ci sa bérab.',

@@ -428,6 +428,11 @@ return [
                 'body' => ':tenant a payé :amount pour :property.',
                 'sms' => 'Takussan : :tenant a payé :amount (:property).',
             ],
+            'deposit_received_landlord' => [
+                'title' => 'Caution reçue : :property',
+                'body' => ':tenant a versé la caution de :amount pour :property. Elle est détenue jusqu\'à la fin du bail : elle n\'est pas un loyer et ne vous est pas reversée.',
+                'sms' => 'Takussan : caution de :amount reçue de :tenant (:property), détenue jusqu\'à la fin du bail.',
+            ],
             'settled_online' => [
                 'title' => 'Paiement reçu : :property',
                 'body' => 'Votre paiement de :amount pour :property a bien été reçu. Votre quittance est disponible dans votre espace.',

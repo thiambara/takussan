@@ -24989,6 +24989,10 @@
         "schedule_issued": {
           "title": "Votre échéancier est disponible",
           "body": "L’échéancier de votre bail pour {property} est émis. Premier paiement : {amount}, dû le {due_date}."
+        },
+        "deposit_received_landlord": {
+          "title": "Caution reçue : {property}",
+          "body": "{tenant} a versé la caution de {amount} pour {property}. Elle est détenue jusqu’à la fin du bail : elle n’est pas un loyer et ne vous est pas reversée."
         }
       },
       "payment": {
@@ -25714,7 +25718,8 @@
         "lease_payment": {
           "overdue_landlord": "Loyers impayés",
           "received_landlord": "Loyers reçus",
-          "settled_online": "Paiements reçus"
+          "settled_online": "Paiements reçus",
+          "deposit_received_landlord": "Cautions reçues"
         },
         "message": {
           "received": "Nouveaux messages"
