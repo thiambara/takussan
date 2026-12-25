@@ -161,7 +161,7 @@ beforeEach(() => {
   brouillon.etat.flush.mockResolvedValue({ ok: true, ecrit: true });
   brouillon.etat.clear.mockResolvedValue(undefined);
   page.entreeParTelephone = true;
-  page.preparerLEspace.mockResolvedValue('pret');
+  page.preparerLEspace.mockResolvedValue({ pret: 'agent:7' });
   tel.demander.mockResolvedValue({ attente: 60, codeApercu: '123456' });
   tel.verifier.mockResolvedValue({ token: 't', user: NEUF, is_new_account: true });
   profil.ecrire.mockImplementation(async (p: Record<string, unknown>) => ({ ok: true, user: { ...NEUF, ...p } }));
@@ -264,7 +264,7 @@ describe('PropertyWizard au bureau — le panneau de compte (TCK-2601, AC5)', ()
     // TCK-2602 — l'espace particulier créé ou rendu actif : l'écran « en ligne », plus la fiche.
     await waitFor(() => expect(routeur.push).toHaveBeenCalledWith('/app/properties/42/en-ligne'));
     expect(profil.ecrire).toHaveBeenCalledWith({ first_name: 'Awa', last_name: 'Diop', phone_whatsapp: false });
-    expect(pub.publier).toHaveBeenCalledWith(42, { acceptTerms: true });
+    expect(pub.publier).toHaveBeenCalledWith(42, { acceptTerms: true }, 'agent:7');
   });
 
   it('la page est prévenue : verrouillée feuille ouverte (ses sorties attendent), déverrouillée refermée', async () => {
@@ -292,13 +292,13 @@ describe('PropertyWizard au bureau — le panneau de compte (TCK-2601, AC5)', ()
     expect(page.surVerrou).toHaveBeenLastCalledWith(false);
 
     // La session est ouverte : « Publier » rejuge l'espace SANS feuille — le verrou tient pendant.
-    let repondre: (r: 'pret') => void = () => {};
+    let repondre: (r: { pret: string }) => void = () => {};
     page.preparerLEspace.mockImplementationOnce(() => new Promise((ok) => (repondre = ok)));
     await user.click(screen.getByRole('button', { name: 'Publier l’annonce' }));
     await waitFor(() => expect(page.preparerLEspace).toHaveBeenCalledTimes(2));
     expect(screen.queryByRole('region', { name: 'Dernière étape : votre numéro' })).not.toBeInTheDocument();
     expect(page.surVerrou).toHaveBeenLastCalledWith(true);
-    await act(async () => repondre('pret'));
+    await act(async () => repondre({ pret: 'agent:7' }));
     // TCK-2602 — l'espace particulier créé ou rendu actif : l'écran « en ligne », plus la fiche.
     await waitFor(() => expect(routeur.push).toHaveBeenCalledWith('/app/properties/42/en-ligne'));
   });

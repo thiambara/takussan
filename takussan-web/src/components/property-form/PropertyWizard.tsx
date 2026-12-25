@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useWatch, type UseFormReturn } from 'react-hook-form';
 import { useRouter } from 'next/navigation';
+import { espaceDeLOnglet, type EspaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import { marquerArriveeDeParcours } from '@/lib/arrivee-de-parcours';
 import { useTranslations } from 'next-intl';
 import { Loader2 } from 'lucide-react';
@@ -213,6 +214,9 @@ function valeursInitiales(): PropertyFormValues {
   };
 }
 
+/** Ce que rend `ModeAnonyme.preparerLEspace` ; `pret` porte l'espace (`agency_admin:7`), que l'onglet n'a pas encore appris. */
+export type EspacePrepare = 'ailleurs' | { readonly pret: string } | { readonly erreur: string };
+
 /**
  * Où en est la reprise du brouillon serveur. Trois états et non un booléen : « on n'a pas encore
  * la réponse » et « la réponse est : aucun brouillon » gouvernent des choses différentes — le
@@ -273,12 +277,12 @@ export interface ModeAnonyme {
    */
   readonly entreeParTelephone: boolean;
   /**
-   * TCK-2601 — une session ouverte, l'espace où publier : `pret` (créé sans question, ou le seul
-   * espace particulier, rendu actif) → l'assistant écrit et publie ici ; `ailleurs` → la page a mené
+   * TCK-2601 — une session ouverte, l'espace où publier : `{ pret }` (créé sans question, ou le seul
+   * espace particulier, rendu actif) → l'assistant écrit et publie dans CET espace (TCK-3724) ; `ailleurs` → la page a mené
    * ailleurs, le brouillon restant ; `{ erreur }` → rien n'est écrit, l'écran le dit. Rejugé à chaque
    * tentative : un espace créé à la première ne se recrée pas à la seconde.
    */
-  readonly preparerLEspace: (valeurs: Partial<PropertyFormValues>, etape: number) => Promise<'pret' | 'ailleurs' | { readonly erreur: string }>;
+  readonly preparerLEspace: (valeurs: Partial<PropertyFormValues>, etape: number) => Promise<EspacePrepare>;
   /**
    * TCK-2601 (AC5) — la feuille de compte est ouverte, ou l'assistant écrit (espace, création,
    * publication) : la page rend inertes ses sorties (« Quitter », la marque, « Effacer ce
@@ -443,6 +447,11 @@ export function AssistantDePublication({
   const ecrireVraiment = useRef(false);
   const [preparation, setPreparation] = useState(false);
   /**
+   * TCK-3724 — l'espace où naît le bien, gardé pour toutes ses écritures, reprise comprise : la création
+   * re-rend la mise en page, qui peut faire passer l'onglet à l'espace du cookie avant les photos.
+   */
+  const espaceDuBien = useRef<EspaceDeLOnglet>(null);
+  /**
    * TCK-2601 (AC3) — les photos d'une annonce venue de `/publish` vivent dans le navigateur où elles
    * ont été ajoutées (ADR-0093) : reprises d'IndexedDB ; absentes (un autre appareil), l'écran le dit —
    * seulement si l'annonce versée a bien été reprise (après une publication ou une purge, rien à dire).
@@ -497,12 +506,14 @@ export function AssistantDePublication({
       // écritures manquantes, pas la création. C'est l'AC7.
       if (idCree !== null) return { id: idCree } as PropertyDetail;
 
+      if (!anonyme) espaceDuBien.current = espaceDeLOnglet();
       const resultat = await createPropertyAction(
         avecBailleur(
           toCreatePayload(values as unknown as PropertyFormPayload),
           bailleurId,
           bailleurInvite?.profileId ?? null,
         ),
+        espaceDuBien.current,
       );
       if (!resultat.ok) {
         throw new ApiError(resultat.status ?? 500, {
@@ -522,7 +533,7 @@ export function AssistantDePublication({
 
       // TCK-633 — un équipement PROPOSÉ (nom hors catalogue) part par le même appel que les autres.
       if ((valeurs.tag_ids?.length || valeurs.tag_names?.length) && !tagsEnvoyes) {
-        const r = await setPropertyTagsAction(bien.id, valeurs.tag_ids ?? [], valeurs.tag_names ?? []);
+        const r = await setPropertyTagsAction(bien.id, valeurs.tag_ids ?? [], valeurs.tag_names ?? [], espaceDuBien.current);
         if (r.ok) setTagsEnvoyes(true);
         else echecs.push(t('partial.tags'));
       }
@@ -540,7 +551,7 @@ export function AssistantDePublication({
           setEnvoiPhotos({ rang: i + 1, total: reduites.length });
           const formData = new FormData();
           formData.append('photos', reduites[i]);
-          const r = await uploadPropertyPhotosAction(bien.id, formData);
+          const r = await uploadPropertyPhotosAction(bien.id, formData, espaceDuBien.current);
           if (r.ok) passees.add(aEnvoyer[i]);
           else premierEchec ??= r.message;
         }
@@ -560,7 +571,7 @@ export function AssistantDePublication({
 
       const contactsValides = contactsSurPlace.filter((c) => c.phone.trim() !== '');
       if (contactsValides.length > 0 && !contactsEnvoyes) {
-        const r = await replacePropertyContactsAction(bien.id, contactsValides);
+        const r = await replacePropertyContactsAction(bien.id, contactsValides, espaceDuBien.current);
         if (r.ok) setContactsEnvoyes(true);
         else echecs.push(tContacts('partial'));
       }
@@ -579,7 +590,7 @@ export function AssistantDePublication({
         // TCK-633 (lot C) — `POST …/publish` porte l'acceptation des CGU que la phrase de
         // `CoordonneesPublication` annonce. Un refus faute de coordonnées ouvre le bloc, sans
         // quitter la publication ; le brouillon reste, et « Publier » rejoue la seule publication.
-        const r = await publishPropertyAction(bien.id, { acceptTerms: true });
+        const r = await publishPropertyAction(bien.id, { acceptTerms: true }, espaceDuBien.current);
         if (!r.ok) {
           setManquants(r.missing);
           setContactEstSoi(r.contactIsSelf);
@@ -849,12 +860,14 @@ export function AssistantDePublication({
     setPreparation(true);
     try {
       const espace = await anonyme.preparerLEspace(form.getValues() as Partial<PropertyFormValues>, index);
-      if (espace === 'pret') {
-        ecrireVraiment.current = true;
-        await handleSubmit();
-      } else if (espace !== 'ailleurs') {
+      if (espace === 'ailleurs') return;
+      if ('erreur' in espace) {
         setAvertissement(espace.erreur);
+        return;
       }
+      ecrireVraiment.current = true;
+      espaceDuBien.current = espace.pret;
+      await handleSubmit();
     } finally {
       setPreparation(false);
     }

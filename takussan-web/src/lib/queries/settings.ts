@@ -68,7 +68,7 @@ export interface FetchIntegrationsParams {
 export async function fetchIntegrations(
   token: string,
   params: FetchIntegrationsParams = {},
-  activeProfileId?: string,
+  activeProfileId?: string | null,
 ): Promise<PaginatedResponse<Integration>> {
   const filter: Record<string, string | number> = {};
   if (params.agencyId) filter.agency_id = params.agencyId;
@@ -88,7 +88,7 @@ export async function fetchIntegrations(
 /** TCK-602 — les champs que chaque fournisseur de paiement exige, pour le formulaire. */
 export async function fetchPaymentProviderSchemas(
   token: string,
-  activeProfileId?: string,
+  activeProfileId?: string | null,
 ): Promise<{ data: PaymentProviderSchema[] }> {
   return apiRequest<{ data: PaymentProviderSchema[] }>('/api/integrations/payment-providers', {
     token,
@@ -99,7 +99,7 @@ export async function fetchPaymentProviderSchemas(
 export async function createIntegration(
   token: string,
   payload: IntegrationFormPayload,
-  activeProfileId?: string,
+  activeProfileId?: string | null,
 ): Promise<Integration> {
   const res = await apiRequest<ApiResponse<Integration>>(`/api/integrations`, {
     method: 'POST',
@@ -114,7 +114,7 @@ export async function updateIntegration(
   token: string,
   integrationId: number,
   payload: Partial<IntegrationFormPayload>,
-  activeProfileId?: string,
+  activeProfileId?: string | null,
 ): Promise<Integration> {
   const res = await apiRequest<ApiResponse<Integration>>(
     cheminApi`/api/integrations/${integrationId}`,
@@ -131,7 +131,7 @@ export async function updateIntegration(
 export async function testIntegration(
   token: string,
   integrationId: number,
-  activeProfileId?: string,
+  activeProfileId?: string | null,
 ): Promise<IntegrationTestResult> {
   const res = await apiRequest<ApiResponse<IntegrationTestResult>>(
     cheminApi`/api/integrations/${integrationId}/test`,
@@ -147,7 +147,7 @@ export async function testIntegration(
 export async function fetchIntegrationWebhookEndpoint(
   token: string,
   integrationId: number,
-  activeProfileId?: string,
+  activeProfileId?: string | null,
 ): Promise<IntegrationWebhookEndpoint> {
   const res = await apiRequest<ApiResponse<IntegrationWebhookEndpoint>>(
     cheminApi`/api/integrations/${integrationId}/webhook-endpoint`,
@@ -160,7 +160,7 @@ export async function fetchIntegrationWebhookEndpoint(
 export async function rotateIntegrationWebhookEndpoint(
   token: string,
   integrationId: number,
-  activeProfileId?: string,
+  activeProfileId?: string | null,
 ): Promise<IntegrationWebhookEndpoint> {
   const res = await apiRequest<ApiResponse<IntegrationWebhookEndpoint>>(
     cheminApi`/api/integrations/${integrationId}/webhook-endpoint`,
@@ -172,7 +172,7 @@ export async function rotateIntegrationWebhookEndpoint(
 export async function deleteIntegration(
   token: string,
   integrationId: number,
-  activeProfileId?: string,
+  activeProfileId?: string | null,
 ): Promise<void> {
   await apiRequest<unknown>(cheminApi`/api/integrations/${integrationId}`, {
     method: 'DELETE',

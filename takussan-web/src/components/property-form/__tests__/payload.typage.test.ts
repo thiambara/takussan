@@ -26,17 +26,17 @@ declare const platComme_le_formulaire: PropertyFormPayload;
 export function refusDuPayloadPlat() {
   return [
     // @ts-expect-error — un payload PLAT ne doit pas compiler (AC2) : `city` au premier niveau.
-    updatePropertyAction(1, platComme_le_formulaire),
+    updatePropertyAction(1, platComme_le_formulaire, null),
     // @ts-expect-error — idem à la création.
-    createPropertyAction(platComme_le_formulaire),
+    createPropertyAction(platComme_le_formulaire, null),
   ];
 }
 
 /** Ce qui doit continuer de compiler : la sortie de `payload.ts`, imbriquée. */
 export function acceptationDuPayloadImbrique() {
   return [
-    updatePropertyAction(1, toUpdatePayload(platComme_le_formulaire)),
-    createPropertyAction(toCreatePayload(platComme_le_formulaire)),
+    updatePropertyAction(1, toUpdatePayload(platComme_le_formulaire), null),
+    createPropertyAction(toCreatePayload(platComme_le_formulaire), null),
   ];
 }
 

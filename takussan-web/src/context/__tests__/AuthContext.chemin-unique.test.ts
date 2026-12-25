@@ -140,7 +140,6 @@ describe('TCK-3690 — la déconnexion voulue finit par un chargement complet', 
   /** Ceux qui ferment une session SANS quitter la page : elle reprend sur place, pour un autre compte ou pour le même. */
   const HORS_DES_MENUS = [
     'src/app/invitations/accept/EntreeDInvitation.tsx',
-    'src/components/auth/GardeDoubleFacteur.tsx',
     'src/components/auth/ReinitialiserSessionClient.tsx',
     'src/components/favorites/SuiviDesFavoris.tsx',
     'src/components/radar-claim/RadarClaimReception.tsx',

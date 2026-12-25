@@ -1,6 +1,8 @@
 'use server';
 
 import { ApiError, apiRequest, refusDAction, type RefusDAction } from '@/lib/api';
+import { espaceDEcriture } from '@/lib/espace-d-ecriture';
+import type { EspaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import { getToken } from '@/lib/session';
 import { segmentDeSlug } from '@/lib/slug-de-bien';
 import { getTranslations } from 'next-intl/server';
@@ -292,6 +294,7 @@ export async function submitAgentContactLead(
 export async function submitReview(
   propertyId: number,
   payload: { rating: number; title?: string; content?: string },
+  espace: EspaceDeLOnglet,
 ): Promise<ActionResult> {
   const token = await getToken();
   if (!token) return authRequise();
@@ -300,6 +303,7 @@ export async function submitReview(
       method: 'POST',
       body: payload,
       token,
+      activeProfileId: await espaceDEcriture(espace),
     });
     return { ok: true };
   } catch (e) {
@@ -315,6 +319,7 @@ export async function submitReview(
 export async function submitReviewReply(
   reviewId: number,
   replyContent: string,
+  espace: EspaceDeLOnglet,
 ): Promise<ActionResult> {
   const token = await getToken();
   if (!token) return authRequise();
@@ -323,6 +328,7 @@ export async function submitReviewReply(
       method: 'POST',
       body: { reply_content: replyContent },
       token,
+      activeProfileId: await espaceDEcriture(espace),
     });
     return { ok: true };
   } catch (e) {

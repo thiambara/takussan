@@ -183,7 +183,7 @@ beforeEach(() => {
   brouillon.etat.error = null;
   brouillon.etat.flush.mockResolvedValue({ ok: true, ecrit: true });
   brouillon.etat.clear.mockResolvedValue(undefined);
-  page.preparerLEspace.mockResolvedValue('pret');
+  page.preparerLEspace.mockResolvedValue({ pret: 'agent:7' });
   google.fournisseurs.mockResolvedValue([
     { provider: 'google', configured: true },
     { provider: 'facebook', configured: false },

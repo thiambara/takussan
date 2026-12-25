@@ -77,6 +77,14 @@ describe('apiRequest côté serveur — profil actif (TCK-1996)', () => {
     expect(enTetes()['X-Active-Profile-Hint']).toBe('owner:9');
   });
 
+  it('un appelant qui dit n’avoir aucun espace (`null`) ne reçoit pas celui du cookie (TCK-3724)', async () => {
+    cookiesPresents.active_profile_id = 'agent:5';
+
+    await apiRequest('/api/customers', { method: 'POST', token: 'jeton', body: {}, activeProfileId: null });
+
+    expect(enTetes()['X-Active-Profile-Hint']).toBeUndefined();
+  });
+
   it('un X-Profile-Id explicite n’est pas doublé d’un indice', async () => {
     cookiesPresents.active_profile_id = 'agent:5';
 

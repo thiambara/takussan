@@ -24,7 +24,7 @@ import { withIntl } from '@/test/intl';
 const actionMock = vi.fn();
 
 vi.mock('@/app/actions/admin-agency', () => ({
-  regenerateAgencyWatermarksAction: (agencyId: number) => actionMock(agencyId),
+  regenerateAgencyWatermarksAction: (...args: unknown[]) => actionMock(...args),
 }));
 
 async function monte() {
@@ -72,7 +72,7 @@ describe('<RegenerateWatermarksCard>', () => {
       await user.click(await screen.findByRole('button', { name: 'Lancer la regénération' }));
 
       await waitFor(() => expect(actionMock).toHaveBeenCalledTimes(1));
-      expect(actionMock).toHaveBeenCalledWith(7);
+      expect(actionMock).toHaveBeenCalledWith(7, null);
       // 202 : le travail part en file. Le libellé dit « se poursuit en arrière-plan », pas
       // « terminé ».
       expect(

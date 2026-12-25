@@ -24,6 +24,9 @@ vi.mock('@/components/layout/SuperAdminShell', () => ({ SuperAdminShell: () => n
 vi.mock('@/components/auth/GardeDoubleFacteur', () => ({ GardeDoubleFacteur: () => null }));
 // TCK-1203 — l'entrée refusée faute de second facteur rend cette page au lieu de la console.
 const EntreeConsoleDoubleFacteur = vi.fn(() => null);
+// P316.04 (TCK-3720) — dix codes refusés à l'entrée ferment la session : l'écran le dit, et mène à la connexion.
+const SessionOuverte = vi.fn(() => null);
+vi.mock('@/components/auth/SessionOuverte', () => ({ SessionOuverte }));
 vi.mock('@/components/auth/EntreeConsoleDoubleFacteur', () => ({ EntreeConsoleDoubleFacteur }));
 // TCK-600 (ADR-0047) — l'entrée de la console se juge sur le geste `platform.console.access`.
 vi.mock('@/lib/platform-abilities', async (original) => ({
@@ -96,8 +99,11 @@ describe('layout super-admin — entrée refusée faute de second facteur (TCK-1
   async function rendu(code: 'two_factor_required' | 'two_factor_step_up_required') {
     fetchPlatformAbilities.mockResolvedValue({ doubleFacteur: code });
     getMeAction.mockResolvedValue(superAdmin({ roles: ['customer'], two_factor_enabled: false }));
-    const arbre = (await SuperAdminLayout({ children: null })) as React.ReactElement<{ children: React.ReactElement<{ code: string }> }>;
-    return arbre.props.children;
+    const arbre = (await SuperAdminLayout({ children: null })) as React.ReactElement<{
+      children: React.ReactElement<{ children: React.ReactElement<{ code: string }> }>;
+    }>;
+    expect(arbre.props.children.type).toBe(SessionOuverte);
+    return arbre.props.children.props.children;
   }
 
   it('un viewer sans 2FA : l’enrôlement lui est demandé, il ne repart pas vers /app', async () => {
@@ -118,9 +124,12 @@ describe('layout super-admin — entrée refusée faute de second facteur (TCK-1
     fetchPlatformAbilities.mockResolvedValue({ doubleFacteur: 'two_factor_step_up_required', niveau: 'support' });
     getMeAction.mockResolvedValue(superAdmin({ roles: [], first_name: 'Awa', last_name: 'Ndiaye', email: 'awa@takussan.sn' }));
     const arbre = (await SuperAdminLayout({ children: null })) as React.ReactElement<{
-      children: React.ReactElement<{ niveau?: string; compte?: { nom: string; email: string | null } }>;
+      children: React.ReactElement<{
+        children: React.ReactElement<{ niveau?: string; compte?: { nom: string; email: string | null } }>;
+      }>;
     }>;
-    expect(arbre.props.children.props.niveau).toBe('support');
-    expect(arbre.props.children.props.compte).toEqual({ nom: 'Awa Ndiaye', email: 'awa@takussan.sn' });
+    const ecran = arbre.props.children.props.children;
+    expect(ecran.props.niveau).toBe('support');
+    expect(ecran.props.compte).toEqual({ nom: 'Awa Ndiaye', email: 'awa@takussan.sn' });
   });
 });

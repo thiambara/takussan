@@ -2406,6 +2406,7 @@
     },
     "session": {
       "titre": "Votre session a expiré",
+      "pageGardee": "Votre page est gardée, avec ce que vous y avez saisi. Reconnectez-vous dans l’onglet qui s’ouvre, puis revenez ici.",
       "reconnecter": "Se reconnecter"
     },
     "missingToken": "Votre session a expiré. Reconnectez-vous.",

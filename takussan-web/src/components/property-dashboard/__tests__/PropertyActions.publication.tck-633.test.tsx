@@ -106,7 +106,7 @@ describe.each(Object.entries(MENUS))('publier depuis « %s » (TCK-633)', (_nom,
     await cliquerPublier(user);
 
     await menu.dit('success', /^Bien publié\.$/);
-    expect(m.publier).toHaveBeenCalledWith(47, { acceptTerms: false });
+    expect(m.publier).toHaveBeenCalledWith(47, { acceptTerms: false }, null);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
@@ -134,7 +134,7 @@ describe.each(Object.entries(MENUS))('publier depuis « %s » (TCK-633)', (_nom,
     expect(within(dialogue).getByTestId('phrase-cgu')).toBeInTheDocument();
     await user.click(await publierDansLaBoite(dialogue));
 
-    await waitFor(() => expect(m.publier).toHaveBeenLastCalledWith(47, { acceptTerms: true }));
+    await waitFor(() => expect(m.publier).toHaveBeenLastCalledWith(47, { acceptTerms: true }, null));
     await menu.dit('success', /^Bien publié\.$/);
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });

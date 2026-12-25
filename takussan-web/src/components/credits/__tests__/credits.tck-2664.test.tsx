@@ -240,7 +240,7 @@ describe('TCK-2664 — la page Crédits', () => {
     expect(confirmation).toHaveTextContent('Deux-pièces rénové');
     await waitFor(() => expect(within(confirmation).getByRole('button', { name: 'Passer le bien en « Loué »' })).toBeEnabled());
     await u.click(within(confirmation).getByRole('button', { name: 'Passer le bien en « Loué »' }));
-    await waitFor(() => expect(updatePropertyStatusAction).toHaveBeenCalledWith(42, 'rented'));
+    await waitFor(() => expect(updatePropertyStatusAction).toHaveBeenCalledWith(42, 'rented', null));
     // Le bien n'est plus en ligne : le parcours se ferme, il n'y a plus rien à mettre en avant.
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Passer ce bien en « Loué » ?' })).toBeNull());
     expect(screen.queryByRole('dialog', { name: 'Mettre un bien en avant' })).toBeNull();

@@ -105,7 +105,7 @@ describe('PropertyList — changer l’agent responsable (TCK-603)', () => {
     await user.click(geste);
 
     await waitFor(() => expect(bulkAssign).toHaveBeenCalledTimes(1));
-    expect(bulkAssign).toHaveBeenCalledWith([1, 2, 3, 4], 8);
+    expect(bulkAssign).toHaveBeenCalledWith([1, 2, 3, 4], 8, null);
     const bilan = await within(barre).findByRole('status');
     expect(bilan).toHaveTextContent(
       "2 biens ont changé d'agent responsable, 1 déjà suivi par cet agent — 1 refusé :",

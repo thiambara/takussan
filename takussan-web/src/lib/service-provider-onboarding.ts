@@ -213,10 +213,12 @@ export async function accepterIntervention(
   token: string,
   maintenanceRequestId: number,
   scheduledAt: string | null,
+  activeProfileId?: string | null,
 ): Promise<{ data: InterventionAcceptee }> {
   return apiRequest<{ data: InterventionAcceptee }>(cheminApi`/api/maintenance-requests/${maintenanceRequestId}/accept`, {
     method: 'POST',
     token,
+    activeProfileId,
     ...(scheduledAt ? { body: { scheduled_at: scheduledAt } } : {}),
   });
 }

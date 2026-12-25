@@ -18,6 +18,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import { espaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import { pendantLeGeste } from '@/lib/biens/gestes-en-vol';
 
 import { CoordonneesPublication } from './CoordonneesPublication';
@@ -67,8 +68,8 @@ export function usePublicationAvecCoordonnees(
 
   const envoyer = (g: GesteDeMiseEnLigne, acceptTerms: boolean): Promise<ResultatPublication> =>
     g.type === 'publier'
-      ? publishPropertyAction(propertyId, { acceptTerms })
-      : changePropertyStatusAction(propertyId, g.statut, { acceptTerms });
+      ? publishPropertyAction(propertyId, { acceptTerms }, espaceDeLOnglet())
+      : changePropertyStatusAction(propertyId, g.statut, { acceptTerms }, espaceDeLOnglet());
 
   const tenter = (g: GesteDeMiseEnLigne, depuisLeDialogue: boolean) => {
     setErreur(null);

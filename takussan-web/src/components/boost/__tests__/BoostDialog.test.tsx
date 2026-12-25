@@ -250,7 +250,7 @@ describe('BoostDialog (TCK-633 lot F)', () => {
       const confirmation = await screen.findByRole('dialog', { name: 'Passer ce bien en « Loué » ?' });
       await vi.waitFor(() => expect(within(confirmation).getByRole('button', { name: PASSER })).toBeEnabled());
       await user.click(within(confirmation).getByRole('button', { name: PASSER }));
-      await vi.waitFor(() => expect(updatePropertyStatusAction).toHaveBeenCalledWith(47, 'rented'));
+      await vi.waitFor(() => expect(updatePropertyStatusAction).toHaveBeenCalledWith(47, 'rented', null));
       await vi.waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     });
 

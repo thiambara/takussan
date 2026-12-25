@@ -109,7 +109,7 @@ describe.each(Object.entries(MENUS))('remettre en ligne par le statut depuis « 
     expect(screen.queryByRole('menuitem', { name: 'Publier' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('menuitem', { name: 'Disponible' }));
 
-    expect(m.changerStatut).toHaveBeenCalledWith(47, 'available', { acceptTerms: false });
+    expect(m.changerStatut).toHaveBeenCalledWith(47, 'available', { acceptTerms: false }, null);
     const dialogue = await screen.findByRole('dialog', { name: 'Avant de publier' });
     expect(within(dialogue).getByTestId('phrase-cgu')).toBeInTheDocument();
     // Pas de message brut de l'API à côté du menu.
@@ -122,7 +122,7 @@ describe.each(Object.entries(MENUS))('remettre en ligne par le statut depuis « 
     await waitFor(() => expect(publier).toBeEnabled());
     await user.click(publier);
 
-    await waitFor(() => expect(m.changerStatut).toHaveBeenLastCalledWith(47, 'available', { acceptTerms: true }));
+    await waitFor(() => expect(m.changerStatut).toHaveBeenLastCalledWith(47, 'available', { acceptTerms: true }, null));
     await menu.dit('success', /^Statut mis à jour\.$/);
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(m.publier).not.toHaveBeenCalled();
@@ -158,7 +158,7 @@ describe.each(Object.entries(MENUS))('remettre en ligne par le statut depuis « 
     expect(await within(dialogue).findByRole('alert')).toHaveTextContent(
       'Le serveur est injoignable pour le moment. Réessayez dans un instant.',
     );
-    expect(m.changerStatut).toHaveBeenLastCalledWith(47, 'available', { acceptTerms: true });
+    expect(m.changerStatut).toHaveBeenLastCalledWith(47, 'available', { acceptTerms: true }, null);
     expect(screen.getByRole('dialog', { name: 'Avant de publier' })).toBeInTheDocument();
     await waitFor(() => expect(publier).toBeEnabled());
     menu.rienDit();
@@ -172,7 +172,7 @@ describe.each(Object.entries(MENUS))('remettre en ligne par le statut depuis « 
     await choisirStatut(user, 'En maintenance');
 
     await menu.dit('success', /^Statut mis à jour\.$/);
-    expect(m.changerStatut).toHaveBeenCalledWith(47, 'under_maintenance', { acceptTerms: false });
+    expect(m.changerStatut).toHaveBeenCalledWith(47, 'under_maintenance', { acceptTerms: false }, null);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 

@@ -9,6 +9,7 @@ import { replacePropertyContactsAction } from '@/app/actions/property-contacts';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/context/AuthContext';
+import { espaceDeLOnglet } from '@/lib/espace-de-l-onglet';
 import { ApiError } from '@/lib/api';
 import { PROPERTY_COLLABORATORS_QUERY_KEY } from '@/lib/queries/property-collaborators';
 
@@ -67,7 +68,7 @@ export function ContactsSurPlaceDuBien({ propertyId }: { readonly propertyId: nu
     setRetour(null);
     const envoyes = valeur;
     demarrer(async () => {
-      const r = await replacePropertyContactsAction(propertyId, envoyes);
+      const r = await replacePropertyContactsAction(propertyId, envoyes, espaceDeLOnglet());
       if (!r.ok) {
         setRetour({ ok: false, message: r.message });
         return;

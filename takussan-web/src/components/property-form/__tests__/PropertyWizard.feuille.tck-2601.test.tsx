@@ -138,7 +138,7 @@ describe('PropertyWizard — la feuille de compte (TCK-2601)', () => {
     await user.click(screen.getByRole('button', { name: 'Publier l’annonce' }));
 
     await waitFor(() => expect(routeur.push).toHaveBeenCalledWith('/app/properties/42'));
-    expect(pub.publier).toHaveBeenCalledWith(42, { acceptTerms: true });
+    expect(pub.publier).toHaveBeenCalledWith(42, { acceptTerms: true }, null);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 

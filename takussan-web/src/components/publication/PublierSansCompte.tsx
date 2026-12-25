@@ -13,7 +13,7 @@ import { DeclarerEntree } from '@/components/entree/CoqueDEntree';
 import { ListeDesEspaces } from '@/components/publication/ListeDesEspaces';
 import { PreuvesDuDepart } from '@/components/publication/PreuvesDuDepart';
 import type { ContactSurPlace } from '@/components/contact/ContactsSurPlace';
-import { AssistantDePublication, type ModeAnonyme } from '@/components/property-form/PropertyWizard';
+import { AssistantDePublication, type EspacePrepare, type ModeAnonyme } from '@/components/property-form/PropertyWizard';
 import { useAuth } from '@/context/AuthContext';
 import { fetchProfilesViaProxy, profilesKeys, useSwitchActiveProfile } from '@/hooks/useProfiles';
 import { espacesDePublication, PUBLISH_TARGETS, type EspaceDePublication } from '@/hooks/usePublishIntent';
@@ -150,7 +150,7 @@ export function PublierSansCompte({
   async function preparerLEspace(
     valeurs: Partial<PropertyFormValues>,
     etape: number,
-  ): Promise<'pret' | 'ailleurs' | { readonly erreur: string }> {
+  ): Promise<EspacePrepare> {
     const profils = await queryClient.fetchQuery({ queryKey: profilesKeys.all, queryFn: fetchProfilesViaProxy, staleTime: 0 });
     const espaces = espacesDePublication(profils.data);
     if (espaces.length === 0) {
@@ -158,7 +158,7 @@ export function PublierSansCompte({
       if (r.ok) {
         await refreshUser();
         await queryClient.invalidateQueries({ queryKey: profilesKeys.all });
-        return 'pret';
+        return { pret: r.activeProfileId };
       }
       if (r.reason === 'disabled') {
         router.push(PUBLISH_TARGETS.hostWizard);
@@ -177,7 +177,7 @@ export function PublierSansCompte({
           return { erreur: t('espace.bascule') };
         }
       }
-      return 'pret';
+      return { pret: seul.profile.id };
     }
     // Ni l'onglet ni la mémoire de la page ne passent la navigation : le serveur, si.
     // TCK-2601 (r1) — UNE fois : le versement réussi marque le brouillon local (sans l'effacer, les

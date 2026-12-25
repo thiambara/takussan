@@ -74,7 +74,7 @@ function buildShowParams(): SpatieQueryParams {
 export async function fetchAgency(
   token: string,
   agencyId: number,
-  activeProfileId?: string,
+  activeProfileId?: string | null,
 ): Promise<Agency> {
   const qs = buildQueryString(buildShowParams());
   const res = await apiRequest<ApiResponse<Agency>>(
@@ -99,7 +99,7 @@ export async function updateAgency(
   token: string,
   agencyId: number,
   payload: CorpsDeLaFiche,
-  activeProfileId?: string,
+  activeProfileId?: string | null,
 ): Promise<Agency> {
   const res = await apiRequest<ApiResponse<Agency>>(cheminApi`/api/agencies/${agencyId}`, {
     method: 'PATCH',
@@ -118,7 +118,7 @@ export async function updateAgencyVitrine(
   token: string,
   agencyId: number,
   payload: ChargeUtileVitrine,
-  activeProfileId?: string,
+  activeProfileId?: string | null,
 ): Promise<Agency> {
   const res = await apiRequest<ApiResponse<Agency>>(cheminApi`/api/agencies/${agencyId}`, {
     method: 'PATCH',
@@ -135,7 +135,7 @@ export async function confirmAgencyPayoutThreshold(
   token: string,
   agencyId: number,
   expectedThreshold: number | null,
-  activeProfileId?: string,
+  activeProfileId?: string | null,
 ): Promise<Agency> {
   const res = await apiRequest<ApiResponse<Agency>>(cheminApi`/api/agencies/${agencyId}/payout-threshold/confirm`, {
     method: 'POST',
@@ -150,7 +150,7 @@ export async function uploadAgencyLogo(
   token: string,
   agencyId: number,
   file: File,
-  activeProfileId?: string,
+  activeProfileId?: string | null,
 ): Promise<Agency> {
   const form = new FormData();
   form.append('file', file);
@@ -209,7 +209,7 @@ export interface RegenerateWatermarksResult {
 export async function regenerateAgencyWatermarks(
   token: string,
   agencyId: number,
-  activeProfileId?: string,
+  activeProfileId?: string | null,
 ): Promise<RegenerateWatermarksResult> {
   return apiRequest<RegenerateWatermarksResult>(
     cheminApi`/api/agencies/${agencyId}/regenerate-watermarks`,
