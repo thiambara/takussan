@@ -10594,7 +10594,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### L'API tait le statut du profil prestataire : le panneau « Bienvenue chez… » et la note « Vous travaillez déjà avec… » ne s'affichent jamais
 - Réf : P305.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3587
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Resources/Api/Me/ProfileResource.php:136-145`, `takussan-web/src/app/onboarding/service-provider/page.tsx:64-103,127-129`, `takussan-web/src/components/profile/sommaire/details-du-sommaire.ts:45,58-64`
 - Constat :
@@ -10611,6 +10611,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; test PHP pour la réponse ; test Vitest de la page avec les deux valeurs.
 - Piste : rendre le statut du prestataire comme celui des trois autres profils. Garde : la route rend un statut non nul pour chacun des quatre types, et le test de la page prend sa réponse de cette forme.
 - Mesure (2026-12-24, 77932777c, mesureur) : relus `statusValue()`, la page et `details-du-sommaire.ts` ; test PHP temporaire (retiré ; routes réelles, base de test, limites de débit coupées, charge 4 à 5 sur 8 cœurs) → `GET /api/me/profiles` d'un prestataire invité, profil `active` en base : `"status": null` ; test Vitest temporaire (retiré ; vraie page, API doublée, trois collaborations dont une terminée) → statut `active` : assistant avec la note des autres agences par `?sp=`, panneau multi-agences sans ; statut `null` : assistant sans la note, et renvoi à `/app`. Le constat tient ; la ligne du sommaire est lue, non jouée. Classement : A1, l'enum a un statut, les trois autres profils le rendent, et la page, la note (TCK-2946) et le panneau (TCK-262) l'attendent ; le correctif rend `status?->value` pour le prestataire aussi, la route ne listant déjà que des profils actifs.
+- Mesure (2026-12-25, b61866a84, implementeur) : `ProfilesEndpointTest`, écrit avant le correctif → le prestataire rend `null` quand les trois autres rendent `active` ; correctif dans `ProfileResource` → les quatre types rendent leur statut, par la liste et par le changement d'espace ; ablation rouge puis verte. Le test de la page simulait déjà `active`, la valeur que l'API rend maintenant : il n'a pas changé.
 
 ### Le prestataire qui quitte l'assistant ne retrouve plus l'intervention pour laquelle on l'a invité, et rien ne rouvre l'assistant
 - Réf : P305.03
