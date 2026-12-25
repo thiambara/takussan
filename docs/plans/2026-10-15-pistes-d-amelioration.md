@@ -8237,7 +8237,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Une agence dont l'autre administrateur part pendant les 30 jours de grâce reste active sans aucun administrateur, contre l'ADR-0048
 - Réf : P313.04
-- Statut : retenu · autonome
+- Statut : fait · TCK-3659 — reste : ne plus compter comme « autre administrateur » un compte dont l'effacement est demandé, et refuser à celui qui part de retirer le dernier
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Account/ErasedAgencyAdmin.php:74-98`, `docs/adr/0048-effet-d-une-suspension-d-agence.md` (amendement du 2026-10-24, point 4)
 - Constat :
@@ -8250,10 +8250,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; requête HTTP et appels de service de test.
 - Piste : appliquer le point 4. À voir aussi : ne plus compter comme « autre administrateur » un compte dont l'effacement est demandé, et refuser le retrait du dernier par celui qui part. Test : les trois chemins.
 - Mesure (2026-12-25, 8cd35b557, mesureur) : relu `plan()` et `settle()`, l'ADR-0048 (amendement du 2026-10-24, point 4) et TCK-2166 ; test PHP temporaire (retiré ; base de test, avis simulés, charge 5 à 7 sur 8 cœurs), agence avec un agent → A perd son profil pendant la grâce de P ; P retire A pendant sa propre grâce (200) ; A et P demandent chacun leur effacement (aucune obligation pour A) : après l'exécution, dans les trois cas, agence `active`, aucun profil d'administrateur, titre sur le compte effacé de P. Le constat tient en entier ; l'ADR a bien été commité avant le code, le même jour (relu, `git log`). Classement : A1, le point 4 de l'ADR écrit l'issue mot pour mot, et l'hypothèse contraire de TCK-2166 (« elle est journalisée ») n'est pas une décision du porteur. Correctif attendu : dans `settle()`, l'issue `succession` passe l'agence `inactive`, depuis `active` seulement, et reste journalisée ; l'effacement n'est jamais retardé. Hors de ce classement, car ce sont des choix : ne plus compter un administrateur dont l'effacement est demandé, et refuser à celui qui part de retirer le dernier.
+- Mesure (2026-12-25, a1defaf9c, implementeur) : tests avant correctif, agence avec un agent → l'autre administrateur perd son profil pendant la grâce, ou efface aussi son compte : agence toujours `active` après l'exécution, 2 rouges ; le cas où celui qui part retire l'autre (route du retrait, 200) rougit de même par ablation. L'issue `succession` ferme l'agence depuis `active` seulement, et reste au journal → 12 verts dans `EffacementAdminDAgenceTest`. Ablation : issue de nouveau sans effet, les 3 cas rouges.
 
 ### L'effacement de son administrateur lève la suspension posée par la plateforme
 - Réf : P313.05
-- Statut : retenu · autonome
+- Statut : fait · TCK-3657
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Account/ErasedAgencyAdmin.php:85-87`, `docs/adr/0048-effet-d-une-suspension-d-agence.md` (amendement du 2026-10-24, point 1)
 - Constat :
@@ -8266,10 +8267,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; requêtes HTTP et appels de service de test.
 - Piste : ne passer `inactive` que depuis `active`, statut relu dans la transaction. Test : espace suspendu, toujours suspendu après l'effacement.
 - Mesure (2026-12-25, 8cd35b557, mesureur) : relu `settle()` (l'issue `deactivate` écrit `inactive` sans lire le statut) et l'ADR-0048 (amendement du 2026-10-24, point 1) ; test PHP temporaire (retiré ; base de test, avis simulés, charge 5 à 7 sur 8 cœurs), suspension par la route de la console → espace `individual` suspendu avec un bailleur : `POST /api/properties` par lui 423 `agency.suspended` ; l'hôte effacé, l'agence est `inactive` et la même requête rend 422 de validation, le verrou ne répond plus. Même passage à `inactive` pour une agence `standard` suspendue sans autre membre (non mesuré par l'explorateur). Le constat tient en entier. Classement : A1, l'ADR écrit que la transition ne part que d'`active` et qu'une agence `suspended` le reste. Correctif attendu : `settle()` ne passe `inactive` qu'une agence `active`, statut relu dans la transaction ; une agence `suspended` ou déjà `inactive` ne change pas. À faire avec P313.04, même méthode.
+- Mesure (2026-12-25, a1defaf9c, implementeur) : tests avant correctif → espace `individual` suspendu avec un bailleur, et agence `standard` suspendue sans autre membre : `inactive` après l'effacement, 2 rouges ; suspension posée pendant l'exécution, écrasée, 1 rouge. `settle()` ne ferme plus qu'une agence `active`, relue sous verrou → 8 verts dans `EffacementAdminDAgenceTest`, et l'écriture du bailleur rend toujours 423. Ablations : garde de statut retirée, 3 rouges ; relecture retirée, 1 rouge.
 
 ### L'administrateur d'une agence qui n'a plus que des bailleurs ne peut pas effacer son compte sans donner l'agence à l'un d'eux
 - Réf : P313.06
-- Statut : retenu · autonome
+- Statut : fait · TCK-3661
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Account/ErasedAgencyAdmin.php:53-63,99-109`, `docs/adr/0048-effet-d-une-suspension-d-agence.md` (amendement du 2026-10-24, points 1 et 3)
 - Constat :
@@ -8279,6 +8281,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; requête HTTP et appels de service de test.
 - Piste : l'obligation seulement s'il reste du personnel actif, agent ou administrateur ; sinon `inactive`. Test : agence standard avec un seul bailleur.
 - Mesure (2026-12-25, 8cd35b557, mesureur) : relu `plan()`, `hasOtherMember()` (le bailleur y compte), TCK-2166 et l'ADR-0048 (amendement du 2026-10-24, points 1 et 3) ; test PHP temporaire (retiré ; base de test, avis simulés, charge 5 à 7 sur 8 cœurs), agence `standard`, P seul administrateur et un bailleur → obligation `agency_admin_succession` ; le bailleur promu administrateur par `members/{u}/role` : 200, plus aucun profil de bailleur, obligation tombée, et le titre lui passe à l'exécution. Le constat tient en entier. Classement : A1, l'ADR range ce cas dans ceux où l'agence passe `inactive`, et ne pose l'obligation que s'il reste du personnel actif. Correctif attendu : l'obligation seulement s'il reste un agent ou un administrateur actif ; s'il ne reste que des bailleurs, aucune obligation et agence `inactive` à l'exécution, depuis `active` seulement (P313.05). Les obligations de baux, de loyers et de reversements ne changent pas.
+- Mesure (2026-12-25, a1defaf9c, implementeur) : tests avant correctif, agence `standard`, seul administrateur, un bailleur et un agent suspendu → obligation `agency_admin_succession` et demande refusée, 2 rouges. L'obligation ne compte plus que les administrateurs et les agents actifs → aucune obligation, agence `inactive` à l'exécution (`suspended` si elle l'était), 14 verts dans `EffacementAdminDAgenceTest`. Ablation : bailleurs de nouveau comptés, 2 rouges.
 
 ### Le dernier administrateur qui tient la gestion des rôles peut la perdre quand l'autre est suspendu
 - Réf : P313.07
