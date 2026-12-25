@@ -7720,7 +7720,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Depuis une visite ou une candidature qu'il lit, l'agent sans `crm.view_all` se voit refuser toutes les suites, avec un motif faux
 - Réf : P309.04
-- Statut : validé — une seule règle pour les quatre gestes : le client porté par une visite ou une candidature que l'auteur lit se cite dans la suite de cet objet, sans ouvrir la fiche ; le motif d'un refus dit la vraie raison ; tests : les quatre gestes depuis un objet lu → acceptés ; depuis un objet non lu → refus ; la fiche reste 403 ; textes en `fr` et `en`, texte français en `wo` ; spec : ADR-0031, amendée par la session
+- Statut : fait · TCK-3697
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Rules/ClientDeLAgence.php:31-52`, `takussan-api/app/Services/Model/BookingService.php:126-137`, `takussan-api/app/Services/Model/LeaseService.php:146-148`, `takussan-api/lang/fr/visits.php:6`, `takussan-web/src/components/visits/compte-rendu/EtMaintenant.tsx:279-298,552-557`
 - Constat :
@@ -7733,6 +7733,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : étendre l'exception déjà écrite pour la facture : le client que porte un objet cité, et lu par l'auteur, se cite. À défaut, rendre ces suites inactives avec leur raison. Test : les quatre gestes depuis la visite et la candidature, et le refus de toute autre fiche.
 - Mesure (2026-12-25, 6814b54bb, mesureur) : relu les lignes citées, exactes ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis simulés, charge 4 à 9 sur 8 cœurs), agent sans `crm.view_all`, visite terminée dont il est l'agent, client d'un collègue → visite 200 avec nom, e-mail et téléphone ; seconde visite 422 sur `customer_id`, au motif d'une fiche hors de l'agence ; candidature 403 ; tâche 404 ; candidature acceptée du même client : `create_lease` à `true`, bail 403. Témoin : le collègue auteur de la fiche obtient 201 pour la seconde visite, la candidature et la tâche. Écran lu, non joué. Le constat tient en entier. Classement : V2 et V3, l'ADR-0031 (amendement du 2026-12-24, point 1) n'excepte que la demande traitée et la facture ; l'étendre revient au porteur. Recommandation : une seule règle pour les quatre gestes, le client d'un objet cité que l'auteur lit se cite, sans ouvrir la fiche.
 - Mesure (2026-12-25, 432879f25, humain) : décision 195 du porteur du 2026-12-25 (« Je valide les pistes »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V2, V3 : étendre à la visite et à la candidature l'exception « client déjà porté par un objet lu » ».
+- Mesure (2026-12-25, 72f6ff1d5, implementeur) : reproduit : visite lue, client d'un collègue, seconde visite 422 → `ClientCiteTest` (les gestes depuis une visite et depuis une candidature acceptés, fiche 403 ; cinq sources qui n'ouvrent rien, au corps d'un client inconnu) et `compte-rendu` ; ablations : règle retirée → 2 rouges, garde du personnel → 1, lecture de l'objet → 2, champ retiré de l'écran → 1.
 
 ### On peut faire d'un agent le référent d'un client, ou lui confier sa relance, sans qu'il puisse ouvrir la fiche
 - Réf : P309.05
