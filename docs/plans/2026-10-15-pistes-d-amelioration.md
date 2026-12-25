@@ -8779,7 +8779,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un bailleur qui est admin d'une autre agence doit activer le second facteur pour résilier son bail ou restituer un dépôt
 - Réf : P317.02
-- Statut : validé — le bailleur du bail, hors personnel de l'agence de ce bail, résilie et restitue le dépôt sans second facteur, comme TCK-3318 l'a fait pour ses autres gestes ; tests : la même personne, avec et sans profil d'admin ailleurs → même réponse ; personnel de l'agence du bail → second facteur exigé ; spec : ADR-0033 § 8, amendée par la session
+- Statut : fait · TCK-3731
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Support/Security/ProtectedActions.php:508-526`, `takussan-api/app/Support/Security/TwoFactorRequirement.php:33-37`, `takussan-api/app/Http/Middleware/RequireTwoFactor.php:27,82-94`, `takussan-api/app/Policies/LeasePolicy.php:158-164`
 - Constat :
@@ -8794,6 +8794,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : étendre `engageCommePartieAuBail()` à la résiliation et à la restitution du dépôt par le bailleur du bail, ou écrire dans l'ADR-0033 que ces deux gestes d'argent font exception. Test : la même personne, avec et sans profil d'admin ailleurs, reçoit la même réponse.
 - Mesure (2026-12-25, c4abe6997, mesureur) : relu `ProtectedActions::engageCommePartieAuBail` et `TwoFactorRequirement::requiredAtAgency` ; test temporaire (retiré, base de test, vrais jetons, charge 5 à 8 sur 8 cœurs), bailleur d'un bail de B sans second facteur → seul : résilier 200, restituer le dépôt 422 `deposit_refund.lease_not_ended` (garde passée, bail en cours dans mon jeu de données), départ anticipé 201 ; le même, admin d'une autre agence : 403 `two_factor_required` pour résilier et pour restituer, départ anticipé 201 ; droits rendus sur le bail identiques. TCK-3318 laissait `terminate` hors de son périmètre, en l'écrivant. Aucun appel du front à `/terminate` trouvé (`grep`), la restitution en a un (`DepositRefundModal`). Le constat tient. Classement : V2, le correctif retire une exigence de second facteur sur un geste d'argent. Recommandation : étendre l'exemption de TCK-3318 au bailleur du bail, hors personnel de son agence, pour ces deux gestes.
 - Mesure (2026-12-25, 432879f25, humain) : décision 234 du porteur du 2026-12-25 (« Je valide les pistes »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V2 : dispenser un bailleur du second facteur sur deux gestes ».
+- Mesure (2026-12-25, 1b873e00d, implementeur) : test avant correctif, bailleur du bail sans second facteur → dépôt restitué 201, puis 403 `two_factor_required` dès qu'il administre une autre agence. La restitution rejoint `engageCommePartieAuBail()` → 201 dans les deux cas, 403 s'il est du personnel de l'agence du bail. La résiliation immédiate n'existe plus (TCK-3698), la voie formelle suivait déjà la règle. `MoneyOutTwoFactorTest` vert.
 
 ### Un admin suspendu et un opérateur retiré gardent pour toujours l'obligation de second facteur
 - Réf : P317.03
