@@ -4476,6 +4476,7 @@
         "terminee": "Completed"
       },
       "visite": {
+        "autreCreneau": "Other time",
         "aConfirmer": "To confirm",
         "annulee": "Cancelled",
         "confirmee": "Confirmed",
@@ -4994,6 +4995,7 @@
         "piece": "File visible in Takussan only, not sent {canal}"
       },
       "lien": {
+        "expire": "expired",
         "envoye": "Link sent at {heure}",
         "ouvert": "opened at {heure}",
         "fait": "done at {heure}",
@@ -14280,6 +14282,7 @@
         "aFixerBureau": "{tranche} — to be set"
       },
       "autres": {
+        "autreCreneau": "Other time",
         "titre": "Other actions",
         "replanifier": "Reschedule",
         "replanifierPrevenu": "Change the day: {prenom} is notified",
@@ -26933,6 +26936,10 @@
       "hebdoFaitTexte": "You will receive at most one message a week. Each one still has its unsubscribe link."
     },
     "action": {
+      "heurePassee": {
+        "titre": "The visit time has passed",
+        "texte": "It was not confirmed in time. Write to the agency on WhatsApp to choose another time."
+      },
       "metaTitre": "An action is waiting for you",
       "mention": "Personal link",
       "pied": "This link works once, for a limited time. For anything else, reply to the agency in your WhatsApp conversation.",

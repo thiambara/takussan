@@ -325,10 +325,9 @@ function useAutresGestes(p: FicheDeLaVisiteProps, l: Lecture, sansReplanifier = 
   const liste: AutreGeste[] = [];
   if (g.prendreEnCharge) liste.push({ cle: 'prendre', libelle: t('prendreEnCharge'), detail: t('prendreEnChargeDetail'), icone: UserCheck, onClick: g.prendreEnCharge, disabled: g.enCours });
   if (g.proposer) liste.push({ cle: 'proposer', libelle: t('proposer'), detail: t('proposerDetail'), icone: CalendarClock, onClick: g.proposer });
-  // Une demande dont l'heure est passée se confirme encore (heure fixée) : le geste reste écrit.
+  // TCK-3763 — une demande dont l'heure est passée ne se confirme plus qu'à une autre heure.
   if (g.confirmer && (etat === 'en-cours' || etat === 'apres')) {
-    const confirmer = g.confirmer;
-    liste.push({ cle: 'confirmer', libelle: t('confirmer'), icone: Check, onClick: () => void confirmer(null), disabled: g.enCours });
+    liste.push({ cle: 'autre-creneau', libelle: t('autreCreneau'), icone: CalendarClock, onClick: () => p.onAutreHeure(true), disabled: g.enCours });
   }
   if (g.replanifier && !sansReplanifier) {
     liste.push({
@@ -829,6 +828,13 @@ export function EnTeteDeLaFiche(p: FicheDeLaVisiteProps) {
           </Button>
         ) : null}
       </>
+    );
+  } else if (confirmer && (etat === 'en-cours' || etat === 'apres')) {
+    // TCK-3763 — le bailleur n'a pas le menu des autres gestes : le choix d'une autre heure s'écrit en clair.
+    actions = (
+      <Button variant="outline" onClick={() => p.onAutreHeure(true)}>
+        {t('autres.autreCreneau')}
+      </Button>
     );
   } else {
     actions = gestesDeConfirmation;

@@ -92,6 +92,25 @@ class LeasePaymentLinkTest extends TestCase
             ->assertJsonMissingPath('data.0.payment_link_opened_at');
     }
 
+    /** P325.07 (TCK-3767, décision du porteur) — à moins de sept jours de sa fin, une relance porte un lien neuf ; avant, le même. */
+    public function test_a_reminder_near_the_end_of_the_link_carries_a_new_one(): void
+    {
+        $ctx = $this->leaseDue(payment: ['due_date' => now()->toDateString()]);
+        $this->actingAs($ctx['agent'], 'sanctum');
+        $path = '/api/lease-payments/'.$ctx['payment']->id.'/payment-link';
+        $premier = $this->postJson($path)->assertOk()->json('data.url');
+
+        $this->travel(50)->days();
+        $this->assertSame($premier, $this->postJson($path)->assertOk()->json('data.url'), 'dix jours restants');
+
+        $this->travel(5)->days();
+        $neuf = $this->postJson($path)->assertOk()->json('data.url');
+        $this->assertNotSame($premier, $neuf, 'cinq jours restants');
+        $this->getJson('/api/pay/'.substr($premier, -43))->assertStatus(410);
+        $this->getJson('/api/pay/'.substr($neuf, -43))->assertOk();
+        $this->assertSame($neuf, $this->postJson($path)->assertOk()->json('data.url'), 'la relance suivante rend le même');
+    }
+
     public function test_another_agency_and_a_guest_cannot_issue_it(): void
     {
         $ctx = $this->leaseDue();

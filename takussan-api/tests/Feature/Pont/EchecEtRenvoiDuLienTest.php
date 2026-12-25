@@ -17,6 +17,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\ApiTestCase;
 use Tests\Support\Pont\FauxCanal;
 use Tests\Support\SceneDuPont;
@@ -166,6 +167,53 @@ class EchecEtRenvoiDuLienTest extends ApiTestCase
         $this->fil->participants()->updateExistingPivot($this->bailleur->id, ['left_at' => now()]);
         $this->renvoyer($evenement)->assertStatus(422)->assertJsonPath('code', 'pont.not_participant');
         $this->assertCount(1, FauxCanal::$envois);
+    }
+
+    /** P325.06 (TCK-3765, décision du porteur) — un lien arrivé puis expiré se renvoie tant que le geste est attendu. */
+    public function test_un_lien_arrive_puis_expire_se_renvoie_tant_que_le_geste_est_attendu(): void
+    {
+        $this->visite->forceFill(['scheduled_at' => now()->addDays(20)])->save();
+        $evenement = $this->evenement();
+        $ancien = $this->dernierJeton();
+
+        $this->travel(6)->days();
+        $this->assertFalse($this->trace($evenement)['resendable'], 'arrivé et vivant');
+        $this->renvoyer($evenement)->assertStatus(422)->assertJsonPath('code', 'pont.link_not_resendable');
+
+        $this->travel(2)->days();
+        $this->assertTrue($this->trace($evenement)['resendable']);
+        $this->renvoyer($evenement)->assertCreated();
+
+        $this->assertFalse($this->trace($evenement)['resendable']);
+        $this->assertNotSame($ancien, $this->dernierJeton());
+        $this->app['auth']->forgetGuards();
+        $this->getJson("/api/a/{$ancien}")->assertStatus(410)->assertJsonPath('code', 'action_link.revoked');
+        $this->getJson('/api/a/'.$this->dernierJeton())->assertOk()->assertJsonPath('data.state', 'open');
+        $this->assertTrue(ActionLink::query()->latest('id')->firstOrFail()->expires_at->equalTo(now()->addDays(7)->startOfSecond()));
+    }
+
+    /** Ni offert ni accepté : le geste est fait, l'heure de la visite est passée (P325.05), ou le lien a servi. */
+    #[DataProvider('expiresSansObjet')]
+    public function test_un_lien_expire_dont_le_geste_n_est_plus_attendu_ne_se_renvoie_pas(string $cas): void
+    {
+        $this->visite->forceFill(['scheduled_at' => now()->addDays(20)])->save();
+        $evenement = $this->evenement();
+        match ($cas) {
+            'fait' => $this->visite->forceFill(['status' => VisitStatus::Confirmed])->save(),
+            'heure passée' => $this->visite->forceFill(['scheduled_at' => now()->addDays(3)])->save(),
+            default => ActionLink::query()->sole()->forceFill(['used_at' => now()])->save(),
+        };
+        $this->travel(8)->days();
+
+        $this->assertFalse($this->trace($evenement)['resendable']);
+        $this->renvoyer($evenement)->assertStatus(422)->assertJsonPath('code', 'pont.link_not_resendable');
+        $this->assertCount(1, FauxCanal::$envois);
+    }
+
+    /** @return array<string, array{string}> */
+    public static function expiresSansObjet(): array
+    {
+        return ['geste fait' => ['fait'], 'heure passée' => ['heure passée'], 'lien utilisé' => ['utilisé']];
     }
 
     public function test_seul_le_personnel_du_fil_renvoie_et_lit_la_trace(): void
