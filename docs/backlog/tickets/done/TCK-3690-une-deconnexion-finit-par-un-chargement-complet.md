@@ -57,3 +57,4 @@ Réf : **P319.03** du fichier de pistes. La sortie était une navigation de Next
 
 - Rejoué dans Chrome sur un `next build`, avec une API et une base jetables : profil, client et console → « Précédent » rend `/auth/login`. Au téléphone (`/app/profile`), le document est neuf après la sortie ; le parcours joué n'y plaçait pas de page du compte derrière l'accueil.
 - Ablation sous `next dev`, avec `router.replace` : « Précédent » rend `/app/profile` avec le nom et l'e-mail, et `/app/customers` avec les clients de l'agence.
+- Cache d'historique du navigateur (`pageshow`, `persisted`) : la page quittée ne peut pas revenir, son entrée est remplacée ; et `/app/*`, `/super-admin`, `/fr` et `/fr/properties` répondent `no-store` (relevé sur le `next build`). Départ d'une page publique rejoué : « Précédent » rend la page publique, sans le nom.
