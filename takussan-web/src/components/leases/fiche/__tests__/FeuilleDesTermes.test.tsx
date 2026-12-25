@@ -204,8 +204,7 @@ describe('FeuilleDesTermes (TCK-3578)', () => {
       rendre(<FeuilleDesTermes lease={BROUILLON} onFermer={onFermer} />);
       await api.auRepos();
       expect(screen.queryByLabelText(fr.lease.form.commission.titre)).toBeNull();
-      expect(screen.queryByText(fr.common.status.forbidden)).toBeNull();
-      expect(screen.queryByRole('button', { name: fr.common.actions.retry })).toBeNull();
+      expect(screen.queryByRole('alert')).toBeNull();
     });
 
     it('au bailleur : le champ est absent', async () => {
