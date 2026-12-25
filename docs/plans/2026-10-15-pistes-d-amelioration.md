@@ -5748,7 +5748,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un préavis de départ refusé pendant la suspension repousse d'autant la date où le locataire peut partir
 - Réf : P295.06
-- Statut : validé — le locataire donne et retire son préavis quand l'agence est `suspended` ; aucune autre écriture sur le bail ne s'ouvre ; tests : préavis sous suspension → 201 et date d'effet comptée de ce jour, retrait → 200, autre geste → 423 ; spec : ADR-0048 § 5, écrite ou amendée par la session
+- Statut : fait · TCK-3601
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Lease/EarlyTerminationService.php` (`premiereDateDEffet`, `request`), `takussan-api/app/Http/Middleware/EnsureAgencyWritable.php:55`, `takussan-api/app/Support/Security/GestesDeLaPersonne.php` (`PREAVIS`)
 - Constat :
@@ -5759,6 +5759,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : à trancher par le porteur, la règle étant la sienne : admettre le préavis comme seconde exception, ou accepter après la levée une date comptée depuis la première demande refusée. Test : préavis tenté sous suspension → le délai court depuis ce jour.
 - Mesure (2026-12-24, 6643a849e, mesureur) : relu `EarlyTerminationService::request` et `premiereDateDEffet` (aujourd'hui plus le préavis du bail), `EnsureAgencyWritable` et l'ADR-0048 (amendement du 2026-12-23) ; test temporaire (retiré ; base de test, charge 4 sur 8 cœurs, agence active pour témoin), préavis de 30 jours → suspendue : donner son préavis → 423 (témoin : 201) ; dix jours après, suspension levée, la même date d'effet → 422, « préavis non respecté », première date admise repoussée de dix jours. Le report, que le constat déduisait, est donc mesuré ; le loyer dû sur ces jours reste déduit. Le constat tient. Classement : V6, la règle « le paiement du locataire reste la seule exception » est une décision du porteur écrite dans un ADR ; et V1, la date d'effet décide des loyers dus. Recommandation : admettre le préavis du locataire, et son retrait, comme seconde exception de l'ADR-0048 ; garder la trace d'une demande refusée demanderait plus de code pour le même effet.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 151 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V1 et V6 : change la date où le loyer cesse, et déroge à la règle du 2026-12-23 ».
+- Mesure (2026-12-25, 1f25ff620, implementeur) : test avant correctif, agence suspendue par la console, préavis de 30 jours : donner son préavis → 423 → après : 29 jours → 422, 30 jours → 201, retrait → 200 ; le personnel, un tiers, et toute autre écriture sur le bail → 423. Ablation : le test du locataire rougit. `SeDesengagerSousSuspensionTest` et `GestesDeLaPersonneTest` verts (33).
 
 ### Le visiteur reçoit le rappel d'une visite chez une agence suspendue, sans pouvoir l'annuler
 - Réf : P295.07
