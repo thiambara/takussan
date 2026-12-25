@@ -18,6 +18,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useFinDEnvoi } from '@/hooks/useFinDEnvoi';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import {
   parametresDuModele,
@@ -128,6 +129,7 @@ function Formulaire({
   const tContexte = useTranslations('inventory.terrain.contexte');
   const tConsole = useTranslations('console.pageHeader');
   const router = useRouter();
+  const finDEnvoi = useFinDEnvoi();
   const create = useCreateInventory();
   const messageErreur = useMessageErreurApi();
 
@@ -190,7 +192,7 @@ function Formulaire({
         // Les pièces du parcours portent des éléments sans état : le type du formulaire les admet.
         rooms: rooms as InventoryCreateInput['rooms'],
       } satisfies InventoryCreateInput);
-      router.push(`/app/inventories/${res.data.id}`);
+      finDEnvoi(`/app/inventories/${res.data.id}`);
     } catch (e) {
       setErreur(e);
     }

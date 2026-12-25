@@ -21,6 +21,7 @@ import {
 import { useApiForm } from '@/hooks/useApiForm';
 import { useFormulaireRelu } from '@/hooks/useFormulaireRelu';
 import { useAvertissementDepart } from '@/hooks/useAvertissementDepart';
+import { useFinDEnvoi } from '@/hooks/useFinDEnvoi';
 import { ApiError } from '@/lib/api';
 import { customerSettableStatusValues } from '@/lib/enums/customer';
 import {
@@ -210,6 +211,7 @@ export function CustomerForm({
   const tPropertyType = useTranslations('property.types');
   const tContract = useTranslations('property.contractTypes');
   const router = useRouter();
+  const finDEnvoi = useFinDEnvoi();
   const locale = useLocale() as Locale;
 
   // TCK-591 — un 409 `customer.duplicate` n'est pas une erreur mais une aide : on montre la fiche
@@ -285,8 +287,7 @@ export function CustomerForm({
           onSuccess(result);
           return;
         }
-        router.push(`/app/customers/${result.id}`);
-        router.refresh();
+        finDEnvoi(`/app/customers/${result.id}`, { rafraichir: true });
       },
     });
 

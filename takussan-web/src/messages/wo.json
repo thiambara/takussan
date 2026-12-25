@@ -23709,6 +23709,10 @@
       "timeLabel": "Waxtu",
       "dateAtTime": "{date} ci {time}"
     },
+    "finDEnvoi": {
+      "titre": "C’est enregistré",
+      "ouvrir": "Ouvrir"
+    },
     "toast": {
       "close": "Tëj yégle bi"
     },

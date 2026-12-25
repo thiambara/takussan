@@ -23709,6 +23709,10 @@
       "timeLabel": "Time",
       "dateAtTime": "{date} at {time}"
     },
+    "finDEnvoi": {
+      "titre": "Saved",
+      "ouvrir": "Open"
+    },
     "toast": {
       "close": "Close notification"
     },

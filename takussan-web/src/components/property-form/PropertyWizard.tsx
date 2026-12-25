@@ -12,6 +12,7 @@ import { useToast } from '@/components/ui/toast';
 import { FormGlobalError } from '@/components/forms';
 import { fieldDensityScope } from '@/components/ui/field-density';
 import { useApiForm } from '@/hooks/useApiForm';
+import { useFinDEnvoi } from '@/hooks/useFinDEnvoi';
 import { useWizardDraft, type UseWizardDraftResult } from '@/hooks/useWizardDraft';
 import type { PhotoGardee } from '@/lib/publication/brouillon-local';
 import { ApiError } from '@/lib/api';
@@ -373,6 +374,7 @@ export function AssistantDePublication({
   const texteDuRefusOAuth = useTexteDuRefusOAuth();
   const tTypeArticle = useTranslations(PROPERTY_ENUM_NAMESPACES.typeArticle);
   const router = useRouter();
+  const finDEnvoi = useFinDEnvoi();
   const toast = useToast();
   const { save: sauverBrouillon, flush: viderFileBrouillon, clear: effacerBrouillon } = brouillon;
 
@@ -466,15 +468,15 @@ export function AssistantDePublication({
   /**
    * La sortie nominale : le brouillon n'a plus lieu d'être, le bien s'ouvre — sa fiche, ou l'écran
    * « en ligne » d'un espace particulier (TCK-2602, `destination`).
+   * `dejaDit` : un toast a déjà dit la publication (TCK-3678).
    */
-  const terminer = async (id: number, destination = `/app/properties/${id}`) => {
+  const terminer = async (destination: string, dejaDit = false) => {
     await effacerBrouillon();
     // TCK-2601 (AC3) — l'annonce venue de `/publish` : sa clé serveur (ci-dessus) ET son brouillon local.
     if (depuisPublication) await ouvrirBrouillonLocal().effacer();
     // TCK-2615 — l'arrivée qui suit la publication n'ouvre aucune fenêtre de bienvenue.
     marquerArriveeDeParcours('publication');
-    router.push(destination);
-    router.refresh();
+    finDEnvoi(destination, { rafraichir: true, dejaDit });
   };
 
   const { form, isSubmitting, globalError, handleSubmit, clearGlobalError } = useApiForm<
@@ -608,7 +610,7 @@ export function AssistantDePublication({
       // Seulement ici, après toutes les écritures : un échec partiel est sorti plus haut, avertissement
       // compris. Une proposition ne publie pas : elle garde le toast et la fiche.
       if (!proposition && (anonyme !== undefined || espaceParticulier)) {
-        await terminer(bien.id, `/app/properties/${bien.id}/en-ligne`);
+        await terminer(`/app/properties/${bien.id}/en-ligne`);
         return;
       }
 
@@ -624,7 +626,7 @@ export function AssistantDePublication({
         type: 'success',
         ...(enLigne ? { timeout: 10000, data: { action: <LienBoosterApresPublication propertyId={bien.id} libelle={t('outcome.boost')} /> } } : {}),
       });
-      await terminer(bien.id);
+      await terminer(`/app/properties/${bien.id}`, true);
     },
   });
 
@@ -1197,7 +1199,7 @@ export function AssistantDePublication({
                   size="sm"
                   className="shrink-0"
                   onClick={() => {
-                    if (idCree !== null) void terminer(idCree);
+                    if (idCree !== null) void terminer(`/app/properties/${idCree}`);
                   }}
                 >
                   {echecPublication ? t('publishFailedOpen') : t('partial.continueAnyway')}
