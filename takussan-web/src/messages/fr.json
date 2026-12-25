@@ -3886,7 +3886,9 @@
         "sendCodeCta": "M'envoyer un code par e-mail",
         "resendCodeCta": "Renvoyer un code",
         "codeSentHint": "Code envoyé. Il est valable 5 minutes et ne sert qu'une fois.",
-        "codeLabel": "Code reçu par e-mail (6 chiffres)"
+        "codeLabel": "Code reçu par e-mail (6 chiffres)",
+        "agenceFermera": "Votre agence {agence} fermera avec votre compte.",
+        "espaceFermera": "Votre espace {agence} fermera avec votre compte."
       },
       "banner": {
         "title": "Suppression programmée",

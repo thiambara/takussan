@@ -11,6 +11,7 @@ const getAccountDeletionRequestActionMock = vi.fn();
 const cancelAccountDeletionActionMock = vi.fn();
 const requestAccountDeletionActionMock = vi.fn();
 const sendAccountDeletionStepUpCodeActionMock = vi.fn();
+const getAgencesQuiFermentActionMock = vi.fn();
 const refreshMock = vi.fn();
 
 vi.mock('@/app/actions/account-deletion', () => ({
@@ -18,11 +19,17 @@ vi.mock('@/app/actions/account-deletion', () => ({
   cancelAccountDeletionAction: () => cancelAccountDeletionActionMock(),
   requestAccountDeletionAction: (...args: unknown[]) => requestAccountDeletionActionMock(...args),
   sendAccountDeletionStepUpCodeAction: () => sendAccountDeletionStepUpCodeActionMock(),
+  getAgencesQuiFermentAction: () => getAgencesQuiFermentActionMock(),
 }));
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: refreshMock }),
 }));
+
+beforeEach(() => {
+  getAgencesQuiFermentActionMock.mockReset();
+  getAgencesQuiFermentActionMock.mockResolvedValue({ ok: true, data: [] });
+});
 
 function renderSection(locale: 'fr' | 'en', hasUsablePassword = true) {
   const messages = locale === 'fr' ? frMessages : enMessages;
@@ -217,5 +224,48 @@ describe('AccountDeletionDialog step-up branches (TCK-272)', () => {
 
     expect(await screen.findByText('Code de confirmation invalide ou expiré.')).toBeInTheDocument();
     expect(screen.queryByText('Mot de passe incorrect.')).not.toBeInTheDocument();
+  });
+});
+
+/** P318.05 (TCK-3680) — la personne apprend avant de confirmer que son agence fermera avec son compte. */
+describe('agences que la suppression fermera (TCK-3680)', () => {
+  beforeEach(() => {
+    getAccountDeletionRequestActionMock.mockResolvedValue({ ok: true, data: null });
+  });
+
+  it('nomme chaque agence et chaque espace, aux deux étapes', async () => {
+    const user = userEvent.setup();
+    getAgencesQuiFermentActionMock.mockResolvedValue({
+      ok: true,
+      data: [
+        { id: 1, name: 'Teranga Immo', kind: 'standard' },
+        { id: 2, name: 'Espace de Awa', kind: 'individual' },
+      ],
+    });
+    renderSection('fr');
+
+    await user.click(await screen.findByRole('button', { name: 'Supprimer mon compte' }));
+    expect(await screen.findByText('Votre agence Teranga Immo fermera avec votre compte.')).toBeInTheDocument();
+    expect(screen.getByText('Votre espace Espace de Awa fermera avec votre compte.')).toBeInTheDocument();
+
+    await user.click(screen.getByLabelText('Préoccupations de vie privée'));
+    await user.click(screen.getByRole('button', { name: 'Continuer' }));
+    expect(screen.getByRole('button', { name: 'Supprimer définitivement' })).toBeInTheDocument();
+    expect(screen.getByText('Votre agence Teranga Immo fermera avec votre compte.')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['aucune agence ne fermerait', { ok: true, data: [] }],
+    ['la lecture échoue', { ok: false, message: 'Lecture impossible.' }],
+  ])('n’affiche rien et laisse le parcours ouvert quand %s', async (_cas, reponse) => {
+    const user = userEvent.setup();
+    getAgencesQuiFermentActionMock.mockResolvedValue(reponse);
+    renderSection('fr');
+    await openStepTwo(user);
+
+    expect(getAgencesQuiFermentActionMock).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/fermera avec votre compte/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Lecture impossible.')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Mot de passe')).toBeInTheDocument();
   });
 });

@@ -16,6 +16,13 @@ export type AccountDeletionRequest = {
   executed_at?: string | null;
 };
 
+/** P318.05 (TCK-3680) — une agence active que l'effacement du compte fermerait. */
+export type AgenceQuiFerme = {
+  id: number;
+  name: string;
+  kind: 'standard' | 'individual' | null;
+};
+
 export type AccountDeletionObligation = {
   // TCK-2015 (P175.03) — `payout` : un reversement en cours ; `payout_due` : une agence qui doit encore un reversement (`id` = l'agence).
   // TCK-2166 (P204.02) — `agency_admin_succession` : une agence dont le compte est le seul administrateur (`id` = l'agence).
@@ -46,6 +53,14 @@ export async function getAccountDeletionRequest(
 ): Promise<AccountDeletionRequest | null> {
   const res = await apiRequest<{ data: AccountDeletionRequest | null }>(
     '/api/auth/me/deletion-request',
+    { token },
+  );
+  return res.data;
+}
+
+export async function getAgencesQuiFerment(token: string): Promise<AgenceQuiFerme[]> {
+  const res = await apiRequest<{ data: AgenceQuiFerme[] }>(
+    '/api/auth/me/deletion-request/closing-agencies',
     { token },
   );
   return res.data;
