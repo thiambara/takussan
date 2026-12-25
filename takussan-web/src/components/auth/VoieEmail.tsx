@@ -139,8 +139,9 @@ export function VoieEmail({ intention, redirect, action, ongletInitial, onTeleph
           )
         }
       />
-      {/* Sans la voie téléphone, la voie e-mail est la porte : le fournisseur reste joignable. */}
-      {onTelephone ? null : <AutresVoies redirect={redirect} className="mt-6" />}
+      {/* Sans la voie téléphone, la voie e-mail est la porte : le fournisseur reste joignable. Son bouton
+          crée un compte sous les deux onglets : la mention des conditions le suit. */}
+      {onTelephone ? null : <AutresVoies redirect={redirect} conditions className="mt-6" />}
     </div>
   );
 }
