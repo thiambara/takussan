@@ -15,6 +15,7 @@ import { ServiceProviderBillsTable } from '../ServiceProviderBillsTable';
 const VALIDATE = vi.hoisted(() => ({ mutateAsync: vi.fn(), isPending: false }));
 const REJECT = vi.hoisted(() => ({ mutateAsync: vi.fn(), isPending: false }));
 const PAY = vi.hoisted(() => ({ mutateAsync: vi.fn(), isPending: false }));
+const RECHARGE = vi.hoisted(() => ({ mutateAsync: vi.fn(), isPending: false }));
 const PARAMS = vi.hoisted(() => [] as unknown[]);
 const LISTE = vi.hoisted(() => ({
   current: { isLoading: false, isError: false, error: null, data: { data: [] as unknown[] } },
@@ -27,6 +28,7 @@ vi.mock('@/lib/queries/payments', () => ({
   useValidateServiceProviderBill: () => VALIDATE,
   useRejectServiceProviderBill: () => REJECT,
   usePayServiceProviderBill: () => PAY,
+  useRechargeServiceProviderBill: () => RECHARGE,
 }));
 const AUTH = vi.hoisted(() => ({ user: { id: 77, agency_id: 3 } }));
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => AUTH }));
@@ -54,9 +56,9 @@ const FACTURE = {
   imputed_payout_id: null,
   created_at: '2026-10-01T10:00:00Z',
   // TCK-3135 (ADR-0139) — les gestes que l'API sert, policy et état compris.
-  abilities: { validate: true, reject: true, pay: false },
+  abilities: { validate: true, reject: true, pay: false, recharge: false },
 };
-const PAYABLE = { validate: false, reject: false, pay: true };
+const PAYABLE = { validate: false, reject: false, pay: true, recharge: false };
 
 function avec(...factures: Record<string, unknown>[]) {
   LISTE.current = { isLoading: false, isError: false, error: null, data: { data: factures } };
@@ -100,6 +102,33 @@ describe('ServiceProviderBillsTable — factures d’intervention (TCK-594)', ()
     fireEvent.click(screen.getByRole('button', { name: 'Valider' }));
 
     await waitFor(() => expect(VALIDATE.mutateAsync).toHaveBeenCalledWith({ id: 501, rechargeable_to_landlord: true }));
+  });
+
+  // TCK-3704 (P314.03) — la facture naît refacturable : la case part de sa valeur, jamais de « non ».
+  it.each([true, false])('sans toucher la case, valider garde la refacturation de la facture (%s)', async (rechargeable_to_landlord) => {
+    avec({ ...FACTURE, rechargeable_to_landlord });
+    VALIDATE.mutateAsync.mockResolvedValue({ data: {} });
+    render(withIntl(<ServiceProviderBillsTable mode="agency" />));
+
+    expect((screen.getByRole('checkbox', { name: 'Refacturer au bailleur' }) as HTMLInputElement).checked).toBe(rechargeable_to_landlord);
+    fireEvent.click(screen.getByRole('button', { name: 'Valider' }));
+    await waitFor(() => expect(VALIDATE.mutateAsync).toHaveBeenCalledWith({ id: 501, rechargeable_to_landlord }));
+  });
+
+  it.each([
+    [true, 'Ne plus refacturer au bailleur'],
+    [false, 'Refacturer au bailleur'],
+  ])('TCK-3704 — validée, la refacturation (%s) se corrige par « %s », si l’API l’accepte', async (rechargeable_to_landlord, geste) => {
+    avec({ ...FACTURE, status: 'validated', rechargeable_to_landlord, abilities: { ...PAYABLE, recharge: true } });
+    RECHARGE.mutateAsync.mockResolvedValue({ data: {} });
+    const { unmount } = render(withIntl(<ServiceProviderBillsTable mode="agency" />));
+    fireEvent.click(screen.getByRole('button', { name: geste }));
+    await waitFor(() => expect(RECHARGE.mutateAsync).toHaveBeenCalledWith({ id: 501, rechargeable_to_landlord: !rechargeable_to_landlord }));
+    unmount();
+
+    avec({ ...FACTURE, status: 'validated', rechargeable_to_landlord, imputed_payout_id: 88, abilities: PAYABLE });
+    render(withIntl(<ServiceProviderBillsTable mode="agency" />));
+    expect(screen.queryByRole('button', { name: geste })).toBeNull();
   });
 
   it('un rejet exige son motif', async () => {

@@ -5393,7 +5393,8 @@
         "draft": "À facturer"
       },
       "rejectionReasonExemple": "Ex. : Montant différent du devis accepté",
-      "toRecoverFromLandlord": "À retenir sur un reversement du bailleur"
+      "toRecoverFromLandlord": "À retenir sur un reversement du bailleur",
+      "stopRecharging": "Ne plus refacturer au bailleur"
     },
     "retour": {
       "titre": "Paiement",
@@ -10647,7 +10648,8 @@
         "agentAbsence": "Absence d'un agent",
         "dataExport": "Export de données",
         "reportExport": "Export de rapport",
-        "alertSubscriber": "Abonné aux alertes"
+        "alertSubscriber": "Abonné aux alertes",
+        "serviceProviderBill": "Facture d'intervention"
       },
       "filters": {
         "anyAction": "Toutes les actions",
@@ -10868,7 +10870,8 @@
         "leases": "Baux brouillons transmis à un autre agent",
         "property_withdrawn": "Bien retiré du site",
         "privacy_request_due_soon": "Demande de droits proche de l’échéance",
-        "conversation_reports_handled": "Signalements d’une conversation traités"
+        "conversation_reports_handled": "Signalements d’une conversation traités",
+        "service_provider_bill_recharge_changed": "Refacturation au bailleur modifiée"
       },
       "subjectWithId": "{label} n° {id}",
       "otherAction": "Autre action",

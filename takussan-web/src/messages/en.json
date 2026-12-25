@@ -5436,7 +5436,8 @@
         "draft": "To invoice"
       },
       "rejectionReasonExemple": "e.g. Amount differs from the accepted quote",
-      "toRecoverFromLandlord": "To be deducted from a landlord payout"
+      "toRecoverFromLandlord": "To be deducted from a landlord payout",
+      "stopRecharging": "Stop recharging to the landlord"
     },
     "retour": {
       "titre": "Payment",
@@ -10647,7 +10648,8 @@
         "agentAbsence": "Agent absence",
         "dataExport": "Data export",
         "reportExport": "Report export",
-        "alertSubscriber": "Alert subscriber"
+        "alertSubscriber": "Alert subscriber",
+        "serviceProviderBill": "Repair invoice"
       },
       "filters": {
         "anyAction": "All actions",
@@ -10868,7 +10870,8 @@
         "leases": "Draft leases handed over to another agent",
         "property_withdrawn": "Property withdrawn from the site",
         "privacy_request_due_soon": "Rights request nearing its deadline",
-        "conversation_reports_handled": "Conversation reports handled"
+        "conversation_reports_handled": "Conversation reports handled",
+        "service_provider_bill_recharge_changed": "Recharge to the landlord changed"
       },
       "subjectWithId": "{label} #{id}",
       "otherAction": "Other action",

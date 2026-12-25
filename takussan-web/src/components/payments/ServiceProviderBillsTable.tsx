@@ -18,6 +18,7 @@ import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { formatCurrency } from '@/lib/format';
 import {
   usePayServiceProviderBill,
+  useRechargeServiceProviderBill,
   useRejectServiceProviderBill,
   useServiceProviderBills,
   useValidateServiceProviderBill,
@@ -65,6 +66,7 @@ export function ServiceProviderBillsTable({ mode, onPaid, titreMasque = false }:
   const validate = useValidateServiceProviderBill();
   const reject = useRejectServiceProviderBill();
   const pay = usePayServiceProviderBill();
+  const recharge = useRechargeServiceProviderBill();
 
   const [rechargeable, setRechargeable] = useState<Record<number, boolean>>({});
   const [rejecting, setRejecting] = useState<number | null>(null);
@@ -127,7 +129,7 @@ export function ServiceProviderBillsTable({ mode, onPaid, titreMasque = false }:
               <label className="flex items-center gap-1.5 text-xs text-foreground">
                 <input
                   type="checkbox"
-                  checked={rechargeable[bill.id] ?? false}
+                  checked={rechargeable[bill.id] ?? bill.rechargeable_to_landlord}
                   onChange={(e) => setRechargeable((prev) => ({ ...prev, [bill.id]: e.target.checked }))}
                   className="size-4 rounded border-input accent-primary"
                 />
@@ -139,7 +141,7 @@ export function ServiceProviderBillsTable({ mode, onPaid, titreMasque = false }:
                 disabled={validate.isPending}
                 onClick={() =>
                   void act(() =>
-                    validate.mutateAsync({ id: bill.id, rechargeable_to_landlord: rechargeable[bill.id] ?? false }),
+                    validate.mutateAsync({ id: bill.id, rechargeable_to_landlord: rechargeable[bill.id] ?? bill.rechargeable_to_landlord }),
                   )
                 }
               >
@@ -155,28 +157,43 @@ export function ServiceProviderBillsTable({ mode, onPaid, titreMasque = false }:
         </div>
       );
     }
-    // TCK-3702 — refacturée comprise : retenir la somme au bailleur ne paie pas le prestataire.
-    if (peut.pay) {
-      return (
-        <Button
-          type="button"
-          size="sm"
-          disabled={pay.isPending}
-          onClick={async () => {
-            setError(null);
-            try {
-              const res = await pay.mutateAsync({ id: bill.id });
-              onPaid?.(res.data.id);
-            } catch (e) {
-              setError(messageErreur(e, t('actionFailed')));
+    if (!peut.pay && !peut.recharge) return null;
+    return (
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {peut.recharge ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={recharge.isPending}
+            onClick={() =>
+              void act(() => recharge.mutateAsync({ id: bill.id, rechargeable_to_landlord: !bill.rechargeable_to_landlord }))
             }
-          }}
-        >
-          {t('pay')}
-        </Button>
-      );
-    }
-    return null;
+          >
+            {bill.rechargeable_to_landlord ? t('stopRecharging') : t('rechargeable')}
+          </Button>
+        ) : null}
+        {/* TCK-3702 — refacturée comprise : retenir la somme au bailleur ne paie pas le prestataire. */}
+        {peut.pay ? (
+          <Button
+            type="button"
+            size="sm"
+            disabled={pay.isPending}
+            onClick={async () => {
+              setError(null);
+              try {
+                const res = await pay.mutateAsync({ id: bill.id });
+                onPaid?.(res.data.id);
+              } catch (e) {
+                setError(messageErreur(e, t('actionFailed')));
+              }
+            }}
+          >
+            {t('pay')}
+          </Button>
+        ) : null}
+      </div>
+    );
   };
 
   return (
