@@ -7540,7 +7540,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Réclamation d'annonces : une annonce partie entre-temps fait perdre le code, et l'écran dit ensuite que le code est faux
 - Réf : P308.03
-- Statut : validé — le code est vérifié en tête et consommé seulement une fois la réclamation validée en base, l'usage unique restant tenu face à deux confirmations simultanées ; à livrer avec P308.01, même `PhoneLoginService::authenticate` ; tests : annonce partie entre-temps → 409, puis le même code avec l'annonce restante → accepté ; deux confirmations simultanées → une seule réussit ; spec : ADR-0033 § 5, amendée par la session
+- Statut : fait · TCK-3632
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Radar/RadarClaims.php:258-286,300-330`, `takussan-web/src/components/radar-claim/RadarClaimReception.tsx:516-560`
 - Constat :
@@ -7552,6 +7552,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : la même que P308.02 : vérifier le code en tête, ne le consommer qu'après le commit. Test : ce scénario, le même code accepté au second essai.
 - Mesure (2026-12-25, cac94b035, mesureur) : relu les lignes citées, exactes ; test PHP temporaire (retiré ; requêtes HTTP, base de test, SMS simulés, limiteurs de route éteints, charge 6 à 8 sur 8 cœurs), deux annonces retenues, l'une passée à `published` au début de la transaction → 409 `radar.claim.listing_unavailable`, aucun compte pour ce numéro ; même code avec la seule annonce restante → 422 `phone_code_invalid`. Le constat tient, pour la course seule ; les autres refus sous verrou (lien révoqué, espace inactif, support) sont lus, dans la même transaction, non joués avec un second essai. Classement : V2, ce code ouvre une session et vérifie un numéro ; différer sa consommation après le commit demande de garder l'usage unique face à deux confirmations simultanées. Recommandation : à traiter avec P308.01, qui touche le même `PhoneLoginService::authenticate`.
 - Mesure (2026-12-25, a40ff7baf, humain) : décision 187 du porteur du 2026-12-25 (« je valide tout »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V2 : même ordre, sur le code qui ouvre une session ».
+- Mesure (2026-12-25, d81d040c4, implementeur) : reproduit, titulaire connecté : annonce passée `published` au début de la transaction → 409, puis 422 `phone_code_invalid` avec le même code (le compte neuf était déjà corrigé par TCK-3630) → `RadarClaimTest`, deux scénarios, compte neuf et titulaire ; ablations : consommation immédiate → 2 rouges, code non rendu au ROLLBACK → 2 rouges.
 
 ### Suppression du compte : un code de secours est brûlé pour une demande refusée à cause d'un bail en cours
 - Réf : P308.04
