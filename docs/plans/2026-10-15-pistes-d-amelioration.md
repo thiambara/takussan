@@ -7973,7 +7973,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un bailleur qui tient « modifier l'agence » crée et supprime des alertes et des indicateurs qu'il ne peut pas lire
 - Réf : P311.07
-- Statut : retenu · autonome
+- Statut : fait · TCK-3647
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Policies/AgencyIndicatorPolicy.php:28-77`, `takussan-api/app/Http/Controllers/Api/KpiConfigController.php`, `takussan-api/app/Http/Controllers/Api/ThresholdAlertController.php`
 - Constat :
@@ -7983,6 +7983,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : le personnel exigé aussi à l'écriture ; `agency.update` rangée sans effet pour un bailleur. Test : lecture et écriture s'accordent pour cet acteur.
 - Mesure (2026-12-25, d81d040c4, mesureur) : relu `AgencyIndicatorPolicy` (`view` : personnel ; écriture : profil actif et `agency.update`), `AgencyPolicy::configure` et l'ADR-0031 § 1 et § 2 ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis simulés, charge 4 à 7 sur 8 cœurs), bailleur avec `agency.update` → alerte et indicateur créés (201, 201), alerte de l'agence modifiée 200 et supprimée 200, mais les deux listes 403 et la fiche de l'alerte 403 ; `PATCH` de l'agence 403 ; au rôle système, 403 partout ; témoin, un agent avec `agency.update` : 201, 200 et listes 200. Le constat tient en entier. Précision : le `PATCH` de l'agence est refusé à cet agent aussi, `configure` exige un administrateur ; ce point n'est pas propre au bailleur. Classement : A1, l'ADR-0031 donne le périmètre de l'agence à son personnel et au bailleur ce qui le désigne, et la lecture l'applique déjà. Correctif attendu : `managesIndicatorsOf` exige `staffAgencyId()` égal à l'agence, en plus de la capacité, l'administrateur principal et la console restant exceptés ; `agency.update` rejoint les capacités sans effet pour `owner` dans `CapabilityEffects`, ce que `CapabilityEffectsTest` exigera.
+- Mesure (2026-12-25, 1412f110b, implementeur) : test HTTP avant correctif, bailleur dont le rôle porte `agency.update` → les six écritures passent, les deux listes 403 → `managesIndicatorsOf` exige `staffAgencyId()` ; `AgencyIndicatorCapabilityTest`, `ThresholdAlertTest` et `CapabilityEffectsTest` : 31 verts ; ablation : 2 rouges.
 
 ### L'éditeur laisse cocher à un bailleur des capacités dont le geste lui est toujours refusé
 - Réf : P311.08
