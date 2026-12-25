@@ -260,6 +260,7 @@ describe.each(DISPOSITIONS)('AC5 — $nom : les actions groupées sur deux biens
     rendre(mode);
     const barre = await selectionnerDeux();
     await userEvent.click(barre.getByRole('button', { name: 'Archiver' }));
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Archiver' }));
     await waitFor(() => expect(m.bulkArchive).toHaveBeenCalledWith([1, 6], null));
     const bilan = await screen.findByTestId('bulk-failures');
     expect(within(bilan).getByText(/Appartement 6/)).toBeInTheDocument();
@@ -270,6 +271,7 @@ describe.each(DISPOSITIONS)('AC5 — $nom : les actions groupées sur deux biens
     rendre(mode);
     const barre = await selectionnerDeux();
     await userEvent.click(barre.getByRole('button', { name: 'Dépublier' }));
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Dépublier' }));
     await waitFor(() => expect(m.bulkUnpublish).toHaveBeenCalledWith([1, 6], null));
   });
 

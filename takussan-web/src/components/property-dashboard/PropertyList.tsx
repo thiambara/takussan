@@ -13,7 +13,9 @@ import { REQUETE_DE_LA_BARRE } from '@/components/layout/plein-ecran';
 import { useCan } from '@/hooks/useCan';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { EmptyState } from '@/components/feedback';
+import { RefusDansLaSurface } from '@/components/feedback/RefusDansLaSurface';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import {
   Select,
   SelectContent,
@@ -45,6 +47,7 @@ import {
 } from './GestionDuBien';
 import { SignalementLoueEncoreEnLigne } from './LoueEncoreEnLigne';
 import { PropertyRowActions } from './PropertyRowActions';
+import type { GesteAConfirmer } from './useGestesRapides';
 
 /**
  * La liste des biens du tableau de bord, en deux présentations (TCK-2638) : `gestion` (carte compacte au
@@ -85,6 +88,10 @@ export function PropertyList({
   const [pending, startTransition] = useTransition();
   const [bulkMessage, setBulkMessage] = useState<string | null>(null);
   const [bulkError, setBulkError] = useState<string | null>(null);
+  // TCK-3773 (P327.03) — « Archiver » et « Dépublier » le lot se confirment, comme à l'unité (`useGestesRapides`).
+  // Le geste reste posé pendant que le dialogue se referme : son titre et son compte ne changent pas à la sortie.
+  const [aConfirmer, setAConfirmer] = useState<{ geste: GesteAConfirmer; nombre: number }>({ geste: 'archive', nombre: 0 });
+  const [confirmationOuverte, setConfirmationOuverte] = useState(false);
   const [bulkFailures, setBulkFailures] = useState<BulkResult['failed']>([]);
   const tBulk = useTranslations('agentCrm.bulk');
   const visibleIds = useMemo(
@@ -149,6 +156,7 @@ export function PropertyList({
         return;
       }
       const { updated, failed, unchanged = 0 } = result.data;
+      setConfirmationOuverte(false);
       setSelectedIds(failed.map((f) => f.id));
       setBulkFailures(failed);
       if (failed.length === 0) setBulkAgentId('');
@@ -196,21 +204,45 @@ export function PropertyList({
     ),
   };
 
+  const demanderConfirmation = (geste: GesteAConfirmer) => {
+    setBulkError(null);
+    setAConfirmer({ geste, nombre: selectedCount });
+    setConfirmationOuverte(true);
+  };
+  const confirmation = (
+    <ConfirmationDuLot
+      geste={aConfirmer.geste}
+      nombre={aConfirmer.nombre}
+      open={confirmationOuverte}
+      enVol={pending}
+      erreur={bulkError}
+      onOpenChange={(ouverte) => {
+        // Fermé pendant l'envoi, le dialogue emporterait l'échec.
+        if (pending) return;
+        setBulkError(null);
+        setConfirmationOuverte(ouverte);
+      }}
+      onConfirmer={() =>
+        aConfirmer.geste === 'archive' ? runBatch(bulkArchivePropertiesAction, 'archive') : runBatch(bulkUnpublishPropertiesAction, 'unpublish')
+      }
+    />
+  );
+
   // Le bilan reste lisible quand le lot a tout traité et que la sélection s'est vidée.
   const barreGroupee =
     selectedCount > 0 || bulkMessage ? (
       <BulkActionBar
         selectedCount={selectedCount}
         pending={pending}
-        bulkError={bulkError}
+        bulkError={confirmationOuverte ? null : bulkError}
         bulkMessage={bulkMessage}
         bulkAgentId={bulkAgentId}
         setBulkAgentId={setBulkAgentId}
         agentOptions={agentOptions}
         currentUserId={currentUserId}
         failureLines={failureLines}
-        onArchive={() => runBatch(bulkArchivePropertiesAction, 'archive')}
-        onUnpublish={() => runBatch(bulkUnpublishPropertiesAction, 'unpublish')}
+        onArchive={() => demanderConfirmation('archive')}
+        onUnpublish={() => demanderConfirmation('unpublish')}
         onAssign={() =>
           runBatch((ids, espace) => bulkAssignPropertiesAction(ids, Number(bulkAgentId), espace), 'assign')
         }
@@ -329,6 +361,7 @@ export function PropertyList({
           ))}
         </ul>
         {barreGroupee}
+        {confirmation}
       </div>
     );
   }
@@ -365,6 +398,7 @@ export function PropertyList({
         ))}
       </ul>
       {barreGroupee}
+      {confirmation}
     </div>
   );
 }
@@ -398,6 +432,48 @@ function PortfolioFilteredEmpty({ onReset }: { readonly onReset: () => void }) {
         </Button>
       }
     />
+  );
+}
+
+/** TCK-3773 — ce que le lot va retirer du site, dit avant qu'il parte ; un échec du lot entier se lit ici. */
+function ConfirmationDuLot({
+  geste,
+  nombre,
+  open,
+  enVol,
+  erreur,
+  onOpenChange,
+  onConfirmer,
+}: {
+  readonly geste: GesteAConfirmer;
+  readonly nombre: number;
+  readonly open: boolean;
+  readonly enVol: boolean;
+  readonly erreur: string | null;
+  readonly onOpenChange: (open: boolean) => void;
+  readonly onConfirmer: () => void;
+}) {
+  const t = useTranslations('propertyDashboard.list');
+  const tActions = useTranslations('propertyDashboard.actions');
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t(geste === 'archive' ? 'bulkArchiveTitle' : 'bulkUnpublishTitle', { count: nombre })}</DialogTitle>
+          <DialogDescription>{t(geste === 'archive' ? 'bulkArchiveBody' : 'bulkUnpublishBody', { count: nombre })}</DialogDescription>
+        </DialogHeader>
+        <RefusDansLaSurface raisons={erreur === null ? [] : [erreur]} />
+        <DialogFooter>
+          <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={enVol}>
+            {tActions('cancel')}
+          </Button>
+          <Button onClick={onConfirmer} enAttente={enVol}>
+            {enVol ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
+            {tActions(geste)}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
