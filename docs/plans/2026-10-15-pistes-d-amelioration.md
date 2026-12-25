@@ -7437,7 +7437,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Police à 24 px : dans `/app`, le bouton « Réduire la barre » sort de la colonne et passe sous la page
 - Réf : P307.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3639
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/layout/AppSidebar.tsx:1058,1070-1104`
 - Constat :
@@ -7449,6 +7449,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; banc et captures.
 - Piste : les deux largeurs en `rem`, à valeur égale à 16 px de chaque côté de `lg`, ou un plancher par `max()`. Garde : aucune largeur en `px` sur la colonne ; relevé au navigateur à 1366 à 20 px et 1600 à 24 px.
 - Mesure (2026-12-25, d89f2360d, mesureur) : relu les lignes citées, exactes ; banc temporaire (retiré : vrais composants, styles et polices servis par Vite, hors de leurs pages, API et navigation doublées, Chrome sans fenêtre à la police du profil réglée à 16, 20 et 24 px, charge 10 à 16 sur 8 cœurs), colonne montée à côté d'un `<main>` comme dans la coque → 1600 et 1920 à 24 px : colonne finie à 272, bascule de 288 à 331, et c'est la page qui reçoit le clic en son centre ; cloche jusqu'à 277 ; « Recherches sauvegardées » 228 px pour 196. 1366 et 1440 à 20 px : bascule de 245 à 281, encore cliquable en son centre. Nom de l'agence coupé et pastille du compte dans le rail : non relevés. Essai, `17rem` et `3.75rem` : à 24 px, colonne de 408 et rail de 90, bascule atteinte, plus rien de coupé dans le menu ; à 16 px, 272 et 60, mêmes positions. Le constat tient, moins ces deux détails. Classement : A1, ADR-0090 § 2 place la bascule dans l'en-tête de la colonne, et ADR-0107 § 4 écrit les tailles fixes de la maquette en `rem` calculés, ce que la colonne de la console fait déjà ; correctif : les deux largeurs en `rem` plutôt que `max()`, sans changement à 16 px, avec un test qui refuse une largeur en px sur la colonne.
+- Mesure (2026-12-25, d81d040c4, implementeur) : test avant correctif → largeurs `w-[272px]` et `w-[60px]` sur la colonne, 3 rouges ; `17rem` et `3.75rem` → 218 verts sur trois fichiers de tests du menu, et un test y refuse une largeur en px. Essai au navigateur : celui du mesureur, mêmes valeurs, non rejoué.
 
 ### Police agrandie : ce qui colle sous l'en-tête du site ou sous les onglets d'une agence se superpose
 - Réf : P307.04
@@ -7467,7 +7468,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Police à 24 px : dans les filtres de la recherche, plus de la moitié des types de biens sont coupés, deux deviennent identiques
 - Réf : P307.05
-- Statut : retenu · autonome
+- Statut : fait · TCK-3639
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/search/FilterSidebar.tsx:778,978`
 - Constat :
@@ -7478,6 +7479,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; relevé des largeurs et capture.
 - Piste : largeur du rail en `rem`, ou une seule colonne quand la tuile est trop étroite (`auto-fit` et `minmax` en `rem`). Garde : relevé au navigateur ; un test statique ne voit pas un libellé coupé.
 - Mesure (2026-12-25, d89f2360d, mesureur) : relu les lignes citées, exactes ; banc temporaire (retiré : vrais composants, styles et polices servis par Vite, hors de leurs pages, API et navigation doublées, Chrome sans fenêtre à la police du profil réglée à 16, 20 et 24 px, charge 10 à 16 sur 8 cœurs), largeur du texte comparée à celle de sa case → 1600 à 24 px : neuf types coupés sur seize, les huit du constat et « Bureau » (1,4 px de trop) ; « Terrain » tombe juste ; « Commerce » et « Complexe » ont 62,8 px pour 102 et 92. 1366 à 20 px : « Appartement », « Commerce » et « Complexe ». À 16 px : aucun. Invite du quartier : non relevée. Essai, rail en `17.5rem` : aucun type coupé à 20 ni à 24 px, 280 px inchangés à 16. Le constat tient. Classement : A1, ADR-0107 § 4 écrit les tailles fixes en `rem` calculés pour qu'elles suivent la police choisie, et son § 3 ne laisse les gabarits en px qu'à l'égard de la densité ×0,9 ; correctif : la largeur du rail en `rem`, plutôt que la colonne unique, qui changerait le dessin ; le seuil `lg` étant en `rem`, la part de l'écran prise par le rail ne dépasse jamais celle d'aujourd'hui à 1024 px.
+- Mesure (2026-12-25, d81d040c4, implementeur) : test avant correctif → rail à `w-[280px]`, 1 rouge ; `17.5rem` pour le rail et pour son squelette de chargement, que le constat ne citait pas → vert. Essai au navigateur : celui du mesureur, même valeur, non rejoué.
 
 ### Police agrandie : les textes en pixels de la connexion et de l'accueil de la console ne grandissent pas
 - Réf : P307.06
