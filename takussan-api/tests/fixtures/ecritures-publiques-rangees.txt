@@ -1,0 +1,51 @@
+# TCK-3607 (P295.01 ; ADR-0048 § 3) — chaque écriture PUBLIQUE de l'API (sans `auth:sanctum`), rangée selon ce qu'elle
+# fait de l'agence d'un objet suspendue. Le verrou des routes (`EnsureAgencyWritable`) ne les voit pas : chacune se juge
+# elle-même. Une ligne : <rang> <MÉTHODE> <adresse> — <raison>. Une route neuve s'ajoute ici avec son rang.
+#   sans-agence : n'écrit rien dans une agence ; refusee : 423 ou 410 propre ;
+#   hors-ligne  : l'objet n'est plus public, 404 (une vue : 204, sans rien écrire) ; ouverte : passe, et pourquoi.
+# Garde : tests/Feature/Middleware/EcrituresPubliquesSousSuspensionTest.php.
+refusee POST api/a/{token} — le geste d'un lien d'action (LiensDAction::objetVivant)
+refusee POST api/a/{token}/code — le code de signature du même lien
+sans-agence POST api/auth/forgot-password — le compte de la personne
+sans-agence POST api/auth/login — le compte de la personne
+sans-agence POST api/auth/oauth/2fa — le compte de la personne
+sans-agence POST api/auth/phone/request-code — le compte de la personne
+sans-agence POST api/auth/phone/verify-code — le compte de la personne
+sans-agence POST api/auth/register — le compte de la personne
+sans-agence POST api/auth/reset-password — le compte de la personne
+sans-agence POST api/auth/verify-email/{id}/{hash} — le compte de la personne
+ouverte POST api/invitations/{token}/accept — le sort des invitations d'une agence suspendue est P295.08
+sans-agence POST api/notifications/digest/unsubscribe/{user} — la préférence de la personne
+ouverte POST api/pay/{token}/initiate — un loyer dû reste dû (ADR-0048 § 5)
+ouverte POST api/pay/{token}/verify — le même paiement, à son retour
+hors-ligne POST api/public/agents/{slug}/contact-lead — la fiche d'agent d'une agence suspendue n'est plus publique
+sans-agence POST api/public/geo/resolve-link — n'écrit rien
+ouverte POST api/public/invitations/{token}/code — le sort des invitations d'une agence suspendue est P295.08
+ouverte POST api/public/invitations/{token}/renewal-request — le sort des invitations d'une agence suspendue est P295.08
+ouverte POST api/public/invitations/{token}/verify — le sort des invitations d'une agence suspendue est P295.08
+sans-agence POST api/public/properties/search-journal — la mesure d'audience de la plateforme
+sans-agence POST api/public/properties/sponsored-impressions — la mesure d'audience de la plateforme
+hors-ligne POST api/public/properties/{slug}/contact-click — le bien d'une agence suspendue n'est plus public
+hors-ligne POST api/public/properties/{slug}/contact-lead — le bien d'une agence suspendue n'est plus public
+hors-ligne POST api/public/properties/{slug}/report — le bien d'une agence suspendue n'est plus public
+hors-ligne POST api/public/properties/{slug}/view — le bien n'est plus public : 204, sans rien écrire
+hors-ligne POST api/public/properties/{slug}/visit-request — le bien d'une agence suspendue n'est plus public
+sans-agence POST api/public/reviews/{review}/report — un signalement à la plateforme
+sans-agence POST api/public/search-alerts — l'alerte de la personne
+sans-agence POST api/public/search-alerts/confirm — l'alerte de la personne
+sans-agence POST api/public/search-alerts/frequency — l'alerte de la personne
+sans-agence POST api/public/search-alerts/unsubscribe — l'alerte de la personne
+sans-agence POST api/public/web-vitals — la mesure technique de la plateforme
+sans-agence POST api/radar/claims/{token}/confirm — ouvre l'espace de l'annonceur
+sans-agence POST api/radar/claims/{token}/decline — l'opposition de l'annonceur
+sans-agence POST api/radar/claims/{token}/otp — le code de l'annonceur
+sans-agence POST api/saved-searches/{savedSearch}/unsubscribe — l'alerte de la personne
+ouverte POST api/share/{token} — lire un document déjà partagé ; seul le compteur de lectures s'écrit
+ouverte POST api/share/{token}/download — lire un document déjà partagé ; seul le compteur de lectures s'écrit
+ouverte POST api/webhooks/messagerie/{canal}/{token} — la réponse WhatsApp ou SMS à un fil reste enregistrée (ADR-0048, 2026-12-25)
+sans-agence POST api/webhooks/payments/{provider} — ancienne adresse, 410
+ouverte POST api/webhooks/payments/{provider}/{token} — l'argent reçu s'enregistre, même sous suspension (ADR-0048 § 5)
+sans-agence POST api/webhooks/sms/mtarget/status/{token} — l'accusé technique d'un envoi
+sans-agence POST api/webhooks/sms/orange/status/{token} — l'accusé technique d'un envoi
+sans-agence POST api/webhooks/whatsapp/radar/{token} — les annonces reçues par la plateforme
+sans-agence POST api/webhooks/whatsapp/status/{token} — l'accusé technique d'un envoi

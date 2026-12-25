@@ -26600,6 +26600,10 @@
           "texte": "Check that it is complete, or reply to the agency on WhatsApp."
         }
       },
+      "agenceSuspendue": {
+        "titre": "This agency is suspended",
+        "texte": "This action is not possible while the agency is suspended. Your link stays valid until it expires: open it again later."
+      },
       "tropDeTentatives": {
         "titre": "Too many attempts",
         "texte": "Wait a few minutes, then try again."

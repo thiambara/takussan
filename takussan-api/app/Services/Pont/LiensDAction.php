@@ -9,6 +9,8 @@ use App\Models\Enums\MessageType;
 use App\Models\Message;
 use App\Models\MessageRelay;
 use App\Models\User;
+use App\Services\Agency\AgenceDeLObjet;
+use App\Services\Agency\TempsDeSuspension;
 use App\Services\Messaging\ConversationAccess;
 use App\Services\Messaging\EquipeDuFil;
 use App\Services\Messaging\EvenementsDuFil;
@@ -317,12 +319,18 @@ class LiensDAction
         return $lien;
     }
 
-    /** L'objet du lien ; supprimé ou absent, le lien est mort (410 `revoked`), sans rien dire de plus. */
+    /**
+     * L'objet du lien ; supprimé ou absent, le lien est mort (410 `revoked`), sans rien dire de plus.
+     *
+     * TCK-3607 (P295.01 ; ADR-0048, amendement du 2026-12-25) — l'agence de l'objet suspendue : 423, à la lecture, au
+     * geste et à la demande de code, comme la route du même geste. Le lien n'est pas touché : il ressert après la levée.
+     */
     public function objetVivant(ActionLink $lien): Model
     {
         $objet = SujetsDuFil::resoudre($lien->subject_type, (int) $lien->subject_id);
         $supprime = $objet !== null && in_array(SoftDeletes::class, class_uses_recursive($objet), true) && $objet->trashed();
         abort_code_if($objet === null || $supprime, 410, 'action_link.'.ActionLink::ETAT_REVOQUE);
+        abort_code_if(app(TempsDeSuspension::class)->estSuspendue(app(AgenceDeLObjet::class)->pour($objet)), 423, 'agency.suspended');
 
         return $objet;
     }

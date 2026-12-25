@@ -39,6 +39,7 @@ use Throwable;
  *    compte du lien ; `used_at` est posé dans la MÊME transaction, sous verrou de la ligne du lien, après le
  *    geste réussi : un geste refusé (politique, machine d'état, validation) ne consomme pas le lien. La
  *    réponse porte ce que ce compte lit de l'objet APRÈS le geste, par la ressource de l'objet ;
+ *  - l'agence de l'objet suspendue : 423 `agency.suspended` aux trois routes, le lien intact (TCK-3607) ;
  *  - un lien mort (utilisé, révoqué, expiré) : 410 et son seul code ; un jeton inconnu : 404. Un lien mort
  *    ne dit rien de l'objet, du geste ni de la personne.
  *

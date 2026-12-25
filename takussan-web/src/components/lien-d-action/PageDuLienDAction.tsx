@@ -17,6 +17,7 @@ import { ApiError, codeMetierDe } from '@/lib/api';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import {
   GESTES_DU_LIEN,
+  agenceSuspendueDe,
   demanderLeCode,
   faireLeGeste,
   lienMortDe,
@@ -48,6 +49,7 @@ type Etat =
   | { readonly kind: 'fait'; readonly geste: GesteDuLien; readonly objet: ObjetDuLien; readonly voie: VoieDeConnexion | null }
   | { readonly kind: 'plusAttendu'; readonly objet: ObjetDuLien }
   | { readonly kind: 'mort'; readonly cause: CauseDuLienMort }
+  | { readonly kind: 'suspendue' }
   | { readonly kind: 'tropDeTentatives' }
   | { readonly kind: 'erreur' };
 
@@ -113,6 +115,7 @@ export function PageDuLienDAction({ jeton }: { readonly jeton: string }) {
         if (annule) return;
         const cause = lienMortDe(err);
         if (cause) return setEtat({ kind: 'mort', cause });
+        if (agenceSuspendueDe(err)) return setEtat({ kind: 'suspendue' });
         setEtat(err instanceof ApiError && err.status === 429 ? { kind: 'tropDeTentatives' } : { kind: 'erreur' });
       });
     return () => {
@@ -167,6 +170,18 @@ export function PageDuLienDAction({ jeton }: { readonly jeton: string }) {
     );
   }
 
+  if (etat.kind === 'suspendue') {
+    // TCK-3607 — le lien vit : il ressert si la suspension est levée avant son échéance.
+    return (
+      <>
+        <EnTeteDeLien mention={mention} />
+        <CarteDeLien data-testid="lien-agence-suspendue" icone={<CircleSlash />} titre={t('agenceSuspendue.titre')} className="pb-10">
+          {t('agenceSuspendue.texte')}
+        </CarteDeLien>
+      </>
+    );
+  }
+
   if (etat.kind === 'tropDeTentatives') {
     return (
       <>
@@ -216,6 +231,7 @@ export function PageDuLienDAction({ jeton }: { readonly jeton: string }) {
         lien={etat.lien}
         onFait={(objet, voie) => setEtat({ kind: 'fait', geste: etat.lien.gesture, objet, voie })}
         onMort={(cause) => setEtat({ kind: 'mort', cause })}
+        onSuspendue={() => setEtat({ kind: 'suspendue' })}
       />
     </>
   );
@@ -282,11 +298,13 @@ function Geste({
   lien,
   onFait,
   onMort,
+  onSuspendue,
 }: {
   readonly jeton: string;
   readonly lien: LienDAction;
   readonly onFait: (objet: ObjetDuLien, voie: VoieDeConnexion | null) => void;
   readonly onMort: (cause: CauseDuLienMort) => void;
+  readonly onSuspendue: () => void;
 }) {
   const t = useTranslations('lienPublic.action');
   const messageErreur = useMessageErreurApi();
@@ -308,6 +326,7 @@ function Geste({
     } catch (err) {
       const cause = lienMortDe(err);
       if (cause) return onMort(cause);
+      if (agenceSuspendueDe(err)) return onSuspendue();
       // Un refus (politique, machine d'état, validation) ne consomme pas le lien : le geste reste possible.
       const cle = cleDuRefus(err);
       setErreur(cle ? t(`codes.${cle}`) : messageErreur(err, t('refus')));

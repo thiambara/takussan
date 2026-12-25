@@ -26600,6 +26600,10 @@
           "texte": "Vérifiez qu’il est complet, ou répondez à l’agence sur WhatsApp."
         }
       },
+      "agenceSuspendue": {
+        "titre": "Cette agence est suspendue",
+        "texte": "Ce geste n’est pas possible tant que l’agence est suspendue. Votre lien reste valable jusqu’à son échéance : rouvrez-le plus tard."
+      },
       "tropDeTentatives": {
         "titre": "Trop de tentatives",
         "texte": "Patientez quelques minutes, puis réessayez."
