@@ -385,7 +385,7 @@ voie d'écriture (angle 13, puis 47).
 | 306 | Place du focus clavier après un geste de `/app` et de `/super-admin` (bouton d'envoi passé `disabled` pendant la requête, ligne retirée d'une liste, dialogue ou menu refermé sur un élément disparu, `takussan-web/src/components`), hors du clavier tactile d'ADR-0133 et des toasts de l'angle 287 : focus rendu à la page, annonce perdue par un lecteur d'écran, suite du parcours à retrouver depuis le haut — né de P287.09 | fait |
 | 307 | Site public et `/app` lus avec une police de navigateur agrandie (20 et 24 px par défaut, réglage « Grande » et « Très grande » de Chrome) ou un zoom de 200 %, hors des seuils en pixels de P288.01 et P288.02 : la racine suit ce réglage, alors que des largeurs, hauteurs et réserves sont écrites en pixels (`--floating-dock-base`, hauteurs déclarées à `useFloatingDockSlot`, colonne et rail de `takussan-web/src/components/layout`, `sizes` des images) : barre qui couvre un bouton, libellé coupé, colonne trop étroite — né de P288.01 et P288.02 | fait |
 | 308 | Marques de cache consommées avant un geste qui peut encore échouer (code à usage unique retiré par `SignatureOtpService::attempt`, `PhoneVerificationService`, `DeletionStepUpService`, essais et délais de `RateLimiter::hit`, verrous `Cache::add` sous `takussan-api/app/Services`), quand la transaction qui suit est défaite ou que la requête finit en 500 : code juste redemandé, essai compté à tort, délai de renvoi qui court, geste bloqué jusqu'à l'échéance de la marque — né de P289.02 | fait |
-| 309 | Champs d'un corps d'écriture qui nomment un objet de la même agence que l'auteur ne lit pas (`customer_id`, `lease_id`, `property_id`, `agent_id`, `assigned_to` et leurs pareils dans `takussan-api/app/Http/Requests`, jugés par `exists` ou par la seule agence), hors du client d'une visite et d'une facture de P290.01 et P290.02 et de l'agence des cibles de l'angle 226 : réponse, PDF, courriel ou compteur qui rend l'objet refusé, avis envoyé à son titulaire — né de P290.01 et P290.02 | à faire |
+| 309 | Champs d'un corps d'écriture qui nomment un objet de la même agence que l'auteur ne lit pas (`customer_id`, `lease_id`, `property_id`, `agent_id`, `assigned_to` et leurs pareils dans `takussan-api/app/Http/Requests`, jugés par `exists` ou par la seule agence), hors du client d'une visite et d'une facture de P290.01 et P290.02 et de l'agence des cibles de l'angle 226 : réponse, PDF, courriel ou compteur qui rend l'objet refusé, avis envoyé à son titulaire — né de P290.01 et P290.02 | fait |
 | 310 | Un même geste servi par deux routes ou plus de `takussan-api/routes/api` (rôle d'un membre par `users/{user}/role`, `agencies/{agency}/members/{user}` et `profiles/{profile}/agency-role`, retrait d'un membre, affectations, statuts, routes sans appelant sous `takussan-web/src`), hors des invitations de l'angle 208 et de la suspension par `/api/profiles` de P290.03 : règle, refus, avis ou trace qui diffèrent d'une porte à l'autre, porte ancienne que plus aucun écran n'emprunte — né de P290.03 | à faire |
 | 311 | Rôle personnalisé de base `owner` ou `service_provider` qui porte des capacités du personnel (`AgencyRoleBaseType`, `AgencyRoleService::assign`, policies qui jugent `canActAt` sans exiger d'être du personnel : `AgencyRolePolicy`, `RoleDelegationPolicy`, `InvitationPolicy`, `AgencyPolicy::removeMember` et `updateKyc`, `CreditLotPolicy`), hors des rôles d'agent et d'admin de l'angle 291 : bailleur ou prestataire qui gère l'équipe, lit le dossier ou dépense les crédits de l'agence, case cochée sans aucun effet pour ce profil — né de P291.08 | à faire |
 | 312 | Nom de lieu saisi ou collecté en texte puis rattaché au référentiel après un renommage ou une fusion (`GeoNeighborhoodResolver::trouver`, `RadarNeighborhoodMatcher`, `GeoAddressCanonicalizer`, imports CSV de biens, `takussan-web/src/components/property-form/ChampsLieu.tsx`), hors des critères de recherche des angles 67 et 99 et des cibles et variantes de P292.01 : ancien nom qui recrée une proposition en double, annonce du Radar laissée sans quartier — né de P292.01 | à faire |
@@ -417,6 +417,7 @@ voie d'écriture (angle 13, puis 47).
 | 338 | Police du navigateur agrandie (20 et 24 px par défaut) sur les surfaces que l'angle 307 n'a pas ouvertes : console `/super-admin` (rail de 56 px, colonne de 224, seuil de 767 pixels lu par quatorze composants), tunnel de réservation, onboarding, publication d'un bien, pages ouvertes par un lien, et `/app` avec des données (tableaux, agenda, graphiques), sous `takussan-web/src/components` : geste rogné, table et cartes montées ensemble ou aucune des deux, colonne illisible — né de P307.01 et P307.03 | à faire |
 | 339 | Refus que l'API connaît déjà avant de demander à la personne une étape coûteuse (code SMS envoyé, fichier téléversé, dossier rempli, paiement ouvert, sous `takussan-api/app/Services` et `takussan-api/app/Http/Controllers/Api`), hors de la signature du bail de P308.02 et des consignes d'erreur de l'angle 329 : étape faite pour rien, SMS dépensé, motif appris seulement au dernier geste — né de P308.02 | à faire |
 | 340 | Étapes d'un parcours en plusieurs temps dont la preuve ou la réponse de l'étape d'avant n'est plus valable (code expiré, défi périmé, lien fermé, brouillon effacé, sous `takussan-web/src/components/auth`, `takussan-web/src/components/onboarding`, `takussan-web/src/components/bookings` et `takussan-web/src/app/invitations`), hors du second facteur de l'entrée par téléphone de P308.01 : écran sans retour ni renvoi, seule issue le rechargement, saisie perdue — né de P308.01 | à faire |
+| 341 | Tests de `takussan-api/tests/Feature` qui posent par fabrique un état qu'aucune route ne donne à l'acteur (client ajouté par le bailleur, auteur ou agence qu'aucun écrivain ne pose), hors du locataire du bailleur de P309.01 : parcours vert en test et refusé à toute personne réelle, geste offert dont l'étape d'avant est fermée à ce rôle — né de P309.01 et P309.02 | à faire |
 
 
 ---
@@ -7596,3 +7597,90 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : consommer le code après la transaction de l'assistant ; réserver la place de l'invitation une fois la relance acceptée ; pour le plafond global, rendre la place sur un refus franc, ou écrire qu'il compte les tentatives.
 - Mesure (2026-12-25, cac94b035, mesureur) : relu les lignes citées, exactes, la fin des quatre assistants comprise ; test PHP temporaire (retiré ; requêtes HTTP, base de test, SMS simulés, limiteurs de route éteints, charge 6 à 8 sur 8 cœurs) → assistant de l'hôte particulier, panne provoquée une fois à la création de l'agence : 500, puis 422 sur `phone_otp.code` avec le même code (les trois autres : lus, même ordre) ; relance d'une invitation révoquée entre la lecture et le verrou : 422, compteur de l'agence passé de 1 à 2 sans SMS parti ; code refusé par le fournisseur : plafond global passé de 0 à 1. Les trois points tiennent, et les deux « non joués » le sont. Classement : V2, le premier déplace la consommation d'un code de vérification du numéro et le troisième touche une borne anti-abus d'ADR-0033 ; le deuxième, seul, serait sans choix. Recommandation : prendre les deux premiers ; pour le plafond global, écrire qu'il compte les tentatives plutôt que le relâcher.
 - Mesure (2026-12-25, a40ff7baf, humain) : décision 191 du porteur du 2026-12-25 (« je valide tout »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V2 : moment où le code d'accueil est consommé, et plafond anti-abus ».
+
+## Angle 309 — Champs d'écriture qui nomment un objet que l'auteur ne lit pas
+
+*Exploré le 2026-12-25 sur `pre-dev` 1de988550, par l'explorateur lui-même, sans sous-agent. Relevé de départ : `grep` des clés en `_id`, `_ids`, `_to` et `_by` sous `takussan-api/app/Http/Requests`, console exclue ; pour les champs qui nomment un client, un bail, un bien, une réservation, une demande, un membre ou un document, la règle et la policy ont été lues. Dans une agence, le personnel lit tous les baux, réservations, visites, factures et cautions : l'objet qu'il peut ne pas lire est surtout la fiche client (`crm.view_all`). « Mesuré » renvoie à un test HTTP temporaire (retiré ; base de test, avis simulés, charge 5 sur 8 cœurs). Lus sans défaut relevé : client et garant d'une réservation, client d'une demande convertie, bien parent, bail d'une intervention, réservation d'un bail, porteur d'une tâche, carte et groupe de la messagerie, collaborateur d'un bien, paiement d'un rapprochement bancaire. Limites : P309.03 à P309.05 demandent un rôle sans `crm.view_all`, que l'agent du rôle système porte ; leur fréquence réelle est inconnue. Aucun écran n'a été joué. Les numéros de compte des reversements n'ont été lus qu'en partie.*
+
+### Le bailleur accepte une candidature, la fiche lui offre « Créer le bail », et l'API le refuse toujours
+- Réf : P309.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Model/LeaseService.php:146-148`, `takussan-api/app/Services/Booking/GestesDeLaReservation.php:184-193`, `takussan-api/app/Services/Lecture/ClientsLisibles.php:54-67`, `takussan-api/app/Services/Model/CustomerService.php:85-88`, `takussan-web/src/components/bookings/BookingDetail.tsx:641-647`
+- Constat :
+  - La fiche née d'une candidature a le candidat pour auteur (`added_by_id`), et le bailleur n'est pas du personnel : aucune des deux branches de lecture d'une fiche ne vaut pour lui (lu). La création du bail exige pourtant de lire la fiche du locataire (lu).
+  - mesuré, bailleur actif d'une agence, candidature d'un compte sur son bien : il l'accepte → 200 ; la fiche de la réservation → `abilities.create_lease` = `true`, avec le nom et le téléphone du candidat ; `GET /api/leases/defaults` → 200 ; `POST /api/leases` avec ce locataire et cette réservation → 403 `http.forbidden`.
+  - mesuré, même suite pour un bailleur dont le bien n'a pas d'agence → même 403.
+  - Le geste est voulu pour lui : `docs/features.md` § 1.4 donne « Créer un bail » au bailleur, et `LeasePolicy::createOn` l'admet (lu). Le refus est celui de TCK-587, écrit pour empêcher de rattacher le contact de n'importe qui (lu) : ici, le client est celui de la réservation que le bailleur lit et vient d'accepter.
+  - P15.01 avait relevé le même 403 pour le personnel de l'agence, et TCK-2350 l'a levé pour lui seul (lu).
+  - `LeaseTest` crée le locataire du bailleur avec `added_by_id` = le bailleur, un état que ni le tunnel ni la création d'une fiche ne lui donnent (lu ; voir P309.02).
+  - Établi comment : lecture ; test HTTP, la candidature posée en base avec la fiche que rend `CustomerService::findOrCreateFromUser()`.
+- Piste : comme la facture depuis TCK-3474, admettre le locataire que porte déjà la réservation citée, si l'auteur la lit et si elle est du bien ; garder `view` pour toute autre fiche. L'aperçu du contrat passe par la même méthode. Test : candidature acceptée par le bailleur, avec et sans agence → 201 ; autre fiche → 403 ; un `create_lease` vrai mène à un 201.
+
+### « Nouveau bail » est offert au bailleur, qui ne peut avoir aucun locataire à y mettre
+- Réf : P309.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/app/(dashboard)/app/leases/(liste)/page.tsx:27-29,42-47`, `takussan-web/src/components/leases/CreateLeaseForm.tsx:1047-1068`, `takussan-api/app/Policies/CustomerPolicy.php` (`create`), `takussan-api/app/Services/Model/LeaseService.php:146-148`
+- Constat :
+  - La liste des baux montre « Nouveau bail » à tout bailleur (lu). Le formulaire exige un locataire choisi parmi les fiches qu'il lit.
+  - mesuré, bailleur d'agence puis bailleur sans agence : `GET /api/customers` → 0 fiche, même avec un candidat accepté sur son bien ; `POST /api/customers` → 403, la création étant réservée au personnel (TCK-591).
+  - Le formulaire répond alors « Aucun locataire ne correspond. » avec un lien « Ajouter un locataire » vers `/app/customers/new`, dont l'envoi est ce 403 (lu ; page non ouverte sous ce rôle, à vérifier).
+  - Restent les fiches ajoutées avant TCK-591, ou par un bailleur qui est aussi du personnel (déduit, à vérifier).
+  - Établi comment : lecture ; test HTTP.
+- Piste : décider qui saisit le locataire d'un bailleur. Soit il choisit parmi les clients de ses réservations et de ses baux passés, sans lire le reste du CRM ; soit il crée une fiche pour ce bail seul ; soit le geste ne lui est offert que depuis une candidature (P309.01), et l'écran le dit. Test : le parcours du bailleur joué avec les seules fiches que ses routes lui donnent.
+
+### Les pièces d'un client s'ouvrent, et se partagent par lien public, à l'agent à qui sa fiche est refusée
+- Réf : P309.03
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Policies/DocumentPolicy.php:253-260,295-298,308-320,712-717`, `takussan-api/app/Http/Controllers/Api/DocumentController.php` (`index`, `store`, `visibility`)
+- Constat :
+  - La branche « fiche client » de cette policy admet tout le personnel de l'agence, sans lire `crm.view_all` ; la fiche, elle, l'exige (lu).
+  - mesuré, agent sans `crm.view_all`, fiche d'un collègue portant une pièce d'identité interne : `GET /api/customers/{id}` → 403 ; `GET /api/documents` filtré sur cette fiche → 1 ligne, « CNI de la cliente » ; `GET /api/documents/{id}` → 200, avec `share` et `set_visibility` à `true`.
+  - Il en dépose aussi une : `POST /api/documents` sur cette fiche → 201 ; un identifiant inconnu rend 404. La réponse dit donc quelles fiches existent dans l'agence, et le filtre de la liste permet de les parcourir une à une.
+  - `CustomerResource.documents` n'est servi qu'à qui lit la fiche (lu dans l'ADR-0099) : la même pièce est cachée d'un côté et servie de l'autre.
+  - L'ADR-0099 (amendement du 2026-11-12, § 3) nomme pour lecteur des documents internes « le personnel actif de l'agence de la fiche ». Il écarte le client de la fiche, et ne dit rien d'un agent sans `crm.view_all` : à trancher, pas une désobéissance du code.
+  - Établi comment : lecture ; test HTTP. Fichier et création du lien non joués : `view` et l'ability `share` les ouvrent.
+- Piste : juger la branche du personnel par `CustomerPolicy::view`, dans la policy et dans sa forme SQL, en gardant le client et l'auteur ; amender l'ADR-0099. Test : fiche refusée → liste vide, 403 sur le document, 404 au dépôt comme pour un inconnu, aucun lien.
+
+### Depuis une visite ou une candidature qu'il lit, l'agent sans `crm.view_all` se voit refuser toutes les suites, avec un motif faux
+- Réf : P309.04
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Rules/ClientDeLAgence.php:31-52`, `takussan-api/app/Services/Model/BookingService.php:126-137`, `takussan-api/app/Services/Model/LeaseService.php:146-148`, `takussan-api/lang/fr/visits.php:6`, `takussan-web/src/components/visits/compte-rendu/EtMaintenant.tsx:279-298,552-557`
+- Constat :
+  - mesuré, visite terminée dont il est l'agent, client ajouté par un collègue : `GET` de la visite → 200, avec le nom, l'e-mail et le téléphone du client. Puis, avec ce client : seconde visite → 422 ; candidature saisie → 403 ; tâche de relance → 404.
+  - Ce sont des suites que « Et maintenant ? » propose après le compte rendu ; l'écran ne les rend inactives que si la visite n'a pas de fiche (lu).
+  - Le 422 dit « La fiche client choisie n'appartient pas à l'agence du bien. », ce qui est faux ici. TCK-3472 a voulu la forme d'un identifiant inconnu, mais l'agent a déjà ce client sous les yeux.
+  - mesuré aussi, candidature acceptée d'un bien de l'agence : `abilities.create_lease` = `true`, puis création du bail → 403. Même cause que P309.01, autre rôle.
+  - L'ADR-0031 (amendement du 2026-12-24, point 1) n'excepte que la fiche de la demande traitée, et, pour une facture, le bail ou la réservation du client : le cas de la visite n'y est pas (lu).
+  - Établi comment : lecture ; tests HTTP ; écran non joué.
+- Piste : étendre l'exception déjà écrite pour la facture : le client que porte un objet cité, et lu par l'auteur, se cite. À défaut, rendre ces suites inactives avec leur raison. Test : les quatre gestes depuis la visite et la candidature, et le refus de toute autre fiche.
+
+### On peut faire d'un agent le référent d'un client, ou lui confier sa relance, sans qu'il puisse ouvrir la fiche
+- Réf : P309.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Requests/Api/SetPrimaryContactCustomerRequest.php:46-64`, `takussan-api/app/Http/Controllers/Api/CustomerController.php:290-314`, `takussan-api/app/Http/Controllers/Api/TaskController.php:120-139`, `takussan-api/app/Services/Agency/AgentHandoverService.php:393-405`, `takussan-api/app/Services/Lecture/ClientsLisibles.php:54-67`
+- Constat :
+  - La cible est jugée sur son appartenance au personnel, jamais sur ce qu'elle lit ; être référent n'ouvre pas la fiche (lu).
+  - mesuré, agent sans `crm.view_all` : un collègue le désigne référent → 200, `is_primary` = `true` ; l'agent ouvre la fiche → 403, et sa liste de clients reste à 0.
+  - mesuré, tâche « Rappeler » sur ce client confiée au même agent → 201 ; il la lit, mais `taskable.label` et `taskable.phone` y sont nuls : il doit rappeler quelqu'un dont il n'a ni le nom ni le numéro.
+  - La passation d'un portefeuille transmet les clients au repreneur sans ce contrôle non plus (lu, non joué).
+  - Rien n'avertit celui qui confie (lu).
+  - Établi comment : lecture ; tests HTTP.
+- Piste : décider si être référent, ou assigné d'une tâche ouverte, donne la lecture de la fiche. Sinon, refuser ou signaler la cible qui ne lit pas l'objet, dans les trois gestes. Test : chaque geste avec une cible sans `crm.view_all`.
+
+### Petites améliorations : refus qui disent encore si un compte ou une fiche existe
+- Réf : P309.06
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/app/Http/Requests/Api/UpdateTaskRequest.php:47`, `takussan-api/app/Http/Requests/Api/SetPrimaryContactCustomerRequest.php:46-49`, `takussan-api/app/Http/Requests/Api/StoreInvoiceRequest.php:38`
+- Constat :
+  - Modifier une tâche, `assigned_to_id` : compte absent → 422 de validation ; compte étranger à l'agence → 422 `task.assignee_not_staff` (mesuré). La création a perdu son `exists:users,id` pour cette raison (TCK-1069, lu), la modification l'a gardé.
+  - Désigner un référent : compte absent → deux messages, compte étranger → un seul (mesuré).
+  - Facturer : client inconnu → 422, client que l'auteur ne lit pas → 403 (mesuré). La visite, corrigée le même jour, rend la même réponse aux deux (TCK-3472, lu).
+  - Portée : ces gestes demandent d'écrire sur la tâche, de tenir `crm.assign`, ou d'être connecté pour la facture ; rien d'autre que l'existence n'en sort.
+  - Établi comment : lecture ; tests HTTP.
+- Piste : retirer les trois `exists`, la règle qui suit refusant déjà un absent, et rendre un seul refus. Test : absent et étranger, corps identiques.
