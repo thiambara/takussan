@@ -402,7 +402,7 @@ voie d'écriture (angle 13, puis 47).
 | 323 | Gestes suivis du seul `router.refresh()` ou d'un `revalidatePath` alors que la même page lit aussi au navigateur, par React Query, une donnée que le geste change (`takussan-web/src/components`, `takussan-web/src/app/actions`), hors des correspondances de P298.04, du fil de P298.03 et de `/api/auth/me` de l'angle 202 : la moitié serveur à jour, la moitié navigateur périmée jusqu'à cinq minutes — né de P298.04 | fait |
 | 324 | Bail enregistré ou signé après son début, vu par tout ce qui lit ses loyers déjà échus (impayés et balance âgée, ponctualité du locataire, relevés du bailleur, commissions, départ, `takussan-api/app/Services/Lease`, `takussan-api/app/Services/Payments`, `takussan-api/app/Services/Owners`, écrans de `takussan-web/src/components/leases`), hors des pénalités de P299.01 et de l'échéancier de P299.03 : locataire à jour dit en retard de plusieurs mois, loyers d'avant Takussan réclamés, aucun geste pour les déclarer réglés en une fois — né de P299.01 | fait |
 | 325 | Deux échéances posées sur le même objet par deux règles, dont la plus courte défait la plus longue (demande de réservation et pièces demandées de son dossier, visite proposée, bail en attente de signature et validité du code ou du lien, invitation et lien de paiement, sous `takussan-api/app/Services`), hors de la contre-offre de P299.02 : date promise à la personne dans un avis ou un écran, refus avant cette date — né de P299.02 | fait |
-| 326 | Contrats de vente (`LeaseType::Sale`) lus comme des baux de location (`Lease::ONGOING_STATUSES` et `active` dans `takussan-api/app/Services`, `takussan-api/app/Jobs/Lease`, `takussan-api/app/Listeners` : baux actifs, accueil du locataire, état des lieux, échéancier, préavis, expiration, audience « locataires »), hors du bien resté en ligne et de la seconde vente de P300.09 : acheteur traité en locataire, compte de baux gonflé, geste de location offert sur une vente — né de P300.09 | à faire |
+| 326 | Contrats de vente (`LeaseType::Sale`) lus comme des baux de location (`Lease::ONGOING_STATUSES` et `active` dans `takussan-api/app/Services`, `takussan-api/app/Jobs/Lease`, `takussan-api/app/Listeners` : baux actifs, accueil du locataire, état des lieux, échéancier, préavis, expiration, audience « locataires »), hors du bien resté en ligne et de la seconde vente de P300.09 : acheteur traité en locataire, compte de baux gonflé, geste de location offert sur une vente — né de P300.09 | fait |
 | 327 | Bien passé `unavailable`, `under_maintenance`, `sold` ou `archived`, à la main ou en lot, alors que des demandes, visites, séjours confirmés ou baux y sont ouverts (`takussan-api/app/Services/Property/PropertyPublication.php`, `PropertyBulkArchiveService`, `AnnuleLesEngagementsDeSonObjet`, `takussan-web/src/components/property-dashboard`), hors du statut `rented` de P300.08 et de la suppression de P130.04 : personne prévenue de rien, demande encore acceptable, geste qui ne dit pas ce qu'il laisse ouvert — né de P300.08 | à faire |
 | 328 | Clés des types du front absentes de LEUR ressource alors que leur nom existe ailleurs dans l'API (`takussan-web/src/types`, `takussan-web/src/lib/queries`, face à `takussan-api/app/Http/Resources` et aux tableaux rendus par les contrôleurs et les services : reversements, interventions, agences de la console, Radar), hors des réservations, des clients et des clauses du bail de P302.01 à P302.07 : ligne d'écran jamais rendue, repli `??` qui affiche une autre donnée — né de P302.01 et P302.03 | à faire |
 | 329 | Refus à code de l'API ramenés à une phrase générique sur les pages sans session (`takussan-web/src/components/share`, `radar-claim`, `lien-d-action`, `publication`, `contact`, alertes de recherche, `takussan-web/src/app/invitations`), hors du paiement par lien de P302.05 : consigne fausse (« réessayez » quand rien ne changera ou qu'il faut attendre), délai, plafond ou issue connus de l'API et tus — né de P302.05 | à faire |
@@ -437,6 +437,8 @@ voie d'écriture (angle 13, puis 47).
 | 358 | Échéances d'un bail autres que le loyer (`LeasePaymentType::Deposit`, `Charges`, `Penalty`, `Regularization`) passées à un texte, un compte ou une carte écrits pour le loyer (`takussan-api/app/Services/Payments`, `takussan-api/app/Services/Dashboard`, `takussan-api/app/Services/Messaging`, `takussan-api/resources/views/pdf`, `takussan-web/src/components/payments` et `takussan-web/src/components/accueil`), hors de l'avis au bailleur et du résumé du lundi de P324.07 : quittance de loyer pour une caution, charge ou régularisation nommée loyer, compte de « loyers » qui mêle les types — né de P324.07 | à faire |
 | 359 | Gestes encore offerts et acceptés sur un objet dont la date est passée (intervention acceptée à un créneau passé, invitation, tâche, état des lieux d'entrée ou de sortie, devis, sous `takussan-api/app/Services` et les `abilities` de `takussan-api/app/Http/Resources`), hors du séjour de P325.04, de la visite de P325.05 et des baux repris de l'angle 324 : écriture sans objet, avis « confirmé » pour un jour écoulé, compteur ou note faussés — né de P325.04 et P325.05 | à faire |
 | 360 | Dates brutes d'une ligne affichées par le front alors que l'API sert, ou calcule sans la servir, l'échéance qui s'applique (`expires_at`, `due_date`, `end_date`, `trial_ends_at`, `valid_until` lus par `takussan-web/src/components`, face aux délais calculés de `takussan-api/app/Services` : maintenance, suspension, grâce, préavis), hors de la réservation de P325.01 et P325.02 : deux écrans, ou l'écran et la tâche, qui donnent deux dates pour la même fin — né de P325.01 et P325.02 | à faire |
+| 361 | Vente signée puis annulée (`EarlyTerminationService::confirm` sur `LeaseType::Sale`) : ce qui reste derrière elle — lignes de commission nées à l'activation (`takussan-api/app/Services/Commission`), acompte encaissé, bien passé « Vendu », offres et visites closes, avis envoyés —, hors des gestes de location de P326.03 et P326.06 : négociateur payé pour une vente défaite, acompte que rien ne propose de rendre, bien qui ne revient pas en ligne — né de P326.06 | à faire |
+| 362 | Argent d'une vente (`leases.sale_price`, `LeasePaymentType` sans type pour un prix ou un solde, `POST /api/leases/{id}/payments`, `takussan-api/app/Services/Payout`, `takussan-api/app/Services/Dashboard`, `takussan-web/src/components/payments`), hors des loyers à 0 F de P326.01 et de la commission de P304.04 : prix que rien ne permet d'encaisser ni de suivre, acompte rangé en caution détenue, relevé du bailleur muet sur la vente — né de P326.01 et P326.02 | à faire |
 
 
 ---
@@ -9879,3 +9881,142 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture, puis test temporaire (paiement par le service, lecture du lien par HTTP).
 - Piste : faire courir la lecture de la quittance 30 jours pleins après le règlement, même au-delà de la fin d'origine ; pour une relance, émettre un lien neuf quand il reste moins qu'un délai choisi. Test : payé au 59ᵉ jour → quittance lisible au 29ᵉ jour après, fermée au 31ᵉ.
 - Mesure (2026-12-25, 1b873e00d, mesureur) : relu `LeasePaymentLinkService` (`effectiveExpiry`, `tokenFor`), `LeasePaymentService::markPaid()` et l'ADR-0051 ; test temporaire (retiré, base de test, charge 6,6 à 8 sur 8 cœurs), échéance du 15 novembre, lien valable jusqu'au 14 janvier 23:59:59, loyer enregistré le 13 → même lien, même fin ; le 13, page 200 `paid` ; le 15, 410 `pay_link.gone`. Le point « à vérifier » l'est au niveau du service : la veille de la fin, `urlFor()` rend encore ce lien pour un loyer impayé. Mesuré en plus : appelé le 15, `urlFor()` émet un lien neuf jusqu'au 16 mars, fermé 30 jours après le paiement ; seul le lien déjà envoyé est mort. Le constat tient. Classement : V3, la quittance nomme le locataire et son adresse, et l'ADR-0051 § 1 écrit que le paiement ne fait que raccourcir le lien : l'allonger change une durée d'exposition décidée. Recommandation : au règlement, la lecture court 30 jours pleins, ce que disent les conséquences de l'ADR, à amender ; pour une relance, émettre un lien neuf s'il reste moins de sept jours.
+
+## Angle 326 — Contrat de vente traité comme un bail de location
+
+*Exploré le 2026-12-25 sur `pre-dev` f6a86356b, par l'explorateur, sans sous-agent. Lus de près : `BauxEnCours`, `GestesDuBail`, `LeaseAttention`, `LeaseService` (activation, échéancier), `EarlyTerminationService`, `LeaseRenewalService`, `ExpireEndedLeasesJob`, `TenantOnboardingService`, `TenantRentSummary`, `collectOpenObligations()`, les écouteurs de `LeaseActivated`, le contrat imprimé, le formulaire et la fiche du bail. Mesures par un fichier de test temporaire (retiré), base de test : la vente naît par `POST /api/leases` et s'active par le contrat papier, avis simulés, charge de 7 à 8 sur 8 cœurs. Limites : les écrans sont lus, pas joués ; la base de développement ne porte que quatre ventes actives, issues des seeders et sans aucune échéance, elle ne dit donc rien de l'usage.*
+
+*Sans constat, à la lecture : l'occupation du bien (`Occupation`, `BauxEnCours::duBien`), la révision du loyer, la prolongation de l'échéancier, les séjours sous bail, le compte des ventes et des locations de l'équipe et l'indemnité de résiliation écartent déjà la vente. Les relances de loyer écartent les échéances sans reste dû.*
+
+### Une vente signée reçoit douze loyers à 0 F
+- Réf : P326.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Model/LeaseService.php:561-595,629-690`, `takussan-api/app/Services/Lease/GestesDuBail.php:344-347`, `takussan-api/app/Services/Dashboard/DashboardOwnerService.php:205-240`, `takussan-web/src/components/leases/fiche/gestes.ts:62-67,140`
+- Constat :
+  - `completeActivation()` met l'échéancier en file pour tout bail, et `echeancierGenerable()` ne lit que le statut (lu). Une vente n'a pas de loyer : le montant vaut 0.
+  - mesuré, vente à 45 000 000 F sans date de fin, activée le 25 décembre → douze échéances `rent` à 0,00, `pending`, du 1er janvier au 1er décembre 2027. Avec une fin à deux mois : deux loyers à 0 F, plus l'acompte en caution.
+  - mesuré, `POST lease-payments/{id}/mark-paid` sur l'une d'elles → 200, `paid`.
+  - mesuré, deux mois plus tard, `GET /api/dashboard/owner` du bailleur → `rent_month` : un loyer attendu, un en retard, montant 0.
+  - `echeanceAEncaisser()` prend la plus ancienne ligne encaissable sans lire son montant (lu) : la fiche d'une vente proposerait d'encaisser un loyer de 0 F (écran à vérifier).
+  - TCK-3627 a écarté la vente de la prolongation, pas de la première émission.
+  - Établi comment : lecture, puis test temporaire par HTTP.
+- Piste : ne pas émettre de loyer pour une vente, dans `scheduleUnderLock()` et dans `echeancierGenerable()` ensemble, en gardant l'échéance de l'acompte. Décider du sort des lignes à 0 F déjà écrites. Test : vente activée → aucune échéance `rent`, l'acompte seul s'il est prévu ; location inchangée.
+
+### Une vente qui porte une date de fin « expire » : l'acompte est à rendre et le bien se revend
+- Réf : P326.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Jobs/Lease/ExpireEndedLeasesJob.php:57-64`, `takussan-api/app/Services/Lease/BauxEnCours.php:41-48`, `takussan-api/app/Services/Lease/LeaseAttention.php:112-115`, `takussan-api/app/Services/Lease/GestesDuBail.php:123-131,276-279`, `takussan-web/src/components/leases/CreateLeaseForm.tsx:1198`
+- Constat :
+  - Le formulaire montre « Fin · Facultative » pour une vente aussi, et `corpsDuBail()` l'envoie (lu). « Modifier les termes » la propose de même.
+  - La tâche nocturne passe `expired` tout bail `active` dont la fin est passée, sans lire le type (lu).
+  - mesuré, vente signée avec une fin à deux mois et un acompte de 5 000 000 F encaissé ; trois mois plus tard, après la tâche → `expired`, motif `deposit_to_refund` dans « À traiter », `abilities.refund_deposit` vrai.
+  - mesuré, `DepositRefundService::refund()` accepte et écrit la restitution des 5 000 000 F à l'acheteur. Par HTTP, l'appel s'est arrêté avant, à la double authentification (403).
+  - mesuré, un second contrat de vente du même bien, à un autre client, s'active alors → 200. `ventesActives()` ne lit que `active` : la règle de P300.09 (« un bien ne se vend qu'une fois », « sans égard à leurs dates ») tombe avec la date.
+  - Établi comment : lecture, puis test temporaire.
+- Piste : écarter la vente de l'expiration, et ne plus demander de fin pour elle ; ou décider ce que cette date veut dire (date de l'acte ?). Test : vente dont la fin est passée → toujours `active`, seconde vente refusée en 409, aucune caution à restituer.
+
+### Annuler sa rupture remet la vente en vigueur, même si le bien a été revendu entre-temps
+- Réf : P326.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Lease/EarlyTerminationService.php:127-190`, `takussan-api/app/Services/Lease/BauxEnCours.php:41-48,105-130`
+- Constat :
+  - Une vente en préavis (`terminating`) ne compte plus dans `ventesActives()` : une seconde s'active dès la demande, avant la date d'effet (lu).
+  - `cancel()` repose `active` sans verrou du bien ni appel à `refuserUnSecond()` (lu).
+  - mesuré : premier acheteur, rupture demandée → 201 ; vente à un autre client activée → 200 ; le premier annule sa rupture (`DELETE early-termination`) → 200. Les deux ventes du bien sont `active`.
+  - mesuré, même suite sur une location : bail en préavis, second bail commençant neuf jours après la date d'effet activé → 200, préavis annulé → 200, deux baux `active` aux dates communes.
+  - L'ADR-0148 refuse ce second contrat à l'activation. La réouverture par annulation n'y est pas nommée.
+  - Établi comment : lecture, puis test temporaire par HTTP.
+- Piste : juger l'annulation comme une activation : verrou du bien, puis `refuserUnSecond()`, et ne plus offrir le geste quand elle serait refusée. Tests : bien revendu, puis reloué, pendant le préavis → annulation refusée en 409, contrat toujours `terminating` ; bien libre → annulation acceptée.
+
+### L'acheteur est accueilli en locataire, puis relancé pour signer un état des lieux d'entrée
+- Réf : P326.04
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Listeners/Lease/SendTenantWelcomeNotification.php:26-68`, `takussan-api/app/Services/Tenant/TenantOnboardingService.php:35-75`, `takussan-api/app/Console/Commands/RemindTenantOnboarding.php:39-60`, `takussan-api/lang/fr/notifications.php:204-219`
+- Constat :
+  - Les deux écouteurs de `LeaseActivated` n'écartent que le renouvellement et le client sans compte (lu).
+  - mesuré, vente activée → l'acheteur reçoit `tenant_welcome`. Le texte français : « Bienvenue chez vous — bail … », « Votre bail … est désormais actif », « Retrouvez vos prochaines échéances, demandez une intervention […] depuis votre espace résident » (lu). L'envoi n'est pas désactivable.
+  - mesuré, une liste d'entrée naît pour ce contrat. Huit jours après, `tenant-onboarding:remind` envoie à l'acheteur « état des lieux à signer », et à l'administrateur de l'agence son pendant.
+  - mesuré, trois mois après, une vente dont la fin est passée figure encore sous le motif `onboarding_incomplete` : rien ne ferme cette liste tant que l'état des lieux n'est pas signé.
+  - Établi comment : lecture, puis test temporaire (événement réel, avis simulés).
+- Piste : ne créer ni bienvenue ni liste d'entrée pour une vente, et fermer celles qui existent. Un message propre à l'acheteur serait un texte neuf, à décider. Test : vente activée → aucun `tenant_welcome`, aucune liste, aucun rappel ; location inchangée.
+
+### « Renouveler le bail » est offert sur une vente, et l'API crée une seconde vente
+- Réf : P326.05
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Lease/GestesDuBail.php:104-107,252-255`, `takussan-api/app/Services/Lease/LeaseRenewalService.php:58-62,66-215,265`, `takussan-web/src/components/leases/fiche/gestes.ts:200`
+- Constat :
+  - `renouvelable()` ne lit que le statut, et `renew()` recopie `type` et `sale_price` (lu).
+  - mesuré, sur une vente active : `abilities.renew` vrai ; `POST /renew` → 201, un contrat `sale` neuf, `active`, et la vente signée passe `renewed`. Le geste reste offert sur la vente devenue `expired`.
+  - La fiche montre « Renouveler le bail » dès que la clé est vraie (lu).
+  - Établi comment : lecture, puis test temporaire par HTTP.
+- Piste : refuser le renouvellement d'une vente dans `renouvelable()`, que lisent la fiche et le service, avec un code dédié. Test : vente active → `renew` faux, `POST` refusé, contrat inchangé.
+
+### L'acheteur « donne son préavis » sur un achat signé, et le bien est aussitôt libre
+- Réf : P326.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Policies/LeasePolicy.php:226-245,338-341`, `takussan-api/app/Services/Lease/GestesDuBail.php:138-141,282-285`, `takussan-web/src/components/leases/LeaseDetail.tsx:812-835`, `takussan-api/lang/fr/notifications.php:230-245`
+- Constat :
+  - mesuré, vente active lue par l'acheteur : `request_early_termination` et `give_notice` vrais ; sa demande, à 31 jours → 201, vente `terminating`, sans accord du vendeur ni de l'agence. Dès cet instant une autre vente du bien s'active (P326.03).
+  - Le geste s'appelle « Donner mon préavis » (lu). Le délai minimal est celui d'une location : 30 jours par défaut (`resolveNoticeDays()`).
+  - L'avis envoyé parle de « résiliation anticipée » du bail (lu).
+  - L'ADR-0148 amendé garde l'annulation d'une vente comme seul moyen de libérer le bien, sans indemnité. Il ne dit pas qui peut la demander. D'où 🟠.
+  - Établi comment : lecture, puis test temporaire par HTTP.
+- Piste : décider qui annule une vente signée (l'agence et le vendeur seuls, ou l'acheteur avec leur accord), si un délai a un sens, et la nommer « Annuler la vente ». Test : l'acheteur ne lit plus `give_notice` sur une vente, ou sa demande attend l'accord choisi.
+
+### Une vente signée ne finit jamais : l'acheteur et le vendeur ne peuvent plus effacer leur compte
+- Réf : P326.07
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Account/AccountDeletionService.php:598-601,625-690`, `takussan-api/app/Services/Owners/OwnerDeparture.php:43,69-74`, `takussan-api/app/Services/Property/GestesDuBien.php:97-99`, `takussan-api/app/Http/Controllers/Api/CustomerController.php:270-275`
+- Constat :
+  - Aucun statut ne dit « vente conclue » : `active` dure tant que personne ne résilie (lu, `LeaseStatus` et ses écrivains cités ici).
+  - mesuré, vente sans fin, deux ans après sa signature → `collectOpenObligations()` rend un bail en cours pour l'acheteur et pour le vendeur, plus onze échéances en attente pour l'acheteur : les loyers à 0 F de P326.01.
+  - mesuré, au même moment : supprimer la fiche de l'acheteur → 422 ; supprimer le bien → 422 (`property.has_open_lease`).
+  - Le départ du bailleur compte la vente parmi ses baux en cours (lu, `OwnerDeparture::BAUX_EN_COURS`).
+  - La seule sortie est de résilier une vente réellement conclue, ce qui rouvre le bien à une autre vente et écrit un fait faux.
+  - Établi comment : lecture, puis test temporaire.
+- Piste : décider quand une vente est conclue (geste « Vente conclue », ou bien passé « Vendu ») et la sortir alors de ces quatre listes, sans rouvrir le bien. Test : vente conclue → compte de l'acheteur effaçable, seconde vente toujours refusée.
+
+### Le contrat d'une vente s'imprime et se signe comme un « Contrat de bail »
+- Réf : P326.08
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/resources/views/pdf/leases/contract.blade.php:40,62,81,112-175,221`
+- Constat :
+  - mesuré, contrat d'une vente à 45 000 000 F rendu par la vue : titre « Contrat de bail », parties « Bailleur » et « Locataire », « Bien loué », puis « Loyer mensuel » vide, « Fréquence de paiement : Mensuelle », « Pénalité de retard », « Préavis de résiliation anticipée : 30 jour(s) (1 mois) », « Indemnité […] 0 mois de loyer » et « Révision du loyer : variation de 20 % au plus ». Seules les lignes « Type : Vente » et « Prix de vente » disent la vente.
+  - C'est ce document qui est figé et signé par les deux parties (lu, `LeaseSignatureService::request()` ; ADR-0042 § 1).
+  - TCK-3568 a relevé le préavis imprimé sur une vente et l'a laissé hors de son périmètre.
+  - Établi comment : lecture, puis rendu de la vue dans un test temporaire (HTML, pas le PDF).
+- Piste : pour une vente, un titre, des parties et un objet propres, et retirer les lignes de location. Les mots sont à choisir par le porteur. `Lease::CONTRACT_PRINTED_TERMS` et `LeaseContractTermsTest` demandent une ligne par terme : y prévoir l'exception. Test : contrat d'une vente → ni loyer, ni préavis, ni révision ; contrat d'une location inchangé.
+
+### L'acheteur devient « locataire » de l'agence : il lui demande des interventions et lit ses annonces aux locataires
+- Réf : P326.09
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Models/Concerns/HasProfiles.php:46,449-470`, `takussan-api/app/Http/Controllers/Api/MaintenanceRequestController.php:151-155`, `takussan-api/app/Services/Announcements/AnnouncementAudienceScope.php:107-109`, `takussan-api/app/Services/Payments/TenantRentSummary.php:63,89,333-350`, `takussan-web/src/components/accueil/locataire/CarteDuLogement.tsx:40-75`
+- Constat :
+  - `hasActiveTenantLease()` ne lit que le statut du contrat (lu) ; mesuré, `profileTypes()` de l'acheteur → `customer`, `tenant`.
+  - mesuré, l'acheteur ouvre une demande d'intervention sur le bien acheté → 201, `open`, à la charge de l'agence. Comme la vente ne finit pas (P326.07), ce droit non plus.
+  - mesuré, `GET /api/me/rent-summary` → `up_to_date`. La carte de l'accueil dirait donc un loyer à jour, et celle du logement « Mon logement », « votre agent » (lu, écran à vérifier).
+  - L'audience « locataires » d'une annonce prend tout titulaire d'un contrat en cours (lu, à vérifier).
+  - 🟠 : aucune spec ne dit ce que l'espace de l'acheteur doit être ; `docs/features.md:25` range « Locataire / Acheteur » dans un seul acteur.
+  - Établi comment : lecture, puis test temporaire par HTTP.
+- Piste : décider si l'acheteur garde un accès, et lequel (contrat, documents, messages). Puis exclure la vente de `hasActiveTenantLease()` et de ses formes SQL ensemble : la constante `ACTIVE_TENANT_LEASE_STATUSES` ne porte que des statuts, chaque lecteur est à revoir. Test : acheteur sans autre bail → pas de rôle `tenant`, intervention refusée ; locataire inchangé.
+
+### Une vente compte dans les « baux actifs » et dans les fins de bail à venir
+- Réf : P326.10
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Observers/LeaseObserver.php:36-40`, `takussan-api/app/Services/Dashboard/DashboardAgencyService.php:81-88`, `takussan-api/app/Services/Dashboard/DashboardOwnerService.php:252-258`, `takussan-api/app/Http/Controllers/Api/AgencyStatsController.php:40-42`, `takussan-api/app/Services/Reporting/PlatformMetricsSnapshotter.php:165`, `takussan-api/app/Services/Lease/LeaseAttention.php:116-123`, `takussan-api/app/Services/Calendar/CalendarEventCollector.php:419-427`
+- Constat :
+  - mesuré, une agence dont le seul contrat est une vente signée : `agencies.active_leases_count` = 1, onglet « En cours » = 1, et `leases.active` = 1 au tableau du bailleur, à côté de `occupancy.eligible_count` = 0 et de `expected_monthly` = 0.
+  - Les quatre autres comptes ont la même requête, sans le type (lu). Comme une vente ne finit pas, chaque vente s'ajoute pour toujours.
+  - mesuré, vente avec une fin à deux mois → `ending_soon` = 1 : l'agence est priée de traiter la fin d'une vente. L'agenda en porte aussi la fin (lu).
+  - Établi comment : lecture, puis test temporaire par HTTP.
+- Piste : une portée « locations en cours » sur `Lease` (statuts et type), lue par ces comptes et par les deux motifs. L'onglet « En cours » peut garder les ventes : à décider. Garde : un test qui signe une vente et vérifie que chaque compte de baux reste à zéro.
