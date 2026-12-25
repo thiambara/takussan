@@ -113,7 +113,7 @@ final class GestesDuBail
     /** Générer l'échéancier (`LeaseService::generateSchedule`) : un bail actif dont aucun loyer n'est émis. */
     public function peutGenererLEcheancier(User $lecteur, Lease $bail): bool
     {
-        return self::echeancierGenerable($bail) && $lecteur->can('recordPayment', $bail) && ! self::echeancierEmis($bail);
+        return self::echeancierGenerable($bail) && $lecteur->can('recordPayment', $bail) && ! self::echeancierEmis($bail) && ! RepriseDuBail::toutRegle($bail);
     }
 
     /**

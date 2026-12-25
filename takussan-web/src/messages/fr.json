@@ -6343,7 +6343,8 @@
         "restituee": "Restituée le {date}",
         "encaissee": "Encaissée le {date}",
         "aEncaisser": "À encaisser",
-        "reprise": "Reprise du bail précédent"
+        "reprise": "Reprise du bail précédent",
+        "verseeAvant": "Versée avant Takussan"
       },
       "termes": {
         "titre": "Modifier les termes",
@@ -6707,6 +6708,22 @@
       "titre": "{count, plural, one {# séjour confirmé tombe sur les dates de ce bail :} other {# séjours confirmés tombent sur les dates de ce bail :}}",
       "ligne": "{reference}, du {debut} au {fin}",
       "aide": "Le bail peut prendre effet : aucun séjour ne sera annulé. À vous de voir avec les voyageurs, ou de changer les dates."
+    },
+    "reprise": {
+      "titre": "Ce bail a déjà commencé",
+      "aide": "Dites ce qui était réglé avant Takussan. Les mois réglés n’auront pas d’échéance : ni retard, ni relance, ni reversement.",
+      "loyers": "Loyers réglés jusqu’à",
+      "choisir": "Choisir un mois",
+      "aucun": "Aucun mois",
+      "dAvance": "{mois} (payé d’avance)",
+      "caution": "La caution est-elle déjà versée ?",
+      "cautionOui": "Oui, elle est détenue",
+      "cautionNon": "Non, elle reste à encaisser",
+      "loyerDAlors": "Loyer mensuel des mois en retard",
+      "loyerDAlorsAide": "{mois, plural, one {# mois avant ce mois-ci reste dû.} other {# mois avant ce mois-ci restent dus.}} Corrigez le montant si le loyer était différent à l’époque.",
+      "requis": "Choisissez une réponse.",
+      "montantRequis": "Indiquez un loyer supérieur à 0.",
+      "regleJusquA": "Loyers réglés avant Takussan jusqu’à {mois}"
     }
   },
   "maintenance": {

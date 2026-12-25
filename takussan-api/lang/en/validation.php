@@ -43,6 +43,10 @@ return [
     | here falls back to Laravel's spaced snake_case (« period end »), which is not an error.
     */
     'attributes' => [
+        // Bail déjà commencé (ADR-0152)
+        'rent_settled_until' => 'last settled rent month',
+        'deposit_settled' => 'deposit already paid',
+        'arrears_rent' => 'rent of the overdue months',
         // Bookings
         'start_date' => 'start date',
         'end_date' => 'end date',

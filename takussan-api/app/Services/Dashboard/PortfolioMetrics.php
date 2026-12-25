@@ -392,6 +392,15 @@ class PortfolioMetrics
      */
     public function depositsHeldByCurrency(PortfolioScope $scope): array
     {
+        // ADR-0152 (TCK-3756) — la caution déclarée versée avant Takussan est détenue sans échéance.
+        $reprises = Lease::query()
+            ->where(fn (Builder $q) => $scope->leases($q))
+            ->cautionReprise()
+            ->toBase()
+            ->selectRaw('leases.currency, SUM(leases.deposit_amount) AS held')
+            ->groupBy('leases.currency')
+            ->pluck('held', 'currency');
+
         return LeasePayment::query()
             ->join('leases', 'leases.id', '=', 'lease_payments.lease_id')
             ->whereNull('leases.deleted_at')
@@ -401,7 +410,8 @@ class PortfolioMetrics
             ->selectRaw('lease_payments.currency, SUM(CASE WHEN lease_payments.payment_type = ? THEN lease_payments.amount ELSE -lease_payments.amount END) AS held', [LeasePaymentType::Deposit->value])
             ->groupBy('lease_payments.currency')
             ->pluck('held', 'currency')
-            ->map(fn ($held): float => (float) $held)
+            ->mergeRecursive($reprises)
+            ->map(fn ($held): float => array_sum(array_map(floatval(...), (array) $held)))
             ->all();
     }
 

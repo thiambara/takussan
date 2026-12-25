@@ -515,6 +515,8 @@ return [
         'renewal_property_deleted' => 'This lease\'s property has been deleted: the lease can no longer be renewed. Create a new lease on one of the agency\'s properties.',
         'renewal_owner_departed' => 'This lease\'s owner has left the agency, or their access is suspended: the lease can no longer be renewed in their name.',
         'schedule_exists' => 'The payment schedule has already been generated.',
+        // ADR-0152 (TCK-3756)
+        'settled_month_out_of_range' => 'The last settled month must be between :from and :to, as YYYY-MM, or “none” if there is none.',
         'terms_locked' => 'These terms can no longer be changed once the lease has been sent for signature or signed: draw up an amendment or a new lease.',
         // TCK-3622 (P304.07)
         'rent_required' => 'Enter a monthly rent above 0.',

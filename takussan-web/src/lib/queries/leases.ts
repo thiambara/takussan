@@ -8,7 +8,7 @@ import { apiRequest, buildQueryString, type ApiError, type RequestOptions } from
 import type { ApiResponse, PaginatedResponse, SpatieQueryParams } from '@/types/api';
 import type { BookingStatus } from '@/types/booking';
 import type { CustomerListItem } from '@/types/customer';
-import type { Guarantor, Lease, LeaseDefaults, LeasePayment, LeaseSignatureRole } from '@/types/lease';
+import type { DeclarationDeReprise, Guarantor, Lease, LeaseDefaults, LeasePayment, LeaseSignatureRole } from '@/types/lease';
 import type { PropertyListItem } from '@/types/property';
 import { cheminApi, requete } from '@/lib/chemin-api';
 import type { TermesDuBail } from '@/lib/schemas/lease';
@@ -421,7 +421,7 @@ export function useCreateLease() {
  * TCK-596 §4B (ADR-0042 §6) — la voie PAPIER : le contrat signé hors plateforme, numérisé (PDF ou
  * image, 10 Mo), est obligatoire. La signature en ligne passe par les trois crochets suivants.
  */
-export type ActivateLeaseOnPaperPayload = { contract: File };
+export type ActivateLeaseOnPaperPayload = { contract: File } & Partial<DeclarationDeReprise>;
 
 export function useActivateLease(id: number) {
   return useApiMutation<ApiResponse<Lease>, ActivateLeaseOnPaperPayload>(
@@ -432,6 +432,10 @@ export function useActivateLease(id: number) {
       body: (vars) => {
         const fd = new FormData();
         fd.append('contract', vars.contract);
+        // TCK-3756 — ce qui était réglé avant Takussan ; un formulaire multipart ne porte que du texte.
+        if (vars.rent_settled_until !== undefined) fd.append('rent_settled_until', vars.rent_settled_until);
+        if (vars.deposit_settled !== undefined) fd.append('deposit_settled', vars.deposit_settled ? '1' : '0');
+        if (vars.arrears_rent !== undefined) fd.append('arrears_rent', String(vars.arrears_rent));
         return fd;
       },
     },
@@ -465,15 +469,15 @@ export function useLeaseDefaults(propertyId: number | null | undefined, leaseId?
  * le POST, il se passe donc à l'appel (`useRequestLeaseSignature` le lie au rendu).
  */
 export function useDemanderLaSignature() {
-  return useApiMutation<ApiResponse<Lease>, { readonly leaseId: number }>(
-    { path: (vars) => cheminApi`/api/leases/${vars.leaseId}/signature-request`, method: 'POST', body: () => undefined },
+  return useApiMutation<ApiResponse<Lease>, { readonly leaseId: number; readonly reprise?: DeclarationDeReprise }>(
+    { path: (vars) => cheminApi`/api/leases/${vars.leaseId}/signature-request`, method: 'POST', body: (vars) => vars.reprise },
     { invalidate: [['leases', 'list']] },
   );
 }
 
 /** TCK-596 §4B (ADR-0042 §1) — le gestionnaire fige le contrat ; le bail passe `pending_signature`. */
 export function useRequestLeaseSignature(id: number) {
-  return useApiMutation<ApiResponse<Lease>, void>(
+  return useApiMutation<ApiResponse<Lease>, DeclarationDeReprise | void>(
     { path: cheminApi`/api/leases/${id}/signature-request`, method: 'POST' },
     { invalidate: [['leases', 'list'], ['leases', 'detail', id]] },
   );

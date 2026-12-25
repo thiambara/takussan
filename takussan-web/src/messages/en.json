@@ -6386,7 +6386,8 @@
         "restituee": "Returned on {date}",
         "encaissee": "Collected on {date}",
         "aEncaisser": "To be collected",
-        "reprise": "Carried over from the previous lease"
+        "reprise": "Carried over from the previous lease",
+        "verseeAvant": "Paid before Takussan"
       },
       "termes": {
         "titre": "Edit the terms",
@@ -6750,6 +6751,22 @@
       "titre": "{count, plural, one {# confirmed stay falls on this lease’s dates:} other {# confirmed stays fall on this lease’s dates:}}",
       "ligne": "{reference}, from {debut} to {fin}",
       "aide": "The lease can still take effect: no stay will be cancelled. Contact the guests, or change the dates."
+    },
+    "reprise": {
+      "titre": "This lease has already started",
+      "aide": "Tell us what was settled before Takussan. Settled months get no instalment: no arrears, no reminder, no payout.",
+      "loyers": "Rent settled up to",
+      "choisir": "Choose a month",
+      "aucun": "No month",
+      "dAvance": "{mois} (paid in advance)",
+      "caution": "Has the deposit already been paid?",
+      "cautionOui": "Yes, it is being held",
+      "cautionNon": "No, it is still to be collected",
+      "loyerDAlors": "Monthly rent for the overdue months",
+      "loyerDAlorsAide": "{mois, plural, one {# month before this one is still due.} other {# months before this one are still due.}} Correct the amount if the rent was different at the time.",
+      "requis": "Choose an answer.",
+      "montantRequis": "Enter a rent above 0.",
+      "regleJusquA": "Rent settled before Takussan up to {mois}"
     }
   },
   "maintenance": {

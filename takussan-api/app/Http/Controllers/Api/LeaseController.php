@@ -256,7 +256,7 @@ class LeaseController extends Controller
     public function activate(ActivateLeaseRequest $request, Lease $lease, LeaseSignatureService $signatures): JsonResponse
     {
         $this->authorize('update', $lease);
-        $lease = $signatures->signOnPaper($lease, $request->file('contract'), $request->user());
+        $lease = $signatures->signOnPaper($lease, $request->file('contract'), $request->user(), $request->reprise());
 
         return $this->json([
             'data' => LeaseResource::make($lease)->forViewer($request->user())->resolve($request),

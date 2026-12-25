@@ -147,7 +147,34 @@ export type Lease = {
   documents_count?: number;
   /** TCK-2906 — `include=historyCount` : les entrées de l'onglet « Historique » ; absent pour qui ne le lit pas. */
   history_count?: number;
+  /** TCK-3756 (ADR-0152) — ce qui était réglé avant Takussan ; `rent_settled_until` est le premier jour du dernier mois réglé. Détail seul. */
+  settlement?: SettlementDuBail | null;
+  /** La question que l'envoi en signature et l'activation attendent ; `null` quand le bail ne commence pas dans le passé. */
+  settlement_question?: QuestionDeReprise | null;
   created_at: string;
+};
+
+export type SettlementDuBail = {
+  readonly rent_settled_until: string | null;
+  readonly deposit_settled: boolean;
+  readonly arrears_rent: number | null;
+  readonly declared_at: string | null;
+};
+
+export type QuestionDeReprise = {
+  /** Du mois de début au dernier mois payable d'avance (`AAAA-MM`). */
+  readonly months: { readonly from: string; readonly to: string };
+  /** Faux sans caution, et sur un renouvellement : la caution vit sur le bail d'origine. */
+  readonly deposit: boolean;
+  /** Déjà répondu à un envoi précédent. */
+  readonly declared: boolean;
+};
+
+/** Le corps envoyé : `none`, ou le dernier mois réglé (`AAAA-MM`). */
+export type DeclarationDeReprise = {
+  readonly rent_settled_until: string;
+  readonly deposit_settled?: boolean;
+  readonly arrears_rent?: number;
 };
 
 /** TCK-2906 — `maintenance_summary` du bail et du bien : total, ouvertes, la dernière ouverte (`status` : la valeur de l'enum). */
