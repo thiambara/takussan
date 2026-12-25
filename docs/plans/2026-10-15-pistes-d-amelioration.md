@@ -10719,7 +10719,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Petites améliorations : l'indicatif d'un numéro étranger et la démarche qui ne mène nulle part
 - Réf : P305.09
-- Statut : retenu · autonome
+- Statut : fait · TCK-3599
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/components/onboarding/invite/EtapeDuNumero.tsx:174-177`, `takussan-web/src/components/wizard/WizardDraftsBanner.tsx:54-63`, `takussan-web/src/app/onboarding/agent/page.tsx:49-52`
 - Constat :
@@ -10728,3 +10728,4 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : test Vitest temporaire pour le premier point, lecture pour le second.
 - Piste : n'afficher l'indicatif sénégalais que pour un numéro sénégalais ; ne pas proposer un brouillon dont le profil n'est plus actif. Garde : numéro étranger, et brouillon d'un profil absent de la liste.
 - Mesure (2026-12-24, 29646cff3, mesureur) : test Vitest temporaire (retiré) → `EtapeDuNumero` avec `+33612345678` affiche « +221 » puis « +33612345678 », alors que `PhoneInput`, avec la même valeur, n'affiche aucun préfixe ; test PHP temporaire (retiré ; routes réelles, base de test, appelant posé par Sanctum, charge 5,9 sur 8 cœurs) → agent avec un brouillon `agent-onboarding-{id}`, puis suspendu, ou retiré, par l'administrateur : `GET /api/me/profiles` rend une liste vide, `GET /api/me/wizard-drafts` rend toujours le brouillon, et `dashboard/me` passe au rôle `tenant` ; avec ce brouillon, `WizardDraftsBanner` affiche « Vous avez 1 démarche en cours. » et le lien `/onboarding/agent?agent=…`, et `profilAReprendre` sur une liste vide rend `null`. Relu : la page renvoie alors à `/app`, dont l'accueil commun monte le bandeau ; les pages du bailleur et du prestataire font de même. Les deux points tiennent ; le parcours n'a pas été joué dans un navigateur. Classement : A1, le contrat de `decomposerTelephone` (`lib/phone.ts` : autre indicatif, « aucun préfixe n'est affiché ») et celui du bandeau (TCK-250 : les brouillons que l'on peut reprendre) disent déjà l'attendu ; ne pas proposer le brouillon suffit, sans le supprimer, pour qu'un agent réactivé le retrouve.
+- Mesure (2026-12-25, b61866a84, implementeur) : Vitest : 5 cas rouges avant correctif (`+33612345678` précédé de « +221 » ; brouillons d'agent, de bailleur et de prestataire sans profil proposés ; même numéro, autre type) → 154 verts après sur le bandeau, l'étape du numéro et l'accueil ; ablation du type : un rouge.
