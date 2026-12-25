@@ -9957,7 +9957,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Une vente signée reçoit douze loyers à 0 F
 - Réf : P326.01
-- Statut : validé — à livrer en premier de l'angle : une vente n'émet aucun loyer, l'échéance de l'acompte est gardée, dans `scheduleUnderLock()` et `echeancierGenerable()` ensemble ; une migration annule, sans les supprimer, les échéances `rent` à 0 F encore ouvertes des ventes ; tests : vente activée → l'acompte seul s'il est prévu ; migration → les lignes à 0 F ouvertes des ventes annulées, aucune autre touchée ; location inchangée ; spec : ADR-0151, écrite par la session
+- Statut : fait · TCK-3770
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Model/LeaseService.php:561-595,629-690`, `takussan-api/app/Services/Lease/GestesDuBail.php:344-347`, `takussan-api/app/Services/Dashboard/DashboardOwnerService.php:205-240`, `takussan-web/src/components/leases/fiche/gestes.ts:62-67,140`
 - Constat :
@@ -9971,6 +9971,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : ne pas émettre de loyer pour une vente, dans `scheduleUnderLock()` et dans `echeancierGenerable()` ensemble, en gardant l'échéance de l'acompte. Décider du sort des lignes à 0 F déjà écrites. Test : vente activée → aucune échéance `rent`, l'acompte seul s'il est prévu ; location inchangée.
 - Mesure (2026-12-25, 764d86390, mesureur) : relu `completeActivation()`, `scheduleUnderLock()`, `GestesDuBail::echeancierGenerable()` et `echeanceAEncaisser()` ; test temporaire (retiré ; bail en brouillon posé par fabrique puis activé par le contrat papier, base de test, avis simulés, charge 13 sur 8 cœurs), vente à 45 000 000 F sans fin, activée le 25 décembre → douze échéances `rent` à 0,00 `pending`, du 1er janvier au 1er décembre 2027 ; avec une fin au 25 février et un acompte de 5 000 000 F → l'échéance `deposit` et deux loyers à 0 F ; `mark-paid` sur la première → 200, `paid` ; tableau du bailleur le 20 février → un loyer attendu, un en retard, montant 0. Aucun de ces points de code ne lit le type, seule la prolongation l'écarte (`ProlongationDeLEcheancier`, TCK-3627). L'encaissement à 0 F depuis la fiche est lu, pas joué à l'écran. Le constat tient. Classement : V1, le correctif change les échéances écrites, et rien d'écrit ne dit quoi faire des lignes à 0 F déjà émises (V4). Recommandation : aucun loyer pour une vente, l'acompte gardé, et les lignes `rent` à 0 F encore ouvertes des ventes annulées par une migration.
 - Mesure (2026-12-25, 8369b7f14, humain) : décision 264 du porteur du 2026-12-25 (« je valide tes recommandations sur les piste »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : quelles échéances une vente écrit, et le sort des lignes à 0 F existantes ».
+- Mesure (2026-12-25, 0c06dc4c7, implementeur) : avant correctif, test rouge : une vente activée par le contrat papier reçoit 12 échéances `rent` → l'acompte seul, ou rien ; la migration annule les loyers à 0 F ouverts des ventes, et eux seuls. Ablations : la branche vente du service (2 rouges), la règle du geste (2), chaque condition de la migration (1) ; remis : 4 classes, 42 verts.
 
 ### Une vente qui porte une date de fin « expire » : l'acompte est à rendre et le bien se revend
 - Réf : P326.02
