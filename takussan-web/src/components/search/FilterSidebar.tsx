@@ -975,7 +975,7 @@ export function FilterSidebar({
       {/* TCK-635 — le rail défile avec la page (retour du porteur du 2026-10-12) : il était
           `sticky top-[145px]`, et restait collé pendant que les résultats défilaient. */}
       {sansRail ? null : (
-        <aside data-rail-filtres className="hidden lg:block w-[280px] shrink-0 self-start rounded-2xl border border-border bg-card">
+        <aside data-rail-filtres className="hidden lg:block w-[17.5rem] shrink-0 self-start rounded-2xl border border-border bg-card">
           <div className="flex flex-col">
             {entete}
             {rendreCorps()}

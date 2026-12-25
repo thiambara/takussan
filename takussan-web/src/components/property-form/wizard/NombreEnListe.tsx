@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { Controller, type UseFormReturn } from 'react-hook-form';
 
-import { FormError } from '@/components/forms';
+import { ConflitDuChampRelu, FormError } from '@/components/forms';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { PropertyFormValues } from '@/lib/schemas/property';
 
@@ -99,6 +99,7 @@ export function NombreEnListe({
               </SelectContent>
             </Select>
             <FormError id={`${id}-error`}>{erreur}</FormError>
+            <ConflitDuChampRelu name={name} champId={id} lisible={(lues) => (lues[name] == null ? t('notSpecified') : libelle(Number(lues[name])))} />
           </div>
         );
       }}

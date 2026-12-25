@@ -7,15 +7,18 @@ import {
   AvailabilityGrid,
   slotsFromState,
   stateFromSlots,
+  DAYS,
   type AvailabilityState,
 } from '@/components/service-providers/AvailabilityGrid';
-import { TradesMultiSelect } from '@/components/service-providers/TradesMultiSelect';
+import { TRADE_OPTIONS, TradesMultiSelect } from '@/components/service-providers/TradesMultiSelect';
+import { ValeurChangeeAilleurs } from '@/components/forms';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PiedDEnregistrement } from '@/components/profile/sommaire/PiedDEnregistrement';
 import { useApiMutation, useApiQuery } from '@/hooks/useApiQuery';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useMyProfiles } from '@/hooks/useProfiles';
+import { useSaisieRelue } from '@/hooks/useSaisieRelue';
 import type { AvailabilitySlot } from '@/lib/service-provider-onboarding';
 import type { ApiResponse } from '@/types/api';
 
@@ -77,8 +80,31 @@ function chiffresSeuls(saisie: string): string {
   return saisie.replace(/[^\d\s\u202f\u00a0]/g, '');
 }
 
-function tarifEnregistre(valeur: number | string | null): number | null {
-  return valeur === null ? null : Number(valeur);
+interface SaisieDuPrestataire {
+  readonly metiers: string[];
+  /** Les champs texte, tels que tapés. */
+  readonly zones: string;
+  readonly horaire: string;
+  readonly visite: string;
+  readonly creneaux: AvailabilityState;
+}
+
+function saisieDe(settings: SpSettings): SaisieDuPrestataire {
+  return {
+    metiers: settings.trades,
+    zones: settings.intervention_zones.join(', '),
+    horaire: settings.hourly_rate !== null ? String(settings.hourly_rate) : '',
+    visite: settings.visit_fee !== null ? String(settings.visit_fee) : '',
+    creneaux: stateFromSlots(settings.available_slots),
+  };
+}
+
+/** Deux saisies d'un champ qui partiraient à l'API sous la même forme sont la même. */
+function memeSaisie(cle: keyof SaisieDuPrestataire, a: unknown, b: unknown): boolean {
+  if (cle === 'metiers') return memesListes(a as string[], b as string[]);
+  if (cle === 'zones') return memesListes(zonesSaisies(a as string), zonesSaisies(b as string));
+  if (cle === 'creneaux') return JSON.stringify(slotsFromState(a as AvailabilityState)) === JSON.stringify(slotsFromState(b as AvailabilityState));
+  return tarif(a as string) === tarif(b as string);
 }
 
 /**
@@ -86,16 +112,17 @@ function tarifEnregistre(valeur: number | string | null): number | null {
  * les mêmes contrôles, et à l'enregistrement les mêmes routes — `PATCH …/trades` ne reçoit que les
  * clés modifiées (métiers, zones, tarifs ; l'API n'écrit que les clés présentes), `PATCH
  * …/availability` part seulement si les disponibilités ont changé.
+ * TCK-3635 (P303.10) — les réglages relus pendant la saisie (le même compte sur deux appareils) suivent la règle de
+ * `lib/saisie-relue`.
  */
 function SpSettingsForm({ id, settings }: { readonly id: number; readonly settings: SpSettings }) {
   const t = useTranslations('profile.serviceProvider');
   const idFormulaire = useId();
   const messageErreur = useMessageErreurApi();
-  const [trades, setTrades] = useState<string[]>(settings.trades);
-  const [zones, setZones] = useState(settings.intervention_zones.join(', '));
-  const [hourlyRate, setHourlyRate] = useState(settings.hourly_rate !== null ? String(settings.hourly_rate) : '');
-  const [visitFee, setVisitFee] = useState(settings.visit_fee !== null ? String(settings.visit_fee) : '');
-  const [availability, setAvailability] = useState<AvailabilityState>(() => stateFromSlots(settings.available_slots));
+  const tMetiers = useTranslations('serviceProviders.onboarding.trades.options');
+  const tCreneaux = useTranslations('serviceProviders.onboarding.availability');
+  const enregistree = saisieDe(settings);
+  const { valeurs, modifies, changees, saisir, reprendre } = useSaisieRelue(enregistree, memeSaisie);
   const [saved, setSaved] = useState(false);
 
   const metiers = useApiMutation<unknown, TradesPatch>(
@@ -107,20 +134,19 @@ function SpSettingsForm({ id, settings }: { readonly id: number; readonly settin
     { invalidate: [settingsKey(id)] },
   );
 
-  const creneaux = slotsFromState(availability);
   const patch: TradesPatch = {};
-  if (!memesListes(trades, settings.trades)) patch.trades = trades;
-  if (!memesListes(zonesSaisies(zones), settings.intervention_zones)) patch.intervention_zones = zonesSaisies(zones);
-  const tarifsModifies =
-    tarif(hourlyRate) !== tarifEnregistre(settings.hourly_rate) || tarif(visitFee) !== tarifEnregistre(settings.visit_fee);
-  if (tarifsModifies) {
-    patch.hourly_rate = tarif(hourlyRate);
-    patch.visit_fee = tarif(visitFee);
-  }
-  const disponibilitesModifiees =
-    JSON.stringify(creneaux) !== JSON.stringify(slotsFromState(stateFromSlots(settings.available_slots)));
-  const modifications =
-    Number('trades' in patch) + Number('intervention_zones' in patch) + Number(tarifsModifies) + Number(disponibilitesModifiees);
+  if (modifies.has('metiers')) patch.trades = valeurs.metiers;
+  if (modifies.has('zones')) patch.intervention_zones = zonesSaisies(valeurs.zones);
+  if (modifies.has('horaire')) patch.hourly_rate = tarif(valeurs.horaire);
+  if (modifies.has('visite')) patch.visit_fee = tarif(valeurs.visite);
+  const modifications = modifies.size;
+
+  const creneauxLisibles = DAYS.flatMap((jour) =>
+    enregistree.creneaux[jour].map((periode) => `${tCreneaux(`days.${jour}`)} ${tCreneaux(`periods.${periode}.label`)}`),
+  ).join(', ');
+  const metiersLisibles = TRADE_OPTIONS.filter((m) => enregistree.metiers.includes(m)).map((m) => tMetiers(m)).join(', ');
+  const ligneDeRelecture = (cle: keyof SaisieDuPrestataire, champId: string, valeur: string) =>
+    changees.has(cle) ? <ValeurChangeeAilleurs valeur={valeur} champId={champId} onReprendre={() => reprendre(cle)} /> : null;
   const enCours = metiers.isPending || disponibilites.isPending;
   const erreur = metiers.error ?? disponibilites.error;
 
@@ -131,7 +157,7 @@ function SpSettingsForm({ id, settings }: { readonly id: number; readonly settin
     disponibilites.reset();
     try {
       if (Object.keys(patch).length > 0) await metiers.mutateAsync(patch);
-      if (disponibilitesModifiees) await disponibilites.mutateAsync({ available_slots: creneaux });
+      if (modifies.has('creneaux')) await disponibilites.mutateAsync({ available_slots: slotsFromState(valeurs.creneaux) });
       setSaved(true);
     } catch {
       // L'échec se lit sur la mutation (`erreur`) ; la saisie reste.
@@ -144,7 +170,8 @@ function SpSettingsForm({ id, settings }: { readonly id: number; readonly settin
     <section aria-label={t('title')}>
       <form id={idFormulaire} onSubmit={(e) => void enregistrer(e)} className="space-y-6">
         <SettingBlock title={t('trades')}>
-          <TradesMultiSelect value={trades} onChange={setTrades} />
+          <TradesMultiSelect value={valeurs.metiers} onChange={(v) => saisir('metiers', v)} premiereCaseId="sp-profile-metiers" />
+          {ligneDeRelecture('metiers', 'sp-profile-metiers', metiersLisibles)}
         </SettingBlock>
 
         <SettingBlock title={t('zones')}>
@@ -152,10 +179,11 @@ function SpSettingsForm({ id, settings }: { readonly id: number; readonly settin
             id="sp-profile-zones"
             profil="lieu"
             aria-label={t('zones')}
-            value={zones}
+            value={valeurs.zones}
             placeholder={t('zonesPlaceholder')}
-            onChange={(e) => setZones(e.target.value)}
+            onChange={(e) => saisir('zones', e.target.value)}
           />
+          {ligneDeRelecture('zones', 'sp-profile-zones', enregistree.zones)}
         </SettingBlock>
 
         <SettingBlock title={t('rates')}>
@@ -164,19 +192,22 @@ function SpSettingsForm({ id, settings }: { readonly id: number; readonly settin
               <label htmlFor="sp-profile-hourly" className="mb-1 block text-xs font-semibold text-muted-foreground">
                 {t('hourlyRate')}
               </label>
-              <Input id="sp-profile-hourly" profil="montant" placeholder={t('hourlyRatePlaceholder')} min={0} value={hourlyRate} onChange={(e) => setHourlyRate(chiffresSeuls(e.target.value))} />
+              <Input id="sp-profile-hourly" profil="montant" placeholder={t('hourlyRatePlaceholder')} min={0} value={valeurs.horaire} onChange={(e) => saisir('horaire', chiffresSeuls(e.target.value))} />
+              {ligneDeRelecture('horaire', 'sp-profile-hourly', enregistree.horaire)}
             </div>
             <div>
               <label htmlFor="sp-profile-visit" className="mb-1 block text-xs font-semibold text-muted-foreground">
                 {t('visitFee')}
               </label>
-              <Input id="sp-profile-visit" profil="montant" placeholder={t('visitFeePlaceholder')} min={0} value={visitFee} onChange={(e) => setVisitFee(chiffresSeuls(e.target.value))} />
+              <Input id="sp-profile-visit" profil="montant" placeholder={t('visitFeePlaceholder')} min={0} value={valeurs.visite} onChange={(e) => saisir('visite', chiffresSeuls(e.target.value))} />
+              {ligneDeRelecture('visite', 'sp-profile-visit', enregistree.visite)}
             </div>
           </div>
         </SettingBlock>
 
         <SettingBlock title={t('availability')}>
-          <AvailabilityGrid value={availability} onChange={setAvailability} />
+          <AvailabilityGrid value={valeurs.creneaux} onChange={(v) => saisir('creneaux', v)} premiereCaseId="sp-profile-creneaux" />
+          {ligneDeRelecture('creneaux', 'sp-profile-creneaux', creneauxLisibles)}
         </SettingBlock>
 
         <PiedDEnregistrement

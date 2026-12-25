@@ -236,9 +236,10 @@ class LeaseRenewalService
     }
 
     /**
-     * VERIF-596 passe 5 (M-E) — à l'activation d'un enfant né `pending_signature`, la relève que
-     * `renew` a reportée. L'appelant tient le verrou de la ligne de l'enfant ; le parent est
-     * verrouillé ici (enfant puis parent : aucune voie ne prend l'ordre inverse, `renew` refusant
+     * VERIF-596 passe 5 (M-E) — le parent qu'un enfant né `pending_signature` relèvera à son activation,
+     * jugé et verrouillé ; `null` s'il n'y a rien à relever. Un seul juge, lu avant le code de signature
+     * comme à l'activation (`LeaseService::jugerLActivation()`, TCK-3636). À l'activation, l'appelant tient
+     * le verrou de la ligne de l'enfant ; le parent est verrouillé ici (enfant puis parent : aucune voie ne prend l'ordre inverse, `renew` refusant
      * un second enfant ouvert).
      *
      * VERIF-596 passe 6 (M-F) — un parent qui n'est plus relevable (en préavis, résilié) REFUSE
@@ -249,24 +250,30 @@ class LeaseRenewalService
      * déjà `renewed` passe sans relève : il l'a été par cet enfant lui-même, à sa création, avant
      * cette règle (`renew` refuse un second enfant ouvert).
      */
-    public function completeHandOver(Lease $child): void
+    public function parentARelever(Lease $child): ?Lease
     {
         if ($child->renewed_from_lease_id === null) {
-            return;
+            return null;
         }
 
         // `FOR NO KEY UPDATE` : même raison que dans `renew` (m-j).
         $parent = Lease::query()->whereKey($child->renewed_from_lease_id)->lock('for no key update')->firstOrFail();
         if ($parent->status === LeaseStatus::Renewed) {
-            return;
+            return null;
         }
         abort_code_unless(
             in_array($parent->status, self::RENEWABLE_PARENT_STATUSES, true),
             409,
             'lease.renewal_parent_not_renewable',
         );
-
         $this->assertNoSettledOverlap($parent, Carbon::parse($child->start_date));
+
+        return $parent;
+    }
+
+    /** La relève que `renew` a reportée, d'un parent que {@see self::parentARelever()} vient de juger. */
+    public function completeHandOver(Lease $parent, Lease $child): void
+    {
         $this->handOver($parent, $child, null);
     }
 

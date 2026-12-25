@@ -498,7 +498,7 @@ describe('<ChatWidget> — empilement du panneau ouvert (TCK-2485)', () => {
  */
 describe('<ChatWidget> — le panneau ouvert et la barre basse de la fiche (TCK-3428)', () => {
   const BASE = 'var(--floating-dock-base, 16px)';
-  const AU_DESSUS = `calc(${BASE} + 73px + 3mm)`;
+  const AU_DESSUS = `calc(${BASE} + 4.5625rem + 3mm)`;
   let retablir: () => void = () => {};
 
   function BarreDeLaFiche() {
@@ -516,8 +516,8 @@ describe('<ChatWidget> — le panneau ouvert et la barre basse de la fiche (TCK-
     return <div data-testid="voisin" data-bottom={bottom} />;
   }
 
-  function ouvrir(largeur: number, hauteur: number, { barre = true, chemin = '/fr/properties/villa-almadies' } = {}) {
-    retablir = simulerLaFenetre(largeur, { hauteur });
+  function ouvrir(largeur: number, hauteur: number, { barre = true, chemin = '/fr/properties/villa-almadies', police = 16 } = {}) {
+    retablir = simulerLaFenetre(largeur, { hauteur, police });
     usePathnameMock.mockReturnValue(chemin);
     useAuthMock.mockReturnValue({ user: { id: 1 } });
     cibleMock.mockReturnValue({ conversation_id: 55, can_message: true, property: { id: 1 }, recipient: null });
@@ -554,6 +554,20 @@ describe('<ChatWidget> — le panneau ouvert et la barre basse de la fiche (TCK-
   });
 
   it.each([
+    [1366, 768, 24],
+    [1180, 800, 24],
+    [1180, 800, 20],
+  ])('TCK-3637 (P307.02) — %i × %i, police de %i px : la barre de la fiche est là, le panneau se pose au-dessus', (largeur, hauteur, police) => {
+    const { panneau, bas } = ouvrir(largeur, hauteur, { police });
+    expect(bas).toBe(AU_DESSUS);
+    expect(panneau.style.maxHeight).toBe(`calc(100dvh - ${AU_DESSUS} - var(--spacing) * 7)`);
+  });
+
+  it('TCK-3637 (P307.02) — le panneau suit la police du navigateur : aucune cote en pixels', () => {
+    expect(ouvrir(1600, 900).panneau.className).not.toMatch(/\b(?:h|w|max-h|max-w)-\[[^\]]*\dpx/);
+  });
+
+  it.each([
     ['téléphone couché', 844, 390],
     ['30 rem de haut', 1023, 480],
   ])('%s : rien ne change', (_cas, largeur, hauteur) => {
@@ -570,6 +584,6 @@ describe('<ChatWidget> — le panneau ouvert et la barre basse de la fiche (TCK-
     const { panneau, bas } = ouvrir(1024, 768, { barre: false });
     expect(bas).toBe(BASE);
     expect(panneau.style.maxHeight).toBe('');
-    expect(screen.getByTestId('voisin').dataset.bottom).toBe(`calc(${BASE} + 56px + 3mm)`);
+    expect(screen.getByTestId('voisin').dataset.bottom).toBe(`calc(${BASE} + 3.5rem + 3mm)`);
   });
 });

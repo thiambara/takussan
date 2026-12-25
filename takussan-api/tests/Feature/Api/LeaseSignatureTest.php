@@ -505,6 +505,50 @@ class LeaseSignatureTest extends TestCase
         $this->sendCode($this->owner, 'landlord')->assertStatus(202)->assertJsonPath('data.channel', 'sms');
     }
 
+    /** TCK-3638 (P308.05) — cinq refus francs ne coûtent rien : le sixième code part. */
+    public function test_des_envois_refuses_par_le_fournisseur_n_epuisent_pas_la_borne_horaire(): void
+    {
+        config()->set('sms.rate_limit.per_user_per_hour', 5);
+        $this->owner->forceFill(['phone' => '+221771234567', 'phone_verified_at' => now()])->save();
+        $this->requestSignature()->assertOk();
+        $this->realNotifications();
+        $this->mock(SmsRouterDriver::class, function ($mock) {
+            $refus = array_fill(0, 5, ['+221771234567' => SmsResult::failed('+221771234567', 'orange', 'http_400')]);
+            $mock->shouldReceive('send')->times(6)->andReturn(...[...$refus, ['+221771234567' => SmsResult::sent('+221771234567', 'orange', 'or-6')]]);
+        });
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->sendCode($this->owner, 'landlord')->assertStatus(503)->assertJsonPath('code', 'lease_signature.sms_not_sent');
+            $this->travel(1)->minutes(); // le limiteur de la route, par minute
+        }
+        $this->sendCode($this->owner, 'landlord')->assertStatus(202);
+    }
+
+    /** TCK-3638 — cinq échecs ambigus comptent : le sixième est refusé avec son délai réel, sans appel au fournisseur. */
+    public function test_la_borne_horaire_atteinte_se_dit_avec_son_delai(): void
+    {
+        config()->set('sms.rate_limit.per_user_per_hour', 5);
+        $this->owner->forceFill(['phone' => '+221771234567', 'phone_verified_at' => now()])->save();
+        $this->requestSignature()->assertOk();
+        $this->realNotifications();
+        $this->mock(SmsRouterDriver::class, fn ($mock) => $mock->shouldReceive('send')->times(6)
+            ->andReturn(['+221771234567' => SmsResult::failed('+221771234567', 'orange', 'timeout', ambiguous: true)]));
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->sendCode($this->owner, 'landlord')->assertStatus(202);
+            $this->travel(2)->minutes();
+        }
+        $this->sendCode($this->owner, 'landlord')->assertStatus(429)
+            ->assertJsonPath('code', 'lease_signature.sms_limit_reached')
+            ->assertJsonPath('params.minutes', 50)
+            ->assertJsonPath('retry_after', 3000)
+            ->assertHeader('Retry-After', '3000');
+
+        // Le refus n'a posé aucun délai de renvoi : l'heure passée, le code part aussitôt.
+        $this->travel(3001)->seconds();
+        $this->sendCode($this->owner, 'landlord')->assertStatus(202);
+    }
+
     private function realNotifications(): void
     {
         Notification::swap(new ChannelManager($this->app));

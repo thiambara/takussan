@@ -355,6 +355,7 @@ export function FicheDuMembre({
           );
         })}
         <UserRolesEditor
+          key={membre.id}
           user={membre}
           roleCourant={role}
           disposition="ligne"

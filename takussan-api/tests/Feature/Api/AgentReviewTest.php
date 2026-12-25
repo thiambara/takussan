@@ -85,7 +85,7 @@ class AgentReviewTest extends ApiTestCase
         $admin = User::factory()->create();
         $this->materializeRoleProfile($admin, 'agency_admin', $this->agency);
         $this->actingAsApi($admin);
-        $this->postJson("/api/reviews/{$review->id}/approve")->assertOk();
+        $this->patchJson("/api/reviews/{$review->id}/moderate", ['decision' => 'approve'])->assertOk();
 
         $this->app['auth']->forgetGuards();
         $public = $this->getJson('/api/public/agents/agent-x')->assertOk();

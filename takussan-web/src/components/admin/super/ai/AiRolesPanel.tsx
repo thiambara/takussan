@@ -60,6 +60,11 @@ export function AiRolesPanel() {
 
   const fournisseurs: AiProvider[] = roles.data?.data.providers ?? [];
   const lignes = [...(roles.data?.data.roles ?? [])].sort((x, y) => rangDu(x.role) - rangDu(y.role));
+  const reglerLaChaine = (row: AiRoleRow) => {
+    setModifie(row);
+    // TCK-3635 (P303.10) — la liste a pu vieillir : le dialogue part d'elle, et dit ce que la relecture y change.
+    void roles.refetch();
+  };
   const panne = !roles.data && roles.isError;
   const enIncoherence = rolesEnIncoherence(lignes, usages.data?.data ?? [], fournisseurs);
   const nomDu = (cle: string) => fournisseurs.find((f) => f.key === cle)?.legal_name ?? cle;
@@ -134,7 +139,7 @@ export function AiRolesPanel() {
                       {t('reinitialiser')}
                     </Button>
                   ) : null}
-                  <Button size="sm" variant={enIncoherence.has(row.role) ? 'default' : 'outline'} className={BOUTON_DE_LIGNE} onClick={() => setModifie(row)}>
+                  <Button size="sm" variant={enIncoherence.has(row.role) ? 'default' : 'outline'} className={BOUTON_DE_LIGNE} onClick={() => reglerLaChaine(row)}>
                     {enIncoherence.has(row.role) ? t('choisirUnAutreModele') : t('modifier')}
                   </Button>
                 </div>
@@ -170,7 +175,7 @@ export function AiRolesPanel() {
       {panne ? null : <DerniereEvaluationComplete />}
 
       {modifie ? (
-        <AiChainDialog open onOpenChange={(o) => { if (!o) setModifie(null); }} row={modifie} providers={fournisseurs} />
+        <AiChainDialog open onOpenChange={(o) => { if (!o) setModifie(null); }} row={lignes.find((r) => r.role === modifie.role) ?? modifie} providers={fournisseurs} />
       ) : null}
 
       <RecapitulatifDuGeste<AdminAiRolesResponse>

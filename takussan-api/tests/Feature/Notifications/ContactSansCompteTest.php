@@ -276,6 +276,7 @@ class ContactSansCompteTest extends TestCase
      */
     public function test_ac6_le_visiteur_anonyme_recoit_son_rappel_de_visite_par_sms(): void
     {
+        $this->freezeSecond(); // TCK-3652 — confirmée 24 h pile avant : une seconde de moins, et ce rappel n'est pas dû
         $agent = User::factory()->create();
         PropertyVisit::factory()->create([
             'property_id' => Property::factory()->create(['title' => 'Villa Almadies'])->id,

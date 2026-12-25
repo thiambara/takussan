@@ -8,7 +8,7 @@ import { LONGUEUR_DU_CODE } from '@/components/auth/CasesDuCode';
 import { useAuth } from '@/context/AuthContext';
 import { useCurrentLocale } from '@/i18n/hooks';
 import { ApiError } from '@/lib/api';
-import { exigeConditions, exigeDoubleFacteur } from '@/lib/connexion-telephone';
+import { exigeConditions, exigeDoubleFacteur, secondFacteurRefuse } from '@/lib/connexion-telephone';
 import { destinationDInvitation } from '@/lib/invitation-destination';
 import { demanderCodeDInvitation, verifierCodeDInvitation, type CanalDuCode, type ReponseDeVerification } from '@/lib/invitation-code';
 
@@ -23,8 +23,8 @@ import { useRejoindreLEspace } from './useRejoindreLEspace';
  * frontière de dictionnaire de `/invitations` ne sert pas (TCK-337, plafond de 10 %). Mêmes gardes :
  * une vérification à la fois (référence), un code refusé laisse les six cases en rouge.
  *
- * ⚠ **Le code est consommé même quand l'acceptation est ensuite refusée** (401, 403, 409, 410 —
- * relevé de TCK-2610) : après l'un d'eux, l'écran revient au numéro et redemande un code. Un 410
+ * ⚠ **Un refus de l'acceptation** (401, 403, 409, 410) ramène au numéro : l'invité doit changer de compte ou
+ * d'invitation, même si son code sert encore (TCK-3630, l'API ne le consomme qu'au geste réussi). Un 410
  * (l'invitation s'est fermée entre-temps) relit la page : le serveur rend alors l'écran fermé.
  */
 export type EtapeDInvitation = 'numero' | 'code' | 'conditions' | 'double-facteur';
@@ -127,6 +127,7 @@ export function useEntreeParInvitation({ jeton, parSms, numeroModifiable = false
       setAppelDemande(canal === 'voice');
       setCode('');
       setCodeRefuse(false);
+      setSecondFacteur('');
       setEtape('code');
     } catch (err) {
       if (canal === 'voice' && err instanceof ApiError && err.status === 422) {
@@ -150,8 +151,8 @@ export function useEntreeParInvitation({ jeton, parSms, numeroModifiable = false
     }
   }
 
-  /** Le code a servi sans que l'invitation soit acceptée : retour au numéro, un nouveau code sera demandé. */
-  function codeConsomme(message: string): void {
+  /** L'invitation n'est pas acceptée pour ce compte : retour au numéro. */
+  function revenirSurUnRefus(message: string): void {
     setCode('');
     setCodeRefuse(false);
     setVersionAcceptee(null);
@@ -188,7 +189,6 @@ export function useEntreeParInvitation({ jeton, parSms, numeroModifiable = false
         return;
       }
       if (exigeDoubleFacteur(reponse)) {
-        if (avecSecondFacteur) setErreur(t('secondFacteurInvalide'));
         setEtape('double-facteur');
         return;
       }
@@ -200,29 +200,34 @@ export function useEntreeParInvitation({ jeton, parSms, numeroModifiable = false
         setErreur(t('echec'));
         return;
       }
+      if (secondFacteurRefuse(err)) {
+        setErreur(t('secondFacteurInvalide'));
+        return;
+      }
       const codeErreur = err.codeMetier;
       const { email, requires_login: connexion } = corps(err);
       if (err.status === 401 && connexion === true) {
         // TCK-2727 — l'adresse est déjà MASQUÉE par l'API ; elle dit à quel compte se connecter, rien de plus.
         setConnexionDemandee({ emailMasque: typeof email === 'string' ? email : null });
-        codeConsomme(typeof email === 'string' ? t('autreCompte', { email }) : t('autreCompteSans'));
+        revenirSurUnRefus(typeof email === 'string' ? t('autreCompte', { email }) : t('autreCompteSans'));
         return;
       }
       if (err.status === 410) {
         router.refresh();
-        codeConsomme(t('fermee'));
+        revenirSurUnRefus(t('fermee'));
         return;
       }
       if (err.status === 403 || err.status === 409) {
-        codeConsomme(err.status === 403 ? t('mauvaisCompte') : t('fermee'));
+        revenirSurUnRefus(err.status === 403 ? t('mauvaisCompte') : t('fermee'));
         return;
       }
       if (err.status === 423 || codeErreur === 'account_locked') setErreur(t('verrouille'));
       else if (codeErreur === 'account_blocked') setErreur(t('bloque'));
       else if (err.status === 429) setErreur(t('tropDeDemandes'));
       else if (err.status === 422) {
-        // Un code expiré pendant la lecture des conditions : retour aux six cases, vidées, où se trouve le renvoi.
-        if (etape === 'conditions') {
+        // Un code expiré pendant la lecture des conditions, ou mort au second facteur (TCK-3630) : retour aux six cases,
+        // vidées, où se trouve le renvoi.
+        if (etape === 'conditions' || etape === 'double-facteur') {
           setCode('');
           setEtape('code');
         } else if (etape === 'code') setCodeRefuse(true);
@@ -249,6 +254,7 @@ export function useEntreeParInvitation({ jeton, parSms, numeroModifiable = false
     setAppelDemande(false);
     setCode('');
     setCodeRefuse(false);
+    setSecondFacteur('');
     setErreur(null);
     setVersionAcceptee(null);
   }

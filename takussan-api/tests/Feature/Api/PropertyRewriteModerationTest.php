@@ -316,6 +316,62 @@ class PropertyRewriteModerationTest extends ApiTestCase
         $this->assertQueuedNotPublic($property);
     }
 
+    /**
+     * TCK-3646 (P310.05) — `POST` et `DELETE /api/media` écrivent les mêmes photos que `properties/{p}/media` : même
+     * effet sur la file. Le bien restait en ligne et approuvé avec une photo que l'agence n'avait pas vue.
+     */
+    public function test_a_photo_added_by_the_generic_media_route_requeues_an_online_listing(): void
+    {
+        $property = $this->approvedOnline();
+
+        $this->joindre($property, $this->agent, 'photos', UploadedFile::fake()->image('salon.jpg', 800, 600));
+
+        $this->assertQueuedNotPublic($property);
+    }
+
+    public function test_a_photo_removed_by_the_generic_media_route_requeues_an_online_listing(): void
+    {
+        $property = $this->approvedOnline();
+        $mediaId = $this->joindre($property, $this->admin, 'photos', UploadedFile::fake()->image('salon.jpg', 800, 600));
+        $this->assertStillApproved($property);
+
+        $this->actingAsApi($this->agent);
+        $this->deleteJson("/api/media/{$mediaId}")->assertNoContent();
+
+        $this->assertQueuedNotPublic($property);
+    }
+
+    /** Seules les photos s'affichent : une pièce jointe par la même route n'est pas une réécriture. */
+    public function test_a_document_added_or_removed_by_the_generic_media_route_is_not_a_rewrite(): void
+    {
+        $property = $this->approvedOnline();
+
+        $mediaId = $this->joindre($property, $this->agent, 'documents', UploadedFile::fake()->create('plan.pdf', 20, 'application/pdf'));
+        $this->assertStillApproved($property);
+
+        $this->deleteJson("/api/media/{$mediaId}")->assertNoContent();
+        $this->assertStillApproved($property);
+    }
+
+    private function joindre(Property $property, User $auteur, string $collection, UploadedFile $fichier): int
+    {
+        $this->actingAsApi($auteur);
+
+        return $this->post('/api/media', [
+            'file' => $fichier,
+            'collection' => $collection,
+            'model_type' => Property::class,
+            'model_id' => $property->id,
+        ], ['Accept' => 'application/json'])->assertCreated()->json('data.id');
+    }
+
+    private function assertStillApproved(Property $property): void
+    {
+        $property->refresh();
+        $this->assertSame(PropertyStatus::Available, $property->status);
+        $this->assertNotNull($property->approved_at);
+    }
+
     /** L'adresse affichée changée par l'agent : file. */
     public function test_an_address_change_by_an_agent_requeues_an_online_listing(): void
     {

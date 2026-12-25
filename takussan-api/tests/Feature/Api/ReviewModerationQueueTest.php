@@ -210,10 +210,15 @@ class ReviewModerationQueueTest extends TestCase
 
         Sanctum::actingAs($this->admin());
 
-        $this->postJson("/api/reviews/{$review->id}/reject")
+        $this->patchJson("/api/reviews/{$review->id}/moderate", ['decision' => 'hide', 'reason_code' => 'spam'])
             ->assertOk()
             ->assertJsonPath('data.status', ReviewStatus::Rejected->value)
             ->assertJsonPath('data.is_approved', false);
+
+        // TCK-3648 (P310.08) — un refus dit qui et pourquoi : `POST …/reject`, retirée, n'écrivait ni l'un ni l'autre.
+        $metadata = $review->refresh()->metadata;
+        $this->assertSame(auth()->id(), $metadata['moderated_by_id']);
+        $this->assertSame('spam', $metadata['moderation_reason_code']);
     }
 
     public function test_rejected_review_cannot_transition_further(): void
@@ -238,7 +243,7 @@ class ReviewModerationQueueTest extends TestCase
         $review = $this->review(['status' => ReviewStatus::Pending]);
         Sanctum::actingAs(User::factory()->create());
 
-        $this->postJson("/api/reviews/{$review->id}/reject")->assertForbidden();
+        $this->patchJson("/api/reviews/{$review->id}/moderate", ['decision' => 'hide', 'reason_code' => 'spam'])->assertForbidden();
     }
 
     public function test_cannot_reply_to_rejected_review(): void

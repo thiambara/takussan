@@ -20,6 +20,7 @@ import {
   versMontant,
 } from '@/lib/format/saisie-montant';
 import { cn } from '@/lib/utils';
+import { ConflitDuChampRelu } from './ConflitDuChampRelu';
 import { FormError } from './FormError';
 
 type NativeInputProps = Omit<
@@ -93,6 +94,7 @@ export function FormAmountInput<TFieldValues extends FieldValues>({
   const inputId = id ?? `field-${String(name)}`;
   const errorId = `${inputId}-error`;
   const uniteId = `${inputId}-unite`;
+  const locale = useLocale() as Locale;
 
   return (
     <Controller
@@ -138,6 +140,7 @@ export function FormAmountInput<TFieldValues extends FieldValues>({
               ) : null}
             </div>
             <FormError id={errorId}>{fieldState.error?.message}</FormError>
+            <ConflitDuChampRelu name={name} champId={inputId} lisible={(lues) => ecrireMontant(versMontant(lues[name]), decimalesDeDevise(currency ?? 'XOF'), locale)} />
           </div>
         );
       }}

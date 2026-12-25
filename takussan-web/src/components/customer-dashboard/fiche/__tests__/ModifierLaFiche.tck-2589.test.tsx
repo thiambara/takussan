@@ -2,8 +2,8 @@
  * TCK-2589 (lot D2) — « Modifier » de la fiche client, dans le panneau de droite :
  *  · 9a — quatre sections : Identité et Ce qu'il cherche ouvertes, Contact et Pièce repliées sur leur
  *    résumé ; une section repliée qui porte une erreur (422) s'ouvre ;
- *  · 8a / AC3 — pas d'étape dans la feuille ; l'envoi porte les champs d'aujourd'hui MOINS l'étape,
- *    le statut compris ;
+ *  · 8a / AC3 — pas d'étape dans la feuille ; l'envoi ne porte que ce qui a changé
+ *    (TCK-3633), jamais l'étape ;
  *  · 10a — la garde de sortie : une saisie modifiée ne se ferme qu'après « Abandonner » ; non
  *    modifiée, elle se ferme d'un geste ;
  *  · enregistrée : le panneau se ferme et la page se relit.
@@ -133,7 +133,7 @@ describe('TCK-2589 (lot D2) — « Modifier » de la fiche client', () => {
     expect(within(panneau()).getByRole('radio', { name: 'Louer' })).toHaveAttribute('aria-checked', 'true');
   });
 
-  it('8a / AC3 — aucune étape dans la feuille ; l’envoi porte les champs moins l’étape, le statut compris', async () => {
+  it('8a / AC3 — aucune étape dans la feuille ; l’envoi ne porte que ce qui a changé', async () => {
     const user = userEvent.setup();
     rendre(<Tenue />);
     expect(within(panneau()).queryByText('Étape')).toBeNull();
@@ -146,9 +146,7 @@ describe('TCK-2589 (lot D2) — « Modifier » de la fiche client', () => {
     await waitFor(() => expect(actions.update).toHaveBeenCalledTimes(1));
     const [id, corps] = actions.update.mock.calls[0];
     expect(id).toBe(7);
-    expect(corps).not.toHaveProperty('pipeline_stage');
-    expect(corps).toMatchObject({ first_name: 'Mariam', last_name: 'Fall', status: 'active', phone: '+221706482056', email: 'mariama.fall@example.test' });
-    expect(corps).toMatchObject({ seeking_contract_type: 'rent', seeking_property_types: ['studio'] });
+    expect(corps).toEqual({ first_name: 'Mariam' });
     // Enregistrée : le panneau se ferme, la page se relit.
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Modifier Mariama' })).toBeNull());
     expect(nav.refresh).toHaveBeenCalledTimes(1);

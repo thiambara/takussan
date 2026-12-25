@@ -152,7 +152,7 @@ describe('<PropertyList> — barre d’actions groupées et bouton flottant (TCK
     render(withIntl(avecDock(<PropertyList page={page} />)));
     await user.click(within(cartes()).getByRole('checkbox', { name: `Sélectionner ${TITRE}` }));
     const barre = screen.getByRole('region', { name: 'Actions groupées' });
-    expect(barre.style.bottom).toBe('calc(var(--floating-dock-base, 16px) + 48px + 3mm)');
+    expect(barre.style.bottom).toBe('calc(var(--floating-dock-base, 16px) + 3rem + 3mm)');
     expect(barre.className.split(/\s+/)).not.toContain('bottom-3');
   });
 });

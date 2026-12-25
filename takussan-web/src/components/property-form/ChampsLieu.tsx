@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { useController, useWatch, type UseFormReturn } from 'react-hook-form';
 
-import { FormError } from '@/components/forms';
+import { ConflitDuChampRelu, FormError } from '@/components/forms';
 import { Combobox, replierPourIdentite, type OptionDeListe } from '@/components/ui/combobox';
 import type { PropertyFormValues } from '@/lib/schemas/property';
 import { cn } from '@/lib/utils';
@@ -184,6 +184,7 @@ export function ChampsLieu({
           decritPar={region.fieldState.error ? 'champ-region-error' : undefined}
         />
         <FormError id="champ-region-error">{region.fieldState.error?.message}</FormError>
+        <ConflitDuChampRelu name="region" champId="champ-region" />
       </div>
 
       <div className={cn('w-full', flashVille && CLASSE_FLASH)}>
@@ -215,6 +216,7 @@ export function ChampsLieu({
           decritPar={ville.fieldState.error ? 'champ-ville-error' : undefined}
         />
         <FormError id="champ-ville-error">{ville.fieldState.error?.message}</FormError>
+        <ConflitDuChampRelu name="city" champId="champ-ville" />
       </div>
 
       <div className="w-full">
@@ -275,6 +277,7 @@ export function ChampsLieu({
           </p>
         ) : null}
         <FormError id="champ-quartier-error">{quartier.fieldState.error?.message}</FormError>
+        <ConflitDuChampRelu name="quarter" champId="champ-quartier" />
         {/* ADR-0062 §3 — la mention ODbL est due là où le référentiel est servi. */}
         <p className="mt-1 text-[0.6875rem] text-muted-foreground">{t('address.osmCredit')}</p>
       </div>

@@ -70,6 +70,13 @@ describe('<PropertyDraftChatView>', () => {
     expect(screen.getByRole('button', { name: /envoyer/i })).toBeEnabled();
   });
 
+  it('TCK-3637 (P307.02) — la zone du milieu rétrécit et défile : le champ et « Envoyer » ne sortent pas du panneau', () => {
+    monter();
+    expect(screen.getByTestId('chat-draft-empty-thread')).toHaveClass('min-h-0', 'flex-1', 'overflow-y-auto');
+    // `m-auto`, pas `items-center` : centré ainsi, un texte trop haut perdrait son début en défilant.
+    expect(screen.getByTestId('chat-draft-empty-thread')).not.toHaveClass('items-center');
+  });
+
   it("n'émet aucune requête au montage — la conversation naît de l'envoi", () => {
     monter();
 

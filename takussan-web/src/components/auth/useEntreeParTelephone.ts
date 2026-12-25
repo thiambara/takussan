@@ -11,6 +11,7 @@ import {
   demanderCodeTelephone,
   exigeConditions,
   exigeDoubleFacteur,
+  secondFacteurRefuse,
   verifierCodeTelephone,
 } from '@/lib/connexion-telephone';
 
@@ -102,6 +103,7 @@ export function useEntreeParTelephone({ onConnecte, onEmail, auSixiemeChiffre = 
       setApercu(demande.codeApercu);
       setCode('');
       setCodeRefuse(false);
+      setSecondFacteur('');
       setEtape('code');
     } catch (err) {
       // Drapeau éteint entre l'affichage et l'envoi : la voie e-mail reste la seule.
@@ -146,16 +148,20 @@ export function useEntreeParTelephone({ onConnecte, onEmail, auSixiemeChiffre = 
         return;
       }
       if (exigeDoubleFacteur(reponse)) {
-        if (avecSecondFacteur) setErreur(t2fa('invalidCode'));
         setEtape('double-facteur');
         return;
       }
       await openSession(reponse.token, reponse.user, reponse.expires_at);
       await onConnecte(reponse.is_new_account === true, reponse.user);
     } catch (err) {
-      // TCK-2404 (vérification adverse I2) — un code expiré pendant la lecture des conditions : retour à l'étape du code,
-      // vidée, où se trouve le renvoi. La version acceptée reste, et accompagnera le code suivant.
-      if (etape === 'conditions' && err instanceof ApiError && err.status === 422) {
+      if (secondFacteurRefuse(err)) {
+        setErreur(t2fa('invalidCode'));
+        return;
+      }
+      // TCK-2404 (vérification adverse I2) — un code expiré pendant la lecture des conditions, ou mort au second facteur
+      // (TCK-3630 : cinq facteurs faux l'invalident) : retour à l'étape du code, vidée, où se trouve le renvoi. La version
+      // acceptée reste, et accompagnera le code suivant.
+      if ((etape === 'conditions' || etape === 'double-facteur') && err instanceof ApiError && err.status === 422) {
         setCode('');
         setEtape('code');
       } else if (etape === 'code' && err instanceof ApiError && err.status === 422) {
@@ -183,6 +189,7 @@ export function useEntreeParTelephone({ onConnecte, onEmail, auSixiemeChiffre = 
     setEtape('numero');
     setCode('');
     setCodeRefuse(false);
+    setSecondFacteur('');
     setErreur(null);
     setVersionAcceptee(null);
   }

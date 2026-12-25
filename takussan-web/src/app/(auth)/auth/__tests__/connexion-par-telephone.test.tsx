@@ -176,6 +176,51 @@ describe('drapeau allumé (AC2b)', () => {
     );
   });
 
+  it('TCK-3630 — second facteur faux (401) : « Code invalide. », puis le bon facteur entre avec le même code', async () => {
+    const user = userEvent.setup();
+    actif.mockResolvedValue(true);
+    demander.mockResolvedValue({ attente: 0, codeApercu: null });
+    verifier
+      .mockResolvedValueOnce({ requires_2fa: true })
+      .mockRejectedValueOnce(new ApiError(401, { requires_2fa: true, message: 'Code 2FA invalide.' }))
+      .mockResolvedValueOnce({ token: 'jeton', user: { id: 5 } });
+    await monter(<LoginPage />);
+    await user.type(await screen.findByLabelText('Votre numéro'), '771234567');
+    await user.click(screen.getByRole('button', { name: 'Recevoir un code' }));
+    await user.type(await screen.findByLabelText('Code reçu par SMS'), '123456');
+    const facteur = await screen.findByLabelText('Code à 6 chiffres');
+    await user.type(facteur, '000000');
+    await user.click(screen.getByRole('button', { name: 'Vérifier' }));
+
+    expect(await screen.findByText('Code invalide.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Renvoyer le code' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Changer de numéro' })).toBeInTheDocument();
+
+    await user.clear(facteur);
+    await user.type(facteur, '654321');
+    await user.click(screen.getByRole('button', { name: 'Vérifier' }));
+    await waitFor(() => expect(openSessionMock).toHaveBeenCalled());
+    expect(verifier).toHaveBeenLastCalledWith({ phone: '+221771234567', code: '123456', two_factor_code: '654321' }, 'fr');
+  });
+
+  it('TCK-3630 — le code SMS mort au second facteur : retour à l’étape du code, où se trouve le renvoi', async () => {
+    const user = userEvent.setup();
+    actif.mockResolvedValue(true);
+    demander.mockResolvedValue({ attente: 0, codeApercu: null });
+    verifier.mockResolvedValueOnce({ requires_2fa: true }).mockRejectedValueOnce(new ApiError(422, { code: 'phone_code_invalid' }));
+    await monter(<LoginPage />);
+    await user.type(await screen.findByLabelText('Votre numéro'), '771234567');
+    await user.click(screen.getByRole('button', { name: 'Recevoir un code' }));
+    await user.type(await screen.findByLabelText('Code reçu par SMS'), '123456');
+    await user.type(await screen.findByLabelText('Code à 6 chiffres'), '654321');
+    await user.click(screen.getByRole('button', { name: 'Vérifier' }));
+
+    expect(await screen.findByLabelText('Code reçu par SMS')).toHaveValue('');
+    expect(screen.getByRole('alert')).toHaveTextContent('Code incorrect ou expiré.');
+    await user.click(screen.getByRole('button', { name: 'Renvoyer le code' }));
+    expect(demander).toHaveBeenCalledTimes(2);
+  });
+
   it('TCK-2404 — compte du Radar : les conditions avant l’entrée, leur version renvoyée avec le même code', async () => {
     const user = userEvent.setup();
     actif.mockResolvedValue(true);

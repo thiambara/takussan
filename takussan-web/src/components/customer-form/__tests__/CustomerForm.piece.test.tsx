@@ -57,9 +57,7 @@ describe('CustomerForm — numéro de pièce masqué', () => {
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
     await waitFor(() => expect(updateCustomerAction).toHaveBeenCalledTimes(1));
-    const corps = updateCustomerAction.mock.calls[0][1] as Record<string, unknown>;
-    expect(corps).toMatchObject({ id_type: 'id_card' });
-    expect(corps.id_number).toBeUndefined();
+    expect(updateCustomerAction.mock.calls[0][1]).toEqual({});
   });
 
   it('envoie le numéro ressaisi', async () => {

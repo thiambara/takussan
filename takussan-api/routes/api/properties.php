@@ -104,8 +104,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('reviews/{review}/reply', [ReviewController::class, 'reply'])->name('reviews.reply');
     // TCK-078 — owner/agency can retract their reply (or admin can moderate it away)
     Route::delete('reviews/{review}/reply', [ReviewController::class, 'deleteReply'])->name('reviews.reply.destroy');
-    Route::post('reviews/{review}/approve', [ReviewController::class, 'approve'])->name('reviews.approve');
-    Route::post('reviews/{review}/reject', [ReviewController::class, 'reject'])->name('reviews.reject');
     Route::post('reviews/{review}/report', [ReviewController::class, 'report'])->name('reviews.report');
 
     // Global reviews (admin moderation queue)

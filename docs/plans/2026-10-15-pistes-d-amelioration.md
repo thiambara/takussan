@@ -389,7 +389,7 @@ voie d'écriture (angle 13, puis 47).
 | 310 | Un même geste servi par deux routes ou plus de `takussan-api/routes/api` (rôle d'un membre par `users/{user}/role`, `agencies/{agency}/members/{user}` et `profiles/{profile}/agency-role`, retrait d'un membre, affectations, statuts, routes sans appelant sous `takussan-web/src`), hors des invitations de l'angle 208 et de la suspension par `/api/profiles` de P290.03 : règle, refus, avis ou trace qui diffèrent d'une porte à l'autre, porte ancienne que plus aucun écran n'emprunte — né de P290.03 | fait |
 | 311 | Rôle personnalisé de base `owner` ou `service_provider` qui porte des capacités du personnel (`AgencyRoleBaseType`, `AgencyRoleService::assign`, policies qui jugent `canActAt` sans exiger d'être du personnel : `AgencyRolePolicy`, `RoleDelegationPolicy`, `InvitationPolicy`, `AgencyPolicy::removeMember` et `updateKyc`, `CreditLotPolicy`), hors des rôles d'agent et d'admin de l'angle 291 : bailleur ou prestataire qui gère l'équipe, lit le dossier ou dépense les crédits de l'agence, case cochée sans aucun effet pour ce profil — né de P291.08 | fait |
 | 312 | Nom de lieu saisi ou collecté en texte puis rattaché au référentiel après un renommage ou une fusion (`GeoNeighborhoodResolver::trouver`, `RadarNeighborhoodMatcher`, `GeoAddressCanonicalizer`, imports CSV de biens, `takussan-web/src/components/property-form/ChampsLieu.tsx`), hors des critères de recherche des angles 67 et 99 et des cibles et variantes de P292.01 : ancien nom qui recrée une proposition en double, annonce du Radar laissée sans quartier — né de P292.01 | fait |
-| 313 | Gardes du dernier administrateur d'une agence (`AgencyMemberRemovalService`, `AgencyMemberRoleController`, `TeamMemberSuspensionService`, `AgencyRoleService`) qui comptent des profils sans lire leur statut ni `users.status`, hors du titre d'administrateur principal de l'angle 225 et des approbateurs de P293.01 : dernier administrateur en état d'agir retiré ou rétrogradé parce qu'il en reste un suspendu ou bloqué, agence que plus personne n'administre — né de P293.01 | à faire |
+| 313 | Gardes du dernier administrateur d'une agence (`AgencyMemberRemovalService`, `AgencyMemberRoleController`, `TeamMemberSuspensionService`, `AgencyRoleService`) qui comptent des profils sans lire leur statut ni `users.status`, hors du titre d'administrateur principal de l'angle 225 et des approbateurs de P293.01 : dernier administrateur en état d'agir retiré ou rétrogradé parce qu'il en reste un suspendu ou bloqué, agence que plus personne n'administre — né de P293.01 | fait |
 | 314 | Décisions du personnel que rien ne permet de reprendre (vérification, validation, approbation, rejet : factures de prestataire, pièces et dossiers KYC, devis, avis, demandes de contact, sous `takussan-api/routes/api` et `takussan-api/app/Services`), hors des destinations de paiement de P293.07 : geste fait par erreur sans retour, contournement par une suppression ou une seconde ligne, auteur de la décision jamais affiché — né de P293.07 | à faire |
 | 315 | Date d'un paiement en ligne prise à l'heure où Takussan traite l'appel et non à celle du paiement (`paid_at ??= now()` de `PaymentGatewayService`, rejeu d'un webhook, nouvel essai tardif du fournisseur, « Vérifier » manuel), face à ce qui lit `paid_at` : quittance, historique du locataire, clôture et relevés du mois, ponctualité, hors de la pénalité de P294.01 : loyer payé à temps dit en retard, encaissement rangé au mois suivant — né de P294.01 | à faire |
 | 316 | Navigations que l'application décide seule pendant une saisie (`router.replace`, `router.push` et `location` sans geste de la personne sous `takussan-web/src/components`, `takussan-web/src/context` et `takussan-web/src/hooks` : session expirée, second facteur exigé, espace changé dans un autre onglet, accès perdu), hors de la fenêtre de maintenance de P294.04 et des relectures de l'angle 303 : formulaire modifié démonté sans avertissement, page d'origine oubliée au retour — né de P294.04 | à faire |
@@ -421,6 +421,8 @@ voie d'écriture (angle 13, puis 47).
 | 342 | Personne qui tient deux profils dans la même agence (agent ou administrateur, et bailleur) face à ce qui n'en suppose qu'un (`memberProfileTypesAt`, `X-Profile-Id` et le sélecteur d'espace, `AgentPortfolio::held_properties`, suspension qui bloque les deux d'un coup, `takussan-web/src/components/admin/equipe`, `takussan-web/src/lib/profil`), hors du changement de rôle de P310.01 et P310.02 : biens à soi mêlés à ceux de l'agence, droit ou refus du mauvais profil, contrôle à deux personnes tenu par une seule — né de P310.01 | à faire |
 | 343 | Formulaires d'édition qui renvoient tout l'objet, face aux règles qui jugent chaque valeur selon l'auteur ou l'état du jour, même quand elle n'a pas changé (`Rule::exists(…)->where`, `Rule::in`, listes bornées aux objets actifs, sous `takussan-api/app/Http/Requests`, et les corps composés par `takussan-web/src/components`), hors du quartier de P312.02 et P312.03 et des champs omis de l'angle 185 : objet qu'un collègue ne peut plus enregistrer, refus sur un champ que personne n'a touché — né de P312.02 | à faire |
 | 344 | Brouillons gardés longtemps qui portent des identifiants devenus invalides (`wizard_drafts`, 90 jours ; brouillon du navigateur de `takussan-web/src/lib/publication/brouillon-local.ts`, 30 jours : équipements, bailleur, client, type), hors du quartier de P312.03 et des étapes expirées de l'angle 340 : reprise qui affiche un choix disparu, refus au dernier geste sans champ désigné — né de P312.03 | à faire |
+| 345 | Effacement ou fermeture décidés par la plateforme (`UserLifecycleController::erase`, `AccountDeletionService::collectOpenObligations`) sur un compte qui ne peut plus agir : obligations de bail, de loyer, de facture ou de reversement que seul ce compte ou un tiers absent peut lever, hors de la succession d'administrateur de P313.02 : effacement refusé sans fin, console qui ne dit pas quel geste le débloque — né de P313.02 | à faire |
+| 346 | Amendements d'ADR écrits avant leur ticket et plus précis que lui (`docs/adr`, amendements d'octobre à décembre 2026, face aux « Hypothèses » des tickets de `docs/backlog/tickets/done` et au code livré), hors de l'effacement d'un administrateur de P313.04 à P313.06 : cas chiffré ou nommé par l'ADR que ni le code ni le test ne tiennent — né de P313.04 | à faire |
 
 
 ---
@@ -3857,13 +3859,14 @@ d'`invitations:expire`, `commitments:signal`, `payouts:send-owner-statements`, l
 
 ### Un rappel de visite manqué ne se rattrape pas
 - Réf : P282.09
-- Statut : validé — le rappel de 24 h se rattrape pendant 3 h au plus après son heure, celui de 1 h jusqu'à 15 minutes avant la visite ; une visite confirmée moins de 24 h avant ne reçoit que celui de 1 h ; jamais deux fois le même ; `SendTaskDueReminders` ne change pas ; tests : passage manqué puis repris dans la borne → un rappel, au-delà → aucun, visite confirmée 5 h avant → celui de 1 h seul
+- Statut : fait · TCK-3652
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Jobs/SendPropertyVisitReminders.php`
 - Constat :
   - Reste de P282.04, dont l'isolation est livrée (TCK-3346) : une visite dont la fenêtre de dix minutes est passée ne reçoit plus son rappel (mesuré, P282.04).
 - Piste : rattraper, avec une borne par rappel. Garde : passage manqué, puis passage suivant → un seul rappel.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 169 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé.
+- Mesure (2026-12-25, ffcc086a6, implementeur) : passage repris 21 h avant, puis 15 minutes avant la visite → aucun rappel avant correctif, un seul après ; une minute plus tard, aucun ; confirmée 22 h ou 5 h avant → celui de 1 h seul ; un passage toutes les cinq minutes sur les deux bornes → deux rappels (`RappelDeVisiteRattrapeTest`) ; une visite déplacée moins de 24 h avant suit la même règle ; 91 tests ciblés verts ; sept ablations, toutes rouges.
 
 ## Angle 283 — Réglage d'argent d'une agence changé alors que des pièces sont ouvertes
 
@@ -6858,7 +6861,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un plan changé par un collègue pendant qu'on le lit se présente comme « modifié », avec l'ancien prix prêt à partir
 - Réf : P303.03
-- Statut : validé — plan d'abonnement : un champ non touché suit la version relue, un champ touché garde la saisie avec la ligne « Reprendre cette valeur » de P303.09, et seules les clés modifiées partent ; tests : plan relu avec un autre prix, sans saisie → aucun « modifié » et « Enregistrer… » inactif ; nom seul changé → ni prix ni autre clé dans le corps
+- Statut : fait · TCK-3631
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/admin/super/abonnements/PanneauDuPlan.tsx:150-170,190,197-198,464`, `takussan-web/src/components/admin/super/abonnements/PlansDeLaPlateforme.tsx:102`
 - Constat :
@@ -6869,10 +6872,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : la même que P303.01, avec la même brique. Garde : plan relu avec un autre prix, sans saisie → « Enregistrer… » reste inactif.
 - Mesure (2026-12-24, 426559a81, mesureur) : test Vitest temporaire (retiré ; vrai composant, API simulée au niveau de `fetch`, relecture par `refetchQueries`, non par un retour sur l'onglet ; charge 5 à 7 sur 8 cœurs) → prix passé de 50 000 à 65 000 par un autre, sans saisie : « 65 000 F par mois · modifié », champ à 50 000, « Enregistrer… » actif. L'envoi, non joué par le constat, l'a été : nom seul changé, le récapitulatif montre « avant 65 000, après 50 000 », puis `PATCH {"label":"Pro +","monthly_price_xof":50000}`. Témoin, relecture identique : bouton inactif. Le constat tient en entier. Classement : V1, le correctif décide si un prix d'abonnement et une commission partent dans l'écriture ; la règle est pourtant écrite (TCK-3046 : « `PATCH` = ce qui change seul ») et l'option de la `Piste` est unique, il ne manque que l'accord.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 177 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : le corps envoyé porte le prix d'un abonnement ».
+- Mesure (2026-12-25, d81d040c4, implementeur) : panneau ouvert, prix passé de 50 000 à 65 000 par un autre, relecture par `refetchQueries` → champ resté à 50 000, « modifié », et nom seul changé : le `PATCH` portait aussi le prix et un quota ; 4 tests neufs rouges. Le panneau prend la brique de P303.09 → `abonnements.test.tsx` 30 verts, test commun vert ; ablation de la comparaison par valeur : 1 rouge.
 
 ### Corriger la description d'un bien renvoie aussi son prix d'avant, même si un collègue vient de le changer
 - Réf : P303.04
-- Statut : validé — fiche d'un bien, et fiche client de même : un champ non touché suit la version relue, un champ touché garde la saisie avec la ligne « Reprendre cette valeur » de P303.09, et seules les clés modifiées partent, en gardant les effacements liés au type de bien ; tests : description changée → ni `price` ni `area` dans le corps ; prix changé ailleurs → le champ non touché le montre ; changement de type → effacements conservés ; même garde pour le client
+- Statut : fait · TCK-3633
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/property-form/PropertyForm.tsx:77-83,239-256`, `takussan-web/src/components/property-form/payload.ts:241-248`, `takussan-api/app/Observers/PropertyObserver.php:262-271`, `takussan-web/src/lib/schemas/customer.ts:207-250`
 - Constat :
@@ -6885,6 +6889,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : n'envoyer que les champs modifiés (`dirtyFields`), en gardant les effacements liés au type de bien, et faire suivre au formulaire les champs non touchés d'une page relue. Garde : description changée → ni `price` ni `area` dans le corps.
 - Mesure (2026-12-24, 426559a81, mesureur) : relu le formulaire, `payload.ts`, l'observateur et `UpdatePropertyRequest` ; test Vitest temporaire (retiré ; vrai formulaire, action serveur doublée, page relue rendue de nouveau ; charge 5 à 7 sur 8 cœurs) → prix passé de 450 000 à 500 000, description seule changée : champ à 450 000, et le corps envoyé porte `price: 450000` parmi 24 clés. Chaque champ de la requête est facultatif (`sometimes`, lu) : un corps partiel est admis par l'API. L'historique est lu par `IndiceDesPrix` et `SendProspectMatchDigest` (lu) ; effet non joué. La feuille client envoie de même tous ses champs, étape exceptée (lu, non joué). Le constat tient. Classement : V1, le correctif change quand le prix et les frais d'entrée d'un bien s'écrivent ; il touche aussi l'effacement lié au type (TCK-469), et l'extension à la feuille client reste à décider.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 178 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : le corps envoyé porte le prix du bien ».
+- Mesure (2026-12-25, d81d040c4, implementeur) : anciens formulaires remis sous les tests neufs → 20 rouges, dont « description seule corrigée : elle part seule » (le corps portait tout) et « prix changé ailleurs : le champ non touché le montre ». Relecture suivie, ligne de P303.09 sous les champs touchés, corps réduit aux clés modifiées, effacements liés au type gardés → 82 verts ; 2 autres ablations (`keepFieldsRef`, champs solidaires), 1 et 2 rouges. Fiche client de même.
 
 ### « Dépublier » le texte d'un lieu efface la réécriture en cours, sans avertir
 - Réf : P303.05
@@ -6967,7 +6972,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Petites améliorations des formulaires relus
 - Réf : P303.10
-- Statut : validé — prestataire (tarifs compris), annuaire d'un agent (langues et quartiers séparément) et type de profil d'un membre : un champ non touché suit la version relue, un champ touché garde la saisie avec la ligne « Reprendre cette valeur » de P303.09, et seules les clés modifiées partent ; chaîne de modèles IA et portée d'une fonction : relire à l'ouverture et, si la version a changé sous le dialogue, le dire et proposer de repartir de la version relue avant d'envoyer ; tests : un par écran ; texte français en `wo`
+- Statut : fait · TCK-3635
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/components/profile/ProfileServiceProviderSection.tsx:94-122`, `takussan-web/src/components/profile/ProfileAgentDirectorySection.tsx:197-224`, `takussan-web/src/components/admin/users/UserRolesEditor.tsx:70-78`, `takussan-web/src/components/admin/super/ai/AiChainDialog.tsx:68,126`, `takussan-web/src/components/admin/super/feature-flags.tsx:238,410`
 - Constat :
@@ -6980,6 +6985,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Mesure (2026-12-24, 4b5fbd5b9, mesureur) : test Vitest temporaire (retiré ; vrais composants, API simulée au niveau de `fetch`, relecture par `refetchQueries`, non par un retour sur l'onglet, sauf le type de profil, relu en prop ; charge 5 à 6 sur 8 cœurs) → les cinq cas tiennent. Prestataire : zones relues avec Thiès, sans saisie, « 1 modification non enregistrée » et « Dakar » au champ ; tarif seul changé, le `PATCH` porte aussi `intervention_zones: ["Dakar"]`, Thiès est perdu. Annuaire : anglais ajouté ailleurs, « 1 modification » ; un quartier retiré, le `PATCH` porte `languages: ["fr"]`, alors que l'API laisse inchangée une clé absente (lu). Type de profil : relu `owner`, le sélecteur montre toujours « Agent ». Fonction : rôle ajouté par un autre, la liste derrière le dialogue le montre, le récapitulatif dit « avant : Les agents », et le `PATCH` remet `roles: ["agent"]`. Chaîne IA : maillon de secours ajouté par un autre, le `PUT` repart avec un seul maillon. Témoins (prestataire, annuaire), relecture identique : aucune barre. Classement : V7, pour les deux dialogues la `Piste` demande un avertissement neuf ; les trois premiers cas n'ont pas ce choix (les champs non touchés suivent, seules les clés modifiées partent, la règle de P303.01) et peuvent se valider seuls.
 - Mesure (2026-12-24, 4a7270a96, delegue) : relu l'entrée et la `Mesure` du mesureur, `ProfileServiceProviderSection`, `ProfileAgentDirectorySection`, `UserRolesEditor`, `AiChainDialog` et `ReglerLaFonction` ; cherché une décision écrite comme pour P303.09 ; aucun test lancé → le constat tient à la lecture, et deux critères réservés n'avaient pas été relevés : `UserRolesEditor` décide du profil d'un membre, donc de ses droits, par une écriture sous double facteur (V2), et le formulaire du prestataire porte ses tarifs, envoyés dès qu'ils diffèrent de la dernière lecture (V1, comme le prix du bien en P303.04). Recommandation : valider d'abord les trois premiers cas, sans texte neuf, sur la règle de P303.01 : les champs non touchés suivent la relecture, un champ touché garde la saisie, seules les clés modifiées partent (langues et quartiers séparément pour l'annuaire), et le sélecteur du type de profil suit la relecture tant que la personne n'a rien choisi ; pour la chaîne de modèles et la portée d'une fonction, relire à l'ouverture, puis, si la version a changé sous le dialogue, le dire et proposer de repartir de la version relue avant d'envoyer, avec le même message que P303.09 ; ce qui manque : l'accord du porteur sur le type de profil (V2) et les tarifs (V1), et le message commun de P303.09.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 179 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V7 : dire à l'opérateur que la version a changé sous un dialogue ouvert ».
+- Mesure (2026-12-25, d81d040c4, implementeur) : anciens écrans remis sous les tests neufs → 19 rouges : les champs non touchés gardaient l'ancienne valeur, l'annuaire envoyait langues et quartiers ensemble, les deux dialogues ne relisaient ni ne disaient rien. Prestataire, annuaire et rôle d'un membre prennent la brique de P303.09 et entrent dans son test commun ; chaîne de modèles et portée d'une fonction relisent à l'ouverture, disent la nouvelle version et proposent d'en repartir → verts.
 
 ## Angle 304 — Réglages d'agence que seul l'écran applique à la création
 
@@ -7419,7 +7425,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Police agrandie, fenêtre moyenne : « Écrire » sur la fiche d'un bien n'ouvre rien
 - Réf : P307.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3637
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/context/ChatDraftContext.tsx:49-66`, `takussan-web/src/components/chat-widget/CorpsDuWidget.tsx:180-226`, `takussan-web/src/app/[locale]/(public)/properties/[slug]/PropertyDetailContent.tsx:151`
 - Constat :
@@ -7431,10 +7437,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; banc.
 - Piste : le seuil `md` en `rem` dans `src/lib/seuils-d-ecran.ts`, lu par les deux fichiers, qui sortent de la dette. Garde : fenêtre de 1000 px et police de 24 px simulées, « Écrire » mène à la messagerie.
 - Mesure (2026-12-25, d89f2360d, mesureur) : relu les lignes citées, exactes ; banc temporaire (retiré : vrais composants, styles et polices servis par Vite, hors de leurs pages, API et navigation doublées, Chrome sans fenêtre à la police du profil réglée à 16, 20 et 24 px, charge 10 à 16 sur 8 cœurs), « Écrire » appelé par `ouvrirChatBien` → à 900 px (police de 20 et de 24) et à 1000 px (24) : aucune navigation, panneau dans la page à 0 × 0. Témoins à 16 px, 900 et 1000 : panneau visible, « Envoyer » atteint. Essai, le seuil en `(width < 48rem)` dans les deux fichiers : ces trois cas mènent à `/app/messages?property=…`, et rien ne bouge à 16 px. Le constat tient en entier. Classement : A1, le commentaire de `ChatDraftContext` écrit que ce seuil est « le même » que le `md` de Tailwind, et que sous lui on navigue ; correctif : ce seuil en `rem` dans `seuils-d-ecran.ts`, lu par les deux fichiers, ceux qui n'ont plus de seuil en pixels sortant de la dette de `seuils-en-rem.test.ts`.
+- Mesure (2026-12-25, d81d040c4, implementeur) : fenêtre simulée de 900 px (police de 20 et 24) et 1000 px (24), ancien code → « Écrire » ne navigue pas, 3 rouges ; seuil `md` en `rem` dans le contexte et le panneau → la messagerie s'ouvre, verts ; les deux fichiers sortent de la dette de `seuils-en-rem.test.ts`.
 
 ### Police à 24 px sur un portable : le bouton « Envoyer » du premier message est sous le bord du panneau
 - Réf : P307.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3637
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/chat-widget/CorpsDuWidget.tsx:24,171-172,191-200,226-238`, `takussan-web/src/components/messages/PropertyDraftChatView.tsx:150-183`
 - Constat :
@@ -7446,10 +7453,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; banc et capture.
 - Piste : dimensions du panneau en `rem`, bornées par la fenêtre, et zone du milieu qui défile ; seuil `lg` en `rem`. Attention : passer le seul seuil en `rem` remonte le panneau et réduit sa hauteur, donc cache davantage le bouton. Garde : test du seuil, et relevé au navigateur à 1366 × 768 et 24 px.
 - Mesure (2026-12-25, d89f2360d, mesureur) : relu les lignes citées, exactes ; banc temporaire (retiré : vrais composants, styles et polices servis par Vite, hors de leurs pages, API et navigation doublées, Chrome sans fenêtre à la police du profil réglée à 16, 20 et 24 px, charge 10 à 16 sur 8 cœurs) → 1366 × 768 à 24 px : panneau de 206 à 726, « Envoyer » de 763 à 817, hors du panneau et non cliquable, « Visiter » couvert ; Tab le fait remonter de 654 à 708. De même à 1180 × 800 et 24 px ; à 20 px, seul « Visiter » est couvert. À 1600 × 900 et 24 px, le bouton est là. Entrée pour envoyer : lu, non joué. Essai : panneau en `22.5rem` sur `32.5rem`, bornés par la fenêtre, zone du milieu qui rétrécit et défile, seuils `md` et `lg` en `rem` ici et dans `PropertyMobileBottomBar`, dock en `rem` (P307.07) → « Envoyer » et « Visiter » atteints à 1180 et 1366, à 20 comme à 24 px, et positions inchangées à 16 px. Le constat tient en entier. Classement : A1, TCK-3428 a déjà fixé que le panneau se pose au-dessus de la barre basse et se réduit d'autant ; correctif : celui de l'essai, à faire avec P307.01 et P307.07, dont il dépend.
+- Mesure (2026-12-25, d81d040c4, implementeur) : ancien code, 1366 × 768 et 1180 × 800 à 24 px, 1180 à 20 → le panneau ne se pose pas au-dessus de la barre basse, et ses cotes sont en pixels, 4 rouges ; panneau en `rem`, zone du milieu qui défile, seuils `lg` en `rem` ici et dans `PropertyMobileBottomBar` → verts. Essai au navigateur : celui du mesureur, mêmes valeurs, non rejoué.
 
 ### Police à 24 px : dans `/app`, le bouton « Réduire la barre » sort de la colonne et passe sous la page
 - Réf : P307.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3639
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/layout/AppSidebar.tsx:1058,1070-1104`
 - Constat :
@@ -7461,6 +7469,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; banc et captures.
 - Piste : les deux largeurs en `rem`, à valeur égale à 16 px de chaque côté de `lg`, ou un plancher par `max()`. Garde : aucune largeur en `px` sur la colonne ; relevé au navigateur à 1366 à 20 px et 1600 à 24 px.
 - Mesure (2026-12-25, d89f2360d, mesureur) : relu les lignes citées, exactes ; banc temporaire (retiré : vrais composants, styles et polices servis par Vite, hors de leurs pages, API et navigation doublées, Chrome sans fenêtre à la police du profil réglée à 16, 20 et 24 px, charge 10 à 16 sur 8 cœurs), colonne montée à côté d'un `<main>` comme dans la coque → 1600 et 1920 à 24 px : colonne finie à 272, bascule de 288 à 331, et c'est la page qui reçoit le clic en son centre ; cloche jusqu'à 277 ; « Recherches sauvegardées » 228 px pour 196. 1366 et 1440 à 20 px : bascule de 245 à 281, encore cliquable en son centre. Nom de l'agence coupé et pastille du compte dans le rail : non relevés. Essai, `17rem` et `3.75rem` : à 24 px, colonne de 408 et rail de 90, bascule atteinte, plus rien de coupé dans le menu ; à 16 px, 272 et 60, mêmes positions. Le constat tient, moins ces deux détails. Classement : A1, ADR-0090 § 2 place la bascule dans l'en-tête de la colonne, et ADR-0107 § 4 écrit les tailles fixes de la maquette en `rem` calculés, ce que la colonne de la console fait déjà ; correctif : les deux largeurs en `rem` plutôt que `max()`, sans changement à 16 px, avec un test qui refuse une largeur en px sur la colonne.
+- Mesure (2026-12-25, d81d040c4, implementeur) : test avant correctif → largeurs `w-[272px]` et `w-[60px]` sur la colonne, 3 rouges ; `17rem` et `3.75rem` → 218 verts sur trois fichiers de tests du menu, et un test y refuse une largeur en px. Essai au navigateur : celui du mesureur, mêmes valeurs, non rejoué.
 
 ### Police agrandie : ce qui colle sous l'en-tête du site ou sous les onglets d'une agence se superpose
 - Réf : P307.04
@@ -7479,7 +7488,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Police à 24 px : dans les filtres de la recherche, plus de la moitié des types de biens sont coupés, deux deviennent identiques
 - Réf : P307.05
-- Statut : retenu · autonome
+- Statut : fait · TCK-3639
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/search/FilterSidebar.tsx:778,978`
 - Constat :
@@ -7490,6 +7499,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; relevé des largeurs et capture.
 - Piste : largeur du rail en `rem`, ou une seule colonne quand la tuile est trop étroite (`auto-fit` et `minmax` en `rem`). Garde : relevé au navigateur ; un test statique ne voit pas un libellé coupé.
 - Mesure (2026-12-25, d89f2360d, mesureur) : relu les lignes citées, exactes ; banc temporaire (retiré : vrais composants, styles et polices servis par Vite, hors de leurs pages, API et navigation doublées, Chrome sans fenêtre à la police du profil réglée à 16, 20 et 24 px, charge 10 à 16 sur 8 cœurs), largeur du texte comparée à celle de sa case → 1600 à 24 px : neuf types coupés sur seize, les huit du constat et « Bureau » (1,4 px de trop) ; « Terrain » tombe juste ; « Commerce » et « Complexe » ont 62,8 px pour 102 et 92. 1366 à 20 px : « Appartement », « Commerce » et « Complexe ». À 16 px : aucun. Invite du quartier : non relevée. Essai, rail en `17.5rem` : aucun type coupé à 20 ni à 24 px, 280 px inchangés à 16. Le constat tient. Classement : A1, ADR-0107 § 4 écrit les tailles fixes en `rem` calculés pour qu'elles suivent la police choisie, et son § 3 ne laisse les gabarits en px qu'à l'égard de la densité ×0,9 ; correctif : la largeur du rail en `rem`, plutôt que la colonne unique, qui changerait le dessin ; le seuil `lg` étant en `rem`, la part de l'écran prise par le rail ne dépasse jamais celle d'aujourd'hui à 1024 px.
+- Mesure (2026-12-25, d81d040c4, implementeur) : test avant correctif → rail à `w-[280px]`, 1 rouge ; `17.5rem` pour le rail et pour son squelette de chargement, que le constat ne citait pas → vert. Essai au navigateur : celui du mesureur, même valeur, non rejoué.
 
 ### Police agrandie : les textes en pixels de la connexion et de l'accueil de la console ne grandissent pas
 - Réf : P307.06
@@ -7507,7 +7517,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Police à 24 px : « Messagerie » se pose sur le bas du comparateur, parce que le dock compte en pixels
 - Réf : P307.07
-- Statut : retenu · autonome
+- Statut : fait · TCK-3637
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/components/floating-dock/useFloatingDockSlot.ts:84-136`, `takussan-web/src/components/chat-widget/reserve.ts:10-13`, `takussan-web/src/components/compare/CompareFloatingBar.tsx:36-48`, `takussan-web/src/components/search/OutilsFlottantsDeListe.tsx:16`, `takussan-web/src/app/[locale]/(public)/properties/[slug]/components/PropertyMobileBottomBar.tsx:19,62-75`
 - Constat :
@@ -7518,6 +7528,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; banc et capture.
 - Piste : déclarer les hauteurs en `rem` et composer le `calc()` en `rem`, sans rien mesurer : la décision du dock tient. Garde : test pur de `computeBottom`.
 - Mesure (2026-12-25, d89f2360d, mesureur) : relu les lignes citées, exactes ; banc temporaire (retiré : vrais composants, styles et polices servis par Vite, hors de leurs pages, API et navigation doublées, Chrome sans fenêtre à la police du profil réglée à 16, 20 et 24 px, charge 10 à 16 sur 8 cœurs), deux biens au comparateur → 1600 × 900 à 24 px : lanceur de 800 à 876, comparateur fini à 809, 9 px de chevauchement, « Comparer (2) » entier ; à 1366 à 20 px, 677 contre 681, sans contact. Barre basse de la fiche : 73, 91 et 109 px mesurés à 16, 20 et 24 px pour 73 déclarés ; à 1366 à 24 px elle s'affiche, alors que sa place n'est réservée que sous 1024 pixels (lu). Essai, le total des hauteurs rendu en `rem` (÷ 16) dans `computeBottom` : comparateur fini à 781 à 24 px et à 795 à 20 px, inchangé à 16 px. `OutilsFlottantsDeListe` : lu, non joué. Le constat tient en entier. Classement : A1, `CorpsDuWidget` et `PropertyMobileBottomBar` écrivent que ces éléments s'empilent sans se couvrir, et que la place réservée suit le `lg:hidden` de la barre ; correctif : celui de l'essai, plus le seuil `lg` de la barre basse en `rem`, sans rien mesurer dans la page.
+- Mesure (2026-12-25, d81d040c4, implementeur) : ancien code → `computeBottom` rend des pixels, 9 tests du dock rouges ; hauteurs déclarées rendues en `rem` (÷ 16) et place de la barre basse réservée sous `lg` en `rem` → verts, valeurs égales à 16 px ; le dock ne mesure toujours rien.
 
 ## Angle 308 — Codes et compteurs consommés avant un geste qui échoue
 
@@ -7525,7 +7536,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Entrée par téléphone : un seul code d'application faux brûle le code SMS, et l'écran n'offre plus aucune issue
 - Réf : P308.01
-- Statut : validé — le code SMS n'est consommé qu'une fois le second facteur accepté ; un facteur faux compte un essai sur le code (cinq → code mort) et sur les bornes déjà en place, qui ne bougent pas ; au front, l'écran de connexion et celui de l'invitation lisent `requires_2fa` d'un 401, disent « Code invalide. », et offrent le renvoi du code SMS et le retour au numéro ; tests : TOTP faux puis juste, même code SMS → session ouverte ; cinq facteurs faux → code mort ; usage unique tenu face à deux requêtes simultanées ; écrans sur un vrai `ApiError(401)` ; textes en `fr` et `en`, texte français en `wo` ; spec : ADR-0033 § 5, amendée par la session
+- Statut : fait · TCK-3630
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Auth/PhoneLoginService.php:164-199`, `takussan-web/src/components/auth/useEntreeParTelephone.ts:75-100,130-190`, `takussan-web/src/components/auth/ConnexionParTelephone.tsx` (étape `double-facteur`), `takussan-web/src/app/invitations/accept/useEntreeParInvitation.ts:165-235`
 - Constat :
@@ -7539,10 +7550,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : ne consommer le code SMS qu'une fois le facteur accepté, comme le défi OAuth, qui se remet après un facteur faux ; borner les essais par le compteur du code ou le verrou du numéro, déjà en place. Au front, lire `requires_2fa` d'un 401, et offrir le renvoi du code à cette étape. Tests : TOTP faux puis juste, même code → session ouverte ; cinq facteurs faux → code mort ; écran sur un vrai `ApiError(401)`.
 - Mesure (2026-12-25, cac94b035, mesureur) : relu les lignes citées, exactes ; test PHP temporaire (retiré ; requêtes HTTP, base de test, SMS simulés, limiteurs de route éteints, charge 6 à 8 sur 8 cœurs), compte à deux facteurs → code SMS seul 200 `requires_2fa`, TOTP faux 401, TOTP juste avec le même code SMS 422 `phone_code_invalid` ; un renvoi est accepté aussitôt (202, second SMS parti), mais aucun écran ne le propose à cette étape ; tests d'écran temporaires (retirés), avec un vrai `ApiError(401)` puis 422 → connexion : « Une erreur est survenue. Réessayez dans un instant. », puis « Code incorrect ou expiré. Vérifiez-le, ou demandez-en un nouveau. », seuls boutons « Vérifier » et « Utiliser un code de récupération » ; invitation, jouée cette fois : mêmes deux temps, mêmes deux boutons. Le constat tient en entier. À savoir : ADR-0033 borne la vérification à 4 essais par numéro en 15 min, donc un test « cinq facteurs faux » par la route rencontre ce limiteur d'abord. Classement : V2, le correctif change le moment où un code de connexion est consommé face au second facteur, comme P213.04. Recommandation : la `Piste` ; la lecture du 401 à l'écran peut se valider avec elle.
 - Mesure (2026-12-25, a40ff7baf, humain) : décision 185 du porteur du 2026-12-25 (« je valide tout »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V2 : ordre entre le code SMS et le second facteur à la connexion ».
+- Mesure (2026-12-25, d81d040c4, implementeur) : reproduit avant correctif, compte à deux facteurs : TOTP faux 401, puis le même code SMS avec le TOTP juste 422 `phone_code_invalid` ; à l'écran, message d'erreur générique et ni renvoi ni retour → `PhoneLoginTest` (facteur faux puis juste, cinq facteurs faux, deux demandes simultanées, compte bloqué), `InvitationAcceptByCodeTest`, et quatre cas d'écran sur de vraies `ApiError` ; ablations : code consommé sur un facteur faux → 3 rouges, essai non compté → 1, réserve atomique retirée → la course.
 
 ### Bail : la seconde signature consomme le code, puis est refusée parce que le bien est déjà loué
 - Réf : P308.02
-- Statut : validé — ce qui empêcherait l'activation (bien déjà loué, bail d'origine qui ne se renouvelle plus, échéance déjà réglée) est jugé sous le verrou avant d'essayer le code, puis rejugé à l'activation ; et avant d'envoyer le code quand l'autre partie a déjà signé, avec le même refus codé et sans SMS ; un seul endroit juge, lu par les deux ; tests : refus 409, l'obstacle levé, le même code signe ; obstacle présent à l'envoi → 409, aucun SMS, aucun délai de renvoi posé ; spec : ADR-0042, amendée par la session
+- Statut : fait · TCK-3636
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Lease/LeaseSignatureService.php:117-163,166-208`, `takussan-api/app/Services/Model/LeaseService.php:517-535`, `takussan-api/app/Services/Lease/BauxEnCours.php` (`refuserUnSecond`), `takussan-api/app/Services/Lease/LeaseRenewalService.php:250-269`
 - Constat :
@@ -7553,10 +7565,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : juger ce qui refuserait l'activation avant d'essayer le code, comme l'état des lieux lit ses photos d'abord, et avant de l'envoyer quand l'autre partie a déjà signé. Ou séparer « vérifier » et « consommer » dans `SignatureOtpService`, et consommer après le commit. Test : refus 409, l'obstacle levé, le même code signe.
 - Mesure (2026-12-25, cac94b035, mesureur) : relu les lignes citées, exactes ; test PHP temporaire (retiré ; requêtes HTTP, base de test, SMS simulés, limiteurs de route éteints, charge 6 à 8 sur 8 cœurs), locataire signé, puis autre bail en cours sur le bien → envoi du code au bailleur 202, l'obstacle étant déjà là ; signature 409 `lease.property_already_leased` ; obstacle levé, même code 422 `lease_signature.invalid_code` ; renvoi 429 `lease_signature.resend_too_soon`. Le constat tient ; les deux autres refus de l'activation (bail d'origine, échéance réglée) sont lus, non joués, et passent dans la même transaction. Classement : V2, il touche l'ordre dans lequel une preuve de signature est vérifiée et consommée (ADR-0042 : « un code juste est consommé »), et refuser dès l'envoi serait un comportement neuf. Recommandation : juger l'obstacle sous le verrou, avant d'essayer le code, comme l'état des lieux depuis P289.02, et le rejuger à l'activation ; le refus avant l'envoi en second.
 - Mesure (2026-12-25, a40ff7baf, humain) : décision 186 du porteur du 2026-12-25 (« je valide tout »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V2 : ordre entre la vérification et la consommation d'un code de signature ».
+- Mesure (2026-12-25, d81d040c4, implementeur) : reproduit pour les trois refus (bien déjà loué, bail d'origine résilié, échéance réglée) : 409, puis 422 `lease_signature.invalid_code` avec le même code, et envoi accepté (202) malgré l'obstacle → `UnSeulBailEnCoursTest`, six cas et un témoin sur la première signature ; ablations : service d'avant → 6 rouges, jugement retiré de `sign()` → 3.
 
 ### Réclamation d'annonces : une annonce partie entre-temps fait perdre le code, et l'écran dit ensuite que le code est faux
 - Réf : P308.03
-- Statut : validé — le code est vérifié en tête et consommé seulement une fois la réclamation validée en base, l'usage unique restant tenu face à deux confirmations simultanées ; à livrer avec P308.01, même `PhoneLoginService::authenticate` ; tests : annonce partie entre-temps → 409, puis le même code avec l'annonce restante → accepté ; deux confirmations simultanées → une seule réussit ; spec : ADR-0033 § 5, amendée par la session
+- Statut : fait · TCK-3632
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Radar/RadarClaims.php:258-286,300-330`, `takussan-web/src/components/radar-claim/RadarClaimReception.tsx:516-560`
 - Constat :
@@ -7568,10 +7581,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : la même que P308.02 : vérifier le code en tête, ne le consommer qu'après le commit. Test : ce scénario, le même code accepté au second essai.
 - Mesure (2026-12-25, cac94b035, mesureur) : relu les lignes citées, exactes ; test PHP temporaire (retiré ; requêtes HTTP, base de test, SMS simulés, limiteurs de route éteints, charge 6 à 8 sur 8 cœurs), deux annonces retenues, l'une passée à `published` au début de la transaction → 409 `radar.claim.listing_unavailable`, aucun compte pour ce numéro ; même code avec la seule annonce restante → 422 `phone_code_invalid`. Le constat tient, pour la course seule ; les autres refus sous verrou (lien révoqué, espace inactif, support) sont lus, dans la même transaction, non joués avec un second essai. Classement : V2, ce code ouvre une session et vérifie un numéro ; différer sa consommation après le commit demande de garder l'usage unique face à deux confirmations simultanées. Recommandation : à traiter avec P308.01, qui touche le même `PhoneLoginService::authenticate`.
 - Mesure (2026-12-25, a40ff7baf, humain) : décision 187 du porteur du 2026-12-25 (« je valide tout »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V2 : même ordre, sur le code qui ouvre une session ».
+- Mesure (2026-12-25, d81d040c4, implementeur) : reproduit, titulaire connecté : annonce passée `published` au début de la transaction → 409, puis 422 `phone_code_invalid` avec le même code (le compte neuf était déjà corrigé par TCK-3630) → `RadarClaimTest`, deux scénarios, compte neuf et titulaire ; ablations : consommation immédiate → 2 rouges, code non rendu au ROLLBACK → 2 rouges.
 
 ### Suppression du compte : un code de secours est brûlé pour une demande refusée à cause d'un bail en cours
 - Réf : P308.04
-- Statut : validé — le code de secours est vérifié sans être retiré, les obligations sont jugées ensuite, et il n'est retiré qu'en dernier, avec le code e-mail ; les obligations ne se montrent toujours pas à qui n'a pas prouvé le second facteur ; tests : bail en cours → 422 `obligations`, le code de secours est toujours là ; bail terminé → même code accepté puis retiré ; code faux → aucune obligation rendue ; spec : ADR-0033 § 5, amendée par la session
+- Statut : fait · TCK-3634
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Requests/Auth/RequestAccountDeletionRequest.php:150-195`, `takussan-api/app/Services/Auth/TwoFactorService.php` (`verifyRecoveryCode`)
 - Constat :
@@ -7584,10 +7598,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : juger les obligations avant le second facteur, une fois la possession prouvée, ou vérifier le code de secours sans le retirer et ne le retirer qu'en dernier. Test : bail en cours → 422, le code de secours est toujours là.
 - Mesure (2026-12-25, cac94b035, mesureur) : relu les lignes citées, exactes ; test PHP temporaire (retiré ; requêtes HTTP, base de test, SMS simulés, limiteurs de route éteints, charge 6 à 8 sur 8 cœurs), deux codes de secours et un bail en cours comme bailleur → 422 `obligations`, et il ne reste que le second code en base ; bail terminé, même demande → 422 sur `two_factor_code`. Le constat tient en entier ; le code e-mail, lui, est gardé dans ce cas, avec son test (`test_step_up_code_is_not_burnt_when_obligations_block_the_deletion`, lu). Classement : V2, le correctif réordonne une preuve à deux facteurs, comme P213.04. Recommandation : vérifier le code de secours sans le retirer, juger les obligations, puis le retirer en dernier, avec le code e-mail ; juger les obligations avant le second facteur les montrerait à qui n'a que le mot de passe.
 - Mesure (2026-12-25, a40ff7baf, humain) : décision 188 du porteur du 2026-12-25 (« je valide tout »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V2 : ordre du second facteur dans la preuve de suppression du compte ».
+- Mesure (2026-12-25, d81d040c4, implementeur) : reproduit : bail en cours et deux codes de secours → 422 `obligations`, un seul code restant en base → `AccountDeletionStepUpTest`, trois cas (bail en cours puis terminé, code faux sans obligation montrée, code pris entre-temps) ; ablations : retrait dès la vérification → 2 rouges, retrait jugé sans relire la ligne → 1.
 
 ### Un fournisseur de SMS en panne épuise en cinq essais l'heure entière des codes de signature
 - Réf : P308.05
-- Statut : validé — un envoi que tous les fournisseurs refusent franchement ne compte pas dans la borne de cinq SMS critiques par heure ; un échec ambigu (délai dépassé, réponse illisible) compte toujours ; la borne atteinte rend un refus codé avec son délai réel (`retry_after`), que l'écran affiche au lieu de « réessayez dans une minute » ; la borne elle-même ne change pas ; tests : cinq refus francs → le sixième part ; cinq échecs ambigus → le sixième est refusé avec son délai ; bail et état des lieux sur place ; textes en `fr` et `en`, texte français en `wo` ; spec : ADR-0042, amendée par la session
+- Statut : fait · TCK-3638
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Notifications/Channels/SmsChannel.php:82-84,214-234`, `takussan-api/config/sms.php:116-118`, `takussan-api/app/Services/Lease/LeaseSignatureService.php:148-161`, `takussan-api/app/Services/Inventory/InventorySignatureService.php` (`sendOnsiteCode`)
 - Constat :
@@ -7599,10 +7614,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : rendre l'essai quand tous les fournisseurs refusent franchement, et le garder sur un échec ambigu, comme le fait déjà le reste du code ; dire la borne par un refus codé avec son délai. Test : cinq refus francs, le sixième part.
 - Mesure (2026-12-25, cac94b035, mesureur) : relu les lignes citées, exactes ; test PHP temporaire (retiré ; requêtes HTTP, base de test, SMS simulés, limiteurs de route éteints, charge 6 à 8 sur 8 cœurs), joué cette fois par la route du bail → cinq envois refusés par le fournisseur : cinq 503 `lease_signature.sms_not_sent` ; fournisseur rétabli, sixième essai : même 503, et le fournisseur n'est pas appelé (cinq appels en tout) ; 61 minutes plus tard : 202. Le message dit « réessayez dans une minute » alors qu'il faut attendre l'heure. Le constat tient ; la voie de l'état des lieux sur place est lue, de même forme, non jouée. Classement : V2, cette borne limite aussi les SMS de sécurité et l'assouplir est un choix de protection ; V7, le refus codé avec son délai est un texte neuf. Recommandation : rendre l'essai quand tous les fournisseurs refusent franchement, le garder sur un échec ambigu ; cette part va dans le sens de TCK-1337 (« en redemander un aussitôt »).
 - Mesure (2026-12-25, a40ff7baf, humain) : décision 189 du porteur du 2026-12-25 (« je valide tout »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V2 et V7 : borne des SMS de sécurité, et refus neuf avec son délai ».
+- Mesure (2026-12-25, d81d040c4, implementeur) : reproduit par la route du bail et par celle de l'état des lieux sur place : cinq refus du fournisseur, puis le sixième envoi n'atteint pas le fournisseur rétabli (503) → `LeaseSignatureTest`, `InventoryOnsiteSignatureTest` (sixième code parti ; borne atteinte : 429, 50 min, `Retry-After`), `AmbiguousSmsFailureTest` (ambigu puis refus franc : compté), un cas d'écran chacun ; ablations : essai jamais rendu → 3 rouges, trace ambiguë perdue → 1, borne non jugée → 2.
 
 ### Numéro vérifié remplacé par l'API : si le SMS au nouveau numéro ne part pas, l'ancien titulaire n'est jamais prévenu
 - Réf : P308.06
-- Statut : validé — le numéro reste écrit quand le SMS échoue (TCK-2197 inchangé), et l'ancien titulaire est prévenu une fois, dès l'écriture : un SMS à l'ancien numéro et l'avis au compte, même si le SMS au nouveau numéro ne part pas ; le délai, le quota et l'adresse se jugent avant de consommer la preuve, sans rien révéler à qui n'a pas de preuve juste ; tests : 503 puis réussite → un seul SMS et un seul avis ; 429 → la même preuve sert encore ; spec : ADR-0033, amendée par la session
+- Statut : fait · TCK-3640
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/Auth/PhoneVerificationController.php:64-119`, `takussan-api/app/Services/Auth/PhoneChangeGuard.php:67-83,113-120`
 - Constat :
@@ -7615,10 +7631,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : prévenir dès que le numéro est écrit, ou ne l'écrire que si l'envoi a réussi ; juger délai, quota et adresse avant la preuve, qui reste la dernière vérification, sans rien révéler de plus à qui ne l'a pas. Tests : 503 puis réussite → un avis à l'ancien numéro, un seul ; 429 → la preuve sert encore.
 - Mesure (2026-12-25, cac94b035, mesureur) : relu les lignes citées, exactes ; test PHP temporaire (retiré ; requêtes HTTP, base de test, SMS simulés, limiteurs de route éteints, charge 6 à 8 sur 8 cœurs) → plafond du jour atteint : 503 `sms_capacity_reached`, numéro déjà remplacé et non vérifié ; second essai, sans preuve : 200, ni SMS à l'ancien numéro ni avis au compte. Même suite avec un fournisseur en panne au lieu du plafond (503 `phone.sms_undelivered`, puis 200, ni SMS ni avis), cas que le constat ne jouait pas. Quota du nouveau numéro épuisé avec un code à l'ancien : 429 `phone.send_limit_day`, puis le même code avec un autre numéro : 403 `phone.change_requires_proof`. Le cas de `PUT /api/auth/profile` et la portée à l'écran sont lus, non joués. Le constat tient pour ce qui est joué. Classement : V2, preuve et avis d'un identifiant de connexion ; TCK-2197 a gardé exprès le numéro écrit sur ce 503, le changer revient au porteur. Recommandation : garder l'écriture et prévenir une fois, dès qu'elle a lieu, même si le SMS échoue.
 - Mesure (2026-12-25, a40ff7baf, humain) : décision 190 du porteur du 2026-12-25 (« je valide tout »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V2 : remplacement d'un numéro vérifié, sa preuve et son avis ».
+- Mesure (2026-12-25, d81d040c4, implementeur) : reproduit : 503 (plafond du jour, puis fournisseur en panne) sans aucun avis, et second essai muet ; délai, quota ou adresse refusés, puis 403 avec le même code → `PhoneResendAvantEcritureTest` (deux pannes, un seul SMS et un seul avis), `PhoneChangeProofTest` (trois obstacles, même code accepté ensuite, obstacle tu sans preuve) ; ablations : avis retiré → 4 rouges, code consommé avant le geste → 3.
 
 ### Petites améliorations : code d'accueil consommé avant la transaction, plafonds comptés pour des SMS non partis
 - Réf : P308.07
-- Statut : validé — (1) les quatre assistants d'accueil ne consomment le code qu'une fois leur transaction réussie, l'usage unique restant tenu ; (2) la relance d'une invitation ne prend sa place dans le plafond de l'agence qu'une fois acceptée sous le verrou ; (3) le plafond global de 2 000 codes par jour ne change pas : il compte les tentatives, et l'ADR le dit ; tests : panne pendant l'assistant → le même code passe au second essai, pour chacun des quatre ; relance refusée → compteur inchangé ; spec : ADR-0033 § 6, amendée par la session
+- Statut : fait · TCK-3642
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Onboarding/OwnerOnboardingService.php:54`, `takussan-api/app/Services/Onboarding/AgentOnboardingService.php:52`, `takussan-api/app/Services/Onboarding/ServiceProviderOnboardingService.php:84`, `takussan-api/app/Services/Onboarding/HostIndividualOnboardingService.php:84`, `takussan-api/app/Services/Invitation/InvitationService.php:248,708,773-790`, `takussan-api/app/Services/Auth/PhoneVerificationService.php:499-517`
 - Constat :
@@ -7629,6 +7646,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : consommer le code après la transaction de l'assistant ; réserver la place de l'invitation une fois la relance acceptée ; pour le plafond global, rendre la place sur un refus franc, ou écrire qu'il compte les tentatives.
 - Mesure (2026-12-25, cac94b035, mesureur) : relu les lignes citées, exactes, la fin des quatre assistants comprise ; test PHP temporaire (retiré ; requêtes HTTP, base de test, SMS simulés, limiteurs de route éteints, charge 6 à 8 sur 8 cœurs) → assistant de l'hôte particulier, panne provoquée une fois à la création de l'agence : 500, puis 422 sur `phone_otp.code` avec le même code (les trois autres : lus, même ordre) ; relance d'une invitation révoquée entre la lecture et le verrou : 422, compteur de l'agence passé de 1 à 2 sans SMS parti ; code refusé par le fournisseur : plafond global passé de 0 à 1. Les trois points tiennent, et les deux « non joués » le sont. Classement : V2, le premier déplace la consommation d'un code de vérification du numéro et le troisième touche une borne anti-abus d'ADR-0033 ; le deuxième, seul, serait sans choix. Recommandation : prendre les deux premiers ; pour le plafond global, écrire qu'il compte les tentatives plutôt que le relâcher.
 - Mesure (2026-12-25, a40ff7baf, humain) : décision 191 du porteur du 2026-12-25 (« je valide tout »), inscrite par la session ; aucun test lancé ; statut précédent : « retenu · à valider — V2 : moment où le code d'accueil est consommé, et plafond anti-abus ».
+- Mesure (2026-12-25, d81d040c4, implementeur) : reproduit : panne à la dernière écriture de chacun des quatre assistants → 500, puis 422 avec le même code ; relance révoquée avant le verrou → 422 et compteur passé de 1 à 2 → `CodeDeLAssistantTest` (quatre assistants, code mort après la réussite) et `InvitationSmsLimitsTest` ; ablations : consommé avant le geste → 4 rouges, jamais consommé → 4, ancienne place du plafond → 1.
 
 ## Angle 309 — Champs d'écriture qui nomment un objet que l'auteur ne lit pas
 
@@ -7764,7 +7782,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### La seconde route de rôle rétrograde l'administrateur principal et rend un profil actif à un membre suspendu
 - Réf : P310.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3644
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/AgencyMemberRoleController.php:31-121`, `takussan-api/app/Http/Controllers/Api/UserRoleController.php:101-125`, `takussan-api/routes/api/agencies.php:55,58`
 - Constat :
@@ -7777,10 +7795,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; tests HTTP.
 - Piste : une seule règle dans un service, appelée par les deux contrôleurs ; ou retirer les deux routes sans appelant. Garde : un test qui joue les mêmes cas par chaque porte et compare les verdicts, comme `DeuxPortesDuRetraitTest`.
 - Mesure (2026-12-25, 041a15e5d, mesureur) : relu `AgencyMemberRoleController::update` (seuls l'agence individuelle, l'appartenance, `OctroiDeRole` et le dernier administrateur y sont jugés) et `UserRoleController::assertRoleChangeable` ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis et disques simulés, charge 6 à 10 sur 8 cœurs), second administrateur, trois routes → principal vers `agent` : 422 `user.role_primary_admin` par `users/{u}/role`, 200 par `PUT members/{u}/role` et par `PATCH members/{u}`, profil d'administrateur retiré, `primary_admin_id` inchangé, et il peut encore `changeMemberRole` ; agent suspendu vers `agency_admin` : 422 `user.role_member_not_active` d'un côté, 200 et profil `active` des deux autres. `grep` sous `takussan-web/src` hors tests : aucun appelant de ces deux routes. Le constat tient en entier. Classement : A1, les refus sont ceux que le porteur a accordés pour P03.01 (TCK-664 : administrateur principal, dernier administrateur, soi-même, membre non actif), et aucun appelant connu n'y perd un droit. Correctif attendu : `assertRoleChangeable` sort dans un service que les deux contrôleurs appellent, avec les mêmes codes `user.role_*` ; les routes restent ; un test joue les mêmes cas par les trois routes. La suppression du profil de bailleur (P310.01) et la sortie de l'équipe (P310.02) n'en font pas partie.
+- Mesure (2026-12-25, ffcc086a6, implementeur) : par la route des membres, avant correctif : administrateur principal vers `agent` 200, agent suspendu vers `agency_admin` 200 ; après, 422 `user.role_primary_admin` et `user.role_member_not_active` par les deux routes, avec les mêmes codes pour soi-même et le dernier administrateur (`DeuxPortesDuRoleTest`) ; 100 tests ciblés verts ; quatre ablations, une par refus, deux rouges chacune. Les routes jumelles relèvent de P310.10.
 
 ### `PUT /api/users/{u}/role` donne un second administrateur à une agence individuelle, ce que l'autre route refuse
 - Réf : P310.04
-- Statut : retenu · autonome
+- Statut : fait · TCK-3644
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/UserRoleController.php:39-65`, `takussan-api/app/Http/Controllers/Api/AgencyMemberRoleController.php:36-60`, `takussan-api/app/Support/AgencyKindGuard.php`
 - Constat :
@@ -7791,10 +7810,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; tests HTTP.
 - Piste : le même garde dans la règle commune de P310.03, et ce cas ajouté à `TeamFormationBoundaryTest`.
 - Mesure (2026-12-25, 041a15e5d, mesureur) : relu `UserRoleController::update` (aucun appel à `AgencyKindGuard`), `AgencyMemberRoleController::update` (`ensureCanFormTeam` en tête), `TeamFormationBoundaryTest` (ne vise pas `users/{u}/role`) et `docs/features.md:543` (« un seul `agency_admin` » en agence `individual`) ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis et disques simulés, charge 6 à 10 sur 8 cœurs), bailleur d'une agence individuelle promu par l'hôte → `members/{u}/role` 403 `agency.individual_no_team`, un administrateur ; `users/{u}/role` 200, deux administrateurs actifs. Le constat tient en entier ; l'écran de l'équipe est bien fermé à l'hôte, mais par `garderPageAdmin` et non par `ensureStandardAgencyOrRedirect` (lu, `app/agency/team/page.tsx`). Classement : A1, la règle est écrite dans la spec et `AgencyKindGuard` en est la seule définition (TCK-449) ; aucun écran n'offre ce geste à une agence individuelle. Correctif attendu : `AgencyKindGuard::ensureCanFormTeam` sur l'agence visée dans `UserRoleController::update`, avant toute écriture, même 403 `agency.individual_no_team`, et le cas ajouté à `TeamFormationBoundaryTest`.
+- Mesure (2026-12-25, ffcc086a6, implementeur) : agence individuelle, agent promu par l'hôte : `users/{u}/role` rendait 200, il rend 403 `agency.individual_no_team`, sans profil d'administrateur créé (`TeamFormationBoundaryTest`) ; le garde retiré du service, ce test rougit.
 
 ### Une photo ajoutée ou retirée par `/api/media` évite la file de modération de l'agence
 - Réf : P310.05
-- Statut : retenu · autonome
+- Statut : fait · TCK-3646
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/MediaController.php:25-83`, `takussan-api/app/Http/Controllers/Api/PropertyMediaController.php:62-66,167-180`, `takussan-api/app/Services/Property/PropertyRewriteModeration.php`
 - Constat :
@@ -7807,6 +7827,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; tests HTTP.
 - Piste : refuser un bien à la route générique, qui a sa route propre ; ou appliquer la réécriture là où le média s'écrit, pour les deux portes. Test : les deux gestes par les deux portes, même statut du bien.
 - Mesure (2026-12-25, 041a15e5d, mesureur) : relu `MediaController::store` et `destroy` (aucun appel à `PropertyRewriteModeration`), `PropertyMediaController` (appel après l'ajout et après le retrait) et l'amendement du 2026-11-16 d'ADR-0043 (« une photo ajoutée ou supprimée ») ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis et disques simulés, charge 6 à 10 sur 8 cœurs), agence `moderation_required`, agent, bien en ligne et approuvé → `properties/{p}/media` : ajout 201 et retrait 204, `pending_review`, approbation effacée ; `/api/media` : ajout 201 et retrait 204, bien `available` et toujours approuvé. `grep` sous `takussan-web/src` : `POST /api/media` pour le seul logo d'agence, `DELETE` sans appelant. Le constat tient en entier. Classement : A1, l'effet attendu d'une photo ajoutée ou retirée est écrit dans l'ADR-0043, quelle que soit la porte. Correctif attendu : dans `MediaController::store` et `destroy`, quand le média est de la collection `photos` d'un bien, appeler `PropertyRewriteModeration::afterOffColumnRewrite` après l'écriture ; ni route retirée ni cible refusée ; test des deux gestes par les deux portes, même statut du bien.
+- Mesure (2026-12-25, ffcc086a6, implementeur) : bien en ligne et approuvé, agent : par `/api/media`, une photo ajoutée puis une photo retirée laissaient le bien `available` (deux tests rouges) ; après correctif, `pending_review` et approbation effacée, comme par la route du bien ; une pièce `documents` et la photo d'un modérateur ne changent rien (`PropertyRewriteModerationTest`) ; 50 tests ciblés verts ; trois ablations, un rouge chacune.
 
 ### `DELETE /api/media/{m}`, sans appelant, efface des justificatifs qu'aucun écran ne permet de retirer
 - Réf : P310.06
@@ -7842,7 +7863,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Refuser un avis par `POST /api/reviews/{r}/reject` ne demande aucun motif et ne dit pas qui a refusé
 - Réf : P310.08
-- Statut : retenu · autonome
+- Statut : fait · TCK-3648
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/ReviewController.php:251-272,520-536`, `takussan-api/app/Services/Review/ReviewModerationService.php:29-47,99-120`, `takussan-api/app/Http/Requests/Api/ModerateReviewRequest.php:41-52`, `takussan-api/routes/api/properties.php:107-108`
 - Constat :
@@ -7853,6 +7874,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; tests HTTP.
 - Piste : retirer les deux routes, que `moderate` et `moderate-batch` couvrent. Leurs tests passent sur `moderate`.
 - Mesure (2026-12-25, 041a15e5d, mesureur) : relu `ReviewController::approve` et `reject` (service appelé directement, sans motif ni verrou), `ReviewModerationService::moderate` (transaction, `lockForUpdate`) et `ModerateReviewRequest` (`reason_code` exigé hors `approve`) ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis et disques simulés, charge 6 à 10 sur 8 cœurs), administrateur d'agence, avis en attente → `moderate` `{decision: hide}` sans motif 422, avis inchangé ; `reject` 200, avis `rejected`, `metadata` nul, aucune ligne de journal ; `approve` 200, aucune ligne non plus. `grep` : aucun appelant sous `takussan-web/src` ni dans `app/`, seuls des tests ; l'écran passe par `moderate` et `moderate-batch`. Le constat tient ; précision : `moderate` ne journalise pas non plus un refus motivé, il en garde l'auteur et le motif dans `metadata` (lu). Course non jouée. Classement : A3, deux routes sans appelant des deux côtés, dont `PATCH …/moderate` couvre les deux décisions sous la même policy. Correctif attendu : retirer les routes `reviews.approve` et `reviews.reject`, leurs deux méthodes de contrôleur et leurs lignes de `ProtectedActions` ; garder les méthodes du service, que `moderate` appelle ; passer leurs tests sur `moderate`, avec un motif pour le refus.
+- Mesure (2026-12-25, ffcc086a6, implementeur) : `RoutesEnDoubleRetireesTest` rouge tant que `reviews.approve` et `reviews.reject` étaient servies ; routes, méthodes et lignes de `ProtectedActions` retirées, leurs tests passés sur `moderate` ; un refus garde son auteur et son motif (`ReviewModerationQueueTest`) ; 115 tests ciblés verts.
 
 ### Terminer une intervention par `PUT …/status` saute la relecture du coût au-delà du plafond du bailleur
 - Réf : P310.09
@@ -7870,7 +7892,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Petites améliorations : routes jumelles et réponses qui diffèrent
 - Réf : P310.10
-- Statut : retenu · autonome
+- Statut : fait · TCK-3650 — reste : `DELETE /api/profiles/{p}`, qui retire par le même service, ignore `open_invitations` et `revoke_share_links` et rend 204 sans bilan
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/routes/api/agencies.php:51-58`, `takussan-api/app/Http/Controllers/Api/AgentProfileController.php:74-86`, `takussan-api/app/Http/Controllers/Api/AgencyController.php:224-234`
 - Constat :
@@ -7880,6 +7902,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; `route:list` ; recherche des chemins sous `takussan-web/src`.
 - Piste : retirer les jumelles sans appelant avec celles de P310.03, et un seul code par refus.
 - Mesure (2026-12-25, f06b543ee, mesureur) : relu `routes/api/agencies.php`, `AgencyController::removeAgent`, `AgentProfileController::destroy`, `AgentInvitationService::remove`, `UserRoleController` et `AgencyMemberRoleController` ; `grep` sous `takussan-web/src` : le front retire par `DELETE members/{u}` seul (`agent-crm.ts:391`, `agency-members.ts:29`), aucun appelant de `DELETE agents/{u}`, `PATCH members/{u}`, `PUT members/{u}/role` ni `DELETE /api/profiles/{p}` ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis simulés, charge 9 à 11 sur 8 cœurs) → `DELETE members/{u}` et `DELETE agents/{u}` : même 200 avec bilan, même 422 sur un `open_invitations` inconnu ; `DELETE /api/profiles/{p}` : 204 sans corps dans les deux cas, valeur inconnue comprise ; changer son propre rôle : 422 `user.role_change_self` par `users/{u}/role`, 403 `agency_role.own_assignment` par les deux autres ; dernier administrateur : 422 `user.role_last_admin` ou 422 `agency_member.cannot_remove_last_admin`. Le constat tient en entier. Classement : A3, deux alias sans appelant qui servent la même méthode que leur route gardée. Correctif attendu : retirer `DELETE agencies/{a}/agents/{u}` et `PATCH agencies/{a}/members/{u}`, garder `DELETE members/{u}` et `PUT members/{u}/role` (nommée par l'ADR-0031) ; dans `RoutesEnDoubleRetireesTest`, les deux alias entrent dans `RETIREES` et le premier quitte `RESTENT` ; `ecritures-rangees.txt` et les tests qui appellent les alias suivent. Le code unique des refus de rôle relève du correctif de P310.03, dont le test par trois routes en joue alors deux. À écrire en reste : `DELETE /api/profiles/{p}`, qui ignore les options du retrait (il sert aussi une invitation sans compte, et `DeuxPortesDuRetraitTest` le garde).
+- Mesure (2026-12-25, ffcc086a6, implementeur) : `RoutesEnDoubleRetireesTest` rouge tant que `DELETE agencies/{a}/agents/{u}` et `PATCH agencies/{a}/members/{u}` étaient servies ; les deux alias retirés, leurs tests passés sur la route gardée ; 72 tests ciblés verts. Le code unique des refus de rôle est livré par TCK-3644 (soi-même, dernier administrateur).
 
 ## Angle 311 — Rôle personnalisé de bailleur ou de prestataire qui porte des capacités du personnel
 
@@ -8039,7 +8062,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Taper l'ancien nom d'un quartier renommé crée une proposition en double au lieu de désigner ce quartier
 - Réf : P312.01
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Geo/GeoNeighborhoodResolver.php:49-108`, `takussan-api/app/Services/Geo/QuartiersProches.php:24-50`, `takussan-api/app/Http/Controllers/Public/GeoReferentialController.php`, `takussan-web/src/components/property-form/ChampsLieu.tsx:15-21`
 - Constat :
@@ -8053,10 +8076,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - TCK-1080, décision du porteur : l'ancien nom désigne toujours le quartier. Recherche, alertes, cibles du Radar et variantes le suivent déjà (P67.02, P99.02, P292.01).
   - Établi comment : lecture ; requêtes HTTP et appels de service de test.
 - Piste : lire `former_names` dans `trouver()`, après le nom courant, pour qu'un quartier qui porte vraiment ce nom l'emporte ; dire que faire d'un ancien nom commun à deux quartiers. Même clé dans `QuartiersProches`. Test : renommer puis créer un bien à l'ancien nom → aucun quartier neuf ; même cas pour le rattacheur et pour un quartier refusé.
+- Mesure (2026-12-25, 1412f110b, mesureur) : relu `GeoNeighborhoodResolver::trouver()` (compare `name` seul), `QuartiersProches`, `GeoAddressAttacher`, `GeoReferentialController`, `ChampsLieu.tsx`, l'ADR-0062 § 4 et § 5 et TCK-1080 ; test PHP temporaire (retiré ; base de test, renommage et fusion par le service de la console, charge 4 à 5 sur 8 cœurs) → « Point E » renommé « Cité des Arts » : bien créé à « Point E », 201 et quartier neuf `pending` ; à « Cité des Arts », quartier d'origine ; aucun quartier proche signalé pour le double ; filtre « Cité des Arts », le seul quartier d'origine, filtre « Point E », les deux ; proposition renommée puis refusée, premier nom retapé : nouvelle proposition ; adresse libre « Ngor Plage », ancien nom de « Ngor » : ville rattachée, quartier nul. Le constat tient en entier. Classement : A1, le porteur a décidé qu'un ancien nom désigne toujours le quartier (TCK-1052, TCK-1080), et l'ADR-0062 § 5 veut qu'une saisie qui désigne un quartier existant soit ce quartier. Correctif attendu : `trouver()` cherche le nom courant, puis `former_names` ; un ancien nom porté par un seul quartier le désigne, refusé compris (il rend alors `null`) ; porté par plusieurs quartiers, rien ne change, la saisie reste une proposition ; `QuartiersProches` lit les mêmes noms et signale alors ces quartiers.
 
 ### Un collègue ne peut plus enregistrer un bien dont le quartier est une proposition en attente d'un autre
 - Réf : P312.02
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Geo/GeoAddressRules.php:18-43`, `takussan-api/app/Http/Requests/UpdatePropertyRequest.php:100`, `takussan-web/src/components/property-form/payload.ts:118-133`, `takussan-web/src/components/property-form/PropertyForm.tsx:107,232-250`
 - Constat :
@@ -8068,10 +8092,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Le blocage dure tant que la console n'a pas tranché la proposition.
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : admettre l'identifiant que l'adresse porte déjà ; la règle garde le refus d'une proposition d'un autre sur une adresse qui ne l'a pas. Test : l'administrateur change le prix d'un tel bien → 200, quartier inchangé ; il désigne la même proposition sur un autre bien → 422.
+- Mesure (2026-12-25, 1412f110b, mesureur) : relu `GeoAddressRules::regles()`, ses deux appelants, `PropertyForm.tsx` (`toDefaults`), `payload.ts` (`blocAdresse`), `useApiForm.ts` et l'ADR-0062 § 5 ; test PHP temporaire (retiré ; base de test, renommage et fusion par le service de la console, charge 4 à 5 sur 8 cœurs) → proposition d'un agent, bien relu par l'administrateur de l'agence : l'identifiant lui est rendu, puis `PATCH` du prix avec l'adresse relue : 422 sur `address.geo_neighborhood_id`, prix inchangé ; sans l'identifiant : 200, rattachement gardé ; par l'auteur : 200. Écran non joué. Le constat tient en entier. Classement : A1, l'ADR-0062 § 5 veut que la proposition serve aussitôt son adresse, et l'API refuse la valeur qu'elle vient de rendre à un appelant autorisé à modifier le bien. Correctif attendu : à la modification, la règle admet aussi l'identifiant que l'adresse du bien porte déjà ; toute autre proposition d'un tiers reste refusée, à la création comme sur un autre bien.
 
 ### Un quartier fusionné pendant qu'un brouillon ou une édition est ouverte fait refuser tout l'enregistrement
 - Réf : P312.03
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Geo/GeoAddressRules.php:28-30`, `takussan-api/app/Services/Geo/GeoAddressCanonicalizer.php:61-72`, `takussan-web/src/components/property-form/ChampsLieu.tsx:107-111`, `takussan-web/src/lib/publication/brouillon-local.ts:22-60`, `takussan-api/app/Console/Commands/PurgeOldWizardDrafts.php:19`
 - Constat :
@@ -8082,10 +8107,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Même refus pour une proposition refusée entre-temps : la règle exige `approved` ou `pending` (lu, non mesuré).
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : admettre un quartier fusionné et laisser le canoniseur le remplacer par sa cible, si celle-ci est approuvée ou à l'auteur ; côté front, oublier un identifiant absent de la liste une fois chargée et rapprocher de nouveau le texte. Test : fusion entre l'ouverture et l'envoi → 201 et 200, adresse sur la cible.
+- Mesure (2026-12-25, 1412f110b, mesureur) : relu `GeoAddressRules` (`merged_into_id` nul exigé), `GeoAddressCanonicalizer` (règle 3, « fusion suivie »), `ChampsLieu.tsx` (rapprochement seulement si l'identifiant est vide), `brouillon-local.ts` et `PurgeOldWizardDrafts` ; test PHP temporaire (retiré ; base de test, renommage et fusion par le service de la console, charge 4 à 5 sur 8 cœurs) → « Point E » fusionné dans « Fann », ancien identifiant envoyé : création 422, modification 422 ; même texte sans identifiant : 201, adresse sur « Fann ». Non mesuré par l'explorateur : une proposition refusée entre-temps, renvoyée par son auteur, rend aussi 422. Écran non joué. Le constat tient en entier. Classement : A1, le canoniseur est écrit pour suivre une fusion et la règle de validation l'en empêche. Correctif attendu : la règle juge la cible du quartier fusionné, dans la ville fournie, comme elle juge un quartier désigné directement ; un quartier refusé reste refusé côté API ; le formulaire, une fois la liste chargée, oublie un identifiant qui n'y figure pas et rapproche de nouveau le texte, sans marquer le champ comme modifié ; la proposition d'un collègue (P312.02) est absente de cette liste aussi, et son rattachement doit survivre.
 
 ### Enregistrer un bien ouvert avant le renommage de son quartier l'en détache et peut le retirer du site
 - Réf : P312.04
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Geo/GeoAddressCanonicalizer.php:40-58,74-88`, `takussan-api/app/Http/Controllers/Api/PropertyController.php:364-377`, `takussan-api/app/Services/Property/PropertyRewriteModeration.php:77-98`
 - Constat :
@@ -8095,10 +8121,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Même mécanisme pour une ville renommée par le jeu : 200, et l'adresse perd sa ville et son quartier du référentiel (mesuré).
   - Établi comment : lecture ; requêtes HTTP de test. Le nom d'avant est écrit directement en base pour la ville.
 - Piste : quand la requête envoie l'identifiant, il fait foi, même inchangé ; à défaut, la règle 2 lit aussi `former_names`, et la règle 1 ceux de la ville. Corriger P312.01 rattache le quartier de nouveau, mais pas la ville. Test : renommer entre la lecture et l'envoi → même quartier, aucune proposition, annonce toujours en ligne.
+- Mesure (2026-12-25, 1412f110b, mesureur) : relu `GeoAddressCanonicalizer` (règles 1, 2 et 4), `PropertyController::update`, `PropertyRewriteModeration` et l'ADR-0043 (amendement du 2026-11-16) ; test PHP temporaire (retiré ; base de test, renommage et fusion par le service de la console, charge 4 à 5 sur 8 cœurs), adresse relue avant le renommage puis renvoyée telle quelle → sans renommage : 200, même quartier, `available` ; après renommage : 200, adresse passée à une proposition neuve à l'ancien nom ; en agence qui modère, `available` devient `pending_review` ; à la création, le même corps garde le bon quartier ; ville renommée en base : 200, ville et quartier du référentiel perdus. Le constat tient en entier. Classement : A1, le contrat écrit en tête du canoniseur réserve les règles 1 et 2 au texte modifié « sans identifiant fourni », et le code juge à sa place « identifiant non modifié » ; l'ADR-0043 ne vise qu'une adresse réellement changée. Correctif attendu : un identifiant présent dans la requête fait foi, même égal à celui de la base ; un texte retapé sans identifiant suit les règles d'aujourd'hui, anciens noms compris (P312.01 et P312.08) ; le bien reste en ligne quand l'adresse ne change pas.
 
 ### Une annonce du Radar qui porte l'ancien nom d'un quartier reste sans quartier et sans suggestion
 - Réf : P312.05
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Radar/RadarNeighborhoodMatcher.php:44-118`, `takussan-api/app/Services/Radar/ExtractionNormalizer.php:130-132`, `takussan-api/app/Services/Radar/RadarReviewFields.php:33`
 - Constat :
@@ -8109,10 +8136,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Une ville inconnue ne borne rien : avec l'ancien nom d'une ville, un quartier unique dans le pays reste trouvé (mesuré) ; un homonyme dans deux villes ne donne que des suggestions (lu).
   - Établi comment : lecture ; appels de service de test.
 - Piste : rapprocher aussi par ancien nom de quartier et de ville, comme `RadarPlaceNames` ; un ancien nom qui désigne plusieurs quartiers donne des suggestions, jamais un choix. Test : quartier renommé, l'annonce à l'ancien nom est rattachée.
+- Mesure (2026-12-25, 1412f110b, mesureur) : relu `RadarNeighborhoodMatcher` (`exact`, `approximate` et `cityIds` lisent `name` seul), `ExtractionNormalizer`, `RadarReviewFields`, `RadarPlaceNames` et TCK-3440 ; test PHP temporaire (retiré ; base de test, renommage et fusion par le service de la console, charge 4 à 5 sur 8 cœurs) → « Point E » à Dakar : rattaché avant le renommage en « Cité des Arts » ; après, `neighborhood_id` nul et aucune suggestion, avec ou sans ville, alors que `RadarPlaceNames` désigne toujours ce quartier ; ancien nom de ville : quartier unique trouvé, homonyme dans deux villes : deux suggestions, aucun rattachement (non mesuré par l'explorateur). Le constat tient. Reste à vérifier, sans effet sur le correctif : la durée pendant laquelle les sites gardent l'ancien nom. Classement : A1, le porteur a décidé qu'un ancien nom désigne toujours le lieu, et TCK-3440 l'a déjà appliqué au Radar. Correctif attendu : rapprocher par nom courant puis par ancien nom, pour le quartier comme pour la ville ; un seul quartier désigné est rattaché, plusieurs donnent des suggestions, jamais un choix.
 
 ### L'observatoire du Radar compte un quartier fusionné à part et montre un manque d'offre qui n'existe pas
 - Réf : P312.06
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Radar/Observatory/RadarObservatory.php:75-96,139-235`, `takussan-api/app/Services/Radar/Observatory/RadarAdvertiserRanking.php:60-104`, `takussan-api/app/Services/Radar/RadarMatcher.php:344-348`
 - Constat :
@@ -8125,10 +8153,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - `RadarMatcher` suit déjà la fusion dans le même module, par `neighborhoodFamily()` (lu).
   - Établi comment : lecture ; requêtes HTTP de test sur `GET /api/admin/radar/observatory`.
 - Piste : ramener l'identifiant à sa cible dans la requête `market()` et dans le classement (`coalesce(merged_into_id, id)`, une étape suffit), filtre compris. Test : fusionner après la collecte → une seule ligne, au bon compte.
+- Mesure (2026-12-25, 1412f110b, mesureur) : relu `RadarObservatory` (`market`, `supplyGap`, `pricePerM2`, `timeOnMarket`), `RadarAdvertiserRanking`, `RadarMatcher::neighborhoodFamily()` et `GeoNeighborhoodModeration::fusionner()` ; test PHP temporaire (retiré ; base de test, renommage et fusion par le service de la console, charge 4 à 5 sur 8 cœurs), deux annonces à « Point E », une à « Fann », un bien public à « Point E » → avant la fusion dans « Fann » : « Point E » 2 contre 1, « Fann » 1 contre 0 ; après : « Point E » 2 contre 0, « Fann » 1 contre 1, donc un manque de 0 au lieu de 2 ; prix au m² et temps de mise sur le marché gardent deux lignes ; le filtre sur « Fann » compte une annonce sur trois ; le classement des annonceurs compte deux quartiers (non mesuré par l'explorateur). Le constat tient en entier. Classement : A1, l'écart d'offre est écrit comme la comparaison des annonces et des biens « du même quartier », et le porteur a décidé qu'un quartier fusionné désigne sa cible (TCK-1052). Correctif attendu : ramener l'identifiant à sa cible à la lecture, dans `market()` et dans le classement, filtre compris ; les instantanés ne sont pas réécrits. Une étape suffit, une fusion repointe déjà les quartiers fusionnés dans sa source.
 
 ### La fiche publique d'un agent affiche encore un quartier fusionné ou refusé
 - Réf : P312.07
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Public/AgentDirectoryFacts.php:25-62`, `takussan-api/app/Http/Resources/Api/Me/ProfileResource.php:121-134`, `takussan-api/app/Http/Requests/Api/Me/UpdateDirectoryAgentProfileRequest.php:40`
 - Constat :
@@ -8138,10 +8167,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Un quartier fusionné occupe une des cinq places (lu).
   - Établi comment : lecture ; appels de service de test.
 - Piste : rendre la forme canonique des quartiers, dédoublonnée, approuvés seulement ; à l'écriture, la règle de `GeoAddressRules`. Test : fusion puis refus, la fiche montre la cible une fois et tait le refusé.
+- Mesure (2026-12-25, 1412f110b, mesureur) : relu `AgentDirectoryFacts`, `UpdateDirectoryAgentProfileRequest`, `ProfileResource::quartiersNommes()`, `ProfileAgentDirectorySection.tsx` et l'ADR-0062 § 5 ; test PHP temporaire (retiré ; base de test, renommage et fusion par le service de la console, charge 4 à 5 sur 8 cœurs) → un agent enregistre quatre quartiers, dont la proposition en attente d'un tiers et un quartier refusé : 200 (non mesuré par l'explorateur) ; après fusion de « Point E » dans « Fann », `GET /api/public/agents` rend les quatre noms, proposition et refusé compris. Le constat tient en entier. Classement : A1, l'ADR-0062 § 5 réserve les listes publiques aux quartiers approuvés, et l'en-tête du service dit qu'un quartier retiré n'est jamais émis. Correctif attendu : la fiche publique et l'annuaire rendent la cible d'un quartier fusionné, une fois, et les seuls approuvés ; l'écriture refuse la proposition d'un tiers et un quartier refusé. Attention : la section du profil renvoie toute la liste relue, donc `ProfileResource` doit rendre la même forme canonique, sans quoi un ancien quartier bloquerait l'enregistrement des langues.
 
 ### Petites améliorations sur le renommage d'un quartier
 - Réf : P312.08
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Geo/GeoNeighborhoodModeration.php:62-88`, `takussan-api/app/Services/Geo/GeoAddressCanonicalizer.php:96-126`
 - Constat :
@@ -8149,3 +8179,142 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - `villeParNom()` ne lit pas les anciens noms de la ville : bien créé avec « Dakar » en texte seul, ville renommée « Dakar Ville » → adresse sans ville ni quartier du référentiel (mesuré, nom changé directement en base). Seul le jeu renomme une ville, le cas est donc rare.
   - Établi comment : lecture ; requêtes HTTP et appels de service de test.
 - Piste : comparer par `GeoNeighborhoodResolver::cle()` dans la garde du renommage ; lire `geo_cities.former_names` dans `villeParNom()`, après le nom courant. Un test par point.
+- Mesure (2026-12-25, 1412f110b, mesureur) : relu `GeoNeighborhoodModeration::renommer()` (garde au repli de casse seul), `GeoNeighborhoodResolver::cle()`, `GeoAddressCanonicalizer::villeParNom()`, TCK-788 et TCK-1169 ; test PHP temporaire (retiré ; base de test, renommage et fusion par le service de la console, charge 4 à 5 sur 8 cœurs) → « Fann » renommé « Grand-Yoff » par `PATCH /api/admin/geo/neighborhoods/{id}` alors que « Grand Yoff » existe : 200 ; « grand yoff » : 409 `geo.name_taken` ; le résolveur rend ensuite l'un ou l'autre quartier selon le séparateur tapé ; ville renommée en base, bien créé avec l'ancien nom en texte seul : 201, ni ville ni quartier du référentiel. Les deux points tiennent. Classement : A1, TCK-788 fixe la clé d'identité d'un nom de quartier et TCK-1169 veut que l'ancien nom d'une ville la désigne encore. Correctif attendu : la garde compare par `GeoNeighborhoodResolver::cle()` ; `villeParNom()` lit `former_names` quand aucun nom courant ne répond, une ville seule ou départagée par la région, rien sinon.
+
+## Angle 313 — Dernier administrateur d'une agence compté sans lire s'il peut agir
+
+*Exploré le 2026-12-25 sur `pre-dev` 5a9763034, par l'explorateur, sans sous-agent. Relu par l'explorateur lui-même : `AgencyMemberRemovalService`, `AgencyMemberRoleController`, `UserRoleController`, `TeamMemberSuspensionService`, `AgencyRoleService`, `OctroiDeRole`, `ErasedAgencyAdmin`, `UserLifecycleController`, `AdminsDeLAgence`, `AgencyPolicy`, `AgencyRolePolicy`, la console de l'équipe, l'ADR-0048 et TCK-2166. Comportements établis par un test PHP temporaire, retiré : base de test, avis simulés, charge 3 à 4 sur 8 cœurs, 18 cas ; blocage, retrait, suspension et rôles par leurs routes HTTP, effacement par `AccountDeletionService`, date d'échéance avancée en base. Décor, sauf mention contraire : agence `standard` active, administrateur principal P, second administrateur A. Les écrans sont lus, pas joués ; les courses ne sont pas jouées. Le nombre d'agences concernées n'est pas connu. Le blocage du seul administrateur par la plateforme, sans condition, est voulu (ADR-0048, amendement du 2026-10-25) : il n'est pas relevé comme défaut.*
+
+### Le dernier administrateur en état d'agir peut être retiré ou rétrogradé quand l'autre est bloqué par la plateforme
+- Réf : P313.01
+- Statut : retenu · à valider — V2 : refuser une sortie permise aujourd'hui, en ne comptant plus un administrateur bloqué ou suspendu
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Agency/AgencyMemberRemovalService.php:78-91`, `takussan-api/app/Http/Controllers/Api/UserRoleController.php:64-75`, `takussan-api/app/Http/Controllers/Api/AgencyMemberRoleController.php:78-104`, `takussan-api/app/Services/Membership/AdminsDeLAgence.php`
+- Constat :
+  - Les trois gardes comptent les profils d'administrateur non supprimés des autres membres. Aucune ne lit le statut du profil, ni `users.status` (lu).
+  - L'administrateur principal ne peut être ni retiré ni suspendu : son profil compte donc toujours, même quand son compte est bloqué (lu).
+  - mesuré, P bloqué par la console, trois gestes qui rendent 200 au lieu de 422 :
+    - un agent qui tient `team.remove` retire A ;
+    - A se retire lui-même ;
+    - un agent qui tient `team.assign_role` passe A agent, par `users/{u}/role` comme par `members/{u}/role`.
+  - Ensuite (mesuré) : agence toujours `active`, un profil d'administrateur, aucun administrateur joignable. `AdminsDeLAgence::destinataires` et `principalSinonDestinataires` ne rendent personne.
+  - Portée à l'écran : la fiche ne propose pas de se retirer soi-même ; le retrait par un agent qui tient la capacité y est offert (lu, `ConsoleDeLEquipe.tsx:111`).
+  - Établi comment : lecture ; requêtes HTTP de test.
+- Piste : une seule définition de « un autre administrateur en état d'agir », profil actif et `canOpenSession()`, lue par les trois gardes ; P293.01 a posé le même filtre pour les approbateurs. Garde : un test qui joue chaque sortie avec l'autre administrateur bloqué, puis suspendu, et exige 422.
+- Mesure (2026-12-25, 8cd35b557, mesureur) : relu les trois gardes, `AdminsDeLAgence`, l'ADR-0031 § 3, TCK-664 et TCK-3437 ; test PHP temporaire (retiré ; base de test, avis simulés, charge 5 à 7 sur 8 cœurs), P bloqué par la route de la console → retrait de A par un agent qui tient `team.remove` 200, retrait de A par lui-même 200, A passé agent par `users/{u}/role` 200 et par `members/{u}/role` 200 ; chaque fois l'agence reste `active`, P seul profil d'administrateur, `AdminsDeLAgence::destinataires` vide. Même résultat, non mesuré par l'explorateur, quand il reste en plus un administrateur suspendu. Le constat tient en entier. Classement : V2, le correctif refuse des gestes que des membres font aujourd'hui, dont le départ volontaire de A, et la définition actuelle est écrite : TCK-664 compte « les profils non supprimés » dans ses hypothèses, contre son propre objectif (ne pas laisser l'agence sans administrateur). Recommandation : ne compter que les profils actifs dont le compte passe `User::canOpenSession()` (un compte `inactive` compte, comme en P293.01), une seule définition pour P313.01, P313.03 et P313.07. À savoir : la PR 2127, ouverte, déplace la garde des deux portes de rôle dans `ChangementDeRole`, avec le même compte sans statut.
+
+### La console ne peut pas effacer le seul administrateur bloqué d'une agence qui a du personnel : il faudrait qu'il nomme lui-même un successeur
+- Réf : P313.02
+- Statut : retenu · à valider — V3 : lever ou non l'obligation de succession quand la plateforme efface, ou créer un geste de console (V7)
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Controllers/Api/Admin/UserLifecycleController.php:104-116`, `takussan-api/app/Services/Account/AccountDeletionService.php:744-753`, `takussan-api/app/Services/Account/ErasedAgencyAdmin.php:36-73`, `docs/adr/0048-effet-d-une-suspension-d-agence.md` (amendement du 2026-10-25, « Ce qui n'est pas gardé »)
+- Constat :
+  - L'ADR-0048 donne deux remèdes au blocage du seul administrateur : réactiver le compte, ou l'effacer par la console. Il les dit « déduits, non rejoués » (lu).
+  - mesuré, P seul administrateur, un agent dans l'agence, P bloqué, puis `POST /api/admin/users/{P}/erase` par un super-admin → 422 `account_deletion.has_obligations`, obligation `agency_admin_succession` : « nommez un autre administrateur ».
+  - Un compte bloqué n'ouvre plus de session (lu). Aucune route de `/api/admin` ne nomme un administrateur dans une agence existante (lu, `route:list`), et le super-admin reçoit 403 sur `members/{u}/role` hors de la console (mesuré).
+  - Il ne reste donc que la réactivation du compte bloqué, qui peut être celui d'un fraudeur.
+  - Établi comment : lecture ; requêtes HTTP de test.
+- Piste : au choix du porteur, un geste de la console qui nomme un administrateur, ou l'obligation de succession levée quand l'effacement vient de la plateforme, avec l'issue du point 4 de l'ADR (agence `inactive`). Corriger aussi le remède écrit dans l'ADR. Test : bloquer puis effacer le seul administrateur d'une agence avec un agent.
+- Mesure (2026-12-25, 8cd35b557, mesureur) : relu `UserLifecycleController::erase`, `collectOpenObligations`, `ErasedAgencyAdmin`, `AgencyPolicy::changeMemberRole`, l'ADR-0048 (amendement du 2026-10-25) et les routes d'écriture de `api/admin` sur les agences et les comptes ; test PHP temporaire (retiré ; base de test, avis simulés, charge 5 à 7 sur 8 cœurs) → P bloqué, un agent dans l'agence : `erase` 422 `account_deletion.has_obligations`, obligation `agency_admin_succession` ; le super-admin sur `members/{u}/role` 403, sur `users/{u}/role` 403, et l'impersonation de P 422 `impersonation.target_inactive` (les deux derniers non mesurés par l'explorateur) ; témoin sans personnel : `erase` 202, agence `inactive` à l'exécution. Aucune route de la console ne nomme un administrateur dans une agence existante. Le constat tient en entier. Classement : V3, il s'agit de ce qui retient un effacement, et la Piste laisse deux issues ; un geste de nomination serait neuf (V7) et demanderait un amendement de l'ADR-0048 (V6). Recommandation : ne pas opposer `agency_admin_succession` à un effacement demandé par la plateforme, l'agence passant `inactive` à l'exécution par le point 4 de l'ADR (P313.04), et corriger le remède écrit dans l'ADR. Limite : l'agence relevée ensuite par la console n'aurait toujours pas d'administrateur.
+
+### L'effacement d'un administrateur transmet le titre d'administrateur principal à un compte bloqué, et laisse l'agence sans personne
+- Réf : P313.03
+- Statut : retenu · à valider — V3 : retenir l'effacement d'un administrateur quand l'autre est bloqué, et passer le titre au premier joignable
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Account/ErasedAgencyAdmin.php:36-109`
+- Constat :
+  - `plan()` cherche un autre profil d'administrateur `active`, sans lire `users.status` (lu). `hasOtherMember()` fait de même pour tous les membres (lu).
+  - mesuré, agence avec un agent :
+    - A bloqué, P efface son compte : aucune obligation à la demande ; à l'exécution le titre passe à A, l'agence reste `active`, aucun administrateur joignable ;
+    - P bloqué, A efface le sien : aucune obligation ; même état final, et P garde le titre ;
+    - A bloqué et un troisième administrateur valide : le titre va quand même à A, dont le profil est le plus ancien.
+  - L'obligation de TCK-2166 existe pour empêcher cet état (lu).
+  - Établi comment : lecture ; appels de service de test.
+- Piste : la définition de P313.01, lue ici pour le successeur comme pour les autres membres. Test : les trois cas ci-dessus dans `EffacementAdminDAgenceTest`.
+- Mesure (2026-12-25, 8cd35b557, mesureur) : relu `plan()`, `settle()`, `hasOtherMember()` et l'ADR-0048 (amendements du 2026-10-24 et du 2026-10-25) ; test PHP temporaire (retiré ; base de test, avis simulés, charge 5 à 7 sur 8 cœurs), blocage par la console, agence avec un agent → A bloqué, P efface : aucune obligation, titre à A, agence `active`, aucun joignable ; P bloqué, A efface : aucune obligation, titre toujours à P, aucun joignable ; A bloqué et C valide, P efface : titre à A alors que C est joignable. Le seul autre membre étant un agent bloqué : obligation `agency_admin_succession` quand même (non mesuré par l'explorateur), que P ne lèverait qu'en promouvant un compte bloqué. Le constat tient en entier. Classement : V3, lire `users.status` retient des demandes d'effacement qui passent aujourd'hui, et l'ADR ne parle que du « profil d'administrateur actif », sans dire ce que vaut un compte bloqué. Recommandation : la définition de P313.01 pour le successeur, pour l'obligation et pour les autres membres ; le titre va au plus ancien profil actif dont le compte ouvre une session.
+
+### Une agence dont l'autre administrateur part pendant les 30 jours de grâce reste active sans aucun administrateur, contre l'ADR-0048
+- Réf : P313.04
+- Statut : retenu · autonome
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Account/ErasedAgencyAdmin.php:74-98`, `docs/adr/0048-effet-d-une-suspension-d-agence.md` (amendement du 2026-10-24, point 4)
+- Constat :
+  - L'ADR dit : si l'autre administrateur part pendant la grâce, l'exécution passe l'agence `inactive`, depuis `active` seulement. Le code ne fait qu'écrire `outcome = succession` au journal (lu).
+  - L'ADR a été commité avant le code, le même jour (lu, `git log` : 12 h 24 puis 14 h 43). TCK-2166 a noté l'inverse parmi ses hypothèses (lu).
+  - mesuré, agence avec un agent, trois chemins vers le même état, agence `active`, aucun profil d'administrateur, titre sur un compte effacé :
+    - A perd son profil pendant la grâce de P ;
+    - P retire lui-même A pendant sa propre grâce → 200 ;
+    - A et P demandent chacun leur effacement : aucune obligation ni pour l'un ni pour l'autre.
+  - Établi comment : lecture ; requête HTTP et appels de service de test.
+- Piste : appliquer le point 4. À voir aussi : ne plus compter comme « autre administrateur » un compte dont l'effacement est demandé, et refuser le retrait du dernier par celui qui part. Test : les trois chemins.
+- Mesure (2026-12-25, 8cd35b557, mesureur) : relu `plan()` et `settle()`, l'ADR-0048 (amendement du 2026-10-24, point 4) et TCK-2166 ; test PHP temporaire (retiré ; base de test, avis simulés, charge 5 à 7 sur 8 cœurs), agence avec un agent → A perd son profil pendant la grâce de P ; P retire A pendant sa propre grâce (200) ; A et P demandent chacun leur effacement (aucune obligation pour A) : après l'exécution, dans les trois cas, agence `active`, aucun profil d'administrateur, titre sur le compte effacé de P. Le constat tient en entier ; l'ADR a bien été commité avant le code, le même jour (relu, `git log`). Classement : A1, le point 4 de l'ADR écrit l'issue mot pour mot, et l'hypothèse contraire de TCK-2166 (« elle est journalisée ») n'est pas une décision du porteur. Correctif attendu : dans `settle()`, l'issue `succession` passe l'agence `inactive`, depuis `active` seulement, et reste journalisée ; l'effacement n'est jamais retardé. Hors de ce classement, car ce sont des choix : ne plus compter un administrateur dont l'effacement est demandé, et refuser à celui qui part de retirer le dernier.
+
+### L'effacement de son administrateur lève la suspension posée par la plateforme
+- Réf : P313.05
+- Statut : retenu · autonome
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Account/ErasedAgencyAdmin.php:85-87`, `docs/adr/0048-effet-d-une-suspension-d-agence.md` (amendement du 2026-10-24, point 1)
+- Constat :
+  - L'ADR dit : « la transition ne part que d'`active` : une agence `suspended` le reste, car passer `inactive` lèverait le verrou d'écriture ». Le code pose `inactive` quel que soit le statut (lu).
+  - mesuré, espace `individual` suspendu, avec un bailleur :
+    - avant : `POST /api/properties` par le bailleur → 423 `agency.suspended` ;
+    - l'hôte efface son compte : l'agence passe `inactive` ;
+    - après : la même requête → 422 de validation, le verrou ne répond plus.
+  - Aucun cas suspendu dans `EffacementAdminDAgenceTest` (lu).
+  - Établi comment : lecture ; requêtes HTTP et appels de service de test.
+- Piste : ne passer `inactive` que depuis `active`, statut relu dans la transaction. Test : espace suspendu, toujours suspendu après l'effacement.
+- Mesure (2026-12-25, 8cd35b557, mesureur) : relu `settle()` (l'issue `deactivate` écrit `inactive` sans lire le statut) et l'ADR-0048 (amendement du 2026-10-24, point 1) ; test PHP temporaire (retiré ; base de test, avis simulés, charge 5 à 7 sur 8 cœurs), suspension par la route de la console → espace `individual` suspendu avec un bailleur : `POST /api/properties` par lui 423 `agency.suspended` ; l'hôte effacé, l'agence est `inactive` et la même requête rend 422 de validation, le verrou ne répond plus. Même passage à `inactive` pour une agence `standard` suspendue sans autre membre (non mesuré par l'explorateur). Le constat tient en entier. Classement : A1, l'ADR écrit que la transition ne part que d'`active` et qu'une agence `suspended` le reste. Correctif attendu : `settle()` ne passe `inactive` qu'une agence `active`, statut relu dans la transaction ; une agence `suspended` ou déjà `inactive` ne change pas. À faire avec P313.04, même méthode.
+
+### L'administrateur d'une agence qui n'a plus que des bailleurs ne peut pas effacer son compte sans donner l'agence à l'un d'eux
+- Réf : P313.06
+- Statut : retenu · autonome
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Account/ErasedAgencyAdmin.php:53-63,99-109`, `docs/adr/0048-effet-d-une-suspension-d-agence.md` (amendement du 2026-10-24, points 1 et 3)
+- Constat :
+  - L'ADR dit : s'il ne reste que des bailleurs actifs, l'agence passe `inactive`, et promouvoir un bailleur « ne s'impose pas au compte qui part ». Le code compte le bailleur comme un autre membre et rend l'obligation (lu, `hasOtherMember`).
+  - mesuré, P seul administrateur et un bailleur : obligation `agency_admin_succession`.
+  - mesuré, le geste que l'obligation demande : le bailleur est promu administrateur → 200, son profil de bailleur est supprimé (voir P310.01), l'obligation tombe et le titre lui passe.
+  - Établi comment : lecture ; requête HTTP et appels de service de test.
+- Piste : l'obligation seulement s'il reste du personnel actif, agent ou administrateur ; sinon `inactive`. Test : agence standard avec un seul bailleur.
+- Mesure (2026-12-25, 8cd35b557, mesureur) : relu `plan()`, `hasOtherMember()` (le bailleur y compte), TCK-2166 et l'ADR-0048 (amendement du 2026-10-24, points 1 et 3) ; test PHP temporaire (retiré ; base de test, avis simulés, charge 5 à 7 sur 8 cœurs), agence `standard`, P seul administrateur et un bailleur → obligation `agency_admin_succession` ; le bailleur promu administrateur par `members/{u}/role` : 200, plus aucun profil de bailleur, obligation tombée, et le titre lui passe à l'exécution. Le constat tient en entier. Classement : A1, l'ADR range ce cas dans ceux où l'agence passe `inactive`, et ne pose l'obligation que s'il reste du personnel actif. Correctif attendu : l'obligation seulement s'il reste un agent ou un administrateur actif ; s'il ne reste que des bailleurs, aucune obligation et agence `inactive` à l'exécution, depuis `active` seulement (P313.05). Les obligations de baux, de loyers et de reversements ne changent pas.
+
+### Le dernier administrateur qui tient la gestion des rôles peut la perdre quand l'autre est suspendu
+- Réf : P313.07
+- Statut : retenu · à valider — V2 : un administrateur suspendu ne compterait plus comme celui qui garde la gestion des rôles, contre TCK-3437
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Membership/AgencyRoleService.php:308,344-391`
+- Constat :
+  - `adminsInControl()` se dit « LA définition de qui garde la main ». Elle lit le rôle, ni le statut du profil ni celui du compte (lu). Elle sert à la réaffectation et à l'édition d'un rôle.
+  - mesuré, A suspendu par P, tous deux gardant `team.assign_role` :
+    - P se réaffecte à un rôle sans cette capacité → 200 ;
+    - P la retire du rôle qu'il porte → 200.
+  - Ensuite (mesuré) : P ne peut pas se rendre le rôle système (404) ; dans le second cas il ne lit plus les rôles (403). Le même geste rend 422 `last_administrator` sans A (lu, `LastAdminGuardTest`).
+  - Portée : P, administrateur principal, a encore deux issues (mesuré) : réactiver A, ou promouvoir un agent administrateur, qui lui rend son rôle. Rien ne les lui indique (lu, l'écriture passe sans avis).
+  - Établi comment : lecture ; requêtes HTTP de test.
+- Piste : la définition de P313.01 dans `adminsInControl()`. Test : le second administrateur de `LastAdminGuardTest`, suspendu puis bloqué, ne débloque rien.
+- Mesure (2026-12-25, 8cd35b557, mesureur) : relu `assign()`, `replaceCapabilities()`, `adminsInControl()`, `LastAdminGuardTest`, TCK-279 et TCK-3437 ; test PHP temporaire (retiré ; base de test, avis simulés, charge 5 à 7 sur 8 cœurs) → A suspendu par P : P se réaffecte à un rôle sans `team.assign_role` 200, ou la retire du rôle qu'il porte 200, puis `GET …/roles` 403 dans les deux cas ; A bloqué par la console : mêmes réponses (non mesuré par l'explorateur) ; témoin sans A : 422 `last_administrator` sur les deux voies. Le constat tient en entier ; les deux issues de P sont reprises de l'explorateur, sauf la promotion d'un agent, rejouée en P313.08 (200). Classement : V2, le correctif refuse un geste permis aujourd'hui, et TCK-3437 écrit dans son hors-périmètre qu'un administrateur suspendu compte comme celui qui reste, « inchangé ici » : ce n'est pas une décision du porteur, mais pas non plus un oubli. Recommandation : la définition de P313.01 dans `adminsInControl()`, qui suit l'ADR-0031 § 3 (un profil non actif ne confère rien). Gravité à revoir : l'administrateur principal garde une issue.
+
+### Suspendre ou retirer le seul administrateur qui gère les rôles passe, alors que lui ôter la capacité est refusé
+- Réf : P313.08
+- Statut : retenu · à valider — V2 : étendre ou non la règle de TCK-279 au retrait, à la suspension et à la rétrogradation
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Membership/TeamMemberSuspensionService.php:69-90`, `takussan-api/app/Services/Agency/AgencyMemberRemovalService.php:78-91`, `takussan-api/app/Services/Membership/AgencyRoleService.php:330-391`
+- Constat :
+  - La règle « il reste quelqu'un pour attribuer les rôles » (TCK-279, TCK-3437) n'est lue que par la réaffectation et l'édition d'un rôle. Le retrait compte des administrateurs, pas ceux qui tiennent `team.assign_role` ; la suspension ne compte rien (lu).
+  - mesuré, P et B sur un rôle d'administrateur sans `team.assign_role`, A seul à la tenir : B suspend A → 200, B retire A → 200. Ensuite `GET …/roles` → 403 pour B comme pour P.
+  - P s'en sort en promouvant un agent (mesuré, comme en P313.07). Si P est bloqué, plus personne dans l'agence (déduit, à vérifier).
+  - Établi comment : lecture ; requêtes HTTP de test.
+- Piste : décider si la règle vaut pour toute sortie : refuser le retrait, la suspension et la rétrogradation du dernier qui tient la capacité, sauf par l'administrateur principal, qui a une issue. Un test par sortie.
+- Mesure (2026-12-25, 8cd35b557, mesureur) : relu `TeamMemberSuspensionService`, `AgencyMemberRemovalService`, `adminsInControl()` et `AgencyPolicy::changeMemberRole` ; test PHP temporaire (retiré ; base de test, avis simulés, charge 5 à 7 sur 8 cœurs), P et B sur un rôle d'administrateur sans `team.assign_role`, A seul à la tenir → B suspend A 200, B retire A 200, P passe A agent 200 (cette dernière sortie non mesurée par l'explorateur) ; ensuite `GET …/roles` 403 pour B et pour P, B promeut un agent 403, P promeut un agent 200. P bloqué : B suspend A 200, puis B ne lit ni n'attribue aucun rôle (403). Le « plus personne » du constat vaut donc pour le retrait ; après une suspension, B peut encore réactiver A (200) s'il tient `team.suspend`. Le constat tient, à cette précision près. Classement : V2, refuser ces sorties retire un geste à des membres qui l'ont, et la Piste demande de décider. Recommandation : refuser le retrait, la suspension et la rétrogradation du dernier qui tient `team.assign_role`, sauf quand l'administrateur principal peut ouvrir une session, puisqu'il a alors une issue.
+
+### Petites améliorations sur les gardes du dernier administrateur
+- Réf : P313.09
+- Statut : retenu · autonome
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/app/Services/Membership/AgencyRoleService.php:270-325`, `takussan-web/src/components/admin/equipe/FicheDuMembre.tsx:526-540`, `takussan-web/src/components/admin/equipe/TableDesMembres.tsx:208-215`, `takussan-web/src/components/admin/equipe/ConsoleDeLEquipe.tsx:237,581`
+- Constat :
+  - `assign()` compte puis écrit sans transaction ni verrou, alors que `replaceCapabilities()` verrouille l'agence pour la même règle. Deux réaffectations croisées pourraient donc passer ensemble (lu ; course non jouée, à vérifier).
+  - « Retirer » est offert sur la fiche et dans la liste pour l'administrateur principal, que l'API refuse toujours (422 `agency_member.cannot_remove_primary_admin`). La console connaît pourtant `primaryAdminId` et tait déjà la suspension pour lui (lu, `suspensionOffer`).
+  - Établi comment : lecture seule.
+- Piste : verrouiller l'agence dans `assign()` avant le compte ; ne pas offrir « Retirer » sur l'administrateur principal. Un test par point.
+- Mesure (2026-12-25, a1defaf9c, mesureur) : relu `assign()`, `replaceCapabilities()`, `AgencyMemberRemovalService::remove()`, `suspensionOffer`, `HandoverWizard`, TCK-3437 et l'ADR-0048 ; tests temporaires PHP et Vitest (retirés ; base de test, charge 6 à 11 sur 8 cœurs). (1) Deux administrateurs P (principal) et A, un rôle sans `team.assign_role` ; pendant que P y affecte A, l'affectation de P par A est jouée en entier entre le compte et l'écriture (entrelacement forcé sur une seule connexion, pas deux processus) → les deux passent, aucun `FOR UPDATE`, aucune transaction ouverte par `assign()`, plus personne ne tient la capacité, `GET …/roles` 403 pour P et pour A ; témoin, les deux à la suite : 200 puis 422. (2) Menu de la liste sur l'administrateur principal : « Ouvrir », « Retirer », sans « Suspendre » ; sa fiche, au bureau et au téléphone, porte « Retirer » sans « Suspendre » ; « Retirer » ouvre la passation, dont les deux issues rendent 422 `agency_member.cannot_remove_primary_admin` (retrait seul, et `handover` avec `remove_after`). Le constat tient en entier. Classement : A1, la règle du dernier administrateur et son compte sous verrou sont écrits (TCK-279, TCK-3437, qui laissait `assign()` hors de son périmètre sans le trancher), l'ADR-0048 écrit que le retrait refuse le titulaire, et `suspensionOffer` qu'un geste qui échoue n'a pas à être offert ; aucun geste qui aboutit aujourd'hui n'est retiré, hors la course. Correctif attendu : dans `assign()`, transaction et verrou de l'agence avant le compte, puis l'écriture ; côté front, « Retirer » absent de la liste et de la fiche quand le membre est `primaryAdminId`, sans texte neuf. Hors de ce classement : qui compte comme administrateur restant (P313.07).

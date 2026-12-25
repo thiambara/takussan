@@ -35,7 +35,21 @@ class SmsResult
         // TCK-766 — le fournisseur a pu accepter le message (délai dépassé, 5xx) :
         // voir AmbiguousDelivery. Il décide du repli et n'est pas persisté.
         public readonly bool $ambiguous = false,
+        // TCK-3638 (P308.05) — un fournisseur appelé AVANT celui-ci pour le même numéro a pu accepter le message : ce
+        // résultat est un refus franc, l'envoi ne l'est pas. Lu par la borne horaire de `SmsChannel` seulement.
+        public readonly bool $ambiguousEarlier = false,
     ) {}
+
+    public function afterAmbiguousFailure(): self
+    {
+        return new self(...[...get_object_vars($this), 'ambiguousEarlier' => true]);
+    }
+
+    /** Refusé sans doute possible : ni ce fournisseur, ni un autre avant lui, n'a pu accepter le message. */
+    public function isPlainRefusal(): bool
+    {
+        return $this->status === self::STATUS_FAILED && ! $this->ambiguous && ! $this->ambiguousEarlier;
+    }
 
     public static function sent(
         string $to,

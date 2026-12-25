@@ -16,6 +16,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * TCK-589 (ADR-0033) — l'entrée par téléphone : un code SMS remplace le mot de
@@ -36,7 +37,9 @@ use Illuminate\Support\Str;
  *    échappe pas. Un code saisi alors qu'AUCUN n'est en cours rend 422 sans rien
  *    écrire : il ne prouve rien, il ne compte contre personne.
  *  - 2FA : le code SMS est d'abord vérifié SANS être consommé, la réponse
- *    `requires_2fa` invite à reposer le même code avec le TOTP.
+ *    `requires_2fa` invite à reposer le même code avec le TOTP. Un facteur faux compte un essai
+ *    sur ce code et le laisse servir ; seule la session ouverte le consomme (TCK-3630,
+ *    {@see CodeReserve}).
  *  - Conditions (TCK-2404, article 6.3 des CGU) : le compte que le Radar désigne et qui ne les a
  *    jamais acceptées ({@see self::termsRequired()}) reçoit `requires_terms` et leur version, sur le
  *    même modèle — code non consommé, rien d'écrit — et c'est le même code reposé avec
@@ -158,6 +161,42 @@ class PhoneLoginService
             return AuthRefusal::response(422, 'phone_code_invalid', 'auth.phone.code_invalid');
         }
 
+        $reserve = $this->codes->reserveCodeFor(self::SCOPE, $phone, $code);
+        if ($reserve === null) {
+            $this->lock->recordNumberFailure($phone);
+
+            return AuthRefusal::response(422, 'phone_code_invalid', 'auth.phone.code_invalid');
+        }
+
+        // TCK-3630 (ADR-0033, amendement du 2026-12-25) — le code n'est consommé qu'une fois la session ouverte, et la
+        // transaction de l'appelant validée s'il en tient une. Tout refus le rend ; un second facteur faux compte un essai.
+        try {
+            $outcome = $this->openWith($user, $radarAccount, $phone, $proof, $locale);
+        } catch (Throwable $e) {
+            $reserve->rendre();
+
+            throw $e;
+        }
+        if (is_array($outcome)) {
+            $reserve->consommerAuSucces();
+        } elseif ($outcome->getStatusCode() === 401) {
+            $this->lock->recordNumberFailure($phone);
+            $reserve->refuser();
+        } else {
+            $reserve->rendre();
+        }
+
+        return $outcome;
+    }
+
+    /**
+     * Ce que le code juste ouvre, ou ce qui manque encore. 401 : un second facteur faux, et lui seul.
+     *
+     * @param  array{two_factor_code?: ?string, recovery_code?: ?string, device_name?: ?string, terms_version?: ?string}  $proof
+     * @return JsonResponse|array{user: User, is_new_account: bool, response: JsonResponse}
+     */
+    private function openWith(?User $user, bool $radarAccount, string $phone, array $proof, ?string $locale): JsonResponse|array
+    {
         $termsRequired = $user !== null && $this->termsRequired($user);
         $termsPending = $termsRequired && ($proof['terms_version'] ?? null) !== PublishReadiness::TERMS_VERSION;
         $twoFactorPending = $user !== null && $user->two_factor_enabled
@@ -166,13 +205,7 @@ class PhoneLoginService
         // P294.08 (TCK-3526, ADR-0147, point 5) — pendant une maintenance, aucun compte ne se crée.
         $creationClosed = $user === null && app(TempsDeMaintenance::class)->fenetreOuverte();
 
-        if (! $this->codes->verifyCodeFor(self::SCOPE, $phone, $code, consume: ! $twoFactorPending && ! $termsPending && ! $creationClosed)) {
-            $this->lock->recordNumberFailure($phone);
-
-            return AuthRefusal::response(422, 'phone_code_invalid', 'auth.phone.code_invalid');
-        }
-
-        // Après le code juste seulement : qui ne tient pas le numéro n'apprend pas s'il a un compte. Le code n'est pas brûlé.
+        // Après le code juste seulement : qui ne tient pas le numéro n'apprend pas s'il a un compte.
         if ($creationClosed) {
             throw app(MaintenanceService::class)->refusal();
         }
@@ -194,8 +227,6 @@ class PhoneLoginService
         }
 
         if ($user !== null && $user->two_factor_enabled && ! $this->secondFactorHolds($user, $proof)) {
-            $this->lock->recordNumberFailure($phone);
-
             return new JsonResponse(['requires_2fa' => true, 'message' => __('auth.two_factor_invalid')], 401);
         }
 
@@ -254,9 +285,10 @@ class PhoneLoginService
     }
 
     /**
-     * TCK-2390 — le code saisi pour ce numéro, jugé et CONSOMMÉ comme à la connexion (verrou du numéro lu d'abord, 422 sans
-     * code en cours et sans écriture, un échec compté contre le numéro), sans ouvrir de session : pour un compte déjà
-     * connecté qui doit encore prouver le numéro. `null` : le code est bon.
+     * TCK-2390 — le code saisi pour ce numéro, jugé comme à la connexion (verrou du numéro lu d'abord, 422 sans code en
+     * cours et sans écriture, un échec compté contre le numéro), sans ouvrir de session : pour un compte déjà connecté qui
+     * doit encore prouver le numéro. `null` : le code est bon. TCK-3632 — il n'est consommé qu'à la validation de la
+     * transaction de l'appelant : une réclamation défaite le laisse servir.
      */
     public function checkCode(string $phone, string $code): ?JsonResponse
     {
@@ -266,12 +298,14 @@ class PhoneLoginService
         if (! $this->codes->hasCodeFor(self::SCOPE, $phone)) {
             return AuthRefusal::response(422, 'phone_code_invalid', 'auth.phone.code_invalid');
         }
-        if (! $this->codes->verifyCodeFor(self::SCOPE, $phone, $code)) {
+        $reserve = $this->codes->reserveCodeFor(self::SCOPE, $phone, $code);
+        if ($reserve === null) {
             $this->lock->recordNumberFailure($phone);
 
             return AuthRefusal::response(422, 'phone_code_invalid', 'auth.phone.code_invalid');
         }
         $this->lock->clearNumber($phone);
+        $reserve->consommerAuSucces();
 
         return null;
     }

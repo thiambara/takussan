@@ -10,6 +10,7 @@ import { PageDeConsole, RecapitulatifDuGeste, usePeutAgir } from '@/components/a
 import { StatusBadge } from '@/components/console/StatusBadge';
 import { DataTable, type DataTableColumn } from '@/components/console/DataTable';
 import { EmptyState } from '@/components/feedback';
+import { VersionChangeeAilleurs } from '@/components/forms/VersionChangeeAilleurs';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Switch } from '@/components/ui/switch';
@@ -20,6 +21,7 @@ import { GESTE_SUPER_ADMIN } from '@/lib/navigation/inventaire-console';
 import { fetchAdminFeatureFlags, overrideAdminFeatureFlag, patchAdminFeatureFlag } from '@/lib/queries/super-admin';
 import type { AdminFeatureFlag, AdminFeatureFlagsResponse } from '@/types/super-admin';
 import type { ApiError } from '@/lib/api';
+import { memeValeurLue } from '@/lib/saisie-relue';
 import { cn } from '@/lib/utils';
 
 import { phraseDeLaPortee, porteeDeLaFonction, type AgenceCiblee, type MotsDeLaPortee, type Portee } from './portee-des-fonctions';
@@ -127,7 +129,13 @@ export function FeatureFlagTable({
   const peutRegler = usePeutAgir(GESTE_SUPER_ADMIN);
   const mots = useMotsDeLaPortee();
   const { libelle, phrase } = useLibelleDeFonction();
+  const queryClient = useQueryClient();
   const [reglee, setReglee] = useState<AdminFeatureFlag | null>(null);
+  const regler = (flag: AdminFeatureFlag) => {
+    setReglee(flag);
+    // TCK-3635 (P303.10) — la liste a pu vieillir : le dialogue part d'elle, et dit ce que la relecture y change.
+    void queryClient.invalidateQueries({ queryKey: CLE_DE_LA_LISTE });
+  };
 
   if (telephone || !peutRegler) {
     // Au téléphone, la page se lit : ni « Régler… » ni « Essayer pour moi », la clé n'est plus un lien.
@@ -189,7 +197,7 @@ export function FeatureFlagTable({
       align: 'end',
       className: 'w-[7rem]',
       cell: (flag) => (
-        <Button type="button" variant="outline" size="sm" className={BOUTON_DE_LIGNE} onClick={() => setReglee(flag)}>
+        <Button type="button" variant="outline" size="sm" className={BOUTON_DE_LIGNE} onClick={() => regler(flag)}>
           {t('regler')}
         </Button>
       ),
@@ -201,7 +209,12 @@ export function FeatureFlagTable({
       <p className="text-ui text-muted-foreground">{t('intro')}</p>
       <DataTable caption={t('tableCaption')} columns={columns} rows={flags} rowKey={(flag) => flag.key} />
       {reglee ? (
-        <ReglerLaFonction key={reglee.key} flag={reglee} profileTypes={profileTypes} surFin={() => setReglee(null)} />
+        <ReglerLaFonction
+          key={reglee.key}
+          flag={flags.find((f) => f.key === reglee.key) ?? reglee}
+          profileTypes={profileTypes}
+          surFin={() => setReglee(null)}
+        />
       ) : null}
     </section>
   );
@@ -221,23 +234,35 @@ function brouillonDe(flag: AdminFeatureFlag): Brouillon {
     : { enabled: flag.enabled, roles: [], agences: [], part: 0 };
 }
 
+/** Ce que « Régler… » écrit, et rien d'autre : une bascule de session ou une agence renommée n'est pas une autre version. */
+const versionDe = ({ enabled, segments }: AdminFeatureFlag) => ({
+  enabled,
+  roles: segments?.roles ?? [],
+  agences: segments?.agency_ids ?? [],
+  part: segments?.rollout_percentage ?? 0,
+});
+
 /** « Régler… » puis le récapitulatif : deux étapes d'un même brouillon, le récapitulatif « Retour » y ramène. */
 export function ReglerLaFonction({
   flag,
   profileTypes,
   surFin,
 }: {
+  /** La ligne VIVANTE : relue pendant que le dialogue est ouvert, il le dit (TCK-3635). */
   readonly flag: AdminFeatureFlag;
   readonly profileTypes: readonly string[];
   readonly surFin: () => void;
 }) {
   const t = useTranslations('superAdmin.featureFlags');
+  const tRelecture = useTranslations('common.relecture');
   const mots = useMotsDeLaPortee();
   const { libelle, phrase } = useLibelleDeFonction();
   const queryClient = useQueryClient();
   const [brouillon, setBrouillon] = useState<Brouillon>(() => brouillonDe(flag));
   const [etape, setEtape] = useState<'regler' | 'recap'>('regler');
   const termine = useRef(false);
+  // TCK-3635 (P303.10) — la version d'où part ce réglage, qui s'envoie entier ; `null` : il est enregistré.
+  const [depart, setDepart] = useState<ReturnType<typeof versionDe> | null>(() => versionDe(flag));
   const globale = flag.global_only ?? false;
   const nom = libelle(flag.key);
 
@@ -253,6 +278,7 @@ export function ReglerLaFonction({
     },
   });
   const phraseApres = phraseDeLaPortee(apres, mots);
+  const changeeAilleurs = depart !== null && !memeValeurLue(depart, versionDe(flag));
   const roles = [...new Set([...profileTypes, ...brouillon.roles])];
 
   const changer = (patch: Partial<Brouillon>) => setBrouillon((b) => ({ ...b, ...patch }));
@@ -379,6 +405,16 @@ export function ReglerLaFonction({
               <span className="text-muted-foreground">{t('dialogue.resume')} </span>
               <strong className="font-semibold">{phraseApres}</strong>
             </p>
+            {changeeAilleurs ? (
+              <VersionChangeeAilleurs
+                version={phraseDeLaPortee(avant, mots)}
+                champId={`ouverte-${flag.key}`}
+                onRepartir={() => {
+                  setBrouillon(brouillonDe(flag));
+                  setDepart(versionDe(flag));
+                }}
+              />
+            ) : null}
           </div>
           <DialogFooter>
             <Button type="button" variant="ghost" className="sm:mr-auto" onClick={surFin}>
@@ -403,6 +439,7 @@ export function ReglerLaFonction({
         changements={[{ cle: flag.key, libelle: t('recap.ligne'), avant: phraseDeLaPortee(avant, mots), apres: phraseApres }]}
         libelleConfirmer={recap.verbe}
         libelleRenoncer={t('recap.renoncer')}
+        avertissement={changeeAilleurs ? tRelecture('versionChangee', { version: phraseDeLaPortee(avant, mots) }) : undefined}
         ton="primary"
         largeur={540}
         // TCK-1203 — régler une fonction exige un step-up : la brique ouvre la garde, puis rejoue.
@@ -421,6 +458,7 @@ export function ReglerLaFonction({
         }
         surSucces={async () => {
           termine.current = true;
+          setDepart(null);
           await queryClient.invalidateQueries({ queryKey: CLE_DE_LA_LISTE });
         }}
       />

@@ -219,6 +219,28 @@ class InvitationAcceptByCodeTest extends TestCase
         $this->assertSame($compte->id, (int) $profil->fresh()->user_id);
     }
 
+    /** TCK-3630 (P308.01) — un second facteur faux ne brûle pas le code : le même, avec le bon facteur, accepte l'invitation. */
+    public function test_un_second_facteur_faux_laisse_servir_le_code(): void
+    {
+        $this->withoutMiddleware(ThrottleRequests::class);
+        $compte = User::factory()->create([
+            'email' => null, 'phone' => self::NUMERO, 'phone_verified_at' => now(),
+            'two_factor_enabled' => true, 'two_factor_secret' => self::TEST_TWO_FACTOR_SECRET,
+        ]);
+        [$invitation] = $this->invitationBailleur(null, self::NUMERO);
+        $this->code($invitation)->assertStatus(202);
+        $code = $this->sms->lastCodeFor(self::NUMERO);
+
+        $this->verifier($invitation, ['code' => $code, 'two_factor_code' => '000000'])
+            ->assertUnauthorized()
+            ->assertJsonPath('requires_2fa', true);
+
+        $this->verifier($invitation, ['code' => $code, 'two_factor_code' => (new Google2FA)->getCurrentOtp(self::TEST_TWO_FACTOR_SECRET)])
+            ->assertOk()
+            ->assertJsonPath('user.id', $compte->id);
+        $this->verifier($invitation, ['code' => $code])->assertStatus(410);
+    }
+
     /** Même verrou que la connexion : cinq codes faux invalident le code ; le numéro verrouillé refuse même le bon code (423). */
     public function test_le_verrou_du_numero_est_celui_de_la_connexion(): void
     {

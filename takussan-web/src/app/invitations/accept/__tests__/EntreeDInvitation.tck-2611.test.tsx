@@ -180,6 +180,44 @@ describe('<EntreeDInvitation> — invitation valide, déconnecté', () => {
     expect(verifierCode).toHaveBeenLastCalledWith('jeton-abc', expect.objectContaining({ code: '123456', two_factor_code: '654321' }), 'fr');
   });
 
+  it('TCK-3630 — second facteur faux (401) : « Code invalide. », le renvoi et le retour au numéro, puis le même code entre', async () => {
+    demanderCode.mockResolvedValue({ attente: 0, codeApercu: null });
+    verifierCode
+      .mockResolvedValueOnce({ requires_2fa: true })
+      .mockRejectedValueOnce(new ApiError(401, { requires_2fa: true, message: 'Code 2FA invalide.' }))
+      .mockResolvedValueOnce(SESSION);
+    const user = userEvent.setup();
+    monter();
+    await user.click(screen.getByRole('button', { name: T.continuer }));
+    await user.type(await screen.findByLabelText(T.code.libelle), '123456');
+    const facteur = await screen.findByLabelText(T.secondFacteur.libelle);
+    await user.type(facteur, '000000');
+    await user.click(screen.getByRole('button', { name: T.secondFacteur.verifier }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Code invalide.');
+    expect(screen.getByRole('button', { name: T.code.renvoyer })).toBeEnabled();
+    expect(screen.getByRole('button', { name: T.code.retour })).toBeInTheDocument();
+
+    await user.clear(facteur);
+    await user.type(facteur, '654321');
+    await user.click(screen.getByRole('button', { name: T.secondFacteur.verifier }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/onboarding/owner?owner=7'));
+    expect(verifierCode).toHaveBeenLastCalledWith('jeton-abc', expect.objectContaining({ code: '123456', two_factor_code: '654321' }), 'fr');
+  });
+
+  it('TCK-3630 — le code SMS mort au second facteur : retour aux six cases, vidées', async () => {
+    verifierCode.mockResolvedValueOnce({ requires_2fa: true }).mockRejectedValueOnce(new ApiError(422, { code: 'phone_code_invalid' }));
+    const user = userEvent.setup();
+    monter();
+    await user.click(screen.getByRole('button', { name: T.continuer }));
+    await user.type(await screen.findByLabelText(T.code.libelle), '123456');
+    await user.type(await screen.findByLabelText(T.secondFacteur.libelle), '654321');
+    await user.click(screen.getByRole('button', { name: T.secondFacteur.verifier }));
+
+    expect(await screen.findByLabelText(T.code.libelle)).toHaveValue('');
+    expect(screen.getByRole('alert')).toHaveTextContent(T.errors.codeInvalide);
+  });
+
   it('conditions d’un compte du Radar : le même code repart avec la version acceptée', async () => {
     verifierCode.mockResolvedValueOnce({ requires_terms: true, terms_version: '2026-10' }).mockResolvedValueOnce(SESSION);
     const user = userEvent.setup();

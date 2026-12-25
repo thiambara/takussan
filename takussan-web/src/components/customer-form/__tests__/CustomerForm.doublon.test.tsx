@@ -105,20 +105,20 @@ describe('CustomerForm — doublon et critères', () => {
 
     const { unmount } = render(withIntl(<CustomerForm mode="edit" customer={base as unknown as CustomerDetail} onSuccess={vi.fn()} />));
     expect(screen.queryByLabelText('Budget maximum (FCFA)')).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText(/Prénom/), ' Marie');
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => expect(updateCustomerAction).toHaveBeenCalledTimes(1));
-    expect(updateCustomerAction.mock.calls[0][1]).toMatchObject({ first_name: 'Awa' });
-    expect(updateCustomerAction.mock.calls[0][1]).not.toHaveProperty('budget_max');
-    expect(updateCustomerAction.mock.calls[0][1]).not.toHaveProperty('seeking_cities');
+    expect(updateCustomerAction.mock.calls[0][1]).toEqual({ first_name: 'Awa Marie' });
     unmount();
 
-    // Le personnel, qui les lit, les voit et les renvoie.
+    // Le personnel, qui les lit, les voit, et renvoie celui qu'il change (TCK-3633).
     const lue = { ...base, budget_max: '300000.00', seeking_cities: ['Dakar'] };
     render(withIntl(<CustomerForm mode="edit" customer={lue as unknown as CustomerDetail} onSuccess={vi.fn()} />));
     expect(screen.getByLabelText('Budget maximum (FCFA)')).toHaveValue('300000');
+    await user.type(screen.getByLabelText('Villes'), ', Thiès');
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => expect(updateCustomerAction).toHaveBeenCalledTimes(2));
-    expect(updateCustomerAction.mock.calls[1][1]).toMatchObject({ budget_max: 300000, seeking_cities: ['Dakar'] });
+    expect(updateCustomerAction.mock.calls[1][1]).toEqual({ seeking_cities: ['Dakar', 'Thiès'] });
   });
 });
 

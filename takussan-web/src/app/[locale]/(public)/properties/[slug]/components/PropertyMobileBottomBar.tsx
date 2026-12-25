@@ -4,7 +4,8 @@ import { WhatsAppButton } from '@/components/contact/WhatsAppButton';
 import { ListeDeNumeros } from '@/components/contact/ListeDeNumeros';
 import { useFloatingDockSlot } from '@/components/floating-dock';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
-import { useMatchesMaxWidth } from '@/hooks/useMatchesMedia';
+import { useMatchesMedia } from '@/hooks/useMatchesMedia';
+import { REQUETE_SOUS_LG } from '@/lib/seuils-d-ecran';
 import type { PropertyDetail, PropertyOwnerLite } from '@/types/property';
 import { actionsDuContrat, canalPrincipal } from './actions-de-la-fiche';
 import { PropertyActionButton, PropertyCallButton, PropertyMessageButton } from './PropertyContactActions';
@@ -17,9 +18,6 @@ import { useAppelDuBien } from './useAppelDuBien';
  * TCK-2501 — 12 px de haut + 48 px de boutons + 12 px de bas (hors zone sûre) + 1 px de bordure.
  */
 const MOBILE_BOTTOM_BAR_HEIGHT_PX = 73;
-
-/** Tailwind `lg` breakpoint (matches the `lg:hidden` wrapper class below). */
-const LG_BREAKPOINT_PX = 1024;
 
 interface PropertyMobileBottomBarProps {
   property: PropertyDetail;
@@ -56,10 +54,10 @@ export function PropertyMobileBottomBar({
   // Register with the FloatingDock orchestrator (TCK-275) so the chat FAB and
   // comparator pill float ABOVE us instead of being hidden behind the sticky
   // bar. Mirror the `lg:hidden` visual gate on the dock registration: above the
-  // `lg` breakpoint (1024px) the bar is `display: none`, so we MUST NOT
+  // `lg` breakpoint (64rem) the bar is `display: none`, so we MUST NOT
   // claim a `bottom-full` slot — otherwise desktop chat/compare slots would
   // float above an invisible bar (phantom offset → AC3 regression).
-  const isMobile = useMatchesMaxWidth(LG_BREAKPOINT_PX - 1);
+  const isMobile = useMatchesMedia(REQUETE_SOUS_LG);
   // TCK-477 — `safeAreaInset` est EXIGÉ par le type pour tout slot `bottom-full`, et
   // le hook le rend sous `paddingBottom` : la valeur déclarée ici est celle qui est
   // posée plus bas, il n'y en a pas deux. La somme n'est pas décorative — mesurée

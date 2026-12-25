@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toCreatePayload, toUpdatePayload, type PropertyUpdatePayload } from '../payload';
+import { corpsDesChampsModifies, toCreatePayload, toUpdatePayload, type PropertyUpdatePayload } from '../payload';
 import { propertyFormSchema } from '@/lib/schemas/property';
 
 /**
@@ -20,6 +20,12 @@ describe('le référentiel dans le corps de requête', () => {
     expect(toCreatePayload(valeurs).address).toEqual({
       city: 'Dakar', neighborhood: 'Liberté 4', geo_city_id: 10, geo_neighborhood_id: 100,
     });
+  });
+
+  it('à l’édition, l’identifiant part avec son texte, et la ville non touchée reste (TCK-3633)', () => {
+    const valeurs = propertyFormSchema.parse({ ...saisie, quarter: 'Liberté 4', geo_city_id: 10, geo_neighborhood_id: 100 });
+    expect(corpsDesChampsModifies(valeurs, { quarter: true })).toEqual({ address: { neighborhood: 'Liberté 4', geo_neighborhood_id: 100 } });
+    expect(corpsDesChampsModifies(valeurs, { geo_region_id: true })).toEqual({});
   });
 
   it('un identifiant nul (texte retapé) est omis : le serveur rapproche alors le nom lui-même', () => {

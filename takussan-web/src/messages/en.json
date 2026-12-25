@@ -64,7 +64,9 @@
     "relecture": {
       "changee": "The saved value has changed in the meantime: {valeur}",
       "reprendre": "Use this value",
-      "vide": "empty"
+      "vide": "empty",
+      "versionChangee": "This setting changed while the window was open. Saving will replace the new version: {version}",
+      "repartir": "Start again from the saved version"
     }
   },
   "console": {
@@ -26090,7 +26092,7 @@
       "tropDeDemandes": "Too many requests. Wait a moment before trying again.",
       "numeroInvalide": "This number is not valid.",
       "echec": "Something went wrong. Try again.",
-      "secondFacteurInvalide": "This code is not valid.",
+      "secondFacteurInvalide": "Invalid code.",
       "autreCompte": "This invitation was sent to another account ({email}). Sign in with that one to accept it.",
       "autreCompteSans": "This invitation was sent to another account. Sign in with that one to accept it.",
       "fermee": "This invitation can no longer be accepted.",

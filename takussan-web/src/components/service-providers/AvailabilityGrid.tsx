@@ -80,9 +80,11 @@ export function stateFromSlots(slots: AvailabilitySlot[] | undefined | null): Av
 export type AvailabilityGridProps = {
   value: AvailabilityState;
   onChange: (next: AvailabilityState) => void;
+  /** L'`id` de la première case : où va le focus quand on renvoie au champ. */
+  premiereCaseId?: string;
 };
 
-export function AvailabilityGrid({ value, onChange }: AvailabilityGridProps) {
+export function AvailabilityGrid({ value, onChange, premiereCaseId }: AvailabilityGridProps) {
   const t = useTranslations('serviceProviders.onboarding.availability');
 
   const cells = useMemo(() => DAYS.map((day) => ({ day })), []);
@@ -114,7 +116,7 @@ export function AvailabilityGrid({ value, onChange }: AvailabilityGridProps) {
         </tr>
       </thead>
       <tbody>
-        {cells.map(({ day }) => (
+        {cells.map(({ day }, i) => (
           <tr key={day}>
             <th
               scope="row"
@@ -122,11 +124,12 @@ export function AvailabilityGrid({ value, onChange }: AvailabilityGridProps) {
             >
               {t(`days.${day}`)}
             </th>
-            {PERIODS.map((period) => {
+            {PERIODS.map((period, j) => {
               const checked = value[day]?.includes(period) ?? false;
               return (
                 <td key={period} className="px-1 align-middle">
                   <button
+                    id={i === 0 && j === 0 ? premiereCaseId : undefined}
                     type="button"
                     role="switch"
                     aria-checked={checked}

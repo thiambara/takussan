@@ -7,7 +7,7 @@
  * Remplace, au harnais (ADR-0140), `billing/__tests__/AdminPlansClient.tck-505.test.tsx` : le code figé et absent du
  * `PATCH` (TCK-3045) y est repris ; les grilles en colonnes dès `xl` (TCK-505 #7) n'existent plus (panneau).
  */
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -23,6 +23,7 @@ import type { AdminSubscriptionRow, Plan } from '@/types/super-admin';
 
 import { Abonnements } from '../Abonnements';
 import { PanneauDuPlan } from '../PanneauDuPlan';
+import { CLE_DES_PLANS } from '../plans';
 
 vi.mock('next/navigation', async () => {
   const { moduleNavigation } = await import('@/test/navigation-url');
@@ -307,6 +308,87 @@ describe('Abonnements — les plans', () => {
     const recap = await screen.findByTestId('recapitulatif-du-geste');
     expect(recap).toHaveTextContent('Les 2 agences du plan ont une commission négociée : elle ne change pas.');
     expect(recap.textContent).not.toMatch(/Aucune agence/);
+  });
+});
+
+describe('Abonnements — un plan changé par un collègue pendant que son panneau est ouvert (TCK-3631, P303.03)', () => {
+  const LIGNE = /La valeur enregistrée a changé entre-temps/;
+
+  async function ouvrir() {
+    let lu = PRO;
+    api.sur('GET', '/api/admin/plans', () => ({ data: [lu, ESSAI, VIDE] }));
+    const user = userEvent.setup();
+    const { client } = monter('onglet=plans&plan=1');
+    const p = within(await screen.findByTestId('panneau-plan'));
+    const relire = async (surcharge: Partial<Plan>) => {
+      lu = plan(1, surcharge);
+      await act(() => client.refetchQueries({ queryKey: CLE_DES_PLANS }));
+    };
+    return { user, p, relire };
+  }
+  const enregistrer = (p: ReturnType<typeof within>) => p.getByRole('button', { name: 'Enregistrer…' });
+
+  it('sans saisie : prix, commission, essai et quota suivent ; aucun « modifié », « Enregistrer… » inactif', async () => {
+    const { p, relire } = await ouvrir();
+    await relire({ monthly_price_xof: 65_000, platform_fee_pct: 4, trial_days: 14, limits: { max_active_listings: 200, max_branches: 3 } });
+    await waitFor(() => expect(p.getByLabelText('Prix par mois (F)')).toHaveValue('65000'));
+    expect(p.getByLabelText('Commission sur les paiements (%)')).toHaveValue('4');
+    expect(p.getByRole('radio', { name: 'Sans essai' })).not.toBeChecked();
+    expect(p.getByLabelText('Annonces actives')).toHaveValue('200');
+    expect(p.getByLabelText('Agents')).toHaveValue('');
+    expect(panneau()).not.toHaveTextContent('modifié');
+    expect(enregistrer(p)).toBeDisabled();
+    expect(p.queryByText(LIGNE)).toBeNull();
+  });
+
+  it('nom seul changé : le `PATCH` ne porte ni le prix ni une autre clé', async () => {
+    api.sur('PATCH', '/api/admin/plans/1', { data: PRO });
+    const { user, p, relire } = await ouvrir();
+    await user.type(p.getByLabelText('Nom'), ' +');
+    await relire({ monthly_price_xof: 65_000, limits: { max_active_listings: 200, max_agents: 15, max_branches: 3 } });
+    await waitFor(() => expect(p.getByLabelText('Annonces actives')).toHaveValue('200'));
+    await user.click(enregistrer(p));
+    await user.click(within(await screen.findByTestId('recapitulatif-du-geste')).getByRole('button', { name: 'Enregistrer le plan' }));
+    await waitFor(() => expect(api.appels('/api/admin/plans/1')).toHaveLength(1));
+    expect(api.appels('/api/admin/plans/1')[0].corps).toEqual({ label: 'Pro +' });
+  });
+
+  it('prix touché et changé ailleurs : la saisie reste, la ligne dit le nouveau prix, le geste le reprend', async () => {
+    const { user, p, relire } = await ouvrir();
+    const prix = p.getByLabelText('Prix par mois (F)');
+    await user.clear(prix);
+    await user.type(prix, '60 000');
+    await relire({ monthly_price_xof: 65_000 });
+    expect((await p.findByText(LIGNE)).textContent).toMatch(/65\s000\sF/);
+    expect(prix).toHaveValue('60 000');
+    expect(enregistrer(p)).toBeEnabled();
+    await user.click(p.getByRole('button', { name: 'Reprendre cette valeur' }));
+    expect(prix).toHaveValue('65000');
+    expect(enregistrer(p)).toBeDisabled();
+  });
+
+  it('prix retapé à la même valeur (« 50 000 ») : ce n’est pas une saisie, il suit', async () => {
+    const { user, p, relire } = await ouvrir();
+    const prix = p.getByLabelText('Prix par mois (F)');
+    await user.clear(prix);
+    await user.type(prix, '50 000');
+    await relire({ monthly_price_xof: 65_000 });
+    await waitFor(() => expect(prix).toHaveValue('65000'));
+    expect(p.queryByText(LIGNE)).toBeNull();
+  });
+
+  it('essai et quota touchés et changés ailleurs : chacun a sa ligne, et la reprise de l’un garde l’autre', async () => {
+    const { user, p, relire } = await ouvrir();
+    await user.click(p.getByRole('radio', { name: 'Essai de … jours' }));
+    await user.type(p.getByLabelText('Durée de l’essai, en jours'), '7');
+    await user.clear(p.getByLabelText('Agents'));
+    await relire({ trial_days: 30, limits: { max_active_listings: 100, max_agents: 25, max_branches: 3 } });
+    expect((await p.findAllByText(LIGNE)).map((l) => l.textContent)).toEqual([expect.stringContaining('30 jours'), expect.stringContaining('25')]);
+    await user.click(p.getAllByRole('button', { name: 'Reprendre cette valeur' })[0]);
+    expect(p.getByLabelText('Durée de l’essai, en jours')).toHaveValue('30');
+    expect(p.getByRole('radio', { name: 'Essai de … jours' })).toHaveFocus();
+    expect(p.getByLabelText('Agents')).toHaveValue('');
+    expect(p.getAllByText(LIGNE)).toHaveLength(1);
   });
 });
 
