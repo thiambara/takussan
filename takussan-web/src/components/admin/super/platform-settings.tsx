@@ -55,6 +55,9 @@ export const CATEGORY_TITLE_NAMESPACE = 'superAdmin.platformSettings.categories'
 /** TCK-2979 — la clé en dollars du catalogue, affichée avec son équivalent en XOF. */
 const CLE_DU_PLAFOND_IA_PAR_AGENCE = 'ai.daily_budget_per_agency_usd';
 
+/** TCK-3617 — le clavier de chaque réglage en texte : le contact de l'assistance. */
+const PROFIL_DU_TEXTE: Partial<Record<string, 'telephone' | 'courriel'>> = { 'support.phone': 'telephone', 'support.email': 'courriel' };
+
 const ancre = (categorie: string) => `categorie-${categorie}`;
 
 /**
@@ -461,7 +464,13 @@ export function SettingField({
         {setting.key === CLE_DU_PLAFOND_IA_PAR_AGENCE ? <EquivalentXofDuPlafondIa valeur={value} /> : null}
 
         {setting.type === 'text' ? (
-          <Input id={setting.key} placeholder={t('valeurs.nonRenseigne')} value={String(value ?? '')} onChange={(event) => onChange(event.target.value)} />
+          <Input
+            profil={PROFIL_DU_TEXTE[setting.key] ?? 'mots'}
+            id={setting.key}
+            placeholder={t('valeurs.nonRenseigne')}
+            value={String(value ?? '')}
+            onChange={(event) => onChange(event.target.value)}
+          />
         ) : null}
 
         {setting.type === 'boolean' ? (

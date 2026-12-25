@@ -6,6 +6,7 @@
   ],
   "frontieres": {
     ".": [
+      "agencySuspension",
       "announcements",
       "common",
       "errors",
@@ -44,7 +45,6 @@
     ],
     "(dashboard)/app": [
       "agency",
-      "agencySuspension",
       "agentWelcome",
       "customer",
       "dashboard",
