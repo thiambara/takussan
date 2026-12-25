@@ -995,6 +995,12 @@ return [
                 'body' => 'Both parties signed lease :reference for :property. It is now active.',
                 'sms' => 'Takussan: lease :reference is signed and active.',
             ],
+            // TCK-3606 — à l'agence : le bail activé recouvre des séjours confirmés.
+            'overlaps_confirmed_stays' => [
+                'title' => 'Lease over confirmed stays: :property',
+                'body' => '{1} Lease :reference for :property is active, and :count confirmed stay falls on its dates, from :start_date to :end_date. Nothing was cancelled: please contact the guest.|[0,*] Lease :reference for :property is active, and :count confirmed stays fall on its dates, the first from :start_date to :end_date. Nothing was cancelled: please contact the guests.',
+                'sms' => 'Takussan: lease :reference overlaps confirmed stays at :property (:start_date).',
+            ],
             // TCK-2642 — au bailleur, quand le loyer de son bail est révisé.
             'rent_reviewed_landlord' => [
                 'title' => 'Rent reviewed: :reference',

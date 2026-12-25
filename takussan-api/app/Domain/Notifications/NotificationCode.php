@@ -227,6 +227,9 @@ enum NotificationCode: string
     /** TCK-596 (ADR-0042 §9) — la seconde signature a activé le bail. */
     case LeaseSignatureCompleted = 'lease.signature_completed';
 
+    /** TCK-3606 (P300.03, ADR-0041) — le bail vient de s'activer sur des séjours confirmés : à l'agence de trancher. */
+    case LeaseOverlapsConfirmedStays = 'lease.overlaps_confirmed_stays';
+
     /** TCK-2642 — le loyer d'un bail a été révisé : le bailleur en est prévenu, comme le locataire. */
     case LeaseRentReviewedLandlord = 'lease.rent_reviewed_landlord';
 
@@ -440,7 +443,7 @@ enum NotificationCode: string
             self::ProspectMatchDigest => NotificationType::System,
             self::PropertyCalendarConflict, self::PropertyCalendarFeedFailing => NotificationType::System,
             self::LeaseSignatureRequested, self::LeaseSignedByParty,
-            self::LeaseSignatureCompleted => NotificationType::Lease,
+            self::LeaseSignatureCompleted, self::LeaseOverlapsConfirmedStays => NotificationType::Lease,
             self::LeaseRentReviewedLandlord /* TCK-2642 */ => NotificationType::Lease,
             self::InventorySignatureWithdrawn, self::InventorySignedPdfAvailable /* TCK-2913 */ => NotificationType::Lease,
             self::PayoutAwaitingApproval, self::PayoutDue, self::PayoutProcessed, self::PayoutFailed,
@@ -511,6 +514,8 @@ enum NotificationCode: string
             self::PropertySubmittedForReview,
             self::PropertyCalendarConflict, self::PropertyCalendarFeedFailing,
             self::LeaseSignatureRequested, self::LeaseSignedByParty, self::LeaseSignatureCompleted,
+            // TCK-3606 — comme le conflit d'un calendrier importé : un geste attendu, sans interrupteur.
+            self::LeaseOverlapsConfirmedStays,
             // TCK-2913 — comme la signature du bail : un acte contractuel, sans interrupteur.
             self::InventorySignedPdfAvailable, self::InventorySignatureWithdrawn,
             // TCK-597 — le retrait d'une annonce et l'issue d'un signalement : non désactivables.
@@ -666,6 +671,7 @@ enum NotificationCode: string
             self::PropertyCalendarConflict => ['property' => self::PARAM_TEXT, 'feed' => self::PARAM_TEXT, 'start_date' => self::PARAM_DATE, 'end_date' => self::PARAM_DATE],
             self::PropertyCalendarFeedFailing => ['property' => self::PARAM_TEXT, 'feed' => self::PARAM_TEXT],
             self::LeaseSignatureRequested, self::LeaseSignatureCompleted => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT],
+            self::LeaseOverlapsConfirmedStays => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'count' => self::PARAM_COUNT, 'start_date' => self::PARAM_DATE, 'end_date' => self::PARAM_DATE],
             self::LeaseSignedByParty => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'signer' => self::PARAM_TEXT],
             // TCK-2913
             self::InventorySignatureWithdrawn, self::InventorySignedPdfAvailable => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT],

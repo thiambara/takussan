@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Public;
 use App\Http\Controllers\Base\Controller;
 use App\Models\Enums\BookingKind;
 use App\Models\Enums\BookingStatus;
+use App\Models\Lease;
 use App\Models\Property;
 use App\Models\PropertyUnavailability;
+use App\Services\Lease\BauxEnCours;
 use App\Support\Ical\IcalWriter;
 use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
@@ -14,12 +16,15 @@ use Illuminate\Support\Carbon;
 /**
  * TCK-596 §3B (ADR-0041 §3-§4) — le flux iCal d'un bien, pour une autre plateforme.
  *
- * Il porte les réservations CONFIRMÉES (« Réservé ») et les blocages MANUELS (« Indisponible ») ;
+ * Il porte les réservations CONFIRMÉES (« Réservé »), les blocages MANUELS et les baux en cours (« Indisponible ») ;
  * jamais les dates importées (l'écho entre plateformes), jamais une donnée personnelle : ni nom, ni
  * téléphone, ni référence. Le jeton est comparé par son empreinte, puis par `hash_equals`.
  */
 class IcalExportController extends Controller
 {
+    /** Un évènement a une fin : un bail sans terme bloque les nuits jusque-là, et la borne avance chaque jour. */
+    private const ANNEES_D_UN_BAIL_SANS_FIN = 2;
+
     public function __invoke(IcalWriter $writer, string $token): Response
     {
         abort_unless(preg_match('/^[0-9a-f]{64}$/', $token) === 1, 404);
@@ -62,7 +67,20 @@ class IcalExportController extends Controller
                 'summary' => 'Indisponible',
             ]);
 
-        return new Response($writer->write($bookings->concat($blocks), 'Takussan'), 200, [
+        // TCK-3606 (P300.03) — un bail en cours, du début à la fin effective comprise : sans lui, l'autre plateforme
+        // vendrait les mêmes nuits.
+        $horizon = Carbon::today()->addYears(self::ANNEES_D_UN_BAIL_SANS_FIN);
+        $leases = BauxEnCours::duBien($property->id)
+            ->get(['id', 'status', 'start_date', 'end_date', 'early_termination_effective_date'])
+            ->map(fn (Lease $bail): array => [
+                'uid' => 'lease-'.$bail->id.'@takussan',
+                'start' => $bail->start_date,
+                'end' => BauxEnCours::finEffective($bail)?->addDay() ?? $horizon->max($bail->start_date->addYears(self::ANNEES_D_UN_BAIL_SANS_FIN)),
+                'summary' => 'Indisponible',
+            ])
+            ->filter(fn (array $plage): bool => $plage['end']->toDateString() > $since);
+
+        return new Response($writer->write($bookings->concat($blocks)->concat($leases), 'Takussan'), 200, [
             'Content-Type' => 'text/calendar; charset=utf-8',
             'Cache-Control' => 'private, max-age=300',
         ]);

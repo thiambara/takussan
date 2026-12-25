@@ -33,6 +33,21 @@ final class BauxEnCours
     }
 
     /**
+     * TCK-3606 (P300.03, ADR-0041, amendement du 2026-12-25) — les baux en cours qui prennent une nuit de `[debut, fin)`,
+     * leur fin effective comprise ; sans fin, toutes les nuits à partir de leur début.
+     *
+     * @return Builder<Lease>
+     */
+    public static function surLesNuits(int $propertyId, CarbonInterface $debut, CarbonInterface $fin): Builder
+    {
+        return self::duBien($propertyId)
+            ->whereDate('start_date', '<', $fin->toDateString())
+            ->where(fn (Builder $q) => $q
+                ->whereRaw('('.self::FIN_EFFECTIVE_SQL.') IS NULL')
+                ->orWhereRaw('('.self::FIN_EFFECTIVE_SQL.') >= ?', [$debut->toDateString()]));
+    }
+
+    /**
      * TCK-3536 — les baux en vigueur, commencés ou à venir, dont la fin effective n'est pas passée. Un bail que la
      * tâche nocturne n'a pas encore dit échu n'en est plus un.
      *

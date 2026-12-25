@@ -154,6 +154,17 @@ final class LeaseDefaults
             'upcoming_visits' => ($bail->type ?? $this->leaseType($property)) === LeaseType::Sale || $bail?->renewed_from_lease_id !== null
                 ? []
                 : $this->demandes->visites($property, $user),
+            // TCK-3606 (P300.03) — les séjours confirmés à venir, ceux que le brouillon recouvre quand il existe : l'agence
+            // est prévenue avant d'activer, sans refus. Une vente n'occupe aucune nuit.
+            'confirmed_stays' => $bail?->type === LeaseType::Sale ? [] : SejoursSousBail::confirmes($property, $bail)
+                ->get(['id', 'reference_number', 'start_date', 'end_date'])
+                ->map(fn (Booking $sejour) => [
+                    'id' => (int) $sejour->id,
+                    'reference_number' => $sejour->reference_number,
+                    'start_date' => $sejour->start_date->toDateString(),
+                    'end_date' => $sejour->end_date->toDateString(),
+                ])
+                ->all(),
             // ADR-0148 (TCK-3479) — les baux en cours du bien, leur fin effective comprise : le formulaire prévient quand
             // les dates saisies en croisent un, sans bloquer le brouillon ; l'activation, elle, refusera.
             'ongoing_leases' => BauxEnCours::duBien((int) $property->id)
