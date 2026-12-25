@@ -93,6 +93,8 @@ export type AdminAgencyDetail = AdminAgency & {
   plan?: AdminAgencyDetailPlan | null;
   pending_decisions?: AdminAgencyDecision[];
   legal?: AdminAgencyLegal;
+  /** TCK-3738 — aucun administrateur ne peut ouvrir de session. `super_admin` seul : clé ABSENTE sinon. */
+  without_administrator?: boolean;
 };
 
 // TCK-3084 — les formes de la fiche d'agence (TCK-3080).

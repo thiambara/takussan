@@ -660,6 +660,13 @@ return [
                 'mail_body' => "L'agence qui gère :property est suspendue sur Takussan.\nLa visite prévue le :scheduled_at n'est pas assurée : ne vous déplacez pas sans l'avoir vérifié auprès de l'agence.",
                 'sms' => "Takussan : l'agence est suspendue, votre visite du :scheduled_at n'est pas assurée.",
             ],
+            // TCK-3732 (P318.04) — à la place du rappel : l'agence est fermée, sans personnel ni bailleur.
+            'agency_closed' => [
+                'title' => 'Visite non assurée : :property',
+                'body' => "L'agence qui gère ce bien a fermé : la visite du :scheduled_at n'est pas assurée. Vous pouvez l'annuler depuis vos visites.",
+                'mail_body' => "L'agence qui gère :property a fermé sur Takussan.\nLa visite prévue le :scheduled_at n'est pas assurée : ne vous déplacez pas.",
+                'sms' => "Takussan : l'agence a fermé, votre visite du :scheduled_at n'est pas assurée.",
+            ],
             // TCK-2871 — l'agence a marqué le visiteur « Absent » : le jour (pas d'heure), et le lien public
             // du bien quand il l'est encore (variantes `_link`).
             'no_show' => [
@@ -1305,6 +1312,8 @@ return [
         'intro_became_urgent' => 'Une demande de maintenance est passée en URGENTE pour le bien.',
         'job' => 'Intervention : :title',
         'intro_escalation' => 'La demande de maintenance #:id (:title) est URGENTE et n\'a pas été traitée depuis plus de 30 minutes.',
+        // TCK-3730 (P318.03) — la seule adresse d'assistance, quand l'agence fermée n'a plus personne.
+        'assistance' => 'L\'agence :agency est fermée et n\'a plus aucun personnel : cette demande (n° :id, bien « :property ») vous revient.',
         'cta' => 'Veuillez prendre en charge cette demande immédiatement.',
         'title' => 'Urgent : :title',
         'title_escalation' => 'Escalade urgente : :title',

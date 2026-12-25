@@ -40,6 +40,11 @@ return [
         'individual_no_owner_invites' => 'Ajance ind doxoo mën inviter borom kër.',
         'individual_no_team' => 'Ajance ind amul kuréel mu mën a toppatoo.',
         'kyc_not_verified' => 'KYC agence bi war nañu ko dëggal balaa ñuy dëggal agence bi.',
+        // TCK-3738 (P318.06) — rouvrir une agence fermée, puis lui nommer un administrateur.
+        'not_closed' => 'Cette agence n\'est pas fermée.',
+        'reopen_kyc_not_verified' => 'Le dossier de vérification de l\'agence n\'est plus valide : elle rouvre par une nouvelle décision sur ce dossier.',
+        'not_active' => 'Cette agence n\'est pas active : rouvrez-la d\'abord.',
+        'has_administrator' => 'Cette agence a déjà un administrateur : c\'est à lui de nommer les autres.',
         'not_suspended' => 'Ajaans bii taxawaluñu ko.',
         'reinstate_first' => 'Ajaans bii dañu ko taxawal : neddi taxawal bi ci kanam, ak ab lay.',
         'staff_only' => 'Xibaar yii, liggéeykati ajaans bi rekk ñoo ko moom.',
@@ -176,6 +181,8 @@ return [
         'property_unavailable' => 'Kër gii nekkul ci woote.',
     ],
     'booking_payment' => [
+        // TCK-3732 (P318.04)
+        'agency_closed' => "L'agence de ce séjour a fermé : il ne se paie plus. Vous pouvez annuler votre réservation.",
         'booking_not_confirmed' => 'Cette demande n\'est pas encore acceptée : l\'acompte se paie une fois la réservation confirmée.',
         'booking_not_payable' => 'Cette réservation n\'est plus en attente ni confirmée : elle ne se paie plus.',
         'exceeds_remaining' => 'Ce montant dépasse le reste dû de la réservation (:remaining).',

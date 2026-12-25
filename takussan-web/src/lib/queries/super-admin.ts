@@ -173,14 +173,14 @@ export async function fetchAdminAgencyHealth(agencyId: number): Promise<AdminAge
   return appelBff<AdminAgencyHealthResponse>(cheminApi`/api/super-admin/agencies/${agencyId}/health`);
 }
 
-export async function fetchAdminAgencyTeam(agencyId: number): Promise<AdminAgencyTeamResponse> {
+export async function fetchAdminAgencyTeam(agencyId: number, perPage = 10): Promise<AdminAgencyTeamResponse> {
   const qs = new URLSearchParams();
   // TCK-278 — PAS d'`include=roles` : `roles` n'est plus une relation Eloquent
   // (spatie/laravel-permission est désinstallé) et cet endpoint est monté sur
   // `User::buildQuery()`, qui répond `400 InvalidIncludeQuery` sur un include
   // non déclaré. Le backend renvoie déjà `roles` dans le payload.
   qs.set('fields[users]', 'id,first_name,last_name,email,status,last_login_at');
-  qs.set('per_page', '10');
+  qs.set('per_page', String(perPage));
   return appelBff<AdminAgencyTeamResponse>(cheminApi`/api/super-admin/agencies/${agencyId}/team?${qs.toString()}`);
 }
 
@@ -320,7 +320,7 @@ export async function cancelAdminAgencySubscription(agencyId: number, reason: st
 
 // TCK-3080 — la vérification n'a qu'une porte, la décision KYC (décision 1a) : `verify` et `unverify` ne sont plus des
 // transitions de modération (routes retirées de l'API).
-export type AgencyModerationAction = 'suspend' | 'reinstate';
+export type AgencyModerationAction = 'suspend' | 'reinstate' | 'reopen';
 
 /**
  * TCK-600 (ADR-0048) — `suspend` et `reinstate` exigent un motif (422 sans) : il part dans le
@@ -332,6 +332,16 @@ export async function postAgencyAction(
   reason?: string,
 ): Promise<unknown> {
   return appelBff<unknown>(cheminApi`/api/super-admin/agencies/${agencyId}/${action}`, { method: 'POST', body: reason ? { reason } : {} });
+}
+
+/** TCK-3738 (P318.06) — un membre de l'agence, ou une personne du dehors qui reçoit une invitation. */
+export type NominationDAdministrateur = { reason: string } & ({ user_id: number } | { email: string; first_name: string; last_name: string });
+
+export async function postAgencyAdministrator(
+  agencyId: number,
+  nomination: NominationDAdministrateur,
+): Promise<{ data: { outcome: 'named' | 'invited'; user_id: number | null } }> {
+  return appelBff(cheminApi`/api/super-admin/agencies/${agencyId}/administrator`, { method: 'POST', body: nomination });
 }
 
 export type AgencyOnboardingPayload = {

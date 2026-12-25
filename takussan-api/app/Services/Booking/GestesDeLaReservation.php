@@ -14,6 +14,7 @@ use App\Models\Enums\PaymentStatus;
 use App\Models\Enums\PropertyStatus;
 use App\Models\Lease;
 use App\Models\User;
+use App\Services\Agency\PresenceDansLAgence;
 use App\Services\Billing\PlatformPayoutService;
 use App\Services\Lecture\ReservationsLisibles;
 use App\Services\Model\BookingPaymentService;
@@ -47,6 +48,9 @@ final class GestesDeLaReservation
 
     /** Le code du refus d'un acompte sur un séjour pas encore accepté ({@see self::refusDuPaiementDuClient()}). */
     public const PAS_ENCORE_ACCEPTEE = 'booking_payment.booking_not_confirmed';
+
+    /** Le code du refus d'un paiement sur un séjour que plus personne n'accueillera ({@see self::sejourSansPersonne()}). */
+    public const AGENCE_FERMEE = 'booking_payment.agency_closed';
 
     /** Les clés d'`abilities`, dans leur ordre de service. */
     public const GESTES = [
@@ -304,7 +308,7 @@ final class GestesDeLaReservation
         }
 
         if ($booking->isPayableByCustomer()) {
-            return null;
+            return self::sejourSansPersonne($booking) ? self::AGENCE_FERMEE : null;
         }
 
         return $booking->sejourAAccepter() ? self::PAS_ENCORE_ACCEPTEE : 'booking_payment.booking_not_payable';
@@ -357,6 +361,15 @@ final class GestesDeLaReservation
         $bien = ReservationsLisibles::bien($booking);
 
         return $bien === null || $bien->trashed();
+    }
+
+    /**
+     * TCK-3732 (P318.04 ; ADR-0048, amendement du 2026-12-25, point 4) — un séjour que plus personne n'accueillera : son
+     * agence est fermée, sans personnel ni bailleur. Il ne se paie plus ; le client peut encore l'annuler.
+     */
+    public static function sejourSansPersonne(Booking $booking): bool
+    {
+        return $booking->kind === BookingKind::Stay && PresenceDansLAgence::fermeeSansPersonne($booking->agency);
     }
 
     /**

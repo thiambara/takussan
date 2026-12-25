@@ -9,6 +9,7 @@ use App\Models\Enums\AgencyStatus;
 use App\Models\Enums\VisitStatus;
 use App\Models\PropertyVisit;
 use App\Models\User;
+use App\Services\Agency\PresenceDansLAgence;
 use App\Services\Lead\ContactLeadService;
 use App\Services\Model\NotificationService;
 use App\Services\Notifications\ContactSansCompte;
@@ -48,6 +49,7 @@ use Illuminate\Support\Facades\DB;
  *
  * TCK-3603 (P295.07 ; ADR-0048, amendement du 2026-12-25) — l'agence du bien est suspendue : aucun rappel, et sa marque
  * reste libre, pour qu'il parte si la suspension est levée à temps. À la place, un seul avis au visiteur par créneau.
+ * TCK-3732 (P318.04) — de même d'une agence fermée qui n'a plus ni personnel ni bailleur, avec son propre texte.
  */
 class SendPropertyVisitReminders implements ShouldQueue
 {
@@ -127,9 +129,14 @@ class SendPropertyVisitReminders implements ShouldQueue
                 return;
             }
 
-            $suspendue = $fresh->property?->agency?->status === AgencyStatus::Suspended;
-            $code = $suspendue ? NotificationCode::VisitAgencySuspended : NotificationCode::VisitReminder;
-            $marque = $suspendue ? PropertyVisit::AGENCY_SUSPENDED_MARKER : $metaKey;
+            $agence = $fresh->property?->agency;
+            $code = match (true) {
+                $agence?->status === AgencyStatus::Suspended => NotificationCode::VisitAgencySuspended,
+                PresenceDansLAgence::fermeeSansPersonne($agence) => NotificationCode::VisitAgencyClosed,
+                default => NotificationCode::VisitReminder,
+            };
+            $nonAssuree = $code !== NotificationCode::VisitReminder;
+            $marque = $nonAssuree ? PropertyVisit::AGENCY_SUSPENDED_MARKER : $metaKey;
 
             $metadata = $fresh->metadata ?? [];
             if (! empty($metadata[$marque])) {
@@ -148,7 +155,7 @@ class SendPropertyVisitReminders implements ShouldQueue
                 // numéro de la visite ou de la fiche, sous la borne des SMS de visite.
                 $visitor !== null ? ContactSansCompte::relaisMobileDuCompte($visitor, ContactSansCompte::fromVisit($fresh)) : null,
             ]));
-            foreach ($suspendue ? [] : $this->agencySide($fresh) as $member) {
+            foreach ($nonAssuree ? [] : $this->agencySide($fresh) as $member) {
                 if ($member->id !== $visitor?->id) {
                     $recipients[] = $member;
                 }
@@ -161,7 +168,7 @@ class SendPropertyVisitReminders implements ShouldQueue
             $params = [
                 'property' => $fresh->property?->title ?? '#'.$fresh->id,
                 'scheduled_at' => $fresh->scheduled_at?->toIso8601String(),
-            ] + ($suspendue ? [] : ['window' => $window]);
+            ] + ($nonAssuree ? [] : ['window' => $window]);
             foreach ($recipients as $recipient) {
                 // TCK-590 (passe 4, X2) — vers un contact sans compte, le SMS du rappel passe par
                 // la borne des SMS de visite, seule source du plafond.

@@ -15,6 +15,7 @@ use App\Models\PropertyVisit;
 use App\Models\User;
 use App\Policies\PropertyVisitPolicy;
 use App\Rules\PersonnelDeLAgence;
+use App\Services\Agency\FermetureDemandee;
 use App\Services\Crm\ContactGestureService;
 use App\Services\Messaging\FilDeLObjet;
 use App\Support\Logging\SafeExceptionContext;
@@ -213,6 +214,8 @@ class GestesDeLaVisite
                 return $existante;
             }
 
+            $this->scheduling->assertAvantLaFermeture($property->agency_id, (new PropertyVisit(['scheduled_at' => $attributs['scheduled_at']]))->scheduled_at);
+
             // TCK-075 — le quota de visites actives, sous le même verrou de bien.
             $this->scheduling->assertQuota($property, $visiteur, $attributs['customer_id'], lockForUpdate: true);
 
@@ -243,6 +246,7 @@ class GestesDeLaVisite
 
             $candidate = new PropertyVisit($attributs);
             $candidate->property_id = $property->id;
+            $this->scheduling->assertAvantLaFermeture($property->agency_id, $candidate->scheduled_at);
             $this->scheduling->assertNoOverlap($candidate, lockForUpdate: true);
             // TCK-2744 — la visite naît confirmée : son agent ne doit pas être déjà ailleurs.
             $this->scheduling->assertAgentFree($candidate, $candidate->agent_id, $candidate->scheduled_at, $candidate->duration_minutes, lockForUpdate: true);
@@ -287,6 +291,26 @@ class GestesDeLaVisite
             })
             ->oldest('id')
             ->first();
+    }
+
+    /**
+     * TCK-3734 — une heure NEUVE ne tombe pas après la fermeture que l'effacement demandé entraînera.
+     * `$dejaPris` : confirmer un rendez-vous pris pour après la fermeture, c'est aussi en fixer l'heure
+     * (une tranche n'en a pas), et ce rendez-vous-là suit son cours.
+     */
+    private function refuserUnReportApresLaFermeture(PropertyVisit $visit, ?CarbonInterface $debut, bool $dejaPris = false): void
+    {
+        if ($debut === null) {
+            return;
+        }
+        $agence = VisitesLisibles::bien($visit)?->agency_id;
+        if ($dejaPris && $visit->scheduled_at !== null) {
+            $fermeture = app(FermetureDemandee::class)->de($agence);
+            if ($fermeture !== null && $visit->scheduled_at->gte($fermeture)) {
+                return;
+            }
+        }
+        $this->scheduling->assertAvantLaFermeture($agence, $debut);
     }
 
     /* ───────────────────────────── confirmer ───────────────────────────── */
@@ -343,6 +367,7 @@ class GestesDeLaVisite
             abort_code_if($fresh->preferred_window !== null && $scheduledAt === null, 422, 'visit.time_required');
 
             $start = $scheduledAt !== null ? Carbon::instance($scheduledAt) : null;
+            $this->refuserUnReportApresLaFermeture($fresh, $start, dejaPris: true);
             $this->scheduling->assertNoOverlap($fresh, $start, lockForUpdate: true);
             // TCK-2744 — et l'agent de la visite n'est pas déjà ailleurs à cette heure.
             $this->scheduling->assertAgentFree($fresh, $fresh->agent_id, $start ?? $fresh->scheduled_at, $fresh->duration_minutes, lockForUpdate: true);
@@ -409,6 +434,7 @@ class GestesDeLaVisite
             $fresh = $this->scheduling->verrouillerBienPuisVisite($visit);
             abort_code_unless(self::vivante($fresh), 422, 'visit.reschedule_inactive');
 
+            $this->refuserUnReportApresLaFermeture($fresh, $scheduledAt);
             $this->scheduling->assertNoOverlap($fresh, Carbon::instance($scheduledAt), lockForUpdate: true);
 
             $fresh->update([
@@ -470,6 +496,7 @@ class GestesDeLaVisite
 
             if (array_key_exists('scheduled_at', $data) && ! $data['scheduled_at']?->equalTo($fresh->scheduled_at)) {
                 abort_code_unless(self::vivante($fresh), 422, 'visit.reschedule_inactive');
+                $this->refuserUnReportApresLaFermeture($fresh, $data['scheduled_at']);
             }
 
             if (array_key_exists('agent_id', $data)

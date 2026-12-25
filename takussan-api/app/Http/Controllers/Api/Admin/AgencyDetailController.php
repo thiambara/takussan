@@ -18,6 +18,7 @@ use App\Models\PlatformPayout;
 use App\Models\Property;
 use App\Models\PropertyBoost;
 use App\Models\User;
+use App\Services\Admin\NominationDAdministrateur;
 use App\Services\Agency\AgencyAttention;
 use App\Services\Audit\ActivityLabels;
 use App\Services\Billing\QuotaResolver;
@@ -119,7 +120,8 @@ class AgencyDetailController extends Controller
             'plan' => $plan,
             'pending_decisions' => $decisions,
             'legal' => $legal,
-        ];
+            // TCK-3738 — aucun administrateur ne peut ouvrir de session : la console peut en nommer un.
+        ] + ($superAdmin ? ['without_administrator' => NominationDAdministrateur::attendue($agency)] : []);
     }
 
     /**
@@ -333,6 +335,9 @@ class AgencyDetailController extends Controller
         // Suspensions et levées ; vérifications passées (TCK-3080 : leurs routes sont retirées, l'histoire reste).
         'super_admin_agency_suspended' => 'all',
         'super_admin_agency_reinstated' => 'all',
+        // TCK-3738 — rouverte, et l'administrateur que la console lui a donné.
+        'super_admin_agency_reopened' => 'all',
+        'super_admin_agency_admin_named' => 'super_admin',
         'super_admin_agency_verified' => 'all',
         'super_admin_agency_unverified' => 'all',
         // Plans et clôtures.
@@ -345,6 +350,8 @@ class AgencyDetailController extends Controller
     private const HISTORY_DETAIL = [
         'super_admin_agency_suspended' => ['reason'],
         'super_admin_agency_reinstated' => ['reason'],
+        'super_admin_agency_reopened' => ['reason'],
+        'super_admin_agency_admin_named' => ['reason'],
         'super_admin_subscription_cancelled' => ['reason'],
         'super_admin_subscription_assigned' => ['plan_id'],
         'kyc_expired' => ['expires_at'],
