@@ -74,3 +74,14 @@ it('sans visite à venir (renouvellement, vente), rien ne s’affiche', async ()
   expect(api.appels('/api/leases/defaults')).toHaveLength(1);
   expect(screen.queryByTestId('visites-avant-signature')).toBeNull();
 });
+
+it('TCK-3606 — dit les séjours confirmés que le bail recouvre, sans fermer la signature', async () => {
+  api.sur('GET', '/api/leases/defaults', () => ({
+    data: { property_id: 47, upcoming_visits: [], confirmed_stays: [{ id: 9, reference_number: 'BK-9', start_date: '2027-01-05', end_date: '2027-01-10' }] },
+  }));
+  rendre(<LeaseSignaturePanel lease={BAIL} />);
+  const avis = await screen.findByTestId('sejours-sous-le-bail');
+  expect(avis).toHaveTextContent('1 séjour confirmé tombe sur les dates de ce bail');
+  expect(within(avis).getByRole('link', { name: /BK-9, du 5 janv\. 2027 au 10 janv\. 2027/ })).toHaveAttribute('href', '/app/bookings/9');
+  expect(screen.getByRole('button', { name: fr.lease.signature.request })).toBeEnabled();
+});

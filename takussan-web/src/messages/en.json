@@ -6193,7 +6193,15 @@
         "ouvrir": "View the full contract",
         "incomplet": "The preview appears once the property, tenant, start date and rent are filled in.",
         "indisponible": "Preview unavailable for now. Check the terms you entered."
-      }
+      },
+      "bienNonRetenu": {
+        "introuvable": "The requested property was not found. Choose another one.",
+        "vendu": "“{bien}” is sold, so it cannot take a lease. Choose another property.",
+        "archive": "“{bien}” is archived, so it cannot take a lease. Choose another property.",
+        "bailEnCours": "“{bien}” is rented and has a lease in progress, so it is not offered. Choose another property, or wait until that lease ends."
+      },
+      "dejaVendu": "Sale {reference} of this property is already signed.",
+      "dejaVenduAide": "The draft can be created, but this sale cannot take effect until the other one is cancelled."
     },
     "payment": {
       "title": "Record a payment",
@@ -6697,6 +6705,11 @@
       "motifsCourts": {
         "rent_late": "{mois} rent overdue"
       }
+    },
+    "sejoursSousLeBail": {
+      "titre": "{count, plural, one {# confirmed stay falls on this lease’s dates:} other {# confirmed stays fall on this lease’s dates:}}",
+      "ligne": "{reference}, from {debut} to {fin}",
+      "aide": "The lease can still take effect: no stay will be cancelled. Contact the guests, or change the dates."
     }
   },
   "maintenance": {
@@ -25237,6 +25250,10 @@
         "rent_reviewed_landlord": {
           "title": "Rent reviewed: {reference}",
           "body": "The rent of lease {reference} for {property} changes from {old} to {new} from {effective_date}."
+        },
+        "overlaps_confirmed_stays": {
+          "title": "Lease over confirmed stays: {property}",
+          "body": "{count, plural, one {Lease {reference} for {property} is active, and # confirmed stay falls on its dates, from {start_date} to {end_date}. Nothing was cancelled: please contact the guest.} other {Lease {reference} for {property} is active, and # confirmed stays fall on its dates, the first from {start_date} to {end_date}. Nothing was cancelled: please contact the guests.}}"
         }
       },
       "impersonation": {
@@ -25516,7 +25533,8 @@
         "proposed": "Review"
       },
       "lease": {
-        "signature_requested": "Sign"
+        "signature_requested": "Sign",
+        "overlaps_confirmed_stays": "Resolve"
       },
       "payout": {
         "awaiting_approval": "Approve",
@@ -29718,6 +29736,15 @@
       "titre": "Still open on this property",
       "aide": "Nothing is declined or cancelled automatically. Tick what you want to close: each person is notified.",
       "echec": "One request could not be closed. The property status has not changed."
+    },
+    "miseEnAvant": {
+      "jusquAu": "A lease runs on this property until {date}.",
+      "sansFin": "A lease runs on this property, with no end date.",
+      "aide": "You can still promote it, for example to find the next tenant. The lease itself refunds no credits: only marking the property as “Rented” refunds the days left on a Featured boost."
+    },
+    "venteSignee": {
+      "signalement": "Sold under a signed contract, but not yet marked as “Sold”",
+      "explication": "The sale of this property is signed. Until it is marked as “Sold”, offers already received can still be accepted, and its listing stays visible if it is online."
     }
   },
   "demandesOuvertes": {

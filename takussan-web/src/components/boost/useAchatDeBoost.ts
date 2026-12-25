@@ -67,6 +67,8 @@ export function useAchatDeBoost({
     /** Le refus du serveur, si le solde a changé entre l'affichage et la confirmation. */
     refusSolde,
     effet: effetAchat(offre, enPlace.data?.data ?? [], enPlace.data?.bump_available_at ?? null, maintenant),
+    /** TCK-3608 — le bail qui tient le bien choisi, dit avant l'achat ; il ne ferme pas la confirmation. */
+    bail: enPlace.data?.ongoing_lease ?? null,
     chargement: credits.isLoading || offres.isLoading || (propertyId !== null && enPlace.isLoading),
     echec: credits.isError || offres.isError || (propertyId !== null && enPlace.isError),
     /** Le solde et les offres seuls : le parcours de la page Crédits ne masque pas tout pour un bien. */

@@ -4917,7 +4917,15 @@
         "ouvrir": "Voir le contrat en entier",
         "incomplet": "L’aperçu s’affiche dès que le bien, le locataire, le début et le loyer sont renseignés.",
         "indisponible": "Aperçu indisponible pour l’instant. Vérifiez les conditions saisies."
-      }
+      },
+      "bienNonRetenu": {
+        "introuvable": "Le bien demandé n’a pas été trouvé. Choisissez-en un autre.",
+        "vendu": "« {bien} » est vendu : il ne peut pas recevoir de bail. Choisissez un autre bien.",
+        "archive": "« {bien} » est archivé : il ne peut pas recevoir de bail. Choisissez un autre bien.",
+        "bailEnCours": "« {bien} » est loué et un bail y est en cours : il n’est pas proposé. Choisissez un autre bien, ou attendez la fin de ce bail."
+      },
+      "dejaVendu": "La vente {reference} de ce bien est déjà signée.",
+      "dejaVenduAide": "Le brouillon peut être créé, mais cette vente ne pourra pas prendre effet tant que l’autre n’est pas annulée."
     },
     "payment": {
       "title": "Bind benn pey",
@@ -5421,6 +5429,11 @@
       "motifsCourts": {
         "rent_late": "Loyer de {mois} en retard"
       }
+    },
+    "sejoursSousLeBail": {
+      "titre": "{count, plural, one {# séjour confirmé tombe sur les dates de ce bail :} other {# séjours confirmés tombent sur les dates de ce bail :}}",
+      "ligne": "{reference}, du {debut} au {fin}",
+      "aide": "Le bail peut prendre effet : aucun séjour ne sera annulé. À vous de voir avec les voyageurs, ou de changer les dates."
     }
   },
   "maintenance": {
@@ -25237,6 +25250,10 @@
         "rent_reviewed_landlord": {
           "title": "Loyer révisé : {reference}",
           "body": "Le loyer du bail {reference} pour {property} passe de {old} à {new} à partir du {effective_date}."
+        },
+        "overlaps_confirmed_stays": {
+          "title": "Bail sur des séjours confirmés : {property}",
+          "body": "{count, plural, one {Le bail {reference} de {property} est actif, et # séjour confirmé tombe sur ses dates, du {start_date} au {end_date}. Rien n’a été annulé : à vous de voir avec le voyageur.} other {Le bail {reference} de {property} est actif, et # séjours confirmés tombent sur ses dates, le premier du {start_date} au {end_date}. Rien n’a été annulé : à vous de voir avec les voyageurs.}}"
         }
       },
       "impersonation": {
@@ -25516,7 +25533,8 @@
         "proposed": "Examiner"
       },
       "lease": {
-        "signature_requested": "Signer"
+        "signature_requested": "Signer",
+        "overlaps_confirmed_stays": "Résoudre"
       },
       "payout": {
         "awaiting_approval": "Approuver",
@@ -29718,6 +29736,15 @@
       "titre": "Encore ouvert sur ce bien",
       "aide": "Rien n’est refusé ni annulé d’office. Cochez ce que vous voulez clore : chaque personne est prévenue.",
       "echec": "Une demande n’a pas pu être close. Le statut du bien n’a pas changé."
+    },
+    "miseEnAvant": {
+      "jusquAu": "Un bail court sur ce bien jusqu’au {date}.",
+      "sansFin": "Un bail court sur ce bien, sans date de fin.",
+      "aide": "Vous pouvez quand même le mettre en avant, par exemple pour trouver le prochain locataire. Le bail ne rend aucun crédit : seul le passage du bien en « Loué » rend les jours restants d’une Vedette."
+    },
+    "venteSignee": {
+      "signalement": "Vendu par contrat signé, mais pas encore passé en « Vendu »",
+      "explication": "La vente de ce bien est signée. Tant qu’il n’est pas « Vendu », les offres déjà reçues peuvent encore être acceptées, et son annonce reste visible si elle est en ligne."
     }
   },
   "demandesOuvertes": {

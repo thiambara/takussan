@@ -33,6 +33,7 @@ import {
 } from '@/components/forms';
 import { FormDatePicker } from '@/components/forms/FormDatePicker';
 import {
+  useBienNommePourUnBail,
   useCreateLease,
   useDemanderLaSignature,
   useLeaseCustomer,
@@ -67,6 +68,7 @@ import { ReperesDEtapes } from './creation/ReperesDEtapes';
 import { SectionDuBail, TitreDeBloc } from './creation/SectionDuBail';
 import { TotalALEntreeDuBail } from './creation/TotalALEntreeDuBail';
 import { ApercuDuContrat } from './creation/ApercuDuContrat';
+import { SejoursSousLeBail } from './SejoursSousLeBail';
 import { cleDuBrouillonDeBail, usePoserLeBrouillon } from './creation/BrouillonDuBail';
 import { lienVersLesReglagesDepuisLeBail, type RetourAuBail } from '@/lib/agence/retour-au-bail';
 
@@ -136,8 +138,8 @@ interface CreateLeaseFormProps {
   readonly bookingId?: number;
   /**
    * TCK-2643 — `/app/leases/new?property=…` : venu de la fiche du bien (TCK-2639), le bien est
-   * préchoisi. Retenu seulement s'il figure parmi les biens proposés : le formulaire n'envoie jamais
-   * un bien que le sélecteur ne montre pas.
+   * préchoisi. Retenu s'il figure parmi les biens proposés, ou s'il est « Loué » sans bail en cours
+   * (TCK-3604) : le sélecteur le montre alors aussi. Sinon le formulaire dit pourquoi il ne l'est pas.
    */
   readonly propertyId?: number;
   /** TCK-2643 — `?customer=…` : le locataire préchoisi (lu par son identifiant, `useLeaseCustomer`). */
@@ -227,8 +229,44 @@ function CreateLeaseFormDepuisBien({ propertyId, ...commun }: { readonly propert
   if (lectureManquante(query)) {
     return <EchecDeLecture lectures={[query]} />;
   }
-  const propose = (query.data?.data ?? []).some((bien) => bien.id === propertyId);
-  return <FormulaireDuBail reservation={null} bienPrechoisi={propose ? propertyId : undefined} {...commun} />;
+  return <BienDemande key={propertyId} propertyId={propertyId} proposes={query.data?.data ?? []} {...commun} />;
+}
+
+/** Une fois tranché, le verdict ne bouge plus : une relecture qui le changerait démonterait le formulaire et sa saisie. */
+function BienDemande({ propertyId, proposes, ...commun }: { readonly propertyId: number; readonly proposes: readonly PropertyListItem[] } & Commun) {
+  const [propose] = useState(() => proposes.some((bien) => bien.id === propertyId));
+  return propose ? (
+    <FormulaireDuBail reservation={null} bienPrechoisi={propertyId} {...commun} />
+  ) : (
+    <BienHorsDuSelecteur propertyId={propertyId} {...commun} />
+  );
+}
+
+type RaisonDuBienNonRetenu = 'introuvable' | 'vendu' | 'archive' | 'bailEnCours';
+
+/** TCK-3604 (P300.02) — ce qui empêche de retenir le bien nommé ; `null` : il est retenu. */
+function raisonDeNePasRetenir(bien: PropertyListItem | null): RaisonDuBienNonRetenu | null {
+  if (!bien) return 'introuvable';
+  if (bien.status === 'sold') return 'vendu';
+  if (bien.status === 'archived') return 'archive';
+  const etat = bien.occupancy?.state;
+  const bailEnCours = etat === 'occupied' || etat === 'notice' || Boolean(bien.occupancy?.lease);
+  return bien.status === 'rented' && bailEnCours ? 'bailEnCours' : null;
+}
+
+/** TCK-3604 (P300.02) — `?property=` nomme un bien que la liste n'a pas : il se lit seul, et se juge une fois. */
+function BienHorsDuSelecteur({ propertyId, ...commun }: { readonly propertyId: number } & Commun) {
+  const query = useBienNommePourUnBail(propertyId);
+  const [bienLu, setBienLu] = useState<PropertyListItem | null | undefined>(undefined);
+  if (bienLu === undefined && query.data) setBienLu(query.data.data.find((bien) => bien.id === propertyId) ?? null);
+  if (bienLu === undefined) {
+    return lectureManquante(query) ? <EchecDeLecture lectures={[query]} /> : <Skeleton className="h-48 rounded-xl" />;
+  }
+  const raison = raisonDeNePasRetenir(bienLu);
+  if (bienLu && raison === null) {
+    return <FormulaireDuBail reservation={null} bienPrechoisi={propertyId} bienEnPlus={bienLu} {...commun} />;
+  }
+  return <FormulaireDuBail reservation={null} bienNonRetenu={{ raison: raison ?? 'introuvable', titre: bienLu?.title ?? '' }} {...commun} />;
 }
 
 /** `useBooking` ne s'appelle que sur ce chemin : le formulaire vierge ne lit aucune réservation. */
@@ -354,6 +392,8 @@ type Envoi = { readonly id: number; readonly echec: string | null };
 function FormulaireDuBail({
   reservation,
   bienPrechoisi,
+  bienEnPlus,
+  bienNonRetenu,
   locatairePrechoisi,
   personnel,
   retour,
@@ -362,6 +402,10 @@ function FormulaireDuBail({
 }: {
   readonly reservation: Booking | null;
   readonly bienPrechoisi?: number;
+  /** TCK-3604 — le bien « Loué » que `?property=` nomme, ajouté aux biens proposés. */
+  readonly bienEnPlus?: PropertyListItem;
+  /** TCK-3604 — le bien que `?property=` nomme et que le formulaire ne retient pas. */
+  readonly bienNonRetenu?: { readonly raison: RaisonDuBienNonRetenu; readonly titre: string };
 } & Commun) {
   const t = useTranslations('lease.form');
   const tLease = useTranslations('lease');
@@ -528,9 +572,10 @@ function FormulaireDuBail({
 
   const properties = useMemo(() => {
     // TCK-2643 — les biens VACANTS d'abord (TCK-2637), dans l'ordre du titre.
-    const biens = propertiesQuery.data?.data ?? [];
-    return [...biens].sort((a, b) => Number(b.occupancy?.state === 'vacant') - Number(a.occupancy?.state === 'vacant'));
-  }, [propertiesQuery.data]);
+    const lus = propertiesQuery.data?.data ?? [];
+    const biens = bienEnPlus && !lus.some((bien) => bien.id === bienEnPlus.id) ? [...lus, bienEnPlus] : [...lus];
+    return biens.sort((a, b) => Number(b.occupancy?.state === 'vacant') - Number(a.occupancy?.state === 'vacant'));
+  }, [propertiesQuery.data, bienEnPlus]);
   const customers = useMemo(() => customersQuery.data?.data ?? [], [customersQuery.data]);
   const aucunBien = propertiesQuery.data !== undefined && properties.length === 0;
   const aucunLocataire = customersQuery.data !== undefined && customers.length === 0;
@@ -758,6 +803,12 @@ function FormulaireDuBail({
   const bauxQuiOccupent = isSale || !debutSaisi
     ? []
     : (defauts?.ongoing_leases ?? []).filter((b) => (!finSaisie || b.start_date <= finSaisie) && (b.end_date === null || b.end_date >= debutSaisi));
+  // Amendement du 2026-12-25 (TCK-3610) — et une vente ne prend pas effet tant qu'une autre est signée, quelles que soient les dates.
+  const ventesSignees = isSale ? (defauts?.active_sales ?? []) : [];
+  // TCK-3606 (P300.03) — des séjours confirmés sur ces dates : dit, sans bloquer. Le jour du départ n'est pas une nuit.
+  const sejoursSousLeBail = isSale || !debutSaisi
+    ? []
+    : (defauts?.confirmed_stays ?? []).filter((s) => s.end_date > debutSaisi && (!finSaisie || s.start_date <= finSaisie));
 
   const nomDuBailleur = (() => {
     const titulaire = selectedProperty?.owner ?? null;
@@ -958,6 +1009,11 @@ function FormulaireDuBail({
               />
             ) : (
               <div className="space-y-4">
+                {bienNonRetenu && !selectedProperty ? (
+                  <p role="status" data-testid="bien-non-retenu" className="rounded-xl border border-border bg-card p-3 text-sm text-foreground">
+                    {t(`bienNonRetenu.${bienNonRetenu.raison}`, { bien: bienNonRetenu.titre })}
+                  </p>
+                ) : null}
                 {selectedProperty && !changerLeBien ? (
                   <LigneChoisie
                     visuel={<VignetteDuBien src={selectedProperty.main_photo_url} className="size-12" />}
@@ -1125,6 +1181,15 @@ function FormulaireDuBail({
                   <p className="text-xs text-muted-foreground">{t('dejaLoueAide')}</p>
                 </div>
               ) : null}
+              {ventesSignees.length > 0 ? (
+                <div role="status" className="space-y-1 rounded-xl border border-border bg-card p-3 text-sm text-foreground">
+                  {ventesSignees.map((v) => (
+                    <p key={v.id}>{t('dejaVendu', { reference: v.reference_number ?? `#${v.id}` })}</p>
+                  ))}
+                  <p className="text-xs text-muted-foreground">{t('dejaVenduAide')}</p>
+                </div>
+              ) : null}
+              <SejoursSousLeBail sejours={sejoursSousLeBail} />
 
               <TitreDeBloc className="mt-1 md:sr-only">{t('loyerEtCharges')}</TitreDeBloc>
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
