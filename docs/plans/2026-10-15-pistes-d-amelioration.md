@@ -6995,7 +6995,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un terme de bail absent de la demande n'est pas repris de l'agence, et chaque terme a son propre repli
 - Réf : P304.02
-- Statut : validé — à la création et à l'aperçu, chaque clé absente de la demande est remplie par `LeaseDefaults` ; une valeur envoyée gagne, `0` et `null` compris ; les termes de la candidature gardent leur priorité ; les baux existants ne changent pas ; test : terme par terme, `GET /api/leases/defaults` est égal au bail créé sans ces clés
+- Statut : fait · TCK-3620
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Model/LeaseService.php:127-217`, `takussan-api/app/Http/Requests/Api/StoreLeaseRequest.php:61-105`, `takussan-api/app/Services/Lease/LateFeeCalculator.php:53`, `takussan-api/app/Services/Lease/EarlyTerminationService.php:283-307`, `takussan-api/app/Services/Lease/LeaseRenewalService.php:131-150`
 - Constat :
@@ -7008,6 +7008,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : à la création et à l'aperçu, remplir chaque clé ABSENTE par `LeaseDefaults`, et laisser gagner une valeur envoyée, `0` ou `null` compris, comme `reprendreLaCandidature` le fait déjà pour le loyer. Garde : un test qui compare, terme par terme, `GET /api/leases/defaults` au bail créé sans ces clés.
 - Mesure (2026-12-24, 4a7270a96, mesureur) : relus `StoreLeaseRequest`, `LeaseService::prepare()`, `resolveNoticeDays()`, `penaltyMonthsFor()` et `LeaseRenewalService` ; test PHP temporaire (retiré ; routes réelles, base de test, charge 9 à 10 sur 8 cœurs) → constat confirmé : bail créé avec le seul loyer, 201, et charges, caution, jour, pénalité, délai, indemnité, révision et préavis tous nuls en base, alors que l'agence règle 5 %, 5 jours et 4 mois. Le renouvellement recopie bien les colonnes du parent (lu). `docs/features.md:223` appelle le réglage d'agence « la valeur qu'un bail neuf reprend », mais la ligne 222 et l'en-tête de `LeaseDefaults` parlent d'un préremplissage (« Préremplir n'est pas imposer ») : que l'API les impose à une demande muette n'est écrit nulle part. Classement : V1, remplir une clé absente fait naître des charges, une caution et une pénalité dues.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 180 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : pénalité, charges et caution posées sur un bail dont la demande se tait ».
+- Mesure (2026-12-25, 6814b54bb, implementeur) : tests écrits avant le correctif, bail créé sans aucun terme dans une agence à 5 % → loyer, charges, caution et pénalité nuls (5 rouges) → `LeaseDefaults::remplir()`, appelée par `LeaseService::prepare()` (création et aperçu) ; terme par terme, la lecture égale le bail créé ; `0` et `null` envoyés gagnent ; loyer et caution d'une candidature l'emportent, et ne se devinent pas sur le bien quand elle les tait. Quatre ablations, toutes rouges. Une vente ne reprend que son prix et le jour de paiement.
 
 ### Aucun écran ne corrige les termes d'un bail en brouillon
 - Réf : P304.03
