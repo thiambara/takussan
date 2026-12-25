@@ -27299,6 +27299,10 @@
     }
   },
   "taches": {
+    "lecture": {
+      "option": "{nom} · ne lit pas la fiche",
+      "note": "Cette personne ne peut pas ouvrir la fiche de ce client : la tâche ne lui en donne ni le nom ni le numéro."
+    },
     "titre": "Tâches",
     "echecCoche": "La tâche n’a pas pu être mise à jour.",
     "resume": {

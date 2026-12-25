@@ -13,6 +13,7 @@ use App\Policies\DocumentPolicy;
 use App\Rules\PersonnelDeLAgence;
 use App\Services\Crm\CustomerCommercialAttributes;
 use App\Services\Documents\DocumentVisibility;
+use App\Services\Lecture\ClientsLisibles;
 use App\Services\Membership\MembershipCapabilityResolver;
 use App\Services\Visit\GestesDeLaVisite;
 use App\Support\Http\ParametreUnique;
@@ -361,7 +362,8 @@ class CustomerResource extends BaseResource
         // la sienne ne partagent pas un verdict.
         $key = 'tck808.reads_customer.'.$user->id.'.'.($fiche->agency_id ?? 'aucune')
             .'.'.($fiche->added_by_id === $user->id ? 'auteur' : 'tiers')
-            .((int) $fiche->user_id === (int) $user->id ? '.sujet' : '');
+            .((int) $fiche->user_id === (int) $user->id ? '.sujet' : '')
+            .self::traitDuReferent($request, $user, $fiche);
         if (! $request->attributes->has($key)) {
             $request->attributes->set($key, $user->can('view', $fiche));
         }
@@ -398,12 +400,16 @@ class CustomerResource extends BaseResource
                 $ids[] = $customer->getKey();
             }
         }
-        if ($ids === []) {
-            return;
+        $relues = $ids === [] ? new Collection : Customer::query()->select(self::TRAITS_JUGES)->whereKey($ids)->get();
+        foreach ($relues as $fiche) {
+            $request->attributes->set('tck808.fiche.'.$fiche->getKey(), $fiche);
         }
 
-        foreach (Customer::query()->select(self::TRAITS_JUGES)->whereKey($ids)->get() as $fiche) {
-            $request->attributes->set('tck808.fiche.'.$fiche->getKey(), $fiche);
+        // TCK-3701 — les référents de la page en une requête, pour le seul lecteur dont la lecture en dépend.
+        $user = $request->user();
+        $jugeables = (new Collection($customers))->filter(self::porteLesTraitsJuges(...))->merge($relues);
+        if ($user !== null) {
+            $jugeables->filter(fn (Customer $fiche): bool => self::dependDuReferent($request, $user, $fiche))->loadMissing('referentsEnTitre');
         }
     }
 
@@ -453,16 +459,33 @@ class CustomerResource extends BaseResource
 
     /**
      * TCK-2759 (r3) — `readsInternalOf` ne lit de la fiche que son agence, son sujet et son auteur
-     * (TCK-3693) : le verdict se garde pour la requête par (agence, l'appelant en est-il le sujet, l'auteur),
+     * (TCK-3693), et son référent (TCK-3701) : le verdict se garde pour la requête par (agence, sujet, auteur, référent),
      * et une page de fiches d'une même agence ne rejuge pas le personnel une fois par ligne.
      */
     private static function litLesInternesDe(Request $request, User $user, Customer $fiche): bool
     {
         $sujet = $fiche->user_id !== null && (int) $fiche->user_id === (int) $user->id;
         $key = 'tck2759.lit_internes.'.$user->id.'.'.($fiche->agency_id ?? 'aucune').'.'.($sujet ? 'sujet' : 'tiers')
-            .'.'.((int) $fiche->added_by_id === (int) $user->id ? 'auteur' : 'autre');
+            .'.'.((int) $fiche->added_by_id === (int) $user->id ? 'auteur' : 'autre')
+            .self::traitDuReferent($request, $user, $fiche);
         if (! $request->attributes->has($key)) {
             $request->attributes->set($key, app(DocumentPolicy::class)->readsInternalOf($user, $fiche));
+        }
+
+        return $request->attributes->get($key);
+    }
+
+    /** TCK-3701 — le référent entre dans la clé d'un verdict de lecture, quand la lecture peut en dépendre. */
+    private static function traitDuReferent(Request $request, User $user, Customer $fiche): string
+    {
+        return self::dependDuReferent($request, $user, $fiche) && ClientsLisibles::estLeReferent($user, $fiche) ? '.referent' : '';
+    }
+
+    private static function dependDuReferent(Request $request, User $user, Customer $fiche): bool
+    {
+        $key = 'tck3701.depend_du_referent.'.$user->id.'.'.($fiche->agency_id ?? 'aucune');
+        if (! $request->attributes->has($key)) {
+            $request->attributes->set($key, ClientsLisibles::dependDuReferent($user, $fiche));
         }
 
         return $request->attributes->get($key);

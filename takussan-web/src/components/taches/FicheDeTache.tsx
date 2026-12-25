@@ -15,7 +15,7 @@ import { useFocusDemande } from '@/hooks/useFocusDemande';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { echeanceDuReport, type Report } from '@/lib/journee/journee';
-import { useModifierTache, useSupprimerTache, type ModificationDeTache, type TacheDeLaPage } from '@/lib/queries/taches';
+import { useModifierTache, useNonLecteursDeLaFiche, useSupprimerTache, type ModificationDeTache, type TacheDeLaPage } from '@/lib/queries/taches';
 import { echeanceDeLaDate, estFaite } from '@/lib/taches/taches';
 import type { AgencyStaffMember } from '@/types/agent-crm';
 import { cn } from '@/lib/utils';
@@ -44,6 +44,7 @@ interface FicheDeTacheProps {
  */
 export function FicheDeTache({ tache, maintenant, moi, membres, onModifiee, onSupprimee, enEdition = false }: FicheDeTacheProps) {
   const t = useTranslations('taches.fiche');
+  const tLecture = useTranslations('taches.lecture');
   const f = useFormatteurs();
   const messageErreur = useMessageErreurApi();
   const echeanceEnClair = useEcheanceEnClair();
@@ -85,6 +86,8 @@ export function FicheDeTache({ tache, maintenant, moi, membres, onModifiee, onSu
 
   const reporter = (r: Report) => envoyer({ due_at: echeanceDuReport(r, maintenant) });
 
+  // TCK-3701 — la personne qui ne lit pas la fiche se voit au moment de choisir.
+  const nonLecteurs = useNonLecteursDeLaFiche(modifiable && cible?.type === 'customer' ? cible.id : null);
   // L'assigné courant, puis le personnel ; « Moi » toujours, même quand la liste est refusée.
   const choix = [
     ...(moi !== null ? [{ id: moi, name: t('moi') }] : []),
@@ -202,7 +205,7 @@ export function FicheDeTache({ tache, maintenant, moi, membres, onModifiee, onSu
                 className="ml-auto w-auto max-w-full border-transparent bg-transparent shadow-none"
                 valeur={tache.assignee ? String(tache.assignee.id) : ''}
                 disabled={modifier.isPending}
-                options={[...(tache.assignee ? [] : [{ value: '', label: t('personne') }]), ...choix.map((m) => ({ value: String(m.id), label: m.name }))]}
+                options={[...(tache.assignee ? [] : [{ value: '', label: t('personne') }]), ...choix.map((m) => ({ value: String(m.id), label: nonLecteurs.has(m.id) ? tLecture('option', { nom: m.name }) : m.name }))]}
                 onChange={(v) => {
                   const id = Number.parseInt(v, 10);
                   if (Number.isInteger(id)) envoyer({ assigned_to_id: id });
@@ -211,6 +214,11 @@ export function FicheDeTache({ tache, maintenant, moi, membres, onModifiee, onSu
             ) : (
               <span id={idAssigne}>{tache.assignee ? (tache.assignee.id === moi ? t('moi') : tache.assignee.name) : t('personne')}</span>
             )}
+            {tache.assignee && nonLecteurs.has(tache.assignee.id) ? (
+              <p role="status" className="pb-1 text-ui text-muted-foreground">
+                {tLecture('note')}
+              </p>
+            ) : null}
           </dd>
         </div>
         {tache.created_at ? (

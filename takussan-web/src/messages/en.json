@@ -27299,6 +27299,10 @@
     }
   },
   "taches": {
+    "lecture": {
+      "option": "{nom} · cannot read the record",
+      "note": "This person cannot open this customer’s record: the task gives them neither the name nor the number."
+    },
     "titre": "Tasks",
     "echecCoche": "The task could not be updated.",
     "resume": {

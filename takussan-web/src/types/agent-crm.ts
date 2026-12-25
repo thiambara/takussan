@@ -142,4 +142,6 @@ export interface TaskableOption {
 export interface AgencyStaffMember {
   id: number;
   name: string;
+  /** TCK-3701 — lit-il la fiche nommée par `reads_customer` ? Absent : pas demandé, ou l'API n'a rien rendu. */
+  readsCustomer?: boolean;
 }
