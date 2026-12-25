@@ -17,7 +17,7 @@ spec_refs:
   models: []
   adr:
     - "docs/adr/0048-effet-d-une-suspension-d-agence.md"
-    - "docs/adr/0132-le-fil-se-prolonge-hors-de-takussan-par-un-pont.md"
+    - "docs/adr/0132-le-pont-whatsapp-et-sms-relaie-le-fil-et-les-liens-d-action-font-un-geste.md"
   pistes:
     - "docs/plans/2026-10-15-pistes-d-amelioration.md#angle-295"
 tags: [back, front, pont, suspension, pistes]
