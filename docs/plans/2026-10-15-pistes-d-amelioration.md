@@ -384,7 +384,7 @@ voie d'écriture (angle 13, puis 47).
 | 305 | Invité qui accepte puis quitte l'assistant d'entrée avant la fin (`InvitationService`, `ServiceProviderOnboardingService`, `OwnerOnboardingService`, assistants de `takussan-web/src/app/onboarding`, brouillons d'assistant, « Démarrer »), hors de la panne de lecture de P286.01 : profil déjà actif sans numéro vérifié, intervention jointe jamais assignée sans que l'agence le sache, assistant qu'aucun écran ne rouvre — né de P286.01 | fait |
 | 306 | Place du focus clavier après un geste de `/app` et de `/super-admin` (bouton d'envoi passé `disabled` pendant la requête, ligne retirée d'une liste, dialogue ou menu refermé sur un élément disparu, `takussan-web/src/components`), hors du clavier tactile d'ADR-0133 et des toasts de l'angle 287 : focus rendu à la page, annonce perdue par un lecteur d'écran, suite du parcours à retrouver depuis le haut — né de P287.09 | fait |
 | 307 | Site public et `/app` lus avec une police de navigateur agrandie (20 et 24 px par défaut, réglage « Grande » et « Très grande » de Chrome) ou un zoom de 200 %, hors des seuils en pixels de P288.01 et P288.02 : la racine suit ce réglage, alors que des largeurs, hauteurs et réserves sont écrites en pixels (`--floating-dock-base`, hauteurs déclarées à `useFloatingDockSlot`, colonne et rail de `takussan-web/src/components/layout`, `sizes` des images) : barre qui couvre un bouton, libellé coupé, colonne trop étroite — né de P288.01 et P288.02 | fait |
-| 308 | Marques de cache consommées avant un geste qui peut encore échouer (code à usage unique retiré par `SignatureOtpService::attempt`, `PhoneVerificationService`, `DeletionStepUpService`, essais et délais de `RateLimiter::hit`, verrous `Cache::add` sous `takussan-api/app/Services`), quand la transaction qui suit est défaite ou que la requête finit en 500 : code juste redemandé, essai compté à tort, délai de renvoi qui court, geste bloqué jusqu'à l'échéance de la marque — né de P289.02 | à faire |
+| 308 | Marques de cache consommées avant un geste qui peut encore échouer (code à usage unique retiré par `SignatureOtpService::attempt`, `PhoneVerificationService`, `DeletionStepUpService`, essais et délais de `RateLimiter::hit`, verrous `Cache::add` sous `takussan-api/app/Services`), quand la transaction qui suit est défaite ou que la requête finit en 500 : code juste redemandé, essai compté à tort, délai de renvoi qui court, geste bloqué jusqu'à l'échéance de la marque — né de P289.02 | fait |
 | 309 | Champs d'un corps d'écriture qui nomment un objet de la même agence que l'auteur ne lit pas (`customer_id`, `lease_id`, `property_id`, `agent_id`, `assigned_to` et leurs pareils dans `takussan-api/app/Http/Requests`, jugés par `exists` ou par la seule agence), hors du client d'une visite et d'une facture de P290.01 et P290.02 et de l'agence des cibles de l'angle 226 : réponse, PDF, courriel ou compteur qui rend l'objet refusé, avis envoyé à son titulaire — né de P290.01 et P290.02 | à faire |
 | 310 | Un même geste servi par deux routes ou plus de `takussan-api/routes/api` (rôle d'un membre par `users/{user}/role`, `agencies/{agency}/members/{user}` et `profiles/{profile}/agency-role`, retrait d'un membre, affectations, statuts, routes sans appelant sous `takussan-web/src`), hors des invitations de l'angle 208 et de la suspension par `/api/profiles` de P290.03 : règle, refus, avis ou trace qui diffèrent d'une porte à l'autre, porte ancienne que plus aucun écran n'emprunte — né de P290.03 | à faire |
 | 311 | Rôle personnalisé de base `owner` ou `service_provider` qui porte des capacités du personnel (`AgencyRoleBaseType`, `AgencyRoleService::assign`, policies qui jugent `canActAt` sans exiger d'être du personnel : `AgencyRolePolicy`, `RoleDelegationPolicy`, `InvitationPolicy`, `AgencyPolicy::removeMember` et `updateKyc`, `CreditLotPolicy`), hors des rôles d'agent et d'admin de l'angle 291 : bailleur ou prestataire qui gère l'équipe, lit le dossier ou dépense les crédits de l'agence, case cochée sans aucun effet pour ce profil — né de P291.08 | à faire |
@@ -415,6 +415,8 @@ voie d'écriture (angle 13, puis 47).
 | 336 | Gestes dont le succès n'est dit qu'après la relecture de toutes les listes qu'ils touchent (`useApiMutation` de `takussan-web/src/hooks/useApiQuery.ts`, qui attend `invalidateQueries` avant `onSuccess`, et les `await …invalidateQueries` de `takussan-web/src/components`), hors du focus de P306.02 et des relectures en panne de l'angle 284 : sur un réseau lent ou coupé juste après l'écriture, dialogue qui reste en attente alors que l'API a déjà écrit, personne qui recommence ou s'en va — né de P306.02 | à faire |
 | 337 | Passage d'une page à l'autre de `/app` et de `/super-admin` sans rechargement (liens de la colonne et des onglets de section, `router.push` après une création, sous `takussan-web/src/components/layout` et `takussan-web/src/app`), hors du focus après un geste sur la même page de l'angle 306 : place du focus dans la page neuve, titre annoncé à un lecteur d'écran, titre de l'onglet du navigateur — né de P306.01 | à faire |
 | 338 | Police du navigateur agrandie (20 et 24 px par défaut) sur les surfaces que l'angle 307 n'a pas ouvertes : console `/super-admin` (rail de 56 px, colonne de 224, seuil de 767 pixels lu par quatorze composants), tunnel de réservation, onboarding, publication d'un bien, pages ouvertes par un lien, et `/app` avec des données (tableaux, agenda, graphiques), sous `takussan-web/src/components` : geste rogné, table et cartes montées ensemble ou aucune des deux, colonne illisible — né de P307.01 et P307.03 | à faire |
+| 339 | Refus que l'API connaît déjà avant de demander à la personne une étape coûteuse (code SMS envoyé, fichier téléversé, dossier rempli, paiement ouvert, sous `takussan-api/app/Services` et `takussan-api/app/Http/Controllers/Api`), hors de la signature du bail de P308.02 et des consignes d'erreur de l'angle 329 : étape faite pour rien, SMS dépensé, motif appris seulement au dernier geste — né de P308.02 | à faire |
+| 340 | Étapes d'un parcours en plusieurs temps dont la preuve ou la réponse de l'étape d'avant n'est plus valable (code expiré, défi périmé, lien fermé, brouillon effacé, sous `takussan-web/src/components/auth`, `takussan-web/src/components/onboarding`, `takussan-web/src/components/bookings` et `takussan-web/src/app/invitations`), hors du second facteur de l'entrée par téléphone de P308.01 : écran sans retour ni renvoi, seule issue le rechargement, saisie perdue — né de P308.01 | à faire |
 
 
 ---
@@ -7475,3 +7477,100 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; banc et capture.
 - Piste : déclarer les hauteurs en `rem` et composer le `calc()` en `rem`, sans rien mesurer : la décision du dock tient. Garde : test pur de `computeBottom`.
 - Mesure (2026-12-25, d89f2360d, mesureur) : relu les lignes citées, exactes ; banc temporaire (retiré : vrais composants, styles et polices servis par Vite, hors de leurs pages, API et navigation doublées, Chrome sans fenêtre à la police du profil réglée à 16, 20 et 24 px, charge 10 à 16 sur 8 cœurs), deux biens au comparateur → 1600 × 900 à 24 px : lanceur de 800 à 876, comparateur fini à 809, 9 px de chevauchement, « Comparer (2) » entier ; à 1366 à 20 px, 677 contre 681, sans contact. Barre basse de la fiche : 73, 91 et 109 px mesurés à 16, 20 et 24 px pour 73 déclarés ; à 1366 à 24 px elle s'affiche, alors que sa place n'est réservée que sous 1024 pixels (lu). Essai, le total des hauteurs rendu en `rem` (÷ 16) dans `computeBottom` : comparateur fini à 781 à 24 px et à 795 à 20 px, inchangé à 16 px. `OutilsFlottantsDeListe` : lu, non joué. Le constat tient en entier. Classement : A1, `CorpsDuWidget` et `PropertyMobileBottomBar` écrivent que ces éléments s'empilent sans se couvrir, et que la place réservée suit le `lg:hidden` de la barre ; correctif : celui de l'essai, plus le seuil `lg` de la barre basse en `rem`, sans rien mesurer dans la page.
+
+## Angle 308 — Codes et compteurs consommés avant un geste qui échoue
+
+*Exploré le 2026-12-25 sur `pre-dev` 6fcfd5a8a, par l'explorateur. Tout a été lu et mesuré par l'explorateur lui-même, sans sous-agent. Relevé de départ : `grep` de `RateLimiter::`, `Cache::add`, `Cache::pull` et `Cache::lock` sous `takussan-api/app`, puis chaque appelant d'un code à usage unique. Mesures : tests PHP temporaires (retirés ; base de test, requêtes HTTP, SMS simulés, charge 6 à 9 sur 8 cœurs) et un test d'écran temporaire (retiré). Lus sans défaut relevé : la signature de l'état des lieux, sur place et par lien (le code s'essaie après les photos, depuis P289.02), le code e-mail de la suppression de compte (vérifié, puis consommé en dernier), le défi OAuth (remis après un facteur faux), le mot de passe d'un lien de partage, `EnsureIdempotentWrite`, les marques de l'assistant de messagerie et de l'envoi des relevés (levées sur une exception). Limites : les bornes de SMS de `VisitNotifier` ont été lues, non jouées ; aucun fournisseur réel ; une 500 au milieu d'une transaction n'a pas été provoquée.*
+
+### Entrée par téléphone : un seul code d'application faux brûle le code SMS, et l'écran n'offre plus aucune issue
+- Réf : P308.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Auth/PhoneLoginService.php:164-199`, `takussan-web/src/components/auth/useEntreeParTelephone.ts:75-100,130-190`, `takussan-web/src/components/auth/ConnexionParTelephone.tsx` (étape `double-facteur`), `takussan-web/src/app/invitations/accept/useEntreeParInvitation.ts:165-235`
+- Constat :
+  - Le code SMS n'est gardé que si aucun second facteur n'est fourni. Dès qu'il y en a un, le code est consommé avant que ce facteur soit vérifié (lu, `consume:` l. 169, puis l. 196).
+  - mesuré, compte à deux facteurs : code SMS seul → 200 `requires_2fa` ; avec un TOTP faux → 401 `requires_2fa` ; avec le TOTP juste et le même code SMS → 422 `phone_code_invalid`.
+  - L'API rend 401 pour ce facteur faux, donc le front passe par son `catch`. Son message « Code invalide. » n'est écrit que pour une réponse 200, qui n'arrive jamais ici (lu).
+  - mesuré à l'écran, avec ces deux réponses : premier essai → « Une erreur est survenue. Réessayez dans un instant. » ; second → « Code incorrect ou expiré. Vérifiez-le, ou demandez-en un nouveau. ». Les seuls boutons sont « Vérifier » et « Utiliser un code de récupération » : ni renvoi, ni retour au numéro. Avec un bien en tête, la barre offre un retour (lu).
+  - L'invitation passe par le même service et le même `catch` : « Une erreur est survenue. Réessayez. », avec les deux mêmes boutons (lu, non joué).
+  - Les tests s'arrêtent avant : `test_un_totp_faux_ne_connecte_pas` ne rejoue pas le code, et les tests d'écran ne jouent que le facteur juste (lu).
+  - Établi comment : lecture ; test HTTP ; test d'écran.
+- Piste : ne consommer le code SMS qu'une fois le facteur accepté, comme le défi OAuth, qui se remet après un facteur faux ; borner les essais par le compteur du code ou le verrou du numéro, déjà en place. Au front, lire `requires_2fa` d'un 401, et offrir le renvoi du code à cette étape. Tests : TOTP faux puis juste, même code → session ouverte ; cinq facteurs faux → code mort ; écran sur un vrai `ApiError(401)`.
+
+### Bail : la seconde signature consomme le code, puis est refusée parce que le bien est déjà loué
+- Réf : P308.02
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Lease/LeaseSignatureService.php:117-163,166-208`, `takussan-api/app/Services/Model/LeaseService.php:517-535`, `takussan-api/app/Services/Lease/BauxEnCours.php` (`refuserUnSecond`), `takussan-api/app/Services/Lease/LeaseRenewalService.php:250-269`
+- Constat :
+  - Le code est retiré du cache au début de la transaction ; la seconde signature active ensuite le bail, ce qui peut refuser : bien déjà loué, bail d'origine qui ne se renouvelle plus, échéance déjà réglée (lu). La base revient en arrière, pas le cache.
+  - mesuré, locataire signé, autre bail en cours sur le bien : le bailleur demande son code → 202, le SMS ou l'e-mail part ; il signe → 409 `lease.property_already_leased` ; il réessaie avec le même code → 422 `lease_signature.invalid_code`, un code pourtant juste ; il en redemande un → 429, puis 202 après 61 s.
+  - Rien ne prévient avant l'envoi : l'empêchement existait déjà quand le code est parti (mesuré). Chaque tour coûte un code et compte un essai faux vers le verrou de 15 minutes (lu).
+  - Établi comment : lecture ; test HTTP.
+- Piste : juger ce qui refuserait l'activation avant d'essayer le code, comme l'état des lieux lit ses photos d'abord, et avant de l'envoyer quand l'autre partie a déjà signé. Ou séparer « vérifier » et « consommer » dans `SignatureOtpService`, et consommer après le commit. Test : refus 409, l'obstacle levé, le même code signe.
+
+### Réclamation d'annonces : une annonce partie entre-temps fait perdre le code, et l'écran dit ensuite que le code est faux
+- Réf : P308.03
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Radar/RadarClaims.php:258-286,300-330`, `takussan-web/src/components/radar-claim/RadarClaimReception.tsx:516-560`
+- Constat :
+  - Le code est consommé, puis `claim()` rejuge sous verrou : annonce indisponible, lien révoqué, espace inactif, compte à reprendre par le support (lu).
+  - mesuré, deux annonces choisies, l'une publiée entre la lecture et le verrou → 409 `radar.claim.listing_unavailable` ; la personne la décoche et confirme avec le même code → 422 `phone_code_invalid`. Le compte neuf a été défait avec la transaction, pas le code.
+  - Les mêmes refus jugés avant la transaction gardent le code, et un test l'affirme pour les conditions (« Le code n'a pas été consommé : il sert encore », lu). Seule la course le perd : le cas est rare.
+  - Le renvoi reste offert, mais son compte à rebours peut courir encore (lu).
+  - Établi comment : lecture ; test HTTP, l'annonce modifiée au début de la transaction.
+- Piste : la même que P308.02 : vérifier le code en tête, ne le consommer qu'après le commit. Test : ce scénario, le même code accepté au second essai.
+
+### Suppression du compte : un code de secours est brûlé pour une demande refusée à cause d'un bail en cours
+- Réf : P308.04
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Requests/Auth/RequestAccountDeletionRequest.php:150-195`, `takussan-api/app/Services/Auth/TwoFactorService.php` (`verifyRecoveryCode`)
+- Constat :
+  - Le second facteur est vérifié avant les obligations. Un code de secours vérifié est retiré du compte et enregistré aussitôt, hors de toute transaction (lu).
+  - mesuré, compte à deux codes de secours, bailleur d'un bail en cours : demande avec le premier code → 422 `obligations`, et il ne reste que le second en base ; bail terminé, même demande → 422 sur `two_factor_code`.
+  - Un code de secours ne se remplace pas par un renvoi : la personne sans téléphone en a un nombre fini, huit à l'origine (lu).
+  - Le fichier protège déjà le code e-mail de ce cas précis : « Le brûler plus tôt ferait perdre son code à quelqu'un […] dont un bail est encore ouvert » (lu, l. 184), avec son test. P213.04 a corrigé le même défaut à la connexion OAuth.
+  - Le TOTP suit le même ordre, mais un neuf paraît 30 s plus tard (lu).
+  - Établi comment : lecture ; test HTTP.
+- Piste : juger les obligations avant le second facteur, une fois la possession prouvée, ou vérifier le code de secours sans le retirer et ne le retirer qu'en dernier. Test : bail en cours → 422, le code de secours est toujours là.
+
+### Un fournisseur de SMS en panne épuise en cinq essais l'heure entière des codes de signature
+- Réf : P308.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Notifications/Channels/SmsChannel.php:82-84,214-234`, `takussan-api/config/sms.php:116-118`, `takussan-api/app/Services/Lease/LeaseSignatureService.php:148-161`, `takussan-api/app/Services/Inventory/InventorySignatureService.php` (`sendOnsiteCode`)
+- Constat :
+  - Le canal compte l'envoi avant d'appeler le fournisseur, et ne le rend pas s'il est refusé (lu). La borne est de cinq par heure et par compte, commune aux codes de signature et aux autres SMS critiques.
+  - mesuré sur le canal, SMS de code de signature : cinq envois refusés par le fournisseur, puis fournisseur rétabli → les sixième et septième ne lui parviennent même pas ; il faut attendre l'heure.
+  - Les services rendent pourtant le délai de renvoi quand rien n'est parti, « le signataire peut en redemander un aussitôt » (lu, `releaseResend`) : ce geste même mène à la borne.
+  - La réponse serait la même dans les deux cas, 503 « SMS non parti », sans dire qu'il faut attendre une heure (lu, non joué par la route).
+  - Établi comment : lecture ; test sur le canal avec un routeur qui refuse.
+- Piste : rendre l'essai quand tous les fournisseurs refusent franchement, et le garder sur un échec ambigu, comme le fait déjà le reste du code ; dire la borne par un refus codé avec son délai. Test : cinq refus francs, le sixième part.
+
+### Numéro vérifié remplacé par l'API : si le SMS au nouveau numéro ne part pas, l'ancien titulaire n'est jamais prévenu
+- Réf : P308.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Controllers/Api/Auth/PhoneVerificationController.php:64-119`, `takussan-api/app/Services/Auth/PhoneChangeGuard.php:67-83,113-120`
+- Constat :
+  - `POST /api/auth/phone/send-otp` avec un numéro neuf et une preuve : la preuve est consommée, le numéro écrit, puis le SMS envoyé, et l'avis ne part qu'après cet envoi (lu).
+  - mesuré, plafond journalier atteint → 503, mais le numéro du compte est déjà le nouveau, non vérifié. Second essai, plafond levé → 200, et toujours aucun SMS à l'ancien numéro ni avis au compte : l'ancien numéro n'étant plus « vérifié », rien n'est plus vu comme un remplacement. Témoin, envoi réussi du premier coup → un SMS et un avis.
+  - Ne pas prévenir sur ce 503 est voulu (P213.02, lu) ; ne jamais prévenir ensuite contredit le garde : le titulaire « l'apprend tout de suite » (lu).
+  - Preuve perdue sur un refus : quota du nouveau numéro épuisé → 429, puis le même code avec un autre numéro → 403 ; par `PUT /api/auth/profile`, numéro et e-mail vérifié ensemble → 403, puis 403 encore (mesuré).
+  - Portée : aucun écran n'envoie de preuve par `send-otp`, le profil passe par `PUT /api/auth/profile`, qui prévient dès l'écriture, et son champ e-mail vérifié est en lecture seule (lu). Les cas de cette entrée demandent donc un appel direct.
+  - Établi comment : lecture ; tests HTTP.
+- Piste : prévenir dès que le numéro est écrit, ou ne l'écrire que si l'envoi a réussi ; juger délai, quota et adresse avant la preuve, qui reste la dernière vérification, sans rien révéler de plus à qui ne l'a pas. Tests : 503 puis réussite → un avis à l'ancien numéro, un seul ; 429 → la preuve sert encore.
+
+### Petites améliorations : code d'accueil consommé avant la transaction, plafonds comptés pour des SMS non partis
+- Réf : P308.07
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/app/Services/Onboarding/OwnerOnboardingService.php:54`, `takussan-api/app/Services/Onboarding/AgentOnboardingService.php:52`, `takussan-api/app/Services/Onboarding/ServiceProviderOnboardingService.php:84`, `takussan-api/app/Services/Onboarding/HostIndividualOnboardingService.php:84`, `takussan-api/app/Services/Invitation/InvitationService.php:248,708,773-790`, `takussan-api/app/Services/Auth/PhoneVerificationService.php:499-517`
+- Constat :
+  - Les quatre assistants d'accueil consomment le code SMS avant leur transaction : si elle échoue, le code est à redemander (lu ; échec non provoqué, à vérifier). L'écran vérifie d'ordinaire le numéro plus tôt, ce qui évite ce chemin (lu).
+  - Relancer une invitation prend une place du plafond de SMS de l'agence, 50 par jour, avant le verrou qui peut encore refuser la relance (lu).
+  - Le plafond global des codes, 2 000 par jour, compte aussi ceux qu'aucun fournisseur n'a acceptés : une longue panne l'use sans un SMS (lu, non joué).
+  - Établi comment : lecture.
+- Piste : consommer le code après la transaction de l'assistant ; réserver la place de l'invitation une fois la relance acceptée ; pour le plafond global, rendre la place sur un refus franc, ou écrire qu'il compte les tentatives.
