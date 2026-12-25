@@ -21,9 +21,10 @@ import { RelireAuRefus } from '../RelireAuRefus';
 
 const api = doublerLApi();
 const statuts: Record<string, number> = {};
+let codeDuRefus: string | undefined;
 for (const bloc of ['taches', 'fil']) {
   api.sur('GET', `/api/${bloc}`, () => {
-    if (statuts[bloc] !== 200) throw new ApiError(statuts[bloc], {});
+    if (statuts[bloc] !== 200) throw new ApiError(statuts[bloc], codeDuRefus ? { code: codeDuRefus } : {});
     return { data: [] };
   });
 }
@@ -57,6 +58,7 @@ async function ouvrir() {
 
 beforeEach(() => {
   refresh.mockClear();
+  codeDuRefus = undefined;
   statuts.taches = 200;
   statuts.fil = 200;
 });
@@ -101,6 +103,29 @@ describe('RelireAuRefus', () => {
     expect(screen.getByText('taches : refusé')).toBeInTheDocument();
     expect(refresh).not.toHaveBeenCalled();
   });
+
+  // P316.06 (TCK-3716) — la relecture mènerait à l'enrôlement, et la saisie partirait avec la fiche.
+  it.each(['two_factor_required', 'two_factor_step_up_required'])(
+    'un bloc refusé pour le second facteur (%s) ne relit rien, et la saisie reste',
+    async (code) => {
+      const { relire } = await ouvrir();
+      fireEvent.change(screen.getByLabelText('Note'), { target: { value: 'rappeler lundi' } });
+      statuts.taches = 403;
+      codeDuRefus = code;
+      await relire();
+      expect(screen.getByText('taches : refusé')).toBeInTheDocument();
+      expect(refresh).not.toHaveBeenCalled();
+      expect(screen.getByLabelText('Note')).toHaveValue('rappeler lundi');
+
+      // Le second facteur confirmé, un vrai refus relit la page comme avant.
+      statuts.taches = 200;
+      await relire();
+      statuts.taches = 403;
+      codeDuRefus = undefined;
+      await relire();
+      expect(refresh).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it('un bloc refusé dès sa première lecture ne relit rien', async () => {
     statuts.taches = 403;
