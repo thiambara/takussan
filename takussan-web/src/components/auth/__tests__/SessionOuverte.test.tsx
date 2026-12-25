@@ -12,6 +12,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DataState } from '@/components/console/DataState';
 import { ErreurDeLecture } from '@/components/feedback';
 import { QueryBoundary } from '@/components/shared/QueryBoundary';
+import { GardeDoubleFacteur } from '@/components/auth/GardeDoubleFacteur';
+import { useGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-contexte';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { useApiQuery } from '@/hooks/useApiQuery';
 import { CADENCE_DE_REPRISE_MS } from '@/hooks/useRepriseDeSession';
@@ -256,6 +258,40 @@ describe('SessionOuverte (TCK-3212, TCK-3722)', () => {
     monter({ compte: null, jeton: null, profil: null });
     await act(() => api.auRepos());
     expect(api.appels(ME)).toHaveLength(0);
+  });
+});
+
+describe('dix codes de second facteur refusés (P316.04, TCK-3720)', () => {
+  function Payer() {
+    const garde = useGardeDoubleFacteur();
+    return <button onClick={() => void garde?.('two_factor_step_up_required')}>Payer</button>;
+  }
+
+  it('le jeton révoqué : invite à se reconnecter, avec sa raison et le retour à la page, saisie gardée', async () => {
+    api.refuser('POST', '/api/auth/two-factor/step-up', 401, { code: 'two_factor_step_up_revoked' });
+    rendre(
+      <AuthProvider initialUser={AWA as unknown as User} initialToken="jeton" initialActiveProfileId="agent:1">
+        <GardeDoubleFacteur>
+          <SessionOuverte>
+            <Formulaire />
+            <Payer />
+          </SessionOuverte>
+        </GardeDoubleFacteur>
+      </AuthProvider>,
+      { compte: null },
+    );
+    fireEvent.change(screen.getByLabelText('Prénom'), { target: { value: 'Ndèye' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Payer' }));
+    fireEvent.change(await screen.findByLabelText('Code à 6 chiffres'), { target: { value: '000000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmer' }));
+
+    const ecran = await screen.findByRole('dialog', { name: EXPIREE });
+    expect(ecran).toHaveTextContent('Trop de codes invalides : cette session est fermée. Reconnectez-vous.');
+    expect(screen.getByRole('link', { name: 'Se reconnecter' })).toHaveAttribute('href', `/auth/login?redirect=${encodeURIComponent(PAGE)}`);
+    expect(screen.queryByLabelText('Code à 6 chiffres')).toBeNull();
+    expect(screen.getByLabelText('Prénom')).toHaveValue('Ndèye');
+    await act(() => api.auRepos());
+    expect(api.appels('/api/auth/logout')).toHaveLength(1);
   });
 });
 

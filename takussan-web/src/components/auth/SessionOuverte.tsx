@@ -9,7 +9,7 @@ import { hrefConnexionPour } from '@/components/auth/lien-connexion';
 import { EmptyState } from '@/components/feedback';
 import { CouvertureDePage } from '@/components/layout/CouvertureDePage';
 import { buttonVariants } from '@/components/ui/button';
-import { CompteDeLaPageRecouverte, useAuth } from '@/context/AuthContext';
+import { CompteDeLaPageRecouverte, useAuth, type MotifDeFermeture } from '@/context/AuthContext';
 import { useRepriseDeSession } from '@/hooks/useRepriseDeSession';
 
 const TITRE = 'session-fermee-titre';
@@ -25,10 +25,11 @@ const TITRE = 'session-fermee-titre';
  */
 export function SessionOuverte({ children }: { readonly children: ReactNode }) {
   useRepriseDeSession();
+  const { sessionFermee } = useAuth();
   return (
     <>
       <CompteDeLaPageRecouverte>{children}</CompteDeLaPageRecouverte>
-      {useAuth().sessionFermee ? <SessionFermee /> : null}
+      {sessionFermee ? <SessionFermee motif={sessionFermee.motif} /> : null}
     </>
   );
 }
@@ -37,8 +38,9 @@ export function SessionOuverte({ children }: { readonly children: ReactNode }) {
  * La connexion s'ouvre dans un AUTRE onglet : y naviguer ici démonterait la page, et toutes ses voies (code par SMS,
  * Google, second facteur) y sont déjà. Un lien natif, parce que la couverture tait les gestionnaires de React.
  */
-function SessionFermee() {
+function SessionFermee({ motif }: { readonly motif: MotifDeFermeture }) {
   const t = useTranslations('errors.session');
+  const tCodes = useTranslations('auth.twoFactorGate');
   const requete = useSearchParams().toString();
   const page = `${usePathname()}${requete ? `?${requete}` : ''}`;
   return (
@@ -48,7 +50,12 @@ function SessionFermee() {
           variant="nue"
           icon={<LogIn className="size-6" strokeWidth={1.75} aria-hidden="true" />}
           title={<span id={TITRE}>{t('titre')}</span>}
-          description={t('pageGardee')}
+          description={
+            <>
+              {motif === 'codes-refuses' ? <span className="mb-1 block">{tCodes('sessionClosed')}</span> : null}
+              {t('pageGardee')}
+            </>
+          }
           action={
             <a href={hrefConnexionPour(page)} target="_blank" rel="noopener" className={buttonVariants()}>
               {t('reconnecter')}

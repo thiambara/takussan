@@ -77,11 +77,14 @@ export default async function SuperAdminLayout({
   if (habilitations && 'doubleFacteur' in habilitations) {
     return (
       <IntlProvider messages={await messagesPour('(super-admin)/super-admin')}>
-        <EntreeConsoleDoubleFacteur
-          code={habilitations.doubleFacteur}
-          niveau={habilitations.niveau}
-          compte={{ nom: nomAffichable(user), email: user.email }}
-        />
+        {/* TCK-3720 — dix codes refusés ici ferment aussi la session. */}
+        <SessionOuverte>
+          <EntreeConsoleDoubleFacteur
+            code={habilitations.doubleFacteur}
+            niveau={habilitations.niveau}
+            compte={{ nom: nomAffichable(user), email: user.email }}
+          />
+        </SessionOuverte>
       </IntlProvider>
     );
   }
