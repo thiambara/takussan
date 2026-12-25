@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, useState, type ReactNode } from 'react';
+import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
 import { useTranslations } from 'next-intl';
 import {
   Dialog,
@@ -53,6 +54,8 @@ interface ConfirmActionDialogProps {
   /** L'échec de l'API, affiché DANS la modale : la fermer l'aurait fait disparaître sans un mot. */
   error?: unknown;
   onConfirm: (reason: string) => void;
+  /** P306.02 — où va le focus à la fermeture, quand la ligne du bouton d'ouverture a pu partir (`useFocusFinal`). */
+  finalFocus?: DialogPrimitive.Popup.Props['finalFocus'];
 }
 
 /**
@@ -73,6 +76,7 @@ export function ConfirmActionDialog({
   recapitulatif, // TCK-3084
   error,
   onConfirm,
+  finalFocus,
 }: ConfirmActionDialogProps) {
   const t = useTranslations('superAdmin.confirmDialog');
   const tCommon = useTranslations('common');
@@ -96,7 +100,7 @@ export function ConfirmActionDialog({
         }
       }}
     >
-      <DialogContent>
+      <DialogContent finalFocus={finalFocus}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>

@@ -12,6 +12,9 @@ import { useTranslations } from 'next-intl';
 import { Camera, GripVertical, Loader2, Star, Trash2, UploadCloud, X } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import { useAnnonce } from '@/hooks/useAnnonce';
+import { useFocusDemande } from '@/hooks/useFocusDemande';
+import { cibleDeLigne, cibleVoisine, placeDeLaLigne, repliDeLaListe } from '@/lib/focus-de-ligne';
 import { cn } from '@/lib/utils';
 import { reduirePhotos, reduirePhotosSousPlafond } from '@/lib/reduire-photo';
 
@@ -137,6 +140,10 @@ export function MediaManager({
   const dragIndexRef = useRef<number | null>(null);
   // P243.02 — les suppressions qui n'ont pas encore dit leur sort : une liste relue entre-temps
   // les porte encore, et leur photo ne doit pas reparaître avant la réponse.
+  // P306.04 — la vignette voisine prend le focus de la photo retirée ; une photo n'a pas de contrôle sans effet.
+  const listeDesPhotos = `photos-${inputId}`;
+  const demanderLeFocus = useFocusDemande();
+  const { zone: zoneDAnnonce, annoncer } = useAnnonce();
   const suppressionsEnVolRef = useRef<Set<number>>(new Set());
 
   // Sync external updates (e.g. initial fetch). Pendant le rendu, et non dans un effet
@@ -260,25 +267,25 @@ export function MediaManager({
     [grid, persistReorder],
   );
 
-  const deleteItem = useCallback(
-    async (mediaId: number) => {
-      setBusyId(mediaId);
-      const snapshot = grid;
-      setGrid((prev) => prev.filter((m) => m.id !== mediaId));
-      suppressionsEnVolRef.current.add(mediaId);
-      try {
-        await onDelete(mediaId);
-        suppressionsEnVolRef.current.delete(mediaId);
-      } catch {
-        suppressionsEnVolRef.current.delete(mediaId);
-        setError(t('delete_error'));
-        await relireApresEchec(snapshot);
-      } finally {
-        setBusyId(null);
-      }
-    },
-    [grid, onDelete, relireApresEchec, t],
-  );
+  const deleteItem = async (mediaId: number) => {
+    const place = placeDeLaLigne(listeDesPhotos, mediaId);
+    setBusyId(mediaId);
+    const snapshot = grid;
+    setGrid((prev) => prev.filter((m) => m.id !== mediaId));
+    demanderLeFocus(() => cibleVoisine(place), place.depuis);
+    suppressionsEnVolRef.current.add(mediaId);
+    try {
+      await onDelete(mediaId);
+      suppressionsEnVolRef.current.delete(mediaId);
+      annoncer(t('annonceSupprimee'));
+    } catch {
+      suppressionsEnVolRef.current.delete(mediaId);
+      setError(t('delete_error'));
+      await relireApresEchec(snapshot);
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   const makeCover = useCallback(
     (mediaId: number) => {
@@ -293,9 +300,10 @@ export function MediaManager({
 
   return (
     <div className="space-y-4" data-testid="media-manager">
+      {zoneDAnnonce}
       <header className="flex items-baseline justify-between gap-4">
         <div>
-          <h3 className="text-base font-semibold text-foreground">{title ?? t('title')}</h3>
+          <h3 {...repliDeLaListe(listeDesPhotos)} className="text-base font-semibold text-foreground">{title ?? t('title')}</h3>
           {hint ? (
             <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>
           ) : null}
@@ -404,6 +412,7 @@ export function MediaManager({
           {grid.map((item, index) => (
             <MediaTile
               key={item.id}
+              liste={listeDesPhotos}
               item={item}
               index={index}
               isCover={index === 0}
@@ -434,6 +443,7 @@ export function MediaManager({
 }
 
 interface MediaTileProps {
+  readonly liste: string;
   readonly item: MediaItem;
   readonly index: number;
   readonly isCover: boolean;
@@ -449,6 +459,7 @@ interface MediaTileProps {
 }
 
 function MediaTile({
+  liste,
   item,
   index,
   isCover,
@@ -466,6 +477,7 @@ function MediaTile({
 
   return (
     <li
+      {...cibleDeLigne(liste, item.id)}
       draggable
       data-testid="media-tile"
       data-index={index}
@@ -481,7 +493,7 @@ function MediaTile({
       }}
       onDragEnd={onDragEnd}
       className={cn(
-        'group relative overflow-hidden rounded-lg border border-border bg-muted',
+        'group relative overflow-hidden rounded-lg border border-border bg-muted outline-none focus-visible:ring-3 focus-visible:ring-ring',
         isDragging && 'opacity-40',
         isDropTarget && 'ring-2 ring-primary',
         isBusy && 'pointer-events-none opacity-60',

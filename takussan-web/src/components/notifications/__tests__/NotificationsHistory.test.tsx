@@ -66,6 +66,31 @@ describe('NotificationsHistory', () => {
     expect(getNotificationsMock).toHaveBeenLastCalledWith({ page: 2, perPage: 20, unread: false, aTraiter: false, familles: [] });
   });
 
+  it('P306.06 — pendant la lecture, « Suivante » garde le focus, inerte ; une seconde pression ne lit rien', async () => {
+    const user = userEvent.setup();
+    renderHistory();
+    await screen.findByText('Notification de la page 1');
+    let repondre: () => void = () => {};
+    getNotificationsMock.mockImplementationOnce((query: { page: number }) => new Promise((r) => (repondre = () => r(page(query.page, 3)))));
+    const suivante = screen.getByRole('button', { name: 'Suivante' });
+    suivante.focus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(suivante).toHaveAttribute('aria-disabled', 'true'));
+    // jsdom garde le focus sur un bouton `disabled`, le navigateur non : c'est l'attribut qui se juge.
+    expect(suivante).not.toBeDisabled();
+    await user.keyboard('{Enter}');
+    expect(getNotificationsMock).toHaveBeenCalledTimes(2);
+
+    repondre();
+    await screen.findByText('Notification de la page 2');
+    await waitFor(() => expect(suivante).not.toHaveAttribute('aria-disabled', 'true'));
+    expect(suivante).toHaveFocus();
+    await user.keyboard('{Enter}');
+    await screen.findByText('Notification de la page 3');
+    expect(suivante).toHaveFocus();
+    expect(suivante).toHaveAttribute('aria-disabled', 'true');
+  });
+
   it('filtre les non lues côté serveur et revient à la première page', async () => {
     renderHistory();
     await screen.findByText('Notification de la page 1');

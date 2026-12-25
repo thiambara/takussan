@@ -5,11 +5,12 @@ import { useTranslations } from 'next-intl';
 
 import { Cocher } from '@/components/journee/pieces';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { cibleDeLigne } from '@/lib/focus-de-ligne';
 import type { Report } from '@/lib/journee/journee';
 import type { TacheDeLaPage } from '@/lib/queries/taches';
 import { estFaite } from '@/lib/taches/taches';
 import { cn } from '@/lib/utils';
-import { useEcheanceEnClair } from './LigneDeTache';
+import { CASES_DES_TACHES, LISTE_DES_TACHES, useEcheanceEnClair } from './LigneDeTache';
 
 const REPORTS: readonly Report[] = ['demain', 'lundi', 'semaine'];
 
@@ -60,10 +61,10 @@ export function TableauDeTaches({ taches, maintenant, bloquee, modifiable, onCoc
             return (
               <tr key={tache.id} data-tache={tache.id} className="border-b border-border last:border-0">
                 <td className="w-12 pl-1">
-                  <Cocher faite={faite} disabled={bloquee(tache)} libelle={t(faite ? 'ligne.rouvrir' : 'ligne.cocher', { titre: tache.title })} onClick={() => onCocher(tache)} />
+                  <Cocher {...cibleDeLigne(CASES_DES_TACHES, tache.id)} faite={faite} disabled={bloquee(tache)} libelle={t(faite ? 'ligne.rouvrir' : 'ligne.cocher', { titre: tache.title })} onClick={() => onCocher(tache)} />
                 </td>
                 <td className="py-2 font-medium">
-                  <button type="button" onClick={() => onOuvrir(tache)} className={cn('rounded-md text-left outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring', faite && 'text-muted-foreground line-through')}>
+                  <button {...cibleDeLigne(LISTE_DES_TACHES, tache.id)} type="button" onClick={() => onOuvrir(tache)} className={cn('rounded-md text-left outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring', faite && 'text-muted-foreground line-through')}>
                     {tache.title}
                   </button>
                 </td>

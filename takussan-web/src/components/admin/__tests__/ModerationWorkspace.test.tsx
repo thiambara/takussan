@@ -629,6 +629,31 @@ describe('<ModerationWorkspace> — état d’URL (TCK-376)', () => {
     expect(derniereUrl().has('filter[reported]')).toBe(false);
   });
 
+  it('P306.06 — « Voir les N suivants » : inerte et focalisable pendant la lecture ; la file épuisée, le focus va au premier avis ajouté', async () => {
+    serveur = { high: [], low: plage(1, 45) };
+    const user = userEvent.setup();
+    render(wrap(<ModerationWorkspace />));
+    const bouton = await screen.findByRole('button', { name: 'Voir les 20 suivants' });
+    const servie = mockFetchQueue.getMockImplementation()!;
+    let repondre: () => void = () => {};
+    mockFetchQueue.mockImplementationOnce((...args: unknown[]) => new Promise((r) => (repondre = () => r(servie(...args)))));
+    bouton.focus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(bouton).toHaveAttribute('aria-disabled', 'true'));
+    expect(bouton).not.toBeDisabled();
+    const lectures = mockFetchQueue.mock.calls.length;
+    await user.keyboard('{Enter}');
+    expect(mockFetchQueue).toHaveBeenCalledTimes(lectures);
+    repondre();
+    await screen.findByTestId('moderation-queue-item-21');
+    await waitFor(() => expect(bouton).toHaveAccessibleName('Voir les 5 suivants'));
+    expect(bouton).toHaveFocus();
+
+    await user.keyboard('{Enter}');
+    const premier = await screen.findByTestId('moderation-queue-item-41');
+    await waitFor(() => expect(within(premier).getByRole('button')).toHaveFocus());
+  });
+
   it('« Voir les N suivants » lit la page suivante de la même file', async () => {
     serveur = { high: plage(1, 25, { niveau: 'high' }), low: [] };
     const user = userEvent.setup();

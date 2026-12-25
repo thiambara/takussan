@@ -2,13 +2,15 @@
 
 // TCK-2878 — le nom d'un garant, par la règle du nom affichable.
 import { nomAffichable } from '@/lib/identite';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { UserPlus, X } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Input, type ProfilDeChamp } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useAnnonce } from '@/hooks/useAnnonce';
+import { useFocusDemande } from '@/hooks/useFocusDemande';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { ApiError, codeMetierDe } from '@/lib/api';
 import { useAjouterUnGarant, useRetirerUnGarant, type GarantSaisi } from '@/lib/queries/candidature-et-bail';
@@ -58,19 +60,29 @@ export function GarantsDeLaCandidature({ booking }: { readonly booking: Booking 
   const t = useTranslations('bookings.fiche.garants');
   const messageDuRefus = useMessageDuRefus();
   const retirer = useRetirerUnGarant(booking.id);
+  const ajouter = useRef<HTMLButtonElement>(null);
+  const demanderLeFocus = useFocusDemande();
+  const { zone: zoneDAnnonce, annoncer } = useAnnonce();
   const [ouverte, setOuverte] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const garants = booking.guarantors ?? [];
+  // P306.04 — après un retrait, le focus va à « Ajouter un garant », jamais à la croix voisine, qui retire sans confirmer.
   const surRetirer = async (guarantorId: number) => {
+    const depuis = document.activeElement;
     setErreur(null);
     try {
       await retirer.mutateAsync({ guarantorId });
+      annoncer(t('annonceRetire'));
+      demanderLeFocus(() => ajouter.current, depuis);
     } catch (e) {
+      // La liste est relue sur un refus aussi : la ligne a pu partir.
+      demanderLeFocus(() => ajouter.current);
       setErreur(messageDuRefus(e));
     }
   };
   return (
     <div data-slot="garants-de-la-candidature" className="mt-3 border-t border-border pt-3">
+      {zoneDAnnonce}
       <p className="text-xs font-semibold uppercase tracking-surtitre text-muted-foreground">{t('titre')}</p>
       {garants.length > 0 ? (
         <ul className="mt-2 divide-y divide-border">
@@ -82,7 +94,7 @@ export function GarantsDeLaCandidature({ booking }: { readonly booking: Booking 
                   {nom}
                   {g.relationship_to_tenant ? <span className="text-muted-foreground"> · {g.relationship_to_tenant}</span> : null}
                 </span>
-                <Button type="button" variant="ghost" size="sm" aria-label={t('retirer', { nom })} onClick={() => void surRetirer(g.id)} disabled={retirer.isPending}>
+                <Button type="button" variant="ghost" size="sm" aria-label={t('retirer', { nom })} onClick={() => void surRetirer(g.id)} enAttente={retirer.isPending}>
                   <X className="size-4" aria-hidden="true" />
                 </Button>
               </li>
@@ -92,7 +104,7 @@ export function GarantsDeLaCandidature({ booking }: { readonly booking: Booking 
       ) : (
         <p className="mt-2 text-sm text-muted-foreground">{t('aucun')}</p>
       )}
-      <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => setOuverte(true)}>
+      <Button ref={ajouter} type="button" variant="outline" size="sm" className="mt-2" onClick={() => setOuverte(true)}>
         <UserPlus className="size-4" aria-hidden="true" />
         {t('ajouter')}
       </Button>

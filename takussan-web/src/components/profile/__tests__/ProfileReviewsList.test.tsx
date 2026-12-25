@@ -47,10 +47,13 @@ function mockFetch({
   authored = [],
   opportunities = [],
   received = page([]),
+  reponseRefusee = false,
 }: {
   authored?: unknown[];
   opportunities?: unknown[];
   received?: unknown;
+  /** Le POST d'une réponse rend un 500. */
+  reponseRefusee?: boolean;
 }) {
   const appels: Appel[] = [];
   const spy = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -66,6 +69,9 @@ function mockFetch({
             ? page(authored)
             : emptyPage;
 
+    if (reponseRefusee && init?.method === 'POST') {
+      return { ok: false, status: 500, json: async () => ({ message: 'non' }), text: async () => '{"message":"non"}' };
+    }
     return {
       ok: true,
       status: init?.method === 'POST' ? 201 : 200,
@@ -340,5 +346,39 @@ describe('<ProfileReviewsList> — boîte des avis reçus', () => {
     expect(post.url).toContain('/api/reviews/90/reply');
     expect(post.body).toEqual({ reply_content: 'Merci pour votre retour' });
     expect(prompt).not.toHaveBeenCalled();
+  });
+
+  describe('P306.05 — où va le focus quand la réponse se ferme', () => {
+    async function ouvrirLaReponse(options: { reponseRefusee?: boolean } = {}) {
+      mockFetch({ received: page([recu()]), ...options });
+      const user = userEvent.setup();
+      renderList(['agency_admin', 'customer']);
+      const carte = await screen.findByTestId('received-review-90');
+      const repondre = () => within(carte).getByRole('button', { name: 'Répondre' });
+      await user.click(repondre());
+      return { user, carte, repondre };
+    }
+
+    it.each([
+      ['publiée', 'Publier la réponse'],
+      ['annulée', 'Annuler'],
+    ])('%s : « Répondre »', async (_cas, bouton) => {
+      const { user, carte, repondre } = await ouvrirLaReponse();
+      await user.type(within(carte).getByLabelText('Votre réponse publique'), 'Merci');
+      within(carte).getByRole('button', { name: bouton }).focus();
+      await user.keyboard('{Enter}');
+      await waitFor(() => expect(repondre()).toHaveFocus());
+    });
+
+    it('refusée : la saisie reste ouverte, le focus dedans', async () => {
+      const { user, carte } = await ouvrirLaReponse({ reponseRefusee: true });
+      await user.type(within(carte).getByLabelText('Votre réponse publique'), 'Merci');
+      const publier = within(carte).getByRole('button', { name: 'Publier la réponse' });
+      publier.focus();
+      await user.keyboard('{Enter}');
+      await within(carte).findByRole('alert');
+      expect(publier).toHaveFocus();
+      expect(within(carte).getByLabelText('Votre réponse publique')).toHaveValue('Merci');
+    });
   });
 });

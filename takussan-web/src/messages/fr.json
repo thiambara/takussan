@@ -7712,7 +7712,8 @@
       "alertAria": "Alerte de « {name} »",
       "alertOff": "Aucune alerte : cette recherche ne vous prévient pas.",
       "alertChannels": "Alerte {channels}.",
-      "alertError": "Impossible de modifier l'alerte. Réessayez."
+      "alertError": "Impossible de modifier l'alerte. Réessayez.",
+      "annonceSupprimee": "Recherche supprimée"
     },
     "results": {
       "vide_titre": "Élargissez votre recherche",
@@ -13789,7 +13790,8 @@
           "last_name": "Ex. : Ndiaye",
           "phone": "77 123 45 67",
           "relationship_to_tenant": "Ex. : Père, employeur"
-        }
+        },
+        "annonceRetire": "Garant retiré"
       },
       "bienSupprime": "Ce bien a été supprimé : la demande ne peut plus être acceptée. Refusez-la pour prévenir le client.",
       "bienSupprimeSansAvis": "Ce bien a été supprimé : la demande ne peut plus être acceptée. Ce client n'a pas de compte : refusez-la, puis prévenez-le vous-même."
@@ -21945,7 +21947,8 @@
           "description": "Son adresse dans les liens est tirée du libellé et ne change plus ensuite.",
           "submitting": "Création…",
           "submit": "Créer l’équipement"
-        }
+        },
+        "annonceSupprimee": "Étiquette supprimée"
       },
       "propositions": {
         "filtre": "Filtrer les propositions",
@@ -23670,7 +23673,8 @@
     "cover": "Couverture",
     "delete_photo_aria": "Supprimer cette photo",
     "remove_file_aria": "Retirer {name}",
-    "take_photo": "Prendre une photo"
+    "take_photo": "Prendre une photo",
+    "annonceSupprimee": "Photo supprimée"
   },
   "ui": {
     "datePicker": {
@@ -27423,7 +27427,8 @@
       "reporterAria": "Reporter « {titre} »",
       "modifier": "Modifier",
       "modifierAria": "Modifier « {titre} »"
-    }
+    },
+    "annonceFaite": "Tâche marquée faite"
   },
   "accueil": {
     "metaAujourdhui": "Aujourd’hui",

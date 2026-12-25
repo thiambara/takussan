@@ -19,9 +19,11 @@ import {
 } from '@/components/ui/table';
 import { CreateDelegationDialog } from './CreateDelegationDialog';
 import { RevokeDelegationDialog } from './RevokeDelegationDialog';
+import { cibleDeLigne, repliDeLaListe } from '@/lib/focus-de-ligne';
 import { nomAffichable } from '@/lib/identite';
 import { useRoleDelegations } from '@/lib/queries/role-delegations';
 import { useCanAll } from '@/hooks/useCan';
+import { useFocusFinal } from '@/hooks/useFocusFinal';
 import { useFormatDate } from '@/i18n/hooks';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import {
@@ -151,6 +153,9 @@ function ordonne(
   });
 }
 
+/** P306.02 — le nom de la liste, pour le focus après une révocation. */
+const LISTE = 'delegations-de-role';
+
 interface RoleDelegationsSectionProps {
   readonly agencyId: number;
 }
@@ -183,6 +188,7 @@ export function RoleDelegationsSection({ agencyId }: RoleDelegationsSectionProps
 
   const [createOpen, setCreateOpen] = useState(false);
   const [pendingRevoke, setPendingRevoke] = useState<RoleDelegation | null>(null);
+  const focus = useFocusFinal(LISTE, 'declencheur');
 
   /**
    * L'instant de référence du rendu, et il n'est **pas** `Date.now()`.
@@ -238,7 +244,7 @@ export function RoleDelegationsSection({ agencyId }: RoleDelegationsSectionProps
     <section className="space-y-4" aria-labelledby="role-delegations-heading">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
-          <h2 id="role-delegations-heading" className="text-lg font-semibold text-foreground">
+          <h2 {...repliDeLaListe(LISTE, 1)} id="role-delegations-heading" className="text-lg font-semibold text-foreground">
             {t('heading')}
           </h2>
           <p className="max-w-2xl text-sm text-muted-foreground">{t('description')}</p>
@@ -257,7 +263,7 @@ export function RoleDelegationsSection({ agencyId }: RoleDelegationsSectionProps
         </div>
 
         {canDelegate ? (
-          <Button size="sm" onClick={() => setCreateOpen(true)}>
+          <Button {...repliDeLaListe(LISTE)} size="sm" onClick={() => setCreateOpen(true)}>
             <Plus className="mr-1 size-4" aria-hidden="true" />
             {t('actions.create')}
           </Button>
@@ -347,6 +353,7 @@ export function RoleDelegationsSection({ agencyId }: RoleDelegationsSectionProps
                     */}
                       {delegation.covers_absence && estDelegationRevocable(delegation.status) ? (
                         <Link
+                          {...cibleDeLigne(LISTE, delegation.id)}
                           href={
                             delegation.covers_absence.absent
                               ? `/app/agency/team?filter[absent]=1&membre=${delegation.covers_absence.absent.id}`
@@ -358,6 +365,7 @@ export function RoleDelegationsSection({ agencyId }: RoleDelegationsSectionProps
                         </Link>
                       ) : canDelegate && estDelegationRevocable(delegation.status) ? (
                         <Button
+                          {...cibleDeLigne(LISTE, delegation.id)}
                           variant="ghost"
                           size="sm"
                           // Le nom passe par l'étiquette accessible et non par
@@ -365,7 +373,10 @@ export function RoleDelegationsSection({ agencyId }: RoleDelegationsSectionProps
                           // empilés sont indiscernables pour un lecteur d'écran
                           // qui parcourt les commandes hors contexte.
                           aria-label={t('actions.revoke_named', { name: nomComplet(delegation) })}
-                          onClick={() => setPendingRevoke(delegation)}
+                          onClick={() => {
+                            focus.retenir(delegation.id);
+                            setPendingRevoke(delegation);
+                          }}
                         >
                           {t('actions.revoke')}
                         </Button>
@@ -389,6 +400,8 @@ export function RoleDelegationsSection({ agencyId }: RoleDelegationsSectionProps
         agencyId={agencyId}
         delegation={pendingRevoke}
         onClose={() => setPendingRevoke(null)}
+        onRevoked={focus.marquerPartie}
+        finalFocus={focus.finalFocus}
       />
     </section>
   );

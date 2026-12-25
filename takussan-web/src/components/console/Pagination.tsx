@@ -54,6 +54,8 @@ interface PaginationProps {
  *   contrôle rien ; l'afficher désactivé occupe une ligne et n'apprend rien.
  * - **La position est en `aria-live="polite"`** : à la navigation clavier, le changement de page
  *   ne déplace pas le focus, donc rien ne serait annoncé sans ça.
+ * - **Au bord, le bouton est inerte mais garde le focus** (P306.06) : la page qu'on vient de demander est souvent la
+ *   dernière, et un bouton `disabled` renverrait le clavier en haut du document.
  * - Elle **borne** ce qu'elle émet (`Math.max(1, …)` / `Math.min(lastPage, …)`) plutôt que de
  *   compter sur ses boutons désactivés : un appelant qui la piloterait au clavier ou par un test
  *   ne peut pas la faire sortir de l'intervalle.
@@ -80,6 +82,7 @@ export function Pagination({ page, lastPage, onChange, summary, className }: Pag
       variant="outline"
       size="sm"
       disabled={page <= 1}
+      focusableWhenDisabled
       onClick={() => onChange(Math.max(1, page - 1))}
     >
       <ChevronLeft aria-hidden />
@@ -92,6 +95,7 @@ export function Pagination({ page, lastPage, onChange, summary, className }: Pag
       variant="outline"
       size="sm"
       disabled={page >= lastPage}
+      focusableWhenDisabled
       onClick={() => onChange(Math.min(lastPage, page + 1))}
     >
       {t('next')}

@@ -242,7 +242,7 @@ describe('<PropertyModerationWorkspace> (TCK-376)', () => {
     await screen.findByTestId('property-queue-item-1');
 
     expect(screen.getByText('Page 3 sur 3')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /suivant/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /suivant/i })).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('AC2 — une file d’une seule page ne rend aucune pagination', async () => {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { ChevronRight, ListTodo, Loader2, Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -17,9 +17,13 @@ import { PanneauDroit } from '@/components/ui/panneau-droit';
 import { PuceDeFiltre, RangeeDePuces } from '@/components/ui/puce-de-filtre';
 import { Switch } from '@/components/ui/switch';
 import { useAuth } from '@/context/AuthContext';
+import { useAnnonce } from '@/hooks/useAnnonce';
+import { useFocusDemande } from '@/hooks/useFocusDemande';
+import { useFocusFinal } from '@/hooks/useFocusFinal';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useMinuteCourante } from '@/hooks/useMinuteCourante';
+import { cibleVoisine, controleDeLigne, lignesAffichees, placeDeLaLigne, premiereAjoutee, repliDeLaListe, type PlaceDansLaListe } from '@/lib/focus-de-ligne';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { nomAffichable } from '@/lib/identite';
 import { echeanceDuReport, type Report } from '@/lib/journee/journee';
@@ -41,7 +45,7 @@ import {
 import { cn } from '@/lib/utils';
 import { ChoixDansUneListe } from './ChoixDansUneListe';
 import { FicheDeTache, PiedDeFicheDeTache } from './FicheDeTache';
-import { LigneDeTache } from './LigneDeTache';
+import { CASES_DES_TACHES, LigneDeTache, LISTE_DES_TACHES } from './LigneDeTache';
 import { EnvoiDeNouvelleTache, NouvelleTache, type EtatDEnvoi, type Rattachement } from './NouvelleTache';
 import { TableauDeTaches } from './TableauDeTaches';
 
@@ -102,6 +106,9 @@ export function PageDesTaches({ etatInitial, ouvrirNouvelle = false, equipeVisib
   const liste = useListeDesTaches(etat);
   const comptes = useComptesDesTaches(etat);
   const cocher = useModifierTache();
+  const focusDeLaFiche = useFocusFinal(LISTE_DES_TACHES, 'ligne');
+  const demanderLeFocus = useFocusDemande();
+  const { zone: zoneDAnnonce, annoncer } = useAnnonce();
 
   const changer = (suivant: EtatDesTaches) => {
     setEtat(suivant);
@@ -111,13 +118,26 @@ export function PageDesTaches({ etatInitial, ouvrirNouvelle = false, equipeVisib
   const choisir = (pastille: Pastille) => changer({ ...etat, selection: basculer(etat.selection, pastille) });
   const selection: Selection = etat.selection;
 
+  // P306.04 — la ligne encore là garde sa case ; partie, la case voisine, sinon la pastille active.
+  const caseOuVoisine = (place: PlaceDansLaListe) => () => controleDeLigne(CASES_DES_TACHES, place.id) ?? cibleVoisine(place, LISTE_DES_TACHES);
+
   const basculerFaite = (tache: TacheDeLaPage) => {
+    const place = placeDeLaLigne(CASES_DES_TACHES, tache.id);
+    const terminee = !estFaite(tache);
     setErreur(null);
     setEnCours(tache.id);
     cocher.mutate(
-      { id: tache.id, status: estFaite(tache) ? 'open' : 'done' },
+      { id: tache.id, status: terminee ? 'done' : 'open' },
       {
-        onError: (e) => setErreur(messageErreur(e, t('echecCoche'))),
+        onSuccess: () => {
+          if (!terminee) return demanderLeFocus(caseOuVoisine(place), place.depuis);
+          annoncer(t('annonceFaite'));
+          demanderLeFocus(() => cibleVoisine(place, LISTE_DES_TACHES), place.depuis);
+        },
+        onError: (e) => {
+          setErreur(messageErreur(e, t('echecCoche')));
+          demanderLeFocus(caseOuVoisine(place), place.depuis);
+        },
         onSettled: () => setEnCours(null),
       },
     );
@@ -125,19 +145,32 @@ export function PageDesTaches({ etatInitial, ouvrirNouvelle = false, equipeVisib
 
   // TCK-2857 — « Reporter » en ligne : la nouvelle échéance, sans ouvrir la fiche.
   const reporter = (tache: TacheDeLaPage, r: Report) => {
+    const place = placeDeLaLigne(CASES_DES_TACHES, tache.id);
     setErreur(null);
     setEnCours(tache.id);
     cocher.mutate(
       { id: tache.id, due_at: echeanceDuReport(r, maintenant) },
       {
+        // Ligne encore là : le menu a déjà rendu le focus à son bouton, qui n'est pas perdu.
+        onSuccess: () => demanderLeFocus(caseOuVoisine(place)),
         onError: (e) => setErreur(messageErreur(e, t('echecCoche'))),
         onSettled: () => setEnCours(null),
       },
     );
   };
   const ouvrir = (tache: TacheDeLaPage, edition = false) => {
+    focusDeLaFiche.retenir(tache.id);
     setEnEdition(edition);
     setOuverte(tache);
+  };
+
+  // P306.06 — « Voir plus » garde le focus ; quand il épuise la liste, il le donne à la première tâche ajoutée.
+  const voirPlus = (bouton: HTMLElement) => {
+    const avant = lignesAffichees(LISTE_DES_TACHES);
+    const auClavier = document.activeElement === bouton;
+    void liste.fetchNextPage().then((r) => {
+      if (auClavier && !r.hasNextPage) demanderLeFocus(() => premiereAjoutee(LISTE_DES_TACHES, avant), bouton);
+    });
   };
 
   const lignes = liste.data?.pages.flatMap((p) => p.data) ?? [];
@@ -281,6 +314,7 @@ export function PageDesTaches({ etatInitial, ouvrirNouvelle = false, equipeVisib
 
   return (
     <PagePleineLargeur data-slot="page-des-taches" className="max-md:pb-8">
+      {zoneDAnnonce}
       <DeclarerEnTete
         titre={t('titre')}
         action={<ActionDEnTete libelle={t('nouvelle.titreFeuille')} icone={<Plus className="size-5" aria-hidden />} onClick={() => setNouvelle(true)} primaire />}
@@ -304,8 +338,8 @@ export function PageDesTaches({ etatInitial, ouvrirNouvelle = false, equipeVisib
       <div className="z-10 border-b border-border/70 bg-background max-md:sticky max-md:top-(--haut-colle) md:mt-5 md:border-0">
         <div className="md:flex md:items-center md:gap-2">
           <RangeeDePuces aria-label={t('pastilles.libelle')} className="md:min-w-0 md:flex-1 md:px-0">
-            {PASTILLES.map((p) => (
-              <PuceDeFiltre key={p} active={estActive(selection, p)} compte={p === 'all' ? undefined : comptes[p]} onClick={() => choisir(p)}>
+            {PASTILLES.map((p, i) => (
+              <PuceDeFiltre key={p} {...(estActive(selection, p) ? repliDeLaListe(LISTE_DES_TACHES, i) : null)} active={estActive(selection, p)} compte={p === 'all' ? undefined : comptes[p]} onClick={() => choisir(p)}>
                 {t(`pastilles.${p}`)}
               </PuceDeFiltre>
             ))}
@@ -360,7 +394,7 @@ export function PageDesTaches({ etatInitial, ouvrirNouvelle = false, equipeVisib
 
       {liste.hasNextPage ? (
         <div className="flex justify-center px-4 pt-4">
-          <Button type="button" variant="outline" disabled={liste.isFetchingNextPage} onClick={() => void liste.fetchNextPage()}>
+          <Button type="button" variant="outline" enAttente={liste.isFetchingNextPage} onClick={(e) => voirPlus(e.currentTarget)}>
             {t('voirPlus')}
           </Button>
         </div>
@@ -390,6 +424,7 @@ export function PageDesTaches({ etatInitial, ouvrirNouvelle = false, equipeVisib
           }
         }}
         titre={t('fiche.titreFeuille')}
+        finalFocus={focusDeLaFiche.finalFocus}
         pied={ouverte ? <PiedDeFicheDeTache tache={ouverte} onModifiee={setOuverte} /> : null}
       >
         {ouverte ? (
@@ -400,7 +435,10 @@ export function PageDesTaches({ etatInitial, ouvrirNouvelle = false, equipeVisib
             moi={moi}
             membres={membres.data ?? []}
             onModifiee={setOuverte}
-            onSupprimee={() => setOuverte(null)}
+            onSupprimee={() => {
+              focusDeLaFiche.marquerPartie();
+              setOuverte(null);
+            }}
             enEdition={enEdition}
           />
         ) : null}
@@ -454,6 +492,7 @@ function Feuille({
   onOpenChange,
   titre,
   pied,
+  finalFocus,
   children,
 }: {
   readonly panneau: boolean;
@@ -461,14 +500,16 @@ function Feuille({
   readonly onOpenChange: (open: boolean) => void;
   readonly titre: string;
   readonly pied: ReactNode;
+  /** P306.03 — où va le focus à la fermeture. */
+  readonly finalFocus?: ComponentProps<typeof PanneauDroit>['finalFocus'];
   readonly children: ReactNode;
 }) {
   return panneau ? (
-    <PanneauDroit open={open} onOpenChange={(o) => onOpenChange(o)} titre={titre} pied={pied}>
+    <PanneauDroit open={open} onOpenChange={(o) => onOpenChange(o)} titre={titre} pied={pied} finalFocus={finalFocus}>
       {children}
     </PanneauDroit>
   ) : (
-    <FeuilleDuBas open={open} onOpenChange={(o) => onOpenChange(o)} titre={titre} pied={pied}>
+    <FeuilleDuBas open={open} onOpenChange={(o) => onOpenChange(o)} titre={titre} pied={pied} finalFocus={finalFocus}>
       {children}
     </FeuilleDuBas>
   );

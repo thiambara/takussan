@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
 import { useTranslations } from 'next-intl';
 import { Loader2 } from 'lucide-react';
 
@@ -24,6 +25,8 @@ interface DeleteRoleDialogProps {
   readonly role: AgencyRole | null;
   readonly onCancel: () => void;
   readonly onDeleted: (role: AgencyRole) => void;
+  /** P306.02 — où va le focus à la fermeture (`useFocusFinal`). */
+  readonly finalFocus?: DialogPrimitive.Popup.Props['finalFocus'];
 }
 
 /** Le corps du 409 (`{message, profiles}`), quand la réponse en porte un. */
@@ -53,6 +56,7 @@ export function DeleteRoleDialog({
   role,
   onCancel,
   onDeleted,
+  finalFocus,
 }: DeleteRoleDialogProps) {
   const t = useTranslations('admin.roles');
   const tCommon = useTranslations('common.actions');
@@ -91,7 +95,7 @@ export function DeleteRoleDialog({
 
   return (
     <Dialog open={role !== null} onOpenChange={(next) => (!next ? onCancel() : undefined)}>
-      <DialogContent>
+      <DialogContent finalFocus={finalFocus}>
         <DialogHeader>
           <DialogTitle>
             {blocking ? t('remove.conflict_title') : t('remove.title')}

@@ -110,6 +110,40 @@ describe('<MediaManager>', () => {
     { id: 3, thumbnail: 't3', order: 3 },
   ];
 
+  it('P306.04 — photo supprimée : le focus va à la photo voisine, puis au titre ; la phrase attend la réponse', async () => {
+    let repondre: () => void = () => {};
+    const onDelete = vi.fn(() => new Promise<void>((r) => (repondre = r)));
+    render(withIntl(<MediaManager items={items} onUpload={vi.fn()} onReorder={vi.fn()} onDelete={onDelete} />));
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const vignettes = () => screen.getAllByTestId('media-tile');
+    const photo = (src: string) => vignettes().find((v) => v.querySelector('img')?.getAttribute('src') === src)!;
+    const supprimer = (src: string) => within(photo(src)).getByRole('button', { name: 'Supprimer cette photo' });
+
+    supprimer('t2').focus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(photo('t3')).toHaveFocus());
+    expect(screen.queryByText('Photo supprimée')).toBeNull();
+    await user.keyboard('{Enter}{Enter}');
+    expect(onDelete).toHaveBeenCalledTimes(1);
+    await act(async () => repondre());
+    expect(screen.getByText('Photo supprimée').closest('[role="status"]')).not.toBeNull();
+
+    supprimer('t3').focus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(photo('t1')).toHaveFocus());
+    await act(async () => repondre());
+    supprimer('t1').focus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(screen.getByRole('heading', { level: 3 })).toHaveFocus());
+  });
+
+  it('P306.04 — suppression refusée : la photo revient, aucune phrase', async () => {
+    render(withIntl(<MediaManager items={items} onUpload={vi.fn()} onReorder={vi.fn()} onDelete={vi.fn().mockRejectedValue(new Error('non'))} />));
+    await act(async () => fireEvent.click(within(screen.getAllByTestId('media-tile')[1]).getByRole('button', { name: 'Supprimer cette photo' })));
+    await waitFor(() => expect(screen.getAllByTestId('media-tile')).toHaveLength(3));
+    expect(screen.queryByText('Photo supprimée')).toBeNull();
+  });
+
   it('renders the grid and flags the first tile as cover', () => {
     render(withIntl(<MediaManager
         items={items}

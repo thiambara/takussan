@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
 import { useTranslations } from 'next-intl';
 import { Loader2 } from 'lucide-react';
 
@@ -25,6 +26,10 @@ interface RevokeDelegationDialogProps {
   /** `null` ferme le dialogue — même convention que `DeleteRoleDialog`. */
   readonly delegation: RoleDelegation | null;
   readonly onClose: () => void;
+  /** P306.02 — la révocation a réussi : la ligne reste, mais son bouton part. */
+  readonly onRevoked?: () => void;
+  /** P306.02 — où va le focus à la fermeture (`useFocusFinal`). */
+  readonly finalFocus?: DialogPrimitive.Popup.Props['finalFocus'];
 }
 
 /**
@@ -49,6 +54,8 @@ export function RevokeDelegationDialog({
   agencyId,
   delegation,
   onClose,
+  onRevoked,
+  finalFocus,
 }: RevokeDelegationDialogProps) {
   const t = useTranslations('admin.roles.role_delegations');
   const tCommon = useTranslations('common.actions');
@@ -81,14 +88,17 @@ export function RevokeDelegationDialog({
   const submit = () => {
     if (delegation === null) return;
     revoke.mutate(delegation.id, {
-      onSuccess: () => onClose(),
+      onSuccess: () => {
+        onRevoked?.();
+        onClose();
+      },
       onError: (err) => setEchec(err),
     });
   };
 
   return (
     <Dialog open={delegation !== null} onOpenChange={(next) => (!next ? onClose() : undefined)}>
-      <DialogContent>
+      <DialogContent finalFocus={finalFocus}>
         <DialogHeader>
           <DialogTitle>{t('revoke.title')}</DialogTitle>
           <DialogDescription>

@@ -62,7 +62,7 @@ describe('<PropertyPagination>', () => {
 
   it('borne à la dernière page — le bouton « suivant » y est désactivé', () => {
     render(withIntl(<PropertyPagination meta={meta({ current_page: 7 })} />));
-    expect(screen.getByRole('button', { name: /suivant/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /suivant/i })).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByRole('button', { name: /précédent/i })).toBeEnabled();
   });
 
@@ -73,7 +73,7 @@ describe('<PropertyPagination>', () => {
   it('affiche encore le résumé quand tout tient en une page', () => {
     render(withIntl(<PropertyPagination meta={meta({ current_page: 1, last_page: 1, total: 15 })} />));
     expect(screen.getByText(/15 résultats/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /suivant/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /suivant/i })).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('ne rend rien sur une page unique qui tient dans la plus petite densité', () => {

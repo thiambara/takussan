@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Check, Pencil, Phone, Trash2, TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
@@ -11,6 +11,7 @@ import { Cocher, GESTE, GESTE_CONTOUR } from '@/components/journee/pieces';
 import { Button } from '@/components/ui/button';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
 import { Input } from '@/components/ui/input';
+import { useFocusDemande } from '@/hooks/useFocusDemande';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { echeanceDuReport, type Report } from '@/lib/journee/journee';
@@ -54,6 +55,11 @@ export function FicheDeTache({ tache, maintenant, moi, membres, onModifiee, onSu
   const [date, setDate] = useState('');
   const [confirmer, setConfirmer] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
+  // P306.05 — ce qui se ferme rend le focus au bouton qui l'a ouvert.
+  const crayon = useRef<HTMLButtonElement>(null);
+  const boutonSupprimer = useRef<HTMLButtonElement>(null);
+  const boutonAnnuler = useRef<HTMLButtonElement>(null);
+  const demanderLeFocus = useFocusDemande();
 
   // P257.05 (ADR-0139) — les gestes sont ceux que l'API sert : le remplaçant d'un absent modifie sa tâche.
   const modifiable = tache.abilities?.update === true;
@@ -110,18 +116,24 @@ export function FicheDeTache({ tache, maintenant, moi, membres, onModifiee, onSu
             onSubmit={(e) => {
               e.preventDefault();
               const propre = titre.trim();
-              if (propre && propre !== tache.title) envoyer({ title: propre }, () => setTitre(null));
-              else setTitre(null);
+              const depuis = document.activeElement;
+              const fermer = () => {
+                setTitre(null);
+                demanderLeFocus(() => crayon.current, depuis);
+              };
+              if (propre && propre !== tache.title) envoyer({ title: propre }, fermer);
+              else fermer();
             }}
           >
             <Input profil="phrase" placeholder={t('titreExemple')} ref={(champ) => champ?.focus()} value={titre} onChange={(e) => setTitre(e.target.value)} aria-label={t('titre')} maxLength={255} />
-            <Button type="submit" size="sm" disabled={!titre.trim() || modifier.isPending}>
+            <Button type="submit" size="sm" disabled={!titre.trim()} enAttente={modifier.isPending}>
               {t('enregistrer')}
             </Button>
           </form>
         )}
         {modifiable && titre === null ? (
           <button
+            ref={crayon}
             type="button"
             aria-label={t('modifierLeTitre')}
             onClick={() => setTitre(tache.title)}
@@ -243,7 +255,7 @@ export function FicheDeTache({ tache, maintenant, moi, membres, onModifiee, onSu
             <Button
               type="button"
               variant="destructive"
-              disabled={supprimer.isPending}
+              enAttente={supprimer.isPending}
               onClick={() =>
                 supprimer.mutate(
                   { id: tache.id },
@@ -253,14 +265,26 @@ export function FicheDeTache({ tache, maintenant, moi, membres, onModifiee, onSu
             >
               {t('confirmerSuppression')}
             </Button>
-            <Button type="button" variant="ghost" onClick={() => setConfirmer(false)}>
+            <Button
+              ref={boutonAnnuler}
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                setConfirmer(false);
+                demanderLeFocus(() => boutonSupprimer.current, boutonAnnuler.current);
+              }}
+            >
               {t('annuler')}
             </Button>
           </div>
         ) : (
           <button
+            ref={boutonSupprimer}
             type="button"
-            onClick={() => setConfirmer(true)}
+            onClick={() => {
+              setConfirmer(true);
+              demanderLeFocus(() => boutonAnnuler.current, boutonSupprimer.current);
+            }}
             className="mt-3 flex h-11 items-center gap-2 rounded-md text-corps font-medium text-destructive outline-none focus-visible:ring-3 focus-visible:ring-ring"
           >
             <Trash2 className="size-4" strokeWidth={1.75} aria-hidden="true" />

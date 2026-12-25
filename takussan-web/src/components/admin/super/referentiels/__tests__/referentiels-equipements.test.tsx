@@ -163,9 +163,38 @@ describe('Équipements et tags — une action seulement si l’API la dit possib
     expect(actions.remove).toHaveBeenCalledWith(3);
     expect(await within(ligne(PISCINE)).findByText(/ne peut pas être supprimé/)).toBeInTheDocument();
 
+    // Le message peut se peindre avant la fin de l’envoi, qui tient le bouton inerte.
+    await waitFor(() => expect(within(ligne(PISCINE)).getByRole('button', { name: 'Supprimer Piscine' })).not.toHaveAttribute('aria-disabled', 'true'));
     actions.remove.mockResolvedValueOnce({ ok: true });
     await user.click(within(ligne(PISCINE)).getByRole('button', { name: 'Supprimer Piscine' }));
     await waitFor(() => expect(screen.queryByText('Piscine')).toBeNull());
+  });
+
+  it('P306.04 — supprimée : le focus va à « Renommer » de la voisine, sinon à l’onglet du genre ; la phrase est lue', async () => {
+    const user = userEvent.setup();
+    let repondre: () => void = () => {};
+    actions.remove.mockImplementationOnce(() => new Promise((r) => (repondre = () => r({ ok: true }))));
+    monter();
+    const supprimer = within(ligne(PISCINE)).getByRole('button', { name: 'Supprimer Piscine' });
+    supprimer.focus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(supprimer).toHaveAttribute('aria-disabled', 'true'));
+    expect(supprimer).not.toBeDisabled();
+    await user.keyboard('{Enter}');
+    repondre();
+
+    // Dernière des équipements : la précédente à l’écran.
+    await waitFor(() => expect(within(ligne(CLIM)).getByRole('button', { name: 'Renommer Clim' })).toHaveFocus());
+    expect(screen.getByText('Étiquette supprimée').closest('[role="status"]')).not.toBeNull();
+    await user.keyboard('{Enter}');
+    expect(actions.remove).toHaveBeenCalledTimes(1);
+
+    actions.remove.mockResolvedValueOnce({ ok: true });
+    await user.click(screen.getByRole('tab', { name: /Étiquettes des agences/ }));
+    await user.type(screen.getByLabelText('Chercher un nom'), 'rappeler');
+    within(ligne(A_RAPPELER)).getByRole('button', { name: 'Supprimer À rappeler' }).focus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(screen.getByRole('tab', { name: /Étiquettes des agences/ })).toHaveFocus());
   });
 
   it('renommer en ligne : Entrée envoie le nom, la ligne garde ses drapeaux et son compte', async () => {
@@ -182,6 +211,58 @@ describe('Équipements et tags — une action seulement si l’API la dit possib
     expect(await within(ligne(CLIM)).findByText('Climatiseur')).toBeInTheDocument();
     expect(within(ligne(CLIM)).getByText('3')).toBeInTheDocument();
     expect(within(ligne(CLIM)).getByRole('button', { name: 'Fusionner Climatiseur dans…' })).toBeInTheDocument();
+  });
+});
+
+describe('P306.05 — où va le focus quand le renommage se ferme', () => {
+  const renommer = (nom: string) => within(ligne(CLIM)).getByRole('button', { name: `Renommer ${nom}` });
+  const champ = () => within(ligne(CLIM)).getByLabelText('Nouveau nom de Clim');
+  async function ouvrir() {
+    const user = userEvent.setup();
+    monter();
+    await user.click(renommer('Clim'));
+    return user;
+  }
+
+  it.each([
+    ['Entrée', null],
+    ['« Enregistrer »', 'Enregistrer'],
+  ])('enregistré par %s : « Renommer »', async (_cas, bouton) => {
+    actions.update.mockResolvedValue({ ok: true, data: { id: 2, name: 'Climatiseur', slug: 'clim', type: 'amenity', icon: null, color: null, description: null } });
+    const user = await ouvrir();
+    await user.clear(champ());
+    await user.type(champ(), 'Climatiseur');
+    if (bouton) within(ligne(CLIM)).getByRole('button', { name: bouton }).focus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(renommer('Climatiseur')).toHaveFocus());
+  });
+
+  it.each([
+    ['Échap', null, '{Escape}'],
+    ['« Annuler »', 'Annuler', '{Enter}'],
+    ['Entrée, nom inchangé', null, '{Enter}'],
+  ])('fermé par %s : « Renommer »', async (_cas, bouton, touche) => {
+    const user = await ouvrir();
+    if (bouton) within(ligne(CLIM)).getByRole('button', { name: bouton }).focus();
+    await user.keyboard(touche);
+    await waitFor(() => expect(renommer('Clim')).toHaveFocus());
+    expect(actions.update).not.toHaveBeenCalled();
+  });
+
+  it('refusé : le champ reste ouvert, le focus sur « Enregistrer », inerte pendant l’envoi', async () => {
+    let repondre: () => void = () => {};
+    actions.update.mockImplementationOnce(() => new Promise((r) => (repondre = () => r({ ok: false, status: 422, message: 'Nom déjà pris' }))));
+    const user = await ouvrir();
+    await user.type(champ(), ' neuf');
+    const enregistrer = within(ligne(CLIM)).getByRole('button', { name: 'Enregistrer' });
+    enregistrer.focus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(enregistrer).toHaveAttribute('aria-disabled', 'true'));
+    expect(enregistrer).not.toBeDisabled();
+    repondre();
+    await screen.findByText('Nom déjà pris');
+    expect(enregistrer).toHaveFocus();
+    expect(champ()).toHaveValue('Clim neuf');
   });
 });
 

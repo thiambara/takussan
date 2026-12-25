@@ -7,10 +7,16 @@ import { useTranslations } from 'next-intl';
 import { isReachable, telHref, whatsappHref } from '@/components/crm/contact';
 import { IconeWhatsApp } from '@/components/crm/IconeWhatsApp';
 import { Cocher, ROND } from '@/components/journee/pieces';
+import { cibleDeLigne } from '@/lib/focus-de-ligne';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import type { TacheDeLaPage } from '@/lib/queries/taches';
 import { estFaite, groupeDe, issueDuBalayage } from '@/lib/taches/taches';
 import { cn } from '@/lib/utils';
+
+/** Le nom de la liste des tâches, pour le focus (P306.03) : le contrôle d'une ligne est le bouton qui l'ouvre. */
+export const LISTE_DES_TACHES = 'taches';
+/** La même liste, par la case à cocher de chaque ligne (P306.04). */
+export const CASES_DES_TACHES = 'cases-des-taches';
 
 /** Le prénom d'un client rattaché, pour « Appeler Awa » et le message WhatsApp. */
 export const prenomDe = (libelle: string) => libelle.split(' ')[0] ?? libelle;
@@ -111,8 +117,9 @@ export function LigneDeTache({ tache, maintenant, dense, enCours, onCocher, onOu
         style={dx !== 0 ? { transform: `translateX(${dx}px)` } : undefined}
         className={cn('relative flex items-center gap-1 py-2 pr-4', dense ? 'bg-card pl-1' : 'bg-background pl-1.5')}
       >
-        <Cocher faite={faite} disabled={enCours} libelle={t(faite ? 'rouvrir' : 'cocher', { titre: tache.title })} onClick={() => onCocher(tache)} />
+        <Cocher {...cibleDeLigne(CASES_DES_TACHES, tache.id)} faite={faite} disabled={enCours} libelle={t(faite ? 'rouvrir' : 'cocher', { titre: tache.title })} onClick={() => onCocher(tache)} />
         <button
+          {...cibleDeLigne(LISTE_DES_TACHES, tache.id)}
           type="button"
           onClick={() => onOuvrir(tache)}
           className="min-w-0 flex-1 rounded-md py-0.5 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring"

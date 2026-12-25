@@ -1,9 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { doublerLApi } from '@/test/api-simulee';
 import { withIntl } from '@/test/intl';
+import { rendre as rendreAvecLApi } from '@/test/rendu';
 import type { AgencyRole } from '@/types/agency-role';
 import { AgencyRolesConsole } from '../AgencyRolesConsole';
 
@@ -90,5 +92,51 @@ describe('<AgencyRolesConsole> — sans `roles.edit_custom`', () => {
     expect(screen.getByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
     expect(screen.getByTestId('agency-role-editor')).toBeInTheDocument();
     expect(screen.queryByText(LECTURE_SEULE)).toBeNull();
+  });
+});
+
+/** P306.02 — le focus après la suppression d’un rôle. Les vrais hooks, une API doublée au niveau de `fetch`. */
+describe('<AgencyRolesConsole> — le focus après une suppression', () => {
+  const api = doublerLApi();
+
+  async function ouvrirLaSuppression(nom: string, noms: readonly string[]) {
+    const vrai = await vi.importActual<typeof import('@/hooks/useApiQuery')>('@/hooks/useApiQuery');
+    useApiQuery.mockImplementation(vrai.useApiQuery);
+    const etat = { roles: noms.map((n, i) => role({ id: i + 1, name: n })) };
+    const id = etat.roles.find((r) => r.name === nom)!.id;
+    api.parDefaut({ data: { domains: [], total: 0, platform_reserved: [] } });
+    api.sur('GET', '/api/me/capabilities', { data: { agency_id: 1, capabilities: ['roles.create_custom', 'roles.delete_custom'] } });
+    api.sur('GET', '/api/agencies/1/roles', () => ({ data: etat.roles }));
+    api.sur('DELETE', `/api/agencies/1/roles/${id}`, () => {
+      etat.roles = etat.roles.filter((r) => r.id !== id);
+      return {};
+    });
+    rendreAvecLApi(<AgencyRolesConsole agencyId={1} />);
+    const user = userEvent.setup();
+    await user.click((await screen.findAllByRole('button', { name: 'Supprimer' }))[noms.indexOf(nom)]!);
+    return { user, dialogue: await screen.findByRole('dialog') };
+  }
+  const choisir = (nom: string) => screen.getByRole('button', { name: new RegExp(`^Sélectionner le rôle ${nom}`) });
+
+  it.each([
+    ['la suivante', 'Comptable', 'Négociateur'],
+    ['la précédente, pour la dernière', 'Stagiaire', 'Négociateur'],
+  ])('va à %s, sur le bouton qui l’ouvre', async (_cas, nom, voisin) => {
+    const { user, dialogue } = await ouvrirLaSuppression(nom, ['Comptable', 'Négociateur', 'Stagiaire']);
+    await user.click(within(dialogue).getByRole('button', { name: /^Supprimer/ }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(choisir(voisin)).toHaveFocus());
+  });
+
+  it('va à « Créer un rôle » quand il ne reste rien', async () => {
+    const { user, dialogue } = await ouvrirLaSuppression('Comptable', ['Comptable']);
+    await user.click(within(dialogue).getByRole('button', { name: /^Supprimer/ }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Créer un rôle' })).toHaveFocus());
+  });
+
+  it('annulé, revient au bouton d’origine', async () => {
+    const { user, dialogue } = await ouvrirLaSuppression('Négociateur', ['Comptable', 'Négociateur']);
+    await user.click(within(dialogue).getByRole('button', { name: 'Annuler' }));
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Supprimer' })[1]).toHaveFocus());
   });
 });
