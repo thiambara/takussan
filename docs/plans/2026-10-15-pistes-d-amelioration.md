@@ -10634,7 +10634,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un brouillon qui dit « numéro non vérifié » bloque l'assistant pour toujours une fois le numéro vérifié ailleurs
 - Réf : P305.04
-- Statut : retenu · autonome
+- Statut : fait · TCK-3589
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/onboarding/ServiceProviderOnboardingWizard.tsx:61-71`, `takussan-web/src/components/onboarding/AgentOnboardingWizard.tsx:82-102`, `takussan-web/src/components/onboarding/OwnerOnboardingWizard.tsx:58-68`, `takussan-web/src/components/onboarding/invite/AssistantDInvite.tsx:23-25`, `takussan-web/src/components/onboarding/invite/EtapeDuNumero.tsx:77-121`, `takussan-api/app/Http/Controllers/Api/Auth/PhoneVerificationController.php:86`
 - Constat :
@@ -10646,6 +10646,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; vrai assistant avec brouillon et actions simulés ; réponses de l'API par test PHP.
 - Piste : à la reprise, prendre `verified` du compte et jamais du brouillon ; traiter `phone.already_verified` comme une vérification faite. Garde : les deux brouillons ci-dessus, pour les trois assistants.
 - Mesure (2026-12-24, 77932777c, mesureur) : test Vitest temporaire (retiré ; les trois vrais assistants, brouillon et actions doublés) → compte vérifié et brouillon `verified: false` : l'écran 1 s'ouvre dans les trois, « Recevoir le code » affiche « Ce numéro est déjà vérifié. », l'écran ne bouge pas et n'offre que « Modifier » et « Recevoir le code » ; compte non vérifié et brouillon `verified: true` : l'écran 2 s'ouvre dans les trois en disant le numéro vérifié. test PHP temporaire (retiré ; routes réelles, base de test, limites de débit coupées, charge 4 à 5 sur 8 cœurs) → `send-otp` et `verify-otp` d'un compte vérifié : 422 `phone.already_verified`. Le constat tient, et vaut aussi pour l'agent et le bailleur, que l'explorateur n'avait pas joués ; l'échec final du cas inverse (code invalide) est lu dans `complete()`, non rejoué. Classement : A1, `etapeDInvite` écrit l'attendu (numéro vérifié → écran 2, non vérifié → écran 1, toujours) et le serveur reste seul juge ; le correctif prend `verified` du compte à la relecture (et le numéro du compte quand il est vérifié), relit l'utilisateur après une vérification réussie, et traite le code `phone.already_verified`, déjà rendu par l'action, comme une vérification faite.
+- Mesure (2026-12-25, b61866a84, implementeur) : tests écrits avant le correctif, trois vrais assistants : compte vérifié et brouillon `verified: false` → écran 1 ; compte non vérifié et brouillon `verified: true` → écran 2 ; `phone.already_verified` affiché en erreur → correctif : `verified` lu du compte seul, le code « déjà vérifié » passe l'étape, le compte se relit après la vérification ; ablation : 7 rouges, puis verts.
 
 ### L'agence ne sait pas que son invité a accepté sans prendre l'intervention
 - Réf : P305.05
