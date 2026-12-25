@@ -8066,7 +8066,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un collègue ne peut plus enregistrer un bien dont le quartier est une proposition en attente d'un autre
 - Réf : P312.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3656
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Geo/GeoAddressRules.php:18-43`, `takussan-api/app/Http/Requests/UpdatePropertyRequest.php:100`, `takussan-web/src/components/property-form/payload.ts:118-133`, `takussan-web/src/components/property-form/PropertyForm.tsx:107,232-250`
 - Constat :
@@ -8079,10 +8079,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : admettre l'identifiant que l'adresse porte déjà ; la règle garde le refus d'une proposition d'un autre sur une adresse qui ne l'a pas. Test : l'administrateur change le prix d'un tel bien → 200, quartier inchangé ; il désigne la même proposition sur un autre bien → 422.
 - Mesure (2026-12-25, 1412f110b, mesureur) : relu `GeoAddressRules::regles()`, ses deux appelants, `PropertyForm.tsx` (`toDefaults`), `payload.ts` (`blocAdresse`), `useApiForm.ts` et l'ADR-0062 § 5 ; test PHP temporaire (retiré ; base de test, renommage et fusion par le service de la console, charge 4 à 5 sur 8 cœurs) → proposition d'un agent, bien relu par l'administrateur de l'agence : l'identifiant lui est rendu, puis `PATCH` du prix avec l'adresse relue : 422 sur `address.geo_neighborhood_id`, prix inchangé ; sans l'identifiant : 200, rattachement gardé ; par l'auteur : 200. Écran non joué. Le constat tient en entier. Classement : A1, l'ADR-0062 § 5 veut que la proposition serve aussitôt son adresse, et l'API refuse la valeur qu'elle vient de rendre à un appelant autorisé à modifier le bien. Correctif attendu : à la modification, la règle admet aussi l'identifiant que l'adresse du bien porte déjà ; toute autre proposition d'un tiers reste refusée, à la création comme sur un autre bien.
+- Mesure (2026-12-25, 5a9763034, implementeur) : reproduit avant correctif : proposition d'un agent, adresse relue puis renvoyée par l'administrateur avec un nouveau prix → 422 sur `address.geo_neighborhood_id` ; depuis TCK-3633, l'écran d'édition n'envoie plus que les champs modifiés (lu), le refus restait pour l'API et pour un quartier renvoyé → la règle admet l'identifiant que l'adresse porte déjà ; `QuartierDejaPorteOuFusionneTest` : 200, rattachement gardé, même proposition sur un autre bien ou à la création 422 ; ablation rouge.
 
 ### Un quartier fusionné pendant qu'un brouillon ou une édition est ouverte fait refuser tout l'enregistrement
 - Réf : P312.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3656
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Geo/GeoAddressRules.php:28-30`, `takussan-api/app/Services/Geo/GeoAddressCanonicalizer.php:61-72`, `takussan-web/src/components/property-form/ChampsLieu.tsx:107-111`, `takussan-web/src/lib/publication/brouillon-local.ts:22-60`, `takussan-api/app/Console/Commands/PurgeOldWizardDrafts.php:19`
 - Constat :
@@ -8094,6 +8095,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : admettre un quartier fusionné et laisser le canoniseur le remplacer par sa cible, si celle-ci est approuvée ou à l'auteur ; côté front, oublier un identifiant absent de la liste une fois chargée et rapprocher de nouveau le texte. Test : fusion entre l'ouverture et l'envoi → 201 et 200, adresse sur la cible.
 - Mesure (2026-12-25, 1412f110b, mesureur) : relu `GeoAddressRules` (`merged_into_id` nul exigé), `GeoAddressCanonicalizer` (règle 3, « fusion suivie »), `ChampsLieu.tsx` (rapprochement seulement si l'identifiant est vide), `brouillon-local.ts` et `PurgeOldWizardDrafts` ; test PHP temporaire (retiré ; base de test, renommage et fusion par le service de la console, charge 4 à 5 sur 8 cœurs) → « Point E » fusionné dans « Fann », ancien identifiant envoyé : création 422, modification 422 ; même texte sans identifiant : 201, adresse sur « Fann ». Non mesuré par l'explorateur : une proposition refusée entre-temps, renvoyée par son auteur, rend aussi 422. Écran non joué. Le constat tient en entier. Classement : A1, le canoniseur est écrit pour suivre une fusion et la règle de validation l'en empêche. Correctif attendu : la règle juge la cible du quartier fusionné, dans la ville fournie, comme elle juge un quartier désigné directement ; un quartier refusé reste refusé côté API ; le formulaire, une fois la liste chargée, oublie un identifiant qui n'y figure pas et rapproche de nouveau le texte, sans marquer le champ comme modifié ; la proposition d'un collègue (P312.02) est absente de cette liste aussi, et son rattachement doit survivre.
+- Mesure (2026-12-25, 5a9763034, implementeur) : reproduit avant correctif : « Point E » fusionné dans « Fann », ancien identifiant renvoyé → 422 à la création et à la modification → la règle juge la cible dans la ville fournie, le canoniseur l'écrit : 201 et 200, adresse sur « Fann » ; un refusé reste 422 ; `ChampsLieu` oublie, une fois la liste lue, un identifiant qui n'y est pas, sans marquer le champ (3 cas) ; ablations rouges des deux côtés.
 
 ### Enregistrer un bien ouvert avant le renommage de son quartier l'en détache et peut le retirer du site
 - Réf : P312.04
