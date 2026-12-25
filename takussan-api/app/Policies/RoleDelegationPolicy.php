@@ -77,12 +77,15 @@ class RoleDelegationPolicy
     }
 
     /**
-     * Determine if the user can create a delegation in an agency.
-     * Same rules as viewAny.
+     * Créer une délégation : `viewAny`, et être soi-même agent ou admin actif de l'agence — la condition
+     * de sa mise en vigueur, administrateur principal compris.
+     *
+     * TCK-3645 (P311.06) — un bailleur qui tenait la capacité créait une délégation `active`, annoncée, et
+     * sans aucun effet. Lire et révoquer ne changent pas : il doit pouvoir fermer celle qu'il voit.
      */
     public function create(User $user, Agency $agency): bool
     {
-        return $this->viewAny($user, $agency);
+        return $this->viewAny($user, $agency) && RoleDelegation::peutVenirDe($user, (int) $agency->id);
     }
 
     /**
@@ -143,6 +146,6 @@ class RoleDelegationPolicy
             return false;
         }
 
-        return ! $touchesGrant || $this->viewAny($user, $absence->agency);
+        return ! $touchesGrant || $this->create($user, $absence->agency);
     }
 }
