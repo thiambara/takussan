@@ -5904,7 +5904,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Une adresse jamais vérifiée, posée sur un autre compte, ferme Google à son vrai titulaire
 - Réf : P296.07
-- Statut : validé — le fournisseur atteste l'adresse (`true`) et le compte qui la porte ne l'a jamais vérifiée : si ce compte a un numéro vérifié, l'adresse lui est retirée sous verrou, l'opération est journalisée et la personne avertie par SMS et dans l'application, puis le titulaire entre dans un compte à lui ; sans numéro vérifié → 409 de P296.01, rien ne change ; adresse vérifiée chez l'autre → 409 ; jamais de rattachement au compte de l'autre ; tests : les trois cas, et deux retours simultanés ; spec : ADR-0033, écrite ou amendée par la session
+- Statut : fait · TCK-3594
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Auth/OAuthProvisioningService.php:58-65`, `takussan-api/app/Http/Controllers/Api/Auth/AuthController.php:218-243`
 - Constat :
@@ -5916,6 +5916,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : à trancher : quand le fournisseur atteste l'adresse et que le compte qui la porte ne l'a jamais vérifiée, la lui retirer et l'en prévenir, ou garder le refus en le disant (P296.01). Test : adresse non vérifiée, puis vérifiée, chez l'autre compte.
 - Mesure (2026-12-24, 14ddaf304, mesureur) : relu `provision` (la collision ne regarde pas `email_verified_at`) et `AuthController::updateProfile` ; test temporaire (retiré ; base de test, charge 4 sur 8 cœurs, vrai pilote Socialite, réseau du fournisseur doublé), un compte sans e-mail pose `victime@x.sn` → 200, non vérifiée ; le titulaire arrive par Google, qui atteste l'adresse → 409. La part « à vérifier » est établie : réinitialiser le mot de passe de cette adresse → 200, puis se connecter → 200 dans le compte de l'autre, et Google reste refusé en 409. Le constat tient. Par comparaison, un numéro jamais vérifié ne réserve rien (ADR-0033 § 2) ; aucun texte ne le dit d'une adresse. Classement : V2, le correctif touche la défense contre la prise de compte ; et V3, il retire une donnée d'un compte. Recommandation : quand Google atteste l'adresse (`email_verified` à `true`, P296.05), la retirer du compte qui ne l'a jamais vérifiée seulement si ce compte a un numéro vérifié pour entrer, et l'en prévenir ; sinon, garder le 409 avec le message de P296.01.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 157 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V2 et V3 : à qui revient une adresse que son porteur n'a jamais vérifiée ».
+- Mesure (2026-12-25, 7ef75d5b3, implementeur) : reproduit avant correctif : adresse non vérifiée chez un compte au numéro vérifié → 409 pour le titulaire attesté par Google (4 tests rouges sur 11) → adresse retirée sous verrou, journalisée sans l'adresse, SMS et cloche, compte neuf ; sinon 409 et rien ne change, compte bloqué et connexion par téléphone éteinte compris ; `AdresseRendueASonTitulaireTest` (11 cas) vert, chaque condition ablatée → rouge. Deux retours simultanés simulés dans un seul processus
 
 ### L'échange avec Google ou Facebook n'a pas de délai, et un code refusé rend une erreur 500
 - Réf : P296.08
