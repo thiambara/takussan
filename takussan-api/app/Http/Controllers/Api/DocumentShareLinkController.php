@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Base\Controller;
+use App\Http\Requests\Api\OpenDocumentShareLinkRequest;
 use App\Http\Requests\Api\StoreDocumentShareLinkRequest;
 use App\Models\Document;
 use App\Models\DocumentShareLink;
@@ -63,7 +64,7 @@ class DocumentShareLinkController extends Controller
         return $this->json(['data' => $this->format($link, AuteurDuDocument::pour($document, $request->user()))], 201);
     }
 
-    public function show(Request $request, string $token): JsonResponse
+    public function show(OpenDocumentShareLinkRequest $request, string $token): JsonResponse
     {
         $password = $this->passwordFromBody($request);
         $link = $this->shareLinks->validate($token, $password);
@@ -89,7 +90,7 @@ class DocumentShareLinkController extends Controller
         ]);
     }
 
-    public function download(Request $request, string $token, PrivateMediaAccess $access): StreamedResponse|JsonResponse
+    public function download(OpenDocumentShareLinkRequest $request, string $token, PrivateMediaAccess $access): StreamedResponse|JsonResponse
     {
         $password = $this->passwordFromBody($request);
         $link = $this->shareLinks->validate($token, $password);
@@ -136,13 +137,10 @@ class DocumentShareLinkController extends Controller
      *
      * `input('password')` lisait aussi la query : le mot de passe voyageait dans
      * `GET /api/share/{t}?password=…`, donc dans l'historique, les journaux d'accès et l'en-tête
-     * `Referer`. Une URL qui le porte est refusée en 400 AVANT toute validation — l'accepter en
-     * l'ignorant laisserait croire à l'appelant qu'elle fonctionne.
+     * `Referer`. Une URL qui le porte est refusée en 400 par {@see OpenDocumentShareLinkRequest}.
      */
     private function passwordFromBody(Request $request): ?string
     {
-        abort_code_if($request->query->has('password'), 400, 'share_link.password_in_query');
-
         $password = $request->post('password');
 
         return is_string($password) ? $password : null;

@@ -6592,7 +6592,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un webhook signé dont le JSON est illisible est acquitté 200 : le paiement ou les messages sont perdus, et la ligne ne se rejoue pas
 - Réf : P301.02
-- Statut : validé — après la signature, un corps annoncé en JSON qui ne se décode pas n'est ni réparé ni traité : ligne `failed` avec un code propre, réponse 5xx pour que le fournisseur renvoie ; au même endroit pour tous les webhooks ; tests : le corps mesuré, Wave et WhatsApp → 5xx, ligne `failed`, rien d'écrit ; corps sain → inchangé ; spec : ADR-0051 § 4, écrite ou amendée par la session
+- Statut : fait · TCK-3649
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Payments/Drivers/WaveDriver.php:140-165`, `takussan-api/app/Services/Pont/Canaux/WhatsappCloud.php:244`, `takussan-api/app/Http/Controllers/Webhook/RadarWhatsappWebhookController.php:56`, `takussan-api/app/Models/IntegrationWebhookLog.php:129-143`
 - Constat :
@@ -6606,6 +6606,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : après la signature, un corps annoncé en JSON qui ne se décode pas est relu en remplaçant l'octet fautif, sinon fermé `failed` avec un code propre, donc rejouable et visible ; jamais 200. Le mettre au même endroit pour tous les webhooks. Test : le corps mesuré solde l'échéance, ou laisse une ligne `failed`.
 - Mesure (2026-12-24, 52de4175e, mesureur) : relu `WaveDriver::handleWebhook()`, `WhatsappCloud::lireWebhook()`, `RadarWhatsappWebhookController::process()` et `isReplayable()` ; webhooks signés joués par HTTP (test temporaire retiré, base de test, charge 16 à 53 sur 8 cœurs) → Wave, `business_name` à `\ud83d` seul ou à l'octet `E9` : 200, échéance `late`, ligne `processed`, `matched_count` nul, non rejouable ; témoin : 200, `paid`. WhatsApp, nom de profil à `\ud83d` : 200, aucun contact ni demande, et un « STOP » dans ce corps est bien perdu (témoin : `opted_out`), ce que le constat donnait à vérifier. Une nuance : la ligne WhatsApp porte `matched_count = 0`, donc elle est « non appariée » et rejouable, mais le rejeu relirait le même corps illisible (déduit). Radar et Orange Money non joués ; aucun vrai fournisseur observé. Classement : V1, la `Piste` laisse deux voies, et l'une solde une échéance depuis un corps modifié après signature. Recommandation : ne rien réparer ; un corps signé, annoncé en JSON et illisible, ferme la ligne `failed` avec un code propre et rend un 5xx, au même endroit pour tous les webhooks, pour que le fournisseur renvoie et que l'équipe le voie.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 174 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V1 : décide si un paiement s'écrit depuis un corps réparé, ou ce que répond l'API au fournisseur ».
+- Mesure (2026-12-25, 1412f110b, implementeur) : test HTTP avant correctif, neuf routes de webhook, corps signé et illisible → Wave, Lemon Squeezy (paquet) et WhatsApp 200, Orange Money et Lemon Squeezy (intégration) 422, SMS 404 → 500, ligne `failed`, `webhook.body_unreadable`, partout ; `WebhookAuCorpsIllisibleTest` : 18 verts, et 151 sur les classes voisines ; ablation des sept points d'appel : 1 à 6 rouges chacune.
 
 ### Un octet nul dans un champ gardé au journal fait échouer le webhook, et sa ligne reste « reçue » pour toujours
 - Réf : P301.03
@@ -6625,7 +6626,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un octet nul coupe un texte en silence : la réponse montre le texte entier, la base n'en garde que le début
 - Réf : P301.04
-- Statut : validé — un middleware global, à côté de `TrimStrings`, retire l'octet nul de toute entrée, sauf des mots de passe, refusés en 422 clair, et des webhooks signés, laissés tels quels ; un message reçu par un webhook est nettoyé au moment de l'écrire ; tests : message, client et demande de contact → texte entier et avis envoyé, recherche enregistrée → 201, mot de passe → 422, signature d'un webhook intacte
+- Statut : fait · TCK-3651
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/bootstrap/app.php` (aucun filtre d'entrée), `takussan-api/app/Services/Lead/ContactLeadService.php:323,606`, `takussan-api/app/Services/Pont/PontEntrant.php`
 - Constat :
@@ -6639,6 +6640,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : un middleware global, à côté de `TrimStrings`, qui retire l'octet nul des entrées, ou les refuse en 422 ; les webhooks signés à part (P301.03). Choisir l'un ou l'autre pour les mots de passe (P301.07). Test : message, client et demande de contact avec un octet nul → texte entier, avis envoyé.
 - Mesure (2026-12-24, 52de4175e, mesureur) : relu `bootstrap/app.php` (`trimStrings` et `convertEmptyStringsToNull`, aucun filtre d'octet nul) ; joué par HTTP hors transaction (test temporaire retiré, base de test, charge 16 à 53 sur 8 cœurs) → message `Avant\0apres` : 201, réponse entière, base `Avant` ; client : 201, base `Di` et `un`, et la réponse rend elle aussi `Di`, donc « la réponse montre le texte entier » vaut pour le message, pas pour le client ; demande de contact publique : 201, base coupée à `Bonjour`, 0 avis à l'agent contre 1 pour le témoin ; `POST /api/saved-searches` : 500 ; brouillon d'assistant : 500, témoin 201. Message WhatsApp entrant non rejoué. Classement : V7 et V2, la `Piste` propose de retirer ou de refuser, pour toutes les écritures à la fois, connexion comprise. Recommandation : un middleware global qui retire l'octet nul des textes, sauf dans les champs de mot de passe, où il est refusé en 422, et sauf dans les webhooks signés (P301.02, P301.03) ; parce qu'une personne n'en tape jamais et qu'un refus ne lui dirait rien d'utile.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 175 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V7 et V2 : retirer ou refuser l'octet nul dans toute saisie, mots de passe compris ».
+- Mesure (2026-12-25, 1412f110b, implementeur) : reproduit par HTTP → message, client et réponse WhatsApp coupés à l'octet, demande de contact sans avis (jsonb refusé), mots de passe non refusés pour ce motif (inscription : 500) ; après correctif : textes entiers, avis écrit, recherche et brouillon 201, sept écrans de mot de passe 422, message WhatsApp signé accepté et entier, toute route `webhook.journal` laissée telle quelle. Ablations : middleware 5 rouges, exception des mots de passe 7, règle 7, lecture du pont 1, du Radar 1.
 
 ### Une recherche en UTF-8 invalide rend 500 sur douze lectures, dont une publique
 - Réf : P301.05
@@ -6657,7 +6659,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un « STOP » entouré d'une marque invisible ou suivi d'un sélecteur d'émoji n'est pas entendu
 - Réf : P301.06
-- Statut : validé — les marques invisibles (`\p{Cf}`, `\p{Cc}`, sélecteurs de variante) sont retirées avant de comparer STOP, ARRÊT et START, dans une seule fonction pour le pont et le Radar ; tout autre texte reste un message ordinaire, « STOP 🛑 » compris ; tests : les formes mesurées coupent ou rouvrent l'accord, « stop svp » non ; spec : ADR-0132 § 3, écrite ou amendée par la session
+- Statut : fait · TCK-3653
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Pont/MotsDuConsentement.php:24`, `takussan-api/app/Services/Radar/Whatsapp/RadarWhatsappInbox.php:101-104`
 - Constat :
@@ -6670,10 +6672,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : retirer `\p{Cf}`, `\p{Cc}` et les sélecteurs de variante avant de comparer, dans une seule fonction pour le pont et le Radar. Test : les formes mesurées coupent l'accord.
 - Mesure (2026-12-24, 52de4175e, mesureur) : relu `MotsDuConsentement::effet()`, `RadarWhatsappInbox::isStop()` et ADR-0132 § 3 ; webhook signé du pont (test temporaire retiré, base de test, charge 16 à 53 sur 8 cœurs) → `STOP`, et `STOP` avec U+200E ou U+200B au bord : `opted_out` ; `STOP` suivi de U+FE0F, ou entre U+2068 et U+2069, et `ARRÊT` suivi de U+FE0F : contact `pending`, une demande créée ; `START` entre U+2068 et U+2069 : pas entendu non plus. `isStop()` appelée seule rend faux sur toutes ces formes, U+200E et U+200B compris. Quel clavier ajoute ces marques n'est pas établi. Classement : V3, l'ADR limite l'écart aux espaces, à la casse et à la ponctuation finale, et le même code rend aussi l'accord (`START`). Recommandation : retirer `\p{Cf}`, `\p{Cc}` et les sélecteurs de variante avant de comparer, pour STOP, ARRET et START, dans une fonction commune au pont et au Radar, et l'écrire dans l'ADR ; parce que la personne voit le mot seul, et qu'un refus manqué lui coûte plus qu'un mot de trop entendu.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 176 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V3 : élargit ce qui coupe ou redonne un accord WhatsApp, au-delà de la lettre d'ADR-0132 ».
+- Mesure (2026-12-25, 1412f110b, implementeur) : reproduit par le webhook signé → six formes à marque invisible sans effet au pont, trois au Radar ; après correctif, elles coupent ou rouvrent l'accord sans créer de message ni de prospect, « STOP 🛑 » et « stop svp » restent des messages. Ablations : nettoyage 7 rouges, exclusion des retours à la ligne 2.
 
 ### Petites améliorations : refus trompeurs et erreurs 500 sur des octets inattendus
 - Réf : P301.07
-- Statut : validé — 404 pour un slug à octet nul ; mot de passe à octet nul → 422 clair, à l'inscription comme à la réinitialisation ; relevé illisible → « Ce fichier contient des caractères illisibles. Réexportez-le en CSV. » ; 400 avec un code pour un corps JSON illisible, hors webhooks (P301.02) ; couper par caractères entiers au front ; un test par ligne ; texte français en `wo`
+- Statut : fait · TCK-3655 — reste : couper par caractères entiers le titre proposé dans `NoterUnEngagement.tsx` (front, hors de ce lot)
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Http/Controllers/Public/PublicAgencyController.php:324`, `takussan-api/app/Services/Public/AgentPublic.php:45`, `takussan-api/app/Http/Requests/Auth/RegisterRequest.php`, `takussan-api/app/Http/Requests/Accounting/StoreBankStatementRequest.php:35`, `takussan-web/src/components/messages/engagements/NoterUnEngagement.tsx:72`
 - Constat :
@@ -6686,6 +6689,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 - Piste : 404 pour un slug à octet nul ; règle de mot de passe sans octet nul ; un message propre au relevé (« contient des caractères non imprimables, réexportez-le ») ; 400 avec un code pour un corps JSON illisible, hors webhooks (P301.02) ; couper par caractères entiers au front. Un test par ligne.
 - Mesure (2026-12-24, 52de4175e, mesureur) : relu `PublicAgencyController::show()`, `AgentPublic::parSlug()`, `RegisterRequest`, `StoreBankStatementRequest` et `NoterUnEngagement` ; joué par HTTP hors transaction (test temporaire retiré, base de test, charge 16 à 53 sur 8 cœurs) → `public/agencies/dakar%00x` et `public/agents/dakar%00x` : 500, `public/properties/dakar%00x` : 404 ; inscription avec octet nul : 500 « Bcrypt hashing not supported », témoin 201 ; réinitialisation du mot de passe, que le constat n'avait pas jouée : 500 aussi ; aperçu d'un relevé CSV avec octet nul, `0x1A` final ou en UTF-16 sans marque : 422 « csv, txt, ofx », témoin 200 ; demande de contact en formulaire hors UTF-8 : 500 ; JSON à `\ud83d` : 422, tous les champs dits absents. Vitest : un `slice` au milieu d'un émoji donne `"ab\ud83d"` ; `NoterUnEngagement` coupe bien par `slice(0, TITRE_MAX)`, écran non joué. Classement : V7 et V2, trois points sur six demandent un texte, un code ou une règle de mot de passe. Recommandation : accorder l'ensemble tel que la `Piste` l'écrit ; octet nul refusé en 422 à l'inscription et à la réinitialisation ; au relevé, « Ce fichier contient des caractères non imprimables. Réexportez-le en CSV. » ; le 404 des slugs et la coupe par caractères entiers ne demandent, eux, aucun choix.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 175 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé ; statut précédent : « retenu · à valider — V7 et V2 : un message neuf au relevé bancaire, un code d'erreur neuf, et la règle des mots de passe ».
+- Mesure (2026-12-25, 1412f110b, implementeur) : reproduit → `agencies/dakar-immo%00x` : 200 et la fiche `dakar-immo` (PDO coupe le paramètre), relevés à octet nul, `0x1A` ou UTF-16 : refus de type, JSON à `\ud83d` : 422 « champs requis » ; après correctif : 404, message demandé à l'aperçu et à l'import, 400 `request.body_unreadable` hors webhooks ; mot de passe livré et testé par TCK-3651. Ablations : routes 1 rouge, relevé 1, JSON 1, exception des webhooks 17.
 
 ## Angle 302 — Réponses fabriquées dans les tests du front que l'API ne rend jamais
 
@@ -7908,7 +7912,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un bailleur peut supprimer ou dépublier le bien d'un autre bailleur, qu'il n'a le droit ni de lire ni de modifier
 - Réf : P311.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3643
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Policies/PropertyPolicy.php:172-228`, `takussan-api/app/Policies/PropertyPolicy.php:243-260`
 - Constat :
@@ -7921,6 +7925,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : pour le bien d'un autre, exiger le personnel de l'agence (`isStaffOf`), comme `update` ; pour le sien, garder la capacité. Test : un bailleur qui tient chaque capacité `properties.*`, sur le bien d'un autre, refusé à l'unité comme en lot.
 - Mesure (2026-12-25, d81d040c4, mesureur) : relu `PropertyPolicy` (`agencyGesture` et `publishAt` : capacité plus `isMemberOf`, qui compte le profil de bailleur ; `update` : `isStaffOf` pour le bien d'un autre) et l'ADR-0031 § 2 ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis simulés, charge 4 à 7 sur 8 cœurs), un bailleur au rôle personnalisé → bien d'un autre bailleur : fiche 403 et modification 403, mais `DELETE` 204 et bien supprimé avec `properties.delete`, `unpublish` 200 (brouillon) et `bulk-visibility` 200 (1 mis à jour) avec `properties.publish` ; sur son propre bien, les mêmes gestes passent ; au rôle système, 403 partout. Le constat tient en entier. Classement : A1, l'ADR-0031 § 2 écrit que les biens d'un autre bailleur lui sont étrangers, et `update` l'applique déjà. Correctif attendu : dans `delete` et `publish`, le bien dont l'appelant n'est pas le bailleur (`BailleurDuBien::est`, comme `update`) exige `isStaffOf` en plus de la capacité ; son propre bien, la création jugée par `publishAt` et la console ne changent pas.
+- Mesure (2026-12-25, 1412f110b, implementeur) : test HTTP avant correctif, bailleur dont le rôle personnalisé porte les capacités `properties.*` → `DELETE` du bien d'un autre bailleur : 204 → `delete` et `publish` exigent que le bien soit à l'appelant ou qu'il soit du personnel de l'agence ; `PropertyAuthorizationTest` : 22 verts ; ablation de chacune des deux conditions : 1 rouge.
 
 ### Qui n'est pas administrateur ne peut pas suspendre un administrateur, mais peut le retirer de l'agence ou le rétrograder
 - Réf : P311.02
@@ -7983,7 +7988,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Un bailleur qui tient « déléguer un rôle » crée des délégations qui ne donnent rien au délégué
 - Réf : P311.06
-- Statut : retenu · autonome
+- Statut : fait · TCK-3645
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Policies/RoleDelegationPolicy.php:56-86`, `takussan-api/app/Services/Permissions/RoleDelegationService.php`, `takussan-api/app/Models/RoleDelegation.php`
 - Constat :
@@ -7993,10 +7998,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : juger à la création la condition que juge la mise en vigueur, par le même prédicat. Test : tout auteur admis par la policy produit une délégation en vigueur.
 - Mesure (2026-12-25, d81d040c4, mesureur) : relu `RoleDelegationPolicy` (`create` rend `viewAny` : agence active et capacité en propre), `RoleDelegation::scopeEnVigueur` et `scopeAuteurEnPoste` (l'auteur a un profil actif d'agent ou d'administrateur) et l'ADR-0031, amendement du 2026-12-23, point 1 ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis simulés, charge 4 à 7 sur 8 cœurs) → bailleur avec `team.delegate_role` et `properties.publish`, délégation de `agent` puis de `owner` : 201, statut `active`, hors de `enVigueur()`, et le délégué ne tient pas `properties.publish` ; témoin, un agent qui tient les mêmes capacités : 201, en vigueur, et le délégué d'`agent` la tient. Même résultat inerte pour un administrateur principal qui n'a qu'un profil de bailleur. Le constat tient en entier. Classement : A1, l'ADR dit de qui une délégation peut venir, « administrateur principal compris », et refuser une délégation sans effet ne retire rien à personne. Correctif attendu : `create`, et le droit d'agir du remplaçant dans `updateAbsence`, exigent en plus de l'auteur la condition de `scopeAuteurEnPoste`, écrite une fois ; lire et révoquer restent sur `viewAny` ; `team.delegate_role` rejoint les capacités sans effet pour `owner` dans `CapabilityEffects`. Dans `RoleDelegationTest`, l'administrateur principal n'a qu'un profil de bailleur : lui donner celui d'administrateur.
+- Mesure (2026-12-25, 1412f110b, implementeur) : test HTTP avant correctif, bailleur au rôle personnalisé qui porte `team.delegate_role` → délégation 201, et de même pour l'absence qui donne le droit d'agir → `create` et `updateAbsence` exigent la condition de la mise en vigueur (`RoleDelegation::peutVenirDe`) ; dix classes de délégation, d'absence et de capacités : 135 verts ; ablations : 3 rouges, puis 1.
 
 ### Un bailleur qui tient « modifier l'agence » crée et supprime des alertes et des indicateurs qu'il ne peut pas lire
 - Réf : P311.07
-- Statut : retenu · autonome
+- Statut : fait · TCK-3647
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Policies/AgencyIndicatorPolicy.php:28-77`, `takussan-api/app/Http/Controllers/Api/KpiConfigController.php`, `takussan-api/app/Http/Controllers/Api/ThresholdAlertController.php`
 - Constat :
@@ -8006,6 +8012,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; requêtes HTTP de test.
 - Piste : le personnel exigé aussi à l'écriture ; `agency.update` rangée sans effet pour un bailleur. Test : lecture et écriture s'accordent pour cet acteur.
 - Mesure (2026-12-25, d81d040c4, mesureur) : relu `AgencyIndicatorPolicy` (`view` : personnel ; écriture : profil actif et `agency.update`), `AgencyPolicy::configure` et l'ADR-0031 § 1 et § 2 ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis simulés, charge 4 à 7 sur 8 cœurs), bailleur avec `agency.update` → alerte et indicateur créés (201, 201), alerte de l'agence modifiée 200 et supprimée 200, mais les deux listes 403 et la fiche de l'alerte 403 ; `PATCH` de l'agence 403 ; au rôle système, 403 partout ; témoin, un agent avec `agency.update` : 201, 200 et listes 200. Le constat tient en entier. Précision : le `PATCH` de l'agence est refusé à cet agent aussi, `configure` exige un administrateur ; ce point n'est pas propre au bailleur. Classement : A1, l'ADR-0031 donne le périmètre de l'agence à son personnel et au bailleur ce qui le désigne, et la lecture l'applique déjà. Correctif attendu : `managesIndicatorsOf` exige `staffAgencyId()` égal à l'agence, en plus de la capacité, l'administrateur principal et la console restant exceptés ; `agency.update` rejoint les capacités sans effet pour `owner` dans `CapabilityEffects`, ce que `CapabilityEffectsTest` exigera.
+- Mesure (2026-12-25, 1412f110b, implementeur) : test HTTP avant correctif, bailleur dont le rôle porte `agency.update` → les six écritures passent, les deux listes 403 → `managesIndicatorsOf` exige `staffAgencyId()` ; `AgencyIndicatorCapabilityTest`, `ThresholdAlertTest` et `CapabilityEffectsTest` : 31 verts ; ablation : 2 rouges.
 
 ### L'éditeur laisse cocher à un bailleur des capacités dont le geste lui est toujours refusé
 - Réf : P311.08

@@ -204,6 +204,14 @@ class RadarWhatsappReplyTest extends TestCase
         $this->assertSame('Annonceur : OUI', RadarConsent::query()->sole()->transcript);
     }
 
+    /** TCK-3651 (P301.04) — le corps signé passe tel quel ; la réponse rangée est entière. */
+    public function test_une_reponse_a_octet_nul_est_gardee_entiere(): void
+    {
+        $this->recevoir($this->corps([$this->texte("OUI\0 merci")]))->assertOk();
+
+        $this->assertSame('Annonceur : OUI merci', RadarConsent::query()->sole()->transcript);
+    }
+
     public function test_ac2_sans_contexte_la_reponse_va_au_dernier_message_envoye_par_l_api_a_ce_numero_et_jamais_a_un_message_manuel(): void
     {
         Bus::fake([VerifyRadarConsentReply::class]);
@@ -550,13 +558,13 @@ class RadarWhatsappReplyTest extends TestCase
         $this->assertEqualsCanonicalizing([$apres, $sansIssue], $this->app->make(RadarFollowUps::class)->pendingReplies()->pluck('id')->all());
     }
 
-    /** Exactement STOP, aux espaces, à la casse et à la ponctuation finale près ; tout autre texte reste une réponse à trancher. */
+    /** Exactement STOP, aux espaces, à la casse, à la ponctuation finale et aux marques invisibles près (TCK-3653) ; tout autre texte reste une réponse à trancher. */
     public function test_seul_un_texte_qui_vaut_exactement_stop_est_un_stop(): void
     {
-        foreach (['STOP', 'Stop.', 'stop !', '  sToP  ', 'STOP!!', 'Stop…'] as $texte) {
+        foreach (['STOP', 'Stop.', 'stop !', '  sToP  ', 'STOP!!', 'Stop…', "STOP\u{FE0F}", "\u{2068}STOP\u{2069}", "\u{200E}Stop\u{200B}."] as $texte) {
             $this->assertTrue(RadarWhatsappInbox::isStop($texte), $texte);
         }
-        foreach (['STOP svp', 'Non merci, stop', 'stopper', 'Arrêtez', 'S T O P', '.stop', 'OUI'] as $texte) {
+        foreach (['STOP svp', 'Non merci, stop', 'stopper', 'Arrêtez', 'S T O P', "ST\nOP", '.stop', 'STOP 🛑', "\u{2068}stop\u{2069} svp", 'Arrêt', 'OUI'] as $texte) {
             $this->assertFalse(RadarWhatsappInbox::isStop($texte), $texte);
         }
 

@@ -12,6 +12,7 @@ use App\Models\RadarClaimReminder;
 use App\Models\RadarConsent;
 use App\Models\RadarListing;
 use App\Models\RadarOutreach;
+use App\Services\Pont\MotsDuConsentement;
 use App\Services\Radar\AdvertiserRevocation;
 use App\Services\Radar\RadarAdvertiserDirectory;
 use Illuminate\Support\Facades\DB;
@@ -97,10 +98,10 @@ final class RadarWhatsappInbox
         return $text === '' ? null : $text;
     }
 
-    /** Le texte vaut-il exactement STOP, aux espaces, à la casse et à la ponctuation finale près. */
+    /** Le texte vaut-il exactement STOP : la règle du pont ({@see MotsDuConsentement::motSeul()}), pour ce seul mot. */
     public static function isStop(string $text): bool
     {
-        return preg_match('/^\s*stop\s*[.!?…]*\s*$/iu', $text) === 1;
+        return MotsDuConsentement::motSeul($text) === MotsDuConsentement::STOP;
     }
 
     /**

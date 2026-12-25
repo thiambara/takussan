@@ -7,6 +7,7 @@ use App\Models\Integration;
 use App\Services\Payments\Dto\CheckoutSession;
 use App\Services\Payments\Dto\PaymentEvent;
 use App\Services\Payments\Dto\PaymentStatus;
+use App\Services\Webhooks\CorpsDeWebhook;
 use App\Support\Logging\ProviderResponseContext;
 use App\Support\Logging\SafeExceptionContext;
 use Closure;
@@ -136,6 +137,7 @@ class WaveDriver implements PaymentDriverContract
         $signature = (string) $request->header('Wave-Signature', '');
 
         $this->verifySignature($request->getContent(), $signature, $secret);
+        CorpsDeWebhook::exigerLisible($request);
 
         $payload = $request->all();
         $eventType = (string) ($payload['type'] ?? '');

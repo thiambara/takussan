@@ -831,6 +831,10 @@ return [
         'range_too_wide' => 'The requested range exceeds the limit of :max “:granularity” intervals. Narrow the range or widen the granularity.',
         'report_unknown' => 'Unknown report.',
     ],
+    // TCK-3655 — un corps annoncé en JSON qui ne se décode pas.
+    'request' => [
+        'body_unreadable' => 'The request could not be read: send it again.',
+    ],
     'review' => [
         'agency_already_reviewed' => 'You have already reviewed this agency.',
         // TCK-2672 — a batch holding a review that is unknown, no longer pending, or outside the caller's perimeter.
@@ -992,6 +996,7 @@ return [
         'time_required' => 'This visit was requested for a time of day: set the time to confirm it.',
     ],
     'webhook' => [
+        'body_unreadable' => 'The notification body cannot be read: send it again.',
         'endpoint_gone' => 'This notification address is no longer in service: each integration now has its own.',
         'endpoint_unknown' => 'Unknown notification address.',
         'ip_allowlist_not_configured' => 'The allowed address list is not configured.',

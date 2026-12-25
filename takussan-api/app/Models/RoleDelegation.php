@@ -27,6 +27,13 @@ class RoleDelegation extends AbstractModel
      */
     public const ABSENCE_ROLE = 'absence_cover';
 
+    /**
+     * De qui une délégation peut venir : un agent ou un admin de l'agence (ADR-0031, amendement du
+     * 2026-12-23, point 1). Lu par la mise en vigueur ({@see self::scopeAuteurEnPoste()}) et par la
+     * création ({@see self::peutVenirDe()}).
+     */
+    private const PROFILS_DE_L_AUTEUR = [AgentProfile::class, AgencyAdminProfile::class];
+
     protected $fillable = [
         'user_id',
         'delegator_id',
@@ -193,7 +200,19 @@ class RoleDelegation extends AbstractModel
      */
     public function scopeAuteurEnPoste(Builder $query): Builder
     {
-        return $query->where(fn (Builder $q) => $this->aUnProfilActif($q, 'delegator_id', [AgentProfile::class, AgencyAdminProfile::class]));
+        return $query->where(fn (Builder $q) => $this->aUnProfilActif($q, 'delegator_id', self::PROFILS_DE_L_AUTEUR));
+    }
+
+    /**
+     * TCK-3645 (P311.06) — {@see self::scopeAuteurEnPoste()} jugé AVANT que la ligne existe : une
+     * délégation de cet auteur, dans cette agence, vaudrait-elle quelque chose ?
+     */
+    public static function peutVenirDe(User $auteur, int $agencyId): bool
+    {
+        return collect(self::PROFILS_DE_L_AUTEUR)->contains(fn (string $classe): bool => $classe::query()->active()
+            ->where('user_id', $auteur->id)
+            ->where('agency_id', $agencyId)
+            ->exists());
     }
 
     /** P275.03 — l'auteur a encore un profil d'agent ou d'admin dans l'agence, suspendu ou non. */

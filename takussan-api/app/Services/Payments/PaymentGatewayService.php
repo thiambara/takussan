@@ -38,6 +38,7 @@ use App\Services\Payments\Dto\PaymentStatus as PaymentDriverStatus;
 use App\Services\Payments\Dto\WebhookAuthority;
 use App\Services\Payout\ObservedRefundPayout;
 use App\Services\Payout\PayoutClawbacks;
+use App\Services\Webhooks\CorpsDeWebhookIllisible;
 use App\Services\Webhooks\WebhookJournal;
 use Carbon\Carbon;
 use Illuminate\Contracts\Encryption\DecryptException;
@@ -590,9 +591,16 @@ class PaymentGatewayService
      */
     public function handleWebhook(Integration $integration, Request $request): PaymentEvent
     {
-        $event = $this->driverFor($integration)
-            ->handleWebhook($request)
-            ->authenticatedBy(WebhookAuthority::of($integration));
+        try {
+            $event = $this->driverFor($integration)
+                ->handleWebhook($request)
+                ->authenticatedBy(WebhookAuthority::of($integration));
+        } catch (CorpsDeWebhookIllisible $e) {
+            // TCK-3649 — la signature a passé, le corps est illisible : une ligne authentifiée, donc `failed`.
+            app(WebhookJournal::class)->authenticated($integration);
+
+            throw $e;
+        }
 
         // TCK-602 (ADR-0051 §4) — la signature a passé : le journal le sait, et se rattache à
         // l'intégration QUI l'a validée (ADR-0046), plus à l'intégration globale du fournisseur.

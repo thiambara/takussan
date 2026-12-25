@@ -97,6 +97,29 @@ class AbsenceCoverDelegationTest extends ApiTestCase
         (new ProcessRoleDelegationsJob)->handle(app(RoleDelegationService::class));
     }
 
+    /**
+     * TCK-3645 (P311.06) — un bailleur devenu personnel par une délégation voit et déclare les absences,
+     * mais ne prête pas de rôle : la délégation liée, dont il serait l'auteur, n'accorderait rien.
+     */
+    public function test_un_bailleur_ne_donne_pas_le_droit_d_agir_au_remplacant(): void
+    {
+        $bailleur = User::factory()->withOwnerProfile($this->agency)->create(['two_factor_enabled' => true, 'two_factor_secret' => self::TEST_TWO_FACTOR_SECRET]);
+        $this->agency->update(['primary_admin_id' => $bailleur->id]);
+        RoleDelegation::factory()->create([
+            'user_id' => $bailleur->id,
+            'delegator_id' => $this->admin->id,
+            'agency_id' => $this->agency->id,
+            'role' => 'agent',
+        ]);
+
+        $this->declare($bailleur)->assertForbidden();
+
+        $absence = $this->declare($bailleur, ['substitute_can_act' => false])->assertCreated()->json('data.id');
+        $this->modifier($bailleur, $absence, ['substitute_can_act' => true])->assertForbidden();
+        $this->modifier($bailleur, $absence, ['reason' => 'Congés'])->assertOk();
+        $this->assertNull($this->cover($absence));
+    }
+
     public function test_ac1_deux_lignes_liees_et_le_droit_pendant_la_periode_seulement(): void
     {
         $this->assertFalse($this->substituteCanInvite(), 'précondition : un agent n\'invite pas');
