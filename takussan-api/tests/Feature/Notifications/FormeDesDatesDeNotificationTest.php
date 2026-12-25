@@ -180,6 +180,7 @@ class FormeDesDatesDeNotificationTest extends TestCase
 
     public function test_les_visites(): void
     {
+        $this->freezeSecond(); // TCK-3652 — confirmée 24 h pile avant : une seconde de moins, et ce rappel n'est pas dû
         $visit = PropertyVisit::factory()->create([
             'property_id' => $this->property->id,
             'agent_id' => $this->agent->id,

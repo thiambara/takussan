@@ -3859,13 +3859,14 @@ d'`invitations:expire`, `commitments:signal`, `payouts:send-owner-statements`, l
 
 ### Un rappel de visite manqué ne se rattrape pas
 - Réf : P282.09
-- Statut : validé — le rappel de 24 h se rattrape pendant 3 h au plus après son heure, celui de 1 h jusqu'à 15 minutes avant la visite ; une visite confirmée moins de 24 h avant ne reçoit que celui de 1 h ; jamais deux fois le même ; `SendTaskDueReminders` ne change pas ; tests : passage manqué puis repris dans la borne → un rappel, au-delà → aucun, visite confirmée 5 h avant → celui de 1 h seul
+- Statut : fait · TCK-3652
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Jobs/SendPropertyVisitReminders.php`
 - Constat :
   - Reste de P282.04, dont l'isolation est livrée (TCK-3346) : une visite dont la fenêtre de dix minutes est passée ne reçoit plus son rappel (mesuré, P282.04).
 - Piste : rattraper, avec une borne par rappel. Garde : passage manqué, puis passage suivant → un seul rappel.
 - Mesure (2026-12-25, 1672c5c40, humain) : validé par le porteur le 2026-12-25 (« Ok, je valide tout »), décision 169 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; aucun test lancé.
+- Mesure (2026-12-25, ffcc086a6, implementeur) : passage repris 21 h avant, puis 15 minutes avant la visite → aucun rappel avant correctif, un seul après ; une minute plus tard, aucun ; confirmée 22 h ou 5 h avant → celui de 1 h seul ; un passage toutes les cinq minutes sur les deux bornes → deux rappels (`RappelDeVisiteRattrapeTest`) ; une visite déplacée moins de 24 h avant suit la même règle ; 91 tests ciblés verts ; sept ablations, toutes rouges.
 
 ## Angle 283 — Réglage d'argent d'une agence changé alors que des pièces sont ouvertes
 
@@ -7777,7 +7778,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### La seconde route de rôle rétrograde l'administrateur principal et rend un profil actif à un membre suspendu
 - Réf : P310.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3644
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/AgencyMemberRoleController.php:31-121`, `takussan-api/app/Http/Controllers/Api/UserRoleController.php:101-125`, `takussan-api/routes/api/agencies.php:55,58`
 - Constat :
@@ -7790,10 +7791,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; tests HTTP.
 - Piste : une seule règle dans un service, appelée par les deux contrôleurs ; ou retirer les deux routes sans appelant. Garde : un test qui joue les mêmes cas par chaque porte et compare les verdicts, comme `DeuxPortesDuRetraitTest`.
 - Mesure (2026-12-25, 041a15e5d, mesureur) : relu `AgencyMemberRoleController::update` (seuls l'agence individuelle, l'appartenance, `OctroiDeRole` et le dernier administrateur y sont jugés) et `UserRoleController::assertRoleChangeable` ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis et disques simulés, charge 6 à 10 sur 8 cœurs), second administrateur, trois routes → principal vers `agent` : 422 `user.role_primary_admin` par `users/{u}/role`, 200 par `PUT members/{u}/role` et par `PATCH members/{u}`, profil d'administrateur retiré, `primary_admin_id` inchangé, et il peut encore `changeMemberRole` ; agent suspendu vers `agency_admin` : 422 `user.role_member_not_active` d'un côté, 200 et profil `active` des deux autres. `grep` sous `takussan-web/src` hors tests : aucun appelant de ces deux routes. Le constat tient en entier. Classement : A1, les refus sont ceux que le porteur a accordés pour P03.01 (TCK-664 : administrateur principal, dernier administrateur, soi-même, membre non actif), et aucun appelant connu n'y perd un droit. Correctif attendu : `assertRoleChangeable` sort dans un service que les deux contrôleurs appellent, avec les mêmes codes `user.role_*` ; les routes restent ; un test joue les mêmes cas par les trois routes. La suppression du profil de bailleur (P310.01) et la sortie de l'équipe (P310.02) n'en font pas partie.
+- Mesure (2026-12-25, ffcc086a6, implementeur) : par la route des membres, avant correctif : administrateur principal vers `agent` 200, agent suspendu vers `agency_admin` 200 ; après, 422 `user.role_primary_admin` et `user.role_member_not_active` par les deux routes, avec les mêmes codes pour soi-même et le dernier administrateur (`DeuxPortesDuRoleTest`) ; 100 tests ciblés verts ; quatre ablations, une par refus, deux rouges chacune. Les routes jumelles relèvent de P310.10.
 
 ### `PUT /api/users/{u}/role` donne un second administrateur à une agence individuelle, ce que l'autre route refuse
 - Réf : P310.04
-- Statut : retenu · autonome
+- Statut : fait · TCK-3644
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/UserRoleController.php:39-65`, `takussan-api/app/Http/Controllers/Api/AgencyMemberRoleController.php:36-60`, `takussan-api/app/Support/AgencyKindGuard.php`
 - Constat :
@@ -7804,10 +7806,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; tests HTTP.
 - Piste : le même garde dans la règle commune de P310.03, et ce cas ajouté à `TeamFormationBoundaryTest`.
 - Mesure (2026-12-25, 041a15e5d, mesureur) : relu `UserRoleController::update` (aucun appel à `AgencyKindGuard`), `AgencyMemberRoleController::update` (`ensureCanFormTeam` en tête), `TeamFormationBoundaryTest` (ne vise pas `users/{u}/role`) et `docs/features.md:543` (« un seul `agency_admin` » en agence `individual`) ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis et disques simulés, charge 6 à 10 sur 8 cœurs), bailleur d'une agence individuelle promu par l'hôte → `members/{u}/role` 403 `agency.individual_no_team`, un administrateur ; `users/{u}/role` 200, deux administrateurs actifs. Le constat tient en entier ; l'écran de l'équipe est bien fermé à l'hôte, mais par `garderPageAdmin` et non par `ensureStandardAgencyOrRedirect` (lu, `app/agency/team/page.tsx`). Classement : A1, la règle est écrite dans la spec et `AgencyKindGuard` en est la seule définition (TCK-449) ; aucun écran n'offre ce geste à une agence individuelle. Correctif attendu : `AgencyKindGuard::ensureCanFormTeam` sur l'agence visée dans `UserRoleController::update`, avant toute écriture, même 403 `agency.individual_no_team`, et le cas ajouté à `TeamFormationBoundaryTest`.
+- Mesure (2026-12-25, ffcc086a6, implementeur) : agence individuelle, agent promu par l'hôte : `users/{u}/role` rendait 200, il rend 403 `agency.individual_no_team`, sans profil d'administrateur créé (`TeamFormationBoundaryTest`) ; le garde retiré du service, ce test rougit.
 
 ### Une photo ajoutée ou retirée par `/api/media` évite la file de modération de l'agence
 - Réf : P310.05
-- Statut : retenu · autonome
+- Statut : fait · TCK-3646
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/MediaController.php:25-83`, `takussan-api/app/Http/Controllers/Api/PropertyMediaController.php:62-66,167-180`, `takussan-api/app/Services/Property/PropertyRewriteModeration.php`
 - Constat :
@@ -7820,6 +7823,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; tests HTTP.
 - Piste : refuser un bien à la route générique, qui a sa route propre ; ou appliquer la réécriture là où le média s'écrit, pour les deux portes. Test : les deux gestes par les deux portes, même statut du bien.
 - Mesure (2026-12-25, 041a15e5d, mesureur) : relu `MediaController::store` et `destroy` (aucun appel à `PropertyRewriteModeration`), `PropertyMediaController` (appel après l'ajout et après le retrait) et l'amendement du 2026-11-16 d'ADR-0043 (« une photo ajoutée ou supprimée ») ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis et disques simulés, charge 6 à 10 sur 8 cœurs), agence `moderation_required`, agent, bien en ligne et approuvé → `properties/{p}/media` : ajout 201 et retrait 204, `pending_review`, approbation effacée ; `/api/media` : ajout 201 et retrait 204, bien `available` et toujours approuvé. `grep` sous `takussan-web/src` : `POST /api/media` pour le seul logo d'agence, `DELETE` sans appelant. Le constat tient en entier. Classement : A1, l'effet attendu d'une photo ajoutée ou retirée est écrit dans l'ADR-0043, quelle que soit la porte. Correctif attendu : dans `MediaController::store` et `destroy`, quand le média est de la collection `photos` d'un bien, appeler `PropertyRewriteModeration::afterOffColumnRewrite` après l'écriture ; ni route retirée ni cible refusée ; test des deux gestes par les deux portes, même statut du bien.
+- Mesure (2026-12-25, ffcc086a6, implementeur) : bien en ligne et approuvé, agent : par `/api/media`, une photo ajoutée puis une photo retirée laissaient le bien `available` (deux tests rouges) ; après correctif, `pending_review` et approbation effacée, comme par la route du bien ; une pièce `documents` et la photo d'un modérateur ne changent rien (`PropertyRewriteModerationTest`) ; 50 tests ciblés verts ; trois ablations, un rouge chacune.
 
 ### `DELETE /api/media/{m}`, sans appelant, efface des justificatifs qu'aucun écran ne permet de retirer
 - Réf : P310.06
@@ -7855,7 +7859,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Refuser un avis par `POST /api/reviews/{r}/reject` ne demande aucun motif et ne dit pas qui a refusé
 - Réf : P310.08
-- Statut : retenu · autonome
+- Statut : fait · TCK-3648
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/ReviewController.php:251-272,520-536`, `takussan-api/app/Services/Review/ReviewModerationService.php:29-47,99-120`, `takussan-api/app/Http/Requests/Api/ModerateReviewRequest.php:41-52`, `takussan-api/routes/api/properties.php:107-108`
 - Constat :
@@ -7866,6 +7870,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; tests HTTP.
 - Piste : retirer les deux routes, que `moderate` et `moderate-batch` couvrent. Leurs tests passent sur `moderate`.
 - Mesure (2026-12-25, 041a15e5d, mesureur) : relu `ReviewController::approve` et `reject` (service appelé directement, sans motif ni verrou), `ReviewModerationService::moderate` (transaction, `lockForUpdate`) et `ModerateReviewRequest` (`reason_code` exigé hors `approve`) ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis et disques simulés, charge 6 à 10 sur 8 cœurs), administrateur d'agence, avis en attente → `moderate` `{decision: hide}` sans motif 422, avis inchangé ; `reject` 200, avis `rejected`, `metadata` nul, aucune ligne de journal ; `approve` 200, aucune ligne non plus. `grep` : aucun appelant sous `takussan-web/src` ni dans `app/`, seuls des tests ; l'écran passe par `moderate` et `moderate-batch`. Le constat tient ; précision : `moderate` ne journalise pas non plus un refus motivé, il en garde l'auteur et le motif dans `metadata` (lu). Course non jouée. Classement : A3, deux routes sans appelant des deux côtés, dont `PATCH …/moderate` couvre les deux décisions sous la même policy. Correctif attendu : retirer les routes `reviews.approve` et `reviews.reject`, leurs deux méthodes de contrôleur et leurs lignes de `ProtectedActions` ; garder les méthodes du service, que `moderate` appelle ; passer leurs tests sur `moderate`, avec un motif pour le refus.
+- Mesure (2026-12-25, ffcc086a6, implementeur) : `RoutesEnDoubleRetireesTest` rouge tant que `reviews.approve` et `reviews.reject` étaient servies ; routes, méthodes et lignes de `ProtectedActions` retirées, leurs tests passés sur `moderate` ; un refus garde son auteur et son motif (`ReviewModerationQueueTest`) ; 115 tests ciblés verts.
 
 ### Terminer une intervention par `PUT …/status` saute la relecture du coût au-delà du plafond du bailleur
 - Réf : P310.09
@@ -7883,7 +7888,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Petites améliorations : routes jumelles et réponses qui diffèrent
 - Réf : P310.10
-- Statut : retenu · autonome
+- Statut : fait · TCK-3650 — reste : `DELETE /api/profiles/{p}`, qui retire par le même service, ignore `open_invitations` et `revoke_share_links` et rend 204 sans bilan
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/routes/api/agencies.php:51-58`, `takussan-api/app/Http/Controllers/Api/AgentProfileController.php:74-86`, `takussan-api/app/Http/Controllers/Api/AgencyController.php:224-234`
 - Constat :
@@ -7893,6 +7898,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; `route:list` ; recherche des chemins sous `takussan-web/src`.
 - Piste : retirer les jumelles sans appelant avec celles de P310.03, et un seul code par refus.
 - Mesure (2026-12-25, f06b543ee, mesureur) : relu `routes/api/agencies.php`, `AgencyController::removeAgent`, `AgentProfileController::destroy`, `AgentInvitationService::remove`, `UserRoleController` et `AgencyMemberRoleController` ; `grep` sous `takussan-web/src` : le front retire par `DELETE members/{u}` seul (`agent-crm.ts:391`, `agency-members.ts:29`), aucun appelant de `DELETE agents/{u}`, `PATCH members/{u}`, `PUT members/{u}/role` ni `DELETE /api/profiles/{p}` ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis simulés, charge 9 à 11 sur 8 cœurs) → `DELETE members/{u}` et `DELETE agents/{u}` : même 200 avec bilan, même 422 sur un `open_invitations` inconnu ; `DELETE /api/profiles/{p}` : 204 sans corps dans les deux cas, valeur inconnue comprise ; changer son propre rôle : 422 `user.role_change_self` par `users/{u}/role`, 403 `agency_role.own_assignment` par les deux autres ; dernier administrateur : 422 `user.role_last_admin` ou 422 `agency_member.cannot_remove_last_admin`. Le constat tient en entier. Classement : A3, deux alias sans appelant qui servent la même méthode que leur route gardée. Correctif attendu : retirer `DELETE agencies/{a}/agents/{u}` et `PATCH agencies/{a}/members/{u}`, garder `DELETE members/{u}` et `PUT members/{u}/role` (nommée par l'ADR-0031) ; dans `RoutesEnDoubleRetireesTest`, les deux alias entrent dans `RETIREES` et le premier quitte `RESTENT` ; `ecritures-rangees.txt` et les tests qui appellent les alias suivent. Le code unique des refus de rôle relève du correctif de P310.03, dont le test par trois routes en joue alors deux. À écrire en reste : `DELETE /api/profiles/{p}`, qui ignore les options du retrait (il sert aussi une invitation sans compte, et `DeuxPortesDuRetraitTest` le garde).
+- Mesure (2026-12-25, ffcc086a6, implementeur) : `RoutesEnDoubleRetireesTest` rouge tant que `DELETE agencies/{a}/agents/{u}` et `PATCH agencies/{a}/members/{u}` étaient servies ; les deux alias retirés, leurs tests passés sur la route gardée ; 72 tests ciblés verts. Le code unique des refus de rôle est livré par TCK-3644 (soi-même, dernier administrateur).
 
 ## Angle 311 — Rôle personnalisé de bailleur ou de prestataire qui porte des capacités du personnel
 

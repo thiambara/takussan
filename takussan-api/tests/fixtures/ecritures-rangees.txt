@@ -3,7 +3,6 @@
 # Une route neuve s'ajoute ici avec son rang ; `personne` et `objet` se déclarent aussi dans
 # app/Support/Security/GestesDeLaPersonne.php. Garde : tests/Feature/Middleware/GestesDeLaPersonneTest.php.
 agence DELETE api/agencies/{agency}/absences/{delegation}
-agence DELETE api/agencies/{agency}/agents/{user}
 agence DELETE api/agencies/{agency}/members/{user}
 agence DELETE api/agencies/{agency}/reconciliation/ignored-payments/{ignoredPayment}
 agence DELETE api/agencies/{agency}/role-delegations/{delegation}
@@ -46,7 +45,6 @@ agence DELETE api/tasks/{task}
 agence DELETE api/threshold-alerts/{threshold_alert}
 agence PATCH api/agencies/{agency}
 agence PATCH api/agencies/{agency}/absences/{delegation}
-agence PATCH api/agencies/{agency}/members/{user}
 agence PATCH api/agencies/{agency}/roles/{role}
 agence PATCH api/agencies/{agency}/service-providers/{sp_profile}/collaboration
 agence PATCH api/conversations/{conversation}
@@ -240,8 +238,6 @@ agence POST api/property-visits/{visit}/no-show
 agence POST api/property-visits/{visit}/report
 agence POST api/property-visits/{visit}/reschedule
 agence POST api/reviews/moderate-batch
-agence POST api/reviews/{review}/approve
-agence POST api/reviews/{review}/reject
 agence POST api/reviews/{review}/reply
 agence POST api/reviews/{review}/report
 agence POST api/service-provider-bills/{serviceProviderBill}/pay
