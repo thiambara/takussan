@@ -20,6 +20,7 @@ use App\Models\TenantOnboardingChecklist;
 use App\Models\User;
 use App\Notifications\TenantInventoryReminderNotification;
 use App\Notifications\TenantWelcomeNotification;
+use App\Services\Lease\BauxEnCours;
 use App\Services\Lease\LeaseAttention;
 use App\Services\Model\LeaseService;
 use App\Services\Pdf\DocumentPdfService;
@@ -281,5 +282,37 @@ class UneVenteNEstPasUneLocationTest extends TestCase
         $this->getJson("/api/me/leases/{$vente->id}/onboarding-checklist")->assertOk()->assertJsonPath('data', null);
         $this->postJson("/api/me/leases/{$vente->id}/onboarding-checklist/documents_acknowledged/complete")->assertNotFound()->assertJsonPath('code', 'onboarding.checklist_not_found');
         $this->getJson("/api/me/leases/{$location->id}/onboarding-checklist")->assertOk()->assertJsonPath('data.lease_id', $location->id);
+    }
+
+    /* ─────────────── § 4 — le renouvellement (P326.05) ─────────────── */
+
+    public function test_une_vente_ne_se_renouvelle_pas(): void
+    {
+        $vente = $this->vente();
+        $this->activer($vente)->assertOk();
+        $location = $this->location(['status' => LeaseStatus::Active]);
+
+        foreach ([LeaseStatus::Active, LeaseStatus::Expired] as $statut) {
+            $vente->forceFill(['status' => $statut])->save();
+            $this->assertFalse($this->gestes($vente)['renew']);
+            $this->postJson("/api/leases/{$vente->id}/renew", [])->assertStatus(422)->assertJsonPath('code', 'lease.sale_not_renewable');
+            $this->assertSame($statut, $vente->fresh()->status);
+        }
+        $this->assertSame(0, Lease::query()->where('renewed_from_lease_id', $vente->id)->count());
+
+        $this->assertTrue($this->gestes($location)['renew']);
+        $this->postJson("/api/leases/{$location->id}/renew", ['end_date' => now()->addYears(2)->toDateString()])->assertCreated();
+    }
+
+    /** Un renouvellement de vente né avant la règle attend encore sa signature : il ne prend plus effet. */
+    public function test_le_renouvellement_de_vente_en_attente_ne_s_active_plus(): void
+    {
+        $vente = $this->vente(['status' => LeaseStatus::Active]);
+        $enfant = $this->vente(['property_id' => $vente->property_id, 'renewed_from_lease_id' => $vente->id, 'status' => LeaseStatus::PendingSignature]);
+
+        $this->activer($enfant)->assertStatus(409)->assertJsonPath('code', 'lease.sale_not_renewable');
+        $this->assertSame(LeaseStatus::PendingSignature, $enfant->fresh()->status);
+        $this->assertSame(LeaseStatus::Active, $vente->fresh()->status);
+        $this->assertTrue(BauxEnCours::placePrise($enfant), 'plus d\'exception pour la vente que renouvelle le contrat');
     }
 }

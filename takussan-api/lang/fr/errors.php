@@ -522,6 +522,8 @@ return [
         // TCK-2753 (r0) — un bail échu ne se renouvelle ni sur un bien supprimé, ni au nom d'un bailleur parti.
         'renewal_property_deleted' => 'Le bien de ce bail a été supprimé : le bail ne se renouvelle plus. Créez un nouveau bail sur un bien de l\'agence.',
         'renewal_owner_departed' => 'Le propriétaire de ce bail a quitté l\'agence, ou son accès est suspendu : le bail ne se renouvelle plus à son nom.',
+        // TCK-3778 (P326.05, ADR-0151).
+        'sale_not_renewable' => 'Une vente ne se renouvelle pas. Pour la corriger, annulez-la, puis refaites un contrat.',
         'schedule_exists' => 'L\'échéancier a déjà été généré.',
         'terms_locked' => 'Ces conditions ne se modifient plus une fois le bail envoyé à la signature ou signé : établissez un avenant ou un nouveau bail.',
         // TCK-3622 (P304.07)

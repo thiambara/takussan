@@ -522,6 +522,8 @@ return [
         // TCK-2753 (r0) — un bail échu ne se renouvelle ni sur un bien supprimé, ni au nom d'un bailleur parti.
         'renewal_property_deleted' => 'This lease\'s property has been deleted: the lease can no longer be renewed. Create a new lease on one of the agency\'s properties.',
         'renewal_owner_departed' => 'This lease\'s owner has left the agency, or their access is suspended: the lease can no longer be renewed in their name.',
+        // TCK-3778 (P326.05, ADR-0151).
+        'sale_not_renewable' => 'A sale cannot be renewed. To correct it, cancel it, then create a new contract.',
         'schedule_exists' => 'The payment schedule has already been generated.',
         'terms_locked' => 'These terms can no longer be changed once the lease has been sent for signature or signed: draw up an amendment or a new lease.',
         // TCK-3622 (P304.07)

@@ -250,10 +250,13 @@ final class GestesDuBail
 
     /* ─────────────── Les prédicats d'état, relus par les services sous leur verrou ─────────────── */
 
-    /** `LeaseRenewalService::guardParentStatus` — `lease_renewal_status_not_renewable`. */
+    /**
+     * `LeaseRenewalService::guardParentStatus` — `lease_renewal_status_not_renewable`. TCK-3778 (P326.05, ADR-0151) — une vente
+     * ne se renouvelle pas (`lease.sale_not_renewable`) : pour la corriger, elle s'annule et se refait.
+     */
     public static function renouvelable(Lease $bail): bool
     {
-        return in_array($bail->status, LeaseRenewalService::RENEWABLE_PARENT_STATUSES, true);
+        return $bail->type !== LeaseType::Sale && in_array($bail->status, LeaseRenewalService::RENEWABLE_PARENT_STATUSES, true);
     }
 
     /**

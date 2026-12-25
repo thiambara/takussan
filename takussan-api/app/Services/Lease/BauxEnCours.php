@@ -128,7 +128,6 @@ final class BauxEnCours
         if ($bail->type === LeaseType::Sale) {
             return self::ventesActives((int) $bail->property_id)
                 ->when($bail->exists, fn (Builder $q) => $q->whereKeyNot($bail->getKey()))
-                ->when($bail->renewed_from_lease_id !== null, fn (Builder $q) => $q->whereKeyNot($bail->renewed_from_lease_id))
                 ->exists();
         }
 
