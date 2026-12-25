@@ -25584,6 +25584,16 @@
           "title": "Votre semaine avec {agency}",
           "body": "{agency} — loyers encaissés : {paid_count} ({paid_total}). En retard : {late_count} ({late_total}). Interventions ouvertes : {maintenance_opened}, closes : {maintenance_closed}. Visites confirmées : {visits}."
         }
+      },
+      "commitment": {
+        "rescheduled": {
+          "title": "Engagement reporté : « {title} »",
+          "body": "L’engagement « {title} » est reporté au {due_at}."
+        },
+        "cancelled": {
+          "title": "Engagement annulé : « {title} »",
+          "body": "L’engagement « {title} » est annulé. Il n’est plus attendu."
+        }
       }
     },
     "history": {

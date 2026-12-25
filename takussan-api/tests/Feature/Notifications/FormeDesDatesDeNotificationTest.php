@@ -19,6 +19,8 @@ use App\Listeners\Permissions\NotifyDelegationActivated;
 use App\Models\Agency;
 use App\Models\AppNotification;
 use App\Models\BankStatement;
+use App\Models\Commitment;
+use App\Models\Conversation;
 use App\Models\Customer;
 use App\Models\Document;
 use App\Models\Enums\AgencyStatus;
@@ -27,6 +29,7 @@ use App\Models\Enums\BookingStatus;
 use App\Models\Enums\KycDossierStatus;
 use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\MaintenanceStatus;
+use App\Models\Enums\ParticipantRole;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Enums\TaskStatus;
 use App\Models\Enums\VisitStatus;
@@ -48,6 +51,7 @@ use App\Services\Documents\DocumentExpiryReminder;
 use App\Services\Kyc\KycExpiryService;
 use App\Services\Lease\LeaseRenewalService;
 use App\Services\Lease\RentReviewService;
+use App\Services\Messaging\AvisDEngagement;
 use App\Services\Model\BookingService;
 use App\Services\Model\LeaseService;
 use App\Services\Model\MaintenanceRequestService;
@@ -126,6 +130,8 @@ class FormeDesDatesDeNotificationTest extends TestCase
         NotificationCode::BookingCounterOfferReceived,
         // TCK-3535 — l'échéancier émis après l'activation, au locataire.
         NotificationCode::LeasePaymentScheduleIssued,
+        // TCK-3755 — l'engagement reporté, au bénéficiaire.
+        NotificationCode::CommitmentRescheduled,
     ];
 
     protected function setUp(): void
@@ -452,6 +458,20 @@ class FormeDesDatesDeNotificationTest extends TestCase
         app(LeaseService::class)->generateSchedule($lease);
 
         $this->assertFormes(NotificationCode::LeasePaymentScheduleIssued);
+    }
+
+    /** TCK-3755 — l'engagement reporté : `due_at` est un instant. */
+    public function test_l_engagement_reporte_au_beneficiaire(): void
+    {
+        $fil = Conversation::factory()->create();
+        $fil->participants()->attach($this->client->id, ['role' => ParticipantRole::Member->value, 'joined_at' => now()]);
+        $engagement = Commitment::factory()->create([
+            'conversation_id' => $fil->id, 'beneficiary_id' => $this->client->id, 'due_at' => now()->addDays(4),
+        ]);
+
+        app(AvisDEngagement::class)->reporte($engagement, $this->agent);
+
+        $this->assertFormes(NotificationCode::CommitmentRescheduled);
     }
 
     public function test_chaque_code_date_du_catalogue_est_eprouve_ici(): void

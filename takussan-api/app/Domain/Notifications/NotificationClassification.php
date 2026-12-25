@@ -124,6 +124,9 @@ final class NotificationClassification
         // TCK-2966 — une mention se traite dans le fil, comme le message ; ce qu'elle attend relève de la
         // boîte de pilotage (TCK-2967), pas de « À traiter » de la cloche.
         'message.mention' => [self::D, false],
+        // TCK-3755 — ce qu'il attendait est reporté ou annulé : rien à faire.
+        'commitment.rescheduled' => [self::D, false],
+        'commitment.cancelled' => [self::D, false],
         'lead.received' => [self::D, true],
         'lead.acknowledged' => [self::D, false],
 

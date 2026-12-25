@@ -1121,6 +1121,20 @@ return [
                 'sms' => 'Takussan : l’état des lieux du bail :reference est revenu en brouillon, votre signature est effacée.',
             ],
         ],
+        'commitment' => [
+            // TCK-3755 (P321.08) — au bénéficiaire, quand une personne reporte ou annule l'engagement.
+            'cancelled' => [
+                'title' => 'Engagement annulé : « :title »',
+                'body' => 'L’engagement « :title » est annulé. Il n’est plus attendu.',
+                'sms' => 'Takussan : l’engagement « :title » est annulé.',
+            ],
+            // TCK-3755 (P321.08) — au bénéficiaire, quand une personne reporte ou annule l'engagement.
+            'rescheduled' => [
+                'title' => 'Engagement reporté : « :title »',
+                'body' => 'L’engagement « :title » est reporté au :due_at.',
+                'sms' => 'Takussan : l’engagement « :title » est reporté au :due_at.',
+            ],
+        ],
         'prospect_match' => [
             'digest' => [
                 'title' => 'Des biens correspondent à vos prospects',

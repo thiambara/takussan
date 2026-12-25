@@ -1115,6 +1115,20 @@ return [
                 'sms' => 'Takussan: the inventory of lease :reference is a draft again, your signature has been removed.',
             ],
         ],
+        'commitment' => [
+            // TCK-3755 (P321.08) — au bénéficiaire, quand une personne reporte ou annule l'engagement.
+            'cancelled' => [
+                'title' => 'Commitment cancelled: ":title"',
+                'body' => 'The commitment ":title" has been cancelled. It is no longer expected.',
+                'sms' => 'Takussan: the commitment ":title" has been cancelled.',
+            ],
+            // TCK-3755 (P321.08) — au bénéficiaire, quand une personne reporte ou annule l'engagement.
+            'rescheduled' => [
+                'title' => 'Commitment postponed: ":title"',
+                'body' => 'The commitment ":title" has been postponed to :due_at.',
+                'sms' => 'Takussan: the commitment ":title" has been postponed to :due_at.',
+            ],
+        ],
         'prospect_match' => [
             'digest' => [
                 'title' => 'Properties match your prospects',

@@ -94,6 +94,10 @@ enum NotificationCode: string
      * la place de son `MessageReceived`, même en sourdine (`NotifyNewMessageJob`). Mêmes paramètres.
      */
     case MessageMention = 'message.mention';
+
+    /** TCK-3755 (P321.08, ADR-0130 § 4) — au bénéficiaire d'un engagement qu'une personne reporte ou annule. */
+    case CommitmentRescheduled = 'commitment.rescheduled';
+    case CommitmentCancelled = 'commitment.cancelled';
     case LeadReceived = 'lead.received';
 
     // ─── Visites et demandes de contact (TCK-590) ───────────────────────────────────────
@@ -453,6 +457,7 @@ enum NotificationCode: string
             self::VisitAgencySuspended /* TCK-3603 */,
             self::VisitNoShow /* TCK-2871 */ => NotificationType::Visit,
             self::MessageReceived, self::MessageGroupInvite, self::LeadReceived, self::LeadAcknowledged => NotificationType::Message,
+            self::CommitmentRescheduled, self::CommitmentCancelled /* TCK-3755 */,
             self::MessageMention /* TCK-2966 */ => NotificationType::Message,
             self::RoleDelegationActivated, self::RoleDelegationActivatedDelegator => NotificationType::RoleDelegated,
             self::RoleDelegationExpired, self::RoleDelegationExpiredDelegator => NotificationType::RoleDelegationExpired,
@@ -538,6 +543,8 @@ enum NotificationCode: string
             // TCK-2966 — l'interrupteur des messages : une mention est un message, et la sourdine (propre au
             // fil) n'est pas une préférence de canal.
             self::MessageMention => 'message_received',
+            // TCK-3755 — la vie du fil, comme la carte qui a noté l'engagement (`message.received`).
+            self::CommitmentRescheduled, self::CommitmentCancelled => 'message_received',
             // Un accusé de réception à un contact sans compte : ni compte, ni préférence.
             self::LeadAcknowledged => null,
             self::KycSubmitted, self::KycVerified, self::KycRejected, self::KycReopened, self::KycExpiringSoon => 'kyc_status_changed',
@@ -655,6 +662,8 @@ enum NotificationCode: string
             self::MessageReceived => ['sender' => self::PARAM_TEXT, 'excerpt' => self::PARAM_TEXT],
             // TCK-2966 — ceux de `MessageReceived`, rien de plus : l'extrait borné et le nom sans contact.
             self::MessageMention => ['sender' => self::PARAM_TEXT, 'excerpt' => self::PARAM_TEXT],
+            self::CommitmentRescheduled => ['title' => self::PARAM_TEXT, 'due_at' => self::PARAM_DATETIME],
+            self::CommitmentCancelled => ['title' => self::PARAM_TEXT],
             self::MessageGroupInvite => ['inviter' => self::PARAM_TEXT, 'subject' => self::PARAM_TEXT],
             // TCK-590 — de quoi RÉPONDRE : le message entier et le moyen de joindre (téléphone ·
             // e-mail). L'extrait de 80 caractères sans téléphone disait qu'on avait été contacté.

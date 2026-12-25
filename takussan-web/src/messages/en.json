@@ -25584,6 +25584,16 @@
           "title": "Your week with {agency}",
           "body": "{agency} — rent collected: {paid_count} ({paid_total}). Overdue: {late_count} ({late_total}). Maintenance opened: {maintenance_opened}, closed: {maintenance_closed}. Visits confirmed: {visits}."
         }
+      },
+      "commitment": {
+        "rescheduled": {
+          "title": "Commitment postponed: \"{title}\"",
+          "body": "The commitment \"{title}\" has been postponed to {due_at}."
+        },
+        "cancelled": {
+          "title": "Commitment cancelled: \"{title}\"",
+          "body": "The commitment \"{title}\" has been cancelled. It is no longer expected."
+        }
       }
     },
     "history": {
