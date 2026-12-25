@@ -22079,6 +22079,7 @@
         "disable": "Tëj 2FA bi",
         "passwordPlaceholder": "Baatu jàll",
         "confirmDisable": "Dëgëral tëj bi",
+        "imposee": "La double authentification est obligatoire pour votre compte : elle se renouvelle, elle ne se désactive pas.",
         "enableShort": "Activer",
         "explication": "Un code de votre application à chaque connexion, et des codes de secours à garder.",
         "remplacer": {
@@ -22367,7 +22368,8 @@
       "jourDeVersement": "reversements du {jour} de chaque mois",
       "ibanPlaceholder": "Ex. : SN08 SN010 15200 000123456789 12",
       "phonePlaceholder": "Ex. : 77 123 45 67",
-      "holderPlaceholder": "Ex. : Awa Diop"
+      "holderPlaceholder": "Ex. : Awa Diop",
+      "secondFacteurAnnonce": "Pour protéger vos versements, nous vous demanderons d'activer la double authentification."
     },
     "serviceProvider": {
       "title": "Sama liggéeyu liggéeykat",
