@@ -67,4 +67,13 @@ class EchangeAvecLeFournisseurTest extends TestCase
             new Response(500, [], 'panne'),
         ])->assertStatus(502)->assertJsonPath('code', 'http.bad_gateway');
     }
+
+    public function test_une_reponse_sans_identifiant_n_ouvre_le_compte_de_personne(): void
+    {
+        User::factory()->create(['google_id' => null]);
+
+        $this->retourAvecProfil('google', ['name' => 'Sans identifiant', 'email' => 'x@example.com'])
+            ->assertStatus(502)
+            ->assertJsonPath('code', 'http.bad_gateway');
+    }
 }

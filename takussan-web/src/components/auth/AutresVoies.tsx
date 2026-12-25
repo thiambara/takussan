@@ -62,6 +62,16 @@ export function AutresVoies({
     };
   }, []);
 
+  // P296.10 (TCK-3592) — revenu par « Précédent » depuis chez le fournisseur : une page rendue par le cache d'historique
+  // garde le bouton en attente. On le rend, comme dans la feuille de `/publish` (`ContinuerAvecGoogle`, TCK-2777).
+  useEffect(() => {
+    const auRetour = (evenement: PageTransitionEvent) => {
+      if (evenement.persisted) setEnCours(null);
+    };
+    window.addEventListener('pageshow', auRetour);
+    return () => window.removeEventListener('pageshow', auRetour);
+  }, []);
+
   async function partir(fournisseur: OAuthProvider) {
     setErreur(null);
     setEnCours(fournisseur);

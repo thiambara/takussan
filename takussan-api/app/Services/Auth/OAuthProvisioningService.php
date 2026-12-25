@@ -5,6 +5,8 @@ namespace App\Services\Auth;
 use App\Models\User;
 use App\Support\CaseInsensitive;
 use Illuminate\Auth\Events\Registered;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Socialite\AbstractUser as ProfilSocialite;
 use Laravel\Socialite\Contracts\User as SocialiteUser;
@@ -37,7 +39,7 @@ class OAuthProvisioningService
         }
 
         $providerIdColumn = $provider.'_id';
-        $providerId = $socialUser->getId();
+        $providerId = (string) $socialUser->getId();
 
         // 1. Trusted path: returning user already linked to this provider id.
         $user = User::where($providerIdColumn, $providerId)->first();
@@ -45,37 +47,17 @@ class OAuthProvisioningService
             return $user;
         }
 
-        // 2. Email collision: an account with the same email exists but was
-        //    never linked to this provider. We refuse to auto-link to prevent
-        //    account takeover when a provider returns an unverified or
-        //    attacker-controlled email.
-        //    TCK-1288 (P92.06) — comparé replié, comme `User::setEmailAttribute` l'écrit : une
-        //    casse mixte passait le contrôle puis heurtait l'index unique (500).
-        $email = $socialUser->getEmail();
-        if ($email !== null && User::query()
-            ->whereRaw(CaseInsensitive::sql('email').' = ?', [CaseInsensitive::fold(trim($email))])
-            ->exists()) {
-            abort_code(409, 'auth.oauth_email_taken');
+        // P296.10 (TCK-3592) — un retour simultané a pu créer le compte entre-temps : l'index unique refuse le second,
+        // qui entre dans le compte du premier. Sans ce compte, c'est l'adresse qu'un autre vient de prendre.
+        try {
+            $user = DB::transaction(fn (): User => $this->creer($providerIdColumn, $providerId, $socialUser));
+        } catch (UniqueConstraintViolationException) {
+            return User::where($providerIdColumn, $providerId)->first() ?? abort_code(409, 'auth.oauth_email_taken');
         }
 
-        // 3. Truly new user: create and (optionally) mark email as verified.
-        [$firstName, $lastName] = $this->resolveName($socialUser);
-
-        // DB schema requires NOT-NULL first_name/last_name. When the
-        // provider tells us nothing (Facebook without public_profile scope),
-        // we store empty strings and let the onboarding flow prompt the user to complete them.
-        $attributes = [
-            'first_name' => $firstName ?? '',
-            'last_name' => $lastName ?? '',
-            'email' => $email,
-            'type' => 'individual',
-            $providerIdColumn => $providerId,
-            'password' => bcrypt(Str::random(32)),
-            // P296.03 (TCK-3490) — la langue du visiteur, comme les autres inscriptions (TCK-689).
-            'preferred_language' => app()->getLocale(),
-        ];
-
-        $user = User::create($attributes);
+        if (! $user->wasRecentlyCreated) {
+            return $user;
+        }
 
         if ($this->adresseAttestee($provider, $socialUser)) {
             $user->forceFill(['email_verified_at' => now()])->save();
@@ -85,6 +67,44 @@ class OAuthProvisioningService
         }
 
         return $user;
+    }
+
+    private function creer(string $providerIdColumn, string $providerId, SocialiteUser $socialUser): User
+    {
+        // 2. Email collision: an account with the same email exists but was
+        //    never linked to this provider. We refuse to auto-link to prevent
+        //    account takeover when a provider returns an unverified or
+        //    attacker-controlled email.
+        //    TCK-1288 (P92.06) — comparé replié, comme `User::setEmailAttribute` l'écrit : une
+        //    casse mixte passait le contrôle puis heurtait l'index unique (500).
+        $email = $socialUser->getEmail();
+        $porteur = $email === null ? null : User::query()
+            ->whereRaw(CaseInsensitive::sql('email').' = ?', [CaseInsensitive::fold(trim($email))])
+            ->first();
+        if ($porteur !== null) {
+            // Déjà le sien : l'autre retour l'a créé après la recherche par identifiant.
+            if ($porteur->{$providerIdColumn} === $providerId) {
+                return $porteur;
+            }
+            abort_code(409, 'auth.oauth_email_taken');
+        }
+
+        // 3. Truly new user: create and (optionally) mark email as verified.
+        [$firstName, $lastName] = $this->resolveName($socialUser);
+
+        // DB schema requires NOT-NULL first_name/last_name. When the
+        // provider tells us nothing (Facebook without public_profile scope),
+        // we store empty strings and let the onboarding flow prompt the user to complete them.
+        return User::create([
+            'first_name' => $firstName ?? '',
+            'last_name' => $lastName ?? '',
+            'email' => $email,
+            'type' => 'individual',
+            $providerIdColumn => $providerId,
+            'password' => bcrypt(Str::random(32)),
+            // P296.03 (TCK-3490) — la langue du visiteur, comme les autres inscriptions (TCK-689).
+            'preferred_language' => app()->getLocale(),
+        ]);
     }
 
     /**

@@ -18,7 +18,7 @@ final class EchangeAvecLeFournisseur
     public function profil(string $fournisseur): SocialiteUser
     {
         try {
-            return Socialite::driver($fournisseur)->stateless()->user();
+            $profil = Socialite::driver($fournisseur)->stateless()->user();
         } catch (ClientException $e) {
             $this->journaliser($fournisseur, $e->getResponse()->getStatusCode());
             abort_code(422, 'auth.oauth_state_invalid');
@@ -26,6 +26,12 @@ final class EchangeAvecLeFournisseur
             $this->journaliser($fournisseur, null);
             abort_code(502, 'http.bad_gateway');
         }
+
+        // Une réponse sans identifiant ne désigne personne : cherchée telle quelle (`where(…, null)`), elle trouverait
+        // le premier compte qui n'a pas de compte social.
+        abort_code_if((string) $profil->getId() === '', 502, 'http.bad_gateway');
+
+        return $profil;
     }
 
     /** Ni le message ni l'URL de l'exception : ils portent le `code` et le jeton du fournisseur. */
