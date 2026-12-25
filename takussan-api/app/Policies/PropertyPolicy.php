@@ -187,7 +187,9 @@ class PropertyPolicy extends BasePolicy
 
         // TCK-3327 (P273.05) — depuis l'espace de l'agence du bien.
         return $user->agitEnConsole()
-            || (self::dansLEspaceDe($user, $property->agency_id) && $this->publishAt($user, $property->agency_id));
+            || (self::dansLEspaceDe($user, $property->agency_id)
+                && $this->toucheLeBien($user, $property)
+                && $this->publishAt($user, $property->agency_id));
     }
 
     /**
@@ -223,8 +225,19 @@ class PropertyPolicy extends BasePolicy
         }
 
         return self::dansLEspaceDe($user, $model->agency_id)
-            && $this->isMemberOf($user, $model->agency_id)
+            && $this->toucheLeBien($user, $model)
             && $user->can($capability->value, $model);
+    }
+
+    /**
+     * TCK-3643 (P311.01, ADR-0031 § 2) — le bien est à l'appelant, ou l'appelant est personnel de son
+     * agence. Un profil quelconque ne suffit pas : le bien d'un autre bailleur est étranger au bailleur,
+     * même quand son rôle personnalisé porte la capacité.
+     */
+    private function toucheLeBien(User $user, Property $property): bool
+    {
+        return BailleurDuBien::est($user, $property->user_id, $property->agency_id)
+            || $this->isStaffOf($user, $property->agency_id);
     }
 
     /**

@@ -7,7 +7,6 @@ use App\Models\AgencyRole;
 use App\Models\Enums\AgencyRoleBaseType;
 use App\Models\Enums\Capability;
 use App\Models\Profiles\AgencyAdminProfile;
-use App\Models\Profiles\AgentProfile;
 use App\Models\User;
 use App\Services\Membership\SystemRoleCapabilities;
 
@@ -62,6 +61,16 @@ trait CreatesAgencyMembers
         );
     }
 
+    /** Un bailleur dont le rôle personnalisé porte les capacités du rôle système PLUS les capacités données. */
+    protected function ownerWith(Agency $agency, Capability ...$added): User
+    {
+        return $this->memberWithRole(
+            AgencyRoleBaseType::Owner,
+            $agency,
+            array_values(array_unique([...app(SystemRoleCapabilities::class)->for(AgencyRoleBaseType::Owner), ...$added], SORT_REGULAR)),
+        );
+    }
+
     private function memberWithout(AgencyRoleBaseType $type, Agency $agency, Capability ...$removed): User
     {
         return $this->memberWithRole($type, $agency, array_values(array_filter(
@@ -81,8 +90,7 @@ trait CreatesAgencyMembers
         // TCK-589 — un admin s'incarne avec sa 2FA (cf. `agencyAdmin`).
         $factory = User::factory();
         $user = ($type === AgencyRoleBaseType::AgencyAdmin ? $factory->withTwoFactor() : $factory)->create();
-        $profileClass = $type === AgencyRoleBaseType::Agent ? AgentProfile::class : AgencyAdminProfile::class;
-        $profileClass::factory()->create([
+        $type->profileClass()::factory()->create([
             'user_id' => $user->id,
             'agency_id' => $agency->id,
             'agency_role_id' => $role->id,
