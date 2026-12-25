@@ -28,6 +28,8 @@ return [
         'payment_ignored' => 'Ce paiement est sorti du reste à rapprocher : remettez-le avant de le confirmer.',
         'platform_payout_not_paid' => 'Seul un reversement de la plateforme payé peut être rapproché d\'un crédit.',
         'file_not_utf8' => 'Fichier bi du UTF-8 : génnéel ko ci UTF-8 ci sa banque walla sa tableur.',
+        // TCK-3655
+        'file_unreadable_characters' => 'Ce fichier contient des caractères illisibles. Réexportez-le en CSV.',
     ],
 
     'status' => [

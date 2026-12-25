@@ -829,6 +829,10 @@ return [
         'range_too_wide' => 'Diggante bi nga laaj ëpp na :max intervalle « :granularity ». Wàññil diggante bi walla yokk granularité bi.',
         'report_unknown' => 'Rapport bii xamuñu ko.',
     ],
+    // TCK-3655 — un corps annoncé en JSON qui ne se décode pas.
+    'request' => [
+        'body_unreadable' => 'La demande reçue est illisible : envoyez-la de nouveau.',
+    ],
     'review' => [
         // TCK-2672 — un lot dont un avis est inconnu, n'est plus en attente, ou hors du périmètre de l'appelant.
         'batch_not_moderatable' => 'Un des avis du lot ne peut pas être publié par vous : rien n\'a été publié.',

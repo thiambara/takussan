@@ -372,4 +372,22 @@ class PublicSlugTest extends TestCase
         $this->assertFalse(app(PublicSlugService::class)->assigner($anonyme, 'agent'));
         $this->assertNull($anonyme->fresh()->public_slug);
     }
+
+    /**
+     * TCK-3655 (P301.07) — un slug à octet nul ne désigne personne. La recherche d'un ancien slug (`jsonb`) rendait
+     * 500, et PDO, qui coupe à l'octet, trouvait la fiche de ce qui le précède.
+     */
+    public function test_un_slug_a_octet_nul_rend_404(): void
+    {
+        $this->agent('Sokhna', 'Gueye', 'dakar-immo-agent-1');
+        $this->remplir();
+        $bien = Property::query()->sole()->slug;
+
+        foreach (['agencies/dakar-immo', 'agents/sokhna-gueye', "properties/{$bien}"] as $fiche) {
+            $this->getJson("/api/public/{$fiche}")->assertOk();
+            $this->getJson("/api/public/{$fiche}%00x")->assertNotFound();
+        }
+        $this->getJson('/api/public/agencies/inconnue%00x')->assertNotFound();
+        $this->getJson('/api/public/agents/inconnu%00x')->assertNotFound();
+    }
 }

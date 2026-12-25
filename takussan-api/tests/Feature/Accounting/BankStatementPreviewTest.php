@@ -29,7 +29,7 @@ class BankStatementPreviewTest extends ApiTestCase
         $this->setUpRapprochement();
     }
 
-    private function preview(string $contents, string $name, ?string $format = null, ?User $as = null): TestResponse
+    private function preview(string $contents, string $name, ?string $format = null, ?User $as = null, string $route = '/preview'): TestResponse
     {
         $path = tempnam(sys_get_temp_dir(), 'apercu');
         file_put_contents($path, $contents);
@@ -37,7 +37,7 @@ class BankStatementPreviewTest extends ApiTestCase
 
         $this->actingAsApi($as ?? $this->admin);
 
-        return $this->postJson("/api/agencies/{$this->agency->id}/bank-statements/preview", array_filter([
+        return $this->postJson("/api/agencies/{$this->agency->id}/bank-statements{$route}", array_filter([
             'file' => new UploadedFile($path, $name, null, null, true),
             'source_format' => $format,
         ]));
@@ -163,5 +163,23 @@ class BankStatementPreviewTest extends ApiTestCase
         $this->preview('', 'releve.csv', 'csv')->assertUnprocessable();
 
         $this->assertSame($before, $this->rowCounts());
+    }
+
+    /**
+     * TCK-3655 (P301.07) — le fichier EST un CSV : lui reprocher son type envoyait chercher ailleurs. Un fichier d'une
+     * autre nature garde le refus de type.
+     */
+    public function test_un_releve_a_caracteres_illisibles_le_dit(): void
+    {
+        $illisible = [__('reconciliation.validation.file_unreadable_characters')];
+        $csv = $this->csv();
+
+        foreach ([str_replace('Loyer 1,', "Loyer\x001,", $csv), $csv."\x1A", mb_convert_encoding($csv, 'UTF-16LE', 'UTF-8')] as $contenu) {
+            $this->preview($contenu, 'releve.csv')->assertUnprocessable()->assertJsonPath('errors.file', $illisible);
+            $this->preview($contenu, 'releve.csv', route: '')->assertUnprocessable()->assertJsonPath('errors.file', $illisible);
+        }
+
+        $refus = $this->preview("%PDF-1.4\n\x00\x01", 'releve.pdf', 'csv')->assertUnprocessable()->json('errors.file');
+        $this->assertNotContains($illisible[0], $refus);
     }
 }

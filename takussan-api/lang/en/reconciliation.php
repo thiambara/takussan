@@ -28,6 +28,8 @@ return [
         'payment_ignored' => 'This payment was removed from the reconciliation list: put it back before confirming it.',
         'platform_payout_not_paid' => 'Only a paid platform payout can be reconciled with a credit.',
         'file_not_utf8' => 'The file is not UTF-8 encoded: export it again as UTF-8 from your bank or spreadsheet.',
+        // TCK-3655
+        'file_unreadable_characters' => 'This file contains unreadable characters. Export it again as CSV.',
     ],
 
     'status' => [

@@ -12,6 +12,7 @@ use App\Http\Middleware\ExposeOtpPreview;
 use App\Http\Middleware\ForceJsonResponseMiddleware;
 use App\Http\Middleware\JournalizeIncomingWebhook;
 use App\Http\Middleware\MaintenanceMode;
+use App\Http\Middleware\RefuserLeJsonIllisible;
 use App\Http\Middleware\RequireRecentTwoFactor;
 use App\Http\Middleware\RequireTwoFactor;
 use App\Http\Middleware\ResolveActiveProfile;
@@ -88,6 +89,8 @@ return Application::configure(basePath: dirname(__DIR__))
             ForceJsonResponseMiddleware::class,
             SetLocaleMiddleware::class,
             MaintenanceMode::class,
+            // TCK-3655 (P301.07) — après la langue (son message) et la maintenance (503 d'abord).
+            RefuserLeJsonIllisible::class,
         ]);
         // TCK-141/142 — résout le profil ACTIF de la requête (ADR-0004), devenu la seule
         // source du scope d'agence depuis que `users.agency_id` a été droppée.

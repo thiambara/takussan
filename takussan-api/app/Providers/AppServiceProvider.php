@@ -171,6 +171,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -269,6 +270,9 @@ class AppServiceProvider extends ServiceProvider
         $this->bootUrlRoot();
         $this->bootRequestMacros();
         $this->bootRateLimiters();
+        // TCK-3655 (P301.07) — un slug à octet nul ne désigne rien : 404 du routeur. PDO coupe à cet octet et trouvait
+        // la fiche de ce qui le précède ; la recherche d'un ancien slug, elle, rendait 500.
+        Route::pattern('slug', '[^/\x00]+');
         // TCK-624 — la règle du mot de passe est CELLE du front (`passwordSchema`) : 8 à 72
         // caractères, une lettre, un chiffre. L'API n'exigeait que `min:8` : un client qui
         // contournait le formulaire posait « aaaaaaaa ». Inscription, réinitialisation et

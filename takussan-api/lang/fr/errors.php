@@ -829,6 +829,10 @@ return [
         'range_too_wide' => 'La plage demandée dépasse le plafond de :max intervalles « :granularity ». Réduisez la plage ou élargissez la granularité.',
         'report_unknown' => 'Rapport inconnu.',
     ],
+    // TCK-3655 — un corps annoncé en JSON qui ne se décode pas.
+    'request' => [
+        'body_unreadable' => 'La demande reçue est illisible : envoyez-la de nouveau.',
+    ],
     'review' => [
         'agency_already_reviewed' => 'Vous avez déjà donné un avis sur cette agence.',
         // TCK-2672 — un lot dont un avis est inconnu, n'est plus en attente, ou hors du périmètre de l'appelant.
