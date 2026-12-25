@@ -7839,7 +7839,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Refuser un avis par `POST /api/reviews/{r}/reject` ne demande aucun motif et ne dit pas qui a refusé
 - Réf : P310.08
-- Statut : retenu · autonome
+- Statut : fait · TCK-3648
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/ReviewController.php:251-272,520-536`, `takussan-api/app/Services/Review/ReviewModerationService.php:29-47,99-120`, `takussan-api/app/Http/Requests/Api/ModerateReviewRequest.php:41-52`, `takussan-api/routes/api/properties.php:107-108`
 - Constat :
@@ -7850,6 +7850,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - Établi comment : lecture ; tests HTTP.
 - Piste : retirer les deux routes, que `moderate` et `moderate-batch` couvrent. Leurs tests passent sur `moderate`.
 - Mesure (2026-12-25, 041a15e5d, mesureur) : relu `ReviewController::approve` et `reject` (service appelé directement, sans motif ni verrou), `ReviewModerationService::moderate` (transaction, `lockForUpdate`) et `ModerateReviewRequest` (`reason_code` exigé hors `approve`) ; test PHP temporaire (retiré ; requêtes HTTP, base de test, avis et disques simulés, charge 6 à 10 sur 8 cœurs), administrateur d'agence, avis en attente → `moderate` `{decision: hide}` sans motif 422, avis inchangé ; `reject` 200, avis `rejected`, `metadata` nul, aucune ligne de journal ; `approve` 200, aucune ligne non plus. `grep` : aucun appelant sous `takussan-web/src` ni dans `app/`, seuls des tests ; l'écran passe par `moderate` et `moderate-batch`. Le constat tient ; précision : `moderate` ne journalise pas non plus un refus motivé, il en garde l'auteur et le motif dans `metadata` (lu). Course non jouée. Classement : A3, deux routes sans appelant des deux côtés, dont `PATCH …/moderate` couvre les deux décisions sous la même policy. Correctif attendu : retirer les routes `reviews.approve` et `reviews.reject`, leurs deux méthodes de contrôleur et leurs lignes de `ProtectedActions` ; garder les méthodes du service, que `moderate` appelle ; passer leurs tests sur `moderate`, avec un motif pour le refus.
+- Mesure (2026-12-25, ffcc086a6, implementeur) : `RoutesEnDoubleRetireesTest` rouge tant que `reviews.approve` et `reviews.reject` étaient servies ; routes, méthodes et lignes de `ProtectedActions` retirées, leurs tests passés sur `moderate` ; un refus garde son auteur et son motif (`ReviewModerationQueueTest`) ; 115 tests ciblés verts.
 
 ### Terminer une intervention par `PUT …/status` saute la relecture du coût au-delà du plafond du bailleur
 - Réf : P310.09
