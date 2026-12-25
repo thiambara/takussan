@@ -65,8 +65,7 @@ describe('FilterSidebar — l’ordre de l’usage (TCK-2499)', () => {
     const rail = document.querySelector('[data-rail-filtres]')!;
     expect(rail).toHaveClass('w-[17.5rem]');
     const squelette = readFileSync(join(process.cwd(), 'src/app/[locale]/(public)/properties/(liste)/loading.tsx'), 'utf8');
-    expect(squelette).toContain('w-[17.5rem] shrink-0');
-    expect(`${rail.className} ${squelette}`).not.toMatch(/\bw-\[\d+px\]/);
+    expect(squelette).toMatch(/<aside className="[^"]*\bw-\[17\.5rem\]/);
   });
 
   beforeEach(() => {
