@@ -17,7 +17,8 @@ use Symfony\Component\HttpFoundation\Response;
  *
  *  1. un compte portant `metadata.force_2fa_reconfigure` (réinitialisation par le
  *     support) : 403 `two_factor_required` sur toute route hors `api/auth/*` —
- *     c'est là qu'il se ré-enrôle ;
+ *     c'est là qu'il se ré-enrôle — et hors de ce qu'un anonyme lit
+ *     ({@see self::lectureOuverteATous()}) ;
  *  2. un profil plateforme sans 2FA, sur tout `/api/admin/*` ET sur toute action mutante
  *     des listes d'agence et de step-up plateforme (B1 : `Gate::before` lui ouvre tout) ;
  *  3. sur les actions MUTANTES des familles de {@see ProtectedActions} : tout admin
@@ -44,7 +45,7 @@ class RequireTwoFactor
             return $next($request);
         }
 
-        if (($user->metadata['force_2fa_reconfigure'] ?? false) === true) {
+        if (($user->metadata['force_2fa_reconfigure'] ?? false) === true && ! $this->lectureOuverteATous($request)) {
             return $this->refuse();
         }
 
@@ -64,6 +65,15 @@ class RequireTwoFactor
         // (`level`) : c'est ce middleware, pas `EnsureSuperAdmin`, qui répond le premier sur `/api/admin/*`.
         // Les autres refus (familles d'agence, réinitialisation) gardent leur forme.
         return $this->refuse($user, $request->is('api/admin', 'api/admin/*') ? AuthRefusal::niveauDeConsole($user) : []);
+    }
+
+    /**
+     * TCK-3733 (P317.04 ; ADR-0033, amendement du 2026-12-25, point 3) — les lectures du site public et l'état de la
+     * maintenance : les refuser au compte connecté lui fermait ce qu'il lirait déconnecté.
+     */
+    private function lectureOuverteATous(Request $request): bool
+    {
+        return $request->isMethodSafe() && $request->is('api/public/*', 'api/maintenance/status');
     }
 
     private function requiresTwoFactor(Request $request, User $user): bool
