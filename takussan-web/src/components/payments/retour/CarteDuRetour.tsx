@@ -152,10 +152,23 @@ export function CarteDuRetour({
   if (paiement?.reference_number) lignes.push({ cle: 'reference', libelle: t('detail.reference'), valeur: paiement.reference_number });
   if (lignes.length > 0) lignes.push({ cle: 'statut', libelle: t('detail.statutLibelle'), valeur: statut });
 
-  const quittance =
-    issue === 'confirme' && loyer && lien && typeof paiement?.lease_id === 'number'
-      ? { chemin: cheminApi`/api/leases/${paiement.lease_id}/receipts/${lien.id}/pdf`, nom: `quittance-${paiement.reference_number ?? lien.id}.pdf` }
-      : null;
+  // La quittance d'un loyer, le reçu d'un paiement de réservation (TCK-3682) ; une facture n'a ni l'une ni l'autre.
+  const justificatif =
+    issue !== 'confirme' || !lien
+      ? null
+      : loyer && typeof paiement?.lease_id === 'number'
+        ? {
+            chemin: cheminApi`/api/leases/${paiement.lease_id}/receipts/${lien.id}/pdf`,
+            nom: `quittance-${paiement.reference_number ?? lien.id}.pdf`,
+            libelle: t('actions.telechargerQuittance'),
+          }
+        : lien.type === 'booking-payments'
+          ? {
+              chemin: cheminApi`/api/booking-payments/${lien.id}/receipt`,
+              nom: `recu-${paiement?.reference_number ?? lien.id}.pdf`,
+              libelle: t('actions.telechargerRecu'),
+            }
+          : null;
   const telephone = isReachable(telephoneDeLAgence) ? telephoneDeLAgence : null;
   const grand = 'w-full';
 
@@ -189,12 +202,12 @@ export function CarteDuRetour({
       ) : null}
 
       <div className="mt-6 w-full space-y-2.5">
-        {quittance ? (
+        {justificatif ? (
           // L'enveloppe de `BoutonTelechargement` est `inline-flex items-start` : étirée ici, le bouton prend la
           // largeur de la carte comme les autres gestes (maquette : « Bouton taille grand w-full »).
           <div className="*:w-full *:items-stretch">
-            <BoutonTelechargement chemin={quittance.chemin} nomFichier={quittance.nom} variant="default" size="xl" className={grand}>
-              {t('actions.telechargerQuittance')}
+            <BoutonTelechargement chemin={justificatif.chemin} nomFichier={justificatif.nom} variant="default" size="xl" className={grand}>
+              {justificatif.libelle}
             </BoutonTelechargement>
           </div>
         ) : null}
