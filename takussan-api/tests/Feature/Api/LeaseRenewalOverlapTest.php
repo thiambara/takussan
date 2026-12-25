@@ -255,7 +255,7 @@ class LeaseRenewalOverlapTest extends TestCase
             'préavis' => [LeaseStatus::Terminating, fn (Lease $p) => $this->postJson("/api/leases/{$p->id}/early-termination", [
                 'effective_date' => now()->addDays(45)->toDateString(), 'reason' => 'Départ',
             ])->assertCreated()],
-            'résilié' => [LeaseStatus::Terminated, fn (Lease $p) => $this->postJson("/api/leases/{$p->id}/terminate", [])->assertOk()],
+            'résilié' => [LeaseStatus::Terminated, fn (Lease $p) => $p->forceFill(['status' => LeaseStatus::Terminated, 'terminated_at' => now()])->save()],
         ] as $label => [$status, $leave]) {
             $parent = $this->parent(['early_termination_penalty_months' => 2]);
             $start = now()->addDay();

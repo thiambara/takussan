@@ -27,7 +27,6 @@ agence DELETE api/lease-payments/{payment}/payment-link
 agence DELETE api/leases/{lease}
 agence DELETE api/leases/{lease}/guarantors/{guarantor}
 agence DELETE api/maintenance-requests/{maintenanceRequest}/quote-alternatives/{alternative}
-agence DELETE api/media/{media}
 agence DELETE api/owners/{ownerProfile}
 agence DELETE api/payout-methods/{payoutMethod}/verification
 agence DELETE api/profiles/{agent_profile}
@@ -184,7 +183,6 @@ agence POST api/leases/{lease}/renew
 agence POST api/leases/{lease}/signature
 agence POST api/leases/{lease}/signature-request
 agence POST api/leases/{lease}/signature/otp
-agence POST api/leases/{lease}/terminate
 agence POST api/maintenance-requests
 agence POST api/maintenance-requests/{maintenanceRequest}/accept
 agence POST api/maintenance-requests/{maintenanceRequest}/confirm-resolution

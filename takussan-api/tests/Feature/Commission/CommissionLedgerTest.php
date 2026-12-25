@@ -9,12 +9,16 @@ use App\Models\Customer;
 use App\Models\Enums\Capability;
 use App\Models\Enums\CommissionEntryStatus;
 use App\Models\Enums\CommissionOrigin;
+use App\Models\Enums\InvoiceStatus;
+use App\Models\Enums\LeaseStatus;
+use App\Models\Invoice;
 use App\Models\Lease;
 use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
 use App\Models\PropertyCollaborator;
 use App\Models\User;
+use App\Services\Lease\EarlyTerminationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -203,7 +207,12 @@ class CommissionLedgerTest extends ApiTestCase
         $this->assertSame(2, CommissionEntry::query()->count());
 
         $this->actingAsApi($this->admin);
-        $this->postJson("/api/leases/{$lease->id}/terminate", ['reason' => 'départ'])->assertOk();
+        $sortie = now()->addDays(45);
+        $this->postJson("/api/leases/{$lease->id}/early-termination", ['effective_date' => $sortie->toDateString()])->assertCreated();
+        Invoice::query()->whereKey($lease->fresh()->early_termination_invoice_id)->update(['status' => InvoiceStatus::Paid->value]);
+        $this->travelTo($sortie);
+        app(EarlyTerminationService::class)->confirm($lease->fresh(), $this->admin);
+        $this->assertSame(LeaseStatus::Terminated, $lease->fresh()->status);
 
         $this->assertEquals($before, $this->entries($lease));
     }

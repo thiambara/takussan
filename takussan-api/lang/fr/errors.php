@@ -478,7 +478,6 @@ return [
         'without_agency' => 'Cette demande n\'est rattachée à aucune agence : elle ne peut pas devenir une fiche client.',
     ],
     'lease' => [
-        'cannot_terminate' => 'Seuls les baux actifs ou en attente de signature peuvent être résiliés.',
         'commission_forbidden' => 'Seul le personnel de l\'agence autorisé à ouvrir des baux fixe la commission et le négociateur.',
         'commission_locked' => 'La commission et le négociateur se fixent sur un bail en brouillon : une fois activé, sa commission est déjà répartie.',
         'currency_mismatch' => 'Le bail doit être dans la devise de l\'agence.',
@@ -578,7 +577,6 @@ return [
         'works_started' => 'Les travaux ont commencé : la décision sur le devis ne se reprend plus.',
     ],
     'media' => [
-        'evidence_locked' => 'Ce fichier est une pièce de preuve : il ne se supprime pas.',
         'file_rejected' => 'Ce fichier ne peut pas être ajouté : vérifiez sa taille et son format.',
         'photo_storage_failed' => 'Cette photo n\'a pas pu être enregistrée. Réessayez dans un moment.',
         'photo_unprocessable' => 'Cette image ne peut pas être traitée. Vérifiez le fichier puis réessayez.',

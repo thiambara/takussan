@@ -7,7 +7,6 @@ use App\Http\Requests\ActivateLeaseRequest;
 use App\Http\Requests\Api\AbandonLeaseDraftRequest;
 use App\Http\Requests\Api\AttachGuarantorLeaseRequest;
 use App\Http\Requests\Api\StoreLeaseRequest;
-use App\Http\Requests\Api\TerminateLeaseRequest;
 use App\Http\Requests\UpdateLeaseRequest;
 use App\Http\Resources\CustomerResource;
 use App\Http\Resources\LeaseResource;
@@ -286,18 +285,6 @@ class LeaseController extends Controller
         $candidature = $lease->booking_id !== null ? Booking::query()->whereKey($lease->booking_id)->first(['id', 'status']) : null;
 
         return $candidature === null ? null : ['id' => $candidature->id, 'status' => $candidature->status?->value];
-    }
-
-    public function terminate(TerminateLeaseRequest $request, Lease $lease): JsonResponse
-    {
-
-        $data = $request->validated();
-
-        $lease = $this->leases->terminate($lease, $request->user(), $data['reason'] ?? null);
-
-        return $this->json([
-            'data' => LeaseResource::make($lease)->forViewer($request->user())->resolve($request),
-        ]);
     }
 
     public function generateSchedule(Request $request, Lease $lease): JsonResponse

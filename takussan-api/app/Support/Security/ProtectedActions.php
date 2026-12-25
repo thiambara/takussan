@@ -228,10 +228,8 @@ final class ProtectedActions
         // TCK-608 — constater le remboursement d'un doublon éteint « l'agence vous remboursera ».
         LeasePaymentDuplicateRefundController::class.'@store',
 
-        // TCK-609 (décision du porteur, 2026-11-16) — résilier un bail engage une indemnité.
-        LeaseController::class.'@terminate',
-        // TCK-3318 (P276.04 ; ADR-0033 § 8, amendement du 2026-12-23) — l'engager, qui crée la facture de
-        // l'indemnité, puis la confirmer. Le locataire et le bailleur agissent comme partie au bail :
+        // TCK-609 (décision du porteur, 2026-11-16) — résilier un bail engage une indemnité. TCK-3318 (P276.04 ;
+        // ADR-0033 § 8, amendement du 2026-12-23) — l'engager, qui crée la facture de l'indemnité, puis la confirmer. Le locataire et le bailleur agissent comme partie au bail :
         // {@see self::engageCommePartieAuBail()}.
         LeaseEarlyTerminationController::class.'@store',
         LeaseEarlyTerminationController::class.'@confirm',
@@ -266,7 +264,7 @@ final class ProtectedActions
         InvitationCodeController::class.'@verify' => 'acceptation publique d\'une invitation par code SMS',
         // L'argent ENTRE : le client règle sa réservation, il n'est le personnel de personne.
         BookingPaymentController::class.'@store' => 'paiement d\'une réservation par le client',
-        // TCK-609 — les autres gestes du bail : la décision du porteur n'a rangé que `terminate`
+        // TCK-609 — les autres gestes du bail : la décision du porteur n'a rangé que la résiliation
         // et `rent` (`force`) dans la famille.
         LeaseController::class.'@store' => 'rédiger un bail : rien n\'est engagé avant la signature',
         LeaseController::class.'@update' => 'modifier un brouillon de bail : le loyer passe par `rent`',

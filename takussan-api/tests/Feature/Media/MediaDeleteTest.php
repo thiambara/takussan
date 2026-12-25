@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Media;
 
+use App\Models\Property;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -10,6 +11,7 @@ use Laravel\Sanctum\Sanctum;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Tests\TestCase;
 
+/** TCK-3696 (P310.06) — `DELETE /api/media/{media}` est retirée : une pièce ne se retire que par la route de son objet. */
 class MediaDeleteTest extends TestCase
 {
     use RefreshDatabase;
@@ -35,58 +37,37 @@ class MediaDeleteTest extends TestCase
         return (int) $response->json('data.id');
     }
 
-    public function test_owner_can_delete_own_media(): void
+    /** Ni son auteur, ni un tiers, ni la plateforme : aucune route n'efface une pièce sans passer par son objet. */
+    public function test_personne_n_efface_un_media_par_la_route_generique(): void
     {
         $owner = User::factory()->create();
         $id = $this->uploadFor($owner);
-
-        // Re-authenticate to ensure session is fresh.
-        Sanctum::actingAs($owner);
-        $this->deleteJson("/api/media/{$id}")->assertNoContent();
-
-        $this->assertDatabaseMissing('media', ['id' => $id]);
-    }
-
-    public function test_non_owner_cannot_delete_media(): void
-    {
-        $owner = User::factory()->create();
-        $id = $this->uploadFor($owner);
-
-        $intruder = User::factory()->create();
-        Sanctum::actingAs($intruder);
-        $this->deleteJson("/api/media/{$id}")->assertForbidden();
-
-        $this->assertDatabaseHas('media', ['id' => $id]);
-    }
-
-    /** ADR-0144 — hors de la console, le super-admin ne supprime pas le média d'un autre. */
-    public function test_hors_console_le_super_admin_ne_supprime_pas_le_media_d_un_autre(): void
-    {
-        $owner = User::factory()->create();
-        $id = $this->uploadFor($owner);
-
+        $path = Media::query()->findOrFail($id)->getPathRelativeToRoot();
         $admin = User::factory()->create();
         $this->materializeRoleProfile($admin, 'super_admin');
 
-        Sanctum::actingAs($admin);
-        $this->deleteJson("/api/media/{$id}")->assertForbidden();
+        foreach (['auteur' => $owner, 'tiers' => User::factory()->create(), 'plateforme' => $admin] as $qui => $compte) {
+            Sanctum::actingAs($compte);
+            $this->assertContains($this->deleteJson("/api/media/{$id}")->status(), [404, 405], $qui);
+        }
 
         $this->assertDatabaseHas('media', ['id' => $id]);
+        Storage::disk(config('media-library.disk_name'))->assertExists($path);
     }
 
-    public function test_delete_removes_file_from_disk(): void
+    /** La route de l'objet retire la ligne ET le fichier. */
+    public function test_la_route_du_bien_retire_aussi_le_fichier(): void
     {
         $owner = User::factory()->create();
-        $id = $this->uploadFor($owner);
-
-        /** @var Media $media */
-        $media = Media::findOrFail($id);
+        $property = Property::factory()->create(['user_id' => $owner->id, 'agency_id' => null]);
+        $media = $property->addMedia(UploadedFile::fake()->image('pic.jpg', 300, 300))->toMediaCollection('photos');
         $path = $media->getPathRelativeToRoot();
-        Storage::disk(config('media-library.disk_name'))->assertExists($path);
+        Storage::disk($media->disk)->assertExists($path);
 
         Sanctum::actingAs($owner);
-        $this->deleteJson("/api/media/{$id}")->assertNoContent();
+        $this->deleteJson("/api/properties/{$property->id}/media/{$media->id}")->assertNoContent();
 
-        Storage::disk(config('media-library.disk_name'))->assertMissing($path);
+        $this->assertDatabaseMissing('media', ['id' => $media->id]);
+        Storage::disk($media->disk)->assertMissing($path);
     }
 }

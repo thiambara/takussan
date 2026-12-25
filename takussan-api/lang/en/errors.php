@@ -478,7 +478,6 @@ return [
         'without_agency' => 'This request is not linked to any agency: it cannot become a customer record.',
     ],
     'lease' => [
-        'cannot_terminate' => 'Only active or pending-signature leases can be terminated.',
         'commission_forbidden' => 'Only agency staff allowed to open leases can set the commission and the negotiator.',
         'commission_locked' => 'The commission and the negotiator are set on a draft lease: once activated, its commission is already split.',
         'currency_mismatch' => 'The lease must be in the agency\'s currency.',
@@ -578,7 +577,6 @@ return [
         'works_started' => 'The works have started: the quote decision can no longer be reopened.',
     ],
     'media' => [
-        'evidence_locked' => 'This file is evidence: it cannot be deleted.',
         'file_rejected' => 'This file cannot be added: check its size and format.',
         'photo_storage_failed' => 'This photo could not be saved. Please try again in a moment.',
         'photo_unprocessable' => 'This image cannot be processed. Check the file and try again.',
