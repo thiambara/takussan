@@ -16,12 +16,13 @@
  *    autre (403) : « lien invalide », sans requête dans le premier cas, sans relance dans les deux autres ;
  *  · une erreur serveur ou réseau n'est ni « invalide » ni « confirmé » : on attend, et on réessaie ;
  *  · TCK-608 — une échéance `cancelled` sans doublon connu n'est pas un échec : « annulée », sans jamais
- *    proposer de réessayer (le locataire a pu être débité : l'agence le remboursera).
+ *    proposer de réessayer (le locataire a pu être débité : l'agence le remboursera) ;
+ *  · TCK-3684 — `refunded` sans remboursement en attente : l'argent est rendu, rien n'est plus promis.
  */
 export const TYPES_DE_PAIEMENT = ['booking-payments', 'lease-payments', 'invoices'] as const;
 export type TypeDePaiement = (typeof TYPES_DE_PAIEMENT)[number];
 
-export type IssueDuRetour = 'attente' | 'confirme' | 'echec' | 'annulee' | 'rembourse' | 'invalide';
+export type IssueDuRetour = 'attente' | 'confirme' | 'echec' | 'annulee' | 'rembourse' | 'dejaRembourse' | 'invalide';
 
 export interface LienDeRetour {
   readonly type: TypeDePaiement;
@@ -64,7 +65,8 @@ export function issueDuRetour({ lien, serveur, erreur, indice }: EntreeDuRetour)
   const statut = (serveur?.status ?? '').toLowerCase();
   // TCK-596 — débité sur une échéance annulée ou déjà réglée : ni un échec, qui inviterait à payer une
   // seconde fois, ni un succès. L'agence rembourse.
-  if (serveur?.refund_pending === true || statut === 'refunded') return { issue: 'rembourse', terminale: true };
+  if (serveur?.refund_pending === true) return { issue: 'rembourse', terminale: true };
+  if (statut === 'refunded') return { issue: 'dejaRembourse', terminale: true };
   if (statut === 'paid') return { issue: 'confirme', terminale: true };
   if (statut === 'cancelled') return { issue: 'annulee', terminale: true };
   if (statut === 'failed') return { issue: 'echec', terminale: true };

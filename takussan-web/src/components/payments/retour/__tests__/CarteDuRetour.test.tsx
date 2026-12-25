@@ -2,6 +2,7 @@
  * La carte du retour de passerelle : ce qu'elle dit et ce qu'elle offre, selon le type de paiement.
  *
  * TCK-3682 (P320.06) — un paiement de réservation confirmé offre son reçu.
+ * TCK-3684 (P320.07) — une réservation annulée se dit telle, et l'argent déjà rendu n'est plus promis.
  */
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -73,9 +74,43 @@ describe('CarteDuRetour — le justificatif d’un paiement confirmé (TCK-3682)
   it.each([
     ['attente', 'pending'],
     ['annulee', 'cancelled'],
-    ['rembourse', 'refunded'],
+    ['rembourse', 'cancelled'],
+    ['dejaRembourse', 'refunded'],
   ] as const)('réservation, issue %s : aucun reçu', (issue, statutServeur) => {
     carte('booking-payments', { issue, statutServeur });
     expect(screen.queryByRole('button')).toBeNull();
+  });
+});
+
+describe('CarteDuRetour — annulé ou remboursé (TCK-3684)', () => {
+  const texte = () => document.querySelector('[data-slot="carte-du-retour"]')?.textContent ?? '';
+
+  it('réservation annulée : la réservation, jamais « échéance »', () => {
+    carte('booking-payments', { issue: 'annulee', statutServeur: 'cancelled' });
+    expect(screen.getByRole('heading', { name: 'Cette réservation a été annulée' })).toBeInTheDocument();
+    expect(screen.getByText('Vous n’avez plus à la payer. Si vous avez été débité, l’agence vous remboursera.')).toBeInTheDocument();
+    expect(screen.getByText('Réservation annulée')).toBeInTheDocument();
+    expect(texte()).not.toMatch(/échéance/i);
+  });
+
+  it('réservation annulée, remboursement en attente : la réservation, et l’agence rendra', () => {
+    carte('booking-payments', { issue: 'rembourse', statutServeur: 'cancelled' });
+    expect(screen.getByRole('heading', { name: 'Cette réservation a été annulée : nous vous remboursons' })).toBeInTheDocument();
+    expect(screen.getByText('Votre paiement est arrivé sur une réservation annulée. L’agence vous le rendra.')).toBeInTheDocument();
+    expect(texte()).not.toMatch(/échéance/i);
+  });
+
+  it.each(['lease-payments', 'invoices'] as const)('%s annulé : les phrases de l’échéance ne changent pas', (type) => {
+    carte(type, { issue: 'annulee', statutServeur: 'cancelled' });
+    expect(screen.getByRole('heading', { name: 'Cette échéance a été annulée' })).toBeInTheDocument();
+    expect(screen.getByText('Échéance annulée')).toBeInTheDocument();
+  });
+
+  it.each(['booking-payments', 'lease-payments', 'invoices'] as const)('%s déjà remboursé : l’argent est rendu, sans promesse', (type) => {
+    carte(type, { issue: 'dejaRembourse', statutServeur: 'refunded', telephoneDeLAgence: '+221338212100' });
+    expect(screen.getByRole('heading', { name: 'Ce paiement vous a été remboursé' })).toBeInTheDocument();
+    expect(screen.getByText('Remboursé')).toBeInTheDocument();
+    expect(texte()).not.toMatch(/rendra|remboursons|à venir|déjà réglé/);
+    expect(screen.getByRole('link', { name: 'Contacter l’agence' })).toBeInTheDocument();
   });
 });

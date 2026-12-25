@@ -5467,7 +5467,12 @@
         "titreLoyer": "This rent was already paid: we are refunding you",
         "titreAnnulee": "This instalment was cancelled: we are refunding you",
         "texte": "Your payment arrived on an instalment that was already paid. The agency will give it back to you.",
-        "texteAnnulee": "Your payment arrived on a cancelled instalment. The agency will give it back to you."
+        "texteAnnulee": "Your payment arrived on a cancelled instalment. The agency will give it back to you.",
+        "titreReservation": "This booking was cancelled: we are refunding you",
+        "texteReservation": "Your payment arrived on a cancelled booking. The agency will give it back to you."
+      },
+      "dejaRembourse": {
+        "titre": "This payment has been refunded to you"
       },
       "invalide": {
         "titre": "This return link does not match any payment",
@@ -5486,7 +5491,9 @@
           "payeLe": "Paid on {date} at {heure}",
           "echec": "Failed · nothing was debited",
           "rembourse": "Refund pending",
-          "annulee": "Instalment cancelled"
+          "annulee": "Instalment cancelled",
+          "reservationAnnulee": "Booking cancelled",
+          "dejaRembourse": "Refunded"
         },
         "dontPenalite": "of which late fee"
       },
@@ -5502,7 +5509,9 @@
       },
       "annulee": {
         "titre": "This instalment was cancelled",
-        "texte": "It is no longer due. If you were charged, the agency will refund you."
+        "texte": "It is no longer due. If you were charged, the agency will refund you.",
+        "titreReservation": "This booking was cancelled",
+        "texteReservation": "You no longer have to pay for it. If you were charged, the agency will refund you."
       }
     },
     "locataire": {
