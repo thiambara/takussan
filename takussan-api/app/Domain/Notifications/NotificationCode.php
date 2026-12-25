@@ -63,6 +63,33 @@ enum NotificationCode: string
      */
     case PlatformPayoutAwaitingApproval = 'platform_payout.awaiting_approval';
 
+    /** TCK-3740 (P320.01) — au client : l'acompte ou le solde de sa réservation, payé en ligne, est encaissé. */
+    case BookingPaymentReceived = 'booking_payment.received';
+
+    /** TCK-3740 — aux personnes de `BookingStakeholders`, à défaut de personnel aux administrateurs de l'agence. */
+    case BookingPaymentReceivedStaff = 'booking_payment.received_staff';
+
+    /** TCK-3740 — au client : sa facture, payée en ligne, est encaissée. */
+    case InvoicePaidOnline = 'invoice.paid_online';
+
+    /** TCK-3740 — à l'émetteur de la facture, à défaut aux administrateurs de l'agence. */
+    case InvoicePaidOnlineStaff = 'invoice.paid_online_staff';
+
+    /** TCK-3742 (P320.02) — aux admins de l'agence : encaissement en ligne sur une réservation close, à rembourser. */
+    case PaymentDuplicateBookingClosed = 'payment.duplicate_booking_closed';
+
+    /** TCK-3742 — aux admins de l'agence : encaissement en ligne sur une facture annulée, à rembourser. */
+    case PaymentDuplicateInvoiceCancelled = 'payment.duplicate_invoice_cancelled';
+
+    /** TCK-3744 (P320.03) — au client : une somme de son acompte ou de son solde lui est rendue. */
+    case BookingPaymentRefunded = 'booking_payment.refunded';
+
+    /** TCK-3744 — au bailleur du bien : une somme de l'acompte ou du solde a été rendue au client. */
+    case BookingPaymentRefundedLandlord = 'booking_payment.refunded_landlord';
+
+    /** TCK-3746 (P320.04) — à l'émetteur et aux administrateurs : le fournisseur a remboursé la facture. */
+    case InvoiceRefunded = 'invoice.refunded';
+
     // ─── Réservations ───────────────────────────────────────────────────────────────────
     case BookingCreated = 'booking.created';
 
@@ -94,6 +121,10 @@ enum NotificationCode: string
      * la place de son `MessageReceived`, même en sourdine (`NotifyNewMessageJob`). Mêmes paramètres.
      */
     case MessageMention = 'message.mention';
+
+    /** TCK-3755 (P321.08, ADR-0130 § 4) — au bénéficiaire d'un engagement qu'une personne reporte ou annule. */
+    case CommitmentRescheduled = 'commitment.rescheduled';
+    case CommitmentCancelled = 'commitment.cancelled';
     case LeadReceived = 'lead.received';
 
     // ─── Visites et demandes de contact (TCK-590) ───────────────────────────────────────
@@ -117,6 +148,9 @@ enum NotificationCode: string
     case VisitNoShow = 'visit.no_show';
     /** TCK-3603 (P295.07) — au visiteur, à la place du rappel : l'agence est suspendue, la visite n'est pas assurée. */
     case VisitAgencySuspended = 'visit.agency_suspended';
+
+    /** TCK-3732 (P318.04) — la même place, quand l'agence est fermée et n'a plus ni personnel ni bailleur. */
+    case VisitAgencyClosed = 'visit.agency_closed';
     // Vers le visiteur qui a laissé un e-mail : l'accusé de réception de sa demande.
     case LeadAcknowledged = 'lead.acknowledged';
 
@@ -165,6 +199,10 @@ enum NotificationCode: string
     case MaintenanceQuoteApproved = 'maintenance_quote.approved';
     case MaintenanceQuoteRejected = 'maintenance_quote.rejected';
 
+    /** TCK-3751 (P321.06) — à l'équipe de l'agence : le bailleur a tranché le devis qu'elle lui avait soumis. */
+    case MaintenanceQuoteApprovedByOwner = 'maintenance_quote.approved_by_owner';
+    case MaintenanceQuoteRejectedByOwner = 'maintenance_quote.rejected_by_owner';
+
     /** TCK-3712 — au prestataire : la décision de son devis est reprise. */
     case MaintenanceQuoteReopened = 'maintenance_quote.reopened';
 
@@ -190,6 +228,9 @@ enum NotificationCode: string
     case MaintenanceQuoteAwaitingOwner = 'maintenance_quote.awaiting_owner';
     // TCK-2012 (P184.01) — le passage fixé ou déplacé par le `PATCH`, à toutes les parties sauf l'auteur.
     case MaintenanceScheduleChanged = 'maintenance.schedule_changed';
+
+    /** TCK-3749 (P321.05) — au demandeur : sans prestataire, le passage annoncé n'est plus assuré. */
+    case MaintenanceScheduleDropped = 'maintenance.schedule_dropped';
     // TCK-2786 — l'agence relance le bailleur d'une intervention qui attend sa décision (`awaiting_owner`).
     case MaintenanceOwnerReminder = 'maintenance.owner_reminder';
 
@@ -241,6 +282,9 @@ enum NotificationCode: string
     /** TCK-2642 — le loyer d'un bail a été révisé : le bailleur en est prévenu, comme le locataire. */
     case LeaseRentReviewedLandlord = 'lease.rent_reviewed_landlord';
 
+    /** TCK-3753 (P321.07) — l'agence a renouvelé le bail sans signature à recueillir : le bailleur en est prévenu. */
+    case LeaseRenewedLandlord = 'lease.renewed_landlord';
+
     /** TCK-3627 (P299.03) — des mois passés d'un bail sans fin n'ont aucun loyer : à l'agence, une fois. */
     case LeaseScheduleGap = 'lease.schedule_gap';
 
@@ -252,6 +296,12 @@ enum NotificationCode: string
 
     /** TCK-3553 (ADR-0098) — à qui avait signé : l'état des lieux est revenu en brouillon, sa signature est effacée. */
     case InventorySignatureWithdrawn = 'inventory.signature_withdrawn';
+
+    /** TCK-3745 (P321.03) — soumis ou à moitié signé : à chaque partie dont la signature manque encore. */
+    case InventorySignatureRequested = 'inventory.signature_requested';
+
+    /** TCK-3741 (P321.01) — contesté par une partie : à l'autre et à l'agence, sans le motif. */
+    case InventoryDisputed = 'inventory.disputed';
 
     // ─── Sorties d'argent (TCK-594, ADR-0039) ───────────────────────────────────────────
     case PayoutAwaitingApproval = 'payout.awaiting_approval';
@@ -423,6 +473,15 @@ enum NotificationCode: string
             self::LeasePaymentReceivedLandlord, self::LeasePaymentSettledOnline, self::PaymentDuplicate,
             self::PaymentDuplicateLateFee, self::LeasePaymentRefunded, self::LeasePaymentRefundedLandlord,
             self::LeasePaymentLateFeeRefunded, self::LeasePaymentLateFeeRefundedLandlord, self::LeasePaymentScheduleIssued,
+            self::BookingPaymentReceived,
+            self::BookingPaymentReceivedStaff,
+            self::InvoicePaidOnline,
+            self::InvoicePaidOnlineStaff,
+            self::PaymentDuplicateBookingClosed,
+            self::PaymentDuplicateInvoiceCancelled,
+            self::BookingPaymentRefunded,
+            self::BookingPaymentRefundedLandlord,
+            self::InvoiceRefunded,
             self::PlatformPayoutRefundedSincePaid, self::PlatformPayoutAwaitingApproval => NotificationType::Payment,
             self::BookingCreated, self::BookingRequestedUndated, self::BookingConfirmed, self::BookingRejected,
             self::BookingCancelled,
@@ -434,9 +493,10 @@ enum NotificationCode: string
             self::VisitCancelledByVisitor, self::VisitConfirmed, self::VisitRescheduled,
             self::VisitCancelled, self::VisitCancelledWindow, self::VisitCancelledByVisitorWindow,
             self::VisitConfirmedByOwner /* TCK-2849 */,
-            self::VisitAgencySuspended /* TCK-3603 */,
+            self::VisitAgencySuspended /* TCK-3603 */, self::VisitAgencyClosed /* TCK-3732 */,
             self::VisitNoShow /* TCK-2871 */ => NotificationType::Visit,
             self::MessageReceived, self::MessageGroupInvite, self::LeadReceived, self::LeadAcknowledged => NotificationType::Message,
+            self::CommitmentRescheduled, self::CommitmentCancelled /* TCK-3755 */,
             self::MessageMention /* TCK-2966 */ => NotificationType::Message,
             self::RoleDelegationActivated, self::RoleDelegationActivatedDelegator => NotificationType::RoleDelegated,
             self::RoleDelegationExpired, self::RoleDelegationExpiredDelegator => NotificationType::RoleDelegationExpired,
@@ -444,8 +504,9 @@ enum NotificationCode: string
             self::BankStatementImported => NotificationType::BankStatementImported,
             self::BankStatementFinalized => NotificationType::BankStatementFinalized,
             self::MaintenanceCreated, self::MaintenanceQuoteRequested, self::MaintenanceQuoteSubmitted,
-            self::MaintenanceQuoteApproved, self::MaintenanceQuoteRejected, self::MaintenanceQuoteReopened => NotificationType::Maintenance,
-            self::MaintenanceAssigned, self::MaintenanceUnassigned, self::MaintenanceAccepted, self::MaintenanceDeclined, self::MaintenanceCompleted, self::MaintenanceConfirmed, self::MaintenanceContested, self::MaintenanceAutoClosed, self::MaintenanceCancelled, self::MaintenanceStepAcknowledged, self::MaintenanceStepAssigned, self::MaintenanceStepInProgress, self::MaintenanceStepCompleted, self::MaintenanceStepClosed, self::MaintenanceStepCancelled, self::MaintenanceStepAcknowledgedScheduled, self::MaintenanceStepAssignedScheduled, self::MaintenanceStepInProgressScheduled, self::MaintenanceQuoteAwaitingOwner, self::MaintenanceScheduleChanged, self::MaintenanceOwnerReminder, self::MaintenanceCancelledWithReason, self::MaintenanceStepCancelledWithReason, self::MaintenanceRescheduleRequested => NotificationType::Maintenance,
+            self::MaintenanceQuoteApproved, self::MaintenanceQuoteRejected, self::MaintenanceQuoteReopened,
+            self::MaintenanceQuoteApprovedByOwner, self::MaintenanceQuoteRejectedByOwner => NotificationType::Maintenance,
+            self::MaintenanceAssigned, self::MaintenanceUnassigned, self::MaintenanceAccepted, self::MaintenanceDeclined, self::MaintenanceCompleted, self::MaintenanceConfirmed, self::MaintenanceContested, self::MaintenanceAutoClosed, self::MaintenanceCancelled, self::MaintenanceStepAcknowledged, self::MaintenanceStepAssigned, self::MaintenanceStepInProgress, self::MaintenanceStepCompleted, self::MaintenanceStepClosed, self::MaintenanceStepCancelled, self::MaintenanceStepAcknowledgedScheduled, self::MaintenanceStepAssignedScheduled, self::MaintenanceStepInProgressScheduled, self::MaintenanceQuoteAwaitingOwner, self::MaintenanceScheduleChanged, self::MaintenanceScheduleDropped, self::MaintenanceOwnerReminder, self::MaintenanceCancelledWithReason, self::MaintenanceStepCancelledWithReason, self::MaintenanceRescheduleRequested => NotificationType::Maintenance,
             self::KycSubmitted, self::KycVerified, self::KycRejected, self::KycReopened, self::KycExpiringSoon,
             self::DocumentExpiringSoon /* TCK-2783 */,
             self::DocumentArchiveReady, self::DocumentArchiveFailed /* TCK-2812 */,
@@ -470,8 +531,8 @@ enum NotificationCode: string
             self::PropertyCalendarConflict, self::PropertyCalendarFeedFailing => NotificationType::System,
             self::LeaseSignatureRequested, self::LeaseSignedByParty,
             self::LeaseSignatureCompleted, self::LeaseOverlapsConfirmedStays => NotificationType::Lease,
-            self::LeaseRentReviewedLandlord /* TCK-2642 */, self::LeaseScheduleGap /* TCK-3627 */ => NotificationType::Lease,
-            self::InventorySignatureWithdrawn, self::InventorySignedPdfAvailable /* TCK-2913 */ => NotificationType::Lease,
+            self::LeaseRenewedLandlord /* TCK-3753 */, self::LeaseRentReviewedLandlord /* TCK-2642 */, self::LeaseScheduleGap /* TCK-3627 */ => NotificationType::Lease,
+            self::InventorySignatureRequested, self::InventoryDisputed, self::InventorySignatureWithdrawn, self::InventorySignedPdfAvailable /* TCK-2913 */ => NotificationType::Lease,
             self::PayoutAwaitingApproval, self::PayoutDue, self::PayoutProcessed, self::PayoutFailed,
             self::PayoutMethodAdded, self::PayoutMethodUpdated, self::PayoutMethodRemoved,
             self::PayoutThresholdRelaxRequested, self::OwnerStatementAvailable,
@@ -499,6 +560,8 @@ enum NotificationCode: string
             self::LeasePaymentSettledOnline => 'lease_payment_received',
             // TCK-2642 — l'interrupteur de l'avis du locataire (`LeaseRentReviewedNotification`).
             self::LeaseRentReviewedLandlord => 'lease_rent_reviewed',
+            // TCK-3753 — de même : l'interrupteur de `LeaseRenewedNotification`.
+            self::LeaseRenewedLandlord => 'lease_renewed',
             self::BookingCreated, self::BookingRequestedUndated => 'booking_request',
             self::BookingConfirmed, self::BookingRejected, self::BookingCancelled,
             self::BookingRecordedOnBehalf /* TCK-2579 : côté client, comme la suite de sa demande */,
@@ -512,13 +575,15 @@ enum NotificationCode: string
             self::VisitCancelledByVisitor, self::VisitConfirmed, self::VisitRescheduled,
             self::VisitCancelled, self::VisitCancelledWindow, self::VisitCancelledByVisitorWindow,
             self::VisitConfirmedByOwner /* TCK-2849 */,
-            self::VisitAgencySuspended /* TCK-3603 */,
+            self::VisitAgencySuspended /* TCK-3603 */, self::VisitAgencyClosed /* TCK-3732 */,
             self::VisitNoShow /* TCK-2871 */ => 'visit_reminder',
             self::ReviewToModerate, self::ReviewReceived => 'review_received',
             self::MessageReceived, self::MessageGroupInvite, self::LeadReceived => 'message_received',
             // TCK-2966 — l'interrupteur des messages : une mention est un message, et la sourdine (propre au
             // fil) n'est pas une préférence de canal.
             self::MessageMention => 'message_received',
+            // TCK-3755 — la vie du fil, comme la carte qui a noté l'engagement (`message.received`).
+            self::CommitmentRescheduled, self::CommitmentCancelled => 'message_received',
             // Un accusé de réception à un contact sans compte : ni compte, ni préférence.
             self::LeadAcknowledged => null,
             self::KycSubmitted, self::KycVerified, self::KycRejected, self::KycReopened, self::KycExpiringSoon => 'kyc_status_changed',
@@ -530,8 +595,9 @@ enum NotificationCode: string
             self::GovernanceRoleCapabilitiesChanged, self::GovernanceRoleAssigned, self::GovernanceAdminAdded, self::GovernanceDataExported,
             self::GovernanceIntegrationChanged, self::GovernanceApprovalThresholdChanged => null,
             self::MaintenanceCreated, self::MaintenanceQuoteRequested, self::MaintenanceQuoteSubmitted,
-            self::MaintenanceQuoteApproved, self::MaintenanceQuoteRejected, self::MaintenanceQuoteReopened => 'maintenance_status_changed',
-            self::MaintenanceAssigned, self::MaintenanceUnassigned, self::MaintenanceAccepted, self::MaintenanceDeclined, self::MaintenanceCompleted, self::MaintenanceConfirmed, self::MaintenanceContested, self::MaintenanceAutoClosed, self::MaintenanceCancelled, self::MaintenanceStepAcknowledged, self::MaintenanceStepAssigned, self::MaintenanceStepInProgress, self::MaintenanceStepCompleted, self::MaintenanceStepClosed, self::MaintenanceStepCancelled, self::MaintenanceStepAcknowledgedScheduled, self::MaintenanceStepAssignedScheduled, self::MaintenanceStepInProgressScheduled, self::MaintenanceQuoteAwaitingOwner, self::MaintenanceScheduleChanged, self::MaintenanceOwnerReminder, self::MaintenanceCancelledWithReason, self::MaintenanceStepCancelledWithReason, self::MaintenanceRescheduleRequested => 'maintenance_status_changed',
+            self::MaintenanceQuoteApproved, self::MaintenanceQuoteRejected, self::MaintenanceQuoteReopened,
+            self::MaintenanceQuoteApprovedByOwner, self::MaintenanceQuoteRejectedByOwner => 'maintenance_status_changed',
+            self::MaintenanceAssigned, self::MaintenanceUnassigned, self::MaintenanceAccepted, self::MaintenanceDeclined, self::MaintenanceCompleted, self::MaintenanceConfirmed, self::MaintenanceContested, self::MaintenanceAutoClosed, self::MaintenanceCancelled, self::MaintenanceStepAcknowledged, self::MaintenanceStepAssigned, self::MaintenanceStepInProgress, self::MaintenanceStepCompleted, self::MaintenanceStepClosed, self::MaintenanceStepCancelled, self::MaintenanceStepAcknowledgedScheduled, self::MaintenanceStepAssignedScheduled, self::MaintenanceStepInProgressScheduled, self::MaintenanceQuoteAwaitingOwner, self::MaintenanceScheduleChanged, self::MaintenanceScheduleDropped, self::MaintenanceOwnerReminder, self::MaintenanceCancelledWithReason, self::MaintenanceStepCancelledWithReason, self::MaintenanceRescheduleRequested => 'maintenance_status_changed',
             self::RoleDelegationActivated, self::RoleDelegationActivatedDelegator,
             self::RoleDelegationExpired, self::RoleDelegationExpiredDelegator,
             self::RoleDelegationRevoked, self::RoleDelegationRevokedDelegator,
@@ -544,12 +610,22 @@ enum NotificationCode: string
             // TCK-3606 — comme le conflit d'un calendrier importé : un geste attendu, sans interrupteur.
             self::LeaseOverlapsConfirmedStays,
             // TCK-2913 — comme la signature du bail : un acte contractuel, sans interrupteur.
-            self::InventorySignedPdfAvailable, self::InventorySignatureWithdrawn,
+            self::InventorySignedPdfAvailable, self::InventorySignatureWithdrawn, self::InventoryDisputed, self::InventorySignatureRequested,
             // TCK-597 — le retrait d'une annonce et l'issue d'un signalement : non désactivables.
             self::ModerationPropertyHidden, self::ModerationPropertyRemoved,
             self::ModerationReportUpheld, self::ModerationReportDismissed,
             // TCK-593 — une somme à rembourser : l'admin ne peut pas s'en désabonner.
             self::PaymentDuplicate, self::PaymentDuplicateLateFee => null,
+            // Angle 320 — de l'argent reçu ou rendu : aucun interrupteur ne porte ce mot.
+            self::InvoiceRefunded => null,
+            self::BookingPaymentRefundedLandlord => null,
+            self::BookingPaymentRefunded => null,
+            self::PaymentDuplicateInvoiceCancelled => null,
+            self::PaymentDuplicateBookingClosed => null,
+            self::InvoicePaidOnlineStaff => null,
+            self::InvoicePaidOnline => null,
+            self::BookingPaymentReceivedStaff => null,
+            self::BookingPaymentReceived => null,
             // TCK-2320 — de l'argent rendu après coup : on ne s'en désabonne pas.
             self::LeasePaymentRefunded, self::LeasePaymentRefundedLandlord, self::PlatformPayoutRefundedSincePaid => null,
             self::LeasePaymentLateFeeRefunded, self::LeasePaymentLateFeeRefundedLandlord => null,
@@ -622,6 +698,15 @@ enum NotificationCode: string
             self::LeasePaymentLateFeeRefundedLandlord => ['amount' => self::PARAM_MONEY, 'property' => self::PARAM_TEXT, 'tenant' => self::PARAM_PERSON],
             self::PlatformPayoutRefundedSincePaid => ['period' => self::PARAM_MONTH, 'reference' => self::PARAM_TEXT],
             self::PlatformPayoutAwaitingApproval => ['count' => self::PARAM_COUNT],
+            self::InvoiceRefunded => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT, 'customer' => self::PARAM_PERSON],
+            self::BookingPaymentRefundedLandlord => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'customer' => self::PARAM_PERSON],
+            self::BookingPaymentRefunded => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT],
+            self::PaymentDuplicateInvoiceCancelled => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT],
+            self::PaymentDuplicateBookingClosed => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT],
+            self::InvoicePaidOnlineStaff => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT, 'customer' => self::PARAM_PERSON],
+            self::InvoicePaidOnline => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT],
+            self::BookingPaymentReceivedStaff => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'customer' => self::PARAM_PERSON],
+            self::BookingPaymentReceived => ['amount' => self::PARAM_MONEY, 'reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT],
             self::BookingCreated, self::BookingConfirmed, self::BookingRejected,
             self::BookingCancelled => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'start_date' => self::PARAM_DATE, 'end_date' => self::PARAM_DATE],
             self::BookingRequestedUndated => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT],
@@ -635,6 +720,8 @@ enum NotificationCode: string
             self::MessageReceived => ['sender' => self::PARAM_TEXT, 'excerpt' => self::PARAM_TEXT],
             // TCK-2966 — ceux de `MessageReceived`, rien de plus : l'extrait borné et le nom sans contact.
             self::MessageMention => ['sender' => self::PARAM_TEXT, 'excerpt' => self::PARAM_TEXT],
+            self::CommitmentRescheduled => ['title' => self::PARAM_TEXT, 'due_at' => self::PARAM_DATETIME],
+            self::CommitmentCancelled => ['title' => self::PARAM_TEXT],
             self::MessageGroupInvite => ['inviter' => self::PARAM_TEXT, 'subject' => self::PARAM_TEXT],
             // TCK-590 — de quoi RÉPONDRE : le message entier et le moyen de joindre (téléphone ·
             // e-mail). L'extrait de 80 caractères sans téléphone disait qu'on avait été contacté.
@@ -654,7 +741,7 @@ enum NotificationCode: string
             self::VisitConfirmedByOwner => ['property' => self::PARAM_TEXT, 'scheduled_at' => self::PARAM_DATETIME, 'timezone' => self::PARAM_TEXT, 'owner' => self::PARAM_PERSON],
             // TCK-2871 — le JOUR de la visite manquée, à Dakar (une visite à tranche n'a pas d'heure) ;
             // le lien public du bien en paramètre facultatif ({@see optionalParams()}).
-            self::VisitAgencySuspended => ['property' => self::PARAM_TEXT, 'scheduled_at' => self::PARAM_DATETIME],
+            self::VisitAgencySuspended, self::VisitAgencyClosed => ['property' => self::PARAM_TEXT, 'scheduled_at' => self::PARAM_DATETIME],
             self::VisitNoShow => ['property' => self::PARAM_TEXT, 'date' => self::PARAM_DATE],
             self::KycSubmitted => ['agency' => self::PARAM_TEXT],
             self::KycVerified => [],
@@ -685,8 +772,8 @@ enum NotificationCode: string
             self::MaintenanceCancelled, self::MaintenanceStepAcknowledged, self::MaintenanceStepAssigned,
             self::MaintenanceStepInProgress, self::MaintenanceStepCompleted, self::MaintenanceStepClosed,
             self::MaintenanceStepCancelled => ['request' => self::PARAM_TEXT],
-            self::MaintenanceQuoteReopened => ['request' => self::PARAM_TEXT],
-            self::MaintenanceQuoteRejected => ['request' => self::PARAM_TEXT, 'reason' => self::PARAM_TEXT],
+            self::MaintenanceQuoteReopened, self::MaintenanceQuoteApprovedByOwner => ['request' => self::PARAM_TEXT],
+            self::MaintenanceQuoteRejected, self::MaintenanceQuoteRejectedByOwner => ['request' => self::PARAM_TEXT, 'reason' => self::PARAM_TEXT],
             // TCK-2917 — le motif est la saisie de qui annule ; `slots`, le nombre de créneaux proposés.
             self::MaintenanceCancelledWithReason, self::MaintenanceStepCancelledWithReason => ['request' => self::PARAM_TEXT, 'reason' => self::PARAM_TEXT],
             self::MaintenanceRescheduleRequested => ['request' => self::PARAM_TEXT, 'slots' => self::PARAM_COUNT],
@@ -698,7 +785,7 @@ enum NotificationCode: string
             self::MaintenanceAutoClosed => ['request' => self::PARAM_TEXT, 'days' => self::PARAM_COUNT],
             self::MaintenanceStepAcknowledgedScheduled, self::MaintenanceStepAssignedScheduled,
             self::MaintenanceStepInProgressScheduled,
-            self::MaintenanceScheduleChanged => ['request' => self::PARAM_TEXT, 'scheduled_at' => self::PARAM_DATETIME],
+            self::MaintenanceScheduleChanged, self::MaintenanceScheduleDropped => ['request' => self::PARAM_TEXT, 'scheduled_at' => self::PARAM_DATETIME],
             self::PropertyApproved, self::PropertyApprovedOffline => ['property' => self::PARAM_TEXT],
             self::PropertySubmittedForReview => ['property' => self::PARAM_TEXT],
             self::PropertyAssignedToOwner => ['property' => self::PARAM_TEXT],
@@ -709,9 +796,11 @@ enum NotificationCode: string
             self::LeaseOverlapsConfirmedStays => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'count' => self::PARAM_COUNT, 'start_date' => self::PARAM_DATE, 'end_date' => self::PARAM_DATE],
             self::LeaseSignedByParty => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'signer' => self::PARAM_TEXT],
             // TCK-2913
-            self::InventorySignatureWithdrawn, self::InventorySignedPdfAvailable => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT],
+            self::InventorySignatureRequested, self::InventoryDisputed, self::InventorySignatureWithdrawn, self::InventorySignedPdfAvailable => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT],
             // TCK-2642
             self::LeaseRentReviewedLandlord => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'old' => self::PARAM_MONEY, 'new' => self::PARAM_MONEY, 'effective_date' => self::PARAM_DATE],
+            // TCK-3753 — `end_date` nul : un bail sans fin ({@see self::unnamedParams()}).
+            self::LeaseRenewedLandlord => ['reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'start_date' => self::PARAM_DATE, 'end_date' => self::PARAM_DATE, 'rent' => self::PARAM_MONEY],
             // TCK-3627 — `from` et `to` : le premier et le dernier mois sans loyer.
             self::LeaseScheduleGap => ['count' => self::PARAM_COUNT, 'reference' => self::PARAM_TEXT, 'property' => self::PARAM_TEXT, 'from' => self::PARAM_MONTH, 'to' => self::PARAM_MONTH],
             self::PayoutAwaitingApproval, self::PayoutDue => ['reference' => self::PARAM_TEXT, 'amount' => self::PARAM_MONEY],
@@ -822,6 +911,8 @@ enum NotificationCode: string
             // TCK-2717 — le contact du visiteur, retiré de l'avis au bailleur d'un bien d'agence quand la
             // visite est née avec une fiche (`VisitNotifier::params`) : la phrase sans lui, pas « — ».
             self::VisitRequested, self::VisitRequestedWindow => ['contact'],
+            // TCK-3753 — un bail renouvelé sans date de fin.
+            self::LeaseRenewedLandlord => ['end_date'],
             default => [],
         };
     }
@@ -923,7 +1014,7 @@ enum NotificationCode: string
             // TCK-2871 — « Absent » est un geste humain de l'agence, borné au point d'envoi comme les autres.
             self::VisitNoShow,
             // TCK-3603 — il prend la place du rappel, par les mêmes canaux.
-            self::VisitAgencySuspended,
+            self::VisitAgencySuspended, self::VisitAgencyClosed,
             // TCK-589 — le lien d'une invitation adressée à un NUMÉRO (geste humain de l'agence,
             // borné par numéro au point d'envoi) et l'avis à l'ancien numéro remplacé : leur
             // destinataire est un contact sans compte qu'on ne joint que par là. Sans préférence
@@ -976,6 +1067,7 @@ enum NotificationCode: string
             self::AccountPhoneChanged, self::AccountEmailReleased,
             self::VisitConfirmed, self::VisitRescheduled, self::VisitCancelled, self::VisitCancelledWindow,
             self::VisitAgencySuspended /* TCK-3603 : transactionnel, sa visite n'est pas assurée */,
+            self::VisitAgencyClosed /* TCK-3732 : de même */,
             self::AgencySuspendedForClient /* TCK-3617 : transactionnel, son dossier est figé */,
             self::VisitNoShow /* TCK-2871 : transactionnel, la suite de sa visite */,
             self::LeadAcknowledged => true,

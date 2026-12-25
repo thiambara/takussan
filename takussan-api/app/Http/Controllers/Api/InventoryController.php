@@ -132,7 +132,7 @@ class InventoryController extends Controller
     public function submit(Request $request, Inventory $inventory): JsonResponse
     {
         $this->authorize('update', $inventory);
-        $inventory = $this->inventories->submit($inventory);
+        $inventory = $this->inventories->submit($inventory, $request->user());
 
         return $this->json([
             'data' => InventoryResource::make($inventory)->resolve($request),
@@ -320,7 +320,7 @@ class InventoryController extends Controller
 
         $data = $request->validated();
 
-        $inventory = $this->inventories->dispute($inventory, $data['reason']);
+        $inventory = $this->inventories->dispute($inventory, $data['reason'], $request->user());
 
         return $this->json([
             'data' => InventoryResource::make($inventory)->resolve($request),

@@ -10,6 +10,7 @@ use App\Models\Enums\UserStatus;
 use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\AgentProfile;
 use App\Services\Admin\TempsDeMaintenance;
+use App\Services\Agency\PresenceDansLAgence;
 use App\Services\Invitation\AgentInvitationService;
 use App\Support\CaseInsensitive;
 use Carbon\CarbonInterface;
@@ -258,6 +259,7 @@ class Invitation extends AbstractModel
      * Un émetteur qui n'en a jamais été membre (la plateforme) ne la suspend pas.
      *
      * TCK-3609 (P295.08 ; ADR-0048, amendement du 2026-12-25) — et celle d'une agence suspendue, jusqu'à la levée.
+     * P318.08 (TCK-3736, même amendement) — et, sauf une invitation d'équipe, celle d'une agence fermée sans personnel.
      */
     public function estSuspendue(): bool
     {
@@ -270,6 +272,7 @@ class Invitation extends AbstractModel
         return $query->where(fn (Builder $q) => $q
             ->whereHas('inviter', fn (Builder $inviter) => $inviter->where('status', UserStatus::Blocked->value))
             ->orWhereHas('agency', fn (Builder $agence) => $agence->where('agencies.status', AgencyStatus::Suspended))
+            ->orWhere(fn (Builder $q) => $q->agenceFermee())
             ->orWhere(fn (Builder $equipe) => $equipe
                 ->dEquipe()
                 ->where(fn (Builder $membre) => $membre
@@ -277,6 +280,16 @@ class Invitation extends AbstractModel
                     ->orWhereExists(self::profilDeLEmetteur(AgencyAdminProfile::class)->withTrashed()))
                 ->whereNotExists(self::profilDeLEmetteur(AgentProfile::class)->active())
                 ->whereNotExists(self::profilDeLEmetteur(AgencyAdminProfile::class)->active())));
+    }
+
+    /**
+     * TCK-3736 — l'agence est fermée et n'a plus de personnel ({@see PresenceDansLAgence}) : un bailleur n'y trouverait
+     * personne. L'invitation d'équipe passe, elle rend du personnel à l'agence.
+     */
+    public function scopeAgenceFermee(Builder $query): Builder
+    {
+        return $query->whereNot(fn (Builder $q) => $q->dEquipe())
+            ->whereHas('agency', fn (Builder $agence) => PresenceDansLAgence::fermeesSansPersonnel($agence));
     }
 
     /** P275.06 — les invitations au personnel de l'agence : agent ou administrateur. */

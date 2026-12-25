@@ -181,7 +181,8 @@ class InvoiceService
             // TCK-593 (passe 2, N4) — un règlement manuel le dit : un checkout payé ensuite reste un
             // double encaissement, pas le règlement de la facture.
             app(PaymentGatewayService::class)->markManualSettlement($locked);
-            $locked->update(['status' => InvoiceStatus::Paid]);
+            // TCK-3750 (P320.05) — la date du règlement, celle du geste, posée une seule fois.
+            $locked->update(['status' => InvoiceStatus::Paid, 'paid_at' => $locked->paid_at ?? now()]);
             $this->numbers->allocate($locked);
         });
 
@@ -208,6 +209,21 @@ class InvoiceService
             if ($issued && $locked->kind !== InvoiceKind::CreditNote) {
                 $this->numbers->allocate($this->creditNoteFor($locked, $actor));
             }
+        });
+
+        return $invoice->refresh();
+    }
+
+    /**
+     * TCK-3748 (P320.04) — l'avoir d'une facture payée que le fournisseur a entièrement remboursée, par un
+     * geste et jamais d'office. La facture reste `paid` : son règlement a eu lieu, l'avoir l'annule.
+     */
+    public function credit(Invoice $invoice, ?User $actor = null): Invoice
+    {
+        DB::transaction(function () use ($invoice, $actor): void {
+            $locked = $this->locked($invoice);
+            abort_code_unless(GestesDeLaFacture::creditable($locked), 422, 'invoice.cannot_credit');
+            $this->numbers->allocate($this->creditNoteFor($locked, $actor));
         });
 
         return $invoice->refresh();

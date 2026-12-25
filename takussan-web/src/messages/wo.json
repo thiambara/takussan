@@ -3229,18 +3229,21 @@
         "awaiting_signature": "L’état des lieux attend les signatures.",
         "returned_to_draft": "L’état des lieux est revenu en brouillon : il devra être signé de nouveau.",
         "signed_by_party": "{partie, select, tenant {Le locataire a signé l’état des lieux.} landlord {Le bailleur a signé l’état des lieux.} other {Une partie a signé l’état des lieux.}}",
-        "signed": "L’état des lieux est signé par toutes les parties."
+        "signed": "L’état des lieux est signé par toutes les parties.",
+        "disputed": "L’état des lieux a été contesté."
       },
       "lease": {
         "notice_given": "Un préavis a été donné, effectif le {date}.",
-        "renewed": "Le bail a été renouvelé à partir du {date}."
+        "renewed": "Le bail a été renouvelé à partir du {date}.",
+        "notice_withdrawn": "Le préavis a été retiré : le bail continue."
       },
       "lease_payment": {
         "due_soon": "Le loyer arrive à échéance le {date}.",
         "overdue": "Le loyer du {date} est en retard de {jours, plural, one {# jour} other {# jours}}.",
         "paid": "Le loyer a été payé.",
         "receipt_issued": "La quittance a été émise.",
-        "reminded": "Une relance a été faite pour le loyer du {date}."
+        "reminded": "Une relance a été faite pour le loyer du {date}.",
+        "cancelled": "L’échéance du {date} a été annulée : elle n’est plus à payer."
       },
       "maintenance": {
         "slot_requested": "Un autre moment a été proposé pour le passage.",
@@ -3981,7 +3984,14 @@
       "creditNotes": "Avoir yi ñu génne ci factuur bii",
       "actionFailed": "Jëf ji ci factuur bi antuwul.",
       "invoicePdf": "PDF de la facture",
-      "creditNotePdf": "PDF de l'avoir"
+      "creditNotePdf": "PDF de l'avoir",
+      "remboursementEnCours": "Remboursement en cours : un paiement en ligne a été reçu en trop sur cette facture.",
+      "remboursementATraiter": "Remboursement à traiter : un paiement en ligne a été reçu en trop sur cette facture. Rendez-le au client, puis constatez-le ici.",
+      "doublonRembourse": "Doublon remboursé",
+      "payeeLe": "Payée le {date}{moyen, select, wave { par Wave} orange_money { par Orange Money} card { par carte bancaire} other {}}.",
+      "rembourseeLe": "Remboursé par le fournisseur de paiement : {montant}, le {date}.",
+      "avoirPropose": "La facture reste payée. Un avoir de même montant l'annule dans vos comptes.",
+      "emettreUnAvoir": "Émettre un avoir"
     },
     "payoutDialog": {
       "viewStatement": "Voir le relevé du mois",
@@ -6276,7 +6286,8 @@
         "status_quote_reopened": "Décision sur le devis reprise"
       },
       "signaleePar": "Signalée par {nom}",
-      "pieces": "{photos, plural, =0 {{vocal, select, oui {un message vocal} other {}}} one {# photo{vocal, select, oui {, un message vocal} other {}}} other {# photos{vocal, select, oui {, un message vocal} other {}}}}"
+      "pieces": "{photos, plural, =0 {{vocal, select, oui {un message vocal} other {}}} one {# photo{vocal, select, oui {, un message vocal} other {}}} other {# photos{vocal, select, oui {, un message vocal} other {}}}}",
+      "passageTombe": "Le passage prévu le {date} ne tient plus."
     },
     "annulation": {
       "titre": "Annuler la demande ?",
@@ -12643,7 +12654,10 @@
           "reason": "Lu tax"
         },
         "submit": "Bind delloo bi",
-        "submitting": "Mu ngi bind…"
+        "submitting": "Mu ngi bind…",
+        "doublonDescription": "Un paiement en ligne est arrivé après la fermeture de cette réservation. Rendez-le au client, puis constatez-le ici.",
+        "doublonAction": "Doublon remboursé",
+        "doublonEchec": "Le remboursement n'a pas pu être enregistré."
       }
     },
     "public": {
@@ -12914,7 +12928,8 @@
       },
       "erreur": "Les réservations n’ont pas pu être chargées.",
       "clientSansNom": "Client #{id}",
-      "expireDemain": "Expire demain"
+      "expireDemain": "Expire demain",
+      "acomptePaye": "Acompte payé"
     },
     "client": {
       "titre": "Mes réservations",
@@ -15179,7 +15194,34 @@
           "title": "Neddi taxawal bi",
           "description": "Ajaans bi dafay dellu dox : yëgle yi dañuy dellu ci site bi, ekip bi man naa bind. Seetlu bi du soppiku ; admin yi dañu leen di yégal.",
           "label": "Neddi taxawal bi"
+        },
+        "reopen": {
+          "title": "Rouvrir l’agence",
+          "description": "L’agence fermée redevient active : ses annonces reviennent sur le site. Sa vérification ne change pas et personne n’est prévenu.",
+          "label": "Rouvrir"
         }
+      },
+      "nommer": {
+        "titre": "Nommer un administrateur",
+        "description": "L’agence n’a plus d’administrateur qui puisse se connecter. La personne nommée aura tous les droits sur l’agence, sans devenir son administrateur principal.",
+        "qui": "Qui",
+        "choisir": "Choisir une personne",
+        "dehors": "Une autre personne, par e-mail",
+        "dehorsAide": "Elle reçoit une invitation et devient administrateur en l’acceptant.",
+        "champs": {
+          "first_name": "Prénom",
+          "last_name": "Nom",
+          "email": "E-mail"
+        },
+        "exemples": {
+          "first_name": "Ex. Awa",
+          "last_name": "Ex. Ndiaye",
+          "email": "Ex. awa@exemple.sn"
+        },
+        "motif": "Motif (gardé au journal)",
+        "valider": "Nommer",
+        "nomme": "Administrateur nommé",
+        "invite": "Invitation envoyée"
       },
       "health": {
         "activeProperties": "Kër yu dox",
@@ -15205,6 +15247,7 @@
       },
       "backToList": "Dellu ci ajaans yi",
       "reasonLabel": "Lay (dañu koy yónne admin yu ajaans bi)",
+      "reasonLabelInterne": "Motif (gardé au journal)",
       "suspension": {
         "since": "Taxawal nañu ko {date}",
         "reason": "Lay : {reason}"
@@ -18119,6 +18162,8 @@
         "super_admin_impersonation_stopped": "Impersonation jeex na",
         "super_admin_agency_suspended": "Ajaans bi dakk nañu ko",
         "super_admin_agency_reinstated": "Ajaans bi delloo nañu ko",
+        "super_admin_agency_reopened": "Agence rouverte",
+        "super_admin_agency_admin_named": "Administrateur d’agence nommé",
         "super_admin_user_blocked": "Kont bi tëj nañu ko",
         "super_admin_user_reactivated": "Kont bi ubbi nañu ko ci kanam",
         "super_admin_user_erasure_requested": "Ñaan nañu ñu far kont bi",
@@ -18158,6 +18203,8 @@
         "super_admin_impersonation_stopped": "Une session d’impersonation se termine, quelle qu’en soit la cause.",
         "super_admin_agency_suspended": "Une agence vient d’être suspendue.",
         "super_admin_agency_reinstated": "Une agence suspendue est rétablie.",
+        "super_admin_agency_reopened": "Une agence fermée est rouverte.",
+        "super_admin_agency_admin_named": "La console a nommé un administrateur dans une agence.",
         "super_admin_user_blocked": "Un compte vient d’être bloqué.",
         "super_admin_user_reactivated": "Un compte bloqué est réactivé.",
         "super_admin_user_erasure_requested": "L’effacement d’un compte est programmé.",
@@ -19566,6 +19613,8 @@
         "super_admin_data_export_requested": "a demandé l’export des données {deObjet}",
         "super_admin_agency_suspended": "a suspendu {objet}",
         "super_admin_agency_reinstated": "a rétabli {objet}",
+        "super_admin_agency_reopened": "a rouvert {objet}",
+        "super_admin_agency_admin_named": "a nommé un administrateur pour {objet}",
         "super_admin_agency_provisioned": "a créé l’agence {objet}",
         "kyc_verified": "a approuvé le KYC {deObjet}",
         "kyc_rejected": "a refusé le KYC {deObjet}",
@@ -19682,6 +19731,8 @@
         "super_admin_account_unlocked": "Compte débloqué",
         "super_admin_agency_provisioned": "Agence créée par la console",
         "super_admin_agency_reinstated": "Agence rétablie",
+        "super_admin_agency_reopened": "Agence rouverte",
+        "super_admin_agency_admin_named": "Administrateur d’agence nommé",
         "super_admin_agency_spotlight_granted": "Mise en avant d’agence offerte",
         "super_admin_agency_spotlight_revoked": "Mise en avant d’agence retirée",
         "super_admin_agency_suspended": "Agence suspendue",
@@ -20292,6 +20343,10 @@
         "suspendAide": "Ses annonces quittent le site ; motif demandé.",
         "reinstate": "Lever la suspension…",
         "reinstateAide": "Ses biens reviennent en ligne ; motif demandé.",
+        "reopen": "Rouvrir l’agence…",
+        "reopenAide": "Ses biens reviennent en ligne ; motif demandé.",
+        "nommer": "Nommer un administrateur…",
+        "nommerAide": "L’agence n’en a plus ; motif demandé.",
         "changerPlan": "Changer de plan…",
         "clore": "Clore l’abonnement…",
         "cloreAide": "Motif et phrase « CLORE »."
@@ -20357,6 +20412,8 @@
           "super_admin_upgrade_kyc_reminded": "Rappel KYC du passage envoyé",
           "super_admin_agency_suspended": "Agence suspendue",
           "super_admin_agency_reinstated": "Suspension levée",
+          "super_admin_agency_reopened": "Agence rouverte",
+          "super_admin_agency_admin_named": "Administrateur nommé",
           "super_admin_agency_verified": "Agence marquée vérifiée",
           "super_admin_agency_unverified": "Vérification retirée",
           "super_admin_subscription_assigned": "Plan affecté",
@@ -24926,6 +24983,14 @@
         "duplicate_late_fee": {
           "title": "Pénalité bi ñu ko jot ñaari yoon",
           "body": "Pénalité bu {amount} ngir {reference}, bu ñu fey ba noppi ci agence bi, ñu jot na ko itam ci internet. Delloo ko ki fey walla jox ko beneen."
+        },
+        "duplicate_booking_closed": {
+          "title": "À rembourser : réservation {reference}",
+          "body": "Un paiement en ligne de {amount} est arrivé pour la réservation {reference} ({property}), déjà close. Remboursez le client, puis marquez « Doublon remboursé » sur la réservation."
+        },
+        "duplicate_invoice_cancelled": {
+          "title": "À rembourser : facture {reference}",
+          "body": "Un paiement en ligne de {amount} est arrivé pour la facture {reference}, déjà annulée. Remboursez le client, puis marquez « Doublon remboursé » sur la facture."
         }
       },
       "platform_payout": {
@@ -25070,6 +25135,10 @@
         "agency_suspended": {
           "title": "Visite non assurée : {property}",
           "body": "L'agence qui gère ce bien est suspendue : la visite du {scheduled_at} n'est pas assurée. Vous pouvez l'annuler depuis vos visites."
+        },
+        "agency_closed": {
+          "title": "Visite non assurée : {property}",
+          "body": "L'agence qui gère ce bien a fermé : la visite du {scheduled_at} n'est pas assurée. Vous pouvez l'annuler depuis vos visites."
         },
         "no_show": {
           "title": "Visite manquée : {property}",
@@ -25291,6 +25360,10 @@
         "reschedule_requested": {
           "title": "Autre créneau demandé : « {request} »",
           "body": "Le locataire propose {slots, plural, one {# autre créneau} other {# autres créneaux}} pour « {request} ». Le créneau actuel ne change pas tant que vous n'en posez pas un nouveau."
+        },
+        "schedule_dropped": {
+          "title": "Passage non assuré : « {request} »",
+          "body": "Le passage prévu le {scheduled_at} pour l’intervention « {request} » n’est plus assuré. Une nouvelle date vous sera communiquée."
         }
       },
       "maintenance_quote": {
@@ -25317,6 +25390,14 @@
         "reopened": {
           "title": "Décision reprise : {request}",
           "body": "La décision sur votre devis pour l'intervention « {request} » est reprise : il attend une nouvelle décision. Ne commencez pas les travaux."
+        },
+        "approved_by_owner": {
+          "title": "Devis approuvé par le bailleur : {request}",
+          "body": "Le bailleur a approuvé le devis pour l’intervention « {request} »."
+        },
+        "rejected_by_owner": {
+          "title": "Devis refusé par le bailleur : {request}",
+          "body": "Le bailleur a refusé le devis pour l’intervention « {request} ». Motif : {reason}"
         }
       },
       "prospect_match": {
@@ -25391,6 +25472,11 @@
         "overlaps_confirmed_stays": {
           "title": "Bail sur des séjours confirmés : {property}",
           "body": "{count, plural, one {Le bail {reference} de {property} est actif, et # séjour confirmé tombe sur ses dates, du {start_date} au {end_date}. Rien n’a été annulé : à vous de voir avec le voyageur.} other {Le bail {reference} de {property} est actif, et # séjours confirmés tombent sur ses dates, le premier du {start_date} au {end_date}. Rien n’a été annulé : à vous de voir avec les voyageurs.}}"
+        },
+        "renewed_landlord": {
+          "title": "Bail renouvelé : {reference}",
+          "body": "Votre bail pour {property} est renouvelé sous la référence {reference}, du {start_date} au {end_date}, pour un loyer de {rent}.",
+          "body_unnamed": "Votre bail pour {property} est renouvelé sous la référence {reference} à partir du {start_date}, sans date de fin, pour un loyer de {rent}."
         }
       },
       "impersonation": {
@@ -25551,12 +25637,62 @@
         "signed_pdf_available": {
           "title": "État des lieux signé : bail {reference}",
           "body": "Le locataire et le bailleur ont signé l’état des lieux du bail {reference} pour {property}. Téléchargez son PDF depuis la fiche de l’état des lieux."
+        },
+        "disputed": {
+          "title": "État des lieux contesté : bail {reference}",
+          "body": "L’état des lieux du bail {reference} pour {property} a été contesté. Ouvrez sa fiche pour lire la contestation."
+        },
+        "signature_requested": {
+          "title": "État des lieux à signer : bail {reference}",
+          "body": "L’état des lieux du bail {reference} pour {property} attend votre signature. Ouvrez sa fiche pour le relire, puis signez-le."
         }
       },
       "owner": {
         "weekly_digest": {
           "title": "Votre semaine avec {agency}",
           "body": "{agency} — loyers encaissés : {paid_count} ({paid_total}). En retard : {late_count} ({late_total}). Interventions ouvertes : {maintenance_opened}, closes : {maintenance_closed}. Visites confirmées : {visits}."
+        }
+      },
+      "booking_payment": {
+        "received": {
+          "title": "Paiement reçu : {property}",
+          "body": "Votre paiement de {amount} pour la réservation {reference} ({property}) a bien été reçu. Votre reçu est disponible sur la réservation."
+        },
+        "received_staff": {
+          "title": "Réservation payée en ligne : {property}",
+          "body": "{customer} a payé {amount} en ligne pour la réservation {reference} ({property})."
+        },
+        "refunded": {
+          "title": "Remboursement : {property}",
+          "body": "Un remboursement de {amount} a été fait sur votre paiement pour la réservation {reference} ({property}). Votre reçu porte la somme remboursée."
+        },
+        "refunded_landlord": {
+          "title": "Réservation remboursée : {property}",
+          "body": "{amount} du paiement de {customer} pour la réservation {reference} ({property}) ont été remboursés."
+        }
+      },
+      "invoice": {
+        "paid_online": {
+          "title": "Facture {reference} payée",
+          "body": "Votre paiement de {amount} pour la facture {reference} a bien été reçu."
+        },
+        "paid_online_staff": {
+          "title": "Facture {reference} payée en ligne",
+          "body": "{customer} a payé {amount} en ligne pour la facture {reference}."
+        },
+        "refunded": {
+          "title": "Facture {reference} remboursée",
+          "body": "Le paiement en ligne de la facture {reference} ({customer}) a été remboursé : {amount}. La facture reste payée ; sa fiche porte la somme rendue."
+        }
+      },
+      "commitment": {
+        "rescheduled": {
+          "title": "Engagement reporté : « {title} »",
+          "body": "L’engagement « {title} » est reporté au {due_at}."
+        },
+        "cancelled": {
+          "title": "Engagement annulé : « {title} »",
+          "body": "L’engagement « {title} » est annulé. Il n’est plus attendu."
         }
       }
     },
@@ -25632,7 +25768,9 @@
       },
       "payment": {
         "duplicate": "Régler",
-        "duplicate_late_fee": "Régler"
+        "duplicate_late_fee": "Régler",
+        "duplicate_booking_closed": "Régler",
+        "duplicate_invoice_cancelled": "Régler"
       },
       "booking": {
         "created": "Répondre",

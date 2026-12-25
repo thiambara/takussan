@@ -278,6 +278,7 @@ class InventoryOnsiteSignatureTest extends TestCase
     /** TCK-3638 — cinq échecs ambigus comptent : le sixième est refusé avec son délai réel, sans appel au fournisseur. */
     public function test_la_borne_horaire_atteinte_se_dit_avec_son_delai(): void
     {
+        $this->freezeSecond(); // le délai rendu se compare à la seconde
         config()->set('sms.rate_limit.per_user_per_hour', 5);
         Notification::swap(new ChannelManager($this->app));
         $this->mock(SmsRouterDriver::class, fn ($mock) => $mock->shouldReceive('send')->times(6)

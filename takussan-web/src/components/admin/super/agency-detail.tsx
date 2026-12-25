@@ -40,6 +40,7 @@ import { useMatchesMaxWidth } from '@/hooks/useMatchesMedia';
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { ESPACES_DES_LIBELLES_DE_BIEN, libelleDeBien } from '@/lib/biens/libelles-de-bien';
 import { ConfirmActionDialog } from './ConfirmActionDialog';
+import { NommerUnAdministrateur } from './NommerUnAdministrateur';
 import { AVEC_MOTIF, GESTE_DE_TRANSITION, transitionsDeModeration } from './agency-moderation';
 import { useAutorisation } from '@/components/admin/super/briques/Geste';
 import { EtatDeLecture } from '@/components/admin/super/briques/PageDeConsole';
@@ -125,6 +126,12 @@ function actionMeta(t: (key: string) => string): Record<Action, ActionMeta> {
       description: t('actions.reinstate.description'),
       phrase: 'LEVER',
       label: t('actions.reinstate.label'),
+    },
+    reopen: {
+      title: t('actions.reopen.title'),
+      description: t('actions.reopen.description'),
+      phrase: 'ROUVRIR',
+      label: t('actions.reopen.label'),
     },
   };
 }
@@ -570,6 +577,7 @@ export function AgencyModerationActionsMenu({ agency, forme }: { agency: AdminAg
   const tMenu = useTranslations('superAdmin.ficheAgence.menu');
   const [pending, setPending] = useState<Action | null>(null);
   const [abonnement, setAbonnement] = useState<'plan' | 'clore' | null>(null);
+  const [nommer, setNommer] = useState(false);
   const queryClient = useQueryClient();
   const peut = useAutorisation();
   const gestesDAbonnement = useGestesDAbonnementRendus();
@@ -587,7 +595,9 @@ export function AgencyModerationActionsMenu({ agency, forme }: { agency: AdminAg
   const meta = pending ? metas[pending] : null;
   const transitions = transitionsDeModeration(agency).filter((action) => peut(GESTE_DE_TRANSITION[action]));
   const telephone = forme === 'telephone';
-  if (!telephone && transitions.length === 0 && !gestesDAbonnement) return null;
+  // TCK-3738 — la clé n'est servie qu'au `super_admin` ; l'agence se rouvre d'abord.
+  const sansAdministrateur = agency.without_administrator === true && agency.status === 'active' && peut('super_admin');
+  if (!telephone && transitions.length === 0 && !sansAdministrateur && !gestesDAbonnement) return null;
 
   const element = 'flex-col items-start gap-0.5 py-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring';
   // Coque gelée (2026-12-04, TCK-3084) — au téléphone, les mêmes gestes en LIGNES, déclarées à la barre de la coque :
@@ -602,6 +612,12 @@ export function AgencyModerationActionsMenu({ agency, forme }: { agency: AdminAg
           <span className="text-ui text-muted-foreground">{tMenu(`${action}Aide`)}</span>
         </button>
       ))}
+      {sansAdministrateur ? (
+        <button type="button" className={ligne} onClick={() => setNommer(true)}>
+          <span className="font-medium">{tMenu('nommer')}</span>
+          <span className="text-ui text-muted-foreground">{tMenu('nommerAide')}</span>
+        </button>
+      ) : null}
       {gestesDAbonnement ? (
         <>
           <button type="button" className={ligne} onClick={() => setAbonnement('plan')}>
@@ -639,6 +655,12 @@ export function AgencyModerationActionsMenu({ agency, forme }: { agency: AdminAg
               <span className="text-detail text-muted-foreground">{tMenu(`${action}Aide`)}</span>
             </DropdownMenuItem>
           ))}
+          {sansAdministrateur ? (
+            <DropdownMenuItem className={element} onClick={() => setNommer(true)}>
+              <span className="font-medium">{tMenu('nommer')}</span>
+              <span className="text-detail text-muted-foreground">{tMenu('nommerAide')}</span>
+            </DropdownMenuItem>
+          ) : null}
           {gestesDAbonnement ? (
             <>
               <DropdownMenuItem className={element} onClick={() => setAbonnement('plan')}>
@@ -669,11 +691,12 @@ export function AgencyModerationActionsMenu({ agency, forme }: { agency: AdminAg
           confirmLabel={meta.label}
           destructive={meta.destructive}
           pending={mutation.isPending}
-          reason={pending && AVEC_MOTIF.has(pending) ? { label: t('reasonLabel') } : undefined}
+          reason={pending && AVEC_MOTIF.has(pending) ? { label: t(pending === 'reopen' ? 'reasonLabelInterne' : 'reasonLabel') } : undefined}
           error={mutation.error}
           onConfirm={(reason) => pending && mutation.mutate({ action: pending, reason })}
         />
       ) : null}
+      {nommer ? <NommerUnAdministrateur agencyId={agency.id} surFermeture={() => setNommer(false)} /> : null}
       {gestesDAbonnement ? (
         <>
           <DialogueChangerDePlan agencyId={agency.id} agencyName={agency.name} ouvert={abonnement === 'plan'} surChangementOuvert={(o) => setAbonnement(o ? 'plan' : null)} />

@@ -3,6 +3,7 @@
 namespace App\Events\Lease;
 
 use App\Models\Lease;
+use App\Models\User;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
@@ -22,5 +23,6 @@ class LeaseRenewed
         public Lease $parent,
         public Lease $child,
         public array $changes = [],
+        public ?User $actor = null,
     ) {}
 }

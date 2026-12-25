@@ -12,6 +12,7 @@ use App\Models\Inventory;
 use App\Models\Lease;
 use App\Models\Property;
 use App\Models\User;
+use App\Services\Inventory\DestinatairesDeLEtatDesLieux;
 use App\Services\Inventory\GestesDeLEtatDesLieux;
 use App\Services\Inventory\InventoryExitPrefill;
 use App\Services\Inventory\InventorySignatureService;
@@ -107,9 +108,10 @@ class InventoryService
         });
     }
 
-    public function submit(Inventory $inventory): Inventory
+    /** TCK-3745 (P321.03) — chaque partie qui doit signer l'apprend aussi hors du fil, sauf `$acteur`. */
+    public function submit(Inventory $inventory, User $acteur): Inventory
     {
-        return $this->underLock($inventory, function (Inventory $locked): Inventory {
+        $soumis = $this->underLock($inventory, function (Inventory $locked): Inventory {
             abort_code_unless(
                 GestesDeLEtatDesLieux::brouillon($locked),
                 422,
@@ -139,6 +141,10 @@ class InventoryService
 
             return $locked->refresh();
         });
+
+        app(InventorySignatureService::class)->demanderLesSignatures($soumis, $acteur);
+
+        return $soumis;
     }
 
     /**
@@ -245,9 +251,13 @@ class InventoryService
         return false;
     }
 
-    public function dispute(Inventory $inventory, string $reason): Inventory
+    /**
+     * TCK-3741 (P321.01) — l'autre partie et l'agence apprennent la contestation, une fois écrite, sauf `$acteur` ; sans
+     * le motif, un texte libre sur une personne que seule la fiche montre.
+     */
+    public function dispute(Inventory $inventory, string $reason, User $acteur): Inventory
     {
-        return $this->underLock($inventory, function (Inventory $locked) use ($reason): Inventory {
+        $conteste = $this->underLock($inventory, function (Inventory $locked) use ($reason): Inventory {
             abort_code_unless(
                 GestesDeLEtatDesLieux::contestable($locked),
                 422,
@@ -259,8 +269,22 @@ class InventoryService
                 'notes' => trim(($locked->notes ? $locked->notes."\n\n" : '').'[Dispute] '.$reason),
             ]);
 
+            // TCK-3743 (P321.02) — dans la salle du bail : un état des lieux contesté n'attend plus de signature.
+            app(FilDeLObjet::class)->parler($locked, 'inventory.disputed', ['type' => $locked->type?->value]);
+
             return $locked->refresh();
         });
+
+        app(DestinatairesDeLEtatDesLieux::class)->avertir(
+            $conteste,
+            NotificationCode::InventoryDisputed,
+            DestinatairesDeLEtatDesLieux::parties($conteste)
+                ->concat(DestinatairesDeLEtatDesLieux::agence($conteste))
+                ->unique('id')
+                ->reject(fn (User $user): bool => $user->is($acteur)),
+        );
+
+        return $conteste;
     }
 
     /**

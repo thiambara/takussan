@@ -322,6 +322,12 @@ class Booking extends AbstractModel
     }
 
     /** TCK-1916 (P170.02) — le personnel peut-il encore y enregistrer un paiement ? */
+    /** TCK-3742 — fermée sans avoir eu lieu : ce qui y a été encaissé est à rendre. */
+    public function closeSansAvoirEuLieu(): bool
+    {
+        return in_array($this->status, [BookingStatus::Cancelled, BookingStatus::Rejected, BookingStatus::Expired], true);
+    }
+
     public function acceptsStaffPayment(): bool
     {
         return in_array($this->status, self::STAFF_PAYABLE_STATUSES, true);

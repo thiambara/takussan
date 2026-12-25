@@ -2,6 +2,7 @@
 
 namespace App\Services\Inventory;
 
+use App\Domain\Notifications\NotificationCode;
 use App\Http\Requests\InventorySignRequest;
 use App\Jobs\Inventory\SendSignedInventoryPdf;
 use App\Models\Enums\InventoryStatus;
@@ -205,9 +206,25 @@ class InventorySignatureService
 
                     return $relu !== null && $this->doitEncoreSigner($relu, $partie);
                 });
+            $this->demanderLesSignatures($signed, $user);
         }
 
         return $signed;
+    }
+
+    /**
+     * TCK-3745 (P321.03) — hors du fil, l'avis « à signer » à chaque partie du bail dont la signature manque, sauf
+     * l'auteur du geste. Après le COMMIT : la signature par lien d'action court dans la transaction de son appelant.
+     */
+    public function demanderLesSignatures(Inventory $inventaire, User $auteur): void
+    {
+        DB::afterCommit(fn () => app(DestinatairesDeLEtatDesLieux::class)->avertir(
+            $inventaire,
+            NotificationCode::InventorySignatureRequested,
+            DestinatairesDeLEtatDesLieux::parties($inventaire)
+                ->reject(fn (User $partie): bool => $partie->is($auteur))
+                ->filter(fn (User $partie): bool => $this->doitEncoreSigner($inventaire, $partie)),
+        ));
     }
 
     /**

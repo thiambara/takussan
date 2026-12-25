@@ -73,7 +73,7 @@ class BookingPaymentController extends Controller
     /**
      * TCK-172 — GET /api/booking-payments/{payment}/receipt — PDF download
      * for a paid (acquittée) payment row. Both the customer and the agent
-     * can download.
+     * can download. TCK-3744 (P320.03) — servi aussi une fois tout remboursé : il le dit.
      */
     public function receipt(Request $request, BookingPayment $payment, PaymentReceiptPdf $pdf): Response
     {
@@ -81,7 +81,7 @@ class BookingPaymentController extends Controller
         abort_unless($payment->booking, 404);
         $this->authorize('view', $payment->booking);
         abort_code_unless(
-            $payment->status === PaymentStatus::Paid,
+            in_array($payment->status, [PaymentStatus::Paid, PaymentStatus::Refunded], true),
             422,
             'booking_payment.receipt_unpaid'
         );

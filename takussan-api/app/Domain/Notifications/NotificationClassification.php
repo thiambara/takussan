@@ -81,6 +81,15 @@ final class NotificationClassification
         // « Remboursez le payeur ou affectez la somme » : un geste de l'agence.
         'payment.duplicate' => [self::P, true],
         'payment.duplicate_late_fee' => [self::P, true],
+        'invoice.refunded' => [self::P, false],
+        'booking_payment.refunded_landlord' => [self::P, false],
+        'booking_payment.refunded' => [self::P, false],
+        'payment.duplicate_invoice_cancelled' => [self::P, true],
+        'payment.duplicate_booking_closed' => [self::P, true],
+        'invoice.paid_online_staff' => [self::P, false],
+        'invoice.paid_online' => [self::P, false],
+        'booking_payment.received_staff' => [self::P, false],
+        'booking_payment.received' => [self::P, false],
         'platform_payout.refunded_since_paid' => [self::P, false],
         'platform_payout.awaiting_approval' => [self::P, true],
 
@@ -116,6 +125,7 @@ final class NotificationClassification
         // TCK-2871 — une information au visiteur absent ; en reprendre une est facultatif.
         'visit.no_show' => [self::V, false],
         'visit.agency_suspended' => [self::V, false],
+        'visit.agency_closed' => [self::V, false],
 
         // ─── Messages et demandes de contact ──────────────────────────────────────────────
         // Un message se traite dans la messagerie, qui a ses propres non-lus.
@@ -124,6 +134,9 @@ final class NotificationClassification
         // TCK-2966 — une mention se traite dans le fil, comme le message ; ce qu'elle attend relève de la
         // boîte de pilotage (TCK-2967), pas de « À traiter » de la cloche.
         'message.mention' => [self::D, false],
+        // TCK-3755 — ce qu'il attendait est reporté ou annulé : rien à faire.
+        'commitment.rescheduled' => [self::D, false],
+        'commitment.cancelled' => [self::D, false],
         'lead.received' => [self::D, true],
         'lead.acknowledged' => [self::D, false],
 
@@ -168,6 +181,9 @@ final class NotificationClassification
         'maintenance_quote.submitted' => [self::D, true],
         'maintenance_quote.approved' => [self::D, false],
         'maintenance_quote.rejected' => [self::D, false],
+        // TCK-3751 — refusé : à l'agence de demander un autre devis.
+        'maintenance_quote.approved_by_owner' => [self::D, false],
+        'maintenance_quote.rejected_by_owner' => [self::D, true],
         'maintenance_quote.reopened' => [self::D, false],
         // Au prestataire : accepter ou refuser.
         'maintenance.assigned' => [self::D, true],
@@ -194,6 +210,8 @@ final class NotificationClassification
         // Au bailleur : le devis attend son accord.
         'maintenance_quote.awaiting_owner' => [self::D, true],
         'maintenance.schedule_changed' => [self::D, false],
+        // TCK-3749 — rien à faire : « Une nouvelle date vous sera communiquée. »
+        'maintenance.schedule_dropped' => [self::D, false],
         // TCK-2786 — au bailleur : la relance de l'agence, le devis attend toujours son accord.
         'maintenance.owner_reminder' => [self::D, true],
         // TCK-2917 — l'annulation avec son motif ; à l'agence et au prestataire : le locataire demande
@@ -228,12 +246,18 @@ final class NotificationClassification
         'lease.overlaps_confirmed_stays' => [self::B, true],
         // TCK-2642 — au bailleur : son loyer a changé, il est informé (le geste est fait).
         'lease.rent_reviewed_landlord' => [self::P, false],
+        // TCK-3753 — de même : une nouvelle durée et un loyer, déjà décidés.
+        'lease.renewed_landlord' => [self::P, false],
         // TCK-3627 — « Saisissez ceux qui sont dus. »
         'lease.schedule_gap' => [self::P, true],
         // TCK-2913 — l'état des lieux signé, son PDF prêt : une information, comme le bail signé.
         'inventory.signed_pdf_available' => [self::S, false],
         // TCK-3553 — sa signature est effacée : le geste attendu reviendra avec la soumission.
         'inventory.signature_withdrawn' => [self::S, false],
+        // TCK-3745 — « Signez-le. »
+        'inventory.signature_requested' => [self::S, true],
+        // TCK-3741 — contesté : une information, la suite se convient entre les parties et l'agence.
+        'inventory.disputed' => [self::S, false],
 
         // ─── Reversements, commissions, relevés du bailleur ───────────────────────────────
         'payout.awaiting_approval' => [self::P, true],
@@ -310,6 +334,7 @@ final class NotificationClassification
         // Un bail porte aussi ses échéances et leurs pénalités (`payment`) : le type tranche.
         'lease' => null,
         'payments' => self::P,
+        'invoice' => self::P,
         'payouts' => self::P,
         'payout_approvals' => self::P,
         'service_provider_bills' => self::P,

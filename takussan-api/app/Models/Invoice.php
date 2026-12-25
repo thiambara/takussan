@@ -7,6 +7,8 @@ use App\Models\Bases\Auditable;
 use App\Models\Enums\Currency;
 use App\Models\Enums\InvoiceKind;
 use App\Models\Enums\InvoiceStatus;
+use App\Models\Enums\PaymentMethod;
+use App\Models\Enums\PaymentProvider;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -25,7 +27,7 @@ class Invoice extends AbstractModel
         // TCK-594 (ADR-0039 §7) — l'avoir. La séquence (`sequence_year`, `sequence_number`) n'est
         // PAS ici : seul `InvoiceNumberAllocator` l'écrit.
         'kind', 'credited_invoice_id',
-        'issue_date', 'due_date',
+        'issue_date', 'due_date', 'paid_at',
         'subtotal', 'tax_rate', 'tax_amount', 'total_amount', 'currency',
         // TCK-285 / D-51 — `PaymentGatewayService::recordInitiation()` les écrit par `fill()`,
         // qui respecte cette liste : hors de `$fillable`, l'identifiant de transaction serait
@@ -49,6 +51,7 @@ class Invoice extends AbstractModel
         'sequence_number' => 'integer',
         'issue_date' => 'date',
         'due_date' => 'date',
+        'paid_at' => 'datetime',
         'subtotal' => 'decimal:2',
         'tax_rate' => 'decimal:2',
         'tax_amount' => 'decimal:2',
@@ -69,7 +72,7 @@ class Invoice extends AbstractModel
         'id', 'customer_id', 'issued_by_id', 'agency_id',
         'invoiceable_id', 'invoiceable_type',
         'reference_number', 'status', 'kind', 'credited_invoice_id', 'sequence_year', 'sequence_number',
-        'issue_date', 'due_date',
+        'issue_date', 'due_date', 'paid_at',
         'subtotal', 'tax_rate', 'tax_amount', 'total_amount', 'currency',
         'notes', 'last_reminder_sent_at', 'reminders_sent_count',
         'created_at', 'updated_at',
@@ -150,6 +153,29 @@ class Invoice extends AbstractModel
         $lines = is_array($this->metadata) ? ($this->metadata['lines'] ?? null) : null;
 
         return is_array($lines) && $lines !== [] ? array_values($lines) : null;
+    }
+
+    /**
+     * TCK-3750 (P320.05) — le moyen du paiement EN LIGNE qui a soldé la facture (`gateway.settled_by`), sinon
+     * `null`. Jamais `payment_method` : il se pose à l'ouverture du paiement, et un essai abandonné avant un
+     * règlement à la main l'y laisse.
+     */
+    public function paidOnlineBy(): ?PaymentMethod
+    {
+        $gateway = is_array($this->metadata) && is_array($this->metadata['gateway'] ?? null) ? $this->metadata['gateway'] : [];
+        $settledBy = $gateway['settled_by'] ?? null;
+        if (! is_string($settledBy)) {
+            return null;
+        }
+
+        // Un règlement à la main vaut `manual`, qui n'est la transaction d'aucun checkout.
+        foreach ([...(is_array($gateway['transactions'] ?? null) ? $gateway['transactions'] : []), $gateway] as $checkout) {
+            if (is_array($checkout) && ($checkout['transaction_id'] ?? null) === $settledBy && is_string($checkout['provider'] ?? null)) {
+                return PaymentProvider::tryFrom($checkout['provider'])?->paymentMethod();
+            }
+        }
+
+        return null;
     }
 
     public function customer(): BelongsTo

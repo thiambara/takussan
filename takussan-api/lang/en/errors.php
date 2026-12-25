@@ -40,6 +40,11 @@ return [
         'individual_no_owner_invites' => 'Individual agencies cannot invite owners.',
         'individual_no_team' => 'Individual agencies don\'t have a team to manage.',
         'kyc_not_verified' => 'The agency KYC must be verified before the agency can be verified.',
+        // TCK-3738 (P318.06) — rouvrir une agence fermée, puis lui nommer un administrateur.
+        'not_closed' => 'This agency is not closed.',
+        'reopen_kyc_not_verified' => 'The agency\'s verification file is no longer valid: it reopens through a new decision on that file.',
+        'not_active' => 'This agency is not active: reopen it first.',
+        'has_administrator' => 'This agency already has an administrator, who can appoint the others.',
         'not_suspended' => 'This agency is not suspended.',
         'reinstate_first' => 'This agency is suspended: lift the suspension first, with a reason.',
         'staff_only' => 'This data is reserved for the agency\'s staff.',
@@ -178,9 +183,12 @@ return [
         'stay_ended' => 'This stay is over: the request can no longer be accepted. Reject it to let the customer know.',
     ],
     'booking_payment' => [
+        // TCK-3732 (P318.04)
+        'agency_closed' => 'The agency for this stay has closed: it can no longer be paid. You can cancel your booking.',
         'booking_not_confirmed' => 'This request has not been accepted yet: the deposit is paid once the booking is confirmed.',
         'booking_not_payable' => 'This booking is no longer pending or confirmed: it can no longer be paid.',
         'exceeds_remaining' => 'This amount exceeds what is left to pay on the booking (:remaining).',
+        'no_duplicate_to_refund' => 'No duplicate payment is left to refund on this payment.',
         'not_a_stay' => 'Only a stay is paid on the booking: an application or an offer is not settled here.',
         'nothing_due' => 'This booking is fully paid: nothing is left to pay.',
         'receipt_unpaid' => 'The receipt is only available for a settled payment.',
@@ -452,9 +460,11 @@ return [
     'invoice' => [
         'amount_too_large' => 'The invoice total exceeds the largest amount that can be recorded.',
         'cannot_cancel' => 'This invoice cannot be cancelled in its current state.',
+        'cannot_credit' => 'Only a paid invoice that was fully refunded, and has no credit note, can receive one.',
         'cannot_mark_paid' => 'This invoice cannot be marked paid in its current state.',
         'due_date_passed' => 'The invoice due date has passed. Choose a new one to send it.',
         'foreign_target' => 'This lease or booking does not belong to the invoice\'s agency.',
+        'no_duplicate_to_refund' => 'No duplicate payment is left to refund on this invoice.',
         'not_draft_send' => 'Only a draft invoice can be sent.',
         'recipient_mismatch' => 'The invoice recipient must be the booking\'s customer or the lease\'s tenant.',
         'status_transition_invalid' => 'This invoice status change is not allowed.',

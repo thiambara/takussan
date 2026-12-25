@@ -294,7 +294,7 @@ export function AccountDeletionDialog({
                 <p className="text-xs">{t('obligationsHint')}</p>
                 <ul className="mt-2 list-disc space-y-1 pl-5">
                   {obligations.map((o) => (
-                    <li key={`${o.type}-${o.id}`}>{o.label}</li>
+                    <li key={`${o.type}-${o.id}-${o.label}`}>{o.label}</li>
                   ))}
                 </ul>
               </div>

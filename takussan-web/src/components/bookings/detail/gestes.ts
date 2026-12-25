@@ -77,6 +77,11 @@ export function paiementsRemboursables(booking: Pick<Booking, 'booking_payments'
   return (booking.booking_payments ?? []).filter((p) => p.refundable === true);
 }
 
+/** TCK-3742 (P320.02) — les paiements dont ce lecteur peut constater qu'un encaissement en double a été rendu. */
+export function doublonsARendre(booking: Pick<Booking, 'booking_payments'>): BookingPayment[] {
+  return (booking.booking_payments ?? []).filter((p) => p.abilities?.refund_duplicate === true);
+}
+
 /**
  *  | Geste | Permis par | Présenté |
  *  |---|---|---|

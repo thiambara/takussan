@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Domain\Notifications\NotificationCode;
 use App\Http\Controllers\Base\Controller;
 use App\Http\Filters\DateBoundaryFilter;
+use App\Http\Requests\Admin\NameAgencyAdministratorRequest;
 use App\Http\Requests\Admin\ReinstateAgencyRequest;
+use App\Http\Requests\Admin\ReopenAgencyRequest;
 use App\Http\Requests\Admin\SuspendAgencyRequest;
 use App\Http\Resources\Api\Admin\AgencyResource;
 use App\Jobs\Notifications\PrevenirLesTiersDeLaSuspension;
@@ -17,6 +19,7 @@ use App\Models\Enums\AgencyUpgradeRequestStatus;
 use App\Models\Enums\KycDossierStatus;
 use App\Models\Enums\PlatformAbility;
 use App\Models\User;
+use App\Services\Admin\NominationDAdministrateur;
 use App\Services\Agency\AgencyAttention;
 use App\Services\Dashboard\AgencyRevenue;
 use App\Services\Kyc\AgencyKycState;
@@ -29,6 +32,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -38,6 +42,7 @@ use Illuminate\Validation\ValidationException;
  *
  *   suspend   → status=Suspended  (verification flag preserved)
  *   reinstate → status=Active     (TCK-600 : suspended seulement, vérification intacte)
+ *   reopen    → status=Active     (TCK-3738 : inactive seulement, au dossier encore vérifié)
  *
  * TCK-3080 (audit 09, décision 1a) — `verify` et `unverify` sont RETIRÉS : la vérification d'une agence
  * n'a qu'une porte, la décision KYC (`KycWorkflowService::verify` pose `is_verified`), et l'échéance la
@@ -459,6 +464,44 @@ class AgencyModerationController extends Controller
         $this->notifyAdmins($agency, NotificationCode::AgencyReinstated, $reason);
 
         return $response;
+    }
+
+    /**
+     * TCK-3738 (P318.06 ; ADR-0048, amendement du 2026-12-25, point 6) — rouvrir une agence fermée, au dossier encore
+     * vérifié : `inactive` n'était pas une sanction, personne d'autre n'en est donc avisé. La vérification ne change pas ;
+     * un dossier qui ne l'est plus repasse par la décision KYC.
+     */
+    public function reopen(ReopenAgencyRequest $request, Agency $agency): JsonResponse
+    {
+        return DB::transaction(function () use ($request, $agency): JsonResponse {
+            $ligne = Agency::query()->whereKey($agency->getKey())->lockForUpdate()->firstOrFail();
+            abort_code_unless($ligne->status === AgencyStatus::Inactive, 422, 'agency.not_closed');
+
+            $dossier = $ligne->kycDossier;
+            abort_code_unless(
+                $ligne->is_verified && $dossier?->status === KycDossierStatus::Verified && $dossier->expires_at?->isPast() !== true,
+                422,
+                'agency.reopen_kyc_not_verified',
+            );
+
+            return $this->transition($request, $ligne, AgencyStatus::Active, 'super_admin_agency_reopened', [], (string) $request->validated('reason'));
+        });
+    }
+
+    /** TCK-3738 (P318.06) — donner un administrateur à l'agence qui n'en a plus. */
+    public function administrator(NameAgencyAdministratorRequest $request, Agency $agency, NominationDAdministrateur $nomination): JsonResponse
+    {
+        $saisie = $request->validated();
+        $membre = isset($saisie['user_id']) ? User::query()->findOrFail($saisie['user_id']) : null;
+
+        $membre !== null
+            ? $nomination->membre($agency, $membre, $request->user(), $saisie['reason'])
+            : $nomination->dehors($agency, Arr::only($saisie, ['email', 'first_name', 'last_name']), $request->user(), $saisie['reason']);
+
+        return $this->json(['data' => [
+            'outcome' => $membre !== null ? NominationDAdministrateur::NOMME : NominationDAdministrateur::INVITE,
+            'user_id' => $membre?->id,
+        ]]);
     }
 
     private function transition(

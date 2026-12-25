@@ -568,6 +568,8 @@ class BailLocataireDeLaListeEtDesGestesTest extends TestCase
         $this->assertSame([
             'lease.signature_requested → locataire', 'lease.signature_requested → agent créateur', 'lease.signed_by_party → locataire',
             'lease.signature_completed → locataire', 'lease.signature_completed → agent créateur',
+            // TCK-3745 (P321.03) — l'état des lieux signé par l'agent : le locataire, qui doit encore signer, l'apprend seul.
+            'inventory.signature_requested → locataire',
         ], $instantane['avis']);
     }
 

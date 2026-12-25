@@ -14,6 +14,7 @@ use App\Services\Maintenance\ProviderEligibility;
 use App\Services\Model\NotificationService;
 use App\Services\Notifications\NotificationRenderer;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Support\Carbon;
 
 /**
  * TCK-592 (C7, P4, P13, O14) — chacun apprend ce qui le regarde, dans SA langue.
@@ -25,9 +26,10 @@ use Illuminate\Contracts\Queue\ShouldQueue;
  *  - **prestataire** : assignation, retrait, demande de devis, décision sur son devis, issue de la
  *    clôture (confirmée, contestée, automatique), annulation ;
  *  - **demandeur** : chaque étape visible ({@see self::REQUESTER_STEPS}), avec le passage prévu
- *    (`scheduled_at`) — **jamais** un montant ni une étape de devis ;
+ *    (`scheduled_at`), et ce passage quand il tombe avec le prestataire (TCK-3749) — **jamais** un
+ *    montant ni une étape de devis ;
  *  - **donneurs d'ordre** (bailleur + équipe) : acceptation, refus avec son motif, devis soumis,
- *    fin des travaux, issue de la clôture, annulation ;
+ *    décision du bailleur sur un devis qu'il devait trancher (TCK-3751), fin des travaux, issue de la clôture, annulation ;
  *  - **toutes les parties** : le passage fixé ou déplacé (TCK-2012, {@see self::handleScheduleChanged()}).
  *
  * L'auteur du geste n'est jamais notifié de son propre geste ; un destinataire qui tient deux rôles
@@ -109,17 +111,24 @@ class NotifyMaintenanceParticipants implements ShouldQueue
                 [$previous(), 'unassigned', []],
                 $step('assigned'),
             ],
-            MaintenanceStatusChanged::CAUSE_UNASSIGNED => [[$previous(), 'unassigned', []]],
+            MaintenanceStatusChanged::CAUSE_UNASSIGNED => [[$previous(), 'unassigned', []], ...$this->passageTombe($event, $requester)],
             MaintenanceStatusChanged::CAUSE_ACCEPTED => [[$principals(), 'accepted', []]],
             MaintenanceStatusChanged::CAUSE_DECLINED => [
                 [$principals(), 'declined', ['reason' => (string) ($event->context['reason'] ?? '')]],
+                ...$this->passageTombe($event, $requester),
             ],
             MaintenanceStatusChanged::CAUSE_QUOTE_REQUESTED => [[$provider, 'quote_requested', []]],
             MaintenanceStatusChanged::CAUSE_QUOTE_SUBMITTED => [[$principals(), 'quote_submitted', []]],
             MaintenanceStatusChanged::CAUSE_QUOTE_AWAITING_OWNER => [[[$mr->property?->owner], 'quote_awaiting_owner', []]],
-            MaintenanceStatusChanged::CAUSE_QUOTE_APPROVED => [[$provider, 'quote_approved', []]],
+            // TCK-3751 (P321.06) — en `awaiting_owner`, seul le bailleur tranche : l'équipe qui lui avait soumis le
+            // devis attendait sa réponse. Décidé autrement, elle ou lui l'a fait sans l'attendre.
+            MaintenanceStatusChanged::CAUSE_QUOTE_APPROVED => [
+                [$provider, 'quote_approved', []],
+                [$event->from === MaintenanceStatus::AwaitingOwner ? $principals() : [], 'quote_approved_by_owner', []],
+            ],
             MaintenanceStatusChanged::CAUSE_QUOTE_REJECTED => [
                 [$provider, 'quote_rejected', ['reason' => (string) ($event->context['reason'] ?? '')]],
+                [$event->from === MaintenanceStatus::AwaitingOwner ? $principals() : [], 'quote_rejected_by_owner', ['reason' => (string) ($event->context['reason'] ?? '')]],
             ],
             MaintenanceStatusChanged::CAUSE_QUOTE_REOPENED => [[$provider, 'quote_reopened', []]],
             MaintenanceStatusChanged::CAUSE_COMPLETED => [[$principals(), 'completed', []], $step('completed')],
@@ -135,6 +144,22 @@ class NotifyMaintenanceParticipants implements ShouldQueue
             ],
             default => $this->planTransition($event, $provider, $principals, $step),
         };
+    }
+
+    /**
+     * TCK-3749 (P321.05) — au demandeur, à qui un passage À VENIR avait été annoncé et que personne ne tiendra plus. Ni le
+     * motif ni le nom : ils regardent les donneurs d'ordre.
+     *
+     * @param  list<?User>  $requester
+     * @return list<array{0: list<?User>, 1: string, 2: array<string, mixed>}>
+     */
+    private function passageTombe(MaintenanceStatusChanged $event, array $requester): array
+    {
+        $previous = $event->context[MaintenanceStatusChanged::PREVIOUS_SCHEDULED_AT] ?? null;
+
+        return is_string($previous) && Carbon::parse($previous)->isFuture()
+            ? [[$requester, 'schedule_dropped', ['scheduled_at' => $previous]]]
+            : [];
     }
 
     /**
@@ -199,12 +224,15 @@ class NotifyMaintenanceParticipants implements ShouldQueue
             'quote_awaiting_owner' => NotificationCode::MaintenanceQuoteAwaitingOwner,
             'quote_approved' => NotificationCode::MaintenanceQuoteApproved,
             'quote_rejected' => NotificationCode::MaintenanceQuoteRejected,
+            'quote_approved_by_owner' => NotificationCode::MaintenanceQuoteApprovedByOwner,
+            'quote_rejected_by_owner' => NotificationCode::MaintenanceQuoteRejectedByOwner,
             'quote_reopened' => NotificationCode::MaintenanceQuoteReopened,
             'completed' => NotificationCode::MaintenanceCompleted,
             'confirmed' => NotificationCode::MaintenanceConfirmed,
             'contested' => NotificationCode::MaintenanceContested,
             'auto_closed' => NotificationCode::MaintenanceAutoClosed,
             'cancelled' => NotificationCode::MaintenanceCancelled,
+            'schedule_dropped' => NotificationCode::MaintenanceScheduleDropped,
             // TCK-2917
             'cancelled_with_reason' => NotificationCode::MaintenanceCancelledWithReason,
             'step_cancelled_with_reason' => NotificationCode::MaintenanceStepCancelledWithReason,

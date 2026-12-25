@@ -6,6 +6,7 @@ use App\Models\Enums\VisitStatus;
 use App\Models\Property;
 use App\Models\PropertyVisit;
 use App\Models\User;
+use App\Services\Agency\FermetureDemandee;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -92,6 +93,8 @@ class VisitSchedulingService
         $last = $day->setTimeFromTimeString(self::GRID_LAST);
         $earliest = CarbonImmutable::now()->addMinutes(self::SLOT_LEAD_MINUTES);
 
+        $fermeture = app(FermetureDemandee::class)->de($property->agency_id);
+
         $busy = PropertyVisit::query()
             ->where('status', VisitStatus::Confirmed)
             ->whereNotNull('scheduled_at')
@@ -120,7 +123,7 @@ class VisitSchedulingService
             $slots[] = [
                 'start' => $start->utc()->format('Y-m-d\TH:i:s\Z'),
                 'label' => $start->format('H:i'),
-                'available' => ! $taken && $start->gte($earliest),
+                'available' => ! $taken && $start->gte($earliest) && ($fermeture === null || $start->lt($fermeture)),
             ];
         }
 
@@ -184,6 +187,18 @@ class VisitSchedulingService
             422,
             'visit.slot_overlap'
         );
+    }
+
+    /**
+     * TCK-3734 (ADR-0048, amendement du 2026-12-25) — un créneau NEUF ne se pose pas après la fermeture que
+     * l'effacement demandé entraînera ({@see FermetureDemandee}) : le refus d'un créneau pris, sans la raison. Un
+     * rendez-vous déjà pris n'est jamais jugé ici.
+     */
+    public function assertAvantLaFermeture(?int $agencyId, ?CarbonInterface $debut): void
+    {
+        $fermeture = $debut !== null ? app(FermetureDemandee::class)->de($agencyId) : null;
+
+        abort_code_if($fermeture !== null && $debut->gte($fermeture), 422, 'visit.slot_overlap');
     }
 
     /**

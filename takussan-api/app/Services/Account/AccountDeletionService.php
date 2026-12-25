@@ -15,6 +15,7 @@ use App\Models\Enums\BookingStatus;
 use App\Models\Enums\DataExportStatus;
 use App\Models\Enums\InvitationStatus;
 use App\Models\Enums\InvoiceStatus;
+use App\Models\Enums\PayeeRole;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Enums\PayoutStatus;
 use App\Models\Enums\UserStatus;
@@ -39,6 +40,7 @@ use App\Models\WhatsappContact;
 use App\Notifications\AccountDeletionExecutedNotification;
 use App\Notifications\AccountDeletionRequestedNotification;
 use App\Services\Agency\AgencyMemberRemovalService;
+use App\Services\Agency\PresenceDansLAgence;
 use App\Services\Auth\AccountTokenRevoker;
 use App\Services\Notifications\Sms\PhoneNumber;
 use App\Services\Payout\BeneficiaireDuReversement;
@@ -744,6 +746,8 @@ class AccountDeletionService
             ];
         }
 
+        array_push($obligations, ...$this->argentDuAuxTiers($user));
+
         // TCK-2166 (P204.02) — une agence qui garde du personnel sans autre administrateur : le
         // compte nomme d'abord un autre administrateur (décision du porteur, 2026-10-24).
         foreach ($parLaPlateforme ? [] : app(ErasedAgencyAdmin::class)->successionsDue($user) as $agency) {
@@ -759,6 +763,59 @@ class AccountDeletionService
     }
 
     /**
+     * TCK-3728 (P318.02 ; ADR-0048, amendement du 2026-12-25, point 3) — ce que l'agence qui fermerait avec le compte doit à
+     * un tiers, nommé : une pièce que rien ne porte encore, ou un reversement préparé et pas encore versé. Fermée, plus
+     * personne n'y préparerait ni n'y enverrait rien. Jugé à la demande : l'exécution ne le rejuge pas.
+     *
+     * Une agence `individual` ne reverse qu'à son hôte ({@see BeneficiaireDuReversement::verifierPour()}) : une pièce au nom
+     * d'un tiers n'y retient rien, l'hôte n'ayant aucun geste pour la solder.
+     *
+     * @return list<array{type: string, id: int, reference: ?string, label: string}>
+     */
+    private function argentDuAuxTiers(User $user): array
+    {
+        $obligations = [];
+        foreach (app(ErasedAgencyAdmin::class)->closing($user) as $agency) {
+            $creanciers = $agency->kind?->isIndividual() ? collect() : app(PiecesNonReversees::class)->creanciers((int) $agency->id, (int) $user->id);
+            foreach ($creanciers as $tiers) {
+                $obligations[] = [
+                    'type' => 'third_party_payout_due',
+                    'id' => $tiers->id,
+                    'reference' => null,
+                    'label' => __('account.deletion.obligations.third_party_payout_due', [
+                        'agency' => $agency->name,
+                        'name' => $tiers->nameWithoutContact(),
+                    ]),
+                ];
+            }
+
+            $reversements = Payout::query()
+                ->where('agency_id', $agency->id)
+                ->where('landlord_id', '!=', $user->id)
+                ->whereIn('status', array_map(fn (PayoutStatus $s) => $s->value, PayoutStatus::upcoming()))
+                ->with(['landlord', 'lease.tenant'])
+                ->orderBy('id')
+                ->get();
+            foreach ($reversements as $payout) {
+                $nom = $payout->payee_role === PayeeRole::Tenant
+                    ? trim((string) $payout->lease?->tenant?->full_name)
+                    : (string) $payout->landlord?->nameWithoutContact();
+                $obligations[] = [
+                    'type' => 'third_party_payout',
+                    'id' => $payout->id,
+                    'reference' => $payout->reference_number,
+                    'label' => __('account.deletion.obligations.third_party_payout', [
+                        'reference' => $payout->reference_number ?? '#'.$payout->id,
+                        'name' => $nom !== '' ? $nom : '—',
+                    ]),
+                ];
+            }
+        }
+
+        return $obligations;
+    }
+
+    /**
      * TCK-2015 (P175.03) — les agences qui détiennent pour le bailleur une pièce reversable : celles
      * que {@see PayoutCalculator} rendrait à la préparation d'un reversement, sans période.
      *
@@ -766,11 +823,16 @@ class AccountDeletionService
      * ({@see BeneficiaireDuReversement}) : l'agent suspendu ou retiré qui a saisi un bien loué n'est
      * plus un créancier de l'agence, le bailleur de tout statut le reste.
      *
+     * TCK-3726 (P318.01 ; ADR-0048, amendement du 2026-12-25, point 3) — hors l'agence dont le compte est l'administrateur
+     * et le seul personnel actif : il se devrait un reversement que personne n'a le droit de préparer (ADR-0039 § 4).
+     *
      * @return Collection<int, Agency>
      */
     private function agenciesOwingPayout(User $user): Collection
     {
         $pieces = app(PiecesNonReversees::class);
+        $administrees = AgencyAdminProfile::query()->where('user_id', $user->id)->active()->pluck('agency_id')
+            ->map(fn ($id): int => (int) $id)->all();
         $agencyIds = Lease::query()->where('landlord_id', $user->id)->whereNotNull('agency_id')->distinct()->pluck('agency_id')
             ->merge(Booking::query()
                 ->join('properties', 'properties.id', '=', 'bookings.property_id')
@@ -779,6 +841,8 @@ class AccountDeletionService
                 ->distinct()
                 ->pluck('bookings.agency_id'))
             ->unique()
+            ->reject(fn ($agencyId) => in_array((int) $agencyId, $administrees, true)
+                && ! PresenceDansLAgence::reste((int) $agencyId, (int) $user->id))
             // TCK-2753 — la règle est partagée avec le départ d'un bailleur ({@see PiecesNonReversees}).
             ->filter(fn ($agencyId) => $pieces->existe($user, (int) $agencyId))
             ->values();

@@ -2,6 +2,7 @@
 
 namespace App\Services\Model;
 
+use App\Events\Payments\BookingPaymentRefunded;
 use App\Jobs\Accounting\RematchAfterManualSettlementJob;
 use App\Models\Booking;
 use App\Models\BookingPayment;
@@ -217,6 +218,9 @@ class BookingPaymentService
             // TCK-2151 (ADR-0039, amendement du 2026-10-24, point 2) — l'acompte déjà reversé au
             // bailleur : une reprise au net de commission, imputée à son reversement suivant.
             $this->clawbacks->recordRefund($payment, (float) $data['refund_amount'], now());
+
+            // TCK-3744 (P320.03) — le client et le bailleur sont avertis de CETTE somme.
+            event(new BookingPaymentRefunded((int) $payment->getKey(), (float) $data['refund_amount']));
 
             return $payment->refresh();
         });

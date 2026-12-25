@@ -239,7 +239,7 @@ class EarlyTerminationService
                 ->log('lease_early_termination_confirmed');
 
             $lease->refresh();
-            LeaseEarlyTerminationConfirmed::dispatch($lease);
+            LeaseEarlyTerminationConfirmed::dispatch($lease, $actor);
 
             return $lease;
         });

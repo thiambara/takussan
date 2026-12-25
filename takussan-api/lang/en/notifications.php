@@ -470,6 +470,55 @@ return [
                 'body' => 'The late fee of :amount for :reference, already settled at the agency, was also collected online. Refund the payer or allocate the amount.',
                 'sms' => 'Takussan: late fee of :amount collected twice for :reference. Refund or allocate it.',
             ],
+            'duplicate_booking_closed' => [
+                'title' => 'To refund: booking :reference',
+                'body' => 'An online payment of :amount arrived for booking :reference (:property), which was already closed. Refund the customer, then mark “Duplicate refunded” on the booking.',
+                'sms' => 'Takussan: :amount received for booking :reference, already closed. To refund.',
+            ],
+            'duplicate_invoice_cancelled' => [
+                'title' => 'To refund: invoice :reference',
+                'body' => 'An online payment of :amount arrived for invoice :reference, which was already cancelled. Refund the customer, then mark “Duplicate refunded” on the invoice.',
+                'sms' => 'Takussan: :amount received for invoice :reference, already cancelled. To refund.',
+            ],
+        ],
+        'booking_payment' => [
+            'received' => [
+                'title' => 'Payment received: :property',
+                'body' => 'Your payment of :amount for booking :reference (:property) has been received. Your receipt is available on the booking.',
+                'sms' => 'Takussan: payment of :amount received for booking :reference.',
+            ],
+            'received_staff' => [
+                'title' => 'Booking paid online: :property',
+                'body' => ':customer paid :amount online for booking :reference (:property).',
+                'sms' => 'Takussan: :amount paid online for booking :reference.',
+            ],
+            'refunded' => [
+                'title' => 'Refund: :property',
+                'body' => 'A refund of :amount was made on your payment for booking :reference (:property). Your receipt shows the refunded amount.',
+                'sms' => 'Takussan: refund of :amount on booking :reference.',
+            ],
+            'refunded_landlord' => [
+                'title' => 'Booking refunded: :property',
+                'body' => ':amount of :customer\'s payment for booking :reference (:property) have been refunded.',
+                'sms' => 'Takussan: :amount refunded on booking :reference.',
+            ],
+        ],
+        'invoice' => [
+            'paid_online' => [
+                'title' => 'Invoice :reference paid',
+                'body' => 'Your payment of :amount for invoice :reference has been received.',
+                'sms' => 'Takussan: payment of :amount received for invoice :reference.',
+            ],
+            'paid_online_staff' => [
+                'title' => 'Invoice :reference paid online',
+                'body' => ':customer paid :amount online for invoice :reference.',
+                'sms' => 'Takussan: invoice :reference paid online (:amount).',
+            ],
+            'refunded' => [
+                'title' => 'Invoice :reference refunded',
+                'body' => 'The online payment of invoice :reference (:customer) was refunded: :amount. The invoice stays paid; its page shows the refunded amount.',
+                'sms' => 'Takussan: :amount refunded on invoice :reference.',
+            ],
         ],
         // TCK-2320 (P39.07) — aux admins de l'agence : une ligne d'un reversement de la plateforme déjà
         // versé a été remboursée depuis. Aucun montant n'est écrit.
@@ -654,6 +703,13 @@ return [
                 'body' => 'The agency managing this property is suspended: the visit on :scheduled_at is not guaranteed. You can cancel it from your visits.',
                 'mail_body' => "The agency managing :property is suspended on Takussan.\nThe visit planned on :scheduled_at is not guaranteed: check with the agency before you travel.",
                 'sms' => 'Takussan: the agency is suspended, your visit on :scheduled_at is not guaranteed.',
+            ],
+            // TCK-3732 (P318.04) — in place of the reminder: the agency has closed, with no staff or landlord left.
+            'agency_closed' => [
+                'title' => 'Visit not guaranteed: :property',
+                'body' => 'The agency managing this property has closed: the visit on :scheduled_at is not guaranteed. You can cancel it from your visits.',
+                'mail_body' => "The agency managing :property has closed on Takussan.\nThe visit planned on :scheduled_at is not guaranteed: please do not travel.",
+                'sms' => 'Takussan: the agency has closed, your visit on :scheduled_at is not guaranteed.',
             ],
             // TCK-2871 — the agency marked the visitor "No-show": the day (no time), and the property's
             // public link while it is still public (`_link` variants).
@@ -858,6 +914,12 @@ return [
             ],
         ],
         'maintenance' => [
+            // TCK-3749 (P321.05) — au demandeur, quand le passage tombe avec le prestataire ; ni motif, ni nom.
+            'schedule_dropped' => [
+                'title' => 'Visit called off: ":request"',
+                'body' => 'The visit planned on :scheduled_at for the maintenance request ":request" is no longer going ahead. A new date will be given to you.',
+                'sms' => 'Takussan: the visit planned on :scheduled_at for ":request" is no longer going ahead.',
+            ],
             // TCK-2704 — à l'agence : intervention urgente créée ou passée en urgent (`UrgentMaintenanceCreatedNotification`).
             'urgent_created' => [
                 'title' => 'Urgent: :title',
@@ -996,6 +1058,18 @@ return [
             ],
         ],
         'maintenance_quote' => [
+            // TCK-3751 (P321.06) — de même, avec le motif du refus.
+            'rejected_by_owner' => [
+                'title' => 'Quote rejected by the landlord: :request',
+                'body' => 'The landlord has rejected the quote for the maintenance request ":request". Reason: :reason',
+                'sms' => 'Takussan: the landlord has rejected the quote for ":request".',
+            ],
+            // TCK-3751 (P321.06) — à l'agence, qui avait soumis le devis au bailleur ; sans montant.
+            'approved_by_owner' => [
+                'title' => 'Quote approved by the landlord: :request',
+                'body' => 'The landlord has approved the quote for the maintenance request ":request".',
+                'sms' => 'Takussan: the landlord has approved the quote for ":request".',
+            ],
             'requested' => [
                 'title' => 'Quote requested: :request',
                 'body' => 'A quote is requested from you for the job ":request".',
@@ -1030,6 +1104,13 @@ return [
         ],
         // TCK-596 (ADR-0042 §9) — signature du bail.
         'lease' => [
+            // TCK-3753 (P321.07) — au bailleur, quand l'agence renouvelle sans signature à recueillir.
+            'renewed_landlord' => [
+                'title' => 'Lease renewed: :reference',
+                'body' => 'Your lease for :property has been renewed under reference :reference, from :start_date to :end_date, at a rent of :rent.',
+                'body_unnamed' => 'Your lease for :property has been renewed under reference :reference from :start_date, with no end date, at a rent of :rent.',
+                'sms' => 'Takussan: lease :reference renewed from :start_date, rent :rent.',
+            ],
             'signature_requested' => [
                 'title' => 'Lease to sign: :reference',
                 'body' => 'Lease :reference for :property is ready. Read the contract, then sign it with the code you will receive.',
@@ -1066,6 +1147,18 @@ return [
         ],
         // TCK-2913 (ADR-0098, amendement B) — l'état des lieux signé par les deux parties : son PDF.
         'inventory' => [
+            // TCK-3745 — à chaque partie dont la signature manque, à la soumission et après la première signature.
+            'signature_requested' => [
+                'title' => 'Inventory to sign: lease :reference',
+                'body' => 'The inventory of lease :reference for :property is waiting for your signature. Open its page to read it, then sign it.',
+                'sms' => 'Takussan: the inventory of lease :reference is waiting for your signature.',
+            ],
+            // TCK-3741 — à l'autre partie et à l'agence, quand une partie conteste ; sans le motif.
+            'disputed' => [
+                'title' => 'Inventory disputed: lease :reference',
+                'body' => 'The inventory of lease :reference for :property has been disputed. Open its page to read the dispute.',
+                'sms' => 'Takussan: the inventory of lease :reference has been disputed.',
+            ],
             'signed_pdf_available' => [
                 'title' => 'Inventory signed: lease :reference',
                 'body' => 'The tenant and the landlord have signed the inventory of lease :reference for :property. Download its PDF from the inventory page.',
@@ -1076,6 +1169,20 @@ return [
                 'title' => 'Signature removed: inventory of lease :reference',
                 'body' => 'The inventory of lease :reference for :property is a draft again: your signature has been removed. You will be asked to sign it again.',
                 'sms' => 'Takussan: the inventory of lease :reference is a draft again, your signature has been removed.',
+            ],
+        ],
+        'commitment' => [
+            // TCK-3755 (P321.08) — au bénéficiaire, quand une personne reporte ou annule l'engagement.
+            'cancelled' => [
+                'title' => 'Commitment cancelled: ":title"',
+                'body' => 'The commitment ":title" has been cancelled. It is no longer expected.',
+                'sms' => 'Takussan: the commitment ":title" has been cancelled.',
+            ],
+            // TCK-3755 (P321.08) — au bénéficiaire, quand une personne reporte ou annule l'engagement.
+            'rescheduled' => [
+                'title' => 'Commitment postponed: ":title"',
+                'body' => 'The commitment ":title" has been postponed to :due_at.',
+                'sms' => 'Takussan: the commitment ":title" has been postponed to :due_at.',
             ],
         ],
         'prospect_match' => [
@@ -1299,6 +1406,8 @@ return [
         'intro_became_urgent' => 'A maintenance request was raised to URGENT for the property.',
         'job' => 'Job: :title',
         'intro_escalation' => 'Maintenance request #:id (:title) is URGENT and has not been handled for more than 30 minutes.',
+        // TCK-3730 (P318.03) — la seule adresse d'assistance, quand l'agence fermée n'a plus personne.
+        'assistance' => 'The agency :agency is closed and has no staff left: this request (no. :id, property “:property”) comes to you.',
         'cta' => 'Please take charge of this request immediately.',
         'title' => 'Urgent: :title',
         'title_escalation' => 'Urgent escalation: :title',

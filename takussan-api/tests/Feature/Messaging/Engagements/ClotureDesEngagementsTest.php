@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Messaging\Engagements;
 
+use App\Models\AppNotification;
 use App\Models\Booking;
 use App\Models\Commitment;
 use App\Models\Enums\BookingStatus;
@@ -38,7 +39,7 @@ class ClotureDesEngagementsTest extends TestCase
 
     private function surObjet(Model $objet, string $type, CommitmentStatus $status = CommitmentStatus::Open): Commitment
     {
-        return $this->engagement(['object_type' => $type, 'object_id' => $objet->getKey(), 'status' => $status]);
+        return $this->engagement(['beneficiary_id' => $this->voisin->id, 'object_type' => $type, 'object_id' => $objet->getKey(), 'status' => $status]);
     }
 
     private function assertAnnuleParClotureDeLObjet(Commitment $engagement): void
@@ -55,6 +56,8 @@ class ClotureDesEngagementsTest extends TestCase
             ->sole();
         $this->assertEquals(['type' => 'commitment', 'id' => $engagement->id], $evenement->metadata['object']);
         $this->assertSame(['reason' => 'object_closed'], $evenement->metadata['data']);
+        // TCK-3755 — un même geste peut en clore plusieurs : aucun avis au bénéficiaire.
+        $this->assertSame(0, AppNotification::query()->where('code', 'commitment.cancelled')->count());
     }
 
     private function assertIntact(Commitment $engagement, CommitmentStatus $attendu = CommitmentStatus::Open): void

@@ -34,6 +34,11 @@ describe('TCK-2677 — la table de traduction des onglets', () => {
     }
   });
 
+  it('TCK-3740 — la facture d’un avis mène à « Factures », et sa fiche s’y ouvre', () => {
+    expect(lire(adresseDeLArgent({ invoice: '12' })).params).toEqual({ tab: 'factures', invoice: '12' });
+    expect(lire(adresseDeLArgent({ invoice: 'x' })).params).toEqual({ tab: 'factures' });
+  });
+
   it('un onglet inconnu valait l’historique : il ouvre les encaissements, sans erreur', () => {
     expect(lire(adresseDeLArgent({ tab: 'nimporte' })).params).toEqual({ tab: 'encaissements' });
     expect(lire(adresseDeLArgent({ tab: '' })).params).toEqual({ tab: 'encaissements' });

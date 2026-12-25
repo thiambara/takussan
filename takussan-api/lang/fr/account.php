@@ -35,6 +35,9 @@ return [
             // TCK-2015 (P175.03)
             'payout_upcoming' => 'Reversement en cours :reference.',
             'payout_due' => 'Reversement dû par :agency.',
+            // TCK-3728 (P318.02)
+            'third_party_payout_due' => 'Reversement dû par :agency à :name.',
+            'third_party_payout' => 'Reversement :reference à verser à :name.',
             'agency_admin_succession' => 'Seul administrateur de :agency : nommez un autre administrateur.',
         ],
     ],
