@@ -22,6 +22,8 @@ export function useTexteDuRefusOAuth(): (refus: RefusOAuth) => string {
         return tRefus('expire');
       case 'oauth_unavailable':
         return tRefus('indisponible');
+      case 'oauth_email_taken':
+        return tRefus('adressePrise');
     }
   };
 }

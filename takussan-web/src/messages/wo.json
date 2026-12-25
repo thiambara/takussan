@@ -1127,7 +1127,8 @@
     },
     "oauthRefus": {
       "expire": "La connexion a expiré ou est invalide. Recommencez.",
-      "indisponible": "Un service partenaire n’a pas répondu correctement."
+      "indisponible": "Un service partenaire n’a pas répondu correctement.",
+      "adressePrise": "Un compte existe déjà avec cette adresse. Entrez avec votre e-mail, ou réinitialisez votre mot de passe."
     }
   },
   "errors": {

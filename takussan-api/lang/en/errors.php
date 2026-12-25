@@ -122,7 +122,7 @@ return [
     'auth' => [
         'account_blocked' => 'This account is blocked.',
         'insufficient_privileges' => 'Insufficient privileges.',
-        'oauth_email_taken' => 'An account already exists with this email address. Sign in with your password, then link your account from your settings.',
+        'oauth_email_taken' => 'An account already exists with this email address. Sign in with your email, or reset your password.',
         'oauth_not_configured' => 'This sign-in provider is not configured.',
         'oauth_state_invalid' => 'The sign-in has expired or is invalid. Start again.',
         'super_admin_required' => 'Access reserved for super administrators.',

@@ -1272,6 +1272,7 @@ export function AssistantDePublication({
           rappel={<RappelDeLAnnonce form={form} photos={photos} pret={t('feuille.pret')} />}
           envoi={isSubmitting || preparation}
           alerte={alerteGoogle}
+          adressePrise={repriseGoogle === 'oauth_email_taken'}
           avantLeDepartGoogle={
             anonyme?.google?.durable
               ? async () => {

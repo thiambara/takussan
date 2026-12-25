@@ -136,7 +136,9 @@ class OAuthCallbackTest extends TestCase
 
         $this->getJson('/api/auth/oauth/google/callback?code=abc&state=valid')
             ->assertStatus(409)
-            ->assertJsonPath('code', 'auth.oauth_email_taken');
+            ->assertJsonPath('code', 'auth.oauth_email_taken')
+            // P296.01 (TCK-3596) — le message ne renvoie qu'à des gestes qui existent.
+            ->assertJsonPath('message', 'Un compte existe déjà avec cette adresse e-mail. Entrez avec votre e-mail, ou réinitialisez votre mot de passe.');
 
         $this->assertDatabaseCount('users', 1);
         $this->assertDatabaseMissing('users', ['google_id' => 'attacker-google-id']);

@@ -23,8 +23,9 @@ const OAUTH_ERRORS = ['oauth_invalid', 'oauth_failed', 'oauth_unknown'] as const
  * - **le numéro** (TCK-589, TCK-2604), en tête quand l'API le propose (`phone_login`) ;
  * - **l'e-mail** (TCK-2606, `VoieEmail`) : deux onglets, « J'ai un compte » et « Créer un compte ».
  *   Elle est la porte quand le numéro est fermé, et s'ouvre d'emblée sur `?voie=email` (retour de
- *   l'oubli, de la vérification), `?voie=inscription` (`/auth/register`, onglet « Créer ») et
- *   `?reset=1` (le mot de passe vient d'être changé : c'est lui qu'on va taper).
+ *   l'oubli, de la vérification), `?voie=inscription` (`/auth/register`, onglet « Créer »),
+ *   `?reset=1` (le mot de passe vient d'être changé : c'est lui qu'on va taper) et après Google quand
+ *   un compte a déjà cette adresse (P296.01) : il s'ouvre par e-mail, ou par « Mot de passe oublié ».
  */
 export function FormulaireDeConnexion({ intention = null }: { readonly intention?: IntentionAffichee | null }) {
   const tPorte = useTranslations('auth.porte');
@@ -49,7 +50,9 @@ export function FormulaireDeConnexion({ intention = null }: { readonly intention
   const voie = searchParams.get('voie');
   const ongletInitial: OngletEmail = voie === 'inscription' ? 'creation' : 'connexion';
   const telephoneActif = useConnexionParTelephone();
-  const [voieEmail, setVoieEmail] = useState(() => voie === 'email' || voie === 'inscription' || motDePasseModifie);
+  const [voieEmail, setVoieEmail] = useState(
+    () => voie === 'email' || voie === 'inscription' || motDePasseModifie || refus === 'oauth_email_taken',
+  );
 
   if (telephoneActif && !voieEmail) {
     return (

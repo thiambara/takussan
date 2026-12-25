@@ -75,7 +75,8 @@ describe('un refus de l’API garde sa cause (P296.02, TCK-3508)', () => {
     ['autre 422', new ApiError(422, { code: 'auth.oauth_not_configured', message: 'Non' }), 'oauth_failed'],
     ['autre 403', new ApiError(403, { code: 'autre', message: 'Non' }), 'oauth_failed'],
     ['autre 503', new ApiError(503, null), 'oauth_failed'],
-    ['adresse déjà prise', new ApiError(409, { message: 'Prise' }), 'oauth_failed'],
+    ['adresse déjà prise (P296.01)', new ApiError(409, { code: 'auth.oauth_email_taken', message: 'Prise' }), 'oauth_email_taken'],
+    ['autre 409', new ApiError(409, { message: 'Conflit' }), 'oauth_failed'],
     ['réseau', new TypeError('Failed to fetch'), 'oauth_unknown'],
   ] as const;
 

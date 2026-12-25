@@ -560,6 +560,20 @@ describe('les autres voies', () => {
     expect(await screen.findByText(texte)).toBeInTheDocument();
   });
 
+  // P296.01 (TCK-3596) — la porte s'ouvre sur l'e-mail : c'est par là que ce compte s'ouvre, ou se récupère.
+  it('oauth_email_taken : le message, l’entrée par e-mail et « Mot de passe oublié »', async () => {
+    await ouvrir({ error: 'oauth_email_taken', redirect: '/properties/x' });
+    expect(await screen.findByText(/^Un compte existe déjà avec cette adresse\./)).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'J’ai un compte' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByLabelText('Mot de passe')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Mot de passe oublié/ })).toHaveAttribute(
+      'href',
+      '/auth/forgot-password?redirect=%2Fproperties%2Fx',
+    );
+    // Le numéro reste à un geste.
+    expect(screen.getByRole('button', { name: /mon numéro/ })).toBeInTheDocument();
+  });
+
   it('un code inconnu dans l’URL n’affiche rien', async () => {
     await ouvrir({ error: 'account_blocked' });
     expect(await screen.findByLabelText('Votre numéro')).toBeInTheDocument();

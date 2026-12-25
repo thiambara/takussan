@@ -122,7 +122,7 @@ return [
     'auth' => [
         'account_blocked' => 'Kont bii dañu ko tëj.',
         'insufficient_privileges' => 'Sañ-sañ yi doyuñu.',
-        'oauth_email_taken' => 'Am na compte bu am adrees e-mail bii ba noppi. Duggal ak sa baatu jàll, te nga takk sa compte ci sa paramètre yi.',
+        'oauth_email_taken' => 'Un compte existe déjà avec cette adresse e-mail. Entrez avec votre e-mail, ou réinitialisez votre mot de passe.',
         'oauth_not_configured' => 'Connexion bii configurerouñu ko.',
         'oauth_state_invalid' => 'Connexion bi jeex na walla baaxul. Tàmbaliwaatal.',
         'super_admin_required' => 'Super-administrateur yi rekk ñoo mën a dugg fii.',

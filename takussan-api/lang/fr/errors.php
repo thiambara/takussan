@@ -122,7 +122,7 @@ return [
     'auth' => [
         'account_blocked' => 'Ce compte est bloqué.',
         'insufficient_privileges' => 'Droits insuffisants.',
-        'oauth_email_taken' => 'Un compte existe déjà avec cette adresse e-mail. Connectez-vous avec votre mot de passe puis liez votre compte depuis vos paramètres.',
+        'oauth_email_taken' => 'Un compte existe déjà avec cette adresse e-mail. Entrez avec votre e-mail, ou réinitialisez votre mot de passe.',
         'oauth_not_configured' => 'Cette connexion externe n\'est pas configurée.',
         'oauth_state_invalid' => 'La connexion a expiré ou est invalide. Recommencez.',
         'super_admin_required' => 'Accès réservé aux super-administrateurs.',

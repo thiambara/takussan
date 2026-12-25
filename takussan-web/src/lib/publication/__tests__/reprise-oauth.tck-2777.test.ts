@@ -46,6 +46,7 @@ describe('la reprise demandée par l’URL de /publish', () => {
     ['?reprise=oauth_throttled', 'oauth_throttled'],
     ['?reprise=oauth_expired', 'oauth_expired'],
     ['?reprise=oauth_unavailable', 'oauth_unavailable'],
+    ['?reprise=oauth_email_taken', 'oauth_email_taken'],
     ['?reprise=oauth_failed', null],
     ['?reprise=autre', null],
     ['', null],
