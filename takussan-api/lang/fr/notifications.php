@@ -621,6 +621,13 @@ return [
                 'mail_body' => "Le visiteur a annulé sa demande de visite de :property.\nElle était demandée le :date, :window ; l'heure n'avait pas été fixée.",
                 'sms' => 'Takussan : le visiteur a annulé la visite de :property demandée le :date, :window.',
             ],
+            // TCK-3603 (P295.07) — à la place du rappel : l'agence du bien est suspendue.
+            'agency_suspended' => [
+                'title' => 'Visite non assurée : :property',
+                'body' => "L'agence qui gère ce bien est suspendue : la visite du :scheduled_at n'est pas assurée. Vous pouvez l'annuler depuis vos visites.",
+                'mail_body' => "L'agence qui gère :property est suspendue sur Takussan.\nLa visite prévue le :scheduled_at n'est pas assurée : ne vous déplacez pas sans l'avoir vérifié auprès de l'agence.",
+                'sms' => "Takussan : l'agence est suspendue, votre visite du :scheduled_at n'est pas assurée.",
+            ],
             // TCK-2871 — l'agence a marqué le visiteur « Absent » : le jour (pas d'heure), et le lien public
             // du bien quand il l'est encore (variantes `_link`).
             'no_show' => [

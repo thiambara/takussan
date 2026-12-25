@@ -10,9 +10,11 @@ use App\Models\Conversation;
 use App\Models\Invoice;
 use App\Models\Lease;
 use App\Models\LeasePayment;
+use App\Models\PropertyVisit;
 use App\Models\User;
 use App\Services\Agency\AgenceDeLObjet;
 use App\Services\Booking\GestesDeLaReservation;
+use App\Services\Visit\GestesDeLaVisite;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Str;
@@ -100,7 +102,7 @@ final class GestesDeLaPersonne
     }
 
     /**
-     * TCK-3601 (P295.06 ; ADR-0048, amendement du 2026-12-25, points 2 et 3) — ce qui reste ouvert DANS une agence
+     * TCK-3601, TCK-3603 (P295.06, P295.07 ; ADR-0048, amendement du 2026-12-25, points 2 et 3) — ce qui reste ouvert DANS une agence
      * suspendue, et rien de plus : payer, et se désengager.
      */
     public static function resteOuvertSousSuspension(Request $request, User $user): bool
@@ -108,13 +110,15 @@ final class GestesDeLaPersonne
         return self::paieCommePayeur($request, $user) || self::seDesengage($request, $user);
     }
 
-    /** Le locataire donne ou retire son préavis : la sanction de l'agence ne retarde pas son départ. */
+    /** Le locataire donne ou retire son préavis, le demandeur annule sa visite : la sanction de l'agence ne les retient pas. */
     private static function seDesengage(Request $request, User $user): bool
     {
         $route = $request->route();
 
         return $route instanceof Route && match (true) {
             in_array($route->getName(), self::PREAVIS, true) => self::estLocataire($user, $route->parameter('lease')),
+            $route->getName() === 'property-visits.cancel' => $route->parameter('visit') instanceof PropertyVisit
+                && GestesDeLaVisite::estLeDemandeur($user, $route->parameter('visit')),
             default => false,
         };
     }

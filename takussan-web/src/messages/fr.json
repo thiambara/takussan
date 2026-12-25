@@ -24847,6 +24847,10 @@
           "title": "Visite confirmée par le bailleur : {property}",
           "body": "{owner} a confirmé la visite du {scheduled_at}."
         },
+        "agency_suspended": {
+          "title": "Visite non assurée : {property}",
+          "body": "L'agence qui gère ce bien est suspendue : la visite du {scheduled_at} n'est pas assurée. Vous pouvez l'annuler depuis vos visites."
+        },
         "no_show": {
           "title": "Visite manquée : {property}",
           "body": "La visite prévue le {date} n'a pas eu lieu. Vous pouvez en demander une autre."

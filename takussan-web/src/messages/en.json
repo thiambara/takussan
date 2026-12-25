@@ -24847,6 +24847,10 @@
           "title": "Visit confirmed by the landlord: {property}",
           "body": "{owner} confirmed the visit on {scheduled_at}."
         },
+        "agency_suspended": {
+          "title": "Visit not guaranteed: {property}",
+          "body": "The agency managing this property is suspended: the visit on {scheduled_at} is not guaranteed. You can cancel it from your visits."
+        },
         "no_show": {
           "title": "Missed visit: {property}",
           "body": "The visit planned on {date} did not take place. You can request another one."

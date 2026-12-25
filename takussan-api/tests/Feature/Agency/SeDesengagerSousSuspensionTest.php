@@ -4,7 +4,9 @@ namespace Tests\Feature\Agency;
 
 use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\PaymentStatus;
+use App\Models\Enums\VisitStatus;
 use App\Models\Lease;
+use App\Models\PropertyVisit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
@@ -15,7 +17,7 @@ use Tests\TestCase;
 
 /**
  * ADR-0048, amendement du 2026-12-25, points 2 et 3 — l'agence suspendue, un tiers se désengage encore : le locataire
- * donne ou retire son préavis (TCK-3601). Rien d'autre ne s'ouvre, ni pour lui, ni pour personne d'autre.
+ * donne ou retire son préavis (TCK-3601), le visiteur annule sa visite (TCK-3603). Rien d'autre ne s'ouvre, ni pour lui, ni pour personne d'autre.
  */
 class SeDesengagerSousSuspensionTest extends TestCase
 {
@@ -51,6 +53,33 @@ class SeDesengagerSousSuspensionTest extends TestCase
             $this->assertVerrouille($this->deleteJson("/api/leases/{$bail->id}/early-termination"));
         }
         $this->assertSame(LeaseStatus::Active, $bail->fresh()->status);
+    }
+
+    public function test_le_demandeur_annule_sa_visite_et_ne_fait_rien_d_autre(): void
+    {
+        $agence = $this->agence();
+        $agent = $this->personnel($agence);
+        $visiteur = $this->client();
+        $visites = collect([
+            ['visitor_id' => $visiteur->id],
+            ['visitor_id' => null, 'customer_id' => $this->ficheClient($agence, $visiteur)->id],
+        ])->map(fn (array $demandeur) => PropertyVisit::factory()->create($demandeur + [
+            'property_id' => $this->bienDe($agence)->id, 'agent_id' => $agent->id,
+            'status' => VisitStatus::Confirmed, 'scheduled_at' => now()->addDays(3),
+        ]));
+        $this->suspendreParLaConsole($agence);
+
+        foreach ($visites as $visite) {
+            foreach ([$agent, $this->client()] as $autre) {
+                Sanctum::actingAs($autre);
+                $this->assertVerrouille($this->postJson("/api/property-visits/{$visite->id}/cancel"));
+            }
+
+            Sanctum::actingAs($visiteur);
+            $this->assertVerrouille($this->postJson("/api/property-visits/{$visite->id}/reschedule", ['scheduled_at' => now()->addDays(5)->toIso8601String()]));
+            $this->postJson("/api/property-visits/{$visite->id}/cancel")->assertOk();
+            $this->assertSame(VisitStatus::Cancelled, $visite->fresh()->status);
+        }
     }
 
     /** @return array<string, mixed> */

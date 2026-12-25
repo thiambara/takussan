@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Domain\Notifications\NotificationCode;
 use App\Domain\Notifications\NotificationTarget;
 use App\Jobs\Concerns\AlertsOnFirstFailure;
+use App\Models\Enums\AgencyStatus;
 use App\Models\Enums\VisitStatus;
 use App\Models\PropertyVisit;
 use App\Models\User;
@@ -41,6 +42,9 @@ use Illuminate\Support\Facades\DB;
  * TCK-3346 (P282.04) — chaque fenêtre et chaque visite est jouée à part : un rappel qui lève est
  * rapporté, sa marque n'est pas posée, les autres partent au même passage, et la tâche finit en échec.
  * Les fenêtres ne durent que dix minutes : une boucle arrêtée ne se rattrapait pas.
+ *
+ * TCK-3603 (P295.07 ; ADR-0048, amendement du 2026-12-25) — l'agence du bien est suspendue : aucun rappel, et sa marque
+ * reste libre, pour qu'il parte si la suspension est levée à temps. À la place, un seul avis au visiteur par créneau.
  */
 class SendPropertyVisitReminders implements ShouldQueue
 {
@@ -82,7 +86,7 @@ class SendPropertyVisitReminders implements ShouldQueue
             // « 1 h avant » ne part pour un début de tranche. Confirmer fixe l'heure et lève la tranche.
             ->whereNull('preferred_window')
             ->whereBetween('scheduled_at', [$from, $to])
-            ->with(['property', 'visitor', 'agent', 'customer.user'])
+            ->with(['property.agency', 'visitor', 'agent', 'customer.user'])
             ->chunkById(100, function ($visits) use ($window, $metaKey, $echecs) {
                 foreach ($visits as $visit) {
                     $echecs->isoler(
@@ -117,14 +121,18 @@ class SendPropertyVisitReminders implements ShouldQueue
                 return;
             }
 
+            $suspendue = $fresh->property?->agency?->status === AgencyStatus::Suspended;
+            $code = $suspendue ? NotificationCode::VisitAgencySuspended : NotificationCode::VisitReminder;
+            $marque = $suspendue ? PropertyVisit::AGENCY_SUSPENDED_MARKER : $metaKey;
+
             $metadata = $fresh->metadata ?? [];
-            if (! empty($metadata[$metaKey])) {
+            if (! empty($metadata[$marque])) {
                 return;
             }
 
             // Reload the relations we need on the locked row; the
             // eager-loaded copy passed in above is outside the lock.
-            $fresh->loadMissing(['property', 'visitor', 'agent', 'customer.user']);
+            $fresh->loadMissing(['property.agency', 'visitor', 'agent', 'customer.user']);
 
             $visitor = $fresh->visitor ?? $fresh->customer?->user;
             $contact = $visitor === null ? ContactSansCompte::fromVisit($fresh) : null;
@@ -134,7 +142,7 @@ class SendPropertyVisitReminders implements ShouldQueue
                 // numéro de la visite ou de la fiche, sous la borne des SMS de visite.
                 $visitor !== null ? ContactSansCompte::relaisMobileDuCompte($visitor, ContactSansCompte::fromVisit($fresh)) : null,
             ]));
-            foreach ($this->agencySide($fresh) as $member) {
+            foreach ($suspendue ? [] : $this->agencySide($fresh) as $member) {
                 if ($member->id !== $visitor?->id) {
                     $recipients[] = $member;
                 }
@@ -147,19 +155,18 @@ class SendPropertyVisitReminders implements ShouldQueue
             $params = [
                 'property' => $fresh->property?->title ?? '#'.$fresh->id,
                 'scheduled_at' => $fresh->scheduled_at?->toIso8601String(),
-                'window' => $window,
-            ];
+            ] + ($suspendue ? [] : ['window' => $window]);
             foreach ($recipients as $recipient) {
                 // TCK-590 (passe 4, X2) — vers un contact sans compte, le SMS du rappel passe par
                 // la borne des SMS de visite, seule source du plafond.
                 if ($recipient instanceof ContactSansCompte) {
-                    app(VisitNotifier::class)->reminderToContact($fresh, $recipient, $params);
+                    app(VisitNotifier::class)->reminderToContact($fresh, $recipient, $params, $code);
 
                     continue;
                 }
                 $this->notifications->send(
                     $recipient,
-                    NotificationCode::VisitReminder,
+                    $code,
                     $params,
                     $recipient instanceof User ? NotificationTarget::of('visit', $fresh->id) : null,
                     // P203.01 (TCK-2161) — l'intégration de l'agence du bien.
@@ -167,7 +174,7 @@ class SendPropertyVisitReminders implements ShouldQueue
                 );
             }
 
-            $metadata[$metaKey] = now()->toIso8601String();
+            $metadata[$marque] = now()->toIso8601String();
             $fresh->forceFill(['metadata' => $metadata])->save();
         });
     }
