@@ -9890,7 +9890,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
 
 ### Une vente signée reçoit douze loyers à 0 F
 - Réf : P326.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : quelles échéances une vente écrit, et le sort des lignes à 0 F existantes
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Model/LeaseService.php:561-595,629-690`, `takussan-api/app/Services/Lease/GestesDuBail.php:344-347`, `takussan-api/app/Services/Dashboard/DashboardOwnerService.php:205-240`, `takussan-web/src/components/leases/fiche/gestes.ts:62-67,140`
 - Constat :
@@ -9902,10 +9902,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - TCK-3627 a écarté la vente de la prolongation, pas de la première émission.
   - Établi comment : lecture, puis test temporaire par HTTP.
 - Piste : ne pas émettre de loyer pour une vente, dans `scheduleUnderLock()` et dans `echeancierGenerable()` ensemble, en gardant l'échéance de l'acompte. Décider du sort des lignes à 0 F déjà écrites. Test : vente activée → aucune échéance `rent`, l'acompte seul s'il est prévu ; location inchangée.
+- Mesure (2026-12-25, 764d86390, mesureur) : relu `completeActivation()`, `scheduleUnderLock()`, `GestesDuBail::echeancierGenerable()` et `echeanceAEncaisser()` ; test temporaire (retiré ; bail en brouillon posé par fabrique puis activé par le contrat papier, base de test, avis simulés, charge 13 sur 8 cœurs), vente à 45 000 000 F sans fin, activée le 25 décembre → douze échéances `rent` à 0,00 `pending`, du 1er janvier au 1er décembre 2027 ; avec une fin au 25 février et un acompte de 5 000 000 F → l'échéance `deposit` et deux loyers à 0 F ; `mark-paid` sur la première → 200, `paid` ; tableau du bailleur le 20 février → un loyer attendu, un en retard, montant 0. Aucun de ces points de code ne lit le type, seule la prolongation l'écarte (`ProlongationDeLEcheancier`, TCK-3627). L'encaissement à 0 F depuis la fiche est lu, pas joué à l'écran. Le constat tient. Classement : V1, le correctif change les échéances écrites, et rien d'écrit ne dit quoi faire des lignes à 0 F déjà émises (V4). Recommandation : aucun loyer pour une vente, l'acompte gardé, et les lignes `rent` à 0 F encore ouvertes des ventes annulées par une migration.
 
 ### Une vente qui porte une date de fin « expire » : l'acompte est à rendre et le bien se revend
 - Réf : P326.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : ce que vaut la date de fin d'une vente, dont dépend la restitution de l'acompte
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Jobs/Lease/ExpireEndedLeasesJob.php:57-64`, `takussan-api/app/Services/Lease/BauxEnCours.php:41-48`, `takussan-api/app/Services/Lease/LeaseAttention.php:112-115`, `takussan-api/app/Services/Lease/GestesDuBail.php:123-131,276-279`, `takussan-web/src/components/leases/CreateLeaseForm.tsx:1198`
 - Constat :
@@ -9916,10 +9917,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - mesuré, un second contrat de vente du même bien, à un autre client, s'active alors → 200. `ventesActives()` ne lit que `active` : la règle de P300.09 (« un bien ne se vend qu'une fois », « sans égard à leurs dates ») tombe avec la date.
   - Établi comment : lecture, puis test temporaire.
 - Piste : écarter la vente de l'expiration, et ne plus demander de fin pour elle ; ou décider ce que cette date veut dire (date de l'acte ?). Test : vente dont la fin est passée → toujours `active`, seconde vente refusée en 409, aucune caution à restituer.
+- Mesure (2026-12-25, 764d86390, mesureur) : relu `ExpireEndedLeasesJob::candidates()`, `BauxEnCours::ventesActives()`, `GestesDuBail::enFinDeBail()` et le champ « Fin » de `CreateLeaseForm` : aucun ne lit le type, sauf `ventesActives()`, qui ne lit que `active` ; test temporaire (retiré ; bail en brouillon posé par fabrique puis activé par le contrat papier, base de test, avis simulés, charge 13 sur 8 cœurs), vente finissant le 25 février, acompte de 5 000 000 F encaissé, tâche jouée le 25 mars → `expired`, motif `deposit_to_refund`, `refund_deposit` vrai pour le bailleur et l'administrateur ; seconde vente du bien activée → 200 ; `DepositRefundService::refund()` écrit une échéance `deposit_refund` de 5 000 000 F `pending`. Par HTTP, la restitution s'arrête à 403 pour un administrateur du test. Le constat tient ; précision : le service écrit une restitution à verser, aucun argent ne part à cet instant. Classement : V1, il s'agit de rendre ou non un acompte, et aucune spec ne dit ce que la date de fin d'une vente signifie. Recommandation : une vente n'expire pas et son formulaire ne demande plus de fin ; les ventes déjà `expired` sont à relire avant toute réécriture.
 
 ### Annuler sa rupture remet la vente en vigueur, même si le bien a été revendu entre-temps
 - Réf : P326.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : refuser d'annuler une rupture quand le bien a été revendu ou reloué
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Lease/EarlyTerminationService.php:127-190`, `takussan-api/app/Services/Lease/BauxEnCours.php:41-48,105-130`
 - Constat :
@@ -9930,10 +9932,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - L'ADR-0148 refuse ce second contrat à l'activation. La réouverture par annulation n'y est pas nommée.
   - Établi comment : lecture, puis test temporaire par HTTP.
 - Piste : juger l'annulation comme une activation : verrou du bien, puis `refuserUnSecond()`, et ne plus offrir le geste quand elle serait refusée. Tests : bien revendu, puis reloué, pendant le préavis → annulation refusée en 409, contrat toujours `terminating` ; bien libre → annulation acceptée.
+- Mesure (2026-12-25, 764d86390, mesureur) : relu `EarlyTerminationService::cancel()` : il verrouille le bail et la facture, mais pas le bien, et n'appelle pas `BauxEnCours::refuserUnSecond()` ; test temporaire (retiré ; bail en brouillon posé par fabrique puis activé par le contrat papier, base de test, avis simulés, charge 13 sur 8 cœurs), l'acheteur demande la rupture → 201, une seconde vente s'active → 200, il annule → 200, les deux ventes sont `active` ; location : rupture au 25 janvier, second bail commençant le 3 février activé → 200, annulation → 200, deux baux `active` aux dates communes. Le constat tient, location comprise. Classement : V7, l'ADR-0148 pose « un seul bail en cours » mais n'écrit le refus que pour l'activation ; refuser l'annulation retire un geste offert aujourd'hui et demande un message. Recommandation : juger l'annulation comme une activation, sous le verrou du bien pris avant celui du bail, refus 409 avec les codes existants, geste masqué dans ce cas, et amender l'ADR d'une ligne.
 
 ### L'acheteur est accueilli en locataire, puis relancé pour signer un état des lieux d'entrée
 - Réf : P326.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : ce que l'acheteur reçoit à la signature, à la place de l'accueil du locataire
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Listeners/Lease/SendTenantWelcomeNotification.php:26-68`, `takussan-api/app/Services/Tenant/TenantOnboardingService.php:35-75`, `takussan-api/app/Console/Commands/RemindTenantOnboarding.php:39-60`, `takussan-api/lang/fr/notifications.php:204-219`
 - Constat :
@@ -9943,10 +9946,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - mesuré, trois mois après, une vente dont la fin est passée figure encore sous le motif `onboarding_incomplete` : rien ne ferme cette liste tant que l'état des lieux n'est pas signé.
   - Établi comment : lecture, puis test temporaire (événement réel, avis simulés).
 - Piste : ne créer ni bienvenue ni liste d'entrée pour une vente, et fermer celles qui existent. Un message propre à l'acheteur serait un texte neuf, à décider. Test : vente activée → aucun `tenant_welcome`, aucune liste, aucun rappel ; location inchangée.
+- Mesure (2026-12-25, 764d86390, mesureur) : relu `SendTenantWelcomeNotification`, `TenantOnboardingService::create()` et `RemindTenantOnboarding` : seuls le renouvellement, le client sans compte et, pour la liste, le réglage de l'agence écartent un contrat ; test temporaire (retiré ; bail en brouillon posé par fabrique puis activé par le contrat papier, base de test, avis simulés, charge 13 sur 8 cœurs) → l'acheteur reçoit `TenantWelcomeNotification`, une liste d'entrée naît ; huit jours après, `tenant-onboarding:remind` lui envoie `TenantInventoryReminderNotification`. Non rejoués : le rappel à l'administrateur et le motif `onboarding_incomplete` (lus : le motif suit toute liste incomplète, sans lire le type). Le constat tient. Classement : V7, retirer un message et une étape visibles, ou les remplacer par un texte neuf, est un choix de produit qu'aucune spec ne tranche ; fermer les listes existantes touche des données (V4). Recommandation : ni bienvenue ni liste pour une vente, listes ouvertes des ventes écartées du rappel et du motif, et aucun message propre à l'acheteur pour l'instant.
 
 ### « Renouveler le bail » est offert sur une vente, et l'API crée une seconde vente
 - Réf : P326.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : retirer « Renouveler » d'une vente, avec un refus neuf
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Lease/GestesDuBail.php:104-107,252-255`, `takussan-api/app/Services/Lease/LeaseRenewalService.php:58-62,66-215,265`, `takussan-web/src/components/leases/fiche/gestes.ts:200`
 - Constat :
@@ -9955,10 +9959,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - La fiche montre « Renouveler le bail » dès que la clé est vraie (lu).
   - Établi comment : lecture, puis test temporaire par HTTP.
 - Piste : refuser le renouvellement d'une vente dans `renouvelable()`, que lisent la fiche et le service, avec un code dédié. Test : vente active → `renew` faux, `POST` refusé, contrat inchangé.
+- Mesure (2026-12-25, 764d86390, mesureur) : relu `GestesDuBail::renouvelable()` (le statut seul), `LeaseRenewalService::renew()` (qui recopie `type`) et `gestesSecondaires()` ; test temporaire (retiré ; bail en brouillon posé par fabrique puis activé par le contrat papier, base de test, avis simulés, charge 13 sur 8 cœurs), vente active → `renew` vrai ; `POST /renew` → 201, la vente signée passe `renewed` et une seconde, `sale`, `active`, naît au même prix de 45 000 000 F ; sur une vente `expired`, `renew` reste vrai. Le constat tient. Classement : V7, le retrait d'un geste visible et un message de refus neuf ; ni l'ADR-0148 ni les specs ne disent qu'une vente ne se renouvelle pas, et `refuserUnSecond()` excepte même le contrat renouvelé d'une vente. Recommandation : une vente ne se renouvelle pas, refus dans `renouvelable()` avec un code dédié, et l'exception du renouvellement retirée de la branche vente de `refuserUnSecond()`.
 
 ### L'acheteur « donne son préavis » sur un achat signé, et le bien est aussitôt libre
 - Réf : P326.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : qui a le droit de rompre une vente signée
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Policies/LeasePolicy.php:226-245,338-341`, `takussan-api/app/Services/Lease/GestesDuBail.php:138-141,282-285`, `takussan-web/src/components/leases/LeaseDetail.tsx:812-835`, `takussan-api/lang/fr/notifications.php:230-245`
 - Constat :
@@ -9968,10 +9973,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - L'ADR-0148 amendé garde l'annulation d'une vente comme seul moyen de libérer le bien, sans indemnité. Il ne dit pas qui peut la demander. D'où 🟠.
   - Établi comment : lecture, puis test temporaire par HTTP.
 - Piste : décider qui annule une vente signée (l'agence et le vendeur seuls, ou l'acheteur avec leur accord), si un délai a un sens, et la nommer « Annuler la vente ». Test : l'acheteur ne lit plus `give_notice` sur une vente, ou sa demande attend l'accord choisi.
+- Mesure (2026-12-25, 764d86390, mesureur) : relu `LeasePolicy::requestEarlyTermination()` et `giveNotice()` (tout titulaire du contrat, sans lire le type) et `EarlyTerminationService::request()` ; test temporaire (retiré ; bail en brouillon posé par fabrique puis activé par le contrat papier, base de test, avis simulés, charge 13 sur 8 cœurs), lu par l'acheteur : `request_early_termination` et `give_notice` vrais ; sa demande à 26 jours → 422, à 31 jours → 201, vente `terminating`, sans autre accord ; une autre vente du bien s'active aussitôt → 200. Le constat tient. Classement : V2, le correctif retire ou conditionne un droit que l'acheteur exerce aujourd'hui, et l'ADR-0148 amendé garde l'annulation sans dire qui peut la demander ; le nom du geste est aussi un texte neuf (V7). Recommandation : la rupture d'une vente revient à l'agence et au vendeur, l'acheteur la leur demande par message, et le geste se nomme « Annuler la vente ».
 
 ### Une vente signée ne finit jamais : l'acheteur et le vendeur ne peuvent plus effacer leur compte
 - Réf : P326.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V3 : quand une vente est conclue, et ce qui libère alors l'effacement des comptes
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Account/AccountDeletionService.php:598-601,625-690`, `takussan-api/app/Services/Owners/OwnerDeparture.php:43,69-74`, `takussan-api/app/Services/Property/GestesDuBien.php:97-99`, `takussan-api/app/Http/Controllers/Api/CustomerController.php:270-275`
 - Constat :
@@ -9982,10 +9988,11 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - La seule sortie est de résilier une vente réellement conclue, ce qui rouvre le bien à une autre vente et écrit un fait faux.
   - Établi comment : lecture, puis test temporaire.
 - Piste : décider quand une vente est conclue (geste « Vente conclue », ou bien passé « Vendu ») et la sortir alors de ces quatre listes, sans rouvrir le bien. Test : vente conclue → compte de l'acheteur effaçable, seconde vente toujours refusée.
+- Mesure (2026-12-25, 764d86390, mesureur) : relu `AccountDeletionService::collectOpenObligations()`, `OwnerDeparture::BAUX_EN_COURS`, `GestesDuBien::refusDeSupprimer()` et `CustomerController::destroy()` : tous lisent le statut, aucun le type ; test temporaire (retiré ; bail en brouillon posé par fabrique puis activé par le contrat papier, base de test, avis simulés, charge 13 sur 8 cœurs), deux ans après la signature d'une vente sans fin → acheteur : un bail en cours et onze échéances en attente (les loyers à 0 F de P326.01, l'un d'eux encaissé pendant la mesure) ; vendeur : un bail en cours ; suppression du bien → 422 `property.has_open_lease`. Non rejouée : la suppression de la fiche client, arrêtée à 403 par le droit du compte de test (la règle 422 est lue). Le constat tient. Classement : V3, le correctif change quand des données personnelles peuvent être effacées, et il demande un état ou un geste « vente conclue » qui n'existe pas (V7, peut-être V4). Recommandation : tenir une vente pour conclue quand son bien passe « Vendu », et la sortir alors de ces quatre listes en gardant le refus d'une seconde vente. P326.01 est à faire d'abord.
 
 ### Le contrat d'une vente s'imprime et se signe comme un « Contrat de bail »
 - Réf : P326.08
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : les mots et les lignes du contrat de vente
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/resources/views/pdf/leases/contract.blade.php:40,62,81,112-175,221`
 - Constat :
@@ -9994,6 +10001,7 @@ traités ailleurs : les écrans de l'angle 269, les pages serveur (angle 286), l
   - TCK-3568 a relevé le préavis imprimé sur une vente et l'a laissé hors de son périmètre.
   - Établi comment : lecture, puis rendu de la vue dans un test temporaire (HTML, pas le PDF).
 - Piste : pour une vente, un titre, des parties et un objet propres, et retirer les lignes de location. Les mots sont à choisir par le porteur. `Lease::CONTRACT_PRINTED_TERMS` et `LeaseContractTermsTest` demandent une ligne par terme : y prévoir l'exception. Test : contrat d'une vente → ni loyer, ni préavis, ni révision ; contrat d'une location inchangé.
+- Mesure (2026-12-25, 764d86390, mesureur) : relu `contract.blade.php` ; test temporaire (retiré ; bail en brouillon posé par fabrique puis activé par le contrat papier, base de test, avis simulés, charge 13 sur 8 cœurs), vue rendue en HTML pour une vente à 45 000 000 F → « Contrat de bail », « Bailleur », « Locataire », « Bien loué », « Type Vente », « Prix de vente 45 000 000 F CFA », « Loyer mensuel » vide, « Fréquence de paiement Mensuelle », « Pénalité de retard Aucune », « Préavis de résiliation anticipée 30 jour(s) (1 mois) », « Indemnité […] 0 mois de loyer au plus », « Révision du loyer Variation de 20 % au plus », et les signatures « Le bailleur » et « Le locataire ». TCK-3568 note ce préavis imprimé et le laisse inchangé. Le constat tient ; en plus, le bloc des signatures est à reprendre aussi. Classement : V7, le titre, les parties et les clauses d'un document signé sont un texte métier neuf que le porteur choisit. Recommandation : « Contrat de vente », « Vendeur », « Acheteur », « Bien vendu », l'acompte à la place du dépôt de garantie, et ni loyer, ni fréquence, ni jour, ni pénalité, ni préavis, ni indemnité, ni révision ; les contrats déjà signés restent figés.
 
 ### L'acheteur devient « locataire » de l'agence : il lui demande des interventions et lit ses annonces aux locataires
 - Réf : P326.09
